@@ -53,6 +53,15 @@ export default function DatenquellenPage() {
         <section aria-labelledby="reisefotos-title" className="space-y-4 rounded-card border border-border bg-card p-5 text-body text-muted-foreground shadow-card sm:p-6">
           <h2 id="reisefotos-title" className="text-title text-foreground">Reisefotografien</h2>
           <p>Für weitere eindeutig zugeordnete Ziele bezieht Jetnity automatisch Fotografien aus Wikimedia Commons. Die Zuordnung erfolgt über die GeoNames-Kennung und das Land in Wikidata. Urheber, Original und freie Lizenz werden unmittelbar bei der Reise genannt und verlinkt. Die Darstellung kann einen Bildausschnitt zeigen. Ohne eindeutige Zuordnung oder geeignete Lizenz bleibt ein neutrales Ersatzmotiv.</p>
+          <p>
+            Zusätzlich sucht Jetnity Ortsfotos über die API von{' '}
+            <a href="https://unsplash.com/?utm_source=jetnity&utm_medium=referral" className={LINK_KLASSE}>Unsplash</a>.
+            Diese Anbindung ist derzeit nur in Vorschau- und Entwicklungsumgebungen aktiv. Gesucht wird ausschliesslich der
+            Ort, den Jetnity bei der Reise belegt hat, nie ein vom Browser gesendeter Name. Ein Foto erscheint nur, wenn seine
+            eigenen Angaben zu diesem Ort passen; sonst bleibt es bei einem vorhandenen Bild, einer gekennzeichneten
+            Illustration oder dem neutralen Motiv. Fotografin oder Fotograf und Unsplash stehen am Foto und sind verlinkt; es gilt die{' '}
+            <a href="https://unsplash.com/license" className={LINK_KLASSE}>Unsplash-Lizenz</a>.
+          </p>
         </section>
         <section aria-labelledby="bildnachweise-title" className="space-y-4 rounded-card border border-border bg-card p-5 text-body text-muted-foreground shadow-card sm:p-6">
           <h2 id="bildnachweise-title" className="text-title text-foreground">Bildnachweise</h2>

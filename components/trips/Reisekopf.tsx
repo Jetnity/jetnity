@@ -5,8 +5,9 @@ import { CalendarDays, ShieldCheck, Users } from 'lucide-react'
 
 import { useGeraetekalendertag } from '@/components/account/account-home-export-1/useGeraetekalendertag'
 import { useStadtbild } from '@/components/trips/organisieren/Stadtbild'
-import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
-import { bildMitNachweis } from '@/lib/trips/organisieren/bildnachweise'
+import { BildnachweisKnopf, UnsplashNennung } from '@/components/ui/bildnachweis'
+import { istUnsplashFoto } from '@/lib/travel-images/foto'
+import { bildMitNachweis, ILLUSTRATIONSHINWEIS } from '@/lib/trips/organisieren/bildnachweise'
 import { kopfbildEtappe, reisephaseAbleiten } from '@/lib/trips/reisephase'
 import type { UebersichtAbleitung } from '@/lib/trips/uebersicht'
 import type { WorkspaceAnsicht } from '@/lib/trips/workspace-mode'
@@ -43,8 +44,11 @@ export default function Reisekopf({
   const gast = quelle === 'guest'
   const heute = useGeraetekalendertag()
   const phase = reisephaseAbleiten(reise, heute)
-  const stadtbild = useStadtbild(kopfbildEtappe(reise, phase))
-  const bild = bildMitNachweis(stadtbild.src, stadtbild.photo)
+  const stadtbild = useStadtbild(kopfbildEtappe(reise, phase), { illustration: true })
+  const bild = stadtbild.illustration
+    ? { src: stadtbild.illustration.src, nachweis: stadtbild.illustration.nachweis }
+    : bildMitNachweis(stadtbild.src, stadtbild.photo)
+  const unsplash = istUnsplashFoto(stadtbild.photo) ? stadtbild.photo : null
   const [fehlgeschlagen, setFehlgeschlagen] = useState<string | null>(null)
   const bildSichtbar = fehlgeschlagen !== bild.src
 
@@ -61,11 +65,11 @@ export default function Reisekopf({
       className="reisekopf"
     >
       {bildSichtbar ? (
-        <span className="reisekopf-grund" aria-hidden="true">
+        <span className="reisekopf-grund" aria-hidden={stadtbild.alt ? undefined : 'true'}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={bild.src}
-            alt=""
+            alt={stadtbild.alt}
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFehlgeschlagen(bild.src)}
@@ -106,6 +110,11 @@ export default function Reisekopf({
             <summary>Reiseoptionen</summary>
             <div className="reisekopf-optionen-inhalt">{reiseoptionen}</div>
           </details>
+        ) : null}
+        {bildSichtbar && (unsplash || stadtbild.illustration) ? (
+          <p className="reisekopf-nennung" data-bildnennung={unsplash ? 'unsplash' : 'illustration'}>
+            {unsplash ? <>Foto: <UnsplashNennung foto={unsplash} /></> : <>{ILLUSTRATIONSHINWEIS}, kein Foto</>}
+          </p>
         ) : null}
       </div>
       {bildSichtbar ? <BildnachweisKnopf key={bild.src} nachweis={bild.nachweis} /> : null}

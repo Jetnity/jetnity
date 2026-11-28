@@ -257,6 +257,15 @@ html[data-workspace-theme="dark"] .workspace-shell[data-workspace-theme="light"]
   display: flex; align-items: center; gap: .4rem; margin: 0; color: var(--reisekopf-text-leise); font-size: .8125rem; line-height: 1.4;
 }
 .reisekopf-speicher svg { color: var(--reisekopf-akzent); }
+/* Nennung des Fotografen (Pflicht der Bildquelle) bzw. Kennzeichnung der Illustration: eine ruhige Zeile am Ende des Kopfes,
+   im Fluss (kein Überlappen, kein Abschneiden), 12 px, rechts frei für das ⓘ (44 px). Links sind unterstrichen, nicht nur farbig. */
+.workspace-content .reisekopf .reisekopf-nennung {
+  margin: .125rem 0 0; padding-inline-end: 2.75rem; color: var(--reisekopf-text-leise); font-size: .75rem; line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.workspace-content .reisekopf .reisekopf-nennung a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.workspace-content .reisekopf .reisekopf-nennung a:hover { color: var(--reisekopf-text); }
+.workspace-content .reisekopf .reisekopf-nennung a:focus-visible { outline: 3px solid var(--reisekopf-akzent); outline-offset: 2px; border-radius: .125rem; box-shadow: none; }
 .reisekopf-meldung { margin-top: .25rem; }
 .reisekopf-meldung > [role="alert"] {
   margin: 0; padding: .5rem .75rem; border-radius: .75rem; background: #fff1ee; color: #7a1f12; font-size: .875rem; line-height: 1.4;

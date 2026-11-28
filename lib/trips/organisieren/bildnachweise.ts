@@ -10,6 +10,8 @@
 // Eine KI-Illustration ist nie ein Foto und wird nie als echte Aufnahme eines Ortes
 // beschrieben, gekennzeichnet oder in Metadaten ausgeliefert.
 
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
+
 export type Bildmedium = 'foto' | 'ki-illustration'
 
 type Nachweisgrund = {
@@ -21,7 +23,14 @@ type Nachweisgrund = {
   bearbeitung: string
 }
 
-export type FotoNachweis = Nachweisgrund & { medium: 'foto'; quelleUrl: string }
+export type FotoNachweis = Nachweisgrund & {
+  medium: 'foto'
+  quelleUrl: string
+  /** Nur bei Fotos aus dem Laufzeitweg: Seite des Urhebers bei der Plattform. */
+  urheberUrl?: string
+  /** Nur bei Fotos aus dem Laufzeitweg: Plattform, auf der das Foto liegt. */
+  plattform?: string
+}
 
 /**
  * Herkunft einer KI-Illustration. Nichts davon ist erfunden: Die Erklärung des Product Owners
@@ -291,6 +300,12 @@ export type StadtfotoNachweis = {
   sourceUrl: string
 }
 
+/** Die Angaben eines Unsplash-Fotos, die der Nachweis braucht (Teil von `UnsplashFoto`). */
+export type UnsplashNachweisQuelle = Pick<UnsplashFoto, 'quelle' | 'alt' | 'fotograf' | 'fotografUrl' | 'fotoUrl' | 'lizenzUrl'>
+
+/** Wortlaut der Lizenz im Nachweis. Die Lizenz selbst steht unter `lizenzUrl`. */
+const UNSPLASH_LIZENZNAME = 'Unsplash-Lizenz'
+
 /** Nachweis eines Commons-Fotos aus dem geprüften Laufzeitweg (`lib/travel-images`). */
 function bildnachweisAusStadtfoto(foto: StadtfotoNachweis): FotoNachweis {
   return {
@@ -305,13 +320,36 @@ function bildnachweisAusStadtfoto(foto: StadtfotoNachweis): FotoNachweis {
   }
 }
 
+function istUnsplashQuelle(foto: StadtfotoNachweis | UnsplashNachweisQuelle): foto is UnsplashNachweisQuelle {
+  return 'quelle' in foto && foto.quelle === 'unsplash'
+}
+
+/** Nachweis eines Unsplash-Fotos: Fotograf mit Verweis, Foto und Plattform, Lizenz der Plattform. */
+function bildnachweisAusUnsplash(foto: UnsplashNachweisQuelle, src: string): FotoNachweis {
+  return {
+    medium: 'foto',
+    datei: src,
+    bildtitel: foto.alt,
+    urheber: foto.fotograf,
+    urheberUrl: foto.fotografUrl,
+    plattform: 'Unsplash',
+    lizenz: UNSPLASH_LIZENZNAME,
+    lizenzUrl: foto.lizenzUrl,
+    quelleUrl: foto.fotoUrl,
+    bearbeitung: 'Grösse über das Bild-Netzwerk der Plattform angepasst; Bildausschnitt je nach Darstellung.',
+  }
+}
+
 /**
  * Ein Foto für die Anzeige. Ohne Nachweis (unbekannte Datei, auch jede KI-Illustration) bleibt nur das
  * neutrale Kartenmotiv: ein Bild ohne geklärte Lizenz wird hier nicht gezeigt. KI-Illustrationen laufen
  * ausschliesslich über das Gate in `lib/inspiration/bildfreigabe.ts`.
  */
-export function bildMitNachweis(src: string, foto: StadtfotoNachweis | null): { src: string; nachweis: FotoNachweis } {
-  if (foto) return { src, nachweis: bildnachweisAusStadtfoto(foto) }
+export function bildMitNachweis(
+  src: string,
+  foto: StadtfotoNachweis | UnsplashNachweisQuelle | null,
+): { src: string; nachweis: FotoNachweis } {
+  if (foto) return { src, nachweis: istUnsplashQuelle(foto) ? bildnachweisAusUnsplash(foto, src) : bildnachweisAusStadtfoto(foto) }
   const nachweis = bildnachweisFuerDatei(src)
   if (nachweis) return { src, nachweis }
   const neutral = bildnachweisFuerDatei(NEUTRALES_REISEBILD)

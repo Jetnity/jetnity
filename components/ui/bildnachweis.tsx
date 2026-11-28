@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import { datumDeutsch, ILLUSTRATIONSHINWEIS, type Bildnachweis } from '@/lib/trips/organisieren/bildnachweise'
 
 function hostname(adresse: string): string {
@@ -13,12 +14,31 @@ function hostname(adresse: string): string {
   }
 }
 
-function ExternerLink({ href, children }: { href: string; children: React.ReactNode }) {
+export function ExternerLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
       <span className="sr-only"> (öffnet in neuem Tab)</span>
     </a>
+  )
+}
+
+/**
+ * Sichtbare Nennung eines Unsplash-Fotos: «Fotograf auf Unsplash», beide als Link (Pflicht der Plattform).
+ * Der Text bleibt ohne Platzhalter und ohne Kürzung; er bricht um, statt zu überlaufen.
+ */
+export function UnsplashNennung({
+  foto,
+  linkClassName,
+}: {
+  foto: Pick<UnsplashFoto, 'fotograf' | 'fotografUrl' | 'plattformUrl'>
+  linkClassName?: string
+}) {
+  return (
+    <>
+      <ExternerLink href={foto.fotografUrl} className={linkClassName}>{foto.fotograf}</ExternerLink> auf{' '}
+      <ExternerLink href={foto.plattformUrl} className={linkClassName}>Unsplash</ExternerLink>
+    </>
   )
 }
 
@@ -79,8 +99,11 @@ export function BildnachweisKnopf({ nachweis }: { nachweis: Bildnachweis }) {
         ) : (
           <dl>
             <div><dt>Foto</dt><dd>«{nachweis.bildtitel}»</dd></div>
-            <div><dt>Urheber</dt><dd>{nachweis.urheber ?? 'Nicht angegeben'}</dd></div>
-            <div><dt>Quelle</dt><dd><ExternerLink href={nachweis.quelleUrl}>{hostname(nachweis.quelleUrl)}</ExternerLink></dd></div>
+            <div>
+              <dt>Urheber</dt>
+              <dd>{nachweis.urheberUrl && nachweis.urheber ? <ExternerLink href={nachweis.urheberUrl}>{nachweis.urheber}</ExternerLink> : (nachweis.urheber ?? 'Nicht angegeben')}</dd>
+            </div>
+            <div><dt>Quelle</dt><dd><ExternerLink href={nachweis.quelleUrl}>{nachweis.plattform ?? hostname(nachweis.quelleUrl)}</ExternerLink></dd></div>
             <div>
               <dt>Lizenz</dt>
               <dd>{nachweis.lizenzUrl ? <ExternerLink href={nachweis.lizenzUrl}>{nachweis.lizenz}</ExternerLink> : nachweis.lizenz}</dd>

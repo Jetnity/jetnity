@@ -4,7 +4,7 @@ import { useStadtbild } from './Stadtbild'
 import { useState } from 'react'
 import type { TripSummaryStage } from '@/types/trips'
 
-/** Local catalogue first; otherwise exact-place Commons photo with separate visible attribution. */
+/** Local catalogue first; otherwise the exact-place photo (Unsplash, else Commons) with separate visible attribution. */
 export default function Reisefoto({
   src,
   breite,
@@ -18,14 +18,14 @@ export default function Reisefoto({
   sofort?: boolean
   ziel?: Pick<TripSummaryStage, 'name' | 'countryCode' | 'placeId'>
 }) {
-  const bild = useStadtbild(ziel)
+  const bild = useStadtbild(ziel, { groesse: 'klein' })
   const [failed, setFailed] = useState<string | null>(null)
   const candidate = ziel ? bild.src : src
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={candidate === failed ? src : candidate}
-      alt=""
+      alt={ziel && candidate !== failed ? bild.alt : ''}
       width={breite}
       height={hoehe}
       decoding="async"
