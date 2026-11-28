@@ -234,6 +234,7 @@ export default function Etappenplan({
                     {eintraege === 1 ? 'Eintrag' : 'Einträge'}
                   </small>
                 </div>
+                {activeStage && <StadtbildNachweis ziel={activeStage} />}
               </div>
               <div className="et-tabs">
                 <button
@@ -448,7 +449,6 @@ export default function Etappenplan({
           </PlanKartenplatz>
         </div>
       </div>
-      <div className="grid gap-1 px-4 py-3">{Array.from(new Map(stages.map(s => [s.placeId ?? s.name, s])).values()).map(s => <StadtbildNachweis key={s.id} ziel={s} />)}</div>
     </div>
   )
 }

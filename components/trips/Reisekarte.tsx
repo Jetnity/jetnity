@@ -52,7 +52,7 @@ export default function Reisekarte({
   const atlas = foto === reiseFoto(undefined, true)
 
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0">
     <Link
       href={href}
       className={cn(
@@ -110,7 +110,7 @@ export default function Reisekarte({
         </div>
       </div>
     </Link>
-    <div className="mt-2 px-2"><StadtbildNachweis ziel={ziel} /></div>
+    <StadtbildNachweis ziel={ziel} />
     </div>
   )
 }

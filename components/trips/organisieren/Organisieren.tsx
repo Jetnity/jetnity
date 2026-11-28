@@ -95,9 +95,9 @@ function Etappenkarten({ reise, waehlen }: { reise: Trip; waehlen: (s: TripStage
         {reise.stages.map((s) => {
           const daten = hotelDaten(reise, s)
           return (
+            <div key={s.id} className="org-stage-huelle">
             <button
               type="button"
-              key={s.id}
               className="org-stage"
               onClick={() => waehlen(s)}
               aria-label={'Unterkünfte in ' + gespeicherteEtappeAnzeigen(s) + ' suchen'}
@@ -111,6 +111,8 @@ function Etappenkarten({ reise, waehlen }: { reise: Trip; waehlen: (s: TripStage
                 <ArrowUpRight size={15} />
               </span>
             </button>
+            <StadtbildNachweis ziel={s} />
+            </div>
           )
         })}
       </div>
@@ -333,7 +335,7 @@ export default function Organisieren({
           </a>
         </footer>
       </div>
-    <div className="org-wrap grid gap-3 py-6">{Array.from(new Map(reise.stages.map(s => [s.placeId ?? s.name, s])).values()).map(s => <StadtbildNachweis key={s.id} ziel={s} />)}<ManualOffer key={tab} category={({ fluege: 'flight', unterkunft: 'stay', aktivitaeten: 'activity', mietwagen: 'rental_car', verbindungen: 'transfer' } as const)[tab]} destination={reise.stages.find(s => s.id === etappeId)?.name ?? erste?.name ?? ''} startsOn={reise.startDate ?? ''} endsOn={reise.endDate ?? ''} /></div>
+    <div className="org-wrap grid gap-3 py-6"><ManualOffer key={tab} category={({ fluege: 'flight', unterkunft: 'stay', aktivitaeten: 'activity', mietwagen: 'rental_car', verbindungen: 'transfer' } as const)[tab]} destination={reise.stages.find(s => s.id === etappeId)?.name ?? erste?.name ?? ''} startsOn={reise.startDate ?? ''} endsOn={reise.endDate ?? ''} /></div>
     </section>
   )
 }

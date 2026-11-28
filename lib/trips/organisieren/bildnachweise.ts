@@ -30,6 +30,8 @@ export type FotoNachweis = Nachweisgrund & {
   urheberUrl?: string
   /** Nur bei Fotos aus dem Laufzeitweg: Plattform, auf der das Foto liegt. */
   plattform?: string
+  /** Nur bei Fotos aus dem Laufzeitweg: Startseite der Plattform (mit Herkunftsparametern). */
+  plattformUrl?: string
 }
 
 /**
@@ -301,7 +303,7 @@ export type StadtfotoNachweis = {
 }
 
 /** Die Angaben eines Unsplash-Fotos, die der Nachweis braucht (Teil von `UnsplashFoto`). */
-export type UnsplashNachweisQuelle = Pick<UnsplashFoto, 'quelle' | 'alt' | 'fotograf' | 'fotografUrl' | 'fotoUrl' | 'lizenzUrl'>
+export type UnsplashNachweisQuelle = Pick<UnsplashFoto, 'quelle' | 'alt' | 'fotograf' | 'fotografUrl' | 'fotoUrl' | 'plattformUrl' | 'lizenzUrl'>
 
 /** Wortlaut der Lizenz im Nachweis. Die Lizenz selbst steht unter `lizenzUrl`. */
 const UNSPLASH_LIZENZNAME = 'Unsplash-Lizenz'
@@ -333,6 +335,7 @@ function bildnachweisAusUnsplash(foto: UnsplashNachweisQuelle, src: string): Fot
     urheber: foto.fotograf,
     urheberUrl: foto.fotografUrl,
     plattform: 'Unsplash',
+    plattformUrl: foto.plattformUrl,
     lizenz: UNSPLASH_LIZENZNAME,
     lizenzUrl: foto.lizenzUrl,
     quelleUrl: foto.fotoUrl,

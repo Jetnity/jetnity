@@ -528,6 +528,14 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
+.org-stage-huelle {
+  position: relative;
+  min-width: 0;
+}
+.org-stage-huelle > .org-stage {
+  display: block;
+  width: 100%;
+}
 .org-stage {
   position: relative;
   isolation: isolate;

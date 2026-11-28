@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ExternerLink, UnsplashNennung } from '@/components/ui/bildnachweis'
+import { BildnachweisKnopf, type Bildecke } from '@/components/ui/bildnachweis'
 import {
   fotoAusAntwort,
   fotoSrc,
@@ -10,13 +10,13 @@ import {
   type Fotogroesse,
   type Ortsfoto,
 } from '@/lib/travel-images/foto'
+import { bildMitNachweis } from '@/lib/trips/organisieren/bildnachweise'
 import { ortsillustration, type Ortsillustration } from '@/lib/trips/organisieren/ortsillustration'
 import { nenntNurLand, reisebildAusEtappe } from '@/lib/trips/organisieren/reisebilder'
 import type { TripSummaryStage } from '@/types/trips'
 
 type Ziel = Pick<TripSummaryStage, 'name' | 'countryCode' | 'placeId'>
 
-const LINK = 'underline underline-offset-2'
 const NICHT_VERFUEGBAR: FotoAntwort = { photo: null, grund: 'nicht-verfuegbar' }
 const pending = new Map<string, Promise<FotoAntwort>>()
 
@@ -92,17 +92,14 @@ export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse; il
   }
 }
 
-export function StadtbildNachweis({ ziel }: { ziel?: Ziel }) {
-  const { photo } = useStadtbild(ziel)
-  if (!photo) return null
-  if (istUnsplashFoto(photo)) {
-    return (
-      <p className="max-w-prose break-words text-xs leading-5 text-ink-600" data-bildnennung="unsplash">
-        Foto {ziel?.name}: <UnsplashNennung foto={photo} linkClassName={LINK} /> · <ExternerLink href={photo.lizenzUrl} className={LINK}>Unsplash-Lizenz</ExternerLink>. Bildausschnitt je nach Darstellung.
-      </p>
-    )
-  }
-  return <p className="max-w-prose break-words text-xs leading-5 text-ink-600">Foto {ziel?.name}: <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{photo.title}</a> · {photo.author} · <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{photo.license}</a>. Bildausschnitt je nach Darstellung.</p>
+/**
+ * Die Bildnennung der Etappe als kleines ⓘ in der Ecke des Bildes (der Container des Bildes braucht `position: relative`).
+ * Es gibt keine sichtbare Nennungszeile: Fotograf, Quelle und Lizenz stehen erst beim Antippen oder Darüberfahren im Feld.
+ */
+export function StadtbildNachweis({ ziel, ecke = 'oben-rechts', richtung = 'unten' }: { ziel?: Ziel; ecke?: Bildecke; richtung?: 'oben' | 'unten' }) {
+  const { src, photo } = useStadtbild(ziel, { groesse: 'klein' })
+  const bild = bildMitNachweis(src, photo)
+  return <BildnachweisKnopf key={bild.src} nachweis={bild.nachweis} ecke={ecke} richtung={richtung} />
 }
 
 export function StadtbildMiniatur({ ziel, className }: { ziel?: Ziel; className: string }) {
