@@ -1,15 +1,15 @@
 -- Read-only Dev readback. No table, function, schema or view creation, no DML,
 -- and no original-byte export. statement_timeout stays 5s.
--- Current windows are 28.11.2026 15:30 UTC. The two historical CH windows are unchanged.
--- Each source is hashed and normalised once. ch_visa_facts_v4 uses fact_id 144,
--- batch 151, epoch 2 and the existing V3 chain digest. Otherwise the historical effect stays off.
+-- Current windows are 29.11.2026 00:00 UTC, after the 28.11.2026 22:51-22:54 UTC fetches.
+-- The two historical CH windows are unchanged. K4-05 is an HTTP 403 error body, not an original.
+-- ch_visa_facts_v4 fact 144 is not re-pinned.
 BEGIN READ ONLY;
 SET LOCAL statement_timeout = '5s';
 WITH params AS (
   SELECT * FROM (VALUES
-    ('CH'::text, timestamptz '2026-11-28 15:30:00+00'),
-    ('DE'::text, timestamptz '2026-11-28 15:30:00+00'),
-    ('AT'::text, timestamptz '2026-11-28 15:30:00+00'),
+    ('CH'::text, timestamptz '2026-11-29 00:00:00+00'),
+    ('DE'::text, timestamptz '2026-11-29 00:00:00+00'),
+    ('AT'::text, timestamptz '2026-11-29 00:00:00+00'),
     ('CH'::text, timestamptz '2026-11-17 14:03:34.493743+00'),
     ('CH'::text, timestamptz '2026-11-23 08:27:03.172132+00')
   ) AS read_window(passport, as_of)
@@ -177,6 +177,116 @@ child_checked AS MATERIALIZED (
   WHERE octet_length(obs.original_html) = 91523
     AND encode(pg_catalog.sha256(obs.original_html), 'hex') = obs.raw_sha
 ),
+work_observation AS MATERIALIZED (
+  SELECT evidence_id, row_id, observed_at, body_bytes, raw_sha FROM (
+    (SELECT 'K4-01'::text AS evidence_id, obs.ctid AS row_id, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k4-01-epig-25' AND obs.http_code = 200 AND obs.body_bytes = 34105
+       AND obs.raw_sha = '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K4-02', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k4-02-covid-entry-end' AND obs.http_code = 200 AND obs.body_bytes = 47183
+       AND obs.raw_sha = '11184e0881997d3666dba1127c8daf319451cf6122cdfe7f4a52654960f406ae'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K4-04', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k4-04-travel-vaccination-advice' AND obs.http_code = 200 AND obs.body_bytes = 73207
+       AND obs.raw_sha = '4e1ad093026eb66c8082a201e44c182341abde73519221df451f91b1bc77b58f'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K4-05', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k4-05-who-ith-403' AND obs.http_code = 403 AND obs.body_bytes = 17
+       AND obs.raw_sha = '2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K4-06', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k4-06-ebola-archive' AND obs.http_code = 200 AND obs.body_bytes = 335916
+       AND obs.raw_sha = '9a2fcb699857cbe5af73d35c399c6054a1f27de3f2f8029bb87b6919baf73e7c'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K5-01', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k5-01-meldegesetz-1991' AND obs.http_code = 200 AND obs.body_bytes = 282028
+       AND obs.raw_sha = 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K5-02', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k5-02-residence-registration' AND obs.http_code = 200 AND obs.body_bytes = 366035
+       AND obs.raw_sha = '8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K5-03', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k5-03-guest-register-and-local-tax' AND obs.http_code = 200 AND obs.body_bytes = 196844
+       AND obs.raw_sha = '253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K6-01', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k6-01-eu-travel-minors' AND obs.http_code = 200 AND obs.body_bytes = 277931
+       AND obs.raw_sha = '18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'K6-02', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
+     FROM jetnity_source_dispatch_private.requests_v1 req
+     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+     WHERE req.source_id = 'AT:k6-02-sbc-annex-vii' AND obs.http_code = 200 AND obs.body_bytes = 5801920
+       AND obs.raw_sha = 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2'
+       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+     ORDER BY obs.observed_at DESC LIMIT 1)
+  ) pinned
+),
+work_checked AS MATERIALIZED (
+  SELECT w.evidence_id, w.observed_at,
+    octet_length(obs.original_html) = w.body_bytes
+      AND encode(pg_catalog.sha256(obs.original_html), 'hex') = w.raw_sha AS hash_ok,
+    w.evidence_id = 'K4-05' AS who_error
+  FROM work_observation w
+  JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.ctid = w.row_id
+  UNION ALL
+  SELECT pin.evidence_id, o.source_retrieved_at,
+    octet_length(o.original_body) = pin.body_bytes
+      AND encode(pg_catalog.sha256(o.original_body), 'hex') = o.body_digest,
+    false
+  FROM (VALUES
+    ('K4-01'::text, 34105, '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330'::text, 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10010265&Paragraf=25&FassungVom=2026-11-28'::text),
+    ('K4-02', 47183, '11184e0881997d3666dba1127c8daf319451cf6122cdfe7f4a52654960f406ae', 'https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40251243/NOR40251243.html'),
+    ('K4-04', 73207, '4e1ad093026eb66c8082a201e44c182341abde73519221df451f91b1bc77b58f', 'https://www.gesundheit.gv.at/leben/gesundheitsvorsorge/auf-reisen/impfschutz-auf-reisen.html'),
+    ('K4-06', 335916, '9a2fcb699857cbe5af73d35c399c6054a1f27de3f2f8029bb87b6919baf73e7c', 'https://www.sozialministerium.gv.at/Services/Aktuelles/archiv-2026/ebola-information.html'),
+    ('K5-01', 282028, 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855', 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&FassungVom=2026-11-28&Gesetzesnummer=10005799'),
+    ('K5-02', 366035, '8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6', 'https://www.oesterreich.gv.at/de/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200'),
+    ('K5-03', 196844, '253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e', 'https://www.oesterreich.gv.at/de/themen/reisen_und_freizeit/reisen-und-ferien/7/Seite.2960407'),
+    ('K6-01', 277931, '18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b', 'https://www.oesterreich.gv.at/de/themen/eu_und_international/reisen-in-der-eu-/Seite.2397001'),
+    ('K6-02', 5801920, 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2', 'https://eur-lex.europa.eu/eli/reg/2016/399')
+  ) AS pin(evidence_id, body_bytes, body_digest, official_url)
+  JOIN official_v3_at_private.whole_originals_v2 o
+    ON o.body_bytes = pin.body_bytes AND o.body_digest = pin.body_digest AND o.official_url = pin.official_url
+   AND o.disposition = 'RESEARCH_ONLY' AND NOT o.importable AND o.accepted_fact_count = 0
+),
 guarded AS (
   SELECT p.passport, p.as_of, guard_once.guard,
     CASE
@@ -207,7 +317,15 @@ bound AS (
     s.observed_at AS sozial_observed,
     br.observed_at AS border_observed,
     c.observed_at AS child_observed,
-    chain.chain_digest
+    chain.chain_digest,
+    (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
+      WHERE w.hash_ok AND NOT w.who_error AND w.evidence_id IN ('K5-01', 'K5-02', 'K5-03') AND w.observed_at <= g.as_of) AS k5_hash_count,
+    (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
+      WHERE w.hash_ok AND NOT w.who_error AND w.evidence_id = 'K6-01' AND w.observed_at <= g.as_of) AS k6_portal_count,
+    (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
+      WHERE w.hash_ok AND NOT w.who_error AND w.evidence_id = 'K6-02' AND w.observed_at <= g.as_of) AS k6_sgk_count,
+    (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
+      WHERE w.hash_ok AND w.who_error AND w.observed_at <= g.as_of) AS who_error_count
   FROM guarded g
   LEFT JOIN matrix_checked m ON g.matrix_original_ok
   LEFT JOIN jetnity_legal_review_private.at_bmi_matrix_source_binding_v1 b
@@ -339,15 +457,25 @@ shaped AS (
         'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL,
         'regime', CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.stay_rule IS NOT NULL THEN c.regime ELSE NULL END),
       jsonb_build_object('id','K4','tier','core','careId','K4_health','qualifiedFact',false,'availability','unavailable','ruleText',NULL,
-        'missing', CASE WHEN c.sozial_observed IS NOT NULL THEN 'sozial_original_bound_but_not_a_universal_vaccination_exemption' ELSE 'health_original_not_a_universal_exemption' END,
+        'missing', CASE
+          WHEN c.sozial_observed IS NOT NULL THEN 'k4_03_partial_travel_page_not_an_entry_vaccination_obligation'
+          WHEN c.who_error_count > 0 THEN 'who_http_403_error_body_is_not_an_original'
+          ELSE 'k4_national_entry_health_scope_not_bound' END,
         'sourceUrl', CASE WHEN c.sozial_observed IS NOT NULL THEN 'https://www.sozialministerium.gv.at/Themen/Gesundheit/Reiseinformationen/Reisen-nach-Österreich.html' ELSE NULL END,
         'retrievedAt', c.sozial_observed, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
       jsonb_build_object('id','K5','tier','core','careId','K5_forms','qualifiedFact',false,'availability','unavailable','ruleText',NULL,
-        'missing', CASE WHEN c.border_observed IS NOT NULL THEN 'border_entry_notes_registration_but_meldegesetz_original_not_registered' ELSE 'meldegesetz_original_not_loaded' END,
-        'sourceUrl', NULL, 'retrievedAt', c.border_observed, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
+        'missing', CASE
+          WHEN c.passport = 'AT' AND c.k5_hash_count = 3 THEN 'at_registration_not_inferred_from_ch_guest_scope'
+          WHEN c.passport = 'DE' AND c.k5_hash_count = 3 THEN 'de_k5_scope_not_proven_from_ch_originals'
+          WHEN c.k5_hash_count = 3 THEN 'k5_hashes_bound_statutory_passage_not_pinned'
+          ELSE 'k5_originals_not_in_authorized_read_path' END,
+        'sourceUrl', NULL, 'retrievedAt', NULL, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
       jsonb_build_object('id','K6','tier','core','careId','K6_minors','qualifiedFact',false,'availability','unavailable','ruleText',NULL,
-        'missing', CASE WHEN c.child_observed IS NOT NULL THEN 'bmi_child_entry_body_is_not_a_checked_minors_section' ELSE 'minors_section_not_verified_from_registry_name' END,
-        'sourceUrl', NULL, 'retrievedAt', c.child_observed, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
+        'missing', CASE
+          WHEN c.k6_sgk_count > 0 AND c.passport IN ('CH', 'DE') THEN 'sgk_annex_vii_external_border_not_applied_to_ch_at_internal_border'
+          WHEN c.k6_portal_count > 0 THEN 'k6_portal_hash_bound_consent_scope_not_pinned'
+          ELSE 'k6_originals_not_in_authorized_read_path' END,
+        'sourceUrl', NULL, 'retrievedAt', NULL, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
       jsonb_build_object('id','Z1','tier','optional','careId','Z1_funds','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
       jsonb_build_object('id','Z2','tier','optional','careId','Z2_onward_ticket','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
       jsonb_build_object('id','Z3','tier','optional','careId','Z3_transit','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),

@@ -47,9 +47,9 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const core = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/read-core.sql', 'utf8')
   const candidate = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql', 'utf8')
   const readback = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql', 'utf8')
-  const coreAncestor = { bytes: 17032, sha256: '0b3ee43a46e4826b21fc5177a6a410c5985a02a001ebde303c40a4662685e3be' }
-  const corePredecessor = { bytes: 17554, sha256: 'd6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8' }
-  const coreReviewed = { bytes: 23611, sha256: '20e2265fe09cb488dc68182a73040de455b205f5cbb401935172b97b173c78e3' }
+  const coreAncestor = { bytes: 17554, sha256: 'd6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8' }
+  const corePredecessor = { bytes: 23611, sha256: '20e2265fe09cb488dc68182a73040de455b205f5cbb401935172b97b173c78e3' }
+  const coreReviewed = { bytes: 33367, sha256: '68119228e96d7010b422ef299fdab47636bc418c9221368452fbb0cee43a9e2c' }
   assert.notEqual(coreReviewed.sha256, corePredecessor.sha256)
   assert.notEqual(corePredecessor.sha256, coreAncestor.sha256)
   assert.equal(Buffer.byteLength(core), coreReviewed.bytes)
@@ -69,10 +69,26 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(core.includes('LIMIT 1'), true)
   assert.equal(core.includes('AS MATERIALIZED'), true)
   assert.equal(core.includes('observed_at <= g.as_of'), true)
+  assert.equal(core.includes('who_http_403_error_body_is_not_an_original'), true)
+  assert.equal(core.includes('2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c'), true)
+  assert.equal(core.includes('k5_originals_not_in_authorized_read_path'), true)
+  assert.equal(core.includes('k6_originals_not_in_authorized_read_path'), true)
+  assert.equal(core.includes("careId','K4_health','qualifiedFact',false,'availability','unavailable'"), true)
+  assert.equal(core.includes("careId','K5_forms','qualifiedFact',false,'availability','unavailable'"), true)
+  assert.equal(core.includes("careId','K6_minors','qualifiedFact',false,'availability','unavailable'"), true)
   assert.equal(readback.includes('AS read_window(passport, as_of)'), true)
-  assert.equal(readback.includes("timestamptz '2026-11-28 15:30:00+00'"), true)
+  assert.equal(readback.includes("timestamptz '2026-11-29 00:00:00+00'"), true)
+  assert.equal(readback.includes('2026-11-28 15:30:00+00'), false)
   assert.equal(readback.includes('2026-11-28 12:00:00+00'), false)
   assert.equal(readback.includes("statement_timeout = '5s'"), true)
+  const archiveEnv = { ...process.env }
+  delete archiveEnv.OFFICIAL_TRUTH_K4_K6_ARCHIVE
+  const archiveCheck = spawnSync(process.execPath, ['scripts/db/official-truth-v3-throughput-read-contract-a-1/verify-private-k4-k6-originals.mjs'], {
+    encoding: 'utf8',
+    env: archiveEnv,
+  })
+  assert.equal(archiveCheck.status, 0, archiveCheck.stderr)
+  assert.match(archiveCheck.stdout, /NOT_RUN private_archive_not_mounted/)
   assert.equal(/\bAS window\(/.test(readback), false)
   assert.equal(/\bCREATE\s+(TABLE|FUNCTION|SCHEMA|VIEW|ROLE)\b/.test(readback), false)
   assert.equal(/\bINSERT\s+INTO\b/.test(readback), false)
@@ -327,8 +343,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(ch.slots.find(slot => slot.id === 'K1')?.ruleText, null)
     assert.equal(ch.slots.find(slot => slot.id === 'K3')?.missing, 'free_movement_stay_original_not_loaded_third_country_90_180_not_applied')
     assert.equal(ch.slots.find(slot => slot.id === 'K4')?.availability, 'unavailable')
-    assert.equal(ch.slots.find(slot => slot.id === 'K5')?.missing, 'meldegesetz_original_not_loaded')
-    assert.equal(ch.slots.find(slot => slot.id === 'K6')?.missing, 'minors_section_not_verified_from_registry_name')
+    assert.equal(ch.slots.find(slot => slot.id === 'K4')?.missing, 'k4_national_entry_health_scope_not_bound')
+    assert.equal(ch.slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
+    assert.equal(ch.slots.find(slot => slot.id === 'K5')?.availability, 'unavailable')
+    assert.equal(ch.slots.find(slot => slot.id === 'K6')?.missing, 'k6_originals_not_in_authorized_read_path')
+    assert.equal(ch.slots.find(slot => slot.id === 'K6')?.availability, 'unavailable')
     assert.equal(ch.slots.filter(slot => slot.id.startsWith('Z') && slot.availability === 'unavailable').length, 4)
     assert.equal(ch.historicalReplay.effectDisplayed, false)
     assert.equal(ch.historicalFactV4.effectDisplayed, false)
@@ -404,6 +423,28 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     const glued = ok(`SELECT position('Staatsangehörige der EU- und EWR -Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.' IN
       'Staatsangehörige der EU- und EWR-Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.') > 0;`)
     assert.equal(glued, 'f')
+    ok(`INSERT INTO jetnity_source_dispatch_private.requests_v1(request_id, source_id) VALUES
+      (91, 'AT:k5-01-meldegesetz-1991'), (92, 'AT:k4-05-who-ith-403');`)
+    ok(`INSERT INTO jetnity_source_dispatch_private.observations_v1(
+        request_id, observed_at, http_code, body_bytes, raw_sha, original_html,
+        source_verified, legal_rule_qualified, publication_allowed) VALUES
+      (91, timestamptz '2026-11-28 22:51:46+00', 200, 282028,
+        'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855',
+        repeat('z', 282028)::bytea, false, false, false),
+      (92, timestamptz '2026-11-28 22:51:46+00', 403, 17,
+        '2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c',
+        convert_to('not-the-who-body', 'UTF8'), false, false, false);`)
+    const currentWindow = read('CH', '2026-11-29T00:00:00Z')
+    assert.equal(currentWindow.fullProfile, 0)
+    assert.equal(currentWindow.slots.find(slot => slot.id === 'K5')?.availability, 'unavailable')
+    assert.equal(currentWindow.slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
+    assert.equal(currentWindow.slots.find(slot => slot.id === 'K4')?.missing, 'k4_national_entry_health_scope_not_bound')
+    assert.equal(currentWindow.slots.filter(slot => slot.id.startsWith('Z') && slot.availability === 'unavailable').length, 4)
+    const historicalWindow = read('CH', '2026-11-17T14:03:34.493743Z')
+    assert.equal(historicalWindow.slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
+    assert.equal(historicalWindow.slots.find(slot => slot.id === 'K6')?.missing, 'k6_originals_not_in_authorized_read_path')
+    assert.equal(read('DE', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
+    assert.equal(read('AT', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
     const readStarted = Date.now()
     const bounded = read('CH', '2026-11-28T15:30:00Z')
     assert.ok(Date.now() - readStarted < 5000)
