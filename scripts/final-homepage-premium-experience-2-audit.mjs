@@ -5,8 +5,9 @@
 // Aktuelle Prüfskripte: scripts/premium-redesign-a/ (siehe dort README.md).
 // Dieses Skript erwartet das Hero-Bild `/images/hero-bali.png` und als Teilen-Bild das daraus abgeleitete Vorschaubild
 // `/images/hero-bali-og.jpg` (1200 x 630, unter 300 KB; PO-Korrektur 27.11.2026, lib/seo/startseitenbild.ts). Beide sind
-// gekennzeichnete KI-Illustrationen mit Herkunftsnachweis. Kennzeichnung, Alt-Texte und Metadaten prüft
-// scripts/premium-redesign-a/bildlizenz.mjs.
+// gekennzeichnete KI-Illustrationen. Stand seit PO-Zusatz «Nur noch eine Bildquelle»: der Hero zeigt ein Unsplash-Foto oder
+// das neutrale Jetnity-Motiv, die beiden Dateien bleiben nur für die Linkvorschau; ihre Herkunft prüft
+// lib/travel-images/eine-bildquelle.test.ts.
 //
 // Existing homepage audit, updated for the owner-approved Reiseintelligenz 2 story.
 // AUDIT_BROWSER=1 adds an isolated localhost-only check against an actual Next server.

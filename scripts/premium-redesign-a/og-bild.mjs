@@ -9,7 +9,7 @@
 // «KI-Illustration» im Bild, weil Social-Vorschauen den Alt-Text nicht zuverlässig zeigen.
 // Keine neue Bildgenerierung, kein Anbieter, kein Netzwerk. Die Ableitung ist mit `sharp` (Abhängigkeit von Next.js)
 // ausgeführt; ein anderer Rechner oder eine andere sharp-Version kann andere Bytes erzeugen. Massgeblich ist die
-// eingecheckte Datei mit ihrem SHA-256 in `lib/trips/organisieren/bildnachweise.ts`.
+// eingecheckte Datei mit ihrem SHA-256 in `lib/seo/vorschaubild-herkunft.ts`.
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
