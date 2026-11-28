@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useFotoBild } from '@/components/ui/fotobild'
 import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import { useStadtbild } from './Stadtbild'
 import type { Bildziel } from '@/lib/travel-images/ziel'
@@ -18,18 +18,20 @@ export default function Reisefoto({
   ziel?: Bildziel
 }) {
   const bild = useStadtbild(ziel, { groesse: 'klein' })
-  const [failed, setFailed] = useState<string | null>(null)
-  if (!bild.src || bild.src === failed) return <Ortsmotiv />
+  const ereignisse = useFotoBild(bild.photo, bild.src)
+  if (!bild.src) return <Ortsmotiv />
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={ereignisse.ref}
       src={bild.src}
       alt={bild.alt}
       width={breite}
       height={hoehe}
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(bild.src)}
+      onLoad={ereignisse.onLoad}
+      onError={ereignisse.onError}
       loading={sofort ? 'eager' : 'lazy'}
     />
   )

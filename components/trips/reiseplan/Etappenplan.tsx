@@ -147,33 +147,36 @@ export default function Etappenplan({
       entryDays.reduce((n, d) => n + d.items.length, 0) +
       (stage ? reise.ohneTag.filter((p) => p.stageId === id).length : 0)
     return (
-      <button
-        type="button"
-        className="et-stage"
-        data-u1c-route-lauf
-        data-u1c-lauf={id || dayIds[0]}
-        data-u1c-tage={dayIds.join(' ')}
-        data-u1c-tag-ids={JSON.stringify(dayIds)}
-        data-timeline-tag={dayIds[0]}
-        onClick={() => choose(id, dayIds[0])}
-      >
-        <span className={'et-number' + (stage ? '' : ' transit')}>
-          {stage ? index + 1 : <Plane size={15} />}
-        </span>
-        <span className="et-stage-surface">
-          {stage && (
-            <StadtbildMiniatur className="et-thumb" ziel={stage} />
-          )}
-          <span className="et-tiletext">
-            <b>{title}</b>
-            <small>{range || (entryDays.length ? entryDays.length + ' Tage' : 'Zeitraum offen')}</small>
-            <small>
-              {entries === 0 ? 'Noch keine Einträge' : entries + (entries === 1 ? ' Eintrag' : ' Einträge')}
-            </small>
+      <div className="et-stage-zeile" data-et-stage-zeile>
+        <button
+          type="button"
+          className="et-stage"
+          data-u1c-route-lauf
+          data-u1c-lauf={id || dayIds[0]}
+          data-u1c-tage={dayIds.join(' ')}
+          data-u1c-tag-ids={JSON.stringify(dayIds)}
+          data-timeline-tag={dayIds[0]}
+          onClick={() => choose(id, dayIds[0])}
+        >
+          <span className={'et-number' + (stage ? '' : ' transit')}>
+            {stage ? index + 1 : <Plane size={15} />}
           </span>
-          <ChevronRight size={18} />
-        </span>
-      </button>
+          <span className="et-stage-surface">
+            {stage && (
+              <StadtbildMiniatur className="et-thumb" ziel={stage} />
+            )}
+            <span className="et-tiletext">
+              <b>{title}</b>
+              <small>{range || (entryDays.length ? entryDays.length + ' Tage' : 'Zeitraum offen')}</small>
+              <small>
+                {entries === 0 ? 'Noch keine Einträge' : entries + (entries === 1 ? ' Eintrag' : ' Einträge')}
+              </small>
+            </span>
+            <ChevronRight size={18} />
+          </span>
+        </button>
+        {stage ? <StadtbildNachweis ziel={stage} ecke="miniatur" richtung="unten" /> : null}
+      </div>
     )
   }
   return (

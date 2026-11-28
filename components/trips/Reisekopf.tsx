@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { CalendarDays, ShieldCheck, Users } from 'lucide-react'
 
 import { useGeraetekalendertag } from '@/components/account/account-home-export-1/useGeraetekalendertag'
 import { useStadtbild } from '@/components/trips/organisieren/Stadtbild'
 import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
+import { useFotoBild } from '@/components/ui/fotobild'
 import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import { kopfbildEtappe, reisephaseAbleiten } from '@/lib/trips/reisephase'
 import type { UebersichtAbleitung } from '@/lib/trips/uebersicht'
@@ -44,8 +45,8 @@ export default function Reisekopf({
   const heute = useGeraetekalendertag()
   const phase = reisephaseAbleiten(reise, heute)
   const stadtbild = useStadtbild(kopfbildEtappe(reise, phase))
-  const [fehlgeschlagen, setFehlgeschlagen] = useState<string | null>(null)
-  const foto = stadtbild.photo && stadtbild.src !== fehlgeschlagen ? stadtbild.photo : null
+  const foto = stadtbild.photo
+  const bildEreignisse = useFotoBild(foto, stadtbild.src)
 
   const uebersichtKopf = ansicht === 'uebersicht'
   const anzahl = uebersicht.personen.anzahl
@@ -63,11 +64,13 @@ export default function Reisekopf({
         {foto ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            ref={bildEreignisse.ref}
             src={stadtbild.src!}
             alt={stadtbild.alt}
             decoding="async"
             referrerPolicy="no-referrer"
-            onError={() => setFehlgeschlagen(stadtbild.src)}
+            onLoad={bildEreignisse.onLoad}
+            onError={bildEreignisse.onError}
           />
         ) : <Ortsmotiv />}
       </span>

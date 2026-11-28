@@ -14,8 +14,12 @@ function ExternerLink({ href, children, className }: { href: string; children: R
   )
 }
 
-/** Eine Ecke des Bildes, in der das ⓘ sitzt. Das Bild gehört in einen Container mit `position: relative`. */
-export type Bildecke = 'oben-rechts' | 'unten-rechts'
+/**
+ * Eine Ecke des Bildes, in der das ⓘ sitzt. Das Bild gehört in einen Container mit `position: relative`.
+ * `miniatur`: das ⓘ liegt als Geschwister über der Ecke einer kleinen Miniatur in einer Kachel (der Container ist die
+ * ganze Zeile, die Lage steht in `etappen.css`); das Feld öffnet sich unter der Zeile in deren voller Breite.
+ */
+export type Bildecke = 'oben-rechts' | 'unten-rechts' | 'miniatur'
 
 const SCHLIESSEN_NACH_MS = 220
 

@@ -626,3 +626,47 @@
   border-radius: 0.5rem;
   padding: 0 0.75rem;
 }
+
+/* Miniatur als Foto (`StadtbildMiniatur`): ein <img> im Rahmen der Miniatur, nie ein Hintergrundbild ohne Fehlerweg. */
+.et-thumb[data-miniatur-foto] {
+  overflow: hidden;
+}
+.et-thumb[data-miniatur-foto] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Das ⓘ zur Miniatur einer Etappenkachel. Die Kachel ist ein Knopf, das ⓘ liegt als Geschwister in der Zeile darüber und
+   sitzt an der oberen rechten Ecke der Miniatur (die Masse der Miniatur stehen als Variablen, damit Foto und ⓘ gleich
+   gross rechnen). Die Hülle deckt die Zeile und nimmt keine Eingaben an; nur Knopf und Feld tun es. */
+.et-stage-zeile {
+  position: relative;
+  --et-thumb-b: 74px;
+  --et-thumb-h: 62px;
+  --et-thumb-links: calc(28px + 0.7rem + 1px + 0.38rem);
+}
+@media (max-width: 480px) {
+  .et-stage-zeile {
+    --et-thumb-b: 54px;
+    --et-thumb-h: 52px;
+    --et-thumb-links: calc(28px + 0.45rem + 1px + 0.38rem);
+  }
+}
+.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] {
+  inset: 0;
+  pointer-events: none;
+}
+.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-knopf {
+  position: absolute;
+  pointer-events: auto;
+  left: calc(var(--et-thumb-links) + var(--et-thumb-b) - 44px + 4px);
+  top: calc(50% - var(--et-thumb-h) / 2 - 4px);
+}
+.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-feld {
+  left: 0.25rem;
+  right: 0.25rem;
+  width: auto;
+  pointer-events: auto;
+}

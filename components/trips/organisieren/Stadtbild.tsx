@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { BildnachweisKnopf, type Bildecke } from '@/components/ui/bildnachweis'
+import { useBildFehlt, useFotoBild } from '@/components/ui/fotobild'
 import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import {
   fotoAusAntwort,
@@ -73,9 +74,13 @@ export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse }):
     })
     return () => { active = false; if (retry !== null) clearTimeout(retry) }
   }, [key])
-  const photo = result?.key === key ? result.photo : null
+  const geladen = result?.key === key ? result.photo : null
+  const geladenSrc = geladen ? fotoSrc(geladen, groesse) : null
+  // Lädt die Bilddatei nicht, zeigen alle Stellen, die sie verwenden, das neutrale Motiv, und das ⓘ verschwindet mit ihr.
+  const fehlt = useBildFehlt(geladenSrc)
+  const photo = fehlt ? null : geladen
   const fertig = !key || result?.key === key
-  return { photo, src: photo ? fotoSrc(photo, groesse) : null, alt: photo?.alt ?? '', fertig }
+  return { photo, src: photo ? geladenSrc : null, alt: photo?.alt ?? '', fertig }
 }
 
 /**
@@ -88,9 +93,35 @@ export function StadtbildNachweis({ ziel, ecke = 'oben-rechts', richtung = 'unte
   return photo ? <BildnachweisKnopf key={photo.src} foto={photo} ecke={ecke} richtung={richtung} /> : null
 }
 
+/**
+ * Die Miniatur einer Etappe: das Unsplash-Foto (dekorativ, `alt=""`, die Kachel nennt den Ort im Text) oder das neutrale
+ * Motiv. Das ⓘ zum Foto setzt der Aufrufer als Geschwister neben die Miniatur (`StadtbildNachweis`), nie hinein: Die Miniatur
+ * steht oft in einem Knopf, und ein Knopf gehört nicht in einen Knopf. Lädt die Bilddatei nicht, tritt das Motiv an ihre Stelle.
+ */
 export function StadtbildMiniatur({ ziel, className }: { ziel?: Ziel; className: string }) {
-  const { src } = useStadtbild(ziel, { groesse: 'klein' })
-  return src
-    ? <span className={className} style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />
-    : <Ortsmotiv fuellen={false} className={className} />
+  const { photo, src } = useStadtbild(ziel, { groesse: 'klein' })
+  const ereignisse = useFotoBild(photo, src)
+  return <MiniaturBild src={src} className={className} ereignisse={ereignisse} />
+}
+
+type MiniaturEreignisse = Partial<ReturnType<typeof useFotoBild>>
+
+/** Nur die Darstellung: das Foto als dekoratives Bild oder, ohne Adresse, das neutrale Motiv. Nie ein ⓘ und nie ein Text. */
+export function MiniaturBild({ src, className, ereignisse = {} }: { src: string | null; className: string; ereignisse?: MiniaturEreignisse }) {
+  if (!src) return <Ortsmotiv fuellen={false} className={className} />
+  return (
+    <span className={className} data-miniatur-foto>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ereignisse.ref}
+        src={src}
+        alt=""
+        decoding="async"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onLoad={ereignisse.onLoad}
+        onError={ereignisse.onError}
+      />
+    </span>
+  )
 }

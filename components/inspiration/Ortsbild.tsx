@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { BildnachweisKnopf, type Bildecke } from '@/components/ui/bildnachweis'
 import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
+import { fotoVerwendet } from '@/lib/travel-images/verwendung-client'
 
 type Fotozustand = { fehlt: string | null; melden: (adresse: string) => void }
 
@@ -51,8 +52,10 @@ export function Ortsbild({
   useEffect(() => {
     // Ein Foto, das vor der Hydration fehlschlug, hat sein `error`-Ereignis schon hinter sich.
     const bild = bildRef.current
-    if (adresse && bild?.complete && bild.naturalWidth === 0) melden(adresse)
-  }, [adresse, melden])
+    if (!adresse || !bild?.complete) return
+    if (bild.naturalWidth === 0) melden(adresse)
+    else fotoVerwendet(foto)
+  }, [adresse, foto, melden])
   if (foto && adresse && fehlt !== adresse) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -64,6 +67,7 @@ export function Ortsbild({
         referrerPolicy="no-referrer"
         loading={eager || prioritaet ? 'eager' : 'lazy'}
         fetchPriority={prioritaet ? 'high' : 'auto'}
+        onLoad={() => fotoVerwendet(foto)}
         onError={() => melden(adresse)}
         className={`absolute inset-0 h-full w-full ${className ?? ''}`}
       />
