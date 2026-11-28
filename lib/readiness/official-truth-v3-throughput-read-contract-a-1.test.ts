@@ -47,10 +47,11 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const core = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/read-core.sql', 'utf8')
   const candidate = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql', 'utf8')
   const readback = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql', 'utf8')
-  const corePredecessor = { bytes: 17032, sha256: '0b3ee43a46e4826b21fc5177a6a410c5985a02a001ebde303c40a4662685e3be' }
-  const coreReviewed = { bytes: 17554, sha256: 'd6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8' }
+  const coreAncestor = { bytes: 17032, sha256: '0b3ee43a46e4826b21fc5177a6a410c5985a02a001ebde303c40a4662685e3be' }
+  const corePredecessor = { bytes: 17554, sha256: 'd6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8' }
+  const coreReviewed = { bytes: 23611, sha256: '20e2265fe09cb488dc68182a73040de455b205f5cbb401935172b97b173c78e3' }
   assert.notEqual(coreReviewed.sha256, corePredecessor.sha256)
-  assert.notEqual(coreReviewed.bytes, corePredecessor.bytes)
+  assert.notEqual(corePredecessor.sha256, coreAncestor.sha256)
   assert.equal(Buffer.byteLength(core), coreReviewed.bytes)
   assert.equal(sha256(core), coreReviewed.sha256)
   assert.equal(candidate.includes(core), true)
@@ -62,9 +63,16 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(core.includes('v4.fact_id = 144'), true)
   assert.equal(core.includes('v4.source_batch_id = 151'), true)
   assert.equal(core.includes('v4.method_epoch = 2'), true)
-  assert.equal(core.includes('Staatsangehörige der EU- und EWR-Staaten sowie der Schweiz'), true)
+  assert.equal(core.includes('Staatsangehörige der EU- und EWR -Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.'), true)
+  assert.equal(core.includes('Welche Einreise- und Aufenthaltsbestimmungen gelten f&uuml;r EU-, EWR- und Schweizer Staatsangeh&ouml;rige?'), true)
+  assert.equal(core.includes('90/180-Tage-Regel'), true)
+  assert.equal(core.includes('LIMIT 1'), true)
+  assert.equal(core.includes('AS MATERIALIZED'), true)
   assert.equal(core.includes('observed_at <= g.as_of'), true)
   assert.equal(readback.includes('AS read_window(passport, as_of)'), true)
+  assert.equal(readback.includes("timestamptz '2026-11-28 15:30:00+00'"), true)
+  assert.equal(readback.includes('2026-11-28 12:00:00+00'), false)
+  assert.equal(readback.includes("statement_timeout = '5s'"), true)
   assert.equal(/\bAS window\(/.test(readback), false)
   assert.equal(/\bCREATE\s+(TABLE|FUNCTION|SCHEMA|VIEW|ROLE)\b/.test(readback), false)
   assert.equal(/\bINSERT\s+INTO\b/.test(readback), false)
@@ -369,6 +377,47 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(read('CH', '2026-11-28T12:00:00Z').historicalReplay.reason, 'original_chain_not_in_environment')
     assert.equal(read('DE', '2026-11-23T08:27:03.172132Z').historicalReplay.reason, 'ch_owner_method_not_transferred')
     fails(`UPDATE official_v3_at_private.verified_visas_v3 SET visa_effect='not_required';`, /append-only/)
+
+    ok(`INSERT INTO jetnity_source_dispatch_private.requests_v1(request_id, source_id)
+      SELECT g, 'decoy-' || g FROM generate_series(1, 24) g;`)
+    ok(`INSERT INTO jetnity_source_dispatch_private.observations_v1(
+        request_id, observed_at, http_code, body_bytes, raw_sha, original_html,
+        source_verified, legal_rule_qualified, publication_allowed)
+      SELECT g, timestamptz '2026-11-28 14:35:00+00', 200, 555669, repeat('ab', 32),
+        repeat('x', 555669)::bytea, false, false, false
+      FROM generate_series(1, 24) g;`)
+    ok(`INSERT INTO jetnity_source_dispatch_private.requests_v1(request_id, source_id) VALUES (90, 'AT:bmeia-visa-fees');`)
+    ok(`INSERT INTO jetnity_source_dispatch_private.observations_v1(
+        request_id, observed_at, http_code, body_bytes, raw_sha, original_html,
+        source_verified, legal_rule_qualified, publication_allowed)
+      VALUES (90, timestamptz '2026-11-28 14:35:00.53156+00', 200, 555669,
+        '3e57a2620a4fb941a66635480f6cd517d6b63c806d377860d135434fbb7ba2b8',
+        repeat('y', 555669)::bytea, false, false, false);`)
+    const spaced = ok(`SELECT position('Staatsangehörige der EU- und EWR -Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.' IN
+      replace(replace(replace(replace(replace(replace(
+        regexp_replace(regexp_replace(regexp_replace(
+          substring(convert_from(convert_to('<p>Staatsangehörige der EU- und EWR</b>&nbsp;-Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.</p>', 'UTF8'), 'UTF8')
+            FROM position('Staatsangeh' IN convert_from(convert_to('<p>Staatsangehörige der EU- und EWR</b>&nbsp;-Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.</p>', 'UTF8'), 'UTF8')) FOR 2500),
+          '<[^>]+>', ' ', 'g'), '&nbsp;|&#160;', ' ', 'g'), '[[:space:]]+', ' ', 'g'),
+        '&uuml;', 'ü'), '&ouml;', 'ö'), '&auml;', 'ä'), '&Ouml;', 'Ö'), '&ndash;', '–'), '&amp;', '&')) > 0;`)
+    assert.equal(spaced, 't')
+    const glued = ok(`SELECT position('Staatsangehörige der EU- und EWR -Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.' IN
+      'Staatsangehörige der EU- und EWR-Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.') > 0;`)
+    assert.equal(glued, 'f')
+    const readStarted = Date.now()
+    const bounded = read('CH', '2026-11-28T15:30:00Z')
+    assert.ok(Date.now() - readStarted < 5000)
+    assert.equal(bounded.slots.find(slot => slot.id === 'K1')?.availability, 'unavailable')
+    assert.equal((bounded.slots.find(slot => slot.id === 'K1') as { supportingRuleText?: string | null }).supportingRuleText ?? null, null)
+    assert.equal(bounded.slots.find(slot => slot.id === 'K2')?.availability, 'unavailable')
+    assert.equal(bounded.slots.find(slot => slot.id === 'K3')?.availability, 'unavailable')
+    const readbackRun = file('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql')
+    assert.equal(readbackRun.status, 0, readbackRun.stderr)
+    const plan = ok(`EXPLAIN (ANALYZE)
+      SELECT official_v3_throughput_read_private.read_at_v1('CH','2026-11-28 15:30:00+00');`)
+    const execution = plan.match(/Execution Time: ([0-9.]+) ms/)
+    assert.ok(execution)
+    assert.ok(Number(execution?.[1]) < 5000)
   } finally {
     stop()
     rmSync(clusterRoot, { recursive: true, force: true })

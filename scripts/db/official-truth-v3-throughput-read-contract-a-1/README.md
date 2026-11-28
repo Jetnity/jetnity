@@ -18,13 +18,12 @@ node --experimental-test-module-mocks --import ./scripts/server-only-test-regist
   lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts
 ```
 
-The same core is the read-only file `readback.sql`. Predecessor pin 17'032 bytes /
-`0b3ee43a46e4826b21fc5177a6a410c5985a02a001ebde303c40a4662685e3be`. Reviewed pin
-17'554 bytes / `d6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8`.
-`ch_visa_facts_v4` is read through fact_id 144, batch 151 and epoch 2 only when
-source, method and package digests match the existing V3 path. The BMEIA sentence
-is the normalized archived wording, and an observation later than `as_of` is not
-evidence for that window. K2 and K3 stay unavailable.
+The same core is the read-only file `readback.sql`. Immediate predecessor 17'554 bytes /
+`d6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8`. Reviewed pin
+23'611 bytes / `20e2265fe09cb488dc68182a73040de455b205f5cbb401935172b97b173c78e3`.
+Each source is selected and hashed once. The current readback windows are
+28.11.2026 15:30 UTC. K2 and K3 use the contiguous BMI entry section. The BMEIA
+sentence keeps the space in `EWR -Staaten`. `statement_timeout` stays 5 seconds.
 
 Measured locally on 28 November 2026 after the read-only core: 2 passed, 0 failed.
 Live BG1 status, MA1 authorization, hosted install and G1 are `NOT_RUN`.
