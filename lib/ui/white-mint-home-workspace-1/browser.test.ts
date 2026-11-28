@@ -16,6 +16,7 @@ import { aenderungErzeugen, ortBestaetigen } from '@/lib/ui/white-mint-home-work
 import { createBrowserClient } from '@/lib/ui/white-mint-home-workspace-1/supabase-stub'
 import { signOutAction } from '@/lib/ui/white-mint-home-workspace-1/sign-out-stub'
 import { publicInspiration } from '@/lib/ui/white-mint-home-workspace-1/inspiration-server-stub'
+import { seitenfotos } from '@/lib/ui/white-mint-home-workspace-1/seiten-stub'
 import { usePathname } from '@/lib/ui/white-mint-home-workspace-1/navigation'
 import Image from '@/lib/ui/white-mint-home-workspace-1/image'
 import Link from '@/lib/ui/white-mint-home-workspace-1/link'
@@ -37,6 +38,7 @@ test('local shims stay on the fixture import path', () => {
   assert.equal(typeof createBrowserClient, 'function')
   assert.equal(typeof signOutAction, 'function')
   assert.equal(typeof publicInspiration, 'function')
+  assert.equal(typeof seitenfotos, 'function')
   assert.equal(typeof dynamicStub, 'function')
   assert.equal(typeof aenderungErzeugen, 'function')
   assert.equal(typeof ortBestaetigen, 'function')
@@ -113,13 +115,14 @@ async function projektCss(mint: boolean) {
   const from = join(process.cwd(), 'styles/globals.css')
   const config = verlangen(join(process.cwd(), 'tailwind.config.js')) as unknown
   const ergebnis = await postcss([nesting(), tailwindcss(config), autoprefixer()]).process(readFileSync(from, 'utf8'), { from })
+  const nachweis = readFileSync(join(process.cwd(), 'styles/bildnachweis.css'), 'utf8')
   const workspace = readFileSync(join(process.cwd(), 'components/workspace/workspace.css'), 'utf8')
   const surfaces = readFileSync(join(process.cwd(), 'components/workspace/workspace-surfaces.css'), 'utf8')
   const etappen = readFileSync(join(process.cwd(), 'components/trips/reiseplan/etappen.css'), 'utf8')
   const kalender = readFileSync(join(process.cwd(), 'components/trips/organisieren/auswahl/suchauswahl.css'), 'utf8')
   const weiss = mint ? readFileSync(join(process.cwd(), 'styles/white-mint.css'), 'utf8') : ''
   const startseite = readFileSync(join(process.cwd(), 'styles/startseite.css'), 'utf8')
-  return `${ergebnis.css}\n${workspace}\n${surfaces}\n${etappen}\n${weiss}\n${startseite}\n${kalender}`.replaceAll('</style', '<\\/style')
+  return `${ergebnis.css}\n${nachweis}\n${workspace}\n${surfaces}\n${etappen}\n${weiss}\n${startseite}\n${kalender}`.replaceAll('</style', '<\\/style')
 }
 
 async function bundeln() {
@@ -144,6 +147,7 @@ async function bundeln() {
           build.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: datei('navigation.tsx') }))
           build.onResolve({ filter: /^@\/app\/auth\/sign-out$/ }, () => ({ path: datei('sign-out-stub.ts') }))
           build.onResolve({ filter: /^@\/lib\/inspiration\/cms-public-server$/ }, () => ({ path: datei('inspiration-server-stub.ts') }))
+          build.onResolve({ filter: /^@\/lib\/travel-images\/seiten$/ }, () => ({ path: datei('seiten-stub.ts') }))
           build.onResolve({ filter: /^@\/lib\/supabase\/client$/ }, () => ({ path: datei('supabase-stub.ts') }))
           build.onResolve({ filter: /^@\/lib\/reiseaenderung\/aktionen$/ }, () => ({ path: datei('server-action-stub.ts') }))
           build.onResolve({ filter: /^@\/lib\/places\/aktionen$/ }, () => ({ path: datei('server-action-stub.ts') }))
@@ -152,6 +156,7 @@ async function bundeln() {
           build.onLoad({ filter: /.*/, namespace: 'css-leer' }, () => ({ contents: '', loader: 'js' }))
           build.onResolve({ filter: /^@\// }, (args) => {
             if (args.path === '@/app/auth/sign-out') return { path: datei('sign-out-stub.ts') }
+            if (args.path === '@/lib/travel-images/seiten') return { path: datei('seiten-stub.ts') }
             if (args.path === '@/lib/supabase/client') return { path: datei('supabase-stub.ts') }
             if (args.path === '@/lib/reiseaenderung/aktionen' || args.path === '@/lib/places/aktionen') {
               return { path: datei('server-action-stub.ts') }
