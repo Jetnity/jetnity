@@ -2,7 +2,7 @@
 // Crawl/index permission remains in the existing global launch gate.
 import { kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
 import { STARTSEITENBILD, TEILENBILD } from '@/lib/seo/startseitenbild'
-import { KI_URHEBER } from '@/lib/trips/organisieren/bildnachweise'
+import { KI_URHEBER } from '@/lib/seo/vorschaubild-herkunft'
 
 export const FINAL_HOMEPAGE_H1 = 'Deine ganze Reise. Intelligent an einem Ort.'
 

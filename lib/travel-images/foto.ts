@@ -1,10 +1,8 @@
 // Gemeinsame Form der Ortsfotos, die der Weg `/api/travel-images` ausliefert.
 //
-// Bewusst ohne `server-only`: Der Client importiert nur diese Typen und die kleinen Prüfungen.
-// Alles, was Anbieter, Schlüssel oder Netz berührt, liegt in `unsplash.ts` und `city-photo.ts`
-// und bleibt auf dem Server.
-
-import type { CityPhoto } from '@/lib/travel-images/city-photo'
+// Unsplash ist die einzige Fotoquelle für Ortsbilder. Bewusst ohne `server-only`: Der Client importiert nur diese
+// Typen und die kleinen Prüfungen. Alles, was Anbieter, Schlüssel oder Netz berührt, liegt in `unsplash.ts` und bleibt
+// auf dem Server.
 
 /** Zentrale Adresse der Unsplash-Lizenz. Sie gilt für jedes Foto dieses Wegs. */
 export const UNSPLASH_LIZENZ_URL = 'https://unsplash.com/license'
@@ -28,25 +26,17 @@ export type UnsplashFoto = {
   lizenzUrl: string
 }
 
-export type CommonsFoto = CityPhoto & { quelle?: 'commons' }
-
-export type Ortsfoto = CommonsFoto | UnsplashFoto
-
 export type Fotogroesse = 'gross' | 'klein'
 
-export function istUnsplashFoto(foto: Ortsfoto | null | undefined): foto is UnsplashFoto {
-  return Boolean(foto && 'quelle' in foto && foto.quelle === 'unsplash')
-}
-
-/** Adresse des Bildes in der gewünschten Grösse. Commons liefert nur eine Grösse. */
-export function fotoSrc(foto: Ortsfoto, groesse: Fotogroesse): string {
-  return istUnsplashFoto(foto) && groesse === 'klein' ? foto.srcKlein : foto.src
+/** Adresse des Bildes in der gewünschten Grösse. */
+export function fotoSrc(foto: UnsplashFoto, groesse: Fotogroesse): string {
+  return groesse === 'klein' ? foto.srcKlein : foto.src
 }
 
 /** Warum der Weg kein Foto geliefert hat. Eine leere Antwort ist nicht dasselbe wie ein Fehler. */
 export type FotoGrund = 'kein-foto' | 'nicht-verfuegbar' | 'ungueltig'
 
-export type FotoAntwort = { photo: Ortsfoto | null; grund?: FotoGrund }
+export type FotoAntwort = { photo: UnsplashFoto | null; grund?: FotoGrund }
 
 function zeichenkette(wert: unknown, max = 2000): string | null {
   return typeof wert === 'string' && wert.length > 0 && wert.length <= max ? wert : null
@@ -64,33 +54,21 @@ function host(wert: unknown, erlaubt: readonly string[]): string | null {
 }
 
 /**
- * Prüft die Antwort des eigenen Wegs ein zweites Mal im Browser (Verteidigung in der Tiefe): ein Unsplash-Foto
- * nur mit Bildadressen auf dem Unsplash-CDN und Verweisen auf unsplash.com. Alles andere ergibt `null`.
- * Ein Commons-Foto behält seine bisherige Form (`CityPhoto`), geprüft wird dort nur der Typ der Felder.
+ * Prüft die Antwort des eigenen Wegs ein zweites Mal im Browser (Verteidigung in der Tiefe): ein Foto nur mit
+ * Bildadressen auf dem Unsplash-CDN und Verweisen auf unsplash.com. Alles andere, auch jede andere Quelle, ergibt `null`.
  */
-export function fotoAusAntwort(roh: unknown): Ortsfoto | null {
+export function fotoAusAntwort(roh: unknown): UnsplashFoto | null {
   if (!roh || typeof roh !== 'object') return null
   const v = roh as Record<string, unknown>
-  if (v.quelle === 'unsplash') {
-    const src = host(v.src, ['images.unsplash.com'])
-    const srcKlein = host(v.srcKlein, ['images.unsplash.com'])
-    const fotografUrl = host(v.fotografUrl, ['unsplash.com'])
-    const fotoUrl = host(v.fotoUrl, ['unsplash.com'])
-    const plattformUrl = host(v.plattformUrl, ['unsplash.com'])
-    const lizenzUrl = host(v.lizenzUrl, ['unsplash.com'])
-    const alt = zeichenkette(v.alt, 300)
-    const fotograf = zeichenkette(v.fotograf, 120)
-    if (!src || !srcKlein || !fotografUrl || !fotoUrl || !plattformUrl || !lizenzUrl || !alt || !fotograf) return null
-    return { quelle: 'unsplash', src, srcKlein, alt, fotograf, fotografUrl, fotoUrl, plattformUrl, lizenzUrl }
-  }
-  const felder = ['src', 'title', 'author', 'license', 'licenseUrl', 'sourceUrl'] as const
-  if (!felder.every((feld) => typeof v[feld] === 'string' && (v[feld] as string).length > 0)) return null
-  return {
-    src: v.src as string,
-    title: v.title as string,
-    author: v.author as string,
-    license: v.license as string,
-    licenseUrl: v.licenseUrl as string,
-    sourceUrl: v.sourceUrl as string,
-  }
+  if (v.quelle !== 'unsplash') return null
+  const src = host(v.src, ['images.unsplash.com'])
+  const srcKlein = host(v.srcKlein, ['images.unsplash.com'])
+  const fotografUrl = host(v.fotografUrl, ['unsplash.com'])
+  const fotoUrl = host(v.fotoUrl, ['unsplash.com'])
+  const plattformUrl = host(v.plattformUrl, ['unsplash.com'])
+  const lizenzUrl = host(v.lizenzUrl, ['unsplash.com'])
+  const alt = zeichenkette(v.alt, 300)
+  const fotograf = zeichenkette(v.fotograf, 120)
+  if (!src || !srcKlein || !fotografUrl || !fotoUrl || !plattformUrl || !lizenzUrl || !alt || !fotograf) return null
+  return { quelle: 'unsplash', src, srcKlein, alt, fotograf, fotografUrl, fotoUrl, plattformUrl, lizenzUrl }
 }

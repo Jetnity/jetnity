@@ -1,36 +1,17 @@
 'use client'
 
-import { useState } from 'react'
-import { ArrowRight, MapPin } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
-import { inspirationsbild } from '@/lib/inspiration/bildfreigabe'
 import { THEMEN, type EntdeckenZiel } from '@/lib/inspiration/explorer-1/katalog'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
 export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel: EntdeckenZiel; zuerst: boolean; foto?: UnsplashFoto | null }) {
-  const [bildFehlt, setBildFehlt] = useState(false)
-  const ohneFoto = inspirationsbild(ziel.image)
-  const mitFoto = foto ? inspirationsbild(ziel.image, foto) : null
   return (
     <Ortsbildgruppe>
     <div className="relative h-full min-w-0">
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-panel border border-border bg-card shadow-card">
       <div className="relative aspect-[16/10] bg-muted">
-        {bildFehlt ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-5 text-foreground" role="img" aria-label={`Bild von ${ziel.name} nicht verfügbar`}>
-            <MapPin className="h-8 w-8" aria-hidden="true" />
-            <span className="text-sm">Bild nicht verfügbar</span>
-          </div>
-        ) : (
-          <Ortsbild
-            foto={foto}
-            rueckfall={{ src: ohneFoto.src, alt: ohneFoto.neutral ? '' : (ohneFoto.beschreibung ?? `Reiseinspiration ${ziel.name}, ${ziel.country}`) }}
-            eager={zuerst}
-            sizes="(max-width: 767px) 100vw, (max-width: 1280px) 50vw, 600px"
-            className="object-cover"
-            onRueckfallFehler={() => setBildFehlt(true)}
-          />
-        )}
+        <Ortsbild foto={foto} eager={zuerst} className="object-cover" />
       </div>
       <div className="flex flex-1 flex-col p-5 sm:p-7">
         <p className="text-meta text-muted-foreground">{ziel.country}</p>
@@ -58,7 +39,7 @@ export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel:
         </div>
       </div>
     </article>
-    {bildFehlt ? null : <OrtsbildNachweis foto={mitFoto?.nachweis ?? null} rueckfall={ohneFoto.nachweis} ecke="oben-rechts" richtung="unten" />}
+    <OrtsbildNachweis foto={foto} ecke="oben-rechts" richtung="unten" />
     </div>
     </Ortsbildgruppe>
   )

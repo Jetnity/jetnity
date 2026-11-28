@@ -3,15 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 
-import { datumDeutsch, ILLUSTRATIONSHINWEIS, type Bildnachweis } from '@/lib/trips/organisieren/bildnachweise'
-
-function hostname(adresse: string): string {
-  try {
-    return new URL(adresse).hostname
-  } catch {
-    return adresse
-  }
-}
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
 function ExternerLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   return (
@@ -29,8 +21,8 @@ const SCHLIESSEN_NACH_MS = 220
 
 /**
  * Das einzige sichtbare Zeichen der Bildnennung: ein kleines, dezentes ⓘ in einer Bildecke. Erst beim Antippen,
- * Klicken, Tastendruck oder Darüberfahren (Maus) öffnet sich die Nennung: bei Unsplash-Fotos Fotografin oder Fotograf
- * und Unsplash mit Links, sonst Urheber, Quelle, Lizenz und Bearbeitung bzw. die Herkunft der KI-Illustration.
+ * Klicken, Tastendruck oder Darüberfahren (Maus) öffnet sich die Nennung: Fotografin oder Fotograf und Unsplash
+ * mit Links, dazu die Unsplash-Lizenz. Unsplash ist die einzige Fotoquelle; das neutrale Motiv hat kein ⓘ.
  * Ein Klick während des Darüberfahrens hält das Feld offen (Links lassen sich erreichen, auch per Tastatur);
  * ein zweiter Klick, Escape oder ein Tipp daneben schliesst. Escape gibt den Fokus an das ⓘ zurück.
  *
@@ -38,11 +30,11 @@ const SCHLIESSEN_NACH_MS = 220
  * im Bild bleibt).
  */
 export function BildnachweisKnopf({
-  nachweis,
+  foto,
   ecke = 'unten-rechts',
   richtung = 'unten',
 }: {
-  nachweis: Bildnachweis
+  foto: UnsplashFoto
   ecke?: Bildecke
   richtung?: 'oben' | 'unten'
 }) {
@@ -72,8 +64,6 @@ export function BildnachweisKnopf({
     document.addEventListener('pointerdown', aussen)
     return () => document.removeEventListener('pointerdown', aussen)
   }, [offen, schliessen])
-
-  const unsplash = nachweis.medium === 'foto' && nachweis.plattform === 'Unsplash' && nachweis.urheberUrl && nachweis.plattformUrl
 
   return (
     <span
@@ -107,7 +97,7 @@ export function BildnachweisKnopf({
         ref={knopfRef}
         type="button"
         className="bildnachweis-knopf"
-        aria-label={nachweis.medium === 'ki-illustration' ? 'Bildnachweis zur Illustration' : 'Bildnachweis zum Foto'}
+        aria-label="Bildnachweis zum Foto"
         aria-expanded={offen}
         aria-controls={feldId}
         onClick={() => {
@@ -120,39 +110,16 @@ export function BildnachweisKnopf({
         <Info aria-hidden="true" />
       </button>
       <div id={feldId} role="group" aria-label="Bildnachweis" hidden={!offen} className="bildnachweis-feld">
-        {nachweis.medium === 'ki-illustration' ? (
-          <dl>
-            <div><dt>Illustration</dt><dd>{ILLUSTRATIONSHINWEIS}, kein Foto: {nachweis.bildtitel}</dd></div>
-            <div><dt>Herkunft</dt><dd>{nachweis.urheber}</dd></div>
-            <div><dt>Bedingungen</dt><dd><ExternerLink href={nachweis.herkunft.bedingungen.aktuell}>OpenAI-Bedingungen</ExternerLink></dd></div>
-            <div><dt>Ersteintrag</dt><dd>{datumDeutsch(nachweis.herkunft.ersteintrag.datum)} im Repository</dd></div>
-          </dl>
-        ) : unsplash ? (
-          <div className="bildnachweis-unsplash">
-            <p>
-              Foto von <ExternerLink href={nachweis.urheberUrl!}>{nachweis.urheber}</ExternerLink> auf{' '}
-              <ExternerLink href={nachweis.plattformUrl!}>Unsplash</ExternerLink>
-            </p>
-            <p>
-              {nachweis.lizenzUrl ? <ExternerLink href={nachweis.lizenzUrl}>{nachweis.lizenz}</ExternerLink> : nachweis.lizenz}
-              {'. Bildausschnitt je nach Darstellung.'}
-            </p>
-          </div>
-        ) : (
-          <dl>
-            <div><dt>Foto</dt><dd>«{nachweis.bildtitel}»</dd></div>
-            <div>
-              <dt>Urheber</dt>
-              <dd>{nachweis.urheberUrl && nachweis.urheber ? <ExternerLink href={nachweis.urheberUrl}>{nachweis.urheber}</ExternerLink> : (nachweis.urheber ?? 'Nicht angegeben')}</dd>
-            </div>
-            <div><dt>Quelle</dt><dd><ExternerLink href={nachweis.quelleUrl}>{nachweis.plattform ?? hostname(nachweis.quelleUrl)}</ExternerLink></dd></div>
-            <div>
-              <dt>Lizenz</dt>
-              <dd>{nachweis.lizenzUrl ? <ExternerLink href={nachweis.lizenzUrl}>{nachweis.lizenz}</ExternerLink> : nachweis.lizenz}</dd>
-            </div>
-            <div><dt>Bearbeitung</dt><dd>{nachweis.bearbeitung}</dd></div>
-          </dl>
-        )}
+        <div className="bildnachweis-unsplash">
+          <p>
+            Foto von <ExternerLink href={foto.fotografUrl}>{foto.fotograf}</ExternerLink> auf{' '}
+            <ExternerLink href={foto.plattformUrl}>Unsplash</ExternerLink>
+          </p>
+          <p>
+            <ExternerLink href={foto.lizenzUrl}>Unsplash-Lizenz</ExternerLink>
+            {'. Bildausschnitt je nach Darstellung.'}
+          </p>
+        </div>
       </div>
     </span>
   )

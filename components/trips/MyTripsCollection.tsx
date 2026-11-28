@@ -229,7 +229,6 @@ export default function MyTripsCollection({
       }} className="mx-auto block min-h-11 rounded-full border border-line-300 bg-white px-5 text-sm font-semibold text-brand-800">Weitere Reisen</button> : null}
       {!problem && !angenommen?.ungueltig && zeilen.length > 0 ? (
         <div className="flex items-center justify-end gap-2 text-xs text-ink-600">
-          <a href="/images/organisieren/Bildnachweise.txt" target="_blank" rel="noopener" className="p-2 underline">Bildnachweise</a>
           <button type="button" data-sammlung-erneut disabled={!erneutFrei} onClick={() => navigation.erneut()} aria-label="Reiseauswahl aktualisieren" title="Reiseauswahl aktualisieren" className="grid h-11 w-11 place-items-center rounded-full hover:bg-surface-100 disabled:opacity-50"><RefreshCw aria-hidden="true" className="h-4 w-4" /></button>
         </div>
       ) : null}

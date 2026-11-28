@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 
 import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
-import { inspirationsbild } from '@/lib/inspiration/bildfreigabe'
 import { HOMEPAGE_UEBERSCHRIFTEN } from '@/lib/seo/final-homepage'
 import type { PublicInspiration } from '@/lib/inspiration/cms-public'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
@@ -10,9 +9,8 @@ import type { UnsplashFoto } from '@/lib/travel-images/foto'
 export type HomeInspirationsziel = {
   name: string
   country: string
-  image: string
   href: string
-  /** Unsplash-Foto des Ortes, wenn es eines gibt; sonst der stille Rückfall (Illustration oder neutrales Motiv). */
+  /** Unsplash-Foto des Ortes, wenn es eines gibt; sonst das neutrale Jetnity-Motiv. */
   foto?: UnsplashFoto | null
 }
 
@@ -44,10 +42,7 @@ export function HomeInspiration({ ziele, status = 'static' }: {
         Weitere Reiseideen sind vorübergehend nicht verfügbar. Entdecke inzwischen diese Auswahl.
       </p>}
       {status !== 'unavailable' && ziele.length ? <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {ziele.map((ziel) => {
-          const ohneFoto = inspirationsbild(ziel.image)
-          const mitFoto = ziel.foto ? inspirationsbild(ziel.image, ziel.foto) : null
-          return (
+        {ziele.map((ziel) => (
             <li key={ziel.name} className="relative min-w-0">
               <Ortsbildgruppe>
               <Link
@@ -56,8 +51,6 @@ export function HomeInspiration({ ziele, status = 'static' }: {
               >
                 <Ortsbild
                   foto={ziel.foto}
-                  rueckfall={{ src: ohneFoto.src, alt: ohneFoto.neutral ? '' : (ohneFoto.beschreibung ?? `${ziel.name}, ${ziel.country}`) }}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                   className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.03]"
                 />
                 <span className="relative mt-auto flex w-full items-end justify-between gap-3 bg-[linear-gradient(to_top,rgb(0_0_0/0.85)_0,rgb(0_0_0/0.7)_calc(100%-4rem),transparent_100%)] p-5 pt-16">
@@ -70,11 +63,10 @@ export function HomeInspiration({ ziele, status = 'static' }: {
                   </span>
                 </span>
               </Link>
-              <OrtsbildNachweis foto={mitFoto?.nachweis ?? null} rueckfall={ohneFoto.nachweis} ecke="oben-rechts" richtung="unten" />
+              <OrtsbildNachweis foto={ziel.foto ?? null} ecke="oben-rechts" richtung="unten" />
               </Ortsbildgruppe>
             </li>
-          )
-        })}
+        ))}
       </ul> : <p role="status" className="mt-8 rounded-2xl border border-line-200 bg-surface-0 p-5 text-ink-950">
         {status === 'unavailable' ? 'Reiseideen derzeit nicht verfügbar.' : 'Derzeit sind keine Reiseideen veröffentlicht.'}
       </p>}

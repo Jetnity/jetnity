@@ -1,11 +1,10 @@
 'use client'
 
-import Image from 'next/image'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { BildnachweisKnopf, type Bildecke } from '@/components/ui/bildnachweis'
+import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
-import type { Bildnachweis } from '@/lib/trips/organisieren/bildnachweise'
 
 type Fotozustand = { fehlt: string | null; melden: (adresse: string) => void }
 
@@ -13,8 +12,8 @@ const Gruppe = createContext<Fotozustand | null>(null)
 
 /**
  * Verbindet das Bild einer Reiseidee mit seinem ⓘ, auch wenn beide an verschiedenen Stellen im Baum stehen (das ⓘ liegt
- * als Geschwister neben dem Link, nie darin). Lädt das Foto nicht, zeigt das Bild den Rückfall und das ⓘ nennt dann
- * ebenfalls den Rückfall: Die Nennung gilt immer dem Bild, das tatsächlich zu sehen ist.
+ * als Geschwister neben dem Link, nie darin). Lädt das Foto nicht, zeigt das Bild das neutrale Motiv und das ⓘ
+ * verschwindet: Die Nennung gilt immer dem Foto, das tatsächlich zu sehen ist.
  */
 export function Ortsbildgruppe({ children }: { children: ReactNode }) {
   const [fehlt, melden] = useState<string | null>(null)
@@ -23,32 +22,25 @@ export function Ortsbildgruppe({ children }: { children: ReactNode }) {
 }
 
 /**
- * Das Bild einer Reiseidee im Container (`position: relative`): das Unsplash-Foto, wenn es eines gibt, sonst der stille
- * Rückfall (Illustration oder neutrales Motiv, ohne sichtbares Abzeichen; der Hinweis steht im ⓘ). Lädt das Foto nicht
- * (Ausfall des Anbieters, Netz), tritt der Rückfall an seine Stelle: Das Bild bleibt nie leer oder kaputt.
+ * Das Bild einer Reiseidee im Container (`position: relative`): das Unsplash-Foto, wenn es eines gibt, sonst das
+ * neutrale Jetnity-Motiv (still, ohne Abzeichen und ohne Nennung). Lädt das Foto nicht (Ausfall des Anbieters, Netz),
+ * tritt das Motiv an seine Stelle: Das Bild bleibt nie leer oder kaputt. Es gibt keine zweite Bildquelle.
  * Das Foto kommt vom Bild-Netzwerk der Plattform und nicht über den Bildserver von Jetnity (keine Bildkosten).
- * `rueckfall` ist immer das Bild ohne Foto, nie das Foto selbst.
  */
 export function Ortsbild({
   foto,
   groesse = 'klein',
-  rueckfall,
-  sizes,
   eager = false,
   prioritaet = false,
   className,
-  onRueckfallFehler,
 }: {
   foto?: UnsplashFoto | null
   groesse?: 'gross' | 'klein'
-  rueckfall: { src: string; alt: string }
-  sizes: string
   /** Früh laden (erste Karte). */
   eager?: boolean
   /** Das wichtigste Bild der Seite (Hero): sofort und mit hoher Priorität laden. */
   prioritaet?: boolean
   className?: string
-  onRueckfallFehler?: () => void
 }) {
   const gruppe = useContext(Gruppe)
   const [lokalFehlt, setLokalFehlt] = useState<string | null>(null)
@@ -77,34 +69,20 @@ export function Ortsbild({
       />
     )
   }
-  return (
-    <Image
-      src={rueckfall.src}
-      alt={rueckfall.alt}
-      fill
-      priority={prioritaet}
-      loading={prioritaet ? undefined : eager ? 'eager' : 'lazy'}
-      sizes={sizes}
-      className={className}
-      onError={onRueckfallFehler}
-    />
-  )
+  return <Ortsmotiv />
 }
 
-/** Das ⓘ zum Bild der Gruppe: nennt das Foto, solange es zu sehen ist, sonst den Rückfall. */
+/** Das ⓘ zum Bild der Gruppe: nennt das Foto, solange es zu sehen ist; beim neutralen Motiv gibt es nichts zu nennen. */
 export function OrtsbildNachweis({
   foto,
-  rueckfall,
   ecke,
   richtung,
 }: {
-  foto: Bildnachweis | null
-  rueckfall: Bildnachweis | null
+  foto: UnsplashFoto | null
   ecke?: Bildecke
   richtung?: 'oben' | 'unten'
 }) {
   const gruppe = useContext(Gruppe)
-  const nachweis = foto && !gruppe?.fehlt ? foto : rueckfall
-  if (!nachweis) return null
-  return <BildnachweisKnopf nachweis={nachweis} ecke={ecke} richtung={richtung} />
+  if (!foto || gruppe?.fehlt) return null
+  return <BildnachweisKnopf foto={foto} ecke={ecke} richtung={richtung} />
 }

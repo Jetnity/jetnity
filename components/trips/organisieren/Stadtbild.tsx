@@ -2,20 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import { BildnachweisKnopf, type Bildecke } from '@/components/ui/bildnachweis'
+import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import {
   fotoAusAntwort,
   fotoSrc,
-  istUnsplashFoto,
   type FotoAntwort,
   type Fotogroesse,
-  type Ortsfoto,
+  type UnsplashFoto,
 } from '@/lib/travel-images/foto'
-import { bildMitNachweis } from '@/lib/trips/organisieren/bildnachweise'
-import { ortsillustration, type Ortsillustration } from '@/lib/trips/organisieren/ortsillustration'
-import { nenntNurLand, reisebildAusEtappe } from '@/lib/trips/organisieren/reisebilder'
-import type { TripSummaryStage } from '@/types/trips'
+import { fotoSuche, type Bildziel } from '@/lib/travel-images/ziel'
 
-type Ziel = Pick<TripSummaryStage, 'name' | 'countryCode' | 'placeId'>
+type Ziel = Bildziel
 
 const NICHT_VERFUEGBAR: FotoAntwort = { photo: null, grund: 'nicht-verfuegbar' }
 const pending = new Map<string, Promise<FotoAntwort>>()
@@ -41,28 +38,24 @@ function request(key: string): Promise<FotoAntwort> {
 }
 
 export type Stadtbild = {
-  src: string
-  photo: Ortsfoto | null
-  /** Nur mit `illustration: true`, nur nach abgeschlossener Suche ohne Foto und nur für einzeln freigegebene Orte. */
-  illustration: Ortsillustration | null
-  /** Alt-Text auf Schweizerdeutsch für ein Foto oder eine Illustration; sonst leer (dekoratives Motiv). */
+  /** Das Unsplash-Foto der Etappe; `null` heisst: das neutrale Jetnity-Motiv zeigen. */
+  photo: UnsplashFoto | null
+  /** Adresse des Fotos in der gewünschten Grösse, sonst `null`. */
+  src: string | null
+  /** Alt-Text auf Schweizerdeutsch für das Foto; leer beim neutralen Motiv (dekorativ). */
   alt: string
   /** `true`, sobald feststeht, ob es ein Foto gibt (oder gar keine Suche nötig ist). */
   fertig: boolean
 }
 
 /**
- * Bild einer Etappe: zuerst das mitgelieferte Bild aus dem Katalog, sonst das belegte Foto zur Orts-Kennung
- * (Unsplash in Preview/Development, sonst Commons), sonst auf Wunsch die gekennzeichnete KI-Illustration, sonst das neutrale Motiv.
- * Die Illustration erscheint erst, wenn die Suche ohne Foto beendet ist: kein Wechsel von Illustration zu Foto beim Laden.
+ * Bild einer Etappe: das belegte Unsplash-Foto zur Orts-Kennung, sonst das neutrale Jetnity-Motiv. Es gibt keine
+ * zweite Bildquelle: kein Katalogbild, kein Commons-Foto, keine Illustration.
  */
-export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse; illustration?: boolean }): Stadtbild {
+export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse }): Stadtbild {
   const groesse = optionen?.groesse ?? 'gross'
-  const local = reisebildAusEtappe(ziel)
-  const ohneKatalogbild = local === reisebildAusEtappe()
-  const key = ohneKatalogbild && !nenntNurLand(ziel) && ziel?.placeId?.startsWith('geonames:') && ziel.countryCode
-    ? new URLSearchParams({ place: ziel.placeId, country: ziel.countryCode }).toString() : ''
-  const [result, setResult] = useState<{ key: string; photo: Ortsfoto | null } | null>(null)
+  const key = fotoSuche(ziel)
+  const [result, setResult] = useState<{ key: string; photo: UnsplashFoto | null } | null>(null)
   useEffect(() => {
     if (!key) return
     let active = true
@@ -70,8 +63,8 @@ export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse; il
     void request(key).then(({ photo }) => {
       if (!active) return
       setResult({ key, photo })
-      // One bounded retry permits the user to see newly recovered licensed
-      // imagery without refreshing the entire travel workspace.
+      // One bounded retry permits the user to see a newly recovered photo
+      // without refreshing the entire travel workspace.
       // No loop, no extra retry for successful requests, no paid provider.
       if (!photo) retry = setTimeout(() => {
         if (!active) return
@@ -82,27 +75,22 @@ export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse; il
   }, [key])
   const photo = result?.key === key ? result.photo : null
   const fertig = !key || result?.key === key
-  const illustration = optionen?.illustration && ohneKatalogbild && fertig && !photo ? ortsillustration(ziel) : null
-  return {
-    src: photo ? fotoSrc(photo, groesse) : (illustration?.src ?? local),
-    photo,
-    illustration,
-    alt: photo && istUnsplashFoto(photo) ? photo.alt : (illustration?.alt ?? ''),
-    fertig,
-  }
+  return { photo, src: photo ? fotoSrc(photo, groesse) : null, alt: photo?.alt ?? '', fertig }
 }
 
 /**
  * Die Bildnennung der Etappe als kleines ⓘ in der Ecke des Bildes (der Container des Bildes braucht `position: relative`).
  * Es gibt keine sichtbare Nennungszeile: Fotograf, Quelle und Lizenz stehen erst beim Antippen oder Darüberfahren im Feld.
+ * Beim neutralen Motiv gibt es nichts zu nennen.
  */
 export function StadtbildNachweis({ ziel, ecke = 'oben-rechts', richtung = 'unten' }: { ziel?: Ziel; ecke?: Bildecke; richtung?: 'oben' | 'unten' }) {
-  const { src, photo } = useStadtbild(ziel, { groesse: 'klein' })
-  const bild = bildMitNachweis(src, photo)
-  return <BildnachweisKnopf key={bild.src} nachweis={bild.nachweis} ecke={ecke} richtung={richtung} />
+  const { photo } = useStadtbild(ziel, { groesse: 'klein' })
+  return photo ? <BildnachweisKnopf key={photo.src} foto={photo} ecke={ecke} richtung={richtung} /> : null
 }
 
 export function StadtbildMiniatur({ ziel, className }: { ziel?: Ziel; className: string }) {
   const { src } = useStadtbild(ziel, { groesse: 'klein' })
-  return <span className={className} style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />
+  return src
+    ? <span className={className} style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />
+    : <Ortsmotiv fuellen={false} className={className} />
 }

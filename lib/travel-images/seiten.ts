@@ -13,8 +13,8 @@ import { unsplashOrtsfoto, unsplashZustand, type OrtsfotoOptionen, type Unsplash
 // an Unsplash, Schlüssel nur auf dem Server. Die Orte sind die der Reiseideen im Code, nie eine Eingabe.
 //
 // Ohne Zugang (Production, kein Schlüssel) tut diese Datei nichts und lässt die Seite statisch; die Seite zeigt dann
-// ihre freigegebene Illustration als stillen Rückfall (ohne Abzeichen; das ⓘ am Bild nennt sie). Mit Zugang wartet die Seite höchstens `frist` Millisekunden
-// auf die Fotos: was bis dahin da ist, wird gezeigt, der Rest bleibt Illustration. Die Suche läuft weiter und füllt den
+// das neutrale Jetnity-Motiv als stillen Rückfall (ohne Abzeichen, ohne ⓘ). Mit Zugang wartet die Seite höchstens `frist` Millisekunden
+// auf die Fotos: was bis dahin da ist, wird gezeigt, der Rest bleibt das neutrale Motiv. Die Suche läuft weiter und füllt den
 // Zwischenspeicher, sodass der nächste Aufruf das Foto hat. Ein Ausfall von Unsplash macht nie eine Seite leer.
 
 /**
@@ -47,7 +47,7 @@ export type SeitenOptionen = {
   umgebung?: UnsplashUmgebung
 }
 
-/** Die verfügbaren Fotos, je Anfrage-Schlüssel. Wirft nie; eine fehlende Anfrage heisst: dort bleibt die Illustration. */
+/** Die verfügbaren Fotos, je Anfrage-Schlüssel. Wirft nie; eine fehlende Anfrage heisst: dort bleibt das neutrale Motiv. */
 export async function seitenfotos(anfragen: readonly SeitenAnfrage[], optionen: SeitenOptionen = {}): Promise<ReadonlyMap<string, UnsplashFoto>> {
   const gefunden = new Map<string, UnsplashFoto>()
   if (!unsplashZustand(optionen.umgebung).aktiv) return gefunden

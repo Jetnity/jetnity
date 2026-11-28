@@ -6,7 +6,7 @@ import { CalendarDays, ShieldCheck, Users } from 'lucide-react'
 import { useGeraetekalendertag } from '@/components/account/account-home-export-1/useGeraetekalendertag'
 import { useStadtbild } from '@/components/trips/organisieren/Stadtbild'
 import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
-import { bildMitNachweis } from '@/lib/trips/organisieren/bildnachweise'
+import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import { kopfbildEtappe, reisephaseAbleiten } from '@/lib/trips/reisephase'
 import type { UebersichtAbleitung } from '@/lib/trips/uebersicht'
 import type { WorkspaceAnsicht } from '@/lib/trips/workspace-mode'
@@ -15,9 +15,9 @@ import type { Trip, TripSource } from '@/types/trips'
 /**
  * Gemeinsamer Reisekopf für Übersicht, Reiseplan, Organisieren, Vorbereitung und Einreise.
  * Alles hier ist aus echten Reisedaten abgeleitet; es gibt keine gespeicherte Phase,
- * kein erfundenes Wetter und kein Budget. Ein Bild wird nur mit seinem Nachweis gezeigt
- * und gehört zur belegten Etappe von «Heute laut Plan»; bei unklarer Zuordnung bleibt das
- * Motiv neutral.
+ * kein erfundenes Wetter und kein Budget. Das Bild ist das Unsplash-Foto der belegten Etappe
+ * von «Heute laut Plan», nur mit seinem Nachweis im ⓘ; bei unklarer Zuordnung, ohne Foto oder
+ * bei einem Ausfall von Unsplash bleibt es das neutrale Jetnity-Motiv.
  */
 export default function Reisekopf({
   reise,
@@ -43,12 +43,9 @@ export default function Reisekopf({
   const gast = quelle === 'guest'
   const heute = useGeraetekalendertag()
   const phase = reisephaseAbleiten(reise, heute)
-  const stadtbild = useStadtbild(kopfbildEtappe(reise, phase), { illustration: true })
-  const bild = stadtbild.illustration
-    ? { src: stadtbild.illustration.src, nachweis: stadtbild.illustration.nachweis }
-    : bildMitNachweis(stadtbild.src, stadtbild.photo)
+  const stadtbild = useStadtbild(kopfbildEtappe(reise, phase))
   const [fehlgeschlagen, setFehlgeschlagen] = useState<string | null>(null)
-  const bildSichtbar = fehlgeschlagen !== bild.src
+  const foto = stadtbild.photo && stadtbild.src !== fehlgeschlagen ? stadtbild.photo : null
 
   const uebersichtKopf = ansicht === 'uebersicht'
   const anzahl = uebersicht.personen.anzahl
@@ -62,18 +59,18 @@ export default function Reisekopf({
       data-save-truth={gast ? 'device' : 'account'}
       className="reisekopf"
     >
-      {bildSichtbar ? (
-        <span className="reisekopf-grund" aria-hidden={stadtbild.alt ? undefined : 'true'}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+      <span className="reisekopf-grund" aria-hidden={foto ? undefined : 'true'}>
+        {foto ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={bild.src}
+            src={stadtbild.src!}
             alt={stadtbild.alt}
             decoding="async"
             referrerPolicy="no-referrer"
-            onError={() => setFehlgeschlagen(bild.src)}
+            onError={() => setFehlgeschlagen(stadtbild.src)}
           />
-        </span>
-      ) : null}
+        ) : <Ortsmotiv />}
+      </span>
       <div className="reisekopf-inhalt">
         <p className="reisekopf-phase" data-reisephase-text={phase.art}>{phase.kopfzeile}</p>
         <div className="reisekopf-titelzeile">
@@ -110,7 +107,7 @@ export default function Reisekopf({
           </details>
         ) : null}
       </div>
-      {bildSichtbar ? <BildnachweisKnopf key={bild.src} nachweis={bild.nachweis} /> : null}
+      {foto ? <BildnachweisKnopf key={foto.src} foto={foto} /> : null}
     </section>
   )
 }

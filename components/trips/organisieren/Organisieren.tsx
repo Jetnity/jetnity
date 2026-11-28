@@ -20,7 +20,7 @@ import {
   ArrowUpRight,
   ChevronDown,
 } from 'lucide-react'
-import { hotelDaten, reiseFoto } from '@/lib/trips/organisieren/katalog'
+import { hotelDaten } from '@/lib/trips/organisieren/katalog'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { landName } from '@/lib/country/darstellung'
 import type { Trip, TripItem, TripStage } from '@/types/trips'
@@ -102,7 +102,7 @@ function Etappenkarten({ reise, waehlen }: { reise: Trip; waehlen: (s: TripStage
               onClick={() => waehlen(s)}
               aria-label={'Unterkünfte in ' + gespeicherteEtappeAnzeigen(s) + ' suchen'}
             >
-              <Reisefoto src={reiseFoto(s)} ziel={s} breite={400} hoehe={158} />
+              <Reisefoto ziel={s} breite={400} hoehe={158} />
               <span className="org-stagecaption">
                 <small>{etappenZeitraumAnzeigen(daten.anreise, daten.abreise) ?? 'Zeitraum offen'}</small>
                 <b>{gespeicherteEtappeAnzeigen(s)}</b>
@@ -329,11 +329,6 @@ export default function Organisieren({
         </div>
         </SuchbereichKontext.Provider>
         ))}
-        <footer className="org-footer">
-          <a href="/images/organisieren/Bildnachweise.txt" target="_blank" rel="noopener">
-            Bildnachweise
-          </a>
-        </footer>
       </div>
     <div className="org-wrap grid gap-3 py-6"><ManualOffer key={tab} category={({ fluege: 'flight', unterkunft: 'stay', aktivitaeten: 'activity', mietwagen: 'rental_car', verbindungen: 'transfer' } as const)[tab]} destination={reise.stages.find(s => s.id === etappeId)?.name ?? erste?.name ?? ''} startsOn={reise.startDate ?? ''} endsOn={reise.endDate ?? ''} /></div>
     </section>
