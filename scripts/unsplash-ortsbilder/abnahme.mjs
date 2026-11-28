@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // scripts/unsplash-ortsbilder/abnahme.mjs
 //
-// Browser-Abnahme der Unsplash-Ortsbilder (ADR-0254, ADR-0255) gegen einen lokalen Production-Build
+// Browser-Abnahme der Unsplash-Ortsbilder (ADR-0254, ADR-0255, ADR-0256) gegen einen lokalen Production-Build
 // (`next build` + `next start`): Reisekopf im Arbeitsbereich (synthetische Gastreisen aus
 // `scripts/premium-redesign-a/fixtures.ts`), Hero der Startseite, Inspirationskarten der Startseite und von Entdecken.
 //
 // Was hier echt ist: die Routen und Seiten von Jetnity, die Ortsabfrage (gegen den Loopback-Ersatz `orte-server.mjs`),
 // Suche, Plausibilitätsprüfung, Zwischenspeicher, die Meldung des Fotos an Unsplash, das ⓘ, CSS und der Verlauf.
 // Was Testdaten sind: die Antworten der Unsplash-API (`vorsatz.mjs`; es gibt keinen Schlüssel und keine externe
-// Anfrage), die Bilddatei hinter `images.unsplash.com` (ein künstliches Testbild, `testbild.mjs`, im Browser umgeleitet)
+// Anfrage), die Bilddatei hinter `images.unsplash.com` (künstliche Testbilder, `testbild.mjs`, im Browser umgeleitet)
 // und der erfundene Fotograf «Erika Testbild».
+//
+// Es gibt genau eine Bildquelle (Unsplash). Wo kein Foto gezeigt wird (kein passender Treffer, Ausfall, Foto lädt nicht),
+// steht das neutrale Jetnity-Motiv `.jet-motiv`: still, ohne ⓘ, ohne Nennung, ohne Bilddatei. Die Abnahme prüft beides.
 //
 //   node scripts/unsplash-ortsbilder/abnahme.mjs --modus normal --base http://127.0.0.1:3470 --out /tmp/uo/shots
 //   node scripts/unsplash-ortsbilder/abnahme.mjs --modus ausfall ...   (Server mit UNSPLASH_VORSATZ_MODUS=ausfall)
@@ -18,10 +21,10 @@
 // Kontrast: Text mindestens 4,5 : 1, grosse Titel (ab 24 px, fett ab 18,66 px) mindestens 3 : 1, ungerundet, am
 // schlechtesten Pixel jeder Textzeile (Text ausgeblendet, Textschatten aus: bewusst die strengere Messung).
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { testbild } from './testbild.mjs'
+import { TESTBILDNAMEN, testbild, testbilder } from './testbild.mjs'
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
@@ -39,7 +42,6 @@ const SCHLUESSEL = process.env.UNSPLASH_TEST_KEY ?? 'lokal-testschluessel-4711-n
 const NUR = argument('nur', '')
 const CSS_DATEI = argument('css', '')
 const CHROME = process.env.CHROME_PFAD ?? '/opt/google/chrome/chrome'
-const BILDER_ORDNER = 'public/images/organisieren'
 const THEMA_SCHLUESSEL = 'jetnity:workspace-theme:v1'
 const GRENZE_TEXT = 4.5
 const GRENZE_TITEL = 3
@@ -50,8 +52,10 @@ const BREITEN = [
   { name: '1440', width: 1440, height: 900, telefon: false },
 ]
 const THEMEN = ['light', 'dark']
-/** Echte Fotos aus dem Bestand, von denen für Reisekopf und Hero ein Abnahmebild entsteht (sonst nur gemessen). */
-const ECHTBILD_AUFNAHMEN = ['amsterdam-commons.jpg', 'zermatt-commons.jpg', 'paris.jpg', 'lisbon-commons.jpg']
+/** Testbilder, von denen für Reisekopf und Hero ein Abnahmebild entsteht (die übrigen werden nur gemessen). */
+const TESTBILD_AUFNAHMEN = ['schnee', 'struktur', 'sonnenuntergang', 'gruen']
+/** Ortsbilder dürfen nur vom Bild-Netzwerk von Unsplash kommen: kein Katalogbild und keine Illustration aus `/images/`, kein Commons, kein Bildserver. Marke, Symbole und Kartenbild (`/images/reiseatlas/`) sind keine Ortsbilder. */
+const FREMDE_BILDDATEI = /\/images\/(?!reiseatlas\/)|\/_next\/image|wikimedia|wikipedia/i
 const SICHTBARE_NENNUNG = /Unsplash|Foto:|Foto von|KI-Illustration|Illustration|Bildnachweis|Fotograf|Erika Testbild/
 
 const urteile = []
@@ -319,8 +323,21 @@ function flaechenMessen({ selektor, bild, nennung }) {
       }
       const scheibeR = rechteck(scheibe)
       const knopfR = rechteck(knopf)
+      const motivElement = flaeche.querySelector('[data-ortsmotiv]')
+      const motivStil = motivElement ? getComputedStyle(motivElement) : null
       return {
         bildAnzahl: flaeche.querySelectorAll('img').length,
+        motive: flaeche.querySelectorAll('[data-ortsmotiv]').length,
+        motiv: motivElement
+          ? {
+              rect: rechteck(motivElement),
+              ariaHidden: motivElement.getAttribute('aria-hidden') === 'true',
+              alt: motivElement.getAttribute('alt'),
+              hintergrund: motivStil.backgroundImage,
+              flaecheRect: rechteck(motivElement.parentElement),
+              flaechenBreite: rechteck(flaeche).w,
+            }
+          : null,
         bild: bildElement
           ? {
               src: bildElement.getAttribute('src'),
@@ -452,7 +469,8 @@ async function neuerKontext(browser, breite, thema, reise, netz, bildDaten, opti
     const url = route.request().url()
     netz.bilder.push(url)
     if (optionen.kaputt && optionen.kaputt.some((teil) => url.includes(teil))) return route.fulfill({ status: 404, contentType: 'text/plain', body: 'nicht gefunden' })
-    return route.fulfill({ status: 200, contentType: 'image/jpeg', body: bildDaten })
+    const vorlage = /photo-vorlage-([a-z]+)/.exec(url)?.[1]
+    return route.fulfill({ status: 200, contentType: 'image/jpeg', body: (vorlage && optionen.vorlagen?.[vorlage]) || bildDaten })
   })
   await kontext.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
     const url = route.request().url()
@@ -505,7 +523,7 @@ async function bilderWarten(seite, selektor) {
 }
 
 /** Öffnet und schliesst das ⓘ einer Fläche so, wie es die Eingabeart zulässt, und misst das Feld. */
-async function nachweisPruefen(seite, marke, flaeche, knopfSelektor, telefon, erwartung, aus) {
+async function nachweisPruefen(seite, marke, knopfSelektor, telefon, aus) {
   const knopf = seite.locator(knopfSelektor).first()
   await knopf.scrollIntoViewIfNeeded()
   const zuErst = await seite.evaluate(feldMessen)
@@ -520,23 +538,17 @@ async function nachweisPruefen(seite, marke, flaeche, knopfSelektor, telefon, er
   if (!feld) return
   urteil(`${marke}: Feld liegt im Fenster, kein horizontales Scrollen`, feld.x >= 0 && feld.r <= feld.fensterBreite && feld.dokumentBreite <= feld.fensterBreite, `x ${Math.round(feld.x)}, rechts ${Math.round(feld.r)} von ${feld.fensterBreite}`)
   urteil(`${marke}: Feld liegt vertikal im Fenster`, feld.y >= -0.5 && feld.b <= feld.fensterHoehe + 0.5, `oben ${Math.round(feld.y)}, unten ${Math.round(feld.b)} von ${feld.fensterHoehe}`)
-  if (erwartung.art === 'unsplash') {
-    urteil(`${marke}: Feld nennt «Foto von Erika Testbild auf Unsplash»`, feld.text.startsWith('Foto von Erika Testbild auf Unsplash'), feld.text.slice(0, 90))
-    const [fotograf, plattform, lizenz] = feld.links
-    urteil(
-      `${marke}: Fotograf, Unsplash und Lizenz verlinkt (neuer Tab, noopener noreferrer, UTM)`,
-      feld.links.length === 3 &&
-        fotograf.href.startsWith('https://unsplash.com/@erikatestbild') && fotograf.href.includes('utm_source=jetnity') && fotograf.href.includes('utm_medium=referral') &&
-        plattform.href.startsWith('https://unsplash.com/') && plattform.href.includes('utm_source=jetnity') &&
-        lizenz.href === 'https://unsplash.com/license' &&
-        feld.links.every((link) => link.ziel === '_blank' && /noopener/.test(link.rel) && /noreferrer/.test(link.rel)),
-      JSON.stringify(feld.links.map((link) => link.href)),
-    )
-  } else if (erwartung.art === 'illustration') {
-    urteil(`${marke}: Feld nennt «KI-Illustration, kein Foto»`, /KI-Illustration, kein Foto/.test(feld.text), feld.text.slice(0, 120))
-  } else {
-    urteil(`${marke}: Feld nennt Urheber, Quelle und Lizenz des Fotos`, /Urheber/.test(feld.text) && /Quelle/.test(feld.text) && /Lizenz/.test(feld.text), feld.text.slice(0, 120))
-  }
+  urteil(`${marke}: Feld nennt «Foto von Erika Testbild auf Unsplash»`, feld.text.startsWith('Foto von Erika Testbild auf Unsplash'), feld.text.slice(0, 90))
+  const [fotograf, plattform, lizenz] = feld.links
+  urteil(
+    `${marke}: Fotograf, Unsplash und Lizenz verlinkt (neuer Tab, noopener noreferrer, UTM)`,
+    feld.links.length === 3 &&
+      fotograf.href.startsWith('https://unsplash.com/@erikatestbild') && fotograf.href.includes('utm_source=jetnity') && fotograf.href.includes('utm_medium=referral') &&
+      plattform.href.startsWith('https://unsplash.com/') && plattform.href.includes('utm_source=jetnity') &&
+      lizenz.href === 'https://unsplash.com/license' &&
+      feld.links.every((link) => link.ziel === '_blank' && /noopener/.test(link.rel) && /noreferrer/.test(link.rel)),
+    JSON.stringify(feld.links.map((link) => link.href)),
+  )
   await seite.screenshot({ path: join(aus, `${marke}-nachweis.png`) })
   if (telefon) {
     await seite.mouse.click(8, 8)
@@ -554,21 +566,53 @@ async function nachweisPruefen(seite, marke, flaeche, knopfSelektor, telefon, er
   }
 }
 
-/** Gemeinsame Messungen für jede Fläche mit Bild: Scrollen, Bild, ⓘ, keine sichtbare Nennung. */
+/** Das neutrale Jetnity-Motiv: still, dekorativ, ohne Datei, ohne ⓘ, ohne Nennung. */
+function motivUrteile(name, f) {
+  urteil(`${name}: neutrales Motiv statt Foto (kein Bild, kein ⓘ)`, f.bildAnzahl === 0 && f.knoepfe === 0 && f.motive === 1, `Bilder ${f.bildAnzahl}, ⓘ ${f.knoepfe}, Motive ${f.motive}`)
+  const m = f.motiv
+  urteil(
+    `${name}: Motiv füllt die Fläche (${m ? `${Math.round(m.rect.w)}×${Math.round(m.rect.h)}` : '–'})`,
+    Boolean(m) &&
+      m.rect.w >= m.flaecheRect.w - 1 &&
+      m.rect.h >= m.flaecheRect.h - 1 &&
+      m.rect.w > 0 &&
+      m.rect.h > 0 &&
+      m.flaecheRect.w >= m.flaechenBreite * 0.95,
+    m ? `Bildfläche ${Math.round(m.flaecheRect.w)}×${Math.round(m.flaecheRect.h)} in ${Math.round(m.flaechenBreite)} px breiter Fläche` : 'kein Motiv',
+  )
+  urteil(
+    `${name}: Motiv ist dekorativ und besteht aus Verläufen ohne Bilddatei (aria-hidden, kein Alt-Text, kein url())`,
+    Boolean(m) && m.ariaHidden && m.alt === null && /gradient/.test(m.hintergrund) && !/url\(/.test(m.hintergrund),
+    m ? m.hintergrund.slice(0, 70) : 'kein Motiv',
+  )
+  urteil(`${name}: keine sichtbare Nennung (Foto, Unsplash, Illustration, Bildnachweis)`, !f.sichtbareNennung, f.sichtbarerText.slice(0, 120))
+}
+
+/** Gemeinsame Messungen für jede Fläche: Scrollen, Foto mit ⓘ oder neutrales Motiv, keine sichtbare Nennung. */
 function flaechenUrteile(marke, g, erwartung, anzahl) {
   urteil(`${marke}: kein horizontales Scrollen`, g.dokumentBreite <= g.fensterBreite, `Dokument ${g.dokumentBreite}/${g.fensterBreite}`)
   urteil(`${marke}: ${anzahl} Fläche(n) gefunden`, g.flaechen.length === anzahl, `${g.flaechen.length}`)
   g.flaechen.forEach((f, index) => {
     const name = g.flaechen.length > 1 ? `${marke} #${index + 1}` : marke
+    if (erwartung.art(index) === 'motiv') {
+      motivUrteile(name, f)
+      return
+    }
     urteil(`${name}: Bild geladen, nicht leer oder kaputt`, Boolean(f.bild?.geladen), `${f.bild?.aktuell?.slice(0, 80)}`)
-    urteil(`${name}: genau ein ⓘ je Bild`, f.knoepfe === 1 && f.bildAnzahl === 1, `ⓘ ${f.knoepfe}, Bilder ${f.bildAnzahl}`)
+    urteil(`${name}: genau ein ⓘ je Bild, kein Motiv daneben`, f.knoepfe === 1 && f.bildAnzahl === 1 && f.motive === 0, `ⓘ ${f.knoepfe}, Bilder ${f.bildAnzahl}, Motive ${f.motive}`)
     urteil(`${name}: Trefferfläche des ⓘ mindestens ${MIN_KNOPF} px, im Bild und im Fenster`, (f.knopf?.w ?? 0) >= MIN_KNOPF && (f.knopf?.h ?? 0) >= MIN_KNOPF && f.knopfImBild && f.knopfImFenster, `${f.knopf?.w}×${f.knopf?.h}`)
     urteil(`${name}: sichtbare Scheibe klein (höchstens 24 px) und dezent`, (f.scheibeBreite ?? 99) <= 24, `${f.scheibeBreite?.toFixed(1)} px`)
     urteil(`${name}: ⓘ liegt in der Bildecke (${f.ecke})`, Boolean(f.ecke) && f.knopfImBild)
     urteil(`${name}: ⓘ überdeckt keinen Text`, !f.scheibeUeberText)
-    urteil(`${name}: keine sichtbare Nennung (Foto, Unsplash, KI-Illustration, Bildnachweis)`, !f.sichtbareNennung, f.sichtbarerText.slice(0, 120))
+    urteil(`${name}: keine sichtbare Nennung (Foto, Unsplash, Illustration, Bildnachweis)`, !f.sichtbareNennung, f.sichtbarerText.slice(0, 120))
     if (erwartung.bildPruefung) erwartung.bildPruefung(name, f)
   })
+}
+
+/** Seit `vorher` wurde keine Bilddatei ausser vom Unsplash-Netzwerk geladen (kein Katalog-, Commons- oder Illustrationsbild). */
+function nurUnsplashBilder(marke, netz, vorher) {
+  const fremd = netz.alle.slice(vorher).filter((url) => FREMDE_BILDDATEI.test(url) && !url.startsWith('https://images.unsplash.com/'))
+  urteil(`${marke}: keine Bilddatei ausser vom Unsplash-Bildnetzwerk geladen`, fremd.length === 0, fremd.slice(0, 3).join(', '))
 }
 
 const FOTO_ERWARTUNG = (alt, breite) => (name, f) => {
@@ -577,12 +621,6 @@ const FOTO_ERWARTUNG = (alt, breite) => (name, f) => {
   if (alt) urteil(`${name}: Alt-Text «${alt}»`, f.bild?.alt === alt, `gemessen «${f.bild?.alt}»`)
   urteil(`${name}: Alt-Text in Schweizer Schreibweise (kein ß)`, !/ß/.test(f.bild?.alt ?? ''))
 }
-const ILLUSTRATIONS_ERWARTUNG = (muster) => (name, f) => {
-  const quelle = decodeURIComponent(f.bild?.src ?? '')
-  urteil(`${name}: still die Illustration aus dem freigegebenen Bestand (${muster})`, quelle.includes(muster) && !quelle.includes('unsplash'), quelle.slice(0, 100))
-  urteil(`${name}: Alt-Text beginnt mit «KI-Illustration:»`, /^KI-Illustration:/.test(f.bild?.alt ?? ''), `«${f.bild?.alt}»`)
-}
-
 async function teilergebnis(browser) {
   await browser.close()
   const durch = urteile.filter((eintrag) => eintrag.ergebnis !== 'PASS')
@@ -604,12 +642,13 @@ async function main() {
   const reisen = normal
     ? [
         { name: 'foto', reise: alsRoh(laden('graz')), erwartet: { art: 'unsplash', alt: 'Foto von Graz, Österreich', breite: 1600 } },
-        { name: 'katalog', reise: alsRoh(laden('lissabon')), erwartet: { art: 'katalog', bild: '/images/organisieren/lisbon-commons.jpg' } },
-        { name: 'neutral', reise: alsRoh(laden('zermatt')), erwartet: { art: 'neutral', bild: '/images/organisieren/reiseatlas.webp' } },
+        // Lissabon: nur ein Foto ohne Ortsbezug (wird nicht gezeigt). Zermatt: keine Treffer. Beide bleiben beim Motiv.
+        { name: 'ohne-treffer-lissabon', reise: alsRoh(laden('lissabon')), erwartet: { art: 'motiv' } },
+        { name: 'ohne-treffer-zermatt', reise: alsRoh(laden('zermatt')), erwartet: { art: 'motiv' } },
       ]
     : [
-        { name: 'ausfall-neutral', reise: alsRoh(laden('graz')), erwartet: { art: 'neutral', bild: '/images/organisieren/reiseatlas.webp' } },
-        { name: 'ausfall-illustration', reise: bali(), erwartet: { art: 'illustration', bild: '/images/bali.png' } },
+        { name: 'ausfall-graz', reise: alsRoh(laden('graz')), erwartet: { art: 'motiv' } },
+        { name: 'ausfall-bali', reise: bali(), erwartet: { art: 'motiv' } },
       ]
 
   for (const szenario of reisen) {
@@ -621,6 +660,7 @@ async function main() {
         const seite = await kontext.newPage()
         netzBeobachten(seite, netz)
         const bilderVorher = netz.bilder.length
+        const anfragenVorher = netz.alle.length
         await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
         await seite.goto(`${BASIS}/reisen/${szenario.reise.id}`, { waitUntil: 'domcontentloaded' })
         await seite.waitForSelector('.reisekopf h1', { timeout: 30_000 })
@@ -632,15 +672,11 @@ async function main() {
         urteil(`${marke}: gewünschtes Thema gesetzt (${thema})`, g.thema === thema, `gemessen ${g.thema}`)
         const art = szenario.erwartet.art
         flaechenUrteile(marke, g, {
-          bildPruefung:
-            art === 'unsplash'
-              ? FOTO_ERWARTUNG(szenario.erwartet.alt, szenario.erwartet.breite)
-              : art === 'illustration'
-                ? ILLUSTRATIONS_ERWARTUNG(szenario.erwartet.bild)
-                : (name, f) => {
-                    urteil(`${name}: Bild ${szenario.erwartet.bild}, dekorativ (alt leer), kein Unsplash-Bild geladen`, f.bild?.src === szenario.erwartet.bild && f.bild?.alt === '' && netz.bilder.length === bilderVorher, `Bild ${f.bild?.src}, Unsplash-Bilder ${netz.bilder.length - bilderVorher}`)
-                  },
+          art: () => (art === 'unsplash' ? 'foto' : 'motiv'),
+          bildPruefung: art === 'unsplash' ? FOTO_ERWARTUNG(szenario.erwartet.alt, szenario.erwartet.breite) : undefined,
         }, 1)
+        if (art === 'motiv') urteil(`${marke}: kein Foto angefragt, das Motiv ist die ganze Antwort`, netz.bilder.length === bilderVorher, `Unsplash-Bilder ${netz.bilder.length - bilderVorher}`)
+        nurUnsplashBilder(marke, netz, anfragenVorher)
         await seite.screenshot({ path: join(AUS, `${marke}.png`) })
         await seite.locator('.reisekopf').first().screenshot({ path: join(AUS, `${marke}-kopf.png`) })
 
@@ -659,19 +695,17 @@ async function main() {
           await seite.waitForTimeout(150)
         }
 
-        if (thema === 'light') {
+        if (thema === 'light' && art === 'unsplash') {
           const d = await deckung(seite, FLAECHEN.reisekopf)
           if (d) {
             deckungen.push({ marke, deckung: d })
-            if (art === 'unsplash') {
-              const [links, , rechts] = d.map((e) => e.alpha)
-              const ok = breite.telefon ? d.every((e) => e.alpha != null && e.alpha > 0.3 && e.alpha <= 0.9) : links != null && rechts != null && links >= 0.6 && rechts <= 0.2
-              urteil(`${marke}: Verlauf statt Fläche (Deckung 10 % / 50 % / 90 %: ${d.map((e) => e.alpha?.toFixed(2)).join(' / ')})`, ok, breite.telefon ? 'Telefon: höchstens 0,90 überall (der Text füllt die Breite; links nominal 0,88)' : 'Desktop: links ≥ 0,60, rechts ≤ 0,20')
-            }
+            const [links, , rechts] = d.map((e) => e.alpha)
+            const ok = breite.telefon ? d.every((e) => e.alpha != null && e.alpha > 0.3 && e.alpha <= 0.9) : links != null && rechts != null && links >= 0.6 && rechts <= 0.2
+            urteil(`${marke}: Verlauf statt Fläche (Deckung 10 % / 50 % / 90 %: ${d.map((e) => e.alpha?.toFixed(2)).join(' / ')})`, ok, breite.telefon ? 'Telefon: höchstens 0,90 überall (der Text füllt die Breite; links nominal 0,88)' : 'Desktop: links ≥ 0,60, rechts ≤ 0,20')
           }
         }
-        if (thema === 'light' || art === 'unsplash') {
-          await nachweisPruefen(seite, marke, FLAECHEN.reisekopf, '.reisekopf .bildnachweis-knopf', breite.telefon, { art: art === 'unsplash' ? 'unsplash' : art === 'illustration' ? 'illustration' : 'foto' }, AUS)
+        if (art === 'unsplash') {
+          await nachweisPruefen(seite, marke, '.reisekopf .bildnachweis-knopf', breite.telefon, AUS)
         }
         if (art === 'unsplash' && thema === 'light') {
           const sk = await scheibenKontrast(seite, '.reisekopf .bildnachweis-knopf')
@@ -704,6 +738,7 @@ async function main() {
         const kontext = await neuerKontext(browser, breite, thema, null, netz, bildDaten)
         const seite = await kontext.newPage()
         netzBeobachten(seite, netz)
+        const anfragenVorher = netz.alle.length
         await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
         await seite.goto(`${BASIS}${seiteDef.pfad}`, { waitUntil: 'domcontentloaded' })
         await seite.waitForSelector(seiteDef.hero ? '.hs-hero h1' : seiteDef.karten, { timeout: 30_000 })
@@ -714,12 +749,13 @@ async function main() {
           const h = await seite.evaluate(flaechenMessen, { selektor: '.hs-hero', bild: '.hs-hero-bild img', nennung: SICHTBARE_NENNUNG.source })
           messwerte.push({ marke: `${marke}-hero`, ...h })
           flaechenUrteile(`${marke} Hero`, h, {
+            art: () => (normal ? 'foto' : 'motiv'),
             bildPruefung: normal
               ? (name, f) => {
                   FOTO_ERWARTUNG('Foto von Bali, Indonesien', 1600)(name, f)
                   urteil(`${name}: Foto kommt direkt vom Bild-Netzwerk, nicht über den Bildserver von Jetnity`, !(f.bild?.aktuell ?? '').includes('/_next/image'), f.bild?.aktuell?.slice(0, 80))
                 }
-              : ILLUSTRATIONS_ERWARTUNG('hero-bali.png'),
+              : undefined,
           }, 1)
           await seite.screenshot({ path: join(AUS, `${marke}-hero.png`) })
           await mitVollerHoehe(seite, () => seite.locator('.hs-hero').first().screenshot({ path: join(AUS, `${marke}-hero-flaeche.png`) }))
@@ -727,7 +763,7 @@ async function main() {
           const k = kontrastUrteil(kontrast.werte)
           kontrastZeilen.push({ marke: `${marke}-hero`, ...k })
           urteil(`${marke} Hero: Kontrast (Text ≥ ${GRENZE_TEXT} : 1, Titel ≥ ${GRENZE_TITEL} : 1)`, k.bestanden, `Text ${k.schlechtesterText?.toFixed(2)}, Titel ${k.schlechtesterTitel?.toFixed(2)}, ${k.zeilen} Zeilen${k.verfehlt.length ? `, verfehlt: ${k.verfehlt.join('; ')}` : ''}`)
-          if (thema === 'light') {
+          if (thema === 'light' && normal) {
             const d = await mitVollerHoehe(seite, () => deckung(seite, FLAECHEN.hero, breite.telefon ? STELLEN_HERO_TELEFON : STELLEN_WAAGRECHT))
             if (d) {
               deckungen.push({ marke: `${marke}-hero`, deckung: d })
@@ -741,42 +777,34 @@ async function main() {
                 breite.telefon ? 'Telefon: oben ein Streifen nur mit Foto (höchstens 0,25), beim Text 0,60 bis 0,90, unten lichter' : 'Desktop: links ≥ 0,60, rechts ≤ 0,20',
               )
             }
-            await nachweisPruefen(seite, `${marke}-hero`, FLAECHEN.hero, '.hs-hero .bildnachweis-knopf', breite.telefon, { art: normal ? 'unsplash' : 'illustration' }, AUS)
-            if (normal) {
-              const sk = await scheibenKontrast(seite, '.hs-hero .bildnachweis-knopf')
-              urteil(`${marke} Hero: Zeichen des ⓘ weiss auf Scheibe ≥ ${GRENZE_TEXT} : 1`, Boolean(sk) && sk.verhaeltnis >= GRENZE_TEXT, `${sk?.verhaeltnis.toFixed(2)}`)
-            }
+            await nachweisPruefen(seite, `${marke}-hero`, '.hs-hero .bildnachweis-knopf', breite.telefon, AUS)
+            const sk = await scheibenKontrast(seite, '.hs-hero .bildnachweis-knopf')
+            urteil(`${marke} Hero: Zeichen des ⓘ weiss auf Scheibe ≥ ${GRENZE_TEXT} : 1`, Boolean(sk) && sk.verhaeltnis >= GRENZE_TEXT, `${sk?.verhaeltnis.toFixed(2)}`)
           }
         }
 
         await bilderWarten(seite, seiteDef.kartenBild)
         const kartenMessung = await seite.evaluate(flaechenMessen, { selektor: seiteDef.karten, bild: 'img', nennung: SICHTBARE_NENNUNG.source })
         messwerte.push({ marke: `${marke}-karten`, ...kartenMessung })
+        // Bali und Amsterdam haben ein plausibles Foto; Lissabon (Foto ohne Ortsbezug) und Zermatt (keine Treffer) bleiben beim Motiv.
+        const kartenArt = (index) => (normal && [0, 3].includes(index) ? 'foto' : 'motiv')
         flaechenUrteile(`${marke} Karten`, kartenMessung, {
+          art: kartenArt,
           bildPruefung: (name, f) => {
             const quelle = f.bild?.src ?? ''
-            const index = Number(name.split('#')[1]) - 1
             const alt = f.bild?.alt ?? ''
-            const istFoto = quelle.startsWith('https://images.unsplash.com/')
-            if (normal && [0, 3].includes(index)) {
-              // Bali und Amsterdam haben ein plausibles Foto; Lissabon (Foto ohne Ortsbezug) und Zermatt (keine Treffer) nicht.
-              urteil(`${name}: Foto vom Unsplash-CDN mit 720 px Breite, ohne Bildserver`, istFoto && new URL(quelle).searchParams.get('w') === '720' && !(f.bild?.aktuell ?? '').includes('/_next/image'), quelle.slice(0, 100))
-              urteil(`${name}: Alt-Text in Schweizer Schreibweise («${alt}»)`, /^Foto von (Bali|Amsterdam), /.test(alt) && !/ß/.test(alt))
-            } else {
-              urteil(`${name}: still ein vorhandenes Bild (Illustration oder neutrales Motiv), nie leer`, !istFoto && Boolean(f.bild?.geladen), decodeURIComponent(quelle).slice(0, 90))
-              if (index === 2) urteil(`${name}: Zermatt bleibt neutral (alt leer, kein Ort behauptet)`, alt === '' && decodeURIComponent(quelle).includes('reiseatlas'), `alt «${alt}»`)
-              else urteil(`${name}: Alt-Text beginnt mit «KI-Illustration:»`, /^KI-Illustration:/.test(alt), `«${alt}»`)
-            }
+            urteil(`${name}: Foto vom Unsplash-CDN mit 720 px Breite, ohne Bildserver`, quelle.startsWith('https://images.unsplash.com/') && new URL(quelle).searchParams.get('w') === '720' && !(f.bild?.aktuell ?? '').includes('/_next/image'), quelle.slice(0, 100))
+            urteil(`${name}: Alt-Text in Schweizer Schreibweise («${alt}»)`, /^Foto von (Bali|Amsterdam), /.test(alt) && !/ß/.test(alt))
           },
         }, seiteDef.anzahl)
+        nurUnsplashBilder(`${marke} Karten`, netz, anfragenVorher)
         await seite.locator(seiteDef.kartenRahmen).first().scrollIntoViewIfNeeded()
         await seite.waitForTimeout(300)
         await seite.screenshot({ path: join(AUS, `${marke}-karten.png`) })
         await seite.locator(seiteDef.kartenRahmen).first().screenshot({ path: join(AUS, `${marke}-karten-flaeche.png`) })
 
-        if (thema === 'light') {
-          const ersteKarte = `${seiteDef.karten} .bildnachweis-knopf`
-          await nachweisPruefen(seite, `${marke}-karte`, null, ersteKarte, breite.telefon, { art: normal ? 'unsplash' : 'illustration' }, AUS)
+        if (thema === 'light' && normal) {
+          await nachweisPruefen(seite, `${marke}-karte`, `${seiteDef.karten} .bildnachweis-knopf`, breite.telefon, AUS)
         }
         await kontext.close()
       }
@@ -785,7 +813,7 @@ async function main() {
 
   if (NUR && NUR !== 'bilder') return teilergebnis(browser)
 
-  // ----- 3. Foto lädt nicht: stiller Rückfall auf die Illustration -----
+  // ----- 3. Foto lädt nicht: stiller Rückfall auf das neutrale Motiv -----
   if (normal && !NUR) {
     for (const seiteDef of seiten) {
       const kontext = await neuerKontext(browser, BREITEN[1], 'light', null, netz, bildDaten, { kaputt: ['amsgut1'] })
@@ -799,43 +827,50 @@ async function main() {
       const k = await seite.evaluate(flaechenMessen, { selektor: seiteDef.karten, bild: 'img', nennung: SICHTBARE_NENNUNG.source })
       const amsterdam = k.flaechen[3]
       urteil(
-        `${seiteDef.name}: Foto lädt nicht (Amsterdam) → still die Illustration, kein kaputtes Bild`,
-        Boolean(amsterdam?.bild?.geladen) && decodeURIComponent(amsterdam.bild.src).includes('/images/amsterdam.png') && amsterdam.knoepfe === 1 && !amsterdam.sichtbareNennung,
-        `${amsterdam?.bild && decodeURIComponent(amsterdam.bild.src).slice(0, 80)}`,
+        `${seiteDef.name}: Foto lädt nicht (Amsterdam) → still das neutrale Motiv, kein kaputtes Bild, kein ⓘ für ein Foto, das nicht zu sehen ist`,
+        amsterdam?.motive === 1 && amsterdam.bildAnzahl === 0 && amsterdam.knoepfe === 0 && !amsterdam.sichtbareNennung,
+        `Motive ${amsterdam?.motive}, Bilder ${amsterdam?.bildAnzahl}, ⓘ ${amsterdam?.knoepfe}`,
       )
+      urteil(`${seiteDef.name}: die übrigen Fotos bleiben mit ⓘ stehen (Bali ×1 ausser Amsterdam: ⓘ ${k.flaechen.filter((f) => f.knoepfe === 1).length})`, k.flaechen[0].knoepfe === 1 && k.flaechen[0].bild?.geladen === true)
       await seite.screenshot({ path: join(AUS, `${seiteDef.name}-foto-laedt-nicht.png`) })
       await kontext.close()
     }
   }
 
-  // ----- 4. Kontrast auf jedem mitgelieferten Reisebild (Reisekopf und Hero) -----
-  const bilder = readdirSync(BILDER_ORDNER).filter((datei) => /\.(webp|jpg|jpeg|png)$/i.test(datei)).sort()
+  // ----- 4. Kontrast auf den Testbildern (Reisekopf, Hero) und auf dem neutralen Motiv (Reisekopf) -----
+  const bilder = TESTBILDNAMEN
   const alleBilder = []
   if (normal) {
+    const vorlagen = await testbilder(browser)
     const graz = alsRoh(laden('graz'))
+    const zermatt = alsRoh(laden('zermatt'))
     for (const ziel of [
-      { name: 'reisekopf', flaeche: FLAECHEN.reisekopf, pfad: () => `/reisen/${graz.id}`, warten: '.reisekopf h1', bild: '.reisekopf-grund img', themen: THEMEN },
-      { name: 'hero', flaeche: FLAECHEN.hero, pfad: () => '/', warten: '.hs-hero h1', bild: '.hs-hero-bild img', themen: ['light'] },
+      { name: 'reisekopf', flaeche: FLAECHEN.reisekopf, reise: graz, pfad: () => `/reisen/${graz.id}`, warten: '.reisekopf h1', bild: '.reisekopf-grund img', themen: THEMEN },
+      { name: 'hero', flaeche: FLAECHEN.hero, reise: null, pfad: () => '/', warten: '.hs-hero h1', bild: '.hs-hero-bild img', themen: ['light'] },
+      { name: 'reisekopf-motiv', flaeche: FLAECHEN.reisekopf, reise: zermatt, pfad: () => `/reisen/${zermatt.id}`, warten: '.reisekopf h1', bild: null, themen: THEMEN },
     ]) {
       for (const breite of [{ name: '320', width: 320, height: 640, telefon: true }, ...BREITEN]) {
         for (const thema of ziel.themen) {
-          const kontext = await neuerKontext(browser, breite, thema, ziel.name === 'reisekopf' ? graz : null, netz, bildDaten)
+          const kontext = await neuerKontext(browser, breite, thema, ziel.reise, netz, bildDaten, { vorlagen })
           const seite = await kontext.newPage()
           await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
           await seite.goto(`${BASIS}${ziel.pfad()}`, { waitUntil: 'domcontentloaded' })
           await seite.waitForSelector(ziel.warten, { timeout: 30_000 })
-          await seite.waitForSelector(`${ziel.bild}[src^="https://images.unsplash.com/"]`, { timeout: 20_000 }).catch(() => undefined)
+          if (ziel.bild) await seite.waitForSelector(`${ziel.bild}[src^="https://images.unsplash.com/"]`, { timeout: 20_000 }).catch(() => undefined)
+          else await seite.waitForTimeout(2500)
           await seite.waitForTimeout(800)
-          for (const datei of bilder) {
-            await seite.evaluate(async ({ pfad, selektor }) => {
-              const bild = document.querySelector(selektor)
-              bild.removeAttribute('srcset')
-              bild.src = pfad
-              await bild.decode().catch(() => undefined)
-            }, { pfad: `/images/organisieren/${datei}`, selektor: ziel.bild })
+          for (const vorlage of ziel.bild ? bilder : ['motiv']) {
+            if (ziel.bild) {
+              await seite.evaluate(async ({ adresse, selektor }) => {
+                const bild = document.querySelector(selektor)
+                bild.removeAttribute('srcset')
+                bild.src = adresse
+                await bild.decode().catch(() => undefined)
+              }, { adresse: `https://images.unsplash.com/photo-vorlage-${vorlage}?w=1600`, selektor: ziel.bild })
+            }
             const kontrast = await flaechenKontrast(seite, ziel.flaeche)
-            if (breite.name !== '320' && ECHTBILD_AUFNAHMEN.includes(datei)) {
-              await seite.locator(ziel.flaeche.selektor).first().screenshot({ path: join(AUS, `echtbild-${ziel.name}-${breite.name}-${thema}-${datei.replace(/\.\w+$/, '')}.png`) })
+            if (breite.name !== '320' && (ziel.bild ? TESTBILD_AUFNAHMEN.includes(vorlage) : true)) {
+              await seite.locator(ziel.flaeche.selektor).first().screenshot({ path: join(AUS, `testbild-${ziel.name}-${breite.name}-${thema}-${vorlage}.png`) })
             }
             const gemessen = kontrast.werte.filter((w) => w.roh != null)
             const text = gemessen.filter((w) => !w.gross)
@@ -845,7 +880,7 @@ async function main() {
               flaeche: ziel.name,
               breite: breite.name,
               thema,
-              bild: datei,
+              bild: vorlage,
               schlechtesterText: text.length ? Math.min(...text.map((w) => w.roh)) : null,
               schlechtesterTitel: titel.length ? Math.min(...titel.map((w) => w.roh)) : null,
               zeilen: kontrast.werte.length,
@@ -858,12 +893,13 @@ async function main() {
         }
       }
     }
-    for (const name of ['reisekopf', 'hero']) {
+    for (const name of ['reisekopf', 'hero', 'reisekopf-motiv']) {
       const teil = alleBilder.filter((e) => e.flaeche === name)
       const schlechtesterText = teil.reduce((a, b) => ((b.schlechtesterText ?? 99) < (a.schlechtesterText ?? 99) ? b : a), teil[0])
       const schlechtesterTitel = teil.reduce((a, b) => ((b.schlechtesterTitel ?? 99) < (a.schlechtesterTitel ?? 99) ? b : a), teil[0])
+      const was = name === 'reisekopf-motiv' ? 'auf dem neutralen Motiv' : `auf allen ${bilder.length} Testbildern (${bilder.join(', ')})`
       urteil(
-        `${name}: Kontrast auf allen ${bilder.length} mitgelieferten Reisebildern (320/390/1440 px${name === 'reisekopf' ? ', hell und dunkel' : ''}): Text ≥ ${GRENZE_TEXT}, Titel ≥ ${GRENZE_TITEL}`,
+        `${name}: Kontrast ${was} (320/390/1440 px${name === 'hero' ? '' : ', hell und dunkel'}): Text ≥ ${GRENZE_TEXT}, Titel ≥ ${GRENZE_TITEL}`,
         teil.length > 0 && teil.every((e) => e.verfehlt === 0 && e.ungemessen === 0 && e.schlechtesterText != null && e.schlechtesterTitel != null),
         `${teil.length} Messungen; schlechtester Text ${schlechtesterText?.schlechtesterText?.toFixed(2)} (${schlechtesterText?.breite} px, ${schlechtesterText?.bild}); schlechtester Titel ${schlechtesterTitel?.schlechtesterTitel?.toFixed(2)} (${schlechtesterTitel?.breite} px, ${schlechtesterTitel?.bild}); durchgefallen ${teil.filter((e) => e.verfehlt > 0).length}${teil.some((e) => e.verfehlt > 0) ? ` [${teil.filter((e) => e.verfehlt > 0).slice(0, 4).map((e) => `${e.breite}/${e.bild}: ${e.verfehltZeilen.join(', ')}`).join(' | ')}]` : ''}`,
       )
@@ -886,7 +922,7 @@ async function main() {
   const erwarteteLesungen = ['in.(geonames:1650535)', 'in.(geonames:2267057)', 'in.(geonames:2657928)', 'in.(geonames:2759794)', 'in.(geonames:2778067)']
   if (normal) erwarteteLesungen.splice(2, 0, 'in.(geonames:2657896)')
   urteil(
-    'Ortsabfrage: nur lesend, nur die belegten Orte, nie für Ziele mit Katalogbild',
+    'Ortsabfrage: nur lesend, nur die belegten Orte',
     JSON.stringify(gelesen) === JSON.stringify(erwarteteLesungen.sort()) && orte.every((eintrag) => eintrag.methode === 'GET' && eintrag.pfad === '/rest/v1/places'),
     JSON.stringify(gelesen),
   )
@@ -938,7 +974,7 @@ async function main() {
     messwerte,
     kontrast: kontrastZeilen,
     deckung: deckungen,
-    kontrastAlleBilder: alleBilder,
+    kontrastTestbilder: alleBilder,
     netz: { anfragen: netz.alle.length, unsplashBilder: netz.bilder.length, geprueft: netz.geprueft },
   }
   writeFileSync(join(AUS, 'messwerte.json'), JSON.stringify(bericht, null, 2))
