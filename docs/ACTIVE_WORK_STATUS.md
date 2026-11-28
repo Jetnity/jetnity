@@ -2,11 +2,9 @@
 
 ## 28.11.2026 — Official Truth Durchstich A, Draft #1325
 
-Branch `official-truth-throughput-a-20261128`. Ausgang `6b50107d2278b706d7131f50325ca72fb16ef539`. Kein zweiter Branch, kein Ready, kein Merge, kein Deploy. Vollzähler 1'358 unverändert. Französische Originalbytes fehlen (WebFetch/403/JS-Challenge, kein Abruf und keine Umgehung); CH/DE/AT → FR métropolitaine bleiben `RESEARCH_ONLY` mit `HOLD` `french_original_bytes_unavailable`.
+Branch `official-truth-throughput-a-20261128`. Ausgang `6b50107d2278b706d7131f50325ca72fb16ef539`. Kein zweiter Branch, kein Ready, kein Merge, kein Deploy. Vollzähler 1'358 unverändert.
 
-Additiver, unapplied V3-Lesevertrag für K1–K6 und Z1–Z4. Die 26 historischen Themen und die Launch-Projektion aus #1323 `beb3e401` bleiben der Locator; #1324 `587751fe` bleibt die manuelle Pflegevokabel. Research-Matrix, CH→AT/CH→DE-Marker, MA1 und BG1 werden nicht umgeschrieben. Besucherpfad bleibt OFF und ist nicht an `/einreise` angeschlossen. Positivfälle sind synthetisch und ergeben keinen qualifizierten Fakt.
-
-Lokaler Wegwerf-PG17-Lauf: `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`, 2/2 bestanden. Hosted-Installation, Preview, Originalabruf und G1–G5 sind `NOT_RUN`. Nächster Schritt: unabhängige Exact-Head-Abnahme durch den Technical Lead. Kein Draft B durch Cursor.
+TL-Korrektur: `read_at_v1` liest die bestehenden AT-Original- und Fact-Tabellen. Keine zweite Faktentabelle, keine vom Aufrufer gelieferten Hashes. Produktive Antwort bleibt `derzeit nicht verfügbar`. CH/DE/AT nach Österreich: alle zehn Slots sichtbar, K1-Regeltext `NOT_RUN` ohne Originalbytes, K2–K6 und die Hinweise unbelegt, Vollprofil 0. Der CH-Fact wird ohne Originalkette nicht angezeigt und nicht auf DE oder AT übertragen. F13512 bleibt Archividentität, kein FR-Pass. Lokaler PG17-Test 2/2. Live-BG1, MA1, gehostete Installation und G1 sind `NOT_RUN`. Nächster Schritt: Exact-Head-Abnahme. Kein Draft B.
 
 ## 26.11.2026 — W3 drei Korrekturen, Draft #1307
 

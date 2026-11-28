@@ -1,71 +1,45 @@
-# Official Truth Durchstich A — V3-Lesevertrag K1–K6
+# Official Truth Durchstich A — AT-Leseadapter
 
-**Stand:** 28. November 2026. Draft #1325, Branch `official-truth-throughput-a-20261128`.
-Ausgang `6b50107d2278b706d7131f50325ca72fb16ef539`. Kein Ready, kein Merge, kein Deploy.
-Vollzähler **1'358** unverändert. #1319 bleibt das Gedächtnis.
+**Stand:** 28. November 2026, nach TL CHANGES REQUIRED. Draft #1325.
+Branch `official-truth-throughput-a-20261128`. Kein Ready, kein Merge, kein Deploy.
+Vollzähler **1'358**. #1319 bleibt das Gedächtnis.
 
-## Dateien
+## Was der Adapter ist
 
-- `scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql` — unapplied Nachfolger
-- `scripts/db/official-truth-v3-throughput-read-contract-a-1/predecessor-fixture.sql` — nur lokaler PG17-Unterbau
-- `scripts/db/official-truth-v3-throughput-read-contract-a-1/README.md`
-- `lib/readiness/official-truth-v3-throughput-read-contract-a-1/contract.ts`
-- `lib/readiness/official-truth-v3-throughput-read-contract-a-1/reader.ts`
-- `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`
-- `scripts/official-truth-v3-test-selection.mjs` und `scripts/official-truth-v3-test-selection.test.mjs` — eine zusätzliche hosted-PG17-Pflichtprüfung
-- `lib/readiness/official-truth-aa-revision-probe-1-policy.ts` — exakte Byte-Pins dieser beiden Dateien
+`official_v3_throughput_read_private.read_at_v1(passport, as_of)` liest vorhandene Objekte. Er legt keine Faktentabelle an und nimmt keinen Hash, keine Methode und kein Original vom Aufrufer entgegen.
 
-`.github/workflows/ci.yml` und `vercel.json` bleiben auf dem Phase-0-Stand. Die CI-Datei ist weiterhin 53'746 Bytes, SHA-256 `c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d`.
+Research-Text für K1 entsteht nur, wenn `official_v3_at_private.whole_originals_v2` den BMI-Matrixkörper mit generiertem Digest enthält, der Katalog-Alarm `official_v3_guard_private.alarm_status_v1()` wirklich `current` ist, und `at_bmi_matrix_source_binding_v1` die Zeile liefert. CH bleibt `ch_fza_free_movement`, DE `eu_free_movement`, AT nur bei Klasse `H` Eigenstaat. Die produktive Antwort bleibt `derzeit nicht verfügbar`. `qualifiedFact` bleibt falsch.
 
-## Schutz- und Schemaabhängigkeit
+Ein CH-Fact aus `verified_visas_v3` wird nur angezeigt, wenn seine `chain_digest` zur Kette der gespeicherten Originale passt und `as_of` im damaligen Fenster liegt. Ausserhalb des Fensters ist er abgelaufen. DE und AT erben diese Methode nicht. `ch_visa_facts_v4` hat in diesem Repository keine Definition und ist `NOT_RUN`.
 
-Der Kandidat legt nur `official_v3_throughput_read_private` an. Er erwartet die vorhandenen Namen
+## Abdeckung in dieser Umgebung
 
-- `jetnity_global_research_private.destinations_v1`, `passport_priority_v1`, `cases_v1`, `topics_v1`
-- `jetnity_source_registry_private.sources_v1`, `passport_scope_v1`, `topic_scope_v1`
-- `jetnity_release_review_private.passport_topic_status_v1`
-- `public.official_v3_guard_alarm_status_v1()` und `official_v3_guard_private.ma1_status_v1()`
+| Pass | Slot | Zustand | Grund |
+| --- | --- | --- | --- |
+| CH, DE | K1 | unavailable | Originalkörper 498'415 Bytes / `fcec70eb…` nicht vorhanden. Ein kürzerer Körper scheitert am echten Check. |
+| AT | K1 | unavailable | Dieselbe fehlende Matrix. Eigenstaat wird nicht erfunden. |
+| CH, DE, AT | K2 | unavailable | Dokumentoriginal nicht an den Pass gebunden. |
+| CH, DE, AT | K3 | unavailable | Freizügigkeitsaufenthalt nicht aus dem Körper gelesen. Drittstaaten-90/180 wird nicht übertragen. |
+| CH, DE, AT | K4 | unavailable | Sozialministerium-Original nicht geladen. Keine allgemeine Impffreiheit. |
+| CH, DE, AT | K5 | unavailable | MeldeG-Original nicht geladen. Visumformulare gelten nicht als Freizügigkeitsmeldung. |
+| CH, DE, AT | K6 | unavailable | Registriername `bmi-child-entry` ist keine geprüfte Minderjährigenregel. |
+| CH, DE, AT | Z1–Z4 | unavailable, nicht blockierend | Original nicht geladen. Vollprofil bleibt 0. |
+| CH | historischer Fact | nicht angezeigt | Originalkette fehlt. Fact 144 auf `ch_visa_facts_v4`: `NOT_RUN`. |
+| FR | F13512 | keine Vollabnahme | Installer nennt 93'694 Bytes / `a49a6e0b…`, `research_only`, 0 positive Fakten. Relation hier nicht geladen. Weitere FR-Originale und Scopebindung fehlen. |
 
-und verweigert die Installation, wenn Fälle qualifiziert, Themen positiv erlaubt oder die Release-Sicht eine positive Antwort enthält. Die 26 Themen bleiben der Locator. Die Launch-Slots sind die Projektion aus #1323 `beb3e4015bd59215e1ce9daf51408756cc7f4d78`:
+`AT:bmeia-visa-fees` mit 555'669 Bytes passt nicht in den Check `observations_v1` (Maximum 131'072). Die Körper von Grenz-, Kinder- und Gesundheitsbelegen sind hier nicht vorhanden. Hash und HTTP 200 sind kein Rechtsbeleg.
 
-| Slot | Historische Themen | Tor |
-| --- | --- | --- |
-| K1 | visa, electronic_travel_authorization, entry_fees | Kern |
-| K2 | passport, identity_document, passport_validity, blank_passport_pages | Kern |
-| K3 | stay_limit | Kern |
-| K4 | required_vaccinations, recommended_vaccinations, health_measures, health_documents | Kern |
-| K5 | entry_forms, form_costs | Kern |
-| K6 | minors, parental_consent | Kern |
-| Z1 | financial_means | optional |
-| Z2 | onward_return_ticket | optional |
-| Z3 | transit | optional |
-| Z4 | customs | optional |
+## Gemessen
 
-Weiter nur historisch: insurance, fraud_warnings, booking_or_travel_document, dual_nationals, recent_changes, official_actions. #1324 `587751fe3ec25c4556e7d25539b3aed7df228181` bleibt unverändert; `K1_visa` … `Z4_customs` sind Aliase derselben zehn Slots.
-
-Ob die genannten Research-Objekte auf einem gehosteten Dev- oder Production-Projekt bereits installiert sind, wurde nicht abgefragt. Die lokalen Tests benutzen eine kleine Fixture mit denselben Fail-closed-Invarianten, nicht die gehosteten Installer und nicht die Kardinalität 10'300.
-
-## Vertrag
-
-Identität ist Ziel, Passherkunft, Dokumentart, Zweck, Route, Regelklasse, Slot, Item und Bedingung. EU-Freizügigkeit (`DE`, `AT`), CH-FZA und Eigenstaat sind verschiedene Regelklassen. `CN-HK` und `CN-MO` bleiben eigene Ziele und sind keine Pässe. `GO` und `B_BEDINGT` verlangen im Aufruf die Originalbytes; gespeichert werden nur Digest und Länge. `N_A` ohne Rechtsgrundlage, fehlende Felder, abgelaufene Fenster, fremde Methode, fremder Pass, BG1 ungleich `current` und MA1 ungleich `approved` bleiben geschlossen. Ein abweichender Wiederimport bricht ab und lässt die alte Version stehen. Gleiche Bytes sind idempotent. Ein Widerruf ist eine neue Zeile. Optionale Lücken setzen ein vollständiges Kernprofil nicht auf null. `qualifiedFact` und `publicationAllowed` bleiben falsch. Die Besucherfunktion antwortet immer `derzeit nicht verfügbar`, und das Flag kann in diesem Paket nicht auf true gestellt werden. `/einreise` importiert den Vertrag nicht.
-
-## Pilot
-
-CH, DE und AT nach FR métropolitaine, gewöhnlicher Pass, touristischer Kurzaufenthalt: echte TL-Metadaten mit `HOLD` / `french_original_bytes_unavailable`. Amtliche URL nur `https://www.service-public.gouv.fr/particuliers/vosdroits/F13512` und als Formularhinweis `https://www.service-public.gouv.fr/particuliers/vosdroits/F33458`. Keine Originalbytes, kein neuer Abruf, keine Umgehung der 403-/JS-Hürde. Positive technische Fälle sind als `synthetic` gekennzeichnet.
-
-## Gemessen und nicht gemessen
-
-Gemessen lokal, Wegwerfcluster PostgreSQL 17, keine gehostete Verbindung:
+Wegwerf-PostgreSQL 17, keine gehostete Verbindung:
 
 ```sh
 node --experimental-test-module-mocks --import ./scripts/server-only-test-register.mjs --import tsx --test --test-concurrency=1 \
   lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts
 ```
 
-Ergebnis: 2 bestanden, 0 fehlgeschlagen. Der Lauf prüft kanonische Identität, alle zehn Slots, gebundenes `GO` ohne Qualifikation, `HOLD`, `N_A`, Originalbytes, Quelle, Daten, Ablauf, Widerspruch, Widerruf, fremden Pass, fremde Methode, Rechte, Doppelimport, Konflikt, atomaren Abbruch, Besucher-OFF, unveränderte Marker und die historischen Selektor-Bytes.
+2 bestanden, 0 fehlgeschlagen. Der Lauf benutzt die bestehenden Definitionen von `whole_originals_v2` und `verified_visas_v3`, weist einen Stub-Alarm zurück und hält die produktive Antwort aus.
 
-`NOT_RUN`: gehostete Installation, gehostete Kardinalität, BG1-Generation auf einem echten Projekt, Originalabruf, Preview, Browser, G1–G5, Production-Readback.
+`NOT_RUN`: positive K1-Texte, Live-BG1, MA1-Freigabe, `ch_visa_facts_v4`, gehostete Installation, Preview, G1–G5.
 
-## Spätere G1-Voraussetzungen, nicht ausgeführt
-
-Ein späteres Paket braucht ein eigenes PO-Go: Backup, Preflight, SHA, Rollback-Probe und Readback. Dieser Kandidat enthält kein `BEGIN` ausserhalb seiner eigenen Datei für ein gehostetes Ziel und wird hier nicht angewandt. Das Besucherflag braucht einen neuen Nachfolger; ein Update dieser Zeile ist durch den Check ausgeschlossen. Echte positive Pilotdaten brauchen zusätzlich die fehlenden französischen Originalbytes, Scope, Methode und Rechtsbeleg. Bis dahin bleibt die konkrete Antwort gesperrt.
+Phase-0-CI und `vercel.json` sind unverändert. Die Selektor-Pins aus dem vorherigen Head bleiben, weil die Dateiliste nicht erneut geändert wurde.

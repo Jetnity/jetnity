@@ -6675,3 +6675,5 @@ Für die BG1-Abfrage bleibt das bestehende vollständige Baseline-Verfahren mass
 **Begründung:** Identität, Quelle, Original, Gültigkeit, Methode und Guard bleiben getrennte Bedingungen. Ein Widerspruch bricht die Transaktion ab und überschreibt keine alte Version. Optionale Lücken sperren ein vollständiges Kernprofil nicht. Fehlende Kernbelege sperren die konkrete Antwort.
 
 **Konsequenzen:** Keine Production-Installation, keine neuen Kosten, keine Auth-Änderung, kein Besucheranschluss. G1–G5 bleiben spätere, getrennte Pakete. Nachweis: `docs/OFFICIAL_TRUTH_THROUGHPUT_A_READ_CONTRACT_2026-11-28.md`.
+
+**Korrektur 28. November 2026:** Die erste Fassung mit eigener `decision_version_v1` und vom Aufrufer gelieferten Hashes ist kein fachlicher Durchstich. An ihre Stelle tritt ein Nur-Lese-Adapter auf die bestehenden AT-Original- und Fact-Tabellen. Ohne die Originalbytes bleibt der Regeltext unavailable. Ein produktives ON wird daraus nicht abgeleitet.
