@@ -6661,3 +6661,17 @@ Für die BG1-Abfrage bleibt das bestehende vollständige Baseline-Verfahren mass
 **Begründung:** Die Parent-Funktionskörper sind aus dem bereits installierten V6-Text prüfbar. Der Katalog-JSON ist es ohne frischen Readback nicht. Fail-closed ist deshalb der ehrliche Installer.
 
 **Konsequenzen:** Keine Production-Änderung, keine Kosten, keine Oberfläche, kein Besucherflag. Installation, Faktenerneuerung, Rechtstext, Publikation und Besucherflag bleiben eigene PO-Gates. Der Produktionskandidat behält beide historischen `assert_catalog_v1()`-Aufrufe. Eine synthetische Komposition ohne genau diese zwei Aufrufe ist als `native-isolated-guard.sql` gekennzeichnet und gehört nicht zum Installationsmanifest. Nachweis: `docs/OFFICIAL_TRUTH_AT_STAGE3_DEV_PREPARATION_2026-11-25.md`.
+
+## ADR-0248 – Durchstich A speichert Forschungsentscheide neben der bestehenden V3-Linie
+
+**Datum:** 28. November 2026
+
+**Entscheidung:** K1–K6 und die vier optionalen Hinweise werden als additiver, unapplied Lesevertrag `official_v3_throughput_read_private` geführt. Die 26 historischen Themen bleiben der Ablage-Locator. Die Zuordnung ist die bestehende Launch-Projektion aus #1323, nicht ein zweites Register. `GO`, `B_BEDINGT`, `HOLD` und `N_A` sind Forschungsentscheide. Sie erzeugen keinen qualifizierten Fakt und keine Besucherantwort. Das Besucherflag ist durch einen Check auf `false` geschlossen.
+
+**Kontext:** PO-Entscheid https://github.com/Jetnity/jetnity/issues/1319#issuecomment-7239492671 und der Dev-Auftrag auf Draft #1325. Die Research-Matrix, die Quellenregistrierung, die Release-Matrix, MA1 und BG1 bleiben die vorhandenen Objekte. Für Frankreich métropolitaine liegen amtliche URLs und TL-Metadaten vor, aber keine archivierten Originalbytes.
+
+**Alternativen:** Die Research-Matrix um qualifizierte Spalten zu erweitern würde unqualifizierte Recherche als Fakt behandeln. Verworfen. Eine zweite Engine oder ein zweiter Quellenkatalog würde #1323 und #1324 duplizieren. Verworfen. Echte positive Pilotzeilen ohne Originalbytes würden die Fail-closed-Regel verletzen. Verworfen.
+
+**Begründung:** Identität, Quelle, Original, Gültigkeit, Methode und Guard bleiben getrennte Bedingungen. Ein Widerspruch bricht die Transaktion ab und überschreibt keine alte Version. Optionale Lücken sperren ein vollständiges Kernprofil nicht. Fehlende Kernbelege sperren die konkrete Antwort.
+
+**Konsequenzen:** Keine Production-Installation, keine neuen Kosten, keine Auth-Änderung, kein Besucheranschluss. G1–G5 bleiben spätere, getrennte Pakete. Nachweis: `docs/OFFICIAL_TRUTH_THROUGHPUT_A_READ_CONTRACT_2026-11-28.md`.

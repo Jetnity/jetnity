@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 28.11.2026 — Official Truth Durchstich A, Draft #1325
+
+Branch `official-truth-throughput-a-20261128`. Ausgang `6b50107d2278b706d7131f50325ca72fb16ef539`. Kein zweiter Branch, kein Ready, kein Merge, kein Deploy. Vollzähler 1'358 unverändert. Französische Originalbytes fehlen (WebFetch/403/JS-Challenge, kein Abruf und keine Umgehung); CH/DE/AT → FR métropolitaine bleiben `RESEARCH_ONLY` mit `HOLD` `french_original_bytes_unavailable`.
+
+Additiver, unapplied V3-Lesevertrag für K1–K6 und Z1–Z4. Die 26 historischen Themen und die Launch-Projektion aus #1323 `beb3e401` bleiben der Locator; #1324 `587751fe` bleibt die manuelle Pflegevokabel. Research-Matrix, CH→AT/CH→DE-Marker, MA1 und BG1 werden nicht umgeschrieben. Besucherpfad bleibt OFF und ist nicht an `/einreise` angeschlossen. Positivfälle sind synthetisch und ergeben keinen qualifizierten Fakt.
+
+Lokaler Wegwerf-PG17-Lauf: `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`, 2/2 bestanden. Hosted-Installation, Preview, Originalabruf und G1–G5 sind `NOT_RUN`. Nächster Schritt: unabhängige Exact-Head-Abnahme durch den Technical Lead. Kein Draft B durch Cursor.
+
 ## 26.11.2026 — W3 drei Korrekturen, Draft #1307
 
 Branch `feat/workspace-w3-angebot-buchung-20261124`, Ausgang `d7ab56fe9285a136c5abd71157fa35cbb3ae062d` (CI [45725565721](https://github.com/Jetnity/jetnity/actions/runs/45725565721) grün, main `69ab3fa20` enthalten). PO-Go 26.11.2026 für drei Korrekturen vor Merge. Draft bleibt. Kein Ready, kein Merge, kein Production-Deploy, keine DB-Migration, kein Login/2FA, keine neuen Kosten.

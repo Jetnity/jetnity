@@ -49,7 +49,8 @@ export const AA_REVISION_PROBE_V1_POLICY = Object.freeze({
     Object.freeze({ path: 'lib/readiness/official-truth-content-identity-r2.test.ts', bytes: 41838, sha256: 'be7a0b62e55c557faf05963befd5b717b7ea245bc71d2a85eb4fd0d3f5225c16' }),
     Object.freeze({ path: 'lib/readiness/official-truth-retrieval-physical-internal.ts', bytes: 17726, sha256: 'aa37e8a42581f4ee67cfd52e677cb7d09a804ac77043e2d20b85dc24cd467e3f' }),
     Object.freeze({ path: 'lib/readiness/official-truth-aa-revision-probe-1-server.ts', bytes: 20156, sha256: 'a2f16bceb4917e3fc6f654fc1bc4fc03b405a3f02b294e9d5a2ddbfa9434190f' }),
-    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.mjs', bytes: 10983, sha256: '83fd634f31ae5f43c0d56140c81dc86f4d980e77edb2630588a76e31df1d2b88' }),
-    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.test.mjs', bytes: 15197, sha256: '61c65b625e6a4f2fddbee7fe9de56c177a7c383e03fea235466b3b039b21bea8' }),
+    // Throughput A appends one hosted PG17 proof. Deleting that single path restores the predecessor bytes.
+    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.mjs', bytes: 11057, sha256: '8d7fd4246166179448b3f194b942ae048c96f61a590303ef594d3af8ee240b1c' }),
+    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.test.mjs', bytes: 15271, sha256: '9757e01f8ee915729d49b1ee2271e997e64d57bb27162d004c4bcf8c48b330b7' }),
   ]),
 } as const)
