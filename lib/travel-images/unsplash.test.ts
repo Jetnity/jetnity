@@ -406,3 +406,155 @@ test('Suche: nur unpassende Treffer ergeben «kein Foto» (nicht «Fehler»)', a
   netzMocken(t, () => antwort([treffer({ description: null, tags: [], slug: 'x-Dwu85P9SOIk', alt_description: 'a mountain' })]))
   assert.deepEqual(await unsplashOrtsfoto('geonames:2657928', 'CH', optionen()), { art: 'kein-foto' })
 })
+
+// ---------------------------------------------------------------------------------------------
+// «Download»-Meldung und zweites Foto je Ort
+// ---------------------------------------------------------------------------------------------
+
+const MELDEADRESSE = 'https://api.unsplash.com/photos/Dwu85P9SOIk/download?ixid=ZG93bmxvYWQtaXhpZA'
+
+function mitMeldung(adresse: unknown = MELDEADRESSE, abweichung: Record<string, unknown> = {}): Record<string, unknown> {
+  return treffer({ links: { self: 'https://api.unsplash.com/photos/Dwu85P9SOIk', download_location: adresse }, ...abweichung })
+}
+
+async function hintergrundAbwarten(aufrufe: unknown[], soll: number): Promise<void> {
+  for (let i = 0; i < 50 && aufrufe.length < soll; i += 1) await new Promise((fertig) => setImmediate(fertig))
+  for (let i = 0; i < 5; i += 1) await new Promise((fertig) => setImmediate(fertig))
+}
+
+test('Download-Meldung: ein gezeigtes Foto wird einmal serverseitig gemeldet, mit Schlüssel nur im Kopf', async (t) => {
+  const aufrufe = netzMocken(t, (n) => (n === 1 ? antwort([mitMeldung()]) : new Response('{"url":"https://images.unsplash.com/x"}', { status: 200 })))
+  const ergebnis = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())
+  assert.equal(ergebnis.art, 'foto')
+  await hintergrundAbwarten(aufrufe, 2)
+  assert.equal(aufrufe.length, 2, 'Suche und genau eine Meldung')
+  const { url, kopf } = aufrufe[1]!
+  assert.equal(url.href, MELDEADRESSE, 'die Adresse des Fotos samt ixid, unverändert')
+  assert.equal(kopf.get('authorization'), `Client-ID ${SCHLUESSEL}`)
+  assert.ok(!url.href.includes(SCHLUESSEL), 'der Schlüssel steht nie in der Adresse')
+})
+
+test('Download-Meldung: wiederholte Auslieferung aus dem Zwischenspeicher meldet nicht erneut', async (t) => {
+  const aufrufe = netzMocken(t, (n) => (n === 1 ? antwort([mitMeldung()]) : new Response('{}', { status: 200 })))
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal((await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())).art, 'foto')
+    await hintergrundAbwarten(aufrufe, 2)
+  }
+  assert.equal(aufrufe.length, 2)
+})
+
+test('Download-Meldung: die Adresse steht in keiner Rückgabe und in keinem Foto-Wert', async (t) => {
+  const aufrufe = netzMocken(t, (n) => (n === 1 ? antwort([mitMeldung()]) : new Response('{}', { status: 200 })))
+  const ergebnis = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())
+  await hintergrundAbwarten(aufrufe, 2)
+  const text = JSON.stringify(ergebnis)
+  assert.ok(!/\/download|ZG93bmxvYWQtaXhpZA|api\.unsplash\.com|links/i.test(text), text)
+  assert.ok(!text.includes(SCHLUESSEL))
+})
+
+test('Download-Meldung: nur eine streng geprüfte Adresse der API mit der Kennung des Fotos wird aufgerufen', async (t) => {
+  const falsch: unknown[] = [
+    '',
+    null,
+    42,
+    'http://api.unsplash.com/photos/Dwu85P9SOIk/download?ixid=abc',
+    'https://evil.example/photos/Dwu85P9SOIk/download?ixid=abc',
+    'https://api.unsplash.com.evil.example/photos/Dwu85P9SOIk/download?ixid=abc',
+    'https://user:pw@api.unsplash.com/photos/Dwu85P9SOIk/download?ixid=abc',
+    'https://api.unsplash.com:8443/photos/Dwu85P9SOIk/download?ixid=abc',
+    'https://api.unsplash.com/photos/ANDERE1234/download?ixid=abc',
+    'https://api.unsplash.com/photos/Dwu85P9SOIk/download/../../me',
+    'https://api.unsplash.com/photos/Dwu85P9SOIk?ixid=abc',
+    'https://api.unsplash.com/me/download',
+    'https://api.unsplash.com/photos/Dwu85P9SOIk/download?ixid=a b',
+    'https://api.unsplash.com/photos/Dwu85P9SOIk/download?ixid=<script>',
+    'https://api.unsplash.com/photos/Dwu85P9SOIk/download?a=1&b=2&c=3&d=4&e=5',
+    `https://api.unsplash.com/photos/Dwu85P9SOIk/download?ixid=${'a'.repeat(700)}`,
+  ]
+  for (const [index, adresse] of falsch.entries()) {
+    unsplashZuruecksetzen()
+    const aufrufe = netzMocken(t, () => antwort([mitMeldung(adresse)]))
+    const ergebnis = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())
+    assert.equal(ergebnis.art, 'foto', `Foto bleibt anzeigbar (${index})`)
+    await hintergrundAbwarten(aufrufe, 2)
+    assert.equal(aufrufe.length, 1, `keine Meldung für ${String(adresse).slice(0, 80)}`)
+    t.mock.restoreAll()
+  }
+})
+
+test('Download-Meldung: ein Fehler blockiert nie die Anzeige; höchstens dreimal je Foto', async (t) => {
+  const aufrufe = netzMocken(t, (n) => (n === 1 ? antwort([mitMeldung()]) : new Response('Fehler', { status: 500 })))
+  for (let i = 0; i < 6; i += 1) {
+    assert.equal((await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())).art, 'foto')
+    await hintergrundAbwarten(aufrufe, i + 2)
+  }
+  assert.equal(aufrufe.length, 1 + 3, 'eine Suche und drei Versuche, dann Schluss')
+})
+
+test('Download-Meldung: ein Netzfehler wirft nie und wird erneut versucht', async (t) => {
+  const aufrufe = netzMocken(t, (n) => {
+    if (n === 1) return antwort([mitMeldung()])
+    if (n === 2) throw new Error(`Netzwerkfehler mit Kopf Client-ID ${SCHLUESSEL}`)
+    return new Response('{}', { status: 200 })
+  })
+  assert.equal((await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())).art, 'foto')
+  await hintergrundAbwarten(aufrufe, 2)
+  assert.equal((await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())).art, 'foto')
+  await hintergrundAbwarten(aufrufe, 3)
+  assert.equal((await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())).art, 'foto')
+  await hintergrundAbwarten(aufrufe, 4)
+  assert.equal(aufrufe.length, 3, 'nach der erfolgreichen Meldung kein weiterer Aufruf')
+})
+
+test('Download-Meldung: 429 des Anbieters pausiert alle weiteren Aufrufe des Anbieters', async (t) => {
+  const aufrufe = netzMocken(t, (n) => (n === 1 ? antwort([mitMeldung()]) : new Response('{}', { status: 429 })))
+  assert.equal((await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())).art, 'foto')
+  await hintergrundAbwarten(aufrufe, 2)
+  lesung = { art: 'ort', ort: { ...zermattOrt, id: 'geonames:2657929' } }
+  assert.deepEqual(await unsplashOrtsfoto('geonames:2657929', 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 2, 'während der Pause kein weiterer Netzaufruf')
+})
+
+test('Download-Meldung: ohne Zugang oder in Production geschieht nichts', async (t) => {
+  const aufrufe = netzMocken(t, () => antwort([mitMeldung()]))
+  assert.deepEqual(await unsplashOrtsfoto('geonames:2657928', 'CH', optionen({ umgebung: { VERCEL_ENV: 'production', UNSPLASH_ACCESS_KEY: SCHLUESSEL } })), { art: 'nicht-verfuegbar', grund: 'aus' })
+  assert.deepEqual(await unsplashOrtsfoto('geonames:2657928', 'CH', optionen({ umgebung: {} })), { art: 'nicht-verfuegbar', grund: 'aus' })
+  await hintergrundAbwarten(aufrufe, 1)
+  assert.equal(aufrufe.length, 0)
+})
+
+test('Zweites Foto: dieselbe Suche liefert bis zu drei geeignete Fotos; jedes wird für sich gemeldet', async (t) => {
+  const aufrufe = netzMocken(t, (n) => (n === 1
+    ? antwort([
+        mitMeldung('https://api.unsplash.com/photos/AAAAAA1/download?ixid=a1', { id: 'AAAAAA1', user: { name: 'Eins', username: 'eins' } }),
+        mitMeldung('https://api.unsplash.com/photos/BBBBBB2/download?ixid=b2', { id: 'BBBBBB2', user: { name: 'Zwei', username: 'zwei' } }),
+        mitMeldung('https://api.unsplash.com/photos/CCCCCC3/download?ixid=c3', { id: 'CCCCCC3', user: { name: 'Drei', username: 'drei' } }),
+        mitMeldung('https://api.unsplash.com/photos/DDDDDD4/download?ixid=d4', { id: 'DDDDDD4', user: { name: 'Vier', username: 'vier' } }),
+      ])
+    : new Response('{}', { status: 200 })))
+  const erstes = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())
+  const zweites = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen({ nr: 1 }))
+  const drittes = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen({ nr: 2 }))
+  const zuweit = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen({ nr: 7 }))
+  await hintergrundAbwarten(aufrufe, 4)
+  assert.deepEqual([erstes, zweites, drittes, zuweit].map((e) => (e.art === 'foto' ? e.foto.fotograf : e.art)), ['Eins', 'Zwei', 'Drei', 'Eins'])
+  assert.equal(aufrufe.filter((a) => a.url.pathname === '/search/photos').length, 1, 'eine einzige Suche')
+  assert.deepEqual(
+    aufrufe.filter((a) => a.url.pathname.endsWith('/download')).map((a) => a.url.pathname).sort(),
+    ['/photos/AAAAAA1/download', '/photos/BBBBBB2/download', '/photos/CCCCCC3/download'],
+    'jedes gezeigte Foto genau einmal, das vierte nie (es wurde nicht gezeigt)',
+  )
+})
+
+test('Seitenaufbau ohne Client: das Gesamtbudget gilt, die Begrenzung je Client nicht', async (t) => {
+  netzMocken(t, () => antwort([treffer()]))
+  for (let i = 0; i < 30; i += 1) {
+    const place = `geonames:${2657000 + i}`
+    lesung = { art: 'ort', ort: { ...zermattOrt, id: place } }
+    const ergebnis = await unsplashOrtsfoto(place, 'CH', optionen({ client: undefined }))
+    assert.equal(ergebnis.art, 'foto', `Ort ${i}`)
+  }
+  lesung = { art: 'ort', ort: { ...zermattOrt, id: 'geonames:2658000' } }
+  const mitClient = await unsplashOrtsfoto('geonames:2658000', 'CH', optionen({ client: 'ip:9.9.9.9' }))
+  assert.equal(mitClient.art, 'foto', 'die 30 Aufrufe des Servers haben das Budget dieses Clients nicht verbraucht')
+})
