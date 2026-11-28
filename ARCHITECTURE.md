@@ -391,6 +391,16 @@ Das Modell ändert die Datenbank nicht (ADR-0059). Account-Schreiben ist `SECURI
 
 ---
 
+## 5b. Ortsbilder im Arbeitsbereich (Unsplash, 28.11.2026, ADR-0254)
+
+**Datenfluss.** `useStadtbild` (`components/trips/organisieren/Stadtbild.tsx`) wählt je Etappe: Katalogbild (`reisebilder.ts`), sonst ein Aufruf von `GET /api/travel-images?place=geonames:<id>&country=<ISO>`. Die Route (`app/api/travel-images/route.ts`) liest Namen und Land zur Kennung aus `public.places` (`lib/travel-images/ort-lesen.ts`, nur lesend, bestehender Lesepfad), sucht bei Unsplash (`lib/travel-images/unsplash.ts`, nur Preview/Development), prüft den Treffer (`plausibel.ts`) und fällt sonst auf Wikimedia Commons (`city-photo.ts`, unverändert) zurück. Ohne Foto zeigt der Reisekopf die freigegebene, gekennzeichnete Illustration (`ortsillustration.ts`, Gate `lib/inspiration/bildfreigabe.ts`) oder das neutrale Motiv.
+
+**Grenzen.** Der Client sendet nie einen Suchbegriff. Der Schlüssel (`UNSPLASH_ACCESS_KEY`, Name angenommen) wird nur in `unsplash.ts` gelesen und nur im Kopf `Authorization` gesendet; Production ist hart aus. Der Zwischenspeicher (24 h je Ort und Land, Fehler 5 min), das globale Budget (40 je Stunde, 400 je Tag) und das Budget je Client liegen im Arbeitsspeicher der Instanz (`providerOpsInMemoryCostGuard`); es gibt keine Tabelle, keine Migration, keinen dauerhaften Speicher und kein Nutzungsprotokoll. Bilder werden nie kopiert: der Browser lädt sie vom Unsplash-CDN. Antwortform: `FotoAntwort` in `lib/travel-images/foto.ts` mit `grund` `kein-foto`, `nicht-verfuegbar` oder `ungueltig`.
+
+**Nicht Teil davon.** Startseite und Entdecken (eigener Bildweg über `lib/inspiration/bildfreigabe.ts`), Reisende und Staatsangehörigkeit (Ortsbilder sind reisendenneutral).
+
+---
+
 ## 6. Datenbank
 
 Vollständige Beschreibung: [docs/DATENBANK.md](docs/DATENBANK.md). Hier steht nur, wie sie in die Architektur eingebunden ist.

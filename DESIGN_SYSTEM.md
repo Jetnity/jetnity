@@ -569,6 +569,15 @@ Der Plan, ob die öffentlichen Seiten künftig auch dunkel werden, ist eine Prod
 
 **Abnahme.** `scripts/premium-redesign-a/auswahl-kontrast.mjs` misst jedes Element in jedem sichtbaren Zustand (normal, gewählt, ungewählt, hover, focus-visible, active, deaktiviert) im echten Browser; ein nicht herstellbarer Zustand ist OFFEN, nie PASS. Bildgründe werden an den Pixeln gemessen.
 
+### 6.29 Fotonennung im Reisekopf (Unsplash-Bildanbindung, 28.11.2026)
+
+- **Pflicht und Platz.** Ein Unsplash-Foto trägt im Reisekopf eine sichtbare Zeile «Foto: <Fotograf> auf Unsplash», beide Namen verlinkt (`.reisekopf-nennung` in `components/workspace/workspace-surfaces.css`, `UnsplashNennung` in `components/ui/bildnachweis.tsx`). Die Zeile steht im Fluss unter dem Inhalt (kein absolut gesetzter Streifen auf dem Bild), 12 px (`.75rem`), leiser Text-Token des Reisekopfs (`--reisekopf-text-leise`), unterstrichene Links ohne eigene Farbe, rechts ein Innenabstand von `2.75rem` für das ⓘ (44 px Ziel). Der Text bricht um und wird nie gekürzt.
+- **Kein Reserveplatz.** Die Zeile erscheint erst mit dem Foto; der Kopf wächst dabei einmal um etwa eine Zeile. Ein vorab reservierter Platz liesse bei Orten ohne Foto eine Leerzeile stehen.
+- **Illustration ist keine Fotonennung.** Eine freigegebene KI-Illustration trägt dieselbe Zeile in derselben Grösse: «KI-Illustration, kein Foto», ohne Link. Das ⓘ nennt dazu Herkunft und Bedingungen (siehe 6.26). Eine Illustration wird nie als Foto bezeichnet und ihr Alt-Text beginnt mit «KI-Illustration:».
+- **Kontrast.** Der Reisekopf bleibt in beiden Themes dunkelgrün mit eigenen Text-Tokens (6.27); die Nennung gilt wie jeder Text im Kopf mit 4,5 : 1 am schlechtesten Pixel. Gemessen: Nennungszeile mindestens 8,49 : 1 auf allen 22 mitgelieferten Reisebildern bei 320, 390 und 1440 px, hell und dunkel; alle Zeilen des Kopfes mindestens 6,79 : 1 (`scripts/unsplash-ortsbilder/abnahme.mjs`). Der Fokusring der Links ist `3px solid var(--reisekopf-akzent)`.
+- **Alt-Text und Sprache.** Foto-Alt «Foto von <Ort>, <Land>» wird von Jetnity erzeugt (Schweizer Schreibweise, kein ß), nie vom Anbieter übernommen. Ein Katalogbild bleibt dekorativ (leerer Alt, `aria-hidden`); ein Foto und eine Illustration sind Inhalt und haben einen Alt-Text.
+- **Fortschreibung.** Eine neue Bildquelle mit Nennungspflicht verwendet `UnsplashNennung`/`BildnachweisKnopf` als Vorbild und braucht dieselben Messungen; ein Streifen mit Hintergrundfarbe unter dem Foto ist keine Lösung für zu wenig Kontrast.
+
 ## 7. Responsive-Regeln
 
 Verbindlich für alle V2-Oberflächen. Referenzbreiten: **280, 320, 360, 375, 390, 430, 768, 1280 px**, dazu Landscape (844×390 und 667×375).
