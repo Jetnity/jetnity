@@ -38,6 +38,9 @@ function zeile(id, name, typ, country, countryCode, region, lat, lon, keywords, 
 const ORTE = [
   zeile(2778067, 'Graz', 'city', 'Austria', 'AT', 'Styria', 47.0707, 15.4395, 'Gratz,Graz', 'PPLA'),
   zeile(1650535, 'Bali', 'region', 'Indonesia', 'ID', 'Bali', -8.33333, 115.16667, 'Pulau Bali', 'ADM1'),
+  zeile(2267057, 'Lissabon', 'city', 'Portugal', 'PT', 'Lisbon', 38.71667, -9.13333, 'Lisbon,Lisboa', 'PPLC'),
+  zeile(2657928, 'Zermatt', 'city', 'Switzerland', 'CH', 'Valais', 46.02073, 7.74913, 'Zermatt', 'PPL'),
+  zeile(2759794, 'Amsterdam', 'city', 'Netherlands', 'NL', 'North Holland', 52.37403, 4.88969, 'Amsterdam', 'PPLC'),
   zeile(2761369, 'Wien', 'city', 'Austria', 'AT', 'Vienna', 48.2082, 16.3738, 'Vienna,Wien', 'PPLC'),
 ]
 

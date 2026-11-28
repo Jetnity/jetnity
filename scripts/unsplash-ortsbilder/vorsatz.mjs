@@ -11,6 +11,13 @@
 // Anfrage. Die Anwendung bekommt denselben Testwert unter ihrem eigenen Variablennamen (siehe README, Abschnitt
 // «Starten»). Der Name der Anwendungsvariablen steht absichtlich nur in `lib/travel-images/unsplash.ts`.
 //
+// Zwei Betriebsarten (`UNSPLASH_VORSATZ_MODUS`): `normal` liefert Testtreffer, `ausfall` antwortet auf jeden Aufruf mit 503
+// und zeigt damit, dass bei einem Ausfall von Unsplash nichts leer oder kaputt aussieht.
+//
+// Auch die Meldung eines gezeigten Fotos (`GET /photos/:id/download`, Pflicht der Unsplash-API) wird beantwortet und
+// protokolliert (`ping: true`, Kennung des Fotos, Urteil über den Kopf), damit die Abnahme prüfen kann, dass der Server
+// sie genau einmal je Foto sendet.
+//
 //   UNSPLASH_VORSATZ_SCHLUESSEL=lokal-testschluessel VERCEL_ENV=preview \
 //   UNSPLASH_VORSATZ_LOG=/tmp/unsplash-ortsbilder/aufrufe.jsonl \
 //   NODE_OPTIONS="--import $PWD/scripts/unsplash-ortsbilder/vorsatz.mjs" npx next start -p 3470
@@ -20,6 +27,7 @@ import { dirname } from 'node:path'
 
 const LOG = process.env.UNSPLASH_VORSATZ_LOG ?? '/tmp/unsplash-ortsbilder/aufrufe.jsonl'
 const SCHLUESSEL = process.env.UNSPLASH_VORSATZ_SCHLUESSEL ?? ''
+const MODUS = process.env.UNSPLASH_VORSATZ_MODUS === 'ausfall' ? 'ausfall' : 'normal'
 const echtesFetch = globalThis.fetch.bind(globalThis)
 let verbleibend = 50
 
@@ -35,6 +43,7 @@ function treffer(id, abweichung = {}) {
     alt_description: null,
     sponsorship: null,
     urls: { raw: `https://images.unsplash.com/photo-1700000000000-${id.toLowerCase()}aa11bb22cc` },
+    links: { download_location: `https://api.unsplash.com/photos/${id}/download?ixid=ZG93bmxvYWQtJHtpZH0` },
     user: { name: 'Erika Testbild', username: 'erikatestbild' },
     tags: [],
     ...abweichung,
@@ -56,6 +65,17 @@ const ANTWORTEN = {
   'Bali Indonesia': [
     treffer('BaliOhneOrt1', { description: 'tropical beach with palm trees', tags: [{ type: 'search', title: 'beach' }] }),
     treffer('BaliHochformat2', { width: 3000, height: 4500, description: 'Bali temple', tags: [{ type: 'search', title: 'bali' }] }),
+    treffer('BaliGut3', { description: 'Rice terraces near Ubud, Bali', tags: [{ type: 'search', title: 'bali' }, { type: 'search', title: 'indonesia' }] }),
+    treffer('BaliGut4', { description: 'Temple gate in Bali', tags: [{ type: 'search', title: 'bali' }, { type: 'search', title: 'indonesia' }] }),
+  ],
+  // Lissabon: nur ein Foto ohne Ortsbezug: es wird nicht gezeigt, die Karte bleibt still bei der Illustration.
+  'Lissabon Portugal': [
+    treffer('LissOhneOrt1', { description: 'blue tiles on a wall', tags: [{ type: 'search', title: 'tiles' }] }),
+  ],
+  // Zermatt: keine Treffer; Amsterdam: ein gutes Foto, dessen Bilddatei in der Abnahme absichtlich nicht ladbar ist.
+  'Zermatt Switzerland': [],
+  'Amsterdam Netherlands': [
+    treffer('AmsGut1', { description: 'Canal houses in Amsterdam', tags: [{ type: 'search', title: 'amsterdam' }, { type: 'search', title: 'netherlands' }] }),
   ],
 }
 
@@ -67,6 +87,24 @@ globalThis.fetch = async function fetchMitVorsatz(eingabe, optionen) {
   const auth = kopf.get('authorization')
   const urteil = !auth ? 'fehlt' : auth === `Client-ID ${SCHLUESSEL}` && SCHLUESSEL ? 'ok' : 'falsch'
   const suche = adresse.searchParams.get('query') ?? ''
+  const meldung = /^\/photos\/([A-Za-z0-9_-]+)\/download$/.exec(adresse.pathname)
+  if (meldung) {
+    appendFileSync(
+      LOG,
+      `${JSON.stringify({
+        zeit: new Date().toISOString(),
+        pfad: adresse.pathname,
+        ping: true,
+        foto: meldung[1],
+        parameter: Object.fromEntries(adresse.searchParams),
+        authorization: urteil,
+        schluesselInAdresse: SCHLUESSEL ? adresse.href.includes(SCHLUESSEL) : false,
+        modus: MODUS,
+      })}\n`,
+    )
+    if (MODUS === 'ausfall') return new Response('{}', { status: 503 })
+    return new Response(JSON.stringify({ url: `https://images.unsplash.com/photo-${meldung[1].toLowerCase()}` }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
   verbleibend = Math.max(0, verbleibend - 1)
   appendFileSync(
     LOG,
@@ -78,8 +116,10 @@ globalThis.fetch = async function fetchMitVorsatz(eingabe, optionen) {
       authorization: urteil,
       schluesselInAdresse: SCHLUESSEL ? adresse.href.includes(SCHLUESSEL) : false,
       verbleibend,
+      modus: MODUS,
     })}\n`,
   )
+  if (MODUS === 'ausfall') return new Response(JSON.stringify({ errors: ['Service Unavailable'] }), { status: 503 })
   if (urteil !== 'ok') return new Response(JSON.stringify({ errors: ['OAuth error: The access token is invalid'] }), { status: 401 })
   const ergebnisse = ANTWORTEN[suche] ?? []
   return new Response(JSON.stringify({ total: ergebnisse.length, total_pages: 1, results: ergebnisse }), {

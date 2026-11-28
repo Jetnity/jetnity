@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // scripts/unsplash-ortsbilder/video.mjs
 //
-// Zwei kurze Videos (Desktop 1440 px, Telefon 390 px) gegen denselben lokalen Production-Build wie `abnahme.mjs`:
-// Reise mit Unsplash-Foto und Nennung, ⓘ, Wechsel nach Dunkel über die echte Auswahl «Darstellung», Reise mit
-// gekennzeichneter Illustration, Reise mit Katalogbild und Reise mit neutralem Motiv. Sichtbarer Zeiger, Klick auf
-// jedes Bedienelement. Antworten der Unsplash-API und Bild sind Testdaten (siehe `abnahme.mjs`).
+// Zwei kurze Videos (Desktop 1440 px, Telefon 390 px) gegen denselben lokalen Production-Build wie `abnahme.mjs`
+// (normaler Modus): Startseiten-Hero, Inspirationen auf der Startseite, Entdecken und Reisekopf im Arbeitsbereich.
+// Gezeigt wird, dass nirgends eine Nennung sichtbar steht, nur das kleine ⓘ, und was Hover, Tippen und Escape tun;
+// dazu der Wechsel nach Dunkel im Arbeitsbereich. (Der stille Rückfall bei einem Foto, das nicht lädt, prüft
+// `abnahme.mjs` mit einem Screenshot.) Sichtbarer Zeiger, Klick auf jedes Bedienelement. Antworten der Unsplash-API und Fotos sind Testdaten (siehe `abnahme.mjs`);
+// die Fotos sind mitgelieferte Bilder aus dem Bestand (nur die Zuordnung zum Ort ist willkürlich).
 //
 //   node scripts/unsplash-ortsbilder/video.mjs --base http://127.0.0.1:3470 --fixtures /tmp/pra/fixtures --out /opt/cursor/artifacts/unsplash-ortsbilder
 
@@ -23,21 +25,24 @@ const FIXTURES = argument('fixtures', '/tmp/pra/fixtures')
 const AUS = argument('out', '/tmp/unsplash-ortsbilder/video')
 const CHROME = process.env.CHROME_PFAD ?? '/opt/google/chrome/chrome'
 const ROH = join(AUS, '.roh-video')
+// Statt des künstlichen Testbilds zeigt das Video echte Fotos aus dem Bestand, damit sichtbar wird, wie viel vom Foto bleibt.
+// Welches Foto zu welcher Kennung der Testantwort gehört, ist willkürlich (Testdaten).
+const ECHTFOTOS = {
+  amsgut1: ['amsterdam-commons.jpg', 'image/jpeg'],
+  baligut4: ['phuket.webp', 'image/webp'],
+  baligut3: ['nusa-penida.webp', 'image/webp'],
+  grazgut4: ['paris.jpg', 'image/jpeg'],
+}
+const FOTODATEN = Object.fromEntries(
+  Object.entries(ECHTFOTOS).map(([kennung, [datei, typ]]) => [kennung, { body: readFileSync(join('public/images/organisieren', datei)), typ }]),
+)
 
 function laden(name) {
   const datei = JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), 'utf8'))
   return { id: datei.id, schluessel: datei.schluessel, roh: datei.roh }
 }
 
-function bali() {
-  const graz = laden('graz')
-  const roh = JSON.parse(graz.roh)
-  roh.title = 'Zwei Wochen Bali'
-  roh.stages = roh.stages.map((etappe) => ({ ...etappe, name: 'Bali', countryCode: 'ID', placeId: 'geonames:1650535', latitude: -8.33333, longitude: 115.16667 }))
-  return { ...graz, roh: JSON.stringify(roh) }
-}
-
-const REISEN = { graz: laden('graz'), bali: bali(), lissabon: laden('lissabon'), zermatt: laden('zermatt') }
+const REISEN = { graz: laden('graz'), lissabon: laden('lissabon'), zermatt: laden('zermatt') }
 
 async function aufnehmen({ name, breite, hoehe, telefon, ablauf }) {
   const browser = await chromium.launch({ executablePath: CHROME })
@@ -51,25 +56,27 @@ async function aufnehmen({ name, breite, hoehe, telefon, ablauf }) {
     deviceScaleFactor: 1,
     recordVideo: { dir: ROH, size: { width: breite, height: hoehe } },
   })
-  await kontext.addInitScript(
-    () => {
-      const aufbauen = () => {
-        if (document.getElementById('uo-zeiger')) return
-        const zeiger = document.createElement('div')
-        zeiger.id = 'uo-zeiger'
-        zeiger.style.cssText = 'position:fixed;z-index:2147483647;left:-40px;top:-40px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,90,0,.82);border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none'
-        const band = document.createElement('div')
-        band.id = 'uo-band'
-        band.style.cssText = 'position:fixed;z-index:2147483646;left:8px;top:8px;max-width:calc(100vw - 16px);padding:4px 10px;border-radius:8px;font:600 13px system-ui,sans-serif;color:#fff;background:#000;pointer-events:none'
-        band.textContent = 'Testdaten: Unsplash-Antwort und Bild sind künstlich'
-        document.documentElement.append(zeiger, band)
-        window.addEventListener('mousemove', (e) => { zeiger.style.left = `${e.clientX}px`; zeiger.style.top = `${e.clientY}px` }, true)
-      }
-      if (document.documentElement) aufbauen()
-      window.addEventListener('DOMContentLoaded', aufbauen)
-    },
-  )
-  await kontext.route('https://images.unsplash.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: bild }))
+  await kontext.addInitScript(() => {
+    const aufbauen = () => {
+      if (document.getElementById('uo-zeiger')) return
+      const zeiger = document.createElement('div')
+      zeiger.id = 'uo-zeiger'
+      zeiger.style.cssText = 'position:fixed;z-index:2147483647;left:-40px;top:-40px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,90,0,.82);border:2px solid #fff;box-shadow:0 0 0 1px #000;pointer-events:none'
+      const band = document.createElement('div')
+      band.id = 'uo-band'
+      band.style.cssText = 'position:fixed;z-index:2147483646;left:8px;bottom:8px;max-width:calc(100vw - 16px);padding:4px 10px;border-radius:8px;font:600 13px system-ui,sans-serif;color:#fff;background:#000;pointer-events:none'
+      band.textContent = 'Testdaten: Unsplash-Antwort künstlich, Fotos aus dem Bestand willkürlich zugeordnet'
+      document.documentElement.append(zeiger, band)
+      window.addEventListener('mousemove', (e) => { zeiger.style.left = `${e.clientX}px`; zeiger.style.top = `${e.clientY}px` }, true)
+    }
+    if (document.documentElement) aufbauen()
+    window.addEventListener('DOMContentLoaded', aufbauen)
+  })
+  await kontext.route('https://images.unsplash.com/**', (route) => {
+    const adresse = route.request().url().toLowerCase()
+    const echt = Object.entries(FOTODATEN).find(([kennung]) => adresse.includes(kennung))?.[1]
+    return route.fulfill({ status: 200, contentType: echt?.typ ?? 'image/jpeg', body: echt?.body ?? bild })
+  })
   const seite = await kontext.newPage()
   await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
   const aktionen = {
@@ -77,6 +84,8 @@ async function aufnehmen({ name, breite, hoehe, telefon, ablauf }) {
     pause: (ms) => seite.waitForTimeout(ms),
     band: (text) => seite.evaluate((wert) => { const el = document.getElementById('uo-band'); if (el) el.textContent = wert }, text),
     async zeigen(locator) {
+      await locator.scrollIntoViewIfNeeded()
+      await seite.waitForTimeout(250)
       const rahmen = await locator.boundingBox()
       if (!rahmen) return
       await seite.mouse.move(rahmen.x + rahmen.width / 2, rahmen.y + rahmen.height / 2, { steps: 22 })
@@ -87,13 +96,19 @@ async function aufnehmen({ name, breite, hoehe, telefon, ablauf }) {
       await locator.click()
       await seite.waitForTimeout(700)
     },
-    async reise(schluessel, erwartet) {
+    async oeffnen(url, warten) {
+      await seite.goto(`${BASIS}${url}`, { waitUntil: 'domcontentloaded' })
+      await seite.waitForSelector(warten, { timeout: 30_000 })
+      await seite.waitForFunction(() => [...document.images].every((img) => img.complete), undefined, { timeout: 15_000 }).catch(() => undefined)
+      await seite.waitForTimeout(1200)
+    },
+    async reise(schluessel, warten) {
       // Gastreisen teilen sich einen Speicherplatz auf dem Gerät: vor jeder Reise wird genau diese eingelegt.
       if (!seite.url().startsWith(BASIS)) await seite.goto(`${BASIS}/datenquellen`, { waitUntil: 'domcontentloaded' })
       await seite.evaluate(({ speicher, wert }) => localStorage.setItem(speicher, wert), { speicher: REISEN[schluessel].schluessel, wert: REISEN[schluessel].roh })
       await seite.goto(`${BASIS}/reisen/${REISEN[schluessel].id}`, { waitUntil: 'domcontentloaded' })
       await seite.waitForSelector('.reisekopf h1', { timeout: 30_000 })
-      if (erwartet) await seite.waitForSelector(erwartet, { timeout: 20_000 })
+      if (warten) await seite.waitForSelector(warten, { timeout: 20_000 })
       else await seite.waitForTimeout(2200)
       await seite.waitForFunction(() => {
         const el = document.querySelector('.reisekopf-grund img')
@@ -113,8 +128,14 @@ async function aufnehmen({ name, breite, hoehe, telefon, ablauf }) {
   console.log(`geschrieben: ${join(AUS, `${name}.webm`)}`)
 }
 
-async function nachweisPruefen(a) {
-  const knopf = a.seite.locator('.reisekopf .bildnachweis-knopf')
+/** Öffnet das ⓘ (Hover bzw. Klick), zeigt die Nennung kurz und schliesst mit Escape. */
+async function nachweisZeigen(a, knopf, { hover = false } = {}) {
+  if (hover) {
+    await a.zeigen(knopf)
+    await a.pause(1600)
+    await a.seite.mouse.move(2, 2, { steps: 12 })
+    await a.pause(700)
+  }
   await a.klicken(knopf)
   await a.pause(2200)
   await a.seite.keyboard.press('Escape')
@@ -127,29 +148,36 @@ await aufnehmen({
   hoehe: 900,
   telefon: false,
   ablauf: async (a) => {
-    await a.band('1/4 Graz: Unsplash-Foto mit Nennung (Testdaten)')
-    await a.reise('graz', '[data-bildnennung="unsplash"]')
+    await a.band('1/5 Startseite: Hero-Foto, nur ein kleines ⓘ (Testdaten)')
+    await a.oeffnen('/', '.hs-hero h1')
+    await a.pause(1500)
+    await nachweisZeigen(a, a.seite.locator('.hs-hero .bildnachweis-knopf'), { hover: true })
+    await a.band('2/5 Inspirationen: Fotos mit ⓘ, Illustration still als Rückfall')
+    const karten = a.seite.locator('#entdecken ul > li .bildnachweis-knopf')
+    await a.zeigen(a.seite.locator('#entdecken'))
+    await a.pause(900)
+    await nachweisZeigen(a, karten.nth(0), { hover: true })
+    await nachweisZeigen(a, karten.nth(3))
+    await nachweisZeigen(a, karten.nth(1))
+    await a.band('3/5 Entdecken: dieselben Regeln')
+    await a.oeffnen('/entdecken', 'main ul > li:has(article)')
+    const entdecken = a.seite.locator('main ul > li:has(article) .bildnachweis-knopf')
+    await nachweisZeigen(a, entdecken.nth(0), { hover: true })
+    await a.band('4/5 Arbeitsbereich: Reisekopf mit Foto, Verlauf statt Fläche')
+    await a.reise('graz', '.reisekopf-grund img[src^="https://images.unsplash.com/"]')
     await a.pause(1200)
-    await a.zeigen(a.seite.locator('.reisekopf-nennung a').first())
-    await a.zeigen(a.seite.locator('.reisekopf-nennung a').nth(1))
-    await nachweisPruefen(a)
+    await nachweisZeigen(a, a.seite.locator('.reisekopf .bildnachweis-knopf'), { hover: true })
     await a.band('Dunkel über «Darstellung»')
     await a.klicken(a.seite.getByRole('group', { name: 'Darstellung' }).getByRole('button', { name: 'Dunkel' }))
     await a.pause(1600)
-    await a.zeigen(a.seite.locator('.reisekopf-nennung a').first())
-    await nachweisPruefen(a)
-    await a.band('2/4 Bali: kein Foto, gekennzeichnete KI-Illustration')
-    await a.reise('bali', '[data-bildnennung="illustration"]')
-    await a.pause(1200)
-    await nachweisPruefen(a)
-    await a.band('3/4 Lissabon: Katalogbild, keine Suche')
+    await nachweisZeigen(a, a.seite.locator('.reisekopf .bildnachweis-knopf'))
+    await a.band('5/5 Lissabon: Katalogbild, Zermatt: neutrales Motiv (kein Foto behauptet)')
     await a.reise('lissabon')
-    await a.pause(1800)
-    await a.band('4/4 Zermatt: Zürich ohne Foto, neutrales Motiv')
+    await a.pause(1500)
     await a.reise('zermatt')
-    await a.pause(2200)
+    await a.pause(1500)
     await a.klicken(a.seite.getByRole('group', { name: 'Darstellung' }).getByRole('button', { name: 'Hell' }))
-    await a.pause(1800)
+    await a.pause(1200)
   },
 })
 
@@ -159,27 +187,28 @@ await aufnehmen({
   hoehe: 844,
   telefon: true,
   ablauf: async (a) => {
-    await a.band('1/3 Graz: Unsplash-Foto (Testdaten)')
-    await a.reise('graz', '[data-bildnennung="unsplash"]')
+    await a.band('1/4 Startseite: Hero-Foto, ⓘ antippen (Testdaten)')
+    await a.oeffnen('/', '.hs-hero h1')
+    await a.pause(1500)
+    await nachweisZeigen(a, a.seite.locator('.hs-hero .bildnachweis-knopf'))
+    await a.band('2/4 Inspirationen: ⓘ in der Kartenecke')
+    const karten = a.seite.locator('#entdecken ul > li .bildnachweis-knopf')
+    await nachweisZeigen(a, karten.nth(0))
+    await nachweisZeigen(a, karten.nth(3))
+    await a.band('3/4 Entdecken')
+    await a.oeffnen('/entdecken', 'main ul > li:has(article)')
+    await nachweisZeigen(a, a.seite.locator('main ul > li:has(article) .bildnachweis-knopf').nth(0))
+    await a.band('4/4 Arbeitsbereich: Reisekopf, dann Dunkel über das Menü')
+    await a.reise('graz', '.reisekopf-grund img[src^="https://images.unsplash.com/"]')
     await a.pause(1200)
-    await a.zeigen(a.seite.locator('.reisekopf-nennung a').first())
-    await nachweisPruefen(a)
-    await a.band('Dunkel über das Menü')
+    await nachweisZeigen(a, a.seite.locator('.reisekopf .bildnachweis-knopf'))
     await a.klicken(a.seite.getByRole('button', { name: /Menü/i }).first())
     await a.klicken(a.seite.getByRole('group', { name: 'Darstellung' }).getByRole('button', { name: 'Dunkel' }))
     await a.pause(900)
     await a.seite.keyboard.press('Escape')
     await a.pause(1200)
     await a.seite.evaluate(() => window.scrollTo(0, 0))
-    await a.pause(900)
-    await a.zeigen(a.seite.locator('.reisekopf-nennung a').first())
-    await a.band('2/3 Bali: gekennzeichnete KI-Illustration')
-    await a.reise('bali', '[data-bildnennung="illustration"]')
     await a.pause(1500)
-    await nachweisPruefen(a)
-    await a.band('3/3 Lissabon: Katalogbild')
-    await a.reise('lissabon')
-    await a.pause(2000)
   },
 })
 
