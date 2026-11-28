@@ -14,6 +14,7 @@
 // Eine Freigabe gilt der Datei, nie einer Ortskennung. Aus einem Bild folgt keine Orts-ID und aus einer
 // Orts-ID kein Bild.
 
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import {
   ILLUSTRATIONSHINWEIS,
   NEUTRALES_REISEBILD,
@@ -31,16 +32,28 @@ export type Inspirationsbild = {
   nachweis: Bildnachweis
   neutral: boolean
   medium: Bildmedium
-  /** Bildbeschreibung einer KI-Illustration (beginnt mit «KI-Illustration:»); bei Fotos `null`, dort beschreibt die Karte den Ort. */
+  /**
+   * Bildbeschreibung einer KI-Illustration (beginnt mit «KI-Illustration:») oder eines Unsplash-Fotos (Schweizer
+   * Schreibweise, «Foto von …»); bei mitgelieferten Fotos `null`, dort beschreibt die Karte den Ort.
+   */
   beschreibung: string | null
 }
 
-export function inspirationsbild(image: string): Inspirationsbild {
+/**
+ * Das Bild einer Reiseidee. Mit einem geprüften Unsplash-Foto (`lib/travel-images/seiten.ts`) ist das Foto das Bild;
+ * ohne Foto, auch bei jedem Ausfall des Anbieters, gilt der stille Rückfall: die einzeln freigegebene, belegte
+ * Illustration, sonst ein belegtes Foto, sonst das neutrale Motiv. Die Kennzeichnung steht in beiden Fällen im ⓘ.
+ */
+export function inspirationsbild(image: string, foto?: UnsplashFoto | null): Inspirationsbild {
+  if (foto) {
+    const { src, nachweis } = bildMitNachweis(foto.srcKlein, foto)
+    return { src, nachweis, neutral: false, medium: 'foto', beschreibung: foto.alt }
+  }
   const pfad = aktuellerBildpfad(image)
   const illustration = illustrationsnachweisFuerDatei(pfad)
   if (illustration) {
     return { src: pfad, nachweis: illustration, neutral: false, medium: 'ki-illustration', beschreibung: illustration.bildbeschreibung }
   }
-  const foto = bildMitNachweis(pfad, null)
-  return { ...foto, neutral: foto.src === NEUTRALES_REISEBILD, medium: 'foto', beschreibung: null }
+  const belegt = bildMitNachweis(pfad, null)
+  return { ...belegt, neutral: belegt.src === NEUTRALES_REISEBILD, medium: 'foto', beschreibung: null }
 }

@@ -13,7 +13,8 @@ export const STARTSEITENBILD = {
   breite: 1536,
   hoehe: 1024,
   medium: 'ki-illustration',
-  ort: 'Bali, Indonesien',
+  /** Ort des Motivs (GeoNames), nach dem die Seite ein Unsplash-Foto sucht; die Illustration bleibt stiller Rückfall. */
+  zielId: 'geonames:1650535',
   alt: 'KI-Illustration: Palmen und Reisterrassen im warmen Licht des Sonnenuntergangs, Motiv Bali',
 } as const
 
@@ -27,6 +28,3 @@ export const TEILENBILD = {
   medium: 'ki-illustration',
   alt: 'Jetnity: Deine ganze Reise. KI-Illustration von Palmen und Reisterrassen im Sonnenuntergang, Motiv Bali',
 } as const
-
-/** Ziel des Links «Bildnachweis» am Hero-Bild. */
-export const BILDNACHWEISE_ID = 'bildnachweise'

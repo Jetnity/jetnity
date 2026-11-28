@@ -215,7 +215,7 @@ test('supplemented and fallback components show useful cards, details and honest
     ziele: ENTDECKEN_ZIELE.map(ziel => ({ ...ziel, href: ziel.href! })), status: 'fallback',
   }))
   assert.match(home, /vorübergehend nicht verfügbar/); assert.match(home, /reiseatlas\.webp/)
-  assert.match(home, /bali\.png/); assert.doesNotMatch(home, /bali\.jpg/); assert.match(home, /data-illustrationshinweis/); assert.match(home, /KI-Illustration: Reisterrassen und Palmen im Morgenlicht, Motiv Bali/)
+  assert.match(home, /bali\.png/); assert.doesNotMatch(home, /bali\.jpg/); assert.doesNotMatch(home, /data-illustrationshinweis/); assert.match(home, /aria-label="Bildnachweis zur Illustration"/); assert.match(home, /KI-Illustration: Reisterrassen und Palmen im Morgenlicht, Motiv Bali/)
   assert.doesNotMatch(home, /zermatt[\w-]*\.(?:jpg|png)/)
 })
 
@@ -227,7 +227,7 @@ test('actual public components render published copy and honest absence in Germa
   const homeGoals = published.ziele.map(row => ({ ...row, href: row.href! }))
   const home = renderToStaticMarkup(createElement(HomeInspiration, { ziele: homeGoals, status: published.status }))
   assert.ok(home.includes('lang="de"')); assert.ok(home.includes('Bali')); assert.ok(!home.includes('Lissabon'))
-  assert.match(home, /bali\.png/); assert.match(home, /data-illustrationshinweis/); assert.ok(!home.includes('lisbon.png'))
+  assert.match(home, /bali\.png/); assert.match(home, /aria-label="Bildnachweis zur Illustration"/); assert.doesNotMatch(home, /data-illustrationshinweis/); assert.ok(!home.includes('lisbon.png'))
   const unavailable = renderToStaticMarkup(createElement(HomeInspiration, { ziele: homeGoals, status: 'unavailable' }))
   assert.match(unavailable, /Reiseideen derzeit nicht verfügbar/); assert.ok(!unavailable.includes('/images/bali.png') && !unavailable.includes('/images/bali.jpg'))
   const empty = renderToStaticMarkup(createElement(InspirationExplorer, { initial: { q: '', thema: 'alle' }, ziele: [], status: 'published' }))

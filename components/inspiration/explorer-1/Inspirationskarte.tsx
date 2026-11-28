@@ -1,16 +1,18 @@
 'use client'
 
-import Image from 'next/image'
 import { useState } from 'react'
 import { ArrowRight, MapPin } from 'lucide-react'
-import { IllustrationsHinweis } from '@/components/ui/IllustrationsHinweis'
+import { Ortsbild } from '@/components/inspiration/Ortsbild'
+import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
 import { inspirationsbild } from '@/lib/inspiration/bildfreigabe'
 import { THEMEN, type EntdeckenZiel } from '@/lib/inspiration/explorer-1/katalog'
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
-export default function Inspirationskarte({ ziel, zuerst }: { ziel: EntdeckenZiel; zuerst: boolean }) {
+export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel: EntdeckenZiel; zuerst: boolean; foto?: UnsplashFoto | null }) {
   const [bildFehlt, setBildFehlt] = useState(false)
-  const bild = inspirationsbild(ziel.image)
+  const bild = inspirationsbild(ziel.image, foto)
   return (
+    <div className="relative h-full min-w-0">
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-panel border border-border bg-card shadow-card">
       <div className="relative aspect-[16/10] bg-muted">
         {bildFehlt ? (
@@ -19,13 +21,14 @@ export default function Inspirationskarte({ ziel, zuerst }: { ziel: EntdeckenZie
             <span className="text-sm">Bild nicht verfügbar</span>
           </div>
         ) : (
-          <>
-            <Image src={bild.src} alt={bild.neutral ? '' : (bild.beschreibung ?? `Reiseinspiration ${ziel.name}, ${ziel.country}`)} fill
-              loading={zuerst ? 'eager' : 'lazy'}
-              sizes="(max-width: 767px) 100vw, (max-width: 1280px) 50vw, 600px"
-              className="object-cover" onError={() => setBildFehlt(true)} />
-            {bild.medium === 'ki-illustration' ? <IllustrationsHinweis /> : null}
-          </>
+          <Ortsbild
+            foto={foto}
+            rueckfall={{ src: bild.src, alt: bild.neutral ? '' : (bild.beschreibung ?? `Reiseinspiration ${ziel.name}, ${ziel.country}`) }}
+            eager={zuerst}
+            sizes="(max-width: 767px) 100vw, (max-width: 1280px) 50vw, 600px"
+            className="object-cover"
+            onRueckfallFehler={() => setBildFehlt(true)}
+          />
         )}
       </div>
       <div className="flex flex-1 flex-col p-5 sm:p-7">
@@ -54,5 +57,7 @@ export default function Inspirationskarte({ ziel, zuerst }: { ziel: EntdeckenZie
         </div>
       </div>
     </article>
+    {bildFehlt ? null : <BildnachweisKnopf nachweis={bild.nachweis} ecke="oben-rechts" richtung="unten" />}
+    </div>
   )
 }

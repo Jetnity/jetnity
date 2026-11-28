@@ -176,7 +176,7 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
 
   test('Hero-Bild und Vorschaubild existieren mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {
     const seite = quelle('../../app/(public)/page.tsx')
-    assert.match(seite, /STARTSEITENBILD\.pfad/)
+    assert.match(quelle('../../components/home/HomeHero.tsx'), /STARTSEITENBILD\.pfad/, 'der Hero hält die Illustration als stillen Rückfall bereit')
     assert.match(seite, /TEILENBILD\.pfad/)
     assert.ok(freigegebenerNachweis(STARTSEITENBILD.pfad), 'Das Startseitenbild braucht einen Herkunftsnachweis.')
     assert.ok(freigegebenerNachweis(TEILENBILD.pfad), 'Das Vorschaubild braucht einen Herkunftsnachweis.')

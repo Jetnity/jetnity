@@ -15,7 +15,7 @@ const LINK_KLASSE =
 
 export const metadata: Metadata = {
   title: 'Datenquellen & Lizenzen',
-  description: 'Quellen und Lizenzhinweise zu den Ortsdaten, Reisefotografien und KI-Illustrationen von Jetnity.',
+  description: 'Quellen und Lizenzhinweise zu den Ortsdaten, Reisefotografien, Fotos von Unsplash und KI-Illustrationen von Jetnity.',
   alternates: { canonical: `${KANONISCHE_PUBLIC_ORIGIN}/datenquellen` },
 }
 
@@ -52,15 +52,31 @@ export default function DatenquellenPage() {
         </section>
         <section aria-labelledby="reisefotos-title" className="space-y-4 rounded-card border border-border bg-card p-5 text-body text-muted-foreground shadow-card sm:p-6">
           <h2 id="reisefotos-title" className="text-title text-foreground">Reisefotografien</h2>
-          <p>Für weitere eindeutig zugeordnete Ziele bezieht Jetnity automatisch Fotografien aus Wikimedia Commons. Die Zuordnung erfolgt über die GeoNames-Kennung und das Land in Wikidata. Urheber, Original und freie Lizenz werden unmittelbar bei der Reise genannt und verlinkt. Die Darstellung kann einen Bildausschnitt zeigen. Ohne eindeutige Zuordnung oder geeignete Lizenz bleibt ein neutrales Ersatzmotiv.</p>
+          <p>Für weitere eindeutig zugeordnete Ziele bezieht Jetnity automatisch Fotografien aus Wikimedia Commons. Die Zuordnung erfolgt über die GeoNames-Kennung und das Land in Wikidata. Urheber, Original und freie Lizenz stehen hinter dem kleinen Symbol ⓘ am Foto und sind dort verlinkt. Die Darstellung kann einen Bildausschnitt zeigen. Ohne eindeutige Zuordnung oder geeignete Lizenz bleibt ein neutrales Ersatzmotiv.</p>
+        </section>
+        <section id="unsplash" aria-labelledby="unsplash-title" className="space-y-4 rounded-card border border-border bg-card p-5 text-body text-muted-foreground shadow-card sm:p-6">
+          <h2 id="unsplash-title" className="text-title text-foreground">Fotos von Unsplash</h2>
           <p>
-            Zusätzlich sucht Jetnity Ortsfotos über die API von{' '}
-            <a href="https://unsplash.com/?utm_source=jetnity&utm_medium=referral" className={LINK_KLASSE}>Unsplash</a>.
-            Diese Anbindung ist derzeit nur in Vorschau- und Entwicklungsumgebungen aktiv. Gesucht wird ausschliesslich der
-            Ort, den Jetnity bei der Reise belegt hat, nie ein vom Browser gesendeter Name. Ein Foto erscheint nur, wenn seine
-            eigenen Angaben zu diesem Ort passen; sonst bleibt es bei einem vorhandenen Bild, einer gekennzeichneten
-            Illustration oder dem neutralen Motiv. Fotografin oder Fotograf und Unsplash stehen am Foto und sind verlinkt; es gilt die{' '}
-            <a href="https://unsplash.com/license" className={LINK_KLASSE}>Unsplash-Lizenz</a>.
+            Ortsfotos auf der Startseite, bei den Reiseideen und im Kopf einer Reise können von{' '}
+            <a href="https://unsplash.com/?utm_source=jetnity&utm_medium=referral" className={LINK_KLASSE}>Unsplash</a>
+            {' '}stammen. Die Fotografinnen und Fotografen stellen sie unter der{' '}
+            <a href="https://unsplash.com/license" className={LINK_KLASSE}>Unsplash-Lizenz</a> zur Verfügung. Unsplash
+            unterstützt oder prüft Jetnity nicht.
+          </p>
+          <p>
+            Am Bild steht nur ein kleines Symbol ⓘ. Tippst du darauf oder fährst du mit der Maus darüber, erscheinen
+            Fotografin oder Fotograf und Unsplash, jeweils mit Link. Die Darstellung kann einen Bildausschnitt zeigen.
+          </p>
+          <p>
+            Jetnity sucht ausschliesslich den Ort, den die Reise oder die Reiseidee belegt, nie einen vom Browser gesendeten
+            Namen. Ein Foto erscheint nur, wenn seine eigenen Angaben zu diesem Ort passen. Sonst, und bei jedem Ausfall von
+            Unsplash, bleibt still ein vorhandenes Bild, eine gekennzeichnete Illustration oder das neutrale Motiv.
+          </p>
+          <p>
+            Dein Browser lädt das Foto direkt von Unsplash; dabei erhält Unsplash technisch bedingt deine IP-Adresse, aber
+            keine Angabe zu deiner Reise. Dass ein Foto gezeigt wurde, meldet der Server von Jetnity an Unsplash. Diese
+            Meldung enthält nur das Foto, nie Angaben zu Besucherinnen und Besuchern. Der Zugang zu Unsplash liegt nur auf
+            dem Server. Diese Anbindung ist derzeit nur in Vorschau- und Entwicklungsumgebungen aktiv.
           </p>
         </section>
         <section aria-labelledby="bildnachweise-title" className="space-y-4 rounded-card border border-border bg-card p-5 text-body text-muted-foreground shadow-card sm:p-6">
@@ -95,7 +111,7 @@ export default function DatenquellenPage() {
           <h2 id="ki-illustrationen-title" className="text-title text-foreground">KI-Illustrationen (keine Fotos)</h2>
           <p>
             Einige Motive auf der Startseite und bei den Reiseideen sind mit KI erzeugte Illustrationen. Sie sind keine
-            Fotos und zeigen keine echte Aufnahme des genannten Ortes. Am Bild stehen sie als «{ILLUSTRATIONSHINWEIS}».
+            Fotos und zeigen keine echte Aufnahme des genannten Ortes. Am Bild steht der Hinweis «{ILLUSTRATIONSHINWEIS}» hinter dem kleinen Symbol ⓘ.
           </p>
           <p>
             Herkunft: {KI_URHEBER}. Quelle dieser Angabe ist die Erklärung des Product Owners; Prompts,

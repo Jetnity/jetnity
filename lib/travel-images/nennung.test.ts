@@ -5,8 +5,9 @@ import { describe, test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import DatenquellenPage from '@/app/(public)/datenquellen/page'
 import { useStadtbild } from '@/components/trips/organisieren/Stadtbild'
-import { BildnachweisKnopf, UnsplashNennung } from '@/components/ui/bildnachweis'
+import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
 import { type UnsplashFoto } from '@/lib/travel-images/foto'
 import { ILLUSTRATIONSHINWEIS, bildMitNachweis } from '@/lib/trips/organisieren/bildnachweise'
 import { ortsillustration } from '@/lib/trips/organisieren/ortsillustration'
@@ -25,11 +26,15 @@ const foto: UnsplashFoto = {
 }
 
 describe('Nennung und Nachweis eines Unsplash-Fotos', () => {
-  test('die sichtbare Nennung verlinkt Fotograf und Unsplash, öffnet extern und ohne Referrer-Rechte', () => {
-    const html = renderToStaticMarkup(createElement(UnsplashNennung, { foto }))
+  test('die Nennung steht nur hinter dem ⓘ: verborgen bis zum Antippen, mit Links zu Fotograf und Unsplash', () => {
+    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { nachweis: bildMitNachweis(foto.src, foto).nachweis }))
+    assert.match(html, /<button[^>]*aria-expanded="false"[^>]*>/, 'geschlossen, bis jemand tippt oder darüberfährt')
+    assert.match(html, /<div[^>]*role="group"[^>]*hidden/, 'das Feld mit der Nennung ist verborgen')
     assert.match(html, /<a href="https:\/\/unsplash\.com\/@maxmuster\?utm_source=jetnity&amp;utm_medium=referral" target="_blank" rel="noopener noreferrer">Max Muster/)
     assert.match(html, /auf\s*<a href="https:\/\/unsplash\.com\/\?utm_source=jetnity&amp;utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash/)
-    assert.equal((html.match(/öffnet in neuem Tab/g) ?? []).length, 2, 'beide Links sagen, dass sie einen neuen Tab öffnen')
+    assert.equal((html.match(/öffnet in neuem Tab/g) ?? []).length, 3, 'alle Links sagen, dass sie einen neuen Tab öffnen')
+    const sichtbar = html.replace(/<div[^>]*role="group"[\s\S]*$/, '').replace(/<[^>]+>/g, '').trim()
+    assert.equal(sichtbar, '', 'ausserhalb des Feldes steht kein Text zur Nennung')
   })
 
   test('der Nachweis hinter dem ⓘ nennt Fotograf (verlinkt), Plattform, Lizenz und Bearbeitung', () => {
@@ -62,6 +67,26 @@ describe('Nennung und Nachweis eines Unsplash-Fotos', () => {
     assert.equal(bild.nachweis.plattform, undefined)
     const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { nachweis: bild.nachweis }))
     assert.ok(html.includes('commons.wikimedia.org'))
+  })
+})
+
+describe('Seite «Datenquellen & Lizenzen»: Abschnitt «Fotos von Unsplash»', () => {
+  const html = renderToStaticMarkup(createElement(DatenquellenPage))
+  const abschnitt = /<section id="unsplash"[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
+
+  test('der Abschnitt erklärt das ⓘ und verlinkt Unsplash und die Lizenz', () => {
+    assert.ok(abschnitt, 'Abschnitt mit id="unsplash"')
+    assert.match(abschnitt, />Fotos von Unsplash</)
+    assert.match(abschnitt, /kleines Symbol ⓘ/)
+    assert.match(abschnitt, /href="https:\/\/unsplash\.com\/\?utm_source=jetnity&amp;utm_medium=referral"/)
+    assert.match(abschnitt, /href="https:\/\/unsplash\.com\/license"/)
+    assert.match(abschnitt, /meldet der Server von Jetnity an Unsplash/)
+    assert.match(abschnitt, /IP-Adresse/, 'der Weg des Bildes ist ehrlich benannt')
+  })
+
+  test('der Abschnitt hält die Schweizer Schreibweise ein und nennt weder Schlüssel noch Zugangsadresse', () => {
+    assert.doesNotMatch(abschnitt, /ß/)
+    assert.doesNotMatch(abschnitt, /UNSPLASH_ACCESS_KEY|api\.unsplash\.com|Client-ID/)
   })
 })
 

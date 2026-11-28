@@ -1,30 +1,37 @@
-import Image from 'next/image'
-import { Check, MapPin } from 'lucide-react'
+import { Check } from 'lucide-react'
 
+import { Ortsbild } from '@/components/inspiration/Ortsbild'
 import StartzielForm from '@/components/places/StartzielForm'
+import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
 import { FINAL_HOMEPAGE_DEFINITION, FINAL_HOMEPAGE_H1 } from '@/lib/seo/final-homepage'
-import { BILDNACHWEISE_ID, STARTSEITENBILD } from '@/lib/seo/startseitenbild'
-import { ILLUSTRATIONSHINWEIS } from '@/lib/trips/organisieren/bildnachweise'
+import { STARTSEITENBILD } from '@/lib/seo/startseitenbild'
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
+import { bildMitNachweis, freigegebenerNachweis } from '@/lib/trips/organisieren/bildnachweise'
 
 const ZUSAGEN = ['Flug, Unterkunft und Tage in einem Plan', 'Einreise für jede reisende Person im Blick', 'Buchungen bestätigst du selbst']
 
-export function HomeHero() {
+/**
+ * Das Bild des Heroes ist ein Unsplash-Foto (Preview/Development mit Zugang, sonst nie) oder, still und ohne sichtbares
+ * Abzeichen, die freigegebene Illustration. Die Nennung steht nur im ⓘ unten rechts im Bild.
+ */
+export function HomeHero({ foto = null }: { foto?: UnsplashFoto | null }) {
+  const nachweis = foto ? bildMitNachweis(foto.src, foto).nachweis : freigegebenerNachweis(STARTSEITENBILD.pfad)
   return (
     <section className="px-3 pt-3 sm:px-5 sm:pt-5" aria-labelledby="start-titel">
       <div className="hs-hero mx-auto max-w-[1450px]">
         <div className="hs-hero-bild">
-          <Image
-            src={STARTSEITENBILD.pfad}
-            alt={STARTSEITENBILD.alt}
-            fill
-            priority
+          <Ortsbild
+            foto={foto}
+            groesse="gross"
+            prioritaet
+            rueckfall={{ src: STARTSEITENBILD.pfad, alt: STARTSEITENBILD.alt }}
             sizes="(min-width: 1536px) 1450px, 100vw"
             className="object-cover object-[70%_50%] lg:object-center"
           />
         </div>
         <div className="hs-hero-verlauf" aria-hidden="true" />
-        <div className="min-w-0 px-5 pb-[8.5rem] pt-8 sm:px-10 sm:pb-[8.5rem] sm:pt-14 lg:min-h-[640px] lg:px-16 lg:pb-24 lg:pt-20">
-          <div className="max-w-[52rem]">
+        <div className="min-w-0 px-5 pb-14 pt-8 sm:px-10 sm:pb-16 sm:pt-14 lg:min-h-[640px] lg:px-16 lg:pb-24 lg:pt-20">
+          <div className="hs-hero-text max-w-[52rem]">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-citrus-400">
               Eine Reise. Ein Zusammenhang.
             </p>
@@ -50,13 +57,8 @@ export function HomeHero() {
               ))}
             </ul>
           </div>
-          <p className="hs-ort">
-            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">{STARTSEITENBILD.ort}</span>
-            <span data-illustrationshinweis className="hs-ort-hinweis">{ILLUSTRATIONSHINWEIS}</span>
-            <a href={`#${BILDNACHWEISE_ID}`}>Bildnachweis</a>
-          </p>
         </div>
+        {nachweis ? <BildnachweisKnopf nachweis={nachweis} ecke="unten-rechts" richtung="oben" /> : null}
       </div>
     </section>
   )

@@ -9,9 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import DatenquellenPage from '@/app/(public)/datenquellen/page'
 import { HomeInspiration } from '@/components/home/HomeInspiration'
 import InspirationExplorer from '@/components/inspiration/explorer-1/InspirationExplorer'
-import { Bildnachweisliste } from '@/components/inspiration/Bildnachweisliste'
 import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
-import { IllustrationsHinweis } from '@/components/ui/IllustrationsHinweis'
 import * as bildfreigabe from '@/lib/inspiration/bildfreigabe'
 import { inspirationsbild } from '@/lib/inspiration/bildfreigabe'
 import { ENTDECKEN_ZIELE } from '@/lib/inspiration/explorer-1/katalog'
@@ -19,6 +17,7 @@ import { cmsReference } from '@/lib/admin/content/cms/contract'
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
 import { finalHomepageJsonLd } from '@/lib/seo/final-homepage'
 import { STARTSEITENBILD, TEILENBILD } from '@/lib/seo/startseitenbild'
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import {
   ALLE_BILDNACHWEISE,
   aktuellerBildpfad,
@@ -245,13 +244,31 @@ describe('Inspirationsbild: Allowlist, Medium und neutrale Rückfälle', () => {
   })
 })
 
-describe('Kennzeichnung in der gerenderten Anzeige', () => {
+describe('Kennzeichnung nur im ⓘ in der gerenderten Anzeige', () => {
   const ziele = ENTDECKEN_ZIELE.map((ziel) => ({ name: ziel.name, country: ziel.country, image: ziel.image, href: ziel.href ?? '/planen' }))
   const ALT = {
     Bali: 'KI-Illustration: Reisterrassen und Palmen im Morgenlicht, Motiv Bali',
     Lissabon: 'KI-Illustration: gelbe Tram in einer Gasse bei Sonnenuntergang, Motiv Lissabon',
     Amsterdam: 'KI-Illustration: Grachtenhäuser und beleuchtete Brücken am Abend mit Tulpen, Motiv Amsterdam',
   } as const
+  const unsplashFoto: UnsplashFoto = {
+    quelle: 'unsplash',
+    src: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=1600',
+    srcKlein: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=720',
+    alt: 'Foto von Bali, Indonesien',
+    fotograf: 'Max Muster',
+    fotografUrl: 'https://unsplash.com/@maxmuster?utm_source=jetnity&utm_medium=referral',
+    fotoUrl: 'https://unsplash.com/photos/abc?utm_source=jetnity&utm_medium=referral',
+    plattformUrl: 'https://unsplash.com/?utm_source=jetnity&utm_medium=referral',
+    lizenzUrl: 'https://unsplash.com/license',
+  }
+
+  /** Der Text, den man sieht: ohne Attribute und ohne die verborgenen Felder der ⓘ. */
+  const sichtbarerText = (html: string) =>
+    html
+      .replace(/<div[^>]*role="group"[^>]*>[\s\S]*?<\/(?:dl|div)><\/div>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
 
   function pruefe(html: string, status: string) {
     for (const datei of ['/images/bali.png', '/images/lisbon.png', '/images/amsterdam.png']) assert.ok(html.includes(kodiert(datei)), `${status} ${datei}`)
@@ -260,57 +277,77 @@ describe('Kennzeichnung in der gerenderten Anzeige', () => {
     assert.doesNotMatch(html, /zermatt[\w-]*\.(?:jpg|png)/, status)
     assert.doesNotMatch(html, /hero-bali(?:-og)?\.(?:png|jpg)/, status)
     assert.doesNotMatch(html, /Matterhorn mit Berghütte/, status)
-    assert.equal(zaehle(html, /data-illustrationshinweis/g), 3, `${status} ein Hinweis je Illustration`)
+    assert.doesNotMatch(html, /data-illustrationshinweis/, `${status} kein sichtbares Abzeichen`)
+    assert.doesNotMatch(sichtbarerText(html), /Illustration|Bildnachweis|Foto:|auf Unsplash/, `${status} keine sichtbare Nennung ausser dem ⓘ`)
+    assert.equal(zaehle(html, /data-bildnachweis="true"/g), 4, `${status} ein ⓘ je Karte`)
+    assert.equal(zaehle(html, /aria-label="Bildnachweis zur Illustration"/g), 3, `${status} das ⓘ der Illustration nennt sie`)
     for (const text of Object.values(ALT)) assert.ok(html.includes(`alt="${text}"`), `${status} ${text}`)
   }
 
-  test('Startseite: Hinweis und Alt-Text je Illustration in allen Zuständen, Zermatt neutral', () => {
+  test('Startseite: Alt-Text und ⓘ je Illustration in allen Zuständen, kein Abzeichen, Zermatt neutral', () => {
     for (const status of ['static', 'published', 'supplemented', 'fallback'] as const) {
       pruefe(renderToStaticMarkup(createElement(HomeInspiration, { ziele, status })), status)
     }
   })
 
-  test('Entdecken: Hinweis und Alt-Text je Illustration in allen Zuständen, auch beim CMS-Rückfall', () => {
+  test('Entdecken: Alt-Text und ⓘ je Illustration in allen Zuständen, auch beim CMS-Rückfall', () => {
     for (const status of ['static', 'published', 'supplemented', 'fallback'] as const) {
       pruefe(renderToStaticMarkup(createElement(InspirationExplorer, { initial: { q: '', thema: 'alle' }, ziele: ENTDECKEN_ZIELE, status })), status)
     }
   })
 
-  test('der Hinweis trägt den Text «KI-Illustration» sichtbar und nicht als versteckten Text', () => {
-    const html = renderToStaticMarkup(createElement(IllustrationsHinweis))
-    assert.match(html, /data-illustrationshinweis/)
-    assert.ok(html.includes(`>${ILLUSTRATIONSHINWEIS}<`))
-    assert.doesNotMatch(html, /aria-hidden|sr-only/)
-    assert.match(html, /bg-black\/80/)
-    assert.match(html, /text-white/)
+  test('der Hinweis «KI-Illustration, kein Foto» steht nur im ⓘ: verborgen bis zum Antippen', () => {
+    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { nachweis: illustrationsnachweisFuerDatei('/images/lisbon.png')! }))
+    assert.match(html, /<div[^>]*role="group"[^>]*hidden/)
+    assert.ok(html.includes(`${ILLUSTRATIONSHINWEIS}, kein Foto: `))
+    assert.equal(sichtbarerText(html).trim(), '')
   })
 
-  test('das neutrale Motiv behauptet keinen Ort und trägt keinen Illustrationshinweis', () => {
+  test('das neutrale Motiv behauptet keinen Ort und trägt keine Illustrationskennzeichnung', () => {
     const zermatt = renderToStaticMarkup(createElement(HomeInspiration, { ziele: [ziele[2]!], status: 'static' }))
     assert.match(zermatt, /alt=""/)
     assert.doesNotMatch(zermatt, /alt="Zermatt/)
-    assert.doesNotMatch(zermatt, /data-illustrationshinweis/)
-    assert.doesNotMatch(zermatt, /KI-Illustration/)
+    assert.doesNotMatch(zermatt, /data-illustrationshinweis|KI-Illustration|zur Illustration/)
     const bali = renderToStaticMarkup(createElement(HomeInspiration, { ziele: [ziele[0]!], status: 'static' }))
-    assert.match(bali, /data-illustrationshinweis/)
+    assert.match(bali, /aria-label="Bildnachweis zur Illustration"/)
     assert.doesNotMatch(bali, /alt="Bali, Indonesien"/)
   })
 
   test('die Illustration behauptet nirgends ein Foto oder eine echte Ortsaufnahme', () => {
-    const html = renderToStaticMarkup(createElement(HomeInspiration, { ziele, status: 'static' }))
-    assert.doesNotMatch(html, /Foto|Fotografie|Aufnahme/)
+    const html = renderToStaticMarkup(createElement(HomeInspiration, { ziele: [ziele[0]!, ziele[1]!, ziele[3]!], status: 'static' }))
+    assert.doesNotMatch(sichtbarerText(html), /Foto|Fotografie|Aufnahme/)
+    for (const alt of html.matchAll(/alt="([^"]*)"/g)) assert.doesNotMatch(alt[1]!, /Foto|Fotografie|Aufnahme/)
   })
 
-  test('Hero: Quelltext nutzt das zentrale Bild, den Hinweis und den Link auf die Bildnachweise', () => {
+  test('mit Unsplash-Foto ist das Foto das Bild: direkt vom Bild-Netzwerk, Nennung nur im ⓘ, Illustration nicht geladen', () => {
+    const html = renderToStaticMarkup(createElement(HomeInspiration, { ziele: [{ ...ziele[0]!, foto: unsplashFoto }], status: 'static' }))
+    assert.ok(html.includes(`src="${unsplashFoto.srcKlein}"`), 'das Foto kommt direkt von images.unsplash.com')
+    assert.ok(html.includes(`alt="${unsplashFoto.alt}"`))
+    assert.doesNotMatch(html, /_next\/image|\/images\/bali/, 'weder Bildserver noch Illustration')
+    assert.match(html, /aria-label="Bildnachweis zum Foto"/)
+    assert.ok(html.includes('Max Muster'))
+    assert.ok(html.includes(entschaerft(unsplashFoto.fotografUrl)))
+    assert.doesNotMatch(sichtbarerText(html), /Max Muster|Unsplash|Foto von/, 'sichtbar steht keine Nennung')
+    const entdecken = renderToStaticMarkup(createElement(InspirationExplorer, { initial: { q: '', thema: 'alle' }, ziele: ENTDECKEN_ZIELE, status: 'static', fotos: { [ENTDECKEN_ZIELE[0]!.zielId]: unsplashFoto } }))
+    assert.ok(entdecken.includes(`src="${unsplashFoto.srcKlein}"`))
+    assert.ok(entdecken.includes('Max Muster'))
+    assert.doesNotMatch(sichtbarerText(entdecken), /Max Muster|Unsplash/)
+  })
+
+  test('ohne Foto, bei jedem Ausfall, bleibt nichts leer: die Karte zeigt still die Illustration', () => {
+    const html = renderToStaticMarkup(createElement(HomeInspiration, { ziele: [{ ...ziele[0]!, foto: null }], status: 'static' }))
+    assert.ok(html.includes(kodiert('/images/bali.png')))
+    assert.doesNotMatch(html, /images\.unsplash\.com/)
+  })
+
+  test('Hero: Quelltext nutzt das Foto mit stillem Illustrations-Rückfall und die Nennung nur im ⓘ', () => {
     // Der Hero enthält die Startziel-Suche und braucht den App-Router; der gerenderte Hero ist im
-    // Browser-Nachweis `scripts/premium-redesign-a/bildlizenz.mjs` und `dunkelstart.mjs` geprüft.
+    // Browser-Nachweis `scripts/unsplash-ortsbilder/abnahme.mjs` geprüft.
     const quelle = readFileSync(join(WURZEL, 'components/home/HomeHero.tsx'), 'utf8')
-    assert.match(quelle, /src=\{STARTSEITENBILD\.pfad\}/)
-    assert.match(quelle, /alt=\{STARTSEITENBILD\.alt\}/)
-    assert.match(quelle, /\{STARTSEITENBILD\.ort\}/)
-    assert.match(quelle, /data-illustrationshinweis/)
-    assert.match(quelle, /\{ILLUSTRATIONSHINWEIS\}/)
-    assert.match(quelle, /href=\{`#\$\{BILDNACHWEISE_ID\}`\}/)
+    assert.match(quelle, /<Ortsbild[\s\S]*?foto=\{foto\}[\s\S]*?prioritaet/)
+    assert.match(quelle, /rueckfall=\{\{ src: STARTSEITENBILD\.pfad, alt: STARTSEITENBILD\.alt \}\}/)
+    assert.match(quelle, /<BildnachweisKnopf nachweis=\{nachweis\} ecke="unten-rechts" richtung="oben" \/>/)
+    assert.doesNotMatch(quelle, /STARTSEITENBILD\.ort|data-illustrationshinweis|ILLUSTRATIONSHINWEIS|hs-ort|BILDNACHWEISE_ID|Bildnachweis<\/a>/)
     assert.doesNotMatch(quelle, MUSTER)
   })
 
@@ -343,8 +380,8 @@ describe('Kennzeichnung in der gerenderten Anzeige', () => {
       assert.doesNotMatch(quelle, MUSTER, datei)
     }
     const seite = readFileSync(join(WURZEL, 'app/(public)/page.tsx'), 'utf8')
-    assert.match(seite, /freigegebenerNachweis\(STARTSEITENBILD\.pfad\)/)
-    assert.doesNotMatch(seite, /bildnachweisFuerDatei/)
+    assert.match(seite, /seitenfotos\(\[\s*\{ schluessel: 'hero', place: STARTSEITENBILD\.zielId, nr: 1 \}/)
+    assert.doesNotMatch(seite, /bildnachweisFuerDatei|Bildnachweisliste|IllustrationsHinweis/)
   })
 
   test('JSON-LD: das Bild ist ein ImageObject mit Illustrations-Beschriftung und Herkunft, ohne Fotobehauptung', () => {
@@ -365,31 +402,12 @@ describe('Kennzeichnung in der gerenderten Anzeige', () => {
 })
 
 describe('Bildnachweise bleiben vollständig und trennen Foto und Illustration', () => {
-  const eintraege = [
-    { bezug: 'Startseite', nachweis: freigegebenerNachweis(STARTSEITENBILD.pfad)! },
-    ...INSPIRATION_ZIELE.map((ziel) => ({ bezug: ziel.name, nachweis: inspirationsbild(ziel.image).nachweis })),
-    { bezug: 'Reise', nachweis: bildnachweisFuerDatei('/images/organisieren/paris.jpg')! },
-  ]
-
-  test('die Liste nennt je Illustration Medium, Eigentum, Bedingungen, Ersteintrag und Link auf die Herkunft', () => {
-    const html = renderToStaticMarkup(createElement(Bildnachweisliste, { id: 'bildnachweise', eintraege }))
-    assert.match(html, /id="bildnachweise"/)
-    assert.equal(zaehle(html, /data-medium="ki-illustration"/g), 4)
-    assert.ok(html.includes(`${ILLUSTRATIONSHINWEIS}, kein Foto: `))
-    assert.ok(html.includes(KI_URHEBER))
-    assert.ok(html.includes('https://openai.com/policies/eu-terms-of-use/'))
-    assert.ok(html.includes('Ersteintrag im Repository 19.07.2025'))
-    assert.ok(html.includes('Ersteintrag im Repository 02.09.2025'))
-    assert.ok(html.includes('href="/datenquellen#ki-illustrationen"'))
-    for (const zeile of html.split('<li ').filter((teil) => teil.includes('data-medium="ki-illustration"'))) {
-      assert.doesNotMatch(zeile.split('</li>')[0]!, /CC BY|Quelle:/)
+  test('Startseite und Entdecken führen keine sichtbare Nachweisliste mehr; die Nennung steht je Bild im ⓘ', () => {
+    for (const datei of ['app/(public)/page.tsx', 'app/(public)/entdecken/page.tsx']) {
+      assert.doesNotMatch(readFileSync(join(WURZEL, datei), 'utf8'), /Bildnachweisliste|IllustrationsHinweis|BILDNACHWEISE_ID|id="bildnachweise"/, datei)
     }
-    const foto = eintraege.at(-1)!.nachweis
-    assert.equal(foto.medium, 'foto')
-    assert.ok(html.includes(entschaerft(foto.quelleUrl)))
-    assert.ok(html.includes(foto.lizenz))
-    assert.ok(html.includes(foto.bearbeitung))
-    assert.equal(renderToStaticMarkup(createElement(Bildnachweisliste, { id: 'leer', eintraege: [] })), '')
+    assert.equal(existsSync(join(WURZEL, 'components/ui/IllustrationsHinweis.tsx')), false)
+    assert.equal(existsSync(join(WURZEL, 'components/inspiration/Bildnachweisliste.tsx')), false)
   })
 
   test('der Nachweisknopf nennt bei einer Illustration kein Foto, bei einem Foto wie bisher', () => {
