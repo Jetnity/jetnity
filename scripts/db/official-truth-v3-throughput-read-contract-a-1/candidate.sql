@@ -76,7 +76,8 @@ BEGIN
          AND source_retrieved_at = '2026-11-16 19:45:39+00'::timestamptz
          AND body_bytes = 498415
          AND body_digest = 'fcec70ebb5e7869591eaa8490025288534f5e44dddc0926102cd0bb27de8e778'
-         AND body_digest = encode(public.digest(original_body, 'sha256'), 'hex')
+         AND body_bytes = octet_length(original_body)
+         AND body_digest = encode(pg_catalog.sha256(original_body), 'hex')
          AND disposition = 'RESEARCH_ONLY' AND NOT importable AND accepted_fact_count = 0) THEN
     original_ok := true;
   END IF;
@@ -94,6 +95,7 @@ BEGIN
     JOIN official_v3_at_private.whole_originals_v2 o
       ON o.source_id = 'bmi-visa-nationality-matrix'
      AND o.body_digest = v.source_matrix_sha256
+     AND o.body_digest = b.pinned_original_digest
     WHERE b.citizenship_country_code = p_passport
       AND NOT b.individual_legal_applicability_verified
       AND NOT b.owner_method_aal2_approved
@@ -128,8 +130,10 @@ BEGIN
   ELSIF NOT original_ok THEN
     historical_reason := 'original_chain_not_in_environment';
   ELSE
-    SELECT encode(public.digest(convert_to(string_agg(source_id || ':' || body_digest, '|' ORDER BY source_id COLLATE "C"), 'UTF8'), 'sha256'), 'hex')
-      INTO chain FROM official_v3_at_private.whole_originals_v2;
+    SELECT encode(pg_catalog.sha256(convert_to(string_agg(source_id || ':' || body_digest, '|' ORDER BY source_id COLLATE "C"), 'UTF8')), 'hex')
+      INTO chain FROM official_v3_at_private.whole_originals_v2
+      HAVING count(*) = 3 AND bool_and(body_bytes = octet_length(original_body)
+        AND body_digest = encode(pg_catalog.sha256(original_body), 'hex'));
     SELECT visa_effect, verified_at, expires_at INTO fact_effect, fact_verified, fact_expires
     FROM official_v3_at_private.verified_visas_v3
     WHERE citizenship_country_code = 'CH' AND destination_country_code = 'AT'
