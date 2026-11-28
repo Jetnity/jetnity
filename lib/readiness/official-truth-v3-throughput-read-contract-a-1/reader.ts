@@ -15,6 +15,9 @@ export type ResearchSlotReading = Readonly<{
   missing: string | null
   sourceUrl: string | null
   retrievedAt: string | null
+  supportingSourceUrl: string | null
+  supportingRetrievedAt: string | null
+  supportingRuleText: string | null
   regime: 'ch_fza_free_movement' | 'eu_free_movement' | 'own_state' | null
   qualifiedFact: false
 }>
@@ -56,6 +59,7 @@ export function parseResearchReading(input: unknown): ResearchReading | null {
   if (value.productiveAnswer !== VISITOR_UNAVAILABLE_ANSWER) return null
   if (value.destination !== 'AT') return null
   if (value.passport !== 'CH' && value.passport !== 'DE' && value.passport !== 'AT') return null
+  const passport = value.passport
   if (value.reviewedAt !== null && (typeof value.reviewedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value.reviewedAt))) return null
   if (!Array.isArray(value.slots) || value.slots.length !== LAUNCH_SLOTS.length) return null
   if (typeof value.fullProfile !== 'number' || typeof value.partialCore !== 'number') return null
@@ -66,12 +70,24 @@ export function parseResearchReading(input: unknown): ResearchReading | null {
     if (!row || !expected || row.id !== expected.id || row.careId !== expected.careId) return null
     if (row.qualifiedFact !== false) return null
     if (row.availability !== 'available_research' && row.availability !== 'unavailable') return null
-    if (!('retrievedAt' in row) || !('regime' in row) || !('sourceUrl' in row)) return null
+    if (!('retrievedAt' in row) || !('regime' in row) || !('sourceUrl' in row)
+      || !('supportingSourceUrl' in row) || !('supportingRetrievedAt' in row)) return null
     const sourceUrl = row.sourceUrl === null ? null : typeof row.sourceUrl === 'string' && officialSource(row.sourceUrl) ? row.sourceUrl : undefined
     if (sourceUrl === undefined) return null
+    const supportingSourceUrl = row.supportingSourceUrl === null ? null : typeof row.supportingSourceUrl === 'string' && officialSource(row.supportingSourceUrl) ? row.supportingSourceUrl : undefined
+    if (supportingSourceUrl === undefined) return null
     const retrievedAt = row.retrievedAt === null ? null : typeof row.retrievedAt === 'string' && row.retrievedAt.includes('T') ? row.retrievedAt : undefined
     if (retrievedAt === undefined) return null
-    const regime = row.regime === null ? null : row.regime === REGIMES[value.passport] ? row.regime : undefined
+    const supportingRetrievedAt = row.supportingRetrievedAt === null ? null : typeof row.supportingRetrievedAt === 'string' && row.supportingRetrievedAt.includes('T') ? row.supportingRetrievedAt : undefined
+    if (supportingRetrievedAt === undefined) return null
+    const supportingRuleText = !('supportingRuleText' in row) || row.supportingRuleText === null
+      ? null
+      : typeof row.supportingRuleText === 'string' && row.supportingRuleText.length >= 3
+        ? row.supportingRuleText
+        : undefined
+    if (supportingRuleText === undefined) return null
+    const expectedRegime = REGIMES[passport]
+    const regime = row.regime === null ? null : row.regime === expectedRegime ? expectedRegime : undefined
     if (regime === undefined) return null
     if (row.availability === 'available_research') {
       if (typeof row.ruleText !== 'string' || row.ruleText.length < 3 || sourceUrl === null || retrievedAt === null || regime === null) return null
@@ -85,6 +101,9 @@ export function parseResearchReading(input: unknown): ResearchReading | null {
       missing: row.availability === 'unavailable' ? row.missing as string : null,
       sourceUrl,
       retrievedAt,
+      supportingSourceUrl,
+      supportingRetrievedAt,
+      supportingRuleText,
       regime,
       qualifiedFact: false,
     })
@@ -94,7 +113,7 @@ export function parseResearchReading(input: unknown): ResearchReading | null {
   return {
     schema: THROUGHPUT_READ_CONTRACT_SCHEMA,
     destination: 'AT',
-    passport: value.passport,
+    passport,
     reviewedAt: value.reviewedAt,
     visitorEnabled: false,
     publicationAllowed: false,

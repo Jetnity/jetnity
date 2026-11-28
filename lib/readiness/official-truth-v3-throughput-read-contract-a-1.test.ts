@@ -47,16 +47,93 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const core = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/read-core.sql', 'utf8')
   const candidate = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql', 'utf8')
   const readback = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql', 'utf8')
+  const corePredecessor = { bytes: 17032, sha256: '0b3ee43a46e4826b21fc5177a6a410c5985a02a001ebde303c40a4662685e3be' }
+  const coreReviewed = { bytes: 17554, sha256: 'd6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8' }
+  assert.notEqual(coreReviewed.sha256, corePredecessor.sha256)
+  assert.notEqual(coreReviewed.bytes, corePredecessor.bytes)
+  assert.equal(Buffer.byteLength(core), coreReviewed.bytes)
+  assert.equal(sha256(core), coreReviewed.sha256)
   assert.equal(candidate.includes(core), true)
   assert.equal(readback.includes(core), true)
+  assert.equal(core.includes('v4.version_id'), false)
+  assert.equal(core.includes('v4.citizenship_code'), false)
+  assert.equal(core.includes('v4.destination_code'), false)
+  assert.equal(core.includes('EU-/EWR- und Schweizer Staatsangehörige'), false)
+  assert.equal(core.includes('v4.fact_id = 144'), true)
+  assert.equal(core.includes('v4.source_batch_id = 151'), true)
+  assert.equal(core.includes('v4.method_epoch = 2'), true)
+  assert.equal(core.includes('Staatsangehörige der EU- und EWR-Staaten sowie der Schweiz'), true)
+  assert.equal(core.includes('observed_at <= g.as_of'), true)
+  assert.equal(readback.includes('AS read_window(passport, as_of)'), true)
+  assert.equal(/\bAS window\(/.test(readback), false)
   assert.equal(/\bCREATE\s+(TABLE|FUNCTION|SCHEMA|VIEW|ROLE)\b/.test(readback), false)
   assert.equal(/\bINSERT\s+INTO\b/.test(readback), false)
   assert.equal(parseResearchReading({
     schema: THROUGHPUT_READ_CONTRACT_SCHEMA, destination: 'AT', passport: 'CH', reviewedAt: null,
     visitorEnabled: false, publicationAllowed: false, qualifiedFact: false,
     productiveAnswer: VISITOR_UNAVAILABLE_ANSWER, fullProfile: 1, partialCore: 1,
-    slots: LAUNCH_SLOTS.map(slot => ({ id: slot.id, careId: slot.careId, availability: 'unavailable', ruleText: null, missing: 'x', sourceUrl: null, retrievedAt: null, regime: null, qualifiedFact: false })),
+    slots: LAUNCH_SLOTS.map(slot => ({
+      id: slot.id, careId: slot.careId, availability: 'unavailable', ruleText: null, missing: 'x',
+      sourceUrl: null, retrievedAt: null, supportingSourceUrl: null, supportingRetrievedAt: null,
+      regime: null, qualifiedFact: false,
+    })),
   }), null)
+  const regimes = { CH: 'ch_fza_free_movement', DE: 'eu_free_movement', AT: 'own_state' } as const
+  const sourceUrl = 'https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/visumpflichtige_laender/start.html'
+  const retrievedAt = '2026-11-16T19:45:39.000Z'
+  for (const passport of ['CH', 'DE', 'AT'] as const) {
+    const reading = (k1: Record<string, unknown>, fullProfile: number, partialCore: number) => ({
+      schema: THROUGHPUT_READ_CONTRACT_SCHEMA, destination: 'AT' as const, passport, reviewedAt: null,
+      visitorEnabled: false, publicationAllowed: false, qualifiedFact: false,
+      productiveAnswer: VISITOR_UNAVAILABLE_ANSWER, fullProfile, partialCore,
+      slots: LAUNCH_SLOTS.map((slot, index) => ({
+        id: slot.id, careId: slot.careId, availability: 'unavailable', ruleText: null, missing: 'x',
+        sourceUrl: null, retrievedAt: null, supportingSourceUrl: null, supportingRetrievedAt: null,
+        regime: null, qualifiedFact: false, ...(index === 0 ? k1 : {}),
+      })),
+    })
+    const accepted = parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl, retrievedAt, regime: regimes[passport],
+    }, 0, 1))
+    assert.equal(accepted?.passport, passport)
+    assert.equal(accepted?.slots[0]?.regime, regimes[passport])
+    assert.equal(accepted?.slots[0]?.retrievedAt, retrievedAt)
+    assert.equal(accepted?.slots[0]?.sourceUrl, sourceUrl)
+    assert.equal(accepted?.partialCore, 1)
+    const wrong = passport === 'CH' ? regimes.DE : regimes.CH
+    assert.equal(parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl, retrievedAt, regime: wrong,
+    }, 0, 1)), null)
+    assert.equal(parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl, retrievedAt, regime: 'third_country',
+    }, 0, 1)), null)
+    assert.equal(parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl, retrievedAt, regime: { code: regimes[passport] },
+    }, 0, 1)), null)
+    const unavailable = parseResearchReading(reading({}, 0, 0))
+    assert.equal(unavailable?.slots[0]?.regime, null)
+    assert.equal(unavailable?.slots[0]?.availability, 'unavailable')
+    assert.equal(parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl, retrievedAt, regime: null,
+    }, 0, 1)), null)
+    assert.equal(parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl: 'https://example.com/visa', retrievedAt, regime: regimes[passport],
+    }, 0, 1)), null)
+    assert.equal(parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl, retrievedAt: '2026-11-16', regime: regimes[passport],
+    }, 0, 1)), null)
+    assert.equal(parseResearchReading(reading({
+      availability: 'available_research', ruleText: 'EU-Freizügigkeit', missing: null,
+      sourceUrl, retrievedAt, regime: regimes[passport],
+    }, 1, 1)), null)
+  }
   assert.equal(parseResearchReading(undefined), null)
   assert.equal(readThroughputVisitorContract({ qualifiedFact: true }).reason, 'input_not_a_research_reading')
   assert.equal(visitorContractStaysOff({ schema: THROUGHPUT_READ_CONTRACT_SCHEMA }), true)
@@ -190,9 +267,10 @@ test('native PG17 reads the real AT original and fact tables without a second fa
         request_id bigint PRIMARY KEY, observed_at timestamptz, http_code integer, body_bytes integer,
         raw_sha text, original_html bytea, source_verified boolean, legal_rule_qualified boolean, publication_allowed boolean);
       CREATE TABLE official_v3_at_private.ch_visa_facts_v4(
-        version_id bigint PRIMARY KEY, source_batch_id bigint, method_epoch integer,
-        citizenship_code text, destination_code text, visa_effect text,
-        source_checked_at timestamptz, verified_at timestamptz, expires_at timestamptz);
+        fact_id bigint PRIMARY KEY, source_batch_id bigint, source_digest text,
+        method_digest text, package_digest text, method_epoch integer,
+        verified_at timestamptz, source_checked_at timestamptz, expires_at timestamptz,
+        visa_effect text);
     `)
     apply('followup.sql', 'CREATE SCHEMA jetnity_followup_source_monitor_private;\n' + between(
       'scripts/db/official-truth-followup-raw-originals-dev-1/install.sql',
@@ -236,6 +314,8 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(ch.partialCore, 0)
     assert.equal(ch.slots.length, 10)
     assert.equal(ch.slots.find(slot => slot.id === 'K1')?.missing, 'bmi_matrix_original_body_not_in_environment')
+    assert.equal(ch.slots.find(slot => slot.id === 'K2')?.availability, 'unavailable')
+    assert.equal(ch.slots.find(slot => slot.id === 'K2')?.missing, 'document_original_not_bound_for_this_passport')
     assert.equal(ch.slots.find(slot => slot.id === 'K1')?.ruleText, null)
     assert.equal(ch.slots.find(slot => slot.id === 'K3')?.missing, 'free_movement_stay_original_not_loaded_third_country_90_180_not_applied')
     assert.equal(ch.slots.find(slot => slot.id === 'K4')?.availability, 'unavailable')
@@ -256,6 +336,19 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.ok(parsed)
     assert.equal(readThroughputVisitorContract(ch).productiveAnswer, VISITOR_UNAVAILABLE_ANSWER)
     assert.equal(readThroughputVisitorContract(ch).accepted, true)
+    ok(`INSERT INTO official_v3_at_private.ch_visa_facts_v4(
+      fact_id, source_batch_id, source_digest, method_digest, package_digest, method_epoch,
+      verified_at, source_checked_at, expires_at, visa_effect)
+      VALUES (144, 151, repeat('ab', 32),
+        'cd9b8584d08cc3bfb83f0f1a7095c1c6e011c8d25336f8767ec6678ec8bbc9e9',
+        '55e574d7c70c20513a4ac05273c43cdd87dd854e0b403ce0c9a5ab168220ebfe', 2,
+        '2026-11-23 08:27:03.172132+00', '2026-11-23 08:25:00.215362+00', '2026-11-23 09:27:03.172132+00',
+        'not_required');`)
+    const unboundFact = read('CH', '2026-11-23T08:27:03.172132Z')
+    assert.equal(unboundFact.historicalFactV4.effectDisplayed, false)
+    assert.equal(unboundFact.historicalFactV4.currentRelease, false)
+    assert.equal(unboundFact.historicalFactV4.reason, 'fact_144_not_bound')
+    assert.equal(read('CH', '2026-11-17T14:03:34.493743Z').historicalFactV4.effectDisplayed, false)
     assert.equal(read('DE', '2026-11-28T12:00:00Z').historicalReplay.reason, 'ch_owner_method_not_transferred')
     assert.equal(read('AT', '2026-11-23T08:27:03Z').slots.find(slot => slot.id === 'K1')?.ruleText, null)
     assert.equal(ok(`SELECT official_v3_throughput_read_private.read_at_v1('CH','2026-11-28T12:00:00Z')::text;`),
