@@ -12,3 +12,9 @@
 ## Ausführung und Gates
 
 Branch `official-truth-throughput-b-20261128` erbt Vercel-Sperre und Artefakt-Ausnahme aus A; erste Branch-Ref direkt auf geschütztem Commit. Nur Standard-CI, keine zusätzlichen Artefakt-Uploads, keine bezahlten Zusatzdienste. PR B gegen Branch A gestapelt, um die UI-Änderung isoliert zu reviewen; A nicht mergen, main nicht anfassen. Vor A/B-Abnahme keine Production-Installationsfreigabe. B muss an den endgültig TL-abgenommenen A-Head gebunden werden. G1–G5 unverändert jeweils separates PO-Go; nur Release & Production 2 deployt. Vollzähler 1'358 unverändert.
+
+## Umsetzung auf diesem Draft
+
+Die Seite `app/(public)/einreise/page.tsx` hängt `OfficialTruthThroughputB` an die bestehende Einreise. Der vorhandene V3-Controller bleibt für Abbruch und Reihenfolge zuständig. Die zehn Themennamen folgen `LAUNCH_SLOTS`. `projectThroughputReadings` liest nur `parseResearchReading`. App und Components nennen das Read-Contract-Modul nicht. Die Nicht-Integrations-Assertion von A bleibt; der B-Test wiederholt sie und prüft zusätzlich, dass die öffentliche Fläche keine Forschungszeile, keine Original-Prüfsumme und kein Drittstaaten-Regime zeigt.
+
+Öffentlich ist der Schalter aus. Im Loopback-Prüfstand `scripts/official-truth-throughput-b-ui/` darf eine vom Reader angenommene Zeile als Forschungsanzeige erscheinen, mit Quelle, Abrufdatum und Prüfdatum, Banner «Synthetische Testdaten» oder «Forschungsanzeige aus dem Leseadapter». Die Zeile «Aktuelle Auskunft» bleibt «Derzeit nicht verfügbar». Fehlende, abgelaufene, widersprüchliche, fremde oder falsch geformte Werte fallen auf diese Zeile zurück. Frankreich bleibt zurückgestellt. Der österreichische Pass nach Österreich trägt den Hinweis Eigenstaat.

@@ -1,0 +1,229 @@
+import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import OfficialTruthThroughputB, { ThroughputErgebnis } from '@/components/readiness/OfficialTruthThroughputB'
+import { THROUGHPUT_COUNTER, THROUGHPUT_ISSUE_REF } from '@/lib/readiness/official-truth-v3-throughput-read-contract-a-1/contract'
+import { createV3VisitorController, type V3VisitorLoad, type V3VisitorUiState } from '@/lib/readiness/official-truth-product-v3/visitor/controller'
+import { locatorLabelsMatchLaunchSlots, projectThroughputReadings, regimeMatchesPassport } from '@/lib/readiness/official-truth-throughput-b-ui/project'
+import { panelToVisitorView, publicThroughputLoad, THROUGHPUT_UNAVAILABLE, type ThroughputVisitorView } from '@/lib/readiness/official-truth-throughput-b-ui/view'
+import type { V3VisitorInput } from '@/lib/readiness/official-truth-product-v3/contract'
+import { SYNTHETIC_RETRIEVED_AT, SYNTHETIC_REVIEWED_AT, SYNTHETIC_SOURCE, syntheticQuote, syntheticReading } from '../../scripts/official-truth-throughput-b-ui/fixtures'
+
+const FORBIDDEN = 'official-truth-v3-throughput-read-contract-a-1'
+const QUOTE = {
+  CH: syntheticQuote('CH'),
+  DE: syntheticQuote('DE'),
+  AT: syntheticQuote('AT'),
+} as const
+
+function sourceFiles(directory: string): string[] {
+  const found: string[] = []
+  const walk = (current: string) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      if (entry.isSymbolicLink()) continue
+      const path = join(current, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (/\.(ts|tsx)$/.test(entry.name)) found.push(path)
+    }
+  }
+  if (existsSync(directory)) walk(directory)
+  return found
+}
+
+function markup(readings: readonly unknown[], passports: readonly string[], surface: 'public' | 'dev-harness' = 'dev-harness', synthetic = true) {
+  const panel = projectThroughputReadings(readings, { surface, synthetic, passports })
+  const input: V3VisitorInput = { destinationCountryCode: 'AT', citizenshipCountryCodes: [...passports] as V3VisitorInput['citizenshipCountryCodes'] }
+  return renderToStaticMarkup(React.createElement(ThroughputErgebnis, { view: panelToVisitorView(input, panel), surface }))
+}
+
+function slicePassport(html: string, passport: string): string {
+  const marker = `data-throughput-passport="${passport}"`
+  const start = html.indexOf(marker)
+  assert.ok(start >= 0, passport)
+  const next = html.indexOf('data-throughput-passport=', start + marker.length)
+  return html.slice(start, next === -1 ? undefined : next)
+}
+
+test('the public entry stays closed and does not take over the read-contract module', () => {
+  assert.equal(THROUGHPUT_COUNTER, 1358)
+  assert.equal(THROUGHPUT_ISSUE_REF, '1319')
+  assert.equal(locatorLabelsMatchLaunchSlots(), true)
+  assert.equal(regimeMatchesPassport('CH', 'ch_fza_free_movement'), true)
+  assert.equal(regimeMatchesPassport('DE', 'eu_free_movement'), true)
+  assert.equal(regimeMatchesPassport('AT', 'own_state'), true)
+  const page = readFileSync('app/(public)/einreise/page.tsx', 'utf8')
+  const checker = readFileSync('components/readiness/EinreiseLaenderpruefer.tsx', 'utf8')
+  assert.match(page, /selectedAtVisitorPresentationPreview\(\)/)
+  assert.match(page, /selectedAtVisitorProductionPresentation\(\)/)
+  assert.match(page, /<OfficialTruthThroughputB \/>/)
+  assert.doesNotMatch(page, /dev-harness|official-truth-v3-throughput-read-contract-a-1/)
+  assert.match(checker, /loadChDeVisa/)
+  assert.match(checker, /loadAtVisa/)
+  assert.equal(readFileSync('lib/readiness/einreise-kundenanzeige.ts', 'utf8').includes(FORBIDDEN), false)
+  for (const file of sourceFiles('app').concat(sourceFiles('components'))) {
+    assert.equal(readFileSync(file, 'utf8').includes(FORBIDDEN), false, file)
+  }
+  assert.match(readFileSync('vercel.json', 'utf8'), /"official-truth-throughput-\*": false/)
+  const html = renderToStaticMarkup(React.createElement(OfficialTruthThroughputB))
+  assert.equal((html.match(/data-throughput-slot="/g) ?? []).length, 10)
+  assert.equal((html.match(/data-throughput-research="hidden"/g) ?? []).length, 10)
+  assert.match(html, /data-throughput-flag="off"/)
+  assert.match(html, /Pflichtthemen/)
+  assert.match(html, /Zusätzliche Hinweise/)
+  assert.match(html, /Hinweise sind keine Pflicht/)
+  assert.match(html, new RegExp(`Aktuelle Auskunft: ${THROUGHPUT_UNAVAILABLE}`))
+  assert.doesNotMatch(html, /Synthetischer Forschungsbeleg|bmi\.gv\.at|third_country|Drittstaat|read_at_v1|ß/)
+})
+
+test('public projection drops research text, bad shapes, foreign urls and third-country regimes', async () => {
+  const evidenced = markup([syntheticReading('CH')], ['CH'], 'public')
+  assert.equal((evidenced.match(/data-throughput-research="hidden"/g) ?? []).length, 10)
+  assert.doesNotMatch(evidenced, /Synthetischer Forschungsbeleg|bmi\.gv\.at/)
+  const closed = await publicThroughputLoad({ destinationCountryCode: 'AT', citizenshipCountryCodes: ['CH', 'DE'] }, new AbortController().signal)
+  const daten = closed.daten as ThroughputVisitorView | null
+  assert.equal(daten?.throughput.passports.length, 2)
+  assert.ok(daten?.throughput.passports.every((group) => group.slots.every((slot) => slot.researchQuote === null)))
+  for (const broken of [
+    syntheticReading('DE', { availability: 'available_research', ruleText: QUOTE.DE, missing: null, sourceUrl: 'https://example.com/visa', retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'eu_free_movement' }),
+    syntheticReading('DE', { availability: 'available_research', ruleText: QUOTE.DE, missing: null, sourceUrl: SYNTHETIC_SOURCE, retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'third_country' }),
+    syntheticReading('DE', { availability: 'available_research', ruleText: QUOTE.DE, missing: null, sourceUrl: SYNTHETIC_SOURCE, retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: null }),
+    syntheticReading('DE', { availability: 'available_research', ruleText: QUOTE.DE, missing: null, sourceUrl: 'javascript:alert(1)', retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'eu_free_movement' }),
+    { qualifiedFact: true },
+    null,
+  ]) {
+    const html = markup([broken], ['DE'])
+    assert.equal((html.match(/data-throughput-research="shown"/g) ?? []).length, 0, JSON.stringify(broken)?.slice(0, 80))
+    assert.doesNotMatch(html, /example\.com|javascript:|third_country|Drittstaat/)
+  }
+})
+
+test('CH, DE and AT stay separate, with source and dates only on an evidenced field', () => {
+  const html = markup([
+    syntheticReading('CH'),
+    syntheticReading('DE'),
+    syntheticReading('AT'),
+  ], ['CH', 'DE', 'AT'])
+  assert.match(html, /data-throughput-banner="synthetic"/)
+  assert.match(html, /Keine echte Einreiseauskunft/)
+  assert.doesNotMatch(html, /ß|Drittstaat|third_country/)
+  const ch = slicePassport(html, 'CH')
+  const de = slicePassport(html, 'DE')
+  const at = slicePassport(html, 'AT')
+  assert.match(ch, new RegExp(QUOTE.CH))
+  assert.match(ch, /Freizügigkeit Schweiz \(FZA\)/)
+  assert.match(ch, /16\.11\.2026, 19:45 UTC/)
+  assert.match(ch, /28\.11\.2026, 12:00 UTC/)
+  assert.match(ch, /Amtliche Quelle/)
+  assert.match(ch, new RegExp(SYNTHETIC_SOURCE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.equal((ch.match(/data-throughput-research="shown"/g) ?? []).length, 1)
+  assert.equal((ch.match(/data-throughput-research="hidden"/g) ?? []).length, 9)
+  assert.doesNotMatch(ch, new RegExp(`${QUOTE.DE}|${QUOTE.AT}|EU-Freizügigkeit|Eigenstaat`))
+  assert.match(de, new RegExp(QUOTE.DE))
+  assert.match(de, /EU-Freizügigkeit/)
+  assert.doesNotMatch(de, /Freizügigkeit Schweiz|Eigenstaat/)
+  assert.match(at, new RegExp(QUOTE.AT))
+  assert.match(at, /Eigenstaat/)
+  assert.match(at, /data-throughput-scope-note="own-state"/)
+  assert.doesNotMatch(at, /Freizügigkeit Schweiz|EU-Freizügigkeit/)
+  assert.match(html, new RegExp(`Aktuelle Auskunft: ${THROUGHPUT_UNAVAILABLE}`))
+  const supported = markup([syntheticReading('CH', {
+    availability: 'available_research', ruleText: QUOTE.CH, missing: null, sourceUrl: SYNTHETIC_SOURCE,
+    retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'ch_fza_free_movement',
+    supportingSourceUrl: 'https://www.bmeia.gv.at/oeb-bern/reise-nach-oesterreich/einreise-und-aufenthalt/wie-stelle-ich-einen-antrag/',
+    supportingRetrievedAt: SYNTHETIC_RETRIEVED_AT, supportingRuleText: 'Synthetischer weiterer Beleg ohne Rechtswirkung.',
+  })], ['CH'])
+  assert.match(supported, /Weiterer Beleg, nicht mit der Pflicht vermischt/)
+  assert.match(supported, /Weitere amtliche Stelle/)
+  const missingReview = syntheticReading('CH') as { reviewedAt: null }
+  missingReview.reviewedAt = null
+  const undated = markup([missingReview], ['CH'])
+  assert.match(slicePassport(undated, 'CH'), /Prüfdatum: Derzeit nicht verfügbar/)
+  assert.match(slicePassport(undated, 'CH'), /Abrufdatum: 16\.11\.2026, 19:45 UTC/)
+})
+
+test('expired, contradictory, French hold and a script-like quote never become the current answer', () => {
+  const expired = markup([syntheticReading('CH', {
+    availability: 'unavailable', ruleText: null, missing: 'historical_expired', sourceUrl: null, retrievedAt: null, regime: null,
+  }, { partialCore: 0 })], ['CH'])
+  assert.match(expired, /Dieser Beleg ist nicht der aktuelle Stand/)
+  assert.doesNotMatch(expired, /data-throughput-research="shown"|Synthetischer Forschungsbeleg/)
+  const conflict = markup([syntheticReading('DE'), syntheticReading('DE')], ['DE'])
+  assert.match(conflict, /Die Angaben widersprechen sich und werden nicht angezeigt/)
+  assert.doesNotMatch(conflict, /data-throughput-research="shown"/)
+  const wrongRegime = markup([syntheticReading('AT', {
+    availability: 'available_research', ruleText: QUOTE.AT, missing: null, sourceUrl: SYNTHETIC_SOURCE,
+    retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'eu_free_movement',
+  })], ['AT'])
+  assert.doesNotMatch(wrongRegime, /data-throughput-research="shown"|EU-Freizügigkeit/)
+  assert.match(wrongRegime, /Eigenstaat/)
+  const france = markup([syntheticReading('CH')], ['FR'])
+  assert.match(france, /Frankreich bleibt zurückgestellt/)
+  assert.doesNotMatch(france, /Synthetischer Forschungsbeleg|Freizügigkeit Schweiz|Drittstaat/)
+  const scripted = syntheticReading('CH', {
+    availability: 'available_research',
+    ruleText: 'Synthetisch <script>alert(1)</script> ohne Rechtswirkung.',
+    missing: null,
+    sourceUrl: SYNTHETIC_SOURCE,
+    retrievedAt: SYNTHETIC_RETRIEVED_AT,
+    regime: 'ch_fza_free_movement',
+  })
+  const escaped = markup([scripted], ['CH'])
+  assert.doesNotMatch(escaped, /<script>/)
+  assert.match(escaped, /&lt;script&gt;/)
+  const thirdCode = markup([syntheticReading('CH', {
+    availability: 'unavailable', ruleText: null,
+    missing: 'free_movement_stay_original_not_loaded_third_country_90_180_not_applied',
+    sourceUrl: null, retrievedAt: null, regime: null,
+  }, { partialCore: 0 })], ['CH'])
+  assert.doesNotMatch(thirdCode, /third_country|Drittstaat/)
+  const research = markup([syntheticReading('AT')], ['AT'], 'dev-harness', false)
+  assert.match(research, /data-throughput-banner="research"/)
+  assert.doesNotMatch(research, /data-throughput-banner="synthetic"/)
+  assert.match(research, new RegExp(`Aktuelle Auskunft: ${THROUGHPUT_UNAVAILABLE}`))
+})
+
+test('a later passport wins the in-flight request and an abort drops the earlier result', async () => {
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  const load: V3VisitorLoad = async (input, signal) => {
+    const passport = input.citizenshipCountryCodes[0]
+    if (passport === 'CH') {
+      await gate
+      if (signal.aborted) return { daten: null, fehler: { meldung: 'abgebrochen', wiederholbar: true } }
+    }
+    if (passport !== 'CH' && passport !== 'DE' && passport !== 'AT') {
+      return { daten: panelToVisitorView(input, projectThroughputReadings([], { surface: 'dev-harness', synthetic: true, passports: input.citizenshipCountryCodes })), fehler: null }
+    }
+    const panel = projectThroughputReadings([syntheticReading(passport)], {
+      surface: 'dev-harness', synthetic: true, passports: input.citizenshipCountryCodes,
+    })
+    return { daten: panelToVisitorView(input, panel), fehler: null }
+  }
+  const states: V3VisitorUiState[] = []
+  const controller = createV3VisitorController(load, (state) => states.push(state))
+  const first = controller.submit({ destinationCountryCode: 'AT', citizenshipCountryCodes: ['CH'] })
+  await new Promise((resolve) => setImmediate(resolve))
+  await controller.submit({ destinationCountryCode: 'AT', citizenshipCountryCodes: ['DE'] })
+  release()
+  await first
+  const ready = states.filter((state) => state.phase === 'ready')
+  const last = ready.at(-1)
+  assert.equal(last?.phase, 'ready')
+  if (last?.phase !== 'ready') return
+  const html = renderToStaticMarkup(React.createElement(ThroughputErgebnis, { view: last.view, surface: 'dev-harness' }))
+  assert.match(html, new RegExp(QUOTE.DE))
+  assert.doesNotMatch(html, new RegExp(QUOTE.CH))
+  controller.dispose()
+})
+
+test('reviewed source bytes stay out of the public bundle path', () => {
+  const bundleRoots = ['components/readiness/OfficialTruthThroughputB.tsx', 'app/(public)/einreise/page.tsx', 'lib/readiness/official-truth-throughput-b-ui/view.ts']
+  for (const path of bundleRoots) {
+    const source = readFileSync(path, 'utf8')
+    assert.equal(source.includes('fcec70ebb5e7869591eaa8490025288534f5e44dddc0926102cd0bb27de8e778'), false, path)
+    assert.equal(source.includes(SYNTHETIC_REVIEWED_AT), false, path)
+  }
+})

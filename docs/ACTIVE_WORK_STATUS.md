@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 28.11.2026 — Official Truth Durchstich B, Draft #1327
+
+Branch `official-truth-throughput-b-20261128`, gestapelt auf #1325. Start `f4f46e9a6647f2922dff73a8ec03f9b7411293bc`. Kein neuer Branch, kein Ready, kein Merge, kein Deploy, keine gehostete DB, kein Preview, keine Zusatzkosten. Vollzähler 1'358 und #1319 unverändert. A ist fachlich nicht abgenommen. B übernimmt den Reader-Vertrag, kopiert keine amtlichen Regeln und veröffentlicht keine Research-Zeile als aktuelle Auskunft.
+
+Die bestehende Seite `/einreise` zeigt zusätzlich die zehn Themen K1–K6 und Z1–Z4. Der Schalter ist aus: jedes Thema sagt «Derzeit nicht verfügbar». Schweiz, Deutschland und Österreich bleiben getrennt. Österreich mit österreichischem Pass ist der Eigenstaat. Frankreich bleibt zurückgestellt. Pflichtthemen und zusätzliche Hinweise stehen getrennt. CH→DE, die bestehende AT-Freigabe und der Workspace-Prüfer sind unverändert. Es gibt keine öffentliche Research-Route.
+
+Forschungsanzeigen, Quelle, Abrufdatum und Prüfdatum erscheinen nur im isolierten Loopback-Prüfstand und nur nach dem Reader. Synthetische Fixtures sind als solche beschriftet. Die aktuelle Zeile bleibt auch dort «Derzeit nicht verfügbar».
+
+Gemessen: die neuen Node-Tests 6/6. Prüfstand Chromium und Desktop-WebKit, 320/390/1280, hell und dunkel, Kontrast der aktuellen Zeile und der Darstellungswahl mindestens 4,5 : 1, kein horizontaler Überlauf, Fokus auf den Themenstand, spätere Passwahl verwirft die frühere Antwort, Flag aus, Frankreich HOLD, Eigenstaat ohne Drittstaat. `npm run typecheck` ohne Fehler. `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode` grün. Echte iPhone-Safari, VoiceOver und gehostete Research-Readbacks: NOT_RUN. Kein G1.
+
 ## 28.11.2026 — Official Truth Durchstich A, Draft #1325
 
 Branch `official-truth-throughput-a-20261128`. Ausgang `6b50107d2278b706d7131f50325ca72fb16ef539`. Kein zweiter Branch, kein Ready, kein Merge, kein Deploy. Vollzähler 1'358 unverändert.

@@ -6834,3 +6834,17 @@ Die Messung selbst wurde in derselben Runde gehärtet, weil die Fehlersuche vier
 **TL-Nachtrag 28. November 2026:** Development-Read-only-Abgleich: BMI-Matrix für CH/DE/AT 3/3 quellengestützt; BG1 current, individuelle Publikationsfreigaben false. Kein installierter read_at_v1, K2–K6 offen, historischer CH-Fakt abgelaufen. Konflikt mit Premium-Redesign-ADR 0248 durch neue eindeutige Nummer auf dem Draft gelöst; sämtliche Main-ADRs unverändert.
 
 **Read-only-Kern:** `read_at_v1` und `readback.sql` kompilieren dieselbe Datei `read-core.sql`. Der Technical Lead kann diese Abfrage in Development read-only ausführen. `ch_visa_facts_v4` wird mit den vom Readback genannten Faktspalten gelesen; eine Tabellendefinition wird nicht erfunden. K2 und K3 werden nur aus dem geprüften BMI-Einreisekörper gelesen. K4 bis K6 bleiben ohne das fehlende MeldeG- oder gv.at-Original unavailable.
+
+## ADR-0255 – Durchstich B zeigt die zehn Themen auf der bestehenden Einreiseseite, ohne Research als aktuelle Auskunft
+
+**Datum:** 28. November 2026. **Status:** umgesetzt auf Draft #1327, Branch `official-truth-throughput-b-20261128`. Kein Ready, kein Merge, kein Deploy.
+
+**Entscheidung:** Die bestehende Seite `/einreise` und der vorhandene V3-Besucher-Controller zeigen K1–K6 und Z1–Z4. Der öffentliche Schalter bleibt aus. Jede aktuelle Zeile lautet «Derzeit nicht verfügbar». Eine Forschungsanzeige entsteht nur im isolierten Loopback-Prüfstand und nur aus dem von A geprüften Reader. Sie ist nie die aktuelle Auskunft. Schweiz, Deutschland und Österreich werden getrennt gelesen. Der österreichische Pass nach Österreich ist der Eigenstaat. Frankreich bleibt zurückgestellt. Pflichtthemen und zusätzliche Hinweise sind getrennte Gruppen. Die Themennamen folgen dem Locator, keine zweite Regelquelle.
+
+**Kontext:** PO-Go Phase 3 auf Draft #1327, Spezifikation `docs/OFFICIAL_TRUTH_THROUGHPUT_B_UI_2026-11-28.md`. A (#1325) ist fachlich nicht abgenommen. Die öffentliche Nicht-Integrations-Assertion von A verbietet den Read-Contract-Pfad in `app/` und `components/`.
+
+**Alternativen:** Eine zweite Einreise-App wurde verworfen. Die geschützte Komponente `OfficialTruthVisitorV3` umzubauen und ihren Pin zu lösen wurde verworfen. Research-Text auf der öffentlichen Seite als positive Auskunft zu zeigen wurde verworfen. Die Nicht-Integrations-Assertion pauschal zu löschen wurde verworfen; sie bleibt, und ein additiver Test belegt, dass die öffentliche Fläche keine Research-Zeile ausliefert.
+
+**Begründung:** Der Controller für Abbruch und Reihenfolge existiert. Der Reader ist die einzige Faktengrenze. Die Oberfläche darf diese Grenze nicht durch fest eingebaute Rechtssätze oder eine öffentliche Route ersetzen.
+
+**Konsequenzen:** Keine Datenbank, keine Auth-, RLS- oder Provider-Änderung, keine neuen Kosten, keine öffentliche Research-API. Bestehende CH→DE- und AT-Freigaben bleiben. Echte Gerätetests und der gehostete Readback bleiben NOT_RUN. B hängt weiter am noch nicht abgenommenen A-Head. G1 braucht ein separates PO-Go nach gemeinsamer A/B-Abnahme.
