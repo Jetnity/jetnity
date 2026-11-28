@@ -2,16 +2,17 @@
 
 import { useState } from 'react'
 import { ArrowRight, MapPin } from 'lucide-react'
-import { Ortsbild } from '@/components/inspiration/Ortsbild'
-import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
+import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
 import { inspirationsbild } from '@/lib/inspiration/bildfreigabe'
 import { THEMEN, type EntdeckenZiel } from '@/lib/inspiration/explorer-1/katalog'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
 export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel: EntdeckenZiel; zuerst: boolean; foto?: UnsplashFoto | null }) {
   const [bildFehlt, setBildFehlt] = useState(false)
-  const bild = inspirationsbild(ziel.image, foto)
+  const ohneFoto = inspirationsbild(ziel.image)
+  const mitFoto = foto ? inspirationsbild(ziel.image, foto) : null
   return (
+    <Ortsbildgruppe>
     <div className="relative h-full min-w-0">
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-panel border border-border bg-card shadow-card">
       <div className="relative aspect-[16/10] bg-muted">
@@ -23,7 +24,7 @@ export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel:
         ) : (
           <Ortsbild
             foto={foto}
-            rueckfall={{ src: bild.src, alt: bild.neutral ? '' : (bild.beschreibung ?? `Reiseinspiration ${ziel.name}, ${ziel.country}`) }}
+            rueckfall={{ src: ohneFoto.src, alt: ohneFoto.neutral ? '' : (ohneFoto.beschreibung ?? `Reiseinspiration ${ziel.name}, ${ziel.country}`) }}
             eager={zuerst}
             sizes="(max-width: 767px) 100vw, (max-width: 1280px) 50vw, 600px"
             className="object-cover"
@@ -57,7 +58,8 @@ export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel:
         </div>
       </div>
     </article>
-    {bildFehlt ? null : <BildnachweisKnopf nachweis={bild.nachweis} ecke="oben-rechts" richtung="unten" />}
+    {bildFehlt ? null : <OrtsbildNachweis foto={mitFoto?.nachweis ?? null} rueckfall={ohneFoto.nachweis} ecke="oben-rechts" richtung="unten" />}
     </div>
+    </Ortsbildgruppe>
   )
 }

@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 
-import { Ortsbild } from '@/components/inspiration/Ortsbild'
-import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
+import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
 import { inspirationsbild } from '@/lib/inspiration/bildfreigabe'
 import { HOMEPAGE_UEBERSCHRIFTEN } from '@/lib/seo/final-homepage'
 import type { PublicInspiration } from '@/lib/inspiration/cms-public'
@@ -46,16 +45,18 @@ export function HomeInspiration({ ziele, status = 'static' }: {
       </p>}
       {status !== 'unavailable' && ziele.length ? <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ziele.map((ziel) => {
-          const bild = inspirationsbild(ziel.image, ziel.foto)
+          const ohneFoto = inspirationsbild(ziel.image)
+          const mitFoto = ziel.foto ? inspirationsbild(ziel.image, ziel.foto) : null
           return (
             <li key={ziel.name} className="relative min-w-0">
+              <Ortsbildgruppe>
               <Link
                 href={ziel.href}
                 className="hs-bild-rand group relative flex min-h-[280px] overflow-hidden rounded-[28px] bg-brand-800 text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/30 sm:min-h-[360px]"
               >
                 <Ortsbild
                   foto={ziel.foto}
-                  rueckfall={{ src: bild.src, alt: bild.neutral ? '' : (bild.beschreibung ?? `${ziel.name}, ${ziel.country}`) }}
+                  rueckfall={{ src: ohneFoto.src, alt: ohneFoto.neutral ? '' : (ohneFoto.beschreibung ?? `${ziel.name}, ${ziel.country}`) }}
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                   className="object-cover motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.03]"
                 />
@@ -69,7 +70,8 @@ export function HomeInspiration({ ziele, status = 'static' }: {
                   </span>
                 </span>
               </Link>
-              <BildnachweisKnopf nachweis={bild.nachweis} ecke="oben-rechts" richtung="unten" />
+              <OrtsbildNachweis foto={mitFoto?.nachweis ?? null} rueckfall={ohneFoto.nachweis} ecke="oben-rechts" richtung="unten" />
+              </Ortsbildgruppe>
             </li>
           )
         })}

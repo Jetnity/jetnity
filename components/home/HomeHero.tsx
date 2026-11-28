@@ -1,8 +1,7 @@
 import { Check } from 'lucide-react'
 
-import { Ortsbild } from '@/components/inspiration/Ortsbild'
+import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
 import StartzielForm from '@/components/places/StartzielForm'
-import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
 import { FINAL_HOMEPAGE_DEFINITION, FINAL_HOMEPAGE_H1 } from '@/lib/seo/final-homepage'
 import { STARTSEITENBILD } from '@/lib/seo/startseitenbild'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
@@ -15,9 +14,11 @@ const ZUSAGEN = ['Flug, Unterkunft und Tage in einem Plan', 'Einreise für jede 
  * Abzeichen, die freigegebene Illustration. Die Nennung steht nur im ⓘ unten rechts im Bild.
  */
 export function HomeHero({ foto = null }: { foto?: UnsplashFoto | null }) {
-  const nachweis = foto ? bildMitNachweis(foto.src, foto).nachweis : freigegebenerNachweis(STARTSEITENBILD.pfad)
+  const fotoNachweis = foto ? bildMitNachweis(foto.src, foto).nachweis : null
+  const rueckfallNachweis = freigegebenerNachweis(STARTSEITENBILD.pfad)
   return (
     <section className="px-3 pt-3 sm:px-5 sm:pt-5" aria-labelledby="start-titel">
+      <Ortsbildgruppe>
       <div className="hs-hero mx-auto max-w-[1450px]">
         <div className="hs-hero-bild">
           <Ortsbild
@@ -30,7 +31,7 @@ export function HomeHero({ foto = null }: { foto?: UnsplashFoto | null }) {
           />
         </div>
         <div className="hs-hero-verlauf" aria-hidden="true" />
-        <div className="min-w-0 px-5 pb-14 pt-8 sm:px-10 sm:pb-16 sm:pt-14 lg:min-h-[640px] lg:px-16 lg:pb-24 lg:pt-20">
+        <div className="hs-hero-inhalt min-w-0 px-5 pb-14 sm:px-10 sm:pb-16 lg:min-h-[640px] lg:px-16 lg:pb-24">
           <div className="hs-hero-text max-w-[52rem]">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-citrus-400">
               Eine Reise. Ein Zusammenhang.
@@ -58,8 +59,9 @@ export function HomeHero({ foto = null }: { foto?: UnsplashFoto | null }) {
             </ul>
           </div>
         </div>
-        {nachweis ? <BildnachweisKnopf nachweis={nachweis} ecke="unten-rechts" richtung="oben" /> : null}
+        <OrtsbildNachweis foto={fotoNachweis} rueckfall={rueckfallNachweis} ecke="unten-rechts" richtung="oben" />
       </div>
+      </Ortsbildgruppe>
     </section>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 
 import { datumDeutsch, ILLUSTRATIONSHINWEIS, type Bildnachweis } from '@/lib/trips/organisieren/bildnachweise'
@@ -13,7 +13,7 @@ function hostname(adresse: string): string {
   }
 }
 
-export function ExternerLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
+function ExternerLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
@@ -53,16 +53,16 @@ export function BildnachweisKnopf({
   const knopfRef = useRef<HTMLButtonElement>(null)
   const schliessenRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const abbrechen = () => {
+  const abbrechen = useCallback(() => {
     if (schliessenRef.current !== null) clearTimeout(schliessenRef.current)
     schliessenRef.current = null
-  }
-  const schliessen = () => {
+  }, [])
+  const schliessen = useCallback(() => {
     abbrechen()
     setOffen(false)
     setFest(false)
-  }
-  useEffect(() => abbrechen, [])
+  }, [abbrechen])
+  useEffect(() => abbrechen, [abbrechen])
 
   useEffect(() => {
     if (!offen) return
@@ -71,7 +71,7 @@ export function BildnachweisKnopf({
     }
     document.addEventListener('pointerdown', aussen)
     return () => document.removeEventListener('pointerdown', aussen)
-  }, [offen])
+  }, [offen, schliessen])
 
   const unsplash = nachweis.medium === 'foto' && nachweis.plattform === 'Unsplash' && nachweis.urheberUrl && nachweis.plattformUrl
 

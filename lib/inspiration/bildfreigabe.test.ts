@@ -346,9 +346,22 @@ describe('Kennzeichnung nur im ⓘ in der gerenderten Anzeige', () => {
     const quelle = readFileSync(join(WURZEL, 'components/home/HomeHero.tsx'), 'utf8')
     assert.match(quelle, /<Ortsbild[\s\S]*?foto=\{foto\}[\s\S]*?prioritaet/)
     assert.match(quelle, /rueckfall=\{\{ src: STARTSEITENBILD\.pfad, alt: STARTSEITENBILD\.alt \}\}/)
-    assert.match(quelle, /<BildnachweisKnopf nachweis=\{nachweis\} ecke="unten-rechts" richtung="oben" \/>/)
+    assert.match(quelle, /<OrtsbildNachweis foto=\{fotoNachweis\} rueckfall=\{rueckfallNachweis\} ecke="unten-rechts" richtung="oben" \/>/)
     assert.doesNotMatch(quelle, /STARTSEITENBILD\.ort|data-illustrationshinweis|ILLUSTRATIONSHINWEIS|hs-ort|BILDNACHWEISE_ID|Bildnachweis<\/a>/)
     assert.doesNotMatch(quelle, MUSTER)
+  })
+
+  test('lädt ein Foto nicht, tritt der Rückfall an seine Stelle und das ⓘ nennt ihn: nie das Foto als Rückfall', () => {
+    for (const datei of ['components/home/HomeInspiration.tsx', 'components/inspiration/explorer-1/Inspirationskarte.tsx']) {
+      const quelle = readFileSync(join(WURZEL, datei), 'utf8')
+      assert.match(quelle, /const ohneFoto = inspirationsbild\(ziel\.image\)/, `${datei}: der Rückfall wird ohne Foto berechnet`)
+      assert.match(quelle, /rueckfall=\{\{ src: ohneFoto\.src/, `${datei}: das Bild fällt auf die Illustration zurück`)
+      assert.match(quelle, /<OrtsbildNachweis foto=\{mitFoto\?\.nachweis \?\? null\} rueckfall=\{ohneFoto\.nachweis\}/, `${datei}: das ⓘ wechselt mit dem Bild`)
+      assert.match(quelle, /<Ortsbildgruppe>/)
+    }
+    const bild = readFileSync(join(WURZEL, 'components/inspiration/Ortsbild.tsx'), 'utf8')
+    assert.match(bild, /bild\?\.complete && bild\.naturalWidth === 0/, 'ein vor der Hydration gescheitertes Foto wird nachträglich erkannt')
+    assert.match(bild, /const nachweis = foto && !gruppe\?\.fehlt \? foto : rueckfall/)
   })
 
   test('das Startseitenbild ist eine freigegebene, belegte Illustration mit wahrer Beschriftung', () => {
