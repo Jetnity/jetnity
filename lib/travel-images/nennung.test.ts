@@ -9,9 +9,7 @@ import DatenquellenPage from '@/app/(public)/datenquellen/page'
 import { useStadtbild } from '@/components/trips/organisieren/Stadtbild'
 import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
 import { type UnsplashFoto } from '@/lib/travel-images/foto'
-import { ILLUSTRATIONSHINWEIS, bildMitNachweis } from '@/lib/trips/organisieren/bildnachweise'
-import { ortsillustration } from '@/lib/trips/organisieren/ortsillustration'
-import { reisebildAusEtappe } from '@/lib/trips/organisieren/reisebilder'
+import { fotoSuche, nenntNurLand } from '@/lib/travel-images/ziel'
 
 const foto: UnsplashFoto = {
   quelle: 'unsplash',
@@ -27,7 +25,7 @@ const foto: UnsplashFoto = {
 
 describe('Nennung und Nachweis eines Unsplash-Fotos', () => {
   test('die Nennung steht nur hinter dem ⓘ: verborgen bis zum Antippen, mit Links zu Fotograf und Unsplash', () => {
-    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { nachweis: bildMitNachweis(foto.src, foto).nachweis }))
+    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { foto }))
     assert.match(html, /<button[^>]*aria-expanded="false"[^>]*>/, 'geschlossen, bis jemand tippt oder darüberfährt')
     assert.match(html, /<div[^>]*role="group"[^>]*hidden/, 'das Feld mit der Nennung ist verborgen')
     assert.match(html, /<a href="https:\/\/unsplash\.com\/@maxmuster\?utm_source=jetnity&amp;utm_medium=referral" target="_blank" rel="noopener noreferrer">Max Muster/)
@@ -37,36 +35,20 @@ describe('Nennung und Nachweis eines Unsplash-Fotos', () => {
     assert.equal(sichtbar, '', 'ausserhalb des Feldes steht kein Text zur Nennung')
   })
 
-  test('der Nachweis hinter dem ⓘ nennt Fotograf (verlinkt), Plattform, Lizenz und Bearbeitung', () => {
-    const bild = bildMitNachweis(foto.src, foto)
-    assert.equal(bild.src, foto.src)
-    assert.equal(bild.nachweis.medium, 'foto')
-    assert.equal(bild.nachweis.urheber, 'Max Muster')
-    assert.equal(bild.nachweis.urheberUrl, foto.fotografUrl)
-    assert.equal(bild.nachweis.quelleUrl, foto.fotoUrl)
-    assert.equal(bild.nachweis.plattform, 'Unsplash')
-    assert.equal(bild.nachweis.lizenz, 'Unsplash-Lizenz')
-    assert.equal(bild.nachweis.lizenzUrl, 'https://unsplash.com/license')
-    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { nachweis: bild.nachweis }))
+  test('der Nachweis hinter dem ⓘ nennt Fotograf (verlinkt), Plattform und Lizenz', () => {
+    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { foto }))
     assert.ok(html.includes('Max Muster'))
     assert.ok(html.includes(foto.fotografUrl.replace(/&/g, '&amp;')))
     assert.ok(html.includes('>Unsplash<'))
+    assert.ok(html.includes('href="https://unsplash.com/license"'))
     assert.ok(html.includes('Unsplash-Lizenz'))
+    assert.ok(html.includes('Bildausschnitt je nach Darstellung'))
     assert.ok(html.includes('aria-label="Bildnachweis zum Foto"'))
   })
 
-  test('ein Commons-Foto behält seinen Nachweis ohne Plattformverweis', () => {
-    const bild = bildMitNachweis('https://upload.wikimedia.org/wikipedia/commons/a/ab/B.jpg', {
-      title: 'B.jpg',
-      author: 'Erika',
-      license: 'CC BY 4.0',
-      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:B.jpg',
-    })
-    assert.equal(bild.nachweis.urheberUrl, undefined)
-    assert.equal(bild.nachweis.plattform, undefined)
-    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { nachweis: bild.nachweis }))
-    assert.ok(html.includes('commons.wikimedia.org'))
+  test('der Nachweis kennt nur Unsplash: weder Creative-Commons-Zeilen noch eine Illustrationskennzeichnung', () => {
+    const html = renderToStaticMarkup(createElement(BildnachweisKnopf, { foto }))
+    assert.doesNotMatch(html, /CC BY|Creative Commons|Wikimedia|Commons|Illustration|OpenAI|KI-/)
   })
 })
 
@@ -87,38 +69,6 @@ describe('Seite «Datenquellen & Lizenzen»: Abschnitt «Fotos von Unsplash»', 
   test('der Abschnitt hält die Schweizer Schreibweise ein und nennt weder Schlüssel noch Zugangsadresse', () => {
     assert.doesNotMatch(abschnitt, /ß/)
     assert.doesNotMatch(abschnitt, /UNSPLASH_ACCESS_KEY|api\.unsplash\.com|Client-ID/)
-  })
-})
-
-describe('Illustration als Rückfall', () => {
-  test('Bali hat eine freigegebene Illustration, gekennzeichnet und nie als Foto beschrieben', () => {
-    const bild = ortsillustration({ placeId: 'geonames:1650535', countryCode: 'ID' })
-    assert.ok(bild)
-    assert.equal(bild.src, '/images/bali.png')
-    assert.equal(bild.nachweis.medium, 'ki-illustration')
-    assert.match(bild.alt, /^KI-Illustration:/)
-    assert.ok(ILLUSTRATIONSHINWEIS.includes('Illustration'))
-  })
-
-  test('Zermatt bleibt neutral (Illustration zurückgehalten), unbekannte Orte und Länder ebenso', () => {
-    assert.equal(ortsillustration({ placeId: 'geonames:2657928', countryCode: 'CH' }), null)
-    assert.equal(ortsillustration({ placeId: 'geonames:2657915', countryCode: 'CH' }), null)
-    assert.equal(ortsillustration({ placeId: 'geonames:2658000', countryCode: 'CH' }), null)
-    assert.equal(ortsillustration({ placeId: 'geonames:1650535', countryCode: 'TH' }), null, 'Land widerspricht dem Ort')
-    assert.equal(ortsillustration({ placeId: 'geonames:1650535', countryCode: null }), null)
-    assert.equal(ortsillustration({ placeId: null, countryCode: 'ID' }), null)
-    assert.equal(ortsillustration(undefined), null)
-  })
-
-  test('ein Ort mit Katalogbild bekommt nie eine Illustration, weil das Bild vor der Suche feststeht', () => {
-    for (const etappe of [
-      { name: 'Lissabon', countryCode: 'PT', placeId: 'geonames:2267057' },
-      { name: 'Amsterdam', countryCode: 'NL', placeId: 'geonames:2759794' },
-      { name: 'Zermatt', countryCode: 'CH', placeId: 'geonames:2657928' },
-    ]) {
-      assert.notEqual(reisebildAusEtappe(etappe), reisebildAusEtappe(), etappe.name)
-    }
-    assert.equal(reisebildAusEtappe({ name: 'Bali', countryCode: 'ID', placeId: 'geonames:1650535' }), reisebildAusEtappe())
   })
 })
 
@@ -165,11 +115,11 @@ describe('Zugangsschlüssel', () => {
   })
 })
 
-describe('Reihenfolge der Bildquellen im Kopf einer Reise', () => {
+describe('Eine Bildquelle im Kopf einer Reise: Unsplash, sonst das neutrale Motiv', () => {
   const wurzel = (ziel: Parameters<typeof useStadtbild>[0]) => {
     let ergebnis: ReturnType<typeof useStadtbild> | null = null
     const Probe = () => {
-      ergebnis = useStadtbild(ziel, { illustration: true })
+      ergebnis = useStadtbild(ziel)
       return null
     }
     renderToStaticMarkup(createElement(Probe))
@@ -177,17 +127,54 @@ describe('Reihenfolge der Bildquellen im Kopf einer Reise', () => {
     return ergebnis as ReturnType<typeof useStadtbild>
   }
 
-  test('ein Ziel mit Katalogbild zeigt das Katalogbild und nie die KI-Illustration', () => {
-    const lissabon = wurzel({ name: 'Lissabon', countryCode: 'PT', placeId: 'geonames:2267057' })
-    assert.equal(lissabon.src, '/images/organisieren/lisbon-commons.jpg')
-    assert.equal(lissabon.illustration, null)
-    assert.equal(lissabon.alt, '')
+  test('Orte, die früher ein Katalogbild hatten, zeigen bis zur Antwort von Unsplash das neutrale Motiv, nie ein Katalogbild', () => {
+    for (const ziel of [
+      { name: 'Lissabon', countryCode: 'PT', placeId: 'geonames:2267057' },
+      { name: 'Amsterdam', countryCode: 'NL', placeId: 'geonames:2759794' },
+      { name: 'Zermatt', countryCode: 'CH', placeId: 'geonames:2657928' },
+      { name: 'Paris', countryCode: 'FR', placeId: 'geonames:2988507' },
+      { name: 'Bangkok', countryCode: 'TH', placeId: 'geonames:1609350' },
+    ]) {
+      const bild = wurzel(ziel)
+      assert.equal(bild.src, null, ziel.name)
+      assert.equal(bild.photo, null, ziel.name)
+      assert.equal(bild.alt, '', ziel.name)
+      assert.equal(bild.fertig, false, `${ziel.name}: die Suche läuft, das Motiv steht bis dahin still`)
+    }
   })
 
-  test('ein Ziel ohne Katalogbild zeigt nie vor Ende der Suche eine Illustration', () => {
-    const bali = wurzel({ name: 'Bali', countryCode: 'ID', placeId: 'geonames:1650535' })
-    assert.equal(bali.fertig, false)
-    assert.equal(bali.illustration, null)
-    assert.equal(bali.src, reisebildAusEtappe())
+  test('ohne belegten Ort, mit Ländernamen oder ohne Etappe wird nichts gesucht und das neutrale Motiv bleibt', () => {
+    for (const ziel of [
+      undefined,
+      { name: 'Thailand', countryCode: 'TH', placeId: null },
+      { name: 'Thailand', countryCode: 'TH', placeId: 'geonames:1605651' },
+      { name: 'Meine Städtereise', countryCode: 'FR', placeId: null },
+    ]) {
+      const bild = wurzel(ziel)
+      assert.equal(bild.src, null)
+      assert.equal(bild.photo, null)
+      assert.equal(bild.fertig, true)
+    }
+  })
+
+  test('die Suche geht nur mit belegter GeoNames-Kennung und Land, nie mit einem Namen', () => {
+    assert.equal(fotoSuche({ name: 'Zermatt', countryCode: 'CH', placeId: 'geonames:2657928' }), 'place=geonames%3A2657928&country=CH')
+    assert.equal(fotoSuche({ name: 'Zermatt', countryCode: 'CH', placeId: null }), '')
+    assert.equal(fotoSuche({ name: 'Zermatt', countryCode: null, placeId: 'geonames:2657928' }), '')
+    assert.equal(fotoSuche({ name: 'Zermatt', countryCode: 'CH', placeId: 'airport:ZRH' }), '')
+    assert.equal(fotoSuche({ name: 'Schweiz', countryCode: 'CH', placeId: 'geonames:2658434' }), '')
+    assert.equal(fotoSuche(undefined), '')
+  })
+
+  test('nenntNurLand erkennt ein Land, auch in Deutsch und Englisch, und nie einen Ort', () => {
+    assert.equal(nenntNurLand({ name: 'Thailand', countryCode: 'TH', placeId: null }), true)
+    assert.equal(nenntNurLand({ name: 'Switzerland', countryCode: 'CH', placeId: null }), true)
+    assert.equal(nenntNurLand({ name: 'Schweiz', countryCode: 'CH', placeId: null }), true)
+    assert.equal(nenntNurLand({ name: ' THAILAND ', countryCode: 'TH', placeId: null }), true)
+    assert.equal(nenntNurLand({ name: 'Thailand', countryCode: 'FR', placeId: null }), false)
+    assert.equal(nenntNurLand({ name: 'Thailand', countryCode: null, placeId: null }), false)
+    assert.equal(nenntNurLand({ name: 'Bangkok', countryCode: 'TH', placeId: null }), false)
+    assert.equal(nenntNurLand({ name: '  ', countryCode: 'TH', placeId: null }), false)
+    assert.equal(nenntNurLand(undefined), false)
   })
 })

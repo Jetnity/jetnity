@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { fotoAlt } from './anzeige'
-import { fotoAusAntwort, fotoSrc, istUnsplashFoto, type UnsplashFoto } from './foto'
+import { fotoAusAntwort, fotoSrc, type UnsplashFoto } from './foto'
 
 const gueltig: UnsplashFoto = {
   quelle: 'unsplash',
@@ -41,7 +41,6 @@ test('Alt-Text: Schweizer Schreibweise, Ort und Land, nie ß', () => {
 
 test('Antwort des eigenen Wegs: ein gültiges Unsplash-Foto bleibt unverändert', () => {
   assert.deepEqual(fotoAusAntwort(gueltig), gueltig)
-  assert.equal(istUnsplashFoto(fotoAusAntwort(gueltig)), true)
 })
 
 test('Antwort des eigenen Wegs: fremde Hosts, Zugangsdaten und fehlende Felder ergeben kein Foto', () => {
@@ -62,16 +61,14 @@ test('Antwort des eigenen Wegs: fremde Hosts, Zugangsdaten und fehlende Felder e
   assert.equal(fotoAusAntwort({}), null)
 })
 
-test('Antwort des eigenen Wegs: ein Commons-Foto behält seine bisherige Form', () => {
-  const foto = fotoAusAntwort(commons)
-  assert.deepEqual(foto, commons)
-  assert.equal(istUnsplashFoto(foto), false)
-  assert.equal(fotoAusAntwort({ ...commons, author: '' }), null)
-  assert.equal(fotoAusAntwort({ ...commons, src: 12 }), null)
+test('Antwort des eigenen Wegs: es gibt nur noch Unsplash, jede andere Quelle ergibt kein Foto', () => {
+  assert.equal(fotoAusAntwort(commons), null)
+  assert.equal(fotoAusAntwort({ ...gueltig, quelle: 'commons' }), null)
+  assert.equal(fotoAusAntwort({ ...gueltig, quelle: undefined }), null)
+  assert.equal(fotoAusAntwort({ ...commons, quelle: 'unsplash' }), null)
 })
 
-test('Grösse: Karten und Miniaturen nehmen die kleine Fassung, Commons hat nur eine', () => {
+test('Grösse: Karten und Miniaturen nehmen die kleine Fassung', () => {
   assert.equal(fotoSrc(gueltig, 'gross'), gueltig.src)
   assert.equal(fotoSrc(gueltig, 'klein'), gueltig.srcKlein)
-  assert.equal(fotoSrc(commons, 'klein'), commons.src)
 })

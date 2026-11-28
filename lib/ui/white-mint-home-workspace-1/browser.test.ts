@@ -673,7 +673,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.getByRole('link', { name: 'Datenquellen & Lizenzen' }).click()
     await page.getByRole('heading', { name: 'Datenquellen & Lizenzen' }).waitFor()
     assert.equal(await page.locator('main a[href="https://www.geonames.org/"]').isVisible(), true)
-    // PR A: «Bildnachweise» nennt die Lizenz je Foto; derselbe Link steht dort mehrfach.
+    // Die Ortsdaten von GeoNames nennen ihre Lizenz (CC BY 4.0).
     assert.equal(await page.locator('main a[href="https://creativecommons.org/licenses/by/4.0/"]').first().isVisible(), true)
     assert.equal(await page.getByText(/vereinheitlicht Bezeichnungen/).isVisible(), true)
     await schliessen(context)

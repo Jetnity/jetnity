@@ -5,7 +5,7 @@ import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
 import type { Ort } from '@/lib/places/domain'
-import { STARTSEITENBILD } from '@/lib/seo/startseitenbild'
+import { HERO_ZIEL_ID } from '@/lib/seo/startseitenbild'
 import { SEITENORTE, seitenfotos } from './seiten'
 import { unsplashZuruecksetzen, type OrtLesung } from './unsplash'
 
@@ -76,12 +76,12 @@ test('SEITENORTE deckt genau die Orte der Reiseideen ab, mit dem richtigen Land,
   for (const ziel of INSPIRATION_ZIELE) {
     assert.equal(SEITENORTE[ziel.zielId], LAENDER[ziel.country], ziel.name)
   }
-  assert.ok(Object.hasOwn(SEITENORTE, STARTSEITENBILD.zielId))
+  assert.ok(Object.hasOwn(SEITENORTE, HERO_ZIEL_ID))
 })
 
-test('ohne Zugang (Production oder kein Schlüssel) gibt es kein Foto und keinen Aufruf: die Seite bleibt bei der Illustration', async (t) => {
+test('ohne Zugang (Production oder kein Schlüssel) gibt es kein Foto und keinen Aufruf: die Seite bleibt beim neutralen Motiv', async (t) => {
   const aufrufe = netzMocken(t, () => suchantwort([treffer('Abc123')]))
-  const anfragen = [{ schluessel: 'hero', place: STARTSEITENBILD.zielId }]
+  const anfragen = [{ schluessel: 'hero', place: HERO_ZIEL_ID }]
   const production = await seitenfotos(anfragen, { lesen, dynamisch, umgebung: { ...MIT_SCHLUESSEL, VERCEL_ENV: 'production' } })
   const ohne = await seitenfotos(anfragen, { lesen, dynamisch, umgebung: { VERCEL_ENV: 'preview' } })
   assert.equal(production.size, 0)
@@ -123,25 +123,25 @@ test('ein Ort ausserhalb der Reiseideen bekommt kein Foto, nie eine Suche und ni
 
 test('ein Ausfall des Anbieters wirft nie und macht nichts leer: es gibt schlicht kein Foto', async (t) => {
   netzMocken(t, () => new Response('{}', { status: 500 }))
-  const fotos = await seitenfotos([{ schluessel: 'hero', place: STARTSEITENBILD.zielId }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
   assert.equal(fotos.size, 0)
   unsplashZuruecksetzen()
   netzMocken(t, () => Promise.reject(new Error('Netz weg')))
-  const ohneNetz = await seitenfotos([{ schluessel: 'hero', place: STARTSEITENBILD.zielId }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
+  const ohneNetz = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
   assert.equal(ohneNetz.size, 0)
 })
 
-test('eine langsame Antwort hält die Seite höchstens die Frist auf; was fehlt, bleibt Illustration', async (t) => {
+test('eine langsame Antwort hält die Seite höchstens die Frist auf; was fehlt, bleibt das neutrale Motiv', async (t) => {
   netzMocken(t, () => new Promise<Response>(() => undefined))
   const start = Date.now()
-  const fotos = await seitenfotos([{ schluessel: 'hero', place: STARTSEITENBILD.zielId }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL, frist: 40 })
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL, frist: 40 })
   assert.equal(fotos.size, 0)
   assert.ok(Date.now() - start < 1000, 'die Seite wartet nicht auf den Anbieter')
 })
 
 test('Server-Aufrufe verbrauchen kein Kontingent eines Besuchers und der Schlüssel taucht in keinem Foto auf', async (t) => {
   netzMocken(t, () => suchantwort([treffer('Eins111')]))
-  const fotos = await seitenfotos([{ schluessel: 'hero', place: STARTSEITENBILD.zielId }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch, umgebung: MIT_SCHLUESSEL })
   assert.equal(fotos.size, 1)
   const roh = JSON.stringify([...fotos.entries()])
   assert.ok(!roh.includes(SCHLUESSEL))

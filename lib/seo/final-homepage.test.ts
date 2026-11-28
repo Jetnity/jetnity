@@ -22,7 +22,7 @@ import {
 } from '@/lib/seo/final-homepage'
 import { KANONISCHE_PUBLIC_ORIGIN, kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
 import { STARTSEITENBILD, TEILENBILD } from '@/lib/seo/startseitenbild'
-import { freigegebenerNachweis, KI_URHEBER } from '@/lib/trips/organisieren/bildnachweise'
+import { KI_QUELLBILD, KI_URHEBER, KI_VORSCHAUBILD } from '@/lib/seo/vorschaubild-herkunft'
 
 const hier = dirname(fileURLToPath(import.meta.url))
 
@@ -174,12 +174,14 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
     assert.match(inspiration, /id="entdecken"/)
   })
 
-  test('Hero-Bild und Vorschaubild existieren mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {
+  test('Der Hero zeigt kein eigenes Bild mehr; Original und Vorschaubild für die Linkvorschau existieren mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {
     const seite = quelle('../../app/(public)/page.tsx')
-    assert.match(quelle('../../components/home/HomeHero.tsx'), /STARTSEITENBILD\.pfad/, 'der Hero hält die Illustration als stillen Rückfall bereit')
+    const hero = quelle('../../components/home/HomeHero.tsx')
+    assert.doesNotMatch(hero, /STARTSEITENBILD|hero-bali|\.png|\.jpg/, 'der Hero hat keine eigene Bilddatei: Unsplash-Foto oder neutrales Motiv')
+    assert.match(hero, /Ortsbild/)
     assert.match(seite, /TEILENBILD\.pfad/)
-    assert.ok(freigegebenerNachweis(STARTSEITENBILD.pfad), 'Das Startseitenbild braucht einen Herkunftsnachweis.')
-    assert.ok(freigegebenerNachweis(TEILENBILD.pfad), 'Das Vorschaubild braucht einen Herkunftsnachweis.')
+    assert.equal(KI_QUELLBILD.datei, STARTSEITENBILD.pfad, 'Das Original braucht einen Herkunftsnachweis.')
+    assert.equal(KI_VORSCHAUBILD.datei, TEILENBILD.pfad, 'Das Vorschaubild braucht einen Herkunftsnachweis.')
     const bild = readFileSync(join(hier, '../../public', STARTSEITENBILD.pfad))
     const echt = bildabmessungen(bild)
     assert.equal(echt.format, 'png')
