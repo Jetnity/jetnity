@@ -1,0 +1,313 @@
+import 'server-only'
+
+import { landName } from '@/lib/country/darstellung'
+import type { Ort } from '@/lib/places/domain'
+import { providerOpsInMemoryCostGuard, providerOpsIstProduction } from '@/lib/provider-ops'
+import { fotoAlt } from '@/lib/travel-images/anzeige'
+import { UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
+import { ortPlausibel, type Ortsbezug } from '@/lib/travel-images/plausibel'
+
+// Schlanke Anbindung der Unsplash-API für Ortsfotos.
+//
+//   · Der Zugangsschlüssel wird nur hier und nur auf dem Server gelesen. Er steht in keinem Rückgabewert,
+//     keiner Fehlermeldung, keinem Protokoll und keiner Adresse (Übergabe nur im Kopf `Authorization`).
+//   · Production bleibt hart aus (wie die übrigen Anbieter); ohne Schlüssel gibt es keinen Aufruf.
+//   · Pro Ort wird höchstens einmal pro Tag gesucht (Zwischenspeicher), und die Aufrufe je Stunde sind
+//     unterhalb des Demo-Limits von 50 begrenzt. Die Antwort des Anbieters (`X-Ratelimit-Remaining`)
+//     hat Vorrang vor dem eigenen Zähler.
+//   · Der Ort wird nie aus einer Eingabe des Clients gesucht, sondern aus dem belegten Ort der Datenbank.
+//   · Ein Foto wird nur gezeigt, wenn es zum Ort plausibel ist (`plausibel.ts`).
+
+const API = 'https://api.unsplash.com/search/photos'
+const BILDHOST = 'images.unsplash.com'
+const UTM = { utm_source: 'jetnity', utm_medium: 'referral' } as const
+
+export const KOPF_BREITE = 1600
+export const KLEIN_BREITE = 720
+const MIN_BREITE = 1600
+const MIN_VERHAELTNIS = 1.2
+const ANZAHL_TREFFER = 12
+
+const TAG_MS = 24 * 60 * 60 * 1000
+const STUNDE_MS = 60 * 60 * 1000
+const FEHLER_MS = 5 * 60 * 1000
+const PAUSE_MS = 15 * 60 * 1000
+const MAX_EINTRAEGE = 500
+const MAX_ANTWORT_BYTES = 512_000
+const ZEITLIMIT_MS = 6000
+
+export type OrtsfotoErgebnis =
+  | { art: 'foto'; foto: UnsplashFoto }
+  | { art: 'kein-foto' }
+  | { art: 'nicht-verfuegbar'; grund: 'aus' | 'limit' | 'fehler' }
+
+export type OrtLesung = { art: 'ort'; ort: Ort } | { art: 'unbekannt' } | { art: 'nicht-verfuegbar' }
+
+export type UnsplashUmgebung = Readonly<Record<string, string | undefined>>
+
+export type UnsplashZustand = { aktiv: true; schluessel: string } | { aktiv: false; grund: 'production' | 'ohne-zugang' }
+
+/** Production hart aus; ohne Schlüssel kein Aufruf. Der Schlüssel verlässt diese Datei nicht. */
+export function unsplashZustand(umgebung: UnsplashUmgebung = process.env): UnsplashZustand {
+  if (providerOpsIstProduction(umgebung.VERCEL_ENV)) return { aktiv: false, grund: 'production' }
+  const schluessel = umgebung.UNSPLASH_ACCESS_KEY?.trim()
+  return schluessel ? { aktiv: true, schluessel } : { aktiv: false, grund: 'ohne-zugang' }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Prüfung einer Antwort des Anbieters (nicht vertrauenswürdig)
+// ---------------------------------------------------------------------------------------------
+
+function text(wert: unknown, max: number): string {
+  if (typeof wert !== 'string' || wert.length > max * 8) return ''
+  return wert.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+function mitUtm(adresse: string): string {
+  const url = new URL(adresse)
+  for (const [schluessel, wert] of Object.entries(UTM)) url.searchParams.set(schluessel, wert)
+  return url.href
+}
+
+function bildAdresse(roh: unknown, breite: number): string | null {
+  if (typeof roh !== 'string' || roh.length > 2000) return null
+  try {
+    const url = new URL(roh)
+    if (url.protocol !== 'https:' || url.hostname !== BILDHOST || url.username || url.password || url.port) return null
+    if (!/^\/photo-[A-Za-z0-9_-]{6,80}$/.test(url.pathname)) return null
+    url.searchParams.set('w', String(breite))
+    url.searchParams.set('q', '75')
+    url.searchParams.set('fit', 'max')
+    url.searchParams.set('auto', 'format')
+    url.hash = ''
+    return url.href
+  } catch {
+    return null
+  }
+}
+
+function zahl(wert: unknown): number {
+  return typeof wert === 'number' && Number.isFinite(wert) ? wert : 0
+}
+
+/**
+ * Prüft ein einzelnes Suchergebnis und macht daraus ein Foto der Anzeige oder `null`.
+ * Verlangt: gültige Kennung, Bildadresse auf dem Unsplash-CDN, Fotograf (die Nennung ist Pflicht),
+ * Querformat mit mindestens 1600 px Breite, keine bezahlte Platzierung, Plausibilität zum Ort.
+ */
+export function unsplashFotoAus(roh: unknown, bezug: Ortsbezug, anzeige: { name: string; land: string }): UnsplashFoto | null {
+  if (!roh || typeof roh !== 'object') return null
+  const v = roh as Record<string, unknown>
+  const id = typeof v.id === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(v.id) ? v.id : null
+  if (!id) return null
+  const breite = zahl(v.width)
+  const hoehe = zahl(v.height)
+  if (breite < MIN_BREITE || hoehe < 1 || breite / hoehe < MIN_VERHAELTNIS) return null
+  if (v.sponsorship) return null
+
+  const urls = v.urls as Record<string, unknown> | undefined
+  const src = bildAdresse(urls?.raw, KOPF_BREITE)
+  const srcKlein = bildAdresse(urls?.raw, KLEIN_BREITE)
+  if (!src || !srcKlein) return null
+
+  const nutzer = v.user as Record<string, unknown> | undefined
+  const fotograf = text(nutzer?.name, 80)
+  const benutzername = typeof nutzer?.username === 'string' && /^[A-Za-z0-9_.-]{1,60}$/.test(nutzer.username) ? nutzer.username : null
+  if (!fotograf || !benutzername) return null
+
+  const schlagwoerter = Array.isArray(v.tags)
+    ? v.tags.slice(0, 40).map((tag) => text((tag as Record<string, unknown> | null)?.title, 60))
+    : []
+  const ortAngabe = v.location as Record<string, unknown> | null | undefined
+  const urteil = ortPlausibel(bezug, {
+    felder: [
+      text(v.description, 300),
+      text(v.alt_description, 300),
+      text(v.slug, 200).replace(/-/g, ' '),
+      ...schlagwoerter,
+      text(ortAngabe?.name, 120),
+      text(ortAngabe?.city, 80),
+    ],
+    land: text(ortAngabe?.country, 60) || null,
+  })
+  if (!urteil.plausibel) return null
+
+  return {
+    quelle: 'unsplash',
+    src,
+    srcKlein,
+    alt: fotoAlt(anzeige.name, anzeige.land),
+    fotograf,
+    fotografUrl: mitUtm(`https://unsplash.com/@${benutzername}`),
+    fotoUrl: mitUtm(`https://unsplash.com/photos/${id}`),
+    plattformUrl: mitUtm('https://unsplash.com/'),
+    lizenzUrl: UNSPLASH_LIZENZ_URL,
+  }
+}
+
+/** Namen, unter denen der belegte Ort in Fotoangaben vorkommen darf. Höchstens 24 Namen, je 3–60 Zeichen. */
+export function ortsbezug(ort: Ort): { bezug: Ortsbezug; suche: string; anzeige: { name: string; land: string } } | null {
+  const land = ort.countryCode?.trim().toUpperCase() ?? ''
+  if (!/^[A-Z]{2}$/.test(land) || ort.typ === 'country' || ort.typ === 'airport') return null
+  const alias = (ort.keywords ?? '').split(',').map((teil) => teil.trim())
+  const namen = [ort.name, ort.sourceName ?? '', ...alias]
+    .map((name) => name.replace(/\s+/g, ' ').trim())
+    .filter((name) => name.length >= 3 && name.length <= 60)
+  const suchname = (ort.sourceName ?? ort.name).replace(/\s+/g, ' ').trim()
+  if (suchname.length < 3 || suchname.length > 60) return null
+  const landEnglisch = landName(land, 'en')
+  const suche = landEnglisch && landEnglisch.toUpperCase() !== land ? `${suchname} ${landEnglisch}` : suchname
+  return { bezug: { namen: [...new Set(namen)].slice(0, 24), land }, suche, anzeige: { name: ort.name, land } }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Aufruf, Zwischenspeicher, Begrenzung
+// ---------------------------------------------------------------------------------------------
+
+const stundenBudget = providerOpsInMemoryCostGuard({
+  fensterMs: STUNDE_MS,
+  anfragenJeFenster: 40,
+  tagMs: TAG_MS,
+  anfragenJeTag: 400,
+})
+const jeClient = providerOpsInMemoryCostGuard({
+  fensterMs: 10 * 60 * 1000,
+  anfragenJeFenster: 24,
+  tagMs: TAG_MS,
+  anfragenJeTag: 120,
+})
+const BUDGET_KENNUNG = 'unsplash:search'
+
+let pausiertBis = 0
+const speicher = new Map<string, { bis: number; wert: Promise<OrtsfotoErgebnis> }>()
+
+/** Nur für Tests: leert Zwischenspeicher, Pause und Zähler. */
+export function unsplashZuruecksetzen(): void {
+  speicher.clear()
+  pausiertBis = 0
+  stundenBudget.leeren()
+  jeClient.leeren()
+}
+
+async function antwortLesen(antwort: Response): Promise<unknown> {
+  const reader = antwort.body?.getReader()
+  if (!reader) throw new Error('keine Antwort')
+  const teile: Uint8Array[] = []
+  let groesse = 0
+  try {
+    while (true) {
+      const naechster = await reader.read()
+      if (naechster.done) break
+      groesse += naechster.value.length
+      if (groesse > MAX_ANTWORT_BYTES) throw new Error('Antwort zu gross')
+      teile.push(naechster.value)
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined)
+  }
+  return JSON.parse(Buffer.concat(teile).toString('utf8'))
+}
+
+async function suchen(
+  suche: string,
+  bezug: Ortsbezug,
+  anzeige: { name: string; land: string },
+  schluessel: string,
+): Promise<OrtsfotoErgebnis> {
+  const jetzt = Date.now()
+  if (pausiertBis > jetzt) return { art: 'nicht-verfuegbar', grund: 'limit' }
+  const erlaubt = await stundenBudget.erlaubt(BUDGET_KENNUNG, () => Date.now())
+  if (!erlaubt.ok) return { art: 'nicht-verfuegbar', grund: 'limit' }
+
+  const adresse = new URL(API)
+  adresse.searchParams.set('query', suche)
+  adresse.searchParams.set('per_page', String(ANZAHL_TREFFER))
+  adresse.searchParams.set('orientation', 'landscape')
+  adresse.searchParams.set('content_filter', 'high')
+  adresse.searchParams.set('order_by', 'relevant')
+
+  try {
+    const antwort = await fetch(adresse, {
+      headers: { Authorization: `Client-ID ${schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(ZEITLIMIT_MS),
+    })
+    const uebrig = Number(antwort.headers.get('x-ratelimit-remaining'))
+    if (antwort.headers.get('x-ratelimit-remaining') !== null && Number.isFinite(uebrig) && uebrig <= 1) {
+      pausiertBis = Date.now() + PAUSE_MS
+    }
+    if (antwort.status === 403 || antwort.status === 429) {
+      pausiertBis = Date.now() + PAUSE_MS
+      return { art: 'nicht-verfuegbar', grund: 'limit' }
+    }
+    if (antwort.status === 401) {
+      pausiertBis = Date.now() + PAUSE_MS
+      return { art: 'nicht-verfuegbar', grund: 'fehler' }
+    }
+    if (!antwort.ok) return { art: 'nicht-verfuegbar', grund: 'fehler' }
+    const daten = (await antwortLesen(antwort)) as { results?: unknown }
+    if (!Array.isArray(daten.results)) return { art: 'nicht-verfuegbar', grund: 'fehler' }
+    for (const treffer of daten.results.slice(0, ANZAHL_TREFFER)) {
+      const foto = unsplashFotoAus(treffer, bezug, anzeige)
+      if (foto) return { art: 'foto', foto }
+    }
+    return { art: 'kein-foto' }
+  } catch {
+    return { art: 'nicht-verfuegbar', grund: 'fehler' }
+  }
+}
+
+function ablauf(ergebnis: OrtsfotoErgebnis): number {
+  return ergebnis.art === 'nicht-verfuegbar' ? FEHLER_MS : TAG_MS
+}
+
+export type OrtsfotoOptionen = {
+  /** Liest den belegten Ort zur Kennung. Wird nur bei einem Zwischenspeicher-Fehlgriff aufgerufen. */
+  lesen: (place: string, country: string) => Promise<OrtLesung>
+  /** Kennung des anfragenden Clients für die Begrenzung je Client. */
+  client: string
+  umgebung?: UnsplashUmgebung
+}
+
+/**
+ * Ein belegtes Ortsfoto von Unsplash oder der Grund, warum es keines gibt.
+ * Reihenfolge: Zwischenspeicher (24 h pro Ort) → Zustand → Begrenzung je Client → belegter Ort → Suche.
+ */
+export async function unsplashOrtsfoto(place: string, country: string, optionen: OrtsfotoOptionen): Promise<OrtsfotoErgebnis> {
+  if (!/^geonames:[1-9]\d{0,8}$/.test(place) || !/^[A-Z]{2}$/.test(country)) return { art: 'kein-foto' }
+  const zustand = unsplashZustand(optionen.umgebung)
+  if (!zustand.aktiv) return { art: 'nicht-verfuegbar', grund: 'aus' }
+
+  const schluessel = `${place}:${country}`
+  const jetzt = Date.now()
+  const vorhanden = speicher.get(schluessel)
+  if (vorhanden && vorhanden.bis > jetzt) return vorhanden.wert
+
+  // Der Eintrag steht vor dem ersten `await`, damit gleichzeitige Anfragen für denselben Ort eine Suche teilen.
+  // Nur ein Fehlgriff verbraucht Budget des Clients; wer aus dem Zwischenspeicher bedient wird, zählt nicht.
+  if (speicher.size >= MAX_EINTRAEGE) speicher.delete(speicher.keys().next().value!)
+  const eintrag = { bis: jetzt + TAG_MS, wert: Promise.resolve<OrtsfotoErgebnis>({ art: 'kein-foto' }) }
+  eintrag.wert = (async (): Promise<OrtsfotoErgebnis> => {
+    try {
+      const erlaubt = await jeClient.erlaubt(optionen.client, () => Date.now())
+      if (!erlaubt.ok) {
+        if (speicher.get(schluessel) === eintrag) speicher.delete(schluessel)
+        return { art: 'nicht-verfuegbar', grund: 'limit' }
+      }
+      const lesung = await optionen.lesen(place, country)
+      if (lesung.art === 'nicht-verfuegbar') return { art: 'nicht-verfuegbar', grund: 'fehler' }
+      if (lesung.art === 'unbekannt') return { art: 'kein-foto' }
+      const bezug = ortsbezug(lesung.ort)
+      if (!bezug) return { art: 'kein-foto' }
+      return await suchen(bezug.suche, bezug.bezug, bezug.anzeige, zustand.schluessel)
+    } catch {
+      return { art: 'nicht-verfuegbar', grund: 'fehler' }
+    }
+  })()
+  speicher.set(schluessel, eintrag)
+  void eintrag.wert.then((ergebnis) => {
+    if (speicher.get(schluessel) === eintrag) eintrag.bis = Date.now() + ablauf(ergebnis)
+  })
+  return eintrag.wert
+}
