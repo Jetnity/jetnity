@@ -42,4 +42,12 @@ node --experimental-test-module-mocks --import ./scripts/server-only-test-regist
 
 `NOT_RUN`: positive K1-Texte, Live-BG1, MA1-Freigabe, `ch_visa_facts_v4`, gehostete Installation, Preview, G1–G5.
 
-Phase-0-CI und `vercel.json` sind unverändert. Die Selektor-Pins aus dem vorherigen Head bleiben, weil die Dateiliste nicht erneut geändert wurde.
+Phase-0-CI und `vercel.json` sind unverändert. Die Selektor-Pins bleiben, weil die Dateiliste nicht erneut geändert wurde.
+
+## Read-only-Abfrage für den Technical Lead
+
+`scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql` enthält keine Erstellung und keine Änderung. Sie beginnt mit `BEGIN READ ONLY` und verwendet exakt `read-core.sql`, SHA-256 `0b3ee43a46e4826b21fc5177a6a410c5985a02a001ebde303c40a4662685e3be`, 17'032 Bytes. Dieselbe Bytefolge steht in `read_at_v1`.
+
+Die fünf Fenster sind CH, DE und AT am 28.11.2026 12:00 UTC, dazu CH am 17.11.2026 14:03:34.493743 UTC und am 23.11.2026 08:27:03.172132 UTC. Fact 144 wird nur in seinem Fenster als historisch angezeigt und nie als aktuelle Freigabe. Die Spalten von `ch_visa_facts_v4` sind keine neue Definition: version_id, source_batch_id, method_epoch, citizenship_code, destination_code, visa_effect, verified_at, expires_at.
+
+K1 liest die Matrix und, soweit der Körper sie enthält, den BMEIA-Satz zu EU/EWR/Schweiz. K2 und K3 lesen den BMI-Einreisetext nur für CH und DE und übertragen keine Drittstaaten-Restgültigkeit und kein 90/180. K4 bleibt ohne allgemeine Impffreiheit. K5 nennt eine Grenzbeobachtung nicht als Meldegesetz. K6 leitet aus dem Registriernamen keine Minderjährigenpflicht ab. AT bleibt Eigenstaat. Der Parser behält Abrufdatum und Regime und verwirft eine JSON-Quelle mit falscher Zählung oder fremder Adresse.

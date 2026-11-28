@@ -3,6 +3,9 @@ import { LAUNCH_SLOTS, THROUGHPUT_READ_CONTRACT_SCHEMA } from '@/lib/readiness/o
 
 export const VISITOR_UNAVAILABLE_ANSWER = 'derzeit nicht verfügbar' as const
 
+const OFFICIAL_HOSTS = Object.freeze(['bmi.gv.at', 'bmeia.gv.at', 'sozialministerium.gv.at', 'oesterreich.gv.at', 'ris.bka.gv.at'] as const)
+const REGIMES = Object.freeze({ CH: 'ch_fza_free_movement', DE: 'eu_free_movement', AT: 'own_state' } as const)
+
 export type ResearchSlotReading = Readonly<{
   id: string
   careId: string
@@ -11,17 +14,22 @@ export type ResearchSlotReading = Readonly<{
   ruleText: string | null
   missing: string | null
   sourceUrl: string | null
+  retrievedAt: string | null
+  regime: 'ch_fza_free_movement' | 'eu_free_movement' | 'own_state' | null
   qualifiedFact: false
 }>
 
 export type ResearchReading = Readonly<{
   schema: typeof THROUGHPUT_READ_CONTRACT_SCHEMA
+  destination: 'AT'
   passport: 'CH' | 'DE' | 'AT'
+  reviewedAt: string | null
   visitorEnabled: false
   publicationAllowed: false
   qualifiedFact: false
   productiveAnswer: typeof VISITOR_UNAVAILABLE_ANSWER
   fullProfile: number
+  partialCore: number
   slots: readonly ResearchSlotReading[]
 }>
 
@@ -46,8 +54,11 @@ export function parseResearchReading(input: unknown): ResearchReading | null {
   if (value.schema !== THROUGHPUT_READ_CONTRACT_SCHEMA) return null
   if (value.visitorEnabled !== false || value.publicationAllowed !== false || value.qualifiedFact !== false) return null
   if (value.productiveAnswer !== VISITOR_UNAVAILABLE_ANSWER) return null
+  if (value.destination !== 'AT') return null
   if (value.passport !== 'CH' && value.passport !== 'DE' && value.passport !== 'AT') return null
+  if (value.reviewedAt !== null && (typeof value.reviewedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value.reviewedAt))) return null
   if (!Array.isArray(value.slots) || value.slots.length !== LAUNCH_SLOTS.length) return null
+  if (typeof value.fullProfile !== 'number' || typeof value.partialCore !== 'number') return null
   const slots: ResearchSlotReading[] = []
   for (const [index, slot] of value.slots.entries()) {
     const row = record(slot)
@@ -55,8 +66,15 @@ export function parseResearchReading(input: unknown): ResearchReading | null {
     if (!row || !expected || row.id !== expected.id || row.careId !== expected.careId) return null
     if (row.qualifiedFact !== false) return null
     if (row.availability !== 'available_research' && row.availability !== 'unavailable') return null
+    if (!('retrievedAt' in row) || !('regime' in row) || !('sourceUrl' in row)) return null
+    const sourceUrl = row.sourceUrl === null ? null : typeof row.sourceUrl === 'string' && officialSource(row.sourceUrl) ? row.sourceUrl : undefined
+    if (sourceUrl === undefined) return null
+    const retrievedAt = row.retrievedAt === null ? null : typeof row.retrievedAt === 'string' && row.retrievedAt.includes('T') ? row.retrievedAt : undefined
+    if (retrievedAt === undefined) return null
+    const regime = row.regime === null ? null : row.regime === REGIMES[value.passport] ? row.regime : undefined
+    if (regime === undefined) return null
     if (row.availability === 'available_research') {
-      if (typeof row.ruleText !== 'string' || row.ruleText.length < 3 || typeof row.sourceUrl !== 'string' || !row.sourceUrl.startsWith('https://')) return null
+      if (typeof row.ruleText !== 'string' || row.ruleText.length < 3 || sourceUrl === null || retrievedAt === null || regime === null) return null
     } else if (row.ruleText !== null || typeof row.missing !== 'string') return null
     slots.push({
       id: expected.id,
@@ -65,19 +83,35 @@ export function parseResearchReading(input: unknown): ResearchReading | null {
       availability: row.availability,
       ruleText: row.availability === 'available_research' ? row.ruleText as string : null,
       missing: row.availability === 'unavailable' ? row.missing as string : null,
-      sourceUrl: row.availability === 'available_research' ? row.sourceUrl as string : null,
+      sourceUrl,
+      retrievedAt,
+      regime,
       qualifiedFact: false,
     })
   }
+  const availableCore = slots.filter(slot => slot.tier === 'core' && slot.availability === 'available_research').length
+  if (value.partialCore !== availableCore || value.fullProfile !== (availableCore === 6 ? 1 : 0)) return null
   return {
     schema: THROUGHPUT_READ_CONTRACT_SCHEMA,
+    destination: 'AT',
     passport: value.passport,
+    reviewedAt: value.reviewedAt,
     visitorEnabled: false,
     publicationAllowed: false,
     qualifiedFact: false,
     productiveAnswer: VISITOR_UNAVAILABLE_ANSWER,
-    fullProfile: typeof value.fullProfile === 'number' ? value.fullProfile : 0,
+    fullProfile: value.fullProfile,
+    partialCore: value.partialCore,
     slots,
+  }
+}
+
+function officialSource(value: string): boolean {
+  try {
+    const host = new URL(value).hostname
+    return value.startsWith('https://') && OFFICIAL_HOSTS.some(allowed => host === allowed || host.endsWith('.' + allowed))
+  } catch {
+    return false
   }
 }
 

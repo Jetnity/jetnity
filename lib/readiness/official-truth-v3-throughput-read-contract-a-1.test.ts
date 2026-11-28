@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import {
   AT_WHOLE_ORIGINALS, CARE_ID_BY_SLOT, CORE_SLOT_IDS, CUSTOMER_TOPICS, FR_F13512_ARCHIVE,
-  HISTORICAL_ONLY, LAUNCH_CORE, LAUNCH_OPTIONAL, OPTIONAL_SLOT_IDS, SLOT_BY_CARE_ID,
+  HISTORICAL_ONLY, LAUNCH_CORE, LAUNCH_OPTIONAL, LAUNCH_SLOTS, OPTIONAL_SLOT_IDS, SLOT_BY_CARE_ID,
   THROUGHPUT_COUNTER, THROUGHPUT_ISSUE_REF, THROUGHPUT_READ_CONTRACT_SCHEMA,
   careIdsMatchLaunchSlots, topicPartitionCoversHistoricalTopics,
 } from '@/lib/readiness/official-truth-v3-throughput-read-contract-a-1/contract'
@@ -44,6 +44,19 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.ok(followup.includes(FR_F13512_ARCHIVE.sha256))
   assert.ok(followup.includes(String(FR_F13512_ARCHIVE.bytes)))
   assert.equal(FR_F13512_ARCHIVE.fullProfile, false)
+  const core = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/read-core.sql', 'utf8')
+  const candidate = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql', 'utf8')
+  const readback = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql', 'utf8')
+  assert.equal(candidate.includes(core), true)
+  assert.equal(readback.includes(core), true)
+  assert.equal(/\bCREATE\s+(TABLE|FUNCTION|SCHEMA|VIEW|ROLE)\b/.test(readback), false)
+  assert.equal(/\bINSERT\s+INTO\b/.test(readback), false)
+  assert.equal(parseResearchReading({
+    schema: THROUGHPUT_READ_CONTRACT_SCHEMA, destination: 'AT', passport: 'CH', reviewedAt: null,
+    visitorEnabled: false, publicationAllowed: false, qualifiedFact: false,
+    productiveAnswer: VISITOR_UNAVAILABLE_ANSWER, fullProfile: 1, partialCore: 1,
+    slots: LAUNCH_SLOTS.map(slot => ({ id: slot.id, careId: slot.careId, availability: 'unavailable', ruleText: null, missing: 'x', sourceUrl: null, retrievedAt: null, regime: null, qualifiedFact: false })),
+  }), null)
   assert.equal(parseResearchReading(undefined), null)
   assert.equal(readThroughputVisitorContract({ qualifiedFact: true }).reason, 'input_not_a_research_reading')
   assert.equal(visitorContractStaysOff({ schema: THROUGHPUT_READ_CONTRACT_SCHEMA }), true)
@@ -156,6 +169,36 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       'CREATE TABLE official_v3_at_private.verified_visas_v3 (',
       'CREATE FUNCTION official_v3_at_private.source_current_v3()',
     ))
+    apply('research.sql', 'CREATE SCHEMA jetnity_entry_research_private;\n' + between(
+      'scripts/db/official-truth-at-passport-research-50-dev-1/install.sql',
+      'CREATE TABLE jetnity_entry_research_private.passport_visa_v1(',
+      'CREATE TABLE jetnity_entry_research_private.topic_sources_v1(',
+    ))
+    apply('views.sql', 'CREATE SCHEMA jetnity_legal_review_private;\n' + between(
+      'scripts/db/official-truth-universal-registry-dev-1/at-50-bmi-matrix-signature-v1.sql',
+      'CREATE VIEW jetnity_legal_review_private.at_bmi_matrix_source_binding_v1',
+      'REVOKE ALL ON jetnity_legal_review_private.at_bmi_matrix_source_binding_v1',
+    ) + between(
+      'scripts/db/official-truth-universal-registry-dev-1/at-50-group-source-review-v2.sql',
+      'CREATE VIEW jetnity_legal_review_private.at_50_group_source_review_v2',
+      'REVOKE ALL ON jetnity_legal_review_private.at_50_group_source_review_v2',
+    ))
+    apply('read-dependencies.sql', `
+      CREATE SCHEMA jetnity_source_dispatch_private;
+      CREATE TABLE jetnity_source_dispatch_private.requests_v1(request_id bigint PRIMARY KEY, source_id text);
+      CREATE TABLE jetnity_source_dispatch_private.observations_v1(
+        request_id bigint PRIMARY KEY, observed_at timestamptz, http_code integer, body_bytes integer,
+        raw_sha text, original_html bytea, source_verified boolean, legal_rule_qualified boolean, publication_allowed boolean);
+      CREATE TABLE official_v3_at_private.ch_visa_facts_v4(
+        version_id bigint PRIMARY KEY, source_batch_id bigint, method_epoch integer,
+        citizenship_code text, destination_code text, visa_effect text,
+        source_checked_at timestamptz, verified_at timestamptz, expires_at timestamptz);
+    `)
+    apply('followup.sql', 'CREATE SCHEMA jetnity_followup_source_monitor_private;\n' + between(
+      'scripts/db/official-truth-followup-raw-originals-dev-1/install.sql',
+      'CREATE TABLE jetnity_followup_source_monitor_private.source_originals_v1(',
+      'ALTER TABLE jetnity_followup_source_monitor_private.source_originals_v1',
+    ))
     const adapter = file('scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql')
     assert.equal(adapter.status, 0, adapter.stderr)
     assert.equal(ok(`SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='official_v3_throughput_read_private' AND c.relkind='r';`), '0')
@@ -180,9 +223,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       guard: string
       ma1: string
       slots: { id: string; availability: string; ruleText: string | null; missing: string | null; qualifiedFact: boolean }[]
-      historicalReplay: { reason: string; effectDisplayed: boolean; visaEffect: string | null; chVisaFactsV4: string }
+      historicalReplay: { reason: string; effectDisplayed: boolean; visaEffect: string | null }
+      historicalFactV4: { reason: string; effectDisplayed: boolean; currentRelease: boolean; ddlInRepository: boolean }
       frFollowup: { fullProfile: boolean; reason: string }
     }
+    ok(`CREATE FUNCTION public.official_v3_guard_alarm_status_v1() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"status":"current"}'::jsonb $$;`)
     const ch = read('CH', '2026-11-28T12:00:00Z')
     assert.equal(ch.productiveAnswer, VISITOR_UNAVAILABLE_ANSWER)
     assert.equal(ch.visitorEnabled, false)
@@ -198,12 +243,15 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(ch.slots.find(slot => slot.id === 'K6')?.missing, 'minors_section_not_verified_from_registry_name')
     assert.equal(ch.slots.filter(slot => slot.id.startsWith('Z') && slot.availability === 'unavailable').length, 4)
     assert.equal(ch.historicalReplay.effectDisplayed, false)
-    assert.equal(ch.historicalReplay.chVisaFactsV4, 'NOT_RUN')
+    assert.equal(ch.historicalFactV4.effectDisplayed, false)
+    assert.equal(ch.historicalFactV4.currentRelease, false)
+    assert.equal(ch.historicalFactV4.ddlInRepository, false)
+    assert.equal(ch.historicalFactV4.reason, 'fact_144_not_bound')
     assert.equal(ch.historicalReplay.reason, 'original_chain_not_in_environment')
     assert.equal(ch.frFollowup.fullProfile, false)
     assert.match(ch.frFollowup.reason, /not_a_k1_k6_pass|not_a_full_profile/)
-    assert.equal(ch.guard, 'bg1_alarm_absent')
-    assert.equal(ch.ma1, 'ma1_relation_absent')
+    assert.equal(ch.guard, 'bg1_alarm_not_catalog_guard')
+    assert.equal(ch.ma1, 'ma1_row_absent')
     const parsed = parseResearchReading(ch)
     assert.ok(parsed)
     assert.equal(readThroughputVisitorContract(ch).productiveAnswer, VISITOR_UNAVAILABLE_ANSWER)
@@ -213,8 +261,6 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(ok(`SELECT official_v3_throughput_read_private.read_at_v1('CH','2026-11-28T12:00:00Z')::text;`),
       ok(`SELECT official_v3_throughput_read_private.read_at_v1('CH','2026-11-28T12:00:00Z')::text;`))
 
-    ok(`CREATE FUNCTION public.official_v3_guard_alarm_status_v1() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"status":"current"}'::jsonb $$;`)
-    assert.equal(read('CH', '2026-11-28T12:00:00Z').guard, 'bg1_alarm_not_catalog_guard')
     fails(`SET ROLE ot_throughput_visitor; SELECT official_v3_throughput_read_private.read_at_v1('CH','2026-11-28T12:00:00Z');`, /permission denied/)
     assert.equal(ok(`SELECT has_function_privilege('anon', 'official_v3_throughput_read_private.read_at_v1(text,timestamptz)', 'EXECUTE');`), 'f')
     assert.equal(ok(`SELECT has_function_privilege('service_role', 'official_v3_throughput_read_private.read_at_v1(text,timestamptz)', 'EXECUTE');`), 'f')

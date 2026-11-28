@@ -18,5 +18,8 @@ node --experimental-test-module-mocks --import ./scripts/server-only-test-regist
   lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts
 ```
 
-Measured locally on 28 November 2026 after the TL correction: 2 passed, 0 failed.
-Positive K1 text, live BG1, MA1 authorization, hosted install and G1 are `NOT_RUN`.
+The same core is the read-only file `readback.sql`. Its SHA-256 is
+`0b3ee43a46e4826b21fc5177a6a410c5985a02a001ebde303c40a4662685e3be`.
+
+Measured locally on 28 November 2026 after the read-only core: 2 passed, 0 failed.
+Live BG1 status, MA1 authorization, hosted install and G1 are `NOT_RUN`.
