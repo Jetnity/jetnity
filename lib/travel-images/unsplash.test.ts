@@ -558,3 +558,26 @@ test('Seitenaufbau ohne Client: das Gesamtbudget gilt, die Begrenzung je Client 
   const mitClient = await unsplashOrtsfoto('geonames:2658000', 'CH', optionen({ client: 'ip:9.9.9.9' }))
   assert.equal(mitClient.art, 'foto', 'die 30 Aufrufe des Servers haben das Budget dieses Clients nicht verbraucht')
 })
+
+test('Zustand: Zwischenspeicher, Meldung und Pause hängen an globalThis, damit Seite und Route ihn teilen', async (t) => {
+  // Next.js lädt diese Datei für Seiten und Route-Handler getrennt; nur ein gemeinsamer Halter hält den Zwischenspeicher
+  // und die 40 Suchen je Stunde über beide hinweg ein (in der Browser-Abnahme: je Ort genau eine Suche).
+  type Halter = { speicher: Map<string, unknown>; meldungen: WeakMap<object, unknown>; pausiertBis: number }
+  const halter = () => (globalThis as unknown as Record<symbol, Halter | undefined>)[Symbol.for('jetnity.travel-images.unsplash')]
+
+  netzMocken(t, () => antwort([{ ...treffer(), links: { download_location: 'https://api.unsplash.com/photos/Dwu85P9SOIk/download?ixid=M3wxfGFiYw' } }]))
+  const ergebnis = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen())
+  assert.equal(ergebnis.art, 'foto')
+  assert.ok(halter(), 'der Zustand liegt unter einem Symbol, das jede Kopie der Datei findet')
+  assert.equal(halter()!.speicher.size, 1)
+  if (ergebnis.art === 'foto') assert.ok(halter()!.meldungen.has(ergebnis.foto), 'die Meldeadresse hängt am Foto im gemeinsamen Halter')
+
+  netzMocken(t, () => new Response('{}', { status: 429 }))
+  lesung = { art: 'ort', ort: { ...zermattOrt, id: 'geonames:2658001' } }
+  await unsplashOrtsfoto('geonames:2658001', 'CH', optionen())
+  assert.ok(halter()!.pausiertBis > Date.now(), 'die Pause steht im gemeinsamen Halter')
+
+  unsplashZuruecksetzen()
+  assert.equal(halter()!.speicher.size, 0)
+  assert.equal(halter()!.pausiertBis, 0)
+})

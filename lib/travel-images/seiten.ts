@@ -13,7 +13,7 @@ import { unsplashOrtsfoto, unsplashZustand, type OrtsfotoOptionen, type Unsplash
 // an Unsplash, Schlüssel nur auf dem Server. Die Orte sind die der Reiseideen im Code, nie eine Eingabe.
 //
 // Ohne Zugang (Production, kein Schlüssel) tut diese Datei nichts und lässt die Seite statisch; die Seite zeigt dann
-// ihre gekennzeichnete Illustration als stillen Rückfall. Mit Zugang wartet die Seite höchstens `frist` Millisekunden
+// ihre freigegebene Illustration als stillen Rückfall (ohne Abzeichen; das ⓘ am Bild nennt sie). Mit Zugang wartet die Seite höchstens `frist` Millisekunden
 // auf die Fotos: was bis dahin da ist, wird gezeigt, der Rest bleibt Illustration. Die Suche läuft weiter und füllt den
 // Zwischenspeicher, sodass der nächste Aufruf das Foto hat. Ein Ausfall von Unsplash macht nie eine Seite leer.
 

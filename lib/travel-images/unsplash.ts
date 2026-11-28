@@ -149,7 +149,7 @@ export function unsplashFotoAus(roh: unknown, bezug: Ortsbezug, anzeige: { name:
     lizenzUrl: UNSPLASH_LIZENZ_URL,
   }
   const meldung = meldeAdresse(id, (v.links as Record<string, unknown> | undefined)?.download_location)
-  if (meldung) meldungen.set(foto, { adresse: meldung, zustand: 'offen', versuche: 0 })
+  if (meldung) zustandHolen().meldungen.set(foto, { adresse: meldung, zustand: 'offen', versuche: 0 })
   return foto
 }
 
@@ -162,7 +162,6 @@ export function unsplashFotoAus(roh: unknown, bezug: Ortsbezug, anzeige: { name:
 // ---------------------------------------------------------------------------------------------
 
 type Meldung = { adresse: string; zustand: 'offen' | 'laeuft' | 'gemeldet' | 'aufgegeben'; versuche: number }
-const meldungen = new WeakMap<UnsplashFoto, Meldung>()
 const MAX_MELDEVERSUCHE = 3
 const MELDUNG_ZEITLIMIT_MS = 4000
 
@@ -204,37 +203,48 @@ export function ortsbezug(ort: Ort): { bezug: Ortsbezug; suche: string; anzeige:
 // Aufruf, Zwischenspeicher, Begrenzung
 // ---------------------------------------------------------------------------------------------
 
-const stundenBudget = providerOpsInMemoryCostGuard({
-  fensterMs: STUNDE_MS,
-  anfragenJeFenster: 40,
-  tagMs: TAG_MS,
-  anfragenJeTag: 400,
-})
-const jeClient = providerOpsInMemoryCostGuard({
-  fensterMs: 10 * 60 * 1000,
-  anfragenJeFenster: 24,
-  tagMs: TAG_MS,
-  anfragenJeTag: 120,
-})
-const meldeBudget = providerOpsInMemoryCostGuard({
-  fensterMs: STUNDE_MS,
-  anfragenJeFenster: 60,
-  tagMs: TAG_MS,
-  anfragenJeTag: 600,
-})
 const BUDGET_KENNUNG = 'unsplash:search'
 const MELDE_KENNUNG = 'unsplash:download'
 
-let pausiertBis = 0
-const speicher = new Map<string, { bis: number; wert: Promise<OrtsfotoErgebnis> }>()
+type Zustand = {
+  pausiertBis: number
+  speicher: Map<string, { bis: number; wert: Promise<OrtsfotoErgebnis> }>
+  meldungen: WeakMap<UnsplashFoto, Meldung>
+  stundenBudget: ReturnType<typeof providerOpsInMemoryCostGuard>
+  jeClient: ReturnType<typeof providerOpsInMemoryCostGuard>
+  meldeBudget: ReturnType<typeof providerOpsInMemoryCostGuard>
+}
+
+// Zwischenspeicher, Pause und Budgets hängen an `globalThis`, nicht an der Moduldatei: Next.js baut Seiten und
+// Route-Handler als getrennte Einstiege und lädt diese Datei dann mehrfach. Mit eigenem Zustand je Einstieg hätte jeder
+// seinen eigenen Zwischenspeicher und seine eigenen 40 Suchen je Stunde, und das Demo-Limit des Anbieters (50 je Stunde)
+// wäre nicht mehr gedeckt. Der Schlüssel `Symbol.for` ist in allen Instanzen derselbe.
+const ZUSTAND_SCHLUESSEL = Symbol.for('jetnity.travel-images.unsplash')
+
+function zustandErzeugen(): Zustand {
+  return {
+    pausiertBis: 0,
+    speicher: new Map(),
+    meldungen: new WeakMap(),
+    stundenBudget: providerOpsInMemoryCostGuard({ fensterMs: STUNDE_MS, anfragenJeFenster: 40, tagMs: TAG_MS, anfragenJeTag: 400 }),
+    jeClient: providerOpsInMemoryCostGuard({ fensterMs: 10 * 60 * 1000, anfragenJeFenster: 24, tagMs: TAG_MS, anfragenJeTag: 120 }),
+    meldeBudget: providerOpsInMemoryCostGuard({ fensterMs: STUNDE_MS, anfragenJeFenster: 60, tagMs: TAG_MS, anfragenJeTag: 600 }),
+  }
+}
+
+function zustandHolen(): Zustand {
+  const halter = globalThis as unknown as Record<symbol, Zustand | undefined>
+  return (halter[ZUSTAND_SCHLUESSEL] ??= zustandErzeugen())
+}
 
 /** Nur für Tests: leert Zwischenspeicher, Pause und Zähler. */
 export function unsplashZuruecksetzen(): void {
-  speicher.clear()
-  pausiertBis = 0
-  stundenBudget.leeren()
-  jeClient.leeren()
-  meldeBudget.leeren()
+  const z = zustandHolen()
+  z.speicher.clear()
+  z.pausiertBis = 0
+  z.stundenBudget.leeren()
+  z.jeClient.leeren()
+  z.meldeBudget.leeren()
 }
 
 async function antwortLesen(antwort: Response): Promise<unknown> {
@@ -262,9 +272,10 @@ async function suchen(
   anzeige: { name: string; land: string },
   schluessel: string,
 ): Promise<OrtsfotoErgebnis> {
+  const z = zustandHolen()
   const jetzt = Date.now()
-  if (pausiertBis > jetzt) return { art: 'nicht-verfuegbar', grund: 'limit' }
-  const erlaubt = await stundenBudget.erlaubt(BUDGET_KENNUNG, () => Date.now())
+  if (z.pausiertBis > jetzt) return { art: 'nicht-verfuegbar', grund: 'limit' }
+  const erlaubt = await z.stundenBudget.erlaubt(BUDGET_KENNUNG, () => Date.now())
   if (!erlaubt.ok) return { art: 'nicht-verfuegbar', grund: 'limit' }
 
   const adresse = new URL(API)
@@ -283,14 +294,14 @@ async function suchen(
     })
     const uebrig = Number(antwort.headers.get('x-ratelimit-remaining'))
     if (antwort.headers.get('x-ratelimit-remaining') !== null && Number.isFinite(uebrig) && uebrig <= 1) {
-      pausiertBis = Date.now() + PAUSE_MS
+      z.pausiertBis = Date.now() + PAUSE_MS
     }
     if (antwort.status === 403 || antwort.status === 429) {
-      pausiertBis = Date.now() + PAUSE_MS
+      z.pausiertBis = Date.now() + PAUSE_MS
       return { art: 'nicht-verfuegbar', grund: 'limit' }
     }
     if (antwort.status === 401) {
-      pausiertBis = Date.now() + PAUSE_MS
+      z.pausiertBis = Date.now() + PAUSE_MS
       return { art: 'nicht-verfuegbar', grund: 'fehler' }
     }
     if (!antwort.ok) return { art: 'nicht-verfuegbar', grund: 'fehler' }
@@ -332,6 +343,7 @@ async function ortsfotoLaden(
   optionen: OrtsfotoOptionen,
   schluesselDerAnwendung: string,
 ): Promise<OrtsfotoErgebnis> {
+  const { speicher, jeClient } = zustandHolen()
   const schluessel = `${place}:${country}`
   const jetzt = Date.now()
   const vorhanden = speicher.get(schluessel)
@@ -373,8 +385,9 @@ async function ortsfotoLaden(
  * Meldebudget geschieht nichts (ein späterer Aufruf versucht es erneut, höchstens dreimal je Foto).
  */
 function fotoMelden(foto: UnsplashFoto, schluessel: string): void {
-  const meldung = meldungen.get(foto)
-  if (!meldung || meldung.zustand !== 'offen' || pausiertBis > Date.now()) return
+  const z = zustandHolen()
+  const meldung = z.meldungen.get(foto)
+  if (!meldung || meldung.zustand !== 'offen' || z.pausiertBis > Date.now()) return
   meldung.zustand = 'laeuft'
   void (async () => {
     const wiederOeffnen = (zaehlen: boolean) => {
@@ -382,7 +395,7 @@ function fotoMelden(foto: UnsplashFoto, schluessel: string): void {
       meldung.zustand = meldung.versuche >= MAX_MELDEVERSUCHE ? 'aufgegeben' : 'offen'
     }
     try {
-      const erlaubt = await meldeBudget.erlaubt(MELDE_KENNUNG, () => Date.now())
+      const erlaubt = await z.meldeBudget.erlaubt(MELDE_KENNUNG, () => Date.now())
       if (!erlaubt.ok) return wiederOeffnen(false)
       const antwort = await fetch(meldung.adresse, {
         headers: { Authorization: `Client-ID ${schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },
@@ -395,7 +408,7 @@ function fotoMelden(foto: UnsplashFoto, schluessel: string): void {
         meldung.zustand = 'gemeldet'
         return
       }
-      if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) pausiertBis = Date.now() + PAUSE_MS
+      if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) z.pausiertBis = Date.now() + PAUSE_MS
       wiederOeffnen(true)
     } catch {
       wiederOeffnen(true)
