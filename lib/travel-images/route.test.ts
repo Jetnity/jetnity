@@ -2,18 +2,22 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 
 import { GET } from '@/app/api/travel-images/route'
+import { budgetAnschliessen } from './budget'
+import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
 import { unsplashZuruecksetzen } from './unsplash'
 
 const SCHLUESSEL = 'route-test-schluessel-nur-fuer-tests'
 const ALT = { key: process.env.UNSPLASH_ACCESS_KEY, env: process.env.VERCEL_ENV }
 
 beforeEach(() => {
+  budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
   unsplashZuruecksetzen()
   delete process.env.UNSPLASH_ACCESS_KEY
   delete process.env.VERCEL_ENV
 })
 afterEach(() => {
   unsplashZuruecksetzen()
+  budgetAnschliessen(null)
   if (ALT.key === undefined) delete process.env.UNSPLASH_ACCESS_KEY
   else process.env.UNSPLASH_ACCESS_KEY = ALT.key
   if (ALT.env === undefined) delete process.env.VERCEL_ENV

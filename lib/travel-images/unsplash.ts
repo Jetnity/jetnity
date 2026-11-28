@@ -1,10 +1,20 @@
 import 'server-only'
 
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
 import { landName } from '@/lib/country/darstellung'
 import type { Ort } from '@/lib/places/domain'
 import { providerOpsInMemoryCostGuard, providerOpsIstProduction } from '@/lib/provider-ops'
 import { fotoAlt } from '@/lib/travel-images/anzeige'
-import { UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
+import {
+  UNSPLASH_GESAMTBUDGET_JE_STUNDE,
+  UNSPLASH_LIMIT_JE_STUNDE,
+  budgetAnbieterLimit,
+  budgetQuelle,
+  budgetReservieren,
+  lokalesBudgetErzeugen,
+} from '@/lib/travel-images/budget'
+import { MELDEKENNUNG_FORM, UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
 import { ortPlausibel, type Ortsbezug } from '@/lib/travel-images/plausibel'
 
 // Schlanke Anbindung der Unsplash-API für Ortsfotos.
@@ -12,13 +22,19 @@ import { ortPlausibel, type Ortsbezug } from '@/lib/travel-images/plausibel'
 //   · Der Zugangsschlüssel wird nur hier und nur auf dem Server gelesen. Er steht in keinem Rückgabewert,
 //     keiner Fehlermeldung, keinem Protokoll und keiner Adresse (Übergabe nur im Kopf `Authorization`).
 //   · Production bleibt hart aus (wie die übrigen Anbieter); ohne Schlüssel gibt es keinen Aufruf.
-//   · Pro Ort wird höchstens einmal pro Tag gesucht (Zwischenspeicher), und die Aufrufe je Stunde sind
-//     unterhalb des Demo-Limits von 50 begrenzt. Die Antwort des Anbieters (`X-Ratelimit-Remaining`)
-//     hat Vorrang vor dem eigenen Zähler.
+//   · Es gibt genau eine Stelle, die api.unsplash.com aufruft (`apiAnfrage`). Jeder Aufruf, ob Suche, «Download»-Meldung
+//     oder Wiederholung, reserviert vorher einen von höchstens 40 je Stunde bei einem gemeinsamen Speicher (`budget.ts`);
+//     das Demo-Limit des Anbieters (50) gilt je Schlüssel und nicht je Art oder Instanz. Ohne gemeinsamen Speicher
+//     (ausser lokal in `next dev`) bleibt Unsplash aus (fail-closed). Die Header des Anbieters (`X-Ratelimit-*`), 403 und
+//     429 pausieren zusätzlich, auch wenn ein anderer Prozess dasselbe Konto verbraucht.
+//   · Pro Ort wird höchstens einmal pro Tag gesucht (Zwischenspeicher je Instanz).
 //   · Der Ort wird nie aus einer Eingabe des Clients gesucht, sondern aus dem belegten Ort der Datenbank.
 //   · Ein Foto wird nur gezeigt, wenn es zum Ort plausibel ist (`plausibel.ts`).
-//   · Zeigt Jetnity ein Foto, meldet der Server dies einmal an den «Download»-Weg des Anbieters (Pflicht der API-Richtlinien).
-//     Die Adresse dafür bleibt auf dem Server; sie steht in keiner Antwort an den Client.
+//   · «Download»-Meldung (Pflicht der API-Richtlinien, wenn eine Anwendung ein Foto verwendet): Sie wird nicht beim
+//     Ausliefern ausgelöst, sondern erst, wenn der Browser das Foto tatsächlich dargestellt hat (`onLoad`). Der Server
+//     gibt dafür eine signierte Meldekennung mit (`meldung`), nimmt die Meldung über `POST /api/travel-images/verwendet`
+//     entgegen und wartet auf die Antwort des Anbieters (kein Hintergrundauftrag, der in Serverless verloren geht).
+//     Die Adresse der API steht in keiner Antwort an den Client.
 
 const API = 'https://api.unsplash.com/search/photos'
 const API_HOST = 'api.unsplash.com'
@@ -50,13 +66,20 @@ export type OrtLesung = { art: 'ort'; ort: Ort } | { art: 'unbekannt' } | { art:
 
 export type UnsplashUmgebung = Readonly<Record<string, string | undefined>>
 
-export type UnsplashZustand = { aktiv: true; schluessel: string } | { aktiv: false; grund: 'production' | 'ohne-zugang' }
+export type UnsplashZustand =
+  | { aktiv: true; schluessel: string }
+  | { aktiv: false; grund: 'production' | 'ohne-zugang' | 'ohne-gemeinsames-budget' }
 
-/** Production hart aus; ohne Schlüssel kein Aufruf. Der Schlüssel verlässt diese Datei nicht. */
+/**
+ * Production hart aus; ohne Schlüssel kein Aufruf; ohne gemeinsamen Speicher für das Stundenbudget (ausser lokal in
+ * `next dev`) ebenfalls keiner. Der Schlüssel verlässt diese Datei nicht.
+ */
 export function unsplashZustand(umgebung: UnsplashUmgebung = process.env): UnsplashZustand {
   if (providerOpsIstProduction(umgebung.VERCEL_ENV)) return { aktiv: false, grund: 'production' }
   const schluessel = umgebung.UNSPLASH_ACCESS_KEY?.trim()
-  return schluessel ? { aktiv: true, schluessel } : { aktiv: false, grund: 'ohne-zugang' }
+  if (!schluessel) return { aktiv: false, grund: 'ohne-zugang' }
+  if (!budgetQuelle(umgebung)) return { aktiv: false, grund: 'ohne-gemeinsames-budget' }
+  return { aktiv: true, schluessel }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -100,7 +123,13 @@ function zahl(wert: unknown): number {
  * Verlangt: gültige Kennung, Bildadresse auf dem Unsplash-CDN, Fotograf (die Nennung ist Pflicht),
  * Querformat mit mindestens 1600 px Breite, keine bezahlte Platzierung, Plausibilität zum Ort.
  */
-export function unsplashFotoAus(roh: unknown, bezug: Ortsbezug, anzeige: { name: string; land: string }): UnsplashFoto | null {
+export function unsplashFotoAus(
+  roh: unknown,
+  bezug: Ortsbezug,
+  anzeige: { name: string; land: string },
+  /** Zugangsschlüssel nur als Signaturschlüssel der Meldekennung; ohne ihn trägt das Foto keine Kennung. */
+  signaturschluessel?: string,
+): UnsplashFoto | null {
   if (!roh || typeof roh !== 'object') return null
   const v = roh as Record<string, unknown>
   const id = typeof v.id === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(v.id) ? v.id : null
@@ -148,22 +177,28 @@ export function unsplashFotoAus(roh: unknown, bezug: Ortsbezug, anzeige: { name:
     plattformUrl: mitUtm('https://unsplash.com/'),
     lizenzUrl: UNSPLASH_LIZENZ_URL,
   }
-  const meldung = meldeAdresse(id, (v.links as Record<string, unknown> | undefined)?.download_location)
-  if (meldung) zustandHolen().meldungen.set(foto, { adresse: meldung, zustand: 'offen', versuche: 0 })
-  return foto
+  const adresse = meldeAdresse(id, (v.links as Record<string, unknown> | undefined)?.download_location)
+  const meldung = adresse && signaturschluessel ? meldekennungErzeugen(signaturschluessel, id, new URL(adresse).search) : null
+  return meldung ? { ...foto, meldung } : foto
 }
 
 // ---------------------------------------------------------------------------------------------
-// «Download»-Meldung: Zeigt Jetnity ein Unsplash-Foto, ruft der Server einmal die Meldeadresse des Fotos auf
-// (`links.download_location`, mit demselben Zugangskopf wie die Suche). Die Adresse hängt nur an der Foto-Instanz
-// (WeakMap) und steht damit weder im Foto-Wert noch in einer Antwort an den Client. Sie wird vor Gebrauch streng geprüft
-// (Host, Pfad mit der Foto-Kennung, nur einfache Suchparameter), damit eine manipulierte Antwort keinen anderen
-// Aufruf auslösen kann. Die Meldung läuft im Hintergrund, blockiert nie die Anzeige und wird höchstens dreimal versucht.
+// «Download»-Meldung (API-Richtlinien: «When your application performs something similar to a download … you must send
+// a request to the download endpoint»). Auslöser ist nicht die Suche und nicht das Ausliefern eines Fotos, sondern die
+// tatsächliche Darstellung im Browser: Erst wenn das Bild geladen und sichtbar ist, meldet der Browser dies einmal je
+// Foto und Sitzung an `POST /api/travel-images/verwendet`. Ein verworfenes, nie geladenes oder fehlerhaft geladenes Foto
+// wird nie gemeldet. Der Server prüft eine signierte Meldekennung (HMAC-SHA-256 mit dem Zugangsschlüssel als Schlüssel,
+// Frist 72 Stunden), baut die Adresse selbst zusammen und ruft sie über `apiAnfrage` auf (gemeinsames Stundenbudget).
+// Er wartet die Antwort ab, statt sie im Hintergrund laufen zu lassen. So ist die Meldung auch dann nicht verloren, wenn
+// eine andere Serverinstanz als die der Seite sie entgegennimmt.
 // ---------------------------------------------------------------------------------------------
 
-type Meldung = { adresse: string; zustand: 'offen' | 'laeuft' | 'gemeldet' | 'aufgegeben'; versuche: number }
-const MAX_MELDEVERSUCHE = 3
+const MELDUNG_VERSION = 'jetnity.unsplash.verwendet.v1'
+const MELDUNG_GUELTIG_MS = 72 * STUNDE_MS
 const MELDUNG_ZEITLIMIT_MS = 4000
+const MAX_MELDEVERSUCHE = 3
+const MELDEPAUSE_MS = 10 * 60 * 1000
+const FOTO_ID = /^[A-Za-z0-9_-]{6,40}$/
 
 /** Die geprüfte Meldeadresse zu einem Foto oder `null`. Nichts ausser Foto-Kennung und einfachen Parametern wird übernommen. */
 function meldeAdresse(id: string, roh: unknown): string | null {
@@ -179,6 +214,36 @@ function meldeAdresse(id: string, roh: unknown): string | null {
       ausgabe.searchParams.set(name, wert)
     }
     return ausgabe.href
+  } catch {
+    return null
+  }
+}
+
+function signatur(schluessel: string, nutzlast: string): string {
+  const abgeleitet = createHmac('sha256', schluessel).update(MELDUNG_VERSION, 'utf8').digest()
+  return createHmac('sha256', abgeleitet).update(nutzlast, 'utf8').digest('base64url')
+}
+
+function meldekennungErzeugen(schluessel: string, id: string, suche: string): string {
+  const nutzlast = Buffer.from(JSON.stringify([id, suche, Date.now() + MELDUNG_GUELTIG_MS]), 'utf8').toString('base64url')
+  return `${nutzlast}.${signatur(schluessel, nutzlast)}`
+}
+
+/** Foto-Kennung und Meldeadresse aus einer Meldekennung, sonst `null` (Form, Signatur, Frist und Adresse werden geprüft). */
+function meldekennungLesen(schluessel: string, roh: unknown): { id: string; adresse: string } | null {
+  if (typeof roh !== 'string' || !MELDEKENNUNG_FORM.test(roh)) return null
+  const [nutzlast = '', gegeben = ''] = roh.split('.')
+  const erwartet = signatur(schluessel, nutzlast)
+  const a = Buffer.from(gegeben)
+  const b = Buffer.from(erwartet)
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  try {
+    const [id, suche, bis] = JSON.parse(Buffer.from(nutzlast, 'base64url').toString('utf8')) as [unknown, unknown, unknown]
+    if (typeof id !== 'string' || !FOTO_ID.test(id) || typeof suche !== 'string' || typeof bis !== 'number') return null
+    const jetzt = Date.now()
+    if (!Number.isFinite(bis) || bis < jetzt || bis > jetzt + MELDUNG_GUELTIG_MS + STUNDE_MS) return null
+    const adresse = meldeAdresse(id, `https://${API_HOST}/photos/${id}/download${suche}`)
+    return adresse ? { id, adresse } : null
   } catch {
     return null
   }
@@ -203,32 +268,34 @@ export function ortsbezug(ort: Ort): { bezug: Ortsbezug; suche: string; anzeige:
 // Aufruf, Zwischenspeicher, Begrenzung
 // ---------------------------------------------------------------------------------------------
 
-const BUDGET_KENNUNG = 'unsplash:search'
-const MELDE_KENNUNG = 'unsplash:download'
+type Meldestand = { gemeldet: boolean; versuche: number; naechster: number }
 
 type Zustand = {
   pausiertBis: number
   speicher: Map<string, { bis: number; wert: Promise<OrtsfotoErgebnis> }>
-  meldungen: WeakMap<UnsplashFoto, Meldung>
-  stundenBudget: ReturnType<typeof providerOpsInMemoryCostGuard>
+  /** Je Foto-Kennung: ob die Verwendung gemeldet ist und wie oft es versucht wurde (höchstens dreimal, mit Pause dazwischen). */
+  meldestand: Map<string, Meldestand>
+  laufendeMeldungen: Map<string, Promise<VerwendungsErgebnis>>
+  /** Nur für `next dev`: Zähler im Prozess. Er ersetzt nie den gemeinsamen Speicher (`budget.ts`). */
+  lokalesBudget: ReturnType<typeof lokalesBudgetErzeugen>
   jeClient: ReturnType<typeof providerOpsInMemoryCostGuard>
-  meldeBudget: ReturnType<typeof providerOpsInMemoryCostGuard>
+  verwendetJeClient: ReturnType<typeof providerOpsInMemoryCostGuard>
 }
 
-// Zwischenspeicher, Pause und Budgets hängen an `globalThis`, nicht an der Moduldatei: Next.js baut Seiten und
-// Route-Handler als getrennte Einstiege und lädt diese Datei dann mehrfach. Mit eigenem Zustand je Einstieg hätte jeder
-// seinen eigenen Zwischenspeicher und seine eigenen 40 Suchen je Stunde, und das Demo-Limit des Anbieters (50 je Stunde)
-// wäre nicht mehr gedeckt. Der Schlüssel `Symbol.for` ist in allen Instanzen derselbe.
+// Zwischenspeicher, Pause und Zähler hängen an `globalThis`, nicht an der Moduldatei: Next.js baut Seiten und
+// Route-Handler als getrennte Einstiege und lädt diese Datei dann mehrfach. Der Schlüssel `Symbol.for` ist in allen
+// Kopien derselbe. Das ersetzt den gemeinsamen Speicher über Instanzen hinweg nicht; dafür ist `budget.ts` da.
 const ZUSTAND_SCHLUESSEL = Symbol.for('jetnity.travel-images.unsplash')
 
 function zustandErzeugen(): Zustand {
   return {
     pausiertBis: 0,
     speicher: new Map(),
-    meldungen: new WeakMap(),
-    stundenBudget: providerOpsInMemoryCostGuard({ fensterMs: STUNDE_MS, anfragenJeFenster: 40, tagMs: TAG_MS, anfragenJeTag: 400 }),
+    meldestand: new Map(),
+    laufendeMeldungen: new Map(),
+    lokalesBudget: lokalesBudgetErzeugen(),
     jeClient: providerOpsInMemoryCostGuard({ fensterMs: 10 * 60 * 1000, anfragenJeFenster: 24, tagMs: TAG_MS, anfragenJeTag: 120 }),
-    meldeBudget: providerOpsInMemoryCostGuard({ fensterMs: STUNDE_MS, anfragenJeFenster: 60, tagMs: TAG_MS, anfragenJeTag: 600 }),
+    verwendetJeClient: providerOpsInMemoryCostGuard({ fensterMs: 10 * 60 * 1000, anfragenJeFenster: 40, tagMs: TAG_MS, anfragenJeTag: 400 }),
   }
 }
 
@@ -237,14 +304,16 @@ function zustandHolen(): Zustand {
   return (halter[ZUSTAND_SCHLUESSEL] ??= zustandErzeugen())
 }
 
-/** Nur für Tests: leert Zwischenspeicher, Pause und Zähler. */
+/** Nur für Tests: leert Zwischenspeicher, Pause und Zähler dieser Instanz (den gemeinsamen Speicher nie). */
 export function unsplashZuruecksetzen(): void {
   const z = zustandHolen()
   z.speicher.clear()
+  z.meldestand.clear()
+  z.laufendeMeldungen.clear()
   z.pausiertBis = 0
-  z.stundenBudget.leeren()
+  z.lokalesBudget.leeren()
   z.jeClient.leeren()
-  z.meldeBudget.leeren()
+  z.verwendetJeClient.leeren()
 }
 
 async function antwortLesen(antwort: Response): Promise<unknown> {
@@ -266,18 +335,67 @@ async function antwortLesen(antwort: Response): Promise<unknown> {
   return JSON.parse(Buffer.concat(teile).toString('utf8'))
 }
 
+type Zugang = { schluessel: string; umgebung: UnsplashUmgebung }
+
+type ApiErgebnis =
+  | { art: 'antwort'; antwort: Response }
+  /** Pause des Anbieters oder kein Budget: es ging kein Aufruf hinaus. */
+  | { art: 'gesperrt' }
+  | { art: 'netz' }
+
+function pausieren(z: Zustand): void {
+  z.pausiertBis = Date.now() + PAUSE_MS
+  void budgetAnbieterLimit(PAUSE_MS / 1000)
+}
+
+/**
+ * Wertet die Zählung des Anbieters aus. Der Anbieter kennt den Verbrauch über alle Instanzen und Prozesse, die denselben
+ * Schlüssel nutzen: Bleiben ihm weniger Aufrufe, als dem Sicherheitsabstand zu seinem Limit entspricht, pausiert diese
+ * Instanz, auch wenn der eigene Zähler noch Platz sähe.
+ */
+function anbieterStandAuswerten(z: Zustand, antwort: Response): void {
+  if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) return pausieren(z)
+  const rest = antwort.headers.get('x-ratelimit-remaining')
+  if (rest === null || rest.trim() === '') return
+  const uebrig = Number(rest)
+  if (!Number.isFinite(uebrig)) return
+  const grenze = Number(antwort.headers.get('x-ratelimit-limit'))
+  const limit = Number.isFinite(grenze) && grenze > 0 ? grenze : UNSPLASH_LIMIT_JE_STUNDE
+  const reserve = Math.max(1, limit - UNSPLASH_GESAMTBUDGET_JE_STUNDE)
+  if (uebrig <= reserve) pausieren(z)
+}
+
+/**
+ * Der einzige Aufruf von api.unsplash.com in dieser Anwendung. Reihenfolge: Pause des Anbieters, Reservierung beim
+ * gemeinsamen Stundenbudget (fail-closed), Aufruf mit Schlüssel nur im Kopf, Auswertung der Header. Auch jede
+ * Wiederholung geht hier durch und kostet eine Reservierung.
+ */
+async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: number): Promise<ApiErgebnis> {
+  const z = zustandHolen()
+  if (z.pausiertBis > Date.now()) return { art: 'gesperrt' }
+  const urteil = await budgetReservieren(z.lokalesBudget, zugang.umgebung)
+  if (!urteil.ok) return { art: 'gesperrt' }
+  if (z.pausiertBis > Date.now()) return { art: 'gesperrt' }
+  try {
+    const antwort = await fetch(adresse, {
+      headers: { Authorization: `Client-ID ${zugang.schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(zeitlimitMs),
+    })
+    anbieterStandAuswerten(z, antwort)
+    return { art: 'antwort', antwort }
+  } catch {
+    return { art: 'netz' }
+  }
+}
+
 async function suchen(
   suche: string,
   bezug: Ortsbezug,
   anzeige: { name: string; land: string },
-  schluessel: string,
+  zugang: Zugang,
 ): Promise<OrtsfotoErgebnis> {
-  const z = zustandHolen()
-  const jetzt = Date.now()
-  if (z.pausiertBis > jetzt) return { art: 'nicht-verfuegbar', grund: 'limit' }
-  const erlaubt = await z.stundenBudget.erlaubt(BUDGET_KENNUNG, () => Date.now())
-  if (!erlaubt.ok) return { art: 'nicht-verfuegbar', grund: 'limit' }
-
   const adresse = new URL(API)
   adresse.searchParams.set('query', suche)
   adresse.searchParams.set('per_page', String(ANZAHL_TREFFER))
@@ -285,31 +403,18 @@ async function suchen(
   adresse.searchParams.set('content_filter', 'high')
   adresse.searchParams.set('order_by', 'relevant')
 
+  const ergebnis = await apiAnfrage(adresse, zugang, ZEITLIMIT_MS)
+  if (ergebnis.art === 'gesperrt') return { art: 'nicht-verfuegbar', grund: 'limit' }
+  if (ergebnis.art === 'netz') return { art: 'nicht-verfuegbar', grund: 'fehler' }
+  const { antwort } = ergebnis
+  if (antwort.status === 403 || antwort.status === 429) return { art: 'nicht-verfuegbar', grund: 'limit' }
+  if (!antwort.ok) return { art: 'nicht-verfuegbar', grund: 'fehler' }
   try {
-    const antwort = await fetch(adresse, {
-      headers: { Authorization: `Client-ID ${schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },
-      cache: 'no-store',
-      redirect: 'error',
-      signal: AbortSignal.timeout(ZEITLIMIT_MS),
-    })
-    const uebrig = Number(antwort.headers.get('x-ratelimit-remaining'))
-    if (antwort.headers.get('x-ratelimit-remaining') !== null && Number.isFinite(uebrig) && uebrig <= 1) {
-      z.pausiertBis = Date.now() + PAUSE_MS
-    }
-    if (antwort.status === 403 || antwort.status === 429) {
-      z.pausiertBis = Date.now() + PAUSE_MS
-      return { art: 'nicht-verfuegbar', grund: 'limit' }
-    }
-    if (antwort.status === 401) {
-      z.pausiertBis = Date.now() + PAUSE_MS
-      return { art: 'nicht-verfuegbar', grund: 'fehler' }
-    }
-    if (!antwort.ok) return { art: 'nicht-verfuegbar', grund: 'fehler' }
     const daten = (await antwortLesen(antwort)) as { results?: unknown }
     if (!Array.isArray(daten.results)) return { art: 'nicht-verfuegbar', grund: 'fehler' }
     const fotos: UnsplashFoto[] = []
     for (const treffer of daten.results.slice(0, ANZAHL_TREFFER)) {
-      const foto = unsplashFotoAus(treffer, bezug, anzeige)
+      const foto = unsplashFotoAus(treffer, bezug, anzeige, zugang.schluessel)
       if (foto) fotos.push(foto)
       if (fotos.length >= MAX_FOTOS_JE_ORT) break
     }
@@ -341,7 +446,7 @@ async function ortsfotoLaden(
   place: string,
   country: string,
   optionen: OrtsfotoOptionen,
-  schluesselDerAnwendung: string,
+  zugang: Zugang,
 ): Promise<OrtsfotoErgebnis> {
   const { speicher, jeClient } = zustandHolen()
   const schluessel = `${place}:${country}`
@@ -367,7 +472,7 @@ async function ortsfotoLaden(
       if (lesung.art === 'unbekannt') return { art: 'kein-foto' }
       const bezug = ortsbezug(lesung.ort)
       if (!bezug) return { art: 'kein-foto' }
-      return await suchen(bezug.suche, bezug.bezug, bezug.anzeige, schluesselDerAnwendung)
+      return await suchen(bezug.suche, bezug.bezug, bezug.anzeige, zugang)
     } catch {
       return { art: 'nicht-verfuegbar', grund: 'fehler' }
     }
@@ -380,56 +485,86 @@ async function ortsfotoLaden(
 }
 
 /**
- * Meldet ein gezeigtes Foto einmal an den «Download»-Weg des Anbieters. Läuft im Hintergrund, wirft nie und wartet nie.
- * Ohne geprüfte Meldeadresse, nach erfolgter Meldung, während einer Pause des Anbieters oder bei erschöpftem
- * Meldebudget geschieht nichts (ein späterer Aufruf versucht es erneut, höchstens dreimal je Foto).
- */
-function fotoMelden(foto: UnsplashFoto, schluessel: string): void {
-  const z = zustandHolen()
-  const meldung = z.meldungen.get(foto)
-  if (!meldung || meldung.zustand !== 'offen' || z.pausiertBis > Date.now()) return
-  meldung.zustand = 'laeuft'
-  void (async () => {
-    const wiederOeffnen = (zaehlen: boolean) => {
-      if (zaehlen) meldung.versuche += 1
-      meldung.zustand = meldung.versuche >= MAX_MELDEVERSUCHE ? 'aufgegeben' : 'offen'
-    }
-    try {
-      const erlaubt = await z.meldeBudget.erlaubt(MELDE_KENNUNG, () => Date.now())
-      if (!erlaubt.ok) return wiederOeffnen(false)
-      const antwort = await fetch(meldung.adresse, {
-        headers: { Authorization: `Client-ID ${schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },
-        cache: 'no-store',
-        redirect: 'error',
-        signal: AbortSignal.timeout(MELDUNG_ZEITLIMIT_MS),
-      })
-      await antwort.body?.cancel().catch(() => undefined)
-      if (antwort.ok) {
-        meldung.zustand = 'gemeldet'
-        return
-      }
-      if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) z.pausiertBis = Date.now() + PAUSE_MS
-      wiederOeffnen(true)
-    } catch {
-      wiederOeffnen(true)
-    }
-  })()
-}
-
-/**
  * Ein belegtes Ortsfoto von Unsplash oder der Grund, warum es keines gibt.
- * Reihenfolge: Zwischenspeicher (24 h pro Ort) → Zustand → Begrenzung je Client → belegter Ort → Suche.
- * Ein ausgeliefertes Foto wird zudem einmal im Hintergrund an Unsplash gemeldet («Download»).
+ * Reihenfolge: Zustand (inkl. gemeinsames Budget) → Zwischenspeicher (24 h pro Ort) → Begrenzung je Client → belegter Ort → Suche.
+ * Die Auslieferung meldet nichts an Unsplash; die «Download»-Meldung folgt erst bei tatsächlicher Darstellung.
  */
 export async function unsplashOrtsfoto(place: string, country: string, optionen: OrtsfotoOptionen): Promise<OrtsfotoErgebnis> {
   if (!/^geonames:[1-9]\d{0,8}$/.test(place) || !/^[A-Z]{2}$/.test(country)) return { art: 'kein-foto' }
-  const zustand = unsplashZustand(optionen.umgebung)
+  const umgebung = optionen.umgebung ?? process.env
+  const zustand = unsplashZustand(umgebung)
   if (!zustand.aktiv) return { art: 'nicht-verfuegbar', grund: 'aus' }
 
-  const ergebnis = await ortsfotoLaden(place, country, optionen, zustand.schluessel)
+  const ergebnis = await ortsfotoLaden(place, country, optionen, { schluessel: zustand.schluessel, umgebung })
   if (ergebnis.art !== 'foto') return ergebnis
   const nr = Number.isInteger(optionen.nr) && optionen.nr! > 0 ? optionen.nr! : 0
   const foto = nr > 0 ? (ergebnis.weitere[nr - 1] ?? ergebnis.foto) : ergebnis.foto
-  fotoMelden(foto, zustand.schluessel)
   return { art: 'foto', foto, weitere: [] }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Verwendung eines dargestellten Fotos melden
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * `gemeldet`: der Anbieter hat die Meldung angenommen; `bereits`: diese Instanz hat dieses Foto schon gemeldet;
+ * `zurueckgestellt`: heute nicht gemeldet (Budget, Pause, Fehler, Begrenzung), ein späterer Besuch versucht es erneut;
+ * `aus`: Unsplash ist hier nicht aktiv; `ungueltig`: die Meldekennung ist falsch, abgelaufen oder gehört nicht zu diesem Schlüssel.
+ */
+export type VerwendungsErgebnis = 'gemeldet' | 'bereits' | 'zurueckgestellt' | 'aus' | 'ungueltig'
+
+async function verwendungSenden(z: Zustand, id: string, adresse: string, zugang: Zugang): Promise<VerwendungsErgebnis> {
+  const stand = z.meldestand.get(id) ?? { gemeldet: false, versuche: 0, naechster: 0 }
+  if (stand.gemeldet) return 'bereits'
+  if (stand.versuche >= MAX_MELDEVERSUCHE || stand.naechster > Date.now()) return 'zurueckgestellt'
+  if (z.meldestand.size >= MAX_EINTRAEGE && !z.meldestand.has(id)) z.meldestand.delete(z.meldestand.keys().next().value!)
+  z.meldestand.set(id, stand)
+
+  const ergebnis = await apiAnfrage(adresse, zugang, MELDUNG_ZEITLIMIT_MS)
+  if (ergebnis.art === 'gesperrt') return 'zurueckgestellt'
+  stand.versuche += 1
+  stand.naechster = Date.now() + MELDEPAUSE_MS
+  if (ergebnis.art === 'netz') return 'zurueckgestellt'
+  await ergebnis.antwort.body?.cancel().catch(() => undefined)
+  if (!ergebnis.antwort.ok) return 'zurueckgestellt'
+  stand.gemeldet = true
+  return 'gemeldet'
+}
+
+/**
+ * Meldet an Unsplash, dass ein Foto tatsächlich dargestellt wird («Download»). Die Meldekennung kommt vom Browser, wird
+ * aber vollständig geprüft; eine gefälschte oder abgelaufene löst nichts aus. Dasselbe Foto wird je Instanz höchstens
+ * einmal gemeldet, gleichzeitige Meldungen teilen sich einen Aufruf, und jeder Aufruf kostet eine Reservierung beim
+ * gemeinsamen Stundenbudget. Der Aufruf wartet auf die Antwort des Anbieters (höchstens vier Sekunden).
+ */
+export async function unsplashVerwendungMelden(
+  meldekennung: unknown,
+  optionen: { client?: string; umgebung?: UnsplashUmgebung } = {},
+): Promise<VerwendungsErgebnis> {
+  const umgebung = optionen.umgebung ?? process.env
+  const zustand = unsplashZustand(umgebung)
+  if (!zustand.aktiv) return 'aus'
+  const gelesen = meldekennungLesen(zustand.schluessel, meldekennung)
+  if (!gelesen) return 'ungueltig'
+
+  const z = zustandHolen()
+  if (z.meldestand.get(gelesen.id)?.gemeldet) return 'bereits'
+  const laufend = z.laufendeMeldungen.get(gelesen.id)
+  if (laufend) return laufend
+
+  const arbeit = (async (): Promise<VerwendungsErgebnis> => {
+    try {
+      if (optionen.client !== undefined) {
+        const erlaubt = await z.verwendetJeClient.erlaubt(optionen.client, () => Date.now())
+        if (!erlaubt.ok) return 'zurueckgestellt'
+      }
+      return await verwendungSenden(z, gelesen.id, gelesen.adresse, { schluessel: zustand.schluessel, umgebung })
+    } catch {
+      return 'zurueckgestellt'
+    } finally {
+      z.laufendeMeldungen.delete(gelesen.id)
+    }
+  })()
+  z.laufendeMeldungen.set(gelesen.id, arbeit)
+  return arbeit
 }

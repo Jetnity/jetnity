@@ -24,7 +24,16 @@ export type UnsplashFoto = {
   fotoUrl: string
   plattformUrl: string
   lizenzUrl: string
+  /**
+   * Signierte Meldekennung für die «Download»-Meldung an Unsplash (siehe `unsplash.ts`). Sie enthält nur die Foto-Kennung,
+   * den öffentlichen Parameter `ixid` und eine Frist, dazu eine Signatur; weder die Adresse der API noch den Zugangsschlüssel.
+   * Ohne sie bleibt das Foto anzeigbar, es wird nur nicht gemeldet.
+   */
+  meldung?: string
 }
+
+/** Form der Meldekennung: zwei Teile in Base64url (Nutzlast und HMAC-SHA-256). */
+export const MELDEKENNUNG_FORM = /^[A-Za-z0-9_-]{16,900}\.[A-Za-z0-9_-]{43}$/
 
 export type Fotogroesse = 'gross' | 'klein'
 
@@ -70,5 +79,6 @@ export function fotoAusAntwort(roh: unknown): UnsplashFoto | null {
   const alt = zeichenkette(v.alt, 300)
   const fotograf = zeichenkette(v.fotograf, 120)
   if (!src || !srcKlein || !fotografUrl || !fotoUrl || !plattformUrl || !lizenzUrl || !alt || !fotograf) return null
-  return { quelle: 'unsplash', src, srcKlein, alt, fotograf, fotografUrl, fotoUrl, plattformUrl, lizenzUrl }
+  const meldung = typeof v.meldung === 'string' && MELDEKENNUNG_FORM.test(v.meldung) ? v.meldung : undefined
+  return { quelle: 'unsplash', src, srcKlein, alt, fotograf, fotografUrl, fotoUrl, plattformUrl, lizenzUrl, ...(meldung ? { meldung } : {}) }
 }

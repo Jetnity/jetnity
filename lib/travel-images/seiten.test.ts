@@ -6,6 +6,8 @@ import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
 import type { Ort } from '@/lib/places/domain'
 import { HERO_ZIEL_ID } from '@/lib/seo/startseitenbild'
+import { budgetAnschliessen } from './budget'
+import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
 import { SEITENORTE, seitenfotos } from './seiten'
 import { unsplashZuruecksetzen, type OrtLesung } from './unsplash'
 
@@ -68,8 +70,14 @@ function netzMocken(t: TestContext, antwort: (adresse: URL) => Response | Promis
 const lesen = async (): Promise<OrtLesung> => ({ art: 'ort', ort: baliOrt })
 const dynamisch = async () => undefined
 
-beforeEach(() => unsplashZuruecksetzen())
-afterEach(() => unsplashZuruecksetzen())
+beforeEach(() => {
+  budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
+  unsplashZuruecksetzen()
+})
+afterEach(() => {
+  unsplashZuruecksetzen()
+  budgetAnschliessen(null)
+})
 
 test('SEITENORTE deckt genau die Orte der Reiseideen ab, mit dem richtigen Land, und enthält den Ort des Heroes', () => {
   assert.equal(Object.keys(SEITENORTE).length, INSPIRATION_ZIELE.length)
@@ -145,7 +153,12 @@ test('Server-Aufrufe verbrauchen kein Kontingent eines Besuchers und der Schlüs
   assert.equal(fotos.size, 1)
   const roh = JSON.stringify([...fotos.entries()])
   assert.ok(!roh.includes(SCHLUESSEL))
-  assert.doesNotMatch(roh, /\/download|api\.unsplash\.com|links/i, 'die Adresse der Download-Meldung bleibt auf dem Server')
+  assert.doesNotMatch(roh, /\/download|api\.unsplash\.com/i, 'die Adresse der Download-Meldung bleibt auf dem Server')
+  const meldung = fotos.get('hero')?.meldung
+  assert.ok(meldung, 'jedes Foto trägt eine signierte Meldekennung statt einer Adresse')
+  const nutzlast = Buffer.from(meldung.split('.')[0]!, 'base64url').toString('utf8')
+  assert.doesNotMatch(nutzlast, /api\.unsplash\.com|download_location|https?:/i)
+  assert.ok(!nutzlast.includes(SCHLUESSEL), 'weder im Klartext noch als Teil der Kennung')
 })
 
 test('die Datei ist server-only und nimmt den Schlüssel nie in den Client', () => {

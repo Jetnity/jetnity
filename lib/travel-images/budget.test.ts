@@ -1,0 +1,311 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, test, type TestContext } from 'node:test'
+
+import { budgetAnschliessen, budgetQuelle, type GemeinsamesBudget } from './budget'
+import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
+import {
+  unsplashOrtsfoto,
+  unsplashVerwendungMelden,
+  unsplashZuruecksetzen,
+  unsplashZustand,
+  type OrtLesung,
+  type OrtsfotoOptionen,
+} from './unsplash'
+import { SCHLUESSEL, antwort, netzMocken, treffer, zermattOrt } from './unsplash-testhilfen'
+
+// Gemeinsames Stundenbudget für jeden Aufruf von api.unsplash.com (Suche, Meldung, Wiederholung): Die Tests prüfen den
+// Vertrag zum Speicher mit einem Doppelgänger. Sie sind KEIN Nachweis, dass im Betrieb ein gemeinsamer, atomarer
+// Speicher angeschlossen ist; ohne ihn bleibt Unsplash aus (letzter Test und `budget.ts`).
+
+const MIT_SCHLUESSEL = { UNSPLASH_ACCESS_KEY: SCHLUESSEL, VERCEL_ENV: 'preview' }
+const INSTANZ = Symbol.for('jetnity.travel-images.unsplash')
+const MELDEADRESSE = (id: string) => `https://api.unsplash.com/photos/${id}/download?ixid=ixid-${id}`
+
+let lesung: OrtLesung
+function optionen(zusatz: Partial<OrtsfotoOptionen> = {}): OrtsfotoOptionen {
+  return { lesen: async () => lesung, client: undefined, umgebung: MIT_SCHLUESSEL, ...zusatz }
+}
+function ort(i: number): string {
+  const id = `geonames:${7000000 + i}`
+  lesung = { art: 'ort', ort: { ...zermattOrt, id } }
+  return id
+}
+function suchtreffer(i = 0): Record<string, unknown> {
+  const id = `Foto${String(i).padStart(4, '0')}`
+  return treffer({ id, description: 'Matterhorn above Zermatt', links: { download_location: MELDEADRESSE(id) } })
+}
+
+/** Führt `arbeit` als eigene «Instanz» aus: eigener Zwischenspeicher, eigene Pause, aber derselbe gemeinsame Port. */
+async function alsInstanz<T>(instanzen: Map<number, unknown>, nr: number, arbeit: () => Promise<T>): Promise<T> {
+  const halter = globalThis as unknown as Record<symbol, unknown>
+  const davor = halter[INSTANZ]
+  halter[INSTANZ] = instanzen.get(nr)
+  try {
+    return await arbeit()
+  } finally {
+    instanzen.set(nr, halter[INSTANZ])
+    halter[INSTANZ] = davor
+  }
+}
+
+beforeEach(() => {
+  unsplashZuruecksetzen()
+  lesung = { art: 'ort', ort: zermattOrt }
+})
+afterEach(() => {
+  budgetAnschliessen(null)
+  unsplashZuruecksetzen()
+})
+
+function meldekennungVon(foto: { meldung?: string }): string {
+  assert.ok(foto.meldung, 'das Foto trägt eine Meldekennung')
+  return foto.meldung
+}
+
+test('Parallelität: 120 gleichzeitige Suchen nach verschiedenen Orten ergeben höchstens 40 Aufrufe, auch bei langsamem Speicher', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger({ verzoegerungMs: 3 })
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => antwort([]))
+  const orte = Array.from({ length: 120 }, (_, i) => `geonames:${7100000 + i}`)
+  const ergebnisse = await Promise.all(
+    orte.map((id, i) =>
+      unsplashOrtsfoto(id, 'CH', optionen({
+        lesen: async () => ({ art: 'ort', ort: { ...zermattOrt, id, name: `Dorf${i}`, sourceName: `Dorf${i}` } }),
+      })),
+    ),
+  )
+  assert.equal(aufrufe.length, 40, 'genau das Gesamtbudget, nie mehr')
+  assert.equal(port.reserviert(), 40, 'jede Reservierung entspricht genau einem Aufruf')
+  assert.equal(ergebnisse.filter((e) => e.art === 'nicht-verfuegbar' && e.grund === 'limit').length, 80)
+  assert.ok(aufrufe.length < 50, 'unter dem Demo-Limit von 50 je Stunde')
+})
+
+test('Mehrere Instanzen: jede hat ihren eigenen Zwischenspeicher, das Budget zählt alle zusammen', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger()
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => antwort([]))
+  const instanzen = new Map<number, unknown>()
+  const ergebnisse: string[] = []
+  for (let i = 0; i < 90; i += 1) {
+    const id = ort(i)
+    const e = await alsInstanz(instanzen, i % 3, () => unsplashOrtsfoto(id, 'CH', optionen()))
+    ergebnisse.push(e.art === 'nicht-verfuegbar' ? e.grund : e.art)
+  }
+  assert.equal(instanzen.size, 3, 'drei getrennte Zustandshalter')
+  assert.equal(aufrufe.length, 40, 'zusammen 40 und nicht 40 je Instanz')
+  assert.equal(port.reserviert(), aufrufe.length)
+  assert.equal(ergebnisse.filter((e) => e === 'limit').length, 50)
+})
+
+test('Mischlast: Suche, Meldung und Wiederholung teilen sich dieselben 40 je Stunde (nicht je Art)', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger()
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, (n, url) => (url.pathname === '/search/photos' ? antwort([suchtreffer(n)]) : new Response('{"url":"https://images.unsplash.com/x"}', { status: 200 })))
+  const kennungen: string[] = []
+  for (let i = 0; i < 20; i += 1) {
+    const e = await unsplashOrtsfoto(ort(i), 'CH', optionen())
+    assert.equal(e.art, 'foto', `Suche ${i}`)
+    if (e.art === 'foto') kennungen.push(meldekennungVon(e.foto))
+  }
+  assert.equal(aufrufe.length, 20, '20 Suchen')
+  for (const kennung of kennungen) assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'gemeldet')
+  assert.equal(aufrufe.length, 40, '20 Suchen und 20 Meldungen sind zusammen 40')
+  assert.equal(port.reserviert(), 40)
+
+  const weitere = await unsplashOrtsfoto(ort(99), 'CH', optionen())
+  assert.deepEqual(weitere, { art: 'nicht-verfuegbar', grund: 'limit' }, 'die 41. Suche geht nicht hinaus')
+  const neu = await unsplashOrtsfoto(ort(0), 'CH', optionen())
+  assert.equal(neu.art, 'foto', 'aus dem Zwischenspeicher, ohne Aufruf')
+  assert.equal(aufrufe.length, 40, 'kein Aufruf über 40')
+})
+
+test('Mischlast: die Meldung verdrängt keine Suche und umgekehrt, wenn das Budget erschöpft ist (beide «zurückgestellt»)', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger({ limit: 2 })
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
+  const erste = await unsplashOrtsfoto(ort(1), 'CH', optionen())
+  assert.equal(erste.art, 'foto')
+  const kennung = erste.art === 'foto' ? meldekennungVon(erste.foto) : ''
+  assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'gemeldet')
+  assert.equal(aufrufe.length, 2)
+  assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'bereits')
+  assert.deepEqual(await unsplashOrtsfoto(ort(2), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 2)
+})
+
+test('Wiederholung: jede Wiederholung eines Fehlschlags kostet eine Reservierung', async (t) => {
+  let jetzt = 4_000_000_000_000
+  t.mock.method(Date, 'now', () => jetzt)
+  const port = gemeinsamesBudgetDoppelgaenger({ limit: 4, uhr: () => jetzt })
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => new Response('boom', { status: 500 }))
+  const id = ort(1)
+  assert.deepEqual(await unsplashOrtsfoto(id, 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'fehler' })
+  jetzt += 6 * 60_000
+  assert.deepEqual(await unsplashOrtsfoto(id, 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'fehler' })
+  jetzt += 6 * 60_000
+  assert.deepEqual(await unsplashOrtsfoto(id, 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'fehler' })
+  jetzt += 6 * 60_000
+  assert.deepEqual(await unsplashOrtsfoto(id, 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'fehler' })
+  jetzt += 6 * 60_000
+  assert.deepEqual(await unsplashOrtsfoto(id, 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' }, 'die fünfte Wiederholung hat kein Budget mehr')
+  assert.equal(aufrufe.length, 4)
+  assert.equal(port.reserviert(), 4, 'Reservierungen und echte Aufrufe stimmen überein')
+})
+
+test('Zurücksetzen: nach Ablauf des Stundenfensters steht das Budget wieder zur Verfügung', async (t) => {
+  let jetzt = 4_100_000_000_000
+  t.mock.method(Date, 'now', () => jetzt)
+  const port = gemeinsamesBudgetDoppelgaenger({ limit: 3, uhr: () => jetzt })
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => antwort([]))
+  for (let i = 0; i < 3; i += 1) await unsplashOrtsfoto(ort(i), 'CH', optionen())
+  assert.deepEqual(await unsplashOrtsfoto(ort(3), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 3)
+  jetzt += 59 * 60_000
+  assert.deepEqual(await unsplashOrtsfoto(ort(4), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' }, 'nach 59 Minuten noch gesperrt')
+  jetzt += 2 * 60_000
+  assert.equal((await unsplashOrtsfoto(ort(5), 'CH', optionen())).art, 'kein-foto', 'nach über einer Stunde wieder frei')
+  assert.equal(aufrufe.length, 4)
+})
+
+test('429 und 403 des Anbieters: Pause in dieser Instanz und Meldung an den gemeinsamen Speicher; eine andere Instanz ruft nicht auf', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger()
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => new Response('Rate Limit Exceeded', { status: 429 }))
+  const instanzen = new Map<number, unknown>()
+  assert.deepEqual(await alsInstanz(instanzen, 0, () => unsplashOrtsfoto(ort(1), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 1)
+  await new Promise((fertig) => setImmediate(fertig))
+  assert.deepEqual(port.anbieterLimits(), [900], 'der Speicher erfährt von der Pause des Anbieters')
+  assert.deepEqual(await alsInstanz(instanzen, 1, () => unsplashOrtsfoto(ort(2), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.deepEqual(await alsInstanz(instanzen, 0, () => unsplashOrtsfoto(ort(3), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 1, 'weder die zweite Instanz noch die erste ruft während der Pause auf')
+})
+
+test('Header des Anbieters: bleibt weniger als der Abstand zum Limit übrig, pausiert die Instanz, auch wenn der eigene Zähler Platz sähe', async (t) => {
+  const faelle: Array<{ kopf: Record<string, string>; pausiert: boolean; wann: string }> = [
+    { kopf: { 'x-ratelimit-limit': '50', 'x-ratelimit-remaining': '11' }, pausiert: false, wann: '11 von 50 übrig: Abstand 10 gewahrt' },
+    { kopf: { 'x-ratelimit-limit': '50', 'x-ratelimit-remaining': '10' }, pausiert: true, wann: '10 von 50 übrig: 40 sind verbraucht' },
+    { kopf: { 'x-ratelimit-remaining': '10' }, pausiert: true, wann: 'ohne Limit-Header gilt das Demo-Limit 50' },
+    { kopf: { 'x-ratelimit-limit': '1000', 'x-ratelimit-remaining': '961' }, pausiert: false, wann: 'höheres Limit: Abstand bleibt «Limit minus 40»' },
+    { kopf: { 'x-ratelimit-limit': '1000', 'x-ratelimit-remaining': '960' }, pausiert: true, wann: '40 verbraucht, auch bei höherem Limit' },
+    { kopf: { 'x-ratelimit-remaining': 'abc' }, pausiert: false, wann: 'unlesbarer Wert wird ignoriert' },
+    { kopf: { 'x-ratelimit-remaining': '' }, pausiert: false, wann: 'leerer Wert wird ignoriert' },
+  ]
+  for (const fall of faelle) {
+    unsplashZuruecksetzen()
+    budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
+    const aufrufe = netzMocken(t, () => antwort([], fall.kopf))
+    await unsplashOrtsfoto(ort(1), 'CH', optionen())
+    const naechste = await unsplashOrtsfoto(ort(2), 'CH', optionen())
+    assert.equal(aufrufe.length, fall.pausiert ? 1 : 2, fall.wann)
+    if (fall.pausiert) assert.deepEqual(naechste, { art: 'nicht-verfuegbar', grund: 'limit' }, fall.wann)
+    t.mock.restoreAll()
+  }
+})
+
+test('Pause nach Ablauf: nach 15 Minuten wird wieder aufgerufen (ein Aufruf als Probe, ebenfalls aus dem Budget)', async (t) => {
+  let jetzt = 4_200_000_000_000
+  t.mock.method(Date, 'now', () => jetzt)
+  const port = gemeinsamesBudgetDoppelgaenger({ uhr: () => jetzt })
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, (n) => (n === 1 ? new Response('x', { status: 403 }) : antwort([])))
+  await unsplashOrtsfoto(ort(1), 'CH', optionen())
+  jetzt += 14 * 60_000
+  await unsplashOrtsfoto(ort(2), 'CH', optionen())
+  assert.equal(aufrufe.length, 1)
+  jetzt += 2 * 60_000
+  await unsplashOrtsfoto(ort(3), 'CH', optionen())
+  assert.equal(aufrufe.length, 2)
+  assert.equal(port.reserviert(), 2)
+})
+
+test('Ausfall des Speichers: Ausnahme, Ablehnung, unlesbare Antwort und Zeitüberschreitung ergeben nie einen Aufruf', async (t) => {
+  const kaputte: Array<[string, GemeinsamesBudget]> = [
+    ['wirft', { reservieren: () => { throw new Error('Datenbank nicht erreichbar') } }],
+    ['lehnt ab', { reservieren: () => Promise.reject(new Error('Verbindung getrennt')) }],
+    ['null', { reservieren: async () => null as never }],
+    ['ohne ok', { reservieren: async () => ({}) as never }],
+    ['ok als Text', { reservieren: async () => ({ ok: 'true' }) as never }],
+    ['nein ohne Frist', { reservieren: async () => ({ ok: false }) as never }],
+    ['Frist negativ', { reservieren: async () => ({ ok: false, retryAfterSec: -5 }) as never }],
+    ['nein', { reservieren: async () => ({ ok: false, retryAfterSec: 30 }) }],
+  ]
+  for (const [name, port] of kaputte) {
+    unsplashZuruecksetzen()
+    budgetAnschliessen(port)
+    const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
+    assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' }, name)
+    assert.equal(aufrufe.length, 0, `${name}: kein Aufruf ohne gültige Reservierung`)
+    t.mock.restoreAll()
+  }
+})
+
+test('Ausfall des Speichers: hängt er, bricht die Reservierung nach zwei Sekunden ab, und es geht nichts hinaus', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  budgetAnschliessen({ reservieren: () => new Promise(() => undefined) })
+  const aufrufe = netzMocken(t, () => antwort([]))
+  const lauf = unsplashOrtsfoto(ort(1), 'CH', optionen())
+  await new Promise((fertig) => setImmediate(fertig))
+  t.mock.timers.tick(2000)
+  assert.deepEqual(await lauf, { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 0)
+})
+
+test('Ausfall des Speichers während der Meldung: nichts geht hinaus, die Meldung bleibt zurückgestellt', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger()
+  budgetAnschliessen(port)
+  netzMocken(t, () => antwort([suchtreffer(1)]))
+  const e = await unsplashOrtsfoto(ort(1), 'CH', optionen())
+  const kennung = e.art === 'foto' ? meldekennungVon(e.foto) : ''
+  budgetAnschliessen({ reservieren: async () => { throw new Error('weg') } })
+  const aufrufe = netzMocken(t, () => new Response('{}', { status: 200 }))
+  assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'zurueckgestellt')
+  assert.equal(aufrufe.length, 0)
+})
+
+test('fail-closed: ohne angeschlossenen gemeinsamen Speicher bleibt Unsplash aus; nur `next dev` darf mit lokalem Zähler arbeiten', async (t) => {
+  budgetAnschliessen(null)
+  const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
+  for (const umgebung of [MIT_SCHLUESSEL, { ...MIT_SCHLUESSEL, NODE_ENV: 'production' }, { ...MIT_SCHLUESSEL, NODE_ENV: 'test' }, { UNSPLASH_ACCESS_KEY: SCHLUESSEL }]) {
+    assert.equal(budgetQuelle(umgebung), null)
+    assert.deepEqual(unsplashZustand(umgebung), { aktiv: false, grund: 'ohne-gemeinsames-budget' })
+    assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen({ umgebung })), { art: 'nicht-verfuegbar', grund: 'aus' })
+  }
+  assert.equal(aufrufe.length, 0)
+  assert.equal(await unsplashVerwendungMelden('x.y', { umgebung: MIT_SCHLUESSEL }), 'aus')
+
+  assert.equal(budgetQuelle({ NODE_ENV: 'development' }), 'lokal')
+  const lokal = { ...MIT_SCHLUESSEL, NODE_ENV: 'development' }
+  for (let i = 0; i < 45; i += 1) await unsplashOrtsfoto(ort(i), 'CH', optionen({ umgebung: lokal }))
+  assert.equal(aufrufe.length, 40, 'auch der lokale Zähler hält 40 ein, gilt aber nur für diesen einen Prozess')
+
+  budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
+  assert.equal(budgetQuelle({ NODE_ENV: 'production' }), 'gemeinsam')
+})
+
+test('Aufbau: api.unsplash.com wird an genau einer Stelle aufgerufen, und sie reserviert zuerst', () => {
+  const quelle = readFileSync(join(process.cwd(), 'lib/travel-images/unsplash.ts'), 'utf8')
+  const aufrufe = [...quelle.matchAll(/\bfetch\s*\(/g)]
+  assert.equal(aufrufe.length, 1, 'ein einziger fetch-Aufruf in der ganzen Anbindung')
+  const funktion = /async function apiAnfrage\([\s\S]*?\n}\n/.exec(quelle)?.[0] ?? ''
+  assert.ok(funktion.includes('await fetch('), 'der Aufruf liegt in `apiAnfrage`')
+  assert.ok(funktion.indexOf('budgetReservieren') > 0 && funktion.indexOf('budgetReservieren') < funktion.indexOf('await fetch('), 'erst reservieren, dann aufrufen')
+  assert.doesNotMatch(quelle, /stundenBudget|meldeBudget|BUDGET_KENNUNG|MELDE_KENNUNG/, 'kein eigener Zähler je Art mehr')
+  for (const datei of ['lib/travel-images/seiten.ts', 'app/api/travel-images/route.ts', 'app/api/travel-images/verwendet/route.ts']) {
+    assert.doesNotMatch(readFileSync(join(process.cwd(), datei), 'utf8'), /\bfetch\s*\(|api\.unsplash\.com/, `${datei} ruft die API nie selbst auf`)
+  }
+})
+
+test('Aufbau: die Bestandsaufnahme zu vorhandenen Speichern stimmt mit dem Code überein (kein Unsplash-Bereich, nur ein Port)', () => {
+  const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20260901020000_provider_cost_guard_s6a.sql'), 'utf8')
+  assert.doesNotMatch(sql, /unsplash|travel_images|ortsfoto/i, 'die Kostenschranke kennt keinen Unsplash-Bereich')
+  assert.match(sql, /domain in \(\s*'flights', 'hotels', 'activities', 'mobility', 'rental_cars',\s*'readiness', 'safety', 'seasonal'\s*\)/)
+  const adapter = readFileSync(join(process.cwd(), 'lib/provider-ops/persistent-cost-guard.ts'), 'utf8')
+  assert.match(adapter, /Absichtlich nur ein Port/)
+  const modell = readFileSync(join(process.cwd(), 'supabase/migrations/20260818040000_modellnutzung.sql'), 'utf8')
+  assert.match(modell, /funktion in \('reisevorschlag'\)/, 'auch die Modellkontingente sind auf einen anderen Zweck begrenzt')
+})
