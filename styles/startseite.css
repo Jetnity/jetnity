@@ -16,6 +16,7 @@
 /* ---------- Hero ---------- */
 
 .hs-hero {
+  --hs-hero-streifen: clamp(7rem, 34vw, 11rem);
   position: relative;
   z-index: 10;
   isolation: isolate;
@@ -39,15 +40,22 @@
   z-index: -1;
   border-radius: inherit;
   /* Sanfter Verlauf statt deckender Fläche: dort, wo Text steht, Schwarz-Grün, zum Rand ohne Text hin durchsichtig, damit das
-     Foto klar zu sehen ist. Auf schmalen Bildschirmen füllt der Text die Breite; dort läuft der Verlauf von oben nach unten und
-     lichtet sich erst unter den Zusagen. Kein Weichzeichner über dem Bild; die Texte tragen einen leichten Schatten. */
+     Foto klar zu sehen ist. Auf schmalen Bildschirmen füllt der Text die Breite; dort bleibt oben ein Streifen nur mit Foto,
+     darunter dunkelt der Verlauf bis zum Text ab und lichtet sich erst unter den Zusagen. Kein Weichzeichner über dem Bild;
+     die Texte tragen einen leichten Schatten. */
   background-image: linear-gradient(
     180deg,
-    rgb(var(--jet-brand-900) / 0.88) 0,
+    rgb(var(--jet-brand-900) / 0) 0,
+    rgb(var(--jet-brand-900) / 0.3) calc(var(--hs-hero-streifen) * 0.55),
+    rgb(var(--jet-brand-900) / 0.88) var(--hs-hero-streifen),
     rgb(var(--jet-brand-900) / 0.8) 50%,
-    rgb(var(--jet-brand-900) / 0.66) 82%,
-    rgb(var(--jet-brand-900) / 0.4) 100%
+    rgb(var(--jet-brand-900) / 0.72) 82%,
+    rgb(var(--jet-brand-900) / 0.5) 100%
   );
+}
+
+.hs-hero-inhalt {
+  padding-top: var(--hs-hero-streifen);
 }
 
 .hs-hero-text > :is(h1, p),
@@ -95,7 +103,7 @@
   padding: 0.1875rem 0.75rem 0.1875rem 0.3125rem;
   border: var(--hs-glas-kante);
   border-radius: 999px;
-  background-color: rgb(255 255 255 / 0.1);
+  background-color: rgb(var(--jet-brand-900) / 0.45);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   font-size: 0.8125rem;
@@ -129,6 +137,10 @@
 @media (min-width: 1024px) {
   .hs-hero {
     border-radius: 40px;
+  }
+
+  .hs-hero-inhalt {
+    padding-top: 5rem;
   }
 
   .hs-hero-verlauf {
