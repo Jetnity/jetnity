@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { evaluateEvidence } from './passage-contract.mjs'
+import { evaluateEvidence, formatPassageDiagnostic } from './passage-contract.mjs'
 
 const ORIGINALS = [
   { id: 'K4-01', bytes: 34105, sha256: '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330', contract: false },
@@ -54,7 +54,9 @@ for (const pin of ORIGINALS) {
   const verdict = evaluateEvidence(pin.id, html)
   for (const item of verdict.rules) {
     if (item.status === 'FAIL') failed += 1
-    console.log(`${pin.id} ${item.id} ${item.status} legal=NOT_RUN`)
+  }
+  for (const line of formatPassageDiagnostic(pin.id, verdict)) {
+    if (!line.startsWith('SUMMARY')) console.log(line)
   }
 }
 console.log(`SUMMARY passage_fail=${failed} legal_pass=0 real_original_extraction=NOT_RUN`)

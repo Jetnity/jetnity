@@ -14,7 +14,9 @@ BEGIN
     RAISE EXCEPTION 'PREFLIGHT_STOP bg1_alarm_absent' USING ERRCODE = '55000';
   END IF;
   IF encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef(to_regprocedure('public.official_v3_guard_alarm_status_v1()')), ''), 'UTF8')), 'hex')
-     IS DISTINCT FROM '84058dd5524849e65fe2a74f9fd62ce9e80da1aec34a1c63158643adb638719b' THEN
+     IS DISTINCT FROM '84058dd5524849e65fe2a74f9fd62ce9e80da1aec34a1c63158643adb638719b'
+     OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef(to_regprocedure('official_v3_guard_private.alarm_status_v1()')), ''), 'UTF8')), 'hex')
+     IS DISTINCT FROM '9ff6d53ac2282371934b9c01f4d382f49e3d831f89c7e98e69d5530d3837d983' THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP bg1_alarm_not_catalog_guard' USING ERRCODE = '55000';
   END IF;
   IF (public.official_v3_guard_alarm_status_v1()->>'status') IS DISTINCT FROM 'current' THEN

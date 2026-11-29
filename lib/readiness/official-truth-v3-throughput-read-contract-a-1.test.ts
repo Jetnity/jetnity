@@ -15,7 +15,7 @@ import {
 import {
   VISITOR_UNAVAILABLE_ANSWER, parseResearchReading, readThroughputVisitorContract, visitorContractStaysOff,
 } from '@/lib/readiness/official-truth-v3-throughput-read-contract-a-1/reader'
-import { evaluateEvidence, normalizeOfficialHtml } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
+import { evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
@@ -123,6 +123,15 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Die Ortstaxe ist fällig.</p>').gap, 'k5_03_guest_register_duty')
   const negatedTax = evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Der Betreiber muss das Gästeverzeichnis führen.</p><p>Die Ortstaxe richtet sich nicht nach lokalem Recht.</p><p>Die Fremdenverkehrsabgabe ist ebenfalls lokal.</p>')
   assert.equal(negatedTax.rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence')?.status, 'FAIL')
+  const lateNegation = evaluateEvidence('K5-01', '<p>§ 3 Eine Anmeldung binnen drei Tagen ist nicht erforderlich.</p>')
+  assert.equal(lateNegation.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(lateNegation.approvalPin, null)
+  assert.equal(lateNegation.passageSha256, null)
+  const lines = formatPassageDiagnostic('K5-03', negatedTax)
+  assert.match(lines[0] ?? '', /legal=NOT_RUN/)
+  assert.match(lines.join('\n'), /diagnostic_not_approval_pin/)
+  assert.equal(lines.join('\n').includes('nicht nach lokalem Recht'), false)
+  assert.match(lines.at(-1) ?? '', /real_original_extraction=NOT_RUN/)
   assert.equal(negatedTax.gap, 'k5_03_ortstaxe_sentence')
   assert.equal(negatedTax.legal, 'NOT_RUN')
   assert.equal(negatedTax.passage, null)
@@ -283,19 +292,20 @@ test('the intake client does not connect and a local socket is not a hosted iden
     assert.match(cli.stdout, /NOT_RUN private_archive_not_mounted/)
     const bodies = Array.from({ length: 10 }, () => protocolBytes('x'))
     const authOk = Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', protocolBytes('I'))])
-    const cases: { name: string; pattern: RegExp; respond: 'auth' | 'md5' | 'failed-status' | 'huge' | 'drop' | 'silent' }[] = [
+    const cases: { name: string; pattern: RegExp; respond: 'auth' | 'md5' | 'failed-status' | 'huge' | 'drop' | 'silent' | 'commit-drop' }[] = [
       { name: 'auth', pattern: /AUTH_REFUSED/, respond: 'md5' },
       { name: 'status', pattern: /TX_STATUS_UNKNOWN/, respond: 'failed-status' },
       { name: 'frame', pattern: /FRAME_REJECTED/, respond: 'huge' },
       { name: 'drop', pattern: /SOCKET_CLOSED|SOCKET_FAILED/, respond: 'drop' },
       { name: 'timeout', pattern: /QUERY_TIMEOUT/, respond: 'silent' },
+      { name: 'commit', pattern: /TX_STATUS_UNKNOWN/, respond: 'commit-drop' },
     ]
     for (const item of cases) {
       const dir = mkdtempSync(join(root, `${item.name}-`))
       const path = join(dir, '.s.PGSQL.5432')
       let packets = 0
       const server = createServer(socket => {
-        socket.on('data', () => {
+        socket.on('data', (chunk) => {
           packets += 1
           if (item.respond === 'silent') return
           if (item.respond === 'drop') {
@@ -313,6 +323,20 @@ test('the intake client does not connect and a local socket is not a hosted iden
             socket.write(Buffer.concat([pgFrame('R', Buffer.from([0, 0, 0, 5])), pgFrame('Z', protocolBytes('I'))]))
             return
           }
+          if (item.respond === 'commit-drop') {
+            const text = chunk.toString('utf8')
+            if (text.includes('COMMIT')) {
+              socket.destroy()
+              return
+            }
+            if (packets === 1) {
+              socket.write(authOk)
+              return
+            }
+            const tag = text.includes('BEGIN') ? 'BEGIN' : 'SELECT'
+            socket.write(Buffer.concat([pgFrame('C', protocolBytes(`${tag}\0`)), pgFrame('Z', protocolBytes(tag === 'BEGIN' ? 'T' : 'T'))]))
+            return
+          }
           socket.write(Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', protocolBytes('E'))]))
         })
       })
@@ -320,7 +344,7 @@ test('the intake client does not connect and a local socket is not a hosted iden
       await new Promise<void>((resolve, reject) => server.listen(path, () => resolve()))
       bindIsolatedTestSocket(dir)
       await assert.rejects(
-        runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target: { socketDir: dir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' }, mode: 'rollback', env }),
+        runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target: { socketDir: dir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' }, mode: item.respond === 'commit-drop' ? 'commit' : 'rollback', env }),
         item.pattern,
       )
       await new Promise<void>(resolve => server.close(() => resolve()))
@@ -613,7 +637,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.match(preflightPass.stdout, /PREFLIGHT_PASS/)
     assert.match(preflightPass.stdout, /planning_arithmetic_not_a_hosted_measurement/)
     assert.match(preflightPass.stdout, /OFFEN/)
-    ok(`ALTER TABLE jetnity_source_dispatch_private.observations_v1 DROP CONSTRAINT observations_v1_check; INSERT INTO jetnity_source_dispatch_private.observations_v1(request_id, observed_at, http_code, body_bytes, raw_sha, original_html, source_verified, legal_rule_qualified, publication_allowed) VALUES (92, timestamptz '2026-11-28 22:51:46+00', 403, 17, '2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c', convert_to('not-the-who-body', 'UTF8'), false, false, false);`)
+    const beforeInstallRollback = ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('official_v3_guard_private.alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`)
+    const rolledFile = file('scripts/db/official-truth-at-whole-originals-v3/install.sql')
+    assert.equal(rolledFile.status, 0, rolledFile.stderr)
+    assert.equal(ok(`SELECT to_regclass('official_v3_at_private.whole_originals_v3') IS NULL;`), 't')
+    assert.equal(ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('official_v3_guard_private.alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`), beforeInstallRollback)
     const installSql = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').replace(/\nROLLBACK;\s*$/, '\nCOMMIT;\n')
     apply('v3-install.sql', installSql)
     assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
@@ -687,11 +715,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     const target = { socketDir: socket, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' as const }
     const bodies = order.map(id => padded[id])
     assert.equal(ok(`SELECT official_v3_at_private.aggregate_passage_gaps_v3('[{"gap":"passage_identity_not_verified","failures":[]},{"gap":"k5_03_ortstaxe_sentence","failures":["k5_03_ortstaxe_sentence"]}]'::jsonb);`), 'k5_03_ortstaxe_sentence')
-    const catalogBefore = ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('public.official_v3_guard_alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`)
+    const catalogBefore = ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`)
     await runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target, mode: 'rollback', env: intakeEnv })
     assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
     assert.equal(ok(`SELECT (SELECT count(*) FROM official_v3_at_private.original_batches_v3)::text || ':' || (SELECT count(*) FROM official_v3_at_private.original_batch_seals_v3)::text || ':' || (SELECT count(*) FROM official_v3_at_private.original_revocations_v3)::text;`), '0:0:0')
-    assert.equal(ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('public.official_v3_guard_alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`), catalogBefore)
+    assert.equal(ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`), catalogBefore)
     assert.equal(ok(`SELECT (public.official_v3_guard_alarm_status_v1()->>'status') || ':' || has_function_privilege('ot_throughput_visitor', 'official_v3_throughput_read_private.read_at_v1(text,timestamptz)', 'EXECUTE')::text;`), 'current:false')
     const broken = bodies.slice()
     broken[0] = Buffer.from('wrong-synthetic-body')

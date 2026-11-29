@@ -50,11 +50,13 @@ export function openLocalQuery({ socketDir, port, user, database }) {
   socket.setTimeout(15000)
   let buffer = Buffer.alloc(0)
   let phase = 'connecting'
+  let awaitingTerminal = false
   /** @type {{ resolve: (msg: {type: number, payload: Buffer}) => void, reject: (error: Error) => void }[]} */
   const waiters = []
   const fail = (code) => {
     phase = 'closed'
-    const error = new Error(code)
+    const error = new Error(awaitingTerminal ? 'TX_STATUS_UNKNOWN' : code)
+    awaitingTerminal = false
     while (waiters.length > 0) waiters.shift()?.reject(error)
     socket.destroy()
   }
@@ -92,8 +94,10 @@ export function openLocalQuery({ socketDir, port, user, database }) {
   })
 
   async function untilReady(expect) {
+    awaitingTerminal = expect.command === 'COMMIT' || expect.command === 'ROLLBACK'
     let failure = null
     let command = null
+    try {
     for (;;) {
       const message = await next()
       if (message.type === 0x43) command = message.payload.toString('utf8').replace(/\0+$/, '').split(' ')[0]
@@ -109,10 +113,14 @@ export function openLocalQuery({ socketDir, port, user, database }) {
           throw new Error('TX_STATUS_UNKNOWN')
         }
         phase = status === 0x49 ? 'idle' : 'open'
+        awaitingTerminal = false
         return status
       }
       if (message.type === 0x45) failure = new Error(errorText(message.payload))
       if (message.type === 0x52 && message.payload.readInt32BE(0) !== 0) failure = new Error('AUTH_REFUSED')
+    }
+    } finally {
+      awaitingTerminal = false
     }
   }
 

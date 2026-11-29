@@ -20,7 +20,7 @@ K6-02 is the only body allowed at 5'801'920 bytes. There is no global size incre
 
 `passage-contract.mjs` and `passage_rules_v3` normalize first, and they do it the same way: multiline script, style, noscript, nav, header and footer are removed, the listed entities are decoded, an opening `h1`–`h6` becomes the heading mark `¶`, then tags, unicode spaces and `§` numbering are collapsed. A heading search uses that mark, so a later mention of the same word is not a second section. Annex VII and Article 32 are located by their own headings, with an absolute cursor (`base + relative − 1`), a finite bound, and a stop when two material sections match.
 
-A structural hold is one affirmative sentence inside that section. A negation before the decisive words is not a hold: `Die Ortstaxe richtet sich nicht nach lokalem Recht` fails, and the same rule applies to the other four evidences. The result of a hold is still `passage_identity_not_verified`, `legal=NOT_RUN`, no rule text and no approval pin. The normalized section bytes produce a `diagnosticSha256`. That digest is labeled `diagnostic_not_approval_pin` and is not a legal proof. The store reports every failing sub-rule; a later failure is not hidden behind an earlier hold. `Article 320` is not Article 32. More than 30 headings is `passage_search_limit`, not a silent choice. K4 has no passage contract.
+A structural hold is one affirmative sentence inside that section. A negation anywhere in the sentence is not a hold, including after the required words: `Eine Anmeldung binnen drei Tagen ist nicht erforderlich` fails, and `Die Ortstaxe richtet sich nicht nach lokalem Recht` still fails. The result of a hold is still `passage_identity_not_verified`, `legal=NOT_RUN`, no rule text and no approval pin. The normalized section bytes produce a `diagnosticSha256`. That digest is labeled `diagnostic_not_approval_pin` and is not a legal proof. The store reports every failing sub-rule; a later failure is not hidden behind an earlier hold. `Article 320` is not Article 32. More than 30 headings is `passage_search_limit`, not a silent choice. K4 has no passage contract.
 
 Work retest, read-only, no database and no printed body:
 
@@ -28,7 +28,7 @@ Work retest, read-only, no database and no printed body:
 node scripts/db/official-truth-at-whole-originals-v3/verify-passage-windows.mjs
 ```
 
-Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_not_mounted`. This order did not run it against the private archive. A later line can be `HOLD` or `FAIL`; neither is a legal pass. `legal_pass=0` and `real_original_extraction=NOT_RUN` stay. The disposable test uses synthetic HTML of the pinned lengths. It is not a reading of the private originals.
+Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_not_mounted`. This order did not run it against the private archive. Each later line names the evidence, the section, the rule, HOLD or FAIL, `legal=NOT_RUN`, the diagnostic role, the digest and the byte count. It does not print the passage. `legal_pass=0` and `real_original_extraction=NOT_RUN` stay. The disposable test uses synthetic HTML of the pinned lengths. It is not a reading of the private originals.
 
 ## Order, still not executed
 
@@ -51,17 +51,17 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback.sql` | 25450 | `fc28651854ef413828883cdd73e1a67dd23219670f93031435bde2a5d940549d` |
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
-| `preflight.sql` | 5224 | `1efca8b778be3e07b0f08ace2b98c0ad15dfa3b126c768630000e51d207ccce8` |
-| `install.sql` | 56559 | `f6a09e130d31f8f4303b252f367ef0538c76ec6229bfaab6ee88d1842de1219c` |
-| `install-commit.sql` | 56596 | `e34d93d141d0fde2752e1e447303fe33ed9233951c0fdd70979bcdaf7dc60a84` |
+| `preflight.sql` | 5472 | `3faa172744df7df16b61a72d3ec71b549d9be42c17adef4a32a37316d48a69de` |
+| `install.sql` | 62641 | `0aa2f37e3262b341a9bc301c92795f1348ae1441af6516909fa3fb8363fb9c45` |
+| `install-commit.sql` | 62678 | `f6e66b60d9b5de5d5a3c00168dda9573b5783056a9a1d6282bd8e64fe1443fec` |
 | `postcheck.sql` | 716 | `690eb98643427dd82d16b23e9d546d760ff94221c002753ac57b280449ef975c` |
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `passage-contract.mjs` | 13003 | `01ee990ba3f6dbf331628c199ed44b1e5c9916b9dc4b6b2da8290082c7707c20` |
+| `passage-contract.mjs` | 14289 | `7e9d1fe8b6643cf8429f30f44bd1e5ccd0512b814549f5ffa2256ca3659040c3` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
-| `socket-query.mjs` | 5360 | `5ffe284be2b294a9f99a7d40b6ea71c3daedcff30b98515c62724d6bbbe4bc09` |
-| `verify-passage-windows.mjs` | 2796 | `4a83e6e4241f2fe6023d04c4bc9408e19d81696ac2adaa011f5c5e836e916770` |
+| `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
+| `verify-passage-windows.mjs` | 2876 | `a241eadf58ab04eec43808ef04d3986cd9451ff825f4fb2931108f3a6f2e407e` |
 
 ## Capacity and cost
 
