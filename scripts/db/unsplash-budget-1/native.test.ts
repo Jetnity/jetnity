@@ -78,8 +78,12 @@ async function warteAuf(text: () => string, muster: string): Promise<void> {
 }
 
 function ende(prozess: ChildProcess): Promise<number | null> {
+  return endeNach(prozess, 15_000)
+}
+
+function endeNach(prozess: ChildProcess, fristMs: number): Promise<number | null> {
   return new Promise((loesen, nein) => {
-    const uhr = setTimeout(() => { prozess.kill('SIGKILL'); nein(new Error('Prozesszeit')) }, 15_000)
+    const uhr = setTimeout(() => { prozess.kill('SIGKILL'); nein(new Error('Prozesszeit')) }, fristMs)
     prozess.on('error', (fehler) => { clearTimeout(uhr); nein(fehler) })
     prozess.on('exit', (status) => { clearTimeout(uhr); loesen(status) })
   })
@@ -91,6 +95,109 @@ const client = new pg.Client({ host: process.env.UNSPLASH_BUDGET_SOCK, user: 'po
 await client.connect()
 await client.query("SELECT set_config('request.jwt.claim.role', 'service_role', false)")
 `
+
+const ADAPTER_ORT = {
+  id: 'geonames:2657928',
+  source: 'geonames',
+  sourceId: '2657928',
+  name: 'Zermatt',
+  sourceName: 'Zermatt',
+  typ: 'city',
+  country: 'Switzerland',
+  countryCode: 'CH',
+  region: 'Valais',
+  lat: 46.02,
+  lon: 7.75,
+  iata: null,
+  keywords: null,
+  population: 5700,
+  featureCode: 'PPL',
+}
+
+function adapterQuelle(abbruch: boolean): string {
+  // Der Kindprozess lädt den echten Adapter. tsx legt die TypeScript-Module
+  // unter dem ESM-Eval nur als Default-Export ab. Der Port ruft dieselben
+  // drei Funktionen auf, die der Datenbankadapter über PostgREST aufruft.
+  // PostgREST selbst wird nicht gestartet.
+  return `
+import pg from 'pg'
+import budget from './lib/travel-images/budget.ts'
+import unsplash from './lib/travel-images/unsplash.ts'
+const { budgetAnschliessen } = budget
+const { unsplashOrtsfoto } = unsplash
+
+const client = new pg.Client({ host: process.env.UNSPLASH_BUDGET_SOCK, user: 'postgres', database: 'unsplash_budget' })
+await client.connect()
+await client.query("SELECT set_config('request.jwt.claim.role', 'service_role', false)")
+budgetAnschliessen({
+  async freigeben() {
+    const zeile = await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')
+    return zeile.rows[0].urteil
+  },
+  async sendungSchliessen(kennung) {
+    const zeile = await client.query('SELECT public.unsplash_budget_sendung_schliessen($1::uuid) AS urteil', [kennung])
+    if (!zeile.rows[0].urteil || zeile.rows[0].urteil.ok !== true) throw new Error('sendung')
+  },
+  async anbieterLimit(sekunden, kennung) {
+    const zeile = await client.query('SELECT public.unsplash_budget_sperren($1::integer, $2::uuid) AS urteil', [sekunden, kennung])
+    if (!zeile.rows[0].urteil || zeile.rows[0].urteil.ok !== true) throw new Error('sperre')
+  },
+})
+const aufrufe = []
+globalThis.fetch = async (eingabe) => {
+  const url = new URL(String(eingabe))
+  aufrufe.push(url.hostname + url.pathname)
+  if (${abbruch ? 'true' : 'false'}) {
+    const strom = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"results":['))
+        controller.error(new Error('uebertragung abgebrochen'))
+      },
+    })
+    return new Response(strom, { status: 200 })
+  }
+  return new Response('{"results":[]}', { status: 200, headers: { 'content-type': 'application/json' } })
+}
+const ergebnis = await unsplashOrtsfoto('geonames:2657928', 'CH', {
+  lesen: async () => ({ art: 'ort', ort: ${JSON.stringify(ADAPTER_ORT)} }),
+  umgebung: { UNSPLASH_ACCESS_KEY: 'test-zugangsschluessel-4711-nur-fuer-tests', VERCEL_ENV: 'preview' },
+})
+process.stdout.write('ADAPTER ' + JSON.stringify({
+  pid: process.pid,
+  art: ergebnis.art,
+  grund: ergebnis.art === 'nicht-verfuegbar' ? ergebnis.grund : '',
+  aufrufe,
+}) + '\\n')
+await client.end()
+`
+}
+
+function adapterStarten(abbruch: boolean): ChildProcess {
+  return spawn(process.execPath, [
+    '--import', './scripts/server-only-test-register.mjs',
+    '--import', 'tsx',
+    '--input-type=module',
+    '-e',
+    adapterQuelle(abbruch),
+  ], {
+    cwd: join(PAKET, '../../..'),
+    env: { ...process.env, UNSPLASH_BUDGET_SOCK: sock },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+}
+
+type AdapterBericht = { pid: number; art: string; grund: string; aufrufe: string[] }
+
+async function adapterLauf(abbruch: boolean): Promise<AdapterBericht> {
+  const kind = adapterStarten(abbruch)
+  const ausgabe = ausgabeVon(kind)
+  const status = await endeNach(kind, 45_000)
+  const text = ausgabe.text()
+  const zeile = text.split('\n').find((teil) => teil.startsWith('ADAPTER '))
+  assert.equal(status, 0, ausgabe.fehler() || text)
+  assert.ok(zeile, ausgabe.fehler() || text)
+  return JSON.parse(zeile.slice('ADAPTER '.length)) as AdapterBericht
+}
 
 function bestand(): Promise<QueryResult> {
   return admin.query(`
@@ -689,6 +796,36 @@ fall('B23 eine fremde oder verspätete Kennung schliesst keine spätere Sendung'
   } finally {
     await client.end()
   }
+})
+
+fall('B24 ein abgebrochener Antwortkörper im echten Adapter hält einen zweiten Prozess vom API-Aufruf ab', async () => {
+  await leeren()
+  const erster = await adapterLauf(true)
+  assert.notEqual(erster.pid, process.pid)
+  assert.deepEqual(erster.aufrufe, ['api.unsplash.com/search/photos'])
+  assert.equal(erster.art, 'nicht-verfuegbar')
+  assert.equal(erster.grund, 'fehler')
+  const nachErstem = await admin.query(`
+    SELECT
+      (SELECT count(*)::int FROM unsplash_budget_private.sendung) AS sendung,
+      (SELECT count(*)::int FROM unsplash_budget_private.aufrufe) AS aufrufe
+  `)
+  assert.equal(nachErstem.rows[0].sendung, 1, 'der abgebrochene Körper lässt die Sendung in PostgreSQL stehen')
+  assert.equal(nachErstem.rows[0].aufrufe, 1)
+
+  const zweiter = await adapterLauf(false)
+  assert.notEqual(zweiter.pid, erster.pid)
+  assert.notEqual(zweiter.pid, process.pid)
+  assert.deepEqual(zweiter.aufrufe, [], 'Prozess B löst keinen zweiten API-Aufruf aus')
+  assert.equal(zweiter.art, 'nicht-verfuegbar')
+  assert.equal(zweiter.grund, 'limit')
+  const nachZweitem = await admin.query(`
+    SELECT
+      (SELECT count(*)::int FROM unsplash_budget_private.sendung) AS sendung,
+      (SELECT count(*)::int FROM unsplash_budget_private.aufrufe) AS aufrufe
+  `)
+  assert.equal(nachZweitem.rows[0].sendung, 1)
+  assert.equal(nachZweitem.rows[0].aufrufe, 1, 'Prozess B hat weder gesendet noch neu gezählt')
 })
 
 fall('B18 der Rückbau bricht bei einer fremden Abhängigkeit ab und löscht sie nicht', async () => {
