@@ -4,7 +4,7 @@ import { connection } from 'next/server'
 
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import { ortFuerFotoLesen } from '@/lib/travel-images/ort-lesen'
-import { unsplashOrtsfoto, unsplashZustand, type OrtsfotoOptionen, type UnsplashUmgebung } from '@/lib/travel-images/unsplash'
+import { unsplashOrtsfoto, unsplashVorgesehen, type OrtsfotoOptionen, type UnsplashUmgebung } from '@/lib/travel-images/unsplash'
 
 // Unsplash-Fotos für die öffentlichen Seiten (Startseite, Entdecken), auf dem Server beim Aufbau der Seite.
 //
@@ -12,7 +12,7 @@ import { unsplashOrtsfoto, unsplashZustand, type OrtsfotoOptionen, type Unsplash
 // Datenbank, Plausibilitätsprüfung, Zwischenspeicher von 24 Stunden je Ort, Gesamtbudget, Meldung des gezeigten Fotos
 // an Unsplash, Schlüssel nur auf dem Server. Die Orte sind die der Reiseideen im Code, nie eine Eingabe.
 //
-// Ohne Zugang (Production, kein Schlüssel) tut diese Datei nichts und lässt die Seite statisch; die Seite zeigt dann
+// Ohne vorgesehenen Zugang (Production, kein Schlüssel) tut diese Datei nichts und lässt die Seite statisch; die Seite zeigt dann
 // das neutrale Jetnity-Motiv als stillen Rückfall (ohne Abzeichen, ohne ⓘ). Mit Zugang wartet die Seite höchstens `frist` Millisekunden
 // auf die Fotos: was bis dahin da ist, wird gezeigt, der Rest bleibt das neutrale Motiv. Die Suche läuft weiter und füllt den
 // Zwischenspeicher, sodass der nächste Aufruf das Foto hat. Ein Ausfall von Unsplash macht nie eine Seite leer.
@@ -50,8 +50,9 @@ export type SeitenOptionen = {
 /** Die verfügbaren Fotos, je Anfrage-Schlüssel. Wirft nie; eine fehlende Anfrage heisst: dort bleibt das neutrale Motiv. */
 export async function seitenfotos(anfragen: readonly SeitenAnfrage[], optionen: SeitenOptionen = {}): Promise<ReadonlyMap<string, UnsplashFoto>> {
   const gefunden = new Map<string, UnsplashFoto>()
-  if (!unsplashZustand(optionen.umgebung).aktiv) return gefunden
-  // Mit Zugang hängt die Seite von der Laufzeit ab (Zwischenspeicher, Anbieter): sie wird nicht vorab gebaut.
+  if (!unsplashVorgesehen(optionen.umgebung)) return gefunden
+  // Mit Zugang hängt die Seite von der Laufzeit ab (Zwischenspeicher, Anbieter, gemeinsames Budget): sie wird nicht vorab
+  // gebaut. Ob das Stundenbudget eine Suche erlaubt, entscheidet erst `unsplashOrtsfoto`, fail-closed zum neutralen Motiv.
   await (optionen.dynamisch ?? connection)()
 
   const laeufe = anfragen.flatMap((anfrage) => {

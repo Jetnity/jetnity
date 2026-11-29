@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
 
+import { feldRichtungWaehlen, type FeldRichtung } from '@/components/ui/bildnachweis-lage'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
 function ExternerLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
@@ -40,13 +41,15 @@ export function BildnachweisKnopf({
 }: {
   foto: UnsplashFoto
   ecke?: Bildecke
-  richtung?: 'oben' | 'unten'
+  richtung?: FeldRichtung
 }) {
   const [offen, setOffen] = useState(false)
   const [fest, setFest] = useState(false)
+  const [gewendet, setGewendet] = useState<FeldRichtung | null>(null)
   const feldId = useId()
   const huelleRef = useRef<HTMLSpanElement>(null)
   const knopfRef = useRef<HTMLButtonElement>(null)
+  const feldRef = useRef<HTMLDivElement>(null)
   const schliessenRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const abbrechen = useCallback(() => {
@@ -57,8 +60,25 @@ export function BildnachweisKnopf({
     abbrechen()
     setOffen(false)
     setFest(false)
+    setGewendet(null)
   }, [abbrechen])
   useEffect(() => abbrechen, [abbrechen])
+
+  // Öffnet sich das Feld über den Fensterrand hinaus, geht es auf der anderen Seite auf, wenn dort Platz ist.
+  useLayoutEffect(() => {
+    const feld = feldRef.current
+    const huelle = huelleRef.current
+    if (!offen || !feld || !huelle) return
+    const h = huelle.getBoundingClientRect()
+    setGewendet(
+      feldRichtungWaehlen(richtung, {
+        huelleOben: h.top,
+        huelleUnten: h.bottom,
+        feldHoehe: feld.getBoundingClientRect().height,
+        fensterHoehe: window.innerHeight,
+      }),
+    )
+  }, [offen, richtung])
 
   useEffect(() => {
     if (!offen) return
@@ -74,7 +94,7 @@ export function BildnachweisKnopf({
       ref={huelleRef}
       data-bildnachweis
       data-ecke={ecke}
-      data-richtung={richtung}
+      data-richtung={gewendet ?? richtung}
       className="bildnachweis"
       onPointerEnter={(ereignis) => {
         if (ereignis.pointerType !== 'mouse') return
@@ -113,7 +133,7 @@ export function BildnachweisKnopf({
       >
         <Info aria-hidden="true" />
       </button>
-      <div id={feldId} role="group" aria-label="Bildnachweis" hidden={!offen} className="bildnachweis-feld">
+      <div ref={feldRef} id={feldId} role="group" aria-label="Bildnachweis" hidden={!offen} className="bildnachweis-feld">
         <div className="bildnachweis-unsplash">
           <p>
             Foto von <ExternerLink href={foto.fotografUrl}>{foto.fotograf}</ExternerLink> auf{' '}

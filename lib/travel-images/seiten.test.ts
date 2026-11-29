@@ -97,6 +97,28 @@ test('ohne Zugang (Production oder kein Schlüssel) gibt es kein Foto und keinen
   assert.equal(aufrufe.length, 0)
 })
 
+test('mit Zugang, aber ohne gemeinsames Budget: die Seite wird zur Laufzeit gebaut (nicht vorab), es gibt keine Suche und das Motiv', async (t) => {
+  budgetAnschliessen(null)
+  const aufrufe = netzMocken(t, () => suchantwort([treffer('Abc123')]))
+  let dynamischAufgerufen = 0
+  const fotos = await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], {
+    lesen,
+    dynamisch: async () => { dynamischAufgerufen += 1 },
+    umgebung: { ...MIT_SCHLUESSEL, NODE_ENV: 'production' },
+  })
+  assert.equal(dynamischAufgerufen, 1, 'sonst bliebe die Startseite für immer eine statische Seite mit Motiv, auch wenn der Speicher später angeschlossen wird')
+  assert.equal(fotos.size, 0)
+  assert.equal(aufrufe.length, 0, 'fail-closed: ohne gemeinsamen Speicher keine einzige Anfrage')
+})
+
+test('Production und fehlender Zugang bleiben statisch: die Seite wird nie dynamisch gemacht', async () => {
+  let dynamischAufgerufen = 0
+  const zaehlen = async () => { dynamischAufgerufen += 1 }
+  await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch: zaehlen, umgebung: { ...MIT_SCHLUESSEL, VERCEL_ENV: 'production' } })
+  await seitenfotos([{ schluessel: 'hero', place: HERO_ZIEL_ID }], { lesen, dynamisch: zaehlen, umgebung: { VERCEL_ENV: 'preview' } })
+  assert.equal(dynamischAufgerufen, 0)
+})
+
 test('mit Zugang bekommt jede Anfrage ihr Foto; Hero (nr 1) und Karte (nr 0) zeigen verschiedene Fotos desselben Ortes mit einer einzigen Suche', async (t) => {
   const aufrufe = netzMocken(t, () => suchantwort([treffer('Eins111'), treffer('Zwei222')]))
   const fotos = await seitenfotos(

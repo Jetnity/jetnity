@@ -71,6 +71,15 @@ export type UnsplashZustand =
   | { aktiv: false; grund: 'production' | 'ohne-zugang' | 'ohne-gemeinsames-budget' }
 
 /**
+ * Ob die Umgebung Unsplash vorsieht: nicht Production und ein Zugang ist gesetzt. Das sagt nichts über das Stundenbudget.
+ * Eine Seite, die Fotos zeigen könnte, muss zur Laufzeit gebaut werden (nicht vorab), auch wenn der gemeinsame Speicher
+ * für das Budget erst zur Laufzeit angeschlossen wird: sonst bliebe sie für immer eine statische Seite mit Motiv.
+ */
+export function unsplashVorgesehen(umgebung: UnsplashUmgebung = process.env): boolean {
+  return !providerOpsIstProduction(umgebung.VERCEL_ENV) && Boolean(umgebung.UNSPLASH_ACCESS_KEY?.trim())
+}
+
+/**
  * Production hart aus; ohne Schlüssel kein Aufruf; ohne gemeinsamen Speicher für das Stundenbudget (ausser lokal in
  * `next dev`) ebenfalls keiner. Der Schlüssel verlässt diese Datei nicht.
  */
