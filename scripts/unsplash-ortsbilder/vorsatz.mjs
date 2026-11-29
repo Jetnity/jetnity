@@ -16,7 +16,13 @@
 //
 // Auch die Meldung eines gezeigten Fotos (`GET /photos/:id/download`, Pflicht der Unsplash-API) wird beantwortet und
 // protokolliert (`ping: true`, Kennung des Fotos, Urteil über den Kopf), damit die Abnahme prüfen kann, dass der Server
-// sie genau einmal je Foto sendet.
+// sie genau einmal je Foto sendet und nur für Fotos, die der Browser tatsächlich dargestellt hat.
+//
+// Gemeinsames Stundenbudget (lib/travel-images/budget.ts): Jeder Aufruf von api.unsplash.com braucht eine Reservierung bei einem gemeinsamen
+// Speicher. Diesen Speicher gibt es im Betrieb noch nicht. Der Vorsatz schliesst deshalb einen Zähler im Prozess an
+// (40 je Stunde, atomar, weil Node einfädig ist). Das ist ein TESTDOPPELGÄNGER und kein Nachweis für Preview oder
+// Production. Mit `UNSPLASH_VORSATZ_OHNE_BUDGET=1` wird nichts angeschlossen: Der echte Build muss dann ganz auf das
+// neutrale Motiv zurückfallen und darf nie api.unsplash.com aufrufen (fail-closed).
 //
 //   UNSPLASH_VORSATZ_SCHLUESSEL=lokal-testschluessel VERCEL_ENV=preview \
 //   UNSPLASH_VORSATZ_LOG=/tmp/unsplash-ortsbilder/aufrufe.jsonl \
@@ -28,8 +34,27 @@ import { dirname } from 'node:path'
 const LOG = process.env.UNSPLASH_VORSATZ_LOG ?? '/tmp/unsplash-ortsbilder/aufrufe.jsonl'
 const SCHLUESSEL = process.env.UNSPLASH_VORSATZ_SCHLUESSEL ?? ''
 const MODUS = process.env.UNSPLASH_VORSATZ_MODUS === 'ausfall' ? 'ausfall' : 'normal'
+const OHNE_BUDGET = process.env.UNSPLASH_VORSATZ_OHNE_BUDGET === '1'
 const echtesFetch = globalThis.fetch.bind(globalThis)
 let verbleibend = 50
+
+if (!OHNE_BUDGET) {
+  const zeiten = []
+  let reserviert = 0
+  globalThis[Symbol.for('jetnity.travel-images.unsplash.budget')] = {
+    port: {
+      async reservieren() {
+        const jetzt = Date.now()
+        while (zeiten.length && zeiten[0] <= jetzt - 3_600_000) zeiten.shift()
+        if (zeiten.length >= 40) return { ok: false, retryAfterSec: Math.max(1, Math.ceil((zeiten[0] + 3_600_000 - jetzt) / 1000)) }
+        zeiten.push(jetzt)
+        reserviert += 1
+        appendFileSync(LOG, `${JSON.stringify({ zeit: new Date().toISOString(), reservierung: reserviert })}\n`)
+        return { ok: true }
+      },
+    },
+  }
+}
 
 mkdirSync(dirname(LOG), { recursive: true })
 
@@ -74,6 +99,15 @@ const ANTWORTEN = {
   ],
   // Zermatt: keine Treffer; Amsterdam: ein gutes Foto, dessen Bilddatei in der Abnahme absichtlich nicht ladbar ist.
   'Zermatt Switzerland': [],
+  // Salzburg: ein gutes Foto, dessen Bilddatei in der Abnahme nie ladbar ist (404): Es wird nie dargestellt und nie gemeldet.
+  'Salzburg Austria': [
+    treffer('SalzKaputt1', { description: 'Fortress Hohensalzburg above Salzburg', tags: [{ type: 'search', title: 'salzburg' }, { type: 'search', title: 'austria' }] }),
+  ],
+  'Wien Austria': [],
+  // Bangkok: Kopf der synthetischen Reise «thailand» der Prüfskripte aus PR A (`scripts/premium-redesign-a/`).
+  'Bangkok Thailand': [
+    treffer('BangkokGut1', { description: 'Temple skyline in Bangkok', tags: [{ type: 'search', title: 'bangkok' }, { type: 'search', title: 'thailand' }] }),
+  ],
   'Amsterdam Netherlands': [
     treffer('AmsGut1', { description: 'Canal houses in Amsterdam', tags: [{ type: 'search', title: 'amsterdam' }, { type: 'search', title: 'netherlands' }] }),
   ],

@@ -42,6 +42,8 @@ const ORTE = [
   zeile(2657928, 'Zermatt', 'city', 'Switzerland', 'CH', 'Valais', 46.02073, 7.74913, 'Zermatt', 'PPL'),
   zeile(2759794, 'Amsterdam', 'city', 'Netherlands', 'NL', 'North Holland', 52.37403, 4.88969, 'Amsterdam', 'PPLC'),
   zeile(2761369, 'Wien', 'city', 'Austria', 'AT', 'Vienna', 48.2082, 16.3738, 'Vienna,Wien', 'PPLC'),
+  zeile(1609350, 'Bangkok', 'city', 'Thailand', 'TH', 'Bangkok', 13.7563, 100.5018, 'Bangkok,Krung Thep', 'PPLC'),
+  zeile(2766824, 'Salzburg', 'city', 'Austria', 'AT', 'Salzburg', 47.79941, 13.04399, 'Salzburg', 'PPLA'),
 ]
 
 createServer((anfrage, antwort) => {

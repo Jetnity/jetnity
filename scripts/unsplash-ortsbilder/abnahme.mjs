@@ -16,22 +16,48 @@
 //
 //   node scripts/unsplash-ortsbilder/abnahme.mjs --modus normal --base http://127.0.0.1:3470 --out /tmp/uo/shots
 //   node scripts/unsplash-ortsbilder/abnahme.mjs --modus ausfall ...   (Server mit UNSPLASH_VORSATZ_MODUS=ausfall)
+//   node scripts/unsplash-ortsbilder/abnahme.mjs --modus ohne-budget ...   (Server mit UNSPLASH_VORSATZ_OHNE_BUDGET=1:
+//                                       kein gemeinsamer Speicher angeschlossen, der echte Build muss fail-closed sein)
+//   node scripts/unsplash-ortsbilder/abnahme.mjs --browser webkit --base https://127.0.0.1:3480 ...
+//                                       Playwright-WebKit (Safari-Engine) über den TLS-Vorsatz `scripts/premium-redesign-a/tls-proxy.mjs`
+//                                       (der Build sendet `upgrade-insecure-requests`; WebKit nimmt Loopback davon nicht aus). Das ist
+//                                       eine Simulation der Engine, **kein** Safari auf einem Mac oder iPhone und kein VoiceOver.
 //
 // Jede Messung steht als PASS oder FAIL im Protokoll. Ein nicht gemessener Wert ist nie PASS.
 // Kontrast: Text mindestens 4,5 : 1, grosse Titel (ab 24 px, fett ab 18,66 px) mindestens 3 : 1, ungerundet, am
 // schlechtesten Pixel jeder Textzeile (Text ausgeblendet, Textschatten aus: bewusst die strengere Messung).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { join } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { TESTBILDNAMEN, testbild, testbilder } from './testbild.mjs'
+
+// Node-`fetch` prüft Zertifikate selbst. Playwrights `ignoreHTTPSErrors` gilt nur im Browser. Für den TLS-Vorsatz
+// (selbst erzeugtes Zertifikat, nur Loopback) darf die Prüfung der Client-Eingaben das Zertifikat auslassen; jede
+// andere Adresse bleibt geprüft.
+function lokalAbrufen(url) {
+  const ziel = new URL(url)
+  const loopback = ziel.hostname === '127.0.0.1' || ziel.hostname === 'localhost' || ziel.hostname === '::1'
+  const senden = ziel.protocol === 'https:' ? httpsRequest : httpRequest
+  return new Promise((resolve, reject) => {
+    const anfrage = senden(url, { method: 'GET', rejectUnauthorized: !(ziel.protocol === 'https:' && loopback) }, (antwort) => {
+      antwort.resume()
+      antwort.on('end', () => resolve({ status: antwort.statusCode ?? 0 }))
+    })
+    anfrage.on('error', reject)
+    anfrage.end()
+  })
+}
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : standard
 }
 
-const MODUS = argument('modus', 'normal') === 'ausfall' ? 'ausfall' : 'normal'
+const MODUS = ['ausfall', 'ohne-budget'].includes(argument('modus', 'normal')) ? argument('modus', 'normal') : 'normal'
+const BROWSER = argument('browser', 'chromium') === 'webkit' ? 'webkit' : 'chromium'
 const BASIS = argument('base', 'http://127.0.0.1:3470')
 const AUS = argument('out', `/tmp/unsplash-ortsbilder/shots-${MODUS}`)
 const FIXTURES = argument('fixtures', '/tmp/pra/fixtures')
@@ -51,6 +77,12 @@ const BREITEN = [
   { name: '390', width: 390, height: 844, telefon: true },
   { name: '1440', width: 1440, height: 900, telefon: false },
 ]
+const BREITEN_ETAPPEN = [
+  { name: '320', width: 320, height: 640, telefon: true },
+  { name: '390', width: 390, height: 844, telefon: true },
+  { name: '1280', width: 1280, height: 800, telefon: false },
+]
+const WEG_VERWENDET = '/api/travel-images/verwendet'
 const THEMEN = ['light', 'dark']
 /** Testbilder, von denen für Reisekopf und Hero ein Abnahmebild entsteht (die übrigen werden nur gemessen). */
 const TESTBILD_AUFNAHMEN = ['schnee', 'struktur', 'sonnenuntergang', 'gruen']
@@ -78,6 +110,23 @@ function bali() {
 }
 
 const alsRoh = (reise) => ({ ...reise, roh: JSON.stringify(reise.roh) })
+
+function salzburg() {
+  const graz = laden('graz')
+  const roh = structuredClone(graz.roh)
+  roh.title = 'Salzburg Wochenende'
+  roh.stages = roh.stages.map((etappe) => ({ ...etappe, name: 'Salzburg', countryCode: 'AT', placeId: 'geonames:2766824', latitude: 47.79941, longitude: 13.04399 }))
+  return { ...graz, roh: JSON.stringify(roh) }
+}
+
+function aufrufeLesen() {
+  return existsSync(AUFRUFE) ? readFileSync(AUFRUFE, 'utf8').trim().split('\n').filter(Boolean).map((zeile) => JSON.parse(zeile)) : []
+}
+
+/** Fotos, die der Server seit `ab` (Zeilen des Protokolls) an Unsplash gemeldet hat. */
+function meldungenSeit(ab) {
+  return aufrufeLesen().slice(ab).filter((eintrag) => eintrag.ping).map((eintrag) => eintrag.foto)
+}
 
 /** Flächen, die ein Bild mit ⓘ tragen. `ueberzug` blendet den Verlauf zur Messung der Deckung aus. */
 const FLAECHEN = {
@@ -438,6 +487,136 @@ async function scheibenKontrast(seite, selektor) {
   }, png.toString('base64'))
 }
 
+/** Läuft im Browser: jede Etappenkachel (Liste) mit Miniatur, Foto oder Motiv, ⓘ und Geometrie. */
+function etappenMessen({ nennung }) {
+  const rechteck = (element) => {
+    if (!element) return null
+    const r = element.getBoundingClientRect()
+    return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }
+  }
+  const schneidet = (a, b) => Boolean(a && b && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b)
+  const flaeche = (a, b) => (schneidet(a, b) ? (Math.min(a.r, b.r) - Math.max(a.x, b.x)) * (Math.min(a.b, b.b) - Math.max(a.y, b.y)) : 0)
+  return {
+    dokumentBreite: document.documentElement.scrollWidth,
+    fensterBreite: window.innerWidth,
+    zeilen: [...document.querySelectorAll('[data-et-stage-zeile]')].map((zeile) => {
+      const kachel = zeile.querySelector('button.et-stage')
+      const miniatur = kachel?.querySelector('.et-thumb')
+      const bild = miniatur?.querySelector('img') ?? null
+      const knoepfe = [...zeile.querySelectorAll('.bildnachweis-knopf')]
+      const knopf = knoepfe[0] ?? null
+      const huelle = knopf?.closest('.bildnachweis') ?? null
+      const scheibe = rechteck(knopf?.querySelector('svg'))
+      const thumb = rechteck(miniatur)
+      const knopfR = rechteck(knopf)
+      const textzeilen = []
+      const sichtbar = []
+      const walker = document.createTreeWalker(zeile, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        const knoten = walker.currentNode
+        if (!knoten.textContent?.trim()) continue
+        const element = knoten.parentElement
+        if (!element || element.closest('svg, .sr-only, [hidden], .bildnachweis')) continue
+        sichtbar.push(knoten.textContent.trim())
+        const bereich = document.createRange()
+        bereich.selectNodeContents(knoten)
+        for (const z of bereich.getClientRects()) if (z.width > 1 && z.height > 1) textzeilen.push({ x: z.x, y: z.y, r: z.right, b: z.bottom })
+      }
+      return {
+        titel: kachel?.querySelector('.et-tiletext b')?.textContent ?? null,
+        hatMiniatur: Boolean(miniatur),
+        bild: bild ? { src: bild.getAttribute('src'), alt: bild.getAttribute('alt'), geladen: bild.complete && bild.naturalWidth > 0, referrer: bild.getAttribute('referrerpolicy') } : null,
+        motive: kachel?.querySelectorAll('[data-ortsmotiv]').length ?? 0,
+        knoepfe: knoepfe.length,
+        verschachtelt: kachel ? kachel.querySelectorAll('a, button, [role="button"], input, select, textarea, [tabindex]').length : -1,
+        nachweisImKnopf: Boolean(kachel?.querySelector('.bildnachweis')),
+        nachweisGeschwister: Boolean(huelle && huelle.parentElement === zeile),
+        ecke: huelle?.getAttribute('data-ecke') ?? null,
+        kachel: rechteck(kachel),
+        thumb,
+        knopf: knopfR,
+        scheibe,
+        knopfImFenster: Boolean(knopfR && knopfR.x >= -0.5 && knopfR.r <= window.innerWidth + 0.5 && knopfR.y >= -0.5),
+        scheibeInMiniatur: Boolean(scheibe && thumb && scheibe.x >= thumb.x - 6 && scheibe.r <= thumb.r + 6 && scheibe.y >= thumb.y - 6 && scheibe.b <= thumb.b + 6),
+        scheibeUeberText: textzeilen.some((z) => schneidet(z, scheibe)),
+        trefferUeberText: Math.round(textzeilen.reduce((summe, z) => summe + flaeche(z, knopfR), 0)),
+        anteilMiniatur: knopfR && thumb ? flaeche(knopfR, thumb) / (thumb.w * thumb.h) : null,
+        sichtbareNennung: new RegExp(nennung).test(sichtbar.join(' ')),
+        sichtbarerText: sichtbar.join(' ').replace(/\s+/g, ' ').slice(0, 200),
+      }
+    }),
+  }
+}
+
+/** Läuft im Browser: Detailkopf einer Etappe (Miniatur und ⓘ nebeneinander). */
+function etappenDetailMessen() {
+  const kopf = document.querySelector('.et-detail-title')
+  if (!kopf) return null
+  const thumb = kopf.querySelector('.et-thumb')
+  const knoepfe = kopf.querySelectorAll('.bildnachweis-knopf')
+  return {
+    bild: Boolean(thumb?.querySelector('img')),
+    geladen: Boolean(thumb?.querySelector('img') && thumb.querySelector('img').complete && thumb.querySelector('img').naturalWidth > 0),
+    motive: kopf.querySelectorAll('[data-ortsmotiv]').length,
+    knoepfe: knoepfe.length,
+    ineinander: Boolean(thumb?.querySelector('a, button, .bildnachweis')),
+    dokumentBreite: document.documentElement.scrollWidth,
+    fensterBreite: window.innerWidth,
+  }
+}
+
+/** Läuft im Browser: Kontrast aus berechneten Farben (nur wo der Grund eine einfarbige Fläche ist), je Textelement. */
+function textKontrastBerechnet(wurzelSelektor) {
+  const leuchtdichte = ([r, g, b]) => {
+    const l = [r, g, b].map((k) => {
+      const v = k / 255
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+  }
+  const lesen = (farbe) => {
+    const t = farbe.match(/rgba?\(([^)]+)\)/)
+    if (!t) return null
+    const z = t[1].split(/[ ,/]+/).filter(Boolean).map(Number)
+    return { r: z[0], g: z[1], b: z[2], a: z[3] ?? 1 }
+  }
+  const mischen = (vorn, hinten) => ({ r: vorn.r * vorn.a + hinten.r * (1 - vorn.a), g: vorn.g * vorn.a + hinten.g * (1 - vorn.a), b: vorn.b * vorn.a + hinten.b * (1 - vorn.a) })
+  const werte = []
+  for (const wurzel of document.querySelectorAll(wurzelSelektor)) {
+    const walker = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const knoten = walker.currentNode
+      if (!knoten.textContent?.trim()) continue
+      const element = knoten.parentElement
+      if (!element || element.closest('svg, .sr-only, [hidden]')) continue
+      const stil = getComputedStyle(element)
+      if (stil.visibility === 'hidden' || stil.display === 'none') continue
+      let farbeVorn = lesen(stil.color)
+      let grund = null
+      let ungemessen = false
+      for (let el = element; el; el = el.parentElement) {
+        const s = getComputedStyle(el)
+        if (s.backgroundImage && s.backgroundImage !== 'none') { ungemessen = true; break }
+        const f = lesen(s.backgroundColor)
+        if (f && f.a > 0) {
+          grund = grund ? { ...mischen(grund, f), a: 1 } : f
+          if (f.a >= 1) break
+        }
+      }
+      if (!farbeVorn || ungemessen || !grund || grund.a < 1) {
+        werte.push({ text: knoten.textContent.trim().slice(0, 40), roh: null })
+        continue
+      }
+      const vorn = mischen(farbeVorn, grund)
+      const lv = leuchtdichte([vorn.r, vorn.g, vorn.b])
+      const lh = leuchtdichte([grund.r, grund.g, grund.b])
+      const gross = parseFloat(stil.fontSize) >= 24 || (parseFloat(stil.fontSize) >= 18.66 && Number(stil.fontWeight) >= 600)
+      werte.push({ text: knoten.textContent.trim().slice(0, 40), roh: (Math.max(lv, lh) + 0.05) / (Math.min(lv, lh) + 0.05), gross })
+    }
+  }
+  return werte
+}
+
 async function neuerKontext(browser, breite, thema, reise, netz, bildDaten, optionen = {}) {
   const kontext = await browser.newContext({
     viewport: { width: breite.width, height: breite.height },
@@ -446,6 +625,7 @@ async function neuerKontext(browser, breite, thema, reise, netz, bildDaten, opti
     locale: 'de-CH',
     timezoneId: 'Europe/Zurich',
     deviceScaleFactor: 1,
+    ignoreHTTPSErrors: true,
   })
   await kontext.addInitScript(
     ({ schluessel, wert, themaSchluessel, wunsch }) => {
@@ -487,6 +667,13 @@ function netzBeobachten(seite, netz) {
     netz.alle.push(url)
     if (url.includes(SCHLUESSEL) || JSON.stringify(anfrage.headers()).includes(SCHLUESSEL) || (anfrage.postData() ?? '').includes(SCHLUESSEL)) netz.schluesselGesendet += 1
     if (new URL(url).hostname === 'api.unsplash.com') netz.direkt += 1
+    if (anfrage.method() === 'POST' && new URL(url).origin === BASIS && new URL(url).pathname === WEG_VERWENDET) {
+      let inhalt = null
+      try { inhalt = JSON.parse(anfrage.postData() ?? '') } catch { /* ungültig bleibt null */ }
+      let foto = null
+      try { foto = JSON.parse(Buffer.from(String(inhalt?.meldung).split('.')[0], 'base64url').toString('utf8'))[0] } catch { /* Kennung nicht lesbar */ }
+      netz.verwendet.push({ foto, felder: inhalt ? Object.keys(inhalt) : null, cookie: Boolean(anfrage.headers().cookie), typ: anfrage.headers()['content-type'] ?? '' })
+    }
   })
   seite.on('response', async (antwort) => {
     try {
@@ -548,6 +735,13 @@ async function nachweisPruefen(seite, marke, knopfSelektor, telefon, aus) {
       lizenz.href === 'https://unsplash.com/license' &&
       feld.links.every((link) => link.ziel === '_blank' && /noopener/.test(link.rel) && /noreferrer/.test(link.rel)),
     JSON.stringify(feld.links.map((link) => link.href)),
+  )
+  const feldKontrast = await seite.evaluate(textKontrastBerechnet, '.bildnachweis-feld:not([hidden])')
+  const feldGemessen = feldKontrast.filter((w) => w.roh != null)
+  urteil(
+    `${marke}: Kontrast der Nennung im Feld (berechnet) ≥ ${GRENZE_TEXT} : 1`,
+    feldKontrast.length > 0 && feldGemessen.length === feldKontrast.length && feldGemessen.every((w) => w.roh >= GRENZE_TEXT),
+    `${feldGemessen.length}/${feldKontrast.length} gemessen, schlechtester ${feldGemessen.length ? Math.min(...feldGemessen.map((w) => w.roh)).toFixed(2) : '–'}`,
   )
   await seite.screenshot({ path: join(aus, `${marke}-nachweis.png`) })
   if (telefon) {
@@ -630,13 +824,36 @@ async function teilergebnis(browser) {
 
 async function main() {
   mkdirSync(AUS, { recursive: true })
-  const browser = await chromium.launch({ executablePath: CHROME })
+  const browser = BROWSER === 'webkit' ? await webkit.launch() : await chromium.launch({ executablePath: CHROME })
   const bildDaten = await testbild(browser)
-  const netz = { alle: [], bilder: [], fremd: [], schluesselGesendet: 0, direkt: 0, geprueft: 0, schluesselInAntwort: 0, adresseInAntwort: 0 }
+  const netz = { alle: [], bilder: [], fremd: [], verwendet: [], schluesselGesendet: 0, direkt: 0, geprueft: 0, schluesselInAntwort: 0, adresseInAntwort: 0 }
   const messwerte = []
   const kontrastZeilen = []
   const deckungen = []
   const normal = MODUS === 'normal'
+
+  // ----- 0. Gemeldet wird nur, was der Browser tatsächlich dargestellt hat -----
+  // Erste Phase auf frischem Server (die Meldung wird je Foto und Instanz nur einmal gesendet): «Entdecken» zeigt die Karten
+  // für Bali (BaliGut3) und Amsterdam (AmsGut1). Das zweite Bali-Foto (BaliGut4) ist das Foto des Heros der Startseite und
+  // steht auf dieser Seite nirgends.
+  if (normal && !NUR) {
+    const protokollAb = aufrufeLesen().length
+    const postsAb = netz.verwendet.length
+    const kontext = await neuerKontext(browser, BREITEN[1], 'light', null, netz, bildDaten)
+    const seite = await kontext.newPage()
+    netzBeobachten(seite, netz)
+    await seite.goto(`${BASIS}/entdecken`, { waitUntil: 'domcontentloaded' })
+    await seite.waitForSelector('main ul > li:has(article)', { timeout: 30_000 })
+    await seite.waitForTimeout(800)
+    await bilderWarten(seite, 'main ul > li:has(article) img')
+    await seite.waitForTimeout(2000)
+    const beiBrowser = netz.verwendet.slice(postsAb)
+    const beiServer = meldungenSeit(protokollAb).sort()
+    urteil('Meldung «Download»: der Browser meldet genau die zwei dargestellten Fotos (Bali, Amsterdam), je eines', JSON.stringify(beiBrowser.map((e) => e.foto).sort()) === JSON.stringify(['AmsGut1', 'BaliGut3']), JSON.stringify(beiBrowser.map((e) => e.foto)))
+    urteil('Meldung «Download»: der Server meldet genau diese zwei an Unsplash, nicht das nur im Hero der Startseite verwendete Foto (BaliGut4)', JSON.stringify(beiServer) === JSON.stringify(['AmsGut1', 'BaliGut3']), JSON.stringify(beiServer))
+    urteil('Meldung «Download»: Inhalt nur die Kennung (ein Feld «meldung»), JSON, ohne Cookies', beiBrowser.length > 0 && beiBrowser.every((e) => e.felder?.length === 1 && e.felder[0] === 'meldung' && /application\/json/.test(e.typ) && !e.cookie), JSON.stringify(beiBrowser.map((e) => e.felder)))
+    await kontext.close()
+  }
 
   // ----- 1. Reisekopf im Arbeitsbereich -----
   const reisen = normal
@@ -645,6 +862,8 @@ async function main() {
         // Lissabon: nur ein Foto ohne Ortsbezug (wird nicht gezeigt). Zermatt: keine Treffer. Beide bleiben beim Motiv.
         { name: 'ohne-treffer-lissabon', reise: alsRoh(laden('lissabon')), erwartet: { art: 'motiv' } },
         { name: 'ohne-treffer-zermatt', reise: alsRoh(laden('zermatt')), erwartet: { art: 'motiv' } },
+        // Salzburg: ein gutes Foto, dessen Bilddatei nie lädt (404). Es wird nie dargestellt, also auch nie gemeldet.
+        { name: 'bild-laedt-nicht-salzburg', reise: salzburg(), erwartet: { art: 'motiv' }, optionen: { kaputt: ['salzkaputt1'] } },
       ]
     : [
         { name: 'ausfall-graz', reise: alsRoh(laden('graz')), erwartet: { art: 'motiv' } },
@@ -656,11 +875,12 @@ async function main() {
       for (const thema of THEMEN) {
         const marke = `reisekopf-${szenario.name}-${breite.name}-${thema}`
         if (NUR && !marke.includes(NUR)) continue
-        const kontext = await neuerKontext(browser, breite, thema, szenario.reise, netz, bildDaten)
+        const kontext = await neuerKontext(browser, breite, thema, szenario.reise, netz, bildDaten, szenario.optionen ?? {})
         const seite = await kontext.newPage()
         netzBeobachten(seite, netz)
         const bilderVorher = netz.bilder.length
         const anfragenVorher = netz.alle.length
+        const postsVorher = netz.verwendet.length
         await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
         await seite.goto(`${BASIS}/reisen/${szenario.reise.id}`, { waitUntil: 'domcontentloaded' })
         await seite.waitForSelector('.reisekopf h1', { timeout: 30_000 })
@@ -675,7 +895,11 @@ async function main() {
           art: () => (art === 'unsplash' ? 'foto' : 'motiv'),
           bildPruefung: art === 'unsplash' ? FOTO_ERWARTUNG(szenario.erwartet.alt, szenario.erwartet.breite) : undefined,
         }, 1)
-        if (art === 'motiv') urteil(`${marke}: kein Foto angefragt, das Motiv ist die ganze Antwort`, netz.bilder.length === bilderVorher, `Unsplash-Bilder ${netz.bilder.length - bilderVorher}`)
+        if (art === 'motiv' && !szenario.optionen?.kaputt) urteil(`${marke}: kein Foto angefragt, das Motiv ist die ganze Antwort`, netz.bilder.length === bilderVorher, `Unsplash-Bilder ${netz.bilder.length - bilderVorher}`)
+        if (szenario.optionen?.kaputt) {
+          urteil(`${marke}: die Bilddatei wurde angefragt (404) und das Motiv ist an ihre Stelle getreten`, netz.bilder.length > bilderVorher, `Unsplash-Bilder ${netz.bilder.length - bilderVorher}`)
+          urteil(`${marke}: nie dargestellt, nie gemeldet (kein POST des Browsers, keine Meldung an Unsplash)`, netz.verwendet.length === postsVorher && !meldungenSeit(0).includes('SalzKaputt1'), `POST ${netz.verwendet.length - postsVorher}, Meldungen ${JSON.stringify(meldungenSeit(0))}`)
+        }
         nurUnsplashBilder(marke, netz, anfragenVorher)
         await seite.screenshot({ path: join(AUS, `${marke}.png`) })
         await seite.locator('.reisekopf').first().screenshot({ path: join(AUS, `${marke}-kopf.png`) })
@@ -811,7 +1035,167 @@ async function main() {
     }
   }
 
+  // ----- 2b. Etappen im Reiseplan: Miniaturen (Liste, Detail) mit eigenem ⓘ oder neutralem Motiv -----
+  // Die Reise Wien → Graz: Wien hat in den Testdaten kein Foto (Motiv), Graz ein Foto. Die Variante «klein-kaputt» lässt
+  // jede kleine Bilddatei (720 px, Miniatur) mit 404 scheitern. Dass der Reisekopf (1600 px) davon unberührt bleibt, prüft
+  // 2c an einer Reise, deren Kopf selbst ein Foto trägt (hier zeigt der Kopf Wien: Motiv).
+  const etappenReise = alsRoh(laden('wien-graz'))
+  const etappenVarianten = normal ? [{ name: 'foto' }, { name: 'klein-kaputt', kaputt: ['w=720'] }] : [{ name: 'motiv' }]
+  for (const variante of etappenVarianten) {
+    for (const breite of BREITEN_ETAPPEN) {
+      for (const thema of THEMEN) {
+        const marke = `etappen-${variante.name}-${breite.name}-${thema}`
+        if (NUR && !marke.includes(NUR)) continue
+        const kontext = await neuerKontext(browser, breite, thema, etappenReise, netz, bildDaten, { kaputt: variante.kaputt })
+        const seite = await kontext.newPage()
+        netzBeobachten(seite, netz)
+        const anfragenVorher = netz.alle.length
+        await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
+        await seite.goto(`${BASIS}/reisen/${etappenReise.id}?ansicht=plan`, { waitUntil: 'domcontentloaded' })
+        await seite.waitForSelector('[data-et-stage-zeile]', { timeout: 30_000 })
+        await seite.waitForTimeout(normal ? 1500 : 2500)
+        await bilderWarten(seite, '[data-et-stage-zeile]')
+        const g = await seite.evaluate(etappenMessen, { nennung: SICHTBARE_NENNUNG.source })
+        messwerte.push({ marke, ...g })
+        urteil(`${marke}: kein horizontales Scrollen`, g.dokumentBreite <= g.fensterBreite, `Dokument ${g.dokumentBreite}/${g.fensterBreite}`)
+        urteil(`${marke}: zwei Etappenkacheln (Wien, Graz)`, g.zeilen.length === 2 && /Wien/.test(g.zeilen[0].titel ?? '') && /Graz/.test(g.zeilen[1].titel ?? ''), JSON.stringify(g.zeilen.map((z) => z.titel)))
+        const [wien, graz] = g.zeilen
+        for (const [name, zeile] of [['Wien', wien], ['Graz', graz]]) {
+          urteil(`${marke}: ${name}: in der Kachel kein weiteres bedienbares Element, das ⓘ nie im Knopf`, zeile && zeile.verschachtelt === 0 && !zeile.nachweisImKnopf, `bedienbar ${zeile?.verschachtelt}`)
+          urteil(`${marke}: ${name}: keine sichtbare Nennung (Foto, Unsplash, Illustration, Bildnachweis)`, zeile && !zeile.sichtbareNennung, zeile?.sichtbarerText)
+        }
+        const zeigtFoto = normal && variante.name === 'foto'
+        urteil(
+          `${marke}: Wien ohne Foto → Miniatur ist das neutrale Motiv (kein Bild, kein ⓘ)`,
+          wien.hatMiniatur && wien.motive === 1 && !wien.bild && wien.knoepfe === 0,
+          `Motive ${wien.motive}, Bild ${Boolean(wien.bild)}, ⓘ ${wien.knoepfe}`,
+        )
+        if (zeigtFoto) {
+          urteil(`${marke}: Graz: Miniatur ist das Foto (geladen, dekorativ alt="", ohne Referrer, 720 px vom Bild-Netzwerk, nicht über den Bildserver)`,
+            Boolean(graz.bild?.geladen) && graz.bild.alt === '' && graz.bild.referrer === 'no-referrer' && graz.bild.src.startsWith('https://images.unsplash.com/') && new URL(graz.bild.src).searchParams.get('w') === '720' && graz.motive === 0,
+            `${graz.bild?.src?.slice(0, 80)}`)
+          urteil(`${marke}: Graz: genau ein ⓘ zum Foto, als Geschwister der Kachel (Ecke ${graz.ecke})`, graz.knoepfe === 1 && graz.nachweisGeschwister && graz.ecke === 'miniatur', `ⓘ ${graz.knoepfe}, Geschwister ${graz.nachweisGeschwister}`)
+          urteil(`${marke}: Graz: Trefferfläche des ⓘ mindestens ${MIN_KNOPF} px, im Fenster`, (graz.knopf?.w ?? 0) >= MIN_KNOPF && (graz.knopf?.h ?? 0) >= MIN_KNOPF && graz.knopfImFenster, `${graz.knopf?.w}×${graz.knopf?.h}`)
+          urteil(`${marke}: Graz: sichtbare Scheibe klein (höchstens 24 px) und in der Ecke der Miniatur`, (graz.scheibe?.w ?? 99) <= 24 && graz.scheibeInMiniatur, `${graz.scheibe?.w?.toFixed(1)} px`)
+          urteil(`${marke}: Graz: ⓘ überdeckt keinen Text (Scheibe) und seine Trefferfläche keinen Text der Kachel`, !graz.scheibeUeberText && graz.trefferUeberText === 0, `Scheibe über Text ${graz.scheibeUeberText}, Treffer über Text ${graz.trefferUeberText} px²`)
+          console.log(`INFO  ${marke}: Graz: die Trefferfläche des ⓘ deckt ${Math.round((graz.anteilMiniatur ?? 0) * 100)} % der Miniatur; der Rest der Kachel öffnet die Etappe`)
+        } else {
+          urteil(
+            `${marke}: Graz ${normal ? '(Miniatur lädt nicht)' : '(Unsplash nicht verfügbar)'} → neutrales Motiv statt Foto, kein ⓘ, kein kaputtes Bild`,
+            graz.hatMiniatur && graz.motive === 1 && !graz.bild && graz.knoepfe === 0,
+            `Motive ${graz.motive}, Bild ${Boolean(graz.bild)}, ⓘ ${graz.knoepfe}`,
+          )
+        }
+        nurUnsplashBilder(marke, netz, anfragenVorher)
+
+        const kontrastKachel = await seite.evaluate(textKontrastBerechnet, '[data-et-stage-zeile] button.et-stage')
+        const gemessen = kontrastKachel.filter((w) => w.roh != null)
+        urteil(
+          `${marke}: Kontrast des Kachel-Textes (berechnet, einfarbiger Grund) ≥ ${GRENZE_TEXT} : 1`,
+          kontrastKachel.length > 0 && gemessen.length === kontrastKachel.length && gemessen.every((w) => w.roh >= (w.gross ? GRENZE_TITEL : GRENZE_TEXT)),
+          `${gemessen.length}/${kontrastKachel.length} gemessen, schlechtester ${gemessen.length ? Math.min(...gemessen.map((w) => w.roh)).toFixed(2) : '–'}`,
+        )
+        await seite.screenshot({ path: join(AUS, `${marke}.png`) })
+        await seite.locator('[data-et-stage-zeile]').first().scrollIntoViewIfNeeded()
+        await seite.locator('.et-board, [data-trip-atlas]').first().screenshot({ path: join(AUS, `${marke}-liste.png`) }).catch(() => undefined)
+
+        if (zeigtFoto) {
+          const kn = '[data-et-stage-zeile] .bildnachweis-knopf'
+          await nachweisPruefen(seite, marke, kn, breite.telefon, AUS)
+          urteil(`${marke}: ⓘ öffnet nicht die Etappe (kein Wechsel in die Detailansicht)`, (await seite.locator('.et-back').count()) === 0)
+
+          // Tastatur: Kachel, dann ⓘ als nächster Halt; Enter öffnet, Escape schliesst und lässt den Fokus am ⓘ.
+          await seite.locator('[data-et-stage-zeile]').nth(1).locator('button.et-stage').focus()
+          await seite.keyboard.press('Tab')
+          const halt = await seite.evaluate(() => {
+            const el = document.activeElement
+            const stil = el ? getComputedStyle(el) : null
+            return { knopf: Boolean(el?.classList.contains('bildnachweis-knopf')), inZeile: Boolean(el?.closest('[data-et-stage-zeile]')), outline: stil ? `${stil.outlineStyle} ${stil.outlineWidth}` : '', name: el?.getAttribute('aria-label') ?? '' }
+          })
+          urteil(`${marke}: Tastatur: nach der Kachel ist das ⓘ der nächste Halt, mit sichtbarem Fokus und Namen`, halt.knopf && halt.inZeile && !/^none/.test(halt.outline) && parseFloat(halt.outline.split(' ')[1]) >= 2 && halt.name.length > 0, `${halt.outline}, «${halt.name}»`)
+          await seite.keyboard.press('Enter')
+          await seite.waitForTimeout(200)
+          const offen = await seite.evaluate(() => ({ expanded: document.activeElement?.getAttribute('aria-expanded'), feld: Boolean([...document.querySelectorAll('.bildnachweis-feld')].find((el) => !el.hidden)) }))
+          urteil(`${marke}: Tastatur: Enter öffnet die Nennung (aria-expanded, Feld sichtbar), Fokus bleibt am ⓘ`, offen.expanded === 'true' && offen.feld)
+          await seite.keyboard.press('Escape')
+          await seite.waitForTimeout(200)
+          const zu = await seite.evaluate(() => ({ knopf: Boolean(document.activeElement?.classList.contains('bildnachweis-knopf')), feld: Boolean([...document.querySelectorAll('.bildnachweis-feld')].find((el) => !el.hidden)) }))
+          urteil(`${marke}: Tastatur: Escape schliesst und lässt den Fokus am ⓘ`, zu.knopf && !zu.feld)
+          await seite.keyboard.press('Shift+Tab')
+          urteil(`${marke}: Tastatur: Umschalt+Tab führt zurück zur Kachel`, await seite.evaluate(() => document.activeElement?.classList.contains('et-stage') ?? false))
+
+          // Detailansicht: Miniatur und ⓘ nebeneinander.
+          await seite.locator('[data-et-stage-zeile]').nth(1).locator('button.et-stage').click()
+          await seite.waitForSelector('.et-detail-title', { timeout: 10_000 })
+          await seite.waitForTimeout(600)
+          const detail = await seite.evaluate(etappenDetailMessen)
+          urteil(`${marke}: Detailansicht Graz: Foto mit genau einem ⓘ daneben, nichts ineinander, kein Scrollen`, Boolean(detail) && detail.bild && detail.geladen && detail.knoepfe === 1 && detail.motive === 0 && !detail.ineinander && detail.dokumentBreite <= detail.fensterBreite, JSON.stringify(detail))
+          if (thema === 'light') await seite.screenshot({ path: join(AUS, `${marke}-detail.png`) })
+          await nachweisPruefen(seite, `${marke}-detail`, '.et-detail-title .bildnachweis-knopf', breite.telefon, AUS)
+          await seite.locator('.et-back').first().click()
+          await seite.waitForSelector('[data-et-stage-zeile]', { timeout: 10_000 })
+          await seite.locator('[data-et-stage-zeile]').nth(0).locator('button.et-stage').click()
+          await seite.waitForSelector('.et-detail-title', { timeout: 10_000 })
+          const detailWien = await seite.evaluate(etappenDetailMessen)
+          urteil(`${marke}: Detailansicht Wien: neutrales Motiv, kein ⓘ`, Boolean(detailWien) && !detailWien.bild && detailWien.motive === 1 && detailWien.knoepfe === 0, JSON.stringify(detailWien))
+          await seite.locator('.et-back').first().click()
+          await seite.waitForSelector('[data-et-stage-zeile]', { timeout: 10_000 })
+          if (thema === 'light') {
+            const sk = await scheibenKontrast(seite, '[data-et-stage-zeile] .bildnachweis-knopf')
+            urteil(`${marke}: Zeichen des ⓘ weiss auf Scheibe ≥ ${GRENZE_TEXT} : 1`, Boolean(sk) && sk.verhaeltnis >= GRENZE_TEXT, `${sk?.verhaeltnis.toFixed(2)}`)
+          }
+        }
+
+        // Schrift auf 200 %: kein Überlauf, ⓘ im Fenster, nichts übereinander.
+        if (thema === 'light') {
+          await seite.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+          await seite.waitForTimeout(400)
+          const gross = await seite.evaluate(etappenMessen, { nennung: SICHTBARE_NENNUNG.source })
+          const fotoKachel = gross.zeilen[1]
+          urteil(`${marke}: Schrift 200 %: kein horizontales Scrollen`, gross.dokumentBreite <= gross.fensterBreite, `Dokument ${gross.dokumentBreite}/${gross.fensterBreite}`)
+          if (zeigtFoto) urteil(`${marke}: Schrift 200 %: ⓘ im Fenster, Scheibe überdeckt keinen Text, in der Kachel nichts Verschachteltes`, fotoKachel.knoepfe === 1 && fotoKachel.knopfImFenster && !fotoKachel.scheibeUeberText && fotoKachel.verschachtelt === 0, `ⓘ ${fotoKachel.knoepfe}, Scheibe über Text ${fotoKachel.scheibeUeberText}`)
+          await seite.screenshot({ path: join(AUS, `${marke}-200.png`) })
+          await seite.evaluate(() => { document.documentElement.style.fontSize = '' })
+        }
+        await kontext.close()
+      }
+    }
+  }
+
   if (NUR && NUR !== 'bilder') return teilergebnis(browser)
+
+  // ----- 2c. Eine kleine Bilddatei fällt aus, die grosse nicht: der Zustand gilt je Bilddatei, nicht je Ort -----
+  // Reise Graz im Plan: der Reisekopf trägt das Foto (1600 px) mit ⓘ; jede Miniatur (720 px) scheitert mit 404 und wird
+  // zum neutralen Motiv ohne ⓘ. Der Kopf darf davon nichts merken.
+  if (normal) {
+    const grazReise = alsRoh(laden('graz'))
+    for (const thema of THEMEN) {
+      for (const breite of BREITEN_ETAPPEN.filter((b) => b.name !== '1280')) {
+        const marke = `etappen-grosse-datei-bleibt-${breite.name}-${thema}`
+        if (NUR && !marke.includes(NUR)) continue
+        const kontext = await neuerKontext(browser, breite, thema, grazReise, netz, bildDaten, { kaputt: ['w=720'] })
+        const seite = await kontext.newPage()
+        netzBeobachten(seite, netz)
+        const postsVorher = netz.verwendet.length
+        await seite.clock.setFixedTime(new Date('2026-12-03T10:00:00.000Z'))
+        await seite.goto(`${BASIS}/reisen/${grazReise.id}?ansicht=plan`, { waitUntil: 'domcontentloaded' })
+        await seite.waitForSelector('[data-et-stage-zeile]', { timeout: 30_000 })
+        await seite.waitForTimeout(2000)
+        await bilderWarten(seite, '.reisekopf')
+        const kopf = await seite.evaluate(flaechenMessen, { selektor: '.reisekopf', bild: '.reisekopf-grund img', nennung: SICHTBARE_NENNUNG.source })
+        const k = kopf.flaechen[0]
+        urteil(`${marke}: der Reisekopf (1600 px) behält sein Foto und sein ⓘ`, Boolean(k?.bild?.geladen) && k.knoepfe === 1 && k.motive === 0 && new URL(k.bild.src).searchParams.get('w') === '1600', `Bild ${Boolean(k?.bild?.geladen)}, ⓘ ${k?.knoepfe}, Motive ${k?.motive}`)
+        const liste = await seite.evaluate(etappenMessen, { nennung: SICHTBARE_NENNUNG.source })
+        urteil(`${marke}: jede Miniatur fiel aufs neutrale Motiv zurück (kein Bild, kein ⓘ, kein kaputtes Bild)`, liste.zeilen.length > 0 && liste.zeilen.every((z) => z.hatMiniatur && z.motive === 1 && !z.bild && z.knoepfe === 0), JSON.stringify(liste.zeilen.map((z) => ({ m: z.motive, b: Boolean(z.bild), k: z.knoepfe }))))
+        const knoepfe = await seite.locator('.bildnachweis-knopf').count()
+        urteil(`${marke}: auf der Seite steht genau ein ⓘ: das des Reisekopfs`, knoepfe === 1, `${knoepfe}`)
+        const gemeldet = netz.verwendet.slice(postsVorher).map((e) => e.foto)
+        urteil(`${marke}: der Browser meldet das dargestellte Foto des Kopfes höchstens einmal und kein nicht dargestelltes`, gemeldet.length <= 1 && gemeldet.every((f) => f === 'GrazGut4'), JSON.stringify(gemeldet))
+        if (thema === 'light') await seite.screenshot({ path: join(AUS, `${marke}.png`) })
+        await kontext.close()
+      }
+    }
+  }
 
   // ----- 3. Foto lädt nicht: stiller Rückfall auf das neutrale Motiv -----
   if (normal && !NUR) {
@@ -819,11 +1203,18 @@ async function main() {
       const kontext = await neuerKontext(browser, BREITEN[1], 'light', null, netz, bildDaten, { kaputt: ['amsgut1'] })
       const seite = await kontext.newPage()
       netzBeobachten(seite, netz)
+      const postsAb = netz.verwendet.length
       await seite.goto(`${BASIS}${seiteDef.pfad}`, { waitUntil: 'domcontentloaded' })
       await seite.waitForSelector(seiteDef.karten, { timeout: 30_000 })
       await seite.waitForTimeout(800)
       await bilderWarten(seite, seiteDef.kartenBild)
       await seite.waitForTimeout(1200)
+      const gesendet = netz.verwendet.slice(postsAb).map((e) => e.foto)
+      urteil(
+        `${seiteDef.name}: der Browser meldet nur Fotos, die geladen wurden (nie das fehlerhafte Amsterdam-Foto), je Foto einmal`,
+        gesendet.length > 0 && !gesendet.includes('AmsGut1') && new Set(gesendet).size === gesendet.length,
+        JSON.stringify(gesendet),
+      )
       const k = await seite.evaluate(flaechenMessen, { selektor: seiteDef.karten, bild: 'img', nennung: SICHTBARE_NENNUNG.source })
       const amsterdam = k.flaechen[3]
       urteil(
@@ -909,35 +1300,50 @@ async function main() {
   if (NUR) return teilergebnis(browser)
 
   // ----- 5. Schlüssel, Aufrufe, Zwischenspeicher, Meldung an Unsplash -----
-  const aufrufeRoh = existsSync(AUFRUFE) ? readFileSync(AUFRUFE, 'utf8').trim().split('\n').filter(Boolean).map((zeile) => JSON.parse(zeile)) : []
+  const protokoll = aufrufeLesen()
+  const reservierungen = protokoll.filter((eintrag) => eintrag.reservierung)
+  const aufrufeRoh = protokoll.filter((eintrag) => !eintrag.reservierung)
   const aufrufe = aufrufeRoh.filter((eintrag) => !eintrag.ping)
   const meldungen = aufrufeRoh.filter((eintrag) => eintrag.ping)
   const orte = existsSync(ORTE) ? readFileSync(ORTE, 'utf8').trim().split('\n').filter(Boolean).map((zeile) => JSON.parse(zeile)) : []
   const suchen = aufrufe.map((aufruf) => aufruf.suche).sort()
-  const erwarteteSuchen = normal
-    ? ['Amsterdam Netherlands', 'Bali Indonesia', 'Graz Austria', 'Lissabon Portugal', 'Zermatt Switzerland']
-    : ['Amsterdam Netherlands', 'Bali Indonesia', 'Graz Austria', 'Lissabon Portugal', 'Zermatt Switzerland']
+  const ohneBudget = MODUS === 'ohne-budget'
+  const erwarteteSuchen = ohneBudget
+    ? []
+    : normal
+      ? ['Amsterdam Netherlands', 'Bali Indonesia', 'Graz Austria', 'Lissabon Portugal', 'Salzburg Austria', 'Wien Austria', 'Zermatt Switzerland']
+      : ['Amsterdam Netherlands', 'Bali Indonesia', 'Graz Austria', 'Lissabon Portugal', 'Wien Austria', 'Zermatt Switzerland']
   urteil('Zwischenspeicher: je Ort genau eine Suche trotz vieler Seitenaufrufe und frischer Browser', JSON.stringify(suchen) === JSON.stringify(erwarteteSuchen), JSON.stringify(suchen))
   const gelesen = [...new Set(orte.map((eintrag) => eintrag.filter))].sort()
-  const erwarteteLesungen = ['in.(geonames:1650535)', 'in.(geonames:2267057)', 'in.(geonames:2657928)', 'in.(geonames:2759794)', 'in.(geonames:2778067)']
-  if (normal) erwarteteLesungen.splice(2, 0, 'in.(geonames:2657896)')
+  const erwarteteLesungen = ['in.(geonames:1650535)', 'in.(geonames:2267057)', 'in.(geonames:2657928)', 'in.(geonames:2759794)', 'in.(geonames:2761369)', 'in.(geonames:2778067)']
+  if (normal) erwarteteLesungen.splice(2, 0, 'in.(geonames:2657896)', 'in.(geonames:2766824)')
   urteil(
     'Ortsabfrage: nur lesend, nur die belegten Orte',
-    JSON.stringify(gelesen) === JSON.stringify(erwarteteLesungen.sort()) && orte.every((eintrag) => eintrag.methode === 'GET' && eintrag.pfad === '/rest/v1/places'),
+    orte.every((eintrag) => eintrag.methode === 'GET' && eintrag.pfad === '/rest/v1/places') && (ohneBudget || JSON.stringify(gelesen) === JSON.stringify(erwarteteLesungen.sort())),
     JSON.stringify(gelesen),
   )
-  urteil('Anfrage an Unsplash: Schlüssel im Kopf Authorization, nie in der Adresse', aufrufeRoh.length > 0 && aufrufeRoh.every((aufruf) => aufruf.authorization === 'ok' && aufruf.schluesselInAdresse === false), `${aufrufeRoh.length} Aufrufe`)
-  urteil('Anfrage an Unsplash: Querformat, hoher Filter, 12 Treffer', aufrufe.every((aufruf) => aufruf.parameter.orientation === 'landscape' && aufruf.parameter.content_filter === 'high' && aufruf.parameter.per_page === '12'))
+  if (ohneBudget) {
+    urteil('fail-closed: ohne angeschlossenen gemeinsamen Speicher kein einziger Aufruf an api.unsplash.com, keine Reservierung, keine Meldung, keine Bilddatei von Unsplash', aufrufeRoh.length === 0 && reservierungen.length === 0 && netz.verwendet.length === 0 && netz.bilder.length === 0, `Aufrufe ${aufrufeRoh.length}, Reservierungen ${reservierungen.length}, POST ${netz.verwendet.length}, Bilder ${netz.bilder.length}`)
+  } else {
+    urteil('Anfrage an Unsplash: Schlüssel im Kopf Authorization, nie in der Adresse', aufrufeRoh.length > 0 && aufrufeRoh.every((aufruf) => aufruf.authorization === 'ok' && aufruf.schluesselInAdresse === false), `${aufrufeRoh.length} Aufrufe`)
+    urteil('Anfrage an Unsplash: Querformat, hoher Filter, 12 Treffer', aufrufe.every((aufruf) => aufruf.parameter.orientation === 'landscape' && aufruf.parameter.content_filter === 'high' && aufruf.parameter.per_page === '12'))
+    urteil(
+      'Gemeinsames Stundenbudget: jeder Aufruf an Unsplash (Suche und Meldung zusammen) hatte genau eine Reservierung, zusammen höchstens 40 (Testdoppelgänger im Prozess, kein Nachweis für Preview)',
+      reservierungen.length === aufrufeRoh.length && aufrufeRoh.length <= 40,
+      `${aufrufe.length} Suchen + ${meldungen.length} Meldungen = ${aufrufeRoh.length} Aufrufe, ${reservierungen.length} Reservierungen`,
+    )
+  }
   if (normal) {
     const gemeldet = meldungen.map((eintrag) => eintrag.foto).sort()
     urteil(
-      'Meldung «Download» an Unsplash: genau einmal je gezeigtes Foto, serverseitig (Graz, Bali ×2, Amsterdam)',
+      'Meldung «Download» an Unsplash: genau einmal je tatsächlich dargestelltes Foto (Graz, Bali ×2, Amsterdam), nie ein verworfenes oder nicht geladenes (Salzburg)',
       JSON.stringify(gemeldet) === JSON.stringify(['AmsGut1', 'BaliGut3', 'BaliGut4', 'GrazGut4']),
       JSON.stringify(gemeldet),
     )
     urteil('Meldung an Unsplash: Schlüssel im Kopf, Parameter der API (ixid) erhalten, nie ein Foto ohne Zuordnung', meldungen.every((m) => m.authorization === 'ok' && m.schluesselInAdresse === false && Boolean(m.parameter.ixid)), `${meldungen.length} Meldungen`)
+    urteil('Browser: jede Meldung nur mit Kennung im Inhalt (ein Feld), JSON, ohne Cookies, nie eine Anfrage an api.unsplash.com', netz.verwendet.length > 0 && netz.verwendet.every((e) => e.felder?.length === 1 && e.felder[0] === 'meldung' && /application\/json/.test(e.typ) && !e.cookie), `${netz.verwendet.length} POST`)
   } else {
-    urteil('Ausfall: Fotos werden nicht gezeigt, also auch nicht gemeldet', meldungen.length === 0, `${meldungen.length} Meldungen`)
+    urteil('Ausfall und fail-closed: Fotos werden nicht gezeigt, also auch nicht gemeldet', meldungen.length === 0 && netz.verwendet.length === 0, `${meldungen.length} Meldungen, ${netz.verwendet.length} POST`)
   }
   urteil('Browser: nie eine Anfrage direkt an api.unsplash.com', netz.direkt === 0, `${netz.direkt}`)
   urteil('Browser: nie eine Fremdanfrage ausser dem Unsplash-CDN', netz.fremd.length === 0, netz.fremd.slice(0, 3).join(', '))
@@ -948,7 +1354,7 @@ async function main() {
   urteil('Serverprotokoll enthält den Schlüssel nicht', !serverlog.includes(SCHLUESSEL), `${serverlog.length} Zeichen`)
 
   // Eingaben des Clients erzeugen nie eine Suche.
-  const vorher = aufrufeRoh.length
+  const vorher = aufrufeLesen().length
   const abfragen = [
     '/api/travel-images?place=geonames:999999999&country=AT',
     '/api/travel-images?place=geonames:2778067&country=DE',
@@ -958,10 +1364,10 @@ async function main() {
   ]
   const status = []
   for (const abfrage of abfragen) {
-    const antwort = await fetch(`${BASIS}${abfrage}`)
+    const antwort = await lokalAbrufen(`${BASIS}${abfrage}`)
     status.push(`${antwort.status}`)
   }
-  const nachher = existsSync(AUFRUFE) ? readFileSync(AUFRUFE, 'utf8').trim().split('\n').filter(Boolean).length : 0
+  const nachher = aufrufeLesen().length
   urteil('Eingaben: unbekannter Ort, Land-Widerspruch, fremder Name, ungültige Kennung ergeben keine Suche', nachher === vorher, `Aufrufe ${vorher} → ${nachher}, Status ${status.join('/')}`)
 
   await browser.close()

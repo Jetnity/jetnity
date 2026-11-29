@@ -2,7 +2,8 @@
 // scripts/unsplash-ortsbilder/video.mjs
 //
 // Zwei kurze Videos (Desktop 1440 px, Telefon 390 px) gegen denselben lokalen Production-Build wie `abnahme.mjs`
-// (normaler Modus): Startseiten-Hero, Inspirationen auf der Startseite, Entdecken und Reisekopf im Arbeitsbereich.
+// (normaler Modus): Startseiten-Hero, Inspirationen auf der Startseite, Entdecken, Reisekopf im Arbeitsbereich und die
+// Miniaturen der Etappen im Reiseplan (Wien: neutrales Motiv ohne ⓘ, Graz: Foto mit eigenem ⓘ).
 // Gezeigt wird, dass nirgends eine Nennung sichtbar steht, nur das kleine ⓘ, und was Hover, Tippen und Escape tun;
 // dazu der Wechsel nach Dunkel im Arbeitsbereich und, wo Unsplash nichts Passendes liefert (Lissabon, Zermatt), das
 // neutrale Jetnity-Motiv. (Den Ausfall von Unsplash und ein Foto, das nicht lädt, prüft `abnahme.mjs` mit Screenshots.)
@@ -35,7 +36,7 @@ function laden(name) {
   return { id: datei.id, schluessel: datei.schluessel, roh: datei.roh }
 }
 
-const REISEN = { graz: laden('graz'), lissabon: laden('lissabon'), zermatt: laden('zermatt') }
+const REISEN = { graz: laden('graz'), lissabon: laden('lissabon'), zermatt: laden('zermatt'), 'wien-graz': laden('wien-graz') }
 
 async function aufnehmen({ name, breite, hoehe, telefon, ablauf }) {
   const browser = await chromium.launch({ executablePath: CHROME })
@@ -95,11 +96,11 @@ async function aufnehmen({ name, breite, hoehe, telefon, ablauf }) {
       await seite.waitForFunction(() => [...document.images].every((img) => img.complete), undefined, { timeout: 15_000 }).catch(() => undefined)
       await seite.waitForTimeout(1200)
     },
-    async reise(schluessel, warten) {
+    async reise(schluessel, warten, ansicht = '') {
       // Gastreisen teilen sich einen Speicherplatz auf dem Gerät: vor jeder Reise wird genau diese eingelegt.
       if (!seite.url().startsWith(BASIS)) await seite.goto(`${BASIS}/datenquellen`, { waitUntil: 'domcontentloaded' })
       await seite.evaluate(({ speicher, wert }) => localStorage.setItem(speicher, wert), { speicher: REISEN[schluessel].schluessel, wert: REISEN[schluessel].roh })
-      await seite.goto(`${BASIS}/reisen/${REISEN[schluessel].id}`, { waitUntil: 'domcontentloaded' })
+      await seite.goto(`${BASIS}/reisen/${REISEN[schluessel].id}${ansicht}`, { waitUntil: 'domcontentloaded' })
       await seite.waitForSelector('.reisekopf h1', { timeout: 30_000 })
       if (warten) await seite.waitForSelector(warten, { timeout: 20_000 })
       else await seite.waitForTimeout(2200)
@@ -141,11 +142,11 @@ await aufnehmen({
   hoehe: 900,
   telefon: false,
   ablauf: async (a) => {
-    await a.band('1/5 Startseite: Hero-Foto, nur ein kleines ⓘ (Testdaten)')
+    await a.band('1/6 Startseite: Hero-Foto, nur ein kleines ⓘ (Testdaten)')
     await a.oeffnen('/', '.hs-hero h1')
     await a.pause(1500)
     await nachweisZeigen(a, a.seite.locator('.hs-hero .bildnachweis-knopf'), { hover: true })
-    await a.band('2/5 Inspirationen: Fotos mit ⓘ, ohne passendes Foto still das neutrale Motiv (ohne ⓘ)')
+    await a.band('2/6 Inspirationen: Fotos mit ⓘ, ohne passendes Foto still das neutrale Motiv (ohne ⓘ)')
     const karten = a.seite.locator('#entdecken ul > li .bildnachweis-knopf')
     await a.zeigen(a.seite.locator('#entdecken'))
     await a.pause(900)
@@ -155,11 +156,11 @@ await aufnehmen({
     await a.zeigen(a.seite.locator('#entdecken ul > li').nth(2))
     await a.pause(1400)
     await nachweisZeigen(a, karten.nth(1))
-    await a.band('3/5 Entdecken: dieselben Regeln')
+    await a.band('3/6 Entdecken: dieselben Regeln')
     await a.oeffnen('/entdecken', 'main ul > li:has(article)')
     const entdecken = a.seite.locator('main ul > li:has(article) .bildnachweis-knopf')
     await nachweisZeigen(a, entdecken.nth(0), { hover: true })
-    await a.band('4/5 Arbeitsbereich: Reisekopf mit Foto, Verlauf statt Fläche')
+    await a.band('4/6 Arbeitsbereich: Reisekopf mit Foto, Verlauf statt Fläche')
     await a.reise('graz', '.reisekopf-grund img[src^="https://images.unsplash.com/"]')
     await a.pause(1200)
     await nachweisZeigen(a, a.seite.locator('.reisekopf .bildnachweis-knopf'), { hover: true })
@@ -167,7 +168,13 @@ await aufnehmen({
     await a.klicken(a.seite.getByRole('group', { name: 'Darstellung' }).getByRole('button', { name: 'Dunkel' }))
     await a.pause(1600)
     await nachweisZeigen(a, a.seite.locator('.reisekopf .bildnachweis-knopf'))
-    await a.band('5/5 Lissabon und Zermatt: kein passendes Foto, neutrales Motiv (kein Ort behauptet)')
+    await a.band('5/6 Etappen: Miniatur Wien ohne Foto (Motiv, kein ⓘ), Miniatur Graz mit eigenem ⓘ')
+    await a.reise('wien-graz', '[data-et-stage-zeile]', '?ansicht=plan')
+    await a.pause(1200)
+    await a.zeigen(a.seite.locator('[data-et-stage-zeile]').first())
+    await a.pause(1200)
+    await nachweisZeigen(a, a.seite.locator('[data-et-stage-zeile] .bildnachweis-knopf').first(), { hover: true })
+    await a.band('6/6 Lissabon und Zermatt: kein passendes Foto, neutrales Motiv (kein Ort behauptet)')
     await a.reise('lissabon')
     await a.pause(1500)
     await a.reise('zermatt')
@@ -183,20 +190,20 @@ await aufnehmen({
   hoehe: 844,
   telefon: true,
   ablauf: async (a) => {
-    await a.band('1/5 Startseite: Hero-Foto, ⓘ antippen (Testdaten)')
+    await a.band('1/6 Startseite: Hero-Foto, ⓘ antippen (Testdaten)')
     await a.oeffnen('/', '.hs-hero h1')
     await a.pause(1500)
     await nachweisZeigen(a, a.seite.locator('.hs-hero .bildnachweis-knopf'))
-    await a.band('2/5 Inspirationen: ⓘ in der Kartenecke, Motiv ohne ⓘ')
+    await a.band('2/6 Inspirationen: ⓘ in der Kartenecke, Motiv ohne ⓘ')
     const karten = a.seite.locator('#entdecken ul > li .bildnachweis-knopf')
     await nachweisZeigen(a, karten.nth(0))
     await a.zeigen(a.seite.locator('#entdecken ul > li').nth(1))
     await a.pause(1400)
     await nachweisZeigen(a, karten.nth(1))
-    await a.band('3/5 Entdecken')
+    await a.band('3/6 Entdecken')
     await a.oeffnen('/entdecken', 'main ul > li:has(article)')
     await nachweisZeigen(a, a.seite.locator('main ul > li:has(article) .bildnachweis-knopf').nth(0))
-    await a.band('4/5 Arbeitsbereich: Reisekopf, dann Dunkel über das Menü')
+    await a.band('4/6 Arbeitsbereich: Reisekopf, dann Dunkel über das Menü')
     await a.reise('graz', '.reisekopf-grund img[src^="https://images.unsplash.com/"]')
     await a.pause(1200)
     await nachweisZeigen(a, a.seite.locator('.reisekopf .bildnachweis-knopf'))
@@ -205,7 +212,13 @@ await aufnehmen({
     await a.pause(900)
     await a.seite.keyboard.press('Escape')
     await a.pause(1200)
-    await a.band('5/5 Lissabon und Zermatt: kein passendes Foto, neutrales Motiv (kein Ort behauptet)')
+    await a.band('5/6 Etappen: Miniatur Graz mit eigenem ⓘ (Wien: Motiv)')
+    await a.reise('wien-graz', '[data-et-stage-zeile]', '?ansicht=plan')
+    await a.pause(1200)
+    await a.zeigen(a.seite.locator('[data-et-stage-zeile]').first())
+    await a.pause(1000)
+    await nachweisZeigen(a, a.seite.locator('[data-et-stage-zeile] .bildnachweis-knopf').first())
+    await a.band('6/6 Lissabon und Zermatt: kein passendes Foto, neutrales Motiv (kein Ort behauptet)')
     await a.reise('lissabon')
     await a.pause(1500)
     await a.reise('zermatt')

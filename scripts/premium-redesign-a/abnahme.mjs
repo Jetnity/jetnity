@@ -8,8 +8,11 @@
 // kein Produktionszugriff. Der Treiber ist für Vorher und Nachher derselbe; nur der
 // Code, den der Server ausliefert, unterscheidet sich.
 //
+// Seit #1326 gegen den Prüfstand `scripts/unsplash-ortsbilder/` (README dort): Server mit erfundener Unsplash-Antwort, damit
+// Reisekopf, Hero und Karten ein Foto mit ⓘ tragen; `images.unsplash.com` wird im Browser auf ein Testbild umgeleitet.
+//
 //   node scripts/premium-redesign-a/abnahme.mjs \
-//     --base http://127.0.0.1:3461 --label vorher --commit <sha> \
+//     --base http://127.0.0.1:3470 --label vorher --commit <sha> \
 //     --out /tmp/pra/shots --fixtures /tmp/pra/fixtures [--konto <url>] [--schrift 100,150,200] [--views a,b] [--combos x,y]
 //
 // Ausgabe: <out>/<label>/<ansicht>__<browser>-<breite>-<thema>.png und
@@ -24,6 +27,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { kontrastMessen } from './kontrast.mjs'
+import { testbildLaden, unsplashBilderUmleiten } from './unsplash-bilder.mjs'
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
@@ -55,6 +59,8 @@ const BREITEN = [
 const THEMEN = ['light', 'dark']
 
 const REISE = JSON.parse(readFileSync(join(FIXTURES, 'thailand.json'), 'utf8'))
+/** Testbild hinter `images.unsplash.com`; wird im Browser gezeichnet (siehe `unsplash-bilder.mjs`). */
+let BILD = null
 
 const KOMBINATIONEN = []
 for (const browser of ['chromium', 'webkit']) {
@@ -98,6 +104,7 @@ async function kontext(browserTyp, kombi, optionen = {}) {
     ignoreHTTPSErrors: true,
     ...optionen,
   })
+  await unsplashBilderUmleiten(context, BILD)
   await context.addInitScript(
     ({ schluessel, wert, themaSchluessel, thema: wunsch, mitReise }) => {
       try {
@@ -386,7 +393,10 @@ async function main() {
   const ansichten = NUR_ANSICHTEN ? NUR_ANSICHTEN.split(',') : ANSICHTEN
   const kombis = KOMBINATIONEN.filter((k) => !NUR_KOMBIS || NUR_KOMBIS.split(',').includes(kombiName(k)))
   const browser = {}
-  for (const name of new Set(kombis.map((k) => k.browser))) browser[name] = await BROWSER[name].launch()
+  for (const name of new Set(kombis.map((k) => k.browser))) {
+    browser[name] = await BROWSER[name].launch(name === 'chromium' ? { executablePath: process.env.CHROME_PFAD ?? '/opt/google/chrome/chrome' } : {})
+  }
+  BILD = await testbildLaden(Object.values(browser)[0])
   const kopf = { etikett: ETIKETT, commit: COMMIT, basis: BASIS, basisWebkit: BASIS_WEBKIT, jetzt: JETZT, zeitzone: ZEITZONE, reise: REISE.id, erzeugt: new Date().toISOString() }
   let anzahl = 0
   const warteschlange = [...kombis]
