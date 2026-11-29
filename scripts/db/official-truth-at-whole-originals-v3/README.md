@@ -33,7 +33,7 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 1. `preflight.sql` — read only, 5 seconds. It raises `PREFLIGHT_STOP` unless PG17, the `postgres` role, a delegating BG1 function that returns `current`, the unchanged v2 constraint, forced RLS and immutability trigger, the absence of every v3 object, and the dispatcher capacity pin `1048576` are all present. A boolean row is not a pass.
 2. `install.sql` — CREATE only, then `ROLLBACK`.
 3. `install-commit.sql` — the same objects, ending in `COMMIT`. Separate go.
-4. `intake-client.mjs` — hash only. It prints `NOT_RUN` or `HASH_READY_NOT_EXECUTED` and does not open a database. `runBoundIntake` binds the ten bodies as bytea parameters, runs `SET CONSTRAINTS ALL IMMEDIATE`, calls `assert_sealed_batch_v3`, then rolls back or commits. It refuses a TCP host, a password, a symlink socket, and a target id other than `jetnity-official-truth-v3-postgres`. Commit also requires `OFFICIAL_TRUTH_V3_IMPORT_COMMIT=po-go`.
+4. `intake-client.mjs` — hash only. It prints `NOT_RUN` or `HASH_READY_NOT_EXECUTED` and does not open a database. `runBoundIntake` binds the ten bodies through `socket-query.mjs` on the local socket, without importing `pg` and without a SQL file. It runs `SET CONSTRAINTS ALL IMMEDIATE`, calls `assert_sealed_batch_v3`, then rolls back or commits. It refuses a TCP host, a password, a symlink socket, and a target id other than `jetnity-official-truth-v3-postgres`. Commit also requires `OFFICIAL_TRUTH_V3_IMPORT_COMMIT=po-go`.
 5. `import-rollback.sql` — the same transaction text, with `$1`–`$10` and no bodies.
 6. `postcheck.sql` — read-only counts after install.
 7. `readback.sql` — before install, no v3 relation. `readback-after-install.sql` calls `read_at_v1`, the same adapter path.
@@ -57,7 +57,8 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
 | `passage-contract.mjs` | 7464 | `adafc8f404e0d1b64004dd43b21cab5be1057346c8d65d83701b22778bc51674` |
-| `intake-client.mjs` | 4856 | `4eadf921d1533a468930856ec23655b6a86257f0cdc4a85807502037923d67ff` |
+| `intake-client.mjs` | 4803 | `e7f54ab80ce2c68f854c952512776c78ca126aa74ce41112d9b7a74a6f54d344` |
+| `socket-query.mjs` | 3935 | `0365fff5d9fa23ae01863713963b9876a10253ed25212a54a1a413406a3c7e93` |
 | `verify-passage-windows.mjs` | 3077 | `539d62a9f0409b87bee7bddeae505533942d5846dbe09bedc11f5abbee2260c4` |
 
 ## Capacity and cost

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import pg from 'pg'
+import { openLocalQuery } from './socket-query.mjs'
 
 // No original body is written to a file, argv, or a log line.
 // The command-line entry does not open a database. runBoundIntake is the
@@ -39,22 +39,20 @@ export async function runBoundIntake({ batchId, bodies, target, mode, env = proc
   if (mode === 'commit' && env.OFFICIAL_TRUTH_V3_IMPORT_COMMIT !== 'po-go') throw new Error('COMMIT_REFUSED')
   if (!targetAllowed(target, env)) throw new Error('TARGET_REFUSED')
   if (!Array.isArray(bodies) || bodies.length !== 10 || bodies.some(body => !Buffer.isBuffer(body))) throw new Error('INTAKE_BODIES_REFUSED')
-  const client = new pg.Client({ host: target.socketDir, port: target.port, user: target.user, database: target.database })
-  await client.connect()
+  const client = openLocalQuery(target)
   try {
     await client.query('BEGIN')
     await client.query("SET LOCAL lock_timeout = '2s'")
     await client.query("SET LOCAL statement_timeout = '15s'")
-    await client.query(PROBE_SQL, [batchId, ...bodies])
+    await client.query(PROBE_SQL, [batchId, ...bodies], [25, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17])
     await client.query('SET CONSTRAINTS ALL IMMEDIATE')
-    await client.query('SELECT official_v3_at_private.assert_sealed_batch_v3($1)', [batchId])
+    await client.query('SELECT official_v3_at_private.assert_sealed_batch_v3($1)', [batchId], [25])
     await client.query(mode === 'commit' ? 'COMMIT' : 'ROLLBACK')
   } catch (error) {
     try { await client.query('ROLLBACK') } catch { /* the transaction may already be closed */ }
-    const safe = new Error(String(error?.message ?? 'INTAKE_FAILED').split('\n')[0])
-    throw safe
+    throw new Error(String(error?.message ?? 'INTAKE_FAILED').split('\n')[0])
   } finally {
-    await client.end()
+    client.end()
   }
 }
 
