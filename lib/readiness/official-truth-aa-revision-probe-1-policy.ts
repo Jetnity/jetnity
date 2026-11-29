@@ -49,7 +49,8 @@ export const AA_REVISION_PROBE_V1_POLICY = Object.freeze({
     Object.freeze({ path: 'lib/readiness/official-truth-content-identity-r2.test.ts', bytes: 41838, sha256: 'be7a0b62e55c557faf05963befd5b717b7ea245bc71d2a85eb4fd0d3f5225c16' }),
     Object.freeze({ path: 'lib/readiness/official-truth-retrieval-physical-internal.ts', bytes: 17726, sha256: 'aa37e8a42581f4ee67cfd52e677cb7d09a804ac77043e2d20b85dc24cd467e3f' }),
     Object.freeze({ path: 'lib/readiness/official-truth-aa-revision-probe-1-server.ts', bytes: 20156, sha256: 'a2f16bceb4917e3fc6f654fc1bc4fc03b405a3f02b294e9d5a2ddbfa9434190f' }),
-    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.mjs', bytes: 10983, sha256: '83fd634f31ae5f43c0d56140c81dc86f4d980e77edb2630588a76e31df1d2b88' }),
-    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.test.mjs', bytes: 15197, sha256: '61c65b625e6a4f2fddbee7fe9de56c177a7c383e03fea235466b3b039b21bea8' }),
+    // Selektor um den Unsplash-Budgetnachweis auf PostgreSQL 17 ergänzt. Nur die Bytes dieses Paars.
+    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.mjs', bytes: 11426, sha256: '5d349f81734987b5a222dae3fe283c07d07e695ae560fcca44d24e33cab9fbdf' }),
+    Object.freeze({ path: 'scripts/official-truth-v3-test-selection.test.mjs', bytes: 15295, sha256: '41e91a6068e90004a0c8426afc136c29dc8e265130f6b6b8a497abf4774ba81a' }),
   ]),
 } as const)
