@@ -22,7 +22,10 @@ export const UNSPLASH_LIMIT_JE_STUNDE = 50
 /** Sicherheitsabstand zum Demo-Limit: alle Aufrufe an api.unsplash.com zusammen, nie je Art. */
 export const UNSPLASH_GESAMTBUDGET_JE_STUNDE = 40
 
-export type BudgetUrteil = { ok: true } | { ok: false; retryAfterSec: number }
+export type BudgetUrteil = { ok: true; kennung: string } | { ok: false; retryAfterSec: number }
+
+/** Kennung einer einzelnen Freigabe. Nur diese Kennung darf dieselbe Sendung wieder schliessen. */
+export const SENDUNGS_KENNUNG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
  * Vertrag eines gemeinsamen Speichers. Die Umsetzung (nicht dieser Port) muss garantieren:
@@ -38,12 +41,16 @@ export type GemeinsamesBudget = Readonly<{
    */
   freigeben(): Promise<BudgetUrteil>
   /**
-   * Nimmt die offene Sendung weg, nachdem eine Anbieterantwort sicher verarbeitet wurde
-   * und keine Limitsperre nötig ist. Ein Fehler lässt sie stehen: das Budget bleibt zu.
+   * Nimmt nur die Sendung mit dieser Kennung weg, nachdem ihr Antwortkörper vollständig
+   * gelesen und verarbeitet wurde. Eine andere oder spätere Sendung bleibt stehen.
+   * Ein Fehler lässt die eigene Sendung stehen: das Budget bleibt zu.
    */
-  sendungSchliessen(): Promise<void>
-  /** Optional: Der Anbieter hat das Limit gemeldet (403, 429 oder fast aufgebraucht); alle Instanzen sollen pausieren. */
-  anbieterLimit?(sekunden: number): Promise<void>
+  sendungSchliessen(kennung: string): Promise<void>
+  /**
+   * Der Anbieter hat das Limit gemeldet. Die Limitsperre gilt für alle.
+   * Entfernt wird nur die Sendung mit dieser Kennung.
+   */
+  anbieterLimit?(sekunden: number, kennung: string): Promise<void>
 }>
 
 const FEHLT: BudgetUrteil = { ok: false, retryAfterSec: 60 }
@@ -55,7 +62,7 @@ const SPERRE_VERSUCHE = 3
 // Einstiege, und alle müssen denselben Port sehen.
 const PORT_SCHLUESSEL = Symbol.for('jetnity.travel-images.unsplash.budget')
 
-type PortHalter = { port?: GemeinsamesBudget; geschlossen?: boolean }
+type PortHalter = { port?: GemeinsamesBudget; geschlossen?: boolean; datenbank?: boolean }
 
 function halter(): PortHalter {
   const g = globalThis as unknown as Record<symbol, PortHalter | undefined>
@@ -67,11 +74,22 @@ function halter(): PortHalter {
  * auch lokal und in Preview. Tests schliessen einen Doppelgänger an. Ein neuer Anschluss hebt eine
  * zuvor festgehaltene Sperre dieser Prozesskopie auf; der Speicher selbst bleibt, wie er ist.
  */
-export function budgetAnschliessen(port: GemeinsamesBudget | null): void {
+export function budgetAnschliessen(port: GemeinsamesBudget | null, art: 'datenbank' | 'andere' = 'andere'): void {
   const stand = halter()
   stand.geschlossen = false
+  stand.datenbank = art === 'datenbank' && port !== null
   if (port) stand.port = port
   else delete stand.port
+}
+
+/**
+ * Trennt eine vom Datenbank-Adapter angeschlossene Verbindung.
+ * Ein Testdoppelgänger bleibt: er ist keine Postgres-Verbindung.
+ * Eine ungültige Umgebung ruft das auf, bevor irgendetwas gesendet wird.
+ */
+export function budgetDatenbankTrennen(): void {
+  if (!halter().datenbank) return
+  budgetAnschliessen(null)
 }
 
 /** Ob ein gemeinsamer Speicher angeschlossen ist. Sagt nichts darüber, ob er erreichbar ist. */
@@ -100,7 +118,9 @@ export function budgetSperreHalten(): void {
 function urteilLesen(wert: unknown): BudgetUrteil {
   if (!wert || typeof wert !== 'object') return FEHLT
   const v = wert as Record<string, unknown>
-  if (v.ok === true) return { ok: true }
+  if (v.ok === true && typeof v.kennung === 'string' && SENDUNGS_KENNUNG.test(v.kennung)) {
+    return { ok: true, kennung: v.kennung }
+  }
   const sekunden = v.retryAfterSec
   if (v.ok === false && typeof sekunden === 'number' && Number.isInteger(sekunden) && sekunden >= 1 && sekunden <= TAG_MS / 1000) {
     return { ok: false, retryAfterSec: sekunden }
@@ -141,11 +161,12 @@ export async function budgetFreigeben(umgebung: Readonly<Record<string, string |
  * `false`, wenn der Speicher fehlt, die Antwort ausbleibt oder das Schreiben scheitert.
  * Die Sendung bleibt dann stehen und jede weitere Freigabe ist ein Nein.
  */
-export async function budgetSendungSchliessen(): Promise<boolean> {
+export async function budgetSendungSchliessen(kennung: string): Promise<boolean> {
+  if (!SENDUNGS_KENNUNG.test(kennung)) return false
   const port = halter().port
   if (!port) return false
   try {
-    await mitZeitlimit(port.sendungSchliessen())
+    await mitZeitlimit(port.sendungSchliessen(kennung))
     return true
   } catch {
     return false
@@ -160,15 +181,15 @@ export async function budgetSendungSchliessen(): Promise<boolean> {
  * ankommt oder die Antwort ausbleibt. Die offene Sendung bleibt dann für jeden Prozess zu.
  * Der Aufruf wirft nie und öffnet nichts.
  */
-export async function budgetAnbieterLimit(sekunden: number): Promise<boolean> {
+export async function budgetAnbieterLimit(sekunden: number, kennung: string): Promise<boolean> {
   const stand = halter()
   stand.geschlossen = true
   const port = stand.port
-  if (!port?.anbieterLimit) return false
+  if (!port?.anbieterLimit || !SENDUNGS_KENNUNG.test(kennung)) return false
   const frist = Math.max(1, Math.ceil(sekunden))
   for (let versuch = 0; versuch < SPERRE_VERSUCHE; versuch += 1) {
     try {
-      await mitZeitlimit(port.anbieterLimit(frist))
+      await mitZeitlimit(port.anbieterLimit(frist, kennung))
       stand.geschlossen = false
       return true
     } catch {

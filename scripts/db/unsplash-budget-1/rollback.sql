@@ -50,11 +50,11 @@ BEGIN
 END;
 $$;
 
-DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen();
+DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen(uuid);
 DROP FUNCTION IF EXISTS public.unsplash_budget_freigeben();
 DROP FUNCTION IF EXISTS public.unsplash_budget_darf_senden();
 DROP FUNCTION IF EXISTS public.unsplash_budget_reservieren();
-DROP FUNCTION IF EXISTS public.unsplash_budget_sperren(integer);
+DROP FUNCTION IF EXISTS public.unsplash_budget_sperren(integer, uuid);
 DROP FUNCTION IF EXISTS unsplash_budget_private.ist_dienst();
 DROP TABLE IF EXISTS unsplash_budget_private.sendung;
 DROP TABLE IF EXISTS unsplash_budget_private.aufrufe;

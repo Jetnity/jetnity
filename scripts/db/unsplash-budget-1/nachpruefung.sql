@@ -1,7 +1,9 @@
--- UNAPPLIED. Nur lesend. Bricht ab, wenn der Zähler nicht genau so dasteht,
--- wie install.sql ihn anlegt. Ändert nichts.
+-- UNAPPLIED. Läuft in derselben Sitzung und derselben Transaktion wie install.sql.
+-- Bricht ab, wenn der Zähler nicht genau so dasteht, wie install.sql ihn anlegt.
+-- Erst das letzte COMMIT schreibt fest. Ein Fehler davor nimmt die Installation zurück.
 -- Die Funktionskörper werden am Katalog geprüft (md5 von prosrc), nicht an der
--- Textdatei. Policies werden mit Ausdruck, Befehl und Rolle geprüft.
+-- Textdatei. Policies, Constraints, Identität, Trigger und Rechte einschliesslich
+-- MAINTAIN und BYPASSRLS werden am Katalog geprüft.
 
 DO $$
 DECLARE
@@ -13,6 +15,11 @@ DECLARE
   rolle text;
   objekt oid;
   art "char";
+  spalte text;
+  spalten_rolle text;
+  signaturen text;
+  regeln text;
+  identitaet text;
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_namespace n
@@ -85,7 +92,7 @@ BEGIN
   JOIN pg_type t ON t.oid = a.atttypid
   WHERE n.nspname = 'unsplash_budget_private' AND c.relname = 'sendung'
     AND a.attnum > 0 AND NOT a.attisdropped;
-  IF spalten IS DISTINCT FROM 'id:int2,geoeffnet_um:timestamptz' THEN
+  IF spalten IS DISTINCT FROM 'id:int2,kennung:uuid,geoeffnet_um:timestamptz' THEN
     RAISE EXCEPTION 'nachpruefung: Spalten von sendung sind %', spalten;
   END IF;
 
@@ -97,14 +104,42 @@ BEGIN
   LOOP
     FOREACH rolle IN ARRAY ARRAY['public', 'anon', 'authenticated', 'service_role']
     LOOP
-      IF art = 'r' AND has_table_privilege(rolle, objekt, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      IF art = 'r' AND has_table_privilege(rolle, objekt, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') THEN
         RAISE EXCEPTION 'nachpruefung: % hat Rechte an Tabelle %', rolle, name;
       END IF;
       IF art = 'S' AND has_sequence_privilege(rolle, objekt, 'USAGE,SELECT,UPDATE') THEN
         RAISE EXCEPTION 'nachpruefung: % hat Rechte an Sequenz %', rolle, name;
       END IF;
     END LOOP;
+    IF art = 'r' THEN
+      FOR spalte IN
+        SELECT a.attname
+        FROM pg_attribute a
+        WHERE a.attrelid = objekt AND a.attnum > 0 AND NOT a.attisdropped
+      LOOP
+        FOREACH spalten_rolle IN ARRAY ARRAY['public', 'anon', 'authenticated', 'service_role']
+        LOOP
+          IF has_column_privilege(spalten_rolle, objekt, spalte, 'SELECT,INSERT,UPDATE,REFERENCES') THEN
+            RAISE EXCEPTION 'nachpruefung: % hat Spaltenrechte an %.%', spalten_rolle, name, spalte;
+          END IF;
+        END LOOP;
+      END LOOP;
+    END IF;
   END LOOP;
+
+  -- Rollenattribute und Rechte in derselben Prüfung. BYPASSRLS hebt Tabellenrechte
+  -- nicht auf; beide werden am Katalog des Ziels gelesen.
+  IF EXISTS (
+    SELECT 1 FROM pg_roles r
+    WHERE r.rolname IN ('service_role', 'postgres', 'anon', 'authenticated')
+      AND (
+        (r.rolname = 'service_role' AND (NOT r.rolbypassrls OR r.rolsuper))
+        OR (r.rolname = 'postgres' AND NOT r.rolbypassrls)
+        OR (r.rolname IN ('anon', 'authenticated') AND r.rolbypassrls)
+      )
+  ) THEN
+    RAISE EXCEPTION 'nachpruefung: BYPASSRLS oder Superuser weicht ab';
+  END IF;
 
   FOREACH rolle IN ARRAY ARRAY['public', 'anon', 'authenticated', 'service_role']
   LOOP
@@ -125,10 +160,10 @@ BEGIN
     SELECT p.proname, md5(p.prosrc),
       CASE p.proname
         WHEN 'unsplash_budget_darf_senden' THEN 'd1ad9b89a2668750a403e928561f5508'
-        WHEN 'unsplash_budget_freigeben' THEN 'e14a008c49030e52c7c62e48ba3d100b'
+        WHEN 'unsplash_budget_freigeben' THEN 'ef92466d0d3897b886805b6216da4578'
         WHEN 'unsplash_budget_reservieren' THEN '23ee94f759badc281c788bd8b9267c70'
-        WHEN 'unsplash_budget_sendung_schliessen' THEN 'cd99a17652919b19f220c12d950a06f0'
-        WHEN 'unsplash_budget_sperren' THEN 'd2539109cb38fb6290bf04a96727ea28'
+        WHEN 'unsplash_budget_sendung_schliessen' THEN '444224afbd4f1dfa7827e4febc2c18c5'
+        WHEN 'unsplash_budget_sperren' THEN '4379e8121537ea89bc528289230dd0a0'
       END
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -198,6 +233,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname = 'unsplash_budget_freigeben'
       AND position('INSERT INTO unsplash_budget_private.sendung' IN p.prosrc) > 0
+      AND position('gen_random_uuid()' IN p.prosrc) > 0
       AND position('unsplash_budget_private.sendung WHERE id = 1' IN p.prosrc) > 0
   ) THEN
     RAISE EXCEPTION 'nachpruefung: die Freigabe öffnet die Sendung nicht';
@@ -208,6 +244,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.proname = 'unsplash_budget_sperren'
       AND position('DELETE FROM unsplash_budget_private.sendung' IN p.prosrc) > 0
+      AND position('kennung = sendungs_kennung' IN p.prosrc) > 0
       AND position('unsplash_budget_private.sperre' IN p.prosrc) > 0
   ) THEN
     RAISE EXCEPTION 'nachpruefung: die Limitsperre entfernt die Sendung nicht in derselben Funktion';
@@ -219,6 +256,7 @@ BEGIN
     WHERE n.nspname = 'public' AND p.proname = 'unsplash_budget_sendung_schliessen'
       AND (
         position('DELETE FROM unsplash_budget_private.sendung' IN p.prosrc) = 0
+        OR position('kennung = sendungs_kennung' IN p.prosrc) = 0
         OR position('unsplash_budget_private.sperre' IN p.prosrc) > 0
         OR position('INSERT INTO' IN p.prosrc) > 0
       )
@@ -229,9 +267,9 @@ BEGIN
   FOREACH name IN ARRAY ARRAY[
     'public.unsplash_budget_reservieren()',
     'public.unsplash_budget_freigeben()',
-    'public.unsplash_budget_sperren(integer)',
+    'public.unsplash_budget_sperren(integer,uuid)',
     'public.unsplash_budget_darf_senden()',
-    'public.unsplash_budget_sendung_schliessen()'
+    'public.unsplash_budget_sendung_schliessen(uuid)'
   ]
   LOOP
     IF has_function_privilege('public', name, 'EXECUTE')
@@ -285,5 +323,65 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'nachpruefung: eine Policy weicht in Name, Ausdruck oder Rolle ab';
   END IF;
+
+  SELECT string_agg(c.relname || '.' || a.attname || ':' || a.attidentity::text, ',' ORDER BY c.relname, a.attnum)
+    INTO identitaet
+  FROM pg_attribute a
+  JOIN pg_class c ON c.oid = a.attrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'unsplash_budget_private' AND a.attnum > 0 AND NOT a.attisdropped
+    AND a.attidentity <> '';
+  IF identitaet IS DISTINCT FROM 'aufrufe.aufruf_id:a' THEN
+    RAISE EXCEPTION 'nachpruefung: Identität ist %', identitaet;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute a
+    JOIN pg_class c ON c.oid = a.attrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'unsplash_budget_private'
+      AND c.relkind = 'r'
+      AND a.attnum > 0 AND NOT a.attisdropped
+      AND NOT a.attnotnull
+  ) THEN
+    RAISE EXCEPTION 'nachpruefung: eine Spalte lässt NULL zu';
+  END IF;
+
+  SELECT string_agg(
+      c.relname || '.' || con.conname || ':' || pg_get_constraintdef(con.oid),
+      '|' ORDER BY c.relname, con.conname
+    )
+    INTO regeln
+  FROM pg_constraint con
+  JOIN pg_class c ON c.oid = con.conrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'unsplash_budget_private';
+  IF regeln IS DISTINCT FROM 'aufrufe.aufrufe_pkey:PRIMARY KEY (aufruf_id)|aufrufe.aufrufe_reserviert_um_check:CHECK (isfinite(reserviert_um))|sendung.sendung_geoeffnet_um_check:CHECK (isfinite(geoeffnet_um))|sendung.sendung_id_check:CHECK ((id = 1))|sendung.sendung_pkey:PRIMARY KEY (id)|sperre.sperre_bis_check:CHECK (isfinite(bis))|sperre.sperre_id_check:CHECK ((id = 1))|sperre.sperre_pkey:PRIMARY KEY (id)' THEN
+    RAISE EXCEPTION 'nachpruefung: Constraints sind %', regeln;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'unsplash_budget_private' AND NOT t.tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'nachpruefung: zusätzlicher Trigger';
+  END IF;
+
+  SELECT string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', ',' ORDER BY p.proname)
+    INTO signaturen
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname LIKE 'unsplash_budget_%';
+  IF signaturen IS DISTINCT FROM
+    'unsplash_budget_darf_senden(),unsplash_budget_freigeben(),unsplash_budget_reservieren(),unsplash_budget_sendung_schliessen(sendungs_kennung uuid),unsplash_budget_sperren(sekunden integer, sendungs_kennung uuid)'
+  THEN
+    RAISE EXCEPTION 'nachpruefung: Signaturen sind %', signaturen;
+  END IF;
 END;
 $$;
+
+COMMIT;

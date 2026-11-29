@@ -15,7 +15,9 @@ const PAKET = dirname(fileURLToPath(import.meta.url))
 const BIN = '/usr/lib/postgresql/17/bin'
 const DATEIEN = ['install.sql', 'rollback.sql', 'vorpruefung.sql', 'nachpruefung.sql'] as const
 
-type Urteil = { ok: boolean; retryAfterSec?: number }
+type Urteil = { ok: boolean; retryAfterSec?: number; kennung?: string }
+
+const FREMDE_KENNUNG = '00000000-0000-4000-8000-000000000099'
 
 let kind: ChildProcess | undefined
 let wurzel = ''
@@ -285,11 +287,11 @@ fall('B05 und B06 eine Limitsperre gilt auf einer zweiten Verbindung und wird ni
   const erste = await dienst()
   const zweite = await dienst()
   try {
-    const gesetzt = await erste.query('SELECT public.unsplash_budget_sperren(600) AS urteil')
+    const gesetzt = await erste.query(`SELECT public.unsplash_budget_sperren(600, '${FREMDE_KENNUNG}'::uuid) AS urteil`)
     assert.equal(gesetzt.rows[0].urteil.ok, true)
     assert.equal((await reservieren(zweite)).ok, false, 'die zweite Verbindung sieht die Sperre')
     const vorher = await admin.query('SELECT bis FROM unsplash_budget_private.sperre')
-    await zweite.query('SELECT public.unsplash_budget_sperren(10)')
+    await zweite.query(`SELECT public.unsplash_budget_sperren(10, '${FREMDE_KENNUNG}'::uuid)`)
     const nachher = await admin.query('SELECT bis FROM unsplash_budget_private.sperre')
     assert.ok(nachher.rows[0].bis.getTime() >= vorher.rows[0].bis.getTime(), 'eine kürzere Sperre hebt die längere nicht auf')
     assert.equal((await reservieren(erste)).ok, false)
@@ -310,7 +312,7 @@ fall('B07 Reservierung und Sperre warten auf dieselbe Datenbanksperre', async ()
     await assert.rejects(() => wartend.query('SELECT public.unsplash_budget_reservieren()'), /lock timeout|Zeitlimit|canceling statement/i)
     const zwischen = await admin.query('SELECT count(*)::int AS n FROM unsplash_budget_private.aufrufe')
     assert.equal(zwischen.rows[0].n, vorher.rows[0].n, 'die wartende Reservierung hat nichts geschrieben')
-    await halter.query('SELECT public.unsplash_budget_sperren(120)')
+    await halter.query(`SELECT public.unsplash_budget_sperren(120, '${FREMDE_KENNUNG}'::uuid)`)
     await halter.query('COMMIT')
     assert.equal((await reservieren(wartend)).ok, false, 'nach der Sperre wird nicht reserviert')
   } finally {
@@ -324,7 +326,7 @@ fall('B08 die Sperre läuft ab, danach ist genau eine neue Reservierung möglich
   await leeren()
   const verbindung = await dienst()
   try {
-    await verbindung.query('SELECT public.unsplash_budget_sperren(2)')
+    await verbindung.query(`SELECT public.unsplash_budget_sperren(2, '${FREMDE_KENNUNG}'::uuid)`)
     assert.equal((await reservieren(verbindung)).ok, false)
     await admin.query('SELECT pg_sleep(2.2)')
     assert.equal((await reservieren(verbindung)).ok, true)
@@ -361,11 +363,11 @@ fall('B10 eine ungültige Sperre ändert eine bestehende längere Sperre nicht',
   await leeren()
   const verbindung = await dienst()
   try {
-    await verbindung.query('SELECT public.unsplash_budget_sperren(3600)')
+    await verbindung.query(`SELECT public.unsplash_budget_sperren(3600, '${FREMDE_KENNUNG}'::uuid)`)
     const vorher = await admin.query('SELECT bis FROM unsplash_budget_private.sperre')
     for (const sekunden of [0, -1, 86401]) {
       await assert.rejects(
-        () => verbindung.query('SELECT public.unsplash_budget_sperren($1::integer)', [sekunden]),
+        () => verbindung.query(`SELECT public.unsplash_budget_sperren($1::integer, '${FREMDE_KENNUNG}'::uuid)`, [sekunden]),
         /unsplash budget lock/,
       )
     }
@@ -383,7 +385,10 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
     await assert.rejects(() => probe.query('SELECT public.unsplash_budget_reservieren()'), /permission denied/i)
     await assert.rejects(() => probe.query('SELECT public.unsplash_budget_darf_senden()'), /permission denied/i)
     await assert.rejects(() => probe.query('SELECT public.unsplash_budget_freigeben()'), /permission denied/i)
-    await assert.rejects(() => probe.query('SELECT public.unsplash_budget_sendung_schliessen()'), /permission denied/i)
+    await assert.rejects(
+      () => probe.query(`SELECT public.unsplash_budget_sendung_schliessen('${FREMDE_KENNUNG}'::uuid)`),
+      /permission denied/i,
+    )
     await assert.rejects(() => probe.query('SELECT * FROM unsplash_budget_private.aufrufe'), /permission denied/i)
     await assert.rejects(() => probe.query('SELECT * FROM unsplash_budget_private.sendung'), /permission denied/i)
     await admin.query('GRANT EXECUTE ON FUNCTION public.unsplash_budget_reservieren() TO unsplash_probe')
@@ -428,7 +433,7 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
   `)
   assert.deepEqual(
     spalten.rows.map((zeile) => zeile.column_name).sort(),
-    ['aufruf_id', 'bis', 'geoeffnet_um', 'id', 'id', 'reserviert_um'],
+    ['aufruf_id', 'bis', 'geoeffnet_um', 'id', 'id', 'kennung', 'reserviert_um'],
   )
 })
 
@@ -439,7 +444,7 @@ fall('B16 die Freigabe vor dem Absenden sieht eine neue Sperre und zählt nicht 
   try {
     assert.equal((await a.query('SELECT public.unsplash_budget_darf_senden() AS urteil')).rows[0].urteil.ok, true)
     assert.equal((await reservieren(a)).ok, true)
-    await b.query('SELECT public.unsplash_budget_sperren(600)')
+    await b.query(`SELECT public.unsplash_budget_sperren(600, '${FREMDE_KENNUNG}'::uuid)`)
     const darf = (await a.query('SELECT public.unsplash_budget_darf_senden() AS urteil')).rows[0].urteil as Urteil
     assert.equal(darf.ok, false)
     assert.ok((darf.retryAfterSec ?? 0) >= 1)
@@ -458,7 +463,7 @@ fall('B17 eine offene Sperrübertragung gibt vor dem Festschreiben keine Freigab
   const b = await dienst()
   try {
     await a.query('BEGIN')
-    await a.query('SELECT public.unsplash_budget_sperren(600)')
+    await a.query(`SELECT public.unsplash_budget_sperren(600, '${FREMDE_KENNUNG}'::uuid)`)
     const lauf = b.query('SELECT public.unsplash_budget_darf_senden() AS urteil')
     const zwischen = await Promise.race([
       lauf.then(() => 'frei' as const),
@@ -506,7 +511,7 @@ fall('B20 eine abgebrochene Sperrübertragung hält einen zweiten Prozess zu', a
     const frei = await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')
     if (frei.rows[0].urteil.ok !== true) process.exit(2)
     await client.query('BEGIN')
-    await client.query('SELECT public.unsplash_budget_sperren(900)')
+    await client.query('SELECT public.unsplash_budget_sperren(900, $1::uuid)', [frei.rows[0].urteil.kennung])
     process.stdout.write('HALTEN\\n')
     await new Promise(() => undefined)
   `)
@@ -560,7 +565,7 @@ fall('B21 die offene Sendung schliesst das Fenster bis zur verarbeiteten Antwort
     const teile = []
     for await (const stueck of process.stdin) teile.push(stueck)
     if (!Buffer.concat(teile).toString().includes('schliessen')) process.exit(3)
-    const zu = await client.query('SELECT public.unsplash_budget_sendung_schliessen() AS urteil')
+    const zu = await client.query('SELECT public.unsplash_budget_sendung_schliessen($1::uuid) AS urteil', [frei.rows[0].urteil.kennung])
     if (zu.rows[0].urteil.ok !== true) process.exit(4)
     process.stdout.write('ZU\\n')
     await client.end()
@@ -599,16 +604,27 @@ fall('B21 die offene Sendung schliesst das Fenster bis zur verarbeiteten Antwort
 })
 
 fall('B22 ein Fehler in Installation oder Rückbau hinterlässt keinen Teilzustand', async () => {
-  const abbruchRueck = datei('rollback.sql').replace(
-    'DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen();',
-    "DO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'rollback abbruch';\nEND\n$abbruch$;\nDROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen();",
+  const abbruchVorDrop = datei('rollback.sql').replace(
+    'DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen(uuid);',
+    "DO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'rollback abbruch';\nEND\n$abbruch$;\nDROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen(uuid);",
   )
-  const abbruchInstall = datei('install.sql').replace(
-    /\nCOMMIT;\s*$/,
-    "\nDO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'install abbruch';\nEND\n$abbruch$;\n",
+  const abbruchNachDrop = datei('rollback.sql').replace(
+    'DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen(uuid);',
+    "DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen(uuid);\nDO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'rollback nach drop';\nEND\n$abbruch$;",
   )
-  await assert.rejects(() => admin.query(abbruchRueck), /rollback abbruch/)
+  const abbruchInstall = `${datei('install.sql')}\nDO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'install abbruch';\nEND\n$abbruch$;\n`
+  const abbruchNachpruefung = datei('nachpruefung.sql').replace(
+    /^COMMIT;/m,
+    "DO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'nachpruefung abbruch';\nEND\n$abbruch$;\nCOMMIT;",
+  )
+  await assert.rejects(() => admin.query(abbruchVorDrop), /rollback abbruch/)
   await admin.query('ROLLBACK')
+  await admin.query(datei('nachpruefung.sql'))
+
+  await assert.rejects(() => admin.query(abbruchNachDrop), /rollback nach drop/)
+  await admin.query('ROLLBACK')
+  const wieder = await admin.query("SELECT 1 FROM pg_proc WHERE proname = 'unsplash_budget_sendung_schliessen'")
+  assert.equal(wieder.rowCount, 1, 'ein Fehler nach dem ersten DROP stellt die Funktion wieder her')
   await admin.query(datei('nachpruefung.sql'))
   const markerVorher = await admin.query('SELECT id FROM public.bestand_marker')
 
@@ -621,7 +637,58 @@ fall('B22 ein Fehler in Installation oder Rückbau hinterlässt keinen Teilzusta
   assert.deepEqual((await admin.query('SELECT id FROM public.bestand_marker')).rows, markerVorher.rows)
 
   await admin.query(datei('install.sql'))
+  await assert.rejects(() => admin.query(abbruchNachpruefung), /nachpruefung abbruch/)
+  await admin.query('ROLLBACK')
+  assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0, 'eine gescheiterte Nachprüfung schreibt die Installation nicht fest')
+
+  await admin.query(datei('install.sql'))
+  await admin.query(`
+    CREATE FUNCTION unsplash_budget_private.zusatz() RETURNS trigger
+    LANGUAGE plpgsql AS $t$ BEGIN RETURN NEW; END $t$;
+    CREATE TRIGGER unsplash_budget_zusatz
+      BEFORE INSERT ON unsplash_budget_private.sendung
+      FOR EACH ROW EXECUTE FUNCTION unsplash_budget_private.zusatz()
+  `)
+  await assert.rejects(() => admin.query(datei('nachpruefung.sql')), /zusätzlicher Trigger/)
+  await admin.query('ROLLBACK')
+  assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0, 'ein zusätzlicher Trigger schreibt die Installation nicht fest')
+
+  await admin.query(datei('install.sql'))
+  await admin.query('GRANT MAINTAIN ON TABLE unsplash_budget_private.sendung TO anon')
+  await assert.rejects(() => admin.query(datei('nachpruefung.sql')), /hat Rechte an Tabelle/)
+  await admin.query('ROLLBACK')
+
+  await admin.query(datei('install.sql'))
+  await admin.query('GRANT SELECT (id) ON unsplash_budget_private.sendung TO anon')
+  await assert.rejects(() => admin.query(datei('nachpruefung.sql')), /Spaltenrechte/)
+  await admin.query('ROLLBACK')
+
+  await admin.query(datei('install.sql'))
   await admin.query(datei('nachpruefung.sql'))
+})
+
+fall('B23 eine fremde oder verspätete Kennung schliesst keine spätere Sendung', async () => {
+  await leeren()
+  const client = await dienst()
+  try {
+    const erste = (await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')).rows[0].urteil as Urteil
+    assert.equal(erste.ok, true)
+    const fremd = await client.query(`SELECT public.unsplash_budget_sendung_schliessen('${FREMDE_KENNUNG}'::uuid) AS urteil`)
+    assert.equal(fremd.rows[0].urteil.ok, false)
+    assert.equal((await admin.query('SELECT count(*)::int AS n FROM unsplash_budget_private.sendung')).rows[0].n, 1)
+    await client.query(`SELECT public.unsplash_budget_sperren(60, '${FREMDE_KENNUNG}'::uuid)`)
+    assert.equal((await admin.query('SELECT count(*)::int AS n FROM unsplash_budget_private.sendung')).rows[0].n, 1, 'die Limitsperre steht, die fremde Kennung löscht die Sendung nicht')
+    assert.equal((await client.query('SELECT public.unsplash_budget_sendung_schliessen($1::uuid) AS urteil', [erste.kennung])).rows[0].urteil.ok, true)
+    await admin.query('DELETE FROM unsplash_budget_private.sperre')
+    const zweite = (await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')).rows[0].urteil as Urteil
+    assert.equal(zweite.ok, true)
+    assert.notEqual(zweite.kennung, erste.kennung)
+    assert.equal((await client.query('SELECT public.unsplash_budget_sendung_schliessen($1::uuid) AS urteil', [erste.kennung])).rows[0].urteil.ok, false)
+    const noch = await admin.query('SELECT kennung::text AS kennung FROM unsplash_budget_private.sendung')
+    assert.equal(noch.rows[0].kennung, zweite.kennung)
+  } finally {
+    await client.end()
+  }
 })
 
 fall('B18 der Rückbau bricht bei einer fremden Abhängigkeit ab und löscht sie nicht', async () => {

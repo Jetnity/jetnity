@@ -22,8 +22,14 @@ export function gemeinsamesBudgetDoppelgaenger(
   let gesperrtBis = 0
   let abgelehnt = 0
   let gesamt = 0
-  let sendungOffen = false
+  let sendungsKennung: string | null = null
+  let laufnummer = 0
   const anbieterLimits: number[] = []
+
+  function neueKennung(): string {
+    laufnummer += 1
+    return `00000000-0000-4000-8000-${laufnummer.toString(16).padStart(12, '0')}`
+  }
 
   function entscheiden(): BudgetUrteil {
     const jetzt = uhr()
@@ -38,27 +44,29 @@ export function gemeinsamesBudgetDoppelgaenger(
     }
     zeiten.push(jetzt)
     gesamt += 1
-    return { ok: true }
+    const kennung = neueKennung()
+    return { ok: true, kennung }
   }
 
   return {
     async freigeben() {
-      if (sendungOffen) {
+      if (sendungsKennung !== null) {
         abgelehnt += 1
         return { ok: false, retryAfterSec: 60 }
       }
       const urteil = entscheiden()
       if (verzoegerung > 0) await new Promise((fertig) => setTimeout(fertig, verzoegerung))
-      if (urteil.ok) sendungOffen = true
+      if (urteil.ok) sendungsKennung = urteil.kennung
       return urteil
     },
-    async sendungSchliessen() {
-      sendungOffen = false
+    async sendungSchliessen(kennung) {
+      if (sendungsKennung === null || sendungsKennung !== kennung) throw new Error('fremde sendung')
+      sendungsKennung = null
     },
-    async anbieterLimit(sekunden) {
+    async anbieterLimit(sekunden, kennung) {
       anbieterLimits.push(sekunden)
       gesperrtBis = Math.max(gesperrtBis, uhr() + sekunden * 1000)
-      sendungOffen = false
+      if (sendungsKennung === kennung) sendungsKennung = null
     },
     reserviert: () => gesamt,
     abgelehnt: () => abgelehnt,

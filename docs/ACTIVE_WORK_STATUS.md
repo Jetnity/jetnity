@@ -1,5 +1,20 @@
 # Jetnity – Active Work Status
 
+## 29.11.2026, 23:34 Zürich — Korrektur #1326: vollständiger Körper, Sendungskennung, Origin, Nachprüfung vor COMMIT
+
+Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `38ba3199b223e10ca88bfe8c7bdb242fa61f5b81` war der live geprüfte Exact-Head (Pflicht-CI 46306855345, 12/12 success, Quota 138/138, B19–B22 in den Logs, SHA-256 4/4). Technical Lead: CHANGES REQUIRED, Dev-Install NO-GO. Option A bleibt. C bleibt geschlossen; diese Korrektur ändert den nativen Test nur um die neuen Fälle. Kein neuer PR, kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, keine gehostete Datenbank, auch nicht DEVELOPMENT. ADR-0261. A4 bleibt. TalkBack NOT_RUN.
+
+- **A1.** `apiAnfrage` schliesst die Sendung nicht mehr nach Status und Limit-Headern. Suche und Meldung schliessen erst, wenn der Körper vollständig gelesen ist. Ein Abbruch lässt die Sendung stehen. Der Adaptertest mit einem abbrechenden Strom erwartet danach keinen zweiten Aufruf.
+- **A2.** `freigeben` vergibt eine UUID. `sendung_schliessen(uuid)` und `sperren(integer, uuid)` löschen nur die Zeile derselben Kennung. B23: eine fremde Kennung schliesst nicht, eine Limitsperre mit fremder Kennung lässt die Zeile stehen, eine spätere Freigabe übersteht die alte Kennung. Der Adapter übergibt die Kennung, die er bekommen hat.
+- **B1.** Erlaubt ist nur der vollständige DEVELOPMENT-Origin über HTTPS ohne abweichenden Port. `:8443` schliesst nicht an und trennt eine schon angeschlossene Datenbankverbindung. Production, Preview, HTTP und fremde Hosts bleiben ausgeschlossen. Keine neue ENV.
+- **D1–D4.** Die Nachprüfung erfasst Spaltenrechte, `MAINTAIN`, `BYPASSRLS` am Katalog, Constraints, `NOT NULL`, Identität und zusätzliche Trigger. `install.sql` hat kein `COMMIT`. Die Nachprüfung schreibt fest. B22: Fehler vor dem ersten `DROP`, Fehler nach einem `DROP` (die Funktion kommt zurück), Fehler in der Installation und Fehler in der Nachprüfung hinterlassen keinen Teilzustand. Ein zusätzlicher Trigger, `GRANT MAINTAIN` und ein Spaltenrecht an `anon` führen zum STOPP und zum Rückbau.
+- **Nicht angewendet.** Das SQL-Paket ist auf keiner gehosteten Datenbank installiert. Ein Dev-Installations-Go gibt es in diesem Auftrag nicht.
+- **Offen, unverändert.** PrivacyBee, `unsplash.com/privacy`, ⓘ-Bestätigung HOLD, Meldeverfahren, automatische Auswahl, Production-Zulassung, PO-Go für DEVELOPMENT, echte API, echte Preview, Safari, iPhone, VoiceOver, TalkBack.
+
+**Lokal geprüft, isoliertes PostgreSQL 17, keine gehostete Datenbank.** `native.test.ts` 20/20, darunter B19–B23. Travel-Image-Tests 81/81, darunter der abbrechende Körper und die Kennung am Adapter. Prüfsummen SHA-256: `install.sql` `31a44306b6a86fcf4dbe642f766a80dac55e0eb5b15460c964c4057f28685b8b`, `rollback.sql` `e0c0063a3727e5c28491c4ecb2275aad5553d9ad9c7f00aa1cb5c65731808da7`, `vorpruefung.sql` `f4608f274d357f0fe765e07f302b5763f184a98e36225d175b2cd65bb93780b3`, `nachpruefung.sql` `25f3b4c9482f9077ca742f5bf8282771031c4bcd79b950ddae0f4ddb20368285`. Die Pflicht-CI dieses Heads ist zum Zeitpunkt dieses Eintrags noch nicht gelaufen. Sie darf hier nicht als grün gelten.
+
+**Nächster Schritt:** unabhängiger Exact-Head-Review, nachdem die Pflicht-CI dieses Heads grün ist, einschliesslich «Hosted V3 — native PostgreSQL 17 (quota)». Danach wartet die Installation auf ein ausdrückliches PO-Go. Vorher kein Ready, kein Merge, kein Deploy, keine Installation.
+
 ## 29.11.2026, 20:14 Zürich — Korrektur #1326: offene Sendung, gebundene DEVELOPMENT-URL, Nachprüfung
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `5a6c9f13d10e779909e803ed011040caad8d51f5` war unverändert (CI-Lauf 46268493436, 14/14 grün, 15:06 Zürich). Technical Lead: NO-GO, kein Dev-Installations-Go. Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüssel, keine gehostete Datenbank, auch nicht DEVELOPMENT. ADR-0260. A4 aus ADR-0258 ist unverändert. TalkBack NOT_RUN. PostgreSQL 17 in der Pflicht-CI aus ADR-0259 bleibt; der native Test wurde nur um die neuen Fälle erweitert.

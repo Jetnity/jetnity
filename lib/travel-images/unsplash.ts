@@ -323,7 +323,8 @@ export function unsplashZuruecksetzen(): void {
   z.verwendetJeClient.leeren()
 }
 
-async function antwortLesen(antwort: Response): Promise<unknown> {
+/** Liest den Körper zu Ende. Ein Abbruch wirft und gilt als unvollständig. */
+async function antwortVollstaendig(antwort: Response): Promise<Uint8Array> {
   const reader = antwort.body?.getReader()
   if (!reader) throw new Error('keine Antwort')
   const teile: Uint8Array[] = []
@@ -339,25 +340,30 @@ async function antwortLesen(antwort: Response): Promise<unknown> {
   } finally {
     await reader.cancel().catch(() => undefined)
   }
-  return JSON.parse(Buffer.concat(teile).toString('utf8'))
+  return Buffer.concat(teile)
+}
+
+async function antwortLesen(antwort: Response): Promise<unknown> {
+  return JSON.parse(Buffer.from(await antwortVollstaendig(antwort)).toString('utf8'))
 }
 
 type Zugang = { schluessel: string; umgebung: UnsplashUmgebung }
 
 type ApiErgebnis =
-  | { art: 'antwort'; antwort: Response }
+  | { art: 'antwort'; antwort: Response; kennung: string; limit: boolean }
   /** Pause des Anbieters oder kein Budget: es ging kein Aufruf hinaus. */
   | { art: 'gesperrt' }
   | { art: 'netz' }
 
-async function pausieren(z: Zustand): Promise<void> {
+async function pausieren(z: Zustand, kennung: string): Promise<void> {
   // Zuerst diese Instanz schliessen, dann die gemeinsame Sperre abwarten.
   // Eine kürzere Meldung hebt eine längere Pause nicht auf.
   // Die offene Sendung verschwindet nur zusammen mit der erfolgreich geschriebenen
-  // Limitsperre. Kommt sie nicht an, bleibt die Sendung für jeden Prozess zu, und
-  // `budgetSperreHalten` hält zusätzlich diese Prozesskopie an. Es gibt keinen Ersatz.
+  // Limitsperre und nur, wenn die Kennung dieselbe Freigabe ist. Kommt sie nicht an,
+  // bleibt die Sendung für jeden Prozess zu, und `budgetSperreHalten` hält zusätzlich
+  // diese Prozesskopie an. Es gibt keinen Ersatz.
   z.pausiertBis = Math.max(z.pausiertBis, Date.now() + PAUSE_MS)
-  const gespeichert = await budgetAnbieterLimit(PAUSE_MS / 1000)
+  const gespeichert = await budgetAnbieterLimit(PAUSE_MS / 1000, kennung)
   if (!gespeichert) budgetSperreHalten()
 }
 
@@ -366,9 +372,9 @@ async function pausieren(z: Zustand): Promise<void> {
  * Schlüssel nutzen: Bleiben ihm weniger Aufrufe, als dem Sicherheitsabstand zu seinem Limit entspricht, pausiert diese
  * Instanz, auch wenn der gemeinsame Zähler noch Platz sähe.
  */
-async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<boolean> {
+async function anbieterStandAuswerten(z: Zustand, antwort: Response, kennung: string): Promise<boolean> {
   if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) {
-    await pausieren(z)
+    await pausieren(z, kennung)
     return true
   }
   const rest = antwort.headers.get('x-ratelimit-remaining')
@@ -379,7 +385,7 @@ async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<bo
   const limit = Number.isFinite(grenze) && grenze > 0 ? grenze : UNSPLASH_LIMIT_JE_STUNDE
   const reserve = Math.max(1, limit - UNSPLASH_GESAMTBUDGET_JE_STUNDE)
   if (uebrig <= reserve) {
-    await pausieren(z)
+    await pausieren(z, kennung)
     return true
   }
   return false
@@ -388,9 +394,10 @@ async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<bo
 /**
  * Der einzige Aufruf von api.unsplash.com in dieser Anwendung. Reihenfolge: Pause des Anbieters, dann eine
  * Freigabe, die im gemeinsamen Speicher eine noch nicht abgeschlossene Sendung hinterlässt. Erst danach geht
- * der Aufruf hinaus. Solange die Sendung steht, bekommt kein anderer Prozess eine Freigabe. Eine verarbeitete
- * Antwort ohne Limit nimmt sie weg. Eine Limitsperre nimmt sie nur mit, wenn das Schreiben gelingt. Eine
- * verlorene Antwort lässt sie stehen. Eine schon abgesendete Anfrage kann nicht zurückgeholt werden.
+ * der Aufruf hinaus. Solange die Sendung steht, bekommt kein anderer Prozess eine Freigabe. Diese Funktion
+ * schliesst die Sendung nicht: der Körper ist hier noch nicht gelesen. Eine Limitsperre nimmt nur die Sendung
+ * derselben Kennung mit, und nur wenn das Schreiben gelingt. Eine verlorene Antwort lässt sie stehen.
+ * Eine schon abgesendete Anfrage kann nicht zurückgeholt werden.
  */
 async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: number): Promise<ApiErgebnis> {
   const z = zustandHolen()
@@ -404,9 +411,8 @@ async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: nu
       redirect: 'error',
       signal: AbortSignal.timeout(zeitlimitMs),
     })
-    const limit = await anbieterStandAuswerten(z, antwort)
-    if (!limit) await budgetSendungSchliessen()
-    return { art: 'antwort', antwort }
+    const limit = await anbieterStandAuswerten(z, antwort, urteil.kennung)
+    return { art: 'antwort', antwort, kennung: urteil.kennung, limit }
   } catch {
     return { art: 'netz' }
   }
@@ -428,23 +434,39 @@ async function suchen(
   const ergebnis = await apiAnfrage(adresse, zugang, ZEITLIMIT_MS)
   if (ergebnis.art === 'gesperrt') return { art: 'nicht-verfuegbar', grund: 'limit' }
   if (ergebnis.art === 'netz') return { art: 'nicht-verfuegbar', grund: 'fehler' }
-  const { antwort } = ergebnis
-  if (antwort.status === 403 || antwort.status === 429) return { art: 'nicht-verfuegbar', grund: 'limit' }
-  if (!antwort.ok) return { art: 'nicht-verfuegbar', grund: 'fehler' }
+  const { antwort, kennung, limit } = ergebnis
+  if (limit && (antwort.status === 403 || antwort.status === 429)) {
+    return { art: 'nicht-verfuegbar', grund: 'limit' }
+  }
+  if (limit && antwort.status === 401) {
+    return { art: 'nicht-verfuegbar', grund: 'fehler' }
+  }
+  let roh: Uint8Array
   try {
-    const daten = (await antwortLesen(antwort)) as { results?: unknown }
-    if (!Array.isArray(daten.results)) return { art: 'nicht-verfuegbar', grund: 'fehler' }
-    const fotos: UnsplashFoto[] = []
-    for (const treffer of daten.results.slice(0, ANZAHL_TREFFER)) {
-      const foto = unsplashFotoAus(treffer, bezug, anzeige, zugang.schluessel)
-      if (foto) fotos.push(foto)
-      if (fotos.length >= MAX_FOTOS_JE_ORT) break
-    }
-    const [erstes, ...weitere] = fotos
-    return erstes ? { art: 'foto', foto: erstes, weitere } : { art: 'kein-foto' }
+    roh = await antwortVollstaendig(antwort)
   } catch {
     return { art: 'nicht-verfuegbar', grund: 'fehler' }
   }
+  let ausgewertet: OrtsfotoErgebnis
+  try {
+    const daten = JSON.parse(Buffer.from(roh).toString('utf8')) as { results?: unknown }
+    if (!antwort.ok || !Array.isArray(daten.results)) {
+      ausgewertet = { art: 'nicht-verfuegbar', grund: limit ? 'limit' : 'fehler' }
+    } else {
+      const fotos: UnsplashFoto[] = []
+      for (const treffer of daten.results.slice(0, ANZAHL_TREFFER)) {
+        const foto = unsplashFotoAus(treffer, bezug, anzeige, zugang.schluessel)
+        if (foto) fotos.push(foto)
+        if (fotos.length >= MAX_FOTOS_JE_ORT) break
+      }
+      const [erstes, ...weitere] = fotos
+      ausgewertet = erstes ? { art: 'foto', foto: erstes, weitere } : { art: 'kein-foto' }
+    }
+  } catch {
+    ausgewertet = { art: 'nicht-verfuegbar', grund: 'fehler' }
+  }
+  if (!limit) await budgetSendungSchliessen(kennung)
+  return ausgewertet
 }
 
 function ablauf(ergebnis: OrtsfotoErgebnis): number {
@@ -549,7 +571,13 @@ async function verwendungSenden(z: Zustand, id: string, adresse: string, zugang:
   stand.versuche += 1
   stand.naechster = Date.now() + MELDEPAUSE_MS
   if (ergebnis.art === 'netz') return 'zurueckgestellt'
-  await ergebnis.antwort.body?.cancel().catch(() => undefined)
+  if (ergebnis.limit) return 'zurueckgestellt'
+  try {
+    await antwortVollstaendig(ergebnis.antwort)
+  } catch {
+    return 'zurueckgestellt'
+  }
+  await budgetSendungSchliessen(ergebnis.kennung)
   if (!ergebnis.antwort.ok) return 'zurueckgestellt'
   stand.gemeldet = true
   return 'gemeldet'

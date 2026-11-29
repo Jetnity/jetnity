@@ -204,7 +204,7 @@ test('B10: scheitert das Schreiben der Sperre, bleibt jede Instanz dieser Prozes
       if (sendungOffen) return { ok: false, retryAfterSec: 60 }
       reservierungen += 1
       sendungOffen = true
-      return { ok: true }
+      return { ok: true, kennung: '00000000-0000-4000-8000-000000000001' }
     },
     sendungSchliessen: async () => { sendungOffen = false },
     anbieterLimit: async () => { throw new Error('schreiben fehlgeschlagen') },
@@ -234,7 +234,7 @@ test('eine offene Sendung gibt vor dem Absenden keine zweite Freigabe', async (t
       if (offen) return { ok: false, retryAfterSec: 60 }
       freigaben += 1
       offen = true
-      return { ok: true }
+      return { ok: true, kennung: '00000000-0000-4000-8000-000000000001' }
     },
     sendungSchliessen: async () => { throw new Error('antwort verloren') },
   })
@@ -245,6 +245,51 @@ test('eine offene Sendung gibt vor dem Absenden keine zweite Freigabe', async (t
   assert.deepEqual(await unsplashOrtsfoto(ort(2), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
   assert.equal(aufrufe.length, 1, 'die nächste Freigabe bleibt zu, solange die Sendung offen ist')
   assert.equal(freigaben, 1)
+})
+
+test('A1: bricht der Antwortkörper ab, bleibt die Sendung zu und es geht kein zweiter Aufruf hinaus', async (t) => {
+  const port = gemeinsamesBudgetDoppelgaenger()
+  budgetAnschliessen(port)
+  const strom = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"results":['))
+      controller.error(new Error('übertragung abgebrochen'))
+    },
+  })
+  const aufrufe = netzMocken(t, () => new Response(strom, { status: 200 }))
+  assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'fehler' })
+  assert.equal(port.reserviert(), 1)
+  assert.deepEqual(await unsplashOrtsfoto(ort(2), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 1, 'ein unvollständiger Körper öffnet das gemeinsame Budget nicht wieder')
+})
+
+test('A2: der Adapter schliesst nur die Kennung, die diese Freigabe bekommen hat', async (t) => {
+  const erste = '00000000-0000-4000-8000-000000000001'
+  const zweite = '00000000-0000-4000-8000-000000000002'
+  let naechste = erste
+  let offen: string | null = null
+  const geschlossen: string[] = []
+  const port: GemeinsamesBudget = {
+    freigeben: async () => {
+      if (offen) return { ok: false, retryAfterSec: 60 }
+      offen = naechste
+      return { ok: true, kennung: naechste }
+    },
+    sendungSchliessen: async (kennung) => {
+      geschlossen.push(kennung)
+      if (kennung === offen) offen = null
+    },
+  }
+  budgetAnschliessen(port)
+  const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
+  assert.equal((await unsplashOrtsfoto(ort(1), 'CH', optionen())).art, 'foto')
+  assert.deepEqual(geschlossen, [erste], 'die abgeschlossene Suche übergibt die Kennung dieser Freigabe')
+  naechste = zweite
+  offen = zweite
+  await port.sendungSchliessen(erste)
+  assert.equal(offen, zweite, 'eine verspätete Abschlussmeldung der ersten Kennung lässt die spätere Sendung stehen')
+  assert.deepEqual(await unsplashOrtsfoto(ort(2), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 1)
 })
 
 test('ohne Freigabe geht keine Anfrage hinaus', async (t) => {
@@ -367,12 +412,19 @@ test('B12: ohne angeschlossenen gemeinsamen Speicher bleibt Unsplash aus, auch l
     ['development-fremde-url', { ...falsch, VERCEL_ENV: 'development' }],
     ['development-production-url', { ...produktion, VERCEL_ENV: 'development' }],
     ['development-http', { ...schluessel, NEXT_PUBLIC_SUPABASE_URL: `http://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`, VERCEL_ENV: 'development' }],
+    ['development-anderer-port', { ...schluessel, NEXT_PUBLIC_SUPABASE_URL: `https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co:8443`, VERCEL_ENV: 'development' }],
   ] as const) {
     budgetBereitstellen(umgebung)
     assert.equal(budgetIstAngeschlossen(), false, name)
   }
   budgetBereitstellen({ ...entwicklung, VERCEL_ENV: 'development' })
   assert.equal(budgetIstAngeschlossen(), true, 'nur das bekannte DEVELOPMENT-Projekt schliesst den vorbereiteten Zähler an')
+  budgetBereitstellen({
+    ...entwicklung,
+    NEXT_PUBLIC_SUPABASE_URL: `https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co:8443`,
+    VERCEL_ENV: 'development',
+  })
+  assert.equal(budgetIstAngeschlossen(), false, 'dieselbe Domain auf einem anderen HTTPS-Port trennt die schon angeschlossene Datenbank')
   budgetAnschliessen(null)
 
   budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
@@ -388,7 +440,7 @@ test('B13: Production bleibt vollständig gesperrt, auch mit angeschlossenem Spe
     SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel',
   })
   assert.equal(budgetIstAngeschlossen(), false, 'Production schliesst den Zähler nicht an')
-  budgetAnschliessen({ freigeben: async () => ({ ok: true }), sendungSchliessen: async () => undefined })
+  budgetAnschliessen({ freigeben: async () => ({ ok: true, kennung: '00000000-0000-4000-8000-000000000001' }), sendungSchliessen: async () => undefined })
   const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
   const umgebung = { VERCEL_ENV: 'production', UNSPLASH_ACCESS_KEY: SCHLUESSEL, NEXT_PUBLIC_SUPABASE_URL: 'https://beispiel.invalid', SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel' }
   assert.deepEqual(unsplashZustand(umgebung), { aktiv: false, grund: 'production' })
@@ -404,7 +456,11 @@ test('Aufbau: api.unsplash.com wird an genau einer Stelle aufgerufen, und sie re
   const funktion = /async function apiAnfrage\([\s\S]*?\n}\n/.exec(quelle)?.[0] ?? ''
   assert.ok(funktion.includes('await fetch('), 'der Aufruf liegt in `apiAnfrage`')
   assert.ok(funktion.indexOf('budgetFreigeben') > 0 && funktion.indexOf('budgetFreigeben') < funktion.indexOf('await fetch('), 'die Freigabe steht vor dem Absenden')
-  assert.ok(funktion.indexOf('budgetSendungSchliessen') > funktion.indexOf('await fetch('), 'die Sendung schliesst erst nach der Antwort')
+  assert.equal(funktion.includes('budgetSendungSchliessen'), false, 'apiAnfrage schliesst die Sendung nicht, der Körper ist dort noch nicht gelesen')
+  const suchen = /async function suchen\([\s\S]*?\n}\n/.exec(quelle)?.[0] ?? ''
+  const lesen = suchen.indexOf('await antwortVollstaendig')
+  const schliessen = suchen.indexOf('budgetSendungSchliessen(kennung)')
+  assert.ok(lesen > 0 && schliessen > lesen, 'die Suche schliesst erst nach dem vollständigen Körper')
   const abbruch = funktion.slice(funktion.lastIndexOf('catch'))
   assert.equal(abbruch.includes('budgetSendungSchliessen'), false, 'eine verlorene Antwort lässt die Sendung offen')
   assert.doesNotMatch(quelle, /lokalesBudget/)

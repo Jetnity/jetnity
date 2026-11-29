@@ -6,7 +6,9 @@ import { ENTWICKLUNGS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
 import { providerOpsIstProduction } from '@/lib/provider-ops'
 import {
   budgetAnschliessen,
+  budgetDatenbankTrennen,
   budgetIstAngeschlossen,
+  SENDUNGS_KENNUNG,
   type BudgetUrteil,
   type GemeinsamesBudget,
 } from '@/lib/travel-images/budget'
@@ -30,13 +32,15 @@ type Umgebung = Readonly<Record<string, string | undefined>>
 
 export type BudgetRpc = (
   name: 'unsplash_budget_freigeben' | 'unsplash_budget_sendung_schliessen' | 'unsplash_budget_sperren',
-  argumente?: { sekunden: number },
+  argumente?: { sekunden?: number; kennung?: string },
 ) => Promise<unknown>
 
 function urteil(wert: unknown): BudgetUrteil {
   if (!wert || typeof wert !== 'object') throw new Error('budget')
   const v = wert as Record<string, unknown>
-  if (v.ok === true) return { ok: true }
+  if (v.ok === true && typeof v.kennung === 'string' && SENDUNGS_KENNUNG.test(v.kennung)) {
+    return { ok: true, kennung: v.kennung }
+  }
   const sekunden = v.retryAfterSec
   if (v.ok === false && typeof sekunden === 'number' && Number.isInteger(sekunden) && sekunden >= 1) {
     return { ok: false, retryAfterSec: sekunden }
@@ -50,14 +54,14 @@ function budgetAusRpc(rpc: BudgetRpc): GemeinsamesBudget {
     async freigeben() {
       return urteil(await rpc('unsplash_budget_freigeben'))
     },
-    async sendungSchliessen() {
-      const antwort = await rpc('unsplash_budget_sendung_schliessen')
+    async sendungSchliessen(kennung) {
+      const antwort = await rpc('unsplash_budget_sendung_schliessen', { kennung })
       if (!antwort || typeof antwort !== 'object' || (antwort as { ok?: unknown }).ok !== true) {
         throw new Error('sendung')
       }
     },
-    async anbieterLimit(sekunden) {
-      const antwort = await rpc('unsplash_budget_sperren', { sekunden: Math.max(1, Math.ceil(sekunden)) })
+    async anbieterLimit(sekunden, kennung) {
+      const antwort = await rpc('unsplash_budget_sperren', { sekunden: Math.max(1, Math.ceil(sekunden)), kennung })
       if (!antwort || typeof antwort !== 'object' || (antwort as { ok?: unknown }).ok !== true) {
         throw new Error('sperre')
       }
@@ -74,10 +78,11 @@ function istDevelopmentProjekt(roh: string | undefined): boolean {
     return false
   }
   if (adresse.protocol !== 'https:') return false
+  if (adresse.port !== '') return false
   if (adresse.username !== '' || adresse.password !== '') return false
   if (adresse.pathname !== '/' && adresse.pathname !== '') return false
   if (adresse.search !== '' || adresse.hash !== '') return false
-  return adresse.hostname.toLowerCase() === `${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`
+  return adresse.origin === `https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`
 }
 
 function clientAus(umgebung: Umgebung): SupabaseClient | null {
@@ -99,9 +104,9 @@ function budgetAusUmgebung(umgebung: Umgebung): GemeinsamesBudget | null {
   if (!client) return null
   return budgetAusRpc(async (name, argumente) => {
     const anfrage = name === 'unsplash_budget_sperren'
-      ? client.rpc('unsplash_budget_sperren', { sekunden: argumente?.sekunden ?? 1 })
+      ? client.rpc('unsplash_budget_sperren', { sekunden: argumente?.sekunden ?? 1, sendungs_kennung: argumente?.kennung })
       : name === 'unsplash_budget_sendung_schliessen'
-        ? client.rpc('unsplash_budget_sendung_schliessen')
+        ? client.rpc('unsplash_budget_sendung_schliessen', { sendungs_kennung: argumente?.kennung })
         : client.rpc('unsplash_budget_freigeben')
     const { data, error } = await anfrage.abortSignal(AbortSignal.timeout(RPC_ZEITLIMIT_MS))
     if (error) throw new Error('budget')
@@ -109,18 +114,26 @@ function budgetAusUmgebung(umgebung: Umgebung): GemeinsamesBudget | null {
   })
 }
 
+function umgebungErlaubt(umgebung: Umgebung): boolean {
+  return !providerOpsIstProduction(umgebung.VERCEL_ENV)
+    && istDevelopment(umgebung)
+    && istDevelopmentProjekt(umgebung.NEXT_PUBLIC_SUPABASE_URL)
+}
+
 /**
  * Schliesst den Datenbank-Port nur für `VERCEL_ENV=development` an, und nur wenn
- * die URL genau das bekannte DEVELOPMENT-Projekt ist, noch keiner hängt und die
- * bestehende Dienstverbindung vorhanden ist. Production bleibt hart aus.
- * Preview, `next dev` ohne diese Umgebung und jede andere URL schliessen nichts an.
- * Ein bereits angeschlossener Port (Tests, Doppelgänger) bleibt.
+ * der vollständige Origin genau das bekannte DEVELOPMENT-Projekt über HTTPS ohne
+ * abweichenden Port ist. Production bleibt hart aus. Preview, `next dev` ohne
+ * diese Umgebung, HTTP, ein fremder Host und ein anderer Port schliessen nichts an.
+ * Eine schon angeschlossene Datenbankverbindung wird bei einer ungültigen
+ * Umgebung getrennt. Ein Testdoppelgänger bleibt.
  */
 export function budgetBereitstellen(umgebung: Umgebung): void {
-  if (providerOpsIstProduction(umgebung.VERCEL_ENV)) return
-  if (!istDevelopment(umgebung)) return
-  if (!istDevelopmentProjekt(umgebung.NEXT_PUBLIC_SUPABASE_URL)) return
+  if (!umgebungErlaubt(umgebung)) {
+    budgetDatenbankTrennen()
+    return
+  }
   if (budgetIstAngeschlossen()) return
   const port = budgetAusUmgebung(umgebung)
-  if (port) budgetAnschliessen(port)
+  if (port) budgetAnschliessen(port, 'datenbank')
 }
