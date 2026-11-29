@@ -531,7 +531,8 @@ export async function unsplashOrtsfoto(place: string, country: string, optionen:
 
 /**
  * `gemeldet`: der Anbieter hat die Meldung angenommen; `bereits`: diese Instanz hat dieses Foto schon gemeldet;
- * `zurueckgestellt`: heute nicht gemeldet (Budget, Pause, Fehler, Begrenzung), ein späterer Besuch versucht es erneut;
+ * `zurueckgestellt`: heute nicht gemeldet (Budget, Pause, verarbeitete Fehlerantwort, Begrenzung).
+ * Eine verlorene Antwort lässt die gemeinsame Sendung stehen; ein späterer Besuch sendet dann nicht;
  * `aus`: Unsplash ist hier nicht aktiv; `ungueltig`: die Meldekennung ist falsch, abgelaufen oder gehört nicht zu diesem Schlüssel.
  */
 export type VerwendungsErgebnis = 'gemeldet' | 'bereits' | 'zurueckgestellt' | 'aus' | 'ungueltig'

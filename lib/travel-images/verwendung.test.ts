@@ -210,19 +210,17 @@ test('Fehlschläge: höchstens dreimal je Foto, mit Pause dazwischen, jeder Vers
   assert.equal(port.reserviert(), 3)
 })
 
-test('Netzfehler und Zeitüberschreitung: kein Wurf, später ein neuer Versuch; nach Erfolg nie wieder', async (t) => {
+test('Netzfehler und Zeitüberschreitung: kein Wurf; die offene Sendung bleibt zu', async (t) => {
   let jetzt = 5_100_000_000_000
   t.mock.method(Date, 'now', () => jetzt)
   const kennung = signieren(SCHLUESSEL, ['Dwu85P9SOIk', '?ixid=abc', jetzt + 48 * STUNDE])
-  const aufrufe = netzMocken(t, (n) => {
-    if (n === 1) throw new Error(`Netzwerkfehler mit Kopf Client-ID ${SCHLUESSEL}`)
-    return new Response('{}', { status: 200 })
+  const aufrufe = netzMocken(t, () => {
+    throw new Error(`Netzwerkfehler mit Kopf Client-ID ${SCHLUESSEL}`)
   })
   assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'zurueckgestellt')
   jetzt += 11 * 60_000
-  assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'gemeldet')
-  assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'bereits')
-  assert.equal(aufrufe.length, 2)
+  assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'zurueckgestellt')
+  assert.equal(aufrufe.length, 1, 'eine verlorene Antwort öffnet keine zweite Freigabe')
 })
 
 test('429 bei der Meldung: der Anbieter pausiert alle weiteren Aufrufe, auch die Suche', async (t) => {
