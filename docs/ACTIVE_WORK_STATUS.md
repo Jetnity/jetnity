@@ -10,6 +10,8 @@ Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-P
 - **Nicht angewendet.** Das SQL-Paket ist auf keiner gehosteten Datenbank installiert.
 - **Offen, unverändert.** PrivacyBee, `unsplash.com/privacy`, ⓘ-Bestätigung HOLD, Meldeverfahren, automatische Auswahl, Production-Zulassung, PO-Go für DEVELOPMENT, echte API, echte Preview, Safari, iPhone, VoiceOver, TalkBack.
 
+**CI.** Der erste Push dieser Korrektur (`35e9a5db3`, Lauf 46302110088) fiel in «Repository verification»: eine verlorene Antwort erwartete der alte Test noch einen zweiten Aufruf. `f6c4e0b9412c0e3c361e8e32c2ca04d7ec69e4cc` stellt den Test auf die geschlossene Sendung. Lauf [46303968655](https://github.com/Jetnity/jetnity/actions/runs/46303968655) auf diesem Head: conclusion success, 29.11.2026, 21:26 Zürich. 13 Check-Runs success, darunter «Repository verification» und «Hosted V3 — native PostgreSQL 17 (quota)» (PostgreSQL 17.12, B19–B22 `ok`, `# fail 0`). Vercel-Status success. Dieser Statuseintrag folgt danach und ändert nur die Aufzeichnung.
+
 **Nächster Schritt:** unabhängiger Exact-Head-Review. Danach wartet die Installation auf ein ausdrückliches PO-Go. Vorher kein Ready, kein Merge, kein Deploy.
 
 ## 29.11.2026, 14:11 Zürich — Korrektur #1326: Sperre, kein lokaler Zähler, PostgreSQL 17, enger Rückbau
