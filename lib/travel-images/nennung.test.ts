@@ -62,7 +62,8 @@ describe('Seite «Datenquellen & Lizenzen»: Abschnitt «Fotos von Unsplash»', 
     assert.match(abschnitt, /kleines Symbol ⓘ/)
     assert.match(abschnitt, /href="https:\/\/unsplash\.com\/\?utm_source=jetnity&amp;utm_medium=referral"/)
     assert.match(abschnitt, /href="https:\/\/unsplash\.com\/license"/)
-    assert.match(abschnitt, /meldet der Server von Jetnity an Unsplash/)
+    assert.match(abschnitt, /meldet dein Browser das an Jetnity und der Server von Jetnity meldet es an Unsplash/)
+    assert.match(abschnitt, /nicht die Adresse der Jetnity-Seite/)
     assert.match(abschnitt, /IP-Adresse/, 'der Weg des Bildes ist ehrlich benannt')
   })
 

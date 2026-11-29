@@ -603,6 +603,7 @@ Der Plan, ob die öffentlichen Seiten künftig auch dunkel werden, ist eine Prod
 - **Dekorativ.** Kein Alt-Text, `aria-hidden`, nie fokussierbar, kein ⓘ, keine Nennung, kein Abzeichen: Es behauptet weder Foto noch Ort. Ein Bild bleibt nie leer oder kaputt: Ohne Foto, bei Ausfall, in Production ohne Freigabe und wenn die Bilddatei nicht lädt, steht das Motiv in derselben Grösse und ohne Layoutsprung an der Stelle des Fotos.
 - **Lesbarkeit.** Auf dem Motiv gelten dieselben Verläufe und Text-Tokens wie auf einem Foto (6.27, 6.30); gemessen am schlechtesten Pixel jeder Textzeile, Text mindestens 4,5 : 1, Titel mindestens 3 : 1 (Reisekopf 320/390/1440 px, hell und dunkel; Hero in der Ausfall-Abnahme).
 - **Fortschreibung.** Ein weiteres Motiv, eine Textur oder ein Ortsbezug im Motiv braucht eine Freigabe des Product Owners; ein zweiter Bildweg darf nicht entstehen (`lib/travel-images/eine-bildquelle.test.ts` scheitert daran).
+- **Linkvorschau (29.11.2026, ADR-0257).** Open Graph, Twitter und JSON-LD verwenden `public/images/jetnity-og.jpg`: die vorhandene Wortmarke (dunkle Pixel weiss, Lime-Akzent bleibt) auf demselben Grund wie `.jet-motiv` (Verlauf `brand-800` → `brand-900`, Lichtschein `brand-700`, vier Ringe `citrus-300`), dazu der Satz der Startseite. 1200 × 630, Baseline-JPEG, unter 300 KB. Kein Ortsfoto, keine KI-Illustration, nirgends in der Oberfläche. Erzeugt mit `scripts/premium-redesign-a/og-bild.mjs`.
 
 ## 7. Responsive-Regeln
 

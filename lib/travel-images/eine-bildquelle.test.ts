@@ -14,8 +14,8 @@ import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import { cmsReference } from '@/lib/admin/content/cms/contract'
 import { ENTDECKEN_ZIELE } from '@/lib/inspiration/explorer-1/katalog'
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
-import { STARTSEITENBILD, TEILENBILD } from '@/lib/seo/startseitenbild'
-import { KI_QUELLBILD, KI_URHEBER, KI_VORSCHAUBILD, VORSCHAUBILD_DATEI } from '@/lib/seo/vorschaubild-herkunft'
+import { TEILENBILD } from '@/lib/seo/startseitenbild'
+import { MARKEN_VORSCHAU, VORSCHAUBILD_DATEI } from '@/lib/seo/vorschaubild-herkunft'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
 // Unsplash ist die einzige Fotoquelle für Ortsbilder (PO-Zusatz zu #1326). Diese Datei hält fest, dass es keinen
@@ -102,11 +102,9 @@ describe('Quelltext: kein zweiter Bildweg', () => {
     assert.deepEqual(verstoesse, ['lib/places/inspiration.ts'])
   })
 
-  test('in public/images liegen nur noch das Vorschaubild samt Original, das Teilen-Bild und der Weltatlas der Etappenkarte', () => {
+  test('in public/images liegen nur noch die Marken-Linkvorschau und der Weltatlas der Etappenkarte', () => {
     const erwartet = [
-      'public/images/hero-bali-og.jpg',
-      'public/images/hero-bali.png',
-      'public/images/jetnity-reiseplaner-share.png',
+      'public/images/jetnity-og.jpg',
       'public/images/reiseatlas/asia.webp',
       'public/images/reiseatlas/laender.json',
       'public/images/reiseatlas/world.webp',
@@ -250,25 +248,16 @@ describe('Seite «Datenquellen & Lizenzen»: eine Bildquelle', () => {
     assert.doesNotMatch(html, /Wikimedia|Wikidata|CC BY-SA|CC BY 3\.0|Kája Kinová|Bildnachweise<|Textdatei|Reisefotografien|ki-illustrationen/)
   })
 
-  test('das Vorschaubild beim Teilen ist als KI-Illustration (kein Foto) mit Herkunft, Bedingungen und Prüfsumme belegt', () => {
+  test('das Vorschaubild beim Teilen ist die Wortmarke auf Markengrund, kein Foto und keine KI-Illustration', () => {
     const abschnitt = /<section id="linkvorschau"[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
     assert.ok(abschnitt, 'Abschnitt mit id="linkvorschau"')
-    assert.ok(abschnitt.includes(KI_URHEBER))
-    assert.ok(abschnitt.includes('https://openai.com/policies/dec-2024-eu-terms/'))
-    assert.ok(abschnitt.includes('https://openai.com/policies/eu-terms-of-use/'))
-    assert.ok(abschnitt.includes('kein verifiziertes Erstellungsdatum'))
-    assert.ok(abschnitt.includes('keine Creative-Commons-Lizenz'))
-    assert.ok(abschnitt.includes('Garantie'))
-    assert.ok(abschnitt.includes('erscheint nirgends in der Oberfläche'))
-    for (const eintrag of [KI_QUELLBILD, KI_VORSCHAUBILD]) {
-      assert.ok(abschnitt.includes(eintrag.bildtitel), eintrag.datei)
-      assert.ok(abschnitt.includes(eintrag.herkunft.sha256), eintrag.datei)
-    }
-    assert.ok(abschnitt.includes(KI_QUELLBILD.herkunft.ersteintrag.commit.slice(0, 9)))
-    assert.ok(abschnitt.includes('kein neues Original'))
-    assert.ok(abschnitt.includes('kein C2PA-Manifest'))
-    assert.ok(abschnitt.includes('nicht unabhängig C2PA-verifiziert'))
-    assert.equal(zaehle(abschnitt, /data-illustration=/g), 2)
+    assert.ok(abschnitt.includes(MARKEN_VORSCHAU.satz))
+    assert.ok(abschnitt.includes(MARKEN_VORSCHAU.sha256))
+    assert.match(abschnitt, /kein Foto/)
+    assert.match(abschnitt, /keine KI-Illustration/)
+    assert.match(abschnitt, /kein Bild eines Ortes/)
+    assert.match(abschnitt, /erscheint nirgends in der Oberfläche/)
+    assert.doesNotMatch(abschnitt, /OpenAI|KI-generiert|hero-bali|C2PA|Creative-Commons/)
   })
 
   test('Schweizer Schreibweise, kein Schlüssel, keine Zugangsadresse', () => {
@@ -301,7 +290,7 @@ function jpegAbmessungen(bild: Buffer) {
   throw new Error('JPEG ohne Bildrahmen')
 }
 
-describe('Vorschaubild für die Linkvorschau: das einzige verbliebene Bild mit KI-Herkunft', () => {
+describe('Vorschaubild für die Linkvorschau: Wortmarke auf Markengrund, kein Ortsfoto', () => {
   test('Endung und Inhalt jeder ausgelieferten Rasterdatei stimmen überein', () => {
     const falsch: string[] = []
     for (const datei of dateien('public').filter((pfad) => /\.(?:png|jpe?g|webp)$/i.test(pfad))) {
@@ -315,17 +304,17 @@ describe('Vorschaubild für die Linkvorschau: das einzige verbliebene Bild mit K
     assert.deepEqual(falsch, [])
   })
 
-  test('das Original ist ein PNG, unverändert an seinen Nachweis gebunden', () => {
-    assert.equal(KI_QUELLBILD.datei, STARTSEITENBILD.pfad)
-    assert.equal(sha256(STARTSEITENBILD.pfad), KI_QUELLBILD.herkunft.sha256)
-    assert.deepEqual(pngAbmessungen(readFileSync(join(WURZEL, 'public', STARTSEITENBILD.pfad))), { breite: STARTSEITENBILD.breite, hoehe: STARTSEITENBILD.hoehe })
+  test('die Wortmarke, aus der das Vorschaubild entsteht, ist unverändert an ihren Nachweis gebunden', () => {
+    assert.equal(sha256(MARKEN_VORSCHAU.wortmarke.datei.replace(/^\//, '')), MARKEN_VORSCHAU.wortmarke.sha256)
+    assert.deepEqual(pngAbmessungen(readFileSync(join(WURZEL, 'public/brand/jetnity-logo.png'))), { breite: 384, hoehe: 128 })
   })
 
-  test('das Vorschaubild ist ein echtes JPEG, 1200 × 630 px, unter 300 KB, und an seine Quelle und Prüfsumme gebunden', () => {
+  test('das Vorschaubild ist ein echtes Baseline-JPEG, 1200 × 630 px, unter 300 KB, und an Prüfsumme und Wortmarke gebunden', () => {
     const bild = readFileSync(join(WURZEL, 'public', TEILENBILD.pfad))
     assert.equal(TEILENBILD.pfad.endsWith('.jpg'), true)
     assert.equal(TEILENBILD.mime, 'image/jpeg')
     assert.equal(VORSCHAUBILD_DATEI, TEILENBILD.pfad)
+    assert.equal(MARKEN_VORSCHAU.datei, TEILENBILD.pfad)
     const echt = jpegAbmessungen(bild)
     assert.equal(echt.breite, 1200)
     assert.equal(echt.hoehe, 630)
@@ -333,36 +322,31 @@ describe('Vorschaubild für die Linkvorschau: das einzige verbliebene Bild mit K
     assert.equal(echt.hoehe, TEILENBILD.hoehe)
     assert.equal(echt.baseline, true, 'Baseline-JPEG: von allen Vorschau-Abrufern lesbar')
     assert.ok(bild.length < 300_000, `${bild.length} Bytes`)
-    const ableitung = KI_VORSCHAUBILD.ableitung
-    assert.equal(ableitung.bytes, bild.length)
-    assert.equal(ableitung.breite, echt.breite)
-    assert.equal(ableitung.hoehe, echt.hoehe)
-    assert.equal(ableitung.mime, TEILENBILD.mime)
-    assert.equal(KI_VORSCHAUBILD.herkunft.sha256, createHash('sha256').update(bild).digest('hex'))
-    assert.equal(ableitung.quelle, STARTSEITENBILD.pfad)
-    assert.equal(ableitung.quelleSha256, sha256(STARTSEITENBILD.pfad))
-    assert.equal(KI_VORSCHAUBILD.herkunft.sha256 === ableitung.quelleSha256, false, 'eine Ableitung ist nicht ihr Original')
+    assert.equal(MARKEN_VORSCHAU.bytes, bild.length)
+    assert.equal(MARKEN_VORSCHAU.breite, echt.breite)
+    assert.equal(MARKEN_VORSCHAU.hoehe, echt.hoehe)
+    assert.equal(MARKEN_VORSCHAU.mime, TEILENBILD.mime)
+    const summe = createHash('sha256').update(bild).digest('hex')
+    assert.equal(MARKEN_VORSCHAU.sha256, summe)
+    assert.notEqual(summe, sha256(MARKEN_VORSCHAU.wortmarke.datei.replace(/^\//, '')), 'das Vorschaubild ist nicht die Wortmarke selbst')
+    assert.doesNotMatch(TEILENBILD.pfad, /bali|hero-/)
   })
 
-  test('das Vorschaubild gibt sich weder als Original noch als C2PA-verifiziert aus und trägt keine Metadaten', () => {
+  test('das Vorschaubild trägt keine Foto- oder KI-Metadaten und behauptet keinen Ort', () => {
     const text = readFileSync(join(WURZEL, 'public', TEILENBILD.pfad)).toString('latin1')
-    assert.doesNotMatch(text, /c2pa|jumb|Exif|http:\/\/ns\.adobe\.com/i)
-    assert.match(KI_VORSCHAUBILD.herkunft.binaerhinweis, /kein neues Original/)
-    assert.match(KI_VORSCHAUBILD.herkunft.binaerhinweis, /kein C2PA-Manifest/)
-    assert.match(KI_VORSCHAUBILD.herkunft.binaerhinweis, /nicht unabhängig C2PA-verifiziert/)
-    assert.doesNotMatch(KI_VORSCHAUBILD.herkunft.binaerhinweis, /Manifest stimmt|gültig verifiziert/)
-    assert.match(KI_VORSCHAUBILD.bearbeitung, /Original ist unverändert/)
-    assert.match(KI_VORSCHAUBILD.bildbeschreibung, /^KI-Illustration: /)
-    assert.equal(KI_VORSCHAUBILD.urheber, KI_URHEBER)
+    assert.doesNotMatch(text, /c2pa|jumb|Exif|http:\/\/ns\.adobe\.com|Bali|Unsplash|KI-Illustration/i)
+    assert.match(MARKEN_VORSCHAU.bildbeschreibung, /Kein Foto/)
+    assert.match(MARKEN_VORSCHAU.bildbeschreibung, /keine KI-Illustration/)
+    assert.equal(MARKEN_VORSCHAU.urheber, 'Jetnity')
+    assert.match(TEILENBILD.alt, /kein Foto eines Ortes/)
+    assert.doesNotMatch(TEILENBILD.alt, /KI-Illustration|Bali/)
   })
 
-  test('Open Graph, Twitter und JSON-LD nennen das Bild eine KI-Illustration und behaupten keine Ortsaufnahme', () => {
-    assert.match(TEILENBILD.alt, /KI-Illustration/)
-    assert.match(STARTSEITENBILD.alt, /^KI-Illustration: /)
-    for (const datei of ['app/layout.tsx', 'app/(public)/layout.tsx', 'app/(public)/page.tsx']) {
+  test('Open Graph, Twitter und JSON-LD verwenden dasselbe Markenbild und keine Ortsdatei', () => {
+    for (const datei of ['app/layout.tsx', 'app/(public)/layout.tsx', 'app/(public)/page.tsx', 'lib/seo/final-homepage.ts']) {
       const code = readFileSync(join(WURZEL, datei), 'utf8')
-      assert.match(code, /TEILENBILD\.alt/, datei)
-      assert.doesNotMatch(code, /STARTSEITENBILD\.pfad/, `${datei}: das Original geht nie in die Linkvorschau`)
+      assert.match(code, /TEILENBILD/, datei)
+      assert.doesNotMatch(code, /hero-bali|jetnity-reiseplaner-share|KI_URHEBER|KI-Illustration/, datei)
     }
   })
 })

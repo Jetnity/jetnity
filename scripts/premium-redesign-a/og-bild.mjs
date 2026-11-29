@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// Leitet das Vorschaubild (Open Graph, Twitter, JSON-LD) aus `public/images/hero-bali.png` ab.
+// Erzeugt das Vorschaubild für Open Graph, Twitter und JSON-LD (PO-Entscheid 29.11.2026).
 //
-//   node scripts/premium-redesign-a/og-bild.mjs            schreibt public/images/hero-bali-og.jpg
-//   node scripts/premium-redesign-a/og-bild.mjs --pruefen  schreibt nichts, prüft nur die vorhandene Datei
+//   node scripts/premium-redesign-a/og-bild.mjs            schreibt public/images/jetnity-og.jpg
+//   node scripts/premium-redesign-a/og-bild.mjs --pruefen  schreibt nichts, prüft die vorhandene Datei
 //
-// Das Original bleibt unverändert (Hash und eingebettetes C2PA-Manifest). Das Derivat ist ein neuer Zuschnitt,
-// kein neues Original: 1200 x 630 px, JPEG, ohne C2PA-Manifest und ohne Metadaten, mit dem Hinweis
-// «KI-Illustration» im Bild, weil Social-Vorschauen den Alt-Text nicht zuverlässig zeigen.
-// Keine neue Bildgenerierung, kein Anbieter, kein Netzwerk. Die Ableitung ist mit `sharp` (Abhängigkeit von Next.js)
-// ausgeführt; ein anderer Rechner oder eine andere sharp-Version kann andere Bytes erzeugen. Massgeblich ist die
+// Das Bild ist die vorhandene Wortmarke (`public/brand/jetnity-logo.png`) auf dem vorhandenen Markengrund
+// des neutralen Motivs (`.jet-motiv`: Verlauf brand-800 → brand-900, Lichtschein brand-700, vier Ringe in
+// citrus-300). Die dunklen Pixel der Wortmarke werden weiss, der Lime-Akzent bleibt citrus-400, die
+// Transparenz bleibt. Der Satz ist die echte Startseiten-Überschrift, keine neue Wortmarke und kein Ortsfoto.
+// Keine Bildgenerierung, kein Anbieter, kein Netzwerk. `sharp` kommt als Abhängigkeit von Next.js mit.
+// Ein anderer Rechner oder eine andere sharp-Version kann andere Bytes erzeugen. Massgeblich ist die
 // eingecheckte Datei mit ihrem SHA-256 in `lib/seo/vorschaubild-herkunft.ts`.
+
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -17,32 +19,80 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const wurzel = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const QUELLE = join(wurzel, 'public/images/hero-bali.png')
-const ZIEL = join(wurzel, 'public/images/hero-bali-og.jpg')
+const LOGO = join(wurzel, 'public/brand/jetnity-logo.png')
+const ZIEL = join(wurzel, 'public/images/jetnity-og.jpg')
 
 const BREITE = 1200
 const HOEHE = 630
 const GRENZE_BYTES = 300_000
-// Ausgewählt wird die höchste Qualität, die mit Abstand unter der Grenze bleibt (Hinweis der Social-Plattformen: besser deutlich darunter).
-const ZIEL_BYTES = 270_000
-// Zuschnitt aus dem 1536 x 1024 Original: volle Breite, 806 Zeilen ab Zeile 100. Sonne, Palmenkronen und Terrassen bleiben im Bild.
-const ZUSCHNITT = { left: 0, top: 100, width: 1536, height: 806 }
-const HINWEIS = 'KI-Illustration'
+const BRAND_900 = '#0f302a'
+const BRAND_800 = '#153a33'
+const BRAND_700 = '#17604f'
+const CITRUS_300 = '#e8fa91'
+const CITRUS_400 = '#dff47a'
+const INK_300 = '#ddf4e9'
+const WEISS = '#ffffff'
+const WORTMARKE_HOEHE = 92
 
 function sha256(buffer) {
   return createHash('sha256').update(buffer).digest('hex')
 }
 
-function hinweisSvg() {
-  const schrift = 26
-  const breite = 214
-  const hoehe = 46
-  const rand = 28
+/** Dunkles Markengrün der Wortmarke wird weiss; der Lime-Akzent wird citrus-400. Alpha bleibt. */
+function wortmarkeFuerDunklenGrund(daten) {
+  const aus = Buffer.from(daten)
+  for (let i = 0; i < aus.length; i += 4) {
+    if (aus[i + 3] === 0) continue
+    const rot = aus[i]
+    const gruen = aus[i + 1]
+    const blau = aus[i + 2]
+    const akzent = gruen > 120 && rot > 60 && gruen > blau + 40
+    if (akzent) {
+      aus[i] = 0xdf
+      aus[i + 1] = 0xf4
+      aus[i + 2] = 0x7a
+    } else {
+      aus[i] = 0xff
+      aus[i + 1] = 0xff
+      aus[i + 2] = 0xff
+    }
+  }
+  return aus
+}
+
+function hintergrundSvg() {
+  const cx = Math.round(BREITE * 0.84)
+  const cy = Math.round(HOEHE * 0.62)
+  const ringe = [
+    [94, 0.16],
+    [174, 0.11],
+    [270, 0.08],
+    [384, 0.05],
+  ]
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${BREITE}" height="${HOEHE}">` +
-      `<rect x="${rand}" y="${HOEHE - rand - hoehe}" width="${breite}" height="${hoehe}" rx="${hoehe / 2}" fill="#000" fill-opacity="0.8"/>` +
-      `<text x="${rand + breite / 2}" y="${HOEHE - rand - hoehe / 2 + schrift * 0.35}" text-anchor="middle" ` +
-      `font-family="Noto Sans, DejaVu Sans, Arial, sans-serif" font-size="${schrift}" font-weight="700" fill="#fff">${HINWEIS}</text>` +
+      `<defs>` +
+      `<linearGradient id="grund" x1="0" y1="0" x2="1" y2="1">` +
+      `<stop offset="0" stop-color="${BRAND_800}"/><stop offset="1" stop-color="${BRAND_900}"/>` +
+      `</linearGradient>` +
+      `<radialGradient id="schein" cx="84%" cy="62%" r="55%">` +
+      `<stop offset="0" stop-color="${BRAND_700}" stop-opacity="0.6"/>` +
+      `<stop offset="0.72" stop-color="${BRAND_700}" stop-opacity="0"/>` +
+      `</radialGradient>` +
+      `</defs>` +
+      `<rect width="${BREITE}" height="${HOEHE}" fill="url(#grund)"/>` +
+      `<rect width="${BREITE}" height="${HOEHE}" fill="url(#schein)"/>` +
+      ringe.map(([radius, deckung]) => `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${CITRUS_300}" stroke-opacity="${deckung}" stroke-width="1"/>`).join('') +
+      `</svg>`,
+  )
+}
+
+function textSvg() {
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${BREITE}" height="${HOEHE}">` +
+      `<text x="80" y="348" fill="${WEISS}" font-family="Inter, Noto Sans, sans-serif" font-size="64" font-weight="700">Deine ganze Reise.</text>` +
+      `<text x="80" y="408" fill="${INK_300}" font-family="Inter, Noto Sans, sans-serif" font-size="34" font-weight="500">Intelligent an einem Ort.</text>` +
+      `<text x="80" y="488" fill="${CITRUS_400}" font-family="Inter, Noto Sans, sans-serif" font-size="22" font-weight="600" letter-spacing="0.6">jetnity.com</text>` +
       `</svg>`,
   )
 }
@@ -52,46 +102,55 @@ async function kopf(buffer) {
   return { format: meta.format, breite: meta.width, hoehe: meta.height }
 }
 
+/** Anteil der Pixel, die wie ein Sonnenuntergang aussehen (Rot deutlich über Grün). Ein Ortsfoto fällt hier auf. */
+async function anteilOrange(buffer) {
+  const { data, info } = await sharp(buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+  let orange = 0
+  const gesamt = info.width * info.height
+  for (let i = 0; i < data.length; i += info.channels) {
+    if (data[i] > data[i + 1] + 30 && data[i] > 150) orange += 1
+  }
+  return orange / gesamt
+}
+
 if (process.argv.includes('--pruefen')) {
   const daten = readFileSync(ZIEL)
   const echt = await kopf(daten)
-  console.log(JSON.stringify({ datei: 'public/images/hero-bali-og.jpg', bytes: daten.length, sha256: sha256(daten), ...echt }))
-  if (echt.format !== 'jpeg' || echt.breite !== BREITE || echt.hoehe !== HOEHE || daten.length >= GRENZE_BYTES) {
-    console.error('FAIL: Vorschaubild entspricht nicht 1200 x 630 JPEG unter 300000 Bytes.')
+  const orange = await anteilOrange(daten)
+  console.log(JSON.stringify({ datei: 'public/images/jetnity-og.jpg', bytes: daten.length, sha256: sha256(daten), orange, ...echt }))
+  const baseline = daten.includes(Buffer.from([0xff, 0xc0]))
+  if (echt.format !== 'jpeg' || echt.breite !== BREITE || echt.hoehe !== HOEHE || daten.length >= GRENZE_BYTES || orange > 0.01 || !baseline) {
+    console.error('FAIL: Vorschaubild entspricht nicht 1200 x 630 Baseline-JPEG unter 300000 Bytes ohne Ortsfoto.')
     process.exit(1)
   }
   console.log('PASS')
   process.exit(0)
 }
 
-const quelle = readFileSync(QUELLE)
-const quelleKopf = await kopf(quelle)
-if (quelleKopf.format !== 'png' || quelleKopf.breite !== 1536 || quelleKopf.hoehe !== 1024) {
-  throw new Error(`Unerwartetes Original: ${JSON.stringify(quelleKopf)}`)
+const logoRoh = readFileSync(LOGO)
+const logoKopf = await kopf(logoRoh)
+if (logoKopf.format !== 'png' || logoKopf.breite !== 384 || logoKopf.hoehe !== 128) {
+  throw new Error(`Unerwartete Wortmarke: ${JSON.stringify(logoKopf)}`)
 }
-
-const grund = await sharp(quelle)
-  .extract(ZUSCHNITT)
-  .resize(BREITE, HOEHE, { fit: 'cover' })
-  .composite([{ input: hinweisSvg() }])
+const { data, info } = await sharp(logoRoh).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+const wortmarke = await sharp(wortmarkeFuerDunklenGrund(data), { raw: { width: info.width, height: info.height, channels: 4 } })
+  .resize({ height: WORTMARKE_HOEHE })
+  .png()
   .toBuffer()
 
-let gewaehlt = null
-for (let qualitaet = 97; qualitaet >= 60; qualitaet -= 1) {
-  // Baseline statt progressiv: von allen Vorschau-Abrufern der Plattformen gelesen.
-  const daten = await sharp(grund).jpeg({ quality: qualitaet, progressive: false, optimiseCoding: true, chromaSubsampling: '4:2:0' }).toBuffer()
-  if (daten.length < ZIEL_BYTES) {
-    gewaehlt = { qualitaet, daten }
-    break
-  }
-}
-if (!gewaehlt) throw new Error('Keine JPEG-Qualität unter dem Zielgewicht gefunden.')
+const grund = await sharp(hintergrundSvg())
+  .composite([
+    { input: wortmarke, left: 80, top: 150 },
+    { input: textSvg(), left: 0, top: 0 },
+  ])
+  .jpeg({ quality: 90, progressive: false, mozjpeg: false, chromaSubsampling: '4:4:4' })
+  .toBuffer()
 
-writeFileSync(ZIEL, gewaehlt.daten)
-const echt = await kopf(gewaehlt.daten)
+if (grund.length >= GRENZE_BYTES) throw new Error(`Vorschaubild zu gross: ${grund.length} Bytes`)
+writeFileSync(ZIEL, grund)
+const echt = await kopf(grund)
 console.log(JSON.stringify({
-  quelle: { datei: 'public/images/hero-bali.png', sha256: sha256(quelle), ...quelleKopf },
-  ableitung: { datei: 'public/images/hero-bali-og.jpg', qualitaet: gewaehlt.qualitaet, bytes: gewaehlt.daten.length, sha256: sha256(gewaehlt.daten), ...echt },
+  wortmarke: { datei: 'public/brand/jetnity-logo.png', sha256: sha256(logoRoh), ...logoKopf },
+  vorschau: { datei: 'public/images/jetnity-og.jpg', bytes: grund.length, sha256: sha256(grund), orange: await anteilOrange(grund), ...echt },
   sharp: sharp.versions.sharp,
-  zuschnitt: ZUSCHNITT,
 }, null, 2))

@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 29.11.2026 — PO-Ergänzung im selben Draft-PR #1326: Marken-Linkvorschau, ungenutzte Share-Datei entfernt
+
+PO-Entscheid 29.11.2026, 00:05 Zürich, dieselbe Sitzung und derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR. Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüsselzugriff, keine Hosted-DB- oder CMS-Schreibzugriffe, keine Zusatzkosten, keine Überwachung. Entscheidung: ADR-0257 (vorläufige Nummer auf diesem Branch; beim Sync neu zuordnen, falls ein anderer PR sie schon belegt).
+
+- **Linkvorschau.** `public/images/jetnity-og.jpg` ersetzt `hero-bali-og.jpg`: vorhandene Wortmarke `public/brand/jetnity-logo.png` (dunkle Pixel weiss, Lime-Akzent bleibt citrus-400) auf dem Markengrund des neutralen Motivs (`.jet-motiv`), Satz der Startseite «Deine ganze Reise. Intelligent an einem Ort.». 1200 × 630, Baseline-JPEG, 53919 Bytes, SHA-256 `89f75b9aef3eef1f1f499319e2e808521baae204aa24b4f568ae8f75b08793ac`. Kein Ortsfoto, keine KI-Illustration. Open Graph, Twitter und JSON-LD lesen nur `TEILENBILD`. `/datenquellen#linkvorschau` beschreibt das so. `hero-bali.png` und `hero-bali-og.jpg` sind aus dem Baum; die Git-Historie stellt sie wieder her.
+- **Share-Datei gelöscht nach Suche.** `public/images/jetnity-reiseplaner-share.png` hatte im Repository keine Verwendung: keine Referenz in `app`, `components`, `lib`, `styles`, `scripts`, `public` (HTML, Sitemap-Quelle, Manifest), keine Open-Graph-/Twitter-/JSON-LD-Adresse, kein dynamischer Pfad, keine CMS-Identität (`INSPIRATION_ZIELE.image` nennt sie nicht). Treffer nur in Dokumentation und in der Allowlist dieses PR. Eine gehostete Datenbank oder ein CMS ausserhalb des Repository wurde nicht gelesen und nicht geschrieben. Die Git-Historie behält die Datei.
+- **Schlüssel.** Kein Zugriff und keine Änderung. Der Technical Lead hat `UNSPLASH_ACCESS_KEY` read-only bestätigt (Sensitive, Preview und Development, kein Production-Eintrag). Der echte Preview-Test bleibt beim PO/TL nach diesem Stand; Cursor testet nicht auf Production und aktiviert nichts.
+
+Der Eintrag vom 28.11. darunter beschreibt den Stand vor diesem Entscheid. Wo er die Bali-Linkvorschau oder die Share-Datei als offen nennt, gilt dieser Eintrag.
+
 ## 28.11.2026 — Unsplash-Bildanbindung, PO-Zusatz «Nur noch eine Bildquelle» im selben Draft-PR #1326: Unsplash ist die einzige Fotoquelle, das neutrale Jetnity-Motiv der einzige Rückfall; Katalogbilder, Wikimedia Commons und KI-Illustrationen als Ortsbild entfernt — umgesetzt und mit Testdaten gemessen; echte Unsplash-API nie aufgerufen
 
 Zusatz des Product Owners «Zusatz PO: Nur noch eine Bildquelle», dieselbe Cursor-Sitzung, Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR. Kein Ready, kein Merge, kein Deploy, keine Production-Rechte, keine Datenbank-, Supabase-, Auth- oder RLS-Änderung, keine neuen Secrets, keine neuen Kosten, keine Überwachung. Entscheidung: ADR-0256 (ersetzt in ADR-0254 die Reihenfolge, in ADR-0255 den Rückfall auf Illustrationen), `DESIGN_SYSTEM.md` §6.31, `ARCHITECTURE.md` §5b, `ROADMAP.md`.
