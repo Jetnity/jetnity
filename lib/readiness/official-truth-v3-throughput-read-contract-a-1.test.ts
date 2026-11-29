@@ -246,6 +246,10 @@ function between(file: string, start: string, end: string | null): string {
   return text.slice(from, to)
 }
 
+function protocolBytes(text: string) {
+  return Buffer.from(text)
+}
+
 function pgFrame(type: string, payload: Buffer) {
   const length = Buffer.alloc(4)
   length.writeInt32BE(payload.length + 4)
@@ -269,8 +273,8 @@ test('the intake client does not connect and a local socket is not a hosted iden
     })
     assert.equal(cli.status, 0)
     assert.match(cli.stdout, /NOT_RUN private_archive_not_mounted/)
-    const bodies = Array.from({ length: 10 }, () => Buffer.from('x'))
-    const authOk = Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', Buffer.from('I'))])
+    const bodies = Array.from({ length: 10 }, () => protocolBytes('x'))
+    const authOk = Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', protocolBytes('I'))])
     const cases: { name: string; pattern: RegExp; respond: 'auth' | 'md5' | 'failed-status' | 'huge' | 'drop' | 'silent' }[] = [
       { name: 'auth', pattern: /AUTH_REFUSED/, respond: 'md5' },
       { name: 'status', pattern: /COMMIT_STATUS_UNKNOWN/, respond: 'failed-status' },
@@ -294,14 +298,14 @@ test('the intake client does not connect and a local socket is not a hosted iden
           if (item.respond === 'huge') {
             const length = Buffer.alloc(4)
             length.writeInt32BE(2_000_000)
-            socket.write(Buffer.concat([Buffer.from('R'), length]))
+            socket.write(Buffer.concat([protocolBytes('R'), length]))
             return
           }
           if (item.respond === 'md5') {
-            socket.write(Buffer.concat([pgFrame('R', Buffer.from([0, 0, 0, 5])), pgFrame('Z', Buffer.from('I'))]))
+            socket.write(Buffer.concat([pgFrame('R', Buffer.from([0, 0, 0, 5])), pgFrame('Z', protocolBytes('I'))]))
             return
           }
-          socket.write(Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', Buffer.from('E'))]))
+          socket.write(Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', protocolBytes('E'))]))
         })
       })
       servers.push(server)
