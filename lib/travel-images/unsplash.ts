@@ -14,6 +14,7 @@ import {
   budgetReservieren,
   lokalesBudgetErzeugen,
 } from '@/lib/travel-images/budget'
+import { budgetBereitstellen } from '@/lib/travel-images/budget-datenbank'
 import { MELDEKENNUNG_FORM, UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
 import { ortPlausibel, type Ortsbezug } from '@/lib/travel-images/plausibel'
 
@@ -352,9 +353,12 @@ type ApiErgebnis =
   | { art: 'gesperrt' }
   | { art: 'netz' }
 
-function pausieren(z: Zustand): void {
-  z.pausiertBis = Date.now() + PAUSE_MS
-  void budgetAnbieterLimit(PAUSE_MS / 1000)
+async function pausieren(z: Zustand): Promise<void> {
+  // Zuerst diese Instanz schliessen, dann die gemeinsame Sperre abwarten.
+  // Eine kürzere Meldung hebt eine längere Pause nicht auf. Schlägt das Schreiben fehl,
+  // bleibt die Instanz zu; es gibt keinen Ersatz, der den Aufruf trotzdem freigibt.
+  z.pausiertBis = Math.max(z.pausiertBis, Date.now() + PAUSE_MS)
+  await budgetAnbieterLimit(PAUSE_MS / 1000)
 }
 
 /**
@@ -362,8 +366,11 @@ function pausieren(z: Zustand): void {
  * Schlüssel nutzen: Bleiben ihm weniger Aufrufe, als dem Sicherheitsabstand zu seinem Limit entspricht, pausiert diese
  * Instanz, auch wenn der eigene Zähler noch Platz sähe.
  */
-function anbieterStandAuswerten(z: Zustand, antwort: Response): void {
-  if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) return pausieren(z)
+async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<void> {
+  if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) {
+    await pausieren(z)
+    return
+  }
   const rest = antwort.headers.get('x-ratelimit-remaining')
   if (rest === null || rest.trim() === '') return
   const uebrig = Number(rest)
@@ -371,7 +378,7 @@ function anbieterStandAuswerten(z: Zustand, antwort: Response): void {
   const grenze = Number(antwort.headers.get('x-ratelimit-limit'))
   const limit = Number.isFinite(grenze) && grenze > 0 ? grenze : UNSPLASH_LIMIT_JE_STUNDE
   const reserve = Math.max(1, limit - UNSPLASH_GESAMTBUDGET_JE_STUNDE)
-  if (uebrig <= reserve) pausieren(z)
+  if (uebrig <= reserve) await pausieren(z)
 }
 
 /**
@@ -392,7 +399,7 @@ async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: nu
       redirect: 'error',
       signal: AbortSignal.timeout(zeitlimitMs),
     })
-    anbieterStandAuswerten(z, antwort)
+    await anbieterStandAuswerten(z, antwort)
     return { art: 'antwort', antwort }
   } catch {
     return { art: 'netz' }
@@ -501,6 +508,7 @@ async function ortsfotoLaden(
 export async function unsplashOrtsfoto(place: string, country: string, optionen: OrtsfotoOptionen): Promise<OrtsfotoErgebnis> {
   if (!/^geonames:[1-9]\d{0,8}$/.test(place) || !/^[A-Z]{2}$/.test(country)) return { art: 'kein-foto' }
   const umgebung = optionen.umgebung ?? process.env
+  budgetBereitstellen(umgebung)
   const zustand = unsplashZustand(umgebung)
   if (!zustand.aktiv) return { art: 'nicht-verfuegbar', grund: 'aus' }
 
@@ -551,6 +559,7 @@ export async function unsplashVerwendungMelden(
   optionen: { client?: string; umgebung?: UnsplashUmgebung } = {},
 ): Promise<VerwendungsErgebnis> {
   const umgebung = optionen.umgebung ?? process.env
+  budgetBereitstellen(umgebung)
   const zustand = unsplashZustand(umgebung)
   if (!zustand.aktiv) return 'aus'
   const gelesen = meldekennungLesen(zustand.schluessel, meldekennung)

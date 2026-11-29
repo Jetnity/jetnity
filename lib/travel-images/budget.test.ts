@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 
-import { budgetAnschliessen, budgetQuelle, type GemeinsamesBudget } from './budget'
+import { budgetAnschliessen, budgetIstAngeschlossen, budgetQuelle, type GemeinsamesBudget } from './budget'
+import { budgetBereitstellen } from './budget-datenbank'
 import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
 import {
   unsplashOrtsfoto,
@@ -171,18 +172,39 @@ test('Zurücksetzen: nach Ablauf des Stundenfensters steht das Budget wieder zur
   assert.equal(aufrufe.length, 4)
 })
 
-test('429 und 403 des Anbieters: Pause in dieser Instanz und Meldung an den gemeinsamen Speicher; eine andere Instanz ruft nicht auf', async (t) => {
-  const port = gemeinsamesBudgetDoppelgaenger()
-  budgetAnschliessen(port)
-  const aufrufe = netzMocken(t, () => new Response('Rate Limit Exceeded', { status: 429 }))
+test('B05 B06: 401, 403 und 429 schreiben die gemeinsame Sperre, bevor eine weitere Instanz reserviert', async (t) => {
   const instanzen = new Map<number, unknown>()
-  assert.deepEqual(await alsInstanz(instanzen, 0, () => unsplashOrtsfoto(ort(1), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
+  const aufrufe = netzMocken(t, (n) => new Response('Rate Limit Exceeded', { status: n === 1 ? 401 : n === 2 ? 403 : 429 }))
+  const sperren: number[] = []
+  for (const [index, statusName] of ['401', '403', '429'].entries()) {
+    const port = gemeinsamesBudgetDoppelgaenger()
+    budgetAnschliessen(port)
+    unsplashZuruecksetzen()
+    assert.deepEqual(
+      await alsInstanz(instanzen, index * 2, () => unsplashOrtsfoto(ort(index * 3 + 1), 'CH', optionen())),
+      { art: 'nicht-verfuegbar', grund: statusName === '401' ? 'fehler' : 'limit' },
+      statusName,
+    )
+    assert.deepEqual(port.anbieterLimits(), [900], `${statusName}: die Sperre ist geschrieben, bevor die Funktion zurückkehrt`)
+    sperren.push(...port.anbieterLimits())
+    assert.deepEqual(await alsInstanz(instanzen, index * 2 + 1, () => unsplashOrtsfoto(ort(index * 3 + 2), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
+    assert.deepEqual(await alsInstanz(instanzen, index * 2, () => unsplashOrtsfoto(ort(index * 3 + 3), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
+  }
+  assert.deepEqual(sperren, [900, 900, 900])
+  assert.equal(aufrufe.length, 3, 'je Status genau ein Aufruf, danach keine weitere Instanz')
+})
+
+test('B10: scheitert das Schreiben der Sperre, bleibt die Instanz zu und der lokale Zähler übernimmt nicht', async (t) => {
+  budgetAnschliessen({
+    reservieren: async () => ({ ok: true }),
+    anbieterLimit: async () => { throw new Error('schreiben fehlgeschlagen') },
+  })
+  const aufrufe = netzMocken(t, () => new Response('Rate Limit Exceeded', { status: 429 }))
+  assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
   assert.equal(aufrufe.length, 1)
-  await new Promise((fertig) => setImmediate(fertig))
-  assert.deepEqual(port.anbieterLimits(), [900], 'der Speicher erfährt von der Pause des Anbieters')
-  assert.deepEqual(await alsInstanz(instanzen, 1, () => unsplashOrtsfoto(ort(2), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
-  assert.deepEqual(await alsInstanz(instanzen, 0, () => unsplashOrtsfoto(ort(3), 'CH', optionen())), { art: 'nicht-verfuegbar', grund: 'limit' })
-  assert.equal(aufrufe.length, 1, 'weder die zweite Instanz noch die erste ruft während der Pause auf')
+  assert.deepEqual(await unsplashOrtsfoto(ort(2), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 1, 'kein weiterer Aufruf, obwohl die gemeinsame Sperre nicht ankam')
+  assert.equal(budgetQuelle(MIT_SCHLUESSEL), 'gemeinsam')
 })
 
 test('Header des Anbieters: bleibt weniger als der Abstand zum Limit übrig, pausiert die Instanz, auch wenn der eigene Zähler Platz sähe', async (t) => {
@@ -267,7 +289,7 @@ test('Ausfall des Speichers während der Meldung: nichts geht hinaus, die Meldun
   assert.equal(aufrufe.length, 0)
 })
 
-test('fail-closed: ohne angeschlossenen gemeinsamen Speicher bleibt Unsplash aus; nur `next dev` darf mit lokalem Zähler arbeiten', async (t) => {
+test('B12: ohne angeschlossenen gemeinsamen Speicher bleibt Unsplash aus; nur `next dev` darf mit lokalem Zähler arbeiten', async (t) => {
   budgetAnschliessen(null)
   const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
   for (const umgebung of [MIT_SCHLUESSEL, { ...MIT_SCHLUESSEL, NODE_ENV: 'production' }, { ...MIT_SCHLUESSEL, NODE_ENV: 'test' }, { UNSPLASH_ACCESS_KEY: SCHLUESSEL }]) {
@@ -285,6 +307,24 @@ test('fail-closed: ohne angeschlossenen gemeinsamen Speicher bleibt Unsplash aus
 
   budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
   assert.equal(budgetQuelle({ NODE_ENV: 'production' }), 'gemeinsam')
+})
+
+test('B13: Production bleibt vollständig gesperrt, auch mit angeschlossenem Speicher und Schlüssel', async (t) => {
+  budgetAnschliessen(null)
+  budgetBereitstellen({
+    VERCEL_ENV: 'production',
+    UNSPLASH_ACCESS_KEY: SCHLUESSEL,
+    NEXT_PUBLIC_SUPABASE_URL: 'https://beispiel.invalid',
+    SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel',
+  })
+  assert.equal(budgetIstAngeschlossen(), false, 'Production schliesst den Zähler nicht an')
+  budgetAnschliessen({ reservieren: async () => ({ ok: true }) })
+  const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
+  const umgebung = { VERCEL_ENV: 'production', UNSPLASH_ACCESS_KEY: SCHLUESSEL, NEXT_PUBLIC_SUPABASE_URL: 'https://beispiel.invalid', SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel' }
+  assert.deepEqual(unsplashZustand(umgebung), { aktiv: false, grund: 'production' })
+  assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen({ umgebung })), { art: 'nicht-verfuegbar', grund: 'aus' })
+  assert.equal(await unsplashVerwendungMelden('x.y', { umgebung }), 'aus')
+  assert.equal(aufrufe.length, 0)
 })
 
 test('Aufbau: api.unsplash.com wird an genau einer Stelle aufgerufen, und sie reserviert zuerst', () => {

@@ -1,0 +1,40 @@
+# Unsplash-Stundenbudget, Option A
+
+Stand: 29. November 2026. PO-Entscheid zu Draft #1326.
+
+Dieses Paket ist **vorbereitet und nicht angewendet**. Es darf auf keiner gehosteten Datenbank laufen, auch nicht auf DEVELOPMENT, bevor der Product Owner das ausdrücklich freigibt. Die CI wendet es nicht an. Es liegt nicht unter `supabase/migrations`.
+
+Optionen B, C, D und E sind abgelehnt.
+
+## Was es anlegt
+
+Nur neue Objekte. Keine bestehende Tabelle, Funktion, Rolle, Policy oder Migration wird geändert.
+
+| Objekt | Zweck |
+| --- | --- |
+| Schema `unsplash_budget_private` | Der Zähler. Kein Zugriff für `PUBLIC`, `anon`, `authenticated` oder `service_role`. |
+| Tabelle `unsplash_budget_private.aufrufe` | Eine Zeile je reserviertem Aufruf: `aufruf_id`, `reserviert_um`. Sonst nichts. |
+| Tabelle `unsplash_budget_private.sperre` | Eine Zeile: `id = 1`, `bis`. Eine kürzere Frist ersetzt eine längere nicht. |
+| `unsplash_budget_private.ist_dienst()` | Prüft den Dienst. Nicht ausführbar für Besucher. |
+| `public.unsplash_budget_reservieren()` | Atomare Reservierung, rollendes 60-Minuten-Fenster, höchstens 40. |
+| `public.unsplash_budget_sperren(integer)` | Gemeinsame Limitsperre, 1 bis 86400 Sekunden. |
+
+RLS ist für beide Tabellen eingeschaltet und erzwungen. Die einzige Policy gilt für `postgres`. `anon` und `authenticated` haben weder Tabellen- noch Ausführungsrechte. `service_role` darf nur die beiden öffentlichen Funktionen ausführen, nicht die Tabellen lesen.
+
+Der Zähler speichert keinen Schlüssel, kein Foto, keine Reise und keine Person.
+
+## Reihenfolge, wenn der Product Owner die Installation freigibt
+
+1. `vorpruefung.sql` als `postgres` oder `supabase_admin`. Sie ändert nichts und bricht ab, wenn eine Rolle fehlt oder der Zähler schon existiert.
+2. `install.sql` in derselben Sitzung.
+3. `nachpruefung.sql`. Sie ändert nichts und bricht ab, wenn Form oder Rechte abweichen.
+
+Rückbau, vollständig und nur für diese Objekte: `rollback.sql`. Danach muss `vorpruefung.sql` wieder durchlaufen.
+
+Prüfsummen SHA-256: `checksums.sha256`, zwei Leerzeichen zwischen Hash und Dateiname, in der Reihenfolge `install.sql`, `rollback.sql`, `vorpruefung.sql`, `nachpruefung.sql`.
+
+## Anschluss im Code
+
+`lib/travel-images/budget-datenbank.ts` benutzt den bestehenden Dienst-Schlüssel und die bestehende Projekt-URL. Es gibt keine neue Umgebungsvariable. Ohne diese Verbindung, bei Fehler, Zeitüberschreitung oder unlesbarer Antwort bleibt Unsplash aus und die Fläche zeigt das neutrale Jetnity-Motiv. Production schliesst den Zähler nicht an und bleibt im Code hart aus.
+
+Solange dieses Paket nicht installiert ist, schlägt der Funktionsaufruf fehl. Das ist das gewollte Verhalten: kein Aufruf von `api.unsplash.com` über einen ungesicherten Zähler.

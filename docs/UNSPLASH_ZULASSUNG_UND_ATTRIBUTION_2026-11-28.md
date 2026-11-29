@@ -73,17 +73,17 @@ Geprüft wurde, ob ein **bereits vorhandener, genehmigter** Mechanismus ein inst
 | `reisewetter_reservieren_v1` | Lokal und nicht angewandt. | nein |
 | Zähler im Prozess | Je Instanz, nicht global. | **nur lokal in `development`**, nie als PASS |
 
-Darum gilt: Ohne einen registrierten gemeinsamen Speicher (`GemeinsamesBudget`, Port in `lib/travel-images/budget.ts`) erlaubt Jetnity **keine einzige** Anfrage an Unsplash (fail-closed, Grund `ohne-gemeinsames-budget`). In **Preview und Production erscheint deshalb nur das neutrale Jetnity-Motiv**, bis ein Adapter existiert. Das ist die ehrliche Folge; ein prozesslokaler Zähler wird nicht als globaler Nachweis ausgegeben.
+Darum gilt: Ohne einen registrierten gemeinsamen Speicher (`GemeinsamesBudget`, Port in `lib/travel-images/budget.ts`) erlaubt Jetnity **keine einzige** Anfrage an Unsplash (fail-closed, Grund `ohne-gemeinsames-budget`). Ein prozesslokaler Zähler ist nur in `next dev` zulässig und ist kein globaler Nachweis.
 
-Optionen für Technical Lead und Product Owner (Entscheid offen, nichts davon ist begonnen):
+**Entscheid 29.11.2026 (Product Owner, Draft #1326, ADR-0258): Option A ist freigegeben, Optionen B, C, D und E sind abgelehnt.** Freigegeben sind der Code, das SQL, der Rollback und die Prüfung in einer isolierten lokalen Datenbank. Die Anwendung auf eine gehostete Datenbank, auch DEVELOPMENT, ist nicht freigegeben.
 
-- **A. Eine Tabelle und eine atomare Funktion in der bestehenden Datenbank** (ein Fenster je Stunde, `insert … on conflict do update … where zaehler < limit`). Ergänzt eine Migration, eine Tabelle und ein Berechtigungsmodell (nur Service Role): Datenbank-Schema- und Berechtigungsänderung, für diesen PR ausgeschlossen. Kosten: keine neuen. Aufwand klein. Empfehlung, wenn nach dem Review eine Datenbankänderung freigegeben wird.
-- **B. Gemeinsamer Zähler im Key-Value-Dienst der Plattform** (zum Beispiel ein Marktplatz-Speicher von Vercel). Neuer Dienst oder neue Rechte, im Auftrag ausgeschlossen; Kosten je nach Plan prüfen.
-- **C. Genehmigung für Production ersetzt das Problem teilweise:** Mit Produktionsstufe (laut Dokumentation 1000 pro Stunde) bleibt ein gemeinsames Budget nötig, aber mit grossem Abstand; die Arbeit an A oder B entfällt nicht.
-- **D. Den Zwischenspeicher der Plattform (Runtime Cache) als Zähler zu verwenden** ist keine Option: er ist nicht atomar und nicht garantiert instanzübergreifend.
-- **E. Bilder bei Unsplash nicht live suchen, sondern einmalig kuratieren.** Verlangt eine Datenhaltung und eine Redaktion; gilt als Produktentscheid und ist nicht vorbereitet.
+Umgesetzt und nicht angewendet: `scripts/db/unsplash-budget-1/` (Installationsreihenfolge, Rechte, RLS nur für die neuen Objekte, Rollback, Vor- und Nachprüfung, SHA-256 in `checksums.sha256`). Der Zähler ist ein rollendes 60-Minuten-Fenster, höchstens 40 Aufrufe, Datenbankuhr, keine Rückerstattung, eine gemeinsame Sperre, die eine kürzere Frist nicht verkürzt. `lib/travel-images/budget-datenbank.ts` benutzt den bestehenden Dienst-Schlüssel und die bestehende Projekt-URL. Production schliesst ihn nicht an. Solange das Paket nicht installiert ist, schlägt der Aufruf fehl und es erscheint das neutrale Motiv. Keine neue Umgebungsvariable, keine neuen Kosten, kein Fotospeicher.
 
-Bis ein Entscheid vorliegt, bleibt das Verhalten unverändert: neutrales Motiv, keine Anfragen, keine Kosten.
+- **A.** Freigegeben und vorbereitet, nicht angewendet.
+- **B.** Abgelehnt.
+- **C.** Abgelehnt. Eine Production-Stufe ersetzt das gemeinsame Budget nicht.
+- **D.** Abgelehnt.
+- **E.** Abgelehnt.
 
 ## 6. Ausnahmen
 
@@ -92,5 +92,5 @@ Bis ein Entscheid vorliegt, bleibt das Verhalten unverändert: neutrales Motiv, 
 ## 7. Nächster Schritt
 
 1. Product Owner liest Abschnitt 3, entscheidet, ob und wie die Anfrage in Abschnitt 4 gesendet wird, und legt die Antwort **wörtlich** (mit Datum und Absender) in dieses Verzeichnis (`docs/`) ab.
-2. Technical Lead und Product Owner entscheiden die Option für das gemeinsame Budget (Abschnitt 5).
-3. Erst danach kann über Preview mit echtem Zugang und anschliessend über Production gesprochen werden.
+2. Option A ist entschieden (Abschnitt 5, ADR-0258). Der nächste Schritt dafür ist ein ausdrückliches PO-Go, das Paket auf der gehosteten DEVELOPMENT-Datenbank anzuwenden. Vorher kein Preview-Test mit echtem Zugang.
+3. Erst nach dieser Installation kann über Preview mit echtem Zugang und anschliessend über Production gesprochen werden.

@@ -274,7 +274,7 @@ test('Begrenzung je Client: ein Client kann das Budget nicht allein aufbrauchen'
   assert.notDeepEqual(anderer, { art: 'nicht-verfuegbar', grund: 'limit' }, 'ein anderer Client wird nicht mitbegrenzt')
 })
 
-test('Limit des Anbieters: 429 und 403 pausieren alle Suchen, 401 meldet nur Fehler', async (t) => {
+test('Limit des Anbieters: 403 pausiert alle Suchen, bis die Pause abgelaufen ist', async (t) => {
   let jetzt = 3_400_000_000_000
   t.mock.method(Date, 'now', () => jetzt)
   const aufrufe = netzMocken(t, () => new Response('rate limit', { status: 403 }))

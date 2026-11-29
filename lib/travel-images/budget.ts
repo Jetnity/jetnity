@@ -10,10 +10,10 @@ import { providerOpsInMemoryCostGuard } from '@/lib/provider-ops'
 // Speicher findet kein Aufruf statt. Wo kein solcher Speicher angeschlossen ist, bleibt Unsplash aus und die Anzeige
 // zeigt das neutrale Jetnity-Motiv (fail-closed).
 //
-// Stand der Bestandsaufnahme (docs/UNSPLASH_ZULASSUNG_UND_ATTRIBUTION_2026-11-28.md, Abschnitt 5): Es gibt im Repository keinen bereits angewendeten, für diesen Zweck
-// zugelassenen gemeinsamen Speicher. Der Port der persistenten Kostenschranke (`lib/provider-ops/persistent-cost-guard.ts`)
-// ist ohne Laufzeit-Adapter, ihre Tabellen kennen keinen Unsplash-Bereich (CHECK auf acht andere Bereiche), die Migration ist
-// nicht auf Production angewendet und das Laufzeit-Gate steht hart auf «aus». Das ist die Lücke; sie ist offen gemeldet.
+// Stand 29.11.2026 (PO-Entscheid Option A, ADR-0258): Der Adapter liegt in
+// `budget-datenbank.ts` und ruft `unsplash_budget_reservieren` / `unsplash_budget_sperren`.
+// Das SQL-Paket `scripts/db/unsplash-budget-1/` ist vorbereitet und auf keiner gehosteten
+// Datenbank angewendet. Bis zur Installation schlägt der Aufruf fehl und zählt als «nein».
 
 /** Demo-Zugang laut API-Dokumentation: 50 JSON-Aufrufe je Stunde. Bilddateien (images.unsplash.com) zählen nicht. */
 export const UNSPLASH_LIMIT_JE_STUNDE = 50
@@ -57,6 +57,11 @@ function halter(): PortHalter {
 export function budgetAnschliessen(port: GemeinsamesBudget | null): void {
   if (port) halter().port = port
   else delete halter().port
+}
+
+/** Ob ein gemeinsamer Speicher angeschlossen ist. Sagt nichts darüber, ob er erreichbar ist. */
+export function budgetIstAngeschlossen(): boolean {
+  return Boolean(halter().port)
 }
 
 export type BudgetQuelle = 'gemeinsam' | 'lokal'
@@ -123,12 +128,18 @@ export async function budgetReservieren(lokal: GemeinsamesBudget, umgebung: Read
   }
 }
 
-/** Meldet ein Limit des Anbieters an den gemeinsamen Speicher, damit auch andere Instanzen pausieren. Wirft nie. */
-export async function budgetAnbieterLimit(sekunden: number): Promise<void> {
+/**
+ * Meldet ein Limit des Anbieters an den gemeinsamen Speicher und wartet auf das Schreiben.
+ * `false`, wenn kein Speicher hängt, die Sperre nicht ankommt oder die Antwort ausbleibt.
+ * Der Aufruf wirft nie und öffnet nichts: eine fehlgeschlagene Sperre hebt keine Pause auf.
+ */
+export async function budgetAnbieterLimit(sekunden: number): Promise<boolean> {
+  const port = halter().port
+  if (!port?.anbieterLimit) return false
   try {
-    const port = halter().port
-    if (port?.anbieterLimit) await mitZeitlimit(port.anbieterLimit(Math.max(1, Math.ceil(sekunden))))
+    await mitZeitlimit(port.anbieterLimit(Math.max(1, Math.ceil(sekunden))))
+    return true
   } catch {
-    // Der Speicher bleibt fail-closed; eine fehlgeschlagene Meldung öffnet nichts.
+    return false
   }
 }

@@ -1,5 +1,16 @@
 # Jetnity – Active Work Status
 
+## 29.11.2026, 12:01 Zürich — PO-/TL-Auftrag #1326: Option A vorbereitet, A4 korrigiert, nicht angewendet
+
+Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `2135fb1652840db25100070100ec592de28b8ef2` war unverändert (CI-Lauf 46212383876, 14/14 grün). Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüssel, keine gehostete Datenbank, auch nicht DEVELOPMENT. ADR-0258.
+
+- **Option A.** Paket `scripts/db/unsplash-budget-1/` (install, rollback, vorpruefung, nachpruefung, README, `checksums.sha256`). Adapter `lib/travel-images/budget-datenbank.ts` am bestehenden Port `GemeinsamesBudget`. Production schliesst ihn nicht an. Ohne erreichbaren Zähler kein Aufruf von `api.unsplash.com`.
+- **Lokal, isoliert, PostgreSQL 16.** `scripts/db/unsplash-budget-1/native.test.ts`: B01–B11 und B14–B15 PASS, 60 parallele Verbindungen, genau 40 Erfolge. B12 und B13 PASS in `lib/travel-images/budget.test.ts` (ohne Datenbank: fehlender Adapter, Production bleibt aus). Kein gehosteter Lauf. Die CI installiert das Paket nicht.
+- **A4.** Vorher FAIL (Satz ohne Live-Region, Fokus blieb auf «Offen»). Nachher: dauerhaftes `role="status"`, `aria-live="polite"`. TalkBack NOT_RUN.
+- **Offen, unverändert.** PrivacyBee, `unsplash.com/privacy`, ⓘ-Bestätigung HOLD, Meldeverfahren, automatische Auswahl, Production-Zulassung, PO-Go für DEVELOPMENT, echte API, echte Preview, Safari, iPhone, VoiceOver, TalkBack.
+
+**Nächster Schritt:** unabhängiger Exact-Head-Review. Danach wartet die Installation auf ein ausdrückliches PO-Go für die gehostete DEVELOPMENT-Datenbank. Vorher kein echter Preview-Test.
+
 ## 29.11.2026, 02:08 Zürich — TL-Korrektur #1326, Rest: Prüfskripte, WebKit-Simulation, Bestand an den Code angeglichen
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüsselzugriff, keine Hosted-DB- oder CMS-Schreibzugriffe, keine Zusatzkosten, keine Überwachung. Der Eintrag «PO-Ergänzung» darunter bleibt gültig (Marken-Linkvorschau, Share-Datei). Dieser Eintrag schliesst den Prüf- und Dokumentationsrest des TL-Auftrags vom 28.11.2026.

@@ -161,7 +161,7 @@ export default function MyTripsCollection({
       </form> : null}
 
       {navigation.laden ? <p role="status" className="text-sm text-ink-700">Reisen werden geladen …</p> : null}
-      {besitz ? <p data-sammlung-besitz className="sr-only">{besitz}</p> : null}
+      <p role="status" aria-live="polite" aria-atomic="true" data-sammlung-besitz className="sr-only">{besitz ?? ''}</p>
       {!einig ? (
         <p data-sammlung-ziel className="text-sm leading-6 text-ink-700 [overflow-wrap:anywhere]">
           {zielSatz}
