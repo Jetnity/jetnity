@@ -1,8 +1,10 @@
 import { connect } from 'node:net'
 import { join } from 'node:path'
 
-// Extended-query messages over the local socket. Parameter bytes stay in the
-// bind message and are never written into the SQL text.
+// Extended-query messages over a local socket. Parameter bytes stay in the
+// bind message. A closed or unknown transaction state is not retried.
+// Server log redaction is OFFEN until a hosted check exists; this client does
+// not print parameter bytes or raw server text.
 
 function frame(type, body) {
   const length = Buffer.alloc(4)
@@ -46,29 +48,32 @@ function startup(user, database) {
 export function openLocalQuery({ socketDir, port, user, database }) {
   const socket = connect(join(socketDir, `.s.PGSQL.${port}`))
   socket.setTimeout(15000)
-  socket.on('timeout', () => {
-    fail(new Error('QUERY_TIMEOUT'))
-    socket.destroy()
-  })
   let buffer = Buffer.alloc(0)
+  let phase = 'connecting'
   /** @type {{ resolve: (msg: {type: number, payload: Buffer}) => void, reject: (error: Error) => void }[]} */
   const waiters = []
-  const fail = (error) => {
+  const fail = (code) => {
+    phase = 'closed'
+    const error = new Error(code)
     while (waiters.length > 0) waiters.shift()?.reject(error)
+    socket.destroy()
   }
+  socket.on('timeout', () => fail('QUERY_TIMEOUT'))
   socket.on('data', (chunk) => {
     buffer = Buffer.concat([buffer, chunk])
     pump()
   })
-  socket.on('error', (error) => fail(error instanceof Error ? error : new Error('SOCKET_FAILED')))
-  socket.on('end', () => fail(new Error('SOCKET_CLOSED')))
+  socket.on('error', () => fail('SOCKET_FAILED'))
+  socket.on('end', () => fail('SOCKET_CLOSED'))
+  socket.on('close', () => {
+    if (phase !== 'closed') fail('SOCKET_CLOSED')
+  })
 
   function pump() {
     while (waiters.length > 0 && buffer.length >= 5) {
       const length = buffer.readInt32BE(1)
       if (length < 4 || length > 1000000) {
-        fail(new Error('FRAME_REJECTED'))
-        socket.destroy()
+        fail('FRAME_REJECTED')
         return
       }
       if (buffer.length < 1 + length) return
@@ -78,18 +83,33 @@ export function openLocalQuery({ socketDir, port, user, database }) {
     }
   }
   const next = () => new Promise((resolve, reject) => {
+    if (phase === 'closed') {
+      reject(new Error('SESSION_CLOSED'))
+      return
+    }
     waiters.push({ resolve, reject })
     pump()
   })
 
-  async function untilReady() {
+  async function untilReady(expect) {
     let failure = null
+    let command = null
     for (;;) {
       const message = await next()
+      if (message.type === 0x43) command = message.payload.toString('utf8').replace(/\0+$/, '').split(' ')[0]
       if (message.type === 0x5a) {
-        if (failure) throw failure
-        if (message.payload[0] !== 0x49 && message.payload[0] !== 0x54) throw new Error('COMMIT_STATUS_UNKNOWN')
-        return message.payload[0]
+        if (failure) {
+          phase = 'aborted'
+          throw failure
+        }
+        const status = message.payload[0]
+        if (status !== expect.status || (expect.command && command !== expect.command)) {
+          phase = 'closed'
+          socket.destroy()
+          throw new Error('TX_STATUS_UNKNOWN')
+        }
+        phase = status === 0x49 ? 'idle' : 'open'
+        return status
       }
       if (message.type === 0x45) failure = new Error(errorText(message.payload))
       if (message.type === 0x52 && message.payload.readInt32BE(0) !== 0) failure = new Error('AUTH_REFUSED')
@@ -99,14 +119,17 @@ export function openLocalQuery({ socketDir, port, user, database }) {
   const ready = new Promise((resolve, reject) => {
     socket.once('connect', () => {
       socket.write(startup(user, database))
-      untilReady().then(resolve, reject)
+      untilReady({ status: 0x49, command: null }).then(resolve, reject)
     })
     socket.once('error', () => reject(new Error('SOCKET_FAILED')))
   })
 
   return {
-    async query(sql, params = [], oids = []) {
+    async query(sql, params = [], oids = [], expect = { status: 0x54, command: null }) {
+      if (phase === 'closed') throw new Error('SESSION_CLOSED')
+      if (phase === 'aborted' && expect.command !== 'ROLLBACK') throw new Error('SESSION_CLOSED')
       await ready
+      if (phase === 'closed') throw new Error('SESSION_CLOSED')
       if (params.length === 0) {
         socket.write(frame('Q', Buffer.from(`${sql}\0`)))
       } else {
@@ -133,9 +156,10 @@ export function openLocalQuery({ socketDir, port, user, database }) {
           frame('S', Buffer.alloc(0)),
         ]))
       }
-      await untilReady()
+      await untilReady(expect)
     },
     end() {
+      phase = 'closed'
       socket.end()
     },
   }

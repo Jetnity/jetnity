@@ -20,7 +20,7 @@ K6-02 is the only body allowed at 5'801'920 bytes. There is no global size incre
 
 `passage-contract.mjs` and `passage_rules_v3` normalize first, and they do it the same way: multiline script, style, noscript, nav, header and footer are removed, the listed entities are decoded, an opening `h1`–`h6` becomes the heading mark `¶`, then tags, unicode spaces and `§` numbering are collapsed. A heading search uses that mark, so a later mention of the same word is not a second section. Annex VII and Article 32 are located by their own headings, with an absolute cursor (`base + relative − 1`), a finite bound, and a stop when two material sections match.
 
-A structural hold is one complete sentence inside that section. It is not a legal pass. The result is `HOLD` plus the gap `passage_identity_not_verified`, `legal=NOT_RUN`, and no passage text. The opposite fails: a lone Ortstaxe sentence, a negated or passport-validity consent, Annex numbers without the rule words, and Article 32 when control is `not reintroduced` or the provisions `do not apply`. K4 has no passage contract.
+A structural hold is one affirmative sentence inside that section. A negation before the decisive words is not a hold: `Die Ortstaxe richtet sich nicht nach lokalem Recht` fails, and the same rule applies to the other four evidences. The result of a hold is still `passage_identity_not_verified`, `legal=NOT_RUN`, no rule text and no approval pin. The normalized section bytes produce a `diagnosticSha256`. That digest is labeled `diagnostic_not_approval_pin` and is not a legal proof. The store reports every failing sub-rule; a later failure is not hidden behind an earlier hold. `Article 320` is not Article 32. More than 30 headings is `passage_search_limit`, not a silent choice. K4 has no passage contract.
 
 Work retest, read-only, no database and no printed body:
 
@@ -32,10 +32,10 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 
 ## Order, still not executed
 
-1. `preflight.sql` — read only, 5 seconds. It raises `PREFLIGHT_STOP` unless PG17, the `postgres` role, a delegating BG1 function that returns `current`, the v2 constraint on `whole_originals_v2` with its definition pin, forced RLS, owner `postgres`, the immutability trigger enabled on that table, the absence of the new v3 tables and functions, no execute grant of `read_at_v1` to `ot_throughput_visitor` when that role exists, and the dispatcher check `observations_v1_check` on `observations_v1` containing `1048576` are all present. The same constraint name on another table does not pass. A live catalog run is `NOT_RUN`. The disposable test records one positive `PREFLIGHT_PASS` only after that catalog is pinned, and that pass is not a hosted preflight.
+1. `preflight.sql` — read only, 5 seconds. It raises `PREFLIGHT_STOP` unless PG17, the `postgres` role, the BG1 function digest, the full v2 constraint, trigger and trigger-function digests, forced RLS, owner `postgres`, the absence of the new v3 tables and functions, no execute grant of `read_at_v1` to `ot_throughput_visitor` when that role exists, and the dispatcher constraint digest on `observations_v1` are all present. Those digests are synthetic PG17 pins of this disposable catalog. A live Development catalog pin is `STOP`/`NOT_RUN`. The same constraint name on another table does not pass. A positive `PREFLIGHT_PASS` in the disposable test is not a hosted preflight.
 2. `install.sql` — CREATE only, then `ROLLBACK`.
 3. `install-commit.sql` — the same objects, ending in `COMMIT`. Separate go.
-4. `intake-client.mjs` — hash only. It prints `NOT_RUN` or `HASH_READY_NOT_EXECUTED`, including with `--commit`, and does not open a database. `runBoundIntake` binds the ten bodies through `socket-query.mjs` on a disposable local socket that the test process registered. An environment label and a directory listing are not a server identity. `hostedTargetAllowed` stays false: hosted intake is `STOP` (`dev_server_identity_not_verifiable`) until a trusted Development binding exists outside the caller. The socket client accepts only trust authentication, bounds the frame length and the idle time, drains to ReadyForQuery, and refuses an unknown transaction status instead of retrying a commit. Server errors are reduced to a short code. It does not import `pg`.
+4. `intake-client.mjs` — hash only. It prints `NOT_RUN` or `HASH_READY_NOT_EXECUTED`, including with `--commit`, and does not open a database. `hostedTargetAllowed` stays false. `DEV_SERVER_IDENTITY` is `STOP`: an environment label, a caller-chosen directory, or a local socket is not a Development server. `bindIsolatedTestSocket` exists only while Node is running a test, and only for a real socket under the temporary directory. It is not an intake authorization. The socket client checks CommandComplete and ReadyForQuery for the statement (`BEGIN` stays in a transaction, `COMMIT` and `ROLLBACK` return to idle). A wrong or missing acknowledgement is `TX_STATUS_UNKNOWN` and is not retried. A closed session refuses the next query. Server errors are reduced to a short code. Whether the server itself logs parameter bytes is `OFFEN`, because that was not checked on a hosted database. The client does not import `pg`.
 5. `import-rollback.sql` — the same transaction text, with `$1`–`$10` and no bodies.
 6. `postcheck.sql` — read-only counts after install.
 7. `readback.sql` — before install, no v3 relation. `readback-after-install.sql` calls `read_at_v1`, the same adapter path.
@@ -51,16 +51,16 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback.sql` | 25450 | `fc28651854ef413828883cdd73e1a67dd23219670f93031435bde2a5d940549d` |
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
-| `preflight.sql` | 4507 | `53fd1127f8a0caf12a214c830db45622c6d3d678da9e5c050fc9da68802b14c5` |
-| `install.sql` | 51331 | `dfaae63929ef5dc91ac8d1b7d1ef0b618ed09e52249e0c09814e4e175996a2bc` |
-| `install-commit.sql` | 51368 | `8311e7f2b9d1475684a09d255f48af5fd36fa511bfbe38f51f8fc5c347076a21` |
+| `preflight.sql` | 5224 | `1efca8b778be3e07b0f08ace2b98c0ad15dfa3b126c768630000e51d207ccce8` |
+| `install.sql` | 56559 | `f6a09e130d31f8f4303b252f367ef0538c76ec6229bfaab6ee88d1842de1219c` |
+| `install-commit.sql` | 56596 | `e34d93d141d0fde2752e1e447303fe33ed9233951c0fdd70979bcdaf7dc60a84` |
 | `postcheck.sql` | 716 | `690eb98643427dd82d16b23e9d546d760ff94221c002753ac57b280449ef975c` |
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `passage-contract.mjs` | 10659 | `81abce4f3cdcd74f58e81c0781491aa6c25163a6cd469c48fe0d408cbbca275f` |
-| `intake-client.mjs` | 5287 | `0de6812b338d1ee84133e5828d3aceb9fed96ba65f21838f878f5b080c891899` |
-| `socket-query.mjs` | 4396 | `d0e9b9150bf17e4591d5e0988f689501fcd5763384264b8b94349de9ef7d22e6` |
+| `passage-contract.mjs` | 13003 | `01ee990ba3f6dbf331628c199ed44b1e5c9916b9dc4b6b2da8290082c7707c20` |
+| `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
+| `socket-query.mjs` | 5360 | `5ffe284be2b294a9f99a7d40b6ea71c3daedcff30b98515c62724d6bbbe4bc09` |
 | `verify-passage-windows.mjs` | 2796 | `4a83e6e4241f2fe6023d04c4bc9408e19d81696ac2adaa011f5c5e836e916770` |
 
 ## Capacity and cost

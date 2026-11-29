@@ -13,8 +13,8 @@ BEGIN
   IF to_regprocedure('public.official_v3_guard_alarm_status_v1()') IS NULL THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP bg1_alarm_absent' USING ERRCODE = '55000';
   END IF;
-  IF coalesce(pg_get_functiondef(to_regprocedure('public.official_v3_guard_alarm_status_v1()')), '')
-     NOT LIKE '%official_v3_guard_private.alarm_status_v1()%' THEN
+  IF encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef(to_regprocedure('public.official_v3_guard_alarm_status_v1()')), ''), 'UTF8')), 'hex')
+     IS DISTINCT FROM '84058dd5524849e65fe2a74f9fd62ce9e80da1aec34a1c63158643adb638719b' THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP bg1_alarm_not_catalog_guard' USING ERRCODE = '55000';
   END IF;
   IF (public.official_v3_guard_alarm_status_v1()->>'status') IS DISTINCT FROM 'current' THEN
@@ -27,8 +27,7 @@ BEGIN
        JOIN pg_namespace n ON n.oid = rel.relnamespace
        WHERE c.conname = 'at_whole_source_v2_complete'
          AND n.nspname = 'official_v3_at_private' AND rel.relname = 'whole_originals_v2'
-         AND pg_get_constraintdef(c.oid) LIKE '%524288%'
-         AND pg_get_constraintdef(c.oid) LIKE '%bmi-visa-nationality-matrix%'
+         AND encode(pg_catalog.sha256(convert_to(pg_get_constraintdef(c.oid), 'UTF8')), 'hex') = '71424c96dc143feab0a727038789390fefee309cd346b5672ace04d0a034dbc7'
      )
      OR NOT EXISTS (
        SELECT 1 FROM pg_class c
@@ -43,7 +42,10 @@ BEGIN
        JOIN pg_namespace n ON n.oid = rel.relnamespace
        WHERE t.tgname = 'at_whole_originals_v2_immutable' AND t.tgenabled = 'O'
          AND n.nspname = 'official_v3_at_private' AND rel.relname = 'whole_originals_v2'
-     ) THEN
+         AND encode(pg_catalog.sha256(convert_to(pg_get_triggerdef(t.oid), 'UTF8')), 'hex') = 'dfb06c61bb67645cac2ccb5fcadeafcbca816e7c7270b8e8a695a57bdc5add70'
+     )
+     OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef('official_v3_at_private.refuse_original_mutation_v2()'::regprocedure), ''), 'UTF8')), 'hex')
+        IS DISTINCT FROM '04b17928825ecc5f27adac6f8250145f30dc2e0c185168602fea15b77800a926' THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP v2_legacy_pin_changed' USING ERRCODE = '55000';
   END IF;
   IF to_regclass('official_v3_at_private.whole_originals_v3') IS NOT NULL
@@ -66,7 +68,7 @@ BEGIN
        SELECT 1 FROM pg_constraint c
        WHERE c.conname = 'observations_v1_check'
          AND c.conrelid = 'jetnity_source_dispatch_private.observations_v1'::regclass
-         AND pg_get_constraintdef(c.oid) LIKE '%1048576%'
+         AND encode(pg_catalog.sha256(convert_to(pg_get_constraintdef(c.oid), 'UTF8')), 'hex') = 'a8e2f0bc3637ff1e2a1c31fed514b38bd493acd1c5328816eb447a729b24fb78'
      ) THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP dispatcher_capacity_pin_not_in_this_catalog' USING ERRCODE = '55000';
   END IF;
@@ -78,5 +80,7 @@ SELECT 'PREFLIGHT_PASS' AS result,
   340857::integer AS dispatcher_k4_03_duplicate_retained_bytes,
   8096883::bigint AS logical_bytes_with_retained_duplicate,
   'planning_arithmetic_not_a_hosted_measurement'::text AS capacity_note,
-  'OFFEN'::text AS hosted_wal_backup_billing;
+  'OFFEN'::text AS hosted_wal_backup_billing,
+  'STOP'::text AS live_dev_catalog_pin,
+  'NOT_RUN'::text AS live_server_identity;
 ROLLBACK;

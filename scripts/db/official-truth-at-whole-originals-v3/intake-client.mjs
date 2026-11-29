@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { openLocalQuery } from './socket-query.mjs'
 
 // No original body is written to a file, argv, or a log line.
@@ -23,28 +24,39 @@ export const PINS = [
 
 export const EXPECTED_TARGET_ID = 'jetnity-official-truth-v3-postgres'
 export const PROBE_SQL = `SELECT official_v3_at_private.intake_batch_v3($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`
-const disposableSockets = new Set()
+const isolatedSockets = new Set()
 
-// An environment label is not a server identity. Hosted intake stays stopped
-// until a trusted project binding exists outside the caller-supplied value.
+// An environment label, a caller-chosen directory, or a local socket is not a
+// Development server identity. Hosted intake stays stopped.
 export function hostedTargetAllowed() {
   return false
 }
 
-export function allowDisposableSocket(socketDir) {
-  disposableSockets.add(socketDir)
+export const DEV_SERVER_IDENTITY = 'STOP'
+
+// Only a Node test process may bind a socket, and only under the temporary
+// directory, as a real directory with a real Postgres socket. This is not a
+// Development authorization.
+export function bindIsolatedTestSocket(socketDir) {
+  if (!process.env.NODE_TEST_CONTEXT) throw new Error('ISOLATED_TEST_CONTEXT_REQUIRED')
+  if (typeof socketDir !== 'string' || !socketDir.startsWith('/') || socketDir.includes('..')) throw new Error('ISOLATED_SOCKET_REFUSED')
+  const info = lstatSync(socketDir)
+  if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('ISOLATED_SOCKET_REFUSED')
+  const root = resolve(tmpdir())
+  const dir = resolve(socketDir)
+  if (dir !== root && !dir.startsWith(`${root}/`)) throw new Error('ISOLATED_SOCKET_REFUSED')
+  const socketInfo = lstatSync(join(socketDir, '.s.PGSQL.5432'))
+  if (socketInfo.isSymbolicLink() || !socketInfo.isSocket()) throw new Error('ISOLATED_SOCKET_REFUSED')
+  isolatedSockets.add(socketDir)
 }
 
 export function targetAllowed(target, env = process.env) {
-  const targetId = env.OFFICIAL_TRUTH_V3_TARGET_ID
-  if (target?.purpose === 'hosted' || hostedTargetAllowed()) return false
-  if (targetId !== EXPECTED_TARGET_ID) return false
-  if (!target || !disposableSockets.has(target.socketDir)) return false
-  if (!target || target.user !== 'postgres' || target.database !== 'postgres' || target.port !== 5432) return false
+  if (hostedTargetAllowed() || target?.purpose !== 'isolated-pg17-test') return false
+  if (env.OFFICIAL_TRUTH_V3_TARGET_ID !== EXPECTED_TARGET_ID) return false
+  if (!target || !isolatedSockets.has(target.socketDir)) return false
+  if (target.user !== 'postgres' || target.database !== 'postgres' || target.port !== 5432) return false
   if (target.host || target.connectionString || target.password) return false
-  if (typeof target.socketDir !== 'string' || !target.socketDir.startsWith('/') || target.socketDir.includes('..')) return false
-  const info = lstatSync(target.socketDir)
-  return info.isDirectory() && !info.isSymbolicLink()
+  return true
 }
 
 export async function runBoundIntake({ batchId, bodies, target, mode, env = process.env }) {
@@ -54,16 +66,19 @@ export async function runBoundIntake({ batchId, bodies, target, mode, env = proc
   if (!Array.isArray(bodies) || bodies.length !== 10 || bodies.some(body => !Buffer.isBuffer(body))) throw new Error('INTAKE_BODIES_REFUSED')
   const client = openLocalQuery(target)
   try {
-    await client.query('BEGIN')
-    await client.query("SET LOCAL lock_timeout = '2s'")
-    await client.query("SET LOCAL statement_timeout = '15s'")
-    await client.query(PROBE_SQL, [batchId, ...bodies], [25, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17])
-    await client.query('SET CONSTRAINTS ALL IMMEDIATE')
-    await client.query('SELECT official_v3_at_private.assert_sealed_batch_v3($1)', [batchId], [25])
-    await client.query(mode === 'commit' ? 'COMMIT' : 'ROLLBACK')
+    await client.query('BEGIN', [], [], { status: 0x54, command: 'BEGIN' })
+    await client.query("SET LOCAL lock_timeout = '2s'", [], [], { status: 0x54, command: 'SET' })
+    await client.query("SET LOCAL statement_timeout = '15s'", [], [], { status: 0x54, command: 'SET' })
+    await client.query(PROBE_SQL, [batchId, ...bodies], [25, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17], { status: 0x54, command: 'SELECT' })
+    await client.query('SET CONSTRAINTS ALL IMMEDIATE', [], [], { status: 0x54, command: 'SET' })
+    await client.query('SELECT official_v3_at_private.assert_sealed_batch_v3($1)', [batchId], [25], { status: 0x54, command: 'SELECT' })
+    await client.query(mode === 'commit' ? 'COMMIT' : 'ROLLBACK', [], [], { status: 0x49, command: mode === 'commit' ? 'COMMIT' : 'ROLLBACK' })
   } catch (error) {
-    try { await client.query('ROLLBACK') } catch { /* the transaction may already be closed */ }
-    throw new Error(String(error?.message ?? 'INTAKE_FAILED').split('\n')[0])
+    const code = String(error?.message ?? 'INTAKE_FAILED').split('\n')[0]
+    if (code !== 'TX_STATUS_UNKNOWN' && code !== 'SESSION_CLOSED' && code !== 'QUERY_TIMEOUT' && code !== 'SOCKET_CLOSED' && code !== 'SOCKET_FAILED') {
+      try { await client.query('ROLLBACK', [], [], { status: 0x49, command: 'ROLLBACK' }) } catch { /* already closed or unknown */ }
+    }
+    throw new Error(/^[A-Z][A-Z0-9_]{2,80}$/.test(code) ? code : 'INTAKE_FAILED')
   } finally {
     client.end()
   }

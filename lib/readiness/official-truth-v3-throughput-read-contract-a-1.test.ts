@@ -16,7 +16,7 @@ import {
   VISITOR_UNAVAILABLE_ANSWER, parseResearchReading, readThroughputVisitorContract, visitorContractStaysOff,
 } from '@/lib/readiness/official-truth-v3-throughput-read-contract-a-1/reader'
 import { evaluateEvidence, normalizeOfficialHtml } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
-import { EXPECTED_TARGET_ID, allowDisposableSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
+import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
 const selectorPredecessor = {
@@ -121,6 +121,13 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(normalizeOfficialHtml('<script>drei Tage</script><p>§ 2 Wohnung drei Tage.</p>'), normalizeOfficialHtml('<p>§ 2 Wohnung drei Tage.</p>'))
   assert.equal(evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten. Ein Reisedokument wird empfohlen.</p>').gap, 'k6_01_section_absent')
   assert.equal(evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Die Ortstaxe ist fällig.</p>').gap, 'k5_03_guest_register_duty')
+  const negatedTax = evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Der Betreiber muss das Gästeverzeichnis führen.</p><p>Die Ortstaxe richtet sich nicht nach lokalem Recht.</p><p>Die Fremdenverkehrsabgabe ist ebenfalls lokal.</p>')
+  assert.equal(negatedTax.rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence')?.status, 'FAIL')
+  assert.equal(negatedTax.gap, 'k5_03_ortstaxe_sentence')
+  assert.equal(negatedTax.legal, 'NOT_RUN')
+  assert.equal(negatedTax.passage, null)
+  assert.equal(negatedTax.approvalPin, null)
+  assert.equal(evaluateEvidence('K6-02', '<p>Article 320 Where border control at internal borders is reintroduced, the relevant provisions apply.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-01', '<h2>Minderjährige</h2><p>Eine formlose Zustimmung ist nicht empfohlen.</p>').gap, 'k6_01_consent_negated_or_wrong_topic')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1 6.2 6.3 only numbers.</p><p>Article 32 internal borders reintroduced.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Article 32 Border control at internal borders is not reintroduced, so the provisions do not apply.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
@@ -129,6 +136,7 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(hold.legal, 'NOT_RUN')
   assert.equal(hold.passage, null)
   assert.equal(hostedTargetAllowed(), false)
+  assert.equal(DEV_SERVER_IDENTITY, 'STOP')
   assert.equal(targetAllowed({ host: 'example.com', user: 'postgres', database: 'postgres', port: 5432, socketDir: '/tmp', purpose: 'hosted' }, { ...process.env, OFFICIAL_TRUTH_V3_TARGET_ID: EXPECTED_TARGET_ID }), false)
   assert.equal(targetAllowed({ user: 'postgres', database: 'postgres', port: 5432, socketDir: '/tmp' }, { ...process.env, OFFICIAL_TRUTH_V3_TARGET_ID: EXPECTED_TARGET_ID }), false)
   assert.equal(readFileSync('scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs', 'utf8').includes("from 'pg'"), false)
@@ -265,8 +273,8 @@ test('the intake client does not connect and a local socket is not a hosted iden
     mkdirSync(real)
     const link = join(root, 'link')
     symlinkSync(real, link)
-    allowDisposableSocket(link)
-    assert.equal(targetAllowed({ user: 'postgres', database: 'postgres', port: 5432, socketDir: link }, env), false)
+    assert.throws(() => bindIsolatedTestSocket(link), /ISOLATED_SOCKET_REFUSED/)
+    assert.equal(targetAllowed({ user: 'postgres', database: 'postgres', port: 5432, socketDir: link, purpose: 'isolated-pg17-test' }, env), false)
     const cli = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs', '--commit'], {
       encoding: 'utf8',
       env: { ...process.env, OFFICIAL_TRUTH_K4_K6_ARCHIVE: '', OFFICIAL_TRUTH_V3_IMPORT_COMMIT: 'po-go' },
@@ -277,7 +285,7 @@ test('the intake client does not connect and a local socket is not a hosted iden
     const authOk = Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', protocolBytes('I'))])
     const cases: { name: string; pattern: RegExp; respond: 'auth' | 'md5' | 'failed-status' | 'huge' | 'drop' | 'silent' }[] = [
       { name: 'auth', pattern: /AUTH_REFUSED/, respond: 'md5' },
-      { name: 'status', pattern: /COMMIT_STATUS_UNKNOWN/, respond: 'failed-status' },
+      { name: 'status', pattern: /TX_STATUS_UNKNOWN/, respond: 'failed-status' },
       { name: 'frame', pattern: /FRAME_REJECTED/, respond: 'huge' },
       { name: 'drop', pattern: /SOCKET_CLOSED|SOCKET_FAILED/, respond: 'drop' },
       { name: 'timeout', pattern: /QUERY_TIMEOUT/, respond: 'silent' },
@@ -310,9 +318,9 @@ test('the intake client does not connect and a local socket is not a hosted iden
       })
       servers.push(server)
       await new Promise<void>((resolve, reject) => server.listen(path, () => resolve()))
-      allowDisposableSocket(dir)
+      bindIsolatedTestSocket(dir)
       await assert.rejects(
-        runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target: { socketDir: dir, port: 5432, user: 'postgres', database: 'postgres' }, mode: 'rollback', env }),
+        runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target: { socketDir: dir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' }, mode: 'rollback', env }),
         item.pattern,
       )
       await new Promise<void>(resolve => server.close(() => resolve()))
@@ -675,12 +683,16 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.match(ok(`SELECT pg_get_functiondef('official_v3_at_private.seal_batch_v3()'::regprocedure);`), /7756026/)
     assert.match(ok(`SELECT pg_get_functiondef('official_v3_at_private.manifest_seal_value_v3()'::regprocedure);`), /synthetic-manifest-not-the-work-archive/)
     const intakeEnv = { ...process.env, OFFICIAL_TRUTH_V3_TARGET_ID: EXPECTED_TARGET_ID, OFFICIAL_TRUTH_V3_IMPORT_COMMIT: 'po-go' }
-    allowDisposableSocket(socket)
-    const target = { socketDir: socket, port: 5432, user: 'postgres', database: 'postgres' }
+    bindIsolatedTestSocket(socket)
+    const target = { socketDir: socket, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' as const }
     const bodies = order.map(id => padded[id])
+    assert.equal(ok(`SELECT official_v3_at_private.aggregate_passage_gaps_v3('[{"gap":"passage_identity_not_verified","failures":[]},{"gap":"k5_03_ortstaxe_sentence","failures":["k5_03_ortstaxe_sentence"]}]'::jsonb);`), 'k5_03_ortstaxe_sentence')
+    const catalogBefore = ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('public.official_v3_guard_alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`)
     await runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target, mode: 'rollback', env: intakeEnv })
     assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
     assert.equal(ok(`SELECT (SELECT count(*) FROM official_v3_at_private.original_batches_v3)::text || ':' || (SELECT count(*) FROM official_v3_at_private.original_batch_seals_v3)::text || ':' || (SELECT count(*) FROM official_v3_at_private.original_revocations_v3)::text;`), '0:0:0')
+    assert.equal(ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('public.official_v3_guard_alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`), catalogBefore)
+    assert.equal(ok(`SELECT (public.official_v3_guard_alarm_status_v1()->>'status') || ':' || has_function_privilege('ot_throughput_visitor', 'official_v3_throughput_read_private.read_at_v1(text,timestamptz)', 'EXECUTE')::text;`), 'current:false')
     const broken = bodies.slice()
     broken[0] = Buffer.from('wrong-synthetic-body')
     await assert.rejects(runBoundIntake({ batchId: 'probe-batch-bad', bodies: broken, target, mode: 'rollback', env: intakeEnv }))
@@ -690,10 +702,13 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(sqlNorm, jsNorm)
     for (const evidenceId of ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']) {
       const jsRules = evaluateEvidence(evidenceId, syntheticText[evidenceId])
-      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${syntheticText[evidenceId]}$$, '${evidenceId}');`)) as { gap: string | null, passageSha256: string | null, rules: { id: string, status: string }[] }
+      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${syntheticText[evidenceId]}$$, '${evidenceId}');`)) as { gap: string | null, passageSha256: string | null, diagnosticSha256: string | null, failures: string[], rules: { id: string, status: string }[] }
       assert.equal(sqlRules.gap, jsRules.gap, evidenceId)
       assert.equal(sqlRules.passageSha256, jsRules.passageSha256, evidenceId)
+      assert.equal(sqlRules.diagnosticSha256, jsRules.diagnosticSha256, evidenceId)
+      assert.deepEqual(sqlRules.failures, jsRules.failures, evidenceId)
       assert.deepEqual(sqlRules.rules, jsRules.rules, evidenceId)
+      assert.equal(jsRules.approvalPin, null)
     }
     const multiline = '<script>\nsecret\n</script><nav>\ndrei Tage\n</nav><h2>Wohnsitzanmeldung</h2><p>geb&uuml;hrenfrei</p>'
     assert.equal(ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${multiline}$$);`), normalizeOfficialHtml(multiline))

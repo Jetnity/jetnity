@@ -356,12 +356,19 @@ BEGIN
     JOIN pg_class rel ON rel.oid = t.tgrelid
     WHERE t.tgname = 'whole_originals_v3_immutable' AND t.tgenabled = 'O'
       AND rel.relname = 'whole_originals_v3'
-  ) OR NOT EXISTS (
-    SELECT 1 FROM pg_constraint c
-    JOIN pg_class rel ON rel.oid = c.conrelid
-    WHERE c.conname = 'at_whole_source_v2_complete' AND rel.relname = 'whole_originals_v2'
-      AND pg_get_constraintdef(c.oid) LIKE '%524288%'
-  ) THEN
+  ) OR encode(pg_catalog.sha256(convert_to(coalesce((
+       SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c
+       JOIN pg_class rel ON rel.oid = c.conrelid
+       WHERE c.conname = 'at_whole_source_v2_complete' AND rel.relname = 'whole_originals_v2'
+     ), ''), 'UTF8')), 'hex') IS DISTINCT FROM '71424c96dc143feab0a727038789390fefee309cd346b5672ace04d0a034dbc7'
+     OR encode(pg_catalog.sha256(convert_to(coalesce((
+       SELECT pg_get_triggerdef(t.oid) FROM pg_trigger t
+       JOIN pg_class rel ON rel.oid = t.tgrelid
+       WHERE t.tgname = 'at_whole_originals_v2_immutable' AND NOT t.tgisinternal AND rel.relname = 'whole_originals_v2'
+     ), ''), 'UTF8')), 'hex') IS DISTINCT FROM 'dfb06c61bb67645cac2ccb5fcadeafcbca816e7c7270b8e8a695a57bdc5add70'
+     OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef('official_v3_at_private.refuse_original_mutation_v2()'::regprocedure), ''), 'UTF8')), 'hex') IS DISTINCT FROM '04b17928825ecc5f27adac6f8250145f30dc2e0c185168602fea15b77800a926'
+     OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef('public.official_v3_guard_alarm_status_v1()'::regprocedure), ''), 'UTF8')), 'hex') IS DISTINCT FROM '84058dd5524849e65fe2a74f9fd62ce9e80da1aec34a1c63158643adb638719b'
+  THEN
     RAISE EXCEPTION 'PROBE_LEGACY_PIN_CHANGED' USING ERRCODE = '23514';
   END IF;
 END
@@ -454,16 +461,17 @@ REVOKE ALL ON FUNCTION official_v3_at_private.normalize_official_html_v3(text) F
 CREATE FUNCTION official_v3_at_private.token_in_v3(p_text text, p_token text)
 RETURNS boolean
 LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $token$
-DECLARE rest text := coalesce(p_text, ''); rel integer; after text;
+DECLARE rest text := lower(coalesce(p_text, '')); token text := lower(coalesce(p_token, '')); rel integer; before text; after text;
 BEGIN
   LOOP
-    rel := position(p_token IN rest);
+    rel := position(token IN rest);
     EXIT WHEN rel = 0;
-    after := substring(rest FROM rel + char_length(p_token) FOR 1);
-    IF after IS NULL OR after = '' OR after !~ '[0-9A-Za-zÄÖÜäöü]' THEN
+    before := CASE WHEN rel = 1 THEN ' ' ELSE substring(rest FROM rel - 1 FOR 1) END;
+    after := substring(rest FROM rel + char_length(token) FOR 1);
+    IF before !~ '[0-9a-zäöü]' AND (after IS NULL OR after = '' OR after !~ '[0-9a-zäöü]') THEN
       RETURN true;
     END IF;
-    rest := substring(rest FROM rel + char_length(p_token));
+    rest := substring(rest FROM rel + char_length(token));
   END LOOP;
   RETURN false;
 END
@@ -592,6 +600,8 @@ DECLARE
   token text;
   ok boolean;
   hits integer := 0;
+  last_at integer;
+  rel integer;
 BEGIN
   FOREACH chunk IN ARRAY coalesce(p_chunks, ARRAY[]::text[]) LOOP
     FOREACH sentence IN ARRAY official_v3_at_private.split_sentences_v3(chunk) LOOP
@@ -602,6 +612,16 @@ BEGIN
       FOREACH token IN ARRAY p_forbidden LOOP
         ok := ok AND position(token IN sentence) = 0;
       END LOOP;
+      last_at := 0;
+      FOREACH token IN ARRAY p_required LOOP
+        rel := position(lower(token) IN lower(sentence));
+        IF rel > last_at THEN
+          last_at := rel;
+        END IF;
+      END LOOP;
+      IF last_at > 1 AND substring(sentence FROM 1 FOR last_at - 1) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)' THEN
+        ok := false;
+      END IF;
       IF ok THEN
         hits := hits + 1;
       END IF;
@@ -639,6 +659,7 @@ DECLARE
   at integer;
   gap text;
   passage text;
+  located text;
 BEGIN
   IF p_evidence = 'K5-01' THEN
     PERFORM 1;
@@ -652,16 +673,19 @@ BEGIN
       jsonb_build_object('id','k5_01_s5_group','status', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END),
       jsonb_build_object('id','k5_01_s10_operator_register','status', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END)
     );
+      located := array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 2) || official_v3_at_private.paragraph_chunks_v3(text_norm, 3) || official_v3_at_private.paragraph_chunks_v3(text_norm, 4) || official_v3_at_private.paragraph_chunks_v3(text_norm, 5) || official_v3_at_private.paragraph_chunks_v3(text_norm, 10), E'\n');
   ELSIF p_evidence = 'K5-02' THEN
     IF coalesce(array_length(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), 1), 0) = 0 THEN
       rules := rules || jsonb_build_array(jsonb_build_object('id','k5_02_section_absent','status','FAIL'));
     ELSE
+      located := array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), E'\n');
       rules := rules || jsonb_build_array(jsonb_build_object('id','k5_02_fee_free_registration_sentence','status', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), ARRAY['gebührenfrei','Meldezettel','Unterschrift'], ARRAY['nicht gebührenfrei']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END));
     END IF;
   ELSIF p_evidence = 'K5-03' THEN
     IF coalesce(array_length(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), 1), 0) = 0 THEN
       rules := rules || jsonb_build_array(jsonb_build_object('id','k5_03_section_absent','status','FAIL'));
     ELSE
+      located := array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), E'\n');
       rules := rules || jsonb_build_array(
         jsonb_build_object('id','k5_03_guest_register_duty','status', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Gästeverzeichnis','führen'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END),
         jsonb_build_object('id','k5_03_ortstaxe_sentence','status', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Ortstaxe','lokalem Recht'], ARRAY['keine Einreiseformulare']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END),
@@ -669,6 +693,7 @@ BEGIN
       );
     END IF;
   ELSIF p_evidence = 'K6-01' THEN
+    located := array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), E'\n');
     IF coalesce(array_length(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), 1), 0) = 0 THEN
       rules := rules || jsonb_build_array(jsonb_build_object('id','k6_01_section_absent','status','FAIL'));
     ELSIF EXISTS (
@@ -692,13 +717,19 @@ BEGIN
       IF abs_at < base THEN
         RAISE EXCEPTION 'PASSAGE_CURSOR_STALLED' USING ERRCODE = '54000';
       END IF;
+      IF (CASE WHEN abs_at = 1 THEN ' ' ELSE substring(text_norm FROM abs_at - 1 FOR 1) END) <> ' '
+         OR coalesce(substring(text_norm FROM abs_at + char_length('Annex VII') FOR 1), ' ') ~ '[0-9A-Za-z]' THEN
+        base := abs_at + 1;
+        CONTINUE;
+      END IF;
       rest := substring(text_norm FROM abs_at);
       cut := position(' Article ' IN substring(rest FROM char_length('Annex VII') + 1));
       found := btrim(CASE WHEN cut = 0 THEN rest ELSE substring(rest FROM 1 FOR char_length('Annex VII') + cut - 1) END);
-      IF position('accompanied' IN substring(found FROM position('6.1' IN found) FOR CASE WHEN position('6.2' IN found) > position('6.1' IN found) THEN position('6.2' IN found) - position('6.1' IN found) ELSE 0 END)) > 0
-         AND position('external' IN substring(found FROM position('6.1' IN found) FOR CASE WHEN position('6.2' IN found) > position('6.1' IN found) THEN position('6.2' IN found) - position('6.1' IN found) ELSE 0 END)) > 0
-         AND position('custody' IN substring(found FROM position('6.2' IN found) FOR CASE WHEN position('6.3' IN found) > position('6.2' IN found) THEN position('6.3' IN found) - position('6.2' IN found) ELSE 0 END)) > 0
-         AND position('unaccompanied' IN substring(found FROM position('6.3' IN found))) > 0 THEN
+      IF official_v3_at_private.token_in_v3(substring(found FROM position('6.1' IN lower(found)) FOR CASE WHEN position('6.2' IN lower(found)) > position('6.1' IN lower(found)) THEN position('6.2' IN lower(found)) - position('6.1' IN lower(found)) ELSE 0 END), 'accompanied')
+         AND official_v3_at_private.token_in_v3(substring(found FROM position('6.1' IN lower(found)) FOR CASE WHEN position('6.2' IN lower(found)) > position('6.1' IN lower(found)) THEN position('6.2' IN lower(found)) - position('6.1' IN lower(found)) ELSE 0 END), 'external')
+         AND official_v3_at_private.token_in_v3(substring(found FROM position('6.2' IN lower(found)) FOR CASE WHEN position('6.3' IN lower(found)) > position('6.2' IN lower(found)) THEN position('6.3' IN lower(found)) - position('6.2' IN lower(found)) ELSE 0 END), 'custody')
+         AND official_v3_at_private.token_in_v3(substring(found FROM position('6.3' IN lower(found))), 'unaccompanied')
+         AND NOT (substring(lower(found) FROM position('6.1' IN lower(found)) FOR CASE WHEN position('6.2' IN lower(found)) > position('6.1' IN lower(found)) THEN position('6.2' IN lower(found)) - position('6.1' IN lower(found)) ELSE 0 END) ~ '(^|[^[:alnum:]_])(not|never)([^[:alnum:]_]|$)') THEN
         hits := hits + 1;
         annex := found;
       END IF;
@@ -720,16 +751,28 @@ BEGIN
       IF abs_at < base THEN
         RAISE EXCEPTION 'PASSAGE_CURSOR_STALLED' USING ERRCODE = '54000';
       END IF;
+      IF (CASE WHEN abs_at = 1 THEN ' ' ELSE substring(text_norm FROM abs_at - 1 FOR 1) END) <> ' '
+         OR coalesce(substring(text_norm FROM abs_at + char_length('Article 32') FOR 1), ' ') ~ '[0-9A-Za-z]' THEN
+        base := abs_at + 1;
+        CONTINUE;
+      END IF;
       rest := substring(text_norm FROM abs_at);
       cut := position(' Article 33' IN substring(rest FROM char_length('Article 32') + 1));
       found := btrim(CASE WHEN cut = 0 THEN rest ELSE substring(rest FROM 1 FOR char_length('Article 32') + cut - 1) END);
-      IF position('not reintroduced' IN found) = 0 AND position('do not apply' IN found) = 0
-         AND EXISTS (
-           SELECT 1 FROM unnest(official_v3_at_private.split_sentences_v3(found)) AS sentence
+      IF (
+           SELECT count(*) FROM unnest(official_v3_at_private.split_sentences_v3(found)) AS sentence
            WHERE official_v3_at_private.token_in_v3(sentence, 'internal borders')
              AND official_v3_at_private.token_in_v3(sentence, 'reintroduced')
              AND official_v3_at_private.token_in_v3(sentence, 'apply')
-         ) THEN
+             AND NOT (substring(sentence FROM 1 FOR greatest(position('apply' IN sentence), position('reintroduced' IN sentence), position('internal borders' IN sentence)) - 1) ~ '(^|[^[:alnum:]_])(not|never)([^[:alnum:]_]|$)')
+         ) = 1
+         AND (
+           SELECT count(*) FROM unnest(official_v3_at_private.split_sentences_v3(found)) AS sentence
+           WHERE official_v3_at_private.token_in_v3(sentence, 'internal borders')
+             AND official_v3_at_private.token_in_v3(sentence, 'reintroduced')
+             AND official_v3_at_private.token_in_v3(sentence, 'apply')
+             AND substring(sentence FROM 1 FOR greatest(position('apply' IN sentence), position('reintroduced' IN sentence), position('internal borders' IN sentence)) - 1) ~ '(^|[^[:alnum:]_])(not|never)([^[:alnum:]_]|$)'
+         ) = 0 THEN
         hits := hits + 1;
         article := found;
       END IF;
@@ -740,6 +783,7 @@ BEGIN
     ELSE
       rules := rules || jsonb_build_array(jsonb_build_object('id','k6_02_article_32_internal_borders','status', CASE WHEN article IS NULL THEN 'FAIL' ELSE 'HOLD' END));
     END IF;
+    located := concat_ws(E'\n', annex, article);
   ELSE
     rules := jsonb_build_array(jsonb_build_object('id','evidence_not_in_passage_contract','status','FAIL'));
   END IF;
@@ -751,12 +795,25 @@ BEGIN
 
   RETURN jsonb_build_object(
     'gap', gap,
+    'failures', (SELECT coalesce(jsonb_agg(value->>'id'), '[]'::jsonb) FROM jsonb_array_elements(rules) AS value WHERE value->>'status' = 'FAIL'),
     'passage', passage,
     'passageSha256', CASE WHEN passage IS NULL THEN NULL ELSE encode(pg_catalog.sha256(convert_to(passage, 'UTF8')), 'hex') END,
+    'approvalPin', NULL,
+    'diagnosticRole', CASE WHEN located IS NULL OR located = '' THEN 'NOT_RUN' ELSE 'diagnostic_not_approval_pin' END,
+    'diagnosticSha256', CASE WHEN located IS NULL OR located = '' THEN NULL ELSE encode(pg_catalog.sha256(convert_to(located, 'UTF8')), 'hex') END,
     'rules', rules);
 END
 $rules$;
 REVOKE ALL ON FUNCTION official_v3_at_private.passage_rules_v3(text, text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.aggregate_passage_gaps_v3(p_results jsonb)
+RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $agg$
+  SELECT coalesce(nullif(string_agg(fail, ',' ORDER BY result_ord, fail_ord), ''), 'passage_identity_not_verified')
+  FROM jsonb_array_elements(coalesce(p_results, '[]'::jsonb)) WITH ORDINALITY AS results(result, result_ord)
+  CROSS JOIN LATERAL jsonb_array_elements_text(coalesce(result->'failures', '[]'::jsonb)) WITH ORDINALITY AS fails(fail, fail_ord);
+$agg$;
+REVOKE ALL ON FUNCTION official_v3_at_private.aggregate_passage_gaps_v3(jsonb) FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE FUNCTION official_v3_at_private.k5_k6_from_store_v3(p_passport text, p_as_of timestamptz, p_guard text, p_regime text)
 RETURNS jsonb
@@ -788,6 +845,8 @@ DECLARE
   k5_slot jsonb;
   k6_slot jsonb;
   rules jsonb;
+  k5_results jsonb := '[]'::jsonb;
+  k6_results jsonb := '[]'::jsonb;
   k5_missing text;
   k6_missing text;
 BEGIN
@@ -854,15 +913,12 @@ BEGIN
     SELECT convert_from(original_body, 'UTF8') INTO k6_sgk
     FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-03';
     k5_windows := NULL;
+    k5_results := '[]'::jsonb;
     FOREACH w IN ARRAY ARRAY['K5-01','K5-02','K5-03'] LOOP
       rules := official_v3_at_private.passage_rules_v3(CASE w WHEN 'K5-01' THEN k5_text WHEN 'K5-02' THEN k6_portal ELSE k6_sgk END, w);
-      IF rules->>'gap' IS NOT NULL THEN
-        k5_missing := rules->>'gap';
-        k5_windows := NULL;
-        EXIT;
-      END IF;
-      k5_windows := CASE WHEN k5_windows IS NULL THEN rules->>'passage' ELSE k5_windows || ' · ' || (rules->>'passage') END;
+      k5_results := k5_results || jsonb_build_array(rules);
     END LOOP;
+    k5_missing := official_v3_at_private.aggregate_passage_gaps_v3(k5_results);
   END IF;
   IF k6_missing IS NULL THEN
     SELECT official_url = 'https://eur-lex.europa.eu/eli/reg/2016/399'
@@ -877,15 +933,12 @@ BEGIN
     IF k6_url_ok IS DISTINCT FROM true THEN
       k6_missing := 'k6_eur_lex_url_rejected';
     ELSE
+      k6_results := '[]'::jsonb;
       FOREACH w IN ARRAY ARRAY['K6-01','K6-02'] LOOP
         rules := official_v3_at_private.passage_rules_v3(CASE w WHEN 'K6-01' THEN k6_portal ELSE k6_sgk END, w);
-        IF rules->>'gap' IS NOT NULL THEN
-          k6_missing := rules->>'gap';
-          k6_windows := NULL;
-          EXIT;
-        END IF;
-        k6_windows := CASE WHEN k6_windows IS NULL THEN rules->>'passage' ELSE k6_windows || ' · ' || (rules->>'passage') END;
+        k6_results := k6_results || jsonb_build_array(rules);
       END LOOP;
+      k6_missing := official_v3_at_private.aggregate_passage_gaps_v3(k6_results);
     END IF;
   END IF;
   SELECT official_url, to_char(source_retrieved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
@@ -907,7 +960,10 @@ BEGIN
     'supportingSourceUrl', CASE WHEN k5_missing IS NULL THEN k5_support ELSE NULL END,
     'supportingRetrievedAt', CASE WHEN k5_missing IS NULL THEN k5_support_at ELSE NULL END,
     'guestRegisterSourceUrl', CASE WHEN k5_missing IS NULL THEN k5_tax ELSE NULL END,
-    'passageDigest', CASE WHEN k5_windows IS NULL THEN NULL ELSE encode(pg_catalog.sha256(convert_to(k5_windows, 'UTF8')), 'hex') END,
+    'passageDigest', NULL,
+    'approvalPin', NULL,
+    'diagnosticRole', 'diagnostic_not_approval_pin',
+    'diagnostics', k5_results,
     'openScope', 'local_tax_rates_not_fully_evidenced',
     'regime', CASE WHEN k5_missing IS NULL THEN 'ch_fza_free_movement' ELSE NULL END);
   k6_slot := jsonb_build_object(
@@ -921,7 +977,10 @@ BEGIN
     'supportingRetrievedAt', CASE WHEN k6_missing IS NULL THEN k6_support_at ELSE NULL END,
     'openScope', 'internal_border_control_status_not_run',
     'notaryScope', 'notary_and_two_parent_duty_not_established',
-    'passageDigest', CASE WHEN k6_windows IS NULL THEN NULL ELSE encode(pg_catalog.sha256(convert_to(k6_windows, 'UTF8')), 'hex') END,
+    'passageDigest', NULL,
+    'approvalPin', NULL,
+    'diagnosticRole', 'diagnostic_not_approval_pin',
+    'diagnostics', k6_results,
     'regime', CASE WHEN k6_missing IS NULL THEN 'ch_fza_free_movement' ELSE NULL END);
   RETURN jsonb_build_object('k5', k5_slot, 'k6', k6_slot, 'batchId', sealed);
 END
