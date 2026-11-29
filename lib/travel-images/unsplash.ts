@@ -10,9 +10,9 @@ import {
   UNSPLASH_GESAMTBUDGET_JE_STUNDE,
   UNSPLASH_LIMIT_JE_STUNDE,
   budgetAnbieterLimit,
-  budgetDarfSenden,
+  budgetFreigeben,
   budgetQuelle,
-  budgetReservieren,
+  budgetSendungSchliessen,
   budgetSperreHalten,
 } from '@/lib/travel-images/budget'
 import { budgetBereitstellen } from '@/lib/travel-images/budget-datenbank'
@@ -353,8 +353,9 @@ type ApiErgebnis =
 async function pausieren(z: Zustand): Promise<void> {
   // Zuerst diese Instanz schliessen, dann die gemeinsame Sperre abwarten.
   // Eine kürzere Meldung hebt eine längere Pause nicht auf.
-  // Kommt die Sperre nicht im gemeinsamen Speicher an, hält `budgetSperreHalten` jede
-  // Instanz dieser Prozesskopie zu. Es gibt keinen Ersatz, der Anfragen freigibt.
+  // Die offene Sendung verschwindet nur zusammen mit der erfolgreich geschriebenen
+  // Limitsperre. Kommt sie nicht an, bleibt die Sendung für jeden Prozess zu, und
+  // `budgetSperreHalten` hält zusätzlich diese Prozesskopie an. Es gibt keinen Ersatz.
   z.pausiertBis = Math.max(z.pausiertBis, Date.now() + PAUSE_MS)
   const gespeichert = await budgetAnbieterLimit(PAUSE_MS / 1000)
   if (!gespeichert) budgetSperreHalten()
@@ -365,34 +366,37 @@ async function pausieren(z: Zustand): Promise<void> {
  * Schlüssel nutzen: Bleiben ihm weniger Aufrufe, als dem Sicherheitsabstand zu seinem Limit entspricht, pausiert diese
  * Instanz, auch wenn der gemeinsame Zähler noch Platz sähe.
  */
-async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<void> {
+async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<boolean> {
   if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) {
     await pausieren(z)
-    return
+    return true
   }
   const rest = antwort.headers.get('x-ratelimit-remaining')
-  if (rest === null || rest.trim() === '') return
+  if (rest === null || rest.trim() === '') return false
   const uebrig = Number(rest)
-  if (!Number.isFinite(uebrig)) return
+  if (!Number.isFinite(uebrig)) return false
   const grenze = Number(antwort.headers.get('x-ratelimit-limit'))
   const limit = Number.isFinite(grenze) && grenze > 0 ? grenze : UNSPLASH_LIMIT_JE_STUNDE
   const reserve = Math.max(1, limit - UNSPLASH_GESAMTBUDGET_JE_STUNDE)
-  if (uebrig <= reserve) await pausieren(z)
+  if (uebrig <= reserve) {
+    await pausieren(z)
+    return true
+  }
+  return false
 }
 
 /**
- * Der einzige Aufruf von api.unsplash.com in dieser Anwendung. Reihenfolge: Pause des Anbieters, Reservierung beim
- * gemeinsamen Stundenbudget (fail-closed), letzte Freigabe gegen eine inzwischen gesetzte gemeinsame Sperre,
- * erst dann der Aufruf mit Schlüssel nur im Kopf, danach die Auswertung der Header. Auch jede
- * Wiederholung geht hier durch und kostet eine Reservierung. Eine schon abgesendete Anfrage kann nicht zurückgeholt werden.
+ * Der einzige Aufruf von api.unsplash.com in dieser Anwendung. Reihenfolge: Pause des Anbieters, dann eine
+ * Freigabe, die im gemeinsamen Speicher eine noch nicht abgeschlossene Sendung hinterlässt. Erst danach geht
+ * der Aufruf hinaus. Solange die Sendung steht, bekommt kein anderer Prozess eine Freigabe. Eine verarbeitete
+ * Antwort ohne Limit nimmt sie weg. Eine Limitsperre nimmt sie nur mit, wenn das Schreiben gelingt. Eine
+ * verlorene Antwort lässt sie stehen. Eine schon abgesendete Anfrage kann nicht zurückgeholt werden.
  */
 async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: number): Promise<ApiErgebnis> {
   const z = zustandHolen()
   if (z.pausiertBis > Date.now()) return { art: 'gesperrt' }
-  const urteil = await budgetReservieren(zugang.umgebung)
+  const urteil = await budgetFreigeben(zugang.umgebung)
   if (!urteil.ok) return { art: 'gesperrt' }
-  if (z.pausiertBis > Date.now()) return { art: 'gesperrt' }
-  if (!(await budgetDarfSenden())) return { art: 'gesperrt' }
   try {
     const antwort = await fetch(adresse, {
       headers: { Authorization: `Client-ID ${zugang.schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },
@@ -400,7 +404,8 @@ async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: nu
       redirect: 'error',
       signal: AbortSignal.timeout(zeitlimitMs),
     })
-    await anbieterStandAuswerten(z, antwort)
+    const limit = await anbieterStandAuswerten(z, antwort)
+    if (!limit) await budgetSendungSchliessen()
     return { art: 'antwort', antwort }
   } catch {
     return { art: 'netz' }

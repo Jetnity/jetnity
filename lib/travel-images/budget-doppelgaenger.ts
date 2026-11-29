@@ -1,11 +1,9 @@
 import type { BudgetUrteil, GemeinsamesBudget } from '@/lib/travel-images/budget'
 
-// Doppelgänger eines gemeinsamen Speichers für Tests. Er ist KEIN Nachweis, dass es im Betrieb einen solchen Speicher
-// gibt (siehe `budget.ts`): Er bildet nur den Vertrag nach, damit sich prüfen lässt, dass der Code
-//   · vor jedem Aufruf von api.unsplash.com genau eine Reservierung verlangt,
-//   · bei «nein», Ausnahme, Zeitüberschreitung und unlesbarer Antwort nichts aufruft,
-//   · Aufrufe aller «Instanzen» (hier: getrennte Zustandshalter mit einem gemeinsamen Port) zusammen zählt.
-// Reservieren ist ein einziger synchroner Schritt (prüfen und zählen), also atomar, wie es der echte Speicher sein müsste.
+// Doppelgänger eines gemeinsamen Speichers für Tests innerhalb eines Prozesses.
+// Er ist kein Nachweis über getrennte Serverprozesse. Den führt
+// `scripts/db/unsplash-budget-1/native.test.ts` gegen PostgreSQL 17.
+// Reservieren und Öffnen der Sendung sind ein einziger Schritt.
 
 export type BudgetDoppelgaenger = GemeinsamesBudget & {
   readonly reserviert: () => number
@@ -24,6 +22,7 @@ export function gemeinsamesBudgetDoppelgaenger(
   let gesperrtBis = 0
   let abgelehnt = 0
   let gesamt = 0
+  let sendungOffen = false
   const anbieterLimits: number[] = []
 
   function entscheiden(): BudgetUrteil {
@@ -43,21 +42,23 @@ export function gemeinsamesBudgetDoppelgaenger(
   }
 
   return {
-    async reservieren() {
+    async freigeben() {
+      if (sendungOffen) {
+        abgelehnt += 1
+        return { ok: false, retryAfterSec: 60 }
+      }
       const urteil = entscheiden()
       if (verzoegerung > 0) await new Promise((fertig) => setTimeout(fertig, verzoegerung))
+      if (urteil.ok) sendungOffen = true
       return urteil
     },
-    async darfSenden() {
-      const jetzt = uhr()
-      if (gesperrtBis > jetzt) {
-        return { ok: false as const, retryAfterSec: Math.max(1, Math.ceil((gesperrtBis - jetzt) / 1000)) }
-      }
-      return { ok: true as const }
+    async sendungSchliessen() {
+      sendungOffen = false
     },
     async anbieterLimit(sekunden) {
       anbieterLimits.push(sekunden)
       gesperrtBis = Math.max(gesperrtBis, uhr() + sekunden * 1000)
+      sendungOffen = false
     },
     reserviert: () => gesamt,
     abgelehnt: () => abgelehnt,

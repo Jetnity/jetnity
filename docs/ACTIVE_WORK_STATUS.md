@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 29.11.2026, 20:14 Zürich — Korrektur #1326: offene Sendung, gebundene DEVELOPMENT-URL, Nachprüfung
+
+Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `5a6c9f13d10e779909e803ed011040caad8d51f5` war unverändert (CI-Lauf 46268493436, 14/14 grün, 15:06 Zürich). Technical Lead: NO-GO, kein Dev-Installations-Go. Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüssel, keine gehostete Datenbank, auch nicht DEVELOPMENT. ADR-0260. A4 aus ADR-0258 ist unverändert. TalkBack NOT_RUN. PostgreSQL 17 in der Pflicht-CI aus ADR-0259 bleibt; der native Test wurde nur um die neuen Fälle erweitert.
+
+- **A. Offene Sendung.** `unsplash_budget_freigeben` schreibt die Zeile, bevor der Aufruf hinausgeht. Ein zweiter Prozess bekommt keine Freigabe, solange sie steht. `unsplash_budget_sperren` entfernt sie nur zusammen mit der gespeicherten Limitsperre. B20 beendet den ersten Prozess mit SIGKILL nach dem Ausführen und vor dem Festschreiben: die Sperrzeile fehlt, die Sendung bleibt, der zweite Prozess sendet nicht. B21 hält die Sendung in einem Prozess offen, bis die Antwort verarbeitet ist. B19: von 12 gleichzeitigen Freigaben bleibt genau eine. Eine verlorene Antwort läuft nicht von selbst ab.
+- **B. Projekt-URL.** Der Adapter schliesst nur bei `VERCEL_ENV=development` und nur an `https://` plus `ENTWICKLUNGS_PROJEKT_REF` plus `.supabase.co` an. Fremde URL, Production-URL und HTTP schliessen nichts an. Preview bleibt ohne Adapter. Keine neue ENV.
+- **D. Nachprüfung und Transaktion.** Die Nachprüfung vergleicht den vollständigen Funktionskörper, Eigentümer, effektive Rechte und die drei Policy-Bedingungen. `install.sql` und `rollback.sql` sind Transaktionen. B22: ein Fehler in beiden lässt keinen Teilzustand und entfernt keine fremde Abhängigkeit. B18 bleibt.
+- **Nicht angewendet.** Das SQL-Paket ist auf keiner gehosteten Datenbank installiert.
+- **Offen, unverändert.** PrivacyBee, `unsplash.com/privacy`, ⓘ-Bestätigung HOLD, Meldeverfahren, automatische Auswahl, Production-Zulassung, PO-Go für DEVELOPMENT, echte API, echte Preview, Safari, iPhone, VoiceOver, TalkBack.
+
+**Nächster Schritt:** unabhängiger Exact-Head-Review. Danach wartet die Installation auf ein ausdrückliches PO-Go. Vorher kein Ready, kein Merge, kein Deploy.
+
 ## 29.11.2026, 14:11 Zürich — Korrektur #1326: Sperre, kein lokaler Zähler, PostgreSQL 17, enger Rückbau
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `a4e4c94c9989311b2e8e5c8163f58c1cf04f2c55` war unverändert (CI-Lauf 46258233473 grün). Technical Lead: NO-GO, kein Dev-Installations-Go. Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüssel, keine gehostete Datenbank, auch nicht DEVELOPMENT. ADR-0259. A4 aus ADR-0258 ist unverändert. TalkBack NOT_RUN.

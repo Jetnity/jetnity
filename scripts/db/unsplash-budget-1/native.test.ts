@@ -44,9 +44,51 @@ async function reservieren(verbindung: Client): Promise<Urteil> {
 }
 
 async function leeren(): Promise<void> {
+  await admin.query('DELETE FROM unsplash_budget_private.sendung')
   await admin.query('DELETE FROM unsplash_budget_private.aufrufe')
   await admin.query('DELETE FROM unsplash_budget_private.sperre')
 }
+
+function kindStarten(code: string): ChildProcess {
+  return spawn(process.execPath, ['--input-type=module', '-e', code], {
+    cwd: join(PAKET, '../../..'),
+    env: { ...process.env, UNSPLASH_BUDGET_SOCK: sock },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
+}
+
+function ausgabeVon(prozess: ChildProcess): { text: () => string, fehler: () => string } {
+  let text = ''
+  let fehler = ''
+  prozess.stdout?.setEncoding('utf8')
+  prozess.stderr?.setEncoding('utf8')
+  prozess.stdout?.on('data', (teil: string) => { text += teil })
+  prozess.stderr?.on('data', (teil: string) => { fehler += teil })
+  return { text: () => text, fehler: () => fehler }
+}
+
+async function warteAuf(text: () => string, muster: string): Promise<void> {
+  const start = Date.now()
+  while (!text().includes(muster)) {
+    if (Date.now() - start > 8_000) throw new Error(`keine Marke ${muster}`)
+    await new Promise((fertig) => setTimeout(fertig, 20))
+  }
+}
+
+function ende(prozess: ChildProcess): Promise<number | null> {
+  return new Promise((loesen, nein) => {
+    const uhr = setTimeout(() => { prozess.kill('SIGKILL'); nein(new Error('Prozesszeit')) }, 15_000)
+    prozess.on('error', (fehler) => { clearTimeout(uhr); nein(fehler) })
+    prozess.on('exit', (status) => { clearTimeout(uhr); loesen(status) })
+  })
+}
+
+const KIND_KOPF = `
+import pg from 'pg'
+const client = new pg.Client({ host: process.env.UNSPLASH_BUDGET_SOCK, user: 'postgres', database: 'unsplash_budget' })
+await client.connect()
+await client.query("SELECT set_config('request.jwt.claim.role', 'service_role', false)")
+`
 
 function bestand(): Promise<QueryResult> {
   return admin.query(`
@@ -160,6 +202,7 @@ fall('B15 die Installation fügt nur den Zähler hinzu und lässt den Marker unv
   }
   assert.ok(namen.includes('unsplash_budget_private.aufrufe'))
   assert.ok(namen.includes('unsplash_budget_private.sperre'))
+  assert.ok(namen.includes('unsplash_budget_private.sendung'))
   assert.equal(datei('install.sql').includes('ALTER TABLE public.'), false)
   assert.equal(datei('rollback.sql').includes('DROP TABLE public.'), false)
 })
@@ -339,7 +382,10 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
   try {
     await assert.rejects(() => probe.query('SELECT public.unsplash_budget_reservieren()'), /permission denied/i)
     await assert.rejects(() => probe.query('SELECT public.unsplash_budget_darf_senden()'), /permission denied/i)
+    await assert.rejects(() => probe.query('SELECT public.unsplash_budget_freigeben()'), /permission denied/i)
+    await assert.rejects(() => probe.query('SELECT public.unsplash_budget_sendung_schliessen()'), /permission denied/i)
     await assert.rejects(() => probe.query('SELECT * FROM unsplash_budget_private.aufrufe'), /permission denied/i)
+    await assert.rejects(() => probe.query('SELECT * FROM unsplash_budget_private.sendung'), /permission denied/i)
     await admin.query('GRANT EXECUTE ON FUNCTION public.unsplash_budget_reservieren() TO unsplash_probe')
     await probe.query("SELECT set_config('request.jwt.claim.role', 'authenticated', false)")
     await assert.rejects(() => probe.query('SELECT public.unsplash_budget_reservieren()'), /unsplash budget unavailable/)
@@ -368,6 +414,10 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
       () => admin.query('SELECT * FROM unsplash_budget_private.sperre'),
       /permission denied/i,
     )
+    await assert.rejects(
+      () => admin.query('SELECT * FROM unsplash_budget_private.sendung'),
+      /permission denied/i,
+    )
   } finally {
     await admin.query('RESET ROLE')
   }
@@ -378,7 +428,7 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
   `)
   assert.deepEqual(
     spalten.rows.map((zeile) => zeile.column_name).sort(),
-    ['aufruf_id', 'bis', 'id', 'reserviert_um'],
+    ['aufruf_id', 'bis', 'geoeffnet_um', 'id', 'id', 'reserviert_um'],
   )
 })
 
@@ -427,12 +477,160 @@ fall('B17 eine offene Sperrübertragung gibt vor dem Festschreiben keine Freigab
   }
 })
 
+fall('B19 gleichzeitige Freigaben lassen genau eine offene Sendung stehen', async () => {
+  await leeren()
+  const verbindungen = await Promise.all(Array.from({ length: 12 }, () => dienst()))
+  try {
+    const urteile = await Promise.all(verbindungen.map(async (verbindung) => {
+      const zeile = await verbindung.query('SELECT public.unsplash_budget_freigeben() AS urteil')
+      return zeile.rows[0].urteil as Urteil
+    }))
+    assert.equal(urteile.filter((urteil) => urteil.ok).length, 1)
+    const stand = await admin.query(`
+      SELECT
+        (SELECT count(*)::int FROM unsplash_budget_private.sendung) AS sendung,
+        (SELECT count(*)::int FROM unsplash_budget_private.aufrufe) AS aufrufe
+    `)
+    assert.equal(stand.rows[0].sendung, 1)
+    assert.equal(stand.rows[0].aufrufe, 1)
+    assert.equal((await reservieren(verbindungen[0]!)).ok, false, 'eine offene Sendung lässt auch keine Reservierung zu')
+  } finally {
+    await Promise.all(verbindungen.map((verbindung) => verbindung.end()))
+  }
+})
+
+fall('B20 eine abgebrochene Sperrübertragung hält einen zweiten Prozess zu', async () => {
+  await leeren()
+  const erster = kindStarten(`
+    ${KIND_KOPF}
+    const frei = await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')
+    if (frei.rows[0].urteil.ok !== true) process.exit(2)
+    await client.query('BEGIN')
+    await client.query('SELECT public.unsplash_budget_sperren(900)')
+    process.stdout.write('HALTEN\\n')
+    await new Promise(() => undefined)
+  `)
+  const ersterAusgabe = ausgabeVon(erster)
+  const ersterEnde = ende(erster)
+  try {
+    await warteAuf(ersterAusgabe.text, 'HALTEN')
+    erster.kill('SIGKILL')
+    assert.equal(await ersterEnde, null, ersterAusgabe.fehler())
+    const zweiter = kindStarten(`
+      ${KIND_KOPF}
+      const frei = await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')
+      const darf = await client.query('SELECT public.unsplash_budget_darf_senden() AS urteil')
+      const stand = await client.query(\`
+        SELECT
+          (SELECT count(*)::int FROM unsplash_budget_private.sperre) AS sperre,
+          (SELECT count(*)::int FROM unsplash_budget_private.sendung) AS sendung,
+          (SELECT count(*)::int FROM unsplash_budget_private.aufrufe) AS aufrufe
+      \`)
+      process.stdout.write(JSON.stringify({
+        frei: frei.rows[0].urteil,
+        darf: darf.rows[0].urteil,
+        sperre: stand.rows[0].sperre,
+        sendung: stand.rows[0].sendung,
+        aufrufe: stand.rows[0].aufrufe,
+      }))
+      await client.end()
+    `)
+    const zweiterAusgabe = ausgabeVon(zweiter)
+    const status = await ende(zweiter)
+    assert.equal(status, 0, zweiterAusgabe.fehler())
+    const gelesen = JSON.parse(zweiterAusgabe.text()) as { frei: Urteil, darf: Urteil, sperre: number, sendung: number, aufrufe: number }
+    assert.equal(gelesen.frei.ok, false, 'Prozess B findet keine gespeicherte Sperre und darf trotzdem nicht senden')
+    assert.equal(gelesen.darf.ok, false)
+    assert.equal(gelesen.sperre, 0, 'die abgebrochene Übertragung hat keine Sperrzeile hinterlassen')
+    assert.equal(gelesen.sendung, 1)
+    assert.equal(gelesen.aufrufe, 1, 'Prozess B hat keinen weiteren Aufruf gezählt')
+  } finally {
+    if (erster.exitCode === null && !erster.killed) erster.kill('SIGKILL')
+    await ersterEnde.catch(() => undefined)
+  }
+})
+
+fall('B21 die offene Sendung schliesst das Fenster bis zur verarbeiteten Antwort', async () => {
+  await leeren()
+  const halter = kindStarten(`
+    ${KIND_KOPF}
+    const frei = await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')
+    if (frei.rows[0].urteil.ok !== true) process.exit(2)
+    process.stdout.write('OFFEN\\n')
+    const teile = []
+    for await (const stueck of process.stdin) teile.push(stueck)
+    if (!Buffer.concat(teile).toString().includes('schliessen')) process.exit(3)
+    const zu = await client.query('SELECT public.unsplash_budget_sendung_schliessen() AS urteil')
+    if (zu.rows[0].urteil.ok !== true) process.exit(4)
+    process.stdout.write('ZU\\n')
+    await client.end()
+  `)
+  const halterAusgabe = ausgabeVon(halter)
+  const fertig = ende(halter)
+  try {
+    await warteAuf(halterAusgabe.text, 'OFFEN')
+    const zweiter = kindStarten(`
+      ${KIND_KOPF}
+      const frei = await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')
+      process.stdout.write(JSON.stringify(frei.rows[0].urteil))
+      await client.end()
+    `)
+    const zweiterAusgabe = ausgabeVon(zweiter)
+    assert.equal(await ende(zweiter), 0, zweiterAusgabe.fehler())
+    assert.equal(JSON.parse(zweiterAusgabe.text()).ok, false)
+    halter.stdin?.end('schliessen\n')
+    assert.equal(await fertig, 0, halterAusgabe.fehler())
+    assert.match(halterAusgabe.text(), /ZU/)
+    const dritter = kindStarten(`
+      ${KIND_KOPF}
+      const frei = await client.query('SELECT public.unsplash_budget_freigeben() AS urteil')
+      process.stdout.write(JSON.stringify(frei.rows[0].urteil))
+      await client.end()
+    `)
+    const dritterAusgabe = ausgabeVon(dritter)
+    assert.equal(await ende(dritter), 0, dritterAusgabe.fehler())
+    assert.equal(JSON.parse(dritterAusgabe.text()).ok, true)
+  } finally {
+    if (halter.exitCode === null && !halter.killed) {
+      halter.kill('SIGKILL')
+      await fertig.catch(() => undefined)
+    }
+  }
+})
+
+fall('B22 ein Fehler in Installation oder Rückbau hinterlässt keinen Teilzustand', async () => {
+  const abbruchRueck = datei('rollback.sql').replace(
+    'DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen();',
+    "DO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'rollback abbruch';\nEND\n$abbruch$;\nDROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen();",
+  )
+  const abbruchInstall = datei('install.sql').replace(
+    /\nCOMMIT;\s*$/,
+    "\nDO $abbruch$\nBEGIN\n  RAISE EXCEPTION 'install abbruch';\nEND\n$abbruch$;\n",
+  )
+  await assert.rejects(() => admin.query(abbruchRueck), /rollback abbruch/)
+  await admin.query('ROLLBACK')
+  await admin.query(datei('nachpruefung.sql'))
+  const markerVorher = await admin.query('SELECT id FROM public.bestand_marker')
+
+  await admin.query(datei('rollback.sql'))
+  assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
+
+  await assert.rejects(() => admin.query(abbruchInstall), /install abbruch/)
+  await admin.query('ROLLBACK')
+  assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
+  assert.deepEqual((await admin.query('SELECT id FROM public.bestand_marker')).rows, markerVorher.rows)
+
+  await admin.query(datei('install.sql'))
+  await admin.query(datei('nachpruefung.sql'))
+})
+
 fall('B18 der Rückbau bricht bei einer fremden Abhängigkeit ab und löscht sie nicht', async () => {
   await admin.query(`
     CREATE VIEW public.unsplash_budget_fremd AS
     SELECT aufruf_id FROM unsplash_budget_private.aufrufe
   `)
   await assert.rejects(() => admin.query(datei('rollback.sql')), /unerwartete Abhängigkeit/)
+  await admin.query('ROLLBACK')
   const sicht = await admin.query("SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'unsplash_budget_fremd'")
   assert.equal(sicht.rowCount, 1, 'die fremde Sicht bleibt')
   const funktion = await admin.query("SELECT proname FROM pg_proc WHERE proname = 'unsplash_budget_reservieren'")

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 
+import { ENTWICKLUNGS_PROJEKT_REF, PRODUKTIONS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
 import { budgetAnschliessen, budgetIstAngeschlossen, budgetQuelle, type GemeinsamesBudget } from './budget'
 import { budgetBereitstellen } from './budget-datenbank'
 import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
@@ -197,12 +198,15 @@ test('B05 B06: 401, 403 und 429 schreiben die gemeinsame Sperre, bevor eine weit
 test('B10: scheitert das Schreiben der Sperre, bleibt jede Instanz dieser Prozesskopie zu und kein lokaler Zähler übernimmt', async (t) => {
   const instanzen = new Map<number, unknown>()
   let reservierungen = 0
+  let sendungOffen = false
   budgetAnschliessen({
-    reservieren: async () => {
+    freigeben: async () => {
+      if (sendungOffen) return { ok: false, retryAfterSec: 60 }
       reservierungen += 1
+      sendungOffen = true
       return { ok: true }
     },
-    darfSenden: async () => ({ ok: true }),
+    sendungSchliessen: async () => { sendungOffen = false },
     anbieterLimit: async () => { throw new Error('schreiben fehlgeschlagen') },
   })
   const aufrufe = netzMocken(t, () => new Response('Rate Limit Exceeded', { status: 429 }))
@@ -222,23 +226,29 @@ test('B10: scheitert das Schreiben der Sperre, bleibt jede Instanz dieser Prozes
   assert.equal(budgetQuelle({ NODE_ENV: 'development' }), 'gemeinsam')
 })
 
-test('eine Sperre, die nach der Reservierung eintrifft, hält die Anfrage vor dem Absenden zurück', async (t) => {
-  let reservierungen = 0
+test('eine offene Sendung gibt vor dem Absenden keine zweite Freigabe', async (t) => {
+  let offen = false
+  let freigaben = 0
   budgetAnschliessen({
-    reservieren: async () => {
-      reservierungen += 1
+    freigeben: async () => {
+      if (offen) return { ok: false, retryAfterSec: 60 }
+      freigaben += 1
+      offen = true
       return { ok: true }
     },
-    darfSenden: async () => ({ ok: false, retryAfterSec: 900 }),
+    sendungSchliessen: async () => { throw new Error('antwort verloren') },
   })
   const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
-  assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
-  assert.equal(aufrufe.length, 0, 'zwischen Reservierung und Absenden bleibt kein Loch')
-  assert.equal(reservierungen, 1, 'die Reservierung wird nicht erstattet')
+  const erstes = await unsplashOrtsfoto(ort(1), 'CH', optionen())
+  assert.equal(erstes.art, 'foto')
+  assert.equal(aufrufe.length, 1)
+  assert.deepEqual(await unsplashOrtsfoto(ort(2), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(aufrufe.length, 1, 'die nächste Freigabe bleibt zu, solange die Sendung offen ist')
+  assert.equal(freigaben, 1)
 })
 
-test('ohne letzte Freigabe geht keine Anfrage hinaus', async (t) => {
-  budgetAnschliessen({ reservieren: async () => ({ ok: true }) })
+test('ohne Freigabe geht keine Anfrage hinaus', async (t) => {
+  budgetAnschliessen({ freigeben: async () => ({ ok: false, retryAfterSec: 60 }), sendungSchliessen: async () => undefined })
   const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
   assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen()), { art: 'nicht-verfuegbar', grund: 'limit' })
   assert.equal(aufrufe.length, 0)
@@ -284,14 +294,14 @@ test('Pause nach Ablauf: nach 15 Minuten wird wieder aufgerufen (ein Aufruf als 
 
 test('Ausfall des Speichers: Ausnahme, Ablehnung, unlesbare Antwort und Zeitüberschreitung ergeben nie einen Aufruf', async (t) => {
   const kaputte: Array<[string, GemeinsamesBudget]> = [
-    ['wirft', { reservieren: () => { throw new Error('Datenbank nicht erreichbar') } }],
-    ['lehnt ab', { reservieren: () => Promise.reject(new Error('Verbindung getrennt')) }],
-    ['null', { reservieren: async () => null as never }],
-    ['ohne ok', { reservieren: async () => ({}) as never }],
-    ['ok als Text', { reservieren: async () => ({ ok: 'true' }) as never }],
-    ['nein ohne Frist', { reservieren: async () => ({ ok: false }) as never }],
-    ['Frist negativ', { reservieren: async () => ({ ok: false, retryAfterSec: -5 }) as never }],
-    ['nein', { reservieren: async () => ({ ok: false, retryAfterSec: 30 }) }],
+    ['wirft', { freigeben: () => { throw new Error('Datenbank nicht erreichbar') }, sendungSchliessen: async () => undefined }],
+    ['lehnt ab', { freigeben: () => Promise.reject(new Error('Verbindung getrennt')), sendungSchliessen: async () => undefined }],
+    ['null', { freigeben: async () => null as never, sendungSchliessen: async () => undefined }],
+    ['ohne ok', { freigeben: async () => ({}) as never, sendungSchliessen: async () => undefined }],
+    ['ok als Text', { freigeben: async () => ({ ok: 'true' }) as never, sendungSchliessen: async () => undefined }],
+    ['nein ohne Frist', { freigeben: async () => ({ ok: false }) as never, sendungSchliessen: async () => undefined }],
+    ['Frist negativ', { freigeben: async () => ({ ok: false, retryAfterSec: -5 }) as never, sendungSchliessen: async () => undefined }],
+    ['nein', { freigeben: async () => ({ ok: false, retryAfterSec: 30 }), sendungSchliessen: async () => undefined }],
   ]
   for (const [name, port] of kaputte) {
     unsplashZuruecksetzen()
@@ -305,7 +315,7 @@ test('Ausfall des Speichers: Ausnahme, Ablehnung, unlesbare Antwort und Zeitübe
 
 test('Ausfall des Speichers: hängt er, bricht die Reservierung nach zwei Sekunden ab, und es geht nichts hinaus', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  budgetAnschliessen({ reservieren: () => new Promise(() => undefined) })
+  budgetAnschliessen({ freigeben: () => new Promise(() => undefined), sendungSchliessen: async () => undefined })
   const aufrufe = netzMocken(t, () => antwort([]))
   const lauf = unsplashOrtsfoto(ort(1), 'CH', optionen())
   await new Promise((fertig) => setImmediate(fertig))
@@ -320,7 +330,7 @@ test('Ausfall des Speichers während der Meldung: nichts geht hinaus, die Meldun
   netzMocken(t, () => antwort([suchtreffer(1)]))
   const e = await unsplashOrtsfoto(ort(1), 'CH', optionen())
   const kennung = e.art === 'foto' ? meldekennungVon(e.foto) : ''
-  budgetAnschliessen({ reservieren: async () => { throw new Error('weg') } })
+  budgetAnschliessen({ freigeben: async () => { throw new Error('weg') }, sendungSchliessen: async () => undefined })
   const aufrufe = netzMocken(t, () => new Response('{}', { status: 200 }))
   assert.equal(await unsplashVerwendungMelden(kennung, { umgebung: MIT_SCHLUESSEL }), 'zurueckgestellt')
   assert.equal(aufrufe.length, 0)
@@ -345,21 +355,24 @@ test('B12: ohne angeschlossenen gemeinsamen Speicher bleibt Unsplash aus, auch l
   assert.equal(aufrufe.length, 0, 'kein lokaler Ersatz-Zähler und kein Aufruf')
   assert.equal(await unsplashVerwendungMelden('x.y', { umgebung: MIT_SCHLUESSEL }), 'aus')
 
-  const dienst = {
-    NEXT_PUBLIC_SUPABASE_URL: 'https://beispiel.invalid',
-    SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel',
-  }
-  for (const umgebung of [
-    { ...dienst, VERCEL_ENV: 'preview' },
-    { ...dienst, VERCEL_ENV: 'production' },
-    { ...dienst, NODE_ENV: 'development' },
-    dienst,
-  ]) {
+  const schluessel = { SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel' }
+  const falsch = { ...schluessel, NEXT_PUBLIC_SUPABASE_URL: 'https://beispiel.invalid' }
+  const produktion = { ...schluessel, NEXT_PUBLIC_SUPABASE_URL: `https://${PRODUKTIONS_PROJEKT_REF}.supabase.co` }
+  const entwicklung = { ...schluessel, NEXT_PUBLIC_SUPABASE_URL: `https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co` }
+  for (const [name, umgebung] of [
+    ['preview', { ...falsch, VERCEL_ENV: 'preview' }],
+    ['production', { ...falsch, VERCEL_ENV: 'production' }],
+    ['node-development', { ...falsch, NODE_ENV: 'development' }],
+    ['ohne-umgebung', falsch],
+    ['development-fremde-url', { ...falsch, VERCEL_ENV: 'development' }],
+    ['development-production-url', { ...produktion, VERCEL_ENV: 'development' }],
+    ['development-http', { ...schluessel, NEXT_PUBLIC_SUPABASE_URL: `http://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`, VERCEL_ENV: 'development' }],
+  ] as const) {
     budgetBereitstellen(umgebung)
-    assert.equal(budgetIstAngeschlossen(), false, JSON.stringify(umgebung))
+    assert.equal(budgetIstAngeschlossen(), false, name)
   }
-  budgetBereitstellen({ ...dienst, VERCEL_ENV: 'development' })
-  assert.equal(budgetIstAngeschlossen(), true, 'nur DEVELOPMENT schliesst den vorbereiteten Zähler an')
+  budgetBereitstellen({ ...entwicklung, VERCEL_ENV: 'development' })
+  assert.equal(budgetIstAngeschlossen(), true, 'nur das bekannte DEVELOPMENT-Projekt schliesst den vorbereiteten Zähler an')
   budgetAnschliessen(null)
 
   budgetAnschliessen(gemeinsamesBudgetDoppelgaenger())
@@ -375,7 +388,7 @@ test('B13: Production bleibt vollständig gesperrt, auch mit angeschlossenem Spe
     SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel',
   })
   assert.equal(budgetIstAngeschlossen(), false, 'Production schliesst den Zähler nicht an')
-  budgetAnschliessen({ reservieren: async () => ({ ok: true }) })
+  budgetAnschliessen({ freigeben: async () => ({ ok: true }), sendungSchliessen: async () => undefined })
   const aufrufe = netzMocken(t, () => antwort([suchtreffer(1)]))
   const umgebung = { VERCEL_ENV: 'production', UNSPLASH_ACCESS_KEY: SCHLUESSEL, NEXT_PUBLIC_SUPABASE_URL: 'https://beispiel.invalid', SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel' }
   assert.deepEqual(unsplashZustand(umgebung), { aktiv: false, grund: 'production' })
@@ -390,9 +403,12 @@ test('Aufbau: api.unsplash.com wird an genau einer Stelle aufgerufen, und sie re
   assert.equal(aufrufe.length, 1, 'ein einziger fetch-Aufruf in der ganzen Anbindung')
   const funktion = /async function apiAnfrage\([\s\S]*?\n}\n/.exec(quelle)?.[0] ?? ''
   assert.ok(funktion.includes('await fetch('), 'der Aufruf liegt in `apiAnfrage`')
-  assert.ok(funktion.indexOf('budgetReservieren') > 0 && funktion.indexOf('budgetReservieren') < funktion.indexOf('budgetDarfSenden'), 'erst reservieren')
-  assert.ok(funktion.indexOf('budgetDarfSenden') < funktion.indexOf('await fetch('), 'letzte Freigabe vor dem Absenden')
+  assert.ok(funktion.indexOf('budgetFreigeben') > 0 && funktion.indexOf('budgetFreigeben') < funktion.indexOf('await fetch('), 'die Freigabe steht vor dem Absenden')
+  assert.ok(funktion.indexOf('budgetSendungSchliessen') > funktion.indexOf('await fetch('), 'die Sendung schliesst erst nach der Antwort')
+  const abbruch = funktion.slice(funktion.lastIndexOf('catch'))
+  assert.equal(abbruch.includes('budgetSendungSchliessen'), false, 'eine verlorene Antwort lässt die Sendung offen')
   assert.doesNotMatch(quelle, /lokalesBudget/)
+  assert.doesNotMatch(quelle, /budgetDarfSenden|budgetReservieren/)
   assert.doesNotMatch(quelle, /stundenBudget|meldeBudget|BUDGET_KENNUNG|MELDE_KENNUNG/, 'kein eigener Zähler je Art mehr')
   for (const datei of ['lib/travel-images/seiten.ts', 'app/api/travel-images/route.ts', 'app/api/travel-images/verwendet/route.ts']) {
     assert.doesNotMatch(readFileSync(join(process.cwd(), datei), 'utf8'), /\bfetch\s*\(|api\.unsplash\.com/, `${datei} ruft die API nie selbst auf`)

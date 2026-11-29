@@ -157,13 +157,13 @@ export const WEATHER_LOCAL_UNAPPLIED_RPCS = Object.freeze([
 // Unsplash-Stundenbudget, Option A. SQL ist vorbereitet und auf keiner gehosteten
 // Datenbank angewendet. Nur dieser Aufrufer und nur diese Installationsdatei.
 export const UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS = Object.freeze([
-  Object.freeze({ name: 'unsplash_budget_reservieren',
+  Object.freeze({ name: 'unsplash_budget_freigeben',
+    sourcePath: 'lib/travel-images/budget-datenbank.ts',
+    sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
+  Object.freeze({ name: 'unsplash_budget_sendung_schliessen',
     sourcePath: 'lib/travel-images/budget-datenbank.ts',
     sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
   Object.freeze({ name: 'unsplash_budget_sperren',
-    sourcePath: 'lib/travel-images/budget-datenbank.ts',
-    sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
-  Object.freeze({ name: 'unsplash_budget_darf_senden',
     sourcePath: 'lib/travel-images/budget-datenbank.ts',
     sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
 ])

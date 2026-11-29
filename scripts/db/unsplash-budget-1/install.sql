@@ -3,11 +3,15 @@
 -- späteren, ausdrücklichen PO-Go für DEVELOPMENT. Dieses Skript legt nur den
 -- Budget-Zähler an. Es ändert keine bestehende Tabelle, Funktion, Rolle oder Policy.
 --
+-- Eine Transaktion. Ein Fehler nimmt alles zurück. Kein Teilzustand.
+--
 -- Voraussetzung (vorpruefung.sql): die Rollen anon, authenticated und service_role
 -- existieren bereits. Dieses Paket legt sie nicht an und vergibt keine neuen Schlüssel.
 --
--- Inhalt des Zählers: Zeitstempel und eine Sperrfrist. Kein Schlüssel, kein Foto,
--- keine Reise, keine Person.
+-- Inhalt des Zählers: Zeitstempel, eine Sperrfrist und eine offene Sendung.
+-- Kein Schlüssel, kein Foto, keine Reise, keine Person.
+
+BEGIN;
 
 CREATE SCHEMA unsplash_budget_private;
 REVOKE ALL ON SCHEMA unsplash_budget_private FROM PUBLIC, anon, authenticated, service_role;
@@ -27,12 +31,21 @@ CREATE TABLE unsplash_budget_private.sperre (
   bis timestamptz NOT NULL CHECK (isfinite(bis))
 );
 COMMENT ON TABLE unsplash_budget_private.sperre IS
-  'Eine Zeile. bis ist die Datenbankzeit, bis zu der keine weitere Reservierung erlaubt ist. Eine kürzere Frist ersetzt eine längere nicht.';
+  'Eine Zeile. bis ist die Datenbankzeit, bis zu der keine weitere Freigabe erlaubt ist. Eine kürzere Frist ersetzt eine längere nicht.';
+
+CREATE TABLE unsplash_budget_private.sendung (
+  id smallint PRIMARY KEY CHECK (id = 1),
+  geoeffnet_um timestamptz NOT NULL CHECK (isfinite(geoeffnet_um))
+);
+COMMENT ON TABLE unsplash_budget_private.sendung IS
+  'Eine Zeile, solange eine Freigabe erteilt und die Anbieterantwort noch nicht sicher verarbeitet ist. Solange sie steht, gibt es keine weitere Freigabe. Sie läuft nicht von selbst ab.';
 
 ALTER TABLE unsplash_budget_private.aufrufe ENABLE ROW LEVEL SECURITY;
 ALTER TABLE unsplash_budget_private.aufrufe FORCE ROW LEVEL SECURITY;
 ALTER TABLE unsplash_budget_private.sperre ENABLE ROW LEVEL SECURITY;
 ALTER TABLE unsplash_budget_private.sperre FORCE ROW LEVEL SECURITY;
+ALTER TABLE unsplash_budget_private.sendung ENABLE ROW LEVEL SECURITY;
+ALTER TABLE unsplash_budget_private.sendung FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY unsplash_budget_aufrufe_nur_eigentuemer
   ON unsplash_budget_private.aufrufe
@@ -46,8 +59,15 @@ CREATE POLICY unsplash_budget_sperre_nur_eigentuemer
   USING (true)
   WITH CHECK (true);
 
+CREATE POLICY unsplash_budget_sendung_nur_eigentuemer
+  ON unsplash_budget_private.sendung
+  TO postgres
+  USING (true)
+  WITH CHECK (true);
+
 REVOKE ALL ON TABLE unsplash_budget_private.aufrufe FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON TABLE unsplash_budget_private.sperre FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE unsplash_budget_private.sendung FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE FUNCTION unsplash_budget_private.ist_dienst()
 RETURNS boolean
@@ -78,7 +98,7 @@ $$;
 
 REVOKE ALL ON FUNCTION unsplash_budget_private.ist_dienst() FROM PUBLIC, anon, authenticated, service_role;
 
--- Eine Sperre für Reservierung und Limitsperre, damit sie sich nicht überholen.
+-- Eine Sperre für Reservierung, Freigabe und Limitsperre, damit sie sich nicht überholen.
 -- 17012026, 1326 ist nur die Nummer dieser Sperre, kein Datum und kein Schlüssel.
 CREATE FUNCTION public.unsplash_budget_reservieren()
 RETURNS jsonb
@@ -106,6 +126,9 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'unsplash budget clock' USING ERRCODE = '55000';
   END IF;
+  IF EXISTS (SELECT 1 FROM unsplash_budget_private.sendung WHERE id = 1) THEN
+    RETURN jsonb_build_object('ok', false, 'retryAfterSec', 60);
+  END IF;
   SELECT bis INTO sperre_bis FROM unsplash_budget_private.sperre WHERE id = 1;
   IF sperre_bis IS NOT NULL AND sperre_bis > jetzt THEN
     RETURN jsonb_build_object(
@@ -125,6 +148,59 @@ BEGIN
     );
   END IF;
   INSERT INTO unsplash_budget_private.aufrufe (reserviert_um) VALUES (jetzt);
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+CREATE FUNCTION public.unsplash_budget_freigeben()
+RETURNS jsonb
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = pg_catalog
+SET statement_timeout = '2500ms'
+SET lock_timeout = '1500ms'
+AS $$
+DECLARE
+  jetzt timestamptz;
+  sperre_bis timestamptz;
+  anzahl integer;
+  aelteste timestamptz;
+BEGIN
+  IF NOT unsplash_budget_private.ist_dienst()
+    OR current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'unsplash budget unavailable' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(17012026, 1326);
+  jetzt := clock_timestamp();
+  IF EXISTS (
+    SELECT 1 FROM unsplash_budget_private.aufrufe WHERE reserviert_um > jetzt
+  ) THEN
+    RAISE EXCEPTION 'unsplash budget clock' USING ERRCODE = '55000';
+  END IF;
+  IF EXISTS (SELECT 1 FROM unsplash_budget_private.sendung WHERE id = 1) THEN
+    RETURN jsonb_build_object('ok', false, 'retryAfterSec', 60);
+  END IF;
+  SELECT bis INTO sperre_bis FROM unsplash_budget_private.sperre WHERE id = 1;
+  IF sperre_bis IS NOT NULL AND sperre_bis > jetzt THEN
+    RETURN jsonb_build_object(
+      'ok', false,
+      'retryAfterSec', greatest(1, ceil(extract(epoch FROM (sperre_bis - jetzt)))::integer)
+    );
+  END IF;
+  DELETE FROM unsplash_budget_private.aufrufe
+    WHERE reserviert_um <= jetzt - interval '60 minutes';
+  SELECT count(*)::integer, min(reserviert_um)
+    INTO anzahl, aelteste
+    FROM unsplash_budget_private.aufrufe;
+  IF anzahl >= 40 THEN
+    RETURN jsonb_build_object(
+      'ok', false,
+      'retryAfterSec', greatest(1, ceil(extract(epoch FROM (aelteste + interval '60 minutes' - jetzt)))::integer)
+    );
+  END IF;
+  INSERT INTO unsplash_budget_private.aufrufe (reserviert_um) VALUES (jetzt);
+  INSERT INTO unsplash_budget_private.sendung (id, geoeffnet_um) VALUES (1, jetzt);
   RETURN jsonb_build_object('ok', true);
 END;
 $$;
@@ -149,7 +225,8 @@ BEGIN
   END IF;
   -- Die Beratungssperre kommt vor der Prüfung der Frist. Eine ungültige Frist
   -- ändert die Zeile nicht (die Ausnahme nimmt die Transaktion zurück), hält
-  -- aber eine gleichzeitige Freigabe auf, bis das feststeht.
+  -- aber eine gleichzeitige Freigabe auf, bis das feststeht. Die offene Sendung
+  -- wird nur zusammen mit der erfolgreich geschriebenen Limitsperre entfernt.
   PERFORM pg_advisory_xact_lock(17012026, 1326);
   IF sekunden IS NULL OR sekunden < 1 OR sekunden > 86400 THEN
     RAISE EXCEPTION 'unsplash budget lock' USING ERRCODE = '22023';
@@ -159,6 +236,7 @@ BEGIN
   INSERT INTO unsplash_budget_private.sperre (id, bis) VALUES (1, ziel)
     ON CONFLICT (id) DO UPDATE
       SET bis = greatest(unsplash_budget_private.sperre.bis, EXCLUDED.bis);
+  DELETE FROM unsplash_budget_private.sendung WHERE id = 1;
   SELECT bis INTO stehend FROM unsplash_budget_private.sperre WHERE id = 1;
   RETURN jsonb_build_object('ok', true, 'bis', stehend);
 END;
@@ -183,6 +261,9 @@ BEGIN
   END IF;
   PERFORM pg_advisory_xact_lock(17012026, 1326);
   jetzt := clock_timestamp();
+  IF EXISTS (SELECT 1 FROM unsplash_budget_private.sendung WHERE id = 1) THEN
+    RETURN jsonb_build_object('ok', false, 'retryAfterSec', 60);
+  END IF;
   SELECT bis INTO sperre_bis FROM unsplash_budget_private.sperre WHERE id = 1;
   IF sperre_bis IS NOT NULL AND sperre_bis > jetzt THEN
     RETURN jsonb_build_object(
@@ -194,16 +275,46 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.unsplash_budget_sendung_schliessen()
+RETURNS jsonb
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = pg_catalog
+SET statement_timeout = '2500ms'
+SET lock_timeout = '1500ms'
+AS $$
+BEGIN
+  IF NOT unsplash_budget_private.ist_dienst()
+    OR current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'unsplash budget unavailable' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(17012026, 1326);
+  DELETE FROM unsplash_budget_private.sendung WHERE id = 1;
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.unsplash_budget_reservieren() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.unsplash_budget_freigeben() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.unsplash_budget_sperren(integer) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.unsplash_budget_darf_senden() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.unsplash_budget_sendung_schliessen() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.unsplash_budget_reservieren() TO service_role;
+GRANT EXECUTE ON FUNCTION public.unsplash_budget_freigeben() TO service_role;
 GRANT EXECUTE ON FUNCTION public.unsplash_budget_sperren(integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.unsplash_budget_darf_senden() TO service_role;
+GRANT EXECUTE ON FUNCTION public.unsplash_budget_sendung_schliessen() TO service_role;
 
 COMMENT ON FUNCTION public.unsplash_budget_reservieren() IS
-  'Atomare Reservierung eines Aufrufs an api.unsplash.com im rollenden 60-Minuten-Fenster, höchstens 40. Datenbankuhr. Keine Rückerstattung. Nur service_role.';
+  'Atomare Reservierung eines Aufrufs an api.unsplash.com im rollenden 60-Minuten-Fenster, höchstens 40. Eine offene Sendung zählt als Nein. Datenbankuhr. Keine Rückerstattung. Nur service_role.';
+COMMENT ON FUNCTION public.unsplash_budget_freigeben() IS
+  'Zählt einen Aufruf und lässt eine offene Sendung stehen. Solange sie steht, ist jede weitere Freigabe ein Nein. Nur service_role.';
 COMMENT ON FUNCTION public.unsplash_budget_sperren(integer) IS
-  'Setzt oder verlängert die gemeinsame Limitsperre. Eine kürzere Frist hebt eine längere nicht auf. Nur service_role.';
+  'Setzt oder verlängert die gemeinsame Limitsperre und entfernt die offene Sendung in derselben Transaktion. Eine kürzere Frist hebt eine längere nicht auf. Nur service_role.';
 COMMENT ON FUNCTION public.unsplash_budget_darf_senden() IS
-  'Letzte Prüfung vor dem Absenden. Dieselbe Beratungssperre wie Reservierung und Limitsperre. Zählt keinen Aufruf und erstattet keinen. Nur service_role.';
+  'Liest die offene Sendung und die Limitsperre. Zählt keinen Aufruf, öffnet keine Sendung und erstattet keinen. Nur service_role.';
+COMMENT ON FUNCTION public.unsplash_budget_sendung_schliessen() IS
+  'Entfernt die offene Sendung, nachdem eine Anbieterantwort sicher verarbeitet wurde und keine Limitsperre nötig ist. Nur service_role.';
+
+COMMIT;

@@ -12,15 +12,15 @@ const QUELLE = 'lib/travel-images/budget-datenbank.ts'
 
 test('das Budget-Paket ist nur vorbereitet und der Aufruf hängt an genau dieser Datei', () => {
   assert.deepEqual(UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS, [
-    { name: 'unsplash_budget_reservieren', sourcePath: QUELLE, sqlPath: `${PAKET}/install.sql` },
+    { name: 'unsplash_budget_freigeben', sourcePath: QUELLE, sqlPath: `${PAKET}/install.sql` },
+    { name: 'unsplash_budget_sendung_schliessen', sourcePath: QUELLE, sqlPath: `${PAKET}/install.sql` },
     { name: 'unsplash_budget_sperren', sourcePath: QUELLE, sqlPath: `${PAKET}/install.sql` },
-    { name: 'unsplash_budget_darf_senden', sourcePath: QUELLE, sqlPath: `${PAKET}/install.sql` },
   ])
   const { befunde, lokaleUnapplied } = pruefe()
   assert.deepEqual(befunde.filter((befund) => String(befund.name).startsWith('unsplash_budget_')), [])
   assert.deepEqual(
     lokaleUnapplied.filter((eintrag) => String(eintrag.name).startsWith('unsplash_budget_')).map((eintrag) => eintrag.name),
-    ['unsplash_budget_darf_senden', 'unsplash_budget_reservieren', 'unsplash_budget_sperren'],
+    ['unsplash_budget_freigeben', 'unsplash_budget_sendung_schliessen', 'unsplash_budget_sperren'],
   )
 
   const adapter = readFileSync(join(WURZEL, QUELLE), 'utf8')
@@ -34,5 +34,9 @@ test('das Budget-Paket ist nur vorbereitet und der Aufruf hängt an genau dieser
   assert.equal(/DROP\s+(SCHEMA|TABLE|FUNCTION)\b[^;]*\bCASCADE\b/i.test(rueckbau), false)
   assert.match(rueckbau, /DROP SCHEMA IF EXISTS unsplash_budget_private;/)
   assert.match(rueckbau, /unerwartete Abhängigkeit/)
+  assert.match(rueckbau, /^BEGIN;/m)
+  assert.match(rueckbau, /^COMMIT;/m)
+  assert.match(installation, /^BEGIN;/m)
+  assert.match(installation, /^COMMIT;/m)
   assert.equal(rueckbau.includes('DROP TABLE public.'), false)
 })

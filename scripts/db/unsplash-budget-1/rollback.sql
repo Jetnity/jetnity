@@ -1,7 +1,10 @@
 -- UNAPPLIED. Nimmt nur die bekannten Objekte dieses Pakets zurück.
+-- Eine Transaktion. Ein Fehler nimmt alles zurück. Kein Teilzustand.
 -- Bricht ab, bevor etwas gelöscht wird, wenn eine Sicht oder eine fremde Funktion
 -- davon abhängt. Abhaengigkeiten ausserhalb des Pakets werden nicht mitentfernt.
 -- Eine schon abgebrochene Ausführung lässt die Objekte stehen.
+
+BEGIN;
 
 DO $$
 DECLARE
@@ -35,8 +38,10 @@ BEGIN
     AND pn.nspname IS DISTINCT FROM 'unsplash_budget_private'
     AND p.proname NOT IN (
       'unsplash_budget_reservieren',
+      'unsplash_budget_freigeben',
       'unsplash_budget_sperren',
-      'unsplash_budget_darf_senden'
+      'unsplash_budget_darf_senden',
+      'unsplash_budget_sendung_schliessen'
     );
 
   IF fremd IS NOT NULL THEN
@@ -45,10 +50,15 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS public.unsplash_budget_sendung_schliessen();
+DROP FUNCTION IF EXISTS public.unsplash_budget_freigeben();
 DROP FUNCTION IF EXISTS public.unsplash_budget_darf_senden();
 DROP FUNCTION IF EXISTS public.unsplash_budget_reservieren();
 DROP FUNCTION IF EXISTS public.unsplash_budget_sperren(integer);
 DROP FUNCTION IF EXISTS unsplash_budget_private.ist_dienst();
+DROP TABLE IF EXISTS unsplash_budget_private.sendung;
 DROP TABLE IF EXISTS unsplash_budget_private.aufrufe;
 DROP TABLE IF EXISTS unsplash_budget_private.sperre;
 DROP SCHEMA IF EXISTS unsplash_budget_private;
+
+COMMIT;
