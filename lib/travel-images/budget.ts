@@ -10,7 +10,7 @@ import { providerOpsInMemoryCostGuard } from '@/lib/provider-ops'
 // Speicher findet kein Aufruf statt. Wo kein solcher Speicher angeschlossen ist, bleibt Unsplash aus und die Anzeige
 // zeigt das neutrale Jetnity-Motiv (fail-closed).
 //
-// Stand der Bestandsaufnahme (ADR-0257): Es gibt im Repository keinen bereits angewendeten, für diesen Zweck
+// Stand der Bestandsaufnahme (docs/UNSPLASH_ZULASSUNG_UND_ATTRIBUTION_2026-11-28.md, Abschnitt 5): Es gibt im Repository keinen bereits angewendeten, für diesen Zweck
 // zugelassenen gemeinsamen Speicher. Der Port der persistenten Kostenschranke (`lib/provider-ops/persistent-cost-guard.ts`)
 // ist ohne Laufzeit-Adapter, ihre Tabellen kennen keinen Unsplash-Bereich (CHECK auf acht andere Bereiche), die Migration ist
 // nicht auf Production angewendet und das Laufzeit-Gate steht hart auf «aus». Das ist die Lücke; sie ist offen gemeldet.
