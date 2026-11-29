@@ -23,6 +23,7 @@ export function normalizeOfficialHtml(html) {
   for (const [from, to] of named) s = s.split(from).join(to)
   s = s.replace(/&#x([0-9a-fA-F]{1,6});|&#([0-9]{1,7});/g, (_all, hex, dec) => decodeCodePoint(hex ? Number.parseInt(hex, 16) : Number.parseInt(dec, 10)))
   s = s.split('&amp;').join('&')
+  s = s.replace(/<h[1-6][^>]*>/gi, ' ¶ ')
   s = s.replace(/<[^>]+>/g, ' ')
   s = [...s].map(ch => {
     const cp = ch.codePointAt(0)
@@ -141,61 +142,118 @@ function result(rules, passages) {
   }
 }
 
-function rule(id, passage) {
-  return { id, status: passage ? 'PASS' : 'FAIL' }
+function plainSections(text, startLabel, endLabel) {
+  return findHeading(text, startLabel).map(at => {
+    const rest = text.slice(at)
+    const cut = rest.indexOf(endLabel, startLabel.length)
+    return rest.slice(0, cut < 0 ? rest.length : cut).trim()
+  })
+}
+
+function headingSections(text, startLabel, endLabels) {
+  const marker = `¶ ${startLabel}`
+  return findHeading(text, marker).map(at => {
+    let end = text.length
+    for (const label of endLabels) {
+      const rel = text.indexOf(`¶ ${label}`, at + marker.length)
+      if (rel >= 0) end = Math.min(end, rel)
+    }
+    return text.slice(at, end).trim()
+  })
+}
+
+function proposition(chunks, required, forbidden) {
+  const matches = []
+  for (const chunk of chunks) {
+    for (const sentence of splitSentences(chunk)) {
+      if (required.every(token => hasToken(sentence, token)) && forbidden.every(token => !sentence.includes(token))) {
+        matches.push(sentence)
+      }
+    }
+  }
+  if (matches.length > 1) return { state: 'ambiguous' }
+  if (matches.length === 1) return { state: 'hold', sentence: matches[0] }
+  return { state: 'fail' }
+}
+
+function pointText(chunk, start, end) {
+  const at = chunk.indexOf(start)
+  if (at < 0) return ''
+  const next = chunk.indexOf(end, at + start.length)
+  return chunk.slice(at, next < 0 ? chunk.length : next)
+}
+
+const IDENTITY_GAP = 'passage_identity_not_verified'
+
+function assessed(rules) {
+  const failure = rules.find(rule => rule.status === 'FAIL')
+  return {
+    gap: failure ? failure.id : IDENTITY_GAP,
+    legal: 'NOT_RUN',
+    passage: null,
+    passageSha256: null,
+    rules,
+  }
+}
+
+function holdRule(id, found) {
+  if (found.state === 'ambiguous') return { id: `${id}_ambiguous`, status: 'FAIL' }
+  return { id, status: found.state === 'hold' ? 'HOLD' : 'FAIL' }
 }
 
 export function evaluateEvidence(evidenceId, html) {
   const text = normalizeOfficialHtml(html)
   if (evidenceId === 'K5-01') {
-    const s2 = sentenceWith(paragraphChunks(text, 2), ['Wohnung', 'drei Tage'])
-    const s3 = sentenceWith(paragraphChunks(text, 3), ['Anmeldung', 'drei Tagen'])
-    const s4 = sentenceWith(paragraphChunks(text, 4), ['Abmeldung', 'drei Tagen'])
-    const section5 = paragraphChunks(text, 5)
-    const s5a = sentenceWith(section5, ['24 Stunden'])
-    const s5b = sentenceWith(section5, ['zwei Monate'])
-    const s5c = sentenceWith(section5, ['Familie'])
-    const s5d = sentenceWith(section5, ['Reisegruppe'])
-    const s10 = sentenceWith(paragraphChunks(text, 10), ['Gästeverzeichnis', 'sieben Jahre'])
     const rules = [
-      rule('k5_01_s2_three_day_exception', s2),
-      rule('k5_01_s3_registration_deadline', s3),
-      rule('k5_01_s4_deregistration_deadline', s4),
-      rule('k5_01_s5_lodging_24_hours', s5a),
-      rule('k5_01_s5_over_two_months', s5b),
-      rule('k5_01_s5_family', s5c),
-      rule('k5_01_s5_group', s5d),
-      rule('k5_01_s10_operator_register', s10),
+      holdRule('k5_01_s2_three_day_exception', proposition(paragraphChunks(text, 2), ['Wohnung', 'drei Tage', 'ausgenommen'], ['nicht ausgenommen'])),
+      holdRule('k5_01_s3_registration_deadline', proposition(paragraphChunks(text, 3), ['Anmeldung', 'binnen drei Tagen'], ['nicht binnen'])),
+      holdRule('k5_01_s4_deregistration_deadline', proposition(paragraphChunks(text, 4), ['Abmeldung', 'binnen drei Tagen'], ['nicht binnen'])),
+      holdRule('k5_01_s5_lodging_24_hours', proposition(paragraphChunks(text, 5), ['Beherbergungsgäste', '24 Stunden'], ['nicht binnen'])),
+      holdRule('k5_01_s5_over_two_months', proposition(paragraphChunks(text, 5), ['zwei Monate', 'zusätzlich'], ['nicht zusätzlich'])),
+      holdRule('k5_01_s5_family', proposition(paragraphChunks(text, 5), ['Familie', 'gemeinsam'], [])),
+      holdRule('k5_01_s5_group', proposition(paragraphChunks(text, 5), ['Reisegruppe', 'Sammelliste'], [])),
+      holdRule('k5_01_s10_operator_register', proposition(paragraphChunks(text, 10), ['Betreiber', 'Gästeverzeichnis', 'sieben Jahre'], [])),
     ]
-    return result(rules, [s2, s3, s4, s5a, s5b, s5c, s5d, s10])
+    return assessed(rules)
   }
   if (evidenceId === 'K5-02') {
-    const sentence = sentenceWith([text], ['gebührenfrei', 'Meldezettel', 'Unterschrift'])
-    return result([rule('k5_02_fee_free_registration_sentence', sentence)], [sentence])
+    const chunks = headingSections(text, 'Wohnsitzanmeldung', ['Gästeverzeichnis', 'Minderjährige'])
+    if (chunks.length === 0) return assessed([{ id: 'k5_02_section_absent', status: 'FAIL' }])
+    return assessed([holdRule('k5_02_fee_free_registration_sentence', proposition(chunks, ['gebührenfrei', 'Meldezettel', 'Unterschrift'], ['nicht gebührenfrei']))])
   }
   if (evidenceId === 'K5-03') {
-    const register = sentenceWith([text], ['Gästeverzeichnis'])
-    const localTax = sentenceWith([text], ['Ortstaxe'])
-    const tourismTax = sentenceWith([text], ['Fremdenverkehrsabgabe'])
-    const rules = [
-      rule('k5_03_guest_register_sentence', register),
-      rule('k5_03_ortstaxe_sentence', localTax),
-      rule('k5_03_fremdenverkehrsabgabe_sentence', tourismTax),
-    ]
-    return result(rules, [register, localTax, tourismTax])
+    const chunks = headingSections(text, 'Gästeverzeichnis', ['Minderjährige', 'Wohnsitzanmeldung'])
+    if (chunks.length === 0) return assessed([{ id: 'k5_03_section_absent', status: 'FAIL' }])
+    return assessed([
+      holdRule('k5_03_guest_register_duty', proposition(chunks, ['Gästeverzeichnis', 'führen'], [])),
+      holdRule('k5_03_ortstaxe_sentence', proposition(chunks, ['Ortstaxe', 'lokalem Recht'], ['keine Einreiseformulare'])),
+      holdRule('k5_03_fremdenverkehrsabgabe_sentence', proposition(chunks, ['Fremdenverkehrsabgabe', 'lokal'], ['keine Einreiseformulare'])),
+    ])
   }
   if (evidenceId === 'K6-01') {
-    const consent = consecutivePair(text, ['Reisedokument', 'gesetzlichen Vertreter', 'Zustimmung', 'empfohlen'])
-    return result([rule('k6_01_minor_consent_passage', consent)], [consent])
+    const chunks = headingSections(text, 'Minderjährige', ['Annex VII', 'Wohnsitzanmeldung'])
+    if (chunks.length === 0) return assessed([{ id: 'k6_01_section_absent', status: 'FAIL' }])
+    if (chunks.some(chunk => chunk.includes('nicht empfohlen') || chunk.includes('keine Zustimmung') || chunk.includes('gültig'))) {
+      return assessed([{ id: 'k6_01_consent_negated_or_wrong_topic', status: 'FAIL' }])
+    }
+    return assessed([holdRule('k6_01_minor_consent_passage', proposition(chunks, ['unter 18', 'eigenes Reisedokument', 'ohne gesetzlichen Vertreter', 'formlose Zustimmung', 'empfohlen'], []))])
   }
   if (evidenceId === 'K6-02') {
-    const annex = sliceUntil(text, 'Annex VII', ' Article ').find(chunk => ordered(chunk, ['6.1', '6.2', '6.3'])) ?? null
-    const article = sliceUntil(text, 'Article 32', ' Article 33').find(chunk => hasToken(chunk, 'internal borders') && hasToken(chunk, 'reintroduced')) ?? null
-    const rules = [
-      rule('k6_02_annex_vii_points_6_1_to_6_3', annex),
-      rule('k6_02_article_32_internal_borders', article),
-    ]
-    return result(rules, [annex, article])
+    const annexes = plainSections(text, 'Annex VII', ' Article ').filter(chunk => {
+      const one = pointText(chunk, '6.1', '6.2')
+      const two = pointText(chunk, '6.2', '6.3')
+      const three = pointText(chunk, '6.3', ' Article ')
+      return one.includes('accompanied') && one.includes('external') && two.includes('custody') && three.includes('unaccompanied')
+    })
+    const articles = plainSections(text, 'Article 32', ' Article 33').filter(chunk => {
+      const sentence = splitSentences(chunk).find(item => hasToken(item, 'internal borders') && hasToken(item, 'reintroduced') && hasToken(item, 'apply'))
+      return Boolean(sentence) && !chunk.includes('not reintroduced') && !chunk.includes('do not apply')
+    })
+    if (annexes.length > 1 || articles.length > 1) return assessed([{ id: 'k6_02_section_ambiguous', status: 'FAIL' }])
+    return assessed([
+      { id: 'k6_02_annex_vii_points_6_1_to_6_3', status: annexes.length === 1 ? 'HOLD' : 'FAIL' },
+      { id: 'k6_02_article_32_internal_borders', status: articles.length === 1 ? 'HOLD' : 'FAIL' },
+    ])
   }
-  return result([{ id: 'evidence_not_in_passage_contract', status: 'FAIL' }], [])
+  return assessed([{ id: 'evidence_not_in_passage_contract', status: 'FAIL' }])
 }

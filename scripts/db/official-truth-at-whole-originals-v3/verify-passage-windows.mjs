@@ -53,9 +53,8 @@ for (const pin of ORIGINALS) {
   }
   const verdict = evaluateEvidence(pin.id, html)
   for (const item of verdict.rules) {
-    if (item.status !== 'PASS') failed += 1
-    const digest = item.status === 'PASS' && verdict.passageSha256 ? ` sha256=${verdict.passageSha256} bytes=${Buffer.byteLength(verdict.passage ?? '', 'utf8')}` : ''
-    console.log(`${pin.id} ${item.id} ${item.status}${item.status === 'PASS' ? '' : ''}${digest && item.id === verdict.rules.find(rule => rule.status === 'PASS')?.id ? digest : ''}`)
+    if (item.status === 'FAIL') failed += 1
+    console.log(`${pin.id} ${item.id} ${item.status} legal=NOT_RUN`)
   }
 }
 console.log(`SUMMARY passage_fail=${failed} legal_pass=0 real_original_extraction=NOT_RUN`)

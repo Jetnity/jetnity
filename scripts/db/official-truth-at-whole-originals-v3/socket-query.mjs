@@ -29,7 +29,7 @@ function errorText(payload) {
     const code = String.fromCharCode(payload[index])
     const end = payload.indexOf(0, index + 1)
     if (end < 0) break
-    if (code === 'M') text = payload.subarray(index + 1, end).toString('utf8').split('\n')[0].slice(0, 200)
+    if (code === 'M') text = payload.subarray(index + 1, end).toString('utf8').split('\n')[0].slice(0, 200).match(/^[A-Z][A-Z0-9_]{2,80}/)?.[0] ?? 'QUERY_FAILED'
     index = end + 1
   }
   return text
@@ -45,6 +45,11 @@ function startup(user, database) {
 
 export function openLocalQuery({ socketDir, port, user, database }) {
   const socket = connect(join(socketDir, `.s.PGSQL.${port}`))
+  socket.setTimeout(15000)
+  socket.on('timeout', () => {
+    fail(new Error('QUERY_TIMEOUT'))
+    socket.destroy()
+  })
   let buffer = Buffer.alloc(0)
   /** @type {{ resolve: (msg: {type: number, payload: Buffer}) => void, reject: (error: Error) => void }[]} */
   const waiters = []
@@ -61,7 +66,12 @@ export function openLocalQuery({ socketDir, port, user, database }) {
   function pump() {
     while (waiters.length > 0 && buffer.length >= 5) {
       const length = buffer.readInt32BE(1)
-      if (length < 4 || buffer.length < 1 + length) return
+      if (length < 4 || length > 1000000) {
+        fail(new Error('FRAME_REJECTED'))
+        socket.destroy()
+        return
+      }
+      if (buffer.length < 1 + length) return
       const message = { type: buffer[0], payload: buffer.subarray(5, 1 + length) }
       buffer = buffer.subarray(1 + length)
       waiters.shift()?.resolve(message)
@@ -78,7 +88,8 @@ export function openLocalQuery({ socketDir, port, user, database }) {
       const message = await next()
       if (message.type === 0x5a) {
         if (failure) throw failure
-        return
+        if (message.payload[0] !== 0x49 && message.payload[0] !== 0x54) throw new Error('COMMIT_STATUS_UNKNOWN')
+        return message.payload[0]
       }
       if (message.type === 0x45) failure = new Error(errorText(message.payload))
       if (message.type === 0x52 && message.payload.readInt32BE(0) !== 0) failure = new Error('AUTH_REFUSED')
@@ -90,7 +101,7 @@ export function openLocalQuery({ socketDir, port, user, database }) {
       socket.write(startup(user, database))
       untilReady().then(resolve, reject)
     })
-    socket.once('error', reject)
+    socket.once('error', () => reject(new Error('SOCKET_FAILED')))
   })
 
   return {

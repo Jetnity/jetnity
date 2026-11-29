@@ -23,10 +23,23 @@ export const PINS = [
 
 export const EXPECTED_TARGET_ID = 'jetnity-official-truth-v3-postgres'
 export const PROBE_SQL = `SELECT official_v3_at_private.intake_batch_v3($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`
+const disposableSockets = new Set()
+
+// An environment label is not a server identity. Hosted intake stays stopped
+// until a trusted project binding exists outside the caller-supplied value.
+export function hostedTargetAllowed() {
+  return false
+}
+
+export function allowDisposableSocket(socketDir) {
+  disposableSockets.add(socketDir)
+}
 
 export function targetAllowed(target, env = process.env) {
   const targetId = env.OFFICIAL_TRUTH_V3_TARGET_ID
+  if (target?.purpose === 'hosted' || hostedTargetAllowed()) return false
   if (targetId !== EXPECTED_TARGET_ID) return false
+  if (!target || !disposableSockets.has(target.socketDir)) return false
   if (!target || target.user !== 'postgres' || target.database !== 'postgres' || target.port !== 5432) return false
   if (target.host || target.connectionString || target.password) return false
   if (typeof target.socketDir !== 'string' || !target.socketDir.startsWith('/') || target.socketDir.includes('..')) return false
