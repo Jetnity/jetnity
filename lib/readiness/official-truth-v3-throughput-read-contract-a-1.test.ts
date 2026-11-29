@@ -14,6 +14,8 @@ import {
 import {
   VISITOR_UNAVAILABLE_ANSWER, parseResearchReading, readThroughputVisitorContract, visitorContractStaysOff,
 } from '@/lib/readiness/official-truth-v3-throughput-read-contract-a-1/reader'
+import { evaluateEvidence, normalizeOfficialHtml } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
+import { EXPECTED_TARGET_ID, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
 const selectorPredecessor = {
@@ -79,7 +81,7 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(core.includes('k5_passage_incomplete'), false)
   const installContract = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8')
   const installCommit = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install-commit.sql', 'utf8')
-  assert.equal(installContract.includes('k5_passage_incomplete'), true)
+  assert.equal(installContract.includes('k5_01_s2_three_day_exception'), true)
   assert.equal(installContract.includes('7756026'), true)
   assert.equal(installContract.includes('5801920'), true)
   assert.equal(installContract.endsWith('ROLLBACK;\n'), true)
@@ -112,6 +114,20 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     assert.equal(unmounted.status, 0, unmounted.stderr)
     assert.match(unmounted.stdout, /NOT_RUN private_archive_not_mounted/)
   }
+  const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
+  assert.equal(encoded.includes('<nav>'), false)
+  assert.match(encoded, /§ 2 Wohnung für drei Tage/)
+  assert.equal(normalizeOfficialHtml('<script>drei Tage</script><p>§ 2 Wohnung drei Tage.</p>'), normalizeOfficialHtml('<p>§ 2 Wohnung drei Tage.</p>'))
+  assert.equal(evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten. Ein Reisedokument wird empfohlen.</p>').gap, 'k6_01_minor_consent_passage')
+  assert.equal(evaluateEvidence('K5-01', '<p>Wohnung.</p><p>drei Tage.</p><p>§ 2 Ende.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s2_three_day_exception')?.status, 'FAIL')
+  const consent = evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten. Ein Reisedokument wird empfohlen.</p><p>Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument. Reist ein Kind ohne gesetzlichen Vertreter, ist eine formlose Zustimmung empfohlen.</p>')
+  assert.equal(consent.gap, null)
+  const english = evaluateEvidence('K6-02', '<p>Annex VII 6.1 Minors. 6.2 Custody. 6.3 Unaccompanied.</p><p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions apply.</p><p>Article 33 End.</p>')
+  assert.equal(english.gap, null)
+  assert.equal((english.passage ?? '').includes('Binnengrenz'), false)
+  assert.equal(targetAllowed({ host: 'example.com', user: 'postgres', database: 'postgres', port: 5432, socketDir: '/tmp' }, { ...process.env, OFFICIAL_TRUTH_V3_TARGET_ID: EXPECTED_TARGET_ID }), false)
+  assert.equal(readFileSync('scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs', 'utf8').includes('writeFileSync'), false)
+  assert.equal(readFileSync('scripts/db/official-truth-at-whole-originals-v3/import-rollback.sql', 'utf8').includes('SET CONSTRAINTS ALL IMMEDIATE'), true)
   assert.equal(/\bAS window\(/.test(readback), false)
   assert.equal(/\bCREATE\s+(TABLE|FUNCTION|SCHEMA|VIEW|ROLE)\b/.test(readback), false)
   assert.equal(/\bINSERT\s+INTO\b/.test(readback), false)
@@ -227,7 +243,7 @@ function between(file: string, start: string, end: string | null): string {
 const pgBin = '/usr/lib/postgresql/17/bin'
 const hasPg17 = ['initdb', 'pg_ctl', 'postgres', 'psql'].every(name => existsSync(join(pgBin, name)))
 
-test('native PG17 reads the real AT original and fact tables without a second fact store', { skip: hasPg17 ? false : 'PostgreSQL 17 binaries are not installed' }, () => {
+test('native PG17 reads the real AT original and fact tables without a second fact store', { skip: hasPg17 ? false : 'PostgreSQL 17 binaries are not installed' }, async () => {
   assert.match(execFileSync(join(pgBin, 'postgres'), ['--version'], { encoding: 'utf8' }), /\b17\./)
   const clusterRoot = mkdtempSync(join(tmpdir(), 'ot-throughput-at-'))
   const data = join(clusterRoot, 'data')
@@ -491,8 +507,12 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.ok(execution)
     assert.ok(Number(execution?.[1]) < 5000)
     const preflight = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
-    assert.equal(preflight.status, 0, preflight.stderr)
-    assert.match(preflight.stdout, /OFFEN/)
+    assert.notEqual(preflight.status, 0)
+    assert.match(preflight.stderr, /PREFLIGHT_STOP bg1_alarm_not_catalog_guard/)
+    ok(`CREATE SCHEMA official_v3_guard_private; CREATE FUNCTION official_v3_guard_private.alarm_status_v1() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{"status":"current"}'::jsonb $$; CREATE OR REPLACE FUNCTION public.official_v3_guard_alarm_status_v1() RETURNS jsonb LANGUAGE sql AS $$ SELECT official_v3_guard_private.alarm_status_v1() $$;`)
+    const preflightAfterGuard = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.notEqual(preflightAfterGuard.status, 0)
+    assert.match(preflightAfterGuard.stderr, /PREFLIGHT_STOP dispatcher_capacity_pin_not_in_this_catalog/)
     const installSql = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').replace(/\nROLLBACK;\s*$/, '\nCOMMIT;\n')
     apply('v3-install.sql', installSql)
     assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
@@ -509,11 +529,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       'K4-03': 'synthetic k4 body not an entry health rule',
       'K4-04': 'synthetic k4 body not an entry health rule',
       'K4-06': 'synthetic k4 body not an entry health rule',
-      'K5-01': '§ 2 Wohnung für höchstens drei Tage ist in diesem Absatz ausgenommen. § 3 Anmeldung binnen drei Tagen nach Bezug. § 5 Beherbergungsgäste spätestens binnen 24 Stunden im Gästeverzeichnis; Aufenthalt über zwei Monate zusätzlich melden. Familienverbund und Reisegruppe stehen in diesem Abschnitt. § 10 Der Betreiber führt das Gästeverzeichnis und bewahrt es sieben Jahre auf.',
-      'K5-02': 'Das Anmeldeverfahren ist gebührenfrei. Eigener Meldezettel je Person mit Unterschrift.',
-      'K5-03': 'Gästeverzeichnis binnen der Frist. Die Ortstaxe oder Fremdenverkehrsabgabe richtet sich nach lokalem Recht.',
-      'K6-01': 'Kinder brauchen ein eigenes Reisedokument. Eine formlose Zustimmung ist bei Einreise ohne gesetzlichen Vertreter empfohlen.',
-      'K6-02': 'Anhang VII 6.1 6.2 6.3 Aussengrenzen. Artikel 32 vorübergehende Wiedereinführung von Kontrollen an den Binnengrenzen.',
+      'K5-01': '<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung: die Unterkunft für höchstens drei Tage ist ausgenommen.</p><p>§ 3 Die Anmeldung erfolgt binnen drei Tagen.</p><p>§ 4 Die Abmeldung erfolgt binnen drei Tagen.</p><p>§ 5 Beherbergungsgäste sind binnen 24 Stunden zu melden. Ein Aufenthalt über zwei Monate ist zusätzlich zu melden. Die Familie wird gemeinsam erfasst. Eine Reisegruppe braucht eine Sammelliste.</p><p>§ 10 Der Betreiber führt das Gästeverzeichnis und bewahrt es sieben Jahre auf.</p><p>§ 11 Ende.</p>',
+      'K5-02': '<p>Hinweis gebührenfrei ohne Formular.</p><p>Das Anmeldeverfahren ist gebührenfrei und verlangt einen eigenen Meldezettel je Person mit Unterschrift.</p>',
+      'K5-03': '<p>Das Gästeverzeichnis ist binnen der Frist zu führen.</p><p>Die Ortstaxe richtet sich nach lokalem Recht.</p><p>Die Fremdenverkehrsabgabe ist ebenfalls lokal und keine einheitliche Höhe.</p>',
+      'K6-01': '<p>Es wird empfohlen, den Reisepass noch gültig zu halten. Ein Reisedokument wird empfohlen.</p><p>Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument. Reist ein Kind ohne gesetzlichen Vertreter, ist eine formlose Zustimmung empfohlen.</p>',
+      'K6-02': '<p>Annex VII 6.1 Minors accompanied. 6.2 Care and custody. 6.3 Unaccompanied minors.</p><p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions apply.</p><p>Article 33 End.</p>',
     }
     const syntheticBytes: Record<string, number> = {
       'K4-01': 34105, 'K4-02': 47183, 'K4-03': 340857, 'K4-04': 73207, 'K4-06': 335916,
@@ -561,10 +581,23 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(substitution.status, 0, substitution.stderr)
     assert.match(ok(`SELECT pg_get_functiondef('official_v3_at_private.seal_batch_v3()'::regprocedure);`), /7756026/)
     assert.match(ok(`SELECT pg_get_functiondef('official_v3_at_private.manifest_seal_value_v3()'::regprocedure);`), /synthetic-manifest-not-the-work-archive/)
-    const intakeFile = join(clusterRoot, 'synthetic-intake.sql')
-    writeFileSync(intakeFile, `SELECT official_v3_at_private.intake_batch_v3('synthetic-batch-not-work', ${order.map(id => `decode('${padded[id].toString('hex')}', 'hex')`).join(', ')});\n`)
-    const intake = file(intakeFile)
-    assert.equal(intake.status, 0, intake.stderr)
+    const intakeEnv = { ...process.env, OFFICIAL_TRUTH_V3_TARGET_ID: EXPECTED_TARGET_ID, OFFICIAL_TRUTH_V3_IMPORT_COMMIT: 'po-go' }
+    const target = { socketDir: socket, port: 5432, user: 'postgres', database: 'postgres' }
+    const bodies = order.map(id => padded[id])
+    await runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target, mode: 'rollback', env: intakeEnv })
+    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
+    const broken = bodies.slice()
+    broken[0] = Buffer.from('wrong-synthetic-body')
+    await assert.rejects(runBoundIntake({ batchId: 'probe-batch-bad', bodies: broken, target, mode: 'rollback', env: intakeEnv }))
+    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
+    const jsNorm = normalizeOfficialHtml(syntheticText['K5-01'])
+    const sqlNorm = ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${syntheticText['K5-01']}$$);`)
+    assert.equal(sqlNorm, jsNorm)
+    const jsRules = evaluateEvidence('K6-01', syntheticText['K6-01'])
+    const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${syntheticText['K6-01']}$$, 'K6-01');`)) as { gap: string | null, passageSha256: string | null }
+    assert.equal(sqlRules.gap, jsRules.gap)
+    assert.equal(sqlRules.passageSha256, jsRules.passageSha256)
+    await runBoundIntake({ batchId: 'synthetic-batch-not-work', bodies, target, mode: 'commit', env: intakeEnv })
     assert.equal(ok(`SELECT count(*)::text || ':' || coalesce(sum(body_bytes),0)::text FROM official_v3_at_private.whole_originals_v3;`), '10:7756026')
     assert.equal(ok(`SELECT octet_length(original_body) FROM official_v3_at_private.whole_originals_v3 WHERE evidence_id = 'K6-02';`), '5801920')
     assert.equal(ok(`SELECT manifest_sha256 FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-manifest-not-the-work-archive')
@@ -579,8 +612,10 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(positive.k6.availability, 'available_research')
     assert.match(positive.k5.ruleText ?? '', /24 Stunden/)
     assert.match(positive.k5.ruleText ?? '', /sieben Jahre/)
-    assert.match(positive.k6.ruleText ?? '', /empfohlen/)
-    assert.match(positive.k6.ruleText ?? '', /Binnengrenz/)
+    assert.match(positive.k6.ruleText ?? '', /Zustimmung empfohlen/)
+    assert.match(positive.k6.ruleText ?? '', /internal borders/)
+    assert.match(positive.k6.ruleText ?? '', /reintroduced/)
+    assert.equal((positive.k6.ruleText ?? '').includes('Binnengrenz'), false)
     assert.equal(store('CH', '2026-11-17T14:03:34.493743Z', 'bg1_current', 'ch_fza_free_movement').k5.missing, 'k5_originals_not_in_authorized_read_path')
     assert.equal(store('DE', '2026-11-29T00:00:00Z', 'bg1_current', 'eu_free_movement').k5.missing, 'de_k5_scope_not_proven_from_ch_originals')
     assert.equal(store('AT', '2026-11-29T00:00:00Z', 'bg1_current', 'own_state').k6.missing, 'at_k6_not_inferred_from_ch_route')

@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, lstatSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
+import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import pg from 'pg'
 
-// Bytes stay in the private archive. This process prints no path, no body and no digest.
-const PINS = [
+// No original body is written to a file, argv, or a log line.
+// The command-line entry does not open a database. runBoundIntake is the
+// later, explicitly targeted path and refuses any host that is not a local socket.
+
+export const PINS = [
   { id: 'K4-01', bytes: 34105, sha256: '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330' },
   { id: 'K4-02', bytes: 47183, sha256: '11184e0881997d3666dba1127c8daf319451cf6122cdfe7f4a52654960f406ae' },
   { id: 'K4-03', bytes: 340857, sha256: '2805c5f9cd76b1515514e2927de0b010d952cc0f763c724c3b43737e359fefcd' },
@@ -18,10 +21,41 @@ const PINS = [
   { id: 'K6-02', bytes: 5801920, sha256: 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2' },
 ]
 
-const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
-if (!archive) {
-  console.log('NOT_RUN private_archive_not_mounted')
-  process.exit(0)
+export const EXPECTED_TARGET_ID = 'jetnity-official-truth-v3-postgres'
+export const PROBE_SQL = `SELECT official_v3_at_private.intake_batch_v3($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`
+
+export function targetAllowed(target, env = process.env) {
+  const targetId = env.OFFICIAL_TRUTH_V3_TARGET_ID
+  if (targetId !== EXPECTED_TARGET_ID) return false
+  if (!target || target.user !== 'postgres' || target.database !== 'postgres' || target.port !== 5432) return false
+  if (target.host || target.connectionString || target.password) return false
+  if (typeof target.socketDir !== 'string' || !target.socketDir.startsWith('/') || target.socketDir.includes('..')) return false
+  const info = lstatSync(target.socketDir)
+  return info.isDirectory() && !info.isSymbolicLink()
+}
+
+export async function runBoundIntake({ batchId, bodies, target, mode, env = process.env }) {
+  if (mode !== 'rollback' && mode !== 'commit') throw new Error('INTAKE_MODE_REFUSED')
+  if (mode === 'commit' && env.OFFICIAL_TRUTH_V3_IMPORT_COMMIT !== 'po-go') throw new Error('COMMIT_REFUSED')
+  if (!targetAllowed(target, env)) throw new Error('TARGET_REFUSED')
+  if (!Array.isArray(bodies) || bodies.length !== 10 || bodies.some(body => !Buffer.isBuffer(body))) throw new Error('INTAKE_BODIES_REFUSED')
+  const client = new pg.Client({ host: target.socketDir, port: target.port, user: target.user, database: target.database })
+  await client.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query("SET LOCAL lock_timeout = '2s'")
+    await client.query("SET LOCAL statement_timeout = '15s'")
+    await client.query(PROBE_SQL, [batchId, ...bodies])
+    await client.query('SET CONSTRAINTS ALL IMMEDIATE')
+    await client.query('SELECT official_v3_at_private.assert_sealed_batch_v3($1)', [batchId])
+    await client.query(mode === 'commit' ? 'COMMIT' : 'ROLLBACK')
+  } catch (error) {
+    try { await client.query('ROLLBACK') } catch { /* the transaction may already be closed */ }
+    const safe = new Error(String(error?.message ?? 'INTAKE_FAILED').split('\n')[0])
+    throw safe
+  } finally {
+    await client.end()
+  }
 }
 
 function filesIn(directory) {
@@ -36,38 +70,30 @@ function filesIn(directory) {
   return found
 }
 
-const byPin = new Map()
-for (const path of filesIn(archive)) {
-  const body = readFileSync(path)
-  byPin.set(`${body.length}:${createHash('sha256').update(body).digest('hex')}`, body)
-}
-const missing = PINS.filter(pin => !byPin.has(`${pin.bytes}:${pin.sha256}`))
-if (missing.length > 0) {
-  console.log(`HASH_MISMATCH missing=${missing.length}`)
-  process.exit(2)
-}
-const commit = process.argv.includes('--commit')
-if (commit && process.env.OFFICIAL_TRUTH_V3_IMPORT_COMMIT !== 'po-go') {
-  console.log('COMMIT_REFUSED po_go_not_set')
-  process.exit(2)
-}
-const socket = process.env.OFFICIAL_TRUTH_V3_SOCKET
-if (!socket) {
-  console.log('HASH_READY_NOT_EXECUTED')
-  process.exit(0)
-}
-const psql = process.env.OFFICIAL_TRUTH_V3_PSQL ?? 'psql'
-const argumentsSql = PINS.map(pin => `decode('${byPin.get(`${pin.bytes}:${pin.sha256}`).toString('hex')}', 'hex')`).join(', ')
-const directory = mkdtempSync(join(tmpdir(), 'ot-v3-intake-'))
-const script = join(directory, 'intake.sql')
-try {
-  writeFileSync(script, `BEGIN;\nSET LOCAL lock_timeout = '2s';\nSET LOCAL statement_timeout = '15s';\nSELECT official_v3_at_private.intake_batch_v3('work-batch-awaiting-go', ${argumentsSql});\n${commit ? 'COMMIT' : 'ROLLBACK'};\n`)
-  const result = spawnSync(psql, ['-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-f', script], { encoding: 'utf8' })
-  if (result.status !== 0) {
-    console.log(commit ? 'IMPORT_COMMIT_FAILED' : 'IMPORT_ROLLBACK_FAILED')
-    process.exit(result.status ?? 1)
+function main() {
+  const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
+  if (!archive) {
+    console.log('NOT_RUN private_archive_not_mounted')
+    return 0
   }
-  console.log(commit ? 'IMPORT_COMMIT_EXECUTED' : 'IMPORT_ROLLBACK_EXECUTED')
-} finally {
-  rmSync(directory, { recursive: true, force: true })
+  const byPin = new Map()
+  for (const path of filesIn(archive)) {
+    const body = readFileSync(path)
+    byPin.set(`${body.length}:${createHash('sha256').update(body).digest('hex')}`, true)
+  }
+  const missing = PINS.filter(pin => !byPin.has(`${pin.bytes}:${pin.sha256}`)).length
+  if (missing > 0) {
+    console.log(`HASH_MISMATCH missing=${missing}`)
+    return 2
+  }
+  if (process.argv.includes('--commit') && process.env.OFFICIAL_TRUTH_V3_IMPORT_COMMIT !== 'po-go') {
+    console.log('COMMIT_REFUSED po_go_not_set')
+    return 2
+  }
+  console.log('HASH_READY_NOT_EXECUTED')
+  return 0
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = main()
 }

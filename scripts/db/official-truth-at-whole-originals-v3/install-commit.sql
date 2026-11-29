@@ -311,41 +311,330 @@ END
 $dorevoke$;
 REVOKE ALL ON FUNCTION official_v3_at_private.revoke_sealed_evidence_v3(text, text, text) FROM PUBLIC, anon, authenticated, service_role;
 
-CREATE FUNCTION official_v3_at_private.passage_window_v3(p_text text, p_starts text[], p_needles text[], p_max integer)
-RETURNS text
-LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $window$
-DECLARE
-  start_at integer := 0;
-  start_token text;
-  norm text;
-  needle text;
-  at integer;
-  last_end integer := 0;
+CREATE FUNCTION official_v3_at_private.assert_sealed_batch_v3(p_batch_id text)
+RETURNS void
+LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $probe$
 BEGIN
-  IF p_text IS NULL THEN
-    RETURN NULL;
+  IF p_batch_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM official_v3_at_private.original_batch_seals_v3
+    WHERE batch_id = p_batch_id AND body_count = 10 AND total_bytes = 7756026
+  ) THEN
+    RAISE EXCEPTION 'PROBE_SEAL_ABSENT' USING ERRCODE = '23514';
   END IF;
-  FOREACH start_token IN ARRAY p_starts LOOP
-    start_at := position(start_token IN p_text);
-    EXIT WHEN start_at > 0;
-  END LOOP;
-  IF start_at = 0 THEN
-    RETURN NULL;
+  IF (SELECT count(*) FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = p_batch_id) <> 10
+     OR (SELECT coalesce(sum(body_bytes), 0) FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = p_batch_id) <> 7756026 THEN
+    RAISE EXCEPTION 'PROBE_BYTES_STOP' USING ERRCODE = '23514';
   END IF;
-  norm := btrim(replace(replace(replace(replace(replace(replace(
-    regexp_replace(regexp_replace(substring(p_text FROM start_at FOR p_max), '<[^>]+>', ' ', 'g'), '[[:space:]]+', ' ', 'g'),
-    '&uuml;', 'ü'), '&ouml;', 'ö'), '&auml;', 'ä'), '&Ouml;', 'Ö'), '&nbsp;', ' '), '&amp;', '&'));
-  FOREACH needle IN ARRAY p_needles LOOP
-    at := position(needle IN norm);
-    IF at = 0 THEN
-      RETURN NULL;
-    END IF;
-    last_end := greatest(last_end, at + char_length(needle) - 1);
-  END LOOP;
-  RETURN substring(norm FROM 1 FOR least(last_end + 40, char_length(norm)));
+  IF EXISTS (
+    SELECT 1 FROM official_v3_at_private.whole_originals_v3 w
+    JOIN official_v3_at_private.original_pins_v3 p ON p.evidence_id = w.evidence_id
+    WHERE w.batch_id = p_batch_id
+      AND (encode(pg_catalog.sha256(w.original_body), 'hex') IS DISTINCT FROM p.body_digest
+        OR w.body_bytes IS DISTINCT FROM p.body_bytes
+        OR w.provenance IS DISTINCT FROM p.provenance
+        OR w.official_url IS DISTINCT FROM p.official_url)
+  ) OR NOT official_v3_at_private.manifest_accepted_v3() THEN
+    RAISE EXCEPTION 'PROBE_DIGEST_STOP' USING ERRCODE = '23514';
+  END IF;
+  IF to_regclass('official_v3_at_private.whole_originals_v2') IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'at_whole_source_v2_complete') THEN
+    RAISE EXCEPTION 'PROBE_LEGACY_CONSTRAINT_CHANGED' USING ERRCODE = '23514';
+  END IF;
+  IF has_table_privilege('anon', 'official_v3_at_private.whole_originals_v3', 'SELECT')
+     OR has_table_privilege('service_role', 'official_v3_at_private.whole_originals_v3', 'SELECT') THEN
+    RAISE EXCEPTION 'PROBE_ACL_STOP' USING ERRCODE = '42501';
+  END IF;
 END
-$window$;
-REVOKE ALL ON FUNCTION official_v3_at_private.passage_window_v3(text, text[], text[], integer) FROM PUBLIC, anon, authenticated, service_role;
+$probe$;
+REVOKE ALL ON FUNCTION official_v3_at_private.assert_sealed_batch_v3(text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.normalize_official_html_v3(p_html text)
+RETURNS text
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $norm$
+DECLARE
+  s text := coalesce(p_html, '');
+  guard integer := 0;
+  matched text[];
+  entity text;
+  cp integer;
+  start_at integer;
+  repl text;
+BEGIN
+  s := regexp_replace(s, '<script[^>]*>.*?</script>', ' ', 'gin');
+  s := regexp_replace(s, '<style[^>]*>.*?</style>', ' ', 'gin');
+  s := regexp_replace(s, '<noscript[^>]*>.*?</noscript>', ' ', 'gin');
+  s := regexp_replace(s, '<nav[^>]*>.*?</nav>', ' ', 'gin');
+  s := regexp_replace(s, '<header[^>]*>.*?</header>', ' ', 'gin');
+  s := regexp_replace(s, '<footer[^>]*>.*?</footer>', ' ', 'gin');
+  s := replace(s, '&nbsp;', ' ');
+  s := replace(s, '&#160;', ' ');
+  s := replace(s, '&#x00a0;', ' ');
+  s := replace(s, '&#xa0;', ' ');
+  s := replace(s, '&#167;', '§');
+  s := replace(s, '&#x00a7;', '§');
+  s := replace(s, '&#xa7;', '§');
+  s := replace(s, '&uuml;', 'ü');
+  s := replace(s, '&ouml;', 'ö');
+  s := replace(s, '&auml;', 'ä');
+  s := replace(s, '&Uuml;', 'Ü');
+  s := replace(s, '&Ouml;', 'Ö');
+  s := replace(s, '&Auml;', 'Ä');
+  s := replace(s, '&ndash;', '–');
+  s := replace(s, '&mdash;', '—');
+  s := replace(s, '&#8211;', '–');
+  s := replace(s, '&#8212;', '—');
+  s := replace(s, '&quot;', '"');
+  s := replace(s, '&lt;', '<');
+  s := replace(s, '&gt;', '>');
+  WHILE s ~ '&#x[0-9A-Fa-f]{1,6};|&#[0-9]{1,7};' AND guard < 10000 LOOP
+    guard := guard + 1;
+    matched := regexp_match(s, '&#x([0-9A-Fa-f]{1,6});|&#([0-9]{1,7});');
+    entity := matched[1];
+    IF entity IS NOT NULL THEN
+      cp := 0;
+      FOR start_at IN 1..char_length(entity) LOOP
+        cp := cp * 16 + position(substring(lower(entity) FROM start_at FOR 1) IN '0123456789abcdef') - 1;
+      END LOOP;
+      start_at := position('&#x' || matched[1] || ';' IN s);
+      entity := '&#x' || matched[1] || ';';
+    ELSE
+      cp := matched[2]::integer;
+      start_at := position('&#' || matched[2] || ';' IN s);
+      entity := '&#' || matched[2] || ';';
+    END IF;
+    IF cp = 160 OR (cp BETWEEN 8192 AND 8203) OR cp IN (8239, 65279) THEN
+      repl := ' ';
+    ELSIF cp = 167 THEN
+      repl := '§';
+    ELSIF cp = 8211 THEN
+      repl := '–';
+    ELSIF cp = 8212 THEN
+      repl := '—';
+    ELSIF cp < 32 OR cp > 1114111 THEN
+      repl := ' ';
+    ELSE
+      repl := chr(cp);
+    END IF;
+    s := overlay(s placing repl from start_at for char_length(entity));
+  END LOOP;
+  s := replace(s, '&amp;', '&');
+  s := regexp_replace(s, '<[^>]+>', ' ', 'g');
+  s := replace(s, chr(160), ' ');
+  FOREACH repl IN ARRAY ARRAY[chr(8192), chr(8193), chr(8194), chr(8195), chr(8196), chr(8197), chr(8198), chr(8199), chr(8200), chr(8201), chr(8202), chr(8203), chr(8239), chr(65279)] LOOP
+    s := replace(s, repl, ' ');
+  END LOOP;
+  s := btrim(regexp_replace(s, '[ \t\r\n\f]+', ' ', 'g'));
+  s := regexp_replace(s, '§ *([0-9]+)', '§ \1', 'g');
+  RETURN btrim(regexp_replace(s, '[ \t\r\n\f]+', ' ', 'g'));
+END
+$norm$;
+REVOKE ALL ON FUNCTION official_v3_at_private.normalize_official_html_v3(text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.token_in_v3(p_text text, p_token text)
+RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $token$
+DECLARE rest text := coalesce(p_text, ''); rel integer; after text;
+BEGIN
+  LOOP
+    rel := position(p_token IN rest);
+    EXIT WHEN rel = 0;
+    after := substring(rest FROM rel + char_length(p_token) FOR 1);
+    IF after IS NULL OR after = '' OR after !~ '[0-9A-Za-zÄÖÜäöü]' THEN
+      RETURN true;
+    END IF;
+    rest := substring(rest FROM rel + char_length(p_token));
+  END LOOP;
+  RETURN false;
+END
+$token$;
+REVOKE ALL ON FUNCTION official_v3_at_private.token_in_v3(text, text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.split_sentences_v3(p_text text)
+RETURNS text[]
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $sentences$
+  SELECT coalesce(array_agg(sentence), ARRAY[]::text[])
+  FROM (
+    SELECT btrim(item) AS sentence
+    FROM unnest(regexp_split_to_array(coalesce(p_text, ''), '(?<=[.!?]) ')) AS item
+    WHERE btrim(item) <> ''
+  ) split;
+$sentences$;
+REVOKE ALL ON FUNCTION official_v3_at_private.split_sentences_v3(text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.paragraph_chunks_v3(p_text text, p_number integer)
+RETURNS text[]
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $chunks$
+DECLARE
+  label text := '§ ' || p_number::text;
+  work text := coalesce(p_text, '');
+  at integer;
+  rest text;
+  next_at integer;
+  out text[] := ARRAY[]::text[];
+  before text;
+  after text;
+BEGIN
+  LOOP
+    at := position(label IN work);
+    EXIT WHEN at = 0;
+    before := CASE WHEN at = 1 THEN ' ' ELSE substring(work FROM at - 1 FOR 1) END;
+    after := substring(work FROM at + char_length(label) FOR 1);
+    IF before = ' ' AND coalesce(after, ' ') !~ '[0-9A-Za-zÄÖÜäöü]' THEN
+      rest := substring(work FROM at);
+      next_at := regexp_instr(rest, '§ [0-9]', char_length(label) + 1, 1, 0);
+      out := out || btrim(CASE WHEN next_at = 0 THEN rest ELSE substring(rest FROM 1 FOR next_at - 1) END);
+    END IF;
+    work := substring(work FROM at + char_length(label));
+  END LOOP;
+  RETURN out;
+END
+$chunks$;
+REVOKE ALL ON FUNCTION official_v3_at_private.paragraph_chunks_v3(text, integer) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.sentence_with_v3(p_chunks text[], p_tokens text[])
+RETURNS text
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $sentence$
+DECLARE chunk text; sentence text; token text; ok boolean;
+BEGIN
+  FOREACH chunk IN ARRAY coalesce(p_chunks, ARRAY[]::text[]) LOOP
+    FOREACH sentence IN ARRAY official_v3_at_private.split_sentences_v3(chunk) LOOP
+      ok := true;
+      FOREACH token IN ARRAY p_tokens LOOP
+        ok := ok AND official_v3_at_private.token_in_v3(sentence, token);
+      END LOOP;
+      IF ok THEN
+        RETURN sentence;
+      END IF;
+    END LOOP;
+  END LOOP;
+  RETURN NULL;
+END
+$sentence$;
+REVOKE ALL ON FUNCTION official_v3_at_private.sentence_with_v3(text[], text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.passage_rules_v3(p_html text, p_evidence text)
+RETURNS jsonb
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $rules$
+DECLARE
+  text_norm text := official_v3_at_private.normalize_official_html_v3(p_html);
+  rules jsonb := '[]'::jsonb;
+  passages text[] := ARRAY[]::text[];
+  found text;
+  pair text;
+  sentences text[];
+  i integer;
+  annex text;
+  article text;
+  rest text;
+  cut integer;
+  at integer;
+  gap text;
+  passage text;
+BEGIN
+  IF p_evidence = 'K5-01' THEN
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s2_three_day_exception','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','drei Tagen']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s3_registration_deadline','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','drei Tagen']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s4_deregistration_deadline','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['24 Stunden']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s5_lodging_24_hours','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s5_over_two_months','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s5_family','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s5_group','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Gästeverzeichnis','sieben Jahre']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_01_s10_operator_register','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+  ELSIF p_evidence = 'K5-02' THEN
+    found := official_v3_at_private.sentence_with_v3(ARRAY[text_norm], ARRAY['gebührenfrei','Meldezettel','Unterschrift']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_02_fee_free_registration_sentence','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+  ELSIF p_evidence = 'K5-03' THEN
+    found := official_v3_at_private.sentence_with_v3(ARRAY[text_norm], ARRAY['Gästeverzeichnis']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_03_guest_register_sentence','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(ARRAY[text_norm], ARRAY['Ortstaxe']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_03_ortstaxe_sentence','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+    found := official_v3_at_private.sentence_with_v3(ARRAY[text_norm], ARRAY['Fremdenverkehrsabgabe']);
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k5_03_fremdenverkehrsabgabe_sentence','status',CASE WHEN found IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || found;
+  ELSIF p_evidence = 'K6-01' THEN
+    sentences := official_v3_at_private.split_sentences_v3(text_norm);
+    pair := NULL;
+    FOR i IN 1 .. coalesce(array_length(sentences, 1), 0) LOOP
+      pair := CASE WHEN i < array_length(sentences, 1) THEN sentences[i] || ' ' || sentences[i + 1] ELSE sentences[i] END;
+      IF official_v3_at_private.token_in_v3(pair, 'Reisedokument')
+         AND official_v3_at_private.token_in_v3(pair, 'gesetzlichen Vertreter')
+         AND official_v3_at_private.token_in_v3(pair, 'Zustimmung')
+         AND official_v3_at_private.token_in_v3(pair, 'empfohlen') THEN
+        EXIT;
+      END IF;
+      pair := NULL;
+    END LOOP;
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k6_01_minor_consent_passage','status',CASE WHEN pair IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || pair;
+  ELSIF p_evidence = 'K6-02' THEN
+    annex := NULL;
+    at := 1;
+    LOOP
+      at := position('Annex VII' IN substring(text_norm FROM at));
+      EXIT WHEN at = 0;
+      rest := substring(text_norm FROM at);
+      cut := position(' Article ' IN substring(rest FROM char_length('Annex VII') + 1));
+      found := btrim(CASE WHEN cut = 0 THEN rest ELSE substring(rest FROM 1 FOR char_length('Annex VII') + cut - 1) END);
+      IF position('6.1' IN found) > 0
+         AND position('6.2' IN found) > position('6.1' IN found)
+         AND position('6.3' IN found) > position('6.2' IN found) THEN
+        annex := found;
+        EXIT;
+      END IF;
+      at := at + char_length('Annex VII');
+    END LOOP;
+    article := NULL;
+    at := 1;
+    LOOP
+      at := position('Article 32' IN substring(text_norm FROM at));
+      EXIT WHEN at = 0;
+      rest := substring(text_norm FROM at);
+      cut := position(' Article 33' IN substring(rest FROM char_length('Article 32') + 1));
+      found := btrim(CASE WHEN cut = 0 THEN rest ELSE substring(rest FROM 1 FOR char_length('Article 32') + cut - 1) END);
+      IF official_v3_at_private.token_in_v3(found, 'internal borders')
+         AND official_v3_at_private.token_in_v3(found, 'reintroduced') THEN
+        article := found;
+        EXIT;
+      END IF;
+      at := at + char_length('Article 32');
+    END LOOP;
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k6_02_annex_vii_points_6_1_to_6_3','status',CASE WHEN annex IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    rules := rules || jsonb_build_array(jsonb_build_object('id','k6_02_article_32_internal_borders','status',CASE WHEN article IS NULL THEN 'FAIL' ELSE 'PASS' END));
+    passages := passages || annex || article;
+  ELSE
+    rules := jsonb_build_array(jsonb_build_object('id','evidence_not_in_passage_contract','status','FAIL'));
+  END IF;
+  SELECT value->>'id' INTO gap FROM jsonb_array_elements(rules) AS value WHERE value->>'status' = 'FAIL' LIMIT 1;
+  IF gap IS NULL THEN
+    SELECT string_agg(item, ' · ') INTO passage FROM unnest(passages) AS item WHERE item IS NOT NULL AND item <> '';
+  END IF;
+  RETURN jsonb_build_object(
+    'gap', gap,
+    'passage', passage,
+    'passageSha256', CASE WHEN passage IS NULL THEN NULL ELSE encode(pg_catalog.sha256(convert_to(passage, 'UTF8')), 'hex') END,
+    'rules', rules);
+END
+$rules$;
+REVOKE ALL ON FUNCTION official_v3_at_private.passage_rules_v3(text, text) FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE FUNCTION official_v3_at_private.k5_k6_from_store_v3(p_passport text, p_as_of timestamptz, p_guard text, p_regime text)
 RETURNS jsonb
@@ -376,6 +665,7 @@ DECLARE
   k6_support_at text;
   k5_slot jsonb;
   k6_slot jsonb;
+  rules jsonb;
   k5_missing text;
   k6_missing text;
 BEGIN
@@ -437,37 +727,20 @@ BEGIN
   IF k5_missing IS NULL THEN
     SELECT convert_from(original_body, 'UTF8') INTO k5_text
     FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-01';
-    k5_windows := '';
-    FOREACH w IN ARRAY ARRAY[
-      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 2','§2'], ARRAY['drei Tage'], 900),
-      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 3','§3'], ARRAY['drei Tagen'], 900),
-      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 5','§5'], ARRAY['24 Stunden','zwei Monate','Gästeverzeichnis','Familienverbund','Reisegruppe'], 2500),
-      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 10','§10'], ARRAY['Gästeverzeichnis','sieben Jahre'], 1200)
-    ] LOOP
-      IF w IS NULL THEN
+    SELECT convert_from(original_body, 'UTF8') INTO k6_portal
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-02';
+    SELECT convert_from(original_body, 'UTF8') INTO k6_sgk
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-03';
+    k5_windows := NULL;
+    FOREACH w IN ARRAY ARRAY['K5-01','K5-02','K5-03'] LOOP
+      rules := official_v3_at_private.passage_rules_v3(CASE w WHEN 'K5-01' THEN k5_text WHEN 'K5-02' THEN k6_portal ELSE k6_sgk END, w);
+      IF rules->>'gap' IS NOT NULL THEN
+        k5_missing := rules->>'gap';
         k5_windows := NULL;
         EXIT;
       END IF;
-      k5_windows := k5_windows || CASE WHEN k5_windows = '' THEN '' ELSE ' · ' END || w;
+      k5_windows := CASE WHEN k5_windows IS NULL THEN rules->>'passage' ELSE k5_windows || ' · ' || (rules->>'passage') END;
     END LOOP;
-    SELECT convert_from(original_body, 'UTF8') INTO w
-    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-02';
-    w := official_v3_at_private.passage_window_v3(w, ARRAY['gebührenfrei'], ARRAY['Meldezettel','Unterschrift'], 1500);
-    IF k5_windows IS NULL OR w IS NULL THEN
-      k5_missing := 'k5_passage_incomplete';
-      k5_windows := NULL;
-    ELSE
-      k5_windows := left(k5_windows || ' · ' || w, 1200);
-    END IF;
-    SELECT convert_from(original_body, 'UTF8') INTO w
-    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-03';
-    w := official_v3_at_private.passage_window_v3(w, ARRAY['Gästeverzeichnis'], ARRAY['Ortstaxe','Fremdenverkehrsabgabe'], 1500);
-    IF k5_missing IS NULL AND w IS NULL THEN
-      k5_missing := 'k5_passage_incomplete';
-      k5_windows := NULL;
-    ELSIF k5_missing IS NULL THEN
-      k5_windows := left(k5_windows || ' · ' || w, 1200);
-    END IF;
   END IF;
   IF k6_missing IS NULL THEN
     SELECT official_url = 'https://eur-lex.europa.eu/eli/reg/2016/399'
@@ -478,14 +751,19 @@ BEGIN
     FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K6-01';
     SELECT convert_from(original_body, 'UTF8') INTO k6_sgk
     FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K6-02';
-    k6_windows := official_v3_at_private.passage_window_v3(k6_portal, ARRAY['Reisedokument'], ARRAY['empfohlen'], 1800);
-    w := official_v3_at_private.passage_window_v3(k6_sgk, ARRAY['Anhang VII','Annex VII'], ARRAY['6.1','6.2','6.3'], 4000);
-    IF k6_url_ok IS DISTINCT FROM true OR k6_windows IS NULL OR w IS NULL
-       OR official_v3_at_private.passage_window_v3(k6_sgk, ARRAY['Artikel 32','Article 32'], ARRAY['Binnengrenz'], 1500) IS NULL THEN
-      k6_missing := 'k6_passage_incomplete';
-      k6_windows := NULL;
+    k6_windows := NULL;
+    IF k6_url_ok IS DISTINCT FROM true THEN
+      k6_missing := 'k6_eur_lex_url_rejected';
     ELSE
-      k6_windows := left(k6_windows || ' · ' || w || ' · ' || official_v3_at_private.passage_window_v3(k6_sgk, ARRAY['Artikel 32','Article 32'], ARRAY['Binnengrenz'], 1500), 1200);
+      FOREACH w IN ARRAY ARRAY['K6-01','K6-02'] LOOP
+        rules := official_v3_at_private.passage_rules_v3(CASE w WHEN 'K6-01' THEN k6_portal ELSE k6_sgk END, w);
+        IF rules->>'gap' IS NOT NULL THEN
+          k6_missing := rules->>'gap';
+          k6_windows := NULL;
+          EXIT;
+        END IF;
+        k6_windows := CASE WHEN k6_windows IS NULL THEN rules->>'passage' ELSE k6_windows || ' · ' || (rules->>'passage') END;
+      END LOOP;
     END IF;
   END IF;
   SELECT official_url, to_char(source_retrieved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
@@ -507,6 +785,7 @@ BEGIN
     'supportingSourceUrl', CASE WHEN k5_missing IS NULL THEN k5_support ELSE NULL END,
     'supportingRetrievedAt', CASE WHEN k5_missing IS NULL THEN k5_support_at ELSE NULL END,
     'guestRegisterSourceUrl', CASE WHEN k5_missing IS NULL THEN k5_tax ELSE NULL END,
+    'passageDigest', CASE WHEN k5_windows IS NULL THEN NULL ELSE encode(pg_catalog.sha256(convert_to(k5_windows, 'UTF8')), 'hex') END,
     'openScope', 'local_tax_rates_not_fully_evidenced',
     'regime', CASE WHEN k5_missing IS NULL THEN 'ch_fza_free_movement' ELSE NULL END);
   k6_slot := jsonb_build_object(
@@ -520,6 +799,7 @@ BEGIN
     'supportingRetrievedAt', CASE WHEN k6_missing IS NULL THEN k6_support_at ELSE NULL END,
     'openScope', 'internal_border_control_status_not_run',
     'notaryScope', 'notary_and_two_parent_duty_not_established',
+    'passageDigest', CASE WHEN k6_windows IS NULL THEN NULL ELSE encode(pg_catalog.sha256(convert_to(k6_windows, 'UTF8')), 'hex') END,
     'regime', CASE WHEN k6_missing IS NULL THEN 'ch_fza_free_movement' ELSE NULL END);
   RETURN jsonb_build_object('k5', k5_slot, 'k6', k6_slot, 'batchId', sealed);
 END

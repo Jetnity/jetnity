@@ -16,37 +16,25 @@ K6-02 is the only body allowed at 5'801'920 bytes. There is no global size incre
 
 `k5_k6_from_store_v3` is the only K5/K6 fact path. It reads the sealed batch, recomputes the digest, and accepts a slot only when the contiguous passage windows below are present. Revocation closes the slot that depends on that evidence, including a historical `as_of`, and does not close the other slot. K4 stays unavailable.
 
-## Passage windows Work retests on the private bytes
+## Passage rules
 
-Do not print the bodies. With the archive mounted only in the local process:
+`passage-contract.mjs` and `passage_rules_v3` normalize first: drop script, style, nav, header and footer, decode the listed entities, strip tags, then collapse whitespace and `§` numbering. A rule passes only inside its section, as one sentence or one consecutive sentence pair. A passport-validity recommendation does not satisfy K6-01. K6-02 uses the English Annex VII points 6.1–6.3 and Article 32 (`internal borders`, `reintroduced`). The matched sentences are kept whole. K4 has no passage contract and stays unavailable.
+
+Work retest, read-only, no database and no printed body:
 
 ```sh
 node scripts/db/official-truth-at-whole-originals-v3/verify-passage-windows.mjs
 ```
 
-Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the script prints `NOT_RUN private_archive_not_mounted`. A missing needle is fail-closed. The same windows are in `passage_window_v3`:
-
-| Evidence | Window must contain, in one stretch |
-| --- | --- |
-| K5-01 | `§ 2`/`§2` and `drei Tage` (900) |
-| K5-01 | `§ 3`/`§3` and `drei Tagen` (900) |
-| K5-01 | `§ 5`/`§5`, `24 Stunden`, `zwei Monate`, `Gästeverzeichnis`, `Familienverbund`, `Reisegruppe` (2500) |
-| K5-01 | `§ 10`/`§10`, `Gästeverzeichnis`, `sieben Jahre` (1200) |
-| K5-02 | `gebührenfrei`, `Meldezettel`, `Unterschrift` (1500) |
-| K5-03 | `Gästeverzeichnis`, `Ortstaxe`, `Fremdenverkehrsabgabe` (1500) |
-| K6-01 | `Reisedokument`, `empfohlen` (1800) |
-| K6-02 | `Anhang VII` or `Annex VII`, plus `6.1`, `6.2`, `6.3` (4000) |
-| K6-02 | `Artikel 32` or `Article 32`, plus `Binnengrenz` (1500) |
-
-K6-02 also requires the exact URL `https://eur-lex.europa.eu/eli/reg/2016/399`. Local tax rates, a current internal-border control status, and any notary or two-parent duty stay open. Real passage presence on the Work bytes is `NOT_RUN` until that command is run. The disposable PostgreSQL test uses clearly synthetic bodies of the same lengths and is not a legal pass.
+Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_not_mounted`. Each line is an evidence id, a section id, and PASS, FAIL or NOT_RUN, plus a passage digest when a section passes. `legal_pass=0` and `real_original_extraction=NOT_RUN` stay even if every technical line is PASS. The disposable test uses synthetic HTML of the pinned lengths. It is not a reading of the private originals.
 
 ## Order, still not executed
 
-1. `preflight.sql` — read only. Reports PG17, the current user, v2 present, v3 absent, the dispatcher, the guard, database size, and `hosted_billing_backup_wal_capacity = OFFEN`.
+1. `preflight.sql` — read only, 5 seconds. It raises `PREFLIGHT_STOP` unless PG17, the `postgres` role, a delegating BG1 function that returns `current`, the unchanged v2 constraint, forced RLS and immutability trigger, the absence of every v3 object, and the dispatcher capacity pin `1048576` are all present. A boolean row is not a pass.
 2. `install.sql` — CREATE only, then `ROLLBACK`.
 3. `install-commit.sql` — the same objects, ending in `COMMIT`. Separate go.
-4. `intake-client.mjs` — reads the private archive, checks the ten pins, and does not connect unless `OFFICIAL_TRUTH_V3_SOCKET` is set. `--commit` also requires `OFFICIAL_TRUTH_V3_IMPORT_COMMIT=po-go`. Without the archive it prints `NOT_RUN`.
-5. `import-rollback.sql` — empty rollback probe, no bodies in the file.
+4. `intake-client.mjs` — hash only. It prints `NOT_RUN` or `HASH_READY_NOT_EXECUTED` and does not open a database. `runBoundIntake` binds the ten bodies as bytea parameters, runs `SET CONSTRAINTS ALL IMMEDIATE`, calls `assert_sealed_batch_v3`, then rolls back or commits. It refuses a TCP host, a password, a symlink socket, and a target id other than `jetnity-official-truth-v3-postgres`. Commit also requires `OFFICIAL_TRUTH_V3_IMPORT_COMMIT=po-go`.
+5. `import-rollback.sql` — the same transaction text, with `$1`–`$10` and no bodies.
 6. `postcheck.sql` — read-only counts after install.
 7. `readback.sql` — before install, no v3 relation. `readback-after-install.sql` calls `read_at_v1`, the same adapter path.
 8. `revoke-batch.sql` — template, ends in `ROLLBACK`. A revocation names one sealed batch and one evidence id.
@@ -57,15 +45,20 @@ K6-02 also requires the exact URL `https://eur-lex.europa.eu/eli/reg/2016/399`. 
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `preflight.sql` | 1019 | `798e0c640fbcff6d9297fe963e1e1d7d65ba3da5d7fb75d0f8888496630b67bd` |
-| `install.sql` | 30949 | `204aba1107e051ea713a3753153aa97958b9aa8b4deb98555fb91ae3fcabc71b` |
-| `install-commit.sql` | 30986 | `8dddfcb8b0b7c563870a6f40ba4982fc9410db5b7ec8e59db6951b792bd914d7` |
+| `read-core.sql` | 24648 | `9634a3ad66dfc82ca8a1aed390d1b05a5a7266187e3dc4d0af48aa709499506d` |
+| `readback.sql` | 25450 | `fc28651854ef413828883cdd73e1a67dd23219670f93031435bde2a5d940549d` |
+| `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
+| `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
+| `preflight.sql` | 3063 | `61187049396babf43594c37680682c281ea8003277768ab6affe3181293cb28a` |
+| `install.sql` | 44945 | `727820fefee390b67d57a9e4b95f03b7f9b23935f979e46a0583aa418f9859cf` |
+| `install-commit.sql` | 44982 | `62500ee7f31673599ab45564732bf5527a62bd3510eb19850abc2c99a3efa8ce` |
 | `postcheck.sql` | 716 | `690eb98643427dd82d16b23e9d546d760ff94221c002753ac57b280449ef975c` |
-| `import-rollback.sql` | 368 | `6d5959e5f08632cb65f508c9f0492e859de7b9d1fe7ce21ee4ab8faa85a83fa8` |
+| `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `intake-client.mjs` | 3617 | `0555a0d2dd8b0f7242e8f86ea4c0708991f6b0f1361802acad939f4e372c87e6` |
-| `verify-passage-windows.mjs` | 3643 | `6dd984710868247b63307080a18105301bfd6655b0505746f88329306cad7571` |
+| `passage-contract.mjs` | 7464 | `adafc8f404e0d1b64004dd43b21cab5be1057346c8d65d83701b22778bc51674` |
+| `intake-client.mjs` | 4856 | `4eadf921d1533a468930856ec23655b6a86257f0cdc4a85807502037923d67ff` |
+| `verify-passage-windows.mjs` | 3077 | `539d62a9f0409b87bee7bddeae505533942d5846dbe09bedc11f5abbee2260c4` |
 
 ## Capacity and cost
 
