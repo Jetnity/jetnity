@@ -1,7 +1,5 @@
 import 'server-only'
 
-import { providerOpsInMemoryCostGuard } from '@/lib/provider-ops'
-
 // Gemeinsames Stundenbudget für jeden Aufruf von api.unsplash.com (Suche, «Download»-Meldung, Wiederholung).
 //
 // Das Demo-Limit des Anbieters (50 JSON-Aufrufe je Stunde) gilt je Zugangsschlüssel und Anwendung, nicht je Server-
@@ -10,10 +8,11 @@ import { providerOpsInMemoryCostGuard } from '@/lib/provider-ops'
 // Speicher findet kein Aufruf statt. Wo kein solcher Speicher angeschlossen ist, bleibt Unsplash aus und die Anzeige
 // zeigt das neutrale Jetnity-Motiv (fail-closed).
 //
-// Stand 29.11.2026 (PO-Entscheid Option A, ADR-0258): Der Adapter liegt in
-// `budget-datenbank.ts` und ruft `unsplash_budget_reservieren` / `unsplash_budget_sperren`.
-// Das SQL-Paket `scripts/db/unsplash-budget-1/` ist vorbereitet und auf keiner gehosteten
-// Datenbank angewendet. Bis zur Installation schlägt der Aufruf fehl und zählt als «nein».
+// Stand 29.11.2026 (PO-Entscheid Option A, ADR-0258, Korrektur ADR-0259): Der Adapter liegt in
+// `budget-datenbank.ts` und ruft `unsplash_budget_reservieren`, `unsplash_budget_darf_senden`
+// und `unsplash_budget_sperren`. Das SQL-Paket `scripts/db/unsplash-budget-1/` ist vorbereitet
+// und auf keiner gehosteten Datenbank angewendet. Bis zur Installation schlägt der Aufruf fehl
+// und zählt als «nein». Ein Zähler im Prozess gibt es nicht, auch nicht in `next dev`.
 
 /** Demo-Zugang laut API-Dokumentation: 50 JSON-Aufrufe je Stunde. Bilddateien (images.unsplash.com) zählen nicht. */
 export const UNSPLASH_LIMIT_JE_STUNDE = 50
@@ -30,20 +29,25 @@ export type BudgetUrteil = { ok: true } | { ok: false; retryAfterSec: number }
  */
 export type GemeinsamesBudget = Readonly<{
   reservieren(): Promise<BudgetUrteil>
+  /**
+   * Letzte Prüfung unmittelbar vor dem Absenden. Zählt keinen weiteren Aufruf.
+   * Fehlt sie, gilt das als «nein»: ein Speicher ohne diese Prüfung gibt keine Anfrage frei.
+   */
+  darfSenden?(): Promise<BudgetUrteil>
   /** Optional: Der Anbieter hat das Limit gemeldet (403, 429 oder fast aufgebraucht); alle Instanzen sollen pausieren. */
   anbieterLimit?(sekunden: number): Promise<void>
 }>
 
 const FEHLT: BudgetUrteil = { ok: false, retryAfterSec: 60 }
 const PORT_ZEITLIMIT_MS = 2000
-const STUNDE_MS = 60 * 60 * 1000
-const TAG_MS = 24 * STUNDE_MS
+const TAG_MS = 24 * 60 * 60 * 1000
+const SPERRE_VERSUCHE = 3
 
 // Der Anschluss hängt an `globalThis` (wie der übrige Zustand): Next.js lädt Seiten und Route-Handler als getrennte
 // Einstiege, und alle müssen denselben Port sehen.
 const PORT_SCHLUESSEL = Symbol.for('jetnity.travel-images.unsplash.budget')
 
-type PortHalter = { port?: GemeinsamesBudget }
+type PortHalter = { port?: GemeinsamesBudget; geschlossen?: boolean }
 
 function halter(): PortHalter {
   const g = globalThis as unknown as Record<symbol, PortHalter | undefined>
@@ -51,12 +55,15 @@ function halter(): PortHalter {
 }
 
 /**
- * Schliesst einen gemeinsamen Speicher an (oder mit `null` wieder ab). Aufrufer ist ein künftiger Laufzeit-Adapter beim
- * Start des Servers; ohne ihn bleibt Unsplash ausser in der lokalen Entwicklung aus. Tests schliessen einen Doppelgänger an.
+ * Schliesst einen gemeinsamen Speicher an (oder mit `null` wieder ab). Ohne ihn bleibt Unsplash aus,
+ * auch lokal und in Preview. Tests schliessen einen Doppelgänger an. Ein neuer Anschluss hebt eine
+ * zuvor festgehaltene Sperre dieser Prozesskopie auf; der Speicher selbst bleibt, wie er ist.
  */
 export function budgetAnschliessen(port: GemeinsamesBudget | null): void {
-  if (port) halter().port = port
-  else delete halter().port
+  const stand = halter()
+  stand.geschlossen = false
+  if (port) stand.port = port
+  else delete stand.port
 }
 
 /** Ob ein gemeinsamer Speicher angeschlossen ist. Sagt nichts darüber, ob er erreichbar ist. */
@@ -64,30 +71,22 @@ export function budgetIstAngeschlossen(): boolean {
   return Boolean(halter().port)
 }
 
-export type BudgetQuelle = 'gemeinsam' | 'lokal'
+export type BudgetQuelle = 'gemeinsam'
 
 /**
- * Ein angeschlossener gemeinsamer Speicher, sonst nur in der lokalen Entwicklung (`next dev`, ein Prozess, ein
- * Entwickler) ein Zähler im Prozess. Der lokale Zähler ist kein Nachweis für Preview oder Production und wird nirgends
- * als globales Budget ausgegeben. Alles andere: `null`, also kein Aufruf.
+ * Ein angeschlossener gemeinsamer Speicher, sonst `null` und kein Aufruf.
+ * `umgebung` bleibt im Vertrag, damit Aufrufer nicht raten: sie ändert die Quelle nicht.
+ * Ein Zähler im Prozess ist kein Ersatz, auch nicht bei `NODE_ENV=development`.
  */
 export function budgetQuelle(umgebung: Readonly<Record<string, string | undefined>>): BudgetQuelle | null {
+  void umgebung
   if (halter().port) return 'gemeinsam'
-  return umgebung.NODE_ENV === 'development' ? 'lokal' : null
+  return null
 }
 
-/** Zähler im Prozess für die lokale Entwicklung: dieselben 40 je Stunde, aber nur für diesen einen Prozess. */
-export function lokalesBudgetErzeugen(): GemeinsamesBudget & { leeren(): void } {
-  const zaehler = providerOpsInMemoryCostGuard({
-    fensterMs: STUNDE_MS,
-    anfragenJeFenster: UNSPLASH_GESAMTBUDGET_JE_STUNDE,
-    tagMs: TAG_MS,
-    anfragenJeTag: 10 * UNSPLASH_GESAMTBUDGET_JE_STUNDE,
-  })
-  return {
-    reservieren: () => zaehler.erlaubt('unsplash:api', () => Date.now()),
-    leeren: () => zaehler.leeren(),
-  }
+/** Hält jede weitere Reservierung und Freigabe in dieser Prozesskopie zu. Hebt keine gespeicherte Sperre auf. */
+export function budgetSperreHalten(): void {
+  halter().geschlossen = true
 }
 
 function urteilLesen(wert: unknown): BudgetUrteil {
@@ -114,12 +113,12 @@ async function mitZeitlimit<T>(arbeit: Promise<T>): Promise<T> {
 }
 
 /**
- * Reserviert genau einen Aufruf. Fehlender Speicher, Ausnahme, Zeitüberschreitung und jede unlesbare Antwort ergeben «nein»:
- * wer nicht zählen kann, ruft nicht auf.
+ * Reserviert genau einen Aufruf. Fehlender Speicher, festgehaltene Sperre, Ausnahme, Zeitüberschreitung
+ * und jede unlesbare Antwort ergeben «nein»: wer nicht zählen kann, ruft nicht auf.
  */
-export async function budgetReservieren(lokal: GemeinsamesBudget, umgebung: Readonly<Record<string, string | undefined>>): Promise<BudgetUrteil> {
-  const quelle = budgetQuelle(umgebung)
-  const port = quelle === 'gemeinsam' ? halter().port : quelle === 'lokal' ? lokal : undefined
+export async function budgetReservieren(umgebung: Readonly<Record<string, string | undefined>>): Promise<BudgetUrteil> {
+  if (halter().geschlossen || budgetQuelle(umgebung) !== 'gemeinsam') return FEHLT
+  const port = halter().port
   if (!port) return FEHLT
   try {
     return urteilLesen(await mitZeitlimit(port.reservieren()))
@@ -129,17 +128,42 @@ export async function budgetReservieren(lokal: GemeinsamesBudget, umgebung: Read
 }
 
 /**
- * Meldet ein Limit des Anbieters an den gemeinsamen Speicher und wartet auf das Schreiben.
- * `false`, wenn kein Speicher hängt, die Sperre nicht ankommt oder die Antwort ausbleibt.
- * Der Aufruf wirft nie und öffnet nichts: eine fehlgeschlagene Sperre hebt keine Pause auf.
+ * Letzte Prüfung vor dem Absenden, unter derselben Sperre wie die Reservierung.
+ * `false`, wenn die Sperre dieser Prozesskopie hält, der Speicher keine Prüfung anbietet,
+ * eine Limitsperre gilt, die Antwort ausbleibt oder unlesbar ist. Eine bereits gezählte
+ * Reservierung wird dabei nicht erstattet. Eine schon abgesendete Anfrage kann nicht zurückgeholt werden.
  */
-export async function budgetAnbieterLimit(sekunden: number): Promise<boolean> {
+export async function budgetDarfSenden(): Promise<boolean> {
+  if (halter().geschlossen) return false
   const port = halter().port
-  if (!port?.anbieterLimit) return false
+  if (!port?.darfSenden) return false
   try {
-    await mitZeitlimit(port.anbieterLimit(Math.max(1, Math.ceil(sekunden))))
-    return true
+    return urteilLesen(await mitZeitlimit(port.darfSenden())).ok
   } catch {
     return false
   }
+}
+
+/**
+ * Meldet ein Limit des Anbieters an den gemeinsamen Speicher und wartet auf das Schreiben.
+ * Zuerst hält diese Prozesskopie jede weitere Anfrage an. Nur ein erfolgreiches Schreiben hebt das wieder auf;
+ * die Limitsperre im Speicher bleibt dann in Kraft. `false`, wenn kein Speicher hängt, die Sperre nach
+ * wiederholtem Versuch nicht ankommt oder die Antwort ausbleibt. Der Aufruf wirft nie und öffnet nichts.
+ */
+export async function budgetAnbieterLimit(sekunden: number): Promise<boolean> {
+  const stand = halter()
+  stand.geschlossen = true
+  const port = stand.port
+  if (!port?.anbieterLimit) return false
+  const frist = Math.max(1, Math.ceil(sekunden))
+  for (let versuch = 0; versuch < SPERRE_VERSUCHE; versuch += 1) {
+    try {
+      await mitZeitlimit(port.anbieterLimit(frist))
+      stand.geschlossen = false
+      return true
+    } catch {
+      // Nächster Versuch. Die Prozesskopie bleibt zu, bis ein Schreiben gelingt.
+    }
+  }
+  return false
 }

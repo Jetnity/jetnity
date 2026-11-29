@@ -48,6 +48,13 @@ export function gemeinsamesBudgetDoppelgaenger(
       if (verzoegerung > 0) await new Promise((fertig) => setTimeout(fertig, verzoegerung))
       return urteil
     },
+    async darfSenden() {
+      const jetzt = uhr()
+      if (gesperrtBis > jetzt) {
+        return { ok: false as const, retryAfterSec: Math.max(1, Math.ceil((gesperrtBis - jetzt) / 1000)) }
+      }
+      return { ok: true as const }
+    },
     async anbieterLimit(sekunden) {
       anbieterLimits.push(sekunden)
       gesperrtBis = Math.max(gesperrtBis, uhr() + sekunden * 1000)

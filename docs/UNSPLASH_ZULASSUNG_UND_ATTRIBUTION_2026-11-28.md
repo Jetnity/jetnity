@@ -71,13 +71,13 @@ Geprüft wurde, ob ein **bereits vorhandener, genehmigter** Mechanismus ein inst
 | Persistente Kostenschranke aus S6-A | Nur Port und Typen; nicht angewandt; die Domänenprüfung der Tabelle schliesst Unsplash aus; das Gate ist hart aus. | nein |
 | `modell_kontingent_beanspruchen` | Prüfung `funktion in ('reisevorschlag')`; hätte eine Schemaänderung gebraucht. | nein |
 | `reisewetter_reservieren_v1` | Lokal und nicht angewandt. | nein |
-| Zähler im Prozess | Je Instanz, nicht global. | **nur lokal in `development`**, nie als PASS |
+| Zähler im Prozess | Je Instanz, nicht global. | **entfernt** (ADR-0259), nie als PASS |
 
-Darum gilt: Ohne einen registrierten gemeinsamen Speicher (`GemeinsamesBudget`, Port in `lib/travel-images/budget.ts`) erlaubt Jetnity **keine einzige** Anfrage an Unsplash (fail-closed, Grund `ohne-gemeinsames-budget`). Ein prozesslokaler Zähler ist nur in `next dev` zulässig und ist kein globaler Nachweis.
+Darum gilt: Ohne einen registrierten gemeinsamen Speicher (`GemeinsamesBudget`, Port in `lib/travel-images/budget.ts`) erlaubt Jetnity **keine einzige** Anfrage an Unsplash (fail-closed, Grund `ohne-gemeinsames-budget`), auch nicht lokal und nicht in Preview. Ein prozesslokaler Zähler ist nicht zulässig (ADR-0259).
 
 **Entscheid 29.11.2026 (Product Owner, Draft #1326, ADR-0258): Option A ist freigegeben, Optionen B, C, D und E sind abgelehnt.** Freigegeben sind der Code, das SQL, der Rollback und die Prüfung in einer isolierten lokalen Datenbank. Die Anwendung auf eine gehostete Datenbank, auch DEVELOPMENT, ist nicht freigegeben.
 
-Umgesetzt und nicht angewendet: `scripts/db/unsplash-budget-1/` (Installationsreihenfolge, Rechte, RLS nur für die neuen Objekte, Rollback, Vor- und Nachprüfung, SHA-256 in `checksums.sha256`). Der Zähler ist ein rollendes 60-Minuten-Fenster, höchstens 40 Aufrufe, Datenbankuhr, keine Rückerstattung, eine gemeinsame Sperre, die eine kürzere Frist nicht verkürzt. `lib/travel-images/budget-datenbank.ts` benutzt den bestehenden Dienst-Schlüssel und die bestehende Projekt-URL. Production schliesst ihn nicht an. Solange das Paket nicht installiert ist, schlägt der Aufruf fehl und es erscheint das neutrale Motiv. Keine neue Umgebungsvariable, keine neuen Kosten, kein Fotospeicher.
+Umgesetzt und nicht angewendet: `scripts/db/unsplash-budget-1/` (Installationsreihenfolge, Rechte, RLS nur für die neuen Objekte, Rollback ohne `CASCADE`, Vor- und Nachprüfung, SHA-256 in `checksums.sha256`). Der Zähler ist ein rollendes 60-Minuten-Fenster, höchstens 40 Aufrufe, Datenbankuhr, keine Rückerstattung, eine gemeinsame Sperre, die eine kürzere Frist nicht verkürzt. Unmittelbar vor dem Absenden prüft `unsplash_budget_darf_senden` dieselbe Sperre. `lib/travel-images/budget-datenbank.ts` benutzt den bestehenden Dienst-Schlüssel und die bestehende Projekt-URL und schliesst nur bei `VERCEL_ENV=development` an. Production, Preview und `next dev` schliessen ihn nicht an. Solange das Paket nicht installiert ist, schlägt der Aufruf fehl und es erscheint das neutrale Motiv. Keine neue Umgebungsvariable, keine neuen Kosten, kein Fotospeicher. Die Korrektur vom 29.11.2026 (ADR-0259) ist im selben Draft; die Installation wartet weiter auf ein ausdrückliches PO-Go.
 
 - **A.** Freigegeben und vorbereitet, nicht angewendet.
 - **B.** Abgelehnt.

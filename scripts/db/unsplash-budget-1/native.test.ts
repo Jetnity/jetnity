@@ -12,7 +12,7 @@ import { Client, type QueryResult } from 'pg'
 // kein Migrationslauf. Die Prüfsummen stehen in checksums.sha256.
 
 const PAKET = dirname(fileURLToPath(import.meta.url))
-const BIN = '/usr/lib/postgresql/16/bin'
+const BIN = '/usr/lib/postgresql/17/bin'
 const DATEIEN = ['install.sql', 'rollback.sql', 'vorpruefung.sql', 'nachpruefung.sql'] as const
 
 type Urteil = { ok: boolean; retryAfterSec?: number }
@@ -98,11 +98,17 @@ before(async () => {
     }
   }
   admin = await verbinden()
+  const version = await admin.query<{ server_version_num: string }>('SHOW server_version_num')
+  const nummer = Number(version.rows[0]?.server_version_num)
+  if (!(nummer >= 170000 && nummer < 180000)) {
+    throw new Error(`PostgreSQL 17 erforderlich, gelesen ${nummer} aus ${BIN}`)
+  }
   await admin.query(`
     CREATE ROLE anon NOLOGIN;
     CREATE ROLE authenticated NOLOGIN;
-    CREATE ROLE service_role NOLOGIN;
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
     CREATE ROLE unsplash_probe LOGIN;
+    ALTER ROLE postgres BYPASSRLS;
     CREATE TABLE public.bestand_marker (id integer PRIMARY KEY);
     INSERT INTO public.bestand_marker VALUES (7);
   `)
@@ -332,6 +338,7 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
   const probe = await verbinden('unsplash_probe')
   try {
     await assert.rejects(() => probe.query('SELECT public.unsplash_budget_reservieren()'), /permission denied/i)
+    await assert.rejects(() => probe.query('SELECT public.unsplash_budget_darf_senden()'), /permission denied/i)
     await assert.rejects(() => probe.query('SELECT * FROM unsplash_budget_private.aufrufe'), /permission denied/i)
     await admin.query('GRANT EXECUTE ON FUNCTION public.unsplash_budget_reservieren() TO unsplash_probe')
     await probe.query("SELECT set_config('request.jwt.claim.role', 'authenticated', false)")
@@ -340,9 +347,27 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
     await admin.query('REVOKE EXECUTE ON FUNCTION public.unsplash_budget_reservieren() FROM unsplash_probe')
     await probe.end()
   }
+  const umgehung = await admin.query(`
+    SELECT rolname, rolbypassrls, rolsuper
+    FROM pg_roles
+    WHERE rolname IN ('postgres', 'service_role')
+    ORDER BY rolname
+  `)
+  assert.deepEqual(umgehung.rows, [
+    { rolname: 'postgres', rolbypassrls: true, rolsuper: true },
+    { rolname: 'service_role', rolbypassrls: true, rolsuper: false },
+  ])
   await admin.query('SET ROLE service_role')
   try {
-    await assert.rejects(() => admin.query('SELECT * FROM unsplash_budget_private.aufrufe'), /permission denied/i)
+    await assert.rejects(
+      () => admin.query('SELECT * FROM unsplash_budget_private.aufrufe'),
+      /permission denied/i,
+      'BYPASSRLS ersetzt kein Tabellenrecht',
+    )
+    await assert.rejects(
+      () => admin.query('SELECT * FROM unsplash_budget_private.sperre'),
+      /permission denied/i,
+    )
   } finally {
     await admin.query('RESET ROLE')
   }
@@ -355,4 +380,67 @@ fall('B11 Besucher, anon und authenticated kommen nicht an den Zähler', async (
     spalten.rows.map((zeile) => zeile.column_name).sort(),
     ['aufruf_id', 'bis', 'id', 'reserviert_um'],
   )
+})
+
+fall('B16 die Freigabe vor dem Absenden sieht eine neue Sperre und zählt nicht noch einmal', async () => {
+  await leeren()
+  const a = await dienst()
+  const b = await dienst()
+  try {
+    assert.equal((await a.query('SELECT public.unsplash_budget_darf_senden() AS urteil')).rows[0].urteil.ok, true)
+    assert.equal((await reservieren(a)).ok, true)
+    await b.query('SELECT public.unsplash_budget_sperren(600)')
+    const darf = (await a.query('SELECT public.unsplash_budget_darf_senden() AS urteil')).rows[0].urteil as Urteil
+    assert.equal(darf.ok, false)
+    assert.ok((darf.retryAfterSec ?? 0) >= 1)
+    const zahl = await admin.query('SELECT count(*)::int AS n FROM unsplash_budget_private.aufrufe')
+    assert.equal(zahl.rows[0].n, 1, 'die bereits gezählte Reservierung wird nicht erstattet und nicht verdoppelt')
+    assert.equal((await reservieren(a)).ok, false)
+  } finally {
+    await a.end()
+    await b.end()
+  }
+})
+
+fall('B17 eine offene Sperrübertragung gibt vor dem Festschreiben keine Freigabe', async () => {
+  await leeren()
+  const a = await dienst()
+  const b = await dienst()
+  try {
+    await a.query('BEGIN')
+    await a.query('SELECT public.unsplash_budget_sperren(600)')
+    const lauf = b.query('SELECT public.unsplash_budget_darf_senden() AS urteil')
+    const zwischen = await Promise.race([
+      lauf.then(() => 'frei' as const),
+      new Promise<'wartet'>((fertig) => setTimeout(() => fertig('wartet'), 400)),
+    ])
+    assert.equal(zwischen, 'wartet', 'B darf nicht senden, solange die Sperre nicht festgeschrieben ist')
+    await a.query('COMMIT')
+    const urteil = (await lauf).rows[0].urteil as Urteil
+    assert.equal(urteil.ok, false)
+    const zahl = await admin.query('SELECT count(*)::int AS n FROM unsplash_budget_private.aufrufe')
+    assert.equal(zahl.rows[0].n, 0, 'die Freigabe zählt keinen Aufruf')
+  } finally {
+    await a.query('ROLLBACK').catch(() => undefined)
+    await a.end()
+    await b.end()
+  }
+})
+
+fall('B18 der Rückbau bricht bei einer fremden Abhängigkeit ab und löscht sie nicht', async () => {
+  await admin.query(`
+    CREATE VIEW public.unsplash_budget_fremd AS
+    SELECT aufruf_id FROM unsplash_budget_private.aufrufe
+  `)
+  await assert.rejects(() => admin.query(datei('rollback.sql')), /unerwartete Abhängigkeit/)
+  const sicht = await admin.query("SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'unsplash_budget_fremd'")
+  assert.equal(sicht.rowCount, 1, 'die fremde Sicht bleibt')
+  const funktion = await admin.query("SELECT proname FROM pg_proc WHERE proname = 'unsplash_budget_reservieren'")
+  assert.ok((funktion.rowCount ?? 0) >= 1, 'der Zähler bleibt, wenn der Rückbau abbricht')
+  await admin.query('DROP VIEW public.unsplash_budget_fremd')
+  await admin.query(datei('rollback.sql'))
+  const weg = await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")
+  assert.equal(weg.rowCount, 0)
+  const marker = await admin.query('SELECT id FROM public.bestand_marker')
+  assert.deepEqual(marker.rows, [{ id: 7 }])
 })

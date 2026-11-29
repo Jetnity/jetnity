@@ -56,7 +56,7 @@ test('Zustand: ohne gemeinsamen Speicher für das Stundenbudget bleibt Unsplash 
   assert.deepEqual(unsplashZustand({ VERCEL_ENV: 'preview', UNSPLASH_ACCESS_KEY: SCHLUESSEL }), { aktiv: false, grund: 'ohne-gemeinsames-budget' })
   assert.deepEqual(unsplashZustand({ UNSPLASH_ACCESS_KEY: SCHLUESSEL, NODE_ENV: 'production' }), { aktiv: false, grund: 'ohne-gemeinsames-budget' })
   assert.deepEqual(unsplashZustand({ UNSPLASH_ACCESS_KEY: SCHLUESSEL, NODE_ENV: 'test' }), { aktiv: false, grund: 'ohne-gemeinsames-budget' })
-  assert.deepEqual(unsplashZustand({ UNSPLASH_ACCESS_KEY: SCHLUESSEL, NODE_ENV: 'development' }), { aktiv: true, schluessel: SCHLUESSEL }, 'nur lokal in `next dev`')
+  assert.deepEqual(unsplashZustand({ UNSPLASH_ACCESS_KEY: SCHLUESSEL, NODE_ENV: 'development' }), { aktiv: false, grund: 'ohne-gemeinsames-budget' }, 'auch lokal kein Ersatz-Zähler')
   assert.deepEqual(unsplashZustand({ VERCEL_ENV: 'production', UNSPLASH_ACCESS_KEY: SCHLUESSEL, NODE_ENV: 'development' }), { aktiv: false, grund: 'production' })
 })
 

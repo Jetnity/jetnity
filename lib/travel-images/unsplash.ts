@@ -10,9 +10,10 @@ import {
   UNSPLASH_GESAMTBUDGET_JE_STUNDE,
   UNSPLASH_LIMIT_JE_STUNDE,
   budgetAnbieterLimit,
+  budgetDarfSenden,
   budgetQuelle,
   budgetReservieren,
-  lokalesBudgetErzeugen,
+  budgetSperreHalten,
 } from '@/lib/travel-images/budget'
 import { budgetBereitstellen } from '@/lib/travel-images/budget-datenbank'
 import { MELDEKENNUNG_FORM, UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
@@ -26,7 +27,7 @@ import { ortPlausibel, type Ortsbezug } from '@/lib/travel-images/plausibel'
 //   · Es gibt genau eine Stelle, die api.unsplash.com aufruft (`apiAnfrage`). Jeder Aufruf, ob Suche, «Download»-Meldung
 //     oder Wiederholung, reserviert vorher einen von höchstens 40 je Stunde bei einem gemeinsamen Speicher (`budget.ts`);
 //     das Demo-Limit des Anbieters (50) gilt je Schlüssel und nicht je Art oder Instanz. Ohne gemeinsamen Speicher
-//     (ausser lokal in `next dev`) bleibt Unsplash aus (fail-closed). Die Header des Anbieters (`X-Ratelimit-*`), 403 und
+//     bleibt Unsplash aus (fail-closed), auch lokal und in Preview. Die Header des Anbieters (`X-Ratelimit-*`), 403 und
 //     429 pausieren zusätzlich, auch wenn ein anderer Prozess dasselbe Konto verbraucht.
 //   · Pro Ort wird höchstens einmal pro Tag gesucht (Zwischenspeicher je Instanz).
 //   · Der Ort wird nie aus einer Eingabe des Clients gesucht, sondern aus dem belegten Ort der Datenbank.
@@ -81,8 +82,8 @@ export function unsplashVorgesehen(umgebung: UnsplashUmgebung = process.env): bo
 }
 
 /**
- * Production hart aus; ohne Schlüssel kein Aufruf; ohne gemeinsamen Speicher für das Stundenbudget (ausser lokal in
- * `next dev`) ebenfalls keiner. Der Schlüssel verlässt diese Datei nicht.
+ * Production hart aus; ohne Schlüssel kein Aufruf; ohne gemeinsamen Speicher für das Stundenbudget ebenfalls keiner,
+ * auch lokal und in Preview. Der Schlüssel verlässt diese Datei nicht.
  */
 export function unsplashZustand(umgebung: UnsplashUmgebung = process.env): UnsplashZustand {
   if (providerOpsIstProduction(umgebung.VERCEL_ENV)) return { aktiv: false, grund: 'production' }
@@ -286,8 +287,6 @@ type Zustand = {
   /** Je Foto-Kennung: ob die Verwendung gemeldet ist und wie oft es versucht wurde (höchstens dreimal, mit Pause dazwischen). */
   meldestand: Map<string, Meldestand>
   laufendeMeldungen: Map<string, Promise<VerwendungsErgebnis>>
-  /** Nur für `next dev`: Zähler im Prozess. Er ersetzt nie den gemeinsamen Speicher (`budget.ts`). */
-  lokalesBudget: ReturnType<typeof lokalesBudgetErzeugen>
   jeClient: ReturnType<typeof providerOpsInMemoryCostGuard>
   verwendetJeClient: ReturnType<typeof providerOpsInMemoryCostGuard>
 }
@@ -303,7 +302,6 @@ function zustandErzeugen(): Zustand {
     speicher: new Map(),
     meldestand: new Map(),
     laufendeMeldungen: new Map(),
-    lokalesBudget: lokalesBudgetErzeugen(),
     jeClient: providerOpsInMemoryCostGuard({ fensterMs: 10 * 60 * 1000, anfragenJeFenster: 24, tagMs: TAG_MS, anfragenJeTag: 120 }),
     verwendetJeClient: providerOpsInMemoryCostGuard({ fensterMs: 10 * 60 * 1000, anfragenJeFenster: 40, tagMs: TAG_MS, anfragenJeTag: 400 }),
   }
@@ -321,7 +319,6 @@ export function unsplashZuruecksetzen(): void {
   z.meldestand.clear()
   z.laufendeMeldungen.clear()
   z.pausiertBis = 0
-  z.lokalesBudget.leeren()
   z.jeClient.leeren()
   z.verwendetJeClient.leeren()
 }
@@ -355,16 +352,18 @@ type ApiErgebnis =
 
 async function pausieren(z: Zustand): Promise<void> {
   // Zuerst diese Instanz schliessen, dann die gemeinsame Sperre abwarten.
-  // Eine kürzere Meldung hebt eine längere Pause nicht auf. Schlägt das Schreiben fehl,
-  // bleibt die Instanz zu; es gibt keinen Ersatz, der den Aufruf trotzdem freigibt.
+  // Eine kürzere Meldung hebt eine längere Pause nicht auf.
+  // Kommt die Sperre nicht im gemeinsamen Speicher an, hält `budgetSperreHalten` jede
+  // Instanz dieser Prozesskopie zu. Es gibt keinen Ersatz, der Anfragen freigibt.
   z.pausiertBis = Math.max(z.pausiertBis, Date.now() + PAUSE_MS)
-  await budgetAnbieterLimit(PAUSE_MS / 1000)
+  const gespeichert = await budgetAnbieterLimit(PAUSE_MS / 1000)
+  if (!gespeichert) budgetSperreHalten()
 }
 
 /**
  * Wertet die Zählung des Anbieters aus. Der Anbieter kennt den Verbrauch über alle Instanzen und Prozesse, die denselben
  * Schlüssel nutzen: Bleiben ihm weniger Aufrufe, als dem Sicherheitsabstand zu seinem Limit entspricht, pausiert diese
- * Instanz, auch wenn der eigene Zähler noch Platz sähe.
+ * Instanz, auch wenn der gemeinsame Zähler noch Platz sähe.
  */
 async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<void> {
   if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) {
@@ -383,15 +382,17 @@ async function anbieterStandAuswerten(z: Zustand, antwort: Response): Promise<vo
 
 /**
  * Der einzige Aufruf von api.unsplash.com in dieser Anwendung. Reihenfolge: Pause des Anbieters, Reservierung beim
- * gemeinsamen Stundenbudget (fail-closed), Aufruf mit Schlüssel nur im Kopf, Auswertung der Header. Auch jede
- * Wiederholung geht hier durch und kostet eine Reservierung.
+ * gemeinsamen Stundenbudget (fail-closed), letzte Freigabe gegen eine inzwischen gesetzte gemeinsame Sperre,
+ * erst dann der Aufruf mit Schlüssel nur im Kopf, danach die Auswertung der Header. Auch jede
+ * Wiederholung geht hier durch und kostet eine Reservierung. Eine schon abgesendete Anfrage kann nicht zurückgeholt werden.
  */
 async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: number): Promise<ApiErgebnis> {
   const z = zustandHolen()
   if (z.pausiertBis > Date.now()) return { art: 'gesperrt' }
-  const urteil = await budgetReservieren(z.lokalesBudget, zugang.umgebung)
+  const urteil = await budgetReservieren(zugang.umgebung)
   if (!urteil.ok) return { art: 'gesperrt' }
   if (z.pausiertBis > Date.now()) return { art: 'gesperrt' }
+  if (!(await budgetDarfSenden())) return { art: 'gesperrt' }
   try {
     const antwort = await fetch(adresse, {
       headers: { Authorization: `Client-ID ${zugang.schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },

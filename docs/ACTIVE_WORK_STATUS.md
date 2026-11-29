@@ -1,5 +1,18 @@
 # Jetnity – Active Work Status
 
+## 29.11.2026, 14:11 Zürich — Korrektur #1326: Sperre, kein lokaler Zähler, PostgreSQL 17, enger Rückbau
+
+Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `a4e4c94c9989311b2e8e5c8163f58c1cf04f2c55` war unverändert (CI-Lauf 46258233473 grün). Technical Lead: NO-GO, kein Dev-Installations-Go. Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüssel, keine gehostete Datenbank, auch nicht DEVELOPMENT. ADR-0259. A4 aus ADR-0258 ist unverändert. TalkBack NOT_RUN.
+
+- **A. Sperre.** `pausieren` wertet das Schreiben aus. Schlägt es fehl, hält `budgetSperreHalten` jede Instanz dieser Prozesskopie an. Es gibt keinen Ersatz, der Anfragen freigibt. Vor `fetch` prüft `budgetDarfSenden` die gemeinsame Sperre unter derselben Beratungssperre. Eine schon abgesendete Anfrage wird nicht zurückgeholt. Eine Übertragung, die den Datenbankserver nie erreicht, sehen andere Prozesskopien nicht; sie brauchen vor dem Absenden eine positive Freigabe, und Fehler zählen als Nein.
+- **B. Kein lokaler Zähler.** `budgetQuelle` ist nur noch `gemeinsam` oder `null`. `budgetBereitstellen` schliesst nur bei `VERCEL_ENV=development` an. Production bleibt hart aus. Preview und `next dev` rufen nicht auf. Keine neue ENV, kein neuer Schlüssel, keine neuen Kosten.
+- **C. PostgreSQL 17.** `scripts/db/unsplash-budget-1/native.test.ts` verlangt Major 17 und steht in `HOSTED_PG17_QUOTA_FILES`. Der bestehende Job «Hosted V3 — native PostgreSQL 17 (quota)» führt ihn aus. Lokal gelesen: PostgreSQL 17.12, isoliert, ohne gehostete Datenbank. DEVELOPMENT wurde zuvor als 17.6 gelesen; beides ist Major 17. Ein früherer Lauf auf PostgreSQL 16 zählt nicht. B01–B11 und B14–B18 lokal PASS, einschliesslich 60 paralleler Verbindungen und des Rückbaus bei fremder Abhängigkeit. B12 und B13 PASS in den Einheitstests ohne Datenbank.
+- **D. Rechte und Rückbau.** Die Nachprüfung sichert Eigentümer, Funktionskörper, Policies und effektive Rechte. Der isolierte Test setzt `BYPASSRLS` und erwartet trotzdem kein `SELECT`. `rollback.sql` hat kein `CASCADE` und bricht bei einer fremden Abhängigkeit ab. Vorprüfung, Nachprüfung und Rückbau laufen nur lokal.
+- **Nicht angewendet.** Das SQL-Paket ist auf keiner gehosteten Datenbank installiert. Schema und Funktionen fehlen auf DEVELOPMENT, bis ein ausdrückliches PO-Go kommt.
+- **Offen, unverändert.** PrivacyBee, `unsplash.com/privacy`, ⓘ-Bestätigung HOLD, Meldeverfahren, automatische Auswahl, Production-Zulassung, PO-Go für DEVELOPMENT, echte API, echte Preview, Safari, iPhone, VoiceOver, TalkBack.
+
+**Nächster Schritt:** unabhängiger Exact-Head-Review dieses Korrekturstands. Danach wartet die Installation auf ein ausdrückliches PO-Go für die gehostete DEVELOPMENT-Datenbank. Vorher kein Ready, kein Merge, kein Deploy.
+
 ## 29.11.2026, 12:01 Zürich — PO-/TL-Auftrag #1326: Option A vorbereitet, A4 korrigiert, nicht angewendet
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `2135fb1652840db25100070100ec592de28b8ef2` war unverändert (CI-Lauf 46212383876, 14/14 grün). Kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, kein Schlüssel, keine gehostete Datenbank, auch nicht DEVELOPMENT. ADR-0258.

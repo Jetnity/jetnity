@@ -147,10 +147,13 @@ BEGIN
     OR current_setting('transaction_isolation') <> 'read committed' THEN
     RAISE EXCEPTION 'unsplash budget unavailable' USING ERRCODE = '42501';
   END IF;
+  -- Die Beratungssperre kommt vor der Prüfung der Frist. Eine ungültige Frist
+  -- ändert die Zeile nicht (die Ausnahme nimmt die Transaktion zurück), hält
+  -- aber eine gleichzeitige Freigabe auf, bis das feststeht.
+  PERFORM pg_advisory_xact_lock(17012026, 1326);
   IF sekunden IS NULL OR sekunden < 1 OR sekunden > 86400 THEN
     RAISE EXCEPTION 'unsplash budget lock' USING ERRCODE = '22023';
   END IF;
-  PERFORM pg_advisory_xact_lock(17012026, 1326);
   jetzt := clock_timestamp();
   ziel := jetzt + make_interval(secs => sekunden);
   INSERT INTO unsplash_budget_private.sperre (id, bis) VALUES (1, ziel)
@@ -161,12 +164,46 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.unsplash_budget_darf_senden()
+RETURNS jsonb
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = pg_catalog
+SET statement_timeout = '2500ms'
+SET lock_timeout = '1500ms'
+AS $$
+DECLARE
+  jetzt timestamptz;
+  sperre_bis timestamptz;
+BEGIN
+  IF NOT unsplash_budget_private.ist_dienst()
+    OR current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'unsplash budget unavailable' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(17012026, 1326);
+  jetzt := clock_timestamp();
+  SELECT bis INTO sperre_bis FROM unsplash_budget_private.sperre WHERE id = 1;
+  IF sperre_bis IS NOT NULL AND sperre_bis > jetzt THEN
+    RETURN jsonb_build_object(
+      'ok', false,
+      'retryAfterSec', greatest(1, ceil(extract(epoch FROM (sperre_bis - jetzt)))::integer)
+    );
+  END IF;
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.unsplash_budget_reservieren() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.unsplash_budget_sperren(integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.unsplash_budget_darf_senden() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.unsplash_budget_reservieren() TO service_role;
 GRANT EXECUTE ON FUNCTION public.unsplash_budget_sperren(integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.unsplash_budget_darf_senden() TO service_role;
 
 COMMENT ON FUNCTION public.unsplash_budget_reservieren() IS
   'Atomare Reservierung eines Aufrufs an api.unsplash.com im rollenden 60-Minuten-Fenster, höchstens 40. Datenbankuhr. Keine Rückerstattung. Nur service_role.';
 COMMENT ON FUNCTION public.unsplash_budget_sperren(integer) IS
   'Setzt oder verlängert die gemeinsame Limitsperre. Eine kürzere Frist hebt eine längere nicht auf. Nur service_role.';
+COMMENT ON FUNCTION public.unsplash_budget_darf_senden() IS
+  'Letzte Prüfung vor dem Absenden. Dieselbe Beratungssperre wie Reservierung und Limitsperre. Zählt keinen Aufruf und erstattet keinen. Nur service_role.';

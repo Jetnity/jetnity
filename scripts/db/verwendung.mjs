@@ -163,6 +163,9 @@ export const UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS = Object.freeze([
   Object.freeze({ name: 'unsplash_budget_sperren',
     sourcePath: 'lib/travel-images/budget-datenbank.ts',
     sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
+  Object.freeze({ name: 'unsplash_budget_darf_senden',
+    sourcePath: 'lib/travel-images/budget-datenbank.ts',
+    sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
 ])
 
 /** Exact AT Dev-installed public wrapper, absent from generated Production types.
