@@ -18,20 +18,20 @@ export default function Reisefoto({
   ziel?: Bildziel
 }) {
   const bild = useStadtbild(ziel, { groesse: 'klein' })
-  const ereignisse = useFotoBild(bild.photo, bild.src)
+  const { knoten, onLoad, onError } = useFotoBild(bild.photo, bild.src)
   if (!bild.src) return <Ortsmotiv />
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      ref={ereignisse.ref}
+      ref={knoten}
       src={bild.src}
       alt={bild.alt}
       width={breite}
       height={hoehe}
       decoding="async"
       referrerPolicy="no-referrer"
-      onLoad={ereignisse.onLoad}
-      onError={ereignisse.onError}
+      onLoad={onLoad}
+      onError={onError}
       loading={sofort ? 'eager' : 'lazy'}
     />
   )

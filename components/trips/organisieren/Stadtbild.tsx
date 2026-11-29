@@ -100,27 +100,37 @@ export function StadtbildNachweis({ ziel, ecke = 'oben-rechts', richtung = 'unte
  */
 export function StadtbildMiniatur({ ziel, className }: { ziel?: Ziel; className: string }) {
   const { photo, src } = useStadtbild(ziel, { groesse: 'klein' })
-  const ereignisse = useFotoBild(photo, src)
-  return <MiniaturBild src={src} className={className} ereignisse={ereignisse} />
+  const { knoten, onLoad, onError } = useFotoBild(photo, src)
+  return <MiniaturBild src={src} className={className} knoten={knoten} onLoad={onLoad} onError={onError} />
 }
 
-type MiniaturEreignisse = Partial<ReturnType<typeof useFotoBild>>
-
 /** Nur die Darstellung: das Foto als dekoratives Bild oder, ohne Adresse, das neutrale Motiv. Nie ein ⓘ und nie ein Text. */
-export function MiniaturBild({ src, className, ereignisse = {} }: { src: string | null; className: string; ereignisse?: MiniaturEreignisse }) {
+export function MiniaturBild({
+  src,
+  className,
+  knoten,
+  onLoad,
+  onError,
+}: {
+  src: string | null
+  className: string
+  knoten?: (bild: HTMLImageElement | null) => void
+  onLoad?: () => void
+  onError?: () => void
+}) {
   if (!src) return <Ortsmotiv fuellen={false} className={className} />
   return (
     <span className={className} data-miniatur-foto>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        ref={ereignisse.ref}
+        ref={knoten}
         src={src}
         alt=""
         decoding="async"
         loading="lazy"
         referrerPolicy="no-referrer"
-        onLoad={ereignisse.onLoad}
-        onError={ereignisse.onError}
+        onLoad={onLoad}
+        onError={onError}
       />
     </span>
   )

@@ -46,7 +46,7 @@ export default function Reisekopf({
   const phase = reisephaseAbleiten(reise, heute)
   const stadtbild = useStadtbild(kopfbildEtappe(reise, phase))
   const foto = stadtbild.photo
-  const bildEreignisse = useFotoBild(foto, stadtbild.src)
+  const { knoten, onLoad, onError } = useFotoBild(foto, stadtbild.src)
 
   const uebersichtKopf = ansicht === 'uebersicht'
   const anzahl = uebersicht.personen.anzahl
@@ -64,13 +64,13 @@ export default function Reisekopf({
         {foto ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            ref={bildEreignisse.ref}
+            ref={knoten}
             src={stadtbild.src!}
             alt={stadtbild.alt}
             decoding="async"
             referrerPolicy="no-referrer"
-            onLoad={bildEreignisse.onLoad}
-            onError={bildEreignisse.onError}
+            onLoad={onLoad}
+            onError={onError}
           />
         ) : <Ortsmotiv />}
       </span>
