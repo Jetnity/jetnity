@@ -47,9 +47,9 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const core = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/read-core.sql', 'utf8')
   const candidate = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql', 'utf8')
   const readback = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql', 'utf8')
-  const coreAncestor = { bytes: 17554, sha256: 'd6b13a8b9942913aa5621c3b5e7686eaaf8cc71f6a331b7757d0a5960bbdf1b8' }
-  const corePredecessor = { bytes: 23611, sha256: '20e2265fe09cb488dc68182a73040de455b205f5cbb401935172b97b173c78e3' }
-  const coreReviewed = { bytes: 33367, sha256: '68119228e96d7010b422ef299fdab47636bc418c9221368452fbb0cee43a9e2c' }
+  const coreAncestor = { bytes: 23611, sha256: '20e2265fe09cb488dc68182a73040de455b205f5cbb401935172b97b173c78e3' }
+  const corePredecessor = { bytes: 33367, sha256: '68119228e96d7010b422ef299fdab47636bc418c9221368452fbb0cee43a9e2c' }
+  const coreReviewed = { bytes: 42987, sha256: '27c75cf91d15c9b6717d306a22396225f8265b57fbe3d2f1680f6618150240e0' }
   assert.notEqual(coreReviewed.sha256, corePredecessor.sha256)
   assert.notEqual(corePredecessor.sha256, coreAncestor.sha256)
   assert.equal(Buffer.byteLength(core), coreReviewed.bytes)
@@ -74,8 +74,11 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(core.includes('k5_originals_not_in_authorized_read_path'), true)
   assert.equal(core.includes('k6_originals_not_in_authorized_read_path'), true)
   assert.equal(core.includes("careId','K4_health','qualifiedFact',false,'availability','unavailable'"), true)
-  assert.equal(core.includes("careId','K5_forms','qualifiedFact',false,'availability','unavailable'"), true)
-  assert.equal(core.includes("careId','K6_minors','qualifiedFact',false,'availability','unavailable'"), true)
+  assert.equal(core.includes('k5_originals_not_in_authorized_read_path'), true)
+  assert.equal(core.includes('k5_passage_incomplete'), true)
+  assert.equal(core.includes('k6_originals_not_in_authorized_read_path'), true)
+  assert.equal(core.includes('internal_border_control_status_not_run'), true)
+  assert.equal(core.includes('= 6 THEN 1 ELSE 0 END'), true)
   assert.equal(readback.includes('AS read_window(passport, as_of)'), true)
   assert.equal(readback.includes("timestamptz '2026-11-29 00:00:00+00'"), true)
   assert.equal(readback.includes('2026-11-28 15:30:00+00'), false)
@@ -423,6 +426,14 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     const glued = ok(`SELECT position('Staatsangehörige der EU- und EWR -Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.' IN
       'Staatsangehörige der EU- und EWR-Staaten sowie der Schweiz benötigen für die Einreise und den Aufenthalt in Österreich kein Visum.') > 0;`)
     assert.equal(glued, 'f')
+    const syntheticPassage = ok(`SELECT
+      (position('drei Tagen' IN t.sample) > 0 AND position('24 Stunden' IN t.sample) > 0
+        AND position('zwei Monate' IN t.sample) > 0 AND position('Gästeverzeichnis' IN t.sample) > 0
+        AND position('sieben Jahre' IN t.sample) > 0)::text
+      FROM (SELECT 'synthetische Fixture, kein Original: binnen drei Tagen, 24 Stunden, über zwei Monate, Gästeverzeichnis, sieben Jahre'::text AS sample) t;`)
+    assert.equal(syntheticPassage, 'true')
+    const syntheticGap = ok(`SELECT (position('24 Stunden' IN 'synthetische Fixture ohne Hotelmeldefrist') > 0)::text;`)
+    assert.equal(syntheticGap, 'false')
     ok(`INSERT INTO jetnity_source_dispatch_private.requests_v1(request_id, source_id) VALUES
       (91, 'AT:k5-01-meldegesetz-1991'), (92, 'AT:k4-05-who-ith-403');`)
     ok(`INSERT INTO jetnity_source_dispatch_private.observations_v1(
@@ -459,6 +470,20 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     const execution = plan.match(/Execution Time: ([0-9.]+) ms/)
     assert.ok(execution)
     assert.ok(Number(execution?.[1]) < 5000)
+    const preflight = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.equal(preflight.status, 0, preflight.stderr)
+    const installSql = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').replace(/\nROLLBACK;\s*$/, '\nCOMMIT;\n')
+    apply('v3-install.sql', installSql)
+    assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
+    fails(`SELECT official_v3_at_private.intake_one_v3('batch-synthetic','K5-01', convert_to('synthetic-not-the-original','UTF8'));`, /check constraint|whole_originals_v3_exact_ten/i)
+    fails(`SET ROLE anon; SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`, /permission denied/)
+    ok(`INSERT INTO official_v3_at_private.original_revocations_v3(evidence_id, batch_id, reason)
+      VALUES ('K5-01', 'not-committed-in-hosted', 'test revocation keeps the body and closes the read');`)
+    assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'original_batch_revoked')
+    assert.equal(read('CH', '2026-11-17T14:03:34.493743Z').slots.find(slot => slot.id === 'K5')?.missing, 'original_batch_revoked')
+    assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K6')?.missing, 'original_batch_revoked')
+    assert.equal(read('CH', '2026-11-29T00:00:00Z').fullProfile, 0)
+    fails(`UPDATE official_v3_at_private.original_revocations_v3 SET reason = 'rewritten reason text';`, /append-only/)
   } finally {
     stop()
     rmSync(clusterRoot, { recursive: true, force: true })

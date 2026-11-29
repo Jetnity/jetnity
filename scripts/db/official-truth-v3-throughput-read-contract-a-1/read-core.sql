@@ -248,14 +248,20 @@ work_checked AS MATERIALIZED (
   SELECT w.evidence_id, w.observed_at,
     octet_length(obs.original_html) = w.body_bytes
       AND encode(pg_catalog.sha256(obs.original_html), 'hex') = w.raw_sha AS hash_ok,
-    w.evidence_id = 'K4-05' AS who_error
+    w.evidence_id = 'K4-05' AS who_error,
+    CASE WHEN octet_length(obs.original_html) = w.body_bytes
+      AND encode(pg_catalog.sha256(obs.original_html), 'hex') = w.raw_sha
+      THEN convert_from(obs.original_html, 'UTF8') ELSE NULL END AS body_text
   FROM work_observation w
   JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.ctid = w.row_id
   UNION ALL
   SELECT pin.evidence_id, o.source_retrieved_at,
     octet_length(o.original_body) = pin.body_bytes
       AND encode(pg_catalog.sha256(o.original_body), 'hex') = o.body_digest,
-    false
+    false,
+    CASE WHEN octet_length(o.original_body) = pin.body_bytes
+      AND encode(pg_catalog.sha256(o.original_body), 'hex') = o.body_digest
+      THEN convert_from(o.original_body, 'UTF8') ELSE NULL END
   FROM (VALUES
     ('K4-01'::text, 34105, '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330'::text, 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10010265&Paragraf=25&FassungVom=2026-11-28'::text),
     ('K4-02', 47183, '11184e0881997d3666dba1127c8daf319451cf6122cdfe7f4a52654960f406ae', 'https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40251243/NOR40251243.html'),
@@ -309,7 +315,28 @@ bound AS (
     (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
       WHERE w.hash_ok AND NOT w.who_error AND w.evidence_id = 'K6-02' AND w.observed_at <= g.as_of) AS k6_sgk_count,
     (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
-      WHERE w.hash_ok AND w.who_error AND w.observed_at <= g.as_of) AS who_error_count
+      WHERE w.hash_ok AND w.who_error AND w.observed_at <= g.as_of) AS who_error_count,
+    (SELECT w.body_text FROM work_checked w
+      WHERE w.evidence_id = 'K5-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
+      ORDER BY w.observed_at DESC LIMIT 1) AS k5_01_text,
+    (SELECT w.body_text FROM work_checked w
+      WHERE w.evidence_id = 'K5-02' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
+      ORDER BY w.observed_at DESC LIMIT 1) AS k5_02_text,
+    (SELECT w.body_text FROM work_checked w
+      WHERE w.evidence_id = 'K5-03' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
+      ORDER BY w.observed_at DESC LIMIT 1) AS k5_03_text,
+    (SELECT w.observed_at FROM work_checked w
+      WHERE w.evidence_id = 'K5-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
+      ORDER BY w.observed_at DESC LIMIT 1) AS k5_01_at,
+    (SELECT w.body_text FROM work_checked w
+      WHERE w.evidence_id = 'K6-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
+      ORDER BY w.observed_at DESC LIMIT 1) AS k6_01_text,
+    (SELECT w.body_text FROM work_checked w
+      WHERE w.evidence_id = 'K6-02' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
+      ORDER BY w.observed_at DESC LIMIT 1) AS k6_02_text,
+    (SELECT w.observed_at FROM work_checked w
+      WHERE w.evidence_id = 'K6-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
+      ORDER BY w.observed_at DESC LIMIT 1) AS k6_01_at
   FROM guarded g
   LEFT JOIN matrix_checked m ON g.matrix_original_ok
   LEFT JOIN jetnity_legal_review_private.at_bmi_matrix_source_binding_v1 b
@@ -397,11 +424,35 @@ shaped AS (
     'partialCore',
       (CASE WHEN c.regime IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.document_rule IS NOT NULL THEN 1 ELSE 0 END)
-      + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.stay_rule IS NOT NULL THEN 1 ELSE 0 END),
+      + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.stay_rule IS NOT NULL THEN 1 ELSE 0 END)
+      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
+          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
+          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
+          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
+          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
+        THEN 1 ELSE 0 END)
+      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
+          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
+          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
+          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
+          AND position('Article 32' IN c.k6_02_text) > 0
+        THEN 1 ELSE 0 END),
     'fullProfile', CASE WHEN
       (CASE WHEN c.regime IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.document_rule IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.stay_rule IS NOT NULL THEN 1 ELSE 0 END)
+      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
+          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
+          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
+          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
+          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
+        THEN 1 ELSE 0 END)
+      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
+          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
+          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
+          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
+          AND position('Article 32' IN c.k6_02_text) > 0
+        THEN 1 ELSE 0 END)
       = 6 THEN 1 ELSE 0 END,
     'slots', jsonb_build_array(
       jsonb_build_object('id','K1','tier','core','careId','K1_visa','qualifiedFact',false,
@@ -447,19 +498,74 @@ shaped AS (
           ELSE 'k4_national_entry_health_scope_not_bound' END,
         'sourceUrl', CASE WHEN c.sozial_observed IS NOT NULL THEN 'https://www.sozialministerium.gv.at/Themen/Gesundheit/Reiseinformationen/Reisen-nach-Österreich.html' ELSE NULL END,
         'retrievedAt', c.sozial_observed, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
-      jsonb_build_object('id','K5','tier','core','careId','K5_forms','qualifiedFact',false,'availability','unavailable','ruleText',NULL,
+      jsonb_build_object('id','K5','tier','core','careId','K5_forms','qualifiedFact',false,
+        'availability', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
+          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
+          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
+          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
+          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
+          THEN 'available_research' ELSE 'unavailable' END,
+        'ruleText', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
+          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
+          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
+          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
+          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
+          THEN substring(c.k5_01_text FROM greatest(position('Gästeverzeichnis' IN c.k5_01_text) - 40, 1) FOR 240) ELSE NULL END,
         'missing', CASE
-          WHEN c.passport = 'AT' AND c.k5_hash_count = 3 THEN 'at_registration_not_inferred_from_ch_guest_scope'
-          WHEN c.passport = 'DE' AND c.k5_hash_count = 3 THEN 'de_k5_scope_not_proven_from_ch_originals'
-          WHEN c.k5_hash_count = 3 THEN 'k5_hashes_bound_statutory_passage_not_pinned'
+          WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
+            AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
+            AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
+            AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
+            AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0) THEN NULL
+          WHEN c.passport = 'DE' AND c.k5_01_text IS NOT NULL THEN 'de_k5_scope_not_proven_from_ch_originals'
+          WHEN c.passport = 'AT' AND c.k5_01_text IS NOT NULL THEN 'at_registration_not_inferred_from_ch_guest_scope'
+          WHEN c.k5_01_text IS NOT NULL OR c.k5_02_text IS NOT NULL OR c.k5_03_text IS NOT NULL THEN 'k5_passage_incomplete'
+          WHEN c.regime = 'ch_fza_free_movement' THEN 'k5_originals_not_in_authorized_read_path'
           ELSE 'k5_originals_not_in_authorized_read_path' END,
-        'sourceUrl', NULL, 'retrievedAt', NULL, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
-      jsonb_build_object('id','K6','tier','core','careId','K6_minors','qualifiedFact',false,'availability','unavailable','ruleText',NULL,
+        'sourceUrl', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
+          THEN 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&FassungVom=2026-11-28&Gesetzesnummer=10005799' ELSE NULL END,
+        'retrievedAt', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL THEN c.k5_01_at ELSE NULL END,
+        'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL,
+        'regime', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
+          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
+          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
+          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
+          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
+          THEN c.regime ELSE NULL END),
+      jsonb_build_object('id','K6','tier','core','careId','K6_minors','qualifiedFact',false,
+        'availability', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
+          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
+          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
+          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
+          AND position('Article 32' IN c.k6_02_text) > 0
+          THEN 'available_research' ELSE 'unavailable' END,
+        'ruleText', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
+          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
+          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
+          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
+          AND position('Article 32' IN c.k6_02_text) > 0
+          THEN substring(c.k6_01_text FROM greatest(position('Reisedokument' IN c.k6_01_text) - 40, 1) FOR 240) ELSE NULL END,
         'missing', CASE
-          WHEN c.k6_sgk_count > 0 AND c.passport IN ('CH', 'DE') THEN 'sgk_annex_vii_external_border_not_applied_to_ch_at_internal_border'
-          WHEN c.k6_portal_count > 0 THEN 'k6_portal_hash_bound_consent_scope_not_pinned'
+          WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
+            AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
+            AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
+            AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
+            AND position('Article 32' IN c.k6_02_text) > 0 THEN NULL
+          WHEN c.passport = 'DE' AND c.k6_01_text IS NOT NULL THEN 'de_k6_scope_not_proven_from_ch_originals'
+          WHEN c.passport = 'AT' AND c.k6_01_text IS NOT NULL THEN 'at_k6_not_inferred_from_ch_route'
+          WHEN c.k6_01_text IS NOT NULL OR c.k6_02_text IS NOT NULL THEN 'k6_passage_incomplete'
           ELSE 'k6_originals_not_in_authorized_read_path' END,
-        'sourceUrl', NULL, 'retrievedAt', NULL, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
+        'sourceUrl', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND position('Reisedokument' IN c.k6_01_text) > 0
+          THEN 'https://www.oesterreich.gv.at/de/themen/eu_und_international/reisen-in-der-eu-/Seite.2397001' ELSE NULL END,
+        'retrievedAt', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL THEN c.k6_01_at ELSE NULL END,
+        'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL,
+        'openScope', 'internal_border_control_status_not_run',
+        'regime', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
+          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
+          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
+          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
+          AND position('Article 32' IN c.k6_02_text) > 0
+          THEN c.regime ELSE NULL END),
       jsonb_build_object('id','Z1','tier','optional','careId','Z1_funds','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
       jsonb_build_object('id','Z2','tier','optional','careId','Z2_onward_ticket','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
       jsonb_build_object('id','Z3','tier','optional','careId','Z3_transit','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
