@@ -3,7 +3,10 @@ import { LAUNCH_SLOTS, THROUGHPUT_READ_CONTRACT_SCHEMA } from '@/lib/readiness/o
 
 export const VISITOR_UNAVAILABLE_ANSWER = 'derzeit nicht verfügbar' as const
 
-const OFFICIAL_HOSTS = Object.freeze(['bmi.gv.at', 'bmeia.gv.at', 'sozialministerium.gv.at', 'oesterreich.gv.at', 'ris.bka.gv.at'] as const)
+const OFFICIAL_HOSTS = Object.freeze([
+  'bmi.gv.at', 'bmeia.gv.at', 'sozialministerium.gv.at', 'oesterreich.gv.at', 'ris.bka.gv.at',
+  'eur-lex.europa.eu',
+] as const)
 const REGIMES = Object.freeze({ CH: 'ch_fza_free_movement', DE: 'eu_free_movement', AT: 'own_state' } as const)
 
 export type ResearchSlotReading = Readonly<{

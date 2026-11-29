@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -47,9 +47,9 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const core = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/read-core.sql', 'utf8')
   const candidate = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/candidate.sql', 'utf8')
   const readback = readFileSync('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback.sql', 'utf8')
-  const coreAncestor = { bytes: 23611, sha256: '20e2265fe09cb488dc68182a73040de455b205f5cbb401935172b97b173c78e3' }
-  const corePredecessor = { bytes: 33367, sha256: '68119228e96d7010b422ef299fdab47636bc418c9221368452fbb0cee43a9e2c' }
-  const coreReviewed = { bytes: 42987, sha256: '27c75cf91d15c9b6717d306a22396225f8265b57fbe3d2f1680f6618150240e0' }
+  const coreAncestor = { bytes: 33367, sha256: '68119228e96d7010b422ef299fdab47636bc418c9221368452fbb0cee43a9e2c' }
+  const corePredecessor = { bytes: 42987, sha256: '27c75cf91d15c9b6717d306a22396225f8265b57fbe3d2f1680f6618150240e0' }
+  const coreReviewed = { bytes: 24648, sha256: '9634a3ad66dfc82ca8a1aed390d1b05a5a7266187e3dc4d0af48aa709499506d' }
   assert.notEqual(coreReviewed.sha256, corePredecessor.sha256)
   assert.notEqual(corePredecessor.sha256, coreAncestor.sha256)
   assert.equal(Buffer.byteLength(core), coreReviewed.bytes)
@@ -75,7 +75,19 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(core.includes('k6_originals_not_in_authorized_read_path'), true)
   assert.equal(core.includes("careId','K4_health','qualifiedFact',false,'availability','unavailable'"), true)
   assert.equal(core.includes('k5_originals_not_in_authorized_read_path'), true)
-  assert.equal(core.includes('k5_passage_incomplete'), true)
+  assert.equal(core.includes("position('drei Tagen'"), false)
+  assert.equal(core.includes('k5_passage_incomplete'), false)
+  const installContract = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8')
+  const installCommit = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install-commit.sql', 'utf8')
+  assert.equal(installContract.includes('k5_passage_incomplete'), true)
+  assert.equal(installContract.includes('7756026'), true)
+  assert.equal(installContract.includes('5801920'), true)
+  assert.equal(installContract.endsWith('ROLLBACK;\n'), true)
+  assert.equal(installCommit.includes('CREATE TABLE official_v3_at_private.whole_originals_v3'), true)
+  assert.equal(installCommit.endsWith('COMMIT;\n'), true)
+  assert.equal(installCommit.includes('ALTER TABLE official_v3_at_private.whole_originals_v2'), false)
+  assert.equal(installContract.includes('ALTER TABLE official_v3_at_private.whole_originals_v2'), false)
+  assert.equal(installContract.includes('k5_k6_from_store_v3(text, timestamptz, text, text)'), true)
   assert.equal(core.includes('k6_originals_not_in_authorized_read_path'), true)
   assert.equal(core.includes('internal_border_control_status_not_run'), true)
   assert.equal(core.includes('= 6 THEN 1 ELSE 0 END'), true)
@@ -92,6 +104,14 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   })
   assert.equal(archiveCheck.status, 0, archiveCheck.stderr)
   assert.match(archiveCheck.stdout, /NOT_RUN private_archive_not_mounted/)
+  for (const script of [
+    'scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs',
+    'scripts/db/official-truth-at-whole-originals-v3/verify-passage-windows.mjs',
+  ]) {
+    const unmounted = spawnSync(process.execPath, [script], { encoding: 'utf8', env: archiveEnv })
+    assert.equal(unmounted.status, 0, unmounted.stderr)
+    assert.match(unmounted.stdout, /NOT_RUN private_archive_not_mounted/)
+  }
   assert.equal(/\bAS window\(/.test(readback), false)
   assert.equal(/\bCREATE\s+(TABLE|FUNCTION|SCHEMA|VIEW|ROLE)\b/.test(readback), false)
   assert.equal(/\bINSERT\s+INTO\b/.test(readback), false)
@@ -472,18 +492,129 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.ok(Number(execution?.[1]) < 5000)
     const preflight = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
     assert.equal(preflight.status, 0, preflight.stderr)
+    assert.match(preflight.stdout, /OFFEN/)
     const installSql = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').replace(/\nROLLBACK;\s*$/, '\nCOMMIT;\n')
     apply('v3-install.sql', installSql)
     assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
-    fails(`SELECT official_v3_at_private.intake_one_v3('batch-synthetic','K5-01', convert_to('synthetic-not-the-original','UTF8'));`, /check constraint|whole_originals_v3_exact_ten/i)
+    fails(`SELECT official_v3_at_private.intake_batch_v3('short', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);`, /INTAKE_BATCH_ID_REFUSED|INTAKE_BODY_MISSING/)
+    fails(`BEGIN; INSERT INTO official_v3_at_private.original_batches_v3(batch_id) VALUES ('partial-batch-stop'); COMMIT;`, /BATCH_INCOMPLETE_STOP/)
+    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
     fails(`SET ROLE anon; SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`, /permission denied/)
-    ok(`INSERT INTO official_v3_at_private.original_revocations_v3(evidence_id, batch_id, reason)
-      VALUES ('K5-01', 'not-committed-in-hosted', 'test revocation keeps the body and closes the read');`)
-    assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'original_batch_revoked')
-    assert.equal(read('CH', '2026-11-17T14:03:34.493743Z').slots.find(slot => slot.id === 'K5')?.missing, 'original_batch_revoked')
-    assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K6')?.missing, 'original_batch_revoked')
+    fails(`INSERT INTO official_v3_at_private.original_revocations_v3(evidence_id, batch_id, reason)
+      VALUES ('K5-01', 'missing-batch', 'unknown batch must not close a slot');`, /REVOCATION_BATCH_UNKNOWN|foreign key|violates/)
+    assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
+    const syntheticText: Record<string, string> = {
+      'K4-01': 'synthetic k4 body not an entry health rule',
+      'K4-02': 'synthetic k4 body not an entry health rule',
+      'K4-03': 'synthetic k4 body not an entry health rule',
+      'K4-04': 'synthetic k4 body not an entry health rule',
+      'K4-06': 'synthetic k4 body not an entry health rule',
+      'K5-01': '§ 2 Wohnung für höchstens drei Tage ist in diesem Absatz ausgenommen. § 3 Anmeldung binnen drei Tagen nach Bezug. § 5 Beherbergungsgäste spätestens binnen 24 Stunden im Gästeverzeichnis; Aufenthalt über zwei Monate zusätzlich melden. Familienverbund und Reisegruppe stehen in diesem Abschnitt. § 10 Der Betreiber führt das Gästeverzeichnis und bewahrt es sieben Jahre auf.',
+      'K5-02': 'Das Anmeldeverfahren ist gebührenfrei. Eigener Meldezettel je Person mit Unterschrift.',
+      'K5-03': 'Gästeverzeichnis binnen der Frist. Die Ortstaxe oder Fremdenverkehrsabgabe richtet sich nach lokalem Recht.',
+      'K6-01': 'Kinder brauchen ein eigenes Reisedokument. Eine formlose Zustimmung ist bei Einreise ohne gesetzlichen Vertreter empfohlen.',
+      'K6-02': 'Anhang VII 6.1 6.2 6.3 Aussengrenzen. Artikel 32 vorübergehende Wiedereinführung von Kontrollen an den Binnengrenzen.',
+    }
+    const syntheticBytes: Record<string, number> = {
+      'K4-01': 34105, 'K4-02': 47183, 'K4-03': 340857, 'K4-04': 73207, 'K4-06': 335916,
+      'K5-01': 282028, 'K5-02': 366035, 'K5-03': 196844, 'K6-01': 277931, 'K6-02': 5801920,
+    }
+    const order = ['K4-01', 'K4-02', 'K4-03', 'K4-04', 'K4-06', 'K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02'] as const
+    const padded = Object.fromEntries(order.map(id => {
+      const head = Buffer.from(syntheticText[id], 'utf8')
+      assert.ok(head.length < syntheticBytes[id])
+      const body = Buffer.alloc(syntheticBytes[id], 0x78)
+      head.copy(body, 0)
+      return [id, body]
+    }))
+    assert.equal(padded['K6-02'].length, 5801920)
+    assert.notEqual(sha256(padded['K6-02']), 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2')
+    fails(`SELECT official_v3_at_private.intake_batch_v3('synthetic-batch-not-work', ${order.map(() => `convert_to('wrong-body', 'UTF8')`).join(', ')});`, /BODY_PIN_MISMATCH_STOP/)
+    const holder = spawn(join(pgBin, 'psql'), [
+      '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q',
+    ], { env, stdio: ['pipe', 'pipe', 'pipe'] })
+    holder.stdin.write(`BEGIN; SELECT pg_advisory_xact_lock(hashtextextended('official-truth-at-whole-originals-v3', 0)); SELECT pg_sleep(30); COMMIT;\n`)
+    holder.stdin.end()
+    let held = false
+    for (let attempt = 0; attempt < 40 && !held; attempt += 1) {
+      const look = psql(`SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory') THEN 'held' ELSE 'wait' END;`)
+      held = look.stdout.includes('held')
+      if (!held) spawnSync('sleep', ['0.1'])
+    }
+    assert.equal(held, true)
+    fails(`SELECT official_v3_at_private.intake_batch_v3('synthetic-batch-not-work', ${order.map(() => `'\\\\x61'::bytea`).join(', ')});`, /INTAKE_LOCK_NOT_ACQUIRED/)
+    ok(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE '%pg_sleep%' AND pid <> pg_backend_pid();`)
+    holder.kill('SIGTERM')
+    let released = false
+    for (let attempt = 0; attempt < 40 && !released; attempt += 1) {
+      const look = psql(`SELECT CASE WHEN EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory') THEN 'held' ELSE 'free' END;`)
+      released = look.stdout.includes('free')
+      if (!released) spawnSync('sleep', ['0.1'])
+    }
+    assert.equal(released, true)
+    const refused = file('scripts/db/official-truth-at-whole-originals-v3/synthetic-pin-substitution.sql')
+    assert.notEqual(refused.status, 0)
+    assert.match(refused.stderr, /SYNTHETIC_SUBSTITUTION_REFUSED/)
+    const substitutionFile = join(clusterRoot, 'apply-synthetic.sql')
+    writeFileSync(substitutionFile, `SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original', false);\nCREATE TEMP TABLE synthetic_pin_v3 (evidence_id text PRIMARY KEY, body_digest text NOT NULL);\nINSERT INTO synthetic_pin_v3(evidence_id, body_digest) VALUES ${order.map(id => `('${id}', '${sha256(padded[id])}')`).join(', ')};\n` + readFileSync('scripts/db/official-truth-at-whole-originals-v3/synthetic-pin-substitution.sql', 'utf8'))
+    const substitution = file(substitutionFile)
+    assert.equal(substitution.status, 0, substitution.stderr)
+    assert.match(ok(`SELECT pg_get_functiondef('official_v3_at_private.seal_batch_v3()'::regprocedure);`), /7756026/)
+    assert.match(ok(`SELECT pg_get_functiondef('official_v3_at_private.manifest_seal_value_v3()'::regprocedure);`), /synthetic-manifest-not-the-work-archive/)
+    const intakeFile = join(clusterRoot, 'synthetic-intake.sql')
+    writeFileSync(intakeFile, `SELECT official_v3_at_private.intake_batch_v3('synthetic-batch-not-work', ${order.map(id => `decode('${padded[id].toString('hex')}', 'hex')`).join(', ')});\n`)
+    const intake = file(intakeFile)
+    assert.equal(intake.status, 0, intake.stderr)
+    assert.equal(ok(`SELECT count(*)::text || ':' || coalesce(sum(body_bytes),0)::text FROM official_v3_at_private.whole_originals_v3;`), '10:7756026')
+    assert.equal(ok(`SELECT octet_length(original_body) FROM official_v3_at_private.whole_originals_v3 WHERE evidence_id = 'K6-02';`), '5801920')
+    assert.equal(ok(`SELECT manifest_sha256 FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-manifest-not-the-work-archive')
+    const postcheck = file('scripts/db/official-truth-at-whole-originals-v3/postcheck.sql')
+    assert.equal(postcheck.status, 0, postcheck.stderr)
+    assert.match(postcheck.stdout, /7756026/)
+    const store = (passport: string, asOf: string, guard: string, regime: string) => JSON.parse(ok(
+      `SELECT official_v3_at_private.k5_k6_from_store_v3('${passport}', '${asOf}', '${guard}', ${regime === '' ? 'NULL' : `'${regime}'`});`,
+    )) as { k5: { availability: string; missing: string | null; ruleText: string | null }; k6: { availability: string; missing: string | null; ruleText: string | null } }
+    const positive = store('CH', '2026-11-29T00:00:00Z', 'bg1_current', 'ch_fza_free_movement')
+    assert.equal(positive.k5.availability, 'available_research')
+    assert.equal(positive.k6.availability, 'available_research')
+    assert.match(positive.k5.ruleText ?? '', /24 Stunden/)
+    assert.match(positive.k5.ruleText ?? '', /sieben Jahre/)
+    assert.match(positive.k6.ruleText ?? '', /empfohlen/)
+    assert.match(positive.k6.ruleText ?? '', /Binnengrenz/)
+    assert.equal(store('CH', '2026-11-17T14:03:34.493743Z', 'bg1_current', 'ch_fza_free_movement').k5.missing, 'k5_originals_not_in_authorized_read_path')
+    assert.equal(store('DE', '2026-11-29T00:00:00Z', 'bg1_current', 'eu_free_movement').k5.missing, 'de_k5_scope_not_proven_from_ch_originals')
+    assert.equal(store('AT', '2026-11-29T00:00:00Z', 'bg1_current', 'own_state').k6.missing, 'at_k6_not_inferred_from_ch_route')
+    assert.equal(store('CH', '2026-11-29T00:00:00Z', 'bg1_not_current', 'ch_fza_free_movement').k5.missing, 'k5_core_gate_closed')
+    const gated = read('CH', '2026-11-29T00:00:00Z')
+    assert.equal(gated.slots.find(slot => slot.id === 'K5')?.missing, 'k5_core_gate_closed')
+    assert.equal(gated.slots.find(slot => slot.id === 'K5')?.availability, 'unavailable')
+    assert.equal(gated.slots.find(slot => slot.id === 'K4')?.availability, 'unavailable')
+    assert.equal(gated.slots.find(slot => slot.id === 'K1')?.missing, 'bmi_matrix_original_body_not_in_environment')
+    assert.equal(gated.fullProfile, 0)
+    assert.equal(gated.productiveAnswer, VISITOR_UNAVAILABLE_ANSWER)
+    assert.equal(read('DE', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'de_k5_scope_not_proven_from_ch_originals')
+    const digestBefore = ok(`SELECT string_agg(evidence_id || ':' || body_digest, ',' ORDER BY evidence_id) FROM official_v3_at_private.whole_originals_v3;`)
+    ok(`SELECT official_v3_at_private.revoke_sealed_evidence_v3('synthetic-batch-not-work', 'K5-01', 'synthetic revocation of the sealed test batch');`)
+    const revokedNow = store('CH', '2026-11-29T00:00:00Z', 'bg1_current', 'ch_fza_free_movement')
+    const revokedThen = store('CH', '2026-11-17T14:03:34.493743Z', 'bg1_current', 'ch_fza_free_movement')
+    assert.equal(revokedNow.k5.missing, 'original_batch_revoked')
+    assert.equal(revokedNow.k5.availability, 'unavailable')
+    assert.equal(revokedNow.k6.availability, 'available_research')
+    assert.equal(revokedThen.k5.missing, 'original_batch_revoked')
+    assert.equal(ok(`SELECT string_agg(evidence_id || ':' || body_digest, ',' ORDER BY evidence_id) FROM official_v3_at_private.whole_originals_v3;`), digestBefore)
+    assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K1')?.missing, 'bmi_matrix_original_body_not_in_environment')
     assert.equal(read('CH', '2026-11-29T00:00:00Z').fullProfile, 0)
-    fails(`UPDATE official_v3_at_private.original_revocations_v3 SET reason = 'rewritten reason text';`, /append-only/)
+    fails(`SELECT official_v3_at_private.revoke_sealed_evidence_v3('synthetic-batch-not-work', 'K5-01', 'synthetic revocation of the sealed test batch');`, /unique|duplicate/i)
+    fails(`SELECT official_v3_at_private.intake_batch_v3('synthetic-batch-replay', ${order.map(() => `'\\\\x61'::bytea`).join(', ')});`, /INTAKE_CONFLICT_STOP/)
+    fails(`UPDATE official_v3_at_private.whole_originals_v3 SET provenance = provenance;`, /append-only/)
+    fails(`DELETE FROM official_v3_at_private.original_revocations_v3;`, /append-only/)
+    const afterInstall = file('scripts/db/official-truth-v3-throughput-read-contract-a-1/readback-after-install.sql')
+    assert.equal(afterInstall.status, 0, afterInstall.stderr)
+    const relationBytes = Number(ok(`SELECT pg_total_relation_size('official_v3_at_private.whole_originals_v3');`))
+    const tableBytes = Number(ok(`SELECT pg_table_size('official_v3_at_private.whole_originals_v3');`))
+    assert.ok(relationBytes > 0)
+    assert.ok(tableBytes > 0)
+    assert.ok(tableBytes < 7756026)
   } finally {
     stop()
     rmSync(clusterRoot, { recursive: true, force: true })

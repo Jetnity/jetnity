@@ -1,0 +1,528 @@
+-- UNEXECUTED CREATE-only candidate. This file ends with COMMIT. A separate Product-Owner go is required.
+-- It does not ALTER whole_originals_v2, the dispatcher, existing RLS, roles, Auth or BG1.
+-- New tables are private: ENABLE + FORCE RLS, no policy, no grant to PUBLIC, anon,
+-- authenticated or service_role. Functions are SECURITY INVOKER. No SECURITY DEFINER.
+-- A later Product-Owner go uses install-commit.sql. Do not run either file on a hosted database
+-- until that go exists.
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+SET LOCAL statement_timeout = '15s';
+
+CREATE TABLE official_v3_at_private.contract_constants_v3 (
+  constant_id integer PRIMARY KEY CHECK (constant_id = 1),
+  evidence_count integer NOT NULL CHECK (evidence_count = 10),
+  total_bytes bigint NOT NULL CHECK (total_bytes = 7756026),
+  manifest_sha256 text NOT NULL CHECK (manifest_sha256 = '4564a9b4b8b40f4970b4bd410894831f80170102f9ad7ea31e08d82e12d965cc'),
+  sgk_bytes integer NOT NULL CHECK (sgk_bytes = 5801920)
+);
+ALTER TABLE official_v3_at_private.contract_constants_v3 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE official_v3_at_private.contract_constants_v3 FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON official_v3_at_private.contract_constants_v3 FROM PUBLIC, anon, authenticated, service_role;
+INSERT INTO official_v3_at_private.contract_constants_v3(constant_id, evidence_count, total_bytes, manifest_sha256, sgk_bytes)
+VALUES (1, 10, 7756026, '4564a9b4b8b40f4970b4bd410894831f80170102f9ad7ea31e08d82e12d965cc', 5801920);
+
+CREATE TABLE official_v3_at_private.original_pins_v3 (
+  evidence_id text PRIMARY KEY CHECK (evidence_id IN ('K4-01','K4-02','K4-03','K4-04','K4-06','K5-01','K5-02','K5-03','K6-01','K6-02')),
+  official_url text NOT NULL,
+  source_retrieved_at timestamptz NOT NULL,
+  editorial_edition text,
+  content_type text NOT NULL,
+  body_bytes integer NOT NULL CHECK (body_bytes > 0 AND (evidence_id <> 'K6-02' OR body_bytes = 5801920)),
+  body_digest text NOT NULL CHECK (body_digest ~ '^[0-9a-f]{64}$'),
+  provenance text NOT NULL,
+  slot_dependency text NOT NULL CHECK (slot_dependency IN ('K4','K5','K6')),
+  CONSTRAINT original_pins_v3_provenance CHECK (provenance IN ('work_archive_only', 'dispatcher_observation_identical_body_plus_work_fetch'))
+);
+ALTER TABLE official_v3_at_private.original_pins_v3 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE official_v3_at_private.original_pins_v3 FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON official_v3_at_private.original_pins_v3 FROM PUBLIC, anon, authenticated, service_role;
+INSERT INTO official_v3_at_private.original_pins_v3(
+  evidence_id, official_url, source_retrieved_at, editorial_edition, content_type, body_bytes, body_digest, provenance, slot_dependency)
+VALUES
+  ('K4-01', 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10010265&Paragraf=25&FassungVom=2026-11-28', '2026-11-28 22:51:43+00', '2026-11-28', 'text/html; charset=utf-8', 34105, '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330', 'work_archive_only', 'K4'),
+  ('K4-02', 'https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40251243/NOR40251243.html', '2026-11-28 22:51:44+00', '2023-06-30', 'text/html; charset=utf-8', 47183, '11184e0881997d3666dba1127c8daf319451cf6122cdfe7f4a52654960f406ae', 'work_archive_only', 'K4'),
+  ('K4-03', 'https://www.sozialministerium.gv.at/Themen/Gesundheit/Reiseinformationen/Reisen-nach-%C3%96sterreich.html', '2026-11-28 22:51:45+00', '2024-07-19', 'text/html;charset=UTF-8', 340857, '2805c5f9cd76b1515514e2927de0b010d952cc0f763c724c3b43737e359fefcd', 'dispatcher_observation_identical_body_plus_work_fetch', 'K4'),
+  ('K4-04', 'https://www.gesundheit.gv.at/leben/gesundheitsvorsorge/auf-reisen/impfschutz-auf-reisen.html', '2026-11-28 22:51:46+00', '2023-11-08', 'text/html;charset=UTF-8', 73207, '4e1ad093026eb66c8082a201e44c182341abde73519221df451f91b1bc77b58f', 'work_archive_only', 'K4'),
+  ('K4-06', 'https://www.sozialministerium.gv.at/Services/Aktuelles/archiv-2026/ebola-information.html', '2026-11-28 22:53:08+00', NULL, 'text/html;charset=UTF-8', 335916, '9a2fcb699857cbe5af73d35c399c6054a1f27de3f2f8029bb87b6919baf73e7c', 'work_archive_only', 'K4'),
+  ('K5-01', 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&FassungVom=2026-11-28&Gesetzesnummer=10005799', '2026-11-28 22:51:46+00', '2026-11-28', 'text/html; charset=utf-8', 282028, 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855', 'work_archive_only', 'K5'),
+  ('K5-02', 'https://www.oesterreich.gv.at/de/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200', '2026-11-28 22:51:47+00', '2026-01-13', 'text/html; charset=utf-8', 366035, '8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6', 'work_archive_only', 'K5'),
+  ('K5-03', 'https://www.oesterreich.gv.at/de/themen/reisen_und_freizeit/reisen-und-ferien/7/Seite.2960407', '2026-11-28 22:51:47+00', '2026-01-15', 'text/html; charset=utf-8', 196844, '253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e', 'work_archive_only', 'K5'),
+  ('K6-01', 'https://www.oesterreich.gv.at/de/themen/eu_und_international/reisen-in-der-eu-/Seite.2397001', '2026-11-28 22:51:48+00', '2025-04-02', 'text/html; charset=utf-8', 277931, '18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b', 'work_archive_only', 'K6'),
+  ('K6-02', 'https://eur-lex.europa.eu/eli/reg/2016/399', '2026-11-28 22:51:50+00', '2025-10-12', 'text/html; charset=UTF-8', 5801920, 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2', 'work_archive_only', 'K6');
+
+CREATE TABLE official_v3_at_private.original_batches_v3 (
+  batch_id text PRIMARY KEY CHECK (char_length(batch_id) BETWEEN 8 AND 80),
+  opened_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE official_v3_at_private.original_batches_v3 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE official_v3_at_private.original_batches_v3 FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON official_v3_at_private.original_batches_v3 FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TABLE official_v3_at_private.whole_originals_v3 (
+  evidence_id text PRIMARY KEY REFERENCES official_v3_at_private.original_pins_v3(evidence_id),
+  official_url text NOT NULL,
+  source_retrieved_at timestamptz NOT NULL,
+  editorial_edition text,
+  http_status integer NOT NULL CHECK (http_status = 200),
+  content_type text NOT NULL,
+  original_body bytea NOT NULL,
+  body_bytes integer GENERATED ALWAYS AS (octet_length(original_body)) STORED,
+  body_digest text GENERATED ALWAYS AS (encode(pg_catalog.sha256(original_body), 'hex')) STORED,
+  disposition text NOT NULL DEFAULT 'RESEARCH_ONLY' CHECK (disposition = 'RESEARCH_ONLY'),
+  importable boolean NOT NULL DEFAULT false CHECK (importable = false),
+  accepted_fact_count integer NOT NULL DEFAULT 0 CHECK (accepted_fact_count = 0),
+  batch_id text NOT NULL REFERENCES official_v3_at_private.original_batches_v3(batch_id),
+  provenance text NOT NULL
+);
+ALTER TABLE official_v3_at_private.whole_originals_v3 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE official_v3_at_private.whole_originals_v3 FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON official_v3_at_private.whole_originals_v3 FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TABLE official_v3_at_private.original_batch_seals_v3 (
+  batch_id text PRIMARY KEY REFERENCES official_v3_at_private.original_batches_v3(batch_id),
+  sealed_at timestamptz NOT NULL,
+  body_count integer NOT NULL CHECK (body_count = 10),
+  total_bytes bigint NOT NULL CHECK (total_bytes = 7756026),
+  manifest_sha256 text NOT NULL
+);
+ALTER TABLE official_v3_at_private.original_batch_seals_v3 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE official_v3_at_private.original_batch_seals_v3 FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON official_v3_at_private.original_batch_seals_v3 FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TABLE official_v3_at_private.original_revocations_v3 (
+  revocation_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  batch_id text NOT NULL REFERENCES official_v3_at_private.original_batch_seals_v3(batch_id),
+  evidence_id text NOT NULL REFERENCES official_v3_at_private.whole_originals_v3(evidence_id),
+  revoked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  reason text NOT NULL CHECK (char_length(reason) BETWEEN 8 AND 400),
+  UNIQUE (batch_id, evidence_id)
+);
+ALTER TABLE official_v3_at_private.original_revocations_v3 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE official_v3_at_private.original_revocations_v3 FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON official_v3_at_private.original_revocations_v3 FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.refuse_original_mutation_v3() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $immut$
+BEGIN
+  RAISE EXCEPTION 'AT v3 originals are append-only' USING ERRCODE = '55000';
+END
+$immut$;
+REVOKE ALL ON FUNCTION official_v3_at_private.refuse_original_mutation_v3() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER contract_constants_v3_immutable BEFORE UPDATE OR DELETE
+  ON official_v3_at_private.contract_constants_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_original_mutation_v3();
+CREATE TRIGGER original_pins_v3_immutable BEFORE UPDATE OR DELETE
+  ON official_v3_at_private.original_pins_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_original_mutation_v3();
+CREATE TRIGGER original_batches_v3_immutable BEFORE UPDATE OR DELETE
+  ON official_v3_at_private.original_batches_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_original_mutation_v3();
+CREATE TRIGGER whole_originals_v3_immutable BEFORE UPDATE OR DELETE
+  ON official_v3_at_private.whole_originals_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_original_mutation_v3();
+CREATE TRIGGER original_batch_seals_v3_immutable BEFORE UPDATE OR DELETE
+  ON official_v3_at_private.original_batch_seals_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_original_mutation_v3();
+CREATE TRIGGER original_revocations_v3_immutable BEFORE UPDATE OR DELETE
+  ON official_v3_at_private.original_revocations_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_original_mutation_v3();
+
+CREATE FUNCTION official_v3_at_private.manifest_seal_value_v3() RETURNS text
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $sealvalue$
+  SELECT manifest_sha256 FROM official_v3_at_private.contract_constants_v3;
+$sealvalue$;
+REVOKE ALL ON FUNCTION official_v3_at_private.manifest_seal_value_v3() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.manifest_accepted_v3() RETURNS boolean
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $manifest$
+  SELECT EXISTS (
+    SELECT 1 FROM official_v3_at_private.contract_constants_v3 c
+    WHERE c.total_bytes = 7756026 AND c.evidence_count = 10 AND c.sgk_bytes = 5801920
+      AND c.manifest_sha256 = '4564a9b4b8b40f4970b4bd410894831f80170102f9ad7ea31e08d82e12d965cc'
+  ) AND NOT EXISTS (
+    SELECT 1 FROM official_v3_at_private.original_pins_v3 WHERE provenance = 'synthetic_test_fixture'
+  );
+$manifest$;
+REVOKE ALL ON FUNCTION official_v3_at_private.manifest_accepted_v3() FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.refuse_unpinned_body_v3() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $pin$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM official_v3_at_private.original_pins_v3 p
+    WHERE p.evidence_id = NEW.evidence_id
+      AND p.official_url = NEW.official_url
+      AND p.source_retrieved_at = NEW.source_retrieved_at
+      AND p.editorial_edition IS NOT DISTINCT FROM NEW.editorial_edition
+      AND p.content_type = NEW.content_type
+      AND p.body_bytes = octet_length(NEW.original_body)
+      AND p.body_digest = encode(pg_catalog.sha256(NEW.original_body), 'hex')
+      AND p.provenance = NEW.provenance
+  ) THEN
+    RAISE EXCEPTION 'BODY_PIN_MISMATCH_STOP' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END
+$pin$;
+REVOKE ALL ON FUNCTION official_v3_at_private.refuse_unpinned_body_v3() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER whole_originals_v3_pin BEFORE INSERT
+  ON official_v3_at_private.whole_originals_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_unpinned_body_v3();
+
+CREATE FUNCTION official_v3_at_private.refuse_direct_seal_v3() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $sealguard$
+BEGIN
+  IF pg_trigger_depth() < 2 THEN
+    RAISE EXCEPTION 'SEAL_DIRECT_INSERT_REFUSED' USING ERRCODE = '42501';
+  END IF;
+  NEW.sealed_at := clock_timestamp();
+  RETURN NEW;
+END
+$sealguard$;
+REVOKE ALL ON FUNCTION official_v3_at_private.refuse_direct_seal_v3() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER original_batch_seals_v3_direct BEFORE INSERT
+  ON official_v3_at_private.original_batch_seals_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_direct_seal_v3();
+
+CREATE FUNCTION official_v3_at_private.seal_batch_v3() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $seal$
+DECLARE
+  target text;
+  n integer;
+  total bigint;
+BEGIN
+  target := NEW.batch_id;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('official-truth-at-whole-originals-v3-seal', 0));
+  IF EXISTS (SELECT 1 FROM official_v3_at_private.original_batch_seals_v3 WHERE batch_id = target) THEN
+    RETURN NULL;
+  END IF;
+  SELECT count(*), coalesce(sum(body_bytes), 0) INTO n, total
+  FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = target;
+  IF n <> 10 OR total <> 7756026 THEN
+    RAISE EXCEPTION 'BATCH_INCOMPLETE_STOP' USING ERRCODE = '23514';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM official_v3_at_private.original_pins_v3 p
+    LEFT JOIN official_v3_at_private.whole_originals_v3 w
+      ON w.evidence_id = p.evidence_id AND w.batch_id = target
+    WHERE w.evidence_id IS NULL
+       OR w.body_bytes IS DISTINCT FROM p.body_bytes
+       OR w.body_digest IS DISTINCT FROM p.body_digest
+       OR w.official_url IS DISTINCT FROM p.official_url
+       OR w.source_retrieved_at IS DISTINCT FROM p.source_retrieved_at
+       OR w.content_type IS DISTINCT FROM p.content_type
+       OR w.provenance IS DISTINCT FROM p.provenance
+       OR w.editorial_edition IS DISTINCT FROM p.editorial_edition
+       OR encode(pg_catalog.sha256(w.original_body), 'hex') IS DISTINCT FROM p.body_digest
+  ) OR (SELECT count(*) FROM official_v3_at_private.original_pins_v3) <> 10 THEN
+    RAISE EXCEPTION 'BATCH_PIN_MISMATCH_STOP' USING ERRCODE = '23514';
+  END IF;
+  IF NOT official_v3_at_private.manifest_accepted_v3() THEN
+    RAISE EXCEPTION 'MANIFEST_PIN_MISMATCH' USING ERRCODE = '23514';
+  END IF;
+  INSERT INTO official_v3_at_private.original_batch_seals_v3(batch_id, sealed_at, body_count, total_bytes, manifest_sha256)
+  VALUES (target, clock_timestamp(), 10, 7756026, official_v3_at_private.manifest_seal_value_v3());
+  RETURN NULL;
+END
+$seal$;
+REVOKE ALL ON FUNCTION official_v3_at_private.seal_batch_v3() FROM PUBLIC, anon, authenticated, service_role;
+CREATE CONSTRAINT TRIGGER whole_originals_v3_seal
+  AFTER INSERT ON official_v3_at_private.whole_originals_v3
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.seal_batch_v3();
+CREATE CONSTRAINT TRIGGER original_batches_v3_seal
+  AFTER INSERT ON official_v3_at_private.original_batches_v3
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.seal_batch_v3();
+
+CREATE FUNCTION official_v3_at_private.refuse_unscoped_revocation_v3() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $rev$
+BEGIN
+  IF current_user <> 'postgres' OR session_user <> 'postgres' THEN
+    RAISE EXCEPTION 'REVOCATION_ROLE_REFUSED' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM official_v3_at_private.whole_originals_v3 w
+    JOIN official_v3_at_private.original_batch_seals_v3 s ON s.batch_id = w.batch_id
+    WHERE w.batch_id = NEW.batch_id AND w.evidence_id = NEW.evidence_id
+  ) THEN
+    RAISE EXCEPTION 'REVOCATION_BATCH_UNKNOWN' USING ERRCODE = '23503';
+  END IF;
+  NEW.revoked_at := clock_timestamp();
+  RETURN NEW;
+END
+$rev$;
+REVOKE ALL ON FUNCTION official_v3_at_private.refuse_unscoped_revocation_v3() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER original_revocations_v3_scope BEFORE INSERT
+  ON official_v3_at_private.original_revocations_v3 FOR EACH ROW
+  EXECUTE FUNCTION official_v3_at_private.refuse_unscoped_revocation_v3();
+
+CREATE FUNCTION official_v3_at_private.intake_batch_v3(
+  p_batch_id text,
+  p_k4_01 bytea, p_k4_02 bytea, p_k4_03 bytea, p_k4_04 bytea, p_k4_06 bytea,
+  p_k5_01 bytea, p_k5_02 bytea, p_k5_03 bytea, p_k6_01 bytea, p_k6_02 bytea
+) RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog
+SET lock_timeout = '2s' SET statement_timeout = '15s' AS $intake$
+DECLARE inserted integer;
+BEGIN
+  IF current_user <> 'postgres' OR session_user <> 'postgres' THEN
+    RAISE EXCEPTION 'INTAKE_ROLE_REFUSED' USING ERRCODE = '42501';
+  END IF;
+  IF p_batch_id IS NULL OR char_length(p_batch_id) < 8 OR char_length(p_batch_id) > 80 THEN
+    RAISE EXCEPTION 'INTAKE_BATCH_ID_REFUSED' USING ERRCODE = '23514';
+  END IF;
+  IF p_k4_01 IS NULL OR p_k4_02 IS NULL OR p_k4_03 IS NULL OR p_k4_04 IS NULL OR p_k4_06 IS NULL
+     OR p_k5_01 IS NULL OR p_k5_02 IS NULL OR p_k5_03 IS NULL OR p_k6_01 IS NULL OR p_k6_02 IS NULL THEN
+    RAISE EXCEPTION 'INTAKE_BODY_MISSING' USING ERRCODE = '23502';
+  END IF;
+  IF NOT pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended('official-truth-at-whole-originals-v3', 0)) THEN
+    RAISE EXCEPTION 'INTAKE_LOCK_NOT_ACQUIRED' USING ERRCODE = '55P03';
+  END IF;
+  IF EXISTS (SELECT 1 FROM official_v3_at_private.original_batches_v3 WHERE batch_id = p_batch_id)
+     OR EXISTS (SELECT 1 FROM official_v3_at_private.whole_originals_v3) THEN
+    RAISE EXCEPTION 'INTAKE_CONFLICT_STOP' USING ERRCODE = '23505';
+  END IF;
+  INSERT INTO official_v3_at_private.original_batches_v3(batch_id) VALUES (p_batch_id);
+  INSERT INTO official_v3_at_private.whole_originals_v3(
+    evidence_id, official_url, source_retrieved_at, editorial_edition, http_status, content_type, original_body, batch_id, provenance)
+  SELECT p.evidence_id, p.official_url, p.source_retrieved_at, p.editorial_edition, 200, p.content_type, b.body, p_batch_id, p.provenance
+  FROM official_v3_at_private.original_pins_v3 p
+  JOIN (VALUES
+    ('K4-01'::text, p_k4_01), ('K4-02', p_k4_02), ('K4-03', p_k4_03), ('K4-04', p_k4_04), ('K4-06', p_k4_06),
+    ('K5-01', p_k5_01), ('K5-02', p_k5_02), ('K5-03', p_k5_03), ('K6-01', p_k6_01), ('K6-02', p_k6_02)
+  ) AS b(evidence_id, body) ON b.evidence_id = p.evidence_id;
+  GET DIAGNOSTICS inserted = ROW_COUNT;
+  IF inserted <> 10 THEN
+    RAISE EXCEPTION 'INTAKE_PIN_SET_REFUSED' USING ERRCODE = '23514';
+  END IF;
+END
+$intake$;
+REVOKE ALL ON FUNCTION official_v3_at_private.intake_batch_v3(text, bytea, bytea, bytea, bytea, bytea, bytea, bytea, bytea, bytea, bytea) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.revoke_sealed_evidence_v3(p_batch_id text, p_evidence_id text, p_reason text)
+RETURNS void
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog AS $dorevoke$
+BEGIN
+  INSERT INTO official_v3_at_private.original_revocations_v3(batch_id, evidence_id, reason)
+  VALUES (p_batch_id, p_evidence_id, p_reason);
+END
+$dorevoke$;
+REVOKE ALL ON FUNCTION official_v3_at_private.revoke_sealed_evidence_v3(text, text, text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.passage_window_v3(p_text text, p_starts text[], p_needles text[], p_max integer)
+RETURNS text
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $window$
+DECLARE
+  start_at integer := 0;
+  start_token text;
+  norm text;
+  needle text;
+  at integer;
+  last_end integer := 0;
+BEGIN
+  IF p_text IS NULL THEN
+    RETURN NULL;
+  END IF;
+  FOREACH start_token IN ARRAY p_starts LOOP
+    start_at := position(start_token IN p_text);
+    EXIT WHEN start_at > 0;
+  END LOOP;
+  IF start_at = 0 THEN
+    RETURN NULL;
+  END IF;
+  norm := btrim(replace(replace(replace(replace(replace(replace(
+    regexp_replace(regexp_replace(substring(p_text FROM start_at FOR p_max), '<[^>]+>', ' ', 'g'), '[[:space:]]+', ' ', 'g'),
+    '&uuml;', 'ü'), '&ouml;', 'ö'), '&auml;', 'ä'), '&Ouml;', 'Ö'), '&nbsp;', ' '), '&amp;', '&'));
+  FOREACH needle IN ARRAY p_needles LOOP
+    at := position(needle IN norm);
+    IF at = 0 THEN
+      RETURN NULL;
+    END IF;
+    last_end := greatest(last_end, at + char_length(needle) - 1);
+  END LOOP;
+  RETURN substring(norm FROM 1 FOR least(last_end + 40, char_length(norm)));
+END
+$window$;
+REVOKE ALL ON FUNCTION official_v3_at_private.passage_window_v3(text, text[], text[], integer) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.k5_k6_from_store_v3(p_passport text, p_as_of timestamptz, p_guard text, p_regime text)
+RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $store$
+DECLARE
+  sealed text;
+  k5_revoked boolean;
+  k6_revoked boolean;
+  k5_hash boolean;
+  k6_hash boolean;
+  k5_time boolean;
+  k6_time boolean;
+  k5_text text;
+  k6_portal text;
+  k6_sgk text;
+  k5_windows text;
+  k6_windows text;
+  w text;
+  k5_url text;
+  k5_support text;
+  k5_tax text;
+  k6_url text;
+  k6_support text;
+  k6_url_ok boolean;
+  k5_at text;
+  k5_support_at text;
+  k6_at text;
+  k6_support_at text;
+  k5_slot jsonb;
+  k6_slot jsonb;
+  k5_missing text;
+  k6_missing text;
+BEGIN
+  IF p_as_of IS NULL OR p_passport NOT IN ('CH', 'DE', 'AT') THEN
+    RETURN NULL;
+  END IF;
+  SELECT s.batch_id INTO sealed
+  FROM official_v3_at_private.original_batch_seals_v3 s
+  JOIN official_v3_at_private.whole_originals_v3 w ON w.batch_id = s.batch_id
+  GROUP BY s.batch_id
+  HAVING count(*) = 10 AND sum(w.body_bytes) = 7756026
+  LIMIT 1;
+  IF sealed IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT
+    bool_and(v.hash_ok) FILTER (WHERE v.evidence_id IN ('K5-01','K5-02','K5-03'))
+      AND count(*) FILTER (WHERE v.evidence_id IN ('K5-01','K5-02','K5-03')) = 3,
+    bool_and(v.hash_ok) FILTER (WHERE v.evidence_id IN ('K6-01','K6-02'))
+      AND count(*) FILTER (WHERE v.evidence_id IN ('K6-01','K6-02')) = 2,
+    bool_and(v.source_retrieved_at <= p_as_of) FILTER (WHERE v.evidence_id IN ('K5-01','K5-02','K5-03')),
+    bool_and(v.source_retrieved_at <= p_as_of) FILTER (WHERE v.evidence_id IN ('K6-01','K6-02'))
+  INTO k5_hash, k6_hash, k5_time, k6_time
+  FROM (
+    SELECT w.evidence_id, w.source_retrieved_at,
+      w.official_url = p.official_url
+      AND w.source_retrieved_at = p.source_retrieved_at
+      AND w.editorial_edition IS NOT DISTINCT FROM p.editorial_edition
+      AND w.content_type = p.content_type
+      AND w.provenance = p.provenance
+      AND octet_length(w.original_body) = p.body_bytes
+      AND encode(pg_catalog.sha256(w.original_body), 'hex') = p.body_digest AS hash_ok
+    FROM official_v3_at_private.whole_originals_v3 w
+    JOIN official_v3_at_private.original_pins_v3 p ON p.evidence_id = w.evidence_id
+    WHERE w.batch_id = sealed AND w.evidence_id IN ('K5-01','K5-02','K5-03','K6-01','K6-02')
+  ) v;
+  k5_revoked := EXISTS (
+    SELECT 1 FROM official_v3_at_private.original_revocations_v3 r
+    WHERE r.batch_id = sealed AND r.evidence_id IN ('K5-01','K5-02','K5-03'));
+  k6_revoked := EXISTS (
+    SELECT 1 FROM official_v3_at_private.original_revocations_v3 r
+    WHERE r.batch_id = sealed AND r.evidence_id IN ('K6-01','K6-02'));
+  k5_missing := CASE
+    WHEN k5_revoked THEN 'original_batch_revoked'
+    WHEN p_passport = 'DE' THEN 'de_k5_scope_not_proven_from_ch_originals'
+    WHEN p_passport = 'AT' THEN 'at_registration_not_inferred_from_ch_guest_scope'
+    WHEN k5_hash IS DISTINCT FROM true THEN 'k5_body_pin_mismatch'
+    WHEN k5_time IS DISTINCT FROM true THEN 'k5_originals_not_in_authorized_read_path'
+    WHEN p_guard IS DISTINCT FROM 'bg1_current' OR p_regime IS DISTINCT FROM 'ch_fza_free_movement' THEN 'k5_core_gate_closed'
+    ELSE NULL END;
+  k6_missing := CASE
+    WHEN k6_revoked THEN 'original_batch_revoked'
+    WHEN p_passport = 'DE' THEN 'de_k6_scope_not_proven_from_ch_originals'
+    WHEN p_passport = 'AT' THEN 'at_k6_not_inferred_from_ch_route'
+    WHEN k6_hash IS DISTINCT FROM true THEN 'k6_body_pin_mismatch'
+    WHEN k6_time IS DISTINCT FROM true THEN 'k6_originals_not_in_authorized_read_path'
+    WHEN p_guard IS DISTINCT FROM 'bg1_current' OR p_regime IS DISTINCT FROM 'ch_fza_free_movement' THEN 'k6_core_gate_closed'
+    ELSE NULL END;
+  IF k5_missing IS NULL THEN
+    SELECT convert_from(original_body, 'UTF8') INTO k5_text
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-01';
+    k5_windows := '';
+    FOREACH w IN ARRAY ARRAY[
+      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 2','§2'], ARRAY['drei Tage'], 900),
+      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 3','§3'], ARRAY['drei Tagen'], 900),
+      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 5','§5'], ARRAY['24 Stunden','zwei Monate','Gästeverzeichnis','Familienverbund','Reisegruppe'], 2500),
+      official_v3_at_private.passage_window_v3(k5_text, ARRAY['§ 10','§10'], ARRAY['Gästeverzeichnis','sieben Jahre'], 1200)
+    ] LOOP
+      IF w IS NULL THEN
+        k5_windows := NULL;
+        EXIT;
+      END IF;
+      k5_windows := k5_windows || CASE WHEN k5_windows = '' THEN '' ELSE ' · ' END || w;
+    END LOOP;
+    SELECT convert_from(original_body, 'UTF8') INTO w
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-02';
+    w := official_v3_at_private.passage_window_v3(w, ARRAY['gebührenfrei'], ARRAY['Meldezettel','Unterschrift'], 1500);
+    IF k5_windows IS NULL OR w IS NULL THEN
+      k5_missing := 'k5_passage_incomplete';
+      k5_windows := NULL;
+    ELSE
+      k5_windows := left(k5_windows || ' · ' || w, 1200);
+    END IF;
+    SELECT convert_from(original_body, 'UTF8') INTO w
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-03';
+    w := official_v3_at_private.passage_window_v3(w, ARRAY['Gästeverzeichnis'], ARRAY['Ortstaxe','Fremdenverkehrsabgabe'], 1500);
+    IF k5_missing IS NULL AND w IS NULL THEN
+      k5_missing := 'k5_passage_incomplete';
+      k5_windows := NULL;
+    ELSIF k5_missing IS NULL THEN
+      k5_windows := left(k5_windows || ' · ' || w, 1200);
+    END IF;
+  END IF;
+  IF k6_missing IS NULL THEN
+    SELECT official_url = 'https://eur-lex.europa.eu/eli/reg/2016/399'
+      AND official_url ~ '^https://eur-lex[.]europa[.]eu/eli/reg/2016/399$'
+    INTO k6_url_ok
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K6-02';
+    SELECT convert_from(original_body, 'UTF8') INTO k6_portal
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K6-01';
+    SELECT convert_from(original_body, 'UTF8') INTO k6_sgk
+    FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K6-02';
+    k6_windows := official_v3_at_private.passage_window_v3(k6_portal, ARRAY['Reisedokument'], ARRAY['empfohlen'], 1800);
+    w := official_v3_at_private.passage_window_v3(k6_sgk, ARRAY['Anhang VII','Annex VII'], ARRAY['6.1','6.2','6.3'], 4000);
+    IF k6_url_ok IS DISTINCT FROM true OR k6_windows IS NULL OR w IS NULL
+       OR official_v3_at_private.passage_window_v3(k6_sgk, ARRAY['Artikel 32','Article 32'], ARRAY['Binnengrenz'], 1500) IS NULL THEN
+      k6_missing := 'k6_passage_incomplete';
+      k6_windows := NULL;
+    ELSE
+      k6_windows := left(k6_windows || ' · ' || w || ' · ' || official_v3_at_private.passage_window_v3(k6_sgk, ARRAY['Artikel 32','Article 32'], ARRAY['Binnengrenz'], 1500), 1200);
+    END IF;
+  END IF;
+  SELECT official_url, to_char(source_retrieved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+    INTO k5_url, k5_at FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-01';
+  SELECT official_url, to_char(source_retrieved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+    INTO k5_support, k5_support_at FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-02';
+  SELECT official_url INTO k5_tax FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K5-03';
+  SELECT official_url, to_char(source_retrieved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+    INTO k6_url, k6_at FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K6-01';
+  SELECT official_url, to_char(source_retrieved_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+    INTO k6_support, k6_support_at FROM official_v3_at_private.whole_originals_v3 WHERE batch_id = sealed AND evidence_id = 'K6-02';
+  k5_slot := jsonb_build_object(
+    'id','K5','tier','core','careId','K5_forms','qualifiedFact',false,
+    'availability', CASE WHEN k5_missing IS NULL THEN 'available_research' ELSE 'unavailable' END,
+    'ruleText', CASE WHEN k5_missing IS NULL THEN k5_windows ELSE NULL END,
+    'missing', k5_missing,
+    'sourceUrl', CASE WHEN k5_missing IS NULL THEN k5_url ELSE NULL END,
+    'retrievedAt', CASE WHEN k5_missing IS NULL THEN k5_at ELSE NULL END,
+    'supportingSourceUrl', CASE WHEN k5_missing IS NULL THEN k5_support ELSE NULL END,
+    'supportingRetrievedAt', CASE WHEN k5_missing IS NULL THEN k5_support_at ELSE NULL END,
+    'guestRegisterSourceUrl', CASE WHEN k5_missing IS NULL THEN k5_tax ELSE NULL END,
+    'openScope', 'local_tax_rates_not_fully_evidenced',
+    'regime', CASE WHEN k5_missing IS NULL THEN 'ch_fza_free_movement' ELSE NULL END);
+  k6_slot := jsonb_build_object(
+    'id','K6','tier','core','careId','K6_minors','qualifiedFact',false,
+    'availability', CASE WHEN k6_missing IS NULL THEN 'available_research' ELSE 'unavailable' END,
+    'ruleText', CASE WHEN k6_missing IS NULL THEN k6_windows ELSE NULL END,
+    'missing', k6_missing,
+    'sourceUrl', CASE WHEN k6_missing IS NULL THEN k6_url ELSE NULL END,
+    'retrievedAt', CASE WHEN k6_missing IS NULL THEN k6_at ELSE NULL END,
+    'supportingSourceUrl', CASE WHEN k6_missing IS NULL THEN k6_support ELSE NULL END,
+    'supportingRetrievedAt', CASE WHEN k6_missing IS NULL THEN k6_support_at ELSE NULL END,
+    'openScope', 'internal_border_control_status_not_run',
+    'notaryScope', 'notary_and_two_parent_duty_not_established',
+    'regime', CASE WHEN k6_missing IS NULL THEN 'ch_fza_free_movement' ELSE NULL END);
+  RETURN jsonb_build_object('k5', k5_slot, 'k6', k6_slot, 'batchId', sealed);
+END
+$store$;
+REVOKE ALL ON FUNCTION official_v3_at_private.k5_k6_from_store_v3(text, timestamptz, text, text) FROM PUBLIC, anon, authenticated, service_role;
+COMMIT;

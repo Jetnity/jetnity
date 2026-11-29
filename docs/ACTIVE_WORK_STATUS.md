@@ -1,5 +1,11 @@
 # Jetnity – Active Work Status
 
+## 29.11.2026 — Official Truth Durchstich A, Draft #1325, V3-Leseanbindung
+
+Branch `official-truth-throughput-a-20261128`. Ausgang `d05989ae3043c441ac12855c721e4f106be82340`. Kein zweiter Branch, kein Ready, kein Merge, kein Deploy. Vollzähler 1'358 unverändert. Kein Hosted-Write.
+
+`read-core.sql` ist 24'648 Bytes, SHA-256 `9634a3ad66dfc82ca8a1aed390d1b05a5a7266187e3dc4d0af48aa709499506d`. Vorgänger 42'987 Bytes, `27c75cf91d15c9b6717d306a22396225f8265b57fbe3d2f1680f6618150240e0`. Der statische Kern stuft K5 und K6 nicht mehr hoch. `k5_k6_from_store_v3` liest nur eine versiegelte Zehnercharge, prüft SHA-256 neu und verlangt zusammenhängende Passagen. `fullProfile` wird 1 erst bei 6/6. K4 bleibt `unavailable`. Die zehn Originale sind 7'756'026 Bytes. `install.sql` endet mit `ROLLBACK`. `install-commit.sql` ist derselbe Objektstand und endet mit `COMMIT`; er ist nicht ausgeführt. Ein positiver CH-Text ist im Wegwerf-PostgreSQL 17 nur mit synthetischen Körpern gleicher Länge belegt. Die echten Work-Passagen sind `NOT_RUN` bis `verify-passage-windows.mjs` auf dem privaten Archiv läuft. Gehostete Kapazität und Kosten bleiben `OFFEN`.
+
 ## 28.11.2026 — Official Truth Durchstich A, Draft #1325
 
 Branch `official-truth-throughput-a-20261128`. Ausgang `6b50107d2278b706d7131f50325ca72fb16ef539`. Kein zweiter Branch, kein Ready, kein Merge, kein Deploy. Vollzähler 1'358 unverändert.

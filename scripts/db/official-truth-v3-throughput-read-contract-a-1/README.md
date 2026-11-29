@@ -18,12 +18,12 @@ node --experimental-test-module-mocks --import ./scripts/server-only-test-regist
   lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts
 ```
 
-The same core is the read-only file `readback.sql`. Immediate predecessor 33'367 bytes /
-`68119228e96d7010b422ef299fdab47636bc418c9221368452fbb0cee43a9e2c`. Reviewed pin
-42'987 bytes / `27c75cf91d15c9b6717d306a22396225f8265b57fbe3d2f1680f6618150240e0`.
-K5 and K6 can become research text only for CH when the pinned bodies and the
-passage anchors are both present. K4 stays unavailable. The static readback does
-not read a v3 store. `statement_timeout` stays 5 seconds.
+The same core is the read-only file `readback.sql`. Immediate predecessor 42'987 bytes /
+`27c75cf91d15c9b6717d306a22396225f8265b57fbe3d2f1680f6618150240e0`. Reviewed pin
+24'648 bytes / `9634a3ad66dfc82ca8a1aed390d1b05a5a7266187e3dc4d0af48aa709499506d`.
+The static core keeps K5 and K6 unavailable. After `k5_k6_from_store_v3` is installed,
+`read_at_v1` asks that function and recounts all six core slots. `readback-after-install.sql`
+calls the same function. K4 stays unavailable. `statement_timeout` stays 5 seconds.
 
 Measured locally on 28 November 2026 after the read-only core: 2 passed, 0 failed.
 Live BG1 status, MA1 authorization, hosted install and G1 are `NOT_RUN`.

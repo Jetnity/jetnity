@@ -183,121 +183,22 @@ child_checked AS MATERIALIZED (
   WHERE octet_length(obs.original_html) = 91523
     AND encode(pg_catalog.sha256(obs.original_html), 'hex') = obs.raw_sha
 ),
-work_observation AS MATERIALIZED (
-  SELECT evidence_id, row_id, observed_at, body_bytes, raw_sha FROM (
-    (SELECT 'K4-01'::text AS evidence_id, obs.ctid AS row_id, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k4-01-epig-25' AND obs.http_code = 200 AND obs.body_bytes = 34105
-       AND obs.raw_sha = '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K4-02', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k4-02-covid-entry-end' AND obs.http_code = 200 AND obs.body_bytes = 47183
-       AND obs.raw_sha = '11184e0881997d3666dba1127c8daf319451cf6122cdfe7f4a52654960f406ae'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K4-04', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k4-04-travel-vaccination-advice' AND obs.http_code = 200 AND obs.body_bytes = 73207
-       AND obs.raw_sha = '4e1ad093026eb66c8082a201e44c182341abde73519221df451f91b1bc77b58f'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K4-05', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k4-05-who-ith-403' AND obs.http_code = 403 AND obs.body_bytes = 17
-       AND obs.raw_sha = '2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K4-06', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k4-06-ebola-archive' AND obs.http_code = 200 AND obs.body_bytes = 335916
-       AND obs.raw_sha = '9a2fcb699857cbe5af73d35c399c6054a1f27de3f2f8029bb87b6919baf73e7c'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K5-01', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k5-01-meldegesetz-1991' AND obs.http_code = 200 AND obs.body_bytes = 282028
-       AND obs.raw_sha = 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K5-02', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k5-02-residence-registration' AND obs.http_code = 200 AND obs.body_bytes = 366035
-       AND obs.raw_sha = '8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K5-03', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k5-03-guest-register-and-local-tax' AND obs.http_code = 200 AND obs.body_bytes = 196844
-       AND obs.raw_sha = '253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K6-01', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k6-01-eu-travel-minors' AND obs.http_code = 200 AND obs.body_bytes = 277931
-       AND obs.raw_sha = '18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-    UNION ALL
-    (SELECT 'K6-02', obs.ctid, obs.observed_at, obs.body_bytes, obs.raw_sha
-     FROM jetnity_source_dispatch_private.requests_v1 req
-     JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
-     WHERE req.source_id = 'AT:k6-02-sbc-annex-vii' AND obs.http_code = 200 AND obs.body_bytes = 5801920
-       AND obs.raw_sha = 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2'
-       AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
-     ORDER BY obs.observed_at DESC LIMIT 1)
-  ) pinned
-),
 work_checked AS MATERIALIZED (
   SELECT w.evidence_id, w.observed_at,
     octet_length(obs.original_html) = w.body_bytes
       AND encode(pg_catalog.sha256(obs.original_html), 'hex') = w.raw_sha AS hash_ok,
-    w.evidence_id = 'K4-05' AS who_error,
-    CASE WHEN octet_length(obs.original_html) = w.body_bytes
-      AND encode(pg_catalog.sha256(obs.original_html), 'hex') = w.raw_sha
-      THEN convert_from(obs.original_html, 'UTF8') ELSE NULL END AS body_text
-  FROM work_observation w
+    true AS who_error
+  FROM (
+    SELECT 'K4-05'::text AS evidence_id, obs.ctid AS row_id, obs.observed_at, obs.body_bytes, obs.raw_sha
+    FROM jetnity_source_dispatch_private.requests_v1 req
+    JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.request_id = req.request_id
+    WHERE req.source_id = 'AT:k4-05-who-ith-403' AND obs.http_code = 403 AND obs.body_bytes = 17
+      AND obs.raw_sha = '2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c'
+      AND NOT obs.source_verified AND NOT obs.legal_rule_qualified AND NOT obs.publication_allowed
+    ORDER BY obs.observed_at DESC
+    LIMIT 1
+  ) w
   JOIN jetnity_source_dispatch_private.observations_v1 obs ON obs.ctid = w.row_id
-  UNION ALL
-  SELECT pin.evidence_id, o.source_retrieved_at,
-    octet_length(o.original_body) = pin.body_bytes
-      AND encode(pg_catalog.sha256(o.original_body), 'hex') = o.body_digest,
-    false,
-    CASE WHEN octet_length(o.original_body) = pin.body_bytes
-      AND encode(pg_catalog.sha256(o.original_body), 'hex') = o.body_digest
-      THEN convert_from(o.original_body, 'UTF8') ELSE NULL END
-  FROM (VALUES
-    ('K4-01'::text, 34105, '1f17baee7aea7bb6b17325c3daba69fd80448f1c42a8888085115dea2b9d2330'::text, 'https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10010265&Paragraf=25&FassungVom=2026-11-28'::text),
-    ('K4-02', 47183, '11184e0881997d3666dba1127c8daf319451cf6122cdfe7f4a52654960f406ae', 'https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40251243/NOR40251243.html'),
-    ('K4-04', 73207, '4e1ad093026eb66c8082a201e44c182341abde73519221df451f91b1bc77b58f', 'https://www.gesundheit.gv.at/leben/gesundheitsvorsorge/auf-reisen/impfschutz-auf-reisen.html'),
-    ('K4-06', 335916, '9a2fcb699857cbe5af73d35c399c6054a1f27de3f2f8029bb87b6919baf73e7c', 'https://www.sozialministerium.gv.at/Services/Aktuelles/archiv-2026/ebola-information.html'),
-    ('K5-01', 282028, 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855', 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&FassungVom=2026-11-28&Gesetzesnummer=10005799'),
-    ('K5-02', 366035, '8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6', 'https://www.oesterreich.gv.at/de/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200'),
-    ('K5-03', 196844, '253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e', 'https://www.oesterreich.gv.at/de/themen/reisen_und_freizeit/reisen-und-ferien/7/Seite.2960407'),
-    ('K6-01', 277931, '18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b', 'https://www.oesterreich.gv.at/de/themen/eu_und_international/reisen-in-der-eu-/Seite.2397001'),
-    ('K6-02', 5801920, 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2', 'https://eur-lex.europa.eu/eli/reg/2016/399')
-  ) AS pin(evidence_id, body_bytes, body_digest, official_url)
-  JOIN official_v3_at_private.whole_originals_v2 o
-    ON o.body_bytes = pin.body_bytes AND o.body_digest = pin.body_digest AND o.official_url = pin.official_url
-   AND o.disposition = 'RESEARCH_ONLY' AND NOT o.importable AND o.accepted_fact_count = 0
 ),
 guarded AS (
   SELECT p.passport, p.as_of, guard_once.guard,
@@ -331,34 +232,7 @@ bound AS (
     c.observed_at AS child_observed,
     chain.chain_digest,
     (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
-      WHERE w.hash_ok AND NOT w.who_error AND w.evidence_id IN ('K5-01', 'K5-02', 'K5-03') AND w.observed_at <= g.as_of) AS k5_hash_count,
-    (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
-      WHERE w.hash_ok AND NOT w.who_error AND w.evidence_id = 'K6-01' AND w.observed_at <= g.as_of) AS k6_portal_count,
-    (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
-      WHERE w.hash_ok AND NOT w.who_error AND w.evidence_id = 'K6-02' AND w.observed_at <= g.as_of) AS k6_sgk_count,
-    (SELECT count(DISTINCT w.evidence_id) FROM work_checked w
-      WHERE w.hash_ok AND w.who_error AND w.observed_at <= g.as_of) AS who_error_count,
-    (SELECT w.body_text FROM work_checked w
-      WHERE w.evidence_id = 'K5-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
-      ORDER BY w.observed_at DESC LIMIT 1) AS k5_01_text,
-    (SELECT w.body_text FROM work_checked w
-      WHERE w.evidence_id = 'K5-02' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
-      ORDER BY w.observed_at DESC LIMIT 1) AS k5_02_text,
-    (SELECT w.body_text FROM work_checked w
-      WHERE w.evidence_id = 'K5-03' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
-      ORDER BY w.observed_at DESC LIMIT 1) AS k5_03_text,
-    (SELECT w.observed_at FROM work_checked w
-      WHERE w.evidence_id = 'K5-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
-      ORDER BY w.observed_at DESC LIMIT 1) AS k5_01_at,
-    (SELECT w.body_text FROM work_checked w
-      WHERE w.evidence_id = 'K6-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
-      ORDER BY w.observed_at DESC LIMIT 1) AS k6_01_text,
-    (SELECT w.body_text FROM work_checked w
-      WHERE w.evidence_id = 'K6-02' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
-      ORDER BY w.observed_at DESC LIMIT 1) AS k6_02_text,
-    (SELECT w.observed_at FROM work_checked w
-      WHERE w.evidence_id = 'K6-01' AND w.hash_ok AND NOT w.who_error AND w.observed_at <= g.as_of
-      ORDER BY w.observed_at DESC LIMIT 1) AS k6_01_at
+      WHERE w.hash_ok AND w.who_error AND w.observed_at <= g.as_of) AS who_error_count
   FROM guarded g
   LEFT JOIN matrix_checked m ON g.matrix_original_ok
   LEFT JOIN jetnity_legal_review_private.at_bmi_matrix_source_binding_v1 b
@@ -447,34 +321,16 @@ shaped AS (
       (CASE WHEN c.regime IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.document_rule IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.stay_rule IS NOT NULL THEN 1 ELSE 0 END)
-      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
-          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
-          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
-          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
-          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
-        THEN 1 ELSE 0 END)
-      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
-          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
-          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
-          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
-          AND position('Article 32' IN c.k6_02_text) > 0
-        THEN 1 ELSE 0 END),
+      + 0
+      + 0
+      + 0,
     'fullProfile', CASE WHEN
       (CASE WHEN c.regime IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.document_rule IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN c.regime IN ('ch_fza_free_movement', 'eu_free_movement') AND c.stay_rule IS NOT NULL THEN 1 ELSE 0 END)
-      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
-          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
-          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
-          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
-          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
-        THEN 1 ELSE 0 END)
-      + (CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
-          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
-          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
-          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
-          AND position('Article 32' IN c.k6_02_text) > 0
-        THEN 1 ELSE 0 END)
+      + 0
+      + 0
+      + 0
       = 6 THEN 1 ELSE 0 END,
     'slots', jsonb_build_array(
       jsonb_build_object('id','K1','tier','core','careId','K1_visa','qualifiedFact',false,
@@ -521,73 +377,14 @@ shaped AS (
         'sourceUrl', CASE WHEN c.sozial_observed IS NOT NULL THEN 'https://www.sozialministerium.gv.at/Themen/Gesundheit/Reiseinformationen/Reisen-nach-Österreich.html' ELSE NULL END,
         'retrievedAt', c.sozial_observed, 'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL, 'regime', NULL),
       jsonb_build_object('id','K5','tier','core','careId','K5_forms','qualifiedFact',false,
-        'availability', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
-          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
-          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
-          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
-          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
-          THEN 'available_research' ELSE 'unavailable' END,
-        'ruleText', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
-          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
-          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
-          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
-          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
-          THEN substring(c.k5_01_text FROM greatest(position('Gästeverzeichnis' IN c.k5_01_text) - 40, 1) FOR 240) ELSE NULL END,
-        'missing', CASE
-          WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
-            AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
-            AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
-            AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
-            AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0) THEN NULL
-          WHEN c.passport = 'DE' AND c.k5_01_text IS NOT NULL THEN 'de_k5_scope_not_proven_from_ch_originals'
-          WHEN c.passport = 'AT' AND c.k5_01_text IS NOT NULL THEN 'at_registration_not_inferred_from_ch_guest_scope'
-          WHEN c.k5_01_text IS NOT NULL OR c.k5_02_text IS NOT NULL OR c.k5_03_text IS NOT NULL THEN 'k5_passage_incomplete'
-          WHEN c.regime = 'ch_fza_free_movement' THEN 'k5_originals_not_in_authorized_read_path'
-          ELSE 'k5_originals_not_in_authorized_read_path' END,
-        'sourceUrl', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
-          THEN 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&FassungVom=2026-11-28&Gesetzesnummer=10005799' ELSE NULL END,
-        'retrievedAt', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL THEN c.k5_01_at ELSE NULL END,
-        'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL,
-        'regime', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k5_01_text IS NOT NULL AND c.k5_02_text IS NOT NULL AND c.k5_03_text IS NOT NULL
-          AND position('drei Tagen' IN c.k5_01_text) > 0 AND position('24 Stunden' IN c.k5_01_text) > 0
-          AND position('zwei Monate' IN c.k5_01_text) > 0 AND position('Gästeverzeichnis' IN c.k5_01_text) > 0
-          AND position('sieben Jahre' IN c.k5_01_text) > 0 AND position('gebührenfrei' IN c.k5_02_text) > 0
-          AND (position('Ortstaxe' IN c.k5_03_text) > 0 OR position('Fremdenverkehrsabgabe' IN c.k5_03_text) > 0)
-          THEN c.regime ELSE NULL END),
+        'availability','unavailable','ruleText',NULL,
+        'missing','k5_originals_not_in_authorized_read_path',
+        'sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
       jsonb_build_object('id','K6','tier','core','careId','K6_minors','qualifiedFact',false,
-        'availability', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
-          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
-          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
-          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
-          AND position('Article 32' IN c.k6_02_text) > 0
-          THEN 'available_research' ELSE 'unavailable' END,
-        'ruleText', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
-          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
-          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
-          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
-          AND position('Article 32' IN c.k6_02_text) > 0
-          THEN substring(c.k6_01_text FROM greatest(position('Reisedokument' IN c.k6_01_text) - 40, 1) FOR 240) ELSE NULL END,
-        'missing', CASE
-          WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
-            AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
-            AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
-            AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
-            AND position('Article 32' IN c.k6_02_text) > 0 THEN NULL
-          WHEN c.passport = 'DE' AND c.k6_01_text IS NOT NULL THEN 'de_k6_scope_not_proven_from_ch_originals'
-          WHEN c.passport = 'AT' AND c.k6_01_text IS NOT NULL THEN 'at_k6_not_inferred_from_ch_route'
-          WHEN c.k6_01_text IS NOT NULL OR c.k6_02_text IS NOT NULL THEN 'k6_passage_incomplete'
-          ELSE 'k6_originals_not_in_authorized_read_path' END,
-        'sourceUrl', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND position('Reisedokument' IN c.k6_01_text) > 0
-          THEN 'https://www.oesterreich.gv.at/de/themen/eu_und_international/reisen-in-der-eu-/Seite.2397001' ELSE NULL END,
-        'retrievedAt', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL THEN c.k6_01_at ELSE NULL END,
-        'supportingSourceUrl', NULL, 'supportingRetrievedAt', NULL,
-        'openScope', 'internal_border_control_status_not_run',
-        'regime', CASE WHEN c.regime = 'ch_fza_free_movement' AND c.k6_01_text IS NOT NULL AND c.k6_02_text IS NOT NULL
-          AND position('Reisedokument' IN c.k6_01_text) > 0 AND position('empfohlen' IN c.k6_01_text) > 0
-          AND position('Annex VII' IN c.k6_02_text) > 0 AND position('6.1' IN c.k6_02_text) > 0
-          AND position('6.2' IN c.k6_02_text) > 0 AND position('6.3' IN c.k6_02_text) > 0
-          AND position('Article 32' IN c.k6_02_text) > 0
-          THEN c.regime ELSE NULL END),
+        'availability','unavailable','ruleText',NULL,
+        'missing','k6_originals_not_in_authorized_read_path',
+        'sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,
+        'openScope','internal_border_control_status_not_run','regime',NULL),
       jsonb_build_object('id','Z1','tier','optional','careId','Z1_funds','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
       jsonb_build_object('id','Z2','tier','optional','careId','Z2_onward_ticket','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
       jsonb_build_object('id','Z3','tier','optional','careId','Z3_transit','qualifiedFact',false,'availability','unavailable','ruleText',NULL,'missing','optional_original_not_loaded','sourceUrl',NULL,'retrievedAt',NULL,'supportingSourceUrl',NULL,'supportingRetrievedAt',NULL,'regime',NULL),
@@ -610,9 +407,9 @@ shaped AS (
 SELECT reading FROM shaped
   );
 
-  IF to_regprocedure('official_v3_at_private.k5_k6_from_store_v3(text,timestamptz)') IS NOT NULL THEN
-    EXECUTE 'SELECT official_v3_at_private.k5_k6_from_store_v3($1, $2)'
-      INTO store_json USING p_passport, p_as_of;
+  IF to_regprocedure('official_v3_at_private.k5_k6_from_store_v3(text,timestamptz,text,text)') IS NOT NULL THEN
+    EXECUTE 'SELECT official_v3_at_private.k5_k6_from_store_v3($1, $2, $3, $4)'
+      INTO store_json USING p_passport, p_as_of, result_json->>'guard', result_json#>>'{slots,0,regime}';
     IF store_json IS NOT NULL THEN
       result_json := jsonb_set(result_json, '{slots,4}', store_json->'k5', false);
       result_json := jsonb_set(result_json, '{slots,5}', store_json->'k6', false);
