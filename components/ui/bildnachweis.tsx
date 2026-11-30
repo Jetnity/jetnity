@@ -19,8 +19,10 @@ function ExternerLink({ href, children, className }: { href: string; children: R
  * Eine Ecke des Bildes, in der das ⓘ sitzt. Das Bild gehört in einen Container mit `position: relative`.
  * `miniatur`: das ⓘ liegt als Geschwister über der Ecke einer kleinen Miniatur in einer Kachel (der Container ist die
  * ganze Zeile, die Lage steht in `etappen.css`); das Feld öffnet sich unter der Zeile in deren voller Breite.
+ * `unten-links`: nur die Reisekarte. Das ⓘ sitzt unten links am Bild, gegenüber dem Aktionsmenü oben rechts.
+ * Das Feld ist links verankert und bleibt in der Karte.
  */
-export type Bildecke = 'oben-rechts' | 'unten-rechts' | 'miniatur'
+export type Bildecke = 'oben-rechts' | 'unten-rechts' | 'unten-links' | 'miniatur'
 
 const SCHLIESSEN_NACH_MS = 220
 

@@ -49,7 +49,7 @@ export default function Reisekarte({
   const ziel = reise.stages[0]
 
   return (
-    <div className="relative min-w-0">
+    <div className="reisekarte-bild relative min-w-0">
     <Link
       href={href}
       className={cn(
@@ -100,7 +100,7 @@ export default function Reisekarte({
         </div>
       </div>
     </Link>
-    <StadtbildNachweis ziel={ziel} />
+    <StadtbildNachweis ziel={ziel} ecke="unten-links" richtung="unten" />
     </div>
   )
 }

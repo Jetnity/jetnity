@@ -8,6 +8,27 @@
 .bildnachweis { position: absolute; z-index: 5; }
 .bildnachweis[data-ecke="oben-rechts"] { top: .125rem; right: .125rem; }
 .bildnachweis[data-ecke="unten-rechts"] { bottom: .125rem; right: .125rem; }
+
+/* Reisekarte: das ⓘ liegt unten links am Bild, das Aktionsmenü oben rechts.
+   Die Lage rechnet mit der Bildhöhe (Seitenverhältnis 2.55), nicht mit einem höheren z-index.
+   Das Feld bleibt links und lässt rechts die Spalte des Menüs frei. Das Menü darf nach links
+   nicht in die 44-px-Fläche des ⓘ wachsen, auch bei 200 % Schrift. */
+.reisekarte-schale,
+.reisekarte-bild { container-type: inline-size; }
+.bildnachweis[data-ecke="unten-links"] {
+  left: .125rem;
+  right: auto;
+  bottom: auto;
+  top: calc(100cqi / 2.55 - 44px - .125rem);
+}
+.bildnachweis[data-ecke="unten-links"] > .bildnachweis-feld {
+  left: 0;
+  right: auto;
+  width: min(20rem, calc(100cqi - 1rem));
+}
+.reisekarte-schale [data-reisen-menue],
+.reisekarte-schale [data-reisen-aktion] { max-width: calc(100cqi - 56px - 0.5rem); }
+.reisekarte-schale [data-reisen-aktion] { min-width: 0; white-space: normal; hyphens: auto; text-align: center; }
 .bildnachweis:has(> .bildnachweis-feld:not([hidden])) { z-index: 40; }
 
 .bildnachweis-knopf {
@@ -29,6 +50,8 @@
 }
 .bildnachweis[data-richtung="unten"] > .bildnachweis-feld { top: calc(100% + .125rem); }
 .bildnachweis[data-richtung="oben"] > .bildnachweis-feld { bottom: calc(100% + .125rem); }
+/* Unter dem ⓘ und unter dem runden Menü, das bei grosser Schrift über den Bildrand ragt. */
+.bildnachweis[data-ecke="unten-links"][data-richtung="unten"] > .bildnachweis-feld { top: calc(100% + 1rem); }
 .bildnachweis-feld[hidden] { display: none; }
 .bildnachweis-feld dl { display: grid; gap: .375rem; margin: 0; }
 .bildnachweis-feld dl > div { display: grid; gap: .0625rem; }
