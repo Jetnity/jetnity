@@ -35,7 +35,8 @@ export default function DevGuardPanel() {
   async function dispatch(request: DevGuardRequest) {
     if (locked.current) return
     locked.current = true; setBusy(true)
-    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 15000)
+    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), request.intent === 'review'
+      || (request.intent === 'mutate' && request.action === 'resume') ? 30000 : 15000)
     controller.current = abort
     try {
       const result = await lade(async () => {

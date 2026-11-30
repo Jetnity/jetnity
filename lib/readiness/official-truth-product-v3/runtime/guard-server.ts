@@ -23,7 +23,8 @@ export async function runDevGuardRequest(request: DevGuardRequest, signal: Abort
   { value: DevGuardResult; problem: null } | { value: null; problem: Problem }> {
   const release = getHumanRelease()
   if (release?.targetUrl !== HUMAN_METHOD_DEV_URL || getServerSupabaseUrl() !== HUMAN_METHOD_DEV_URL) return unresolved()
-  const lifetime = new AcceptedStoreLifetime(signal, 10000)
+  const lifetime = new AcceptedStoreLifetime(signal, request.intent === 'review'
+    || (request.intent === 'mutate' && request.action === 'resume') ? 25000 : 10000)
   let answer: Awaited<ReturnType<typeof runDevGuardRequest>> = unresolved()
   try {
     const client = await lifetime.run(() => createServerComponentClient<GuardDatabase>(lifetime.signal))
