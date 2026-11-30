@@ -219,12 +219,15 @@ function assessed(rules, sections = []) {
   }
 }
 
-function ruleRecord(id, status, sectionId, text) {
+function ruleRecord(id, status, sectionId, text, fullText = '') {
   const located = text || ''
+  const start = located ? fullText.indexOf(located) : -1
   return {
     id,
     status,
     sectionId: sectionId ?? null,
+    startOffset: start >= 0 ? start : null,
+    endOffset: start >= 0 ? start + located.length : null,
     diagnosticRole: located ? 'diagnostic_not_approval_pin' : 'NOT_RUN',
     diagnosticSha256: located ? createHash('sha256').update(located, 'utf8').digest('hex') : null,
     diagnosticBytes: located ? Buffer.byteLength(located, 'utf8') : null,
@@ -232,9 +235,9 @@ function ruleRecord(id, status, sectionId, text) {
   }
 }
 
-function holdRule(id, found, sectionId, sectionText) {
-  if (found.state === 'ambiguous') return ruleRecord(`${id}_ambiguous`, 'FAIL', sectionId, sectionText)
-  return ruleRecord(id, found.state === 'hold' ? 'HOLD' : 'FAIL', sectionId, sectionText)
+function holdRule(id, found, sectionId, sectionText, fullText) {
+  if (found.state === 'ambiguous') return ruleRecord(`${id}_ambiguous`, 'FAIL', sectionId, sectionText, fullText)
+  return ruleRecord(id, found.state === 'hold' ? 'HOLD' : 'FAIL', sectionId, sectionText, fullText)
 }
 
 export function formatPassageDiagnostic(evidenceId, verdict) {
@@ -247,6 +250,8 @@ export function formatPassageDiagnostic(evidenceId, verdict) {
     `role=${rule.diagnosticRole ?? 'NOT_RUN'}`,
     `sha256=${rule.diagnosticSha256 ?? 'none'}`,
     `bytes=${rule.diagnosticBytes ?? 0}`,
+    `start=${rule.startOffset ?? 'none'}`,
+    `end=${rule.endOffset ?? 'none'}`,
     'approvalPin=null',
   ].join(' '))
   lines.push('SUMMARY legal_pass=0 real_original_extraction=NOT_RUN')
@@ -264,14 +269,14 @@ export function evaluateEvidence(evidenceId, html) {
     const sections = [2, 3, 4, 5, 10].flatMap(number => paragraphChunks(text, number))
     if (sections.length > 30) return limitRule()
     const rules = [
-      holdRule('k5_01_s2_three_day_exception', proposition(paragraphChunks(text, 2), ['Wohnung', 'drei Tage', 'ausgenommen'], ['nicht ausgenommen']), '§ 2', chunk(2)),
-      holdRule('k5_01_s3_registration_deadline', proposition(paragraphChunks(text, 3), ['Anmeldung', 'binnen drei Tagen'], ['nicht binnen']), '§ 3', chunk(3)),
-      holdRule('k5_01_s4_deregistration_deadline', proposition(paragraphChunks(text, 4), ['Abmeldung', 'binnen drei Tagen'], ['nicht binnen']), '§ 4', chunk(4)),
-      holdRule('k5_01_s5_lodging_24_hours', proposition(paragraphChunks(text, 5), ['Beherbergungsgäste', '24 Stunden'], ['nicht binnen']), '§ 5', chunk(5)),
-      holdRule('k5_01_s5_over_two_months', proposition(paragraphChunks(text, 5), ['zwei Monate', 'zusätzlich'], ['nicht zusätzlich']), '§ 5', chunk(5)),
-      holdRule('k5_01_s5_family', proposition(paragraphChunks(text, 5), ['Familie', 'gemeinsam'], []), '§ 5', chunk(5)),
-      holdRule('k5_01_s5_group', proposition(paragraphChunks(text, 5), ['Reisegruppe', 'Sammelliste'], []), '§ 5', chunk(5)),
-      holdRule('k5_01_s10_operator_register', proposition(paragraphChunks(text, 10), ['Betreiber', 'Gästeverzeichnis', 'sieben Jahre'], []), '§ 10', chunk(10)),
+      holdRule('k5_01_s2_three_day_exception', proposition(paragraphChunks(text, 2), ['Wohnung', 'drei Tage', 'ausgenommen'], ['nicht ausgenommen']), '§ 2', chunk(2), text),
+      holdRule('k5_01_s3_registration_deadline', proposition(paragraphChunks(text, 3), ['Anmeldung', 'binnen drei Tagen'], ['nicht binnen']), '§ 3', chunk(3), text),
+      holdRule('k5_01_s4_deregistration_deadline', proposition(paragraphChunks(text, 4), ['Abmeldung', 'binnen drei Tagen'], ['nicht binnen']), '§ 4', chunk(4), text),
+      holdRule('k5_01_s5_lodging_24_hours', proposition(paragraphChunks(text, 5), ['Beherbergungsgäste', '24 Stunden'], ['nicht binnen']), '§ 5', chunk(5), text),
+      holdRule('k5_01_s5_over_two_months', proposition(paragraphChunks(text, 5), ['zwei Monate', 'zusätzlich'], ['nicht zusätzlich']), '§ 5', chunk(5), text),
+      holdRule('k5_01_s5_family', proposition(paragraphChunks(text, 5), ['Familie', 'gemeinsam'], []), '§ 5', chunk(5), text),
+      holdRule('k5_01_s5_group', proposition(paragraphChunks(text, 5), ['Reisegruppe', 'Sammelliste'], []), '§ 5', chunk(5), text),
+      holdRule('k5_01_s10_operator_register', proposition(paragraphChunks(text, 10), ['Betreiber', 'Gästeverzeichnis', 'sieben Jahre'], []), '§ 10', chunk(10), text),
     ]
     return assessed(rules, sections)
   }
@@ -280,7 +285,7 @@ export function evaluateEvidence(evidenceId, html) {
     if (found.limited) return limitRule()
     const sectionText = found.sections.join('\n')
     if (found.sections.length === 0) return assessed([ruleRecord('k5_02_section_absent', 'FAIL', 'Wohnsitzanmeldung', '')])
-    return assessed([holdRule('k5_02_fee_free_registration_sentence', proposition(found.sections, ['gebührenfrei', 'Meldezettel', 'Unterschrift'], ['nicht gebührenfrei']), 'Wohnsitzanmeldung', sectionText)], found.sections)
+    return assessed([holdRule('k5_02_fee_free_registration_sentence', proposition(found.sections, ['gebührenfrei', 'Meldezettel', 'Unterschrift'], ['nicht gebührenfrei']), 'Wohnsitzanmeldung', sectionText, text)], found.sections)
   }
   if (evidenceId === 'K5-03') {
     const found = headingSections(text, 'Gästeverzeichnis', ['Minderjährige', 'Wohnsitzanmeldung'])
@@ -288,9 +293,9 @@ export function evaluateEvidence(evidenceId, html) {
     const sectionText = found.sections.join('\n')
     if (found.sections.length === 0) return assessed([ruleRecord('k5_03_section_absent', 'FAIL', 'Gästeverzeichnis', '')])
     return assessed([
-      holdRule('k5_03_guest_register_duty', proposition(found.sections, ['Gästeverzeichnis', 'führen'], []), 'Gästeverzeichnis', sectionText),
-      holdRule('k5_03_ortstaxe_sentence', proposition(found.sections, ['Ortstaxe', 'lokalem Recht'], ['keine Einreiseformulare']), 'Gästeverzeichnis', sectionText),
-      holdRule('k5_03_fremdenverkehrsabgabe_sentence', proposition(found.sections, ['Fremdenverkehrsabgabe', 'lokal'], ['keine Einreiseformulare']), 'Gästeverzeichnis', sectionText),
+      holdRule('k5_03_guest_register_duty', proposition(found.sections, ['Gästeverzeichnis', 'führen'], []), 'Gästeverzeichnis', sectionText, text),
+      holdRule('k5_03_ortstaxe_sentence', proposition(found.sections, ['Ortstaxe', 'lokalem Recht'], ['keine Einreiseformulare']), 'Gästeverzeichnis', sectionText, text),
+      holdRule('k5_03_fremdenverkehrsabgabe_sentence', proposition(found.sections, ['Fremdenverkehrsabgabe', 'lokal'], ['keine Einreiseformulare']), 'Gästeverzeichnis', sectionText, text),
     ], found.sections)
   }
   if (evidenceId === 'K6-01') {
@@ -299,9 +304,9 @@ export function evaluateEvidence(evidenceId, html) {
     const sectionText = found.sections.join('\n')
     if (found.sections.length === 0) return assessed([ruleRecord('k6_01_section_absent', 'FAIL', 'Minderjährige', '')])
     if (found.sections.some(chunk => chunk.includes('nicht empfohlen') || chunk.includes('keine Zustimmung') || chunk.includes('gültig'))) {
-      return assessed([ruleRecord('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'Minderjährige', sectionText)], found.sections)
+      return assessed([ruleRecord('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'Minderjährige', sectionText, text)], found.sections)
     }
-    return assessed([holdRule('k6_01_minor_consent_passage', proposition(found.sections, ['unter 18', 'eigenes Reisedokument', 'ohne gesetzlichen Vertreter', 'formlose Zustimmung', 'empfohlen'], []), 'Minderjährige', sectionText)], found.sections)
+    return assessed([holdRule('k6_01_minor_consent_passage', proposition(found.sections, ['unter 18', 'eigenes Reisedokument', 'ohne gesetzlichen Vertreter', 'formlose Zustimmung', 'empfohlen'], []), 'Minderjährige', sectionText, text)], found.sections)
   }
   if (evidenceId === 'K6-02') {
     const annexFound = plainSections(text, 'Annex VII', ' Article ')
@@ -312,7 +317,7 @@ export function evaluateEvidence(evidenceId, html) {
       const two = pointText(chunk, '6.2', '6.3')
       const three = pointText(chunk, '6.3', ' Article ')
       return hasToken(one, 'accompanied') && hasToken(one, 'external') && hasToken(two, 'custody') && hasToken(three, 'unaccompanied')
-        && !sentenceNegated(one)
+        && !sentenceNegated(one) && !sentenceNegated(two) && !sentenceNegated(three)
     })
     const articles = articleFound.sections.filter(chunk => {
       const sentences = splitSentences(chunk)
@@ -323,10 +328,10 @@ export function evaluateEvidence(evidenceId, html) {
     })
     const annexText = annexes[0] ?? ''
     const articleText = articles[0] ?? ''
-    if (annexes.length > 1 || articles.length > 1) return assessed([ruleRecord('k6_02_section_ambiguous', 'FAIL', 'Annex VII', [annexText, articleText].filter(Boolean).join('\n'))])
+    if (annexes.length > 1 || articles.length > 1) return assessed([ruleRecord('k6_02_section_ambiguous', 'FAIL', 'Annex VII', '')])
     return assessed([
-      ruleRecord('k6_02_annex_vii_points_6_1_to_6_3', annexes.length === 1 ? 'HOLD' : 'FAIL', 'Annex VII', annexText),
-      ruleRecord('k6_02_article_32_internal_borders', articles.length === 1 ? 'HOLD' : 'FAIL', 'Article 32', articleText),
+      ruleRecord('k6_02_annex_vii_points_6_1_to_6_3', annexes.length === 1 ? 'HOLD' : 'FAIL', 'Annex VII', annexText, text),
+      ruleRecord('k6_02_article_32_internal_borders', articles.length === 1 ? 'HOLD' : 'FAIL', 'Article 32', articleText, text),
     ], [annexText, articleText].filter(Boolean))
   }
   return assessed([ruleRecord('evidence_not_in_passage_contract', 'FAIL', null, '')])

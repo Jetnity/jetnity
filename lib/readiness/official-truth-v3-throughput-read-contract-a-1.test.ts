@@ -137,6 +137,13 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(negatedTax.passage, null)
   assert.equal(negatedTax.approvalPin, null)
   assert.equal(evaluateEvidence('K6-02', '<p>Article 320 Where border control at internal borders is reintroduced, the relevant provisions apply.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
+  const lateArticle = evaluateEvidence('K6-02', '<p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions do not apply.</p><p>Article 33 End.</p>')
+  assert.equal(lateArticle.rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
+  assert.equal(lateArticle.legal, 'NOT_RUN')
+  const lateAnnex = evaluateEvidence('K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is not established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
+  assert.equal(lateAnnex.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  const manyParagraphs = Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')
+  assert.equal(evaluateEvidence('K5-01', `<p>${manyParagraphs}</p>`).gap, 'passage_search_limit')
   assert.equal(evaluateEvidence('K6-01', '<h2>Minderjährige</h2><p>Eine formlose Zustimmung ist nicht empfohlen.</p>').gap, 'k6_01_consent_negated_or_wrong_topic')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1 6.2 6.3 only numbers.</p><p>Article 32 internal borders reintroduced.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Article 32 Border control at internal borders is not reintroduced, so the provisions do not apply.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
@@ -292,13 +299,12 @@ test('the intake client does not connect and a local socket is not a hosted iden
     assert.match(cli.stdout, /NOT_RUN private_archive_not_mounted/)
     const bodies = Array.from({ length: 10 }, () => protocolBytes('x'))
     const authOk = Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', protocolBytes('I'))])
-    const cases: { name: string; pattern: RegExp; respond: 'auth' | 'md5' | 'failed-status' | 'huge' | 'drop' | 'silent' | 'commit-drop' }[] = [
+    const cases: { name: string; pattern: RegExp; respond: 'auth' | 'md5' | 'failed-status' | 'huge' | 'drop' | 'silent' }[] = [
       { name: 'auth', pattern: /AUTH_REFUSED/, respond: 'md5' },
       { name: 'status', pattern: /TX_STATUS_UNKNOWN/, respond: 'failed-status' },
       { name: 'frame', pattern: /FRAME_REJECTED/, respond: 'huge' },
       { name: 'drop', pattern: /SOCKET_CLOSED|SOCKET_FAILED/, respond: 'drop' },
       { name: 'timeout', pattern: /QUERY_TIMEOUT/, respond: 'silent' },
-      { name: 'commit', pattern: /TX_STATUS_UNKNOWN/, respond: 'commit-drop' },
     ]
     for (const item of cases) {
       const dir = mkdtempSync(join(root, `${item.name}-`))
@@ -323,20 +329,6 @@ test('the intake client does not connect and a local socket is not a hosted iden
             socket.write(Buffer.concat([pgFrame('R', Buffer.from([0, 0, 0, 5])), pgFrame('Z', protocolBytes('I'))]))
             return
           }
-          if (item.respond === 'commit-drop') {
-            const text = chunk.toString('utf8')
-            if (text.includes('COMMIT')) {
-              socket.destroy()
-              return
-            }
-            if (packets === 1) {
-              socket.write(authOk)
-              return
-            }
-            const tag = text.includes('BEGIN') ? 'BEGIN' : 'SELECT'
-            socket.write(Buffer.concat([pgFrame('C', protocolBytes(`${tag}\0`)), pgFrame('Z', protocolBytes(tag === 'BEGIN' ? 'T' : 'T'))]))
-            return
-          }
           socket.write(Buffer.concat([pgFrame('R', Buffer.alloc(4)), pgFrame('Z', protocolBytes('E'))]))
         })
       })
@@ -344,11 +336,69 @@ test('the intake client does not connect and a local socket is not a hosted iden
       await new Promise<void>((resolve, reject) => server.listen(path, () => resolve()))
       bindIsolatedTestSocket(dir)
       await assert.rejects(
-        runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target: { socketDir: dir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' }, mode: item.respond === 'commit-drop' ? 'commit' : 'rollback', env }),
+        runBoundIntake({ batchId: 'probe-batch-awaiting-go', bodies, target: { socketDir: dir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' }, mode: 'rollback', env }),
         item.pattern,
       )
       await new Promise<void>(resolve => server.close(() => resolve()))
     }
+    const speak = (commands: string[]) => {
+      const dir = mkdtempSync(join(root, 'commit-proof-'))
+      const path = join(dir, '.s.PGSQL.5432')
+      const server = createServer(socket => {
+        socket.on('data', (chunk) => {
+          const text = chunk.toString('utf8')
+          if (!text.includes('BEGIN') && !text.includes('SET') && !text.includes('SELECT') && !text.includes('COMMIT') && !text.includes('ROLLBACK')) {
+            socket.write(authOk)
+            return
+          }
+          if (text.includes('COMMIT')) {
+            commands.push('COMMIT')
+            socket.destroy()
+            return
+          }
+          const tag = text.includes('BEGIN') ? 'BEGIN' : text.includes('SET') ? 'SET' : 'SELECT'
+          commands.push(tag)
+          socket.write(Buffer.concat([pgFrame('C', protocolBytes(`${tag}\0`)), pgFrame('Z', protocolBytes('T'))]))
+        })
+      })
+      servers.push(server)
+      return { dir, path, server }
+    }
+    const reached: string[] = []
+    const commitServer = speak(reached)
+    await new Promise<void>(resolve => commitServer.server.listen(commitServer.path, () => resolve()))
+    bindIsolatedTestSocket(commitServer.dir)
+    await assert.rejects(runBoundIntake({
+      batchId: 'probe-batch-awaiting-go', bodies,
+      target: { socketDir: commitServer.dir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' },
+      mode: 'commit', env,
+    }), /TX_STATUS_UNKNOWN/)
+    assert.deepEqual(reached, ['BEGIN', 'SET', 'SET', 'SELECT', 'SET', 'SELECT', 'COMMIT'])
+    assert.equal(reached.filter(command => command === 'COMMIT').length, 1)
+    const early: string[] = []
+    const earlyDir = mkdtempSync(join(root, 'early-protocol-'))
+    const earlyPath = join(earlyDir, '.s.PGSQL.5432')
+    const earlyServer = createServer(socket => {
+      socket.on('data', (chunk) => {
+        const text = chunk.toString('utf8')
+        if (!text.includes('BEGIN') && !text.includes('SET') && !text.includes('SELECT')) {
+          socket.write(authOk)
+          return
+        }
+        early.push(text.includes('BEGIN') ? 'BEGIN' : 'OTHER')
+        socket.write(Buffer.concat([pgFrame('C', protocolBytes('SELECT\0')), pgFrame('Z', protocolBytes('T'))]))
+      })
+    })
+    servers.push(earlyServer)
+    await new Promise<void>(resolve => earlyServer.listen(earlyPath, () => resolve()))
+    bindIsolatedTestSocket(earlyDir)
+    await assert.rejects(runBoundIntake({
+      batchId: 'probe-batch-awaiting-go', bodies,
+      target: { socketDir: earlyDir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' },
+      mode: 'commit', env,
+    }), /TX_STATUS_UNKNOWN/)
+    assert.deepEqual(early, ['BEGIN'])
+    assert.equal(early.includes('COMMIT'), false)
   } finally {
     for (const server of servers) server.close()
     rmSync(root, { recursive: true, force: true })
@@ -637,10 +687,21 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.match(preflightPass.stdout, /PREFLIGHT_PASS/)
     assert.match(preflightPass.stdout, /planning_arithmetic_not_a_hosted_measurement/)
     assert.match(preflightPass.stdout, /OFFEN/)
+    const inventory = `SELECT coalesce(string_agg(kind || ':' || name, E'\n' ORDER BY kind, name), '') FROM (
+      SELECT 'class' AS kind, c.relname AS name, c.relkind::text AS detail FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'official_v3_at_private'
+      UNION ALL
+      SELECT 'proc', p.proname, pg_get_function_identity_arguments(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'official_v3_at_private'
+      UNION ALL
+      SELECT 'grant', c.relname, coalesce(c.relacl::text, 'none') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'official_v3_at_private'
+    ) inventory;`
     const beforeInstallRollback = ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('official_v3_guard_private.alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`)
+    const beforeInventory = ok(inventory)
     const rolledFile = file('scripts/db/official-truth-at-whole-originals-v3/install.sql')
     assert.equal(rolledFile.status, 0, rolledFile.stderr)
-    assert.equal(ok(`SELECT to_regclass('official_v3_at_private.whole_originals_v3') IS NULL;`), 't')
+    assert.equal(ok(inventory), beforeInventory)
+    for (const relation of ['contract_constants_v3', 'original_pins_v3', 'original_batches_v3', 'whole_originals_v3', 'original_batch_seals_v3', 'original_revocations_v3']) {
+      assert.equal(ok(`SELECT to_regclass('official_v3_at_private.${relation}') IS NULL;`), 't', relation)
+    }
     assert.equal(ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('official_v3_guard_private.alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`), beforeInstallRollback)
     const installSql = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').replace(/\nROLLBACK;\s*$/, '\nCOMMIT;\n')
     apply('v3-install.sql', installSql)
@@ -730,13 +791,26 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(sqlNorm, jsNorm)
     for (const evidenceId of ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']) {
       const jsRules = evaluateEvidence(evidenceId, syntheticText[evidenceId])
-      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${syntheticText[evidenceId]}$$, '${evidenceId}');`)) as { gap: string | null, passageSha256: string | null, diagnosticSha256: string | null, failures: string[], rules: { id: string, status: string }[] }
+      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${syntheticText[evidenceId]}$$, '${evidenceId}');`)) as { legal: string, gap: string | null, passageSha256: string | null, diagnosticSha256: string | null, failures: string[], rules: { id: string, status: string }[] }
+      assert.equal(sqlRules.legal, jsRules.legal, evidenceId)
       assert.equal(sqlRules.gap, jsRules.gap, evidenceId)
       assert.equal(sqlRules.passageSha256, jsRules.passageSha256, evidenceId)
       assert.equal(sqlRules.diagnosticSha256, jsRules.diagnosticSha256, evidenceId)
       assert.deepEqual(sqlRules.failures, jsRules.failures, evidenceId)
       assert.deepEqual(sqlRules.rules, jsRules.rules, evidenceId)
       assert.equal(jsRules.approvalPin, null)
+    }
+    const extraFixtures = [
+      ['K6-02', '<p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions do not apply.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is not established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K5-01', `<p>${Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`],
+    ] as const
+    for (const [evidenceId, html] of extraFixtures) {
+      const jsRules = evaluateEvidence(evidenceId, html)
+      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${html}$$, '${evidenceId}');`)) as { legal: string, gap: string, rules: unknown }
+      assert.equal(sqlRules.legal, 'NOT_RUN', evidenceId)
+      assert.equal(sqlRules.gap, jsRules.gap, html.slice(0, 40))
+      assert.deepEqual(sqlRules.rules, jsRules.rules, html.slice(0, 40))
     }
     const multiline = '<script>\nsecret\n</script><nav>\ndrei Tage\n</nav><h2>Wohnsitzanmeldung</h2><p>geb&uuml;hrenfrei</p>'
     assert.equal(ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${multiline}$$);`), normalizeOfficialHtml(multiline))
