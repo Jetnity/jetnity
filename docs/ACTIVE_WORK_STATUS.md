@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 30.11.2026, 02:23 Zürich — #1326 Nachprüfung unabhängig von der Locale
+
+Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `17c42138b3d871551e24e105661809001f6947e5`. Die DEVELOPMENT-Installation am 30.11.2026, 02:12 Uhr Zürich, wurde sicher abgebrochen: Vorprüfung PASS, Nachprüfung FAIL `P0001`, kein COMMIT, keine verbliebenen Budget-Objekte. Ursache war die Locale-Sortierung des Objektbestands, nicht ein fehlendes Objekt. Kein neuer PR, kein Rebase, kein Ready, kein Merge, kein Deploy, keine Installation, keine ENV, keine Änderung der gehosteten Datenbank, ihrer Locale, von Auth oder bestehender RLS. ADR-0262. Die Budget-Logik A und die Zielabsicherung B bleiben. A4 bleibt. Das bisherige PO-Go gilt nur für `17c42138b` und reicht für eine Neuinstallation nicht.
+
+- **Nachprüfung.** Textuelle Sortierschlüssel in `nachpruefung.sql` nutzen `COLLATE "C"`: Objektbestand, Identität, Constraints, Funktionssignaturen. Die erwarteten Zeichenketten und die Rechte-, RLS- und Funktionskörperprüfungen bleiben.
+- **B25.** Zwei isolierte PostgreSQL-17-Cluster. Locale C, und `en_US.UTF-8` mit ICU-Provider und ICU-Locale `en-US`. Jeweils Vorprüfung, Installation, Nachprüfung, COMMIT, Rückbau. Danach fehlen ein Index, eine zusätzliche Tabelle, eine geänderte Identität, ein umbenannter Constraint und eine veränderte Funktionssignatur. Jeder Fall bricht ab und hinterlässt kein Schema. B19–B24 bleiben.
+- **Nicht angewendet.** Kein Lauf auf DEVELOPMENT oder Production.
+
+**Lokal geprüft, isoliertes PostgreSQL 17.12, keine gehostete Datenbank.** `native.test.ts` 22/22, darunter B19–B25. Prüfsummen SHA-256: `install.sql` 13'831 Bytes `31a44306b6a86fcf4dbe642f766a80dac55e0eb5b15460c964c4057f28685b8b`, `rollback.sql` 2'488 Bytes `e0c0063a3727e5c28491c4ecb2275aad5553d9ad9c7f00aa1cb5c65731808da7`, `vorpruefung.sql` 1'198 Bytes `f4608f274d357f0fe765e07f302b5763f184a98e36225d175b2cd65bb93780b3`, `nachpruefung.sql` 15'729 Bytes `1409bb3cd58c7d4acb1bbc1e6f9b2ade6ddfbdef3ebf6ef27bba19b31bdd9c08`. Die Pflicht-CI dieses Heads ist zum Zeitpunkt dieses Eintrags noch nicht gelaufen. Sie darf hier nicht als grün gelten.
+
+**Nächster Schritt:** unabhängiger Exact-Head-Review durch Jetnity Arbeitsplan Update 9, nachdem die Pflicht-CI dieses Heads grün ist und B25 in den Quota-Logs als bestanden steht. Danach braucht eine Neuinstallation ein neues ausdrückliches PO-Go. Vorher kein Ready, kein Merge, kein Deploy.
+
 ## 30.11.2026, 00:54 Zürich — #1326 nur der fehlende A1-Nachweis über zwei Prozesse
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `981fb379b3a62b98ce90ff8d5e978db94fe9ba19`. Pflicht-CI dieses Vorgängers: [46320736254](https://github.com/Jetnity/jetnity/actions/runs/46320736254), 12/12, Quota 139/139, PostgreSQL 17.12, B19–B23 in den Logs. Das war kein Review-PASS und kein Dev-Installations-Go. Technical Lead: CHANGES REQUIRED. A bleibt TEIL-PASS, B PASS, C PASS, D PASS. A2, B1, D1, D2, D3, D4 und C werden nicht wieder geöffnet. Kein neuer PR, kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy, keine Installation, keine ENV, keine gehostete Datenbank, auch nicht DEVELOPMENT. Production bleibt im Code hart aus. A4 bleibt. TalkBack NOT_RUN.

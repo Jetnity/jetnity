@@ -4,6 +4,8 @@
 -- Die Funktionskörper werden am Katalog geprüft (md5 von prosrc), nicht an der
 -- Textdatei. Policies, Constraints, Identität, Trigger und Rechte einschliesslich
 -- MAINTAIN und BYPASSRLS werden am Katalog geprüft.
+-- Textuelle Sortierschlüssel nutzen COLLATE "C". Die Datenbank-Locale
+-- darf denselben Bestand nicht als Abweichung melden.
 
 DO $$
 DECLARE
@@ -29,7 +31,7 @@ BEGIN
     RAISE EXCEPTION 'nachpruefung: Schema fehlt oder gehört nicht der Installationssitzung';
   END IF;
 
-  SELECT string_agg(c.relkind::text || ':' || c.relname, ',' ORDER BY c.relkind::text, c.relname)
+  SELECT string_agg(c.relkind::text || ':' || c.relname, ',' ORDER BY c.relkind::text COLLATE "C", c.relname COLLATE "C")
     INTO bestand
   FROM pg_class c
   JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -324,7 +326,7 @@ BEGIN
     RAISE EXCEPTION 'nachpruefung: eine Policy weicht in Name, Ausdruck oder Rolle ab';
   END IF;
 
-  SELECT string_agg(c.relname || '.' || a.attname || ':' || a.attidentity::text, ',' ORDER BY c.relname, a.attnum)
+  SELECT string_agg(c.relname || '.' || a.attname || ':' || a.attidentity::text, ',' ORDER BY c.relname COLLATE "C", a.attnum)
     INTO identitaet
   FROM pg_attribute a
   JOIN pg_class c ON c.oid = a.attrelid
@@ -350,7 +352,7 @@ BEGIN
 
   SELECT string_agg(
       c.relname || '.' || con.conname || ':' || pg_get_constraintdef(con.oid),
-      '|' ORDER BY c.relname, con.conname
+      '|' ORDER BY c.relname COLLATE "C", con.conname COLLATE "C"
     )
     INTO regeln
   FROM pg_constraint con
@@ -371,7 +373,7 @@ BEGIN
     RAISE EXCEPTION 'nachpruefung: zusätzlicher Trigger';
   END IF;
 
-  SELECT string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', ',' ORDER BY p.proname)
+  SELECT string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', ',' ORDER BY p.proname COLLATE "C")
     INTO signaturen
   FROM pg_proc p
   JOIN pg_namespace n ON n.oid = p.pronamespace

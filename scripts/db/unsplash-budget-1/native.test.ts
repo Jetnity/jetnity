@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -826,6 +826,142 @@ fall('B24 ein abgebrochener Antwortkörper im echten Adapter hält einen zweiten
   `)
   assert.equal(nachZweitem.rows[0].sendung, 1)
   assert.equal(nachZweitem.rows[0].aufrufe, 1, 'Prozess B hat weder gesendet noch neu gezählt')
+})
+
+type LocaleLauf = {
+  client: Client
+  stop: () => Promise<void>
+}
+
+async function localeLauf(art: 'c' | 'icu'): Promise<LocaleLauf> {
+  const wurzel = mkdtempSync(join(tmpdir(), `unsplash-budget-${art}-`))
+  const sock = join(wurzel, 'sock')
+  const daten = join(wurzel, 'data')
+  mkdirSync(sock, { mode: 0o700 })
+  const argumente = art === 'c'
+    ? ['-D', daten, '--username=postgres', '--auth=trust', '--locale=C', '--encoding=UTF8']
+    : ['-D', daten, '--username=postgres', '--auth=trust', '--encoding=UTF8', '--locale-provider=icu', '--icu-locale=en-US', '--locale=en_US.UTF-8']
+  await new Promise<void>((fertig, nein) => {
+    const lauf = spawn(`${BIN}/initdb`, argumente, { stdio: ['ignore', 'ignore', 'pipe'] })
+    let fehler = ''
+    lauf.stderr?.on('data', (stueck: Buffer) => { fehler += stueck.toString() })
+    lauf.on('exit', (code) => (code === 0 ? fertig() : nein(new Error(`initdb ${art} ${code}: ${fehler}`))))
+  })
+  const server = spawn(`${BIN}/postgres`, ['-D', daten, '-c', 'listen_addresses=', '-c', `unix_socket_directories=${sock}`, '-c', 'port=5432'], { stdio: 'ignore' })
+  const stop = async () => {
+    if (server.exitCode === null && !server.killed) server.kill('SIGTERM')
+    rmSync(wurzel, { recursive: true, force: true })
+  }
+  const start = Date.now()
+  let verbunden = false
+  while (Date.now() - start < 10_000) {
+    try {
+      const probe = new Client({ host: sock, user: 'postgres', database: 'postgres' })
+      await probe.connect()
+      await probe.query('CREATE DATABASE unsplash_budget')
+      await probe.end()
+      verbunden = true
+      break
+    } catch {
+      await new Promise((fertig) => setTimeout(fertig, 100))
+    }
+  }
+  if (!verbunden) {
+    await stop()
+    throw new Error(`PostgreSQL ${art} nimmt keine Verbindung an`)
+  }
+  const client = new Client({ host: sock, user: 'postgres', database: 'unsplash_budget' })
+  await client.connect()
+  await client.query(`
+    CREATE ROLE anon NOLOGIN;
+    CREATE ROLE authenticated NOLOGIN;
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+    ALTER ROLE postgres BYPASSRLS;
+  `)
+  return {
+    client,
+    stop: async () => {
+      await client.end().catch(() => undefined)
+      await stop()
+    },
+  }
+}
+
+async function bestandsweg(client: Client): Promise<void> {
+  const weg = await client.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")
+  assert.equal(weg.rowCount, 0)
+}
+
+async function abbruch(client: Client, eingriff: string, muster: RegExp): Promise<void> {
+  await client.query(datei('install.sql'))
+  await client.query(eingriff)
+  await assert.rejects(() => client.query(datei('nachpruefung.sql')), muster)
+  await client.query('ROLLBACK')
+  await bestandsweg(client)
+}
+
+fall('B25 die Nachprüfung gilt unter Locale C und unter ICU en_US.UTF-8 und bricht bei einem veränderten Bestand ab', async () => {
+  for (const art of ['c', 'icu'] as const) {
+    const lauf = await localeLauf(art)
+    try {
+      const version = await lauf.client.query<{ server_version_num: string }>('SHOW server_version_num')
+      const nummer = Number(version.rows[0]?.server_version_num)
+      assert.ok(nummer >= 170000 && nummer < 180000, `PostgreSQL 17 erforderlich, gelesen ${nummer}`)
+      const locale = await lauf.client.query<{ datlocprovider: string, datcollate: string, datlocale: string | null }>(`
+        SELECT datlocprovider::text AS datlocprovider, datcollate, datlocale
+        FROM pg_database WHERE datname = current_database()
+      `)
+      const zeile = locale.rows[0]
+      assert.ok(zeile)
+      if (art === 'c') {
+        assert.equal(zeile.datlocprovider, 'c')
+        assert.equal(zeile.datcollate, 'C')
+      } else {
+        assert.equal(zeile.datlocprovider, 'i', 'der zweite Cluster benutzt den ICU-Provider')
+        assert.equal(zeile.datcollate, 'en_US.UTF-8')
+        assert.equal(zeile.datlocale, 'en-US')
+        const sortierung = await lauf.client.query<{ normal: string, fest: string }>(`
+          SELECT
+            string_agg(x, ',' ORDER BY x) AS normal,
+            string_agg(x, ',' ORDER BY x COLLATE "C") AS fest
+          FROM (VALUES ('S:aufrufe_aufruf_id_seq'), ('i:aufrufe_pkey'), ('r:aufrufe')) AS t(x)
+        `)
+        assert.equal(sortierung.rows[0]?.normal, 'i:aufrufe_pkey,r:aufrufe,S:aufrufe_aufruf_id_seq')
+        assert.equal(sortierung.rows[0]?.fest, 'S:aufrufe_aufruf_id_seq,i:aufrufe_pkey,r:aufrufe')
+      }
+
+      await lauf.client.query(datei('vorpruefung.sql'))
+      await lauf.client.query(datei('install.sql'))
+      await lauf.client.query(datei('nachpruefung.sql'))
+      const da = await lauf.client.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")
+      assert.equal(da.rowCount, 1, `${art}: die Nachprüfung hat festgeschrieben`)
+      await lauf.client.query(datei('rollback.sql'))
+      await bestandsweg(lauf.client)
+
+      await abbruch(lauf.client, 'DROP INDEX unsplash_budget_private.unsplash_budget_aufrufe_zeit', /Objektbestand/)
+      await abbruch(lauf.client, 'CREATE TABLE unsplash_budget_private.fremd (id integer PRIMARY KEY)', /Objektbestand/)
+      await abbruch(
+        lauf.client,
+        'ALTER TABLE unsplash_budget_private.aufrufe ALTER COLUMN aufruf_id SET GENERATED BY DEFAULT',
+        /Identität/,
+      )
+      await abbruch(
+        lauf.client,
+        'ALTER TABLE unsplash_budget_private.sperre RENAME CONSTRAINT sperre_id_check TO sperre_id_manipuliert',
+        /Constraints/,
+      )
+      await abbruch(
+        lauf.client,
+        `UPDATE pg_proc p
+         SET proargnames = ARRAY['sekunden_manipuliert', 'sendungs_kennung']
+         FROM pg_namespace n
+         WHERE n.oid = p.pronamespace AND n.nspname = 'public' AND p.proname = 'unsplash_budget_sperren'`,
+        /Signaturen/,
+      )
+    } finally {
+      await lauf.stop()
+    }
+  }
 })
 
 fall('B18 der Rückbau bricht bei einer fremden Abhängigkeit ab und löscht sie nicht', async () => {
