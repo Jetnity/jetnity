@@ -354,17 +354,21 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger t
     JOIN pg_class rel ON rel.oid = t.tgrelid
+    JOIN pg_namespace n ON n.oid = rel.relnamespace
     WHERE t.tgname = 'whole_originals_v3_immutable' AND t.tgenabled = 'O'
-      AND rel.relname = 'whole_originals_v3'
+      AND n.nspname = 'official_v3_at_private' AND rel.relname = 'whole_originals_v3'
   ) OR encode(pg_catalog.sha256(convert_to(coalesce((
        SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c
        JOIN pg_class rel ON rel.oid = c.conrelid
-       WHERE c.conname = 'at_whole_source_v2_complete' AND rel.relname = 'whole_originals_v2'
+       JOIN pg_namespace n ON n.oid = rel.relnamespace
+       WHERE c.conname = 'at_whole_source_v2_complete' AND n.nspname = 'official_v3_at_private' AND rel.relname = 'whole_originals_v2'
      ), ''), 'UTF8')), 'hex') IS DISTINCT FROM '71424c96dc143feab0a727038789390fefee309cd346b5672ace04d0a034dbc7'
      OR encode(pg_catalog.sha256(convert_to(coalesce((
        SELECT pg_get_triggerdef(t.oid) FROM pg_trigger t
        JOIN pg_class rel ON rel.oid = t.tgrelid
-       WHERE t.tgname = 'at_whole_originals_v2_immutable' AND NOT t.tgisinternal AND rel.relname = 'whole_originals_v2'
+       JOIN pg_namespace n ON n.oid = rel.relnamespace
+       WHERE t.tgname = 'at_whole_originals_v2_immutable' AND NOT t.tgisinternal AND t.tgenabled = 'O'
+         AND n.nspname = 'official_v3_at_private' AND rel.relname = 'whole_originals_v2'
      ), ''), 'UTF8')), 'hex') IS DISTINCT FROM 'dfb06c61bb67645cac2ccb5fcadeafcbca816e7c7270b8e8a695a57bdc5add70'
      OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef('official_v3_at_private.refuse_original_mutation_v2()'::regprocedure), ''), 'UTF8')), 'hex') IS DISTINCT FROM '04b17928825ecc5f27adac6f8250145f30dc2e0c185168602fea15b77800a926'
      OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef('public.official_v3_guard_alarm_status_v1()'::regprocedure), ''), 'UTF8')), 'hex') IS DISTINCT FROM '84058dd5524849e65fe2a74f9fd62ce9e80da1aec34a1c63158643adb638719b'
@@ -382,6 +386,15 @@ BEGIN
          AND publication_class.relname = 'observations_v1'
          AND publication_column.attname = 'publication_allowed'
          AND NOT publication_column.attisdropped
+     )
+     OR has_table_privilege('anon', 'official_v3_at_private.whole_originals_v2', 'SELECT')
+     OR (SELECT pg_get_userbyid(p.proowner) FROM pg_proc p WHERE p.oid = 'official_v3_at_private.refuse_original_mutation_v2()'::regprocedure) IS DISTINCT FROM 'postgres'
+     OR EXISTS (
+       SELECT 1 FROM pg_policy pol
+       JOIN pg_class c ON c.oid = pol.polrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'official_v3_at_private' AND c.relname = 'whole_originals_v2'
+         AND (NOT pol.polpermissive OR pol.polroles <> ARRAY[0]::oid[])
      )
   THEN
     RAISE EXCEPTION 'PROBE_LEGACY_PIN_CHANGED' USING ERRCODE = '23514';
@@ -483,7 +496,7 @@ BEGIN
     EXIT WHEN rel = 0;
     before := CASE WHEN rel = 1 THEN ' ' ELSE substring(rest FROM rel - 1 FOR 1) END;
     after := substring(rest FROM rel + char_length(token) FOR 1);
-    IF before !~ '[0-9a-zäöü]' AND (after IS NULL OR after = '' OR after !~ '[0-9a-zäöü]') THEN
+    IF before !~ '[0-9a-zäöü_]' AND (after IS NULL OR after = '' OR after !~ '[0-9a-zäöü_]') THEN
       RETURN true;
     END IF;
     rest := substring(rest FROM rel + char_length(token));
@@ -523,7 +536,7 @@ BEGIN
     EXIT WHEN at = 0;
     before := CASE WHEN at = 1 THEN ' ' ELSE substring(work FROM at - 1 FOR 1) END;
     after := substring(work FROM at + char_length(label) FOR 1);
-    IF before = ' ' AND coalesce(after, ' ') !~ '[0-9A-Za-zÄÖÜäöü]' THEN
+    IF before = ' ' AND coalesce(after, ' ') !~ '[0-9A-Za-zÄÖÜäöü_]' THEN
       IF coalesce(array_length(out, 1), 0) >= 30 THEN
         RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
       END IF;
@@ -585,7 +598,7 @@ BEGIN
       RAISE EXCEPTION 'PASSAGE_CURSOR_STALLED' USING ERRCODE = '54000';
     END IF;
     IF (CASE WHEN abs = 1 THEN ' ' ELSE substring(p_text FROM abs - 1 FOR 1) END) <> ' '
-       OR coalesce(substring(p_text FROM abs + char_length(label) FOR 1), ' ') ~ '[0-9A-Za-zÄÖÜäöü]' THEN
+       OR coalesce(substring(p_text FROM abs + char_length(label) FOR 1), ' ') ~ '[0-9A-Za-zÄÖÜäöü_]' THEN
       base := abs + 1;
       CONTINUE;
     END IF;
@@ -640,7 +653,7 @@ BEGIN
           last_at := rel;
         END IF;
       END LOOP;
-      IF lower(sentence) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)' THEN
+      IF lower(sentence) ~ '(^|[^0-9a-zäöü_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^0-9a-zäöü_]|$)' THEN
         ok := false;
       END IF;
       IF ok THEN
@@ -678,7 +691,7 @@ BEGIN
       FOREACH token IN ARRAY p_forbidden LOOP
         ok := ok AND position(token IN sentence) = 0;
       END LOOP;
-      IF lower(sentence) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)' THEN
+      IF lower(sentence) ~ '(^|[^0-9a-zäöü_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^0-9a-zäöü_]|$)' THEN
         ok := false;
       END IF;
       IF ok THEN
@@ -691,7 +704,64 @@ END
 $matches$;
 REVOKE ALL ON FUNCTION official_v3_at_private.matching_sentences_v3(text[], text[], text[]) FROM PUBLIC, anon, authenticated, service_role;
 
--- One contiguous passage, or null when it is missing or occurs more than once.
+-- boundary-v1, the same word class as passage-contract.mjs.
+CREATE FUNCTION official_v3_at_private.sentence_negated_v3(p_text text)
+RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $negated$
+  SELECT lower(coalesce(p_text, '')) ~ '(^|[^0-9a-zäöü_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^0-9a-zäöü_]|$)';
+$negated$;
+REVOKE ALL ON FUNCTION official_v3_at_private.sentence_negated_v3(text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- One bounded point such as 6.1. 6.10 is not 6.1. The slice ends at the next bounded point, not at the document end.
+CREATE FUNCTION official_v3_at_private.point_slice_v3(p_text text, p_label text)
+RETURNS text
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $point$
+DECLARE
+  source text := coalesce(p_text, '');
+  cursor text := source;
+  at integer;
+  hits integer := 0;
+  chosen integer := 0;
+  rel integer;
+  probe text;
+  token_length integer;
+  next_at integer := 0;
+BEGIN
+  LOOP
+    at := position(p_label IN cursor);
+    EXIT WHEN at = 0;
+    IF coalesce(substring(cursor FROM at + char_length(p_label) FOR 1), '') !~ '[0-9]' THEN
+      hits := hits + 1;
+      IF hits = 1 THEN
+        chosen := char_length(source) - char_length(cursor) + at;
+      END IF;
+    END IF;
+    cursor := substring(cursor FROM at + 1);
+  END LOOP;
+  IF hits <> 1 THEN
+    RETURN '';
+  END IF;
+  cursor := substring(source FROM chosen + char_length(p_label));
+  LOOP
+    rel := regexp_instr(cursor, '[0-9]+\.[0-9]+');
+    EXIT WHEN rel = 0;
+    probe := substring(cursor FROM rel);
+    token_length := char_length(substring(probe FROM '^[0-9]+\.[0-9]+'));
+    IF coalesce(substring(probe FROM token_length + 1 FOR 1), '') !~ '[0-9]' THEN
+      next_at := char_length(source) - char_length(cursor) + rel;
+      EXIT;
+    END IF;
+    cursor := substring(cursor FROM rel + 1);
+  END LOOP;
+  IF next_at = 0 THEN
+    RETURN substring(source FROM chosen);
+  END IF;
+  RETURN substring(source FROM chosen FOR next_at - chosen);
+END
+$point$;
+REVOKE ALL ON FUNCTION official_v3_at_private.point_slice_v3(text, text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- One contiguous passage, or null when it is missing, overlapping, or repeated.
 -- Offsets are 0-based UTF-8 bytes of the normalized text, end exclusive.
 CREATE FUNCTION official_v3_at_private.span_of_v3(p_full text, p_passage text)
 RETURNS jsonb
@@ -706,7 +776,7 @@ BEGIN
     RETURN NULL;
   END IF;
   at := position(p_passage IN p_full);
-  IF at = 0 OR position(p_passage IN substring(p_full FROM at + char_length(p_passage))) > 0 THEN
+  IF at = 0 OR position(p_passage IN substring(p_full FROM at + 1)) > 0 THEN
     RETURN NULL;
   END IF;
   start_byte := octet_length(convert_to(substring(p_full FROM 1 FOR at - 1), 'UTF8'));
@@ -736,6 +806,7 @@ DECLARE
   status text := 'FAIL';
   canon text;
   kept boolean := true;
+  prev_end integer := -1;
 BEGIN
   IF p_kind IS DISTINCT FROM 'none' AND coalesce(array_length(p_passages, 1), 0) > 0 THEN
     FOREACH passage IN ARRAY p_passages LOOP
@@ -746,7 +817,20 @@ BEGIN
       END IF;
       spans := spans || jsonb_build_array(span);
     END LOOP;
-    IF NOT kept THEN
+    IF kept AND jsonb_array_length(spans) > 1 THEN
+      FOR span IN SELECT value FROM jsonb_array_elements(spans) AS value LOOP
+        IF prev_end >= 0 AND (span->>'startOffset')::integer < prev_end THEN
+          kept := false;
+          location := 'overlapping_order';
+          spans := '[]'::jsonb;
+          EXIT;
+        END IF;
+        prev_end := (span->>'endOffset')::integer;
+      END LOOP;
+    END IF;
+    IF location = 'overlapping_order' THEN
+      status := 'FAIL';
+    ELSIF NOT kept THEN
       location := 'ambiguous_span';
       spans := '[]'::jsonb;
     ELSIF p_kind = 'single' AND jsonb_array_length(spans) = 1 THEN
@@ -923,7 +1007,7 @@ BEGIN
         RAISE EXCEPTION 'PASSAGE_CURSOR_STALLED' USING ERRCODE = '54000';
       END IF;
       IF (CASE WHEN abs_at = 1 THEN ' ' ELSE substring(text_norm FROM abs_at - 1 FOR 1) END) <> ' '
-         OR coalesce(substring(text_norm FROM abs_at + char_length('Annex VII') FOR 1), ' ') ~ '[0-9A-Za-z]' THEN
+         OR coalesce(substring(text_norm FROM abs_at + char_length('Annex VII') FOR 1), ' ') ~ '[0-9A-Za-zÄÖÜäöü_]' THEN
         base := abs_at + 1;
         CONTINUE;
       END IF;
@@ -934,13 +1018,13 @@ BEGIN
       rest := substring(text_norm FROM abs_at);
       cut := position(' Article ' IN substring(rest FROM char_length('Annex VII') + 1));
       found := btrim(CASE WHEN cut = 0 THEN rest ELSE substring(rest FROM 1 FOR char_length('Annex VII') + cut - 1) END);
-      IF official_v3_at_private.token_in_v3(substring(found FROM position('6.1' IN lower(found)) FOR CASE WHEN position('6.2' IN lower(found)) > position('6.1' IN lower(found)) THEN position('6.2' IN lower(found)) - position('6.1' IN lower(found)) ELSE 0 END), 'accompanied')
-         AND official_v3_at_private.token_in_v3(substring(found FROM position('6.1' IN lower(found)) FOR CASE WHEN position('6.2' IN lower(found)) > position('6.1' IN lower(found)) THEN position('6.2' IN lower(found)) - position('6.1' IN lower(found)) ELSE 0 END), 'external')
-         AND official_v3_at_private.token_in_v3(substring(found FROM position('6.2' IN lower(found)) FOR CASE WHEN position('6.3' IN lower(found)) > position('6.2' IN lower(found)) THEN position('6.3' IN lower(found)) - position('6.2' IN lower(found)) ELSE 0 END), 'custody')
-         AND official_v3_at_private.token_in_v3(substring(found FROM position('6.3' IN lower(found))), 'unaccompanied')
-         AND NOT (lower(substring(found FROM position('6.1' IN lower(found)) FOR CASE WHEN position('6.2' IN lower(found)) > position('6.1' IN lower(found)) THEN position('6.2' IN lower(found)) - position('6.1' IN lower(found)) ELSE 0 END)) ~ '(^|[^[:alnum:]_])(not|never)([^[:alnum:]_]|$)')
-         AND NOT (lower(substring(found FROM position('6.2' IN lower(found)) FOR CASE WHEN position('6.3' IN lower(found)) > position('6.2' IN lower(found)) THEN position('6.3' IN lower(found)) - position('6.2' IN lower(found)) ELSE 0 END)) ~ '(^|[^[:alnum:]_])(not|never)([^[:alnum:]_]|$)')
-         AND NOT (lower(substring(found FROM position('6.3' IN lower(found)))) ~ '(^|[^[:alnum:]_])(not|never)([^[:alnum:]_]|$)') THEN
+      IF official_v3_at_private.token_in_v3(official_v3_at_private.point_slice_v3(found, '6.1'), 'accompanied')
+         AND official_v3_at_private.token_in_v3(official_v3_at_private.point_slice_v3(found, '6.1'), 'external')
+         AND official_v3_at_private.token_in_v3(official_v3_at_private.point_slice_v3(found, '6.2'), 'custody')
+         AND official_v3_at_private.token_in_v3(official_v3_at_private.point_slice_v3(found, '6.3'), 'unaccompanied')
+         AND NOT official_v3_at_private.sentence_negated_v3(official_v3_at_private.point_slice_v3(found, '6.1'))
+         AND NOT official_v3_at_private.sentence_negated_v3(official_v3_at_private.point_slice_v3(found, '6.2'))
+         AND NOT official_v3_at_private.sentence_negated_v3(official_v3_at_private.point_slice_v3(found, '6.3')) THEN
         hits := hits + 1;
         annex := found;
       END IF;
@@ -959,7 +1043,7 @@ BEGIN
         RAISE EXCEPTION 'PASSAGE_CURSOR_STALLED' USING ERRCODE = '54000';
       END IF;
       IF (CASE WHEN abs_at = 1 THEN ' ' ELSE substring(text_norm FROM abs_at - 1 FOR 1) END) <> ' '
-         OR coalesce(substring(text_norm FROM abs_at + char_length('Article 32') FOR 1), ' ') ~ '[0-9A-Za-z]' THEN
+         OR coalesce(substring(text_norm FROM abs_at + char_length('Article 32') FOR 1), ' ') ~ '[0-9A-Za-zÄÖÜäöü_]' THEN
         base := abs_at + 1;
         CONTINUE;
       END IF;
@@ -975,14 +1059,14 @@ BEGIN
            WHERE official_v3_at_private.token_in_v3(sentence, 'internal borders')
              AND official_v3_at_private.token_in_v3(sentence, 'reintroduced')
              AND official_v3_at_private.token_in_v3(sentence, 'apply')
-             AND NOT (lower(sentence) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)')
+             AND NOT (lower(sentence) ~ '(^|[^0-9a-zäöü_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^0-9a-zäöü_]|$)')
          ) = 1
          AND (
            SELECT count(*) FROM unnest(official_v3_at_private.split_sentences_v3(found)) AS sentence
            WHERE official_v3_at_private.token_in_v3(sentence, 'internal borders')
              AND official_v3_at_private.token_in_v3(sentence, 'reintroduced')
              AND official_v3_at_private.token_in_v3(sentence, 'apply')
-             AND lower(sentence) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)'
+             AND lower(sentence) ~ '(^|[^0-9a-zäöü_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^0-9a-zäöü_]|$)'
          ) = 0 THEN
         hits := hits + 1;
         article := found;
@@ -996,20 +1080,9 @@ BEGIN
       point_two := '';
       point_three := '';
       IF annex IS NOT NULL THEN
-        point_at := position('6.1' IN annex);
-        point_next := CASE WHEN point_at = 0 THEN 0 ELSE position('6.2' IN substring(annex FROM point_at + 3)) END;
-        IF point_at > 0 THEN
-          point_one := CASE WHEN point_next = 0 THEN substring(annex FROM point_at) ELSE substring(annex FROM point_at FOR 3 + point_next - 1) END;
-        END IF;
-        point_at := position('6.2' IN annex);
-        point_next := CASE WHEN point_at = 0 THEN 0 ELSE position('6.3' IN substring(annex FROM point_at + 3)) END;
-        IF point_at > 0 THEN
-          point_two := CASE WHEN point_next = 0 THEN substring(annex FROM point_at) ELSE substring(annex FROM point_at FOR 3 + point_next - 1) END;
-        END IF;
-        point_at := position('6.3' IN annex);
-        IF point_at > 0 THEN
-          point_three := substring(annex FROM point_at);
-        END IF;
+        point_one := official_v3_at_private.point_slice_v3(annex, '6.1');
+        point_two := official_v3_at_private.point_slice_v3(annex, '6.2');
+        point_three := official_v3_at_private.point_slice_v3(annex, '6.3');
       END IF;
       article_sentence := NULL;
       IF article IS NOT NULL THEN
@@ -1018,7 +1091,7 @@ BEGIN
         WHERE official_v3_at_private.token_in_v3(sentence, 'internal borders')
           AND official_v3_at_private.token_in_v3(sentence, 'reintroduced')
           AND official_v3_at_private.token_in_v3(sentence, 'apply')
-          AND NOT (lower(sentence) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)')
+          AND NOT (lower(sentence) ~ '(^|[^0-9a-zäöü_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^0-9a-zäöü_]|$)')
         LIMIT 1;
       END IF;
       rules := rules || jsonb_build_array(

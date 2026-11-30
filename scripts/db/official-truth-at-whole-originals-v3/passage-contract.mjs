@@ -10,6 +10,12 @@ const BLOCKS = ['script', 'style', 'noscript', 'nav', 'header', 'footer']
 // They are not UTF-16 code-unit indexes and they are not an approval pin.
 export const NORMALIZATION_CONTRACT = 'official-html-v1'
 export const PASSAGE_DIAGNOSTIC_CONTRACT = 'passage-diagnostic-v1'
+// boundary-v1: a word character is an ASCII letter or digit, underscore, or ÄÖÜäöü.
+// Negation particles are whole words in the lowercased text. not_applicable is one word.
+export const BOUNDARY_CONTRACT = 'boundary-v1'
+const WORD_AFTER = /[0-9A-Za-zÄÖÜäöü_]/
+const WORD_LOWER = /[0-9a-zäöü_]/
+const NEGATION = /(?:^|[^0-9a-zäöü_])(?:nicht|keinen|keinem|keiner|keine|kein|never|not)(?=$|[^0-9a-zäöü_])/
 
 export function normalizeOfficialHtml(html) {
   let s = html ?? ''
@@ -72,7 +78,7 @@ function findHeading(text, label) {
     if (at < 0) break
     const before = at === 0 ? ' ' : text[at - 1]
     const after = text[at + label.length] ?? ' '
-    if ((before === ' ' || before === '\n') && !/[0-9A-Za-zÄÖÜäöü]/.test(after)) hits.push(at)
+    if ((before === ' ' || before === '\n') && !WORD_AFTER.test(after)) hits.push(at)
     from = at + label.length
   }
   return hits
@@ -87,7 +93,7 @@ function hasToken(sentence, token) {
     if (at < 0) return false
     const before = at === 0 ? ' ' : hay[at - 1]
     const after = hay[at + needle.length] ?? ' '
-    if (!/[0-9a-zäöü]/.test(before) && !/[0-9a-zäöü]/.test(after)) return true
+    if (!WORD_LOWER.test(before) && !WORD_LOWER.test(after)) return true
     from = at + needle.length
   }
   return false
@@ -181,7 +187,7 @@ function headingSections(text, startLabel, endLabels) {
 }
 
 function sentenceNegated(sentence) {
-  return /(?:^|[^0-9a-zäöü])(?:nicht|keinen|keinem|keiner|keine|kein|never|not)(?=$|[^0-9a-zäöü])/.test(sentence.toLowerCase())
+  return NEGATION.test(sentence.toLowerCase())
 }
 
 function proposition(chunks, required, forbidden) {
@@ -202,7 +208,7 @@ function proposition(chunks, required, forbidden) {
 function locateSpan(full, passage) {
   if (!passage) return null
   const first = full.indexOf(passage)
-  if (first < 0 || full.indexOf(passage, first + passage.length) >= 0) return null
+  if (first < 0 || full.indexOf(passage, first + 1) >= 0) return null
   const startOffset = Buffer.byteLength(full.slice(0, first), 'utf8')
   const endOffset = startOffset + Buffer.byteLength(passage, 'utf8')
   const recovered = Buffer.from(full, 'utf8').subarray(startOffset, endOffset)
@@ -226,11 +232,33 @@ export function canonicalRuleText(rule) {
   ].join('\n')
 }
 
-function pointText(chunk, start, end) {
-  const at = chunk.indexOf(start)
-  if (at < 0) return ''
-  const next = chunk.indexOf(end, at + start.length)
-  return chunk.slice(at, next < 0 ? chunk.length : next)
+function pointHits(text, label) {
+  const hits = []
+  let from = 0
+  while (from < text.length) {
+    const at = text.indexOf(label, from)
+    if (at < 0) break
+    if (!/[0-9]/.test(text[at + label.length] ?? '')) hits.push(at)
+    from = at + 1
+  }
+  return hits
+}
+
+function pointSlice(text, label) {
+  const hits = pointHits(text, label)
+  if (hits.length !== 1) return ''
+  const at = hits[0]
+  const re = /[0-9]+\.[0-9]+/g
+  re.lastIndex = at + label.length
+  let next = -1
+  let match
+  while ((match = re.exec(text))) {
+    if (!/[0-9]/.test(text[match.index + match[0].length] ?? '')) {
+      next = match.index
+      break
+    }
+  }
+  return text.slice(at, next < 0 ? text.length : next)
 }
 
 const IDENTITY_GAP = 'passage_identity_not_verified'
@@ -263,6 +291,7 @@ function finishRule(id, requested, sectionId, passages, fullText, kind) {
   const list = (passages || []).filter(passage => passage && passage.length > 0)
   const spans = []
   let unlocatable = false
+  let misordered = false
   for (const passage of list) {
     const span = locateSpan(fullText, passage)
     if (!span) {
@@ -271,11 +300,20 @@ function finishRule(id, requested, sectionId, passages, fullText, kind) {
     }
     spans.push(span)
   }
+  for (let index = 1; index < spans.length; index += 1) {
+    if (spans[index].startOffset < spans[index - 1].endOffset) {
+      misordered = true
+      spans.length = 0
+      break
+    }
+  }
   let status = 'FAIL'
   let location = 'absent'
   let kept = []
   if (kind === 'none' || list.length === 0) {
     location = 'absent'
+  } else if (misordered) {
+    location = 'overlapping_order'
   } else if (unlocatable) {
     location = 'ambiguous_span'
   } else if (kind === 'single' && spans.length === 1) {
@@ -386,9 +424,9 @@ export function evaluateEvidence(evidenceId, html) {
     const articleFound = plainSections(text, 'Article 32', ' Article 33')
     if (annexFound.limited || articleFound.limited) return limitRule()
     const annexes = annexFound.sections.filter(chunk => {
-      const one = pointText(chunk, '6.1', '6.2')
-      const two = pointText(chunk, '6.2', '6.3')
-      const three = pointText(chunk, '6.3', ' Article ')
+      const one = pointSlice(chunk, '6.1')
+      const two = pointSlice(chunk, '6.2')
+      const three = pointSlice(chunk, '6.3')
       return hasToken(one, 'accompanied') && hasToken(one, 'external') && hasToken(two, 'custody') && hasToken(three, 'unaccompanied')
         && !sentenceNegated(one) && !sentenceNegated(two) && !sentenceNegated(three)
     })
@@ -401,7 +439,7 @@ export function evaluateEvidence(evidenceId, html) {
     })
     if (annexes.length > 1 || articles.length > 1) return assessed([finishRule('k6_02_section_ambiguous', 'FAIL', 'Annex VII', [], text, 'none')])
     const annex = annexes[0] ?? ''
-    const points = annex ? [pointText(annex, '6.1', '6.2'), pointText(annex, '6.2', '6.3'), pointText(annex, '6.3', ' Article ')].filter(Boolean) : []
+    const points = annex ? [pointSlice(annex, '6.1'), pointSlice(annex, '6.2'), pointSlice(annex, '6.3')].filter(Boolean) : []
     const articleSentences = articles[0] ? splitSentences(articles[0]).filter(item => ['internal borders', 'reintroduced', 'apply'].every(token => hasToken(item, token)) && !sentenceNegated(item)) : []
     return assessed([
       finishRule('k6_02_annex_vii_points_6_1_to_6_3', points.length === 3 ? 'HOLD' : 'FAIL', 'Annex VII', points, text, points.length === 3 ? 'parts' : 'none'),

@@ -50,7 +50,9 @@ BEGIN
         IS DISTINCT FROM '04b17928825ecc5f27adac6f8250145f30dc2e0c185168602fea15b77800a926' THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP v2_legacy_pin_changed' USING ERRCODE = '55000';
   END IF;
-  IF to_regclass('official_v3_at_private.whole_originals_v3') IS NOT NULL
+  IF to_regclass('official_v3_at_private.contract_constants_v3') IS NOT NULL
+     OR to_regclass('official_v3_at_private.original_pins_v3') IS NOT NULL
+     OR to_regclass('official_v3_at_private.whole_originals_v3') IS NOT NULL
      OR to_regclass('official_v3_at_private.original_batches_v3') IS NOT NULL
      OR to_regclass('official_v3_at_private.original_batch_seals_v3') IS NOT NULL
      OR to_regclass('official_v3_at_private.original_revocations_v3') IS NOT NULL
@@ -58,7 +60,23 @@ BEGIN
      OR to_regprocedure('official_v3_at_private.passage_rules_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.k5_k6_from_store_v3(text,timestamptz,text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.assert_sealed_batch_v3(text)') IS NOT NULL
-     OR to_regprocedure('official_v3_at_private.normalize_official_html_v3(text)') IS NOT NULL THEN
+     OR to_regprocedure('official_v3_at_private.normalize_official_html_v3(text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.refuse_original_mutation_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.manifest_seal_value_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.refuse_unpinned_body_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.seal_batch_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.revoke_sealed_evidence_v3(text,text,text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.predecessor_protection_digest_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.span_of_v3(text,text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.point_slice_v3(text,text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.sentence_negated_v3(text)') IS NOT NULL
+     OR EXISTS (
+       SELECT 1 FROM pg_trigger t
+       JOIN pg_class c ON c.oid = t.tgrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'official_v3_at_private' AND NOT t.tgisinternal
+         AND t.tgname IN ('contract_constants_v3_immutable', 'original_pins_v3_immutable', 'original_batches_v3_immutable', 'whole_originals_v3_immutable', 'original_batch_seals_v3_immutable', 'original_revocations_v3_immutable', 'whole_originals_v3_pin', 'original_batch_seals_v3_direct', 'original_revocations_v3_scope')
+     ) THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP v3_already_present' USING ERRCODE = '55000';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ot_throughput_visitor')
@@ -77,6 +95,15 @@ BEGIN
          AND publication_class.relname = 'observations_v1'
          AND publication_column.attname = 'publication_allowed'
          AND NOT publication_column.attisdropped
+     )
+     OR has_table_privilege('anon', 'official_v3_at_private.whole_originals_v2', 'SELECT')
+     OR (SELECT pg_get_userbyid(p.proowner) FROM pg_proc p WHERE p.oid = 'official_v3_at_private.refuse_original_mutation_v2()'::regprocedure) IS DISTINCT FROM 'postgres'
+     OR EXISTS (
+       SELECT 1 FROM pg_policy pol
+       JOIN pg_class c ON c.oid = pol.polrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'official_v3_at_private' AND c.relname = 'whole_originals_v2'
+         AND (NOT pol.polpermissive OR pol.polroles <> ARRAY[0]::oid[])
      ) THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP predecessor_relation_missing' USING ERRCODE = '55000';
   END IF;

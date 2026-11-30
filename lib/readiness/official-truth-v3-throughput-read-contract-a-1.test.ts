@@ -15,7 +15,7 @@ import {
 import {
   VISITOR_UNAVAILABLE_ANSWER, parseResearchReading, readThroughputVisitorContract, visitorContractStaysOff,
 } from '@/lib/readiness/official-truth-v3-throughput-read-contract-a-1/reader'
-import { evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
+import { canonicalRuleText, evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
@@ -137,6 +137,14 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(negatedTax.passage, null)
   assert.equal(negatedTax.approvalPin, null)
   assert.equal(evaluateEvidence('K6-02', '<p>Article 320 Where border control at internal borders is reintroduced, the relevant provisions apply.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K6-02', '<p>Article 32ä Where border control at internal borders is reintroduced, the relevant provisions apply. Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
+  const underscore = evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich, Status not_applicable.</p>')
+  assert.equal(underscore.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen ist not applicable.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.10 Accompanied minors. 6.20 Custody. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  const reversed = evaluateEvidence('K6-02', '<p>Annex VII 6.3 Unaccompanied minors are checked. 6.2 Custody of the accompanying person. 6.1 Accompanied minors at the external border.</p><p>Article 33 End.</p>')
+  assert.equal(reversed.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  assert.notEqual(reversed.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
   const lateArticle = evaluateEvidence('K6-02', '<p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions do not apply.</p><p>Article 33 End.</p>')
   assert.equal(lateArticle.rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
   assert.equal(lateArticle.legal, 'NOT_RUN')
@@ -306,6 +314,74 @@ function pgFrame(type: string, payload: Buffer) {
   return Buffer.concat([Buffer.from(type), length, payload])
 }
 
+function commandWord(sql: string) {
+  const match = /^\s*(begin|set|select|commit|rollback)\b/i.exec(sql)
+  return match ? match[1].toUpperCase() : 'OTHER'
+}
+
+function cstringAt(payload: Buffer, offset: number) {
+  const end = payload.indexOf(0, offset)
+  if (end < 0) return null
+  return { text: payload.toString('utf8', offset, end), next: end + 1 }
+}
+
+class PgFrontend {
+  private buf = Buffer.alloc(0)
+  statements: string[] = []
+  operations: string[] = []
+  constructor(private startup = true) {}
+  push(chunk: Buffer) {
+    this.buf = Buffer.concat([this.buf, chunk])
+    if (this.startup) {
+      if (this.buf.length < 8) return
+      const len = this.buf.readInt32BE(0)
+      if (len < 8 || this.buf.length < len) return
+      this.startup = false
+      this.buf = this.buf.subarray(len)
+    }
+    while (this.buf.length >= 5) {
+      const type = String.fromCharCode(this.buf[0])
+      const len = this.buf.readInt32BE(1)
+      if (len < 4 || this.buf.length < 1 + len) return
+      const payload = this.buf.subarray(5, 1 + len)
+      this.buf = this.buf.subarray(1 + len)
+      if (type === 'Q') {
+        const query = cstringAt(payload, 0)
+        if (!query) continue
+        const command = commandWord(query.text)
+        this.statements.push(command)
+        this.operations.push(`QUERY:${command}`)
+      } else if (type === 'P') {
+        const name = cstringAt(payload, 0)
+        const query = name ? cstringAt(payload, name.next) : null
+        if (!query) continue
+        const command = commandWord(query.text)
+        this.statements.push(command)
+        this.operations.push(`PARSE:${command}`)
+      } else if (type === 'B') this.operations.push('BIND')
+      else if (type === 'E') this.operations.push('EXECUTE')
+    }
+  }
+}
+
+class PgBackend {
+  private buf = Buffer.alloc(0)
+  commitComplete = false
+  readyAfterCommit = false
+  push(chunk: Buffer) {
+    this.buf = Buffer.concat([this.buf, chunk])
+    while (this.buf.length >= 5) {
+      const type = String.fromCharCode(this.buf[0])
+      const len = this.buf.readInt32BE(1)
+      if (len < 4 || this.buf.length < 1 + len) return
+      const payload = this.buf.subarray(5, 1 + len)
+      this.buf = this.buf.subarray(1 + len)
+      if (type === 'C' && payload.toString('utf8').split('\0')[0] === 'COMMIT') this.commitComplete = true
+      if (type === 'Z' && this.commitComplete) this.readyAfterCommit = true
+    }
+  }
+}
+
 test('the intake client does not connect and a local socket is not a hosted identity', async () => {
   const env = { ...process.env, OFFICIAL_TRUTH_V3_TARGET_ID: EXPECTED_TARGET_ID, OFFICIAL_TRUTH_V3_IMPORT_COMMIT: 'po-go' }
   const root = mkdtempSync(join(tmpdir(), 'ot-socket-'))
@@ -367,23 +443,44 @@ test('the intake client does not connect and a local socket is not a hosted iden
       )
       await new Promise<void>(resolve => server.close(() => resolve()))
     }
+    const commitQuery = pgFrame('Q', Buffer.concat([protocolBytes('COMMIT'), Buffer.from([0])]))
+    const splitCommit = new PgFrontend(false)
+    splitCommit.push(commitQuery.subarray(0, 4))
+    assert.deepEqual(splitCommit.statements, [])
+    splitCommit.push(commitQuery.subarray(4))
+    assert.deepEqual(splitCommit.statements, ['COMMIT'])
+    const coalesced = new PgFrontend(false)
+    coalesced.push(Buffer.concat([commitQuery, commitQuery]))
+    assert.deepEqual(coalesced.statements, ['COMMIT', 'COMMIT'])
+    const parameter = new PgFrontend(false)
+    const parseSelect = pgFrame('P', Buffer.concat([Buffer.from([0]), protocolBytes('SELECT $1'), Buffer.from([0, 0, 0])]))
+    const value = protocolBytes('COMMIT')
+    const valueLength = Buffer.alloc(4)
+    valueLength.writeInt32BE(value.length)
+    const bindCommit = pgFrame('B', Buffer.concat([Buffer.from([0, 0, 0, 0, 0, 1]), valueLength, value, Buffer.from([0, 0])]))
+    parameter.push(Buffer.concat([parseSelect, bindCommit]))
+    assert.deepEqual(parameter.statements, ['SELECT'])
+    assert.equal(parameter.statements.includes('COMMIT'), false)
+    assert.ok(parameter.operations.includes('BIND'))
     const speak = (commands: string[]) => {
       const dir = mkdtempSync(join(root, 'commit-proof-'))
       const path = join(dir, '.s.PGSQL.5432')
       const server = createServer(socket => {
+        const decoder = new PgFrontend()
         socket.on('data', (chunk) => {
-          const text = chunk.toString('utf8')
-          if (!text.includes('BEGIN') && !text.includes('SET') && !text.includes('SELECT') && !text.includes('COMMIT') && !text.includes('ROLLBACK')) {
+          const before = decoder.statements.length
+          decoder.push(chunk)
+          const added = decoder.statements.slice(before)
+          if (added.length === 0) {
             socket.write(authOk)
             return
           }
-          if (text.includes('COMMIT')) {
-            commands.push('COMMIT')
+          commands.push(...added)
+          if (added.includes('COMMIT')) {
             socket.destroy()
             return
           }
-          const tag = text.includes('BEGIN') ? 'BEGIN' : text.includes('SET') ? 'SET' : 'SELECT'
-          commands.push(tag)
+          const tag = added[0]
           socket.write(Buffer.concat([pgFrame('C', protocolBytes(`${tag}\0`)), pgFrame('Z', protocolBytes('T'))]))
         })
       })
@@ -405,18 +502,16 @@ test('the intake client does not connect and a local socket is not a hosted iden
     const earlyDir = mkdtempSync(join(root, 'early-protocol-'))
     const earlyPath = join(earlyDir, '.s.PGSQL.5432')
     const earlyServer = createServer(socket => {
+      const decoder = new PgFrontend()
       socket.on('data', (chunk) => {
-        const text = chunk.toString('utf8')
-        if (!text.includes('BEGIN') && !text.includes('SET') && !text.includes('SELECT')) {
+        const before = decoder.statements.length
+        decoder.push(chunk)
+        const added = decoder.statements.slice(before)
+        if (added.length === 0) {
           socket.write(authOk)
           return
         }
-        const tags = ['ROLLBACK', 'COMMIT', 'BEGIN', 'SET', 'SELECT'].filter(token => text.includes(token)).sort((left, right) => text.indexOf(left) - text.indexOf(right))
-        if (tags.length === 0) {
-          socket.write(authOk)
-          return
-        }
-        early.push(...tags)
+        early.push(...added)
         socket.write(Buffer.concat([pgFrame('C', protocolBytes('SELECT\0')), pgFrame('Z', protocolBytes('T'))]))
       })
     })
@@ -744,13 +839,30 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       `CREATE OR REPLACE FUNCTION official_v3_at_private.refuse_original_mutation_v2() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;`,
       `CREATE FUNCTION official_v3_throughput_read_private.read_at_v1(p_only text) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;`,
       `GRANT anon TO authenticated;`,
+      `GRANT anon TO authenticated WITH ADMIN OPTION;`,
       `ALTER TABLE official_v3_at_private.whole_originals_v2 DISABLE TRIGGER at_whole_originals_v2_immutable;`,
       `ALTER TABLE official_v3_at_private.whole_originals_v2 DISABLE ROW LEVEL SECURITY;`,
       `CREATE TABLE official_v3_at_private.whole_originals_v3(id integer);`,
+      `UPDATE official_v3_at_private.ch_visa_facts_v4 SET verified_at = verified_at + interval '1 second', source_batch_id = coalesce(source_batch_id, 0) + 1, package_digest = 'changed-package' WHERE fact_id = 144;`,
+      `UPDATE jetnity_source_dispatch_private.observations_v1 SET publication_allowed = true WHERE request_id = 90;`,
+      `ALTER FUNCTION official_v3_at_private.refuse_original_mutation_v2() OWNER TO anon;`,
+      `CREATE POLICY decoy_stop ON official_v3_at_private.whole_originals_v2 AS RESTRICTIVE FOR SELECT TO anon USING (false);`,
+      `ALTER DEFAULT PRIVILEGES IN SCHEMA official_v3_at_private GRANT SELECT ON TABLES TO anon;`,
+      `CREATE FUNCTION official_v3_at_private.manifest_seal_value_v3() RETURNS text LANGUAGE sql AS $$ SELECT 'swap-a' $$;`,
+      `CREATE FUNCTION official_v3_at_private.refuse_original_mutation_v3() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;`,
     ]) {
       assert.notEqual(mutated(change), beforeInventory, change.slice(0, 48))
       assert.equal(inventory(), beforeInventory, change.slice(0, 48))
     }
+    const sealIdentity = mutated(`CREATE FUNCTION official_v3_at_private.manifest_seal_value_v3() RETURNS text LANGUAGE sql AS $$ SELECT 'swap-a' $$;`)
+    const refuseIdentity = mutated(`CREATE FUNCTION official_v3_at_private.refuse_original_mutation_v3() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;`)
+    assert.notEqual(sealIdentity, refuseIdentity)
+    ok(`GRANT SELECT ON official_v3_at_private.whole_originals_v2 TO anon;`)
+    const granted = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.notEqual(granted.status, 0)
+    assert.match(granted.stderr, /PREFLIGHT_STOP/)
+    ok(`REVOKE SELECT ON official_v3_at_private.whole_originals_v2 FROM anon;`)
+    assert.equal(inventory(), beforeInventory)
     const rolledFile = file('scripts/db/official-truth-at-whole-originals-v3/install.sql')
     assert.equal(rolledFile.status, 0, rolledFile.stderr)
     assert.equal(inventory(), beforeInventory)
@@ -877,42 +989,109 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich. Eine weitere Anmeldung binnen drei Tagen bleibt erforderlich.</p>'],
       ['K5-01', '<p>Inhaltsverzeichnis § 3 Anmeldung siehe oben.</p>'],
       ['K6-02', '<p>See Article 32 in the contents. Article 320 is a different provision.</p>'],
+      ['K6-02', '<p>Article 32ä Where border control at internal borders is reintroduced, the relevant provisions apply. Article 33 End.</p>'],
+      ['K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich, Status not_applicable.</p>'],
+      ['K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen ist not applicable.</p>'],
+      ['K6-02', '<p>Annex VII 6.10 Accompanied minors. 6.20 Custody. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII 6.3 Unaccompanied minors are checked. 6.2 Custody of the accompanying person. 6.1 Accompanied minors at the external border.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is nicht established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody of the person. 6.3 Unaccompanied minors are checked. 6.4 Another material point.</p><p>Article 33 End.</p>'],
+      ['K5-02', '<h2>Wohnsitzanmeldung</h2><p>Das Verfahren ist gebührenfrei und verlangt einen Meldezettel mit Unterschrift. Ein zweites Verfahren ist gebührenfrei und verlangt einen Meldezettel mit Unterschrift.</p>'],
+      ['K6-01', '<h2>Minderjährige</h2><p>Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument, wenn sie ohne gesetzlichen Vertreter reisen, und eine formlose Zustimmung ist empfohlen. Weitere Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument, wenn sie ohne gesetzlichen Vertreter reisen, und eine formlose Zustimmung ist empfohlen.</p>'],
+      ['K5-01', '<p>§ 3 Die Anmeldung 😀 binnen drei Tagen bleibt erforderlich.</p>'],
+      ['K5-03', '<h2>Gästeverzeichnis</h2><p>Siehe Ortstaxe im Inhaltsverzeichnis.</p>'],
     ] as const
-    for (const [evidenceId, html] of extraFixtures) {
-      const jsRules = evaluateEvidence(evidenceId, html)
-      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${html}$$, '${evidenceId}');`)) as { legal: string, gap: string, rules: unknown }
-      assert.equal(sqlRules.legal, 'NOT_RUN', evidenceId)
-      assert.equal(sqlRules.gap, jsRules.gap, html.slice(0, 40))
-      assert.deepEqual(sqlRules.rules, jsRules.rules, html.slice(0, 40))
+    const stable = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(stable)
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.keys(value as object).sort().map(key => [key, stable((value as Record<string, unknown>)[key])]))
+      }
+      return value
     }
+    const sameDiagnosis = (evidenceId: string, html: string) => {
+      const jsRules = evaluateEvidence(evidenceId, html)
+      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${html}$$, '${evidenceId}');`))
+      assert.deepEqual(stable(sqlRules), stable(jsRules), html.slice(0, 48))
+      const canon = (jsRules.rules as { spans: unknown[] }[]).filter(rule => rule.spans.length > 0).map(rule => canonicalRuleText(rule)).join('\n---\n')
+      if (canon) assert.equal(sha256(canon), jsRules.diagnosticSha256, evidenceId)
+      assert.equal(jsRules.legal, 'NOT_RUN')
+      assert.equal(jsRules.approvalPin, null)
+      assert.equal(jsRules.originalSha256, null)
+      const norm = normalizeOfficialHtml(html)
+      for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
+        for (const span of rule.spans) {
+          const bytes = Buffer.from(norm, 'utf8').subarray(span.startOffset, span.endOffset)
+          assert.equal(sha256(bytes), span.sha256)
+          assert.equal(span.endOffset, span.startOffset + bytes.length)
+        }
+      }
+    }
+    for (const [evidenceId, html] of extraFixtures) sameDiagnosis(evidenceId, html)
+    for (const evidenceId of ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']) sameDiagnosis(evidenceId, syntheticText[evidenceId])
     const multiline = '<script>\nsecret\n</script><nav>\ndrei Tage\n</nav><h2>Wohnsitzanmeldung</h2><p>geb&uuml;hrenfrei</p>'
     assert.equal(ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${multiline}$$);`), normalizeOfficialHtml(multiline))
-    const commandOf = (chunk: Buffer) => ['ROLLBACK', 'COMMIT', 'BEGIN', 'SET', 'SELECT']
-      .filter(token => chunk.toString('utf8').includes(token))
-      .sort((left, right) => chunk.toString('utf8').indexOf(left) - chunk.toString('utf8').indexOf(right))
     const throughProxy = async (mode: 'swallow-ack' | 'drop-before-commit', batchId: string) => {
       const dir = mkdtempSync(join(tmpdir(), 'ot-proxy-'))
       const received: string[] = []
       const forwarded: string[] = []
       let commitForwarded = 0
+      let sawCommitAck = false
       const server = createServer(clientSocket => {
         const upstream = createConnection(join(socket, '.s.PGSQL.5432'))
+        const frontend = new PgFrontend()
+        const backend = new PgBackend()
+        let pending = Buffer.alloc(0)
+        let startup = true
+        let dropped = false
         clientSocket.on('data', chunk => {
-          const tags = commandOf(chunk)
-          received.push(...tags)
-          if (tags.includes('COMMIT') && mode === 'drop-before-commit') {
-            clientSocket.destroy()
-            upstream.destroy()
+          if (dropped) return
+          if (mode === 'swallow-ack') {
+            const before = frontend.statements.length
+            frontend.push(chunk)
+            const added = frontend.statements.slice(before)
+            received.push(...added)
+            upstream.write(chunk)
+            if (added.includes('COMMIT')) commitForwarded += 1
+            forwarded.push(...added.filter(command => command !== 'COMMIT' || commitForwarded === 1))
             return
           }
-          if (tags.includes('COMMIT')) commitForwarded += 1
-          forwarded.push(...tags)
-          upstream.write(chunk)
+          pending = Buffer.concat([pending, chunk])
+          if (startup) {
+            if (pending.length < 8) return
+            const len = pending.readInt32BE(0)
+            if (pending.length < len) return
+            upstream.write(pending.subarray(0, len))
+            frontend.push(pending.subarray(0, len))
+            pending = pending.subarray(len)
+            startup = false
+          }
+          while (!dropped && pending.length >= 5) {
+            const len = pending.readInt32BE(1)
+            if (len < 4 || pending.length < 1 + len) return
+            const frame = pending.subarray(0, 1 + len)
+            const before = frontend.statements.length
+            frontend.push(frame)
+            const added = frontend.statements.slice(before)
+            received.push(...added)
+            pending = pending.subarray(frame.length)
+            if (added.includes('COMMIT')) {
+              dropped = true
+              clientSocket.destroy()
+              upstream.destroy()
+              return
+            }
+            forwarded.push(...added)
+            upstream.write(frame)
+          }
         })
         upstream.on('data', chunk => {
-          if (commitForwarded > 0 && mode === 'swallow-ack') {
-            clientSocket.destroy()
-            upstream.end()
+          if (mode === 'swallow-ack' && commitForwarded > 0) {
+            backend.push(chunk)
+            if (backend.commitComplete && backend.readyAfterCommit) {
+              sawCommitAck = true
+              clientSocket.destroy()
+              upstream.end()
+            }
             return
           }
           if (!clientSocket.destroyed) clientSocket.write(chunk)
@@ -934,7 +1113,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       }
       await new Promise<void>(resolve => server.close(() => resolve()))
       rmSync(dir, { recursive: true, force: true })
-      return { received, forwarded, commitForwarded, clientError }
+      return { received, forwarded, commitForwarded, clientError, sawCommitAck }
     }
     const predecessorBeforeIntake = inventory()
     const aborted = await throughProxy('drop-before-commit', 'proof-abort-no-effect')
@@ -942,18 +1121,23 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.deepEqual(aborted.received, ['BEGIN', 'SET', 'SET', 'SELECT', 'SET', 'SELECT', 'COMMIT'])
     assert.equal(aborted.forwarded.includes('COMMIT'), false)
     assert.equal(aborted.commitForwarded, 0)
-    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.original_batches_v3 WHERE batch_id = 'proof-abort-no-effect';`), '0')
-    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
+    assert.equal(ok(`SELECT (SELECT count(*) FROM official_v3_at_private.original_batches_v3)::text || ':' || (SELECT count(*) FROM official_v3_at_private.original_batch_seals_v3)::text || ':' || (SELECT count(*) FROM official_v3_at_private.original_revocations_v3)::text || ':' || (SELECT count(*) FROM official_v3_at_private.whole_originals_v3)::text;`), '0:0:0:0')
     assert.equal(inventory(), predecessorBeforeIntake)
     const lostAck = await throughProxy('swallow-ack', 'synthetic-batch-not-work')
     assert.equal(lostAck.clientError, 'TX_STATUS_UNKNOWN')
+    assert.equal(lostAck.sawCommitAck, true)
     assert.equal(lostAck.commitForwarded, 1)
+    assert.equal(lostAck.received.filter(command => command === 'COMMIT').length, 1)
     assert.deepEqual(lostAck.received, ['BEGIN', 'SET', 'SET', 'SELECT', 'SET', 'SELECT', 'COMMIT'])
     assert.equal(ok(`SELECT batch_id || ':' || body_count::text || ':' || total_bytes::text FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-batch-not-work:10:7756026')
     assert.equal(ok(`SELECT count(*)::text || ':' || coalesce(sum(body_bytes),0)::text FROM official_v3_at_private.whole_originals_v3;`), '10:7756026')
     const storedBodies = ok(`SELECT string_agg(evidence_id || ':' || octet_length(original_body)::text || ':' || encode(sha256(original_body), 'hex'), E'\n' ORDER BY evidence_id) FROM official_v3_at_private.whole_originals_v3;`)
     assert.equal(storedBodies, order.map(id => `${id}:${padded[id].length}:${sha256(padded[id])}`).sort().join('\n'))
     assert.equal(inventory(), predecessorBeforeIntake)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 DISABLE TRIGGER at_whole_originals_v2_immutable;`)
+    fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 ENABLE TRIGGER at_whole_originals_v2_immutable;`)
+    assert.equal(ok(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`), '')
     assert.equal(ok(`SELECT octet_length(original_body) FROM official_v3_at_private.whole_originals_v3 WHERE evidence_id = 'K6-02';`), '5801920')
     assert.equal(ok(`SELECT manifest_sha256 FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-manifest-not-the-work-archive')
     const postcheck = file('scripts/db/official-truth-at-whole-originals-v3/postcheck.sql')
