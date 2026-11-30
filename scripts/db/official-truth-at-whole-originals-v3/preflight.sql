@@ -65,6 +65,21 @@ BEGIN
      AND has_function_privilege('ot_throughput_visitor', 'official_v3_throughput_read_private.read_at_v1(text,timestamptz)', 'EXECUTE') THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP visitor_lock_changed' USING ERRCODE = '42501';
   END IF;
+  IF to_regclass('jetnity_legal_review_private.at_50_group_source_review_v2') IS NULL
+     OR pg_get_function_identity_arguments('official_v3_at_private.refuse_original_mutation_v2()'::regprocedure) IS DISTINCT FROM ''
+     OR (SELECT count(*) FROM pg_proc read_fn JOIN pg_namespace read_ns ON read_ns.oid = read_fn.pronamespace
+         WHERE read_ns.nspname = 'official_v3_throughput_read_private' AND read_fn.proname = 'read_at_v1') IS DISTINCT FROM 1
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_attribute publication_column
+       JOIN pg_class publication_class ON publication_class.oid = publication_column.attrelid
+       JOIN pg_namespace publication_namespace ON publication_namespace.oid = publication_class.relnamespace
+       WHERE publication_namespace.nspname = 'jetnity_source_dispatch_private'
+         AND publication_class.relname = 'observations_v1'
+         AND publication_column.attname = 'publication_allowed'
+         AND NOT publication_column.attisdropped
+     ) THEN
+    RAISE EXCEPTION 'PREFLIGHT_STOP predecessor_relation_missing' USING ERRCODE = '55000';
+  END IF;
   IF to_regclass('jetnity_source_dispatch_private.observations_v1') IS NULL
      OR NOT EXISTS (
        SELECT 1 FROM pg_constraint c

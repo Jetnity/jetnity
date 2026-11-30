@@ -370,6 +370,19 @@ BEGIN
      OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef('public.official_v3_guard_alarm_status_v1()'::regprocedure), ''), 'UTF8')), 'hex') IS DISTINCT FROM '84058dd5524849e65fe2a74f9fd62ce9e80da1aec34a1c63158643adb638719b'
      OR encode(pg_catalog.sha256(convert_to(coalesce(pg_get_functiondef('official_v3_guard_private.alarm_status_v1()'::regprocedure), ''), 'UTF8')), 'hex') IS DISTINCT FROM '9ff6d53ac2282371934b9c01f4d382f49e3d831f89c7e98e69d5530d3837d983'
      OR encode(pg_catalog.sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c WHERE c.conname = 'observations_v1_check' AND c.conrelid = 'jetnity_source_dispatch_private.observations_v1'::regclass), ''), 'UTF8')), 'hex') IS DISTINCT FROM 'a8e2f0bc3637ff1e2a1c31fed514b38bd493acd1c5328816eb447a729b24fb78'
+     OR to_regclass('jetnity_legal_review_private.at_50_group_source_review_v2') IS NULL
+     OR pg_get_function_identity_arguments('official_v3_at_private.refuse_original_mutation_v2()'::regprocedure) IS DISTINCT FROM ''
+     OR (SELECT count(*) FROM pg_proc read_fn JOIN pg_namespace read_ns ON read_ns.oid = read_fn.pronamespace
+         WHERE read_ns.nspname = 'official_v3_throughput_read_private' AND read_fn.proname = 'read_at_v1') IS DISTINCT FROM 1
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_attribute publication_column
+       JOIN pg_class publication_class ON publication_class.oid = publication_column.attrelid
+       JOIN pg_namespace publication_namespace ON publication_namespace.oid = publication_class.relnamespace
+       WHERE publication_namespace.nspname = 'jetnity_source_dispatch_private'
+         AND publication_class.relname = 'observations_v1'
+         AND publication_column.attname = 'publication_allowed'
+         AND NOT publication_column.attisdropped
+     )
   THEN
     RAISE EXCEPTION 'PROBE_LEGACY_PIN_CHANGED' USING ERRCODE = '23514';
   END IF;
@@ -646,22 +659,132 @@ $prop$;
 REVOKE ALL ON FUNCTION official_v3_at_private.proposition_v3(text[], text[], text[]) FROM PUBLIC, anon, authenticated, service_role;
 
 
-CREATE FUNCTION official_v3_at_private.diag_rule_v3(p_id text, p_status text, p_section text, p_bytes text, p_full text)
+CREATE FUNCTION official_v3_at_private.matching_sentences_v3(p_chunks text[], p_required text[], p_forbidden text[])
+RETURNS text[]
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $matches$
+DECLARE
+  chunk text;
+  sentence text;
+  token text;
+  ok boolean;
+  found text[] := ARRAY[]::text[];
+BEGIN
+  FOREACH chunk IN ARRAY coalesce(p_chunks, ARRAY[]::text[]) LOOP
+    FOREACH sentence IN ARRAY official_v3_at_private.split_sentences_v3(chunk) LOOP
+      ok := true;
+      FOREACH token IN ARRAY p_required LOOP
+        ok := ok AND official_v3_at_private.token_in_v3(sentence, token);
+      END LOOP;
+      FOREACH token IN ARRAY p_forbidden LOOP
+        ok := ok AND position(token IN sentence) = 0;
+      END LOOP;
+      IF lower(sentence) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)' THEN
+        ok := false;
+      END IF;
+      IF ok THEN
+        found := found || sentence;
+      END IF;
+    END LOOP;
+  END LOOP;
+  RETURN found;
+END
+$matches$;
+REVOKE ALL ON FUNCTION official_v3_at_private.matching_sentences_v3(text[], text[], text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+-- One contiguous passage, or null when it is missing or occurs more than once.
+-- Offsets are 0-based UTF-8 bytes of the normalized text, end exclusive.
+CREATE FUNCTION official_v3_at_private.span_of_v3(p_full text, p_passage text)
 RETURNS jsonb
-LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $diag$
-  SELECT jsonb_build_object(
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $span$
+DECLARE
+  at integer;
+  start_byte integer;
+  size_byte integer;
+  recovered text;
+BEGIN
+  IF coalesce(p_passage, '') = '' OR p_full IS NULL THEN
+    RETURN NULL;
+  END IF;
+  at := position(p_passage IN p_full);
+  IF at = 0 OR position(p_passage IN substring(p_full FROM at + char_length(p_passage))) > 0 THEN
+    RETURN NULL;
+  END IF;
+  start_byte := octet_length(convert_to(substring(p_full FROM 1 FOR at - 1), 'UTF8'));
+  size_byte := octet_length(convert_to(p_passage, 'UTF8'));
+  recovered := convert_from(substring(convert_to(p_full, 'UTF8') FROM start_byte + 1 FOR size_byte), 'UTF8');
+  IF recovered IS DISTINCT FROM p_passage THEN
+    RETURN NULL;
+  END IF;
+  RETURN jsonb_build_object(
+    'startOffset', start_byte,
+    'endOffset', start_byte + size_byte,
+    'sha256', encode(pg_catalog.sha256(convert_to(p_passage, 'UTF8')), 'hex'),
+    'bytes', size_byte
+  );
+END
+$span$;
+REVOKE ALL ON FUNCTION official_v3_at_private.span_of_v3(text, text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.diag_rule_v3(p_id text, p_status text, p_section text, p_passages text[], p_full text, p_kind text)
+RETURNS jsonb
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $diag$
+DECLARE
+  passage text;
+  span jsonb;
+  spans jsonb := '[]'::jsonb;
+  location text := 'absent';
+  status text := 'FAIL';
+  canon text;
+  kept boolean := true;
+BEGIN
+  IF p_kind IS DISTINCT FROM 'none' AND coalesce(array_length(p_passages, 1), 0) > 0 THEN
+    FOREACH passage IN ARRAY p_passages LOOP
+      span := official_v3_at_private.span_of_v3(p_full, passage);
+      IF span IS NULL THEN
+        kept := false;
+        EXIT;
+      END IF;
+      spans := spans || jsonb_build_array(span);
+    END LOOP;
+    IF NOT kept THEN
+      location := 'ambiguous_span';
+      spans := '[]'::jsonb;
+    ELSIF p_kind = 'single' AND jsonb_array_length(spans) = 1 THEN
+      location := 'unique';
+      status := CASE WHEN p_status = 'HOLD' THEN 'HOLD' ELSE 'FAIL' END;
+    ELSIF p_kind = 'single' THEN
+      location := 'multiple';
+    ELSIF p_kind = 'parts' THEN
+      location := 'parts';
+      status := CASE WHEN p_status = 'HOLD' THEN 'HOLD' ELSE 'FAIL' END;
+    ELSE
+      location := 'ambiguous_span';
+      spans := '[]'::jsonb;
+    END IF;
+  END IF;
+  canon := concat_ws(E'\n', 'passage-diagnostic-v1', p_id, status, coalesce(p_section, '-'), location,
+    CASE WHEN jsonb_array_length(spans) = 0 THEN NULL ELSE (
+      SELECT string_agg((item->>'startOffset') || ' ' || (item->>'endOffset') || ' ' || (item->>'sha256'), E'\n' ORDER BY ord)
+      FROM jsonb_array_elements(spans) WITH ORDINALITY AS listed(item, ord)
+    ) END);
+  RETURN jsonb_build_object(
     'id', p_id,
-    'status', p_status,
+    'status', status,
     'sectionId', p_section,
-    'diagnosticRole', CASE WHEN coalesce(p_bytes, '') = '' THEN 'NOT_RUN' ELSE 'diagnostic_not_approval_pin' END,
-    'diagnosticSha256', CASE WHEN coalesce(p_bytes, '') = '' THEN NULL ELSE encode(pg_catalog.sha256(convert_to(p_bytes, 'UTF8')), 'hex') END,
-    'diagnosticBytes', CASE WHEN coalesce(p_bytes, '') = '' THEN NULL ELSE octet_length(convert_to(p_bytes, 'UTF8')) END,
-    'startOffset', CASE WHEN coalesce(p_bytes, '') = '' OR position(p_bytes IN coalesce(p_full, '')) = 0 THEN NULL ELSE position(p_bytes IN p_full) - 1 END,
-    'endOffset', CASE WHEN coalesce(p_bytes, '') = '' OR position(p_bytes IN coalesce(p_full, '')) = 0 THEN NULL ELSE position(p_bytes IN p_full) - 1 + char_length(p_bytes) END,
+    'contractVersion', 1,
+    'coordinateUnit', 'utf8-byte',
+    'offsetBase', 0,
+    'end', 'exclusive',
+    'location', location,
+    'spans', spans,
+    'diagnosticRole', CASE WHEN jsonb_array_length(spans) = 0 THEN 'NOT_RUN' ELSE 'diagnostic_not_approval_pin' END,
+    'diagnosticSha256', CASE WHEN jsonb_array_length(spans) = 0 THEN NULL ELSE encode(pg_catalog.sha256(convert_to(canon, 'UTF8')), 'hex') END,
+    'diagnosticBytes', CASE WHEN jsonb_array_length(spans) = 0 THEN NULL ELSE (SELECT coalesce(sum((item->>'bytes')::integer), 0) FROM jsonb_array_elements(spans) AS item) END,
     'approvalPin', NULL
   );
+END
 $diag$;
-REVOKE ALL ON FUNCTION official_v3_at_private.diag_rule_v3(text, text, text, text, text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION official_v3_at_private.diag_rule_v3(text, text, text, text[], text, text) FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE FUNCTION official_v3_at_private.predecessor_protection_digest_v3()
 RETURNS text
@@ -695,8 +818,16 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $protect$
       FROM pg_auth_members am JOIN pg_roles m ON m.oid = am.member JOIN pg_roles r ON r.oid = am.roleid
       WHERE m.rolname IN ('postgres', 'anon', 'authenticated', 'service_role', 'ot_throughput_visitor')
          OR r.rolname IN ('postgres', 'anon', 'authenticated', 'service_role', 'ot_throughput_visitor')), 'membership_absent'),
-    'ma1_relation=' || coalesce(to_regclass('jetnity_legal_review_private.ma1_gate_v1')::text, 'absent'),
-    'publication_relation=' || coalesce(to_regclass('jetnity_legal_review_private.publication_gate_v1')::text, 'absent')
+    'ma1=' || coalesce(to_regclass('jetnity_legal_review_private.at_50_group_source_review_v2')::text, 'absent'),
+    'publication_column=' || CASE WHEN EXISTS (
+      SELECT 1 FROM pg_attribute publication_column
+      JOIN pg_class publication_class ON publication_class.oid = publication_column.attrelid
+      JOIN pg_namespace publication_namespace ON publication_namespace.oid = publication_class.relnamespace
+      WHERE publication_namespace.nspname = 'jetnity_source_dispatch_private'
+        AND publication_class.relname = 'observations_v1'
+        AND publication_column.attname = 'publication_allowed'
+        AND NOT publication_column.attisdropped
+    ) THEN 'present' ELSE 'absent' END
   ), 'UTF8')), 'hex');
 $protect$;
 REVOKE ALL ON FUNCTION official_v3_at_private.predecessor_protection_digest_v3() FROM PUBLIC, anon, authenticated, service_role;
@@ -720,6 +851,12 @@ DECLARE
   rel integer;
   abs_at integer;
   article text;
+  article_sentence text;
+  point_one text;
+  point_two text;
+  point_three text;
+  point_at integer;
+  point_next integer;
   rest text;
   cut integer;
   at integer;
@@ -736,45 +873,41 @@ BEGIN
       RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
     END IF;
     rules := rules || jsonb_build_array(
-      official_v3_at_private.diag_rule_v3('k5_01_s2_three_day_exception', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage','ausgenommen'], ARRAY['nicht ausgenommen']) WHEN 'hold' THEN 'HOLD' WHEN 'ambiguous' THEN 'FAIL' ELSE 'FAIL' END, '§ 2', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), E'\n'), text_norm),
-      official_v3_at_private.diag_rule_v3('k5_01_s3_registration_deadline', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','binnen drei Tagen'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 3', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), E'\n'), text_norm),
-      official_v3_at_private.diag_rule_v3('k5_01_s4_deregistration_deadline', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','binnen drei Tagen'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 4', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), E'\n'), text_norm),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_lodging_24_hours', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Beherbergungsgäste','24 Stunden'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), E'\n'), text_norm),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_over_two_months', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate','zusätzlich'], ARRAY['nicht zusätzlich']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), E'\n'), text_norm),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_family', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie','gemeinsam'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), E'\n'), text_norm),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_group', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), E'\n'), text_norm),
-      official_v3_at_private.diag_rule_v3('k5_01_s10_operator_register', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 10', array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), E'\n'), text_norm)
+      official_v3_at_private.diag_rule_v3('k5_01_s2_three_day_exception', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage','ausgenommen'], ARRAY['nicht ausgenommen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 2', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage','ausgenommen'], ARRAY['nicht ausgenommen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s3_registration_deadline', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','binnen drei Tagen'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 3', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s4_deregistration_deadline', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','binnen drei Tagen'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 4', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_lodging_24_hours', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Beherbergungsgäste','24 Stunden'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Beherbergungsgäste','24 Stunden'], ARRAY['nicht binnen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_over_two_months', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate','zusätzlich'], ARRAY['nicht zusätzlich']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate','zusätzlich'], ARRAY['nicht zusätzlich']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_family', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie','gemeinsam'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie','gemeinsam'], ARRAY[]::text[]), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_group', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s10_operator_register', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 10', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]), text_norm, 'single')
     );
-      located := array_to_string(official_v3_at_private.paragraph_chunks_v3(text_norm, 2) || official_v3_at_private.paragraph_chunks_v3(text_norm, 3) || official_v3_at_private.paragraph_chunks_v3(text_norm, 4) || official_v3_at_private.paragraph_chunks_v3(text_norm, 5) || official_v3_at_private.paragraph_chunks_v3(text_norm, 10), E'\n');
   ELSIF p_evidence = 'K5-02' THEN
     IF coalesce(array_length(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), 1), 0) = 0 THEN
-      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k5_02_section_absent', 'FAIL', 'Wohnsitzanmeldung', '', text_norm));
+      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k5_02_section_absent', 'FAIL', 'Wohnsitzanmeldung', ARRAY[]::text[], text_norm, 'none'));
     ELSE
-      located := array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), E'\n');
-      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k5_02_fee_free_registration_sentence', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), ARRAY['gebührenfrei','Meldezettel','Unterschrift'], ARRAY['nicht gebührenfrei']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Wohnsitzanmeldung', array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), E'\n'), text_norm));
+      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k5_02_fee_free_registration_sentence', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), ARRAY['gebührenfrei','Meldezettel','Unterschrift'], ARRAY['nicht gebührenfrei']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Wohnsitzanmeldung', official_v3_at_private.matching_sentences_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), ARRAY['gebührenfrei','Meldezettel','Unterschrift'], ARRAY['nicht gebührenfrei']), text_norm, 'single'));
     END IF;
   ELSIF p_evidence = 'K5-03' THEN
     IF coalesce(array_length(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), 1), 0) = 0 THEN
-      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k5_03_section_absent', 'FAIL', 'Gästeverzeichnis', '', text_norm));
+      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k5_03_section_absent', 'FAIL', 'Gästeverzeichnis', ARRAY[]::text[], text_norm, 'none'));
     ELSE
-      located := array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), E'\n');
       rules := rules || jsonb_build_array(
-        official_v3_at_private.diag_rule_v3('k5_03_guest_register_duty', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Gästeverzeichnis','führen'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Gästeverzeichnis', array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), E'\n'), text_norm),
-        official_v3_at_private.diag_rule_v3('k5_03_ortstaxe_sentence', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Ortstaxe','lokalem Recht'], ARRAY['keine Einreiseformulare']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Gästeverzeichnis', array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), E'\n'), text_norm),
-        official_v3_at_private.diag_rule_v3('k5_03_fremdenverkehrsabgabe_sentence', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Fremdenverkehrsabgabe','lokal'], ARRAY['keine Einreiseformulare']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Gästeverzeichnis', array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), E'\n'), text_norm)
+        official_v3_at_private.diag_rule_v3('k5_03_guest_register_duty', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Gästeverzeichnis','führen'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Gästeverzeichnis', official_v3_at_private.matching_sentences_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Gästeverzeichnis','führen'], ARRAY[]::text[]), text_norm, 'single'),
+        official_v3_at_private.diag_rule_v3('k5_03_ortstaxe_sentence', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Ortstaxe','lokalem Recht'], ARRAY['keine Einreiseformulare']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Gästeverzeichnis', official_v3_at_private.matching_sentences_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Ortstaxe','lokalem Recht'], ARRAY['keine Einreiseformulare']), text_norm, 'single'),
+        official_v3_at_private.diag_rule_v3('k5_03_fremdenverkehrsabgabe_sentence', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Fremdenverkehrsabgabe','lokal'], ARRAY['keine Einreiseformulare']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Gästeverzeichnis', official_v3_at_private.matching_sentences_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Gästeverzeichnis', ARRAY['Minderjährige','Wohnsitzanmeldung']), ARRAY['Fremdenverkehrsabgabe','lokal'], ARRAY['keine Einreiseformulare']), text_norm, 'single')
       );
     END IF;
   ELSIF p_evidence = 'K6-01' THEN
-    located := array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), E'\n');
     IF coalesce(array_length(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), 1), 0) = 0 THEN
-      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_01_section_absent', 'FAIL', 'Minderjährige', '', text_norm));
+      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_01_section_absent', 'FAIL', 'Minderjährige', ARRAY[]::text[], text_norm, 'none'));
     ELSIF EXISTS (
       SELECT 1 FROM unnest(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung'])) AS chunk
       WHERE chunk LIKE '%nicht empfohlen%' OR chunk LIKE '%keine Zustimmung%' OR chunk LIKE '%gültig%'
     ) THEN
-      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'Minderjährige', array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), E'\n'), text_norm));
+      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'Minderjährige', ARRAY[]::text[], text_norm, 'none'));
     ELSE
-      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_01_minor_consent_passage', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), ARRAY['unter 18','eigenes Reisedokument','ohne gesetzlichen Vertreter','formlose Zustimmung','empfohlen'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Minderjährige', array_to_string(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), E'\n'), text_norm));
+      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_01_minor_consent_passage', CASE official_v3_at_private.proposition_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), ARRAY['unter 18','eigenes Reisedokument','ohne gesetzlichen Vertreter','formlose Zustimmung','empfohlen'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, 'Minderjährige', official_v3_at_private.matching_sentences_v3(official_v3_at_private.heading_sections_v3(text_norm, 'Minderjährige', ARRAY['Annex VII','Wohnsitzanmeldung']), ARRAY['unter 18','eigenes Reisedokument','ohne gesetzlichen Vertreter','formlose Zustimmung','empfohlen'], ARRAY[]::text[]), text_norm, 'single'));
     END IF;
   ELSIF p_evidence = 'K6-02' THEN
     annex := NULL;
@@ -857,32 +990,77 @@ BEGIN
       base := abs_at + char_length('Article 32');
     END LOOP;
     IF annex_hits > 1 OR hits > 1 THEN
-      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_02_section_ambiguous', 'FAIL', 'Annex VII', '', text_norm));
+      rules := rules || jsonb_build_array(official_v3_at_private.diag_rule_v3('k6_02_section_ambiguous', 'FAIL', 'Annex VII', ARRAY[]::text[], text_norm, 'none'));
     ELSE
+      point_one := '';
+      point_two := '';
+      point_three := '';
+      IF annex IS NOT NULL THEN
+        point_at := position('6.1' IN annex);
+        point_next := CASE WHEN point_at = 0 THEN 0 ELSE position('6.2' IN substring(annex FROM point_at + 3)) END;
+        IF point_at > 0 THEN
+          point_one := CASE WHEN point_next = 0 THEN substring(annex FROM point_at) ELSE substring(annex FROM point_at FOR 3 + point_next - 1) END;
+        END IF;
+        point_at := position('6.2' IN annex);
+        point_next := CASE WHEN point_at = 0 THEN 0 ELSE position('6.3' IN substring(annex FROM point_at + 3)) END;
+        IF point_at > 0 THEN
+          point_two := CASE WHEN point_next = 0 THEN substring(annex FROM point_at) ELSE substring(annex FROM point_at FOR 3 + point_next - 1) END;
+        END IF;
+        point_at := position('6.3' IN annex);
+        IF point_at > 0 THEN
+          point_three := substring(annex FROM point_at);
+        END IF;
+      END IF;
+      article_sentence := NULL;
+      IF article IS NOT NULL THEN
+        SELECT sentence INTO article_sentence
+        FROM unnest(official_v3_at_private.split_sentences_v3(article)) AS sentence
+        WHERE official_v3_at_private.token_in_v3(sentence, 'internal borders')
+          AND official_v3_at_private.token_in_v3(sentence, 'reintroduced')
+          AND official_v3_at_private.token_in_v3(sentence, 'apply')
+          AND NOT (lower(sentence) ~ '(^|[^[:alnum:]_])(nicht|keinen|keinem|keiner|keine|kein|never|not)([^[:alnum:]_]|$)')
+        LIMIT 1;
+      END IF;
       rules := rules || jsonb_build_array(
-        official_v3_at_private.diag_rule_v3('k6_02_annex_vii_points_6_1_to_6_3', CASE WHEN annex IS NULL THEN 'FAIL' ELSE 'HOLD' END, 'Annex VII', coalesce(annex, ''), text_norm),
-        official_v3_at_private.diag_rule_v3('k6_02_article_32_internal_borders', CASE WHEN article IS NULL THEN 'FAIL' ELSE 'HOLD' END, 'Article 32', coalesce(article, ''), text_norm)
+        official_v3_at_private.diag_rule_v3('k6_02_annex_vii_points_6_1_to_6_3', CASE WHEN point_one <> '' AND point_two <> '' AND point_three <> '' THEN 'HOLD' ELSE 'FAIL' END, 'Annex VII', CASE WHEN point_one <> '' AND point_two <> '' AND point_three <> '' THEN ARRAY[point_one, point_two, point_three] ELSE ARRAY[]::text[] END, text_norm, CASE WHEN point_one <> '' AND point_two <> '' AND point_three <> '' THEN 'parts' ELSE 'none' END),
+        official_v3_at_private.diag_rule_v3('k6_02_article_32_internal_borders', CASE WHEN article_sentence IS NULL THEN 'FAIL' ELSE 'HOLD' END, 'Article 32', CASE WHEN article_sentence IS NULL THEN ARRAY[]::text[] ELSE ARRAY[article_sentence] END, text_norm, 'single')
       );
     END IF;
-    located := concat_ws(E'\n', annex, article);
   ELSE
-    rules := jsonb_build_array(official_v3_at_private.diag_rule_v3('evidence_not_in_passage_contract', 'FAIL', NULL, '', text_norm));
+    rules := jsonb_build_array(official_v3_at_private.diag_rule_v3('evidence_not_in_passage_contract', 'FAIL', NULL, ARRAY[]::text[], text_norm, 'none'));
   END IF;
   SELECT value->>'id' INTO gap FROM jsonb_array_elements(rules) AS value WHERE value->>'status' = 'FAIL' LIMIT 1;
   IF gap IS NULL THEN
     gap := 'passage_identity_not_verified';
   END IF;
   passage := NULL;
+  SELECT CASE WHEN count(*) = 0 THEN NULL ELSE encode(pg_catalog.sha256(convert_to(string_agg(canon, E'\n---\n' ORDER BY ord), 'UTF8')), 'hex') END
+    INTO located
+  FROM (
+    SELECT ord, concat_ws(E'\n', 'passage-diagnostic-v1', value->>'id', value->>'status', coalesce(value->>'sectionId', '-'), value->>'location',
+      (SELECT string_agg((item->>'startOffset') || ' ' || (item->>'endOffset') || ' ' || (item->>'sha256'), E'\n' ORDER BY span_ord)
+       FROM jsonb_array_elements(value->'spans') WITH ORDINALITY AS spans(item, span_ord))) AS canon
+    FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(value, ord)
+    WHERE jsonb_array_length(coalesce(value->'spans', '[]'::jsonb)) > 0
+  ) pieces;
 
   RETURN jsonb_build_object(
     'gap', gap,
     'legal', 'NOT_RUN',
-    'failures', (SELECT coalesce(jsonb_agg(value->>'id'), '[]'::jsonb) FROM jsonb_array_elements(rules) AS value WHERE value->>'status' = 'FAIL'),
+    'failures', (SELECT coalesce(jsonb_agg(value->>'id' ORDER BY ord), '[]'::jsonb) FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(value, ord) WHERE value->>'status' = 'FAIL'),
     'passage', passage,
-    'passageSha256', CASE WHEN passage IS NULL THEN NULL ELSE encode(pg_catalog.sha256(convert_to(passage, 'UTF8')), 'hex') END,
+    'passageSha256', NULL,
     'approvalPin', NULL,
-    'diagnosticRole', CASE WHEN located IS NULL OR located = '' THEN 'NOT_RUN' ELSE 'diagnostic_not_approval_pin' END,
-    'diagnosticSha256', CASE WHEN located IS NULL OR located = '' THEN NULL ELSE encode(pg_catalog.sha256(convert_to(located, 'UTF8')), 'hex') END,
+    'normalizationContract', 'official-html-v1',
+    'contractVersion', 1,
+    'originalIdentity', 'NOT_RUN',
+    'originalUrl', NULL,
+    'originalEdition', NULL,
+    'originalRetrievedAt', NULL,
+    'originalBytes', NULL,
+    'originalSha256', NULL,
+    'diagnosticRole', CASE WHEN located IS NULL THEN 'NOT_RUN' ELSE 'diagnostic_not_approval_pin' END,
+    'diagnosticSha256', located,
     'rules', rules);
 EXCEPTION
   WHEN SQLSTATE 'P0001' THEN
@@ -898,7 +1076,15 @@ EXCEPTION
       'approvalPin', NULL,
       'diagnosticRole', 'NOT_RUN',
       'diagnosticSha256', NULL,
-      'rules', jsonb_build_array(official_v3_at_private.diag_rule_v3('passage_search_limit', 'FAIL', NULL, '', '')));
+      'normalizationContract', 'official-html-v1',
+      'contractVersion', 1,
+      'originalIdentity', 'NOT_RUN',
+      'originalUrl', NULL,
+      'originalEdition', NULL,
+      'originalRetrievedAt', NULL,
+      'originalBytes', NULL,
+      'originalSha256', NULL,
+      'rules', jsonb_build_array(official_v3_at_private.diag_rule_v3('passage_search_limit', 'FAIL', NULL, ARRAY[]::text[], '', 'none')));
 END
 $rules$;
 REVOKE ALL ON FUNCTION official_v3_at_private.passage_rules_v3(text, text) FROM PUBLIC, anon, authenticated, service_role;

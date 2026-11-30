@@ -20,7 +20,7 @@ K6-02 is the only body allowed at 5'801'920 bytes. There is no global size incre
 
 `passage-contract.mjs` and `passage_rules_v3` normalize first, and they do it the same way: multiline script, style, noscript, nav, header and footer are removed, the listed entities are decoded, an opening `h1`–`h6` becomes the heading mark `¶`, then tags, unicode spaces and `§` numbering are collapsed. A heading search uses that mark, so a later mention of the same word is not a second section. Annex VII and Article 32 are located by their own headings, with an absolute cursor (`base + relative − 1`), a finite bound, and a stop when two material sections match.
 
-A structural hold is one affirmative sentence inside that section. A negation anywhere in the sentence is not a hold, including after the required words. That same check applies to the ordinary sentence path, to Article 32, and to Annex VII points 6.1, 6.2 and 6.3. `Eine Anmeldung binnen drei Tagen ist nicht erforderlich` fails, `Die Ortstaxe richtet sich nicht nach lokalem Recht` still fails, and `the relevant provisions do not apply` fails Article 32. The result of a hold is still `passage_identity_not_verified`, `legal=NOT_RUN` in JavaScript and SQL, no rule text and no approval pin. Each rule carries the bounded passage offsets, the normalized byte count and a `diagnosticSha256`. That digest is labeled `diagnostic_not_approval_pin` and is not a legal proof or a later grant. Two Annex or Article matches produce one `k6_02_section_ambiguous` result. The store reports every failing sub-rule; a later failure is not hidden behind an earlier hold. `Article 320` is not Article 32. More than 30 boundary-valid paragraph, heading, Annex or Article candidates is `passage_search_limit` on both sides, including candidates that do not contain the rule. K4 has no passage contract. A joined section is not a uniquely bounded official passage, and these offsets are not a verified passage pin.
+A structural hold is one affirmative sentence inside that section. A negation anywhere in the sentence is not a hold, including after the required words. That same check applies to the ordinary sentence path, to Article 32, and to Annex VII points 6.1, 6.2 and 6.3. `Eine Anmeldung binnen drei Tagen ist nicht erforderlich` fails, `Die Ortstaxe richtet sich nicht nach lokalem Recht` still fails, and `the relevant provisions do not apply` fails Article 32. The result of a hold is still `passage_identity_not_verified`, `legal=NOT_RUN` in JavaScript and SQL, no rule text and no approval pin. Each material rule carries one or more ordered spans. The coordinate unit is `utf8-byte`, the base is 0, and the end is exclusive. The bytes recovered from those offsets are the passage, and their SHA-256 is the span digest. A second copy of the same passage, or a passage that cannot be found, is `ambiguous_span` or `multiple` and stays FAIL on the ordinary rule id. Annex VII 6.1, 6.2 and 6.3 are three spans, not one joined section. The diagnostic digest is `diagnostic_not_approval_pin` and is not a legal proof. Original URL, edition, retrieval time and body SHA stay `NOT_RUN` until a later check of the private bytes. Two Annex or Article matches produce one `k6_02_section_ambiguous` result. The store reports every failing sub-rule. `Article 320` is not Article 32. 29 and 30 paragraph candidates are evaluated; the 31st is `passage_search_limit` on both sides. K4 has no passage contract.
 
 Work retest, read-only, no database and no printed body:
 
@@ -51,14 +51,15 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback.sql` | 25450 | `fc28651854ef413828883cdd73e1a67dd23219670f93031435bde2a5d940549d` |
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
-| `preflight.sql` | 5472 | `3faa172744df7df16b61a72d3ec71b549d9be42c17adef4a32a37316d48a69de` |
-| `install.sql` | 65524 | `1c18a1e65e5755b69712d218597ebbdd3d927fec724b8705b74961f2e1a07e64` |
-| `install-commit.sql` | 65561 | `02292f67725f75cf241222ee91c543ad186dff0b14238abcd9f2b75f467243c8` |
+| `preflight.sql` | 6568 | `05f4e68520b25d1a6579af53cc5f54f754caa08df7717da1473df37089800f0f` |
+| `install.sql` | 74295 | `2aecaa3ec4cf01b64467b241049bedb6085349a3416cc7eeeda597a8bd60b056` |
+| `install-commit.sql` | 74332 | `cd058f0658e834bd30d06d61b27bef7e550d0e1142f8e3d76e4fcad9bbcb158d` |
+| `predecessor-inventory.sql` | 8492 | `9c1f93b54d9425e9daf03d9e0f171632a1597dc77d0f0c2a336be6c94e342c6e` |
 | `postcheck.sql` | 716 | `690eb98643427dd82d16b23e9d546d760ff94221c002753ac57b280449ef975c` |
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `passage-contract.mjs` | 14675 | `0a3a5aeafd21c86385a33c31ae7258344aa4e1d5c92511622ab23232a59236a6` |
+| `passage-contract.mjs` | 17188 | `21051ed3e556720d65d0f6ab4b525d48797a2a6ea867943e8c6fa1c92901fb08` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
 | `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
 | `verify-passage-windows.mjs` | 2876 | `a241eadf58ab04eec43808ef04d3986cd9451ff825f4fb2931108f3a6f2e407e` |

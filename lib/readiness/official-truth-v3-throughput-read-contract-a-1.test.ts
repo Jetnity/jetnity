@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
+import { createConnection, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -144,6 +144,32 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(lateAnnex.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   const manyParagraphs = Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')
   assert.equal(evaluateEvidence('K5-01', `<p>${manyParagraphs}</p>`).gap, 'passage_search_limit')
+  const bounded = (count: number) => `<p>${Array.from({ length: count }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`
+  assert.equal(evaluateEvidence('K5-01', bounded(29)).gap, 'k5_01_s2_three_day_exception')
+  assert.equal(evaluateEvidence('K5-01', bounded(30)).gap, 'k5_01_s2_three_day_exception')
+  const duplicated = evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich. Eine weitere Anmeldung binnen drei Tagen bleibt erforderlich.</p>')
+  const duplicatedRule = duplicated.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline') as { id: string, status: string, location: string, spans: unknown[] }
+  assert.equal(duplicatedRule.id, 'k5_01_s3_registration_deadline')
+  assert.equal(duplicatedRule.status, 'FAIL')
+  assert.equal(duplicatedRule.location, 'multiple')
+  assert.equal(duplicatedRule.spans.length, 2)
+  const sentence = 'Die Anmeldung binnen drei Tagen bleibt erforderlich.'
+  const unicodeHtml = `vor\r\n\u{1F600} a\u0308 &uuml; <h2>§ 3</h2> ${sentence} nach`
+  const expectedNorm = 'vor \u{1F600} a\u0308 ü ¶ § 3 Die Anmeldung binnen drei Tagen bleibt erforderlich. nach'
+  assert.equal(normalizeOfficialHtml(unicodeHtml), expectedNorm)
+  const unicodeRule = evaluateEvidence('K5-01', unicodeHtml).rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline') as { status: string, location: string, spans: { startOffset: number, endOffset: number, sha256: string, bytes: number }[] }
+  const passage = `§ 3 ${sentence}`
+  const start = Buffer.byteLength(expectedNorm.slice(0, expectedNorm.indexOf(passage)), 'utf8')
+  const end = start + Buffer.byteLength(passage, 'utf8')
+  const recovered = Buffer.from(expectedNorm, 'utf8').subarray(start, end)
+  assert.equal(recovered.toString('utf8'), passage)
+  assert.equal(unicodeRule.status, 'HOLD')
+  assert.equal(unicodeRule.location, 'unique')
+  assert.equal(unicodeRule.spans[0]?.startOffset, start)
+  assert.equal(unicodeRule.spans[0]?.endOffset, end)
+  assert.equal(unicodeRule.spans[0]?.sha256, sha256(recovered))
+  assert.equal(evaluateEvidence('K5-01', '<p>Inhaltsverzeichnis § 3 Anmeldung siehe oben.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Abmeldung binnen drei Tagen bleibt erforderlich.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-01', '<h2>Minderjährige</h2><p>Eine formlose Zustimmung ist nicht empfohlen.</p>').gap, 'k6_01_consent_negated_or_wrong_topic')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1 6.2 6.3 only numbers.</p><p>Article 32 internal borders reintroduced.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Article 32 Border control at internal borders is not reintroduced, so the provisions do not apply.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
@@ -385,7 +411,12 @@ test('the intake client does not connect and a local socket is not a hosted iden
           socket.write(authOk)
           return
         }
-        early.push(text.includes('BEGIN') ? 'BEGIN' : 'OTHER')
+        const tags = ['ROLLBACK', 'COMMIT', 'BEGIN', 'SET', 'SELECT'].filter(token => text.includes(token)).sort((left, right) => text.indexOf(left) - text.indexOf(right))
+        if (tags.length === 0) {
+          socket.write(authOk)
+          return
+        }
+        early.push(...tags)
         socket.write(Buffer.concat([pgFrame('C', protocolBytes('SELECT\0')), pgFrame('Z', protocolBytes('T'))]))
       })
     })
@@ -398,7 +429,8 @@ test('the intake client does not connect and a local socket is not a hosted iden
       mode: 'commit', env,
     }), /TX_STATUS_UNKNOWN/)
     assert.deepEqual(early, ['BEGIN'])
-    assert.equal(early.includes('COMMIT'), false)
+    assert.equal(early.filter(command => command === 'COMMIT').length, 0)
+    assert.equal(early.join(' ').includes('COMMIT'), false)
   } finally {
     for (const server of servers) server.close()
     rmSync(root, { recursive: true, force: true })
@@ -687,18 +719,41 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.match(preflightPass.stdout, /PREFLIGHT_PASS/)
     assert.match(preflightPass.stdout, /planning_arithmetic_not_a_hosted_measurement/)
     assert.match(preflightPass.stdout, /OFFEN/)
-    const inventory = `SELECT coalesce(string_agg(kind || ':' || name, E'\n' ORDER BY kind, name), '') FROM (
-      SELECT 'class' AS kind, c.relname AS name, c.relkind::text AS detail FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'official_v3_at_private'
-      UNION ALL
-      SELECT 'proc', p.proname, pg_get_function_identity_arguments(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'official_v3_at_private'
-      UNION ALL
-      SELECT 'grant', c.relname, coalesce(c.relacl::text, 'none') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'official_v3_at_private'
-    ) inventory;`
+    const inventoryPath = 'scripts/db/official-truth-at-whole-originals-v3/predecessor-inventory.sql'
+    const inventory = () => {
+      const result = spawnSync(join(pgBin, 'psql'), [
+        '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', inventoryPath,
+      ], { env, encoding: 'utf8' })
+      assert.equal(result.status, 0, result.stderr)
+      return result.stdout.trim()
+    }
+    const mutated = (statement: string) => {
+      const result = spawnSync(join(pgBin, 'psql'), [
+        '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A',
+      ], { env, encoding: 'utf8', input: `BEGIN;\n${statement}\n\\i ${inventoryPath}\nROLLBACK;\n` })
+      assert.equal(result.status, 0, result.stderr)
+      return result.stdout.trim()
+    }
     const beforeInstallRollback = ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('official_v3_guard_private.alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`)
-    const beforeInventory = ok(inventory)
+    const beforeInventory = inventory()
+    assert.match(beforeInventory, /^[0-9a-f]{64}$/)
+    for (const change of [
+      `UPDATE official_v3_at_private.ch_visa_facts_v4 SET visa_effect = 'changed-same-count' WHERE fact_id = 144;`,
+      `ALTER VIEW jetnity_legal_review_private.at_50_group_source_review_v2 RENAME TO ma1_gate_v1;`,
+      `GRANT SELECT ON official_v3_at_private.whole_originals_v2 TO anon;`,
+      `CREATE OR REPLACE FUNCTION official_v3_at_private.refuse_original_mutation_v2() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;`,
+      `CREATE FUNCTION official_v3_throughput_read_private.read_at_v1(p_only text) RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;`,
+      `GRANT anon TO authenticated;`,
+      `ALTER TABLE official_v3_at_private.whole_originals_v2 DISABLE TRIGGER at_whole_originals_v2_immutable;`,
+      `ALTER TABLE official_v3_at_private.whole_originals_v2 DISABLE ROW LEVEL SECURITY;`,
+      `CREATE TABLE official_v3_at_private.whole_originals_v3(id integer);`,
+    ]) {
+      assert.notEqual(mutated(change), beforeInventory, change.slice(0, 48))
+      assert.equal(inventory(), beforeInventory, change.slice(0, 48))
+    }
     const rolledFile = file('scripts/db/official-truth-at-whole-originals-v3/install.sql')
     assert.equal(rolledFile.status, 0, rolledFile.stderr)
-    assert.equal(ok(inventory), beforeInventory)
+    assert.equal(inventory(), beforeInventory)
     for (const relation of ['contract_constants_v3', 'original_pins_v3', 'original_batches_v3', 'whole_originals_v3', 'original_batch_seals_v3', 'original_revocations_v3']) {
       assert.equal(ok(`SELECT to_regclass('official_v3_at_private.${relation}') IS NULL;`), 't', relation)
     }
@@ -791,7 +846,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(sqlNorm, jsNorm)
     for (const evidenceId of ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']) {
       const jsRules = evaluateEvidence(evidenceId, syntheticText[evidenceId])
-      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${syntheticText[evidenceId]}$$, '${evidenceId}');`)) as { legal: string, gap: string | null, passageSha256: string | null, diagnosticSha256: string | null, failures: string[], rules: { id: string, status: string }[] }
+      const sqlRules = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${syntheticText[evidenceId]}$$, '${evidenceId}');`)) as { legal: string, gap: string | null, passageSha256: string | null, diagnosticSha256: string | null, originalIdentity: string, originalSha256: string | null, failures: string[], rules: { id: string, status: string }[] }
       assert.equal(sqlRules.legal, jsRules.legal, evidenceId)
       assert.equal(sqlRules.gap, jsRules.gap, evidenceId)
       assert.equal(sqlRules.passageSha256, jsRules.passageSha256, evidenceId)
@@ -799,11 +854,29 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       assert.deepEqual(sqlRules.failures, jsRules.failures, evidenceId)
       assert.deepEqual(sqlRules.rules, jsRules.rules, evidenceId)
       assert.equal(jsRules.approvalPin, null)
+      assert.equal(jsRules.originalIdentity, 'NOT_RUN')
+      assert.equal(sqlRules.originalIdentity, 'NOT_RUN')
+      assert.equal(sqlRules.originalSha256, null)
+      const norm = normalizeOfficialHtml(syntheticText[evidenceId])
+      for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
+        for (const span of rule.spans) {
+          const bytes = Buffer.from(norm, 'utf8').subarray(span.startOffset, span.endOffset)
+          assert.equal(sha256(bytes), span.sha256, evidenceId)
+          const sqlHex = ok(`SELECT encode(substring(convert_to(official_v3_at_private.normalize_official_html_v3($$${syntheticText[evidenceId]}$$), 'UTF8') FROM ${span.startOffset + 1} FOR ${span.endOffset - span.startOffset}), 'hex');`)
+          assert.equal(sqlHex, bytes.toString('hex'), evidenceId)
+        }
+      }
     }
     const extraFixtures = [
       ['K6-02', '<p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions do not apply.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is not established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K5-01', `<p>${Array.from({ length: 29 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`],
+      ['K5-01', `<p>${Array.from({ length: 30 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`],
       ['K5-01', `<p>${Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`],
+      ['K5-01', 'vor\r\n\u{1F600} a\u0308 &uuml; <h2>§ 3</h2> Die Anmeldung binnen drei Tagen bleibt erforderlich. nach'],
+      ['K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich. Eine weitere Anmeldung binnen drei Tagen bleibt erforderlich.</p>'],
+      ['K5-01', '<p>Inhaltsverzeichnis § 3 Anmeldung siehe oben.</p>'],
+      ['K6-02', '<p>See Article 32 in the contents. Article 320 is a different provision.</p>'],
     ] as const
     for (const [evidenceId, html] of extraFixtures) {
       const jsRules = evaluateEvidence(evidenceId, html)
@@ -814,8 +887,73 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     }
     const multiline = '<script>\nsecret\n</script><nav>\ndrei Tage\n</nav><h2>Wohnsitzanmeldung</h2><p>geb&uuml;hrenfrei</p>'
     assert.equal(ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${multiline}$$);`), normalizeOfficialHtml(multiline))
-    await runBoundIntake({ batchId: 'synthetic-batch-not-work', bodies, target, mode: 'commit', env: intakeEnv })
+    const commandOf = (chunk: Buffer) => ['ROLLBACK', 'COMMIT', 'BEGIN', 'SET', 'SELECT']
+      .filter(token => chunk.toString('utf8').includes(token))
+      .sort((left, right) => chunk.toString('utf8').indexOf(left) - chunk.toString('utf8').indexOf(right))
+    const throughProxy = async (mode: 'swallow-ack' | 'drop-before-commit', batchId: string) => {
+      const dir = mkdtempSync(join(tmpdir(), 'ot-proxy-'))
+      const received: string[] = []
+      const forwarded: string[] = []
+      let commitForwarded = 0
+      const server = createServer(clientSocket => {
+        const upstream = createConnection(join(socket, '.s.PGSQL.5432'))
+        clientSocket.on('data', chunk => {
+          const tags = commandOf(chunk)
+          received.push(...tags)
+          if (tags.includes('COMMIT') && mode === 'drop-before-commit') {
+            clientSocket.destroy()
+            upstream.destroy()
+            return
+          }
+          if (tags.includes('COMMIT')) commitForwarded += 1
+          forwarded.push(...tags)
+          upstream.write(chunk)
+        })
+        upstream.on('data', chunk => {
+          if (commitForwarded > 0 && mode === 'swallow-ack') {
+            clientSocket.destroy()
+            upstream.end()
+            return
+          }
+          if (!clientSocket.destroyed) clientSocket.write(chunk)
+        })
+        clientSocket.on('error', () => undefined)
+        upstream.on('error', () => undefined)
+      })
+      await new Promise<void>(resolve => server.listen(join(dir, '.s.PGSQL.5432'), () => resolve()))
+      bindIsolatedTestSocket(dir)
+      let clientError = ''
+      try {
+        await runBoundIntake({
+          batchId, bodies,
+          target: { socketDir: dir, port: 5432, user: 'postgres', database: 'postgres', purpose: 'isolated-pg17-test' },
+          mode: 'commit', env: intakeEnv,
+        })
+      } catch (error) {
+        clientError = (error as Error).message
+      }
+      await new Promise<void>(resolve => server.close(() => resolve()))
+      rmSync(dir, { recursive: true, force: true })
+      return { received, forwarded, commitForwarded, clientError }
+    }
+    const predecessorBeforeIntake = inventory()
+    const aborted = await throughProxy('drop-before-commit', 'proof-abort-no-effect')
+    assert.equal(aborted.clientError, 'TX_STATUS_UNKNOWN')
+    assert.deepEqual(aborted.received, ['BEGIN', 'SET', 'SET', 'SELECT', 'SET', 'SELECT', 'COMMIT'])
+    assert.equal(aborted.forwarded.includes('COMMIT'), false)
+    assert.equal(aborted.commitForwarded, 0)
+    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.original_batches_v3 WHERE batch_id = 'proof-abort-no-effect';`), '0')
+    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
+    assert.equal(inventory(), predecessorBeforeIntake)
+    const lostAck = await throughProxy('swallow-ack', 'synthetic-batch-not-work')
+    assert.equal(lostAck.clientError, 'TX_STATUS_UNKNOWN')
+    assert.equal(lostAck.commitForwarded, 1)
+    assert.deepEqual(lostAck.received, ['BEGIN', 'SET', 'SET', 'SELECT', 'SET', 'SELECT', 'COMMIT'])
+    assert.equal(ok(`SELECT batch_id || ':' || body_count::text || ':' || total_bytes::text FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-batch-not-work:10:7756026')
     assert.equal(ok(`SELECT count(*)::text || ':' || coalesce(sum(body_bytes),0)::text FROM official_v3_at_private.whole_originals_v3;`), '10:7756026')
+    const storedBodies = ok(`SELECT string_agg(evidence_id || ':' || octet_length(original_body)::text || ':' || encode(sha256(original_body), 'hex'), E'\n' ORDER BY evidence_id) FROM official_v3_at_private.whole_originals_v3;`)
+    assert.equal(storedBodies, order.map(id => `${id}:${padded[id].length}:${sha256(padded[id])}`).sort().join('\n'))
+    assert.equal(inventory(), predecessorBeforeIntake)
     assert.equal(ok(`SELECT octet_length(original_body) FROM official_v3_at_private.whole_originals_v3 WHERE evidence_id = 'K6-02';`), '5801920')
     assert.equal(ok(`SELECT manifest_sha256 FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-manifest-not-the-work-archive')
     const postcheck = file('scripts/db/official-truth-at-whole-originals-v3/postcheck.sql')
