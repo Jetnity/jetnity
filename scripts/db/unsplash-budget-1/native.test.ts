@@ -982,3 +982,80 @@ fall('B18 der Rückbau bricht bei einer fremden Abhängigkeit ab und löscht sie
   const marker = await admin.query('SELECT id FROM public.bestand_marker')
   assert.deepEqual(marker.rows, [{ id: 7 }])
 })
+
+function produktionspaket(name: string): string {
+  return readFileSync(join(PAKET, '../unsplash-budget-production-1', name), 'utf8')
+}
+
+async function kandidatOeffnen(): Promise<void> {
+  await admin.query('BEGIN')
+  await admin.query('CREATE TEMP TABLE unsplash_bg1_vorher (katalog jsonb) ON COMMIT DROP')
+  await admin.query('INSERT INTO unsplash_bg1_vorher SELECT official_v3_guard_private.catalog_status_v1() AS katalog')
+  await admin.query(datei('vorpruefung.sql'))
+  await admin.query(datei('install.sql'))
+  await admin.query("SELECT set_config('jetnity.unsplash_production_install', 'kandidat', true)")
+}
+
+fall('B26 BG1-Nachfolger akzeptiert nur die fünf EXECUTE-Rechte und den festen Bestand', async () => {
+  const dateien = ['erfassung-fixture.sql', 'sollstand.sql', 'rollback.sql'] as const
+  const summen = readFileSync(join(PAKET, '../unsplash-budget-production-1/checksums.sha256'), 'utf8').trim().split('\n')
+  assert.equal(summen.length, dateien.length)
+  for (const [index, name] of dateien.entries()) {
+    const hash = createHash('sha256').update(produktionspaket(name)).digest('hex')
+    assert.equal(summen[index], `${hash}  ${name}`, name)
+  }
+
+  await admin.query(produktionspaket('erfassung-fixture.sql'))
+  try {
+    await kandidatOeffnen()
+    await admin.query(produktionspaket('sollstand.sql'))
+    const zeile = await admin.query<{ inventar: { execute_service_role: number, constraints: number } }>(
+      'SELECT inventar FROM official_v3_guard_private.bg1_prod_unsplash_budget_v1',
+    )
+    assert.equal(zeile.rows[0]?.inventar.execute_service_role, 5)
+    assert.equal(zeile.rows[0]?.inventar.constraints, 8)
+    await admin.query('ROLLBACK')
+    assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
+    assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v1')")).rows[0].to_regclass, null)
+
+    await kandidatOeffnen()
+    await admin.query('GRANT EXECUTE ON FUNCTION public.unsplash_budget_reservieren() TO authenticated')
+    await assert.rejects(() => admin.query(produktionspaket('sollstand.sql')), /UNSPLASH_BG1_FREMDE_ABWEICHUNG/)
+    await admin.query('ROLLBACK')
+
+    await kandidatOeffnen()
+    await admin.query('CREATE TABLE unsplash_budget_private.fremd (id integer PRIMARY KEY)')
+    await assert.rejects(() => admin.query(produktionspaket('sollstand.sql')), /UNSPLASH_BG1_BESTAND/)
+    await admin.query('ROLLBACK')
+
+    await admin.query(`
+      CREATE FUNCTION official_v3_guard_private.assert_catalog_v1() RETURNS void
+      LANGUAGE plpgsql AS $stub$
+      BEGIN
+        RAISE EXCEPTION 'production rolling protected catalog changed' USING ERRCODE = 'P7905';
+      END;
+      $stub$;
+    `)
+    await kandidatOeffnen()
+    await assert.rejects(() => admin.query(produktionspaket('sollstand.sql')), /P7905|protected catalog/)
+    await admin.query('ROLLBACK')
+    assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
+    await admin.query('DROP FUNCTION official_v3_guard_private.assert_catalog_v1()')
+
+    await kandidatOeffnen()
+    await admin.query(produktionspaket('sollstand.sql'))
+    await admin.query('COMMIT')
+    assert.equal((await admin.query("SELECT count(*) FROM official_v3_guard_private.bg1_prod_unsplash_budget_v1")).rows[0].count, '1')
+    await admin.query(produktionspaket('rollback.sql'))
+    await admin.query(datei('rollback.sql'))
+    assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v1')")).rows[0].to_regclass, null)
+    assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
+    assert.deepEqual((await admin.query('SELECT id FROM public.bestand_marker')).rows, [{ id: 7 }])
+  } finally {
+    await admin.query('ROLLBACK').catch(() => undefined)
+    await admin.query('DROP FUNCTION IF EXISTS official_v3_guard_private.assert_catalog_v1()').catch(() => undefined)
+    await admin.query('DROP FUNCTION IF EXISTS official_v3_guard_private.catalog_status_v1()')
+    await admin.query(produktionspaket('rollback.sql')).catch(() => undefined)
+    await admin.query("DROP SCHEMA IF EXISTS official_v3_guard_private CASCADE")
+  }
+})

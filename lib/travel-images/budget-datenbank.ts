@@ -3,7 +3,7 @@ import 'server-only'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 import { ENTWICKLUNGS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
-import { providerOpsIstProduction } from '@/lib/provider-ops'
+import { supabaseProjektOrigin, unsplashProduktionsTore } from '@/lib/travel-images/produktion'
 import {
   budgetAnschliessen,
   budgetDatenbankTrennen,
@@ -17,11 +17,12 @@ import {
 // Funktion in scripts/db/unsplash-budget-1/install.sql.
 //
 // Der Weg ist der bestehende Dienst-Schlüssel (SUPABASE_SERVICE_ROLE_KEY) und die
-// bestehende Projekt-URL. Es gibt keine neue Umgebungsvariable und keinen neuen
-// Zugang. Angeschlossen wird nur, wenn `VERCEL_ENV` genau `development` ist und
-// die URL genau das bereits bekannte DEVELOPMENT-Projekt über HTTPS ist.
-// Production, Preview, ein ungesetztes `next dev` und jede andere URL schliessen
-// nichts an: ohne gemeinsamen Speicher ruft Unsplash nicht auf.
+// bestehende Projekt-URL. Neu ist nur der serverseitige Schalter
+// `UNSPLASH_PRODUCTION_ENABLED`, standardmässig aus. Development bleibt: Anschluss
+// nur bei `VERCEL_ENV=development` und genau dem bekannten DEVELOPMENT-Projekt.
+// Production schliesst nur bei genau `VERCEL_ENV=production`, dem Schalter, dem
+// Projekt `qscbgcdmivbbnzrcyegn` und einem Dienst-JWT für genau dieses Projekt an.
+// Preview schliesst nichts an.
 //
 // Die Funktionen stehen nicht im generierten Schema. Ein Aufruf, bevor das Paket
 // auf einer Datenbank installiert ist, schlägt fehl und zählt als «nein».
@@ -69,26 +70,7 @@ function budgetAusRpc(rpc: BudgetRpc): GemeinsamesBudget {
   }
 }
 
-function istDevelopmentProjekt(roh: string | undefined): boolean {
-  if (!roh) return false
-  let adresse: URL
-  try {
-    adresse = new URL(roh.trim())
-  } catch {
-    return false
-  }
-  if (adresse.protocol !== 'https:') return false
-  if (adresse.port !== '') return false
-  if (adresse.username !== '' || adresse.password !== '') return false
-  if (adresse.pathname !== '/' && adresse.pathname !== '') return false
-  if (adresse.search !== '' || adresse.hash !== '') return false
-  return adresse.origin === `https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`
-}
-
-function clientAus(umgebung: Umgebung): SupabaseClient | null {
-  const url = umgebung.NEXT_PUBLIC_SUPABASE_URL?.trim()
-  const schluessel = umgebung.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  if (!url || !schluessel || !istDevelopmentProjekt(url)) return null
+function clientAus(url: string, schluessel: string): SupabaseClient {
   return createClient(url, schluessel, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
@@ -99,9 +81,12 @@ function istDevelopment(umgebung: Umgebung): boolean {
 }
 
 function budgetAusUmgebung(umgebung: Umgebung): GemeinsamesBudget | null {
-  if (providerOpsIstProduction(umgebung.VERCEL_ENV) || !istDevelopment(umgebung)) return null
-  const client = clientAus(umgebung)
-  if (!client) return null
+  const url = umgebung.NEXT_PUBLIC_SUPABASE_URL?.trim()
+  const schluessel = umgebung.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  if (!url || !schluessel) return null
+  const development = istDevelopment(umgebung) && supabaseProjektOrigin(url, ENTWICKLUNGS_PROJEKT_REF)
+  if (!development && !unsplashProduktionsTore(umgebung)) return null
+  const client = clientAus(url, schluessel)
   return budgetAusRpc(async (name, argumente) => {
     const anfrage = name === 'unsplash_budget_sperren'
       ? client.rpc('unsplash_budget_sperren', { sekunden: argumente?.sekunden ?? 1, sendungs_kennung: argumente?.kennung })
@@ -115,18 +100,19 @@ function budgetAusUmgebung(umgebung: Umgebung): GemeinsamesBudget | null {
 }
 
 function umgebungErlaubt(umgebung: Umgebung): boolean {
-  return !providerOpsIstProduction(umgebung.VERCEL_ENV)
-    && istDevelopment(umgebung)
-    && istDevelopmentProjekt(umgebung.NEXT_PUBLIC_SUPABASE_URL)
+  if (istDevelopment(umgebung)) {
+    return supabaseProjektOrigin(umgebung.NEXT_PUBLIC_SUPABASE_URL, ENTWICKLUNGS_PROJEKT_REF)
+      && Boolean(umgebung.SUPABASE_SERVICE_ROLE_KEY?.trim())
+  }
+  return unsplashProduktionsTore(umgebung)
 }
 
 /**
- * Schliesst den Datenbank-Port nur für `VERCEL_ENV=development` an, und nur wenn
- * der vollständige Origin genau das bekannte DEVELOPMENT-Projekt über HTTPS ohne
- * abweichenden Port ist. Production bleibt hart aus. Preview, `next dev` ohne
- * diese Umgebung, HTTP, ein fremder Host und ein anderer Port schliessen nichts an.
- * Eine schon angeschlossene Datenbankverbindung wird bei einer ungültigen
- * Umgebung getrennt. Ein Testdoppelgänger bleibt.
+ * Development bleibt am bekannten DEVELOPMENT-Origin. Production braucht zusätzlich
+ * den Schalter, das Projekt `qscbgcdmivbbnzrcyegn` und einen Dienst-JWT dafür.
+ * Preview, `next dev` ohne Development-Umgebung, HTTP, ein fremder Host und ein
+ * anderer Port schliessen nichts an. Eine schon angeschlossene Datenbankverbindung
+ * wird bei einer ungültigen Umgebung getrennt. Ein Testdoppelgänger bleibt.
  */
 export function budgetBereitstellen(umgebung: Umgebung): void {
   if (!umgebungErlaubt(umgebung)) {

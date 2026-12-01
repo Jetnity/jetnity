@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 01.12.2026, 01:20 Zürich — Unsplash Production-Aktivierung, neuer Draft
+
+PO-Gesamtfreigabe vom 01.12.2026. #1326 ist gemergt. Ausgang ist `main` `44fb5676ae25c0dc0062d615006f9f49cb708459`. Genau ein neuer Draft auf `cursor/unsplash-production-aktivierung-e59e`. #1323, #1324, #1325 und #1327 bleiben unberührt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, kein PrivacyBee, keine Anbieteranfrage, keine neuen Kosten.
+
+- **A.** `UNSPLASH_PRODUCTION_ENABLED` ist serverseitig und standardmässig aus. Nur `true` oder `1` schalten ein. Production braucht zusätzlich `VERCEL_ENV=production`, genau `qscbgcdmivbbnzrcyegn`, einen Dienst-JWT mit `role=service_role` und diesem `ref`, einen gültigen `UNSPLASH_ACCESS_KEY` und eine positive Budgetfreigabe. Development bleibt am bekannten Development-Origin. Preview schliesst keinen Dienst an. `providerOpsZustand` bleibt für die übrigen Anbieter hart aus.
+- **B.** Weiter das Paket `scripts/db/unsplash-budget-1/`: 40 JSON-Aufrufe, Suche und Meldung gemeinsam, offene Sendung, atomare Reservierung, Limitsperre, vollständiger Körper, Fail-closed. Kein Ersatzzähler, kein höheres Budget. Die vier SQL-Prüfsummen bleiben.
+- **C.** `scripts/db/unsplash-budget-production-1/` ist der BG1-Nachfolger. Die V6-Erfassung sieht nur die fünf `EXECUTE`-Rechte für `service_role`. Schema, drei Tabellen mit `FORCE RLS`, vier Indizes, eine Sequenz, acht Constraints, drei Policies und `ist_dienst()` werden zusätzlich gezählt und bei Abweichung abgelehnt. Kein erfundener Katalogdigest. `assert_catalog_v1()` wird nicht ersetzt; lehnt sie ab, schreibt die Transaktion nicht fest.
+- **D.** `unsplashProduktionsprobe` ist serverseitig und hat keine Route. Production-Antworten von `/api/travel-images` sind `private, no-store`. Startseite und «Entdecken» lesen den Schalter pro Anfrage. Ein ENV-Wechsel braucht keinen neuen Build. Das Ausschalten liefert wieder das Motiv, ohne weiteren Anbieteraufruf.
+- **E.** Negative Proben für Schalter, Projekt, Preview, Schlüssel, Dienst, fehlendes Budget, Sperre und Abschaltung. B26 prüft Installation, Katalogdelta, fremdes Recht, fremde Tabelle, ablehnenden Guard und Rollback auf PostgreSQL 17. Keine echte Anbieteranfrage.
+
+**Lokal geprüft, vor dem ersten Push:** 90 Bild- und Budget-Tests grün, darunter die negativen Production-Tore und die Abschaltung. `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17: B14–B26 grün, inklusive Installation, Katalogdelta, fremdem Recht, fremder Tabelle, ablehnendem `assert_catalog_v1` und Rollback. `npm run typecheck` und `npm run build` grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` und `/entdecken` bleiben dort statisch. Ein Production-Build liest `VERCEL_ENV=production` und ruft `connection()` auf, dadurch werden diese zwei Seiten dynamisch. Der Schalter selbst braucht keinen neuen Build. Keine Anbieteranfrage, keine neue Abhängigkeit, Budget bleibt 40. Preview ohne Schlüssel bleibt statisch und schliesst keinen Dienst an.
+
+**Nächster Schritt:** Pflicht-CI auf dem Exact-Head, danach unabhängiges Review. Vorher kein Ready, kein Merge, kein Deploy. Die Installation bleibt bei Release & Production 2.
+
 ## 30.11.2026, 20:39 Zürich — #1326 K1 Ecken der Reisekarte, K2 iPhone-Umgebung
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `b09b1e5c8f20fc29127c5a0e8c08ed9a2ac6cbbc`. Pflicht-CI dieses Vorgängers: [46335306486](https://github.com/Jetnity/jetnity/actions/runs/46335306486). Kein neuer PR, kein Rebase, kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, keine Installation, keine gehostete Datenbank. Unsplash-Adapter, SQL-Paket, Budget, Datenschutztext und die bereits bestandenen Funktionen bleiben. A4 bleibt. TalkBack bleibt NOT_RUN und ist kein Merge-Blocker. Das bisherige PO-Go gilt nicht für eine Neuinstallation.

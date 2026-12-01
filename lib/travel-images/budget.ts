@@ -15,7 +15,8 @@ import 'server-only'
 // sicher verarbeitete Antwort oder eine erfolgreich geschriebene Limitsperre nimmt sie weg.
 // Das SQL-Paket `scripts/db/unsplash-budget-1/` ist vorbereitet und auf keiner gehosteten Datenbank
 // angewendet. Bis zur Installation schlägt der Aufruf fehl und zählt als «nein». Ein Zähler im
-// Prozess gibt es nicht, auch nicht in `next dev`.
+// Prozess gibt es nicht, auch nicht in `next dev`. Production braucht zusätzlich den Schalter
+// `UNSPLASH_PRODUCTION_ENABLED` (ADR-0263). Fehlt er, bleibt auch ein angeschlossener Speicher zu.
 
 /** Demo-Zugang laut API-Dokumentation: 50 JSON-Aufrufe je Stunde. Bilddateien (images.unsplash.com) zählen nicht. */
 export const UNSPLASH_LIMIT_JE_STUNDE = 50
@@ -95,6 +96,11 @@ export function budgetDatenbankTrennen(): void {
 /** Ob ein gemeinsamer Speicher angeschlossen ist. Sagt nichts darüber, ob er erreichbar ist. */
 export function budgetIstAngeschlossen(): boolean {
   return Boolean(halter().port)
+}
+
+/** Ob der angeschlossene Port der Datenbank-Adapter ist. Ein Testdoppelgänger ohne diese Art zählt nicht. */
+export function budgetIstDatenbank(): boolean {
+  return halter().datenbank === true && Boolean(halter().port)
 }
 
 export type BudgetQuelle = 'gemeinsam'

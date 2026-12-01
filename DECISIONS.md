@@ -6992,3 +6992,25 @@ Die Messung selbst wurde in derselben Runde gehärtet, weil die Fehlersuche vier
 **Alternativen:** Den Vergleich in einen ungeordneten Mengenvergleich umbauen. Verworfen, weil die bestehende Zeichenkette den genauen Bestand schon ausdrückt und `COLLATE "C"` die Locale nur aus der Sortierung nimmt. Die DEVELOPMENT-Locale umstellen. Verworfen, die gehostete Datenbank bleibt unberührt.
 
 **Konsequenzen:** Keine gehostete Datenbankänderung, keine neue ENV, keine neuen Kosten, keine Überwachung. `install.sql`, `rollback.sql` und `vorpruefung.sql` behalten ihre Prüfsummen. `nachpruefung.sql` 15'729 Bytes, SHA-256 `1409bb3cd58c7d4acb1bbc1e6f9b2ade6ddfbdef3ebf6ef27bba19b31bdd9c08`. Offen bleibt, was ADR-0261 offen gelassen hat. Eine Neuinstallation braucht ein neues ausdrückliches PO-Go.
+
+## ADR-0263 – Unsplash in Production nur mit Schalter, Projekt und bestehendem Budget (01.12.2026)
+
+**Datum:** 1. Dezember 2026. **Status:** vorbereitet, nicht angewendet. Neuer Draft ab `main` `44fb5676ae25c0dc0062d615006f9f49cb708459`. Kein Ready, kein Merge, kein Deploy. Keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage.
+
+**Kontext:** Die PO-Gesamtfreigabe vom 01.12.2026 erlaubt die technische Vorbereitung der Production-Aktivierung. Das Budgetpaket aus ADR-0258 bis ADR-0262 ist die Grundlage. BG1 erfasst dieses Paket nicht als Schema: die V6-Funktion `catalog_status_v1()` nennt `unsplash_budget_private` nicht und die fünf öffentlichen Funktionen nicht. Sichtbar werden nur neue gemeinsame Abhängigkeiten auf geschützte Rollen. `assert_catalog_v1()` ist eine bestehende Official-Truth-Regel. Stage 3 ist unangewendet. Ein frischer Production-Katalogdigest liegt nicht vor und wird nicht erfunden.
+
+**Entscheidung:**
+
+1. **Schalter.** `UNSPLASH_PRODUCTION_ENABLED` ist serverseitig. Nur `true` oder `1` nach dem bestehenden `providerOpsFlagAn` schalten ein. Fehlend, leer oder jeder andere Wert bedeutet aus.
+2. **Production-Tore.** Ein Aufruf braucht gleichzeitig `VERCEL_ENV=production`, den Origin `https://qscbgcdmivbbnzrcyegn.supabase.co` ohne Port, einen Dienst-JWT mit `iss=supabase`, `role=service_role` und `ref=qscbgcdmivbbnzrcyegn`, einen Schlüssel aus 16 bis 128 Zeichen `[A-Za-z0-9_-]` und eine positive Freigabe des bestehenden Budgets. Die Signatur des JWT wird nicht geprüft, weil dafür ein neues Geheimnis nötig wäre. Ein anon-Schlüssel oder ein fremdes Projekt schliesst nicht an.
+3. **Development und Preview.** Development bleibt am bekannten Development-Origin und akzeptiert den bestehenden Dienst-Schlüssel weiter ohne JWT-Prüfung. Preview schliesst keinen Dienst an, auch wenn der Schalter gesetzt ist.
+4. **Budget.** 40 JSON-Aufrufe im rollenden Stundenfenster, Suche und Verwendungsmeldung gemeinsam. Offene Sendung, Kennung, Limitsperre und Fail-closed bleiben. Kein prozesslokaler Zähler.
+5. **BG1-Nachfolger.** `scripts/db/unsplash-budget-production-1/sollstand.sql` läuft in derselben Transaktion wie die Installation. Erlaubt sind genau fünf `EXECUTE`-Rechte für `service_role`. Zusätzlich müssen ein Schema, drei Tabellen mit `FORCE RLS`, vier Indizes, eine Sequenz, acht Constraints, drei Policies und `ist_dienst()` stimmen. Alles andere bricht ab. `assert_catalog_v1()` wird nicht ersetzt. Existiert sie und lehnt den Katalog ab, gibt es kein `COMMIT`.
+6. **Abschaltung.** `/api/travel-images` antwortet in Production mit `private, no-store`. Startseite und «Entdecken» rufen in Production `connection()` auf, auch solange der Schalter aus ist. Der Schalter, der Schlüssel und der Dienst-Schlüssel sind nicht `NEXT_PUBLIC_`. Ein Wechsel braucht keinen neuen Build. Ohne die Tore bleibt das neutrale Motiv, ohne ⓘ. Die Probe `unsplashProduktionsprobe` hat keine Route und gibt keine Schlüssel zurück.
+7. **Übrige Anbieter.** `providerOpsZustand` bleibt in Production hart aus.
+
+**Reisekontext:** nicht relevant. Es werden keine Reisedokumente und keine Personen gespeichert.
+
+**Alternativen:** Production weiter hart aus lassen. Verworfen, die Freigabe verlangt die technische Vorbereitung. Den ganzen produktiven Katalog in den Nachfolger kopieren. Verworfen, das würde fremde Abweichungen übernehmen. `assert_catalog_v1()` hier ersetzen. Verworfen, ohne frischen Readback wäre das eine erfundene Guard-Fassung. Den Schalter als `NEXT_PUBLIC_` führen. Verworfen, dann stünde er im Browser und ein Wechsel bräuchte einen Build.
+
+**Konsequenzen:** Keine gehostete Datenbankänderung, keine gesetzte Production-ENV, keine neuen Kosten, keine Überwachung. Production-Seiten `/` und `/entdecken` werden dynamisch, auch bei ausgeschaltetem Schalter; das sind Aufrufe der bestehenden Laufzeit, kein neuer Anbieter. Die Installation bleibt bei Release & Production 2. Anbieterzulassung und Datenschutz laufen parallel und werden hier nicht erneut angefragt.
