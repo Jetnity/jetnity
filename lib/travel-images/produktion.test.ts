@@ -29,6 +29,10 @@ function produktion(zusatz: Record<string, string | undefined> = {}): Record<str
   }
 }
 
+function probeVon(umgebung: Record<string, string | undefined>) {
+  return unsplashProduktionsprobe(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
+}
+
 const port: GemeinsamesBudget = {
   freigeben: async () => ({ ok: true, kennung: KENNUNG }),
   sendungSchliessen: async () => undefined,
@@ -66,15 +70,15 @@ test('Probe: fehlender Schalter, falsches Projekt, Preview, Schlüssel, Dienst u
     ['dienst-fremdes-projekt', produktion({ SUPABASE_SERVICE_ROLE_KEY: dienstJwt(ENTWICKLUNGS_PROJEKT_REF) })],
   ]
   for (const [name, umgebung] of faelle) {
-    const probe = unsplashProduktionsprobe(umgebung)
+    const probe = probeVon(umgebung)
     assert.equal(probe.bereit, false, name)
     assert.equal(JSON.stringify(probe).includes(SCHLUESSEL), false, name)
     assert.equal(JSON.stringify(probe).includes('signaturteil'), false, name)
   }
   budgetAnschliessen(port, 'datenbank')
-  assert.deepEqual(unsplashProduktionsprobe(produktion()), { bereit: true })
-  assert.deepEqual(unsplashProduktionsprobe(produktion({ UNSPLASH_PRODUCTION_ENABLED: 'true' })), { bereit: true })
-  assert.equal(unsplashProduktionsprobe(produktion()).bereit, true)
+  assert.deepEqual(probeVon(produktion()), { bereit: true })
+  assert.deepEqual(probeVon(produktion({ UNSPLASH_PRODUCTION_ENABLED: 'true' })), { bereit: true })
+  assert.equal(probeVon(produktion()).bereit, true)
 })
 
 test('Negative Tore rufen den Anbieter nicht auf und liefern das Motiv', async (t) => {
@@ -90,7 +94,7 @@ test('Negative Tore rufen den Anbieter nicht auf und liefern das Motiv', async (
     assert.equal((await unsplashOrtsfoto('geonames:2657928', 'CH', optionen(umgebung))).art === 'foto', false)
   }
   budgetAnschliessen(port)
-  const ohneDatenbank = unsplashProduktionsprobe(produktion())
+  const ohneDatenbank = probeVon(produktion())
   assert.equal(ohneDatenbank.bereit, false)
   if (!ohneDatenbank.bereit) assert.equal(ohneDatenbank.grund, 'budget')
   assert.deepEqual(unsplashZustand(produktion()), { aktiv: false, grund: 'ohne-gemeinsames-budget' })

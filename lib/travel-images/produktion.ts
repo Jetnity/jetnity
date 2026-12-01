@@ -73,12 +73,12 @@ export function dienstFuerProjekt(roh: string | undefined, projekt: string): boo
   }
 }
 
-/** Tore ausser dem gemeinsamen Budget. Das Budget entscheidet erst der angeschlossene Port. */
-export function unsplashProduktionsTore(umgebung: Umgebung): boolean {
+/** Tore ausser dem gemeinsamen Budget. Der Zugang kommt vom einzigen Leser des Schlüsselnamens. */
+export function unsplashProduktionsTore(umgebung: Umgebung, zugang: string | undefined): boolean {
   return providerOpsIstProduction(umgebung.VERCEL_ENV)
     && providerOpsFlagAn(umgebung.UNSPLASH_PRODUCTION_ENABLED)
     && supabaseProjektOrigin(umgebung.NEXT_PUBLIC_SUPABASE_URL, PRODUKTIONS_PROJEKT_REF)
-    && unsplashSchluessel(umgebung.UNSPLASH_ACCESS_KEY) !== null
+    && unsplashSchluessel(zugang) !== null
     && dienstFuerProjekt(umgebung.SUPABASE_SERVICE_ROLE_KEY, PRODUKTIONS_PROJEKT_REF)
 }
 
@@ -86,7 +86,7 @@ export function unsplashProduktionsTore(umgebung: Umgebung): boolean {
  * Geschützte Probe. Sie ruft keinen Anbieter auf und gibt keinen Schlüssel zurück.
  * Es gibt dafür keine Route. Besucher sehen Bilder erst, wenn alle Tore offen sind.
  */
-export function unsplashProduktionsprobe(umgebung: Umgebung): ProduktionsProbe {
+export function unsplashProduktionsprobe(umgebung: Umgebung, zugang: string | undefined): ProduktionsProbe {
   const umfeld = umgebung.VERCEL_ENV?.trim()
   if (umfeld === 'preview') return { bereit: false, grund: 'preview' }
   if (!providerOpsIstProduction(umfeld)) return { bereit: false, grund: 'nicht-production' }
@@ -94,7 +94,7 @@ export function unsplashProduktionsprobe(umgebung: Umgebung): ProduktionsProbe {
   if (!supabaseProjektOrigin(umgebung.NEXT_PUBLIC_SUPABASE_URL, PRODUKTIONS_PROJEKT_REF)) {
     return { bereit: false, grund: 'projekt' }
   }
-  if (!unsplashSchluessel(umgebung.UNSPLASH_ACCESS_KEY)) return { bereit: false, grund: 'schluessel' }
+  if (!unsplashSchluessel(zugang)) return { bereit: false, grund: 'schluessel' }
   if (!dienstFuerProjekt(umgebung.SUPABASE_SERVICE_ROLE_KEY, PRODUKTIONS_PROJEKT_REF)) {
     return { bereit: false, grund: 'dienst' }
   }

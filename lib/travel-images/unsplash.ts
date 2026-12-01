@@ -82,7 +82,7 @@ export type UnsplashZustand =
  */
 export function unsplashVorgesehen(umgebung: UnsplashUmgebung = process.env): boolean {
   if (providerOpsIstProduction(umgebung.VERCEL_ENV)) {
-    const probe = unsplashProduktionsprobe(umgebung)
+    const probe = unsplashProduktionsprobe(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
     return probe.bereit || probe.grund === 'budget'
   }
   return Boolean(umgebung.UNSPLASH_ACCESS_KEY?.trim())
@@ -104,7 +104,7 @@ export function unsplashLaufzeit(umgebung: UnsplashUmgebung = process.env): bool
  */
 export function unsplashZustand(umgebung: UnsplashUmgebung = process.env): UnsplashZustand {
   if (providerOpsIstProduction(umgebung.VERCEL_ENV)) {
-    const probe = unsplashProduktionsprobe(umgebung)
+    const probe = unsplashProduktionsprobe(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
     if (!probe.bereit) {
       if (probe.grund === 'schluessel') return { aktiv: false, grund: 'ohne-zugang' }
       if (probe.grund === 'budget') return { aktiv: false, grund: 'ohne-gemeinsames-budget' }
@@ -563,7 +563,7 @@ async function ortsfotoLaden(
 export async function unsplashOrtsfoto(place: string, country: string, optionen: OrtsfotoOptionen): Promise<OrtsfotoErgebnis> {
   if (!/^geonames:[1-9]\d{0,8}$/.test(place) || !/^[A-Z]{2}$/.test(country)) return { art: 'kein-foto' }
   const umgebung = optionen.umgebung ?? process.env
-  budgetBereitstellen(umgebung)
+  budgetBereitstellen(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
   const zustand = unsplashZustand(umgebung)
   if (!zustand.aktiv) return { art: 'nicht-verfuegbar', grund: 'aus' }
 
@@ -621,7 +621,7 @@ export async function unsplashVerwendungMelden(
   optionen: { client?: string; umgebung?: UnsplashUmgebung } = {},
 ): Promise<VerwendungsErgebnis> {
   const umgebung = optionen.umgebung ?? process.env
-  budgetBereitstellen(umgebung)
+  budgetBereitstellen(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
   const zustand = unsplashZustand(umgebung)
   if (!zustand.aktiv) return 'aus'
   const gelesen = meldekennungLesen(zustand.schluessel, meldekennung)

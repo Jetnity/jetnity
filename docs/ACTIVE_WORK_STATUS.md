@@ -12,7 +12,9 @@ PO-Gesamtfreigabe vom 01.12.2026. #1326 ist gemergt. Ausgang ist `main` `44fb567
 
 **Lokal geprüft, vor dem ersten Push:** 90 Bild- und Budget-Tests grün, darunter die negativen Production-Tore und die Abschaltung. `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17: B14–B26 grün, inklusive Installation, Katalogdelta, fremdem Recht, fremder Tabelle, ablehnendem `assert_catalog_v1` und Rollback. `npm run typecheck` und `npm run build` grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` und `/entdecken` bleiben dort statisch. Ein Production-Build liest `VERCEL_ENV=production` und ruft `connection()` auf, dadurch werden diese zwei Seiten dynamisch. Der Schalter selbst braucht keinen neuen Build. Keine Anbieteranfrage, keine neue Abhängigkeit, Budget bleibt 40. Preview ohne Schlüssel bleibt statisch und schliesst keinen Dienst an.
 
-**Nächster Schritt:** Pflicht-CI auf dem Exact-Head, danach unabhängiges Review. Vorher kein Ready, kein Merge, kein Deploy. Die Installation bleibt bei Release & Production 2.
+**CI `e2b466261`:** Repository verification rot. Neu war nur, dass `UNSPLASH_ACCESS_KEY` in `produktion.ts` und `unsplash.ts` stand. Der Name bleibt allein in `unsplash.ts`; die Tore bekommen den Wert als Argument. Dieselbe Prüfung fällt auf `main` `44fb5676` bereits bei `fluege-375-light Zeile ragt in die Leiste` mit denselben Koordinaten aus. Das ist keine Folge dieses Slices.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head, danach unabhängiges Review. Vorher kein Ready, kein Merge, kein Deploy. Die Installation bleibt bei Release & Production 2. Die Layoutprüfung auf `main` bleibt offen und gehört nicht in diesen Draft.
 
 ## 30.11.2026, 20:39 Zürich — #1326 K1 Ecken der Reisekarte, K2 iPhone-Umgebung
 

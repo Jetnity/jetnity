@@ -80,12 +80,12 @@ function istDevelopment(umgebung: Umgebung): boolean {
   return umgebung.VERCEL_ENV?.trim() === 'development'
 }
 
-function budgetAusUmgebung(umgebung: Umgebung): GemeinsamesBudget | null {
+function budgetAusUmgebung(umgebung: Umgebung, zugang: string | undefined): GemeinsamesBudget | null {
   const url = umgebung.NEXT_PUBLIC_SUPABASE_URL?.trim()
   const schluessel = umgebung.SUPABASE_SERVICE_ROLE_KEY?.trim()
   if (!url || !schluessel) return null
   const development = istDevelopment(umgebung) && supabaseProjektOrigin(url, ENTWICKLUNGS_PROJEKT_REF)
-  if (!development && !unsplashProduktionsTore(umgebung)) return null
+  if (!development && !unsplashProduktionsTore(umgebung, zugang)) return null
   const client = clientAus(url, schluessel)
   return budgetAusRpc(async (name, argumente) => {
     const anfrage = name === 'unsplash_budget_sperren'
@@ -99,12 +99,12 @@ function budgetAusUmgebung(umgebung: Umgebung): GemeinsamesBudget | null {
   })
 }
 
-function umgebungErlaubt(umgebung: Umgebung): boolean {
+function umgebungErlaubt(umgebung: Umgebung, zugang: string | undefined): boolean {
   if (istDevelopment(umgebung)) {
     return supabaseProjektOrigin(umgebung.NEXT_PUBLIC_SUPABASE_URL, ENTWICKLUNGS_PROJEKT_REF)
       && Boolean(umgebung.SUPABASE_SERVICE_ROLE_KEY?.trim())
   }
-  return unsplashProduktionsTore(umgebung)
+  return unsplashProduktionsTore(umgebung, zugang)
 }
 
 /**
@@ -114,12 +114,12 @@ function umgebungErlaubt(umgebung: Umgebung): boolean {
  * anderer Port schliessen nichts an. Eine schon angeschlossene Datenbankverbindung
  * wird bei einer ungültigen Umgebung getrennt. Ein Testdoppelgänger bleibt.
  */
-export function budgetBereitstellen(umgebung: Umgebung): void {
-  if (!umgebungErlaubt(umgebung)) {
+export function budgetBereitstellen(umgebung: Umgebung, zugang?: string): void {
+  if (!umgebungErlaubt(umgebung, zugang)) {
     budgetDatenbankTrennen()
     return
   }
   if (budgetIstAngeschlossen()) return
-  const port = budgetAusUmgebung(umgebung)
+  const port = budgetAusUmgebung(umgebung, zugang)
   if (port) budgetAnschliessen(port, 'datenbank')
 }
