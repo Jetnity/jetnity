@@ -63,7 +63,19 @@ const SPERRE_VERSUCHE = 3
 // Einstiege, und alle müssen denselben Port sehen.
 const PORT_SCHLUESSEL = Symbol.for('jetnity.travel-images.unsplash.budget')
 
-type PortHalter = { port?: GemeinsamesBudget; geschlossen?: boolean; datenbank?: boolean }
+/** Umgebung und Projekt, an die ein Datenbank-Port gebunden wurde. */
+export type BudgetBindung = {
+  readonly umgebung: 'development' | 'production'
+  readonly projekt: string
+  readonly origin: string
+}
+
+type PortHalter = {
+  port?: GemeinsamesBudget
+  geschlossen?: boolean
+  datenbank?: boolean
+  bindung?: BudgetBindung
+}
 
 function halter(): PortHalter {
   const g = globalThis as unknown as Record<symbol, PortHalter | undefined>
@@ -75,10 +87,16 @@ function halter(): PortHalter {
  * auch lokal und in Preview. Tests schliessen einen Doppelgänger an. Ein neuer Anschluss hebt eine
  * zuvor festgehaltene Sperre dieser Prozesskopie auf; der Speicher selbst bleibt, wie er ist.
  */
-export function budgetAnschliessen(port: GemeinsamesBudget | null, art: 'datenbank' | 'andere' = 'andere'): void {
+export function budgetAnschliessen(
+  port: GemeinsamesBudget | null,
+  art: 'datenbank' | 'andere' = 'andere',
+  bindung?: BudgetBindung,
+): void {
   const stand = halter()
   stand.geschlossen = false
   stand.datenbank = art === 'datenbank' && port !== null
+  if (art === 'datenbank' && port && bindung) stand.bindung = bindung
+  else delete stand.bindung
   if (port) stand.port = port
   else delete stand.port
 }
@@ -101,6 +119,15 @@ export function budgetIstAngeschlossen(): boolean {
 /** Ob der angeschlossene Port der Datenbank-Adapter ist. Ein Testdoppelgänger ohne diese Art zählt nicht. */
 export function budgetIstDatenbank(): boolean {
   return halter().datenbank === true && Boolean(halter().port)
+}
+
+/** Ob der Datenbank-Port genau zu dieser Umgebung, diesem Projekt und diesem Origin gehört. */
+export function budgetBindungPasst(erwartet: BudgetBindung): boolean {
+  const stand = halter()
+  if (!stand.datenbank || !stand.port || !stand.bindung) return false
+  return stand.bindung.umgebung === erwartet.umgebung
+    && stand.bindung.projekt === erwartet.projekt
+    && stand.bindung.origin === erwartet.origin
 }
 
 export type BudgetQuelle = 'gemeinsam'

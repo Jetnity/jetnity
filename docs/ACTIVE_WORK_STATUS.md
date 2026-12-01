@@ -1,6 +1,22 @@
 # Jetnity – Active Work Status
 
+## 01.12.2026, 11:28 Zürich — #1329 CHANGES REQUIRED, K1–K5
+
+Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `8cbf12609448d40183154d827e1911d2e313b0c1`. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, keine neuen Kosten.
+
+- **K1.** Die Organisieren-Zeile misst dieselbe fixierte Leiste wie die Abnahme: `.workspace-bottom-nav` und `.workspace-cost-bar`. Eine Positionsänderung nach dem Rendern misst erneut. Die 50 Kombinationen bleiben. Reise-, Buchungs- und Preislogik bleiben.
+- **K2.** Der Datenbank-Port trägt Umgebung, Projekt und Origin. Ein Development-Port gilt nicht für Production. Development zu Production, Production zu Preview, Schalter aus, fremdes Projekt, fehlende oder ungültige Dienstberechtigung und eine abgelehnte PostgREST-Authentisierung sind geprüft. Bei Ablehnung geht keine Anbieteranfrage hinaus.
+- **K3.** Der Nachfolger ist `bg1_prod_unsplash_budget_v9` auf der V8-Komposition aus `scripts/db/official-truth-at-stage3/`. Fehlt eine erforderliche Guard-Funktion, bricht die Transaktion ab. Historische Pins bleiben. Digests entstehen in der Sitzung.
+- **K4.** `anwenden.sql` hat kein `COMMIT`. `integritaet.sql` ist die bestehende Nachprüfung ohne deren `COMMIT`. Budget, Übergang und Prüfung liegen in einer Transaktion. Der Rückbau stellt die gespeicherten V8-Körper wieder her. B26 prüft das auf PostgreSQL 17 gegen die Repo-Komposition: Erfolg, fremde Abweichung, fehlender Guard, manipuliertes Objekt, Fehler vor COMMIT, Rollback. Die synthetische Komposition lässt `assert_catalog_v1()` schon vor Unsplash mit `P7905` fehlschlagen; `guard-assert.sql` bleibt der letzte Schritt vor einem echten COMMIT.
+- **K5.** Ein Vercel-ENV-Wechsel gilt erst mit einer neuen Auslieferung. Der geschützte Kandidat bekommt keine öffentliche Domain, bevor dieselbe Auslieferung abgenommen ist. Rückfall: vorherige Auslieferung oder neue Auslieferung mit ausgeschaltetem Schalter. Keine öffentliche Testroute, Preview bleibt Preview.
+
+**Lokal geprüft:** `lib/trips/organisieren-routing-1/browser.test.ts` grün, alle 50 Kombinationen. `lib/travel-images/budget.test.ts`, `produktion.test.ts`, `nennung.test.ts` und `lib/trips/organisieren/zeile-frei.test.ts` grün. `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17: B14–B26 grün, darunter fehlender Guard, fremdes Recht, fremde Tabelle, manipulierter Funktionskörper, Fehler vor COMMIT, Rollback und Wiederherstellung der V8-Pins. Die synthetische Komposition lässt `assert_catalog_v1()` mit `P7905` fehlschlagen; das ist der historische Pin, nicht eine gelockerte Prüfung. `npm run typecheck` und `npm run build` sind grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` und `/entdecken` bleiben dort statisch. Eine Production-Auslieferung setzt `VERCEL_ENV=production`, ruft `connection()` auf und macht diese zwei Seiten dynamisch. Ein Schalterwechsel braucht diese neue Auslieferung. Keine Anbieteranfrage, keine neue Abhängigkeit, Budget bleibt 40. Preview ohne Schlüssel bleibt statisch und schliesst keinen Dienst an.
+
+**Nächster Schritt:** Pflicht-CI dieses Heads. Vorher kein Ready, kein Merge, kein Deploy. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation. Die Pflicht-CI ist zum Zeitpunkt dieses Eintrags noch nicht gelaufen.
+
 ## 01.12.2026, 01:20 Zürich — Unsplash Production-Aktivierung, neuer Draft
+
+Die Sätze dieses Eintrags zu «kein neuer Build» und zur offenen Layoutprüfung sind durch den Eintrag 11:28 ersetzt.
 
 PO-Gesamtfreigabe vom 01.12.2026. #1326 ist gemergt. Ausgang ist `main` `44fb5676ae25c0dc0062d615006f9f49cb708459`. Genau ein neuer Draft auf `cursor/unsplash-production-aktivierung-e59e`. #1323, #1324, #1325 und #1327 bleiben unberührt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, kein PrivacyBee, keine Anbieteranfrage, keine neuen Kosten.
 

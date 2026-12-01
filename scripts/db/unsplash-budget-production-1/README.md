@@ -1,55 +1,41 @@
 # Unsplash Production-Budget, BG1-Nachfolger
 
-Stand: 1. Dezember 2026. PO-Gesamtfreigabe für die technische Vorbereitung. Nicht angewendet.
+Stand: 1. Dezember 2026, Korrektur zu #1329. PO-Gesamtfreigabe für die technische Vorbereitung. Nicht angewendet. Keine gehostete Installation in diesem Entwurf.
 
-Dieses Paket bereitet die Production-Installation des bereits in DEVELOPMENT abgenommenen Pakets `scripts/db/unsplash-budget-1/` vor. Es ändert die vier Dateien dort nicht. Die CI wendet nichts an. Es liegt nicht unter `supabase/migrations`. Release & Production 2 installiert es später, nicht dieser Entwurf.
+Dieses Paket bereitet die Production-Installation des bereits in DEVELOPMENT abgenommenen Pakets `scripts/db/unsplash-budget-1/` vor. Es ändert die vier Dateien dort nicht. Die CI wendet nichts an. Es liegt nicht unter `supabase/migrations`.
 
-## Was BG1 tatsächlich sieht
+## Guard
 
-`official_v3_guard_private.catalog_status_v1()` in der V6-Fassung listet `unsplash_budget_private` nicht unter den Schemas und die fünf öffentlichen Funktionen nicht in der öffentlichen Namensliste. Deshalb erfasst BG1 von diesem Paket nur neue `shared:`-Abhängigkeiten auf geschützte Rollen.
+Maßgeblich ist der Production-Guard V8 aus `scripts/db/official-truth-at-stage3/`, nicht eine verkürzte Erfassung. `anwenden.sql` bricht ab, wenn `catalog_status_v1`, `assert_catalog_v1`, `require_open_v1`, `official_v3_guard_alarm_status_v1` oder `bg1_prod_ch_at_stage3_v8` fehlen oder die Funktionskörper nicht mehr die V8-Pins sind.
 
-Sichtbar und erlaubt sind genau fünf: `EXECUTE` für `service_role` auf
+Der Nachfolger `official_v3_guard_private.bg1_prod_unsplash_budget_v9` ist append-only. `predecessor_catalog_digest`, `predecessor_baseline_digest`, `source_digest`, `required_generation` und `proof_not_before` werden in der Sitzung aus der V8-Zeile berechnet. Es wird kein Katalogdigest erfunden. `catalog_status_v1()` bleibt der V6-Körper.
 
-- `public.unsplash_budget_reservieren()`
-- `public.unsplash_budget_freigeben()`
-- `public.unsplash_budget_sperren(integer, uuid)`
-- `public.unsplash_budget_darf_senden()`
-- `public.unsplash_budget_sendung_schliessen(uuid)`
+`assert_catalog_v1`, `require_open_v1` und der Alarm behalten die historischen Pins und binden den Nachfolger ein. Erlaubt sind nur die neuen Guard-Objekte und genau fünf `EXECUTE`-Rechte für `service_role` auf die öffentlichen Budget-Funktionen. Schema, drei Tabellen mit `FORCE RLS`, vier Indizes, eine Sequenz, acht Constraints, drei Policies und `ist_dienst()` prüft `guard-ende.sql` und noch einmal `integritaet.sql`.
 
-Nicht in dieser Erfassung, aber vom Nachfolger trotzdem gezählt und bei Abweichung abgelehnt:
+`integritaet.sql` ist `scripts/db/unsplash-budget-1/nachpruefung.sql` ohne die letzte `COMMIT`-Zeile. Die Development-Datei behält ihr `COMMIT` und wird hier nicht aufgerufen.
 
-| Bestand | Soll |
-| --- | ---: |
-| privates Schema | 1 |
-| Tabellen mit `FORCE RLS` | 3 |
-| Indizes | 4 |
-| Sequenz | 1 |
-| Constraints | 8 |
-| Policies | 3 |
-| private Funktion `ist_dienst()` | 1 |
-
-Eine weitere Tabelle, ein weiteres Recht oder eine geänderte bestehende Katalogzeile ist `UNSPLASH_BG1_FREMDE_ABWEICHUNG` oder `UNSPLASH_BG1_BESTAND`. Der Nachfolger übernimmt keinen ganzen Katalog und keinen erfundenen Production-Digest. Die Digests entstehen in der Installationssitzung aus dem Katalog davor und danach.
-
-`assert_catalog_v1()` wird nicht ersetzt. Stage 3 ist unangewendet, und ein frischer Production-Readback liegt hier nicht vor. Existiert die Funktion, ruft `sollstand.sql` sie am Ende auf. Lehnt sie den Katalog ab, schreibt die Transaktion nicht fest. Die Übernahme in den bestehenden Guard bleibt bei Release & Production 2, in derselben Transaktion.
+Auf der synthetischen V8-Komposition schlägt `assert_catalog_v1()` schon vor diesem Paket mit `P7905` fehl. `guard-assert.sql` bleibt deshalb der letzte Schritt vor `COMMIT`: eine echte Production-Sitzung, in der der Assert vorher besteht, schreibt nur fest, wenn er danach besteht. Die synthetische Prüfung darf diesen Fehler nicht in einen Erfolg umdeuten.
 
 ## Reihenfolge, erst nach separatem Release-Go
 
-Dieselbe Sitzung, Rolle `postgres` oder `supabase_admin`, keine Fixture-Datei:
+Dieselbe Sitzung, Rolle `postgres` oder `supabase_admin`. Vorher muss `SELECT official_v3_guard_private.assert_catalog_v1();` bestehen. Frische Production-Vorprüfung bleibt Release 2.
 
-1. `SELECT official_v3_guard_private.assert_catalog_v1();` muss vorher bestehen.
-2. `BEGIN`.
-3. `CREATE TEMP TABLE unsplash_bg1_vorher (katalog jsonb) ON COMMIT DROP;`
-4. `INSERT INTO unsplash_bg1_vorher SELECT official_v3_guard_private.catalog_status_v1();`
-5. `SELECT set_config('jetnity.unsplash_production_install', 'kandidat', true);`
-6. `scripts/db/unsplash-budget-1/vorpruefung.sql`
-7. `scripts/db/unsplash-budget-1/install.sql` (ihr `BEGIN` fällt in die offene Transaktion, sie hat kein `COMMIT`)
-8. `scripts/db/unsplash-budget-production-1/sollstand.sql`
-9. `COMMIT` nur, wenn Schritt 8 ohne Fehler durch ist.
+```sh
+psql -v ON_ERROR_STOP=1 -f scripts/db/unsplash-budget-production-1/anwenden.sql
+```
 
-`nachpruefung.sql` des Development-Pakets nicht in dieser Transaktion ausführen: ihr eigenes `COMMIT` würde vor dem Guard schliessen. Die Bestandsprüfung steckt in `sollstand.sql`.
+`anwenden.sql` enthält kein `COMMIT`. Die Sitzung liest das Ergebnis und führt danach `COMMIT` oder `ROLLBACK` aus. Ein Fehler davor nimmt Budget, Nachfolger und die ersetzten Funktionen zusammen zurück.
 
-Rückbau, nur nach separatem Go: zuerst `rollback.sql` dieses Pakets, danach `scripts/db/unsplash-budget-1/rollback.sql`. Das Guard-Schema bleibt.
+Rückbau, nur nach separatem Go, eine Transaktion:
 
-`erfassung-fixture.sql` ist nur die isolierte PostgreSQL-17-Prüfung. Sie ersetzt die produktive Erfassung nicht und läuft auf keiner gehosteten Datenbank.
+```sh
+psql -v ON_ERROR_STOP=1 -f scripts/db/unsplash-budget-production-1/rollback.sql
+```
 
-Prüfsummen: `checksums.sha256`.
+Zuerst werden die drei gespeicherten V8-Funktionskörper wiederhergestellt, danach nur die bekannten Unsplash-Objekte entfernt. `official_v3_guard_private` bleibt, wenn andere Objekte darin liegen.
+
+## Geschützte Auslieferung
+
+Ein Wechsel von `UNSPLASH_PRODUCTION_ENABLED` oder einer anderen Vercel-Umgebung gilt erst mit einer neuen Auslieferung. Der geschützte Production-Kandidat ist diese Auslieferung ohne Zuweisung der öffentlichen Domain. Erst nach bestandener Abnahme wird dieselbe Auslieferung veröffentlicht. Der Rückfall ist die vorherige Auslieferung oder eine neue Auslieferung mit ausgeschaltetem Schalter. Sichtbar bleibt das neutrale Motiv. Es gibt keine öffentliche Testroute. Preview bleibt Preview.
+
+Prüfsummen: `checksums.sha256`, jede Datei dieses Pakets ausser der Prüfsummendatei selbst.

@@ -13,8 +13,9 @@ import { unsplashLaufzeit, unsplashOrtsfoto, unsplashVorgesehen, type OrtsfotoOp
 // an Unsplash, Schlüssel nur auf dem Server. Die Orte sind die der Reiseideen im Code, nie eine Eingabe.
 //
 // Ohne vorgesehenen Zugang gibt es kein Foto und die Seite zeigt das neutrale Jetnity-Motiv
-// als stillen Rückfall (ohne Abzeichen, ohne ⓘ). In Production wird die Seite trotzdem zur
-// Laufzeit gebaut, damit der Schalter ohne neuen Build gilt. Mit Zugang wartet die Seite höchstens `frist` Millisekunden
+// als stillen Rückfall (ohne Abzeichen, ohne ⓘ). In Production liest die Seite die Umgebung
+// dieser Auslieferung. Ein Wechsel der Vercel-Umgebung gilt erst mit einer neuen Auslieferung.
+// Mit Zugang wartet die Seite höchstens `frist` Millisekunden
 // auf die Fotos: was bis dahin da ist, wird gezeigt, der Rest bleibt das neutrale Motiv. Die Suche läuft weiter und füllt den
 // Zwischenspeicher, sodass der nächste Aufruf das Foto hat. Ein Ausfall von Unsplash macht nie eine Seite leer.
 

@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { PRODUKTIONS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
-import { budgetIstDatenbank } from '@/lib/travel-images/budget'
+import { budgetBindungPasst, budgetIstDatenbank } from '@/lib/travel-images/budget'
 import { providerOpsFlagAn, providerOpsIstProduction } from '@/lib/provider-ops'
 
 // Production-Zielschutz für Unsplash. Kein öffentlicher Weg, kein Schlüssel in der
@@ -98,6 +98,10 @@ export function unsplashProduktionsprobe(umgebung: Umgebung, zugang: string | un
   if (!dienstFuerProjekt(umgebung.SUPABASE_SERVICE_ROLE_KEY, PRODUKTIONS_PROJEKT_REF)) {
     return { bereit: false, grund: 'dienst' }
   }
-  if (!budgetIstDatenbank()) return { bereit: false, grund: 'budget' }
+  if (!budgetIstDatenbank() || !budgetBindungPasst({
+    umgebung: 'production',
+    projekt: PRODUKTIONS_PROJEKT_REF,
+    origin: `https://${PRODUKTIONS_PROJEKT_REF}.supabase.co`,
+  })) return { bereit: false, grund: 'budget' }
   return { bereit: true }
 }

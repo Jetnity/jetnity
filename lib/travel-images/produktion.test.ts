@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, test, type TestContext } from 'node:test'
 
 import { ENTWICKLUNGS_PROJEKT_REF, PRODUKTIONS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
-import { budgetAnschliessen, budgetIstAngeschlossen, type GemeinsamesBudget } from './budget'
+import { budgetAnschliessen, budgetIstAngeschlossen, type BudgetBindung, type GemeinsamesBudget } from './budget'
 import { budgetBereitstellen } from './budget-datenbank'
 import { unsplashProduktionsprobe } from './produktion'
 import { unsplashOrtsfoto, unsplashZuruecksetzen, unsplashZustand, type OrtLesung, type OrtsfotoOptionen } from './unsplash'
@@ -36,6 +36,16 @@ function probeVon(umgebung: Record<string, string | undefined>) {
 const port: GemeinsamesBudget = {
   freigeben: async () => ({ ok: true, kennung: KENNUNG }),
   sendungSchliessen: async () => undefined,
+}
+
+const produktionsbindung: BudgetBindung = {
+  umgebung: 'production',
+  projekt: PRODUKTIONS_PROJEKT_REF,
+  origin: `https://${PRODUKTIONS_PROJEKT_REF}.supabase.co`,
+}
+
+function produktionsport(speicher: GemeinsamesBudget = port): void {
+  budgetAnschliessen(speicher, 'datenbank', produktionsbindung)
 }
 
 function optionen(umgebung: Record<string, string | undefined>): OrtsfotoOptionen {
@@ -76,6 +86,8 @@ test('Probe: fehlender Schalter, falsches Projekt, Preview, Schlüssel, Dienst u
     assert.equal(JSON.stringify(probe).includes('signaturteil'), false, name)
   }
   budgetAnschliessen(port, 'datenbank')
+  assert.deepEqual(probeVon(produktion()), { bereit: false, grund: 'budget' })
+  produktionsport()
   assert.deepEqual(probeVon(produktion()), { bereit: true })
   assert.deepEqual(probeVon(produktion({ UNSPLASH_PRODUCTION_ENABLED: 'true' })), { bereit: true })
   assert.equal(probeVon(produktion()).bereit, true)
@@ -83,7 +95,7 @@ test('Probe: fehlender Schalter, falsches Projekt, Preview, Schlüssel, Dienst u
 
 test('Negative Tore rufen den Anbieter nicht auf und liefern das Motiv', async (t) => {
   const aufrufe = netzMocken(t, () => antwort([treffer()]))
-  budgetAnschliessen(port, 'datenbank')
+  produktionsport()
   for (const umgebung of [
     produktion({ UNSPLASH_PRODUCTION_ENABLED: undefined }),
     produktion({ NEXT_PUBLIC_SUPABASE_URL: 'https://beispiel.invalid' }),
@@ -108,14 +120,14 @@ test('Aktive Sperre und offene Sendung geben keine Freigabe und senden nicht', a
     freigeben: async () => ({ ok: false, retryAfterSec: 60 }),
     sendungSchliessen: async () => undefined,
   }
-  budgetAnschliessen(gesperrt, 'datenbank')
+  produktionsport(gesperrt)
   assert.deepEqual(await unsplashOrtsfoto('geonames:2657928', 'CH', optionen(produktion())), { art: 'nicht-verfuegbar', grund: 'limit' })
   assert.equal(aufrufe.length, 0)
 })
 
 test('Abschaltung nach einer Freigabe kehrt ohne weiteren Aufruf zum Motiv zurück', async (t: TestContext) => {
   const aufrufe = netzMocken(t, () => antwort([treffer()]))
-  budgetAnschliessen(port, 'datenbank')
+  produktionsport()
   const an = await unsplashOrtsfoto('geonames:2657928', 'CH', optionen(produktion()))
   assert.equal(an.art, 'foto', JSON.stringify(an))
   assert.equal(aufrufe.length, 1)

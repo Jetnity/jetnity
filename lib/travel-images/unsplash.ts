@@ -89,9 +89,9 @@ export function unsplashVorgesehen(umgebung: UnsplashUmgebung = process.env): bo
 }
 
 /**
- * Production-Seiten lesen den Schalter bei jeder Anfrage. Sonst bliebe eine statisch
- * gebaute Seite nach dem Ein- oder Ausschalten auf dem alten Motiv, bis ein neuer
- * Build ausgeliefert wird. Preview und Development bleiben bei `unsplashVorgesehen`.
+ * Production-Seiten lesen die Umgebung dieser Auslieferung bei jeder Anfrage.
+ * Ein Wechsel der Vercel-Umgebung gilt erst mit einer neuen Auslieferung.
+ * Preview und Development bleiben bei `unsplashVorgesehen`.
  */
 export function unsplashLaufzeit(umgebung: UnsplashUmgebung = process.env): boolean {
   return providerOpsIstProduction(umgebung.VERCEL_ENV) || unsplashVorgesehen(umgebung)

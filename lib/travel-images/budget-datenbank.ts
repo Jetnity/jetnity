@@ -2,13 +2,16 @@ import 'server-only'
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-import { ENTWICKLUNGS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
+import { ENTWICKLUNGS_PROJEKT_REF, PRODUKTIONS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
 import { supabaseProjektOrigin, unsplashProduktionsTore } from '@/lib/travel-images/produktion'
 import {
   budgetAnschliessen,
+  budgetBindungPasst,
   budgetDatenbankTrennen,
   budgetIstAngeschlossen,
+  budgetIstDatenbank,
   SENDUNGS_KENNUNG,
+  type BudgetBindung,
   type BudgetUrteil,
   type GemeinsamesBudget,
 } from '@/lib/travel-images/budget'
@@ -99,12 +102,17 @@ function budgetAusUmgebung(umgebung: Umgebung, zugang: string | undefined): Geme
   })
 }
 
-function umgebungErlaubt(umgebung: Umgebung, zugang: string | undefined): boolean {
-  if (istDevelopment(umgebung)) {
-    return supabaseProjektOrigin(umgebung.NEXT_PUBLIC_SUPABASE_URL, ENTWICKLUNGS_PROJEKT_REF)
-      && Boolean(umgebung.SUPABASE_SERVICE_ROLE_KEY?.trim())
+/** Der Port gilt nur für genau diese Umgebung und genau dieses Projekt. */
+function bindungFuer(umgebung: Umgebung, zugang: string | undefined): BudgetBindung | null {
+  const url = umgebung.NEXT_PUBLIC_SUPABASE_URL?.trim()
+  if (!url || !umgebung.SUPABASE_SERVICE_ROLE_KEY?.trim()) return null
+  if (istDevelopment(umgebung) && supabaseProjektOrigin(url, ENTWICKLUNGS_PROJEKT_REF)) {
+    return { umgebung: 'development', projekt: ENTWICKLUNGS_PROJEKT_REF, origin: new URL(url).origin }
   }
-  return unsplashProduktionsTore(umgebung, zugang)
+  if (unsplashProduktionsTore(umgebung, zugang) && supabaseProjektOrigin(url, PRODUKTIONS_PROJEKT_REF)) {
+    return { umgebung: 'production', projekt: PRODUKTIONS_PROJEKT_REF, origin: new URL(url).origin }
+  }
+  return null
 }
 
 /**
@@ -112,14 +120,19 @@ function umgebungErlaubt(umgebung: Umgebung, zugang: string | undefined): boolea
  * den Schalter, das Projekt `qscbgcdmivbbnzrcyegn` und einen Dienst-JWT dafür.
  * Preview, `next dev` ohne Development-Umgebung, HTTP, ein fremder Host und ein
  * anderer Port schliessen nichts an. Eine schon angeschlossene Datenbankverbindung
- * wird bei einer ungültigen Umgebung getrennt. Ein Testdoppelgänger bleibt.
+ * wird bei einer ungültigen Umgebung getrennt. Ein Development-Port gilt nicht für
+ * Production und wird ersetzt, sobald die Production-Tore offen sind. Ein
+ * Testdoppelgänger bleibt.
  */
 export function budgetBereitstellen(umgebung: Umgebung, zugang?: string): void {
-  if (!umgebungErlaubt(umgebung, zugang)) {
+  const erwartet = bindungFuer(umgebung, zugang)
+  if (!erwartet) {
     budgetDatenbankTrennen()
     return
   }
+  if (budgetBindungPasst(erwartet)) return
+  if (budgetIstDatenbank()) budgetDatenbankTrennen()
   if (budgetIstAngeschlossen()) return
   const port = budgetAusUmgebung(umgebung, zugang)
-  if (port) budgetAnschliessen(port, 'datenbank')
+  if (port) budgetAnschliessen(port, 'datenbank', erwartet)
 }
