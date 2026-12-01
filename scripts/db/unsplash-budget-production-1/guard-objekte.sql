@@ -14,7 +14,10 @@ CREATE TABLE official_v3_guard_private.bg1_prod_unsplash_budget_v9 (
   vorgaenger_katalog jsonb NOT NULL,
   assert_definition text NOT NULL,
   require_definition text NOT NULL,
-  alarm_definition text NOT NULL
+  alarm_definition text NOT NULL,
+  nachfolger_assert_pin text NOT NULL CHECK (nachfolger_assert_pin ~ '^[a-f0-9]{64}$'),
+  nachfolger_require_pin text NOT NULL CHECK (nachfolger_require_pin ~ '^[a-f0-9]{64}$'),
+  nachfolger_alarm_pin text NOT NULL CHECK (nachfolger_alarm_pin ~ '^[a-f0-9]{64}$')
 );
 ALTER TABLE official_v3_guard_private.bg1_prod_unsplash_budget_v9 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE official_v3_guard_private.bg1_prod_unsplash_budget_v9 FORCE ROW LEVEL SECURITY;
@@ -271,6 +274,10 @@ BEGIN
  OR unsplash.proof_not_before<=stage3_v8.proof_not_before
  OR unsplash.source_digest IS DISTINCT FROM stage3_v8.source_digest
  OR unsplash.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1()
+ OR unsplash.required_generation<=(SELECT generation FROM official_v3_guard_private.state_v1 WHERE singleton)
+ OR unsplash.nachfolger_assert_pin IS DISTINCT FROM (SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid=to_regprocedure('official_v3_guard_private.assert_catalog_v1()'))
+ OR unsplash.nachfolger_require_pin IS DISTINCT FROM (SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid=to_regprocedure('official_v3_guard_private.require_open_v1()'))
+ OR unsplash.nachfolger_alarm_pin IS DISTINCT FROM (SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid=to_regprocedure('public.official_v3_guard_alarm_status_v1()'))
  OR NOT official_v3_guard_private.unsplash_budget_delta_erlaubt_v1(unsplash.vorgaenger_katalog, official_v3_guard_private.catalog_status_v1()) THEN
     RAISE EXCEPTION 'production rolling protected catalog changed' USING ERRCODE='P7905'; END IF;
 END $function$

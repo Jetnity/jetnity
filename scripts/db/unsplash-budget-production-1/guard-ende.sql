@@ -111,20 +111,33 @@ BEGIN
   INSERT INTO official_v3_guard_private.bg1_prod_unsplash_budget_v9 (
     singleton, predecessor_catalog_digest, predecessor_baseline_digest, source_digest,
     required_generation, proof_not_before, catalog, vorgaenger_katalog,
-    assert_definition, require_definition, alarm_definition
+    assert_definition, require_definition, alarm_definition,
+    nachfolger_assert_pin, nachfolger_require_pin, nachfolger_alarm_pin
   ) VALUES (
     true,
     encode(sha256(convert_to(v8.catalog::text, 'UTF8')), 'hex'),
     encode(sha256(convert_to((to_jsonb(v8) || jsonb_build_object(
       'proof_not_before', extract(epoch FROM v8.proof_not_before)))::text, 'UTF8')), 'hex'),
     v8.source_digest,
-    v8.required_generation + 1,
-    GREATEST(clock_timestamp(), v8.proof_not_before + interval '1 microsecond'),
+    (SELECT GREATEST(v8.required_generation, s.generation) + 1
+      FROM official_v3_guard_private.state_v1 s WHERE s.singleton),
+    GREATEST(
+      clock_timestamp(),
+      v8.proof_not_before + interval '1 microsecond',
+      (SELECT s.last_proof_started + interval '1 microsecond'
+        FROM official_v3_guard_private.state_v1 s WHERE s.singleton)
+    ),
     nachher,
     sicherung.katalog,
     sicherung.assert_definition,
     sicherung.require_definition,
-    sicherung.alarm_definition
+    sicherung.alarm_definition,
+    (SELECT encode(sha256(convert_to(p.prosrc, 'UTF8')), 'hex') FROM pg_proc p
+      WHERE p.oid = to_regprocedure('official_v3_guard_private.assert_catalog_v1()')),
+    (SELECT encode(sha256(convert_to(p.prosrc, 'UTF8')), 'hex') FROM pg_proc p
+      WHERE p.oid = to_regprocedure('official_v3_guard_private.require_open_v1()')),
+    (SELECT encode(sha256(convert_to(p.prosrc, 'UTF8')), 'hex') FROM pg_proc p
+      WHERE p.oid = to_regprocedure('public.official_v3_guard_alarm_status_v1()'))
   );
 END
 $unsplash_guard_ende$;

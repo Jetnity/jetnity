@@ -281,6 +281,54 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
     await einstieg.locator('[data-organisieren-suche="unterkunft"]').waitFor({ state: 'hidden' })
     await einstieg.close()
   })
+
+  test('bei 375 px bleibt die erste Zeile nach dem Kategorienwechsel frei und manuelles Scrollen springt nicht zurück', async () => {
+    const page = await browser.newPage({
+      viewport: { width: 375, height: 635 },
+      hasTouch: true,
+      colorScheme: 'light',
+    })
+    page.setDefaultTimeout(20_000)
+    const rahmen = () => page.evaluate(() => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))))
+    }))
+    const tab = (label: string) => page.evaluate((name) => {
+      const knopf = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((el) => (el.textContent ?? '').includes(name))
+      knopf?.click()
+    }, label)
+    try {
+      await page.goto(`${origin}/?ansicht=organisieren`, { waitUntil: 'domcontentloaded' })
+      await page.locator('[data-organisieren-routing]').waitFor()
+      await page.locator('[data-workspace-mode-nav]:visible').first().getByRole('button', { name: 'Organisieren', exact: true }).click()
+      await tab('Unterkunft')
+      await page.locator('[data-organisieren-bestand="unterkunft"]').waitFor()
+      await tab('Flüge')
+      await page.locator('[data-organisieren-bestand="fluege"]').waitFor()
+      await rahmen()
+      const lage = await zeileLage(page, 'fluege')
+      assert.equal(lage.fest, true, `Leiste nicht fest ${JSON.stringify(lage)}`)
+      assert.equal(lage.trifftZeile, true, `erste Zeile nicht frei ${JSON.stringify(lage)}`)
+      assert.ok(lage.rect && lage.rect.bottom <= lage.dock - 7, `Zeile ragt in die Leiste ${JSON.stringify(lage)}`)
+      const unten = await page.evaluate(() => {
+        window.scrollTo({ top: window.scrollY + 160, behavior: 'instant' })
+        return window.scrollY
+      })
+      assert.ok(unten > lage.scrollY + 40, `kein Spielraum nach unten ${unten} von ${lage.scrollY}`)
+      await rahmen()
+      const nachUnten = await page.evaluate(() => window.scrollY)
+      assert.ok(Math.abs(nachUnten - unten) <= 1, `Scroll sprang von ${unten} auf ${nachUnten}`)
+      const oben = await page.evaluate(() => {
+        window.scrollTo({ top: Math.max(0, window.scrollY - 100), behavior: 'instant' })
+        return window.scrollY
+      })
+      assert.ok(oben < nachUnten - 40, `kein Spielraum nach oben ${oben} von ${nachUnten}`)
+      await rahmen()
+      const nachOben = await page.evaluate(() => window.scrollY)
+      assert.ok(Math.abs(nachOben - oben) <= 1, `Scroll sprang von ${oben} auf ${nachOben}`)
+    } finally {
+      await page.close()
+    }
+  })
 })
 
 async function zeileLage(page: Page, kategorie: string) {

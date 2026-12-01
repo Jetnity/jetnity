@@ -45,14 +45,16 @@ function dockOben(): number | null {
 }
 
 /**
- * Misst die laufende Leiste und schiebt nur eine verdeckte erste Zeile frei.
- * Eine spätere Positionsänderung — die Zeile wächst nicht, rückt aber unter die
- * Leiste — löst dieselbe Messung noch einmal aus.
+ * Misst die laufende Leiste und schiebt nur die anfangs verdeckte erste Zeile frei.
+ * Die Korrektur endet nach dem ersten Layout, einschliesslich der zwei folgenden
+ * Frames. Danach bleibt manuelles Scrollen stehen, auch wenn die Zeile dabei
+ * wieder unter die Leiste rutscht.
  */
 export function organisierenZeileBeobachten(tab: string): () => void {
   const gesehen = new Set<Element>()
   let zielScroll = -1
   let rahmen = 0
+  let anfang = true
   const beobachter = new ResizeObserver(() => { freigeben() })
   const andocken = () => {
     const zeile = document.querySelector(`[data-organisieren-bestand="${tab}"] button.org-bestand-zeile`)
@@ -64,6 +66,7 @@ export function organisierenZeileBeobachten(tab: string): () => void {
     }
   }
   const freigeben = () => {
+    if (!anfang) return
     andocken()
     const schriftPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
     const sicht = window.visualViewport
@@ -80,6 +83,7 @@ export function organisierenZeileBeobachten(tab: string): () => void {
     window.scrollTo({ top: zielScroll, behavior: 'instant' })
   }
   const nachScroll = () => {
+    if (!anfang) return
     if (zielScroll >= 0 && Math.abs(window.scrollY - zielScroll) <= 0.5) return
     freigeben()
   }
@@ -92,7 +96,10 @@ export function organisierenZeileBeobachten(tab: string): () => void {
   window.visualViewport?.addEventListener('resize', nachAenderung)
   const rahmen1 = window.requestAnimationFrame(() => {
     freigeben()
-    rahmen = window.requestAnimationFrame(freigeben)
+    rahmen = window.requestAnimationFrame(() => {
+      freigeben()
+      anfang = false
+    })
   })
   return () => {
     beobachter.disconnect()

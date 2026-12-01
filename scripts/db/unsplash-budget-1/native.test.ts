@@ -998,14 +998,34 @@ function v6Funktionen(sql: string): string {
   }).join('\n')
 }
 
-function anwendenText(mitAssert: boolean): string {
-  return produktionspaket('anwenden.sql').split('\n').flatMap((zeile) => {
-    if (zeile.startsWith('\\set')) return []
+const HISTORISCH = [
+  '9edecdaad322ca8beceabac8a7d09962167ad3c7beba655531583a8bc2fdf62e',
+  'ac8612bde7fb4b418ee7df565e388fa52bf2b1db22cf2035393b5854151e5ddc',
+  '2804ccfd293752a9c4a7cb3259e71940d02c5019e89ee987ffd7d37c1da7ac4a',
+  '7bb12b91b5932e772c48e4aa87787e9f7b05badd405035ed78462e9517b3f6de',
+  '667766f5455ff2460f4eb56f04c7a62c84ca9e05',
+  '9cea63adc4f9bfbdc2bac0bb3a7a48da4dbf5aa83db971a3de47ff5c1d01f7ae',
+  '7b9418dfeec3bb21d0c23f8689c8e19c2151a1a4d11901c727980373e30eab9e',
+  'ef4dcbe4d5c17bcdc339ef159a8fe26f352dbc8057943bc035ed3b79340e2a24',
+] as const
+const ASSERT_PIN_V8 = 'e2bfd58ca4c95fe9cfea8415499ee3c60f37fd15a4e203acd63703e1c47826ca'
+
+function sqlOhnePsql(sql: string): string {
+  return sql.split('\n').filter((zeile) => !zeile.startsWith('\\set')).join('\n')
+}
+
+function anwendenText(): string {
+  return sqlOhnePsql(produktionspaket('anwenden.sql')).split('\n').flatMap((zeile) => {
     const ir = /^\\ir (.+)$/.exec(zeile)
     if (!ir) return [zeile]
-    if (!mitAssert && ir[1] === 'guard-assert.sql') return []
     return [readFileSync(join(PRODUKTION, ir[1]), 'utf8')]
   }).join('\n')
+}
+
+function ohneCommit(sql: string): string {
+  const ende = sql.lastIndexOf('\nCOMMIT;')
+  if (ende < 0) throw new Error('COMMIT fehlt')
+  return sql.slice(0, ende)
 }
 
 async function guardKomposition(): Promise<void> {
@@ -1078,9 +1098,14 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
     assert.equal(produktionspaket('rollback.sql').includes(zeile), true, zeile)
     assert.equal(datei('rollback.sql').includes(zeile), true, zeile)
   }
-  assert.match(produktionspaket('guard-objekte.sql'), /9edecdaad322ca8beceabac8a7d09962167ad3c7beba655531583a8bc2fdf62e/)
+  for (const pin of HISTORISCH) assert.match(produktionspaket('guard-objekte.sql'), new RegExp(pin))
+  assert.match(produktionspaket('guard-anfang.sql'), new RegExp(ASSERT_PIN_V8))
   assert.match(produktionspaket('guard-objekte.sql'), /bg1_prod_unsplash_budget_v9/)
-  assert.doesNotMatch(produktionspaket('anwenden.sql'), /^COMMIT\s*;/m)
+  const anwendenDatei = produktionspaket('anwenden.sql')
+  assert.match(anwendenDatei, /^COMMIT;\s*$/m)
+  assert.match(produktionspaket('rollback.sql'), /^COMMIT;\s*$/m)
+  assert.ok(anwendenDatei.indexOf('SELECT official_v3_guard_private.assert_catalog_v1();') < anwendenDatei.indexOf('\\ir'))
+  assert.equal(readdirSync(PRODUKTION).includes('gesund.sql'), false)
 
   await admin.query('BEGIN')
   await admin.query("SELECT set_config('jetnity.unsplash_production_install', 'kandidat', true)")
@@ -1095,15 +1120,76 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
     alarm: await funktionsPin('public.official_v3_guard_alarm_status_v1()'),
   }
   assert.equal(vorher.katalog, 'aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086')
+  assert.equal(vorher.assert, ASSERT_PIN_V8)
   assert.equal(await katalogGleich(), true)
   await assert.rejects(() => admin.query('SELECT official_v3_guard_private.assert_catalog_v1()'), /P7905|protected catalog/)
 
-  await assert.rejects(() => admin.query(anwendenText(true)), /P7905|protected catalog/)
+  await assert.rejects(() => admin.query(anwendenText()), /P7905|protected catalog/)
   await admin.query('ROLLBACK')
   assert.equal(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), vorher.assert)
   assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
+  assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v9')")).rows[0].to_regclass, null)
 
-  await admin.query(anwendenText(false))
+  await admin.query('BEGIN')
+  await admin.query("SELECT set_config('jetnity.unsplash_test_komposition', 'nur-test', true)")
+  await admin.query(readFileSync(join(PAKET, '../unsplash-budget-test-komposition/gesund.sql'), 'utf8'))
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+  await admin.query('COMMIT')
+  const gesund = {
+    assert: await funktionsPin('official_v3_guard_private.assert_catalog_v1()'),
+    require: await funktionsPin('official_v3_guard_private.require_open_v1()'),
+    alarm: await funktionsPin('public.official_v3_guard_alarm_status_v1()'),
+  }
+  assert.notEqual(gesund.assert, ASSERT_PIN_V8)
+  assert.equal(gesund.require, vorher.require)
+  assert.equal(gesund.alarm, vorher.alarm)
+  assert.equal(await katalogGleich(), true)
+  const werte = await admin.query<{
+    provider: string
+    rolling: string
+    admin_provider: string
+    definition: string
+    migration: string
+    wetter: string
+    bg1: string
+    kosten: string
+  }>(`
+    SELECT s.provider_digest AS provider, r.predecessor_provider_digest AS rolling,
+      a.predecessor_provider_digest AS admin_provider, a.definition_digest AS definition,
+      o.migration_blob AS migration, w.candidate_sha256 AS wetter,
+      encode(sha256(convert_to(t.catalog::text, 'UTF8')), 'hex') AS bg1,
+      encode(sha256(convert_to(k.catalog::text, 'UTF8')), 'hex') AS kosten
+    FROM official_v3_guard_private.status_baseline_v1 s
+    CROSS JOIN official_v3_guard_private.rolling_quota_baseline_v1 r
+    CROSS JOIN official_v3_guard_private.admin_runtime_baseline_v1 a
+    CROSS JOIN official_v3_guard_private.saved_offers_baseline_v1 o
+    CROSS JOIN official_v3_guard_private.weather_quota_baseline_v1 w
+    CROSS JOIN official_v3_guard_private.bg1_transient_baseline_v3 t
+    CROSS JOIN official_v3_guard_private.query_cost_baseline_v1 k
+    WHERE s.singleton AND r.singleton AND a.singleton AND o.singleton AND w.singleton AND t.singleton AND k.singleton
+  `)
+  const lokal = werte.rows[0]
+  assert.ok(lokal)
+  const pins = [lokal.provider, lokal.rolling, lokal.admin_provider, lokal.definition, lokal.migration, lokal.wetter, lokal.bg1, lokal.kosten]
+  for (const [index, pin] of HISTORISCH.entries()) {
+    assert.notEqual(pins[index], pin)
+    assert.match(pins[index] ?? '', /^[a-f0-9]{64}$/)
+  }
+  let installer = anwendenText()
+  for (const [index, pin] of HISTORISCH.entries()) installer = installer.replaceAll(pin, pins[index] ?? '')
+  installer = installer.replaceAll(ASSERT_PIN_V8, gesund.assert)
+  assert.equal(installer.split('SELECT official_v3_guard_private.assert_catalog_v1();').length - 1, 2)
+  assert.match(installer, /\nCOMMIT;\s*$/)
+  for (const pin of HISTORISCH) assert.equal(installer.includes(pin), false, pin)
+  assert.equal(installer.includes(ASSERT_PIN_V8), false)
+
+  await assert.rejects(() => admin.query(anwendenText()), /UNSPLASH_BG1_GUARD_ABWEICHUNG/)
+  await admin.query('ROLLBACK')
+  assert.equal(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), gesund.assert)
+  assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
+
+  const offen = ohneCommit(installer)
+  await admin.query(offen)
   await admin.query('GRANT EXECUTE ON FUNCTION public.unsplash_budget_reservieren() TO authenticated')
   await assert.rejects(() => admin.query(`
     DO $fremd$
@@ -1119,31 +1205,40 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   `), /UNSPLASH_BG1_FREMDE_ABWEICHUNG/)
   await admin.query('ROLLBACK')
 
-  await admin.query(anwendenText(false))
+  await admin.query(offen)
   await admin.query('CREATE TABLE unsplash_budget_private.fremd (id integer PRIMARY KEY)')
   await assert.rejects(() => admin.query(produktionspaket('integritaet.sql')), /nachpruefung:/)
   await admin.query('ROLLBACK')
 
-  await admin.query(anwendenText(false))
+  await admin.query(offen)
   await admin.query(`CREATE OR REPLACE FUNCTION public.unsplash_budget_darf_senden()
     RETURNS jsonb LANGUAGE sql AS $manipuliert$ SELECT 'false'::jsonb $manipuliert$`)
   await assert.rejects(() => admin.query(produktionspaket('integritaet.sql')), /nachpruefung:/)
   await admin.query('ROLLBACK')
 
-  await admin.query(anwendenText(false))
+  await admin.query(offen)
   await assert.rejects(() => admin.query('SELECT 1/0'))
   await admin.query('ROLLBACK')
   assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
   assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v9')")).rows[0].to_regclass, null)
 
-  await admin.query(anwendenText(false))
+  await admin.query(`UPDATE official_v3_guard_private.state_v1
+    SET generation = (SELECT required_generation FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 WHERE singleton) + 5
+    WHERE singleton`)
+  await admin.query(installer)
   const zeile = await admin.query<{
     required_generation: string
     vorgaenger: string
     execute_rechte: number
+    erwartet: string
+    zustand: string
+    v8: string
   }>(`
     SELECT n.required_generation::text,
       n.predecessor_catalog_digest AS vorgaenger,
+      (GREATEST(v.required_generation, s.generation) + 1)::text AS erwartet,
+      s.generation::text AS zustand,
+      v.required_generation::text AS v8,
       (SELECT count(*)::int FROM pg_shdepend d
         JOIN pg_proc p ON p.oid = d.objid AND d.classid = 'pg_proc'::regclass
         JOIN pg_namespace ns ON ns.oid = p.pronamespace
@@ -1153,33 +1248,58 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
             'unsplash_budget_reservieren', 'unsplash_budget_freigeben', 'unsplash_budget_sperren',
             'unsplash_budget_darf_senden', 'unsplash_budget_sendung_schliessen')) AS execute_rechte
     FROM official_v3_guard_private.bg1_prod_unsplash_budget_v9 n
-  `)
-  const v8 = await admin.query<{ generation: string, digest: string }>(`
-    SELECT required_generation::text AS generation,
-      encode(sha256(convert_to(catalog::text, 'UTF8')), 'hex') AS digest
-    FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8
+    CROSS JOIN official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v
+    CROSS JOIN official_v3_guard_private.state_v1 s
+    WHERE n.singleton AND v.singleton AND s.singleton
   `)
   assert.equal(zeile.rows[0]?.execute_rechte, 5)
-  assert.equal(zeile.rows[0]?.vorgaenger, v8.rows[0]?.digest)
-  assert.equal(Number(zeile.rows[0]?.required_generation), Number(v8.rows[0]?.generation) + 1)
+  const v8Digest = await admin.query<{ digest: string }>(`
+    SELECT encode(sha256(convert_to(catalog::text, 'UTF8')), 'hex') AS digest
+    FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8
+  `)
+  assert.equal(zeile.rows[0]?.vorgaenger, v8Digest.rows[0]?.digest)
+  assert.ok(Number(zeile.rows[0]?.zustand) > Number(zeile.rows[0]?.v8))
+  assert.equal(zeile.rows[0]?.required_generation, zeile.rows[0]?.erwartet)
+  assert.equal(Number(zeile.rows[0]?.required_generation), Number(zeile.rows[0]?.zustand) + 1)
   assert.equal(await funktionsPin('official_v3_guard_private.catalog_status_v1()'), vorher.katalog)
-  assert.notEqual(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), vorher.assert)
-  assert.match(
-    (await admin.query<{ koerper: string }>(
-      `SELECT prosrc AS koerper FROM pg_proc WHERE oid = to_regprocedure('official_v3_guard_private.assert_catalog_v1()')`,
-    )).rows[0]?.koerper ?? '',
-    /9edecdaad322ca8beceabac8a7d09962167ad3c7beba655531583a8bc2fdf62e/,
+  await assert.rejects(
+    () => admin.query('SELECT official_v3_guard_private.require_open_v1()'),
+    /fresh full proof|P7902/,
   )
-  await admin.query('COMMIT')
+  const koerper = (await admin.query<{ koerper: string }>(
+    `SELECT prosrc AS koerper FROM pg_proc WHERE oid = to_regprocedure('official_v3_guard_private.assert_catalog_v1()')`,
+  )).rows[0]?.koerper ?? ''
+  assert.match(koerper, new RegExp(lokal.provider))
+  assert.equal(koerper.includes(HISTORISCH[0]), false)
+  assert.match(produktionspaket('guard-objekte.sql'), new RegExp(HISTORISCH[0]))
+  const v9Assert = await funktionsPin('official_v3_guard_private.assert_catalog_v1()')
+  assert.notEqual(v9Assert, gesund.assert)
 
-  await admin.query(produktionspaket('rollback.sql'))
-  assert.equal(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), vorher.assert)
-  assert.equal(await funktionsPin('official_v3_guard_private.require_open_v1()'), vorher.require)
-  assert.equal(await funktionsPin('public.official_v3_guard_alarm_status_v1()'), vorher.alarm)
+  await admin.query('BEGIN')
+  await admin.query(`CREATE TABLE official_v3_guard_private.bg1_prod_fremd_v10 (
+    singleton boolean PRIMARY KEY, required_generation bigint NOT NULL)`)
+  await admin.query(`INSERT INTO official_v3_guard_private.bg1_prod_fremd_v10
+    SELECT true, required_generation + 1 FROM official_v3_guard_private.bg1_prod_unsplash_budget_v9`)
+  await assert.rejects(() => admin.query(sqlOhnePsql(produktionspaket('rollback.sql'))), /UNSPLASH_BG1_FREMDER_GUARD/)
+  await admin.query('ROLLBACK')
+  assert.notEqual((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v9')")).rows[0].to_regclass, null)
+  assert.equal(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), v9Assert)
+
+  await admin.query('BEGIN')
+  await admin.query(`CREATE OR REPLACE FUNCTION official_v3_guard_private.assert_catalog_v1()
+    RETURNS void LANGUAGE plpgsql AS $stub$ BEGIN RETURN; END $stub$`)
+  await assert.rejects(() => admin.query(sqlOhnePsql(produktionspaket('rollback.sql'))), /UNSPLASH_BG1_FREMDER_GUARD/)
+  await admin.query('ROLLBACK')
+  assert.equal(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), v9Assert)
+
+  await admin.query(sqlOhnePsql(produktionspaket('rollback.sql')))
+  assert.equal(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), gesund.assert)
+  assert.equal(await funktionsPin('official_v3_guard_private.require_open_v1()'), gesund.require)
+  assert.equal(await funktionsPin('public.official_v3_guard_alarm_status_v1()'), gesund.alarm)
   assert.equal(await funktionsPin('official_v3_guard_private.catalog_status_v1()'), vorher.katalog)
   assert.equal(await katalogGleich(), true)
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
   assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v9')")).rows[0].to_regclass, null)
   assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
   assert.deepEqual((await admin.query('SELECT id FROM public.bestand_marker')).rows, [{ id: 7 }])
-  await assert.rejects(() => admin.query('SELECT official_v3_guard_private.assert_catalog_v1()'), /P7905|protected catalog/)
 })
