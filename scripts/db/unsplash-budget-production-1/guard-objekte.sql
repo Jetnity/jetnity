@@ -274,7 +274,6 @@ BEGIN
  OR unsplash.proof_not_before<=stage3_v8.proof_not_before
  OR unsplash.source_digest IS DISTINCT FROM stage3_v8.source_digest
  OR unsplash.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1()
- OR unsplash.required_generation<=(SELECT generation FROM official_v3_guard_private.state_v1 WHERE singleton)
  OR unsplash.nachfolger_assert_pin IS DISTINCT FROM (SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid=to_regprocedure('official_v3_guard_private.assert_catalog_v1()'))
  OR unsplash.nachfolger_require_pin IS DISTINCT FROM (SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid=to_regprocedure('official_v3_guard_private.require_open_v1()'))
  OR unsplash.nachfolger_alarm_pin IS DISTINCT FROM (SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid=to_regprocedure('public.official_v3_guard_alarm_status_v1()'))

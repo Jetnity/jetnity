@@ -9,6 +9,9 @@ DECLARE
   nachher jsonb;
   regeln text;
   bestand text;
+  verlangt bigint;
+  zustand bigint;
+  geschrieben bigint;
 BEGIN
   IF current_setting('jetnity.unsplash_production_install', true) IS DISTINCT FROM 'kandidat' THEN
     RAISE EXCEPTION 'UNSPLASH_PRODUCTION_INSTALL_FORBIDDEN' USING ERRCODE = 'P7996';
@@ -139,5 +142,18 @@ BEGIN
     (SELECT encode(sha256(convert_to(p.prosrc, 'UTF8')), 'hex') FROM pg_proc p
       WHERE p.oid = to_regprocedure('public.official_v3_guard_alarm_status_v1()'))
   );
+
+  -- Nur die Installation. Die dauerhafte Katalogprüfung vergleicht die
+  -- Generation nicht mit state_v1: ein erreichter Vollnachweis darf den
+  -- Assert nicht ungültig machen. require_open_v1 bleibt die Laufzeitsperre.
+  verlangt := v8.required_generation;
+  SELECT GREATEST(verlangt, s.generation) + 1, s.generation
+    INTO STRICT verlangt, zustand
+    FROM official_v3_guard_private.state_v1 s WHERE s.singleton;
+  SELECT n.required_generation INTO STRICT geschrieben
+    FROM official_v3_guard_private.bg1_prod_unsplash_budget_v9 n WHERE n.singleton;
+  IF geschrieben IS DISTINCT FROM verlangt OR geschrieben <= zustand THEN
+    RAISE EXCEPTION 'UNSPLASH_BG1_INSTALLATIONS_GENERATION' USING ERRCODE = 'P7996';
+  END IF;
 END
 $unsplash_guard_ende$;

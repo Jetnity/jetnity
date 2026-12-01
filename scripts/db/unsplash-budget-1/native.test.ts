@@ -1066,6 +1066,30 @@ async function funktionsPin(signatur: string): Promise<string> {
   return zeile.rows[0]?.pin ?? ''
 }
 
+async function alarmStatus(): Promise<string> {
+  const zeile = await admin.query<{ status: string }>(
+    `SELECT public.official_v3_guard_alarm_status_v1()->>'status' AS status`,
+  )
+  return zeile.rows[0]?.status ?? ''
+}
+
+async function generationsstand(): Promise<{ generation: string; verlangt: string }> {
+  const zeile = await admin.query<{ generation: string; verlangt: string }>(`
+    SELECT s.generation::text, n.required_generation::text AS verlangt
+    FROM official_v3_guard_private.state_v1 s
+    CROSS JOIN official_v3_guard_private.bg1_prod_unsplash_budget_v9 n
+    WHERE s.singleton AND n.singleton
+  `)
+  const stand = zeile.rows[0]
+  if (!stand) throw new Error('Generation fehlt')
+  return stand
+}
+
+async function vollnachweis(): Promise<void> {
+  await admin.query("SELECT set_config('jetnity.unsplash_test_komposition', 'nur-test', false)")
+  await admin.query(readFileSync(join(PAKET, '../unsplash-budget-test-komposition/vollnachweis.sql'), 'utf8'))
+}
+
 async function katalogGleich(): Promise<boolean> {
   const zeile = await admin.query<{ gleich: boolean }>(
     `SELECT NOT (v.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1()) AS gleich
@@ -1106,6 +1130,13 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   assert.match(produktionspaket('rollback.sql'), /^COMMIT;\s*$/m)
   assert.ok(anwendenDatei.indexOf('SELECT official_v3_guard_private.assert_catalog_v1();') < anwendenDatei.indexOf('\\ir'))
   assert.equal(readdirSync(PRODUKTION).includes('gesund.sql'), false)
+  assert.equal(readdirSync(PRODUKTION).includes('vollnachweis.sql'), false)
+  const zustandsVergleich = 'unsplash.required_generation<=(SELECT generation FROM official_v3_guard_private.state_v1 WHERE singleton)'
+  assert.equal(produktionspaket('guard-objekte.sql').includes(zustandsVergleich), false)
+  assert.equal(produktionspaket('guard-aus-v8.mjs').includes(zustandsVergleich), false)
+  assert.match(produktionspaket('guard-objekte.sql'), /unsplash\.required_generation<=stage3_v8\.required_generation/)
+  assert.match(produktionspaket('guard-ende.sql'), /UNSPLASH_BG1_INSTALLATIONS_GENERATION/)
+  assert.match(produktionspaket('guard-ende.sql'), /GREATEST\(verlangt, s\.generation\) \+ 1/)
 
   await admin.query('BEGIN')
   await admin.query("SELECT set_config('jetnity.unsplash_production_install', 'kandidat', true)")
@@ -1262,10 +1293,12 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   assert.equal(zeile.rows[0]?.required_generation, zeile.rows[0]?.erwartet)
   assert.equal(Number(zeile.rows[0]?.required_generation), Number(zeile.rows[0]?.zustand) + 1)
   assert.equal(await funktionsPin('official_v3_guard_private.catalog_status_v1()'), vorher.katalog)
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
   await assert.rejects(
     () => admin.query('SELECT official_v3_guard_private.require_open_v1()'),
     /fresh full proof|P7902/,
   )
+  assert.equal(await alarmStatus(), 'unavailable')
   const koerper = (await admin.query<{ koerper: string }>(
     `SELECT prosrc AS koerper FROM pg_proc WHERE oid = to_regprocedure('official_v3_guard_private.assert_catalog_v1()')`,
   )).rows[0]?.koerper ?? ''
@@ -1274,6 +1307,75 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   assert.match(produktionspaket('guard-objekte.sql'), new RegExp(HISTORISCH[0]))
   const v9Assert = await funktionsPin('official_v3_guard_private.assert_catalog_v1()')
   assert.notEqual(v9Assert, gesund.assert)
+
+  await vollnachweis()
+  const ersterBeweis = await generationsstand()
+  assert.equal(ersterBeweis.generation, ersterBeweis.verlangt)
+  assert.ok(Number(ersterBeweis.generation) > Number(zeile.rows[0]?.zustand))
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+  await admin.query('SELECT official_v3_guard_private.require_open_v1()')
+  assert.equal(await alarmStatus(), 'current')
+
+  await vollnachweis()
+  const zweiterBeweis = await generationsstand()
+  assert.ok(Number(zweiterBeweis.generation) > Number(ersterBeweis.generation))
+  assert.ok(Number(zweiterBeweis.generation) >= Number(zweiterBeweis.verlangt))
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+  await admin.query('SELECT official_v3_guard_private.require_open_v1()')
+  assert.equal(await alarmStatus(), 'current')
+
+  await admin.query('BEGIN')
+  await admin.query(`
+    UPDATE official_v3_guard_private.runs_v1 AS lauf
+      SET generation = nachfolger.required_generation - 1
+      FROM official_v3_guard_private.bg1_prod_unsplash_budget_v9 AS nachfolger
+      JOIN official_v3_guard_private.state_v1 AS zustand ON zustand.singleton
+      WHERE nachfolger.singleton
+        AND lauf.outcome = 'complete'
+        AND lauf.generation = zustand.generation
+        AND lauf.due_at = zustand.last_due
+  `)
+  await admin.query(`
+    UPDATE official_v3_guard_private.state_v1
+      SET generation = (SELECT required_generation - 1
+        FROM official_v3_guard_private.bg1_prod_unsplash_budget_v9 WHERE singleton)
+      WHERE singleton
+  `)
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+  assert.equal(await alarmStatus(), 'unavailable')
+  await assert.rejects(
+    () => admin.query('SELECT official_v3_guard_private.require_open_v1()'),
+    /fresh full proof|P7902/,
+  )
+  await admin.query('ROLLBACK')
+  await admin.query('SELECT official_v3_guard_private.require_open_v1()')
+  assert.equal(await alarmStatus(), 'current')
+
+  await admin.query('BEGIN')
+  await admin.query(`
+    UPDATE official_v3_guard_private.state_v1 AS zustand
+      SET last_proof_started = nachfolger.proof_not_before - interval '1 microsecond'
+      FROM official_v3_guard_private.bg1_prod_unsplash_budget_v9 AS nachfolger
+      WHERE zustand.singleton AND nachfolger.singleton
+  `)
+  await admin.query(`
+    UPDATE official_v3_guard_private.runs_v1 AS lauf
+      SET proof_started_at = zustand.last_proof_started
+      FROM official_v3_guard_private.state_v1 AS zustand
+      WHERE lauf.outcome = 'complete'
+        AND lauf.generation = zustand.generation
+        AND lauf.due_at = zustand.last_due
+  `)
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+  assert.equal(await alarmStatus(), 'unavailable')
+  await assert.rejects(
+    () => admin.query('SELECT official_v3_guard_private.require_open_v1()'),
+    /fresh full proof|P7902/,
+  )
+  await admin.query('ROLLBACK')
+  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+  await admin.query('SELECT official_v3_guard_private.require_open_v1()')
+  assert.equal(await alarmStatus(), 'current')
 
   await admin.query('BEGIN')
   await admin.query(`CREATE TABLE official_v3_guard_private.bg1_prod_fremd_v10 (

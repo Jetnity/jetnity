@@ -1,5 +1,33 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026, 00:31 Zürich — #1329 Katalogprüfung vom Vollnachweis getrennt
+
+Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `a441ed5d29e1ccd01b5ea5639f850a4bde8aa1c5`. R1, R4 und die Installationsmechanik von R3 bleiben. Die Pflicht-CI dieses Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung. N11 und Official Truth sind nicht geändert. Budget-Adapter, die vier Development-SQL-Dateien, Design, Buchung und Preis bleiben.
+
+Die dauerhafte Katalogprüfung verglich `required_generation` mit der laufenden `state_v1.generation`. Sobald der verlangte Vollnachweis diese Generation erreicht, wurde der Assert dadurch ungültig. Diese Bedingung steht nicht mehr in `guard-aus-v8.mjs` und nicht mehr in `guard-objekte.sql`. Die Formel `GREATEST(V8.required_generation, state_v1.generation) + 1` bleibt die Installation und wird in `guard-ende.sql` geprüft, bevor der Abschlussassert läuft. Historische Pins, die Integritätsprüfung und `require_open_v1` bleiben.
+
+Der PostgreSQL-17-Nachweis B26 führt den V9-Lebenszyklus auf der getrennten Testkomposition: Installation mit Abschlussassert, `COMMIT` und Readback; davor ist der Guard geschlossen und der Katalog-Assert besteht; der erste Vollnachweis erreicht `required_generation`, danach bestehen Assert, `require_open_v1` und der Alarm `current`; eine weitere gültige Generation besteht ebenfalls; ein veralteter und ein ungültiger Nachweis bleiben gesperrt, der Katalog-Assert besteht weiter; die bisherigen Negativtests bleiben; der positive Rückbau läuft nach dem erfolgreichen Vollnachweis, und der wiederhergestellte V8-Assert läuft vor `COMMIT`. `vollnachweis.sql` liegt ausserhalb des Production-Pakets. Die Fixture enthält `audit_v1` nicht; eine Schemaänderung würde den Katalog verschieben. Der Nachweis schreibt eine abgeschlossene Generation in die bestehenden Spalten, nachdem `assert_catalog_v1()` bestanden hat.
+
+**Lokal geprüft, 02.12.2026, 00:31 Zürich:** `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17, 23 von 23 grün. `npm run typecheck`, `npm run check:exports` und `npm run build` sind grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` bleibt statisch, `/entdecken` ist dynamisch, weil die Seite Suchparameter und die öffentliche Inspiration liest. Diese Seiten wurden nicht geändert. Keine Anbieteranfrage, Budget bleibt 40.
+
+**Prüfsummen des Production-Pakets:**
+
+```
+d3872e4610a9c35eaf435551600e12d691549380f3895048a732d0b734f61118  README.md
+82dd2f9efaaebbb447047c1222447c346a6c4c4663164085e45b2ec778531476  anwenden.sql
+b623ac0d7bef4da414a4f153d74314a4e720ea73f3383d84580dd1267e22ca68  guard-anfang.sql
+5eded121b3552fdfff233d34c12142153ff703811ac003522ba93189788f78ed  guard-assert.sql
+eb2cfe30d12c091b8aafe4ac7aa024e7671226638a1d4bc7a40bbff5ad699bac  guard-aus-v8.mjs
+33b14e2d95a732455c20aae08559be928ed0f48c2b5b5f6184ec5e13f92995b1  guard-ende.sql
+036cd07ed3dfba2a377aafd393a356da925023f48ac9c3db4e6259ed1f952ca8  guard-objekte.sql
+73347bb8a5fde0de51fdf585baac790052b0e9172e8ad4a94e3266dcdf2698bb  integritaet.sql
+3eb9e3a7802c23e112bb8d483cc78930c8f8d3d11e1edb719f13bb79e4d9aade  rollback.sql
+```
+
+`guard-anfang.sql`, `anwenden.sql`, `guard-assert.sql`, `integritaet.sql` und `rollback.sql` behalten die Prüfsumme des vorigen Heads. Die vier Development-Dateien bleiben bytegleich.
+
+**Nächster Schritt:** Pflicht-CI dieses Heads. Vorher kein Ready, kein Merge, kein Deploy. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
 ## 01.12.2026, 23:39 Zürich — #1329 verbleibende Abnahmelücken, lokal nachgewiesen
 
 Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `36ef6b7e785aea9c7d4ea46eae38ae48051c4288`. Dessen Pflicht-CI bleibt grün und wird durch diesen Commit abgelöst. Die Pflicht-CI des neuen Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten. Budget-Adapter, die vier Development-SQL-Dateien, Design, Buchung und Preis bleiben.

@@ -10,7 +10,7 @@ Maßgeblich ist der Production-Guard V8 aus `scripts/db/official-truth-at-stage3
 
 Der Nachfolger `official_v3_guard_private.bg1_prod_unsplash_budget_v9` ist append-only. `predecessor_catalog_digest`, `predecessor_baseline_digest`, `source_digest`, `required_generation` und `proof_not_before` werden in der Sitzung berechnet. `required_generation` ist `GREATEST(V8, state_v1.generation) + 1`. `proof_not_before` liegt nach dem V8-Zeitpunkt und nach `state_v1.last_proof_started`. Es wird kein Katalogdigest erfunden. `catalog_status_v1()` bleibt der V6-Körper.
 
-`assert_catalog_v1`, `require_open_v1` und der Alarm behalten die historischen Pins und binden den Nachfolger ein. Der Assert verlangt ausserdem, dass `required_generation` über der aktuellen `state_v1.generation` liegt und dass die drei gespeicherten Nachfolger-Pins die gerade installierten Körper sind. Danach verlangt `require_open_v1()` einen frischen Vollnachweis. Erlaubt sind nur die neuen Guard-Objekte und genau fünf `EXECUTE`-Rechte für `service_role`. Schema, drei Tabellen mit `FORCE RLS`, vier Indizes, eine Sequenz, acht Constraints, drei Policies und `ist_dienst()` prüft `guard-ende.sql` und noch einmal `integritaet.sql`.
+`assert_catalog_v1`, `require_open_v1` und der Alarm behalten die historischen Pins und binden den Nachfolger ein. Die dauerhafte Katalogprüfung vergleicht `required_generation` nicht mit der laufenden `state_v1.generation`. Diese Formel prüft nur die Installation in `guard-ende.sql`: die geschriebene Generation muss `GREATEST(V8, state_v1.generation) + 1` sein und damit über der Generation zum Installationszeitpunkt liegen. Ein später erreichter Vollnachweis macht den Katalog-Assert nicht ungültig. `require_open_v1()` und der Alarm bleiben die Laufzeitsperre, bis ein frischer abgeschlossener Vollnachweis die verlangte Generation erreicht. Erlaubt sind nur die neuen Guard-Objekte und genau fünf `EXECUTE`-Rechte für `service_role`. Schema, drei Tabellen mit `FORCE RLS`, vier Indizes, eine Sequenz, acht Constraints, drei Policies und `ist_dienst()` prüft `guard-ende.sql` und noch einmal `integritaet.sql`.
 
 `integritaet.sql` ist `scripts/db/unsplash-budget-1/nachpruefung.sql` ohne die letzte `COMMIT`-Zeile. Die Development-Datei behält ihr `COMMIT` und wird hier nicht aufgerufen.
 
@@ -30,7 +30,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db/unsplash-budget-production-1/rollback.sql
 
 `official_v3_guard_private` bleibt, wenn andere Objekte darin liegen.
 
-Die synthetische Komposition beweist den Abbruch des unveränderten Pakets mit `P7905`. Der positive Übergang mit Assert, `COMMIT`, Readback und Rückbau liegt in `scripts/db/unsplash-budget-test-komposition/` und ist kein Production-Katalog. Dort werden nur installationslokale Digests eingesetzt. Die historischen Pins in diesem Paket bleiben.
+Die synthetische Komposition beweist den Abbruch des unveränderten Pakets mit `P7905`. Der positive Übergang mit Assert, `COMMIT`, Readback, frischem Vollnachweis und Rückbau liegt in `scripts/db/unsplash-budget-test-komposition/` und ist kein Production-Katalog. Dort werden nur installationslokale Digests eingesetzt. `vollnachweis.sql` schreibt eine abgeschlossene Generation in die bestehenden Spalten; die Fixture enthält `audit_v1` nicht, und eine Schemaänderung würde den Katalog verschieben. Die historischen Pins in diesem Paket bleiben.
 
 ## Geschützte Auslieferung
 
