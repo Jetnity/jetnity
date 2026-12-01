@@ -56,7 +56,7 @@ export function unsplashSchluessel(roh: string | undefined): string | null {
  * Die Signatur wird hier nicht geprüft: ohne JWT-Geheimnis gäbe es sonst einen
  * neuen Schlüssel. Ein anon-Schlüssel oder ein fremdes Projekt ist kein Zugang.
  */
-export function dienstFuerProjekt(roh: string | undefined, projekt: string): boolean {
+function dienstFuerProjekt(roh: string | undefined, projekt: string): boolean {
   if (!roh) return false
   const teile = roh.trim().split('.')
   if (teile.length !== 3 || teile.some((teil) => teil.length < 1 || teil.length > 4096 || !/^[A-Za-z0-9_-]+$/.test(teil))) {

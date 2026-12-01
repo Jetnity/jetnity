@@ -1,5 +1,9 @@
 # Jetnity – Active Work Status
 
+## 01.12.2026, 12:16 Zürich — CI von `82cec5f6`, Export und Paketspiegel
+
+Die Pflicht-CI von `82cec5f6` ist rot. Die Repository-Prüfung nennt `dienstFuerProjekt` in `lib/travel-images/produktion.ts` als Export ohne Aufrufer. Die Funktion bleibt, der Export entfällt; sie wird nur innerhalb der Datei benutzt. `npm run check:exports` ist danach grün. Der Job «Hosted V3 — native PostgreSQL 17 (main)» endete mit `curl: (28) SSL connection timeout` beim PGDG-Paketspiegel, bevor ein Test lief. Das ist kein Befund an diesem SQL. Der Folge-Push startet die Pflicht-CI neu. Vorher kein Ready, kein Merge, kein Deploy.
+
 ## 01.12.2026, 11:28 Zürich — #1329 CHANGES REQUIRED, K1–K5
 
 Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `8cbf12609448d40183154d827e1911d2e313b0c1`. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, keine neuen Kosten.
