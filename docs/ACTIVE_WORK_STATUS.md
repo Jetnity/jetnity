@@ -1,5 +1,11 @@
 # Jetnity – Active Work Status
 
+## 01.12.2026, 12:47 Zürich — Pflicht-CI von `9373b629a` grün
+
+Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Der geprüfte Head ist `9373b629a2c61b8fc71222a29cc9e53e2a105ec0`. Alle 13 GitHub-Actions-Jobs sind `success`, darunter Typecheck, Lint & Build, Repository verification und Hosted V3 — native PostgreSQL 17 (main). Der kombinierte Status ist `success`. Vercel meldet «Deployment has completed» um 12:19 Uhr Zürich. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, keine neuen Kosten.
+
+**Nächster Schritt:** unabhängiges Exact-Head-Review durch den Technical Lead. Ready und Merge bleiben dort. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
 ## 01.12.2026, 12:16 Zürich — CI von `82cec5f6`, Export und Paketspiegel
 
 Die Pflicht-CI von `82cec5f6` ist rot. Die Repository-Prüfung nennt `dienstFuerProjekt` in `lib/travel-images/produktion.ts` als Export ohne Aufrufer. Die Funktion bleibt, der Export entfällt; sie wird nur innerhalb der Datei benutzt. `npm run check:exports` ist danach grün. Der Job «Hosted V3 — native PostgreSQL 17 (main)» endete mit `curl: (28) SSL connection timeout` beim PGDG-Paketspiegel, bevor ein Test lief. Das ist kein Befund an diesem SQL. Der Folge-Push startet die Pflicht-CI neu. Vorher kein Ready, kein Merge, kein Deploy.
