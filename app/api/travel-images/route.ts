@@ -1,9 +1,35 @@
-import { cityPhoto } from '@/lib/travel-images/city-photo'
+import { providerOpsRateKennungAus } from '@/lib/provider-ops'
+import type { FotoAntwort } from '@/lib/travel-images/foto'
+import { ortFuerFotoLesen } from '@/lib/travel-images/ort-lesen'
 import { cityPhotoQuery } from '@/lib/travel-images/query'
+import { unsplashOrtsfoto } from '@/lib/travel-images/unsplash'
+
+// Ortsfoto zu einer belegten Orts-Kennung (GeoNames) und ihrem Land.
+//
+// Unsplash ist die einzige Fotoquelle (Preview/Development; Production bleibt hart aus). Gibt es kein passendes Foto
+// oder ist Unsplash nicht erreichbar, antwortet der Weg mit `photo: null`, und die Anzeige zeigt das neutrale
+// Jetnity-Motiv: nie ein anderes Ortsfoto, nie eine Illustration. Der Client sendet nie einen Namen, der gesucht wird:
+// Namen und Land der Suche kommen aus `public.places` zur Kennung. Die Antwort sagt mit `grund`, ob es kein Foto gibt
+// oder ob der Weg gerade nicht verfügbar ist (eine leere Antwort ist kein Fehler).
+
+const LANG = 'public, max-age=3600, s-maxage=86400'
+const KURZ = 'public, max-age=30, s-maxage=60'
+
+function antwort(inhalt: FotoAntwort, cacheControl: string, status = 200): Response {
+  return Response.json(inhalt, { status, headers: { 'Cache-Control': cacheControl } })
+}
 
 export async function GET(request: Request) {
   const params = cityPhotoQuery(new URL(request.url).searchParams)
-  if (!params) return Response.json({ photo: null }, { status: 400 })
-  const photo = await cityPhoto(params.place, params.country)
-  return Response.json({ photo }, { headers: { 'Cache-Control': photo ? 'public, max-age=3600, s-maxage=86400' : 'public, max-age=30, s-maxage=60' } })
+  if (!params) return antwort({ photo: null, grund: 'ungueltig' }, 'no-store', 400)
+
+  const unsplash = await unsplashOrtsfoto(params.place, params.country, {
+    lesen: ortFuerFotoLesen,
+    client: providerOpsRateKennungAus(request.headers),
+  })
+  if (unsplash.art === 'foto') return antwort({ photo: unsplash.foto }, LANG)
+
+  // «aus» (Production, kein Zugang) ist ein dauerhafter Zustand; ein Fehler oder das Limit des Anbieters nicht.
+  const vorlaeufig = unsplash.art === 'nicht-verfuegbar' && unsplash.grund !== 'aus'
+  return antwort({ photo: null, grund: vorlaeufig ? 'nicht-verfuegbar' : 'kein-foto' }, KURZ)
 }

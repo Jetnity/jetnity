@@ -226,8 +226,7 @@
 .org-formtop,
 .org-sectionhead,
 .org-cardactions,
-.org-maphead,
-.org-footer {
+.org-maphead {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -502,8 +501,7 @@
   margin-top: 4px;
 }
 .org-sectionhead small,
-.org-note,
-.org-footer {
+.org-note {
   color: var(--org-muted);
   font-size: 0.75rem;
 }
@@ -528,6 +526,14 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
+.org-stage-huelle {
+  position: relative;
+  min-width: 0;
+}
+.org-stage-huelle > .org-stage {
+  display: block;
+  width: 100%;
+}
 .org-stage {
   position: relative;
   isolation: isolate;
@@ -538,7 +544,8 @@
   height: 168px;
   background: #18392f;
 }
-.org-stage img {
+.org-stage img,
+.org-stage .jet-motiv-fuellen {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -721,17 +728,6 @@
   font-size: 0.75rem;
   margin-top: 12px;
 }
-.org-footer {
-  margin-top: 24px;
-  align-items: flex-start;
-}
-.org-footer > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  text-decoration: underline;
-  white-space: nowrap;
-}
 .org-activityfields {
   grid-template-columns: 1fr 1fr auto;
 }
@@ -745,11 +741,6 @@
 }
 .org-actgrid {
   margin-block: 12px;
-}
-.org-actgrid article > img {
-  height: 156px;
-  width: 100%;
-  object-fit: cover;
 }
 .org-actgrid article > div {
   padding: 14px 16px;
@@ -1046,9 +1037,6 @@
   .org-actgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-  }
-  .org-actgrid article > img {
-    height: 104px;
   }
   .org-actgrid article > div {
     padding: 12px;

@@ -8,20 +8,21 @@
 // Animationsbild gemessen (nicht nur einmal), getrennt für drei echte Bereiche:
 //   - Kopfzeile (`header`),
 //   - Inhalt (`.workspace-content` bzw. `#public-content`),
-//   - Bildnachweis (`[data-bildnachweise]` auf der Startseite, ⓘ-Knopf im Reisekopf),
+//   - Bildnachweis (das ⓘ am Foto: Hero und Karten der Startseite, Karten von «Entdecken», Reisekopf),
 // jeweils:
 //   - Thema-Attribut an html und Shell,
 //   - Hintergrund von Seite und Bereich,
 //   - helle Flächen im Bereich,
 //   - Kontrast jedes sichtbaren Texts gegen den gemischten Grund (Grenze 4,5 : 1 für alle Texte,
-//     ungerundet verglichen). Texte auf Bildgrund (ein Foto oder eine Illustration liegt dahinter, auch als
+//     ungerundet verglichen). Texte auf Bildgrund (ein Unsplash-Foto oder das neutrale Motiv liegt dahinter, auch als
 //     Geschwister) werden in den Bildern nur gezählt, nie als gemessen gewertet. Gemessen werden sie an den Pixeln:
 //       * im Endzustand (nach der Hydration),
 //       * VOR der Hydration (Seitenskripte nicht ausgeliefert, das Dokument steht unhydriert auf dem Schirm), einmal mit
 //         geladenem Bild und einmal im ungünstigen Fall «Bild noch nicht da / nicht ladbar» (alle Bildanfragen werden
 //         mit einem durchsichtigen Pixel beantwortet).
-//     Für jede Seite mit Bildfläche müssen die erwarteten Bildtexte (Illustrationshinweis, Ortsangabe, Bildnachweis-Link)
-//     einzeln gemessen sein; ein gezählter, aber nicht gemessener Bildtext ist FAIL.
+//     Für jede Seite mit Bildfläche müssen die erwarteten Bildtexte (Titel im Hero, Ortsnamen auf den Karten) einzeln
+//     gemessen sein; ein gezählter, aber nicht gemessener Bildtext ist FAIL. Es gibt keine sichtbare Nennungszeile mehr:
+//     die Nennung steht nur im ⓘ (Symbol, gemessen als Scheibe), das geöffnete Feld wird nach der Hydration geprüft.
 //
 // Geltung des Dunkelmodus (explizit, GELTUNG unten; DESIGN_SYSTEM.md 6.27):
 //   - Arbeitsbereich (Reise, Planen, Konto): bei gespeichertem Dunkel muss der Inhalt dunkel sein. Eine helle Fläche ist FAIL.
@@ -35,7 +36,10 @@
 //
 // Zustände des Speichers: dunkel, hell, fehlend, blockiert, alt «green».
 //
-//   node scripts/premium-redesign-a/dunkelstart.mjs --base http://127.0.0.1:3462 \
+// Ausführung gegen den Prüfstand `scripts/unsplash-ortsbilder/` (README dort): Server mit erfundener Unsplash-Antwort, damit
+// Hero, Karten und Reisekopf ein Foto tragen; `images.unsplash.com` wird im Browser auf ein Testbild umgeleitet.
+//
+//   node scripts/premium-redesign-a/dunkelstart.mjs --base http://127.0.0.1:3470 \
 //     --base-webkit https://127.0.0.1:3482 --fixtures /tmp/pra/fixtures \
 //     --out /tmp/pra/shots/nachher --commit <sha>
 //
@@ -45,6 +49,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, webkit } from 'playwright'
 import { GRENZE, kontrastMessen } from './kontrast.mjs'
+import { testbildLaden, unsplashBilderUmleiten, UNSPLASH_BILDER } from './unsplash-bilder.mjs'
 
 function argument(name, standard) {
   const index = process.argv.indexOf(`--${name}`)
@@ -62,6 +67,8 @@ const SCHLUESSEL = 'jetnity:workspace-theme:v1'
 // Durchsichtiges 1x1-PNG: Antwort auf jede Bildanfrage im ungünstigen Fall «Bild noch nicht da».
 const DURCHSICHTIGES_PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=', 'base64')
 const REISE = JSON.parse(readFileSync(join(FIXTURES, 'thailand.json'), 'utf8'))
+/** Testbild hinter `images.unsplash.com`; wird in `main` im Browser gezeichnet. */
+let BILD = null
 
 const ZUSTAENDE = [
   { name: 'dunkel', wert: 'dark', erwartet: 'dark' },
@@ -84,14 +91,16 @@ const GELTUNG = {
 }
 const SEITEN = [
   {
-    name: 'startseite', pfad: () => '/', geltung: 'oeffentlich', bereiche: { kopf: 'header', inhalt: '#public-content, main', nachweis: '[data-bildnachweise]' }, nachweisSymbol: null, nachweisErforderlich: true,
+    name: 'startseite', pfad: () => '/', geltung: 'oeffentlich', bereiche: { kopf: 'header', inhalt: '#public-content, main', nachweis: '.hs-hero [data-bildnachweis]' }, nachweisSymbol: '.hs-hero .bildnachweis-knopf', nachweisErforderlich: true,
     bildflaeche: true,
-    erwartet: [{ text: 'Bali, Indonesien', mindestens: 1 }, { text: 'KI-Illustration', mindestens: 4 }, { text: 'Bildnachweis', mindestens: 1 }],
+    erwartet: [{ text: 'Deine ganze Reise', mindestens: 1 }],
   },
   {
-    name: 'entdecken', pfad: () => '/entdecken', geltung: 'oeffentlich', bereiche: { kopf: 'header', inhalt: '#public-content, main', nachweis: '[data-bildnachweise]' }, nachweisSymbol: null, nachweisErforderlich: true,
+    name: 'entdecken', pfad: () => '/entdecken', geltung: 'oeffentlich', bereiche: { kopf: 'header', inhalt: '#public-content, main', nachweis: 'main [data-bildnachweis]' }, nachweisSymbol: 'main .bildnachweis-knopf', nachweisErforderlich: true,
+    // Der Ortsname steht unter dem Foto auf der Karte, nicht auf dem Bild. Er fällt unter den Kontrast des Inhalts.
+    // Auf dem Foto selbst liegt nur das ⓘ; dafür gilt nachweisSymbol.
     bildflaeche: true,
-    erwartet: [{ text: 'KI-Illustration', mindestens: 3 }],
+    erwartet: [],
   },
   { name: 'reise', pfad: () => `/reisen/${REISE.id}`, geltung: 'arbeitsbereich', bereiche: { kopf: 'header', inhalt: '.workspace-content, main', nachweis: '.reisekopf [data-bildnachweis]' }, nachweisSymbol: '.reisekopf .bildnachweis-knopf', nachweisErforderlich: true, haengtAnReise: true },
   { name: 'planen', pfad: () => '/planen', geltung: 'arbeitsbereich', bereiche: { kopf: 'header', inhalt: '.workspace-content, main', nachweis: null }, nachweisSymbol: null, nachweisErforderlich: false },
@@ -169,7 +178,7 @@ function messschleife({ bereiche, nachweisSymbol, maximal }) {
     if (!wurzel) return { vorhanden: false }
     const stil = getComputedStyle(wurzel)
     const mischung = grundVon(wurzel).grund
-    // Ein Foto oder eine Illustration als Geschwister hinter dem Text zählt wie ein Hintergrundbild: nicht messbar ohne Pixel.
+    // Ein Foto oder das neutrale Motiv als Geschwister hinter dem Text zählt wie ein Hintergrundbild: nicht messbar ohne Pixel.
     const bildRahmen = [...document.images]
       .map((bild) => ({ bild, r: bild.getBoundingClientRect(), s: getComputedStyle(bild) }))
       .filter(({ r, s }) => r.width >= 40 && r.height >= 16 && s.visibility !== 'hidden' && s.display !== 'none')
@@ -346,6 +355,7 @@ async function lauf(browserTyp, browserName, zustand, seite, breite, optionen = 
   })
   await context.addInitScript(speicherVorbereiten, { schluessel: SCHLUESSEL, wert: zustand.wert, reiseSchluessel: REISE.schluessel, reiseRoh: REISE.roh })
   await context.addInitScript(messschleife, { bereiche: seite.bereiche, nachweisSymbol: seite.nachweisSymbol, maximal: 600 })
+  await unsplashBilderUmleiten(context, BILD)
   const meldungen = { konsole: [], seitenfehler: [], hydrationsfehler: [] }
   const page = await context.newPage()
   page.on('console', (nachricht) => {
@@ -408,12 +418,13 @@ async function vorHydrationLauf(browserTyp, browserName, zustand, seite, breite,
     ignoreHTTPSErrors: true,
   })
   await context.addInitScript(speicherVorbereiten, { schluessel: SCHLUESSEL, wert: zustand.wert, reiseSchluessel: REISE.schluessel, reiseRoh: REISE.roh })
+  await unsplashBilderUmleiten(context, BILD)
   const page = await context.newPage()
   // Die Seitenskripte werden nicht ausgeliefert: Das Dokument bleibt dauerhaft unhydriert und das Ladeereignis tritt ein.
   // (Ein bloss angehaltenes Skript hielte das Ladeereignis zurück; dann wartet die Bildaufnahme ewig auf die Schriften.)
   await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) => route.abort('failed'))
   if (!bilder) {
-    await page.route(/\/images\/|\/_next\/image/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: DURCHSICHTIGES_PIXEL }))
+    await page.route(UNSPLASH_BILDER, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: DURCHSICHTIGES_PIXEL }))
   }
   const hydriert = () => page.evaluate(() => Object.keys(document).some((schluessel) => schluessel.startsWith('__reactContainer')) || Object.keys(document.body ?? {}).some((schluessel) => schluessel.startsWith('__react')))
   try {
@@ -606,11 +617,11 @@ function selbstpruefung() {
     hydriertVorher: false,
     hydriertNachher: false,
     bilderGeladen: true,
-    kontrast: { bestanden: true, gemessen: 3, nichtGemessen: 0, kleinster: 12.6, bildgrund: { verfehlt: [], einzelwerte: [{ text: 'KI-Illustration', schlechtester: 12.6 }] } },
+    kontrast: { bestanden: true, gemessen: 3, nichtGemessen: 0, kleinster: 12.6, bildgrund: { verfehlt: [], einzelwerte: [{ text: 'Deine ganze Reise', schlechtester: 12.6 }] } },
     ...aenderung,
   })
   const beide = (aenderung = {}) => ({ geladen: pixelLauf(aenderung), ohneBilder: pixelLauf(aenderung) })
-  const bildSeite = { ...SEITEN.find((eintrag) => eintrag.geltung === 'oeffentlich'), nachweisErforderlich: false, bildflaeche: true, erwartet: [{ text: 'KI-Illustration', mindestens: 1 }] }
+  const bildSeite = { ...SEITEN.find((eintrag) => eintrag.geltung === 'oeffentlich'), nachweisErforderlich: false, bildflaeche: true, erwartet: [{ text: 'Deine ganze Reise', mindestens: 1 }] }
   const ohneMangel = (vorHydration) =>
     auswerten(ZUSTAENDE[0], reihe('rgb(242, 247, 244)', 0, 3), bildSeite, null, undefined, vorHydration).grundlagen.every((grund) => !/Pixel|Messung|Bildtext|Hydration gemessen/.test(grund))
   const dunkel = ZUSTAENDE[0]
@@ -626,9 +637,9 @@ function selbstpruefung() {
     { name: 'helle öffentliche Seite bei gespeichertem Dunkel', soll: true, ist: auswerten(dunkel, reihe('rgb(242, 247, 244)', 0), ohneEndeOeffentlich).grundlagen.length === 0 },
     { name: 'Bildtexte gezählt, vor der Hydration nicht gemessen', soll: false, ist: ohneMangel(null) },
     { name: 'Pixelmessung nur mit geladenem Bild, Fall «Bild fehlt» ohne Messung', soll: false, ist: ohneMangel({ geladen: pixelLauf() }) },
-    { name: 'Pixelmessung mit nicht gemessenen Bildtexten', soll: false, ist: ohneMangel(beide({ kontrast: { bestanden: false, gemessen: 3, nichtGemessen: 2, kleinster: 12.6, bildgrund: { verfehlt: [], einzelwerte: [{ text: 'KI-Illustration', schlechtester: 12.6 }] } } })) },
+    { name: 'Pixelmessung mit nicht gemessenen Bildtexten', soll: false, ist: ohneMangel(beide({ kontrast: { bestanden: false, gemessen: 3, nichtGemessen: 2, kleinster: 12.6, bildgrund: { verfehlt: [], einzelwerte: [{ text: 'Deine ganze Reise', schlechtester: 12.6 }] } } })) },
     { name: 'Pixelmessung ohne den erwarteten Bildtext', soll: false, ist: ohneMangel(beide({ kontrast: { bestanden: true, gemessen: 1, nichtGemessen: 0, kleinster: 9, bildgrund: { verfehlt: [], einzelwerte: [{ text: 'Anderer Text', schlechtester: 9 }] } } })) },
-    { name: 'Pixelmessung mit Bildtext unter 4,5 : 1', soll: false, ist: ohneMangel(beide({ kontrast: { bestanden: false, gemessen: 1, nichtGemessen: 0, kleinster: 3.1, bildgrund: { verfehlt: [{ text: 'KI-Illustration' }], einzelwerte: [{ text: 'KI-Illustration', schlechtester: 3.1 }] } } })) },
+    { name: 'Pixelmessung mit Bildtext unter 4,5 : 1', soll: false, ist: ohneMangel(beide({ kontrast: { bestanden: false, gemessen: 1, nichtGemessen: 0, kleinster: 3.1, bildgrund: { verfehlt: [{ text: 'Deine ganze Reise' }], einzelwerte: [{ text: 'Deine ganze Reise', schlechtester: 3.1 }] } } })) },
     { name: 'Messung an bereits hydrierter Seite', soll: false, ist: ohneMangel(beide({ hydriertVorher: true })) },
     { name: 'vollständige Pixelmessung vor der Hydration', soll: true, ist: ohneMangel(beide()) },
   ]
@@ -644,7 +655,11 @@ async function main() {
     process.exitCode = 1
     return
   }
-  const browserListe = { chromium: await chromium.launch(), webkit: await webkit.launch() }
+  const browserListe = {
+    chromium: await chromium.launch({ executablePath: process.env.CHROME_PFAD ?? '/opt/google/chrome/chrome' }),
+    webkit: await webkit.launch(),
+  }
+  BILD = await testbildLaden(browserListe.chromium)
   const ergebnisse = []
   const negativ = []
   for (const [browserName, browserTyp] of Object.entries(browserListe)) {

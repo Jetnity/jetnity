@@ -21,8 +21,8 @@ import {
   finalHomepageSeitenUrl,
 } from '@/lib/seo/final-homepage'
 import { KANONISCHE_PUBLIC_ORIGIN, kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
-import { STARTSEITENBILD, TEILENBILD } from '@/lib/seo/startseitenbild'
-import { freigegebenerNachweis, KI_URHEBER } from '@/lib/trips/organisieren/bildnachweise'
+import { TEILENBILD } from '@/lib/seo/startseitenbild'
+import { MARKEN_VORSCHAU } from '@/lib/seo/vorschaubild-herkunft'
 
 const hier = dirname(fileURLToPath(import.meta.url))
 
@@ -96,10 +96,11 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
       encodingFormat: 'image/jpeg',
       width: 1200,
       height: 630,
-      caption: STARTSEITENBILD.alt,
-      creditText: KI_URHEBER,
+      caption: TEILENBILD.alt,
+      creditText: MARKEN_VORSCHAU.urheber,
     })
-    assert.match(STARTSEITENBILD.alt, /^KI-Illustration: /)
+    assert.match(TEILENBILD.alt, /kein Foto eines Ortes/)
+    assert.doesNotMatch(TEILENBILD.alt, /KI-Illustration|Bali/)
     assert.equal(roh.includes('vercel.app'), false)
     for (const schluessel of VERBOTENE_SCHLUESSEL) {
       assert.equal(roh.includes(`"${schluessel}"`), false, schluessel)
@@ -174,17 +175,14 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
     assert.match(inspiration, /id="entdecken"/)
   })
 
-  test('Hero-Bild und Vorschaubild existieren mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {
+  test('Der Hero zeigt kein eigenes Bild mehr; die Marken-Linkvorschau existiert mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {
     const seite = quelle('../../app/(public)/page.tsx')
-    assert.match(seite, /STARTSEITENBILD\.pfad/)
+    const hero = quelle('../../components/home/HomeHero.tsx')
+    assert.doesNotMatch(hero, /hero-bali|jetnity-og|\.png|\.jpg/, 'der Hero hat keine eigene Bilddatei: Unsplash-Foto oder neutrales Motiv')
+    assert.match(hero, /Ortsbild/)
     assert.match(seite, /TEILENBILD\.pfad/)
-    assert.ok(freigegebenerNachweis(STARTSEITENBILD.pfad), 'Das Startseitenbild braucht einen Herkunftsnachweis.')
-    assert.ok(freigegebenerNachweis(TEILENBILD.pfad), 'Das Vorschaubild braucht einen Herkunftsnachweis.')
-    const bild = readFileSync(join(hier, '../../public', STARTSEITENBILD.pfad))
-    const echt = bildabmessungen(bild)
-    assert.equal(echt.format, 'png')
-    assert.equal(echt.breite, STARTSEITENBILD.breite, `Breite von ${STARTSEITENBILD.pfad}`)
-    assert.equal(echt.hoehe, STARTSEITENBILD.hoehe, `Höhe von ${STARTSEITENBILD.pfad}`)
+    assert.equal(MARKEN_VORSCHAU.datei, TEILENBILD.pfad, 'Das Vorschaubild braucht einen Herkunftsnachweis.')
+    assert.doesNotMatch(TEILENBILD.pfad, /hero-bali|bali/)
     const teilen = readFileSync(join(hier, '../../public', TEILENBILD.pfad))
     const teilenEcht = bildabmessungen(teilen)
     assert.equal(teilenEcht.format, 'jpeg')

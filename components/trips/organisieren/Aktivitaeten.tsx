@@ -1,7 +1,6 @@
 'use client'
 
 import { cloneElement, isValidElement, useState, type ReactNode } from 'react'
-import Reisefoto from './Reisefoto'
 import { ArrowUpRight, Check } from 'lucide-react'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { etappenZiel } from '@/lib/trips/organisieren/katalog'
@@ -48,7 +47,6 @@ export default function Aktivitaeten({ reise, partner, startId }: { reise: Trip;
           <div className="org-actgrid">
             {ideen.map((a) => (
               <article key={a.name}>
-                <Reisefoto src={a.bild} breite={420} hoehe={190} />
                 <div>
                   <span className="org-pill">{a.thema}</span>
                   <h3>{a.name}</h3>
