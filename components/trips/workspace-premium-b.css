@@ -1,0 +1,389 @@
+/* PR B: Übersicht und Reiseplan. Vorhandene Workspace-Tokens; keine Wirkung
+   auf Kopfzeile, Organisieren, Vorbereitung oder Einreise. */
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] > :is([data-workspace-trip-parts], [data-workspace-preferences]) {
+  grid-column: 1 / -1;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] :is([data-workspace-attention], .workspace-route-overview, .kosten-karte, [data-workspace-trip-parts], [data-workspace-preferences], .workspace-overview-context) {
+  border: 1px solid var(--wn-kante);
+  border-radius: var(--wn-r-card);
+  background: var(--wn-flaeche);
+  color: var(--wn-text);
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] h3 {
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] :is(.workspace-attention-heading, .workspace-route-overview > header, .workspace-trip-parts-kopf) {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--wn-kante);
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-attention-heading {
+  background: var(--wn-flaeche-ruhig);
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-punkt] {
+  padding: 1rem 1.5rem;
+  gap: .875rem;
+  min-height: 44px;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-priority='next'] {
+  border-inline-start: 3px solid var(--wn-aktion);
+  padding-inline-start: calc(1.5rem - 3px);
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-priority='next'] strong {
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-punkt] > span:nth-child(2) > span:first-child {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-gut-zu-wissen] {
+  margin: 0;
+  border-top: 1px solid var(--wn-kante);
+  padding: .375rem 1.5rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-gut-zu-wissen] > ul {
+  margin-inline: -1.5rem;
+  margin-bottom: -.375rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview > header {
+  align-items: flex-start;
+  gap: .5rem 1rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview > header button {
+  gap: .375rem;
+  padding-block: .5rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview ol {
+  padding: .375rem 0;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li {
+  position: relative;
+  border: 0;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(1.5rem + 1rem - 1px);
+  top: 3rem;
+  bottom: -1rem;
+  width: 2px;
+  background: var(--wn-kante);
+  pointer-events: none;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li > button {
+  padding: 1rem 1.5rem;
+  align-items: flex-start;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-marker {
+  position: relative;
+  z-index: 1;
+  background: var(--wn-flaeche-ruhig);
+  color: var(--wn-text);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-copy strong {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-copy small {
+  margin-top: .25rem;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-stay {
+  gap: .375rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .kosten-summen {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .kosten-summe > .text-title {
+  margin-top: .25rem;
+  font-size: 1.75rem;
+  line-height: 1.3;
+  letter-spacing: -.035em;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-overview-context {
+  gap: 0;
+  overflow: hidden;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-overview-context > section {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 1.25rem 1.5rem;
+  background: transparent;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-overview-context > section + section {
+  border-top: 1px solid var(--wn-kante);
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-workspace-trip-parts] > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-workspace-trip-parts] li button {
+  align-items: flex-start;
+  padding: 1.25rem;
+  min-height: 44px;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-workspace-trip-parts] li button > span:first-child {
+  width: 2rem;
+  height: 2rem;
+  border-radius: .625rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-workspace-preferences] {
+  padding: 1.25rem 1.5rem;
+  gap: 1rem;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-workspace-preferences] > section {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-workspace-preferences] p {
+  max-width: 65ch;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-workspace-preferences] section > p:first-child {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] :is(button, summary, a):focus-visible {
+  outline: 3px solid var(--wn-fokus);
+  outline-offset: -3px;
+}
+@media (max-width: 40rem) {
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] {
+    gap: 1rem;
+  }
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] :is(.workspace-attention-heading, .workspace-route-overview > header, .workspace-trip-parts-kopf, [data-workspace-preferences], .workspace-overview-context > section) {
+    padding: 1rem;
+  }
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] :is([data-attention-punkt], .workspace-route-overview li > button) {
+    padding: 1rem;
+  }
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-priority='next'] {
+    padding-inline-start: calc(1rem - 3px);
+  }
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-gut-zu-wissen] {
+    padding-inline: 1rem;
+  }
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-gut-zu-wissen] > ul {
+    margin-inline: -1rem;
+  }
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li:not(:last-child)::after {
+    inset-inline-start: calc(2rem - 1px);
+  }
+}
+
+/* Die verfügbare Fläche in rem entscheidet: auch bei 200 % Schrift wechseln
+   Liste und Karte in die bereits vorhandene umschaltbare Einspaltenansicht. */
+.et-atlas[data-workspace-plan-layout='premium-b'] {
+  container: reiseplan-b / inline-size;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-board {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: .75rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-panel {
+  container: etappenpanel-b / inline-size;
+  padding: clamp(1rem, 1.6vw, 1.5rem);
+  border-radius: var(--wn-r-panel);
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-map {
+  border-radius: var(--wn-r-panel);
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-row {
+  gap: .75rem;
+  padding-bottom: 1.125rem;
+  border-bottom: 1px solid var(--wn-kante);
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-row h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-row p {
+  margin-top: .375rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-stage-zeile {
+  container: etappenzeile-b / inline-size;
+  --et-thumb-b: 4.5rem;
+  --et-thumb-h: 4.5rem;
+  --et-thumb-links: calc(28px + .7rem + 1px + .5rem);
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-stage {
+  padding-block: .375rem;
+  gap: .7rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-stage-surface {
+  padding: .5rem;
+  gap: .75rem;
+  border-radius: 1rem;
+  background: var(--wn-flaeche);
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-stage:hover .et-stage-surface {
+  background: var(--wn-flaeche-ruhig);
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-stage .et-thumb {
+  width: var(--et-thumb-b);
+  height: var(--et-thumb-h);
+  flex-basis: var(--et-thumb-b);
+  flex-shrink: 0;
+  border-radius: .625rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-tiletext b {
+  font-size: 1.125rem;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-tile-date {
+  margin-top: .25rem;
+  font-size: .8125rem;
+  color: var(--wn-text);
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-tile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .125rem .625rem;
+  margin-top: .375rem;
+  font-size: .75rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-stage-surface > svg {
+  flex-shrink: 0;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-leg {
+  min-height: 44px;
+  padding-block: .375rem;
+  padding-inline-start: calc(28px + .7rem);
+  font-size: .8125rem;
+  line-height: 1.5;
+  gap: .5rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-leg > svg {
+  flex-shrink: 0;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-leg > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-leg:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-detail-title > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-quick {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .5rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-quick button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-quick svg {
+  flex-shrink: 0;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] :is(.et-angebote button, .et-secondary) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-angebote button svg {
+  flex-shrink: 0;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] [data-preis] {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] summary {
+  overflow-wrap: anywhere;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-days {
+  gap: .5rem;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-days button {
+  min-width: 4.5rem;
+  padding: .5rem .75rem;
+  border-radius: .75rem;
+  border-color: var(--wn-feld-kante);
+  text-align: center;
+}
+.et-atlas[data-workspace-plan-layout='premium-b'] .et-days button[aria-pressed='true'] {
+  border-color: var(--wn-aktion);
+}
+@container reiseplan-b (min-width: 58rem) {
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-stage-zeile {
+    --et-thumb-b: 6rem;
+    --et-thumb-h: 5.5rem;
+  }
+}
+@container reiseplan-b (max-width: 52rem) {
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-mobile-tabs {
+    display: flex;
+    padding: .25rem;
+    border: 1px solid var(--wn-kante);
+    border-radius: .8125rem;
+    margin-top: .7rem;
+    background: var(--wn-flaeche);
+  }
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-mobile-tabs button {
+    justify-content: center;
+    min-height: 44px;
+    gap: .5rem;
+    border-radius: .625rem;
+    flex: 1;
+    font-weight: 650;
+  }
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .et-atlas[data-workspace-plan-layout='premium-b'] .mode-plan > .et-map-wrap,
+  .et-atlas[data-workspace-plan-layout='premium-b'] .mode-karte > .et-panel {
+    display: none;
+  }
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-map-wrap {
+    position: relative;
+    top: auto;
+  }
+}
+@container etappenzeile-b (max-width: 18em) {
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-stage-surface {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-stage .et-thumb {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 5rem;
+  }
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-knopf {
+    left: auto;
+    right: calc(.5rem - 4px);
+    top: calc(.875rem + 1px - 4px);
+  }
+}
+@container etappenpanel-b (max-width: 18em) {
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-detail-title {
+    flex-wrap: wrap;
+    padding-inline-end: 0;
+  }
+  .et-atlas[data-workspace-plan-layout='premium-b'] .et-detail-title > div {
+    flex-basis: 100%;
+  }
+}

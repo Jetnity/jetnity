@@ -218,6 +218,7 @@ function AttentionZeile({
           type="button"
           data-attention-punkt={punkt.id}
           data-attention-lage={punkt.lage}
+          data-attention-priority={zielZeigen && zuerst ? 'next' : undefined}
           onClick={() => onAktion(punkt.aktion!)}
           className="flex min-h-11 w-full min-w-0 max-w-full flex-wrap items-center gap-3 bg-white px-3 py-3 text-left hover:bg-surface-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-600/15"
         >

@@ -1,5 +1,9 @@
 # Jetnity – Handoff und nächste Schritte
 
+## 02.12.2026 — Workspace Premium Redesign B; Release 2 HOLD
+
+PO-Go für Übersicht und Reiseplan auf `feat/workspace-premium-redesign-b`, Basis `0d0bf409`. Main-CI vor der Branchanlage live grün bestätigt. ChatGPT ist alleiniger Writer, kein Cursor; #1332 bleibt unberührt. [Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_B_TASK_2026-12-02.md) und [Umsetzung, Prüfgrenzen und Preview-Handoff](docs/WORKSPACE_PREMIUM_REDESIGN_B_HANDOFF_2026-12-02.md). Nur die bestehende kostenlose Preview; deren branchgebundene Dev-Variablen werden ausschliesslich über Work vorbereitet. Dieser datierte Vorveröffentlichungsstand ist kein CI-, TL- oder Work-PASS: tatsächlichen PR-Head und spätere Gates auf GitHub lesen. Kein Merge ohne alle drei Gates; Production bleibt Release 2 HOLD. Keine Kosten, keine Überwachung.
+
 ## 22.11.2026 — Main-CI zuerst; danach Merge-Reihenfolge #1240 und #1272
 
 Der rote Main-Lauf nach #1274 wird ausschliesslich im isolierten Atomic-Claim-Test repariert: echte BG1-Taktpflege zwischen vollständigen Rollback-Fällen. [Ursache, realer Slotwechsel und offene PR-/Main-Gates](docs/JETNITY_MAIN_CI_ATOMIC_CADENCE_RECOVERY_2026-11-22.md). Nach dem notwendigen CI-Fix hier kein weiterer Merge, bis sowohl #1240 als auch #1272 gemergt sind. Profile-Cron pausiert vor Hosted-SQL/PR; AT/Official Truth bleibt bei Hauptplan 97. Keine Production-, Login-, 2FA- oder Passkey-Änderung.

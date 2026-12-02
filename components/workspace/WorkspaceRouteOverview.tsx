@@ -28,9 +28,9 @@ export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRout
           : <ol>{chronologie.laeufe.map((lauf) => {
             const stand = unterkunft(lauf)
             return (
-              <li key={lauf.schluessel}>
+              <li key={lauf.schluessel} data-route-run={lauf.schluessel}>
                 <button type="button" onClick={() => onRoute(lauf.tage[0].id)}>
-                  <span className="workspace-route-marker"><MapPin aria-hidden="true" /></span>
+                  <span className="workspace-route-marker" aria-hidden="true"><MapPin /></span>
                   <span className="workspace-route-copy"><strong>{!lauf.istNutzerziel && lauf.tage.length === 1 && lauf.tage[0].title ? lauf.tage[0].title : lauf.name}</strong>
                     <small>{etappenZeitraumAnzeigen(lauf.tage[0].dayDate, lauf.tage.at(-1)?.dayDate) ?? 'Datum noch offen'}</small>
                     {laufUntertitel(lauf) ? <small>{laufUntertitel(lauf)}</small> : null}

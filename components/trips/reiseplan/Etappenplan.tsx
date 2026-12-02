@@ -15,13 +15,17 @@ import {
   NotebookPen,
   Ticket,
   BusFront,
+  TrainFront,
+  Ship,
+  ArrowRightLeft,
 } from 'lucide-react'
 import type { Trip, TripItemKind, TripSource } from '@/types/trips'
 import { landName } from '@/lib/country/darstellung'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { StadtbildMiniatur, StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
-import { mobilitaetsAbdeckung } from '@/lib/mobility/kanten'
+import { mobilitaetsAbdeckung, type Bewegungskante } from '@/lib/mobility/kanten'
+import { MOBILITY_MODE_BEZEICHNUNG } from '@/lib/mobility/domain'
 import { ART_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
 import type { RouteZeile } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
 import Etappenkarte from './Etappenkarte'
@@ -63,6 +67,18 @@ function date(value: string | null) {
   if (!value) return ''
   const day = new Date(value + 'T12:00:00Z')
   return Number.isFinite(day.getTime()) ? shortDate.format(day) : ''
+}
+
+/** Nur die bereits eindeutig zugeordnete Verbindung bestimmt Symbol und Bezeichnung. */
+function verbindungsDarstellung(kante: Bewegungskante | undefined) {
+  if (!kante || kante.status === 'unknown') return { Symbol: Route, text: 'Verbindung' }
+  const modus = kante.mobilityItem?.mobilityMode
+  if (modus) {
+    const symbole = { rail: TrainFront, bus: BusFront, ferry: Ship, transfer: ArrowRightLeft }
+    return { Symbol: symbole[modus], text: MOBILITY_MODE_BEZEICHNUNG[modus] }
+  }
+  if (kante.flightItem) return { Symbol: Plane, text: 'Flug' }
+  return { Symbol: Route, text: 'Verbindung' }
 }
 export default function Etappenplan({
   reise,
@@ -108,6 +124,8 @@ export default function Etappenplan({
   const legs = mobilitaetsAbdeckung(reise, reise.ohneTag).kanten
   const outbound = legs.find((l) => l.art === 'outbound')
   const inbound = legs.find((l) => l.art === 'return')
+  const hinreise = verbindungsDarstellung(outbound)
+  const rueckreise = verbindungsDarstellung(inbound)
   const stageRow = (id: string) => stages.find((s) => s.id === id)
   function choose(id: string, dayId?: string) {
     setStoppForm(false)
@@ -159,7 +177,7 @@ export default function Etappenplan({
           onClick={() => choose(id, dayIds[0])}
         >
           <span className={'et-number' + (stage ? '' : ' transit')}>
-            {stage ? index + 1 : <Plane size={15} />}
+            {stage ? index + 1 : <MapPin size={15} aria-hidden="true" />}
           </span>
           <span className="et-stage-surface">
             {stage && (
@@ -167,9 +185,10 @@ export default function Etappenplan({
             )}
             <span className="et-tiletext">
               <b>{title}</b>
-              <small>{range || (entryDays.length ? entryDays.length + ' Tage' : 'Zeitraum offen')}</small>
-              <small>
-                {entries === 0 ? 'Noch keine Einträge' : entries + (entries === 1 ? ' Eintrag' : ' Einträge')}
+              <small className="et-tile-date">{range || 'Zeitraum offen'}</small>
+              <small className="et-tile-meta">
+                <span>{entryDays.length ? entryDays.length + (entryDays.length === 1 ? ' Reisetag' : ' Reisetage') : 'Tage noch offen'}</span>
+                <span>{entries === 0 ? 'Noch keine Einträge' : entries + (entries === 1 ? ' Eintrag' : ' Einträge')}</span>
               </small>
             </span>
             <ChevronRight size={18} />
@@ -180,7 +199,7 @@ export default function Etappenplan({
     )
   }
   return (
-    <div className="et-atlas" data-trip-atlas>
+    <div className="et-atlas" data-trip-atlas data-workspace-plan-layout="premium-b">
       <div className="et-mobile-tabs">
         <button type="button" aria-pressed={ansicht === 'plan'} onClick={() => setAnsicht('plan')}>
           <ListTree size={17} /> Reiseplan
@@ -359,7 +378,7 @@ export default function Etappenplan({
               <div className="et-stages" data-u1c-route>
                 {outbound && (
                   <div className="et-end">
-                    <Plane size={15} />
+                    <MapPin size={15} aria-hidden="true" />
                     <span>
                       <b>{outbound.originName}</b> Abreise{reise.startDate && ' · ' + date(reise.startDate)}
                     </span>
@@ -367,11 +386,16 @@ export default function Etappenplan({
                 )}
                 {outbound && (
                   <div className="et-leg et-journey">
-                    <Plane size={13} /> Hinreise · {outbound.originName} → {outbound.destinationName}
+                    <hinreise.Symbol size={15} aria-hidden="true" />
+                    <span>Hinreise · {hinreise.text} · {outbound.originName} → {outbound.destinationName}</span>
                   </div>
                 )}
-                {route.map((r) =>
-                  r.art === 'kante' ? (
+                {route.map((r) => {
+                  if (r.art !== 'kante') return (
+                    <Fragment key={r.schluessel}>{stageTile(r.stageId || '', r.tagIds, r.name)}</Fragment>
+                  )
+                  const verbindung = verbindungsDarstellung(r.mehrdeutig ? undefined : legs.find((kante) => kante.id === r.kanteId))
+                  return (
                     <button
                       key={r.occurrenceKey}
                       type="button"
@@ -383,14 +407,12 @@ export default function Etappenplan({
                       disabled={!r.waehlbar || !onEdge}
                       onClick={() => onEdge?.(r.kanteId, r.rueckTagId)}
                     >
-                      <Route size={15} />
-                      <span>Verbindung · {r.titel}{r.mehrdeutig && ' · Abschnitt mehrfach vorhanden'}</span>
+                      <verbindung.Symbol size={15} aria-hidden="true" />
+                      <span>{verbindung.text} · {r.titel}{r.mehrdeutig && ' · Abschnitt mehrfach vorhanden'}</span>
                       <ChevronRight size={14} />
                     </button>
-                  ) : (
-                    <Fragment key={r.schluessel}>{stageTile(r.stageId || '', r.tagIds, r.name)}</Fragment>
-                  ),
-                )}
+                  )
+                })}
                 {stages
                   .filter((s) => !route.some((r) => r.art === 'lauf' && r.stageId === s.id))
                   .map((s) => (
@@ -404,7 +426,8 @@ export default function Etappenplan({
                   ))}
                 {inbound && (
                   <div className="et-leg et-journey">
-                    <Plane size={13} /> Rückreise · {inbound.originName} → {inbound.destinationName}
+                    <rueckreise.Symbol size={15} aria-hidden="true" />
+                    <span>Rückreise · {rueckreise.text} · {inbound.originName} → {inbound.destinationName}</span>
                   </div>
                 )}
                 {inbound && (

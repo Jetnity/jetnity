@@ -165,7 +165,7 @@ export default function TripWorkspaceUebersicht({
 
       {bild ? <TripWorkspaceKosten bild={bild} onItem={onItem} /> : null}
 
-      <div className={workspace ? 'grid min-w-0 content-start gap-3 xl:gap-5' : 'contents'}>
+      <div className={workspace ? 'workspace-overview-context grid min-w-0 content-start gap-3 xl:gap-5' : 'contents'}>
         {einreiseZeilen.length > 0 ? <EinreiseUebersichtZeilen zeilen={einreiseZeilen} onOeffnen={onEinreise} /> : null}
         <TripWorkspaceDestinationEssentials essentials={destinationEssentials} einreiseZeile={einreiseZeilen.length > 0} />
       </div>
@@ -173,7 +173,7 @@ export default function TripWorkspaceUebersicht({
       <section aria-label="Bereiche dieser Reise" data-workspace-trip-parts className={cn('min-w-0 overflow-hidden rounded-[24px] border border-line-200 bg-white', workspace && 'xl:col-span-2')}>
         {workspace ? (
           <header className="workspace-trip-parts-kopf">
-            <h3>Was schon organisiert ist</h3>
+            <h3>Dein Planungsstand</h3>
             <p>{uebersicht.fortschrittText} · {uebersicht.planText}</p>
           </header>
         ) : (
@@ -244,7 +244,8 @@ export default function TripWorkspaceUebersicht({
       ) : null}
 
       {workspacePraeferenzHatInhalt(praeferenzen) ? (
-        <div className={cn('grid gap-3', workspace && 'xl:col-span-2')}>
+        <div data-workspace-preferences={workspace ? '' : undefined} className={cn('grid gap-3', workspace && 'xl:col-span-2')}>
+          {workspace ? <h3>Deine Wünsche</h3> : null}
           {praeferenzen.reisewunsch ? (
             <section className="rounded-2xl border border-line-100 bg-surface-0 px-4 py-3">
               <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-600">
