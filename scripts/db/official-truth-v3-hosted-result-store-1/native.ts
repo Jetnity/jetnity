@@ -1855,38 +1855,52 @@ async function createHarness(lifetime:OwnedTestLifetime,common:Common,fixture:Vi
       :['coverage','projection','projection_current','projection_batch'].includes(operation)?'reader':'writer')
     const probed=expiryProbe.on&&(operation==='publication'||operation==='publication_confirm'||operation==='projection')
     const boundaries:N11ExpiryBoundary[]=[]
-    const callsAt=hrs.evidence.calls.length,sqlAt=hrs.evidence.sqlCodes.length,abortedAt=hrs.evidence.aborted
-    const wallBefore=Date.now()
-    const signed=(ms:number|null,wall:number)=>ms===null||!Number.isFinite(ms)?null:Math.round(ms-wall)
-    const sourceMs=sourceCap?Date.parse(sourceCap):null,projectionMs=projectionCap?Date.parse(projectionCap):null
-    const approvalMs=methodHead.approvalUntil?Date.parse(methodHead.approvalUntil):null
-    const bindingMs=Date.parse(fixture.binding.activeUntilExclusive),notAfterMs=Date.parse(notAfter)
-    const capCandidates:[string,number|null][]=[
-      ['read_budget',Date.parse(at.now)+milliseconds],['binding',bindingMs],['approval',approvalMs],
-      ['source',sourceMs],['projection',projectionMs],['override',override.notAfter?Date.parse(override.notAfter):null]]
-    const finiteCaps=capCandidates.filter((entry):entry is [string,number]=>typeof entry[1]==='number'&&Number.isFinite(entry[1]))
-    const capMs=finiteCaps.reduce((min,entry)=>Math.min(min,entry[1]),Infinity)
-    const sourceRemainingBeforeMs=signed(sourceMs,wallBefore),projectionRemainingBeforeMs=signed(projectionMs,wallBefore)
-    const notAfterRemainingBeforeMs=Math.round(notAfterMs-wallBefore),bindingRemainingBeforeMs=Math.round(bindingMs-wallBefore)
-    const approvalRemainingBeforeMs=signed(approvalMs,wallBefore)
-    if(probed)hrs.armBoundaryLog(boundaries)
+    const callsAt=probed?hrs.evidence.calls.length:0,sqlAt=probed?hrs.evidence.sqlCodes.length:0,abortedAt=probed?hrs.evidence.aborted:0
+    let expiryBefore:{
+      publicRead:boolean;readBudgetMs:number;winningCaps:string[];notAfterRemainingBeforeMs:number
+      sourceRemainingBeforeMs:number|null;projectionRemainingBeforeMs:number|null;bindingRemainingBeforeMs:number
+      approvalRemainingBeforeMs:number|null;sourceMs:number|null;notAfterMs:number
+    }|null=null
+    if(probed){
+      hrs.armBoundaryLog(boundaries)
+      const wallBefore=Date.now()
+      const signed=(ms:number|null,wall:number)=>ms===null||!Number.isFinite(ms)?null:Math.round(ms-wall)
+      const sourceMs=sourceCap?Date.parse(sourceCap):null,projectionMs=projectionCap?Date.parse(projectionCap):null
+      const approvalMs=methodHead.approvalUntil?Date.parse(methodHead.approvalUntil):null
+      const bindingMs=Date.parse(fixture.binding.activeUntilExclusive),notAfterMs=Date.parse(notAfter)
+      const capCandidates:[string,number|null][]=[
+        ['read_budget',Date.parse(at.now)+milliseconds],['binding',bindingMs],['approval',approvalMs],
+        ['source',sourceMs],['projection',projectionMs],['override',override.notAfter?Date.parse(override.notAfter):null]]
+      const finiteCaps=capCandidates.filter((entry):entry is [string,number]=>typeof entry[1]==='number'&&Number.isFinite(entry[1]))
+      const capMs=finiteCaps.reduce((min,entry)=>Math.min(min,entry[1]),Infinity)
+      expiryBefore={publicRead,readBudgetMs:milliseconds,winningCaps:finiteCaps.filter(entry=>entry[1]===capMs).map(entry=>entry[0]),
+        notAfterRemainingBeforeMs:Math.round(notAfterMs-wallBefore),sourceRemainingBeforeMs:signed(sourceMs,wallBefore),
+        projectionRemainingBeforeMs:signed(projectionMs,wallBefore),bindingRemainingBeforeMs:Math.round(bindingMs-wallBefore),
+        approvalRemainingBeforeMs:signed(approvalMs,wallBefore),sourceMs,notAfterMs}
+    }
     const rawStarted=performance.now()
     let result:Awaited<ReturnType<Hrs1TerminalExecutor['executeFixed']>>
     try{result=await hrs[kind].executeFixed(request,signal)}
     finally{if(probed)hrs.armBoundaryLog(null)}
-    const parsed=result.status==='acknowledged'?readHrs1Reply(result.rows):null
-    const reply:Hrs1Reply=parsed??{status:result.status==='acknowledged'||result.status==='blocked_remote_unknown'?'unconfirmed':result.status}
+    const reply:Hrs1Reply=result.status==='acknowledged'?readHrs1Reply(result.rows)??{status:'unconfirmed'}
+      :{status:result.status==='blocked_remote_unknown'?'unconfirmed':result.status}
     completedRawCalls.push(Object.freeze({operation,status:reply.status,awaitMilliseconds:performance.now()-rawStarted}))
     if(completedRawCalls.length>8)completedRawCalls.shift()
-    if(probed){
+    if(probed&&expiryBefore){
+      const parsed=result.status==='acknowledged'?readHrs1Reply(result.rows):null
       const call=hrs.evidence.calls.length>callsAt?hrs.evidence.calls[hrs.evidence.calls.length-1]:undefined
       const matched=call&&call.operation===operation?call:undefined
+      const signed=(ms:number|null,wall:number)=>ms===null||!Number.isFinite(ms)?null:Math.round(ms-wall)
       expiryProbe.samples.push(Object.freeze({
-        operation,executorStatus:result.status,sqlStatus:parsed?.status??null,replyStatus:reply.status,publicRead,
-        readBudgetMs:milliseconds,winningCaps:finiteCaps.filter(entry=>entry[1]===capMs).map(entry=>entry[0]),
-        notAfterRemainingBeforeMs,notAfterRemainingAfterMs:Math.round(notAfterMs-Date.now()),
-        sourceRemainingBeforeMs,sourceRemainingAfterMs:signed(sourceMs,Date.now()),projectionRemainingBeforeMs,
-        bindingRemainingBeforeMs,approvalRemainingBeforeMs,
+        operation,executorStatus:result.status,sqlStatus:parsed?.status??null,replyStatus:reply.status,
+        publicRead:expiryBefore.publicRead,readBudgetMs:expiryBefore.readBudgetMs,winningCaps:expiryBefore.winningCaps,
+        notAfterRemainingBeforeMs:expiryBefore.notAfterRemainingBeforeMs,
+        notAfterRemainingAfterMs:Math.round(expiryBefore.notAfterMs-Date.now()),
+        sourceRemainingBeforeMs:expiryBefore.sourceRemainingBeforeMs,
+        sourceRemainingAfterMs:signed(expiryBefore.sourceMs,Date.now()),
+        projectionRemainingBeforeMs:expiryBefore.projectionRemainingBeforeMs,
+        bindingRemainingBeforeMs:expiryBefore.bindingRemainingBeforeMs,
+        approvalRemainingBeforeMs:expiryBefore.approvalRemainingBeforeMs,
         monoRemainingBeforeCallMs:Math.round(deadline-rawStarted),monoRemainingAfterCallMs:Math.round(deadline-performance.now()),
         awaitMilliseconds:Math.round(performance.now()-rawStarted),admitted:Boolean(matched),
         dispatched:matched?matched.dispatched:null,committed:matched?matched.committed:null,drained:matched?matched.drained:null,
