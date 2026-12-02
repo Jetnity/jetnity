@@ -6815,6 +6815,28 @@ Die Messung selbst wurde in derselben Runde gehärtet, weil die Fehlersuche vier
 
 **Konsequenzen:** Keine Datenbank, kein Provider, keine ENV, keine Kosten, keine Änderung an Auth, RLS, Passkeys, BG1 oder Official Truth; keine Reisedaten verändert. Offen: (a) Die Vorschau ist SSO-geschützt; ihr Inhalt war dieser Sitzung nicht lesbar, daher ist nicht gemessen, welche Zeile genau auf dem Gerät des Work-Teams stand (belegt ist die Karte «Meine Reisen» mit «27. Dez. – 31. Dez..»; auf der Vorschau ist sie nur für angemeldete Konten sichtbar). (b) Der Wächter erkennt Datumsausdrücke an Namen und Formatierern; ein Datum unter einem völlig anderen Namen fängt der Laufzeit-Test nur in Ansichten, die die Schleife besucht. (c) Echtes iPhone, VoiceOver und TalkBack bleiben beim Work-Team.
 
+## ADR-0264 – Durchstich A nutzt die bestehende V3-Linie als geschützten Leseadapter
+
+**Datum:** 28. November 2026
+
+**Entscheidung:** K1–K6 und die vier optionalen Hinweise werden als additiver, unapplied Lesevertrag `official_v3_throughput_read_private` geführt. Die 26 historischen Themen bleiben der Ablage-Locator. Die Zuordnung ist die bestehende Launch-Projektion aus #1323, nicht ein zweites Register. `GO`, `B_BEDINGT`, `HOLD` und `N_A` sind Forschungsentscheide. Sie erzeugen keinen qualifizierten Fakt und keine Besucherantwort. Das Besucherflag ist durch einen Check auf `false` geschlossen.
+
+**Kontext:** PO-Entscheid https://github.com/Jetnity/jetnity/issues/1319#issuecomment-7239492671 und der Dev-Auftrag auf Draft #1325. Die Research-Matrix, die Quellenregistrierung, die Release-Matrix, MA1 und BG1 bleiben die vorhandenen Objekte. Für Frankreich métropolitaine liegen amtliche URLs und TL-Metadaten vor, aber keine archivierten Originalbytes.
+
+**Alternativen:** Die Research-Matrix um qualifizierte Spalten zu erweitern würde unqualifizierte Recherche als Fakt behandeln. Verworfen. Eine zweite Engine oder ein zweiter Quellenkatalog würde #1323 und #1324 duplizieren. Verworfen. Echte positive Pilotzeilen ohne Originalbytes würden die Fail-closed-Regel verletzen. Verworfen.
+
+**Begründung:** Identität, Quelle, Original, Gültigkeit, Methode und Guard bleiben getrennte Bedingungen. Ein Widerspruch bricht die Transaktion ab und überschreibt keine alte Version. Optionale Lücken sperren ein vollständiges Kernprofil nicht. Fehlende Kernbelege sperren die konkrete Antwort.
+
+**Konsequenzen:** Keine Production-Installation, keine neuen Kosten, keine Auth-Änderung, kein Besucheranschluss. G1–G5 bleiben spätere, getrennte Pakete. Nachweis: `docs/OFFICIAL_TRUTH_THROUGHPUT_A_READ_CONTRACT_2026-11-28.md`.
+
+**Korrektur 28. November 2026:** Die erste Fassung mit eigener `decision_version_v1` und vom Aufrufer gelieferten Hashes ist kein fachlicher Durchstich. An ihre Stelle tritt ein Nur-Lese-Adapter auf die bestehenden AT-Original- und Fact-Tabellen. Ohne die Originalbytes bleibt der Regeltext unavailable. Ein produktives ON wird daraus nicht abgeleitet.
+
+**TL-Nachtrag 28. November 2026:** Development-Read-only-Abgleich: BMI-Matrix für CH/DE/AT 3/3 quellengestützt; BG1 current, individuelle Publikationsfreigaben false. Kein installierter read_at_v1, K2–K6 offen, historischer CH-Fakt abgelaufen. Konflikt mit Premium-Redesign-ADR 0248 durch neue eindeutige Nummer auf dem Draft gelöst; sämtliche Main-ADRs unverändert.
+
+**Read-only-Kern:** `read_at_v1` und `readback.sql` kompilieren dieselbe Datei `read-core.sql`. Der Technical Lead kann diese Abfrage in Development read-only ausführen. `ch_visa_facts_v4` wird mit den vom Readback genannten Faktspalten gelesen; eine Tabellendefinition wird nicht erfunden. K2 und K3 werden nur aus dem geprüften BMI-Einreisekörper gelesen. K4 bis K6 bleiben ohne das fehlende MeldeG- oder gv.at-Original unavailable.
+
+Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bis ADR-0263 bereits für Unsplash belegt. Der historische Text bleibt.
+
 
 ## ADR-0254 – Unsplash-Bildanbindung für Ortsbilder im Arbeitsbereich: Katalog zuerst, Ort nur aus der Datenbank, 24-Stunden-Zwischenspeicher, Nennung Pflicht, Illustration nur als gekennzeichneter Rückfall
 
