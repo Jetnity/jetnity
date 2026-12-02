@@ -119,7 +119,9 @@ Der eingebettete Prüfer unter `/reisen` lag schon im Arbeitsbereich und wird hi
 
 Lokal gemessen, ohne gehostete Abfrage: der bestehende Boot-Pfad setzt bei gespeichertem Dunkel vor der Hydration `html[data-workspace-theme="dark"]`. Auf der echten SSR-Seite `/einreise` sind Inhalt `#121921`, Karte und Eingabe `#202c37`, Schrift `#f4f7f9`, Feldkante `#7f95a4`, `color-scheme: dark`, Fokusring 3 px `#f4f7f9`. Die Kopfzeile bleibt `#fdfefd`. Hell bleibt die heutige Weiss-Mint-Karte `#fdfefd`. Die Startseite bleibt bei gespeichertem Dunkel Weiss-Mint `#f2f7f4` und ohne das Einreise-Attribut. Kein horizontaler Überlauf bei 1280 und 375 px. Der Browser-Test deckt zusätzlich Grün-Migration, blockierten Speicher, Hell/Dunkel/Hell, Chips, geschlossene und aufgeklappte 6+4-Zeile und Kontrast ab. `vercel.json` bleibt Blob `04feeb1f7c854d4c490fec5de4bb8c06afe5d141`.
 
-**Nächster Schritt:** ein Push, nachdem Main-CI #5069 auf dem unveränderten Ausgang grün ist. Danach Pflicht-CI und geschützter Preview auf demselben Head. Unabhängiges Exact-Head-Review. Kein Ready und kein Merge durch Cursor.
+Main-CI #5069 auf dem unveränderten Ausgang `0d0bf409f2fa97054ac0d91721f0e9cef144d3f2` ist `success`: https://github.com/Jetnity/jetnity/actions/runs/46965257945. Ein Push folgt. Die Pflicht-CI dieses Heads ist danach noch nicht gelaufen und wird hier nicht als grün geführt.
+
+**Nächster Schritt:** Pflicht-CI und geschützter Preview auf demselben Head. Danach unabhängiges Exact-Head-Review. Kein Ready und kein Merge durch Cursor.
 
 ## 02.12.2026 — Korrektur nach Work-FAIL auf d17e2fde, Draft #1327
 
