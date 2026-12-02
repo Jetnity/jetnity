@@ -154,6 +154,20 @@ export const WEATHER_LOCAL_UNAPPLIED_RPCS = Object.freeze([
     sqlPath: 'scripts/db/reisewetter-global-1/quota-candidate.sql' }),
 ])
 
+// Unsplash-Stundenbudget, Option A. SQL ist vorbereitet und auf keiner gehosteten
+// Datenbank angewendet. Nur dieser Aufrufer und nur diese Installationsdatei.
+export const UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS = Object.freeze([
+  Object.freeze({ name: 'unsplash_budget_freigeben',
+    sourcePath: 'lib/travel-images/budget-datenbank.ts',
+    sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
+  Object.freeze({ name: 'unsplash_budget_sendung_schliessen',
+    sourcePath: 'lib/travel-images/budget-datenbank.ts',
+    sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
+  Object.freeze({ name: 'unsplash_budget_sperren',
+    sourcePath: 'lib/travel-images/budget-datenbank.ts',
+    sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
+])
+
 /** Exact AT Dev-installed public wrapper, absent from generated Production types.
  * This does not represent a Production installation or relax unknown-RPC
  * detection. Only this single route and reviewed SQL candidate are admitted. */
@@ -165,7 +179,7 @@ export const AT_DEV_INSTALLED_RPCS = Object.freeze([
 
 function lokaleRpcRegel(name) {
   const kurz = name.replace(/^public\./, '')
-  return [...LOCAL_UNAPPLIED_RPCS, ...WEATHER_LOCAL_UNAPPLIED_RPCS, ...AT_DEV_INSTALLED_RPCS]
+  return [...LOCAL_UNAPPLIED_RPCS, ...WEATHER_LOCAL_UNAPPLIED_RPCS, ...UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS, ...AT_DEV_INSTALLED_RPCS]
     .find((regel) => regel.name === kurz) ?? null
 }
 

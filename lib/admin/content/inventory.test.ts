@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -8,7 +8,7 @@ import ContentInventory from '@/components/admin/content/ContentInventory'
 import { ENTDECKEN_ZIELE, entdeckerHref } from '@/lib/inspiration/explorer-1/katalog'
 import { readContentInventory } from './inventory'
 
-test('inventory returns original catalogue entries and existing planning/image destinations', () => {
+test('inventory returns original catalogue entries and existing planning destinations', () => {
   const inventory = readContentInventory({})
   assert.equal(inventory.total, ENTDECKEN_ZIELE.length)
   assert.deepEqual(inventory.entries, ENTDECKEN_ZIELE)
@@ -17,10 +17,22 @@ test('inventory returns original catalogue entries and existing planning/image d
     assert.ok(entry.href)
     const planning = new URL(entry.href, 'https://jetnity.example')
     assert.equal(planning.pathname, '/planen')
-    assert.equal(planning.searchParams.get('zielId'), entry.placeId)
+    assert.equal(planning.searchParams.get('zielId'), entry.zielId)
     assert.equal(planning.searchParams.get('idee'), entry.idea)
-    assert.ok(existsSync(join(process.cwd(), 'public', entry.image)))
   }
+  const zermatt = inventory.entries.find((entry) => entry.name === 'Zermatt')!
+  assert.equal(zermatt.placeId, 'geonames:2657915')
+  assert.equal(zermatt.zielId, 'geonames:2657928')
+  assert.equal(new URL(zermatt.href!, 'https://jetnity.example').searchParams.get('zielId'), 'geonames:2657928')
+})
+
+test('der Katalog verlinkt kein Bild mehr: Ortsbilder sind Unsplash-Fotos oder das neutrale Motiv, nie ein Katalogbild', () => {
+  const html = renderToStaticMarkup(React.createElement(ContentInventory, { inventory: readContentInventory({}), observedAt: '2026-11-15T10:00:00Z' }))
+  assert.doesNotMatch(html, /href="\/images\//)
+  assert.doesNotMatch(html, /Katalogbild öffnen|Bildnachweis öffnen|ki-illustrationen/)
+  assert.ok(html.includes('das neutrale Jetnity-Motiv'))
+  assert.ok(html.includes('Kuratierte Inspiration · geonames:2657915 · Planungsziel geonames:2657928'))
+  assert.ok(html.includes('Kuratierte Inspiration · geonames:1650535<'))
 })
 
 test('inventory search combines the public catalogue topic and original text contract', () => {

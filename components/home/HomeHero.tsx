@@ -1,28 +1,32 @@
-import Image from 'next/image'
-import { Check, MapPin } from 'lucide-react'
+import { Check } from 'lucide-react'
 
+import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
 import StartzielForm from '@/components/places/StartzielForm'
 import { FINAL_HOMEPAGE_DEFINITION, FINAL_HOMEPAGE_H1 } from '@/lib/seo/final-homepage'
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
 const ZUSAGEN = ['Flug, Unterkunft und Tage in einem Plan', 'Einreise für jede reisende Person im Blick', 'Buchungen bestätigst du selbst']
 
-export function HomeHero() {
+/**
+ * Das Bild des Heroes ist ein Unsplash-Foto (Preview/Development mit Zugang, sonst nie) oder, still und ohne sichtbares
+ * Abzeichen, das neutrale Jetnity-Motiv. Die Nennung steht nur im ⓘ unten rechts im Foto.
+ */
+export function HomeHero({ foto = null }: { foto?: UnsplashFoto | null }) {
   return (
     <section className="px-3 pt-3 sm:px-5 sm:pt-5" aria-labelledby="start-titel">
+      <Ortsbildgruppe>
       <div className="hs-hero mx-auto max-w-[1450px]">
         <div className="hs-hero-bild">
-          <Image
-            src="/images/hero-bali.png"
-            alt="Palmen und Reisterrassen auf Bali im warmen Licht des Sonnenuntergangs"
-            fill
-            priority
-            sizes="(min-width: 1536px) 1450px, 100vw"
+          <Ortsbild
+            foto={foto}
+            groesse="gross"
+            prioritaet
             className="object-cover object-[70%_50%] lg:object-center"
           />
         </div>
         <div className="hs-hero-verlauf" aria-hidden="true" />
-        <div className="min-w-0 px-5 pb-[8.5rem] pt-8 sm:px-10 sm:pb-[8.5rem] sm:pt-14 lg:min-h-[640px] lg:px-16 lg:pb-24 lg:pt-20">
-          <div className="max-w-[52rem]">
+        <div className="hs-hero-inhalt min-w-0 px-5 pb-14 sm:px-10 sm:pb-16 lg:min-h-[640px] lg:px-16 lg:pb-24">
+          <div className="hs-hero-text max-w-[52rem]">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-citrus-400">
               Eine Reise. Ein Zusammenhang.
             </p>
@@ -48,11 +52,10 @@ export function HomeHero() {
               ))}
             </ul>
           </div>
-          <p className="hs-ort">
-            <MapPin className="h-4 w-4" aria-hidden="true" /> Bali, Indonesien
-          </p>
         </div>
+        <OrtsbildNachweis foto={foto} ecke="unten-rechts" richtung="oben" />
       </div>
+      </Ortsbildgruppe>
     </section>
   )
 }

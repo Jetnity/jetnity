@@ -1,6 +1,8 @@
 // Customer-facing homepage content and matching entity data.
 // Crawl/index permission remains in the existing global launch gate.
 import { kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
+import { TEILENBILD } from '@/lib/seo/startseitenbild'
+import { MARKEN_VORSCHAU } from '@/lib/seo/vorschaubild-herkunft'
 
 export const FINAL_HOMEPAGE_H1 = 'Deine ganze Reise. Intelligent an einem Ort.'
 
@@ -188,7 +190,15 @@ export function finalHomepageJsonLd(eingabe: { url: string }) {
         url,
         applicationCategory: 'TravelApplication',
         operatingSystem: 'Web',
-        image: new URL('/images/hero-bali.png', url).href,
+        image: {
+          '@type': 'ImageObject',
+          url: new URL(TEILENBILD.pfad, url).href,
+          encodingFormat: TEILENBILD.mime,
+          width: TEILENBILD.breite,
+          height: TEILENBILD.hoehe,
+          caption: TEILENBILD.alt,
+          creditText: MARKEN_VORSCHAU.urheber,
+        },
         description: FINAL_HOMEPAGE_DEFINITION,
         publisher: { '@id': `${url}#organization` },
       },

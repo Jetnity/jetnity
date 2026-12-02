@@ -1,5 +1,9 @@
 # Official Truth Paket I – universeller Importer 206×50 / 6+4
 
+## Main-Abgleich und Rückbau der A/B-Preview-Ausnahmen
+
+Regulärer Merge von main `d69929d0fb6808a91700c8f88285456508e55383` in den Draft #1323. Kein Rebase, kein Force-Push, kein neuer Archivlauf, keine neue Charge. Die vier Ausführungsskripte bleiben die abgenommenen Blobs und Digests aus `beb3e4015`. `vercel.json` verliert nur `official-truth-throughput-a-20261128` und `official-truth-throughput-b-20261128`. `main` und `official-truth-throughput-*` bleiben false. Der Rückbau wirkt erst mit dem normalen Merge von #1323 auf main. Die CI des Merge-Heads wird nach dem Push belegt.
+
 ## Lesen und JSON getrennt, Work-FAIL auf 40cbb0966
 
 Ein unbekannter `ValueError` beim Lesen wird nicht mehr als Datenbefund umgedeutet. Die Diagnose fängt beim Lesen nur `FileNotFoundError`. Alle anderen Lesefehler, auch ein unbekannter `ValueError`, Permission, I/O, Symlink und Grössenlimit, laufen unverändert durch. Beim Parsen gelten nur `JSONDecodeError`, `UnicodeDecodeError` und `LocalJsonError` (`duplicate_json_key`, `non_finite_json`) als Datenbefund. Eine fehlende Datei und ungültiges JSON bleiben lokal klassifiziert. `legalEvidence` bleibt 0.

@@ -16,6 +16,7 @@
 /* ---------- Hero ---------- */
 
 .hs-hero {
+  --hs-hero-streifen: clamp(7rem, 34vw, 11rem);
   position: relative;
   z-index: 10;
   isolation: isolate;
@@ -38,9 +39,28 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background-image:
-    radial-gradient(70% 55% at 88% 12%, rgb(var(--jet-citrus-400) / 0.16), transparent 62%),
-    linear-gradient(180deg, rgb(var(--jet-brand-900) / 0.94) 0, rgb(var(--jet-brand-900) / 0.9) calc(100% - 14rem), rgb(var(--jet-brand-900) / 0.7) calc(100% - 8.5rem), rgb(var(--jet-brand-900) / 0.18) 100%);
+  /* Sanfter Verlauf statt deckender Fläche: dort, wo Text steht, Schwarz-Grün, zum Rand ohne Text hin durchsichtig, damit das
+     Foto klar zu sehen ist. Auf schmalen Bildschirmen füllt der Text die Breite; dort bleibt oben ein Streifen nur mit Foto,
+     darunter dunkelt der Verlauf bis zum Text ab und lichtet sich erst unter den Zusagen. Kein Weichzeichner über dem Bild;
+     die Texte tragen einen leichten Schatten. */
+  background-image: linear-gradient(
+    180deg,
+    rgb(var(--jet-brand-900) / 0) 0,
+    rgb(var(--jet-brand-900) / 0.3) calc(var(--hs-hero-streifen) * 0.55),
+    rgb(var(--jet-brand-900) / 0.88) var(--hs-hero-streifen),
+    rgb(var(--jet-brand-900) / 0.8) 50%,
+    rgb(var(--jet-brand-900) / 0.72) 82%,
+    rgb(var(--jet-brand-900) / 0.5) 100%
+  );
+}
+
+.hs-hero-inhalt {
+  padding-top: var(--hs-hero-streifen);
+}
+
+.hs-hero-text > :is(h1, p),
+.hs-hero-text > .hs-chips .hs-chip {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
 .hs-suchkarte {
@@ -83,7 +103,7 @@
   padding: 0.1875rem 0.75rem 0.1875rem 0.3125rem;
   border: var(--hs-glas-kante);
   border-radius: 999px;
-  background-color: rgb(255 255 255 / 0.1);
+  background-color: rgb(var(--jet-brand-900) / 0.45);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   font-size: 0.8125rem;
@@ -103,26 +123,6 @@
   color: rgb(var(--jet-brand-800));
 }
 
-.hs-ort {
-  position: absolute;
-  max-width: calc(100% - 2.5rem);
-  overflow-wrap: anywhere;
-  left: 1.25rem;
-  bottom: 1.25rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
-  border: var(--hs-glas-kante);
-  border-radius: 999px;
-  background-color: rgb(255 255 255 / 0.12);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #fff;
-}
-
 @media (min-width: 640px) {
   .hs-suchkarte {
     margin-top: 1.75rem;
@@ -139,17 +139,19 @@
     border-radius: 40px;
   }
 
-  .hs-hero-verlauf {
-    background-image:
-      radial-gradient(60% 70% at 86% 20%, rgb(var(--jet-citrus-400) / 0.14), transparent 62%),
-      linear-gradient(180deg, transparent 55%, rgb(var(--jet-brand-900) / 0.55) 100%),
-      linear-gradient(100deg, rgb(var(--jet-brand-900) / 0.95) 0%, rgb(var(--jet-brand-900) / 0.88) 32%, rgb(var(--jet-brand-800) / 0.42) 62%, rgb(var(--jet-brand-800) / 0.04) 88%);
+  .hs-hero-inhalt {
+    padding-top: 5rem;
   }
 
-  .hs-ort {
-    right: 1.75rem;
-    bottom: 1.75rem;
-    left: auto;
+  .hs-hero-verlauf {
+    background-image: linear-gradient(
+      100deg,
+      rgb(var(--jet-brand-900) / 0.9) 0%,
+      rgb(var(--jet-brand-900) / 0.86) min(40rem, 38%),
+      rgb(var(--jet-brand-900) / 0.62) min(54rem, 54%),
+      rgb(var(--jet-brand-900) / 0.18) min(72rem, 74%),
+      rgb(var(--jet-brand-900) / 0) 100%
+    );
   }
 }
 

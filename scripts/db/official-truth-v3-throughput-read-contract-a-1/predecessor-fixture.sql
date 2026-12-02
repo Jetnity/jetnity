@@ -1,0 +1,5 @@
+-- Retired marker fixture. The read adapter does not install a stand-in guard,
+-- a stand-in MA1 function, or a second fact table. The local proof applies the
+-- existing whole_originals_v2 and verified_visas_v3 definitions from
+-- scripts/db/official-truth-at-whole-originals-v2/candidate.sql and
+-- scripts/db/official-truth-at-hrs2-dev-1/candidate.sql.

@@ -4,7 +4,6 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 
 import LandFeld from '@/components/country/LandFeld'
 import EinreiseKundenanzeige from '@/components/readiness/EinreiseKundenanzeige'
-import AtOfficialGuidance from '@/components/readiness/AtOfficialGuidance'
 import AtVisitorPreview from '@/components/readiness/AtVisitorPreview'
 import type { AtApprovedVisitorCopy } from '@/lib/readiness/official-truth-at-method-v1/at-visitor-release'
 import FollowupOfficialGuidance from '@/components/readiness/FollowupOfficialGuidance'
@@ -16,6 +15,8 @@ import { EINREISE_PRUEFER_MAX_PAESSE, reisendeJeLand, reisendeMitPass, type Einr
 import { loadChDeVisa } from '@/lib/readiness/official-truth-product-v3/visitor/ch-de-http'
 import { loadAtVisa } from '@/lib/readiness/official-truth-at-method-v1/at-visa-http'
 import { createV3VisitorController, type V3VisitorUiState } from '@/lib/readiness/official-truth-product-v3/visitor/controller'
+import { ThroughputErgebnis } from '@/components/readiness/OfficialTruthThroughputB'
+import { closedVisitorView } from '@/lib/readiness/official-truth-throughput-b-ui/view'
 
 function passHinweis(pass: string, personen: EinreisePrueferVorbelegung['personen']): string | undefined {
   if (personen.length === 0 || !istKatalogLand(pass)) return undefined
@@ -129,7 +130,7 @@ export default function EinreiseLaenderpruefer({
                   type="button"
                   aria-pressed={ziel === code}
                   onClick={() => zuruecksetzen(() => setZiel(code))}
-                  className={`${sekundär} aria-pressed:border-brand-800 aria-pressed:bg-brand-800 aria-pressed:text-white`}
+                  className="jet-wahl jet-wahl-kante min-h-11 px-4 text-sm font-semibold"
                 >
                   {landAnzeigeText(code)}
                 </button>
@@ -203,7 +204,7 @@ export default function EinreiseLaenderpruefer({
         <button
           type="submit"
           disabled={!bereit || stand.phase === 'loading'}
-          className="min-h-11 rounded-full bg-brand-800 px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 rounded-full border border-transparent bg-brand-800 px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:cursor-not-allowed disabled:border-dashed disabled:border-muted-foreground disabled:bg-muted disabled:text-muted-foreground"
         >
           {stand.phase === 'loading' ? 'Angaben werden geladen' : 'Einreise anzeigen'}
         </button>
@@ -220,13 +221,14 @@ export default function EinreiseLaenderpruefer({
             </p>
           ) : null}
           {sicht.hinweis ? <p role="status" className="max-w-prose text-sm leading-6 text-ink-900">{sicht.hinweis}</p> : null}
-          {(atVisitorPreview && sicht.zielCode === 'AT') || (atApprovedCopy && sicht.zielCode === 'AT') ? (
+          {sicht.zielCode === 'AT' && !atVisitorPreview && !atApprovedCopy ? (
+            <div className="rounded-3xl border border-line-200 px-4 py-4" data-throughput-separated="closed">
+              <ThroughputErgebnis surface="public" view={closedVisitorView(sicht.citizenshipCodes)} />
+            </div>
+          ) : (atVisitorPreview && sicht.zielCode === 'AT') || (atApprovedCopy && sicht.zielCode === 'AT') ? (
             <AtVisitorPreview anzeige={sicht.anzeige} synthetisch={sicht.synthetisch} approvedCopy={atApprovedCopy} />
           ) : (
-            <>
-              <EinreiseKundenanzeige anzeige={sicht.anzeige} />
-              {sicht.zielCode === 'AT' ? <AtOfficialGuidance citizenshipCodes={sicht.citizenshipCodes} /> : null}
-            </>
+            <EinreiseKundenanzeige anzeige={sicht.anzeige} />
           )}
           {['IT','FR','ES','PT'].includes(sicht.zielCode) ? <FollowupOfficialGuidance country={sicht.zielCode} /> : null}
           {['GR','HR','NL','GB','US','TR','TH','AE'].includes(sicht.zielCode) ? <NextEightOfficialGuidance country={sicht.zielCode} /> : null}

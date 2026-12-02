@@ -5,84 +5,67 @@ import { heutigesDatum } from '@/lib/account/naechste-reise'
 import { tageDifferenz } from '@/lib/activities/zeit'
 import { hotelZeitraumAusEtappe } from '@/lib/hotels/reisegraph'
 import type { Trip, TripStage, TripSummaryStage } from '@/types/trips'
-import { reisebildAusEtappe } from './reisebilder'
-
-const foto = (name: string) => '/images/organisieren/' + name + '.webp'
 
 export type Ausflug = {
   name: string
   thema: 'Kultur' | 'Natur' | 'Wasser'
   text: string
-  bild: string
   tour?: string
 }
 type Ziel = {
-  bild: string
-  kopf?: string
   flughafen: string | null
   aktivitaeten: Ausflug[]
 }
 
 const bangkok: Ziel = {
-  bild: foto('bangkok'),
-  kopf: foto('hero'),
   flughafen: 'BKK',
   aktivitaeten: [
     {
       name: 'Wat Pho entdecken',
       thema: 'Kultur',
       text: 'Die Tempelanlage und der liegende Buddha in der Altstadt.',
-      bild: foto('watpho'),
     },
     {
       name: 'Bangkok vom Wasser aus',
       thema: 'Wasser',
       text: 'Die Kanäle von Thonburi und die Ufer des Chao Phraya.',
-      bild: foto('canal'),
       tour: 'https://www.getyourguide.com/bangkok-l169/bangkok-before-after-sunset-tour-with-street-food-tasting-t612353/',
     },
     {
       name: 'Abend am Wat Arun',
       thema: 'Kultur',
       text: 'Blick vom östlichen Flussufer auf die Türme des Wat Arun.',
-      bild: foto('hero'),
     },
   ],
 }
 const koChang: Ziel = {
-  bild: foto('chang'),
   flughafen: null,
   aktivitaeten: [
     {
       name: 'Klong-Plu-Wasserfall',
       thema: 'Natur',
       text: 'Ein Ausflug in die bewaldete Inselmitte.',
-      bild: foto('waterfall'),
     },
     {
       name: 'White Sand Beach',
       thema: 'Wasser',
       text: 'Der lange Sandstrand im Nordwesten von Ko Chang.',
-      bild: foto('chang'),
     },
   ],
 }
 const phuket: Ziel = {
-  bild: foto('phuket'),
   flughafen: 'HKT',
   aktivitaeten: [
     {
       name: 'Phukets Altstadt',
       thema: 'Kultur',
       text: 'Historische Häuserzeilen rund um die Thalang Road.',
-      bild: foto('oldtown'),
       tour: 'https://www.getyourguide.com/phuket-city-l187/phuket-full-day-city-tour-with-night-market-t411423/',
     },
     {
       name: 'Die Phang-Nga-Bucht',
       thema: 'Natur',
       text: 'Ein Ausflug ab Phuket zu den Kalksteininseln der Bucht.',
-      bild: foto('phuket'),
     },
   ],
 }
@@ -114,12 +97,6 @@ export function etappenZiel(etappe: Pick<TripSummaryStage, 'name' | 'countryCode
     default:
       return null
   }
-}
-
-export function reiseFoto(etappe?: Pick<TripSummaryStage, 'name' | 'countryCode' | 'placeId'>, _titel = false): string {
-  // Keep the existing call signature; title and card now share the destination image.
-  void _titel
-  return reisebildAusEtappe(etappe)
 }
 
 export function vorgeschlagenerFlughafen(
