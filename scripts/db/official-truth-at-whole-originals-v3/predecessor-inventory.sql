@@ -128,7 +128,8 @@ SELECT encode(pg_catalog.sha256(convert_to(concat_ws(E'\n',
       WHERE n.nspname = 'official_v3_at_private' AND NOT t.tgisinternal AND t.tgname IN (
         'contract_constants_v3_immutable', 'original_pins_v3_immutable', 'original_batches_v3_immutable',
         'whole_originals_v3_immutable', 'original_batch_seals_v3_immutable', 'original_revocations_v3_immutable',
-        'whole_originals_v3_pin', 'original_batch_seals_v3_direct', 'original_revocations_v3_scope'
+        'whole_originals_v3_pin', 'original_batch_seals_v3_direct', 'original_revocations_v3_scope',
+        'whole_originals_v3_seal', 'original_batches_v3_seal'
       )
       UNION ALL
       SELECT 'index:' || i.indexrelid::regclass::text

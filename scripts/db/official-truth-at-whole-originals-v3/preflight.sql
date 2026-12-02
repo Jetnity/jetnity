@@ -3,6 +3,8 @@
 BEGIN READ ONLY;
 SET LOCAL statement_timeout = '5s';
 DO $preflight$
+DECLARE
+  protection_rows text;
 BEGIN
   IF current_setting('server_version_num') NOT LIKE '17%' THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP pg17_required' USING ERRCODE = '55000';
@@ -87,7 +89,7 @@ BEGIN
        JOIN pg_class c ON c.oid = t.tgrelid
        JOIN pg_namespace n ON n.oid = c.relnamespace
        WHERE n.nspname = 'official_v3_at_private' AND NOT t.tgisinternal
-         AND t.tgname IN ('contract_constants_v3_immutable', 'original_pins_v3_immutable', 'original_batches_v3_immutable', 'whole_originals_v3_immutable', 'original_batch_seals_v3_immutable', 'original_revocations_v3_immutable', 'whole_originals_v3_pin', 'original_batch_seals_v3_direct', 'original_revocations_v3_scope')
+         AND t.tgname IN ('contract_constants_v3_immutable', 'original_pins_v3_immutable', 'original_batches_v3_immutable', 'whole_originals_v3_immutable', 'original_batch_seals_v3_immutable', 'original_revocations_v3_immutable', 'whole_originals_v3_pin', 'original_batch_seals_v3_direct', 'original_revocations_v3_scope', 'whole_originals_v3_seal', 'original_batches_v3_seal')
      ) THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP v3_already_present' USING ERRCODE = '55000';
   END IF;
@@ -118,6 +120,35 @@ BEGIN
          AND (NOT pol.polpermissive OR pol.polroles <> ARRAY[0]::oid[])
      ) THEN
     RAISE EXCEPTION 'PREFLIGHT_STOP predecessor_relation_missing' USING ERRCODE = '55000';
+  END IF;
+  BEGIN
+    IF to_regclass('jetnity_legal_review_private.at_50_group_source_review_v2') IS NULL THEN
+      protection_rows := 'absent';
+    ELSE
+      SELECT coalesce(encode(pg_catalog.sha256(convert_to(coalesce(string_agg(to_jsonb(review_row)::text, E'\n' ORDER BY review_row.passport_code), ''), 'UTF8')), 'hex'), 'empty')
+        INTO protection_rows
+      FROM jetnity_legal_review_private.at_50_group_source_review_v2 AS review_row;
+    END IF;
+  EXCEPTION WHEN undefined_table THEN
+    protection_rows := 'absent';
+  END;
+  IF coalesce((SELECT string_agg(m.rolname || '>' || r.rolname || ':admin=' || am.admin_option::text || ':inherit=' || am.inherit_option::text || ':set=' || am.set_option::text || ':grantor=' || pg_get_userbyid(am.grantor), E'\n' ORDER BY m.rolname, r.rolname)
+       FROM pg_auth_members am JOIN pg_roles m ON m.oid = am.member JOIN pg_roles r ON r.oid = am.roleid
+       WHERE m.rolname IN ('postgres', 'anon', 'authenticated', 'service_role', 'ot_throughput_visitor')
+          OR r.rolname IN ('postgres', 'anon', 'authenticated', 'service_role', 'ot_throughput_visitor')), 'membership_absent')
+     IS DISTINCT FROM 'membership_absent'
+     OR coalesce((SELECT string_agg(DISTINCT dep_ns.nspname || '.' || dep.relname, ',' ORDER BY dep_ns.nspname || '.' || dep.relname)
+       FROM pg_rewrite rw
+       JOIN pg_class view_class ON view_class.oid = rw.ev_class
+       JOIN pg_namespace view_ns ON view_ns.oid = view_class.relnamespace
+       JOIN pg_depend d ON d.objid = rw.oid AND d.refobjid <> view_class.oid
+       JOIN pg_class dep ON dep.oid = d.refobjid
+       JOIN pg_namespace dep_ns ON dep_ns.oid = dep.relnamespace
+       WHERE view_ns.nspname = 'jetnity_legal_review_private' AND view_class.relname = 'at_50_group_source_review_v2'
+         AND dep.relkind IN ('r', 'v', 'm')), 'none')
+     IS DISTINCT FROM 'jetnity_legal_review_private.at_bmi_matrix_source_binding_v1'
+     OR protection_rows IS DISTINCT FROM 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' THEN
+    RAISE EXCEPTION 'PREFLIGHT_STOP predecessor_protection_changed' USING ERRCODE = '55000';
   END IF;
   IF to_regclass('jetnity_source_dispatch_private.observations_v1') IS NULL
      OR NOT EXISTS (

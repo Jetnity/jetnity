@@ -155,6 +155,16 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
   assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
   assert.equal(cleanPoint.legal, 'NOT_RUN')
+  const embeddedDecimal = '<p>Annex VII 6.1 Accompanied minors at the external border x16.4 note. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'
+  const embeddedRule = evaluateEvidence('K6-02', embeddedDecimal).rules.find((rule: { id: string, status?: string, location?: string, spans?: { startOffset: number, endOffset: number }[] }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
+  const embeddedNorm = normalizeOfficialHtml(embeddedDecimal)
+  const embeddedStart = Buffer.byteLength(embeddedNorm.slice(0, embeddedNorm.indexOf('6.1 ')))
+  const embeddedEnd = Buffer.byteLength(embeddedNorm.slice(0, embeddedNorm.indexOf('6.2 ')))
+  assert.equal(embeddedRule?.status, 'HOLD')
+  assert.equal(embeddedRule?.location, 'parts')
+  assert.equal(embeddedRule?.spans?.[0]?.startOffset, embeddedStart)
+  assert.equal(embeddedRule?.spans?.[0]?.endOffset, embeddedEnd)
+  assert.equal(embeddedNorm.slice(embeddedNorm.indexOf('6.1 '), embeddedNorm.indexOf('6.2 ')).includes('x16.4'), true)
   const installerSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8')
   const preflightSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/preflight.sql', 'utf8')
   const inventorySource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/predecessor-inventory.sql', 'utf8')
@@ -166,10 +176,12 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     assert.ok(preflightSource.includes(`official_v3_at_private.${name}`), name)
     assert.ok(inventorySource.includes(`'${name}'`), name)
   }
-  for (const name of installerSource.match(/CREATE TRIGGER (\w+)/g)?.map(item => item.slice('CREATE TRIGGER '.length)) ?? []) {
-    assert.ok(preflightSource.includes(`'${name}'`), name)
-    assert.ok(inventorySource.includes(`'${name}'`), name)
+  for (const name of installerSource.match(/CREATE (?:CONSTRAINT )?TRIGGER (\w+)/g)?.map(item => /TRIGGER (\w+)/.exec(item)?.[1] ?? '') ?? []) {
+    assert.match(preflightSource, new RegExp(`'${name}'`), name)
+    assert.match(inventorySource, new RegExp(`'${name}'`), name)
   }
+  assert.match(preflightSource, /'whole_originals_v3_seal', 'original_batches_v3_seal'/)
+  assert.match(inventorySource, /'whole_originals_v3_seal', 'original_batches_v3_seal'/)
   assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.manifest_accepted_v3()')"))
   assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.refuse_direct_seal_v3()')"))
   assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.aggregate_passage_gaps_v3(jsonb)')"))
@@ -922,6 +934,25 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.notEqual(ownerDrift.status, 0)
     assert.match(ownerDrift.stderr, /PREFLIGHT_STOP v2_legacy_pin_changed/)
     ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO postgres;`)
+    ok(`GRANT anon TO authenticated WITH ADMIN OPTION;`)
+    const membershipDrift = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.notEqual(membershipDrift.status, 0)
+    assert.match(membershipDrift.stderr, /PREFLIGHT_STOP predecessor_protection_changed/)
+    ok(`REVOKE anon FROM authenticated;`)
+    ok(`ALTER VIEW jetnity_legal_review_private.at_bmi_matrix_source_binding_v1 RENAME TO ma1_source_renamed;`)
+    const dependsBefore = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.match(dependsBefore.stderr, /PREFLIGHT_STOP predecessor_protection_changed/)
+    ok(`ALTER VIEW jetnity_legal_review_private.ma1_source_renamed RENAME TO at_bmi_matrix_source_binding_v1;`)
+    ok(`INSERT INTO jetnity_entry_research_private.passport_visa_v1(rank, citizenship_country_code, official_bmi_name_html, matrix_evidence_present, source_matrix_sha256, priority_file_sha256, source_edition, source_retrieved_at) VALUES (1, 'AT', 'Oesterreich', false, 'fcec70ebb5e7869591eaa8490025288534f5e44dddc0926102cd0bb27de8e778', '4515324024236916142857bf16d67590a7a1ca11c31fd1263e8b7979fd6eb358', '2026-11-06', '2026-11-16 19:45:39+00');`)
+    const rowsBefore = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.match(rowsBefore.stderr, /PREFLIGHT_STOP predecessor_protection_changed/)
+    ok(`DELETE FROM jetnity_entry_research_private.passport_visa_v1 WHERE citizenship_country_code = 'AT' AND rank = 1;`)
+    ok(`CREATE TABLE official_v3_at_private.decoy_seal(id integer);`)
+    ok(`CREATE CONSTRAINT TRIGGER whole_originals_v3_seal AFTER INSERT ON official_v3_at_private.decoy_seal DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION official_v3_at_private.refuse_original_mutation_v2();`)
+    const sealName = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.notEqual(sealName.status, 0)
+    assert.match(sealName.stderr, /PREFLIGHT_STOP v3_already_present/)
+    ok(`DROP TABLE official_v3_at_private.decoy_seal;`)
     assert.equal(inventory(), beforeInventory)
     const rolledFile = file('scripts/db/official-truth-at-whole-originals-v3/install.sql')
     assert.equal(rolledFile.status, 0, rolledFile.stderr)
@@ -1056,6 +1087,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['K6-02', '<p>Annex VII 16.1 Accompanied minors at the external border. 16.2 Custody of the accompanying person. 16.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.1a Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII AnnexVII6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border x16.4 note. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.3 Unaccompanied minors are checked. 6.2 Custody of the accompanying person. 6.1 Accompanied minors at the external border.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is nicht established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody of the person. 6.3 Unaccompanied minors are checked. 6.4 Another material point.</p><p>Article 33 End.</p>'],
@@ -1208,6 +1240,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
     ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 ENABLE TRIGGER at_whole_originals_v2_immutable;`)
     const protectionBefore = ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`)
+    assert.equal(protectionBefore, 'ec10ab1c289c8ba2e034aabeaf9dcd363a88e99d8b1bb831d8c46ac3bf9852cc')
     ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 NO FORCE ROW LEVEL SECURITY;`)
     fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
     assert.notEqual(ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`), protectionBefore)
@@ -1217,7 +1250,18 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO postgres;`)
     ok(`GRANT anon TO authenticated WITH ADMIN OPTION;`)
     assert.notEqual(ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`), protectionBefore)
+    fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
     ok(`REVOKE anon FROM authenticated;`)
+    ok(`ALTER VIEW jetnity_legal_review_private.at_bmi_matrix_source_binding_v1 RENAME TO ma1_source_renamed;`)
+    fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
+    ok(`ALTER VIEW jetnity_legal_review_private.ma1_source_renamed RENAME TO at_bmi_matrix_source_binding_v1;`)
+    ok(`INSERT INTO jetnity_entry_research_private.passport_visa_v1(rank, citizenship_country_code, official_bmi_name_html, matrix_evidence_present, source_matrix_sha256, priority_file_sha256, source_edition, source_retrieved_at) VALUES (1, 'AT', 'Oesterreich', false, 'fcec70ebb5e7869591eaa8490025288534f5e44dddc0926102cd0bb27de8e778', '4515324024236916142857bf16d67590a7a1ca11c31fd1263e8b7979fd6eb358', '2026-11-06', '2026-11-16 19:45:39+00');`)
+    fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
+    ok(`DELETE FROM jetnity_entry_research_private.passport_visa_v1 WHERE citizenship_country_code = 'AT' AND rank = 1;`)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v3 DISABLE TRIGGER whole_originals_v3_seal;`)
+    fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v3 ENABLE TRIGGER whole_originals_v3_seal;`)
+    assert.equal(ok(`SELECT string_agg(t.tgname || ':' || c.relname || ':' || p.proname || ':' || (t.tgconstraint <> 0)::text, ',' ORDER BY t.tgname) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_proc p ON p.oid = t.tgfoid WHERE t.tgname IN ('whole_originals_v3_seal', 'original_batches_v3_seal') AND NOT t.tgisinternal;`), 'original_batches_v3_seal:original_batches_v3:seal_batch_v3:true,whole_originals_v3_seal:whole_originals_v3:seal_batch_v3:true')
     assert.equal(ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`), protectionBefore)
     assert.equal(ok(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`), '')
     assert.equal(ok(`SELECT octet_length(original_body) FROM official_v3_at_private.whole_originals_v3 WHERE evidence_id = 'K6-02';`), '5801920')

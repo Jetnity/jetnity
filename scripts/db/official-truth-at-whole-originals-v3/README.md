@@ -51,10 +51,10 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback.sql` | 25450 | `fc28651854ef413828883cdd73e1a67dd23219670f93031435bde2a5d940549d` |
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
-| `preflight.sql` | 9795 | `65912c1480251b04dce90d7b16050f744e44134b3c06bab506497dbfc1575116` |
-| `install.sql` | 78881 | `2df60a28d5e9a97dc2f0224363b926e8a5ea8644abfc9059eae2bd8ab1f7239c` |
-| `install-commit.sql` | 78918 | `641b7a3d903636d621440897cf759babf4dcdfbb7d3e07201ad999b6e06020b9` |
-| `predecessor-inventory.sql` | 13321 | `926179dc32b62cb747fa7ed19aa1980d057620c352267bbc13dcf7738c9031c1` |
+| `preflight.sql` | 12013 | `ad912191d496743c02c9807c46af0bcc759b1e5e961b3e7e862ffa6507f5ab57` |
+| `install.sql` | 81952 | `d05ffb65ae8556516611e1bb08a4f9e0e3ab6303a2425befe6658018bd8f9b76` |
+| `install-commit.sql` | 81989 | `ef3692f71128b132d33b10d0ab0172f16045647b346dc7c24153d2355cdf50a9` |
+| `predecessor-inventory.sql` | 13384 | `b0450bb11d6014fbb32c5e17008154955d3ed03d52173c1108c162640af5827f` |
 | `postcheck.sql` | 716 | `690eb98643427dd82d16b23e9d546d760ff94221c002753ac57b280449ef975c` |
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
