@@ -1446,6 +1446,9 @@ async function createHrsNativeExecutors(cluster: LocalProofCluster, lifetime: Ow
     sqlCodes: [] as string[], calls: [] as Readonly<{ id: number; kind: HrsLoginKind; operation: Hrs1Operation;
       target: BackendIdentity | null; control: BackendIdentity | null; dispatched: boolean; committed: boolean; drained: boolean; awaitMilliseconds: number;
       monitor: Readonly<NativeMonitorDiagnostic> | null; targetOperations: LocalPgConnection['operationDiagnostics'] }>[] }
+  // Timing samples for the armed N11 expiry calls only. Other calls leave this
+  // null, so the samples do not change their deadlines or results.
+  let boundaryLog: { point: string; remainingMs: number }[] | null = null
   const removeStop = lifetime.onStop(() => { stop.abort(Error('hrs1_native_lifetime_stopped')) })
   function poison() {
     if (poisoned) return
@@ -1477,6 +1480,10 @@ async function createHrsNativeExecutors(cluster: LocalProofCluster, lifetime: Ow
   }
   async function execute(kind: HrsLoginKind, request: Hrs1FixedRequest, signal: AbortSignal) {
     const deadline = Math.min(request.budget.deadline, performance.now() + HRS1_LIMITS.effectMilliseconds)
+    const noteBoundary = (point: string) => {
+      if (boundaryLog) boundaryLog.push({ point, remainingMs: Math.round(deadline - performance.now()) })
+    }
+    noteBoundary('before_admission')
     assert.ok(Number.isFinite(deadline) && hrs1Time(request.notAfter))
     assert.ok(typeof request.operationText === 'string' && Buffer.byteLength(request.operationText,'utf8') <= HRS1_LIMITS.wireBytes)
     const raw: unknown = JSON.parse(request.operationText)
@@ -1503,6 +1510,7 @@ async function createHrsNativeExecutors(cluster: LocalProofCluster, lifetime: Ow
       return { status: 'unavailable' as const }
     }
     const admittedAt = performance.now()
+    noteBoundary('admitted')
     const call: HrsCall = { id: ++budget.admitted, kind, operation: command.operation, dispatched: false, committed: false, drained: false }
     // Diagnostic-only capture from this already admitted native call. Never used
     // to authorize work; identifiers remain private and only equality is emitted.
@@ -1533,9 +1541,10 @@ async function createHrsNativeExecutors(cluster: LocalProofCluster, lifetime: Ow
       await call.target.query('BEGIN ISOLATION LEVEL READ COMMITTED'); began = true
       await call.target.query("SELECT set_config('statement_timeout',$1::text,true) AS statement_timeout,set_config('lock_timeout',$1::text,true) AS lock_timeout",
         [pgText(String(Math.max(1,Math.floor(deadline-performance.now()))))])
-      if (signal.aborted || stop.signal.aborted || performance.now() >= deadline) return { status:'unconfirmed' as const }
+      if (signal.aborted || stop.signal.aborted || performance.now() >= deadline) { noteBoundary('before_dispatch_expired'); return { status:'unconfirmed' as const } }
       const remaining = Math.min(HRS1_LIMITS.effectMilliseconds,Math.floor(deadline-performance.now()))
       assert.ok(remaining >= 1)
+      noteBoundary('before_dispatch')
       call.dispatched = true; evidence.dispatched++
       const observedLease = monitor && command.operation === 'monitor_finish' ? acknowledgedMonitorClaim : null
       if (monitor && observedLease) {
@@ -1548,6 +1557,7 @@ async function createHrsNativeExecutors(cluster: LocalProofCluster, lifetime: Ow
         pgText(request.methodDigest),pgText(request.packageDigest),pgText(String(request.epoch),23),pgText(String(remaining),23),
         pgText(request.notAfter),pgText(request.legalDate),
       ])
+      noteBoundary('after_query')
       if (monitor) {
         // Parse only the two small monitor replies already held; no new SQL or
         // per-read payload processing. Local clock samples do not assert a DB cause.
@@ -1559,8 +1569,10 @@ async function createHrsNativeExecutors(cluster: LocalProofCluster, lifetime: Ow
         }
         if (observedLease) monitor.leaseRemainingAfterReplyMilliseconds = observedLease.leaseUntil - Date.now()
       }
-      if (signal.aborted || stop.signal.aborted || performance.now() >= deadline) return { status:'unconfirmed' as const }
+      if (signal.aborted || stop.signal.aborted || performance.now() >= deadline) { noteBoundary('before_commit_expired'); return { status:'unconfirmed' as const } }
+      noteBoundary('before_commit')
       const committed = await call.target.commitBefore(deadline,databaseMicroseconds(request.notAfter))
+      noteBoundary('after_commit')
       call.committed = committed.acknowledged && !committed.protectionFailure
       if (!call.committed) return { status:'unconfirmed' as const }
       evidence.acknowledged++
@@ -1611,6 +1623,7 @@ async function createHrsNativeExecutors(cluster: LocalProofCluster, lifetime: Ow
   return {
     writer:executor('writer'),reader:executor('reader'),verifier:executor('verifier'),evidence,
     loseNextCommittedResponse(operation: Hrs1Operation) { assert.ok(!loseResponseFor.has(operation)); loseResponseFor.add(operation) },
+    armBoundaryLog(log: { point: string; remainingMs: number }[] | null) { boundaryLog = log },
     activeIdentities: () => [...contexts].filter(call => call.dispatched && call.targetId).map(call => Object.freeze({
       id:call.id,operation:call.operation,target:call.targetId!,control:call.controlId! })),
     snapshot: () => Object.freeze({ active:contexts.size,poisoned,stopped }),
@@ -1773,6 +1786,27 @@ type NativeRequestOverride=Partial<Pick<Hrs1FixedRequest,'bindingHash'|'methodId
 /** These direct SQL probes are confined to this owned synthetic harness. Their
  * epoch comes from the actual human transaction receipt. Product positives use
  * createV3PostgresResultJobs and its private original MA1 receipt custody. */
+type N11ExpiryBoundary={point:string;remainingMs:number}
+type N11ExpirySample={
+  operation:string;executorStatus:string;sqlStatus:Hrs1Reply['status']|null;replyStatus:Hrs1Reply['status'];publicRead:boolean
+  readBudgetMs:number;winningCaps:string[];notAfterRemainingBeforeMs:number;notAfterRemainingAfterMs:number
+  sourceRemainingBeforeMs:number|null;sourceRemainingAfterMs:number|null;projectionRemainingBeforeMs:number|null
+  bindingRemainingBeforeMs:number;approvalRemainingBeforeMs:number|null;monoRemainingBeforeCallMs:number;monoRemainingAfterCallMs:number
+  awaitMilliseconds:number;admitted:boolean;dispatched:boolean|null;committed:boolean|null;drained:boolean|null;abortedDelta:number
+  sqlCodes:string[];boundaries:N11ExpiryBoundary[];operations:ReturnType<typeof redactedOperation>[]
+}
+type N11ExpiryProbe={on:boolean;samples:N11ExpirySample[];marks:{name:string;elapsedMs:number}[]}
+const N11_TRANSPORT_CODES=new Set(['connection_closed','connection_failed','connection_state','authentication_forbidden','response_bound','row_bound','parameter_bound','duplicate_column','column_count','commit_deadline_not_armed','commit_bound_elapsed','commit_not_dispatched'])
+function boundedTransportCode(code:string|null):string|null{
+  if(code===null)return null
+  return /^[0-9A-Z]{5}$/.test(code)||N11_TRANSPORT_CODES.has(code)?code:'transport_error'
+}
+function redactedOperation(operation:LocalPgConnection['operationDiagnostics'][number]){
+  return Object.freeze({phase:operation.phase,elapsedMs:operation.elapsedMs,outcome:operation.outcome,code:boundedTransportCode(operation.code),
+    ...(operation.commitAcknowledged===undefined?{}:{commitAcknowledged:operation.commitAcknowledged}),
+    ...(operation.commitDispatched===undefined?{}:{commitDispatched:operation.commitDispatched}),
+    ...(operation.protectionFailure?{protectionFailure:operation.protectionFailure}:{})})
+}
 async function createHarness(lifetime:OwnedTestLifetime,common:Common,fixture:VisaFixture,budget:HrsBudget){
   const hrs=await createHrsNativeExecutors(common.cluster,lifetime,budget)
   const m04=await createM04NativeExecutors(common.cluster,lifetime)
@@ -1801,6 +1835,7 @@ async function createHarness(lifetime:OwnedTestLifetime,common:Common,fixture:Vi
     }catch(error){await common.human.connection.query('ROLLBACK');throw error}
   }
   const completedRawCalls:Readonly<{operation:Hrs1Operation;status:Hrs1Reply['status'];awaitMilliseconds:number}>[]=[]
+  const expiryProbe:N11ExpiryProbe={on:false,samples:[],marks:[]}
   async function raw(operation:Hrs1Operation,body:Readonly<Record<string,unknown>>,signal:AbortSignal=sourceController.signal,
     override:NativeRequestOverride={},login?:HrsLoginKind):Promise<Hrs1Reply>{
     assert.ok(methodHead&&methodHead.epoch>0,'direct synthetic probe requires actual human receipt')
@@ -1808,7 +1843,7 @@ async function createHarness(lifetime:OwnedTestLifetime,common:Common,fixture:Vi
     const milliseconds=publicRead?hrs1PublicReadMilliseconds(fixture.binding.dataMode):HRS1_LIMITS.effectMilliseconds
     const at=fixture.clock(),deadline=performance.now()+milliseconds
     const verification=typeof body.verificationRef==='string'?fixture.verificationForReference(body.verificationRef):null
-    const projection=body.projection as {expiresAt?:unknown}|undefined
+    const projection=body.projection as {expiresAt?:unknown;sourceFreshUntil?:unknown}|undefined
     const sourceCap=verification?.validUntilExclusive,projectionCap=typeof projection?.expiresAt==='string'?projection.expiresAt:null
     const notAfter=new Date(Math.min(Date.parse(at.now)+milliseconds,Date.parse(fixture.binding.activeUntilExclusive),
       methodHead.approvalUntil?Date.parse(methodHead.approvalUntil):Infinity,sourceCap?Date.parse(sourceCap):Infinity,
@@ -1818,12 +1853,61 @@ async function createHarness(lifetime:OwnedTestLifetime,common:Common,fixture:Vi
       bindingHash:commandValue.bindingHash,budget:Object.freeze({deadline}),legalDate:at.legalDate,...override,notAfter} as Hrs1FixedRequest
     const kind=login??(request.channel==='attest'?'verifier':request.channel==='execute'?'writer'
       :['coverage','projection','projection_current','projection_batch'].includes(operation)?'reader':'writer')
+    const probed=expiryProbe.on&&(operation==='publication'||operation==='publication_confirm'||operation==='projection')
+    const boundaries:N11ExpiryBoundary[]=[]
+    const callsAt=probed?hrs.evidence.calls.length:0,sqlAt=probed?hrs.evidence.sqlCodes.length:0,abortedAt=probed?hrs.evidence.aborted:0
+    let expiryBefore:{
+      publicRead:boolean;readBudgetMs:number;winningCaps:string[];notAfterRemainingBeforeMs:number
+      sourceRemainingBeforeMs:number|null;projectionRemainingBeforeMs:number|null;bindingRemainingBeforeMs:number
+      approvalRemainingBeforeMs:number|null;sourceMs:number|null;notAfterMs:number
+    }|null=null
+    if(probed){
+      hrs.armBoundaryLog(boundaries)
+      const wallBefore=Date.now()
+      const signed=(ms:number|null,wall:number)=>ms===null||!Number.isFinite(ms)?null:Math.round(ms-wall)
+      const sourceMs=sourceCap?Date.parse(sourceCap):null,projectionMs=projectionCap?Date.parse(projectionCap):null
+      const approvalMs=methodHead.approvalUntil?Date.parse(methodHead.approvalUntil):null
+      const bindingMs=Date.parse(fixture.binding.activeUntilExclusive),notAfterMs=Date.parse(notAfter)
+      const capCandidates:[string,number|null][]=[
+        ['read_budget',Date.parse(at.now)+milliseconds],['binding',bindingMs],['approval',approvalMs],
+        ['source',sourceMs],['projection',projectionMs],['override',override.notAfter?Date.parse(override.notAfter):null]]
+      const finiteCaps=capCandidates.filter((entry):entry is [string,number]=>typeof entry[1]==='number'&&Number.isFinite(entry[1]))
+      const capMs=finiteCaps.reduce((min,entry)=>Math.min(min,entry[1]),Infinity)
+      expiryBefore={publicRead,readBudgetMs:milliseconds,winningCaps:finiteCaps.filter(entry=>entry[1]===capMs).map(entry=>entry[0]),
+        notAfterRemainingBeforeMs:Math.round(notAfterMs-wallBefore),sourceRemainingBeforeMs:signed(sourceMs,wallBefore),
+        projectionRemainingBeforeMs:signed(projectionMs,wallBefore),bindingRemainingBeforeMs:Math.round(bindingMs-wallBefore),
+        approvalRemainingBeforeMs:signed(approvalMs,wallBefore),sourceMs,notAfterMs}
+    }
     const rawStarted=performance.now()
-    const result=await hrs[kind].executeFixed(request,signal)
+    let result:Awaited<ReturnType<Hrs1TerminalExecutor['executeFixed']>>
+    try{result=await hrs[kind].executeFixed(request,signal)}
+    finally{if(probed)hrs.armBoundaryLog(null)}
     const reply:Hrs1Reply=result.status==='acknowledged'?readHrs1Reply(result.rows)??{status:'unconfirmed'}
       :{status:result.status==='blocked_remote_unknown'?'unconfirmed':result.status}
     completedRawCalls.push(Object.freeze({operation,status:reply.status,awaitMilliseconds:performance.now()-rawStarted}))
     if(completedRawCalls.length>8)completedRawCalls.shift()
+    if(probed&&expiryBefore){
+      const parsed=result.status==='acknowledged'?readHrs1Reply(result.rows):null
+      const call=hrs.evidence.calls.length>callsAt?hrs.evidence.calls[hrs.evidence.calls.length-1]:undefined
+      const matched=call&&call.operation===operation?call:undefined
+      const signed=(ms:number|null,wall:number)=>ms===null||!Number.isFinite(ms)?null:Math.round(ms-wall)
+      expiryProbe.samples.push(Object.freeze({
+        operation,executorStatus:result.status,sqlStatus:parsed?.status??null,replyStatus:reply.status,
+        publicRead:expiryBefore.publicRead,readBudgetMs:expiryBefore.readBudgetMs,winningCaps:expiryBefore.winningCaps,
+        notAfterRemainingBeforeMs:expiryBefore.notAfterRemainingBeforeMs,
+        notAfterRemainingAfterMs:Math.round(expiryBefore.notAfterMs-Date.now()),
+        sourceRemainingBeforeMs:expiryBefore.sourceRemainingBeforeMs,
+        sourceRemainingAfterMs:signed(expiryBefore.sourceMs,Date.now()),
+        projectionRemainingBeforeMs:expiryBefore.projectionRemainingBeforeMs,
+        bindingRemainingBeforeMs:expiryBefore.bindingRemainingBeforeMs,
+        approvalRemainingBeforeMs:expiryBefore.approvalRemainingBeforeMs,
+        monoRemainingBeforeCallMs:Math.round(deadline-rawStarted),monoRemainingAfterCallMs:Math.round(deadline-performance.now()),
+        awaitMilliseconds:Math.round(performance.now()-rawStarted),admitted:Boolean(matched),
+        dispatched:matched?matched.dispatched:null,committed:matched?matched.committed:null,drained:matched?matched.drained:null,
+        abortedDelta:hrs.evidence.aborted-abortedAt,
+        sqlCodes:hrs.evidence.sqlCodes.slice(sqlAt).filter(code=>/^[0-9A-Z]{5}$/.test(code)),
+        boundaries:boundaries.slice(),operations:(matched?.targetOperations??[]).map(redactedOperation)}))
+    }
     return reply
   }
   const fixed:Hrs1FixedOperation=(c,signal,_receipt,notAfter)=>raw(c.operation,c.body,signal,notAfter?{notAfter}:{})
@@ -1910,7 +1994,7 @@ async function createHarness(lifetime:OwnedTestLifetime,common:Common,fixture:Vi
     return{input,claim,result,reference,record:stored.record,enqueued:enqueued.record}
   }
   return{common,fixture,hrs,m04,method,ports,source,intake,jobs,authority,human,humanPending,raw,prepare,transition,escalation,verification,worker,written,
-    signal:sourceController.signal,head:()=>methodHead,
+    expiryProbe,signal:sourceController.signal,head:()=>methodHead,
     async dispose(){if(disposed)return;disposed=true;sourceController.abort();for(const release of releaseGates)release();releaseGates.clear()
       const settled=await lifetime.drain([...preparations]);preparations.clear();assert.ok(settled.every(x=>x.status==='fulfilled'))
       await hrs.dispose();await m04.dispose();method.closeObserver();releaseStops()
@@ -2527,10 +2611,27 @@ function publication(h:Harness,item:PreparedItem){
   return{operationId,operationKey:hrs1Ref('projection-publish',{operationId,prepared,projection:result.projection}),prepared,
     projection:result.projection,verificationRef:proof.reference,intake:item.reference}
 }
+async function pgSignedRemaining(connection:LocalPgConnection,freshUntil:string|null):Promise<number|null>{
+  const rows=await connection.query("SELECT CASE WHEN $1::text='' THEN NULL ELSE floor(extract(epoch FROM ($1::timestamptz-clock_timestamp()))*1000)::text END AS remaining_ms",
+    text([freshUntil??'']))
+  assert.equal(rows.length,1)
+  const value=rows[0]?.remaining_ms
+  return value==null||value===''?null:Number(value)
+}
+async function emitN11Expiry(h:Harness,label:string,freshUntil:string|null){
+  const started=performance.now()
+  const pgRemainingMs=await pgSignedRemaining(h.common.observer.connection,freshUntil)
+  console.error('HRS1_N11_EXPIRY_DIAG',JSON.stringify({label,clockQueryMs:Math.round(performance.now()-started),pgRemainingMs,
+    marks:h.expiryProbe.marks,sample:h.expiryProbe.samples.at(-1)??null}))
+}
 async function publishPrepared(h:Harness,item:PreparedItem){
   const body=publication(h,item)
-  assert.equal((await h.raw('publication',body)).status,'reported')
-  const confirmed=await h.raw('publication_confirm',body);assert.equal(confirmed.status,'confirmed')
+  const reported=await h.raw('publication',body)
+  if(h.expiryProbe.on)await emitN11Expiry(h,'publication',body.projection.sourceFreshUntil)
+  assert.equal(reported.status,'reported')
+  const confirmed=await h.raw('publication_confirm',body)
+  if(h.expiryProbe.on)await emitN11Expiry(h,'publication_confirm',body.projection.sourceFreshUntil)
+  assert.equal(confirmed.status,'confirmed')
   assert.deepEqual((confirmed.value as {projectionRef:string;versionRef:string}).projectionRef,body.projection.reference)
   assert.equal((confirmed.value as {projectionRef:string;versionRef:string}).versionRef,body.prepared.version.reference)
   return body
@@ -2921,15 +3022,35 @@ async function n11(lifetime:OwnedTestLifetime,h:Harness,initial:Awaited<ReturnTy
   assert.deepEqual(accepted.version.subject.fact.fact,{kind:'requirement_effect',effect:'not_required',visaMode:null})
   assert.equal((await h.raw('projection',{key:publicKey(h.fixture)})).status,'current')
 
-  h.fixture.refresh('agrees');h.fixture.control.expiresAt=new Date(Date.now()+3000).toISOString()
-  const expiring=await h.prepare('n11-source-expiry');await expiring.finish()
-  assert.equal((await h.raw('transition',h.transition(expiring))).status,'committed')
-  const limited=await publishPrepared(h,expiring),expiryPlan=await monitorPlan(h)
+  h.expiryProbe.on=false;h.expiryProbe.samples.length=0;h.expiryProbe.marks.length=0
+  const expiryOrigin=performance.now()
+  const expiryMark=(name:string)=>{h.expiryProbe.marks.push({name,elapsedMs:Math.round(performance.now()-expiryOrigin)})}
+  // Source freshness is also the publication notAfter cap. A 3000ms window
+  // measured 1256ms before confirm and raised P7806 once that remainder was
+  // consumed, while the 5000ms monotone budget was still open. 12000ms covers
+  // the measured prepare/transition/publication/confirm path; expiry is still
+  // the real PostgreSQL clock, observed below.
+  h.fixture.refresh('agrees');h.fixture.control.expiresAt=new Date(Date.now()+12000).toISOString()
+  expiryMark('expires_set')
+  const expiring=await h.prepare('n11-source-expiry');expiryMark('prepare_returned')
+  await expiring.finish();expiryMark('finish_returned')
+  const transitioned=await h.raw('transition',h.transition(expiring));expiryMark('transition_returned')
+  assert.equal(transitioned.status,'committed')
+  h.expiryProbe.on=true
+  const limited=await publishPrepared(h,expiring)
+  h.expiryProbe.on=false
+  expiryMark('publish_returned')
+  const expiryPlan=await monitorPlan(h);expiryMark('monitor_plan_returned')
   const expiryTarget=expiryPlan.plan.targets.find(t=>t.role==='primary');assert.ok(expiryTarget)
   assert.equal(expiryTarget.primaryFreshUntil,limited.projection.sourceFreshUntil)
   const expiryState=await resultSnapshot(owner)
-  await actualTimePassed(lifetime,h.common.observer.connection,expiryTarget.primaryFreshUntil)
-  assert.equal((await h.raw('projection',{key:publicKey(h.fixture)})).status,'missing',
+  await actualTimePassed(lifetime,h.common.observer.connection,expiryTarget.primaryFreshUntil,15000)
+  expiryMark('actual_time_passed')
+  h.expiryProbe.on=true
+  const expiredRead=await h.raw('projection',{key:publicKey(h.fixture)})
+  await emitN11Expiry(h,'projection',expiryTarget.primaryFreshUntil)
+  h.expiryProbe.on=false
+  assert.equal(expiredRead.status,'missing',
     'fresh actual public read refuses a truly expired original without waiting for a monitor')
   const expiryEffect=suppressionEffect(h,expiryTarget,'expired')
   assert.equal(expiryEffect.escalationKey,null)

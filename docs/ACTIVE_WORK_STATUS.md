@@ -1,5 +1,30 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026, 13:20 Zürich — #1330 Pins, Main-Merge, BG1 bleibt blockiert
+
+Dieselbe Sitzung, Draft #1330, Branch `feat/official-truth-n11-fixture-20261202`. Ausgang `03585627f6ea751320a9b2424c04726f5c8201b7`. Normaler Merge von `main` `6488c811ee9a48f55774406740873c40f791cb3f` (#1329), keine History-Umschreibung. `vercel.json` behält `main:false` und die Branch-Sperre. Kein Ready, kein Merge, kein Deploy, kein CI-Rerun, keine gehostete DB, kein Supabase, keine Auth-/RLS-Änderung.
+
+- **Pins.** Die aktiven HRS-Identitätspins binden `native.ts` an die Bytes nach der Diagnosebegrenzung: 265703 Bytes, Git-Blob `13de187bbf5f2cb94982a8f832740007de60acc0`, SHA-256 `8763f63f85607c719a09999eaddae58461458298f638dc88904868b7aab79301`. Der von TL geprüfte Stand `03585627f` bleibt 264731 Bytes, Blob `988105d7a3a49eb167cc13282f474563a2d9c44a`, SHA-256 `3f4622092e22354df81eded698c637af7c0e3d0b625c6caad7e2b3bec27fca46`. Govuk- und Regulierungs-Offsets unverändert (Token 29808/42044, Kontext 29777–30023 und 42013–42237). `HOSTED_RESULT_STORE_MANIFEST_V1.json` und `HOSTED_DEV_PACKAGE_MANIFEST_V1.json` bleiben die historische Quittung der alten Bytes.
+- **Diagnose.** Die Zusatzrechnung in `raw()` läuft nur, wenn der N11-Probe für genau `publication`, `publication_confirm` oder `projection` armed ist. Andere Aufrufe behalten den bisherigen Antwortpfad.
+- **Projektion OFFEN.** CI-Job 143129172934 lieferte `missing` mit COMMIT-ACK. Der ursprüngliche CI-Fehler `unconfirmed` ist nicht reproduziert und gilt nicht als behoben. Kein neuer Work-Lauf. Der gemeldete lokale Commit `7bb86e2c` ist in diesem Repository nicht vorhanden und wurde nicht übernommen.
+- **Organisieren.** Die gemergte #1329-Prüfung ist lokal grün: 50 Kombinationen inklusive 375 px/Hell und der manuelle Scroll-Regressionstest, 3/3.
+- **BG1 BLOCKED.** Job 143129173043: Konfigurationsabgleich 56/56, danach Dev-Guard `guard_unavailable`. Das ist der reale Dev-Incident, keine PR-Abweichung. Keine Resume-Aktion, kein Skip, kein Rerun.
+
+**Lokal.** Pin-Tests 519/519. HRS1 N01–N12 13/13, Effekte 135040 ms, `proofFailed` false, 1897/1897 Verbindungen geschlossen. `tsc --noEmit` grün. ESLint der geänderten Dateien: 0 Fehler. Die Pflicht-CI dieses Heads ist beim Schreiben noch nicht gelaufen.
+
+**Nächster Schritt:** unabhängiges Exact-Head-Review. Merge bleibt blockiert, solange der Dev-Guard rot ist. Kein eigener Merge.
+
+## 02.12.2026, 02:02 Zürich — #1330 isolierter N11-PG17-Nachweis
+
+Dieselbe Sitzung, genau Draft #1330, Branch `feat/official-truth-n11-fixture-20261202`. Ausgangs-Head `c819339bd5fb331f813666dbd909406dce69f096`, Parent `44fb5676ae25c0dc0062d615006f9f49cb708459`. Kein neuer PR, kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy. `vercel.json` unverändert. Keine gehostete Datenbank, keine Production, keine Secrets. #1323, #1324, #1325, #1327 und #1329 unverändert.
+
+- **A, belegt.** `publication_confirm` bindet `notAfter` an Quelle und Projektion. Mit `Date.now()+3000` vor `prepare` blieben lokal 1256 ms vor Confirm; die monotone 5000-ms-Frist war noch offen. Eine kontrollierte Verzögerung von 1150 ms nach der Transition liess die Quelle während der Query ablaufen: SQLSTATE `P7806`, Query dispatched, kein COMMIT, `sqlStatus` null, Antwort `unconfirmed`, Drain abgeschlossen, Abbruchzähler 0. PostgreSQL-Restzeit danach −56 ms.
+- **B, getrennt.** Der öffentliche Leseaufruf nach echtem Ablauf nutzt nur die 2000-ms-CI-Frist. Keine Quellen- oder Projektionskappe. Lokal `sqlStatus=missing`, COMMIT bestätigt, Drain abgeschlossen. PostgreSQL-Restzeit −120 ms vor der unveränderten missing-Assertion. Die CI-Antwort `unconfirmed` wurde lokal nicht reproduziert und nicht in `missing` umgedeutet.
+- **Korrektur.** Nur die synthetische N11-Quelle: 12000 ms ab Setzen, Beobachtung bis 15000 ms. 750/2000/5000 ms, Gesamtbudget 180000 ms und die missing-Assertion bleiben. Nach der Korrektur: Confirm mit 10120 ms Quellenrest und `sqlStatus=confirmed`; danach PostgreSQL-Restzeit −138 ms und `sqlStatus=missing`. Mit zusätzlichen 4000 ms Verzögerung: Confirm weiterhin `confirmed` bei 6120 ms Quellenrest, Projektion danach `missing` bei −171 ms. Diese Verzögerung ist nicht im Commit.
+- **Lokal, isoliertes PostgreSQL 17.12, `GITHUB_ACTIONS=true`.** HRS1 N01–N12: vorher 13/13, Effekte 129688 ms; nach der Korrektur 13/13, Effekte 140885 ms; verzögert 13/13, Effekte 139920 ms. Grenze 180000 ms. `tsc` grün. ESLint der Datei: 0 Fehler, 3 bestehende Warnings. Pflicht-CI dieses Heads ist beim Schreiben noch nicht gelaufen.
+
+**Nächster Schritt:** unabhängiges Exact-Head-Review durch den Technical Lead nach grüner Pflicht-CI. Vorher kein Ready, kein Merge, kein Deploy. Kein Übertrag nach #1329.
+
 ## 02.12.2026, 02:08 Zürich — Pflicht-CI von `87a93fe95` grün
 
 Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Der geprüfte Head ist `87a93fe95d960828fa7149dc5499c7fc9de6f933`. Lauf [46781112229](https://github.com/Jetnity/jetnity/actions/runs/46781112229), abgeschlossen 2. Dezember 2026, 02:07 Uhr Zürich. Alle 12 GitHub-Actions-Jobs sind `success`, darunter Repository verification, Typecheck, Lint & Build, Hosted V3 — native PostgreSQL 17 (main) und (quota). Vercel und Vercel Preview Comments sind `success`. Zusammen 14 von 14. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung.
