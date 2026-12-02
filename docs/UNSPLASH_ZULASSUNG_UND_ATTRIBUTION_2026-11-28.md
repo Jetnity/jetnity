@@ -2,7 +2,7 @@
 
 **Status:** Nachweisstand und Entwurf einer Anfrage. **Nichts davon ist von Unsplash bestätigt.** Es wurde keine Anfrage gesendet, keine Zustimmung angenommen und kein Konto bearbeitet. Gehört zum Draft-PR #1326 (TL-Korrekturauftrag Punkt 2 und 3).
 
-**Entscheid bis zum Nachweis: HOLD.** Die öffentliche Aktivierung (Production) von Unsplash bleibt hart aus (`providerOpsIstProduction`, unverändert). In Preview und Development läuft die Anbindung nur intern. Ohne eine ausdrückliche, hier abgelegte Bestätigung von Unsplash entscheiden Product Owner und Technical Lead über das weitere Vorgehen. Kein Agent aktiviert, beantragt oder bestätigt etwas im Namen des Product Owners.
+**Entscheid bis zum Nachweis: HOLD.** Die öffentliche Aktivierung bleibt aus. Seit ADR-0263 (01.12.2026) gibt es den serverseitigen Schalter `UNSPLASH_PRODUCTION_ENABLED`. Er ist standardmässig aus. Fehlend, ungültig oder nicht eindeutig `true`/`1` bedeutet aus. Zusätzlich müssen `VERCEL_ENV=production`, das Projekt `qscbgcdmivbbnzrcyegn`, ein Dienst-JWT und das gemeinsame Budget passen. Preview schliesst keinen Dienst an. Die übrigen Anbieter bleiben über `providerOpsZustand` hart aus. Ohne eine ausdrückliche, hier abgelegte Bestätigung von Unsplash bleibt der Schalter aus. Kein Agent setzt ihn, beantragt etwas oder bestätigt etwas im Namen des Product Owners. Diese Vorbereitung hat keine neue Anfrage gesendet.
 
 ## 1. Offizielle Quellen (am 28. November 2026 abgerufen)
 

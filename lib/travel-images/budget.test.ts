@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 
 import { ENTWICKLUNGS_PROJEKT_REF, PRODUKTIONS_PROJEKT_REF } from '@/lib/account/kontoloeschung-vertrag'
-import { budgetAnschliessen, budgetIstAngeschlossen, budgetQuelle, type GemeinsamesBudget } from './budget'
+import { budgetAnschliessen, budgetBindungPasst, budgetIstAngeschlossen, budgetQuelle, type GemeinsamesBudget } from './budget'
 import { budgetBereitstellen } from './budget-datenbank'
 import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
 import {
@@ -15,6 +15,7 @@ import {
   type OrtLesung,
   type OrtsfotoOptionen,
 } from './unsplash'
+import { unsplashProduktionsprobe } from './produktion'
 import { SCHLUESSEL, antwort, netzMocken, treffer, zermattOrt } from './unsplash-testhilfen'
 
 // Gemeinsames Stundenbudget für jeden Aufruf von api.unsplash.com (Suche, Meldung, Wiederholung): Die Tests prüfen den
@@ -469,6 +470,98 @@ test('Aufbau: api.unsplash.com wird an genau einer Stelle aufgerufen, und sie re
   for (const datei of ['lib/travel-images/seiten.ts', 'app/api/travel-images/route.ts', 'app/api/travel-images/verwendet/route.ts']) {
     assert.doesNotMatch(readFileSync(join(process.cwd(), datei), 'utf8'), /\bfetch\s*\(|api\.unsplash\.com/, `${datei} ruft die API nie selbst auf`)
   }
+})
+
+function dienstJwt(projekt: string, role = 'service_role'): string {
+  const kopf = Buffer.from('{"alg":"none","typ":"JWT"}').toString('base64url')
+  const koerper = Buffer.from(JSON.stringify({ iss: 'supabase', role, ref: projekt })).toString('base64url')
+  return `${kopf}.${koerper}.signaturteil`
+}
+
+const KENNUNG = '11111111-1111-4111-8111-111111111111'
+
+function produktionUmfeld(zusatz: Record<string, string | undefined> = {}) {
+  return {
+    VERCEL_ENV: 'production',
+    UNSPLASH_PRODUCTION_ENABLED: 'true',
+    UNSPLASH_ACCESS_KEY: SCHLUESSEL,
+    NEXT_PUBLIC_SUPABASE_URL: `https://${PRODUKTIONS_PROJEKT_REF}.supabase.co`,
+    SUPABASE_SERVICE_ROLE_KEY: dienstJwt(PRODUKTIONS_PROJEKT_REF),
+    ...zusatz,
+  }
+}
+
+function entwicklungUmfeld() {
+  return {
+    VERCEL_ENV: 'development',
+    UNSPLASH_ACCESS_KEY: SCHLUESSEL,
+    NEXT_PUBLIC_SUPABASE_URL: `https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`,
+    SUPABASE_SERVICE_ROLE_KEY: 'kein-echter-schluessel',
+  }
+}
+
+function postgrestMocken(t: TestContext, status: number) {
+  const ziele: string[] = []
+  t.mock.method(globalThis, 'fetch', async (eingabe: RequestInfo | URL) => {
+    const url = typeof eingabe === 'string' ? eingabe : eingabe instanceof URL ? eingabe.toString() : eingabe.url
+    ziele.push(url)
+    if (url.includes('api.unsplash.com')) return antwort([suchtreffer(1)])
+    return new Response(
+      status === 200 ? JSON.stringify({ ok: true, kennung: KENNUNG }) : JSON.stringify({ message: 'JWT', code: 'PGRST301' }),
+      { status, headers: { 'content-type': 'application/json' } },
+    )
+  })
+  return ziele
+}
+
+test('der Datenbank-Port bleibt an Umgebung und Projekt gebunden', async (t) => {
+  const entwicklung = entwicklungUmfeld()
+  const produktion = produktionUmfeld()
+  budgetBereitstellen(entwicklung)
+  assert.equal(budgetBindungPasst({
+    umgebung: 'development',
+    projekt: ENTWICKLUNGS_PROJEKT_REF,
+    origin: `https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`,
+  }), true)
+  assert.deepEqual(unsplashProduktionsprobe(produktion, SCHLUESSEL), { bereit: false, grund: 'budget' })
+
+  const wechsel = postgrestMocken(t, 200)
+  assert.equal((await unsplashOrtsfoto(ort(2), 'CH', optionen({ umgebung: entwicklung }))).art, 'foto')
+  const entwicklungZiele = wechsel.filter((url) => url.includes('.supabase.co'))
+  assert.ok(entwicklungZiele.every((url) => url.startsWith(`https://${ENTWICKLUNGS_PROJEKT_REF}.supabase.co`)))
+  const schnitt = wechsel.length
+  assert.equal((await unsplashOrtsfoto(ort(3), 'CH', optionen({ umgebung: produktion }))).art, 'foto')
+  const danach = wechsel.slice(schnitt)
+  const produktionRpc = danach.filter((url) => url.includes('/rest/v1/rpc/'))
+  assert.ok(produktionRpc.length >= 1)
+  assert.ok(produktionRpc.every((url) => url.startsWith(`https://${PRODUKTIONS_PROJEKT_REF}.supabase.co`)))
+  assert.equal(danach.some((url) => url.includes(ENTWICKLUNGS_PROJEKT_REF)), false)
+  assert.equal(budgetBindungPasst({
+    umgebung: 'production',
+    projekt: PRODUKTIONS_PROJEKT_REF,
+    origin: `https://${PRODUKTIONS_PROJEKT_REF}.supabase.co`,
+  }), true)
+
+  budgetAnschliessen(null)
+  unsplashZuruecksetzen()
+  budgetBereitstellen(produktion)
+  for (const [name, umgebung] of [
+    ['preview', { ...produktion, VERCEL_ENV: 'preview' }],
+    ['schalter-aus', { ...produktion, UNSPLASH_PRODUCTION_ENABLED: 'false' }],
+    ['fremdes-projekt', { ...produktion, NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co' }],
+    ['dienst-fehlt', { ...produktion, SUPABASE_SERVICE_ROLE_KEY: undefined }],
+    ['dienst-ungueltig', { ...produktion, SUPABASE_SERVICE_ROLE_KEY: dienstJwt(PRODUKTIONS_PROJEKT_REF, 'anon') }],
+  ] as const) {
+    budgetBereitstellen(produktion)
+    budgetBereitstellen(umgebung)
+    assert.equal(budgetIstAngeschlossen(), false, name)
+  }
+
+  budgetBereitstellen(produktion)
+  const abgelehnt = postgrestMocken(t, 401)
+  assert.deepEqual(await unsplashOrtsfoto(ort(4), 'CH', optionen({ umgebung: produktion })), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(abgelehnt.some((url) => url.includes('api.unsplash.com')), false)
+  assert.ok(abgelehnt.some((url) => url.includes('/rest/v1/rpc/unsplash_budget_freigeben')))
 })
 
 test('Aufbau: die Bestandsaufnahme zu vorhandenen Speichern stimmt mit dem Code überein (kein Unsplash-Bereich, nur ein Port)', () => {

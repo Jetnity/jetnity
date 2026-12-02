@@ -11,6 +11,115 @@ Dieselbe Sitzung, genau Draft #1330, Branch `feat/official-truth-n11-fixture-202
 
 **Nächster Schritt:** unabhängiges Exact-Head-Review durch den Technical Lead nach grüner Pflicht-CI. Vorher kein Ready, kein Merge, kein Deploy. Kein Übertrag nach #1329.
 
+## 02.12.2026, 02:08 Zürich — Pflicht-CI von `87a93fe95` grün
+
+Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Der geprüfte Head ist `87a93fe95d960828fa7149dc5499c7fc9de6f933`. Lauf [46781112229](https://github.com/Jetnity/jetnity/actions/runs/46781112229), abgeschlossen 2. Dezember 2026, 02:07 Uhr Zürich. Alle 12 GitHub-Actions-Jobs sind `success`, darunter Repository verification, Typecheck, Lint & Build, Hosted V3 — native PostgreSQL 17 (main) und (quota). Vercel und Vercel Preview Comments sind `success`. Zusammen 14 von 14. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung.
+
+Quota, PostgreSQL 17.12: 142 bestanden, 0 fehlgeschlagen. B26 ist `ok` in 3 Sekunden. `UNSPLASH_BG1_AUDIT_BEWEIS` ist nicht gesetzt. Dieser Lauf prüft Installation, Formel, geschlossenen Guard und Rückbau. Den echten Drei-Slot-Vollnachweis trägt der lokale Lauf vom 2. Dezember 2026, 01:41 Uhr Zürich: 23 von 23, B26 708 Sekunden, Generation 8 mit offenem Guard und Alarm `current`, danach der V8-Rückbau.
+
+Main, PostgreSQL 17.12: 285 bestanden, 0 fehlgeschlagen. N11 ist in diesem Lauf mitgelaufen und bestanden (`HRS1 N11 complete`, `proofFailed` false). `scripts/db/official-truth-v3-hosted-result-store-1/native.ts` ist in `87a93fe95` nicht geändert. N11 bleibt bei Hauptplan 107. Es gibt keinen manuellen Rerun des vorher roten N11-Jobs.
+
+Dieser Commit ändert nur die Aufzeichnung. Seine eigene Pflicht-CI ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Der Push startet sie. Das ist nicht der Nachweis-Lauf.
+
+**Nächster Schritt:** unabhängiges Exact-Head-Review durch den Technical Lead, nachdem die Pflicht-CI dieses Aufzeichnungs-Commits grün ist. Ready und Merge bleiben dort. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
+## 02.12.2026, 01:41 Zürich — #1329 echter audit_v1-Vollnachweis
+
+Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `b90f74fe6ada6bed909a2e0311bd3bf7df77d4f7`. Die V9-Codekorrektur dieses Heads bleibt: die dauerhafte Katalogprüfung vergleicht `required_generation` nicht mit der laufenden Generation. Formel, Pins, Laufzeitsperren und Rückbau bleiben. Die Pflicht-CI des neuen Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung. N11 bleibt bei Hauptplan 107. Kein weiterer Rerun, keine Änderung an N11 oder Official Truth.
+
+`audit-lauf.sql` ruft `official_v3_guard_private.audit_v1()` auf und schreibt `state_v1` oder `runs_v1` nicht. Die Checker sind die Originalkörper. Die Kontrollgenerationen 1 bis 6 liegen nur deshalb in der Testkomposition, weil `check_control_v1` eine lückenlose Kette verlangt und `gesund.sql` die V8-Generation daraus berechnet. Sie sind nicht der V9-Nachweis. Drei echte 5-Minuten-Slots nach der Installation ergeben Generation 7 mit geschlossenem Guard, Generation 8 mit bestandenen Assert, `require_open_v1()` und Alarm `current`, und Generation 9 als weitere gültige Generation. Danach bleiben ein veralteter und ein ungültiger Zustand gesperrt, und der V8-Rückbau läuft.
+
+Die gehostete Pflicht-CI setzt `UNSPLASH_BG1_AUDIT_BEWEIS` nicht. Der Main-Lauf hat ein Limit von 30 Minuten; der letzte Lauf von `b90f74fe6` brauchte 25 Minuten 27 Sekunden. Drei echte Slots passen dort nicht hinein. Ohne die Variable prüft B26 Installation, Formel, geschlossenen Guard und Rückbau und schreibt keinen Nachweis.
+
+**Lokal geprüft, 02.12.2026, 01:41 Zürich:** `UNSPLASH_BG1_AUDIT_BEWEIS=1 node --import tsx --test scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17, 23 von 23 grün. B26 dauerte 708 Sekunden. Derselbe Test ohne die Variable: 23 von 23 grün. `npm run typecheck`, `npm run check:exports` und `npm run build` sind grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` bleibt statisch, `/entdecken` ist dynamisch, weil die Seite Suchparameter und die öffentliche Inspiration liest. Diese Seiten wurden nicht geändert. Keine Anbieteranfrage, Budget bleibt 40.
+
+**Prüfsummen des Production-Pakets:** nur `README.md` ändert sich, auf `d123ec53b51fe52004a6af3037da32cea917d0f4e1779a4167c9e6b61e7e3b45`. Die übrigen acht Dateien behalten die Prüfsumme von `b90f74fe6`. Die vier Development-Dateien bleiben bytegleich.
+
+**Nächster Schritt:** Pflicht-CI dieses Heads. Vorher kein Ready, kein Merge, kein Deploy. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
+## 02.12.2026, 00:31 Zürich — #1329 Katalogprüfung vom Vollnachweis getrennt
+
+Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `a441ed5d29e1ccd01b5ea5639f850a4bde8aa1c5`. R1, R4 und die Installationsmechanik von R3 bleiben. Die Pflicht-CI dieses Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung. N11 und Official Truth sind nicht geändert. Budget-Adapter, die vier Development-SQL-Dateien, Design, Buchung und Preis bleiben.
+
+Die dauerhafte Katalogprüfung verglich `required_generation` mit der laufenden `state_v1.generation`. Sobald der verlangte Vollnachweis diese Generation erreicht, wurde der Assert dadurch ungültig. Diese Bedingung steht nicht mehr in `guard-aus-v8.mjs` und nicht mehr in `guard-objekte.sql`. Die Formel `GREATEST(V8.required_generation, state_v1.generation) + 1` bleibt die Installation und wird in `guard-ende.sql` geprüft, bevor der Abschlussassert läuft. Historische Pins, die Integritätsprüfung und `require_open_v1` bleiben.
+
+Der PostgreSQL-17-Nachweis B26 führt den V9-Lebenszyklus auf der getrennten Testkomposition: Installation mit Abschlussassert, `COMMIT` und Readback; davor ist der Guard geschlossen und der Katalog-Assert besteht; der erste Vollnachweis erreicht `required_generation`, danach bestehen Assert, `require_open_v1` und der Alarm `current`; eine weitere gültige Generation besteht ebenfalls; ein veralteter und ein ungültiger Nachweis bleiben gesperrt, der Katalog-Assert besteht weiter; die bisherigen Negativtests bleiben; der positive Rückbau läuft nach dem erfolgreichen Vollnachweis, und der wiederhergestellte V8-Assert läuft vor `COMMIT`. `vollnachweis.sql` liegt ausserhalb des Production-Pakets. Die Fixture enthält `audit_v1` nicht; eine Schemaänderung würde den Katalog verschieben. Der Nachweis schreibt eine abgeschlossene Generation in die bestehenden Spalten, nachdem `assert_catalog_v1()` bestanden hat.
+
+**Lokal geprüft, 02.12.2026, 00:31 Zürich:** `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17, 23 von 23 grün. `npm run typecheck`, `npm run check:exports` und `npm run build` sind grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` bleibt statisch, `/entdecken` ist dynamisch, weil die Seite Suchparameter und die öffentliche Inspiration liest. Diese Seiten wurden nicht geändert. Keine Anbieteranfrage, Budget bleibt 40.
+
+**Prüfsummen des Production-Pakets:**
+
+```
+d3872e4610a9c35eaf435551600e12d691549380f3895048a732d0b734f61118  README.md
+82dd2f9efaaebbb447047c1222447c346a6c4c4663164085e45b2ec778531476  anwenden.sql
+b623ac0d7bef4da414a4f153d74314a4e720ea73f3383d84580dd1267e22ca68  guard-anfang.sql
+5eded121b3552fdfff233d34c12142153ff703811ac003522ba93189788f78ed  guard-assert.sql
+eb2cfe30d12c091b8aafe4ac7aa024e7671226638a1d4bc7a40bbff5ad699bac  guard-aus-v8.mjs
+33b14e2d95a732455c20aae08559be928ed0f48c2b5b5f6184ec5e13f92995b1  guard-ende.sql
+036cd07ed3dfba2a377aafd393a356da925023f48ac9c3db4e6259ed1f952ca8  guard-objekte.sql
+73347bb8a5fde0de51fdf585baac790052b0e9172e8ad4a94e3266dcdf2698bb  integritaet.sql
+3eb9e3a7802c23e112bb8d483cc78930c8f8d3d11e1edb719f13bb79e4d9aade  rollback.sql
+```
+
+`guard-anfang.sql`, `anwenden.sql`, `guard-assert.sql`, `integritaet.sql` und `rollback.sql` behalten die Prüfsumme des vorigen Heads. Die vier Development-Dateien bleiben bytegleich.
+
+**Nächster Schritt:** Pflicht-CI dieses Heads. Vorher kein Ready, kein Merge, kein Deploy. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
+## 01.12.2026, 23:39 Zürich — #1329 verbleibende Abnahmelücken, lokal nachgewiesen
+
+Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `36ef6b7e785aea9c7d4ea46eae38ae48051c4288`. Dessen Pflicht-CI bleibt grün und wird durch diesen Commit abgelöst. Die Pflicht-CI des neuen Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten. Budget-Adapter, die vier Development-SQL-Dateien, Design, Buchung und Preis bleiben.
+
+- **R1.** Nach der anfänglichen Layoutkorrektur, zwei Frames, lässt `organisierenZeileBeobachten` manuelles Scrollen stehen. Der Regressionstest bei 375 px wechselt die Kategorie, prüft die freie erste Zeile und scrollt danach nach unten und oben, ohne Zurückspringen. Die bisherigen 50 Kombinationen bleiben in demselben Test.
+- **R2.** Der positive PostgreSQL-17-Nachweis ist eine gesunde V8-Komposition, der vollständige Installer inklusive `guard-assert.sql`, `COMMIT`, Readback und der zwingende frische Vollnachweis (`require_open_v1` mit `P7902`). `required_generation` ist `GREATEST(V8, state_v1.generation)+1`. Die historischen Pins im Production-Paket bleiben. Die Testkomposition `scripts/db/unsplash-budget-test-komposition/` setzt nur Digests dieser Installation ein und ist kein Production-Katalog. Der unveränderte Installer bricht dort mit `UNSPLASH_BG1_GUARD_ABWEICHUNG` ab. Die synthetische Komposition bricht weiter mit `P7905` ab.
+- **R3.** `psql -v ON_ERROR_STOP=1 -f` auf `anwenden.sql` und, getrennt, auf `rollback.sql`. `COMMIT` steht in der jeweiligen Datei. Der Rückbau akzeptiert nur den aktiven V9-Zustand. Eine höhere fremde `required_generation` und ein ausgetauschter Assert-Körper brechen mit `UNSPLASH_BG1_FREMDER_GUARD` ab und lassen V9 stehen. Gespeicherte V8-Körper und der wiederhergestellte Katalog werden verglichen. Der V8-Assert läuft vor `COMMIT`. Wiederherstellung und Löschen sind zwei Statements, damit der V9-Plan freigegeben wird, solange die Tabelle noch existiert.
+- **R4.** Gemessen am 1. Dezember 2026, 23:24 Uhr Zürich, ohne Anmeldung: `https://jetnity-app.vercel.app/` HTTP 200, `https://jetnity-34gmxuzgd-jetnity-e1b93c82.vercel.app/` HTTP 302 auf `https://vercel.com/sso-api`. Der vorhandene Zugangsschutz genügt. Keine neue Schutzfunktion. Der eingeschaltete Testkandidat bekommt keine öffentliche Domain. Fehlt die Umleitung auf seiner eigenen Deployment-URL, ist er blockiert. Danach wird dieselbe Auslieferung veröffentlicht. Der Rückfall ist die vorherige Auslieferung.
+
+**Lokal geprüft:** `lib/trips/organisieren-routing-1/browser.test.ts` grün, 50 Kombinationen und der Scroll-Regressionstest. `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17: 23 von 23 grün, darunter B26 mit vollständigem Assert, Readback, fremdem Abbruch und positivem Rückbau. `npm run typecheck`, `npm run check:exports` und `npm run build` sind grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` bleibt statisch, `/entdecken` ist dynamisch, weil die Seite Suchparameter und die öffentliche Inspiration liest. Diese zwei Seiten wurden in dieser Korrektur nicht geändert. Eine Production-Auslieferung mit `VERCEL_ENV=production` liest den Schalter pro Anfrage. Keine Anbieteranfrage, Budget bleibt 40.
+
+**Nächster Schritt:** Pflicht-CI dieses Heads. Vorher kein Ready, kein Merge, kein Deploy. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
+## 01.12.2026, 12:47 Zürich — Pflicht-CI von `9373b629a` grün
+
+Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Der geprüfte Head ist `9373b629a2c61b8fc71222a29cc9e53e2a105ec0`. Alle 13 GitHub-Actions-Jobs sind `success`, darunter Typecheck, Lint & Build, Repository verification und Hosted V3 — native PostgreSQL 17 (main). Der kombinierte Status ist `success`. Vercel meldet «Deployment has completed» um 12:19 Uhr Zürich. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, keine neuen Kosten.
+
+**Nächster Schritt:** unabhängiges Exact-Head-Review durch den Technical Lead. Ready und Merge bleiben dort. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
+## 01.12.2026, 12:16 Zürich — CI von `82cec5f6`, Export und Paketspiegel
+
+Die Pflicht-CI von `82cec5f6` ist rot. Die Repository-Prüfung nennt `dienstFuerProjekt` in `lib/travel-images/produktion.ts` als Export ohne Aufrufer. Die Funktion bleibt, der Export entfällt; sie wird nur innerhalb der Datei benutzt. `npm run check:exports` ist danach grün. Der Job «Hosted V3 — native PostgreSQL 17 (main)» endete mit `curl: (28) SSL connection timeout` beim PGDG-Paketspiegel, bevor ein Test lief. Das ist kein Befund an diesem SQL. Der Folge-Push startet die Pflicht-CI neu. Vorher kein Ready, kein Merge, kein Deploy.
+
+## 01.12.2026, 11:28 Zürich — #1329 CHANGES REQUIRED, K1–K5
+
+Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `8cbf12609448d40183154d827e1911d2e313b0c1`. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, keine neuen Kosten.
+
+- **K1.** Die Organisieren-Zeile misst dieselbe fixierte Leiste wie die Abnahme: `.workspace-bottom-nav` und `.workspace-cost-bar`. Eine Positionsänderung nach dem Rendern misst erneut. Die 50 Kombinationen bleiben. Reise-, Buchungs- und Preislogik bleiben.
+- **K2.** Der Datenbank-Port trägt Umgebung, Projekt und Origin. Ein Development-Port gilt nicht für Production. Development zu Production, Production zu Preview, Schalter aus, fremdes Projekt, fehlende oder ungültige Dienstberechtigung und eine abgelehnte PostgREST-Authentisierung sind geprüft. Bei Ablehnung geht keine Anbieteranfrage hinaus.
+- **K3.** Der Nachfolger ist `bg1_prod_unsplash_budget_v9` auf der V8-Komposition aus `scripts/db/official-truth-at-stage3/`. Fehlt eine erforderliche Guard-Funktion, bricht die Transaktion ab. Historische Pins bleiben. Digests entstehen in der Sitzung.
+- **K4.** `anwenden.sql` hat kein `COMMIT`. `integritaet.sql` ist die bestehende Nachprüfung ohne deren `COMMIT`. Budget, Übergang und Prüfung liegen in einer Transaktion. Der Rückbau stellt die gespeicherten V8-Körper wieder her. B26 prüft das auf PostgreSQL 17 gegen die Repo-Komposition: Erfolg, fremde Abweichung, fehlender Guard, manipuliertes Objekt, Fehler vor COMMIT, Rollback. Die synthetische Komposition lässt `assert_catalog_v1()` schon vor Unsplash mit `P7905` fehlschlagen; `guard-assert.sql` bleibt der letzte Schritt vor einem echten COMMIT.
+- **K5.** Ein Vercel-ENV-Wechsel gilt erst mit einer neuen Auslieferung. Der geschützte Kandidat bekommt keine öffentliche Domain, bevor dieselbe Auslieferung abgenommen ist. Rückfall: vorherige Auslieferung oder neue Auslieferung mit ausgeschaltetem Schalter. Keine öffentliche Testroute, Preview bleibt Preview.
+
+**Lokal geprüft:** `lib/trips/organisieren-routing-1/browser.test.ts` grün, alle 50 Kombinationen. `lib/travel-images/budget.test.ts`, `produktion.test.ts`, `nennung.test.ts` und `lib/trips/organisieren/zeile-frei.test.ts` grün. `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17: B14–B26 grün, darunter fehlender Guard, fremdes Recht, fremde Tabelle, manipulierter Funktionskörper, Fehler vor COMMIT, Rollback und Wiederherstellung der V8-Pins. Die synthetische Komposition lässt `assert_catalog_v1()` mit `P7905` fehlschlagen; das ist der historische Pin, nicht eine gelockerte Prüfung. `npm run typecheck` und `npm run build` sind grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` und `/entdecken` bleiben dort statisch. Eine Production-Auslieferung setzt `VERCEL_ENV=production`, ruft `connection()` auf und macht diese zwei Seiten dynamisch. Ein Schalterwechsel braucht diese neue Auslieferung. Keine Anbieteranfrage, keine neue Abhängigkeit, Budget bleibt 40. Preview ohne Schlüssel bleibt statisch und schliesst keinen Dienst an.
+
+**Nächster Schritt:** Pflicht-CI dieses Heads. Vorher kein Ready, kein Merge, kein Deploy. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation. Die Pflicht-CI ist zum Zeitpunkt dieses Eintrags noch nicht gelaufen.
+
+## 01.12.2026, 01:20 Zürich — Unsplash Production-Aktivierung, neuer Draft
+
+Die Sätze dieses Eintrags zu «kein neuer Build» und zur offenen Layoutprüfung sind durch den Eintrag 11:28 ersetzt.
+
+PO-Gesamtfreigabe vom 01.12.2026. #1326 ist gemergt. Ausgang ist `main` `44fb5676ae25c0dc0062d615006f9f49cb708459`. Genau ein neuer Draft auf `cursor/unsplash-production-aktivierung-e59e`. #1323, #1324, #1325 und #1327 bleiben unberührt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, kein PrivacyBee, keine Anbieteranfrage, keine neuen Kosten.
+
+- **A.** `UNSPLASH_PRODUCTION_ENABLED` ist serverseitig und standardmässig aus. Nur `true` oder `1` schalten ein. Production braucht zusätzlich `VERCEL_ENV=production`, genau `qscbgcdmivbbnzrcyegn`, einen Dienst-JWT mit `role=service_role` und diesem `ref`, einen gültigen `UNSPLASH_ACCESS_KEY` und eine positive Budgetfreigabe. Development bleibt am bekannten Development-Origin. Preview schliesst keinen Dienst an. `providerOpsZustand` bleibt für die übrigen Anbieter hart aus.
+- **B.** Weiter das Paket `scripts/db/unsplash-budget-1/`: 40 JSON-Aufrufe, Suche und Meldung gemeinsam, offene Sendung, atomare Reservierung, Limitsperre, vollständiger Körper, Fail-closed. Kein Ersatzzähler, kein höheres Budget. Die vier SQL-Prüfsummen bleiben.
+- **C.** `scripts/db/unsplash-budget-production-1/` ist der BG1-Nachfolger. Die V6-Erfassung sieht nur die fünf `EXECUTE`-Rechte für `service_role`. Schema, drei Tabellen mit `FORCE RLS`, vier Indizes, eine Sequenz, acht Constraints, drei Policies und `ist_dienst()` werden zusätzlich gezählt und bei Abweichung abgelehnt. Kein erfundener Katalogdigest. `assert_catalog_v1()` wird nicht ersetzt; lehnt sie ab, schreibt die Transaktion nicht fest.
+- **D.** `unsplashProduktionsprobe` ist serverseitig und hat keine Route. Production-Antworten von `/api/travel-images` sind `private, no-store`. Startseite und «Entdecken» lesen den Schalter pro Anfrage. Ein ENV-Wechsel braucht keinen neuen Build. Das Ausschalten liefert wieder das Motiv, ohne weiteren Anbieteraufruf.
+- **E.** Negative Proben für Schalter, Projekt, Preview, Schlüssel, Dienst, fehlendes Budget, Sperre und Abschaltung. B26 prüft Installation, Katalogdelta, fremdes Recht, fremde Tabelle, ablehnenden Guard und Rollback auf PostgreSQL 17. Keine echte Anbieteranfrage.
+
+**Lokal geprüft, vor dem ersten Push:** 90 Bild- und Budget-Tests grün, darunter die negativen Production-Tore und die Abschaltung. `scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17: B14–B26 grün, inklusive Installation, Katalogdelta, fremdem Recht, fremder Tabelle, ablehnendem `assert_catalog_v1` und Rollback. `npm run typecheck` und `npm run build` grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` und `/entdecken` bleiben dort statisch. Ein Production-Build liest `VERCEL_ENV=production` und ruft `connection()` auf, dadurch werden diese zwei Seiten dynamisch. Der Schalter selbst braucht keinen neuen Build. Keine Anbieteranfrage, keine neue Abhängigkeit, Budget bleibt 40. Preview ohne Schlüssel bleibt statisch und schliesst keinen Dienst an.
+
+**CI `e2b466261`:** Repository verification rot. Neu war nur, dass `UNSPLASH_ACCESS_KEY` in `produktion.ts` und `unsplash.ts` stand. Der Name bleibt allein in `unsplash.ts`; die Tore bekommen den Wert als Argument. Dieselbe Prüfung fällt auf `main` `44fb5676` bereits bei `fluege-375-light Zeile ragt in die Leiste` mit denselben Koordinaten aus. Das ist keine Folge dieses Slices.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head, danach unabhängiges Review. Vorher kein Ready, kein Merge, kein Deploy. Die Installation bleibt bei Release & Production 2. Die Layoutprüfung auf `main` bleibt offen und gehört nicht in diesen Draft.
+
 ## 30.11.2026, 20:39 Zürich — #1326 K1 Ecken der Reisekarte, K2 iPhone-Umgebung
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `b09b1e5c8f20fc29127c5a0e8c08ed9a2ac6cbbc`. Pflicht-CI dieses Vorgängers: [46335306486](https://github.com/Jetnity/jetnity/actions/runs/46335306486). Kein neuer PR, kein Rebase, kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, keine Installation, keine gehostete Datenbank. Unsplash-Adapter, SQL-Paket, Budget, Datenschutztext und die bereits bestandenen Funktionen bleiben. A4 bleibt. TalkBack bleibt NOT_RUN und ist kein Merge-Blocker. Das bisherige PO-Go gilt nicht für eine Neuinstallation.
