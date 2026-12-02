@@ -5,6 +5,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { landName } from '@/lib/country/darstellung'
 import type { Ort } from '@/lib/places/domain'
 import { providerOpsInMemoryCostGuard, providerOpsIstProduction } from '@/lib/provider-ops'
+import { unsplashProduktionsprobe, unsplashSchluessel } from '@/lib/travel-images/produktion'
 import { fotoAlt } from '@/lib/travel-images/anzeige'
 import {
   UNSPLASH_GESAMTBUDGET_JE_STUNDE,
@@ -23,7 +24,9 @@ import { ortPlausibel, type Ortsbezug } from '@/lib/travel-images/plausibel'
 //
 //   · Der Zugangsschlüssel wird nur hier und nur auf dem Server gelesen. Er steht in keinem Rückgabewert,
 //     keiner Fehlermeldung, keinem Protokoll und keiner Adresse (Übergabe nur im Kopf `Authorization`).
-//   · Production bleibt hart aus (wie die übrigen Anbieter); ohne Schlüssel gibt es keinen Aufruf.
+//   · Production bleibt zu, bis `UNSPLASH_PRODUCTION_ENABLED` eindeutig ein ist und Projekt,
+//     Dienst-JWT, Schlüssel und gemeinsames Budget zusammenpassen. Die übrigen Anbieter
+//     bleiben über `providerOpsZustand` hart aus. Ohne Schlüssel gibt es keinen Aufruf.
 //   · Es gibt genau eine Stelle, die api.unsplash.com aufruft (`apiAnfrage`). Jeder Aufruf, ob Suche, «Download»-Meldung
 //     oder Wiederholung, reserviert vorher einen von höchstens 40 je Stunde bei einem gemeinsamen Speicher (`budget.ts`);
 //     das Demo-Limit des Anbieters (50) gilt je Schlüssel und nicht je Art oder Instanz. Ohne gemeinsamen Speicher
@@ -73,20 +76,44 @@ export type UnsplashZustand =
   | { aktiv: false; grund: 'production' | 'ohne-zugang' | 'ohne-gemeinsames-budget' }
 
 /**
- * Ob die Umgebung Unsplash vorsieht: nicht Production und ein Zugang ist gesetzt. Das sagt nichts über das Stundenbudget.
- * Eine Seite, die Fotos zeigen könnte, muss zur Laufzeit gebaut werden (nicht vorab), auch wenn der gemeinsame Speicher
- * für das Budget erst zur Laufzeit angeschlossen wird: sonst bliebe sie für immer eine statische Seite mit Motiv.
+ * Ob diese Umgebung einen Unsplash-Aufruf vorsehen kann. Production nur mit den
+ * Produktions-Toren ausser dem Budget. Sonst wie bisher: nicht Production und ein
+ * gesetzter Schlüssel. Das sagt nichts darüber, ob das Stundenbudget eine Freigabe gibt.
  */
 export function unsplashVorgesehen(umgebung: UnsplashUmgebung = process.env): boolean {
-  return !providerOpsIstProduction(umgebung.VERCEL_ENV) && Boolean(umgebung.UNSPLASH_ACCESS_KEY?.trim())
+  if (providerOpsIstProduction(umgebung.VERCEL_ENV)) {
+    const probe = unsplashProduktionsprobe(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
+    return probe.bereit || probe.grund === 'budget'
+  }
+  return Boolean(umgebung.UNSPLASH_ACCESS_KEY?.trim())
 }
 
 /**
- * Production hart aus; ohne Schlüssel kein Aufruf; ohne gemeinsamen Speicher für das Stundenbudget ebenfalls keiner,
- * auch lokal und in Preview. Der Schlüssel verlässt diese Datei nicht.
+ * Production-Seiten lesen die Umgebung dieser Auslieferung bei jeder Anfrage.
+ * Ein Wechsel der Vercel-Umgebung gilt erst mit einer neuen Auslieferung.
+ * Preview und Development bleiben bei `unsplashVorgesehen`.
+ */
+export function unsplashLaufzeit(umgebung: UnsplashUmgebung = process.env): boolean {
+  return providerOpsIstProduction(umgebung.VERCEL_ENV) || unsplashVorgesehen(umgebung)
+}
+
+/**
+ * Production nur mit Schalter, Projekt, Dienst, Schlüssel und Datenbank-Budget.
+ * Ohne Schlüssel kein Aufruf. Ohne gemeinsamen Speicher ebenfalls keiner.
+ * Der Schlüssel verlässt diese Datei nicht.
  */
 export function unsplashZustand(umgebung: UnsplashUmgebung = process.env): UnsplashZustand {
-  if (providerOpsIstProduction(umgebung.VERCEL_ENV)) return { aktiv: false, grund: 'production' }
+  if (providerOpsIstProduction(umgebung.VERCEL_ENV)) {
+    const probe = unsplashProduktionsprobe(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
+    if (!probe.bereit) {
+      if (probe.grund === 'schluessel') return { aktiv: false, grund: 'ohne-zugang' }
+      if (probe.grund === 'budget') return { aktiv: false, grund: 'ohne-gemeinsames-budget' }
+      return { aktiv: false, grund: 'production' }
+    }
+    const schluessel = unsplashSchluessel(umgebung.UNSPLASH_ACCESS_KEY)
+    if (!schluessel) return { aktiv: false, grund: 'ohne-zugang' }
+    return { aktiv: true, schluessel }
+  }
   const schluessel = umgebung.UNSPLASH_ACCESS_KEY?.trim()
   if (!schluessel) return { aktiv: false, grund: 'ohne-zugang' }
   if (!budgetQuelle(umgebung)) return { aktiv: false, grund: 'ohne-gemeinsames-budget' }
@@ -536,7 +563,7 @@ async function ortsfotoLaden(
 export async function unsplashOrtsfoto(place: string, country: string, optionen: OrtsfotoOptionen): Promise<OrtsfotoErgebnis> {
   if (!/^geonames:[1-9]\d{0,8}$/.test(place) || !/^[A-Z]{2}$/.test(country)) return { art: 'kein-foto' }
   const umgebung = optionen.umgebung ?? process.env
-  budgetBereitstellen(umgebung)
+  budgetBereitstellen(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
   const zustand = unsplashZustand(umgebung)
   if (!zustand.aktiv) return { art: 'nicht-verfuegbar', grund: 'aus' }
 
@@ -594,7 +621,7 @@ export async function unsplashVerwendungMelden(
   optionen: { client?: string; umgebung?: UnsplashUmgebung } = {},
 ): Promise<VerwendungsErgebnis> {
   const umgebung = optionen.umgebung ?? process.env
-  budgetBereitstellen(umgebung)
+  budgetBereitstellen(umgebung, umgebung.UNSPLASH_ACCESS_KEY)
   const zustand = unsplashZustand(umgebung)
   if (!zustand.aktiv) return 'aus'
   const gelesen = meldekennungLesen(zustand.schluessel, meldekennung)

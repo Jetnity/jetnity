@@ -1,6 +1,6 @@
 # Unsplash: Datenfluss und Entwurf eines Datenschutzhinweises (Stand 28. November 2026)
 
-**Status: ENTWURF, nicht live, nicht rechtlich geprüft.** Dieses Dokument ändert weder die Datenschutzerklärung (`/privacy`) noch Einstellungen oder Verträge bei PrivacyBee, noch eine Einwilligung. Es ist weder eine rechtliche Freigabe noch ein Hinweis, dass der Entwurf genügt. Gehört zum Draft-PR #1326 (TL-Korrekturauftrag Punkt 4). Die Unsplash-Anbindung ist in Production hart aus; es fliessen dort keine Daten.
+**Status: ENTWURF, nicht live, nicht rechtlich geprüft.** Dieses Dokument ändert weder die Datenschutzerklärung (`/privacy`) noch Einstellungen oder Verträge bei PrivacyBee, noch eine Einwilligung. Es ist weder eine rechtliche Freigabe noch ein Hinweis, dass der Entwurf genügt. Gehört zum Draft-PR #1326 (TL-Korrekturauftrag Punkt 4). Stand 01.12.2026: der Production-Schalter `UNSPLASH_PRODUCTION_ENABLED` ist aus (ADR-0263). Solange er aus ist, fliesst in Production nichts an Unsplash. PrivacyBee bleibt unberührt.
 
 ## 1. Datenfluss (aus Code und Abnahme belegt, wo nicht anders vermerkt)
 
@@ -43,4 +43,4 @@ Vorschlag für einen eigenen Abschnitt neben den bestehenden Anbieterabschnitten
 
 ## 5. Nächster Schritt
 
-Product Owner und Rechtsberatung prüfen Abschnitt 3 und 4. Erst danach wird der Abschnitt in die Datenschutzerklärung (PrivacyBee oder lokal) übernommen, und erst dann kann die öffentliche Aktivierung zur Sprache kommen. Bis dahin bleibt Production hart aus und es fliessen dort keine Daten an Unsplash.
+Product Owner und Rechtsberatung prüfen Abschnitt 3 und 4. Erst danach wird der Abschnitt in die Datenschutzerklärung (PrivacyBee oder lokal) übernommen. Der Schalter `UNSPLASH_PRODUCTION_ENABLED` bleibt bis zu dieser Prüfung und der Anbieterzulassung aus. Solange er aus ist, fliessen in Production keine Daten an Unsplash.

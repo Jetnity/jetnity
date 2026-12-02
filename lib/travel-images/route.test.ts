@@ -57,12 +57,13 @@ test('ohne Schlüssel bleibt der bisherige Weg: nie ein Unsplash-Aufruf, «kein 
   assert.ok(!hosts.includes('api.unsplash.com'))
 })
 
-test('Production bleibt hart aus, auch mit gesetztem Schlüssel', async (t) => {
+test('Production bleibt aus, solange der Schalter fehlt, und speichert die Antwort nicht', async (t) => {
   process.env.UNSPLASH_ACCESS_KEY = SCHLUESSEL
   process.env.VERCEL_ENV = 'production'
   const hosts = netz(t)
   const antwort = await GET(anfrage('place=geonames:2661553&country=CH'))
   assert.deepEqual(await antwort.json(), { photo: null, grund: 'kein-foto' })
+  assert.equal(antwort.headers.get('cache-control'), 'private, no-store')
   assert.ok(!hosts.includes('api.unsplash.com'))
 })
 

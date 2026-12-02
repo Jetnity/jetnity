@@ -1,4 +1,4 @@
-import { providerOpsRateKennungAus } from '@/lib/provider-ops'
+import { providerOpsIstProduction, providerOpsRateKennungAus } from '@/lib/provider-ops'
 import type { FotoAntwort } from '@/lib/travel-images/foto'
 import { ortFuerFotoLesen } from '@/lib/travel-images/ort-lesen'
 import { cityPhotoQuery } from '@/lib/travel-images/query'
@@ -14,9 +14,14 @@ import { unsplashOrtsfoto } from '@/lib/travel-images/unsplash'
 
 const LANG = 'public, max-age=3600, s-maxage=86400'
 const KURZ = 'public, max-age=30, s-maxage=60'
+// Production speichert die Antwort nicht im gemeinsamen Cache. Sonst bliebe ein Foto
+// nach dem Ausschalten bis zu einem Tag sichtbar. Der Schalter selbst braucht keinen
+// neuen Build: er ist serverseitig und wird bei jeder Anfrage gelesen.
+const PRODUCTION = 'private, no-store'
 
 function antwort(inhalt: FotoAntwort, cacheControl: string, status = 200): Response {
-  return Response.json(inhalt, { status, headers: { 'Cache-Control': cacheControl } })
+  const cache = providerOpsIstProduction(process.env.VERCEL_ENV) ? PRODUCTION : cacheControl
+  return Response.json(inhalt, { status, headers: { 'Cache-Control': cache } })
 }
 
 export async function GET(request: Request) {
