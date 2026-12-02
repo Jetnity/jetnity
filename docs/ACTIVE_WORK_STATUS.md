@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Korrektur nach Work-FAIL auf d17e2fde, Draft #1327
+
+Dieselbe Sitzung, Branch `official-truth-throughput-b-20261128`. Ausgang `d17e2fde311b0b3daec5c9b41e7f219316ab9231`. Kein Ready, kein Merge, kein Deploy, keine Production- oder Datenbankänderung. Die Main-Statusdatei darunter bleibt vollständig, inklusive der zwei vorhandenen Scanner-Markierungen.
+
+Für Österreich ohne Besucherfreigabe zeigt die bestehende Einreiseauswahl nur noch die geschlossene 6+4-Übersicht. Die ältere Visa-, Gebühren- und Formularanzeige wird dort nicht mehr davor gesetzt. Das Modul bleibt im Repository und auf dem besonderen Vorschau- und Freigabepfad. Thailand und die anderen Ziele behalten ihre bisherige Anzeige. K4 bleibt unavailable. Kein Antragsbutton und keine erfundene Quelle.
+
+Die Quellenübersicht nennt für jedes Thema Quelle und Prüfdatum. Ohne freigegebene Prüfung steht «Prüfdatum: Derzeit nicht verfügbar» und der Satz, dass noch keine freigegebene Prüfung vorliegt. Weder das Tagesdatum noch 1970 noch ein Forschungsdatum wird als fachliches Prüfdatum ausgegeben.
+
+Der Schalter «Zusätzliche Hinweise» erhält den bestehenden Kopfabstand als `scroll-margin`, damit Tab und Shift+Tab bei 375 px nicht unter der festen Kopfzeile liegen. Der öffentliche Dunkelmodus ist in diesem PR nicht geändert: die öffentlichen Chrom-Dateien sind gegenüber dem Live-Stand nicht Teil dieser Korrektur, und es gibt keinen Beleg, dass Durchstich B den öffentlichen Dunkelmodus verschoben hat.
+
 ## 02.12.2026 — TL-Korrektur: Main-Status vollständig erhalten
 
 Additiver Nachtrag auf Draft #1327. Die beiden folgenden B-Abschnitte bleiben im Wortlaut. Unmittelbar danach steht die Statusdatei von main `c6c3f77072c59c590dc93842c3d6347c739206e4`. Ohne die zwei Scanner-Markierungen `pragma: allowlist secret` ist sie bytegleich, Git-Blob `ba44c62d9a9ce42f79a72d562e80e558a1f068ec`, SHA-256 `38c881c605cc547d05c5776848b05c6d0fbf0b0f4f24236953fc8f2496c76879`. Die Markierung steht nur auf den zwei Zeilen, die den bereits auf main vorhandenen Projektverweis enthalten. Keine Main-Zeile wurde gekürzt oder umgeschrieben.

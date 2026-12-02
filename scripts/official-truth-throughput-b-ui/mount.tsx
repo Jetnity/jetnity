@@ -20,8 +20,13 @@ function Harness() {
     if (!response.ok) return { daten: null, fehler: { meldung: 'Synthetischer Transportfehler', wiederholbar: true } }
     return await response.json() as Ladung<V3VisitorView>
   }, [scenario])
-  return <main className="min-h-screen bg-background px-2 py-4 text-foreground">
-    <div id="darstellung" role="group" aria-label="Darstellung" className="mx-auto mb-4 flex w-full max-w-3xl flex-wrap gap-2">
+  return <main className="min-h-screen bg-background text-foreground">
+    <header data-test-header="public" className="sticky top-0 z-50 border-b border-black/5 bg-surface-75/95">
+      <div className="mx-auto flex h-[73px] w-full max-w-7xl items-center px-4">
+        <a href="#einreise-probe" className="text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15">Zum Inhalt</a>
+      </div>
+    </header>
+    <div id="darstellung" role="group" aria-label="Darstellung" className="mx-auto mb-4 flex w-full max-w-3xl flex-wrap gap-2 px-2 pt-4">
       {(['light', 'dark'] as const).map((mode) => (
         <button key={mode} type="button" aria-pressed={theme === mode} onClick={() => setTheme(mode)} className="jet-wahl jet-wahl-kante min-h-11 px-4 text-sm font-semibold">
           {mode === 'light' ? 'Hell' : 'Dunkel'}

@@ -4,7 +4,6 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 
 import LandFeld from '@/components/country/LandFeld'
 import EinreiseKundenanzeige from '@/components/readiness/EinreiseKundenanzeige'
-import AtOfficialGuidance from '@/components/readiness/AtOfficialGuidance'
 import AtVisitorPreview from '@/components/readiness/AtVisitorPreview'
 import type { AtApprovedVisitorCopy } from '@/lib/readiness/official-truth-at-method-v1/at-visitor-release'
 import FollowupOfficialGuidance from '@/components/readiness/FollowupOfficialGuidance'
@@ -222,15 +221,15 @@ export default function EinreiseLaenderpruefer({
             </p>
           ) : null}
           {sicht.hinweis ? <p role="status" className="max-w-prose text-sm leading-6 text-ink-900">{sicht.hinweis}</p> : null}
-          {(atVisitorPreview && sicht.zielCode === 'AT') || (atApprovedCopy && sicht.zielCode === 'AT') ? (
+          {sicht.zielCode === 'AT' && !atVisitorPreview && !atApprovedCopy ? (
+            <div className="rounded-3xl border border-line-200 px-4 py-4" data-throughput-separated="closed">
+              <ThroughputErgebnis surface="public" view={closedVisitorView(sicht.citizenshipCodes)} />
+            </div>
+          ) : (atVisitorPreview && sicht.zielCode === 'AT') || (atApprovedCopy && sicht.zielCode === 'AT') ? (
             <AtVisitorPreview anzeige={sicht.anzeige} synthetisch={sicht.synthetisch} approvedCopy={atApprovedCopy} />
           ) : (
-            <>
-              <EinreiseKundenanzeige anzeige={sicht.anzeige} />
-              {sicht.zielCode === 'AT' ? <AtOfficialGuidance citizenshipCodes={sicht.citizenshipCodes} /> : null}
-            </>
+            <EinreiseKundenanzeige anzeige={sicht.anzeige} />
           )}
-          {sicht.zielCode === 'AT' ? <div className="mt-4 rounded-3xl border border-line-200 px-4 py-4" data-throughput-separated="closed"><ThroughputErgebnis surface="public" view={closedVisitorView(sicht.citizenshipCodes)} /></div> : null}
           {['IT','FR','ES','PT'].includes(sicht.zielCode) ? <FollowupOfficialGuidance country={sicht.zielCode} /> : null}
           {['GR','HR','NL','GB','US','TR','TH','AE'].includes(sicht.zielCode) ? <NextEightOfficialGuidance country={sicht.zielCode} /> : null}
         </div>

@@ -26,6 +26,7 @@ function istPass(wert: string): wert is PassCode {
 }
 
 const sekundär = 'inline-flex min-h-11 items-center justify-center rounded-full border border-line-200 px-4 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
+const fokusAbstand = 'scroll-mt-[calc(var(--jet-header-h)+env(safe-area-inset-top)+1rem)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
 function SlotZeile({ slot }: { slot: ThroughputSlotView }) {
   return (
@@ -39,20 +40,33 @@ function SlotZeile({ slot }: { slot: ThroughputSlotView }) {
 }
 
 function Quellen({ panel }: { panel: ThroughputPanelView }) {
-  const belegt = panel.passports.flatMap((group) => group.slots.flatMap((slot) => (
-    slot.researchQuote && slot.sourceUrl ? [{ group, slot }] : []
-  )))
+  const zeilen = panel.passports.flatMap((group) => group.slots.map((slot) => ({ group, slot })))
+  const belegt = zeilen.filter(({ slot }) => slot.researchQuote && slot.sourceUrl)
   return (
     <section className="grid gap-2" data-throughput-sources aria-label="Quellen">
       <h3 className="font-semibold">Quellen</h3>
-      {belegt.length === 0 ? <p>Quellen: {THROUGHPUT_UNAVAILABLE}.</p> : belegt.map(({ group, slot }) => (
-        <p key={`${group.passport}-${slot.id}`} className="text-sm leading-6 [overflow-wrap:anywhere]" data-throughput-source={slot.id} data-throughput-passport={group.passport} data-throughput-research="shown" data-throughput-regime={slot.regimeLabel}>
-          {group.passportLabel}, {slot.label}. Forschungsanzeige, nicht die aktuelle Auskunft: {slot.researchQuote}
-          {' '}Bedingung: {slot.condition} Abrufdatum: {slot.retrievedAtText}. Prüfdatum: {slot.reviewedAtText}.
-          {' '}<a className="underline [overflow-wrap:anywhere]" href={slot.sourceUrl ?? undefined} rel="noreferrer">Quelle</a>
-          {slot.supportingQuote && slot.supportingSourceUrl ? <span> Weiterer Beleg, nicht mit der Pflicht vermischt: {slot.supportingQuote}. Abrufdatum des weiteren Belegs: {slot.supportingRetrievedAtText}. <a className="underline [overflow-wrap:anywhere]" href={slot.supportingSourceUrl} rel="noreferrer">Weitere Quelle</a></span> : null}
-        </p>
-      ))}
+      {belegt.length === 0 ? (
+        <p data-throughput-reviewed="missing">Prüfdatum: {THROUGHPUT_UNAVAILABLE}. Es liegt noch keine freigegebene Prüfung vor.</p>
+      ) : null}
+      <ul className="grid gap-1">
+        {zeilen.map(({ group, slot }) => {
+          const gezeigt = Boolean(slot.researchQuote && slot.sourceUrl)
+          return (
+            <li key={`${group.passport}-${slot.id}`} className="min-w-0 text-sm leading-6 [overflow-wrap:anywhere]" data-throughput-source={slot.id} data-throughput-passport={group.passport} data-throughput-source-state={gezeigt ? 'shown' : 'missing'} data-throughput-research={gezeigt ? 'shown' : undefined} data-throughput-regime={gezeigt ? slot.regimeLabel : undefined}>
+              {gezeigt ? (
+                <>
+                  {group.passportLabel}, {slot.label}. Forschungsanzeige, nicht die aktuelle Auskunft: {slot.researchQuote}
+                  {' '}Bedingung: {slot.condition} Abrufdatum: {slot.retrievedAtText}. Prüfdatum: {slot.reviewedAtText}.
+                  {' '}<a className={`underline [overflow-wrap:anywhere] ${fokusAbstand}`} href={slot.sourceUrl ?? undefined} rel="noreferrer">Quelle</a>
+                  {slot.supportingQuote && slot.supportingSourceUrl ? <span> Weiterer Beleg, nicht mit der Pflicht vermischt: {slot.supportingQuote}. Abrufdatum des weiteren Belegs: {slot.supportingRetrievedAtText}. <a className={`underline [overflow-wrap:anywhere] ${fokusAbstand}`} href={slot.supportingSourceUrl} rel="noreferrer">Weitere Quelle</a></span> : null}
+                </>
+              ) : (
+                <>{group.passportLabel}, {slot.label}. Quelle: {THROUGHPUT_UNAVAILABLE}. Prüfdatum: {THROUGHPUT_UNAVAILABLE}.</>
+              )}
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
@@ -73,7 +87,7 @@ function Themen({ panel }: { panel: ThroughputPanelView }) {
             </ul>
           </div>
           <details className="grid gap-2" data-throughput-optional>
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold">Zusätzliche Hinweise</summary>
+            <summary className={`block min-h-11 cursor-pointer py-2 font-semibold ${fokusAbstand}`}>Zusätzliche Hinweise</summary>
             <p className="max-w-prose text-sm leading-6 text-ink-800">{THROUGHPUT_HINWEIS}</p>
             <ul className="grid gap-1">
               {group.slots.filter((slot) => slot.tier === 'optional').map((slot) => <SlotZeile key={slot.id} slot={slot} />)}

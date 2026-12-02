@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url)
 const esbuild = createRequire(require.resolve('tsx'))('esbuild')
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = '/opt/cursor/artifacts'
-const WIDTHS = [320, 390, 1280]
+const WIDTHS = [320, 375, 390, 1280]
 
 const bundle = await esbuild.build({
   absWorkingDir: REPO,
@@ -155,6 +155,51 @@ async function measure(page) {
 const report = { origin, browsers: {}, notRun: ['Echtes iPhone/Safari: NOT_RUN', 'Echtes Geraet und gehostete Research-Daten: NOT_RUN'] }
 const failures = []
 
+async function assertFocusClearsHeader(page, label) {
+  async function placeUnderHeader(selector) {
+    await page.evaluate((next) => {
+      const summary = document.querySelector('#einreise-probe [data-throughput-optional] summary')
+      const top = summary.getBoundingClientRect().top + window.scrollY
+      window.scrollTo(0, Math.max(0, top - 20))
+      document.documentElement.style.scrollBehavior = 'auto'
+      window.__focusTop = undefined
+      document.querySelector(next).focus({ preventScroll: true })
+    }, selector)
+  }
+  async function readSettledFocus() {
+    await page.waitForTimeout(50)
+    return page.evaluate(() => {
+      const header = document.querySelector('[data-test-header="public"]').getBoundingClientRect()
+      const active = document.activeElement
+      const box = active.getBoundingClientRect()
+      const style = getComputedStyle(active)
+      return {
+        headerBottom: header.bottom,
+        top: box.top,
+        bottom: box.bottom,
+        height: window.innerHeight,
+        shadow: style.boxShadow,
+        outline: style.outlineStyle,
+        margin: style.scrollMarginTop,
+        tag: active?.tagName ?? '',
+      }
+    })
+  }
+  await placeUnderHeader('#throughput-harness > summary')
+  await page.keyboard.press('Shift+Tab')
+  await page.waitForFunction(() => (document.activeElement?.textContent ?? '').includes('Zusätzliche Hinweise'))
+  const backward = await readSettledFocus()
+  assert.ok(backward.top >= backward.headerBottom - 1, `${label} backward under header top=${backward.top} header=${backward.headerBottom} margin=${backward.margin}`)
+  assert.ok(backward.bottom <= backward.height + 1, `${label} backward clipped top=${backward.top} bottom=${backward.bottom} viewport=${backward.height} margin=${backward.margin}`)
+  assert.ok(backward.shadow !== 'none' || backward.outline !== 'none', `${label} focus hidden shadow=${backward.shadow} outline=${backward.outline}`)
+  await placeUnderHeader('#einreise-probe button[type="submit"]')
+  await page.keyboard.press('Tab')
+  await page.waitForFunction(() => (document.activeElement?.textContent ?? '').includes('Zusätzliche Hinweise'))
+  const forward = await readSettledFocus()
+  assert.ok(forward.top >= forward.headerBottom - 1, `${label} forward under header top=${forward.top} header=${forward.headerBottom} margin=${forward.margin}`)
+  assert.ok(forward.bottom <= forward.height + 1, `${label} forward clipped top=${forward.top} bottom=${forward.bottom} viewport=${forward.height}`)
+}
+
 async function exercise(browserName, browserType) {
   const browser = await browserType.launch()
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, recordVideo: browserName === 'chromium' ? { dir: OUT, size: { width: 390, height: 844 } } : undefined })
@@ -167,7 +212,15 @@ async function exercise(browserName, browserType) {
     await probe.locator('select').nth(1).selectOption('CH')
     await probe.getByRole('button', { name: 'Einreise anzeigen' }).click()
     await probe.locator('[data-throughput-slot="K6"]').waitFor()
-    await probe.locator('[data-throughput-optional] summary').click()
+    const atText = await probe.innerText()
+    assert.equal(await probe.locator('[data-at-guidance]').count(), 0)
+    assert.equal(await probe.locator('[data-at-official-form]').count(), 0)
+    assert.equal(await probe.locator('[data-einreise-kundenanzeige]').count(), 0)
+    assert.equal(await probe.locator('[data-throughput-optional]').evaluate((element) => element.open), false)
+    assert.match(atText, /Prüfdatum: Derzeit nicht verfügbar/)
+    assert.match(atText, /Es liegt noch keine freigegebene Prüfung vor/)
+    assert.match(atText, /Gesundheit\. Derzeit nicht verfügbar/)
+    assert.doesNotMatch(atText, /90 €|Schengenvisum|Antragsformular_Visum|1970/)
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 })
       for (const theme of ['light', 'dark']) {
@@ -192,8 +245,30 @@ async function exercise(browserName, browserType) {
         shots.push(file)
         report.browsers[browserName] = report.browsers[browserName] ?? { status: 'pass', shots, worstContrast: {} }
         report.browsers[browserName].worstContrast[`${width}-${theme}`] = Number(worst.toFixed(3))
+        if (width === 375 || width === 1280) await assertFocusClearsHeader(page, `${browserName} ${width} ${theme}`)
       }
     }
+    const details = probe.locator('[data-throughput-optional]')
+    await details.locator('summary').click()
+    assert.equal(await details.evaluate((element) => element.open), true)
+    await details.locator('summary').click()
+    assert.equal(await details.evaluate((element) => element.open), false)
+    await page.setViewportSize({ width: 375, height: 844 })
+    await page.locator('#darstellung').getByRole('button', { name: 'Hell' }).click()
+    await probe.locator('select').nth(0).selectOption('TH')
+    await probe.locator('select').nth(1).selectOption('CH')
+    await probe.getByRole('button', { name: 'Einreise anzeigen' }).click()
+    await probe.locator('[data-official-next-eight-country="TH"]').waitFor()
+    assert.equal(await probe.locator('[data-throughput-slot]').count(), 0)
+    assert.equal(await probe.locator('[data-einreise-kundenanzeige]').count(), 1)
+    const thai = await probe.innerText()
+    assert.match(thai, /Thailand/)
+    assert.doesNotMatch(thai, /Pflichtthemen|Prüfdatum: Derzeit nicht verfügbar\. Es liegt noch keine freigegebene Prüfung vor/)
+    await probe.screenshot({ path: join(OUT, `throughput-b-einreise-${browserName}-th-ch-375-light.png`) })
+    await probe.locator('select').nth(1).selectOption('HR')
+    await probe.getByRole('button', { name: 'Einreise anzeigen' }).click()
+    await probe.locator('[data-official-next-eight-country="TH"]').waitFor()
+    assert.equal(await probe.locator('[data-throughput-slot]').count(), 0)
     const harness = page.locator('#throughput-harness')
     await harness.locator('summary').first().click()
     await page.setViewportSize({ width: 390, height: 844 })
