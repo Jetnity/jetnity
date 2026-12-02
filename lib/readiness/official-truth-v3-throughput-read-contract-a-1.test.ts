@@ -315,7 +315,7 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(deploymentEnabled.main, false)
   assert.equal(deploymentEnabled['official-truth-throughput-*'], false)
   assert.equal(deploymentEnabled['official-truth-throughput-a-20261128'], true)
-  assert.equal(deploymentEnabled['official-truth-throughput-b-20261128'], undefined)
+  assert.equal(deploymentEnabled['official-truth-throughput-b-20261128'], true)
   for (const [path, pin] of Object.entries(selectorPredecessor)) {
     const source = readFileSync(path, 'utf8')
     assert.equal(Buffer.byteLength(source, 'utf8'), pin.bytes)

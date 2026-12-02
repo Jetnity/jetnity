@@ -36,7 +36,8 @@ const NOTE = Object.freeze({
   own: 'Österreich mit österreichischem Pass wird als Eigenstaat geführt.',
 } as const)
 
-const THROUGHPUT_DISCLAIMER = 'Diese Übersicht ist keine individuelle Einreisezusage und keine aktuelle amtliche Auskunft. Solange keine freigegebene Prüfung vorliegt, bleibt die aktuelle Auskunft «Derzeit nicht verfügbar». Zusätzliche Hinweise sind keine Pflicht. Jeder Pass wird getrennt gelesen.' as const
+export const THROUGHPUT_HINWEIS = 'Diese Hinweise können je nach Reise verpflichtend sein. Derzeit nicht verfügbar bedeutet: nicht bestätigt.' as const
+const THROUGHPUT_DISCLAIMER = `Diese Übersicht ist keine individuelle Einreisezusage und keine aktuelle amtliche Auskunft. Solange keine freigegebene Prüfung vorliegt, bleibt die aktuelle Auskunft «Derzeit nicht verfügbar». ${THROUGHPUT_HINWEIS} Jeder Pass wird getrennt gelesen.` as const
 
 const OFFICIAL_HOSTS = Object.freeze([
   'bmi.gv.at', 'bmeia.gv.at', 'sozialministerium.gv.at', 'oesterreich.gv.at', 'ris.bka.gv.at', 'eur-lex.europa.eu',

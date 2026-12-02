@@ -230,7 +230,7 @@ export default function EinreiseLaenderpruefer({
               {sicht.zielCode === 'AT' ? <AtOfficialGuidance citizenshipCodes={sicht.citizenshipCodes} /> : null}
             </>
           )}
-          {sicht.zielCode === 'AT' ? <ThroughputErgebnis surface="public" view={closedVisitorView(sicht.citizenshipCodes)} /> : null}
+          {sicht.zielCode === 'AT' ? <div className="mt-4 rounded-3xl border border-line-200 px-4 py-4" data-throughput-separated="closed"><ThroughputErgebnis surface="public" view={closedVisitorView(sicht.citizenshipCodes)} /></div> : null}
           {['IT','FR','ES','PT'].includes(sicht.zielCode) ? <FollowupOfficialGuidance country={sicht.zielCode} /> : null}
           {['GR','HR','NL','GB','US','TR','TH','AE'].includes(sicht.zielCode) ? <NextEightOfficialGuidance country={sicht.zielCode} /> : null}
         </div>

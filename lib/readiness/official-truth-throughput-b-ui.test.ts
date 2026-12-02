@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -65,7 +66,8 @@ test('the public entry stays closed and does not take over the read-contract mod
   assert.match(checker, /loadChDeVisa/)
   assert.match(checker, /loadAtVisa/)
   assert.match(checker, /sicht\.zielCode === 'AT' \? <AtOfficialGuidance citizenshipCodes=\{sicht\.citizenshipCodes\}/)
-  assert.match(checker, /sicht\.zielCode === 'AT' \? <ThroughputErgebnis/)
+  assert.match(checker, /data-throughput-separated="closed"/)
+  assert.ok(checker.indexOf('AtOfficialGuidance') < checker.indexOf('ThroughputErgebnis'))
   assert.equal(readFileSync('lib/readiness/einreise-kundenanzeige.ts', 'utf8').includes(FORBIDDEN), false)
   for (const file of sourceFiles('app').concat(sourceFiles('components'))) {
     assert.equal(readFileSync(file, 'utf8').includes(FORBIDDEN), false, file)
@@ -74,6 +76,10 @@ test('the public entry stays closed and does not take over the read-contract mod
   assert.match(vercel, /"main": false/)
   assert.match(vercel, /"official-truth-throughput-\*": false/)
   assert.match(vercel, /"official-truth-throughput-a-20261128": true/)
+  assert.match(vercel, /"official-truth-throughput-b-20261128": true/)
+  assert.deepEqual(Object.keys(JSON.parse(vercel).git.deploymentEnabled), [
+    'main', 'official-truth-throughput-*', 'official-truth-throughput-a-20261128', 'official-truth-throughput-b-20261128',
+  ])
   const html = renderToStaticMarkup(React.createElement(OfficialTruthThroughputB))
   assert.equal((html.match(/data-throughput-slot="/g) ?? []).length, 10)
   assert.equal((html.match(/data-throughput-research="hidden"/g) ?? []).length, 10)
@@ -81,7 +87,9 @@ test('the public entry stays closed and does not take over the read-contract mod
   assert.match(html, /<details/)
   assert.match(html, /Pflichtthemen/)
   assert.match(html, /Zusätzliche Hinweise/)
-  assert.match(html, /Hinweise sind keine Pflicht/)
+  assert.match(html, /Diese Hinweise können je nach Reise verpflichtend sein/)
+  assert.match(html, /Derzeit nicht verfügbar bedeutet: nicht bestätigt/)
+  assert.doesNotMatch(html, /Hinweise sind keine Pflicht|Zusätzliche Hinweise sind keine Pflicht/)
   assert.match(html, new RegExp(`Aktuelle Auskunft: ${THROUGHPUT_UNAVAILABLE}`))
   assert.doesNotMatch(html, /Synthetischer Forschungsbeleg|bmi\.gv\.at|third_country|Drittstaat|read_at_v1|ß|Formular ausfüllen|Online beantragen/)
 })
@@ -147,10 +155,12 @@ test('CH, DE and AT stay separate, with source and dates only on an evidenced fi
     availability: 'available_research', ruleText: QUOTE.CH, missing: null, sourceUrl: SYNTHETIC_SOURCE,
     retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'ch_fza_free_movement',
     supportingSourceUrl: 'https://www.bmeia.gv.at/oeb-bern/reise-nach-oesterreich/einreise-und-aufenthalt/wie-stelle-ich-einen-antrag/',
-    supportingRetrievedAt: SYNTHETIC_RETRIEVED_AT, supportingRuleText: 'Synthetischer weiterer Beleg ohne Rechtswirkung.',
+    supportingRetrievedAt: '2026-11-17T08:15:00.000Z', supportingRuleText: 'Synthetischer weiterer Beleg ohne Rechtswirkung.',
   })], ['CH'])
   assert.match(supported, /Weiterer Beleg, nicht mit der Pflicht vermischt/)
   assert.match(supported, /Weitere Quelle/)
+  assert.match(supported, /Abrufdatum des weiteren Belegs: 17\.11\.2026, 08:15 UTC/)
+  assert.match(supported, /Abrufdatum: 16\.11\.2026, 19:45 UTC/)
   const missingReview = syntheticReading('CH') as { reviewedAt: null }
   missingReview.reviewedAt = null
   const undated = markup([missingReview], ['CH'])
@@ -249,6 +259,22 @@ test('a later passport wins the in-flight request and an abort drops the earlier
   assert.match(html, new RegExp(QUOTE.DE))
   assert.doesNotMatch(html, new RegExp(QUOTE.CH))
   controller.dispose()
+})
+
+test('the active status file keeps every main line after the additive B prefix', () => {
+  const text = readFileSync('docs/ACTIVE_WORK_STATUS.md')
+  const marker = Buffer.from('# Jetnity – Active Work Status\n\n## 02.12.2026 — Official Truth Durchstich A')
+  const at = text.lastIndexOf(marker)
+  assert.ok(at > 0)
+  const suffix = text.subarray(at)
+  const pragma = Buffer.from(' // pragma: allowlist secret')
+  assert.equal(suffix.toString('utf8').split(pragma.toString('utf8')).length - 1, 2)
+  const stripped = Buffer.from(suffix.toString('utf8').replaceAll(pragma.toString('utf8'), ''))
+  assert.equal(stripped.byteLength, 357714)
+  assert.equal(createHash('sha256').update(stripped).digest('hex'), '38c881c605cc547d05c5776848b05c6d0fbf0b0f4f24236953fc8f2496c76879')
+  const prefix = text.subarray(0, at).toString('utf8')
+  assert.match(prefix, /Durchstich B an gemergten A-Stand gebunden/)
+  assert.match(prefix, /Official Truth Durchstich B, Draft #1327/)
 })
 
 test('reviewed source bytes stay out of the public bundle path', () => {

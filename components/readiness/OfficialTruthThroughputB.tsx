@@ -9,7 +9,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
-  THROUGHPUT_UNAVAILABLE, closedVisitorView, publicThroughputLoad, throughputResultFocus, visibleThroughputPanel,
+  THROUGHPUT_HINWEIS, THROUGHPUT_UNAVAILABLE, closedVisitorView, publicThroughputLoad, throughputResultFocus, visibleThroughputPanel,
   type ThroughputPanelView, type ThroughputSlotView,
 } from '@/lib/readiness/official-truth-throughput-b-ui/view'
 import { createV3VisitorController, type V3VisitorLoad, type V3VisitorUiState } from '@/lib/readiness/official-truth-product-v3/visitor/controller'
@@ -50,7 +50,7 @@ function Quellen({ panel }: { panel: ThroughputPanelView }) {
           {group.passportLabel}, {slot.label}. Forschungsanzeige, nicht die aktuelle Auskunft: {slot.researchQuote}
           {' '}Bedingung: {slot.condition} Abrufdatum: {slot.retrievedAtText}. Prüfdatum: {slot.reviewedAtText}.
           {' '}<a className="underline [overflow-wrap:anywhere]" href={slot.sourceUrl ?? undefined} rel="noreferrer">Quelle</a>
-          {slot.supportingQuote && slot.supportingSourceUrl ? <span> Weiterer Beleg, nicht mit der Pflicht vermischt: {slot.supportingQuote}. <a className="underline [overflow-wrap:anywhere]" href={slot.supportingSourceUrl} rel="noreferrer">Weitere Quelle</a></span> : null}
+          {slot.supportingQuote && slot.supportingSourceUrl ? <span> Weiterer Beleg, nicht mit der Pflicht vermischt: {slot.supportingQuote}. Abrufdatum des weiteren Belegs: {slot.supportingRetrievedAtText}. <a className="underline [overflow-wrap:anywhere]" href={slot.supportingSourceUrl} rel="noreferrer">Weitere Quelle</a></span> : null}
         </p>
       ))}
     </section>
@@ -74,7 +74,7 @@ function Themen({ panel }: { panel: ThroughputPanelView }) {
           </div>
           <details className="grid gap-2" data-throughput-optional>
             <summary className="min-h-11 cursor-pointer py-2 font-semibold">Zusätzliche Hinweise</summary>
-            <p className="max-w-prose text-sm leading-6 text-ink-800">Hinweise sind keine Pflicht.</p>
+            <p className="max-w-prose text-sm leading-6 text-ink-800">{THROUGHPUT_HINWEIS}</p>
             <ul className="grid gap-1">
               {group.slots.filter((slot) => slot.tier === 'optional').map((slot) => <SlotZeile key={slot.id} slot={slot} />)}
             </ul>
@@ -99,7 +99,7 @@ export function ThroughputErgebnis({ view, surface, includeHeading = true }: {
       {includeHeading ? <h2 tabIndex={-1} className="text-title outline-none">Themenstand für Österreich</h2> : null}
       <p className="rounded-xl border border-line-200 bg-white px-3 py-3 text-sm font-semibold" data-throughput-productive={THROUGHPUT_UNAVAILABLE}>Aktuelle Auskunft: {sichtbar.productiveAnswer}</p>
       {forschung && sichtbar.synthetic ? (
-        <p className="rounded-xl border border-line-200 bg-citrus-300 px-3 py-3 text-sm font-semibold text-brand-900" data-throughput-banner="synthetic">Synthetische Testdaten · Keine echte Einreiseauskunft</p>
+        <p className="rounded-xl border border-border bg-card px-3 py-3 text-sm font-semibold text-foreground" data-throughput-banner="synthetic">Synthetische Testdaten · Keine echte Einreiseauskunft</p>
       ) : null}
       {forschung && !sichtbar.synthetic ? (
         <p className="rounded-xl border border-line-200 px-3 py-3 text-sm font-semibold" data-throughput-banner="research">Forschungsanzeige aus dem Leseadapter. Keine freigegebene aktuelle Einreiseauskunft.</p>

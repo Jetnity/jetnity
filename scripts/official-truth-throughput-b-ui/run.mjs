@@ -32,7 +32,14 @@ const inputs = Object.keys(bundle.metafile.inputs)
 assert.equal(inputs.some((input) => /throughput-read-contract-a-1|throughput-b-ui\/project|throughput-b-ui\/fixtures|read-core\.sql/.test(input)), false, inputs.join('\n'))
 const config = require(join(REPO, 'tailwind.config.js'))
 const cssFile = join(REPO, 'styles/globals.css')
-const previewCss = await readFile(join(REPO, 'components/readiness/at-visitor-preview.css'), 'utf8')
+const layoutChain = [
+  'styles/white-mint.css',
+  'styles/startseite.css',
+  'styles/bildnachweis.css',
+  'components/trips/organisieren/auswahl/suchauswahl.css',
+  'components/readiness/at-visitor-preview.css',
+]
+const previewCss = (await Promise.all(layoutChain.map((path) => readFile(join(REPO, path), 'utf8')))).join('\n')
 const css = await require('postcss')([
   require('tailwindcss/nesting')(),
   require('tailwindcss')({ ...config, content: [...config.content, './scripts/official-truth-throughput-b-ui/mount.tsx'] }),
@@ -47,6 +54,19 @@ const server = createServer(async (request, response) => {
     if (request.method === 'GET' && request.url === '/') return send(200, 'text/html; charset=utf-8', html)
     if (request.method === 'GET' && request.url === '/mount.js') return send(200, 'application/javascript; charset=utf-8', bundle.outputFiles[0].contents)
     if (request.method === 'GET' && request.url === '/style.css') return send(200, 'text/css; charset=utf-8', `${css.css}\n${previewCss}`)
+    if (request.method === 'POST' && request.url === '/api/readiness/at-visa') {
+      const chunks = []
+      for await (const chunk of request) chunks.push(chunk)
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      const codes = Array.isArray(body.citizenshipCountryCodes) ? body.citizenshipCountryCodes : []
+      const view = {
+        input: { destinationCountryCode: 'AT', citizenshipCountryCodes: codes },
+        generatedAt: new Date().toISOString(),
+        synthetic: false,
+        cells: codes.map((country) => ({ country, label: country, results: [{ status: 'unavailable', title: 'Derzeit nicht verfügbar', message: 'Für diese Kombination liegt keine freigegebene Auskunft vor.' }] })),
+      }
+      return send(200, 'application/json; charset=utf-8', JSON.stringify(view))
+    }
     if (request.method !== 'POST' || request.url !== '/query') return send(404, 'text/plain', 'not found')
     if (request.headers['x-jetnity-synthetic-test'] !== 'B' || request.headers['content-type'] !== 'application/json') return send(403, 'text/plain', 'synthetic only')
     const chunks = []
@@ -102,12 +122,32 @@ async function measure(page) {
       const color = parse(getComputedStyle(element).color)?.slice(0, 3)
       return color ? { color, background: backgroundOf(element) } : null
     }
+    const root = document.querySelector('#einreise-probe')
+    const texts = []
+    if (root) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT)
+      let node = walker.currentNode
+      while (node) {
+        const element = node
+        const style = getComputedStyle(element)
+        const hidden = style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0
+          || element.classList.contains('sr-only') || element.getAttribute('aria-hidden') === 'true'
+        const text = [...element.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim())
+          ? element.textContent.trim() : ''
+        if (!hidden && text && style.color) {
+          const color = parse(style.color)?.slice(0, 3)
+          if (color) texts.push({ text: text.slice(0, 80), color, background: backgroundOf(element) })
+        }
+        node = walker.nextNode()
+      }
+    }
     return {
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      current: sample('[data-throughput-current]'),
-      pressed: sample('[aria-pressed="true"]'),
-      slots: document.querySelectorAll('[data-throughput-slot]').length,
-      theme: document.querySelector('[data-throughput-b]')?.getAttribute('data-workspace-theme') ?? '',
+      texts,
+      pressed: sample('#darstellung [aria-pressed="true"]'),
+      slots: root ? root.querySelectorAll('[data-throughput-slot]').length : 0,
+      theme: root?.getAttribute('data-workspace-theme') ?? '',
+      separated: Boolean(root?.querySelector('[data-throughput-separated="closed"]')),
     }
   })
 }
@@ -122,32 +162,45 @@ async function exercise(browserName, browserType) {
   const shots = []
   try {
     await page.goto(origin, { waitUntil: 'networkidle' })
+    const probe = page.locator('#einreise-probe')
+    await probe.locator('select').nth(0).selectOption('AT')
+    await probe.locator('select').nth(1).selectOption('CH')
+    await probe.getByRole('button', { name: 'Einreise anzeigen' }).click()
+    await probe.locator('[data-throughput-slot="K6"]').waitFor()
+    await probe.locator('[data-throughput-optional] summary').click()
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 })
       for (const theme of ['light', 'dark']) {
-        if (theme === 'dark') await page.getByRole('button', { name: 'Dunkel' }).click()
-        else await page.getByRole('button', { name: 'Hell' }).click()
+        await page.locator('#darstellung').getByRole('button', { name: theme === 'dark' ? 'Dunkel' : 'Hell' }).click()
         const measured = await measure(page)
         assert.equal(measured.theme, theme)
         assert.equal(measured.slots, 10)
+        assert.equal(measured.separated, true)
         assert.ok(measured.overflow <= 1, `overflow ${width} ${theme}`)
-        for (const [name, sample] of [['current', measured.current], ['pressed', measured.pressed]]) {
-          assert.ok(sample, name)
+        assert.ok(measured.texts.length >= 10, `texts ${measured.texts.length}`)
+        let worst = Infinity
+        for (const sample of measured.texts) {
           const value = ratio(sample.color, sample.background)
-          assert.ok(value >= 4.5, `${name} ${width} ${theme} ${value}`)
+          if (value < worst) worst = value
+          assert.ok(value >= 4.5, `${theme} ${width} ${value.toFixed(2)} ${sample.text}`)
         }
-        if (width === 390 || width === 320 && theme === 'light' || width === 1280 && theme === 'dark') {
-          const file = join(OUT, `throughput-b-${browserName}-${width}-${theme}.png`)
-          await page.screenshot({ path: file, fullPage: true })
-          shots.push(file)
-        }
+        assert.ok(measured.pressed)
+        const pressed = ratio(measured.pressed.color, measured.pressed.background)
+        assert.ok(pressed >= 4.5, `pressed ${pressed}`)
+        const file = join(OUT, `throughput-b-einreise-${browserName}-${width}-${theme}.png`)
+        await probe.screenshot({ path: file })
+        shots.push(file)
+        report.browsers[browserName] = report.browsers[browserName] ?? { status: 'pass', shots, worstContrast: {} }
+        report.browsers[browserName].worstContrast[`${width}-${theme}`] = Number(worst.toFixed(3))
       }
     }
+    const harness = page.locator('#throughput-harness')
+    await harness.locator('summary').first().click()
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.getByRole('button', { name: 'Hell' }).click()
-    await page.getByLabel('Testfall').selectOption('ch')
-    await page.getByLabel('Pass 1').selectOption('CH')
-    await page.getByRole('button', { name: 'Themen anzeigen' }).click()
+    await page.locator('#darstellung').getByRole('button', { name: 'Hell' }).click()
+    await harness.getByLabel('Testfall').selectOption('ch')
+    await harness.getByLabel('Pass 1').selectOption('CH')
+    await harness.getByRole('button', { name: 'Themen anzeigen' }).click()
     await page.waitForSelector('[data-throughput-research="shown"]')
     await page.screenshot({ path: join(OUT, `throughput-b-${browserName}-ch-research.png`), fullPage: true })
     const focused = await page.evaluate(() => document.activeElement?.textContent ?? '')
@@ -157,38 +210,38 @@ async function exercise(browserName, browserType) {
     assert.match(shown, /Aktuelle Auskunft: Derzeit nicht verfügbar/)
     assert.match(shown, /Synthetische Testdaten/)
     assert.doesNotMatch(shown, /Drittstaat|third_country/)
-    await page.getByLabel('Testfall').selectOption('race')
-    await page.getByLabel('Pass 1').selectOption('CH')
-    await page.getByRole('button', { name: 'Themen anzeigen' }).click()
-    await page.getByLabel('Pass 1').selectOption('DE')
-    await page.getByRole('button', { name: 'Themen anzeigen' }).click()
+    await harness.getByLabel('Testfall').selectOption('race')
+    await harness.getByLabel('Pass 1').selectOption('CH')
+    await harness.getByRole('button', { name: 'Themen anzeigen' }).click()
+    await harness.getByLabel('Pass 1').selectOption('DE')
+    await harness.getByRole('button', { name: 'Themen anzeigen' }).click()
     await page.waitForSelector('text=Synthetischer Forschungsbeleg Deutschland ohne Rechtswirkung')
     await page.waitForTimeout(600)
     const raced = await page.locator('[data-throughput-b]').innerText()
     assert.match(raced, /Synthetischer Forschungsbeleg Deutschland ohne Rechtswirkung/)
     assert.doesNotMatch(raced, /Synthetischer Forschungsbeleg Schweiz ohne Rechtswirkung/)
-    await page.getByLabel('Pass 1').selectOption('FR')
-    await page.getByRole('button', { name: 'Themen anzeigen' }).click()
+    await harness.getByLabel('Pass 1').selectOption('FR')
+    await harness.getByRole('button', { name: 'Themen anzeigen' }).click()
     await page.waitForSelector('[data-throughput-hold="fr"]')
     const france = await page.locator('[data-throughput-b]').innerText()
     assert.match(france, /Frankreich bleibt zurückgestellt/)
     assert.doesNotMatch(france, /Synthetischer Forschungsbeleg|Drittstaat/)
-    await page.getByLabel('Testfall').selectOption('at')
-    await page.getByLabel('Pass 1').selectOption('AT')
-    await page.getByRole('button', { name: 'Themen anzeigen' }).click()
+    await harness.getByLabel('Testfall').selectOption('at')
+    await harness.getByLabel('Pass 1').selectOption('AT')
+    await harness.getByRole('button', { name: 'Themen anzeigen' }).click()
     await page.waitForSelector('[data-throughput-scope-note="own-state"]')
     const austria = await page.locator('[data-throughput-b]').innerText()
     await page.screenshot({ path: join(OUT, `throughput-b-${browserName}-at-own-state.png`), fullPage: true })
     assert.match(austria, /Eigenstaat/)
     assert.doesNotMatch(austria, /Drittstaat|third_country/)
-    await page.getByLabel('Testfall').selectOption('off')
-    await page.getByLabel('Pass 1').selectOption('CH')
-    await page.getByRole('button', { name: 'Themen anzeigen' }).click()
+    await harness.getByLabel('Testfall').selectOption('off')
+    await harness.getByLabel('Pass 1').selectOption('CH')
+    await harness.getByRole('button', { name: 'Themen anzeigen' }).click()
     await page.getByText('Themenstand geladen.').waitFor()
     const off = await page.locator('[data-throughput-b]').innerText()
     assert.doesNotMatch(off, /Synthetischer Forschungsbeleg/)
     assert.match(off, /Derzeit nicht verfügbar/)
-    report.browsers[browserName] = { status: 'pass', shots }
+    report.browsers[browserName] = { ...report.browsers[browserName], status: 'pass', shots }
   } finally {
     await context.close()
     await browser.close()
