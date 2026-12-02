@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Paket II übernimmt main e9af66fc1
+
+Regulärer Merge von main `e9af66fc1ee17a16f525d19454dcc1865f231b1f` in Branch `cursor/official-truth-source-care-6-4-0cd9`, Ausgang `587751fe3ec25c4556e7d25539b3aed7df228181`. Beide Eltern bleiben. Kein Rebase, kein Force-Push, kein Ready, kein Merge durch Cursor, kein Deploy.
+
+Die Dry-run-Dateien bleiben die Blobs `42851b57b70e7867fca42a4d4a7ddfc5dbf05bd2` und `9378a02a499098be5289d8f14c48662d501bf11a`. ADR-0248 auf main bleibt das Premium-Redesign. Die Paket-II-Entscheidung steht als ADR-0266. Die Main-Statusdatei darunter bleibt vollständig, einschliesslich der vorhandenen Scanner-Markierungen. Es kommt keine neue Ausnahme dazu. `vercel.json` bleibt bytegleich zu main. Forschungszähler 1'358 unverändert. Kein weiterer Archivlauf.
+
+Manuelle Dry-run-Warnung, Thailand 60→30 synthetisch mit Bestandsschutz, kein Originalspeicher, keine Aktivierung. Nachweis: `docs/OFFICIAL_TRUTH_SOURCE_CARE_6_4_DRY_RUN_2026-11-27.md`.
+
 ## 02.12.2026 — Paket I übernimmt main und zieht die A/B-Preview-Ausnahmen zurück
 
 Gleicher Branch `cursor/official-truth-importer-206-5c1d`, gleicher Draft #1323. Regulärer Merge von main `d69929d0fb6808a91700c8f88285456508e55383` in `beb3e4015bd59215e1ce9daf51408756cc7f4d78`. Beide Eltern bleiben erhalten. Kein Rebase, kein Force-Push, kein Ready, kein Merge durch Cursor, kein Deploy. #1324 bleibt unverändert.

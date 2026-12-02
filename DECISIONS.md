@@ -7064,3 +7064,25 @@ Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bi
 **Korrektur 02.12.2026 nach Work-FAIL:** Auf der gesperrten öffentlichen Fläche für Österreich steht nur die 6+4-Übersicht. Die ältere allgemeine Visa-, Gebühren- und Formularanzeige wird dort nicht mehr parallel gezeigt. Das Modul bleibt erhalten und wird auf dem besonderen Vorschau- und Freigabepfad nicht ausgebaut. Quellen und Prüfdatum werden auch ohne freigegebenen Beleg vollständig und als fehlend gekennzeichnet. Der Hinweis-Schalter nutzt den bestehenden Kopfabstand, damit der Tastaturfokus nicht unter der Kopfzeile liegt.
 
 **Korrektur 02.12.2026:** main `c6c3f770` ist gemergt. A ist damit der angenommene Lesevertrag, keine Besucherfreigabe. Die zehn Zeilen nutzen dieselbe Auswahl wie «Einreise anzeigen». Sechs Kernsätze, vier zugeklappte Hinweise, eine Quellenübersicht. K4 bleibt unavailable. Kein Antragsbutton ohne geprüfte Pflicht und gebundene amtliche Adresse. Der A-Reader, `vercel.json`, die CI und der Testselektor bleiben die Main-Bytes.
+
+## ADR-0266 – Quellenpflege 6+4 bleibt eine manuelle Dry-run-Warnung
+
+**Nummer 02.12.2026:** Nach dem regulären Merge von main `e9af66fc1` heisst diese Entscheidung ADR-0266. ADR-0248 auf main ist das Premium-Redesign. ADR-0249 bis ADR-0265 bleiben der Main-Text.
+
+**Datum:** 27. November 2026. **Status:** vorbereitet auf PO-Go für Paket II, Issue #1322. Kein Merge, keine Aktivierung, keine Rechtsqualifikation.
+
+**Kontext:** #1319 legt sechs Kernthemen und vier Zusatzthemen fest. Echte Änderungen, Ablauf, Widerspruch und fehlende Belege sollen das betroffene Thema sperren. Neutrale Asset-Zeitstempel sollen keine Rechtsänderung vortäuschen. Thailand 60→30 Tage ab 15.09.2026 ist der synthetische Änderungsfall, ohne alle Visumbefreiungen aufzuheben. Die V3-/BG1-V8-/MA1-Basis und die einmalige Erneuerungsautorisierung bleiben.
+
+**Entscheidung:** Die Vergleichsfunktion `evaluateSourceCareDryRun` nimmt eine Quelle und eine manuell vorgelegte Beobachtung entgegen und gibt nur eine Warnung zurück. Sie autorisiert nicht, verlängert keine Frist und schreibt nicht. Zusatzlücken sperren keine Kernthemen. Technische Störungen enden nach drei Versuchen fail-closed. Ein Konflikt wählt keinen Nachfolger. Die Rückkehr zu historischen Bytes löscht keine Sperre. Der BMEIA-Asset-Vertrag wird nicht erweitert. Dauerhafter Originalspeicher ist nicht nachgewiesen; ein automatischer Lauf bleibt gestoppt.
+
+**Alternativen:** Die bestehende Erneuerungsprüfung zu lockern, damit Asset-Änderungen als unverändert gelten. Verworfen, das würde die Schutzgates schwächen. Eine neue Tabelle oder einen Bucket für Originalbytes anzulegen. Verworfen, das wäre eine Schema- oder Kostenänderung ohne eigenes Go. Einen Scheduler vorzubereiten und auszuschalten. Verworfen, der Auftrag verbietet die Automatik selbst.
+
+**Begründung:** Die fachliche Sperre lässt sich an synthetischen Bytes prüfen, ohne eine Quelle live zu schalten oder eine alte Faktversion fortzuschreiben.
+
+**Konsequenzen:** Keine Migration, keine neuen Kosten, kein Deploy, keine Oberfläche. #1319 bleibt offen. Nachweis: `docs/OFFICIAL_TRUTH_SOURCE_CARE_6_4_DRY_RUN_2026-11-27.md`.
+
+**Nachtrag 27. November 2026, Korrektur nach TL-Review [7207442476](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-7207442476):** Die Dry-run-Prüfung akzeptiert als neutral nur noch Zeitstempel bei unverändertem BMEIA-Pfad und Dateinamen auf genau dieser URL. HTTP-Originalbytes und ihr SHA-256 sind nicht der kanonisierte Snapshot-Digest. Alle Beobachtungen im Versuchsfenster zählen. N/A folgt nicht aus der Textlänge. `confirmedEvidence` bleibt falsch. Die SQL-Schutzfunktion und M04/N11 werden nicht verändert.
+
+**Nachtrag 27. November 2026, zweite Korrektur:** Jede konkurrierende Beobachtung durchläuft dieselbe Prüfung wie ein Abruf, einschliesslich Abrufzeit, URL und Originalbindung. Sie fliesst in den Bindungsnachweis ein. Ein Original-Mismatch löscht Konflikte und unbekannte Scopes nicht. Fehlende Kernslots einer Beobachtung setzen `kSlotsComplete` auf falsch. `confirmedEvidence` bleibt falsch.
+
+**Nachtrag 27. November 2026, dritte Korrektur:** Auch ohne normalen Abruf, bei technischem Retry, ausgeschöpften Versuchen oder `unavailable` werden Rivalen vollständig geprüft. Der Retry bleibt unbestätigt und wählt keinen Rivalen als Nachfolger. Eine Integritätsstörung oder ein Widerspruch sperrt trotzdem.
