@@ -22,6 +22,11 @@ export const PRODUCTION_TEST_FILES = Object.freeze([
   'scripts/official-truth-product-v3-production/build.test.mjs',
   'scripts/official-truth-production-import-monitor.test.mjs',
 ])
+// Mandatory Unsplash budget proof. It runs on the PostgreSQL 17 quota runner,
+// not in core: core has no PostgreSQL 17. Green CI must execute this file.
+export const UNSPLASH_BUDGET_PG17_FILES = Object.freeze([
+  'scripts/db/unsplash-budget-1/native.test.ts',
+])
 export const HOSTED_PG17_FILES = Object.freeze([
   // Stage 3 native proof needs the PostgreSQL 17 job. Core stays on PostgreSQL 16.
   'lib/readiness/official-truth-at-method-v1/at-stage3-native.test.ts',
@@ -49,6 +54,7 @@ export const HOSTED_PG17_FILES = Object.freeze([
   'lib/readiness/profile-authority-integrity-1.test.ts',
   'scripts/db/official-truth-v3-node-postgres-transport-1/native.test.ts',
   'scripts/db/official-truth-v3-production-install-1/native.test.ts',
+  'scripts/db/unsplash-budget-1/native.test.ts',
 ])
 // Keep the quota and Dev recovery proofs sequential on the second existing
 // runner. Main previously used 29:46 of its 30-minute cap; moving these complete
@@ -63,6 +69,7 @@ export const HOSTED_PG17_QUOTA_FILES = Object.freeze([
   'lib/readiness/official-truth-dev-terminal-cycle-review.test.ts',
   'lib/readiness/official-truth-dev-terminal-cycle3-review.test.ts',
   'lib/readiness/official-truth-v3-rolling-jobs-quota.test.ts',
+  'scripts/db/unsplash-budget-1/native.test.ts',
 ])
 export const SELECTOR_CONTRACT = 'scripts/official-truth-v3-test-selection.test.mjs'
 const requiredScriptTests = Object.freeze([
@@ -88,6 +95,7 @@ function isOriginalTest(path) {
     || /^scripts\/dev-reference-local-pg-prep-1\/[^/]+\.test\.ts$/.test(path)
     || TRANSPORT_TEST_FILES.includes(path)
     || PRODUCTION_TEST_FILES.includes(path)
+    || UNSPLASH_BUDGET_PG17_FILES.includes(path)
     || path === 'scripts/official-truth-dev-guard-alarm.test.mjs'
 }
 
@@ -124,7 +132,7 @@ export function discoverOriginalTestFiles(root = repositoryRoot) {
     if (family.length === 0) throw new Error('Missing required test family: ' + pattern)
     found.push(...family)
   }
-  for (const path of [...TRANSPORT_TEST_FILES, ...PRODUCTION_TEST_FILES, 'scripts/official-truth-dev-guard-alarm.test.mjs']) {
+  for (const path of [...TRANSPORT_TEST_FILES, ...PRODUCTION_TEST_FILES, ...UNSPLASH_BUDGET_PG17_FILES, 'scripts/official-truth-dev-guard-alarm.test.mjs']) {
     requireRegularFile(root, path)
     found.push(path)
   }

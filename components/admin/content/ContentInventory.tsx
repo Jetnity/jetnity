@@ -3,7 +3,6 @@ import { Input } from '@/components/ui/input'
 import AdminSnapshotRefresh from '@/components/admin/AdminSnapshotRefresh'
 import { Seitenkopf } from '@/components/ui/seitenkopf'
 import { SUCHLAENGE, THEMEN, entdeckerHref } from '@/lib/inspiration/explorer-1/katalog'
-import { inspirationsbild } from '@/lib/inspiration/bildfreigabe'
 import type { ContentInventoryModel } from '@/lib/admin/content/inventory'
 
 const actionClass = 'inline-flex min-h-11 max-w-full items-center rounded-lg border border-border px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:bg-muted'
@@ -16,7 +15,7 @@ export default function ContentInventory({ inventory, observedAt }: {
   return (
     <div className="mx-auto grid min-w-0 max-w-7xl grid-cols-1 gap-5 [overflow-wrap:anywhere]">
       <Seitenkopf kicker="Administration" titel="Content-Inventar" aktion={<a href="/admin/content/editor" className={actionClass}>CMS-Editor öffnen</a>}>
-        <p>Prüfe die vorhandenen Reiseideen, ihre Originaltexte und Bilder. Die Vorschau zeigt, wie Kunden die Inspiration finden.</p>
+        <p>Prüfe die vorhandenen Reiseideen und ihre Originaltexte. Die Vorschau zeigt, wie Kunden die Inspiration finden.</p>
       </Seitenkopf>
 
       <AdminSnapshotRefresh observedAt={observedAt} />
@@ -52,9 +51,7 @@ export default function ContentInventory({ inventory, observedAt }: {
             <h2 className="text-lg font-semibold">Keine passende Reiseidee</h2>
             <p className="mt-2 text-sm text-muted-foreground">Für diese Kombination aus Suchtext und Thema gibt es keinen Treffer. Ändere die Suche oder setze die Filter zurück.</p>
           </div>
-        ) : entries.map((entry) => {
-          const bild = inspirationsbild(entry.image)
-          return (
+        ) : entries.map((entry) => (
           <article key={entry.placeId} className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6" aria-labelledby={`content-${entry.placeId}`}>
             <p className="text-sm text-muted-foreground">{entry.country}</p>
             <h2 id={`content-${entry.placeId}`} className="mt-1 text-xl font-semibold">{entry.name}</h2>
@@ -72,15 +69,9 @@ export default function ContentInventory({ inventory, observedAt }: {
               {entry.href ? <a href={entry.href} target="_blank" rel="noopener noreferrer" className={actionClass}
                 aria-label={`${entry.name}: Planung öffnen (neuer Tab)`}>Planung öffnen</a>
                 : <p className="text-sm text-muted-foreground">Für dieses Ziel ist kein bestätigter Planungslink verfügbar.</p>}
-              {bild.neutral
-                ? <a href="/datenquellen#ki-illustrationen" target="_blank" rel="noopener noreferrer" className={actionClass}
-                  aria-label={`${entry.name}: Bildnachweis öffnen, Katalogbild nicht freigegeben (neuer Tab)`}>Bildnachweis öffnen</a>
-                : <a href={bild.src} target="_blank" rel="noopener noreferrer" className={actionClass}
-                  aria-label={`${entry.name}: Katalogbild öffnen (neuer Tab)`}>Katalogbild öffnen</a>}
             </div>
           </article>
-          )
-        })}
+        ))}
       </section>
 
       <section className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6" aria-labelledby="content-evidence">
@@ -90,7 +81,7 @@ export default function ContentInventory({ inventory, observedAt }: {
           <div><dt className="font-medium">Originalquellen</dt><dd className="mt-1 text-muted-foreground [overflow-wrap:anywhere]">lib/places/inspiration.ts<br />lib/inspiration/explorer-1/katalog.ts</dd></div>
           <div><dt className="font-medium">Sprache und Markt</dt><dd className="mt-1 text-muted-foreground">Deutsch. Ein redaktioneller Zielmarkt ist nicht erfasst; das Land des Reiseziels ist keine Markteinstellung.</dd></div>
           <div><dt className="font-medium">Verantwortung und Zeitangaben</dt><dd className="mt-1 text-muted-foreground">Redaktioneller Owner sowie Veröffentlichungs-, Änderungs- und Prüfdatum sind im Katalog nicht erfasst.</dd></div>
-          <div><dt className="font-medium">Bildrechte und Aktualität</dt><dd className="mt-1 text-muted-foreground">Rechtebeleg, fachliche Quellenprüfung und redaktionelle Aktualität sind im Katalog nicht erfasst. Ein vorhandenes Bild ist kein Rechtebeleg.</dd></div>
+          <div><dt className="font-medium">Bildrechte und Aktualität</dt><dd className="mt-1 text-muted-foreground">Fachliche Quellenprüfung und redaktionelle Aktualität sind im Katalog nicht erfasst. Das Bild einer Reiseidee ist nie Teil des Katalogs: Es ist das Unsplash-Foto des Ortes (mit Nennung im ⓘ) oder, wenn es keines gibt, das neutrale Jetnity-Motiv.</dd></div>
           <div><dt className="font-medium">Traffic und Conversion</dt><dd className="mt-1 text-muted-foreground">Für diese Inhalte liegen hier keine Messdaten vor. Fehlende Messdaten bedeuten nicht null Aufrufe oder Buchungen.</dd></div>
           <div><dt className="font-medium">Indexierung</dt><dd className="mt-1 text-muted-foreground">/entdecken ist in der Seitenkonfiguration als noindex/nofollow angelegt. Der tatsächliche Suchmaschinenindex wurde hier nicht geprüft. Technische SEO-Informationen findest du unter <a href="/admin/system-health" className="underline underline-offset-2">System Health</a>.</dd></div>
         </dl>

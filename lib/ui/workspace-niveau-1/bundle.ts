@@ -14,6 +14,7 @@ const HARNESS = 'lib/ui/white-mint-home-workspace-1/harness.tsx'
 const SHIMS = 'lib/ui/white-mint-home-workspace-1'
 
 const CSS_DATEIEN = [
+  'styles/bildnachweis.css',
   'node_modules/leaflet/dist/leaflet.css',
   'components/trips/organisieren/auswahl/suchauswahl.css',
   'components/trips/reiseplan/etappen.css',
@@ -81,6 +82,7 @@ export async function bundeln(mitAnbieter: boolean) {
           build.onResolve({ filter: /^@\// }, (args) => {
             if (args.path === '@/app/auth/sign-out') return { path: datei('sign-out-stub.ts') }
             if (args.path === '@/lib/inspiration/cms-public-server') return { path: datei('inspiration-server-stub.ts') }
+            if (args.path === '@/lib/travel-images/seiten') return { path: datei('seiten-stub.ts') }
             if (args.path === '@/lib/supabase/client') return { path: datei('supabase-stub.ts') }
             if (args.path === '@/lib/reiseaenderung/aktionen' || args.path === '@/lib/places/aktionen') {
               return { path: datei('server-action-stub.ts') }

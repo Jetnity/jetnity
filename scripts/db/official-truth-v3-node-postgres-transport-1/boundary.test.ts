@@ -18,7 +18,9 @@ const allowed: Readonly<Record<string, readonly string[]>> = {
   [sessions]: [executors, PROOF + 'offline.test.ts'],
   [selection]: [sessions, executors, PROOF + 'offline.test.ts', PROOF + 'native.test.ts', PROOF + 'owned-tls-fixture.ts', composition, humanRelease],
   [executors]: [PROOF + 'offline.test.ts', PROOF + 'native.test.ts', composition],
-  pg: [sessions, PROOF + 'owned-tls-fixture.ts'],
+  // Der Unsplash-Zähler beweist Atomarität mit echten parallelen Verbindungen.
+  // Das ist ein lokaler Nachweis, kein Laufzeitpfad und kein zweiter Transport.
+  pg: [sessions, PROOF + 'owned-tls-fixture.ts', 'scripts/db/unsplash-budget-1/native.test.ts'],
 }
 function files(directory: string): string[] {
   return readdirSync(resolve(ROOT, directory), { withFileTypes: true }).flatMap(entry => {

@@ -25,7 +25,7 @@ export default function KontoReiseEintrag({
     <article
       data-reisen-karte={lage}
       className={cn(
-        'relative flex h-full min-w-0 flex-col overflow-hidden rounded-[26px] border-x border-b border-black/5 border-t-2 bg-white shadow-[0_12px_40px_rgba(15,46,42,0.06)]',
+        'reisekarte-schale relative flex h-full min-w-0 flex-col overflow-hidden rounded-[26px] border-x border-b border-black/5 border-t-2 bg-white shadow-[0_12px_40px_rgba(15,46,42,0.06)]',
         kartenKanteKlasse(lage),
       )}
     >

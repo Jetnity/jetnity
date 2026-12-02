@@ -119,7 +119,8 @@ test('the static catalogue and every page state hand Zermatt off with 2657928 an
       assert.equal(links.length, 1, `${label} ${stelle}`)
       const url = new URL(links[0].href, 'https://example.test')
       assert.equal(url.searchParams.get('zielId'), ZERMATT_ZIEL, `${label} ${stelle}`)
-      assert.equal(links[0].image, '/images/zermatt.jpg', `${label} ${stelle}: die CMS-Referenz behält den alten Bildpfad`)
+      if (stelle === 'explorer') assert.equal(links[0].image, '/images/zermatt.jpg', `${label} ${stelle}: die CMS-Referenz behält den alten Bildpfad`)
+      else assert.equal('image' in links[0], false, `${label} ${stelle}: die Startseite reicht kein Bild einer Reiseidee mehr an die Anzeige`)
       for (const row of rows) assert.doesNotMatch(row.href, /zielId=geonames%3A2657915/, `${label} ${stelle} ${row.name}`)
     }
     if (label === 'published') {
@@ -214,9 +215,9 @@ test('supplemented and fallback components show useful cards, details and honest
   const home = renderToStaticMarkup(createElement(HomeInspiration, {
     ziele: ENTDECKEN_ZIELE.map(ziel => ({ ...ziel, href: ziel.href! })), status: 'fallback',
   }))
-  assert.match(home, /vorübergehend nicht verfügbar/); assert.match(home, /reiseatlas\.webp/)
-  assert.match(home, /bali\.png/); assert.doesNotMatch(home, /bali\.jpg/); assert.match(home, /data-illustrationshinweis/); assert.match(home, /KI-Illustration: Reisterrassen und Palmen im Morgenlicht, Motiv Bali/)
-  assert.doesNotMatch(home, /zermatt[\w-]*\.(?:jpg|png)/)
+  assert.match(home, /vorübergehend nicht verfügbar/)
+  assert.equal((home.match(/data-ortsmotiv/g) ?? []).length, ENTDECKEN_ZIELE.length, 'ohne Foto zeigt jede Karte das neutrale Motiv')
+  assert.doesNotMatch(home, /\/images\/|<img|data-bildnachweis|KI-Illustration/)
 })
 
 test('actual public components render published copy and honest absence in German without adding required caller props', () => {
@@ -227,9 +228,9 @@ test('actual public components render published copy and honest absence in Germa
   const homeGoals = published.ziele.map(row => ({ ...row, href: row.href! }))
   const home = renderToStaticMarkup(createElement(HomeInspiration, { ziele: homeGoals, status: published.status }))
   assert.ok(home.includes('lang="de"')); assert.ok(home.includes('Bali')); assert.ok(!home.includes('Lissabon'))
-  assert.match(home, /bali\.png/); assert.match(home, /data-illustrationshinweis/); assert.ok(!home.includes('lisbon.png'))
+  assert.equal((home.match(/data-ortsmotiv/g) ?? []).length, 1); assert.doesNotMatch(home, /\/images\/|<img|data-bildnachweis/)
   const unavailable = renderToStaticMarkup(createElement(HomeInspiration, { ziele: homeGoals, status: 'unavailable' }))
-  assert.match(unavailable, /Reiseideen derzeit nicht verfügbar/); assert.ok(!unavailable.includes('/images/bali.png') && !unavailable.includes('/images/bali.jpg'))
+  assert.match(unavailable, /Reiseideen derzeit nicht verfügbar/); assert.ok(!unavailable.includes('data-ortsmotiv'))
   const empty = renderToStaticMarkup(createElement(InspirationExplorer, { initial: { q: '', thema: 'alle' }, ziele: [], status: 'published' }))
   assert.match(empty, /keine Reiseideen veröffentlicht/); assert.doesNotMatch(empty, /Noch keine passende Idee/)
   assert.doesNotThrow(() => renderToStaticMarkup(createElement(InspirationExplorer, { initial: { q: '', thema: 'alle' } })))

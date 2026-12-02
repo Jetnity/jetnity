@@ -5,7 +5,6 @@ import {
   BOOKING_HOTEL_PARTNERLINK,
   bookingHotelSuche,
   etappenZiel,
-  reiseFoto,
   vorgeschlagenerFlughafen,
 } from './katalog'
 
@@ -20,13 +19,13 @@ const etappe: TripStage = {
   arrivalDate: null,
   departureDate: null,
 }
-describe('Reisefotos, Flughafenwahl und Hotelübergabe', () => {
-  it('findet das Fotomotiv für die echte Reiseetappe', () => {
+describe('Etappenziele, Flughafenwahl und Hotelübergabe', () => {
+  it('findet das Ziel mit seinen redaktionellen Ideen für die echte Reiseetappe, ohne Bilder', () => {
     assert.equal(etappenZiel(etappe), etappenZiel({ ...etappe, placeId: null }))
-    assert.notEqual(reiseFoto(etappe, true), reiseFoto(undefined, true))
-    assert.match(reiseFoto({ ...etappe, name: 'Nusa Penida', placeId: 'geonames:1631470', countryCode: 'ID' }), /nusa-penida/)
-    assert.match(reiseFoto({ ...etappe, name: 'Republic of Panama', placeId: 'geonames:3703430', countryCode: 'PA' }), /panama/)
-    assert.equal(reiseFoto({ ...etappe, name: 'Anderer Ort', placeId: null, countryCode: 'PA' }), reiseFoto())
+    assert.ok(etappenZiel(etappe)!.aktivitaeten.length > 0)
+    for (const ziel of [etappenZiel(etappe)!, etappenZiel({ ...etappe, placeId: 'geonames:1151254', name: 'Phuket' })!]) {
+      for (const idee of ziel.aktivitaeten) assert.equal('bild' in idee, false, idee.name)
+    }
     assert.equal(etappenZiel({ ...etappe, countryCode: 'US' }), null)
     assert.equal(etappenZiel({ ...etappe, placeId: 'unbekannt' }), null)
     assert.equal(etappenZiel({ ...etappe, countryCode: null, placeId: null }), null)

@@ -7,12 +7,17 @@
 // Fokus nach Änderungen, Dialogfokus (hinein, gefangen, zurück) und Rückmeldungen. Was das Skript nicht ableiten kann,
 // steht als OFFEN. Kein Login, keine Daten, keine Buchung: lokaler Production-Build und Konto-Prüfstand.
 //
-//   node scripts/premium-redesign-a/tastatur-a11y.mjs --base http://127.0.0.1:3493 --konto http://127.0.0.1:3475 \
+// `--base` ist der Prüfstand `scripts/unsplash-ortsbilder/` (README dort): Seit #1326 tragen Reisekopf, Hero und Karten ein
+// Unsplash-Foto mit ⓘ oder das neutrale Motiv. Die Bilddatei hinter `images.unsplash.com` wird im Browser auf ein Testbild
+// umgeleitet (kein echter Schlüssel, keine externe Anfrage).
+//
+//   node scripts/premium-redesign-a/tastatur-a11y.mjs --base http://127.0.0.1:3470 --konto http://127.0.0.1:3475 \
 //     --fixtures /tmp/pra/fixtures --label nachher --commit <sha> --out /tmp/pra/auswahl/a11y
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { testbildLaden, unsplashBilderUmleiten } from './unsplash-bilder.mjs'
 
 function argument(name, standard = '') {
   const index = process.argv.indexOf(`--${name}`)
@@ -35,6 +40,7 @@ const eintragen = (id, titel, ergebnis, belege) => {
 
 async function seiteOeffnen(browser, url, { thema = 'light', mitReise = false, breite = 390 } = {}) {
   const context = await browser.newContext({ viewport: { width: breite, height: 844 }, locale: 'de-CH', hasTouch: breite < 600, isMobile: breite < 600 })
+  await unsplashBilderUmleiten(context, BILD)
   await context.addInitScript(
     ({ s, w, t, reise }) => {
       if (reise) localStorage.setItem(s, w)
@@ -64,7 +70,8 @@ const innen = (seite, selektor) =>
     return Boolean(wurzel && document.activeElement && wurzel.contains(document.activeElement))
   }, selektor)
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PFAD ?? '/opt/google/chrome/chrome' })
+const BILD = await testbildLaden(browser)
 try {
   /* 1. Meine Reisen (Prüfstand): Filter mit Namen, Rolle, Zustand, Tastatur */
   {
@@ -215,8 +222,11 @@ try {
     const fokusZurueck = await fokusBeschreibung(seite)
     eintragen('C3', 'Escape schliesst das Menü und gibt den Fokus an «Menü» zurück', zu === 0 && fokusZurueck?.name === 'Menü' ? 'PASS' : 'FAIL', [`offene Dialoge: ${zu}; Fokus danach: ${fokusZurueck?.name ?? 'verloren (Dokument)'}`])
 
-    // Bildnachweis: Aufklappen per Tastatur
-    const nachweis = seite.locator('button.bildnachweis-knopf').first()
+    // Bildnachweis (ⓘ am Foto des Reisekopfs): Aufklappen und Schliessen per Tastatur. Der Prüfstand liefert für diese Reise ein
+    // Foto; fehlt das ⓘ, ist das ein Fehler des Prüfstands oder der Seite, nie ein offener Punkt (eine Messung ohne Gegenstand
+    // wäre kein PASS).
+    await seite.waitForSelector('.reisekopf button.bildnachweis-knopf', { timeout: 10_000 }).catch(() => undefined)
+    const nachweis = seite.locator('.reisekopf button.bildnachweis-knopf').first()
     if (await nachweis.count()) {
       await nachweis.focus()
       const v = await nachweis.getAttribute('aria-expanded')
@@ -224,7 +234,7 @@ try {
       await seite.waitForTimeout(300)
       const n = await nachweis.getAttribute('aria-expanded')
       const feld = await seite.evaluate(() => {
-        const g = document.querySelector('.bildnachweis-feld')
+        const g = document.querySelector('.reisekopf .bildnachweis-feld')
         return g ? { sichtbar: !g.hidden, rolle: g.getAttribute('role'), name: g.getAttribute('aria-label') } : null
       })
       const fokusNachweis = await fokusBeschreibung(seite)
@@ -234,8 +244,22 @@ try {
         v === 'false' && n === 'true' && feld?.sichtbar && feld.name && fokusNachweis?.tag === 'button' ? 'PASS' : 'FAIL',
         [`aria-expanded ${v} → ${n}; Feld: ${JSON.stringify(feld)}; Fokus: ${fokusNachweis?.name ?? 'verloren'}`],
       )
+      const links = await seite.evaluate(() => [...document.querySelectorAll('.reisekopf .bildnachweis-feld a')].map((a) => ({ href: a.getAttribute('href') ?? '', ziel: a.getAttribute('target'), rel: a.getAttribute('rel') })))
+      eintragen(
+        'E2',
+        'Nennung im Feld: Fotografin oder Fotograf und Unsplash mit Link (UTM), Lizenz; neuer Tab mit noopener noreferrer; per Tab erreichbar',
+        links.length >= 3 && links.every((l) => l.ziel === '_blank' && /noopener/.test(l.rel ?? '') && /noreferrer/.test(l.rel ?? '')) && links.filter((l) => /utm_source=jetnity&utm_medium=referral/.test(l.href)).length >= 2 ? 'PASS' : 'FAIL',
+        [JSON.stringify(links)],
+      )
+      await seite.keyboard.press('Tab')
+      const imFeld = await seite.evaluate(() => Boolean(document.activeElement?.closest('.bildnachweis-feld')))
+      eintragen('E3', 'Tab nach dem Öffnen führt in das Feld (erster Link)', imFeld ? 'PASS' : 'FAIL', [`Fokus im Feld: ${imFeld}`])
+      await seite.keyboard.press('Escape')
+      await seite.waitForTimeout(250)
+      const nachEscape = await seite.evaluate(() => ({ zu: [...document.querySelectorAll('.reisekopf .bildnachweis-feld')].every((el) => el.hidden), knopf: document.activeElement?.classList.contains('bildnachweis-knopf') ?? false, expanded: document.activeElement?.getAttribute('aria-expanded') }))
+      eintragen('E4', 'Escape schliesst das Feld und gibt den Fokus an das ⓘ zurück', nachEscape.zu && nachEscape.knopf && nachEscape.expanded === 'false' ? 'PASS' : 'FAIL', [JSON.stringify(nachEscape)])
     } else {
-      eintragen('E1', 'Bildnachweis per Enter aufklappen', 'OFFEN', ['kein Bildnachweis-Knopf auf der Seite gefunden'])
+      eintragen('E1', 'Bildnachweis per Enter aufklappen', 'FAIL', ['kein ⓘ im Reisekopf gefunden, obwohl der Prüfstand für diese Reise ein Foto liefert'])
     }
 
     // Reiseplan: Tabs, Zustand, Fokus nach Änderung
