@@ -8,8 +8,11 @@ import { chromium, type Page } from 'playwright'
 
 import EinreiseLaenderpruefer from '@/components/readiness/EinreiseLaenderpruefer'
 import { ThroughputErgebnis } from '@/components/readiness/OfficialTruthThroughputB'
+import type { EinreisePrueferVorbelegung } from '@/lib/readiness/einreise-pruefer-vorbelegung'
 import { closedVisitorView } from '@/lib/readiness/official-truth-throughput-b-ui/view'
 import { WORKSPACE_THEME_BOOT, WORKSPACE_THEME_KEY } from '@/lib/ui/workspace-theme-boot'
+
+type PrueferProps = NonNullable<Parameters<typeof EinreiseLaenderpruefer>[0]>
 
 const chrome = readFileSync('components/workspace/PublicChrome.tsx', 'utf8')
 const flaechen = readFileSync('components/workspace/workspace-surfaces.css', 'utf8')
@@ -66,18 +69,19 @@ function seite(markup: string, start: string): string {
   return `<!doctype html><html lang="de"><head><script>globalThis.__name=function(fn){return fn}</script><script>${start}</script><style>${STILE}</style></head><body>${markup}</body></html>`
 }
 
-const formular = renderToStaticMarkup(createElement(EinreiseLaenderpruefer) as ReactElement)
-const eingebettet = renderToStaticMarkup(createElement(EinreiseLaenderpruefer, {
+const vorbelegung: EinreisePrueferVorbelegung = {
+  ziele: ['AT', 'TH'],
+  paesse: ['CH', 'DE'],
+  nichtUebernommen: [],
+  personen: [
+    { clientRef: 'synthetisch-1', label: 'Alex Beispiel', paesse: ['CH'], text: 'Schweiz' },
+    { clientRef: 'synthetisch-2', label: 'Kim Beispiel', paesse: ['DE'], text: 'Deutschland' },
+  ],
+}
+const formular = renderToStaticMarkup(createElement<PrueferProps>(EinreiseLaenderpruefer) as ReactElement)
+const eingebettet = renderToStaticMarkup(createElement<PrueferProps>(EinreiseLaenderpruefer, {
   eingebettet: true,
-  vorbelegung: {
-    ziele: ['AT', 'TH'],
-    paesse: ['CH', 'DE'],
-    nichtUebernommen: [],
-    personen: [
-      { clientRef: 'synthetisch-1', label: 'Alex Beispiel', paesse: ['CH'], text: 'Schweiz' },
-      { clientRef: 'synthetisch-2', label: 'Kim Beispiel', paesse: ['DE'], text: 'Deutschland' },
-    ],
-  },
+  vorbelegung,
 }) as ReactElement)
 const themen = renderToStaticMarkup(createElement(ThroughputErgebnis, {
   surface: 'public',
