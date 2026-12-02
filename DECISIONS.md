@@ -7044,3 +7044,23 @@ Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bi
 **Korrektur 02.12.2026, echter audit_v1 zu #1329.** Der V9-Nachweis ruft `official_v3_guard_private.audit_v1()` auf. Er schreibt `state_v1` und `runs_v1` nicht als Ersatz für diesen Aufruf. Die Checker bleiben die Originalkörper. Drei echte 5-Minuten-Slots nach der Installation ergeben eine Generation unter der Schwelle, dann den offenen Guard und danach eine weitere gültige Generation. Assert, `require_open_v1()` und Alarm `current` bestehen ab der verlangten Generation. Der Rückbau folgt danach. Die gehostete Pflicht-CI wartet diese Slots nicht ab, weil der Main-Lauf auf 30 Minuten begrenzt ist. Lokal läuft derselbe Test mit `UNSPLASH_BG1_AUDIT_BEWEIS=1`.
 
 **Konsequenzen:** Keine gehostete Datenbankänderung, keine gesetzte Production-ENV, keine neuen Kosten, keine Überwachung. Production-Seiten `/` und `/entdecken` werden dynamisch, auch bei ausgeschaltetem Schalter; das sind Aufrufe der bestehenden Laufzeit, kein neuer Anbieter. Die Installation bleibt bei Release & Production 2. Anbieterzulassung und Datenschutz laufen parallel und werden hier nicht erneut angefragt.
+
+## ADR-0265 – Durchstich B zeigt die zehn Themen auf der bestehenden Einreiseseite, ohne Research als aktuelle Auskunft
+
+**Nummer 02.12.2026:** Nach dem Merge von main `c6c3f770` heisst diese Entscheidung ADR-0265. ADR-0255 auf main ist die Unsplash-Korrektur. ADR-0254 bis ADR-0264 bleiben unverändert.
+
+**Datum:** 28. November 2026. **Status:** umgesetzt auf Draft #1327, Branch `official-truth-throughput-b-20261128`. Kein Ready, kein Merge, kein Deploy.
+
+**Entscheidung:** Die bestehende Seite `/einreise` und der vorhandene V3-Besucher-Controller zeigen K1–K6 und Z1–Z4. Der öffentliche Schalter bleibt aus. Jede aktuelle Zeile lautet «Derzeit nicht verfügbar». Eine Forschungsanzeige entsteht nur im isolierten Loopback-Prüfstand und nur aus dem von A geprüften Reader. Sie ist nie die aktuelle Auskunft. Schweiz, Deutschland und Österreich werden getrennt gelesen. Der österreichische Pass nach Österreich ist der Eigenstaat. Frankreich bleibt zurückgestellt. Pflichtthemen und zusätzliche Hinweise sind getrennte Gruppen. Die Themennamen folgen dem Locator, keine zweite Regelquelle.
+
+**Kontext:** PO-Go Phase 3 auf Draft #1327, Spezifikation `docs/OFFICIAL_TRUTH_THROUGHPUT_B_UI_2026-11-28.md`. A (#1325) ist fachlich nicht abgenommen. Die öffentliche Nicht-Integrations-Assertion von A verbietet den Read-Contract-Pfad in `app/` und `components/`.
+
+**Alternativen:** Eine zweite Einreise-App wurde verworfen. Die geschützte Komponente `OfficialTruthVisitorV3` umzubauen und ihren Pin zu lösen wurde verworfen. Research-Text auf der öffentlichen Seite als positive Auskunft zu zeigen wurde verworfen. Die Nicht-Integrations-Assertion pauschal zu löschen wurde verworfen; sie bleibt, und ein additiver Test belegt, dass die öffentliche Fläche keine Research-Zeile ausliefert.
+
+**Begründung:** Der Controller für Abbruch und Reihenfolge existiert. Der Reader ist die einzige Faktengrenze. Die Oberfläche darf diese Grenze nicht durch fest eingebaute Rechtssätze oder eine öffentliche Route ersetzen.
+
+**Konsequenzen:** Keine Datenbank, keine Auth-, RLS- oder Provider-Änderung, keine neuen Kosten, keine öffentliche Research-API. Bestehende CH→DE- und AT-Freigaben bleiben. Echte Gerätetests und der gehostete Readback bleiben NOT_RUN. B hängt weiter am noch nicht abgenommenen A-Head. G1 braucht ein separates PO-Go nach gemeinsamer A/B-Abnahme.
+
+**Korrektur 02.12.2026 nach Work-FAIL:** Auf der gesperrten öffentlichen Fläche für Österreich steht nur die 6+4-Übersicht. Die ältere allgemeine Visa-, Gebühren- und Formularanzeige wird dort nicht mehr parallel gezeigt. Das Modul bleibt erhalten und wird auf dem besonderen Vorschau- und Freigabepfad nicht ausgebaut. Quellen und Prüfdatum werden auch ohne freigegebenen Beleg vollständig und als fehlend gekennzeichnet. Der Hinweis-Schalter nutzt den bestehenden Kopfabstand, damit der Tastaturfokus nicht unter der Kopfzeile liegt.
+
+**Korrektur 02.12.2026:** main `c6c3f770` ist gemergt. A ist damit der angenommene Lesevertrag, keine Besucherfreigabe. Die zehn Zeilen nutzen dieselbe Auswahl wie «Einreise anzeigen». Sechs Kernsätze, vier zugeklappte Hinweise, eine Quellenübersicht. K4 bleibt unavailable. Kein Antragsbutton ohne geprüfte Pflicht und gebundene amtliche Adresse. Der A-Reader, `vercel.json`, die CI und der Testselektor bleiben die Main-Bytes.

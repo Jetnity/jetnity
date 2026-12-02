@@ -1,5 +1,39 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Korrektur nach Work-FAIL auf d17e2fde, Draft #1327
+
+Dieselbe Sitzung, Branch `official-truth-throughput-b-20261128`. Ausgang `d17e2fde311b0b3daec5c9b41e7f219316ab9231`. Kein Ready, kein Merge, kein Deploy, keine Production- oder Datenbankänderung. Die Main-Statusdatei darunter bleibt vollständig, inklusive der zwei vorhandenen Scanner-Markierungen.
+
+Für Österreich ohne Besucherfreigabe zeigt die bestehende Einreiseauswahl nur noch die geschlossene 6+4-Übersicht. Die ältere Visa-, Gebühren- und Formularanzeige wird dort nicht mehr davor gesetzt. Das Modul bleibt im Repository und auf dem besonderen Vorschau- und Freigabepfad. Thailand und die anderen Ziele behalten ihre bisherige Anzeige. K4 bleibt unavailable. Kein Antragsbutton und keine erfundene Quelle.
+
+Die Quellenübersicht nennt für jedes Thema Quelle und Prüfdatum. Ohne freigegebene Prüfung steht «Prüfdatum: Derzeit nicht verfügbar» und der Satz, dass noch keine freigegebene Prüfung vorliegt. Weder das Tagesdatum noch 1970 noch ein Forschungsdatum wird als fachliches Prüfdatum ausgegeben.
+
+Der Schalter «Zusätzliche Hinweise» erhält den bestehenden Kopfabstand als `scroll-margin`, damit Tab und Shift+Tab bei 375 px nicht unter der festen Kopfzeile liegen. Der öffentliche Dunkelmodus ist in diesem PR nicht geändert: die öffentlichen Chrom-Dateien sind gegenüber dem Live-Stand nicht Teil dieser Korrektur, und es gibt keinen Beleg, dass Durchstich B den öffentlichen Dunkelmodus verschoben hat.
+
+## 02.12.2026 — TL-Korrektur: Main-Status vollständig erhalten
+
+Additiver Nachtrag auf Draft #1327. Die beiden folgenden B-Abschnitte bleiben im Wortlaut. Unmittelbar danach steht die Statusdatei von main `c6c3f77072c59c590dc93842c3d6347c739206e4`. Ohne die zwei Scanner-Markierungen `pragma: allowlist secret` ist sie bytegleich, Git-Blob `ba44c62d9a9ce42f79a72d562e80e558a1f068ec`, SHA-256 `38c881c605cc547d05c5776848b05c6d0fbf0b0f4f24236953fc8f2496c76879`. Die Markierung steht nur auf den zwei Zeilen, die den bereits auf main vorhandenen Projektverweis enthalten. Keine Main-Zeile wurde gekürzt oder umgeschrieben.
+
+## 02.12.2026 — Durchstich B an gemergten A-Stand gebunden, Draft #1327
+
+Normaler Merge von main `c6c3f77072c59c590dc93842c3d6347c739206e4` in `official-truth-throughput-b-20261128`. Beide Eltern: `974475c646c074fbffb3daed844f34c27927a36a` und `c6c3f77072c59c590dc93842c3d6347c739206e4`. Kein Rebase, kein Force-Push, kein Ready, kein Merge durch Cursor, kein Deploy. Base ist main. ADR-0254 bis ADR-0264 bleiben der Main-Text. Die B-Entscheidung heisst ADR-0265. `vercel.json`, `ci.yml`, der Testselektor und der A-Reader sind bytegleich mit main. Zähler 1'358 und Fact 144 unverändert.
+
+Die zehn Themen hängen an der bestehenden Auswahl von «Einreise anzeigen». Kein zweites öffentliches Formular. Sechs kurze Zeilen, Zeichen «–» plus Wortlaut, vier Hinweise zugeklappt, eine gemeinsame Quellenübersicht. K4 bleibt «Derzeit nicht verfügbar». Kein Antragsbutton. Kein positives Besucherresultat aus Research. Vollprofile 0. Originale und gehostete E2E NOT_RUN. Nativer PG17-Lauf des A-Readers in dieser Umgebung übersprungen, weil PostgreSQL 17 fehlt.
+
+Gemessen: B-Tests 6/6, dazu die bestehenden Einreise-Regressionen und der A-Lesetest ohne native Datenbank. Typecheck ohne Fehler. Prüfstand Chromium und Desktop-WebKit, 320/390/1280, hell und dunkel, Kontrast mindestens 4,5 : 1, Fokus auf den Themenstand. Echtes iPhone, VoiceOver, TalkBack und gehostete Originale: NOT_RUN. G1–G5 bleiben NO-GO.
+
+## 28.11.2026 — Official Truth Durchstich B, Draft #1327
+
+Branch `official-truth-throughput-b-20261128`, gestapelt auf #1325. Start `f4f46e9a6647f2922dff73a8ec03f9b7411293bc`. Kein neuer Branch, kein Ready, kein Merge, kein Deploy, keine gehostete DB, kein Preview, keine Zusatzkosten. Vollzähler 1'358 und #1319 unverändert. A ist fachlich nicht abgenommen. B übernimmt den Reader-Vertrag, kopiert keine amtlichen Regeln und veröffentlicht keine Research-Zeile als aktuelle Auskunft.
+
+Die bestehende Seite `/einreise` zeigt zusätzlich die zehn Themen K1–K6 und Z1–Z4. Der Schalter ist aus: jedes Thema sagt «Derzeit nicht verfügbar». Schweiz, Deutschland und Österreich bleiben getrennt. Österreich mit österreichischem Pass ist der Eigenstaat. Frankreich bleibt zurückgestellt. Pflichtthemen und zusätzliche Hinweise stehen getrennt. CH→DE, die bestehende AT-Freigabe und der Workspace-Prüfer sind unverändert. Es gibt keine öffentliche Research-Route.
+
+Forschungsanzeigen, Quelle, Abrufdatum und Prüfdatum erscheinen nur im isolierten Loopback-Prüfstand und nur nach dem Reader. Synthetische Fixtures sind als solche beschriftet. Die aktuelle Zeile bleibt auch dort «Derzeit nicht verfügbar».
+
+Gemessen: die neuen Node-Tests 6/6. Prüfstand Chromium und Desktop-WebKit, 320/390/1280, hell und dunkel, Kontrast der aktuellen Zeile und der Darstellungswahl mindestens 4,5 : 1, kein horizontaler Überlauf, Fokus auf den Themenstand, spätere Passwahl verwirft die frühere Antwort, Flag aus, Frankreich HOLD, Eigenstaat ohne Drittstaat. `npm run typecheck` ohne Fehler. `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode` grün. Echte iPhone-Safari, VoiceOver und gehostete Research-Readbacks: NOT_RUN. Kein G1.
+
+# Jetnity – Active Work Status
+
 ## 02.12.2026 — Official Truth Durchstich A, Main `c2c49fe1` und ein Preview
 
 PO-Go. Normaler Merge von `main` `c2c49fe1f4cf8b14206b1fc2d6dc0fe1265ed993` in Draft #1325, zwei Eltern, kein Rebase. Main-Status und A-Historie bleiben. Die Durchstich-A-Entscheidung heisst jetzt ADR-0264, weil main ADR-0254 bis ADR-0263 für Unsplash belegt. `vercel.json` behält `main: false` und `official-truth-throughput-*: false` und setzt nur `official-truth-throughput-a-20261128: true`. `ci.yml` bleibt 53'746 Bytes, SHA-256 `c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d`. Der integrierte Selektor ist 11'500 Bytes, SHA-256 `c5ce13acfe09dbceb40ff1b01118933de2709035023b524b78a7401e534dd82b`, der Selektortest 15'369 Bytes, SHA-256 `1f3ae5dec55ff5b86cd59f97e0415f7b2c72f738e46fa33d97f9617429c5e204`. Er enthält die Main-Tests und die A-Tests. Zähler 1'358. Fact 144 unverändert. Vollprofile 0. Kein Ready, kein Merge, kein Production-Deploy.
@@ -1253,7 +1287,7 @@ Status: **NORMAL / V1 ACCOUNT ERASURE DEVELOPMENT 11/11 PASS + MERGED / PRODUCTI
 - Accepted PR #590 exact head: `8d1755e926756776bd6f62e0e042bfb3169844e3`.
 - Vercel Production `dpl_A5kkmrKWwztUF6PwLvD5Su1Yxpv2`: **READY** on that exact merge SHA.
 - Final exact-head CI `36359427168`: **SUCCESS**; Vercel Preview `dpl_8o4EHxvjFutr2ZFLbbypsTZC2afV`: **READY**.
-- Development Supabase: `yfvbxvijcorffwxbxahl`.
+- Development Supabase: `yfvbxvijcorffwxbxahl`. // pragma: allowlist secret
 - Development `account-delete-v1`: **ACTIVE v2**, `verify_jwt=true`.
 - Development-only migration `reise_graph_kaskade_tiefe` is applied and live-read back.
 - Final disposable Development proof on exact accepted head: **11/11 PASS**, `status=pass`, `grund=pass`, `Proof exit=0`.
@@ -1582,7 +1616,7 @@ After the call:
 ## 3. Supabase / Production truth after #435
 
 Development:
-- ref `yfvbxvijcorffwxbxahl`;
+- ref `yfvbxvijcorffwxbxahl`; // pragma: allowlist secret
 - Assistant migration `20260917090000_modell_reisebegleiter` applied;
 - contains the one accepted smoke `reisebegleiter` usage row.
 
