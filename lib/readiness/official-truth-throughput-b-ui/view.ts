@@ -3,6 +3,7 @@
 // erzeugt diese Datei nicht. Die oeffentliche Flaeche bleibt zu.
 
 import { landName } from '@/lib/country/darstellung'
+import type { V3VisitorInput } from '@/lib/readiness/official-truth-product-v3/contract'
 import type { V3VisitorLoad, V3VisitorUiState } from '@/lib/readiness/official-truth-product-v3/visitor/controller'
 import type { V3VisitorView } from '@/lib/readiness/official-truth-product-v3/visitor/presentation'
 
@@ -37,7 +38,9 @@ const NOTE = Object.freeze({
 
 const THROUGHPUT_DISCLAIMER = 'Diese Übersicht ist keine individuelle Einreisezusage und keine aktuelle amtliche Auskunft. Solange keine freigegebene Prüfung vorliegt, bleibt die aktuelle Auskunft «Derzeit nicht verfügbar». Zusätzliche Hinweise sind keine Pflicht. Jeder Pass wird getrennt gelesen.' as const
 
-const OFFICIAL_HOSTS = Object.freeze(['bmi.gv.at', 'bmeia.gv.at', 'sozialministerium.gv.at', 'oesterreich.gv.at', 'ris.bka.gv.at'] as const)
+const OFFICIAL_HOSTS = Object.freeze([
+  'bmi.gv.at', 'bmeia.gv.at', 'sozialministerium.gv.at', 'oesterreich.gv.at', 'ris.bka.gv.at', 'eur-lex.europa.eu',
+] as const)
 const SLOT_NOTES = new Set<string>([NOTE.expired, NOTE.contradict])
 
 export type ThroughputRegime = keyof typeof REGIME_LABEL
@@ -130,6 +133,15 @@ export function closedThroughputPanel(passports: readonly string[], surface: 'pu
   }
 }
 
+export function closedVisitorView(passports: readonly string[]): ThroughputVisitorView {
+  const codes = passports.length > 0 ? [...passports] : ['']
+  const input: V3VisitorInput = {
+    destinationCountryCode: 'AT',
+    citizenshipCountryCodes: codes as V3VisitorInput['citizenshipCountryCodes'],
+  }
+  return panelToVisitorView(input, closedThroughputPanel(codes))
+}
+
 export function panelToVisitorView(input: V3VisitorView['input'], panel: ThroughputPanelView): ThroughputVisitorView {
   return {
     input,
@@ -216,7 +228,7 @@ function sanitizeSlot(value: unknown, expected: (typeof THROUGHPUT_SLOT_LABELS)[
     ? row.regimeLabel
     : THROUGHPUT_UNAVAILABLE
   const evidenced = researchQuote !== null && sourceUrl !== null && row.retrievedAtText !== THROUGHPUT_UNAVAILABLE && regime !== THROUGHPUT_UNAVAILABLE
-  return {
+  const built: ThroughputSlotView = {
     id: expected.id,
     tier: expected.tier,
     label: expected.label,
@@ -231,6 +243,19 @@ function sanitizeSlot(value: unknown, expected: (typeof THROUGHPUT_SLOT_LABELS)[
     regimeLabel: evidenced ? regime : THROUGHPUT_UNAVAILABLE,
     condition: evidenced && typeof row.condition === 'string' ? row.condition : THROUGHPUT_UNAVAILABLE,
     note: cleanNote(row.note),
+  }
+  if (expected.id !== 'K4') return built
+  return {
+    ...built,
+    researchQuote: null,
+    supportingQuote: null,
+    sourceUrl: null,
+    supportingSourceUrl: null,
+    retrievedAtText: THROUGHPUT_UNAVAILABLE,
+    supportingRetrievedAtText: THROUGHPUT_UNAVAILABLE,
+    reviewedAtText: THROUGHPUT_UNAVAILABLE,
+    regimeLabel: THROUGHPUT_UNAVAILABLE,
+    condition: THROUGHPUT_UNAVAILABLE,
   }
 }
 

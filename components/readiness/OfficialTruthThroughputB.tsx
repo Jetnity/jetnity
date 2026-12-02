@@ -9,7 +9,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
-  THROUGHPUT_UNAVAILABLE, closedThroughputPanel, publicThroughputLoad, throughputResultFocus, visibleThroughputPanel,
+  THROUGHPUT_UNAVAILABLE, closedVisitorView, publicThroughputLoad, throughputResultFocus, visibleThroughputPanel,
   type ThroughputPanelView, type ThroughputSlotView,
 } from '@/lib/readiness/official-truth-throughput-b-ui/view'
 import { createV3VisitorController, type V3VisitorLoad, type V3VisitorUiState } from '@/lib/readiness/official-truth-product-v3/visitor/controller'
@@ -28,57 +28,60 @@ function istPass(wert: string): wert is PassCode {
 const sekundär = 'inline-flex min-h-11 items-center justify-center rounded-full border border-line-200 px-4 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
 function SlotZeile({ slot }: { slot: ThroughputSlotView }) {
-  const belegt = slot.researchQuote !== null
   return (
-    <article className="grid min-w-0 gap-2 rounded-2xl border border-line-200 bg-white px-3 py-3" data-throughput-slot={slot.id} data-throughput-tier={slot.tier} data-throughput-answer="unavailable" data-throughput-research={belegt ? 'shown' : 'hidden'}>
-      <h5 className="text-base font-semibold [overflow-wrap:anywhere]">{slot.id} · {slot.label}</h5>
-      <p className="text-sm leading-6" data-throughput-current>Aktuelle Auskunft: {slot.answer}</p>
-      {belegt ? (
-        <div className="grid gap-1 text-sm leading-6">
-          <p>Forschungsanzeige, nicht die aktuelle Auskunft: {slot.researchQuote}</p>
-          <p>Bedingung: {slot.condition}</p>
-          <p data-throughput-regime={slot.regimeLabel}>Regime: {slot.regimeLabel}</p>
-          <p>Abrufdatum: {slot.retrievedAtText}</p>
-          <p>Prüfdatum: {slot.reviewedAtText}</p>
-          {slot.sourceUrl ? <a className="underline [overflow-wrap:anywhere]" href={slot.sourceUrl} rel="noreferrer">Amtliche Quelle</a> : null}
-          {slot.supportingQuote && slot.supportingSourceUrl ? (
-            <p className="[overflow-wrap:anywhere]">Weiterer Beleg, nicht mit der Pflicht vermischt: {slot.supportingQuote}</p>
-          ) : null}
-          {slot.supportingSourceUrl ? <a className="underline [overflow-wrap:anywhere]" href={slot.supportingSourceUrl} rel="noreferrer">Weitere amtliche Stelle</a> : null}
-        </div>
-      ) : (
-        <div className="grid gap-1 text-sm leading-6 text-ink-800">
-          <p>Quelle: {THROUGHPUT_UNAVAILABLE}</p>
-          <p>Abrufdatum: {THROUGHPUT_UNAVAILABLE}</p>
-          <p>Prüfdatum: {THROUGHPUT_UNAVAILABLE}</p>
-          <p>Bedingung: {slot.condition}</p>
-        </div>
-      )}
-      {slot.note ? <p className="text-sm leading-6">{slot.note}</p> : null}
-    </article>
+    <li className="min-w-0 text-sm leading-6 [overflow-wrap:anywhere]" data-throughput-slot={slot.id} data-throughput-tier={slot.tier} data-throughput-answer="unavailable" data-throughput-research="hidden" data-throughput-current>
+      <span aria-hidden="true">– </span>
+      <span className="sr-only">Fehlender Nachweis. </span>
+      {slot.label}. {slot.answer}.
+      {slot.note ? <span> {slot.note}</span> : null}
+    </li>
+  )
+}
+
+function Quellen({ panel }: { panel: ThroughputPanelView }) {
+  const belegt = panel.passports.flatMap((group) => group.slots.flatMap((slot) => (
+    slot.researchQuote && slot.sourceUrl ? [{ group, slot }] : []
+  )))
+  return (
+    <section className="grid gap-2" data-throughput-sources aria-label="Quellen">
+      <h3 className="font-semibold">Quellen</h3>
+      {belegt.length === 0 ? <p>Quellen: {THROUGHPUT_UNAVAILABLE}.</p> : belegt.map(({ group, slot }) => (
+        <p key={`${group.passport}-${slot.id}`} className="text-sm leading-6 [overflow-wrap:anywhere]" data-throughput-source={slot.id} data-throughput-passport={group.passport} data-throughput-research="shown" data-throughput-regime={slot.regimeLabel}>
+          {group.passportLabel}, {slot.label}. Forschungsanzeige, nicht die aktuelle Auskunft: {slot.researchQuote}
+          {' '}Bedingung: {slot.condition} Abrufdatum: {slot.retrievedAtText}. Prüfdatum: {slot.reviewedAtText}.
+          {' '}<a className="underline [overflow-wrap:anywhere]" href={slot.sourceUrl ?? undefined} rel="noreferrer">Quelle</a>
+          {slot.supportingQuote && slot.supportingSourceUrl ? <span> Weiterer Beleg, nicht mit der Pflicht vermischt: {slot.supportingQuote}. <a className="underline [overflow-wrap:anywhere]" href={slot.supportingSourceUrl} rel="noreferrer">Weitere Quelle</a></span> : null}
+        </p>
+      ))}
+    </section>
   )
 }
 
 function Themen({ panel }: { panel: ThroughputPanelView }) {
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-6" data-throughput-groups>
       {panel.passports.map((group) => (
-        <section key={`${group.passport}-${group.passportLabel}`} className="grid min-w-0 gap-4" data-throughput-passport={group.passport} data-throughput-scope={`${group.passport || 'offen'}-AT`} aria-label={`Pass ${group.passportLabel}`}>
-          <h3 className="text-lg font-semibold [overflow-wrap:anywhere]">Pass: {group.passportLabel} · Ziel: {panel.destinationLabel}</h3>
+        <section key={`${group.passport}-${group.passportLabel}`} className="grid min-w-0 gap-3" data-throughput-passport={group.passport} data-throughput-scope={`${group.passport || 'offen'}-AT`} aria-label={`Pass ${group.passportLabel}`}>
+          <h3 className="text-lg font-semibold [overflow-wrap:anywhere]">Pass: {group.passportLabel}</h3>
           {group.hold === 'fr' ? <p data-throughput-hold="fr">Frankreich bleibt zurückgestellt.</p> : null}
           {group.scopeNote ? <p data-throughput-scope-note="own-state">{group.scopeNote}</p> : null}
-          <div className="grid gap-3">
+          <div className="grid gap-2">
             <h4 className="font-semibold">Pflichtthemen</h4>
-            <p className="max-w-prose text-sm leading-6 text-ink-800">Ob eine Pflicht besteht, ist hier nicht entschieden. Ohne freigegebene Prüfung bleibt die aktuelle Auskunft «{THROUGHPUT_UNAVAILABLE}».</p>
-            {group.slots.filter((slot) => slot.tier === 'core').map((slot) => <SlotZeile key={slot.id} slot={slot} />)}
+            <p className="max-w-prose text-sm leading-6 text-ink-800">Ob etwas Pflicht ist, ist hier nicht entschieden.</p>
+            <ul className="grid gap-1">
+              {group.slots.filter((slot) => slot.tier === 'core').map((slot) => <SlotZeile key={slot.id} slot={slot} />)}
+            </ul>
           </div>
-          <div className="grid gap-3">
-            <h4 className="font-semibold">Zusätzliche Hinweise</h4>
+          <details className="grid gap-2" data-throughput-optional>
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold">Zusätzliche Hinweise</summary>
             <p className="max-w-prose text-sm leading-6 text-ink-800">Hinweise sind keine Pflicht.</p>
-            {group.slots.filter((slot) => slot.tier === 'optional').map((slot) => <SlotZeile key={slot.id} slot={slot} />)}
-          </div>
+            <ul className="grid gap-1">
+              {group.slots.filter((slot) => slot.tier === 'optional').map((slot) => <SlotZeile key={slot.id} slot={slot} />)}
+            </ul>
+          </details>
         </section>
       ))}
+      <Quellen panel={panel} />
     </div>
   )
 }
@@ -137,7 +140,6 @@ export default function OfficialTruthThroughputB({
     return auswahl
   }, [paesse])
   const bereit = gewaehlt.length > 0 && paesse.every((pass) => PASSE.some((eintrag) => eintrag.code === pass))
-  const leer = closedThroughputPanel(gewaehlt.length > 0 ? gewaehlt : [''])
 
   function zuruecksetzen(action: () => void) {
     controller.invalidate()
@@ -200,13 +202,9 @@ export default function OfficialTruthThroughputB({
         <div className="grid gap-4">
           <h2 ref={ergebnisTitel} tabIndex={-1} className="text-title outline-none">Themenstand für Österreich</h2>
           {stand.phase === 'loading' ? <p role="status">Angaben werden geladen.</p> : null}
-          {stand.phase === 'ready' ? <ThroughputErgebnis view={stand.view} surface={surface} includeHeading={false} /> : (
-            <div data-throughput-view="public">
-              <p className="rounded-xl border border-line-200 bg-white px-3 py-3 text-sm font-semibold" data-throughput-productive={THROUGHPUT_UNAVAILABLE}>Aktuelle Auskunft: {leer.productiveAnswer}</p>
-              <Themen panel={leer} />
-              <p role="note" className="max-w-prose text-sm leading-6 text-ink-800" data-throughput-disclaimer>{leer.disclaimer}</p>
-            </div>
-          )}
+          {stand.phase === 'ready'
+            ? <ThroughputErgebnis view={stand.view} surface={surface} includeHeading={false} />
+            : <ThroughputErgebnis view={closedVisitorView(gewaehlt.length > 0 ? gewaehlt : [''])} surface="public" includeHeading={false} />}
         </div>
         <p className="sr-only" role="status" aria-live="polite">{stand.phase === 'loading' ? 'Themen werden geladen.' : stand.phase === 'error' ? stand.message : stand.phase === 'ready' ? 'Themenstand geladen.' : ''}</p>
       </section>

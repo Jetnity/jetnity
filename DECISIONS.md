@@ -7060,3 +7060,5 @@ Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bi
 **Begründung:** Der Controller für Abbruch und Reihenfolge existiert. Der Reader ist die einzige Faktengrenze. Die Oberfläche darf diese Grenze nicht durch fest eingebaute Rechtssätze oder eine öffentliche Route ersetzen.
 
 **Konsequenzen:** Keine Datenbank, keine Auth-, RLS- oder Provider-Änderung, keine neuen Kosten, keine öffentliche Research-API. Bestehende CH→DE- und AT-Freigaben bleiben. Echte Gerätetests und der gehostete Readback bleiben NOT_RUN. B hängt weiter am noch nicht abgenommenen A-Head. G1 braucht ein separates PO-Go nach gemeinsamer A/B-Abnahme.
+
+**Korrektur 02.12.2026:** main `c6c3f770` ist gemergt. A ist damit der angenommene Lesevertrag, keine Besucherfreigabe. Die zehn Zeilen nutzen dieselbe Auswahl wie «Einreise anzeigen». Sechs Kernsätze, vier zugeklappte Hinweise, eine Quellenübersicht. K4 bleibt unavailable. Kein Antragsbutton ohne geprüfte Pflicht und gebundene amtliche Adresse. Der A-Reader, `vercel.json`, die CI und der Testselektor bleiben die Main-Bytes.

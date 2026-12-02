@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Durchstich B an gemergten A-Stand gebunden, Draft #1327
+
+Normaler Merge von main `c6c3f77072c59c590dc93842c3d6347c739206e4` in `official-truth-throughput-b-20261128`. Beide Eltern: `974475c646c074fbffb3daed844f34c27927a36a` und `c6c3f77072c59c590dc93842c3d6347c739206e4`. Kein Rebase, kein Force-Push, kein Ready, kein Merge durch Cursor, kein Deploy. Base ist main. ADR-0254 bis ADR-0264 bleiben der Main-Text. Die B-Entscheidung heisst ADR-0265. `vercel.json`, `ci.yml`, der Testselektor und der A-Reader sind bytegleich mit main. Zähler 1'358 und Fact 144 unverändert.
+
+Die zehn Themen hängen an der bestehenden Auswahl von «Einreise anzeigen». Kein zweites öffentliches Formular. Sechs kurze Zeilen, Zeichen «–» plus Wortlaut, vier Hinweise zugeklappt, eine gemeinsame Quellenübersicht. K4 bleibt «Derzeit nicht verfügbar». Kein Antragsbutton. Kein positives Besucherresultat aus Research. Vollprofile 0. Originale und gehostete E2E NOT_RUN. Nativer PG17-Lauf des A-Readers in dieser Umgebung übersprungen, weil PostgreSQL 17 fehlt.
+
+Gemessen: B-Tests 6/6, dazu die bestehenden Einreise-Regressionen und der A-Lesetest ohne native Datenbank. Typecheck ohne Fehler. Prüfstand Chromium und Desktop-WebKit, 320/390/1280, hell und dunkel, Kontrast mindestens 4,5 : 1, Fokus auf den Themenstand. Echtes iPhone, VoiceOver, TalkBack und gehostete Originale: NOT_RUN. G1–G5 bleiben NO-GO.
+
 ## 28.11.2026 — Official Truth Durchstich B, Draft #1327
 
 Branch `official-truth-throughput-b-20261128`, gestapelt auf #1325. Start `f4f46e9a6647f2922dff73a8ec03f9b7411293bc`. Kein neuer Branch, kein Ready, kein Merge, kein Deploy, keine gehostete DB, kein Preview, keine Zusatzkosten. Vollzähler 1'358 und #1319 unverändert. A ist fachlich nicht abgenommen. B übernimmt den Reader-Vertrag, kopiert keine amtlichen Regeln und veröffentlicht keine Research-Zeile als aktuelle Auskunft.

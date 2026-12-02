@@ -16,6 +16,8 @@ import { EINREISE_PRUEFER_MAX_PAESSE, reisendeJeLand, reisendeMitPass, type Einr
 import { loadChDeVisa } from '@/lib/readiness/official-truth-product-v3/visitor/ch-de-http'
 import { loadAtVisa } from '@/lib/readiness/official-truth-at-method-v1/at-visa-http'
 import { createV3VisitorController, type V3VisitorUiState } from '@/lib/readiness/official-truth-product-v3/visitor/controller'
+import { ThroughputErgebnis } from '@/components/readiness/OfficialTruthThroughputB'
+import { closedVisitorView } from '@/lib/readiness/official-truth-throughput-b-ui/view'
 
 function passHinweis(pass: string, personen: EinreisePrueferVorbelegung['personen']): string | undefined {
   if (personen.length === 0 || !istKatalogLand(pass)) return undefined
@@ -228,6 +230,7 @@ export default function EinreiseLaenderpruefer({
               {sicht.zielCode === 'AT' ? <AtOfficialGuidance citizenshipCodes={sicht.citizenshipCodes} /> : null}
             </>
           )}
+          {sicht.zielCode === 'AT' ? <ThroughputErgebnis surface="public" view={closedVisitorView(sicht.citizenshipCodes)} /> : null}
           {['IT','FR','ES','PT'].includes(sicht.zielCode) ? <FollowupOfficialGuidance country={sicht.zielCode} /> : null}
           {['GR','HR','NL','GB','US','TR','TH','AE'].includes(sicht.zielCode) ? <NextEightOfficialGuidance country={sicht.zielCode} /> : null}
         </div>

@@ -40,11 +40,14 @@ function markup(readings: readonly unknown[], passports: readonly string[], surf
 }
 
 function slicePassport(html: string, passport: string): string {
-  const marker = `data-throughput-passport="${passport}"`
+  const marker = `data-throughput-scope="${passport}-AT"`
   const start = html.indexOf(marker)
   assert.ok(start >= 0, passport)
-  const next = html.indexOf('data-throughput-passport=', start + marker.length)
-  return html.slice(start, next === -1 ? undefined : next)
+  const next = html.indexOf('data-throughput-scope=', start + marker.length)
+  const sources = html.indexOf('data-throughput-sources', start)
+  const ends = [next, sources].filter((index) => index >= 0)
+  const end = ends.length ? Math.min(...ends) : html.length
+  return html.slice(start, end)
 }
 
 test('the public entry stays closed and does not take over the read-contract module', () => {
@@ -58,24 +61,29 @@ test('the public entry stays closed and does not take over the read-contract mod
   const checker = readFileSync('components/readiness/EinreiseLaenderpruefer.tsx', 'utf8')
   assert.match(page, /selectedAtVisitorPresentationPreview\(\)/)
   assert.match(page, /selectedAtVisitorProductionPresentation\(\)/)
-  assert.match(page, /<OfficialTruthThroughputB \/>/)
-  assert.doesNotMatch(page, /dev-harness|official-truth-v3-throughput-read-contract-a-1/)
+  assert.doesNotMatch(page, /OfficialTruthThroughputB|dev-harness|official-truth-v3-throughput-read-contract-a-1/)
   assert.match(checker, /loadChDeVisa/)
   assert.match(checker, /loadAtVisa/)
+  assert.match(checker, /sicht\.zielCode === 'AT' \? <AtOfficialGuidance citizenshipCodes=\{sicht\.citizenshipCodes\}/)
+  assert.match(checker, /sicht\.zielCode === 'AT' \? <ThroughputErgebnis/)
   assert.equal(readFileSync('lib/readiness/einreise-kundenanzeige.ts', 'utf8').includes(FORBIDDEN), false)
   for (const file of sourceFiles('app').concat(sourceFiles('components'))) {
     assert.equal(readFileSync(file, 'utf8').includes(FORBIDDEN), false, file)
   }
-  assert.match(readFileSync('vercel.json', 'utf8'), /"official-truth-throughput-\*": false/)
+  const vercel = readFileSync('vercel.json', 'utf8')
+  assert.match(vercel, /"main": false/)
+  assert.match(vercel, /"official-truth-throughput-\*": false/)
+  assert.match(vercel, /"official-truth-throughput-a-20261128": true/)
   const html = renderToStaticMarkup(React.createElement(OfficialTruthThroughputB))
   assert.equal((html.match(/data-throughput-slot="/g) ?? []).length, 10)
   assert.equal((html.match(/data-throughput-research="hidden"/g) ?? []).length, 10)
   assert.match(html, /data-throughput-flag="off"/)
+  assert.match(html, /<details/)
   assert.match(html, /Pflichtthemen/)
   assert.match(html, /Zusätzliche Hinweise/)
   assert.match(html, /Hinweise sind keine Pflicht/)
   assert.match(html, new RegExp(`Aktuelle Auskunft: ${THROUGHPUT_UNAVAILABLE}`))
-  assert.doesNotMatch(html, /Synthetischer Forschungsbeleg|bmi\.gv\.at|third_country|Drittstaat|read_at_v1|ß/)
+  assert.doesNotMatch(html, /Synthetischer Forschungsbeleg|bmi\.gv\.at|third_country|Drittstaat|read_at_v1|ß|Formular ausfüllen|Online beantragen/)
 })
 
 test('public projection drops research text, bad shapes, foreign urls and third-country regimes', async () => {
@@ -112,22 +120,28 @@ test('CH, DE and AT stay separate, with source and dates only on an evidenced fi
   const ch = slicePassport(html, 'CH')
   const de = slicePassport(html, 'DE')
   const at = slicePassport(html, 'AT')
-  assert.match(ch, new RegExp(QUOTE.CH))
-  assert.match(ch, /Freizügigkeit Schweiz \(FZA\)/)
-  assert.match(ch, /16\.11\.2026, 19:45 UTC/)
-  assert.match(ch, /28\.11\.2026, 12:00 UTC/)
-  assert.match(ch, /Amtliche Quelle/)
-  assert.match(ch, new RegExp(SYNTHETIC_SOURCE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
-  assert.equal((ch.match(/data-throughput-research="shown"/g) ?? []).length, 1)
-  assert.equal((ch.match(/data-throughput-research="hidden"/g) ?? []).length, 9)
-  assert.doesNotMatch(ch, new RegExp(`${QUOTE.DE}|${QUOTE.AT}|EU-Freizügigkeit|Eigenstaat`))
-  assert.match(de, new RegExp(QUOTE.DE))
-  assert.match(de, /EU-Freizügigkeit/)
-  assert.doesNotMatch(de, /Freizügigkeit Schweiz|Eigenstaat/)
-  assert.match(at, new RegExp(QUOTE.AT))
-  assert.match(at, /Eigenstaat/)
+  assert.match(ch, /Visum oder Genehmigung\. Derzeit nicht verfügbar\./)
+  assert.equal((ch.match(/data-throughput-research="hidden"/g) ?? []).length, 10)
+  assert.doesNotMatch(ch, new RegExp(`${QUOTE.CH}|${QUOTE.DE}|${QUOTE.AT}`))
+  assert.match(de, /Visum oder Genehmigung\. Derzeit nicht verfügbar\./)
+  assert.doesNotMatch(de, new RegExp(`${QUOTE.DE}|Freizügigkeit Schweiz|Eigenstaat`))
   assert.match(at, /data-throughput-scope-note="own-state"/)
-  assert.doesNotMatch(at, /Freizügigkeit Schweiz|EU-Freizügigkeit/)
+  assert.match(at, /Eigenstaat/)
+  assert.doesNotMatch(at, new RegExp(`${QUOTE.AT}|Freizügigkeit Schweiz|EU-Freizügigkeit`))
+  const sources = html.slice(html.indexOf('data-throughput-sources'))
+  assert.match(sources, new RegExp(QUOTE.CH))
+  assert.match(sources, new RegExp(QUOTE.DE))
+  assert.match(sources, new RegExp(QUOTE.AT))
+  assert.match(sources, /data-throughput-passport="CH"/)
+  assert.match(sources, /data-throughput-passport="DE"/)
+  assert.match(sources, /data-throughput-passport="AT"/)
+  assert.match(sources, /Freizügigkeit Schweiz \(FZA\)/)
+  assert.match(sources, /EU-Freizügigkeit/)
+  assert.match(sources, /16\.11\.2026, 19:45 UTC/)
+  assert.match(sources, /28\.11\.2026, 12:00 UTC/)
+  assert.match(sources, new RegExp(SYNTHETIC_SOURCE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.equal((html.match(/data-throughput-sources/g) ?? []).length, 1)
+  assert.doesNotMatch(html, /Formular ausfüllen|Online beantragen/)
   assert.match(html, new RegExp(`Aktuelle Auskunft: ${THROUGHPUT_UNAVAILABLE}`))
   const supported = markup([syntheticReading('CH', {
     availability: 'available_research', ruleText: QUOTE.CH, missing: null, sourceUrl: SYNTHETIC_SOURCE,
@@ -136,12 +150,30 @@ test('CH, DE and AT stay separate, with source and dates only on an evidenced fi
     supportingRetrievedAt: SYNTHETIC_RETRIEVED_AT, supportingRuleText: 'Synthetischer weiterer Beleg ohne Rechtswirkung.',
   })], ['CH'])
   assert.match(supported, /Weiterer Beleg, nicht mit der Pflicht vermischt/)
-  assert.match(supported, /Weitere amtliche Stelle/)
+  assert.match(supported, /Weitere Quelle/)
   const missingReview = syntheticReading('CH') as { reviewedAt: null }
   missingReview.reviewedAt = null
   const undated = markup([missingReview], ['CH'])
-  assert.match(slicePassport(undated, 'CH'), /Prüfdatum: Derzeit nicht verfügbar/)
-  assert.match(slicePassport(undated, 'CH'), /Abrufdatum: 16\.11\.2026, 19:45 UTC/)
+  const undatedSources = undated.slice(undated.indexOf('data-throughput-sources'))
+  assert.match(undatedSources, /Prüfdatum: Derzeit nicht verfügbar/)
+  assert.match(undatedSources, /Abrufdatum: 16\.11\.2026, 19:45 UTC/)
+  const health = syntheticReading('CH') as { slots: Array<Record<string, unknown>>, partialCore: number }
+  health.slots[3] = {
+    ...health.slots[3], availability: 'available_research', ruleText: 'Synthetische Gesundheit ohne Rechtswirkung.',
+    missing: null, sourceUrl: SYNTHETIC_SOURCE, retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'ch_fza_free_movement',
+  }
+  health.partialCore = 2
+  const healthHtml = markup([health], ['CH'])
+  assert.doesNotMatch(healthHtml, /Synthetische Gesundheit ohne Rechtswirkung/)
+  assert.match(slicePassport(healthHtml, 'CH'), /Gesundheit\. Derzeit nicht verfügbar\./)
+  const lex = markup([syntheticReading('DE', {
+    availability: 'available_research', ruleText: QUOTE.DE, missing: null,
+    sourceUrl: 'https://eur-lex.europa.eu/legal-content/DE/TXT/',
+    retrievedAt: SYNTHETIC_RETRIEVED_AT, regime: 'eu_free_movement',
+  })], ['DE'])
+  assert.match(lex, /eur-lex\.europa\.eu/)
+  assert.match(slicePassport(lex, 'DE'), /Visum oder Genehmigung\. Derzeit nicht verfügbar\./)
+  assert.doesNotMatch(lex, /Formular ausfüllen|Online beantragen/)
 })
 
 test('expired, contradictory, French hold and a script-like quote never become the current answer', () => {
