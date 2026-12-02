@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Hauptplan 109, Dunkel-Kontrast auf /planen
+
+Gleicher Branch `cursor/einreise-public-dark-4029`, gleicher Draft #1332, Ergänzung zu #1331. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Production-Rechte.
+
+Auf `/planen` («Schritt für Schritt») waren im Dunkelmodus drei Schriften unlesbar. Die markierte Ortsvorschlag-Zeile blieb `hover:bg-surface-25` (`#f4f7f3`) bei schon heller Schrift. «Weiteres Ziel hinzufügen» setzte beim Hover `text-brand-900` (`#0f302a`) auf die dunkle Fläche. Die Datumszeile unter «Zeitraum» steht ausserhalb von `.org-workspace` und behielt die helle Tinte. Die Korrektur steht nur in `workspace-surfaces.css`, nur bei `html[data-workspace-theme="dark"]`, nur an `#planen-gruppe-route` und `#planen-gruppe-zeitraum`, mit `--workspace-soft`, `--workspace-ink` und `--workspace-muted`. Hell bleibt die bisherige Kaskade. Die Einreise-Ansicht einer Reise trägt diese Kennungen nicht.
+
+Lokal: `lib/ui/planen-dunkel-kontrast.test.ts` grün, dazu der bestehende Auswahlfeld-Kontrast. Gegen das kompilierte CSS der laufenden Dev-Seite: gehoverte und markierte Zeile `#2a3945` mit Schrift `#f4f7f9` / `#cad6de` (11,0 : 1 und 8,0 : 1), Zielknopf beim Hover `#f4f7f9` auf `#202c37` (13,2 : 1), Datumsbeschriftung `#cad6de` (9,6 : 1) und «Datum wählen» `#f4f7f9` (13,2 : 1). Hell bleibt Karte `#fdfefd`, Schrift `#1b2a26`, Vorschlag-Hover `#f4f7f3`. Kein horizontaler Überlauf bei 1280 und 375 px. Keine Ortssuche gegen die Datenbank: die Dev-Sitzung blockiert `eval`, der Planer hydratisiert dort nicht. Main-CI #5069 auf dem unveränderten Ausgang `0d0bf409f2fa97054ac0d91721f0e9cef144d3f2` ist `success`: https://github.com/Jetnity/jetnity/actions/runs/46965257945. Die Pflicht-CI dieses Heads wird nach dem Push belegt und hier nicht als grün geführt.
+
+**Nächster Schritt:** Pflicht-CI und geschützter Preview auf demselben Head. Danach unabhängiges Exact-Head-Review. Kein Ready und kein Merge durch Cursor.
+
 ## 02.12.2026 — Paket II übernimmt main e9af66fc1
 
 Regulärer Merge von main `e9af66fc1ee17a16f525d19454dcc1865f231b1f` in Branch `cursor/official-truth-source-care-6-4-0cd9`, Ausgang `587751fe3ec25c4556e7d25539b3aed7df228181`. Beide Eltern bleiben. Kein Rebase, kein Force-Push, kein Ready, kein Merge durch Cursor, kein Deploy.

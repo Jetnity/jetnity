@@ -528,3 +528,30 @@ html[data-workspace-theme="dark"] [data-public-theme="einreise"] [data-back-to-t
   color: #f4f7f9;
   border-color: #7f95a4;
 }
+
+/* /planen, «Schritt für Schritt», nur Dunkel. Hell bleibt bei den bisherigen Utilities.
+   Die markierte Ortsvorschlag-Zeile nutzt hover:bg-surface-25 (#f4f7f3); die Schrift ist dort schon hell.
+   «Weiteres Ziel hinzufügen» setzt beim Hover text-brand-900 (#0f302a) auf die dunkle Fläche.
+   Die Datumszeile unter «Zeitraum» steht ausserhalb von .org-workspace, deshalb bleiben
+   --org-ink und --org-muted die helle Tinte auf dem schon dunklen Grund.
+   Die Einreise-Ansicht einer Reise trägt diese Kennungen nicht und bleibt unberührt. */
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-route ~ * [role="listbox"] > [role="option"]:is(:hover, [aria-selected="true"]) {
+  background-color: var(--workspace-soft);
+}
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-route ~ * [role="listbox"] > [role="option"]:is(:hover, [aria-selected="true"]) :is(.text-brand-800, .text-brand-900) {
+  color: var(--workspace-ink);
+}
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-route ~ * [role="listbox"] > [role="option"]:is(:hover, [aria-selected="true"]) :is(.text-ink-700, .text-ink-800) {
+  color: var(--workspace-muted);
+}
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-route ~ * button.w-fit.rounded-full:hover {
+  color: var(--workspace-ink);
+}
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-zeitraum ~ * .reise-datum-trigger,
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-zeitraum ~ * .reise-datum-trigger strong {
+  color: var(--workspace-ink);
+}
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-zeitraum ~ * .reise-datum-trigger > span,
+html[data-workspace-theme="dark"] .workspace-content #planen-gruppe-zeitraum ~ * .reise-datum-trigger svg {
+  color: var(--workspace-muted);
+}
