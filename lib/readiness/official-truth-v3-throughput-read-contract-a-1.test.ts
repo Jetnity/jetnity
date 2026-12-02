@@ -20,8 +20,8 @@ import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hosted
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
 const selectorPredecessor = {
-  'scripts/official-truth-v3-test-selection.mjs': { bytes: 11057, sha256: '8d7fd4246166179448b3f194b942ae048c96f61a590303ef594d3af8ee240b1c' },
-  'scripts/official-truth-v3-test-selection.test.mjs': { bytes: 15271, sha256: '9757e01f8ee915729d49b1ee2271e997e64d57bb27162d004c4bcf8c48b330b7' },
+  'scripts/official-truth-v3-test-selection.mjs': { bytes: 11500, sha256: 'c5ce13acfe09dbceb40ff1b01118933de2709035023b524b78a7401e534dd82b' },
+  'scripts/official-truth-v3-test-selection.test.mjs': { bytes: 15369, sha256: '1f3ae5dec55ff5b86cd59f97e0415f7b2c72f738e46fa33d97f9617429c5e204' },
 } as const
 const sha256 = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
 
@@ -311,6 +311,11 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(ci.byteLength, phase0Ci.bytes)
   assert.equal(sha256(ci), phase0Ci.sha256)
   assert.match(readFileSync('vercel.json', 'utf8'), /"official-truth-throughput-\*": false/)
+  const deploymentEnabled = JSON.parse(readFileSync('vercel.json', 'utf8')).git.deploymentEnabled
+  assert.equal(deploymentEnabled.main, false)
+  assert.equal(deploymentEnabled['official-truth-throughput-*'], false)
+  assert.equal(deploymentEnabled['official-truth-throughput-a-20261128'], true)
+  assert.equal(deploymentEnabled['official-truth-throughput-b-20261128'], undefined)
   for (const [path, pin] of Object.entries(selectorPredecessor)) {
     const source = readFileSync(path, 'utf8')
     assert.equal(Buffer.byteLength(source, 'utf8'), pin.bytes)

@@ -41,6 +41,7 @@ const hosted = [
   'lib/readiness/profile-authority-integrity-1.test.ts',
   'scripts/db/official-truth-v3-node-postgres-transport-1/native.test.ts',
   'scripts/db/official-truth-v3-production-install-1/native.test.ts',
+  'scripts/db/unsplash-budget-1/native.test.ts',
 ]
 const quota = [
   'lib/readiness/official-truth-dev-cycle4-attempt2-recovery.test.ts',
@@ -49,6 +50,7 @@ const quota = [
   'lib/readiness/official-truth-dev-terminal-cycle-review.test.ts',
   'lib/readiness/official-truth-dev-terminal-cycle3-review.test.ts',
   'lib/readiness/official-truth-v3-rolling-jobs-quota.test.ts',
+  'scripts/db/unsplash-budget-1/native.test.ts',
 ]
 const main = hosted.filter(path => !quota.includes(path))
 const transport = [

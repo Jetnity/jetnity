@@ -104,6 +104,57 @@ export default async function PrivacyPage() {
             </a>
           </p>
         </section>
+        <section aria-label="Ortsfotos von Unsplash" className="mt-10 border-t border-border pt-6 text-body text-muted-foreground">
+          <h2 lang="de" className="text-title text-foreground [hyphens:auto] [overflow-wrap:anywhere]">Ortsfotos von Unsplash</h2>
+          <p className="mt-3">
+            Damit du einen Eindruck von deinem Reiseziel erhältst, setzen wir nach Freischaltung der Funktion auf Jetnity Ortsfotos des Bilderdienstes Unsplash Inc. ein.
+          </p>
+          <h3 lang="de" className="mt-6 text-subtitle text-foreground [hyphens:auto] [overflow-wrap:anywhere]">Einbindung der Bilder</h3>
+          <p className="mt-3">
+            Die Fotos werden direkt von images.unsplash.com geladen. Dabei erhält der Anbieter technisch bedingt deine IP-Adresse, Informationen zu deinem Browser, den Zeitpunkt des Abrufs und Angaben zum aufgerufenen Foto.
+          </p>
+          <p className="mt-3">
+            Die Adresse der Jetnity-Seite wird beim Bildabruf nicht als Referrer weitergegeben.
+          </p>
+          <h3 lang="de" className="mt-6 text-subtitle text-foreground [hyphens:auto] [overflow-wrap:anywhere]">Fotosuche und Bildverwendung</h3>
+          <p className="mt-3">
+            Die Suche nach passenden Ortsfotos erfolgt über unsere Server anhand öffentlicher Ortsnamen und Länder. Dabei übermitteln wir keine Namen, E-Mail-Adressen, Kontokennungen oder vollständigen Reisepläne.
+          </p>
+          <p className="mt-3">
+            Bei einer meldepflichtigen Bildverwendung übermitteln unsere Server die Fotokennung und die erforderlichen technischen Angaben an Unsplash.
+          </p>
+          <p className="mt-3">
+            Um mehrfache Meldungen zu vermeiden, speichert Jetnity die Kennungen bereits gemeldeter Fotos vorübergehend im Sitzungsspeicher deines Browsers.
+          </p>
+          <h3 lang="de" className="mt-6 text-subtitle text-foreground [hyphens:auto] [overflow-wrap:anywhere]">Bildinteraktionen</h3>
+          <p className="mt-3">
+            Unsplash kann Bildaufrufe und weitere Bildinteraktionen erfassen. Diese Informationen können zur Verbesserung des Angebots, für Forschungszwecke und zur Überprüfung der Einhaltung der Nutzungsbedingungen verwendet werden. Dabei können technische Kennungen mit IP-Adressen verknüpft werden.
+          </p>
+          <h3 lang="de" className="mt-6 text-subtitle text-foreground [hyphens:auto] [overflow-wrap:anywhere]">Zweck der Datenbearbeitung</h3>
+          <p className="mt-3">
+            Unser Interesse an der Einbindung von Ortsfotos liegt in einer anschaulichen, verständlichen und nutzerfreundlichen Reiseplanung. Die unmittelbare Darstellung der Bilder ist ohne vorgängige Einwilligung vorgesehen.
+          </p>
+          <h3 lang="de" className="mt-6 text-subtitle text-foreground [hyphens:auto] [overflow-wrap:anywhere]">Datenbearbeitung im Ausland</h3>
+          <p className="mt-3">
+            Unsplash Inc. ist ein kanadisches Unternehmen mit Sitz in Kanada.
+          </p>
+          <p className="mt-3">
+            Gemäss seiner Datenschutzerklärung kann Unsplash personenbezogene Daten auch ausserhalb deines Wohnsitzlandes bearbeiten und weitere Dienstleister einsetzen. In diesen Ländern können andere Datenschutzbestimmungen gelten.
+          </p>
+          <p className="mt-3">
+            Weitere Informationen zur Datenbearbeitung, zu internationalen Datenübermittlungen, zur Aufbewahrung und zu deinen Datenschutzrechten findest du in der Datenschutzerklärung von Unsplash:
+          </p>
+          <p className="mt-3">
+            <a
+              href="https://unsplash.com/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 max-w-full items-center font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 [overflow-wrap:anywhere] hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              https://unsplash.com/privacy
+            </a>
+          </p>
+        </section>
       </article>
     </main>
   )

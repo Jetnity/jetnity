@@ -68,7 +68,8 @@ export default function KontoReiseArchivAktion({
       <details
         ref={menue}
         name="reiseoptionen"
-        className="absolute right-2 top-2 z-10 text-right"
+        data-reisen-menue=""
+        className="absolute right-2 top-2 z-10 w-max text-right"
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.removeAttribute('open')
         }}

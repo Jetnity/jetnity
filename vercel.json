@@ -36,7 +36,8 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
-      "official-truth-throughput-*": false
+      "official-truth-throughput-*": false,
+      "official-truth-throughput-a-20261128": true
     }
   }
 }

@@ -3,6 +3,8 @@ import '../styles/globals.css'
 /* Homepage and light-workspace presentation only. Green workspace, metadata and providers stay in their own files. */
 import '../styles/white-mint.css'
 import '../styles/startseite.css'
+/* Bildnennung: das ⓘ am Bild, auf öffentlichen Seiten und im Arbeitsbereich dasselbe Bauteil. */
+import '../styles/bildnachweis.css'
 import '@/components/trips/organisieren/auswahl/suchauswahl.css'
 import type { Metadata, Viewport } from 'next'
 import { Toaster } from 'sonner'
