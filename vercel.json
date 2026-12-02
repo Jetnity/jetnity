@@ -35,7 +35,8 @@
   },
   "git": {
     "deploymentEnabled": {
-      "main": false
+      "main": false,
+      "feat/official-truth-n11-fixture-20261202": false
     }
   }
 }
