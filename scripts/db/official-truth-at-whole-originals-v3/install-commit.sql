@@ -352,6 +352,11 @@ BEGIN
     WHERE n.nspname = 'official_v3_at_private' AND c.relname = 'whole_originals_v3'
       AND c.relrowsecurity AND c.relforcerowsecurity AND pg_get_userbyid(c.relowner) = 'postgres'
   ) OR NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'official_v3_at_private' AND c.relname = 'whole_originals_v2'
+      AND c.relrowsecurity AND c.relforcerowsecurity AND pg_get_userbyid(c.relowner) = 'postgres'
+  ) OR NOT EXISTS (
     SELECT 1 FROM pg_trigger t
     JOIN pg_class rel ON rel.oid = t.tgrelid
     JOIN pg_namespace n ON n.oid = rel.relnamespace
@@ -726,11 +731,15 @@ DECLARE
   probe text;
   token_length integer;
   next_at integer := 0;
+  before_ch text;
+  after_ch text;
 BEGIN
   LOOP
     at := position(p_label IN cursor);
     EXIT WHEN at = 0;
-    IF coalesce(substring(cursor FROM at + char_length(p_label) FOR 1), '') !~ '[0-9]' THEN
+    before_ch := CASE WHEN at = 1 THEN '' ELSE substring(cursor FROM at - 1 FOR 1) END;
+    after_ch := coalesce(substring(cursor FROM at + char_length(p_label) FOR 1), '');
+    IF before_ch !~ '[0-9A-Za-zÄÖÜäöü_]' AND after_ch !~ '[0-9A-Za-zÄÖÜäöü_]' THEN
       hits := hits + 1;
       IF hits = 1 THEN
         chosen := char_length(source) - char_length(cursor) + at;
@@ -747,7 +756,9 @@ BEGIN
     EXIT WHEN rel = 0;
     probe := substring(cursor FROM rel);
     token_length := char_length(substring(probe FROM '^[0-9]+\.[0-9]+'));
-    IF coalesce(substring(probe FROM token_length + 1 FOR 1), '') !~ '[0-9]' THEN
+    before_ch := CASE WHEN rel = 1 THEN '' ELSE substring(cursor FROM rel - 1 FOR 1) END;
+    after_ch := coalesce(substring(probe FROM token_length + 1 FOR 1), '');
+    IF before_ch !~ '[0-9A-Za-zÄÖÜäöü_]' AND after_ch !~ '[0-9A-Za-zÄÖÜäöü_]' THEN
       next_at := char_length(source) - char_length(cursor) + rel;
       EXIT;
     END IF;
@@ -898,11 +909,27 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $protect$
     coalesce((SELECT string_agg(pol.polname || ':' || coalesce(pg_get_expr(pol.polqual, pol.polrelid), '') || ':' || coalesce(pg_get_expr(pol.polwithcheck, pol.polrelid), ''), E'\n' ORDER BY pol.polname)
       FROM pg_policy pol JOIN pg_class c ON c.oid = pol.polrelid JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = 'official_v3_at_private' AND c.relname = 'whole_originals_v2'), 'policy_absent'),
-    coalesce((SELECT string_agg(m.rolname || ' member_of ' || r.rolname, E'\n' ORDER BY m.rolname, r.rolname)
+    coalesce((SELECT string_agg(m.rolname || '>' || r.rolname || ':admin=' || am.admin_option::text || ':inherit=' || am.inherit_option::text || ':set=' || am.set_option::text || ':grantor=' || pg_get_userbyid(am.grantor), E'\n' ORDER BY m.rolname, r.rolname)
       FROM pg_auth_members am JOIN pg_roles m ON m.oid = am.member JOIN pg_roles r ON r.oid = am.roleid
       WHERE m.rolname IN ('postgres', 'anon', 'authenticated', 'service_role', 'ot_throughput_visitor')
          OR r.rolname IN ('postgres', 'anon', 'authenticated', 'service_role', 'ot_throughput_visitor')), 'membership_absent'),
+    coalesce((SELECT string_agg(n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || '):' || pg_get_userbyid(p.proowner) || ':' || coalesce(p.proacl::text, 'none'), E'\n' ORDER BY n.nspname, p.proname)
+      FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE (n.nspname, p.proname) IN (('official_v3_at_private', 'refuse_original_mutation_v2'), ('official_v3_guard_private', 'alarm_status_v1'), ('public', 'official_v3_guard_alarm_status_v1'))), ''),
     'ma1=' || coalesce(to_regclass('jetnity_legal_review_private.at_50_group_source_review_v2')::text, 'absent'),
+    'ma1_owner=' || coalesce((SELECT pg_get_userbyid(c.relowner) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'jetnity_legal_review_private' AND c.relname = 'at_50_group_source_review_v2'), 'absent'),
+    'ma1_def=' || CASE WHEN to_regclass('jetnity_legal_review_private.at_50_group_source_review_v2') IS NULL THEN 'absent' ELSE encode(pg_catalog.sha256(convert_to(pg_get_viewdef(to_regclass('jetnity_legal_review_private.at_50_group_source_review_v2'), true), 'UTF8')), 'hex') END,
+    'ma1_depends=' || coalesce((
+      SELECT string_agg(dep_ns.nspname || '.' || dep.relname, ',' ORDER BY dep_ns.nspname, dep.relname)
+      FROM pg_rewrite rw
+      JOIN pg_class view_class ON view_class.oid = rw.ev_class
+      JOIN pg_namespace view_ns ON view_ns.oid = view_class.relnamespace
+      JOIN pg_depend d ON d.objid = rw.oid AND d.refobjid <> view_class.oid
+      JOIN pg_class dep ON dep.oid = d.refobjid
+      JOIN pg_namespace dep_ns ON dep_ns.oid = dep.relnamespace
+      WHERE view_ns.nspname = 'jetnity_legal_review_private' AND view_class.relname = 'at_50_group_source_review_v2'
+        AND dep.relkind IN ('r', 'v', 'm')
+    ), 'none'),
     'publication_column=' || CASE WHEN EXISTS (
       SELECT 1 FROM pg_attribute publication_column
       JOIN pg_class publication_class ON publication_class.oid = publication_column.attrelid

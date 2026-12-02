@@ -142,6 +142,37 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(underscore.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
   assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen ist not applicable.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.10 Accompanied minors. 6.20 Custody. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  const prefixedPoint = evaluateEvidence('K6-02', '<p>Annex VII 16.1 Accompanied minors at the external border. 16.2 Custody of the accompanying person. 16.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
+  const prefixedRule = prefixedPoint.rules.find((rule: { id: string, status?: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
+  assert.equal(prefixedRule?.id, 'k6_02_annex_vii_points_6_1_to_6_3')
+  assert.equal(prefixedRule?.status, 'FAIL')
+  assert.notEqual(prefixedRule?.location, 'parts')
+  assert.equal(prefixedPoint.legal, 'NOT_RUN')
+  assert.equal(prefixedPoint.approvalPin, null)
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1a Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII AnnexVII6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  const cleanPoint = evaluateEvidence('K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
+  assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
+  assert.equal(cleanPoint.legal, 'NOT_RUN')
+  const installerSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8')
+  const preflightSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/preflight.sql', 'utf8')
+  const inventorySource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/predecessor-inventory.sql', 'utf8')
+  for (const name of installerSource.match(/CREATE FUNCTION official_v3_at_private\.(\w+)/g)?.map(item => item.split('.').at(-1) ?? '') ?? []) {
+    assert.ok(preflightSource.includes(`official_v3_at_private.${name}`), name)
+    assert.ok(inventorySource.includes(`'${name}'`), name)
+  }
+  for (const name of installerSource.match(/CREATE TABLE official_v3_at_private\.(\w+)/g)?.map(item => item.split('.').at(-1) ?? '') ?? []) {
+    assert.ok(preflightSource.includes(`official_v3_at_private.${name}`), name)
+    assert.ok(inventorySource.includes(`'${name}'`), name)
+  }
+  for (const name of installerSource.match(/CREATE TRIGGER (\w+)/g)?.map(item => item.slice('CREATE TRIGGER '.length)) ?? []) {
+    assert.ok(preflightSource.includes(`'${name}'`), name)
+    assert.ok(inventorySource.includes(`'${name}'`), name)
+  }
+  assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.manifest_accepted_v3()')"))
+  assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.refuse_direct_seal_v3()')"))
+  assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.aggregate_passage_gaps_v3(jsonb)')"))
   const reversed = evaluateEvidence('K6-02', '<p>Annex VII 6.3 Unaccompanied minors are checked. 6.2 Custody of the accompanying person. 6.1 Accompanied minors at the external border.</p><p>Article 33 End.</p>')
   assert.equal(reversed.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   assert.notEqual(reversed.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
@@ -364,6 +395,16 @@ class PgFrontend {
   }
 }
 
+function absorbClientChunk(decoder: PgFrontend, chunk: Buffer) {
+  const beforeStatements = decoder.statements.length
+  const beforeOperations = decoder.operations.length
+  decoder.push(chunk)
+  return {
+    statements: decoder.statements.slice(beforeStatements),
+    operations: decoder.operations.slice(beforeOperations),
+  }
+}
+
 class PgBackend {
   private buf = Buffer.alloc(0)
   commitComplete = false
@@ -444,24 +485,21 @@ test('the intake client does not connect and a local socket is not a hosted iden
       await new Promise<void>(resolve => server.close(() => resolve()))
     }
     const commitQuery = pgFrame('Q', Buffer.concat([protocolBytes('COMMIT'), Buffer.from([0])]))
-    const splitCommit = new PgFrontend(false)
-    splitCommit.push(commitQuery.subarray(0, 4))
-    assert.deepEqual(splitCommit.statements, [])
-    splitCommit.push(commitQuery.subarray(4))
-    assert.deepEqual(splitCommit.statements, ['COMMIT'])
-    const coalesced = new PgFrontend(false)
-    coalesced.push(Buffer.concat([commitQuery, commitQuery]))
-    assert.deepEqual(coalesced.statements, ['COMMIT', 'COMMIT'])
-    const parameter = new PgFrontend(false)
+    const coalescedCount = absorbClientChunk(new PgFrontend(false), Buffer.concat([commitQuery, commitQuery]))
+    assert.equal(coalescedCount.statements.filter(command => command === 'COMMIT').length, 2)
+    assert.deepEqual(coalescedCount.statements, ['COMMIT', 'COMMIT'])
+    const fragmented = new PgFrontend(false)
+    assert.deepEqual(absorbClientChunk(fragmented, commitQuery.subarray(0, 4)).statements, [])
+    assert.deepEqual(absorbClientChunk(fragmented, commitQuery.subarray(4)).statements, ['COMMIT'])
     const parseSelect = pgFrame('P', Buffer.concat([Buffer.from([0]), protocolBytes('SELECT $1'), Buffer.from([0, 0, 0])]))
-    const value = protocolBytes('COMMIT')
-    const valueLength = Buffer.alloc(4)
-    valueLength.writeInt32BE(value.length)
-    const bindCommit = pgFrame('B', Buffer.concat([Buffer.from([0, 0, 0, 0, 0, 1]), valueLength, value, Buffer.from([0, 0])]))
-    parameter.push(Buffer.concat([parseSelect, bindCommit]))
-    assert.deepEqual(parameter.statements, ['SELECT'])
-    assert.equal(parameter.statements.includes('COMMIT'), false)
-    assert.ok(parameter.operations.includes('BIND'))
+    const parameterValue = protocolBytes('COMMIT')
+    const parameterLength = Buffer.alloc(4)
+    parameterLength.writeInt32BE(parameterValue.length)
+    const bindCommit = pgFrame('B', Buffer.concat([Buffer.from([0, 0, 0, 0, 0, 1]), parameterLength, parameterValue, Buffer.from([0, 0])]))
+    const parameterCommit = absorbClientChunk(new PgFrontend(false), Buffer.concat([parseSelect, bindCommit]))
+    assert.deepEqual(parameterCommit.statements, ['SELECT'])
+    assert.equal(parameterCommit.statements.includes('COMMIT'), false)
+    assert.ok(parameterCommit.operations.includes('BIND'))
     const speak = (commands: string[]) => {
       const dir = mkdtempSync(join(root, 'commit-proof-'))
       const path = join(dir, '.s.PGSQL.5432')
@@ -863,6 +901,28 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.match(granted.stderr, /PREFLIGHT_STOP/)
     ok(`REVOKE SELECT ON official_v3_at_private.whole_originals_v2 FROM anon;`)
     assert.equal(inventory(), beforeInventory)
+    for (const planted of [
+      `CREATE FUNCTION official_v3_at_private.manifest_accepted_v3() RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;`,
+      `CREATE FUNCTION official_v3_at_private.refuse_direct_seal_v3() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;`,
+      `CREATE FUNCTION official_v3_at_private.aggregate_passage_gaps_v3(p_results jsonb) RETURNS text LANGUAGE sql AS $$ SELECT 'x' $$;`,
+    ]) {
+      ok(planted)
+      const blocked = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+      assert.notEqual(blocked.status, 0, planted.slice(0, 72))
+      assert.match(blocked.stderr, /PREFLIGHT_STOP v3_already_present/)
+      ok(`DROP FUNCTION ${planted.slice(planted.indexOf('official_v3_at_private.'), planted.indexOf(')') + 1)};`)
+    }
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 NO FORCE ROW LEVEL SECURITY;`)
+    const noForce = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.notEqual(noForce.status, 0)
+    assert.match(noForce.stderr, /PREFLIGHT_STOP v2_legacy_pin_changed/)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 FORCE ROW LEVEL SECURITY;`)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO anon;`)
+    const ownerDrift = file('scripts/db/official-truth-at-whole-originals-v3/preflight.sql')
+    assert.notEqual(ownerDrift.status, 0)
+    assert.match(ownerDrift.stderr, /PREFLIGHT_STOP v2_legacy_pin_changed/)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO postgres;`)
+    assert.equal(inventory(), beforeInventory)
     const rolledFile = file('scripts/db/official-truth-at-whole-originals-v3/install.sql')
     assert.equal(rolledFile.status, 0, rolledFile.stderr)
     assert.equal(inventory(), beforeInventory)
@@ -993,6 +1053,9 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich, Status not_applicable.</p>'],
       ['K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen ist not applicable.</p>'],
       ['K6-02', '<p>Annex VII 6.10 Accompanied minors. 6.20 Custody. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII 16.1 Accompanied minors at the external border. 16.2 Custody of the accompanying person. 16.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII 6.1a Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VII AnnexVII6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.3 Unaccompanied minors are checked. 6.2 Custody of the accompanying person. 6.1 Accompanied minors at the external border.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is nicht established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody of the person. 6.3 Unaccompanied minors are checked. 6.4 Another material point.</p><p>Article 33 End.</p>'],
@@ -1034,6 +1097,8 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       const dir = mkdtempSync(join(tmpdir(), 'ot-proxy-'))
       const received: string[] = []
       const forwarded: string[] = []
+      const receivedOps: string[] = []
+      const forwardedOps: string[] = []
       let commitForwarded = 0
       let sawCommitAck = false
       const server = createServer(clientSocket => {
@@ -1046,13 +1111,13 @@ test('native PG17 reads the real AT original and fact tables without a second fa
         clientSocket.on('data', chunk => {
           if (dropped) return
           if (mode === 'swallow-ack') {
-            const before = frontend.statements.length
-            frontend.push(chunk)
-            const added = frontend.statements.slice(before)
-            received.push(...added)
+            const added = absorbClientChunk(frontend, chunk)
+            received.push(...added.statements)
+            receivedOps.push(...added.operations)
             upstream.write(chunk)
-            if (added.includes('COMMIT')) commitForwarded += 1
-            forwarded.push(...added.filter(command => command !== 'COMMIT' || commitForwarded === 1))
+            commitForwarded += added.statements.filter(command => command === 'COMMIT').length
+            forwarded.push(...added.statements)
+            forwardedOps.push(...added.operations)
             return
           }
           pending = Buffer.concat([pending, chunk])
@@ -1113,7 +1178,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       }
       await new Promise<void>(resolve => server.close(() => resolve()))
       rmSync(dir, { recursive: true, force: true })
-      return { received, forwarded, commitForwarded, clientError, sawCommitAck }
+      return { received, forwarded, forwardedOps, commitForwarded, clientError, sawCommitAck }
     }
     const predecessorBeforeIntake = inventory()
     const aborted = await throughProxy('drop-before-commit', 'proof-abort-no-effect')
@@ -1127,6 +1192,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(lostAck.clientError, 'TX_STATUS_UNKNOWN')
     assert.equal(lostAck.sawCommitAck, true)
     assert.equal(lostAck.commitForwarded, 1)
+    assert.equal(lostAck.commitForwarded, lostAck.forwarded.filter(command => command === 'COMMIT').length)
+    assert.deepEqual(lostAck.forwarded, lostAck.received)
+    assert.ok(lostAck.forwardedOps.includes('BIND'))
+    assert.ok(lostAck.forwardedOps.includes('EXECUTE'))
+    assert.equal(lostAck.forwardedOps.filter(operation => operation === 'QUERY:COMMIT' || operation === 'PARSE:COMMIT').length, 1)
     assert.equal(lostAck.received.filter(command => command === 'COMMIT').length, 1)
     assert.deepEqual(lostAck.received, ['BEGIN', 'SET', 'SET', 'SELECT', 'SET', 'SELECT', 'COMMIT'])
     assert.equal(ok(`SELECT batch_id || ':' || body_count::text || ':' || total_bytes::text FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-batch-not-work:10:7756026')
@@ -1137,6 +1207,18 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 DISABLE TRIGGER at_whole_originals_v2_immutable;`)
     fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
     ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 ENABLE TRIGGER at_whole_originals_v2_immutable;`)
+    const protectionBefore = ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 NO FORCE ROW LEVEL SECURITY;`)
+    fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
+    assert.notEqual(ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`), protectionBefore)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 FORCE ROW LEVEL SECURITY;`)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO anon;`)
+    fails(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`, /PROBE_LEGACY_PIN_CHANGED/)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO postgres;`)
+    ok(`GRANT anon TO authenticated WITH ADMIN OPTION;`)
+    assert.notEqual(ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`), protectionBefore)
+    ok(`REVOKE anon FROM authenticated;`)
+    assert.equal(ok(`SELECT official_v3_at_private.predecessor_protection_digest_v3();`), protectionBefore)
     assert.equal(ok(`SELECT official_v3_at_private.assert_sealed_batch_v3('synthetic-batch-not-work');`), '')
     assert.equal(ok(`SELECT octet_length(original_body) FROM official_v3_at_private.whole_originals_v3 WHERE evidence_id = 'K6-02';`), '5801920')
     assert.equal(ok(`SELECT manifest_sha256 FROM official_v3_at_private.original_batch_seals_v3;`), 'synthetic-manifest-not-the-work-archive')

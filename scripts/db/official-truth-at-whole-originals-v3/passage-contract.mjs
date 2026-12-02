@@ -232,13 +232,19 @@ export function canonicalRuleText(rule) {
   ].join('\n')
 }
 
+function boundedPoint(text, at, length) {
+  const before = at === 0 ? '' : text[at - 1]
+  const after = text[at + length] ?? ''
+  return !WORD_AFTER.test(before) && !WORD_AFTER.test(after)
+}
+
 function pointHits(text, label) {
   const hits = []
   let from = 0
   while (from < text.length) {
     const at = text.indexOf(label, from)
     if (at < 0) break
-    if (!/[0-9]/.test(text[at + label.length] ?? '')) hits.push(at)
+    if (boundedPoint(text, at, label.length)) hits.push(at)
     from = at + 1
   }
   return hits
@@ -253,7 +259,7 @@ function pointSlice(text, label) {
   let next = -1
   let match
   while ((match = re.exec(text))) {
-    if (!/[0-9]/.test(text[match.index + match[0].length] ?? '')) {
+    if (boundedPoint(text, match.index, match[0].length)) {
       next = match.index
       break
     }

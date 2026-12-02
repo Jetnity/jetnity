@@ -70,6 +70,18 @@ BEGIN
      OR to_regprocedure('official_v3_at_private.span_of_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.point_slice_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.sentence_negated_v3(text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.manifest_accepted_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.refuse_direct_seal_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.refuse_unscoped_revocation_v3()') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.token_in_v3(text,text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.split_sentences_v3(text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.paragraph_chunks_v3(text,integer)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.sentence_with_v3(text[],text[])') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.heading_sections_v3(text,text,text[])') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.proposition_v3(text[],text[],text[])') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.matching_sentences_v3(text[],text[],text[])') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.diag_rule_v3(text,text,text,text[],text,text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.aggregate_passage_gaps_v3(jsonb)') IS NOT NULL
      OR EXISTS (
        SELECT 1 FROM pg_trigger t
        JOIN pg_class c ON c.oid = t.tgrelid
