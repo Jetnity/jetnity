@@ -6,6 +6,7 @@ import { entdeckerParams } from '@/lib/inspiration/explorer-1/katalog'
 import { publicInspiration } from '@/lib/inspiration/cms-public-server'
 import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { oeffentlicheMetadataOrigin } from '@/lib/seo/oeffentliche-metadata'
+import { seitenfotos } from '@/lib/travel-images/seiten'
 
 const beschreibung = 'Entdecke ausgewählte Reiseziele, finde deine Reiseidee und passe sie in der Jetnity-Planung an.'
 const canonical = new URL('/entdecken', oeffentlicheMetadataOrigin()).href
@@ -23,6 +24,7 @@ export default async function EntdeckenSeite({ searchParams }: {
 }) {
   const [query, inspiration] = await Promise.all([leseOptionalRequestParam(searchParams), publicInspiration()])
   const initial = entdeckerParams(query ?? {})
+  const fotos = Object.fromEntries(await seitenfotos(inspiration.ziele.map((ziel) => ({ schluessel: ziel.zielId, place: ziel.zielId }))))
   return (
     <main className="break-words px-5 pb-[max(4rem,env(safe-area-inset-bottom))] pt-6 text-foreground sm:px-8 sm:pt-10">
       <div className="mx-auto max-w-6xl">
@@ -32,7 +34,7 @@ export default async function EntdeckenSeite({ searchParams }: {
           <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-balance sm:text-6xl">Wohin geht deine Neugier?</h1>
           <p className="mt-5 max-w-prose text-base leading-7 text-muted-foreground sm:text-lg">Entdecke ausgewählte Reiseideen. Finde eine Idee, die zu dir passt, und mache in der Planung deine eigene Reise daraus.</p>
         </header>
-        <InspirationExplorer initial={initial} ziele={inspiration.ziele} status={inspiration.status} />
+        <InspirationExplorer initial={initial} ziele={inspiration.ziele} status={inspiration.status} fotos={fotos} />
         <p className="mt-8 max-w-prose text-meta text-muted-foreground">Du nimmst das Ziel und eine bearbeitbare Reiseidee mit. Die Planung prüft den Ort erneut. Reisedaten, Startort und Reisende bestimmst du selbst.</p>
       </div>
     </main>

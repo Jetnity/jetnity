@@ -15,7 +15,7 @@ export default function ContentInventory({ inventory, observedAt }: {
   return (
     <div className="mx-auto grid min-w-0 max-w-7xl grid-cols-1 gap-5 [overflow-wrap:anywhere]">
       <Seitenkopf kicker="Administration" titel="Content-Inventar" aktion={<a href="/admin/content/editor" className={actionClass}>CMS-Editor öffnen</a>}>
-        <p>Prüfe die vorhandenen Reiseideen, ihre Originaltexte und Bilder. Die Vorschau zeigt, wie Kunden die Inspiration finden.</p>
+        <p>Prüfe die vorhandenen Reiseideen und ihre Originaltexte. Die Vorschau zeigt, wie Kunden die Inspiration finden.</p>
       </Seitenkopf>
 
       <AdminSnapshotRefresh observedAt={observedAt} />
@@ -61,7 +61,7 @@ export default function ContentInventory({ inventory, observedAt }: {
             <dl className="mt-4 grid max-w-prose gap-4 text-sm">
               <div><dt className="font-medium">Beschreibung im Katalog</dt><dd className="mt-1 text-muted-foreground">{entry.beschreibung}</dd></div>
               <div><dt className="font-medium">Reiseidee für die Planung</dt><dd className="mt-1 text-muted-foreground">{entry.idea}</dd></div>
-              <div><dt className="font-medium">Inhaltstyp und Zuordnung</dt><dd className="mt-1 text-muted-foreground">Kuratierte Inspiration · {entry.placeId}</dd></div>
+              <div><dt className="font-medium">Inhaltstyp und Zuordnung</dt><dd className="mt-1 text-muted-foreground">Kuratierte Inspiration · {entry.placeId}{entry.zielId === entry.placeId ? '' : ` · Planungsziel ${entry.zielId}`}</dd></div>
             </dl>
             <div className="mt-5 flex flex-wrap gap-2">
               <a href={entdeckerHref({ q: entry.name, thema: 'alle' })} target="_blank" rel="noopener noreferrer" className={actionClass}
@@ -69,8 +69,6 @@ export default function ContentInventory({ inventory, observedAt }: {
               {entry.href ? <a href={entry.href} target="_blank" rel="noopener noreferrer" className={actionClass}
                 aria-label={`${entry.name}: Planung öffnen (neuer Tab)`}>Planung öffnen</a>
                 : <p className="text-sm text-muted-foreground">Für dieses Ziel ist kein bestätigter Planungslink verfügbar.</p>}
-              <a href={entry.image} target="_blank" rel="noopener noreferrer" className={actionClass}
-                aria-label={`${entry.name}: Katalogbild öffnen (neuer Tab)`}>Katalogbild öffnen</a>
             </div>
           </article>
         ))}
@@ -83,7 +81,7 @@ export default function ContentInventory({ inventory, observedAt }: {
           <div><dt className="font-medium">Originalquellen</dt><dd className="mt-1 text-muted-foreground [overflow-wrap:anywhere]">lib/places/inspiration.ts<br />lib/inspiration/explorer-1/katalog.ts</dd></div>
           <div><dt className="font-medium">Sprache und Markt</dt><dd className="mt-1 text-muted-foreground">Deutsch. Ein redaktioneller Zielmarkt ist nicht erfasst; das Land des Reiseziels ist keine Markteinstellung.</dd></div>
           <div><dt className="font-medium">Verantwortung und Zeitangaben</dt><dd className="mt-1 text-muted-foreground">Redaktioneller Owner sowie Veröffentlichungs-, Änderungs- und Prüfdatum sind im Katalog nicht erfasst.</dd></div>
-          <div><dt className="font-medium">Bildrechte und Aktualität</dt><dd className="mt-1 text-muted-foreground">Rechtebeleg, fachliche Quellenprüfung und redaktionelle Aktualität sind im Katalog nicht erfasst. Ein vorhandenes Bild ist kein Rechtebeleg.</dd></div>
+          <div><dt className="font-medium">Bildrechte und Aktualität</dt><dd className="mt-1 text-muted-foreground">Fachliche Quellenprüfung und redaktionelle Aktualität sind im Katalog nicht erfasst. Das Bild einer Reiseidee ist nie Teil des Katalogs: Es ist das Unsplash-Foto des Ortes (mit Nennung im ⓘ) oder, wenn es keines gibt, das neutrale Jetnity-Motiv.</dd></div>
           <div><dt className="font-medium">Traffic und Conversion</dt><dd className="mt-1 text-muted-foreground">Für diese Inhalte liegen hier keine Messdaten vor. Fehlende Messdaten bedeuten nicht null Aufrufe oder Buchungen.</dd></div>
           <div><dt className="font-medium">Indexierung</dt><dd className="mt-1 text-muted-foreground">/entdecken ist in der Seitenkonfiguration als noindex/nofollow angelegt. Der tatsächliche Suchmaschinenindex wurde hier nicht geprüft. Technische SEO-Informationen findest du unter <a href="/admin/system-health" className="underline underline-offset-2">System Health</a>.</dd></div>
         </dl>

@@ -2,6 +2,8 @@
 
 Stand: 27. November 2026. Draft [#1324](https://github.com/Jetnity/jetnity/pull/1324). Der exakte Head steht im PR. Issue [#1322](https://github.com/Jetnity/jetnity/issues/1322). Hauptplan [#1319](https://github.com/Jetnity/jetnity/issues/1319) bleibt offen. Massgeblich die Kommentare [7205494648](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-7205494648) und [7205720179](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-7205720179).
 
+**Nummer 02.12.2026:** Nach dem regulären Merge von main `e9af66fc1` heisst diese Entscheidung ADR-0266. ADR-0248 auf main ist das Premium-Redesign. ADR-0249 bis ADR-0265 bleiben der Main-Text.
+
 **Status: vorbereitet, nicht angewendet.** Keine Aktivierung, kein Scheduler, kein Datenbanklauf, keine Rechtsqualifikation, kein PASS für fehlende Belege.
 
 ## Auftrag und Grenze

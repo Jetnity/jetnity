@@ -21,8 +21,35 @@ import {
   finalHomepageSeitenUrl,
 } from '@/lib/seo/final-homepage'
 import { KANONISCHE_PUBLIC_ORIGIN, kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
+import { TEILENBILD } from '@/lib/seo/startseitenbild'
+import { MARKEN_VORSCHAU } from '@/lib/seo/vorschaubild-herkunft'
 
 const hier = dirname(fileURLToPath(import.meta.url))
+
+/** Echte Abmessungen aus dem Dateikopf (PNG, JPEG oder WebP), unabhängig von der Dateiendung. */
+function bildabmessungen(bild: Buffer): { format: 'png' | 'jpeg' | 'webp'; breite: number; hoehe: number } {
+  if (bild.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    assert.equal(bild.subarray(12, 16).toString('latin1'), 'IHDR')
+    return { format: 'png', breite: bild.readUInt32BE(16), hoehe: bild.readUInt32BE(20) }
+  }
+  if (bild.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) {
+    for (let offset = 2; offset + 9 < bild.length; offset += 2 + bild.readUInt16BE(offset + 2)) {
+      const marker = bild[offset + 1]!
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { format: 'jpeg', breite: bild.readUInt16BE(offset + 7), hoehe: bild.readUInt16BE(offset + 5) }
+      }
+    }
+    assert.fail('JPEG ohne Bildrahmen')
+  }
+  assert.equal(bild.subarray(0, 4).toString('latin1'), 'RIFF', 'Das Startseitenbild ist weder PNG noch WebP.')
+  assert.equal(bild.subarray(8, 12).toString('latin1'), 'WEBP')
+  const art = bild.subarray(12, 16).toString('latin1')
+  if (art === 'VP8 ') return { format: 'webp', breite: bild.readUInt16LE(26) & 0x3fff, hoehe: bild.readUInt16LE(28) & 0x3fff }
+  if (art === 'VP8X') return { format: 'webp', breite: bild.readUIntLE(24, 3) + 1, hoehe: bild.readUIntLE(27, 3) + 1 }
+  assert.equal(art, 'VP8L', 'Unbekannte WebP-Kodierung.')
+  const bits = bild.readUInt32LE(21)
+  return { format: 'webp', breite: (bits & 0x3fff) + 1, hoehe: ((bits >> 14) & 0x3fff) + 1 }
+}
 
 function quelle(relativ: string) {
   return readFileSync(join(hier, relativ), 'utf8')
@@ -63,7 +90,17 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
     assert.equal(graph['@graph'][1].inLanguage, 'de')
     assert.equal(graph['@graph'][2].operatingSystem, 'Web')
     assert.equal(graph['@graph'][0].logo, 'https://jetnity.com/brand/jetnity-logo.png')
-    assert.equal(graph['@graph'][2].image, 'https://jetnity.com/images/hero-bali.png')
+    assert.deepEqual(graph['@graph'][2].image, {
+      '@type': 'ImageObject',
+      url: `https://jetnity.com${TEILENBILD.pfad}`,
+      encodingFormat: 'image/jpeg',
+      width: 1200,
+      height: 630,
+      caption: TEILENBILD.alt,
+      creditText: MARKEN_VORSCHAU.urheber,
+    })
+    assert.match(TEILENBILD.alt, /kein Foto eines Ortes/)
+    assert.doesNotMatch(TEILENBILD.alt, /KI-Illustration|Bali/)
     assert.equal(roh.includes('vercel.app'), false)
     for (const schluessel of VERBOTENE_SCHLUESSEL) {
       assert.equal(roh.includes(`"${schluessel}"`), false, schluessel)
@@ -114,9 +151,15 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
       INSPIRATION_ZIELE.map((ziel) => ziel.placeId),
       ['geonames:1650535', 'geonames:2267057', 'geonames:2657915', 'geonames:2759794'],
     )
-    const hrefs = INSPIRATION_ZIELE.map((ziel) => zielHref({ id: ziel.placeId, name: ziel.name }, ziel.idea))
+    assert.deepEqual(
+      INSPIRATION_ZIELE.map((ziel) => ziel.zielId),
+      ['geonames:1650535', 'geonames:2267057', 'geonames:2657928', 'geonames:2759794'],
+    )
+    const hrefs = INSPIRATION_ZIELE.map((ziel) => zielHref({ id: ziel.zielId, name: ziel.name }, ziel.idea))
     assert.equal(hrefs.every((href) => href?.startsWith('/planen?')), true)
     assert.match(hrefs[0] ?? '', /zielId=geonames%3A1650535/)
+    assert.match(hrefs[2] ?? '', /zielId=geonames%3A2657928/)
+    assert.doesNotMatch(hrefs[2] ?? '', /2657915/)
   })
 
   test('FAQ ist ohne JavaScript lesbar und alte Pro-Links haben ein kompatibles Ziel', () => {
@@ -132,12 +175,20 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
     assert.match(inspiration, /id="entdecken"/)
   })
 
-  test('Share-Bild und Bildreferenzen existieren; Sitemap erfindet kein Aktualisierungsdatum', () => {
+  test('Der Hero zeigt kein eigenes Bild mehr; die Marken-Linkvorschau existiert mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {
     const seite = quelle('../../app/(public)/page.tsx')
-    assert.match(seite, /hero-bali.png/)
-    const bild = readFileSync(join(hier, '../../public/images/hero-bali.png'))
-    assert.equal(bild.readUInt32BE(16), 1536)
-    assert.equal(bild.readUInt32BE(20), 1024)
+    const hero = quelle('../../components/home/HomeHero.tsx')
+    assert.doesNotMatch(hero, /hero-bali|jetnity-og|\.png|\.jpg/, 'der Hero hat keine eigene Bilddatei: Unsplash-Foto oder neutrales Motiv')
+    assert.match(hero, /Ortsbild/)
+    assert.match(seite, /TEILENBILD\.pfad/)
+    assert.equal(MARKEN_VORSCHAU.datei, TEILENBILD.pfad, 'Das Vorschaubild braucht einen Herkunftsnachweis.')
+    assert.doesNotMatch(TEILENBILD.pfad, /hero-bali|bali/)
+    const teilen = readFileSync(join(hier, '../../public', TEILENBILD.pfad))
+    const teilenEcht = bildabmessungen(teilen)
+    assert.equal(teilenEcht.format, 'jpeg')
+    assert.equal(teilenEcht.breite, TEILENBILD.breite, `Breite von ${TEILENBILD.pfad}`)
+    assert.equal(teilenEcht.hoehe, TEILENBILD.hoehe, `Höhe von ${TEILENBILD.pfad}`)
+    assert.ok(teilen.length < 300_000, `${TEILENBILD.pfad}: ${teilen.length} Bytes`)
     const sitemap = quelle('../../app/sitemap.ts')
     assert.equal(sitemap.includes('lastModified: new Date()'), false)
   })

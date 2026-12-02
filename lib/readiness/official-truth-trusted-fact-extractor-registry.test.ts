@@ -26,9 +26,9 @@ import { quellenRegistryErstellen, type QuellenRegistry } from '@/lib/readiness/
 const DATEI = 'lib/readiness/official-truth-trusted-fact-extractor-registry.ts'
 const HRS_FIXTURE_PIN = {
   path: 'scripts/db/official-truth-v3-hosted-result-store-1/native.ts',
-  bytes: 256780,
-  blob: 'eb6ec36115a9885b1cf5d8d4ad3a7b3ee8fabf40',
-  sha256: 'aafaca7f2f1e48d4d46e9ea98603490e396a15b46d22b882e2d00913d88a0e1c',
+  bytes: 265703,
+  blob: '13de187bbf5f2cb94982a8f832740007de60acc0',
+  sha256: '8763f63f85607c719a09999eaddae58461458298f638dc88904868b7aab79301',
 } as const
 
 function isPinnedHrsFixture(path: string, bytes: Buffer): boolean {

@@ -7,10 +7,13 @@ import {
   type EntdeckenZustand, type EntdeckenZiel,
 } from '@/lib/inspiration/explorer-1/katalog'
 import type { PublicInspiration } from '@/lib/inspiration/cms-public'
+import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import Inspirationskarte from './Inspirationskarte'
 
-export default function InspirationExplorer({ initial, ziele = ENTDECKEN_ZIELE, status = 'static' }: {
+export default function InspirationExplorer({ initial, ziele = ENTDECKEN_ZIELE, status = 'static', fotos = {} }: {
   initial: EntdeckenZustand; ziele?: readonly EntdeckenZiel[]; status?: PublicInspiration['status']
+  /** Unsplash-Fotos je Ziel-Kennung (`zielId`); ein Ziel ohne Foto zeigt still die Illustration. */
+  fotos?: Readonly<Record<string, UnsplashFoto>>
 }) {
   const [zustand, setZustand] = useState(initial)
   const schreibt = useRef(false)
@@ -104,7 +107,7 @@ export default function InspirationExplorer({ initial, ziele = ENTDECKEN_ZIELE, 
         </div>
         {treffer.length ? (
           <ul className="mt-4 grid gap-5 md:grid-cols-2">
-            {treffer.map((ziel, index) => <li key={ziel.placeId} className="min-w-0"><Inspirationskarte ziel={ziel} zuerst={index === 0} /></li>)}
+            {treffer.map((ziel, index) => <li key={ziel.placeId} className="min-w-0"><Inspirationskarte ziel={ziel} zuerst={index === 0} foto={fotos[ziel.zielId] ?? null} /></li>)}
           </ul>
         ) : (
           <div className="mt-4 rounded-panel border border-dashed border-border bg-card px-6 py-12 text-center sm:px-10 sm:py-14">

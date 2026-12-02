@@ -16,8 +16,11 @@ import {
   HOMEPAGE_UEBERSCHRIFTEN,
 } from '@/lib/seo/final-homepage'
 import { kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
+import { HERO_ZIEL_ID, TEILENBILD } from '@/lib/seo/startseitenbild'
+import { seitenfotos } from '@/lib/travel-images/seiten'
 
 const homepageMeta = finalHomepageMetadaten(kanonischeUrl('/'))
+const teilenbildUrl = new URL(TEILENBILD.pfad, kanonischeUrl('/')).href
 
 export const metadata: Metadata = {
   title: homepageMeta.title,
@@ -28,28 +31,36 @@ export const metadata: Metadata = {
     url: kanonischeUrl('/'),
     images: [
       {
-        url: '/images/hero-bali.png',
-        width: 1536,
-        height: 1024,
-        alt: 'Jetnity – Deine ganze Reise. Intelligent an einem Ort.',
+        url: teilenbildUrl,
+        type: TEILENBILD.mime,
+        width: TEILENBILD.breite,
+        height: TEILENBILD.hoehe,
+        alt: TEILENBILD.alt,
       },
     ],
   },
   twitter: {
     ...homepageMeta.twitter,
-    images: ['/images/hero-bali.png'],
+    images: [{ url: teilenbildUrl, alt: TEILENBILD.alt }],
   },
 }
 
 export default async function HomePage() {
   const inspiration = await publicInspiration()
+  // Unsplash-Fotos für Hero (zweites geeignetes Foto von Bali, damit es nicht dasselbe wie die Karte ist) und Karten.
+  // Ohne Zugang (Production) bleibt die Seite statisch und zeigt still das neutrale Jetnity-Motiv.
+  const fotos = await seitenfotos([
+    { schluessel: 'hero', place: HERO_ZIEL_ID, nr: 1 },
+    ...inspiration.ziele.map((ziel) => ({ schluessel: ziel.zielId, place: ziel.zielId })),
+  ])
   const inspirationsziele = inspiration.ziele.map((ziel) => ({
-    name: ziel.name, country: ziel.country, image: ziel.image,
-    href: zielHref({ id: ziel.placeId, name: ziel.name }, ziel.idea) ?? '/planen',
+    name: ziel.name, country: ziel.country,
+    href: zielHref({ id: ziel.zielId, name: ziel.name }, ziel.idea) ?? '/planen',
+    foto: fotos.get(ziel.zielId) ?? null,
   }))
   return (
     <main data-white-mint="home" className="break-words bg-surface-75 pb-[env(safe-area-inset-bottom)] text-brand-800 [&_.sr-only]:whitespace-normal">
-      <HomeHero />
+      <HomeHero foto={fotos.get('hero') ?? null} />
       <HomeProduktfenster />
       <HomeUnterschied />
       <HomeBegleitung />
