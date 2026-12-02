@@ -314,8 +314,9 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const deploymentEnabled = JSON.parse(readFileSync('vercel.json', 'utf8')).git.deploymentEnabled
   assert.equal(deploymentEnabled.main, false)
   assert.equal(deploymentEnabled['official-truth-throughput-*'], false)
-  assert.equal(deploymentEnabled['official-truth-throughput-a-20261128'], true)
-  assert.equal(deploymentEnabled['official-truth-throughput-b-20261128'], true)
+  assert.equal('official-truth-throughput-a-20261128' in deploymentEnabled, false)
+  assert.equal('official-truth-throughput-b-20261128' in deploymentEnabled, false)
+  assert.deepEqual(Object.keys(deploymentEnabled), ['main', 'official-truth-throughput-*'])
   for (const [path, pin] of Object.entries(selectorPredecessor)) {
     const source = readFileSync(path, 'utf8')
     assert.equal(Buffer.byteLength(source, 'utf8'), pin.bytes)

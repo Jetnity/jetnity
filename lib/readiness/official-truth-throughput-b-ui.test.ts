@@ -77,10 +77,13 @@ test('the public entry stays closed and does not take over the read-contract mod
   const vercel = readFileSync('vercel.json', 'utf8')
   assert.match(vercel, /"main": false/)
   assert.match(vercel, /"official-truth-throughput-\*": false/)
-  assert.match(vercel, /"official-truth-throughput-a-20261128": true/)
-  assert.match(vercel, /"official-truth-throughput-b-20261128": true/)
-  assert.deepEqual(Object.keys(JSON.parse(vercel).git.deploymentEnabled), [
-    'main', 'official-truth-throughput-*', 'official-truth-throughput-a-20261128', 'official-truth-throughput-b-20261128',
+  assert.doesNotMatch(vercel, /"official-truth-throughput-a-20261128"/)
+  assert.doesNotMatch(vercel, /"official-truth-throughput-b-20261128"/)
+  const deploymentEnabled = JSON.parse(vercel).git.deploymentEnabled
+  assert.equal(deploymentEnabled.main, false)
+  assert.equal(deploymentEnabled['official-truth-throughput-*'], false)
+  assert.deepEqual(Object.keys(deploymentEnabled), [
+    'main', 'official-truth-throughput-*',
   ])
   const html = renderToStaticMarkup(React.createElement(OfficialTruthThroughputB))
   assert.equal((html.match(/data-throughput-slot="/g) ?? []).length, 10)

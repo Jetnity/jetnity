@@ -1,5 +1,106 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Paket I übernimmt main und zieht die A/B-Preview-Ausnahmen zurück
+
+Gleicher Branch `cursor/official-truth-importer-206-5c1d`, gleicher Draft #1323. Regulärer Merge von main `d69929d0fb6808a91700c8f88285456508e55383` in `beb3e4015bd59215e1ce9daf51408756cc7f4d78`. Beide Eltern bleiben erhalten. Kein Rebase, kein Force-Push, kein Ready, kein Merge durch Cursor, kein Deploy. #1324 bleibt unverändert.
+
+Die #1323-Historie steht unmittelbar danach. Darunter folgt die vollständige Statusdatei von main `d69929d0fb6808a91700c8f88285456508e55383`, ohne gekürzte Zeile. Die zwei vorhandenen Scanner-Markierungen bleiben auf denselben zwei Zeilen. Es kommt keine neue Ausnahme dazu. ADR-0254 bis ADR-0265 bleiben der Main-Text.
+
+Die vier Ausführungsskripte bleiben die abgenommenen Blobs `1fa72a05fdcea37e80354de9327770fe07cf1dc3`, `ecbb9bfa1f67d7eb61d4df6b0c65fce11cb14282`, `6e2667315f6a1f063c89f4d90653c948c760f974` und `7d054e82bcc6eaad90a9c0496426eccdf0bbe96b`. Ihre SHA-256 bleiben `a289a080bbd7e4b4f619850ef5e2ba3ecf0e50875e126886f31f555cde2c368d`, `3ac75c007eeba8339192c36fd13496b8627a746bc32fd1ce92fbda9fc9236cdc`, `9099cd90077029144bbea18e4b0570d3f76037a540b16931270fff575de49bea` und `494c7f0f875440eb4ea402defc12a4d290981712124a0fc7607a426f5cfb1dfa`. Keine neue Charge und kein neuer Archivlauf. Die historischen Chargen `ebe14868c` und `b86e73b42` bleiben. Backup-Ausnahme A bleibt verbraucht. Vollzähler 1'358. `legalEvidence` bleibt 0.
+
+`vercel.json` verliert nur die beiden temporären Schlüssel `official-truth-throughput-a-20261128` und `official-truth-throughput-b-20261128`. `deploymentEnabled` ist danach genau `main: false` und `official-truth-throughput-*: false`. Der Rückbau gilt erst, wenn #1323 normal auf main liegt. Kein Push auf die bereits gemergten A/B-Branches und keine manuelle Vercel-Aktion. Der öffentliche Dunkelmodus von `/einreise` ist nicht Teil dieses Stands.
+
+Die CI dieses Merge-Heads wird nach dem einen Push belegt, nicht vorweg.
+
+## 27.11.2026 — Paket I, unbekannter Lesefehler bleibt die Ausnahme
+
+Gleicher Branch, gleicher Draft #1323, nach Work-FAIL auf `40cbb0966`. Keine neue Archivlesung. Die Chargen von `ebe14868c` und `b86e73b42` bleiben historisch. Kein Ready, kein Merge.
+
+- Die Diagnose trennt Lesen und JSON. Nur eine fehlende Datei und ein bekannter JSON-Fehler werden lokal klassifiziert. Ein unbekannter Lesefehler an Schema, Index oder Slice bleibt die ursprüngliche Ausnahme.
+- Lokal: Forschungsadapter 45, Gap-Audit 6, Importer 36, alle OK. CI dieses Heads wird nach dem Push belegt.
+
+## 27.11.2026 — Paket I, harte Lesefehler bleiben STOP
+
+Gleicher Branch, gleicher Draft #1323, nach NO-GO auf `f6a201bae`. Keine neue Archivlesung. Die Chargen von `ebe14868c` und `b86e73b42` bleiben historisch. Kein Ready, kein Merge.
+
+- Ein fehlender Index kann ein HOLD-Beleg sein. Symlink, Grössenlimit, Permission und I/O bleiben STOP, auch in der Diagnose. Ein Siegel ohne Paket kann keinen Priority-PASS behaupten.
+- Ein gemischter 206er-Lauf mit 10'300 synthetischen Slices prüft Prepare, Resume, Verify und die redigierte Diagnose. Lokal: Forschungsadapter 44, Gap-Audit 6, Importer 36, alle OK. CI dieses Heads wird nach dem Push belegt.
+
+## 27.11.2026 — Paket I, Legacy ohne Migration ist eine Zielsperre
+
+Gleicher Branch, gleicher Draft #1323, nach dem lokalen BLOCKED auf `b86e73b42`. Keine neue Archivlesung. Die Charge von `ebe14868c` und die abgebrochene Charge bleiben historisch. Kein Ready, kein Merge.
+
+- `ambiguous_split_and_legacy` und die übrigen zielgebundenen Adapterbefunde werden als HOLD protokolliert. Ein unbekannter Fehler bleibt STOP. Ein Lauf über alle 206 Ziele mit 10'300 synthetischen Paaren sperrt jedes Ziel, ohne einen Priority-PASS zu setzen.
+- Lokal: Forschungsadapter 44, Gap-Audit 6, Importer 34, alle OK. `import` Exit 2. CI dieses Heads wird nach dem Push belegt.
+
+## 27.11.2026 — Paket I, Diagnose bricht bei Feldtypen nicht ab
+
+Gleicher Branch, gleicher Draft #1323, nach NO-GO auf `bb0ad342e`. Keine neue Archivlesung. Die Charge von `ebe14868c` bleibt historisch. Kein Ready, kein Merge.
+
+- Ein Array oder Objekt als Slice-Status oder Quellen-URL bricht die Diagnose nicht mehr ab. Fehlende oder ungültige `conflicts` bleiben ungeklärt. Eine kaputte JSON-Datei zählt nicht als fehlende Datei. Der Hash eines Nichtobjekt-Slices wird trotzdem verglichen.
+- Lokal: Forschungsadapter 43, Gap-Audit 6, Importer 31, alle OK. CI dieses Heads wird nach dem Push belegt.
+
+## 27.11.2026 — Paket I, Diagnose hält Nicht-Objekte und ungebundene Profile
+
+Gleicher Branch, gleicher Draft #1323, nach NO-GO auf `716ecce13`. Keine neue Archivlesung. Die Charge von `ebe14868c` bleibt historisch. Kein Ready, kein Merge.
+
+- Ein Index aus `null`, `false`, `0`, String oder Array hält das Ziel. Vorhandene Hashes im research_v2_2-Altpfad werden geprüft. Fehlende Tracker-Pointer, ein falsches Record-Schema und leere oder unklare Quellen erzeugen keinen sauberen Kandidaten. 206/10'300 bleibt eine Inventarzählung.
+- Der lokale Ablauf diagnostiziert den temporären Forschungsbaum vor dem Aufräumen und gibt nur Summen nach aussen. Exact-Head- und Skript-Digest-Gate bleiben davor.
+- Lokal: Forschungsadapter 42, Gap-Audit 6, Importer 31, alle OK. CI dieses Heads wird nach dem Push belegt.
+
+## 27.11.2026 — Paket I, Diagnose sammelt jeden Befund
+
+Gleicher Branch, gleicher Draft #1323, nach NO-GO auf `842c03d2b`. Keine neue Archivlesung. Die Charge von `ebe14868c` bleibt historisch.
+
+- Die Diagnose prüft die gepinnte Zielreihe vollständig und entscheidet Kandidaten erst danach. Vorhandene Zusatzmaps und `sha256: null` bleiben ein Hold.
+- Lokal: Forschungsadapter 38, Gap-Audit 6, Importer 30, alle OK. CI dieses Heads wird nach dem Push belegt.
+
+## 27.11.2026 — Paket I, Sperrlogik nach der lokalen Analyse
+
+Gleicher Branch, gleicher Draft #1323, ausgehend von `ebe14868c`. Dessen Charge bleibt historisch. Keine neue Archivlesung, kein M04/N11-Eingriff.
+
+- `nein` und leer sind kein Tracker-Konflikt. `ja`, unbekannter Text und historische Vermerke bleiben Hold. Indexformen ohne belegte Felder bleiben Hold. Die Diagnose sammelt Befunde und gibt nichts frei.
+- Lokal: Forschungsadapter 34, Gap-Audit 6, Importer 30, alle OK. Drei Node-Integrationsprüfungen bestanden. CI dieses Heads wird nach dem Push belegt, nicht vorweg.
+
+## 27.11.2026 — Paket I, vierte Korrektur nach NO-GO auf 7dfac457f
+
+Gleicher Branch, gleicher Draft #1323. Kein Archivlauf, kein M04/N11-Eingriff, keine Freigabe im Repo.
+
+- Der lokale Ablauf prüft Ausgabe und Staging gegen den Originalordner und gegen Git-Worktrees, bevor er liest oder schreibt. Eine Schema-2-Charge fällt nicht auf den historischen Siegelpfad zurück.
+- Lokal: Forschungsadapter 25, Gap-Audit 6, Importer 30, alle OK. Drei Node-Integrationsprüfungen bestanden. CI dieses Heads wird nach dem Push belegt, nicht vorweg.
+
+## 27.11.2026 — Paket I, dritte Korrektur nach NO-GO auf f08728c2a
+
+Gleicher Branch, gleicher Draft #1323. Kein Archivlauf, kein M04/N11-Eingriff, keine Freigabe im Repo.
+
+- Der lokale Ablauf öffnet das Archiv erst, wenn ein externer Abnahme-Datensatz Commit und Skript-Digests trifft. Eine boolesche Markierung bleibt geschlossen. Verify prüft die ganze Charge unter der Sperre. Ein ungebundenes Paket wird nicht übernommen.
+- Lokal: Forschungsadapter 25, Gap-Audit 6, Importer 27, alle OK. Die Node-Integrationsprüfung folgt im selben Stand. CI dieses Heads wird nach dem Push belegt, nicht vorweg.
+
+## 27.11.2026 — Paket I, zweite Korrektur nach NO-GO auf 2c60c7eff
+
+Gleicher Branch, gleicher Draft #1323. Kein Archivlauf, kein M04/N11-Eingriff.
+
+- Charge vor dem Schreiben an Archiv-SHA, CSV-/Tracker-Pins, Git-Commit und die vier Skript-Digests gebunden. Lock vor dem Journal. Resume übernimmt ein bereits geschriebenes Paket oder einen HOLD, ohne zu überschreiben. Tracker-Konflikte sind Holds und stoppen nicht die übrigen Ziele.
+- CI dieses Heads wird nach dem Push belegt, nicht vorweg.
+
+## 27.11.2026 — Paket I Korrekturrunde nach TL-Review
+
+Gleicher Branch `cursor/official-truth-importer-206-5c1d`, gleicher Draft [#1323](https://github.com/Jetnity/jetnity/pull/1323). Review: #1319 Kommentar 7207442476. Kein neuer Agent, kein neuer PR, kein Ready, kein Merge. M04/N11 unverändert.
+
+- Repack `6545eb28…744b` ist der lokale Pin. Diese Session hat ihn nicht gelesen. `--research-root` ist kein Ersatz. HR/NL bleiben Hold auch bei Split. SO-K2 nur AT, ES, GR, NL.
+- `project_launch` zählt frei gelieferte Angaben nicht als Rechtsbeleg. Vollständige Profile bleiben 0. Checkpoints binden Archiv, CSV, Tracker, Skript-Digest und Ausgabe. Lokaler Work-Ablauf: `docs/OFFICIAL_TRUTH_PACKET_I_LOCAL_WORK_RUN_2026-11-27.md`. Datenbankimport bleibt gestoppt.
+- CI des Korrektur-Heads wird nach dem Push am exakten Head belegt und hier nicht vorweg behauptet.
+
+## 27.11.2026 — Official Truth Paket I, universeller Importer 206×50 / 6+4
+
+Branch `cursor/official-truth-importer-206-5c1d` von `main` `ad157cf5ac64f4117787735b2d160628c09b67d1`. Auftrag [#1321](https://github.com/Jetnity/jetnity/issues/1321), Hauptplan [#1319](https://github.com/Jetnity/jetnity/issues/1319) bleibt offen. Draft. Kein Ready, kein Merge, kein Deploy, keine Datenbank, kein Import, keine Aktivierung, keine neuen Kosten.
+
+- Die drei bestehenden Offline-Skripte kennen jetzt den gepinnten 206-Ziele-Katalog, 10'300 Profile, die unveränderten 26 Themen und eine logische 6+4-Projektion. `CN-HK` und `CN-MO` bleiben getrennt. Neun Extras und Legacy-Dubletten werden nicht als zusätzliche Pässe importiert. `HR`/`NL` bleiben strukturell gesperrt, `SO` bleibt auf K2 gesperrt.
+- Trockener Lauf, append-only Checkpoint, Resume und Idempotenz laufen nur gegen synthetische Dateien ausserhalb des Repos. `import` endet mit `PRIVATE_PAYLOAD_PATH_STOP`. Rechtsbeleg und Publikation bleiben 0. Das PO-Mac-Archiv wurde nicht gelesen; der Repack `6545eb28…` ist nicht erneut geprüft.
+- Lokal: Python 21 + 6 + 9 Tests OK, drei Node-Integrationsprüfungen OK. CI auf dem Code-Head `f5ba18762`: [Run 45913537567](https://github.com/Jetnity/jetnity/actions/runs/45913537567), 14 von 14 `success`. Draft [#1323](https://github.com/Jetnity/jetnity/pull/1323). Der Dokumentations-Head `489f2ea8` ist rot: [Run 45916385150](https://github.com/Jetnity/jetnity/actions/runs/45916385150). Diff nur zwei Doku-Sätze. Fehler ist der bestehende M04-Nativbeweis N11 (Katalog vor/nach Deferred-Trigger), nicht der Importer. Paket II bleibt unangetastet. Das ist kein Rechtsbeleg und kein Import. Protokoll: `docs/OFFICIAL_TRUTH_UNIVERSAL_IMPORTER_206_PACKET_I_PROTOCOL_2026-11-27.md`. Nächster Schritt: Exact-Head-Review durch den Technical Lead.
+
+# Jetnity – Active Work Status
+
 ## 02.12.2026 — Korrektur nach Work-FAIL auf d17e2fde, Draft #1327
 
 Dieselbe Sitzung, Branch `official-truth-throughput-b-20261128`. Ausgang `d17e2fde311b0b3daec5c9b41e7f219316ab9231`. Kein Ready, kein Merge, kein Deploy, keine Production- oder Datenbankänderung. Die Main-Statusdatei darunter bleibt vollständig, inklusive der zwei vorhandenen Scanner-Markierungen.
