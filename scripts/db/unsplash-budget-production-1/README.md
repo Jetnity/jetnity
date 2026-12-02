@@ -30,7 +30,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db/unsplash-budget-production-1/rollback.sql
 
 `official_v3_guard_private` bleibt, wenn andere Objekte darin liegen.
 
-Die synthetische Komposition beweist den Abbruch des unveränderten Pakets mit `P7905`. Der positive Übergang mit Assert, `COMMIT`, Readback, frischem Vollnachweis und Rückbau liegt in `scripts/db/unsplash-budget-test-komposition/` und ist kein Production-Katalog. Dort werden nur installationslokale Digests eingesetzt. `vollnachweis.sql` schreibt eine abgeschlossene Generation in die bestehenden Spalten; die Fixture enthält `audit_v1` nicht, und eine Schemaänderung würde den Katalog verschieben. Die historischen Pins in diesem Paket bleiben.
+Die synthetische Komposition beweist den Abbruch des unveränderten Pakets mit `P7905`. Der positive Übergang mit Assert, `COMMIT`, Readback, echtem `audit_v1()` und Rückbau liegt in `scripts/db/unsplash-budget-test-komposition/` und ist kein Production-Katalog. Dort werden nur installationslokale Digests eingesetzt. `audit-lauf.sql` ruft `official_v3_guard_private.audit_v1()` auf und schreibt `state_v1` oder `runs_v1` nicht selbst. Die historischen Pins in diesem Paket bleiben.
 
 ## Geschützte Auslieferung
 

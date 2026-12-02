@@ -23,6 +23,7 @@ let kind: ChildProcess | undefined
 let wurzel = ''
 let sock = ''
 let admin: Client
+const auditBeweis = process.env.UNSPLASH_BG1_AUDIT_BEWEIS === '1'
 
 function datei(name: string): string {
   return readFileSync(join(PAKET, name), 'utf8')
@@ -218,10 +219,11 @@ const bereit = new Promise<void>((loesen, ablehnen) => {
 })
 let reihe: Promise<void> = bereit
 
-function fall(name: string, arbeit: () => Promise<void>): void {
+function fall(name: string, arbeit: () => Promise<void>, fristMs?: number): void {
   const schritt = reihe.then(arbeit)
   reihe = schritt
-  test(name, () => schritt)
+  if (fristMs === undefined) test(name, () => schritt)
+  else test(name, { timeout: fristMs }, () => schritt)
 }
 
 before(async () => {
@@ -1085,9 +1087,74 @@ async function generationsstand(): Promise<{ generation: string; verlangt: strin
   return stand
 }
 
-async function vollnachweis(): Promise<void> {
-  await admin.query("SELECT set_config('jetnity.unsplash_test_komposition', 'nur-test', false)")
-  await admin.query(readFileSync(join(PAKET, '../unsplash-budget-test-komposition/vollnachweis.sql'), 'utf8'))
+function komposition(name: string): string {
+  return readFileSync(join(PAKET, '../unsplash-budget-test-komposition', name), 'utf8')
+}
+
+function sqlFunktion(sql: string, name: string): string {
+  const marker = `FUNCTION ${name}`
+  const at = sql.indexOf(marker)
+  if (at < 0) throw new Error(`Funktion fehlt: ${name}`)
+  const create = sql.lastIndexOf('CREATE', at)
+  const as = /AS\s+(\$[A-Za-z0-9_]*\$)/.exec(sql.slice(at))
+  if (!as || as.index === undefined) throw new Error(`Delimiter fehlt: ${name}`)
+  const delim = as[1]
+  const close = sql.indexOf(`${delim};`, at + as.index)
+  if (close < 0) throw new Error(`Ende fehlt: ${name}`)
+  let text = sql.slice(create, close + delim.length + 1)
+  if (name.includes('alarm_status_v1(')) text = text.replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION')
+  return text
+}
+
+function auditFunktionen(): string {
+  const wurzel = join(PAKET, '../../..')
+  const lesen = (pfad: string) => readFileSync(join(wurzel, pfad), 'utf8')
+  const audit = lesen('scripts/db/official-truth-v3-background-guard-1/parts/audit.sql')
+  const zustand = lesen('scripts/db/official-truth-v3-background-guard-1/parts/state.sql')
+  const historie = lesen('scripts/db/official-truth-v3-background-guard-1/parts/history.sql')
+  const zertifikate = lesen('scripts/db/official-truth-v3-background-guard-1/parts/certificates.sql')
+  const eigentuemer = lesen('scripts/db/official-truth-v3-background-guard-1/parts/owner.sql')
+  const finger = lesen('scripts/db/official-truth-v3-background-guard-1/provider-migration-body.sql')
+  const ergebnis = lesen('scripts/db/official-truth-v3-hosted-result-store-1/install-candidate.sql')
+  const namen = [
+    [audit, 'official_v3_guard_private.latch_incident_v1('],
+    [audit, 'official_v3_guard_private.audit_v1('],
+    [zustand, 'official_v3_guard_private.check_control_v1('],
+    [zustand, 'official_v3_guard_private.alarm_status_v1('],
+    [historie, 'official_v3_guard_private.check_hma_v1('],
+    [historie, 'official_v3_guard_private.check_s1_v1('],
+    [historie, 'official_v3_guard_private.check_jobs_v1('],
+    [historie, 'official_v3_guard_private.check_hrs_v1('],
+    [zertifikate, 'official_v3_guard_private.content_digest_v1('],
+    [zertifikate, 'official_v3_guard_private.check_certificate_v1('],
+    [zertifikate, 'official_v3_guard_private.check_certificates_v1('],
+    [eigentuemer, 'official_v3_guard_private.check_retirements_v1('],
+    [finger, 'official_v3_guard_private.fingerprint_hma_v1('],
+    [finger, 'official_v3_guard_private.fingerprint_s1_v1('],
+    [finger, 'official_v3_guard_private.fingerprint_jobs_v1('],
+    [ergebnis, 'official_v3_result_private.canonical_v1('],
+    [ergebnis, 'official_v3_result_private.hash_v1('],
+    [ergebnis, 'official_v3_result_private.selected_binding_v1('],
+    [ergebnis, 'official_v3_result_private.state_fingerprint_v1('],
+    [ergebnis, 'official_v3_result_private.assert_history_v1('],
+  ] as const
+  return namen.map(([sql, name]) => sqlFunktion(sql, name)).join('\n')
+}
+
+async function warteAufNaechstenSlot(): Promise<void> {
+  const zeile = await admin.query<{ ms: string }>(`
+    SELECT GREATEST(0, floor(extract(epoch FROM (
+      date_bin(interval '5 minutes', clock_timestamp(), timestamptz '2000-01-01 00:00:00+00')
+      + interval '5 minutes' - clock_timestamp()
+    )) * 1000))::bigint::text AS ms
+  `)
+  const ms = Number(zeile.rows[0]?.ms ?? 0)
+  await new Promise((loesen) => setTimeout(loesen, ms + 300))
+}
+
+async function auditLauf(): Promise<void> {
+  await admin.query("SELECT set_config('statement_timeout', '25s', false)")
+  await admin.query(komposition('audit-lauf.sql'))
 }
 
 async function katalogGleich(): Promise<boolean> {
@@ -1131,6 +1198,11 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   assert.ok(anwendenDatei.indexOf('SELECT official_v3_guard_private.assert_catalog_v1();') < anwendenDatei.indexOf('\\ir'))
   assert.equal(readdirSync(PRODUKTION).includes('gesund.sql'), false)
   assert.equal(readdirSync(PRODUKTION).includes('vollnachweis.sql'), false)
+  assert.equal(readdirSync(PRODUKTION).includes('audit-lauf.sql'), false)
+  const auditLaufText = komposition('audit-lauf.sql')
+  assert.match(auditLaufText, /official_v3_guard_private\.audit_v1\(\)/)
+  assert.equal(/INSERT\s+INTO\s+official_v3_guard_private\.(state_v1|runs_v1)/i.test(auditLaufText), false)
+  assert.equal(/UPDATE\s+official_v3_guard_private\.(state_v1|runs_v1)/i.test(auditLaufText), false)
   const zustandsVergleich = 'unsplash.required_generation<=(SELECT generation FROM official_v3_guard_private.state_v1 WHERE singleton)'
   assert.equal(produktionspaket('guard-objekte.sql').includes(zustandsVergleich), false)
   assert.equal(produktionspaket('guard-aus-v8.mjs').includes(zustandsVergleich), false)
@@ -1160,6 +1232,20 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   assert.equal(await funktionsPin('official_v3_guard_private.assert_catalog_v1()'), vorher.assert)
   assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
   assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v9')")).rows[0].to_regclass, null)
+
+  if (auditBeweis) {
+    await admin.query("SELECT set_config('jetnity.unsplash_test_komposition', 'nur-test', false)")
+    await admin.query(komposition('audit-einrichten.sql'))
+    await admin.query(auditFunktionen())
+    await admin.query(komposition('audit-zertifikat.sql'))
+    await admin.query(komposition('audit-kette.sql'))
+    const koerper = (await admin.query<{ koerper: string }>(
+      `SELECT prosrc AS koerper FROM pg_proc WHERE oid = to_regprocedure('official_v3_guard_private.audit_v1()')`,
+    )).rows[0]?.koerper ?? ''
+    assert.match(koerper, /check_control_v1/)
+    assert.match(koerper, /check_certificates_v1/)
+    assert.match(koerper, /check_hrs_v1/)
+  }
 
   await admin.query('BEGIN')
   await admin.query("SELECT set_config('jetnity.unsplash_test_komposition', 'nur-test', true)")
@@ -1253,9 +1339,7 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
   assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v9')")).rows[0].to_regclass, null)
 
-  await admin.query(`UPDATE official_v3_guard_private.state_v1
-    SET generation = (SELECT required_generation FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 WHERE singleton) + 5
-    WHERE singleton`)
+  if (auditBeweis) await admin.query(komposition('audit-frisch.sql'))
   await admin.query(installer)
   const zeile = await admin.query<{
     required_generation: string
@@ -1289,9 +1373,9 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
     FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8
   `)
   assert.equal(zeile.rows[0]?.vorgaenger, v8Digest.rows[0]?.digest)
-  assert.ok(Number(zeile.rows[0]?.zustand) > Number(zeile.rows[0]?.v8))
   assert.equal(zeile.rows[0]?.required_generation, zeile.rows[0]?.erwartet)
-  assert.equal(Number(zeile.rows[0]?.required_generation), Number(zeile.rows[0]?.zustand) + 1)
+  assert.ok(Number(zeile.rows[0]?.required_generation) > Number(zeile.rows[0]?.zustand))
+  assert.ok(Number(zeile.rows[0]?.required_generation) > Number(zeile.rows[0]?.v8))
   assert.equal(await funktionsPin('official_v3_guard_private.catalog_status_v1()'), vorher.katalog)
   await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
   await assert.rejects(
@@ -1308,21 +1392,37 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   const v9Assert = await funktionsPin('official_v3_guard_private.assert_catalog_v1()')
   assert.notEqual(v9Assert, gesund.assert)
 
-  await vollnachweis()
-  const ersterBeweis = await generationsstand()
-  assert.equal(ersterBeweis.generation, ersterBeweis.verlangt)
-  assert.ok(Number(ersterBeweis.generation) > Number(zeile.rows[0]?.zustand))
-  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
-  await admin.query('SELECT official_v3_guard_private.require_open_v1()')
-  assert.equal(await alarmStatus(), 'current')
+  if (auditBeweis) {
+    const vorDemBeweis = await generationsstand()
+    await warteAufNaechstenSlot()
+    await auditLauf()
+    const unterDerSchwelle = await generationsstand()
+    assert.equal(Number(unterDerSchwelle.generation), Number(vorDemBeweis.generation) + 1)
+    assert.ok(Number(unterDerSchwelle.generation) < Number(unterDerSchwelle.verlangt))
+    await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+    assert.equal(await alarmStatus(), 'unavailable')
+    await assert.rejects(
+      () => admin.query('SELECT official_v3_guard_private.require_open_v1()'),
+      /fresh full proof|P7902/,
+    )
 
-  await vollnachweis()
-  const zweiterBeweis = await generationsstand()
-  assert.ok(Number(zweiterBeweis.generation) > Number(ersterBeweis.generation))
-  assert.ok(Number(zweiterBeweis.generation) >= Number(zweiterBeweis.verlangt))
-  await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
-  await admin.query('SELECT official_v3_guard_private.require_open_v1()')
-  assert.equal(await alarmStatus(), 'current')
+    await warteAufNaechstenSlot()
+    await auditLauf()
+    const vollnachweis = await generationsstand()
+    assert.equal(Number(vollnachweis.generation), Number(unterDerSchwelle.generation) + 1)
+    assert.equal(vollnachweis.generation, vollnachweis.verlangt)
+    await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+    await admin.query('SELECT official_v3_guard_private.require_open_v1()')
+    assert.equal(await alarmStatus(), 'current')
+
+    await warteAufNaechstenSlot()
+    await auditLauf()
+    const weitereGeneration = await generationsstand()
+    assert.equal(Number(weitereGeneration.generation), Number(vollnachweis.generation) + 1)
+    assert.ok(Number(weitereGeneration.generation) > Number(weitereGeneration.verlangt))
+    await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
+    await admin.query('SELECT official_v3_guard_private.require_open_v1()')
+    assert.equal(await alarmStatus(), 'current')
 
   await admin.query('BEGIN')
   await admin.query(`
@@ -1376,6 +1476,7 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   await admin.query('SELECT official_v3_guard_private.assert_catalog_v1()')
   await admin.query('SELECT official_v3_guard_private.require_open_v1()')
   assert.equal(await alarmStatus(), 'current')
+  }
 
   await admin.query('BEGIN')
   await admin.query(`CREATE TABLE official_v3_guard_private.bg1_prod_fremd_v10 (
@@ -1404,4 +1505,4 @@ fall('B26 der Production-Nachfolger bindet Unsplash in die V8-Komposition', asyn
   assert.equal((await admin.query("SELECT to_regclass('official_v3_guard_private.bg1_prod_unsplash_budget_v9')")).rows[0].to_regclass, null)
   assert.equal((await admin.query("SELECT 1 FROM pg_namespace WHERE nspname = 'unsplash_budget_private'")).rowCount, 0)
   assert.deepEqual((await admin.query('SELECT id FROM public.bestand_marker')).rows, [{ id: 7 }])
-})
+}, auditBeweis ? 1_200_000 : undefined)

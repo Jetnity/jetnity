@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026, 01:41 Zürich — #1329 echter audit_v1-Vollnachweis
+
+Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `b90f74fe6ada6bed909a2e0311bd3bf7df77d4f7`. Die V9-Codekorrektur dieses Heads bleibt: die dauerhafte Katalogprüfung vergleicht `required_generation` nicht mit der laufenden Generation. Formel, Pins, Laufzeitsperren und Rückbau bleiben. Die Pflicht-CI des neuen Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung. N11 bleibt bei Hauptplan 107. Kein weiterer Rerun, keine Änderung an N11 oder Official Truth.
+
+`audit-lauf.sql` ruft `official_v3_guard_private.audit_v1()` auf und schreibt `state_v1` oder `runs_v1` nicht. Die Checker sind die Originalkörper. Die Kontrollgenerationen 1 bis 6 liegen nur deshalb in der Testkomposition, weil `check_control_v1` eine lückenlose Kette verlangt und `gesund.sql` die V8-Generation daraus berechnet. Sie sind nicht der V9-Nachweis. Drei echte 5-Minuten-Slots nach der Installation ergeben Generation 7 mit geschlossenem Guard, Generation 8 mit bestandenen Assert, `require_open_v1()` und Alarm `current`, und Generation 9 als weitere gültige Generation. Danach bleiben ein veralteter und ein ungültiger Zustand gesperrt, und der V8-Rückbau läuft.
+
+Die gehostete Pflicht-CI setzt `UNSPLASH_BG1_AUDIT_BEWEIS` nicht. Der Main-Lauf hat ein Limit von 30 Minuten; der letzte Lauf von `b90f74fe6` brauchte 25 Minuten 27 Sekunden. Drei echte Slots passen dort nicht hinein. Ohne die Variable prüft B26 Installation, Formel, geschlossenen Guard und Rückbau und schreibt keinen Nachweis.
+
+**Lokal geprüft, 02.12.2026, 01:41 Zürich:** `UNSPLASH_BG1_AUDIT_BEWEIS=1 node --import tsx --test scripts/db/unsplash-budget-1/native.test.ts` auf PostgreSQL 17, 23 von 23 grün. B26 dauerte 708 Sekunden. Derselbe Test ohne die Variable: 23 von 23 grün. `npm run typecheck`, `npm run check:exports` und `npm run build` sind grün. Der lokale Build setzt `VERCEL_ENV` nicht; `/` bleibt statisch, `/entdecken` ist dynamisch, weil die Seite Suchparameter und die öffentliche Inspiration liest. Diese Seiten wurden nicht geändert. Keine Anbieteranfrage, Budget bleibt 40.
+
+**Prüfsummen des Production-Pakets:** nur `README.md` ändert sich, auf `d123ec53b51fe52004a6af3037da32cea917d0f4e1779a4167c9e6b61e7e3b45`. Die übrigen acht Dateien behalten die Prüfsumme von `b90f74fe6`. Die vier Development-Dateien bleiben bytegleich.
+
+**Nächster Schritt:** Pflicht-CI dieses Heads. Vorher kein Ready, kein Merge, kein Deploy. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
 ## 02.12.2026, 00:31 Zürich — #1329 Katalogprüfung vom Vollnachweis getrennt
 
 Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `a441ed5d29e1ccd01b5ea5639f850a4bde8aa1c5`. R1, R4 und die Installationsmechanik von R3 bleiben. Die Pflicht-CI dieses Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung. N11 und Official Truth sind nicht geändert. Budget-Adapter, die vier Development-SQL-Dateien, Design, Buchung und Preis bleiben.
