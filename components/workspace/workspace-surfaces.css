@@ -421,3 +421,110 @@ section[aria-label="Dein nächster Schritt"] { container: naechster-schritt / in
   .workspace-brand img { filter: none; }
   .workspace-shell { color-scheme: light dark; }
 }
+
+/* Öffentliche /einreise. Weiss-Mint auf dem öffentlichen Rahmen bleibt für Hell und für
+   jede andere öffentliche Seite verbindlich. Gespeichertes Dunkel steht vor dem ersten
+   Bild auf html[data-workspace-theme="dark"] (WORKSPACE_THEME_BOOT). Diese Regeln
+   gewinnen nur dann und nur innerhalb von #public-content gegen die hellen
+   Weiss-Mint-Zuweisungen. Dieselben Token wie der neutrale Arbeitsbereich oben.
+   Dev-Rahmen mit eigener Darstellung (AT-Vorschau, Durchstich-B-Prüfstand) bleiben
+   bei ihrer lokalen Wahl. Kopfzeile und Fuss bleiben der bestehende Markenrahmen. */
+html[data-workspace-theme="dark"]:has([data-public-theme="einreise"]) {
+  background-color: #121921;
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content {
+  --workspace-bg: #121921;
+  --workspace-panel: #202c37;
+  --workspace-soft: #2a3945;
+  --workspace-ink: #f4f7f9;
+  --workspace-muted: #cad6de;
+  --workspace-edge: rgb(214 226 235 / .26);
+  --workspace-control: #7f95a4;
+  --steuerkante: var(--workspace-control);
+  --workspace-danger: #ffb8ac;
+  --background: 18 25 33;
+  --foreground: 244 247 249;
+  --card: 32 44 55;
+  --card-foreground: 244 247 249;
+  --popover: 32 44 55;
+  --popover-foreground: 244 247 249;
+  --primary: 172 231 205;
+  --primary-foreground: 18 25 33;
+  --secondary: 42 57 69;
+  --secondary-foreground: 244 247 249;
+  --muted: 42 57 69;
+  --muted-foreground: 202 214 222;
+  --accent: 42 57 69;
+  --accent-foreground: 244 247 249;
+  --border: 83 103 117;
+  --input: 127 149 164;
+  --ring: 172 231 205;
+  --destructive: 255 184 172;
+  --destructive-foreground: 18 25 33;
+  background-color: var(--workspace-bg);
+  color: var(--workspace-ink);
+  color-scheme: dark;
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :where(.bg-white, .bg-white\/65, .bg-white\/70, .bg-white\/75, .bg-surface-0, .bg-surface-0\/85, .bg-surface-25):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  background-color: var(--workspace-panel);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :where(.bg-surface-75, .bg-surface-75\/95, .bg-background):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  background-color: var(--workspace-bg);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :where(.bg-surface-50, .bg-surface-100, .bg-surface-200, .bg-line-100):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  background-color: var(--workspace-soft);
+  color: var(--workspace-ink);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :where(.text-brand-600, .text-brand-700, .text-brand-800, .text-brand-900, .text-ink-900, .text-ink-950):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  color: var(--workspace-ink);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :where(.text-ink-500, .text-ink-600, .text-ink-650, .text-ink-700, .text-ink-800):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  color: var(--workspace-muted);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :where(.border-line-100, .border-line-200, .border-line-300):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  border-color: var(--workspace-edge);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :is(input, select, textarea):not([data-at-visitor-preview-frame] *, [data-throughput-b] *),
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :is(button, a):is(.border-line-100, .border-line-200, .border-line-300):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  border-color: var(--workspace-control);
+  background-color: var(--workspace-panel);
+  color: var(--workspace-ink);
+  color-scheme: dark;
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :is(input, textarea):not([data-at-visitor-preview-frame] *, [data-throughput-b] *)::placeholder {
+  color: var(--workspace-muted);
+  opacity: 1;
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content select:not([data-at-visitor-preview-frame] *, [data-throughput-b] *) option {
+  background-color: var(--workspace-panel);
+  color: var(--workspace-ink);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content [data-eingabefeld="ok"]:not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  background-color: var(--workspace-panel);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content [data-eingabefeld]:not([data-at-visitor-preview-frame] *, [data-throughput-b] *) input {
+  background-color: transparent;
+  color: var(--workspace-ink);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :is(.bg-citrus-300, .bg-citrus-400, .bg-citrus-400\/55):not([data-at-visitor-preview-frame] *, [data-throughput-b] *),
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :is(.bg-citrus-300, .bg-citrus-400, .bg-citrus-400\/55):not([data-at-visitor-preview-frame] *, [data-throughput-b] *) :is(.text-brand-600, .text-brand-700, .text-brand-800, .text-brand-900, .text-ink-800, .text-ink-900) {
+  color: rgb(var(--jet-brand-900));
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] #public-content :focus-visible:not([data-at-visitor-preview-frame] *, [data-throughput-b] *) {
+  outline: 3px solid var(--workspace-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--workspace-bg);
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] [data-back-to-top] {
+  background-color: #202c37;
+  color: #f4f7f9;
+  border-color: #7f95a4;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+html[data-workspace-theme="dark"] [data-public-theme="einreise"] [data-back-to-top] .nach-oben-flaeche {
+  background-color: #202c37;
+  color: #f4f7f9;
+  border-color: #7f95a4;
+}

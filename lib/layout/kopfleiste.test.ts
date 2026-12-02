@@ -101,7 +101,7 @@ describe('KopfLeiste – Darstellungswahl im Menü', () => {
     assert.match(html, /<div role="group" aria-label="Darstellung"/)
     assert.match(html, /<span class="workspace-nav-label">Hell<\/span>/)
     assert.match(html, /<span class="workspace-nav-label">Dunkel<\/span>/)
-    assert.match(html, /Gilt für Planung, Reisen und Konto\. Öffentliche Seiten bleiben hell\./)
+    assert.match(html, /Gilt für Planung, Reisen, Konto und die Einreiseprüfung\. Andere öffentliche Seiten bleiben hell\./)
   })
 
   test('Arbeitsbereich: das Kontomenü dupliziert die Wahl nicht, sie bleibt in der Seitenleiste', () => {

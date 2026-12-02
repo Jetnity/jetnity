@@ -109,6 +109,18 @@ Branch `cursor/official-truth-importer-206-5c1d` von `main` `ad157cf5ac64f411778
 
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Hauptplan 109, öffentlicher Dunkelmodus /einreise
+
+Branch `cursor/einreise-public-dark-4029`. Ausgang main exakt `0d0bf409f2fa97054ac0d91721f0e9cef144d3f2`. Ein Draft-PR für #1331. Kein Ready, kein Merge, kein Deploy, keine Production-, Datenbank-, Auth- oder RLS-Änderung, keine Migration, keine neuen Kosten.
+
+Öffentliche `/einreise` blieb hell, weil `PublicChrome` im öffentlichen Zweig immer `data-white-mint="home"` setzt und `white-mint.css` die Flächen dort hell erzwingt. Die gespeicherte Darstellung (`jetnity:workspace-theme:v1`, Boot-Skript, Hell/Dunkel im bestehenden Kontomenü) galt dort nicht. Jetzt trägt nur genau `/einreise` das Attribut `data-public-theme="einreise"`. Bei `html[data-workspace-theme="dark"]` nutzen Inhalt und «Nach oben» die bestehenden neutralen Tokens aus `workspace-surfaces.css`. Hell, die öffentliche Kopfzeile, der Markenfuss und alle anderen öffentlichen Seiten bleiben Weiss-Mint. Der Hinweis im Kontomenü nennt die Einreiseprüfung; andere öffentliche Seiten bleiben hell. `vercel.json` bleibt Blob `04feeb1f7c854d4c490fec5de4bb8c06afe5d141`.
+
+Der eingebettete Prüfer unter `/reisen` lag schon im Arbeitsbereich und wird hier nicht umgebaut. AT ohne Freigabe bleibt die geschlossene 6+4-Übersicht. Keine fachliche, keine API- und keine Datenänderung.
+
+Lokal gemessen, ohne gehostete Abfrage: der bestehende Boot-Pfad setzt bei gespeichertem Dunkel vor der Hydration `html[data-workspace-theme="dark"]`. Auf der echten SSR-Seite `/einreise` sind Inhalt `#121921`, Karte und Eingabe `#202c37`, Schrift `#f4f7f9`, Feldkante `#7f95a4`, `color-scheme: dark`, Fokusring 3 px `#f4f7f9`. Die Kopfzeile bleibt `#fdfefd`. Hell bleibt die heutige Weiss-Mint-Karte `#fdfefd`. Die Startseite bleibt bei gespeichertem Dunkel Weiss-Mint `#f2f7f4` und ohne das Einreise-Attribut. Kein horizontaler Überlauf bei 1280 und 375 px. Der Browser-Test deckt zusätzlich Grün-Migration, blockierten Speicher, Hell/Dunkel/Hell, Chips, geschlossene und aufgeklappte 6+4-Zeile und Kontrast ab. `vercel.json` bleibt Blob `04feeb1f7c854d4c490fec5de4bb8c06afe5d141`.
+
+**Nächster Schritt:** ein Push, nachdem Main-CI #5069 auf dem unveränderten Ausgang grün ist. Danach Pflicht-CI und geschützter Preview auf demselben Head. Unabhängiges Exact-Head-Review. Kein Ready und kein Merge durch Cursor.
+
 ## 02.12.2026 — Korrektur nach Work-FAIL auf d17e2fde, Draft #1327
 
 Dieselbe Sitzung, Branch `official-truth-throughput-b-20261128`. Ausgang `d17e2fde311b0b3daec5c9b41e7f219316ab9231`. Kein Ready, kein Merge, kein Deploy, keine Production- oder Datenbankänderung. Die Main-Statusdatei darunter bleibt vollständig, inklusive der zwei vorhandenen Scanner-Markierungen.
