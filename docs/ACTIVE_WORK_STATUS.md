@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026, 02:08 Zürich — Pflicht-CI von `87a93fe95` grün
+
+Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Der geprüfte Head ist `87a93fe95d960828fa7149dc5499c7fc9de6f933`. Lauf [46781112229](https://github.com/Jetnity/jetnity/actions/runs/46781112229), abgeschlossen 2. Dezember 2026, 02:07 Uhr Zürich. Alle 12 GitHub-Actions-Jobs sind `success`, darunter Repository verification, Typecheck, Lint & Build, Hosted V3 — native PostgreSQL 17 (main) und (quota). Vercel und Vercel Preview Comments sind `success`. Zusammen 14 von 14. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung.
+
+Quota, PostgreSQL 17.12: 142 bestanden, 0 fehlgeschlagen. B26 ist `ok` in 3 Sekunden. `UNSPLASH_BG1_AUDIT_BEWEIS` ist nicht gesetzt. Dieser Lauf prüft Installation, Formel, geschlossenen Guard und Rückbau. Den echten Drei-Slot-Vollnachweis trägt der lokale Lauf vom 2. Dezember 2026, 01:41 Uhr Zürich: 23 von 23, B26 708 Sekunden, Generation 8 mit offenem Guard und Alarm `current`, danach der V8-Rückbau.
+
+Main, PostgreSQL 17.12: 285 bestanden, 0 fehlgeschlagen. N11 ist in diesem Lauf mitgelaufen und bestanden (`HRS1 N11 complete`, `proofFailed` false). `scripts/db/official-truth-v3-hosted-result-store-1/native.ts` ist in `87a93fe95` nicht geändert. N11 bleibt bei Hauptplan 107. Es gibt keinen manuellen Rerun des vorher roten N11-Jobs.
+
+Dieser Commit ändert nur die Aufzeichnung. Seine eigene Pflicht-CI ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Der Push startet sie. Das ist nicht der Nachweis-Lauf.
+
+**Nächster Schritt:** unabhängiges Exact-Head-Review durch den Technical Lead, nachdem die Pflicht-CI dieses Aufzeichnungs-Commits grün ist. Ready und Merge bleiben dort. Release 2 macht die frische Production-Vorprüfung und die gehostete Installation.
+
 ## 02.12.2026, 01:41 Zürich — #1329 echter audit_v1-Vollnachweis
 
 Dieselbe Sitzung, derselbe Draft #1329, Branch `cursor/unsplash-production-aktivierung-e59e`. Ausgangs-Head `b90f74fe6ada6bed909a2e0311bd3bf7df77d4f7`. Die V9-Codekorrektur dieses Heads bleibt: die dauerhafte Katalogprüfung vergleicht `required_generation` nicht mit der laufenden Generation. Formel, Pins, Laufzeitsperren und Rückbau bleiben. Die Pflicht-CI des neuen Heads ist beim Schreiben noch nicht gelaufen und wird hier nicht als grün geführt. Kein Ready, kein Merge, kein Deploy, keine Production-ENV, keine gehostete Datenbank, keine Anbieteranfrage, kein PrivacyBee, keine neuen Kosten, keine Überwachung. N11 bleibt bei Hauptplan 107. Kein weiterer Rerun, keine Änderung an N11 oder Official Truth.
