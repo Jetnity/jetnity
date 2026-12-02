@@ -1,5 +1,16 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026, 02:02 Zürich — #1330 isolierter N11-PG17-Nachweis
+
+Dieselbe Sitzung, genau Draft #1330, Branch `feat/official-truth-n11-fixture-20261202`. Ausgangs-Head `c819339bd5fb331f813666dbd909406dce69f096`, Parent `44fb5676ae25c0dc0062d615006f9f49cb708459`. Kein neuer PR, kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy. `vercel.json` unverändert. Keine gehostete Datenbank, keine Production, keine Secrets. #1323, #1324, #1325, #1327 und #1329 unverändert.
+
+- **A, belegt.** `publication_confirm` bindet `notAfter` an Quelle und Projektion. Mit `Date.now()+3000` vor `prepare` blieben lokal 1256 ms vor Confirm; die monotone 5000-ms-Frist war noch offen. Eine kontrollierte Verzögerung von 1150 ms nach der Transition liess die Quelle während der Query ablaufen: SQLSTATE `P7806`, Query dispatched, kein COMMIT, `sqlStatus` null, Antwort `unconfirmed`, Drain abgeschlossen, Abbruchzähler 0. PostgreSQL-Restzeit danach −56 ms.
+- **B, getrennt.** Der öffentliche Leseaufruf nach echtem Ablauf nutzt nur die 2000-ms-CI-Frist. Keine Quellen- oder Projektionskappe. Lokal `sqlStatus=missing`, COMMIT bestätigt, Drain abgeschlossen. PostgreSQL-Restzeit −120 ms vor der unveränderten missing-Assertion. Die CI-Antwort `unconfirmed` wurde lokal nicht reproduziert und nicht in `missing` umgedeutet.
+- **Korrektur.** Nur die synthetische N11-Quelle: 12000 ms ab Setzen, Beobachtung bis 15000 ms. 750/2000/5000 ms, Gesamtbudget 180000 ms und die missing-Assertion bleiben. Nach der Korrektur: Confirm mit 10120 ms Quellenrest und `sqlStatus=confirmed`; danach PostgreSQL-Restzeit −138 ms und `sqlStatus=missing`. Mit zusätzlichen 4000 ms Verzögerung: Confirm weiterhin `confirmed` bei 6120 ms Quellenrest, Projektion danach `missing` bei −171 ms. Diese Verzögerung ist nicht im Commit.
+- **Lokal, isoliertes PostgreSQL 17.12, `GITHUB_ACTIONS=true`.** HRS1 N01–N12: vorher 13/13, Effekte 129688 ms; nach der Korrektur 13/13, Effekte 140885 ms; verzögert 13/13, Effekte 139920 ms. Grenze 180000 ms. `tsc` grün. ESLint der Datei: 0 Fehler, 3 bestehende Warnings. Pflicht-CI dieses Heads ist beim Schreiben noch nicht gelaufen.
+
+**Nächster Schritt:** unabhängiges Exact-Head-Review durch den Technical Lead nach grüner Pflicht-CI. Vorher kein Ready, kein Merge, kein Deploy. Kein Übertrag nach #1329.
+
 ## 30.11.2026, 20:39 Zürich — #1326 K1 Ecken der Reisekarte, K2 iPhone-Umgebung
 
 Dieselbe Sitzung, derselbe Branch `cursor/unsplash-ortsbilder-e59e`, nur Draft-PR #1326. Ausgangs-Head `b09b1e5c8f20fc29127c5a0e8c08ed9a2ac6cbbc`. Pflicht-CI dieses Vorgängers: [46335306486](https://github.com/Jetnity/jetnity/actions/runs/46335306486). Kein neuer PR, kein Rebase, kein Ready, kein Merge, kein Deploy, keine ENV-Änderung, keine Installation, keine gehostete Datenbank. Unsplash-Adapter, SQL-Paket, Budget, Datenschutztext und die bereits bestandenen Funktionen bleiben. A4 bleibt. TalkBack bleibt NOT_RUN und ist kein Merge-Blocker. Das bisherige PO-Go gilt nicht für eine Neuinstallation.
