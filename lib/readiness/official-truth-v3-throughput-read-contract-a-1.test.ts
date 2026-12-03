@@ -532,7 +532,7 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     'passage_binding_open',
     'technical_binding_not_legal_approval',
   ])
-  const candidatePass = evaluateEvidence('BINDING-CANDIDATE', bindingCandidateWire()[0][1]) as { legal: string, approvalPin: null, authorizedPinCount: number }
+  const candidatePass = evaluateEvidence('BINDING-CANDIDATE', bindingCandidateWire()[0][1]) as unknown as { legal: string, approvalPin: null, authorizedPinCount: number }
   assert.equal(candidatePass.legal, 'NOT_RUN')
   assert.equal(candidatePass.approvalPin, null)
   assert.equal(candidatePass.authorizedPinCount, 0)
