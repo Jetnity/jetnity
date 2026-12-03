@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 03.12.2026 — Hauptplan 109, zehn weitere TL-Gegenproben
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.
+
+Der Review auf `10a2de2b33d292aed6a132e4e8f6370b783eb2dd` bleibt CHANGES REQUIRED. Jede Regel hält nur, wenn ihre eine geordnete Sollaussage im sichtbaren Text des gebundenen Abschnitts steht. Eine sachfremde Verneinung, eine freiwillige oder früheste Anmeldung, vertauschte Gruppengrenzen, eine falsche Zweimonatsfrist, eine siebenjährige Berufstätigkeit, eine entbehrliche Unterschrift, eine auf Salzburg und Tirol ausgeweitete Wiener Ortstaxe, eine Zustimmungspflicht, sachfremde Annex-Sätze und eine Annex-Struktur in einem Skriptstring halten nicht. Kommentare und Skripte sind kein sichtbarer Inhalt. `legal=NOT_RUN`, `approvalPin=null`. K4 bleibt HOLD. Die sichere Speicherreserve ist nicht nachgewiesen. Keine Kapazitätsfreigabe.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die bisherigen Gegenproben und die zehn neuen sind in JavaScript und SQL gleich.
+
+`passage-contract.mjs` 41'346 Bytes, SHA-256 `a6f1ef834d4ceb3adfd850c7f679411667451ae6ce5ccd7e9348ae6a7b364ca5`. `install.sql` 129'902 Bytes, SHA-256 `05e4c20dd0d698f1ad6de717abda4e0bb7f160ab0968fe889195bbcde7740caf`, endet mit `ROLLBACK`. `install-commit.sql` 129'939 Bytes, SHA-256 `f20770cc35ffbca3a6633318a0eb3bdfd47d870b5c0e73c226cf6b91aa773ea3`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head abwarten, ohne manuellen Rerun. Danach unabhängiges Exact-Head-Review. Der lesende Work-Nachtest nur mit separatem Go.
+
 ## 03.12.2026 — Hauptplan 109, CHANGES REQUIRED auf 7f619879
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR, kein Rebase, kein Force-Push. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.

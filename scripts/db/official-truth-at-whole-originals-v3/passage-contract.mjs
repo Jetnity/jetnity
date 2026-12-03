@@ -539,6 +539,20 @@ function stripComments(value) {
   return (value ?? '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<!--[\s\S]*$/g, ' ')
 }
 
+function visibleClause(value) {
+  return stripComments(value)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+function says(value, statement) {
+  return statement.test(visibleClause(value))
+}
+
 function parseElements(html) {
   const comments = commentSpans(html)
   if (comments.limited) return { limited: true, elements: [] }
@@ -556,6 +570,13 @@ function parseElements(html) {
     const closing = match[1] === '/'
     const name = match[2].toLowerCase()
     const attrs = match[3] ?? ''
+    if (!closing && (name === 'script' || name === 'style')) {
+      const close = new RegExp(`</${name}\\s*>`, 'ig')
+      close.lastIndex = re.lastIndex
+      const found = close.exec(html)
+      re.lastIndex = found ? found.index + found[0].length : html.length
+      continue
+    }
     const at = byteIndex(html, match.index)
     const openEnd = byteIndex(html, match.index + match[0].length)
     if (!closing) {
@@ -712,20 +733,31 @@ function clauseFailsNegation(text) {
   return sentenceNegated(text)
 }
 
-function partDenied(text, token) {
-  const at = text.indexOf(token)
-  if (at < 0) return true
-  const before = text.slice(Math.max(0, at - 48), at)
-  return /(?:^|[^0-9a-zäöü_])(?:nicht|kein|keine|keinen|keinem|keiner|ohne)(?:\s+\S+){0,6}\s*$/.test(before)
-}
-
-function registrationDuty(text) {
-  const value = (text ?? '').toLowerCase()
-  if (!value || clauseFailsNegation(value)) return false
-  return value.includes('anmeldung') && /drei(?:er)? tage/.test(value) && value.includes('nach der unterkunftnahme') && !value.includes('vor der unterkunftnahme')
-}
-
+const STATEMENT = Object.freeze({
+  s2: /meldepflicht gilt nicht für eine unterkunft von höchstens drei tagen/,
+  s3: /anmeldung erfolgt innerhalb dreier tage nach der unterkunftnahme/,
+  s4: /abmeldung erfolgt innerhalb dreier tage vor oder nach der aufgabe der unterkunft/,
+  s5Hours: /meldung erfolgt unverzüglich, spätestens innerhalb von 24 stunden nach dem eintreffen/,
+  s5Months: /zusatzmeldung ist bei einem aufenthalt über zwei monate spätestens am dritten tag zu erstatten/,
+  s5Family: /mindestens ein gast meldet sich und nennt die verlangten daten der mitreisenden/,
+  s5Group: /gruppe von acht gästen mit einem reiseleiter und einer sammelliste samt bestätigung bleibt höchstens zwei wochen gemeinsam im selben betrieb/,
+  s10Keep: /betreiber führt das verzeichnis/,
+  s10Years: /verzeichnis ist sieben jahre aufzubewahren/,
+  deadline: /meldezeit beginnt mit der unterkunftnahme und beträgt drei tage/,
+  signature: /meldezettel mit unterschrift/,
+  fee: /anmeldung ist gebührenfrei/,
+  electronic: /verzeichnis ist elektronisch zu führen/,
+  hours24: /registrierung erfolgt spätestens nach 24 stunden/,
+  departure: /abmeldung erfolgt bei der abreise/,
+  vienna: /ortstaxe von wien ist hier erläutert/,
+  consent: /formlose einverständniserklärung wird empfohlen/,
+  copies: /kopien werden beschrieben/,
+  point61: /accompanied minors at the external border/,
+  point62: /custody of the accompanying person/,
+  point63: /unaccompanied minors are checked so that they do not leave against the will/,
+})
 const NATIONAL_TAX = /österreichweit|bundesweit|bundesländer|ganz(?:e[sn]?)? österreich|für ganz österreich|in österreich gilt|einheitlich in österreich/
+const PLACE_EXTENSION = /(?:auch|sowie|ebenfalls)\s+in\s+\p{L}/u
 
 function k5Rules(html, elements) {
   if (rawParagraphTokens(html) > PASSAGE_RAW_TOKEN_BOUND) return limitRule()
@@ -745,41 +777,33 @@ function k5Rules(html, elements) {
   const section10 = one(10)
   const text2 = section2 ? markedRegion(sectionSlice(html, section2), '(2)') : ''
   const item = /<li\b[^>]*>[\s\S]*?<\/li>/i.exec(text2)
-  const itemText = item ? stripComments(item[0]).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() : ''
-  const exceptionNegated = /ausnahme/.test(itemText) && clauseFailsNegation(itemText.slice(itemText.indexOf('ausnahme')))
-  const s2ok = section2 && item && /meldepflicht/.test(itemText) && /unterkunft/.test(itemText) && /höchstens/.test(itemText) && /drei tage/.test(itemText) && /nicht/.test(itemText) && !/keine meldung/.test(itemText) && !exceptionNegated
+  const itemText = item ? visibleClause(item[0]) : ''
+  const s2ok = section2 && item && STATEMENT.s2.test(itemText) && !(/ausnahme/.test(itemText) && clauseFailsNegation(itemText.slice(itemText.indexOf('ausnahme'))))
   const s2span = s2ok ? (() => {
     const source = sectionSlice(html, section2)
     const at = source.indexOf(item[0])
     const byteStart = section2.start + Buffer.byteLength(source.slice(0, at), 'utf8')
     return spanFrom(html, byteStart, byteStart + Buffer.byteLength(item[0], 'utf8'))
   })() : null
-  const fold = value => stripComments(value ?? '').toLowerCase()
-  const abs1 = (section, required) => {
-    if (!section) return null
-    const text = fold(markedRegion(sectionSlice(html, section), '(1)'))
-    if (!required.every(token => token === 'DREI_TAGE' ? /drei(?:er)? tage/.test(text) : text.includes(token))) return null
-    if (clauseFailsNegation(text)) return null
-    return regionSpan(html, section, '(1)')
-  }
-  const s4text = fold(section4 ? markedRegion(sectionSlice(html, section4), '(1)') : '')
-  const s4ok = section4 && /drei(?:er)? tage/.test(s4text) && ['vor', 'nach', 'aufgabe', 'unterkunft'].every(token => s4text.includes(token)) && !clauseFailsNegation(s4text)
-  const s5abs2 = fold(section5 ? markedRegion(sectionSlice(html, section5), '(2)') : '')
-  const s5months = section5 && ['zwei monate', 'dritten tag', 'zusatzmeldung'].every(token => s5abs2.includes(token)) && !clauseFailsNegation(s5abs2)
-  const s5abs3 = fold(section5 ? markedRegion(sectionSlice(html, section5), '(3)') : '')
-  const familyOk = section5 && ['mindestens ein gast', 'meldet', 'mitreisenden'].every(token => s5abs3.includes(token)) && !/ohne weitere voraussetzung/.test(s5abs3)
-  const groupParts = ['acht', 'reiseleiter', 'sammelliste', 'bestätigung', 'zwei wochen', 'selben betrieb']
-  const groupOk = section5 && groupParts.every(token => s5abs3.includes(token) && !partDenied(s5abs3, token))
-  const s3text = fold(section3 ? markedRegion(sectionSlice(html, section3), '(1)') : '')
-  const s3ok = registrationDuty(s3text)
-  const abs10 = marker => fold(section10 ? markedRegion(sectionSlice(html, section10), marker) : '')
-  const s10keep = section10 && /verzeichnis/.test(abs10('(1)')) && /führt|führen/.test(abs10('(1)')) && !clauseFailsNegation(abs10('(1)'))
-  const s10years = section10 && /sieben jahre/.test(abs10('(2)')) && !clauseFailsNegation(abs10('(2)'))
+  const regionText = (section, marker) => section ? visibleClause(markedRegion(sectionSlice(html, section), marker)) : ''
+  const s3text = regionText(section3, '(1)')
+  const s3ok = STATEMENT.s3.test(s3text) && !clauseFailsNegation(s3text)
+  const s4text = regionText(section4, '(1)')
+  const s4ok = STATEMENT.s4.test(s4text) && !clauseFailsNegation(s4text)
+  const s5abs1 = regionText(section5, '(1)')
+  const s5hours = STATEMENT.s5Hours.test(s5abs1) && !clauseFailsNegation(s5abs1)
+  const s5abs2 = regionText(section5, '(2)')
+  const s5months = STATEMENT.s5Months.test(s5abs2) && !clauseFailsNegation(s5abs2)
+  const s5abs3 = regionText(section5, '(3)')
+  const familyOk = STATEMENT.s5Family.test(s5abs3) && !/ohne weitere voraussetzung/.test(s5abs3)
+  const groupOk = STATEMENT.s5Group.test(s5abs3)
+  const s10keep = STATEMENT.s10Keep.test(regionText(section10, '(1)')) && !clauseFailsNegation(regionText(section10, '(1)'))
+  const s10years = STATEMENT.s10Years.test(regionText(section10, '(2)')) && !clauseFailsNegation(regionText(section10, '(2)'))
   return assessed([
     preparedRule('k5_01_s2_three_day_exception', s2span ? 'HOLD' : 'FAIL', '§ 2', s2span ? [s2span] : [], s2span ? 'single' : 'none'),
     preparedRule('k5_01_s3_registration_deadline', s3ok ? 'HOLD' : 'FAIL', '§ 3', s3ok ? [regionSpan(html, section3, '(1)')] : [], s3ok ? 'single' : 'none'),
     preparedRule('k5_01_s4_deregistration_deadline', s4ok ? 'HOLD' : 'FAIL', '§ 4', s4ok ? [regionSpan(html, section4, '(1)')] : [], s4ok ? 'single' : 'none'),
-    preparedRule('k5_01_s5_lodging_24_hours', 'HOLD', '§ 5', [abs1(section5, ['unverzüglich', '24 stunden', 'eintreffen'])].filter(Boolean), 'single'),
+    preparedRule('k5_01_s5_lodging_24_hours', s5hours ? 'HOLD' : 'FAIL', '§ 5', s5hours ? [regionSpan(html, section5, '(1)')] : [], s5hours ? 'single' : 'none'),
     preparedRule('k5_01_s5_over_two_months', s5months ? 'HOLD' : 'FAIL', '§ 5', s5months ? [regionSpan(html, section5, '(2)')] : [], s5months ? 'single' : 'none'),
     preparedRule('k5_01_s5_family', familyOk ? 'HOLD' : 'FAIL', '§ 5', familyOk ? [regionSpan(html, section5, '(3)')] : [], familyOk ? 'single' : 'none'),
     preparedRule('k5_01_s5_group', groupOk ? 'HOLD' : 'FAIL', '§ 5', groupOk ? [regionSpan(html, section5, '(3)')] : [], groupOk ? 'single' : 'none'),
@@ -826,9 +850,9 @@ export function evaluateEvidence(evidenceId, html) {
   if (evidenceId === 'K5-01') return k5Rules(source, parsed.elements)
   if (evidenceId === 'K5-02') {
     const windows = [
-      ['Fristen', 'ZuständigeStelle', textValue => textValue.includes('Unterkunftnahme') && textValue.includes('drei Tage') && (textValue.includes('nach der Unterkunftnahme') || textValue.includes('beginnt mit der Unterkunftnahme')) && !textValue.includes('vor der Unterkunftnahme') && !sentenceNegated(textValue)],
-      ['Verfahrensablauf', 'ErforderlicheUnterlagen', textValue => textValue.includes('Meldezettel') && textValue.includes('Unterschrift') && !/freiwillig/i.test(textValue) && !/ohne Unterschrift|keine Unterschrift/i.test(textValue) && !sentenceNegated(textValue)],
-      ['Kosten', 'ZusätzlicheInformationen', textValue => textValue.includes('gebührenfrei') && !sentenceNegated(textValue)],
+      ['Fristen', 'ZuständigeStelle', textValue => STATEMENT.deadline.test(visibleClause(textValue)) && !sentenceNegated(textValue)],
+      ['Verfahrensablauf', 'ErforderlicheUnterlagen', textValue => STATEMENT.signature.test(visibleClause(textValue)) && !sentenceNegated(textValue)],
+      ['Kosten', 'ZusätzlicheInformationen', textValue => STATEMENT.fee.test(visibleClause(textValue)) && !sentenceNegated(textValue)],
     ]
     const spans = []
     for (const [startId, endId, predicate] of windows) {
@@ -847,10 +871,10 @@ export function evaluateEvidence(evidenceId, html) {
     }
     const root = containers[0]
     const nationalClaim = value => /ortstaxe/i.test(value) && NATIONAL_TAX.test(value.toLowerCase()) && !sentenceNegated(value)
-    const electronic = elementOuterByText(source, parsed.elements, value => /elektronisch/.test(value) && /führen/.test(value) && !sentenceNegated(value), root)
-    const hours = elementOuterByText(source, parsed.elements, value => /24 Stunden/.test(value) && /spätestens/.test(value) && !sentenceNegated(value), root)
-    const departure = elementOuterByText(source, parsed.elements, value => /Abmeldung/.test(value) && /Abreise/.test(value) && !sentenceNegated(value), root)
-    const local = elementOuterByText(source, parsed.elements, value => /Ortstaxe/.test(value) && /Wien/.test(value) && !sentenceNegated(value) && !nationalClaim(value), root)
+    const electronic = elementOuterByText(source, parsed.elements, value => STATEMENT.electronic.test(visibleClause(value)) && !sentenceNegated(value), root)
+    const hours = elementOuterByText(source, parsed.elements, value => STATEMENT.hours24.test(visibleClause(value)) && !sentenceNegated(value), root)
+    const departure = elementOuterByText(source, parsed.elements, value => STATEMENT.departure.test(visibleClause(value)) && !sentenceNegated(value), root)
+    const local = elementOuterByText(source, parsed.elements, value => STATEMENT.vienna.test(visibleClause(value)) && !PLACE_EXTENSION.test(visibleClause(value)) && !sentenceNegated(value) && !nationalClaim(value), root)
     const national = parsed.elements.some(element => element.name === 'p' && element.start > root.start && element.start < (root.end ?? 0) && nationalClaim(innerText(source, element)))
     return assessed([
       preparedRule('k5_03_guest_register_duty', electronic ? 'HOLD' : 'FAIL', 'div#content', electronic ? [electronic] : [], electronic ? 'single' : 'none'),
@@ -868,7 +892,7 @@ export function evaluateEvidence(evidenceId, html) {
     const paragraphs = parsed.elements.filter(element => element.name === 'p' && element.start > entry[0].start && element.start < next[0].start && !inside(parsed.elements, parsed.elements.indexOf(element), new Set(['script', 'style', 'nav', 'title'])))
     const minors = paragraphs.filter(element => /Minderjährige \(bis 18 Jahre\)/.test(innerText(source, element)))
     const denied = element => /nicht empfohlen|gesetzlich verpflichtet|gesetzliche Pflicht/.test(innerText(source, element))
-    const affirmed = element => /Einverständniserklärung/.test(innerText(source, element)) && /empfohlen|Empfehlung/.test(innerText(source, element)) && /formlos/.test(innerText(source, element)) && /Kopien|Kopie/.test(innerText(source, element)) && !denied(element)
+    const affirmed = element => STATEMENT.consent.test(visibleClause(innerText(source, element))) && STATEMENT.copies.test(visibleClause(innerText(source, element))) && !/einverständniserklärung[^.]{0,80}pflicht/.test(visibleClause(innerText(source, element))) && !denied(element)
     if (minors.some(affirmed) && minors.some(denied)) return assessed([preparedRule('k6_01_minor_section_conflict', 'FAIL', 'header-einreise-sktv4d', [], 'none')])
     const minor = minors.length === 1 ? minors[0] : null
     const minorIndex = minor ? paragraphs.indexOf(minor) : -1
@@ -879,21 +903,21 @@ export function evaluateEvidence(evidenceId, html) {
   }
   if (evidenceId === 'K6-02') {
     const annexes = parsed.elements.filter(element => element.name === 'div' && element.id === 'anx_VII')
-    const titled = annexes.filter(element => parsed.elements.some(child => child.name === 'p' && child.classes.includes('title-annex-1') && child.start > element.start && child.start < (element.end ?? child.start) && /ANNEX VII/.test(innerText(source, child))))
+    const titled = annexes.filter(element => !inside(parsed.elements, parsed.elements.indexOf(element), new Set(['script', 'style'])) && parsed.elements.some(child => child.name === 'p' && child.classes.includes('title-annex-1') && child.start > element.start && child.start < (element.end ?? child.start) && /ANNEX VII/.test(innerText(source, child))))
     const points = number => {
       if (titled.length !== 1) return []
       const root = titled[0]
-      return parsed.elements.filter(element => element.name === 'p' && element.classes.includes('norm') && element.start > root.start && element.start < (root.end ?? element.start) && new RegExp(`^6\\.${number}(?!\\d|[A-Za-z])`).test(innerText(source, element)))
+      return parsed.elements.filter((element, index) => element.name === 'p' && element.classes.includes('norm') && element.start > root.start && element.start < (root.end ?? element.start) && !inside(parsed.elements, index, new Set(['script', 'style'])) && new RegExp(`^6\\.${number}(?!\\d|[A-Za-z])`).test(innerText(source, element)))
     }
     const one = points('1')
     const two = points('2')
     const three = points('3')
     const pointText = element => innerText(source, element).toLowerCase()
     const dutyNegated = value => /does not apply|shall not|is not required|not be checked|not checked/.test(value)
-    const protection = three.length === 1 && /unaccompanied/.test(pointText(three[0])) && /minor/.test(pointText(three[0])) && /\bnot\b/.test(pointText(three[0])) && /leave/.test(pointText(three[0])) && /will/.test(pointText(three[0])) && !dutyNegated(pointText(three[0]))
+    const protection = three.length === 1 && STATEMENT.point63.test(pointText(three[0])) && !dutyNegated(pointText(three[0]))
     const annexOk = one.length === 1 && two.length === 1 && three.length === 1
-      && /accompanied/.test(pointText(one[0])) && /minor/.test(pointText(one[0])) && /external/.test(pointText(one[0])) && /border/.test(pointText(one[0])) && !dutyNegated(pointText(one[0]))
-      && /custody/.test(pointText(two[0])) && /accompanying/.test(pointText(two[0])) && !dutyNegated(pointText(two[0]))
+      && STATEMENT.point61.test(pointText(one[0])) && !dutyNegated(pointText(one[0]))
+      && STATEMENT.point62.test(pointText(two[0])) && !dutyNegated(pointText(two[0]))
       && protection
     const annexRule = preparedRule('k6_02_annex_vii_points_6_1_to_6_3', annexOk ? 'HOLD' : 'FAIL', 'Annex VII', annexOk ? [spanFrom(source, one[0].start, one[0].end), spanFrom(source, two[0].start, two[0].end), spanFrom(source, three[0].start, three[0].end)] : [], annexOk ? 'parts' : 'none')
     const articleFound = plainSections(text, 'Article 32', ' Article 33')

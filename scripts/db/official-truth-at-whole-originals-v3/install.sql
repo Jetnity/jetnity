@@ -1277,8 +1277,7 @@ BEGIN
           item := (regexp_match(body, '(?is)<li[^>]*>.*?</li>'))[1];
           IF item IS NOT NULL THEN
             visible := lower(btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(item, '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
-            IF position('meldepflicht' IN visible) > 0 AND position('unterkunft' IN visible) > 0 AND position('höchstens' IN visible) > 0
-               AND visible ~ 'drei tage' AND position('nicht' IN visible) > 0 AND position('keine meldung' IN visible) = 0
+            IF visible ~ 'meldepflicht gilt nicht für eine unterkunft von höchstens drei tagen'
                AND NOT (position('ausnahme' IN visible) > 0 AND official_v3_at_private.sentence_negated_v3(substring(visible FROM position('ausnahme' IN visible)))) THEN
               rel := position(item IN region);
               byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
@@ -1296,7 +1295,7 @@ BEGIN
           scan := regexp_instr(body, '\([123]\)');
           body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR 3 + scan - 1) END;
           visible := lower(regexp_replace(regexp_replace(body, '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'));
-          IF position('anmeldung' IN visible) > 0 AND visible ~ 'drei(er)? tage' AND position('nach der unterkunftnahme' IN visible) > 0 AND position('vor der unterkunftnahme' IN visible) = 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
+          IF visible ~ 'anmeldung erfolgt innerhalb dreier tage nach der unterkunftnahme' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
             byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
             byte_end := byte_start + octet_length(convert_to(body, 'UTF8'));
             span := jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex'));
@@ -1311,7 +1310,7 @@ BEGIN
           scan := regexp_instr(body, '\([123]\)');
           body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR 3 + scan - 1) END;
           visible := lower(body);
-          IF visible ~ 'drei(er)? tage' AND position('vor' IN visible) > 0 AND position('nach' IN visible) > 0 AND position('aufgabe' IN visible) > 0 AND position('unterkunft' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
+          IF visible ~ 'abmeldung erfolgt innerhalb dreier tage vor oder nach der aufgabe der unterkunft' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
             byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
             byte_end := byte_start + octet_length(convert_to(body, 'UTF8'));
             span := jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex'));
@@ -1336,19 +1335,11 @@ BEGIN
         visible := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(1)' LIMIT 1), '');
         body := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(2)' LIMIT 1), '');
         item := regexp_replace(regexp_replace(coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)' LIMIT 1), ''), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g');
-        scan := CASE WHEN item <> '' THEN 1 ELSE 0 END;
-        IF scan = 1 THEN
-          FOREACH sentence IN ARRAY ARRAY['acht', 'reiseleiter', 'sammelliste', 'bestätigung', 'zwei wochen', 'selben betrieb'] LOOP
-            rel := position(sentence IN item);
-            IF rel = 0 OR substring(item FROM greatest(1, rel - 48) FOR greatest(0, least(48, rel - 1))) ~ '(^|[^0-9a-zäöü_])(nicht|kein|keine|keinen|keinem|keiner|ohne)([[:space:]]+[^[:space:]]+){0,6}[[:space:]]*$' THEN
-              scan := 0;
-            END IF;
-          END LOOP;
-        END IF;
+        scan := CASE WHEN item ~ 'gruppe von acht gästen mit einem reiseleiter und einer sammelliste samt bestätigung bleibt höchstens zwei wochen gemeinsam im selben betrieb' THEN 1 ELSE 0 END;
         rules := rules || jsonb_build_array(
-          official_v3_at_private.structural_rule_v3('k5_01_s5_lodging_24_hours', CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(1)')) ELSE '[]'::jsonb END, CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'single' ELSE 'none' END),
-          official_v3_at_private.structural_rule_v3('k5_01_s5_over_two_months', CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(2)')) ELSE '[]'::jsonb END, CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'single' ELSE 'none' END),
-          official_v3_at_private.structural_rule_v3('k5_01_s5_family', CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'single' ELSE 'none' END),
+          official_v3_at_private.structural_rule_v3('k5_01_s5_lodging_24_hours', CASE WHEN visible ~ 'meldung erfolgt unverzüglich, spätestens innerhalb von 24 stunden nach dem eintreffen' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN visible ~ 'meldung erfolgt unverzüglich, spätestens innerhalb von 24 stunden nach dem eintreffen' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(1)')) ELSE '[]'::jsonb END, CASE WHEN visible ~ 'meldung erfolgt unverzüglich, spätestens innerhalb von 24 stunden nach dem eintreffen' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'single' ELSE 'none' END),
+          official_v3_at_private.structural_rule_v3('k5_01_s5_over_two_months', CASE WHEN body ~ 'zusatzmeldung ist bei einem aufenthalt über zwei monate spätestens am dritten tag zu erstatten' AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN body ~ 'zusatzmeldung ist bei einem aufenthalt über zwei monate spätestens am dritten tag zu erstatten' AND NOT official_v3_at_private.sentence_negated_v3(body) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(2)')) ELSE '[]'::jsonb END, CASE WHEN body ~ 'zusatzmeldung ist bei einem aufenthalt über zwei monate spätestens am dritten tag zu erstatten' AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'single' ELSE 'none' END),
+          official_v3_at_private.structural_rule_v3('k5_01_s5_family', CASE WHEN item ~ 'mindestens ein gast meldet sich und nennt die verlangten daten der mitreisenden' AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN item ~ 'mindestens ein gast meldet sich und nennt die verlangten daten der mitreisenden' AND position('ohne weitere voraussetzung' IN item) = 0 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN item ~ 'mindestens ein gast meldet sich und nennt die verlangten daten der mitreisenden' AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'single' ELSE 'none' END),
           official_v3_at_private.structural_rule_v3('k5_01_s5_group', CASE WHEN scan = 1 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN scan = 1 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN scan = 1 THEN 'single' ELSE 'none' END)
         );
       ELSE
@@ -1364,8 +1355,8 @@ BEGIN
             END IF;
             visible := lower(coalesce(body, ''));
             blocked := CASE item
-              WHEN '(1)' THEN position('verzeichnis' IN visible) > 0 AND visible ~ 'führt|führen' AND NOT official_v3_at_private.sentence_negated_v3(visible)
-              ELSE position('sieben jahre' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible)
+              WHEN '(1)' THEN visible ~ 'betreiber führt das verzeichnis' AND NOT official_v3_at_private.sentence_negated_v3(visible)
+              ELSE visible ~ 'verzeichnis ist sieben jahre aufzubewahren' AND NOT official_v3_at_private.sentence_negated_v3(visible)
             END;
             IF blocked AND body IS NOT NULL THEN
               byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
@@ -1403,9 +1394,9 @@ BEGIN
         RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_02_section_absent', 'FAIL', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', '[]'::jsonb, 'none'));
       END IF;
       visible := btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR starts[div_at] - opens[heading_at]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<script\s*[^>]*>.*?</script>', ' ', 'gis'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
-      IF position(split_part(item, '|', 3) IN visible) = 0 OR (split_part(item, '|', 4) <> '' AND position(split_part(item, '|', 4) IN visible) = 0) OR (split_part(item, '|', 1) = 'Kosten' AND official_v3_at_private.sentence_negated_v3(visible))
-         OR (split_part(item, '|', 1) = 'Fristen' AND ((position('nach der Unterkunftnahme' IN visible) = 0 AND position('beginnt mit der Unterkunftnahme' IN visible) = 0) OR position('vor der Unterkunftnahme' IN visible) > 0 OR official_v3_at_private.sentence_negated_v3(visible)))
-         OR (split_part(item, '|', 1) = 'Verfahrensablauf' AND (position('freiwillig' IN lower(visible)) > 0 OR position('ohne Unterschrift' IN visible) > 0 OR position('keine Unterschrift' IN visible) > 0 OR official_v3_at_private.sentence_negated_v3(visible))) THEN
+      IF (split_part(item, '|', 1) = 'Fristen' AND (lower(visible) !~ 'meldezeit beginnt mit der unterkunftnahme und beträgt drei tage' OR official_v3_at_private.sentence_negated_v3(visible)))
+         OR (split_part(item, '|', 1) = 'Verfahrensablauf' AND (lower(visible) !~ 'meldezettel mit unterschrift' OR official_v3_at_private.sentence_negated_v3(visible)))
+         OR (split_part(item, '|', 1) = 'Kosten' AND (lower(visible) !~ 'anmeldung ist gebührenfrei' OR official_v3_at_private.sentence_negated_v3(visible))) THEN
         RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_02_section_absent', 'FAIL', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', '[]'::jsonb, 'none'));
       END IF;
       byte_start := opens[heading_at];
@@ -1447,10 +1438,10 @@ BEGIN
           negated_count := negated_count + 1;
         END IF;
         item := CASE
-          WHEN position('elektronisch' IN visible) > 0 AND position('führen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'electronic'
-          WHEN position('24 Stunden' IN visible) > 0 AND position('spätestens' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'hours'
-          WHEN position('Abmeldung' IN visible) > 0 AND position('Abreise' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'departure'
-          WHEN position('Ortstaxe' IN visible) > 0 AND position('Wien' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) AND lower(visible) !~ 'österreichweit|bundesweit|bundesländer|ganz(e[sn]?)? österreich|für ganz österreich|in österreich gilt|einheitlich in österreich' THEN 'local'
+          WHEN lower(visible) ~ 'verzeichnis ist elektronisch zu führen' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'electronic'
+          WHEN lower(visible) ~ 'registrierung erfolgt spätestens nach 24 stunden' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'hours'
+          WHEN lower(visible) ~ 'abmeldung erfolgt bei der abreise' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'departure'
+          WHEN lower(visible) ~ 'ortstaxe von wien ist hier erläutert' AND lower(visible) !~ '(auch|sowie|ebenfalls)[[:space:]]+in[[:space:]]+' AND NOT official_v3_at_private.sentence_negated_v3(visible) AND lower(visible) !~ 'österreichweit|bundesweit|bundesländer|ganz(e[sn]?)? österreich|für ganz österreich|in österreich gilt|einheitlich in österreich' THEN 'local'
           ELSE NULL
         END;
         IF item IS NOT NULL THEN
@@ -1499,7 +1490,7 @@ BEGIN
         affirmed := affirmed + 1;
         IF (sections->i->>'text') ~ 'nicht empfohlen|gesetzlich verpflichtet|gesetzliche Pflicht' THEN
           negated_count := negated_count + 1;
-        ELSIF (sections->i->>'text') ~ 'Einverständniserklärung' AND (sections->i->>'text') ~ 'empfohlen|Empfehlung' AND (sections->i->>'text') ~ 'formlos' AND (sections->i->>'text') ~ 'Kopien|Kopie' THEN
+        ELSIF lower(sections->i->>'text') ~ 'formlose einverständniserklärung wird empfohlen' AND lower(sections->i->>'text') ~ 'kopien werden beschrieben' AND lower(sections->i->>'text') !~ 'einverständniserklärung[^.]{0,80}pflicht' THEN
           accepted := accepted + 1;
           IF num IS NULL THEN
             num := i;
@@ -1556,9 +1547,9 @@ BEGIN
         IF affirmed = 1 THEN
           visible := lower(btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR inners[heading_at] - opens[heading_at]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
           blocked := visible !~ 'does not apply|shall not|is not required|not be checked|not checked' AND CASE item
-            WHEN '1' THEN visible ~ 'accompanied' AND visible ~ 'minor' AND visible ~ 'external' AND visible ~ 'border'
-            WHEN '2' THEN visible ~ 'custody' AND visible ~ 'accompanying'
-            ELSE visible ~ 'unaccompanied' AND visible ~ 'minor' AND visible ~ '(^|[^0-9a-z_])not([^0-9a-z_]|$)' AND visible ~ 'leave' AND visible ~ 'will'
+            WHEN '1' THEN visible ~ 'accompanied minors at the external border'
+            WHEN '2' THEN visible ~ 'custody of the accompanying person'
+            ELSE visible ~ 'unaccompanied minors are checked so that they do not leave against the will'
           END;
           IF blocked THEN
             spans := spans || jsonb_build_array(jsonb_build_object('startOffset', starts[heading_at], 'endOffset', ends[heading_at], 'bytes', ends[heading_at] - starts[heading_at], 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM starts[heading_at] + 1 FOR ends[heading_at] - starts[heading_at])), 'hex')));
@@ -1674,6 +1665,20 @@ BEGIN
       RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
     END IF;
     closing := substring(tag FROM 2 FOR 1) = '/';
+    name := lower((regexp_match(tag, '^</?([A-Za-z][A-Za-z0-9:-]*)'))[1]);
+    IF NOT closing AND name IN ('script', 'style') THEN
+      rel := position(('</' || name) IN lower(substring(html FROM abs)));
+      IF rel = 0 THEN
+        EXIT;
+      END IF;
+      pos := abs + rel - 1;
+      rel := position('>' IN substring(html FROM pos));
+      IF rel = 0 THEN
+        EXIT;
+      END IF;
+      pos := pos + rel;
+      CONTINUE;
+    END IF;
     IF closing THEN
       name := lower((regexp_match(tag, '^</([A-Za-z][A-Za-z0-9:-]*)'))[1]);
       FOR i IN REVERSE coalesce(array_length(stack, 1), 0)..1 LOOP
