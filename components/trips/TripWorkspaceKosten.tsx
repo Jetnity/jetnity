@@ -133,13 +133,13 @@ export default function TripWorkspaceKosten({
       <Abschnitt
         id="reise-kosten-titel"
         titel="Kosten"
-        beschreibung="Gespeicherte Beträge, keine Live-Preise und kein Zahlungsnachweis. Preisstand unbekannt. Jede Währung für sich."
+        beschreibung="Gespeicherte Beträge. Preisstand unbekannt. Jede Währung für sich."
         data-workspace-kosten={leer ? 'leer' : 'summen'}
         className="kosten-karte h-full"
       >
         {leer ? (
           <p className="text-body text-muted-foreground">
-            Noch keine Preise gespeichert. Sobald du einen Flug, eine Unterkunft oder eine Aktivität mit Preis auswählst, steht er hier.
+            Noch keine Preise gespeichert. Punkte mit Preis erscheinen hier.
           </p>
         ) : (
           <ul className="kosten-summen grid gap-3 sm:grid-cols-2">
@@ -196,7 +196,7 @@ export default function TripWorkspaceKosten({
         ) : null}
 
         <p className="mt-4 text-meta text-muted-foreground">
-          «Gebucht» heisst: von dir als gebucht markiert. Jetnity prüft keine Buchung beim Anbieter.
+          Keine Live-Preise und kein Zahlungsnachweis. «Gebucht» heisst: von dir als gebucht markiert. Jetnity prüft keine Buchung beim Anbieter.
         </p>
       </Abschnitt>
     </div>

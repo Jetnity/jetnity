@@ -19,6 +19,8 @@ const CSS_DATEIEN = [
   'components/trips/organisieren/auswahl/suchauswahl.css',
   'components/trips/reiseplan/etappen.css',
   'components/trips/reiseplan/etappen-tage.css',
+  'components/trips/kostenkarte.css',
+  'components/trips/workspace-premium-b.css',
   'components/trips/reiseplan/kartenauswahl.css',
   'components/trips/organisieren/omio/vergleich.css',
   'components/trips/organisieren/organisieren.css',
