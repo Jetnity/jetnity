@@ -552,16 +552,64 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $sentences$
 $sentences$;
 REVOKE ALL ON FUNCTION official_v3_at_private.split_sentences_v3(text) FROM PUBLIC, anon, authenticated, service_role;
 
-CREATE FUNCTION official_v3_at_private.paragraph_chunks_v3(p_text text, p_number integer)
-RETURNS text[]
-LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $chunks$
+
+CREATE FUNCTION official_v3_at_private.bounded_mark_class_v3(p_text text, p_at integer, p_len integer)
+RETURNS text
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $class$
+DECLARE
+  i integer;
+  prev text := '';
+  nxt text := '';
+  rest text;
+  next_section integer;
+  chunk text;
+BEGIN
+  i := p_at + p_len;
+  WHILE i <= char_length(p_text) AND substring(p_text FROM i FOR 1) = ' ' LOOP
+    i := i + 1;
+  END LOOP;
+  WHILE i <= char_length(p_text) AND substring(p_text FROM i FOR 1) ~ '[0-9A-Za-zÄÖÜäöü_]' LOOP
+    nxt := nxt || substring(p_text FROM i FOR 1);
+    i := i + 1;
+  END LOOP;
+  nxt := lower(nxt);
+  IF nxt IN ('abs', 'absatz') THEN
+    RETURN 'absatz';
+  END IF;
+  i := p_at - 1;
+  WHILE i >= 1 AND substring(p_text FROM i FOR 1) = ' ' LOOP
+    i := i - 1;
+  END LOOP;
+  WHILE i >= 1 AND substring(p_text FROM i FOR 1) ~ '[0-9A-Za-zÄÖÜäöü_]' LOOP
+    prev := substring(p_text FROM i FOR 1) || prev;
+    i := i - 1;
+  END LOOP;
+  prev := lower(prev);
+  IF prev IN ('inhaltsverzeichnis', 'inhalt', 'contents', 'inhaltsübersicht') THEN
+    RETURN 'toc';
+  END IF;
+  IF prev IN ('gemäß', 'gemäss', 'gemaess', 'nach', 'siehe', 'vgl', 'vergleiche', 'laut', 'des', 'der', 'den', 'dem', 'im', 'vom', 'zum', 'zufolge', 'entgegen', 'aufgrund', 'samt', 'idf', 'see', 'under', 'pursuant', 'of', 'in') THEN
+    RETURN 'crossref';
+  END IF;
+  rest := substring(p_text FROM p_at + p_len);
+  next_section := regexp_instr(rest, '§ [0-9]');
+  chunk := CASE WHEN next_section = 0 THEN rest ELSE substring(rest FROM 1 FOR next_section - 1) END;
+  IF chunk !~ '[.!?]' THEN
+    RETURN 'toc';
+  END IF;
+  RETURN 'real';
+END
+$class$;
+REVOKE ALL ON FUNCTION official_v3_at_private.bounded_mark_class_v3(text, integer, integer) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.paragraph_raw_count_v3(p_text text, p_number integer)
+RETURNS integer
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $raw$
 DECLARE
   label text := '§ ' || p_number::text;
   work text := coalesce(p_text, '');
   at integer;
-  rest text;
-  next_at integer;
-  out text[] := ARRAY[]::text[];
+  raw_count integer := 0;
   before text;
   after text;
 BEGIN
@@ -571,12 +619,58 @@ BEGIN
     before := CASE WHEN at = 1 THEN ' ' ELSE substring(work FROM at - 1 FOR 1) END;
     after := substring(work FROM at + char_length(label) FOR 1);
     IF before = ' ' AND coalesce(after, ' ') !~ '[0-9A-Za-zÄÖÜäöü_]' THEN
-      IF coalesce(array_length(out, 1), 0) >= 30 THEN
+      raw_count := raw_count + 1;
+      IF raw_count > 96 THEN
+        RETURN raw_count;
+      END IF;
+    END IF;
+    work := substring(work FROM at + char_length(label));
+  END LOOP;
+  RETURN raw_count;
+END
+$raw$;
+REVOKE ALL ON FUNCTION official_v3_at_private.paragraph_raw_count_v3(text, integer) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.paragraph_chunks_v3(p_text text, p_number integer)
+RETURNS text[]
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $chunks$
+DECLARE
+  label text := '§ ' || p_number::text;
+  source text := coalesce(p_text, '');
+  work text := source;
+  at integer;
+  abs_at integer;
+  rest text;
+  next_at integer;
+  out text[] := ARRAY[]::text[];
+  before text;
+  after text;
+  raw_count integer := 0;
+  class text;
+BEGIN
+  IF octet_length(convert_to(source, 'UTF8')) > 8388608 THEN
+    RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
+  LOOP
+    at := position(label IN work);
+    EXIT WHEN at = 0;
+    abs_at := char_length(source) - char_length(work) + at;
+    before := CASE WHEN at = 1 THEN ' ' ELSE substring(work FROM at - 1 FOR 1) END;
+    after := substring(work FROM at + char_length(label) FOR 1);
+    IF before = ' ' AND coalesce(after, ' ') !~ '[0-9A-Za-zÄÖÜäöü_]' THEN
+      raw_count := raw_count + 1;
+      IF raw_count > 96 THEN
         RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
       END IF;
-      rest := substring(work FROM at);
-      next_at := regexp_instr(rest, '§ [0-9]', char_length(label) + 1, 1, 0);
-      out := out || btrim(CASE WHEN next_at = 0 THEN rest ELSE substring(rest FROM 1 FOR next_at - 1) END);
+      class := official_v3_at_private.bounded_mark_class_v3(source, abs_at, char_length(label));
+      IF class = 'real' THEN
+        IF coalesce(array_length(out, 1), 0) >= 30 THEN
+          RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+        END IF;
+        rest := substring(source FROM abs_at);
+        next_at := regexp_instr(rest, '§ [0-9]', char_length(label) + 1, 1, 0);
+        out := out || btrim(CASE WHEN next_at = 0 THEN rest ELSE substring(rest FROM 1 FOR next_at - 1) END);
+      END IF;
     END IF;
     work := substring(work FROM at + char_length(label));
   END LOOP;
@@ -738,6 +832,30 @@ END
 $matches$;
 REVOKE ALL ON FUNCTION official_v3_at_private.matching_sentences_v3(text[], text[], text[]) FROM PUBLIC, anon, authenticated, service_role;
 
+CREATE FUNCTION official_v3_at_private.section_status_v3(p_chunks text[], p_required text[], p_forbidden text[])
+RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $status$
+  SELECT CASE
+    WHEN coalesce(array_length(p_chunks, 1), 0) IS DISTINCT FROM 1 THEN 'FAIL'
+    WHEN official_v3_at_private.proposition_v3(p_chunks, p_required, p_forbidden) = 'hold' THEN 'HOLD'
+    ELSE 'FAIL'
+  END;
+$status$;
+REVOKE ALL ON FUNCTION official_v3_at_private.section_status_v3(text[], text[], text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.section_passages_v3(p_chunks text[], p_required text[], p_forbidden text[])
+RETURNS text[]
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $passages$
+  SELECT CASE
+    WHEN coalesce(array_length(p_chunks, 1), 0) IS DISTINCT FROM 1
+         AND official_v3_at_private.proposition_v3(p_chunks, p_required, p_forbidden) = 'hold'
+      THEN ARRAY[]::text[]
+    ELSE official_v3_at_private.matching_sentences_v3(p_chunks, p_required, p_forbidden)
+  END;
+$passages$;
+REVOKE ALL ON FUNCTION official_v3_at_private.section_passages_v3(text[], text[], text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+
 -- boundary-v1, the same word class as passage-contract.mjs.
 CREATE FUNCTION official_v3_at_private.sentence_negated_v3(p_text text)
 RETURNS boolean
@@ -770,8 +888,12 @@ BEGIN
     EXIT WHEN at = 0;
     before_ch := CASE WHEN at = 1 THEN '' ELSE substring(cursor FROM at - 1 FOR 1) END;
     after_ch := coalesce(substring(cursor FROM at + char_length(p_label) FOR 1), '');
-    IF before_ch !~ '[0-9A-Za-zÄÖÜäöü_]' AND after_ch !~ '[0-9A-Za-zÄÖÜäöü_]' THEN
+    IF before_ch !~ '[0-9A-Za-zÄÖÜäöü_]' AND after_ch !~ '[0-9A-Za-zÄÖÜäöü_]'
+       AND official_v3_at_private.bounded_mark_class_v3(source, char_length(source) - char_length(cursor) + at, char_length(p_label)) = 'real' THEN
       hits := hits + 1;
+      IF hits > 30 THEN
+        RETURN '';
+      END IF;
       IF hits = 1 THEN
         chosen := char_length(source) - char_length(cursor) + at;
       END IF;
@@ -1011,7 +1133,18 @@ DECLARE
   passage text;
   located text;
 BEGIN
+  IF octet_length(convert_to(coalesce(p_html, ''), 'UTF8')) > 8388608
+     OR octet_length(convert_to(text_norm, 'UTF8')) > 8388608 THEN
+    RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
   IF p_evidence = 'K5-01' THEN
+    IF official_v3_at_private.paragraph_raw_count_v3(text_norm, 2)
+       + official_v3_at_private.paragraph_raw_count_v3(text_norm, 3)
+       + official_v3_at_private.paragraph_raw_count_v3(text_norm, 4)
+       + official_v3_at_private.paragraph_raw_count_v3(text_norm, 5)
+       + official_v3_at_private.paragraph_raw_count_v3(text_norm, 10) > 96 THEN
+      RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+    END IF;
     IF coalesce(array_length(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), 1), 0)
        + coalesce(array_length(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), 1), 0)
        + coalesce(array_length(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), 1), 0)
@@ -1020,14 +1153,14 @@ BEGIN
       RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
     END IF;
     rules := rules || jsonb_build_array(
-      official_v3_at_private.diag_rule_v3('k5_01_s2_three_day_exception', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage','ausgenommen'], ARRAY['nicht ausgenommen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 2', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage','ausgenommen'], ARRAY['nicht ausgenommen']), text_norm, 'single'),
-      official_v3_at_private.diag_rule_v3('k5_01_s3_registration_deadline', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','binnen drei Tagen'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 3', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), text_norm, 'single'),
-      official_v3_at_private.diag_rule_v3('k5_01_s4_deregistration_deadline', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','binnen drei Tagen'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 4', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), text_norm, 'single'),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_lodging_24_hours', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Beherbergungsgäste','24 Stunden'], ARRAY['nicht binnen']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Beherbergungsgäste','24 Stunden'], ARRAY['nicht binnen']), text_norm, 'single'),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_over_two_months', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate','zusätzlich'], ARRAY['nicht zusätzlich']) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate','zusätzlich'], ARRAY['nicht zusätzlich']), text_norm, 'single'),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_family', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie','gemeinsam'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie','gemeinsam'], ARRAY[]::text[]), text_norm, 'single'),
-      official_v3_at_private.diag_rule_v3('k5_01_s5_group', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 5', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]), text_norm, 'single'),
-      official_v3_at_private.diag_rule_v3('k5_01_s10_operator_register', CASE official_v3_at_private.proposition_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]) WHEN 'hold' THEN 'HOLD' ELSE 'FAIL' END, '§ 10', official_v3_at_private.matching_sentences_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]), text_norm, 'single')
+      official_v3_at_private.diag_rule_v3('k5_01_s2_three_day_exception', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage','ausgenommen'], ARRAY['nicht ausgenommen']), '§ 2', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 2), ARRAY['Wohnung','drei Tage','ausgenommen'], ARRAY['nicht ausgenommen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s3_registration_deadline', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), '§ 3', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 3), ARRAY['Anmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s4_deregistration_deadline', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), '§ 4', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 4), ARRAY['Abmeldung','binnen drei Tagen'], ARRAY['nicht binnen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_lodging_24_hours', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Beherbergungsgäste','24 Stunden'], ARRAY['nicht binnen']), '§ 5', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Beherbergungsgäste','24 Stunden'], ARRAY['nicht binnen']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_over_two_months', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate','zusätzlich'], ARRAY['nicht zusätzlich']), '§ 5', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['zwei Monate','zusätzlich'], ARRAY['nicht zusätzlich']), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_family', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie','gemeinsam'], ARRAY[]::text[]), '§ 5', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Familie','gemeinsam'], ARRAY[]::text[]), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s5_group', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]), '§ 5', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 5), ARRAY['Reisegruppe','Sammelliste'], ARRAY[]::text[]), text_norm, 'single'),
+      official_v3_at_private.diag_rule_v3('k5_01_s10_operator_register', official_v3_at_private.section_status_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]), '§ 10', official_v3_at_private.section_passages_v3(official_v3_at_private.paragraph_chunks_v3(text_norm, 10), ARRAY['Betreiber','Gästeverzeichnis','sieben Jahre'], ARRAY[]::text[]), text_norm, 'single')
     );
   ELSIF p_evidence = 'K5-02' THEN
     IF coalesce(array_length(official_v3_at_private.heading_sections_v3(text_norm, 'Wohnsitzanmeldung', ARRAY['Gästeverzeichnis','Minderjährige']), 1), 0) = 0 THEN
@@ -1078,6 +1211,10 @@ BEGIN
       IF scanned > 30 THEN
         RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
       END IF;
+      IF official_v3_at_private.bounded_mark_class_v3(text_norm, abs_at, char_length('Annex VII')) IS DISTINCT FROM 'real' THEN
+        base := abs_at + char_length('Annex VII');
+        CONTINUE;
+      END IF;
       rest := substring(text_norm FROM abs_at);
       cut := position(' Article ' IN substring(rest FROM char_length('Annex VII') + 1));
       found := btrim(CASE WHEN cut = 0 THEN rest ELSE substring(rest FROM 1 FOR char_length('Annex VII') + cut - 1) END);
@@ -1113,6 +1250,10 @@ BEGIN
       scanned := scanned + 1;
       IF scanned > 30 THEN
         RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+      END IF;
+      IF official_v3_at_private.bounded_mark_class_v3(text_norm, abs_at, char_length('Article 32')) IS DISTINCT FROM 'real' THEN
+        base := abs_at + char_length('Article 32');
+        CONTINUE;
       END IF;
       rest := substring(text_norm FROM abs_at);
       cut := position(' Article 33' IN substring(rest FROM char_length('Article 32') + 1));

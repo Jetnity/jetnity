@@ -13,9 +13,38 @@ export const PASSAGE_DIAGNOSTIC_CONTRACT = 'passage-diagnostic-v1'
 // boundary-v1: a word character is an ASCII letter or digit, underscore, or ÄÖÜäöü.
 // Negation particles are whole words in the lowercased text. not_applicable is one word.
 export const BOUNDARY_CONTRACT = 'boundary-v1'
+// Finite bounds applied before a mark is kept. The 30-candidate limit stays.
+// 96 raw tokens cover 65 cross-references plus the five real sections and still stop.
+export const PASSAGE_INPUT_BYTE_BOUND = 8388608
+export const PASSAGE_RAW_TOKEN_BOUND = 96
+export const PASSAGE_REAL_CANDIDATE_LIMIT = 30
+export const SECTION_STRUCTURE_CONTRACT = 'section-structure-v1'
+// The public sanitized record does not contain the opening element, its anchor
+// attribute, or the next-section boundary for these three evidence ids.
+// Until Work supplies that skeleton, the findings stay section-absent. This is
+// not an invented heading and not a keyword search.
+export const SECTION_STRUCTURE_METADATA_REQUIRED = Object.freeze({
+  contract: SECTION_STRUCTURE_CONTRACT,
+  status: 'HOLD',
+  evidence: Object.freeze(['K5-02', 'K5-03', 'K6-01']),
+  reason: 'public_sanitized_html_skeleton_absent',
+  required: Object.freeze([
+    'opening element local name and the exact attribute that carries the section anchor, copied from the sanitized original',
+    'closing boundary as the next source anchor, not a caller-supplied alias',
+    'one sanitized navigation or contents hit that must stay outside the section',
+    'one sanitized repeated label that must stay FAIL',
+  ]),
+  notAuthorized: Object.freeze(['invented heading text', 'global keyword search', 'caller alias']),
+})
 const WORD_AFTER = /[0-9A-Za-zÄÖÜäöü_]/
 const WORD_LOWER = /[0-9a-zäöü_]/
 const NEGATION = /(?:^|[^0-9a-zäöü_])(?:nicht|keinen|keinem|keiner|keine|kein|never|not)(?=$|[^0-9a-zäöü_])/
+const TOC_PREVIOUS = new Set(['inhaltsverzeichnis', 'inhalt', 'contents', 'inhaltsübersicht'])
+const CITE_PREVIOUS = new Set([
+  'gemäß', 'gemäss', 'gemaess', 'nach', 'siehe', 'vgl', 'vergleiche', 'laut',
+  'des', 'der', 'den', 'dem', 'im', 'vom', 'zum', 'zufolge', 'entgegen', 'aufgrund', 'samt', 'idf',
+  'see', 'under', 'pursuant', 'of', 'in',
+])
 
 export function normalizeOfficialHtml(html) {
   let s = html ?? ''
@@ -99,13 +128,75 @@ function hasToken(sentence, token) {
   return false
 }
 
-function paragraphChunks(text, number) {
-  const label = `§ ${number}`
-  return findHeading(text, label).map(at => {
-    const rest = text.slice(at + label.length)
-    const next = rest.search(/§ \d/)
-    return `${label}${next < 0 ? rest : rest.slice(0, next)}`.trim()
-  })
+function wordAt(text, index, direction) {
+  if (direction < 0) {
+    let i = index
+    while (i >= 0 && text[i] === ' ') i -= 1
+    if (i < 0) return ''
+    const end = i
+    while (i >= 0 && WORD_AFTER.test(text[i])) i -= 1
+    return text.slice(i + 1, end + 1).toLowerCase()
+  }
+  let i = index
+  while (i < text.length && text[i] === ' ') i += 1
+  const start = i
+  while (i < text.length && WORD_AFTER.test(text[i])) i += 1
+  return text.slice(start, i).toLowerCase()
+}
+
+// real: a uniquely structured norm start. absatz / crossref / toc are not starts.
+export function markClass(text, at, length) {
+  const next = wordAt(text, at + length, 1)
+  if (next === 'abs' || next === 'absatz') return 'absatz'
+  const prev = wordAt(text, at - 1, -1)
+  if (TOC_PREVIOUS.has(prev)) return 'toc'
+  if (CITE_PREVIOUS.has(prev)) return 'crossref'
+  const rest = text.slice(at + length)
+  const nextSection = rest.search(/§ \d/)
+  const chunk = nextSection < 0 ? rest : rest.slice(0, nextSection)
+  if (!/[.!?]/.test(chunk)) return 'toc'
+  return 'real'
+}
+
+function boundedLabelHits(text, label, cap) {
+  const hits = []
+  let from = 0
+  while (from <= text.length) {
+    const at = text.indexOf(label, from)
+    if (at < 0) break
+    const before = at === 0 ? ' ' : text[at - 1]
+    const after = text[at + label.length] ?? ' '
+    if ((before === ' ' || before === '\n') && !WORD_AFTER.test(after)) {
+      hits.push(at)
+      if (hits.length > cap) return { capped: true, hits }
+    }
+    from = at + label.length
+  }
+  return { capped: false, hits }
+}
+
+function sliceNormSection(text, at, label) {
+  const rest = text.slice(at + label.length)
+  const next = rest.search(/§ \d/)
+  return `${label}${next < 0 ? rest : rest.slice(0, next)}`.trim()
+}
+
+function k5Sections(text) {
+  if (Buffer.byteLength(text, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return { limited: true, byNumber: new Map() }
+  const byNumber = new Map()
+  let raw = 0
+  let realCount = 0
+  for (const number of [2, 3, 4, 5, 10]) {
+    const label = `§ ${number}`
+    const scanned = boundedLabelHits(text, label, PASSAGE_RAW_TOKEN_BOUND - raw)
+    raw += scanned.hits.length
+    if (scanned.capped || raw > PASSAGE_RAW_TOKEN_BOUND) return { limited: true, byNumber }
+    const real = scanned.hits.filter(at => markClass(text, at, label.length) === 'real')
+    realCount += real.length
+    if (realCount > PASSAGE_REAL_CANDIDATE_LIMIT) return { limited: true, byNumber }
+    byNumber.set(number, real.map(at => sliceNormSection(text, at, label)))
+  }
+  return { limited: false, byNumber }
 }
 
 function sentenceWith(chunks, tokens) {
@@ -157,8 +248,9 @@ function result(rules, passages) {
 }
 
 function plainSections(text, startLabel, endLabel) {
-  const hits = findHeading(text, startLabel)
-  if (hits.length > 30) return { limited: true, sections: [] }
+  const scanned = boundedLabelHits(text, startLabel, PASSAGE_REAL_CANDIDATE_LIMIT)
+  if (scanned.capped) return { limited: true, sections: [] }
+  const hits = scanned.hits.filter(at => markClass(text, at, startLabel.length) === 'real')
   return {
     limited: false,
     sections: hits.map(at => {
@@ -244,7 +336,8 @@ function pointHits(text, label) {
   while (from < text.length) {
     const at = text.indexOf(label, from)
     if (at < 0) break
-    if (boundedPoint(text, at, label.length)) hits.push(at)
+    if (boundedPoint(text, at, label.length) && markClass(text, at, label.length) === 'real') hits.push(at)
+    if (hits.length > PASSAGE_REAL_CANDIDATE_LIMIT) return hits
     from = at + 1
   }
   return hits
@@ -360,6 +453,13 @@ function holdRule(id, found, sectionId, fullText) {
   return finishRule(id, 'FAIL', sectionId, [], fullText, 'none')
 }
 
+function holdSection(id, chunks, required, forbidden, sectionId, fullText) {
+  const found = proposition(chunks, required, forbidden)
+  // More than one real section start is not a unique norm section. Do not hold it.
+  if (chunks.length !== 1 && found.state === 'hold') return finishRule(id, 'FAIL', sectionId, [], fullText, 'none')
+  return holdRule(id, found, sectionId, fullText)
+}
+
 export function formatPassageDiagnostic(evidenceId, verdict) {
   const lines = verdict.rules.map(rule => [
     evidenceId,
@@ -384,19 +484,22 @@ function limitRule() {
 }
 
 export function evaluateEvidence(evidenceId, html) {
+  if (Buffer.byteLength(html ?? '', 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
   const text = normalizeOfficialHtml(html)
+  if (Buffer.byteLength(text, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
   if (evidenceId === 'K5-01') {
-    const sections = [2, 3, 4, 5, 10].flatMap(number => paragraphChunks(text, number))
-    if (sections.length > 30) return limitRule()
+    const found = k5Sections(text)
+    if (found.limited) return limitRule()
+    const chunks = number => found.byNumber.get(number) ?? []
     const rules = [
-      holdRule('k5_01_s2_three_day_exception', proposition(paragraphChunks(text, 2), ['Wohnung', 'drei Tage', 'ausgenommen'], ['nicht ausgenommen']), '§ 2', text),
-      holdRule('k5_01_s3_registration_deadline', proposition(paragraphChunks(text, 3), ['Anmeldung', 'binnen drei Tagen'], ['nicht binnen']), '§ 3', text),
-      holdRule('k5_01_s4_deregistration_deadline', proposition(paragraphChunks(text, 4), ['Abmeldung', 'binnen drei Tagen'], ['nicht binnen']), '§ 4', text),
-      holdRule('k5_01_s5_lodging_24_hours', proposition(paragraphChunks(text, 5), ['Beherbergungsgäste', '24 Stunden'], ['nicht binnen']), '§ 5', text),
-      holdRule('k5_01_s5_over_two_months', proposition(paragraphChunks(text, 5), ['zwei Monate', 'zusätzlich'], ['nicht zusätzlich']), '§ 5', text),
-      holdRule('k5_01_s5_family', proposition(paragraphChunks(text, 5), ['Familie', 'gemeinsam'], []), '§ 5', text),
-      holdRule('k5_01_s5_group', proposition(paragraphChunks(text, 5), ['Reisegruppe', 'Sammelliste'], []), '§ 5', text),
-      holdRule('k5_01_s10_operator_register', proposition(paragraphChunks(text, 10), ['Betreiber', 'Gästeverzeichnis', 'sieben Jahre'], []), '§ 10', text),
+      holdSection('k5_01_s2_three_day_exception', chunks(2), ['Wohnung', 'drei Tage', 'ausgenommen'], ['nicht ausgenommen'], '§ 2', text),
+      holdSection('k5_01_s3_registration_deadline', chunks(3), ['Anmeldung', 'binnen drei Tagen'], ['nicht binnen'], '§ 3', text),
+      holdSection('k5_01_s4_deregistration_deadline', chunks(4), ['Abmeldung', 'binnen drei Tagen'], ['nicht binnen'], '§ 4', text),
+      holdSection('k5_01_s5_lodging_24_hours', chunks(5), ['Beherbergungsgäste', '24 Stunden'], ['nicht binnen'], '§ 5', text),
+      holdSection('k5_01_s5_over_two_months', chunks(5), ['zwei Monate', 'zusätzlich'], ['nicht zusätzlich'], '§ 5', text),
+      holdSection('k5_01_s5_family', chunks(5), ['Familie', 'gemeinsam'], [], '§ 5', text),
+      holdSection('k5_01_s5_group', chunks(5), ['Reisegruppe', 'Sammelliste'], [], '§ 5', text),
+      holdSection('k5_01_s10_operator_register', chunks(10), ['Betreiber', 'Gästeverzeichnis', 'sieben Jahre'], [], '§ 10', text),
     ]
     return assessed(rules)
   }

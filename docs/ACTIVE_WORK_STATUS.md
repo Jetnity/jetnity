@@ -1,5 +1,25 @@
 # Jetnity – Active Work Status
 
+## 03.12.2026 — Hauptplan 109, Passagenprüfung und Dev-Installationsschutz
+
+Branch `official-truth-throughput-dev-install-protection-20261203`. Ein Draft-PR. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.
+
+Ausgang Main `f7f3aadb5efdcc7ad6105642deeea9df209c0823`, CI #5076 (47088007126) success. Die Official-Truth-Ausgangsblobs sind die von `4773860794bd688958abd4c2e5e9f60d13cd6775`: `passage-contract.mjs` `ca74502c6cff7e58c3f7b8d335deb4a0146a993b`, `verify-passage-windows.mjs` `aa7897e55bb97549a7519d80d2605b2e7e35716c`, `install.sql` `dfaf64ee36975029b9f98b191ec48c3f1f1318b8`.
+
+K5-01 unterscheidet echte Normabschnitte §§2–5 und 10 von Absatzzitaten, Querverweisen und Inhaltsverzeichnis. Die 30er-Grenze bleibt. Davor gelten 8'388'608 UTF-8-Byte und 96 Roh-Tokens. 65 Querverweise verdrängen fünf echte Abschnitte nicht. 31 echte Abschnitte und 97 Roh-Tokens stoppen. Zwei echte Anfänge desselben Abschnitts ergeben keinen Hold. K6-02 trennt Annex VII und Article 32 mit derselben Klasse von Verzeichnis, Nachbaranhang und Querverweis. `x16.4`, `16.1`, `6.1a`, `AnnexVII6.1`, `Article 320` und die späte Verneinung bleiben Fail. JavaScript und SQL liefern dasselbe Diagnoseobjekt. `legal=NOT_RUN`, `approvalPin=null`. K4 bleibt ohne Passagevertrag.
+
+K5-02, K5-03 und K6-01 bleiben `section_absent`. Im öffentlichen bereinigten Bestand fehlt das öffnende Element, sein Ankerattribut und die nächste Quellengrenze. `section-structure-v1` ist HOLD. Keine erfundene Überschrift, keine Schlüsselwortsuche, kein Alias. Der Work-Nachtest auf dem privaten Archiv ist nicht gelaufen. Kein Anspruch, fünf von fünf Befunden seien behoben.
+
+Der Dev-Nachfolger ist unausgeführt. `dev-pin-derivation.mjs` ergibt `NOT_RUN` / `PIN_DERIVATION_NOT_RUN`. Die beobachteten Kataloghashes vom 03.12.2026 12:09:45 Zürich sind nicht übernommen: public BG1 `ab7d152f76881b1dfbd5fdbdb0d29dfdcf3a622c6a17cf5a9932b05a5effe947`, private BG1 `01b991263c502eec8af4407dce8bc1655dcfd01edb9fd851766998a54b18c501`, Dispatcher `54c7dcf5a6638b6d311d8ec23f3e41c10e8f5356a4d1aced77715caa11ad16e2`, Mitgliedschaften `495deff92d01932457fbbb0a3115bbfc9d5c7d139e1ee0fd336857475772c747`, MA1 `0677e429e004a7f7de008633a51f6e6841f2e358d0b38485ca68625258eecf8b`. Es fehlt `pg_get_functiondef` von BG1 V16, `pg_get_constraintdef` der Dispatcher-Prüfung, der kanonische Mitgliedschafts- und MA1-Text und eine an das Dev-Projekt gebundene Serveridentität. Die synthetischen Testpins bleiben der separate Vertrag. `hostedTargetAllowed` bleibt falsch. `DEV_SERVER_IDENTITY` bleibt STOP.
+
+`dev-preflight-read.sql` ist ein SELECT. `dev-install-successor.sql` endet mit `ROLLBACK`, die Commit-Variante mit `COMMIT`. Beide verweigern jede Sitzung ausser `isolated-pg17`. Zuerst der private Reader ohne EXECUTE/USAGE für PUBLIC, anon, authenticated und service_role. Danach ein leeres Zeugenobjekt, das diesen Reader voraussetzt. Ein zweiter Lauf schreibt nicht noch einmal. BG1 V16 erfasst den neuen privaten Katalog nicht. Ein versionierter BG1-Nachfolger ist vor jeder gehosteten Installation nötig. Diese Dateien pinnen BG1 nicht um. Die atomare Komposition mit `install.sql` bleibt ein späterer separater Go.
+
+Isoliertes PostgreSQL 17.12: Reader fehlt, Reader korrekt, falsche Definition, öffentliches EXECUTE, fremde Sitzung, Abbruch, Wiederholung ohne zweite Zeile, Zielkonflikt. Ein nicht komprimierbarer 262'144-Byte-Körper und ein wiederholter Körper derselben Länge wurden in derselben Sitzung gemessen. Der Toast des Zufallskörpers ist grösser. Heap und WAL-LSN wurden getrennt gelesen. Das ist keine Kapazitäts-, Recovery- oder Kostenfreigabe. Das Dispatcher-Limit 1'048'576 und der K6-02-Pin 5'801'920 bleiben.
+
+`install.sql` 87'437 Bytes, SHA-256 `bb56d22741df72ad8cbb16afafc40b28f2b4bb56fc3f1ee5539c98cb77202761`, endet mit `ROLLBACK`. `install-commit.sql` 87'474 Bytes, SHA-256 `e5b24d693c7fc8025c5684c8d4d8b0c1331f5dc65c9de4c08dec13391992c225`, endet mit `COMMIT` und ist nicht ausgeführt. `passage-contract.mjs` 22'981 Bytes, SHA-256 `95117a7242e336a533e2fd9aa079229267ab463d7bba360c46994e9d3b08ba84`.
+
+**Nächster Schritt:** Unabhängiges Exact-Head-Review durch den Technical Lead. Work-Nachtest nur nach separater Freigabe, nur lesend, ohne Originalbytes in Git oder CI. Kein Ready und kein Merge durch Cursor.
+
 ## 02.12.2026 — Hauptplan 109, Dunkel-Kontrast auf /planen
 
 Gleicher Branch `cursor/einreise-public-dark-4029`, gleicher Draft #1332, Ergänzung zu #1331. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Production-Rechte.
