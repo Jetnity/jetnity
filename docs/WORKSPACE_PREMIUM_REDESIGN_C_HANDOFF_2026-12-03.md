@@ -41,6 +41,7 @@ Node 22.23.5; Telemetrie deaktiviert. Produktdiff gegenüber `528b740b`: ausschl
 |---|---|
 | Vollständige C-Browserregression mit tatsächlichem Next-Build-CSS | 16/16 PASS, Chromium und WebKit, keine Skips |
 | Präzisierte Wiederherstellung des Gästezustands beim Schrift-Reload | Abschliessender gezielter Build-CSS-Lauf 2/2 PASS, Chromium/WebKit, keine Skips |
+| Kalender nach abschliessender Datumsstabilisierung | 2/2 PASS mit Build-CSS, Chromium/WebKit; nativer Wechsel zum nächsten Monat vor der Schriftverdopplung verhindert eine Abhängigkeit von verbleibenden Monatstagen |
 | Bestehende Organisieren-Routingregression | 3/3 PASS, einschliesslich 50 Kategorie-/Breiten-/Theme-Kombinationen |
 | Typecheck / Lint | PASS; 0 Fehler, dieselben 218 vorhandenen Warnungen; geänderter Test zusätzlich einzeln lint-geprüft |
 | Setup / Hygiene | PASS: Dead Code, Exporte, Abhängigkeiten, API-Schutz, Schema-Bezug |

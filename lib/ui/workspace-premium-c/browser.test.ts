@@ -476,6 +476,8 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           await anreise.click()
           const dialog = page.getByRole('dialog', { name: 'Wähle deinen Zeitraum' })
           await dialog.waitFor()
+          // Ein voller künftiger Monat bleibt auch am Monatsende auswählbar.
+          await dialog.getByRole('button', { name: 'Nächster Monat', exact: true }).click()
           await berechneteSchriftVerdoppeln(page, '.reise-kalender, .reise-kalender *')
           assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), true, 'Auch im Dialog kein interner horizontaler Überlauf')
           const tage = dialog.locator('.reise-monat').first().locator('button[data-datum]:not(:disabled)')
