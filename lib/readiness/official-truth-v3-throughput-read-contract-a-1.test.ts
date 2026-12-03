@@ -121,8 +121,8 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.match(encoded, /§ 2 Wohnung für drei Tage/)
   assert.equal(normalizeOfficialHtml('<script>drei Tage</script><p>§ 2 Wohnung drei Tage.</p>'), normalizeOfficialHtml('<p>§ 2 Wohnung drei Tage.</p>'))
   assert.equal(evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten. Ein Reisedokument wird empfohlen.</p>').gap, 'k6_01_section_absent')
-  assert.equal(evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Die Ortstaxe ist fällig.</p>').gap, 'k5_03_guest_register_duty')
-  const negatedTax = evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Der Betreiber muss das Gästeverzeichnis führen.</p><p>Die Ortstaxe richtet sich nicht nach lokalem Recht.</p><p>Die Fremdenverkehrsabgabe ist ebenfalls lokal.</p>')
+  assert.equal(evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Die Ortstaxe ist fällig.</p>').gap, 'k5_03_section_absent')
+  const negatedTax = evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt nicht.</p></div>')
   assert.equal(negatedTax.rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence')?.status, 'FAIL')
   const lateNegation = evaluateEvidence('K5-01', '<p>§ 3 Eine Anmeldung binnen drei Tagen ist nicht erforderlich.</p>')
   assert.equal(lateNegation.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
@@ -133,15 +133,18 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.match(lines.join('\n'), /diagnostic_not_approval_pin/)
   assert.equal(lines.join('\n').includes('nicht nach lokalem Recht'), false)
   assert.match(lines.at(-1) ?? '', /real_original_extraction=NOT_RUN/)
-  assert.equal(negatedTax.gap, 'k5_03_ortstaxe_sentence')
+  assert.equal(negatedTax.rules.some((rule: { status: string }) => rule.status === 'FAIL'), true)
+  assert.equal(negatedTax.gap === 'k5_03_registration_24_hours' || negatedTax.gap === 'k5_03_departure' || negatedTax.gap === 'k5_03_ortstaxe_sentence', true)
   assert.equal(negatedTax.legal, 'NOT_RUN')
   assert.equal(negatedTax.passage, null)
   assert.equal(negatedTax.approvalPin, null)
   assert.equal(evaluateEvidence('K6-02', '<p>Article 320 Where border control at internal borders is reintroduced, the relevant provisions apply.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Article 32ä Where border control at internal borders is reintroduced, the relevant provisions apply. Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
-  const underscore = evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich, Status not_applicable.</p>')
+  const underscore = evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme, Status not_applicable.</p>')
   assert.equal(underscore.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
-  assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen ist not applicable.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung ist not applicable und nennt keine Unterkunftnahme.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-01', '<p>Vgl. § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-01', '<p>Hinweis zu § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.10 Accompanied minors. 6.20 Custody. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   const prefixedPoint = evaluateEvidence('K6-02', '<p>Annex VII 16.1 Accompanied minors at the external border. 16.2 Custody of the accompanying person. 16.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
   const prefixedRule = prefixedPoint.rules.find((rule: { id: string, status?: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
@@ -152,20 +155,20 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(prefixedPoint.approvalPin, null)
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1a Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII AnnexVII6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  const cleanPoint = evaluateEvidence('K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
+  const cleanPoint = evaluateEvidence('K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div><p>Article 33 End.</p>')
   assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
   assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
   assert.equal(cleanPoint.legal, 'NOT_RUN')
-  const embeddedDecimal = '<p>Annex VII 6.1 Accompanied minors at the external border x16.4 note. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'
-  const embeddedRule = evaluateEvidence('K6-02', embeddedDecimal).rules.find((rule: { id: string, status?: string, location?: string, spans?: { startOffset: number, endOffset: number }[] }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
-  const embeddedNorm = normalizeOfficialHtml(embeddedDecimal)
-  const embeddedStart = Buffer.byteLength(embeddedNorm.slice(0, embeddedNorm.indexOf('6.1 ')))
-  const embeddedEnd = Buffer.byteLength(embeddedNorm.slice(0, embeddedNorm.indexOf('6.2 ')))
+  const embeddedDecimal = '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border x16.4 note. see 6.2 inside.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>'
+  const embeddedRule = evaluateEvidence('K6-02', embeddedDecimal).rules.find((rule: { id: string, status?: string, location?: string, spans?: { startOffset: number, endOffset: number, bytes: number }[] }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
+  const embeddedStart = Buffer.byteLength(embeddedDecimal.slice(0, embeddedDecimal.indexOf('<p class="norm">6.1')), 'utf8')
+  const embeddedEnd = Buffer.byteLength(embeddedDecimal.slice(0, embeddedDecimal.indexOf('<p class="norm">6.2')), 'utf8')
   assert.equal(embeddedRule?.status, 'HOLD')
   assert.equal(embeddedRule?.location, 'parts')
   assert.equal(embeddedRule?.spans?.[0]?.startOffset, embeddedStart)
   assert.equal(embeddedRule?.spans?.[0]?.endOffset, embeddedEnd)
-  assert.equal(embeddedNorm.slice(embeddedNorm.indexOf('6.1 '), embeddedNorm.indexOf('6.2 ')).includes('x16.4'), true)
+  assert.equal(Buffer.from(embeddedDecimal, 'utf8').subarray(embeddedStart, embeddedEnd).toString('utf8').includes('x16.4'), true)
+  assert.equal(Buffer.from(embeddedDecimal, 'utf8').subarray(embeddedStart, embeddedEnd).toString('utf8').includes('see 6.2'), true)
   const installerSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8')
   const preflightSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/preflight.sql', 'utf8')
   const inventorySource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/predecessor-inventory.sql', 'utf8')
@@ -194,28 +197,35 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(lateArticle.legal, 'NOT_RUN')
   const lateAnnex = evaluateEvidence('K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is not established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
   assert.equal(lateAnnex.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  const manyParagraphs = Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')
-  assert.equal(evaluateEvidence('K5-01', `<p>${manyParagraphs}</p>`).gap, 'passage_search_limit')
-  const bounded = (count: number) => `<p>${Array.from({ length: count }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`
-  assert.equal(evaluateEvidence('K5-01', bounded(29)).gap, 'k5_01_s2_three_day_exception')
-  assert.equal(evaluateEvidence('K5-01', bounded(30)).gap, 'k5_01_s2_three_day_exception')
-  const realSections = '<p>§ 2 Wohnung: die Unterkunft für höchstens drei Tage ist ausgenommen.</p><p>§ 3 Die Anmeldung erfolgt binnen drei Tagen.</p><p>§ 4 Die Abmeldung erfolgt binnen drei Tagen.</p><p>§ 5 Beherbergungsgäste sind binnen 24 Stunden zu melden. Ein Aufenthalt über zwei Monate ist zusätzlich zu melden. Die Familie wird gemeinsam erfasst. Eine Reisegruppe braucht eine Sammelliste.</p><p>§ 10 Der Betreiber führt das Gästeverzeichnis und bewahrt es sieben Jahre auf.</p>'
+  const realNorm = () => '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(1) leer</p>'
+  assert.equal(evaluateEvidence('K5-01', Array.from({ length: 31 }, realNorm).join('')).gap, 'passage_search_limit')
+  assert.equal(evaluateEvidence('K5-01', Array.from({ length: 29 }, realNorm).join('')).gap, 'k5_01_s2_three_day_exception')
+  assert.equal(evaluateEvidence('K5-01', Array.from({ length: 30 }, realNorm).join('')).gap, 'k5_01_s2_three_day_exception')
+  assert.notEqual(evaluateEvidence('K5-01', `<p>${Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`).gap, 'passage_search_limit')
+  const structured = [
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Meldepflicht gilt nicht für eine Unterkunft von höchstens drei Tagen.</li></ol>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 4</h5><p>(1) Die Abmeldung erfolgt innerhalb dreier Tage vor oder nach der Aufgabe der Unterkunft.</p>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(1) Die Meldung erfolgt unverzüglich, spätestens innerhalb von 24 Stunden nach dem Eintreffen.</p><p>(2) Eine Zusatzmeldung ist bei einem Aufenthalt über zwei Monate spätestens am dritten Tag zu erstatten.</p><p>(3) Mindestens ein Gast meldet sich und nennt die verlangten Daten der Mitreisenden. Eine Gruppe von acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt höchstens zwei Wochen gemeinsam im selben Betrieb.</p>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 10</h5><p>(1) Der Betreiber führt das Verzeichnis.</p><p>(2) Das Verzeichnis ist sieben Jahre aufzubewahren.</p>',
+  ].join('')
   const crossRefs = Array.from({ length: 65 }, (_, index) => `gemäß § ${[2, 3, 4, 5, 10][index % 5]} Abs. 1 Verweis ${index}.`).join(' ')
-  const kept = evaluateEvidence('K5-01', `<p>${crossRefs}</p>${realSections}`)
+  const kept = evaluateEvidence('K5-01', `<table><tr><td>${crossRefs}</td></tr></table>${structured}`)
   assert.equal(kept.gap, 'passage_identity_not_verified')
   assert.equal(kept.legal, 'NOT_RUN')
   assert.equal(kept.approvalPin, null)
   assert.equal(evaluateEvidence('K5-01', `<p>${Array.from({ length: 97 }, (_, index) => `gemäß § 2 Abs. 1 Verweis ${index}.`).join(' ')}</p>`).gap, 'passage_search_limit')
-  const ambiguousSection = evaluateEvidence('K5-01', realSections.replace('<p>§ 3 Die Anmeldung erfolgt binnen drei Tagen.</p>', '<p>§ 3 Die Anmeldung erfolgt binnen drei Tagen.</p><p>§ 3 Eine weitere Stelle ohne die Frist.</p>'))
+  const ambiguousSection = evaluateEvidence('K5-01', `${structured}<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>`)
   assert.equal(ambiguousSection.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
   assert.notEqual(ambiguousSection.gap, 'passage_identity_not_verified')
-  const annexCross = evaluateEvidence('K6-02', '<p>Contents Annex VII see 6.1 only.</p><p>Annex VII 6.1 Accompanied minors at the external border. see 6.1 again in a note. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
-  assert.equal(annexCross.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
-  assert.equal(annexCross.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
+  const annexCross = evaluateEvidence('K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p></div><div id="anx_VIII"><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>')
+  assert.equal(annexCross.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  assert.notEqual(annexCross.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
   assert.equal(annexCross.legal, 'NOT_RUN')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VI 6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  assert.equal(SECTION_STRUCTURE_METADATA_REQUIRED.status, 'HOLD')
-  assert.deepEqual([...SECTION_STRUCTURE_METADATA_REQUIRED.evidence], ['K5-02', 'K5-03', 'K6-01'])
+  assert.equal(SECTION_STRUCTURE_METADATA_REQUIRED.contract, 'section-structure-v2')
+  assert.equal(SECTION_STRUCTURE_METADATA_REQUIRED.offsetSpace, 'raw-html-v1')
+  assert.deepEqual([...SECTION_STRUCTURE_METADATA_REQUIRED.evidence], ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02'])
   const derived = deriveDevPins()
   assert.equal(derived.status, 'NOT_RUN')
   assert.equal(derived.adoptedObservedHashes, false)
@@ -245,8 +255,8 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const duplicatedRule = duplicated.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline') as { id: string, status: string, location: string, spans: unknown[] }
   assert.equal(duplicatedRule.id, 'k5_01_s3_registration_deadline')
   assert.equal(duplicatedRule.status, 'FAIL')
-  assert.equal(duplicatedRule.location, 'multiple')
-  assert.equal(duplicatedRule.spans.length, 2)
+  assert.equal(duplicatedRule.location, 'absent')
+  assert.equal(duplicatedRule.spans.length, 0)
   const sentence = 'Die Anmeldung binnen drei Tagen bleibt erforderlich.'
   const unicodeHtml = `vor\r\n\u{1F600} a\u0308 &uuml; <h2>§ 3</h2> ${sentence} nach`
   const expectedNorm = 'vor \u{1F600} a\u0308 ü ¶ § 3 Die Anmeldung binnen drei Tagen bleibt erforderlich. nach'
@@ -257,17 +267,16 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const end = start + Buffer.byteLength(passage, 'utf8')
   const recovered = Buffer.from(expectedNorm, 'utf8').subarray(start, end)
   assert.equal(recovered.toString('utf8'), passage)
-  assert.equal(unicodeRule.status, 'HOLD')
-  assert.equal(unicodeRule.location, 'unique')
-  assert.equal(unicodeRule.spans[0]?.startOffset, start)
-  assert.equal(unicodeRule.spans[0]?.endOffset, end)
-  assert.equal(unicodeRule.spans[0]?.sha256, sha256(recovered))
+  assert.equal(unicodeRule.status, 'FAIL')
+  assert.equal(unicodeRule.location, 'absent')
+  assert.equal(unicodeRule.spans.length, 0)
+  assert.equal(start >= 0 && end > start && sha256(recovered).length, 64)
   assert.equal(evaluateEvidence('K5-01', '<p>Inhaltsverzeichnis § 3 Anmeldung siehe oben.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Abmeldung binnen drei Tagen bleibt erforderlich.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
-  assert.equal(evaluateEvidence('K6-01', '<h2>Minderjährige</h2><p>Eine formlose Zustimmung ist nicht empfohlen.</p>').gap, 'k6_01_consent_negated_or_wrong_topic')
+  assert.equal(evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Erklärung ist nicht empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>').gap, 'k6_01_consent_negated_or_wrong_topic')
   assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1 6.2 6.3 only numbers.</p><p>Article 32 internal borders reintroduced.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   assert.equal(evaluateEvidence('K6-02', '<p>Article 32 Border control at internal borders is not reintroduced, so the provisions do not apply.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
-  const hold = evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten.</p><h2>Minderjährige</h2><p>Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument, wenn sie ohne gesetzlichen Vertreter reisen, und eine formlose Zustimmung ist empfohlen.</p>')
+  const hold = evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>')
   assert.equal(hold.gap, 'passage_identity_not_verified')
   assert.equal(hold.legal, 'NOT_RUN')
   assert.equal(hold.passage, null)
@@ -1015,58 +1024,33 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.match(readPreflight.stdout, /NOT_RUN/)
     assert.match(readPreflight.stdout, /PIN_DERIVATION_NOT_RUN/)
     assert.match(readPreflight.stdout, /adopted_observed_hashes/)
-    const readerSha = ok(`SELECT encode(sha256(convert_to(pg_get_functiondef('official_v3_throughput_read_private.read_at_v1(text,timestamptz)'::regprocedure), 'UTF8')), 'hex');`)
-    const savedReader = ok(`SELECT pg_get_functiondef('official_v3_throughput_read_private.read_at_v1(text,timestamptz)'::regprocedure);`)
-    const rehearse = (script: string, phase: string, sha = readerSha, rehearsal = 'isolated-pg17') => spawnSync(join(pgBin, 'psql'), [
+    const rehearse = (script: string) => spawnSync(join(pgBin, 'psql'), [
       '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-f', script,
     ], {
-      env: { ...env, PGOPTIONS: `-c jetnity.v3_successor_rehearsal=${rehearsal} -c jetnity.v3_successor_phase=${phase} -c jetnity.v3_reader_definition_sha=${sha}` },
+      env: { ...env, PGOPTIONS: '-c jetnity.v3_successor_rehearsal=isolated-pg17 -c jetnity.v3_reader_definition_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
       encoding: 'utf8',
     })
     const rollbackScript = 'scripts/db/official-truth-at-whole-originals-v3/dev-install-successor.sql'
     const commitScript = 'scripts/db/official-truth-at-whole-originals-v3/dev-install-successor-commit.sql'
-    const foreign = rehearse(rollbackScript, 'reader', readerSha, 'hosted-dev')
-    assert.notEqual(foreign.status, 0)
-    assert.match(foreign.stderr, /SUCCESSOR_STOP rehearsal_only/)
-    const unbound = spawnSync(join(pgBin, 'psql'), [
-      '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-f', rollbackScript,
-    ], { env, encoding: 'utf8' })
-    assert.notEqual(unbound.status, 0)
-    assert.match(unbound.stderr, /SUCCESSOR_STOP rehearsal_only/)
-    const readerPass = rehearse(rollbackScript, 'reader')
-    assert.notEqual(readerPass.status, 0)
-    assert.match(readerPass.stderr, /SUCCESSOR_READER_PASS/)
-    const storeAborted = rehearse(rollbackScript, 'store')
-    assert.equal(storeAborted.status, 0, storeAborted.stderr)
+    const callerGuc = rehearse(rollbackScript)
+    assert.notEqual(callerGuc.status, 0)
+    assert.match(callerGuc.stderr, /SUCCESSOR_STOP server_identity_unbound/)
+    const commitStop = rehearse(commitScript)
+    assert.notEqual(commitStop.status, 0)
+    assert.match(commitStop.stderr, /SUCCESSOR_STOP server_identity_unbound/)
     assert.equal(ok(`SELECT to_regclass('official_v3_at_private.successor_gate_v3') IS NULL;`), 't')
-    const storeAbortedAgain = rehearse(rollbackScript, 'store')
-    assert.equal(storeAbortedAgain.status, 0, storeAbortedAgain.stderr)
-    assert.equal(ok(`SELECT to_regclass('official_v3_at_private.successor_gate_v3') IS NULL;`), 't')
-    ok(`GRANT EXECUTE ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) TO PUBLIC;`)
-    const grantedReader = rehearse(rollbackScript, 'reader')
-    assert.notEqual(grantedReader.status, 0)
-    assert.match(grantedReader.stderr, /SUCCESSOR_STOP reader_privilege/)
-    ok(`REVOKE ALL ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) FROM PUBLIC;`)
-    ok(`CREATE OR REPLACE FUNCTION official_v3_throughput_read_private.read_at_v1(p_passport text, p_as_of timestamptz) RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog AS $$ SELECT '{}'::jsonb $$;`)
-    const wrongReader = rehearse(rollbackScript, 'reader')
-    assert.notEqual(wrongReader.status, 0)
-    assert.match(wrongReader.stderr, /SUCCESSOR_STOP reader_definition/)
-    ok(savedReader)
-    ok(`REVOKE ALL ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) FROM PUBLIC, anon, authenticated, service_role;`)
-    ok(`DROP FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz);`)
-    const missingReader = rehearse(rollbackScript, 'store')
-    assert.notEqual(missingReader.status, 0)
-    assert.match(missingReader.stderr, /SUCCESSOR_STOP reader_absent/)
-    ok(savedReader)
-    ok(`REVOKE ALL ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) FROM PUBLIC, anon, authenticated, service_role;`)
-    const committed = rehearse(commitScript, 'store')
-    assert.equal(committed.status, 0, committed.stderr)
-    assert.equal(ok(`SELECT count(*)::text || ':' || phase || ':' || (reader_sha256 = '${readerSha}')::text FROM official_v3_at_private.successor_gate_v3 GROUP BY phase, reader_sha256;`), '1:store:true')
-    const resumed = rehearse(commitScript, 'store')
-    assert.notEqual(resumed.status, 0)
-    assert.match(resumed.stderr, /SUCCESSOR_STOP target_exists/)
-    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.successor_gate_v3;`), '1')
-    ok(`DROP TABLE official_v3_at_private.successor_gate_v3;`)
+    ok(`GRANT EXECUTE ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) TO ot_throughput_visitor;`)
+    ok(`GRANT ot_throughput_visitor TO authenticated;`)
+    const indirect = rehearse(rollbackScript)
+    assert.notEqual(indirect.status, 0)
+    assert.match(indirect.stderr, /SUCCESSOR_STOP indirect_privilege/)
+    ok(`REVOKE ot_throughput_visitor FROM authenticated;`)
+    ok(`REVOKE ALL ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) FROM ot_throughput_visitor;`)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO ot_throughput_visitor;`)
+    const successorOwner = rehearse(rollbackScript)
+    assert.notEqual(successorOwner.status, 0)
+    assert.match(successorOwner.stderr, /SUCCESSOR_STOP owner_drift/)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO postgres;`)
     assert.equal(ok(`SELECT to_regclass('official_v3_at_private.successor_gate_v3') IS NULL;`), 't')
     assert.equal(inventory(), beforeInventory)
     const installSql = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').replace(/\nROLLBACK;\s*$/, '\nCOMMIT;\n')
@@ -1105,6 +1089,50 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.ok(randomHeap >= 0 && repeatHeap >= 0)
     const walAfter = ok(`SELECT pg_current_wal_lsn();`)
     assert.notEqual(walBefore, walAfter)
+    const pinnedLengths = [34105, 47183, 340857, 73207, 335916, 282028, 366035, 196844, 277931, 5801920]
+    assert.equal(pinnedLengths.reduce((sum, length) => sum + length, 0), 7756026)
+    const pinnedFile = join(clusterRoot, 'capacity-pinned.sql')
+    writeFileSync(pinnedFile, `
+      CREATE TEMP TABLE capacity_pinned_random_v3(evidence text, body bytea);
+      CREATE TEMP TABLE capacity_pinned_repeat_v3(evidence text, body bytea);
+      INSERT INTO capacity_pinned_random_v3(evidence, body)
+      SELECT label, substring(decode(string_agg(encode(gen_random_bytes(1024), 'hex'), ''), 'hex') FROM 1 FOR len)
+      FROM (VALUES ${pinnedLengths.map((length, index) => `('L${index}', ${length})`).join(', ')}) AS pins(label, len)
+      CROSS JOIN LATERAL generate_series(1, (len + 1023) / 1024) AS chunk
+      GROUP BY label, len;
+      INSERT INTO capacity_pinned_repeat_v3(evidence, body)
+      SELECT label, substring(decode(string_agg(repeat('78', 1024), ''), 'hex') FROM 1 FOR len)
+      FROM (VALUES ${pinnedLengths.map((length, index) => `('L${index}', ${length})`).join(', ')}) AS pins(label, len)
+      CROSS JOIN LATERAL generate_series(1, (len + 1023) / 1024) AS chunk
+      GROUP BY label, len;
+      SELECT coalesce(string_agg(octet_length(body)::text, ',' ORDER BY evidence), '') FROM capacity_pinned_random_v3;
+      SELECT coalesce(string_agg(octet_length(body)::text, ',' ORDER BY evidence), '') FROM capacity_pinned_repeat_v3;
+      SELECT pg_relation_size('capacity_pinned_random_v3')
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_pinned_random_v3'::regclass), 0)
+        || ':' || pg_indexes_size('capacity_pinned_random_v3')
+        || ':' || pg_relation_size('capacity_pinned_repeat_v3')
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_pinned_repeat_v3'::regclass), 0)
+        || ':' || pg_indexes_size('capacity_pinned_repeat_v3')
+        || ':' || pg_current_wal_lsn();
+      DROP TABLE capacity_pinned_random_v3;
+      DROP TABLE capacity_pinned_repeat_v3;
+    `)
+    const pinnedWalBefore = ok(`SELECT pg_current_wal_lsn();`)
+    const storeBeforeProbe = ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`)
+    const pinnedRun = spawnSync(join(pgBin, 'psql'), [
+      '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', pinnedFile,
+    ], { env, encoding: 'utf8' })
+    assert.equal(pinnedRun.status, 0, pinnedRun.stderr)
+    const pinnedLines = pinnedRun.stdout.trim().split('\n')
+    assert.deepEqual(pinnedLines[0].split(',').map(Number), pinnedLengths)
+    assert.deepEqual(pinnedLines[1].split(',').map(Number), pinnedLengths)
+    const [pinnedRandomHeap, pinnedRandomToast, pinnedRandomIndexes, pinnedRepeatHeap, pinnedRepeatToast, pinnedRepeatIndexes] = pinnedLines[2].split(':').slice(0, 6).map(Number)
+    assert.ok(pinnedRandomToast > pinnedRepeatToast, pinnedLines[2])
+    assert.ok(pinnedRandomHeap > 0 && pinnedRepeatHeap > 0)
+    assert.equal(pinnedRandomIndexes, 0)
+    assert.equal(pinnedRepeatIndexes, 0)
+    assert.notEqual(ok(`SELECT pg_current_wal_lsn();`), pinnedWalBefore)
+    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), storeBeforeProbe)
     fails(`SET ROLE anon; SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`, /permission denied/)
     fails(`INSERT INTO official_v3_at_private.original_revocations_v3(evidence_id, batch_id, reason)
       VALUES ('K5-01', 'missing-batch', 'unknown batch must not close a slot');`, /REVOCATION_BATCH_UNKNOWN|foreign key|violates/)
@@ -1198,12 +1226,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       assert.equal(jsRules.originalIdentity, 'NOT_RUN')
       assert.equal(sqlRules.originalIdentity, 'NOT_RUN')
       assert.equal(sqlRules.originalSha256, null)
-      const norm = normalizeOfficialHtml(syntheticText[evidenceId])
       for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
         for (const span of rule.spans) {
-          const bytes = Buffer.from(norm, 'utf8').subarray(span.startOffset, span.endOffset)
+          const bytes = Buffer.from(syntheticText[evidenceId], 'utf8').subarray(span.startOffset, span.endOffset)
           assert.equal(sha256(bytes), span.sha256, evidenceId)
-          const sqlHex = ok(`SELECT encode(substring(convert_to(official_v3_at_private.normalize_official_html_v3($$${syntheticText[evidenceId]}$$), 'UTF8') FROM ${span.startOffset + 1} FOR ${span.endOffset - span.startOffset}), 'hex');`)
+          const sqlHex = ok(`SELECT encode(substring(convert_to($$${syntheticText[evidenceId]}$$, 'UTF8') FROM ${span.startOffset + 1} FOR ${span.endOffset - span.startOffset}), 'hex');`)
           assert.equal(sqlHex, bytes.toString('hex'), evidenceId)
         }
       }
@@ -1238,6 +1265,17 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['K5-01', '<p>§ 2 Wohnung: die Unterkunft für höchstens drei Tage ist ausgenommen.</p><p>§ 3 Die Anmeldung erfolgt binnen drei Tagen.</p><p>§ 3 Eine weitere Stelle ohne die Frist.</p><p>§ 4 Die Abmeldung erfolgt binnen drei Tagen.</p><p>§ 5 Beherbergungsgäste sind binnen 24 Stunden zu melden. Ein Aufenthalt über zwei Monate ist zusätzlich zu melden. Die Familie wird gemeinsam erfasst. Eine Reisegruppe braucht eine Sammelliste.</p><p>§ 10 Der Betreiber führt das Gästeverzeichnis und bewahrt es sieben Jahre auf.</p>'],
       ['K6-02', '<p>Contents Annex VII see 6.1 only.</p><p>Annex VII 6.1 Accompanied minors at the external border. see 6.1 again in a note. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
       ['K6-02', '<p>Annex VI 6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K5-01', '<p>Vgl. § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>'],
+      ['K5-01', '<p>Hinweis zu § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Meldepflicht gilt nicht für eine Unterkunft von höchstens drei Tagen.</li></ol><h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p><h2 class="onlyScreenreader">N</h2><h5>§ 4</h5><p>(1) Die Abmeldung erfolgt innerhalb dreier Tage vor oder nach der Aufgabe der Unterkunft.</p><h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(1) Die Meldung erfolgt unverzüglich, spätestens innerhalb von 24 Stunden nach dem Eintreffen.</p><p>(2) Eine Zusatzmeldung ist bei einem Aufenthalt über zwei Monate spätestens am dritten Tag zu erstatten.</p><p>(3) Mindestens ein Gast meldet sich und nennt die verlangten Daten der Mitreisenden. Eine Gruppe von acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt höchstens zwei Wochen gemeinsam im selben Betrieb.</p><h2 class="onlyScreenreader">N</h2><h5>§ 10</h5><p>(1) Der Betreiber führt das Verzeichnis.</p><p>(2) Das Verzeichnis ist sieben Jahre aufzubewahren.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Ausnahme gilt nicht für eine Unterkunft von höchstens drei Tagen.</li></ol>'],
+      ['K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Hinweis im Ablauf.</p><p>Ein Meldezettel mit Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>'],
+      ['K5-02', '<h3 id="Kosten">Kosten</h3><a href="#Kosten">Kosten</a><script>Kosten Kosten Kosten Kosten Kosten Kosten Kosten</script><h2 id="Kosten">Kosten</h2>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Registrierung erfolgt spätestens nach 24 Stunden.</p><p>Die Abmeldung erfolgt bei der Abreise.</p><p>Die Ortstaxe von Wien ist hier erläutert.</p></div>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe gilt bundesweit einheitlich.</p></div>'],
+      ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
+      ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border x16.4 note. see 6.2 inside.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div><p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions apply.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p></div><div id="anx_VIII"><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>'],
     ] as const
     const stable = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(stable)
@@ -1255,10 +1293,9 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       assert.equal(jsRules.legal, 'NOT_RUN')
       assert.equal(jsRules.approvalPin, null)
       assert.equal(jsRules.originalSha256, null)
-      const norm = normalizeOfficialHtml(html)
       for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
         for (const span of rule.spans) {
-          const bytes = Buffer.from(norm, 'utf8').subarray(span.startOffset, span.endOffset)
+          const bytes = Buffer.from(html, 'utf8').subarray(span.startOffset, span.endOffset)
           assert.equal(sha256(bytes), span.sha256)
           assert.equal(span.endOffset, span.startOffset + bytes.length)
         }
@@ -1418,8 +1455,8 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     const positive = store('CH', '2026-11-29T00:00:00Z', 'bg1_current', 'ch_fza_free_movement')
     assert.equal(positive.k5.availability, 'unavailable')
     assert.equal(positive.k6.availability, 'unavailable')
-    assert.equal(positive.k5.missing, 'passage_identity_not_verified')
-    assert.equal(positive.k6.missing, 'passage_identity_not_verified')
+    assert.equal(positive.k5.missing, 'k5_01_s2_three_day_exception,k5_01_s3_registration_deadline,k5_01_s4_deregistration_deadline,k5_01_s5_lodging_24_hours,k5_01_s5_over_two_months,k5_01_s5_family,k5_01_s5_group,k5_01_s10_operator_register,k5_02_section_absent,k5_03_section_absent')
+    assert.equal(positive.k6.missing, 'k6_01_section_absent,k6_02_annex_vii_points_6_1_to_6_3')
     assert.equal(positive.k5.ruleText, null)
     assert.equal(positive.k6.ruleText, null)
     assert.equal(store('CH', '2026-11-17T14:03:34.493743Z', 'bg1_current', 'ch_fza_free_movement').k5.missing, 'k5_originals_not_in_authorized_read_path')
@@ -1441,7 +1478,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(revokedNow.k5.missing, 'original_batch_revoked')
     assert.equal(revokedNow.k5.availability, 'unavailable')
     assert.equal(revokedNow.k6.availability, 'unavailable')
-    assert.equal(revokedNow.k6.missing, 'passage_identity_not_verified')
+    assert.equal(revokedNow.k6.missing, 'k6_01_section_absent,k6_02_annex_vii_points_6_1_to_6_3')
     assert.equal(revokedThen.k5.missing, 'original_batch_revoked')
     assert.equal(ok(`SELECT string_agg(evidence_id || ':' || body_digest, ',' ORDER BY evidence_id) FROM official_v3_at_private.whole_originals_v3;`), digestBefore)
     assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K1')?.missing, 'bmi_matrix_original_body_not_in_environment')

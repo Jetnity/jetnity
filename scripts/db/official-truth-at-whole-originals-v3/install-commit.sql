@@ -1022,6 +1022,7 @@ BEGIN
     'sectionId', p_section,
     'contractVersion', 1,
     'coordinateUnit', 'utf8-byte',
+    'offsetSpace', 'raw-html-v1',
     'offsetBase', 0,
     'end', 'exclusive',
     'location', location,
@@ -1101,6 +1102,610 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $protect$
 $protect$;
 REVOKE ALL ON FUNCTION official_v3_at_private.predecessor_protection_digest_v3() FROM PUBLIC, anon, authenticated, service_role;
 
+CREATE FUNCTION official_v3_at_private.structural_rule_v3(p_id text, p_status text, p_section text, p_spans jsonb, p_kind text)
+RETURNS jsonb
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $rule$
+DECLARE
+  kept jsonb := coalesce(p_spans, '[]'::jsonb);
+  status text := 'FAIL';
+  location text := 'absent';
+  used jsonb := '[]'::jsonb;
+  misordered boolean := false;
+  i integer;
+  canon text;
+BEGIN
+  IF p_kind = 'none' OR jsonb_array_length(kept) = 0 THEN
+    location := 'absent';
+  ELSE
+    FOR i IN 1..jsonb_array_length(kept) - 1 LOOP
+      IF (kept->i->>'startOffset')::integer < (kept->(i - 1)->>'endOffset')::integer THEN
+        misordered := true;
+      END IF;
+    END LOOP;
+    IF misordered THEN
+      location := 'overlapping_order';
+    ELSIF p_kind = 'single' AND jsonb_array_length(kept) = 1 THEN
+      location := 'unique';
+      status := CASE WHEN p_status = 'HOLD' THEN 'HOLD' ELSE 'FAIL' END;
+      used := kept;
+    ELSIF p_kind = 'single' THEN
+      location := 'multiple';
+      used := kept;
+    ELSIF p_kind = 'parts' THEN
+      location := 'parts';
+      status := CASE WHEN p_status = 'HOLD' THEN 'HOLD' ELSE 'FAIL' END;
+      used := kept;
+    ELSE
+      location := 'ambiguous_span';
+    END IF;
+  END IF;
+  canon := concat_ws(E'\n', 'passage-diagnostic-v1', p_id, status, coalesce(p_section, '-'), location,
+    CASE WHEN jsonb_array_length(used) = 0 THEN NULL ELSE (
+      SELECT string_agg((item->>'startOffset') || ' ' || (item->>'endOffset') || ' ' || (item->>'sha256'), E'\n' ORDER BY ord)
+      FROM jsonb_array_elements(used) WITH ORDINALITY AS listed(item, ord)
+    ) END);
+  RETURN jsonb_build_object(
+    'id', p_id,
+    'status', status,
+    'sectionId', p_section,
+    'contractVersion', 1,
+    'coordinateUnit', 'utf8-byte',
+    'offsetSpace', 'raw-html-v1',
+    'offsetBase', 0,
+    'end', 'exclusive',
+    'location', location,
+    'spans', used,
+    'diagnosticRole', CASE WHEN jsonb_array_length(used) = 0 THEN 'NOT_RUN' ELSE 'diagnostic_not_approval_pin' END,
+    'diagnosticSha256', CASE WHEN jsonb_array_length(used) = 0 THEN NULL ELSE encode(pg_catalog.sha256(convert_to(canon, 'UTF8')), 'hex') END,
+    'diagnosticBytes', CASE WHEN jsonb_array_length(used) = 0 THEN NULL ELSE (SELECT coalesce(sum((item->>'bytes')::integer), 0) FROM jsonb_array_elements(used) AS item) END,
+    'approvalPin', NULL
+  );
+END
+$rule$;
+REVOKE ALL ON FUNCTION official_v3_at_private.structural_rule_v3(text, text, text, jsonb, text) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.structural_rules_v3(
+  html text, evidence text, names text[], ids text[], classes text[],
+  starts integer[], opens integer[], inners integer[], ends integer[], parents integer[]
+) RETURNS jsonb
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $logic$
+DECLARE
+  total integer := coalesce(array_length(names, 1), 0);
+  i integer;
+  j integer;
+  parent_at integer;
+  blocked boolean;
+  rules jsonb := '[]'::jsonb;
+  raw_count integer := 0;
+  real_count integer := 0;
+  num integer;
+  sec_start integer;
+  sec_end integer;
+  body text;
+  rel integer;
+  region text;
+  item text;
+  span jsonb;
+  spans jsonb;
+  norm text;
+  sentence text;
+  article_at integer;
+  blocked_ids integer[] := ARRAY[]::integer[];
+  sections jsonb := '[]'::jsonb;
+  heading_at integer;
+  byte_start integer;
+  byte_end integer;
+  visible text;
+  scan integer;
+  accepted integer;
+  affirmed integer;
+  negated_count integer;
+  div_at integer;
+BEGIN
+  blocked_ids := ARRAY[]::integer[];
+  FOR i IN 1..total LOOP
+    blocked := false;
+    parent_at := parents[i];
+    scan := 0;
+    WHILE parent_at IS NOT NULL AND scan < 64 LOOP
+      IF names[parent_at] IN ('table', 'script', 'style', 'nav', 'title') THEN
+        blocked := true;
+        EXIT;
+      END IF;
+      parent_at := parents[parent_at];
+      scan := scan + 1;
+    END LOOP;
+    IF blocked THEN
+      blocked_ids := blocked_ids || i;
+    END IF;
+  END LOOP;
+
+  IF evidence = 'K5-01' THEN
+    SELECT count(*) INTO raw_count FROM regexp_matches(html, '§\s*\d+', 'g');
+    IF raw_count > 96 THEN
+      RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+    END IF;
+    sections := '[]'::jsonb;
+    FOR i IN 1..total LOOP
+      IF names[i] <> 'h2' OR classes[i] !~ '(^|\s)onlyscreenreader($|\s)' OR i = ANY(blocked_ids) THEN
+        CONTINUE;
+      END IF;
+      heading_at := NULL;
+      FOR j IN i + 1..total LOOP
+        EXIT WHEN names[j] = 'h2';
+        IF names[j] = 'h5' AND NOT j = ANY(blocked_ids) THEN
+          heading_at := j;
+          EXIT;
+        END IF;
+      END LOOP;
+      IF heading_at IS NULL OR opens[heading_at] IS NULL OR inners[heading_at] IS NULL OR inners[heading_at] <= opens[heading_at] THEN
+        CONTINUE;
+      END IF;
+      visible := btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR inners[heading_at] - opens[heading_at]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+      IF visible !~ '§\s*(10|2|3|4|5)(?!\d)' THEN
+        CONTINUE;
+      END IF;
+      num := substring(visible FROM '§\s*(10|2|3|4|5)(?!\d)')::integer;
+      sec_end := octet_length(convert_to(html, 'UTF8'));
+      FOR j IN i + 1..total LOOP
+        IF names[j] = 'h2' AND classes[j] ~ '(^|\s)onlyscreenreader($|\s)' AND NOT j = ANY(blocked_ids) THEN
+          sec_end := starts[j];
+          EXIT;
+        END IF;
+      END LOOP;
+      sections := sections || jsonb_build_array(jsonb_build_object('number', num, 'start', starts[i], 'end', sec_end));
+      IF jsonb_array_length(sections) > 30 THEN
+        RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+      END IF;
+    END LOOP;
+    rules := '[]'::jsonb;
+    FOREACH num IN ARRAY ARRAY[2, 3, 4, 5, 10] LOOP
+      sec_start := NULL;
+      SELECT count(*) INTO accepted FROM jsonb_array_elements(sections) AS section_row WHERE (section_row->>'number')::integer = num;
+      IF accepted = 1 THEN
+        SELECT (section_row->>'start')::integer, (section_row->>'end')::integer INTO sec_start, sec_end
+        FROM jsonb_array_elements(sections) AS section_row WHERE (section_row->>'number')::integer = num;
+        region := convert_from(substring(convert_to(html, 'UTF8') FROM sec_start + 1 FOR sec_end - sec_start), 'UTF8');
+      END IF;
+      IF num = 2 THEN
+        span := NULL;
+        IF sec_start IS NOT NULL AND position('(2)' IN region) > 0 THEN
+          rel := position('(2)' IN region);
+          body := substring(region FROM rel + 3);
+          scan := regexp_instr(body, '\([123]\)');
+          body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR 3 + scan - 1) END;
+          item := (regexp_match(body, '(?is)<li[^>]*>.*?</li>'))[1];
+          IF item IS NOT NULL THEN
+            visible := lower(btrim(regexp_replace(regexp_replace(item, '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
+            IF position('meldepflicht' IN visible) > 0 AND position('unterkunft' IN visible) > 0 AND position('höchstens' IN visible) > 0
+               AND visible ~ 'drei tage' AND position('nicht' IN visible) > 0 AND position('keine meldung' IN visible) = 0
+               AND NOT (position('ausnahme' IN visible) > 0 AND official_v3_at_private.sentence_negated_v3(substring(visible FROM position('ausnahme' IN visible)))) THEN
+              rel := position(item IN region);
+              byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
+              byte_end := byte_start + octet_length(convert_to(item, 'UTF8'));
+              span := jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex'));
+            END IF;
+          END IF;
+        END IF;
+        rules := rules || jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_01_s2_three_day_exception', CASE WHEN span IS NULL THEN 'FAIL' ELSE 'HOLD' END, '§ 2', CASE WHEN span IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(span) END, CASE WHEN span IS NULL THEN 'none' ELSE 'single' END));
+      ELSIF num = 3 THEN
+        span := NULL;
+        IF sec_start IS NOT NULL AND position('(1)' IN region) > 0 THEN
+          rel := position('(1)' IN region);
+          body := substring(region FROM rel + 3);
+          scan := regexp_instr(body, '\([123]\)');
+          body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR 3 + scan - 1) END;
+          visible := lower(body);
+          IF visible ~ 'drei(er)? tage' AND position('unterkunftnahme' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
+            byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
+            byte_end := byte_start + octet_length(convert_to(body, 'UTF8'));
+            span := jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex'));
+          END IF;
+        END IF;
+        rules := rules || jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_01_s3_registration_deadline', CASE WHEN span IS NULL THEN 'FAIL' ELSE 'HOLD' END, '§ 3', CASE WHEN span IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(span) END, CASE WHEN span IS NULL THEN 'none' ELSE 'single' END));
+      ELSIF num = 4 THEN
+        span := NULL;
+        IF sec_start IS NOT NULL AND position('(1)' IN region) > 0 THEN
+          rel := position('(1)' IN region);
+          body := substring(region FROM rel + 3);
+          scan := regexp_instr(body, '\([123]\)');
+          body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR 3 + scan - 1) END;
+          visible := lower(body);
+          IF visible ~ 'drei(er)? tage' AND position('vor' IN visible) > 0 AND position('nach' IN visible) > 0 AND position('aufgabe' IN visible) > 0 AND position('unterkunft' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
+            byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
+            byte_end := byte_start + octet_length(convert_to(body, 'UTF8'));
+            span := jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex'));
+          END IF;
+        END IF;
+        rules := rules || jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_01_s4_deregistration_deadline', CASE WHEN span IS NULL THEN 'FAIL' ELSE 'HOLD' END, '§ 4', CASE WHEN span IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(span) END, CASE WHEN span IS NULL THEN 'none' ELSE 'single' END));
+      ELSIF num = 5 THEN
+        spans := '[]'::jsonb;
+        IF sec_start IS NOT NULL THEN
+          FOREACH item IN ARRAY ARRAY['(1)', '(2)', '(3)'] LOOP
+            rel := position(item IN region);
+            IF rel > 0 THEN
+              body := substring(region FROM rel + char_length(item));
+              scan := regexp_instr(body, '\([123]\)');
+              body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR char_length(item) + scan - 1) END;
+              byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
+              byte_end := byte_start + octet_length(convert_to(body, 'UTF8'));
+              spans := spans || jsonb_build_array(jsonb_build_object('marker', item, 'text', lower(body), 'startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex')));
+            END IF;
+          END LOOP;
+        END IF;
+        visible := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(1)' LIMIT 1), '');
+        body := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(2)' LIMIT 1), '');
+        item := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)' LIMIT 1), '');
+        rules := rules || jsonb_build_array(
+          official_v3_at_private.structural_rule_v3('k5_01_s5_lodging_24_hours', CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(1)')) ELSE '[]'::jsonb END, CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'single' ELSE 'none' END),
+          official_v3_at_private.structural_rule_v3('k5_01_s5_over_two_months', CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(2)')) ELSE '[]'::jsonb END, CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'single' ELSE 'none' END),
+          official_v3_at_private.structural_rule_v3('k5_01_s5_family', CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'single' ELSE 'none' END),
+          official_v3_at_private.structural_rule_v3('k5_01_s5_group', CASE WHEN position('acht' IN item) > 0 AND position('reiseleiter' IN item) > 0 AND position('sammelliste' IN item) > 0 AND position('bestätigung' IN item) > 0 AND position('zwei wochen' IN item) > 0 AND position('selben betrieb' IN item) > 0 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('acht' IN item) > 0 AND position('reiseleiter' IN item) > 0 AND position('sammelliste' IN item) > 0 AND position('bestätigung' IN item) > 0 AND position('zwei wochen' IN item) > 0 AND position('selben betrieb' IN item) > 0 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN position('acht' IN item) > 0 AND position('reiseleiter' IN item) > 0 AND position('sammelliste' IN item) > 0 AND position('bestätigung' IN item) > 0 AND position('zwei wochen' IN item) > 0 AND position('selben betrieb' IN item) > 0 THEN 'single' ELSE 'none' END)
+        );
+      ELSE
+        spans := '[]'::jsonb;
+        IF sec_start IS NOT NULL THEN
+          FOREACH item IN ARRAY ARRAY['(1)', '(2)'] LOOP
+            rel := position(item IN region);
+            body := NULL;
+            IF rel > 0 THEN
+              body := substring(region FROM rel + char_length(item));
+              scan := regexp_instr(body, '\([123]\)');
+              body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR char_length(item) + scan - 1) END;
+            END IF;
+            visible := lower(coalesce(body, ''));
+            blocked := CASE item
+              WHEN '(1)' THEN position('verzeichnis' IN visible) > 0 AND visible ~ 'führt|führen' AND NOT official_v3_at_private.sentence_negated_v3(visible)
+              ELSE position('sieben jahre' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible)
+            END;
+            IF blocked AND body IS NOT NULL THEN
+              byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
+              byte_end := byte_start + octet_length(convert_to(body, 'UTF8'));
+              spans := spans || jsonb_build_array(jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex')));
+            END IF;
+          END LOOP;
+        END IF;
+        rules := rules || jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_01_s10_operator_register', CASE WHEN jsonb_array_length(spans) = 2 THEN 'HOLD' ELSE 'FAIL' END, '§ 10', CASE WHEN jsonb_array_length(spans) = 2 THEN spans ELSE '[]'::jsonb END, CASE WHEN jsonb_array_length(spans) = 2 THEN 'parts' ELSE 'none' END));
+      END IF;
+    END LOOP;
+    RETURN rules;
+  END IF;
+
+  IF evidence = 'K5-02' THEN
+    spans := '[]'::jsonb;
+    FOREACH item IN ARRAY ARRAY['Fristen|ZuständigeStelle|Unterkunftnahme|drei Tage', 'Verfahrensablauf|ErforderlicheUnterlagen|Meldezettel|Unterschrift', 'Kosten|ZusätzlicheInformationen|gebührenfrei|'] LOOP
+      accepted := 0;
+      heading_at := NULL;
+      FOR i IN 1..total LOOP
+        IF names[i] = 'h2' AND ids[i] = split_part(item, '|', 1) AND NOT i = ANY(blocked_ids) THEN
+          accepted := accepted + 1;
+          heading_at := i;
+        END IF;
+      END LOOP;
+      affirmed := 0;
+      div_at := NULL;
+      FOR i IN 1..total LOOP
+        IF names[i] = 'h2' AND ids[i] = split_part(item, '|', 2) AND NOT i = ANY(blocked_ids) THEN
+          affirmed := affirmed + 1;
+          div_at := i;
+        END IF;
+      END LOOP;
+      IF accepted <> 1 OR affirmed <> 1 OR starts[div_at] <= starts[heading_at] OR opens[heading_at] IS NULL OR opens[heading_at] >= starts[div_at] THEN
+        RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_02_section_absent', 'FAIL', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', '[]'::jsonb, 'none'));
+      END IF;
+      visible := btrim(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR starts[div_at] - opens[heading_at]), 'UTF8'), '<script\s*[^>]*>.*?</script>', ' ', 'gis'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+      IF position(split_part(item, '|', 3) IN visible) = 0 OR (split_part(item, '|', 4) <> '' AND position(split_part(item, '|', 4) IN visible) = 0) OR (split_part(item, '|', 1) = 'Kosten' AND official_v3_at_private.sentence_negated_v3(visible)) THEN
+        RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_02_section_absent', 'FAIL', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', '[]'::jsonb, 'none'));
+      END IF;
+      byte_start := opens[heading_at];
+      byte_end := starts[div_at];
+      spans := spans || jsonb_build_array(jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex')));
+    END LOOP;
+    RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_02_fee_free_registration_sentence', 'HOLD', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', spans, 'parts'));
+  END IF;
+
+  IF evidence = 'K5-03' THEN
+    accepted := 0;
+    div_at := NULL;
+    FOR i IN 1..total LOOP
+      IF names[i] = 'div' AND ids[i] = 'content' AND ends[i] IS NOT NULL THEN
+        accepted := accepted + 1;
+        div_at := i;
+      END IF;
+    END LOOP;
+    heading_at := NULL;
+    IF accepted = 1 THEN
+      FOR i IN 1..total LOOP
+        IF names[i] = 'h1' AND starts[i] > starts[div_at] AND starts[i] < ends[div_at] THEN
+          visible := btrim(regexp_replace(regexp_replace(CASE WHEN opens[i] IS NULL OR inners[i] IS NULL OR inners[i] <= opens[i] THEN '' ELSE convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8') END, '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+          IF position('Fremdenverkehrsabgabe' IN visible) > 0 AND position('Meldepflicht' IN visible) > 0 THEN
+            heading_at := i;
+          END IF;
+        END IF;
+      END LOOP;
+    END IF;
+    IF accepted <> 1 OR heading_at IS NULL THEN
+      RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_03_section_absent', 'FAIL', 'div#content', '[]'::jsonb, 'none'));
+    END IF;
+    sections := '[]'::jsonb;
+    negated_count := 0;
+    FOR i IN 1..total LOOP
+      IF names[i] IN ('p', 'li') AND NOT i = ANY(blocked_ids) AND starts[i] > starts[div_at] AND starts[i] < ends[div_at] AND ends[i] IS NOT NULL AND opens[i] IS NOT NULL AND inners[i] IS NOT NULL AND inners[i] > opens[i] THEN
+        visible := btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+        IF names[i] = 'p' AND position('Ortstaxe' IN visible) > 0 AND (position('bundesweit einheitlich' IN visible) > 0 OR position('in ganz Österreich gilt' IN visible) > 0) THEN
+          negated_count := negated_count + 1;
+        END IF;
+        item := CASE
+          WHEN position('elektronisch' IN visible) > 0 AND position('führen' IN visible) > 0 THEN 'electronic'
+          WHEN position('24 Stunden' IN visible) > 0 AND position('spätestens' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'hours'
+          WHEN position('Abmeldung' IN visible) > 0 AND position('Abreise' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'departure'
+          WHEN position('Ortstaxe' IN visible) > 0 AND position('Wien' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) AND position('bundesweit einheitlich' IN visible) = 0 AND position('in ganz Österreich gilt' IN visible) = 0 THEN 'local'
+          ELSE NULL
+        END;
+        IF item IS NOT NULL THEN
+          sections := sections || jsonb_build_array(jsonb_build_object('kind', item, 'startOffset', starts[i], 'endOffset', ends[i], 'bytes', ends[i] - starts[i], 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM starts[i] + 1 FOR ends[i] - starts[i])), 'hex')));
+        END IF;
+      END IF;
+    END LOOP;
+    RETURN jsonb_build_array(
+      official_v3_at_private.structural_rule_v3('k5_03_guest_register_duty', CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'electronic') = 1 THEN 'HOLD' ELSE 'FAIL' END, 'div#content', CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'electronic') = 1 THEN jsonb_build_array((SELECT s - 'kind' FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'electronic')) ELSE '[]'::jsonb END, CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'electronic') = 1 THEN 'single' ELSE 'none' END),
+      official_v3_at_private.structural_rule_v3('k5_03_registration_24_hours', CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'hours') = 1 THEN 'HOLD' ELSE 'FAIL' END, 'div#content', CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'hours') = 1 THEN jsonb_build_array((SELECT s - 'kind' FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'hours')) ELSE '[]'::jsonb END, CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'hours') = 1 THEN 'single' ELSE 'none' END),
+      official_v3_at_private.structural_rule_v3('k5_03_departure', CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'departure') = 1 THEN 'HOLD' ELSE 'FAIL' END, 'div#content', CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'departure') = 1 THEN jsonb_build_array((SELECT s - 'kind' FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'departure')) ELSE '[]'::jsonb END, CASE WHEN (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'departure') = 1 THEN 'single' ELSE 'none' END),
+      official_v3_at_private.structural_rule_v3(CASE WHEN negated_count > 0 THEN 'k5_03_ortstaxe_national_scope' ELSE 'k5_03_ortstaxe_sentence' END, CASE WHEN negated_count = 0 AND (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'local') = 1 THEN 'HOLD' ELSE 'FAIL' END, 'div#content', CASE WHEN negated_count = 0 AND (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'local') = 1 THEN jsonb_build_array((SELECT s - 'kind' FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'local')) ELSE '[]'::jsonb END, CASE WHEN negated_count = 0 AND (SELECT count(*) FROM jsonb_array_elements(sections) s WHERE s->>'kind' = 'local') = 1 THEN 'single' ELSE 'none' END)
+    );
+  END IF;
+
+  IF evidence = 'K6-01' THEN
+    accepted := 0;
+    heading_at := NULL;
+    affirmed := 0;
+    div_at := NULL;
+    FOR i IN 1..total LOOP
+      IF names[i] = 'h2' AND ids[i] = 'header-einreise-sktv4d' AND NOT i = ANY(blocked_ids) THEN
+        accepted := accepted + 1;
+        heading_at := i;
+      ELSIF names[i] = 'h2' AND ids[i] = 'header-aufenthalt-xquymn' AND NOT i = ANY(blocked_ids) THEN
+        affirmed := affirmed + 1;
+        div_at := i;
+      END IF;
+    END LOOP;
+    IF accepted <> 1 OR affirmed <> 1 OR starts[div_at] <= starts[heading_at] THEN
+      RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_section_absent', 'FAIL', 'header-einreise-sktv4d', '[]'::jsonb, 'none'));
+    END IF;
+    sections := '[]'::jsonb;
+    FOR i IN 1..total LOOP
+      IF names[i] = 'p' AND NOT i = ANY(blocked_ids) AND starts[i] > starts[heading_at] AND starts[i] < starts[div_at] AND ends[i] IS NOT NULL THEN
+        visible := btrim(regexp_replace(regexp_replace(CASE WHEN opens[i] IS NULL OR inners[i] IS NULL OR inners[i] <= opens[i] THEN '' ELSE convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8') END, '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+        sections := sections || jsonb_build_array(jsonb_build_object('text', visible, 'startOffset', starts[i], 'endOffset', ends[i], 'bytes', ends[i] - starts[i], 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM starts[i] + 1 FOR ends[i] - starts[i])), 'hex')));
+      END IF;
+    END LOOP;
+    num := NULL;
+    FOR i IN 0..jsonb_array_length(sections) - 1 LOOP
+      IF (sections->i->>'text') ~ 'Minderjährige \(bis 18 Jahre\)' THEN
+        num := i;
+        EXIT;
+      END IF;
+    END LOOP;
+    IF num IS NOT NULL AND (sections->num->>'text') ~ 'nicht empfohlen|gesetzlich verpflichtet|gesetzliche Pflicht' THEN
+      RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'header-einreise-sktv4d', '[]'::jsonb, 'none'));
+    END IF;
+    IF num IS NULL OR num = 0 OR (sections->num->>'text') !~ 'empfohlen|Empfehlung' OR (sections->num->>'text') !~ 'formlos' OR (sections->num->>'text') !~ 'Kopien|Kopie' OR (sections->(num - 1)->>'text') !~ 'Reisedokument' THEN
+      RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_section_absent', 'FAIL', 'header-einreise-sktv4d', '[]'::jsonb, 'none'));
+    END IF;
+    RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_minor_consent_passage', 'HOLD', 'header-einreise-sktv4d', jsonb_build_array((sections->(num - 1)) - 'text', (sections->num) - 'text'), 'parts'));
+  END IF;
+
+  IF evidence = 'K6-02' THEN
+    accepted := 0;
+    div_at := NULL;
+    FOR i IN 1..total LOOP
+      IF names[i] = 'div' AND ids[i] = 'anx_VII' AND ends[i] IS NOT NULL THEN
+        heading_at := NULL;
+        FOR j IN 1..total LOOP
+          IF names[j] = 'p' AND classes[j] ~ '(^|\s)title-annex-1($|\s)' AND starts[j] > starts[i] AND starts[j] < ends[i] AND opens[j] IS NOT NULL AND inners[j] IS NOT NULL AND inners[j] > opens[j] THEN
+            visible := btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[j] + 1 FOR inners[j] - opens[j]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+            IF visible ~ 'ANNEX VII' THEN
+              heading_at := j;
+            END IF;
+          END IF;
+        END LOOP;
+        IF heading_at IS NOT NULL THEN
+          accepted := accepted + 1;
+          div_at := i;
+        END IF;
+      END IF;
+    END LOOP;
+    spans := '[]'::jsonb;
+    IF accepted = 1 THEN
+      FOREACH item IN ARRAY ARRAY['1', '2', '3'] LOOP
+        affirmed := 0;
+        heading_at := NULL;
+        FOR i IN 1..total LOOP
+          IF names[i] = 'p' AND classes[i] ~ '(^|\s)norm($|\s)' AND NOT i = ANY(blocked_ids) AND starts[i] > starts[div_at] AND starts[i] < ends[div_at] AND ends[i] IS NOT NULL AND opens[i] IS NOT NULL AND inners[i] IS NOT NULL AND inners[i] > opens[i] THEN
+            visible := lower(btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
+            IF visible ~ ('^6[.]' || item || '(?![0-9A-Za-z])') THEN
+              affirmed := affirmed + 1;
+              heading_at := i;
+            END IF;
+          END IF;
+        END LOOP;
+        IF affirmed = 1 THEN
+          visible := lower(btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR inners[heading_at] - opens[heading_at]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
+          blocked := visible !~ 'does not apply|shall not|is not required|not be checked|not checked' AND CASE item
+            WHEN '1' THEN visible ~ 'accompanied' AND visible ~ 'external'
+            WHEN '2' THEN visible ~ 'custody'
+            ELSE visible ~ 'unaccompanied' AND visible ~ '(^|[^0-9a-z_])not([^0-9a-z_]|$)' AND visible ~ 'will'
+          END;
+          IF blocked THEN
+            spans := spans || jsonb_build_array(jsonb_build_object('startOffset', starts[heading_at], 'endOffset', ends[heading_at], 'bytes', ends[heading_at] - starts[heading_at], 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM starts[heading_at] + 1 FOR ends[heading_at] - starts[heading_at])), 'hex')));
+          END IF;
+        END IF;
+      END LOOP;
+    END IF;
+    norm := official_v3_at_private.normalize_official_html_v3(html);
+    sentence := NULL;
+    accepted := 0;
+    scan := 1;
+    LOOP
+      rel := position('Article 32' IN substring(norm FROM scan));
+      EXIT WHEN rel = 0;
+      rel := scan + rel - 1;
+      scan := rel + char_length('Article 32');
+      IF NOT ((rel = 1 OR substring(norm FROM rel - 1 FOR 1) IN (' ', chr(10)))
+              AND coalesce(substring(norm FROM rel + char_length('Article 32') FOR 1), ' ') !~ '[0-9A-Za-zÄÖÜäöü_]'
+              AND official_v3_at_private.bounded_mark_class_v3(norm, rel, char_length('Article 32')) = 'real') THEN
+        CONTINUE;
+      END IF;
+      region := substring(norm FROM rel);
+      IF position(' Article 33' IN substring(region FROM char_length('Article 32') + 1)) > 0 THEN
+        region := substring(region FROM 1 FOR char_length('Article 32') + position(' Article 33' IN substring(region FROM char_length('Article 32') + 1)) - 1);
+      END IF;
+      SELECT count(*) INTO affirmed FROM unnest(official_v3_at_private.split_sentences_v3(region)) AS sentence_row
+      WHERE official_v3_at_private.token_in_v3(sentence_row, 'internal borders') AND official_v3_at_private.token_in_v3(sentence_row, 'reintroduced') AND official_v3_at_private.token_in_v3(sentence_row, 'apply') AND NOT official_v3_at_private.sentence_negated_v3(sentence_row);
+      SELECT count(*) INTO negated_count FROM unnest(official_v3_at_private.split_sentences_v3(region)) AS sentence_row
+      WHERE official_v3_at_private.token_in_v3(sentence_row, 'internal borders') AND official_v3_at_private.token_in_v3(sentence_row, 'reintroduced') AND official_v3_at_private.token_in_v3(sentence_row, 'apply') AND official_v3_at_private.sentence_negated_v3(sentence_row);
+      IF affirmed = 1 AND negated_count = 0 THEN
+        SELECT sentence_row INTO item FROM unnest(official_v3_at_private.split_sentences_v3(region)) AS sentence_row
+        WHERE official_v3_at_private.token_in_v3(sentence_row, 'internal borders') AND official_v3_at_private.token_in_v3(sentence_row, 'reintroduced') AND official_v3_at_private.token_in_v3(sentence_row, 'apply') AND NOT official_v3_at_private.sentence_negated_v3(sentence_row)
+        LIMIT 1;
+        accepted := accepted + 1;
+        sentence := item;
+      END IF;
+    END LOOP;
+    IF accepted > 1 THEN
+      RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_02_section_ambiguous', 'FAIL', 'Annex VII', '[]'::jsonb, 'none'));
+    END IF;
+    article_at := CASE WHEN sentence IS NULL THEN 0 ELSE position(sentence IN html) END;
+    IF sentence IS NOT NULL AND article_at > 0 AND position(sentence IN substring(html FROM article_at + 1)) = 0 THEN
+      span := jsonb_build_object(
+        'startOffset', octet_length(convert_to(substring(html FROM 1 FOR article_at - 1), 'UTF8')),
+        'endOffset', octet_length(convert_to(substring(html FROM 1 FOR article_at + char_length(sentence) - 1), 'UTF8')),
+        'bytes', octet_length(convert_to(sentence, 'UTF8')),
+        'sha256', encode(pg_catalog.sha256(convert_to(sentence, 'UTF8')), 'hex'));
+    ELSE
+      span := NULL;
+    END IF;
+    RETURN jsonb_build_array(
+      official_v3_at_private.structural_rule_v3('k6_02_annex_vii_points_6_1_to_6_3', CASE WHEN jsonb_array_length(spans) = 3 THEN 'HOLD' ELSE 'FAIL' END, 'Annex VII', CASE WHEN jsonb_array_length(spans) = 3 THEN spans ELSE '[]'::jsonb END, CASE WHEN jsonb_array_length(spans) = 3 THEN 'parts' ELSE 'none' END),
+      official_v3_at_private.structural_rule_v3('k6_02_article_32_internal_borders', CASE WHEN span IS NULL THEN 'FAIL' ELSE 'HOLD' END, 'Article 32', CASE WHEN span IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(span) END, CASE WHEN span IS NULL THEN 'none' ELSE 'single' END)
+    );
+  END IF;
+  RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('evidence_not_in_passage_contract', 'FAIL', NULL, '[]'::jsonb, 'none'));
+END
+$logic$;
+REVOKE ALL ON FUNCTION official_v3_at_private.structural_rules_v3(text, text, text[], text[], text[], integer[], integer[], integer[], integer[], integer[]) FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION official_v3_at_private.structural_verdict_v3(p_html text, p_evidence text)
+RETURNS jsonb
+LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $struct$
+DECLARE
+  html text := coalesce(p_html, '');
+  pos integer := 1;
+  rel integer;
+  abs integer;
+  tag text;
+  closing boolean;
+  name text;
+  attrs text;
+  n integer := 0;
+  stack integer[] := ARRAY[]::integer[];
+  names text[] := ARRAY[]::text[];
+  ids text[] := ARRAY[]::text[];
+  classes text[] := ARRAY[]::text[];
+  starts integer[] := ARRAY[]::integer[];
+  opens integer[] := ARRAY[]::integer[];
+  inners integer[] := ARRAY[]::integer[];
+  ends integer[] := ARRAY[]::integer[];
+  parents integer[] := ARRAY[]::integer[];
+  i integer;
+  rules jsonb := '[]'::jsonb;
+  gap text;
+  located text;
+  passage text;
+BEGIN
+  IF octet_length(convert_to(html, 'UTF8')) > 8388608 THEN
+    RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
+  WHILE pos <= char_length(html) LOOP
+    rel := position('<' IN substring(html FROM pos));
+    EXIT WHEN rel = 0;
+    abs := pos + rel - 1;
+    rel := position('>' IN substring(html FROM abs));
+    EXIT WHEN rel = 0;
+    tag := substring(html FROM abs FOR rel);
+    IF tag !~ '^</?[A-Za-z]' THEN
+      pos := abs + 1;
+      CONTINUE;
+    END IF;
+    n := n + 1;
+    IF n > 500000 THEN
+      RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+    END IF;
+    closing := substring(tag FROM 2 FOR 1) = '/';
+    IF closing THEN
+      name := lower((regexp_match(tag, '^</([A-Za-z][A-Za-z0-9:-]*)'))[1]);
+      FOR i IN REVERSE coalesce(array_length(stack, 1), 0)..1 LOOP
+        IF names[stack[i]] = name THEN
+          inners[stack[i]] := octet_length(convert_to(substring(html FROM 1 FOR abs - 1), 'UTF8'));
+          ends[stack[i]] := octet_length(convert_to(substring(html FROM 1 FOR abs + char_length(tag) - 1), 'UTF8'));
+          stack := stack[1:i - 1];
+          EXIT;
+        END IF;
+      END LOOP;
+    ELSE
+      name := lower((regexp_match(tag, '^<([A-Za-z][A-Za-z0-9:-]*)'))[1]);
+      attrs := coalesce((regexp_match(tag, '^<[A-Za-z][A-Za-z0-9:-]*(.*)>'))[1], '');
+      names := names || name;
+      ids := ids || coalesce((regexp_match(attrs, 'id\s*=\s*"([^"]*)"'))[1], '');
+      classes := classes || lower(coalesce((regexp_match(attrs, 'class\s*=\s*"([^"]*)"'))[1], ''));
+      starts := starts || octet_length(convert_to(substring(html FROM 1 FOR abs - 1), 'UTF8'));
+      opens := opens || octet_length(convert_to(substring(html FROM 1 FOR abs + char_length(tag) - 1), 'UTF8'));
+      inners := inners || NULL;
+      ends := ends || NULL;
+      parents := parents || CASE WHEN coalesce(array_length(stack, 1), 0) = 0 THEN NULL ELSE stack[array_length(stack, 1)] END;
+      IF attrs !~ '/\s*>$' AND name NOT IN ('area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr') THEN
+        stack := stack || array_length(names, 1);
+      END IF;
+    END IF;
+    pos := abs + char_length(tag);
+  END LOOP;
+  rules := official_v3_at_private.structural_rules_v3(html, p_evidence, names, ids, classes, starts, opens, inners, ends, parents);
+  SELECT value->>'id' INTO gap FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(value, ord) WHERE value->>'status' = 'FAIL' ORDER BY ord LIMIT 1;
+  IF gap IS NULL THEN
+    gap := 'passage_identity_not_verified';
+  END IF;
+  passage := NULL;
+  SELECT CASE WHEN count(*) = 0 THEN NULL ELSE encode(pg_catalog.sha256(convert_to(string_agg(canon, E'\n---\n' ORDER BY ord), 'UTF8')), 'hex') END
+    INTO located
+  FROM (
+    SELECT ord, concat_ws(E'\n', 'passage-diagnostic-v1', value->>'id', value->>'status', coalesce(value->>'sectionId', '-'), value->>'location',
+      (SELECT string_agg((item->>'startOffset') || ' ' || (item->>'endOffset') || ' ' || (item->>'sha256'), E'\n' ORDER BY span_ord)
+       FROM jsonb_array_elements(value->'spans') WITH ORDINALITY AS spans(item, span_ord))) AS canon
+    FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(value, ord)
+    WHERE jsonb_array_length(coalesce(value->'spans', '[]'::jsonb)) > 0
+  ) pieces;
+  RETURN jsonb_build_object(
+    'gap', gap,
+    'legal', 'NOT_RUN',
+    'failures', (SELECT coalesce(jsonb_agg(value->>'id' ORDER BY ord), '[]'::jsonb) FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(value, ord) WHERE value->>'status' = 'FAIL'),
+    'passage', passage,
+    'passageSha256', NULL,
+    'approvalPin', NULL,
+    'normalizationContract', 'official-html-v1',
+    'contractVersion', 1,
+    'originalIdentity', 'NOT_RUN',
+    'originalUrl', NULL,
+    'originalEdition', NULL,
+    'originalRetrievedAt', NULL,
+    'originalBytes', NULL,
+    'originalSha256', NULL,
+    'diagnosticRole', CASE WHEN located IS NULL THEN 'NOT_RUN' ELSE 'diagnostic_not_approval_pin' END,
+    'diagnosticSha256', located,
+    'rules', rules);
+END
+$struct$;
+REVOKE ALL ON FUNCTION official_v3_at_private.structural_verdict_v3(text, text) FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE FUNCTION official_v3_at_private.passage_rules_v3(p_html text, p_evidence text)
 RETURNS jsonb
 LANGUAGE plpgsql IMMUTABLE SET search_path = pg_catalog AS $rules$
@@ -1136,6 +1741,9 @@ BEGIN
   IF octet_length(convert_to(coalesce(p_html, ''), 'UTF8')) > 8388608
      OR octet_length(convert_to(text_norm, 'UTF8')) > 8388608 THEN
     RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
+  IF p_evidence IN ('K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02') THEN
+    RETURN official_v3_at_private.structural_verdict_v3(coalesce(p_html, ''), p_evidence);
   END IF;
   IF p_evidence = 'K5-01' THEN
     IF official_v3_at_private.paragraph_raw_count_v3(text_norm, 2)
@@ -1306,7 +1914,7 @@ BEGIN
   ELSE
     rules := jsonb_build_array(official_v3_at_private.diag_rule_v3('evidence_not_in_passage_contract', 'FAIL', NULL, ARRAY[]::text[], text_norm, 'none'));
   END IF;
-  SELECT value->>'id' INTO gap FROM jsonb_array_elements(rules) AS value WHERE value->>'status' = 'FAIL' LIMIT 1;
+  SELECT value->>'id' INTO gap FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(value, ord) WHERE value->>'status' = 'FAIL' ORDER BY ord LIMIT 1;
   IF gap IS NULL THEN
     gap := 'passage_identity_not_verified';
   END IF;

@@ -18,9 +18,13 @@ K6-02 is the only body allowed at 5'801'920 bytes. There is no global size incre
 
 ## Passage rules
 
-`passage-contract.mjs` and `passage_rules_v3` normalize first, and they do it the same way: multiline script, style, noscript, nav, header and footer are removed, the listed entities are decoded, an opening `h1`–`h6` becomes the heading mark `¶`, then tags, unicode spaces and `§` numbering are collapsed. A heading search uses that mark, so a later mention of the same word is not a second section. Before any mark is kept, the input stops at 8'388'608 UTF-8 bytes and a label stops at 96 raw tokens. The 30 real-candidate limit is unchanged. A `§` start is a real norm section only when it is not an Absatz citation, not a cross-reference, and not a contents entry. Sixty-five cross-references do not displace five real sections. Thirty-one real sections still stop. Two real starts of the same section do not hold. Annex VII and Article 32 use the same class, with an absolute cursor (`base + relative − 1`), the same finite bound, and a stop when two material sections match. K5-02, K5-03 and K6-01 still need the sanitized opening element, its anchor attribute and the next source boundary. Until that skeleton exists they stay section-absent. That is `section-structure-v1` with status HOLD. It is not an invented heading and not a keyword search.
+`passage-contract.mjs` and `passage_rules_v3` use `section-structure-v2`. A kept span is a UTF-8 byte range in the original HTML (`raw-html-v1`), base 0, end exclusive, and its SHA-256 is the SHA-256 of those raw bytes. `official-html-v1` remains the normal form used to find an Article 32 sentence. Before the scan, the input stops at 8'388'608 UTF-8 bytes. The scan also stops at 500'000 tags, 96 raw `§` tokens and 30 real `h2.onlyScreenreader` starts. Thirty-one real starts and 97 raw tokens are `passage_search_limit`. Sixty-five cross-references in a table cell do not displace five real sections. A plain `<p>§` is not a real start.
 
-A structural hold is one affirmative sentence inside that section. A negation anywhere in the sentence is not a hold, including after the required words. That same check applies to the ordinary sentence path, to Article 32, and to Annex VII points 6.1, 6.2 and 6.3. `Eine Anmeldung binnen drei Tagen ist nicht erforderlich` fails, `Die Ortstaxe richtet sich nicht nach lokalem Recht` still fails, and `the relevant provisions do not apply` fails Article 32. The result of a hold is still `passage_identity_not_verified`, `legal=NOT_RUN` in JavaScript and SQL, no rule text and no approval pin. The word boundary is `boundary-v1`: ASCII letters and digits, underscore, and ÄÖÜäöü. `not_applicable` is one word. `Article 32ä` is not Article 32. `6.10` is not `6.1`. Spans stay in rule order and must be strictly monotonic; an overlap is `overlapping_order`. Each material rule carries one or more ordered spans. The coordinate unit is `utf8-byte`, the base is 0, and the end is exclusive. The bytes recovered from those offsets are the passage, and their SHA-256 is the span digest. A second copy of the same passage, or a passage that cannot be found, is `ambiguous_span` or `multiple` and stays FAIL on the ordinary rule id. Annex VII 6.1, 6.2 and 6.3 are three spans, not one joined section. The diagnostic digest is `diagnostic_not_approval_pin` and is not a legal proof. Original URL, edition, retrieval time and body SHA stay `NOT_RUN` until a later check of the private bytes. Two Annex or Article matches produce one `k6_02_section_ambiguous` result. The store reports every failing sub-rule. `Article 320` is not Article 32. 29 and 30 paragraph candidates are evaluated; the 31st is `passage_search_limit` on both sides. K4 has no passage contract.
+K5-01 binds one `h2.onlyScreenreader` followed by an `h5` for `§ 2`, `§ 3`, `§ 4`, `§ 5` or `§ 10`, and only the Absatz or list that belongs to that section. `Vgl. § 3` and `Hinweis zu § 3` do not hold. The next `§` does not end the section. Each rule is a fixed AND of the required partial statements. A missing or contradictory part fails that rule. `Meldepflicht gilt nicht` can be the statutory exception. Negating the exception itself fails. There is no general allowlist of `nicht`, `kein` or `not`.
+
+K5-02 holds only the three windows `h2#Fristen` to `h2#ZuständigeStelle`, `h2#Verfahrensablauf` to `h2#ErforderlicheUnterlagen`, and `h2#Kosten` to `h2#ZusätzlicheInformationen`. A contents `h3`, a jump link, a title or a script is not a boundary. K5-03 holds only inside the one `div#content` whose `h1` contains both `Fremdenverkehrsabgabe` and `Meldepflicht`. A national Ortstaxe sentence is a separate fail. K6-01 holds only between `h2#header-einreise-sktv4d` and `h2#header-aufenthalt-xquymn` when the minor paragraph is a recommendation, with an informal consent and copies, and the previous paragraph is the travel document. A negated recommendation fails. K6-02 holds the whole `p.norm` elements 6.1, 6.2 and 6.3 inside the one `div#anx_VII` titled `ANNEX VII`. A cross-reference inside 6.1 does not cut that element. Annex VIII points do not count. Point 6.3 may contain `not` as the protection duty. `does not apply`, `shall not`, `is not required`, `not be checked` and `not checked` still fail. Article 32 stays a separate rule. `Article 32ä` and `Article 320` are not Article 32. Two accepted Article 32 sections return `k6_02_section_ambiguous`.
+
+JavaScript and SQL return the same diagnostic object, the same offsets and the same span bytes. A structural hold is still `passage_identity_not_verified`. `legal=NOT_RUN` and `approvalPin=null`. That hold is not a legal approval and not a retest of the private originals. K4 has no passage contract. Work raw windows are not pins.
 
 Work retest, read-only, no database and no printed body:
 
@@ -51,26 +55,26 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback.sql` | 25450 | `fc28651854ef413828883cdd73e1a67dd23219670f93031435bde2a5d940549d` |
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
-| `preflight.sql` | 12424 | `462f5eab4cf671d6310d771d644957cfe9f8899f20f7bc1a5c8bfdecda5c703d` |
-| `install.sql` | 87437 | `bb56d22741df72ad8cbb16afafc40b28f2b4bb56fc3f1ee5539c98cb77202761` |
-| `install-commit.sql` | 87474 | `e5b24d693c7fc8025c5684c8d4d8b0c1331f5dc65c9de4c08dec13391992c225` |
-| `predecessor-inventory.sql` | 13479 | `5076f4be26f74b7e80a20cbe50f4c0d25d00f1abf0ca18a012545188f04dec91` |
+| `preflight.sql` | 12791 | `510f748f8a3982e0f3760de1b8914638f699fa24b63c04b13d9766b94e4e70fb` |
+| `install.sql` | 128186 | `b48a1430bed3e33408572e19c6ac76a903b5dc9e40bb5417d700e34c841ce4f5` |
+| `install-commit.sql` | 128223 | `bf67f7d07e193e9217118674316403b59107d7c1be47a88e0df9052e27bea152` |
+| `predecessor-inventory.sql` | 13549 | `42e09829abd57984b19b9bc340944df9e6156438227191862c9a2f0deb0495f7` |
 | `dev-preflight-read.sql` | 1000 | `3f34132960d72e6bfe6a94d83bcf2dd785efa4168a173326f8f7e7345cf40b2e` |
-| `dev-install-successor.sql` | 4174 | `b0ea8fb8b70604417651704c6236b3ea6b8a421b5a44214cc645be4c0736e281` |
-| `dev-install-successor-commit.sql` | 4193 | `b8b0881bdcac981184aa46b9a504ff19ca5f59afb9fe7383b712d660b24fe861` |
+| `dev-install-successor.sql` | 1855 | `57d295e8298e5d021e9ab6afb0232973287f5b3fafce2a92c3ea58f242a0d535` |
+| `dev-install-successor-commit.sql` | 1874 | `b2567292293eeef0b016f8e749f9ab716dfe211cfbe0f494c81daf6bae6d8f53` |
 | `dev-pin-derivation.mjs` | 1083 | `b27b78058e6e3dd92626e810cef5559c0e8cf7d3e74dff9790fd0c90edd1a437` |
 | `postcheck.sql` | 716 | `690eb98643427dd82d16b23e9d546d760ff94221c002753ac57b280449ef975c` |
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `passage-contract.mjs` | 22981 | `95117a7242e336a533e2fd9aa079229267ab463d7bba360c46994e9d3b08ba84` |
+| `passage-contract.mjs` | 38345 | `af3bbe78d59c2af8c044d55200645e4a4aa5eba9ddee7422a522555d8cd921cd` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
 | `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
 | `verify-passage-windows.mjs` | 2876 | `a241eadf58ab04eec43808ef04d3986cd9451ff825f4fb2931108f3a6f2e407e` |
 
 ## Capacity and cost
 
-The disposable test stored a synthetic 5'801'920 byte filler that TOAST compressed below the logical 7'756'026 byte sum. That measurement is not the hosted peak, because the real SGK HTML will not compress like a repeated filler. Hosted billing, backup, WAL peak, TOAST and index growth are `OFFEN`. That open point is a STOP before any install go. No new service is booked. No cost guarantee. The planning sum 7'756'026 + 340'857 = 8'096'883 counts the retained dispatcher copy of K4-03 and is not a hosted measurement.
+The disposable test measures two bodies of 262'144 bytes and then the ten pinned lengths, summing to 7'756'026 bytes. Both probes use temporary tables. The incompressible body produces a larger TOAST relation than the repeated body. Heap, TOAST, indexes and the WAL LSN are read separately. The probe does not insert into `whole_originals_v3`. It is not a capacity, recovery or cost approval. The internal 256 MiB bound is unchanged. A previously noted reserve of 62'862'189 bytes is not a capacity pass. The dispatcher limit stays 1'048'576. Hosted billing, backup and growth remain `OFFEN` and are a STOP before any install go. No new service is booked. The planning sum 7'756'026 + 340'857 = 8'096'883 counts the retained dispatcher copy of K4-03 and is not a hosted measurement.
 
 ## Product-Owner confirmation still required, separately
 

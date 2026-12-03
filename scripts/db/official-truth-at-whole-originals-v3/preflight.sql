@@ -59,6 +59,9 @@ BEGIN
      OR to_regclass('official_v3_at_private.original_batch_seals_v3') IS NOT NULL
      OR to_regclass('official_v3_at_private.original_revocations_v3') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.intake_batch_v3(text,bytea,bytea,bytea,bytea,bytea,bytea,bytea,bytea,bytea,bytea)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.structural_rule_v3(text,text,text,jsonb,text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.structural_rules_v3(text,text,text[],text[],text[],integer[],integer[],integer[],integer[],integer[])') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.structural_verdict_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.passage_rules_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.k5_k6_from_store_v3(text,timestamptz,text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.assert_sealed_batch_v3(text)') IS NOT NULL

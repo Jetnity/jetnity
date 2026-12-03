@@ -18,23 +18,22 @@ export const BOUNDARY_CONTRACT = 'boundary-v1'
 export const PASSAGE_INPUT_BYTE_BOUND = 8388608
 export const PASSAGE_RAW_TOKEN_BOUND = 96
 export const PASSAGE_REAL_CANDIDATE_LIMIT = 30
-export const SECTION_STRUCTURE_CONTRACT = 'section-structure-v1'
-// The public sanitized record does not contain the opening element, its anchor
-// attribute, or the next-section boundary for these three evidence ids.
-// Until Work supplies that skeleton, the findings stay section-absent. This is
-// not an invented heading and not a keyword search.
+export const SECTION_STRUCTURE_CONTRACT = 'section-structure-v2'
+export const OFFSET_SPACE = 'raw-html-v1'
+// Work 03.12.2026 named the elements and ids. Raw byte windows from that
+// report are not checker pins. Spans below are raw UTF-8 offsets of the
+// structural element, not offsets into normalized text.
 export const SECTION_STRUCTURE_METADATA_REQUIRED = Object.freeze({
   contract: SECTION_STRUCTURE_CONTRACT,
-  status: 'HOLD',
-  evidence: Object.freeze(['K5-02', 'K5-03', 'K6-01']),
-  reason: 'public_sanitized_html_skeleton_absent',
-  required: Object.freeze([
-    'opening element local name and the exact attribute that carries the section anchor, copied from the sanitized original',
-    'closing boundary as the next source anchor, not a caller-supplied alias',
-    'one sanitized navigation or contents hit that must stay outside the section',
-    'one sanitized repeated label that must stay FAIL',
+  offsetSpace: OFFSET_SPACE,
+  evidence: Object.freeze(['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']),
+  anchors: Object.freeze([
+    'h2.onlyScreenreader plus the following h5 paragraph number',
+    'h2#Fristen h2#Verfahrensablauf h2#Kosten',
+    'div#content h1',
+    'h2#header-einreise-sktv4d',
+    'div#anx_VII p.title-annex-1',
   ]),
-  notAuthorized: Object.freeze(['invented heading text', 'global keyword search', 'caller alias']),
 })
 const WORD_AFTER = /[0-9A-Za-zÄÖÜäöü_]/
 const WORD_LOWER = /[0-9a-zäöü_]/
@@ -435,6 +434,7 @@ function finishRule(id, requested, sectionId, passages, fullText, kind) {
     sectionId: sectionId ?? null,
     contractVersion: 1,
     coordinateUnit: 'utf8-byte',
+    offsetSpace: OFFSET_SPACE,
     offsetBase: 0,
     end: 'exclusive',
     location,
@@ -483,62 +483,378 @@ function limitRule() {
   return assessed([finishRule('passage_search_limit', 'FAIL', null, [], '', 'none')])
 }
 
-export function evaluateEvidence(evidenceId, html) {
-  if (Buffer.byteLength(html ?? '', 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
-  const text = normalizeOfficialHtml(html)
-  if (Buffer.byteLength(text, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
-  if (evidenceId === 'K5-01') {
-    const found = k5Sections(text)
-    if (found.limited) return limitRule()
-    const chunks = number => found.byNumber.get(number) ?? []
-    const rules = [
-      holdSection('k5_01_s2_three_day_exception', chunks(2), ['Wohnung', 'drei Tage', 'ausgenommen'], ['nicht ausgenommen'], '§ 2', text),
-      holdSection('k5_01_s3_registration_deadline', chunks(3), ['Anmeldung', 'binnen drei Tagen'], ['nicht binnen'], '§ 3', text),
-      holdSection('k5_01_s4_deregistration_deadline', chunks(4), ['Abmeldung', 'binnen drei Tagen'], ['nicht binnen'], '§ 4', text),
-      holdSection('k5_01_s5_lodging_24_hours', chunks(5), ['Beherbergungsgäste', '24 Stunden'], ['nicht binnen'], '§ 5', text),
-      holdSection('k5_01_s5_over_two_months', chunks(5), ['zwei Monate', 'zusätzlich'], ['nicht zusätzlich'], '§ 5', text),
-      holdSection('k5_01_s5_family', chunks(5), ['Familie', 'gemeinsam'], [], '§ 5', text),
-      holdSection('k5_01_s5_group', chunks(5), ['Reisegruppe', 'Sammelliste'], [], '§ 5', text),
-      holdSection('k5_01_s10_operator_register', chunks(10), ['Betreiber', 'Gästeverzeichnis', 'sieben Jahre'], [], '§ 10', text),
-    ]
-    return assessed(rules)
+const STRUCTURAL_TAG_BOUND = 500000
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
+
+function byteIndex(html, index) {
+  return Buffer.byteLength(html.slice(0, index), 'utf8')
+}
+
+function sliceBytes(html, start, end) {
+  return Buffer.from(html, 'utf8').subarray(start, end).toString('utf8')
+}
+
+function spanFrom(html, start, end) {
+  if (start == null || end == null || end <= start) return null
+  const recovered = Buffer.from(html, 'utf8').subarray(start, end)
+  return {
+    startOffset: start,
+    endOffset: end,
+    sha256: createHash('sha256').update(recovered).digest('hex'),
+    bytes: recovered.length,
   }
+}
+
+function rawParagraphTokens(html) {
+  const re = /§\s*\d+/g
+  let count = 0
+  while (re.exec(html)) {
+    count += 1
+    if (count > PASSAGE_RAW_TOKEN_BOUND) return count
+  }
+  return count
+}
+
+function attrValue(source, name) {
+  const matched = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(source)
+  return matched ? (matched[1] ?? matched[2] ?? matched[3] ?? '') : ''
+}
+
+function parseElements(html) {
+  const elements = []
+  const stack = []
+  const re = /<(\/?)([A-Za-z][A-Za-z0-9:-]*)([^>]*)>/g
+  let match
+  let count = 0
+  while ((match = re.exec(html))) {
+    count += 1
+    if (count > STRUCTURAL_TAG_BOUND) return { limited: true, elements }
+    const closing = match[1] === '/'
+    const name = match[2].toLowerCase()
+    const attrs = match[3] ?? ''
+    const at = byteIndex(html, match.index)
+    const openEnd = byteIndex(html, match.index + match[0].length)
+    if (!closing) {
+      const node = {
+        name,
+        id: attrValue(attrs, 'id'),
+        classes: attrValue(attrs, 'class').toLowerCase().split(/\s+/).filter(Boolean),
+        start: at,
+        openEnd,
+        innerEnd: null,
+        end: null,
+        parent: stack.length ? stack[stack.length - 1] : null,
+      }
+      elements.push(node)
+      const index = elements.length - 1
+      if (!VOID_TAGS.has(name) && !/\/\s*$/.test(attrs)) stack.push(index)
+    } else {
+      for (let i = stack.length - 1; i >= 0; i -= 1) {
+        if (elements[stack[i]].name === name) {
+          elements[stack[i]].innerEnd = at
+          elements[stack[i]].end = openEnd
+          stack.length = i
+          break
+        }
+      }
+    }
+  }
+  return { limited: false, elements }
+}
+
+function inside(elements, index, names) {
+  let parent = elements[index].parent
+  while (parent != null) {
+    if (names.has(elements[parent].name)) return true
+    parent = elements[parent].parent
+  }
+  return false
+}
+
+function innerText(html, element) {
+  if (!element || element.innerEnd == null) return ''
+  return sliceBytes(html, element.openEnd, element.innerEnd).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function preparedRule(id, requested, sectionId, spans, kind) {
+  const list = (spans || []).filter(Boolean)
+  let misordered = false
+  const kept = []
+  for (const span of list) kept.push(span)
+  for (let index = 1; index < kept.length; index += 1) {
+    if (kept[index].startOffset < kept[index - 1].endOffset) misordered = true
+  }
+  let status = 'FAIL'
+  let location = 'absent'
+  let used = []
+  if (kind === 'none' || kept.length === 0) {
+    location = 'absent'
+    used = []
+  } else if (misordered) {
+    location = 'overlapping_order'
+    used = []
+  } else if (kind === 'single' && kept.length === 1) {
+    location = 'unique'
+    status = requested === 'HOLD' ? 'HOLD' : 'FAIL'
+    used = kept
+  } else if (kind === 'single') {
+    location = 'multiple'
+    used = kept
+  } else if (kind === 'parts' && kept.length > 0) {
+    location = 'parts'
+    status = requested === 'HOLD' ? 'HOLD' : 'FAIL'
+    used = kept
+  } else {
+    location = 'ambiguous_span'
+  }
+  const rule = {
+    id,
+    status,
+    sectionId: sectionId ?? null,
+    contractVersion: 1,
+    coordinateUnit: 'utf8-byte',
+    offsetSpace: OFFSET_SPACE,
+    offsetBase: 0,
+    end: 'exclusive',
+    location,
+    spans: used,
+    diagnosticRole: used.length ? 'diagnostic_not_approval_pin' : 'NOT_RUN',
+    diagnosticBytes: used.length ? used.reduce((sum, span) => sum + span.bytes, 0) : null,
+    approvalPin: null,
+  }
+  rule.diagnosticSha256 = used.length ? createHash('sha256').update(canonicalRuleText(rule), 'utf8').digest('hex') : null
+  return rule
+}
+
+function paragraphNumber(text) {
+  const matched = /§\s*(2|3|4|5|10)(?!\d)/.exec(text)
+  return matched ? Number(matched[1]) : null
+}
+
+function normSections(html, elements) {
+  const starts = []
+  for (let index = 0; index < elements.length; index += 1) {
+    const element = elements[index]
+    if (element.name !== 'h2' || !element.classes.includes('onlyscreenreader')) continue
+    if (inside(elements, index, new Set(['table', 'script', 'style', 'nav', 'title']))) continue
+    let heading = null
+    for (let cursor = index + 1; cursor < elements.length; cursor += 1) {
+      if (elements[cursor].name === 'h2') break
+      if (elements[cursor].start < element.start) continue
+      if (elements[cursor].name === 'h5' && !inside(elements, cursor, new Set(['table', 'script', 'style', 'nav', 'title']))) {
+        heading = elements[cursor]
+        break
+      }
+    }
+    const number = paragraphNumber(innerText(html, heading))
+    if (!number) continue
+    let end = Buffer.byteLength(html, 'utf8')
+    for (let cursor = index + 1; cursor < elements.length; cursor += 1) {
+      const next = elements[cursor]
+      if (next.name === 'h2' && next.classes.includes('onlyscreenreader') && !inside(elements, cursor, new Set(['table', 'script', 'style', 'nav', 'title']))) {
+        end = next.start
+        break
+      }
+    }
+    starts.push({ number, start: element.start, end, index })
+    if (starts.length > PASSAGE_REAL_CANDIDATE_LIMIT) return { limited: true, starts }
+  }
+  return { limited: false, starts }
+}
+
+function sectionSlice(html, section) {
+  return sliceBytes(html, section.start, section.end)
+}
+
+function markedRegion(source, marker) {
+  const at = source.indexOf(marker)
+  if (at < 0) return ''
+  const next = source.slice(at + marker.length).search(/\([123]\)/)
+  return next < 0 ? source.slice(at) : source.slice(at, at + marker.length + next)
+}
+
+function regionSpan(html, section, marker) {
+  const source = sectionSlice(html, section)
+  const at = source.indexOf(marker)
+  if (at < 0) return null
+  const next = source.slice(at + marker.length).search(/\([123]\)/)
+  const length = next < 0 ? source.length - at : marker.length + next
+  const byteStart = section.start + Buffer.byteLength(source.slice(0, at), 'utf8')
+  const byteEnd = byteStart + Buffer.byteLength(source.slice(at, at + length), 'utf8')
+  return spanFrom(html, byteStart, byteEnd)
+}
+
+function clauseFailsNegation(text) {
+  return sentenceNegated(text)
+}
+
+function k5Rules(html, elements) {
+  if (rawParagraphTokens(html) > PASSAGE_RAW_TOKEN_BOUND) return limitRule()
+  const found = normSections(html, elements)
+  if (found.limited) return limitRule()
+  const byNumber = new Map()
+  for (const section of found.starts) {
+    const list = byNumber.get(section.number) ?? []
+    list.push(section)
+    byNumber.set(section.number, list)
+  }
+  const one = number => (byNumber.get(number) ?? []).length === 1 ? byNumber.get(number)[0] : null
+  const section2 = one(2)
+  const section3 = one(3)
+  const section4 = one(4)
+  const section5 = one(5)
+  const section10 = one(10)
+  const text2 = section2 ? markedRegion(sectionSlice(html, section2), '(2)') : ''
+  const item = /<li\b[^>]*>[\s\S]*?<\/li>/i.exec(text2)
+  const itemText = item ? item[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() : ''
+  const exceptionNegated = /ausnahme/.test(itemText) && clauseFailsNegation(itemText.slice(itemText.indexOf('ausnahme')))
+  const s2ok = section2 && item && /meldepflicht/.test(itemText) && /unterkunft/.test(itemText) && /höchstens/.test(itemText) && /drei tage/.test(itemText) && /nicht/.test(itemText) && !/keine meldung/.test(itemText) && !exceptionNegated
+  const s2span = s2ok ? (() => {
+    const source = sectionSlice(html, section2)
+    const at = source.indexOf(item[0])
+    const byteStart = section2.start + Buffer.byteLength(source.slice(0, at), 'utf8')
+    return spanFrom(html, byteStart, byteStart + Buffer.byteLength(item[0], 'utf8'))
+  })() : null
+  const fold = value => (value ?? '').toLowerCase()
+  const abs1 = (section, required) => {
+    if (!section) return null
+    const text = fold(markedRegion(sectionSlice(html, section), '(1)'))
+    if (!required.every(token => token === 'DREI_TAGE' ? /drei(?:er)? tage/.test(text) : text.includes(token))) return null
+    if (clauseFailsNegation(text)) return null
+    return regionSpan(html, section, '(1)')
+  }
+  const s4text = fold(section4 ? markedRegion(sectionSlice(html, section4), '(1)') : '')
+  const s4ok = section4 && /drei(?:er)? tage/.test(s4text) && ['vor', 'nach', 'aufgabe', 'unterkunft'].every(token => s4text.includes(token)) && !clauseFailsNegation(s4text)
+  const s5abs2 = fold(section5 ? markedRegion(sectionSlice(html, section5), '(2)') : '')
+  const s5months = section5 && ['zwei monate', 'dritten tag', 'zusatzmeldung'].every(token => s5abs2.includes(token)) && !clauseFailsNegation(s5abs2)
+  const s5abs3 = fold(section5 ? markedRegion(sectionSlice(html, section5), '(3)') : '')
+  const familyOk = section5 && ['mindestens ein gast', 'meldet', 'mitreisenden'].every(token => s5abs3.includes(token)) && !/ohne weitere voraussetzung/.test(s5abs3)
+  const groupOk = section5 && ['acht', 'reiseleiter', 'sammelliste', 'bestätigung', 'zwei wochen', 'selben betrieb'].every(token => s5abs3.includes(token))
+  const abs10 = marker => fold(section10 ? markedRegion(sectionSlice(html, section10), marker) : '')
+  const s10keep = section10 && /verzeichnis/.test(abs10('(1)')) && /führt|führen/.test(abs10('(1)')) && !clauseFailsNegation(abs10('(1)'))
+  const s10years = section10 && /sieben jahre/.test(abs10('(2)')) && !clauseFailsNegation(abs10('(2)'))
+  return assessed([
+    preparedRule('k5_01_s2_three_day_exception', s2span ? 'HOLD' : 'FAIL', '§ 2', s2span ? [s2span] : [], s2span ? 'single' : 'none'),
+    preparedRule('k5_01_s3_registration_deadline', 'HOLD', '§ 3', [abs1(section3, ['DREI_TAGE', 'unterkunftnahme'])].filter(Boolean), 'single'),
+    preparedRule('k5_01_s4_deregistration_deadline', s4ok ? 'HOLD' : 'FAIL', '§ 4', s4ok ? [regionSpan(html, section4, '(1)')] : [], s4ok ? 'single' : 'none'),
+    preparedRule('k5_01_s5_lodging_24_hours', 'HOLD', '§ 5', [abs1(section5, ['unverzüglich', '24 stunden', 'eintreffen'])].filter(Boolean), 'single'),
+    preparedRule('k5_01_s5_over_two_months', s5months ? 'HOLD' : 'FAIL', '§ 5', s5months ? [regionSpan(html, section5, '(2)')] : [], s5months ? 'single' : 'none'),
+    preparedRule('k5_01_s5_family', familyOk ? 'HOLD' : 'FAIL', '§ 5', familyOk ? [regionSpan(html, section5, '(3)')] : [], familyOk ? 'single' : 'none'),
+    preparedRule('k5_01_s5_group', groupOk ? 'HOLD' : 'FAIL', '§ 5', groupOk ? [regionSpan(html, section5, '(3)')] : [], groupOk ? 'single' : 'none'),
+    preparedRule('k5_01_s10_operator_register', s10keep && s10years ? 'HOLD' : 'FAIL', '§ 10', s10keep && s10years ? [regionSpan(html, section10, '(1)'), regionSpan(html, section10, '(2)')] : [], s10keep && s10years ? 'parts' : 'none'),
+  ])
+}
+
+function h2ById(elements, id) {
+  return elements.filter((element, index) => element.name === 'h2' && element.id === id && !inside(elements, index, new Set(['script', 'style', 'nav', 'title'])))
+}
+
+function windowBetween(html, elements, startId, endId) {
+  const starts = h2ById(elements, startId)
+  const ends = h2ById(elements, endId)
+  if (starts.length !== 1 || ends.length !== 1) return null
+  if (ends[0].start <= starts[0].start) return null
+  return { start: starts[0].openEnd, end: ends[0].start }
+}
+
+function textWindow(html, window) {
+  if (!window) return ''
+  return sliceBytes(html, window.start, window.end).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function elementOuterByText(html, elements, predicate, root) {
+  const found = []
+  for (const element of elements) {
+    if (!['p', 'li'].includes(element.name)) continue
+    if (element.start < root.start || element.start >= root.end) continue
+    if (inside(elements, elements.indexOf(element), new Set(['script', 'style', 'nav', 'title']))) continue
+    const text = innerText(html, element)
+    if (predicate(text)) found.push(spanFrom(html, element.start, element.end ?? element.innerEnd))
+  }
+  return found.length === 1 ? found[0] : null
+}
+
+export function evaluateEvidence(evidenceId, html) {
+  const source = html ?? ''
+  if (Buffer.byteLength(source, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
+  const parsed = parseElements(source)
+  if (parsed.limited) return limitRule()
+  const text = normalizeOfficialHtml(source)
+  if (Buffer.byteLength(text, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
+  if (evidenceId === 'K5-01') return k5Rules(source, parsed.elements)
   if (evidenceId === 'K5-02') {
-    const found = headingSections(text, 'Wohnsitzanmeldung', ['Gästeverzeichnis', 'Minderjährige'])
-    if (found.limited) return limitRule()
-    if (found.sections.length === 0) return assessed([finishRule('k5_02_section_absent', 'FAIL', 'Wohnsitzanmeldung', [], text, 'none')])
-    return assessed([holdRule('k5_02_fee_free_registration_sentence', proposition(found.sections, ['gebührenfrei', 'Meldezettel', 'Unterschrift'], ['nicht gebührenfrei']), 'Wohnsitzanmeldung', text)])
+    const windows = [
+      ['Fristen', 'ZuständigeStelle', textValue => textValue.includes('Unterkunftnahme') && textValue.includes('drei Tage')],
+      ['Verfahrensablauf', 'ErforderlicheUnterlagen', textValue => textValue.includes('Meldezettel') && textValue.includes('Unterschrift')],
+      ['Kosten', 'ZusätzlicheInformationen', textValue => textValue.includes('gebührenfrei') && !sentenceNegated(textValue)],
+    ]
+    const spans = []
+    for (const [startId, endId, predicate] of windows) {
+      const region = windowBetween(source, parsed.elements, startId, endId)
+      const visible = textWindow(source, region)
+      if (!region || !predicate(visible)) return assessed([preparedRule('k5_02_section_absent', 'FAIL', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', [], 'none')])
+      spans.push(spanFrom(source, region.start, region.end))
+    }
+    return assessed([preparedRule('k5_02_fee_free_registration_sentence', 'HOLD', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', spans, 'parts')])
   }
   if (evidenceId === 'K5-03') {
-    const found = headingSections(text, 'Gästeverzeichnis', ['Minderjährige', 'Wohnsitzanmeldung'])
-    if (found.limited) return limitRule()
-    if (found.sections.length === 0) return assessed([finishRule('k5_03_section_absent', 'FAIL', 'Gästeverzeichnis', [], text, 'none')])
+    const containers = parsed.elements.filter(element => element.name === 'div' && element.id === 'content')
+    const heading = parsed.elements.find(element => element.name === 'h1' && innerText(source, element).includes('Fremdenverkehrsabgabe') && innerText(source, element).includes('Meldepflicht'))
+    if (containers.length !== 1 || !heading || heading.start < containers[0].start || heading.start > (containers[0].end ?? heading.start)) {
+      return assessed([preparedRule('k5_03_section_absent', 'FAIL', 'div#content', [], 'none')])
+    }
+    const root = containers[0]
+    const electronic = elementOuterByText(source, parsed.elements, value => /elektronisch/.test(value) && /führen/.test(value), root)
+    const hours = elementOuterByText(source, parsed.elements, value => /24 Stunden/.test(value) && /spätestens/.test(value) && !sentenceNegated(value), root)
+    const departure = elementOuterByText(source, parsed.elements, value => /Abmeldung/.test(value) && /Abreise/.test(value) && !sentenceNegated(value), root)
+    const local = elementOuterByText(source, parsed.elements, value => /Ortstaxe/.test(value) && /Wien/.test(value) && !sentenceNegated(value) && !/bundesweit einheitlich|in ganz Österreich gilt/.test(value), root)
+    const national = parsed.elements.some(element => element.name === 'p' && element.start > root.start && element.start < (root.end ?? 0) && /Ortstaxe/.test(innerText(source, element)) && /bundesweit einheitlich|in ganz Österreich gilt/.test(innerText(source, element)))
     return assessed([
-      holdRule('k5_03_guest_register_duty', proposition(found.sections, ['Gästeverzeichnis', 'führen'], []), 'Gästeverzeichnis', text),
-      holdRule('k5_03_ortstaxe_sentence', proposition(found.sections, ['Ortstaxe', 'lokalem Recht'], ['keine Einreiseformulare']), 'Gästeverzeichnis', text),
-      holdRule('k5_03_fremdenverkehrsabgabe_sentence', proposition(found.sections, ['Fremdenverkehrsabgabe', 'lokal'], ['keine Einreiseformulare']), 'Gästeverzeichnis', text),
+      preparedRule('k5_03_guest_register_duty', electronic ? 'HOLD' : 'FAIL', 'div#content', electronic ? [electronic] : [], electronic ? 'single' : 'none'),
+      preparedRule('k5_03_registration_24_hours', hours ? 'HOLD' : 'FAIL', 'div#content', hours ? [hours] : [], hours ? 'single' : 'none'),
+      preparedRule('k5_03_departure', departure ? 'HOLD' : 'FAIL', 'div#content', departure ? [departure] : [], departure ? 'single' : 'none'),
+      preparedRule(national ? 'k5_03_ortstaxe_national_scope' : 'k5_03_ortstaxe_sentence', local && !national ? 'HOLD' : 'FAIL', 'div#content', local && !national ? [local] : [], local && !national ? 'single' : 'none'),
     ])
   }
   if (evidenceId === 'K6-01') {
-    const found = headingSections(text, 'Minderjährige', ['Annex VII', 'Wohnsitzanmeldung'])
-    if (found.limited) return limitRule()
-    if (found.sections.length === 0) return assessed([finishRule('k6_01_section_absent', 'FAIL', 'Minderjährige', [], text, 'none')])
-    if (found.sections.some(chunk => chunk.includes('nicht empfohlen') || chunk.includes('keine Zustimmung') || chunk.includes('gültig'))) {
-      return assessed([finishRule('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'Minderjährige', [], text, 'none')])
+    const entry = h2ById(parsed.elements, 'header-einreise-sktv4d')
+    const next = h2ById(parsed.elements, 'header-aufenthalt-xquymn')
+    if (entry.length !== 1 || next.length !== 1 || next[0].start <= entry[0].start) {
+      return assessed([preparedRule('k6_01_section_absent', 'FAIL', 'header-einreise-sktv4d', [], 'none')])
     }
-    return assessed([holdRule('k6_01_minor_consent_passage', proposition(found.sections, ['unter 18', 'eigenes Reisedokument', 'ohne gesetzlichen Vertreter', 'formlose Zustimmung', 'empfohlen'], []), 'Minderjährige', text)])
+    const paragraphs = parsed.elements.filter(element => element.name === 'p' && element.start > entry[0].start && element.start < next[0].start && !inside(parsed.elements, parsed.elements.indexOf(element), new Set(['script', 'style', 'nav', 'title'])))
+    const minor = paragraphs.find(element => /Minderjährige \(bis 18 Jahre\)/.test(innerText(source, element)))
+    const minorIndex = paragraphs.indexOf(minor)
+    const previous = minorIndex > 0 ? paragraphs[minorIndex - 1] : null
+    const minorText = innerText(source, minor)
+    const previousText = innerText(source, previous)
+    const wrong = /nicht empfohlen|gesetzlich verpflichtet|gesetzliche Pflicht/.test(minorText)
+    const recommended = minor && /empfohlen|Empfehlung/.test(minorText) && /formlos/.test(minorText) && /Kopien|Kopie/.test(minorText) && previous && /Reisedokument/.test(previousText)
+    if (wrong) return assessed([preparedRule('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'header-einreise-sktv4d', [], 'none')])
+    if (!recommended) return assessed([preparedRule('k6_01_section_absent', 'FAIL', 'header-einreise-sktv4d', [], 'none')])
+    return assessed([preparedRule('k6_01_minor_consent_passage', 'HOLD', 'header-einreise-sktv4d', [spanFrom(source, previous.start, previous.end), spanFrom(source, minor.start, minor.end)], 'parts')])
   }
   if (evidenceId === 'K6-02') {
-    const annexFound = plainSections(text, 'Annex VII', ' Article ')
+    const annexes = parsed.elements.filter(element => element.name === 'div' && element.id === 'anx_VII')
+    const titled = annexes.filter(element => parsed.elements.some(child => child.name === 'p' && child.classes.includes('title-annex-1') && child.start > element.start && child.start < (element.end ?? child.start) && /ANNEX VII/.test(innerText(source, child))))
+    const points = number => {
+      if (titled.length !== 1) return []
+      const root = titled[0]
+      return parsed.elements.filter(element => element.name === 'p' && element.classes.includes('norm') && element.start > root.start && element.start < (root.end ?? element.start) && new RegExp(`^6\\.${number}(?!\\d|[A-Za-z])`).test(innerText(source, element)))
+    }
+    const one = points('1')
+    const two = points('2')
+    const three = points('3')
+    const pointText = element => innerText(source, element).toLowerCase()
+    const dutyNegated = value => /does not apply|shall not|is not required|not be checked|not checked/.test(value)
+    const protection = three.length === 1 && /unaccompanied/.test(pointText(three[0])) && /\bnot\b/.test(pointText(three[0])) && /will/.test(pointText(three[0])) && !dutyNegated(pointText(three[0]))
+    const annexOk = one.length === 1 && two.length === 1 && three.length === 1
+      && /accompanied/.test(pointText(one[0])) && /external/.test(pointText(one[0])) && !dutyNegated(pointText(one[0]))
+      && /custody/.test(pointText(two[0])) && !dutyNegated(pointText(two[0]))
+      && protection
+    const annexRule = preparedRule('k6_02_annex_vii_points_6_1_to_6_3', annexOk ? 'HOLD' : 'FAIL', 'Annex VII', annexOk ? [spanFrom(source, one[0].start, one[0].end), spanFrom(source, two[0].start, two[0].end), spanFrom(source, three[0].start, three[0].end)] : [], annexOk ? 'parts' : 'none')
     const articleFound = plainSections(text, 'Article 32', ' Article 33')
-    if (annexFound.limited || articleFound.limited) return limitRule()
-    const annexes = annexFound.sections.filter(chunk => {
-      const one = pointSlice(chunk, '6.1')
-      const two = pointSlice(chunk, '6.2')
-      const three = pointSlice(chunk, '6.3')
-      return hasToken(one, 'accompanied') && hasToken(one, 'external') && hasToken(two, 'custody') && hasToken(three, 'unaccompanied')
-        && !sentenceNegated(one) && !sentenceNegated(two) && !sentenceNegated(three)
-    })
+    if (articleFound.limited) return limitRule()
     const articles = articleFound.sections.filter(chunk => {
       const sentences = splitSentences(chunk)
       const tokens = ['internal borders', 'reintroduced', 'apply']
@@ -546,14 +862,14 @@ export function evaluateEvidence(evidenceId, html) {
       const negated = sentences.filter(item => tokens.every(token => hasToken(item, token)) && sentenceNegated(item))
       return affirmed.length === 1 && negated.length === 0
     })
-    if (annexes.length > 1 || articles.length > 1) return assessed([finishRule('k6_02_section_ambiguous', 'FAIL', 'Annex VII', [], text, 'none')])
-    const annex = annexes[0] ?? ''
-    const points = annex ? [pointSlice(annex, '6.1'), pointSlice(annex, '6.2'), pointSlice(annex, '6.3')].filter(Boolean) : []
-    const articleSentences = articles[0] ? splitSentences(articles[0]).filter(item => ['internal borders', 'reintroduced', 'apply'].every(token => hasToken(item, token)) && !sentenceNegated(item)) : []
+    if (articles.length > 1) return assessed([preparedRule('k6_02_section_ambiguous', 'FAIL', 'Annex VII', [], 'none')])
+    const sentence = articles[0] ? splitSentences(articles[0]).find(item => ['internal borders', 'reintroduced', 'apply'].every(token => hasToken(item, token)) && !sentenceNegated(item)) : ''
+    const at = sentence ? source.indexOf(sentence) : -1
+    const articleSpan = at >= 0 && source.indexOf(sentence, at + 1) < 0 ? spanFrom(source, byteIndex(source, at), byteIndex(source, at + sentence.length)) : null
     return assessed([
-      finishRule('k6_02_annex_vii_points_6_1_to_6_3', points.length === 3 ? 'HOLD' : 'FAIL', 'Annex VII', points, text, points.length === 3 ? 'parts' : 'none'),
-      finishRule('k6_02_article_32_internal_borders', articleSentences.length === 1 ? 'HOLD' : 'FAIL', 'Article 32', articleSentences, text, 'single'),
+      annexRule,
+      preparedRule('k6_02_article_32_internal_borders', articleSpan ? 'HOLD' : 'FAIL', 'Article 32', articleSpan ? [articleSpan] : [], articleSpan ? 'single' : 'none'),
     ])
   }
-  return assessed([finishRule('evidence_not_in_passage_contract', 'FAIL', null, [], '', 'none')])
+  return assessed([preparedRule('evidence_not_in_passage_contract', 'FAIL', null, [], 'none')])
 }
