@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { checkBindingPackage } from './binding-check.mjs'
 
 // Keep this normalization and the section rules in lockstep with
 // official_v3_at_private.normalize_official_html_v3 and passage_rules_v3.
@@ -998,6 +999,7 @@ function presentedMismatch(evidenceId, presented) {
   if (presented.contractVersion !== authorized.contractVersion) return 'contract_version_stale'
   if (Object.prototype.hasOwnProperty.call(presented, 'sourceUrl') && presented.sourceUrl !== authorized.sourceUrl) return 'source_changed'
   if (Object.prototype.hasOwnProperty.call(presented, 'scope') && presented.scope !== authorized.scope) return 'scope_mismatch'
+  if (presented.decisionRef !== authorized.decisionRef) return 'decision_ref_mismatch'
   if (JSON.stringify(stableContract(presented)) !== JSON.stringify(stableContract(authorized))) return 'contract_not_authorized'
   return null
 }
@@ -1059,6 +1061,11 @@ export function checkPassageBinding(html, evidenceId, presented = null) {
 export function evaluateEvidence(evidenceId, html) {
   const source = html ?? ''
   if (Buffer.byteLength(source, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
+  if (evidenceId === 'BINDING-CANDIDATE') {
+    let parsed = null
+    try { parsed = JSON.parse(source) } catch { parsed = null }
+    return checkBindingPackage(parsed)
+  }
   if (evidenceId === 'SYNTHETIC-BINDING-1' || evidenceId === 'CONTRACT-PRESENTATION' || evidenceId === 'K5-01' || evidenceId === 'K5-02' || evidenceId === 'K5-03' || evidenceId === 'K6-01' || evidenceId === 'K6-02') {
     return checkPassageBinding(source, evidenceId, null)
   }

@@ -1,5 +1,25 @@
 # Jetnity – Active Work Status
 
+## 03.12.2026 — Hauptplan 109, vollständiger Binding-Checker
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Migration, keine Dev- oder Production-Schreibvorgänge. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 bleibt gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `3125fbaaa175dc7da8d6dca8666ef7ea21296d1e`. Der Vertrag bleibt `passage-binding-v1`. Es sind keine echten Sollpins autorisiert. `authorizedPinCount` bleibt 0. K4 bleibt HOLD. `legal=NOT_RUN`, `approvalPin=null`.
+
+Zwei Betriebsarten. Die Kandidatenprüfung rechnet Bytezahl und SHA-256 aus den rohen Originalbytes neu und antwortet bei einem technischen Treffer mit `technical_candidate_not_authorized`. Das ist keine Autorisierung. Die autorisierte Prüfung verwendet nur den eingebetteten Vertrag. Der einzige eingebettete Vertrag ist synthetisch. K5 und K6 bleiben `passage_binding_open`. JavaScript und PostgreSQL prüfen dieselben Felder. Vom Aufrufer gelieferte Hashes sind keine Sollwerte.
+
+Die fünf Originalpins K5-01, K5-02, K5-03, K6-01 und K6-02 summieren sich auf 6'924'758 Bytes. Ein vollständiges Work-Paket hat 16 Regelpositionen, 45 Teilbelege und 109 Zuordnungen. R13 bleibt `PARTIAL_HOLD` und `wien-local`. R14 bleibt `PARTIAL_HOLD` und `recommendation`. Annex VII: P40 `[4335092, 4335398)`, P41 `[4335497, 4336119)`, P42 `[4336218, 4336564)`. Eine Verschiebung um 1'656 Bytes ist `crlf_normalization_refused`. Die Archivabrufzeit behält die Sekundenbruchteile. Der SQL-Pin bleibt sekundengenau. Die Abschneidung wird geprüft, die beiden Felder werden nicht zusammengelegt.
+
+`verify-binding-candidate.mjs` und `verify-binding-candidate.py` lesen später ohne Datenbank und ohne Netzwerk. Ohne Archiv und ohne Kandidatenpaket ist das Ergebnis `NOT_RUN binding_candidate_not_mounted`. Diese Sitzung hat keine privaten Originale gelesen. Work startet den Nachweis erst nach unabhängiger TL-Abnahme dieses Heads.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die neuen synthetischen Positiv- und Negativfälle sind in JavaScript und SQL gleich.
+
+`binding-check.mjs` 22'143 Bytes, SHA-256 `a8c7280e3fce93d51f0186611fe9c701c7174ece5c6813fd73ddc83187c7d427`. `verify-binding-candidate.mjs` 4'752 Bytes, SHA-256 `f5bc36155bfb3d3bb30e89c997346d583565af038547863e989fa7000112a6de`. `verify-binding-candidate.py` 4'445 Bytes, SHA-256 `8bb15f81098731c84b8084f8245a76e7583d63e3f90a0fe9535574649b614a9f`. `passage-contract.mjs` 50'792 Bytes, SHA-256 `f8b944e6096f0e3c128d1c2be9015b05d834c130a87901324d9071b7e5630c92`. `install.sql` 170'199 Bytes, SHA-256 `9a50964615d311e6b95761f25a81c57946525ea10176cf41470907810e7a2d09`, endet mit `ROLLBACK`. `install-commit.sql` 170'236 Bytes, SHA-256 `38b7dd8e91b1603b67e336b0530f587afaaf17eed10c7ca5d5193987a2597758`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+Kapazität, BG1-Nachfolger, Sollpins, Serveridentität, Backup und Zusatzkostenfreiheit bleiben offen. `hostedTargetAllowed=false`. `DEV_SERVER_IDENTITY=STOP`. Die interne 256-MiB-Grenze bleibt.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Work führt den Originalnachweis erst danach aus.
+
 ## 03.12.2026 — Hauptplan 109, Methodenwechsel Passagenvertrag
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Migration, keine Dev- oder Production-Schreibvorgänge. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 bleibt gesperrt. Dev-Installation NO-GO.

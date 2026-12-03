@@ -1779,7 +1779,7 @@ BEGIN
      OR octet_length(convert_to(text_norm, 'UTF8')) > 8388608 THEN
     RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
   END IF;
-  IF p_evidence IN ('K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02', 'SYNTHETIC-BINDING-1', 'CONTRACT-PRESENTATION') THEN
+  IF p_evidence IN ('K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02', 'SYNTHETIC-BINDING-1', 'CONTRACT-PRESENTATION', 'BINDING-CANDIDATE') THEN
     DECLARE
       reason text := 'passage_binding_open';
       html text := coalesce(p_html, '');
@@ -1790,6 +1790,424 @@ BEGIN
       expected_source text;
       expected_scope text;
     BEGIN
+      IF p_evidence = 'BINDING-CANDIDATE' THEN
+        DECLARE
+          request jsonb := NULL;
+          candidate jsonb := NULL;
+          reason text := NULL;
+          mode text := 'candidate';
+          spans jsonb := '[]'::jsonb;
+          catalog jsonb := '{"K5-01":{"bytes":282028,"sha256":"fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855","sourceUrl":"https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&FassungVom=2026-11-28&Gesetzesnummer=10005799","editorialEdition":"2026-11-28","sqlRetrievedAt":"2026-11-28T22:51:46Z"},"K5-02":{"bytes":366035,"sha256":"8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6","sourceUrl":"https://www.oesterreich.gv.at/de/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200","editorialEdition":"2026-01-13","sqlRetrievedAt":"2026-11-28T22:51:47Z"},"K5-03":{"bytes":196844,"sha256":"253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e","sourceUrl":"https://www.oesterreich.gv.at/de/themen/reisen_und_freizeit/reisen-und-ferien/7/Seite.2960407","editorialEdition":"2026-01-15","sqlRetrievedAt":"2026-11-28T22:51:47Z"},"K6-01":{"bytes":277931,"sha256":"18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b","sourceUrl":"https://www.oesterreich.gv.at/de/themen/eu_und_international/reisen-in-der-eu-/Seite.2397001","editorialEdition":"2025-04-02","sqlRetrievedAt":"2026-11-28T22:51:48Z"},"K6-02":{"bytes":5801920,"sha256":"f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2","sourceUrl":"https://eur-lex.europa.eu/eli/reg/2016/399","editorialEdition":"2025-10-12","sqlRetrievedAt":"2026-11-28T22:51:50Z"}}'::jsonb;
+          originals jsonb;
+          parts jsonb;
+          rules jsonb;
+          assignments jsonb;
+          row jsonb;
+          body bytea;
+          slice bytea;
+          stripped bytea;
+          pin jsonb;
+          i integer;
+          j integer;
+          evid text;
+          digest text;
+          key text;
+          technical boolean := false;
+          diagnostic text := NULL;
+          identity text := 'NOT_RUN';
+          shown_url text := NULL;
+          shown_edition text := NULL;
+          shown_retrieved text := NULL;
+          shown_bytes integer := NULL;
+          shown_sha text := NULL;
+          part_ids text[] := ARRAY[]::text[];
+          original_ids text[] := ARRAY[]::text[];
+          rule_ids text[] := ARRAY[]::text[];
+          section_keys text[] := ARRAY[]::text[];
+          assignment_keys text[] := ARRAY[]::text[];
+          linked text[];
+          contexts text[];
+        BEGIN
+          BEGIN
+            request := coalesce(p_html, '')::jsonb;
+          EXCEPTION WHEN others THEN
+            request := NULL;
+          END;
+          IF request IS NULL OR jsonb_typeof(request) <> 'object' THEN
+            reason := 'contract_not_authorized';
+          ELSIF request ? 'bodyPattern' AND jsonb_typeof(request->'bodyPattern') = 'object' THEN
+            FOR evid IN SELECT jsonb_object_keys(request->'bodyPattern') LOOP
+              IF catalog ? evid OR (request ? 'bodiesHex' AND jsonb_typeof(request->'bodiesHex') = 'object' AND request->'bodiesHex' ? evid) THEN
+                reason := 'contract_not_authorized';
+              ELSIF (request->'bodyPattern'->evid->>'length') !~ '^[0-9]+$'
+                 OR (request->'bodyPattern'->evid->>'octet') !~ '^[0-9]+$'
+                 OR (request->'bodyPattern'->evid->>'length')::integer > 8388608
+                 OR (request->'bodyPattern'->evid->>'octet')::integer > 255 THEN
+                reason := 'contract_not_authorized';
+              END IF;
+            END LOOP;
+          END IF;
+          IF reason IS NULL AND request ? 'bodiesHex' AND jsonb_typeof(request->'bodiesHex') = 'object' THEN
+            BEGIN
+              FOR evid IN SELECT jsonb_object_keys(request->'bodiesHex') LOOP
+                PERFORM decode(request->'bodiesHex'->>evid, 'hex');
+              END LOOP;
+            EXCEPTION WHEN others THEN
+              reason := 'contract_not_authorized';
+            END;
+          END IF;
+          IF reason IS NULL AND request->>'mode' = 'authorized' THEN
+            mode := 'authorized';
+            IF coalesce(request->>'evidenceId', '') <> 'SYNTHETIC-BINDING-1' THEN
+              reason := 'passage_binding_open';
+            ELSIF request ? 'candidate' AND request->'candidate' IS NOT NULL AND jsonb_typeof(request->'candidate') = 'object' THEN
+              IF request->'candidate'->>'contractVersion' IS DISTINCT FROM 'passage-binding-v1' THEN
+                reason := 'contract_version_stale';
+              ELSIF request->'candidate'->>'sourceUrl' IS DISTINCT FROM 'https://example.invalid/synthetic-binding' THEN
+                reason := 'source_changed';
+              ELSIF request->'candidate'->>'scope' IS DISTINCT FROM 'synthetic-local' THEN
+                reason := 'scope_mismatch';
+              ELSIF request->'candidate'->>'decisionRef' IS DISTINCT FROM 'NOT_A_TL_DECISION' THEN
+                reason := 'decision_ref_mismatch';
+              ELSIF request->'candidate' <> '{"contractVersion":"passage-binding-v1","evidenceId":"SYNTHETIC-BINDING-1","ruleId":"synthetic_binding_complete","sourceUrl":"https://example.invalid/synthetic-binding","legalState":"SYNTHETIC_NOT_LAW","retrievedAt":"2026-12-03T00:00:00Z","editorialEdition":"synthetic-not-a-law","originalBytes":104,"originalSha256":"4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d","sectionId":"synthetic-binding","scope":"synthetic-local","modality":"recommendation","requiredParts":["part-a","part-b"],"reviewStatus":"SYNTHETIC_TECHNICAL_ONLY","decisionRef":"NOT_A_TL_DECISION","spans":[{"startOffset":47,"endOffset":59,"sha256":"995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a","bytes":12,"partId":"part-a"},{"startOffset":78,"endOffset":90,"sha256":"5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1","bytes":12,"partId":"part-b"}]}'::jsonb THEN
+                reason := 'contract_not_authorized';
+              ELSIF NOT (request ? 'bodiesHex' AND request->'bodiesHex' ? 'SYNTHETIC-BINDING-1') AND NOT (request ? 'bodyPattern' AND request->'bodyPattern' ? 'SYNTHETIC-BINDING-1') THEN
+                reason := 'contract_presentation_is_not_a_document';
+              END IF;
+            END IF;
+            IF reason IS NULL THEN
+              IF request ? 'bodiesHex' AND request->'bodiesHex' ? 'SYNTHETIC-BINDING-1' THEN
+                body := decode(request->'bodiesHex'->>'SYNTHETIC-BINDING-1', 'hex');
+              ELSIF request ? 'bodyPattern' AND request->'bodyPattern' ? 'SYNTHETIC-BINDING-1' THEN
+                body := decode(repeat(lpad(to_hex((request->'bodyPattern'->'SYNTHETIC-BINDING-1'->>'octet')::integer), 2, '0'), (request->'bodyPattern'->'SYNTHETIC-BINDING-1'->>'length')::integer), 'hex');
+              ELSE
+                body := NULL;
+              END IF;
+              IF body IS NULL THEN
+                reason := 'passage_binding_open';
+              ELSIF octet_length(body) <> 104 OR encode(sha256(body), 'hex') <> '4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d' THEN
+                reason := 'original_changed';
+              ELSIF encode(sha256(substring(body FROM 48 FOR 12)), 'hex') <> '995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a'
+                 OR encode(sha256(substring(body FROM 79 FOR 12)), 'hex') <> '5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1' THEN
+                reason := 'passage_digest_mismatch';
+              ELSE
+                reason := 'technical_binding_not_legal_approval';
+                spans := '[{"partId":"part-a","startOffset":47,"endOffset":59,"bytes":12,"sha256":"995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a"},{"partId":"part-b","startOffset":78,"endOffset":90,"bytes":12,"sha256":"5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1"}]'::jsonb;
+                identity := 'SYNTHETIC_NOT_AN_ORIGINAL';
+                shown_url := 'https://example.invalid/synthetic-binding';
+                shown_edition := 'synthetic-not-a-law';
+                shown_retrieved := '2026-12-03T00:00:00Z';
+                shown_bytes := 104;
+                shown_sha := '4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d';
+              END IF;
+            END IF;
+          ELSIF reason IS NULL AND request->>'mode' = 'candidate' THEN
+            mode := 'candidate';
+            candidate := request->'candidate';
+            IF candidate IS NULL OR jsonb_typeof(candidate) <> 'object' THEN
+              reason := 'contract_not_authorized';
+            ELSIF NOT (candidate ? 'contractVersion') THEN
+              reason := 'contract_not_authorized';
+            ELSIF candidate->>'contractVersion' IS DISTINCT FROM 'passage-binding-v1' THEN
+              reason := 'contract_version_stale';
+            ELSIF candidate->>'packageKind' IS DISTINCT FROM 'candidate' THEN
+              reason := 'contract_not_authorized';
+            ELSIF NOT (candidate ? 'decisionRef') OR candidate->'decisionRef' <> 'null'::jsonb THEN
+              reason := 'decision_ref_mismatch';
+            ELSIF candidate ? 'approvalPin' AND candidate->'approvalPin' <> 'null'::jsonb THEN
+              reason := 'partial_rule_upgrade_refused';
+            ELSIF candidate->>'reviewStatus' IN ('AUTHORIZED', 'PASS') THEN
+              reason := 'partial_rule_upgrade_refused';
+            ELSIF candidate->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' THEN
+              reason := 'contract_not_authorized';
+            ELSIF jsonb_typeof(candidate->'originals') <> 'array' OR jsonb_typeof(candidate->'parts') <> 'array'
+               OR jsonb_typeof(candidate->'rules') <> 'array' OR jsonb_typeof(candidate->'assignments') <> 'array' THEN
+              reason := 'contract_not_authorized';
+            END IF;
+            IF reason IS NULL AND candidate ? 'inventory' AND candidate->'inventory' <> 'null'::jsonb THEN
+              IF candidate->>'inventory' IS DISTINCT FROM 'k5-k6-five-originals' THEN
+                reason := 'contract_not_authorized';
+              ELSIF jsonb_array_length(candidate->'originals') <> 5
+                 OR jsonb_array_length(candidate->'rules') <> 16
+                 OR jsonb_array_length(candidate->'parts') <> 45
+                 OR jsonb_array_length(candidate->'assignments') <> 109
+                 OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'rules') rule WHERE rule->>'ruleId' = 'R13')
+                 OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'rules') rule WHERE rule->>'ruleId' = 'R14')
+                 OR (SELECT count(DISTINCT part->>'partId') FROM jsonb_array_elements(candidate->'parts') part WHERE part->>'partId' IN ('P40', 'P41', 'P42')) <> 3
+                 OR (SELECT coalesce(jsonb_agg(item->>'evidenceId' ORDER BY ord), '[]'::jsonb) FROM jsonb_array_elements(candidate->'originals') WITH ORDINALITY AS listed(item, ord)) <> '["K5-01","K5-02","K5-03","K6-01","K6-02"]'::jsonb THEN
+                reason := 'inventory_mismatch';
+              END IF;
+            END IF;
+            originals := COALESCE(candidate->'originals', '[]'::jsonb);
+            parts := COALESCE(candidate->'parts', '[]'::jsonb);
+            rules := COALESCE(candidate->'rules', '[]'::jsonb);
+            assignments := COALESCE(candidate->'assignments', '[]'::jsonb);
+            IF reason IS NULL THEN
+              FOR i IN 0..jsonb_array_length(originals) - 1 LOOP
+                row := originals->i;
+                evid := row->>'evidenceId';
+                IF jsonb_typeof(row) <> 'object' OR evid IS NULL THEN
+                  reason := 'contract_not_authorized';
+                ELSIF evid = ANY(original_ids) THEN
+                  reason := 'passage_binding_ambiguous';
+                ELSIF row->>'legalState' IS DISTINCT FROM 'NOT_RUN' THEN
+                  reason := 'partial_rule_upgrade_refused';
+                ELSIF row->>'archiveRetrievedAt' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{1,6}Z$'
+                   OR row->>'sqlRetrievedAt' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+                   OR left(row->>'archiveRetrievedAt', 19) || 'Z' IS DISTINCT FROM row->>'sqlRetrievedAt' THEN
+                  reason := 'retrieved_at_truncation_mismatch';
+                ELSIF catalog ? evid THEN
+                  pin := catalog->evid;
+                  IF row->>'sourceUrl' IS DISTINCT FROM pin->>'sourceUrl' THEN
+                    reason := 'source_changed';
+                  ELSIF row->>'sqlRetrievedAt' IS DISTINCT FROM pin->>'sqlRetrievedAt' THEN
+                    reason := 'sql_retrieved_at_mismatch';
+                  ELSIF row->>'editorialEdition' IS DISTINCT FROM pin->>'editorialEdition'
+                     OR row->>'bytes' IS DISTINCT FROM pin->>'bytes'
+                     OR row->>'sha256' IS DISTINCT FROM pin->>'sha256' THEN
+                    reason := 'contract_field_mismatch';
+                  END IF;
+                ELSIF row->>'sourceUrl' IS NULL OR row->>'editorialEdition' IS NULL OR row->>'bytes' !~ '^[0-9]+$' OR row->>'sha256' IS NULL THEN
+                  reason := 'contract_field_mismatch';
+                END IF;
+                original_ids := original_ids || evid;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              FOR i IN 0..jsonb_array_length(parts) - 1 LOOP
+                row := parts->i;
+                IF jsonb_typeof(row) <> 'object' OR row->>'partId' IS NULL OR row->>'evidenceId' IS NULL THEN
+                  reason := 'contract_not_authorized';
+                ELSIF NOT (row->>'evidenceId' = ANY(original_ids)) THEN
+                  reason := 'missing_part';
+                ELSIF row->>'partId' = ANY(part_ids) THEN
+                  reason := 'passage_binding_ambiguous';
+                ELSIF row->>'startOffset' !~ '^[0-9]+$' OR row->>'endOffset' !~ '^[0-9]+$' OR row->>'bytes' !~ '^[0-9]+$'
+                   OR row->>'sha256' IS NULL OR row->>'sectionId' IS NULL THEN
+                  reason := 'contract_field_mismatch';
+                ELSIF (row->>'endOffset')::integer < (row->>'startOffset')::integer
+                   OR (row->>'bytes')::integer <> (row->>'endOffset')::integer - (row->>'startOffset')::integer THEN
+                  reason := 'passage_range_mismatch';
+                ELSE
+                  key := (row->>'evidenceId') || chr(1) || (row->>'sectionId') || chr(1) || coalesce(row->>'paragraph', '') || chr(1) || coalesce(row->>'point', '');
+                  IF key = ANY(section_keys) THEN
+                    reason := 'passage_binding_ambiguous';
+                  ELSE
+                    section_keys := section_keys || key;
+                    part_ids := part_ids || (row->>'partId');
+                    IF row->>'partId' = 'P40' AND (row->>'startOffset')::integer = 4333436 AND (row->>'endOffset')::integer = 4333742 THEN
+                      reason := 'crlf_normalization_refused';
+                    ELSIF row->>'partId' = 'P41' AND (row->>'startOffset')::integer = 4333841 AND (row->>'endOffset')::integer = 4334463 THEN
+                      reason := 'crlf_normalization_refused';
+                    ELSIF row->>'partId' = 'P42' AND (row->>'startOffset')::integer = 4334562 AND (row->>'endOffset')::integer = 4334908 THEN
+                      reason := 'crlf_normalization_refused';
+                    ELSIF row->>'partId' = 'P40' AND ((row->>'startOffset')::integer <> 4335092 OR (row->>'endOffset')::integer <> 4335398) THEN
+                      reason := 'passage_range_mismatch';
+                    ELSIF row->>'partId' = 'P41' AND ((row->>'startOffset')::integer <> 4335497 OR (row->>'endOffset')::integer <> 4336119) THEN
+                      reason := 'passage_range_mismatch';
+                    ELSIF row->>'partId' = 'P42' AND ((row->>'startOffset')::integer <> 4336218 OR (row->>'endOffset')::integer <> 4336564) THEN
+                      reason := 'passage_range_mismatch';
+                    END IF;
+                  END IF;
+                END IF;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              FOREACH evid IN ARRAY original_ids LOOP
+                j := -1;
+                FOR i IN 0..jsonb_array_length(parts) - 1 LOOP
+                  row := parts->i;
+                  IF row->>'evidenceId' = evid THEN
+                    IF j >= 0 AND (row->>'startOffset')::integer < (parts->j->>'startOffset')::integer THEN
+                      reason := 'passage_order_mismatch';
+                    ELSIF j >= 0 AND (row->>'startOffset')::integer < (parts->j->>'endOffset')::integer THEN
+                      reason := 'passage_order_mismatch';
+                    END IF;
+                    j := i;
+                  END IF;
+                  EXIT WHEN reason IS NOT NULL;
+                END LOOP;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              FOR i IN 0..jsonb_array_length(rules) - 1 LOOP
+                row := rules->i;
+                IF jsonb_typeof(row) <> 'object' OR row->>'ruleId' IS NULL THEN
+                  reason := 'contract_not_authorized';
+                ELSIF row->>'ruleId' = ANY(rule_ids) THEN
+                  reason := 'passage_binding_ambiguous';
+                ELSIF NOT (row ? 'decisionRef') OR row->'decisionRef' <> 'null'::jsonb THEN
+                  reason := 'decision_ref_mismatch';
+                ELSIF jsonb_typeof(row->'requiredParts') <> 'array' OR jsonb_typeof(row->'requiredContexts') <> 'array'
+                   OR jsonb_typeof(row->'deadlines') <> 'array' OR jsonb_typeof(row->'conditions') <> 'array'
+                   OR jsonb_typeof(row->'exceptions') <> 'array' THEN
+                  reason := 'contract_field_mismatch';
+                ELSIF row->>'ruleId' IN ('R13', 'R14') AND (row->>'completeness' IS DISTINCT FROM 'HOLD' OR row->>'reviewStatus' IS DISTINCT FROM 'PARTIAL_HOLD') THEN
+                  reason := 'partial_rule_upgrade_refused';
+                ELSIF row->>'ruleId' = 'R13' AND row->>'scope' IS DISTINCT FROM 'wien-local' THEN
+                  reason := 'scope_mismatch';
+                ELSIF row->>'ruleId' = 'R14' AND row->>'modality' IS DISTINCT FROM 'recommendation' THEN
+                  reason := 'partial_rule_upgrade_refused';
+                ELSIF row->>'ruleId' NOT IN ('R13', 'R14') AND (row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' OR row->>'completeness' IN ('AUTHORIZED', 'PASS')) THEN
+                  reason := 'partial_rule_upgrade_refused';
+                ELSE
+                  rule_ids := rule_ids || (row->>'ruleId');
+                  FOR j IN 0..jsonb_array_length(row->'requiredParts') - 1 LOOP
+                    IF NOT ((row->'requiredParts'->>j) = ANY(part_ids)) THEN
+                      reason := 'missing_part';
+                    END IF;
+                    EXIT WHEN reason IS NOT NULL;
+                  END LOOP;
+                END IF;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              FOR i IN 0..jsonb_array_length(assignments) - 1 LOOP
+                row := assignments->i;
+                IF jsonb_typeof(row) <> 'object' THEN
+                  reason := 'contract_not_authorized';
+                ELSIF NOT (row->>'ruleId' = ANY(rule_ids)) OR NOT (row->>'partId' = ANY(part_ids)) THEN
+                  reason := 'missing_assignment';
+                ELSIF row->>'contextId' NOT IN ('scope', 'duty', 'recommendation', 'deadline', 'condition', 'exception') THEN
+                  reason := 'contract_field_mismatch';
+                ELSE
+                  key := (row->>'ruleId') || chr(1) || (row->>'partId') || chr(1) || (row->>'contextId');
+                  IF key = ANY(assignment_keys) THEN
+                    reason := 'passage_binding_ambiguous';
+                  ELSE
+                    assignment_keys := assignment_keys || key;
+                  END IF;
+                END IF;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              FOR i IN 0..jsonb_array_length(rules) - 1 LOOP
+                row := rules->i;
+                SELECT coalesce(array_agg(item->>'partId'), ARRAY[]::text[]), coalesce(array_agg(DISTINCT item->>'contextId'), ARRAY[]::text[])
+                  INTO linked, contexts
+                  FROM jsonb_array_elements(assignments) item
+                  WHERE item->>'ruleId' = row->>'ruleId';
+                FOR j IN 0..jsonb_array_length(row->'requiredParts') - 1 LOOP
+                  IF NOT ((row->'requiredParts'->>j) = ANY(linked)) THEN
+                    reason := 'missing_assignment';
+                  END IF;
+                  EXIT WHEN reason IS NOT NULL;
+                END LOOP;
+                IF reason IS NULL THEN
+                  FOR j IN 0..jsonb_array_length(row->'requiredContexts') - 1 LOOP
+                    IF NOT ((row->'requiredContexts'->>j) = ANY(contexts)) THEN
+                      reason := 'missing_assignment';
+                    END IF;
+                    EXIT WHEN reason IS NOT NULL;
+                  END LOOP;
+                END IF;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              FOREACH evid IN ARRAY original_ids LOOP
+                IF request ? 'bodiesHex' AND request->'bodiesHex' ? evid THEN
+                  body := decode(request->'bodiesHex'->>evid, 'hex');
+                ELSIF request ? 'bodyPattern' AND request->'bodyPattern' ? evid THEN
+                  body := decode(repeat(lpad(to_hex((request->'bodyPattern'->evid->>'octet')::integer), 2, '0'), (request->'bodyPattern'->evid->>'length')::integer), 'hex');
+                ELSE
+                  body := NULL;
+                END IF;
+                pin := catalog->evid;
+                IF body IS NULL THEN
+                  reason := 'missing_part';
+                ELSIF octet_length(body) <> (originals->(array_position(original_ids, evid) - 1)->>'bytes')::integer
+                   OR encode(sha256(body), 'hex') IS DISTINCT FROM originals->(array_position(original_ids, evid) - 1)->>'sha256' THEN
+                  reason := 'original_changed';
+                ELSIF pin IS NOT NULL AND (octet_length(body) <> (pin->>'bytes')::integer OR encode(sha256(body), 'hex') IS DISTINCT FROM pin->>'sha256') THEN
+                  reason := 'original_changed';
+                END IF;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              FOR i IN 0..jsonb_array_length(parts) - 1 LOOP
+                row := parts->i;
+                evid := row->>'evidenceId';
+                IF request ? 'bodiesHex' AND request->'bodiesHex' ? evid THEN
+                  body := decode(request->'bodiesHex'->>evid, 'hex');
+                ELSE
+                  body := decode(repeat(lpad(to_hex((request->'bodyPattern'->evid->>'octet')::integer), 2, '0'), (request->'bodyPattern'->evid->>'length')::integer), 'hex');
+                END IF;
+                IF (row->>'endOffset')::integer > octet_length(body) THEN
+                  reason := 'missing_part';
+                ELSE
+                  slice := substring(body FROM (row->>'startOffset')::integer + 1 FOR (row->>'bytes')::integer);
+                  digest := encode(sha256(slice), 'hex');
+                  IF position('\x0d'::bytea IN body) > 0 THEN
+                    stripped := decode((
+                      SELECT coalesce(string_agg(substr(encode(body, 'hex'), offset_at, 2), ''), '')
+                      FROM generate_series(1, octet_length(body) * 2, 2) AS series(offset_at)
+                      WHERE substr(encode(body, 'hex'), offset_at, 2) <> '0d'
+                    ), 'hex');
+                    IF (row->>'endOffset')::integer <= octet_length(stripped)
+                       AND encode(sha256(substring(stripped FROM (row->>'startOffset')::integer + 1 FOR (row->>'bytes')::integer)), 'hex') = row->>'sha256'
+                       AND digest IS DISTINCT FROM row->>'sha256' THEN
+                      reason := 'crlf_normalization_refused';
+                    END IF;
+                  END IF;
+                  IF reason IS NULL AND digest IS DISTINCT FROM row->>'sha256' THEN
+                    IF EXISTS (
+                      SELECT 1 FROM jsonb_array_elements(parts) WITH ORDINALITY other(item, ord)
+                      WHERE ord - 1 <> i AND item->>'evidenceId' = evid
+                        AND encode(sha256(substring(body FROM (item->>'startOffset')::integer + 1 FOR (item->>'bytes')::integer)), 'hex') = row->>'sha256'
+                    ) THEN
+                      reason := 'passage_range_mismatch';
+                    ELSE
+                      reason := 'passage_digest_mismatch';
+                    END IF;
+                  ELSIF reason IS NULL THEN
+                    spans := spans || jsonb_build_array(jsonb_build_object(
+                      'partId', row->>'partId', 'startOffset', (row->>'startOffset')::integer, 'endOffset', (row->>'endOffset')::integer,
+                      'bytes', (row->>'bytes')::integer, 'sha256', digest));
+                  END IF;
+                END IF;
+                EXIT WHEN reason IS NOT NULL;
+              END LOOP;
+            END IF;
+            IF reason IS NULL THEN
+              reason := 'technical_candidate_not_authorized';
+            END IF;
+          ELSIF reason IS NULL THEN
+            reason := 'contract_not_authorized';
+          END IF;
+          technical := reason IN ('technical_candidate_not_authorized', 'technical_binding_not_legal_approval');
+          IF technical AND jsonb_array_length(spans) > 0 THEN
+            diagnostic := encode(sha256(convert_to(
+              'passage-diagnostic-v1' || E'\n' || 'binding_package' || E'\n' || 'HOLD' || E'\n' || mode || E'\n' || 'parts' ||
+              (SELECT coalesce(string_agg(E'\n' || (span->>'startOffset') || ' ' || (span->>'endOffset') || ' ' || (span->>'sha256'), '' ORDER BY ord), '')
+               FROM jsonb_array_elements(spans) WITH ORDINALITY listed(span, ord)),
+            'UTF8')), 'hex');
+          END IF;
+          RETURN jsonb_build_object(
+            'gap', reason,
+            'failures', CASE WHEN technical THEN '[]'::jsonb ELSE jsonb_build_array(reason) END,
+            'legal', 'NOT_RUN', 'passage', NULL, 'passageSha256', NULL, 'approvalPin', NULL,
+            'normalizationContract', 'official-html-v1', 'contractVersion', 1, 'bindingContract', 'passage-binding-v1',
+            'originalIdentity', identity, 'originalUrl', shown_url, 'originalEdition', shown_edition,
+            'originalRetrievedAt', shown_retrieved, 'originalBytes', shown_bytes, 'originalSha256', shown_sha,
+            'diagnosticRole', CASE WHEN technical THEN 'diagnostic_not_approval_pin' ELSE 'NOT_RUN' END,
+            'diagnosticSha256', diagnostic, 'mode', mode, 'authorizedPinCount', 0,
+            'rules', jsonb_build_array(jsonb_build_object(
+              'id', 'binding_package', 'status', 'HOLD', 'sectionId', mode, 'contractVersion', 1,
+              'coordinateUnit', 'utf8-byte', 'offsetSpace', 'raw-html-v1', 'offsetBase', 0, 'end', 'exclusive',
+              'location', CASE WHEN technical THEN 'parts' ELSE 'open' END,
+              'spans', CASE WHEN technical THEN spans ELSE '[]'::jsonb END,
+              'diagnosticRole', CASE WHEN technical THEN 'diagnostic_not_approval_pin' ELSE 'NOT_RUN' END,
+              'diagnosticBytes', CASE WHEN technical THEN (SELECT coalesce(sum((span->>'bytes')::integer), 0) FROM jsonb_array_elements(spans) span) ELSE NULL END,
+              'diagnosticSha256', diagnostic, 'approvalPin', NULL)));
+        END;
+      END IF;
       IF p_evidence = 'CONTRACT-PRESENTATION' THEN
         BEGIN
           presented := html::jsonb;
@@ -1807,6 +2225,19 @@ BEGIN
             reason := 'source_changed';
           ELSIF jsonb_exists(presented, 'scope') AND presented->>'scope' IS DISTINCT FROM expected_scope THEN
             reason := 'scope_mismatch';
+          ELSIF presented->>'evidenceId' = 'SYNTHETIC-BINDING-1' AND presented->>'decisionRef' IS DISTINCT FROM 'NOT_A_TL_DECISION' THEN
+            reason := 'decision_ref_mismatch';
+          ELSIF COALESCE(presented->>'evidenceId', '') <> 'SYNTHETIC-BINDING-1' AND presented->'decisionRef' IS DISTINCT FROM 'null'::jsonb THEN
+            reason := 'decision_ref_mismatch';
+          ELSIF presented->>'evidenceId' = 'SYNTHETIC-BINDING-1' AND presented <> '{"contractVersion":"passage-binding-v1","evidenceId":"SYNTHETIC-BINDING-1","ruleId":"synthetic_binding_complete","sourceUrl":"https://example.invalid/synthetic-binding","legalState":"SYNTHETIC_NOT_LAW","retrievedAt":"2026-12-03T00:00:00Z","editorialEdition":"synthetic-not-a-law","originalBytes":104,"originalSha256":"4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d","sectionId":"synthetic-binding","scope":"synthetic-local","modality":"recommendation","requiredParts":["part-a","part-b"],"reviewStatus":"SYNTHETIC_TECHNICAL_ONLY","decisionRef":"NOT_A_TL_DECISION","spans":[{"startOffset":47,"endOffset":59,"sha256":"995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a","bytes":12,"partId":"part-a"},{"startOffset":78,"endOffset":90,"sha256":"5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1","bytes":12,"partId":"part-b"}]}'::jsonb THEN
+            reason := 'contract_not_authorized';
+          ELSIF COALESCE(presented->>'evidenceId', '') <> 'SYNTHETIC-BINDING-1' AND presented <> jsonb_build_object(
+            'contractVersion', 'passage-binding-v1', 'evidenceId', presented->>'evidenceId', 'bindingStatus', 'OPEN',
+            'sourceUrl', NULL, 'legalState', 'NOT_RUN', 'retrievedAt', NULL, 'editorialEdition', NULL,
+            'originalBytes', NULL, 'originalSha256', NULL, 'sectionId', NULL, 'scope', NULL, 'modality', NULL,
+            'requiredParts', '[]'::jsonb, 'reviewStatus', 'OPEN', 'decisionRef', NULL, 'spans', '[]'::jsonb
+          ) THEN
+            reason := 'contract_not_authorized';
           ELSIF presented->>'evidenceId' = 'SYNTHETIC-BINDING-1' AND (
             presented->>'originalSha256' IS DISTINCT FROM '4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d'
             OR COALESCE(presented->'spans', '[]'::jsonb) <> '[{"startOffset":47,"endOffset":59,"sha256":"995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a","bytes":12,"partId":"part-a"},{"startOffset":78,"endOffset":90,"sha256":"5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1","bytes":12,"partId":"part-b"}]'::jsonb

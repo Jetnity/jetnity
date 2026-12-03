@@ -18,6 +18,147 @@ import {
 import { authorizedPassageContract, canonicalRuleText, checkPassageBinding, evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml, PASSAGE_BINDING_CONTRACT, SECTION_STRUCTURE_METADATA_REQUIRED } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
 import { deriveDevPins } from '../../scripts/db/official-truth-at-whole-originals-v3/dev-pin-derivation.mjs'
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
+import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
+
+const bindingCandidateWire = () => {
+  const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+  const body = Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.')
+  const fresh = () => ({
+    contractVersion: 'passage-binding-v1',
+    packageKind: 'candidate',
+    decisionRef: null,
+    approvalPin: null,
+    reviewStatus: 'CANDIDATE_NOT_AUTHORIZED',
+    inventory: null,
+    originals: [{
+      evidenceId: 'SYN-1', sourceUrl: 'https://example.invalid/s', legalState: 'NOT_RUN', editorialEdition: 'synthetic',
+      archiveRetrievedAt: '2026-12-03T00:00:00.500Z', sqlRetrievedAt: '2026-12-03T00:00:00Z', bytes: body.length, sha256: sha(body),
+    }],
+    parts: [
+      { partId: 'A', evidenceId: 'SYN-1', sectionId: 's', paragraph: null, point: '1', startOffset: 5, endOffset: 14, bytes: 9, sha256: sha(body.subarray(5, 14)) },
+      { partId: 'B', evidenceId: 'SYN-1', sectionId: 's', paragraph: null, point: '2', startOffset: 19, endOffset: 28, bytes: 9, sha256: sha(body.subarray(19, 28)) },
+    ],
+    rules: [{
+      ruleId: 'R1', evidenceId: 'SYN-1', sectionId: 's', scope: 'synthetic-local', modality: 'recommendation',
+      completeness: 'COMPLETE', reviewStatus: 'CANDIDATE_NOT_AUTHORIZED', decisionRef: null,
+      requiredParts: ['A', 'B'], requiredContexts: ['scope'], deadlines: [], conditions: [], exceptions: [],
+    }],
+    assignments: [
+      { ruleId: 'R1', partId: 'A', contextId: 'scope' },
+      { ruleId: 'R1', partId: 'B', contextId: 'scope' },
+    ],
+  })
+  const wire = (candidate: object, bodiesHex: Record<string, string> = { 'SYN-1': body.toString('hex') }, bodyPattern?: object) => JSON.stringify({
+    mode: 'candidate', candidate, bodiesHex, ...(bodyPattern ? { bodyPattern } : {}),
+  })
+  const changed = Buffer.from(body)
+  changed[0] = 0x42
+  const digest = fresh()
+  digest.parts[0].sha256 = 'ab'.repeat(32)
+  const swapped = fresh()
+  const firstSha = swapped.parts[0].sha256
+  swapped.parts[0].sha256 = swapped.parts[1].sha256
+  swapped.parts[1].sha256 = firstSha
+  const stale = fresh()
+  stale.contractVersion = 'passage-binding-v0'
+  const forged = fresh()
+  forged.decisionRef = 'TL-FORGED'
+  const r14 = fresh()
+  r14.rules[0].ruleId = 'R14'
+  r14.rules[0].modality = 'duty'
+  r14.rules[0].reviewStatus = 'PARTIAL_HOLD'
+  r14.rules[0].completeness = 'HOLD'
+  r14.rules[0].requiredParts = ['A']
+  r14.assignments = [{ ruleId: 'R14', partId: 'A', contextId: 'scope' }]
+  const r13 = fresh()
+  r13.rules[0].ruleId = 'R13'
+  r13.rules[0].scope = 'at-national'
+  r13.rules[0].reviewStatus = 'PARTIAL_HOLD'
+  r13.rules[0].completeness = 'HOLD'
+  r13.rules[0].requiredParts = ['A']
+  r13.assignments = [{ ruleId: 'R13', partId: 'A', contextId: 'scope' }]
+  const partial = fresh()
+  partial.rules[0].ruleId = 'R13'
+  partial.rules[0].scope = 'wien-local'
+  partial.rules[0].reviewStatus = 'PARTIAL_HOLD'
+  partial.rules[0].completeness = 'HOLD'
+  partial.rules[0].requiredParts = ['A']
+  partial.assignments = [{ ruleId: 'R13', partId: 'A', contextId: 'scope' }]
+  const missing = fresh()
+  missing.assignments = [missing.assignments[0]]
+  const clock = fresh()
+  clock.originals[0].archiveRetrievedAt = '2026-12-03T00:00:00Z'
+  const shifted = fresh()
+  shifted.originals[0].evidenceId = 'SYN-ANNEX'
+  shifted.parts = [{
+    partId: 'P40', evidenceId: 'SYN-ANNEX', sectionId: 'Annex VII', paragraph: null, point: '6.1',
+    startOffset: ANNEX_VII_PARTS.P40.startOffset - CRLF_SHIFT_BYTES,
+    endOffset: ANNEX_VII_PARTS.P40.endOffset - CRLF_SHIFT_BYTES,
+    bytes: ANNEX_VII_PARTS.P40.endOffset - ANNEX_VII_PARTS.P40.startOffset,
+    sha256: sha(body.subarray(0, 9)),
+  }]
+  shifted.rules[0].requiredParts = ['P40']
+  shifted.assignments = [{ ruleId: 'R1', partId: 'P40', contextId: 'scope' }]
+  const crlf = Buffer.from('AAAA\r\nBBBB')
+  const stripped = Buffer.from(Array.from(crlf).filter(byte => byte !== 0x0d))
+  const crlfCandidate = fresh()
+  crlfCandidate.originals[0].bytes = crlf.length
+  crlfCandidate.originals[0].sha256 = sha(crlf)
+  crlfCandidate.parts = [{ ...crlfCandidate.parts[0], startOffset: 5, endOffset: 9, bytes: 4, sha256: sha(stripped.subarray(5, 9)) }]
+  crlfCandidate.rules[0].requiredParts = ['A']
+  crlfCandidate.assignments = [{ ruleId: 'R1', partId: 'A', contextId: 'scope' }]
+  const source = fresh()
+  source.originals = [{
+    evidenceId: 'K5-01', sourceUrl: 'https://example.invalid/other', legalState: 'NOT_RUN', editorialEdition: '2026-11-28',
+    archiveRetrievedAt: '2026-11-28T22:51:46.250Z', sqlRetrievedAt: '2026-11-28T22:51:46Z',
+    bytes: 282028, sha256: 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855',
+  }]
+  source.parts = []
+  source.rules = []
+  source.assignments = []
+  const inventory = fresh()
+  inventory.inventory = 'k5-k6-five-originals'
+  const fillLength = ANNEX_VII_PARTS.P42.endOffset
+  const fill = Buffer.alloc(fillLength, 0x78)
+  const annexParts = (['P40', 'P41', 'P42'] as const).map(partId => {
+    const span = ANNEX_VII_PARTS[partId]
+    return {
+      partId, evidenceId: 'SYN-ANNEX', sectionId: 'Annex VII', paragraph: null, point: partId,
+      startOffset: span.startOffset, endOffset: span.endOffset, bytes: span.endOffset - span.startOffset,
+      sha256: sha(fill.subarray(span.startOffset, span.endOffset)),
+    }
+  })
+  const annex = fresh()
+  annex.originals = [{
+    evidenceId: 'SYN-ANNEX', sourceUrl: 'https://example.invalid/annex', legalState: 'NOT_RUN', editorialEdition: 'synthetic',
+    archiveRetrievedAt: '2026-12-03T00:00:00.100Z', sqlRetrievedAt: '2026-12-03T00:00:00Z',
+    bytes: fill.length, sha256: sha(fill),
+  }]
+  annex.parts = annexParts
+  annex.rules[0].requiredParts = ['P40', 'P41', 'P42']
+  annex.assignments = annexParts.map(part => ({ ruleId: 'R1', partId: part.partId, contextId: 'scope' }))
+  const syntheticHtml = '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT.</p><p id="part-b">PART-B-TEXT.</p></section>'
+  return [
+    ['BINDING-CANDIDATE', wire(fresh())],
+    ['BINDING-CANDIDATE', wire(fresh(), { 'SYN-1': changed.toString('hex') })],
+    ['BINDING-CANDIDATE', wire(digest)],
+    ['BINDING-CANDIDATE', wire(swapped)],
+    ['BINDING-CANDIDATE', wire(crlfCandidate, { 'SYN-1': crlf.toString('hex') })],
+    ['BINDING-CANDIDATE', wire(stale)],
+    ['BINDING-CANDIDATE', wire(forged)],
+    ['BINDING-CANDIDATE', wire(r14)],
+    ['BINDING-CANDIDATE', wire(r13)],
+    ['BINDING-CANDIDATE', wire(partial)],
+    ['BINDING-CANDIDATE', wire(missing)],
+    ['BINDING-CANDIDATE', wire(clock)],
+    ['BINDING-CANDIDATE', wire(shifted, { 'SYN-ANNEX': body.toString('hex') })],
+    ['BINDING-CANDIDATE', wire(source, {})],
+    ['BINDING-CANDIDATE', wire(inventory)],
+    ['BINDING-CANDIDATE', wire(annex, {}, { 'SYN-ANNEX': { octet: 0x78, length: fillLength } })],
+    ['BINDING-CANDIDATE', JSON.stringify({ mode: 'authorized', evidenceId: 'K5-01', candidate: null, bodiesHex: {} })],
+    ['BINDING-CANDIDATE', JSON.stringify({ mode: 'authorized', evidenceId: 'SYNTHETIC-BINDING-1', candidate: null, bodiesHex: { 'SYNTHETIC-BINDING-1': Buffer.from(syntheticHtml).toString('hex') } })],
+  ] as const
+}
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
 const selectorPredecessor = {
@@ -116,6 +257,36 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     assert.equal(unmounted.status, 0, unmounted.stderr)
     assert.match(unmounted.stdout, /NOT_RUN private_archive_not_mounted/)
   }
+  const unmountedBinding = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: archiveEnv,
+  })
+  assert.equal(unmountedBinding.status, 0, unmountedBinding.stderr)
+  assert.match(unmountedBinding.stdout, /NOT_RUN binding_candidate_not_mounted/)
+  const bindingDir = mkdtempSync(join(tmpdir(), 'binding-candidate-'))
+  const bindingFile = join(bindingDir, 'candidate.json')
+  writeFileSync(bindingFile, bindingCandidateWire()[0][1])
+  const syntheticBinding = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: {
+      ...archiveEnv,
+      OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable',
+      OFFICIAL_TRUTH_BINDING_CANDIDATE: bindingFile,
+      OFFICIAL_TRUTH_EXACT_HEAD: 'TEST-HEAD',
+    },
+  })
+  assert.equal(syntheticBinding.status, 0, syntheticBinding.stderr)
+  const bindingReport = JSON.parse(syntheticBinding.stdout)
+  assert.equal(bindingReport.legal, 'NOT_RUN')
+  assert.equal(bindingReport.approvalPin, null)
+  assert.equal(bindingReport.authorizedPinCount, 0)
+  assert.equal(bindingReport.packageGap, 'technical_candidate_not_authorized')
+  assert.equal(bindingReport.engines.equal, true)
+  assert.equal(bindingReport.exactHead, 'TEST-HEAD')
+  assert.equal(bindingReport.parts.length, 2)
+  assert.equal(bindingReport.parts.every((part: { digestMatch: boolean }) => part.digestMatch), true)
+  assert.equal(syntheticBinding.stdout.includes(bindingDir), false)
+  rmSync(bindingDir, { recursive: true, force: true })
   const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
   assert.equal(encoded.includes('<nav>'), false)
   assert.match(encoded, /§ 2 Wohnung für drei Tage/)
@@ -327,6 +498,33 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(checkPassageBinding(JSON.stringify(forged), 'CONTRACT-PRESENTATION').gap, 'contract_not_authorized')
   assert.equal(PASSAGE_BINDING_CONTRACT, 'passage-binding-v1')
   assert.notEqual(syntheticPass.gap, 'passage_identity_not_verified')
+  const bindingGaps = bindingCandidateWire().map(([, payload]) => evaluateEvidence('BINDING-CANDIDATE', payload).gap)
+  assert.deepEqual(bindingGaps, [
+    'technical_candidate_not_authorized',
+    'original_changed',
+    'passage_digest_mismatch',
+    'passage_range_mismatch',
+    'crlf_normalization_refused',
+    'contract_version_stale',
+    'decision_ref_mismatch',
+    'partial_rule_upgrade_refused',
+    'scope_mismatch',
+    'technical_candidate_not_authorized',
+    'missing_assignment',
+    'retrieved_at_truncation_mismatch',
+    'crlf_normalization_refused',
+    'source_changed',
+    'inventory_mismatch',
+    'technical_candidate_not_authorized',
+    'passage_binding_open',
+    'technical_binding_not_legal_approval',
+  ])
+  const candidatePass = evaluateEvidence('BINDING-CANDIDATE', bindingCandidateWire()[0][1])
+  assert.equal(candidatePass.legal, 'NOT_RUN')
+  assert.equal(candidatePass.approvalPin, null)
+  assert.equal(candidatePass.authorizedPinCount, 0)
+  assert.equal(checkPassageBinding(JSON.stringify({ ...authorizedPassageContract('K5-01'), decisionRef: 'TL-FORGED' }), 'CONTRACT-PRESENTATION').gap, 'decision_ref_mismatch')
+  assert.equal(checkPassageBinding(JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), modality: 'duty' }), 'CONTRACT-PRESENTATION').gap, 'contract_not_authorized')
   assert.equal(hold.passage, null)
   assert.equal(hostedTargetAllowed(), false)
   assert.equal(DEV_SERVER_IDENTITY, 'STOP')
@@ -1364,6 +1562,9 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), sourceUrl: 'https://example.invalid/other' })],
       ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), scope: 'at-national' })],
       ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('K5-01'), spans: [{ partId: 'forged', startOffset: 0, endOffset: 1, bytes: 1, sha256: 'ab' }] })],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('K5-01'), decisionRef: 'TL-FORGED' })],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), modality: 'duty' })],
+      ...bindingCandidateWire(),
     ] as const
     const stable = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(stable)
@@ -1385,11 +1586,13 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       } else {
         assert.equal(jsRules.originalSha256, null)
       }
-      for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
-        for (const span of rule.spans) {
-          const bytes = Buffer.from(html, 'utf8').subarray(span.startOffset, span.endOffset)
-          assert.equal(sha256(bytes), span.sha256)
-          assert.equal(span.endOffset, span.startOffset + bytes.length)
+      if (evidenceId !== 'BINDING-CANDIDATE') {
+        for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
+          for (const span of rule.spans) {
+            const bytes = Buffer.from(html, 'utf8').subarray(span.startOffset, span.endOffset)
+            assert.equal(sha256(bytes), span.sha256)
+            assert.equal(span.endOffset, span.startOffset + bytes.length)
+          }
         }
       }
     }
