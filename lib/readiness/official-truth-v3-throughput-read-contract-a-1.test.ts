@@ -20,10 +20,23 @@ import { deriveDevPins } from '../../scripts/db/official-truth-at-whole-original
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
 import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
 
+type BindingPackage = {
+  contractVersion: string
+  packageKind: string
+  decisionRef: string | null
+  approvalPin: string | null
+  reviewStatus: string
+  inventory: string | null
+  originals: Array<{ evidenceId: string, sourceUrl: string, legalState: string, editorialEdition: string, archiveRetrievedAt: string, sqlRetrievedAt: string, bytes: number, sha256: string }>
+  parts: Array<{ partId: string, evidenceId: string, sectionId: string, paragraph: string | null, point: string, startOffset: number, endOffset: number, bytes: number, sha256: string }>
+  rules: Array<{ ruleId: string, evidenceId: string, sectionId: string, scope: string, modality: string, completeness: string, reviewStatus: string, decisionRef: string | null, requiredParts: string[], requiredContexts: string[], deadlines: string[], conditions: string[], exceptions: string[] }>
+  assignments: Array<{ ruleId: string, partId: string, contextId: string }>
+}
+
 const bindingCandidateWire = () => {
   const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
   const body = Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.')
-  const fresh = () => ({
+  const fresh = (): BindingPackage => ({
     contractVersion: 'passage-binding-v1',
     packageKind: 'candidate',
     decisionRef: null,
@@ -519,7 +532,7 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     'passage_binding_open',
     'technical_binding_not_legal_approval',
   ])
-  const candidatePass = evaluateEvidence('BINDING-CANDIDATE', bindingCandidateWire()[0][1])
+  const candidatePass = evaluateEvidence('BINDING-CANDIDATE', bindingCandidateWire()[0][1]) as { legal: string, approvalPin: null, authorizedPinCount: number }
   assert.equal(candidatePass.legal, 'NOT_RUN')
   assert.equal(candidatePass.approvalPin, null)
   assert.equal(candidatePass.authorizedPinCount, 0)
