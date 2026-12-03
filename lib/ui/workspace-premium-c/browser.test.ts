@@ -76,7 +76,10 @@ before(async () => {
     await face.load();document.fonts.add(face);
     const prozent=Number(localStorage.getItem('jetnity:test:pr-c-schrift'))===200?200:100;
     const style=document.createElement('style');style.textContent='*{font-family:PremiumReferenz,sans-serif !important}html{font-size:'+prozent+'% !important}';
-    document.head.appendChild(style);${js}
+    document.head.appendChild(style);
+    const measured=localStorage.getItem('jetnity:test:pr-c-computed-fonts');
+    if(measured){const snapshot=document.createElement('style');snapshot.textContent=measured;document.head.appendChild(snapshot);}
+    ${js}
   })();`
   const html = dokument(css, start)
   server = createServer((req, res) => {
@@ -114,8 +117,8 @@ after(async () => {
   if (server) await new Promise<void>(resolve => server.close(() => resolve()))
 })
 
-async function oeffnen(name: typeof MOTOREN[number], breite = 375, thema = 'light', prozent = 100, trip = reise(), kategorie = 'fluege') {
-  const context = await browser[name]!.newContext({ viewport: { width: breite, height: 900 }, hasTouch: true, deviceScaleFactor: 1, locale: 'de-CH' })
+async function oeffnen(name: typeof MOTOREN[number], breite = 375, thema = 'light', prozent = 100, trip = reise(), kategorie = 'fluege', hasTouch = breite < 701) {
+  const context = await browser[name]!.newContext({ viewport: { width: breite, height: 900 }, hasTouch, deviceScaleFactor: 1, locale: 'de-CH' })
   const fremd: string[] = [], fehler: string[] = [], api: string[] = []
   await context.route('**/*', route => {
     const url = new URL(route.request().url())
@@ -145,6 +148,44 @@ async function ruhig(page: Page) {
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
 }
 
+async function berechneteSchriftVerdoppeln(page: Page, selector = 'body, body *') {
+  // Work-F2: tatsächliche berechnete Schrift und numerische Zeilenhöhe, nicht
+  // nur rem. Erst alle Werte lesen, damit vererbte Grössen nicht mehrfach wachsen.
+  await page.locator(selector).evaluateAll(elements => {
+    const werte = elements.filter((el): el is HTMLElement => el instanceof HTMLElement).map(el => {
+      const stil = getComputedStyle(el)
+      return { el, schrift: parseFloat(stil.fontSize), zeile: parseFloat(stil.lineHeight) }
+    })
+    for (const { el, schrift, zeile } of werte) {
+      el.style.setProperty('font-size', `${schrift * 2}px`, 'important')
+      if (Number.isFinite(zeile)) el.style.setProperty('line-height', `${zeile * 2}px`, 'important')
+    }
+  })
+  await ruhig(page)
+}
+
+async function schriftSnapshotVorNeuladen(page: Page) {
+  // Der globale Postmount-Schriftwechsel löst im bestehenden WebKit-Kopf einen
+  // ResizeObserver-Zyklus aus. Identische gemessene Endwerte vor dem Mount setzen;
+  // Fehlerlisten bleiben über den Reload erhalten. Die Mutationssequenz selbst
+  // wird damit nicht als fehlerfrei ausgewiesen (siehe C-Handoff).
+  const werte = await page.evaluate(() => [...document.querySelectorAll('body, body *')]
+    .filter((el): el is HTMLElement => el instanceof HTMLElement).map(el => {
+      const pfad: string[] = []
+      for (let node: Element | null = el; node && node !== document.documentElement; node = node.parentElement) {
+        const gleich = [...node.parentElement!.children].filter(sibling => sibling.tagName === node!.tagName)
+        pfad.unshift(`${node.tagName.toLowerCase()}:nth-of-type(${gleich.indexOf(node) + 1})`)
+      }
+      const stil = getComputedStyle(el), zeile = parseFloat(stil.lineHeight)
+      return { selector: pfad.join(' > '), schrift: parseFloat(stil.fontSize) * 2, zeile: Number.isFinite(zeile) ? zeile * 2 : null }
+    }))
+  const css = werte.map(wert => `${wert.selector}{font-size:${wert.schrift}px!important;${wert.zeile === null ? '' : `line-height:${wert.zeile}px!important;`}}`).join('\n')
+  await page.evaluate(css => localStorage.setItem('jetnity:test:pr-c-computed-fonts', css), css)
+  await page.reload()
+  await page.locator(ROOT).waitFor()
+  return werte
+}
+
 async function reflow(page: Page, kontext: string) {
   const messung = await page.locator(ROOT).evaluate(root => {
     const fehler: string[] = []
@@ -159,7 +200,12 @@ async function reflow(page: Page, kontext: string) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       if (!r.width || !r.height || s.visibility === 'hidden') continue
       if (r.left < -.5 || r.right > innerWidth + .5) fehler.push(`ausserhalb: ${kurz(el)}`)
-      if (el.matches('button,summary') && (r.width < 43.5 || r.height < 43.5)) fehler.push(`Ziel ${Math.round(r.width)}×${Math.round(r.height)}: ${kurz(el)}`)
+      if (el.matches('button,summary,a[href],input:not([type=hidden]),select,textarea')) {
+        // Die ganze zugeordnete Label-Fläche schaltet Checkboxen/Radios.
+        const label = el instanceof HTMLInputElement && ['checkbox', 'radio'].includes(el.type) ? el.labels?.[0] : null
+        const ziel = (label ?? el).getBoundingClientRect()
+        if (ziel.width < 43.99 || ziel.height < 43.99) fehler.push(`Ziel ${ziel.width.toFixed(2)}×${ziel.height.toFixed(2)}: ${kurz(label ?? el)}`)
+      }
       if (el.matches('input:not([type=checkbox],[type=radio],[type=hidden]),select') && parseFloat(s.fontSize) < 16) fehler.push(`Feldschrift: ${kurz(el)}`)
       for (const child of el.childNodes) {
         if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue
@@ -306,7 +352,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       } finally { await context.close() }
     })
 
-    test(`${name}: Hotelaktion folgt auch per Tastatur allen Feldern, genau einmal`, async () => {
+    test(`${name}: Hotelaktion folgt per Tastatur und nach Pointer-Schliessen allen Feldern, genau einmal`, async () => {
       const { context, page, fremd, fehler } = await oeffnen(name, 375, 'dark', 100, reise(), 'unterkunft')
       try {
         await sucheOeffnen(page, 'unterkunft')
@@ -323,6 +369,24 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), false)
         await page.keyboard.press('Tab')
         assert.equal(await submit.evaluate(el => el === document.activeElement), true, 'Geschlossene Filter übersprungen')
+        // F1: auf die sichtbaren Summary-Kinder klicken, ohne danach focus()
+        // aufzurufen. Zwei Tabs müssen wirklich vorwärts führen.
+        for (const ziel of ['strong', 'small', ':scope > svg:first-child', '.stay22-mehr-pfeil']) {
+          for (const art of ['maus', 'touch']) {
+            for (const offen of [true, false]) {
+              await summary.scrollIntoViewIfNeeded()
+              const box = await summary.locator(ziel).boundingBox()
+              assert.ok(box)
+              if (art === 'touch') await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+              else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+              assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), offen, `${art} auf ${ziel}`)
+            }
+            await page.keyboard.press('Tab')
+            assert.equal(await submit.evaluate(el => el === document.activeElement), true, `${art} auf ${ziel}: erster Tab erreicht Suchen`)
+            await page.keyboard.press('Tab')
+            assert.equal(await page.locator('.stay22-stages-more > summary').evaluate(el => el === document.activeElement), true, `${art} auf ${ziel}: zweiter Tab erreicht Reiseziele`)
+          }
+        }
         const lage = await submit.evaluate(el => {
           const form = el.closest('form')!, top = el.getBoundingClientRect().top
           return [...form.querySelectorAll<HTMLElement>('input,select,summary,button')].filter(f => f !== el && f.getBoundingClientRect().height > 0 && !f.closest('details:not([open]) > :not(summary)')).every(f => f.getBoundingClientRect().bottom <= top + 1)
@@ -331,6 +395,110 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         await reflow(page, `${name}-hotel-tastatur`)
         assert.deepEqual(fehler, []); assert.deepEqual(fremd, [])
       } finally { await context.close() }
+    })
+
+    test(`${name}: Work-F2 mit verdoppelten berechneten Schriften und Zeilenhöhen`, async () => {
+      for (const thema of ['light', 'dark']) for (const breite of [320, 375, 1280]) {
+        const { context, page, fremd, fehler, api } = await oeffnen(name, breite, thema, 100, reise(), 'unterkunft')
+        try {
+          await sucheOeffnen(page, 'unterkunft')
+          const form = page.locator('.stay22-search')
+          await form.locator('.stay22-mehr > summary').click()
+          await form.locator('[name="gaeste"]').click()
+          const gaesteOffen = await form.locator('[name="gaeste"]').getAttribute('aria-expanded')
+          const werte = await schriftSnapshotVorNeuladen(page)
+          if (await page.locator('[data-organisieren-suche-toggle="unterkunft"]').getAttribute('aria-expanded') !== 'true') await sucheOeffnen(page, 'unterkunft')
+          if (!await form.locator('.stay22-mehr').evaluate(el => (el as HTMLDetailsElement).open)) await form.locator('.stay22-mehr > summary').click()
+          if (await form.locator('[name="gaeste"]').getAttribute('aria-expanded') !== gaesteOffen) await form.locator('[name="gaeste"]').click()
+          await ruhig(page)
+          assert.deepEqual(await page.evaluate(werte => werte.flatMap(wert => {
+            const el = document.querySelector(wert.selector)
+            if (!el) return [`fehlt: ${wert.selector}`]
+            const stil = getComputedStyle(el)
+            return Math.abs(parseFloat(stil.fontSize) - wert.schrift) > .01
+              || (wert.zeile !== null && Math.abs(parseFloat(stil.lineHeight) - wert.zeile) > .01)
+              ? [`abweichende Schrift/Zeilenhöhe: ${wert.selector}`] : []
+          }), werte), [], 'Alle vorbereiteten Schriftwerte entsprechen der Work-Verdopplung')
+          assert.equal(await form.locator('select[name="ort"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 32, 'Echte Feldschrift 32 px, keine Screenshot-Skalierung')
+          await reflow(page, `${name}-${breite}-${thema}-work-schrift200`)
+          await form.locator('button[type="submit"]').click()
+          const alert = form.getByRole('alert')
+          await alert.waitFor()
+          await berechneteSchriftVerdoppeln(page, '.stay22-search [role="alert"]')
+          assert.equal(await form.locator('[name="gaeste"]').evaluate(el => el === document.activeElement), true)
+          await reflow(page, `${name}-${breite}-${thema}-work-schrift200-fehler`)
+          assert.deepEqual(api.filter(url => !url.startsWith('/api/travel-images')), [], 'Ungültige Belegung startet keine Anbietersuche')
+          assert.deepEqual(fehler, []); assert.deepEqual(fremd, [])
+        } finally { await context.close() }
+      }
+    })
+
+    test(`${name}: Work-F4/F5 Trefferflächen auch mit präzisem Pointer`, async () => {
+      for (const thema of ['light', 'dark']) for (const breite of [375, 1280]) {
+        const { context, page, fremd, fehler } = await oeffnen(name, breite, thema, 100, reise(), 'fluege', false)
+        try {
+          assert.equal(await page.evaluate(() => matchMedia('(pointer: fine)').matches), true)
+          await sucheOeffnen(page, 'fluege')
+          const direkt = page.getByRole('checkbox', { name: /Nur Direktflüge/ })
+          const label = direkt.locator('..')
+          await reflow(page, `${name}-${breite}-${thema}-direktflug-label`)
+          await label.scrollIntoViewIfNeeded()
+          const box = await label.boundingBox()
+          assert.ok(box && box.width >= 44 && box.height >= 44, 'Checkbox samt effektivem Label mindestens 44 × 44 px')
+          const vorher = await direkt.isChecked()
+          await page.mouse.click(box.x + box.width / 2, box.y + 3)
+          assert.equal(await direkt.isChecked(), !vorher, 'Auch der Rand der vergrösserten Label-Fläche schaltet die Checkbox')
+          let katalogAnfragen = 0
+          await context.route('**/api/mobility/omio', route => {
+            katalogAnfragen++
+            return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
+          })
+          await page.getByRole('tab', { name: 'Verbindungen', exact: true }).click()
+          await page.locator('[data-organisieren-suche-toggle="verbindungen"]').click()
+          const retry = page.getByRole('button', { name: 'Erneut laden', exact: true })
+          await retry.waitFor()
+          await reflow(page, `${name}-${breite}-${thema}-katalog-wiederholen`)
+          const anfragen = katalogAnfragen
+          await retry.click()
+          await retry.waitFor()
+          assert.equal(katalogAnfragen, anfragen + 1, 'Erneut laden behält seine bestehende Katalogaktion')
+          assert.deepEqual(fehler, []); assert.deepEqual(fremd, [])
+        } finally { await context.close() }
+      }
+    })
+
+    test(`${name}: geöffneter Kalender bei 320 px und 200 % bleibt bedienbar`, async () => {
+      for (const thema of ['light', 'dark']) {
+        const { context, page, fremd, fehler } = await oeffnen(name, 320, thema, 100, reise(), 'unterkunft')
+        try {
+          await sucheOeffnen(page, 'unterkunft')
+          const anreise = page.locator('.stay22-search [name="anreise"]')
+          await anreise.click()
+          const dialog = page.getByRole('dialog', { name: 'Wähle deinen Zeitraum' })
+          await dialog.waitFor()
+          await berechneteSchriftVerdoppeln(page, '.reise-kalender, .reise-kalender *')
+          assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), true, 'Auch im Dialog kein interner horizontaler Überlauf')
+          const tage = dialog.locator('.reise-monat').first().locator('button[data-datum]:not(:disabled)')
+          assert.equal(await tage.evaluateAll(els => els.every(el => {
+            const r = el.getBoundingClientRect()
+            return r.width >= 43.99 && r.height >= 43.99
+          })), true, 'Jedes aktivierte Tagesziel mindestens 44 × 44 px')
+          const start = await tage.nth(1).getAttribute('data-datum'), ende = await tage.nth(3).getAttribute('data-datum')
+          assert.ok(start && ende)
+          await dialog.locator(`[data-datum="${start}"]`).click()
+          await dialog.locator(`[data-datum="${ende}"]`).click()
+          await dialog.getByRole('button', { name: 'Übernehmen', exact: true }).click()
+          await dialog.waitFor({ state: 'hidden' })
+          const datum = (wert: string) => wert.split('-').reverse().join('.')
+          assert.equal(await anreise.getAttribute('aria-label'), `Anreise: ${datum(start)}`)
+          assert.equal(await page.locator('.stay22-search [name="abreise"]').getAttribute('aria-label'), `Abreise: ${datum(ende)}`)
+          assert.equal(await anreise.evaluate(el => el === document.activeElement), true, 'Fokus nach Übernahme zurück am Auslöser')
+          await anreise.click()
+          await dialog.getByRole('button', { name: 'Kalender schliessen', exact: true }).click()
+          assert.equal(await anreise.evaluate(el => el === document.activeElement), true, 'Auch Schliessen stellt Fokus wieder her')
+          assert.deepEqual(fehler, []); assert.deepEqual(fremd, [])
+        } finally { await context.close() }
+      }
     })
 
     test(`${name}: offene Hotelfilter und Fehlerfokus bei 320 px und 200 % Schrift`, async () => {

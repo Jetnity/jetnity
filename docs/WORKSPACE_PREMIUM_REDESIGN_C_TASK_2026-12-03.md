@@ -10,6 +10,21 @@ Der Main-Stand wurde live zurückgelesen. Main-CI [#5076](https://github.com/Jet
 
 Genau ein Writer: ChatGPT `/root`. Unteragenten lesen Quellcode und Diff unabhängig und dürfen isolierte Prüfhilfen ausserhalb des Repositories erstellen. Keine parallelen Quelländerungen. Tatsächliche Sessions, Befunde und Prüfgrenzen stehen im Handoff. Kein Cursor-Aufruf und keine Guardian-Identität. Ready/Merge sind in diesem Bauauftrag nicht freigegeben.
 
+## Korrekturauftrag nach Work-FAIL auf `528b740b`
+
+Der PO meldete am 3. Dezember 2026 nach 20 Live-/Preview-Vergleichspaaren vier offene Punkte und beauftragte die Korrektur ausdrücklich **im bestehenden Draft #1336**:
+
+1. Pointer → Tab in WebKit nach dem Schliessen von «Lage und Filter» reparieren. Der Befund besteht auch auf Live, gehört jetzt aber ausdrücklich zur Workspace-Korrektur. Ein reiner Enter-/Tab-Test ersetzt diesen gemischten Bedienweg nicht.
+2. Den gemeldeten horizontalen Überlauf von 94 px in der Unterkunftssuche bei 200 % Schrift beseitigen; auch 320 px prüfen. Wichtige Inhalte dürfen nicht durch `overflow: hidden` verdeckt werden.
+3. Alle von Work benannten Trefferflächen auf mindestens 44 × 44 px bringen. Auch Links, Checkbox-Labels und geöffnete Auswahlzustände gehören zur Prüfung; die bisherige Messung nur von Buttons und Summary ist dafür nicht ausreichend.
+4. Einen echten serverseitigen Dev-Speichernachweis ohne Übernahme bestehender Konten festlegen. Der PO erlaubt dafür ausdrücklich ein neu angelegtes synthetisches Dev-Testkonto oder einen geeigneten automatisierten Nachweis. Gast-LocalStorage und lokale CI-Datenbanken belegen keine Speicherung im bereitgestellten Dev-Projekt.
+
+Der verlinkte HTML-Bericht liegt auf dem Mac des PO und war zu Korrekturbeginn weder im Arbeitsverzeichnis noch im PR verfügbar. Work übermittelte danach auf ausdrücklichen Auftrag des PO den vollständigen Berichtstext im Chat, einschliesslich Paarindex und Methode. Die 40 Bilddateien wurden dadurch nicht übertragen; eine eigene Sichtung dieser Bilder wird nicht behauptet.
+
+Konkrete Befunde: F1 Pointer → Tab auf der Filter-Summary; F2 WebKit-Reiseziel-Select bei 320 px und tatsächlich verdoppelten berechneten Schriftgrössen/Zeilenhöhen (414 statt 320 px Seitenbreite); F3 übersprungene Buttons im macOS-WebKit auch beim reinen Tastaturweg; F4 «Erneut laden» im Omio-Katalog-Fallback mit 24 px Höhe bei präzisem Pointer; F5 Desktop-Label «Nur Direktflüge» mit 19,5 px Höhe. B1 war durch den früheren Ausschluss neuer Kontoreisen blockiert; der aktuelle PO-Auftrag erlaubt genau einen eigenen synthetischen Dev-Nachweis ohne bestehende Kontoübernahme. F3 wird mit einer nativen Kontrollseite vom Projektverhalten getrennt und bleibt bis zum echten Mac-Nachtest offen.
+
+Der Umfang bleibt Darstellung und Bedienbarkeit in Hell/Dunkel. Keine neue Suche, Anbieter- oder Unsplash-Arbeit, keine Auth-/Datenbank-Produktänderung, keine Vercel-Konfigurationsänderung. Für die Korrektur sind grüne Pflicht-CI am neuen Exact-Head, erneuter unabhängiger TL-Review und ein vollständiger Work-Nachtest der betroffenen Vergleichspaare einschliesslich 320 px, 200 % Schrift, Chromium/WebKit und Dev-Speicherung mit Cleanup nötig. Draft, separater PO-Merge-Entscheid und Release-2-HOLD bleiben verbindlich.
+
 ## Umfang
 
 - Die fünf bestehenden Kategorien Flüge, Unterkunft, Aktivitäten, Mietwagen und Verbindungen erhalten einen zum A/B-Workspace passenden Rahmen, klare Auswahl, ruhige Typografie und konsistente Abstände.

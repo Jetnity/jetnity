@@ -229,10 +229,20 @@
   padding: .75rem 1.5rem;
   white-space: normal;
 }
-.workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .stay22-mehr select {
+.workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] :is(.stay22-mehr select, .stay22-search select[name='ort']) {
   /* WebKit darf den langen nativen Optionsinhalt nicht als Seitenbreite
      weiterreichen. Schrift, native Auswahl und Popover bleiben erhalten. */
   white-space: normal;
+}
+.workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .stay22-mehr > summary > :is(svg, span) {
+  /* Rein visuelle Kinder: Der native Summary erhält den Pointer-Hit selbst.
+     So bleibt WebKits nächster Tab-Schritt nach dem Schliessen nicht hängen. */
+  pointer-events: none;
+}
+.workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] :is(.org-sub > label:has(> input[type='checkbox']), .ov-hint > button) {
+  /* Auch bei präzisem Pointer und auf Desktop mindestens 44 × 44 px. */
+  min-width: 44px;
+  min-height: 44px;
 }
 
 /* Das vorhandene Foto/Fallback bleibt in seiner eigenen Bildfläche.
@@ -412,6 +422,9 @@
     white-space: normal;
     flex-wrap: wrap;
   }
+  .workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .reise-kalender-auswahl {
+    flex-direction: column;
+  }
   .workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .org-formtop {
     flex-wrap: wrap;
     align-items: flex-start;
@@ -454,5 +467,11 @@
     grid-column: 1 / -1;
     justify-self: end;
     margin: 0 .75rem .75rem 0;
+  }
+}
+@media (max-width: 359px) {
+  .workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .reise-kalender-monate {
+    /* 320 px minus 2 px Rand und 10 px Innenraum: sieben echte 44-px-Ziele. */
+    padding-inline: 5px;
   }
 }
