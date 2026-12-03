@@ -35,13 +35,13 @@ type Editor = {
 }
 
 const FELD =
-  'min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
+  'wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 const KNOPF =
-  'flex min-h-[44px] w-full min-w-0 items-center justify-center break-words rounded-full px-[12px] text-center text-sm font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 sm:w-auto'
-const PRIMAER = `${KNOPF} bg-brand-800 text-white`
-const SEKUNDAER = `${KNOPF} border border-line-200 text-brand-800`
+  'wdp-control flex min-h-[44px] w-full min-w-0 items-center justify-center break-words rounded-full px-[12px] text-center text-sm font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 sm:w-auto'
+const PRIMAER = `${KNOPF} wdp-primary bg-brand-800 text-white`
+const SEKUNDAER = `${KNOPF} wdp-secondary border border-line-200 text-brand-800`
 const CHIP =
-  'inline-flex min-h-[44px] items-center justify-center rounded-full border px-4 text-meta font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
+  'wdp-control wdp-filter inline-flex min-h-[44px] items-center justify-center rounded-full border px-4 text-meta font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
 export default function EigeneReisevorbereitung({
   reise,
@@ -174,10 +174,10 @@ export default function EigeneReisevorbereitung({
   const werkzeugeSichtbar = eigene.length > 0 || schwebend.length > 0 || filter !== 'alle' || suche !== ''
 
   return (
-    <div className="grid w-full min-w-0 gap-3" data-personal-preparation-root="">
+    <div className="wdp-personal grid w-full min-w-0 gap-3" data-personal-preparation-root="">
       {werkzeugeSichtbar ? (
         <>
-          <label className="grid gap-1 text-sm font-medium text-brand-800">
+          <label className="wdp-label grid gap-1 text-sm font-medium text-brand-800">
             {PERSONAL_SUCHE_LABEL}
             <input
               value={suche}
@@ -187,7 +187,7 @@ export default function EigeneReisevorbereitung({
               data-personal-preparation-search=""
             />
           </label>
-          <div role="group" aria-label={PERSONAL_FILTER_LABEL} className="flex w-full min-w-0 flex-wrap gap-2">
+          <div role="group" aria-label={PERSONAL_FILTER_LABEL} className="wdp-filters flex w-full min-w-0 flex-wrap gap-2">
             {PERSONAL_FILTER.map(([wert, label]) => (
               <button
                 key={wert}
@@ -207,12 +207,12 @@ export default function EigeneReisevorbereitung({
           </div>
         </>
       ) : null}
-      {eigene.length === 0 ? <p className="break-words text-xs leading-5 text-ink-800">{PERSONAL_LEER}</p> : null}
+      {eigene.length === 0 ? <p className="wdp-empty break-words text-xs leading-5 text-ink-800">{PERSONAL_LEER}</p> : null}
       {eigene.length > 0 && sichtbar.length === 0 && schwebendSichtbar.length === 0 ? (
-        <p className="break-words text-xs leading-5 text-ink-800">{PERSONAL_KEIN_TREFFER}</p>
+        <p className="wdp-empty break-words text-xs leading-5 text-ink-800">{PERSONAL_KEIN_TREFFER}</p>
       ) : null}
       {sichtbar.length > 0 || schwebendSichtbar.length > 0 || Object.keys(editoren).some((ref) => !eigene.some((item) => item.clientRef === ref)) ? (
-        <ul className="grid gap-2">
+        <ul className="wdp-personal-list grid gap-2">
           {sichtbar.map((item) => (
             <Zeile
               key={item.clientRef}
@@ -302,15 +302,15 @@ export default function EigeneReisevorbereitung({
           {Object.entries(editoren)
             .filter(([ref]) => !eigene.some((item) => item.clientRef === ref) && !schwebend.some((intent) => intent.clientRef === ref))
             .map(([ref, editor]) => (
-              <li key={ref} className="grid gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3" data-personal-client-ref={ref} data-personal-absent="true">
-                <p className="break-words text-sm font-semibold text-brand-800">{editor.title}</p>
+              <li key={ref} className="wdp-personal-row grid gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3" data-personal-client-ref={ref} data-personal-absent="true">
+                <p className="wdp-personal-title break-words text-sm font-semibold text-brand-800">{editor.title}</p>
                 <p className="break-words text-sm leading-6 text-brand-800">{PERSONAL_ZIEL_WEG}</p>
               </li>
             ))}
           {schwebendSichtbar.map((intent) => (
             <li
               key={intent.id}
-              className="grid w-full min-w-0 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
+              className="wdp-personal-row grid w-full min-w-0 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
               data-readiness-kind="preparation"
               data-personal-client-ref={intent.clientRef}
               data-personal-phase={intent.phase}
@@ -319,10 +319,10 @@ export default function EigeneReisevorbereitung({
               data-personal-focus={intent.fokussieren ? intent.id : undefined}
               onFocus={zeileFokus}
             >
-              <p className="break-words text-sm font-semibold text-brand-800">{intent.title}</p>
+              <p className="wdp-personal-title break-words text-sm font-semibold text-brand-800">{intent.title}</p>
               <Meldung text={sichtMeldung(intent, steuerung?.beobachteteRefs ?? null)} />
               {intent.phase !== 'pending' && intent.phase !== 'awaiting' && intent.phase !== 'confirmed' ? (
-                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+                <div className="wdp-actions grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
                   <button type="button" className={SEKUNDAER} onFocus={() => steuerung?.interaktion()} onClick={() => { steuerung?.interaktion(); steuerung?.erneut(intent.id) }}>Erneut versuchen</button>
                   <button type="button" className={SEKUNDAER} onFocus={() => steuerung?.interaktion()} onClick={() => { steuerung?.interaktion(); steuerung?.verwerfen(intent.id) }}>{PERSONAL_VERWERFEN}</button>
                   <button type="button" className={SEKUNDAER} onFocus={() => steuerung?.interaktion()} onClick={() => { steuerung?.interaktion(); steuerung?.aktualisieren() }}>{PERSONAL_AKTUALISIEREN}</button>
@@ -333,8 +333,8 @@ export default function EigeneReisevorbereitung({
         </ul>
       ) : null}
       {onSetzen || steuerung ? (
-        <form onSubmit={hinzufuegen} className="grid gap-2" data-personal-preparation-create="">
-          <label className="grid gap-1 text-sm font-medium text-brand-800">
+        <form onSubmit={hinzufuegen} className="wdp-create grid gap-2" data-personal-preparation-create="">
+          <label className="wdp-label grid gap-1 text-sm font-medium text-brand-800">
             Eigene Vorbereitung
             <input
               value={feld}
@@ -353,14 +353,14 @@ export default function EigeneReisevorbereitung({
         </form>
       ) : null}
       {steuerung?.hinweis ? (
-        <p role="alert" className="break-words text-sm leading-6 text-brand-800">
+        <p role="alert" className="wdp-feedback break-words text-sm leading-6 text-brand-800">
           {steuerung.hinweis}
         </p>
       ) : null}
       {steuerung ? (
         <button
           type="button"
-          className="inline-flex min-h-[44px] items-center justify-self-start rounded-full text-meta font-semibold text-brand-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+          className="wdp-control wdp-refresh inline-flex min-h-[44px] items-center justify-self-start rounded-full text-meta font-semibold text-brand-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
           onFocus={() => steuerung.interaktion()}
           onClick={() => steuerung.aktualisieren()}
         >
@@ -429,7 +429,7 @@ function Zeile({
   }
   return (
     <li
-      className="grid w-full min-w-0 grid-cols-1 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
+      className="wdp-personal-row grid w-full min-w-0 grid-cols-1 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
       data-readiness-kind={item.kind}
       data-readiness-status={item.userStatus}
       data-readiness-currentness={item.currentness}
@@ -440,19 +440,19 @@ function Zeile({
       data-personal-focus={intent?.fokussieren ? intent.id : undefined}
       onFocus={onZeileFokus}
     >
-      <p className="break-words text-sm font-semibold text-brand-800">{item.title}</p>
-      <p className="break-words text-xs leading-5 text-ink-800">{statusText}</p>
+      <p className="wdp-personal-title break-words text-sm font-semibold text-brand-800">{item.title}</p>
+      <p className="wdp-personal-state break-words text-xs leading-5 text-ink-800">{statusText}</p>
       {item.currentness === 'stale' ? (
         <p className="break-words text-xs leading-5 text-ink-800">{PERSONAL_STALE_ERKLAERUNG}</p>
       ) : null}
       {intent ? <Meldung text={sichtMeldung(intent, beobachteteRefs)} /> : null}
       {editor ? (
-        <div className="grid gap-2">
-          <label className="grid gap-1 text-sm font-medium text-brand-800">
+        <div className="wdp-personal-editor grid gap-2">
+          <label className="wdp-label grid gap-1 text-sm font-medium text-brand-800">
             Titel bearbeiten
             <input value={editor.title} onChange={(event) => onTitel(event.target.value)} onFocus={onInteraktion} maxLength={80} className={FELD} />
           </label>
-          <div ref={statusGruppe} role="group" aria-label="Status ändern" className="grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+          <div ref={statusGruppe} role="group" aria-label="Status ändern" className="wdp-actions grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             <Status aktiv={editor.status === 'open'} onClick={() => onStatus('open')} onFocus={onInteraktion} disabled={sperre}>Offen</Status>
             <Status aktiv={editor.status === 'done'} onClick={() => onStatus('done')} onFocus={onInteraktion} disabled={sperre}>Erledigt</Status>
             <Status aktiv={editor.status === 'skipped'} onClick={() => onStatus('skipped')} onFocus={onInteraktion} disabled={sperre}>Nicht relevant</Status>
@@ -462,7 +462,7 @@ function Zeile({
           </button>
         </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+        <div className="wdp-actions grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <button type="button" className={SEKUNDAER} onFocus={onInteraktion} onClick={onOeffnen}>
             Titel bearbeiten
           </button>
@@ -472,7 +472,7 @@ function Zeile({
         </div>
       )}
       {loeschen ? (
-        <div className="grid gap-2" role="group" aria-label={entfernenFrage(item.title ?? '', doppelt, statusText)}>
+        <div className="wdp-confirm grid gap-2" role="group" aria-label={entfernenFrage(item.title ?? '', doppelt, statusText)}>
           <p className="break-words text-sm leading-6 text-brand-800">{entfernenFrage(item.title ?? '', doppelt, statusText)}</p>
           <button type="button" className={PRIMAER} disabled={sperre} onFocus={onInteraktion} onClick={onLoeschen}>
             Endgültig entfernen
@@ -487,7 +487,7 @@ function Zeile({
         </button>
       )}
       {intent && intent.phase !== 'pending' && intent.phase !== 'awaiting' && intent.phase !== 'confirmed' ? (
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+        <div className="wdp-actions grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <button type="button" className={SEKUNDAER} disabled={sperre} onFocus={onInteraktion} onClick={onErneut}>
             Erneut versuchen
           </button>
@@ -506,7 +506,7 @@ function Zeile({
 function Meldung({ text }: { text: string | null }) {
   if (!text) return null
   return (
-    <p role="status" className="break-words text-sm leading-6 text-brand-800">
+    <p role="status" className="wdp-feedback break-words text-sm leading-6 text-brand-800">
       {text}
     </p>
   )

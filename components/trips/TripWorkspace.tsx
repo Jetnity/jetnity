@@ -108,6 +108,8 @@ import FlugBestand from '@/components/trips/FlugBestand'
 import UnterkunftBestand from '@/components/trips/UnterkunftBestand'
 import TripComSuche from '@/components/trips/TripComSuche'
 import type { Trip, TripItem, TripSource } from '@/types/trips'
+import './workspace-preparation-premium-d.css'
+import './workspace-entry-premium-d.css'
 
 const EinreiseLaenderpruefer = dynamic(() => import('@/components/readiness/EinreiseLaenderpruefer'), {
   loading: () => <Ladeplatzhalter status="Einreiseprüfung wird geladen." className="mt-6" />,
@@ -1477,6 +1479,7 @@ export default function TripWorkspace({
               aria-labelledby="workspace-vorbereitung-titel"
               className="mt-4 grid min-w-0 gap-4"
               data-workspace-modus="vorbereitung"
+              data-workspace-premium-d="vorbereitung"
             >
               <h2
                 id="workspace-vorbereitung-titel"
@@ -1502,6 +1505,7 @@ export default function TripWorkspace({
               tabIndex={-1}
               data-workspace-modus-heading
               data-workspace-modus="einreise"
+              data-workspace-premium-d="einreise"
               className="mt-4 min-w-0 outline-none"
             >
               <EinreiseLaenderpruefer

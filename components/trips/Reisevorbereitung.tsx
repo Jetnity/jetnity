@@ -168,7 +168,7 @@ export default function Reisevorbereitung({
   }
 
   const punktListe = (liste: readonly ReadinessViewItem[]) => (
-    <ul className="grid gap-2">
+    <ul className="wdp-points grid gap-2">
       {liste.map((item) => (
         <Vorbereitungspunkt
           key={item.clientRef}
@@ -187,18 +187,18 @@ export default function Reisevorbereitung({
     <section
       aria-labelledby="reisevorbereitung-titel"
       data-preparation-premium={PREPARATION_PREMIUM_EXPERIENCE}
-      className="w-full min-w-0 max-w-full rounded-2xl border border-line-200 bg-white px-[12px] py-4"
+      className="wdp-root w-full min-w-0 max-w-full rounded-2xl border border-line-200 bg-white px-[12px] py-4"
     >
-      <p className="break-words text-xs font-semibold uppercase tracking-[0.08em] text-brand-600">Einreise & Reisevorbereitung</p>
-      <h3 id="reisevorbereitung-titel" className="mt-1 text-base font-semibold tracking-[-0.02em] text-brand-800">
+      <p className="wdp-kicker break-words text-xs font-semibold uppercase tracking-[0.08em] text-brand-600">Einreise & Reisevorbereitung</p>
+      <h3 id="reisevorbereitung-titel" className="wdp-title mt-1 text-base font-semibold tracking-[-0.02em] text-brand-800">
         Was diese Reise offiziell und persönlich braucht
       </h3>
-      <p className="mt-1 text-sm leading-6 text-ink-800" data-preparation-stand>
+      <p className="wdp-stand mt-1 text-sm leading-6 text-ink-800" data-preparation-stand>
         {preparationStandSatz(sichtbareZusammenfassung)}
       </p>
 
       <Hinweis
-        className="mt-3"
+        className="wdp-hinweis mt-3"
         role="status"
         titel={`${uebersichtStatus}.`}
         aktion={
@@ -209,7 +209,7 @@ export default function Reisevorbereitung({
                 event.preventDefault()
                 onZiel('reisende-dokumente')
               }}
-              className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className="wdp-control inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
             >
               Angaben ergänzen
             </a>
@@ -225,8 +225,8 @@ export default function Reisevorbereitung({
         ) : null}
       </Hinweis>
 
-      <div id="reisevorbereitung-detail" className="mt-4 grid w-full min-w-0 max-w-full grid-cols-1 gap-3">
-        <nav aria-label="Bereiche der Vorbereitung" className="flex w-full min-w-0 max-w-full flex-wrap gap-2">
+      <div id="reisevorbereitung-detail" className="wdp-sections mt-4 grid w-full min-w-0 max-w-full grid-cols-1 gap-3">
+        <nav aria-label="Bereiche der Vorbereitung" className="wdp-nav flex w-full min-w-0 max-w-full flex-wrap gap-2">
           {PREPARATION_BEREICHE.map((bereich) => (
             <a
               key={bereich.id}
@@ -235,7 +235,7 @@ export default function Reisevorbereitung({
                 event.preventDefault()
                 onZiel(bereich.id)
               }}
-              className="inline-flex min-h-[44px] max-w-full items-center break-words rounded-full border border-line-200 px-4 py-2 text-meta font-semibold leading-5 text-brand-800 hover:bg-surface-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className="wdp-nav-link inline-flex min-h-[44px] max-w-full items-center break-words rounded-full border border-line-200 px-4 py-2 text-meta font-semibold leading-5 text-brand-800 hover:bg-surface-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
             >
               {bereich.titel}
             </a>
@@ -309,13 +309,13 @@ export default function Reisevorbereitung({
         </Bereich>
 
         {persoenlich.weitere.length > 0 ? (
-          <section className="grid gap-3" data-preparation-section="weitere">
+          <section className="wdp-other grid gap-3" data-preparation-section="weitere">
             {(['einreise', 'dokumente', 'versicherung', 'bestaetigung', 'sonstiges'] as const).map((gruppe) => {
               const gruppeItems = persoenlich.weitere.filter((item) => READINESS_GRUPPE[item.kind] === gruppe)
               if (gruppeItems.length === 0) return null
               return (
-                <div key={gruppe} className="grid gap-2">
-                  <h4 className="text-sm font-semibold text-brand-800">{READINESS_GRUPPE_TITEL[gruppe]}</h4>
+                <div key={gruppe} className="wdp-point-group grid gap-2">
+                  <h4 className="wdp-group-title text-sm font-semibold text-brand-800">{READINESS_GRUPPE_TITEL[gruppe]}</h4>
                   {punktListe(gruppeItems)}
                 </div>
               )
@@ -341,7 +341,7 @@ export default function Reisevorbereitung({
       </div>
 
       {meldung && (
-        <p className="mt-3 text-sm leading-6 text-brand-800" role="alert">
+        <p className="wdp-feedback mt-3 text-sm leading-6 text-brand-800" role="alert">
           {meldung}
         </p>
       )}
@@ -381,7 +381,7 @@ function Bereich({
       id={`preparation-${id}`}
       data-preparation-section={id}
       className={cn(
-        'group/bereich scroll-mt-28 min-w-0 rounded-2xl border bg-surface-25',
+        'wdp-section group/bereich scroll-mt-28 min-w-0 rounded-2xl border bg-surface-25',
         hervorheben ? 'border-brand-600/60 shadow-card' : 'border-line-200',
       )}
     >
@@ -391,14 +391,14 @@ function Bereich({
           event.preventDefault()
           onOffen(id, !offen)
         }}
-        className="flex min-h-[44px] w-full min-w-0 cursor-pointer list-none items-center justify-between gap-[8px] rounded-2xl px-[12px] py-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1">
-          <span className="block max-w-full break-words text-sm font-semibold leading-5 text-brand-800">{BEREICH_TITEL[id]}</span>
-          <span className="mt-0.5 block max-w-full break-words text-xs leading-5 text-ink-800">{hinweis}</span>
+        className="wdp-heading flex min-h-[44px] w-full min-w-0 cursor-pointer list-none items-center justify-between gap-[8px] rounded-2xl px-[12px] py-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
+        <span className="wdp-heading-copy min-w-0 flex-1">
+          <span className="wdp-heading-title block max-w-full break-words text-sm font-semibold leading-5 text-brand-800">{BEREICH_TITEL[id]}</span>
+          <span className="wdp-heading-hint mt-0.5 block max-w-full break-words text-xs leading-5 text-ink-800">{hinweis}</span>
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 text-brand-800 group-open/bereich:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="grid w-full min-w-0 grid-cols-1 gap-3 border-t border-line-200 px-[8px] py-3 [&>p]:max-w-prose">{children}</div>
+      <div className="wdp-content grid w-full min-w-0 grid-cols-1 gap-3 border-t border-line-200 px-[8px] py-3 [&>p]:max-w-prose">{children}</div>
     </details>
   )
 }
@@ -441,12 +441,12 @@ function Vorbereitungspunkt({
 }) {
   return (
     <li
-      className="grid w-full min-w-0 grid-cols-1 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
+      className="wdp-point grid w-full min-w-0 grid-cols-1 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
       data-readiness-kind={item.kind}
       data-readiness-status={item.userStatus}
       data-readiness-currentness={item.currentness}
     >
-      <div className="flex min-w-0 items-start gap-[12px]">
+      <div className="wdp-point-main flex min-w-0 items-start gap-[12px]">
         <StandSymbol status={item.userStatus} currentness={item.currentness} />
         <div className="min-w-0 flex-1">
           <p className="break-words text-sm font-semibold text-brand-800">
@@ -468,7 +468,7 @@ function Vorbereitungspunkt({
           <div
             role="group"
             aria-label="Dein Stand"
-            className="grid w-full min-w-0 grid-cols-3 gap-1 rounded-full border border-line-200 bg-surface-25 p-1 sm:w-auto sm:min-w-[20rem]"
+            className="wdp-status-group grid w-full min-w-0 grid-cols-3 gap-1 rounded-full border border-line-200 bg-surface-25 p-1 sm:w-auto sm:min-w-[20rem]"
           >
             <StatusKnopf aktiv={item.userStatus === 'open' && item.currentness === 'current'} onClick={() => setzen(item, 'open')}>
               Offen
@@ -486,7 +486,7 @@ function Vorbereitungspunkt({
           {item.kind === 'preparation' && onEntfernen && (
             <button
               type="button"
-              className="flex min-h-[44px] items-center justify-center break-words rounded-full px-[12px] text-center text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className="wdp-control flex min-h-[44px] items-center justify-center break-words rounded-full px-[12px] text-center text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
               onClick={async () => {
                 setMeldung('')
                 const fehler = await onEntfernen(item.clientRef)
@@ -511,7 +511,7 @@ function StandSymbol({
 }) {
   if (currentness === 'stale') {
     return (
-      <span className="flex size-[40px] shrink-0 items-center justify-center rounded-xl bg-surface-75 text-brand-800">
+      <span className="wdp-stand-symbol flex size-[40px] shrink-0 items-center justify-center rounded-xl bg-surface-75 text-brand-800">
         <RotateCcw className="h-4 w-4" aria-hidden="true" />
         <span className="sr-only">Erneut prüfen</span>
       </span>
@@ -519,14 +519,14 @@ function StandSymbol({
   }
   if (status === 'done' && currentness === 'current') {
     return (
-      <span className="flex size-[40px] shrink-0 items-center justify-center rounded-xl bg-surface-100 text-brand-700">
+      <span className="wdp-stand-symbol flex size-[40px] shrink-0 items-center justify-center rounded-xl bg-surface-100 text-brand-700">
         <Check className="h-4 w-4" aria-hidden="true" />
         <span className="sr-only">Von dir erledigt</span>
       </span>
     )
   }
   return (
-    <span className="flex size-[40px] shrink-0 items-center justify-center rounded-xl bg-surface-25 text-ink-800">
+    <span className="wdp-stand-symbol flex size-[40px] shrink-0 items-center justify-center rounded-xl bg-surface-25 text-ink-800">
       <AlertCircle className="h-4 w-4" aria-hidden="true" />
       <span className="sr-only">{standFuerKunde(status, currentness)}</span>
     </span>
@@ -554,8 +554,8 @@ function ReisendenZusammenfassung({
   const wohnsitz = slot.traveller?.residenceCountryCode
   const nochNichts = !wohnsitz && codes.length === 0 && dokumente.length === 0
   return (
-    <div className="grid min-w-0 gap-1" data-traveller-summary={slot.clientRef}>
-      <h5 tabIndex={-1} className="break-words text-sm font-semibold text-brand-800 outline-none">{slot.label}</h5>
+    <div className="wdp-traveller-summary grid min-w-0 gap-1" data-traveller-summary={slot.clientRef}>
+      <h5 tabIndex={-1} className="wdp-traveller-name break-words text-sm font-semibold text-brand-800 outline-none">{slot.label}</h5>
       {nochNichts ? (
         <p className="break-words text-xs leading-5 text-ink-800">Noch keine Angaben hinterlegt.</p>
       ) : (
@@ -635,7 +635,7 @@ function ReisendenKarte({
     <article
       data-preparation-traveller={slot.clientRef}
       data-traveller-phase={intent?.phase ?? 'leer'}
-      className="grid w-full min-w-0 max-w-full grid-cols-1 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
+      className="wdp-traveller grid w-full min-w-0 max-w-full grid-cols-1 gap-2 rounded-2xl border border-line-200 bg-white px-[12px] py-3"
       onFocusCapture={(event) => {
         if (!steuerung || programmFokus.current) return
         if (!event.nativeEvent.isTrusted) return
@@ -644,13 +644,13 @@ function ReisendenKarte({
     >
       <ReisendenZusammenfassung slot={slot} tripStart={tripStart} tripEnd={tripEnd} />
       {steuerung && entwurf ? (
-        <details className="group/traveller w-full min-w-0">
-          <summary className="flex min-h-[44px] w-full cursor-pointer list-none items-center justify-between gap-[8px] rounded-full px-1 text-sm font-semibold break-words text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
+        <details className="wdp-traveller-editor group/traveller w-full min-w-0">
+          <summary className="wdp-editor-toggle flex min-h-[44px] w-full cursor-pointer list-none items-center justify-between gap-[8px] rounded-full px-1 text-sm font-semibold break-words text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
             Angaben bearbeiten
             <ChevronDown className="h-4 w-4 group-open/traveller:rotate-180" aria-hidden="true" />
           </summary>
           <form
-            className="mt-2 grid w-full min-w-0 max-w-full grid-cols-1 gap-2 [&>*]:min-w-0 [&>*]:max-w-full [&>p]:max-w-prose [&_.grid]:w-full [&_.grid]:min-w-0 [&_.grid]:max-w-full [&_.grid]:grid-cols-1 [&_select]:max-w-full [&_input]:max-w-full"
+            className="wdp-traveller-form mt-2 grid w-full min-w-0 max-w-full grid-cols-1 gap-2 [&>*]:min-w-0 [&>*]:max-w-full [&>p]:max-w-prose [&_.grid]:w-full [&_.grid]:min-w-0 [&_.grid]:max-w-full [&_.grid]:grid-cols-1 [&_select]:max-w-full [&_input]:max-w-full"
             onSubmit={(event) => {
               event.preventDefault()
               steuerung.speichern(slot.clientRef)
@@ -660,7 +660,7 @@ function ReisendenKarte({
               Offizielle Prüfung noch nicht verfügbar. Angaben werden nur erfasst, nicht bewertet.
               {slot.missingFacts.length === 0 ? ' Angaben erfasst.' : ' Für eine zuverlässige Prüfung fehlen Angaben.'}
             </p>
-            <fieldset className="grid w-full min-w-0 max-w-full grid-cols-1 gap-2">
+            <fieldset className="wdp-fieldset grid w-full min-w-0 max-w-full grid-cols-1 gap-2">
               <legend className="text-xs font-medium text-brand-800">Staatsbürgerschaften</legend>
               {entwurf.citizenships.map((zeile, index) => (
                 <div key={zeile.clientRef} className="grid min-w-0 gap-2">
@@ -673,7 +673,7 @@ function ReisendenKarte({
                   {entwurf.citizenships.length > 1 ? (
                     <button
                       type="button"
-                      className="min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                      className="wdp-control min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                       onClick={() => steuerung.staatsbuergerschaftEntfernen(slot.clientRef, zeile.clientRef)}
                     >
                       Entfernen
@@ -684,7 +684,7 @@ function ReisendenKarte({
               {entwurf.citizenships.length < 8 ? (
                 <button
                   type="button"
-                  className="min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-brand-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                  className="wdp-control min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-brand-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                   onClick={() => steuerung.staatsbuergerschaftHinzufuegen(slot.clientRef)}
                 >
                   Weitere Staatsbürgerschaft
@@ -696,10 +696,10 @@ function ReisendenKarte({
               value={entwurf.residenceCountryCode ?? ''}
               onChange={(countryCode) => steuerung.wohnsitzSetzen(slot.clientRef, countryCode)}
             />
-            <fieldset className="grid w-full min-w-0 max-w-full grid-cols-1 gap-2">
+            <fieldset className="wdp-fieldset grid w-full min-w-0 max-w-full grid-cols-1 gap-2">
               <legend className="text-xs font-medium text-brand-800">Reisedokumente</legend>
               {entwurf.documents.map((document, index) => (
-                <div key={document.clientRef} className="grid w-full min-w-0 gap-2 rounded-2xl bg-surface-25 px-[12px] py-3">
+                <div key={document.clientRef} className="wdp-document grid w-full min-w-0 gap-2 rounded-2xl bg-surface-25 px-[12px] py-3">
                   <label className="grid gap-1 text-xs font-medium text-brand-800">
                     Dokument {index + 1}
                     <select
@@ -709,7 +709,7 @@ function ReisendenKarte({
                           documentType: event.target.value as TravellerDocumentType | '',
                         })
                       }
-                      className="min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                      className="wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                     >
                       <option value="">Noch nicht angegeben</option>
                       <option value="passport">Reisepass</option>
@@ -734,7 +734,7 @@ function ReisendenKarte({
                           onChange={(event) =>
                             steuerung.dokumentSetzen(slot.clientRef, document.clientRef, { expiresOn: event.target.value })
                           }
-                          className="min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                          className="wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                         />
                       </label>
                       <DokumentReiseAblaufHinweis
@@ -751,7 +751,7 @@ function ReisendenKarte({
                               citizenshipClientRef: event.target.value || null,
                             })
                           }
-                          className="min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                          className="wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                         >
                           <option value="">Noch nicht zugeordnet</option>
                           {entwurf.citizenships.map((zeile, citizenshipIndex) => (
@@ -766,7 +766,7 @@ function ReisendenKarte({
                   {entwurf.documents.length > 1 ? (
                     <button
                       type="button"
-                      className="min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                      className="wdp-control min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                       onClick={() => steuerung.dokumentEntfernen(slot.clientRef, document.clientRef)}
                     >
                       Dokument entfernen
@@ -777,7 +777,7 @@ function ReisendenKarte({
               {entwurf.documents.length < 12 ? (
                 <button
                   type="button"
-                  className="min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-brand-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                  className="wdp-control min-h-[44px] justify-self-start rounded-full px-[12px] text-xs font-semibold text-brand-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                   onClick={() => steuerung.dokumentHinzufuegen(slot.clientRef)}
                 >
                   Weiteres Dokument
@@ -789,7 +789,7 @@ function ReisendenKarte({
               <button
                 type="submit"
                 disabled={gesperrt}
-                className="flex min-h-[44px] w-full items-center justify-center break-words rounded-full bg-brand-800 px-[16px] text-center text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:opacity-60"
+                className="wdp-control flex min-h-[44px] w-full items-center justify-center break-words rounded-full bg-brand-800 px-[16px] text-center text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:opacity-60"
               >
                 Angaben speichern
               </button>
@@ -807,10 +807,10 @@ function ReisendenKarte({
           {entwurf.conflict ? (
             <div className="grid w-full grid-cols-1 gap-2">
               <p className="break-words text-sm leading-6 text-ink-800">Die geladenen Angaben haben sich geändert. Speichern bleibt zu, bis du eine Möglichkeit wählst.</p>
-              <button type="button" className="min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.neuLaden(slot.clientRef)}>
+              <button type="button" className="wdp-control min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.neuLaden(slot.clientRef)}>
                 Neu laden
               </button>
-              <button type="button" className="min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.eingabenBehalten(slot.clientRef)}>
+              <button type="button" className="wdp-control min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.eingabenBehalten(slot.clientRef)}>
                 Meine Eingaben behalten
               </button>
             </div>
@@ -818,13 +818,13 @@ function ReisendenKarte({
           {abwesend ? (
             <div className="grid w-full grid-cols-1 gap-2">
               <p className="break-words text-sm leading-6 text-ink-800">Die gespeicherten Angaben für diesen Reiseplatz sind nicht mehr vorhanden. Der Platz in der Personenzahl bleibt. Eine Person im Konto-Register wurde nicht gelöscht.</p>
-              <button type="button" className="min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.neuErfassen(slot.clientRef)}>
+              <button type="button" className="wdp-control min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.neuErfassen(slot.clientRef)}>
                 Angaben für diesen Platz neu erfassen
               </button>
             </div>
           ) : null}
           {intent?.guestBlocked ? (
-            <button type="button" className="min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.gespeicherteReiseLaden()}>
+            <button type="button" className="wdp-control min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-brand-800" onClick={() => steuerung.gespeicherteReiseLaden()}>
               Gespeicherte Reise laden
             </button>
           ) : null}
@@ -840,12 +840,12 @@ function ReisendenKarte({
                 }}
               >
                 <p className="break-words text-sm leading-6 text-ink-800">{intent.satz}</p>
-                <button type="button" className="min-h-[44px] rounded-full bg-brand-800 px-[16px] text-sm font-semibold text-white" onClick={() => steuerung.entfernenBestaetigen(slot.clientRef)}>
+                <button type="button" className="wdp-control min-h-[44px] rounded-full bg-brand-800 px-[16px] text-sm font-semibold text-white" onClick={() => steuerung.entfernenBestaetigen(slot.clientRef)}>
                   Entfernen bestätigen
                 </button>
                 <button
                   type="button"
-                  className="min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-ink-800"
+                  className="wdp-control min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-ink-800"
                   onClick={() => {
                     steuerung.entfernenAbbrechen(slot.clientRef)
                     entfernenRef.current?.focus()
@@ -858,7 +858,7 @@ function ReisendenKarte({
               <button
                 ref={entfernenRef}
                 type="button"
-                className="min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                className="wdp-control min-h-[44px] rounded-full px-[12px] text-xs font-semibold text-ink-800 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
                 onClick={() => steuerung.entfernenAnfragen(slot.clientRef)}
               >
                 Angaben entfernen
@@ -911,7 +911,7 @@ function StatusKnopf({
       onClick={onClick}
       data-wahl=""
       className={cn(
-        'flex min-h-[44px] min-w-0 items-center justify-center break-words rounded-full px-[6px] text-center text-xs font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15',
+        'wdp-control wdp-choice flex min-h-[44px] min-w-0 items-center justify-center break-words rounded-full px-[6px] text-center text-xs font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15',
         aktiv ? 'bg-brand-800 text-white shadow-card' : 'text-brand-800 hover:bg-white',
       )}
     >

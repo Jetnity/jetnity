@@ -1,0 +1,370 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { runInNewContext } from 'node:vm'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { chromium, webkit, type Browser, type Page } from 'playwright'
+
+import EinreiseLaenderpruefer from '@/components/readiness/EinreiseLaenderpruefer'
+import EinreiseKundenanzeige from '@/components/readiness/EinreiseKundenanzeige'
+import { einreiseKundenanzeige } from '@/lib/readiness/einreise-kundenanzeige'
+import { preparationEpoch } from '@/lib/readiness/personal-preparation-workflow'
+import { n12Punkt } from '@/lib/trips/n12-chronology-1/fixture'
+import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
+import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
+import { kontrast, type Paar } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
+import type { OfficialEvaluation } from '@/lib/readiness/official'
+import type { Trip, TripReadinessItem, TripTraveller } from '@/types/trips'
+
+/** Lokale echte Gast-Komponenten, ausschliesslich synthetische Daten und lokale
+ * Antworten. Kein Work-, Live-, Anbieter- oder Datenbank-PASS. BUILD_CSS=1 prüft
+ * das CSS der tatsächlich gebauten Reiseseite; WEBKIT=1 den zweiten Motor. */
+const ROOT = '[data-workspace-premium-d]'
+const TRIP_URL = '/reisen/trip-white-mint'
+const MOTOREN = process.env.WORKSPACE_PREMIUM_D_WEBKIT === '1' ? ['chromium', 'webkit'] as const : ['chromium'] as const
+const D_DATEIEN = ['components/trips/workspace-preparation-premium-d.css', 'components/trips/workspace-entry-premium-d.css']
+const D_CSS = D_DATEIEN.map(path => readFileSync(path, 'utf8'))
+const ZEIT = '2026-12-03T09:00:00.000Z'
+const FONT = readFileSync('node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf').toString('base64')
+const FONT_CSS = '*{font-family:DReferenz,sans-serif!important}'
+
+function person(nummer: number, laender: string[]): TripTraveller {
+  const clientRef = `traveller:${nummer}`
+  return {
+    id: clientRef, clientRef, label: `Synthetische Person ${nummer}`, residenceCountryCode: 'CH', createdAt: ZEIT, updatedAt: ZEIT,
+    citizenships: laender.map(code => ({ id: `${clientRef}:c:${code}`, clientRef: `${clientRef}:c:${code}`, countryCode: code, createdAt: ZEIT, updatedAt: ZEIT })),
+    documents: laender.map(code => ({ id: `${clientRef}:d:${code}`, clientRef: `${clientRef}:d:${code}`, documentType: 'passport', issuingCountryCode: code, citizenshipClientRef: `${clientRef}:c:${code}`, expiresOn: '2030-01-01', createdAt: ZEIT, updatedAt: ZEIT })),
+  }
+}
+
+function reise(): Trip {
+  const trip = referenzReise()
+  trip.id = trip.clientRef = 'trip-white-mint'
+  trip.title = 'Synthetische D-Prüfreise'
+  trip.travellers = 3
+  trip.party = [person(1, ['CH', 'RS']), person(2, ['DE'])]
+  trip.stages[2]!.countryCode = 'VN'
+  trip.days[1]!.items = [n12Punkt({ id: 'd-flug', kind: 'flight', dayId: 'day-2', stageId: 'stage-bkk', title: 'Synthetischer Hinflug', bookingStatus: 'booked', bookingSource: 'user', bookingConfirmedAt: ZEIT })]
+  trip.readinessItems = ['open', 'done', 'skipped', 'done'].map((status, i) => {
+    const item: TripReadinessItem = {
+      id: `d-punkt-${i}`, clientRef: `d-punkt-${i}`, kind: 'preparation', userStatus: status as TripReadinessItem['userStatus'], evidence: 'user',
+      countryCode: null, tripItemId: null, travellerClientRef: null,
+      title: i === 0 ? 'Reiseadapter und Ersatzladekabel für die gemeinsame Reise einpacken' : `Synthetischer Punkt ${i + 1}`,
+      contextFingerprint: '', createdAt: ZEIT, updatedAt: ZEIT,
+    }
+    item.contextFingerprint = i === 3 ? 'absichtlich-veralteter-testkontext' : preparationEpoch(trip, item)
+    return item
+  })
+  return trip
+}
+
+function amtlicheProbe() {
+  const party = [person(1, ['CH']), person(2, ['DE'])]
+  const evaluations: OfficialEvaluation[] = party.map((p, i) => ({
+    travellerClientRef: p.clientRef, credentialOptionRef: `${p.clientRef}:${p.documents[0]!.clientRef}`, destinationCountryCode: 'TH', transitCountryCode: null,
+    requirementType: 'visa', result: i === 0 ? 'not_required' : 'required', status: 'current', freshness: 'current', officialClass: 'requirement',
+    visaMode: i === 0 ? 'visa_exempt' : 'visa_before_travel', missingFacts: [], temporalRule: null, action: null,
+    evidence: { provider: null, authority: 'Synthetische Testquelle', sourceUrl: 'https://example.test/quelle', checkedAt: ZEIT, validFrom: null, validUntil: null, ruleReference: null, contextFingerprint: 'test' },
+  }))
+  const anzeige = einreiseKundenanzeige({ evaluations, party, slots: party.map(traveller => ({ clientRef: traveller.clientRef, label: traveller.label!, applicable: true, traveller })), laender: ['TH'] })
+  return renderToStaticMarkup(createElement(EinreiseKundenanzeige, { anzeige, nachLand: true }))
+}
+
+async function cssLesen() {
+  if (process.env.WORKSPACE_PREMIUM_D_BUILD_CSS !== '1') return projektCss()
+  const scope = { __RSC_MANIFEST: {} as Record<string, { entryCSSFiles: Record<string, { path: string }[]> }> }
+  runInNewContext(readFileSync('.next/server/app/(public)/reisen/[tripId]/page_client-reference-manifest.js', 'utf8'), scope)
+  const dateien = scope.__RSC_MANIFEST['/(public)/reisen/[tripId]/page']!.entryCSSFiles['[project]/app/(public)/reisen/[tripId]/page']!
+  assert.ok(dateien.length, 'CSS der gebauten Reiseseite')
+  const css = dateien.map(({ path }) => readFileSync(join('.next', path), 'utf8')).join('\n')
+  assert.ok(css.includes('data-workspace-premium-d'), 'D-Styles im echten Build')
+  return css
+}
+
+let server: Server
+let origin: string
+let grundCss: string
+const browser: Partial<Record<'chromium' | 'webkit', Browser>> = {}
+
+before(async () => {
+  const [css, js, quelle] = await Promise.all([cssLesen(), bundeln(false), projektCss()])
+  grundCss = D_CSS.reduce((text, d) => text.replace(d, ''), quelle)
+  const fontBytes = [...Buffer.from(FONT, 'base64')]
+  const html = dokument(css + '\n*{font-family:DReferenz,sans-serif!important}', `var __name=(target)=>target;void(async()=>{const face=new FontFace('DReferenz',new Uint8Array(${JSON.stringify(fontBytes)}),{weight:'100 900',sizeAdjust:'107%'});await face.load();document.fonts.add(face);${js}})();`)
+  server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+    if (url.pathname.startsWith('/api/')) {
+      res.writeHead(503, { 'content-type': 'application/json' }); res.end('{}')
+    } else if (/^\/(images|brand)\//.test(url.pathname)) {
+      try { res.end(readFileSync(join(process.cwd(), 'public', url.pathname))) }
+      catch { res.writeHead(404); res.end() }
+    } else {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html)
+    }
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  for (const name of MOTOREN) browser[name] = await (name === 'webkit' ? webkit.launch() : chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] }))
+}, { timeout: 60_000 })
+
+after(async () => {
+  for (const b of Object.values(browser)) await b?.close()
+  if (server) await new Promise<void>(resolve => server.close(() => resolve()))
+})
+
+async function oeffnen(motor: typeof MOTOREN[number], breite: number, thema: string, modus = 'vorbereitung') {
+  const context = await browser[motor]!.newContext({ viewport: { width: breite, height: 900 }, hasTouch: breite < 701, locale: 'de-CH' })
+  const fehler: string[] = [], fremd: string[] = [], api: string[] = []
+  await context.route('**/*', route => {
+    const u = new URL(route.request().url())
+    if (u.origin !== origin) { fremd.push(u.origin + u.pathname); return route.abort() }
+    if (u.pathname.startsWith('/api/')) api.push(u.pathname)
+    return route.continue()
+  })
+  await context.addInitScript(({ trip, thema }) => {
+    localStorage.setItem('jetnity:workspace-theme:v1', thema)
+    if (!localStorage.getItem('jetnity:reise:v3')) localStorage.setItem('jetnity:reise:v3', JSON.stringify(trip))
+  }, { trip: reise(), thema })
+  const page = await context.newPage()
+  page.setDefaultTimeout(8_000)
+  page.on('pageerror', e => fehler.push(e.message))
+  await page.goto(`${origin}${TRIP_URL}?ansicht=${modus}`)
+  try { await page.locator(ROOT).waitFor() }
+  catch (error) { throw new Error(`${String(error)}\n${JSON.stringify({ fehler, body: (await page.locator('body').innerText()).slice(0, 1800) })}`) }
+  await page.evaluate(() => document.fonts.ready)
+  return { page, context, fehler, fremd, api }
+}
+
+async function bereich(page: Page, id: string) {
+  const section = page.locator(`[data-preparation-section="${id}"]`)
+  if (!await section.evaluate(el => (el as HTMLDetailsElement).open)) await section.locator(':scope > summary').click()
+  await section.locator(':scope > div').waitFor()
+  return section
+}
+
+async function doppelteSchrift(page: Page) {
+  // Der D-Inhalt selbst wird verdoppelt. Kein rem-Ersatz, kein Reload und keine
+  // Fehlerunterdrückung. Der globale Schriftwechsel bleibt zusätzlicher Work-Test.
+  await page.locator(`${ROOT}, ${ROOT} *`).evaluateAll(elements => {
+    const werte = elements.filter((el): el is HTMLElement => el instanceof HTMLElement).map(el => {
+      const s = getComputedStyle(el)
+      return { el, schrift: parseFloat(s.fontSize), zeile: parseFloat(s.lineHeight) }
+    })
+    for (const { el, schrift, zeile } of werte) {
+      el.style.setProperty('font-size', `${schrift * 2}px`, 'important')
+      if (Number.isFinite(zeile)) el.style.setProperty('line-height', `${zeile * 2}px`, 'important')
+    }
+  })
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+}
+
+async function geometrie(page: Page, name: string) {
+  const messung = await page.locator(ROOT).evaluate(root => {
+    const fehler: string[] = []
+    for (const el of root.querySelectorAll<HTMLElement>('*')) {
+      if (el.closest('svg,.sr-only,[hidden],[inert]')) continue
+      let verborgen = false
+      for (let p = el.parentElement; p && p !== root; p = p.parentElement) if (p.matches('details:not([open])') && !p.querySelector(':scope > summary')?.contains(el)) verborgen = true
+      const r = el.getBoundingClientRect(), s = getComputedStyle(el)
+      if (verborgen || !r.width || !r.height || s.visibility === 'hidden') continue
+      const text = `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 55)}`
+      if (r.left < -.5 || r.right > innerWidth + .5) fehler.push(`Ausserhalb: ${text}`)
+      if (el.matches('button,a[href],summary,input:not([type=hidden]),select,textarea')) {
+        const label = el instanceof HTMLInputElement && ['checkbox', 'radio'].includes(el.type) ? el.labels?.[0] : null
+        const ziel = (label ?? el).getBoundingClientRect()
+        if (ziel.width < 43.99 || ziel.height < 43.99) fehler.push(`${ziel.width.toFixed(2)}×${ziel.height.toFixed(2)}: ${text}`)
+      }
+      if (el.matches('input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea') && parseFloat(s.fontSize) < 16) fehler.push(`Feldschrift: ${text}`)
+      for (const child of el.childNodes) {
+        if (child.nodeType !== Node.TEXT_NODE || !child.textContent?.trim()) continue
+        const range = document.createRange(); range.selectNodeContents(child)
+        for (const t of range.getClientRects()) {
+          if (t.left < -.5 || t.right > innerWidth + .5) fehler.push(`Text ausserhalb: ${text}`)
+          if (el.matches('button,summary') && (t.left < r.left - 1 || t.right > r.right + 1)) fehler.push(`Zieltext ausserhalb: ${text}`)
+        }
+      }
+    }
+    return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, fehler: [...new Set(fehler)] }
+  })
+  if (process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR) {
+    mkdirSync(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, { recursive: true })
+    await page.locator(ROOT).screenshot({ path: join(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, `${name}.png`), animations: 'disabled' })
+  }
+  assert.ok(messung.overflow <= 1, `${name}: ${messung.overflow}px Seitenüberlauf\n${messung.fehler.join('\n')}`)
+  assert.deepEqual(messung.fehler, [], name)
+  const paare = await page.evaluate(selector => window.__whiteMintPaareSammeln?.(selector) ?? [], ROOT) as Paar[]
+  assert.ok(paare.length > 0, 'messbare Kontrastpaare')
+  const zuSchwach = paare.filter(p => p.background && !p.unsupported && kontrast(p.color, p.background) < (p.kind === 'ui' ? 3 : 4.5))
+  assert.deepEqual(zuSchwach.map(p => p.name), [], `${name}: Kontrast`)
+}
+
+for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
+  test(`D offene Vorbereitung und Einreise: Reflow, Trefferflächen, Kontrast ${motor}/${thema}`, { timeout: 120_000 }, async () => {
+    for (const breite of [320, 375, 1280]) {
+      const { page, context, fehler, fremd, api } = await oeffnen(motor, breite, thema)
+      try {
+        for (const id of ['offizielle-anforderungen', 'reisende-dokumente', 'tickets-buchungen', 'eigene-vorbereitung']) await bereich(page, id)
+        await page.locator('[data-preparation-traveller="traveller:1"] summary').click()
+        await page.locator('[data-personal-client-ref="d-punkt-0"]').getByRole('button', { name: 'Titel bearbeiten', exact: true }).click()
+        await geometrie(page, `${motor}-${thema}-${breite}-vorbereitung`)
+        if (breite === 320) { await doppelteSchrift(page); await geometrie(page, `${motor}-${thema}-${breite}-vorbereitung-200`) }
+        await page.goto(`${origin}${TRIP_URL}?ansicht=einreise`)
+        await page.getByRole('heading', { name: 'Einreise und Visum prüfen', exact: true }).waitFor()
+        assert.equal(api.some(path => path.includes('/readiness/')), false, 'Vorbelegung allein fragt keine Einreiseauskunft ab')
+        await page.getByRole('button', { name: 'Weiteren Pass hinzufügen', exact: true }).click()
+        await geometrie(page, `${motor}-${thema}-${breite}-einreise`)
+        if (breite === 320) { await doppelteSchrift(page); await geometrie(page, `${motor}-${thema}-${breite}-einreise-200`) }
+        assert.deepEqual(fehler, [], 'keine unterdrückten Browserfehler')
+        assert.deepEqual(fremd, [], 'keine externen Aufrufe')
+      } finally { await context.close() }
+    }
+  })
+}
+
+test('D eigener Punkt: echte Gast-UI speichert Titel/Status, Reload und Löschen; Sprungziel bleibt erhalten', async () => {
+  const { page, context, fehler } = await oeffnen('chromium', 375, 'dark')
+  try {
+    await page.getByRole('navigation', { name: 'Bereiche der Vorbereitung' }).getByRole('link', { name: 'Eigene Vorbereitung', exact: true }).click()
+    const eigener = await bereich(page, 'eigene-vorbereitung')
+    assert.equal(await eigener.locator(':scope > summary').evaluate(el => document.activeElement === el), true)
+    const form = page.locator('[data-personal-preparation-create]')
+    await form.getByRole('textbox').fill('Synthetischer D-Speichernachweis')
+    await form.getByRole('button', { name: 'Punkt hinzufügen', exact: true }).click()
+    const zeile = page.locator('[data-personal-client-ref]').filter({ has: page.getByText('Synthetischer D-Speichernachweis', { exact: true }) })
+    await zeile.waitFor()
+    const ref = await zeile.getAttribute('data-personal-client-ref')
+    assert.ok(ref)
+    await zeile.getByRole('button', { name: 'Status ändern', exact: true }).click()
+    await zeile.getByRole('button', { name: 'Erledigt', exact: true }).click()
+    await zeile.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await page.reload(); await bereich(page, 'eigene-vorbereitung')
+    const gelesen = page.locator(`[data-personal-client-ref="${ref}"]`)
+    await gelesen.getByText('Synthetischer D-Speichernachweis', { exact: true }).waitFor()
+    const gespeichert = await page.evaluate(ref => JSON.parse(localStorage.getItem('jetnity:reise:v3')!).readinessItems.find((item: { clientRef: string }) => item.clientRef === ref), ref)
+    assert.equal(gespeichert.userStatus, 'done')
+    await gelesen.getByRole('button', { name: 'Entfernen', exact: true }).click()
+    await gelesen.getByRole('button', { name: 'Endgültig entfernen', exact: true }).click()
+    // Der bestehende Ablauf behält einen Abschlussbeleg bis zum Reload.
+    // Datenabwesenheit und echte Bestandszeile prüfen, nicht den Beleg löschen.
+    await page.waitForFunction(ref => !JSON.parse(localStorage.getItem('jetnity:reise:v3')!).readinessItems.some((item: { clientRef: string }) => item.clientRef === ref), ref)
+    assert.equal(await gelesen.getAttribute('data-readiness-status'), null)
+    await page.reload(); await bereich(page, 'eigene-vorbereitung')
+    await gelesen.waitFor({ state: 'detached' })
+    assert.deepEqual(fehler, [])
+  } finally { await context.close() }
+})
+
+test('D-CSS bleibt ausserhalb des Reise-Markers wirkungslos; öffentliche Einreise als Pixelkontrolle', { timeout: 60_000 }, async () => {
+  const pruefer = renderToStaticMarkup(createElement(EinreiseLaenderpruefer))
+  const ergebnis = amtlicheProbe()
+  for (const thema of ['light', 'dark']) {
+    const page = await browser.chromium!.newPage({ viewport: { width: 375, height: 900 } })
+    page.setDefaultTimeout(8_000)
+    try {
+      // Absichtlich auch workspace-shell: die öffentliche AT-Präsentation nutzt
+      // diese Klasse ebenfalls. Nur der neue D-Marker darf D aktivieren.
+      await page.setContent(`<!doctype html><html data-workspace-theme="${thema}"><head><style>${grundCss}\n${FONT_CSS}</style></head><body><div data-white-mint="home" data-public-theme="einreise"><main id="public-content"><div class="workspace-shell" data-workspace-theme="${thema}"><div class="workspace-content">${pruefer}<p>Synthetische Testdaten · Keine echte Einreiseauskunft</p>${ergebnis}</div></div></main></div></body></html>`)
+      await page.evaluate(async bytes => {
+        const beschreibung: FontFaceDescriptors & { sizeAdjust: string } = { weight: '100 900', sizeAdjust: '107%' }
+        const face = new FontFace('DReferenz', new Uint8Array(bytes), beschreibung)
+        await face.load(); document.fonts.add(face)
+      }, [...Buffer.from(FONT, 'base64')])
+      // Nur den ausblendenden Browser-Scrollbalken stabilisieren, keine Inhalte.
+      const bildOptionen = { fullPage: true, animations: 'disabled' as const, style: '*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important}' }
+      const vorher = await page.screenshot(bildOptionen)
+      await page.addStyleTag({ content: D_CSS.join('\n') })
+      const nachher = await page.screenshot(bildOptionen)
+      if (process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR) {
+        mkdirSync(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, { recursive: true })
+        writeFileSync(join(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, `public-${thema}-vorher.png`), vorher)
+        writeFileSync(join(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, `public-${thema}-nachher.png`), nachher)
+      }
+      assert.ok(nachher.equals(vorher), `öffentliche Kontrolle ${thema}: D verändert keine Pixel`)
+    } finally { await page.close() }
+  }
+})
+
+for (const motor of MOTOREN) {
+  test(`D synthetische gemischte Einreiseanzeige: strengere Angabe, Quellen, 320 px/200 % ${motor}`, { timeout: 60_000 }, async () => {
+    for (const thema of ['light', 'dark']) {
+      const { page, context, fehler } = await oeffnen(motor, 320, thema, 'einreise')
+      try {
+        // Ausschliesslich eine gekennzeichnete SSR-Komponentenprobe im echten
+        // Workspace-CSS. Keine API-Antwort und keine amtliche Auskunft ersetzt.
+        await page.locator(ROOT).evaluate((root, markup) => {
+          root.innerHTML = `<p>Synthetische Testdaten · Keine echte Einreiseauskunft</p>${markup}`
+        }, amtlicheProbe())
+        const details = page.locator('[data-einreise-je-person]')
+        assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), true)
+        const streng = page.locator('[data-einreise-person-ampel="orange"]')
+        assert.equal(await streng.count(), 1)
+        assert.match(await streng.innerText(), /Visum\/ETA nötig/)
+        assert.ok(await streng.locator('a[href="https://example.test/quelle"]').isVisible(), 'Quelle der strengeren Angabe sichtbar')
+        await geometrie(page, `${motor}-${thema}-320-synthetisches-ergebnis`)
+        await doppelteSchrift(page)
+        await geometrie(page, `${motor}-${thema}-320-synthetisches-ergebnis-200`)
+        await details.locator(':scope > summary').click()
+        assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), false)
+        await page.keyboard.press('Enter')
+        assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), true)
+        await page.keyboard.press('Tab')
+        assert.equal(await details.locator('a[href]').first().evaluate(el => document.activeElement === el), true, 'native Ergebnisdetails: nächstes Quellenziel')
+        await page.keyboard.press('Shift+Tab')
+        assert.equal(await details.locator(':scope > summary').evaluate(el => document.activeElement === el), true)
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    }
+  })
+
+  test(`D natürliche Tastaturwege und Pointer→Tab mit nativer Kontrolle ${motor}`, { timeout: 90_000 }, async () => {
+    for (const thema of ['light', 'dark']) {
+      const { page, context, fehler } = await oeffnen(motor, 375, thema)
+      try {
+        const kontrolle = await context.newPage()
+        try {
+          await kontrolle.setContent('<input aria-label="Anfang"><select aria-label="Auswahl"><option>A</option></select><button>Knopf</button><a href="#ende">Link</a><input id="ende" aria-label="Ende">')
+          await kontrolle.getByRole('textbox', { name: 'Anfang' }).click()
+          for (const rolle of ['combobox', 'button', 'link'] as const) {
+            await kontrolle.keyboard.press('Tab')
+            assert.equal(await kontrolle.getByRole(rolle).evaluate(el => document.activeElement === el), true, `native Kontrolle ${motor}: ${rolle}`)
+          }
+        } finally { await kontrolle.close() }
+        const tickets = page.locator('[data-preparation-section="tickets-buchungen"]')
+        const naechstes = page.locator('[data-preparation-section="eigene-vorbereitung"] > summary')
+        for (const ziel of ['.wdp-heading-title', '.wdp-heading-hint', 'svg']) {
+          await bereich(page, 'tickets-buchungen')
+          const pointerZiel = tickets.locator(`:scope > summary ${ziel}`)
+          await pointerZiel.scrollIntoViewIfNeeded()
+          const box = await pointerZiel.boundingBox()
+          assert.ok(box)
+          await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+          assert.equal(await tickets.evaluate(el => (el as HTMLDetailsElement).open), false)
+          await page.keyboard.press('Tab')
+          assert.equal(await naechstes.evaluate(el => document.activeElement === el), true, `Pointer ${ziel} → nächster Bereich`)
+          await page.keyboard.press('Shift+Tab')
+          assert.equal(await tickets.locator(':scope > summary').evaluate(el => document.activeElement === el), true)
+          await page.keyboard.press('Enter')
+          assert.equal(await tickets.evaluate(el => (el as HTMLDetailsElement).open), true)
+          await page.keyboard.press('Space')
+          assert.equal(await tickets.evaluate(el => (el as HTMLDetailsElement).open), false)
+        }
+        await bereich(page, 'reisende-dokumente')
+        const editor = page.locator('[data-preparation-traveller="traveller:1"] details')
+        const summary = editor.locator(':scope > summary')
+        await summary.click()
+        await page.keyboard.press('Tab')
+        assert.equal(await editor.locator('form').evaluate(el => el.contains(document.activeElement)), true)
+        await page.keyboard.press('Shift+Tab')
+        assert.equal(await summary.evaluate(el => document.activeElement === el), true)
+        await summary.click()
+        await page.keyboard.press('Tab')
+        assert.equal(await editor.evaluate(el => el.contains(document.activeElement)), false, 'geschlossener Reisendeneditor hält den Tab-Fokus nicht fest')
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    }
+  })
+}

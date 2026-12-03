@@ -1,5 +1,11 @@
 # Jetnity – Handoff und nächste Schritte
 
+## 03.12.2026 — Workspace Premium Redesign D; Bau-Go, Draft und Release 2 HOLD
+
+Aktueller Slice: Vorbereitung/Einreise auf `feat/workspace-premium-redesign-d`, Basis `9b1d9d36d4c6db698900b1822b971d75bb880df7`; Main-CI #5084 vor Beginn und vor Push 12/12 grün bestätigt. [Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_TASK_2026-12-03.md) und [Umsetzung, Prüfgrenzen, Preview-/Work-Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_HANDOFF_2026-12-03.md). Nur Reise-Workspace-Darstellung, Hell/Dunkel; öffentliche `/einreise` unveränderte Kontrolle. Ein Draft, Korrekturen darin, unabhängiger TL-PASS und Pflicht-CI am gleichen Head vor 20 Work-Vergleichspaaren. Begrenzte eigene synthetische Dev-Identität/Testreise mit Server-Readback und vollständigem Cleanup erlaubt; keine Kontoübernahme. Kein Cursor, keine Vercel-Konfiguration durch den Writer, kein Merge ohne separates PO-Go, kein Deploy.
+
+PR C #1336 ist mit Main `9b1d9d36` gemergt. Sein tatsächliches Work-FAIL wurde durch eine ausdrückliche, auf `10d223d8` und die dokumentierten Punkte begrenzte PO-Ausnahme akzeptiert; keine Umwertung zu PASS. Diese Ausnahme gilt **nicht für D**. Die folgenden C-/B-Blöcke bleiben historische Arbeitsstände. Release 2 HOLD, keine Kosten, keine Überwachung.
+
 ## 03.12.2026 — Workspace Premium Redesign C; Draft und Release 2 HOLD
 
 **Korrekturrunde im selben Draft [#1336](https://github.com/Jetnity/jetnity/pull/1336):** Work-FAIL auf `528b740b` trotz CI #5078 mit 12/12 success. PO beauftragt Summary-Pointer/Tab, nativen Hotel-Select-Überlauf bei 320 px / 200 % und die beiden zu kleinen Trefferflächen. Der zusätzliche Mac-WebKit-Befund zu übersprungenen Buttons bleibt als eigener Nachtest offen. Zulässiger B1-Weg jetzt: genau eine neue eigene synthetische Dev-Testidentität, neue Kontoreise, UI-Titeländerung, unabhängiger Server-Readback und vollständiges Cleanup; keine bestehende Kontoübernahme. [Befunde, Korrekturen und vollständiger Work-Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_C_HANDOFF_2026-12-03.md). Neue CI/TL/Work-Gates am korrigierten Exact-Head erforderlich; kein Merge oder Production-Deploy, Release 2 HOLD.
