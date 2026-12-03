@@ -13,7 +13,7 @@ function DarstellungImMenue() {
     <DarstellungWahl
       theme={theme}
       onWahl={setTheme}
-      hinweis="Gilt für Planung, Reisen und Konto. Öffentliche Seiten bleiben hell."
+      hinweis="Gilt für Planung, Reisen, Konto und die Einreiseprüfung. Andere öffentliche Seiten bleiben hell."
     />
   )
 }

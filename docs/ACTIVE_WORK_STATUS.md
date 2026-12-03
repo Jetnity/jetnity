@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 02.12.2026 — Hauptplan 109, Dunkel-Kontrast auf /planen
+
+Gleicher Branch `cursor/einreise-public-dark-4029`, gleicher Draft #1332, Ergänzung zu #1331. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Production-Rechte.
+
+Auf `/planen` («Schritt für Schritt») waren im Dunkelmodus drei Schriften unlesbar. Die markierte Ortsvorschlag-Zeile blieb `hover:bg-surface-25` (`#f4f7f3`) bei schon heller Schrift. «Weiteres Ziel hinzufügen» setzte beim Hover `text-brand-900` (`#0f302a`) auf die dunkle Fläche. Die Datumszeile unter «Zeitraum» steht ausserhalb von `.org-workspace` und behielt die helle Tinte. Die Korrektur steht nur in `workspace-surfaces.css`, nur bei `html[data-workspace-theme="dark"]`, nur an `#planen-gruppe-route` und `#planen-gruppe-zeitraum`, mit `--workspace-soft`, `--workspace-ink` und `--workspace-muted`. Hell bleibt die bisherige Kaskade. Die Einreise-Ansicht einer Reise trägt diese Kennungen nicht.
+
+Lokal: `lib/ui/planen-dunkel-kontrast.test.ts` grün, dazu der bestehende Auswahlfeld-Kontrast. Gegen das kompilierte CSS der laufenden Dev-Seite: gehoverte und markierte Zeile `#2a3945` mit Schrift `#f4f7f9` / `#cad6de` (11,0 : 1 und 8,0 : 1), Zielknopf beim Hover `#f4f7f9` auf `#202c37` (13,2 : 1), Datumsbeschriftung `#cad6de` (9,6 : 1) und «Datum wählen» `#f4f7f9` (13,2 : 1). Hell bleibt Karte `#fdfefd`, Schrift `#1b2a26`, Vorschlag-Hover `#f4f7f3`. Kein horizontaler Überlauf bei 1280 und 375 px. Keine Ortssuche gegen die Datenbank: die Dev-Sitzung blockiert `eval`, der Planer hydratisiert dort nicht. Main-CI #5069 auf dem unveränderten Ausgang `0d0bf409f2fa97054ac0d91721f0e9cef144d3f2` ist `success`: https://github.com/Jetnity/jetnity/actions/runs/46965257945. Pflicht-CI des Heads `847756dbfa3f1a53c221928690c9aee181505bd9`, Lauf https://github.com/Jetnity/jetnity/actions/runs/46972001372, ist an `Repository verification` rot: `tsc` lehnt `createElement(EinreiseLaenderpruefer, { eingebettet })` ab, weil die Props-Vorgabe `= {}` die React-Überladung auf `Attributes` fallen lässt. Die Korrektur benutzt dasselbe `createElement<PrueferProps>` wie `lib/readiness/einreise-pruefer-vorbelegung.test.ts`. Der Vercel-Status des älteren Heads `5fa4b85` ist `failure` ohne lesbares Build-Log (API 404/403, CLI nicht angemeldet). Der neuere Head stand danach auf `pending`. Kein Deploy, `vercel.json` unverändert. Dieser Folge-Head ist noch nicht grün.
+
+**Nächster Schritt:** Pflicht-CI und geschützter Preview auf dem Folge-Head. Danach unabhängiges Exact-Head-Review. Kein Ready und kein Merge durch Cursor.
+
 ## 02.12.2026 — Paket II übernimmt main e9af66fc1
 
 Regulärer Merge von main `e9af66fc1ee17a16f525d19454dcc1865f231b1f` in Branch `cursor/official-truth-source-care-6-4-0cd9`, Ausgang `587751fe3ec25c4556e7d25539b3aed7df228181`. Beide Eltern bleiben. Kein Rebase, kein Force-Push, kein Ready, kein Merge durch Cursor, kein Deploy.
@@ -108,6 +118,20 @@ Branch `cursor/official-truth-importer-206-5c1d` von `main` `ad157cf5ac64f411778
 - Lokal: Python 21 + 6 + 9 Tests OK, drei Node-Integrationsprüfungen OK. CI auf dem Code-Head `f5ba18762`: [Run 45913537567](https://github.com/Jetnity/jetnity/actions/runs/45913537567), 14 von 14 `success`. Draft [#1323](https://github.com/Jetnity/jetnity/pull/1323). Der Dokumentations-Head `489f2ea8` ist rot: [Run 45916385150](https://github.com/Jetnity/jetnity/actions/runs/45916385150). Diff nur zwei Doku-Sätze. Fehler ist der bestehende M04-Nativbeweis N11 (Katalog vor/nach Deferred-Trigger), nicht der Importer. Paket II bleibt unangetastet. Das ist kein Rechtsbeleg und kein Import. Protokoll: `docs/OFFICIAL_TRUTH_UNIVERSAL_IMPORTER_206_PACKET_I_PROTOCOL_2026-11-27.md`. Nächster Schritt: Exact-Head-Review durch den Technical Lead.
 
 # Jetnity – Active Work Status
+
+## 02.12.2026 — Hauptplan 109, öffentlicher Dunkelmodus /einreise
+
+Branch `cursor/einreise-public-dark-4029`. Ausgang main exakt `0d0bf409f2fa97054ac0d91721f0e9cef144d3f2`. Ein Draft-PR für #1331. Kein Ready, kein Merge, kein Deploy, keine Production-, Datenbank-, Auth- oder RLS-Änderung, keine Migration, keine neuen Kosten.
+
+Öffentliche `/einreise` blieb hell, weil `PublicChrome` im öffentlichen Zweig immer `data-white-mint="home"` setzt und `white-mint.css` die Flächen dort hell erzwingt. Die gespeicherte Darstellung (`jetnity:workspace-theme:v1`, Boot-Skript, Hell/Dunkel im bestehenden Kontomenü) galt dort nicht. Jetzt trägt nur genau `/einreise` das Attribut `data-public-theme="einreise"`. Bei `html[data-workspace-theme="dark"]` nutzen Inhalt und «Nach oben» die bestehenden neutralen Tokens aus `workspace-surfaces.css`. Hell, die öffentliche Kopfzeile, der Markenfuss und alle anderen öffentlichen Seiten bleiben Weiss-Mint. Der Hinweis im Kontomenü nennt die Einreiseprüfung; andere öffentliche Seiten bleiben hell. `vercel.json` bleibt Blob `04feeb1f7c854d4c490fec5de4bb8c06afe5d141`.
+
+Der eingebettete Prüfer unter `/reisen` lag schon im Arbeitsbereich und wird hier nicht umgebaut. AT ohne Freigabe bleibt die geschlossene 6+4-Übersicht. Keine fachliche, keine API- und keine Datenänderung.
+
+Lokal gemessen, ohne gehostete Abfrage: der bestehende Boot-Pfad setzt bei gespeichertem Dunkel vor der Hydration `html[data-workspace-theme="dark"]`. Auf der echten SSR-Seite `/einreise` sind Inhalt `#121921`, Karte und Eingabe `#202c37`, Schrift `#f4f7f9`, Feldkante `#7f95a4`, `color-scheme: dark`, Fokusring 3 px `#f4f7f9`. Die Kopfzeile bleibt `#fdfefd`. Hell bleibt die heutige Weiss-Mint-Karte `#fdfefd`. Die Startseite bleibt bei gespeichertem Dunkel Weiss-Mint `#f2f7f4` und ohne das Einreise-Attribut. Kein horizontaler Überlauf bei 1280 und 375 px. Der Browser-Test deckt zusätzlich Grün-Migration, blockierten Speicher, Hell/Dunkel/Hell, Chips, geschlossene und aufgeklappte 6+4-Zeile und Kontrast ab. `vercel.json` bleibt Blob `04feeb1f7c854d4c490fec5de4bb8c06afe5d141`.
+
+Main-CI #5069 auf dem unveränderten Ausgang `0d0bf409f2fa97054ac0d91721f0e9cef144d3f2` ist `success`: https://github.com/Jetnity/jetnity/actions/runs/46965257945. Ein Push folgt. Die Pflicht-CI dieses Heads ist danach noch nicht gelaufen und wird hier nicht als grün geführt.
+
+**Nächster Schritt:** Pflicht-CI und geschützter Preview auf demselben Head. Danach unabhängiges Exact-Head-Review. Kein Ready und kein Merge durch Cursor.
 
 ## 02.12.2026 — Korrektur nach Work-FAIL auf d17e2fde, Draft #1327
 
