@@ -18,13 +18,11 @@ K6-02 is the only body allowed at 5'801'920 bytes. There is no global size incre
 
 ## Passage rules
 
-`passage-contract.mjs` and `passage_rules_v3` use `section-structure-v2`. A kept span is a UTF-8 byte range in the original HTML (`raw-html-v1`), base 0, end exclusive, and its SHA-256 is the SHA-256 of those raw bytes. `official-html-v1` remains the normal form used to find an Article 32 sentence. Before the scan, the input stops at 8'388'608 UTF-8 bytes. The scan also stops at 500'000 tags, 96 raw `§` tokens and 30 real `h2.onlyScreenreader` starts. Thirty-one real starts and 97 raw tokens are `passage_search_limit`. Sixty-five cross-references in a table cell do not displace five real sections. A plain `<p>§` is not a real start.
+`passage-contract.mjs` and `passage_rules_v3` share `passage-binding-v1`. The checker binds only a professionally reviewed passage contract. It does not invent a legal statement and it does not accept a caller-supplied hash or metadata as the expected value. A kept span is a UTF-8 byte range in the original HTML (`raw-html-v1`), base 0, end exclusive. The input stops at 8'388'608 UTF-8 bytes. K5-01, K5-02, K5-03, K6-01 and K6-02 stay `passage_binding_open`: their rule ids remain listed as HOLD with an empty span list until Work and the Technical Lead supply the pins. K4 has no passage contract.
 
-K5-01 binds one `h2.onlyScreenreader` followed by an `h5` for `§ 2`, `§ 3`, `§ 4`, `§ 5` or `§ 10`, and only the Absatz or list that belongs to that section. `Vgl. § 3` and `Hinweis zu § 3` do not hold. The next `§` does not end the section. Each rule is a fixed AND of the required partial statements. A missing or contradictory part fails that rule. `Meldepflicht gilt nicht` can be the statutory exception. Negating the exception itself fails. There is no general allowlist of `nicht`, `kein` or `not`.
+The contract can later carry the evidence id and rule id, the official source, original URL, legal state and retrieval date, the SHA-256 and byte count of the whole original, one document section, the ordered raw ranges, the SHA-256 and byte count of each passage, the scope, duty or recommendation, deadlines, conditions and exceptions, the required partial evidence, the review status and the Technical Lead decision reference. Until those pins exist, the domain boundaries stay open: K5-01 keeps every deadline, direction, condition and exception; K5-02 keeps deadlines, the registration form, signatures and the fee-free statement as separate evidence; K5-03 keeps the Vienna local tax inside its proven local scope; K6-01 keeps minor consent as a recommendation in the proven context; K6-02 keeps Annex VII and Article 32 as separate bindings. No pin in this file is a reading of a private original.
 
-K5-02 holds only the three windows `h2#Fristen` to `h2#ZuständigeStelle`, `h2#Verfahrensablauf` to `h2#ErforderlicheUnterlagen`, and `h2#Kosten` to `h2#ZusätzlicheInformationen`. A contents `h3`, a jump link, a title or a script is not a boundary. K5-03 holds only inside the one `div#content` whose `h1` contains both `Fremdenverkehrsabgabe` and `Meldepflicht`. A national Ortstaxe sentence is a separate fail. K6-01 holds only between `h2#header-einreise-sktv4d` and `h2#header-aufenthalt-xquymn` when the minor paragraph is a recommendation, with an informal consent and copies, and the previous paragraph is the travel document. A negated recommendation fails. K6-02 holds the whole `p.norm` elements 6.1, 6.2 and 6.3 inside the one `div#anx_VII` titled `ANNEX VII`. A cross-reference inside 6.1 does not cut that element. Annex VIII points do not count. Point 6.3 may contain `not` as the protection duty. `does not apply`, `shall not`, `is not required`, `not be checked` and `not checked` still fail. Article 32 stays a separate rule. `Article 32ä` and `Article 320` are not Article 32. Two accepted Article 32 sections return `k6_02_section_ambiguous`.
-
-Each rule holds only when its one ordered statement is present in the visible text of its bound section. The statement names the subject, the duty or recommendation, the deadline with its direction and number, the conditions and limits, the scope and, where relevant, the exception. A different number, direction, binding degree, place or condition does not hold. Comments, scripts and script strings are not visible text. A keyword alone does not hold. An explicitly denied group condition does not hold, while the statutory exception `Meldepflicht gilt nicht` still does. The registration deadline needs `Anmeldung`, three days, and `nach der Unterkunftnahme`. A deadline before accommodation does not hold, and a voluntary signature does not hold. A negated electronic register does not hold. An Austria-wide generalisation of the Vienna Ortstaxe, in the formulations `österreichweit`, `bundesweit`, `Bundesländer`, `ganz Österreich`, `für ganz Österreich`, `in Österreich gilt` and `einheitlich in Österreich`, is a separate fail. A recommendation without `Einverständniserklärung` does not hold. A second minor paragraph that contradicts the first is `k6_01_minor_section_conflict`. Annex points 6.1, 6.2 and 6.3 must each be complete. Tags and text inside an HTML comment are ignored, including an apparent annex. JavaScript and SQL return the same diagnostic object, the same offsets and the same span bytes. A structural hold is still `passage_identity_not_verified`. `legal=NOT_RUN` and `approvalPin=null`. That hold is not a legal approval and not a retest of the private originals. K4 has no passage contract. Work raw windows are not pins.
+A changed original, a wrong range, a wrong digest, a missing part, a swapped or duplicated passage, a wrong scope, a forged or stale contract and a changed source all return HOLD and require a new professional review. There is no automatic re-approval. The one synthetic positive, `SYNTHETIC-BINDING-1`, returns `technical_binding_not_legal_approval` with `legal=NOT_RUN`, `approvalPin=null` and `originalIdentity=SYNTHETIC_NOT_AN_ORIGINAL`. Presenting the contract JSON is `contract_presentation_is_not_a_document`. JavaScript and SQL return the same diagnostic object. A technical match is not a legal approval.
 
 Work retest, read-only, no database and no printed body:
 
@@ -32,7 +30,7 @@ Work retest, read-only, no database and no printed body:
 node scripts/db/official-truth-at-whole-originals-v3/verify-passage-windows.mjs
 ```
 
-Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_not_mounted`. This order did not run it against the private archive. Each later line names the evidence, the section, the rule, HOLD or FAIL, `legal=NOT_RUN`, the diagnostic role, the digest and the byte count. It does not print the passage. `legal_pass=0` and `real_original_extraction=NOT_RUN` stay. The disposable test uses synthetic HTML of the pinned lengths. It is not a reading of the private originals.
+Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_not_mounted`. This order did not run it against the private archive. An open binding is not a pass: while K5 and K6 stay `passage_binding_open`, a mounted archive exits 2. The lines name the evidence, the section, the rule, HOLD, `legal=NOT_RUN` and an empty span. They do not print the passage. `legal_pass=0` and `real_original_extraction=NOT_RUN` stay. The disposable test uses synthetic HTML. It is not a reading of the private originals.
 
 ## Order, still not executed
 
@@ -56,8 +54,8 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
 | `preflight.sql` | 12791 | `510f748f8a3982e0f3760de1b8914638f699fa24b63c04b13d9766b94e4e70fb` |
-| `install.sql` | 129902 | `05e4c20dd0d698f1ad6de717abda4e0bb7f160ab0968fe889195bbcde7740caf` |
-| `install-commit.sql` | 129939 | `f20770cc35ffbca3a6633318a0eb3bdfd47d870b5c0e73c226cf6b91aa773ea3` |
+| `install.sql` | 140040 | `cfd3762b9d24f0012e54c5d73178352557e9c34560b899ddd6ff908bde23799f` |
+| `install-commit.sql` | 140077 | `aead55e9fa3cc75bbb20b929efee2db3f0b4a0c099e38c5d4637c698e5bd606b` |
 | `predecessor-inventory.sql` | 13549 | `42e09829abd57984b19b9bc340944df9e6156438227191862c9a2f0deb0495f7` |
 | `dev-preflight-read.sql` | 1000 | `3f34132960d72e6bfe6a94d83bcf2dd785efa4168a173326f8f7e7345cf40b2e` |
 | `dev-install-successor.sql` | 1855 | `57d295e8298e5d021e9ab6afb0232973287f5b3fafce2a92c3ea58f242a0d535` |
@@ -67,10 +65,10 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `passage-contract.mjs` | 41346 | `a6f1ef834d4ceb3adfd850c7f679411667451ae6ce5ccd7e9348ae6a7b364ca5` |
+| `passage-contract.mjs` | 50474 | `d0379134b72c2b4825be8fe87d7d0187391c5a4070f03199cedfa0348a015f43` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
 | `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
-| `verify-passage-windows.mjs` | 2876 | `a241eadf58ab04eec43808ef04d3986cd9451ff825f4fb2931108f3a6f2e407e` |
+| `verify-passage-windows.mjs` | 3069 | `2a320b293c2cfc39457602abdade570059c87af081a9fd8f5cdfb948238f9d9e` |
 
 ## Capacity and cost
 

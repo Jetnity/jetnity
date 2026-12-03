@@ -1779,8 +1779,135 @@ BEGIN
      OR octet_length(convert_to(text_norm, 'UTF8')) > 8388608 THEN
     RAISE EXCEPTION 'PASSAGE_SEARCH_LIMIT' USING ERRCODE = 'P0001';
   END IF;
-  IF p_evidence IN ('K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02') THEN
-    RETURN official_v3_at_private.structural_verdict_v3(coalesce(p_html, ''), p_evidence);
+  IF p_evidence IN ('K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02', 'SYNTHETIC-BINDING-1', 'CONTRACT-PRESENTATION') THEN
+    DECLARE
+      reason text := 'passage_binding_open';
+      html text := coalesce(p_html, '');
+      presented jsonb := NULL;
+      slice bytea;
+      part_a_at integer;
+      part_b_at integer;
+      expected_source text;
+      expected_scope text;
+    BEGIN
+      IF p_evidence = 'CONTRACT-PRESENTATION' THEN
+        BEGIN
+          presented := html::jsonb;
+        EXCEPTION WHEN others THEN
+          presented := NULL;
+        END;
+        IF presented IS NULL OR jsonb_typeof(presented) <> 'object' THEN
+          reason := 'contract_not_authorized';
+        ELSIF presented->>'contractVersion' IS DISTINCT FROM 'passage-binding-v1' THEN
+          reason := 'contract_version_stale';
+        ELSE
+          expected_source := CASE WHEN presented->>'evidenceId' = 'SYNTHETIC-BINDING-1' THEN 'https://example.invalid/synthetic-binding' ELSE NULL END;
+          expected_scope := CASE WHEN presented->>'evidenceId' = 'SYNTHETIC-BINDING-1' THEN 'synthetic-local' ELSE NULL END;
+          IF jsonb_exists(presented, 'sourceUrl') AND presented->>'sourceUrl' IS DISTINCT FROM expected_source THEN
+            reason := 'source_changed';
+          ELSIF jsonb_exists(presented, 'scope') AND presented->>'scope' IS DISTINCT FROM expected_scope THEN
+            reason := 'scope_mismatch';
+          ELSIF presented->>'evidenceId' = 'SYNTHETIC-BINDING-1' AND (
+            presented->>'originalSha256' IS DISTINCT FROM '4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d'
+            OR COALESCE(presented->'spans', '[]'::jsonb) <> '[{"startOffset":47,"endOffset":59,"sha256":"995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a","bytes":12,"partId":"part-a"},{"startOffset":78,"endOffset":90,"sha256":"5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1","bytes":12,"partId":"part-b"}]'::jsonb
+          ) THEN
+            reason := 'contract_not_authorized';
+          ELSIF COALESCE(presented->>'evidenceId', '') <> 'SYNTHETIC-BINDING-1' AND (
+            jsonb_array_length(COALESCE(presented->'spans', '[]'::jsonb)) <> 0
+            OR presented->>'originalSha256' IS NOT NULL
+          ) THEN
+            reason := 'contract_not_authorized';
+          ELSE
+            reason := 'contract_presentation_is_not_a_document';
+          END IF;
+        END IF;
+        RETURN jsonb_build_object(
+          'gap', reason, 'failures', jsonb_build_array(reason), 'legal', 'NOT_RUN', 'passage', NULL, 'passageSha256', NULL, 'approvalPin', NULL,
+          'normalizationContract', 'official-html-v1', 'contractVersion', 1, 'bindingContract', 'passage-binding-v1', 'originalIdentity', 'NOT_RUN',
+          'originalUrl', NULL, 'originalEdition', NULL, 'originalRetrievedAt', NULL, 'originalBytes', NULL, 'originalSha256', NULL,
+          'diagnosticRole', 'NOT_RUN', 'diagnosticSha256', NULL,
+          'rules', jsonb_build_array(jsonb_build_object(
+            'id', 'contract_binding', 'status', 'HOLD', 'sectionId', COALESCE(presented->>'evidenceId', 'CONTRACT-PRESENTATION'),
+            'contractVersion', 1, 'coordinateUnit', 'utf8-byte', 'offsetSpace', 'raw-html-v1', 'offsetBase', 0, 'end', 'exclusive',
+            'location', 'open', 'spans', '[]'::jsonb, 'diagnosticRole', 'NOT_RUN', 'diagnosticBytes', NULL, 'diagnosticSha256', NULL, 'approvalPin', NULL)));
+      END IF;
+      IF p_evidence = 'SYNTHETIC-BINDING-1' THEN
+        reason := NULL;
+        IF (length(html) - length(replace(html, 'PART-A-TEXT.', ''))) / length('PART-A-TEXT.') > 1
+           OR (length(html) - length(replace(html, 'PART-B-TEXT.', ''))) / length('PART-B-TEXT.') > 1 THEN
+          reason := 'passage_binding_ambiguous';
+        ELSIF octet_length(convert_to(html, 'UTF8')) < 90 THEN
+          reason := 'missing_part';
+        ELSE
+          slice := substring(convert_to(html, 'UTF8') FROM 48 FOR 12);
+          part_a_at := position('PART-A-TEXT.' IN html) - 1;
+          IF encode(pg_catalog.sha256(slice), 'hex') IS DISTINCT FROM '995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a' THEN
+            reason := CASE WHEN part_a_at >= 0 AND part_a_at <> 47 THEN 'passage_range_mismatch' ELSE 'passage_digest_mismatch' END;
+          ELSE
+            slice := substring(convert_to(html, 'UTF8') FROM 79 FOR 12);
+            part_b_at := position('PART-B-TEXT.' IN html) - 1;
+            IF encode(pg_catalog.sha256(slice), 'hex') IS DISTINCT FROM '5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1' THEN
+              reason := CASE WHEN part_b_at >= 0 AND part_b_at <> 78 THEN 'passage_range_mismatch' ELSE 'passage_digest_mismatch' END;
+            ELSIF encode(pg_catalog.sha256(convert_to(html, 'UTF8')), 'hex') IS DISTINCT FROM '4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d' THEN
+              reason := 'original_changed';
+            END IF;
+          END IF;
+        END IF;
+        IF reason IS NULL THEN
+          RETURN jsonb_build_object(
+            'gap', 'technical_binding_not_legal_approval', 'failures', '[]'::jsonb, 'legal', 'NOT_RUN', 'passage', NULL, 'passageSha256', NULL, 'approvalPin', NULL,
+            'normalizationContract', 'official-html-v1', 'contractVersion', 1, 'bindingContract', 'passage-binding-v1', 'originalIdentity', 'SYNTHETIC_NOT_AN_ORIGINAL',
+            'originalUrl', 'https://example.invalid/synthetic-binding', 'originalEdition', 'synthetic-not-a-law', 'originalRetrievedAt', '2026-12-03T00:00:00Z',
+            'originalBytes', 104, 'originalSha256', '4ad563955d8bfe96b9905555677df22068a3a3930016c10386e22292ecceb89d',
+            'diagnosticRole', 'diagnostic_not_approval_pin', 'diagnosticSha256', 'e2673af1b2cad0d36c173d867e20d87642c7959c785242cdd2c02b59530ddebf',
+            'rules', jsonb_build_array(jsonb_build_object(
+              'id', 'synthetic_binding_complete', 'status', 'HOLD', 'sectionId', 'synthetic-binding', 'contractVersion', 1,
+              'coordinateUnit', 'utf8-byte', 'offsetSpace', 'raw-html-v1', 'offsetBase', 0, 'end', 'exclusive', 'location', 'parts',
+              'spans', '[{"startOffset":47,"endOffset":59,"bytes":12,"sha256":"995c158c8798ea61f514207354e9fd514f277091f5c2cb6da2e9320c2d558f5a"},{"startOffset":78,"endOffset":90,"bytes":12,"sha256":"5915f30856e546b80b50b29c191ede32e522dedecfd089f282aa204f0bd235f1"}]'::jsonb,
+              'diagnosticRole', 'diagnostic_not_approval_pin', 'diagnosticBytes', 24, 'approvalPin', NULL,
+              'diagnosticSha256', 'e2673af1b2cad0d36c173d867e20d87642c7959c785242cdd2c02b59530ddebf')));
+        END IF;
+        RETURN jsonb_build_object(
+          'gap', reason, 'failures', jsonb_build_array(reason), 'legal', 'NOT_RUN', 'passage', NULL, 'passageSha256', NULL, 'approvalPin', NULL,
+          'normalizationContract', 'official-html-v1', 'contractVersion', 1, 'bindingContract', 'passage-binding-v1', 'originalIdentity', 'SYNTHETIC_NOT_AN_ORIGINAL',
+          'originalUrl', NULL, 'originalEdition', NULL, 'originalRetrievedAt', NULL, 'originalBytes', NULL, 'originalSha256', NULL,
+          'diagnosticRole', 'NOT_RUN', 'diagnosticSha256', NULL,
+          'rules', jsonb_build_array(jsonb_build_object(
+            'id', 'synthetic_binding_complete', 'status', 'HOLD', 'sectionId', 'synthetic-binding', 'contractVersion', 1,
+            'coordinateUnit', 'utf8-byte', 'offsetSpace', 'raw-html-v1', 'offsetBase', 0, 'end', 'exclusive', 'location', 'open',
+            'spans', '[]'::jsonb, 'diagnosticRole', 'NOT_RUN', 'diagnosticBytes', NULL, 'diagnosticSha256', NULL, 'approvalPin', NULL)));
+      END IF;
+      rules := CASE p_evidence
+        WHEN 'K5-01' THEN jsonb_build_array(
+          jsonb_build_object('id','k5_01_s2_three_day_exception','sectionId','§ 2'),
+          jsonb_build_object('id','k5_01_s3_registration_deadline','sectionId','§ 3'),
+          jsonb_build_object('id','k5_01_s4_deregistration_deadline','sectionId','§ 4'),
+          jsonb_build_object('id','k5_01_s5_lodging_24_hours','sectionId','§ 5'),
+          jsonb_build_object('id','k5_01_s5_over_two_months','sectionId','§ 5'),
+          jsonb_build_object('id','k5_01_s5_family','sectionId','§ 5'),
+          jsonb_build_object('id','k5_01_s5_group','sectionId','§ 5'),
+          jsonb_build_object('id','k5_01_s10_operator_register','sectionId','§ 10'))
+        WHEN 'K5-02' THEN jsonb_build_array(jsonb_build_object('id','k5_02_fee_free_registration_sentence','sectionId','Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes'))
+        WHEN 'K5-03' THEN jsonb_build_array(
+          jsonb_build_object('id','k5_03_guest_register_duty','sectionId','div#content'),
+          jsonb_build_object('id','k5_03_registration_24_hours','sectionId','div#content'),
+          jsonb_build_object('id','k5_03_departure','sectionId','div#content'),
+          jsonb_build_object('id','k5_03_ortstaxe_sentence','sectionId','div#content'))
+        WHEN 'K6-01' THEN jsonb_build_array(jsonb_build_object('id','k6_01_minor_consent_passage','sectionId','header-einreise-sktv4d'))
+        ELSE jsonb_build_array(
+          jsonb_build_object('id','k6_02_annex_vii_points_6_1_to_6_3','sectionId','Annex VII'),
+          jsonb_build_object('id','k6_02_article_32_internal_borders','sectionId','Article 32'))
+      END;
+      RETURN jsonb_build_object(
+        'gap', 'passage_binding_open', 'failures', jsonb_build_array('passage_binding_open'), 'legal', 'NOT_RUN', 'passage', NULL, 'passageSha256', NULL, 'approvalPin', NULL,
+        'normalizationContract', 'official-html-v1', 'contractVersion', 1, 'bindingContract', 'passage-binding-v1', 'originalIdentity', 'NOT_RUN',
+        'originalUrl', NULL, 'originalEdition', NULL, 'originalRetrievedAt', NULL, 'originalBytes', NULL, 'originalSha256', NULL,
+        'diagnosticRole', 'NOT_RUN', 'diagnosticSha256', NULL,
+        'rules', (SELECT COALESCE(jsonb_agg(item || jsonb_build_object(
+          'status','HOLD','contractVersion',1,'coordinateUnit','utf8-byte','offsetSpace','raw-html-v1','offsetBase',0,'end','exclusive',
+          'location','open','spans','[]'::jsonb,'diagnosticRole','NOT_RUN','diagnosticBytes',NULL,'diagnosticSha256',NULL,'approvalPin',NULL)), '[]'::jsonb)
+          FROM jsonb_array_elements(rules) AS item));
+    END;
   END IF;
   IF p_evidence = 'K5-01' THEN
     IF official_v3_at_private.paragraph_raw_count_v3(text_norm, 2)

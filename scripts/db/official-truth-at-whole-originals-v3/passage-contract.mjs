@@ -840,9 +840,228 @@ function elementOuterByText(html, elements, predicate, root) {
   return found.length === 1 ? found[0] : null
 }
 
+export const PASSAGE_BINDING_CONTRACT = 'passage-binding-v1'
+const SYNTHETIC_BINDING_HTML = '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT.</p><p id="part-b">PART-B-TEXT.</p></section>'
+const SYNTHETIC_PARTS = Object.freeze([
+  Object.freeze({ id: 'part-a', text: 'PART-A-TEXT.' }),
+  Object.freeze({ id: 'part-b', text: 'PART-B-TEXT.' }),
+])
+
+function spanOfText(html, text) {
+  const at = html.indexOf(text)
+  if (at < 0) return null
+  return spanFrom(html, byteIndex(html, at), byteIndex(html, at + text.length))
+}
+
+function occurrenceCount(html, text) {
+  let count = 0
+  let from = 0
+  while (from <= html.length) {
+    const at = html.indexOf(text, from)
+    if (at < 0) return count
+    count += 1
+    from = at + text.length
+  }
+  return count
+}
+
+function authorizedSyntheticContract() {
+  const spans = SYNTHETIC_PARTS.map(part => {
+    const span = spanOfText(SYNTHETIC_BINDING_HTML, part.text)
+    return { ...span, partId: part.id }
+  })
+  return Object.freeze({
+    contractVersion: PASSAGE_BINDING_CONTRACT,
+    evidenceId: 'SYNTHETIC-BINDING-1',
+    ruleId: 'synthetic_binding_complete',
+    sourceUrl: 'https://example.invalid/synthetic-binding',
+    legalState: 'SYNTHETIC_NOT_LAW',
+    retrievedAt: '2026-12-03T00:00:00Z',
+    editorialEdition: 'synthetic-not-a-law',
+    originalBytes: Buffer.byteLength(SYNTHETIC_BINDING_HTML, 'utf8'),
+    originalSha256: createHash('sha256').update(SYNTHETIC_BINDING_HTML, 'utf8').digest('hex'),
+    sectionId: 'synthetic-binding',
+    scope: 'synthetic-local',
+    modality: 'recommendation',
+    requiredParts: Object.freeze(SYNTHETIC_PARTS.map(part => part.id)),
+    reviewStatus: 'SYNTHETIC_TECHNICAL_ONLY',
+    decisionRef: 'NOT_A_TL_DECISION',
+    spans: Object.freeze(spans.map(span => Object.freeze({ ...span }))),
+  })
+}
+
+export function authorizedPassageContract(evidenceId) {
+  if (evidenceId === 'SYNTHETIC-BINDING-1') return authorizedSyntheticContract()
+  return Object.freeze({
+    contractVersion: PASSAGE_BINDING_CONTRACT,
+    evidenceId,
+    bindingStatus: 'OPEN',
+    sourceUrl: null,
+    legalState: 'NOT_RUN',
+    retrievedAt: null,
+    editorialEdition: null,
+    originalBytes: null,
+    originalSha256: null,
+    sectionId: null,
+    scope: null,
+    modality: null,
+    requiredParts: Object.freeze([]),
+    reviewStatus: 'OPEN',
+    decisionRef: null,
+    spans: Object.freeze([]),
+  })
+}
+
+const OPEN_RULES = Object.freeze({
+  'K5-01': Object.freeze([
+    ['k5_01_s2_three_day_exception', '§ 2'],
+    ['k5_01_s3_registration_deadline', '§ 3'],
+    ['k5_01_s4_deregistration_deadline', '§ 4'],
+    ['k5_01_s5_lodging_24_hours', '§ 5'],
+    ['k5_01_s5_over_two_months', '§ 5'],
+    ['k5_01_s5_family', '§ 5'],
+    ['k5_01_s5_group', '§ 5'],
+    ['k5_01_s10_operator_register', '§ 10'],
+  ]),
+  'K5-02': Object.freeze([['k5_02_fee_free_registration_sentence', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes']]),
+  'K5-03': Object.freeze([
+    ['k5_03_guest_register_duty', 'div#content'],
+    ['k5_03_registration_24_hours', 'div#content'],
+    ['k5_03_departure', 'div#content'],
+    ['k5_03_ortstaxe_sentence', 'div#content'],
+  ]),
+  'K6-01': Object.freeze([['k6_01_minor_consent_passage', 'header-einreise-sktv4d']]),
+  'K6-02': Object.freeze([
+    ['k6_02_annex_vii_points_6_1_to_6_3', 'Annex VII'],
+    ['k6_02_article_32_internal_borders', 'Article 32'],
+  ]),
+})
+
+function openRule(id, sectionId) {
+  return {
+    id,
+    status: 'HOLD',
+    sectionId,
+    contractVersion: 1,
+    coordinateUnit: 'utf8-byte',
+    offsetSpace: OFFSET_SPACE,
+    offsetBase: 0,
+    end: 'exclusive',
+    location: 'open',
+    spans: [],
+    diagnosticRole: 'NOT_RUN',
+    diagnosticBytes: null,
+    diagnosticSha256: null,
+    approvalPin: null,
+  }
+}
+
+function bindingEnvelope(gap, rules, identity = 'NOT_RUN') {
+  return {
+    gap,
+    failures: gap === 'technical_binding_not_legal_approval' ? [] : [gap],
+    legal: 'NOT_RUN',
+    passage: null,
+    passageSha256: null,
+    approvalPin: null,
+    normalizationContract: NORMALIZATION_CONTRACT,
+    contractVersion: 1,
+    bindingContract: PASSAGE_BINDING_CONTRACT,
+    originalIdentity: identity,
+    originalUrl: null,
+    originalEdition: null,
+    originalRetrievedAt: null,
+    originalBytes: null,
+    originalSha256: null,
+    diagnosticRole: rules.some(rule => rule.spans.length > 0) ? 'diagnostic_not_approval_pin' : 'NOT_RUN',
+    diagnosticSha256: rules.some(rule => rule.spans.length > 0) ? createHash('sha256').update(rules.filter(rule => rule.spans.length > 0).map(rule => canonicalRuleText(rule)).join('\n---\n'), 'utf8').digest('hex') : null,
+    rules,
+  }
+}
+
+function openBinding(evidenceId) {
+  const listed = OPEN_RULES[evidenceId] ?? [['evidence_not_in_passage_contract', null]]
+  return bindingEnvelope('passage_binding_open', listed.map(([id, sectionId]) => openRule(id, sectionId)))
+}
+
+function stableContract(value) {
+  if (Array.isArray(value)) return value.map(stableContract)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableContract(value[key])]))
+  }
+  return value
+}
+
+function presentedMismatch(evidenceId, presented) {
+  const authorized = authorizedPassageContract(evidenceId)
+  if (!presented || typeof presented !== 'object') return 'contract_not_authorized'
+  if (presented.contractVersion !== authorized.contractVersion) return 'contract_version_stale'
+  if (Object.prototype.hasOwnProperty.call(presented, 'sourceUrl') && presented.sourceUrl !== authorized.sourceUrl) return 'source_changed'
+  if (Object.prototype.hasOwnProperty.call(presented, 'scope') && presented.scope !== authorized.scope) return 'scope_mismatch'
+  if (JSON.stringify(stableContract(presented)) !== JSON.stringify(stableContract(authorized))) return 'contract_not_authorized'
+  return null
+}
+
+function syntheticBinding(html) {
+  const contract = authorizedSyntheticContract()
+  const source = html ?? ''
+  const rules = [openRule(contract.ruleId, contract.sectionId)]
+  const hold = reason => bindingEnvelope(reason, rules, 'SYNTHETIC_NOT_AN_ORIGINAL')
+  for (const part of SYNTHETIC_PARTS) {
+    if (occurrenceCount(source, part.text) > 1) return hold('passage_binding_ambiguous')
+  }
+  const bytes = Buffer.from(source, 'utf8')
+  const found = []
+  for (const expected of contract.spans) {
+    if (expected.endOffset > bytes.length || expected.startOffset < 0) return hold('missing_part')
+    const recovered = bytes.subarray(expected.startOffset, expected.endOffset)
+    const sha256 = createHash('sha256').update(recovered).digest('hex')
+    if (sha256 !== expected.sha256 || recovered.length !== expected.bytes) {
+      const text = SYNTHETIC_PARTS.find(part => part.id === expected.partId).text
+      const at = source.indexOf(text)
+      if (at >= 0 && byteIndex(source, at) !== expected.startOffset) return hold('passage_range_mismatch')
+      return hold('passage_digest_mismatch')
+    }
+    found.push({ startOffset: expected.startOffset, endOffset: expected.endOffset, bytes: expected.bytes, sha256 })
+  }
+  for (let index = 1; index < found.length; index += 1) {
+    if (found[index].startOffset < found[index - 1].endOffset) return hold('passage_order_mismatch')
+  }
+  if (bytes.length !== contract.originalBytes || createHash('sha256').update(bytes).digest('hex') !== contract.originalSha256) return hold('original_changed')
+  const bound = preparedRule(contract.ruleId, 'HOLD', contract.sectionId, found, 'parts')
+  const verdict = bindingEnvelope('technical_binding_not_legal_approval', [bound], 'SYNTHETIC_NOT_AN_ORIGINAL')
+  verdict.originalUrl = contract.sourceUrl
+  verdict.originalEdition = contract.editorialEdition
+  verdict.originalRetrievedAt = contract.retrievedAt
+  verdict.originalBytes = contract.originalBytes
+  verdict.originalSha256 = contract.originalSha256
+  return verdict
+}
+
+export function checkPassageBinding(html, evidenceId, presented = null) {
+  const source = html ?? ''
+  if (Buffer.byteLength(source, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
+  if (evidenceId === 'CONTRACT-PRESENTATION') {
+    let parsed = null
+    try { parsed = JSON.parse(source) } catch { parsed = null }
+    if (!parsed || typeof parsed !== 'object') return bindingEnvelope('contract_not_authorized', [openRule('contract_binding', 'CONTRACT-PRESENTATION')])
+    const reason = presentedMismatch(parsed.evidenceId, parsed)
+    return bindingEnvelope(reason ?? 'contract_presentation_is_not_a_document', [openRule('contract_binding', parsed.evidenceId ?? 'CONTRACT-PRESENTATION')])
+  }
+  if (presented != null) {
+    const reason = presentedMismatch(evidenceId, presented)
+    if (reason) return bindingEnvelope(reason, [openRule('contract_binding', evidenceId)])
+  }
+  if (evidenceId === 'SYNTHETIC-BINDING-1') return syntheticBinding(source)
+  return openBinding(evidenceId)
+}
+
 export function evaluateEvidence(evidenceId, html) {
   const source = html ?? ''
   if (Buffer.byteLength(source, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
+  if (evidenceId === 'SYNTHETIC-BINDING-1' || evidenceId === 'CONTRACT-PRESENTATION' || evidenceId === 'K5-01' || evidenceId === 'K5-02' || evidenceId === 'K5-03' || evidenceId === 'K6-01' || evidenceId === 'K6-02') {
+    return checkPassageBinding(source, evidenceId, null)
+  }
   const parsed = parseElements(source)
   if (parsed.limited) return limitRule()
   const text = normalizeOfficialHtml(source)

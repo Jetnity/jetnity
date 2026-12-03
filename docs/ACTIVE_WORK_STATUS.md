@@ -1,5 +1,21 @@
 # Jetnity – Active Work Status
 
+## 03.12.2026 — Hauptplan 109, Methodenwechsel Passagenvertrag
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Migration, keine Dev- oder Production-Schreibvorgänge. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 bleibt gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `9224d89f2f0d97d66811b4349390ec0b7cf8e8b2`, Pflicht-CI #5083, 12/12. Die automatische Aussageerkennung erzeugt keinen positiven Entscheid mehr. K5-01, K5-02, K5-03, K6-01 und K6-02 bleiben `passage_binding_open`, Regeln HOLD, Spans leer. Der versionierte Vertrag `passage-binding-v1` kann später Evidence-ID, Regel-ID, Quelle, URL, Rechtsstand, Abrufdatum, Original-SHA-256 und Bytezahl, Abschnitt, geordnete UTF-8-Rohbytebereiche, Passage-SHA-256 und Bytezahl, Geltungsbereich, Pflicht oder Empfehlung, Fristen, Bedingungen, Ausnahmen, die erforderlichen Teilbelege, den fachlichen Prüfstatus und die TL-Entscheidreferenz aufnehmen. Es sind keine echten Passagen-Pins erfunden. Work und TL liefern sie später.
+
+JavaScript und PostgreSQL prüfen denselben Vertrag: Original- und Quellenidentität, Bytezahlen, SHA-256, eindeutige Abschnittsbindung, vollständige geordnete nicht überlappende Passagen, Geltungsbereich und Teilbelege gegen den autorisierten Vertrag, Bindung an `passage-binding-v1`. Vom Aufrufer gelieferte Hashes und Metadaten sind keine Sollwerte. Abweichung, Mehrdeutigkeit, fehlende Passage, vertauschte oder doppelte Passagen, falscher Geltungsbereich, manipulierter Vertrag, Quellenänderung und veraltete Version bleiben HOLD. Keine automatische Neufreigabe. Der eine synthetische Positivfall `SYNTHETIC-BINDING-1` endet mit `technical_binding_not_legal_approval`, `legal=NOT_RUN`, `approvalPin=null`, `originalIdentity=SYNTHETIC_NOT_AN_ORIGINAL`. Das ist keine Rechtsfreigabe. K4 bleibt HOLD. Die bisherigen 28 Negativgegenproben bleiben negativ, jetzt als offene Bindung. Die fachlichen Grenzen K5-01 bis K6-02 bleiben offen, bis die Pins vorliegen.
+
+Installationsschutz unverändert: `hostedTargetAllowed=false`, `DEV_SERVER_IDENTITY=STOP`. Interne 256-MiB-Grenze unverändert. Die Kapazitätsmessung bleibt eine Messung. `capacityReserveProven=false`. Keine Kapazitätsfreigabe, keine Zusatzkosten, keine Überwachung.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. JavaScript und SQL sind auf den synthetischen Fixtures gleich. Keine privaten Originale, Originaltexte oder privaten Pfade.
+
+`passage-contract.mjs` 50'474 Bytes, SHA-256 `d0379134b72c2b4825be8fe87d7d0187391c5a4070f03199cedfa0348a015f43`. `install.sql` 140'040 Bytes, SHA-256 `cfd3762b9d24f0012e54c5d73178352557e9c34560b899ddd6ff908bde23799f`, endet mit `ROLLBACK`. `install-commit.sql` 140'077 Bytes, SHA-256 `aead55e9fa3cc75bbb20b929efee2db3f0b4a0c099e38c5d4637c698e5bd606b`, endet mit `COMMIT` und ist nicht ausgeführt. `verify-passage-windows.mjs` 3'069 Bytes, SHA-256 `2a320b293c2cfc39457602abdade570059c87af081a9fd8f5cdfb948238f9d9e`. Eine offene Bindung ist kein Pass.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head abwarten, ohne manuellen Rerun. Danach unabhängiges Exact-Head-Review. Keine fachliche Originalprüfung in dieser Sitzung. Der lesende Work-Nachtest nur mit separatem Go.
+
 ## 03.12.2026 — Hauptplan 109, zehn weitere TL-Gegenproben
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.
