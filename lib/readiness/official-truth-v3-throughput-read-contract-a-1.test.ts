@@ -212,6 +212,19 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const crossRefs = Array.from({ length: 65 }, (_, index) => `gemäß § ${[2, 3, 4, 5, 10][index % 5]} Abs. 1 Verweis ${index}.`).join(' ')
   const kept = evaluateEvidence('K5-01', `<table><tr><td>${crossRefs}</td></tr></table>${structured}`)
   assert.equal(kept.gap, 'passage_identity_not_verified')
+  const deniedGroup = evaluateEvidence('K5-01', structured.replace('von acht Gästen', 'von nicht acht Gästen'))
+  assert.equal(deniedGroup.rules.find((rule: { id: string }) => rule.id === 'k5_01_s5_group')?.status, 'FAIL')
+  assert.equal(deniedGroup.rules.find((rule: { id: string }) => rule.id === 'k5_01_s2_three_day_exception')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', structured.replace('nach der Unterkunftnahme', 'vor der Unterkunftnahme')).rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beträgt drei Tage vor der Unterkunftnahme.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>').gap, 'k5_02_section_absent')
+  assert.equal(evaluateEvidence('K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit freiwilliger Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>').gap, 'k5_02_section_absent')
+  assert.equal(evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch nicht zu führen.</p><p>Die Ortstaxe von Wien ist hier erläutert.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k5_03_guest_register_duty')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe gilt österreichweit.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_national_scope')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt in allen Bundesländern.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_national_scope')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Mitnahme von Kopien wird empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>').gap, 'k6_01_section_absent')
+  assert.equal(evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung ist nicht empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>').gap, 'k6_01_minor_section_conflict')
+  assert.equal(evaluateEvidence('K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K6-02', '<!-- <div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div> -->').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
   assert.equal(kept.legal, 'NOT_RUN')
   assert.equal(kept.approvalPin, null)
   assert.equal(evaluateEvidence('K5-01', `<p>${Array.from({ length: 97 }, (_, index) => `gemäß § 2 Abs. 1 Verweis ${index}.`).join(' ')}</p>`).gap, 'passage_search_limit')
@@ -1093,29 +1106,32 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(pinnedLengths.reduce((sum, length) => sum + length, 0), 7756026)
     const pinnedFile = join(clusterRoot, 'capacity-pinned.sql')
     writeFileSync(pinnedFile, `
-      CREATE TEMP TABLE capacity_pinned_random_v3(evidence text, body bytea);
-      CREATE TEMP TABLE capacity_pinned_repeat_v3(evidence text, body bytea);
-      INSERT INTO capacity_pinned_random_v3(evidence, body)
-      SELECT label, substring(decode(string_agg(encode(gen_random_bytes(1024), 'hex'), ''), 'hex') FROM 1 FOR len)
+      CREATE SCHEMA capacity_probe;
+      CREATE TABLE capacity_probe.indexed_random (LIKE official_v3_at_private.whole_originals_v3 INCLUDING DEFAULTS INCLUDING GENERATED INCLUDING INDEXES);
+      CREATE TABLE capacity_probe.indexed_repeat (LIKE official_v3_at_private.whole_originals_v3 INCLUDING DEFAULTS INCLUDING GENERATED INCLUDING INDEXES);
+      INSERT INTO capacity_probe.indexed_random (evidence_id, official_url, source_retrieved_at, http_status, content_type, original_body, batch_id, provenance)
+      SELECT label, 'https://example.invalid/synthetic', '2026-11-28 22:51:43+00', 200, 'text/html; charset=utf-8', substring(decode(string_agg(encode(gen_random_bytes(1024), 'hex'), ''), 'hex') FROM 1 FOR len), 'synthetic-capacity', 'synthetic_capacity_probe'
       FROM (VALUES ${pinnedLengths.map((length, index) => `('L${index}', ${length})`).join(', ')}) AS pins(label, len)
       CROSS JOIN LATERAL generate_series(1, (len + 1023) / 1024) AS chunk
       GROUP BY label, len;
-      INSERT INTO capacity_pinned_repeat_v3(evidence, body)
-      SELECT label, substring(decode(string_agg(repeat('78', 1024), ''), 'hex') FROM 1 FOR len)
+      INSERT INTO capacity_probe.indexed_repeat (evidence_id, official_url, source_retrieved_at, http_status, content_type, original_body, batch_id, provenance)
+      SELECT label, 'https://example.invalid/synthetic', '2026-11-28 22:51:43+00', 200, 'text/html; charset=utf-8', substring(decode(string_agg(repeat('78', 1024), ''), 'hex') FROM 1 FOR len), 'synthetic-capacity', 'synthetic_capacity_probe'
       FROM (VALUES ${pinnedLengths.map((length, index) => `('L${index}', ${length})`).join(', ')}) AS pins(label, len)
       CROSS JOIN LATERAL generate_series(1, (len + 1023) / 1024) AS chunk
       GROUP BY label, len;
-      SELECT coalesce(string_agg(octet_length(body)::text, ',' ORDER BY evidence), '') FROM capacity_pinned_random_v3;
-      SELECT coalesce(string_agg(octet_length(body)::text, ',' ORDER BY evidence), '') FROM capacity_pinned_repeat_v3;
-      SELECT pg_relation_size('capacity_pinned_random_v3')
-        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_pinned_random_v3'::regclass), 0)
-        || ':' || pg_indexes_size('capacity_pinned_random_v3')
-        || ':' || pg_relation_size('capacity_pinned_repeat_v3')
-        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_pinned_repeat_v3'::regclass), 0)
-        || ':' || pg_indexes_size('capacity_pinned_repeat_v3')
+      SELECT coalesce(string_agg(octet_length(original_body)::text, ',' ORDER BY evidence_id), '') FROM capacity_probe.indexed_random;
+      SELECT coalesce(string_agg(octet_length(original_body)::text, ',' ORDER BY evidence_id), '') FROM capacity_probe.indexed_repeat;
+      SELECT pg_relation_size('capacity_probe.indexed_random')
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_probe.indexed_random'::regclass), 0)
+        || ':' || pg_indexes_size('capacity_probe.indexed_random')
+        || ':' || pg_total_relation_size('capacity_probe.indexed_random')
+        || ':' || (SELECT count(*) FROM pg_index WHERE indrelid = 'capacity_probe.indexed_random'::regclass)
+        || ':' || (SELECT count(*) FROM pg_index WHERE indrelid = 'official_v3_at_private.whole_originals_v3'::regclass)
+        || ':' || pg_relation_size('capacity_probe.indexed_repeat')
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_probe.indexed_repeat'::regclass), 0)
+        || ':' || pg_indexes_size('capacity_probe.indexed_repeat')
         || ':' || pg_current_wal_lsn();
-      DROP TABLE capacity_pinned_random_v3;
-      DROP TABLE capacity_pinned_repeat_v3;
+      DROP SCHEMA capacity_probe CASCADE;
     `)
     const pinnedWalBefore = ok(`SELECT pg_current_wal_lsn();`)
     const storeBeforeProbe = ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`)
@@ -1126,12 +1142,16 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     const pinnedLines = pinnedRun.stdout.trim().split('\n')
     assert.deepEqual(pinnedLines[0].split(',').map(Number), pinnedLengths)
     assert.deepEqual(pinnedLines[1].split(',').map(Number), pinnedLengths)
-    const [pinnedRandomHeap, pinnedRandomToast, pinnedRandomIndexes, pinnedRepeatHeap, pinnedRepeatToast, pinnedRepeatIndexes] = pinnedLines[2].split(':').slice(0, 6).map(Number)
+    const [pinnedRandomHeap, pinnedRandomToast, pinnedRandomIndexes, pinnedRandomTotal, pinnedRandomIndexCount, pinnedStoreIndexCount, pinnedRepeatHeap, pinnedRepeatToast, pinnedRepeatIndexes] = pinnedLines[2].split(':').slice(0, 9).map(Number)
     assert.ok(pinnedRandomToast > pinnedRepeatToast, pinnedLines[2])
     assert.ok(pinnedRandomHeap > 0 && pinnedRepeatHeap > 0)
-    assert.equal(pinnedRandomIndexes, 0)
-    assert.equal(pinnedRepeatIndexes, 0)
-    assert.notEqual(ok(`SELECT pg_current_wal_lsn();`), pinnedWalBefore)
+    assert.ok(pinnedRandomIndexes > 0, pinnedLines[2])
+    assert.ok(pinnedRepeatIndexes > 0, pinnedLines[2])
+    assert.ok(pinnedRandomTotal > pinnedRandomHeap + pinnedRandomToast, pinnedLines[2])
+    assert.equal(pinnedRandomIndexCount, pinnedStoreIndexCount)
+    assert.ok(pinnedStoreIndexCount > 0)
+    const pinnedWal = Number(ok(`SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), '${pinnedWalBefore}');`))
+    assert.ok(pinnedWal > 7756026, String(pinnedWal))
     assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), storeBeforeProbe)
     fails(`SET ROLE anon; SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`, /permission denied/)
     fails(`INSERT INTO official_v3_at_private.original_revocations_v3(evidence_id, batch_id, reason)
@@ -1276,6 +1296,17 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
       ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border x16.4 note. see 6.2 inside.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div><p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions apply.</p><p>Article 33 End.</p>'],
       ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p></div><div id="anx_VIII"><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(3) Eine Gruppe von nicht acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt höchstens zwei Wochen gemeinsam im selben Betrieb.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage vor der Unterkunftnahme.</p>'],
+      ['K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beträgt drei Tage vor der Unterkunftnahme.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>'],
+      ['K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit freiwilliger Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch nicht zu führen.</p><p>Die Ortstaxe von Wien ist hier erläutert.</p></div>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe gilt österreichweit.</p></div>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt in allen Bundesländern.</p></div>'],
+      ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Mitnahme von Kopien wird empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
+      ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung ist nicht empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
+      ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>'],
+      ['K6-02', '<!-- <div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div> -->'],
     ] as const
     const stable = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(stable)

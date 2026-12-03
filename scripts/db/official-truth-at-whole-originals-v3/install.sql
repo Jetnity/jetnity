@@ -1241,7 +1241,7 @@ BEGIN
       IF heading_at IS NULL OR opens[heading_at] IS NULL OR inners[heading_at] IS NULL OR inners[heading_at] <= opens[heading_at] THEN
         CONTINUE;
       END IF;
-      visible := btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR inners[heading_at] - opens[heading_at]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+      visible := btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR inners[heading_at] - opens[heading_at]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
       IF visible !~ '§\s*(10|2|3|4|5)(?!\d)' THEN
         CONTINUE;
       END IF;
@@ -1276,7 +1276,7 @@ BEGIN
           body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR 3 + scan - 1) END;
           item := (regexp_match(body, '(?is)<li[^>]*>.*?</li>'))[1];
           IF item IS NOT NULL THEN
-            visible := lower(btrim(regexp_replace(regexp_replace(item, '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
+            visible := lower(btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(item, '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
             IF position('meldepflicht' IN visible) > 0 AND position('unterkunft' IN visible) > 0 AND position('höchstens' IN visible) > 0
                AND visible ~ 'drei tage' AND position('nicht' IN visible) > 0 AND position('keine meldung' IN visible) = 0
                AND NOT (position('ausnahme' IN visible) > 0 AND official_v3_at_private.sentence_negated_v3(substring(visible FROM position('ausnahme' IN visible)))) THEN
@@ -1295,8 +1295,8 @@ BEGIN
           body := substring(region FROM rel + 3);
           scan := regexp_instr(body, '\([123]\)');
           body := CASE WHEN scan = 0 THEN substring(region FROM rel) ELSE substring(region FROM rel FOR 3 + scan - 1) END;
-          visible := lower(body);
-          IF visible ~ 'drei(er)? tage' AND position('unterkunftnahme' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
+          visible := lower(regexp_replace(regexp_replace(body, '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'));
+          IF position('anmeldung' IN visible) > 0 AND visible ~ 'drei(er)? tage' AND position('nach der unterkunftnahme' IN visible) > 0 AND position('vor der unterkunftnahme' IN visible) = 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
             byte_start := sec_start + octet_length(convert_to(substring(region FROM 1 FOR rel - 1), 'UTF8'));
             byte_end := byte_start + octet_length(convert_to(body, 'UTF8'));
             span := jsonb_build_object('startOffset', byte_start, 'endOffset', byte_end, 'bytes', byte_end - byte_start, 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM byte_start + 1 FOR byte_end - byte_start)), 'hex'));
@@ -1335,12 +1335,21 @@ BEGIN
         END IF;
         visible := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(1)' LIMIT 1), '');
         body := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(2)' LIMIT 1), '');
-        item := coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)' LIMIT 1), '');
+        item := regexp_replace(regexp_replace(coalesce((SELECT s->>'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)' LIMIT 1), ''), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g');
+        scan := CASE WHEN item <> '' THEN 1 ELSE 0 END;
+        IF scan = 1 THEN
+          FOREACH sentence IN ARRAY ARRAY['acht', 'reiseleiter', 'sammelliste', 'bestätigung', 'zwei wochen', 'selben betrieb'] LOOP
+            rel := position(sentence IN item);
+            IF rel = 0 OR substring(item FROM greatest(1, rel - 48) FOR greatest(0, least(48, rel - 1))) ~ '(^|[^0-9a-zäöü_])(nicht|kein|keine|keinen|keinem|keiner|ohne)([[:space:]]+[^[:space:]]+){0,6}[[:space:]]*$' THEN
+              scan := 0;
+            END IF;
+          END LOOP;
+        END IF;
         rules := rules || jsonb_build_array(
           official_v3_at_private.structural_rule_v3('k5_01_s5_lodging_24_hours', CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(1)')) ELSE '[]'::jsonb END, CASE WHEN position('unverzüglich' IN visible) > 0 AND position('24 stunden' IN visible) > 0 AND position('eintreffen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'single' ELSE 'none' END),
           official_v3_at_private.structural_rule_v3('k5_01_s5_over_two_months', CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(2)')) ELSE '[]'::jsonb END, CASE WHEN position('zwei monate' IN body) > 0 AND position('dritten tag' IN body) > 0 AND position('zusatzmeldung' IN body) > 0 AND NOT official_v3_at_private.sentence_negated_v3(body) THEN 'single' ELSE 'none' END),
           official_v3_at_private.structural_rule_v3('k5_01_s5_family', CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN position('mindestens ein gast' IN item) > 0 AND position('meldet' IN item) > 0 AND position('mitreisenden' IN item) > 0 AND position('ohne weitere voraussetzung' IN item) = 0 THEN 'single' ELSE 'none' END),
-          official_v3_at_private.structural_rule_v3('k5_01_s5_group', CASE WHEN position('acht' IN item) > 0 AND position('reiseleiter' IN item) > 0 AND position('sammelliste' IN item) > 0 AND position('bestätigung' IN item) > 0 AND position('zwei wochen' IN item) > 0 AND position('selben betrieb' IN item) > 0 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN position('acht' IN item) > 0 AND position('reiseleiter' IN item) > 0 AND position('sammelliste' IN item) > 0 AND position('bestätigung' IN item) > 0 AND position('zwei wochen' IN item) > 0 AND position('selben betrieb' IN item) > 0 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN position('acht' IN item) > 0 AND position('reiseleiter' IN item) > 0 AND position('sammelliste' IN item) > 0 AND position('bestätigung' IN item) > 0 AND position('zwei wochen' IN item) > 0 AND position('selben betrieb' IN item) > 0 THEN 'single' ELSE 'none' END)
+          official_v3_at_private.structural_rule_v3('k5_01_s5_group', CASE WHEN scan = 1 THEN 'HOLD' ELSE 'FAIL' END, '§ 5', CASE WHEN scan = 1 THEN jsonb_build_array((SELECT s - 'marker' - 'text' FROM jsonb_array_elements(spans) s WHERE s->>'marker' = '(3)')) ELSE '[]'::jsonb END, CASE WHEN scan = 1 THEN 'single' ELSE 'none' END)
         );
       ELSE
         spans := '[]'::jsonb;
@@ -1393,8 +1402,10 @@ BEGIN
       IF accepted <> 1 OR affirmed <> 1 OR starts[div_at] <= starts[heading_at] OR opens[heading_at] IS NULL OR opens[heading_at] >= starts[div_at] THEN
         RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_02_section_absent', 'FAIL', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', '[]'::jsonb, 'none'));
       END IF;
-      visible := btrim(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR starts[div_at] - opens[heading_at]), 'UTF8'), '<script\s*[^>]*>.*?</script>', ' ', 'gis'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
-      IF position(split_part(item, '|', 3) IN visible) = 0 OR (split_part(item, '|', 4) <> '' AND position(split_part(item, '|', 4) IN visible) = 0) OR (split_part(item, '|', 1) = 'Kosten' AND official_v3_at_private.sentence_negated_v3(visible)) THEN
+      visible := btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR starts[div_at] - opens[heading_at]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<script\s*[^>]*>.*?</script>', ' ', 'gis'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+      IF position(split_part(item, '|', 3) IN visible) = 0 OR (split_part(item, '|', 4) <> '' AND position(split_part(item, '|', 4) IN visible) = 0) OR (split_part(item, '|', 1) = 'Kosten' AND official_v3_at_private.sentence_negated_v3(visible))
+         OR (split_part(item, '|', 1) = 'Fristen' AND ((position('nach der Unterkunftnahme' IN visible) = 0 AND position('beginnt mit der Unterkunftnahme' IN visible) = 0) OR position('vor der Unterkunftnahme' IN visible) > 0 OR official_v3_at_private.sentence_negated_v3(visible)))
+         OR (split_part(item, '|', 1) = 'Verfahrensablauf' AND (position('freiwillig' IN lower(visible)) > 0 OR position('ohne Unterschrift' IN visible) > 0 OR position('keine Unterschrift' IN visible) > 0 OR official_v3_at_private.sentence_negated_v3(visible))) THEN
         RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k5_02_section_absent', 'FAIL', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', '[]'::jsonb, 'none'));
       END IF;
       byte_start := opens[heading_at];
@@ -1417,7 +1428,7 @@ BEGIN
     IF accepted = 1 THEN
       FOR i IN 1..total LOOP
         IF names[i] = 'h1' AND starts[i] > starts[div_at] AND starts[i] < ends[div_at] THEN
-          visible := btrim(regexp_replace(regexp_replace(CASE WHEN opens[i] IS NULL OR inners[i] IS NULL OR inners[i] <= opens[i] THEN '' ELSE convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8') END, '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+          visible := btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(CASE WHEN opens[i] IS NULL OR inners[i] IS NULL OR inners[i] <= opens[i] THEN '' ELSE convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8') END, '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
           IF position('Fremdenverkehrsabgabe' IN visible) > 0 AND position('Meldepflicht' IN visible) > 0 THEN
             heading_at := i;
           END IF;
@@ -1431,15 +1442,15 @@ BEGIN
     negated_count := 0;
     FOR i IN 1..total LOOP
       IF names[i] IN ('p', 'li') AND NOT i = ANY(blocked_ids) AND starts[i] > starts[div_at] AND starts[i] < ends[div_at] AND ends[i] IS NOT NULL AND opens[i] IS NOT NULL AND inners[i] IS NOT NULL AND inners[i] > opens[i] THEN
-        visible := btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
-        IF names[i] = 'p' AND position('Ortstaxe' IN visible) > 0 AND (position('bundesweit einheitlich' IN visible) > 0 OR position('in ganz Österreich gilt' IN visible) > 0) THEN
+        visible := btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+        IF names[i] = 'p' AND position('Ortstaxe' IN visible) > 0 AND lower(visible) ~ 'österreichweit|bundesweit|bundesländer|ganz(e[sn]?)? österreich|für ganz österreich|in österreich gilt|einheitlich in österreich' AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN
           negated_count := negated_count + 1;
         END IF;
         item := CASE
-          WHEN position('elektronisch' IN visible) > 0 AND position('führen' IN visible) > 0 THEN 'electronic'
+          WHEN position('elektronisch' IN visible) > 0 AND position('führen' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'electronic'
           WHEN position('24 Stunden' IN visible) > 0 AND position('spätestens' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'hours'
           WHEN position('Abmeldung' IN visible) > 0 AND position('Abreise' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) THEN 'departure'
-          WHEN position('Ortstaxe' IN visible) > 0 AND position('Wien' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) AND position('bundesweit einheitlich' IN visible) = 0 AND position('in ganz Österreich gilt' IN visible) = 0 THEN 'local'
+          WHEN position('Ortstaxe' IN visible) > 0 AND position('Wien' IN visible) > 0 AND NOT official_v3_at_private.sentence_negated_v3(visible) AND lower(visible) !~ 'österreichweit|bundesweit|bundesländer|ganz(e[sn]?)? österreich|für ganz österreich|in österreich gilt|einheitlich in österreich' THEN 'local'
           ELSE NULL
         END;
         IF item IS NOT NULL THEN
@@ -1475,21 +1486,34 @@ BEGIN
     sections := '[]'::jsonb;
     FOR i IN 1..total LOOP
       IF names[i] = 'p' AND NOT i = ANY(blocked_ids) AND starts[i] > starts[heading_at] AND starts[i] < starts[div_at] AND ends[i] IS NOT NULL THEN
-        visible := btrim(regexp_replace(regexp_replace(CASE WHEN opens[i] IS NULL OR inners[i] IS NULL OR inners[i] <= opens[i] THEN '' ELSE convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8') END, '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+        visible := btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(CASE WHEN opens[i] IS NULL OR inners[i] IS NULL OR inners[i] <= opens[i] THEN '' ELSE convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8') END, '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
         sections := sections || jsonb_build_array(jsonb_build_object('text', visible, 'startOffset', starts[i], 'endOffset', ends[i], 'bytes', ends[i] - starts[i], 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM starts[i] + 1 FOR ends[i] - starts[i])), 'hex')));
       END IF;
     END LOOP;
     num := NULL;
+    accepted := 0;
+    negated_count := 0;
+    affirmed := 0;
     FOR i IN 0..jsonb_array_length(sections) - 1 LOOP
       IF (sections->i->>'text') ~ 'Minderjährige \(bis 18 Jahre\)' THEN
-        num := i;
-        EXIT;
+        affirmed := affirmed + 1;
+        IF (sections->i->>'text') ~ 'nicht empfohlen|gesetzlich verpflichtet|gesetzliche Pflicht' THEN
+          negated_count := negated_count + 1;
+        ELSIF (sections->i->>'text') ~ 'Einverständniserklärung' AND (sections->i->>'text') ~ 'empfohlen|Empfehlung' AND (sections->i->>'text') ~ 'formlos' AND (sections->i->>'text') ~ 'Kopien|Kopie' THEN
+          accepted := accepted + 1;
+          IF num IS NULL THEN
+            num := i;
+          END IF;
+        END IF;
       END IF;
     END LOOP;
-    IF num IS NOT NULL AND (sections->num->>'text') ~ 'nicht empfohlen|gesetzlich verpflichtet|gesetzliche Pflicht' THEN
+    IF accepted > 0 AND negated_count > 0 THEN
+      RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_minor_section_conflict', 'FAIL', 'header-einreise-sktv4d', '[]'::jsonb, 'none'));
+    END IF;
+    IF negated_count > 0 AND accepted = 0 THEN
       RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_consent_negated_or_wrong_topic', 'FAIL', 'header-einreise-sktv4d', '[]'::jsonb, 'none'));
     END IF;
-    IF num IS NULL OR num = 0 OR (sections->num->>'text') !~ 'empfohlen|Empfehlung' OR (sections->num->>'text') !~ 'formlos' OR (sections->num->>'text') !~ 'Kopien|Kopie' OR (sections->(num - 1)->>'text') !~ 'Reisedokument' THEN
+    IF accepted <> 1 OR num IS NULL OR num = 0 OR (sections->(num - 1)->>'text') !~ 'Reisedokument' THEN
       RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_section_absent', 'FAIL', 'header-einreise-sktv4d', '[]'::jsonb, 'none'));
     END IF;
     RETURN jsonb_build_array(official_v3_at_private.structural_rule_v3('k6_01_minor_consent_passage', 'HOLD', 'header-einreise-sktv4d', jsonb_build_array((sections->(num - 1)) - 'text', (sections->num) - 'text'), 'parts'));
@@ -1503,7 +1527,7 @@ BEGIN
         heading_at := NULL;
         FOR j IN 1..total LOOP
           IF names[j] = 'p' AND classes[j] ~ '(^|\s)title-annex-1($|\s)' AND starts[j] > starts[i] AND starts[j] < ends[i] AND opens[j] IS NOT NULL AND inners[j] IS NOT NULL AND inners[j] > opens[j] THEN
-            visible := btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[j] + 1 FOR inners[j] - opens[j]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
+            visible := btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[j] + 1 FOR inners[j] - opens[j]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g'));
             IF visible ~ 'ANNEX VII' THEN
               heading_at := j;
             END IF;
@@ -1522,7 +1546,7 @@ BEGIN
         heading_at := NULL;
         FOR i IN 1..total LOOP
           IF names[i] = 'p' AND classes[i] ~ '(^|\s)norm($|\s)' AND NOT i = ANY(blocked_ids) AND starts[i] > starts[div_at] AND starts[i] < ends[div_at] AND ends[i] IS NOT NULL AND opens[i] IS NOT NULL AND inners[i] IS NOT NULL AND inners[i] > opens[i] THEN
-            visible := lower(btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
+            visible := lower(btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[i] + 1 FOR inners[i] - opens[i]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
             IF visible ~ ('^6[.]' || item || '(?![0-9A-Za-z])') THEN
               affirmed := affirmed + 1;
               heading_at := i;
@@ -1530,11 +1554,11 @@ BEGIN
           END IF;
         END LOOP;
         IF affirmed = 1 THEN
-          visible := lower(btrim(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR inners[heading_at] - opens[heading_at]), 'UTF8'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
+          visible := lower(btrim(regexp_replace(regexp_replace(regexp_replace(regexp_replace(convert_from(substring(convert_to(html, 'UTF8') FROM opens[heading_at] + 1 FOR inners[heading_at] - opens[heading_at]), 'UTF8'), '<!--.*?-->', ' ', 'gs'), '<!--.*$', ' ', 'g'), '<[^>]+>', ' ', 'g'), '\s+', ' ', 'g')));
           blocked := visible !~ 'does not apply|shall not|is not required|not be checked|not checked' AND CASE item
-            WHEN '1' THEN visible ~ 'accompanied' AND visible ~ 'external'
-            WHEN '2' THEN visible ~ 'custody'
-            ELSE visible ~ 'unaccompanied' AND visible ~ '(^|[^0-9a-z_])not([^0-9a-z_]|$)' AND visible ~ 'will'
+            WHEN '1' THEN visible ~ 'accompanied' AND visible ~ 'minor' AND visible ~ 'external' AND visible ~ 'border'
+            WHEN '2' THEN visible ~ 'custody' AND visible ~ 'accompanying'
+            ELSE visible ~ 'unaccompanied' AND visible ~ 'minor' AND visible ~ '(^|[^0-9a-z_])not([^0-9a-z_]|$)' AND visible ~ 'leave' AND visible ~ 'will'
           END;
           IF blocked THEN
             spans := spans || jsonb_build_array(jsonb_build_object('startOffset', starts[heading_at], 'endOffset', ends[heading_at], 'bytes', ends[heading_at] - starts[heading_at], 'sha256', encode(pg_catalog.sha256(substring(convert_to(html, 'UTF8') FROM starts[heading_at] + 1 FOR ends[heading_at] - starts[heading_at])), 'hex')));
@@ -1630,6 +1654,14 @@ BEGIN
     rel := position('<' IN substring(html FROM pos));
     EXIT WHEN rel = 0;
     abs := pos + rel - 1;
+    IF substring(html FROM abs FOR 4) = '<!--' THEN
+      rel := position('-->' IN substring(html FROM abs + 4));
+      IF rel = 0 THEN
+        EXIT;
+      END IF;
+      pos := abs + 4 + rel - 1 + 3;
+      CONTINUE;
+    END IF;
     rel := position('>' IN substring(html FROM abs));
     EXIT WHEN rel = 0;
     tag := substring(html FROM abs FOR rel);

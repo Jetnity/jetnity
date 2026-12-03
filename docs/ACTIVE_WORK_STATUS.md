@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 03.12.2026 — Hauptplan 109, CHANGES REQUIRED auf 7f619879
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR, kein Rebase, kein Force-Push. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.
+
+Der Technical-Lead-Review auf `7f6198791c46d74c8dd295e405cb2d32eb703ac2` bleibt CHANGES REQUIRED. Die Korrektur prüft vollständige Aussagen. Eine ausdrücklich verneinte Gruppenbedingung hält nicht. Die Anmeldefrist braucht Anmeldung, drei Tage und die Richtung nach der Unterkunftnahme. Eine Frist vor der Unterkunftnahme und eine freiwillige Unterschrift halten nicht. Eine verneinte elektronische Registerführung hält nicht. Österreichweite Formulierungen der Wiener Ortstaxe bleiben ein eigener Fail. Eine Empfehlung ohne Einverständniserklärung hält nicht. Ein zweiter, widersprüchlicher Minderjährigen-Abschnitt ist `k6_01_minor_section_conflict`. Unvollständige Annex-Punkte halten nicht. HTML-Kommentare, auch mit scheinbarer Annex-Struktur, werden ignoriert. Die gesetzliche Ausnahme `Meldepflicht gilt nicht` bleibt davon getrennt. `legal=NOT_RUN`, `approvalPin=null`. K4 bleibt HOLD. Kein Anspruch, die Originalbefunde seien behoben.
+
+Die zehn gepinnten Längen werden in protokollierte Kopien von `whole_originals_v3` mit deren Indizes geschrieben, im Schema `capacity_probe`, und in derselben Sitzung gelöscht. Das ist kein Eintrag in `whole_originals_v3` und keine Kapazitätsfreigabe.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. JavaScript und SQL sind auf den neuen Negativfixtures gleich.
+
+`passage-contract.mjs` 41'115 Bytes, SHA-256 `9c0ce281192d54e92f4bf4c742af1e38a830ea088df4fe328f2c6aad9f36160a`. `install.sql` 130'719 Bytes, SHA-256 `af11f35b8bcbedfd0491c6368e1a5a0d0688978eb20303ea337d94d487d2ccb0`, endet mit `ROLLBACK`. `install-commit.sql` 130'756 Bytes, SHA-256 `1d6a8074eb0dca9111a5b2113ac5e157baa045d038514c34a4cb61466f39d56b`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head abwarten, ohne manuellen Rerun. Danach unabhängiges Exact-Head-Review. Der lesende Work-Nachtest nur mit separatem Go.
+
 ## 03.12.2026 — Hauptplan 109, Nachkorrektur nach Work-FAIL
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer Branch, kein Rebase, kein Force-Push. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.

@@ -24,7 +24,7 @@ K5-01 binds one `h2.onlyScreenreader` followed by an `h5` for `§ 2`, `§ 3`, `�
 
 K5-02 holds only the three windows `h2#Fristen` to `h2#ZuständigeStelle`, `h2#Verfahrensablauf` to `h2#ErforderlicheUnterlagen`, and `h2#Kosten` to `h2#ZusätzlicheInformationen`. A contents `h3`, a jump link, a title or a script is not a boundary. K5-03 holds only inside the one `div#content` whose `h1` contains both `Fremdenverkehrsabgabe` and `Meldepflicht`. A national Ortstaxe sentence is a separate fail. K6-01 holds only between `h2#header-einreise-sktv4d` and `h2#header-aufenthalt-xquymn` when the minor paragraph is a recommendation, with an informal consent and copies, and the previous paragraph is the travel document. A negated recommendation fails. K6-02 holds the whole `p.norm` elements 6.1, 6.2 and 6.3 inside the one `div#anx_VII` titled `ANNEX VII`. A cross-reference inside 6.1 does not cut that element. Annex VIII points do not count. Point 6.3 may contain `not` as the protection duty. `does not apply`, `shall not`, `is not required`, `not be checked` and `not checked` still fail. Article 32 stays a separate rule. `Article 32ä` and `Article 320` are not Article 32. Two accepted Article 32 sections return `k6_02_section_ambiguous`.
 
-JavaScript and SQL return the same diagnostic object, the same offsets and the same span bytes. A structural hold is still `passage_identity_not_verified`. `legal=NOT_RUN` and `approvalPin=null`. That hold is not a legal approval and not a retest of the private originals. K4 has no passage contract. Work raw windows are not pins.
+A kept sentence is a complete statement: the duty, the deadline with its direction, the condition, and the scope. A keyword alone does not hold. An explicitly denied group condition does not hold, while the statutory exception `Meldepflicht gilt nicht` still does. The registration deadline needs `Anmeldung`, three days, and `nach der Unterkunftnahme`. A deadline before accommodation does not hold, and a voluntary signature does not hold. A negated electronic register does not hold. An Austria-wide generalisation of the Vienna Ortstaxe, in the formulations `österreichweit`, `bundesweit`, `Bundesländer`, `ganz Österreich`, `für ganz Österreich`, `in Österreich gilt` and `einheitlich in Österreich`, is a separate fail. A recommendation without `Einverständniserklärung` does not hold. A second minor paragraph that contradicts the first is `k6_01_minor_section_conflict`. Annex points 6.1, 6.2 and 6.3 must each be complete. Tags and text inside an HTML comment are ignored, including an apparent annex. JavaScript and SQL return the same diagnostic object, the same offsets and the same span bytes. A structural hold is still `passage_identity_not_verified`. `legal=NOT_RUN` and `approvalPin=null`. That hold is not a legal approval and not a retest of the private originals. K4 has no passage contract. Work raw windows are not pins.
 
 Work retest, read-only, no database and no printed body:
 
@@ -56,8 +56,8 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
 | `preflight.sql` | 12791 | `510f748f8a3982e0f3760de1b8914638f699fa24b63c04b13d9766b94e4e70fb` |
-| `install.sql` | 128186 | `b48a1430bed3e33408572e19c6ac76a903b5dc9e40bb5417d700e34c841ce4f5` |
-| `install-commit.sql` | 128223 | `bf67f7d07e193e9217118674316403b59107d7c1be47a88e0df9052e27bea152` |
+| `install.sql` | 130719 | `af11f35b8bcbedfd0491c6368e1a5a0d0688978eb20303ea337d94d487d2ccb0` |
+| `install-commit.sql` | 130756 | `1d6a8074eb0dca9111a5b2113ac5e157baa045d038514c34a4cb61466f39d56b` |
 | `predecessor-inventory.sql` | 13549 | `42e09829abd57984b19b9bc340944df9e6156438227191862c9a2f0deb0495f7` |
 | `dev-preflight-read.sql` | 1000 | `3f34132960d72e6bfe6a94d83bcf2dd785efa4168a173326f8f7e7345cf40b2e` |
 | `dev-install-successor.sql` | 1855 | `57d295e8298e5d021e9ab6afb0232973287f5b3fafce2a92c3ea58f242a0d535` |
@@ -67,14 +67,14 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `passage-contract.mjs` | 38345 | `af3bbe78d59c2af8c044d55200645e4a4aa5eba9ddee7422a522555d8cd921cd` |
+| `passage-contract.mjs` | 41115 | `9c0ce281192d54e92f4bf4c742af1e38a830ea088df4fe328f2c6aad9f36160a` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
 | `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
 | `verify-passage-windows.mjs` | 2876 | `a241eadf58ab04eec43808ef04d3986cd9451ff825f4fb2931108f3a6f2e407e` |
 
 ## Capacity and cost
 
-The disposable test measures two bodies of 262'144 bytes and then the ten pinned lengths, summing to 7'756'026 bytes. Both probes use temporary tables. The incompressible body produces a larger TOAST relation than the repeated body. Heap, TOAST, indexes and the WAL LSN are read separately. The probe does not insert into `whole_originals_v3`. It is not a capacity, recovery or cost approval. The internal 256 MiB bound is unchanged. A previously noted reserve of 62'862'189 bytes is not a capacity pass. The dispatcher limit stays 1'048'576. Hosted billing, backup and growth remain `OFFEN` and are a STOP before any install go. No new service is booked. The planning sum 7'756'026 + 340'857 = 8'096'883 counts the retained dispatcher copy of K4-03 and is not a hosted measurement.
+The disposable test still compares two temporary bodies of 262'144 bytes. The ten pinned lengths, summing to 7'756'026 bytes, are then inserted into logged copies of `whole_originals_v3`, including its generated columns and indexes. The copies live in schema `capacity_probe` and are dropped in the same session. They are not `whole_originals_v3` and they are not a hosted write. The incompressible copy produces a larger TOAST relation than the repeated copy. Heap, TOAST, index size, total relation size and the WAL LSN difference are read separately. The WAL difference is larger than the logical sum. That is still not a capacity, recovery or cost approval. The internal 256 MiB bound is unchanged. A previously noted reserve of 62'862'189 bytes is not a capacity pass. The dispatcher limit stays 1'048'576. Hosted billing, backup and growth remain `OFFEN` and are a STOP before any install go. No new service is booked. The planning sum 7'756'026 + 340'857 = 8'096'883 counts the retained dispatcher copy of K4-03 and is not a hosted measurement.
 
 ## Product-Owner confirmation still required, separately
 
