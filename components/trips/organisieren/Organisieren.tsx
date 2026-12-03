@@ -102,7 +102,7 @@ function Etappenkarten({ reise, waehlen }: { reise: Trip; waehlen: (s: TripStage
               onClick={() => waehlen(s)}
               aria-label={'Unterkünfte in ' + gespeicherteEtappeAnzeigen(s) + ' suchen'}
             >
-              <Reisefoto ziel={s} breite={400} hoehe={158} />
+              <span className="org-stagebild"><Reisefoto ziel={s} breite={400} hoehe={158} /></span>
               <span className="org-stagecaption">
                 <small>{etappenZeitraumAnzeigen(daten.anreise, daten.abreise) ?? 'Zeitraum offen'}</small>
                 <b>{gespeicherteEtappeAnzeigen(s)}</b>
@@ -255,6 +255,7 @@ export default function Organisieren({
     <section
       className="org-workspace"
       data-workspace-modus="organisieren"
+      data-workspace-organisieren="premium-c"
       aria-labelledby="workspace-organisieren-titel"
     >
       <div className="org-wrap org-intro">
@@ -308,7 +309,7 @@ export default function Organisieren({
               hidden={!sucheOffen[t.key]} inert={!sucheOffen[t.key]}
               className={sucheOffen[t.key] ? 'min-w-0' : 'hidden'}>
               {sucheBesucht.includes(t.key) && <>
-                {(t.key === 'fluege' || t.key === 'unterkunft' || t.key === 'aktivitaeten') && <ExterneAngeboteHinweis />}
+                {(t.key === 'fluege' || t.key === 'unterkunft' || t.key === 'aktivitaeten') && <div className="org-angebote-hinweis"><ExterneAngeboteHinweis /></div>}
                 {t.key === 'fluege' && <Flugsuche reise={reise} etappen={etappen} />}
                 {t.key === 'unterkunft' && (
                   <Hotelsuche
@@ -318,6 +319,7 @@ export default function Organisieren({
                     startOrt={sitzung.hotel.ort}
                     auswahlVersion={auswahlVersion}
                     etappen={etappen}
+                    suchaktionAmEnde
                   />
                 )}
                 {t.key === 'aktivitaeten' && <Aktivitaeten key={sitzung.aktivitaeten} reise={reise} startId={sitzung.aktivitaeten} partner={partnerAktivitaeten} />}
@@ -330,7 +332,7 @@ export default function Organisieren({
         </SuchbereichKontext.Provider>
         ))}
       </div>
-    <div className="org-wrap grid gap-3 py-6"><ManualOffer key={tab} category={({ fluege: 'flight', unterkunft: 'stay', aktivitaeten: 'activity', mietwagen: 'rental_car', verbindungen: 'transfer' } as const)[tab]} destination={reise.stages.find(s => s.id === etappeId)?.name ?? erste?.name ?? ''} startsOn={reise.startDate ?? ''} endsOn={reise.endDate ?? ''} /></div>
+    <div className="org-wrap org-manuell grid gap-3 py-6"><ManualOffer key={tab} category={({ fluege: 'flight', unterkunft: 'stay', aktivitaeten: 'activity', mietwagen: 'rental_car', verbindungen: 'transfer' } as const)[tab]} destination={reise.stages.find(s => s.id === etappeId)?.name ?? erste?.name ?? ''} startsOn={reise.startDate ?? ''} endsOn={reise.endDate ?? ''} /></div>
     </section>
   )
 }

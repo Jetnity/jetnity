@@ -9,6 +9,7 @@ import '@/components/trips/organisieren/omio/vergleich.css'
 import '@/components/trips/organisieren/organisieren.css'
 import '@/components/trips/organisieren/hotelsuche.css'
 import '@/components/trips/organisieren/fluege/flugsuche.css'
+import '@/components/trips/workspace-premium-c.css'
 
 import { connection } from 'next/server'
 import { headers } from 'next/headers'
