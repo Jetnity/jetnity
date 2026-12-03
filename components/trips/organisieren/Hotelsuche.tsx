@@ -39,7 +39,7 @@ type Entwurf = HotelBelegungsfelder & {
   andererOrt: OrtAuswahl | null; suchOrt: Stay22Ort | null
 }
 
-export default function Hotelsuche({ reise, start, startOrt, auswahlVersion, etappen }: { reise: Trip; start?: TripStage; startOrt?: string; auswahlVersion: number; etappen: ReactNode }) {
+export default function Hotelsuche({ reise, start, startOrt, auswahlVersion, etappen, suchaktionAmEnde = false }: { reise: Trip; start?: TripStage; startOrt?: string; auswahlVersion: number; etappen: ReactNode; suchaktionAmEnde?: boolean }) {
   const startId = start?.id ?? reise.stages[0]?.id ?? 'anderer-ort'
   const eingang = JSON.stringify([startId, startOrt, auswahlVersion])
   const [auswahl, setAuswahl] = useState({ eingang, stageId: startId })
@@ -68,15 +68,15 @@ export default function Hotelsuche({ reise, start, startOrt, auswahlVersion, eta
       })}
     </div>
     <HotelSuchformular key={stageId + ':' + eingang} reise={reise} stage={stage} stageId={stageId} etappenGeordnet={etappenGeordnet}
-      d={initial}
+      d={initial} suchaktionAmEnde={suchaktionAmEnde}
       waehlen={id => setAuswahl({ eingang, stageId: id })}
       merken={wert => setEntwuerfe(alt => ({ ...alt, [stageId]: { ...(alt[stageId] ?? initial), ...wert } }))} />
     <details className="stay22-stages-more" open={kontextOffen} onToggle={e => setKontextOffen(e.currentTarget.open)}><summary>Alle Reiseziele ansehen</summary>{etappen}</details>
   </>
 }
 
-function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen, merken }: {
-  reise: Trip; stage?: TripStage; stageId: string; etappenGeordnet: TripStage[]; d: Entwurf; waehlen: (id: string) => void; merken: (wert: Partial<Entwurf>) => void
+function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen, merken, suchaktionAmEnde }: {
+  reise: Trip; stage?: TripStage; stageId: string; etappenGeordnet: TripStage[]; d: Entwurf; waehlen: (id: string) => void; merken: (wert: Partial<Entwurf>) => void; suchaktionAmEnde: boolean
 }) {
   const id = useId()
   const [andererOrt, setAndererOrt] = useState(d.andererOrt)
@@ -140,6 +140,9 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
   const belegungHinweis = hotelBelegungHinweis(vorlage.reisende, d)
   const datumsabweichung = stage && (d.anreise !== vorlage.anreise || d.abreise !== vorlage.abreise)
   const belegungAngefasst = d.erwachsene !== null || d.kinder !== null || d.zimmer !== null
+  // Nur die Position ändert sich im Organisieren-Workspace: genau eine Aktion
+  // im selben Formular, nach allen Feldern auch in der Tastaturreihenfolge.
+  const suchaktion = <button type="submit" className="org-go" disabled={ortLaedt || umgebung.laedt}><Search aria-hidden="true" /> {ergebnis ? 'Suche aktualisieren' : 'Suchen'}</button>
   return <>
     <form className="org-form stay22-search" onSubmit={e => {
       e.preventDefault()
@@ -199,7 +202,7 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
           <option value="">Bitte wählen</option>
           {Array.from({ length: d.erwachsene === null ? HOTEL_ZIMMER_MAX : Math.min(d.erwachsene, HOTEL_ZIMMER_MAX) }, (_, i) => <option key={i} value={i + 1}>{i + 1} Zimmer</option>)}
         </select></Feld>
-        <button type="submit" className="org-go" disabled={ortLaedt || umgebung.laedt}><Search aria-hidden="true" /> {ergebnis ? 'Suche aktualisieren' : 'Suchen'}</button>
+        {!suchaktionAmEnde && suchaktion}
       </div>
       {stageId === 'anderer-ort' ? <div className="stay22-other-place"><label htmlFor={`${id}-ort`}>Stadt, Insel oder Region</label><OrtSuche rolle="ziel" variante="field" value={andererOrt} inputId={`${id}-ort`} ungueltig={fehlerfeld === 'ort' || Boolean(ortFehler)} describedBy={fehlerfeld === 'ort' ? `${id}-fehler` : ortFehler ? `${id}-ortfehler` : undefined} placeholder="Wohin möchtest du reisen?" inputClassName="stay22-placeinput" onChange={ortWaehlen} /><p>Diese Suche ändert deine Reiseetappen nicht.</p>{ortLaedt ? <p role="status">Reiseziel wird bestätigt …</p> : null}{ortFehler ? <p role="alert" id={`${id}-ortfehler`}>{ortFehler}</p> : null}</div> : null}
       {gaesteOffen ? <fieldset id={`${id}-gaeste`} className="stay22-guests"><legend>Belegung für die Suche</legend>
@@ -237,6 +240,7 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
       </details>
       {ergebnis && geaendert ? <p role="status" className="stay22-datecontext">Deine Auswahl ist geändert. Die bisherigen Ergebnisse bleiben sichtbar, bis du „Suche aktualisieren“ wählst.</p> : null}
       {fehler ? <p role="alert" id={`${id}-fehler`} className="stay22-error">{fehler}</p> : null}
+      {suchaktionAmEnde && suchaktion}
     </form>
     {ergebnis ? <Stay22Ergebnisse key={suchlauf} suche={ergebnis} schliessen={() => setErgebnis(null)} /> : <div className="stay22-intro">
       <div><h2>Dein Aufenthalt. Deine passende Lage.</h2><p>Entdecke Unterkünfte mit Originalbildern und Preisen für deine Reisedaten.</p></div>
