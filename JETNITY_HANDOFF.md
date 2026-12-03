@@ -4,6 +4,8 @@
 
 Aktueller Slice: Vorbereitung/Einreise auf `feat/workspace-premium-redesign-d`, Basis `9b1d9d36d4c6db698900b1822b971d75bb880df7`; Main-CI #5084 vor Beginn und vor Push 12/12 grün bestätigt. [Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_TASK_2026-12-03.md) und [Umsetzung, Prüfgrenzen, Preview-/Work-Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_HANDOFF_2026-12-03.md). Nur Reise-Workspace-Darstellung, Hell/Dunkel; öffentliche `/einreise` unveränderte Kontrolle. Ein Draft, Korrekturen darin, unabhängiger TL-PASS und Pflicht-CI am gleichen Head vor 20 Work-Vergleichspaaren. Begrenzte eigene synthetische Dev-Identität/Testreise mit Server-Readback und vollständigem Cleanup erlaubt; keine Kontoübernahme. Kein Cursor, keine Vercel-Konfiguration durch den Writer, kein Merge ohne separates PO-Go, kein Deploy.
 
+**CI-Korrektur im selben Draft #1337:** Pflicht-CI #5086 auf `7a79b91f` ist mit 12 neuen Testfehlern fehlgeschlagen. D-Styles werden wie B/C im Reise-Layout geladen, die zentrale Auswahlfeldklasse steht wieder zuerst, und die D-Suite verwendet den bestehenden C-Chrome-Fallback. Keine Testausnahme oder geänderte Fachlogik. Korrigierter Exact-Head, eigene CI, unabhängiger TL-Review und passende READY-Preview müssen frisch bestätigt werden; bis dahin keine Work-Sichtabnahme. Details und unveränderte Abnahmegrenzen im D-Handoff.
+
 PR C #1336 ist mit Main `9b1d9d36` gemergt. Sein tatsächliches Work-FAIL wurde durch eine ausdrückliche, auf `10d223d8` und die dokumentierten Punkte begrenzte PO-Ausnahme akzeptiert; keine Umwertung zu PASS. Diese Ausnahme gilt **nicht für D**. Die folgenden C-/B-Blöcke bleiben historische Arbeitsstände. Release 2 HOLD, keine Kosten, keine Überwachung.
 
 ## 03.12.2026 — Workspace Premium Redesign C; Draft und Release 2 HOLD

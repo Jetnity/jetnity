@@ -108,8 +108,6 @@ import FlugBestand from '@/components/trips/FlugBestand'
 import UnterkunftBestand from '@/components/trips/UnterkunftBestand'
 import TripComSuche from '@/components/trips/TripComSuche'
 import type { Trip, TripItem, TripSource } from '@/types/trips'
-import './workspace-preparation-premium-d.css'
-import './workspace-entry-premium-d.css'
 
 const EinreiseLaenderpruefer = dynamic(() => import('@/components/readiness/EinreiseLaenderpruefer'), {
   loading: () => <Ladeplatzhalter status="Einreiseprüfung wird geladen." className="mt-6" />,

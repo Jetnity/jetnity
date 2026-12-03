@@ -108,7 +108,17 @@ before(async () => {
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  for (const name of MOTOREN) browser[name] = await (name === 'webkit' ? webkit.launch() : chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] }))
+  for (const name of MOTOREN) {
+    if (name === 'webkit') browser[name] = await webkit.launch()
+    else {
+      const args = ['--no-sandbox', '--disable-dev-shm-usage']
+      try { browser[name] = await chromium.launch({ args }) }
+      catch (error) {
+        if (!(error instanceof Error) || !error.message.includes("Executable doesn't exist")) throw error
+        browser[name] = await chromium.launch({ channel: 'chrome', args })
+      }
+    }
+  }
 }, { timeout: 60_000 })
 
 after(async () => {

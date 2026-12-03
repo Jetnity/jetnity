@@ -10,6 +10,8 @@ import '@/components/trips/organisieren/organisieren.css'
 import '@/components/trips/organisieren/hotelsuche.css'
 import '@/components/trips/organisieren/fluege/flugsuche.css'
 import '@/components/trips/workspace-premium-c.css'
+import '@/components/trips/workspace-preparation-premium-d.css'
+import '@/components/trips/workspace-entry-premium-d.css'
 
 import { connection } from 'next/server'
 import { headers } from 'next/headers'

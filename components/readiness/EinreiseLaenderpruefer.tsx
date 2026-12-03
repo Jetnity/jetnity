@@ -130,7 +130,7 @@ export default function EinreiseLaenderpruefer({
                   type="button"
                   aria-pressed={ziel === code}
                   onClick={() => zuruecksetzen(() => setZiel(code))}
-                  className="wde-landwahl jet-wahl jet-wahl-kante min-h-11 px-4 text-sm font-semibold"
+                  className="jet-wahl jet-wahl-kante wde-landwahl min-h-11 px-4 text-sm font-semibold"
                 >
                   {landAnzeigeText(code)}
                 </button>

@@ -30,8 +30,9 @@ Land beziehungsweise Person bildet die Ergebniskarte; Themen und Quellen
 stehen als lesbare Zeilen darin. Hell/Dunkel nutzen vorhandene Tokens.
 
 Produktiver TSX-Diff: zusätzliche `wdp-*`-/`wde-*`-Klassen, zwei CSS-Imports
-und zwei Marker in `TripWorkspace`. Keine geänderten Texte, Handler, Hooks,
-Keys, IDs, Fachlogik, Datenzuordnungen oder Schreibverträge. Jede neue
+im bestehenden Reise-Layout und zwei Marker in `TripWorkspace`. Keine
+geänderten Texte, Handler, Hooks, Keys, IDs, Fachlogik, Datenzuordnungen oder
+Schreibverträge. Jede neue
 CSS-Regel verlangt den tatsächlichen D-Reisemarker unter `.workspace-content`;
 die Vorbereitungsregeln zusätzlich den Vorbereitungsroot. Öffentliche
 `/einreise` erhält keinen solchen Marker.
@@ -56,6 +57,53 @@ API/Auth/DB/RLS/Provider, Abhängigkeiten und `vercel.json`. Keine Migration,
 Providerfreigabe, neue Suche, Unsplash-Aktivierung oder Konfigurationsänderung.
 
 ## Lokale Prüfung und Aussagegrenzen
+
+### Korrektur nach Pflicht-CI #5086
+
+Der erste D-Head `7a79b91f88d2102fdc7d4c1f8291d9a4948f881b` besteht
+[CI #5086](https://github.com/Jetnity/jetnity/actions/runs/47171419326) nicht:
+10/12 Jobs `success`, `Repository verification` und das davon abhängige
+Sammel-Gate `Typecheck, Lint & Build` `failure`. Im Core-Lauf sind 12 Tests
+fehlgeschlagen (11160 PASS, 2 SKIP). Diese neuen D-Integrationsfehler werden
+nicht mit den unten dokumentierten alten Zusatzharness-Befunden gleichgesetzt.
+
+- Fünf bestehende Node-/Harness-Prüfungen luden die neuen direkten CSS-Imports
+  von `TripWorkspace` als JavaScript. Beide D-Imports stehen jetzt wie B/C im
+  Reise-Layout. Die expliziten realen CSS-Dateien im Browserbundle bleiben.
+  Kein CSS-Mock, neuer Loader oder geänderter bestehender Test.
+- Die neue D-Klasse stand vor `jet-wahl`; der bestehende Auswahlfeldvertrag
+  verlangt diese zentrale Klasse am Anfang. Nur die Klassenreihenfolge wurde
+  wiederhergestellt, ohne Klassen oder Prüfungen zu entfernen.
+- Sechs D-Browsertests brachen im gemeinsamen Start-Hook ab, weil der Runner
+  kein gebündeltes Playwright-Chromium vorhält. D übernimmt den bestehenden
+  C-Fallback auf installiertes Chrome, ausschliesslich bei
+  `Executable doesn't exist`. Andere Startfehler werden weiterhin geworfen;
+  kein Skip, zusätzlicher Download oder neuer Runner.
+
+Der neue Head braucht eigene vollständig grüne Pflicht-CI und einen neuen
+unabhängigen TL-PASS. Der von Work bestätigte READY-Preview-Stand auf `7a79b91f`
+ist kein READY-Nachweis für die Korrektur. Beide bereits branchgebundenen
+Dev-Variablen bleiben bestehen; keine Vercel-Konfiguration durch den Writer.
+Work startet erst nach allen Startgates auf identischem korrigiertem Head.
+
+Lokaler Korrektur-Nachweis: alle sechs zuvor betroffenen bestehenden
+Testdateien vollständig **106/106 PASS**, 0 Skip. Die D-Suite erneut mit
+tatsächlich gebautem CSS und Chromium/Linux-WebKit **10/10 PASS**, 0 Skip.
+Vollständiger Next-Build einschliesslich Typecheck bestanden; Lint 0 Fehler
+und dieselben drei bestehenden Hook-Warnungen. Das gebaute Manifest der
+öffentlichen `/einreise` enthält keinen D-Style-Chunk, die Reiseseite enthält
+die D-Styles. Die D-Suite bestätigt deren Darstellung und die unveränderte
+öffentliche Komponentenprobe nach der Importverschiebung.
+
+Der lokale npm-Prebuild-Aufruf scheiterte zunächst am bekannten
+`tsx`-Unix-Pipe-Limit; derselbe Setupcheck wurde über `node --import tsx`
+ausgeführt. Zwei anschliessende Buildversuche erreichten beim
+TypeScript-Worker das lokale 2-GB-Limit. Der erfolgreiche vollständige Build
+übergab 4 GB ausdrücklich über `NODE_OPTIONS` auch an den Worker. Telemetrie
+blieb deaktiviert. Kein Typecheck übersprungen, keine CI-Konfiguration oder
+Abhängigkeit dafür geändert. Lokale Ergebnisse ersetzen keine neue Pflicht-CI.
+
+### Implementierungsprüfung vor der CI-Korrektur
 
 Node 22.23.5; lokale Builds mit `NEXT_TELEMETRY_DISABLED=1`. Der erste
 Buildansatz wurde wegen nicht ausdrücklich deaktivierter Next-Telemetrie
@@ -180,10 +228,14 @@ aus der Pflicht-CI ausgeschlossen. Die neue D-Suite ist über den bestehenden
 > UI-Erstellung oder serverseitige Speicherung ableiten. Tatsächliche
 > Nichtverfügbarkeit klar von synthetischen Ergebnisproben trennen. Keine
 > amtliche Freigabe, Provider- oder Unsplash-Aktivierung zum Testen.
+> Nicht verfügbare amtliche Preview-Zustände als NOT_RUN/BLOCKED ausweisen;
+> eine gesonderte synthetische Komponentenprobe ersetzt keinen echten
+> Preview-Nachweis. Keine API-Antwortkörper für einen positiven Nachweis ersetzen.
 >
 > **Zusatzfälle:** 320 und 390 px, Chromium mobil und WebKit Desktop;
-> berechnete Schriftgrössen und numerische Zeilenhöhen tatsächlich verdoppeln,
-> einschliesslich später eingeblendeter Fehlertexte. 0 px horizontaler
+> berechnete Schriftgrössen und numerische Zeilenhöhen auf der ganzen Seite
+> tatsächlich verdoppeln, einschliesslich Reisekopf, Navigation und später
+> eingeblendeter Fehlertexte. 0 px horizontaler
 > Seiten-/Dialogüberlauf, keine abgeschnittenen relevanten Texte. Leer,
 > gefüllt, keine Filtertreffer, lange Titel, eigene Punkte offen/erledigt/
 > nicht relevant/veraltet; fehlende Staatsangehörigkeit oder Dokumentangaben,
@@ -209,8 +261,9 @@ aus der Pflicht-CI ausgeschlossen. Die neue D-Suite ist über den bestehenden
 > und Tastaturnavigationseinstellung dokumentieren; keine stille Umstellung,
 > kein erzwungenes focus() und kein Option-Tab als Ersatzbeweis. Bei einer
 > Plattformgrenze den App-Weg BLOCKED lassen. C-Ausnahme gilt nicht für D.
-> Browserfehler vor/während/nach Schriftänderung mit einem festen kurzen
-> Nachlauf getrennt erfassen, nichts unterdrücken. Bei Zugriffskontrollfehlern
+> Browserfehler vor/während/nach Schriftänderung mit genau einer Sekunde
+> Nachlauf getrennt erfassen, nichts unterdrücken und daraus keinen längeren
+> Stabilitätsnachweis ableiten. Bei Zugriffskontrollfehlern
 > Request-Art, bereinigten Zielpfad, Status/Redirect und zugehörigen Klick
 > erfassen. Ohne diese Daten nicht «nur Prefetch» behaupten. Ausgewählte
 > tatsächliche Navigationsziele einzeln benennen und gegen Live prüfen.
