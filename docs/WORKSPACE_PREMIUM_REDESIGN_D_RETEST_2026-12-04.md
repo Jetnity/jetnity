@@ -1,5 +1,59 @@
 # PR D #1337 — Work-FAIL korrigieren und begrenzt nachprüfen
 
+## Dritter Work-Nachtest
+
+Work meldet für `b6a52a1108a36c2171472c9115aa2fbc25d91cae` **FAIL**.
+Das aktive Suchfeld war in der Preview unten um 1,59 px abgeschnitten. Auf
+Live war es vollständig sichtbar. Filter, Rückkehrfokus, Länderwerte, native
+Randbedienung und Bereinigung bestanden. Diese Urteile gehören zu diesem Head.
+
+Die Suche prüft nach Fokus oder Eingabe ihre Position, solange dasselbe Feld
+aktiv ist. Am Fensterrand scrollt sie um die fehlenden ganzen Pixel für Feld
+und Fokusrahmen. Der Regressionstest klickt bei einer gezielt knapp verdeckten
+Unterkante in das Feld, tippt bis zu einer leeren Liste und leert die Suche
+über die Tastatur. Bei 375 × 900 px und verdoppelter Schrift stand die
+Unterkante vorher in Linux-WebKit 1,61 px und in Chromium 1,70 px unterhalb
+des Fensters. Mit der Änderung blieb in beiden Themes auch der 6-px-Platz für
+den Fokusrahmen sichtbar.
+
+Auf der lokalen Workspace-Seite liess sich ein ResizeObserver-Fehler isolieren.
+Die mobile Reise-Navigation aktualisierte während der Benachrichtigung den
+reservierten Platz am beobachteten Dokument. Ihre Messung erfolgt jetzt im
+folgenden Animationsframe. Beim Wechsel von normaler auf doppelte Schrift und
+zurück sanken die nativen Fenster-Fehlermeldungen von drei auf null pro Browser
+(Chromium und WebKit). Leistenhöhe und Scroll-Padding in allen drei Zuständen
+blieben im lokalen Vergleich gleich. Die konkrete Zuordnung der Mac-Meldung
+ist offen. Die Anwendung unterdrückt keine Fehlermeldungen.
+
+Der Work-Kurzbericht nennt neun beiläufige Zugriffsmeldungen. Die vorgegebenen
+Übergänge ergaben NOT_REPRODUCED. Aktuelle Einzelereignisse fehlen in den
+übermittelten Belegen. Eine Request-Ursache oder ein Transportfehler ist
+damit nicht zugeordnet. Die vier bzw. fünf Ereignisse älterer Heads sind
+getrennt dokumentiert. Der einfache Mac-WebKit-Tabpfad bleibt BLOCKED im
+geprüften Profil. Für einen verlangten Pflichtnachweis auf D braucht es
+einen vollständigen Tastaturweg auf geeignetem Setup oder eine ausdrückliche
+PO-Entscheidung für den betreffenden Head.
+
+**Begrenzter Nachtest nach grüner Pflicht-CI und unabhängigem TL-PASS**
+
+1. Draft-Head und Git-SHA der bestehenden READY-Preview abgleichen. Die
+   Live-Vergleichsbasis erfassen. Mit derselben lokalen Gastfixture nur den
+   Suchfeldschritt bei 375 px / 200 % in Hell und Dunkel vergleichen.
+   Nach Eingabe ohne Treffer und nach Leeren je 1 s abwarten. Ohne weiteren
+   Fokus- oder Scrollaufruf aktive Box, Fensterkante, Randtreffer und Bild
+   festhalten. Den ursprünglichen Work-Bedienschritt wiederholen.
+2. Im selben Fenster von normaler auf doppelte Schrift und zurück wechseln.
+   Native `window.error` und Browserfehler pro Schritt mit je 1 s Nachlauf
+   erfassen. Sichtbarkeit der unteren Navigation und des aktiven Ziels belegen.
+3. Die neun Einzelereignisse aus dem b6-Bericht offline zuordnen, soweit
+   vorhanden. Nur die tatsächlich betroffenen Übergänge kurz gegenprüfen.
+   Dokument, Aktion, Zeitpunkt, bereinigter Zielpfad, Request-ID, Ergebnis
+   und sichtbares Ziel zusammenführen. Fehlende Zuordnung als OPEN ausweisen.
+4. Einfaches Tab mit identischer nativer Gegenprobe beurteilen. Eine bereits
+   voll tastaturfähige Umgebung kann den App-Pfad separat belegen.
+   Nach dem Test nur die eigene Gastfixture entfernen, Schlüssel null lesen
+   und Kontexte schliessen. Keine neue Dev-Identität oder Kontoreise.
+
 ## Zweiter Work-Nachtest und anschliessende Korrektur
 
 Work auf `a9373b28c6d69f830ce67db7ecb458e303b5e079` meldet **Work-FAIL**.

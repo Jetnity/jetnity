@@ -1,5 +1,9 @@
 # Jetnity – Handoff und nächste Schritte
 
+## 04.12.2026 — PR D #1337 nach dem Work-Nachtest auf b6a52a11
+
+Work-FAIL auf `b6a52a11` wegen der um 1,59 px abgeschnittenen Suchfeldunterkante. Der Draft korrigiert das aktive Suchfeld und einen lokal reproduzierten ResizeObserver-Fehler der mobilen Workspace-Navigation. Die neun beiläufigen Zugriffsmeldungen sind OPEN. Der einfache Tabpfad im getesteten Mac-WebKit bleibt BLOCKED. Der nächste Work-Auftrag ist auf diese Befunde begrenzt. [Befunde, Nachweisgrenzen und Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#dritter-work-nachtest). Release 2 HOLD.
+
 ## 04.12.2026 — Zweiter Work-Nachtest #1337 und Korrektur
 
 Work auf `a9373b28` ist FAIL. Die nachfolgenden Änderungen im selben Draft betreffen den Fokus nach Statusfilter und die Lesbarkeit gewählter Länder-/Dokumentwerte. Die vier neuen Zugriffsmeldungen und die offene native Randbedienung sind mit den Grenzen des Mac-Berichts dokumentiert. Dev-Speicherung und Cleanup im abgeschlossenen Lauf sind PASS. [Befunde und begrenzter Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#zweiter-work-nachtest-und-anschliessende-korrektur). Die PR-Beschreibung bindet den neuen Head an CI/TL/READY. Release 2 HOLD.

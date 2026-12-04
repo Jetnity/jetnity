@@ -408,10 +408,17 @@ for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
       const abbrechen = zeile.getByRole('button', { name: 'Abbrechen', exact: true })
       const suche = eigener.locator('[data-personal-preparation-search]')
       const filter = eigener.getByRole('group', { name: 'Eigene Punkte filtern' })
+      // Chromium gibt den ResizeObserver-Fehler am Fenster aus, auch wenn
+      // Playwright kein pageerror erhält. Die native Zustellung bleibt aktiv.
+      const fensterfehler = await page.evaluateHandle(() => {
+        const meldungen: string[] = []
+        window.addEventListener('error', event => meldungen.push(event.message))
+        return meldungen
+      })
 
       // Derselbe Nachlauf wie in Work. Vor der Messung keine Aktion ausführen,
       // die das Ziel ins Fenster scrollt oder ihm nachträglich den Fokus gibt.
-      async function bleibtBedienbar(ziel: Locator) {
+      async function bleibtBedienbar(ziel: Locator, abstand = 0) {
         const stand = await ziel.evaluate(async el => {
           await new Promise(resolve => setTimeout(resolve, 1_000))
           const r = el.getBoundingClientRect(), x = r.left + r.width / 2
@@ -421,18 +428,29 @@ for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
             unten: el.contains(document.elementFromPoint(x, r.bottom - 3)),
           }
         })
-        assert.ok(stand.aktiv && stand.top >= 0 && stand.bottom <= stand.hoehe && stand.oben && stand.unten,
+        assert.ok(stand.aktiv && stand.top >= abstand && stand.bottom + abstand <= stand.hoehe && stand.oben && stand.unten,
           `Nach dem Bedienschritt muss das Ziel aktiv und unverdeckt sein: ${JSON.stringify(stand)}`)
       }
 
       await doppelteSchrift(page, 'html')
       await entfernen.click()
-      await suche.click()
-      await suche.fill('ZZZKEINTREFFER')
+      // Ausgangslage: der untere Feldrand liegt knapp unter dem Fenster. Ein
+      // echter Klick auf den sichtbaren Teil, ohne automatisches Locator-Scrollen.
+      const punkt = await suche.evaluate(el => {
+        const box = el.getBoundingClientRect()
+        window.scrollBy({ top: box.bottom - innerHeight - 1.6, behavior: 'instant' })
+        const r = el.getBoundingClientRect()
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, abgeschnitten: r.bottom - innerHeight }
+      })
+      assert.ok(punkt.abgeschnitten > 0 && punkt.abgeschnitten < 3, JSON.stringify(punkt))
+      await page.mouse.click(punkt.x, punkt.y)
+      await page.keyboard.type('ZZZKEINTREFFER')
       await zeile.waitFor({ state: 'detached' })
-      await suche.fill('')
+      await bleibtBedienbar(suche, 6)
+      await page.keyboard.press('ControlOrMeta+a')
+      await page.keyboard.press('Backspace')
       await abbrechen.waitFor()
-      await bleibtBedienbar(suche)
+      await bleibtBedienbar(suche, 6)
       for (const wert of ['Erledigt', 'Alle']) {
         const knopf = filter.getByRole('button', { name: wert, exact: true })
         await knopf.click()
@@ -453,6 +471,7 @@ for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
       await erledigt.evaluate(el => (el as HTMLButtonElement).click())
       await zeile.waitFor({ state: 'detached' })
       await bleibtBedienbar(erledigt)
+      assert.deepEqual(await fensterfehler.jsonValue(), [])
     } finally { await context.close() }
   })
 }
