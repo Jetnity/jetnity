@@ -18,7 +18,7 @@ import {
 import { authorizedPassageContract, canonicalRuleText, checkPassageBinding, evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml, PASSAGE_BINDING_CONTRACT, SECTION_STRUCTURE_METADATA_REQUIRED } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
 import { deriveDevPins } from '../../scripts/db/official-truth-at-whole-originals-v3/dev-pin-derivation.mjs'
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
-import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
+import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES, canonicalJson, checkBindingPackage, syntheticCandidateTemplate, syntheticWorkBodies, syntheticWorkTemplate } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
 
 type BindingPackage = {
   contractVersion: string
@@ -305,7 +305,7 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(bindingReport.authorizedPinCount, 0)
   assert.equal(bindingReport.packageGap, 'technical_candidate_not_authorized')
   assert.equal(bindingReport.engines.equal, true)
-  assert.equal(bindingReport.exactHead, 'TEST-HEAD')
+  assert.equal(bindingReport.exactHead, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim())
   assert.equal(bindingReport.parts.length, 2)
   assert.equal(bindingReport.parts.every((part: { digestMatch: boolean }) => part.digestMatch), true)
   assert.equal(syntheticBinding.stdout.includes(bindingDir), false)
@@ -324,6 +324,82 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(faultyReport.packageGap, 'passage_range_mismatch')
   assert.equal(faultyReport.engines.equal, true)
   assert.equal(faultyReport.workProof, false)
+  const tenFields = [
+    ['originals', 0, 'evidenceId', 'SYN-OTHER'],
+    ['rules', 0, 'sectionId', 'other-section'],
+    ['parts', 0, 'paragraph', 'Absatz 9'],
+    ['originals', 0, 'legalState', 'NOT_RUN'],
+    ['originals', 0, 'archiveRetrievedAt', '2026-12-03T00:00:00.999Z'],
+    ['rules', 0, 'deadlines', ['drei Tage']],
+    ['rules', 0, 'conditions', ['nur lokal']],
+    ['rules', 0, 'exceptions', ['keine']],
+    ['rules', 0, 'scope', 'synthetic-local'],
+    ['rules', 0, 'completeness', 'COMPLETE'],
+  ] as const
+  for (const [collection, index, field, value] of tenFields) {
+    const mutated = syntheticCandidateTemplate()
+    const target = mutated[collection][index] as Record<string, unknown>
+    if (field === 'legalState') target.legalState = 'RUN'
+    else if (field === 'scope') target.scope = 'at-national'
+    else if (field === 'completeness') target.completeness = 'HOLD'
+    else target[field] = value
+    assert.notEqual(checkBindingPackage({ mode: 'candidate', candidate: mutated, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'technical_candidate_not_authorized', field)
+  }
+  const template = syntheticCandidateTemplate()
+  for (const [collection, index, field] of [['parts', 0, 'paragraph'], ['rules', 0, 'evidenceId'], ['originals', 0, 'editorialEdition'], ['assignments', 0, 'contextId']] as const) {
+    const mutated = syntheticCandidateTemplate()
+    const target = mutated[collection][index] as Record<string, unknown>
+    target[field] = field === 'contextId' ? 'deadline' : `${target[field] ?? ''}-changed`
+    assert.notEqual(checkBindingPackage({ mode: 'candidate', candidate: mutated, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'technical_candidate_not_authorized', `${collection}.${field}`)
+  }
+  const missingField = syntheticCandidateTemplate()
+  delete (missingField.parts[0] as { paragraph?: string | null }).paragraph
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: missingField, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const extraField = syntheticCandidateTemplate() as { note?: string }
+  extraField.note = 'extra'
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: extraField, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const wrongType = syntheticCandidateTemplate()
+  wrongType.parts[0].startOffset = '5' as unknown as number
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: wrongType, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const duplicate = bindingCandidateWire()[0][1].replace('"proofMode":"synthetic"', '"proofMode":"synthetic","proofMode":"work"')
+  assert.equal(evaluateEvidence('BINDING-CANDIDATE', duplicate).gap, 'contract_field_mismatch')
+  const workCandidate = syntheticWorkTemplate()
+  const workBodies = syntheticWorkBodies()
+  assert.equal(workCandidate.parts.length, 45)
+  assert.equal(workCandidate.rules.length, 16)
+  assert.equal(workCandidate.assignments.length, 109)
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: workCandidate, bodies: workBodies }).gap, 'technical_candidate_not_authorized')
+  assert.equal(canonicalJson(template).includes('"archiveRetrievedAt"'), true)
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  const pinFile = join(bindingDir, 'pins.json')
+  const hashes = {
+    'binding-check.mjs': sha256(readFileSync('scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs')),
+    'verify-binding-candidate.mjs': sha256(readFileSync('scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs')),
+    'verify-binding-candidate.py': sha256(readFileSync('scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py')),
+  }
+  const workFile = join(bindingDir, 'work.json')
+  writeFileSync(workFile, JSON.stringify({ mode: 'candidate', candidate: workCandidate, bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) }))
+  writeFileSync(pinFile, JSON.stringify({ exactHead: head, files: hashes }))
+  const workRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: pinFile },
+  })
+  assert.equal(workRun.status, 0, workRun.stderr || workRun.stdout)
+  const wrongHead = join(bindingDir, 'wrong-head.json')
+  writeFileSync(wrongHead, JSON.stringify({ exactHead: '0123456789abcdef0123456789abcdef01234567', files: hashes }))
+  const wrongHeadRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: wrongHead },
+  })
+  assert.equal(wrongHeadRun.status, 2, wrongHeadRun.stdout)
+  const changedPins = { ...hashes, 'binding-check.mjs': 'ab'.repeat(32) }
+  const changedPinFile = join(bindingDir, 'changed-pin.json')
+  writeFileSync(changedPinFile, JSON.stringify({ exactHead: head, files: changedPins }))
+  const changedFileRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: changedPinFile },
+  })
+  assert.equal(changedFileRun.status, 2, changedFileRun.stdout)
   rmSync(bindingDir, { recursive: true, force: true })
   const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
   assert.equal(encoded.includes('<nav>'), false)
@@ -1611,6 +1687,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('K5-01'), decisionRef: 'TL-FORGED' })],
       ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), modality: 'duty' })],
       ...bindingCandidateWire(),
+      ['BINDING-CANDIDATE', JSON.stringify({ mode: 'candidate', candidate: syntheticWorkTemplate(), bodiesHex: Object.fromEntries(Object.entries(syntheticWorkBodies()).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })],
     ] as const
     const stable = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(stable)

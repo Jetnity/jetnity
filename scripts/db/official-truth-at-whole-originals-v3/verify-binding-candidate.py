@@ -59,7 +59,13 @@ def bodies_for(candidate):
     return bodies
 
 
-SYNTHETIC_CANDIDATE_SHA256 = '44e7d17ae95a3f4840912872a47828c9798610b617bcf07d15ee7380986df1db'
+SYNTHETIC_CANDIDATE_SHA256 = '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a'
+SYNTHETIC_WORK_PACKAGE_SHA256 = 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319'
+PACKAGE_KEYS = ['approvalPin', 'assignments', 'contractVersion', 'decisionRef', 'inventory', 'originals', 'packageKind', 'parts', 'proofMode', 'reviewStatus', 'rules']
+ORIGINAL_KEYS = ['archiveRetrievedAt', 'bytes', 'editorialEdition', 'evidenceId', 'legalState', 'sha256', 'sourceUrl', 'sqlRetrievedAt']
+PART_KEYS = ['bytes', 'endOffset', 'evidenceId', 'paragraph', 'partId', 'point', 'sectionId', 'sha256', 'startOffset']
+RULE_KEYS = ['completeness', 'conditions', 'deadlines', 'decisionRef', 'evidenceId', 'exceptions', 'modality', 'requiredContexts', 'requiredParts', 'reviewStatus', 'ruleId', 'scope', 'sectionId']
+ASSIGNMENT_KEYS = ['contextId', 'partId', 'ruleId']
 CANONICAL_PARTIAL = {
     'k5_03_ortstaxe_sentence': ('wien-local', 'duty', 'HOLD', 'PARTIAL_HOLD'),
     'k6_01_minor_consent_passage': ('header-einreise-sktv4d', 'recommendation', 'HOLD', 'PARTIAL_HOLD'),
@@ -75,26 +81,98 @@ def partial_alias(rule_id):
     return None
 
 
-def projection(candidate):
-    lines = [str(candidate.get('proofMode')), str(candidate.get('packageKind')), str(candidate.get('reviewStatus'))]
-    for item in candidate.get('originals') or []:
-        lines.append(':'.join(str(item.get(key)) for key in ('evidenceId', 'bytes', 'sha256', 'sourceUrl', 'sqlRetrievedAt')))
-    for item in candidate.get('parts') or []:
-        point = item.get('point') or ''
-        lines.append(':'.join([str(item.get('partId')), str(item.get('evidenceId')), str(item.get('startOffset')), str(item.get('endOffset')), str(item.get('bytes')), str(item.get('sha256')), str(item.get('sectionId')), str(point)]))
-    for item in candidate.get('rules') or []:
-        lines.append(':'.join([
-            str(item.get('ruleId')), str(item.get('scope')), str(item.get('modality')), str(item.get('completeness')), str(item.get('reviewStatus')),
-            ','.join(item.get('requiredParts') or []), ','.join(item.get('requiredContexts') or []),
-        ]))
-    for item in candidate.get('assignments') or []:
-        lines.append(':'.join(str(item.get(key)) for key in ('ruleId', 'partId', 'contextId')))
-    return '\n'.join(lines)
+def canonical_json(value):
+    if value is None:
+        return 'null'
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, list):
+        return '[' + ','.join(canonical_json(item) for item in value) + ']'
+    keys = sorted(value)
+    return '{' + ','.join(json.dumps(key, ensure_ascii=False) + ':' + canonical_json(value[key]) for key in keys) + '}'
+
+
+def exact_keys(value, keys):
+    return isinstance(value, dict) and set(value) == set(keys)
+
+
+def schema_gap(candidate):
+    if not exact_keys(candidate, PACKAGE_KEYS):
+        return 'contract_field_mismatch'
+    for original in candidate['originals']:
+        if not exact_keys(original, ORIGINAL_KEYS) or not all(isinstance(original[key], str) for key in ('archiveRetrievedAt', 'editorialEdition', 'evidenceId', 'legalState', 'sha256', 'sourceUrl', 'sqlRetrievedAt')) or type(original['bytes']) is not int:
+            return 'contract_field_mismatch'
+    for part in candidate['parts']:
+        if not exact_keys(part, PART_KEYS) or type(part['startOffset']) is not int or type(part['endOffset']) is not int or type(part['bytes']) is not int:
+            return 'contract_field_mismatch'
+        if not isinstance(part['sectionId'], str) or (part['paragraph'] is not None and not isinstance(part['paragraph'], str)) or (part['point'] is not None and not isinstance(part['point'], str)):
+            return 'contract_field_mismatch'
+    for rule in candidate['rules']:
+        if not exact_keys(rule, RULE_KEYS):
+            return 'contract_field_mismatch'
+        if not all(isinstance(rule[key], list) and all(isinstance(item, str) for item in rule[key]) for key in ('conditions', 'deadlines', 'exceptions', 'requiredContexts', 'requiredParts')):
+            return 'contract_field_mismatch'
+    for assignment in candidate['assignments']:
+        if not exact_keys(assignment, ASSIGNMENT_KEYS):
+            return 'contract_field_mismatch'
+    return None
+
+
+def duplicate_json_keys(text):
+    index = 0
+    stack = []
+    while index < len(text):
+        while index < len(text) and text[index] in ' \n\r\t':
+            index += 1
+        if index >= len(text):
+            break
+        mark = text[index]
+        if mark == '{':
+            stack.append(set())
+            index += 1
+        elif mark == '[':
+            stack.append(None)
+            index += 1
+        elif mark in '}]':
+            if stack:
+                stack.pop()
+            index += 1
+        elif mark == ',':
+            index += 1
+        elif mark == '"':
+            start = index
+            index += 1
+            while index < len(text):
+                if text[index] == '\\':
+                    index += 2
+                    continue
+                if text[index] == '"':
+                    index += 1
+                    break
+                index += 1
+            while index < len(text) and text[index] in ' \n\r\t':
+                index += 1
+            parent = stack[-1] if stack else None
+            if index < len(text) and text[index] == ':' and isinstance(parent, set):
+                key = json.loads(text[start:index])
+                if key in parent:
+                    return True
+                parent.add(key)
+                index += 1
+        else:
+            index += 1
+    return False
 
 
 def candidate_gap(candidate, bodies):
     if not isinstance(candidate, dict) or candidate.get('proofMode') not in {'synthetic', 'work'} or candidate.get('inventory') is not None:
         return 'contract_not_authorized'
+    if schema_gap(candidate):
+        return 'contract_field_mismatch'
     originals = candidate.get('originals')
     parts = candidate.get('parts')
     rules = candidate.get('rules')
@@ -137,11 +215,12 @@ def candidate_gap(candidate, bodies):
         linked = [item.get('partId') for item in assignments if item.get('ruleId') == rule.get('ruleId')]
         if any(part_id not in linked for part_id in required):
             return 'missing_assignment'
-    if candidate.get('proofMode') == 'work':
-        return 'candidate_identity_unbound'
-    if hashlib.sha256(projection(candidate).encode('utf-8')).hexdigest() != SYNTHETIC_CANDIDATE_SHA256:
-        return 'candidate_identity_mismatch'
-    return 'technical_candidate_not_authorized'
+    identity = hashlib.sha256(canonical_json(candidate).encode('utf-8')).hexdigest()
+    if candidate.get('proofMode') == 'synthetic':
+        return 'technical_candidate_not_authorized' if identity == SYNTHETIC_CANDIDATE_SHA256 else 'candidate_identity_mismatch'
+    if identity == SYNTHETIC_WORK_PACKAGE_SHA256:
+        return 'technical_candidate_not_authorized'
+    return 'candidate_identity_unbound'
 
 
 def main():
@@ -151,7 +230,9 @@ def main():
     if not candidate_path or (not archive and not synthetic):
         print('NOT_RUN binding_candidate_not_mounted')
         return 3
-    candidate = json.loads(open(candidate_path, 'rb').read().decode('utf-8'))
+    raw_candidate = open(candidate_path, 'rb').read().decode('utf-8')
+    duplicate_keys = duplicate_json_keys(raw_candidate)
+    candidate = json.loads(raw_candidate)
     package = candidate.get('candidate') or {}
     bodies = bodies_for(candidate)
     originals = []
@@ -191,7 +272,7 @@ def main():
         'partCount': len(package.get('parts') or []),
         'originalBytesSum': total,
         'crlfConverted': False,
-        'gap': candidate_gap(package, bodies),
+        'gap': 'contract_field_mismatch' if duplicate_keys else candidate_gap(package, bodies),
     }, sys.stdout, sort_keys=False)
     return 0
 

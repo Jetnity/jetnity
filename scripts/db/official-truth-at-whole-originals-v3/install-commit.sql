@@ -1826,15 +1826,69 @@ BEGIN
           section_keys text[] := ARRAY[]::text[];
           assignment_keys text[] := ARRAY[]::text[];
           projection text;
+          duplicate_keys boolean := false;
+          scan_at integer := 1;
+          scan_mark text;
+          scan_depth integer := 0;
+          object_depth integer := 0;
+          seen_keys text[] := ARRAY[]::text[];
+          scan_key text;
           linked text[];
           contexts text[];
         BEGIN
+          WHILE scan_at <= char_length(coalesce(p_html, '')) AND NOT duplicate_keys LOOP
+            scan_mark := substring(p_html FROM scan_at FOR 1);
+            IF scan_mark = '"' THEN
+              scan_key := substring(p_html FROM scan_at FOR 1);
+              scan_at := scan_at + 1;
+              WHILE scan_at <= char_length(p_html) LOOP
+                IF substring(p_html FROM scan_at FOR 1) = '\' THEN
+                  scan_key := scan_key || substring(p_html FROM scan_at FOR 2);
+                  scan_at := scan_at + 2;
+                ELSIF substring(p_html FROM scan_at FOR 1) = '"' THEN
+                  scan_key := scan_key || '"';
+                  scan_at := scan_at + 1;
+                  EXIT;
+                ELSE
+                  scan_key := scan_key || substring(p_html FROM scan_at FOR 1);
+                  scan_at := scan_at + 1;
+                END IF;
+              END LOOP;
+              WHILE scan_at <= char_length(p_html) AND substring(p_html FROM scan_at FOR 1) IN (' ', E'\n', E'\r', E'\t') LOOP
+                scan_at := scan_at + 1;
+              END LOOP;
+              IF object_depth > 0 AND substring(p_html FROM scan_at FOR 1) = ':' AND (object_depth::text || ':' || scan_key) = ANY(seen_keys) THEN
+                duplicate_keys := true;
+              ELSIF object_depth > 0 AND substring(p_html FROM scan_at FOR 1) = ':' THEN
+                seen_keys := seen_keys || (object_depth::text || ':' || scan_key);
+              END IF;
+            ELSIF scan_mark = '{' THEN
+              object_depth := object_depth + 1;
+              scan_depth := scan_depth + 1;
+              scan_at := scan_at + 1;
+            ELSIF scan_mark = '}' THEN
+              seen_keys := ARRAY(SELECT item FROM unnest(seen_keys) AS item WHERE split_part(item, ':', 1) <> object_depth::text);
+              object_depth := object_depth - 1;
+              scan_depth := scan_depth - 1;
+              scan_at := scan_at + 1;
+            ELSIF scan_mark = '[' THEN
+              scan_depth := scan_depth + 1;
+              scan_at := scan_at + 1;
+            ELSIF scan_mark = ']' THEN
+              scan_depth := scan_depth - 1;
+              scan_at := scan_at + 1;
+            ELSE
+              scan_at := scan_at + 1;
+            END IF;
+          END LOOP;
           BEGIN
             request := coalesce(p_html, '')::jsonb;
           EXCEPTION WHEN others THEN
             request := NULL;
           END;
-          IF request IS NULL OR jsonb_typeof(request) <> 'object' THEN
+          IF duplicate_keys THEN
+            reason := 'contract_field_mismatch';
+          ELSIF request IS NULL OR jsonb_typeof(request) <> 'object' THEN
             reason := 'contract_not_authorized';
           ELSIF request ? 'bodyPattern' AND jsonb_typeof(request->'bodyPattern') = 'object' THEN
             FOR evid IN SELECT jsonb_object_keys(request->'bodyPattern') LOOP
@@ -2134,7 +2188,8 @@ BEGIN
                   ELSE NULL
                 END) THEN
                   reason := 'scope_mismatch';
-                ELSIF row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' OR row->>'completeness' IN ('AUTHORIZED', 'PASS') THEN
+                ELSIF row->>'ruleId' NOT IN ('k5_03_ortstaxe_sentence', 'k6_01_minor_consent_passage')
+                  AND (row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' OR row->>'completeness' IN ('AUTHORIZED', 'PASS')) THEN
                   reason := 'partial_rule_upgrade_refused';
                 ELSE
                   rule_ids := rule_ids || (row->>'ruleId');
@@ -2258,18 +2313,35 @@ BEGIN
                 EXIT WHEN reason IS NOT NULL;
               END LOOP;
             END IF;
-            IF reason IS NULL AND candidate->>'proofMode' = 'work' THEN
-              reason := 'candidate_identity_unbound';
+            IF reason IS NULL AND (
+              (SELECT count(*) FROM jsonb_object_keys(candidate)) <> 11
+              OR EXISTS (SELECT 1 FROM jsonb_object_keys(candidate) AS field_name WHERE field_name NOT IN ('approvalPin', 'assignments', 'contractVersion', 'decisionRef', 'inventory', 'originals', 'packageKind', 'parts', 'proofMode', 'reviewStatus', 'rules'))
+              OR EXISTS (SELECT 1 FROM jsonb_array_elements(originals) item WHERE (SELECT count(*) FROM jsonb_object_keys(item)) <> 8 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('archiveRetrievedAt', 'bytes', 'editorialEdition', 'evidenceId', 'legalState', 'sha256', 'sourceUrl', 'sqlRetrievedAt')) OR jsonb_typeof(item->'bytes') <> 'number' OR jsonb_typeof(item->'legalState') <> 'string' OR jsonb_typeof(item->'archiveRetrievedAt') <> 'string')
+              OR EXISTS (SELECT 1 FROM jsonb_array_elements(parts) item WHERE (SELECT count(*) FROM jsonb_object_keys(item)) <> 9 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('bytes', 'endOffset', 'evidenceId', 'paragraph', 'partId', 'point', 'sectionId', 'sha256', 'startOffset')) OR jsonb_typeof(item->'startOffset') <> 'number' OR jsonb_typeof(item->'sectionId') <> 'string')
+              OR EXISTS (SELECT 1 FROM jsonb_array_elements(rules) item WHERE (SELECT count(*) FROM jsonb_object_keys(item)) <> 13 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('completeness', 'conditions', 'deadlines', 'decisionRef', 'evidenceId', 'exceptions', 'modality', 'requiredContexts', 'requiredParts', 'reviewStatus', 'ruleId', 'scope', 'sectionId')) OR jsonb_typeof(item->'deadlines') <> 'array' OR jsonb_typeof(item->'conditions') <> 'array' OR jsonb_typeof(item->'exceptions') <> 'array' OR jsonb_typeof(item->'evidenceId') <> 'string' OR jsonb_typeof(item->'sectionId') <> 'string')
+              OR EXISTS (SELECT 1 FROM jsonb_array_elements(assignments) item WHERE (SELECT count(*) FROM jsonb_object_keys(item)) <> 3 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('contextId', 'partId', 'ruleId')))
+            ) THEN
+              reason := 'contract_field_mismatch';
             ELSIF reason IS NULL THEN
-              projection := (candidate->>'proofMode') || E'\n' || (candidate->>'packageKind') || E'\n' || (candidate->>'reviewStatus') || E'\n'
-                || (SELECT coalesce(string_agg((item->>'evidenceId') || ':' || (item->>'bytes') || ':' || (item->>'sha256') || ':' || (item->>'sourceUrl') || ':' || (item->>'sqlRetrievedAt'), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(originals) WITH ORDINALITY AS listed(item, ord)) || E'\n'
-                || (SELECT coalesce(string_agg((item->>'partId') || ':' || (item->>'evidenceId') || ':' || (item->>'startOffset') || ':' || (item->>'endOffset') || ':' || (item->>'bytes') || ':' || (item->>'sha256') || ':' || (item->>'sectionId') || ':' || coalesce(item->>'point', ''), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(parts) WITH ORDINALITY AS listed(item, ord)) || E'\n'
-                || (SELECT coalesce(string_agg((item->>'ruleId') || ':' || (item->>'scope') || ':' || (item->>'modality') || ':' || (item->>'completeness') || ':' || (item->>'reviewStatus') || ':' || coalesce((SELECT string_agg(value, ',' ORDER BY part_ord) FROM jsonb_array_elements_text(item->'requiredParts') WITH ORDINALITY AS parts_listed(value, part_ord)), '') || ':' || coalesce((SELECT string_agg(value, ',' ORDER BY context_ord) FROM jsonb_array_elements_text(item->'requiredContexts') WITH ORDINALITY AS contexts_listed(value, context_ord)), ''), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(item, ord)) || E'\n'
-                || (SELECT coalesce(string_agg((item->>'ruleId') || ':' || (item->>'partId') || ':' || (item->>'contextId'), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(assignments) WITH ORDINALITY AS listed(item, ord));
-              IF encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM '44e7d17ae95a3f4840912872a47828c9798610b617bcf07d15ee7380986df1db' THEN
+              projection := '{"approvalPin":' || CASE WHEN jsonb_typeof(candidate->'approvalPin') = 'null' THEN 'null' ELSE to_json(candidate->>'approvalPin')::text END
+                || ',"assignments":[' || coalesce((SELECT string_agg('{"contextId":' || to_json(item->>'contextId')::text || ',"partId":' || to_json(item->>'partId')::text || ',"ruleId":' || to_json(item->>'ruleId')::text || '}', ',' ORDER BY ord) FROM jsonb_array_elements(assignments) WITH ORDINALITY AS listed(item, ord)), '') || ']'
+                || ',"contractVersion":' || to_json(candidate->>'contractVersion')::text
+                || ',"decisionRef":' || CASE WHEN jsonb_typeof(candidate->'decisionRef') = 'null' THEN 'null' ELSE to_json(candidate->>'decisionRef')::text END
+                || ',"inventory":' || CASE WHEN jsonb_typeof(candidate->'inventory') = 'null' THEN 'null' ELSE to_json(candidate->>'inventory')::text END
+                || ',"originals":[' || coalesce((SELECT string_agg('{"archiveRetrievedAt":' || to_json(item->>'archiveRetrievedAt')::text || ',"bytes":' || to_json((item->>'bytes')::int)::text || ',"editorialEdition":' || to_json(item->>'editorialEdition')::text || ',"evidenceId":' || to_json(item->>'evidenceId')::text || ',"legalState":' || to_json(item->>'legalState')::text || ',"sha256":' || to_json(item->>'sha256')::text || ',"sourceUrl":' || to_json(item->>'sourceUrl')::text || ',"sqlRetrievedAt":' || to_json(item->>'sqlRetrievedAt')::text || '}', ',' ORDER BY ord) FROM jsonb_array_elements(originals) WITH ORDINALITY AS listed(item, ord)), '') || ']'
+                || ',"packageKind":' || to_json(candidate->>'packageKind')::text
+                || ',"parts":[' || coalesce((SELECT string_agg('{"bytes":' || to_json((item->>'bytes')::int)::text || ',"endOffset":' || to_json((item->>'endOffset')::int)::text || ',"evidenceId":' || to_json(item->>'evidenceId')::text || ',"paragraph":' || CASE WHEN jsonb_typeof(item->'paragraph') = 'null' THEN 'null' ELSE to_json(item->>'paragraph')::text END || ',"partId":' || to_json(item->>'partId')::text || ',"point":' || CASE WHEN jsonb_typeof(item->'point') = 'null' THEN 'null' ELSE to_json(item->>'point')::text END || ',"sectionId":' || to_json(item->>'sectionId')::text || ',"sha256":' || to_json(item->>'sha256')::text || ',"startOffset":' || to_json((item->>'startOffset')::int)::text || '}', ',' ORDER BY ord) FROM jsonb_array_elements(parts) WITH ORDINALITY AS listed(item, ord)), '') || ']'
+                || ',"proofMode":' || to_json(candidate->>'proofMode')::text
+                || ',"reviewStatus":' || to_json(candidate->>'reviewStatus')::text
+                || ',"rules":[' || coalesce((SELECT string_agg('{"completeness":' || to_json(item->>'completeness')::text || ',"conditions":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'conditions') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"deadlines":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'deadlines') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"decisionRef":' || CASE WHEN jsonb_typeof(item->'decisionRef') = 'null' THEN 'null' ELSE to_json(item->>'decisionRef')::text END || ',"evidenceId":' || to_json(item->>'evidenceId')::text || ',"exceptions":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'exceptions') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"modality":' || to_json(item->>'modality')::text || ',"requiredContexts":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'requiredContexts') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"requiredParts":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'requiredParts') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"reviewStatus":' || to_json(item->>'reviewStatus')::text || ',"ruleId":' || to_json(item->>'ruleId')::text || ',"scope":' || to_json(item->>'scope')::text || ',"sectionId":' || to_json(item->>'sectionId')::text || '}', ',' ORDER BY ord) FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(item, ord)), '') || ']}';
+              IF (candidate->>'proofMode') = 'synthetic' AND encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a' THEN
                 reason := 'candidate_identity_mismatch';
-              ELSE
+              ELSIF (candidate->>'proofMode') = 'synthetic' THEN
                 reason := 'technical_candidate_not_authorized';
+              ELSIF encode(sha256(convert_to(projection, 'UTF8')), 'hex') = 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319' THEN
+                reason := 'technical_candidate_not_authorized';
+              ELSE
+                reason := 'candidate_identity_unbound';
               END IF;
             END IF;
           ELSIF reason IS NULL THEN

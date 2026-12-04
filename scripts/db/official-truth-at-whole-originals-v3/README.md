@@ -56,8 +56,8 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
 | `preflight.sql` | 12791 | `510f748f8a3982e0f3760de1b8914638f699fa24b63c04b13d9766b94e4e70fb` |
-| `install.sql` | 179348 | `9ca1ce28bc6ebb54ef35ac2663a13e407a52371065046b8d199987be09a91721` |
-| `install-commit.sql` | 179385 | `c8fa5d0ea6abda92232468b04d5170b50df9465d07384778e5d86d73b9a1875f` |
+| `install.sql` | 187215 | `d92e3f28750a45261f915fc82cdf0b5d7ed0663b59b342bcb1789c676628b6dd` |
+| `install-commit.sql` | 187252 | `caeef81758b2ccce6427bc72960062f0a5d7d2fdd099a045a81ccb76f201104c` |
 | `predecessor-inventory.sql` | 13549 | `42e09829abd57984b19b9bc340944df9e6156438227191862c9a2f0deb0495f7` |
 | `dev-preflight-read.sql` | 1000 | `3f34132960d72e6bfe6a94d83bcf2dd785efa4168a173326f8f7e7345cf40b2e` |
 | `dev-install-successor.sql` | 1855 | `57d295e8298e5d021e9ab6afb0232973287f5b3fafce2a92c3ea58f242a0d535` |
@@ -67,10 +67,10 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `import-rollback.sql` | 546 | `80a2e17b8234226373f8216643341f6b711b793a7ee6d79ec46947dc1daad5e7` |
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
-| `passage-contract.mjs` | 50792 | `f8b944e6096f0e3c128d1c2be9015b05d834c130a87901324d9071b7e5630c92` |
-| `binding-check.mjs` | 29587 | `8f1537ca387035914d204b4e0be8cc395528c10901930004ad5009f997fcda99` |
-| `verify-binding-candidate.mjs` | 5746 | `3bf597a5811261b6cb81502c1cf6276f8a4a93b0f1755d9ecdd7f7deca9334a9` |
-| `verify-binding-candidate.py` | 9344 | `41c8951168d22d276e5dd9d9913f3c9523c166ded544b6ac663bb3abd7ac89cd` |
+| `passage-contract.mjs` | 50904 | `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86` |
+| `binding-check.mjs` | 36420 | `01bb89a982ce90c55bb46920c036a54f4f6d316f2465cf41b1302b680156bc55` |
+| `verify-binding-candidate.mjs` | 6902 | `83efe9aa80c87a4aa6d34f6d5fa76133ecfbd4e8dc6112d9a854b156420a3574` |
+| `verify-binding-candidate.py` | 12770 | `7381a01218682e91d3ec7716e397ae639fc26432e3894ea6fb84bbb133fc8c8f` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
 | `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
 | `verify-passage-windows.mjs` | 3069 | `2a320b293c2cfc39457602abdade570059c87af081a9fd8f5cdfb948238f9d9e` |

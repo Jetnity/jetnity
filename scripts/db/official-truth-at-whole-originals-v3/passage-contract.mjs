@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { checkBindingPackage } from './binding-check.mjs'
+import { checkBindingPackage, hasDuplicateJsonKeys } from './binding-check.mjs'
 
 // Keep this normalization and the section rules in lockstep with
 // official_v3_at_private.normalize_official_html_v3 and passage_rules_v3.
@@ -1062,6 +1062,7 @@ export function evaluateEvidence(evidenceId, html) {
   const source = html ?? ''
   if (Buffer.byteLength(source, 'utf8') > PASSAGE_INPUT_BYTE_BOUND) return limitRule()
   if (evidenceId === 'BINDING-CANDIDATE') {
+    if (hasDuplicateJsonKeys(source)) return checkBindingPackage({ duplicateKeys: true })
     let parsed = null
     try { parsed = JSON.parse(source) } catch { parsed = null }
     return checkBindingPackage(parsed)

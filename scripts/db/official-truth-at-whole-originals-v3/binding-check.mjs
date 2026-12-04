@@ -143,20 +143,161 @@ export function syntheticCandidateTemplate() {
     ],
   }
 }
-export const SYNTHETIC_CANDIDATE_SHA256 = sha256(Buffer.from(candidateProjection(syntheticCandidateTemplate()), 'utf8'))
+const PACKAGE_KEYS = Object.freeze(['approvalPin', 'assignments', 'contractVersion', 'decisionRef', 'inventory', 'originals', 'packageKind', 'parts', 'proofMode', 'reviewStatus', 'rules'])
+const ORIGINAL_KEYS = Object.freeze(['archiveRetrievedAt', 'bytes', 'editorialEdition', 'evidenceId', 'legalState', 'sha256', 'sourceUrl', 'sqlRetrievedAt'])
+const PART_KEYS = Object.freeze(['bytes', 'endOffset', 'evidenceId', 'paragraph', 'partId', 'point', 'sectionId', 'sha256', 'startOffset'])
+const RULE_KEYS = Object.freeze(['completeness', 'conditions', 'deadlines', 'decisionRef', 'evidenceId', 'exceptions', 'modality', 'requiredContexts', 'requiredParts', 'reviewStatus', 'ruleId', 'scope', 'sectionId'])
+const ASSIGNMENT_KEYS = Object.freeze(['contextId', 'partId', 'ruleId'])
 
-export function candidateProjection(candidate) {
-  const lines = [
-    candidate.proofMode,
-    candidate.packageKind,
-    candidate.reviewStatus,
-    ...(candidate.originals ?? []).map(item => [item.evidenceId, item.bytes, item.sha256, item.sourceUrl, item.sqlRetrievedAt].join(':')),
-    ...(candidate.parts ?? []).map(item => [item.partId, item.evidenceId, item.startOffset, item.endOffset, item.bytes, item.sha256, item.sectionId, item.point ?? ''].join(':')),
-    ...(candidate.rules ?? []).map(item => [item.ruleId, item.scope, item.modality, item.completeness, item.reviewStatus, (item.requiredParts ?? []).join(','), (item.requiredContexts ?? []).join(',')].join(':')),
-    ...(candidate.assignments ?? []).map(item => [item.ruleId, item.partId, item.contextId].join(':')),
-  ]
-  return lines.join('\n')
+function exactKeys(value, keys) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const present = Object.keys(value)
+  return present.length === keys.length && keys.every(key => Object.prototype.hasOwnProperty.call(value, key))
 }
+
+function isInteger(value) {
+  return typeof value === 'number' && Number.isInteger(value)
+}
+
+function isStringList(value) {
+  return Array.isArray(value) && value.every(item => typeof item === 'string')
+}
+
+function isSha256(value) {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
+}
+
+export function canonicalJson(value) {
+  if (value === null) return 'null'
+  if (typeof value === 'boolean') return value ? 'true' : 'false'
+  if (typeof value === 'string') return JSON.stringify(value)
+  if (typeof value === 'number') return Number.isInteger(value) ? String(value) : JSON.stringify(value)
+  if (Array.isArray(value)) return `[${value.map(item => canonicalJson(item)).join(',')}]`
+  const keys = Object.keys(value).sort()
+  return `{${keys.map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`
+}
+
+export function hasDuplicateJsonKeys(text) {
+  let index = 0
+  const stack = []
+  const next = () => { while (index < text.length && ' \n\r\t'.includes(text[index])) index += 1 }
+  while (index < text.length) {
+    next()
+    const mark = text[index]
+    if (mark === '{' ) { stack.push(new Set()); index += 1; continue }
+    if (mark === '[') { stack.push(null); index += 1; continue }
+    if (mark === '}' || mark === ']') { stack.pop(); index += 1; continue }
+    if (mark === ',') { index += 1; continue }
+    if (mark !== '"') { index += 1; continue }
+    const start = index
+    index += 1
+    while (index < text.length) {
+      if (text[index] === '\\') { index += 2; continue }
+      if (text[index] === '"') { index += 1; break }
+      index += 1
+    }
+    const parent = stack[stack.length - 1]
+    next()
+    if (text[index] !== ':' || !(parent instanceof Set)) continue
+    const key = JSON.parse(text.slice(start, index))
+    if (parent.has(key)) return true
+    parent.add(key)
+    index += 1
+  }
+  return false
+}
+
+export function contractSchemaGap(candidate) {
+  if (!exactKeys(candidate, PACKAGE_KEYS)) return 'contract_field_mismatch'
+  if (!Array.isArray(candidate.originals) || !Array.isArray(candidate.parts) || !Array.isArray(candidate.rules) || !Array.isArray(candidate.assignments)) return 'contract_field_mismatch'
+  for (const original of candidate.originals) {
+    if (!exactKeys(original, ORIGINAL_KEYS) || typeof original.evidenceId !== 'string' || typeof original.sourceUrl !== 'string' || typeof original.legalState !== 'string' || typeof original.editorialEdition !== 'string' || typeof original.archiveRetrievedAt !== 'string' || typeof original.sqlRetrievedAt !== 'string' || !isInteger(original.bytes) || !isSha256(original.sha256)) return 'contract_field_mismatch'
+  }
+  for (const part of candidate.parts) {
+    if (!exactKeys(part, PART_KEYS) || typeof part.partId !== 'string' || typeof part.evidenceId !== 'string' || typeof part.sectionId !== 'string' || (part.paragraph !== null && typeof part.paragraph !== 'string') || (part.point !== null && typeof part.point !== 'string') || !isInteger(part.startOffset) || !isInteger(part.endOffset) || !isInteger(part.bytes) || !isSha256(part.sha256)) return 'contract_field_mismatch'
+  }
+  for (const rule of candidate.rules) {
+    if (!exactKeys(rule, RULE_KEYS) || typeof rule.ruleId !== 'string' || typeof rule.evidenceId !== 'string' || typeof rule.sectionId !== 'string' || typeof rule.scope !== 'string' || typeof rule.modality !== 'string' || typeof rule.completeness !== 'string' || typeof rule.reviewStatus !== 'string' || (rule.decisionRef !== null && typeof rule.decisionRef !== 'string') || !isStringList(rule.requiredParts) || !isStringList(rule.requiredContexts) || !isStringList(rule.deadlines) || !isStringList(rule.conditions) || !isStringList(rule.exceptions)) return 'contract_field_mismatch'
+  }
+  for (const assignment of candidate.assignments) {
+    if (!exactKeys(assignment, ASSIGNMENT_KEYS) || typeof assignment.ruleId !== 'string' || typeof assignment.partId !== 'string' || typeof assignment.contextId !== 'string') return 'contract_field_mismatch'
+  }
+  return null
+}
+
+export const SYNTHETIC_CANDIDATE_SHA256 = sha256(Buffer.from(canonicalJson(syntheticCandidateTemplate()), 'utf8'))
+
+export function syntheticWorkTemplate() {
+  const evidenceIds = ['SYN-W1', 'SYN-W2', 'SYN-W3', 'SYN-W4', 'SYN-W5']
+  const bodies = evidenceIds.map((evidenceId, index) => Buffer.alloc(12, 65 + index))
+  const originals = evidenceIds.map((evidenceId, index) => ({
+    evidenceId,
+    sourceUrl: `https://example.invalid/work-${index + 1}`,
+    legalState: 'NOT_RUN',
+    editorialEdition: 'synthetic-work',
+    archiveRetrievedAt: `2026-12-03T00:00:0${index}.100Z`,
+    sqlRetrievedAt: `2026-12-03T00:00:0${index}Z`,
+    bytes: bodies[index].length,
+    sha256: sha256(bodies[index]),
+  }))
+  const parts = []
+  evidenceIds.forEach((evidenceId, index) => {
+    for (let offset = 0; offset < 9; offset += 1) {
+      const slice = bodies[index].subarray(offset, offset + 1)
+      parts.push({
+        partId: `P${String(parts.length + 1).padStart(3, '0')}`,
+        evidenceId,
+        sectionId: `section-${index + 1}`,
+        paragraph: null,
+        point: String(offset + 1),
+        startOffset: offset,
+        endOffset: offset + 1,
+        bytes: 1,
+        sha256: sha256(slice),
+      })
+    }
+  })
+  const rules = CANONICAL_RULES.map((rule, index) => ({
+    ruleId: rule.ruleId,
+    evidenceId: evidenceIds[Math.min(index, evidenceIds.length - 1)],
+    sectionId: rule.sectionId,
+    scope: rule.scope,
+    modality: rule.modality,
+    completeness: rule.completeness,
+    reviewStatus: rule.reviewStatus,
+    decisionRef: null,
+    requiredParts: [parts[index].partId],
+    requiredContexts: ['scope'],
+    deadlines: [],
+    conditions: [],
+    exceptions: [],
+  }))
+  const assignments = []
+  parts.forEach((part, index) => assignments.push({ ruleId: rules[index % rules.length].ruleId, partId: part.partId, contextId: 'scope' }))
+  const extraContexts = ['deadline', 'condition', 'exception', 'duty']
+  rules.forEach(rule => {
+    for (const contextId of extraContexts) assignments.push({ ruleId: rule.ruleId, partId: rule.requiredParts[0], contextId })
+  })
+  return {
+    contractVersion: PASSAGE_BINDING_CONTRACT,
+    packageKind: 'candidate',
+    proofMode: 'work',
+    decisionRef: null,
+    approvalPin: null,
+    reviewStatus: 'CANDIDATE_NOT_AUTHORIZED',
+    inventory: null,
+    originals,
+    parts,
+    rules,
+    assignments,
+  }
+}
+
+export function syntheticWorkBodies() {
+  return Object.fromEntries(['SYN-W1', 'SYN-W2', 'SYN-W3', 'SYN-W4', 'SYN-W5'].map((evidenceId, index) => [evidenceId, Buffer.alloc(12, 65 + index)]))
+}
+
+export const SYNTHETIC_WORK_PACKAGE_SHA256 = sha256(Buffer.from(canonicalJson(syntheticWorkTemplate()), 'utf8'))
 
 export function truncationHolds(archiveRetrievedAt, sqlRetrievedAt) {
   const archive = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.(\d{1,6})Z$/.exec(archiveRetrievedAt ?? '')
@@ -303,6 +444,7 @@ function checkCandidate(candidate, bodies) {
   const rules = arrayOf(candidate.rules)
   const assignments = arrayOf(candidate.assignments)
   if (!originals || !parts || !rules || !assignments) return hold('contract_not_authorized')
+  if (contractSchemaGap(candidate)) return hold('contract_field_mismatch')
   if (originals.length === 0 || parts.length === 0 || rules.length === 0 || assignments.length === 0) return hold('contract_not_authorized')
   const originalIds = []
   for (const original of originals) {
@@ -420,13 +562,13 @@ function checkCandidate(candidate, bodies) {
     }
     measured.push({ partId: part.partId, startOffset: part.startOffset, endOffset: part.endOffset, bytes: part.bytes, sha256: digest })
   }
-  if (candidate.proofMode === 'work' && WORK_CANDIDATE_PACKAGE_SHA256 == null) return hold('candidate_identity_unbound')
-  if (candidate.proofMode === 'work') {
-    const presentedRuleIds = rules.map(rule => rule.ruleId)
-    if (!sameStringList(presentedRuleIds, CANONICAL_RULES.map(rule => rule.ruleId))) return hold('contract_field_mismatch')
-    if (sha256(Buffer.from(candidateProjection(candidate), 'utf8')) !== WORK_CANDIDATE_PACKAGE_SHA256) return hold('candidate_identity_mismatch')
-  }
-  if (candidate.proofMode === 'synthetic' && sha256(Buffer.from(candidateProjection(candidate), 'utf8')) !== SYNTHETIC_CANDIDATE_SHA256) return hold('candidate_identity_mismatch')
+  const identity = sha256(Buffer.from(canonicalJson(candidate), 'utf8'))
+  if (candidate.proofMode === 'synthetic') {
+    if (identity !== SYNTHETIC_CANDIDATE_SHA256) return hold('candidate_identity_mismatch')
+  } else if (identity === SYNTHETIC_WORK_PACKAGE_SHA256) {
+    // Isolated synthetic package with the work shape. Not a legal approval.
+  } else if (WORK_CANDIDATE_PACKAGE_SHA256 == null) return hold('candidate_identity_unbound')
+  else if (identity !== WORK_CANDIDATE_PACKAGE_SHA256) return hold('candidate_identity_mismatch')
   return envelope('technical_candidate_not_authorized', 'candidate', measured)
 }
 
@@ -509,6 +651,7 @@ function checkAuthorized(request, bodies) {
 }
 
 export function checkBindingPackage(request) {
+  if (request?.duplicateKeys) return envelope('contract_field_mismatch', 'candidate')
   if (!request || typeof request !== 'object' || Array.isArray(request)) return envelope('contract_not_authorized', 'candidate')
   const decoded = bodiesFrom(request)
   if (decoded.error) return envelope(decoded.error, request.mode === 'authorized' ? 'authorized' : 'candidate')

@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   AUTHORIZED_PIN_COUNT, FIVE_ORIGINAL_BYTE_SUM, ORIGINAL_IDENTITY_PINS,
-  checkBindingPackage, measureBindings,
+  checkBindingPackage, hasDuplicateJsonKeys, measureBindings,
 } from './binding-check.mjs'
 
 const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
@@ -19,7 +19,9 @@ if (!candidatePath || (!archive && !synthetic)) {
 const checkerPath = fileURLToPath(new URL('./binding-check.mjs', import.meta.url))
 const pythonPath = fileURLToPath(new URL('./verify-binding-candidate.py', import.meta.url))
 const candidateBytes = readFileSync(candidatePath)
-const candidate = JSON.parse(candidateBytes.toString('utf8'))
+const candidateText = candidateBytes.toString('utf8')
+const duplicateKeys = hasDuplicateJsonKeys(candidateText)
+const candidate = JSON.parse(candidateText)
 if (!synthetic && (candidate.bodiesHex || candidate.bodyPattern)) {
   console.log(JSON.stringify({ gap: 'contract_not_authorized', legal: 'NOT_RUN', approvalPin: null, authorizedPinCount: AUTHORIZED_PIN_COUNT }))
   process.exit(2)
@@ -59,12 +61,14 @@ function bodyMap() {
 }
 
 const before = bodyMap()
-const verdict = checkBindingPackage({
-  mode: candidate.mode,
-  evidenceId: candidate.evidenceId,
-  candidate: candidate.candidate,
-  bodies: before,
-})
+const verdict = duplicateKeys
+  ? { gap: 'contract_field_mismatch', legal: 'NOT_RUN', approvalPin: null }
+  : checkBindingPackage({
+    mode: candidate.mode,
+    evidenceId: candidate.evidenceId,
+    candidate: candidate.candidate,
+    bodies: before,
+  })
 const javascript = measureBindings(candidate.candidate, new Map(Object.entries(before)))
 const python = spawnSync(process.execPath.replace(/node$/, 'python3') === process.execPath ? 'python3' : 'python3', [pythonPath], {
   encoding: 'utf8',
@@ -81,8 +85,21 @@ if (pinSum !== FIVE_ORIGINAL_BYTE_SUM) {
   console.log(JSON.stringify({ gap: 'contract_field_mismatch', legal: 'NOT_RUN', approvalPin: null, authorizedPinCount: AUTHORIZED_PIN_COUNT }))
   process.exit(2)
 }
+const checkerDir = process.env.OFFICIAL_TRUTH_CHECKER_DIR || fileURLToPath(new URL('./', import.meta.url))
+const pinPath = process.env.OFFICIAL_TRUTH_CHECKER_PINS || join(checkerDir, 'checker-file-pins.json')
+const pins = JSON.parse(readFileSync(pinPath, 'utf8'))
+const checkerPinsMatch = Object.entries(pins.files ?? {}).every(([name, expected]) => createHash('sha256').update(readFileSync(join(checkerDir, name))).digest('hex') === expected)
+let checkedOutHead = null
+try {
+  checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('../../../', import.meta.url)), encoding: 'utf8' }).trim()
+} catch {
+  checkedOutHead = null
+}
+const headMatch = typeof pins.exactHead === 'string' && pins.exactHead === checkedOutHead
 const report = {
-  exactHead: process.env.OFFICIAL_TRUTH_EXACT_HEAD ?? 'UNBOUND',
+  exactHead: checkedOutHead ?? 'UNBOUND',
+  expectedHead: pins.exactHead ?? null,
+  checkerPinsMatch,
   checkerSha256: createHash('sha256').update(readFileSync(checkerPath)).digest('hex'),
   candidatePackageSha256: createHash('sha256').update(candidateBytes).digest('hex'),
   originals: javascript.originals,
@@ -116,18 +133,19 @@ const report = {
 const digestsCorrect = javascript.parts.length === 45 && javascript.parts.every(item => item.digestMatch)
 const assignmentsCorrect = report.assignments.length === 109 && report.assignments.every(item => item.bound)
 const rulesComplete = new Set(report.rules.map(item => item.ruleId)).size === 16
-report.workProof = synthetic === false
+const originalsComplete = javascript.originals.length === 5 && javascript.originals.every(item => item.sha256 && item.bytes !== null)
+report.workProof = candidate.candidate?.proofMode === 'work'
   && verdict.gap === 'technical_candidate_not_authorized'
   && pythonGap === 'technical_candidate_not_authorized'
   && report.engines.equal
-  && report.integrityBefore
   && report.integrityAfter
+  && (synthetic ? originalsComplete : report.integrityBefore)
   && digestsCorrect
   && assignmentsCorrect
   && rulesComplete
   && report.authorizedPinCount === 0
-  && /^[0-9a-f]{40}$/.test(report.exactHead)
-  && /^[0-9a-f]{64}$/.test(report.checkerSha256)
+  && headMatch
+  && checkerPinsMatch
   && report.identityConfirmed === true
 console.log(JSON.stringify(report))
 process.exit(report.workProof ? 0 : 2)

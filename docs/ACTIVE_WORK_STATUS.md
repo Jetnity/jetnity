@@ -1,5 +1,23 @@
 # Jetnity – Active Work Status
 
+## 04.12.2026 — Hauptplan 109, vollständige Vertragsidentität
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `53e5a635898de105d884c88d36a847989c0d519a`, CI #5091, 12/12. Die Prüfsumme bindet jetzt den vollständigen kanonischen Vertrag, nicht mehr eine Auswahl von Feldern. Unbekannte Felder, fehlende Pflichtfelder, falsche Typen und doppelte JSON-Schlüssel werden abgewiesen. Evidence-ID, Abschnitt, Paragraph, Rechtsstand, Archivabrufzeit, Fristen, Bedingungen, Ausnahmen, Geltungsbereich, Modalität und Vollständigkeit liegen in der Bindung.
+
+`WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. Ein isoliertes synthetisches Gesamtpaket mit 5 Originalen, 16 Regeln, 45 Teilbelegen und 109 Zuordnungen weist denselben Prüfpfad nach. Seine Prüfsumme ist `c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319`. Das ist kein Original-Pin. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`.
+
+Der lokale Nachweis vergleicht den ausgecheckten Git-Head und die Prüferdateien mit `checker-file-pins.json`. `exactHead` darin ist null, bis der Technical Lead ihn festlegt. Exit 0 nur beim vollständigen Work-Nachweis. Exit 2 bei Abweichungen. Exit 3 bei `NOT_RUN`. Python prüft den vollständigen Vertrag unabhängig.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die bisherigen Negativfälle, die zehn Feldmanipulationen, der synthetische Work-Positivfall und die Exit-Codes sind enthalten.
+
+`binding-check.mjs` 36'420 Bytes, SHA-256 `01bb89a982ce90c55bb46920c036a54f4f6d316f2465cf41b1302b680156bc55`. `verify-binding-candidate.mjs` 6'902 Bytes, SHA-256 `83efe9aa80c87a4aa6d34f6d5fa76133ecfbd4e8dc6112d9a854b156420a3574`. `verify-binding-candidate.py` 12'770 Bytes, SHA-256 `7381a01218682e91d3ec7716e397ae639fc26432e3894ea6fb84bbb133fc8c8f`. `install.sql` 187'215 Bytes, SHA-256 `d92e3f28750a45261f915fc82cdf0b5d7ed0663b59b342bcb1789c676628b6dd`, endet mit `ROLLBACK`. `install-commit.sql` 187'252 Bytes, SHA-256 `caeef81758b2ccce6427bc72960062f0a5d7d2fdd099a045a81ccb76f201104c`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`. BG1, Serveridentität, Speicherreserve, Backup und Zusatzkosten bleiben offen.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Die echten 45 Teilbelege, 16 Regeln, 109 Zuordnungen und `WORK_CANDIDATE_PACKAGE_SHA256` setzt der Technical Lead anhand des Work-Berichts.
+
 ## 04.12.2026 — Hauptplan 109, TL-Pflichtkorrekturen Binding-Checker
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.

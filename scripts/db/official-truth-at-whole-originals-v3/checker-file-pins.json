@@ -1,0 +1,8 @@
+{
+  "exactHead": null,
+  "files": {
+    "binding-check.mjs": "01bb89a982ce90c55bb46920c036a54f4f6d316f2465cf41b1302b680156bc55",
+    "verify-binding-candidate.mjs": "83efe9aa80c87a4aa6d34f6d5fa76133ecfbd4e8dc6112d9a854b156420a3574",
+    "verify-binding-candidate.py": "7381a01218682e91d3ec7716e397ae639fc26432e3894ea6fb84bbb133fc8c8f"
+  }
+}
