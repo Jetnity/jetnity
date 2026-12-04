@@ -2,7 +2,7 @@
 
 ## 04.12.2026 — PR D #1337 nach dem Work-Nachtest auf b6a52a11
 
-Work-FAIL auf `b6a52a11` wegen der um 1,59 px abgeschnittenen Suchfeldunterkante. Der Draft korrigiert das aktive Suchfeld und einen lokal reproduzierten ResizeObserver-Fehler der mobilen Workspace-Navigation. Die neun beiläufigen Zugriffsmeldungen sind OPEN. Der einfache Tabpfad im getesteten Mac-WebKit bleibt BLOCKED. Der nächste Work-Auftrag ist auf diese Befunde begrenzt. [Befunde, Nachweisgrenzen und Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#dritter-work-nachtest). Release 2 HOLD.
+Work-FAIL auf `b6a52a11` wegen der um 1,59 px abgeschnittenen Unterkante von «Pass 3: Land suchen» in der eingebetteten Einreise. Der Draft korrigiert die Sichtbarkeit dieses Felds und einen lokal reproduzierten ResizeObserver-Fehler der mobilen Workspace-Navigation. Die neun beiläufigen Zugriffsmeldungen sind OPEN. Der einfache Tabpfad im getesteten Mac-WebKit bleibt BLOCKED. Der nächste Work-Auftrag ist auf diese Befunde begrenzt. [Befunde, Nachweisgrenzen und Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#dritter-work-nachtest). Release 2 HOLD.
 
 ## 04.12.2026 — Zweiter Work-Nachtest #1337 und Korrektur
 

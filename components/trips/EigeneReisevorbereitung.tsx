@@ -43,34 +43,21 @@ const SEKUNDAER = `${KNOPF} wdp-secondary border border-line-200 text-brand-800`
 const CHIP =
   'wdp-control wdp-filter inline-flex min-h-[44px] items-center justify-center rounded-full border px-4 text-meta font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
-// Nach der Änderung der Trefferliste darf nur das weiterhin aktive Ziel
-// die Ansicht bewegen. Bei der Texteingabe genügt am Fensterrand meist
-// ein kleiner Versatz für den 3-px-Fokusrahmen samt 3 px Abstand.
-function aktivesZielImFensterHalten(ziel: HTMLElement, rahmenAbstand = 0) {
+// Erst den neuen Listenstand zeichnen lassen. Nur das weiterhin aktive Ziel
+// darf die Ansicht bewegen, auch wenn WebKit beim Klick keinen Button fokussiert.
+function sichtbarFokussieren(ziel: HTMLElement | null) {
+  if (!ziel) return
   const bereich = ziel.closest('[data-personal-preparation-root]')
+  ziel.focus({ preventScroll: true })
   requestAnimationFrame(() => {
     if (document.activeElement !== ziel || !bereich?.contains(ziel) || !ziel.isConnected || !ziel.getClientRects().length) return
-    let box = ziel.getBoundingClientRect()
-    if (rahmenAbstand > 0 && box.height + 2 * rahmenAbstand <= window.innerHeight) {
-      const oben = Math.min(0, Math.floor(box.top - rahmenAbstand))
-      const unten = Math.max(0, Math.ceil(box.bottom + rahmenAbstand - window.innerHeight))
-      if (oben || unten) {
-        window.scrollBy({ top: oben || unten, behavior: 'instant' })
-        box = ziel.getBoundingClientRect()
-      }
-    }
+    const box = ziel.getBoundingClientRect()
     const x = box.left + box.width / 2
     const frei = box.top >= 0 && box.bottom <= window.innerHeight &&
       ziel.contains(document.elementFromPoint(x, box.top + 3)) &&
       ziel.contains(document.elementFromPoint(x, box.bottom - 3))
     if (!frei) ziel.scrollIntoView({ block: box.height >= window.innerHeight ? 'start' : 'center', inline: 'nearest', behavior: 'instant' })
   })
-}
-
-function sichtbarFokussieren(ziel: HTMLElement | null) {
-  if (!ziel) return
-  ziel.focus({ preventScroll: true })
-  aktivesZielImFensterHalten(ziel)
 }
 
 export default function EigeneReisevorbereitung({
@@ -226,14 +213,8 @@ export default function EigeneReisevorbereitung({
             {PERSONAL_SUCHE_LABEL}
             <input
               value={suche}
-              onChange={(event) => {
-                setSuche(event.currentTarget.value)
-                aktivesZielImFensterHalten(event.currentTarget, 6)
-              }}
-              onFocus={(event) => {
-                steuerung?.interaktion()
-                aktivesZielImFensterHalten(event.currentTarget, 6)
-              }}
+              onChange={(event) => setSuche(event.target.value)}
+              onFocus={() => steuerung?.interaktion()}
               className={FELD}
               data-personal-preparation-search=""
             />

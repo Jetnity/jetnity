@@ -150,7 +150,7 @@ after(async () => {
   if (server) await new Promise<void>(resolve => server.close(() => resolve()))
 })
 
-async function oeffnen(motor: typeof MOTOREN[number], breite: number, thema: string, modus = 'vorbereitung') {
+async function oeffnen(motor: typeof MOTOREN[number], breite: number, thema: string, modus = 'vorbereitung', trip = reise()) {
   const context = await browser[motor]!.newContext({ viewport: { width: breite, height: 900 }, hasTouch: breite < 701, locale: 'de-CH' })
   const fehler: string[] = [], fremd: string[] = [], api: string[] = []
   await context.route('**/*', route => {
@@ -162,7 +162,7 @@ async function oeffnen(motor: typeof MOTOREN[number], breite: number, thema: str
   await context.addInitScript(({ trip, thema }) => {
     localStorage.setItem('jetnity:workspace-theme:v1', thema)
     if (!localStorage.getItem('jetnity:reise:v3')) localStorage.setItem('jetnity:reise:v3', JSON.stringify(trip))
-  }, { trip: reise(), thema })
+  }, { trip, thema })
   const page = await context.newPage()
   page.setDefaultTimeout(8_000)
   page.on('pageerror', e => fehler.push(e.message))
@@ -418,7 +418,7 @@ for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
 
       // Derselbe Nachlauf wie in Work. Vor der Messung keine Aktion ausführen,
       // die das Ziel ins Fenster scrollt oder ihm nachträglich den Fokus gibt.
-      async function bleibtBedienbar(ziel: Locator, abstand = 0) {
+      async function bleibtBedienbar(ziel: Locator) {
         const stand = await ziel.evaluate(async el => {
           await new Promise(resolve => setTimeout(resolve, 1_000))
           const r = el.getBoundingClientRect(), x = r.left + r.width / 2
@@ -428,29 +428,18 @@ for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
             unten: el.contains(document.elementFromPoint(x, r.bottom - 3)),
           }
         })
-        assert.ok(stand.aktiv && stand.top >= abstand && stand.bottom + abstand <= stand.hoehe && stand.oben && stand.unten,
+        assert.ok(stand.aktiv && stand.top >= 0 && stand.bottom <= stand.hoehe && stand.oben && stand.unten,
           `Nach dem Bedienschritt muss das Ziel aktiv und unverdeckt sein: ${JSON.stringify(stand)}`)
       }
 
       await doppelteSchrift(page, 'html')
       await entfernen.click()
-      // Ausgangslage: der untere Feldrand liegt knapp unter dem Fenster. Ein
-      // echter Klick auf den sichtbaren Teil, ohne automatisches Locator-Scrollen.
-      const punkt = await suche.evaluate(el => {
-        const box = el.getBoundingClientRect()
-        window.scrollBy({ top: box.bottom - innerHeight - 1.6, behavior: 'instant' })
-        const r = el.getBoundingClientRect()
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2, abgeschnitten: r.bottom - innerHeight }
-      })
-      assert.ok(punkt.abgeschnitten > 0 && punkt.abgeschnitten < 3, JSON.stringify(punkt))
-      await page.mouse.click(punkt.x, punkt.y)
-      await page.keyboard.type('ZZZKEINTREFFER')
+      await suche.click()
+      await suche.fill('ZZZKEINTREFFER')
       await zeile.waitFor({ state: 'detached' })
-      await bleibtBedienbar(suche, 6)
-      await page.keyboard.press('ControlOrMeta+a')
-      await page.keyboard.press('Backspace')
+      await suche.fill('')
       await abbrechen.waitFor()
-      await bleibtBedienbar(suche, 6)
+      await bleibtBedienbar(suche)
       for (const wert of ['Erledigt', 'Alle']) {
         const knopf = filter.getByRole('button', { name: wert, exact: true })
         await knopf.click()
@@ -515,6 +504,45 @@ for (const motor of MOTOREN) {
         }
       } finally { await context.close() }
     }
+  })
+}
+
+for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
+  test(`D eingebettete Einreise: Tab zu Pass 3 am unteren Fensterrand ${motor}/${thema}`, { timeout: 60_000 }, async () => {
+    const trip = reise()
+    trip.stages[0]!.countryCode = 'AT'
+    trip.stages[2]!.countryCode = 'AT'
+    const { page, context } = await oeffnen(motor, 1280, thema, 'einreise', trip)
+    try {
+      const dritterPass = page.getByRole('searchbox', { name: 'Pass 3: Land suchen' })
+      const zielland = page.getByRole('combobox', { name: 'Zielland', exact: true })
+      await zielland.click()
+      await page.keyboard.press('Escape')
+      // Derselbe native Weg wie bei Work. Je nach Tastaturprofil sind auch
+      // Zielchips und Entfernen-Schalter Teil der normalen Tab-Reihenfolge.
+      const weg: string[] = []
+      for (let schritt = 0; schritt < 12; schritt++) {
+        await page.keyboard.press('Tab')
+        const name = await page.evaluate(async () => {
+          await new Promise(resolve => setTimeout(resolve, 1_000))
+          return document.activeElement?.id || document.activeElement?.textContent?.trim() || ''
+        })
+        weg.push(name)
+        if (await dritterPass.evaluate(el => document.activeElement === el)) break
+      }
+      const stand = await dritterPass.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2
+        const stil = getComputedStyle(el)
+        return {
+          aktiv: document.activeElement === el, oben: r.top, unten: r.bottom, hoehe: innerHeight,
+          rand: parseFloat(stil.outlineWidth) + parseFloat(stil.outlineOffset),
+          kanteOben: el.contains(document.elementFromPoint(x, r.top + 1)),
+          kanteUnten: el.contains(document.elementFromPoint(x, r.bottom - 1)),
+        }
+      })
+      assert.ok(stand.aktiv && stand.rand > 0 && stand.oben >= stand.rand && stand.unten + stand.rand <= stand.hoehe &&
+        stand.kanteOben && stand.kanteUnten, JSON.stringify({ weg, stand }))
+    } finally { await context.close() }
   })
 }
 

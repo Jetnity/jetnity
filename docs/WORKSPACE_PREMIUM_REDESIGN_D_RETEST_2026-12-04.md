@@ -2,57 +2,92 @@
 
 ## Dritter Work-Nachtest
 
-Work meldet für `b6a52a1108a36c2171472c9115aa2fbc25d91cae` **FAIL**.
-Das aktive Suchfeld war in der Preview unten um 1,59 px abgeschnitten. Auf
-Live war es vollständig sichtbar. Filter, Rückkehrfokus, Länderwerte, native
-Randbedienung und Bereinigung bestanden. Diese Urteile gehören zu diesem Head.
+Work-FAIL auf `b6a52a1108a36c2171472c9115aa2fbc25d91cae`. Der Protokollnachtrag
+vom 04.12.2026 benennt das Feld **«Pass 3: Land suchen» in der eingebetteten
+Einreise**. Bei 1280 × 900 px, 100 % Schrift, Hell, Mac-WebKit 26.0, stand die
+Unterkante nach dem fünften einfachen Tab in der Preview bei 901,59375 px
+(Höhe 56 px), auf Live bei 897,59375 px (Höhe 44 px). Gemessen wurde die
+Feldbox relativ zum Viewport. Der äussere Fokusrahmen war in der Preview im
+Bild angeschnitten. Ein Beschneiden durch einen Elterncontainer wurde nicht
+gemessen. Filter/Rückkehrfokus, Länderwerte, native Randbedienung und Cleanup
+haben auf b6 bestanden. Der zwischenzeitlich untersuchte Suchfilter in
+«Eigene Vorbereitung» ist ein anderes Feld. Er entspricht wieder dem Stand b6.
 
-Die Suche prüft nach Fokus oder Eingabe ihre Position, solange dasselbe Feld
-aktiv ist. Am Fensterrand scrollt sie um die fehlenden ganzen Pixel für Feld
-und Fokusrahmen. Der Regressionstest klickt bei einer gezielt knapp verdeckten
-Unterkante in das Feld, tippt bis zu einer leeren Liste und leert die Suche
-über die Tastatur. Bei 375 × 900 px und verdoppelter Schrift stand die
-Unterkante vorher in Linux-WebKit 1,61 px und in Chromium 1,70 px unterhalb
-des Fensters. Mit der Änderung blieb in beiden Themes auch der 6-px-Platz für
-den Fokusrahmen sichtbar.
+Die eingebettete Einreise prüft nach natürlichem Fokuswechsel einmal die
+Feldbox und den äusseren Fokusrahmen des weiterhin aktiven Ländersuchfelds.
+Nur fehlende ganze Pixel werden gescrollt. Im lokalen Linux-WebKit erreichte
+ein echter Tabweg bei 1280 × 900 das dritte Passfeld einschliesslich der
+zusätzlichen Zwischenstopps auf Chips und Entfernen-Buttons. Vor der Korrektur
+lag die Unterkante bei 900,59375 px. Ein CSS-Scrollabstand allein genügte in
+dieser Gegenprobe nicht. Die öffentliche Einreiseseite liegt ausserhalb des
+betroffenen Workspace-Abschnitts.
 
-Auf der lokalen Workspace-Seite liess sich ein ResizeObserver-Fehler isolieren.
-Die mobile Reise-Navigation aktualisierte während der Benachrichtigung den
-reservierten Platz am beobachteten Dokument. Ihre Messung erfolgt jetzt im
-folgenden Animationsframe. Beim Wechsel von normaler auf doppelte Schrift und
-zurück sanken die nativen Fenster-Fehlermeldungen von drei auf null pro Browser
-(Chromium und WebKit). Leistenhöhe und Scroll-Padding in allen drei Zuständen
-blieben im lokalen Vergleich gleich. Die konkrete Zuordnung der Mac-Meldung
-ist offen. Die Anwendung unterdrückt keine Fehlermeldungen.
+**ResizeObserver.** Work protokollierte 14 native Fehlerereignisse, je sieben
+auf Live und Preview. Acht fielen in die Schriftumstellung bei 375 px in
+Chromium/WebKit und Hell/Dunkel. Sechs fielen in WebKit Dunkel auf den Aufbau
+bzw. die erneute Schriftumstellung beim Wechsel von «Eigene Vorbereitung»
+zu «Organisieren». Zehn zusätzliche WebKit-`pageerror`-Zeilen begleiten
+native Ereignisse. In den anschliessenden Filteraktionsfenstern wurden keine
+weiteren Ereignisse erfasst. Bei R9, R10, R12 und R13 ist nur der Vorbereitungsschritt bekannt.
 
-Der Work-Kurzbericht nennt neun beiläufige Zugriffsmeldungen. Die vorgegebenen
-Übergänge ergaben NOT_REPRODUCED. Aktuelle Einzelereignisse fehlen in den
-übermittelten Belegen. Eine Request-Ursache oder ein Transportfehler ist
-damit nicht zugeordnet. Die vier bzw. fünf Ereignisse älterer Heads sind
-getrennt dokumentiert. Der einfache Mac-WebKit-Tabpfad bleibt BLOCKED im
-geprüften Profil. Für einen verlangten Pflichtnachweis auf D braucht es
-einen vollständigen Tastaturweg auf geeignetem Setup oder eine ausdrückliche
-PO-Entscheidung für den betreffenden Head.
+Im lokalen Workspace liess sich eine Ursache isolieren. Beim Skalieren der
+Schrift änderte die mobile Navigation synchron den für sie reservierten
+Platz und damit die Höhe des beobachteten Dokuments. Die Messung wird jetzt
+für den nächsten Animationsframe gebündelt. In der lokalen Gegenprobe
+(Normal → Gross → Normal) fielen die Fensterfehler in Chromium und WebKit
+von je drei auf null. Leistenhöhe und Scroll-Padding waren vor und nach
+der Korrektur in allen drei Zuständen gleich. Die Zuordnung jedes einzelnen
+historischen Mac-Ereignisses bleibt offen.
+Auch beim dunklen 375-px-Wechsel zu Organisieren entstanden lokal Fehler in
+der Schriftumstellung, ohne Dokumentwechsel einmal und mit erneutem Skalieren
+im Folgedokument zweimal. Nach der Korrektur blieben beide Varianten ohne
+ResizeObserver-Ereignis.
+
+**Zugriffsmeldungen.** Alle neun traten in Mac-WebKit auf. Z1 auf Preview
+betraf die synthetische Gastreise beim Wiederöffnen. Z2–Z5 (Preview) und
+Z6–Z9 (Live) betrafen je `/privacy`, `/terms`, `/impressum` und `/login`
+beim Wechsel von der öffentlichen Einreiseseite zur Gastreise. Es gibt drei
+separate erfolgreiche Dokument-GETs (R001679, R002218, R003580, je HTTP 200,
+`requestfinished`). Für die neun Fehlermeldungen sind Request-ID, Methode,
+HTTP-Status und Redirect nicht eindeutig zugeordnet. **Ursache OPEN**.
+Die vorher vereinbarten Übergänge ergaben **NOT_REPRODUCED**. Ein zusätzlicher
+App-Transportfehler ist durch diese Belege nicht nachgewiesen.
+
+**Einfacher Tab.** Im selben Mac-WebKit-Prozess übersprang bereits das
+native Kontrollformular Button und Link. Chromium erreichte beide.
+Die technische Ursache einer bestimmten Systemeinstellung ist offen. Der
+vollständige einfache Tastaturweg bleibt in diesem Prüfprofil **BLOCKED**.
+Für den regulären D-Merge braucht es den geforderten Funktionsnachweis in
+einer geeigneten Umgebung oder eine explizite PO-Ausnahme für den geprüften
+Head. Die C-Ausnahme gilt ausschliesslich für C.
 
 **Begrenzter Nachtest nach grüner Pflicht-CI und unabhängigem TL-PASS**
 
-1. Draft-Head und Git-SHA der bestehenden READY-Preview abgleichen. Die
-   Live-Vergleichsbasis erfassen. Mit derselben lokalen Gastfixture nur den
-   Suchfeldschritt bei 375 px / 200 % in Hell und Dunkel vergleichen.
-   Nach Eingabe ohne Treffer und nach Leeren je 1 s abwarten. Ohne weiteren
-   Fokus- oder Scrollaufruf aktive Box, Fensterkante, Randtreffer und Bild
-   festhalten. Den ursprünglichen Work-Bedienschritt wiederholen.
-2. Im selben Fenster von normaler auf doppelte Schrift und zurück wechseln.
-   Native `window.error` und Browserfehler pro Schritt mit je 1 s Nachlauf
-   erfassen. Sichtbarkeit der unteren Navigation und des aktiven Ziels belegen.
-3. Die neun Einzelereignisse aus dem b6-Bericht offline zuordnen, soweit
-   vorhanden. Nur die tatsächlich betroffenen Übergänge kurz gegenprüfen.
-   Dokument, Aktion, Zeitpunkt, bereinigter Zielpfad, Request-ID, Ergebnis
-   und sichtbares Ziel zusammenführen. Fehlende Zuordnung als OPEN ausweisen.
-4. Einfaches Tab mit identischer nativer Gegenprobe beurteilen. Eine bereits
-   voll tastaturfähige Umgebung kann den App-Pfad separat belegen.
-   Nach dem Test nur die eigene Gastfixture entfernen, Schlüssel null lesen
-   und Kontexte schliessen. Keine neue Dev-Identität oder Kontoreise.
+1. Offenen Draft, Head und Git-SHA der bestehenden READY-Preview abgleichen.
+   Live-Basis erfassen. Dieselbe eigene lokale Gastfixture mit drei Pässen
+   und den Zielchips Österreich/Thailand in der eingebetteten Einreise öffnen.
+   Mac-WebKit, 1280 × 900, normale Schrift, zuerst Hell, danach Dunkel.
+   Zielland mit dem Zeiger öffnen, Escape, fünf einfache Tabs mit je 1 s
+   Nachlauf. Die erreichten Felder bezeichnen. Bei «Pass 3: Land suchen»
+   Feldbox, Viewport, Scrollposition und sichtbaren Fokusrahmen mit Bild
+   belegen. Vor der Messung keine Scroll- oder Fokushilfe. Live mit demselben
+   Weg vergleichen. In Chromium den tatsächlichen Tabweg protokollieren.
+2. Bei 375 px Schrift und numerische Zeilenhöhen auf 200 % setzen und
+   zurückstellen. Chromium und WebKit, Hell/Dunkel. Im dunklen WebKit
+   «Eigene Vorbereitung» → «Organisieren» jeweils ohne und mit anschliessender
+   Dokumentnavigation prüfen. Je 1 s Nachlauf, `window.error` und
+   `pageerror` getrennt erfassen, Dubletten kennzeichnen und die Geometrie
+   der unteren Navigation kontrollieren.
+3. Beim Wiederöffnen der Gastreise und beim Wechsel von öffentlicher
+   `/einreise` zur Gastreise nur die betroffenen Übergänge einmal in WebKit
+   Live/Preview vergleichen. Aktion, Dokument, Zeit, bereinigten Pfad,
+   Request-ID und tatsächliches Navigationsergebnis erfassen. Umgebung
+   und Nachweisgrenze je Meldung angeben.
+4. Bei übersprungenen Buttons eine native Gegenprobe im selben Prozess.
+   Ein bereits voll tastaturfähiges Setup kann den vollständigen App-Pfad
+   separat belegen. Nur die eigene Gastfixture entfernen und vor dem
+   Schliessen je Kontext den Null-Readback bestätigen. Keine neue
+   Dev-Identität oder Kontoreise. Release 2 HOLD.
 
 ## Zweiter Work-Nachtest und anschliessende Korrektur
 
