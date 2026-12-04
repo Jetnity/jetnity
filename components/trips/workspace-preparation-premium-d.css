@@ -227,6 +227,15 @@
   line-height: 1.5;
 }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-traveller-form input[type="date"]::-webkit-date-and-time-value { min-width: 0; text-align: start; }
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-traveller-form select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2.75rem;
+  background-image: linear-gradient(to top right, transparent calc(50% - 0.8px), currentColor calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px)), linear-gradient(to bottom right, transparent calc(50% - 0.8px), currentColor calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+  background-position: calc(100% - 21px) 50%, calc(100% - 14px) 50%;
+  background-size: 7px 7px, 7px 7px;
+  background-repeat: no-repeat;
+}
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-control {
   min-width: 44px;
   min-height: 44px;
@@ -276,7 +285,7 @@
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-create > p { font-size: .875rem; line-height: 1.6; }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-actions { min-width: 0; gap: .5rem; }
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-label { min-width: 0; gap: .5rem; }
-.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] :is(.wdp-control, .wdp-field, .wdp-nav-link, .wdp-heading, .wdp-editor-toggle, .wdp-personal-row, .wdp-traveller-name):focus-visible,
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] :is(.wdp-control, .wdp-field, .wdp-nav-link, .wdp-heading, .wdp-editor-toggle, .wdp-personal, .wdp-personal-row, .wdp-traveller-name):focus-visible,
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-traveller-form :is(input, select):focus-visible {
   outline: 3px solid var(--wn-fokus);
   outline-offset: 3px;

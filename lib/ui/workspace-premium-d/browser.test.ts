@@ -7,12 +7,13 @@ import { after, before, test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { chromium, webkit, type Browser, type Page } from 'playwright'
+import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright'
+import { build } from 'esbuild'
 
 import EinreiseLaenderpruefer from '@/components/readiness/EinreiseLaenderpruefer'
 import EinreiseKundenanzeige from '@/components/readiness/EinreiseKundenanzeige'
 import { einreiseKundenanzeige } from '@/lib/readiness/einreise-kundenanzeige'
-import { preparationEpoch } from '@/lib/readiness/personal-preparation-workflow'
+import { preparationEpoch, type ReadinessAktualisierung } from '@/lib/readiness/personal-preparation-workflow'
 import { n12Punkt } from '@/lib/trips/n12-chronology-1/fixture'
 import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
@@ -31,6 +32,17 @@ const D_CSS = D_DATEIEN.map(path => readFileSync(path, 'utf8'))
 const ZEIT = '2026-12-03T09:00:00.000Z'
 const FONT = readFileSync('node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf').toString('base64')
 const FONT_CSS = '*{font-family:DReferenz,sans-serif!important}'
+
+type FokusProbeFenster = Window & {
+  __PERSONAL__: {
+    entfernen: string[]
+    lesen: number
+    schreibenFreigeben: (wert: string | null) => void
+    lesenFreigeben: (wert: ReadinessAktualisierung) => void
+    kanonischSetzen: (reise: Trip | undefined) => void
+    reiseSetzen: (reise: Trip) => void
+  }
+}
 
 function person(nummer: number, laender: string[]): TripTraveller {
   const clientRef = `traveller:${nummer}`
@@ -88,10 +100,22 @@ async function cssLesen() {
 let server: Server
 let origin: string
 let grundCss: string
+let fokusCss: string
+let fokusJs: string
 const browser: Partial<Record<'chromium' | 'webkit', Browser>> = {}
 
 before(async () => {
-  const [css, js, quelle] = await Promise.all([cssLesen(), bundeln(false), projektCss()])
+  const [css, js, quelle, fokusProbe] = await Promise.all([
+    cssLesen(), bundeln(false), projektCss(),
+    build({
+      entryPoints: ['scripts/trip-personal-preparation-workflow-completion-1/flaeche.tsx'],
+      bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic',
+      alias: { '@': process.cwd() }, define: { 'process.env.NODE_ENV': '"production"' },
+      banner: { js: 'var __name=(target)=>target;globalThis.process=globalThis.process||{env:{NODE_ENV:"production"}};' },
+    }),
+  ])
+  fokusCss = css
+  fokusJs = fokusProbe.outputFiles[0]!.text
   grundCss = D_CSS.reduce((text, d) => text.replace(d, ''), quelle)
   const fontBytes = [...Buffer.from(FONT, 'base64')]
   const html = dokument(css + '\n*{font-family:DReferenz,sans-serif!important}', `var __name=(target)=>target;void(async()=>{const face=new FontFace('DReferenz',new Uint8Array(${JSON.stringify(fontBytes)}),{weight:'100 900',sizeAdjust:'107%'});await face.load();document.fonts.add(face);${js}})();`)
@@ -154,6 +178,27 @@ async function bereich(page: Page, id: string) {
   if (!await section.evaluate(el => (el as HTMLDetailsElement).open)) await section.locator(':scope > summary').click()
   await section.locator(':scope > div').waitFor()
   return section
+}
+
+async function fokusImSichtbereich(ziel: Locator) {
+  // Nativen Fokus-Scroll auslaufen lassen, bevor die nächste Pointeraktion
+  // beginnt. Keine Scroll-/Fokusmanipulation und keine versteckte Wiederholung.
+  const sichtbar = await ziel.evaluate(el => new Promise<boolean>(resolve => {
+    const ende = performance.now() + 2_000
+    let vorher = '', stabil = 0
+    const pruefen = () => {
+      const r = el.getBoundingClientRect()
+      const stand = `${r.top}:${r.bottom}:${scrollY}`
+      stabil = stand === vorher ? stabil + 1 : 0
+      vorher = stand
+      if (document.activeElement !== el || !el.isConnected) return resolve(false)
+      if (stabil >= 3 && r.top >= 0 && r.bottom <= innerHeight) return resolve(true)
+      if (performance.now() >= ende) return resolve(false)
+      requestAnimationFrame(pruefen)
+    }
+    requestAnimationFrame(pruefen)
+  }))
+  assert.equal(sichtbar, true, 'natürlich gesetzter Fokus ist nach dem Scrollen vollständig sichtbar')
 }
 
 async function doppelteSchrift(page: Page) {
@@ -271,8 +316,8 @@ test('D eigener Punkt: echte Gast-UI speichert Titel/Status, Reload und Löschen
 test('D-CSS bleibt ausserhalb des Reise-Markers wirkungslos; öffentliche Einreise als Pixelkontrolle', { timeout: 60_000 }, async () => {
   const pruefer = renderToStaticMarkup(createElement(EinreiseLaenderpruefer))
   const ergebnis = amtlicheProbe()
-  for (const thema of ['light', 'dark']) {
-    const page = await browser.chromium!.newPage({ viewport: { width: 375, height: 900 } })
+  for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
+    const page = await browser[motor]!.newPage({ viewport: { width: 375, height: 900 } })
     page.setDefaultTimeout(8_000)
     try {
       // Absichtlich auch workspace-shell: die öffentliche AT-Präsentation nutzt
@@ -290,15 +335,141 @@ test('D-CSS bleibt ausserhalb des Reise-Markers wirkungslos; öffentliche Einrei
       const nachher = await page.screenshot(bildOptionen)
       if (process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR) {
         mkdirSync(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, { recursive: true })
-        writeFileSync(join(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, `public-${thema}-vorher.png`), vorher)
-        writeFileSync(join(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, `public-${thema}-nachher.png`), nachher)
+        writeFileSync(join(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, `public-${motor}-${thema}-vorher.png`), vorher)
+        writeFileSync(join(process.env.WORKSPACE_PREMIUM_D_EVIDENCE_DIR, `public-${motor}-${thema}-nachher.png`), nachher)
       }
-      assert.ok(nachher.equals(vorher), `öffentliche Kontrolle ${thema}: D verändert keine Pixel`)
+      assert.ok(nachher.equals(vorher), `öffentliche Kontrolle ${motor}/${thema}: D verändert keine Pixel`)
     } finally { await page.close() }
   }
 })
 
+for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
+  test(`D eigene Punkte: Abbrechen und Entfernen behalten einen sinnvollen Fokus ${motor}/${thema}`, { timeout: 60_000 }, async () => {
+    const { page, context, fehler } = await oeffnen(motor, 375, thema)
+    try {
+      await bereich(page, 'eigene-vorbereitung')
+      const zeile = (id: string) => page.locator(`li[data-readiness-status][data-personal-client-ref="${id}"]`)
+      const mitte = zeile('d-punkt-1')
+      await mitte.getByRole('button', { name: 'Entfernen', exact: true }).click()
+      const abbrechen = mitte.getByRole('button', { name: 'Abbrechen', exact: true })
+      assert.equal(await abbrechen.evaluate(el => document.activeElement === el), true, 'Bestätigung beginnt bei der sicheren Abbruchaktion')
+      await fokusImSichtbereich(abbrechen)
+      await abbrechen.click()
+      assert.equal(await mitte.getByRole('button', { name: 'Entfernen', exact: true }).evaluate(el => document.activeElement === el), true, 'Pointer-Abbruch kehrt zum Auslöser zurück')
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Enter')
+      assert.equal(await mitte.getByRole('button', { name: 'Entfernen', exact: true }).evaluate(el => document.activeElement === el), true, 'Tastatur-Abbruch kehrt zum Auslöser zurück')
+
+      for (const [id, nachbar] of [['d-punkt-1', 'd-punkt-2'], ['d-punkt-3', 'd-punkt-2'], ['d-punkt-0', 'd-punkt-2'], ['d-punkt-2', null]] as const) {
+        const bestand = zeile(id)
+        await bestand.getByRole('button', { name: 'Entfernen', exact: true }).click()
+        await fokusImSichtbereich(bestand.getByRole('button', { name: 'Abbrechen', exact: true }))
+        await bestand.getByRole('button', { name: 'Endgültig entfernen', exact: true }).click()
+        await bestand.waitFor({ state: 'detached' })
+        const ziel = nachbar
+          ? zeile(nachbar).getByRole('button', { name: 'Titel bearbeiten', exact: true })
+          : page.locator('[data-personal-preparation-create] input')
+        assert.equal(await ziel.evaluate(el => document.activeElement === el), true, `${id}: nächster, vorheriger oder neuer Punkt statt BODY`)
+        await fokusImSichtbereich(ziel)
+      }
+      assert.deepEqual(fehler, [])
+    } finally { await context.close() }
+  })
+}
+
 for (const motor of MOTOREN) {
+  test(`D Länderauswahl: native Bedienung am Feldrand, 44 px und 200 % ${motor}`, { timeout: 90_000 }, async () => {
+    for (const thema of ['light', 'dark']) for (const breite of [320, 1280]) {
+      const { page, context, fehler, api } = await oeffnen(motor, breite, thema)
+      try {
+        for (const modus of ['vorbereitung', 'einreise']) {
+          if (modus === 'vorbereitung') {
+            await bereich(page, 'reisende-dokumente')
+            await page.locator('[data-preparation-traveller="traveller:1"] summary').click()
+          } else {
+            await page.goto(`${origin}${TRIP_URL}?ansicht=einreise`)
+            await page.getByRole('heading', { name: 'Einreise und Visum prüfen', exact: true }).waitFor()
+          }
+          if (breite === 320) await doppelteSchrift(page)
+          const felder = modus === 'vorbereitung'
+            ? page.locator('[data-preparation-traveller="traveller:1"] select[aria-labelledby]')
+            : page.locator('.wde-form select[aria-labelledby]')
+          for (let i = 0; i < await felder.count(); i++) {
+            const feld = felder.nth(i)
+            const groesse = await feld.boundingBox()
+            assert.ok(groesse && groesse.width >= 44 && groesse.height >= 44, `${modus}: tatsächliches Länderziel mindestens 44 × 44 px`)
+          }
+          const feld = felder.first()
+          for (const unten of [false, true]) {
+            const vorher = await feld.inputValue()
+            await feld.scrollIntoViewIfNeeded()
+            const groesse = await feld.boundingBox()
+            assert.ok(groesse)
+            await feld.click({ position: { x: groesse.width / 2, y: unten ? groesse.height - 3 : 3 } })
+            await page.keyboard.press('ArrowDown')
+            await page.keyboard.press('Enter')
+            assert.notEqual(await feld.inputValue(), vorher, 'Randklick und native Tastaturauswahl ändern den tatsächlichen Wert')
+            assert.equal(await feld.evaluate(el => document.activeElement === el), true, 'Fokus bleibt am nativen Select')
+          }
+        }
+        assert.equal(api.some(path => path.includes('/readiness/')), false, 'Länderwahl löst keine Prüfung aus')
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    }
+  })
+}
+
+for (const motor of MOTOREN) {
+  test(`D eigener Punkt: verspäteter Erfolg und Fehler lassen den inzwischen gewählten Fokus stehen ${motor}`, { timeout: 90_000 }, async () => {
+    for (const thema of ['light', 'dark']) for (const ergebnis of ['error', 'confirmed']) {
+      const page = await browser[motor]!.newPage({ viewport: { width: 375, height: 900 } })
+      const fehler: string[] = []
+      page.on('pageerror', e => fehler.push(e.message))
+      page.setDefaultTimeout(8_000)
+      await page.route('**/*', route => route.abort())
+      try {
+        // Vorhandene echte Komponente + Lifecycle; nur die ausdrücklich
+        // synthetische Auftragsantwort wird kontrolliert. Kein Dev-DB-Beleg.
+        const start = reise()
+        const html = dokument(fokusCss, `window.__START__=${JSON.stringify({ seam: 'account', reise: start, kanonisch: start })};${fokusJs}`)
+          .replace('<div id="root"></div>', `<div class="workspace-shell" data-workspace-theme="${thema}"><div class="workspace-content"><div data-workspace-premium-d="vorbereitung"><div class="wdp-root" data-preparation-premium><div id="root"></div></div></div></div></div>`)
+        await page.setContent(html)
+        await page.waitForFunction(() => (window as unknown as FokusProbeFenster).__PERSONAL__)
+        const zeile = page.locator('li[data-readiness-status][data-personal-client-ref="d-punkt-1"]')
+        await zeile.getByRole('button', { name: 'Entfernen', exact: true }).click()
+        await zeile.getByRole('button', { name: 'Endgültig entfernen', exact: true }).click()
+        await page.waitForFunction(() => (window as unknown as FokusProbeFenster).__PERSONAL__.entfernen.length === 1)
+        assert.equal(await zeile.getAttribute('data-personal-phase'), 'pending')
+        assert.equal(await page.locator('[data-personal-client-ref="d-punkt-2"]').getByRole('button', { name: 'Titel bearbeiten', exact: true }).evaluate(el => document.activeElement === el), true)
+        const anderesFeld = page.locator('[data-personal-preparation-create] input')
+        await anderesFeld.click()
+        await anderesFeld.fill('Synthetischer weiterer Entwurf')
+        if (ergebnis === 'error') {
+          await page.evaluate(() => (window as unknown as FokusProbeFenster).__PERSONAL__.schreibenFreigeben('Synthetischer Fehler beim Entfernen.'))
+          await page.locator('li[data-personal-client-ref="d-punkt-1"][data-personal-phase="error"]').waitFor()
+          assert.ok(await zeile.isVisible(), 'fehlgeschlagener Auftrag entfernt den Punkt nicht')
+          assert.match(await zeile.innerText(), /Synthetischer Fehler beim Entfernen/)
+          assert.equal(await page.evaluate(() => (window as unknown as FokusProbeFenster).__PERSONAL__.lesen), 0)
+        } else {
+          await page.evaluate(() => (window as unknown as FokusProbeFenster).__PERSONAL__.schreibenFreigeben(null))
+          await page.waitForFunction(() => (window as unknown as FokusProbeFenster).__PERSONAL__.lesen === 1)
+          await page.evaluate(trip => {
+            const probe = (window as unknown as FokusProbeFenster).__PERSONAL__
+            probe.lesenFreigeben({ art: 'props' })
+            probe.kanonischSetzen(trip)
+            probe.reiseSetzen(trip)
+          }, { ...start, readinessItems: start.readinessItems!.filter(item => item.clientRef !== 'd-punkt-1') })
+          await zeile.waitFor({ state: 'detached' })
+          await page.locator('[data-personal-client-ref="d-punkt-1"][data-personal-phase="confirmed"]').waitFor()
+        }
+        assert.equal(await anderesFeld.evaluate(el => document.activeElement === el), true, 'späte Antwort holt den Benutzerfokus nicht zurück')
+        assert.equal(await anderesFeld.inputValue(), 'Synthetischer weiterer Entwurf')
+        assert.equal(await page.evaluate(() => (window as unknown as FokusProbeFenster).__PERSONAL__.entfernen.length), 1, 'genau ein Entfernen-Auftrag')
+        assert.deepEqual(fehler, [])
+      } finally { await page.close() }
+    }
+  })
+
   test(`D synthetische gemischte Einreiseanzeige: strengere Angabe, Quellen, 320 px/200 % ${motor}`, { timeout: 60_000 }, async () => {
     for (const thema of ['light', 'dark']) {
       const { page, context, fehler } = await oeffnen(motor, 320, thema, 'einreise')

@@ -1,0 +1,261 @@
+# PR D #1337 — Work-FAIL korrigieren und begrenzt nachprüfen
+
+## Auftrag und unveränderte Grenzen
+
+PO beauftragt die Korrekturen ausschliesslich im bestehenden Draft-PR
+[#1337](https://github.com/Jetnity/jetnity/pull/1337), Branch
+`feat/workspace-premium-redesign-d`. Ausgangsstand der Work-Abnahme:
+`61461c658aba38575893d4b0da3b14dbdffd43ba`; Preview
+`dpl_SQ5qP5pcVtQwoDqm4FkS3AVXBDSp`, Live
+`dpl_45BwGcahorD8a7kWnjUk7A6gMbNn` auf
+`f62baeb2189c516c0a87686ec9d5f4f702270478`.
+
+Das historische Gesamtergebnis bleibt **Work-FAIL**. 20 Vergleichspaare,
+0 px gemessener Seitenüberlauf und begrenzter Dev-Servernachweis waren
+bestanden; zu kleine WebKit-Auswahlen, falscher Speicherhinweis und fehlender
+Rückkehrfokus waren FAIL. Mac-WebKit-Tabwege blieben BLOCKED, fünf
+Zugriffskontrollmeldungen und Teile der Zusatzabnahme/Cleanup-Evidence OPEN.
+Diese Ergebnisse werden nicht auf einen neuen Head übertragen.
+
+Nur Darstellung und die ausdrücklich beauftragte Bedienkorrektur;
+Hell/Dunkel, Qualitätsmassstab #1264/#1278, keine Verschlechterung gegenüber
+Live. Öffentliche `/einreise` bleibt unveränderte Kontrolle. Keine eigene
+Vercel-Konfiguration, API-/Auth-/DB-/RLS-/Provideränderung, Migration,
+Abhängigkeit oder Aktivierung. #1332 bleibt unberührt. Root ist einziger
+Writer; unabhängiger TL prüft ohne Implementierungsbeitrag.
+
+**Draft, kein Ready/Merge ohne separates PO-Go, kein manueller oder
+Production-Deploy. Release 2 HOLD. Keine Kosten, keine Überwachung.
+Die Ausnahme für PR C gilt nicht für D.**
+
+## Drei konkrete UI-Korrekturen
+
+1. `KontoArbeitsbereich` sagt im nicht verfügbaren CH–DE-Piloten nur noch:
+   **«Die CH–DE-Prüfung ist derzeit nicht verfügbar.»** Die falsche pauschale
+   Behauptung über nicht speicherbare Angaben entfällt. Verfügbarkeit der
+   Prüfung, reguläre Speicherhandler und die serverseitigen Verträge ändern
+   sich nicht. Der bestehende Vertragsfall prüft beide Verfügbarkeitszweige.
+2. Die nativen Selects im Reisendeneditor und eingebetteten Einreiseformular
+   erhalten im D-Scope `appearance: none` mit vorhandenem CSS-Pfeilmuster.
+   Damit kann die bestehende Mindesthöhe auch die tatsächliche Feldbox
+   bestimmen. Es bleiben echte Selects, Suchfilter, Optionen und Werte;
+   keine eigene Popup- oder Tastaturimplementierung. Öffentliche `/einreise`
+   erhält keinen D-Marker und damit auch diese Regeln nicht.
+3. Die Bestätigung eigener Punkte beginnt bei «Abbrechen». Abbruch führt
+   zum zugehörigen «Entfernen»-Auslöser zurück. Beim bestätigten Entfernen
+   wechselt der Fokus synchron vor Wegfall des Knopfes zum nächsten
+   sichtbaren Bestandspunkt, sonst zum vorherigen oder zur Eingabe eines
+   neuen Punktes. Falls diese Eingabe nicht vorhanden ist, bleibt der
+   fokussierbare eigene Bereich als Rückfallziel. Empfangsbelege werden
+   nicht als Bestand behandelt. Die unveränderte Lifecycle-Steuerung
+   bestätigt keine Löschung vorzeitig und holt bei späterer Antwort keinen
+   inzwischen anderweitig benutzten Fokus zurück.
+
+## Fünf Zugriffskontrollmeldungen — weiterhin OPEN
+
+Quelle ist der von PO übermittelte Work-Protokollnachtrag, ausschliesslich
+gespeicherte Belege vom 03.12.2026. E-/N-Nummern sind Arraypositionen, keine
+Zeitpunkte. `_rsc`-Werte wurden von Work entfernt.
+
+| Ereignis | Umgebung und Zustand | Zugeordnete Phase, jedoch keine eindeutige Request-Korrelation |
+| --- | --- | --- |
+| E63 | Live, WebKit 1280 Hell, synthetische Reise | Reisende/Dokumente, vor Schriftänderung; Dokument 200 und Fetch 200 im Abschnitt |
+| E64 | Preview, WebKit 1280 Hell, gleiche Reise | Reisende/Dokumente, vor Schriftänderung; Dokument 200 im Abschnitt |
+| E154 | Live, WebKit 1280 Hell, gleiche Reise | Offizielle Anforderungen, vor Schriftänderung; Dokument 200 im Abschnitt |
+| E155 | Preview, WebKit 1280 Hell, gleiche Reise | Offizielle Anforderungen, vor Schriftänderung; Dokument 200 im Abschnitt |
+| E197 | Preview, WebKit 375 Dunkel, `/login` | Direkter Wechsel Workspace → `/einreise`; ein Fetch `cancelled`, sechs Fetches 200 im Abschnitt, kein zugeordneter Login-Klick |
+
+Alle fünf Meldungen betreffen `_rsc`-URLs. Der lokal installierte Next-Code
+nutzt diesen Parameter für RSC-Abrufe einschliesslich verschiedener
+Prefetch-Strategien. Er ist keine einmalige Request-ID. Ein fehlender
+Prefetch-Header beweist ebenfalls keine Klicknavigation. Die Quellen sind
+`node_modules/next/dist/esm/client/components/router-reducer/fetch-server-response.js`,
+`set-cache-busting-search-param.js`, `segment-cache/cache.js` und
+`app-router-headers.js` der unverändert gebundenen Next-Version.
+
+App-Prüfung: Der Proxy schützt diese öffentlichen Zielpfade nicht mit einem
+neuen D-Redirect. Die synthetische Nicht-UUID-Reise nutzt den Gastweg.
+Vorhandene Next-Links zur Gastreise und zu `/login` sind mögliche Auslöser;
+die öffentliche Kontrollseite enthält ebenfalls Login-Links. D ändert
+weder diese Transportwege noch Auth, CSP oder Weiterleitungsregeln. Geänderte
+Sichtbarkeit kann bestehendes Link-Verhalten zeitlich beeinflussen; aus dem
+unveränderten Transportcode folgt deshalb kein vollständiger Nichtregressionsbeweis.
+
+Abbruch eines alten Dokuments und ein neuer RSC-Abruf aus `/einreise` bleiben
+für E197 verschiedene Kandidaten. HTTP 200 ist noch kein Nachweis eines
+vollständig abgeschlossenen Streams. Später erfolgreiche Navigation und
+`redirect: null` identifizieren den verursachenden Request nicht.
+
+**Kein App-Fehler nachgewiesen, Ursache nicht abschliessend klassifiziert.**
+Kein pauschales `prefetch={false}`, kein Unterdrücken von Fehlermeldungen,
+keine Änderung von Schutz/CSP und keine Umwertung in PASS. Der lokale
+D-Komponentenharness verwendet Router-/Link-Shims und kann die historische
+Mac-/Vercel-Transportfrage nicht beantworten.
+
+## Lokale Nachweise und Startgates
+
+Abgeschlossene lokale Korrekturprüfung am 04.12.2026:
+
+- Bestehende Speicher-/Lifecycle-Verträge **39/39 PASS**, 0 Skip.
+- Vollständige D-Suite **18/18 PASS mit Quell-CSS und erneut 18/18 PASS
+  mit tatsächlich gebautem CSS**, Chromium und Linux-WebKit, 0 Skip.
+- Vollständiger Next-Build einschliesslich Typecheck bestanden; Lint der
+  geänderten TypeScript-Dateien ohne Fehler/Warnungen. Next-Telemetrie aus.
+- Dead-Code-, Export-, Abhängigkeits-, API-Schutz- und Schema-Bezugsprüfungen
+  bestanden. Kein Build-/Testgate abgeschwächt, keine Abhängigkeit verändert.
+
+Vorläufe machten lokale Prüfvoraussetzungen sichtbar: fehlende WebKit-
+Bibliothek, ein Testklick ausserhalb der geraden Kante eines abgerundeten
+Feldes, ein Folgeklick während nativen Fokus-Scrollens und die fehlende
+Typisierung der neuen synthetischen Testbrücke. Diese Vorläufe sind keine
+PASS-Nachweise; die oben genannten vollständigen Läufe erfolgten danach.
+Die native Scrollbewegung wird weder abgeschaltet noch durch einen zweiten
+Versuch verborgen. App-Transportfehler werden dadurch nicht klassifiziert.
+
+Die gezielten bestehenden Speicher-/Lifecycle-Verträge werden vollständig
+ausgeführt. Die D-Suite ergänzt tatsächliche native Select-Randbedienung,
+Fokus nach Pointer-/Tastaturabbruch und erstem/mittlerem/letztem/einzigem
+Entfernen. Eine ausdrücklich synthetische Account-Komponentenprobe mit
+echtem Lifecycle hält den Auftrag offen und liefert danach Erfolg oder
+Fehler: Bestand, Fehlerwahrheit, genau ein Auftrag und inzwischen benutzter
+Fokus müssen erhalten bleiben. Das ist kein Dev-Datenbanknachweis.
+
+Die Suite prüft ausserdem gebautes CSS, Reflow, 44-px-Geometrie und Kontrast
+in Chromium/Linux-WebKit sowie die unveränderte öffentliche Komponentenprobe
+pixelgenau in beiden Browsern/Themes. Linux-WebKit ersetzt keine Mac-Abnahme.
+Der Test lässt nativen Fokus-Scroll begrenzt auslaufen und prüft dann die
+aktive, ruhende Feldbox vollständig innerhalb des Viewports; er setzt
+keinen Fokus und deaktiviert keine Animation. Eine Überdeckung durch feste
+Kopf-/Navigationsflächen ist damit nicht ausgeschlossen und bleibt Work.
+
+Tatsächliche lokale Ergebnisse, neuer Exact-Head, vollständige Pflicht-CI,
+unabhängiger TL-Receipt und identische READY-Preview werden in der
+PR-Beschreibung gebunden. Erst wenn alle Startgates belegt sind, darf der
+folgende Work-Nachtest beginnen. Die vorherige grüne CI/READY/TL auf
+`61461c…` genügt dafür nicht. Fehlende Preview-Variablen gehen ausschliesslich
+als Auftrag an Work; kein erneutes Setzen bei bereits gültiger Branchbindung.
+
+## Work-Nachtest — betroffene Punkte und kurze Regression
+
+### Start
+
+Exact-Head, Draft/offen, Pflicht-CI, TL-PASS und READY-Git-SHA frisch gegen
+die PR-Beschreibung prüfen; Live-Alias ebenfalls zurücklesen. Bei Abweichung
+BLOCKED melden. Aktuelle Nachtestbilder getrennt von den historischen 20
+Paaren führen. Eigene identische synthetische Gastfixture pro Umgebung;
+Live nur lesen beziehungsweise lokale Gastdaten verwenden. Keine bestehenden
+Kontoreisen und keine Production-Schreibaktionen.
+
+### Hinweis und Felder
+
+- Den korrigierten CH–DE-Hinweis in der eigenen Dev-Kontoreise in Hell/Dunkel
+  belegen. Reguläres Speichern und nicht verfügbare amtliche Prüfung bleiben
+  getrennt; kein falsches Speicher- oder Prüfungsergebnis. Eine Kontofläche
+  nicht mit einer abweichenden Live-Gastfläche als gleichwertig ausgeben.
+- Reisendeneditor und eingebettetes Einreiseformular: Chromium und
+  Mac-Playwright-WebKit, Hell/Dunkel, 320/375/1280 px, normale und tatsächliche
+  200-%-Schrift auf der gesamten Seite einschliesslich Kopf/Navigation.
+  Berechnete Schriftgrössen und numerische Zeilenhöhen vorab erfassen und
+  verdoppeln, nachträglich erzeugte Texte/Fehlermeldungen einschliessen.
+- Alle betroffenen nativen Selects tatsächlich mindestens 44 × 44 px messen,
+  einschliesslich Dokumenttyp und Staatsbürgerschaft-Zuordnung im Editor.
+  Je Formular oben/unten drei Pixel innerhalb der geraden Feldkante wirklich
+  klicken, öffnen, auswählen und abbrechen; gewählten Wert, Label/Suche und
+  native Tastaturfunktion belegen. Keine programmgesteuerte Auswahl als
+  Pointerbeweis, kein erzwungenes Fokus-PASS.
+- Kein Seitenüberlauf, verdeckter Feld-/Fokustext oder kleinere Schrift als
+  Ersatz. Feld- und Fokuskontrast der betroffenen Elemente nachmessen.
+
+### Eigene Punkte und Fokus
+
+Erster/mittlerer/letzter/einziger eigener Eintrag: Bestätigung per Pointer
+und Tastatur öffnen, sicher abbrechen, wieder öffnen und entfernen.
+Abbruch kehrt zum Auslöser zurück, Entfernen zum nächsten/vorherigen Eintrag
+oder zur Eingabe. Nach natürlichem Scrollende sinnvolles sichtbares Ziel,
+nie BODY, verborgenes oder entferntes Element. Tab/Shift+Tab und Fokusrahmen
+in beiden Themes/Browsern, schmal sowie bei 200 % prüfen.
+
+Eine eigene Dev-Antwort begrenzt verzögern, ohne Antwortkörper zu ersetzen;
+währenddessen anderes Feld benutzen. Späte Antwort darf diesen Fokus nicht
+zurückholen. Wenn ein natürlicher Fehler nicht sicher herstellbar ist:
+Work-Fehlerfall NOT_RUN, den getrennten lokalen synthetischen Nachweis
+referenzieren, keinen echten Serverfehler erfinden oder absichtlich fremde
+Daten beeinflussen. Vor WebKit-Taburteilen native Kontrolle im selben
+Prozess; keine Systemeinstellung ändern, kein Option-Tab als Ersatz.
+
+### Kleiner Transportnachtest
+
+1. WebKit 1280 Hell, Live und Preview: gleiche synthetische Gastreise,
+   Reisende/Dokumente und offizielle Anforderungen **vor** der Schriftänderung.
+2. WebKit Preview 375 Dunkel: Workspace → direkte Navigation `/einreise`
+   wie im alten Ablauf; alte und neue Dokumente getrennt erfassen. Danach
+   den vorhandenen `/login`-Link tatsächlich bedienen; Live als Kontrolle.
+3. Für jeden tatsächlich gestarteten Request eigene stabile Kennung,
+   Kontext-/Seiten-/Dokumentkennung, monotonen Start-/Antwort-/Ende-/Fehlerzeitpunkt,
+   Methode, bereinigte URL, Art und Navigationsflag erfassen. Relevante
+   RSC-/Prefetch-Header nur selektiv und bereinigt; keine Auth-/Cookiewerte.
+4. Status, Content-Type, endgültige URL, Redirect-Kette und
+   `requestfinished` **oder** `requestfailed` aufnehmen. `goto`-Beginn,
+   `pagehide`, Hauptframe-Wechsel und Console-Ereignisse auf dieselbe
+   Zeitachse legen. Console-Meldung nur bei eindeutigem Kandidaten einem
+   Request zuordnen; sonst Mehrdeutigkeit dokumentieren.
+5. Sichtbares Navigationsziel, Zurück/Vorwärts und exakt einen begrenzten
+   1-s-Nachlauf je kritischem Schritt belegen; danach beenden. RSC-/Login-
+   und Gastreiseabrufe nicht durch die Teststeuerung sperren. Andere
+   notwendige Testblockierungen und spätere Kontextschliessung gesondert
+   protokollieren. Bei Reproduktion eine kleine Chromium-Gegenprobe.
+
+Nicht wieder aufgetreten ist nur NOT_REPRODUCED im neuen Lauf, keine
+rückwirkende Erklärung oder PASS der fünf historischen Meldungen. Bei
+eindeutigem App-/Navigationsfehler FAIL mit Beleg; Korrektur weiter im selben
+PR. Ohne eindeutige Klassifikation bleibt der betreffende Punkt OPEN.
+
+### Kurze Regression und bekannte Grenzen
+
+Neue Live-/Preview-Belege nur für betroffene Zustände. Vier
+Vorbereitungsbereiche, Bereichsanker/Personen-Direktziel, Validierung,
+Ergebnisverwerfen bei Land-/Passwechsel, kein automatischer Prüfstart,
+Reload/Zurück/Vorwärts kurz prüfen. Persönliches Häkchen ist keine amtliche
+Bestätigung; fehlende/veraltete Angaben und strengere Einzelangaben bleiben
+sichtbar. Öffentliche `/einreise` in beiden Themes/Browsern als Kontrolle,
+Übersicht/Organisieren kurz unverändert bestätigen. Nicht verfügbare
+amtliche Mischzustände nicht durch erfundene Antworten ersetzen.
+
+ResizeObserver mit tatsächlichem Schritt und 1-s-Nachlauf getrennt
+protokollieren. Bestehende Mac-WebKit-Tabgrenze, übrige offene Fokus-/Kanten-,
+Dialog-/Direktlinknachweise und amtliche NOT_RUN-Fälle bleiben mit Umfang
+sichtbar, soweit dieser begrenzte Nachtest sie nicht tatsächlich klärt.
+Keine Übertragung der C-Ausnahme und keine stillschweigende Work-Freigabe.
+Android/TalkBack und Unsplash NOT_RUN gemäss PO; echte Safari-/Geräte- und
+Screenreaderabnahme nicht aus Browseremulation ableiten.
+
+### Begrenzter Dev-Nachweis und vollständiges Cleanup
+
+Nur `yfvbxvijcorffwxbxahl / develop`, genau eine neue eigene synthetische
+Identität U und eine UI-Testreise T. Bereits zugelassener Auth-Admin-Kanal
+ausschliesslich für U-Neuanlage/Löschung; normale eigene Sitzung und
+öffentlicher App-Key für Reise-Writes/Readbacks. Keine Kontoübernahme,
+administrative App-Rolle, echte Personendaten, E-Mail oder Profilanlage.
+
+Eigenen Vorbereitungspunkt/Titel/Status und synthetische Länder-/Dokument-
+Zuordnung über Produkt-UI speichern. Frischer unabhängiger Server-Readback
+und zweiter anfangs leerer Kontext müssen die konkreten Werte/IDs bestätigen.
+Nur tatsächlich vorhandene Planpunkte zählen; kein künstlicher Nichtleer-PASS.
+
+Cleanup: eigene T über UI löschen, frische Nullzeilen für T und zuvor erfasste
+Kind-IDs unter eigener Sitzung belegen. **Beide eigenen Sitzungen vor der
+Löschung von U abmelden**; Logout-Status korrekt ausweisen, 403 nicht als
+Erfolg zählen. Eigene Gastfixtures und Test-/Sitzungsschlüssel in allen
+isolierten Kontexten entfernen und vor Schliessung ausdrücklich
+`getItem(key) === null` beziehungsweise Cookie-Abwesenheit bestätigen,
+ohne Werte auszugeben. Danach genau U löschen, Abwesenheit bestätigen und
+Kontexte/Prüfprozesse schliessen. Keine Behauptung eines ungeprüften
+Gesamtbestands. Der historische Cleanup-OPEN bleibt historisch OPEN.
+
+### Rückgabe
+
+Je Befund PASS/FAIL/BLOCKED/OPEN/NOT_RUN, neue Messwerte und aktuelle Bilder,
+Request-Zuordnung, Fehlerjournal, Dev-/Cleanup-Belege und Aussagegrenzen
+getrennt melden. Gesamturteil nicht aus lokalen Tests oder grüner CI ableiten.
+Kein Ready, Merge, Deploy, Konfigurationswechsel oder neuer PR.
+**Release 2 HOLD.**

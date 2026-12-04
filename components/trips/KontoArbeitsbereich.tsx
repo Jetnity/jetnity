@@ -135,7 +135,7 @@ export default function KontoArbeitsbereich({
   const pilotControls = officialPilotAvailable
     ? <OfficialTruthPilotForm key={`${reise.id}:${reise.revision}`} trip={reise} status={pilot.status} busy={pilot.busy} error={pilot.error}
         onChange={invalidate} onSave={declaration => { accepted.invalidate(); return pilot.save(declaration) }} onCheck={truth.checkPilot} />
-    : <p className="rounded-2xl border border-line-200 bg-surface-25 p-4 text-sm leading-6 text-ink-900">Die CH–DE-Prüfung ist derzeit nicht verfügbar. Angaben können noch nicht gespeichert oder geprüft werden.</p>
+    : <p className="rounded-2xl border border-line-200 bg-surface-25 p-4 text-sm leading-6 text-ink-900">Die CH–DE-Prüfung ist derzeit nicht verfügbar.</p>
 
   const uebernehmeReise = (graph?: Trip) => {
     if (graph && graph.id === reise.id && graph.revision > reise.revision) {

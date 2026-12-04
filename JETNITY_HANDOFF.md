@@ -1,5 +1,11 @@
 # Jetnity – Handoff und nächste Schritte
 
+## 04.12.2026 — PR D #1337; Korrektur nach Work-FAIL, weiterhin Draft
+
+Work auf `61461c658aba38575893d4b0da3b14dbdffd43ba` ist **FAIL**. Die drei belegten UI-Mängel werden im selben PR korrigiert: pauschalen falschen Speicherhinweis entfernen, native Länderfelder nur im D-Workspace auf tatsächlich nutzbare Mindesthöhe bringen und sinnvollen Fokus nach Abbrechen/Entfernen eigener Punkte erhalten. API-, Auth-, Speicher- und Einreiseverträge bleiben unverändert. Die fünf Zugriffskontrollmeldungen sind als RSC-Ziele eingegrenzt, aber mangels eindeutiger Request-/Fehlerzuordnung weiterhin **OPEN**; keine Behauptung «nur Prefetch» und kein vorsorglicher Transport- oder Sicherheitspatch.
+
+[Korrekturen, Befundgrenzen und begrenzter Work-Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md). Neuer Exact-Head, grüne Pflicht-CI, unabhängiger TL-PASS und identische READY-Preview sind vor dem Nachtest in #1337 live zurückzulesen. Historische PASS/FAIL/BLOCKED/OPEN/NOT_RUN bleiben an ihren geprüften Stand gebunden. Kein Ready, Merge, manueller Deploy, Cursor, #1332-Eingriff, Kosten oder Überwachung. **Release 2 HOLD; keine Übertragung der C-Ausnahme.** Die folgenden datierten D-/C-/B-Blöcke bleiben Historie.
+
 ## 03.12.2026 — Workspace Premium Redesign D; Bau-Go, Draft und Release 2 HOLD
 
 Aktueller Slice: Vorbereitung/Einreise auf `feat/workspace-premium-redesign-d`, Basis `9b1d9d36d4c6db698900b1822b971d75bb880df7`; Main-CI #5084 vor Beginn und vor Push 12/12 grün bestätigt. [Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_TASK_2026-12-03.md) und [Umsetzung, Prüfgrenzen, Preview-/Work-Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_HANDOFF_2026-12-03.md). Nur Reise-Workspace-Darstellung, Hell/Dunkel; öffentliche `/einreise` unveränderte Kontrolle. Ein Draft, Korrekturen darin, unabhängiger TL-PASS und Pflicht-CI am gleichen Head vor 20 Work-Vergleichspaaren. Begrenzte eigene synthetische Dev-Identität/Testreise mit Server-Readback und vollständigem Cleanup erlaubt; keine Kontoübernahme. Kein Cursor, keine Vercel-Konfiguration durch den Writer, kein Merge ohne separates PO-Go, kein Deploy.

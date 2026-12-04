@@ -402,7 +402,7 @@ describe('B01 authenticated page and account handoff', () => {
     const props = render(rows)
     assert.ok(React.isValidElement<{children: string}>(props.officialPilot))
     assert.equal(props.officialPilot.type, 'p')
-    assert.match(props.officialPilot.props.children, /noch nicht gespeichert oder geprüft/)
+    assert.equal(props.officialPilot.props.children, 'Die CH–DE-Prüfung ist derzeit nicht verfügbar.')
     const available = render(rows,true).officialPilot
     assert.ok(React.isValidElement(available))
     assert.equal(available.type, (dependencies['./OfficialTruthPilotForm'] as {default: unknown}).default)

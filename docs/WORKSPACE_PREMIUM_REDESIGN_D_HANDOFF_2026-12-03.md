@@ -1,5 +1,7 @@
 # Workspace Premium Redesign D — Umsetzung und Work-Auftrag
 
+**Nachtrag 04.12.2026:** Die Work-Abnahme auf `61461c658aba38575893d4b0da3b14dbdffd43ba` ist **FAIL**. Der [Korrektur- und Nachtestauftrag](WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md) beschreibt die nachfolgend beauftragten Änderungen an Hinweis, nativer Felddarstellung und Rückkehrfokus sowie die weiterhin offenen Transportmeldungen. Die unten beschriebenen ursprünglichen Änderungen ohne Text-/Handleranpassung und die damaligen Prüfresultate sind historische Stände, keine Aussage über den neuen Korrekturdiff oder eine bestandene Work-Abnahme.
+
 ## Auftrag, Basis und Freigabegrenze
 
 PO-Bau-Go von Sasa am 03.12.2026, [versionierter Auftrag](WORKSPACE_PREMIUM_REDESIGN_D_TASK_2026-12-03.md).

@@ -70,6 +70,7 @@ export default function EigeneReisevorbereitung({
   const [filter, setFilter] = React.useState<PersonalFilter>('alle')
   const [editoren, setEditoren] = React.useState<Record<string, Editor>>({})
   const [loeschen, setLoeschen] = React.useState<string | null>(null)
+  const bereichRef = React.useRef<HTMLDivElement>(null)
   const kontext = steuerung?.kontextReise ?? reise
   const eigene = items.filter((item) => item.kind === 'preparation')
   const intents = steuerung?.intents ?? []
@@ -169,12 +170,26 @@ export default function EigeneReisevorbereitung({
     else setTitel(wert)
   }
 
+  const fokusNachEntfernen = (clientRef: string) => {
+    const bereich = bereichRef.current
+    if (!bereich) return
+    const zeilen = Array.from(bereich.querySelectorAll<HTMLElement>('li[data-readiness-status][data-personal-client-ref]'))
+    const index = zeilen.findIndex(zeile => zeile.dataset.personalClientRef === clientRef)
+    const nachbarn = index < 0 ? zeilen : [...zeilen.slice(index + 1), ...zeilen.slice(0, index).reverse()]
+    for (const zeile of nachbarn) {
+      const ziel = zeile.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled])')
+      if (ziel && ziel.getClientRects().length > 0) { ziel.focus(); return }
+    }
+    const ziel = bereich.querySelector<HTMLInputElement>('[data-personal-preparation-create] input') ?? bereich
+    ziel.focus()
+  }
+
   // Search and filters only help once there is something to narrow down. They stay
   // visible while a filter or search is active so it can always be reset.
   const werkzeugeSichtbar = eigene.length > 0 || schwebend.length > 0 || filter !== 'alle' || suche !== ''
 
   return (
-    <div className="wdp-personal grid w-full min-w-0 gap-3" data-personal-preparation-root="">
+    <div ref={bereichRef} tabIndex={-1} className="wdp-personal grid w-full min-w-0 gap-3" data-personal-preparation-root="">
       {werkzeugeSichtbar ? (
         <>
           <label className="wdp-label grid gap-1 text-sm font-medium text-brand-800">
@@ -280,6 +295,9 @@ export default function EigeneReisevorbereitung({
               }}
               onLoeschen={() => {
                 steuerung?.interaktion()
+                // Vor dem Wegfallen des bestätigenden Knopfs in einen stabilen
+                // Nachbarn wechseln. Eine späte Antwort holt den Fokus nicht zurück.
+                fokusNachEntfernen(item.clientRef)
                 const generation = editoren[item.clientRef]?.generation ?? 0
                 steuerung?.entfernen(item.clientRef, filter, generation)
                 if (!steuerung && onEntfernen) void onEntfernen(item.clientRef)
@@ -417,6 +435,16 @@ function Zeile({
   const unterwegs = intent != null && (intent.phase === 'pending' || intent.phase === 'awaiting' || intent.phase === 'blocked')
   const statusGruppe = React.useRef<HTMLDivElement>(null)
   const statusFokus = React.useRef(false)
+  const entfernenKnopf = React.useRef<HTMLButtonElement>(null)
+  const abbrechenKnopf = React.useRef<HTMLButtonElement>(null)
+  const abbrechenFokus = React.useRef(false)
+  React.useLayoutEffect(() => {
+    if (loeschen) abbrechenKnopf.current?.focus()
+    else if (abbrechenFokus.current) {
+      abbrechenFokus.current = false
+      entfernenKnopf.current?.focus()
+    }
+  }, [loeschen])
   React.useEffect(() => {
     if (!statusFokus.current || !editor) return
     statusFokus.current = false
@@ -477,12 +505,12 @@ function Zeile({
           <button type="button" className={PRIMAER} disabled={sperre} onFocus={onInteraktion} onClick={onLoeschen}>
             Endgültig entfernen
           </button>
-          <button type="button" className={SEKUNDAER} onFocus={onInteraktion} onClick={onLoeschenAbbrechen}>
+          <button ref={abbrechenKnopf} type="button" className={SEKUNDAER} onFocus={onInteraktion} onClick={() => { abbrechenFokus.current = true; onLoeschenAbbrechen() }}>
             Abbrechen
           </button>
         </div>
       ) : (
-        <button type="button" className={`${SEKUNDAER} text-ink-800`} onFocus={onInteraktion} onClick={onLoeschenFragen}>
+        <button ref={entfernenKnopf} type="button" className={`${SEKUNDAER} text-ink-800`} onFocus={onInteraktion} onClick={onLoeschenFragen}>
           Entfernen
         </button>
       )}

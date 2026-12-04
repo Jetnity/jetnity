@@ -54,6 +54,15 @@
   /* Lange native Optionen dürfen die Mindestbreite der Seite nicht bestimmen. */
   white-space: normal;
 }
+.workspace-shell .workspace-content [data-workspace-premium-d] .wde-pruefer .wde-form select[aria-labelledby] {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 2.75rem;
+  background-image: linear-gradient(to top right, transparent calc(50% - 0.8px), currentColor calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px)), linear-gradient(to bottom right, transparent calc(50% - 0.8px), currentColor calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px));
+  background-position: calc(100% - 21px) 50%, calc(100% - 14px) 50%;
+  background-size: 7px 7px, 7px 7px;
+  background-repeat: no-repeat;
+}
 .workspace-shell .workspace-content [data-workspace-premium-d] .wde-form input::placeholder {
   color: var(--wn-text-ruhig);
   opacity: 1;
