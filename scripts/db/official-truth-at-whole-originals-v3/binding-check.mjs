@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto'
 
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+
 // passage-binding-v1. The checker does not interpret legal text.
 // Authorized passage pins stay at zero. Original identity pins below are the
 // existing whole-file pins, not passage pins.
@@ -57,12 +59,104 @@ export const ORIGINAL_IDENTITY_PINS = Object.freeze({
 })
 const CATALOG_IDS = Object.freeze(Object.keys(ORIGINAL_IDENTITY_PINS))
 const CONTEXTS = Object.freeze(['scope', 'duty', 'recommendation', 'deadline', 'condition', 'exception'])
-const RULE_CONSTRAINTS = Object.freeze({
-  R13: Object.freeze({ scope: 'wien-local', modality: null, completeness: 'HOLD', reviewStatus: 'PARTIAL_HOLD' }),
-  R14: Object.freeze({ scope: null, modality: 'recommendation', completeness: 'HOLD', reviewStatus: 'PARTIAL_HOLD' }),
+export const CANDIDATE_MANIFEST_STATUS = 'CANDIDATE_ONLY'
+// Set only after a Technical Lead reconciliation. Never copy a hash of the presented package.
+export const WORK_CANDIDATE_PACKAGE_SHA256 = null
+export const CANONICAL_RULES = Object.freeze([
+  ['k5_01_s2_three_day_exception', 'K5-01', '§ 2', '§ 2', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_01_s3_registration_deadline', 'K5-01', '§ 3', '§ 3', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_01_s4_deregistration_deadline', 'K5-01', '§ 4', '§ 4', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_01_s5_lodging_24_hours', 'K5-01', '§ 5', '§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_01_s5_over_two_months', 'K5-01', '§ 5', '§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_01_s5_family', 'K5-01', '§ 5', '§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_01_s5_group', 'K5-01', '§ 5', '§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_01_s10_operator_register', 'K5-01', '§ 10', '§ 10', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_02_fee_free_registration_sentence', 'K5-02', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_03_guest_register_duty', 'K5-03', 'div#content', 'div#content', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_03_registration_24_hours', 'K5-03', 'div#content', 'div#content', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_03_departure', 'K5-03', 'div#content', 'div#content', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k5_03_ortstaxe_sentence', 'K5-03', 'div#content', 'wien-local', 'duty', 'HOLD', 'PARTIAL_HOLD'],
+  ['k6_01_minor_consent_passage', 'K6-01', 'header-einreise-sktv4d', 'header-einreise-sktv4d', 'recommendation', 'HOLD', 'PARTIAL_HOLD'],
+  ['k6_02_annex_vii_points_6_1_to_6_3', 'K6-02', 'Annex VII', 'Annex VII', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+  ['k6_02_article_32_internal_borders', 'K6-02', 'Article 32', 'Article 32', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
+].map(([ruleId, evidenceId, sectionId, scope, modality, completeness, reviewStatus]) => Object.freeze({
+  ruleId, evidenceId, sectionId, scope, modality, completeness, reviewStatus,
+})))
+const SYNTHETIC_RULE = Object.freeze({
+  ruleId: 'R1', scope: 'synthetic-local', modality: 'recommendation', completeness: 'COMPLETE',
+  reviewStatus: 'CANDIDATE_NOT_AUTHORIZED', requiredParts: Object.freeze(['A', 'B']), requiredContexts: Object.freeze(['scope']),
 })
 
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+function partialAlias(ruleId) {
+  const id = String(ruleId).toLowerCase()
+  if (id === 'k5_03_ortstaxe_sentence' || id === 'k6_01_minor_consent_passage') return null
+  if (id === 'r13' || id.startsWith('r13-') || id.startsWith('r13_') || id.includes('ortstaxe')) return 'k5_03_ortstaxe_sentence'
+  if (id === 'r14' || id.startsWith('r14-') || id.startsWith('r14_') || id.includes('minor_consent') || id.includes('passherkunft')) return 'k6_01_minor_consent_passage'
+  return null
+}
+
+function expectedRule(proofMode, ruleId) {
+  if (partialAlias(ruleId)) return { alias: true }
+  if (proofMode === 'synthetic' && ruleId === SYNTHETIC_RULE.ruleId) return SYNTHETIC_RULE
+  if (proofMode === 'work') return CANONICAL_RULES.find(rule => rule.ruleId === ruleId) ?? null
+  return null
+}
+
+const SYNTHETIC_BODY = 'AAAA-PART-ONE.BBBB-PART-TWO.'
+const syntheticBodyBytes = Buffer.from(SYNTHETIC_BODY, 'utf8')
+const syntheticPart = (partId, point, start, end) => {
+  const slice = syntheticBodyBytes.subarray(start, end)
+  return {
+    partId, evidenceId: 'SYN-1', sectionId: 's', paragraph: null, point,
+    startOffset: start, endOffset: end, bytes: end - start, sha256: sha256(slice),
+  }
+}
+export function syntheticCandidateTemplate() {
+  return {
+    contractVersion: PASSAGE_BINDING_CONTRACT,
+    packageKind: 'candidate',
+    proofMode: 'synthetic',
+    decisionRef: null,
+    approvalPin: null,
+    reviewStatus: 'CANDIDATE_NOT_AUTHORIZED',
+    inventory: null,
+    originals: [{
+      evidenceId: 'SYN-1', sourceUrl: 'https://example.invalid/s', legalState: 'NOT_RUN', editorialEdition: 'synthetic',
+      archiveRetrievedAt: '2026-12-03T00:00:00.500Z', sqlRetrievedAt: '2026-12-03T00:00:00Z',
+      bytes: syntheticBodyBytes.length, sha256: sha256(syntheticBodyBytes),
+    }],
+    parts: [syntheticPart('A', '1', 5, 14), syntheticPart('B', '2', 19, 28)],
+    rules: [{
+      ...SYNTHETIC_RULE,
+      evidenceId: 'SYN-1',
+      sectionId: 's',
+      decisionRef: null,
+      deadlines: [],
+      conditions: [],
+      exceptions: [],
+      requiredParts: ['A', 'B'],
+      requiredContexts: ['scope'],
+    }],
+    assignments: [
+      { ruleId: 'R1', partId: 'A', contextId: 'scope' },
+      { ruleId: 'R1', partId: 'B', contextId: 'scope' },
+    ],
+  }
+}
+export const SYNTHETIC_CANDIDATE_SHA256 = sha256(Buffer.from(candidateProjection(syntheticCandidateTemplate()), 'utf8'))
+
+export function candidateProjection(candidate) {
+  const lines = [
+    candidate.proofMode,
+    candidate.packageKind,
+    candidate.reviewStatus,
+    ...(candidate.originals ?? []).map(item => [item.evidenceId, item.bytes, item.sha256, item.sourceUrl, item.sqlRetrievedAt].join(':')),
+    ...(candidate.parts ?? []).map(item => [item.partId, item.evidenceId, item.startOffset, item.endOffset, item.bytes, item.sha256, item.sectionId, item.point ?? ''].join(':')),
+    ...(candidate.rules ?? []).map(item => [item.ruleId, item.scope, item.modality, item.completeness, item.reviewStatus, (item.requiredParts ?? []).join(','), (item.requiredContexts ?? []).join(',')].join(':')),
+    ...(candidate.assignments ?? []).map(item => [item.ruleId, item.partId, item.contextId].join(':')),
+  ]
+  return lines.join('\n')
+}
 
 export function truncationHolds(archiveRetrievedAt, sqlRetrievedAt) {
   const archive = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.(\d{1,6})Z$/.exec(archiveRetrievedAt ?? '')
@@ -202,18 +296,14 @@ function checkCandidate(candidate, bodies) {
   if (candidate.approvalPin != null) return hold('partial_rule_upgrade_refused')
   if (candidate.reviewStatus === 'AUTHORIZED' || candidate.reviewStatus === 'PASS') return hold('partial_rule_upgrade_refused')
   if (candidate.reviewStatus !== 'CANDIDATE_NOT_AUTHORIZED') return hold('contract_not_authorized')
+  if (candidate.proofMode !== 'synthetic' && candidate.proofMode !== 'work') return hold('contract_not_authorized')
+  if (candidate.inventory != null) return hold('contract_not_authorized')
   const originals = arrayOf(candidate.originals)
   const parts = arrayOf(candidate.parts)
   const rules = arrayOf(candidate.rules)
   const assignments = arrayOf(candidate.assignments)
   if (!originals || !parts || !rules || !assignments) return hold('contract_not_authorized')
-  if (candidate.inventory === 'k5-k6-five-originals') {
-    const ids = originals.map(item => item?.evidenceId)
-    if (originals.length !== WORK_INVENTORY.originals || !sameStringList(ids, CATALOG_IDS)) return hold('inventory_mismatch')
-    if (rules.length !== WORK_INVENTORY.rules || parts.length !== WORK_INVENTORY.parts || assignments.length !== WORK_INVENTORY.assignments) return hold('inventory_mismatch')
-    if (!rules.some(rule => rule?.ruleId === 'R13') || !rules.some(rule => rule?.ruleId === 'R14')) return hold('inventory_mismatch')
-    if (!parts.some(part => part?.partId === 'P40') || !parts.some(part => part?.partId === 'P41') || !parts.some(part => part?.partId === 'P42')) return hold('inventory_mismatch')
-  } else if (candidate.inventory != null) return hold('contract_not_authorized')
+  if (originals.length === 0 || parts.length === 0 || rules.length === 0 || assignments.length === 0) return hold('contract_not_authorized')
   const originalIds = []
   for (const original of originals) {
     if (!original || typeof original !== 'object' || typeof original.evidenceId !== 'string') return hold('contract_not_authorized')
@@ -238,12 +328,24 @@ function checkCandidate(candidate, bodies) {
     if (partIds.includes(part.partId)) return hold('passage_binding_ambiguous')
     partIds.push(part.partId)
     if (!Number.isInteger(part.startOffset) || !Number.isInteger(part.endOffset) || !Number.isInteger(part.bytes) || typeof part.sha256 !== 'string' || typeof part.sectionId !== 'string') return hold('contract_field_mismatch')
-    if (part.endOffset < part.startOffset || part.bytes !== part.endOffset - part.startOffset) return hold('passage_range_mismatch')
+    const annex = annexReason(part)
+    if (annex) return hold(annex)
+    const claimedOriginal = originals.find(item => item.evidenceId === part.evidenceId)
+    if (part.startOffset < 0 || part.endOffset <= part.startOffset || part.bytes !== part.endOffset - part.startOffset || !claimedOriginal || part.endOffset > claimedOriginal.bytes) return hold('passage_range_mismatch')
     const sectionKey = `${part.evidenceId}\u0000${part.sectionId}\u0000${part.paragraph ?? ''}\u0000${part.point ?? ''}`
     if (sectionKeys.includes(sectionKey)) return hold('passage_binding_ambiguous')
     sectionKeys.push(sectionKey)
-    const annex = annexReason(part)
-    if (annex) return hold(annex)
+    const bytes = bodies.get(part.evidenceId)
+    if (!bytes) return hold('missing_part')
+    if (part.endOffset > bytes.length) return hold('missing_part')
+    const slice = bytes.subarray(part.startOffset, part.endOffset)
+    const digest = sha256(slice)
+    const crlf = crlfReason(bytes, part.startOffset, part.endOffset, part.sha256)
+    if (crlf) return hold(crlf)
+    if (digest !== part.sha256) {
+      const elsewhere = parts.some(other => other !== part && other.evidenceId === part.evidenceId && other.endOffset <= bytes.length && other.startOffset >= 0 && sha256(bytes.subarray(other.startOffset, other.endOffset)) === part.sha256)
+      return hold(elsewhere ? 'passage_range_mismatch' : 'passage_digest_mismatch')
+    }
   }
   const byOriginal = new Map(originalIds.map(id => [id, []]))
   for (const part of parts) byOriginal.get(part.evidenceId).push(part)
@@ -260,14 +362,19 @@ function checkCandidate(candidate, bodies) {
     ruleIds.push(rule.ruleId)
     if (rule.decisionRef !== null) return hold('decision_ref_mismatch')
     if (!arrayOf(rule.requiredParts) || !arrayOf(rule.requiredContexts) || !arrayOf(rule.deadlines) || !arrayOf(rule.conditions) || !arrayOf(rule.exceptions)) return hold('contract_field_mismatch')
-    const constraint = RULE_CONSTRAINTS[rule.ruleId]
-    if (constraint) {
-      if (rule.completeness !== constraint.completeness || rule.reviewStatus !== constraint.reviewStatus) return hold('partial_rule_upgrade_refused')
-      if (constraint.scope && rule.scope !== constraint.scope) return hold('scope_mismatch')
-      if (constraint.modality && rule.modality !== constraint.modality) return hold('partial_rule_upgrade_refused')
-    } else if (rule.reviewStatus !== 'CANDIDATE_NOT_AUTHORIZED' || rule.completeness === 'AUTHORIZED' || rule.completeness === 'PASS') {
-      return hold('partial_rule_upgrade_refused')
+    if (new Set(rule.requiredParts).size !== rule.requiredParts.length) return hold('passage_binding_ambiguous')
+    const expected = expectedRule(candidate.proofMode, rule.ruleId)
+    if (expected?.alias) return hold('partial_rule_upgrade_refused')
+    const partial = CANONICAL_RULES.find(item => item.ruleId === rule.ruleId && (item.ruleId === 'k5_03_ortstaxe_sentence' || item.ruleId === 'k6_01_minor_consent_passage'))
+    if (partial) {
+      if (rule.scope !== partial.scope) return hold('scope_mismatch')
+      if (rule.modality !== partial.modality || rule.completeness !== partial.completeness || rule.reviewStatus !== partial.reviewStatus) return hold('partial_rule_upgrade_refused')
     }
+    if (!expected) return hold('contract_not_authorized')
+    if (rule.scope !== expected.scope) return hold('scope_mismatch')
+    if (rule.modality !== expected.modality || rule.completeness !== expected.completeness || rule.reviewStatus !== expected.reviewStatus) return hold('partial_rule_upgrade_refused')
+    if (candidate.proofMode === 'synthetic' && !sameStringList(rule.requiredParts, expected.requiredParts)) return hold('missing_part')
+    if (candidate.proofMode === 'synthetic' && !sameStringList(rule.requiredContexts, expected.requiredContexts)) return hold('missing_assignment')
     for (const partId of rule.requiredParts) {
       if (!partIds.includes(partId)) return hold('missing_part')
     }
@@ -313,6 +420,13 @@ function checkCandidate(candidate, bodies) {
     }
     measured.push({ partId: part.partId, startOffset: part.startOffset, endOffset: part.endOffset, bytes: part.bytes, sha256: digest })
   }
+  if (candidate.proofMode === 'work' && WORK_CANDIDATE_PACKAGE_SHA256 == null) return hold('candidate_identity_unbound')
+  if (candidate.proofMode === 'work') {
+    const presentedRuleIds = rules.map(rule => rule.ruleId)
+    if (!sameStringList(presentedRuleIds, CANONICAL_RULES.map(rule => rule.ruleId))) return hold('contract_field_mismatch')
+    if (sha256(Buffer.from(candidateProjection(candidate), 'utf8')) !== WORK_CANDIDATE_PACKAGE_SHA256) return hold('candidate_identity_mismatch')
+  }
+  if (candidate.proofMode === 'synthetic' && sha256(Buffer.from(candidateProjection(candidate), 'utf8')) !== SYNTHETIC_CANDIDATE_SHA256) return hold('candidate_identity_mismatch')
   return envelope('technical_candidate_not_authorized', 'candidate', measured)
 }
 
@@ -422,7 +536,8 @@ export function measureBindings(candidate, bodies) {
   const parts = []
   for (const part of candidate?.parts ?? []) {
     const bytes = bodies.get(part.evidenceId)
-    const slice = bytes && part.endOffset <= bytes.length ? bytes.subarray(part.startOffset, part.endOffset) : null
+    const slice = bytes && Number.isInteger(part.startOffset) && Number.isInteger(part.endOffset) && part.startOffset >= 0 && part.endOffset > part.startOffset && part.endOffset <= bytes.length
+      ? bytes.subarray(part.startOffset, part.endOffset) : null
     const digest = slice ? sha256(slice) : null
     parts.push({
       partId: part.partId,

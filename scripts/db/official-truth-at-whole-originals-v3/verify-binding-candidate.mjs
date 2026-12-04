@@ -13,7 +13,7 @@ const candidatePath = process.env.OFFICIAL_TRUTH_BINDING_CANDIDATE
 const synthetic = process.env.OFFICIAL_TRUTH_BINDING_SYNTHETIC === 'disposable'
 if (!candidatePath || (!archive && !synthetic)) {
   console.log('NOT_RUN binding_candidate_not_mounted')
-  process.exit(0)
+  process.exit(3)
 }
 
 const checkerPath = fileURLToPath(new URL('./binding-check.mjs', import.meta.url))
@@ -72,6 +72,8 @@ const python = spawnSync(process.execPath.replace(/node$/, 'python3') === proces
 })
 let pythonMeasure = null
 if (python.status === 0 && python.stdout.startsWith('{')) pythonMeasure = JSON.parse(python.stdout)
+const pythonGap = pythonMeasure?.gap ?? null
+if (pythonMeasure) delete pythonMeasure.gap
 const after = bodyMap()
 const sameBytes = (left, right) => Object.keys({ ...left, ...right }).every(id => left[id] && right[id] && left[id].equals(right[id]))
 const pinSum = Object.values(ORIGINAL_IDENTITY_PINS).reduce((sum, pin) => sum + pin.bytes, 0)
@@ -99,15 +101,33 @@ const report = {
     gap: verdict.gap,
   })),
   engines: {
-    equal: JSON.stringify(javascript) === JSON.stringify(pythonMeasure),
+    equal: Boolean(pythonMeasure) && JSON.stringify(javascript) === JSON.stringify(pythonMeasure) && pythonGap === verdict.gap,
   },
   packageGap: verdict.gap,
   legal: 'NOT_RUN',
   approvalPin: null,
   authorizedPinCount: AUTHORIZED_PIN_COUNT,
   fiveOriginalByteSum: FIVE_ORIGINAL_BYTE_SUM,
-  integrityBefore: synthetic ? true : javascript.originals.every(item => item.pinMatch) && javascript.originalBytesSum === FIVE_ORIGINAL_BYTE_SUM,
+  integrityBefore: synthetic ? true : javascript.originals.length === 5 && javascript.originals.every(item => item.pinMatch) && javascript.originalBytesSum === FIVE_ORIGINAL_BYTE_SUM,
   integrityAfter: sameBytes(before, after),
+  identityConfirmed: candidate.candidate?.proofMode === 'work' && verdict.gap === 'technical_candidate_not_authorized',
+  workProof: false,
 }
+const digestsCorrect = javascript.parts.length === 45 && javascript.parts.every(item => item.digestMatch)
+const assignmentsCorrect = report.assignments.length === 109 && report.assignments.every(item => item.bound)
+const rulesComplete = new Set(report.rules.map(item => item.ruleId)).size === 16
+report.workProof = synthetic === false
+  && verdict.gap === 'technical_candidate_not_authorized'
+  && pythonGap === 'technical_candidate_not_authorized'
+  && report.engines.equal
+  && report.integrityBefore
+  && report.integrityAfter
+  && digestsCorrect
+  && assignmentsCorrect
+  && rulesComplete
+  && report.authorizedPinCount === 0
+  && /^[0-9a-f]{40}$/.test(report.exactHead)
+  && /^[0-9a-f]{64}$/.test(report.checkerSha256)
+  && report.identityConfirmed === true
 console.log(JSON.stringify(report))
-process.exit(report.engines.equal && report.integrityBefore && report.integrityAfter && report.authorizedPinCount === 0 ? 0 : 2)
+process.exit(report.workProof ? 0 : 2)

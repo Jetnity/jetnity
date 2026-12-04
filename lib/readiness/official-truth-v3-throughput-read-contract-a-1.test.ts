@@ -26,6 +26,7 @@ type BindingPackage = {
   decisionRef: string | null
   approvalPin: string | null
   reviewStatus: string
+  proofMode: 'synthetic' | 'work'
   inventory: string | null
   originals: Array<{ evidenceId: string, sourceUrl: string, legalState: string, editorialEdition: string, archiveRetrievedAt: string, sqlRetrievedAt: string, bytes: number, sha256: string }>
   parts: Array<{ partId: string, evidenceId: string, sectionId: string, paragraph: string | null, point: string, startOffset: number, endOffset: number, bytes: number, sha256: string }>
@@ -42,6 +43,7 @@ const bindingCandidateWire = () => {
     decisionRef: null,
     approvalPin: null,
     reviewStatus: 'CANDIDATE_NOT_AUTHORIZED',
+    proofMode: 'synthetic',
     inventory: null,
     originals: [{
       evidenceId: 'SYN-1', sourceUrl: 'https://example.invalid/s', legalState: 'NOT_RUN', editorialEdition: 'synthetic',
@@ -126,9 +128,7 @@ const bindingCandidateWire = () => {
     archiveRetrievedAt: '2026-11-28T22:51:46.250Z', sqlRetrievedAt: '2026-11-28T22:51:46Z',
     bytes: 282028, sha256: 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855',
   }]
-  source.parts = []
-  source.rules = []
-  source.assignments = []
+  source.parts.forEach(part => { part.evidenceId = 'K5-01' })
   const inventory = fresh()
   inventory.inventory = 'k5-k6-five-originals'
   const fillLength = ANNEX_VII_PARTS.P42.endOffset
@@ -168,6 +168,14 @@ const bindingCandidateWire = () => {
     ['BINDING-CANDIDATE', wire(source, {})],
     ['BINDING-CANDIDATE', wire(inventory)],
     ['BINDING-CANDIDATE', wire(annex, {}, { 'SYN-ANNEX': { octet: 0x78, length: fillLength } })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), originals: [], parts: [], rules: [], assignments: [] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), parts: [{ ...fresh().parts[0], startOffset: -1, bytes: 15 }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), parts: [{ ...fresh().parts[0], endOffset: fresh().parts[0].startOffset, bytes: 0, sha256: sha(Buffer.alloc(0)) }, fresh().parts[1]] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], requiredParts: ['A'] }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], requiredParts: ['A', 'A'] }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], scope: 'at-national' }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], ruleId: 'k6_01_minor_consent_passage', scope: 'sämtliche-passherkünfte', modality: 'recommendation', completeness: 'HOLD', reviewStatus: 'PARTIAL_HOLD' }], assignments: fresh().assignments.map(item => ({ ...item, ruleId: 'k6_01_minor_consent_passage' })) })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], ruleId: 'R14', scope: 'header-einreise-sktv4d', modality: 'recommendation', completeness: 'HOLD', reviewStatus: 'PARTIAL_HOLD' }], assignments: fresh().assignments.map(item => ({ ...item, ruleId: 'R14' })) })],
     ['BINDING-CANDIDATE', JSON.stringify({ mode: 'authorized', evidenceId: 'K5-01', candidate: null, bodiesHex: {} })],
     ['BINDING-CANDIDATE', JSON.stringify({ mode: 'authorized', evidenceId: 'SYNTHETIC-BINDING-1', candidate: null, bodiesHex: { 'SYNTHETIC-BINDING-1': Buffer.from(syntheticHtml).toString('hex') } })],
   ] as const
@@ -274,8 +282,9 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     encoding: 'utf8',
     env: archiveEnv,
   })
-  assert.equal(unmountedBinding.status, 0, unmountedBinding.stderr)
+  assert.equal(unmountedBinding.status, 3, unmountedBinding.stderr)
   assert.match(unmountedBinding.stdout, /NOT_RUN binding_candidate_not_mounted/)
+  assert.equal(unmountedBinding.stdout.includes('technical_candidate_not_authorized'), false)
   const bindingDir = mkdtempSync(join(tmpdir(), 'binding-candidate-'))
   const bindingFile = join(bindingDir, 'candidate.json')
   writeFileSync(bindingFile, bindingCandidateWire()[0][1])
@@ -288,7 +297,8 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
       OFFICIAL_TRUTH_EXACT_HEAD: 'TEST-HEAD',
     },
   })
-  assert.equal(syntheticBinding.status, 0, syntheticBinding.stderr)
+  assert.notEqual(syntheticBinding.status, 0)
+  assert.equal(syntheticBinding.status, 2, syntheticBinding.stderr)
   const bindingReport = JSON.parse(syntheticBinding.stdout)
   assert.equal(bindingReport.legal, 'NOT_RUN')
   assert.equal(bindingReport.approvalPin, null)
@@ -299,6 +309,21 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(bindingReport.parts.length, 2)
   assert.equal(bindingReport.parts.every((part: { digestMatch: boolean }) => part.digestMatch), true)
   assert.equal(syntheticBinding.stdout.includes(bindingDir), false)
+  assert.equal(bindingReport.workProof, false)
+  const faulty = JSON.parse(bindingCandidateWire()[0][1]) as { candidate: { parts: Array<{ startOffset: number, endOffset: number, bytes: number }> } }
+  faulty.candidate.parts[0].startOffset = -1
+  faulty.candidate.parts[0].bytes = faulty.candidate.parts[0].endOffset + 1
+  const faultyFile = join(bindingDir, 'faulty.json')
+  writeFileSync(faultyFile, JSON.stringify(faulty))
+  const faultyRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: faultyFile },
+  })
+  assert.equal(faultyRun.status, 2, faultyRun.stderr)
+  const faultyReport = JSON.parse(faultyRun.stdout)
+  assert.equal(faultyReport.packageGap, 'passage_range_mismatch')
+  assert.equal(faultyReport.engines.equal, true)
+  assert.equal(faultyReport.workProof, false)
   rmSync(bindingDir, { recursive: true, force: true })
   const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
   assert.equal(encoded.includes('<nav>'), false)
@@ -521,14 +546,22 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     'contract_version_stale',
     'decision_ref_mismatch',
     'partial_rule_upgrade_refused',
-    'scope_mismatch',
-    'technical_candidate_not_authorized',
+    'partial_rule_upgrade_refused',
+    'partial_rule_upgrade_refused',
     'missing_assignment',
     'retrieved_at_truncation_mismatch',
     'crlf_normalization_refused',
     'source_changed',
-    'inventory_mismatch',
-    'technical_candidate_not_authorized',
+    'contract_not_authorized',
+    'missing_part',
+    'contract_not_authorized',
+    'passage_range_mismatch',
+    'passage_range_mismatch',
+    'missing_part',
+    'passage_binding_ambiguous',
+    'scope_mismatch',
+    'scope_mismatch',
+    'partial_rule_upgrade_refused',
     'passage_binding_open',
     'technical_binding_not_legal_approval',
   ])

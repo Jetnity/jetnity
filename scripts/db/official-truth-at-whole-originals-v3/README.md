@@ -20,7 +20,7 @@ K6-02 is the only body allowed at 5'801'920 bytes. There is no global size incre
 
 `passage-contract.mjs`, `binding-check.mjs` and `passage_rules_v3` share `passage-binding-v1`. There are two modes. Candidate mode checks a presented package against the raw original bytes and returns `technical_candidate_not_authorized` when the bytes match. That is not an authorization. Authorized mode uses only the embedded contract. The only embedded contract is the synthetic one. Real passage pins stay at zero, so K5 and K6 stay `passage_binding_open`. Caller hashes and metadata are not trusted expected values. JavaScript and PostgreSQL check the same fields. A kept span is a UTF-8 byte range (`raw-html-v1`), base 0, end exclusive. The input stops at 8'388'608 UTF-8 bytes. No CRLF conversion and no re-encoding is applied before a hash. K4 has no passage contract.
 
-The five whole-file pins for K5-01, K5-02, K5-03, K6-01 and K6-02 sum to 6'924'758 bytes. A complete work candidate has 16 rule positions, 45 parts and 109 assignments. R13 stays `PARTIAL_HOLD` with scope `wien-local`. R14 stays `PARTIAL_HOLD` with modality `recommendation`. Annex VII parts P40, P41 and P42 are `[4335092, 4335398)`, `[4335497, 4336119)` and `[4336218, 4336564)`. The same ranges shifted by 1'656 bytes are refused as `crlf_normalization_refused`. `archiveRetrievedAt` keeps its fractional seconds. `sqlRetrievedAt` is the second-precision catalog pin. The checker requires the documented truncation and does not collapse the two fields. Authorized pin count remains 0.
+The five whole-file pins for K5-01, K5-02, K5-03, K6-01 and K6-02 sum to 6'924'758 bytes. A work proof needs `proofMode=work` and the embedded candidate manifest. Counts alone are not that manifest. `WORK_CANDIDATE_PACKAGE_SHA256` stays unset until the Technical Lead fixes it, so a work run cannot succeed yet. The canonical partial rules are `k5_03_ortstaxe_sentence` with scope `wien-local` and `k6_01_minor_consent_passage` with scope `header-einreise-sktv4d` and modality `recommendation`. Both stay `PARTIAL_HOLD`. A short or long alias cannot pass. Omitting `inventory` is not a mode. Annex VII parts P40, P41 and P42 are `[4335092, 4335398)`, `[4335497, 4336119)` and `[4336218, 4336564)`. The same ranges shifted by 1'656 bytes are refused as `crlf_normalization_refused`. `archiveRetrievedAt` keeps its fractional seconds. `sqlRetrievedAt` is the second-precision catalog pin. The checker requires the documented truncation and does not collapse the two fields. Authorized pin count remains 0.
 
 The contract can later carry the evidence id and rule id, the official source, original URL, legal state and retrieval date, the SHA-256 and byte count of the whole original, one document section, the ordered raw ranges, the SHA-256 and byte count of each passage, the scope, duty or recommendation, deadlines, conditions and exceptions, the required partial evidence, the review status and the Technical Lead decision reference. Until those pins exist, the domain boundaries stay open: K5-01 keeps every deadline, direction, condition and exception; K5-02 keeps deadlines, the registration form, signatures and the fee-free statement as separate evidence; K5-03 keeps the Vienna local tax inside its proven local scope; K6-01 keeps minor consent as a recommendation in the proven context; K6-02 keeps Annex VII and Article 32 as separate bindings. No pin in this file is a reading of a private original.
 
@@ -56,8 +56,8 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
 | `preflight.sql` | 12791 | `510f748f8a3982e0f3760de1b8914638f699fa24b63c04b13d9766b94e4e70fb` |
-| `install.sql` | 170199 | `9a50964615d311e6b95761f25a81c57946525ea10176cf41470907810e7a2d09` |
-| `install-commit.sql` | 170236 | `38b7dd8e91b1603b67e336b0530f587afaaf17eed10c7ca5d5193987a2597758` |
+| `install.sql` | 179348 | `9ca1ce28bc6ebb54ef35ac2663a13e407a52371065046b8d199987be09a91721` |
+| `install-commit.sql` | 179385 | `c8fa5d0ea6abda92232468b04d5170b50df9465d07384778e5d86d73b9a1875f` |
 | `predecessor-inventory.sql` | 13549 | `42e09829abd57984b19b9bc340944df9e6156438227191862c9a2f0deb0495f7` |
 | `dev-preflight-read.sql` | 1000 | `3f34132960d72e6bfe6a94d83bcf2dd785efa4168a173326f8f7e7345cf40b2e` |
 | `dev-install-successor.sql` | 1855 | `57d295e8298e5d021e9ab6afb0232973287f5b3fafce2a92c3ea58f242a0d535` |
@@ -68,9 +68,9 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `revoke-batch.sql` | 350 | `117a974a303608fc537d2ddb7074ca57d3d1717ab927cfe3fbc8d27e0f6ad9fa` |
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
 | `passage-contract.mjs` | 50792 | `f8b944e6096f0e3c128d1c2be9015b05d834c130a87901324d9071b7e5630c92` |
-| `binding-check.mjs` | 22143 | `a8c7280e3fce93d51f0186611fe9c701c7174ece5c6813fd73ddc83187c7d427` |
-| `verify-binding-candidate.mjs` | 4752 | `f5bc36155bfb3d3bb30e89c997346d583565af038547863e989fa7000112a6de` |
-| `verify-binding-candidate.py` | 4445 | `8bb15f81098731c84b8084f8245a76e7583d63e3f90a0fe9535574649b614a9f` |
+| `binding-check.mjs` | 29587 | `8f1537ca387035914d204b4e0be8cc395528c10901930004ad5009f997fcda99` |
+| `verify-binding-candidate.mjs` | 5746 | `3bf597a5811261b6cb81502c1cf6276f8a4a93b0f1755d9ecdd7f7deca9334a9` |
+| `verify-binding-candidate.py` | 9344 | `41c8951168d22d276e5dd9d9913f3c9523c166ded544b6ac663bb3abd7ac89cd` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
 | `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
 | `verify-passage-windows.mjs` | 3069 | `2a320b293c2cfc39457602abdade570059c87af081a9fd8f5cdfb948238f9d9e` |

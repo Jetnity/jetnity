@@ -1825,6 +1825,7 @@ BEGIN
           rule_ids text[] := ARRAY[]::text[];
           section_keys text[] := ARRAY[]::text[];
           assignment_keys text[] := ARRAY[]::text[];
+          projection text;
           linked text[];
           contexts text[];
         BEGIN
@@ -1920,23 +1921,16 @@ BEGIN
               reason := 'partial_rule_upgrade_refused';
             ELSIF candidate->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' THEN
               reason := 'contract_not_authorized';
+            ELSIF candidate->>'proofMode' IS DISTINCT FROM 'synthetic' AND candidate->>'proofMode' IS DISTINCT FROM 'work' THEN
+              reason := 'contract_not_authorized';
+            ELSIF candidate ? 'inventory' AND candidate->'inventory' <> 'null'::jsonb THEN
+              reason := 'contract_not_authorized';
             ELSIF jsonb_typeof(candidate->'originals') <> 'array' OR jsonb_typeof(candidate->'parts') <> 'array'
                OR jsonb_typeof(candidate->'rules') <> 'array' OR jsonb_typeof(candidate->'assignments') <> 'array' THEN
               reason := 'contract_not_authorized';
-            END IF;
-            IF reason IS NULL AND candidate ? 'inventory' AND candidate->'inventory' <> 'null'::jsonb THEN
-              IF candidate->>'inventory' IS DISTINCT FROM 'k5-k6-five-originals' THEN
-                reason := 'contract_not_authorized';
-              ELSIF jsonb_array_length(candidate->'originals') <> 5
-                 OR jsonb_array_length(candidate->'rules') <> 16
-                 OR jsonb_array_length(candidate->'parts') <> 45
-                 OR jsonb_array_length(candidate->'assignments') <> 109
-                 OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'rules') rule WHERE rule->>'ruleId' = 'R13')
-                 OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'rules') rule WHERE rule->>'ruleId' = 'R14')
-                 OR (SELECT count(DISTINCT part->>'partId') FROM jsonb_array_elements(candidate->'parts') part WHERE part->>'partId' IN ('P40', 'P41', 'P42')) <> 3
-                 OR (SELECT coalesce(jsonb_agg(item->>'evidenceId' ORDER BY ord), '[]'::jsonb) FROM jsonb_array_elements(candidate->'originals') WITH ORDINALITY AS listed(item, ord)) <> '["K5-01","K5-02","K5-03","K6-01","K6-02"]'::jsonb THEN
-                reason := 'inventory_mismatch';
-              END IF;
+            ELSIF jsonb_array_length(candidate->'originals') = 0 OR jsonb_array_length(candidate->'parts') = 0
+               OR jsonb_array_length(candidate->'rules') = 0 OR jsonb_array_length(candidate->'assignments') = 0 THEN
+              reason := 'contract_not_authorized';
             END IF;
             originals := COALESCE(candidate->'originals', '[]'::jsonb);
             parts := COALESCE(candidate->'parts', '[]'::jsonb);
@@ -1983,10 +1977,11 @@ BEGIN
                   reason := 'missing_part';
                 ELSIF row->>'partId' = ANY(part_ids) THEN
                   reason := 'passage_binding_ambiguous';
-                ELSIF row->>'startOffset' !~ '^[0-9]+$' OR row->>'endOffset' !~ '^[0-9]+$' OR row->>'bytes' !~ '^[0-9]+$'
+                ELSIF row->>'startOffset' !~ '^-?[0-9]+$' OR row->>'endOffset' !~ '^-?[0-9]+$' OR row->>'bytes' !~ '^-?[0-9]+$'
                    OR row->>'sha256' IS NULL OR row->>'sectionId' IS NULL THEN
                   reason := 'contract_field_mismatch';
-                ELSIF (row->>'endOffset')::integer < (row->>'startOffset')::integer
+                ELSIF (row->>'startOffset')::integer < 0
+                   OR (row->>'endOffset')::integer <= (row->>'startOffset')::integer
                    OR (row->>'bytes')::integer <> (row->>'endOffset')::integer - (row->>'startOffset')::integer THEN
                   reason := 'passage_range_mismatch';
                 ELSE
@@ -2008,6 +2003,45 @@ BEGIN
                       reason := 'passage_range_mismatch';
                     ELSIF row->>'partId' = 'P42' AND ((row->>'startOffset')::integer <> 4336218 OR (row->>'endOffset')::integer <> 4336564) THEN
                       reason := 'passage_range_mismatch';
+                    ELSIF (row->>'endOffset')::integer > COALESCE((SELECT (item->>'bytes')::integer FROM jsonb_array_elements(originals) item WHERE item->>'evidenceId' = row->>'evidenceId' LIMIT 1), -1) THEN
+                      reason := 'passage_range_mismatch';
+                    ELSE
+                      IF request ? 'bodiesHex' AND jsonb_typeof(request->'bodiesHex') = 'object' AND request->'bodiesHex' ? (row->>'evidenceId') THEN
+                        body := decode(request->'bodiesHex'->>(row->>'evidenceId'), 'hex');
+                      ELSIF request ? 'bodyPattern' AND jsonb_typeof(request->'bodyPattern') = 'object' AND request->'bodyPattern' ? (row->>'evidenceId') THEN
+                        body := decode(repeat(lpad(to_hex((request->'bodyPattern'->(row->>'evidenceId')->>'octet')::integer), 2, '0'), (request->'bodyPattern'->(row->>'evidenceId')->>'length')::integer), 'hex');
+                      ELSE
+                        body := NULL;
+                      END IF;
+                      IF body IS NULL OR (row->>'endOffset')::integer > octet_length(body) THEN
+                        reason := 'missing_part';
+                      ELSE
+                        slice := substring(body FROM (row->>'startOffset')::integer + 1 FOR (row->>'bytes')::integer);
+                        digest := encode(sha256(slice), 'hex');
+                        IF position('\x0d'::bytea IN body) > 0 THEN
+                          stripped := decode((
+                            SELECT coalesce(string_agg(substr(encode(body, 'hex'), offset_at, 2), ''), '')
+                            FROM generate_series(1, octet_length(body) * 2, 2) AS series(offset_at)
+                            WHERE substr(encode(body, 'hex'), offset_at, 2) <> '0d'
+                          ), 'hex');
+                          IF (row->>'endOffset')::integer <= octet_length(stripped)
+                             AND encode(sha256(substring(stripped FROM (row->>'startOffset')::integer + 1 FOR (row->>'bytes')::integer)), 'hex') = row->>'sha256'
+                             AND digest IS DISTINCT FROM row->>'sha256' THEN
+                            reason := 'crlf_normalization_refused';
+                          END IF;
+                        END IF;
+                        IF reason IS NULL AND digest IS DISTINCT FROM row->>'sha256' AND NOT EXISTS (
+                          SELECT 1 FROM jsonb_array_elements(parts) other
+                          WHERE other <> row AND other->>'evidenceId' = row->>'evidenceId'
+                            AND (other->>'startOffset') ~ '^[0-9]+$'
+                            AND (other->>'endOffset')::integer <= octet_length(body)
+                            AND encode(sha256(substring(body FROM (other->>'startOffset')::integer + 1 FOR (other->>'bytes')::integer)), 'hex') = row->>'sha256'
+                        ) THEN
+                          reason := 'passage_digest_mismatch';
+                        ELSIF reason IS NULL AND digest IS DISTINCT FROM row->>'sha256' THEN
+                          reason := 'passage_range_mismatch';
+                        END IF;
+                      END IF;
                     END IF;
                   END IF;
                 END IF;
@@ -2045,13 +2079,62 @@ BEGIN
                    OR jsonb_typeof(row->'deadlines') <> 'array' OR jsonb_typeof(row->'conditions') <> 'array'
                    OR jsonb_typeof(row->'exceptions') <> 'array' THEN
                   reason := 'contract_field_mismatch';
-                ELSIF row->>'ruleId' IN ('R13', 'R14') AND (row->>'completeness' IS DISTINCT FROM 'HOLD' OR row->>'reviewStatus' IS DISTINCT FROM 'PARTIAL_HOLD') THEN
+                ELSIF lower(row->>'ruleId') <> 'k5_03_ortstaxe_sentence'
+                  AND lower(row->>'ruleId') <> 'k6_01_minor_consent_passage'
+                  AND (lower(row->>'ruleId') IN ('r13', 'r14') OR lower(row->>'ruleId') LIKE 'r13-%' OR lower(row->>'ruleId') LIKE 'r13_%' OR lower(row->>'ruleId') LIKE 'r14-%' OR lower(row->>'ruleId') LIKE 'r14_%' OR lower(row->>'ruleId') LIKE '%ortstaxe%' OR lower(row->>'ruleId') LIKE '%minor_consent%' OR lower(row->>'ruleId') LIKE '%passherkunft%') THEN
                   reason := 'partial_rule_upgrade_refused';
-                ELSIF row->>'ruleId' = 'R13' AND row->>'scope' IS DISTINCT FROM 'wien-local' THEN
+                ELSIF row->>'ruleId' = 'k5_03_ortstaxe_sentence' AND row->>'scope' IS DISTINCT FROM 'wien-local' THEN
                   reason := 'scope_mismatch';
-                ELSIF row->>'ruleId' = 'R14' AND row->>'modality' IS DISTINCT FROM 'recommendation' THEN
+                ELSIF row->>'ruleId' = 'k5_03_ortstaxe_sentence' AND (row->>'modality' IS DISTINCT FROM 'duty' OR row->>'completeness' IS DISTINCT FROM 'HOLD' OR row->>'reviewStatus' IS DISTINCT FROM 'PARTIAL_HOLD') THEN
                   reason := 'partial_rule_upgrade_refused';
-                ELSIF row->>'ruleId' NOT IN ('R13', 'R14') AND (row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' OR row->>'completeness' IN ('AUTHORIZED', 'PASS')) THEN
+                ELSIF row->>'ruleId' = 'k6_01_minor_consent_passage' AND row->>'scope' IS DISTINCT FROM 'header-einreise-sktv4d' THEN
+                  reason := 'scope_mismatch';
+                ELSIF row->>'ruleId' = 'k6_01_minor_consent_passage' AND (row->>'modality' IS DISTINCT FROM 'recommendation' OR row->>'completeness' IS DISTINCT FROM 'HOLD' OR row->>'reviewStatus' IS DISTINCT FROM 'PARTIAL_HOLD') THEN
+                  reason := 'partial_rule_upgrade_refused';
+                ELSIF candidate->>'proofMode' = 'synthetic' AND row->>'ruleId' IS DISTINCT FROM 'R1' THEN
+                  reason := 'contract_not_authorized';
+                ELSIF candidate->>'proofMode' = 'synthetic' AND row->>'scope' IS DISTINCT FROM 'synthetic-local' THEN
+                  reason := 'scope_mismatch';
+                ELSIF candidate->>'proofMode' = 'synthetic' AND (row->>'modality' IS DISTINCT FROM 'recommendation' OR row->>'completeness' IS DISTINCT FROM 'COMPLETE' OR row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED') THEN
+                  reason := 'partial_rule_upgrade_refused';
+                ELSIF candidate->>'proofMode' = 'synthetic' AND (
+                  SELECT coalesce(string_agg(value, ',' ORDER BY ord), '') FROM jsonb_array_elements_text(row->'requiredParts') WITH ORDINALITY AS listed(value, ord)
+                ) IS DISTINCT FROM 'A,B' THEN
+                  reason := CASE WHEN (
+                    SELECT count(*) <> count(DISTINCT value) FROM jsonb_array_elements_text(row->'requiredParts') AS listed(value)
+                  ) THEN 'passage_binding_ambiguous' ELSE 'missing_part' END;
+                ELSIF candidate->>'proofMode' = 'synthetic' AND (
+                  SELECT coalesce(string_agg(value, ',' ORDER BY ord), '') FROM jsonb_array_elements_text(row->'requiredContexts') WITH ORDINALITY AS listed(value, ord)
+                ) IS DISTINCT FROM 'scope' THEN
+                  reason := 'missing_assignment';
+                ELSIF candidate->>'proofMode' = 'work' AND row->>'ruleId' NOT IN (
+                  'k5_01_s2_three_day_exception', 'k5_01_s3_registration_deadline', 'k5_01_s4_deregistration_deadline',
+                  'k5_01_s5_lodging_24_hours', 'k5_01_s5_over_two_months', 'k5_01_s5_family', 'k5_01_s5_group', 'k5_01_s10_operator_register',
+                  'k5_02_fee_free_registration_sentence', 'k5_03_guest_register_duty', 'k5_03_registration_24_hours', 'k5_03_departure',
+                  'k5_03_ortstaxe_sentence', 'k6_01_minor_consent_passage', 'k6_02_annex_vii_points_6_1_to_6_3', 'k6_02_article_32_internal_borders'
+                ) THEN
+                  reason := 'contract_not_authorized';
+                ELSIF candidate->>'proofMode' = 'work' AND row->>'scope' IS DISTINCT FROM (CASE row->>'ruleId'
+                  WHEN 'k5_01_s2_three_day_exception' THEN '§ 2'
+                  WHEN 'k5_01_s3_registration_deadline' THEN '§ 3'
+                  WHEN 'k5_01_s4_deregistration_deadline' THEN '§ 4'
+                  WHEN 'k5_01_s5_lodging_24_hours' THEN '§ 5'
+                  WHEN 'k5_01_s5_over_two_months' THEN '§ 5'
+                  WHEN 'k5_01_s5_family' THEN '§ 5'
+                  WHEN 'k5_01_s5_group' THEN '§ 5'
+                  WHEN 'k5_01_s10_operator_register' THEN '§ 10'
+                  WHEN 'k5_02_fee_free_registration_sentence' THEN 'Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes'
+                  WHEN 'k5_03_guest_register_duty' THEN 'div#content'
+                  WHEN 'k5_03_registration_24_hours' THEN 'div#content'
+                  WHEN 'k5_03_departure' THEN 'div#content'
+                  WHEN 'k5_03_ortstaxe_sentence' THEN 'wien-local'
+                  WHEN 'k6_01_minor_consent_passage' THEN 'header-einreise-sktv4d'
+                  WHEN 'k6_02_annex_vii_points_6_1_to_6_3' THEN 'Annex VII'
+                  WHEN 'k6_02_article_32_internal_borders' THEN 'Article 32'
+                  ELSE NULL
+                END) THEN
+                  reason := 'scope_mismatch';
+                ELSIF row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' OR row->>'completeness' IN ('AUTHORIZED', 'PASS') THEN
                   reason := 'partial_rule_upgrade_refused';
                 ELSE
                   rule_ids := rule_ids || (row->>'ruleId');
@@ -2175,8 +2258,19 @@ BEGIN
                 EXIT WHEN reason IS NOT NULL;
               END LOOP;
             END IF;
-            IF reason IS NULL THEN
-              reason := 'technical_candidate_not_authorized';
+            IF reason IS NULL AND candidate->>'proofMode' = 'work' THEN
+              reason := 'candidate_identity_unbound';
+            ELSIF reason IS NULL THEN
+              projection := (candidate->>'proofMode') || E'\n' || (candidate->>'packageKind') || E'\n' || (candidate->>'reviewStatus') || E'\n'
+                || (SELECT coalesce(string_agg((item->>'evidenceId') || ':' || (item->>'bytes') || ':' || (item->>'sha256') || ':' || (item->>'sourceUrl') || ':' || (item->>'sqlRetrievedAt'), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(originals) WITH ORDINALITY AS listed(item, ord)) || E'\n'
+                || (SELECT coalesce(string_agg((item->>'partId') || ':' || (item->>'evidenceId') || ':' || (item->>'startOffset') || ':' || (item->>'endOffset') || ':' || (item->>'bytes') || ':' || (item->>'sha256') || ':' || (item->>'sectionId') || ':' || coalesce(item->>'point', ''), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(parts) WITH ORDINALITY AS listed(item, ord)) || E'\n'
+                || (SELECT coalesce(string_agg((item->>'ruleId') || ':' || (item->>'scope') || ':' || (item->>'modality') || ':' || (item->>'completeness') || ':' || (item->>'reviewStatus') || ':' || coalesce((SELECT string_agg(value, ',' ORDER BY part_ord) FROM jsonb_array_elements_text(item->'requiredParts') WITH ORDINALITY AS parts_listed(value, part_ord)), '') || ':' || coalesce((SELECT string_agg(value, ',' ORDER BY context_ord) FROM jsonb_array_elements_text(item->'requiredContexts') WITH ORDINALITY AS contexts_listed(value, context_ord)), ''), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(item, ord)) || E'\n'
+                || (SELECT coalesce(string_agg((item->>'ruleId') || ':' || (item->>'partId') || ':' || (item->>'contextId'), E'\n' ORDER BY ord), '') FROM jsonb_array_elements(assignments) WITH ORDINALITY AS listed(item, ord));
+              IF encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM '44e7d17ae95a3f4840912872a47828c9798610b617bcf07d15ee7380986df1db' THEN
+                reason := 'candidate_identity_mismatch';
+              ELSE
+                reason := 'technical_candidate_not_authorized';
+              END IF;
             END IF;
           ELSIF reason IS NULL THEN
             reason := 'contract_not_authorized';

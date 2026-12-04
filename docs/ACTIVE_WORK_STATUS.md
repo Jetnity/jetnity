@@ -1,5 +1,23 @@
 # Jetnity – Active Work Status
 
+## 04.12.2026 — Hauptplan 109, TL-Pflichtkorrekturen Binding-Checker
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `cc1e70b7ed67c070146a2244f2df537bad42978c`, CI #5090, 12/12. Der Technical Lead hat CHANGES REQUIRED gesetzt. Der Work-Nachweis verlangt jetzt ein festes Kandidatenmanifest, nicht nur Mengenangaben. `proofMode` ist Pflicht. Das Weglassen von `inventory` ist keine Umgehung. Das Manifest bleibt `CANDIDATE_ONLY`. `WORK_CANDIDATE_PACKAGE_SHA256` ist null, bis der Technical Lead die Prüfsumme festlegt. Sie wird nicht aus dem vorgelegten Paket übernommen. Echte Sollpins bleiben 0.
+
+Leeres Paket, negative Positionen, Null-Byte-Passagen, fehlende Teilbelege, doppelte erforderliche Teilbelege, veränderte Geltungsbereiche, eine auf alle Passherkünfte ausgeweitete R14 und eine kurze oder lange R13-/R14-ID erzeugen keinen technischen Treffer. Die kanonischen IDs sind `k5_03_ortstaxe_sentence` (Bereich `wien-local`) und `k6_01_minor_consent_passage` (Bereich `header-einreise-sktv4d`, Empfehlung). Beide bleiben `PARTIAL_HOLD`. Bytebereiche erfüllen `0 ≤ Start < Ende ≤ Originalbytezahl`. JavaScript und PostgreSQL liefern dieselben Gründe.
+
+`verify-binding-candidate.mjs` beendet den echten Work-Lauf nur mit Exit 0, wenn `packageGap` exakt `technical_candidate_not_authorized` ist und die fünf Originale, 45 Digests, 109 Zuordnungen, 16 Regeln, die Engine-Parität, die Integrität, der Exact-Head, die Prüfer-Digests, die Paketidentität und `authorizedPinCount=0` gleichzeitig stimmen. Ein synthetischer Treffer und übereinstimmende negative Messungen enden mit Exit 2. Ohne Archiv ist das Ergebnis `NOT_RUN binding_candidate_not_mounted` mit Exit 3. Python prüft die Bindungen und Bereichsgrenzen unabhängig.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die acht neuen Negativfälle und der lokale Fehlpaket-Lauf sind enthalten. Keine privaten Originale.
+
+`binding-check.mjs` 29'587 Bytes, SHA-256 `8f1537ca387035914d204b4e0be8cc395528c10901930004ad5009f997fcda99`. `verify-binding-candidate.mjs` 5'746 Bytes, SHA-256 `3bf597a5811261b6cb81502c1cf6276f8a4a93b0f1755d9ecdd7f7deca9334a9`. `verify-binding-candidate.py` 9'344 Bytes, SHA-256 `41c8951168d22d276e5dd9d9913f3c9523c166ded544b6ac663bb3abd7ac89cd`. `install.sql` 179'348 Bytes, SHA-256 `9ca1ce28bc6ebb54ef35ac2663a13e407a52371065046b8d199987be09a91721`, endet mit `ROLLBACK`. `install-commit.sql` 179'385 Bytes, SHA-256 `c8fa5d0ea6abda92232468b04d5170b50df9465d07384778e5d86d73b9a1875f`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`. Kapazität, BG1, Serveridentität, Backup und Zusatzkosten bleiben offen.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Der Work-Originalnachweis erst nach TL-Freigabe und nach Festlegung der Kandidatenpaket-Prüfsumme.
+
 ## 03.12.2026 — Hauptplan 109, vollständiger Binding-Checker
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Migration, keine Dev- oder Production-Schreibvorgänge. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 bleibt gesperrt. Dev-Installation NO-GO.
