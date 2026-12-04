@@ -4,6 +4,7 @@ import * as React from 'react'
 import { AlertCircle, Check, ChevronDown, RotateCcw } from 'lucide-react'
 
 import LandFeld from '@/components/country/LandFeld'
+import AuswahlMitUmbruch from '@/components/ui/AuswahlMitUmbruch'
 import { landAnzeigeText, landPraefixText } from '@/lib/country/darstellung'
 import EigeneReisevorbereitung from '@/components/trips/EigeneReisevorbereitung'
 import { Hinweis } from '@/components/ui/hinweis'
@@ -628,6 +629,10 @@ function ReisendenKarte({
     if (document.activeElement === ziel) fokusVerbraucht?.()
   }, [focusTarget, fokusVerbraucht, phase, slot.clientRef])
 
+  const zuordnungen = entwurf?.citizenships.map((eintrag, index) => ({
+    ref: eintrag.clientRef,
+    label: eintrag.countryCode ? landAnzeigeText(eintrag.countryCode) : `Ohne Länderangabe ${index + 1}`,
+  })) ?? []
   const gesperrt = steuerung ? steuerung.speichernGesperrt(slot.clientRef) : true
   const abwesend = Boolean(entwurf && entwurf.hadPresent && entwurf.membership === 'absent' && !entwurf.reentry)
 
@@ -665,6 +670,7 @@ function ReisendenKarte({
               {entwurf.citizenships.map((zeile, index) => (
                 <div key={zeile.clientRef} className="grid min-w-0 gap-2">
                   <LandFeld
+                    auswahlUmbruch
                     label={`Staatsbürgerschaft ${index + 1}`}
                     value={zeile.countryCode}
                     onChange={(naechsterCode) => steuerung.staatsbuergerschaftSetzen(slot.clientRef, zeile.clientRef, naechsterCode)}
@@ -692,6 +698,7 @@ function ReisendenKarte({
               ) : null}
             </fieldset>
             <LandFeld
+              auswahlUmbruch
               label="Wohnsitzland, falls relevant"
               value={entwurf.residenceCountryCode ?? ''}
               onChange={(countryCode) => steuerung.wohnsitzSetzen(slot.clientRef, countryCode)}
@@ -702,24 +709,27 @@ function ReisendenKarte({
                 <div key={document.clientRef} className="wdp-document grid w-full min-w-0 gap-2 rounded-2xl bg-surface-25 px-[12px] py-3">
                   <label className="grid gap-1 text-xs font-medium text-brand-800">
                     Dokument {index + 1}
-                    <select
-                      value={document.documentType}
-                      onChange={(event) =>
-                        steuerung.dokumentSetzen(slot.clientRef, document.clientRef, {
-                          documentType: event.target.value as TravellerDocumentType | '',
-                        })
-                      }
-                      className="wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
-                    >
-                      <option value="">Noch nicht angegeben</option>
-                      <option value="passport">Reisepass</option>
-                      <option value="national_id">Personalausweis</option>
-                      {document.documentType === 'unknown' ? <option value="unknown">Unbekannt</option> : null}
-                    </select>
+                    <AuswahlMitUmbruch text={document.documentType ? DOKUMENT_TYP_LABEL[document.documentType] : 'Noch nicht angegeben'}>
+                      <select
+                        value={document.documentType}
+                        onChange={(event) =>
+                          steuerung.dokumentSetzen(slot.clientRef, document.clientRef, {
+                            documentType: event.target.value as TravellerDocumentType | '',
+                          })
+                        }
+                        className="wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                      >
+                        <option value="">Noch nicht angegeben</option>
+                        <option value="passport">{DOKUMENT_TYP_LABEL.passport}</option>
+                        <option value="national_id">{DOKUMENT_TYP_LABEL.national_id}</option>
+                        {document.documentType === 'unknown' ? <option value="unknown">{DOKUMENT_TYP_LABEL.unknown}</option> : null}
+                      </select>
+                    </AuswahlMitUmbruch>
                   </label>
                   {document.documentType ? (
                     <>
                       <LandFeld
+                        auswahlUmbruch
                         label="Ausstellendes Land"
                         value={document.issuingCountryCode}
                         onChange={(issuingCountryCode) =>
@@ -744,22 +754,22 @@ function ReisendenKarte({
                       />
                       <label className="grid gap-1 text-xs font-medium text-brand-800">
                         Zugeordnete Staatsbürgerschaft
-                        <select
-                          value={document.citizenshipClientRef ?? ''}
-                          onChange={(event) =>
-                            steuerung.dokumentSetzen(slot.clientRef, document.clientRef, {
-                              citizenshipClientRef: event.target.value || null,
-                            })
-                          }
-                          className="wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
-                        >
-                          <option value="">Noch nicht zugeordnet</option>
-                          {entwurf.citizenships.map((zeile, citizenshipIndex) => (
-                            <option key={zeile.clientRef} value={zeile.clientRef}>
-                              {zeile.countryCode ? landAnzeigeText(zeile.countryCode) : `Ohne Länderangabe ${citizenshipIndex + 1}`}
-                            </option>
-                          ))}
-                        </select>
+                        <AuswahlMitUmbruch text={zuordnungen.find(({ ref }) => ref === document.citizenshipClientRef)?.label ?? 'Noch nicht zugeordnet'}>
+                          <select
+                            value={document.citizenshipClientRef ?? ''}
+                            onChange={(event) =>
+                              steuerung.dokumentSetzen(slot.clientRef, document.clientRef, {
+                                citizenshipClientRef: event.target.value || null,
+                              })
+                            }
+                            className="wdp-field min-h-[44px] w-full min-w-0 rounded-2xl border border-line-200 px-[12px] text-base text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                          >
+                            <option value="">Noch nicht zugeordnet</option>
+                            {zuordnungen.map(({ ref, label }) => (
+                              <option key={ref} value={ref}>{label}</option>
+                            ))}
+                          </select>
+                        </AuswahlMitUmbruch>
                       </label>
                     </>
                   ) : null}

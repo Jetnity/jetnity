@@ -1,5 +1,9 @@
 # Jetnity – Handoff und nächste Schritte
 
+## 04.12.2026 — Zweiter Work-Nachtest #1337 und Korrektur
+
+Work auf `a9373b28` ist FAIL. Die nachfolgenden Änderungen im selben Draft betreffen den Fokus nach Statusfilter und die Lesbarkeit gewählter Länder-/Dokumentwerte. Die vier neuen Zugriffsmeldungen und die offene native Randbedienung sind mit den Grenzen des Mac-Berichts dokumentiert. Dev-Speicherung und Cleanup im abgeschlossenen Lauf sind PASS. [Befunde und begrenzter Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#zweiter-work-nachtest-und-anschliessende-korrektur). Die PR-Beschreibung bindet den neuen Head an CI/TL/READY. Release 2 HOLD.
+
 ## 04.12.2026 — PR D #1337; Korrektur nach Work-FAIL, weiterhin Draft
 
 Work auf `61461c658aba38575893d4b0da3b14dbdffd43ba` ist **FAIL**. Die drei belegten UI-Mängel werden im selben PR korrigiert: pauschalen falschen Speicherhinweis entfernen, native Länderfelder nur im D-Workspace auf tatsächlich nutzbare Mindesthöhe bringen und sinnvollen Fokus nach Abbrechen/Entfernen eigener Punkte erhalten. API-, Auth-, Speicher- und Einreiseverträge bleiben unverändert. Die fünf Zugriffskontrollmeldungen sind als RSC-Ziele eingegrenzt, aber mangels eindeutiger Request-/Fehlerzuordnung weiterhin **OPEN**; keine Behauptung «nur Prefetch» und kein vorsorglicher Transport- oder Sicherheitspatch.

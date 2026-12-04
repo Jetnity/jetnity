@@ -236,6 +236,31 @@
   background-size: 7px 7px, 7px 7px;
   background-repeat: no-repeat;
 }
+/* Der Wert bestimmt die Feldhöhe. Das native Select nimmt die komplette Box
+   ein und behält Fokusrahmen, Trefferfläche, Optionsmenü und Tastaturbedienung. */
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-traveller-form .wdp-select-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-traveller-form .wdp-select-frame > * { grid-area: 1 / 1; align-self: stretch; }
+/* WebKit zählt sonst die interne einzeilige Auswahl zur Seitenbreite. */
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-traveller-form .wdp-select-frame > select { overflow: clip; }
+.workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-traveller-form .wdp-select-value {
+  display: block;
+  position: relative;
+  align-content: center;
+  min-width: 0;
+  margin: 1px 32px 1px 1px;
+  padding: .625rem 0 .625rem .75rem;
+  border-radius: var(--wn-r-control) 0 0 var(--wn-r-control);
+  background: var(--wn-feld-grund);
+  color: var(--wn-text);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
 .workspace-shell .workspace-content [data-workspace-premium-d="vorbereitung"] .wdp-root[data-preparation-premium] .wdp-control {
   min-width: 44px;
   min-height: 44px;

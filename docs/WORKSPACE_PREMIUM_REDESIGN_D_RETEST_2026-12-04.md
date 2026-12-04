@@ -1,5 +1,90 @@
 # PR D #1337 — Work-FAIL korrigieren und begrenzt nachprüfen
 
+## Zweiter Work-Nachtest und anschliessende Korrektur
+
+Work auf `a9373b28c6d69f830ce67db7ecb458e303b5e079` meldet **Work-FAIL**.
+Im abgeschlossenen Lauf bestanden Feldgrössen (48 Kombinationen, mindestens
+206 × 46 px), gemessene Kontraste, CH–DE-Hinweis, reguläre Dev-Speicherung,
+Abbrechen/Entfernen und der Fokus nach später Dev-Antwort. Die damaligen
+Messungen und die beiden FAILs bleiben diesem Head zugeordnet.
+
+- Bei 375 px/200 % in beiden Mac-WebKit-Themes erhielt nach «Erledigt» und
+  «Alle» das grosse umgebende DIV den Fokus. Nach erneutem Öffnen lag die
+  Taste «Abbrechen» bei y = 7’670,42 px ausserhalb des Fensters.
+  Der aktivierte Filter erhält jetzt selbst den Fokus. Mit vorhandenem
+  Eingabefeld braucht der Bereich keinen eigenen Fokusstopp. Beim Öffnen,
+  Abbrechen und Filtern folgt die Sichtkorrektur einmal an das aktive Ziel,
+  nachdem die Liste neu gezeichnet ist. Sie berücksichtigt auch Überdeckung.
+- Bei 320 px/200 % waren im Dokumenteditor ausgewählte Werte abgeschnitten,
+  auch auf Live. Das native Select bleibt in der Vorbereitung bedienbar.
+  Sein sichtbarer Wert kann in der Feldbox umbrechen. Der native Wert,
+  die zugängliche Beschriftung und die Speicherverträge bleiben massgebend.
+
+**Transport.** Vier neue Pageerrors erschienen im alten Dokument bei drei
+Hauptdokumentwechseln in Preview-WebKit: zweimal `/entdecken`, zweimal
+`/login?next=…`, jeweils mit RSC-Markierung. Die Fehler folgten den
+protokollierten Navigationsstarts um 0,18–0,63 ms und gingen `pagehide`
+voraus. Mehrere Requests kamen infrage. Die Fehlermeldungen tragen keine
+Request-ID. Vier neue und fünf historische Ursachen bleiben **OPEN**.
+Die fünf historischen Meldungen wurden in den drei vereinbarten
+Transportfenstern nicht reproduziert. Die geprüften Navigationen gelangen.
+Eine Änderung an Auth, Schutz oder Router lässt sich daraus nicht ableiten.
+
+**Native Bedienung.** Beide Randtreffer sind am nativen Kontrollfeld belegt.
+Bestätigter Auswahlwechsel und Popup-Abbruch bleiben **BLOCKED**, auch
+Chromium lieferte im automatisierten Kontrollpfad keinen eindeutigen Beleg.
+Separat übersprang nur Mac-WebKit auch im nativen Tab-Vergleich Buttons und
+Links. Die Mac-Abnahme folgt mit demselben Gerät und denselben Einstellungen.
+
+**Cleanup.** Der abgeschlossene Dev-Lauf ist bereinigt: Reise und zehn
+beobachtete Kindkennungen abwesend, Testidentität gelöscht, beide eigenen
+Sitzungen und die Kontrollsitzung mit HTTP 204 abgemeldet, eigene Schlüssel
+null und keine Auth-Cookies in sechs Kontexten. OPEN bleiben Belege aus
+einem früher unterbrochenen Lauf vor Anlage von U/T sowie historische Lücken.
+
+**Umfang für Work auf dem nächsten Head**
+
+1. Offenen Draft, Head, grüne Pflicht-CI, unabhängigen TL-PASS und
+   Git-SHA der READY-Preview zu Beginn zurücklesen. Live-Alias dokumentieren.
+   Nur eigene lokale Gastfixtures und die bestehende kostenlose Preview.
+2. Bei 375 px und wirklich verdoppelter Schrift/Zeilenhöhe (ganze Seite)
+   in beiden Themes die erste Entfernen-Bestätigung öffnen. Mit einer
+   erfolglosen Suche ausblenden, Suche leeren, «Erledigt», «Alle», abbrechen,
+   ausdrücklich neu öffnen. Jeweils aktivierter Filter bzw. Auslöser oder
+   «Abbrechen» sichtbar, vollständig im Fenster und an beiden Kanten frei.
+   Vor dem nächsten Klick nach 1 s aktives Element, Box, Scrollposition und
+   Treffer oben/unten festhalten. Kein zweiter Klick oder Test-Fokus.
+   Mac-WebKit gegen Chromium und die betroffenen Live-Zustände vergleichen.
+3. Bei 320 px/200 % gewählten Ländernamen und Dokumentzuordnung in beiden
+   Themes/Engines prüfen (CH, HR und ein langer Name). Vollständiger Text,
+   reale Feldbox ≥44 × 44 px, 0 px Seitenüberlauf und freie Trefferfläche.
+   Kurze Kontrolle bei normaler Schrift. Native Auswahl in beiden betroffenen
+   Formularen an einer geraden Feldkante 3 px innen öffnen, einen anderen Wert
+   übernehmen, erneut am anderen Rand öffnen, Auswahl ansteuern und abbrechen.
+   Vorher-/Nachherwerte und sichtbares Menü belegen. Wo möglich reale
+   Mac-Bedienung. Bei Blockade identischen nativen Select im selben Prozess
+   vergleichen. Tab-Reihenfolge und Menübedienung einzeln beurteilen.
+4. Die drei **neuen** Übergänge gezielt prüfen: nach Reisende/Dokumente
+   1280 px/200 % Hell und Dunkel beim Hauptwechsel in Vorbereitung, sowie
+   vom Bereichsanker Eigene Vorbereitung beim Wechsel zu Organisieren.
+   Gleiche Aktion zunächst ohne Seitenwechsel als Kontrolle. Kurze
+   WebKit-Live-/Preview-Gegenprobe. Zeit, alte/neue Dokument-ID, tatsächlichen
+   URL-Fingerprint ohne Werte, Request-ID, Weiterleitung, Ende/Fehler,
+   sichtbares Ziel und Console erfassen. Nur eindeutige Korrelationen werten.
+   Schritte bei Schriftumstellung und Filterwechsel mit einem 1-s-Nachlauf
+   auch für ResizeObserver belegen: 16 Meldungen auf dem alten Preview-Head
+   bei 375 px/200 % ohne Zuordnung zu einem konkreten Observer, weiterhin OPEN.
+5. Öffentliche `/einreise` kurz als Kontrollfläche. Aktuelle Gastfixtures
+   vor Schliessen entfernen, eigene Schlüssel null und Abwesenheit der
+   Auth-Cookies in jedem Testkontext bestätigen; Prozesse schliessen.
+   Für diese UI-/Transportänderung ist keine weitere Dev-Identität/Testreise
+   nötig. Vergangene Cleanup-Lücken sind nicht rückwirkend prüfbar.
+
+Aktuelle und historische Ergebnisse getrennt ausgeben, mit Bildern,
+Messwerten und Grenzen. Personen-Direktziel OPEN, amtliche Mischfälle,
+Android/TalkBack und Unsplash weiterhin NOT_RUN, soweit nicht ausdrücklich
+anders belegt. Die Ausnahme für C gilt nicht. Release 2 HOLD.
+
 ## Auftrag und unveränderte Grenzen
 
 PO beauftragt die Korrekturen ausschliesslich im bestehenden Draft-PR

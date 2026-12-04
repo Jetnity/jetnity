@@ -43,6 +43,23 @@ const SEKUNDAER = `${KNOPF} wdp-secondary border border-line-200 text-brand-800`
 const CHIP =
   'wdp-control wdp-filter inline-flex min-h-[44px] items-center justify-center rounded-full border px-4 text-meta font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
+// Erst den neuen Listenstand zeichnen lassen. Nur das weiterhin aktive Ziel
+// darf die Ansicht bewegen, auch wenn WebKit beim Klick keinen Button fokussiert.
+function sichtbarFokussieren(ziel: HTMLElement | null) {
+  if (!ziel) return
+  const bereich = ziel.closest('[data-personal-preparation-root]')
+  ziel.focus({ preventScroll: true })
+  requestAnimationFrame(() => {
+    if (document.activeElement !== ziel || !bereich?.contains(ziel) || !ziel.isConnected || !ziel.getClientRects().length) return
+    const box = ziel.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const frei = box.top >= 0 && box.bottom <= window.innerHeight &&
+      ziel.contains(document.elementFromPoint(x, box.top + 3)) &&
+      ziel.contains(document.elementFromPoint(x, box.bottom - 3))
+    if (!frei) ziel.scrollIntoView({ block: box.height >= window.innerHeight ? 'start' : 'center', inline: 'nearest', behavior: 'instant' })
+  })
+}
+
 export default function EigeneReisevorbereitung({
   reise,
   items,
@@ -173,23 +190,15 @@ export default function EigeneReisevorbereitung({
   const fokusNachEntfernen = (clientRef: string) => {
     const bereich = bereichRef.current
     if (!bereich) return
-    const fokussieren = (ziel: HTMLElement) => {
-      ziel.focus({ preventScroll: true })
-      requestAnimationFrame(() => {
-        if (!ziel.isConnected || !bereich.contains(ziel) || document.activeElement !== ziel || ziel.getClientRects().length === 0) return
-        const box = ziel.getBoundingClientRect()
-        if (box.top < 0 || box.bottom > window.innerHeight) ziel.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-      })
-    }
     const zeilen = Array.from(bereich.querySelectorAll<HTMLElement>('li[data-readiness-status][data-personal-client-ref]'))
     const index = zeilen.findIndex(zeile => zeile.dataset.personalClientRef === clientRef)
     const nachbarn = index < 0 ? zeilen : [...zeilen.slice(index + 1), ...zeilen.slice(0, index).reverse()]
     for (const zeile of nachbarn) {
       const ziel = zeile.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled])')
-      if (ziel && ziel.getClientRects().length > 0) { fokussieren(ziel); return }
+      if (ziel && ziel.getClientRects().length > 0) { sichtbarFokussieren(ziel); return }
     }
     const ziel = bereich.querySelector<HTMLInputElement>('[data-personal-preparation-create] input') ?? bereich
-    fokussieren(ziel)
+    sichtbarFokussieren(ziel)
   }
 
   // Search and filters only help once there is something to narrow down. They stay
@@ -197,7 +206,7 @@ export default function EigeneReisevorbereitung({
   const werkzeugeSichtbar = eigene.length > 0 || schwebend.length > 0 || filter !== 'alle' || suche !== ''
 
   return (
-    <div ref={bereichRef} tabIndex={-1} className="wdp-personal grid w-full min-w-0 gap-3" data-personal-preparation-root="">
+    <div ref={bereichRef} tabIndex={onSetzen || steuerung ? undefined : -1} className="wdp-personal grid w-full min-w-0 gap-3" data-personal-preparation-root="">
       {werkzeugeSichtbar ? (
         <>
           <label className="wdp-label grid gap-1 text-sm font-medium text-brand-800">
@@ -218,8 +227,9 @@ export default function EigeneReisevorbereitung({
                 aria-pressed={filter === wert}
                 data-wahl=""
                 className={cn(CHIP, filter === wert ? 'border-brand-800 bg-brand-800 text-white' : 'border-line-200 text-brand-800')}
-                onClick={() => {
+                onClick={(event) => {
                   steuerung?.interaktion()
+                  sichtbarFokussieren(event.currentTarget)
                   setFilter(wert)
                 }}
                 onFocus={() => steuerung?.interaktion()}
@@ -450,10 +460,10 @@ function Zeile({
   React.useLayoutEffect(() => {
     const neuGeoeffnet = loeschen && !warLoeschen.current
     warLoeschen.current = loeschen
-    if (neuGeoeffnet) abbrechenKnopf.current?.focus()
+    if (neuGeoeffnet) sichtbarFokussieren(abbrechenKnopf.current)
     else if (abbrechenFokus.current) {
       abbrechenFokus.current = false
-      entfernenKnopf.current?.focus()
+      sichtbarFokussieren(entfernenKnopf.current)
     }
   }, [loeschen])
   React.useEffect(() => {

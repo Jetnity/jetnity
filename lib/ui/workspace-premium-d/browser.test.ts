@@ -207,10 +207,9 @@ async function fokusImSichtbereich(ziel: Locator) {
   }
 }
 
-async function doppelteSchrift(page: Page) {
-  // Der D-Inhalt selbst wird verdoppelt. Kein rem-Ersatz, kein Reload und keine
-  // Fehlerunterdrückung. Der globale Schriftwechsel bleibt zusätzlicher Work-Test.
-  await page.locator(`${ROOT}, ${ROOT} *`).evaluateAll(elements => {
+async function doppelteSchrift(page: Page, scope = ROOT) {
+  // Erst alle berechneten Werte lesen, damit vererbte Grössen nur einmal wachsen.
+  await page.locator(`${scope}, ${scope} *`).evaluateAll(elements => {
     const werte = elements.filter((el): el is HTMLElement => el instanceof HTMLElement).map(el => {
       const s = getComputedStyle(el)
       return { el, schrift: parseFloat(s.fontSize), zeile: parseFloat(s.lineHeight) }
@@ -396,6 +395,107 @@ for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
       }
       assert.deepEqual(fehler, [])
     } finally { await context.close() }
+  })
+}
+
+for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
+  test(`D Statusfilter bei 200 %: Fokus bleibt nach Listenwechsel sichtbar ${motor}/${thema}`, async () => {
+    const { page, context } = await oeffnen(motor, 375, thema)
+    try {
+      const eigener = await bereich(page, 'eigene-vorbereitung')
+      const zeile = eigener.locator('li[data-personal-client-ref="d-punkt-0"]')
+      const entfernen = zeile.getByRole('button', { name: 'Entfernen', exact: true })
+      const abbrechen = zeile.getByRole('button', { name: 'Abbrechen', exact: true })
+      const suche = eigener.locator('[data-personal-preparation-search]')
+      const filter = eigener.getByRole('group', { name: 'Eigene Punkte filtern' })
+
+      // Derselbe Nachlauf wie in Work. Vor der Messung keine Aktion ausführen,
+      // die das Ziel ins Fenster scrollt oder ihm nachträglich den Fokus gibt.
+      async function bleibtBedienbar(ziel: Locator) {
+        const stand = await ziel.evaluate(async el => {
+          await new Promise(resolve => setTimeout(resolve, 1_000))
+          const r = el.getBoundingClientRect(), x = r.left + r.width / 2
+          return {
+            aktiv: document.activeElement === el, top: r.top, bottom: r.bottom, hoehe: innerHeight,
+            oben: el.contains(document.elementFromPoint(x, r.top + 3)),
+            unten: el.contains(document.elementFromPoint(x, r.bottom - 3)),
+          }
+        })
+        assert.ok(stand.aktiv && stand.top >= 0 && stand.bottom <= stand.hoehe && stand.oben && stand.unten,
+          `Nach dem Bedienschritt muss das Ziel aktiv und unverdeckt sein: ${JSON.stringify(stand)}`)
+      }
+
+      await doppelteSchrift(page, 'html')
+      await entfernen.click()
+      await suche.click()
+      await suche.fill('ZZZKEINTREFFER')
+      await zeile.waitFor({ state: 'detached' })
+      await suche.fill('')
+      await abbrechen.waitFor()
+      await bleibtBedienbar(suche)
+      for (const wert of ['Erledigt', 'Alle']) {
+        const knopf = filter.getByRole('button', { name: wert, exact: true })
+        await knopf.click()
+        await zeile.waitFor({ state: wert === 'Alle' ? 'visible' : 'detached' })
+        assert.equal(await knopf.getAttribute('aria-pressed'), 'true')
+        await bleibtBedienbar(knopf)
+      }
+      await abbrechen.click()
+      await bleibtBedienbar(entfernen)
+      await entfernen.click()
+      await bleibtBedienbar(abbrechen)
+
+      // DOM-Aktivierung ohne nativen Fokuswechsel. So ist der im Mac-Bericht
+      // relevante Vertrag auch auf Engines prüfbar, die Buttons beim Klick fokussieren.
+      // Der echte Pointerpfad steht separat darüber.
+      await suche.click()
+      const erledigt = filter.getByRole('button', { name: 'Erledigt', exact: true })
+      await erledigt.evaluate(el => (el as HTMLButtonElement).click())
+      await zeile.waitFor({ state: 'detached' })
+      await bleibtBedienbar(erledigt)
+    } finally { await context.close() }
+  })
+}
+
+for (const motor of MOTOREN) {
+  test(`D Reisendendokumente: gewählter Wert bleibt bei 320 px und 200 % vollständig lesbar ${motor}`, { timeout: 60_000 }, async () => {
+    for (const thema of ['light', 'dark']) {
+      const { page, context } = await oeffnen(motor, 320, thema)
+      try {
+        await bereich(page, 'reisende-dokumente')
+        const person = page.locator('[data-preparation-traveller="traveller:1"]')
+        await person.locator('summary').click()
+        const laender = person.getByRole('combobox', { name: 'Staatsbürgerschaft 2', exact: true })
+        // Nur Testdaten setzen. Randklick und native Tastaturbedienung haben getrennte Nachweise.
+        await laender.selectOption('HR')
+        await doppelteSchrift(page, 'html')
+        for (const code of ['HR', 'VC']) {
+          await laender.selectOption(code)
+          const messungen = await person.locator('select').evaluateAll(felder => felder.map(el => {
+            const feld = el as HTMLSelectElement
+            const wert = feld.selectedOptions[0]!.text
+            const label = feld.parentElement?.querySelector<HTMLElement>('.wdp-select-value')
+            const rahmen = feld.getBoundingClientRect()
+            if (!label || !label.getClientRects().length) {
+              const s = getComputedStyle(feld)
+              const ctx = document.createElement('canvas').getContext('2d')!
+              ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
+              return { wert, lesbar: ctx.measureText(wert).width <= feld.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) }
+            }
+            const range = document.createRange()
+            range.selectNodeContents(label)
+            const zeilen = [...range.getClientRects()]
+            return {
+              wert, lesbar: label.textContent === wert && zeilen.length > 0 && zeilen.every(r =>
+                r.left >= rahmen.left && r.right <= rahmen.right - 30 && r.top >= rahmen.top && r.bottom <= rahmen.bottom),
+            }
+          }))
+          assert.ok(messungen.some(({ wert }) => wert.includes(code === 'HR' ? 'Kroatien' : 'Grenadinen')))
+          assert.deepEqual(messungen.filter(({ lesbar }) => !lesbar), [], `${motor}/${thema}: aktuelle native Werte vollständig in der Feldbox`)
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0)
+        }
+      } finally { await context.close() }
+    }
   })
 }
 

@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 
+import AuswahlMitUmbruch from '@/components/ui/AuswahlMitUmbruch'
 import { COUNTRY_COPY } from '@/lib/country/copy'
 import {
   COUNTRY_UI_LOCALE,
@@ -26,6 +27,7 @@ export default function LandFeld({
   disabled = false,
   id,
   searchable = true,
+  auswahlUmbruch = false,
 }: {
   label: string
   hinweis?: string
@@ -36,6 +38,7 @@ export default function LandFeld({
   disabled?: boolean
   id?: string
   searchable?: boolean
+  auswahlUmbruch?: boolean
 }) {
   const generiert = useId()
   const basisId = id ?? generiert
@@ -50,6 +53,9 @@ export default function LandFeld({
     locale,
   })
   const aktuell = landDarstellung(value, locale)
+  const auswahlText = auswahlUmbruch
+    ? [optionen.bestehend, ...optionen.katalog].find(eintrag => eintrag?.code === value)?.label ?? optionen.leerLabel
+    : undefined
 
   return (
     <div className="grid min-w-0 w-full gap-1">
@@ -82,40 +88,42 @@ export default function LandFeld({
         {COUNTRY_COPY.suchenHinweis}
       </p>
       </> : null}
-      <select
-        // Ein neues Filterergebnis braucht ein neues Select, sonst bleibt eine fremde Option sichtbar.
-        key={suche}
-        id={selectId}
-        aria-labelledby={labelId}
-        disabled={disabled}
-        value={value}
-        onChange={(event) => {
-          onChange(landAuswahlUebernehmen(event.target.value, value))
-          setSuche('')
-        }}
-        className={searchable ? feldKlasse : feldKlasse.replace('text-sm', 'text-base sm:text-sm')}
-      >
-        <option value="">{optionen.leerLabel}</option>
-        {optionen.bestehend ? (
-          <option value={optionen.bestehend.code}>{optionen.bestehend.label}</option>
-        ) : null}
-        {/*
-          Der Ländername kommt aus `Intl.DisplayNames`, und dessen CLDR-Stand
-          ist nicht überall derselbe: Node und Chromium schreiben zum Beispiel
-          „Sonderverwaltungsregion Hongkong“ gegen „Hongkong“. Beim Hydrieren
-          liest React daraus eine Textabweichung und verwirft die ganze Seite,
-          um sie neu zu zeichnen – ein Seitenfehler wegen vier Wörtern.
+      <AuswahlMitUmbruch text={auswahlText}>
+        <select
+          // Ein neues Filterergebnis braucht ein neues Select, sonst bleibt eine fremde Option sichtbar.
+          key={suche}
+          id={selectId}
+          aria-labelledby={labelId}
+          disabled={disabled}
+          value={value}
+          onChange={(event) => {
+            onChange(landAuswahlUebernehmen(event.target.value, value))
+            setSuche('')
+          }}
+          className={searchable ? feldKlasse : feldKlasse.replace('text-sm', 'text-base sm:text-sm')}
+        >
+          <option value="">{optionen.leerLabel}</option>
+          {optionen.bestehend ? (
+            <option value={optionen.bestehend.code}>{optionen.bestehend.label}</option>
+          ) : null}
+          {/*
+            Der Ländername kommt aus `Intl.DisplayNames`, und dessen CLDR-Stand
+            ist nicht überall derselbe: Node und Chromium schreiben zum Beispiel
+            „Sonderverwaltungsregion Hongkong“ gegen „Hongkong“. Beim Hydrieren
+            liest React daraus eine Textabweichung und verwirft die ganze Seite,
+            um sie neu zu zeichnen – ein Seitenfehler wegen vier Wörtern.
 
-          Gespeichert wird ohnehin nur der Code im `value`, und der ist auf
-          beiden Seiten identisch. Nur die Beschriftung darf abweichen; beide
-          Fassungen sind richtige deutsche Namen.
-        */}
-        {optionen.katalog.map((eintrag) => (
-          <option key={eintrag.code} value={eintrag.code} suppressHydrationWarning>
-            {eintrag.label}
-          </option>
-        ))}
-      </select>
+            Gespeichert wird ohnehin nur der Code im `value`, und der ist auf
+            beiden Seiten identisch. Nur die Beschriftung darf abweichen; beide
+            Fassungen sind richtige deutsche Namen.
+          */}
+          {optionen.katalog.map((eintrag) => (
+            <option key={eintrag.code} value={eintrag.code} suppressHydrationWarning>
+              {eintrag.label}
+            </option>
+          ))}
+        </select>
+      </AuswahlMitUmbruch>
       {aktuell.art === 'unbekannt' ? (
         <p className="text-xs font-normal leading-5 text-ink-700">{COUNTRY_COPY.bestehendHinweis}</p>
       ) : null}
