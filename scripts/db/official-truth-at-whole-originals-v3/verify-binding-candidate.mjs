@@ -4,8 +4,8 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  AUTHORIZED_PIN_COUNT, FIVE_ORIGINAL_BYTE_SUM, ORIGINAL_IDENTITY_PINS,
-  checkBindingPackage, hasDuplicateJsonKeys, measureBindings,
+  AUTHORIZED_PIN_COUNT, FIVE_ORIGINAL_BYTE_SUM, ORIGINAL_IDENTITY_PINS, REQUIRED_CHECKER_FILES,
+  assessCheckerGate, checkBindingPackage, hasDuplicateJsonKeys, measureBindings,
 } from './binding-check.mjs'
 
 const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
@@ -18,6 +18,41 @@ if (!candidatePath || (!archive && !synthetic)) {
 
 const checkerPath = fileURLToPath(new URL('./binding-check.mjs', import.meta.url))
 const pythonPath = fileURLToPath(new URL('./verify-binding-candidate.py', import.meta.url))
+const scriptDir = fileURLToPath(new URL('./', import.meta.url))
+const pinPath = join(scriptDir, 'checker-file-pins.json')
+const pinBytes = readFileSync(pinPath)
+const pinFile = JSON.parse(pinBytes.toString('utf8'))
+const actualHashes = Object.fromEntries(REQUIRED_CHECKER_FILES.map(name => [name, createHash('sha256').update(readFileSync(join(scriptDir, name))).digest('hex')]))
+let manifest = null
+if (process.env.OFFICIAL_TRUTH_TL_MANIFEST) {
+  try { manifest = JSON.parse(readFileSync(process.env.OFFICIAL_TRUTH_TL_MANIFEST, 'utf8')) } catch { manifest = null }
+}
+let checkedOutHead = null
+try {
+  checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('../../../', import.meta.url)), encoding: 'utf8' }).trim()
+} catch {
+  checkedOutHead = null
+}
+const gate = assessCheckerGate({
+  pinFiles: pinFile.files,
+  manifest,
+  actualHashes,
+  actualHead: checkedOutHead,
+  pinFileSha256: createHash('sha256').update(pinBytes).digest('hex'),
+})
+if (!gate.ok) {
+  console.log(JSON.stringify({
+    gap: gate.reason,
+    synthetic: process.env.OFFICIAL_TRUTH_BINDING_SYNTHETIC === 'disposable',
+    workOriginalProof: false,
+    legal: 'NOT_RUN',
+    approvalPin: null,
+    authorizedPinCount: AUTHORIZED_PIN_COUNT,
+    checkerPinsMatch: false,
+  }))
+  process.exit(2)
+}
+
 const candidateBytes = readFileSync(candidatePath)
 const candidateText = candidateBytes.toString('utf8')
 const duplicateKeys = hasDuplicateJsonKeys(candidateText)
@@ -85,21 +120,12 @@ if (pinSum !== FIVE_ORIGINAL_BYTE_SUM) {
   console.log(JSON.stringify({ gap: 'contract_field_mismatch', legal: 'NOT_RUN', approvalPin: null, authorizedPinCount: AUTHORIZED_PIN_COUNT }))
   process.exit(2)
 }
-const checkerDir = process.env.OFFICIAL_TRUTH_CHECKER_DIR || fileURLToPath(new URL('./', import.meta.url))
-const pinPath = process.env.OFFICIAL_TRUTH_CHECKER_PINS || join(checkerDir, 'checker-file-pins.json')
-const pins = JSON.parse(readFileSync(pinPath, 'utf8'))
-const checkerPinsMatch = Object.entries(pins.files ?? {}).every(([name, expected]) => createHash('sha256').update(readFileSync(join(checkerDir, name))).digest('hex') === expected)
-let checkedOutHead = null
-try {
-  checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('../../../', import.meta.url)), encoding: 'utf8' }).trim()
-} catch {
-  checkedOutHead = null
-}
-const headMatch = typeof pins.exactHead === 'string' && pins.exactHead === checkedOutHead
 const report = {
   exactHead: checkedOutHead ?? 'UNBOUND',
-  expectedHead: pins.exactHead ?? null,
-  checkerPinsMatch,
+  expectedHead: manifest?.exactHead ?? null,
+  checkerPinsMatch: true,
+  synthetic: synthetic || candidate.candidate?.proofMode !== 'work',
+  workOriginalProof: false,
   checkerSha256: createHash('sha256').update(readFileSync(checkerPath)).digest('hex'),
   candidatePackageSha256: createHash('sha256').update(candidateBytes).digest('hex'),
   originals: javascript.originals,
@@ -144,8 +170,10 @@ report.workProof = candidate.candidate?.proofMode === 'work'
   && assignmentsCorrect
   && rulesComplete
   && report.authorizedPinCount === 0
-  && headMatch
-  && checkerPinsMatch
+  && gate.ok
+  && report.checkerPinsMatch
+  && report.workOriginalProof === false
+  && report.synthetic === true
   && report.identityConfirmed === true
 console.log(JSON.stringify(report))
 process.exit(report.workProof ? 0 : 2)

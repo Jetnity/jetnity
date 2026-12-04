@@ -61,6 +61,14 @@ def bodies_for(candidate):
 
 SYNTHETIC_CANDIDATE_SHA256 = '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a'
 SYNTHETIC_WORK_PACKAGE_SHA256 = 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319'
+WORK_CANDIDATE_PACKAGE_SHA256 = None
+
+
+def compare_candidate_pin(candidate, expected):
+    if not isinstance(expected, str) or len(expected) != 64:
+        return 'candidate_identity_unbound'
+    actual = hashlib.sha256(canonical_json(candidate).encode('utf-8')).hexdigest()
+    return None if actual == expected else 'candidate_identity_mismatch'
 PACKAGE_KEYS = ['approvalPin', 'assignments', 'contractVersion', 'decisionRef', 'inventory', 'originals', 'packageKind', 'parts', 'proofMode', 'reviewStatus', 'rules']
 ORIGINAL_KEYS = ['archiveRetrievedAt', 'bytes', 'editorialEdition', 'evidenceId', 'legalState', 'sha256', 'sourceUrl', 'sqlRetrievedAt']
 PART_KEYS = ['bytes', 'endOffset', 'evidenceId', 'paragraph', 'partId', 'point', 'sectionId', 'sha256', 'startOffset']
@@ -180,6 +188,12 @@ def candidate_gap(candidate, bodies):
     if not all(isinstance(value, list) for value in (originals, parts, rules, assignments)) or not originals or not parts or not rules or not assignments:
         return 'contract_not_authorized'
     claimed = {item.get('evidenceId'): item for item in originals}
+    for original in originals:
+        data = bodies.get(original.get('evidenceId'))
+        if data is None:
+            return 'missing_part'
+        if len(data) != original.get('bytes') or hashlib.sha256(data).hexdigest() != original.get('sha256'):
+            return 'original_changed'
     for part in parts:
         start, end, size = part.get('startOffset'), part.get('endOffset'), part.get('bytes')
         original = claimed.get(part.get('evidenceId'))
@@ -215,12 +229,14 @@ def candidate_gap(candidate, bodies):
         linked = [item.get('partId') for item in assignments if item.get('ruleId') == rule.get('ruleId')]
         if any(part_id not in linked for part_id in required):
             return 'missing_assignment'
-    identity = hashlib.sha256(canonical_json(candidate).encode('utf-8')).hexdigest()
     if candidate.get('proofMode') == 'synthetic':
-        return 'technical_candidate_not_authorized' if identity == SYNTHETIC_CANDIDATE_SHA256 else 'candidate_identity_mismatch'
-    if identity == SYNTHETIC_WORK_PACKAGE_SHA256:
-        return 'technical_candidate_not_authorized'
-    return 'candidate_identity_unbound'
+        gap = compare_candidate_pin(candidate, SYNTHETIC_CANDIDATE_SHA256)
+        return 'technical_candidate_not_authorized' if gap is None else gap
+    expected = SYNTHETIC_WORK_PACKAGE_SHA256 if WORK_CANDIDATE_PACKAGE_SHA256 is None else WORK_CANDIDATE_PACKAGE_SHA256
+    gap = compare_candidate_pin(candidate, expected)
+    if WORK_CANDIDATE_PACKAGE_SHA256 is None and gap is not None:
+        return 'candidate_identity_unbound'
+    return 'technical_candidate_not_authorized' if gap is None else gap
 
 
 def main():

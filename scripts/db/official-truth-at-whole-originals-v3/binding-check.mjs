@@ -62,6 +62,32 @@ const CONTEXTS = Object.freeze(['scope', 'duty', 'recommendation', 'deadline', '
 export const CANDIDATE_MANIFEST_STATUS = 'CANDIDATE_ONLY'
 // Set only after a Technical Lead reconciliation. Never copy a hash of the presented package.
 export const WORK_CANDIDATE_PACKAGE_SHA256 = null
+export const REQUIRED_CHECKER_FILES = Object.freeze(['binding-check.mjs', 'verify-binding-candidate.mjs', 'verify-binding-candidate.py'])
+
+export function compareCandidatePin(candidate, expectedPin) {
+  if (typeof expectedPin !== 'string' || !/^[0-9a-f]{64}$/.test(expectedPin)) return 'candidate_identity_unbound'
+  const actual = sha256(Buffer.from(canonicalJson(candidate), 'utf8'))
+  return actual === expectedPin ? null : 'candidate_identity_mismatch'
+}
+
+export function assessCheckerGate({ pinFiles, manifest, actualHashes, actualHead, pinFileSha256 }) {
+  if (!manifest || typeof manifest.exactHead !== 'string' || !/^[0-9a-f]{40}$/.test(manifest.exactHead) || typeof manifest.pinFileSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(manifest.pinFileSha256)) {
+    return { ok: false, reason: 'tl_manifest_unbound' }
+  }
+  if (manifest.pinFileSha256 !== pinFileSha256) return { ok: false, reason: 'tl_pin_file_mismatch' }
+  if (manifest.exactHead !== actualHead) return { ok: false, reason: 'exact_head_mismatch' }
+  if (!pinFiles || typeof pinFiles !== 'object' || Array.isArray(pinFiles)) return { ok: false, reason: 'checker_pins_incomplete' }
+  const names = Object.keys(pinFiles)
+  if (names.length !== REQUIRED_CHECKER_FILES.length || REQUIRED_CHECKER_FILES.some(name => !Object.prototype.hasOwnProperty.call(pinFiles, name))) {
+    return { ok: false, reason: 'checker_pins_incomplete' }
+  }
+  for (const name of REQUIRED_CHECKER_FILES) {
+    if (typeof pinFiles[name] !== 'string' || !/^[0-9a-f]{64}$/.test(pinFiles[name]) || pinFiles[name] !== actualHashes[name]) {
+      return { ok: false, reason: 'checker_file_mismatch' }
+    }
+  }
+  return { ok: true, reason: null }
+}
 export const CANONICAL_RULES = Object.freeze([
   ['k5_01_s2_three_day_exception', 'K5-01', '§ 2', '§ 2', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
   ['k5_01_s3_registration_deadline', 'K5-01', '§ 3', '§ 3', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],
@@ -562,13 +588,16 @@ function checkCandidate(candidate, bodies) {
     }
     measured.push({ partId: part.partId, startOffset: part.startOffset, endOffset: part.endOffset, bytes: part.bytes, sha256: digest })
   }
-  const identity = sha256(Buffer.from(canonicalJson(candidate), 'utf8'))
   if (candidate.proofMode === 'synthetic') {
-    if (identity !== SYNTHETIC_CANDIDATE_SHA256) return hold('candidate_identity_mismatch')
-  } else if (identity === SYNTHETIC_WORK_PACKAGE_SHA256) {
-    // Isolated synthetic package with the work shape. Not a legal approval.
-  } else if (WORK_CANDIDATE_PACKAGE_SHA256 == null) return hold('candidate_identity_unbound')
-  else if (identity !== WORK_CANDIDATE_PACKAGE_SHA256) return hold('candidate_identity_mismatch')
+    const gap = compareCandidatePin(candidate, SYNTHETIC_CANDIDATE_SHA256)
+    if (gap) return hold(gap)
+  } else if (WORK_CANDIDATE_PACKAGE_SHA256 != null) {
+    const gap = compareCandidatePin(candidate, WORK_CANDIDATE_PACKAGE_SHA256)
+    if (gap) return hold(gap)
+  } else {
+    const syntheticWorkGap = compareCandidatePin(candidate, SYNTHETIC_WORK_PACKAGE_SHA256)
+    if (syntheticWorkGap) return hold('candidate_identity_unbound')
+  }
   return envelope('technical_candidate_not_authorized', 'candidate', measured)
 }
 

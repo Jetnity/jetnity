@@ -1833,6 +1833,7 @@ BEGIN
           object_depth integer := 0;
           seen_keys text[] := ARRAY[]::text[];
           scan_key text;
+          scan_decoded text;
           linked text[];
           contexts text[];
         BEGIN
@@ -1857,17 +1858,24 @@ BEGIN
               WHILE scan_at <= char_length(p_html) AND substring(p_html FROM scan_at FOR 1) IN (' ', E'\n', E'\r', E'\t') LOOP
                 scan_at := scan_at + 1;
               END LOOP;
-              IF object_depth > 0 AND substring(p_html FROM scan_at FOR 1) = ':' AND (object_depth::text || ':' || scan_key) = ANY(seen_keys) THEN
-                duplicate_keys := true;
-              ELSIF object_depth > 0 AND substring(p_html FROM scan_at FOR 1) = ':' THEN
-                seen_keys := seen_keys || (object_depth::text || ':' || scan_key);
+              IF object_depth > 0 AND substring(p_html FROM scan_at FOR 1) = ':' THEN
+                BEGIN
+                  scan_decoded := (scan_key)::json #>> '{}';
+                EXCEPTION WHEN others THEN
+                  scan_decoded := scan_key;
+                END;
+                IF (object_depth::text || chr(1) || scan_decoded) = ANY(seen_keys) THEN
+                  duplicate_keys := true;
+                ELSE
+                  seen_keys := seen_keys || (object_depth::text || chr(1) || scan_decoded);
+                END IF;
               END IF;
             ELSIF scan_mark = '{' THEN
               object_depth := object_depth + 1;
               scan_depth := scan_depth + 1;
               scan_at := scan_at + 1;
             ELSIF scan_mark = '}' THEN
-              seen_keys := ARRAY(SELECT item FROM unnest(seen_keys) AS item WHERE split_part(item, ':', 1) <> object_depth::text);
+              seen_keys := ARRAY(SELECT item FROM unnest(seen_keys) AS item WHERE split_part(item, chr(1), 1) <> object_depth::text);
               object_depth := object_depth - 1;
               scan_depth := scan_depth - 1;
               scan_at := scan_at + 1;
@@ -2015,7 +2023,9 @@ BEGIN
                      OR row->>'sha256' IS DISTINCT FROM pin->>'sha256' THEN
                     reason := 'contract_field_mismatch';
                   END IF;
-                ELSIF row->>'sourceUrl' IS NULL OR row->>'editorialEdition' IS NULL OR row->>'bytes' !~ '^[0-9]+$' OR row->>'sha256' IS NULL THEN
+                ELSIF jsonb_typeof(row->'bytes') IS DISTINCT FROM 'number' OR jsonb_typeof(row->'legalState') IS DISTINCT FROM 'string' OR jsonb_typeof(row->'archiveRetrievedAt') IS DISTINCT FROM 'string' OR jsonb_typeof(row->'sha256') IS DISTINCT FROM 'string' THEN
+                  reason := 'contract_field_mismatch';
+                ELSIF row->>'sourceUrl' IS NULL OR row->>'editorialEdition' IS NULL OR row->>'sha256' IS NULL THEN
                   reason := 'contract_field_mismatch';
                 END IF;
                 original_ids := original_ids || evid;
@@ -2031,8 +2041,13 @@ BEGIN
                   reason := 'missing_part';
                 ELSIF row->>'partId' = ANY(part_ids) THEN
                   reason := 'passage_binding_ambiguous';
-                ELSIF row->>'startOffset' !~ '^-?[0-9]+$' OR row->>'endOffset' !~ '^-?[0-9]+$' OR row->>'bytes' !~ '^-?[0-9]+$'
-                   OR row->>'sha256' IS NULL OR row->>'sectionId' IS NULL THEN
+                ELSIF jsonb_typeof(row->'startOffset') IS DISTINCT FROM 'number'
+                   OR jsonb_typeof(row->'endOffset') IS DISTINCT FROM 'number'
+                   OR jsonb_typeof(row->'bytes') IS DISTINCT FROM 'number'
+                   OR jsonb_typeof(row->'sha256') IS DISTINCT FROM 'string'
+                   OR jsonb_typeof(row->'sectionId') IS DISTINCT FROM 'string' THEN
+                  reason := 'contract_field_mismatch';
+                ELSIF row->>'startOffset' !~ '^-?[0-9]+$' OR row->>'endOffset' !~ '^-?[0-9]+$' OR row->>'bytes' !~ '^-?[0-9]+$' THEN
                   reason := 'contract_field_mismatch';
                 ELSIF (row->>'startOffset')::integer < 0
                    OR (row->>'endOffset')::integer <= (row->>'startOffset')::integer

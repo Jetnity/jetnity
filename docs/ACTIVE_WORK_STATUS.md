@@ -1,5 +1,25 @@
 # Jetnity – Active Work Status
 
+## 04.12.2026 — Hauptplan 109, abschliessende TL-Pflichtkorrekturen
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `dacbdbe8a25cf9f926a64a1b7124058526c0dd79`, CI #5096, 12/12. Die bestandenen JavaScript-Bereiche bleiben: 15 bisherige Negativfälle, 10 Feldmanipulationen, 56 Mutationen des kleinen Pakets, 991 Mutationen des synthetischen Gesamtpakets, drei synthetische Positivfälle.
+
+Python prüft jetzt die vollständige Originalbytezahl und den Original-SHA-256 gegen den Vertrag, nicht nur die Passagenmessung. Ein geändertes Originalbyte ausserhalb sämtlicher Passagen ist in JavaScript, SQL und Python `original_changed`. SQL prüft `jsonb_typeof` vor jedem Zahlen-Cast. Ein Zahlenstring ist `contract_field_mismatch`. Doppelte JSON-Schlüssel werden über die dekodierte Identität abgewiesen, auch wenn ein Schlüssel Unicode-escaped ist. Die Feldmutationen laufen in allen drei Prüfern.
+
+Der lokale Nachweis verlangt vor dem Prüfer genau die drei ausgeführten Dateien `binding-check.mjs`, `verify-binding-candidate.mjs` und `verify-binding-candidate.py`. Eine leere, unvollständige, zusätzliche oder veränderte Pin-Liste ist kein Treffer. `OFFICIAL_TRUTH_CHECKER_DIR` wählt keine Ersatzdateien. Der freigegebene Head und die Prüfsumme von `checker-file-pins.json` stehen nur im lokalen TL-Manifest `OFFICIAL_TRUTH_TL_MANIFEST`. Der Commit bindet seine eigene SHA nicht. Ein synthetischer Lauf ist im Ergebnis `synthetic` und setzt `workOriginalProof` auf false. Exit 0 ist der synthetische Gesamtpfad mit passendem Manifest. Exit 2 ist eine Abweichung. Exit 3 ist `NOT_RUN`.
+
+`compareCandidatePin` ist der gemeinsame Vergleich. `WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. Die echten 45 Teilbelege, 16 Regelpositionen und 109 Zuordnungen bleiben Kandidaten. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die neuen Gegenproben sind enthalten. Keine privaten Originale.
+
+`binding-check.mjs` 38'054 Bytes, SHA-256 `d2a5f1f9e2134023d70a1856a9cce022cc57488d8d3619bccea4044cae3421a1`. `verify-binding-candidate.mjs` 7'677 Bytes, SHA-256 `8c8d2c57842f9fbbeaca8c183ed71c72edbbff461462e33d710e679ef50e3d9e`. `verify-binding-candidate.py` 13'560 Bytes, SHA-256 `11f98906c80572b55599f6bba1c7d598b3d01d6e81ed6a0bdab2ae18e72da713`. `install.sql` 188'099 Bytes, SHA-256 `81a8b6b88449d498dbfa09fa50143dea944c452b74c26caad51b608862a199ac`, endet mit `ROLLBACK`. `install-commit.sql` 188'136 Bytes, SHA-256 `6d4dbbde852de9e333f299072823abd193a66e5d805e4aa9d5e236ea6013d701`, endet mit `COMMIT` und ist nicht ausgeführt. `passage-contract.mjs` bleibt 50'904 Bytes, SHA-256 `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86`.
+
+BG1, Serveridentität, interne Speicherreserve, Backup und Zusatzkostenfreiheit bleiben eigenständige offene Gates. Keine Kosten, keine Überwachung.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Die echten Sollpins und `WORK_CANDIDATE_PACKAGE_SHA256` setzt der Technical Lead. Der freigegebene Head steht im lokalen TL-Manifest, nicht in diesem Commit.
+
 ## 04.12.2026 — Hauptplan 109, vollständige Vertragsidentität
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
