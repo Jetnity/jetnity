@@ -12,7 +12,7 @@ Der lokale Nachweis verlangt vor dem Prüfer genau die drei ausgeführten Dateie
 
 `compareCandidatePin` ist der gemeinsame Vergleich. `WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. Die echten 45 Teilbelege, 16 Regelpositionen und 109 Zuordnungen bleiben Kandidaten. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`.
 
-Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die neuen Gegenproben sind enthalten. Keine privaten Originale.
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die neuen Gegenproben sind enthalten. Keine privaten Originale. Der erste Push `5df1e2cbf` ist nicht der Abnahme-Head: CI #5098 ist an der Typprüfung der Feldmutation gescheitert, weil Paragraph als `null` und leere Listen als leere Tupel inferiert wurden. Die Fixture ist jetzt `BindingPackage`.
 
 `binding-check.mjs` 38'054 Bytes, SHA-256 `d2a5f1f9e2134023d70a1856a9cce022cc57488d8d3619bccea4044cae3421a1`. `verify-binding-candidate.mjs` 7'677 Bytes, SHA-256 `8c8d2c57842f9fbbeaca8c183ed71c72edbbff461462e33d710e679ef50e3d9e`. `verify-binding-candidate.py` 13'560 Bytes, SHA-256 `11f98906c80572b55599f6bba1c7d598b3d01d6e81ed6a0bdab2ae18e72da713`. `install.sql` 188'099 Bytes, SHA-256 `81a8b6b88449d498dbfa09fa50143dea944c452b74c26caad51b608862a199ac`, endet mit `ROLLBACK`. `install-commit.sql` 188'136 Bytes, SHA-256 `6d4dbbde852de9e333f299072823abd193a66e5d805e4aa9d5e236ea6013d701`, endet mit `COMMIT` und ist nicht ausgeführt. `passage-contract.mjs` bleibt 50'904 Bytes, SHA-256 `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86`.
 

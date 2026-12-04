@@ -1735,7 +1735,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       JSON.stringify({ mode: 'candidate', candidate: syntheticCandidateTemplate(), bodiesHex: { 'SYN-1': smallBody.toString('hex') } }).replace('"proofMode":"synthetic"', '"proofMode":"synthetic","\\u0070roofMode":"work"'),
     ]
     for (const field of ['paragraph', 'archiveRetrievedAt', 'deadlines', 'conditions', 'exceptions', 'sectionId', 'evidenceId', 'editorialEdition'] as const) {
-      const mutated = syntheticCandidateTemplate()
+      const mutated = JSON.parse(JSON.stringify(syntheticCandidateTemplate())) as BindingPackage
       if (field === 'paragraph') mutated.parts[0].paragraph = 'Absatz 9'
       else if (field === 'archiveRetrievedAt') mutated.originals[0].archiveRetrievedAt = '2026-12-03T00:00:00.999Z'
       else if (field === 'deadlines') mutated.rules[0].deadlines = ['drei Tage']
