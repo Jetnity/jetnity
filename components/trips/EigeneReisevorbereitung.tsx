@@ -173,15 +173,23 @@ export default function EigeneReisevorbereitung({
   const fokusNachEntfernen = (clientRef: string) => {
     const bereich = bereichRef.current
     if (!bereich) return
+    const fokussieren = (ziel: HTMLElement) => {
+      ziel.focus({ preventScroll: true })
+      requestAnimationFrame(() => {
+        if (!ziel.isConnected || !bereich.contains(ziel) || document.activeElement !== ziel || ziel.getClientRects().length === 0) return
+        const box = ziel.getBoundingClientRect()
+        if (box.top < 0 || box.bottom > window.innerHeight) ziel.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      })
+    }
     const zeilen = Array.from(bereich.querySelectorAll<HTMLElement>('li[data-readiness-status][data-personal-client-ref]'))
     const index = zeilen.findIndex(zeile => zeile.dataset.personalClientRef === clientRef)
     const nachbarn = index < 0 ? zeilen : [...zeilen.slice(index + 1), ...zeilen.slice(0, index).reverse()]
     for (const zeile of nachbarn) {
       const ziel = zeile.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled])')
-      if (ziel && ziel.getClientRects().length > 0) { ziel.focus(); return }
+      if (ziel && ziel.getClientRects().length > 0) { fokussieren(ziel); return }
     }
     const ziel = bereich.querySelector<HTMLInputElement>('[data-personal-preparation-create] input') ?? bereich
-    ziel.focus()
+    fokussieren(ziel)
   }
 
   // Search and filters only help once there is something to narrow down. They stay
@@ -438,8 +446,11 @@ function Zeile({
   const entfernenKnopf = React.useRef<HTMLButtonElement>(null)
   const abbrechenKnopf = React.useRef<HTMLButtonElement>(null)
   const abbrechenFokus = React.useRef(false)
+  const warLoeschen = React.useRef(loeschen)
   React.useLayoutEffect(() => {
-    if (loeschen) abbrechenKnopf.current?.focus()
+    const neuGeoeffnet = loeschen && !warLoeschen.current
+    warLoeschen.current = loeschen
+    if (neuGeoeffnet) abbrechenKnopf.current?.focus()
     else if (abbrechenFokus.current) {
       abbrechenFokus.current = false
       entfernenKnopf.current?.focus()

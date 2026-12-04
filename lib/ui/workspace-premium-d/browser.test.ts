@@ -198,7 +198,13 @@ async function fokusImSichtbereich(ziel: Locator) {
     }
     requestAnimationFrame(pruefen)
   }))
-  assert.equal(sichtbar, true, 'natürlich gesetzter Fokus ist nach dem Scrollen vollständig sichtbar')
+  if (!sichtbar) {
+    const stand = await ziel.evaluate(el => {
+      const r = el.getBoundingClientRect()
+      return { aktiv: document.activeElement === el, top: r.top, bottom: r.bottom, hoehe: innerHeight, scroll: scrollY, punkt: el.closest('[data-personal-client-ref]')?.getAttribute('data-personal-client-ref') }
+    })
+    assert.fail(`natürlich gesetzter Fokus liegt nach dem Scrollen nicht vollständig im Viewport: ${JSON.stringify(stand)}`)
+  }
 }
 
 async function doppelteSchrift(page: Page) {
@@ -359,6 +365,22 @@ for (const motor of MOTOREN) for (const thema of ['light', 'dark']) {
       await page.keyboard.press('Enter')
       await page.keyboard.press('Enter')
       assert.equal(await mitte.getByRole('button', { name: 'Entfernen', exact: true }).evaluate(el => document.activeElement === el), true, 'Tastatur-Abbruch kehrt zum Auslöser zurück')
+
+      await mitte.getByRole('button', { name: 'Entfernen', exact: true }).click()
+      const suche = page.locator('[data-personal-preparation-search]')
+      await suche.fill('Synthetischer Begriff ohne Treffer')
+      await mitte.waitFor({ state: 'detached' })
+      await suche.fill('')
+      await mitte.waitFor()
+      assert.equal(await suche.evaluate(el => document.activeElement === el), true, 'wieder eingeblendete Bestätigung holt den Fokus nicht aus der Suche')
+      const filter = page.locator('.wdp-filters')
+      await filter.getByRole('button', { name: 'Offen', exact: true }).click()
+      await mitte.waitFor({ state: 'detached' })
+      const alle = filter.getByRole('button', { name: 'Alle', exact: true })
+      await alle.click()
+      await mitte.waitFor()
+      assert.equal(await alle.evaluate(el => document.activeElement === el), true, 'wieder eingeblendete Bestätigung holt den Fokus nicht vom Filter')
+      await mitte.getByRole('button', { name: 'Abbrechen', exact: true }).click()
 
       for (const [id, nachbar] of [['d-punkt-1', 'd-punkt-2'], ['d-punkt-3', 'd-punkt-2'], ['d-punkt-0', 'd-punkt-2'], ['d-punkt-2', null]] as const) {
         const bestand = zeile(id)

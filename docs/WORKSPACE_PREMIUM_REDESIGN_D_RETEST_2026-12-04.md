@@ -41,7 +41,8 @@ Die Ausnahme für PR C gilt nicht für D.**
    bestimmen. Es bleiben echte Selects, Suchfilter, Optionen und Werte;
    keine eigene Popup- oder Tastaturimplementierung. Öffentliche `/einreise`
    erhält keinen D-Marker und damit auch diese Regeln nicht.
-3. Die Bestätigung eigener Punkte beginnt bei «Abbrechen». Abbruch führt
+3. Beim ausdrücklichen Öffnen beginnt die Bestätigung eigener Punkte bei
+   «Abbrechen». Abbruch führt
    zum zugehörigen «Entfernen»-Auslöser zurück. Beim bestätigten Entfernen
    wechselt der Fokus synchron vor Wegfall des Knopfes zum nächsten
    sichtbaren Bestandspunkt, sonst zum vorherigen oder zur Eingabe eines
@@ -50,6 +51,32 @@ Die Ausnahme für PR C gilt nicht für D.**
    nicht als Bestand behandelt. Die unveränderte Lifecycle-Steuerung
    bestätigt keine Löschung vorzeitig und holt bei späterer Antwort keinen
    inzwischen anderweitig benutzten Fokus zurück.
+
+### Ergänzung nach dem ersten Korrekturhead
+
+Auf `53fd9f864c17a210bf6f8e0f9350393942442264` wurde ein zusätzlicher
+Fokusfehler vor Work-Start bestätigt: Eine offene Bestätigung, die durch
+Suche/Filter ausgeblendet und danach neu in React montiert wurde, holte
+den Fokus ohne neue Öffnungsaktion zurück. Der gezielte Browsernachweis
+schlug erwartungsgemäss fehl; der unabhängige TL bestätigte den Codepfad
+und öffnete seinen bisherigen PASS für `53fd…` wieder.
+
+Der Anfangsfokus reagiert deshalb nur noch auf den ausdrücklichen Übergang
+von geschlossener zu geöffneter Bestätigung, nicht auf ihren erneuten Mount.
+Suche, Filter, erhaltene Bestätigung und Löschauftrag bleiben unverändert.
+Die bestehenden vier Fokusfälle prüfen zusätzlich Suche aus/ein und Filter
+weg/zurück samt erhaltenem Nutzerfokus. Der neue Head benötigt eigene
+CI/TL/READY-Gates; ein eventuelles Ergebnis der CI auf `53fd…` genügt nicht.
+
+Der erweiterte Ablauf belegte zusätzlich in WebKit einen korrekten, aber
+nach der unmittelbaren Listenänderung oberhalb des Viewports liegenden
+Fokus (−90,41 bis −46,41 px). Beim Entfernen wird der Fokus deshalb ohne
+vorzeitiges Scrollen gesetzt. Ein einziger folgender Frame scrollt nur bei
+Bedarf und nur, wenn dasselbe verbundene Ziel im sichtbaren eigenen Bereich
+weiterhin aktiv ist. Kein zweites `focus()`, kein wiederholtes Nachsteuern
+und kein Scrollen bei inzwischen anderem Fokus. Das ist auf die unmittelbare
+Layoutänderung begrenzt; spätere Account-Layouts und mögliche Überdeckung
+durch feste Navigation bleiben im tatsächlichen Work-Nachtest zu belegen.
 
 ## Fünf Zugriffskontrollmeldungen — weiterhin OPEN
 
@@ -94,7 +121,8 @@ Mac-/Vercel-Transportfrage nicht beantworten.
 
 ## Lokale Nachweise und Startgates
 
-Abgeschlossene lokale Korrekturprüfung am 04.12.2026:
+Abgeschlossene lokale Prüfung des ersten Korrekturstands `53fd9f…` am
+04.12.2026, vor dem zusätzlichen Remount-Fokusbefund:
 
 - Bestehende Speicher-/Lifecycle-Verträge **39/39 PASS**, 0 Skip.
 - Vollständige D-Suite **18/18 PASS mit Quell-CSS und erneut 18/18 PASS
@@ -103,6 +131,19 @@ Abgeschlossene lokale Korrekturprüfung am 04.12.2026:
   geänderten TypeScript-Dateien ohne Fehler/Warnungen. Next-Telemetrie aus.
 - Dead-Code-, Export-, Abhängigkeits-, API-Schutz- und Schema-Bezugsprüfungen
   bestanden. Kein Build-/Testgate abgeschwächt, keine Abhängigkeit verändert.
+
+Die 18er-Läufe bleiben historische Nachweise dieses Stands. Der ergänzte
+Guard samt einmaliger Scrollkorrektur besteht den gezielten Browserlauf
+aller **6/6 betroffenen Fälle**, 0 Skip (vier Fokusfälle in beiden Themes/
+Browsern und zwei Async-Fälle). Die 39 bestehenden Verträge wurden erneut
+bestanden. Vollständiger Build/Typecheck, Lint und neuer Exact-Head werden
+getrennt in der PR gebunden; keine Behauptung eines neuen vollständigen
+18er-Laufs. Der Zwischenstand vor der Scrollkorrektur war 4 PASS/2 FAIL;
+diese Fehler wurden nicht als Plattformgrenze umgewertet.
+Ein versehentlich parallel zum Neubau begonnener Build-CSS-Lauf brach schon
+im Start-Hook ab, weil das Manifest während des Neubaus fehlte; keiner seiner
+18 Fälle wurde ausgeführt. Er ist kein PASS. Der gezielte Nachlauf startet
+erst nach dem abgeschlossenen Build; keine Änderung am Harness dafür.
 
 Vorläufe machten lokale Prüfvoraussetzungen sichtbar: fehlende WebKit-
 Bibliothek, ein Testklick ausserhalb der geraden Kante eines abgerundeten
@@ -175,9 +216,18 @@ oder zur Eingabe. Nach natürlichem Scrollende sinnvolles sichtbares Ziel,
 nie BODY, verborgenes oder entferntes Element. Tab/Shift+Tab und Fokusrahmen
 in beiden Themes/Browsern, schmal sowie bei 200 % prüfen.
 
+Mit geöffneter Bestätigung einen nicht passenden Suchtext eingeben und
+wieder leeren; danach per Statusfilter aus-/einblenden. Der Fokus bleibt
+im benutzten Suchfeld beziehungsweise am Filter. Erst erneutes ausdrückliches
+Öffnen beginnt wieder bei «Abbrechen»; keine zweite Löschaktion auslösen.
+
 Eine eigene Dev-Antwort begrenzt verzögern, ohne Antwortkörper zu ersetzen;
 währenddessen anderes Feld benutzen. Späte Antwort darf diesen Fokus nicht
-zurückholen. Wenn ein natürlicher Fehler nicht sicher herstellbar ist:
+zurückholen oder die inzwischen benutzte Ansicht zurückscrollen. Den
+tatsächlichen Kontoweg zusätzlich nach abgeschlossenem Server-Readback/
+Refresh auf sinnvollen, unverdeckten Fokus prüfen; der lokale Ein-Frame-
+Nachweis deckt einen späteren Account-Layoutwechsel nicht ab.
+Wenn ein natürlicher Fehler nicht sicher herstellbar ist:
 Work-Fehlerfall NOT_RUN, den getrennten lokalen synthetischen Nachweis
 referenzieren, keinen echten Serverfehler erfinden oder absichtlich fremde
 Daten beeinflussen. Vor WebKit-Taburteilen native Kontrolle im selben
