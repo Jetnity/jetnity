@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 05.12.2026 – Aufenthalte als Ansichten des kanonischen Reisegraphen
+
+Draft #1340 projiziert vorhandene Einträge in Ankommen / Hier bleiben / Hier unternehmen / Weiterreisen. Strukturierte Endpunkte und lokale Datumsbereiche binden einen Reiseabschnitt eindeutig an Aufenthalte; beide Seiten verwenden dieselbe ID. Wiederholte Orte und widersprüchliche Kopien werden nicht geraten. Die manuelle Gast-/Kontobearbeitung schreibt ausschliesslich bestehende Felder, mit frischem Original und Versionsbedingung. Buchungs- und Herkunftsschutz bleiben erhalten. Nutzerpreise sind nur für transfer/rental_car freigegeben. Ohne Endpunktzeitzonen wird aus Ortszeiten keine Reisedauer errechnet. Keine Migration, neue API oder Anbieteraktivierung. [Vertrag, Speicherlücken und Tests](docs/WORKSPACE_AUFENTHALT_REISEABSCHNITTE_2026-12-05.md).
+
 > 18.11.2026: Flight discovery preview reuses the native airport catalog and existing consent/sandbox boundary; an isolated official Popular Routes widget supplies indicative prices. [Scope and validation](docs/FLIGHT_DISCOVERY_2026-11-18.md).
 
 ## CH→DE in Dev: reguläre Claim-Fortsetzung und regelmäßiger Import — 14.11.2026

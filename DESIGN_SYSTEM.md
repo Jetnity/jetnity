@@ -1,5 +1,9 @@
 # Jetnity – Design-System
 
+## 05.12.2026 – Vier Bereiche innerhalb eines Aufenthalts
+
+Die Etappenübersicht verwendet die bestehenden neutralen Hell-/Dunkel-Tokens für vier ruhige Karten: Ankommen, Hier bleiben, Hier unternehmen, Weiterreisen. Titel und «Bearbeiten / einplanen» öffnen den bestehenden Eintrag; Reiseabschnitte werden nicht dupliziert. Fehlende Zuordnung, Datum, Uhrzeit, Reisedauer und Preis bleiben ausdrücklich offen. Native Auswahlmenüs behalten ihre Semantik und erhalten auch in WebKit eine mindestens 44-px-hohe Feldfläche. Mobil einspaltig mit umbrochenen Texten, keine neue Hauptnavigation. Lokale Reflow-Nachweise ersetzen nicht die separate Work-Sichtabnahme. [Prüfstand](docs/WORKSPACE_AUFENTHALT_REISEABSCHNITTE_2026-12-05.md).
+
 > **PO-Nachtrag 24.11.2026: ausschliesslich Hell und Dunkel.** Die ältere Option «Grünes Design» ist aufgehoben. Der Workspace verwendet nur «Hell» und ein neutral-anhrazitfarbenes «Dunkel»; Marken-Grün darf Akzent bleiben, ist kein eigenes Farbthema. Eine bisher gespeicherte Browserpräferenz `jetnity:workspace-theme:v1=green` wird ohne Nutzerkonto-, Login-, Datenbank- oder Reiseänderung auf `dark` migriert. Der Umschalter steht seit PR A (26.11.2026) im Menü unter «Darstellung» (zuvor in der Kopfzeile), dazu «Darstellung» in den Konto-Einstellungen; beide bieten nur Hell/Dunkel. Das bisherige separate Admin-«System» entscheidet nur zwischen Hell und Dunkel. Ältere Passagen und Screenshots für `green` bleiben historische Belege und sind nicht mehr der aktuelle Abnahmestandard; die übrige #1264-Typografie, Bausteine, Abstände, Buttons, Fokussierung und Bewegung gelten unverändert. Neue Work-Screenshots sind 320/390/1280 px in beiden aktuellen Themen. Keine Production-Installation durch diese Änderung.
 
 > **PO-Go 26.11.2026 – Premium-Redesign, PR A (gemeinsame Kopfzeile, Reisekopf, Bildnachweis):**

@@ -2,6 +2,8 @@
 
 import * as React from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
+import ReisedatenFelder from '@/components/trips/ReisedatenFelder'
+import { reisedatenLesen, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
 import { ART_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
 import { datumMitWochentag } from '@/lib/trips/datum-anzeige'
 import { GRENZEN, planpunktFormularSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -21,6 +23,7 @@ function entwurfLesen(werte: {
   endsOn: string
   endsAt: string
   dayId: string
+  reisedaten: ManuelleReisedaten
 }) {
   return JSON.stringify(werte)
 }
@@ -56,6 +59,7 @@ export default function PlanpunktEditor({
   const [kind, setKind] = React.useState<TripItemKind>(item?.kind ?? initialKind)
   const [title, setTitle] = React.useState(item?.title ?? '')
   const [note, setNote] = React.useState(item?.note ?? '')
+  const [reisedaten, setReisedaten] = React.useState(() => reisedatenLesen(item))
   // Only NEW forms visibly suggest the selected date. Existing null stays null.
   const [startsOn, setStartsOn] = React.useState(item ? item.startsOn ?? '' : reise.days.find(day => day.id === tagId)?.dayDate ?? '')
   const [startsAt, setStartsAt] = React.useState(item?.startsAt ?? '')
@@ -92,7 +96,7 @@ export default function PlanpunktEditor({
     phaseRef.current = naechste
     setPhaseState(naechste)
   }
-  const entwurfJetzt = () => entwurfLesen({ title, note, startsOn, startsAt, endsOn, endsAt, dayId })
+  const entwurfJetzt = () => entwurfLesen({ title, note, startsOn, startsAt, endsOn, endsAt, dayId, reisedaten })
   const entwurfGleich = () => entwurfBeiSubmit.current !== null && entwurfBeiSubmit.current === entwurfJetzt()
   const besitzt = (operationId: number) =>
     lebendig.current && operationAktuellRef.current(operationId) && generationRef.current === generation && operationRef.current === operationId
@@ -145,7 +149,8 @@ export default function PlanpunktEditor({
     onFertigRef.current()
   }, [eigene, entwurfGleichState, phase, reise, erwartet, original])
 
-  const inhaltErlaubt = original ? manuellBearbeitbar(original) : kind === 'activity' || kind === 'note'
+  const inhaltErlaubt = original ? manuellBearbeitbar(original) : kind !== 'flight'
+  const zeiten = kind === 'stay' ? ['Check-in', 'Check-out'] : kind === 'rental_car' ? ['Abholung', 'Rückgabe'] : kind === 'transfer' ? ['Abfahrt', 'Ankunft'] : ['Anfang', 'Ende']
   const values = {
     kind,
     title,
@@ -154,6 +159,7 @@ export default function PlanpunktEditor({
     startsAt: inhaltErlaubt ? startsAt || null : null,
     endsOn: inhaltErlaubt ? endsOn || null : null,
     endsAt: inhaltErlaubt ? endsAt || null : null,
+    ...(inhaltErlaubt && (kind === 'transfer' || kind === 'rental_car') ? { reisedaten } : {}),
   }
   let preview: ReturnType<typeof aenderungsAuswirkung> = null
   if (original) {
@@ -252,23 +258,25 @@ export default function PlanpunktEditor({
     data-planpunkt-editor=""
     className="mt-4 grid min-w-0 grid-cols-1 gap-4 py-4 [overflow-wrap:anywhere] sm:rounded-2xl sm:border sm:border-line-200 sm:bg-surface-50 sm:p-4">
     <h4 className="text-lg font-semibold text-brand-800">{original ? 'Punkt bearbeiten' : 'Neuer Punkt'}</h4>
-    {!original && <label className="grid min-w-0 gap-1 text-sm">Art<select disabled={laeuft} className={feld} value={kind} onChange={e => setKind(e.target.value as TripItemKind)}>
+    {!original && <label className="grid min-w-0 gap-1 text-sm">Art<select disabled={laeuft} className={feld} value={kind} onChange={e => { setKind(e.target.value as TripItemKind); setReisedaten(reisedatenLesen()) }}>
       {TRIP_ITEM_KINDS.map(value => <option key={value} value={value}>{ART_BEZEICHNUNG[value]}</option>)}
     </select></label>}
     {(!original || inhaltErlaubt) && <>
-      <label className="grid min-w-0 gap-1 text-sm">Ort oder Aktivität<input disabled={laeuft} className={feld} value={title} maxLength={GRENZEN.titel} required onChange={e => setTitle(e.target.value)} /></label>
+      <label className="grid min-w-0 gap-1 text-sm">{kind === 'activity' || kind === 'note' ? 'Ort oder Aktivität' : 'Bezeichnung'}<input disabled={laeuft} className={feld} value={title} maxLength={GRENZEN.titel} required onChange={e => setTitle(e.target.value)} /></label>
       <label className="grid min-w-0 gap-1 text-sm">Notiz, optional<textarea disabled={laeuft} className={feld} value={note} maxLength={GRENZEN.notiz} rows={3} onChange={e => setNote(e.target.value)} /></label>
     </>}
     {inhaltErlaubt ? <>
       <p className="text-xs leading-5 text-ink-900">Ortszeiten laut deinem Plan. Leere Felder bleiben unbekannt. Ein vorbelegtes Datum wird erst beim Speichern übernommen; die Tageszuordnung ersetzt kein Datum.</p>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <Suchkalender start={startsOn} ende="" startLabel="Anfangsdatum, optional" endeLabel="" einzeln optional
+        <Suchkalender start={startsOn} ende="" startLabel={kind === 'activity' || kind === 'note' ? 'Anfangsdatum, optional' : `${zeiten[0]}: Datum, optional`} endeLabel="" einzeln optional
           min="1900-01-01" max="9999-12-31" minTage={0} disabled={laeuft} kontext="Dein Planpunkt" setzen={wert => setStartsOn(wert)} />
-        <label className="grid min-w-0 gap-1 text-sm">Anfangszeit, optional<input disabled={laeuft} className={feld} type="time" value={startsAt} onChange={e => setStartsAt(e.target.value)} /></label>
-        <Suchkalender start={endsOn} ende="" startLabel="Enddatum, optional" endeLabel="" einzeln optional
+        <label className="grid min-w-0 gap-1 text-sm">{kind === 'activity' || kind === 'note' ? 'Anfangszeit, optional' : `${zeiten[0]}: Uhrzeit, optional`}<input disabled={laeuft} className={feld} type="time" value={startsAt} onChange={e => setStartsAt(e.target.value)} /></label>
+        <Suchkalender start={endsOn} ende="" startLabel={kind === 'activity' || kind === 'note' ? 'Enddatum, optional' : `${zeiten[1]}: Datum, optional`} endeLabel="" einzeln optional
           min="1900-01-01" max="9999-12-31" minTage={0} disabled={laeuft} kontext="Dein Planpunkt" setzen={wert => setEndsOn(wert)} />
-        <label className="grid min-w-0 gap-1 text-sm">Endzeit, optional<input disabled={laeuft} className={feld} type="time" value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
+        <label className="grid min-w-0 gap-1 text-sm">{kind === 'activity' || kind === 'note' ? 'Endzeit, optional' : `${zeiten[1]}: Uhrzeit, optional`}<input disabled={laeuft} className={feld} type="time" value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
       </div>
+      {kind === 'transfer' && <p className="text-sm">Zeitzonen sind noch nicht hinterlegt. Eine Reisedauer ist deshalb nicht bestimmt.</p>}
+      {(kind === 'transfer' || kind === 'rental_car') && <ReisedatenFelder kind={kind} value={reisedaten} onChange={setReisedaten} disabled={laeuft} />}
     </> : <p className="text-sm leading-6 text-ink-900">Flugroute, Unterkunftszeitraum und Mobilitätsangaben bearbeitest du in der jeweiligen Detailansicht. Die Tageszuordnung ändert diese Angaben nicht.</p>}
     {original && <label className="grid min-w-0 gap-1 text-sm">Zuordnung im Tagesplan<select disabled={laeuft} className={feld} value={dayId} onChange={e => setDayId(e.target.value)}>
       <option value="">Noch nicht eingeplant</option>{reise.days.map(day => <option key={day.id} value={day.id}>Tag {day.dayIndex}{day.dayDate ? ` · ${datumMitWochentag(day.dayDate) ?? 'Datum noch offen'}` : ''}</option>)}

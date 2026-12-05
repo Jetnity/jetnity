@@ -68,6 +68,7 @@ import type { HotelMomentaufnahme } from '@/lib/hotels/uebernahme'
 import { hotelMomentaufnahmeAlsPunkt } from '@/lib/hotels/uebernahme'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
+import { ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
 import { istManuellerFlug, manuelleFlugRouteBauen } from '@/lib/trips/flug-manuell'
 import { istManuelleUnterkunft } from '@/lib/trips/unterkunft-manuell'
 import { mobilityManuellLesen, mobilityManuellZuPunkt, mobilityZugehoerigkeitPruefen } from '@/lib/mobility/manuell'
@@ -988,10 +989,11 @@ export function gastPlanpunktAnlegen(
   if (!aktuell || JSON.stringify(aktuell) !== JSON.stringify(reise)) throw new Error(KONFLIKT)
   const { dayId, ...roh } = eingabe
   const geprueft = planpunktFormularSchema.parse(roh)
-  if (geprueft.kind === 'activity' || geprueft.kind === 'note') {
+  ortsbindungPruefen(geprueft.reisedaten)
+  if (geprueft.kind !== 'flight') {
     const { clientRef: _ref, ...inhalt } = geprueft
     manuellerInhaltSchema.parse(inhalt)
-  } else if (geprueft.startsOn || geprueft.endsOn || geprueft.endsAt) {
+  } else if (geprueft.startsOn || geprueft.endsOn || geprueft.endsAt || geprueft.reisedaten) {
     throw new Error('Bitte verwende für diese Daten die vorgesehene Detailansicht.')
   }
   eingabe = { ...geprueft, dayId }
@@ -1001,6 +1003,7 @@ export function gastPlanpunktAnlegen(
     const row = existing[0]
     if (existing.length !== 1 || row.dayId !== dayId || row.kind !== eingabe.kind || row.title !== eingabe.title || row.note !== eingabe.note ||
       row.startsOn !== (eingabe.startsOn ?? null) || row.startsAt !== eingabe.startsAt || row.endsOn !== (eingabe.endsOn ?? null) || row.endsAt !== (eingabe.endsAt ?? null)) throw new Error(KONFLIKT)
+    if (eingabe.reisedaten && Object.entries(reisedatenFuer(eingabe.kind, eingabe.reisedaten, eingabe)).some(([key, value]) => row[key as keyof TripItem] !== value)) throw new Error(KONFLIKT)
     return reise
   }
   const tag = reise.days.find((eintrag) => eintrag.id === eingabe.dayId)
@@ -1027,6 +1030,7 @@ export function gastPlanpunktAnlegen(
     bookingSource: null,
     bookingConfirmedAt: null,
     ...leereMobilitaet(),
+    ...(eingabe.reisedaten ? reisedatenFuer(eingabe.kind, eingabe.reisedaten, eingabe) : {}),
   }
 
   return gastreiseSpeichern({

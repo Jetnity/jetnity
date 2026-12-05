@@ -259,6 +259,7 @@ export default function TripWorkspacePlan({
   const folge = planTageFolgen(laeufe)
   const navigator = planTagNavigator(folge, tag?.id ?? '')
   const itemSichtbar = Boolean(gewaehlterPunktId) && hinweis?.art !== 'punkt-fehlt' && !tagFehlt
+  const atlasModus = !!quelle && gemessen && !hinweis && !kanteUnlesbar && !itemSichtbar
   const kanteSichtbar = Boolean(kanteId) || kanteUnlesbar
   const routeVerborgen = gemessen && anordnung === 'schmal' && !routeBetont && Boolean(kanonischerTagId || hinweis || gewaehlterPunktId || kanteSichtbar)
   // A stable map sibling must not inherit the route panel's hidden/inert state.
@@ -365,11 +366,11 @@ export default function TripWorkspacePlan({
           onFertig={() => gespeichert(null)}
         />
       ) : null}
-      {formularOffen && bearbeiten && bearbeiten.dayId ? (
+      {formularOffen && bearbeiten && (bearbeiten.dayId || atlasModus) ? (
         <PlanpunktEditor
           key={`${reise.id}:${bearbeiten.id}:edit:${leben.editorGeneration}`}
           {...editorProps}
-          tagId={bearbeiten.dayId}
+          tagId={bearbeiten.dayId ?? ''}
           item={bearbeiten}
           onAbbrechen={() => zurueck(bearbeiten.id)}
           onFertig={() => gespeichert(bearbeiten.id)}
@@ -486,7 +487,7 @@ export default function TripWorkspacePlan({
               />
             ))}
           </ol>
-          {formularOffen && bearbeiten && bearbeiten.dayId == null ? (
+          {formularOffen && bearbeiten && bearbeiten.dayId == null && !atlasModus ? (
             <PlanpunktEditor
               key={`${reise.id}:${bearbeiten.id}:edit:${leben.editorGeneration}`}
               {...editorProps}
@@ -570,9 +571,17 @@ export default function TripWorkspacePlan({
     return <section ref={root} className="col-span-full min-w-0" aria-label="Reiseplan" data-tagesplan-modul="ein" data-plan-premium="4">
       <Etappenplan key={reise.id} reise={reise} quelle={quelle} route={route.zeilen} tagId={kanonischerTagId}
         focusRoute={routeBetont} onRoute={onZurRoute} onDay={onTagWechseln} onItem={onPunktOeffnen}
+        onEdit={onPunktBearbeiten ? punkt => {
+          leben.oeffnen()
+          editorTrigger.current = document.activeElement as HTMLElement
+          setFormularTag(kanonischerTagId || aktiverTag)
+          setBearbeiten(punkt)
+          setFormularOffen(true)
+          setErfolg('')
+        } : undefined}
         onEtappensuche={onEtappensuche}
         verbindung={!routeBetont && kanteWahl.art === 'eindeutig' ? kanteWahl.zeile : undefined}
-        onEdge={onKanteWaehlen} onSaved={onReiseGespeichert} editor={editorHalt} editorOffen={formularOffen && !!formularTag}
+        onEdge={onKanteWaehlen} onSaved={onReiseGespeichert} editor={editorHalt} editorOffen={formularOffen && (!!formularTag || !!bearbeiten)}
         edge={routeBetont || !kanteId ? null : kanteWahl.art === 'eindeutig' ? <KanteDetail zeile={kanteWahl.zeile} onAlleVerbindungen={onAlleVerbindungen}/> :
           kanteWahl.art === 'mehrdeutig' || kanteWahl.art === 'nicht-verfuegbar' ? <KanteHinweis art={kanteWahl.art}/> : null}
         day={<>{tagesKopf}{tagesFelder}{tagesDetails}</>} unassigned={ungeplant}

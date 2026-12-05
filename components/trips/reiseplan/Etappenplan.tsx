@@ -19,7 +19,7 @@ import {
   Ship,
   ArrowRightLeft,
 } from 'lucide-react'
-import type { Trip, TripItemKind, TripSource } from '@/types/trips'
+import type { Trip, TripItem, TripItemKind, TripSource } from '@/types/trips'
 import { landName } from '@/lib/country/darstellung'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
@@ -34,6 +34,7 @@ import { hotelPlanOrte } from '@/lib/trips/hotel-suchkontext'
 import EtappenTage from './EtappenTage'
 import Tageswetter from '@/components/trips/wetter/Tageswetter'
 import StoppForm from './StoppForm'
+import AufenthaltTeile from './AufenthaltTeile'
 
 type Props = {
   reise: Trip
@@ -48,6 +49,7 @@ type Props = {
   verbindung?: { vonId: string; nachId: string }
   onEtappensuche?: (kategorie: 'unterkunft' | 'aktivitaeten', etappeId: string, hotelOrtKey?: string) => void
   onItem?: (id: string) => void
+  onEdit?: (item: TripItem) => void
   onAdd: (tag: string, kind: TripItemKind) => void
   edge: ReactNode
   day: ReactNode
@@ -90,6 +92,7 @@ export default function Etappenplan({
   onEdge,
   onRoute,
   onItem,
+  onEdit,
   verbindung,
   onEtappensuche,
   onSaved,
@@ -111,11 +114,9 @@ export default function Etappenplan({
   const activeDay = !ohneTage && !focusRoute && tagId ? reise.days.find((d) => d.id === tagId) : undefined
   const activeStage = stages.find((s) => s.id === (ohneTage || activeDay?.stageId))
   const activeRun = activeDay && route.find((r) => r.art === 'lauf' && r.tagIds.includes(activeDay.id))
-  const days = activeStage
-    ? reise.days.filter((d) => d.stageId === activeStage.id)
-    : activeRun?.art === 'lauf'
+  const days = activeRun?.art === 'lauf'
       ? reise.days.filter((d) => activeRun.tagIds.includes(d.id))
-      : []
+      : activeStage ? reise.days.filter((d) => d.stageId === activeStage.id) : []
   const showDetail = !!(activeDay || activeStage)
   const ohneTag = activeStage ? reise.ohneTag.filter((item) => item.stageId === activeStage.id) : []
   const eintraege = days.reduce((anzahl, tag) => anzahl + tag.items.length, ohneTag.length)
@@ -273,6 +274,13 @@ export default function Etappenplan({
               <div data-u1b-day>
                 {tab === 'uebersicht' && !editorOffen ? (
                   <>
+                    {activeStage && <AufenthaltTeile reise={reise} stageId={activeStage.id} dayId={activeDay?.id}
+                      onItem={onItem} onEdit={onEdit}
+                      onAdd={days.length ? kind => {
+                        const id = activeDay?.id || days[0]!.id
+                        onDay(id)
+                        onAdd(id, kind)
+                      } : undefined} />}
                     {days.length > 0 && (
                       <div className="et-quick">
                         {kinds.map(({ kind, title, Icon }) => (
