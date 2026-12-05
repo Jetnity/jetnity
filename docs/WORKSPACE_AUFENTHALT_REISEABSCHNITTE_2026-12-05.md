@@ -2,6 +2,21 @@
 
 Status: in Arbeit, nur Draft; unabhängiges TL-Review und danach eigene Work-Sichtabnahme offen. Release 2 HOLD.
 
+## TL-Nachkorrektur zu Head 789b9aac (06.12.2026)
+
+Die vier CHANGES-REQUIRED-Befunde werden im selben Draft #1340 korrigiert. Der vollständige neue Head und seine Pflicht-CI werden im PR gebunden; die frühere CI #5112 ist kein Nachweis für den neuen Stand.
+
+| TL-Befund | Korrektur und gezielter Nachweis |
+| --- | --- |
+| Zulässige Tagesverschiebung über eine Aufenthaltsgrenze verschluckt einen Eintrag | Der vorhandene Änderungsvertrag bleibt unverändert. Unterkunft, Aktivität und Notiz werden nach Verschieben/Reload als offene Zuordnung sowohl am gespeicherten Ort als auch am neuen Tagesort gezeigt. Hinweis nennt beide Orte. Test belegt unveränderte Orts-/Datums-/Preisdaten, gleiche ID, einmalige Kosten und Rückverschieben. |
+| Uhrzeit wird beim Sortieren ignoriert | Anzeige und Sortierung verwenden denselben lokalen Zeitpunkt. Bei Ankunft gilt die Ankunft des jeweiligen Abschnitts, sonst dessen Beginn; erst bei gleichen Daten/Uhrzeiten folgen Position und ID. Tests: 18:00/09:00 trotz umgekehrter Position, unterschiedliche Abfahrts-/Ankunftsfolge, Gleichstände und offene Uhrzeit. Keine neue Zeitzone oder Dauer. |
+| Einzeichentitel hat zu schmale Trefferfläche | Mindestbreite zusätzlich zur Mindesthöhe: 44 × 44 px. Titel «A» in Chromium/WebKit, Hell/Dunkel bei 1280 px/100 % und 320 px/200 %: gemessen 44 × 44 bzw. 44 × 48 px, vier innere Ecktreffer und tatsächlicher Zeigerklick am Rand öffnen das Original. Langer Titel bleibt umbrochen. |
+| Hin-/Rückflug mit Umstieg wird zur falschen Gesamtkante | Vorhandene Legs werden einzeln ausgewertet; pro Leg erster Start und letzte Ankunft, keine Aufhebung der Leg-Grenzen und keine Umdeutung des Umsteigeorts zum Aufenthalt. Zürich → Bangkok und Bangkok → Zürich jeweils über Doha: Bangkok-Ankunft 10.12., 13:30, Weiterreise 13.12., 19:00. Beide öffnen dieselbe Original-ID. Kostenposten einmal, gespeicherter Flugpreis CHF 600 einmal. Dieser Lesebeleg ist keine Freigabe neuer Nutzerpreise. |
+
+Die rein abgeleitete Anzeige enthält eine Referenz auf das Original, den anzuzeigenden lokalen Zeitpunkt und gegebenenfalls den Flugteilindex. Kein neues persistentes Objekt und kein alternativer Schreibweg. Alle sechs Speicherfreigaben bleiben offen. Unabhängiges TL-Review und die separate Live/Preview-Sichtabnahme bleiben erforderlich; die lokale Browserautomation ist keine echte Geräteabnahme. Der frühere offene einfache WebKit-Tabweg wird nicht als PASS umgewertet.
+
+Gezielter Nachtest: 67/67 fachliche Prüfungen PASS (Aufenthalt, Gast-Reload, isolierte Kontoschreibgrenze, Datums-Satzpunkt, Mobilität und bestehende Route). Chromium einschliesslich der bestehenden PR-B-Regressionen 10/10 PASS. Zusätzliche Chromium-/WebKit-Matrix: 36 Fälle PASS (24 bestehende Breite-/Theme-/Schrift-Kombinationen, acht Einzeichentitel-Fälle, vier kombinierte Ortszuordnungs-/Sortier-/Flugteil-Fälle), 24 synthetische lokale Screenshots. Textkontrast im Chromium-Nachtest mindestens 6,78:1 Hell / 9,60:1 Dunkel. Build, Typecheck, Lint der betroffenen Dateien, Export-/Erreichbarkeits-/Paket-, API-Schutz- und Schemabezugsprüfung PASS. Keine Anbieteranfragen oder gehosteten Schreibzugriffe; alle Testbrowser geschlossen. Vollständige Pflicht-CI des neuen Heads und unabhängiges TL-Review werden separat im Draft nachgelesen.
+
 ## Verbindliche Basis
 
 - PO-Auftrag vom 05.12.2026, neuer Branch `feat/workspace-aufenthalt-reiseabschnitte`.

@@ -7090,6 +7090,8 @@ Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bi
 
 ## ADR-0267 – Aufenthalte teilen bestehende Reiseeinträge; manuell und kostenlos (05.12.2026)
 
+**PO-/TL-Nachtrag 06.12.2026, CHANGES REQUIRED auf `789b9aac`:** Umsteigeflüge sind ausdrücklich Teil des Umfangs. Vorhandene Flight-Legs werden in der Aufenthaltsansicht getrennt abgebildet, mit unveränderter Original-ID und einmaliger Kostenerfassung. Tagesverschiebungen dürfen die gespeicherte Ortsbindung nicht ändern; widersprechende Zuordnungen bleiben offen sichtbar. Anzeige und Reihenfolge nutzen dieselbe lokale Zeit. Dies erweitert keinen Speichervertrag; alle sechs gesonderten Speicherfreigaben bleiben offen.
+
 **Entscheidung:** Der freigegebene Vor-Launch-Workspace stellt Ankunft, Aufenthalt und Weiterreise als Projektionen desselben kanonischen Graphen dar. Beide Enden eines Abschnitts öffnen dieselbe ID. Keine Kopien für Kosten, Unterlagen oder Tagesfortsetzungen. Alle neuen Bedienwege funktionieren manuell und ohne KI, kostenlos für Besucher.
 
 **Kontext:** Main `34d8796e` enthält stabile Eintrags-IDs, Tageszuordnung, Buchungsschutz und Währungssummen, aber nicht den vollständigen verlangten Speichervertrag. Der PO verbietet Migrationen ohne gesondertes Go.
