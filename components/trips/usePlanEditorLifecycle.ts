@@ -113,6 +113,16 @@ export function planFokusZurueck(
       trigger.scrollIntoView({ block: 'center', behavior: 'instant' })
       return
     }
+    const aufenthaltId = trigger?.dataset.aufenthaltBearbeiten
+    const ergaenzen = trigger?.dataset.aufenthaltErgaenzen
+    const aufenthaltSelector = aufenthaltId ? `[data-aufenthalt-bearbeiten="${CSS.escape(aufenthaltId)}"]`
+      : ergaenzen ? `[data-aufenthalt-ergaenzen="${CSS.escape(ergaenzen)}"]` : null
+    const aufenthalt = aufenthaltSelector ? root?.querySelector<HTMLElement>(aufenthaltSelector) : null
+    if (aufenthalt && aufenthalt.getClientRects().length > 0) {
+      aufenthalt.focus({ preventScroll: true })
+      aufenthalt.scrollIntoView({ block: 'center', behavior: 'instant' })
+      return
+    }
     const punkt = punktId
       ? root?.querySelector<HTMLElement>(`[data-plan-punkt="${CSS.escape(punktId)}"]`)
       : null
