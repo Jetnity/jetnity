@@ -1,5 +1,177 @@
 # Jetnity – Active Work Status
 
+## 05.12.2026 — Hauptplan 109, Parität ohne Scan-Ausnahme
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `0c6626d6f55ebbcd31caa2b6e479d576f8603958`, CI #5107, 12/12. A und D bleiben. Die 4'000-Byte-Ausnahme für doppelte JSON-Schlüssel ist aus beiden SQL-Installern entfernt. PostgreSQL prüft doppelte Schlüssel über `json` und die dekodierte Schlüsselidentität, auch bei grossen Paketen und auch wenn die disposable Testeinstellung gesetzt ist. Die 2'094 Mutationsfälle je Prüfer bleiben.
+
+Python bindet die Katalogmetadaten wie JavaScript: Quelle, SQL-Abrufzeit, Ausgabe, Bytezahl und SHA-256. Die Gegenproben verwenden die echten Katalogwerte von K5-01 und keine privaten Originaldateien. Fehlende, unlesbare und veränderte Prüferdateien enden auf einer temporären Kopie mit Exit 2. Der Nachweis ändert die Originaldateien und das TL-Manifest nicht.
+
+`WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3.
+
+`binding-check.mjs` 39'327 Bytes, SHA-256 `b0cc08c5ad27d4f1241f96d1067d2f3cd7e9d95842a72c49a26ca15fec6ff6f9`. `verify-binding-candidate.mjs` 9'837 Bytes, SHA-256 `75991b0624fdf866f898430e4dc8195e29afe807770b8ce7399800bd7d9eefb3`. `verify-binding-candidate.py` 22'151 Bytes, SHA-256 `47ce5028b21e64e816bd3020aa31ce32e252f451cb7682d4535648d6dc879686`. `install.sql` 193'210 Bytes, SHA-256 `55247159190d2c4fd83bbaaa0a4fc1255edd995eeea850af3b49d8393ae095d0`, endet mit `ROLLBACK`. `install-commit.sql` 193'247 Bytes, SHA-256 `b372514ace0d454ef07baf92431863d78206385b6d03e15c311890d8e967abc9`, endet mit `COMMIT` und ist nicht ausgeführt. `passage-contract.mjs` bleibt 50'904 Bytes, SHA-256 `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86`.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review.
+
+## 05.12.2026 — Hauptplan 109, Messnachweis und Dreifach-Parität
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `e9ec0d3697752f22a07220b9fee90b2935a121bc`, CI #5101, 12/12. Der Technical Lead hat CHANGES REQUIRED gesetzt. Die bestandenen JavaScript-Bereiche bleiben die Referenz.
+
+Ein technischer Messnachweis und die TL-Autorisierung sind getrennt. Exit 0 ist der vollständige Messnachweis. `workOriginalProof` wird nur ohne synthetischen Modus gesetzt, wenn die fünf Originale, 6'924'758 Bytes, 45 Teilbelege, 16 Regeln, 109 Zuordnungen, Integrität, Prüfer und Manifest stimmen. `candidate_identity_unbound` bleibt, solange `WORK_CANDIDATE_PACKAGE_SHA256` null ist. Der gemessene kanonische Hash steht in `measuredCandidateSha256`, der Sollpin in `expectedCandidatePin` und ist null. Ein synthetischer Lauf setzt `workOriginalProof` auf false. `legal=NOT_RUN`. `approvalPin=null`.
+
+JavaScript, SQL und Python erhalten dieselben Diagnosen für 56 Wertmutationen und 56 Typmutationen des kleinen Pakets sowie 991 Wertmutationen und 991 Typmutationen des synthetischen Gesamtpakets. Ein `point` als JSON-Zahl ist `contract_field_mismatch`. SQL prüft die JSON-Typen vor der Textumwandlung, einschliesslich SHA-256-Form. Der lokale Pin-Gate unterscheidet leere, unvollständige, zusätzliche, veränderte, fehlende und ungültige Pin-Dateien sowie fehlendes Manifest, falschen Manifest-Digest und falschen Head. Für disposable Testläufe über 4'000 Byte entfällt nur der Zeichenscan auf doppelte Schlüssel; die kleinen Gegenproben mit Unicode-Doppelkeys bleiben im Scan.
+
+`install.sql` vergleicht einen späteren Work-Pin über denselben Zweig. Der eingebettete Work-Pin bleibt null. Ein ausdrücklich synthetischer Testpin zeigt korrekten Pin, falschen Pin, fehlenden Pin und ein manipuliertes Paket. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Keine privaten Originale.
+
+`binding-check.mjs` 39'327 Bytes, SHA-256 `b0cc08c5ad27d4f1241f96d1067d2f3cd7e9d95842a72c49a26ca15fec6ff6f9`. `verify-binding-candidate.mjs` 8'847 Bytes, SHA-256 `4b9dbf11f7fcb26eb6b735f62e023c4255fd035e8d2c12e9af012c1ad0f522c6`. `verify-binding-candidate.py` 20'200 Bytes, SHA-256 `9252ee8d106492c578b706b011cb30de6d90e25f68a4c56af6ad8c6d6de3dc1f`. `install.sql` 194'299 Bytes, SHA-256 `576a789b33b9828ddedc7f1cd44a34cf1859bd28dd13ed9f86f594c3f7cc8fea`, endet mit `ROLLBACK`. `install-commit.sql` 194'336 Bytes, SHA-256 `110a293f44d2b842776588bb4f37392ebf37d836be30e830aeb8d86114f7c822`, endet mit `COMMIT` und ist nicht ausgeführt. `passage-contract.mjs` bleibt 50'904 Bytes, SHA-256 `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86`.
+
+BG1, Serveridentität, interne Speicherreserve, Backup und Zusatzkostenfreiheit bleiben eigenständige offene Gates.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Die echten Sollpins setzt der Technical Lead. Der freigegebene Head steht im lokalen TL-Manifest, nicht in diesem Commit.
+
+## 04.12.2026 — Hauptplan 109, abschliessende TL-Pflichtkorrekturen
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `dacbdbe8a25cf9f926a64a1b7124058526c0dd79`, CI #5096, 12/12. Die bestandenen JavaScript-Bereiche bleiben: 15 bisherige Negativfälle, 10 Feldmanipulationen, 56 Mutationen des kleinen Pakets, 991 Mutationen des synthetischen Gesamtpakets, drei synthetische Positivfälle.
+
+Python prüft jetzt die vollständige Originalbytezahl und den Original-SHA-256 gegen den Vertrag, nicht nur die Passagenmessung. Ein geändertes Originalbyte ausserhalb sämtlicher Passagen ist in JavaScript, SQL und Python `original_changed`. SQL prüft `jsonb_typeof` vor jedem Zahlen-Cast. Ein Zahlenstring ist `contract_field_mismatch`. Doppelte JSON-Schlüssel werden über die dekodierte Identität abgewiesen, auch wenn ein Schlüssel Unicode-escaped ist. Die Feldmutationen laufen in allen drei Prüfern.
+
+Der lokale Nachweis verlangt vor dem Prüfer genau die drei ausgeführten Dateien `binding-check.mjs`, `verify-binding-candidate.mjs` und `verify-binding-candidate.py`. Eine leere, unvollständige, zusätzliche oder veränderte Pin-Liste ist kein Treffer. `OFFICIAL_TRUTH_CHECKER_DIR` wählt keine Ersatzdateien. Der freigegebene Head und die Prüfsumme von `checker-file-pins.json` stehen nur im lokalen TL-Manifest `OFFICIAL_TRUTH_TL_MANIFEST`. Der Commit bindet seine eigene SHA nicht. Ein synthetischer Lauf ist im Ergebnis `synthetic` und setzt `workOriginalProof` auf false. Exit 0 ist der synthetische Gesamtpfad mit passendem Manifest. Exit 2 ist eine Abweichung. Exit 3 ist `NOT_RUN`.
+
+`compareCandidatePin` ist der gemeinsame Vergleich. `WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. Die echten 45 Teilbelege, 16 Regelpositionen und 109 Zuordnungen bleiben Kandidaten. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die neuen Gegenproben sind enthalten. Keine privaten Originale. Der erste Push `5df1e2cbf` ist nicht der Abnahme-Head: CI #5098 ist an der Typprüfung der Feldmutation gescheitert, weil Paragraph als `null` und leere Listen als leere Tupel inferiert wurden. Die Fixture ist jetzt `BindingPackage`.
+
+`binding-check.mjs` 38'054 Bytes, SHA-256 `d2a5f1f9e2134023d70a1856a9cce022cc57488d8d3619bccea4044cae3421a1`. `verify-binding-candidate.mjs` 7'677 Bytes, SHA-256 `8c8d2c57842f9fbbeaca8c183ed71c72edbbff461462e33d710e679ef50e3d9e`. `verify-binding-candidate.py` 13'560 Bytes, SHA-256 `11f98906c80572b55599f6bba1c7d598b3d01d6e81ed6a0bdab2ae18e72da713`. `install.sql` 188'099 Bytes, SHA-256 `81a8b6b88449d498dbfa09fa50143dea944c452b74c26caad51b608862a199ac`, endet mit `ROLLBACK`. `install-commit.sql` 188'136 Bytes, SHA-256 `6d4dbbde852de9e333f299072823abd193a66e5d805e4aa9d5e236ea6013d701`, endet mit `COMMIT` und ist nicht ausgeführt. `passage-contract.mjs` bleibt 50'904 Bytes, SHA-256 `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86`.
+
+BG1, Serveridentität, interne Speicherreserve, Backup und Zusatzkostenfreiheit bleiben eigenständige offene Gates. Keine Kosten, keine Überwachung.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Die echten Sollpins und `WORK_CANDIDATE_PACKAGE_SHA256` setzt der Technical Lead. Der freigegebene Head steht im lokalen TL-Manifest, nicht in diesem Commit.
+
+## 04.12.2026 — Hauptplan 109, vollständige Vertragsidentität
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `53e5a635898de105d884c88d36a847989c0d519a`, CI #5091, 12/12. Die Prüfsumme bindet jetzt den vollständigen kanonischen Vertrag, nicht mehr eine Auswahl von Feldern. Unbekannte Felder, fehlende Pflichtfelder, falsche Typen und doppelte JSON-Schlüssel werden abgewiesen. Evidence-ID, Abschnitt, Paragraph, Rechtsstand, Archivabrufzeit, Fristen, Bedingungen, Ausnahmen, Geltungsbereich, Modalität und Vollständigkeit liegen in der Bindung.
+
+`WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. Ein isoliertes synthetisches Gesamtpaket mit 5 Originalen, 16 Regeln, 45 Teilbelegen und 109 Zuordnungen weist denselben Prüfpfad nach. Seine Prüfsumme ist `c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319`. Das ist kein Original-Pin. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`.
+
+Der lokale Nachweis vergleicht den ausgecheckten Git-Head und die Prüferdateien mit `checker-file-pins.json`. `exactHead` darin ist null, bis der Technical Lead ihn festlegt. Exit 0 nur beim vollständigen Work-Nachweis. Exit 2 bei Abweichungen. Exit 3 bei `NOT_RUN`. Python prüft den vollständigen Vertrag unabhängig.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die bisherigen Negativfälle, die zehn Feldmanipulationen, der synthetische Work-Positivfall und die Exit-Codes sind enthalten.
+
+`binding-check.mjs` 36'420 Bytes, SHA-256 `01bb89a982ce90c55bb46920c036a54f4f6d316f2465cf41b1302b680156bc55`. `verify-binding-candidate.mjs` 6'902 Bytes, SHA-256 `83efe9aa80c87a4aa6d34f6d5fa76133ecfbd4e8dc6112d9a854b156420a3574`. `verify-binding-candidate.py` 12'770 Bytes, SHA-256 `7381a01218682e91d3ec7716e397ae639fc26432e3894ea6fb84bbb133fc8c8f`. `install.sql` 187'215 Bytes, SHA-256 `d92e3f28750a45261f915fc82cdf0b5d7ed0663b59b342bcb1789c676628b6dd`, endet mit `ROLLBACK`. `install-commit.sql` 187'252 Bytes, SHA-256 `caeef81758b2ccce6427bc72960062f0a5d7d2fdd099a045a81ccb76f201104c`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`. BG1, Serveridentität, Speicherreserve, Backup und Zusatzkosten bleiben offen.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Die echten 45 Teilbelege, 16 Regeln, 109 Zuordnungen und `WORK_CANDIDATE_PACKAGE_SHA256` setzt der Technical Lead anhand des Work-Berichts.
+
+## 04.12.2026 — Hauptplan 109, TL-Pflichtkorrekturen Binding-Checker
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `cc1e70b7ed67c070146a2244f2df537bad42978c`, CI #5090, 12/12. Der Technical Lead hat CHANGES REQUIRED gesetzt. Der Work-Nachweis verlangt jetzt ein festes Kandidatenmanifest, nicht nur Mengenangaben. `proofMode` ist Pflicht. Das Weglassen von `inventory` ist keine Umgehung. Das Manifest bleibt `CANDIDATE_ONLY`. `WORK_CANDIDATE_PACKAGE_SHA256` ist null, bis der Technical Lead die Prüfsumme festlegt. Sie wird nicht aus dem vorgelegten Paket übernommen. Echte Sollpins bleiben 0.
+
+Leeres Paket, negative Positionen, Null-Byte-Passagen, fehlende Teilbelege, doppelte erforderliche Teilbelege, veränderte Geltungsbereiche, eine auf alle Passherkünfte ausgeweitete R14 und eine kurze oder lange R13-/R14-ID erzeugen keinen technischen Treffer. Die kanonischen IDs sind `k5_03_ortstaxe_sentence` (Bereich `wien-local`) und `k6_01_minor_consent_passage` (Bereich `header-einreise-sktv4d`, Empfehlung). Beide bleiben `PARTIAL_HOLD`. Bytebereiche erfüllen `0 ≤ Start < Ende ≤ Originalbytezahl`. JavaScript und PostgreSQL liefern dieselben Gründe.
+
+`verify-binding-candidate.mjs` beendet den echten Work-Lauf nur mit Exit 0, wenn `packageGap` exakt `technical_candidate_not_authorized` ist und die fünf Originale, 45 Digests, 109 Zuordnungen, 16 Regeln, die Engine-Parität, die Integrität, der Exact-Head, die Prüfer-Digests, die Paketidentität und `authorizedPinCount=0` gleichzeitig stimmen. Ein synthetischer Treffer und übereinstimmende negative Messungen enden mit Exit 2. Ohne Archiv ist das Ergebnis `NOT_RUN binding_candidate_not_mounted` mit Exit 3. Python prüft die Bindungen und Bereichsgrenzen unabhängig.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die acht neuen Negativfälle und der lokale Fehlpaket-Lauf sind enthalten. Keine privaten Originale.
+
+`binding-check.mjs` 29'587 Bytes, SHA-256 `8f1537ca387035914d204b4e0be8cc395528c10901930004ad5009f997fcda99`. `verify-binding-candidate.mjs` 5'746 Bytes, SHA-256 `3bf597a5811261b6cb81502c1cf6276f8a4a93b0f1755d9ecdd7f7deca9334a9`. `verify-binding-candidate.py` 9'344 Bytes, SHA-256 `41c8951168d22d276e5dd9d9913f3c9523c166ded544b6ac663bb3abd7ac89cd`. `install.sql` 179'348 Bytes, SHA-256 `9ca1ce28bc6ebb54ef35ac2663a13e407a52371065046b8d199987be09a91721`, endet mit `ROLLBACK`. `install-commit.sql` 179'385 Bytes, SHA-256 `c8fa5d0ea6abda92232468b04d5170b50df9465d07384778e5d86d73b9a1875f`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`. Kapazität, BG1, Serveridentität, Backup und Zusatzkosten bleiben offen.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Der Work-Originalnachweis erst nach TL-Freigabe und nach Festlegung der Kandidatenpaket-Prüfsumme.
+
+## 03.12.2026 — Hauptplan 109, vollständiger Binding-Checker
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Migration, keine Dev- oder Production-Schreibvorgänge. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 bleibt gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `3125fbaaa175dc7da8d6dca8666ef7ea21296d1e`. Der Vertrag bleibt `passage-binding-v1`. Es sind keine echten Sollpins autorisiert. `authorizedPinCount` bleibt 0. K4 bleibt HOLD. `legal=NOT_RUN`, `approvalPin=null`.
+
+Zwei Betriebsarten. Die Kandidatenprüfung rechnet Bytezahl und SHA-256 aus den rohen Originalbytes neu und antwortet bei einem technischen Treffer mit `technical_candidate_not_authorized`. Das ist keine Autorisierung. Die autorisierte Prüfung verwendet nur den eingebetteten Vertrag. Der einzige eingebettete Vertrag ist synthetisch. K5 und K6 bleiben `passage_binding_open`. JavaScript und PostgreSQL prüfen dieselben Felder. Vom Aufrufer gelieferte Hashes sind keine Sollwerte.
+
+Die fünf Originalpins K5-01, K5-02, K5-03, K6-01 und K6-02 summieren sich auf 6'924'758 Bytes. Ein vollständiges Work-Paket hat 16 Regelpositionen, 45 Teilbelege und 109 Zuordnungen. R13 bleibt `PARTIAL_HOLD` und `wien-local`. R14 bleibt `PARTIAL_HOLD` und `recommendation`. Annex VII: P40 `[4335092, 4335398)`, P41 `[4335497, 4336119)`, P42 `[4336218, 4336564)`. Eine Verschiebung um 1'656 Bytes ist `crlf_normalization_refused`. Die Archivabrufzeit behält die Sekundenbruchteile. Der SQL-Pin bleibt sekundengenau. Die Abschneidung wird geprüft, die beiden Felder werden nicht zusammengelegt.
+
+`verify-binding-candidate.mjs` und `verify-binding-candidate.py` lesen später ohne Datenbank und ohne Netzwerk. Ohne Archiv und ohne Kandidatenpaket ist das Ergebnis `NOT_RUN binding_candidate_not_mounted`. Diese Sitzung hat keine privaten Originale gelesen. Work startet den Nachweis erst nach unabhängiger TL-Abnahme dieses Heads.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die neuen synthetischen Positiv- und Negativfälle sind in JavaScript und SQL gleich.
+
+`binding-check.mjs` 22'143 Bytes, SHA-256 `a8c7280e3fce93d51f0186611fe9c701c7174ece5c6813fd73ddc83187c7d427`. `verify-binding-candidate.mjs` 4'752 Bytes, SHA-256 `f5bc36155bfb3d3bb30e89c997346d583565af038547863e989fa7000112a6de`. `verify-binding-candidate.py` 4'445 Bytes, SHA-256 `8bb15f81098731c84b8084f8245a76e7583d63e3f90a0fe9535574649b614a9f`. `passage-contract.mjs` 50'792 Bytes, SHA-256 `f8b944e6096f0e3c128d1c2be9015b05d834c130a87901324d9071b7e5630c92`. `install.sql` 170'199 Bytes, SHA-256 `9a50964615d311e6b95761f25a81c57946525ea10176cf41470907810e7a2d09`, endet mit `ROLLBACK`. `install-commit.sql` 170'236 Bytes, SHA-256 `38b7dd8e91b1603b67e336b0530f587afaaf17eed10c7ca5d5193987a2597758`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+Kapazität, BG1-Nachfolger, Sollpins, Serveridentität, Backup und Zusatzkostenfreiheit bleiben offen. `hostedTargetAllowed=false`. `DEV_SERVER_IDENTITY=STOP`. Die interne 256-MiB-Grenze bleibt.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review. Work führt den Originalnachweis erst danach aus.
+
+## 03.12.2026 — Hauptplan 109, Methodenwechsel Passagenvertrag
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Migration, keine Dev- oder Production-Schreibvorgänge. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 bleibt gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `9224d89f2f0d97d66811b4349390ec0b7cf8e8b2`, Pflicht-CI #5083, 12/12. Die automatische Aussageerkennung erzeugt keinen positiven Entscheid mehr. K5-01, K5-02, K5-03, K6-01 und K6-02 bleiben `passage_binding_open`, Regeln HOLD, Spans leer. Der versionierte Vertrag `passage-binding-v1` kann später Evidence-ID, Regel-ID, Quelle, URL, Rechtsstand, Abrufdatum, Original-SHA-256 und Bytezahl, Abschnitt, geordnete UTF-8-Rohbytebereiche, Passage-SHA-256 und Bytezahl, Geltungsbereich, Pflicht oder Empfehlung, Fristen, Bedingungen, Ausnahmen, die erforderlichen Teilbelege, den fachlichen Prüfstatus und die TL-Entscheidreferenz aufnehmen. Es sind keine echten Passagen-Pins erfunden. Work und TL liefern sie später.
+
+JavaScript und PostgreSQL prüfen denselben Vertrag: Original- und Quellenidentität, Bytezahlen, SHA-256, eindeutige Abschnittsbindung, vollständige geordnete nicht überlappende Passagen, Geltungsbereich und Teilbelege gegen den autorisierten Vertrag, Bindung an `passage-binding-v1`. Vom Aufrufer gelieferte Hashes und Metadaten sind keine Sollwerte. Abweichung, Mehrdeutigkeit, fehlende Passage, vertauschte oder doppelte Passagen, falscher Geltungsbereich, manipulierter Vertrag, Quellenänderung und veraltete Version bleiben HOLD. Keine automatische Neufreigabe. Der eine synthetische Positivfall `SYNTHETIC-BINDING-1` endet mit `technical_binding_not_legal_approval`, `legal=NOT_RUN`, `approvalPin=null`, `originalIdentity=SYNTHETIC_NOT_AN_ORIGINAL`. Das ist keine Rechtsfreigabe. K4 bleibt HOLD. Die bisherigen 28 Negativgegenproben bleiben negativ, jetzt als offene Bindung. Die fachlichen Grenzen K5-01 bis K6-02 bleiben offen, bis die Pins vorliegen.
+
+Installationsschutz unverändert: `hostedTargetAllowed=false`, `DEV_SERVER_IDENTITY=STOP`. Interne 256-MiB-Grenze unverändert. Die Kapazitätsmessung bleibt eine Messung. `capacityReserveProven=false`. Keine Kapazitätsfreigabe, keine Zusatzkosten, keine Überwachung.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. JavaScript und SQL sind auf den synthetischen Fixtures gleich. Keine privaten Originale, Originaltexte oder privaten Pfade.
+
+`passage-contract.mjs` 50'474 Bytes, SHA-256 `d0379134b72c2b4825be8fe87d7d0187391c5a4070f03199cedfa0348a015f43`. `install.sql` 140'040 Bytes, SHA-256 `cfd3762b9d24f0012e54c5d73178352557e9c34560b899ddd6ff908bde23799f`, endet mit `ROLLBACK`. `install-commit.sql` 140'077 Bytes, SHA-256 `aead55e9fa3cc75bbb20b929efee2db3f0b4a0c099e38c5d4637c698e5bd606b`, endet mit `COMMIT` und ist nicht ausgeführt. `verify-passage-windows.mjs` 3'069 Bytes, SHA-256 `2a320b293c2cfc39457602abdade570059c87af081a9fd8f5cdfb948238f9d9e`. Eine offene Bindung ist kein Pass.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head abwarten, ohne manuellen Rerun. Danach unabhängiges Exact-Head-Review. Keine fachliche Originalprüfung in dieser Sitzung. Der lesende Work-Nachtest nur mit separatem Go.
+
+## 03.12.2026 — Hauptplan 109, zehn weitere TL-Gegenproben
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.
+
+Der Review auf `10a2de2b33d292aed6a132e4e8f6370b783eb2dd` bleibt CHANGES REQUIRED. Jede Regel hält nur, wenn ihre eine geordnete Sollaussage im sichtbaren Text des gebundenen Abschnitts steht. Eine sachfremde Verneinung, eine freiwillige oder früheste Anmeldung, vertauschte Gruppengrenzen, eine falsche Zweimonatsfrist, eine siebenjährige Berufstätigkeit, eine entbehrliche Unterschrift, eine auf Salzburg und Tirol ausgeweitete Wiener Ortstaxe, eine Zustimmungspflicht, sachfremde Annex-Sätze und eine Annex-Struktur in einem Skriptstring halten nicht. Kommentare und Skripte sind kein sichtbarer Inhalt. `legal=NOT_RUN`, `approvalPin=null`. K4 bleibt HOLD. Die sichere Speicherreserve ist nicht nachgewiesen. Keine Kapazitätsfreigabe.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die bisherigen Gegenproben und die zehn neuen sind in JavaScript und SQL gleich.
+
+`passage-contract.mjs` 41'346 Bytes, SHA-256 `a6f1ef834d4ceb3adfd850c7f679411667451ae6ce5ccd7e9348ae6a7b364ca5`. `install.sql` 129'902 Bytes, SHA-256 `05e4c20dd0d698f1ad6de717abda4e0bb7f160ab0968fe889195bbcde7740caf`, endet mit `ROLLBACK`. `install-commit.sql` 129'939 Bytes, SHA-256 `f20770cc35ffbca3a6633318a0eb3bdfd47d870b5c0e73c226cf6b91aa773ea3`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head abwarten, ohne manuellen Rerun. Danach unabhängiges Exact-Head-Review. Der lesende Work-Nachtest nur mit separatem Go.
+
+## 03.12.2026 — Hauptplan 109, CHANGES REQUIRED auf 7f619879
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR, kein Rebase, kein Force-Push. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.
+
+Der Technical-Lead-Review auf `7f6198791c46d74c8dd295e405cb2d32eb703ac2` bleibt CHANGES REQUIRED. Die Korrektur prüft vollständige Aussagen. Eine ausdrücklich verneinte Gruppenbedingung hält nicht. Die Anmeldefrist braucht Anmeldung, drei Tage und die Richtung nach der Unterkunftnahme. Eine Frist vor der Unterkunftnahme und eine freiwillige Unterschrift halten nicht. Eine verneinte elektronische Registerführung hält nicht. Österreichweite Formulierungen der Wiener Ortstaxe bleiben ein eigener Fail. Eine Empfehlung ohne Einverständniserklärung hält nicht. Ein zweiter, widersprüchlicher Minderjährigen-Abschnitt ist `k6_01_minor_section_conflict`. Unvollständige Annex-Punkte halten nicht. HTML-Kommentare, auch mit scheinbarer Annex-Struktur, werden ignoriert. Die gesetzliche Ausnahme `Meldepflicht gilt nicht` bleibt davon getrennt. `legal=NOT_RUN`, `approvalPin=null`. K4 bleibt HOLD. Kein Anspruch, die Originalbefunde seien behoben.
+
+Die zehn gepinnten Längen werden in protokollierte Kopien von `whole_originals_v3` mit deren Indizes geschrieben, im Schema `capacity_probe`, und in derselben Sitzung gelöscht. Das ist kein Eintrag in `whole_originals_v3` und keine Kapazitätsfreigabe.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. JavaScript und SQL sind auf den neuen Negativfixtures gleich.
+
+`passage-contract.mjs` 41'115 Bytes, SHA-256 `9c0ce281192d54e92f4bf4c742af1e38a830ea088df4fe328f2c6aad9f36160a`. `install.sql` 130'719 Bytes, SHA-256 `af11f35b8bcbedfd0491c6368e1a5a0d0688978eb20303ea337d94d487d2ccb0`, endet mit `ROLLBACK`. `install-commit.sql` 130'756 Bytes, SHA-256 `1d6a8074eb0dca9111a5b2113ac5e157baa045d038514c34a4cb61466f39d56b`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head abwarten, ohne manuellen Rerun. Danach unabhängiges Exact-Head-Review. Der lesende Work-Nachtest nur mit separatem Go.
+
+## 03.12.2026 — Hauptplan 109, Nachkorrektur nach Work-FAIL
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer Branch, kein Rebase, kein Force-Push. Kein Ready, kein Merge, kein Deploy, keine Hosted-Ausführung, kein Originalimport. Forschungszähler 1'358 unverändert. Release 2 HOLD. Schritt 3 bleibt gesperrt.
+
+Ausgang bleibt Main `f7f3aadb5efdcc7ad6105642deeea9df209c0823`. Der Work-FAIL galt dem Head `a82c67da1753d4d012bff2e698e8dbff604a2cb2`, CI #5077, 12/12. Dieser Folge-Head ersetzt die flache Zitatheruristik durch `section-structure-v2`. Spans sind UTF-8-Bytes im Original-HTML (`raw-html-v1`), Basis 0, Ende exklusiv. JavaScript und SQL liefern dasselbe Diagnoseobjekt. `legal=NOT_RUN`, `approvalPin=null`. K4 bleibt ohne Passagevertrag.
+
+K5-01 bindet nur `h2.onlyScreenreader` mit folgendem `h5` für §§2, 3, 4, 5 und 10, innerhalb desselben Absatzes oder derselben Liste. `Vgl. § 3` und `Hinweis zu § 3` halten nicht. Die nächste beliebige §-Nennung beendet den Abschnitt nicht. Jede Regel ist ein festes UND. Ein fehlendes oder widersprüchliches Teil sperrt die Regel. Die gesetzliche Ausnahme ist nicht die Negation der Ausnahme. Es gibt keine allgemeine Freigabe für `nicht`, `kein` oder `not`. Die Grenzen bleiben 8'388'608 Bytes, 96 Roh-Tokens, 30 echte Abschnitte und 500'000 Tags. 65 Querverweise verdrängen fünf echte Abschnitte nicht. 31 echte Abschnitte und 97 Roh-Tokens stoppen.
+
+K5-02 bindet nur die drei Fenster `Fristen` → `ZuständigeStelle`, `Verfahrensablauf` → `ErforderlicheUnterlagen` und `Kosten` → `ZusätzlicheInformationen`. Inhaltsverzeichnis, Sprunglinks, Titel und Skripte sind keine Grenzen. K5-03 bindet nur ein `div#content` mit der Überschrift `Fremdenverkehrsabgabe und Meldepflicht`. Eine nationale Ortstaxe ist ein eigener Fail. K6-01 bindet nur das Fenster `header-einreise-sktv4d` → `header-aufenthalt-xquymn` als Empfehlung. Eine verneinte Empfehlung bleibt Fail. K6-02 bindet die ganzen `p.norm`-Elemente 6.1, 6.2 und 6.3 in einem `div#anx_VII`. Ein Querverweis in 6.1 schneidet den Span nicht. Annex VIII zählt nicht. `not` in der Schutzpflicht von 6.3 ist keine Negation der Prüfpflicht. `Article 32ä`, `Article 320`, `x16.4`, `16.1`, `6.1a`, `AnnexVII6.1` und die späte Verneinung bleiben Fail. Das ist an synthetischen Fixtures geprüft, nicht am privaten Original. Kein Anspruch, fünf von fünf Originalbefunde seien behoben. Work-Rohfenster sind keine Pins.
+
+Der Dev-Nachfolger ist unausgeführt und stoppt vor jedem Schreibvorgang. Eine vom Aufrufer gesetzte GUC und ein vom Aufrufer gelieferter Reader-Hash sind keine Serveridentität und keine Sollpins. `deriveDevPins()` bleibt `NOT_RUN` / `PIN_DERIVATION_NOT_RUN`. Beobachtete Kataloghashes sind nicht übernommen. Es fehlen die autorisierte BG1-V16-Definition, die Dispatcher-Constraint-Definition, der kanonische Mitgliedschafts- und MA1-Text und eine an das Dev-Projekt gebundene Serveridentität. Zusätzlich stoppen Eigentümerdrift und eine indirekte Mitgliedschaft von anon, authenticated oder service_role. `hostedTargetAllowed` bleibt falsch. `DEV_SERVER_IDENTITY` bleibt STOP. BG1 V16 erfasst die neuen privaten Objekte nicht. Ein versionierter BG1-Nachfolger und die vollständige Reader-Komposition bleiben ein späterer separater Go.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die Positivfixtures und die Gegenproben sind in JavaScript und SQL gleich. Gemessen wurden 262'144 Bytes und die zehn gepinnten Längen, Summe 7'756'026, in temporären Tabellen. Toast, Heap, Indexgrösse 0 und WAL-LSN sind getrennt. `whole_originals_v3` bleibt dabei leer. Das ist keine Kapazitäts-, Recovery- oder Kostenfreigabe. Die interne 256-MiB-Grenze ist unverändert. 62'862'189 Bytes Reserve sind kein Kapazitäts-PASS. Dispatcher-Limit 1'048'576 und K6-02-Pin 5'801'920 bleiben.
+
+`passage-contract.mjs` 38'345 Bytes, SHA-256 `af3bbe78d59c2af8c044d55200645e4a4aa5eba9ddee7422a522555d8cd921cd`. `install.sql` 128'186 Bytes, SHA-256 `b48a1430bed3e33408572e19c6ac76a903b5dc9e40bb5417d700e34c841ce4f5`, endet mit `ROLLBACK`. `install-commit.sql` 128'223 Bytes, SHA-256 `bf67f7d07e193e9217118674316403b59107d7c1be47a88e0df9052e27bea152`, endet mit `COMMIT` und ist nicht ausgeführt.
+
+**Nächster Schritt:** Unabhängiges Exact-Head-Review. Work-Nachtest nur nach separater Freigabe, nur lesend, ohne Originalbytes in Git, CI oder Logs. Kein Ready und kein Merge durch Cursor.
+
 ## 02.12.2026 — Hauptplan 109, Dunkel-Kontrast auf /planen
 
 Gleicher Branch `cursor/einreise-public-dark-4029`, gleicher Draft #1332, Ergänzung zu #1331. Kein neuer PR. Kein Ready, kein Merge, kein Deploy, keine Production-Rechte.

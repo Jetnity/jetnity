@@ -59,6 +59,9 @@ BEGIN
      OR to_regclass('official_v3_at_private.original_batch_seals_v3') IS NOT NULL
      OR to_regclass('official_v3_at_private.original_revocations_v3') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.intake_batch_v3(text,bytea,bytea,bytea,bytea,bytea,bytea,bytea,bytea,bytea,bytea)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.structural_rule_v3(text,text,text,jsonb,text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.structural_rules_v3(text,text,text[],text[],text[],integer[],integer[],integer[],integer[],integer[])') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.structural_verdict_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.passage_rules_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.k5_k6_from_store_v3(text,timestamptz,text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.assert_sealed_batch_v3(text)') IS NOT NULL
@@ -77,7 +80,11 @@ BEGIN
      OR to_regprocedure('official_v3_at_private.refuse_unscoped_revocation_v3()') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.token_in_v3(text,text)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.split_sentences_v3(text)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.bounded_mark_class_v3(text,integer,integer)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.paragraph_raw_count_v3(text,integer)') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.paragraph_chunks_v3(text,integer)') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.section_status_v3(text[],text[],text[])') IS NOT NULL
+     OR to_regprocedure('official_v3_at_private.section_passages_v3(text[],text[],text[])') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.sentence_with_v3(text[],text[])') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.heading_sections_v3(text,text,text[])') IS NOT NULL
      OR to_regprocedure('official_v3_at_private.proposition_v3(text[],text[],text[])') IS NOT NULL

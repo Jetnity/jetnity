@@ -1,0 +1,7 @@
+{
+  "files": {
+    "binding-check.mjs": "b0cc08c5ad27d4f1241f96d1067d2f3cd7e9d95842a72c49a26ca15fec6ff6f9",
+    "verify-binding-candidate.mjs": "75991b0624fdf866f898430e4dc8195e29afe807770b8ce7399800bd7d9eefb3",
+    "verify-binding-candidate.py": "47ce5028b21e64e816bd3020aa31ce32e252f451cb7682d4535648d6dc879686"
+  }
+}

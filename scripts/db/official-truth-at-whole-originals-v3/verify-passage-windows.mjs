@@ -52,8 +52,9 @@ for (const pin of ORIGINALS) {
     continue
   }
   const verdict = evaluateEvidence(pin.id, html)
+  if (verdict.gap !== 'technical_binding_not_legal_approval' || verdict.legal !== 'NOT_RUN' || verdict.approvalPin !== null) failed += 1
   for (const item of verdict.rules) {
-    if (item.status === 'FAIL') failed += 1
+    if (item.status === 'FAIL' || item.location !== 'parts' || item.spans.length === 0) failed += 1
   }
   for (const line of formatPassageDiagnostic(pin.id, verdict)) {
     if (!line.startsWith('SUMMARY')) console.log(line)

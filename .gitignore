@@ -44,3 +44,7 @@ Thumbs.db
 # Editor-Ordner
 .vscode/
 .idea/
+
+# Python
+__pycache__/
+*.pyc
