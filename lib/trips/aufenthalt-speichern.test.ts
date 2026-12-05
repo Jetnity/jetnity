@@ -33,8 +33,8 @@ test('Gast: manuelle Fähre und Mietwagen speichern, erneut lesen, bearbeiten; g
     reise = gastPlanpunktBearbeiten(reise, original, aenderung)
     assert.throws(() => gastPlanpunktBearbeiten(alt, original, aenderung), /geändert|neu/i)
     reise = gastreiseLadenNach(reise.id)!
-    assert.equal(aufenthaltTeile(reise, 'stage-a', 'day-1').teile.weiterreisen[0]?.id, original.id)
-    assert.equal(aufenthaltTeile(reise, 'stage-b', 'day-2').teile.ankommen[0]?.priceAmount, 0)
+    assert.equal(aufenthaltTeile(reise, 'stage-a', 'day-1').teile.weiterreisen[0]?.item.id, original.id)
+    assert.equal(aufenthaltTeile(reise, 'stage-b', 'day-2').teile.ankommen[0]?.item.priceAmount, 0)
     reise = gastPlanpunktAnlegen(reise, { dayId: 'day-2', kind: 'rental_car', title: 'TEST Mietwagen', note: null,
       startsOn: '2026-12-10', startsAt: null, endsOn: '2026-12-13', endsAt: null, clientRef: '00000000-0000-4000-8000-000000000002',
       reisedaten: { ...reisedatenLesen(), originName: 'Split Bahnhof', destinationName: 'Zagreb Bahnhof', rentalSupplier: 'TEST', priceAmount: 40, priceCurrency: 'CHF' },

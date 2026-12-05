@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { aufenthaltFixture } from './aufenthalt-fixture'
-import { abschnittsZeit, aufenthaltTeile, planungsstand, unterkunftNaechte } from './aufenthalt'
+import { aufenthaltFixture, aufenthaltFlugFixture } from './aufenthalt-fixture'
+import { abschnittsZeit, aufenthaltTeile, planungsstand, unterkunftNaechte, type AufenthaltEintrag } from './aufenthalt'
 import { reisedatenFuer, reisedatenLesen, manuelleReisedatenSchema } from './manuelle-reisedaten'
 import { punktAendern, manuellerInhaltSchema } from './trip-plan-integrated/manual'
 import { inventar } from './trip-plan-integrated/day'
@@ -14,12 +14,12 @@ import { mobilitaetsAbdeckung } from '@/lib/mobility/kanten'
 test('Nachtfähre: beide Aufenthalte öffnen dasselbe Original, Ankunft am Folgetag; Unterkunft drei Nächte', () => {
   const reise = aufenthaltFixture()
   const a = aufenthaltTeile(reise, 'stage-a', 'day-1'); const b = aufenthaltTeile(reise, 'stage-b', 'day-2')
-  assert.equal(a.teile.weiterreisen[0], reise.days[0]!.items[0])
-  assert.equal(b.teile.ankommen[0], a.teile.weiterreisen[0])
-  assert.equal(b.teile.ankommen[0]!.endsOn, '2026-12-10')
-  assert.equal(unterkunftNaechte(b.teile.bleiben[0]!), 3)
-  assert.equal(unterkunftNaechte(b.teile.ankommen[0]!), null)
-  assert.equal(b.teile.weiterreisen[0]!.id, 'train')
+  assert.equal(a.teile.weiterreisen[0]?.item, reise.days[0]!.items[0])
+  assert.equal(b.teile.ankommen[0]?.item, a.teile.weiterreisen[0]?.item)
+  assert.equal(b.teile.ankommen[0]!.item.endsOn, '2026-12-10')
+  assert.equal(unterkunftNaechte(b.teile.bleiben[0]!.item), 3)
+  assert.equal(unterkunftNaechte(b.teile.ankommen[0]!.item), null)
+  assert.equal(b.teile.weiterreisen[0]!.item.id, 'train')
   assert.equal(chronologischeLaeufe(reise).hinweise.some(h => h.itemId === 'ferry' && h.sichtbarAufTagId === 'day-2'), true)
   assert.deepEqual(kostenbild(reise).summen.map(s => [s.waehrung, s.gesamt]), [['CHF', 300], ['EUR', 75]])
   assert.equal(kostenbild(reise).posten.length, 3)
@@ -33,8 +33,8 @@ test('Änderung, Reload, Gemerkt → eingeplant: gleiche ID, beide Ansichten akt
   } })
   const gelesen = reiseLesen(JSON.parse(JSON.stringify(nach)))
   assert.ok(gelesen)
-  const a = aufenthaltTeile(gelesen, 'stage-a', 'day-1').teile.weiterreisen[0]!
-  const b = aufenthaltTeile(gelesen, 'stage-b', 'day-2').teile.ankommen[0]!
+  const a = aufenthaltTeile(gelesen, 'stage-a', 'day-1').teile.weiterreisen[0]!.item
+  const b = aufenthaltTeile(gelesen, 'stage-b', 'day-2').teile.ankommen[0]!.item
   assert.equal(a, b); assert.equal(a.id, ferry.id); assert.equal(a.priceAmount, 80)
   assert.equal(inventar(gelesen).items.filter(i => i.id === ferry.id).length, 1)
   const gemerkt = punktAendern(gelesen, a, { art: 'platzierung', dayId: null })
@@ -58,7 +58,7 @@ test('Wiederholte Orte brauchen eindeutigen Aufenthalt; unbekannte Daten, widers
 
 test('Derselbe Etappenort an getrennten Tagen wird nicht zu einem Aufenthalt zusammengezogen', () => {
   const r = aufenthaltFixture(); r.days[5]!.stageId = 'stage-a'; r.stages.pop()
-  assert.equal(aufenthaltTeile(r, 'stage-a', 'day-1').teile.weiterreisen[0]?.id, 'ferry')
+  assert.equal(aufenthaltTeile(r, 'stage-a', 'day-1').teile.weiterreisen[0]?.item.id, 'ferry')
   assert.equal(aufenthaltTeile(r, 'stage-a', 'day-6').teile.weiterreisen.length, 0)
   assert.equal(aufenthaltTeile(r, 'stage-a').mehrdeutig, true)
 })
@@ -75,8 +75,8 @@ test('Identische Wiederholungen zählen einmal; widersprüchliche Kopien bleiben
 test('Mietwagenstationen werden keine Reiseabschnitte; geschützte Buchungen und Anbieter bleiben erhalten', () => {
   const r = aufenthaltFixture(); const p = n12Punkt({ id: 'rental', kind: 'rental_car', title: 'TEST Mietwagen', stageId: 'stage-b', dayId: 'day-2', originName: 'Split', destinationName: 'Zagreb', rentalEvidence: 'user', startsOn: '2026-12-10', endsOn: '2026-12-13' })
   r.days[1]!.items.push(p)
-  assert.equal(aufenthaltTeile(r, 'stage-b', 'day-2').teile.weiterreisen.some(i => i.id === p.id), false)
-  assert.equal(aufenthaltTeile(r, 'stage-b', 'day-2').offen.some(i => i.id === p.id), true)
+  assert.equal(aufenthaltTeile(r, 'stage-b', 'day-2').teile.weiterreisen.some(i => i.item.id === p.id), false)
+  assert.equal(aufenthaltTeile(r, 'stage-b', 'day-2').offen.some(i => i.item.id === p.id), true)
   const original = r.days[0]!.items[0]!
   for (const extra of [{ bookingStatus: 'booked' as const, bookingSource: 'user' as const }, { provider: 'example' }, { externalRef: 'example' }, { bookingUrl: 'https://example.test' }]) {
     const punkt = { ...original, ...extra }; r.days[0]!.items = [punkt]
@@ -114,4 +114,88 @@ test('Datumsgrenze: Flugankunft bleibt aus der vollständigen Route sichtbar, au
   assert.deepEqual(abschnittsZeit(punkt, true), { datum: '2026-12-09', uhrzeit: '20:00' })
   punkt.routeItinerary!.legs[0]!.segments[0]!.arrivalTime = null
   assert.equal(abschnittsZeit(punkt, true).uhrzeit, null)
+})
+
+test('Zulässige Tagesverschiebung über eine Aufenthaltsgrenze bleibt sichtbar, ohne den gespeicherten Ort umzuschreiben', () => {
+  for (const kind of ['stay', 'activity', 'note'] as const) {
+    const r = reiseLesen(JSON.parse(JSON.stringify(aufenthaltFixture())))!
+    const original = { ...r.days[1]!.items[0]!, kind }
+    r.days[1]!.items = [original]
+    const vorher = JSON.stringify(r)
+    const gespeichert = punktAendern(r, original, { art: 'platzierung', dayId: 'day-6' })
+    const gelesen = reiseLesen(JSON.parse(JSON.stringify(gespeichert)))!
+    assert.ok(gelesen)
+    const punkt = gelesen.days[5]!.items.find(i => i.id === original.id)!
+    assert.deepEqual(punkt, { ...original, dayId: 'day-6' })
+    assert.equal(JSON.stringify(r), vorher, 'Die Anzeige und Änderung mutieren den Ausgang nicht')
+    for (const [stage, day] of [['stage-b', 'day-2'], ['stage-c', 'day-6']]) {
+      const sicht = aufenthaltTeile(gelesen, stage!, day)
+      assert.equal(sicht.teile.bleiben.length, 0)
+      assert.equal(sicht.teile.unternehmen.length, 0)
+      const offen: AufenthaltEintrag | undefined = sicht.offen.find(e => e.item.id === punkt.id)
+      assert.equal(offen?.item, punkt)
+      assert.match(offen!.hinweis!, /Gespeicherter Ort: Split/)
+      assert.match(offen!.hinweis!, /eingeplante Tag gehört zu Zagreb/)
+    }
+    assert.equal(inventar(gelesen).items.filter(i => i.id === punkt.id).length, 1)
+    assert.deepEqual(kostenbild(gelesen).summen, kostenbild(r).summen)
+    const zurueck = punktAendern(gelesen, punkt, { art: 'platzierung', dayId: 'day-2' })
+    const teil = kind === 'stay' ? 'bleiben' : 'unternehmen'
+    assert.equal(aufenthaltTeile(zurueck, 'stage-b', 'day-2').teile[teil][0]?.item.id, punkt.id)
+  }
+})
+
+test('Angezeigte Ortszeit sortiert vor Position und ID; Ankommen nutzt Ankunft statt Abfahrt', () => {
+  const r = aufenthaltFixture()
+  r.days[1]!.items = ['stay', 'activity'].flatMap(kind => [
+    n12Punkt({ id: `${kind}-a`, kind: kind as 'stay' | 'activity', title: '18 Uhr', stageId: 'stage-b', dayId: 'day-2', startsOn: '2026-12-10', startsAt: '18:00', position: 1 }),
+    n12Punkt({ id: `${kind}-z`, kind: kind as 'stay' | 'activity', title: '09 Uhr', stageId: 'stage-b', dayId: 'day-2', startsOn: '2026-12-10', startsAt: '09:00', position: 99 }),
+  ])
+  r.days[0]!.items = [
+    { ...r.days[0]!.items[0]!, id: 'a', startsAt: '09:00', endsAt: '18:00', position: 1 },
+    { ...r.days[0]!.items[0]!, id: 'z', startsAt: '18:00', endsAt: '09:00', position: 99 },
+  ]
+  const b = aufenthaltTeile(r, 'stage-b', 'day-2')
+  for (const teil of ['ankommen', 'bleiben', 'unternehmen'] as const) {
+    assert.deepEqual(b.teile[teil].map(e => e.zeit.uhrzeit), ['09:00', '18:00'])
+  }
+  assert.deepEqual(b.teile.ankommen.map(e => e.item.id), ['z', 'a'])
+  assert.deepEqual(aufenthaltTeile(r, 'stage-a', 'day-1').teile.weiterreisen.map(e => e.item.id), ['a', 'z'])
+  // Exact date/time ties retain stable position and then ID order; unknown time stays unknown.
+  r.days[0]!.items = []
+  r.days[1]!.items = [
+    n12Punkt({ id: 'c', kind: 'activity', title: 'offen', stageId: 'stage-b', dayId: 'day-2', startsOn: '2026-12-10', position: 0 }),
+    ...['b', 'a', 'z'].map(id => n12Punkt({ id, kind: 'activity', title: id, stageId: 'stage-b', dayId: 'day-2', startsOn: '2026-12-10', startsAt: '09:00', position: id === 'z' ? 1 : 2 })),
+  ]
+  assert.deepEqual(aufenthaltTeile(r, 'stage-b', 'day-2').teile.unternehmen.map(e => e.item.id), ['z', 'a', 'b', 'c'])
+})
+
+test('Hin- und Rückflug mit Umstieg: Bangkok zeigt beide Flugteile mit ihren lokalen Daten, einem Original und einmaligen Kosten', () => {
+  const r = reiseLesen(JSON.parse(JSON.stringify(aufenthaltFlugFixture())))!
+  assert.ok(r)
+  const vorher = JSON.stringify(r)
+  const original = r.days[0]!.items[0]!
+  const b = aufenthaltTeile(r, 'stage-b', 'day-2')
+  const ab = aufenthaltTeile(r, 'stage-a', 'day-1')
+  const zurueck = aufenthaltTeile(r, 'stage-a', 'day-6')
+  assert.equal(b.teile.ankommen.length, 1); assert.equal(b.teile.weiterreisen.length, 1)
+  assert.equal(b.teile.ankommen[0]!.item, original); assert.equal(b.teile.weiterreisen[0]!.item, original)
+  assert.equal(ab.teile.weiterreisen[0]!.item, original); assert.equal(zurueck.teile.ankommen[0]!.item, original)
+  assert.equal(ab.teile.ankommen.length, 0); assert.equal(zurueck.teile.weiterreisen.length, 0)
+  assert.equal(b.teile.ankommen[0]!.flugteil, 0); assert.equal(b.teile.weiterreisen[0]!.flugteil, 1)
+  assert.deepEqual(b.teile.ankommen[0]!.zeit, { datum: '2026-12-10', uhrzeit: '13:30' })
+  assert.deepEqual(b.teile.weiterreisen[0]!.zeit, { datum: '2026-12-13', uhrzeit: '19:00' })
+  assert.match(b.teile.ankommen[0]!.verbindung!, /Zürich → Bangkok/)
+  assert.match(b.teile.weiterreisen[0]!.verbindung!, /Bangkok → Zürich/)
+  const transit = aufenthaltTeile(r, 'stage-c')
+  assert.equal(transit.teile.ankommen.length, 0); assert.equal(transit.teile.weiterreisen.length, 0)
+  assert.equal(kostenbild(r).posten.length, 1); assert.equal(kostenbild(r).summen[0]?.gesamt, 600)
+  assert.equal(JSON.stringify(r), vorher)
+  // Deliberately conflicting legacy summaries must not drive displayed time or order.
+  original.endsOn = '2099-01-01'; original.endsAt = '23:59'
+  r.days[1]!.items = [n12Punkt({ id: 'early-arrival', title: 'Früh ankommen', kind: 'transfer', stageId: 'stage-b', dayId: 'day-2',
+    startsOn: '2026-12-09', startsAt: '23:00', endsOn: '2026-12-10', endsAt: '09:00', originName: 'Zürich', destinationName: 'Bangkok', mobilityEvidence: 'user' })]
+  assert.deepEqual(aufenthaltTeile(r, 'stage-b', 'day-2').teile.ankommen.map(e => e.zeit), [
+    { datum: '2026-12-10', uhrzeit: '09:00' }, { datum: '2026-12-10', uhrzeit: '13:30' },
+  ])
 })

@@ -7,7 +7,10 @@ import { before, after, test } from 'node:test'
 import { chromium, webkit, type Browser, type Page } from 'playwright'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 import { paarePruefen, kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
-import { aufenthaltFixture } from '@/lib/trips/aufenthalt-fixture'
+import { aufenthaltFixture, aufenthaltFlugFixture } from '@/lib/trips/aufenthalt-fixture'
+import { n12Punkt } from '@/lib/trips/n12-chronology-1/fixture'
+import { punktAendern } from '@/lib/trips/trip-plan-integrated/manual'
+import { reiseLesen } from '@/lib/trips/schema'
 
 // Real guest UI and persisted synthetic graph; no hosted session or provider requests.
 const browserNamen = process.env.AUFENTHALT_WEBKIT === '1' ? ['chromium', 'webkit'] as const : ['chromium'] as const
@@ -33,14 +36,15 @@ before(async () => {
   }
 }, { timeout: 60_000 })
 after(async () => { for (const browser of Object.values(browsers)) await browser?.close(); if (server) await new Promise<void>(resolve => server.close(() => resolve())) })
-async function oeffnen(name: typeof browserNamen[number], width: number, theme: string, font: number) {
+async function oeffnen(name: typeof browserNamen[number], width: number, theme: string, font: number, trip = aufenthaltFixture()) {
+  assert.ok(reiseLesen(trip), 'Die synthetische Reise muss den unveränderten Lesevertrag erfüllen')
   const context = await browsers[name]!.newContext({ viewport: { width, height: 900 }, locale: 'de-CH' })
   const fremd: string[] = []; const errors: string[] = []
   await context.route('**/*', route => { if (new URL(route.request().url()).origin === origin) return route.continue(); fremd.push(new URL(route.request().url()).hostname); return route.abort() })
   await context.addInitScript(({ trip, theme, font, speicher }) => {
     localStorage.setItem('jetnity:workspace-theme:v1', theme); localStorage.setItem('test:font', String(font))
     if (!localStorage.getItem(speicher)) localStorage.setItem(speicher, JSON.stringify(trip))
-  }, { trip: aufenthaltFixture(), theme, font, speicher })
+  }, { trip, theme, font, speicher })
   const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(10_000)
   await page.goto(origin + reisePfad); await page.locator('[data-u1c-lauf="stage-b"]').click()
   await page.locator('[data-aufenthalt-teile]').waitFor()
@@ -94,6 +98,78 @@ for (const name of browserNamen) {
     }
   })
 }
+
+for (const name of browserNamen) test(`${name}: TL-Nachtest – Einzeichentitel hat eine echte 44-px-Trefferfläche; lange Titel umbrechen`, { timeout: 120_000 }, async () => {
+  for (const theme of ['light', 'dark']) for (const [width, font] of [[320, 200], [1280, 100]]) {
+    const r = aufenthaltFixture()
+    r.days[1]!.items[0]!.title = 'A'
+    r.days[0]!.items[0]!.title = 'Nachtfähre mit ausführlicher Beschreibung des Reiseabschnitts und einer langen Verbindung ohne abgeschnittene Wörter'
+    const { context, page, errors, fremd } = await oeffnen(name, width!, theme, font!, r)
+    try {
+      await lesbar(page, '[data-aufenthalt-teile]')
+      const button = page.locator('[data-aufenthalt-item="stay"] .aufenthalt-titel')
+      await button.scrollIntoViewIfNeeded()
+      const box = await button.boundingBox(); assert.ok(box)
+      assert.ok(box.width >= 44 && box.height >= 44, `Titel A: ${box.width} × ${box.height}`)
+      const kanten = await button.evaluate(el => {
+        const b = el.getBoundingClientRect()
+        return [[b.left + 2, b.top + 2], [b.right - 2, b.top + 2], [b.left + 2, b.bottom - 2], [b.right - 2, b.bottom - 2]]
+          .map(([x, y]) => { const hit = document.elementFromPoint(x!, y!); return hit === el || !!hit && el.contains(hit) })
+      })
+      assert.deepEqual(kanten, [true, true, true, true])
+      console.log(JSON.stringify({ browser: name, theme, width, font, title: 'A', target: { width: box.width, height: box.height }, cornerHits: kanten }))
+      if (process.env.AUFENTHALT_EVIDENCE_DIR) {
+        mkdirSync(process.env.AUFENTHALT_EVIDENCE_DIR, { recursive: true })
+        await page.locator('[data-aufenthalt-teil="bleiben"]').screenshot({ path: join(process.env.AUFENTHALT_EVIDENCE_DIR, `tl-title-${name}-${width}-${theme}.png`) })
+      }
+      // A real pointer click near the blank corner must open the same canonical entry.
+      await button.click({ position: { x: box.width - 2, y: box.height - 2 } })
+      await page.waitForFunction(() => new URL(location.href).searchParams.get('punkt') === 'stay')
+      assert.deepEqual(errors, []); assert.deepEqual(fremd, [])
+    } finally { await context.close() }
+  }
+})
+
+for (const name of browserNamen) test(`${name}: TL-Nachtest – offene Ortszuordnung, Ortszeitreihenfolge und beide Bangkok-Flugteile`, { timeout: 90_000 }, async () => {
+  for (const theme of ['light', 'dark']) {
+    let r = aufenthaltFlugFixture()
+    const original = n12Punkt({ id: 'moved-stay', kind: 'stay', title: 'TEST verschobene Unterkunft', stageId: 'stage-a', dayId: 'day-1', startsOn: '2026-12-09', endsOn: '2026-12-10' })
+    r.days[0]!.items.push(original)
+    r = punktAendern(r, original, { art: 'platzierung', dayId: 'day-2' })
+    r.days[1]!.items.push(...['18:00', '09:00'].map((time, position) => n12Punkt({ id: `activity-${position}`, kind: 'activity', title: `TEST Aktivität ${time}`, position: position + 1,
+      stageId: 'stage-b', dayId: 'day-2', startsOn: '2026-12-10', startsAt: time })))
+    const { context, page, errors, fremd } = await oeffnen(name, 390, theme, 100, r)
+    try {
+      const offen = page.getByRole('region', { name: 'Weitere Einträge', exact: true })
+      assert.match(await offen.innerText(), /Gespeicherter Ort: Zürich/)
+      assert.match(await offen.innerText(), /eingeplante Tag gehört zu Bangkok/)
+      assert.equal(await offen.locator('[data-aufenthalt-item="moved-stay"]').count(), 1)
+      assert.deepEqual(await page.locator('[data-aufenthalt-teil="unternehmen"] .aufenthalt-titel').allTextContents(), ['TEST Aktivität 09:00', 'TEST Aktivität 18:00'])
+      const an = page.locator('[data-aufenthalt-teil="ankommen"] [data-aufenthalt-item="roundtrip"]')
+      const ab = page.locator('[data-aufenthalt-teil="weiterreisen"] [data-aufenthalt-item="roundtrip"]')
+      assert.match(await an.innerText(), /Flugteil 1: Zürich → Bangkok/)
+      assert.match(await an.innerText(), /Ankunft: Do, 10\. Dez\. 2026 · 13:30 Uhr/)
+      assert.match(await ab.innerText(), /Flugteil 2: Bangkok → Zürich/)
+      assert.match(await ab.innerText(), /Beginn: So, 13\. Dez\. 2026 · 19:00 Uhr/)
+      assert.match(await ab.innerText(), /Preis gilt für alle Flugteile dieses Eintrags zusammen/)
+      await lesbar(page, '[data-aufenthalt-teile]')
+      if (process.env.AUFENTHALT_EVIDENCE_DIR) {
+        mkdirSync(process.env.AUFENTHALT_EVIDENCE_DIR, { recursive: true })
+        await page.locator('[data-aufenthalt-teile]').screenshot({ path: join(process.env.AUFENTHALT_EVIDENCE_DIR, `tl-flight-${name}-${theme}.png`) })
+      }
+      for (const teil of ['ankommen', 'weiterreisen']) {
+        await page.locator(`[data-aufenthalt-teil="${teil}"] [data-aufenthalt-item="roundtrip"] .aufenthalt-titel`).click()
+        await page.waitForFunction(() => new URL(location.href).searchParams.get('punkt') === 'roundtrip')
+        await page.goto(origin + reisePfad); await page.locator('[data-u1c-lauf="stage-b"]').click()
+      }
+      const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), speicher)
+      const items = stored.days.flatMap((d: { items: { id: string; stageId: string }[] }) => d.items)
+      assert.equal(items.filter((i: { id: string }) => i.id === 'roundtrip').length, 1)
+      assert.equal(items.find((i: { id: string }) => i.id === 'moved-stay').stageId, 'stage-a')
+      assert.deepEqual(errors, []); assert.deepEqual(fremd, [])
+    } finally { await context.close() }
+  }
+})
 
 for (const name of browserNamen) for (const theme of ['light', 'dark']) test(`${name} ${theme}: Kontrast, Tastatur und Rückkehrfokus am selben Eintrag`, { timeout: 60_000 }, async () => {
     const { context, page } = await oeffnen(name, 320, theme, 200)

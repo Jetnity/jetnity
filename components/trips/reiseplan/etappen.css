@@ -679,7 +679,7 @@
 .aufenthalt-teil ul { list-style: none; margin: 0; padding: 0; }
 .aufenthalt-teil p { max-width: 65ch; font-size: .875rem; line-height: 1.6; margin-block: .4rem; }
 .aufenthalt-eintrag { min-width: 0; padding-block: .75rem; border-top: 1px solid var(--wn-kante); }
-.aufenthalt-titel, .aufenthalt-aktion { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; color: inherit; }
+.aufenthalt-titel, .aufenthalt-aktion { min-width: 44px; min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; color: inherit; }
 .aufenthalt-titel { font-size: 1rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
 .aufenthalt-aktion { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .5rem .8rem; border: 1px solid var(--wn-kante); border-radius: .75rem; font-weight: 600; }
 .aufenthalt-aktion svg { flex-shrink: 0; }

@@ -7,6 +7,14 @@ import { kalendertagUtc } from '@/lib/trips/tage'
 export const AUFENTHALT_TEILE = ['ankommen', 'bleiben', 'unternehmen', 'weiterreisen'] as const
 export type AufenthaltTeil = typeof AUFENTHALT_TEILE[number]
 type Ende = { name: string | null; placeId: string | null; countryCode?: string | null; datum: string | null }
+type Ortszeit = { datum: string | null; uhrzeit: string | null }
+export type AufenthaltEintrag = {
+  item: TripItem
+  zeit: Ortszeit
+  flugteil?: number
+  verbindung?: string
+  hinweis?: string
+}
 
 function name(value: string | null) { return value?.normalize('NFC').trim().toLocaleLowerCase('de-CH') ?? '' }
 function ortPasst(stage: TripStage, ende: Ende) {
@@ -34,30 +42,35 @@ function aufenthalte(reise: Trip) {
   return result
 }
 
-function enden(item: TripItem): { ab: Ende; an: Ende } | null {
-  if (item.kind === 'transfer' && item.mobilityEvidence === 'user') return {
+function abschnitte(item: TripItem): { ab: Ende; an: Ende; flugteil?: number; verbindung?: string }[] {
+  if (item.kind === 'transfer' && item.mobilityEvidence === 'user') return [{
     ab: { name: item.originName, placeId: item.originPlaceId, datum: item.startsOn },
     an: { name: item.destinationName, placeId: item.destinationPlaceId, datum: item.endsOn },
-  }
+  }]
   // Rental pickup/drop-off is not a journey. A flight title is not an itinerary.
-  if (item.kind !== 'flight') return null
-  const segmente = item.routeItinerary?.legs.flatMap(leg => leg.segments)
-  const first = segmente?.[0]; const last = segmente?.at(-1)
-  if (!first || !last) return null
-  return {
-    ab: { name: first.origin.city, countryCode: first.origin.countryCode, placeId: null, datum: first.departureDate },
-    an: { name: last.destination.city, countryCode: last.destination.countryCode, placeId: null, datum: last.arrivalDate },
-  }
+  if (item.kind !== 'flight') return []
+  // A leg's endpoints describe a visit; intermediate connections are not stays.
+  // Never join an outbound leg to the return leg across the destination stay.
+  return item.routeItinerary?.legs.flatMap((leg, flugteil) => {
+    const first = leg.segments[0]; const last = leg.segments.at(-1)
+    if (!first || !last) return []
+    return [{
+      ab: { name: first.origin.city, countryCode: first.origin.countryCode, placeId: null, datum: first.departureDate },
+      an: { name: last.destination.city, countryCode: last.destination.countryCode, placeId: null, datum: last.arrivalDate },
+      flugteil,
+      verbindung: `Flugteil ${flugteil + 1}: ${first.origin.city ?? first.origin.airportCode ?? 'Start offen'} → ${last.destination.city ?? last.destination.airportCode ?? 'Ziel offen'}`,
+    }]
+  }) ?? []
 }
 
-/** Views contain original objects, never copies that could be saved/costed twice. */
+/** View-only context references the original item. It never creates a stored/costed copy. */
 export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | null) {
   const inventory = inventar(reise)
   const laeufe = aufenthalte(reise)
   const passend = laeufe.filter(lauf => lauf.stage.id === stageId && (!dayId || lauf.dayIds.includes(dayId)))
   const lauf = passend.length === 1 ? passend[0] : null
-  const teile: Record<AufenthaltTeil, TripItem[]> = { ankommen: [], bleiben: [], unternehmen: [], weiterreisen: [] }
-  const offen: TripItem[] = []
+  const teile: Record<AufenthaltTeil, AufenthaltEintrag[]> = { ankommen: [], bleiben: [], unternehmen: [], weiterreisen: [] }
+  const offen: AufenthaltEintrag[] = []
   if (!lauf) return { teile, offen, mehrdeutig: true }
   const zuordnen = (ende: Ende) => {
     const kandidaten = laeufe.filter(l => ortPasst(l.stage, ende))
@@ -71,21 +84,37 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
     return nachDatum.length === 1 ? nachDatum[0] : null
   }
   for (const item of inventory.items) {
+    const tag = reise.days.find(day => day.id === item.dayId)
+    const ortWiderspruch = !!item.stageId && !!item.dayId && tag?.stageId !== item.stageId
+    const amTag = !!item.dayId && lauf.dayIds.includes(item.dayId)
     const zuhause = item.stageId === stageId || (!item.stageId && !!item.dayId && lauf.dayIds.includes(item.dayId))
     const inDiesemLauf = item.dayId ? lauf.dayIds.includes(item.dayId) : laeufe.filter(l => l.stage.id === stageId).length === 1
-    const ende = enden(item)
+    const wege = abschnitte(item)
     let zugeordnet = false
-    if (ende) {
-      if (zuordnen(ende.ab) === lauf) { teile.weiterreisen.push(item); zugeordnet = true }
-      if (zuordnen(ende.an) === lauf) { teile.ankommen.push(item); zugeordnet = true }
-    } else if (zuhause && inDiesemLauf) {
-      if (item.kind === 'stay') { teile.bleiben.push(item); zugeordnet = true }
-      if (item.kind === 'activity' || item.kind === 'note') { teile.unternehmen.push(item); zugeordnet = true }
+    for (const weg of wege) {
+      const ansicht = { item, flugteil: weg.flugteil, verbindung: weg.verbindung }
+      if (zuordnen(weg.ab) === lauf) { teile.weiterreisen.push({ ...ansicht, zeit: abschnittsZeit(item, false, weg.flugteil) }); zugeordnet = true }
+      if (zuordnen(weg.an) === lauf) { teile.ankommen.push({ ...ansicht, zeit: abschnittsZeit(item, true, weg.flugteil) }); zugeordnet = true }
     }
-    if (zuhause && inDiesemLauf && !zugeordnet) offen.push(item)
+    if (!wege.length && zuhause && inDiesemLauf) {
+      const ansicht = { item, zeit: abschnittsZeit(item, false) }
+      if (item.kind === 'stay') { teile.bleiben.push(ansicht); zugeordnet = true }
+      if (item.kind === 'activity' || item.kind === 'note') { teile.unternehmen.push(ansicht); zugeordnet = true }
+    }
+    // Moving only the day is permitted and deliberately preserves stage/place facts.
+    // Keep a conflicting placement visible at both the stored place and its new day.
+    if (!zugeordnet && ((zuhause && inDiesemLauf) || (ortWiderspruch && (zuhause || amTag)))) {
+      const ort = reise.stages.find(stage => stage.id === item.stageId)?.name ?? 'nicht mehr vorhanden'
+      const tagesOrt = reise.stages.find(stage => stage.id === tag?.stageId)?.name ?? 'keinem gespeicherten Ort'
+      offen.push({ item, zeit: abschnittsZeit(item, false), hinweis: ortWiderspruch
+        ? `Gespeicherter Ort: ${ort}. ${tag ? `Der eingeplante Tag gehört zu ${tagesOrt}.` : 'Der eingeplante Tag ist nicht mehr vorhanden.'} Bitte prüfe die Zuordnung.`
+        : 'Die Zuordnung zu diesem Aufenthalt ist noch offen.' })
+    }
   }
-  for (const [teil, items] of Object.entries(teile)) items.sort((a, b) =>
-    (teil === 'ankommen' ? a.endsOn ?? '' : a.startsOn ?? '').localeCompare(teil === 'ankommen' ? b.endsOn ?? '' : b.startsOn ?? '') || a.position - b.position || a.id.localeCompare(b.id))
+  for (const items of [...Object.values(teile), offen]) items.sort((a, b) =>
+    (a.zeit.datum ?? '\uffff').localeCompare(b.zeit.datum ?? '\uffff')
+    || (a.zeit.uhrzeit ?? '\uffff').localeCompare(b.zeit.uhrzeit ?? '\uffff')
+    || a.item.position - b.item.position || a.item.id.localeCompare(b.item.id) || (a.flugteil ?? 0) - (b.flugteil ?? 0))
   return { teile, offen, mehrdeutig: inventory.ambiguous.length > 0 }
 }
 
@@ -100,9 +129,9 @@ export function unterkunftNaechte(item: TripItem): number | null {
 
 /** A cross-date-line flight may deliberately have no legacy arrival summary.
  * Keep the actual local itinerary dates; do not replace them with device time. */
-export function abschnittsZeit(item: TripItem, ankunft: boolean) {
+export function abschnittsZeit(item: TripItem, ankunft: boolean, flugteil?: number): Ortszeit {
   if (item.kind === 'flight') {
-    const segmente = item.routeItinerary?.legs.flatMap(leg => leg.segments)
+    const segmente = flugteil === undefined ? item.routeItinerary?.legs.flatMap(leg => leg.segments) : item.routeItinerary?.legs[flugteil]?.segments
     const segment = ankunft ? segmente?.at(-1) : segmente?.[0]
     if (segment) return ankunft ? { datum: segment.arrivalDate, uhrzeit: segment.arrivalTime }
       : { datum: segment.departureDate, uhrzeit: segment.departureTime }
