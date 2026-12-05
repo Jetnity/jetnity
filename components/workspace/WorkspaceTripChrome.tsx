@@ -46,7 +46,15 @@ export default function WorkspaceTripChrome(props: {
       root.style.setProperty('--ux-u1a-nav-offset', `${Math.ceil(nav + 12)}px`)
       root.style.scrollPaddingBottom = `${Math.ceil(nav + 16)}px`
     }
-    const observer = new ResizeObserver(measure)
+    let measureFrame: number | null = null
+    const observer = new ResizeObserver(() => {
+      // Der Platz für die Leiste verändert auch die Höhe des beobachteten Dokuments.
+      if (measureFrame !== null) return
+      measureFrame = window.requestAnimationFrame(() => {
+        measureFrame = null
+        measure()
+      })
+    })
     observer.observe(root)
     if (bottomRef.current) observer.observe(bottomRef.current)
     window.addEventListener('resize', measure)
@@ -54,6 +62,7 @@ export default function WorkspaceTripChrome(props: {
     measure()
     return () => {
       observer.disconnect()
+      if (measureFrame !== null) window.cancelAnimationFrame(measureFrame)
       window.removeEventListener('resize', measure)
       window.visualViewport?.removeEventListener('resize', measure)
       root.style.setProperty('--ux-u1a-nav-offset', before)

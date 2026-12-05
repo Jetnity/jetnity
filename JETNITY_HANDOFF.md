@@ -1,5 +1,27 @@
 # Jetnity – Handoff und nächste Schritte
 
+## 04.12.2026 — PR D #1337 nach dem Work-Nachtest auf b6a52a11
+
+Work-FAIL auf `b6a52a11` wegen der um 1,59 px abgeschnittenen Unterkante von «Pass 3: Land suchen» in der eingebetteten Einreise. Der Draft korrigiert die Sichtbarkeit dieses Felds und einen lokal reproduzierten ResizeObserver-Fehler der mobilen Workspace-Navigation. Die neun beiläufigen Zugriffsmeldungen sind OPEN. Der einfache Tabpfad im getesteten Mac-WebKit bleibt BLOCKED. Der nächste Work-Auftrag ist auf diese Befunde begrenzt. [Befunde, Nachweisgrenzen und Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#dritter-work-nachtest). Release 2 HOLD.
+
+## 04.12.2026 — Zweiter Work-Nachtest #1337 und Korrektur
+
+Work auf `a9373b28` ist FAIL. Die nachfolgenden Änderungen im selben Draft betreffen den Fokus nach Statusfilter und die Lesbarkeit gewählter Länder-/Dokumentwerte. Die vier neuen Zugriffsmeldungen und die offene native Randbedienung sind mit den Grenzen des Mac-Berichts dokumentiert. Dev-Speicherung und Cleanup im abgeschlossenen Lauf sind PASS. [Befunde und begrenzter Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#zweiter-work-nachtest-und-anschliessende-korrektur). Die PR-Beschreibung bindet den neuen Head an CI/TL/READY. Release 2 HOLD.
+
+## 04.12.2026 — PR D #1337; Korrektur nach Work-FAIL, weiterhin Draft
+
+Work auf `61461c658aba38575893d4b0da3b14dbdffd43ba` ist **FAIL**. Die drei belegten UI-Mängel werden im selben PR korrigiert: pauschalen falschen Speicherhinweis entfernen, native Länderfelder nur im D-Workspace auf tatsächlich nutzbare Mindesthöhe bringen und sinnvollen Fokus nach Abbrechen/Entfernen eigener Punkte erhalten. API-, Auth-, Speicher- und Einreiseverträge bleiben unverändert. Die fünf Zugriffskontrollmeldungen sind als RSC-Ziele eingegrenzt, aber mangels eindeutiger Request-/Fehlerzuordnung weiterhin **OPEN**; keine Behauptung «nur Prefetch» und kein vorsorglicher Transport- oder Sicherheitspatch.
+
+[Korrekturen, Befundgrenzen und begrenzter Work-Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md). Neuer Exact-Head, grüne Pflicht-CI, unabhängiger TL-PASS und identische READY-Preview sind vor dem Nachtest in #1337 live zurückzulesen. Historische PASS/FAIL/BLOCKED/OPEN/NOT_RUN bleiben an ihren geprüften Stand gebunden. Kein Ready, Merge, manueller Deploy, Cursor, #1332-Eingriff, Kosten oder Überwachung. **Release 2 HOLD; keine Übertragung der C-Ausnahme.** Die folgenden datierten D-/C-/B-Blöcke bleiben Historie.
+
+## 03.12.2026 — Workspace Premium Redesign D; Bau-Go, Draft und Release 2 HOLD
+
+Aktueller Slice: Vorbereitung/Einreise auf `feat/workspace-premium-redesign-d`, Basis `9b1d9d36d4c6db698900b1822b971d75bb880df7`; Main-CI #5084 vor Beginn und vor Push 12/12 grün bestätigt. [Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_TASK_2026-12-03.md) und [Umsetzung, Prüfgrenzen, Preview-/Work-Auftrag](docs/WORKSPACE_PREMIUM_REDESIGN_D_HANDOFF_2026-12-03.md). Nur Reise-Workspace-Darstellung, Hell/Dunkel; öffentliche `/einreise` unveränderte Kontrolle. Ein Draft, Korrekturen darin, unabhängiger TL-PASS und Pflicht-CI am gleichen Head vor 20 Work-Vergleichspaaren. Begrenzte eigene synthetische Dev-Identität/Testreise mit Server-Readback und vollständigem Cleanup erlaubt; keine Kontoübernahme. Kein Cursor, keine Vercel-Konfiguration durch den Writer, kein Merge ohne separates PO-Go, kein Deploy.
+
+**CI-Korrektur im selben Draft #1337:** Pflicht-CI #5086 auf `7a79b91f` ist mit 12 neuen Testfehlern fehlgeschlagen. D-Styles werden wie B/C im Reise-Layout geladen, die zentrale Auswahlfeldklasse steht wieder zuerst, und die D-Suite verwendet den bestehenden C-Chrome-Fallback. Keine Testausnahme oder geänderte Fachlogik. Korrigierter Exact-Head, eigene CI, unabhängiger TL-Review und passende READY-Preview müssen frisch bestätigt werden; bis dahin keine Work-Sichtabnahme. Details und unveränderte Abnahmegrenzen im D-Handoff.
+
+PR C #1336 ist mit Main `9b1d9d36` gemergt. Sein tatsächliches Work-FAIL wurde durch eine ausdrückliche, auf `10d223d8` und die dokumentierten Punkte begrenzte PO-Ausnahme akzeptiert; keine Umwertung zu PASS. Diese Ausnahme gilt **nicht für D**. Die folgenden C-/B-Blöcke bleiben historische Arbeitsstände. Release 2 HOLD, keine Kosten, keine Überwachung.
+
 ## 03.12.2026 — Workspace Premium Redesign C; Draft und Release 2 HOLD
 
 **Korrekturrunde im selben Draft [#1336](https://github.com/Jetnity/jetnity/pull/1336):** Work-FAIL auf `528b740b` trotz CI #5078 mit 12/12 success. PO beauftragt Summary-Pointer/Tab, nativen Hotel-Select-Überlauf bei 320 px / 200 % und die beiden zu kleinen Trefferflächen. Der zusätzliche Mac-WebKit-Befund zu übersprungenen Buttons bleibt als eigener Nachtest offen. Zulässiger B1-Weg jetzt: genau eine neue eigene synthetische Dev-Testidentität, neue Kontoreise, UI-Titeländerung, unabhängiger Server-Readback und vollständiges Cleanup; keine bestehende Kontoübernahme. [Befunde, Korrekturen und vollständiger Work-Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_C_HANDOFF_2026-12-03.md). Neue CI/TL/Work-Gates am korrigierten Exact-Head erforderlich; kein Merge oder Production-Deploy, Release 2 HOLD.
