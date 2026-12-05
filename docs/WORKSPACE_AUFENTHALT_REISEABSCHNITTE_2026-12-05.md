@@ -33,6 +33,7 @@ Keine Migration, Supabase-, Auth-, RLS- oder Production-Änderung in diesem Auft
 | Angabe | Betroffener Weg | Kleinste erforderliche Vertragsänderung, noch nicht umgesetzt |
 | --- | --- | --- |
 | Zeitzone für Abfahrt und Ankunft | `TripItem` → `trip_items`, Gastübernahme und Rücklesen; nur ein altes `time_zone`-Feld vorhanden | Zwei nullable IANA-Zeitzonen samt Validierung, Abbildung und endpointgerechten Zeit-Constraints; keine Gerätezeitzone als Ersatz; heutige Constraints verlangen Anfang vor Ende und verhindern allein bekannte Ankunft sowie lokal rückwärts laufende Datumswechsel |
+| Flugnummer je Segment | `RouteSegment` und `flug_route_itinerary_metadata(text,jsonb)` kanonisieren nur Flughäfen und lokale Daten/Uhrzeiten | Nullable Flugnummer im typisierten Segment und im bestehenden SQL-Kanonisierer ergänzen; keine Verwendung der geschützten Provider-/Buchungsreferenz als Ersatz |
 | Eigene Autofahrt | `mobility_mode` erlaubt rail/bus/ferry/transfer | Expliziter Auto-Modus; Mietabholung/-rückgabe weiterhin eigenständige Fakten, kein stiller Bedeutungswechsel |
 | Preisstand | `TripItem`/`trip_items` haben Betrag/Währung, keinen Preiszeitpunkt | Nullable Zeitpunkt mit Nutzer-/Anbieterherkunft; bis dahin Preisstand ausdrücklich unbekannt |
 | Manuell erfasster Flug-/Unterkunfts-/Aktivitäts-/Notizpreis | `trip_items_flug_handelsfelder_schuetzen()` schützt für flight/stay/activity/note alle kommerziellen Felder; nur transfer/rental_car erlauben Nutzerpreise | Separat freigegebener Nutzerpreisvertrag; Provider-/Buchungsschutz nicht abschwächen |
@@ -61,7 +62,7 @@ Nachtfähre A → B, Unterkunft 10.–13. (drei Nächte), anschliessender Zug; g
 
 | Prüfung | Ergebnis und Reichweite |
 | --- | --- |
-| Fachliche Regressionen | 507/507 PASS: neue Aufenthaltsfälle plus bestehende Gast-, Schema-, Kontoabbildungs-/Übernahme-, manuelle Flug-/Unterkunfts-, Buchungs-, Kosten-, Chronologie- und Konflikttests |
+| Fachliche Regressionen | 507/507 PASS plus zusätzlicher Datumsgrenzentest: neue Aufenthaltsfälle plus bestehende Gast-, Schema-, Kontoabbildungs-/Übernahme-, manuelle Flug-/Unterkunfts-, Buchungs-, Kosten-, Chronologie- und Konflikttests |
 | Gast-Reload | Reale bestehende Speicherfunktionen mit lokalem Speicher: Fähre/Mietwagen, gleiche IDs, Nullpreis, veraltete Bearbeitung abgewiesen, selbst gebucht und nach Reload geschützt |
 | Kontopfad | Isolierter Datenbankgrenzen-Test: Owner-/Reise-/Tag-/Versionsfilter, einmaliger Write, konkurrierende/fehlende Antwort und geschützte Objekte; **keine gehostete Konto-/Datenbankprüfung** |
 | Chromium + WebKit | Je 12 Kombinationen: 320/390/1280 px × Hell/Dunkel × 100/200 %. Vier Bereiche und Editor ohne Seiten-/Textüberlauf; mindestens 44-px-Felder und Knöpfe, Speichern/Reload desselben Fährdatensatzes. Reine Browserautomation, keine echte Geräteabnahme |
@@ -69,7 +70,7 @@ Nachtfähre A → B, Unterkunft 10.–13. (drei Nächte), anschliessender Zug; g
 | Chromium-Tastatur | Editor per Enter, Escape mit Rückkehr zum selben vollständig sichtbaren Auslöser, sichtbarer 3-px-Fokus und Weiter-Tab geprüft |
 | Mac-WebKit einfacher Tab | **BLOCKED/OFFEN**: Nach Escape ist der Auslöser korrekt fokussiert und sichtbar; anschliessender einfacher Tab erreicht den nächsten Knopf nicht. Derselbe Prozess überspringt auch den unveränderten nativen Kontrollknopf zwischen zwei Eingabefeldern. Keine Präferenzänderung oder Option-Tab als Ersatz. Optionaler WebKit-Tastaturtest bleibt dafür rot |
 | Bestehende Premium-B-Browserregression | 5/5 Chromium-Fälle PASS: Übersicht/Plan, wiederholte Orte, neutrale Verkehrsarten, manuelle Notiz mit Reload, Fotoausfall; zusammen mit den neuen Chromium-Fällen 8/8 |
-| Andere Gerätezeitzone | 7/7 Aufenthaltsfälle zusätzlich mit Prozesszeitzone Pacific/Honolulu PASS; lokale Tage und Nächte unverändert |
+| Andere Gerätezeitzone | 8/8 Aufenthaltsfälle zusätzlich mit Prozesszeitzone Pacific/Honolulu PASS; lokale Tage und Nächte unverändert |
 | Bestehende Quellverträge | 10/10 PASS für Reiseplan-/Besuchertext-Regressionen |
 | Build und Typecheck | Lokal erfolgreich; keine Deployment-Aktion |
 | Lint und Hygiene | Lint, Erreichbarkeit, Exporte, Abhängigkeiten, API-Schutz und Schemabezug erfolgreich |

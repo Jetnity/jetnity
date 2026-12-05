@@ -97,3 +97,15 @@ export function planungsstand(item: TripItem, reise: Trip): string {
 export function unterkunftNaechte(item: TripItem): number | null {
   return item.kind === 'stay' ? naechteZwischen(item.startsOn, item.endsOn) : null
 }
+
+/** A cross-date-line flight may deliberately have no legacy arrival summary.
+ * Keep the actual local itinerary dates; do not replace them with device time. */
+export function abschnittsZeit(item: TripItem, ankunft: boolean) {
+  if (item.kind === 'flight') {
+    const segmente = item.routeItinerary?.legs.flatMap(leg => leg.segments)
+    const segment = ankunft ? segmente?.at(-1) : segmente?.[0]
+    if (segment) return ankunft ? { datum: segment.arrivalDate, uhrzeit: segment.arrivalTime }
+      : { datum: segment.departureDate, uhrzeit: segment.departureTime }
+  }
+  return ankunft ? { datum: item.endsOn, uhrzeit: item.endsAt } : { datum: item.startsOn, uhrzeit: item.startsAt }
+}

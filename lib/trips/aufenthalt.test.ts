@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { aufenthaltFixture } from './aufenthalt-fixture'
-import { aufenthaltTeile, planungsstand, unterkunftNaechte } from './aufenthalt'
+import { abschnittsZeit, aufenthaltTeile, planungsstand, unterkunftNaechte } from './aufenthalt'
 import { reisedatenFuer, reisedatenLesen, manuelleReisedatenSchema } from './manuelle-reisedaten'
 import { punktAendern, manuellerInhaltSchema } from './trip-plan-integrated/manual'
 import { inventar } from './trip-plan-integrated/day'
@@ -99,4 +99,19 @@ test('Zeit-, Geld- und Feldgrenzen: unbekannt ist nicht Null, keine fremden Fakt
     r.days[0]!.items[0] = { ...r.days[0]!.items[0]!, startsOn: date, endsOn: date, startsAt: '01:30', endsAt: '03:30' }
     assert.ok(mobilitaetsAbdeckung(r, r.ohneTag).kanten.every(k => k.durationMinutes === null))
   }
+})
+
+
+test('Datumsgrenze: Flugankunft bleibt aus der vollständigen Route sichtbar, auch ohne Legacy-Enddatum', () => {
+  const punkt = n12Punkt({ id: 'date-line-flight', title: 'TEST Datumsgrenze', kind: 'flight', startsOn: '2026-12-10', startsAt: '08:00', endsOn: null, endsAt: null,
+    routeItinerary: { v: 1, type: 'flight_route_itinerary', legs: [{ segments: [{
+      origin: { airportCode: 'AKL', city: 'Auckland', country: null, countryCode: 'NZ' },
+      destination: { airportCode: 'HNL', city: 'Honolulu', country: null, countryCode: 'US' },
+      departureDate: '2026-12-10', departureTime: '08:00', arrivalDate: '2026-12-09', arrivalTime: '20:00',
+    }] }] },
+  })
+  assert.deepEqual(abschnittsZeit(punkt, false), { datum: '2026-12-10', uhrzeit: '08:00' })
+  assert.deepEqual(abschnittsZeit(punkt, true), { datum: '2026-12-09', uhrzeit: '20:00' })
+  punkt.routeItinerary!.legs[0]!.segments[0]!.arrivalTime = null
+  assert.equal(abschnittsZeit(punkt, true).uhrzeit, null)
 })
