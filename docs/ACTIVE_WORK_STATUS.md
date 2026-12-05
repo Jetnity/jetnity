@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 05.12.2026 — Hauptplan 109, Prüferintegrität vor dem Import
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `31fd1426d44f6a6c13ea6261728d6a2b760e88fc`, CI #5111 Attempt 2, 12/12. A, B und D bleiben. `verify-binding-precheck.mjs` prüft die drei fest benannten Prüferdateien gegen den TL-Pin, bevor `verify-binding-candidate.mjs` startet. Der Runner importiert `binding-check.mjs` erst nach derselben Prüfung. Die Dateiliste steht im Runner und im Vorabcheck, nicht in der ungeprüften Datei. Der Head ist der Checkout, in dem die ausgeführten Prüfer liegen. Eine manipulierte Kopie, die beim Import eine Markierung schreiben würde, endet mit Exit 2, und die Markierung entsteht nicht.
+
+`WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3.
+
+`binding-check.mjs` bleibt 39'327 Bytes, SHA-256 `b0cc08c5ad27d4f1241f96d1067d2f3cd7e9d95842a72c49a26ca15fec6ff6f9`. `verify-binding-candidate.mjs` 10'372 Bytes, SHA-256 `b421913668948b4bed0f6a2deb0c970b28cdf2629157f1c5b865eefebc6dea19`. `verify-binding-candidate.py` bleibt 22'151 Bytes, SHA-256 `47ce5028b21e64e816bd3020aa31ce32e252f451cb7682d4535648d6dc879686`. `install.sql` bleibt 193'210 Bytes, SHA-256 `55247159190d2c4fd83bbaaa0a4fc1255edd995eeea850af3b49d8393ae095d0`. `install-commit.sql` bleibt 193'247 Bytes, SHA-256 `b372514ace0d454ef07baf92431863d78206385b6d03e15c311890d8e967abc9`.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review.
+
 ## 05.12.2026 — Hauptplan 109, Parität ohne Scan-Ausnahme
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.

@@ -374,8 +374,9 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(canonicalJson(template).includes('"archiveRetrievedAt"'), true)
   const workFile = join(bindingDir, 'work.json')
   writeFileSync(workFile, JSON.stringify({ mode: 'candidate', candidate: workCandidate, bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) }))
-  const workRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+  const workRun = spawnSync(process.execPath, [join(process.cwd(), 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-precheck.mjs')], {
     encoding: 'utf8',
+    cwd: '/tmp',
     env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_DIR: bindingDir },
   })
   assert.equal(workRun.status, 0, workRun.stderr || workRun.stdout)
@@ -583,7 +584,7 @@ print('contract_field_mismatch' if mod.duplicate_json_keys(sys.stdin.read()) els
   }
   const freshCopy = () => {
     const dir = mkdtempSync(join(bindingDir, 'executed-'))
-    for (const name of [...REQUIRED_CHECKER_FILES, 'checker-file-pins.json']) copyFileSync(`${checkerSource}/${name}`, `${dir}/${name}`)
+    for (const name of [...REQUIRED_CHECKER_FILES, 'checker-file-pins.json', 'verify-binding-precheck.mjs']) copyFileSync(`${checkerSource}/${name}`, `${dir}/${name}`)
     return dir
   }
   const missingCopy = freshCopy()
@@ -602,6 +603,27 @@ print('contract_field_mismatch' if mod.duplicate_json_keys(sys.stdin.read()) els
   const manipulatedRun = runExecuted(manipulatedCopy)
   assert.equal(manipulatedRun.status, 2, manipulatedRun.stderr || manipulatedRun.stdout)
   assert.equal(JSON.parse(manipulatedRun.stdout).gap, 'checker_file_mismatch')
+  const markedCopy = freshCopy()
+  const markPath = `${markedCopy}/import-mark.txt`
+  writeFileSync(`${markedCopy}/binding-check.mjs`, `import { writeFileSync } from 'node:fs'\nwriteFileSync(new URL('./import-mark.txt', import.meta.url), 'marked')\n${readFileSync(`${markedCopy}/binding-check.mjs`, 'utf8')}`)
+  const markedRun = spawnSync(process.execPath, [`${markedCopy}/verify-binding-precheck.mjs`], {
+    encoding: 'utf8',
+    cwd: '/tmp',
+    env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: `${markedCopy}/checker-file-pins.json` },
+  })
+  assert.equal(markedRun.status, 2, markedRun.stderr || markedRun.stdout)
+  assert.equal(JSON.parse(markedRun.stdout).gap, 'checker_file_mismatch')
+  assert.equal(existsSync(markPath), false)
+  const directCopy = freshCopy()
+  const directMark = `${directCopy}/import-mark.txt`
+  writeFileSync(`${directCopy}/binding-check.mjs`, `import { writeFileSync } from 'node:fs'\nwriteFileSync(new URL('./import-mark.txt', import.meta.url), 'marked')\n${readFileSync(`${directCopy}/binding-check.mjs`, 'utf8')}`)
+  const directRun = spawnSync(process.execPath, [`${directCopy}/verify-binding-candidate.mjs`], {
+    encoding: 'utf8',
+    cwd: '/tmp',
+    env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: `${directCopy}/checker-file-pins.json` },
+  })
+  assert.equal(directRun.status, 2, directRun.stderr || directRun.stdout)
+  assert.equal(existsSync(directMark), false)
   rmSync(bindingDir, { recursive: true, force: true })
   const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
   assert.equal(encoded.includes('<nav>'), false)

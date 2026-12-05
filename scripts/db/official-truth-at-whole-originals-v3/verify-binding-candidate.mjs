@@ -1,16 +1,23 @@
 import { createHash } from 'node:crypto'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { lstatSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-let binding
-try {
-  binding = await import('./binding-check.mjs')
-} catch (error) {
-  const missing = error && (error.code === 'ERR_MODULE_NOT_FOUND' || error.code === 'ENOENT')
+
+const CHECKER_FILES = ['binding-check.mjs', 'verify-binding-candidate.mjs', 'verify-binding-candidate.py']
+
+const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
+const candidatePath = process.env.OFFICIAL_TRUTH_BINDING_CANDIDATE
+const synthetic = process.env.OFFICIAL_TRUTH_BINDING_SYNTHETIC === 'disposable'
+if (!candidatePath || (!archive && !synthetic)) {
+  console.log('NOT_RUN binding_candidate_not_mounted')
+  process.exit(3)
+}
+
+function refuse(gap) {
   console.log(JSON.stringify({
-    gap: missing ? 'checker_file_missing' : 'checker_file_unreadable',
-    synthetic: process.env.OFFICIAL_TRUTH_BINDING_SYNTHETIC === 'disposable',
+    gap,
+    synthetic,
     workOriginalProof: false,
     legal: 'NOT_RUN',
     approvalPin: null,
@@ -19,18 +26,31 @@ try {
   }))
   process.exit(2)
 }
-const {
-  AUTHORIZED_PIN_COUNT, FIVE_ORIGINAL_BYTE_SUM, ORIGINAL_IDENTITY_PINS, REQUIRED_CHECKER_FILES,
-  WORK_CANDIDATE_PACKAGE_SHA256, assessCheckerGate, canonicalJson, checkBindingPackage,
-  classifyLocalProof, hasDuplicateJsonKeys, measureBindings,
-} = binding
 
-const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
-const candidatePath = process.env.OFFICIAL_TRUTH_BINDING_CANDIDATE
-const synthetic = process.env.OFFICIAL_TRUTH_BINDING_SYNTHETIC === 'disposable'
-if (!candidatePath || (!archive && !synthetic)) {
-  console.log('NOT_RUN binding_candidate_not_mounted')
-  process.exit(3)
+function checkoutRoot(start) {
+  let dir = start
+  for (;;) {
+    if (existsSync(join(dir, '.git'))) return dir
+    const parent = dirname(dir)
+    if (parent === dir) return null
+    dir = parent
+  }
+}
+
+function gateReason({ pinFiles, manifest, actualHashes, actualHead, pinFileSha256 }) {
+  if (!pinFiles || typeof pinFiles !== 'object' || Array.isArray(pinFiles)) return 'checker_pins_invalid'
+  const names = Object.keys(pinFiles)
+  if (names.length === 0) return 'checker_pins_empty'
+  if (names.some(name => !CHECKER_FILES.includes(name))) return 'checker_pins_extra'
+  if (names.length !== CHECKER_FILES.length) return 'checker_pins_incomplete'
+  for (const name of CHECKER_FILES) {
+    if (typeof pinFiles[name] !== 'string' || !/^[0-9a-f]{64}$/.test(pinFiles[name])) return 'checker_pins_invalid'
+    if (pinFiles[name] !== actualHashes[name]) return 'checker_file_mismatch'
+  }
+  if (!manifest || typeof manifest.exactHead !== 'string' || !/^[0-9a-f]{40}$/.test(manifest.exactHead) || typeof manifest.pinFileSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(manifest.pinFileSha256)) return 'tl_manifest_unbound'
+  if (manifest.pinFileSha256 !== pinFileSha256) return 'tl_pin_file_mismatch'
+  if (manifest.exactHead !== actualHead) return 'exact_head_mismatch'
+  return null
 }
 
 const checkerPath = fileURLToPath(new URL('./binding-check.mjs', import.meta.url))
@@ -49,7 +69,7 @@ try {
 }
 const actualHashes = {}
 let fileGap = null
-for (const name of REQUIRED_CHECKER_FILES) {
+for (const name of CHECKER_FILES) {
   try {
     actualHashes[name] = createHash('sha256').update(readFileSync(join(scriptDir, name))).digest('hex')
   } catch (error) {
@@ -61,41 +81,31 @@ let manifest = null
 if (process.env.OFFICIAL_TRUTH_TL_MANIFEST) {
   try { manifest = JSON.parse(readFileSync(process.env.OFFICIAL_TRUTH_TL_MANIFEST, 'utf8')) } catch { manifest = null }
 }
+const checkerCheckout = checkoutRoot(scriptDir)
 let checkedOutHead = null
-let repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
-try {
-  repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: process.cwd(), encoding: 'utf8' }).trim()
-  checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim()
-} catch {
+if (checkerCheckout) {
   try {
-    checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim()
+    checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkerCheckout, encoding: 'utf8' }).trim()
   } catch {
     checkedOutHead = null
   }
 }
-const gate = fileGap
-  ? { ok: false, reason: fileGap }
-  : pinGap
-  ? { ok: false, reason: pinGap }
-  : assessCheckerGate({
+const gateReasonText = fileGap
+  ?? pinGap
+  ?? gateReason({
     pinFiles: pinFile.files,
     manifest,
     actualHashes,
     actualHead: checkedOutHead,
     pinFileSha256: createHash('sha256').update(pinBytes).digest('hex'),
   })
-if (!gate.ok) {
-  console.log(JSON.stringify({
-    gap: gate.reason,
-    synthetic: process.env.OFFICIAL_TRUTH_BINDING_SYNTHETIC === 'disposable',
-    workOriginalProof: false,
-    legal: 'NOT_RUN',
-    approvalPin: null,
-    authorizedPinCount: AUTHORIZED_PIN_COUNT,
-    checkerPinsMatch: false,
-  }))
-  process.exit(2)
-}
+if (gateReasonText) refuse(gateReasonText)
+
+const {
+  AUTHORIZED_PIN_COUNT, FIVE_ORIGINAL_BYTE_SUM, ORIGINAL_IDENTITY_PINS,
+  WORK_CANDIDATE_PACKAGE_SHA256, canonicalJson, checkBindingPackage,
+  classifyLocalProof, hasDuplicateJsonKeys, measureBindings,
+} = await import('./binding-check.mjs')
 
 const candidateBytes = readFileSync(candidatePath)
 const candidateText = candidateBytes.toString('utf8')
@@ -228,7 +238,7 @@ const classified = classifyLocalProof({
   assignmentsBound: assignmentsCorrect,
   ruleCount: rulesComplete ? 16 : report.rules.length,
   authorizedPinCount: AUTHORIZED_PIN_COUNT,
-  gateOk: gate.ok,
+  gateOk: true,
   checkerPinsMatch: true,
 })
 report.workOriginalProof = classified.workOriginalProof
