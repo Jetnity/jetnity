@@ -135,7 +135,8 @@ before(async () => {
   for (const name of MOTOREN) {
     if (name === 'webkit') browser[name] = await webkit.launch()
     else {
-      const args = ['--no-sandbox', '--disable-dev-shm-usage']
+      // Bei Teilrasterung können sich selbst ohne CSS-Änderung die Randpixel gerundeter Karten unterscheiden.
+      const args = ['--no-sandbox', '--disable-dev-shm-usage', '--disable-partial-raster']
       try { browser[name] = await chromium.launch({ args }) }
       catch (error) {
         if (!(error instanceof Error) || !error.message.includes("Executable doesn't exist")) throw error
