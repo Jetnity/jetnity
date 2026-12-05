@@ -3,7 +3,7 @@
 import { ArrowDownToLine, ArrowUpFromLine, BedDouble, MapPin, Plus } from 'lucide-react'
 import type { Trip, TripItem, TripItemKind } from '@/types/trips'
 import { AUFENTHALT_TEILE, abschnittsZeit, aufenthaltTeile, planungsstand, unterkunftNaechte } from '@/lib/trips/aufenthalt'
-import { datumMitWochentag } from '@/lib/trips/datum-anzeige'
+import { datumMitWochentag, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
 import { GespeicherterPreisstand } from '@/components/trips/LeistungsStatus'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 
@@ -28,7 +28,7 @@ export default function AufenthaltTeile({ reise, stageId, dayId, onItem, onEdit,
       {(item.originName || item.destinationName) && <p>{item.kind === 'rental_car' ? 'Mietwagen: Abholung / Rückgabe' : 'Verbindung'}: {item.originName || 'Start offen'} → {item.destinationName || 'Ziel offen'}</p>}
       <p>{item.kind === 'stay' ? 'Check-in' : item.kind === 'rental_car' ? 'Abholung' : ankunft ? 'Ankunft' : 'Beginn'}: {zeit(ortszeit.datum, ortszeit.uhrzeit)}</p>
       {item.kind === 'stay' && <p>Check-out: {zeit(item.endsOn, item.endsAt)} · {naechte === null ? 'Nächte noch offen' : `${naechte} ${naechte === 1 ? 'Nacht' : 'Nächte'}`}</p>}
-      {item.kind === 'rental_car' && <p>Rückgabe: {zeit(item.endsOn, item.endsAt)}. Dies ist kein Fahrtverlauf.</p>}
+      {item.kind === 'rental_car' && <p>Rückgabe: {mitSatzpunkt(zeit(item.endsOn, item.endsAt))} Dies ist kein Fahrtverlauf.</p>}
       {(item.kind === 'transfer' || item.kind === 'flight') && <p>Reisedauer offen · Zeitzonen nicht vollständig hinterlegt.</p>}
       {gespeicherterPreis(item).art === 'ohne' && <p>Preis noch offen</p>}
       <GespeicherterPreisstand punkt={item} />
