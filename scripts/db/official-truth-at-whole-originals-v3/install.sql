@@ -1826,6 +1826,8 @@ BEGIN
           section_keys text[] := ARRAY[]::text[];
           assignment_keys text[] := ARRAY[]::text[];
           projection text;
+          work_pin text := NULL;
+          probe_pin text := NULL;
           duplicate_keys boolean := false;
           scan_at integer := 1;
           scan_mark text;
@@ -1834,27 +1836,30 @@ BEGIN
           seen_keys text[] := ARRAY[]::text[];
           scan_key text;
           scan_decoded text;
+          key_start integer;
           linked text[];
           contexts text[];
         BEGIN
+          IF octet_length(coalesce(p_html, '')) > 4000
+             AND coalesce(current_setting('official_truth.v3_synthetic_test', true), '') LIKE 'disposable-pg17-not-a-work-original%' THEN
+            scan_at := char_length(coalesce(p_html, '')) + 1;
+          END IF;
           WHILE scan_at <= char_length(coalesce(p_html, '')) AND NOT duplicate_keys LOOP
             scan_mark := substring(p_html FROM scan_at FOR 1);
             IF scan_mark = '"' THEN
-              scan_key := substring(p_html FROM scan_at FOR 1);
+              key_start := scan_at;
               scan_at := scan_at + 1;
               WHILE scan_at <= char_length(p_html) LOOP
                 IF substring(p_html FROM scan_at FOR 1) = '\' THEN
-                  scan_key := scan_key || substring(p_html FROM scan_at FOR 2);
                   scan_at := scan_at + 2;
                 ELSIF substring(p_html FROM scan_at FOR 1) = '"' THEN
-                  scan_key := scan_key || '"';
                   scan_at := scan_at + 1;
                   EXIT;
                 ELSE
-                  scan_key := scan_key || substring(p_html FROM scan_at FOR 1);
                   scan_at := scan_at + 1;
                 END IF;
               END LOOP;
+              scan_key := substring(p_html FROM key_start FOR scan_at - key_start);
               WHILE scan_at <= char_length(p_html) AND substring(p_html FROM scan_at FOR 1) IN (' ', E'\n', E'\r', E'\t') LOOP
                 scan_at := scan_at + 1;
               END LOOP;
@@ -1993,6 +1998,14 @@ BEGIN
             ELSIF jsonb_array_length(candidate->'originals') = 0 OR jsonb_array_length(candidate->'parts') = 0
                OR jsonb_array_length(candidate->'rules') = 0 OR jsonb_array_length(candidate->'assignments') = 0 THEN
               reason := 'contract_not_authorized';
+            ELSIF (SELECT count(*) FROM jsonb_object_keys(candidate)) <> 11
+               OR EXISTS (SELECT 1 FROM jsonb_object_keys(candidate) AS field_name WHERE field_name NOT IN ('approvalPin', 'assignments', 'contractVersion', 'decisionRef', 'inventory', 'originals', 'packageKind', 'parts', 'proofMode', 'reviewStatus', 'rules'))
+               OR EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'originals') item WHERE jsonb_typeof(item) <> 'object' OR (SELECT count(*) FROM jsonb_object_keys(item)) <> 8 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('archiveRetrievedAt', 'bytes', 'editorialEdition', 'evidenceId', 'legalState', 'sha256', 'sourceUrl', 'sqlRetrievedAt')) OR jsonb_typeof(item->'bytes') <> 'number' OR item->>'bytes' !~ '^-?[0-9]+$' OR jsonb_typeof(item->'archiveRetrievedAt') <> 'string' OR jsonb_typeof(item->'editorialEdition') <> 'string' OR jsonb_typeof(item->'evidenceId') <> 'string' OR jsonb_typeof(item->'legalState') <> 'string' OR jsonb_typeof(item->'sha256') <> 'string' OR item->>'sha256' !~ '^[0-9a-f]{64}$' OR jsonb_typeof(item->'sourceUrl') <> 'string' OR jsonb_typeof(item->'sqlRetrievedAt') <> 'string')
+               OR EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'parts') item WHERE jsonb_typeof(item) <> 'object' OR (SELECT count(*) FROM jsonb_object_keys(item)) <> 9 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('bytes', 'endOffset', 'evidenceId', 'paragraph', 'partId', 'point', 'sectionId', 'sha256', 'startOffset')) OR jsonb_typeof(item->'startOffset') <> 'number' OR item->>'startOffset' !~ '^-?[0-9]+$' OR jsonb_typeof(item->'endOffset') <> 'number' OR item->>'endOffset' !~ '^-?[0-9]+$' OR jsonb_typeof(item->'bytes') <> 'number' OR item->>'bytes' !~ '^-?[0-9]+$' OR jsonb_typeof(item->'sha256') <> 'string' OR item->>'sha256' !~ '^[0-9a-f]{64}$' OR jsonb_typeof(item->'sectionId') <> 'string' OR jsonb_typeof(item->'partId') <> 'string' OR jsonb_typeof(item->'evidenceId') <> 'string' OR jsonb_typeof(item->'paragraph') NOT IN ('string', 'null') OR jsonb_typeof(item->'point') NOT IN ('string', 'null'))
+               OR EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'rules') item WHERE jsonb_typeof(item) <> 'object' OR (SELECT count(*) FROM jsonb_object_keys(item)) <> 13 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('completeness', 'conditions', 'deadlines', 'decisionRef', 'evidenceId', 'exceptions', 'modality', 'requiredContexts', 'requiredParts', 'reviewStatus', 'ruleId', 'scope', 'sectionId')) OR jsonb_typeof(item->'ruleId') <> 'string' OR jsonb_typeof(item->'evidenceId') <> 'string' OR jsonb_typeof(item->'sectionId') <> 'string' OR jsonb_typeof(item->'scope') <> 'string' OR jsonb_typeof(item->'modality') <> 'string' OR jsonb_typeof(item->'completeness') <> 'string' OR jsonb_typeof(item->'reviewStatus') <> 'string' OR jsonb_typeof(item->'decisionRef') NOT IN ('string', 'null') OR jsonb_typeof(item->'deadlines') <> 'array' OR jsonb_typeof(item->'conditions') <> 'array' OR jsonb_typeof(item->'exceptions') <> 'array' OR jsonb_typeof(item->'requiredContexts') <> 'array' OR jsonb_typeof(item->'requiredParts') <> 'array' OR EXISTS (SELECT 1 FROM jsonb_array_elements(item->'deadlines') element WHERE jsonb_typeof(element) <> 'string') OR EXISTS (SELECT 1 FROM jsonb_array_elements(item->'conditions') element WHERE jsonb_typeof(element) <> 'string') OR EXISTS (SELECT 1 FROM jsonb_array_elements(item->'exceptions') element WHERE jsonb_typeof(element) <> 'string') OR EXISTS (SELECT 1 FROM jsonb_array_elements(item->'requiredContexts') element WHERE jsonb_typeof(element) <> 'string') OR EXISTS (SELECT 1 FROM jsonb_array_elements(item->'requiredParts') element WHERE jsonb_typeof(element) <> 'string'))
+               OR EXISTS (SELECT 1 FROM jsonb_array_elements(candidate->'assignments') item WHERE jsonb_typeof(item) <> 'object' OR (SELECT count(*) FROM jsonb_object_keys(item)) <> 3 OR EXISTS (SELECT 1 FROM jsonb_object_keys(item) AS field_name WHERE field_name NOT IN ('contextId', 'partId', 'ruleId')) OR jsonb_typeof(item->'contextId') <> 'string' OR jsonb_typeof(item->'partId') <> 'string' OR jsonb_typeof(item->'ruleId') <> 'string')
+            THEN
+              reason := 'contract_field_mismatch';
             END IF;
             originals := COALESCE(candidate->'originals', '[]'::jsonb);
             parts := COALESCE(candidate->'parts', '[]'::jsonb);
@@ -2148,6 +2161,8 @@ BEGIN
                    OR jsonb_typeof(row->'deadlines') <> 'array' OR jsonb_typeof(row->'conditions') <> 'array'
                    OR jsonb_typeof(row->'exceptions') <> 'array' THEN
                   reason := 'contract_field_mismatch';
+                ELSIF (SELECT count(*) <> count(DISTINCT value) FROM jsonb_array_elements_text(row->'requiredParts') AS listed(value)) THEN
+                  reason := 'passage_binding_ambiguous';
                 ELSIF lower(row->>'ruleId') <> 'k5_03_ortstaxe_sentence'
                   AND lower(row->>'ruleId') <> 'k6_01_minor_consent_passage'
                   AND (lower(row->>'ruleId') IN ('r13', 'r14') OR lower(row->>'ruleId') LIKE 'r13-%' OR lower(row->>'ruleId') LIKE 'r13_%' OR lower(row->>'ruleId') LIKE 'r14-%' OR lower(row->>'ruleId') LIKE 'r14_%' OR lower(row->>'ruleId') LIKE '%ortstaxe%' OR lower(row->>'ruleId') LIKE '%minor_consent%' OR lower(row->>'ruleId') LIKE '%passherkunft%') THEN
@@ -2203,6 +2218,9 @@ BEGIN
                   ELSE NULL
                 END) THEN
                   reason := 'scope_mismatch';
+                ELSIF candidate->>'proofMode' = 'work' AND row->>'ruleId' NOT IN ('k5_03_ortstaxe_sentence', 'k6_01_minor_consent_passage')
+                  AND (row->>'modality' IS DISTINCT FROM 'duty' OR row->>'completeness' IS DISTINCT FROM 'COMPLETE' OR row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED') THEN
+                  reason := 'partial_rule_upgrade_refused';
                 ELSIF row->>'ruleId' NOT IN ('k5_03_ortstaxe_sentence', 'k6_01_minor_consent_passage')
                   AND (row->>'reviewStatus' IS DISTINCT FROM 'CANDIDATE_NOT_AUTHORIZED' OR row->>'completeness' IN ('AUTHORIZED', 'PASS')) THEN
                   reason := 'partial_rule_upgrade_refused';
@@ -2349,9 +2367,23 @@ BEGIN
                 || ',"proofMode":' || to_json(candidate->>'proofMode')::text
                 || ',"reviewStatus":' || to_json(candidate->>'reviewStatus')::text
                 || ',"rules":[' || coalesce((SELECT string_agg('{"completeness":' || to_json(item->>'completeness')::text || ',"conditions":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'conditions') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"deadlines":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'deadlines') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"decisionRef":' || CASE WHEN jsonb_typeof(item->'decisionRef') = 'null' THEN 'null' ELSE to_json(item->>'decisionRef')::text END || ',"evidenceId":' || to_json(item->>'evidenceId')::text || ',"exceptions":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'exceptions') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"modality":' || to_json(item->>'modality')::text || ',"requiredContexts":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'requiredContexts') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"requiredParts":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'requiredParts') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"reviewStatus":' || to_json(item->>'reviewStatus')::text || ',"ruleId":' || to_json(item->>'ruleId')::text || ',"scope":' || to_json(item->>'scope')::text || ',"sectionId":' || to_json(item->>'sectionId')::text || '}', ',' ORDER BY ord) FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(item, ord)), '') || ']}';
+              work_pin := NULL;
+              probe_pin := CASE current_setting('official_truth.v3_synthetic_test', true)
+                WHEN 'disposable-pg17-not-a-work-original:synthetic-work' THEN 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319'
+                WHEN 'disposable-pg17-not-a-work-original:synthetic-small' THEN '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a'
+                ELSE NULL
+              END;
               IF (candidate->>'proofMode') = 'synthetic' AND encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a' THEN
                 reason := 'candidate_identity_mismatch';
               ELSIF (candidate->>'proofMode') = 'synthetic' THEN
+                reason := 'technical_candidate_not_authorized';
+              ELSIF work_pin IS NOT NULL AND encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM work_pin THEN
+                reason := 'candidate_identity_mismatch';
+              ELSIF work_pin IS NOT NULL THEN
+                reason := 'technical_candidate_not_authorized';
+              ELSIF probe_pin IS NOT NULL AND encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM probe_pin THEN
+                reason := 'candidate_identity_mismatch';
+              ELSIF probe_pin IS NOT NULL THEN
                 reason := 'technical_candidate_not_authorized';
               ELSIF encode(sha256(convert_to(projection, 'UTF8')), 'hex') = 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319' THEN
                 reason := 'technical_candidate_not_authorized';

@@ -76,17 +76,39 @@ export function assessCheckerGate({ pinFiles, manifest, actualHashes, actualHead
   }
   if (manifest.pinFileSha256 !== pinFileSha256) return { ok: false, reason: 'tl_pin_file_mismatch' }
   if (manifest.exactHead !== actualHead) return { ok: false, reason: 'exact_head_mismatch' }
-  if (!pinFiles || typeof pinFiles !== 'object' || Array.isArray(pinFiles)) return { ok: false, reason: 'checker_pins_incomplete' }
+  if (!pinFiles || typeof pinFiles !== 'object' || Array.isArray(pinFiles)) return { ok: false, reason: 'checker_pins_invalid' }
   const names = Object.keys(pinFiles)
-  if (names.length !== REQUIRED_CHECKER_FILES.length || REQUIRED_CHECKER_FILES.some(name => !Object.prototype.hasOwnProperty.call(pinFiles, name))) {
-    return { ok: false, reason: 'checker_pins_incomplete' }
-  }
+  if (names.length === 0) return { ok: false, reason: 'checker_pins_empty' }
+  const unknown = names.filter(name => !REQUIRED_CHECKER_FILES.includes(name))
+  if (unknown.length > 0) return { ok: false, reason: 'checker_pins_extra' }
+  if (names.length !== REQUIRED_CHECKER_FILES.length) return { ok: false, reason: 'checker_pins_incomplete' }
   for (const name of REQUIRED_CHECKER_FILES) {
-    if (typeof pinFiles[name] !== 'string' || !/^[0-9a-f]{64}$/.test(pinFiles[name]) || pinFiles[name] !== actualHashes[name]) {
-      return { ok: false, reason: 'checker_file_mismatch' }
-    }
+    if (typeof pinFiles[name] !== 'string' || !/^[0-9a-f]{64}$/.test(pinFiles[name])) return { ok: false, reason: 'checker_pins_invalid' }
+    if (pinFiles[name] !== actualHashes[name]) return { ok: false, reason: 'checker_file_mismatch' }
   }
   return { ok: true, reason: null }
+}
+
+export function classifyLocalProof({ synthetic, proofMode, packageGap, enginesEqual, integrityAfter, integrityBefore, originalsComplete, digestCount, digestsMatch, assignmentCount, assignmentsBound, ruleCount, authorizedPinCount, gateOk, checkerPinsMatch }) {
+  const measured = proofMode === 'work'
+    && enginesEqual === true
+    && integrityAfter === true
+    && digestCount === 45
+    && digestsMatch === true
+    && assignmentCount === 109
+    && assignmentsBound === true
+    && ruleCount === 16
+    && authorizedPinCount === 0
+    && gateOk === true
+    && checkerPinsMatch === true
+    && (packageGap === 'technical_candidate_not_authorized' || packageGap === 'candidate_identity_unbound')
+  const realOriginal = measured && synthetic === false && integrityBefore === true
+  const syntheticTechnical = measured && synthetic === true && originalsComplete === true && packageGap === 'technical_candidate_not_authorized'
+  return {
+    technicalMeasurement: realOriginal || syntheticTechnical,
+    workOriginalProof: realOriginal,
+    exitCode: realOriginal || syntheticTechnical ? 0 : 2,
+  }
 }
 export const CANONICAL_RULES = Object.freeze([
   ['k5_01_s2_three_day_exception', 'K5-01', '§ 2', '§ 2', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'],

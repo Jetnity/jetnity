@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   AUTHORIZED_PIN_COUNT, FIVE_ORIGINAL_BYTE_SUM, ORIGINAL_IDENTITY_PINS, REQUIRED_CHECKER_FILES,
-  assessCheckerGate, checkBindingPackage, hasDuplicateJsonKeys, measureBindings,
+  WORK_CANDIDATE_PACKAGE_SHA256, assessCheckerGate, canonicalJson, checkBindingPackage,
+  classifyLocalProof, hasDuplicateJsonKeys, measureBindings,
 } from './binding-check.mjs'
 
 const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
@@ -19,9 +20,17 @@ if (!candidatePath || (!archive && !synthetic)) {
 const checkerPath = fileURLToPath(new URL('./binding-check.mjs', import.meta.url))
 const pythonPath = fileURLToPath(new URL('./verify-binding-candidate.py', import.meta.url))
 const scriptDir = fileURLToPath(new URL('./', import.meta.url))
-const pinPath = join(scriptDir, 'checker-file-pins.json')
-const pinBytes = readFileSync(pinPath)
-const pinFile = JSON.parse(pinBytes.toString('utf8'))
+const pinPath = process.env.OFFICIAL_TRUTH_CHECKER_PINS || join(scriptDir, 'checker-file-pins.json')
+let pinBytes = null
+let pinFile = null
+let pinGap = null
+try {
+  pinBytes = readFileSync(pinPath)
+  pinFile = JSON.parse(pinBytes.toString('utf8'))
+  if (!pinFile || typeof pinFile !== 'object' || Array.isArray(pinFile)) pinGap = 'checker_pins_invalid'
+} catch (error) {
+  pinGap = error && error.code === 'ENOENT' ? 'checker_pins_missing' : 'checker_pins_invalid'
+}
 const actualHashes = Object.fromEntries(REQUIRED_CHECKER_FILES.map(name => [name, createHash('sha256').update(readFileSync(join(scriptDir, name))).digest('hex')]))
 let manifest = null
 if (process.env.OFFICIAL_TRUTH_TL_MANIFEST) {
@@ -33,13 +42,15 @@ try {
 } catch {
   checkedOutHead = null
 }
-const gate = assessCheckerGate({
-  pinFiles: pinFile.files,
-  manifest,
-  actualHashes,
-  actualHead: checkedOutHead,
-  pinFileSha256: createHash('sha256').update(pinBytes).digest('hex'),
-})
+const gate = pinGap
+  ? { ok: false, reason: pinGap }
+  : assessCheckerGate({
+    pinFiles: pinFile.files,
+    manifest,
+    actualHashes,
+    actualHead: checkedOutHead,
+    pinFileSha256: createHash('sha256').update(pinBytes).digest('hex'),
+  })
 if (!gate.ok) {
   console.log(JSON.stringify({
     gap: gate.reason,
@@ -56,7 +67,13 @@ if (!gate.ok) {
 const candidateBytes = readFileSync(candidatePath)
 const candidateText = candidateBytes.toString('utf8')
 const duplicateKeys = hasDuplicateJsonKeys(candidateText)
-const candidate = JSON.parse(candidateText)
+let candidate
+try {
+  candidate = JSON.parse(candidateText)
+} catch {
+  console.log(JSON.stringify({ gap: 'contract_not_authorized', synthetic, workOriginalProof: false, legal: 'NOT_RUN', approvalPin: null, authorizedPinCount: AUTHORIZED_PIN_COUNT }))
+  process.exit(2)
+}
 if (!synthetic && (candidate.bodiesHex || candidate.bodyPattern)) {
   console.log(JSON.stringify({ gap: 'contract_not_authorized', legal: 'NOT_RUN', approvalPin: null, authorizedPinCount: AUTHORIZED_PIN_COUNT }))
   process.exit(2)
@@ -120,12 +137,16 @@ if (pinSum !== FIVE_ORIGINAL_BYTE_SUM) {
   console.log(JSON.stringify({ gap: 'contract_field_mismatch', legal: 'NOT_RUN', approvalPin: null, authorizedPinCount: AUTHORIZED_PIN_COUNT }))
   process.exit(2)
 }
+const measuredCandidateSha256 = candidate.candidate ? createHash('sha256').update(canonicalJson(candidate.candidate)).digest('hex') : null
 const report = {
   exactHead: checkedOutHead ?? 'UNBOUND',
   expectedHead: manifest?.exactHead ?? null,
   checkerPinsMatch: true,
-  synthetic: synthetic || candidate.candidate?.proofMode !== 'work',
+  synthetic,
   workOriginalProof: false,
+  technicalMeasurement: false,
+  measuredCandidateSha256,
+  expectedCandidatePin: WORK_CANDIDATE_PACKAGE_SHA256,
   checkerSha256: createHash('sha256').update(readFileSync(checkerPath)).digest('hex'),
   candidatePackageSha256: createHash('sha256').update(candidateBytes).digest('hex'),
   originals: javascript.originals,
@@ -160,20 +181,26 @@ const digestsCorrect = javascript.parts.length === 45 && javascript.parts.every(
 const assignmentsCorrect = report.assignments.length === 109 && report.assignments.every(item => item.bound)
 const rulesComplete = new Set(report.rules.map(item => item.ruleId)).size === 16
 const originalsComplete = javascript.originals.length === 5 && javascript.originals.every(item => item.sha256 && item.bytes !== null)
-report.workProof = candidate.candidate?.proofMode === 'work'
-  && verdict.gap === 'technical_candidate_not_authorized'
-  && pythonGap === 'technical_candidate_not_authorized'
-  && report.engines.equal
-  && report.integrityAfter
-  && (synthetic ? originalsComplete : report.integrityBefore)
-  && digestsCorrect
-  && assignmentsCorrect
-  && rulesComplete
-  && report.authorizedPinCount === 0
-  && gate.ok
-  && report.checkerPinsMatch
-  && report.workOriginalProof === false
-  && report.synthetic === true
-  && report.identityConfirmed === true
+const classified = classifyLocalProof({
+  synthetic,
+  proofMode: candidate.candidate?.proofMode,
+  packageGap: verdict.gap,
+  enginesEqual: report.engines.equal && pythonGap === verdict.gap,
+  integrityAfter: report.integrityAfter,
+  integrityBefore: report.integrityBefore,
+  originalsComplete,
+  digestCount: javascript.parts.length,
+  digestsMatch: digestsCorrect,
+  assignmentCount: report.assignments.length,
+  assignmentsBound: assignmentsCorrect,
+  ruleCount: rulesComplete ? 16 : report.rules.length,
+  authorizedPinCount: AUTHORIZED_PIN_COUNT,
+  gateOk: gate.ok,
+  checkerPinsMatch: true,
+})
+report.workOriginalProof = classified.workOriginalProof
+report.technicalMeasurement = classified.technicalMeasurement
+report.workProof = classified.technicalMeasurement
+report.identityConfirmed = verdict.gap === 'technical_candidate_not_authorized'
 console.log(JSON.stringify(report))
-process.exit(report.workProof ? 0 : 2)
+process.exit(classified.exitCode)

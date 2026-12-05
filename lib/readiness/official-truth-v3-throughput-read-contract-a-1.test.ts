@@ -18,7 +18,7 @@ import {
 import { authorizedPassageContract, canonicalRuleText, checkPassageBinding, evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml, PASSAGE_BINDING_CONTRACT, SECTION_STRUCTURE_METADATA_REQUIRED } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
 import { deriveDevPins } from '../../scripts/db/official-truth-at-whole-originals-v3/dev-pin-derivation.mjs'
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
-import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES, REQUIRED_CHECKER_FILES, assessCheckerGate, canonicalJson, checkBindingPackage, compareCandidatePin, syntheticCandidateTemplate, syntheticWorkBodies, syntheticWorkTemplate, SYNTHETIC_WORK_PACKAGE_SHA256 } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
+import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES, REQUIRED_CHECKER_FILES, SYNTHETIC_CANDIDATE_SHA256, WORK_CANDIDATE_PACKAGE_SHA256, assessCheckerGate, canonicalJson, checkBindingPackage, classifyLocalProof, compareCandidatePin, syntheticCandidateTemplate, syntheticWorkBodies, syntheticWorkTemplate, SYNTHETIC_WORK_PACKAGE_SHA256 } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
 
 type BindingPackage = {
   contractVersion: string
@@ -382,7 +382,29 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const workReport = JSON.parse(workRun.stdout)
   assert.equal(workReport.synthetic, true)
   assert.equal(workReport.workOriginalProof, false)
+  assert.equal(workReport.technicalMeasurement, true)
+  assert.equal(workReport.expectedCandidatePin, null)
+  assert.equal(workReport.measuredCandidateSha256, SYNTHETIC_WORK_PACKAGE_SHA256)
+  assert.equal(workReport.packageGap, 'technical_candidate_not_authorized')
+  assert.equal(workReport.legal, 'NOT_RUN')
+  assert.equal(workReport.approvalPin, null)
   assert.equal(workReport.checkerPinsMatch, true)
+  assert.equal(WORK_CANDIDATE_PACKAGE_SHA256, null)
+  const realMeasurement = classifyLocalProof({
+    synthetic: false, proofMode: 'work', packageGap: 'candidate_identity_unbound', enginesEqual: true,
+    integrityAfter: true, integrityBefore: true, originalsComplete: true, digestCount: 45, digestsMatch: true,
+    assignmentCount: 109, assignmentsBound: true, ruleCount: 16, authorizedPinCount: 0, gateOk: true, checkerPinsMatch: true,
+  })
+  assert.equal(realMeasurement.exitCode, 0)
+  assert.equal(realMeasurement.workOriginalProof, true)
+  assert.equal(realMeasurement.technicalMeasurement, true)
+  const syntheticClaim = classifyLocalProof({
+    synthetic: true, proofMode: 'work', packageGap: 'technical_candidate_not_authorized', enginesEqual: true,
+    integrityAfter: true, integrityBefore: false, originalsComplete: true, digestCount: 45, digestsMatch: true,
+    assignmentCount: 109, assignmentsBound: true, ruleCount: 16, authorizedPinCount: 0, gateOk: true, checkerPinsMatch: true,
+  })
+  assert.equal(syntheticClaim.workOriginalProof, false)
+  assert.equal(syntheticClaim.exitCode, 0)
   const wrongHeadFile = join(bindingDir, 'wrong-head.json')
   writeFileSync(wrongHeadFile, JSON.stringify({ exactHead: '0123456789abcdef0123456789abcdef01234567', pinFileSha256: sha256(pinBytes) }))
   const wrongHeadRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
@@ -400,12 +422,110 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(changedFileRun.status, 2, changedFileRun.stdout)
   assert.equal(JSON.parse(changedFileRun.stdout).gap, 'tl_pin_file_mismatch')
   const hashes = Object.fromEntries(REQUIRED_CHECKER_FILES.map(name => [name, sha256(readFileSync(`scripts/db/official-truth-at-whole-originals-v3/${name}`))]))
-  assert.equal(assessCheckerGate({ pinFiles: {}, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_incomplete')
-  assert.equal(assessCheckerGate({ pinFiles: { ...hashes, 'extra.mjs': 'cd'.repeat(32) }, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_incomplete')
+  assert.equal(assessCheckerGate({ pinFiles: {}, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_empty')
+  assert.equal(assessCheckerGate({ pinFiles: { 'binding-check.mjs': hashes['binding-check.mjs'] }, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_incomplete')
+  assert.equal(assessCheckerGate({ pinFiles: { ...hashes, 'extra.mjs': 'cd'.repeat(32) }, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_extra')
   assert.equal(assessCheckerGate({ pinFiles: { ...hashes, 'binding-check.mjs': 'ab'.repeat(32) }, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_file_mismatch')
+  const runPinned = (pinDocument: unknown, manifestDocument: { exactHead: string, pinFileSha256: string } | null) => {
+    const pinFile = join(bindingDir, `pin-${Math.random().toString(16).slice(2)}.json`)
+    writeFileSync(pinFile, typeof pinDocument === 'string' ? pinDocument : JSON.stringify(pinDocument))
+    const manifestPath = join(bindingDir, `manifest-${Math.random().toString(16).slice(2)}.json`)
+    if (manifestDocument) writeFileSync(manifestPath, JSON.stringify(manifestDocument))
+    return spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+      encoding: 'utf8',
+      env: {
+        ...archiveEnv,
+        OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable',
+        OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile,
+        OFFICIAL_TRUTH_CHECKER_PINS: pinFile,
+        ...(manifestDocument ? { OFFICIAL_TRUTH_TL_MANIFEST: manifestPath } : {}),
+      },
+    })
+  }
+  const pinDigest = (document: unknown) => sha256(typeof document === 'string' ? document : JSON.stringify(document))
+  const expectPinGap = (pinDocument: unknown, gap: string) => {
+    const run = runPinned(pinDocument, { exactHead: headNow, pinFileSha256: pinDigest(pinDocument) })
+    assert.equal(run.status, 2, run.stderr || run.stdout)
+    assert.equal(JSON.parse(run.stdout).gap, gap)
+    assert.equal(JSON.parse(run.stdout).workOriginalProof, false)
+  }
+  expectPinGap({ files: {} }, 'checker_pins_empty')
+  expectPinGap({ files: { 'binding-check.mjs': hashes['binding-check.mjs'] } }, 'checker_pins_incomplete')
+  expectPinGap({ files: { ...hashes, 'extra.mjs': 'cd'.repeat(32) } }, 'checker_pins_extra')
+  expectPinGap({ files: { ...hashes, 'binding-check.mjs': 'ab'.repeat(32) } }, 'checker_file_mismatch')
+  expectPinGap('{', 'checker_pins_invalid')
+  const missingPin = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: join(bindingDir, 'missing-pins.json'), OFFICIAL_TRUTH_TL_MANIFEST: manifestFile },
+  })
+  assert.equal(missingPin.status, 2, missingPin.stderr || missingPin.stdout)
+  assert.equal(JSON.parse(missingPin.stdout).gap, 'checker_pins_missing')
+  const noManifest = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile },
+  })
+  assert.equal(noManifest.status, 2, noManifest.stderr || noManifest.stdout)
+  assert.equal(JSON.parse(noManifest.stdout).gap, 'tl_manifest_unbound')
   assert.equal(compareCandidatePin(workCandidate, SYNTHETIC_WORK_PACKAGE_SHA256), null)
   assert.equal(compareCandidatePin({ ...workCandidate, reviewStatus: 'PASS' }, SYNTHETIC_WORK_PACKAGE_SHA256), 'candidate_identity_mismatch')
   assert.equal(compareCandidatePin(workCandidate, null), 'candidate_identity_unbound')
+  assert.equal(compareCandidatePin(workCandidate, SYNTHETIC_CANDIDATE_SHA256), 'candidate_identity_mismatch')
+  const keyPaths = (value: unknown, path: Array<string | number> = [], out: Array<Array<string | number>> = []) => {
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => keyPaths(item, path.concat(index), out))
+      return out
+    }
+    if (value && typeof value === 'object') {
+      for (const key of Object.keys(value)) {
+        out.push(path.concat(key))
+        const child = (value as Record<string, unknown>)[key]
+        if (child && typeof child === 'object') keyPaths(child, path.concat(key), out)
+      }
+    }
+    return out
+  }
+  const setPath = (root: unknown, path: Array<string | number>, next: unknown) => {
+    const copy = structuredClone(root) as Record<string, unknown>
+    let cursor = copy as unknown
+    for (let index = 0; index < path.length - 1; index += 1) cursor = (cursor as Record<string | number, unknown>)[path[index]]
+    ;(cursor as Record<string | number, unknown>)[path[path.length - 1]] = next
+    return copy
+  }
+  const valueMutation = (value: unknown) => value === null ? 'mutated' : typeof value === 'string' ? `${value}#mut` : typeof value === 'number' ? value + 1 : Array.isArray(value) ? value.concat(['mutated']) : value
+  const typeMutation = (value: unknown) => typeof value === 'string' ? 1 : typeof value === 'number' ? '1' : value === null ? 1 : Array.isArray(value) ? 'array' : { bad: true }
+  const mutationBundles = [
+    { name: 'small', template: syntheticCandidateTemplate(), bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') }, count: 56 },
+    { name: 'work', template: workCandidate, bodies: workBodies, count: 991 },
+  ]
+  const pythonLines: string[] = []
+  const pythonExpected: string[] = []
+  for (const bundle of mutationBundles) {
+    const paths = keyPaths(bundle.template)
+    assert.equal(paths.length, bundle.count, bundle.name)
+    for (const path of paths) {
+      let current: unknown = bundle.template
+      for (const part of path) current = (current as Record<string | number, unknown>)[part]
+      for (const next of [valueMutation(current), typeMutation(current)]) {
+        const candidate = setPath(bundle.template, path, next)
+        const gap = checkBindingPackage({ mode: 'candidate', candidate, bodies: bundle.bodies }).gap
+        assert.notEqual(gap, 'technical_candidate_not_authorized', `${bundle.name}:${path.join('.')}`)
+        pythonExpected.push(gap)
+        pythonLines.push(JSON.stringify({ candidate, bodiesHex: Object.fromEntries(Object.entries(bundle.bodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) }))
+      }
+    }
+  }
+  const pointNumber = setPath(syntheticCandidateTemplate(), ['parts', 0, 'point'], 1)
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: pointNumber, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const pythonMutations = execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('binding_verifier', 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py').load_module()
+for line in sys.stdin:
+    payload = json.loads(line)
+    bodies = {key: bytes.fromhex(value) for key, value in payload['bodiesHex'].items()}
+    print(mod.candidate_gap(payload['candidate'], bodies))
+`], { input: pythonLines.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  pythonMutations.trim().split('\n').forEach((gap, index) => assert.equal(gap, pythonExpected[index], String(index)))
   rmSync(bindingDir, { recursive: true, force: true })
   const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
   assert.equal(encoded.includes('<nav>'), false)
@@ -1764,6 +1884,79 @@ print(mod.candidate_gap(payload['candidate'], bodies))
       assert.notEqual(evaluateEvidence('BINDING-CANDIDATE', payload).gap, 'technical_candidate_not_authorized')
     }
     assert.equal(evaluateEvidence('BINDING-CANDIDATE', fieldPayloads[0]).gap, 'original_changed')
+    const keyPaths = (value: unknown, path: Array<string | number> = [], out: Array<Array<string | number>> = []): Array<Array<string | number>> => {
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => keyPaths(item, path.concat(index), out))
+        return out
+      }
+      if (value && typeof value === 'object') {
+        for (const key of Object.keys(value as object)) {
+          out.push(path.concat(key))
+          const child = (value as Record<string, unknown>)[key]
+          if (child && typeof child === 'object') keyPaths(child, path.concat(key), out)
+        }
+      }
+      return out
+    }
+    const setPath = (root: unknown, path: Array<string | number>, next: unknown) => {
+      const copy = structuredClone(root) as Record<string, unknown>
+      let cursor = copy as unknown
+      for (let index = 0; index < path.length - 1; index += 1) cursor = (cursor as Record<string | number, unknown>)[path[index]]
+      ;(cursor as Record<string | number, unknown>)[path[path.length - 1]] = next
+      return copy
+    }
+    const valueMutation = (value: unknown) => value === null ? 'mutated' : typeof value === 'string' ? `${value}#mut` : typeof value === 'number' ? value + 1 : Array.isArray(value) ? value.concat(['mutated']) : value
+    const typeMutation = (value: unknown) => typeof value === 'string' ? 1 : typeof value === 'number' ? '1' : value === null ? 1 : Array.isArray(value) ? 'array' : { bad: true }
+    const sqlLines = ['SELECT set_config(\'official_truth.v3_synthetic_test\', \'disposable-pg17-not-a-work-original\', false);']
+    const sqlExpected: string[] = []
+    const sqlLabels: string[] = []
+    for (const [name, template, bodies, count] of [
+      ['small', syntheticCandidateTemplate(), { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') }, 56],
+      ['work', syntheticWorkTemplate(), syntheticWorkBodies(), 991],
+    ] as const) {
+      const paths = keyPaths(template)
+      assert.equal(paths.length, count, name)
+      for (const path of paths) {
+        let current: unknown = template
+        for (const part of path) current = (current as Record<string | number, unknown>)[part]
+        for (const next of [valueMutation(current), typeMutation(current)]) {
+          const candidate = setPath(template, path, next)
+          const gap = checkBindingPackage({ mode: 'candidate', candidate, bodies }).gap
+          assert.notEqual(gap, 'technical_candidate_not_authorized', `${name}:${path.join('.')}`)
+          const payload = JSON.stringify({ mode: 'candidate', candidate, bodiesHex: Object.fromEntries(Object.entries(bodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+          sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${payload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+          sqlExpected.push(gap)
+          sqlLabels.push(`${name}:${path.join('.')}:${typeof next}`)
+        }
+      }
+    }
+    const pointPayload = JSON.stringify({ mode: 'candidate', candidate: setPath(syntheticCandidateTemplate(), ['parts', 0, 'point'], 1), bodiesHex: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.').toString('hex') } })
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${pointPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('contract_field_mismatch')
+    const probePackage = syntheticWorkTemplate()
+    const probeBodies = Object.fromEntries(Object.entries(syntheticWorkBodies()).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')]))
+    const probePayload = JSON.stringify({ mode: 'candidate', candidate: probePackage, bodiesHex: probeBodies })
+    const mutatedProbe = setPath(probePackage, ['parts', 0, 'paragraph'], 'Absatz 9')
+    const mutatedPayload = JSON.stringify({ mode: 'candidate', candidate: mutatedProbe, bodiesHex: probeBodies })
+    sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original:synthetic-work', false);`)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${probePayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('technical_candidate_not_authorized')
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${mutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('candidate_identity_mismatch')
+    sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original:synthetic-small', false);`)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${probePayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('candidate_identity_mismatch')
+    sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original', false);`)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${mutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('candidate_identity_unbound')
+    const parityFile = join(clusterRoot, 'binding-parity.sql')
+    writeFileSync(parityFile, sqlLines.join('\n'))
+    const parity = spawnSync(join(pgBin, 'psql'), ['-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', parityFile], { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    assert.equal(parity.status, 0, parity.stderr)
+    const parityGaps = parity.stdout.trim().split('\n').filter(line => line !== 'disposable-pg17-not-a-work-original' && !line.startsWith('disposable-pg17-not-a-work-original:'))
+    assert.equal(parityGaps.length, sqlExpected.length, parity.stdout.slice(0, 200))
+    const mismatches = parityGaps.flatMap((gap, index) => gap === sqlExpected[index] ? [] : [`${sqlLabels[index] ?? index}: js=${sqlExpected[index]} sql=${gap}`]).slice(0, 12)
+    assert.deepEqual(mismatches, [])
     for (const evidenceId of ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']) sameDiagnosis(evidenceId, syntheticText[evidenceId])
     const multiline = '<script>\nsecret\n</script><nav>\ndrei Tage\n</nav><h2>Wohnsitzanmeldung</h2><p>geb&uuml;hrenfrei</p>'
     assert.equal(ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${multiline}$$);`), normalizeOfficialHtml(multiline))

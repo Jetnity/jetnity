@@ -1,7 +1,7 @@
 {
   "files": {
-    "binding-check.mjs": "d2a5f1f9e2134023d70a1856a9cce022cc57488d8d3619bccea4044cae3421a1",
-    "verify-binding-candidate.mjs": "8c8d2c57842f9fbbeaca8c183ed71c72edbbff461462e33d710e679ef50e3d9e",
-    "verify-binding-candidate.py": "11f98906c80572b55599f6bba1c7d598b3d01d6e81ed6a0bdab2ae18e72da713"
+    "binding-check.mjs": "b0cc08c5ad27d4f1241f96d1067d2f3cd7e9d95842a72c49a26ca15fec6ff6f9",
+    "verify-binding-candidate.mjs": "4b9dbf11f7fcb26eb6b735f62e023c4255fd035e8d2c12e9af012c1ad0f522c6",
+    "verify-binding-candidate.py": "9252ee8d106492c578b706b011cb30de6d90e25f68a4c56af6ad8c6d6de3dc1f"
   }
 }

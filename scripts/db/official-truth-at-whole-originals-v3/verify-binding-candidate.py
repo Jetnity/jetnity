@@ -78,6 +78,25 @@ CANONICAL_PARTIAL = {
     'k5_03_ortstaxe_sentence': ('wien-local', 'duty', 'HOLD', 'PARTIAL_HOLD'),
     'k6_01_minor_consent_passage': ('header-einreise-sktv4d', 'recommendation', 'HOLD', 'PARTIAL_HOLD'),
 }
+CANONICAL_RULES = {
+    'k5_01_s2_three_day_exception': ('§ 2', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_01_s3_registration_deadline': ('§ 3', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_01_s4_deregistration_deadline': ('§ 4', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_01_s5_lodging_24_hours': ('§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_01_s5_over_two_months': ('§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_01_s5_family': ('§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_01_s5_group': ('§ 5', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_01_s10_operator_register': ('§ 10', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_02_fee_free_registration_sentence': ('Anmeldung eines neuen Hauptwohnsitzes oder Nebenwohnsitzes', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_03_guest_register_duty': ('div#content', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_03_registration_24_hours': ('div#content', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_03_departure': ('div#content', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k5_03_ortstaxe_sentence': ('wien-local', 'duty', 'HOLD', 'PARTIAL_HOLD'),
+    'k6_01_minor_consent_passage': ('header-einreise-sktv4d', 'recommendation', 'HOLD', 'PARTIAL_HOLD'),
+    'k6_02_annex_vii_points_6_1_to_6_3': ('Annex VII', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+    'k6_02_article_32_internal_borders': ('Article 32', 'duty', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'),
+}
+CONTEXTS = {'scope', 'duty', 'recommendation', 'deadline', 'condition', 'exception'}
 
 
 def partial_alias(rule_id):
@@ -108,24 +127,36 @@ def exact_keys(value, keys):
     return isinstance(value, dict) and set(value) == set(keys)
 
 
+def is_sha256(value):
+    return isinstance(value, str) and len(value) == 64 and all(char in '0123456789abcdef' for char in value)
+
+
 def schema_gap(candidate):
     if not exact_keys(candidate, PACKAGE_KEYS):
         return 'contract_field_mismatch'
+    if not isinstance(candidate.get('originals'), list) or not isinstance(candidate.get('parts'), list) or not isinstance(candidate.get('rules'), list) or not isinstance(candidate.get('assignments'), list):
+        return 'contract_field_mismatch'
     for original in candidate['originals']:
-        if not exact_keys(original, ORIGINAL_KEYS) or not all(isinstance(original[key], str) for key in ('archiveRetrievedAt', 'editorialEdition', 'evidenceId', 'legalState', 'sha256', 'sourceUrl', 'sqlRetrievedAt')) or type(original['bytes']) is not int:
+        if not exact_keys(original, ORIGINAL_KEYS) or not all(isinstance(original.get(key), str) for key in ('archiveRetrievedAt', 'editorialEdition', 'evidenceId', 'legalState', 'sourceUrl', 'sqlRetrievedAt')) or type(original.get('bytes')) is not int or not is_sha256(original.get('sha256')):
             return 'contract_field_mismatch'
     for part in candidate['parts']:
-        if not exact_keys(part, PART_KEYS) or type(part['startOffset']) is not int or type(part['endOffset']) is not int or type(part['bytes']) is not int:
+        if not exact_keys(part, PART_KEYS) or type(part.get('startOffset')) is not int or type(part.get('endOffset')) is not int or type(part.get('bytes')) is not int or not is_sha256(part.get('sha256')):
             return 'contract_field_mismatch'
-        if not isinstance(part['sectionId'], str) or (part['paragraph'] is not None and not isinstance(part['paragraph'], str)) or (part['point'] is not None and not isinstance(part['point'], str)):
+        if not all(isinstance(part.get(key), str) for key in ('partId', 'evidenceId', 'sectionId')):
+            return 'contract_field_mismatch'
+        if (part.get('paragraph') is not None and not isinstance(part.get('paragraph'), str)) or (part.get('point') is not None and not isinstance(part.get('point'), str)):
             return 'contract_field_mismatch'
     for rule in candidate['rules']:
         if not exact_keys(rule, RULE_KEYS):
             return 'contract_field_mismatch'
-        if not all(isinstance(rule[key], list) and all(isinstance(item, str) for item in rule[key]) for key in ('conditions', 'deadlines', 'exceptions', 'requiredContexts', 'requiredParts')):
+        if not all(isinstance(rule.get(key), str) for key in ('ruleId', 'evidenceId', 'sectionId', 'scope', 'modality', 'completeness', 'reviewStatus')):
+            return 'contract_field_mismatch'
+        if rule.get('decisionRef') is not None and not isinstance(rule.get('decisionRef'), str):
+            return 'contract_field_mismatch'
+        if not all(isinstance(rule.get(key), list) and all(isinstance(item, str) for item in rule[key]) for key in ('conditions', 'deadlines', 'exceptions', 'requiredContexts', 'requiredParts')):
             return 'contract_field_mismatch'
     for assignment in candidate['assignments']:
-        if not exact_keys(assignment, ASSIGNMENT_KEYS):
+        if not exact_keys(assignment, ASSIGNMENT_KEYS) or not all(isinstance(assignment.get(key), str) for key in ASSIGNMENT_KEYS):
             return 'contract_field_mismatch'
     return None
 
@@ -177,36 +208,80 @@ def duplicate_json_keys(text):
 
 
 def candidate_gap(candidate, bodies):
-    if not isinstance(candidate, dict) or candidate.get('proofMode') not in {'synthetic', 'work'} or candidate.get('inventory') is not None:
+    if not isinstance(candidate, dict) or 'contractVersion' not in candidate:
         return 'contract_not_authorized'
-    if schema_gap(candidate):
-        return 'contract_field_mismatch'
+    if candidate.get('contractVersion') != 'passage-binding-v1':
+        return 'contract_version_stale'
+    if candidate.get('packageKind') != 'candidate':
+        return 'contract_not_authorized'
+    if candidate.get('decisionRef') is not None:
+        return 'decision_ref_mismatch'
+    if candidate.get('approvalPin') is not None:
+        return 'partial_rule_upgrade_refused'
+    if candidate.get('reviewStatus') in {'AUTHORIZED', 'PASS'}:
+        return 'partial_rule_upgrade_refused'
+    if candidate.get('reviewStatus') != 'CANDIDATE_NOT_AUTHORIZED':
+        return 'contract_not_authorized'
+    if candidate.get('proofMode') not in {'synthetic', 'work'}:
+        return 'contract_not_authorized'
+    if candidate.get('inventory') is not None:
+        return 'contract_not_authorized'
     originals = candidate.get('originals')
     parts = candidate.get('parts')
     rules = candidate.get('rules')
     assignments = candidate.get('assignments')
-    if not all(isinstance(value, list) for value in (originals, parts, rules, assignments)) or not originals or not parts or not rules or not assignments:
+    if not all(isinstance(value, list) for value in (originals, parts, rules, assignments)):
         return 'contract_not_authorized'
-    claimed = {item.get('evidenceId'): item for item in originals}
+    if schema_gap(candidate):
+        return 'contract_field_mismatch'
+    if not originals or not parts or not rules or not assignments:
+        return 'contract_not_authorized'
+    original_ids = []
     for original in originals:
-        data = bodies.get(original.get('evidenceId'))
-        if data is None:
-            return 'missing_part'
-        if len(data) != original.get('bytes') or hashlib.sha256(data).hexdigest() != original.get('sha256'):
-            return 'original_changed'
+        evidence_id = original.get('evidenceId')
+        if evidence_id in original_ids:
+            return 'passage_binding_ambiguous'
+        original_ids.append(evidence_id)
+        if original.get('legalState') != 'NOT_RUN':
+            return 'partial_rule_upgrade_refused'
+        if not truncation_holds(original.get('archiveRetrievedAt'), original.get('sqlRetrievedAt')):
+            return 'retrieved_at_truncation_mismatch'
+    part_ids = []
+    section_keys = []
+    claimed = {item.get('evidenceId'): item for item in originals}
     for part in parts:
+        if part.get('evidenceId') not in original_ids:
+            return 'missing_part'
+        if part.get('partId') in part_ids:
+            return 'passage_binding_ambiguous'
+        part_ids.append(part.get('partId'))
         start, end, size = part.get('startOffset'), part.get('endOffset'), part.get('bytes')
         original = claimed.get(part.get('evidenceId'))
-        if type(start) is not int or type(end) is not int or type(size) is not int:
-            return 'contract_field_mismatch'
         if start < 0 or end <= start or size != end - start or original is None or end > original.get('bytes', -1):
             return 'passage_range_mismatch'
+        section_key = (part.get('evidenceId'), part.get('sectionId'), part.get('paragraph') or '', part.get('point') or '')
+        if section_key in section_keys:
+            return 'passage_binding_ambiguous'
+        section_keys.append(section_key)
         data = bodies.get(part.get('evidenceId'))
         if data is None or end > len(data):
             return 'missing_part'
         if hashlib.sha256(data[start:end]).hexdigest() != part.get('sha256'):
             return 'passage_digest_mismatch'
+    grouped = {evidence_id: [] for evidence_id in original_ids}
+    for part in parts:
+        grouped[part.get('evidenceId')].append(part)
+    for group in grouped.values():
+        for index in range(1, len(group)):
+            if group[index].get('startOffset') < group[index - 1].get('startOffset') or group[index].get('startOffset') < group[index - 1].get('endOffset'):
+                return 'passage_order_mismatch'
+    rule_ids = []
     for rule in rules:
+        if rule.get('ruleId') in rule_ids:
+            return 'passage_binding_ambiguous'
+        rule_ids.append(rule.get('ruleId'))
+        if rule.get('decisionRef') is not None:
+            return 'decision_ref_mismatch'
         required = rule.get('requiredParts') or []
         if len(required) != len(set(required)):
             return 'passage_binding_ambiguous'
@@ -222,21 +297,55 @@ def candidate_gap(candidate, bodies):
             return 'contract_not_authorized'
         if candidate.get('proofMode') == 'synthetic' and rule.get('scope') != 'synthetic-local':
             return 'scope_mismatch'
+        if candidate.get('proofMode') == 'synthetic' and (rule.get('modality'), rule.get('completeness'), rule.get('reviewStatus')) != ('recommendation', 'COMPLETE', 'CANDIDATE_NOT_AUTHORIZED'):
+            return 'partial_rule_upgrade_refused'
         if candidate.get('proofMode') == 'synthetic' and required != ['A', 'B']:
             return 'missing_part'
         if candidate.get('proofMode') == 'synthetic' and (rule.get('requiredContexts') or []) != ['scope']:
             return 'missing_assignment'
-        linked = [item.get('partId') for item in assignments if item.get('ruleId') == rule.get('ruleId')]
-        if any(part_id not in linked for part_id in required):
+        expected = CANONICAL_RULES.get(rule.get('ruleId')) if candidate.get('proofMode') == 'work' else None
+        if candidate.get('proofMode') == 'work' and expected is None:
+            return 'contract_not_authorized'
+        if expected and rule.get('scope') != expected[0]:
+            return 'scope_mismatch'
+        if expected and (rule.get('modality'), rule.get('completeness'), rule.get('reviewStatus')) != expected[1:]:
+            return 'partial_rule_upgrade_refused'
+        if any(part_id not in part_ids for part_id in required):
+            return 'missing_part'
+    seen = set()
+    for assignment in assignments:
+        if assignment.get('ruleId') not in rule_ids or assignment.get('partId') not in part_ids:
             return 'missing_assignment'
+        if assignment.get('contextId') not in CONTEXTS:
+            return 'contract_field_mismatch'
+        key = (assignment.get('ruleId'), assignment.get('partId'), assignment.get('contextId'))
+        if key in seen:
+            return 'passage_binding_ambiguous'
+        seen.add(key)
+    for rule in rules:
+        linked = [item for item in assignments if item.get('ruleId') == rule.get('ruleId')]
+        linked_parts = [item.get('partId') for item in linked]
+        if any(part_id not in linked_parts for part_id in (rule.get('requiredParts') or [])):
+            return 'missing_assignment'
+        contexts = {item.get('contextId') for item in linked}
+        if any(context_id not in contexts for context_id in (rule.get('requiredContexts') or [])):
+            return 'missing_assignment'
+    for original in originals:
+        data = bodies.get(original.get('evidenceId'))
+        if data is None:
+            return 'missing_part'
+        if len(data) != original.get('bytes') or hashlib.sha256(data).hexdigest() != original.get('sha256'):
+            return 'original_changed'
     if candidate.get('proofMode') == 'synthetic':
         gap = compare_candidate_pin(candidate, SYNTHETIC_CANDIDATE_SHA256)
         return 'technical_candidate_not_authorized' if gap is None else gap
-    expected = SYNTHETIC_WORK_PACKAGE_SHA256 if WORK_CANDIDATE_PACKAGE_SHA256 is None else WORK_CANDIDATE_PACKAGE_SHA256
-    gap = compare_candidate_pin(candidate, expected)
-    if WORK_CANDIDATE_PACKAGE_SHA256 is None and gap is not None:
+    if WORK_CANDIDATE_PACKAGE_SHA256 is not None:
+        gap = compare_candidate_pin(candidate, WORK_CANDIDATE_PACKAGE_SHA256)
+        return 'technical_candidate_not_authorized' if gap is None else gap
+    gap = compare_candidate_pin(candidate, SYNTHETIC_WORK_PACKAGE_SHA256)
+    if gap is not None:
         return 'candidate_identity_unbound'
-    return 'technical_candidate_not_authorized' if gap is None else gap
+    return 'technical_candidate_not_authorized'
 
 
 def main():
