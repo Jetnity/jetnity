@@ -56,8 +56,8 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `readback-after-install.sql` | 839 | `07552008990e95cc9d3c2e04f8d1e59282ed57993dd829ba661db6b78f19100f` |
 | `candidate.sql` | 26782 | `746d61e81fcf7b9541756e9c336218cdf3e492e73da2faec44cb4dca887be47e` |
 | `preflight.sql` | 12791 | `510f748f8a3982e0f3760de1b8914638f699fa24b63c04b13d9766b94e4e70fb` |
-| `install.sql` | 194299 | `576a789b33b9828ddedc7f1cd44a34cf1859bd28dd13ed9f86f594c3f7cc8fea` |
-| `install-commit.sql` | 194336 | `110a293f44d2b842776588bb4f37392ebf37d836be30e830aeb8d86114f7c822` |
+| `install.sql` | 193210 | `55247159190d2c4fd83bbaaa0a4fc1255edd995eeea850af3b49d8393ae095d0` |
+| `install-commit.sql` | 193247 | `b372514ace0d454ef07baf92431863d78206385b6d03e15c311890d8e967abc9` |
 | `predecessor-inventory.sql` | 13549 | `42e09829abd57984b19b9bc340944df9e6156438227191862c9a2f0deb0495f7` |
 | `dev-preflight-read.sql` | 1000 | `3f34132960d72e6bfe6a94d83bcf2dd785efa4168a173326f8f7e7345cf40b2e` |
 | `dev-install-successor.sql` | 1855 | `57d295e8298e5d021e9ab6afb0232973287f5b3fafce2a92c3ea58f242a0d535` |
@@ -69,8 +69,8 @@ Without `OFFICIAL_TRUTH_K4_K6_ARCHIVE` the result is `NOT_RUN private_archive_no
 | `synthetic-pin-substitution.sql` | 2415 | `3cc1df223d1272bdd1de8d09e631d1b915efe38f980de295d0fbc8249106e6d8` |
 | `passage-contract.mjs` | 50904 | `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86` |
 | `binding-check.mjs` | 39327 | `b0cc08c5ad27d4f1241f96d1067d2f3cd7e9d95842a72c49a26ca15fec6ff6f9` |
-| `verify-binding-candidate.mjs` | 8847 | `4b9dbf11f7fcb26eb6b735f62e023c4255fd035e8d2c12e9af012c1ad0f522c6` |
-| `verify-binding-candidate.py` | 20200 | `9252ee8d106492c578b706b011cb30de6d90e25f68a4c56af6ad8c6d6de3dc1f` |
+| `verify-binding-candidate.mjs` | 9837 | `75991b0624fdf866f898430e4dc8195e29afe807770b8ce7399800bd7d9eefb3` |
+| `verify-binding-candidate.py` | 22151 | `47ce5028b21e64e816bd3020aa31ce32e252f451cb7682d4535648d6dc879686` |
 | `intake-client.mjs` | 6578 | `2fefa1a05678f221491a25c30f7f2a3521b2792000e337ece6cb74908e2064dc` |
 | `socket-query.mjs` | 5641 | `5cae80c883143a0a825a88a39dc3c735d07d7b1219d8fc26a2d04f04ef7ef2bd` |
 | `verify-passage-windows.mjs` | 3069 | `2a320b293c2cfc39457602abdade570059c87af081a9fd8f5cdfb948238f9d9e` |

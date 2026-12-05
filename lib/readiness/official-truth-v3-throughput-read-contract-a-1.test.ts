@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -18,7 +18,7 @@ import {
 import { authorizedPassageContract, canonicalRuleText, checkPassageBinding, evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml, PASSAGE_BINDING_CONTRACT, SECTION_STRUCTURE_METADATA_REQUIRED } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
 import { deriveDevPins } from '../../scripts/db/official-truth-at-whole-originals-v3/dev-pin-derivation.mjs'
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
-import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES, REQUIRED_CHECKER_FILES, SYNTHETIC_CANDIDATE_SHA256, WORK_CANDIDATE_PACKAGE_SHA256, assessCheckerGate, canonicalJson, checkBindingPackage, classifyLocalProof, compareCandidatePin, syntheticCandidateTemplate, syntheticWorkBodies, syntheticWorkTemplate, SYNTHETIC_WORK_PACKAGE_SHA256 } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
+import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES, ORIGINAL_IDENTITY_PINS, REQUIRED_CHECKER_FILES, SYNTHETIC_CANDIDATE_SHA256, WORK_CANDIDATE_PACKAGE_SHA256, assessCheckerGate, canonicalJson, checkBindingPackage, classifyLocalProof, compareCandidatePin, syntheticCandidateTemplate, syntheticWorkBodies, syntheticWorkTemplate, SYNTHETIC_WORK_PACKAGE_SHA256 } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
 
 type BindingPackage = {
   contractVersion: string
@@ -526,6 +526,82 @@ for line in sys.stdin:
     print(mod.candidate_gap(payload['candidate'], bodies))
 `], { input: pythonLines.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   pythonMutations.trim().split('\n').forEach((gap, index) => assert.equal(gap, pythonExpected[index], String(index)))
+  const catalogCandidate = (change: (original: { sourceUrl: string, sqlRetrievedAt: string, editorialEdition: string, bytes: number, sha256: string, archiveRetrievedAt: string, evidenceId: string }) => void) => {
+    const pin = ORIGINAL_IDENTITY_PINS['K5-01']
+    const candidate = syntheticCandidateTemplate()
+    Object.assign(candidate.originals[0], {
+      evidenceId: 'K5-01', sourceUrl: pin.sourceUrl, editorialEdition: pin.editorialEdition,
+      archiveRetrievedAt: '2026-11-28T22:51:46.100Z', sqlRetrievedAt: pin.sqlRetrievedAt, bytes: pin.bytes, sha256: pin.sha256,
+    })
+    change(candidate.originals[0])
+    return candidate
+  }
+  const pythonOne = (candidate: ReturnType<typeof syntheticCandidateTemplate>) => execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('binding_verifier', 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py').load_module()
+candidate = json.loads(sys.stdin.read())
+print(mod.candidate_gap(candidate, {}))
+`], { input: JSON.stringify(candidate), encoding: 'utf8' }).trim()
+  for (const [name, candidate, gap] of [
+    ['source', catalogCandidate(original => { original.sourceUrl = 'https://example.invalid/other' }), 'source_changed'],
+    ['sql-time', catalogCandidate(original => { original.archiveRetrievedAt = '2026-11-28T22:51:47.100Z'; original.sqlRetrievedAt = '2026-11-28T22:51:47Z' }), 'sql_retrieved_at_mismatch'],
+    ['edition', catalogCandidate(original => { original.editorialEdition = '1999-01-01' }), 'contract_field_mismatch'],
+    ['bytes', catalogCandidate(original => { original.bytes = original.bytes + 1 }), 'contract_field_mismatch'],
+    ['sha', catalogCandidate(original => { original.sha256 = 'ab'.repeat(32) }), 'contract_field_mismatch'],
+  ] as const) {
+    assert.equal(checkBindingPackage({ mode: 'candidate', candidate, bodies: {} }).gap, gap, name)
+    assert.equal(pythonOne(candidate), gap, name)
+  }
+  const largeWire = JSON.stringify({ mode: 'candidate', candidate: workCandidate, bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+  assert.ok(Buffer.byteLength(largeWire) > 4000)
+  for (const wire of [
+    largeWire.replace('"proofMode":"work"', '"proofMode":"work","proofMode":"work"'),
+    largeWire.replace('"proofMode":"work"', '"proofMode":"work","\\u0070roofMode":"work"'),
+  ]) {
+    assert.equal(evaluateEvidence('BINDING-CANDIDATE', wire).gap, 'contract_field_mismatch')
+    assert.equal(execFileSync('python3', ['-c', `
+import sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('binding_verifier', 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py').load_module()
+print('contract_field_mismatch' if mod.duplicate_json_keys(sys.stdin.read()) else 'accepted')
+`], { input: wire, encoding: 'utf8' }).trim(), 'contract_field_mismatch')
+  }
+  const checkerSource = 'scripts/db/official-truth-at-whole-originals-v3'
+  const originalDigests = Object.fromEntries(REQUIRED_CHECKER_FILES.map(name => [name, sha256(readFileSync(`${checkerSource}/${name}`))]))
+  const manifestBefore = readFileSync(manifestFile)
+  const runExecuted = (dir: string) => {
+    const pinBefore = readFileSync(`${dir}/checker-file-pins.json`)
+    const run = spawnSync(process.execPath, [`${dir}/verify-binding-candidate.mjs`], {
+      encoding: 'utf8',
+      env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: `${dir}/checker-file-pins.json` },
+    })
+    assert.equal(readFileSync(manifestFile).equals(manifestBefore), true)
+    assert.equal(readFileSync(`${dir}/checker-file-pins.json`).equals(pinBefore), true)
+    for (const name of REQUIRED_CHECKER_FILES) assert.equal(sha256(readFileSync(`${checkerSource}/${name}`)), originalDigests[name])
+    return run
+  }
+  const freshCopy = () => {
+    const dir = mkdtempSync(join(bindingDir, 'executed-'))
+    for (const name of [...REQUIRED_CHECKER_FILES, 'checker-file-pins.json']) copyFileSync(`${checkerSource}/${name}`, `${dir}/${name}`)
+    return dir
+  }
+  const missingCopy = freshCopy()
+  rmSync(`${missingCopy}/binding-check.mjs`)
+  const missingRun = runExecuted(missingCopy)
+  assert.equal(missingRun.status, 2, missingRun.stderr || missingRun.stdout)
+  assert.equal(JSON.parse(missingRun.stdout).gap, 'checker_file_missing')
+  const unreadableCopy = freshCopy()
+  rmSync(`${unreadableCopy}/verify-binding-candidate.py`)
+  mkdirSync(`${unreadableCopy}/verify-binding-candidate.py`)
+  const unreadableRun = runExecuted(unreadableCopy)
+  assert.equal(unreadableRun.status, 2, unreadableRun.stderr || unreadableRun.stdout)
+  assert.equal(JSON.parse(unreadableRun.stdout).gap, 'checker_file_unreadable')
+  const manipulatedCopy = freshCopy()
+  writeFileSync(`${manipulatedCopy}/binding-check.mjs`, readFileSync(`${manipulatedCopy}/binding-check.mjs`, 'utf8') + '\n')
+  const manipulatedRun = runExecuted(manipulatedCopy)
+  assert.equal(manipulatedRun.status, 2, manipulatedRun.stderr || manipulatedRun.stdout)
+  assert.equal(JSON.parse(manipulatedRun.stdout).gap, 'checker_file_mismatch')
   rmSync(bindingDir, { recursive: true, force: true })
   const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
   assert.equal(encoded.includes('<nav>'), false)
@@ -1949,6 +2025,33 @@ print(mod.candidate_gap(payload['candidate'], bodies))
     sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original', false);`)
     sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${mutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
     sqlExpected.push('candidate_identity_unbound')
+    const catalogPin = ORIGINAL_IDENTITY_PINS['K5-01']
+    const catalogBase = syntheticCandidateTemplate()
+    Object.assign(catalogBase.originals[0], {
+      evidenceId: 'K5-01', sourceUrl: catalogPin.sourceUrl, editorialEdition: catalogPin.editorialEdition,
+      archiveRetrievedAt: '2026-11-28T22:51:46.100Z', sqlRetrievedAt: catalogPin.sqlRetrievedAt, bytes: catalogPin.bytes, sha256: catalogPin.sha256,
+    })
+    for (const [label, candidate, gap] of [
+      ['catalog-source', setPath(catalogBase, ['originals', 0, 'sourceUrl'], 'https://example.invalid/other'), 'source_changed'],
+      ['catalog-edition', setPath(catalogBase, ['originals', 0, 'editorialEdition'], '1999-01-01'), 'contract_field_mismatch'],
+    ] as const) {
+      const payload = JSON.stringify({ mode: 'candidate', candidate })
+      sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${payload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+      sqlExpected.push(gap)
+      sqlLabels.push(label)
+      assert.equal(checkBindingPackage({ mode: 'candidate', candidate, bodies: {} }).gap, gap, label)
+    }
+    const duplicateLiteral = probePayload.replace('"proofMode":"work"', '"proofMode":"work","proofMode":"work"')
+    const duplicateUnicode = probePayload.replace('"proofMode":"work"', '"proofMode":"work","\\u0070roofMode":"work"')
+    assert.ok(Buffer.byteLength(duplicateLiteral) > 4000)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${duplicateLiteral}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('contract_field_mismatch')
+    sqlLabels.push('large-duplicate')
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${duplicateUnicode}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('contract_field_mismatch')
+    sqlLabels.push('large-unicode-duplicate')
+    assert.equal(readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').includes("octet_length(coalesce(p_html, '')) > 4000"), false)
+    assert.equal(readFileSync('scripts/db/official-truth-at-whole-originals-v3/install-commit.sql', 'utf8').includes("octet_length(coalesce(p_html, '')) > 4000"), false)
     const parityFile = join(clusterRoot, 'binding-parity.sql')
     writeFileSync(parityFile, sqlLines.join('\n'))
     const parity = spawnSync(join(pgBin, 'psql'), ['-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', parityFile], { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })

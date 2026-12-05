@@ -1,5 +1,21 @@
 # Jetnity – Active Work Status
 
+## 05.12.2026 — Hauptplan 109, Parität ohne Scan-Ausnahme
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `0c6626d6f55ebbcd31caa2b6e479d576f8603958`, CI #5107, 12/12. A und D bleiben. Die 4'000-Byte-Ausnahme für doppelte JSON-Schlüssel ist aus beiden SQL-Installern entfernt. PostgreSQL prüft doppelte Schlüssel über `json` und die dekodierte Schlüsselidentität, auch bei grossen Paketen und auch wenn die disposable Testeinstellung gesetzt ist. Die 2'094 Mutationsfälle je Prüfer bleiben.
+
+Python bindet die Katalogmetadaten wie JavaScript: Quelle, SQL-Abrufzeit, Ausgabe, Bytezahl und SHA-256. Die Gegenproben verwenden die echten Katalogwerte von K5-01 und keine privaten Originaldateien. Fehlende, unlesbare und veränderte Prüferdateien enden auf einer temporären Kopie mit Exit 2. Der Nachweis ändert die Originaldateien und das TL-Manifest nicht.
+
+`WORK_CANDIDATE_PACKAGE_SHA256` bleibt null. R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3.
+
+`binding-check.mjs` 39'327 Bytes, SHA-256 `b0cc08c5ad27d4f1241f96d1067d2f3cd7e9d95842a72c49a26ca15fec6ff6f9`. `verify-binding-candidate.mjs` 9'837 Bytes, SHA-256 `75991b0624fdf866f898430e4dc8195e29afe807770b8ce7399800bd7d9eefb3`. `verify-binding-candidate.py` 22'151 Bytes, SHA-256 `47ce5028b21e64e816bd3020aa31ce32e252f451cb7682d4535648d6dc879686`. `install.sql` 193'210 Bytes, SHA-256 `55247159190d2c4fd83bbaaa0a4fc1255edd995eeea850af3b49d8393ae095d0`, endet mit `ROLLBACK`. `install-commit.sql` 193'247 Bytes, SHA-256 `b372514ace0d454ef07baf92431863d78206385b6d03e15c311890d8e967abc9`, endet mit `COMMIT` und ist nicht ausgeführt. `passage-contract.mjs` bleibt 50'904 Bytes, SHA-256 `13cd7516c5d1cbf31c30945b0917355d4d92a573b10a8b0b5c5de47b208ccc86`.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach unabhängiges Exact-Head-Review.
+
 ## 05.12.2026 — Hauptplan 109, Messnachweis und Dreifach-Parität
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.

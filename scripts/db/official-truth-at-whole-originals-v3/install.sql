@@ -1837,63 +1837,42 @@ BEGIN
           scan_key text;
           scan_decoded text;
           key_start integer;
+          next_at integer;
+          escapes integer;
+          look integer;
+          parsed json;
           linked text[];
           contexts text[];
         BEGIN
-          IF octet_length(coalesce(p_html, '')) > 4000
-             AND coalesce(current_setting('official_truth.v3_synthetic_test', true), '') LIKE 'disposable-pg17-not-a-work-original%' THEN
-            scan_at := char_length(coalesce(p_html, '')) + 1;
+          BEGIN
+            parsed := coalesce(p_html, '')::json;
+          EXCEPTION WHEN others THEN
+            parsed := NULL;
+          END;
+          IF parsed IS NOT NULL THEN
+            SELECT EXISTS (
+              WITH RECURSIVE nodes AS (
+                SELECT '0'::text AS path, parsed AS obj
+                UNION ALL
+                SELECT nodes.path || '.' || kids.ord::text, kids.child
+                FROM nodes
+                CROSS JOIN LATERAL (
+                  SELECT e.value AS child, e.ord::integer AS ord
+                  FROM json_each(CASE WHEN json_typeof(nodes.obj) = 'object' THEN nodes.obj ELSE '{}'::json END) WITH ORDINALITY AS e(key, value, ord)
+                  WHERE json_typeof(e.value) IN ('object', 'array')
+                  UNION ALL
+                  SELECT e.value, e.ord::integer
+                  FROM json_array_elements(CASE WHEN json_typeof(nodes.obj) = 'array' THEN nodes.obj ELSE '[]'::json END) WITH ORDINALITY AS e(value, ord)
+                  WHERE json_typeof(e.value) IN ('object', 'array')
+                ) kids
+              )
+              SELECT 1
+              FROM nodes
+              CROSS JOIN LATERAL json_each(CASE WHEN json_typeof(nodes.obj) = 'object' THEN nodes.obj ELSE '{}'::json END) AS e(key, value)
+              GROUP BY nodes.path, e.key
+              HAVING count(*) > 1
+            ) INTO duplicate_keys;
           END IF;
-          WHILE scan_at <= char_length(coalesce(p_html, '')) AND NOT duplicate_keys LOOP
-            scan_mark := substring(p_html FROM scan_at FOR 1);
-            IF scan_mark = '"' THEN
-              key_start := scan_at;
-              scan_at := scan_at + 1;
-              WHILE scan_at <= char_length(p_html) LOOP
-                IF substring(p_html FROM scan_at FOR 1) = '\' THEN
-                  scan_at := scan_at + 2;
-                ELSIF substring(p_html FROM scan_at FOR 1) = '"' THEN
-                  scan_at := scan_at + 1;
-                  EXIT;
-                ELSE
-                  scan_at := scan_at + 1;
-                END IF;
-              END LOOP;
-              scan_key := substring(p_html FROM key_start FOR scan_at - key_start);
-              WHILE scan_at <= char_length(p_html) AND substring(p_html FROM scan_at FOR 1) IN (' ', E'\n', E'\r', E'\t') LOOP
-                scan_at := scan_at + 1;
-              END LOOP;
-              IF object_depth > 0 AND substring(p_html FROM scan_at FOR 1) = ':' THEN
-                BEGIN
-                  scan_decoded := (scan_key)::json #>> '{}';
-                EXCEPTION WHEN others THEN
-                  scan_decoded := scan_key;
-                END;
-                IF (object_depth::text || chr(1) || scan_decoded) = ANY(seen_keys) THEN
-                  duplicate_keys := true;
-                ELSE
-                  seen_keys := seen_keys || (object_depth::text || chr(1) || scan_decoded);
-                END IF;
-              END IF;
-            ELSIF scan_mark = '{' THEN
-              object_depth := object_depth + 1;
-              scan_depth := scan_depth + 1;
-              scan_at := scan_at + 1;
-            ELSIF scan_mark = '}' THEN
-              seen_keys := ARRAY(SELECT item FROM unnest(seen_keys) AS item WHERE split_part(item, chr(1), 1) <> object_depth::text);
-              object_depth := object_depth - 1;
-              scan_depth := scan_depth - 1;
-              scan_at := scan_at + 1;
-            ELSIF scan_mark = '[' THEN
-              scan_depth := scan_depth + 1;
-              scan_at := scan_at + 1;
-            ELSIF scan_mark = ']' THEN
-              scan_depth := scan_depth - 1;
-              scan_at := scan_at + 1;
-            ELSE
-              scan_at := scan_at + 1;
-            END IF;
-          END LOOP;
           BEGIN
             request := coalesce(p_html, '')::jsonb;
           EXCEPTION WHEN others THEN

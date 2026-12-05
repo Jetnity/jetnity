@@ -3,11 +3,27 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
+let binding
+try {
+  binding = await import('./binding-check.mjs')
+} catch (error) {
+  const missing = error && (error.code === 'ERR_MODULE_NOT_FOUND' || error.code === 'ENOENT')
+  console.log(JSON.stringify({
+    gap: missing ? 'checker_file_missing' : 'checker_file_unreadable',
+    synthetic: process.env.OFFICIAL_TRUTH_BINDING_SYNTHETIC === 'disposable',
+    workOriginalProof: false,
+    legal: 'NOT_RUN',
+    approvalPin: null,
+    authorizedPinCount: 0,
+    checkerPinsMatch: false,
+  }))
+  process.exit(2)
+}
+const {
   AUTHORIZED_PIN_COUNT, FIVE_ORIGINAL_BYTE_SUM, ORIGINAL_IDENTITY_PINS, REQUIRED_CHECKER_FILES,
   WORK_CANDIDATE_PACKAGE_SHA256, assessCheckerGate, canonicalJson, checkBindingPackage,
   classifyLocalProof, hasDuplicateJsonKeys, measureBindings,
-} from './binding-check.mjs'
+} = binding
 
 const archive = process.env.OFFICIAL_TRUTH_K4_K6_ARCHIVE
 const candidatePath = process.env.OFFICIAL_TRUTH_BINDING_CANDIDATE
@@ -31,18 +47,35 @@ try {
 } catch (error) {
   pinGap = error && error.code === 'ENOENT' ? 'checker_pins_missing' : 'checker_pins_invalid'
 }
-const actualHashes = Object.fromEntries(REQUIRED_CHECKER_FILES.map(name => [name, createHash('sha256').update(readFileSync(join(scriptDir, name))).digest('hex')]))
+const actualHashes = {}
+let fileGap = null
+for (const name of REQUIRED_CHECKER_FILES) {
+  try {
+    actualHashes[name] = createHash('sha256').update(readFileSync(join(scriptDir, name))).digest('hex')
+  } catch (error) {
+    fileGap = error && error.code === 'ENOENT' ? 'checker_file_missing' : 'checker_file_unreadable'
+    break
+  }
+}
 let manifest = null
 if (process.env.OFFICIAL_TRUTH_TL_MANIFEST) {
   try { manifest = JSON.parse(readFileSync(process.env.OFFICIAL_TRUTH_TL_MANIFEST, 'utf8')) } catch { manifest = null }
 }
 let checkedOutHead = null
+let repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
 try {
-  checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('../../../', import.meta.url)), encoding: 'utf8' }).trim()
+  repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: process.cwd(), encoding: 'utf8' }).trim()
+  checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim()
 } catch {
-  checkedOutHead = null
+  try {
+    checkedOutHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim()
+  } catch {
+    checkedOutHead = null
+  }
 }
-const gate = pinGap
+const gate = fileGap
+  ? { ok: false, reason: fileGap }
+  : pinGap
   ? { ok: false, reason: pinGap }
   : assessCheckerGate({
     pinFiles: pinFile.files,

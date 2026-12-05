@@ -5,11 +5,41 @@ import re
 import sys
 
 PINS = {
-    'K5-01': (282028, 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855'),
-    'K5-02': (366035, '8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6'),
-    'K5-03': (196844, '253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e'),
-    'K6-01': (277931, '18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b'),
-    'K6-02': (5801920, 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2'),
+    'K5-01': {
+        'bytes': 282028,
+        'sha256': 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855',
+        'sourceUrl': 'https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&FassungVom=2026-11-28&Gesetzesnummer=10005799',
+        'editorialEdition': '2026-11-28',
+        'sqlRetrievedAt': '2026-11-28T22:51:46Z',
+    },
+    'K5-02': {
+        'bytes': 366035,
+        'sha256': '8cafcdc946d8402093743e21d86dc5ce3dd4b55feaefe7d10c4646d0b217bee6',
+        'sourceUrl': 'https://www.oesterreich.gv.at/de/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200',
+        'editorialEdition': '2026-01-13',
+        'sqlRetrievedAt': '2026-11-28T22:51:47Z',
+    },
+    'K5-03': {
+        'bytes': 196844,
+        'sha256': '253d47ae0123ad0967aa2c61474f238056631c9c59489fb5e91e304720e0282e',
+        'sourceUrl': 'https://www.oesterreich.gv.at/de/themen/reisen_und_freizeit/reisen-und-ferien/7/Seite.2960407',
+        'editorialEdition': '2026-01-15',
+        'sqlRetrievedAt': '2026-11-28T22:51:47Z',
+    },
+    'K6-01': {
+        'bytes': 277931,
+        'sha256': '18c3e07518d07886d947bd42d3929449ce618f72be2c4d8630514d0a4674dd4b',
+        'sourceUrl': 'https://www.oesterreich.gv.at/de/themen/eu_und_international/reisen-in-der-eu-/Seite.2397001',
+        'editorialEdition': '2025-04-02',
+        'sqlRetrievedAt': '2026-11-28T22:51:48Z',
+    },
+    'K6-02': {
+        'bytes': 5801920,
+        'sha256': 'f55a096ce8bbe3b02a6eab67a382bbeee1d6f35038a2a4dd534d4aeba40fcfa2',
+        'sourceUrl': 'https://eur-lex.europa.eu/eli/reg/2016/399',
+        'editorialEdition': '2025-10-12',
+        'sqlRetrievedAt': '2026-11-28T22:51:50Z',
+    },
 }
 ARCHIVE_TIME = re.compile(r'^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})\.(\d{1,6})Z$')
 SQL_TIME = re.compile(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
@@ -52,8 +82,8 @@ def bodies_for(candidate):
     for path in files_in(os.environ['OFFICIAL_TRUTH_K4_K6_ARCHIVE']):
         data = open(path, 'rb').read()
         by_pin[f'{len(data)}:{sha256(data)}'] = data
-    for evidence_id, (size, digest) in PINS.items():
-        data = by_pin.get(f'{size}:{digest}')
+    for evidence_id, pin in PINS.items():
+        data = by_pin.get(f"{pin['bytes']}:{pin['sha256']}")
         if data is not None:
             bodies[evidence_id] = data
     return bodies
@@ -246,6 +276,14 @@ def candidate_gap(candidate, bodies):
             return 'partial_rule_upgrade_refused'
         if not truncation_holds(original.get('archiveRetrievedAt'), original.get('sqlRetrievedAt')):
             return 'retrieved_at_truncation_mismatch'
+        pin = PINS.get(evidence_id)
+        if pin:
+            if original.get('sourceUrl') != pin['sourceUrl']:
+                return 'source_changed'
+            if original.get('sqlRetrievedAt') != pin['sqlRetrievedAt']:
+                return 'sql_retrieved_at_mismatch'
+            if original.get('editorialEdition') != pin['editorialEdition'] or original.get('bytes') != pin['bytes'] or original.get('sha256') != pin['sha256']:
+                return 'contract_field_mismatch'
     part_ids = []
     section_keys = []
     claimed = {item.get('evidenceId'): item for item in originals}
@@ -336,6 +374,9 @@ def candidate_gap(candidate, bodies):
             return 'missing_part'
         if len(data) != original.get('bytes') or hashlib.sha256(data).hexdigest() != original.get('sha256'):
             return 'original_changed'
+        pin = PINS.get(original.get('evidenceId'))
+        if pin and (len(data) != pin['bytes'] or hashlib.sha256(data).hexdigest() != pin['sha256']):
+            return 'original_changed'
     if candidate.get('proofMode') == 'synthetic':
         gap = compare_candidate_pin(candidate, SYNTHETIC_CANDIDATE_SHA256)
         return 'technical_candidate_not_authorized' if gap is None else gap
@@ -370,7 +411,7 @@ def main():
             'evidenceId': original.get('evidenceId'),
             'bytes': len(data) if data is not None else None,
             'sha256': digest,
-            'pinMatch': bool(pin and data is not None and len(data) == pin[0] and digest == pin[1]),
+            'pinMatch': bool(pin and data is not None and len(data) == pin['bytes'] and digest == pin['sha256']),
             'truncationMatch': truncation_holds(original.get('archiveRetrievedAt'), original.get('sqlRetrievedAt')),
         })
         total += len(data) if data is not None else 0
