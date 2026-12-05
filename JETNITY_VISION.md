@@ -1,5 +1,9 @@
 # Jetnity – Produktvision
 
+## PO-Präzisierung 05.12.2026 – manuelle Reiseplanung vor Launch
+
+Der Reise-Workspace dieses Bauauftrags muss vollständig von Hand und ohne KI nutzbar sein und bleibt für Besucher kostenlos. Aufenthalte, Reiseabschnitte, Tagesplan und Kosten verwenden dieselben Reiseeinträge. KI-Funktionen sind ein späteres, separat freizugebendes kostenpflichtiges Abo; Abo, Zahlung und KI werden in diesem Auftrag weder vorbereitet noch aktiviert. Offene Speicherverträge dürfen nicht durch Freitext oder nur lokale Ersatzfelder als vollständig umgesetzt erscheinen. [Bau- und Prüfstand](docs/WORKSPACE_AUFENTHALT_REISEABSCHNITTE_2026-12-05.md).
+
 Stand: 21. August 2026
 Status: verbindlich
 

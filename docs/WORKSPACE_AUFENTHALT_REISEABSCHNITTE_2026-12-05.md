@@ -32,10 +32,10 @@ Keine Migration, Supabase-, Auth-, RLS- oder Production-Änderung in diesem Auft
 
 | Angabe | Betroffener Weg | Kleinste erforderliche Vertragsänderung, noch nicht umgesetzt |
 | --- | --- | --- |
-| Zeitzone für Abfahrt und Ankunft | `TripItem` → `trip_items`, Gastübernahme und Rücklesen; nur ein altes `time_zone`-Feld vorhanden | Zwei nullable IANA-Zeitzonen samt Validierung, Abbildung und endpointgerechten Zeit-Constraints; keine Gerätezeitzone als Ersatz |
+| Zeitzone für Abfahrt und Ankunft | `TripItem` → `trip_items`, Gastübernahme und Rücklesen; nur ein altes `time_zone`-Feld vorhanden | Zwei nullable IANA-Zeitzonen samt Validierung, Abbildung und endpointgerechten Zeit-Constraints; keine Gerätezeitzone als Ersatz; heutige Constraints verlangen Anfang vor Ende und verhindern allein bekannte Ankunft sowie lokal rückwärts laufende Datumswechsel |
 | Eigene Autofahrt | `mobility_mode` erlaubt rail/bus/ferry/transfer | Expliziter Auto-Modus; Mietabholung/-rückgabe weiterhin eigenständige Fakten, kein stiller Bedeutungswechsel |
 | Preisstand | `TripItem`/`trip_items` haben Betrag/Währung, keinen Preiszeitpunkt | Nullable Zeitpunkt mit Nutzer-/Anbieterherkunft; bis dahin Preisstand ausdrücklich unbekannt |
-| Manuell erfasster Flugpreis | Bestehender Flug-Trigger schützt kommerzielle Felder | Separat freigegebener Nutzerpreisvertrag; Provider-/Buchungsschutz nicht abschwächen |
+| Manuell erfasster Flug-/Unterkunfts-/Aktivitäts-/Notizpreis | `trip_items_flug_handelsfelder_schuetzen()` schützt für flight/stay/activity/note alle kommerziellen Felder; nur transfer/rental_car erlauben Nutzerpreise | Separat freigegebener Nutzerpreisvertrag; Provider-/Buchungsschutz nicht abschwächen |
 | Unterlagen am Abschnitt | Kein persistenter Datei-/Belegvertrag am `TripItem` | Typisierte, zugriffsgeschützte Eintragsbindung mit Upload-/Löschvertrag und einmaliger Referenz; keine Freitext- oder Browser-Ersatzablage |
 
 Die Lücken werden nicht durch Metadaten, Freitext, nur lokale Browserfelder oder erfundene externe Bestätigungen verdeckt. Nicht ausreichend belegte Zuordnungen bleiben offen. Alle unabhängigen Teile werden weitergeführt.
@@ -47,3 +47,32 @@ Hotel-, Mietwagen- und Aktivitätenangebote, bepreiste Verbindungen sowie Flugst
 ## Abnahme
 
 Nachtfähre A → B, Unterkunft 10.–13. (drei Nächte), anschliessender Zug; gleiche ID an beiden Orten und einmalige Kosten. Gast-/Konto-Reload und alte Reisen erhalten. CHF/EUR getrennt, Nullbetrag/fehlender Preis/fehlender Preisstand unterscheidbar. Fehlende und mehrdeutige Zeitangaben nicht zu definitiven Dauern hochstufen. Hell/Dunkel, 320 px, 200 %, Tastatur und Fokus. Durch Migration blockierte Fälle ausdrücklich offen, kein vollständiges Work-PASS dafür.
+
+## Gelieferter Teilumfang und verbleibende Grenzen
+
+- Vier Aufenthaltsbereiche öffnen denselben Originaleintrag. Ankunft und Weiterreise werden anhand strukturierter Orte und Daten zugeordnet, nicht anhand eines Titels. Gleiche Ortsnamen, widersprüchliche IDs und wiederholte Aufenthalte bleiben bei fehlender Eindeutigkeit offen.
+- Bestehender manueller Editor: Unterkunftstermine, Zug/Fähre/Bus/Transfer mit Endpunkten und Verbindungsnummer sowie Mietwagen mit getrennten Abhol-/Rückgabeangaben. Bereits unterstützte Felder werden über Gast- und Kontopfad gespeichert; kein neuer Seitenkanal. Flugroute weiterhin über den bestehenden manuellen Flugeditor, ohne neue Zeitzonen-/Preisbehauptung.
+- Nutzerpreise nur für Verbindung/Mietwagen; CHF/EUR getrennt, 0 und fehlender Betrag unterscheidbar. Die CHF-Unterkunft im synthetischen Lesebeispiel ist ein bestehender gespeicherter Betrag, **kein Beleg für eine neue manuelle Unterkunftspreis-Speicherung oder deren Kontoübernahme**. Der bestehende Handelsfeldschutz bleibt unverändert.
+- Geschützte Reiseleistungen bleiben gegen Inhaltsänderung gesperrt. Tageszuordnung übernimmt denselben Eintrag. Eigenes Buchungshäkchen und Verbindungsnummer bleiben Nutzerangaben; keine erreichbare externe Bestätigung wird erfunden.
+- Chronologie und drei Unterkunftsnächte sind belegt. Echte Dauer bleibt ohne beide Endpunktzeitzonen offen. Die bestehende Karte nennt direkte Verbindungen weiterhin Luftlinien; kein Routinganbieter wird zugeschaltet.
+- Kein vollständiger Nachweis für Zweizeitzonenflug, eigene Autofahrt, frei unabhängige unbekannte Endpunkte, Preiszeitpunkt und Abschnittsunterlage. Die Tabelle oben beschreibt die erforderliche Erweiterung. Aktuelle Endzeit-/Enddatum-Constraints setzen einen Anfang voraus; vollständige Unbekannt-Unterstützung ist damit ebenfalls offen. Bahnhofs-/Hafennamen ohne eindeutige gespeicherte Ortsbindung werden nicht automatisch einem beliebigen gleichnamigen Aufenthaltsort zugeschlagen.
+
+## Lokale Nachweise vom 05.12.2026
+
+| Prüfung | Ergebnis und Reichweite |
+| --- | --- |
+| Fachliche Regressionen | 507/507 PASS: neue Aufenthaltsfälle plus bestehende Gast-, Schema-, Kontoabbildungs-/Übernahme-, manuelle Flug-/Unterkunfts-, Buchungs-, Kosten-, Chronologie- und Konflikttests |
+| Gast-Reload | Reale bestehende Speicherfunktionen mit lokalem Speicher: Fähre/Mietwagen, gleiche IDs, Nullpreis, veraltete Bearbeitung abgewiesen, selbst gebucht und nach Reload geschützt |
+| Kontopfad | Isolierter Datenbankgrenzen-Test: Owner-/Reise-/Tag-/Versionsfilter, einmaliger Write, konkurrierende/fehlende Antwort und geschützte Objekte; **keine gehostete Konto-/Datenbankprüfung** |
+| Chromium + WebKit | Je 12 Kombinationen: 320/390/1280 px × Hell/Dunkel × 100/200 %. Vier Bereiche und Editor ohne Seiten-/Textüberlauf; mindestens 44-px-Felder und Knöpfe, Speichern/Reload desselben Fährdatensatzes. Reine Browserautomation, keine echte Geräteabnahme |
+| Textkontrast | Gemessen in beiden Engines: mindestens 6,78:1 Hell und 9,60:1 Dunkel in den vier Aufenthaltsbereichen |
+| Chromium-Tastatur | Editor per Enter, Escape mit Rückkehr zum selben vollständig sichtbaren Auslöser, sichtbarer 3-px-Fokus und Weiter-Tab geprüft |
+| Mac-WebKit einfacher Tab | **BLOCKED/OFFEN**: Nach Escape ist der Auslöser korrekt fokussiert und sichtbar; anschliessender einfacher Tab erreicht den nächsten Knopf nicht. Derselbe Prozess überspringt auch den unveränderten nativen Kontrollknopf zwischen zwei Eingabefeldern. Keine Präferenzänderung oder Option-Tab als Ersatz. Optionaler WebKit-Tastaturtest bleibt dafür rot |
+| Bestehende Premium-B-Browserregression | 5/5 Chromium-Fälle PASS: Übersicht/Plan, wiederholte Orte, neutrale Verkehrsarten, manuelle Notiz mit Reload, Fotoausfall; zusammen mit den neuen Chromium-Fällen 8/8 |
+| Andere Gerätezeitzone | 7/7 Aufenthaltsfälle zusätzlich mit Prozesszeitzone Pacific/Honolulu PASS; lokale Tage und Nächte unverändert |
+| Bestehende Quellverträge | 10/10 PASS für Reiseplan-/Besuchertext-Regressionen |
+| Build und Typecheck | Lokal erfolgreich; keine Deployment-Aktion |
+| Lint und Hygiene | Lint, Erreichbarkeit, Exporte, Abhängigkeiten, API-Schutz und Schemabezug erfolgreich |
+| Vollständiger lokaler Core-Lauf | **Nicht erfolgreich abgeschlossen**, Exit 137. Bereits vorher 9 Top-Level-Fehler in unberührten Bereichen: 3 native Tastaturtests, fehlende lokale PostgreSQL-Binaries, PG16-Nachweise und privater Importer mit macOS-Symlink-Pfaden. Keine Behebung oder Abschwächung dieser fremden Tests in diesem PR |
+
+Die neue Chromium-Suite ist Bestandteil der regulären Core-Testauswahl. WebKit wird ergänzend mit `AUFENTHALT_WEBKIT=1` geprüft. Die Pflicht-CI und der vollständige Head stehen in Draft #1340. Kein lokaler Teilnachweis ersetzt die vollständige grüne Pflicht-CI, unabhängige TL-Abnahme oder spätere Live/Preview-Sichtabnahme.
