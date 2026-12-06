@@ -130,9 +130,10 @@ for (const name of browserNamen) test(`${name}: TL-Nachtest – Einzeichentitel 
   }
 })
 
-for (const name of browserNamen) test(`${name}: TL-Nachtest – offene Ortszuordnung, Ortszeitreihenfolge und beide Bangkok-Flugteile`, { timeout: 90_000 }, async () => {
+for (const name of browserNamen) test(`${name}: TL-Nachtest – offene Ortszuordnung, Ortszeitreihenfolge und umgekehrt gespeicherte Bangkok-Flugteile`, { timeout: 90_000 }, async () => {
   for (const theme of ['light', 'dark']) {
     let r = aufenthaltFlugFixture()
+    for (const leg of r.days[0]!.items[0]!.routeItinerary!.legs) leg.segments.reverse()
     const original = n12Punkt({ id: 'moved-stay', kind: 'stay', title: 'TEST verschobene Unterkunft', stageId: 'stage-a', dayId: 'day-1', startsOn: '2026-12-09', endsOn: '2026-12-10' })
     r.days[0]!.items.push(original)
     r = punktAendern(r, original, { art: 'platzierung', dayId: 'day-2' })
@@ -169,6 +170,42 @@ for (const name of browserNamen) test(`${name}: TL-Nachtest – offene Ortszuord
       assert.deepEqual(errors, []); assert.deepEqual(fremd, [])
     } finally { await context.close() }
   }
+})
+
+for (const name of browserNamen) for (const theme of ['light', 'dark']) test(`${name} ${theme}: TL A/B – Rückflug-Auslöser nach Escape und Abbrechen bleibt sichtbar und fokussiert`, { timeout: 60_000 }, async () => {
+  const { context, page, errors, fremd } = await oeffnen(name, 390, theme, 100, aufenthaltFlugFixture())
+  try {
+    const gespeichert = await page.evaluate(key => localStorage.getItem(key), speicher)
+    const edit = page.locator('[data-aufenthalt-teil="weiterreisen"] [data-aufenthalt-flugteil="1"] [data-aufenthalt-bearbeiten="roundtrip"]')
+    for (const schliessen of ['Escape', 'Abbrechen']) {
+      await edit.click()
+      const form = page.locator('[data-planpunkt-editor]'); await form.waitFor()
+      if (schliessen === 'Escape') await page.keyboard.press('Escape')
+      else await form.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+      await form.waitFor({ state: 'detached' })
+      await page.waitForFunction(() => document.activeElement?.hasAttribute('data-aufenthalt-bearbeiten'))
+      await page.waitForTimeout(1000)
+      // No focus() or test scroll after closing: measure the UI's actual return target.
+      const fokus = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement; const b = el.getBoundingClientRect()
+        return { item: el.dataset.aufenthaltBearbeiten, teil: el.closest('[data-aufenthalt-teil]')?.getAttribute('data-aufenthalt-teil'),
+          flugteil: el.closest('[data-aufenthalt-flugteil]')?.getAttribute('data-aufenthalt-flugteil'),
+          box: { x: b.x, y: b.y, width: b.width, height: b.height }, scrollY, viewport: innerHeight,
+          kanten: [b.top + 2, b.bottom - 2].map(y => { const hit = document.elementFromPoint(b.x + b.width / 2, y); return hit === el || !!hit && el.contains(hit) }),
+          outline: getComputedStyle(el).outlineWidth }
+      })
+      console.log(JSON.stringify({ browser: name, width: 390, theme, schliessen, fokus }))
+      assert.equal(fokus.item, 'roundtrip'); assert.equal(fokus.teil, 'weiterreisen'); assert.equal(fokus.flugteil, '1')
+      assert.ok(fokus.box.y > 70 && fokus.box.y + fokus.box.height < fokus.viewport - 70)
+      assert.deepEqual(fokus.kanten, [true, true]); assert.ok(parseFloat(fokus.outline) >= 2)
+      if (process.env.AUFENTHALT_EVIDENCE_DIR) {
+        mkdirSync(process.env.AUFENTHALT_EVIDENCE_DIR, { recursive: true })
+        await page.screenshot({ path: join(process.env.AUFENTHALT_EVIDENCE_DIR, `tl-return-${name}-${theme}-${schliessen}.png`) })
+      }
+    }
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), speicher), gespeichert)
+    assert.deepEqual(errors, []); assert.deepEqual(fremd, [])
+  } finally { await context.close() }
 })
 
 for (const name of browserNamen) for (const theme of ['light', 'dark']) test(`${name} ${theme}: Kontrast, Tastatur und Rückkehrfokus am selben Eintrag`, { timeout: 60_000 }, async () => {

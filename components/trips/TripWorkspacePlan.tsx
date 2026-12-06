@@ -571,9 +571,9 @@ export default function TripWorkspacePlan({
     return <section ref={root} className="col-span-full min-w-0" aria-label="Reiseplan" data-tagesplan-modul="ein" data-plan-premium="4">
       <Etappenplan key={reise.id} reise={reise} quelle={quelle} route={route.zeilen} tagId={kanonischerTagId}
         focusRoute={routeBetont} onRoute={onZurRoute} onDay={onTagWechseln} onItem={onPunktOeffnen}
-        onEdit={onPunktBearbeiten ? punkt => {
+        onEdit={onPunktBearbeiten ? (punkt, trigger) => {
           leben.oeffnen()
-          editorTrigger.current = document.activeElement as HTMLElement
+          editorTrigger.current = trigger
           setFormularTag(kanonischerTagId || aktiverTag)
           setBearbeiten(punkt)
           setFormularOffen(true)

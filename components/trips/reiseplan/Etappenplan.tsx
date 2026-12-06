@@ -49,7 +49,7 @@ type Props = {
   verbindung?: { vonId: string; nachId: string }
   onEtappensuche?: (kategorie: 'unterkunft' | 'aktivitaeten', etappeId: string, hotelOrtKey?: string) => void
   onItem?: (id: string) => void
-  onEdit?: (item: TripItem) => void
+  onEdit?: (item: TripItem, trigger: HTMLButtonElement) => void
   onAdd: (tag: string, kind: TripItemKind) => void
   edge: ReactNode
   day: ReactNode

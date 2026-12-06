@@ -170,9 +170,10 @@ test('Angezeigte Ortszeit sortiert vor Position und ID; Ankommen nutzt Ankunft s
   assert.deepEqual(aufenthaltTeile(r, 'stage-b', 'day-2').teile.unternehmen.map(e => e.item.id), ['z', 'a', 'b', 'c'])
 })
 
-test('Hin- und Rückflug mit Umstieg: Bangkok zeigt beide Flugteile mit ihren lokalen Daten, einem Original und einmaligen Kosten', () => {
+for (const umgekehrt of [false, true]) test(`Hin- und Rückflug mit Umstieg (${umgekehrt ? 'umgekehrt gespeichert' : 'geordnet'}): belegte Endpunkte und Ortszeiten, ein Original, einmalige Kosten`, () => {
   const r = reiseLesen(JSON.parse(JSON.stringify(aufenthaltFlugFixture())))!
   assert.ok(r)
+  if (umgekehrt) for (const leg of r.days[0]!.items[0]!.routeItinerary!.legs) leg.segments.reverse()
   const vorher = JSON.stringify(r)
   const original = r.days[0]!.items[0]!
   const b = aufenthaltTeile(r, 'stage-b', 'day-2')
@@ -198,4 +199,28 @@ test('Hin- und Rückflug mit Umstieg: Bangkok zeigt beide Flugteile mit ihren lo
   assert.deepEqual(aufenthaltTeile(r, 'stage-b', 'day-2').teile.ankommen.map(e => e.zeit), [
     { datum: '2026-12-10', uhrzeit: '09:00' }, { datum: '2026-12-10', uhrzeit: '13:30' },
   ])
+})
+
+test('Nicht eindeutig belegbare Segmentfolge bleibt mit Hinweis offen, ohne erfundene Endpunkte oder Ortszeiten', () => {
+  const r = aufenthaltFlugFixture()
+  const original = r.days[0]!.items[0]!
+  const leg = original.routeItinerary!.legs[0]!
+  // A disconnected leg cannot establish which segment is the first or last.
+  leg.segments[1]!.origin = { ...leg.segments[0]!.origin }
+  const vorher = JSON.stringify(r)
+  const ab = aufenthaltTeile(r, 'stage-a', 'day-1')
+  assert.equal(ab.teile.weiterreisen.length, 0)
+  assert.equal(ab.offen.length, 1)
+  assert.equal(ab.offen[0]!.item, original)
+  assert.equal(ab.offen[0]!.flugteil, 0)
+  assert.match(ab.offen[0]!.hinweis!, /Reihenfolge.*Flugteil 1.*nicht eindeutig/)
+  assert.deepEqual(ab.offen[0]!.zeit, { datum: null, uhrzeit: null })
+  for (const ankunft of [false, true]) assert.deepEqual(abschnittsZeit(original, ankunft, 0), { datum: null, uhrzeit: null })
+  const b = aufenthaltTeile(r, 'stage-b', 'day-2')
+  assert.equal(b.teile.ankommen.length, 0)
+  assert.equal(b.teile.weiterreisen[0]?.flugteil, 1, 'The independently proven return leg remains usable')
+  const transit = aufenthaltTeile(r, 'stage-c')
+  assert.equal(transit.teile.ankommen.length, 0); assert.equal(transit.teile.weiterreisen.length, 0)
+  assert.equal(kostenbild(r).posten.length, 1); assert.equal(kostenbild(r).summen[0]?.gesamt, 600)
+  assert.equal(JSON.stringify(r), vorher)
 })

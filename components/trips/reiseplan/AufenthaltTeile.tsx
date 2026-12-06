@@ -2,7 +2,7 @@
 
 import { ArrowDownToLine, ArrowUpFromLine, BedDouble, MapPin, Plus } from 'lucide-react'
 import type { Trip, TripItem, TripItemKind } from '@/types/trips'
-import { AUFENTHALT_TEILE, aufenthaltTeile, planungsstand, unterkunftNaechte, type AufenthaltEintrag } from '@/lib/trips/aufenthalt'
+import { AUFENTHALT_TEILE, aufenthaltTeile, planungsstand, unterkunftNaechte, type AufenthaltEintrag, type AufenthaltTeil } from '@/lib/trips/aufenthalt'
 import { datumMitWochentag, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
 import { GespeicherterPreisstand } from '@/components/trips/LeistungsStatus'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
@@ -16,11 +16,14 @@ function zeit(datum: string | null, uhrzeit: string | null) {
 
 export default function AufenthaltTeile({ reise, stageId, dayId, onItem, onEdit, onAdd }: {
   reise: Trip; stageId: string; dayId?: string | null
-  onItem?: (id: string) => void; onEdit?: (item: TripItem) => void; onAdd?: (kind: TripItemKind) => void
+  onItem?: (id: string) => void; onEdit?: (item: TripItem, trigger: HTMLButtonElement) => void; onAdd?: (kind: TripItemKind) => void
 }) {
   const { teile, offen, mehrdeutig } = aufenthaltTeile(reise, stageId, dayId)
-  const eintrag = (ansicht: AufenthaltEintrag, ankunft = false) => {
+  const eintrag = (ansicht: AufenthaltEintrag, teil: AufenthaltTeil | 'offen') => {
     const { item, zeit: ortszeit, flugteil, verbindung, hinweis } = ansicht
+    const ankunft = teil === 'ankommen'
+    // View identity only: the edit callback still receives the unchanged original item.
+    const fokus = JSON.stringify([stageId, dayId ?? null, teil, item.id, flugteil ?? null])
     const naechte = unterkunftNaechte(item)
     return <li key={`${item.id}:${flugteil ?? 'eintrag'}`} className="aufenthalt-eintrag" data-aufenthalt-item={item.id} data-aufenthalt-flugteil={flugteil}>
       <button type="button" className="aufenthalt-titel" onClick={() => onItem?.(item.id)} disabled={!onItem}>{item.title}</button>
@@ -35,7 +38,7 @@ export default function AufenthaltTeile({ reise, stageId, dayId, onItem, onEdit,
       {flugteil !== undefined && (item.routeItinerary?.legs.length ?? 0) > 1 && <p>Der Preis gilt für alle Flugteile dieses Eintrags zusammen.</p>}
       {gespeicherterPreis(item).art === 'ohne' && <p>Preis noch offen</p>}
       <GespeicherterPreisstand punkt={item} />
-      {onEdit && <button type="button" className="aufenthalt-aktion" data-aufenthalt-bearbeiten={item.id} onClick={() => onEdit(item)} aria-label={`${item.title} bearbeiten`}>Bearbeiten / einplanen</button>}
+      {onEdit && <button type="button" className="aufenthalt-aktion" data-aufenthalt-bearbeiten={item.id} data-aufenthalt-fokus={fokus} onClick={event => onEdit(item, event.currentTarget)} aria-label={`${item.title} bearbeiten`}>Bearbeiten / einplanen</button>}
     </li>
   }
   return <div className="aufenthalt-teile" data-aufenthalt-teile>
@@ -44,10 +47,10 @@ export default function AufenthaltTeile({ reise, stageId, dayId, onItem, onEdit,
       const Icon = symbole[teil]
       return <section key={teil} className="aufenthalt-teil" aria-label={titel[teil]} data-aufenthalt-teil={teil}>
         <h3><Icon size={20} aria-hidden="true" />{titel[teil]}</h3>
-        {teile[teil].length ? <ul>{teile[teil].map(item => eintrag(item, teil === 'ankommen'))}</ul> : <p>Noch kein passender Eintrag.</p>}
+        {teile[teil].length ? <ul>{teile[teil].map(item => eintrag(item, teil))}</ul> : <p>Noch kein passender Eintrag.</p>}
         {onAdd && <button type="button" className="aufenthalt-aktion" data-aufenthalt-ergaenzen={teil} onClick={() => onAdd(arten[teil]!)}><Plus size={16} aria-hidden="true" />{teil === 'bleiben' ? 'Unterkunft ergänzen' : teil === 'unternehmen' ? 'Aktivität ergänzen' : 'Reiseabschnitt ergänzen'}</button>}
       </section>
     })}
-    {offen.length > 0 && <section className="aufenthalt-teil" aria-label="Weitere Einträge"><h3>Weitere Einträge</h3><p>Bitte prüfe die Zuordnung dieser Einträge.</p><ul>{offen.map(item => eintrag(item))}</ul></section>}
+    {offen.length > 0 && <section className="aufenthalt-teil" aria-label="Weitere Einträge"><h3>Weitere Einträge</h3><p>Bitte prüfe die Zuordnung dieser Einträge.</p><ul>{offen.map(item => eintrag(item, 'offen'))}</ul></section>}
   </div>
 }

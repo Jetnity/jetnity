@@ -3,6 +3,7 @@ import { inventar } from '@/lib/trips/trip-plan-integrated/day'
 import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
 import { naechteZwischen } from '@/lib/hotels/quartier-kontext'
 import { kalendertagUtc } from '@/lib/trips/tage'
+import { segmenteInBewiesenerReihenfolge } from '@/lib/route/chronologie'
 
 export const AUFENTHALT_TEILE = ['ankommen', 'bleiben', 'unternehmen', 'weiterreisen'] as const
 export type AufenthaltTeil = typeof AUFENTHALT_TEILE[number]
@@ -42,7 +43,7 @@ function aufenthalte(reise: Trip) {
   return result
 }
 
-function abschnitte(item: TripItem): { ab: Ende; an: Ende; flugteil?: number; verbindung?: string }[] {
+function abschnitte(item: TripItem): { ab: Ende | null; an: Ende | null; flugteil?: number; verbindung?: string; hinweis?: string }[] {
   if (item.kind === 'transfer' && item.mobilityEvidence === 'user') return [{
     ab: { name: item.originName, placeId: item.originPlaceId, datum: item.startsOn },
     an: { name: item.destinationName, placeId: item.destinationPlaceId, datum: item.endsOn },
@@ -51,15 +52,17 @@ function abschnitte(item: TripItem): { ab: Ende; an: Ende; flugteil?: number; ve
   if (item.kind !== 'flight') return []
   // A leg's endpoints describe a visit; intermediate connections are not stays.
   // Never join an outbound leg to the return leg across the destination stay.
-  return item.routeItinerary?.legs.flatMap((leg, flugteil) => {
-    const first = leg.segments[0]; const last = leg.segments.at(-1)
-    if (!first || !last) return []
-    return [{
+  return item.routeItinerary?.legs.map((leg, flugteil) => {
+    const segmente = segmenteInBewiesenerReihenfolge(leg.segments)
+    const first = segmente?.[0]; const last = segmente?.at(-1)
+    if (!first || !last) return { ab: null, an: null, flugteil,
+      hinweis: `Die Reihenfolge der Flüge in Flugteil ${flugteil + 1} ist nicht eindeutig. Die Zuordnung zum Aufenthalt bleibt offen.` }
+    return {
       ab: { name: first.origin.city, countryCode: first.origin.countryCode, placeId: null, datum: first.departureDate },
       an: { name: last.destination.city, countryCode: last.destination.countryCode, placeId: null, datum: last.arrivalDate },
       flugteil,
       verbindung: `Flugteil ${flugteil + 1}: ${first.origin.city ?? first.origin.airportCode ?? 'Start offen'} → ${last.destination.city ?? last.destination.airportCode ?? 'Ziel offen'}`,
-    }]
+    }
   }) ?? []
 }
 
@@ -93,6 +96,13 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
     let zugeordnet = false
     for (const weg of wege) {
       const ansicht = { item, flugteil: weg.flugteil, verbindung: weg.verbindung }
+      if (!weg.ab || !weg.an) {
+        if ((zuhause && inDiesemLauf) || (ortWiderspruch && (zuhause || amTag))) {
+          offen.push({ ...ansicht, zeit: { datum: null, uhrzeit: null }, hinweis: weg.hinweis })
+          zugeordnet = true
+        }
+        continue
+      }
       if (zuordnen(weg.ab) === lauf) { teile.weiterreisen.push({ ...ansicht, zeit: abschnittsZeit(item, false, weg.flugteil) }); zugeordnet = true }
       if (zuordnen(weg.an) === lauf) { teile.ankommen.push({ ...ansicht, zeit: abschnittsZeit(item, true, weg.flugteil) }); zugeordnet = true }
     }
@@ -131,10 +141,12 @@ export function unterkunftNaechte(item: TripItem): number | null {
  * Keep the actual local itinerary dates; do not replace them with device time. */
 export function abschnittsZeit(item: TripItem, ankunft: boolean, flugteil?: number): Ortszeit {
   if (item.kind === 'flight') {
-    const segmente = flugteil === undefined ? item.routeItinerary?.legs.flatMap(leg => leg.segments) : item.routeItinerary?.legs[flugteil]?.segments
+    const leg = flugteil === undefined ? (ankunft ? item.routeItinerary?.legs.at(-1) : item.routeItinerary?.legs[0]) : item.routeItinerary?.legs[flugteil]
+    const segmente = leg ? segmenteInBewiesenerReihenfolge(leg.segments) : null
     const segment = ankunft ? segmente?.at(-1) : segmente?.[0]
     if (segment) return ankunft ? { datum: segment.arrivalDate, uhrzeit: segment.arrivalTime }
       : { datum: segment.departureDate, uhrzeit: segment.departureTime }
+    if (leg) return { datum: null, uhrzeit: null }
   }
   return ankunft ? { datum: item.endsOn, uhrzeit: item.endsAt } : { datum: item.startsOn, uhrzeit: item.startsAt }
 }
