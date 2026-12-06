@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 06.12.2026 — Hauptplan 110, isolierter synthetischer Positivpfad
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `9ed697a0cbc2e8071a5ae68dadd7c44933b32531`, CI #5116, 12/12. A, C und D bleiben PASS. Der echte Sollpin `f7bbbb519140a02b070f0474efbd2e01a541c4ee241a510bf470f77e1a7fa5ad` bleibt in allen vier Prüfern. Die Prüferdateien, Dateipins und beide SQL-Installer sind bytegleich. Keine Session-Einstellung und kein Aufruferwert ersetzt den Sollpin.
+
+Der negative Vergleich des synthetischen Gesamtpakets gegen diesen echten Sollpin bleibt `candidate_identity_mismatch`, Exit 2, `synthetic=true`, `workOriginalProof=false`. Der positive Work-förmige Pfad liegt nur in temporären Testkopien, deren Sollwert `c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319` ist. Dort ist das unveränderte synthetische Paket `technical_candidate_not_authorized`, `legal=NOT_RUN`, `approvalPin=null`, `authorizedPinCount=0`. Der synthetische Runner dieser Kopie endet mit Exit 0, `synthetic=true` und `workOriginalProof=false`. Die 112 Mutationen des kleinen Pakets bleiben gegen den echten Prüfer. Die 1'982 Mutationen des grossen Pakets laufen zusätzlich gegen diesen gültigen synthetischen Ausgangsvertrag, mit gleicher Diagnose in JavaScript, Python und SQL. Keine privaten Originale wurden erneut gelesen.
+
+R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD. `legal=NOT_RUN`. `approvalPin=null`. Autorisierte Regelpins bleiben 0.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Danach das unabhängige Exact-Head-Review. Kein weiterer echter Work-Messlauf ohne separaten Auftrag.
+
 ## 06.12.2026 — Hauptplan 109, technischer Sollpin
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.

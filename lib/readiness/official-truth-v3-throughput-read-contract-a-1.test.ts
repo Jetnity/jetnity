@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdir
 import { createConnection, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import {
   AT_WHOLE_ORIGINALS, CARE_ID_BY_SLOT, CORE_SLOT_IDS, CUSTOMER_TOPICS, FR_F13512_ARCHIVE,
@@ -395,6 +396,80 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(workReport.approvalPin, null)
   assert.equal(workReport.authorizedPinCount, 0)
   assert.equal(workReport.checkerPinsMatch, true)
+  const isolatedDir = mkdtempSync(join(process.cwd(), '.isolated-synthetic-pin-'))
+  try {
+    const sourceDir = join(process.cwd(), 'scripts/db/official-truth-at-whole-originals-v3')
+    for (const name of ['binding-check.mjs', 'verify-binding-candidate.py', 'verify-binding-candidate.mjs', 'verify-binding-precheck.mjs']) {
+      let text = readFileSync(join(sourceDir, name), 'utf8')
+      if (name === 'binding-check.mjs' || name === 'verify-binding-candidate.py') {
+        assert.equal(text.includes(WORK_CANDIDATE_PACKAGE_SHA256), true, name)
+        text = text.replaceAll(WORK_CANDIDATE_PACKAGE_SHA256, SYNTHETIC_WORK_PACKAGE_SHA256)
+        assert.equal(text.includes(WORK_CANDIDATE_PACKAGE_SHA256), false, name)
+      }
+      writeFileSync(join(isolatedDir, name), text)
+    }
+    assert.ok(readFileSync(join(sourceDir, 'binding-check.mjs'), 'utf8').includes(WORK_CANDIDATE_PACKAGE_SHA256))
+    const isolatedPins = Object.fromEntries(['binding-check.mjs', 'verify-binding-candidate.mjs', 'verify-binding-candidate.py'].map(name => [name, sha256(readFileSync(join(isolatedDir, name)))]))
+    const isolatedPinText = `${JSON.stringify({ files: isolatedPins }, null, 2)}\n`
+    writeFileSync(join(isolatedDir, 'checker-file-pins.json'), isolatedPinText)
+    const isolatedManifest = join(isolatedDir, 'tl-manifest.json')
+    writeFileSync(isolatedManifest, JSON.stringify({ exactHead: headNow, pinFileSha256: sha256(isolatedPinText) }))
+    const isolatedPositive = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '--eval', `
+import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
+const mod = await import(pathToFileURL(process.argv[1]).href)
+const payload = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+const bodies = Object.fromEntries(Object.entries(payload.bodiesHex).map(([id, hex]) => [id, Buffer.from(hex, 'hex')]))
+const verdict = mod.checkBindingPackage({ mode: 'candidate', candidate: payload.candidate, bodies })
+process.stdout.write(JSON.stringify({ gap: verdict.gap, legal: verdict.legal, approvalPin: verdict.approvalPin, authorizedPinCount: verdict.authorizedPinCount }))
+`, join(isolatedDir, 'binding-check.mjs'), workFile], { encoding: 'utf8' }))
+    assert.equal(isolatedPositive.gap, 'technical_candidate_not_authorized')
+    assert.equal(isolatedPositive.legal, 'NOT_RUN')
+    assert.equal(isolatedPositive.approvalPin, null)
+    assert.equal(isolatedPositive.authorizedPinCount, 0)
+    const isolatedPython = execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('isolated_verifier', sys.argv[1]).load_module()
+payload = json.loads(sys.stdin.read())
+bodies = {key: bytes.fromhex(value) for key, value in payload['bodiesHex'].items()}
+if mod.WORK_CANDIDATE_PACKAGE_SHA256 != payload['syntheticPin']:
+    raise SystemExit('synthetic pin was not isolated')
+print(mod.candidate_gap(payload['candidate'], bodies))
+`, join(isolatedDir, 'verify-binding-candidate.py')], {
+      input: JSON.stringify({
+        candidate: workCandidate,
+        syntheticPin: SYNTHETIC_WORK_PACKAGE_SHA256,
+        bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])),
+      }),
+      encoding: 'utf8',
+    }).trim()
+    assert.equal(isolatedPython, 'technical_candidate_not_authorized')
+    const isolatedRun = spawnSync(process.execPath, [join(isolatedDir, 'verify-binding-precheck.mjs')], {
+      encoding: 'utf8',
+      cwd: '/tmp',
+      env: {
+        ...archiveEnv,
+        OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable',
+        OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile,
+        OFFICIAL_TRUTH_TL_MANIFEST: isolatedManifest,
+        OFFICIAL_TRUTH_CHECKER_PINS: join(isolatedDir, 'checker-file-pins.json'),
+      },
+    })
+    assert.equal(isolatedRun.status, 0, isolatedRun.stderr || isolatedRun.stdout)
+    const isolatedReport = JSON.parse(isolatedRun.stdout)
+    assert.equal(isolatedReport.synthetic, true)
+    assert.equal(isolatedReport.workOriginalProof, false)
+    assert.equal(isolatedReport.packageGap, 'technical_candidate_not_authorized')
+    assert.equal(isolatedReport.identityConfirmed, true)
+    assert.equal(isolatedReport.legal, 'NOT_RUN')
+    assert.equal(isolatedReport.approvalPin, null)
+    assert.equal(isolatedReport.authorizedPinCount, 0)
+    assert.equal(isolatedReport.expectedCandidatePin, SYNTHETIC_WORK_PACKAGE_SHA256)
+    assert.equal(isolatedReport.measuredCandidateSha256, SYNTHETIC_WORK_PACKAGE_SHA256)
+  } finally {
+    rmSync(isolatedDir, { recursive: true, force: true })
+  }
   const realMeasurement = classifyLocalProof({
     synthetic: false, proofMode: 'work', packageGap: 'candidate_identity_unbound', enginesEqual: true,
     integrityAfter: true, integrityBefore: true, originalsComplete: true, digestCount: 45, digestsMatch: true,
@@ -2089,6 +2164,76 @@ print(mod.candidate_gap(payload['candidate'], bodies))
     assert.equal(parityGaps.length, sqlExpected.length, parity.stdout.slice(0, 200))
     const mismatches = parityGaps.flatMap((gap, index) => gap === sqlExpected[index] ? [] : [`${sqlLabels[index] ?? index}: js=${sqlExpected[index]} sql=${gap}`]).slice(0, 12)
     assert.deepEqual(mismatches, [])
+    const originalFunction = ok(`SELECT pg_get_functiondef('official_v3_at_private.passage_rules_v3(text,text)'::regprocedure);`)
+    assert.ok(originalFunction.includes(WORK_CANDIDATE_PACKAGE_SHA256))
+    const isolatedSqlDir = mkdtempSync(join(process.cwd(), '.isolated-synthetic-pin-'))
+    try {
+      ok(originalFunction.replaceAll(WORK_CANDIDATE_PACKAGE_SHA256, SYNTHETIC_WORK_PACKAGE_SHA256))
+      const isolatedSource = join(process.cwd(), 'scripts/db/official-truth-at-whole-originals-v3')
+      for (const name of ['binding-check.mjs', 'verify-binding-candidate.py']) {
+        const text = readFileSync(join(isolatedSource, name), 'utf8').replaceAll(WORK_CANDIDATE_PACKAGE_SHA256, SYNTHETIC_WORK_PACKAGE_SHA256)
+        assert.equal(text.includes(WORK_CANDIDATE_PACKAGE_SHA256), false, name)
+        writeFileSync(join(isolatedSqlDir, name), text)
+      }
+      assert.ok(readFileSync(join(isolatedSource, 'install.sql'), 'utf8').includes(WORK_CANDIDATE_PACKAGE_SHA256))
+      const isolatedJs = await import(pathToFileURL(join(isolatedSqlDir, 'binding-check.mjs')).href)
+      const unmutated = syntheticWorkTemplate()
+      const unmutatedBodies = syntheticWorkBodies()
+      const unmutatedVerdict = isolatedJs.checkBindingPackage({ mode: 'candidate', candidate: unmutated, bodies: unmutatedBodies })
+      assert.equal(unmutatedVerdict.gap, 'technical_candidate_not_authorized')
+      assert.equal(unmutatedVerdict.legal, 'NOT_RUN')
+      assert.equal(unmutatedVerdict.approvalPin, null)
+      assert.equal(unmutatedVerdict.authorizedPinCount, 0)
+      const unmutatedPayload = JSON.stringify({ mode: 'candidate', candidate: unmutated, bodiesHex: Object.fromEntries(Object.entries(unmutatedBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+      const unmutatedSql = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${unmutatedPayload}$$, 'BINDING-CANDIDATE');`))
+      assert.equal(unmutatedSql.gap, 'technical_candidate_not_authorized')
+      assert.equal(unmutatedSql.legal, 'NOT_RUN')
+      assert.equal(unmutatedSql.approvalPin, null)
+      assert.equal(unmutatedSql.authorizedPinCount, 0)
+      const syntheticLines = [`SELECT (official_v3_at_private.passage_rules_v3($$${unmutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`]
+      const syntheticExpected = ['technical_candidate_not_authorized']
+      const syntheticPython: string[] = [JSON.stringify({ candidate: unmutated, bodiesHex: Object.fromEntries(Object.entries(unmutatedBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })]
+      const syntheticPaths = keyPaths(unmutated)
+      assert.equal(syntheticPaths.length, 991)
+      for (const path of syntheticPaths) {
+        let current: unknown = unmutated
+        for (const part of path) current = (current as Record<string | number, unknown>)[part]
+        for (const next of [valueMutation(current), typeMutation(current)]) {
+          const candidate = setPath(unmutated, path, next)
+          const gap = isolatedJs.checkBindingPackage({ mode: 'candidate', candidate, bodies: unmutatedBodies }).gap
+          assert.notEqual(gap, 'technical_candidate_not_authorized', path.join('.'))
+          const payload = JSON.stringify({ mode: 'candidate', candidate, bodiesHex: Object.fromEntries(Object.entries(unmutatedBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+          syntheticLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${payload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+          syntheticExpected.push(gap)
+          syntheticPython.push(payload)
+        }
+      }
+      assert.equal(syntheticExpected.length, 1983)
+      const syntheticFile = join(clusterRoot, 'binding-synthetic-positive.sql')
+      writeFileSync(syntheticFile, syntheticLines.join('\n'))
+      const syntheticSql = spawnSync(join(pgBin, 'psql'), ['-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', syntheticFile], { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+      assert.equal(syntheticSql.status, 0, syntheticSql.stderr)
+      const syntheticGaps = syntheticSql.stdout.trim().split('\n')
+      assert.equal(syntheticGaps.length, syntheticExpected.length)
+      const syntheticMismatches = syntheticGaps.flatMap((gap, index) => gap === syntheticExpected[index] ? [] : [`${index}: js=${syntheticExpected[index]} sql=${gap}`]).slice(0, 8)
+      assert.deepEqual(syntheticMismatches, [])
+      const syntheticPythonGaps = execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('isolated_verifier', sys.argv[1]).load_module()
+if mod.WORK_CANDIDATE_PACKAGE_SHA256 != sys.argv[2]:
+    raise SystemExit('synthetic pin was not isolated')
+for line in sys.stdin:
+    payload = json.loads(line)
+    bodies = {key: bytes.fromhex(value) for key, value in payload['bodiesHex'].items()}
+    print(mod.candidate_gap(payload['candidate'], bodies))
+`, join(isolatedSqlDir, 'verify-binding-candidate.py'), SYNTHETIC_WORK_PACKAGE_SHA256], { input: syntheticPython.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim().split('\n')
+      assert.equal(syntheticPythonGaps.length, syntheticExpected.length)
+      syntheticPythonGaps.forEach((gap, index) => assert.equal(gap, syntheticExpected[index], String(index)))
+    } finally {
+      ok(originalFunction)
+      rmSync(isolatedSqlDir, { recursive: true, force: true })
+    }
     for (const evidenceId of ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']) sameDiagnosis(evidenceId, syntheticText[evidenceId])
     const multiline = '<script>\nsecret\n</script><nav>\ndrei Tage\n</nav><h2>Wohnsitzanmeldung</h2><p>geb&uuml;hrenfrei</p>'
     assert.equal(ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${multiline}$$);`), normalizeOfficialHtml(multiline))
