@@ -67,6 +67,59 @@ async function lesbar(page: Page, selector: string) {
   })
   assert.deepEqual(result.errors, []); assert.ok(result.overflow <= 1, `Overflow ${result.overflow}`)
 }
+
+for (const name of browserNamen) for (const theme of ['light', 'dark']) for (const width of [390, 1280]) {
+  test(`${name} ${theme} ${width}: geöffneter Planpunkteditor – beide Datumswerte mit 4.5:1 Kontrast`, { timeout: 60_000 }, async () => {
+    const { context, page, fremd, errors } = await oeffnen(name, width, theme, 100)
+    try {
+      const gespeichert = await page.evaluate(key => localStorage.getItem(key), speicher)
+      await page.locator('[data-aufenthalt-bearbeiten="ferry"]').click()
+      const form = page.locator('[data-planpunkt-editor]')
+      const knoepfe = form.locator('.reise-datum-trigger')
+      assert.equal(await knoepfe.count(), 2, 'Anfangs- und Enddatum müssen im geöffneten Editor vorhanden sein')
+      const messungen = []
+      for (const [index, datum] of ['09.12.2026', '10.12.2026'].entries()) {
+        const strong = knoepfe.nth(index).locator('strong')
+        assert.equal(await strong.isVisible(), true)
+        assert.equal((await strong.innerText()).trim(), datum)
+        const sichtbar = await strong.evaluate(el => ({ tag: el.tagName, color: getComputedStyle(el).color }))
+        // Measure the value itself, not the label or the button's inherited colour.
+        // The shared collector composites transparent ancestor backgrounds and rejects images/unknown backgrounds.
+        const paare = await page.evaluate(() => window.__whiteMintPaareSammeln?.('[data-planpunkt-editor]') ?? [])
+        const wert = paare.find(p => p.kind === 'text' && p.name === datum)
+        assert.ok(wert, `Sichtbarer strong-Datumswert fehlt: ${datum}`)
+        assert.equal(wert.unsupported, null); assert.ok(wert.background)
+        assert.equal(sichtbar.tag, 'STRONG')
+        assert.equal(sichtbar.color, `rgb(${wert.color.join(', ')})`)
+        messungen.push({ datum, color: wert.color, background: wert.background, contrast: kontrast(wert.color, wert.background) })
+      }
+      console.log(JSON.stringify({ test: 'planpunkt-datumswerte', browser: name, theme, width, messungen }))
+      if (process.env.AUFENTHALT_EVIDENCE_DIR) {
+        mkdirSync(process.env.AUFENTHALT_EVIDENCE_DIR, { recursive: true })
+        await form.screenshot({ path: join(process.env.AUFENTHALT_EVIDENCE_DIR, `editor-datum-${name}-${theme}-${width}.png`) })
+      }
+      assert.ok(messungen.every(m => m.contrast >= 4.5), JSON.stringify(messungen))
+      for (const [index, schliessen] of ['Escape', 'Knopf'].entries()) {
+        const knopf = knoepfe.nth(index)
+        await knopf.click(); await page.locator('dialog.reise-kalender[open]').waitFor()
+        if (schliessen === 'Escape') await page.keyboard.press('Escape')
+        else await page.getByRole('button', { name: 'Kalender schliessen', exact: true }).click()
+        await page.locator('dialog.reise-kalender').waitFor({ state: 'detached' })
+        assert.equal(await form.isVisible(), true)
+        assert.equal(await knopf.evaluate(el => el === document.activeElement), true)
+        // Pointer opening does not imply :focus-visible in Chromium. Keyboard focus visibility
+        // is checked separately with the same real keys as the native profile control.
+      }
+      assert.equal(await page.evaluate(key => localStorage.getItem(key), speicher), gespeichert)
+      assert.deepEqual(fremd, []); assert.deepEqual(errors, [])
+    } finally {
+      await page.evaluate(key => { localStorage.removeItem(key); localStorage.removeItem('test:font'); localStorage.removeItem('jetnity:workspace-theme:v1') }, speicher)
+      assert.equal(await page.evaluate(key => localStorage.getItem(key), speicher), null)
+      await context.close()
+    }
+  })
+}
+
 for (const name of browserNamen) {
   test(`${name}: vier Teile, Mobil/Desktop, Hell/Dunkel und 200 %; gleicher Eintrag nach manueller Bearbeitung`, { timeout: 180_000 }, async () => {
     for (const theme of ['light', 'dark']) for (const width of [320, 390, 1280]) for (const font of [100, 200]) {

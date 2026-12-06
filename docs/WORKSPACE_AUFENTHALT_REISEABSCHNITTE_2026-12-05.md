@@ -2,6 +2,16 @@
 
 Status: in Arbeit, nur Draft; unabhängiges TL-Review und danach eigene Work-Sichtabnahme offen. Release 2 HOLD.
 
+## Lokaler Datums-Kontrastfix (07.12.2026)
+
+PO-Korrektur auf Ausgang `158373665b56e4c536c577256cf26f38658f7b92`: Nur `[data-planpunkt-editor] .reise-datum-trigger strong` übernimmt `var(--wn-text)`. Keine Kalender-, Datums- oder Speicherlogik geändert. Die sichtbaren Anfangs-/Endwerte verwendeten in Dunkel die feste dunkle Ersatzfarbe und erreichten gegen den tatsächlichen Editorhintergrund nur **1,0505620858983105:1**.
+
+Der neue Browser-Regressionstest öffnet den echten Editor mit zwei ausgefüllten Datumswerten, bindet die Messung an beide `strong`-Elemente und verwendet die wirksamen, zusammengesetzten Hintergründe. Er prüft ungerundet mindestens 4,5:1, Kalender öffnen/schliessen, Rückkehr zum Kalenderknopf und unveränderte Gastdaten. Auf unveränderter Ausgangs-CSS: 4/4 dunkle Kombinationen FAIL, 4/4 helle PASS. Nach der Farbkorrektur: Chromium/WebKit × Hell/Dunkel × 390/1280, 8/8 PASS. TypeScript und gezielter Lint PASS. Der anschliessende Work-Nachweis bindet Bilder, Tastaturbefund und Messwerte an den vollständigen lokalen Fix-Commit.
+
+Frühere Flug-, Rückkehrfokus-, Speicher-/Reload- und 20-Paar-Belege bleiben an `158373665b56e4c536c577256cf26f38658f7b92` gebunden; der Farbfix wiederholt keine vollständige Sichtmatrix. Einfaches Mac-WebKit-Tab bleibt BLOCKED, ein ausdrücklich erlaubter Ersatzweg wird getrennt ausgewiesen. Gehostete Sichtabnahme BLOCKED, ihre 20 Paare NOT_RUN. Alle sechs Speicherfragen bleiben offen.
+
+Kein Push, solange das Ausbleiben eines automatischen Vercel-Deployments und Guthabenverbrauchs für diesen Branch nicht nachgewiesen ist. Keine Skip-Marker oder Konfigurationsumgehung. Pflicht-CI für den Fix bis dahin ausstehend. Draft, Release 2 HOLD; kein Ready, Merge oder Deploy.
+
 ## TL-Nachkorrektur zu Head 789b9aac (06.12.2026)
 
 Die vier CHANGES-REQUIRED-Befunde werden im selben Draft #1340 korrigiert. Der vollständige neue Head und seine Pflicht-CI werden im PR gebunden; die frühere CI #5112 ist kein Nachweis für den neuen Stand.
