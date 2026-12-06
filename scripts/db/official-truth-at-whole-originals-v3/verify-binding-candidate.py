@@ -91,7 +91,7 @@ def bodies_for(candidate):
 
 SYNTHETIC_CANDIDATE_SHA256 = '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a'
 SYNTHETIC_WORK_PACKAGE_SHA256 = 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319'
-WORK_CANDIDATE_PACKAGE_SHA256 = None
+WORK_CANDIDATE_PACKAGE_SHA256 = 'f7bbbb519140a02b070f0474efbd2e01a541c4ee241a510bf470f77e1a7fa5ad'
 
 
 def compare_candidate_pin(candidate, expected):
@@ -377,16 +377,9 @@ def candidate_gap(candidate, bodies):
         pin = PINS.get(original.get('evidenceId'))
         if pin and (len(data) != pin['bytes'] or hashlib.sha256(data).hexdigest() != pin['sha256']):
             return 'original_changed'
-    if candidate.get('proofMode') == 'synthetic':
-        gap = compare_candidate_pin(candidate, SYNTHETIC_CANDIDATE_SHA256)
-        return 'technical_candidate_not_authorized' if gap is None else gap
-    if WORK_CANDIDATE_PACKAGE_SHA256 is not None:
-        gap = compare_candidate_pin(candidate, WORK_CANDIDATE_PACKAGE_SHA256)
-        return 'technical_candidate_not_authorized' if gap is None else gap
-    gap = compare_candidate_pin(candidate, SYNTHETIC_WORK_PACKAGE_SHA256)
-    if gap is not None:
-        return 'candidate_identity_unbound'
-    return 'technical_candidate_not_authorized'
+    expected = SYNTHETIC_CANDIDATE_SHA256 if candidate.get('proofMode') == 'synthetic' else WORK_CANDIDATE_PACKAGE_SHA256
+    gap = compare_candidate_pin(candidate, expected)
+    return 'technical_candidate_not_authorized' if gap is None else gap
 
 
 def main():

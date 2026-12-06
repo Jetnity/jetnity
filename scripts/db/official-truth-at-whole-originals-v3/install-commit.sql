@@ -1826,8 +1826,7 @@ BEGIN
           section_keys text[] := ARRAY[]::text[];
           assignment_keys text[] := ARRAY[]::text[];
           projection text;
-          work_pin text := NULL;
-          probe_pin text := NULL;
+          work_pin text := 'f7bbbb519140a02b070f0474efbd2e01a541c4ee241a510bf470f77e1a7fa5ad';
           duplicate_keys boolean := false;
           scan_at integer := 1;
           scan_mark text;
@@ -2346,28 +2345,14 @@ BEGIN
                 || ',"proofMode":' || to_json(candidate->>'proofMode')::text
                 || ',"reviewStatus":' || to_json(candidate->>'reviewStatus')::text
                 || ',"rules":[' || coalesce((SELECT string_agg('{"completeness":' || to_json(item->>'completeness')::text || ',"conditions":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'conditions') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"deadlines":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'deadlines') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"decisionRef":' || CASE WHEN jsonb_typeof(item->'decisionRef') = 'null' THEN 'null' ELSE to_json(item->>'decisionRef')::text END || ',"evidenceId":' || to_json(item->>'evidenceId')::text || ',"exceptions":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'exceptions') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"modality":' || to_json(item->>'modality')::text || ',"requiredContexts":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'requiredContexts') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"requiredParts":[' || coalesce((SELECT string_agg(to_json(value)::text, ',' ORDER BY value_ord) FROM jsonb_array_elements_text(item->'requiredParts') WITH ORDINALITY AS values_listed(value, value_ord)), '') || '],"reviewStatus":' || to_json(item->>'reviewStatus')::text || ',"ruleId":' || to_json(item->>'ruleId')::text || ',"scope":' || to_json(item->>'scope')::text || ',"sectionId":' || to_json(item->>'sectionId')::text || '}', ',' ORDER BY ord) FROM jsonb_array_elements(rules) WITH ORDINALITY AS listed(item, ord)), '') || ']}';
-              work_pin := NULL;
-              probe_pin := CASE current_setting('official_truth.v3_synthetic_test', true)
-                WHEN 'disposable-pg17-not-a-work-original:synthetic-work' THEN 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319'
-                WHEN 'disposable-pg17-not-a-work-original:synthetic-small' THEN '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a'
-                ELSE NULL
-              END;
               IF (candidate->>'proofMode') = 'synthetic' AND encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM '5b96806705564ea51c7275bf36f0dd000b8a67233a8634af6f0399f871db5b0a' THEN
                 reason := 'candidate_identity_mismatch';
               ELSIF (candidate->>'proofMode') = 'synthetic' THEN
                 reason := 'technical_candidate_not_authorized';
-              ELSIF work_pin IS NOT NULL AND encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM work_pin THEN
+              ELSIF encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM work_pin THEN
                 reason := 'candidate_identity_mismatch';
-              ELSIF work_pin IS NOT NULL THEN
-                reason := 'technical_candidate_not_authorized';
-              ELSIF probe_pin IS NOT NULL AND encode(sha256(convert_to(projection, 'UTF8')), 'hex') IS DISTINCT FROM probe_pin THEN
-                reason := 'candidate_identity_mismatch';
-              ELSIF probe_pin IS NOT NULL THEN
-                reason := 'technical_candidate_not_authorized';
-              ELSIF encode(sha256(convert_to(projection, 'UTF8')), 'hex') = 'c217f1b577d8055e1defd1ecc92173f7e63bc95d0056072fb2682f394e432319' THEN
-                reason := 'technical_candidate_not_authorized';
               ELSE
-                reason := 'candidate_identity_unbound';
+                reason := 'technical_candidate_not_authorized';
               END IF;
             END IF;
           ELSIF reason IS NULL THEN

@@ -370,7 +370,9 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(workCandidate.parts.length, 45)
   assert.equal(workCandidate.rules.length, 16)
   assert.equal(workCandidate.assignments.length, 109)
-  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: workCandidate, bodies: workBodies }).gap, 'technical_candidate_not_authorized')
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: workCandidate, bodies: workBodies }).gap, 'candidate_identity_mismatch')
+  assert.equal(WORK_CANDIDATE_PACKAGE_SHA256, 'f7bbbb519140a02b070f0474efbd2e01a541c4ee241a510bf470f77e1a7fa5ad')
+  assert.notEqual(SYNTHETIC_WORK_PACKAGE_SHA256, WORK_CANDIDATE_PACKAGE_SHA256)
   assert.equal(canonicalJson(template).includes('"archiveRetrievedAt"'), true)
   const workFile = join(bindingDir, 'work.json')
   writeFileSync(workFile, JSON.stringify({ mode: 'candidate', candidate: workCandidate, bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) }))
@@ -379,18 +381,20 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     cwd: '/tmp',
     env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_DIR: bindingDir },
   })
-  assert.equal(workRun.status, 0, workRun.stderr || workRun.stdout)
+  assert.equal(workRun.status, 2, workRun.stderr || workRun.stdout)
   const workReport = JSON.parse(workRun.stdout)
   assert.equal(workReport.synthetic, true)
   assert.equal(workReport.workOriginalProof, false)
-  assert.equal(workReport.technicalMeasurement, true)
-  assert.equal(workReport.expectedCandidatePin, null)
+  assert.equal(workReport.technicalMeasurement, false)
+  assert.equal(workReport.identityConfirmed, false)
+  assert.equal(workReport.expectedCandidatePin, WORK_CANDIDATE_PACKAGE_SHA256)
   assert.equal(workReport.measuredCandidateSha256, SYNTHETIC_WORK_PACKAGE_SHA256)
-  assert.equal(workReport.packageGap, 'technical_candidate_not_authorized')
+  assert.notEqual(workReport.measuredCandidateSha256, workReport.expectedCandidatePin)
+  assert.equal(workReport.packageGap, 'candidate_identity_mismatch')
   assert.equal(workReport.legal, 'NOT_RUN')
   assert.equal(workReport.approvalPin, null)
+  assert.equal(workReport.authorizedPinCount, 0)
   assert.equal(workReport.checkerPinsMatch, true)
-  assert.equal(WORK_CANDIDATE_PACKAGE_SHA256, null)
   const realMeasurement = classifyLocalProof({
     synthetic: false, proofMode: 'work', packageGap: 'candidate_identity_unbound', enginesEqual: true,
     integrityAfter: true, integrityBefore: true, originalsComplete: true, digestCount: 45, digestsMatch: true,
@@ -468,9 +472,12 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.equal(noManifest.status, 2, noManifest.stderr || noManifest.stdout)
   assert.equal(JSON.parse(noManifest.stdout).gap, 'tl_manifest_unbound')
   assert.equal(compareCandidatePin(workCandidate, SYNTHETIC_WORK_PACKAGE_SHA256), null)
+  assert.equal(compareCandidatePin(workCandidate, WORK_CANDIDATE_PACKAGE_SHA256), 'candidate_identity_mismatch')
   assert.equal(compareCandidatePin({ ...workCandidate, reviewStatus: 'PASS' }, SYNTHETIC_WORK_PACKAGE_SHA256), 'candidate_identity_mismatch')
   assert.equal(compareCandidatePin(workCandidate, null), 'candidate_identity_unbound')
   assert.equal(compareCandidatePin(workCandidate, SYNTHETIC_CANDIDATE_SHA256), 'candidate_identity_mismatch')
+  const suppliedPin = { ...workCandidate, expectedSha256: WORK_CANDIDATE_PACKAGE_SHA256 }
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: suppliedPin, bodies: workBodies }).gap, 'contract_field_mismatch')
   const keyPaths = (value: unknown, path: Array<string | number> = [], out: Array<Array<string | number>> = []) => {
     if (Array.isArray(value)) {
       value.forEach((item, index) => keyPaths(item, path.concat(index), out))
@@ -2038,7 +2045,7 @@ print(mod.candidate_gap(payload['candidate'], bodies))
     const mutatedPayload = JSON.stringify({ mode: 'candidate', candidate: mutatedProbe, bodiesHex: probeBodies })
     sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original:synthetic-work', false);`)
     sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${probePayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
-    sqlExpected.push('technical_candidate_not_authorized')
+    sqlExpected.push('candidate_identity_mismatch')
     sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${mutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
     sqlExpected.push('candidate_identity_mismatch')
     sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original:synthetic-small', false);`)
@@ -2046,7 +2053,7 @@ print(mod.candidate_gap(payload['candidate'], bodies))
     sqlExpected.push('candidate_identity_mismatch')
     sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original', false);`)
     sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${mutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
-    sqlExpected.push('candidate_identity_unbound')
+    sqlExpected.push('candidate_identity_mismatch')
     const catalogPin = ORIGINAL_IDENTITY_PINS['K5-01']
     const catalogBase = syntheticCandidateTemplate()
     Object.assign(catalogBase.originals[0], {

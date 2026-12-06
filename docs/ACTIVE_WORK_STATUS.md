@@ -1,5 +1,21 @@
 # Jetnity – Active Work Status
 
+## 06.12.2026 — Hauptplan 109, technischer Sollpin
+
+Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.
+
+Ausgang war Exact-Head `976cf107a9043e532a726f278d2e70d0379913b6`, CI #5113, 12/12. A–D waren PASS. Der Product Owner hat die technische Sollpin-Einbindung freigegeben. `WORK_CANDIDATE_PACKAGE_SHA256` ist `f7bbbb519140a02b070f0474efbd2e01a541c4ee241a510bf470f77e1a7fa5ad` in JavaScript, Python und beiden SQL-Installern. Das ist die kanonische Identität des Kandidatenobjekts, nicht der SHA-256 der Work-Datei `48c1d0d55fa7e6e4cb3e81e8969ef921c9c60e44b39aa3adb09025132782be55`. Eine abweichende Identität ist `candidate_identity_mismatch`. Eine Übereinstimmung bleibt `technical_candidate_not_authorized`, `legal=NOT_RUN`, `approvalPin=null`, `authorizedPinCount=0`. Eine Session-Einstellung ersetzt den Sollpin nicht. Der synthetische Gesamtpaket-Hash bleibt ein eigener Wert und ist kein Treffer gegen den Sollpin. Keine privaten Originale wurden erneut gelesen.
+
+R13 bleibt `wien-local` / `PARTIAL_HOLD`. R14 bleibt Empfehlung im Bereich `header-einreise-sktv4d` / `PARTIAL_HOLD`. K4 HOLD.
+
+Isoliertes PostgreSQL 17.12, `lib/readiness/official-truth-v3-throughput-read-contract-a-1.test.ts`: 3/3. Die 2'094 Mutationsfälle je Prüfer bleiben.
+
+`binding-check.mjs` 39'132 Bytes, SHA-256 `2fe6a5da117c164d8e50076a3eb12d0e45b8f55492d506918436397817ed8563`. `verify-binding-candidate.mjs` bleibt 10'372 Bytes, SHA-256 `b421913668948b4bed0f6a2deb0c970b28cdf2629157f1c5b865eefebc6dea19`. `verify-binding-candidate.py` 21'865 Bytes, SHA-256 `91c1bf739732e8fef1a692f7e03e97ad358cdea027e7f60f9541be492c1aaa17`. `install.sql` 192'139 Bytes, SHA-256 `f69a8c87db028f36fca2cc0f324140bd8311439747ff9f2ab704c5a0c9a4e021`, endet mit `ROLLBACK`. `install-commit.sql` 192'176 Bytes, SHA-256 `93039acc62ba53ca1740229fd05d77c3169daad6dbc5d2d55c230b692d44efd7`, endet mit `COMMIT` und ist nicht ausgeführt. `checker-file-pins.json` 320 Bytes, SHA-256 `4823f02698accfd9ffe3a3df7db14ad1ae213eddaec7434848dde5718db001a7`.
+
+Der freigegebene Head dieses Commits steht nicht im Commit. Das TL-Manifest setzt der Technical Lead danach.
+
+**Nächster Schritt:** Pflicht-CI auf dem neuen Exact-Head. Hauptplan 110 übernimmt das unabhängige Exact-Head-Review. Kein weiterer echter Work-Messlauf ohne separaten Auftrag.
+
 ## 05.12.2026 — Hauptplan 109, Prüferintegrität vor dem Import
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.

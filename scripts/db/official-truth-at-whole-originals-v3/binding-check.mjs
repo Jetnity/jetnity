@@ -61,7 +61,7 @@ const CATALOG_IDS = Object.freeze(Object.keys(ORIGINAL_IDENTITY_PINS))
 const CONTEXTS = Object.freeze(['scope', 'duty', 'recommendation', 'deadline', 'condition', 'exception'])
 export const CANDIDATE_MANIFEST_STATUS = 'CANDIDATE_ONLY'
 // Set only after a Technical Lead reconciliation. Never copy a hash of the presented package.
-export const WORK_CANDIDATE_PACKAGE_SHA256 = null
+export const WORK_CANDIDATE_PACKAGE_SHA256 = 'f7bbbb519140a02b070f0474efbd2e01a541c4ee241a510bf470f77e1a7fa5ad'
 export const REQUIRED_CHECKER_FILES = Object.freeze(['binding-check.mjs', 'verify-binding-candidate.mjs', 'verify-binding-candidate.py'])
 
 export function compareCandidatePin(candidate, expectedPin) {
@@ -610,16 +610,9 @@ function checkCandidate(candidate, bodies) {
     }
     measured.push({ partId: part.partId, startOffset: part.startOffset, endOffset: part.endOffset, bytes: part.bytes, sha256: digest })
   }
-  if (candidate.proofMode === 'synthetic') {
-    const gap = compareCandidatePin(candidate, SYNTHETIC_CANDIDATE_SHA256)
-    if (gap) return hold(gap)
-  } else if (WORK_CANDIDATE_PACKAGE_SHA256 != null) {
-    const gap = compareCandidatePin(candidate, WORK_CANDIDATE_PACKAGE_SHA256)
-    if (gap) return hold(gap)
-  } else {
-    const syntheticWorkGap = compareCandidatePin(candidate, SYNTHETIC_WORK_PACKAGE_SHA256)
-    if (syntheticWorkGap) return hold('candidate_identity_unbound')
-  }
+  const expectedPin = candidate.proofMode === 'synthetic' ? SYNTHETIC_CANDIDATE_SHA256 : WORK_CANDIDATE_PACKAGE_SHA256
+  const identityGap = compareCandidatePin(candidate, expectedPin)
+  if (identityGap) return hold(identityGap)
   return envelope('technical_candidate_not_authorized', 'candidate', measured)
 }
 
