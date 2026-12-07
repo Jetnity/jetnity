@@ -118,9 +118,9 @@ SELECT encode(pg_catalog.sha256(convert_to(concat_ws(E'\n',
         'refuse_original_mutation_v3', 'manifest_seal_value_v3', 'manifest_accepted_v3', 'refuse_unpinned_body_v3',
         'refuse_direct_seal_v3', 'seal_batch_v3', 'refuse_unscoped_revocation_v3', 'intake_batch_v3',
         'revoke_sealed_evidence_v3', 'assert_sealed_batch_v3', 'normalize_official_html_v3', 'token_in_v3',
-        'split_sentences_v3', 'paragraph_chunks_v3', 'sentence_with_v3', 'heading_sections_v3', 'proposition_v3',
+        'split_sentences_v3', 'bounded_mark_class_v3', 'paragraph_raw_count_v3', 'paragraph_chunks_v3', 'section_status_v3', 'section_passages_v3', 'sentence_with_v3', 'heading_sections_v3', 'proposition_v3',
         'matching_sentences_v3', 'sentence_negated_v3', 'point_slice_v3', 'span_of_v3', 'diag_rule_v3',
-        'predecessor_protection_digest_v3', 'passage_rules_v3', 'aggregate_passage_gaps_v3', 'k5_k6_from_store_v3'
+        'predecessor_protection_digest_v3', 'structural_rule_v3', 'structural_rules_v3', 'structural_verdict_v3', 'passage_rules_v3', 'aggregate_passage_gaps_v3', 'k5_k6_from_store_v3'
       )
       UNION ALL
       SELECT 'trigger:' || t.tgname || ':' || c.relname

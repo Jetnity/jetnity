@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import {
   AT_WHOLE_ORIGINALS, CARE_ID_BY_SLOT, CORE_SLOT_IDS, CUSTOMER_TOPICS, FR_F13512_ARCHIVE,
@@ -15,8 +16,171 @@ import {
 import {
   VISITOR_UNAVAILABLE_ANSWER, parseResearchReading, readThroughputVisitorContract, visitorContractStaysOff,
 } from '@/lib/readiness/official-truth-v3-throughput-read-contract-a-1/reader'
-import { canonicalRuleText, evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
+import { authorizedPassageContract, canonicalRuleText, checkPassageBinding, evaluateEvidence, formatPassageDiagnostic, normalizeOfficialHtml, PASSAGE_BINDING_CONTRACT, SECTION_STRUCTURE_METADATA_REQUIRED } from '../../scripts/db/official-truth-at-whole-originals-v3/passage-contract.mjs'
+import { deriveDevPins } from '../../scripts/db/official-truth-at-whole-originals-v3/dev-pin-derivation.mjs'
 import { DEV_SERVER_IDENTITY, EXPECTED_TARGET_ID, bindIsolatedTestSocket, hostedTargetAllowed, runBoundIntake, targetAllowed } from '../../scripts/db/official-truth-at-whole-originals-v3/intake-client.mjs'
+import { ANNEX_VII_PARTS, CRLF_SHIFT_BYTES, ORIGINAL_IDENTITY_PINS, REQUIRED_CHECKER_FILES, SYNTHETIC_CANDIDATE_SHA256, WORK_CANDIDATE_PACKAGE_SHA256, assessCheckerGate, canonicalJson, checkBindingPackage, classifyLocalProof, compareCandidatePin, syntheticCandidateTemplate, syntheticWorkBodies, syntheticWorkTemplate, SYNTHETIC_WORK_PACKAGE_SHA256 } from '../../scripts/db/official-truth-at-whole-originals-v3/binding-check.mjs'
+
+type BindingPackage = {
+  contractVersion: string
+  packageKind: string
+  decisionRef: string | null
+  approvalPin: string | null
+  reviewStatus: string
+  proofMode: 'synthetic' | 'work'
+  inventory: string | null
+  originals: Array<{ evidenceId: string, sourceUrl: string, legalState: string, editorialEdition: string, archiveRetrievedAt: string, sqlRetrievedAt: string, bytes: number, sha256: string }>
+  parts: Array<{ partId: string, evidenceId: string, sectionId: string, paragraph: string | null, point: string, startOffset: number, endOffset: number, bytes: number, sha256: string }>
+  rules: Array<{ ruleId: string, evidenceId: string, sectionId: string, scope: string, modality: string, completeness: string, reviewStatus: string, decisionRef: string | null, requiredParts: string[], requiredContexts: string[], deadlines: string[], conditions: string[], exceptions: string[] }>
+  assignments: Array<{ ruleId: string, partId: string, contextId: string }>
+}
+
+const bindingCandidateWire = () => {
+  const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+  const body = Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.')
+  const fresh = (): BindingPackage => ({
+    contractVersion: 'passage-binding-v1',
+    packageKind: 'candidate',
+    decisionRef: null,
+    approvalPin: null,
+    reviewStatus: 'CANDIDATE_NOT_AUTHORIZED',
+    proofMode: 'synthetic',
+    inventory: null,
+    originals: [{
+      evidenceId: 'SYN-1', sourceUrl: 'https://example.invalid/s', legalState: 'NOT_RUN', editorialEdition: 'synthetic',
+      archiveRetrievedAt: '2026-12-03T00:00:00.500Z', sqlRetrievedAt: '2026-12-03T00:00:00Z', bytes: body.length, sha256: sha(body),
+    }],
+    parts: [
+      { partId: 'A', evidenceId: 'SYN-1', sectionId: 's', paragraph: null, point: '1', startOffset: 5, endOffset: 14, bytes: 9, sha256: sha(body.subarray(5, 14)) },
+      { partId: 'B', evidenceId: 'SYN-1', sectionId: 's', paragraph: null, point: '2', startOffset: 19, endOffset: 28, bytes: 9, sha256: sha(body.subarray(19, 28)) },
+    ],
+    rules: [{
+      ruleId: 'R1', evidenceId: 'SYN-1', sectionId: 's', scope: 'synthetic-local', modality: 'recommendation',
+      completeness: 'COMPLETE', reviewStatus: 'CANDIDATE_NOT_AUTHORIZED', decisionRef: null,
+      requiredParts: ['A', 'B'], requiredContexts: ['scope'], deadlines: [], conditions: [], exceptions: [],
+    }],
+    assignments: [
+      { ruleId: 'R1', partId: 'A', contextId: 'scope' },
+      { ruleId: 'R1', partId: 'B', contextId: 'scope' },
+    ],
+  })
+  const wire = (candidate: object, bodiesHex: Record<string, string> = { 'SYN-1': body.toString('hex') }, bodyPattern?: object) => JSON.stringify({
+    mode: 'candidate', candidate, bodiesHex, ...(bodyPattern ? { bodyPattern } : {}),
+  })
+  const changed = Buffer.from(body)
+  changed[0] = 0x42
+  const digest = fresh()
+  digest.parts[0].sha256 = 'ab'.repeat(32)
+  const swapped = fresh()
+  const firstSha = swapped.parts[0].sha256
+  swapped.parts[0].sha256 = swapped.parts[1].sha256
+  swapped.parts[1].sha256 = firstSha
+  const stale = fresh()
+  stale.contractVersion = 'passage-binding-v0'
+  const forged = fresh()
+  forged.decisionRef = 'TL-FORGED'
+  const r14 = fresh()
+  r14.rules[0].ruleId = 'R14'
+  r14.rules[0].modality = 'duty'
+  r14.rules[0].reviewStatus = 'PARTIAL_HOLD'
+  r14.rules[0].completeness = 'HOLD'
+  r14.rules[0].requiredParts = ['A']
+  r14.assignments = [{ ruleId: 'R14', partId: 'A', contextId: 'scope' }]
+  const r13 = fresh()
+  r13.rules[0].ruleId = 'R13'
+  r13.rules[0].scope = 'at-national'
+  r13.rules[0].reviewStatus = 'PARTIAL_HOLD'
+  r13.rules[0].completeness = 'HOLD'
+  r13.rules[0].requiredParts = ['A']
+  r13.assignments = [{ ruleId: 'R13', partId: 'A', contextId: 'scope' }]
+  const partial = fresh()
+  partial.rules[0].ruleId = 'R13'
+  partial.rules[0].scope = 'wien-local'
+  partial.rules[0].reviewStatus = 'PARTIAL_HOLD'
+  partial.rules[0].completeness = 'HOLD'
+  partial.rules[0].requiredParts = ['A']
+  partial.assignments = [{ ruleId: 'R13', partId: 'A', contextId: 'scope' }]
+  const missing = fresh()
+  missing.assignments = [missing.assignments[0]]
+  const clock = fresh()
+  clock.originals[0].archiveRetrievedAt = '2026-12-03T00:00:00Z'
+  const shifted = fresh()
+  shifted.originals[0].evidenceId = 'SYN-ANNEX'
+  shifted.parts = [{
+    partId: 'P40', evidenceId: 'SYN-ANNEX', sectionId: 'Annex VII', paragraph: null, point: '6.1',
+    startOffset: ANNEX_VII_PARTS.P40.startOffset - CRLF_SHIFT_BYTES,
+    endOffset: ANNEX_VII_PARTS.P40.endOffset - CRLF_SHIFT_BYTES,
+    bytes: ANNEX_VII_PARTS.P40.endOffset - ANNEX_VII_PARTS.P40.startOffset,
+    sha256: sha(body.subarray(0, 9)),
+  }]
+  shifted.rules[0].requiredParts = ['P40']
+  shifted.assignments = [{ ruleId: 'R1', partId: 'P40', contextId: 'scope' }]
+  const crlf = Buffer.from('AAAA\r\nBBBB')
+  const stripped = Buffer.from(Array.from(crlf).filter(byte => byte !== 0x0d))
+  const crlfCandidate = fresh()
+  crlfCandidate.originals[0].bytes = crlf.length
+  crlfCandidate.originals[0].sha256 = sha(crlf)
+  crlfCandidate.parts = [{ ...crlfCandidate.parts[0], startOffset: 5, endOffset: 9, bytes: 4, sha256: sha(stripped.subarray(5, 9)) }]
+  crlfCandidate.rules[0].requiredParts = ['A']
+  crlfCandidate.assignments = [{ ruleId: 'R1', partId: 'A', contextId: 'scope' }]
+  const source = fresh()
+  source.originals = [{
+    evidenceId: 'K5-01', sourceUrl: 'https://example.invalid/other', legalState: 'NOT_RUN', editorialEdition: '2026-11-28',
+    archiveRetrievedAt: '2026-11-28T22:51:46.250Z', sqlRetrievedAt: '2026-11-28T22:51:46Z',
+    bytes: 282028, sha256: 'fb4f491945ff4ea3d0bc8665a853f4edc6857b48133b20e0958d2ba0b82ec855',
+  }]
+  source.parts.forEach(part => { part.evidenceId = 'K5-01' })
+  const inventory = fresh()
+  inventory.inventory = 'k5-k6-five-originals'
+  const fillLength = ANNEX_VII_PARTS.P42.endOffset
+  const fill = Buffer.alloc(fillLength, 0x78)
+  const annexParts = (['P40', 'P41', 'P42'] as const).map(partId => {
+    const span = ANNEX_VII_PARTS[partId]
+    return {
+      partId, evidenceId: 'SYN-ANNEX', sectionId: 'Annex VII', paragraph: null, point: partId,
+      startOffset: span.startOffset, endOffset: span.endOffset, bytes: span.endOffset - span.startOffset,
+      sha256: sha(fill.subarray(span.startOffset, span.endOffset)),
+    }
+  })
+  const annex = fresh()
+  annex.originals = [{
+    evidenceId: 'SYN-ANNEX', sourceUrl: 'https://example.invalid/annex', legalState: 'NOT_RUN', editorialEdition: 'synthetic',
+    archiveRetrievedAt: '2026-12-03T00:00:00.100Z', sqlRetrievedAt: '2026-12-03T00:00:00Z',
+    bytes: fill.length, sha256: sha(fill),
+  }]
+  annex.parts = annexParts
+  annex.rules[0].requiredParts = ['P40', 'P41', 'P42']
+  annex.assignments = annexParts.map(part => ({ ruleId: 'R1', partId: part.partId, contextId: 'scope' }))
+  const syntheticHtml = '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT.</p><p id="part-b">PART-B-TEXT.</p></section>'
+  return [
+    ['BINDING-CANDIDATE', wire(fresh())],
+    ['BINDING-CANDIDATE', wire(fresh(), { 'SYN-1': changed.toString('hex') })],
+    ['BINDING-CANDIDATE', wire(digest)],
+    ['BINDING-CANDIDATE', wire(swapped)],
+    ['BINDING-CANDIDATE', wire(crlfCandidate, { 'SYN-1': crlf.toString('hex') })],
+    ['BINDING-CANDIDATE', wire(stale)],
+    ['BINDING-CANDIDATE', wire(forged)],
+    ['BINDING-CANDIDATE', wire(r14)],
+    ['BINDING-CANDIDATE', wire(r13)],
+    ['BINDING-CANDIDATE', wire(partial)],
+    ['BINDING-CANDIDATE', wire(missing)],
+    ['BINDING-CANDIDATE', wire(clock)],
+    ['BINDING-CANDIDATE', wire(shifted, { 'SYN-ANNEX': body.toString('hex') })],
+    ['BINDING-CANDIDATE', wire(source, {})],
+    ['BINDING-CANDIDATE', wire(inventory)],
+    ['BINDING-CANDIDATE', wire(annex, {}, { 'SYN-ANNEX': { octet: 0x78, length: fillLength } })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), originals: [], parts: [], rules: [], assignments: [] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), parts: [{ ...fresh().parts[0], startOffset: -1, bytes: 15 }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), parts: [{ ...fresh().parts[0], endOffset: fresh().parts[0].startOffset, bytes: 0, sha256: sha(Buffer.alloc(0)) }, fresh().parts[1]] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], requiredParts: ['A'] }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], requiredParts: ['A', 'A'] }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], scope: 'at-national' }] })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], ruleId: 'k6_01_minor_consent_passage', scope: 'sämtliche-passherkünfte', modality: 'recommendation', completeness: 'HOLD', reviewStatus: 'PARTIAL_HOLD' }], assignments: fresh().assignments.map(item => ({ ...item, ruleId: 'k6_01_minor_consent_passage' })) })],
+    ['BINDING-CANDIDATE', wire({ ...fresh(), rules: [{ ...fresh().rules[0], ruleId: 'R14', scope: 'header-einreise-sktv4d', modality: 'recommendation', completeness: 'HOLD', reviewStatus: 'PARTIAL_HOLD' }], assignments: fresh().assignments.map(item => ({ ...item, ruleId: 'R14' })) })],
+    ['BINDING-CANDIDATE', JSON.stringify({ mode: 'authorized', evidenceId: 'K5-01', candidate: null, bodiesHex: {} })],
+    ['BINDING-CANDIDATE', JSON.stringify({ mode: 'authorized', evidenceId: 'SYNTHETIC-BINDING-1', candidate: null, bodiesHex: { 'SYNTHETIC-BINDING-1': Buffer.from(syntheticHtml).toString('hex') } })],
+  ] as const
+}
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
 const selectorPredecessor = {
@@ -115,56 +279,487 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
     assert.equal(unmounted.status, 0, unmounted.stderr)
     assert.match(unmounted.stdout, /NOT_RUN private_archive_not_mounted/)
   }
+  const unmountedBinding = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: archiveEnv,
+  })
+  assert.equal(unmountedBinding.status, 3, unmountedBinding.stderr)
+  assert.match(unmountedBinding.stdout, /NOT_RUN binding_candidate_not_mounted/)
+  assert.equal(unmountedBinding.stdout.includes('technical_candidate_not_authorized'), false)
+  const bindingDir = mkdtempSync(join(tmpdir(), 'binding-candidate-'))
+  const bindingFile = join(bindingDir, 'candidate.json')
+  writeFileSync(bindingFile, bindingCandidateWire()[0][1])
+  const pinBytes = readFileSync('scripts/db/official-truth-at-whole-originals-v3/checker-file-pins.json')
+  const headNow = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  const manifestFile = join(bindingDir, 'tl-manifest.json')
+  writeFileSync(manifestFile, JSON.stringify({ exactHead: headNow, pinFileSha256: sha256(pinBytes) }))
+  const withManifest = { ...archiveEnv, OFFICIAL_TRUTH_TL_MANIFEST: manifestFile, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable' }
+  const syntheticBinding = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: bindingFile },
+  })
+  assert.notEqual(syntheticBinding.status, 0)
+  assert.equal(syntheticBinding.status, 2, syntheticBinding.stderr)
+  const bindingReport = JSON.parse(syntheticBinding.stdout)
+  assert.equal(bindingReport.legal, 'NOT_RUN')
+  assert.equal(bindingReport.approvalPin, null)
+  assert.equal(bindingReport.authorizedPinCount, 0)
+  assert.equal(bindingReport.packageGap, 'technical_candidate_not_authorized')
+  assert.equal(bindingReport.engines.equal, true)
+  assert.equal(bindingReport.exactHead, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim())
+  assert.equal(bindingReport.parts.length, 2)
+  assert.equal(bindingReport.parts.every((part: { digestMatch: boolean }) => part.digestMatch), true)
+  assert.equal(syntheticBinding.stdout.includes(bindingDir), false)
+  assert.equal(bindingReport.workProof, false)
+  assert.equal(bindingReport.synthetic, true)
+  assert.equal(bindingReport.workOriginalProof, false)
+  const faulty = JSON.parse(bindingCandidateWire()[0][1]) as { candidate: { parts: Array<{ startOffset: number, endOffset: number, bytes: number }> } }
+  faulty.candidate.parts[0].startOffset = -1
+  faulty.candidate.parts[0].bytes = faulty.candidate.parts[0].endOffset + 1
+  const faultyFile = join(bindingDir, 'faulty.json')
+  writeFileSync(faultyFile, JSON.stringify(faulty))
+  const faultyRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: faultyFile },
+  })
+  assert.equal(faultyRun.status, 2, faultyRun.stderr)
+  const faultyReport = JSON.parse(faultyRun.stdout)
+  assert.equal(faultyReport.packageGap, 'passage_range_mismatch')
+  assert.equal(faultyReport.engines.equal, true)
+  assert.equal(faultyReport.workProof, false)
+  const tenFields = [
+    ['originals', 0, 'evidenceId', 'SYN-OTHER'],
+    ['rules', 0, 'sectionId', 'other-section'],
+    ['parts', 0, 'paragraph', 'Absatz 9'],
+    ['originals', 0, 'legalState', 'NOT_RUN'],
+    ['originals', 0, 'archiveRetrievedAt', '2026-12-03T00:00:00.999Z'],
+    ['rules', 0, 'deadlines', ['drei Tage']],
+    ['rules', 0, 'conditions', ['nur lokal']],
+    ['rules', 0, 'exceptions', ['keine']],
+    ['rules', 0, 'scope', 'synthetic-local'],
+    ['rules', 0, 'completeness', 'COMPLETE'],
+  ] as const
+  for (const [collection, index, field, value] of tenFields) {
+    const mutated = syntheticCandidateTemplate()
+    const target = mutated[collection][index] as Record<string, unknown>
+    if (field === 'legalState') target.legalState = 'RUN'
+    else if (field === 'scope') target.scope = 'at-national'
+    else if (field === 'completeness') target.completeness = 'HOLD'
+    else target[field] = value
+    assert.notEqual(checkBindingPackage({ mode: 'candidate', candidate: mutated, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'technical_candidate_not_authorized', field)
+  }
+  const template = syntheticCandidateTemplate()
+  for (const [collection, index, field] of [['parts', 0, 'paragraph'], ['rules', 0, 'evidenceId'], ['originals', 0, 'editorialEdition'], ['assignments', 0, 'contextId']] as const) {
+    const mutated = syntheticCandidateTemplate()
+    const target = mutated[collection][index] as Record<string, unknown>
+    target[field] = field === 'contextId' ? 'deadline' : `${target[field] ?? ''}-changed`
+    assert.notEqual(checkBindingPackage({ mode: 'candidate', candidate: mutated, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'technical_candidate_not_authorized', `${collection}.${field}`)
+  }
+  const missingField = syntheticCandidateTemplate()
+  delete (missingField.parts[0] as { paragraph?: string | null }).paragraph
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: missingField, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const extraField = syntheticCandidateTemplate() as { note?: string }
+  extraField.note = 'extra'
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: extraField, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const wrongType = syntheticCandidateTemplate()
+  wrongType.parts[0].startOffset = '5' as unknown as number
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: wrongType, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const duplicate = bindingCandidateWire()[0][1].replace('"proofMode":"synthetic"', '"proofMode":"synthetic","proofMode":"work"')
+  assert.equal(evaluateEvidence('BINDING-CANDIDATE', duplicate).gap, 'contract_field_mismatch')
+  const workCandidate = syntheticWorkTemplate()
+  const workBodies = syntheticWorkBodies()
+  assert.equal(workCandidate.parts.length, 45)
+  assert.equal(workCandidate.rules.length, 16)
+  assert.equal(workCandidate.assignments.length, 109)
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: workCandidate, bodies: workBodies }).gap, 'candidate_identity_mismatch')
+  assert.equal(WORK_CANDIDATE_PACKAGE_SHA256, 'f7bbbb519140a02b070f0474efbd2e01a541c4ee241a510bf470f77e1a7fa5ad')
+  assert.notEqual(SYNTHETIC_WORK_PACKAGE_SHA256, WORK_CANDIDATE_PACKAGE_SHA256)
+  assert.equal(canonicalJson(template).includes('"archiveRetrievedAt"'), true)
+  const workFile = join(bindingDir, 'work.json')
+  writeFileSync(workFile, JSON.stringify({ mode: 'candidate', candidate: workCandidate, bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) }))
+  const workRun = spawnSync(process.execPath, [join(process.cwd(), 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-precheck.mjs')], {
+    encoding: 'utf8',
+    cwd: '/tmp',
+    env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_DIR: bindingDir },
+  })
+  assert.equal(workRun.status, 2, workRun.stderr || workRun.stdout)
+  const workReport = JSON.parse(workRun.stdout)
+  assert.equal(workReport.synthetic, true)
+  assert.equal(workReport.workOriginalProof, false)
+  assert.equal(workReport.technicalMeasurement, false)
+  assert.equal(workReport.identityConfirmed, false)
+  assert.equal(workReport.expectedCandidatePin, WORK_CANDIDATE_PACKAGE_SHA256)
+  assert.equal(workReport.measuredCandidateSha256, SYNTHETIC_WORK_PACKAGE_SHA256)
+  assert.notEqual(workReport.measuredCandidateSha256, workReport.expectedCandidatePin)
+  assert.equal(workReport.packageGap, 'candidate_identity_mismatch')
+  assert.equal(workReport.legal, 'NOT_RUN')
+  assert.equal(workReport.approvalPin, null)
+  assert.equal(workReport.authorizedPinCount, 0)
+  assert.equal(workReport.checkerPinsMatch, true)
+  const isolatedDir = mkdtempSync(join(process.cwd(), '.isolated-synthetic-pin-'))
+  try {
+    const sourceDir = join(process.cwd(), 'scripts/db/official-truth-at-whole-originals-v3')
+    for (const name of ['binding-check.mjs', 'verify-binding-candidate.py', 'verify-binding-candidate.mjs', 'verify-binding-precheck.mjs']) {
+      let text = readFileSync(join(sourceDir, name), 'utf8')
+      if (name === 'binding-check.mjs' || name === 'verify-binding-candidate.py') {
+        assert.equal(text.includes(WORK_CANDIDATE_PACKAGE_SHA256), true, name)
+        text = text.replaceAll(WORK_CANDIDATE_PACKAGE_SHA256, SYNTHETIC_WORK_PACKAGE_SHA256)
+        assert.equal(text.includes(WORK_CANDIDATE_PACKAGE_SHA256), false, name)
+      }
+      writeFileSync(join(isolatedDir, name), text)
+    }
+    assert.ok(readFileSync(join(sourceDir, 'binding-check.mjs'), 'utf8').includes(WORK_CANDIDATE_PACKAGE_SHA256))
+    const isolatedPins = Object.fromEntries(['binding-check.mjs', 'verify-binding-candidate.mjs', 'verify-binding-candidate.py'].map(name => [name, sha256(readFileSync(join(isolatedDir, name)))]))
+    const isolatedPinText = `${JSON.stringify({ files: isolatedPins }, null, 2)}\n`
+    writeFileSync(join(isolatedDir, 'checker-file-pins.json'), isolatedPinText)
+    const isolatedManifest = join(isolatedDir, 'tl-manifest.json')
+    writeFileSync(isolatedManifest, JSON.stringify({ exactHead: headNow, pinFileSha256: sha256(isolatedPinText) }))
+    const isolatedPositive = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '--eval', `
+import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
+const mod = await import(pathToFileURL(process.argv[1]).href)
+const payload = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+const bodies = Object.fromEntries(Object.entries(payload.bodiesHex).map(([id, hex]) => [id, Buffer.from(hex, 'hex')]))
+const verdict = mod.checkBindingPackage({ mode: 'candidate', candidate: payload.candidate, bodies })
+process.stdout.write(JSON.stringify({ gap: verdict.gap, legal: verdict.legal, approvalPin: verdict.approvalPin, authorizedPinCount: verdict.authorizedPinCount }))
+`, join(isolatedDir, 'binding-check.mjs'), workFile], { encoding: 'utf8' }))
+    assert.equal(isolatedPositive.gap, 'technical_candidate_not_authorized')
+    assert.equal(isolatedPositive.legal, 'NOT_RUN')
+    assert.equal(isolatedPositive.approvalPin, null)
+    assert.equal(isolatedPositive.authorizedPinCount, 0)
+    const isolatedPython = execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('isolated_verifier', sys.argv[1]).load_module()
+payload = json.loads(sys.stdin.read())
+bodies = {key: bytes.fromhex(value) for key, value in payload['bodiesHex'].items()}
+if mod.WORK_CANDIDATE_PACKAGE_SHA256 != payload['syntheticPin']:
+    raise SystemExit('synthetic pin was not isolated')
+print(mod.candidate_gap(payload['candidate'], bodies))
+`, join(isolatedDir, 'verify-binding-candidate.py')], {
+      input: JSON.stringify({
+        candidate: workCandidate,
+        syntheticPin: SYNTHETIC_WORK_PACKAGE_SHA256,
+        bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])),
+      }),
+      encoding: 'utf8',
+    }).trim()
+    assert.equal(isolatedPython, 'technical_candidate_not_authorized')
+    const isolatedRun = spawnSync(process.execPath, [join(isolatedDir, 'verify-binding-precheck.mjs')], {
+      encoding: 'utf8',
+      cwd: '/tmp',
+      env: {
+        ...archiveEnv,
+        OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable',
+        OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile,
+        OFFICIAL_TRUTH_TL_MANIFEST: isolatedManifest,
+        OFFICIAL_TRUTH_CHECKER_PINS: join(isolatedDir, 'checker-file-pins.json'),
+      },
+    })
+    assert.equal(isolatedRun.status, 0, isolatedRun.stderr || isolatedRun.stdout)
+    const isolatedReport = JSON.parse(isolatedRun.stdout)
+    assert.equal(isolatedReport.synthetic, true)
+    assert.equal(isolatedReport.workOriginalProof, false)
+    assert.equal(isolatedReport.packageGap, 'technical_candidate_not_authorized')
+    assert.equal(isolatedReport.identityConfirmed, true)
+    assert.equal(isolatedReport.legal, 'NOT_RUN')
+    assert.equal(isolatedReport.approvalPin, null)
+    assert.equal(isolatedReport.authorizedPinCount, 0)
+    assert.equal(isolatedReport.expectedCandidatePin, SYNTHETIC_WORK_PACKAGE_SHA256)
+    assert.equal(isolatedReport.measuredCandidateSha256, SYNTHETIC_WORK_PACKAGE_SHA256)
+  } finally {
+    rmSync(isolatedDir, { recursive: true, force: true })
+  }
+  const realMeasurement = classifyLocalProof({
+    synthetic: false, proofMode: 'work', packageGap: 'candidate_identity_unbound', enginesEqual: true,
+    integrityAfter: true, integrityBefore: true, originalsComplete: true, digestCount: 45, digestsMatch: true,
+    assignmentCount: 109, assignmentsBound: true, ruleCount: 16, authorizedPinCount: 0, gateOk: true, checkerPinsMatch: true,
+  })
+  assert.equal(realMeasurement.exitCode, 0)
+  assert.equal(realMeasurement.workOriginalProof, true)
+  assert.equal(realMeasurement.technicalMeasurement, true)
+  const syntheticClaim = classifyLocalProof({
+    synthetic: true, proofMode: 'work', packageGap: 'technical_candidate_not_authorized', enginesEqual: true,
+    integrityAfter: true, integrityBefore: false, originalsComplete: true, digestCount: 45, digestsMatch: true,
+    assignmentCount: 109, assignmentsBound: true, ruleCount: 16, authorizedPinCount: 0, gateOk: true, checkerPinsMatch: true,
+  })
+  assert.equal(syntheticClaim.workOriginalProof, false)
+  assert.equal(syntheticClaim.exitCode, 0)
+  const wrongHeadFile = join(bindingDir, 'wrong-head.json')
+  writeFileSync(wrongHeadFile, JSON.stringify({ exactHead: '0123456789abcdef0123456789abcdef01234567', pinFileSha256: sha256(pinBytes) }))
+  const wrongHeadRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_TL_MANIFEST: wrongHeadFile },
+  })
+  assert.equal(wrongHeadRun.status, 2, wrongHeadRun.stdout)
+  assert.equal(JSON.parse(wrongHeadRun.stdout).gap, 'exact_head_mismatch')
+  const stalePin = join(bindingDir, 'stale-pin.json')
+  writeFileSync(stalePin, JSON.stringify({ exactHead: headNow, pinFileSha256: 'ab'.repeat(32) }))
+  const changedFileRun = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_TL_MANIFEST: stalePin },
+  })
+  assert.equal(changedFileRun.status, 2, changedFileRun.stdout)
+  assert.equal(JSON.parse(changedFileRun.stdout).gap, 'tl_pin_file_mismatch')
+  const hashes = Object.fromEntries(REQUIRED_CHECKER_FILES.map(name => [name, sha256(readFileSync(`scripts/db/official-truth-at-whole-originals-v3/${name}`))]))
+  assert.equal(assessCheckerGate({ pinFiles: {}, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_empty')
+  assert.equal(assessCheckerGate({ pinFiles: { 'binding-check.mjs': hashes['binding-check.mjs'] }, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_incomplete')
+  assert.equal(assessCheckerGate({ pinFiles: { ...hashes, 'extra.mjs': 'cd'.repeat(32) }, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_pins_extra')
+  assert.equal(assessCheckerGate({ pinFiles: { ...hashes, 'binding-check.mjs': 'ab'.repeat(32) }, manifest: { exactHead: headNow, pinFileSha256: sha256(pinBytes) }, actualHashes: hashes, actualHead: headNow, pinFileSha256: sha256(pinBytes) }).reason, 'checker_file_mismatch')
+  const runPinned = (pinDocument: unknown, manifestDocument: { exactHead: string, pinFileSha256: string } | null) => {
+    const pinFile = join(bindingDir, `pin-${Math.random().toString(16).slice(2)}.json`)
+    writeFileSync(pinFile, typeof pinDocument === 'string' ? pinDocument : JSON.stringify(pinDocument))
+    const manifestPath = join(bindingDir, `manifest-${Math.random().toString(16).slice(2)}.json`)
+    if (manifestDocument) writeFileSync(manifestPath, JSON.stringify(manifestDocument))
+    return spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+      encoding: 'utf8',
+      env: {
+        ...archiveEnv,
+        OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable',
+        OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile,
+        OFFICIAL_TRUTH_CHECKER_PINS: pinFile,
+        ...(manifestDocument ? { OFFICIAL_TRUTH_TL_MANIFEST: manifestPath } : {}),
+      },
+    })
+  }
+  const pinDigest = (document: unknown) => sha256(typeof document === 'string' ? document : JSON.stringify(document))
+  const expectPinGap = (pinDocument: unknown, gap: string) => {
+    const run = runPinned(pinDocument, { exactHead: headNow, pinFileSha256: pinDigest(pinDocument) })
+    assert.equal(run.status, 2, run.stderr || run.stdout)
+    assert.equal(JSON.parse(run.stdout).gap, gap)
+    assert.equal(JSON.parse(run.stdout).workOriginalProof, false)
+  }
+  expectPinGap({ files: {} }, 'checker_pins_empty')
+  expectPinGap({ files: { 'binding-check.mjs': hashes['binding-check.mjs'] } }, 'checker_pins_incomplete')
+  expectPinGap({ files: { ...hashes, 'extra.mjs': 'cd'.repeat(32) } }, 'checker_pins_extra')
+  expectPinGap({ files: { ...hashes, 'binding-check.mjs': 'ab'.repeat(32) } }, 'checker_file_mismatch')
+  expectPinGap('{', 'checker_pins_invalid')
+  const missingPin = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: join(bindingDir, 'missing-pins.json'), OFFICIAL_TRUTH_TL_MANIFEST: manifestFile },
+  })
+  assert.equal(missingPin.status, 2, missingPin.stderr || missingPin.stdout)
+  assert.equal(JSON.parse(missingPin.stdout).gap, 'checker_pins_missing')
+  const noManifest = spawnSync(process.execPath, ['scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.mjs'], {
+    encoding: 'utf8',
+    env: { ...archiveEnv, OFFICIAL_TRUTH_BINDING_SYNTHETIC: 'disposable', OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile },
+  })
+  assert.equal(noManifest.status, 2, noManifest.stderr || noManifest.stdout)
+  assert.equal(JSON.parse(noManifest.stdout).gap, 'tl_manifest_unbound')
+  assert.equal(compareCandidatePin(workCandidate, SYNTHETIC_WORK_PACKAGE_SHA256), null)
+  assert.equal(compareCandidatePin(workCandidate, WORK_CANDIDATE_PACKAGE_SHA256), 'candidate_identity_mismatch')
+  assert.equal(compareCandidatePin({ ...workCandidate, reviewStatus: 'PASS' }, SYNTHETIC_WORK_PACKAGE_SHA256), 'candidate_identity_mismatch')
+  assert.equal(compareCandidatePin(workCandidate, null), 'candidate_identity_unbound')
+  assert.equal(compareCandidatePin(workCandidate, SYNTHETIC_CANDIDATE_SHA256), 'candidate_identity_mismatch')
+  const suppliedPin = { ...workCandidate, expectedSha256: WORK_CANDIDATE_PACKAGE_SHA256 }
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: suppliedPin, bodies: workBodies }).gap, 'contract_field_mismatch')
+  const keyPaths = (value: unknown, path: Array<string | number> = [], out: Array<Array<string | number>> = []) => {
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => keyPaths(item, path.concat(index), out))
+      return out
+    }
+    if (value && typeof value === 'object') {
+      for (const key of Object.keys(value)) {
+        out.push(path.concat(key))
+        const child = (value as Record<string, unknown>)[key]
+        if (child && typeof child === 'object') keyPaths(child, path.concat(key), out)
+      }
+    }
+    return out
+  }
+  const setPath = (root: unknown, path: Array<string | number>, next: unknown) => {
+    const copy = structuredClone(root) as Record<string, unknown>
+    let cursor = copy as unknown
+    for (let index = 0; index < path.length - 1; index += 1) cursor = (cursor as Record<string | number, unknown>)[path[index]]
+    ;(cursor as Record<string | number, unknown>)[path[path.length - 1]] = next
+    return copy
+  }
+  const valueMutation = (value: unknown) => value === null ? 'mutated' : typeof value === 'string' ? `${value}#mut` : typeof value === 'number' ? value + 1 : Array.isArray(value) ? value.concat(['mutated']) : value
+  const typeMutation = (value: unknown) => typeof value === 'string' ? 1 : typeof value === 'number' ? '1' : value === null ? 1 : Array.isArray(value) ? 'array' : { bad: true }
+  const mutationBundles = [
+    { name: 'small', template: syntheticCandidateTemplate(), bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') }, count: 56 },
+    { name: 'work', template: workCandidate, bodies: workBodies, count: 991 },
+  ]
+  const pythonLines: string[] = []
+  const pythonExpected: string[] = []
+  for (const bundle of mutationBundles) {
+    const paths = keyPaths(bundle.template)
+    assert.equal(paths.length, bundle.count, bundle.name)
+    for (const path of paths) {
+      let current: unknown = bundle.template
+      for (const part of path) current = (current as Record<string | number, unknown>)[part]
+      for (const next of [valueMutation(current), typeMutation(current)]) {
+        const candidate = setPath(bundle.template, path, next)
+        const gap = checkBindingPackage({ mode: 'candidate', candidate, bodies: bundle.bodies }).gap
+        assert.notEqual(gap, 'technical_candidate_not_authorized', `${bundle.name}:${path.join('.')}`)
+        pythonExpected.push(gap)
+        pythonLines.push(JSON.stringify({ candidate, bodiesHex: Object.fromEntries(Object.entries(bundle.bodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) }))
+      }
+    }
+  }
+  const pointNumber = setPath(syntheticCandidateTemplate(), ['parts', 0, 'point'], 1)
+  assert.equal(checkBindingPackage({ mode: 'candidate', candidate: pointNumber, bodies: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') } }).gap, 'contract_field_mismatch')
+  const pythonMutations = execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('binding_verifier', 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py').load_module()
+for line in sys.stdin:
+    payload = json.loads(line)
+    bodies = {key: bytes.fromhex(value) for key, value in payload['bodiesHex'].items()}
+    print(mod.candidate_gap(payload['candidate'], bodies))
+`], { input: pythonLines.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  pythonMutations.trim().split('\n').forEach((gap, index) => assert.equal(gap, pythonExpected[index], String(index)))
+  const catalogCandidate = (change: (original: { sourceUrl: string, sqlRetrievedAt: string, editorialEdition: string, bytes: number, sha256: string, archiveRetrievedAt: string, evidenceId: string }) => void) => {
+    const pin = ORIGINAL_IDENTITY_PINS['K5-01']
+    const candidate = syntheticCandidateTemplate()
+    Object.assign(candidate.originals[0], {
+      evidenceId: 'K5-01', sourceUrl: pin.sourceUrl, editorialEdition: pin.editorialEdition,
+      archiveRetrievedAt: '2026-11-28T22:51:46.100Z', sqlRetrievedAt: pin.sqlRetrievedAt, bytes: pin.bytes, sha256: pin.sha256,
+    })
+    change(candidate.originals[0])
+    return candidate
+  }
+  const pythonOne = (candidate: ReturnType<typeof syntheticCandidateTemplate>) => execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('binding_verifier', 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py').load_module()
+candidate = json.loads(sys.stdin.read())
+print(mod.candidate_gap(candidate, {}))
+`], { input: JSON.stringify(candidate), encoding: 'utf8' }).trim()
+  for (const [name, candidate, gap] of [
+    ['source', catalogCandidate(original => { original.sourceUrl = 'https://example.invalid/other' }), 'source_changed'],
+    ['sql-time', catalogCandidate(original => { original.archiveRetrievedAt = '2026-11-28T22:51:47.100Z'; original.sqlRetrievedAt = '2026-11-28T22:51:47Z' }), 'sql_retrieved_at_mismatch'],
+    ['edition', catalogCandidate(original => { original.editorialEdition = '1999-01-01' }), 'contract_field_mismatch'],
+    ['bytes', catalogCandidate(original => { original.bytes = original.bytes + 1 }), 'contract_field_mismatch'],
+    ['sha', catalogCandidate(original => { original.sha256 = 'ab'.repeat(32) }), 'contract_field_mismatch'],
+  ] as const) {
+    assert.equal(checkBindingPackage({ mode: 'candidate', candidate, bodies: {} }).gap, gap, name)
+    assert.equal(pythonOne(candidate), gap, name)
+  }
+  const largeWire = JSON.stringify({ mode: 'candidate', candidate: workCandidate, bodiesHex: Object.fromEntries(Object.entries(workBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+  assert.ok(Buffer.byteLength(largeWire) > 4000)
+  for (const wire of [
+    largeWire.replace('"proofMode":"work"', '"proofMode":"work","proofMode":"work"'),
+    largeWire.replace('"proofMode":"work"', '"proofMode":"work","\\u0070roofMode":"work"'),
+  ]) {
+    assert.equal(evaluateEvidence('BINDING-CANDIDATE', wire).gap, 'contract_field_mismatch')
+    assert.equal(execFileSync('python3', ['-c', `
+import sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('binding_verifier', 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py').load_module()
+print('contract_field_mismatch' if mod.duplicate_json_keys(sys.stdin.read()) else 'accepted')
+`], { input: wire, encoding: 'utf8' }).trim(), 'contract_field_mismatch')
+  }
+  const checkerSource = 'scripts/db/official-truth-at-whole-originals-v3'
+  const originalDigests = Object.fromEntries(REQUIRED_CHECKER_FILES.map(name => [name, sha256(readFileSync(`${checkerSource}/${name}`))]))
+  const manifestBefore = readFileSync(manifestFile)
+  const runExecuted = (dir: string) => {
+    const pinBefore = readFileSync(`${dir}/checker-file-pins.json`)
+    const run = spawnSync(process.execPath, [`${dir}/verify-binding-candidate.mjs`], {
+      encoding: 'utf8',
+      env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: `${dir}/checker-file-pins.json` },
+    })
+    assert.equal(readFileSync(manifestFile).equals(manifestBefore), true)
+    assert.equal(readFileSync(`${dir}/checker-file-pins.json`).equals(pinBefore), true)
+    for (const name of REQUIRED_CHECKER_FILES) assert.equal(sha256(readFileSync(`${checkerSource}/${name}`)), originalDigests[name])
+    return run
+  }
+  const freshCopy = () => {
+    const dir = mkdtempSync(join(bindingDir, 'executed-'))
+    for (const name of [...REQUIRED_CHECKER_FILES, 'checker-file-pins.json', 'verify-binding-precheck.mjs']) copyFileSync(`${checkerSource}/${name}`, `${dir}/${name}`)
+    return dir
+  }
+  const missingCopy = freshCopy()
+  rmSync(`${missingCopy}/binding-check.mjs`)
+  const missingRun = runExecuted(missingCopy)
+  assert.equal(missingRun.status, 2, missingRun.stderr || missingRun.stdout)
+  assert.equal(JSON.parse(missingRun.stdout).gap, 'checker_file_missing')
+  const unreadableCopy = freshCopy()
+  rmSync(`${unreadableCopy}/verify-binding-candidate.py`)
+  mkdirSync(`${unreadableCopy}/verify-binding-candidate.py`)
+  const unreadableRun = runExecuted(unreadableCopy)
+  assert.equal(unreadableRun.status, 2, unreadableRun.stderr || unreadableRun.stdout)
+  assert.equal(JSON.parse(unreadableRun.stdout).gap, 'checker_file_unreadable')
+  const manipulatedCopy = freshCopy()
+  writeFileSync(`${manipulatedCopy}/binding-check.mjs`, readFileSync(`${manipulatedCopy}/binding-check.mjs`, 'utf8') + '\n')
+  const manipulatedRun = runExecuted(manipulatedCopy)
+  assert.equal(manipulatedRun.status, 2, manipulatedRun.stderr || manipulatedRun.stdout)
+  assert.equal(JSON.parse(manipulatedRun.stdout).gap, 'checker_file_mismatch')
+  const markedCopy = freshCopy()
+  const markPath = `${markedCopy}/import-mark.txt`
+  writeFileSync(`${markedCopy}/binding-check.mjs`, `import { writeFileSync } from 'node:fs'\nwriteFileSync(new URL('./import-mark.txt', import.meta.url), 'marked')\n${readFileSync(`${markedCopy}/binding-check.mjs`, 'utf8')}`)
+  const markedRun = spawnSync(process.execPath, [`${markedCopy}/verify-binding-precheck.mjs`], {
+    encoding: 'utf8',
+    cwd: '/tmp',
+    env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: `${markedCopy}/checker-file-pins.json` },
+  })
+  assert.equal(markedRun.status, 2, markedRun.stderr || markedRun.stdout)
+  assert.equal(JSON.parse(markedRun.stdout).gap, 'checker_file_mismatch')
+  assert.equal(existsSync(markPath), false)
+  const directCopy = freshCopy()
+  const directMark = `${directCopy}/import-mark.txt`
+  writeFileSync(`${directCopy}/binding-check.mjs`, `import { writeFileSync } from 'node:fs'\nwriteFileSync(new URL('./import-mark.txt', import.meta.url), 'marked')\n${readFileSync(`${directCopy}/binding-check.mjs`, 'utf8')}`)
+  const directRun = spawnSync(process.execPath, [`${directCopy}/verify-binding-candidate.mjs`], {
+    encoding: 'utf8',
+    cwd: '/tmp',
+    env: { ...withManifest, OFFICIAL_TRUTH_BINDING_CANDIDATE: workFile, OFFICIAL_TRUTH_CHECKER_PINS: `${directCopy}/checker-file-pins.json` },
+  })
+  assert.equal(directRun.status, 2, directRun.stderr || directRun.stdout)
+  assert.equal(existsSync(directMark), false)
+  rmSync(bindingDir, { recursive: true, force: true })
   const encoded = normalizeOfficialHtml('<nav>drei Tage</nav><p>&#167;&nbsp;2 Wohnung f&uuml;r drei Tage.</p>')
   assert.equal(encoded.includes('<nav>'), false)
   assert.match(encoded, /§ 2 Wohnung für drei Tage/)
   assert.equal(normalizeOfficialHtml('<script>drei Tage</script><p>§ 2 Wohnung drei Tage.</p>'), normalizeOfficialHtml('<p>§ 2 Wohnung drei Tage.</p>'))
-  assert.equal(evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten. Ein Reisedokument wird empfohlen.</p>').gap, 'k6_01_section_absent')
-  assert.equal(evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Die Ortstaxe ist fällig.</p>').gap, 'k5_03_guest_register_duty')
-  const negatedTax = evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Der Betreiber muss das Gästeverzeichnis führen.</p><p>Die Ortstaxe richtet sich nicht nach lokalem Recht.</p><p>Die Fremdenverkehrsabgabe ist ebenfalls lokal.</p>')
-  assert.equal(negatedTax.rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten. Ein Reisedokument wird empfohlen.</p>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K5-03', '<h2>Gästeverzeichnis</h2><p>Die Ortstaxe ist fällig.</p>').gap, 'passage_binding_open')
+  const negatedTax = evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt nicht.</p></div>')
+  assert.equal(negatedTax.rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence')?.status, 'HOLD')
   const lateNegation = evaluateEvidence('K5-01', '<p>§ 3 Eine Anmeldung binnen drei Tagen ist nicht erforderlich.</p>')
-  assert.equal(lateNegation.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
+  assert.equal(lateNegation.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
   assert.equal(lateNegation.approvalPin, null)
   assert.equal(lateNegation.passageSha256, null)
   const lines = formatPassageDiagnostic('K5-03', negatedTax)
   assert.match(lines[0] ?? '', /legal=NOT_RUN/)
-  assert.match(lines.join('\n'), /diagnostic_not_approval_pin/)
+  assert.match(lines.join('\n'), /role=NOT_RUN/)
+  assert.match(lines.join('\n'), /legal_pass=0/)
   assert.equal(lines.join('\n').includes('nicht nach lokalem Recht'), false)
   assert.match(lines.at(-1) ?? '', /real_original_extraction=NOT_RUN/)
-  assert.equal(negatedTax.gap, 'k5_03_ortstaxe_sentence')
+  assert.equal(negatedTax.rules.every((rule: { spans: unknown[] }) => rule.spans.length === 0), true)
+  assert.equal(negatedTax.gap, 'passage_binding_open')
   assert.equal(negatedTax.legal, 'NOT_RUN')
   assert.equal(negatedTax.passage, null)
   assert.equal(negatedTax.approvalPin, null)
-  assert.equal(evaluateEvidence('K6-02', '<p>Article 320 Where border control at internal borders is reintroduced, the relevant provisions apply.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
-  assert.equal(evaluateEvidence('K6-02', '<p>Article 32ä Where border control at internal borders is reintroduced, the relevant provisions apply. Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
-  const underscore = evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich, Status not_applicable.</p>')
+  assert.equal(evaluateEvidence('K6-02', '<p>Article 320 Where border control at internal borders is reintroduced, the relevant provisions apply.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-02', '<p>Article 32ä Where border control at internal borders is reintroduced, the relevant provisions apply. Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'HOLD')
+  const underscore = evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme, Status not_applicable.</p>')
   assert.equal(underscore.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
-  assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen ist not applicable.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
-  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.10 Accompanied minors. 6.20 Custody. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
+  assert.equal(evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung ist not applicable und nennt keine Unterkunftnahme.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<p>Vgl. § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<p>Hinweis zu § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.10 Accompanied minors. 6.20 Custody. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
   const prefixedPoint = evaluateEvidence('K6-02', '<p>Annex VII 16.1 Accompanied minors at the external border. 16.2 Custody of the accompanying person. 16.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
   const prefixedRule = prefixedPoint.rules.find((rule: { id: string, status?: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
   assert.equal(prefixedRule?.id, 'k6_02_annex_vii_points_6_1_to_6_3')
-  assert.equal(prefixedRule?.status, 'FAIL')
-  assert.notEqual(prefixedRule?.location, 'parts')
+  assert.equal(prefixedRule?.status, 'HOLD')
+  assert.equal(prefixedRule?.location, 'open')
   assert.equal(prefixedPoint.legal, 'NOT_RUN')
   assert.equal(prefixedPoint.approvalPin, null)
-  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1a Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII AnnexVII6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  const cleanPoint = evaluateEvidence('K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1a Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII AnnexVII6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  const cleanPoint = evaluateEvidence('K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div><p>Article 33 End.</p>')
   assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
-  assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
+  assert.equal(cleanPoint.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'open')
   assert.equal(cleanPoint.legal, 'NOT_RUN')
-  const embeddedDecimal = '<p>Annex VII 6.1 Accompanied minors at the external border x16.4 note. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'
-  const embeddedRule = evaluateEvidence('K6-02', embeddedDecimal).rules.find((rule: { id: string, status?: string, location?: string, spans?: { startOffset: number, endOffset: number }[] }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
-  const embeddedNorm = normalizeOfficialHtml(embeddedDecimal)
-  const embeddedStart = Buffer.byteLength(embeddedNorm.slice(0, embeddedNorm.indexOf('6.1 ')))
-  const embeddedEnd = Buffer.byteLength(embeddedNorm.slice(0, embeddedNorm.indexOf('6.2 ')))
+  const embeddedDecimal = '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border x16.4 note. see 6.2 inside.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>'
+  const embeddedRule = evaluateEvidence('K6-02', embeddedDecimal).rules.find((rule: { id: string, status?: string, location?: string, spans?: { startOffset: number, endOffset: number, bytes: number }[] }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')
+  const embeddedStart = Buffer.byteLength(embeddedDecimal.slice(0, embeddedDecimal.indexOf('<p class="norm">6.1')), 'utf8')
+  const embeddedEnd = Buffer.byteLength(embeddedDecimal.slice(0, embeddedDecimal.indexOf('<p class="norm">6.2')), 'utf8')
   assert.equal(embeddedRule?.status, 'HOLD')
-  assert.equal(embeddedRule?.location, 'parts')
-  assert.equal(embeddedRule?.spans?.[0]?.startOffset, embeddedStart)
-  assert.equal(embeddedRule?.spans?.[0]?.endOffset, embeddedEnd)
-  assert.equal(embeddedNorm.slice(embeddedNorm.indexOf('6.1 '), embeddedNorm.indexOf('6.2 ')).includes('x16.4'), true)
+  assert.equal(embeddedRule?.location, 'open')
+  assert.equal(embeddedRule?.spans?.length ?? 0, 0)
+  assert.equal(embeddedDecimal.includes('x16.4'), true)
+  assert.equal(embeddedDecimal.includes('see 6.2'), true)
   const installerSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8')
   const preflightSource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/preflight.sql', 'utf8')
   const inventorySource = readFileSync('scripts/db/official-truth-at-whole-originals-v3/predecessor-inventory.sql', 'utf8')
@@ -186,24 +781,97 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.refuse_direct_seal_v3()')"))
   assert.ok(preflightSource.includes("to_regprocedure('official_v3_at_private.aggregate_passage_gaps_v3(jsonb)')"))
   const reversed = evaluateEvidence('K6-02', '<p>Annex VII 6.3 Unaccompanied minors are checked. 6.2 Custody of the accompanying person. 6.1 Accompanied minors at the external border.</p><p>Article 33 End.</p>')
-  assert.equal(reversed.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  assert.notEqual(reversed.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'parts')
+  assert.equal(reversed.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(reversed.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'open')
   const lateArticle = evaluateEvidence('K6-02', '<p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions do not apply.</p><p>Article 33 End.</p>')
-  assert.equal(lateArticle.rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
+  assert.equal(lateArticle.rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'HOLD')
   assert.equal(lateArticle.legal, 'NOT_RUN')
   const lateAnnex = evaluateEvidence('K6-02', '<p>Annex VII 6.1 Accompanied minors at the external border. 6.2 Custody is not established. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>')
-  assert.equal(lateAnnex.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  const manyParagraphs = Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')
-  assert.equal(evaluateEvidence('K5-01', `<p>${manyParagraphs}</p>`).gap, 'passage_search_limit')
-  const bounded = (count: number) => `<p>${Array.from({ length: count }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`
-  assert.equal(evaluateEvidence('K5-01', bounded(29)).gap, 'k5_01_s2_three_day_exception')
-  assert.equal(evaluateEvidence('K5-01', bounded(30)).gap, 'k5_01_s2_three_day_exception')
+  assert.equal(lateAnnex.rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  const realNorm = () => '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(1) leer</p>'
+  assert.equal(evaluateEvidence('K5-01', Array.from({ length: 31 }, realNorm).join('')).gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K5-01', Array.from({ length: 29 }, realNorm).join('')).gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K5-01', Array.from({ length: 30 }, realNorm).join('')).gap, 'passage_binding_open')
+  assert.notEqual(evaluateEvidence('K5-01', `<p>${Array.from({ length: 31 }, (_, index) => `§ 2 candidate ${index} without the rule.`).join(' ')}</p>`).gap, 'passage_search_limit')
+  const structured = [
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Meldepflicht gilt nicht für eine Unterkunft von höchstens drei Tagen.</li></ol>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 4</h5><p>(1) Die Abmeldung erfolgt innerhalb dreier Tage vor oder nach der Aufgabe der Unterkunft.</p>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(1) Die Meldung erfolgt unverzüglich, spätestens innerhalb von 24 Stunden nach dem Eintreffen.</p><p>(2) Eine Zusatzmeldung ist bei einem Aufenthalt über zwei Monate spätestens am dritten Tag zu erstatten.</p><p>(3) Mindestens ein Gast meldet sich und nennt die verlangten Daten der Mitreisenden. Eine Gruppe von acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt höchstens zwei Wochen gemeinsam im selben Betrieb.</p>',
+    '<h2 class="onlyScreenreader">N</h2><h5>§ 10</h5><p>(1) Der Betreiber führt das Verzeichnis.</p><p>(2) Das Verzeichnis ist sieben Jahre aufzubewahren.</p>',
+  ].join('')
+  const crossRefs = Array.from({ length: 65 }, (_, index) => `gemäß § ${[2, 3, 4, 5, 10][index % 5]} Abs. 1 Verweis ${index}.`).join(' ')
+  const kept = evaluateEvidence('K5-01', `<table><tr><td>${crossRefs}</td></tr></table>${structured}`)
+  assert.equal(kept.gap, 'passage_binding_open')
+  const deniedGroup = evaluateEvidence('K5-01', structured.replace('von acht Gästen', 'von nicht acht Gästen'))
+  assert.equal(deniedGroup.rules.find((rule: { id: string }) => rule.id === 'k5_01_s5_group')?.status, 'HOLD')
+  assert.equal(deniedGroup.rules.find((rule: { id: string }) => rule.id === 'k5_01_s2_three_day_exception')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', structured.replace('nach der Unterkunftnahme', 'vor der Unterkunftnahme')).rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beträgt drei Tage vor der Unterkunftnahme.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit freiwilliger Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch nicht zu führen.</p><p>Die Ortstaxe von Wien ist hier erläutert.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k5_03_guest_register_duty')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe gilt österreichweit.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt in allen Bundesländern.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Mitnahme von Kopien wird empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung ist nicht empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-02', '<!-- <div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div> -->').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Meldepflicht gilt nicht für die Verpflegung. Eine Unterkunft von höchstens drei Tagen ist zulässig.</li></ol>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s2_three_day_exception')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Freiwillige Anmeldung frühestens nach drei Tagen nach der Unterkunftnahme.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(3) Eine Gruppe von höchstens acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt mindestens zwei Wochen gemeinsam im selben Betrieb.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s5_group')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(2) Eine Zusatzmeldung ist bei einem Aufenthalt unter zwei Monate spätestens am dritten Tag vor Beginn zu erstatten.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s5_over_two_months')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 10</h5><p>(1) Der Betreiber führt das Verzeichnis.</p><p>(2) Die sieben Jahre Berufstätigkeit sind nachzuweisen.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s10_operator_register')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit entbehrlicher Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt auch in Salzburg und Tirol.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k5_03_ortstaxe_sentence' || rule.id === 'k5_03_ortstaxe_sentence')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung ist Pflicht. Kopien werden empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied luggage crosses the external border while minors wait elsewhere.</p><p class="norm">6.2 Custody records and the accompanying note are separate from the person.</p><p class="norm">6.3 Unaccompanied bags are checked so that they do not leave against the will of the wind.</p></div>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-02', `<script>var hidden = '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>';</script>`).rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(kept.legal, 'NOT_RUN')
+  assert.equal(kept.approvalPin, null)
+  assert.equal(evaluateEvidence('K5-01', `<p>${Array.from({ length: 97 }, (_, index) => `gemäß § 2 Abs. 1 Verweis ${index}.`).join(' ')}</p>`).gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K5-01', 'x'.repeat(8388609)).gap, 'passage_search_limit')
+  const ambiguousSection = evaluateEvidence('K5-01', `${structured}<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>`)
+  assert.equal(ambiguousSection.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.notEqual(ambiguousSection.gap, 'passage_identity_not_verified')
+  const annexCross = evaluateEvidence('K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p></div><div id="anx_VIII"><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>')
+  assert.equal(annexCross.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(annexCross.rules.find((rule: { id: string, location?: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.location, 'open')
+  assert.equal(annexCross.legal, 'NOT_RUN')
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VI 6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(SECTION_STRUCTURE_METADATA_REQUIRED.contract, 'section-structure-v2')
+  assert.equal(SECTION_STRUCTURE_METADATA_REQUIRED.offsetSpace, 'raw-html-v1')
+  assert.deepEqual([...SECTION_STRUCTURE_METADATA_REQUIRED.evidence], ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02'])
+  const derived = deriveDevPins()
+  assert.equal(derived.status, 'NOT_RUN')
+  assert.equal(derived.adoptedObservedHashes, false)
+  assert.equal(derived.trustOnFirstUse, false)
+  assert.equal(derived.hostedTargetAllowed, false)
+  const successorRollback = readFileSync('scripts/db/official-truth-at-whole-originals-v3/dev-install-successor.sql', 'utf8')
+  const successorCommit = readFileSync('scripts/db/official-truth-at-whole-originals-v3/dev-install-successor-commit.sql', 'utf8')
+  const preflightRead = readFileSync('scripts/db/official-truth-at-whole-originals-v3/dev-preflight-read.sql', 'utf8')
+  assert.equal(successorRollback.endsWith('ROLLBACK;\n'), true)
+  assert.equal(successorCommit.endsWith('COMMIT;\n'), true)
+  assert.equal(preflightRead.includes('DO $'), false)
+  assert.equal(/\bCREATE\s+(TABLE|FUNCTION|SCHEMA|TEMP)\b/.test(preflightRead), false)
+  assert.equal(successorRollback.includes('GRANT '), false)
+  for (const observed of [
+    'ab7d152f76881b1dfbd5fdbdb0d29dfdcf3a622c6a17cf5a9932b05a5effe947',
+    '01b991263c502eec8af4407dce8bc1655dcfd01edb9fd851766998a54b18c501',
+    '54c7dcf5a6638b6d311d8ec23f3e41c10e8f5356a4d1aced77715caa11ad16e2',
+    '495deff92d01932457fbbb0a3115bbfc9d5c7d139e1ee0fd336857475772c747',
+    '0677e429e004a7f7de008633a51f6e6841f2e358d0b38485ca68625258eecf8b',
+  ]) {
+    assert.equal(successorRollback.includes(observed), false, observed)
+    assert.equal(preflightRead.includes(observed), false, observed)
+  }
+  assert.match(readFileSync('scripts/db/official-truth-universal-registry-dev-1/dispatcher-body-capacity-v2.sql', 'utf8'), /1048576/)
+  assert.match(readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8'), /5801920/)
   const duplicated = evaluateEvidence('K5-01', '<p>§ 3 Die Anmeldung binnen drei Tagen bleibt erforderlich. Eine weitere Anmeldung binnen drei Tagen bleibt erforderlich.</p>')
   const duplicatedRule = duplicated.rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline') as { id: string, status: string, location: string, spans: unknown[] }
   assert.equal(duplicatedRule.id, 'k5_01_s3_registration_deadline')
-  assert.equal(duplicatedRule.status, 'FAIL')
-  assert.equal(duplicatedRule.location, 'multiple')
-  assert.equal(duplicatedRule.spans.length, 2)
+  assert.equal(duplicatedRule.status, 'HOLD')
+  assert.equal(duplicatedRule.location, 'open')
+  assert.equal(duplicatedRule.spans.length, 0)
   const sentence = 'Die Anmeldung binnen drei Tagen bleibt erforderlich.'
   const unicodeHtml = `vor\r\n\u{1F600} a\u0308 &uuml; <h2>§ 3</h2> ${sentence} nach`
   const expectedNorm = 'vor \u{1F600} a\u0308 ü ¶ § 3 Die Anmeldung binnen drei Tagen bleibt erforderlich. nach'
@@ -215,18 +883,76 @@ test('the 6+4 locator stays the existing map and the reader refuses an unbound i
   const recovered = Buffer.from(expectedNorm, 'utf8').subarray(start, end)
   assert.equal(recovered.toString('utf8'), passage)
   assert.equal(unicodeRule.status, 'HOLD')
-  assert.equal(unicodeRule.location, 'unique')
-  assert.equal(unicodeRule.spans[0]?.startOffset, start)
-  assert.equal(unicodeRule.spans[0]?.endOffset, end)
-  assert.equal(unicodeRule.spans[0]?.sha256, sha256(recovered))
-  assert.equal(evaluateEvidence('K5-01', '<p>Inhaltsverzeichnis § 3 Anmeldung siehe oben.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
-  assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Abmeldung binnen drei Tagen bleibt erforderlich.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'FAIL')
-  assert.equal(evaluateEvidence('K6-01', '<h2>Minderjährige</h2><p>Eine formlose Zustimmung ist nicht empfohlen.</p>').gap, 'k6_01_consent_negated_or_wrong_topic')
-  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1 6.2 6.3 only numbers.</p><p>Article 32 internal borders reintroduced.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'FAIL')
-  assert.equal(evaluateEvidence('K6-02', '<p>Article 32 Border control at internal borders is not reintroduced, so the provisions do not apply.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'FAIL')
-  const hold = evaluateEvidence('K6-01', '<p>Es wird empfohlen, den Reisepass noch gültig zu halten.</p><h2>Minderjährige</h2><p>Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument, wenn sie ohne gesetzlichen Vertreter reisen, und eine formlose Zustimmung ist empfohlen.</p>')
-  assert.equal(hold.gap, 'passage_identity_not_verified')
+  assert.equal(unicodeRule.location, 'open')
+  assert.equal(unicodeRule.spans.length, 0)
+  assert.equal(start >= 0 && end > start && sha256(recovered).length, 64)
+  assert.equal(evaluateEvidence('K5-01', '<p>Inhaltsverzeichnis § 3 Anmeldung siehe oben.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K5-01', '<p>§ 3 Die Abmeldung binnen drei Tagen bleibt erforderlich.</p>').rules.find((rule: { id: string }) => rule.id === 'k5_01_s3_registration_deadline')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Erklärung ist nicht empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>').gap, 'passage_binding_open')
+  assert.equal(evaluateEvidence('K6-02', '<p>Annex VII 6.1 6.2 6.3 only numbers.</p><p>Article 32 internal borders reintroduced.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_annex_vii_points_6_1_to_6_3')?.status, 'HOLD')
+  assert.equal(evaluateEvidence('K6-02', '<p>Article 32 Border control at internal borders is not reintroduced, so the provisions do not apply.</p><p>Article 33 End.</p>').rules.find((rule: { id: string }) => rule.id === 'k6_02_article_32_internal_borders')?.status, 'HOLD')
+  const hold = evaluateEvidence('K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>')
+  assert.equal(hold.gap, 'passage_binding_open')
   assert.equal(hold.legal, 'NOT_RUN')
+  const syntheticHtml = '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT.</p><p id="part-b">PART-B-TEXT.</p></section>'
+  const syntheticPass = checkPassageBinding(syntheticHtml, 'SYNTHETIC-BINDING-1')
+  assert.equal(syntheticPass.gap, 'technical_binding_not_legal_approval')
+  assert.equal(syntheticPass.legal, 'NOT_RUN')
+  assert.equal(syntheticPass.approvalPin, null)
+  assert.equal(syntheticPass.failures.length, 0)
+  const changedOutside = syntheticHtml.replace('synthetic-binding', 'synthetic-bindinX')
+  assert.equal(checkPassageBinding(changedOutside, 'SYNTHETIC-BINDING-1').gap, 'original_changed')
+  const changedPassage = syntheticHtml.replace('PART-A-TEXT.', 'PART-A-TEXT!')
+  assert.equal(checkPassageBinding(changedPassage, 'SYNTHETIC-BINDING-1').gap, 'passage_digest_mismatch')
+  const swapped = `${syntheticHtml.slice(0, 47)}${syntheticHtml.slice(78, 90)}${syntheticHtml.slice(59, 78)}${syntheticHtml.slice(47, 59)}${syntheticHtml.slice(90)}`
+  assert.equal(checkPassageBinding(swapped, 'SYNTHETIC-BINDING-1').gap, 'passage_range_mismatch')
+  assert.equal(checkPassageBinding(syntheticHtml.slice(0, 70), 'SYNTHETIC-BINDING-1').gap, 'missing_part')
+  assert.equal(checkPassageBinding(`${syntheticHtml}PART-A-TEXT.`, 'SYNTHETIC-BINDING-1').gap, 'passage_binding_ambiguous')
+  const stale = { ...authorizedPassageContract('SYNTHETIC-BINDING-1'), contractVersion: 'passage-binding-v0' }
+  assert.equal(checkPassageBinding(JSON.stringify(stale), 'CONTRACT-PRESENTATION').gap, 'contract_version_stale')
+  const sourceChanged = { ...authorizedPassageContract('SYNTHETIC-BINDING-1'), sourceUrl: 'https://example.invalid/other' }
+  assert.equal(checkPassageBinding(JSON.stringify(sourceChanged), 'CONTRACT-PRESENTATION').gap, 'source_changed')
+  const wrongScope = { ...authorizedPassageContract('SYNTHETIC-BINDING-1'), scope: 'at-national' }
+  assert.equal(checkPassageBinding(JSON.stringify(wrongScope), 'CONTRACT-PRESENTATION').gap, 'scope_mismatch')
+  const forged = { ...authorizedPassageContract('K5-01'), spans: [{ partId: 'forged', startOffset: 0, endOffset: 1, bytes: 1, sha256: 'ab' }] }
+  assert.equal(checkPassageBinding(JSON.stringify(forged), 'CONTRACT-PRESENTATION').gap, 'contract_not_authorized')
+  assert.equal(PASSAGE_BINDING_CONTRACT, 'passage-binding-v1')
+  assert.notEqual(syntheticPass.gap, 'passage_identity_not_verified')
+  const bindingGaps = bindingCandidateWire().map(([, payload]) => evaluateEvidence('BINDING-CANDIDATE', payload).gap)
+  assert.deepEqual(bindingGaps, [
+    'technical_candidate_not_authorized',
+    'original_changed',
+    'passage_digest_mismatch',
+    'passage_range_mismatch',
+    'crlf_normalization_refused',
+    'contract_version_stale',
+    'decision_ref_mismatch',
+    'partial_rule_upgrade_refused',
+    'partial_rule_upgrade_refused',
+    'partial_rule_upgrade_refused',
+    'missing_assignment',
+    'retrieved_at_truncation_mismatch',
+    'crlf_normalization_refused',
+    'source_changed',
+    'contract_not_authorized',
+    'missing_part',
+    'contract_not_authorized',
+    'passage_range_mismatch',
+    'passage_range_mismatch',
+    'missing_part',
+    'passage_binding_ambiguous',
+    'scope_mismatch',
+    'scope_mismatch',
+    'partial_rule_upgrade_refused',
+    'passage_binding_open',
+    'technical_binding_not_legal_approval',
+  ])
+  const candidatePass = evaluateEvidence('BINDING-CANDIDATE', bindingCandidateWire()[0][1]) as unknown as { legal: string, approvalPin: null, authorizedPinCount: number }
+  assert.equal(candidatePass.legal, 'NOT_RUN')
+  assert.equal(candidatePass.approvalPin, null)
+  assert.equal(candidatePass.authorizedPinCount, 0)
+  assert.equal(checkPassageBinding(JSON.stringify({ ...authorizedPassageContract('K5-01'), decisionRef: 'TL-FORGED' }), 'CONTRACT-PRESENTATION').gap, 'decision_ref_mismatch')
+  assert.equal(checkPassageBinding(JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), modality: 'duty' }), 'CONTRACT-PRESENTATION').gap, 'contract_not_authorized')
   assert.equal(hold.passage, null)
   assert.equal(hostedTargetAllowed(), false)
   assert.equal(DEV_SERVER_IDENTITY, 'STOP')
@@ -968,12 +1694,129 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       assert.equal(ok(`SELECT to_regclass('official_v3_at_private.${relation}') IS NULL;`), 't', relation)
     }
     assert.equal(ok(`SELECT encode(sha256(convert_to(coalesce((SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c JOIN pg_class rel ON rel.oid=c.conrelid WHERE c.conname='at_whole_source_v2_complete' AND rel.relname='whole_originals_v2'), '') || pg_get_functiondef('official_v3_guard_private.alarm_status_v1()'::regprocedure), 'UTF8')), 'hex');`), beforeInstallRollback)
+    const readPreflight = file('scripts/db/official-truth-at-whole-originals-v3/dev-preflight-read.sql')
+    assert.equal(readPreflight.status, 0, readPreflight.stderr)
+    assert.match(readPreflight.stdout, /NOT_RUN/)
+    assert.match(readPreflight.stdout, /PIN_DERIVATION_NOT_RUN/)
+    assert.match(readPreflight.stdout, /adopted_observed_hashes/)
+    const rehearse = (script: string) => spawnSync(join(pgBin, 'psql'), [
+      '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-f', script,
+    ], {
+      env: { ...env, PGOPTIONS: '-c jetnity.v3_successor_rehearsal=isolated-pg17 -c jetnity.v3_reader_definition_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
+      encoding: 'utf8',
+    })
+    const rollbackScript = 'scripts/db/official-truth-at-whole-originals-v3/dev-install-successor.sql'
+    const commitScript = 'scripts/db/official-truth-at-whole-originals-v3/dev-install-successor-commit.sql'
+    const callerGuc = rehearse(rollbackScript)
+    assert.notEqual(callerGuc.status, 0)
+    assert.match(callerGuc.stderr, /SUCCESSOR_STOP server_identity_unbound/)
+    const commitStop = rehearse(commitScript)
+    assert.notEqual(commitStop.status, 0)
+    assert.match(commitStop.stderr, /SUCCESSOR_STOP server_identity_unbound/)
+    assert.equal(ok(`SELECT to_regclass('official_v3_at_private.successor_gate_v3') IS NULL;`), 't')
+    ok(`GRANT EXECUTE ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) TO ot_throughput_visitor;`)
+    ok(`GRANT ot_throughput_visitor TO authenticated;`)
+    const indirect = rehearse(rollbackScript)
+    assert.notEqual(indirect.status, 0)
+    assert.match(indirect.stderr, /SUCCESSOR_STOP indirect_privilege/)
+    ok(`REVOKE ot_throughput_visitor FROM authenticated;`)
+    ok(`REVOKE ALL ON FUNCTION official_v3_throughput_read_private.read_at_v1(text,timestamptz) FROM ot_throughput_visitor;`)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO ot_throughput_visitor;`)
+    const successorOwner = rehearse(rollbackScript)
+    assert.notEqual(successorOwner.status, 0)
+    assert.match(successorOwner.stderr, /SUCCESSOR_STOP owner_drift/)
+    ok(`ALTER TABLE official_v3_at_private.whole_originals_v2 OWNER TO postgres;`)
+    assert.equal(ok(`SELECT to_regclass('official_v3_at_private.successor_gate_v3') IS NULL;`), 't')
+    assert.equal(inventory(), beforeInventory)
     const installSql = readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').replace(/\nROLLBACK;\s*$/, '\nCOMMIT;\n')
     apply('v3-install.sql', installSql)
     assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K5')?.missing, 'k5_originals_not_in_authorized_read_path')
     fails(`SELECT official_v3_at_private.intake_batch_v3('short', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);`, /INTAKE_BATCH_ID_REFUSED|INTAKE_BODY_MISSING/)
     fails(`BEGIN; INSERT INTO official_v3_at_private.original_batches_v3(batch_id) VALUES ('partial-batch-stop'); COMMIT;`, /BATCH_INCOMPLETE_STOP/)
     assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), '0')
+    const capacityFile = join(clusterRoot, 'capacity.sql')
+    writeFileSync(capacityFile, `
+      CREATE TEMP TABLE capacity_random_v3(body bytea);
+      CREATE TEMP TABLE capacity_repeat_v3(body bytea);
+      INSERT INTO capacity_random_v3
+      SELECT decode(string_agg(encode(gen_random_bytes(1024), 'hex'), ''), 'hex') FROM generate_series(1, 256);
+      INSERT INTO capacity_repeat_v3
+      SELECT decode(string_agg(repeat('78', 1024), ''), 'hex') FROM generate_series(1, 256);
+      SELECT (SELECT octet_length(body) FROM capacity_random_v3)
+        || ':' || (SELECT octet_length(body) FROM capacity_repeat_v3)
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_random_v3'::regclass), 0)
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_repeat_v3'::regclass), 0)
+        || ':' || pg_relation_size('capacity_random_v3')
+        || ':' || pg_relation_size('capacity_repeat_v3')
+        || ':' || pg_current_wal_lsn();
+      DROP TABLE capacity_random_v3;
+      DROP TABLE capacity_repeat_v3;
+    `)
+    const walBefore = ok(`SELECT pg_current_wal_lsn();`)
+    const capacityRun = spawnSync(join(pgBin, 'psql'), [
+      '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', capacityFile,
+    ], { env, encoding: 'utf8' })
+    assert.equal(capacityRun.status, 0, capacityRun.stderr)
+    const [randomBytes, repeatBytes, randomToast, repeatToast, randomHeap, repeatHeap] = capacityRun.stdout.trim().split(':').slice(0, 6).map(item => Number(item))
+    assert.equal(randomBytes, 262144)
+    assert.equal(repeatBytes, 262144)
+    assert.ok(randomToast > repeatToast, capacityRun.stdout.trim())
+    assert.ok(randomHeap >= 0 && repeatHeap >= 0)
+    const walAfter = ok(`SELECT pg_current_wal_lsn();`)
+    assert.notEqual(walBefore, walAfter)
+    const pinnedLengths = [34105, 47183, 340857, 73207, 335916, 282028, 366035, 196844, 277931, 5801920]
+    assert.equal(pinnedLengths.reduce((sum, length) => sum + length, 0), 7756026)
+    const pinnedFile = join(clusterRoot, 'capacity-pinned.sql')
+    writeFileSync(pinnedFile, `
+      CREATE SCHEMA capacity_probe;
+      CREATE TABLE capacity_probe.indexed_random (LIKE official_v3_at_private.whole_originals_v3 INCLUDING DEFAULTS INCLUDING GENERATED INCLUDING INDEXES);
+      CREATE TABLE capacity_probe.indexed_repeat (LIKE official_v3_at_private.whole_originals_v3 INCLUDING DEFAULTS INCLUDING GENERATED INCLUDING INDEXES);
+      INSERT INTO capacity_probe.indexed_random (evidence_id, official_url, source_retrieved_at, http_status, content_type, original_body, batch_id, provenance)
+      SELECT label, 'https://example.invalid/synthetic', '2026-11-28 22:51:43+00', 200, 'text/html; charset=utf-8', substring(decode(string_agg(encode(gen_random_bytes(1024), 'hex'), ''), 'hex') FROM 1 FOR len), 'synthetic-capacity', 'synthetic_capacity_probe'
+      FROM (VALUES ${pinnedLengths.map((length, index) => `('L${index}', ${length})`).join(', ')}) AS pins(label, len)
+      CROSS JOIN LATERAL generate_series(1, (len + 1023) / 1024) AS chunk
+      GROUP BY label, len;
+      INSERT INTO capacity_probe.indexed_repeat (evidence_id, official_url, source_retrieved_at, http_status, content_type, original_body, batch_id, provenance)
+      SELECT label, 'https://example.invalid/synthetic', '2026-11-28 22:51:43+00', 200, 'text/html; charset=utf-8', substring(decode(string_agg(repeat('78', 1024), ''), 'hex') FROM 1 FOR len), 'synthetic-capacity', 'synthetic_capacity_probe'
+      FROM (VALUES ${pinnedLengths.map((length, index) => `('L${index}', ${length})`).join(', ')}) AS pins(label, len)
+      CROSS JOIN LATERAL generate_series(1, (len + 1023) / 1024) AS chunk
+      GROUP BY label, len;
+      SELECT coalesce(string_agg(octet_length(original_body)::text, ',' ORDER BY evidence_id), '') FROM capacity_probe.indexed_random;
+      SELECT coalesce(string_agg(octet_length(original_body)::text, ',' ORDER BY evidence_id), '') FROM capacity_probe.indexed_repeat;
+      SELECT pg_relation_size('capacity_probe.indexed_random')
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_probe.indexed_random'::regclass), 0)
+        || ':' || pg_indexes_size('capacity_probe.indexed_random')
+        || ':' || pg_total_relation_size('capacity_probe.indexed_random')
+        || ':' || (SELECT count(*) FROM pg_index WHERE indrelid = 'capacity_probe.indexed_random'::regclass)
+        || ':' || (SELECT count(*) FROM pg_index WHERE indrelid = 'official_v3_at_private.whole_originals_v3'::regclass)
+        || ':' || pg_relation_size('capacity_probe.indexed_repeat')
+        || ':' || coalesce((SELECT pg_relation_size(reltoastrelid) FROM pg_class WHERE oid = 'capacity_probe.indexed_repeat'::regclass), 0)
+        || ':' || pg_indexes_size('capacity_probe.indexed_repeat')
+        || ':' || pg_current_wal_lsn();
+      DROP SCHEMA capacity_probe CASCADE;
+    `)
+    const pinnedWalBefore = ok(`SELECT pg_current_wal_lsn();`)
+    const storeBeforeProbe = ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`)
+    const pinnedRun = spawnSync(join(pgBin, 'psql'), [
+      '-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', pinnedFile,
+    ], { env, encoding: 'utf8' })
+    assert.equal(pinnedRun.status, 0, pinnedRun.stderr)
+    const pinnedLines = pinnedRun.stdout.trim().split('\n')
+    assert.deepEqual(pinnedLines[0].split(',').map(Number), pinnedLengths)
+    assert.deepEqual(pinnedLines[1].split(',').map(Number), pinnedLengths)
+    const [pinnedRandomHeap, pinnedRandomToast, pinnedRandomIndexes, pinnedRandomTotal, pinnedRandomIndexCount, pinnedStoreIndexCount, pinnedRepeatHeap, pinnedRepeatToast, pinnedRepeatIndexes] = pinnedLines[2].split(':').slice(0, 9).map(Number)
+    assert.ok(pinnedRandomToast > pinnedRepeatToast, pinnedLines[2])
+    assert.ok(pinnedRandomHeap > 0 && pinnedRepeatHeap > 0)
+    assert.ok(pinnedRandomIndexes > 0, pinnedLines[2])
+    assert.ok(pinnedRepeatIndexes > 0, pinnedLines[2])
+    assert.ok(pinnedRandomTotal > pinnedRandomHeap + pinnedRandomToast, pinnedLines[2])
+    assert.equal(pinnedRandomIndexCount, pinnedStoreIndexCount)
+    assert.ok(pinnedStoreIndexCount > 0)
+    const pinnedWal = Number(ok(`SELECT pg_wal_lsn_diff(pg_current_wal_lsn(), '${pinnedWalBefore}');`))
+    assert.ok(pinnedWal > 7756026, String(pinnedWal))
+    const capacityReserveProven = false
+    assert.equal(capacityReserveProven, false)
+    assert.equal(ok(`SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`), storeBeforeProbe)
     fails(`SET ROLE anon; SELECT count(*) FROM official_v3_at_private.whole_originals_v3;`, /permission denied/)
     fails(`INSERT INTO official_v3_at_private.original_revocations_v3(evidence_id, batch_id, reason)
       VALUES ('K5-01', 'missing-batch', 'unknown batch must not close a slot');`, /REVOCATION_BATCH_UNKNOWN|foreign key|violates/)
@@ -1067,12 +1910,11 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       assert.equal(jsRules.originalIdentity, 'NOT_RUN')
       assert.equal(sqlRules.originalIdentity, 'NOT_RUN')
       assert.equal(sqlRules.originalSha256, null)
-      const norm = normalizeOfficialHtml(syntheticText[evidenceId])
       for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
         for (const span of rule.spans) {
-          const bytes = Buffer.from(norm, 'utf8').subarray(span.startOffset, span.endOffset)
+          const bytes = Buffer.from(syntheticText[evidenceId], 'utf8').subarray(span.startOffset, span.endOffset)
           assert.equal(sha256(bytes), span.sha256, evidenceId)
-          const sqlHex = ok(`SELECT encode(substring(convert_to(official_v3_at_private.normalize_official_html_v3($$${syntheticText[evidenceId]}$$), 'UTF8') FROM ${span.startOffset + 1} FOR ${span.endOffset - span.startOffset}), 'hex');`)
+          const sqlHex = ok(`SELECT encode(substring(convert_to($$${syntheticText[evidenceId]}$$, 'UTF8') FROM ${span.startOffset + 1} FOR ${span.endOffset - span.startOffset}), 'hex');`)
           assert.equal(sqlHex, bytes.toString('hex'), evidenceId)
         }
       }
@@ -1102,6 +1944,57 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       ['K6-01', '<h2>Minderjährige</h2><p>Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument, wenn sie ohne gesetzlichen Vertreter reisen, und eine formlose Zustimmung ist empfohlen. Weitere Minderjährige unter 18 Jahren benötigen ein eigenes Reisedokument, wenn sie ohne gesetzlichen Vertreter reisen, und eine formlose Zustimmung ist empfohlen.</p>'],
       ['K5-01', '<p>§ 3 Die Anmeldung 😀 binnen drei Tagen bleibt erforderlich.</p>'],
       ['K5-03', '<h2>Gästeverzeichnis</h2><p>Siehe Ortstaxe im Inhaltsverzeichnis.</p>'],
+      ['K5-01', `<p>${Array.from({ length: 65 }, (_, index) => `gemäß § ${[2, 3, 4, 5, 10][index % 5]} Abs. 1 Verweis ${index}.`).join(' ')}</p><p>§ 2 Wohnung: die Unterkunft für höchstens drei Tage ist ausgenommen.</p><p>§ 3 Die Anmeldung erfolgt binnen drei Tagen.</p><p>§ 4 Die Abmeldung erfolgt binnen drei Tagen.</p><p>§ 5 Beherbergungsgäste sind binnen 24 Stunden zu melden. Ein Aufenthalt über zwei Monate ist zusätzlich zu melden. Die Familie wird gemeinsam erfasst. Eine Reisegruppe braucht eine Sammelliste.</p><p>§ 10 Der Betreiber führt das Gästeverzeichnis und bewahrt es sieben Jahre auf.</p>`],
+      ['K5-01', `<p>${Array.from({ length: 97 }, (_, index) => `gemäß § 2 Abs. 1 Verweis ${index}.`).join(' ')}</p>`],
+      ['K5-01', '<p>§ 2 Wohnung: die Unterkunft für höchstens drei Tage ist ausgenommen.</p><p>§ 3 Die Anmeldung erfolgt binnen drei Tagen.</p><p>§ 3 Eine weitere Stelle ohne die Frist.</p><p>§ 4 Die Abmeldung erfolgt binnen drei Tagen.</p><p>§ 5 Beherbergungsgäste sind binnen 24 Stunden zu melden. Ein Aufenthalt über zwei Monate ist zusätzlich zu melden. Die Familie wird gemeinsam erfasst. Eine Reisegruppe braucht eine Sammelliste.</p><p>§ 10 Der Betreiber führt das Gästeverzeichnis und bewahrt es sieben Jahre auf.</p>'],
+      ['K6-02', '<p>Contents Annex VII see 6.1 only.</p><p>Annex VII 6.1 Accompanied minors at the external border. see 6.1 again in a note. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<p>Annex VI 6.1 Accompanied minors at the external border. 6.2 Custody of the accompanying person. 6.3 Unaccompanied minors are checked.</p><p>Article 33 End.</p>'],
+      ['K5-01', '<p>Vgl. § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>'],
+      ['K5-01', '<p>Hinweis zu § 3 Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Meldepflicht gilt nicht für eine Unterkunft von höchstens drei Tagen.</li></ol><h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage nach der Unterkunftnahme.</p><h2 class="onlyScreenreader">N</h2><h5>§ 4</h5><p>(1) Die Abmeldung erfolgt innerhalb dreier Tage vor oder nach der Aufgabe der Unterkunft.</p><h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(1) Die Meldung erfolgt unverzüglich, spätestens innerhalb von 24 Stunden nach dem Eintreffen.</p><p>(2) Eine Zusatzmeldung ist bei einem Aufenthalt über zwei Monate spätestens am dritten Tag zu erstatten.</p><p>(3) Mindestens ein Gast meldet sich und nennt die verlangten Daten der Mitreisenden. Eine Gruppe von acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt höchstens zwei Wochen gemeinsam im selben Betrieb.</p><h2 class="onlyScreenreader">N</h2><h5>§ 10</h5><p>(1) Der Betreiber führt das Verzeichnis.</p><p>(2) Das Verzeichnis ist sieben Jahre aufzubewahren.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Ausnahme gilt nicht für eine Unterkunft von höchstens drei Tagen.</li></ol>'],
+      ['K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Hinweis im Ablauf.</p><p>Ein Meldezettel mit Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>'],
+      ['K5-02', '<h3 id="Kosten">Kosten</h3><a href="#Kosten">Kosten</a><script>Kosten Kosten Kosten Kosten Kosten Kosten Kosten</script><h2 id="Kosten">Kosten</h2>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Registrierung erfolgt spätestens nach 24 Stunden.</p><p>Die Abmeldung erfolgt bei der Abreise.</p><p>Die Ortstaxe von Wien ist hier erläutert.</p></div>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe gilt bundesweit einheitlich.</p></div>'],
+      ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
+      ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border x16.4 note. see 6.2 inside.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div><p>Article 32 Where border control at internal borders is reintroduced, the relevant provisions apply.</p><p>Article 33 End.</p>'],
+      ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p></div><div id="anx_VIII"><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(3) Eine Gruppe von nicht acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt höchstens zwei Wochen gemeinsam im selben Betrieb.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Die Anmeldung erfolgt innerhalb dreier Tage vor der Unterkunftnahme.</p>'],
+      ['K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beträgt drei Tage vor der Unterkunftnahme.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>'],
+      ['K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit freiwilliger Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch nicht zu führen.</p><p>Die Ortstaxe von Wien ist hier erläutert.</p></div>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe gilt österreichweit.</p></div>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt in allen Bundesländern.</p></div>'],
+      ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Mitnahme von Kopien wird empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
+      ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung wird empfohlen. Kopien werden beschrieben.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung ist nicht empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
+      ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>'],
+      ['K6-02', '<!-- <div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div> -->'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 2</h5><p>(2)</p><ol><li>Die Meldepflicht gilt nicht für die Verpflegung. Eine Unterkunft von höchstens drei Tagen ist zulässig.</li></ol>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 3</h5><p>(1) Freiwillige Anmeldung frühestens nach drei Tagen nach der Unterkunftnahme.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(3) Eine Gruppe von höchstens acht Gästen mit einem Reiseleiter und einer Sammelliste samt Bestätigung bleibt mindestens zwei Wochen gemeinsam im selben Betrieb.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 5</h5><p>(2) Eine Zusatzmeldung ist bei einem Aufenthalt unter zwei Monate spätestens am dritten Tag vor Beginn zu erstatten.</p>'],
+      ['K5-01', '<h2 class="onlyScreenreader">N</h2><h5>§ 10</h5><p>(1) Der Betreiber führt das Verzeichnis.</p><p>(2) Die sieben Jahre Berufstätigkeit sind nachzuweisen.</p>'],
+      ['K5-02', '<h2 id="Fristen">Fristen</h2><p>Die Meldezeit beginnt mit der Unterkunftnahme und beträgt drei Tage.</p><h2 id="ZuständigeStelle">Stelle</h2><h2 id="Verfahrensablauf">Ablauf</h2><p>Ein Meldezettel mit entbehrlicher Unterschrift.</p><h2 id="ErforderlicheUnterlagen">Unterlagen</h2><h2 id="Kosten">Kosten</h2><p>Die Anmeldung ist gebührenfrei.</p><h2 id="ZusätzlicheInformationen">Info</h2>'],
+      ['K5-03', '<div id="content"><h1>Fremdenverkehrsabgabe und Meldepflicht</h1><p>Das Verzeichnis ist elektronisch zu führen.</p><p>Die Ortstaxe von Wien gilt auch in Salzburg und Tirol.</p></div>'],
+      ['K6-01', '<h2 id="header-einreise-sktv4d">Einreise</h2><p>Ein eigenes Reisedokument ist erforderlich.</p><p><strong>Minderjährige (bis 18 Jahre)</strong> Eine formlose Einverständniserklärung ist Pflicht. Kopien werden empfohlen.</p><h2 id="header-aufenthalt-xquymn">Aufenthalt</h2>'],
+      ['K6-02', '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied luggage crosses the external border while minors wait elsewhere.</p><p class="norm">6.2 Custody records and the accompanying note are separate from the person.</p><p class="norm">6.3 Unaccompanied bags are checked so that they do not leave against the will of the wind.</p></div>'],
+      ['K6-02', `<script>var hidden = '<div id="anx_VII"><p class="title-annex-1">ANNEX VII</p><p class="norm">6.1 Accompanied minors at the external border.</p><p class="norm">6.2 Custody of the accompanying person.</p><p class="norm">6.3 Unaccompanied minors are checked so that they do not leave against the will of the holder of custody.</p></div>';</script>`],
+      ['SYNTHETIC-BINDING-1', '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT.</p><p id="part-b">PART-B-TEXT.</p></section>'],
+      ['SYNTHETIC-BINDING-1', '<section id="synthetic-bindinX"><p id="part-a">PART-A-TEXT.</p><p id="part-b">PART-B-TEXT.</p></section>'],
+      ['SYNTHETIC-BINDING-1', '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT!</p><p id="part-b">PART-B-TEXT.</p></section>'],
+      ['SYNTHETIC-BINDING-1', '<section id="synthetic-binding"><p id="part-a">PART-B-TEXT.</p><p id="part-b">PART-A-TEXT.</p></section>'],
+      ['SYNTHETIC-BINDING-1', '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT.</p>'],
+      ['SYNTHETIC-BINDING-1', '<section id="synthetic-binding"><p id="part-a">PART-A-TEXT.</p><p id="part-b">PART-B-TEXT.</p></section>PART-A-TEXT.'],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), contractVersion: 'passage-binding-v0' })],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), sourceUrl: 'https://example.invalid/other' })],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), scope: 'at-national' })],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('K5-01'), spans: [{ partId: 'forged', startOffset: 0, endOffset: 1, bytes: 1, sha256: 'ab' }] })],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('K5-01'), decisionRef: 'TL-FORGED' })],
+      ['CONTRACT-PRESENTATION', JSON.stringify({ ...authorizedPassageContract('SYNTHETIC-BINDING-1'), modality: 'duty' })],
+      ...bindingCandidateWire(),
+      ['BINDING-CANDIDATE', JSON.stringify({ mode: 'candidate', candidate: syntheticWorkTemplate(), bodiesHex: Object.fromEntries(Object.entries(syntheticWorkBodies()).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })],
     ] as const
     const stable = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(stable)
@@ -1118,17 +2011,230 @@ test('native PG17 reads the real AT original and fact tables without a second fa
       if (canon) assert.equal(sha256(canon), jsRules.diagnosticSha256, evidenceId)
       assert.equal(jsRules.legal, 'NOT_RUN')
       assert.equal(jsRules.approvalPin, null)
-      assert.equal(jsRules.originalSha256, null)
-      const norm = normalizeOfficialHtml(html)
-      for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
-        for (const span of rule.spans) {
-          const bytes = Buffer.from(norm, 'utf8').subarray(span.startOffset, span.endOffset)
-          assert.equal(sha256(bytes), span.sha256)
-          assert.equal(span.endOffset, span.startOffset + bytes.length)
+      if (jsRules.gap === 'technical_binding_not_legal_approval') {
+        assert.equal(jsRules.originalIdentity, 'SYNTHETIC_NOT_AN_ORIGINAL')
+      } else {
+        assert.equal(jsRules.originalSha256, null)
+      }
+      if (evidenceId !== 'BINDING-CANDIDATE') {
+        for (const rule of jsRules.rules as { spans: { startOffset: number, endOffset: number, sha256: string }[] }[]) {
+          for (const span of rule.spans) {
+            const bytes = Buffer.from(html, 'utf8').subarray(span.startOffset, span.endOffset)
+            assert.equal(sha256(bytes), span.sha256)
+            assert.equal(span.endOffset, span.startOffset + bytes.length)
+          }
         }
       }
     }
     for (const [evidenceId, html] of extraFixtures) sameDiagnosis(evidenceId, html)
+    const smallBody = Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.')
+    const outsideBody = Buffer.from(smallBody)
+    outsideBody[0] = 0x42
+    const fieldPayloads = [
+      JSON.stringify({ mode: 'candidate', candidate: syntheticCandidateTemplate(), bodiesHex: { 'SYN-1': outsideBody.toString('hex') } }),
+      `{"mode":"candidate","bodiesHex":{"SYN-1":"${smallBody.toString('hex')}"},"candidate":${JSON.stringify(syntheticCandidateTemplate()).replace('"startOffset":5', '"startOffset":"5"')}}`,
+      JSON.stringify({ mode: 'candidate', candidate: syntheticCandidateTemplate(), bodiesHex: { 'SYN-1': smallBody.toString('hex') } }).replace('"proofMode":"synthetic"', '"proofMode":"synthetic","\\u0070roofMode":"work"'),
+    ]
+    for (const field of ['paragraph', 'archiveRetrievedAt', 'deadlines', 'conditions', 'exceptions', 'sectionId', 'evidenceId', 'editorialEdition'] as const) {
+      const mutated = JSON.parse(JSON.stringify(syntheticCandidateTemplate())) as BindingPackage
+      if (field === 'paragraph') mutated.parts[0].paragraph = 'Absatz 9'
+      else if (field === 'archiveRetrievedAt') mutated.originals[0].archiveRetrievedAt = '2026-12-03T00:00:00.999Z'
+      else if (field === 'deadlines') mutated.rules[0].deadlines = ['drei Tage']
+      else if (field === 'conditions') mutated.rules[0].conditions = ['nur lokal']
+      else if (field === 'exceptions') mutated.rules[0].exceptions = ['keine']
+      else if (field === 'sectionId') mutated.rules[0].sectionId = 'other-section'
+      else if (field === 'evidenceId') mutated.rules[0].evidenceId = 'SYN-OTHER'
+      else mutated.originals[0].editorialEdition = 'changed-edition'
+      fieldPayloads.push(JSON.stringify({ mode: 'candidate', candidate: mutated, bodiesHex: { 'SYN-1': smallBody.toString('hex') } }))
+    }
+    const pythonGap = (payload: string) => execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('binding_verifier', 'scripts/db/official-truth-at-whole-originals-v3/verify-binding-candidate.py').load_module()
+raw = sys.stdin.read()
+if mod.duplicate_json_keys(raw):
+    print('contract_field_mismatch')
+    raise SystemExit
+payload = json.loads(raw)
+bodies = {key: bytes.fromhex(value) for key, value in (payload.get('bodiesHex') or {}).items()}
+print(mod.candidate_gap(payload['candidate'], bodies))
+`], { input: payload, encoding: 'utf8' }).trim()
+    for (const payload of fieldPayloads) {
+      sameDiagnosis('BINDING-CANDIDATE', payload)
+      assert.equal(pythonGap(payload), evaluateEvidence('BINDING-CANDIDATE', payload).gap, payload.slice(0, 80))
+      assert.notEqual(evaluateEvidence('BINDING-CANDIDATE', payload).gap, 'technical_candidate_not_authorized')
+    }
+    assert.equal(evaluateEvidence('BINDING-CANDIDATE', fieldPayloads[0]).gap, 'original_changed')
+    const keyPaths = (value: unknown, path: Array<string | number> = [], out: Array<Array<string | number>> = []): Array<Array<string | number>> => {
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => keyPaths(item, path.concat(index), out))
+        return out
+      }
+      if (value && typeof value === 'object') {
+        for (const key of Object.keys(value as object)) {
+          out.push(path.concat(key))
+          const child = (value as Record<string, unknown>)[key]
+          if (child && typeof child === 'object') keyPaths(child, path.concat(key), out)
+        }
+      }
+      return out
+    }
+    const setPath = (root: unknown, path: Array<string | number>, next: unknown) => {
+      const copy = structuredClone(root) as Record<string, unknown>
+      let cursor = copy as unknown
+      for (let index = 0; index < path.length - 1; index += 1) cursor = (cursor as Record<string | number, unknown>)[path[index]]
+      ;(cursor as Record<string | number, unknown>)[path[path.length - 1]] = next
+      return copy
+    }
+    const valueMutation = (value: unknown) => value === null ? 'mutated' : typeof value === 'string' ? `${value}#mut` : typeof value === 'number' ? value + 1 : Array.isArray(value) ? value.concat(['mutated']) : value
+    const typeMutation = (value: unknown) => typeof value === 'string' ? 1 : typeof value === 'number' ? '1' : value === null ? 1 : Array.isArray(value) ? 'array' : { bad: true }
+    const sqlLines = ['SELECT set_config(\'official_truth.v3_synthetic_test\', \'disposable-pg17-not-a-work-original\', false);']
+    const sqlExpected: string[] = []
+    const sqlLabels: string[] = []
+    for (const [name, template, bodies, count] of [
+      ['small', syntheticCandidateTemplate(), { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.') }, 56],
+      ['work', syntheticWorkTemplate(), syntheticWorkBodies(), 991],
+    ] as const) {
+      const paths = keyPaths(template)
+      assert.equal(paths.length, count, name)
+      for (const path of paths) {
+        let current: unknown = template
+        for (const part of path) current = (current as Record<string | number, unknown>)[part]
+        for (const next of [valueMutation(current), typeMutation(current)]) {
+          const candidate = setPath(template, path, next)
+          const gap = checkBindingPackage({ mode: 'candidate', candidate, bodies }).gap
+          assert.notEqual(gap, 'technical_candidate_not_authorized', `${name}:${path.join('.')}`)
+          const payload = JSON.stringify({ mode: 'candidate', candidate, bodiesHex: Object.fromEntries(Object.entries(bodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+          sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${payload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+          sqlExpected.push(gap)
+          sqlLabels.push(`${name}:${path.join('.')}:${typeof next}`)
+        }
+      }
+    }
+    const pointPayload = JSON.stringify({ mode: 'candidate', candidate: setPath(syntheticCandidateTemplate(), ['parts', 0, 'point'], 1), bodiesHex: { 'SYN-1': Buffer.from('AAAA-PART-ONE.BBBB-PART-TWO.').toString('hex') } })
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${pointPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('contract_field_mismatch')
+    const probePackage = syntheticWorkTemplate()
+    const probeBodies = Object.fromEntries(Object.entries(syntheticWorkBodies()).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')]))
+    const probePayload = JSON.stringify({ mode: 'candidate', candidate: probePackage, bodiesHex: probeBodies })
+    const mutatedProbe = setPath(probePackage, ['parts', 0, 'paragraph'], 'Absatz 9')
+    const mutatedPayload = JSON.stringify({ mode: 'candidate', candidate: mutatedProbe, bodiesHex: probeBodies })
+    sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original:synthetic-work', false);`)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${probePayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('candidate_identity_mismatch')
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${mutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('candidate_identity_mismatch')
+    sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original:synthetic-small', false);`)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${probePayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('candidate_identity_mismatch')
+    sqlLines.push(`SELECT set_config('official_truth.v3_synthetic_test', 'disposable-pg17-not-a-work-original', false);`)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${mutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('candidate_identity_mismatch')
+    const catalogPin = ORIGINAL_IDENTITY_PINS['K5-01']
+    const catalogBase = syntheticCandidateTemplate()
+    Object.assign(catalogBase.originals[0], {
+      evidenceId: 'K5-01', sourceUrl: catalogPin.sourceUrl, editorialEdition: catalogPin.editorialEdition,
+      archiveRetrievedAt: '2026-11-28T22:51:46.100Z', sqlRetrievedAt: catalogPin.sqlRetrievedAt, bytes: catalogPin.bytes, sha256: catalogPin.sha256,
+    })
+    for (const [label, candidate, gap] of [
+      ['catalog-source', setPath(catalogBase, ['originals', 0, 'sourceUrl'], 'https://example.invalid/other'), 'source_changed'],
+      ['catalog-edition', setPath(catalogBase, ['originals', 0, 'editorialEdition'], '1999-01-01'), 'contract_field_mismatch'],
+    ] as const) {
+      const payload = JSON.stringify({ mode: 'candidate', candidate })
+      sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${payload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+      sqlExpected.push(gap)
+      sqlLabels.push(label)
+      assert.equal(checkBindingPackage({ mode: 'candidate', candidate, bodies: {} }).gap, gap, label)
+    }
+    const duplicateLiteral = probePayload.replace('"proofMode":"work"', '"proofMode":"work","proofMode":"work"')
+    const duplicateUnicode = probePayload.replace('"proofMode":"work"', '"proofMode":"work","\\u0070roofMode":"work"')
+    assert.ok(Buffer.byteLength(duplicateLiteral) > 4000)
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${duplicateLiteral}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('contract_field_mismatch')
+    sqlLabels.push('large-duplicate')
+    sqlLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${duplicateUnicode}$$, 'BINDING-CANDIDATE')->>'gap');`)
+    sqlExpected.push('contract_field_mismatch')
+    sqlLabels.push('large-unicode-duplicate')
+    assert.equal(readFileSync('scripts/db/official-truth-at-whole-originals-v3/install.sql', 'utf8').includes("octet_length(coalesce(p_html, '')) > 4000"), false)
+    assert.equal(readFileSync('scripts/db/official-truth-at-whole-originals-v3/install-commit.sql', 'utf8').includes("octet_length(coalesce(p_html, '')) > 4000"), false)
+    const parityFile = join(clusterRoot, 'binding-parity.sql')
+    writeFileSync(parityFile, sqlLines.join('\n'))
+    const parity = spawnSync(join(pgBin, 'psql'), ['-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', parityFile], { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    assert.equal(parity.status, 0, parity.stderr)
+    const parityGaps = parity.stdout.trim().split('\n').filter(line => line !== 'disposable-pg17-not-a-work-original' && !line.startsWith('disposable-pg17-not-a-work-original:'))
+    assert.equal(parityGaps.length, sqlExpected.length, parity.stdout.slice(0, 200))
+    const mismatches = parityGaps.flatMap((gap, index) => gap === sqlExpected[index] ? [] : [`${sqlLabels[index] ?? index}: js=${sqlExpected[index]} sql=${gap}`]).slice(0, 12)
+    assert.deepEqual(mismatches, [])
+    const originalFunction = ok(`SELECT pg_get_functiondef('official_v3_at_private.passage_rules_v3(text,text)'::regprocedure);`)
+    assert.ok(originalFunction.includes(WORK_CANDIDATE_PACKAGE_SHA256))
+    const isolatedSqlDir = mkdtempSync(join(process.cwd(), '.isolated-synthetic-pin-'))
+    try {
+      ok(originalFunction.replaceAll(WORK_CANDIDATE_PACKAGE_SHA256, SYNTHETIC_WORK_PACKAGE_SHA256))
+      const isolatedSource = join(process.cwd(), 'scripts/db/official-truth-at-whole-originals-v3')
+      for (const name of ['binding-check.mjs', 'verify-binding-candidate.py']) {
+        const text = readFileSync(join(isolatedSource, name), 'utf8').replaceAll(WORK_CANDIDATE_PACKAGE_SHA256, SYNTHETIC_WORK_PACKAGE_SHA256)
+        assert.equal(text.includes(WORK_CANDIDATE_PACKAGE_SHA256), false, name)
+        writeFileSync(join(isolatedSqlDir, name), text)
+      }
+      assert.ok(readFileSync(join(isolatedSource, 'install.sql'), 'utf8').includes(WORK_CANDIDATE_PACKAGE_SHA256))
+      const isolatedJs = await import(pathToFileURL(join(isolatedSqlDir, 'binding-check.mjs')).href)
+      const unmutated = syntheticWorkTemplate()
+      const unmutatedBodies = syntheticWorkBodies()
+      const unmutatedVerdict = isolatedJs.checkBindingPackage({ mode: 'candidate', candidate: unmutated, bodies: unmutatedBodies })
+      assert.equal(unmutatedVerdict.gap, 'technical_candidate_not_authorized')
+      assert.equal(unmutatedVerdict.legal, 'NOT_RUN')
+      assert.equal(unmutatedVerdict.approvalPin, null)
+      assert.equal(unmutatedVerdict.authorizedPinCount, 0)
+      const unmutatedPayload = JSON.stringify({ mode: 'candidate', candidate: unmutated, bodiesHex: Object.fromEntries(Object.entries(unmutatedBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+      const unmutatedSql = JSON.parse(ok(`SELECT official_v3_at_private.passage_rules_v3($$${unmutatedPayload}$$, 'BINDING-CANDIDATE');`))
+      assert.equal(unmutatedSql.gap, 'technical_candidate_not_authorized')
+      assert.equal(unmutatedSql.legal, 'NOT_RUN')
+      assert.equal(unmutatedSql.approvalPin, null)
+      assert.equal(unmutatedSql.authorizedPinCount, 0)
+      const syntheticLines = [`SELECT (official_v3_at_private.passage_rules_v3($$${unmutatedPayload}$$, 'BINDING-CANDIDATE')->>'gap');`]
+      const syntheticExpected = ['technical_candidate_not_authorized']
+      const syntheticPython: string[] = [JSON.stringify({ candidate: unmutated, bodiesHex: Object.fromEntries(Object.entries(unmutatedBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })]
+      const syntheticPaths = keyPaths(unmutated)
+      assert.equal(syntheticPaths.length, 991)
+      for (const path of syntheticPaths) {
+        let current: unknown = unmutated
+        for (const part of path) current = (current as Record<string | number, unknown>)[part]
+        for (const next of [valueMutation(current), typeMutation(current)]) {
+          const candidate = setPath(unmutated, path, next)
+          const gap = isolatedJs.checkBindingPackage({ mode: 'candidate', candidate, bodies: unmutatedBodies }).gap
+          assert.notEqual(gap, 'technical_candidate_not_authorized', path.join('.'))
+          const payload = JSON.stringify({ mode: 'candidate', candidate, bodiesHex: Object.fromEntries(Object.entries(unmutatedBodies).map(([id, bytes]) => [id, Buffer.from(bytes).toString('hex')])) })
+          syntheticLines.push(`SELECT (official_v3_at_private.passage_rules_v3($$${payload}$$, 'BINDING-CANDIDATE')->>'gap');`)
+          syntheticExpected.push(gap)
+          syntheticPython.push(payload)
+        }
+      }
+      assert.equal(syntheticExpected.length, 1983)
+      const syntheticFile = join(clusterRoot, 'binding-synthetic-positive.sql')
+      writeFileSync(syntheticFile, syntheticLines.join('\n'))
+      const syntheticSql = spawnSync(join(pgBin, 'psql'), ['-h', socket, '-p', '5432', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-X', '-q', '-t', '-A', '-f', syntheticFile], { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+      assert.equal(syntheticSql.status, 0, syntheticSql.stderr)
+      const syntheticGaps = syntheticSql.stdout.trim().split('\n')
+      assert.equal(syntheticGaps.length, syntheticExpected.length)
+      const syntheticMismatches = syntheticGaps.flatMap((gap, index) => gap === syntheticExpected[index] ? [] : [`${index}: js=${syntheticExpected[index]} sql=${gap}`]).slice(0, 8)
+      assert.deepEqual(syntheticMismatches, [])
+      const syntheticPythonGaps = execFileSync('python3', ['-c', `
+import json, sys
+from importlib.machinery import SourceFileLoader
+mod = SourceFileLoader('isolated_verifier', sys.argv[1]).load_module()
+if mod.WORK_CANDIDATE_PACKAGE_SHA256 != sys.argv[2]:
+    raise SystemExit('synthetic pin was not isolated')
+for line in sys.stdin:
+    payload = json.loads(line)
+    bodies = {key: bytes.fromhex(value) for key, value in payload['bodiesHex'].items()}
+    print(mod.candidate_gap(payload['candidate'], bodies))
+`, join(isolatedSqlDir, 'verify-binding-candidate.py'), SYNTHETIC_WORK_PACKAGE_SHA256], { input: syntheticPython.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim().split('\n')
+      assert.equal(syntheticPythonGaps.length, syntheticExpected.length)
+      syntheticPythonGaps.forEach((gap, index) => assert.equal(gap, syntheticExpected[index], String(index)))
+    } finally {
+      ok(originalFunction)
+      rmSync(isolatedSqlDir, { recursive: true, force: true })
+    }
     for (const evidenceId of ['K5-01', 'K5-02', 'K5-03', 'K6-01', 'K6-02']) sameDiagnosis(evidenceId, syntheticText[evidenceId])
     const multiline = '<script>\nsecret\n</script><nav>\ndrei Tage\n</nav><h2>Wohnsitzanmeldung</h2><p>geb&uuml;hrenfrei</p>'
     assert.equal(ok(`SELECT official_v3_at_private.normalize_official_html_v3($$${multiline}$$);`), normalizeOfficialHtml(multiline))
@@ -1282,8 +2388,8 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     const positive = store('CH', '2026-11-29T00:00:00Z', 'bg1_current', 'ch_fza_free_movement')
     assert.equal(positive.k5.availability, 'unavailable')
     assert.equal(positive.k6.availability, 'unavailable')
-    assert.equal(positive.k5.missing, 'passage_identity_not_verified')
-    assert.equal(positive.k6.missing, 'passage_identity_not_verified')
+    assert.equal(positive.k5.missing, 'passage_binding_open,passage_binding_open,passage_binding_open')
+    assert.equal(positive.k6.missing, 'passage_binding_open,passage_binding_open')
     assert.equal(positive.k5.ruleText, null)
     assert.equal(positive.k6.ruleText, null)
     assert.equal(store('CH', '2026-11-17T14:03:34.493743Z', 'bg1_current', 'ch_fza_free_movement').k5.missing, 'k5_originals_not_in_authorized_read_path')
@@ -1305,7 +2411,7 @@ test('native PG17 reads the real AT original and fact tables without a second fa
     assert.equal(revokedNow.k5.missing, 'original_batch_revoked')
     assert.equal(revokedNow.k5.availability, 'unavailable')
     assert.equal(revokedNow.k6.availability, 'unavailable')
-    assert.equal(revokedNow.k6.missing, 'passage_identity_not_verified')
+    assert.equal(revokedNow.k6.missing, 'passage_binding_open,passage_binding_open')
     assert.equal(revokedThen.k5.missing, 'original_batch_revoked')
     assert.equal(ok(`SELECT string_agg(evidence_id || ':' || body_digest, ',' ORDER BY evidence_id) FROM official_v3_at_private.whole_originals_v3;`), digestBefore)
     assert.equal(read('CH', '2026-11-29T00:00:00Z').slots.find(slot => slot.id === 'K1')?.missing, 'bmi_matrix_original_body_not_in_environment')
