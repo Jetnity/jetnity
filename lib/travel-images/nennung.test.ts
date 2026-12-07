@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import DatenquellenPage from '@/app/(public)/datenquellen/page'
 import { useStadtbild } from '@/components/trips/organisieren/Stadtbild'
 import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
-import { type UnsplashFoto } from '@/lib/travel-images/foto'
+import { UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
 import { fotoSuche, nenntNurLand } from '@/lib/travel-images/ziel'
 
 const foto: UnsplashFoto = {
@@ -20,7 +20,18 @@ const foto: UnsplashFoto = {
   fotografUrl: 'https://unsplash.com/@maxmuster?utm_source=jetnity&utm_medium=referral',
   fotoUrl: 'https://unsplash.com/photos/Dwu85P9SOIk?utm_source=jetnity&utm_medium=referral',
   plattformUrl: 'https://unsplash.com/?utm_source=jetnity&utm_medium=referral',
-  lizenzUrl: 'https://unsplash.com/license',
+  lizenzUrl: UNSPLASH_LIZENZ_URL,
+}
+
+function linkPruefen(html: string, name: string, pfad: string) {
+  const links = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+    .filter(([, , inhalt]) => inhalt!.replace(/<[^>]+>/g, '').replace(/ \(öffnet in neuem Tab\)/, '') === name)
+  assert.equal(links.length, 1, `${name}: genau ein Link`)
+  const url = new URL(links[0]![1]!.replace(/&amp;/g, '&'))
+  assert.equal(url.origin, 'https://unsplash.com', name)
+  assert.equal(url.pathname, pfad, name)
+  assert.deepEqual(url.searchParams.getAll('utm_source'), ['jetnity'], name)
+  assert.deepEqual(url.searchParams.getAll('utm_medium'), ['referral'], name)
 }
 
 describe('Nennung und Nachweis eines Unsplash-Fotos', () => {
@@ -40,7 +51,9 @@ describe('Nennung und Nachweis eines Unsplash-Fotos', () => {
     assert.ok(html.includes('Max Muster'))
     assert.ok(html.includes(foto.fotografUrl.replace(/&/g, '&amp;')))
     assert.ok(html.includes('>Unsplash<'))
-    assert.ok(html.includes('href="https://unsplash.com/license"'))
+    linkPruefen(html, foto.fotograf, new URL(foto.fotografUrl).pathname)
+    linkPruefen(html, 'Unsplash', '/')
+    linkPruefen(html, 'Unsplash-Lizenz', '/license')
     assert.ok(html.includes('Unsplash-Lizenz'))
     assert.ok(html.includes('Bildausschnitt je nach Darstellung'))
     assert.ok(html.includes('aria-label="Bildnachweis zum Foto"'))
@@ -60,8 +73,8 @@ describe('Seite «Datenquellen & Lizenzen»: Abschnitt «Fotos von Unsplash»', 
     assert.ok(abschnitt, 'Abschnitt mit id="unsplash"')
     assert.match(abschnitt, />Fotos von Unsplash</)
     assert.match(abschnitt, /kleines Symbol ⓘ/)
-    assert.match(abschnitt, /href="https:\/\/unsplash\.com\/\?utm_source=jetnity&amp;utm_medium=referral"/)
-    assert.match(abschnitt, /href="https:\/\/unsplash\.com\/license"/)
+    linkPruefen(abschnitt, 'Unsplash', '/')
+    linkPruefen(abschnitt, 'Unsplash-Lizenz', '/license')
     assert.match(abschnitt, /meldet dein Browser das an Jetnity und der Server von Jetnity meldet es an Unsplash/)
     assert.match(abschnitt, /nicht die Adresse der Jetnity-Seite/)
     assert.match(abschnitt, /IP-Adresse/, 'der Weg des Bildes ist ehrlich benannt')

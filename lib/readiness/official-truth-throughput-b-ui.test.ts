@@ -81,9 +81,10 @@ test('the public entry stays closed and does not take over the read-contract mod
   assert.doesNotMatch(vercel, /"official-truth-throughput-b-20261128"/)
   const deploymentEnabled = JSON.parse(vercel).git.deploymentEnabled
   assert.equal(deploymentEnabled.main, false)
+  assert.equal(deploymentEnabled['fix/unsplash-license-referral'], false)
   assert.equal(deploymentEnabled['official-truth-throughput-*'], false)
   assert.deepEqual(Object.keys(deploymentEnabled), [
-    'main', 'official-truth-throughput-*',
+    'main', 'fix/unsplash-license-referral', 'official-truth-throughput-*',
   ])
   const html = renderToStaticMarkup(React.createElement(OfficialTruthThroughputB))
   assert.equal((html.match(/data-throughput-slot="/g) ?? []).length, 10)

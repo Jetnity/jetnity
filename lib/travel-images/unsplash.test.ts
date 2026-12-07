@@ -69,7 +69,14 @@ test('Parser: gültiges Querformat wird zum Foto mit Fotograf, Links und Schweiz
   assert.equal(foto.fotografUrl, 'https://unsplash.com/@maxmuster?utm_source=jetnity&utm_medium=referral')
   assert.equal(foto.fotoUrl, 'https://unsplash.com/photos/Dwu85P9SOIk?utm_source=jetnity&utm_medium=referral')
   assert.equal(foto.plattformUrl, 'https://unsplash.com/?utm_source=jetnity&utm_medium=referral')
-  assert.equal(foto.lizenzUrl, 'https://unsplash.com/license')
+  assert.equal(foto.lizenzUrl, 'https://unsplash.com/license?utm_source=jetnity&utm_medium=referral')
+  for (const [adresse, pfad] of [[foto.fotografUrl, '/@maxmuster'], [foto.plattformUrl, '/'], [foto.lizenzUrl, '/license']]) {
+    const url = new URL(adresse!)
+    assert.equal(url.origin, 'https://unsplash.com')
+    assert.equal(url.pathname, pfad)
+    assert.deepEqual(url.searchParams.getAll('utm_source'), ['jetnity'])
+    assert.deepEqual(url.searchParams.getAll('utm_medium'), ['referral'])
+  }
   const gross = new URL(foto.src)
   const klein = new URL(foto.srcKlein)
   assert.equal(gross.hostname, 'images.unsplash.com')

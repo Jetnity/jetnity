@@ -1039,10 +1039,11 @@ print('contract_field_mismatch' if mod.duplicate_json_keys(sys.stdin.read()) els
   assert.match(readFileSync('vercel.json', 'utf8'), /"official-truth-throughput-\*": false/)
   const deploymentEnabled = JSON.parse(readFileSync('vercel.json', 'utf8')).git.deploymentEnabled
   assert.equal(deploymentEnabled.main, false)
+  assert.equal(deploymentEnabled['fix/unsplash-license-referral'], false)
   assert.equal(deploymentEnabled['official-truth-throughput-*'], false)
   assert.equal('official-truth-throughput-a-20261128' in deploymentEnabled, false)
   assert.equal('official-truth-throughput-b-20261128' in deploymentEnabled, false)
-  assert.deepEqual(Object.keys(deploymentEnabled), ['main', 'official-truth-throughput-*'])
+  assert.deepEqual(Object.keys(deploymentEnabled), ['main', 'fix/unsplash-license-referral', 'official-truth-throughput-*'])
   for (const [path, pin] of Object.entries(selectorPredecessor)) {
     const source = readFileSync(path, 'utf8')
     assert.equal(Buffer.byteLength(source, 'utf8'), pin.bytes)

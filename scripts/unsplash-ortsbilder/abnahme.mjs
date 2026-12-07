@@ -18,6 +18,8 @@
 //   node scripts/unsplash-ortsbilder/abnahme.mjs --modus ausfall ...   (Server mit UNSPLASH_VORSATZ_MODUS=ausfall)
 //   node scripts/unsplash-ortsbilder/abnahme.mjs --modus ohne-budget ...   (Server mit UNSPLASH_VORSATZ_OHNE_BUDGET=1:
 //                                       kein gemeinsamer Speicher angeschlossen, der echte Build muss fail-closed sein)
+//   node scripts/unsplash-ortsbilder/abnahme.mjs --nur datenquellen --base http://127.0.0.1:3470
+//                                       prüft nur die zwei gerenderten Unsplash-Links auf /datenquellen, ohne Fotoabruf.
 //   node scripts/unsplash-ortsbilder/abnahme.mjs --browser webkit --base https://127.0.0.1:3480 ...
 //                                       Playwright-WebKit (Safari-Engine) über den TLS-Vorsatz `scripts/premium-redesign-a/tls-proxy.mjs`
 //                                       (der Build sendet `upgrade-insecure-requests`; WebKit nimmt Loopback davon nicht aus). Das ist
@@ -726,13 +728,21 @@ async function nachweisPruefen(seite, marke, knopfSelektor, telefon, aus) {
   urteil(`${marke}: Feld liegt im Fenster, kein horizontales Scrollen`, feld.x >= 0 && feld.r <= feld.fensterBreite && feld.dokumentBreite <= feld.fensterBreite, `x ${Math.round(feld.x)}, rechts ${Math.round(feld.r)} von ${feld.fensterBreite}`)
   urteil(`${marke}: Feld liegt vertikal im Fenster`, feld.y >= -0.5 && feld.b <= feld.fensterHoehe + 0.5, `oben ${Math.round(feld.y)}, unten ${Math.round(feld.b)} von ${feld.fensterHoehe}`)
   urteil(`${marke}: Feld nennt «Foto von Erika Testbild auf Unsplash»`, feld.text.startsWith('Foto von Erika Testbild auf Unsplash'), feld.text.slice(0, 90))
-  const [fotograf, plattform, lizenz] = feld.links
+  const pfade = ['/@erikatestbild', '/', '/license']
+  for (const [index, name] of ['Fotograf', 'Unsplash', 'Unsplash-Lizenz'].entries()) {
+    const adresse = feld.links[index]?.href
+    const url = adresse ? new URL(adresse) : null
+    urteil(
+      `${marke}: ${name} hat das richtige Ziel und beide UTM-Parameter genau einmal`,
+      url?.origin === 'https://unsplash.com' && url.pathname === pfade[index] &&
+        JSON.stringify(url.searchParams.getAll('utm_source')) === '["jetnity"]' &&
+        JSON.stringify(url.searchParams.getAll('utm_medium')) === '["referral"]',
+      adresse ?? 'Link fehlt',
+    )
+  }
   urteil(
     `${marke}: Fotograf, Unsplash und Lizenz verlinkt (neuer Tab, noopener noreferrer, UTM)`,
     feld.links.length === 3 &&
-      fotograf.href.startsWith('https://unsplash.com/@erikatestbild') && fotograf.href.includes('utm_source=jetnity') && fotograf.href.includes('utm_medium=referral') &&
-      plattform.href.startsWith('https://unsplash.com/') && plattform.href.includes('utm_source=jetnity') &&
-      lizenz.href === 'https://unsplash.com/license' &&
       feld.links.every((link) => link.ziel === '_blank' && /noopener/.test(link.rel) && /noreferrer/.test(link.rel)),
     JSON.stringify(feld.links.map((link) => link.href)),
   )
@@ -831,6 +841,34 @@ async function main() {
   const kontrastZeilen = []
   const deckungen = []
   const normal = MODUS === 'normal'
+
+  if (!NUR || NUR === 'datenquellen') {
+    const kontext = await browser.newContext({ serviceWorkers: 'block' })
+    try {
+      // Für diesen Linknachweis ist keine Fremdanfrage erforderlich.
+      await kontext.route('**/*', route => new URL(route.request().url()).origin === new URL(BASIS).origin ? route.continue() : route.abort())
+      const seite = await kontext.newPage()
+      await seite.goto(`${BASIS}/datenquellen`, { waitUntil: 'domcontentloaded' })
+      await seite.locator('#unsplash').waitFor()
+      const links = await seite.locator('#unsplash a').evaluateAll(elemente => elemente.map(a => ({ name: a.textContent.trim(), href: a.href })))
+      urteil('Datenquellen: genau zwei Unsplash-Links', links.length === 2)
+      for (const [name, pfad] of [['Unsplash', '/'], ['Unsplash-Lizenz', '/license']]) {
+        const treffer = links.filter(link => link.name === name)
+        const url = treffer.length === 1 ? new URL(treffer[0].href) : null
+        urteil(
+          `Datenquellen: ${name} hat das richtige Ziel und beide UTM-Parameter genau einmal`,
+          url?.origin === 'https://unsplash.com' && url.pathname === pfad &&
+            JSON.stringify(url.searchParams.getAll('utm_source')) === '["jetnity"]' &&
+            JSON.stringify(url.searchParams.getAll('utm_medium')) === '["referral"]',
+          treffer.length === 1 ? treffer[0].href : 'Link fehlt oder ist mehrfach vorhanden',
+        )
+      }
+      await seite.locator('#unsplash').screenshot({ path: join(AUS, 'datenquellen-unsplash-links.png') })
+    } finally {
+      await kontext.close()
+    }
+    if (NUR === 'datenquellen') return teilergebnis(browser)
+  }
 
   // ----- 0. Gemeldet wird nur, was der Browser tatsächlich dargestellt hat -----
   // Erste Phase auf frischem Server (die Meldung wird je Foto und Instanz nur einmal gesendet): «Entdecken» zeigt die Karten

@@ -85,8 +85,16 @@ describe('Ortsbild (Hero, Reiseideen, Entdecken): Foto oder Motiv, ⓘ nur zum e
     assert.doesNotMatch(bild, /data-ortsmotiv/)
     const nachweis = renderToStaticMarkup(createElement(OrtsbildNachweis, { foto }))
     assert.match(nachweis, /<button[^>]*aria-expanded="false"/)
-    assert.match(nachweis, /utm_source=jetnity&amp;utm_medium=referral/)
-    assert.match(nachweis, /href="https:\/\/unsplash\.com\/license"/)
+    // Auch vorhandene Fotodaten mit alter Lizenzadresse müssen den aktuellen Link zeigen.
+    const lizenzLinks = [...nachweis.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>Unsplash-Lizenz</g)]
+    assert.equal(lizenzLinks.length, 1, 'genau ein gerenderter Link «Unsplash-Lizenz»')
+    const adresse = lizenzLinks[0]?.[1]
+    assert.ok(adresse)
+    const lizenz = new URL(adresse.replace(/&amp;/g, '&'))
+    assert.equal(lizenz.origin, 'https://unsplash.com')
+    assert.equal(lizenz.pathname, '/license')
+    assert.deepEqual(lizenz.searchParams.getAll('utm_source'), ['jetnity'])
+    assert.deepEqual(lizenz.searchParams.getAll('utm_medium'), ['referral'])
   })
 
   test('ohne Foto: nur das Motiv und nirgends ein ⓘ', () => {

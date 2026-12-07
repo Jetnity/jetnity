@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { KANONISCHE_PUBLIC_ORIGIN } from '@/lib/seo/oeffentlicher-origin'
 import { MARKEN_VORSCHAU } from '@/lib/seo/vorschaubild-herkunft'
+import { UNSPLASH_LIZENZ_URL } from '@/lib/travel-images/foto'
 
 const LINK_KLASSE =
   'font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -49,7 +50,7 @@ export default function DatenquellenPage() {
             einer Reise, bei den Etappen und in den Karten. Die Fotos stammen von{' '}
             <a href="https://unsplash.com/?utm_source=jetnity&utm_medium=referral" className={LINK_KLASSE}>Unsplash</a>.
             Die Fotografinnen und Fotografen stellen sie unter der{' '}
-            <a href="https://unsplash.com/license" className={LINK_KLASSE}>Unsplash-Lizenz</a> zur Verfügung. Unsplash
+            <a href={UNSPLASH_LIZENZ_URL} className={LINK_KLASSE}>Unsplash-Lizenz</a> zur Verfügung. Unsplash
             unterstützt oder prüft Jetnity nicht.
           </p>
           <p>

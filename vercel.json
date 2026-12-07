@@ -36,6 +36,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "fix/unsplash-license-referral": false,
       "official-truth-throughput-*": false
     }
   }

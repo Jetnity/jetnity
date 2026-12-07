@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { Info } from 'lucide-react'
 
 import { feldRichtungWaehlen, type FeldRichtung } from '@/components/ui/bildnachweis-lage'
-import type { UnsplashFoto } from '@/lib/travel-images/foto'
+import { UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
 
 function ExternerLink({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) {
   return (
@@ -142,7 +142,7 @@ export function BildnachweisKnopf({
             <ExternerLink href={foto.plattformUrl}>Unsplash</ExternerLink>
           </p>
           <p>
-            <ExternerLink href={foto.lizenzUrl}>Unsplash-Lizenz</ExternerLink>
+            <ExternerLink href={UNSPLASH_LIZENZ_URL}>Unsplash-Lizenz</ExternerLink>
             {'. Bildausschnitt je nach Darstellung.'}
           </p>
         </div>
