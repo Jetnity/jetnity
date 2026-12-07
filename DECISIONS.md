@@ -7086,3 +7086,16 @@ Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bi
 **Nachtrag 27. November 2026, zweite Korrektur:** Jede konkurrierende Beobachtung durchläuft dieselbe Prüfung wie ein Abruf, einschliesslich Abrufzeit, URL und Originalbindung. Sie fliesst in den Bindungsnachweis ein. Ein Original-Mismatch löscht Konflikte und unbekannte Scopes nicht. Fehlende Kernslots einer Beobachtung setzen `kSlotsComplete` auf falsch. `confirmedEvidence` bleibt falsch.
 
 **Nachtrag 27. November 2026, dritte Korrektur:** Auch ohne normalen Abruf, bei technischem Retry, ausgeschöpften Versuchen oder `unavailable` werden Rivalen vollständig geprüft. Der Retry bleibt unbestätigt und wählt keinen Rivalen als Nachfolger. Eine Integritätsstörung oder ein Widerspruch sperrt trotzdem.
+
+
+## ADR-0267 – Aufenthalte teilen bestehende Reiseeinträge; manuell und kostenlos (05.12.2026)
+
+**PO-/TL-Nachtrag 06.12.2026, CHANGES REQUIRED auf `789b9aac`:** Umsteigeflüge sind ausdrücklich Teil des Umfangs. Vorhandene Flight-Legs werden in der Aufenthaltsansicht getrennt abgebildet, mit unveränderter Original-ID und einmaliger Kostenerfassung. Tagesverschiebungen dürfen die gespeicherte Ortsbindung nicht ändern; widersprechende Zuordnungen bleiben offen sichtbar. Anzeige und Reihenfolge nutzen dieselbe lokale Zeit. Dies erweitert keinen Speichervertrag; alle sechs gesonderten Speicherfreigaben bleiben offen.
+
+**Entscheidung:** Der freigegebene Vor-Launch-Workspace stellt Ankunft, Aufenthalt und Weiterreise als Projektionen desselben kanonischen Graphen dar. Beide Enden eines Abschnitts öffnen dieselbe ID. Keine Kopien für Kosten, Unterlagen oder Tagesfortsetzungen. Alle neuen Bedienwege funktionieren manuell und ohne KI, kostenlos für Besucher.
+
+**Kontext:** Main `34d8796e` enthält stabile Eintrags-IDs, Tageszuordnung, Buchungsschutz und Währungssummen, aber nicht den vollständigen verlangten Speichervertrag. Der PO verbietet Migrationen ohne gesondertes Go.
+
+**Alternativen:** Neue Metadaten-/Freitextkonventionen oder nur lokale Browserfelder würden Konto-Reload, Berechtigungs- und Wahrheitsvertrag umgehen. Eine neue Kopie pro Aufenthalt würde Preise und Änderungen auseinanderlaufen lassen. Beides wird verworfen.
+
+**Begründung und Konsequenzen:** Vorhandene Typen, Schreibpfade, Versionsbedingungen und kommerzielle Schutzregeln bleiben massgeblich. Fehlende/mehrdeutige Ortsbindung bleibt offen; kein Ableiten aus Titeln. Fehlende Endpunktzeitzonen ergeben keine Dauer. Nutzerpreise werden ausschliesslich für transfer/rental_car bearbeitet, weil der bestehende Guard andere Arten schützt. Endpunktzeitzonen, Auto-Modus, Preiszeitpunkt, weitere Nutzerpreise und Unterlagen brauchen separate Speicherfreigabe; kein vollständiges Work-PASS vorher. Keine KI-, Abo-, Zahlungs- oder Anbieteraktivierung. [Details](docs/WORKSPACE_AUFENTHALT_REISEABSCHNITTE_2026-12-05.md).

@@ -19,6 +19,7 @@
 // benutzen dieselben Schemata, und der Test braucht keine Laufzeit.
 
 import { z } from 'zod'
+import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
 
 import {
@@ -695,6 +696,7 @@ export const planpunktFormularSchema = z.object({
   endsOn: datum.nullable().optional(),
   endsAt: uhrzeit.nullable().optional(),
   clientRef: z.string().uuid().optional(),
+  reisedaten: manuelleReisedatenSchema.optional(),
 }).strict()
 
 export type PlanpunktFormular = z.infer<typeof planpunktFormularSchema>

@@ -670,3 +670,24 @@
   width: auto;
   pointer-events: auto;
 }
+
+/* Same canonical item in both arrival and departure views. */
+.aufenthalt-teile { display: grid; min-width: 0; gap: 1rem; margin-block: 1rem; }
+.aufenthalt-teil { min-width: 0; padding: 1rem; border: 1px solid var(--wn-kante); border-radius: 1rem; background: var(--wn-flaeche); color: var(--wn-text); overflow-wrap: anywhere; }
+.aufenthalt-teil h3 { display: flex; align-items: center; gap: .65rem; margin: 0 0 .75rem; font-size: 1.125rem; }
+.aufenthalt-teil h3 svg { flex-shrink: 0; }
+.aufenthalt-teil ul { list-style: none; margin: 0; padding: 0; }
+.aufenthalt-teil p { max-width: 65ch; font-size: .875rem; line-height: 1.6; margin-block: .4rem; }
+.aufenthalt-eintrag { min-width: 0; padding-block: .75rem; border-top: 1px solid var(--wn-kante); }
+.aufenthalt-titel, .aufenthalt-aktion { min-width: 44px; min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; color: inherit; }
+.aufenthalt-titel { font-size: 1rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
+.aufenthalt-aktion { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .5rem .8rem; border: 1px solid var(--wn-kante); border-radius: .75rem; font-weight: 600; }
+.aufenthalt-aktion svg { flex-shrink: 0; }
+.aufenthalt-titel:focus, .aufenthalt-aktion:focus { outline: 3px solid currentColor; outline-offset: 3px; }
+
+/* Safari's native compact select ignores min-height. Keep the native menu and
+   semantics, with an explicit field surface and a colour-adaptive chevron. */
+[data-planpunkt-editor] select { appearance: none; padding-inline-end: 2.25rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 1.1rem) 50%, calc(100% - .8rem) 50%; background-size: .3rem .3rem; background-repeat: no-repeat; }
+
+/* The calendar value has its own colour; use the workspace token inside this editor. */
+[data-planpunkt-editor] .reise-datum-trigger strong { color: var(--wn-text); }
