@@ -47,7 +47,8 @@ test('nur die öffentliche /einreise trägt die bestehende Darstellung, andere �
     assert.equal(kanaele(einreise, token), kanaele(shell, token), token)
   }
   const vercel = readFileSync('vercel.json')
-  assert.equal(createHash('sha1').update(`blob ${vercel.length}\0`).update(vercel).digest('hex'), '04feeb1f7c854d4c490fec5de4bb8c06afe5d141')
+  // Einzige Konfigurationsänderung: keine Deployments für den Lizenzlink-Fix-Branch.
+  assert.equal(createHash('sha1').update(`blob ${vercel.length}\0`).update(vercel).digest('hex'), 'b57169adcb234949aa35ecad0442702bb4ce0f4c')
 })
 
 function kontrast(farbe: string, grund: string): number {
