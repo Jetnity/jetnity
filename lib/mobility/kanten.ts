@@ -34,7 +34,7 @@ export type Bewegungskante = {
   status: BewegungsStatus
   flightItem: TripItem | null
   mobilityItem: TripItem | null
-  /** Nur wenn Abfahrt und Ankunft vollständig als Ortszeit vorliegen. */
+  /** Ohne belegte Zeitzonen beider Endpunkte bleibt eine tatsächliche Dauer offen. */
   durationMinutes: number | null
 }
 
@@ -109,14 +109,6 @@ function passtAnKante(
   if (!selberOrt(ziel, { name: kante.destinationName, placeId: kante.destinationPlaceId })) return false
   if (!kante.date || !punkt.startsOn) return false
   return punkt.startsOn === kante.date
-}
-
-function minutenZwischen(punkt: TripItem): number | null {
-  if (!punkt.startsOn || !punkt.startsAt || !punkt.endsOn || !punkt.endsAt) return null
-  const start = Date.parse(`${punkt.startsOn}T${punkt.startsAt}:00Z`)
-  const ende = Date.parse(`${punkt.endsOn}T${punkt.endsAt}:00Z`)
-  if (!Number.isFinite(start) || !Number.isFinite(ende) || ende < start) return null
-  return Math.round((ende - start) / 60_000)
 }
 
 function statusWort(status: BewegungsStatus): string {
@@ -301,7 +293,8 @@ export function mobilitaetsAbdeckung(reise: Trip, ohneTag: readonly TripItem[] =
         status: istGebucht(mobilityItem) ? 'booked' : 'selected',
         flightItem: null,
         mobilityItem,
-        durationMinutes: minutenZwischen(mobilityItem),
+        // Civil clocks alone do not establish elapsed time, even on the same date.
+        durationMinutes: null,
       }
     }
 

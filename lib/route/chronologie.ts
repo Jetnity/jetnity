@@ -275,10 +275,14 @@ export function segmenteOrdnungBewiesen(segmente: readonly RouteSegment[]): bool
   return eindeutigeSegmentKette(segmente) !== null
 }
 
-function segmenteKanonisieren(segmente: readonly RouteSegment[]): RouteSegment[] {
+/** A view may use endpoints only when this existing route proof yields one order. */
+export function segmenteInBewiesenerReihenfolge(segmente: readonly RouteSegment[]): RouteSegment[] | null {
   const kette = eindeutigeSegmentKette(segmente)
-  if (!kette) return [...segmente]
-  return kette.map((index) => segmente[index]!)
+  return kette ? kette.map((index) => segmente[index]!) : null
+}
+
+function segmenteKanonisieren(segmente: readonly RouteSegment[]): RouteSegment[] {
+  return segmenteInBewiesenerReihenfolge(segmente) ?? [...segmente]
 }
 
 function paarRelationenKonsistent<T>(

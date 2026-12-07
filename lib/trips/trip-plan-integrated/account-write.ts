@@ -4,7 +4,19 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/supabase'
 import { planpunktAus } from '@/lib/trips/abbildung'
 import { neuePlanpunktNutzlastSchema } from '@/lib/trips/schema'
-import { KONFLIKT, manuellerInhaltSchema, planAenderungSchema } from './manual'
+import { KONFLIKT, manuellBearbeitbar, manuellerInhaltSchema, planAenderungSchema } from './manual'
+import { ortsbindungPruefen, reisedatenFuer, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
+import type { TripItemKind } from '@/types/trips'
+
+function datenSpalten(kind: TripItemKind, daten?: ManuelleReisedaten, termine?: { startsOn?: string | null; endsOn?: string | null }) {
+  if (!daten) return {}
+  const v = reisedatenFuer(kind, daten, termine)
+  return { price_amount: v.priceAmount, price_currency: v.priceCurrency,
+    mobility_mode: v.mobilityMode, origin_name: v.originName, destination_name: v.destinationName,
+    origin_place_id: v.originPlaceId, destination_place_id: v.destinationPlaceId,
+    connection_ref: v.connectionRef, mobility_changes: v.mobilityChanges, mobility_evidence: v.mobilityEvidence,
+    rental_supplier: v.rentalSupplier, vehicle_class: v.vehicleClass, transmission: v.transmission, rental_evidence: v.rentalEvidence }
+}
 
 const kennung = z.string().uuid()
 const version = z.string().datetime({ offset: true })
@@ -15,21 +27,23 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
   if (!userId) throw new Error('Bitte melde dich an, um deine Reise zu speichern.')
   if (art === 'anlegen') {
     const v = neuePlanpunktNutzlastSchema.extend({ clientRef: kennung }).strict().parse(input)
-    if (v.kind === 'activity' || v.kind === 'note') {
-      manuellerInhaltSchema.parse({ kind: v.kind, title: v.title, note: v.note, startsOn: v.startsOn, startsAt: v.startsAt, endsOn: v.endsOn, endsAt: v.endsAt })
-    } else if (v.startsOn || v.endsOn || v.endsAt) throw new Error('Bitte verwende die vorgesehene Detailansicht.')
+    ortsbindungPruefen(v.reisedaten)
+    if (v.kind !== 'flight') {
+      manuellerInhaltSchema.parse({ kind: v.kind, title: v.title, note: v.note, startsOn: v.startsOn, startsAt: v.startsAt, endsOn: v.endsOn, endsAt: v.endsAt, reisedaten: v.reisedaten })
+    } else if (v.startsOn || v.endsOn || v.endsAt || v.reisedaten) throw new Error('Bitte verwende die vorgesehene Detailansicht.')
     const day = await db.from('trip_days').select('id, stage_id').eq('id', v.dayId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (day.error || !day.data) throw new Error('Dieser Tag ist nicht verfügbar.')
     // Stable form request ID prevents duplicate creation after a lost response.
     const values = { id: v.clientRef, trip_id: v.tripId, day_id: v.dayId, stage_id: day.data.stage_id,
       kind: v.kind, title: v.title, note: v.note, starts_on: v.startsOn ?? null,
-      starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null }
+      starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null, ...datenSpalten(v.kind, v.reisedaten, v) }
     const existing = await db.from('trip_items').select('*').eq('id', v.clientRef).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (existing.error) throw new Error('Der Speicherstand konnte nicht geprüft werden.')
     if (existing.data) {
       const row = planpunktAus(existing.data)
       if (row.dayId !== v.dayId || row.kind !== v.kind || row.title !== v.title || row.note !== v.note ||
         row.startsOn !== (v.startsOn ?? null) || row.startsAt !== v.startsAt || row.endsOn !== (v.endsOn ?? null) || row.endsAt !== (v.endsAt ?? null)) throw new Error(KONFLIKT)
+      if (v.reisedaten && Object.entries(reisedatenFuer(v.kind, v.reisedaten, v)).some(([key, value]) => row[key as keyof typeof row] !== value)) throw new Error(KONFLIKT)
       return row
     }
     const last = await db.from('trip_items').select('position').eq('trip_id', v.tripId).eq('day_id', v.dayId).order('position', { ascending: false }).limit(1)
@@ -40,6 +54,13 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
   }
   const v = bearbeiten.parse(input)
   const a = v.aenderung
+  if (a.art === 'inhalt') {
+    const lesen = await db.from('trip_items').select('*').eq('id', v.itemId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
+    if (lesen.error || !lesen.data) throw new Error(KONFLIKT)
+    const original = planpunktAus(lesen.data)
+    if (original.rowVersion !== v.expectedVersion || !manuellBearbeitbar(original) || original.kind !== a.inhalt.kind) throw new Error(KONFLIKT)
+    ortsbindungPruefen(a.inhalt.reisedaten, original)
+  }
   if (a.dayId !== null) {
     kennung.parse(a.dayId)
     const day = await db.from('trip_days').select('id').eq('id', a.dayId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
@@ -48,10 +69,12 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
   const values = { day_id: a.dayId, ...(a.art === 'inhalt' ? {
     title: a.inhalt.title, note: a.inhalt.note, starts_on: a.inhalt.startsOn ?? null,
     starts_at: a.inhalt.startsAt, ends_on: a.inhalt.endsOn ?? null, ends_at: a.inhalt.endsAt ?? null,
+    ...datenSpalten(a.inhalt.kind, a.inhalt.reisedaten, a.inhalt),
   } : {}) }
   let query = db.from('trip_items').update(values).eq('id', v.itemId).eq('trip_id', v.tripId)
     .eq('user_id', userId).eq('updated_at', v.expectedVersion)
   if (a.art === 'inhalt') query = query.eq('kind', a.inhalt.kind).is('provider', null).is('external_ref', null).is('booking_url', null)
+  if (a.art === 'inhalt' && ['stay', 'transfer', 'rental_car'].includes(a.inhalt.kind)) query = query.eq('booking_status', 'unconfirmed')
   const write = await query.select('*').maybeSingle()
   if (write.error || !write.data) throw new Error(KONFLIKT)
   return planpunktAus(write.data)

@@ -1,5 +1,9 @@
 # Jetnity – Handoff und nächste Schritte
 
+## 05.12.2026 – Reise-Workspace vor Launch, Draft #1340
+
+Arbeitsbranch `feat/workspace-aufenthalt-reiseabschnitte`, exakte Basis `34d8796e9b91dd5c92f4259d2b867835ec228bf5`; Main-CI #5106 zuvor 12/12 grün. PR D ist abgeschlossen. Aktueller Draft: [#1340](https://github.com/Jetnity/jetnity/pull/1340); vollständiger Head und Pflicht-CI werden im PR gebunden. [Implementierung, lokale Nachweise, verbleibende Speichergrenzen](docs/WORKSPACE_AUFENTHALT_REISEABSCHNITTE_2026-12-05.md). Keine gehosteten Daten-/Auth-/RLS-Änderungen und keine Migration. Nächster Schritt: unabhängiges TL-Exact-Head-Review, danach separate Work-Sichtabnahme auf grünem Head; notwendige Speichererweiterungen nur mit eigenem PO-Go. Kein Voll-PASS für die offenen Anforderungen. Alles manuell und für Besucher kostenlos, keine KI/Abo/Zahlung, keine neuen Anbieter/Kosten/Überwachung. Release 2 HOLD; kein Ready/Merge/Deploy.
+
 ## 04.12.2026 — PR D #1337 nach dem Work-Nachtest auf b6a52a11
 
 Work-FAIL auf `b6a52a11` wegen der um 1,59 px abgeschnittenen Unterkante von «Pass 3: Land suchen» in der eingebetteten Einreise. Der Draft korrigiert die Sichtbarkeit dieses Felds und einen lokal reproduzierten ResizeObserver-Fehler der mobilen Workspace-Navigation. Die neun beiläufigen Zugriffsmeldungen sind OPEN. Der einfache Tabpfad im getesteten Mac-WebKit bleibt BLOCKED. Der nächste Work-Auftrag ist auf diese Befunde begrenzt. [Befunde, Nachweisgrenzen und Nachtest](docs/WORKSPACE_PREMIUM_REDESIGN_D_RETEST_2026-12-04.md#dritter-work-nachtest). Release 2 HOLD.

@@ -107,7 +107,7 @@ describe('Mobilitätsabdeckung', () => {
     assert.equal(lage.bestimmbar, true)
     assert.equal(lage.kanten[0]?.status, 'selected')
     assert.equal(lage.kanten[0]?.mobilityItem?.id, 'rail-1')
-    assert.equal(lage.kanten[0]?.durationMinutes, 150)
+    assert.equal(lage.kanten[0]?.durationMinutes, null, 'Keine Reisedauer ohne Zeitzonen beider Endpunkte')
     assert.match(lage.zusammenfassung, /ausgewählt/)
   })
 
@@ -245,7 +245,7 @@ describe('Mobilitätsabdeckung', () => {
       mobilityEvidence: 'user',
     })
     const lage = mobilitaetsAbdeckung(reise({ days: [{ ...reise().days[0], items: [nacht] }] }))
-    assert.equal(lage.kanten[0]?.durationMinutes, 105)
+    assert.equal(lage.kanten[0]?.durationMinutes, null, 'Gespeicherte Ortszeiten allein sind keine Reisedauer')
   })
 
   test('eine gebuchte Verbindung bleibt gebucht und nicht nur ausgewählt', () => {

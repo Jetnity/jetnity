@@ -174,8 +174,10 @@ test('Nutzerbuchung und Ortszeit werden nicht zur Anbieter- oder Reisedauer', ()
   assert.match(kante.datumText, /kein nachgewiesenes Reisedatum/i)
   assert.equal(kante.datumText.includes('Zieleappe'), false)
   assert.equal(kante.datumText.includes('Kante'), false)
-  assert.match(kante.dauerText, /Ortszeitdifferenz/)
-  assert.match(kante.dauerText, /Keine geprüfte Reisezeit/)
+  // Local departure/arrival clocks have no endpoint zones. They no longer
+  // become a synthetic minute count, even with a warning on that count.
+  assert.equal(kante.dauerText, 'Dauer nicht gespeichert.')
+  assert.doesNotMatch(kante.dauerText, /\d+\s*Minuten/)
   assert.match(kante.planText, /als gebucht markiert/)
   assert.match(kante.planText, /Keine Anbieterbestätigung/)
   assert.equal(kanteDauerText({ durationMinutes: null }), 'Dauer nicht gespeichert.')

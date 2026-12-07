@@ -113,6 +113,23 @@ export function planFokusZurueck(
       trigger.scrollIntoView({ block: 'center', behavior: 'instant' })
       return
     }
+    const aufenthaltFokus = trigger?.dataset.aufenthaltFokus
+    const ergaenzen = trigger?.dataset.aufenthaltErgaenzen
+    const aufenthaltSelector = aufenthaltFokus ? `[data-aufenthalt-fokus="${CSS.escape(aufenthaltFokus)}"]`
+      : ergaenzen ? `[data-aufenthalt-ergaenzen="${CSS.escape(ergaenzen)}"]` : null
+    const aufenthalt = aufenthaltSelector ? root?.querySelector<HTMLElement>(aufenthaltSelector) : null
+    if (aufenthalt && aufenthalt.getClientRects().length > 0) {
+      aufenthalt.focus({ preventScroll: true })
+      aufenthalt.scrollIntoView({ block: 'center', behavior: 'instant' })
+      // Recheck after the remounted stay layout settles. In WebKit, scrolling
+      // only in the focus frame can leave the correct return-flight button offscreen.
+      requestAnimationFrame(() => {
+        if (nochAktuell() && aufenthalt.isConnected && document.activeElement === aufenthalt) {
+          aufenthalt.scrollIntoView({ block: 'center', behavior: 'instant' })
+        }
+      })
+      return
+    }
     const punkt = punktId
       ? root?.querySelector<HTMLElement>(`[data-plan-punkt="${CSS.escape(punktId)}"]`)
       : null
