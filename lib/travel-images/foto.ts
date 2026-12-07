@@ -5,7 +5,7 @@
 // auf dem Server.
 
 /** Zentrale Adresse der Unsplash-Lizenz. Sie gilt für jedes Foto dieses Wegs. */
-export const UNSPLASH_LIZENZ_URL = 'https://unsplash.com/license'
+export const UNSPLASH_LIZENZ_URL = 'https://unsplash.com/license?utm_source=jetnity&utm_medium=referral'
 
 /**
  * Ein Foto von Unsplash, bereits geprüft und für die Anzeige aufbereitet.

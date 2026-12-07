@@ -248,7 +248,13 @@ try {
       eintragen(
         'E2',
         'Nennung im Feld: Fotografin oder Fotograf und Unsplash mit Link (UTM), Lizenz; neuer Tab mit noopener noreferrer; per Tab erreichbar',
-        links.length >= 3 && links.every((l) => l.ziel === '_blank' && /noopener/.test(l.rel ?? '') && /noreferrer/.test(l.rel ?? '')) && links.filter((l) => /utm_source=jetnity&utm_medium=referral/.test(l.href)).length >= 2 ? 'PASS' : 'FAIL',
+        links.length === 3 && links.every((l) => {
+          const url = new URL(l.href)
+          return l.ziel === '_blank' && /noopener/.test(l.rel ?? '') && /noreferrer/.test(l.rel ?? '') &&
+            url.origin === 'https://unsplash.com' &&
+            JSON.stringify(url.searchParams.getAll('utm_source')) === '["jetnity"]' &&
+            JSON.stringify(url.searchParams.getAll('utm_medium')) === '["referral"]'
+        }) && new URL(links[0].href).pathname.startsWith('/@') && new URL(links[1].href).pathname === '/' && new URL(links[2].href).pathname === '/license' ? 'PASS' : 'FAIL',
         [JSON.stringify(links)],
       )
       await seite.keyboard.press('Tab')
