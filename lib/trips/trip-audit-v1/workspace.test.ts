@@ -77,6 +77,8 @@ test('A05/A06: fehlende Verbindung führt zum Abreisetag; gespeicherter Zug lös
   const zug = tag.items.pop()!
   const fund = pruefen(r).findings.find(f => f.title === 'Verbindung offen: Split → Zagreb')!
   assert.equal(fund.aktion?.planZiel?.id, tag.id)
+  assert.match(fund.detail, /Dez\.$/)
+  assert.doesNotMatch(fund.detail, /\.\./)
   tag.items.push(zug)
   assert.ok(!pruefen(r).findings.some(f => f.id === fund.id || /Kein Flug für/.test(f.title)))
   assert.ok(!schritte(r).punkte.some(p => p.signal === 'coverage.fluege'))

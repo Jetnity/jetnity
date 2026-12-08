@@ -18,7 +18,12 @@ let html: string
 before(async () => {
   const [css, js] = await Promise.all([projektCss(), bundeln(false)])
   html = dokument(css, 'var __name=(fn)=>fn;' + js)
-  browser.set('chromium', await chromium.launch())
+  try {
+    browser.set('chromium', await chromium.launch())
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes("Executable doesn't exist")) throw error
+    browser.set('chromium', await chromium.launch({ channel: 'chrome' }))
+  }
   if (process.env.TRIP_AUDIT_WEBKIT === '1') browser.set('webkit', await webkit.launch())
 }, { timeout: 90_000 })
 after(async () => { for (const b of browser.values()) await b.close() })

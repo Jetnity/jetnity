@@ -1,6 +1,6 @@
 import { aufenthalte, aufenthaltsAbschnitte, zielaufenthalt } from '@/lib/trips/aufenthalt'
 import { betragLesbar } from '@/lib/trips/bezeichnungen'
-import { datumKurz } from '@/lib/trips/datum-anzeige'
+import { datumKurz, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
 import { geschuetzteTerminabweichung } from '@/lib/trips/attention'
 import { kostenbild, type Kostenbild } from '@/lib/trips/kostenbild'
 import { travellerSlots } from '@/lib/readiness/party'
@@ -101,7 +101,7 @@ export function aufenthaltePruefen(reise: Trip, items: TripItem[], belege: Beleg
     const route = `${von.stage.name} → ${nach.stage.name}`
     fund(['weg', abTag.id, anTag.id], unklar ? 'not_evaluable' : 'known_gap',
       unklar ? `Verbindung noch nicht zuordenbar: ${route}` : `Verbindung offen: ${route}`,
-      `Zwischen diesen Aufenthalten ist ${unklar ? 'keine eindeutige Verbindung zugeordnet' : 'noch keine Verbindung eingetragen'}. ${anTag.dayDate ? datumKurz(anTag.dayDate) : 'Datum offen'}.`,
+      `Zwischen diesen Aufenthalten ist ${unklar ? 'keine eindeutige Verbindung zugeordnet' : 'noch keine Verbindung eingetragen'}. ${mitSatzpunkt(anTag.dayDate ? datumKurz(anTag.dayDate) : 'Datum offen')}`,
       { dayIds: [abTag.id, anTag.id] })
   }
   for (const { item, teil } of belege.wege) {
