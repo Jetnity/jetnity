@@ -1,16 +1,20 @@
 import { ungeplantePunkteLesen } from '@/lib/trips/arbeitsbereich'
-import { unterkunftAbdeckung, type UnterkunftLuecke } from '@/lib/trips/naechte-abdeckung'
+import { unterkunftAbdeckung, lueckenOhneFahrnaechte, type UnterkunftLuecke } from '@/lib/trips/naechte-abdeckung'
 import { flugAbdeckung, type FlugAbschnitt } from '@/lib/trips/flug-abdeckung'
 import { mobilitaetsAbdeckung, type Bewegungskante } from '@/lib/mobility/kanten'
 import { f05AdjustFlightKnownGap, type F05FlightGapAdjustment } from './f05-ground-flight'
 import { tripZeitpruefung, type Zeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
 import { AUDIT_LIMITS, boundedSnapshot, lodgingBudget, snapshotProblem } from './limits'
+import { istGebucht } from '@/lib/trips/buchung'
 import { datumKurz, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
 import type { Trip, TripItem } from '@/types/trips'
 
-export type AuditDomain = 'lodging' | 'time' | 'flights' | 'mobility'
-type Source = 'unterkunftAbdeckung' | 'tripZeitpruefung' | 'flugAbdeckung' | 'mobilitaetsAbdeckung'
-type State = 'known_gap' | 'proven_conflict' | 'possible_conflict' | 'not_evaluable' | 'unknown'
+import type { AttentionAktion } from '@/lib/trips/attention'
+import { aufenthaltsBelege, kantenBeleg, aufenthaltePruefen, flugteilePruefen, kostenPruefen, reisendePruefen, type AuditKontext } from './workspace-befunde'
+
+export type AuditDomain = 'lodging' | 'time' | 'flights' | 'mobility' | 'stays' | 'costs' | 'entry'
+type Source = 'unterkunftAbdeckung' | 'tripZeitpruefung' | 'flugAbdeckung' | 'mobilitaetsAbdeckung' | 'aufenthalte' | 'kostenbild' | 'reisevorbereitung'
+type State = 'known_gap' | 'proven_conflict' | 'possible_conflict' | 'not_evaluable' | 'unknown' | 'missing_data'
 type Coverage = 'complete' | 'partial' | 'unavailable' | 'error' | 'not_run'
 type Pair = Zeitpruefung['pairs'][number]
 export type AuditItemDetails = Pick<TripItem, 'startsOn' | 'startsAt' | 'endsOn' | 'endsAt'> & {
@@ -23,11 +27,15 @@ export type AuditFinding = {
   title: string
   detail: string
   source: Source
-  refs: { stageId?: string; itemIds?: string[]; dayIds?: string[]; sectionId?: string }
+  refs: { travellerClientRef?: string; stageId?: string; itemIds?: string[]; dayIds?: string[]; sectionId?: string }
+  ersetztHinweis?: string
+  frist?: string
+  aktion?: AttentionAktion
   items?: AuditItemDetails[]
   evidence: UnterkunftLuecke | Pair | { status: string; date?: string | null; reasons?: string[] }
 }
 export type AuditSection = {
+  ersetztHinweis?: string
   domain: AuditDomain
   source: Source
   coverage: Coverage
@@ -35,7 +43,7 @@ export type AuditSection = {
   reasons: string[]
 }
 export type TripAuditReport = {
-  contractVersion: 'trip-audit/v1'
+  contractVersion: 'trip-audit/v1' | 'trip-audit/v2'
   claimScope: 'stored_plan_only'
   tripId: string | null
   evaluation: 'complete' | 'partial' | 'incomplete'
@@ -129,15 +137,16 @@ export function temporalFinding(pair: Pair, days: string[]): AuditFinding | null
 /** On-demand projection; no clock, I/O, persistence, mutation or revision cache.
  * An omitted/empty override has the SAME fallback semantics as the workspace.
  */
-export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAuditReport {
+export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?: AuditKontext): TripAuditReport {
   const report: TripAuditReport = {
-    contractVersion: 'trip-audit/v1', claimScope: 'stored_plan_only', tripId: null,
+    contractVersion: kontext ? 'trip-audit/v2' : 'trip-audit/v1', claimScope: 'stored_plan_only', tripId: null,
     evaluation: 'incomplete', sections: [], findings: [], findingCount: 0, omittedFindings: 0,
     limits: { ...AUDIT_LIMITS }, limitReasons: [], time: null, notChecked: [...NOT_CHECKED],
   }
+  const domains: typeof DOMAINS = kontext ? [...DOMAINS, ['stays', 'aufenthalte'], ['costs', 'kostenbild'], ['entry', 'reisevorbereitung']] : DOMAINS
   function unavailable(reason: string): TripAuditReport {
     report.limitReasons.push(reason)
-    report.sections = DOMAINS.map(([domain, source]) => ({ domain, source, coverage: 'not_run',
+    report.sections = domains.map(([domain, source]) => ({ domain, source, coverage: 'not_run',
       detail: 'Dieser Reisebestand konnte nicht vollständig ausgewertet werden.', reasons: [reason] }))
     return report
   }
@@ -158,14 +167,33 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
 
   // One local view of the already bounded inventory, not another item registry.
   const items = [...view.days.flatMap(day => day.items), ...view.ohneTag]
+  const belege = kontext ? aufenthaltsBelege(view, items) : null
+  const prioritaet = (fund: AuditFinding) => {
+    const rang = { proven_conflict: 0, known_gap: 1, possible_conflict: 2, missing_data: 3, unknown: 4, not_evaluable: 5 }
+    return rang[fund.state]
+  }
+  const passenderTag = (datum: string | null, stageId?: string | null) => {
+    const treffer = view.days.filter(d => datum && d.dayDate === datum && (!stageId || d.stageId === stageId))
+    return treffer.length === 1 ? [treffer[0]!.id] : []
+  }
+  const itemIndex = new Map(items.map(item => [item.id, item]))
   function add(finding: AuditFinding) {
+    if (kontext && !finding.aktion && finding.domain !== 'costs' && finding.domain !== 'entry' && finding.state !== 'not_evaluable' && (finding.state !== 'unknown' || finding.refs.itemIds?.length)) {
+      const itemId = finding.refs.itemIds?.[0]
+      const tagId = finding.refs.dayIds?.[0]
+      if (itemId || tagId) finding = { ...finding, aktion: { art: 'bereich', bereich: 'uebersicht',
+        planZiel: itemId ? { art: 'item', id: itemId } : { art: 'tag', id: tagId! } } }
+    }
     report.findingCount++
-    if (report.findings.length < AUDIT_LIMITS.findings) report.findings.push({
-      ...finding,
-      // Enrich retained output only, in the exact existing reference order.
-      items: finding.refs.itemIds?.map(itemId => storedItemDetails(items.find(item => item.id === itemId))),
-    })
-    else report.omittedFindings++
+    let index = report.findings.length
+    if (index >= AUDIT_LIMITS.findings) {
+      report.omittedFindings++
+      if (!kontext) return
+      const worst = report.findings.reduce((i, f, j, list) => prioritaet(f) > prioritaet(list[i]!) ? j : i, 0)
+      if (prioritaet(finding) >= prioritaet(report.findings[worst]!)) return
+      index = worst
+    }
+    report.findings[index] = { ...finding, items: finding.refs.itemIds?.map(itemId => storedItemDetails(itemIndex.get(itemId))) }
   }
   function section(domain: AuditDomain, source: Source, run: () => Omit<AuditSection, 'domain' | 'source'>) {
     try { report.sections.push({ domain, source, ...run() }) }
@@ -182,8 +210,14 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
     }
     const result = unterkunftAbdeckung(view, view.ohneTag)
     const unknown = result.aufenthalte.filter(stay => stay.status === 'unknown'
-      || (view.stages.length > 0 && !stay.item.stageId))
-    const safeGaps = result.bekannt && unknown.length === 0
+      || (view.stages.length > 0 && !stay.item.stageId)
+      || (kontext && stay.item.stageId && !view.stages.some(stage => stage.id === stay.item.stageId)))
+    const perioden = kontext ? result.zeitraeume.filter(z => z.stageId).sort((a,b) => compare(a.start,b.start)) : []
+    const ueberlappendeEtappen = perioden.some((z, i) => i > 0 && perioden[i - 1]!.end > z.start)
+    const safeGaps = result.bekannt && unknown.length === 0 && !ueberlappendeEtappen
+    if (ueberlappendeEtappen) add({ id: id('lodging', 'etappendaten'), domain: 'lodging', state: 'possible_conflict',
+      title: 'Die Zeiträume deiner Aufenthalte überschneiden sich', detail: 'Welche Nacht zu welchem Aufenthalt gehört, ist teilweise offen.',
+      source: 'unterkunftAbdeckung', refs: {}, evidence: { status: 'stage_overlap' } })
     for (const stay of [...unknown].sort((a, b) => compare(a.item.id, b.item.id))) add({
       id: id('lodging', ['stay', stay.item.id]), domain: 'lodging', state: 'unknown', source: 'unterkunftAbdeckung',
       title: 'Unterkunftszeitraum oder Zuordnung unbekannt',
@@ -191,13 +225,30 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
       refs: { itemIds: [stay.item.id], ...(stay.item.stageId ? { stageId: stay.item.stageId } : {}) },
       evidence: { status: stay.status, reasons: ['incomplete_stay'] },
     })
+    const luecken = belege ? result.luecken.flatMap(luecke => luecke.stageId ? [luecke]
+      : lueckenOhneFahrnaechte([luecke], belege.fahrnaechte)) : result.luecken
+    if (kontext) {
+      // Overlapping accommodation dates are certain; a conflict for the same traveller is not.
+      const stays = result.aufenthalte.filter(s => s.status !== 'unknown' && s.start && s.end)
+        .sort((a, b) => compare(a.start!, b.start!) || compare(a.item.id, b.item.id))
+      let vorher: typeof stays[number] | undefined
+      for (const stay of stays) {
+        if (vorher && stay.start! < vorher.end!) add({ id: id('lodging', ['overlap', vorher.item.id, stay.item.id]),
+          domain: 'lodging', state: 'possible_conflict', source: 'unterkunftAbdeckung',
+          title: 'Zwei Unterkünfte überschneiden sich', detail: 'Beide Aufenthalte enthalten dieselbe Nacht. Prüfe, ob das für deine Reise so geplant ist.',
+          refs: { itemIds: [vorher.item.id, stay.item.id] }, evidence: { status: 'overlap' } })
+        if (!vorher || stay.end! > vorher.end!) vorher = stay
+      }
+    }
     const uebergang = (gap: UnterkunftLuecke) => result.bekannt && gap.stageId == null && view.stages.length > 0
-    const uebergangsNaechte = result.luecken.filter(uebergang).reduce((summe, gap) => summe + gap.naechte, 0)
+    const uebergangsNaechte = luecken.filter(uebergang).reduce((summe, gap) => summe + gap.naechte, 0)
     const zuordnungUnbekannt = view.stages.length > 1 && !result.bekannt
+    const unterwegs = result.luecken.reduce((n, g) => n + g.naechte, 0) - luecken.reduce((n, g) => n + g.naechte, 0)
+    const nachtHinweis = unterwegs ? ` ${naechte(unterwegs)} mit gespeicherter Verbindung über Nacht.` : ''
     const aussenHinweis = result.ausserhalb.length === 0
       ? ''
       : ` ${result.ausserhalb.length} ${result.ausserhalb.length === 1 ? 'Etappenzeitraum liegt' : 'Etappenzeiträume liegen'} ausserhalb der Reise und ${result.ausserhalb.length === 1 ? 'zählt' : 'zählen'} nicht als zusätzliche Reisenächte.`
-    if (safeGaps) for (const gap of result.luecken) {
+    if (safeGaps) for (const gap of luecken) {
       if (uebergang(gap)) {
         add({
           id: id('lodging', ['transition', gap.start, gap.end]), domain: 'lodging', state: 'unknown',
@@ -211,16 +262,17 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
         id: id('lodging', [gap.stageId, gap.start, gap.end]), domain: 'lodging', state: 'known_gap',
         title: 'Geplante Unterkunftsnacht fehlt',
         detail: `${gap.stageName ?? 'Reise'}: ${datumKurz(gap.start)} bis ${datumKurz(gap.end)} · ${gap.naechte} ${gap.naechte === 1 ? 'Nacht' : 'Nächte'} ohne zugeordnete Unterkunft im Plan.`,
-        source: 'unterkunftAbdeckung', refs: gap.stageId ? { stageId: gap.stageId } : {}, evidence: { ...gap },
+        source: 'unterkunftAbdeckung', refs: { ...(gap.stageId ? { stageId: gap.stageId } : {}), ...(kontext ? { dayIds: passenderTag(gap.start, gap.stageId) } : {}) }, evidence: { ...gap },
       })
     }
     const lodgingComplete = safeGaps && uebergangsNaechte === 0 && !zuordnungUnbekannt
     return {
+      ...(lodgingComplete && result.luecken.length > 0 ? { ersetztHinweis: 'coverage:unterkunft' } : {}),
       coverage: lodgingComplete ? 'complete' : result.bekannt || zuordnungUnbekannt ? 'partial' : 'unavailable',
       detail: lodgingComplete
-        ? `${result.naechteGesamt} ${result.naechteGesamt === 1 ? 'geplante Nacht' : 'geplante Nächte'}; ${result.naechteAusgewaehlt} mit ausgewählter Unterkunft; ${result.naechteGebucht} von dir als gebucht markiert. Keine externe Buchungsbestätigung geprüft.${aussenHinweis}`
+        ? `${result.naechteGesamt} ${result.naechteGesamt === 1 ? 'geplante Nacht' : 'geplante Nächte'}; ${result.naechteAusgewaehlt} mit ausgewählter Unterkunft; ${result.naechteGebucht} von dir als gebucht markiert. Keine externe Buchungsbestätigung geprüft.${aussenHinweis}${nachtHinweis}`
         : safeGaps && uebergangsNaechte > 0
-          ? `${naechte(result.naechteGesamt)} im Reisekalender; ${uebergangsNaechte} davon Übergang ohne Unterkunftszuordnung und ohne angenommene Hotelpflicht; ${result.naechteAusgewaehlt} mit ausgewählter Unterkunft; ${result.naechteGebucht} von dir als gebucht markiert. Keine externe Buchungsbestätigung geprüft.${aussenHinweis}`
+          ? `${naechte(result.naechteGesamt)} im Reisekalender; ${uebergangsNaechte} davon Übergang ohne Unterkunftszuordnung und ohne angenommene Hotelpflicht; ${result.naechteAusgewaehlt} mit ausgewählter Unterkunft; ${result.naechteGebucht} von dir als gebucht markiert. Keine externe Buchungsbestätigung geprüft.${aussenHinweis}${nachtHinweis}`
           : zuordnungUnbekannt && result.kalenderNaechte !== null
             ? `${naechte(result.kalenderNaechte)} ${result.kalenderNaechte === 1 ? 'steht' : 'stehen'} im Reisekalender. Zu welcher Etappe sie gehören, steht noch nicht fest. Daraus folgt keine Hotelpflicht.`
             : 'Unterkunftsstand teilweise oder unbekannt. Fehlende Zeiträume oder Zuordnungen erlauben keine vollständige Nachtbilanz.',
@@ -247,10 +299,10 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
 
   function connections(domain: 'flights' | 'mobility', source: Source, determinable: boolean,
     connections: readonly (FlugAbschnitt | Bewegungskante)[], unassigned: readonly TripItem[],
-    adjustFlightGap?: (segment: FlugAbschnitt) => F05FlightGapAdjustment): Omit<AuditSection, 'domain' | 'source'> {
-    let unknown = !determinable || unassigned.length > 0
-    let selected = 0
-    let booked = 0
+    adjustFlightGap?: (segment: FlugAbschnitt) => F05FlightGapAdjustment,
+    besuche = { selected: 0, booked: 0, unknown: false }): Omit<AuditSection, 'domain' | 'source'> {
+    let unknown = !determinable || unassigned.length > 0 || besuche.unknown
+    let { selected, booked } = besuche
     let groundCount = 0
     let offen = 0
     for (const connection of [...connections].sort((a, b) => compare(a.id, b.id))) {
@@ -278,7 +330,8 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
         title: state === 'unknown' ? 'Verbindung nicht vollständig bewertbar'
           : domain === 'flights' ? 'Kein Flug für diesen Abschnitt im Plan' : 'Keine Verbindung für diesen Abschnitt im Plan',
         detail: mitSatzpunkt(place),
-        refs: { sectionId: connection.id },
+        refs: { sectionId: connection.id, ...(kontext && connection.date
+          ? { dayIds: passenderTag(connection.date) } : {}) },
         evidence: adjustment.kind === 'withhold'
           ? { status: connection.status, date: connection.date, reasons: ['flight_obligation_not_established'] }
           : { status: connection.status, date: connection.date } })
@@ -289,11 +342,17 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
     const groundSentence = groundCount > 0
       ? `${groundCount} ${groundCount === 1 ? 'Abschnitt hat eine gespeicherte Bodenverbindung' : 'Abschnitte haben eine gespeicherte Bodenverbindung'}; ein Flugbedarf ist daraus nicht belegt. `
       : ''
+    const zaehlung = domain === 'mobility' && unknown && !selected && !booked && (unassigned.length || besuche.unknown)
+      ? 'Wie viele Abschnitte ausgewählt oder als gebucht markiert sind, ist noch offen.'
+      : abschnitte(selected, booked)
     return { coverage: !determinable ? 'unavailable' : unknown ? 'partial' : 'complete',
-      detail: `${abschnitte(selected, booked)} ${groundSentence}${unknown ? 'Die Zuordnung ist nicht vollständig bewertbar. ' : ''}${offen > 0 ? `${OFFEN_HINWEIS} ` : ''}Keine externe Bestätigung geprüft.`,
+      detail: `${zaehlung} ${groundSentence}${unknown ? 'Die Zuordnung ist nicht vollständig bewertbar. ' : ''}${offen > 0 ? `${OFFEN_HINWEIS} ` : ''}Keine externe Bestätigung geprüft.`,
       reasons: unknown ? ['incomplete_connections'] : [] }
   }
   section('flights', 'flugAbdeckung', () => {
+    if (belege) {
+      return flugteilePruefen(view, items, belege, add)
+    }
     const result = flugAbdeckung(view, view.ohneTag)
     let readMobility: ReturnType<typeof mobilitaetsAbdeckung> | null = null
     try { readMobility = mobilitaetsAbdeckung(view, view.ohneTag) } catch { readMobility = null }
@@ -306,12 +365,65 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[]): TripAud
   })
   section('mobility', 'mobilitaetsAbdeckung', () => {
     const result = mobilitaetsAbdeckung(view, view.ohneTag)
+    if (belege) {
+      // The canonical edge uses the arrival date. A night ferry may depart
+      // the day before. Count each actual visit transition once, including returns.
+      const bestaetigt = new Set<TripItem>()
+      const uebergaenge = belege.uebergaenge
+      const ersetzteKanten = new Set(uebergaenge.map(u => `connection:${u.von.stage.id}:${u.nach.stage.id}`))
+      const rest = result.kanten.filter(k => {
+        if (ersetzteKanten.has(k.id)) return false
+        if (belege.mitTagen.length && k.art !== 'connection') {
+          const besuch = k.art === 'return' ? belege.mitTagen.at(-1)! : belege.mitTagen[0]!
+          return k.id === `${k.art}:${besuch.stage.id}`
+        }
+        return true
+      })
+      const kanten = rest.map(k => {
+        if (!k.date) return k
+        const kandidaten = belege.wege.filter(w => kantenBeleg(view, k, w, belege))
+        const offen = { ...k, status: 'unknown' as const, mobilityItem: null, flightItem: null }
+        // A name can keep an incomplete candidate open, but cannot confirm it.
+        const moeglich = belege.wege.filter(({ teil }) =>
+          (!teil.ab?.name || teil.ab.name.trim().toLocaleLowerCase('de-CH') === k.originName.trim().toLocaleLowerCase('de-CH')) &&
+          (!teil.an?.name || teil.an.name.trim().toLocaleLowerCase('de-CH') === k.destinationName.trim().toLocaleLowerCase('de-CH')))
+        const kandidat = kandidaten.length === 1 ? kandidaten[0] : undefined
+        if (!kandidat) return k.mobilityItem || kandidaten.length || moeglich.length ? offen : k
+        const konkurrenz = moeglich.some(w => {
+          const datum = k.art === 'return' ? w.teil.ab?.datum : w.teil.an?.datum
+          return w !== kandidat && (!datum || datum === k.date)
+        })
+        if (konkurrenz || result.unzugeordnet.some(i => i !== kandidat.item && (!i.startsOn || i.startsOn === k.date)) ||
+          items.some(i => i.kind === 'flight' && i !== kandidat.item && i.startsOn === k.date)) return offen
+        if (k.mobilityItem) return kandidat.item === k.mobilityItem ? k : offen
+        if (kandidat.item.kind !== 'flight') return offen
+        const flug = kandidat.item
+        const status: Bewegungskante['status'] = istGebucht(flug) ? 'booked' : 'selected'
+        return { ...k, status, flightItem: flug }
+      })
+      let selected = 0, booked = 0
+      for (const { weg } of uebergaenge) {
+        if (!weg) continue
+        bestaetigt.add(weg.item)
+        if (istGebucht(weg.item)) booked++
+        else selected++
+      }
+      return connections('mobility', 'mobilitaetsAbdeckung', result.bestimmbar, kanten,
+        result.unzugeordnet.filter(item => !bestaetigt.has(item)), undefined,
+        { selected, booked, unknown: uebergaenge.some(u => u.unklar) || kanten.some(k => k.status === 'unknown') })
+    }
     return connections('mobility', 'mobilitaetsAbdeckung', result.bestimmbar, result.kanten, result.unzugeordnet)
   })
+  if (kontext && belege) {
+    report.notChecked = ['Rechtliche Beurteilung der Einreise, Sicherheit und Gesundheit', ...NOT_CHECKED.slice(1)]
+    section('stays', 'aufenthalte', () => aufenthaltePruefen(view, items, belege, add))
+    section('costs', 'kostenbild', () => kostenPruefen(view, kontext, add))
+    section('entry', 'reisevorbereitung', () => reisendePruefen(view, kontext, add))
+  }
   if (report.omittedFindings) report.limitReasons.push('output_limit')
   report.evaluation = report.limitReasons.length || report.sections.some(s => s.coverage === 'error' || s.coverage === 'not_run')
     ? 'incomplete' : report.sections.some(s => s.coverage !== 'complete') ? 'partial' : 'complete'
   // Fixed domain order above, lexical order within domain; no priority score.
-  report.findings.sort((a, b) => DOMAINS.findIndex(d => d[0] === a.domain) - DOMAINS.findIndex(d => d[0] === b.domain) || compare(a.id, b.id))
+  report.findings.sort((a, b) => (kontext ? prioritaet(a) - prioritaet(b) : 0) || domains.findIndex(d => d[0] === a.domain) - domains.findIndex(d => d[0] === b.domain) || compare(a.id, b.id))
   return report
 }

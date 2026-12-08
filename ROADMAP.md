@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 08.12.2026 – Reiseprüfung und nächste Schritte
+
+Der Draft erweitert die kostenlose manuelle Reiseplanung um priorisierte Hinweise aus den gespeicherten Reisedaten. Unabhängige technische Abnahme und separate Work-Sichtabnahme stehen aus. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).
+
 ## 05.12.2026 – Reise-Workspace vor Launch, Draft #1340
 
 Basis `34d8796e9b91dd5c92f4259d2b867835ec228bf5`, Main-CI #5106 12/12 PASS; PR D ist gemergt. Branch `feat/workspace-aufenthalt-reiseabschnitte`. Vier Aufenthaltsbereiche und manuelle Bearbeitung bestehender Unterkunfts-, Verbindungs- und Mietwagenfelder sind im Draft implementiert. Unabhängige TL-Abnahme und anschliessende Live/Preview-Sichtabnahme stehen aus. Endpunktzeitzonen, eigener Auto-Modus, Preiszeitpunkt, Nutzerpreise für flight/stay/activity/note sowie Unterlagenbindung benötigen einen separat genehmigten Speichervertrag. [Genauer Stand](docs/WORKSPACE_AUFENTHALT_REISEABSCHNITTE_2026-12-05.md). Alles manuell, kostenlos für Besucher, ohne KI; kein Abo-/Zahlungsaufbau. Release 2 HOLD; kein Ready, Merge oder Production-Deploy. Ältere Abschnitte sind Historie.

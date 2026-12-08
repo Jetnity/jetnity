@@ -46,15 +46,19 @@ export default function TripWorkspaceJetztWichtig({
   attention,
   onAktion,
   integriert = false,
+  weitereBeimStart = false,
 }: {
   attention: AttentionAbleitung
-  onAktion: (aktion: AttentionAktion) => void
+  onAktion: (aktion: AttentionAktion, ausloeser: HTMLElement) => void
+  weitereBeimStart?: boolean
   integriert?: boolean
 }) {
-  const [weitereOffen, setWeitereOffen] = useState(false)
+  const [weitereOffen, setWeitereOffen] = useState(weitereBeimStart)
   const alleGruppen = attentionGruppieren(attention.punkte)
   const aufgeteilt = integriert ? attentionNachAusfuehrbarkeit(alleGruppen) : { jetzt: alleGruppen, gutZuWissen: [] }
-  const gruppen = aufgeteilt.jetzt
+  const kritisch = integriert ? alleGruppen.filter(g => g.punkt.signal === 'safety.critical_warning') : []
+  const gruppen = aufgeteilt.jetzt.filter(g => !kritisch.includes(g))
+  const gutZuWissen = aufgeteilt.gutZuWissen.filter(g => !kritisch.includes(g))
   // Das bestehende Limit gilt hier für Gruppen; die kanonischen Listen bleiben unverändert.
   const limit = attention.sichtbar.length
   const sichtbare = weitereOffen ? gruppen : gruppen.slice(0, limit)
@@ -85,12 +89,22 @@ export default function TripWorkspaceJetztWichtig({
           </>}
         </div>
         <div className="min-w-0 px-3 py-3 sm:px-4">
+          {kritisch.length > 0 && (
+            <div className="mb-3">
+              <h4 className="mb-1 text-sm font-semibold text-ink-800">Sicherheitswarnungen</h4>
+              <ul className="grid min-w-0 gap-px rounded-2xl bg-line-100">
+                {kritisch.map(({ punkt, anzahl }) => (
+                  <AttentionZeile key={punkt.id} punkt={punkt} anzahl={anzahl} zuerst={false} zielZeigen onAktion={onAktion} />
+                ))}
+              </ul>
+            </div>
+          )}
           {leerstandZeigen && attention.leerstand ? (
             <p className="hyphens-auto break-words text-sm leading-6 text-ink-800">
               {LEERSTAND_TEXT[attention.leerstand]}
             </p>
           ) : null}
-          {!leerstandZeigen && gruppen.length === 0 && aufgeteilt.gutZuWissen.length > 0 ? (
+          {!leerstandZeigen && gruppen.length === 0 && gutZuWissen.length > 0 ? (
             <p className="hyphens-auto break-words text-sm leading-6 text-ink-800">
               Im Moment gibt es hier keinen Schritt, den du selbst erledigen kannst.
             </p>
@@ -116,7 +130,7 @@ export default function TripWorkspaceJetztWichtig({
               type="button"
               aria-expanded={weitereOffen}
               onClick={() => setWeitereOffen((bisher) => !bisher)}
-              className="mt-3 flex min-h-11 w-full max-w-full flex-wrap items-center whitespace-normal text-left text-sm font-semibold text-brand-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className="mt-3 flex min-h-11 w-full max-w-full flex-wrap items-center whitespace-normal text-left text-sm font-semibold text-brand-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-800"
             >
               {weitereOffen
                 ? 'Weniger anzeigen'
@@ -126,17 +140,17 @@ export default function TripWorkspaceJetztWichtig({
             </button>
           )}
 
-          {aufgeteilt.gutZuWissen.length > 0 && (
+          {gutZuWissen.length > 0 && (
             <details data-attention-gut-zu-wissen className="group mt-3 min-w-0">
-              <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-xl text-sm font-semibold text-brand-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-800 [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
                 Gut zu wissen<span className="sr-only">:</span>
                 <span className="font-normal text-ink-700">
-                  {aufgeteilt.gutZuWissen.length === 1 ? '1 Hinweis' : `${aufgeteilt.gutZuWissen.length} Hinweise`} ohne eigenen Schritt
+                  {gutZuWissen.length === 1 ? '1 Hinweis' : `${gutZuWissen.length} Hinweise`} ohne eigenen Schritt
                 </span>
               </summary>
               <ul className="mt-2 grid min-w-0 grid-cols-1 gap-px overflow-hidden rounded-2xl bg-line-100">
-                {aufgeteilt.gutZuWissen.map((eintrag) => (
+                {gutZuWissen.map((eintrag) => (
                   <AttentionZeile
                     key={eintrag.punkt.id}
                     punkt={eintrag.punkt}
@@ -157,6 +171,7 @@ export default function TripWorkspaceJetztWichtig({
 
 /** Nennt den Bereich, den der Klick öffnet, mit dem Namen aus der Bereichsleiste. */
 function zielText(aktion: AttentionAktion): string {
+  if (aktion.planZiel) return aktion.planZiel.art === 'item' ? 'Planpunkt ansehen' : 'Reisetag öffnen'
   const ansicht = attentionAktionAlsDetail(aktion) === 'reise' ? 'vorbereitung' : 'organisieren'
   return `Weiter in «${WORKSPACE_ANSICHT_LABEL[ansicht]}»`
 }
@@ -172,7 +187,7 @@ function AttentionZeile({
   anzahl: number
   zuerst: boolean
   zielZeigen: boolean
-  onAktion: (aktion: AttentionAktion) => void
+  onAktion: (aktion: AttentionAktion, ausloeser: HTMLElement) => void
 }) {
   const Symbol = SCHWERE_SYMBOL[punkt.schwere]
   const inhalt = (
@@ -218,9 +233,10 @@ function AttentionZeile({
           type="button"
           data-attention-punkt={punkt.id}
           data-attention-lage={punkt.lage}
+          data-schritt-rueckkehr={punkt.id}
           data-attention-priority={zielZeigen && zuerst ? 'next' : undefined}
-          onClick={() => onAktion(punkt.aktion!)}
-          className="flex min-h-11 w-full min-w-0 max-w-full flex-wrap items-center gap-3 bg-white px-3 py-3 text-left hover:bg-surface-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-600/15"
+          onClick={e => onAktion(punkt.aktion!, e.currentTarget)}
+          className="flex min-h-11 w-full min-w-0 max-w-full flex-wrap items-center gap-3 bg-white px-3 py-3 text-left hover:bg-surface-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-800"
         >
           {inhalt}
         </button>

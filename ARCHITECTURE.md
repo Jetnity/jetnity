@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 08.12.2026 – Reiseprüfung und nächste Schritte
+
+Die Übersicht berechnet einen begrenzten Bericht aus dem gespeicherten Reisegraphen. Die Reiseprüfung und «Als Nächstes» verwenden dieselben Befunde und Original-IDs. Zeitprüfung, Aufenthalte, Nachtabdeckung, Mobilität, Kostenbild und vorhandene Einreisehinweise behalten ihre fachlichen Verträge. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).
+
 ## 05.12.2026 – Aufenthalte als Ansichten des kanonischen Reisegraphen
 
 TL-Nachkorrektur: Die Anzeige referenziert das unveränderte Originalobjekt mit einem rein abgeleiteten Anzeigezeitpunkt und gegebenenfalls Flugteilindex. Jeder vorhandene Flight-Leg bindet seinen ersten Start und seine letzte Ankunft getrennt; Umsteigeorte innerhalb eines Legs werden dadurch nicht zu Aufenthalten. Sortierung und Anzeige verwenden dieselbe lokale Zeit. Ein zulässig auf einen anderen Etappenort verschobener Eintrag bleibt als offene Zuordnung am gespeicherten Ort und am eingeplanten Tag sichtbar. Die reine Tagesverschiebung schreibt weder Ortsbindung noch Flugdaten um; Kosten lesen weiterhin ausschliesslich den kanonischen Graphen.

@@ -47,6 +47,14 @@ type ReiseSeiteProps = {
 
 export default async function ReiseSeite({ params }: ReiseSeiteProps) {
   const { tripId } = await leseRequestParam(params)
+  // Eine Gastkennung bleibt eine Gastkennung, auch in einer angemeldeten
+  // Sitzung: Der Entwurf liegt im Browser, und die Brücke auf /reisen holt ihn
+  // ins Konto. Ihn hier stillschweigend gegen eine Reise im Konto zu tauschen
+  // wäre ein Rätsel für alle, die die Adresse gespeichert haben.
+  if (!istKontoKennung(tripId)) {
+    return <GastArbeitsbereich tripId={tripId} />
+  }
+
   const supabase = await createServerComponentClient()
   // A failed/temporary Auth read is NOT evidence that an account UUID is a
   // local guest draft. A refresh after a successful save must never show the
@@ -57,14 +65,6 @@ export default async function ReiseSeite({ params }: ReiseSeiteProps) {
     kontoBestaetigt = !error && Boolean(data.user)
   } catch {
     // Unknown session remains unknown, never silently interpreted as guest.
-  }
-
-  // Eine Gastkennung bleibt eine Gastkennung, auch in einer angemeldeten
-  // Sitzung: Der Entwurf liegt im Browser, und die Brücke auf /reisen holt ihn
-  // ins Konto. Ihn hier stillschweigend gegen eine Reise im Konto zu tauschen
-  // wäre ein Rätsel für alle, die die Adresse gespeichert haben.
-  if (!istKontoKennung(tripId)) {
-    return <GastArbeitsbereich tripId={tripId} />
   }
 
   // Explicit, reversible fallback: no account graph fetch, no guest fallback,

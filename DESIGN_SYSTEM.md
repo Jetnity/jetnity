@@ -1,5 +1,9 @@
 # Jetnity – Design-System
 
+## 08.12.2026 – Reiseprüfung und nächste Schritte
+
+«Als Nächstes» zeigt bis zu drei ausführbare Empfehlungen. Weitere Aufgaben bleiben aufklappbar. Hinweise ohne ausführbaren Schritt stehen unter «Gut zu wissen». Die Reiseprüfung führt zum betroffenen Tag, Eintrag oder zur reisenden Person. Beim Zurückgehen erhält die auslösende Schaltfläche den Fokus. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).
+
 ## 05.12.2026 – Vier Bereiche innerhalb eines Aufenthalts
 
 TL-Nachkorrektur: Auch ein Titel mit nur einem Zeichen erhält eine tatsächlich klickbare Fläche von mindestens 44 × 44 px; lange Titel umbrechen innerhalb der Karte. Die Reihenfolge folgt dem angezeigten lokalen Datum und der zugehörigen Uhrzeit, bei Ankunft der Ankunftszeit. Flugteile zeigen ihren eigenen Start-/Zielbezug und Zeitpunkt, öffnen aber denselben Originaleintrag; ein vorhandener Preis gilt ausdrücklich für alle Flugteile dieses Eintrags zusammen. Widersprechende gespeicherte Orts- und Tageszuordnungen bleiben mit einem verständlichen Hinweis unter «Weitere Einträge» sichtbar.

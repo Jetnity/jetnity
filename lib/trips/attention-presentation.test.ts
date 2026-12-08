@@ -206,17 +206,17 @@ describe('Als Nächstes: oben nur Ausführbares, der Rest unter «Gut zu wissen�
     for (const eintrag of [flugLuecke, unterkunftUnklar, passFehlt]) assert.equal(attentionAusfuehrbar(eintrag), true, eintrag.titel)
   })
 
-  test('Warnungen, Fehler und Terminabweichungen bleiben oben, auch ohne Sprungziel', () => {
-    for (const eintrag of [kritisch, fehler, termin]) assert.equal(attentionAusfuehrbar(eintrag), true, eintrag.titel)
+  test('Warnungen, Fehler und Terminabweichungen ohne Sprungziel erzeugen keine Aktion', () => {
+    for (const eintrag of [kritisch, fehler, termin]) assert.equal(attentionAusfuehrbar(eintrag), false, eintrag.titel)
   })
 
   test('Aufteilung verliert keine Gruppe und behält die kanonische Reihenfolge', () => {
     const punkte = [kritisch, unterkunftUnklar, flugLuecke, passFehlt, sicherheitWeg, reisezeitWeg, einreiseWeg, { ...einreiseWeg, id: 'official:unavailable:b' }]
     const gruppen = attentionGruppieren(punkte)
     const { jetzt, gutZuWissen } = attentionNachAusfuehrbarkeit(gruppen)
-    assert.deepEqual(jetzt.map((gruppe) => gruppe.punkt.id), [kritisch.id, unterkunftUnklar.id, flugLuecke.id, passFehlt.id])
-    assert.deepEqual(gutZuWissen.map((gruppe) => gruppe.punkt.id), [sicherheitWeg.id, reisezeitWeg.id, einreiseWeg.id])
-    assert.equal(gutZuWissen[2]!.anzahl, 2)
+    assert.deepEqual(jetzt.map((gruppe) => gruppe.punkt.id), [unterkunftUnklar.id, flugLuecke.id, passFehlt.id])
+    assert.deepEqual(gutZuWissen.map((gruppe) => gruppe.punkt.id), [kritisch.id, sicherheitWeg.id, reisezeitWeg.id, einreiseWeg.id])
+    assert.equal(gutZuWissen[3]!.anzahl, 2)
     assert.deepEqual([...jetzt, ...gutZuWissen].flatMap((gruppe) => gruppe.mitglieder).map((m) => m.id).sort(), punkte.map((p) => p.id).sort())
   })
 
@@ -239,8 +239,10 @@ describe('Als Nächstes: oben nur Ausführbares, der Rest unter «Gut zu wissen�
     const viele = [flugLuecke, unterkunftUnklar, passFehlt, kritisch, sicherheitWeg]
     const html = htmlAus(viele, 3, null, true)
     const [oben] = html.split('data-attention-gut-zu-wissen')
-    assert.equal((oben!.match(/<li[ >]/g) ?? []).length, 3)
-    assert.match(oben!, /1 weiterer Punkt anzeigen/)
+    assert.equal((oben!.match(/data-schritt-rueckkehr=/g) ?? []).length, 3)
+    assert.doesNotMatch(oben!, /weiterer Punkt anzeigen/)
+    assert.match(oben!, /Sicherheitswarnungen[\s\S]*Sicherheitslage braucht Aufmerksamkeit/)
+    assert.doesNotMatch(html.split('data-attention-gut-zu-wissen')[1]!, /Sicherheitslage braucht Aufmerksamkeit/)
   })
 
   test('nur Nicht-Ausführbares: ehrlicher Satz statt leerer Karte', () => {

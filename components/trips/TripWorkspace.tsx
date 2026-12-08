@@ -488,6 +488,9 @@ export default function TripWorkspace({
   const [modusBereit, setModusBereit] = React.useState(false)
   const navigationBereitRef = React.useRef(false)
   const [historyEltern, setHistoryEltern] = React.useState<WorkspaceModus | null>(null)
+  type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean }
+  const schrittAusloeser = React.useRef<SchrittRueckkehr | null>(null)
+  const [schrittRueckkehr, setSchrittRueckkehr] = React.useState<SchrittRueckkehr | null>(null)
   const backAusstehendRef = React.useRef(false)
   const rueckkehrFokussiertRef = React.useRef(false)
   const [offeneBereiche, setOffeneBereiche] = React.useState<ReadonlySet<PreparationBereichId>>(
@@ -958,7 +961,16 @@ export default function TripWorkspace({
     )
   }
 
-  const onAttention = (aktion: AttentionAktion) => {
+  const onAttention = (aktion: AttentionAktion, ausloeser: HTMLElement, fund?: string) => {
+    const knopf = ausloeser.dataset.schrittRueckkehr
+    schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund,
+      weitere: Boolean(ausloeser.closest('[data-workspace-attention]')?.querySelector('button[aria-expanded="true"]')) } : null
+    if (aktion.planZiel?.art === 'item') return oeffneItem(aktion.planZiel.id)
+    if (aktion.planZiel?.art === 'tag') {
+      merkeAusloeser()
+      modusSetzen({ ansicht: 'plan', bereich: null, tagId: aktion.planZiel.id, urlAnpassen: false }, 'push', true)
+      return
+    }
     const ziel = attentionAktionAlsDetail(aktion)
     if (ziel === 'reise') {
       preparationOeffnen(aktion.preparationZiel ?? undefined)
@@ -968,6 +980,8 @@ export default function TripWorkspace({
   }
 
   const onModus = (ansicht: WorkspaceAnsicht, tastatur: boolean) => {
+    setSchrittRueckkehr(null)
+    schrittAusloeser.current = null
     modusTastaturRef.current = tastatur
     if (modus.ansicht === 'plan') {
       planTagRef.current = modus.tagId && reise.days.some((tag) => tag.id === modus.tagId) ? modus.tagId : ''
@@ -1026,6 +1040,9 @@ export default function TripWorkspace({
       if (naechsterHinweis?.art === 'punkt-fehlt') setAktiverTag(naechsterHinweis.tagId ?? '')
       // Nur replace zur Kanonisierung; popstate erzeugt niemals einen Push.
       historieSchreiben(reise.id, gelesen, 'replace', 'canonical', naechsterHinweis)
+      if (art === 'pop') {
+        setSchrittRueckkehr(gelesen.ansicht === 'uebersicht' && schrittAusloeser.current?.reiseId === reise.id ? schrittAusloeser.current : null)
+      }
       navigationAnwenden(gelesen, art !== 'graph', art === 'graph')
     }
     anwenden(navigationBereitRef.current ? 'graph' : 'mount')
@@ -1285,6 +1302,18 @@ export default function TripWorkspace({
         return
       }
     }
+    if (geaendert && modus.ansicht === 'uebersicht' && schrittRueckkehr && schrittRueckkehr === schrittAusloeser.current) {
+      const ausloeser = schrittRueckkehr.fund ? '[data-audit-rueckkehr] ' : '[data-attention-punkt]'
+      const knopf = document.querySelector<HTMLElement>(
+        `${ausloeser}[data-schritt-rueckkehr="${CSS.escape(schrittRueckkehr.knopf)}"]`)
+      if (knopf && darfFokussieren(knopf)) {
+        schrittAusloeser.current = null
+        knopf.focus({ preventScroll: true })
+        arbeitsflaecheZeigen(knopf)
+        rueckkehrFokussiertRef.current = false
+        return
+      }
+    }
     if (rueckkehrFokussiertRef.current) {
       rueckkehrFokussiertRef.current = false
       modusTastaturRef.current = false
@@ -1304,7 +1333,7 @@ export default function TripWorkspace({
     if (!(heading instanceof HTMLElement) || !darfFokussieren(heading)) return
     arbeitsflaecheZeigen(heading)
     if (tastatur) heading.focus({ preventScroll: true })
-  }, [modus, modusBereit, detailOffen, reise.id])
+  }, [modus, modusBereit, detailOffen, reise.id, schrittRueckkehr])
 
   React.useLayoutEffect(() => {
     if (!modusBereit || modus.ansicht !== 'vorbereitung' || !modus.preparationZiel || !preparationAnfrage) return
@@ -1419,6 +1448,8 @@ export default function TripWorkspace({
                 reise={reise}
                 ungeplantePunkte={ungeplantePunkte}
                 einreiseZeilen={einreiseZeilen}
+                reisendeBearbeitbar={Boolean(onTravellerSetzen)}
+                rueckkehr={schrittRueckkehr?.reiseId === reise.id ? schrittRueckkehr : null}
                 onEinreise={() => preparationOeffnen({ bereich: 'offizielle-anforderungen' })}
                 uebersicht={uebersicht}
                 attention={attention}

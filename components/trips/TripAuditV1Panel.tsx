@@ -1,13 +1,14 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { tripAuditV1, type AuditDomain, type AuditFinding, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
+import { tripAuditV1, type AuditDomain, type AuditFinding, type AuditSection, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
 import { datumMitJahr } from '@/lib/trips/datum-anzeige'
+import type { AttentionAktion } from '@/lib/trips/attention'
 import type { Trip, TripItem } from '@/types/trips'
 
-const DOMAIN: Record<AuditDomain, string> = { lodging: 'Unterkunftsnächte', time: 'Gespeicherte Zeiten', flights: 'Flugplanung', mobility: 'Verbindungsplanung' }
+const DOMAIN: Record<AuditDomain, string> = { lodging: 'Unterkunftsnächte', time: 'Gespeicherte Zeiten', flights: 'Flugplanung', mobility: 'Verbindungsplanung', stays: 'Aufenthalte und Reisetage', costs: 'Gespeicherte Kosten', entry: 'Einreise und Reisedokumente' }
 const COVERAGE = { complete: 'Auswertung vollständig', partial: 'Teilweise bewertbar', unavailable: 'Nicht bewertbar', error: 'Auswertung fehlgeschlagen', not_run: 'Nicht ausgewertet' }
-const STATE = { known_gap: 'Planungslücke', proven_conflict: 'Belegter Konflikt', possible_conflict: 'Möglicher Konflikt', not_evaluable: 'Nicht bewertbar', unknown: 'Unbekannt' }
+const STATE = { known_gap: 'Planungslücke', proven_conflict: 'Handlungsbedarf · belegter Konflikt', possible_conflict: 'Möglicher Konflikt', not_evaluable: 'Nicht bewertbar', unknown: 'Unbekannt', missing_data: 'Fehlende Angaben' }
 const BUTTON = 'min-h-11 rounded-full border border-brand-800 px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-surface-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-800'
 const PAGE_SIZE = 6
 
@@ -17,10 +18,13 @@ function Tag({ wert }: { wert: string | null }) {
   return lesbar ? <time dateTime={wert}>{lesbar}</time> : <>{wert}</>
 }
 
-export function TripAuditFinding({ finding }: { finding: AuditFinding }) {
+type AktionOeffnen = (aktion: AttentionAktion, ausloeser: HTMLElement, fund: string) => void
+
+export function TripAuditFinding({ finding, onAktion, rueckkehr = false }: { finding: AuditFinding; onAktion?: AktionOeffnen; rueckkehr?: boolean }) {
+  const mehrereAktionen = finding.domain !== 'costs' && finding.aktion?.planZiel?.art === 'item' && (finding.items?.length ?? 0) > 1
   const pair = 'comparisonBasis' in finding.evidence ? finding.evidence : null
   return (
-    <li className="min-w-0 rounded-xl border border-line-200 p-3">
+    <li data-audit-fund="" data-audit-rueckkehr={rueckkehr || undefined} className="min-w-0 rounded-xl border border-line-200 p-3">
       <p className="text-xs font-semibold text-ink-700">{STATE[finding.state]}</p>
       <h5 className="mt-1 text-sm font-semibold text-brand-800">{finding.title}</h5>
       <p className="mt-1 text-sm leading-6 text-ink-800">{finding.detail}</p>
@@ -29,14 +33,23 @@ export function TripAuditFinding({ finding }: { finding: AuditFinding }) {
           <p className="font-semibold">Gespeicherte Planpunkte:</p>
           <ul className="mt-1 space-y-2">
             {finding.items.map((item, index) => (
-              <li key={index}>
-                <p className="font-semibold">{item.title ?? 'Bezeichnung unbekannt'}</p>
+              <li key={finding.refs.itemIds?.[index] ?? index}>
+                {onAktion && finding.refs.itemIds?.[index] && mehrereAktionen ? (
+                  <button type="button" data-schritt-rueckkehr={index} className={BUTTON} onClick={e => onAktion({ art: 'bereich', bereich: 'uebersicht',
+                    planZiel: { art: 'item', id: finding.refs.itemIds![index]! } }, e.currentTarget, finding.id)}>{item.title ?? 'Planpunkt ansehen'}</button>
+                ) : <p className="font-semibold">{item.title ?? 'Bezeichnung unbekannt'}</p>}
                 <p>Beginn: <Tag wert={item.startsOn} /> · {item.startsAt ?? 'Uhrzeit unbekannt'}</p>
                 <p>Ende: <Tag wert={item.endsOn} /> · {item.endsAt ?? 'Uhrzeit unbekannt'}</p>
               </li>
             ))}
           </ul>
         </div>
+      ) : null}
+      {finding.aktion && onAktion && !mehrereAktionen ? (
+        <button type="button" data-schritt-rueckkehr="oeffnen" className={`${BUTTON} mt-2`} onClick={e => onAktion(finding.aktion!, e.currentTarget, finding.id)}>
+          {finding.aktion.planZiel?.art === 'item' ? 'Planpunkt ansehen' : finding.aktion.planZiel?.art === 'tag' ? 'Reisetag öffnen'
+            : finding.aktion.preparationZiel ? 'Reisedokumente öffnen' : 'Planung öffnen'}
+        </button>
       ) : null}
       {pair ? (
         <p className="mt-2 text-xs leading-5 text-ink-700">
@@ -58,8 +71,16 @@ export function auditBerichtStatus(report: Pick<TripAuditReport, 'evaluation' | 
     : 'Die gespeicherten Angaben wurden ausgewertet. Das ist keine Bestätigung, dass die Reise problemlos durchführbar ist.'
 }
 
-function Results({ report }: { report: TripAuditReport }) {
-  const [visible, setVisible] = useState(PAGE_SIZE)
+export function auditBereichStatus(section: AuditSection, report: TripAuditReport): string {
+  if (section.coverage === 'unavailable') return 'Derzeit nicht prüfbar'
+  if (section.coverage !== 'complete') return COVERAGE[section.coverage]
+  if (section.domain === 'entry') return 'Vorhandene Einreisehinweise ausgewertet'
+  if (report.omittedFindings || report.findings.some(f => f.domain === section.domain)) return COVERAGE.complete
+  return 'Kein Problem in den ausgewerteten Angaben festgestellt'
+}
+
+function Results({ report, onAktion, rueckkehrFund }: { report: TripAuditReport; onAktion?: AktionOeffnen; rueckkehrFund?: string }) {
+  const [visible, setVisible] = useState(() => Math.max(PAGE_SIZE, report.findings.findIndex(f => f.id === rueckkehrFund) + 1))
   const shown = report.findings.slice(0, visible)
   return (
     <div className="mt-4 grid min-w-0 gap-4 [&_.list-disc]:max-w-prose [&_p]:max-w-prose">
@@ -75,11 +96,11 @@ function Results({ report }: { report: TripAuditReport }) {
       {report.sections.map(section => (
         <section key={section.domain} aria-label={DOMAIN[section.domain]} className="min-w-0">
           <h4 className="font-semibold text-brand-800">{DOMAIN[section.domain]}</h4>
-          <p className="mt-1 text-xs font-semibold text-ink-700">{COVERAGE[section.coverage]}</p>
+          <p className="mt-1 text-xs font-semibold text-ink-700">{auditBereichStatus(section, report)}</p>
           <p className="mt-1 text-sm leading-6 text-ink-800">{section.detail}</p>
           {shown.some(finding => finding.domain === section.domain) ? (
             <ul className="mt-3 grid min-w-0 gap-2">
-              {shown.filter(finding => finding.domain === section.domain).map(finding => <TripAuditFinding key={finding.id} finding={finding} />)}
+              {shown.filter(finding => finding.domain === section.domain).map(finding => <TripAuditFinding key={finding.id} finding={finding} onAktion={onAktion} rueckkehr={finding.id === rueckkehrFund} />)}
             </ul>
           ) : null}
         </section>
@@ -111,8 +132,8 @@ function CurrentResults({ reise, ungeplantePunkte }: { reise: Trip; ungeplantePu
   return <Results report={tripAuditV1(reise, ungeplantePunkte)} />
 }
 
-export default function TripAuditV1Panel({ reise, ungeplantePunkte, integriert = false }: { reise: Trip; ungeplantePunkte?: readonly TripItem[]; integriert?: boolean }) {
-  const [open, setOpen] = useState(false)
+export default function TripAuditV1Panel({ reise, ungeplantePunkte, integriert = false, bericht, onAktion, rueckkehrFund }: { rueckkehrFund?: string; bericht?: TripAuditReport; onAktion?: AktionOeffnen; reise: Trip; ungeplantePunkte?: readonly TripItem[]; integriert?: boolean }) {
+  const [open, setOpen] = useState(Boolean(rueckkehrFund))
   const controls = useId()
   return (
     <section aria-label="Reise prüfen" data-workspace-audit={integriert ? 'integrated' : undefined} className="min-w-0 max-w-full break-words rounded-2xl border border-line-200 bg-white p-4 [overflow-wrap:anywhere]">
@@ -120,8 +141,7 @@ export default function TripAuditV1Panel({ reise, ungeplantePunkte, integriert =
       <div>
       <h3 className="font-semibold text-brand-800">Gespeicherten Reiseplan prüfen</h3>
       <p className="mt-1 max-w-prose text-sm leading-6 text-ink-800">
-        Jetnity legt Unterkunftsnächte, Zeiten und Verbindungen nebeneinander und zeigt, wo etwas fehlt oder nicht
-        zusammenpasst. Dein Plan bleibt dabei unverändert. «Ausgewählt» heisst nicht gebucht, und deine Markierung
+        Prüfe Aufenthalte, Unterkunftsnächte, Verbindungen, Kosten und Reisedokumente anhand deiner gespeicherten Angaben. Dein Plan bleibt dabei unverändert. «Ausgewählt» heisst nicht gebucht, und deine Markierung
         «gebucht» ist keine Bestätigung des Anbieters.
       </p>
       </div>
@@ -130,7 +150,7 @@ export default function TripAuditV1Panel({ reise, ungeplantePunkte, integriert =
       </button>
       </div>
       <div id={controls} hidden={!open}>
-        {open ? <CurrentResults reise={reise} ungeplantePunkte={ungeplantePunkte} /> : null}
+        {open && bericht ? <Results report={bericht} onAktion={onAktion} rueckkehrFund={rueckkehrFund} /> : open ? <CurrentResults reise={reise} ungeplantePunkte={ungeplantePunkte} /> : null}
       </div>
     </section>
   )

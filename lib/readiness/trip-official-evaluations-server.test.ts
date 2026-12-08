@@ -34,18 +34,18 @@ const TIME = '2026-10-05T12:00:00.000Z'
 
 // Execute the real module, with an explicit dependency allowlist. Unexpected
 // registry, storage, HTTP or provider imports fail instead of reaching a service.
-function laden<T>(path: string, dependencies: Record<string, unknown>): T {
+function laden<T>(path: string, dependencies: Record<string, unknown>, runtime: Pick<NodeJS.Process, 'env'> = process): T {
   const filename = resolve(root, path)
   const code = ts.transpileModule(readFileSync(filename, 'utf8'), {
     fileName: filename,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText
   const loaded = { exports: {} }
-  new Function('require', 'module', 'exports', code)((name: string) => {
+  new Function('require', 'module', 'exports', 'process', code)((name: string) => {
     if (name === 'react/jsx-runtime') return require(name)
     assert.ok(Object.hasOwn(dependencies, name), `unexpected dependency: ${name}`)
     return dependencies[name]
-  }, loaded, loaded.exports)
+  }, loaded, loaded.exports, runtime)
   return loaded.exports as T
 }
 
@@ -239,6 +239,7 @@ const NOT_FOUND = new Error('test 404')
 type AccountProps = React.ComponentProps<typeof KontoArbeitsbereich>
 
 function pageTest(options: {
+  withoutSupabaseEnv?: boolean
   auth?: boolean
   authError?: boolean
   authThrow?: boolean
@@ -257,12 +258,24 @@ function pageTest(options: {
     'lucide-react': { AlertCircle: () => null },
     '@/lib/next/request-api': { leseRequestParam },
     '@/lib/seo/index-grenze': { NICHT_INDEXIEREN: {} },
-    '@/lib/supabase/server': { async createServerComponentClient() { return { auth: { async getUser() {
-      events.push('auth')
-      if (options.authThrow) throw Error('synthetic Auth transport failure')
-      return { data: { user: options.auth === false ? null : { id: 'owner-test' } },
-        error: options.authError ? { message: 'synthetic Auth failure' } : null }
-    } } } } },
+    '@/lib/supabase/server': { async createServerComponentClient() {
+      events.push('client')
+      if (options.withoutSupabaseEnv) {
+        const server = laden<typeof import('@/lib/supabase/server')>('lib/supabase/server.ts', {
+          'server-only': {},
+          'next/headers': { cookies: async () => ({}) },
+          '@supabase/ssr': { createServerClient: () => assert.fail('unexpected SDK client') },
+          '@/lib/readiness/official-truth-accepted-store-trip-integration-1/lifetime-server': {},
+        }, { env: { NODE_ENV: 'test' } })
+        return server.createServerComponentClient()
+      }
+      return { auth: { async getUser() {
+        events.push('auth')
+        if (options.authThrow) throw Error('synthetic Auth transport failure')
+        return { data: { user: options.auth === false ? null : { id: 'owner-test' } },
+          error: options.authError ? { message: 'synthetic Auth failure' } : null }
+      } } }
+    } },
     '@/lib/trips/daten': { istKontoKennung, async reiseLaden(id: string) {
       assert.ok(events.includes('auth'))
       assert.equal(id, TRIP_ID)
@@ -300,7 +313,7 @@ describe('B01 authenticated page and account handoff', () => {
     assert.equal(result.props.reise, page.snapshot)
     assert.equal(result.props.officialEvaluations, page.evaluations.at(-1))
     assert.equal(result.props.registry?.travellers, page.registryDisplay)
-    assert.deepEqual(page.events, ['auth', 'load', 'loaded', 'evaluate', 'registry'])
+    assert.deepEqual(page.events, ['client', 'auth', 'load', 'loaded', 'evaluate', 'registry'])
     assert.ok(result.props.officialEvaluations.every(e => e.travellerClientRef !== 'registry-only'))
   })
 
@@ -310,7 +323,7 @@ describe('B01 authenticated page and account handoff', () => {
     const page = pageTest({ load: () => pending })
     const render = page.default({ params: Promise.resolve({ tripId: TRIP_ID }) })
     await new Promise(resolve => setImmediate(resolve))
-    assert.deepEqual(page.events, ['auth', 'load'])
+    assert.deepEqual(page.events, ['client', 'auth', 'load'])
     release({ zeilen: [page.snapshot], problem: null })
     await render
     assert.ok(page.events.includes('evaluate'))
@@ -320,7 +333,7 @@ describe('B01 authenticated page and account handoff', () => {
     test(`${reason}: identical 404 with no evaluation or registry read`, async () => {
       const page = pageTest({ load: async () => ({ zeilen: [], problem: null }) })
       await assert.rejects(page.default({ params: Promise.resolve({ tripId: TRIP_ID }) }), error => error === NOT_FOUND)
-      assert.deepEqual(page.events, ['auth', 'load', 'loaded', '404'])
+      assert.deepEqual(page.events, ['client', 'auth', 'load', 'loaded', '404'])
     })
   }
 
@@ -330,7 +343,7 @@ describe('B01 authenticated page and account handoff', () => {
       const result = await page.default({ params: Promise.resolve({ tripId: TRIP_ID }) })
       assert.ok(React.isValidElement(result))
       assert.equal(result.type, 'main')
-      assert.deepEqual(page.events, ['auth', 'load', 'loaded'])
+      assert.deepEqual(page.events, ['client', 'auth', 'load', 'loaded'])
     })
   }
 
@@ -347,7 +360,7 @@ describe('B01 authenticated page and account handoff', () => {
       assert.equal(result.props['data-konto-reise-zugriff'], 'nicht-bestaetigt')
       assert.match(JSON.stringify(result.props), /Reise erneut öffnen/)
       assert.match(JSON.stringify(result.props), /Zur Anmeldung/)
-      assert.deepEqual(page.events, ['auth'], 'no guest, no account graph, no registry or evaluations')
+      assert.deepEqual(page.events, ['client', 'auth'], 'no guest, no account graph, no registry or evaluations')
     })
   }
 
@@ -358,9 +371,26 @@ describe('B01 authenticated page and account handoff', () => {
       assert.ok(React.isValidElement<{ tripId: string }>(result))
       assert.equal(result.type, Guest)
       assert.deepEqual(result.props, { tripId })
-      assert.deepEqual(page.events, ['auth'])
+      assert.deepEqual(page.events, [])
     })
   }
+
+  test('guest trip without Supabase configuration opens without any server client or account read', async () => {
+    const page = pageTest({ withoutSupabaseEnv: true })
+    const tripId = 'trip-white-mint'
+    const result = await page.default({ params: Promise.resolve({ tripId }) })
+    assert.ok(React.isValidElement<{ tripId: string }>(result))
+    assert.equal(result.type, Guest)
+    assert.deepEqual(result.props, { tripId })
+    assert.deepEqual(page.events, [])
+  })
+
+  test('account UUID without Supabase configuration stops in the client factory', async () => {
+    const page = pageTest({ withoutSupabaseEnv: true })
+    await assert.rejects(page.default({ params: Promise.resolve({ tripId: TRIP_ID }) }),
+      { message: '[supabase] NEXT_PUBLIC_SUPABASE_URL oder NEXT_PUBLIC_SUPABASE_ANON_KEY fehlt' })
+    assert.deepEqual(page.events, ['client'])
+  })
 
   test('account forwards arrays losslessly on repeated renders; existing mutation callbacks refresh', async () => {
     let refreshes = 0
