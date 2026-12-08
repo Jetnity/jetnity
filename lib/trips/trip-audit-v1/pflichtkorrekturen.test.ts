@@ -86,6 +86,75 @@ test('F3 · Zwei gleich passende Züge lassen den Übergang und beide Originale 
   assert.match(mobilitaet(r).detail, /1 Abschnitt ausgewählt; 0 von dir als gebucht markiert/)
   assert.ok(bericht.findings.some(f => f.domain === 'mobility' && ['train', 'zug-alternativ'].every(id => f.refs.itemIds?.includes(id))))
 })
+// Separate controls for the persisted values 0 (direct) and null (unknown).
+for (const changes of [0, null] as const) {
+  test(`F1 Nachreview · Nachtfähre mit mobilityChanges=${changes}`, () => {
+    const r = aufenthaltFixture()
+    r.startDate = r.stages[0]!.arrivalDate = '2026-12-08'
+    r.days[0]!.items[0]!.mobilityChanges = changes
+    assert.equal(nachtOffen(r), changes === null)
+  })
+}
+
+for (const [fall, daten] of [
+  ['Abfahrt fehlt', { startsOn: null }],
+  ['Ankunft fehlt', { endsOn: null }],
+  ['Abfahrt mitten im Aufenthalt', { startsOn: '2026-12-11' }],
+  ['Ankunft nach dem Wechsel', { endsOn: '2026-12-14' }],
+] as const) {
+  test('F3 Nachreview · Split → Zagreb bleibt offen · ' + fall, () => {
+    const r = aufenthaltFixture()
+    Object.assign(r.days[4]!.items[0]!, daten)
+    assert.ok(audit(r).findings.some(f => f.domain === 'stays' && f.state === 'not_evaluable' && /Split → Zagreb/.test(f.title)))
+    assert.match(mobilitaet(r).detail, /1 Abschnitt ausgewählt; 0 von dir als gebucht markiert/)
+  })
+}
+
+test('F3 Nachreview · Gleicher Stadtname überstimmt am Aufenthaltswechsel keine Flughafen-ID', () => {
+  const { r } = direkteFlugteile()
+  r.stages[1]!.placeId = 'airport:DMK'
+  assert.match(mobilitaet(r).detail, /noch offen/)
+  assert.equal(audit(r).findings.filter(f => f.domain === 'stays' && f.state === 'not_evaluable').length, 2)
+})
+
+function flugAbHeimat() {
+  const { r, legs } = direkteFlugteile()
+  r.originPlaceId = 'airport:ZRH'
+  r.stages = [r.stages[1]!]
+  r.days[0]!.items[0]!.stageId = null
+  for (const tag of r.days) if (tag.stageId !== r.stages[0]!.id) tag.stageId = null
+  return { r, hin: legs[0]!.segments[0]!, zurueck: legs[1]!.segments[0]! }
+}
+
+test('F3 Nachreview · Ergänzende Hin- und Rückkante binden beide lokalen Grenzdaten', () => {
+  assert.match(mobilitaet(flugAbHeimat().r).detail, /2 Abschnitte ausgewählt/)
+})
+
+for (const fall of ['Abfahrt fehlt', 'Ankunft fehlt', 'Ankunft nach Reiseende', 'falsches Land', 'falscher Flughafen'] as const) {
+  test('F3 Nachreview · Rückflug offen trotz gleichem Stadtnamen · ' + fall, () => {
+    const { r, zurueck } = flugAbHeimat()
+    if (fall === 'Abfahrt fehlt') zurueck.departureDate = null
+    if (fall === 'Ankunft fehlt') zurueck.arrivalDate = null
+    if (fall === 'Ankunft nach Reiseende') zurueck.arrivalDate = '2026-12-15'
+    if (fall === 'falsches Land') zurueck.origin = { ...zurueck.origin, countryCode: 'US' }
+    if (fall === 'falscher Flughafen') r.stages[0]!.placeId = 'airport:DMK'
+    const bericht = audit(r)
+    assert.ok(bericht.findings.some(f => f.domain === 'mobility' && f.refs.sectionId === 'return:stage-b' && f.state === 'unknown'))
+    assert.doesNotMatch(mobilitaet(r).detail, /2 Abschnitte ausgewählt/)
+  })
+}
+test('F3 Nachreview · Ergänzende Zugkante benötigt auch das Ankunftsdatum', () => {
+  const { r } = flugAbHeimat()
+  const zug = aufenthaltFixture().days[4]!.items[0]!
+  r.days[0]!.items = []
+  Object.assign(zug, { dayId: 'day-5', stageId: 'stage-b', originName: 'Bangkok',
+    destinationName: 'Zürich', destinationPlaceId: r.originPlaceId, endsOn: r.endDate })
+  r.days[4]!.items = [zug]
+  assert.match(mobilitaet(r).detail, /1 Abschnitt ausgewählt/)
+  zug.endsOn = null
+  assert.ok(audit(r).findings.some(f => f.refs.sectionId === 'return:stage-b' && f.domain === 'mobility' && f.state === 'unknown'))
+  assert.match(mobilitaet(r).detail, /Wie viele Abschnitte .* noch offen/)
+})
 test('F4 · Unabhängige Reisedaten, Zielland und personenspezifische Dokumentlücken bleiben sichtbar', () => {
   const r = aufenthaltFixture()
   r.startDate = r.endDate = null

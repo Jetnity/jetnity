@@ -8,6 +8,7 @@ import { travellerSlots } from '@/lib/readiness/party'
 import { travellerFehlendeKernfakten } from '@/lib/readiness/traveller-kontext'
 import type { EinreiseUebersichtZeile } from '@/lib/readiness/einreise-kundenanzeige'
 import { datumVerschieben, kalendertagUtc } from '@/lib/trips/tage'
+import type { Bewegungskante } from '@/lib/mobility/kanten'
 import type { Trip, TripItem } from '@/types/trips'
 import type { AuditFinding, AuditSection } from './audit'
 
@@ -19,6 +20,24 @@ export type AuditKontext = {
 type Melden = (fund: AuditFinding) => void
 type Ergebnis = Pick<AuditSection, 'coverage' | 'detail' | 'reasons'>
 
+type Besuch = ReturnType<typeof aufenthalte>[number]
+type Ende = ReturnType<typeof aufenthaltsAbschnitte>[number]['ab']
+
+function ortBelegt(ende: Ende, ort: { name: string | null; placeId: string | null; countryCode?: string | null }) {
+  if (!ende || (ende.countryCode && ort.countryCode && ende.countryCode !== ort.countryCode)) return false
+  if (ort.placeId && ende.placeId) return ort.placeId === ende.placeId
+  if (ort.placeId?.startsWith('airport:') && 'airportCode' in ende) return ort.placeId === `airport:${ende.airportCode}`
+  return !!ende.name?.trim() && ende.name.trim().toLocaleLowerCase('de-CH') === ort.name?.trim().toLocaleLowerCase('de-CH')
+}
+
+function datumBelegt(ist: string | null | undefined, soll: string | null | undefined) {
+  return ist === soll && kalendertagUtc(ist) !== null
+}
+
+function besuchsgrenzeBelegt(ende: Ende, besuch: Besuch | null, datum: string | null | undefined) {
+  return !!besuch && ortBelegt(ende, besuch.stage) && datumBelegt(ende?.datum, datum)
+}
+
 export function aufenthaltsBelege(reise: Trip, items: TripItem[]) {
   const besuche = aufenthalte(reise)
   const wege = items.flatMap(item => aufenthaltsAbschnitte(item).map(teil => ({
@@ -28,6 +47,14 @@ export function aufenthaltsBelege(reise: Trip, items: TripItem[]) {
   })))
   const mitTagen = besuche.filter(b => b.dayIds.length)
   const tage = new Map(reise.days.map(tag => [tag.id, tag]))
+  // A repeated visit has its own first/last day, even when it reuses a stage.
+  const grenzen = new Map(besuche.map(b => {
+    const einmalig = besuche.filter(v => v.stage.id === b.stage.id).length === 1
+    return [b, {
+      an: (einmalig && b.stage.arrivalDate) || tage.get(b.dayIds[0]!)?.dayDate,
+      ab: (einmalig && b.stage.departureDate) || tage.get(b.dayIds.at(-1)!)?.dayDate,
+    }] as const
+  }))
   const mitWeg = new Set(wege.map(w => w.item))
   const ohneWeg = items.filter(i => (i.kind === 'flight' || i.kind === 'transfer') && !mitWeg.has(i))
   const uebergaenge = mitTagen.flatMap((nach, index) => {
@@ -36,10 +63,14 @@ export function aufenthaltsBelege(reise: Trip, items: TripItem[]) {
     const abTag = tage.get(von.dayIds.at(-1)!)!
     const anTag = tage.get(nach.dayIds[0]!)!
     if (anTag.dayIndex !== abTag.dayIndex + 1) return []
-    const treffer = wege.filter(w => w.ab === von && w.an === nach)
+    const ortspaar = wege.filter(w => w.ab === von && w.an === nach)
+    const amWechsel = (datum: string | null | undefined) => datum === abTag.dayDate || datum === anTag.dayDate
+    const treffer = ortspaar.filter(({ teil }) => besuchsgrenzeBelegt(teil.ab, von, grenzen.get(von)?.ab)
+      && besuchsgrenzeBelegt(teil.an, nach, grenzen.get(nach)?.an)
+      && amWechsel(teil.ab?.datum) && amWechsel(teil.an?.datum))
     const moeglich = wege.some(w => (!w.ab || !w.an) && (!w.ab || w.ab === von) && (!w.an || w.an === nach))
       || ohneWeg.some(item => !item.startsOn || item.startsOn === abTag.dayDate || item.startsOn === anTag.dayDate)
-    const unklar = treffer.length > 1 || moeglich
+    const unklar = ortspaar.length > 1 || treffer.length < ortspaar.length || moeglich
     return [{ von, nach, abTag, anTag, unklar, weg: !unklar && treffer.length === 1 ? treffer[0] : undefined }]
   })
   const fahrnaechte = uebergaenge.flatMap(({ weg, abTag, anTag }) => {
@@ -47,7 +78,7 @@ export function aufenthaltsBelege(reise: Trip, items: TripItem[]) {
     const item = weg.item
     const start = abTag.dayDate, end = anTag.dayDate
     if (!start || !end || item.startsOn !== start || item.endsOn !== end || datumVerschieben(start, 1) !== end
-      || item.kind !== 'transfer' || item.mobilityEvidence !== 'user' || (item.mobilityChanges ?? 0) !== 0
+      || item.kind !== 'transfer' || item.mobilityEvidence !== 'user' || item.mobilityChanges !== 0
       || !item.startsAt || !item.endsAt || item.startsAt < '12:00' || item.endsAt < '04:00' || item.endsAt >= '12:00') return []
     // Civil clocks do not prove a night on board. Accept an explicitly named
     // manual overnight service only on its unique, dated stay-to-stay crossing.
@@ -58,9 +89,27 @@ export function aufenthaltsBelege(reise: Trip, items: TripItem[]) {
       `${dienst} ${item.originName}${trenner}${item.destinationName}`)]
     return bezeichnungen.some(name => name.toLocaleLowerCase('de-CH') === titel) ? [{ start, end }] : []
   })
-  return { besuche, wege, fahrnaechte, mitTagen, uebergaenge }
+  return { besuche, wege, fahrnaechte, mitTagen, uebergaenge, grenzen }
 }
 type Belege = ReturnType<typeof aufenthaltsBelege>
+
+/** Canonical edges outside the dated visit transitions need the same two
+ * endpoint proofs. Bind each flight leg separately, including overnight returns. */
+export function kantenBeleg(reise: Trip, kante: Bewegungskante, weg: Belege['wege'][number], belege: Belege) {
+  const { ab, an, teil } = weg
+  const heimat = { name: reise.origin, placeId: reise.originPlaceId }
+  const abPasst = ab && besuchsgrenzeBelegt(teil.ab, ab, belege.grenzen.get(ab)?.ab)
+  const anPasst = an && besuchsgrenzeBelegt(teil.an, an, belege.grenzen.get(an)?.an)
+  const beiHeimat = (ende: Ende, datum: string | null) =>
+    ortBelegt(ende, heimat) && datumBelegt(ende?.datum, datum)
+    && (teil.flugteil === undefined || heimat.placeId?.startsWith('airport:'))
+  if (kante.art === 'outbound') return an && kante.id === `outbound:${an.stage.id}`
+    && beiHeimat(teil.ab, reise.startDate) && anPasst && datumBelegt(teil.an?.datum, kante.date)
+  if (kante.art === 'return') return ab && kante.id === `return:${ab.stage.id}`
+    && abPasst && beiHeimat(teil.an, reise.endDate) && datumBelegt(teil.ab?.datum, kante.date)
+  return ab && an && kante.id === `connection:${ab.stage.id}:${an.stage.id}`
+    && abPasst && anPasst && datumBelegt(teil.an?.datum, kante.date)
+}
 
 /** A stay or the explicitly stored home airport can identify a leg endpoint.
  * A matching title or an airport in another leg supplies no evidence here. */

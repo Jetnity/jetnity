@@ -10,7 +10,7 @@ import { datumKurz, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
 import type { Trip, TripItem } from '@/types/trips'
 
 import type { AttentionAktion } from '@/lib/trips/attention'
-import { aufenthaltsBelege, aufenthaltePruefen, flugteilePruefen, kostenPruefen, reisendePruefen, type AuditKontext } from './workspace-befunde'
+import { aufenthaltsBelege, kantenBeleg, aufenthaltePruefen, flugteilePruefen, kostenPruefen, reisendePruefen, type AuditKontext } from './workspace-befunde'
 
 export type AuditDomain = 'lodging' | 'time' | 'flights' | 'mobility' | 'stays' | 'costs' | 'entry'
 type Source = 'unterkunftAbdeckung' | 'tripZeitpruefung' | 'flugAbdeckung' | 'mobilitaetsAbdeckung' | 'aufenthalte' | 'kostenbild' | 'reisevorbereitung'
@@ -380,21 +380,24 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
         return true
       })
       const kanten = rest.map(k => {
-        if (k.mobilityItem || !k.date) return k
-        const passt = (ende: (typeof belege.wege)[number]['teil']['ab'], ort: string, ortId: string | null) => {
-          if (!ende) return false
-          if (ortId && ende.placeId) return ortId === ende.placeId
-          if (ortId?.startsWith('airport:')) return ortId === `airport:${ende.airportCode}`
-          return !!ende.name && ende.name.trim().toLocaleLowerCase('de-CH') === ort.trim().toLocaleLowerCase('de-CH')
-        }
-        const kandidaten = belege.wege.filter(w => w.teil.ab?.datum === k.date &&
-          passt(w.teil.ab, k.originName, k.originPlaceId) && passt(w.teil.an, k.destinationName, k.destinationPlaceId))
-        // Preserve the canonical ambiguous result if any other stored item
-        // could still explain this edge, even when one flight looks plausible.
-        if (kandidaten.length !== 1 || kandidaten[0]!.item.kind !== 'flight' ||
-          result.unzugeordnet.some(i => !i.startsOn || i.startsOn === k.date) ||
-          items.some(i => i.kind === 'flight' && i !== kandidaten[0]!.item && i.startsOn === k.date)) return k
-        const flug = kandidaten[0]!.item
+        if (!k.date) return k
+        const kandidaten = belege.wege.filter(w => kantenBeleg(view, k, w, belege))
+        const offen = { ...k, status: 'unknown' as const, mobilityItem: null, flightItem: null }
+        // A name can keep an incomplete candidate open, but cannot confirm it.
+        const moeglich = belege.wege.filter(({ teil }) =>
+          (!teil.ab?.name || teil.ab.name.trim().toLocaleLowerCase('de-CH') === k.originName.trim().toLocaleLowerCase('de-CH')) &&
+          (!teil.an?.name || teil.an.name.trim().toLocaleLowerCase('de-CH') === k.destinationName.trim().toLocaleLowerCase('de-CH')))
+        const kandidat = kandidaten.length === 1 ? kandidaten[0] : undefined
+        if (!kandidat) return k.mobilityItem || kandidaten.length || moeglich.length ? offen : k
+        const konkurrenz = moeglich.some(w => {
+          const datum = k.art === 'return' ? w.teil.ab?.datum : w.teil.an?.datum
+          return w !== kandidat && (!datum || datum === k.date)
+        })
+        if (konkurrenz || result.unzugeordnet.some(i => i !== kandidat.item && (!i.startsOn || i.startsOn === k.date)) ||
+          items.some(i => i.kind === 'flight' && i !== kandidat.item && i.startsOn === k.date)) return offen
+        if (k.mobilityItem) return kandidat.item === k.mobilityItem ? k : offen
+        if (kandidat.item.kind !== 'flight') return offen
+        const flug = kandidat.item
         const status: Bewegungskante['status'] = istGebucht(flug) ? 'booked' : 'selected'
         return { ...k, status, flightItem: flug }
       })
@@ -407,7 +410,7 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
       }
       return connections('mobility', 'mobilitaetsAbdeckung', result.bestimmbar, kanten,
         result.unzugeordnet.filter(item => !bestaetigt.has(item)), undefined,
-        { selected, booked, unknown: uebergaenge.some(u => u.unklar) })
+        { selected, booked, unknown: uebergaenge.some(u => u.unklar) || kanten.some(k => k.status === 'unknown') })
     }
     return connections('mobility', 'mobilitaetsAbdeckung', result.bestimmbar, result.kanten, result.unzugeordnet)
   })
