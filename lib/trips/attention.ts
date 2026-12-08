@@ -56,6 +56,7 @@ export type AttentionLage =
 export type AttentionAktion = {
   art: 'bereich'
   bereich: Arbeitsbereich
+  planZiel?: { art: 'item' | 'tag'; id: string }
   preparationZiel?: PreparationZiel | null
 }
 
@@ -619,22 +620,27 @@ function planpunktBezeichnung(punkt: TripItem): string {
  * owning day. Missing, invalid or unassigned dates are not a proved mismatch.
  * Pure projection: the trip graph is not rewritten.
  */
+export function geschuetzteTerminabweichung(punkt: TripItem, datum: string | null): string | null {
+  if (!istKommerziell(punkt)) return null
+  const itemDatum = kalenderdatumLesen(punkt.startsOn)
+  const tagDatum = kalenderdatumLesen(datum)
+  if (!itemDatum || !tagDatum || itemDatum === tagDatum) return null
+  return `${planpunktBezeichnung(punkt)}: ${kalenderdatumAnzeigen(itemDatum)} weicht vom geplanten Tag ${kalenderdatumAnzeigen(tagDatum)} ab`
+}
+
 function geschuetzteTerminabweichungen(reise: Trip): AttentionPunkt[] {
   const punkte: AttentionPunkt[] = []
   for (const tag of reise.days) {
     for (const punkt of tag.items) {
-      if (!istKommerziell(punkt)) continue
-      const itemDatum = kalenderdatumLesen(punkt.startsOn)
-      const tagDatum = kalenderdatumLesen(tag.dayDate)
-      if (!itemDatum || !tagDatum) continue
-      if (itemDatum === tagDatum) continue
+      const titel = geschuetzteTerminabweichung(punkt, tag.dayDate)
+      if (!titel) continue
       punkte.push({
         id: `item.date_mismatch:${punkt.id}`,
         ebene: 'item',
         signal: 'item.date_mismatch',
         schwere: 'bald',
         lage: 'stale',
-        titel: `${planpunktBezeichnung(punkt)}: ${kalenderdatumAnzeigen(itemDatum)} weicht vom geplanten Tag ${kalenderdatumAnzeigen(tagDatum)} ab`,
+        titel,
         aktion: null,
       })
     }

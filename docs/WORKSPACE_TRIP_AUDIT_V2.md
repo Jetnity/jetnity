@@ -1,0 +1,31 @@
+# Reiseprüfung und «Als Nächstes»
+
+Die Übersicht leitet ihre Empfehlungen aus den gespeicherten Einträgen der aktuellen Reise ab. Sie öffnet den vorhandenen Planpunkt, Reisetag oder das Formular der betroffenen Person. Die Prüfung selbst schreibt keine Daten. Gast- und Kontoreisen verwenden dieselbe Ableitung.
+
+## Bewertungsgrundlage
+
+| Bereich | Daten und Grenzen |
+| --- | --- |
+| Aufenthalte und Verbindungen | Zusammenhängende Besuche, lokale Daten und belegte Endpunkte aus dem Aufenthaltsmodul. Hin- und Rückflug bleiben getrennt. Unklare Zuordnungen bleiben offen. Ein freier Tag braucht keine Aktivität. |
+| Nächte | Gespeicherte Belegungsintervalle und nachgewiesene Fahrnächte. Eine Übernachtung zwischen zwei Flügen gehört zum Umstieg. Gleichzeitig gespeicherte Unterkünfte können mehrere Personen betreffen. |
+| Termine | Der bestehende Zeitprüfer unterscheidet absolute Zeitpunkte, Ortszeiten und Schätzungen. Fehlende Zeitzonen erlauben keine sichere Umsteigezeit. Geschützte Einträge behalten beim Verschieben ihr gespeichertes Datum. |
+| Kosten | Das bestehende Kostenbild summiert Originaleinträge einmal pro Währung. Ein fehlender Betrag, ein ungültiger Betrag und ein gespeicherter Nullbetrag haben verschiedene Bedeutungen. Der Budgetvergleich folgt derselben Währungsvoraussetzung wie die Kostenkarte. |
+| Einreise | Vorhandene Readiness-Anzeige und gespeicherte Personendaten. Der Dokumenteditor ist nur bei vorhandenem Bearbeitungsweg ein Handlungsziel. Eine unbekannte amtliche Prüfung bleibt offen. |
+
+«Als Nächstes» priorisiert belegte Konflikte, dann belegte zeitnahe Aufgaben, Planungslücken, ergänzbare Angaben und übrige Empfehlungen. Ein zugeordneter Reisetag heute oder morgen sowie ein entsprechend fälliges Dokument machen eine Aufgabe zeitnah. Befunde ohne Handlung bleiben als Information zugänglich. Die stabile Befund-ID entscheidet Gleichstände. Die Berichtsgrenzen und die getrennten Angaben zur Auswertbarkeit gelten auch für die Übersicht.
+
+## Reproduzierbare Prüfungen
+
+| Szenarien | Testgegenstand |
+| --- | --- |
+| A01–A03, A16–A17 | Freie Tage, gezielte Unterkunftslücke, Nachtfähre, Nacht beim Umstieg, Neuberechnung nach Korrektur, leerer Plan |
+| A04–A09 | Überschneidung mit Originalreferenzen, lokale oder absolute Zeitbasis, fehlender Weg, vorhandener Zug, Flugteile mit Umstieg und Rückreise, wiederholter Ort |
+| A10–A12, A15 | Fehlender Preis gegenüber Null, CHF/EUR, einmalige Kosten, eigene Buchungsmarkierung |
+| A13–A14 | Amtlicher Status bei fehlender Grundlage, Dokumenthinweis und erreichbare Person |
+| A18–A21 | Priorität, Gruppierung, gleicher Graph für Gast und Konto, unveränderte Daten beim Öffnen, begrenzte Auswertung ungültiger Daten |
+
+Die fachlichen Fälle stehen in `lib/trips/trip-audit-v1/workspace.test.ts` neben den bestehenden Regressionen für Zeit- und Verbindungsvergleiche. `workspace-browser.test.ts` öffnet den Workspace mit synthetischen Gastdaten, kontrolliert Netzwerkzugriffe, Reisebestand, Kontrast, Überlauf, Tippflächen und Rückkehrfokus. Auf dem Mac schliesst `TRIP_AUDIT_WEBKIT=1` WebKit zusätzlich zu Chromium ein.
+
+## Offene Speicherverträge
+
+Separate Zeitzonen für Abfahrt und Ankunft, Flugnummer je Segment, eigene Autofahrt, Preiszeitpunkt und Herkunft, manuelle Preise für Flug/Unterkunft/Aktivität/Notiz sowie Dokumente am Reiseabschnitt erfordern weiterhin separate Verträge.

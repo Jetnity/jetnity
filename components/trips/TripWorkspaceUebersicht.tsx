@@ -20,6 +20,9 @@ import type { UebersichtAbleitung } from '@/lib/trips/uebersicht'
 import { kostenbild, type Kostenbild } from '@/lib/trips/kostenbild'
 import { cn } from '@/lib/utils'
 import type { Trip, TripItem } from '@/types/trips'
+import { tripAuditV1 } from '@/lib/trips/trip-audit-v1/audit'
+import { naechsteSchritte } from '@/lib/trips/trip-audit-v1/naechste-schritte'
+import { heutigesDatum } from '@/lib/account/naechste-reise'
 import TripAuditV1Panel from '@/components/trips/TripAuditV1Panel'
 import EinreiseUebersichtZeilen from '@/components/trips/EinreiseUebersichtZeilen'
 import TripWorkspaceDestinationEssentials from '@/components/trips/TripWorkspaceDestinationEssentials'
@@ -108,6 +111,8 @@ export default function TripWorkspaceUebersicht({
   attention,
   destinationEssentials,
   einreiseZeilen = [],
+  reisendeBearbeitbar = false,
+  rueckkehr,
   onEinreise,
   onLuecke,
   onAttention,
@@ -121,10 +126,12 @@ export default function TripWorkspaceUebersicht({
   uebersicht: UebersichtAbleitung
   attention: AttentionAbleitung
   destinationEssentials: DestinationEssentialsAbleitung
+  rueckkehr?: { fund?: string; weitere: boolean } | null
+  reisendeBearbeitbar?: boolean
   einreiseZeilen?: readonly EinreiseUebersichtZeile[]
   onEinreise?: () => void
   onLuecke: (domain: DetailDomain) => void
-  onAttention: (aktion: AttentionAktion) => void
+  onAttention: (aktion: AttentionAktion, ausloeser: HTMLElement, fund?: string) => void
   workspace?: boolean
   onRoute?: (tagId?: string) => void
   onItem?: (itemId: string) => void
@@ -137,6 +144,8 @@ export default function TripWorkspaceUebersicht({
     .filter((punkt) => leistungsstand(punkt) === 'vom_nutzer_markiert')
   const bild = workspace ? kosten ?? kostenbild(reise, ungeplantePunkte) : null
 
+  const bericht = tripAuditV1(reise, ungeplantePunkte, { kosten: bild ?? undefined, einreise: einreiseZeilen, reisendeBearbeitbar })
+  const schritte = naechsteSchritte(attention, bericht, reise, heutigesDatum())
   return (
     <section aria-label="Reiseübersicht" data-workspace-overview={workspace ? 'integrated' : undefined} className={cn('mt-2 grid min-w-0 max-w-full gap-3', workspace && 'xl:grid-cols-2 xl:items-start xl:gap-5')}>
       <header className={workspace ? 'sr-only' : 'min-w-0 max-w-full'}>
@@ -157,9 +166,9 @@ export default function TripWorkspaceUebersicht({
 
       {/* Reihenfolge im Arbeitsbereich (DESIGN_SYSTEM.md 6.11): Als Nächstes, Route, Kosten, Einreise und Vorbereitung, Bereiche.
           Ab xl stehen je zwei nebeneinander; die DOM-Reihenfolge bleibt die Lesereihenfolge. */}
-      <TripWorkspaceJetztWichtig attention={attention} onAktion={onAttention} integriert={workspace} />
+      <TripWorkspaceJetztWichtig attention={schritte} onAktion={onAttention} weitereBeimStart={rueckkehr?.weitere} integriert={workspace} />
 
-      {!workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} /> : null}
+      {!workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} bericht={bericht} onAktion={onAttention} rueckkehrFund={rueckkehr?.fund} /> : null}
 
       {workspace && onRoute ? <WorkspaceRouteOverview reise={reise} ungeplantePunkte={ungeplantePunkte} onRoute={onRoute} /> : null}
 
@@ -207,7 +216,7 @@ export default function TripWorkspaceUebersicht({
             )
           })}
         </ul>
-        {workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} integriert /> : null}
+        {workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} bericht={bericht} onAktion={onAttention} rueckkehrFund={rueckkehr?.fund} integriert /> : null}
       </section>
 
       {buchungen.length > 0 ? (

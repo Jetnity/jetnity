@@ -236,6 +236,13 @@ type NachtBesitz = NachtSpanne & {
   stageName: string | null
 }
 
+/** Nur verbleibende Unterkunftslücken; eine Nacht unterwegs ist keine Hotelbuchung. */
+export function lueckenOhneFahrnaechte(luecken: readonly UnterkunftLuecke[], fahrten: readonly { start: string; end: string }[]) {
+  return luecken.flatMap(luecke => kalenderRest(luecke, fahrten).map(({ start, end }) => ({
+    ...luecke, start, end, naechte: naechteZwischenGrenzen(start, end),
+  })))
+}
+
 /**
  * Tagesindex nur für Daten, die `datumGueltig` schon angenommen hat.
  * `Date.UTC` bildet die Jahre 0–99 auf 1900+ ab; solche Daten scheitern

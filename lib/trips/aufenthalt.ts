@@ -25,7 +25,7 @@ function ortPasst(stage: TripStage, ende: Ende) {
 }
 
 /** Contiguous stays, including repeated visits to the same stored stage. No new IDs are persisted. */
-function aufenthalte(reise: Trip) {
+export function aufenthalte(reise: Trip) {
   const result: { stage: TripStage; dayIds: string[]; daten: string[] }[] = []
   const tage = new Map(reise.days.map(day => [day.dayIndex, day]))
   for (const day of [...reise.days].sort((a, b) => a.dayIndex - b.dayIndex)) {
@@ -43,7 +43,7 @@ function aufenthalte(reise: Trip) {
   return result
 }
 
-function abschnitte(item: TripItem): { ab: Ende | null; an: Ende | null; flugteil?: number; verbindung?: string; hinweis?: string }[] {
+export function aufenthaltsAbschnitte(item: TripItem): { ab: Ende | null; an: Ende | null; flugteil?: number; verbindung?: string; hinweis?: string }[] {
   if (item.kind === 'transfer' && item.mobilityEvidence === 'user') return [{
     ab: { name: item.originName, placeId: item.originPlaceId, datum: item.startsOn },
     an: { name: item.destinationName, placeId: item.destinationPlaceId, datum: item.endsOn },
@@ -66,6 +66,18 @@ function abschnitte(item: TripItem): { ab: Ende | null; an: Ende | null; flugtei
   }) ?? []
 }
 
+export function zielaufenthalt(laeufe: ReturnType<typeof aufenthalte>, ende: Ende) {
+  const kandidaten = laeufe.filter(l => ortPasst(l.stage, ende))
+  const nachDatum = ende.datum ? kandidaten.filter(l => {
+    if (kalendertagUtc(ende.datum) === null) return false
+    const mehrfach = laeufe.filter(a => a.stage.id === l.stage.id).length > 1
+    const von = (!mehrfach && l.stage.arrivalDate) || l.daten[0]
+    const bis = (!mehrfach && l.stage.departureDate) || l.daten.at(-1)
+    return !!von && !!bis && ende.datum! >= von && ende.datum! <= bis
+  }) : kandidaten
+  return nachDatum.length === 1 ? nachDatum[0] : null
+}
+
 /** View-only context references the original item. It never creates a stored/costed copy. */
 export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | null) {
   const inventory = inventar(reise)
@@ -75,24 +87,13 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
   const teile: Record<AufenthaltTeil, AufenthaltEintrag[]> = { ankommen: [], bleiben: [], unternehmen: [], weiterreisen: [] }
   const offen: AufenthaltEintrag[] = []
   if (!lauf) return { teile, offen, mehrdeutig: true }
-  const zuordnen = (ende: Ende) => {
-    const kandidaten = laeufe.filter(l => ortPasst(l.stage, ende))
-    const nachDatum = ende.datum ? kandidaten.filter(l => {
-      if (kalendertagUtc(ende.datum) === null) return false
-      const mehrfach = laeufe.filter(a => a.stage.id === l.stage.id).length > 1
-      const von = (!mehrfach && l.stage.arrivalDate) || l.daten[0]
-      const bis = (!mehrfach && l.stage.departureDate) || l.daten.at(-1)
-      return !!von && !!bis && ende.datum! >= von && ende.datum! <= bis
-    }) : kandidaten
-    return nachDatum.length === 1 ? nachDatum[0] : null
-  }
   for (const item of inventory.items) {
     const tag = reise.days.find(day => day.id === item.dayId)
     const ortWiderspruch = !!item.stageId && !!item.dayId && tag?.stageId !== item.stageId
     const amTag = !!item.dayId && lauf.dayIds.includes(item.dayId)
     const zuhause = item.stageId === stageId || (!item.stageId && !!item.dayId && lauf.dayIds.includes(item.dayId))
     const inDiesemLauf = item.dayId ? lauf.dayIds.includes(item.dayId) : laeufe.filter(l => l.stage.id === stageId).length === 1
-    const wege = abschnitte(item)
+    const wege = aufenthaltsAbschnitte(item)
     let zugeordnet = false
     for (const weg of wege) {
       const ansicht = { item, flugteil: weg.flugteil, verbindung: weg.verbindung }
@@ -103,8 +104,8 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
         }
         continue
       }
-      if (zuordnen(weg.ab) === lauf) { teile.weiterreisen.push({ ...ansicht, zeit: abschnittsZeit(item, false, weg.flugteil) }); zugeordnet = true }
-      if (zuordnen(weg.an) === lauf) { teile.ankommen.push({ ...ansicht, zeit: abschnittsZeit(item, true, weg.flugteil) }); zugeordnet = true }
+      if (zielaufenthalt(laeufe, weg.ab) === lauf) { teile.weiterreisen.push({ ...ansicht, zeit: abschnittsZeit(item, false, weg.flugteil) }); zugeordnet = true }
+      if (zielaufenthalt(laeufe, weg.an) === lauf) { teile.ankommen.push({ ...ansicht, zeit: abschnittsZeit(item, true, weg.flugteil) }); zugeordnet = true }
     }
     if (!wege.length && zuhause && inDiesemLauf) {
       const ansicht = { item, zeit: abschnittsZeit(item, false) }

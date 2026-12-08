@@ -131,6 +131,7 @@
 .kopf-begleiter:hover, .kopf-begleiter[aria-expanded="true"] { background: rgb(var(--jet-brand-600) / .18); }
 .kopf-begleiter:focus-visible { outline: 3px solid rgb(var(--jet-brand-800)); outline-offset: 2px; }
 @media (max-width: 22.5rem) {
+  .kopf-oeffentlich .kopf-rechts { flex-shrink: 0; }
   .workspace-header:not([data-flow="true"]) .kopf-marke img { height: 40px; }
   .kopf-begleiter { padding-inline: .625rem .75rem; }
 }
