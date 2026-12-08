@@ -15,6 +15,7 @@ test('T09: shared guest/account Workspace keyboard, pagination, 320px and 200% b
   assert.equal(url.protocol, 'http:')
   const browser = await chromium.launch({ headless: true })
   try {
+    let gastBefunde: string[] | undefined
     for (const quelle of ['guest', 'account'] as const) {
       const context = await browser.newContext({ viewport: { width: 320, height: 800 } })
       try {
@@ -52,6 +53,10 @@ test('T09: shared guest/account Workspace keyboard, pagination, 320px and 200% b
         const more = panel.getByRole('button', { name: 'Weitere anzeigen' })
         await more.click()
         assert.match(await panel.getByText(/von \d+ ermittelten Befunden angezeigt/).innerText(), /^12 von /)
+        const befunde = await panel.locator('[data-audit-fund]').allInnerTexts()
+        assert.equal(befunde.length, 12)
+        if (quelle === 'guest') gastBefunde = befunde
+        else assert.deepEqual(befunde, gastBefunde, 'Identische Reise zeigt in beiden Arbeitsbereichen dieselben Befunde')
         for (const zoom of [1, 2]) {
           await page.evaluate(factor => { document.documentElement.style.zoom = String(factor) }, zoom)
           assert.equal(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1), true)

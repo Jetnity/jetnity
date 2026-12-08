@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { tripAuditV1, type AuditDomain, type AuditFinding, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
+import { tripAuditV1, type AuditDomain, type AuditFinding, type AuditSection, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
 import { datumMitJahr } from '@/lib/trips/datum-anzeige'
 import type { AttentionAktion } from '@/lib/trips/attention'
 import type { Trip, TripItem } from '@/types/trips'
@@ -71,6 +71,14 @@ export function auditBerichtStatus(report: Pick<TripAuditReport, 'evaluation' | 
     : 'Die gespeicherten Angaben wurden ausgewertet. Das ist keine Bestätigung, dass die Reise problemlos durchführbar ist.'
 }
 
+export function auditBereichStatus(section: AuditSection, report: TripAuditReport): string {
+  if (section.coverage === 'unavailable') return 'Derzeit nicht prüfbar'
+  if (section.coverage !== 'complete') return COVERAGE[section.coverage]
+  if (section.domain === 'entry') return 'Vorhandene Einreisehinweise ausgewertet'
+  if (report.omittedFindings || report.findings.some(f => f.domain === section.domain)) return COVERAGE.complete
+  return 'Kein Problem in den ausgewerteten Angaben festgestellt'
+}
+
 function Results({ report, onAktion, rueckkehrFund }: { report: TripAuditReport; onAktion?: AktionOeffnen; rueckkehrFund?: string }) {
   const [visible, setVisible] = useState(() => Math.max(PAGE_SIZE, report.findings.findIndex(f => f.id === rueckkehrFund) + 1))
   const shown = report.findings.slice(0, visible)
@@ -88,7 +96,7 @@ function Results({ report, onAktion, rueckkehrFund }: { report: TripAuditReport;
       {report.sections.map(section => (
         <section key={section.domain} aria-label={DOMAIN[section.domain]} className="min-w-0">
           <h4 className="font-semibold text-brand-800">{DOMAIN[section.domain]}</h4>
-          <p className="mt-1 text-xs font-semibold text-ink-700">{section.coverage === 'unavailable' ? 'Derzeit nicht prüfbar' : section.coverage === 'complete' && !report.omittedFindings && !report.findings.some(f => f.domain === section.domain) ? 'Kein Problem in den ausgewerteten Angaben festgestellt' : COVERAGE[section.coverage]}</p>
+          <p className="mt-1 text-xs font-semibold text-ink-700">{auditBereichStatus(section, report)}</p>
           <p className="mt-1 text-sm leading-6 text-ink-800">{section.detail}</p>
           {shown.some(finding => finding.domain === section.domain) ? (
             <ul className="mt-3 grid min-w-0 gap-2">

@@ -8,6 +8,7 @@ import { attentionNachAusfuehrbarkeit, attentionGruppieren } from '@/lib/trips/a
 import { punktAendern } from '@/lib/trips/trip-plan-integrated/manual'
 import { tripAuditV1 } from './audit'
 import { naechsteSchritte } from './naechste-schritte'
+import { auditBereichStatus } from '@/components/trips/TripAuditV1Panel'
 import { aufenthaltsBelege } from './workspace-befunde'
 
 const reise = (): Trip => {
@@ -158,4 +159,20 @@ test('A10/A16: Ein fehlender Transferpreis verweist auf den Eintrag; Null ist ei
   zug.priceAmount = 0
   zug.priceCurrency = 'EUR'
   assert.ok(!schritte(r).punkte.some(p => p.id === kosten.id))
+})
+
+test('A13: Die Bereichsüberschrift erteilt auch bei belegtem Visumbedarf keine Entwarnung', () => {
+  const r = reise()
+  const zeitstempel = { createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' }
+  r.travellers = 1
+  r.party = [{ ...zeitstempel, id:'person', clientRef:'traveller:1', label:null, residenceCountryCode:'CH',
+    citizenships:[{...zeitstempel, id:'ch', clientRef:'ch', countryCode:'CH'}],
+    documents:[{...zeitstempel, id:'pass', clientRef:'pass', documentType:'passport', issuingCountryCode:'CH',
+      citizenshipClientRef:'ch', expiresOn:'2030-12-31'}] }]
+  const bericht = tripAuditV1(r, [], { einreise: [
+    { countryCode:'ID', land:'Indonesien', ampel:'orange', ampelText:'Visum/ETA nötig – jetzt beantragen' }] })
+  const bereich = bericht.sections.find(s => s.domain === 'entry')!
+  assert.equal(bereich.coverage, 'complete')
+  assert.match(bereich.detail, /Visum\/ETA nötig/)
+  assert.equal(auditBereichStatus(bereich, bericht), 'Vorhandene Einreisehinweise ausgewertet')
 })
