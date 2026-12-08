@@ -1,10 +1,15 @@
 import type { AttentionAbleitung, AttentionPunkt } from '@/lib/trips/attention'
+import { travellerSlots } from '@/lib/readiness/party'
+import { officialFehlendeAngabenText } from '@/lib/readiness/bezeichnungen'
 import { datumKurz } from '@/lib/trips/datum-anzeige'
 import { kalendertagUtc } from '@/lib/trips/tage'
 import type { Trip } from '@/types/trips'
 import type { AuditFinding, TripAuditReport } from './audit'
 
 function fundTitel(fund: AuditFinding) {
+  if (fund.domain === 'entry' && 'status' in fund.evidence && fund.evidence.status === 'missing_traveller_facts') {
+    return [fund.title, fund.detail].join(' · ')
+  }
   if (fund.domain === 'lodging' && 'start' in fund.evidence) {
     return [fund.title, fund.evidence.stageName, datumKurz(fund.evidence.start)].filter(Boolean).join(' · ')
   }
@@ -18,12 +23,23 @@ export function naechsteSchritte(attention: AttentionAbleitung, report: TripAudi
   const befundAm = new Map<string, AuditFinding>()
   const punkte: AttentionPunkt[] = []
   const tage = new Map(reise.days.map(t => [t.id, t.dayDate]))
-  // Workspace coverage summaries are superseded by the specific audit findings.
-  // Retain independent safety, seasonal and official signals.
+  const vollErfasst = report.tripId === reise.id && report.evaluation !== 'incomplete' && !report.omittedFindings && !report.limitReasons.length &&
+    !report.sections.some(s => s.coverage === 'error' || s.coverage === 'not_run')
+  const ersetzt = new Set(vollErfasst ? [...report.findings, ...report.sections].map(b => b.ersetztHinweis) : [])
+  const personenOhneNationalitaet = travellerSlots(reise).filter(s => s.applicable && s.missingFacts.includes('nationality'))
+  const dokumentBefunde = report.findings.filter(f => 'status' in f.evidence && f.evidence.status === 'missing_traveller_facts')
+  const nationalitaetErsetzt = vollErfasst && personenOhneNationalitaet.length > 0 &&
+    personenOhneNationalitaet.every(s => dokumentBefunde.some(f => f.refs.travellerClientRef === s.clientRef &&
+      'status' in f.evidence && f.evidence.reasons?.includes('nationality')))
   for (const punkt of attention.punkte) {
-    if (punkt.signal.startsWith('coverage.')) continue
-    if (punkt.signal === 'official.insufficient_context' && report.findings.some(f => f.domain === 'entry')) continue
-    if (punkt.signal === 'item.date_mismatch') continue // Included in the stored day/item finding.
+    if (ersetzt.has(punkt.id)) continue
+    // The trip-wide fallback can overlap the per-person nationality findings.
+    // Destination, dates and credential-specific official evaluations keep their own scope.
+    if (punkt.id === 'official:insufficient_context' && nationalitaetErsetzt && punkt.fehlenderKontext?.includes('nationality')) {
+      const rest = punkt.fehlenderKontext.filter(f => f !== 'nationality')
+      if (rest.length) punkte.push({ ...punkt, fehlenderKontext: rest, titel: officialFehlendeAngabenText(rest) })
+      continue
+    }
     if (['ungeprueft', 'unavailable', 'unknown'].includes(punkt.lage)) punkte.push({ ...punkt, aktion: null })
     else punkte.push(punkt)
   }

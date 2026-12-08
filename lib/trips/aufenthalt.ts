@@ -7,7 +7,7 @@ import { segmenteInBewiesenerReihenfolge } from '@/lib/route/chronologie'
 
 export const AUFENTHALT_TEILE = ['ankommen', 'bleiben', 'unternehmen', 'weiterreisen'] as const
 export type AufenthaltTeil = typeof AUFENTHALT_TEILE[number]
-type Ende = { name: string | null; placeId: string | null; countryCode?: string | null; datum: string | null }
+type Ende = { name: string | null; placeId: string | null; countryCode?: string | null; airportCode?: string | null; datum: string | null }
 type Ortszeit = { datum: string | null; uhrzeit: string | null }
 export type AufenthaltEintrag = {
   item: TripItem
@@ -58,8 +58,8 @@ export function aufenthaltsAbschnitte(item: TripItem): { ab: Ende | null; an: En
     if (!first || !last) return { ab: null, an: null, flugteil,
       hinweis: `Die Reihenfolge der Flüge in Flugteil ${flugteil + 1} ist nicht eindeutig. Die Zuordnung zum Aufenthalt bleibt offen.` }
     return {
-      ab: { name: first.origin.city, countryCode: first.origin.countryCode, placeId: null, datum: first.departureDate },
-      an: { name: last.destination.city, countryCode: last.destination.countryCode, placeId: null, datum: last.arrivalDate },
+      ab: { name: first.origin.city, airportCode: first.origin.airportCode, countryCode: first.origin.countryCode, placeId: null, datum: first.departureDate },
+      an: { name: last.destination.city, airportCode: last.destination.airportCode, countryCode: last.destination.countryCode, placeId: null, datum: last.arrivalDate },
       flugteil,
       verbindung: `Flugteil ${flugteil + 1}: ${first.origin.city ?? first.origin.airportCode ?? 'Start offen'} → ${last.destination.city ?? last.destination.airportCode ?? 'Ziel offen'}`,
     }

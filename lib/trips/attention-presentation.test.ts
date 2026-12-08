@@ -206,7 +206,7 @@ describe('Als Nächstes: oben nur Ausführbares, der Rest unter «Gut zu wissen�
     for (const eintrag of [flugLuecke, unterkunftUnklar, passFehlt]) assert.equal(attentionAusfuehrbar(eintrag), true, eintrag.titel)
   })
 
-  test('Warnungen, Fehler und Terminabweichungen ohne Sprungziel stehen unter Gut zu wissen', () => {
+  test('Warnungen, Fehler und Terminabweichungen ohne Sprungziel erzeugen keine Aktion', () => {
     for (const eintrag of [kritisch, fehler, termin]) assert.equal(attentionAusfuehrbar(eintrag), false, eintrag.titel)
   })
 
@@ -239,9 +239,10 @@ describe('Als Nächstes: oben nur Ausführbares, der Rest unter «Gut zu wissen�
     const viele = [flugLuecke, unterkunftUnklar, passFehlt, kritisch, sicherheitWeg]
     const html = htmlAus(viele, 3, null, true)
     const [oben] = html.split('data-attention-gut-zu-wissen')
-    assert.equal((oben!.match(/<li[ >]/g) ?? []).length, 3)
+    assert.equal((oben!.match(/data-schritt-rueckkehr=/g) ?? []).length, 3)
     assert.doesNotMatch(oben!, /weiterer Punkt anzeigen/)
-    assert.match(html.split('data-attention-gut-zu-wissen')[1]!, /Sicherheitslage braucht Aufmerksamkeit/)
+    assert.match(oben!, /Sicherheitswarnungen[\s\S]*Sicherheitslage braucht Aufmerksamkeit/)
+    assert.doesNotMatch(html.split('data-attention-gut-zu-wissen')[1]!, /Sicherheitslage braucht Aufmerksamkeit/)
   })
 
   test('nur Nicht-Ausführbares: ehrlicher Satz statt leerer Karte', () => {

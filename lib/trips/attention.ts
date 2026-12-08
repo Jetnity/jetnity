@@ -17,9 +17,10 @@
 // ist eine reine Projektion dieses bewiesenen Kalenderunterschieds.
 
 import { fehlendeFaktenFuerReise, travellerSlots } from '@/lib/readiness/party'
+import { officialFehlendeAngabenText } from '@/lib/readiness/bezeichnungen'
 import { readinessReisekontext } from '@/lib/readiness/kontext'
 import { readinessAnsicht } from '@/lib/readiness/status'
-import type { OfficialEvaluation } from '@/lib/readiness/official'
+import type { MissingFact, OfficialEvaluation } from '@/lib/readiness/official'
 import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
 import { credentialOptionsAus } from '@/lib/readiness/traveller-kontext'
 import { safetyLokalFuerReise } from '@/lib/safety/engine'
@@ -68,6 +69,7 @@ export type AttentionPunkt = {
   lage: AttentionLage
   titel: string
   aktion: AttentionAktion | null
+  fehlenderKontext?: MissingFact[]
 }
 
 export type AttentionOrchestrierung = {
@@ -274,10 +276,8 @@ function officialLagenAusEvaluation(evaluation: OfficialEvaluation): AttentionLa
 }
 
 function officialLagenFuerSlot(
-  slot: OfficialSlot,
-  evaluations: readonly OfficialEvaluation[],
+  passend: readonly OfficialEvaluation[],
 ): AttentionLage[] {
-  const passend = evaluations.filter((evaluation) => officialEvaluationDecktSlot(evaluation, slot))
   if (passend.length === 0) return ['ungeprueft']
   const lagen = new Set<AttentionLage>()
   for (const evaluation of passend) {
@@ -286,7 +286,7 @@ function officialLagenFuerSlot(
   return [...lagen].sort((links, rechts) => links.localeCompare(rechts))
 }
 
-function officialPunktFuerSlot(slot: OfficialSlot, lage: AttentionLage): AttentionPunkt {
+function officialPunktFuerSlot(slot: OfficialSlot, lage: AttentionLage, fehlend: MissingFact[], label: string): AttentionPunkt {
   const transit = slot.transitCountryCode ?? 'none'
   const id = `official:${lage}:${slot.travellerClientRef}:${slot.credentialOptionRef}:${slot.destination}:${slot.requirementType}:${transit}`
   const aktion: AttentionAktion = {
@@ -304,7 +304,8 @@ function officialPunktFuerSlot(slot: OfficialSlot, lage: AttentionLage): Attenti
       signal: 'official.insufficient_context',
       schwere: 'hinweis',
       lage,
-      titel: 'Offizielle Prüfung noch nicht möglich',
+      titel: `${label} · ${slot.destination} · ${officialFehlendeAngabenText(fehlend)}`,
+      fehlenderKontext: fehlend,
       aktion,
     }
   }
@@ -733,12 +734,9 @@ export function attentionAbleiten(eingabe: AttentionEingabe): AttentionAbleitung
   }
 
   const fehlendeFakten = fehlendeFaktenFuerReise({ ...reise, stages: reise.stages })
-  const officialNichtPruefbar =
-    fehlendeFakten.includes('nationality') ||
-    fehlendeFakten.includes('destination_country') ||
-    fehlendeFakten.includes('travel_dates')
+  const fehlenderKontext = fehlendeFakten.filter(f => f === 'nationality' || f === 'destination_country' || f === 'travel_dates')
 
-  if (officialNichtPruefbar) {
+  if (fehlenderKontext.length) {
     domainen.push('noch_nicht_pruefbar')
     punkte.push({
       id: 'official:insufficient_context',
@@ -746,7 +744,8 @@ export function attentionAbleiten(eingabe: AttentionEingabe): AttentionAbleitung
       signal: 'official.insufficient_context',
       schwere: 'hinweis',
       lage: 'insufficient_context',
-      titel: 'Offizielle Prüfung noch nicht möglich',
+      titel: officialFehlendeAngabenText(fehlenderKontext),
+      fehlenderKontext,
       aktion: {
         art: 'bereich',
         bereich: 'uebersicht',
@@ -772,9 +771,12 @@ export function attentionAbleiten(eingabe: AttentionEingabe): AttentionAbleitung
         },
       })
     } else {
+      const labels = new Map(travellerSlots(reise).map(s => [s.clientRef, s.label]))
       for (const slot of slots) {
-        for (const lage of officialLagenFuerSlot(slot, readiness.evaluations)) {
-          punkte.push(officialPunktFuerSlot(slot, lage))
+        const passend = readiness.evaluations.filter(e => officialEvaluationDecktSlot(e, slot))
+        const fehlend = [...new Set(passend.filter(e => e.status === 'insufficient_context').flatMap(e => e.missingFacts))]
+        for (const lage of officialLagenFuerSlot(passend)) {
+          punkte.push(officialPunktFuerSlot(slot, lage, fehlend, labels.get(slot.travellerClientRef) ?? 'Reisende Person'))
         }
       }
     }

@@ -62,7 +62,8 @@ test('A03: Ein Umstieg mit einer Nacht am Boden zählt nicht als Fahrt über Nac
   segmente[0]!.arrivalDate = segmente[0]!.departureDate
   segmente[0]!.arrivalTime = '23:15'
   const belege = aufenthaltsBelege(r, [flug])
-  assert.deepEqual(belege.fahrnaechte, [{ start:'2026-12-13', end:'2026-12-14' }])
+  assert.deepEqual(belege.fahrnaechte, [])
+  assert.match(pruefen(r).sections.find(s => s.domain === 'flights')!.detail, /1 Flugsegment mit lokalem Datumswechsel/)
 })
 test('A04: zwei überlappende Aufenthalte behalten beide Originale und ihre Unsicherheit', () => {
   const r = reise(), erster = r.days[0]!.items[0]!
@@ -89,8 +90,9 @@ test('A07/A08/A09: Hin-/Rückflug, Umstieg und wiederholter Ort; keine erfundene
   const b = aufenthaltsBelege(r, [flug])
   assert.deepEqual(b.wege.map(w => [w.ab?.stage.name,w.an?.stage.name]), [['Zürich','Bangkok'],['Bangkok','Zürich']])
   assert.notEqual(b.wege[0]!.ab, b.wege[1]!.an)
-  assert.equal(b.fahrnaechte.length, 2)
+  assert.deepEqual(b.fahrnaechte, [])
   const bericht = pruefen(r)
+  assert.match(bericht.sections.find(s => s.domain === 'flights')!.detail, /2 Flugsegmente mit lokalem Datumswechsel/)
   assert.match(bericht.sections.find(s => s.domain === 'flights')!.detail, /Umsteigezeit.*nicht zuverlässig/)
   assert.ok(!bericht.findings.some(f => f.domain === 'mobility' && f.state === 'known_gap'))
 })

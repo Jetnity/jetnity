@@ -7,12 +7,12 @@ Die Übersicht leitet ihre Empfehlungen aus den gespeicherten Einträgen der akt
 | Bereich | Daten und Grenzen |
 | --- | --- |
 | Aufenthalte und Verbindungen | Zusammenhängende Besuche, lokale Daten und belegte Endpunkte aus dem Aufenthaltsmodul. Hin- und Rückflug bleiben getrennt. Unklare Zuordnungen bleiben offen. Ein freier Tag braucht keine Aktivität. |
-| Nächte | Gespeicherte Belegungsintervalle und nachgewiesene Fahrnächte. Eine Übernachtung zwischen zwei Flügen gehört zum Umstieg. Gleichzeitig gespeicherte Unterkünfte können mehrere Personen betreffen. |
+| Nächte | Gespeicherte Belegungsintervalle und nachgewiesene Fahrnächte. Ein lokaler Datumswechsel bei einem Flug belegt keine Nacht an Bord. Eine manuell ausdrücklich als Nachtfähre oder Nachtzug bezeichnete Verbindung kann genau die Übergangsnacht zwischen ihren eindeutig zugeordneten Besuchen abdecken. Mehrdeutige Verbindungen, vermerkte Umstiege und widersprüchliche Ortszeiten lassen die Nacht offen. Gleichzeitig gespeicherte Unterkünfte können mehrere Personen betreffen. |
 | Termine | Der bestehende Zeitprüfer unterscheidet absolute Zeitpunkte, Ortszeiten und Schätzungen. Fehlende Zeitzonen erlauben keine sichere Umsteigezeit. Geschützte Einträge behalten beim Verschieben ihr gespeichertes Datum. |
 | Kosten | Das bestehende Kostenbild summiert Originaleinträge einmal pro Währung. Ein fehlender Betrag, ein ungültiger Betrag und ein gespeicherter Nullbetrag haben verschiedene Bedeutungen. Der Budgetvergleich folgt derselben Währungsvoraussetzung wie die Kostenkarte. |
 | Einreise | Vorhandene Readiness-Anzeige und gespeicherte Personendaten. Der Dokumenteditor ist nur bei vorhandenem Bearbeitungsweg ein Handlungsziel. Eine unbekannte amtliche Prüfung bleibt offen. |
 
-«Als Nächstes» priorisiert belegte Konflikte, dann belegte zeitnahe Aufgaben, Planungslücken, ergänzbare Angaben und übrige Empfehlungen. Ein zugeordneter Reisetag heute oder morgen sowie ein entsprechend fälliges Dokument machen eine Aufgabe zeitnah. Befunde ohne Handlung bleiben als Information zugänglich. Die stabile Befund-ID entscheidet Gleichstände. Die Berichtsgrenzen und die getrennten Angaben zur Auswertbarkeit gelten auch für die Übersicht.
+«Als Nächstes» priorisiert belegte Konflikte, dann belegte zeitnahe Aufgaben, Planungslücken, ergänzbare Angaben und übrige Empfehlungen. Ein zugeordneter Reisetag heute oder morgen sowie ein entsprechend fälliges Dokument machen eine Aufgabe zeitnah. Befunde ohne Handlung bleiben als Information zugänglich. Kritische Sicherheitswarnungen sind auch ohne Aktion unmittelbar sichtbar. Die bis zu drei Empfehlungen bleiben separat. Die stabile Befund-ID entscheidet Gleichstände. Die Berichtsgrenzen und die getrennten Angaben zur Auswertbarkeit gelten auch für die Übersicht.
 
 ## Reproduzierbare Prüfungen
 
