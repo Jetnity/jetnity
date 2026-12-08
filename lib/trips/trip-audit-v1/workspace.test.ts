@@ -84,6 +84,21 @@ test('A05/A06: fehlende Verbindung führt zum Abreisetag; gespeicherter Zug lös
   assert.ok(!pruefen(r).findings.some(f => f.id === fund.id || /Kein Flug für/.test(f.title)))
   assert.ok(!schritte(r).punkte.some(p => p.signal === 'coverage.fluege'))
 })
+for (const [anzahl, ersterSatz] of [
+  [0, 'Kein Flug eingetragen.'],
+  [1, '1 gespeicherter Flugeintrag.'],
+  [2, '2 gespeicherte Flugeinträge.'],
+] as const) {
+  test(`Flugplanung zählt gespeicherte Einträge mit Hin- und Rückflug: ${anzahl}`, () => {
+    const r = aufenthaltFlugFixture()
+    const tag = r.days[0]!
+    const rundflug = tag.items[0]!
+    tag.items = Array.from({ length: anzahl }, (_, i) => ({ ...rundflug, id: `roundtrip-${i}` }))
+
+    const flugplanung = pruefen(r).sections.find(section => section.domain === 'flights')!
+    assert.ok(flugplanung.detail.startsWith(ersterSatz), flugplanung.detail)
+  })
+}
 test('A07/A08/A09: Hin-/Rückflug, Umstieg und wiederholter Ort; keine erfundene Dauer', () => {
   const r = aufenthaltFlugFixture(), flug = r.days[0]!.items[0]!
   for (const teil of flug.routeItinerary!.legs) teil.segments.reverse()

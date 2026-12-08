@@ -152,8 +152,9 @@ export function flugteilePruefen(reise: Trip, items: TripItem[], belege: Belege,
       'Für diesen Flugteil fehlen eindeutige Endpunkte oder lokale Datums- und Zeitangaben.')
   }
   const wechsel = datumswechsel === 1 ? '1 Flugsegment mit lokalem Datumswechsel' : `${datumswechsel} Flugsegmente mit lokalem Datumswechsel`
+  const anzahlText = fluege.length === 1 ? '1 gespeicherter Flugeintrag' : `${fluege.length} gespeicherte Flugeinträge`
   return { coverage: unklar || umstieg ? 'partial' : 'complete',
-    detail: `${fluege.length} gespeicherte Flugeinträge. Hin- und Rückflug werden nach ihren Flugteilen betrachtet.`
+    detail: `${anzahlText}. Hin- und Rückflug werden nach ihren Flugteilen betrachtet.`
       + (unklar ? ' Mindestens eine Flugroute ist nicht vollständig prüfbar.' : '')
       + (datumswechsel ? ` ${mitSatzpunkt(wechsel)} Eine Übernachtung an Bord ist damit nicht belegt.` : '')
       + (umstieg ? ' Die tatsächliche Umsteigezeit ist mit den gespeicherten lokalen Zeiten nicht zuverlässig prüfbar.' : ''),
