@@ -95,6 +95,7 @@ test('F4 · Unabhängige Reisedaten, Zielland und personenspezifische Dokumentl�
   assert.ok(kontext)
   assert.match(kontext.titel, /Reisedaten/)
   assert.match(kontext.titel, /Reiseland/)
+  assert.equal(kontext.aktion, null, 'Reisedaten und Reiseland sind im Dokumenteditor nicht änderbar')
   for (const person of ['traveller:1', 'traveller:2']) {
     assert.ok(punkte.some(p => p.signal === 'audit.entry' && p.aktion?.preparationZiel?.travellerClientRef === person))
   }
@@ -145,7 +146,10 @@ test('F4 · Bei abgebrochener Prüfung bleiben die belegten Ausgangshinweise erh
   for (const p of original.punkte) assert.ok(punkte.some(erhalten => erhalten.id === p.id), p.signal)
 })
 test('F4 · Kritische Sicherheitswarnung bleibt vor den eingeklappten Hinweisen neben drei echten Empfehlungen sichtbar', () => {
-  const r = aufenthaltFixture(), original = attentionAbleiten({ reise: r })
+  const r = aufenthaltFixture()
+  r.days[4]!.items[0]!.priceAmount = null
+  r.days[4]!.items[0]!.priceCurrency = null
+  const original = attentionAbleiten({ reise: r })
   const warnung: AttentionPunkt = { id:'kritisch', signal:'safety.critical_warning', schwere:'blockierend', lage:'warning',
     ebene:'reise', titel:'Kritische Testwarnung', aktion:null }
   original.punkte.push(warnung)

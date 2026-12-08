@@ -35,9 +35,15 @@ export function naechsteSchritte(attention: AttentionAbleitung, report: TripAudi
     if (ersetzt.has(punkt.id)) continue
     // The trip-wide fallback can overlap the per-person nationality findings.
     // Destination, dates and credential-specific official evaluations keep their own scope.
-    if (punkt.id === 'official:insufficient_context' && nationalitaetErsetzt && punkt.fehlenderKontext?.includes('nationality')) {
-      const rest = punkt.fehlenderKontext.filter(f => f !== 'nationality')
-      if (rest.length) punkte.push({ ...punkt, fehlenderKontext: rest, titel: officialFehlendeAngabenText(rest) })
+    if (punkt.signal === 'official.insufficient_context' && punkt.fehlenderKontext?.length) {
+      const rest = punkt.id === 'official:insufficient_context' && nationalitaetErsetzt
+        ? punkt.fehlenderKontext.filter(f => f !== 'nationality') : punkt.fehlenderKontext
+      if (!rest.length) continue
+      const nurReisekontext = rest.every(f => f === 'travel_dates' || f === 'destination_country' ||
+        f === 'origin_country' || f === 'transit_itinerary')
+      punkte.push({ ...punkt, fehlenderKontext: rest,
+        titel: rest.length === punkt.fehlenderKontext.length ? punkt.titel : officialFehlendeAngabenText(rest),
+        aktion: nurReisekontext ? null : punkt.aktion })
       continue
     }
     if (['ungeprueft', 'unavailable', 'unknown'].includes(punkt.lage)) punkte.push({ ...punkt, aktion: null })
