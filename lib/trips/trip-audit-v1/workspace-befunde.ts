@@ -106,7 +106,7 @@ export function flugteilePruefen(reise: Trip, items: TripItem[], belege: Belege,
   return { coverage: unklar || umstieg ? 'partial' : 'complete',
     detail: `${fluege.length} gespeicherte Flugeinträge. Hin- und Rückflug werden nach ihren Flugteilen betrachtet.`
       + (unklar ? ' Mindestens eine Flugroute ist nicht vollständig prüfbar.' : '')
-      + (datumswechsel ? ` ${wechsel}. Eine Übernachtung an Bord ist damit nicht belegt.` : '')
+      + (datumswechsel ? ` ${mitSatzpunkt(wechsel)} Eine Übernachtung an Bord ist damit nicht belegt.` : '')
       + (umstieg ? ' Die tatsächliche Umsteigezeit ist mit den gespeicherten lokalen Zeiten nicht zuverlässig prüfbar.' : ''),
     reasons: unklar ? ['unassigned_flight'] : [] }
 }

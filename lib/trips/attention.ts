@@ -304,7 +304,7 @@ function officialPunktFuerSlot(slot: OfficialSlot, lage: AttentionLage, fehlend:
       signal: 'official.insufficient_context',
       schwere: 'hinweis',
       lage,
-      titel: `${label} · ${slot.destination} · ${officialFehlendeAngabenText(fehlend)}`,
+      titel: `Offizielle Prüfung · ${label} · ${slot.destination} · ${officialFehlendeAngabenText(fehlend)}`,
       fehlenderKontext: fehlend,
       aktion,
     }
@@ -744,7 +744,7 @@ export function attentionAbleiten(eingabe: AttentionEingabe): AttentionAbleitung
       signal: 'official.insufficient_context',
       schwere: 'hinweis',
       lage: 'insufficient_context',
-      titel: officialFehlendeAngabenText(fehlenderKontext),
+      titel: `Offizielle Prüfung · ${officialFehlendeAngabenText(fehlenderKontext)}`,
       fehlenderKontext,
       aktion: {
         art: 'bereich',

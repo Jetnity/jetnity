@@ -42,7 +42,7 @@ export function naechsteSchritte(attention: AttentionAbleitung, report: TripAudi
       const nurReisekontext = rest.every(f => f === 'travel_dates' || f === 'destination_country' ||
         f === 'origin_country' || f === 'transit_itinerary')
       punkte.push({ ...punkt, fehlenderKontext: rest,
-        titel: rest.length === punkt.fehlenderKontext.length ? punkt.titel : officialFehlendeAngabenText(rest),
+        titel: rest.length === punkt.fehlenderKontext.length ? punkt.titel : `Offizielle Prüfung · ${officialFehlendeAngabenText(rest)}`,
         aktion: nurReisekontext ? null : punkt.aktion })
       continue
     }
