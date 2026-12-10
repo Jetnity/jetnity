@@ -36,6 +36,27 @@ for (const [name, input] of Object.entries({ noop: {}, blank: { title: '' }, nul
   last: { stages: [{ id: 'stage-1', remove: true }, { id: 'stage-2', remove: true }] }, contradictory: { duration: 4, stages: [{ id: 'stage-1', days: 1 }] },
   stageExtra: { stages: [{ id: 'stage-1', days: 1, name: 'Venice' }] } }))
   test(`invalid ${name} cannot produce a proposal`, () => assert.equal(manuellerEntwurf(fixture(), input, vorschauKennungen(seed)).ok, false))
+test('Gesamtdauer 0 meldet den Mindestwert am Feld duration', () => {
+  assert.deepEqual(manuellerEntwurf(fixture(), { duration: 0 }, vorschauKennungen(seed)), {
+    ok: false, feld: 'duration', meldung: 'Bitte gib mindestens 1 Reisetag ein.',
+  })
+  assert(manuellSchema.safeParse({ duration: 1 }).success)
+})
+test('Gesamtdauer 0 erzeugt keine Vorschau und erreicht den Schreibport nicht', async () => {
+  const reise = fixture()
+  const ungueltig = { duration: 0 }
+  assert.equal((await manuellVorschau(reise, ungueltig, seed)).ok, false)
+  const gueltig = await manuellVorschau(reise, { budgetAmount: 0 }, seed)
+  assert(gueltig.ok)
+  let schreibvorgaenge = 0
+  const ergebnis = await manuellSpeichern({ ...gueltig.vorschau.anfrage, eingabe: ungueltig }, {
+    lesen: async () => reise,
+    schreiben: async () => { schreibvorgaenge++; return { konflikt: false } },
+  })
+  assert(!ergebnis.ok)
+  assert.equal(ergebnis.art, 'eingabe')
+  assert.equal(schreibvorgaenge, 0)
+})
 test('metadata preserves ALL unrelated explicit times, stage/date/place and container facts', () => {
   const before = fixture(); before.days[0].items[0].position = 7
   const after = apply({ title: 'Neuer Titel' }, before).nachher

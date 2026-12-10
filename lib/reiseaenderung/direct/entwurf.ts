@@ -28,7 +28,7 @@ export const manuellSchema = z.object({
     .refine(a => new Set(a).size === a.length, 'Interessen dürfen nicht doppelt vorkommen.').optional(),
   travelWish: text(GRENZEN.reisewunsch, true).optional(),
   startDate: datum.optional(),
-  duration: z.number().int().min(1).max(GRENZEN.reisetageJeReise).optional(),
+  duration: z.number().int().min(1, 'Bitte gib mindestens 1 Reisetag ein.').max(GRENZEN.reisetageJeReise).optional(),
   neuerStopp: z.union([
     stoppRahmen.extend({
       name: text(GRENZEN.ort),
