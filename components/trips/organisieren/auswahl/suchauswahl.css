@@ -117,6 +117,20 @@ html:has(.workspace-shell[data-workspace-theme='dark']) .reise-auswahl-menu {
   border-color: var(--org-fehler, #a3361d);
 }
 
+/* Das gemeinsame Änderungsformular liegt ausserhalb der Organisieren-Fläche. */
+#edit-group-zeitraum .reise-datum-trigger {
+  --org-ink: var(--wn-text);
+  --org-muted: var(--wn-text-ruhig);
+  --org-feld-grund: var(--wn-feld-grund);
+  --org-feld-kante: var(--wn-feld-kante);
+  --org-feld-h: max(var(--wn-ziel), var(--wn-feld-h));
+  --org-feld-px: 14px;
+  --org-r-control: var(--wn-r-control);
+  --org-fokus: var(--wn-fokus);
+  --kal-fokus: var(--wn-fokus);
+  --org-fehler: var(--wn-fehler);
+}
+
 /* Kalender */
 .reise-kalender {
   --kal-ink: var(--workspace-ink, #1b2a26);
@@ -127,6 +141,7 @@ html:has(.workspace-shell[data-workspace-theme='dark']) .reise-auswahl-menu {
   --kal-aktion: var(--wn-aktion, #153a33);
   --kal-aktion-schrift: var(--wn-aktion-schrift, #fdfefd);
   --kal-fokus: var(--wn-fokus, #1b2a26);
+  container: suchkalender / inline-size;
   position: fixed;
   inset: auto;
   margin: 0;
@@ -420,6 +435,15 @@ html:has(.workspace-shell[data-workspace-theme='dark']) .reise-auswahl-menu {
     justify-content: flex-end;
   }
 }
+/* Zwei Monate brauchen innen 2 × 7 × 44 px, 28 px Abstand und 48 px Innenrand. */
+@container suchkalender (width < 692px) {
+  .reise-kalender-monate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reise-monat-zweiter {
+    display: none;
+  }
+}
 /* Schmalste Geräte: Der Kalender reicht über die volle Breite, damit sieben Spalten je 44 px behalten.
    !important nur gegen die Randlage, die das Skript inline setzt und die volle Breite nicht kennt. */
 @media (max-width: 359px) {
@@ -431,9 +455,12 @@ html:has(.workspace-shell[data-workspace-theme='dark']) .reise-auswahl-menu {
   }
   .reise-kalender-kopf,
   .reise-kalender-auswahl,
-  .reise-kalender-monate,
   .reise-kalender-fuss {
     padding-inline: 6px;
+  }
+  .reise-kalender-monate {
+    /* 320 px minus 2 px Rahmen und 10 px Innenraum ergeben sieben 44-px-Spalten. */
+    padding-inline: 5px;
   }
   .reise-kalender-nav {
     left: 6px;

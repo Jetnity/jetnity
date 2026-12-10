@@ -57,11 +57,11 @@ export async function projektCss() {
 export const ANBIETER_RAHMEN = 'http://localhost:3999'
 
 /** `mitAnbieter`: Flugvergleich mit Anbieterrahmen (Production-Pfad); sonst die Flugsuche ohne Anbieter. */
-export async function bundeln(mitAnbieter: boolean) {
+export async function bundeln(mitAnbieter: boolean, entry = HARNESS) {
   const wurzel = process.cwd()
   const gebaut = await esbuild.build({
     absWorkingDir: wurzel,
-    entryPoints: [HARNESS],
+    entryPoints: [entry],
     bundle: true,
     write: false,
     format: 'iife',

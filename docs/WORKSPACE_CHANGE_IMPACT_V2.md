@@ -25,3 +25,13 @@ Erst «Änderungen übernehmen» ruft den bestehenden Gast- oder Kontospeicherwe
 - Fachliche und isolierte Speichertests laufen mit `node --import tsx --test lib/reiseaenderung/simulation/*.test.ts`.
 - Die lokale Browsermatrix läuft mit `node --import tsx scripts/workspace-simulation/matrix.ts VERZEICHNIS`. Sie lädt ausschliesslich synthetische Gastdaten und lokale Assets. Chromium und WebKit prüfen 320, 390, 430 und 1280 CSS-Pixel bei beiden Themes und beiden Schriftgrössen. Vier Bildzustände bei 390 und 1280 Pixeln und beiden Themes ergeben 16 Bildbelege.
 - Das Node-Eingangsmodul und seine Negativtests bleiben Teil der bestehenden Change-Impact-Regressionen. Vergleichbare Zeitpaare mit belegten absoluten Zeitpunkten und solche mit lokalen Uhrzeiten behalten den jeweiligen Vertrag der Zeitprüfung.
+
+### Lokale Kalenderregression F1–F3
+
+Der Test montiert das manuelle Formular für «Direkt bearbeiten» und «Änderung ausprobieren» im bestehenden Bearbeitungsdialog. Als Zeitraumkalender dient die Hotelsuche mit synthetischer Reise. Der Test führt keine Suche aus. Eine Content Security Policy sperrt Fremd- und Verbindungsanfragen.
+
+`node --import tsx scripts/workspace-simulation/kalender.ts ZIELORDNER` misst im Browser die gerenderten Textfarben mit wirksamem Hintergrund, die ungerundeten Button-Rechtecke, sieben Spalten, überlappende Tage und horizontalen Überlauf. `--nur-html` erstellt dieselbe lokale Prüfseite für einen vorhandenen Browser.
+
+Auf Ausgangshead `4bb59f374b67676183b3d79c3e25f8af72a9e066` schlugen 62 von 108 lokalen Fällen fehl. Nach der CSS-Korrektur bestanden 108/108 in Chrome 157.0.8103.52 auf macOS 27.0.1 (ARM). Geprüft wurden 320, 359, 360, 640, 641, 725, 726, 727 und 1280 CSS-px bei 950 px Höhe, Hell und Dunkel sowie 100 und 200 % Schrift. Die Beschriftung erreicht im Dunkelmodus 11,95:1, der Datumswert 16,45:1. Bei 1280 px wächst die Buttonhöhe von 57,9921875 auf 112 px. Für zwei Monate braucht das Dialoginnere 692 px. Bei 725 px erschien ein Monat, ab 726 px erschienen zwei. Alle sichtbaren Tagesbuttons erreichten mindestens 44 × 44 px. [Messwerte je Prüffall vor und nach der Korrektur](evidence/workspace-simulation/kalender-f1-f3.csv)
+
+Die separate gehostete Sichtabnahme auf dem Ausgangshead ergab 5 PASS, 11 FAIL und 16 BLOCKED. Ihre 16 Pflichtbilder und 50 Zusatzbilder gehören ausschliesslich zu diesem Head. Playwright-WebKit war beim Prozessstart blockiert (Exit 134). Die gehostete Sichtabnahme der Korrektur sowie ein echter Safari-Lauf sind NOT_RUN und folgen dem unabhängigen TL-Entscheid.
