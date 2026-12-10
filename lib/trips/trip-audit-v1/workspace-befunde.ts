@@ -13,6 +13,7 @@ import type { Trip, TripItem } from '@/types/trips'
 import type { AuditFinding, AuditSection } from './audit'
 
 export type AuditKontext = {
+  zeitGeprueft?: (result: import('../trip-timeline-temporal-review-1').Zeitpruefung) => void
   kosten?: Kostenbild
   einreise?: readonly EinreiseUebersichtZeile[]
   reisendeBearbeitbar?: boolean

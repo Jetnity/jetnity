@@ -1,11 +1,12 @@
 import { types } from 'node:util'
 import { reiseSchema } from '@/lib/trips/schema'
 import type { Trip, TripItem } from '@/types/trips'
+import { items } from '../vergleichsgrenzen'
 import { compare, LIMITS, stable } from './contract'
 
 class AdmissionError extends Error { constructor(readonly reason: string) { super(reason) } }
 const fail = (reason: string): never => { throw new AdmissionError(reason) }
-export const items = (trip: Trip): TripItem[] => [...trip.days.flatMap(d => d.items), ...trip.ohneTag]
+export { items, workAllowed } from '../vergleichsgrenzen'
 
 /** No property reads, serialization, or proxy traps before inert-data admission. Node-only. */
 function copy(value: unknown, budget: { nodes: number; text: number }, seen: WeakSet<object>, depth = 0): unknown {
@@ -95,23 +96,4 @@ export function admit(baseline: unknown, observed: unknown): { ok: true; baselin
   } catch (error) { return { ok: false, reason: error instanceof AdmissionError ? error.reason : 'input_rejected' } }
 }
 
-export function workAllowed(a: Trip, b: Trip): boolean {
-  let pairs = 0, nights = 0
-  for (const trip of [a, b]) {
-    const all = items(trip)
-    const events = all.reduce((n, p) => n + (p.kind === 'flight' && p.routeItinerary
-      ? p.routeItinerary.legs.reduce((sum, leg) => sum + leg.segments.length, 0) : 1), 0)
-    if (events > LIMITS.events) return false
-    pairs += events * (events - 1) / 2
-    // Computational guard only; coverage itself stays exclusively in unterkunftAbdeckung.
-    for (const [start, end] of [[trip.startDate, trip.endDate], ...trip.stages.map(s => [s.arrivalDate, s.departureDate]),
-      ...all.filter(p => p.kind === 'stay').map(p => [p.startsOn, p.endsOn])]) {
-      if (!start || !end) continue
-      const span = Math.max(0, (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000)
-      if (!Number.isFinite(span) || span > LIMITS.nightSpan) return false
-      nights += span * 2 // Canonical required-night inventory is traversed twice.
-    }
-  }
-  return pairs <= LIMITS.pairsAcrossSnapshots && nights <= LIMITS.nightWorkAcrossSnapshots
-}
 export const contentEqual = (a: Trip, b: Trip) => stable(a) === stable(b)

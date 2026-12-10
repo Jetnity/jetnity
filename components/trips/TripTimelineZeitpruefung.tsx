@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { zeitGruende } from '@/lib/trips/pruefung-anzeige'
 import { tripZeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
 import type { Trip, TripItem } from '@/types/trips'
 
@@ -11,25 +12,6 @@ const statusText = {
   partial: 'Die Zeitprüfung ist teilweise möglich.',
   unavailable: 'Ein verlässlicher Zeitvergleich ist noch nicht möglich.',
   error: 'Die Zeitprüfung konnte nicht vollständig ausgeführt werden.',
-}
-const grundText = {
-  missing_date: 'Einzelnen Terminen fehlt ein ausdrücklich gespeichertes Datum. Die Zuordnung zum Tag ergänzt es nicht.',
-  missing_start: 'Eine Anfangszeit fehlt.',
-  missing_end: 'Eine Endzeit fehlt. Der nächste Termin ersetzt sie nicht.',
-  missing_clock_context: 'Ein gemeinsam belegter Zeitbezug fehlt. Gleiche Uhrzeiten oder derselbe Reisetag reichen dafür nicht.',
-  missing_timezone: 'Es liegen nur lokale Uhrzeiten vor. Zeitzone und mögliche Zeitumstellungen sind nicht geklärt.',
-  ambiguous_local_time: 'Mehrere belegte Zeitvarianten sind möglich.',
-  invalid_local_time: 'Ein Datum oder eine Uhrzeit ist ungültig.',
-  conflicting_evidence: 'Zeitangaben widersprechen sich oder können nicht zuverlässig gelesen werden.',
-  stale_evidence: 'Die zugrunde liegenden Zeitangaben sind nicht mehr aktuell.',
-  incomplete_snapshot: 'Die gespeicherten Einträge oder ihre Zuordnung sind unvollständig.',
-  unsupported_role: 'Notizen gelten nicht automatisch als feste Termine.',
-  unknown_placement: 'Punkte ohne Tageszuordnung wurden ebenfalls berücksichtigt.',
-  duplicate_identity: 'Widersprüchliche Einträge lassen sich nicht eindeutig abgleichen.',
-  evaluation_error: 'Die Auswertung ist fehlgeschlagen.',
-  work_limit: 'Die Reise überschreitet den Umfang dieser Prüfung. Nicht geprüfte Vergleiche bleiben offen.',
-  date_mismatch: 'Ein gespeichertes Termindatum weicht vom angezeigten Reisetag ab. Geprüft wird das gespeicherte Datum.',
-  estimate_only: 'Die Zeitangaben beruhen auf einer Schätzung.',
 }
 
 export default function TripTimelineZeitpruefung({ reise, ohneTag, tagId, onPunktOeffnen, gesperrt = false }: {
@@ -100,7 +82,7 @@ export default function TripTimelineZeitpruefung({ reise, ohneTag, tagId, onPunk
                 <li key={JSON.stringify(pair.eventIds)} className="min-w-0 border-t border-line-200 pt-3">
                   <p className="font-medium text-brand-800">{pair.state === 'proven_conflict'
                     ? 'Diese Termine überschneiden sich laut deinem Plan.' : 'Mögliche Überschneidung im Plan.'}</p>
-                  {pair.state === 'possible_conflict' ? <p>{pair.reasons.map(reason => grundText[reason]).join(' ')}</p> : null}
+                  {pair.state === 'possible_conflict' ? <p>{pair.reasons.map(reason => zeitGruende[reason]).join(' ')}</p> : null}
                   {pair.overlapMinutes !== null ? <p>{pair.overlapMinutes} {pair.overlapMinutes === 1 ? 'Minute' : 'Minuten'} laut den gespeicherten Zeiten.</p> : null}
                   <div className="flex min-w-0 flex-wrap gap-x-2">{[...new Set(pair.itemIds)].map(link)}</div>
                 </li>
@@ -115,7 +97,7 @@ export default function TripTimelineZeitpruefung({ reise, ohneTag, tagId, onPunk
         {review.coverage.reasons.length > 0 ? (
           <div className="mt-3 border-t border-line-200 pt-3">
             <p className="font-medium text-brand-800">Was für die Prüfung noch fehlt</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5">{review.coverage.reasons.map(reason => <li key={reason}>{grundText[reason]}</li>)}</ul>
+            <ul className="mt-1 list-disc space-y-1 pl-5">{review.coverage.reasons.map(reason => <li key={reason}>{zeitGruende[reason]}</li>)}</ul>
           </div>
         ) : null}
         <p className="mt-3">Hotelaufenthalte und Mietwagenzeiten belegen nicht deinen ganzen Tagesablauf. Flexible Punkte und Notizen bleiben ohne erfundene Dauer.</p>

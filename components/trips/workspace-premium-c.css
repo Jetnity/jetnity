@@ -469,9 +469,3 @@
     margin: 0 .75rem .75rem 0;
   }
 }
-@media (max-width: 359px) {
-  .workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .reise-kalender-monate {
-    /* 320 px minus 2 px Rand und 10 px Innenraum: sieben echte 44-px-Ziele. */
-    padding-inline: 5px;
-  }
-}

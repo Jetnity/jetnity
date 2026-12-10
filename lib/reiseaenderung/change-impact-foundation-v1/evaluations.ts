@@ -1,3 +1,4 @@
+import { zeitpaarIdentitaet } from '../zeitpaar-identitaet'
 import { tripZeitpruefung, type Zeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
 import { unterkunftAbdeckung } from '@/lib/trips/naechte-abdeckung'
 import { flugAbdeckung } from '@/lib/trips/flug-abdeckung'
@@ -12,14 +13,7 @@ const itemRefs = (ids: string[]): Omit<Ref, 'snapshot'>[] => unique(ids).map(id 
 
 /** Private projection: no eventIds/subevent offsets used as durable identity, no boundary authority admitted. */
 export function temporalProjection(result: Zeitpruefung): Evaluation {
-  const counts = new Map<string, number>()
-  for (const e of result.events) counts.set(e.itemId, (counts.get(e.itemId) ?? 0) + 1)
-  const unsafe = new Set(result.events.filter(e => e.subevent !== null || counts.get(e.itemId) !== 1).map(e => e.itemId))
-  const grouped = new Map<string, Zeitpruefung['pairs']>()
-  for (const pair of result.pairs) {
-    const key = stable([...pair.itemIds].sort(compare))
-    const group = grouped.get(key) ?? []; group.push(pair); grouped.set(key, group)
-  }
+  const { grouped, unsafe } = zeitpaarIdentitaet(result)
   const rows: Row[] = []
   for (const [key, pairs] of grouped) {
     const p = pairs[0]

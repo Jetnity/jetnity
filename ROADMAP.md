@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 10.12.2026 – Änderungen ausprobieren
+
+Schritt 2 ist als Draft zur unabhängigen Prüfung vorbereitet. Manuelle Varianten für Abreise, Dauer, bestehende Aufenthalte, Verteilung und Budget sind mit der gemeinsamen Reiseprüfung verbunden. Die lokale Browserabnahme und die separate Sichtabnahme sind offen. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).
+
 ## 08.12.2026 – Reiseprüfung und nächste Schritte
 
 Der Draft erweitert die kostenlose manuelle Reiseplanung um priorisierte Hinweise aus den gespeicherten Reisedaten. Unabhängige technische Abnahme und separate Work-Sichtabnahme stehen aus. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).

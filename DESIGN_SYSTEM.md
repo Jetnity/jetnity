@@ -1,5 +1,9 @@
 # Jetnity – Design-System
 
+## 10.12.2026 – Änderungen ausprobieren
+
+«Änderung ausprobieren» öffnet dieselben Eingaben wie «Direkt bearbeiten». Aktueller Plan und Variante haben ausgeschriebene Überschriften. Mobil stehen sie untereinander, auf breiten Ansichten nebeneinander. Befunde sind nach ihrer Veränderung gruppiert. Farbe allein vermittelt kein Urteil. Die Rückkehr in den Workspace verwendet den vorhandenen Dialog. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).
+
 ## 08.12.2026 – Reiseprüfung und nächste Schritte
 
 «Als Nächstes» zeigt bis zu drei ausführbare Empfehlungen. Weitere Aufgaben bleiben aufklappbar. Hinweise ohne ausführbaren Schritt stehen unter «Gut zu wissen». Die Reiseprüfung führt zum betroffenen Tag, Eintrag oder zur reisenden Person. Beim Zurückgehen erhält die auslösende Schaltfläche den Fokus. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).

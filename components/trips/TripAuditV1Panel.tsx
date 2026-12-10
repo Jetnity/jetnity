@@ -1,14 +1,12 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { tripAuditV1, type AuditDomain, type AuditFinding, type AuditSection, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
+import { tripAuditV1, type AuditFinding, type AuditSection, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
+import { auditAbdeckung, auditBereiche, auditBefundStatus } from '@/lib/trips/pruefung-anzeige'
 import { datumMitJahr } from '@/lib/trips/datum-anzeige'
 import type { AttentionAktion } from '@/lib/trips/attention'
 import type { Trip, TripItem } from '@/types/trips'
 
-const DOMAIN: Record<AuditDomain, string> = { lodging: 'Unterkunftsnächte', time: 'Gespeicherte Zeiten', flights: 'Flugplanung', mobility: 'Verbindungsplanung', stays: 'Aufenthalte und Reisetage', costs: 'Gespeicherte Kosten', entry: 'Einreise und Reisedokumente' }
-const COVERAGE = { complete: 'Auswertung vollständig', partial: 'Teilweise bewertbar', unavailable: 'Nicht bewertbar', error: 'Auswertung fehlgeschlagen', not_run: 'Nicht ausgewertet' }
-const STATE = { known_gap: 'Planungslücke', proven_conflict: 'Handlungsbedarf · belegter Konflikt', possible_conflict: 'Möglicher Konflikt', not_evaluable: 'Nicht bewertbar', unknown: 'Unbekannt', missing_data: 'Fehlende Angaben' }
 const BUTTON = 'min-h-11 rounded-full border border-brand-800 px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-surface-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-800'
 const PAGE_SIZE = 6
 
@@ -25,7 +23,7 @@ export function TripAuditFinding({ finding, onAktion, rueckkehr = false }: { fin
   const pair = 'comparisonBasis' in finding.evidence ? finding.evidence : null
   return (
     <li data-audit-fund="" data-audit-rueckkehr={rueckkehr || undefined} className="min-w-0 rounded-xl border border-line-200 p-3">
-      <p className="text-xs font-semibold text-ink-700">{STATE[finding.state]}</p>
+      <p className="text-xs font-semibold text-ink-700">{auditBefundStatus[finding.state]}</p>
       <h5 className="mt-1 text-sm font-semibold text-brand-800">{finding.title}</h5>
       <p className="mt-1 text-sm leading-6 text-ink-800">{finding.detail}</p>
       {finding.items?.length ? (
@@ -72,10 +70,9 @@ export function auditBerichtStatus(report: Pick<TripAuditReport, 'evaluation' | 
 }
 
 export function auditBereichStatus(section: AuditSection, report: TripAuditReport): string {
-  if (section.coverage === 'unavailable') return 'Derzeit nicht prüfbar'
-  if (section.coverage !== 'complete') return COVERAGE[section.coverage]
+  if (section.coverage !== 'complete') return auditAbdeckung[section.coverage]
   if (section.domain === 'entry') return 'Vorhandene Einreisehinweise ausgewertet'
-  if (report.omittedFindings || report.findings.some(f => f.domain === section.domain)) return COVERAGE.complete
+  if (report.omittedFindings || report.findings.some(f => f.domain === section.domain)) return auditAbdeckung.complete
   return 'Kein Problem in den ausgewerteten Angaben festgestellt'
 }
 
@@ -94,8 +91,8 @@ function Results({ report, onAktion, rueckkehrFund }: { report: TripAuditReport;
         </p>
       ) : null}
       {report.sections.map(section => (
-        <section key={section.domain} aria-label={DOMAIN[section.domain]} className="min-w-0">
-          <h4 className="font-semibold text-brand-800">{DOMAIN[section.domain]}</h4>
+        <section key={section.domain} aria-label={auditBereiche[section.domain]} className="min-w-0">
+          <h4 className="font-semibold text-brand-800">{auditBereiche[section.domain]}</h4>
           <p className="mt-1 text-xs font-semibold text-ink-700">{auditBereichStatus(section, report)}</p>
           <p className="mt-1 text-sm leading-6 text-ink-800">{section.detail}</p>
           {shown.some(finding => finding.domain === section.domain) ? (

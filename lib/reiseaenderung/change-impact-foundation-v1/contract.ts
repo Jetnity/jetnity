@@ -1,14 +1,4 @@
-import { GRENZEN } from '@/lib/trips/schema'
-
-/** Stricter computational admission bounds; not travel policy. Per snapshot unless noted. */
-export const LIMITS = Object.freeze({
-  items: Math.min(100, GRENZEN.punkteJeReise), days: GRENZEN.reisetageJeReise,
-  stages: GRENZEN.etappenJeReise, events: 140, pairsAcrossSnapshots: 19_460,
-  nodesAcrossSnapshots: 40_000, textAcrossSnapshots: 200_000,
-  string: 2048, depth: 20, objectKeys: 100, array: 1000,
-  nightSpan: GRENZEN.reisedauerInTagen, nightWorkAcrossSnapshots: 40_000,
-  claims: 256, refsPerClaim: 24, summaries: 64, summaryText: 512, outputCharacters: 160_000,
-})
+export { LIMITS } from '../vergleichsgrenzen'
 export type Snapshot = 'baseline' | 'observed'
 export type Domain = 'plan' | 'temporal' | 'lodging' | 'flight' | 'mobility'
 export type Ref = { snapshot: Snapshot; entity: 'trip' | 'day' | 'stage' | 'item'; id: string; field?: string }
