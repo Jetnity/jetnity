@@ -11,6 +11,7 @@ type StoppOrtLesen = (id: string, rolle: 'ziel') => Promise<OrtBestaetigung>
 const manuellAnfrageSchema = z.object({
   tripId: z.string().min(1).max(80), basisRevision: z.number().int().min(1),
   seed: z.string().uuid(), eingabe: manuellSchema,
+  basisHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   hash: z.string().regex(/^[a-f0-9]{64}$/), nurPruefen: z.boolean().optional(),
 }).strict()
 export type ManuelleAnfrage = z.infer<typeof manuellAnfrageSchema>
@@ -60,6 +61,8 @@ export async function manuellSpeichern(roh: unknown, ports: {
     return await bestaetigteReise(current, expected) ? { ok: true, reise: current } : { ok: false, art: 'konflikt', meldung: KONFLIKT }
   }
   if (current.revision !== request.basisRevision) return { ok: false, art: 'konflikt', meldung: KONFLIKT }
+  if (request.basisHash && await fingerprint(bedeutung(current)) !== request.basisHash)
+    return { ok: false, art: 'konflikt', meldung: KONFLIKT }
   if (request.nurPruefen) return { ok: false, art: 'unverfuegbar', meldung: 'Diese Änderung ist im aktuellen Stand noch nicht gespeichert. Du kannst dieselbe Vorschau erneut übernehmen.' }
   const ort = await ortFuerStopp(request.eingabe, ports.ortLesen)
   if (!ort.ok) return {ok:false, art: ort.grund === 'ausfall' ? 'unverfuegbar' : 'eingabe', meldung: ort.meldung}

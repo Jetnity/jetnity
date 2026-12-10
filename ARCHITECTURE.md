@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 10.12.2026 – Änderungen ausprobieren
+
+Die manuelle Änderung erzeugt die hypothetische Variante im Workspace. Beide Seiten verwenden Trip Audit V2, Aufenthalte und Kostenbild. Der bestehende Speicherpfad prüft bei Übernahme zusätzlich den Fingerprint der Ausgangsfassung. Die Node-Foundation prüft gespeicherte Bestände weiterhin an ihrer eigenen Eingabegrenze. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).
+
 ## 08.12.2026 – Reiseprüfung und nächste Schritte
 
 Die Übersicht berechnet einen begrenzten Bericht aus dem gespeicherten Reisegraphen. Die Reiseprüfung und «Als Nächstes» verwenden dieselben Befunde und Original-IDs. Zeitprüfung, Aufenthalte, Nachtabdeckung, Mobilität, Kostenbild und vorhandene Einreisehinweise behalten ihre fachlichen Verträge. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).

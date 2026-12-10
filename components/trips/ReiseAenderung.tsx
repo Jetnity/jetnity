@@ -245,15 +245,16 @@ export default function ReiseAenderung(props: ReiseAenderungProps) {
 }
 function AenderungsSitzung(props: ReiseAenderungProps) {
   const surface = useWorkspaceEditSurface()
-  const [modus, setModus] = React.useState<'direkt' | 'text'>('direkt')
+  const [modus, setModus] = React.useState<'direkt' | 'simulation' | 'text'>('direkt')
   const [generation, setGeneration] = React.useState(0)
   const [sperre, setSperre] = React.useState(false)
   React.useLayoutEffect(() => { surface?.setBusy(sperre); return () => surface?.setBusy(false) }, [sperre, surface])
   return <section aria-label="Reise ändern" data-aenderung-sperre={sperre ? 'true' : 'false'}>
-    <div role="group" className="grid grid-cols-2 gap-1 rounded-full border border-line-200 bg-white p-1 sm:inline-grid" aria-label="Bearbeitungsart">
+    <div role="group" className="flex flex-wrap gap-1 rounded-card border border-line-200 bg-white p-1 sm:inline-flex" aria-label="Bearbeitungsart">
       <button data-aenderung-start type="button" disabled={sperre} aria-pressed={modus === 'direkt'} className={MODUS_KNOPF} onClick={() => setModus('direkt')}>Direkt bearbeiten</button>
+      <button type="button" disabled={sperre} aria-pressed={modus === 'simulation'} className={MODUS_KNOPF} onClick={() => setModus('simulation')}>Änderung ausprobieren</button>
       <button type="button" disabled={sperre} aria-pressed={modus === 'text'} className={MODUS_KNOPF} onClick={() => setModus('text')}>In eigenen Worten</button>
     </div>
-    {modus === 'direkt' ? <Manuell key={generation} {...props} onSperre={setSperre} onNeu={() => setGeneration(n => n + 1)} /> : <FreitextAenderung {...props} onSperre={setSperre} />}
+    {modus !== 'text' ? <Manuell key={modus + generation} simulation={modus === 'simulation'} {...props} onSperre={setSperre} onNeu={() => setGeneration(n => n + 1)} /> : <FreitextAenderung {...props} onSperre={setSperre} />}
   </section>
 }

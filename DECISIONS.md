@@ -7099,3 +7099,7 @@ Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bi
 **Alternativen:** Neue Metadaten-/Freitextkonventionen oder nur lokale Browserfelder würden Konto-Reload, Berechtigungs- und Wahrheitsvertrag umgehen. Eine neue Kopie pro Aufenthalt würde Preise und Änderungen auseinanderlaufen lassen. Beides wird verworfen.
 
 **Begründung und Konsequenzen:** Vorhandene Typen, Schreibpfade, Versionsbedingungen und kommerzielle Schutzregeln bleiben massgeblich. Fehlende/mehrdeutige Ortsbindung bleibt offen; kein Ableiten aus Titeln. Fehlende Endpunktzeitzonen ergeben keine Dauer. Nutzerpreise werden ausschliesslich für transfer/rental_car bearbeitet, weil der bestehende Guard andere Arten schützt. Endpunktzeitzonen, Auto-Modus, Preiszeitpunkt, weitere Nutzerpreise und Unterlagen brauchen separate Speicherfreigabe; kein vollständiges Work-PASS vorher. Keine KI-, Abo-, Zahlungs- oder Anbieteraktivierung. [Details](docs/WORKSPACE_AUFENTHALT_REISEABSCHNITTE_2026-12-05.md).
+
+## ADR-0268 – Manuelle Reisevariante im Arbeitsspeicher (10.12.2026)
+
+Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine temporäre Variante. Trip Audit V2 bewertet beide Stände. Eine neue API für hochgeladene Reisegraphen würde eine zweite Zugriffsgrenze erfordern. Die Simulation läuft im bestehenden Workspace und behält die Originalrevision. Nur die ausdrückliche Übernahme erreicht den autoritativen Speicherpfad mit Revisionsprüfung, Fingerprints und Readback. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).

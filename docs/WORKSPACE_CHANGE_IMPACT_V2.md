@@ -1,0 +1,25 @@
+# Änderungen an einer Reise ausprobieren
+
+Unter «Reise ändern» öffnet «Änderung ausprobieren» das bestehende manuelle Formular. Ausprobieren, weiter bearbeiten, zurücksetzen und verwerfen arbeiten im Speicher der geöffneten Ansicht. Ein Wechsel der Bearbeitungsart verwirft die Variante. Die echte Übersicht und «Als Nächstes» behalten den gespeicherten Reisebestand.
+
+## Welche Änderungen möglich sind
+
+Abreise, Gesamtdauer, Dauer bestehender Etappen, Verteilung vorhandener Tage und Budgetziel verwenden dieselben Eingaben und Operationen wie die manuelle Bearbeitung. Das Formular unterstützt auch seine vorhandenen Grunddaten. Die Laufzeitprüfung erlaubt gemeinsame Änderungen nur gemäss dem bestehenden Operationsvertrag. Eine Verteilung mit gleichzeitiger Änderung der Gesamtdauer oder der Etappenstruktur wird abgewiesen. Geschützte Einträge können die Verteilung einschränken. Eine Verkürzung zeigt entfernte Planpunkte und verschobene geschützte Leistungen vor der Übernahme an.
+
+Neue Orte mit Katalogabfrage, erfundene Alternativen und die sechs offenen Speicherverträge aus #1340 gehören nicht zum Simulator. Preise stammen aus dem Kostenbild. Ein Nullbetrag bleibt ein Preis, jede Währung hat ihre eigene Summe. Die Differenz erfasster Beträge setzt zwei vergleichbare Währungssummen voraus. Das Budgetziel hat eine eigene Differenz.
+
+## Auswertung und Übernahme
+
+Der Aufrufer liefert den bereits geladenen, autorisierten Reisebestand des Workspace und den manuellen Entwurf. Die Variante entsteht intern durch die geprüften Operationen. Die echte Revision gilt weiter. Eine Vorschaukennung liefert die Identitäten neu angelegter Tage. Trip Audit V2 prüft beide Seiten mit denselben Regeln zu Nächten, Besuchen, Flügen, Übergängen, Terminen, Kosten und gespeicherten Reisedokumenten. Für eine veränderte Route oder Reisedaten gibt es einen erneuten Prüfhinweis. Die Variante erhält keine amtliche Bewertung.
+
+Befunde werden über Originalreferenzen und fachliche Belege zugeordnet. Bei Zeitpaaren liefern die ursprünglichen Einträge, Regel und Vergleichsbasis den Nachweis. Segmentpositionen gelten nur innerhalb eines einzelnen Bestands. Mehrdeutige Paare, abgeschnittene Ausgaben und unvergleichbare Belege bleiben offen. Allein das Verschwinden eines Eintrags oder einer Warnung belegt keine Verbesserung. Eine Beziehung zu einer geänderten Leistung wird in den bestehenden Detailgruppen gesondert angezeigt.
+
+Die Node-Foundation behält ihre eigene Eingabeprüfung für gespeicherte Snapshots. Gemeinsam sind die Grenzen für kanonischen Prüfaufwand und die Zuordnung von Zeitpaaren zu Originaleinträgen. Der Browser erhält weder eine Eingabeschnittstelle für einen zweiten Graphen noch eine neue Speicherberechtigung. Eine übereinstimmende Reise-ID begründet keine Zugriffsberechtigung.
+
+Erst «Änderungen übernehmen» ruft den bestehenden Gast- oder Kontospeicherweg auf. Die Anfrage enthält Operationseingaben, eine Basisrevision und Fingerprints von Ausgangs- und Zielbestand. Die Prüfung der Ausgangsfassung erfolgt nach autoritativem Lesen und vor dem Schreiben. Für einen bereits verbuchten Versuch gelten die vorhandene Mutationskennung und der Readback. Dadurch bleibt eine verlorene Antwort erneut prüfbar. Der bestehende Rückgängig-Weg entscheidet separat über die Umkehrbarkeit. Bei überschrittenem Berichtslimit ist die Variante nur eine Vorschau.
+
+## Reproduzierbare Nachweise
+
+- Fachliche und isolierte Speichertests laufen mit `node --import tsx --test lib/reiseaenderung/simulation/*.test.ts`.
+- Die lokale Browsermatrix läuft mit `node --import tsx scripts/workspace-simulation/matrix.ts VERZEICHNIS`. Sie lädt ausschliesslich synthetische Gastdaten und lokale Assets. Chromium und WebKit prüfen 320, 390, 430 und 1280 CSS-Pixel bei beiden Themes und beiden Schriftgrössen. Vier Bildzustände bei 390 und 1280 Pixeln und beiden Themes ergeben 16 Bildbelege.
+- Das Node-Eingangsmodul und seine Negativtests bleiben Teil der bestehenden Change-Impact-Regressionen. Vergleichbare Zeitpaare mit belegten absoluten Zeitpunkten und solche mit lokalen Uhrzeiten behalten den jeweiligen Vertrag der Zeitprüfung.

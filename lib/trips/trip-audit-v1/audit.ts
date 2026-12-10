@@ -290,6 +290,7 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
       const finding = temporalFinding(pair, dayIds)
       if (finding) add(finding)
     }
+    kontext?.zeitGeprueft?.(result)
     report.time = { contractVersion: result.contractVersion, coverage: { ...result.coverage, reasons: [...result.coverage.reasons] }, pairCounts }
     if (result.coverage.reasons.includes('work_limit')) report.limitReasons.push('temporal_work_limit')
     return { coverage: result.coverage.state,

@@ -3,6 +3,8 @@ import * as React from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 import { useWorkspaceEditSurface } from './TripWorkspaceEditSurface'
 import { workspaceEditFocus } from '@/lib/trips/workspace-edit-focus'
+import ReiseVariantenVergleich from './ReiseVariantenVergleich'
+import { simulierbar, varianteAusprobieren, type VariantenVergleich } from '@/lib/reiseaenderung/simulation/variante'
 import ReiseAenderungAuswirkungen from './ReiseAenderungAuswirkungen'
 import ReiseAenderungBuchungshinweise from './ReiseAenderungBuchungshinweise'
 import ReiseAenderungRuecknahme from './ReiseAenderungRuecknahme'
@@ -21,8 +23,13 @@ import { TRIP_PACES, TRIP_INTERESTS, type Trip, type TripSource } from '@/types/
 const input = 'w-full min-w-0 rounded-xl border border-line-200 bg-white px-3 py-3 text-base text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-60'
 const button = 'min-h-12 rounded-full border border-line-200 px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50'
 const probeSeed = '00000000-0000-4000-8000-000000000000'
-type Props = { reise: Trip; quelle: TripSource; onGespeichert: (trip?: Trip) => void; onSperre: (busy: boolean) => void; onNeu: () => void }
-export default function ReiseAenderungManuell({ reise, quelle, onGespeichert, onSperre, onNeu }: Props) {
+type Props = { simulation?: boolean; reise: Trip; quelle: TripSource; onGespeichert: (trip?: Trip) => void; onSperre: (busy: boolean) => void; onNeu: () => void }
+export default function ReiseAenderungManuell(props: Props) {
+  const moeglich = React.useMemo(() => !props.simulation || simulierbar(props.reise), [props.simulation, props.reise])
+  if (!moeglich) return <p role="status" className="p-4">Diese Reise ist für den Vergleich zu umfangreich oder enthält widersprüchliche Angaben.</p>
+  return <Aenderungsformular {...props} />
+}
+function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre, onNeu }: Props) {
   const surface = useWorkspaceEditSurface()
   const [gruppe, setGruppe] = React.useState<'grunddaten' | 'zeitraum' | 'etappen'>('grunddaten')
   const [basis] = React.useState(reise)
@@ -33,6 +40,8 @@ export default function ReiseAenderungManuell({ reise, quelle, onGespeichert, on
     verteilung: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length) })) }))
   const [dauerArt, setDauerArt] = React.useState<'gesamt' | 'etappen' | 'verteilen'>('gesamt')
   const [vorschau, setVorschau] = React.useState<ManuelleVorschau | null>(null)
+  const [bericht, setBericht] = React.useState<VariantenVergleich | null>(null)
+  const seedRef = React.useRef<string | null>(null)
   const [pending, setPending] = React.useState(false)
   const [ungewiss, setUngewiss] = React.useState(false)
   const [meldung, setMeldung] = React.useState('')
@@ -107,17 +116,29 @@ export default function ReiseAenderungManuell({ reise, quelle, onGespeichert, on
     flight.current = true; setPending(true); setMeldung('')
     const own = ++generation.current
     try {
-      const seed = crypto.randomUUID()
+      const seed = seedRef.current ??= crypto.randomUUID()
+      if (simulation) {
+        const result = await varianteAusprobieren(basis, eingabe, seed, quelle)
+        if (!validGeneration(own)) return
+        if (!result.ok) setMeldung(result.meldung)
+        else { setVorschau(result.vorschau); setBericht(result.bericht) }
+        return
+      }
       const result = quelle === 'guest' ? await manuellVorschau(basis, eingabe, seed)
         : await manuelleAenderungVorschau({ tripId: basis.id, basisRevision: basis.revision, seed, eingabe })
       if (!validGeneration(own)) return
       if (!result.ok) setMeldung(result.meldung)
-      else setVorschau(result.vorschau)
+      else {
+        const vergleich = await varianteAusprobieren(result.vorschau.vorher, eingabe, seed, quelle)
+        if (!validGeneration(own)) return
+        setBericht(vergleich.ok && vergleich.vorschau.anfrage.hash === result.vorschau.anfrage.hash ? vergleich.bericht : null)
+        setVorschau(result.vorschau)
+      }
     } catch { if (validGeneration(own)) setMeldung('Die Vorschau ist gerade nicht verfügbar. Deine Eingaben bleiben erhalten.') }
     finally { flight.current = false; if (alive.current) setPending(false) }
   }
   const save = async (nurPruefen = false) => {
-    if (!vorschau || flight.current || stale) return
+    if (!vorschau || flight.current || stale || (simulation && (!bericht || bericht.begrenzt))) return
     flight.current = true; setPending(true); setMeldung('')
     const own = ++generation.current
     try {
@@ -145,18 +166,21 @@ export default function ReiseAenderungManuell({ reise, quelle, onGespeichert, on
     <div className="flex flex-wrap gap-3">{surface && <button type="button" className={`${button} bg-brand-800 text-white`} onClick={surface.close}>Zur gespeicherten Reise</button>}<button type="button" className={button} onClick={onNeu}>Weitere Änderung vorbereiten</button></div>
   </div>
   return <div ref={root} data-aenderung-sperre={pending || ungewiss ? 'true' : 'false'} className="mt-5 min-w-0 [overflow-wrap:anywhere] rounded-3xl border border-line-200 bg-white p-[16px] sm:p-5 [&_p]:max-w-prose">
-    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-brand-900 outline-none sm:text-xl">{vorschau ? 'Auswirkungen prüfen' : 'Reise direkt bearbeiten'}</h2>
-    <p className="mt-2 text-sm leading-6">{vorschau ? 'Noch nicht gespeichert. Prüfe alle Auswirkungen, bevor du bestätigst.' : 'Wähle einen Bereich. Du kannst mehrere Bereiche vor der Vorschau ändern.'}</p>
+    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-brand-900 outline-none sm:text-xl">{vorschau ? 'Auswirkungen prüfen' : simulation ? 'Änderung ausprobieren' : 'Reise direkt bearbeiten'}</h2>
+    <p className="mt-2 text-sm leading-6">{vorschau ? 'Noch nicht gespeichert. Prüfe alle Auswirkungen, bevor du bestätigst.' : simulation ? 'Probiere Änderungen an deinem Reiseplan aus. Deine Reise bleibt bis zur ausdrücklichen Übernahme gespeichert, wie sie ist.' : 'Wähle einen Bereich. Du kannst mehrere Bereiche vor der Vorschau ändern.'}</p>
     {stale && <p role="alert" className="mt-4 text-red-700">Die Reise hat sich inzwischen geändert. Deine Eingaben bleiben sichtbar; diese Vorschau kann nicht mehr übernommen werden. <button className={button} disabled={pending} onClick={onNeu}>Aktuellen Stand laden und neu beginnen</button></p>}
     {pending && <p role="status" className="mt-4">{vorschau ? 'Speicherung wird geprüft …' : 'Vorschau wird vorbereitet …'}</p>}
     {meldung && <p ref={alert} tabIndex={-1} role="alert" className="mt-4 text-red-700 [overflow-wrap:anywhere]">{meldung}</p>}
     {vorschau ? <div className="mt-5 grid gap-5">
+      {bericht ? <ReiseVariantenVergleich bericht={bericht} vorschau={vorschau} /> : <p>Der Vergleich über alle Reisebereiche ist für diese Vorschau nicht verfügbar.</p>}
       <ReiseAenderungAuswirkungen vorher={vorschau.vorher} nachher={vorschau.nachher} />
       <ReiseAenderungBuchungshinweise vorher={vorschau.vorher} nachher={vorschau.nachher} />
       <div className="flex flex-wrap gap-3">
-        <button className={button} disabled={pending || ungewiss} onClick={() => { generation.current++; setVorschau(null); setMeldung('') }}>Zurück zur Eingabe</button>
+        <button className={button} disabled={pending || ungewiss} onClick={() => { generation.current++; setVorschau(null); setMeldung('') }}>{simulation ? 'Weiter ausprobieren' : 'Zurück zur Eingabe'}</button>
+        {simulation && !ungewiss && <><button type="button" className={button} disabled={pending || stale} onClick={onNeu}>Variante zurücksetzen</button>
+          <button type="button" className={button} disabled={pending} onClick={surface?.close ?? onNeu}>Verwerfen</button></>}
         {ungewiss && <button className={button} disabled={pending || stale} onClick={() => void save(true)}>Ergebnis erneut prüfen</button>}
-        <button className={`${button} bg-brand-800 text-white`} disabled={pending || stale} onClick={() => void save()}>{ungewiss ? 'Dieselbe Änderung erneut übernehmen' : 'Änderung ausdrücklich übernehmen'}</button>
+        <button className={`${button} bg-brand-800 text-white`} disabled={pending || stale || (simulation && (!bericht || bericht.begrenzt))} onClick={() => void save()}>{ungewiss ? 'Dieselbe Änderung erneut übernehmen' : simulation ? 'Änderungen übernehmen' : 'Änderung ausdrücklich übernehmen'}</button>
       </div>
     </div> : <form aria-label="Reise direkt bearbeiten" aria-busy={pending} onSubmit={preview} noValidate className="mt-5 grid min-w-0 gap-5">
       <fieldset disabled={pending || stale} className="grid min-w-0 gap-5">
@@ -205,7 +229,7 @@ export default function ReiseAenderungManuell({ reise, quelle, onGespeichert, on
       </fieldset>
       {versucht && !validation.ok && <p id={errorId} tabIndex={-1} role="alert" className="text-red-700">{validation.meldung}</p>}
       <p role="status" className="text-sm text-ink-900">{Object.keys(eingabe).some(k => k !== 'stages' && k !== 'duration' && k !== 'verteilung') || (dauerArt === 'etappen' ? !!eingabe.stages?.length : dauerArt === 'verteilen' ? verteilungGeaendert : 'duration' in eingabe) ? 'Entwurf · noch nicht gespeichert' : 'Bisher keine Eingaben geändert'}</p>
-      <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={pending} onClick={onNeu}>Eingaben verwerfen</button><button type="submit" className={`${button} bg-brand-800 text-white`} disabled={pending || stale}>Auswirkungen ansehen</button></div>
+      <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={pending} onClick={onNeu}>{simulation ? 'Variante zurücksetzen' : 'Eingaben verwerfen'}</button>{simulation && <button type="button" className={button} disabled={pending} onClick={surface?.close ?? onNeu}>Verwerfen</button>}<button type="submit" className={`${button} bg-brand-800 text-white`} disabled={pending || stale}>Auswirkungen ansehen</button></div>
     </form>}
   </div>
 }
