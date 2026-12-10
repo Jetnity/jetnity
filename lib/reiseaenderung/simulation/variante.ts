@@ -29,6 +29,11 @@ function auswerten(reise: Trip) {
   return { reise, kosten, audit, zeit: messung.zeit, besuche: aufenthalte(reise) }
 }
 
+function berichtsseite({ kosten, besuche, audit }: ReturnType<typeof auswerten>) {
+  const { evaluation, sections, notChecked, limitReasons, omittedFindings } = audit
+  return { kosten, besuche, audit: { evaluation, sections, notChecked, limitReasons, omittedFindings } }
+}
+
 export async function varianteAusprobieren(basis: Trip, roh: unknown, seed: string, quelle: TripSource) {
   if (boundedSnapshot(roh)) return ablehnen('Die Eingabe ist ungültig oder zu umfangreich.')
   const input = eingabeSchema.safeParse(roh)
@@ -58,7 +63,7 @@ export async function varianteAusprobieren(basis: Trip, roh: unknown, seed: stri
   const budgetVorher = a.kosten.budget, budgetNachher = b.kosten.budget
   const budgetDifferenz = budgetVorher && budgetNachher && budgetVorher.waehrung === budgetNachher.waehrung
     ? (Math.round(budgetNachher.betrag * 100) - Math.round(budgetVorher.betrag * 100)) / 100 : null
-  const bericht = { budgetDifferenz, vorher: { kosten: a.kosten, besuche: a.besuche }, nachher: { kosten: b.kosten, besuche: b.besuche },
+  const bericht = { budgetDifferenz, vorher: berichtsseite(a), nachher: berichtsseite(b),
     preisdifferenzen: differenzen, einreiseNeuPruefen: kontext(basis) !== kontext(nachher),
     begrenzt: [a,b].some(s => s.audit.limitReasons.length > 0 || s.audit.sections.some(x => x.coverage === 'error')),
     befunde: befundVergleich(a,b) }

@@ -29,6 +29,14 @@ export default function ReiseAenderungManuell(props: Props) {
   if (!moeglich) return <p role="status" className="p-4">Diese Reise ist für den Vergleich zu umfangreich oder enthält widersprüchliche Angaben.</p>
   return <Aenderungsformular {...props} />
 }
+export function ReiseAenderungPruefbericht({ bericht, vorschau }: { bericht: VariantenVergleich | null; vorschau: ManuelleVorschau }) {
+  return <>
+    {bericht ? <ReiseVariantenVergleich bericht={bericht} vorschau={vorschau} /> : <p>Der Vergleich über alle Reisebereiche ist für diese Vorschau nicht verfügbar.</p>}
+    <ReiseAenderungAuswirkungen vorher={vorschau.vorher} nachher={vorschau.nachher} />
+    <ReiseAenderungBuchungshinweise vorher={vorschau.vorher} nachher={vorschau.nachher} />
+  </>
+}
+
 function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre, onNeu }: Props) {
   const surface = useWorkspaceEditSurface()
   const [gruppe, setGruppe] = React.useState<'grunddaten' | 'zeitraum' | 'etappen'>('grunddaten')
@@ -172,9 +180,7 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
     {pending && <p role="status" className="mt-4">{vorschau ? 'Speicherung wird geprüft …' : 'Vorschau wird vorbereitet …'}</p>}
     {meldung && <p ref={alert} tabIndex={-1} role="alert" className="mt-4 text-red-700 [overflow-wrap:anywhere]">{meldung}</p>}
     {vorschau ? <div className="mt-5 grid gap-5">
-      {bericht ? <ReiseVariantenVergleich bericht={bericht} vorschau={vorschau} /> : <p>Der Vergleich über alle Reisebereiche ist für diese Vorschau nicht verfügbar.</p>}
-      <ReiseAenderungAuswirkungen vorher={vorschau.vorher} nachher={vorschau.nachher} />
-      <ReiseAenderungBuchungshinweise vorher={vorschau.vorher} nachher={vorschau.nachher} />
+      <ReiseAenderungPruefbericht bericht={bericht} vorschau={vorschau} />
       <div className="flex flex-wrap gap-3">
         <button className={button} disabled={pending || ungewiss} onClick={() => { generation.current++; setVorschau(null); setMeldung('') }}>{simulation ? 'Weiter ausprobieren' : 'Zurück zur Eingabe'}</button>
         {simulation && !ungewiss && <><button type="button" className={button} disabled={pending || stale} onClick={onNeu}>Variante zurücksetzen</button>
