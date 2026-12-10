@@ -4,7 +4,7 @@ Unter «Reise ändern» öffnet «Änderung ausprobieren» das bestehende manuel
 
 ## Welche Änderungen möglich sind
 
-Abreise, Gesamtdauer, Dauer bestehender Etappen, Verteilung vorhandener Tage und Budgetziel verwenden dieselben Eingaben und Operationen wie die manuelle Bearbeitung. Das Formular unterstützt auch seine vorhandenen Grunddaten. Die Laufzeitprüfung erlaubt gemeinsame Änderungen nur gemäss dem bestehenden Operationsvertrag. Eine Verteilung mit gleichzeitiger Änderung der Gesamtdauer oder der Etappenstruktur wird abgewiesen. Geschützte Einträge können die Verteilung einschränken. Eine Verkürzung zeigt entfernte Planpunkte und verschobene geschützte Leistungen vor der Übernahme an.
+Abreise, Gesamtdauer, Dauer bestehender Etappen, Verteilung vorhandener Tage und Budgetziel verwenden dieselben Eingaben und Operationen wie die manuelle Bearbeitung. Das Formular unterstützt auch seine vorhandenen Grunddaten. Die Laufzeitprüfung erlaubt gemeinsame Änderungen nur gemäss dem bestehenden Operationsvertrag. Eine Verteilung mit gleichzeitiger Änderung der Gesamtdauer oder der Etappenstruktur wird abgewiesen. Geschützte Einträge können die Verteilung einschränken. Eine Verkürzung zeigt die entfallenden Tage und ihre betroffenen Leistungen vor der Übernahme an. Alle Planpunkte dieser Tage bleiben ohne Tageszuordnung erhalten.
 
 Neue Orte mit Katalogabfrage, erfundene Alternativen und die sechs offenen Speicherverträge aus #1340 gehören nicht zum Simulator. Preise stammen aus dem Kostenbild. Ein Nullbetrag bleibt ein Preis, jede Währung hat ihre eigene Summe. Die Differenz erfasster Beträge setzt zwei vergleichbare Währungssummen voraus. Das Budgetziel hat eine eigene Differenz.
 
