@@ -19,6 +19,7 @@ import {
 } from '@/lib/trips/create-entry'
 
 type PlanenCreateGateProps = {
+  nurLokal?: boolean
   angemeldet: boolean
   children: React.ReactNode
 }
@@ -47,7 +48,7 @@ function KontoWege() {
   )
 }
 
-export default function PlanenCreateGate({ angemeldet, children }: PlanenCreateGateProps) {
+export default function PlanenCreateGate({ angemeldet, nurLokal = false, children }: PlanenCreateGateProps) {
   const [beobachtet, setBeobachtet] = React.useState(angemeldet)
   const [belegung, setBelegung] = React.useState<GastCreateBelegung | null>(
     angemeldet ? { art: 'fehlend' } : null,
@@ -94,7 +95,7 @@ export default function PlanenCreateGate({ angemeldet, children }: PlanenCreateG
           Du hast bereits eine Reise.
         </h1>
         <p className={gateNebenClass}>
-          {sicht.neben}
+          {nurLokal && sicht.art === 'besteht' ? 'Du kannst deinen gespeicherten Entwurf auf diesem Gerät fortsetzen.' : sicht.neben}
           {sicht.titel ? ` Dein Entwurf „${sicht.titel}“ liegt auf diesem Gerät.` : ''}
         </p>
         <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
@@ -107,7 +108,7 @@ export default function PlanenCreateGate({ angemeldet, children }: PlanenCreateG
               {GAST_CREATE_ERHALTUNG_TEXTE.erneut}
             </button>
           )}
-          <KontoWege />
+          {!nurLokal && <KontoWege />}
         </div>
       </section>
     )
@@ -135,7 +136,7 @@ export default function PlanenCreateGate({ angemeldet, children }: PlanenCreateG
         <button type="button" onClick={beobachten} className={primaerKnopfClass}>
           {GAST_CREATE_ERHALTUNG_TEXTE.erneut}
         </button>
-        <KontoWege />
+        {!nurLokal && <KontoWege />}
       </div>
     </section>
   )

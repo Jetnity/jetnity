@@ -105,11 +105,12 @@ describe('Account-Navigation Markupvertrag', () => {
 describe('Meine Reisen und Account-Navigation', () => {
   test('nutzt denselben Server-Auth-Stand und zeigt die Leiste nur angemeldet', () => {
     const seite = quelle('../../app/(public)/reisen/page.tsx')
-    assert.match(seite, /const \{ data \} = await supabase\.auth\.getUser\(\)/)
-    assert.match(seite, /const angemeldet = Boolean\(data\.user\)/)
+    const sitzung = quelle('../trips/einstieg-sitzung.ts')
+    assert.match(seite, /const sitzung = await einstiegSitzungLesen\(\)/)
+    assert.match(seite, /const angemeldet = sitzung === 'konto'/)
     assert.match(seite, /angemeldet \? <AccountNavigation \/> : null/)
-    assert.equal((seite.match(/await supabase\.auth\.getUser\(\)/g) ?? []).length, 1)
-    assert.equal(/await\s+\w+\.auth\.getSession\(/.test(seite), false)
+    assert.equal((sitzung.match(/await client\.auth\.getUser\(\)/g) ?? []).length, 1)
+    assert.match(sitzung, /!user\.error && user\.data\.user\?\.id \? 'konto' : 'unbekannt'/)
     assert.equal(seite.includes('createBrowserClient'), false)
     assert.match(seite, /import AccountNavigation from '@\/components\/account\/AccountNavigation'/)
   })

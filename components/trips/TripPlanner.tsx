@@ -111,6 +111,7 @@ type ZusaetzlichesZiel = {
 }
 
 type TripPlannerProps = {
+  nurLokal?: boolean
   /** Kommt aus der Server-Komponente: `auth.getUser()` auf dem Server, nicht geraten. */
   angemeldet: boolean
   initialDestination?: string
@@ -174,6 +175,7 @@ function heuteIso() {
 }
 
 export default function TripPlanner({
+  nurLokal = false,
   angemeldet,
   initialDestination = '',
   initialDestinationId = '',
@@ -445,7 +447,7 @@ export default function TripPlanner({
 
   const absenden = async (ereignis: React.FormEvent<HTMLFormElement>) => {
     ereignis.preventDefault()
-    if (lifecycle.gesperrt()) return
+    if (nurLokal || lifecycle.gesperrt()) return
 
     const gate = gastCreateJetztPruefen(angemeldet)
     if (!gate.erlaubt) {
@@ -699,7 +701,7 @@ export default function TripPlanner({
               Selbst ausfüllen
             </span>
             <span className="inline-flex max-w-full break-words rounded-full bg-surface-100 px-3 py-1 text-xs font-semibold text-brand-800">
-              {angemeldet ? 'Reise in deinem Konto' : 'Ohne Konto möglich'}
+              {nurLokal ? 'Speichern derzeit nicht verfügbar' : angemeldet ? 'Reise in deinem Konto' : 'Ohne Konto möglich'}
             </span>
           </div>
           <h1 className="mt-4 max-w-full break-words text-display text-brand-900">
@@ -735,7 +737,7 @@ export default function TripPlanner({
                 value={destinationOrt}
                 initialText={destination}
                 inputId="feld-ziel"
-                disabled={laeuft}
+                disabled={laeuft || nurLokal}
                 ungueltig={Boolean(feldfehler.destination)}
                 describedBy={feldfehler.destination ? feldFehlerId('feld-ziel') : undefined}
                 inputRef={(el) => {
@@ -779,7 +781,7 @@ export default function TripPlanner({
               variante="field"
               value={originOrt}
               inputId="feld-abreiseort"
-              disabled={laeuft}
+              disabled={laeuft || nurLokal}
               ungueltig={Boolean(feldfehler.origin)}
               describedBy={feldfehler.origin ? feldFehlerId('feld-abreiseort') : undefined}
               inputRef={(el) => {
@@ -818,7 +820,7 @@ export default function TripPlanner({
                       value={ziel.ort}
                       initialText={ziel.text}
                       inputId={`feld-ziel-${ziel.key}`}
-                      disabled={laeuft}
+                      disabled={laeuft || nurLokal}
                       ungueltig={Boolean(fehler)}
                       describedBy={fehler ? feldFehlerId(`feld-ziel-${ziel.key}`) : undefined}
                       inputRef={(el) => {
@@ -1108,7 +1110,7 @@ export default function TripPlanner({
 
         <div className="mt-7 flex flex-col-reverse items-stretch justify-between gap-4 border-t border-line-200 pt-6 sm:flex-row sm:items-center">
           <p className="flex min-w-0 items-start gap-2 text-xs leading-5 text-ink-700">
-            {angemeldet ? (
+            {nurLokal ? 'Zum Speichern müssen deine Orte und deine Sitzung bestätigt werden können.' : angemeldet ? (
               <>
                 <Cloud className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
                 Diese Reise wird in deinem Konto gespeichert.
@@ -1122,7 +1124,7 @@ export default function TripPlanner({
           </p>
           <button
             type="submit"
-            disabled={laeuft}
+            disabled={laeuft || nurLokal}
             className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-800 px-6 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(21,58,51,0.18)] transition hover:-translate-y-0.5 hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 motion-reduce:transition-none motion-reduce:hover:translate-y-0 disabled:pointer-events-none disabled:opacity-60"
           >
             {laeuft ? 'Reise wird erstellt …' : 'Reise erstellen'}
@@ -1154,7 +1156,7 @@ export default function TripPlanner({
           <p className="text-xs leading-5 text-white/75">
             Dieses Formular funktioniert ohne die intelligente Planung. Beide Wege führen zur gleichen Reise.
           </p>
-          {angemeldet ? null : (
+          {angemeldet || nurLokal ? null : (
             <p className="mt-2 text-xs leading-5 text-white/70">
               Ohne Konto lässt sich eine Reise planen. Für mehrere gespeicherte Reisen und den Zugriff von jedem Gerät genügt eine Registrierung.
             </p>

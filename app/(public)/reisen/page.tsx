@@ -17,7 +17,8 @@ import type { Metadata } from 'next'
 
 import { NICHT_INDEXIEREN } from '@/lib/seo/index-grenze'
 import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/request-api'
-import { createServerComponentClient } from '@/lib/supabase/server'
+import { einstiegSitzungLesen } from '@/lib/trips/einstieg-sitzung'
+import EinstiegHinweis from '@/components/trips/EinstiegHinweis'
 import { MEINE_REISEN_HAUPT, MEINE_REISEN_INNEN } from '@/lib/trips/my-trips-premium-hub-ux-1'
 import type { SammlungSuchparameter } from '@/lib/trips/reisen-sammlung-abfrage'
 import { reisenSammlungAusParametern } from '@/lib/trips/reisen-sammlung-daten'
@@ -40,9 +41,8 @@ export default async function ReisenSeite({
 }: {
   searchParams?: PageRequestParam<SammlungSuchparameter>
 }) {
-  const supabase = await createServerComponentClient()
-  const { data } = await supabase.auth.getUser()
-  const angemeldet = Boolean(data.user)
+  const sitzung = await einstiegSitzungLesen()
+  const angemeldet = sitzung === 'konto'
   const parameter = (await leseOptionalRequestParam(searchParams)) ?? {}
 
   // Dieselbe serverseitige Auth-Aussage steuert Daten und die gemeinsame
@@ -56,10 +56,23 @@ export default async function ReisenSeite({
           <Seitenkopf titel="Meine Reisen" className="mb-6">
             {angemeldet
               ? 'In deinem Konto gespeichert und auf allen deinen Geräten sichtbar.'
-              : 'Ohne Konto bleibt deine Reise in diesem Browser. Mit einem Konto siehst du sie auf allen Geräten.'}
+              : sitzung === 'gast' ? 'Ohne Konto bleibt deine Reise in diesem Browser. Mit einem Konto siehst du sie auf allen Geräten.' : undefined}
           </Seitenkopf>
 
-          {angemeldet ? <KontoReisen parameter={parameter} /> : <GastReisen />}
+          {sitzung === 'unbekannt' ? (
+            <EinstiegHinweis titel="Deine Sitzung konnte nicht geprüft werden.">
+              Bitte versuche es erneut, um deine Reisen anzuzeigen.
+            </EinstiegHinweis>
+          ) : angemeldet ? <KontoReisen parameter={parameter} /> : (
+            <div className="grid min-w-0 gap-6">
+              {sitzung === 'konfiguration_fehlt' && (
+                <EinstiegHinweis titel="Reisen auf diesem Gerät">
+                  Hier siehst du deine lokal gespeicherten Reisen. Kontoreisen sind derzeit nicht verfügbar.
+                </EinstiegHinweis>
+              )}
+              <GastReisen nurLokal={sitzung === 'konfiguration_fehlt'} />
+            </div>
+          )}
         </div>
       </main>
     </>
