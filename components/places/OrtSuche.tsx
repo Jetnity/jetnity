@@ -151,7 +151,7 @@ export default function OrtSuche({
       setFehlerArt(null)
       return
     }
-    if (suche.length < 2) {
+    if (disabled || suche.length < 2) {
       setTreffer([])
       setLaedt(false)
       setFehlerArt(null)
@@ -203,7 +203,7 @@ export default function OrtSuche({
       window.clearTimeout(timer)
       steuer.abort()
     }
-  }, [text, rolle, value])
+  }, [text, rolle, value, disabled])
 
   React.useEffect(() => {
     const schliessen = (ereignis: MouseEvent) => {

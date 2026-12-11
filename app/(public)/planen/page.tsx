@@ -23,6 +23,9 @@ import type { Metadata } from 'next'
 import { lese } from '@/lib/api/datenbank-lesen'
 import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { createServerComponentClient } from '@/lib/supabase/server'
+import { einstiegSitzungLesen } from '@/lib/trips/einstieg-sitzung'
+import { ORT_MELDUNG } from '@/lib/places/pruefen'
+import EinstiegHinweis from '@/components/trips/EinstiegHinweis'
 import PlanenCreateGate from '@/components/trips/PlanenCreateGate'
 import {
   PlanenIdeeZiel,
@@ -98,10 +101,19 @@ async function routeOrteLesen(ids: string[]): Promise<Ort[] | null> {
 }
 
 export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
-  const supabase = await createServerComponentClient()
-  const { data } = await supabase.auth.getUser()
+  const sitzung = await einstiegSitzungLesen()
+  if (sitzung === 'unbekannt') {
+    return (
+      <main className="mx-auto w-full max-w-3xl px-4 py-8">
+        <EinstiegHinweis titel="Deine Sitzung konnte nicht geprüft werden.">
+          Bitte versuche es erneut, um die Reiseplanung zu öffnen.
+        </EinstiegHinweis>
+      </main>
+    )
+  }
+  const nurLokal = sitzung === 'konfiguration_fehlt'
   const params = await leseOptionalRequestParam(searchParams)
-  const angemeldet = Boolean(data.user)
+  const angemeldet = sitzung === 'konto'
   const idee = ersterWert(params?.idee)
   const route = routeEinstiegAusParams(params)
 
@@ -112,7 +124,7 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
   if (route.art === 'konflikt' || route.art === 'transport_ungueltig') {
     handoffFehler = route.meldung
   } else if (route.art === 'ok') {
-    const bestand = await routeOrteLesen(route.ids)
+    const bestand = nurLokal ? null : await routeOrteLesen(route.ids)
     const bestaetigt = routeZieleBestaetigen(route.ids, bestand)
     if (bestaetigt.art !== 'bestaetigt') {
       handoffFehler = bestaetigt.meldung
@@ -124,6 +136,10 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
 
   const ziel = ersterWert(params?.ziel)
   const zielId = route.art === 'kein' ? ersterWert(params?.zielId) : undefined
+  if (nurLokal && typeof zielId === 'string' && istOrtId(zielId)) {
+    handoffFehler = ORT_MELDUNG.nichtErreichbar
+    handoffWiederholen = true
+  }
   const bestaetigt = !handoffFehler && typeof zielId === 'string' ? await ortBestaetigen(zielId, 'ziel') : null
   if (bestaetigt && !bestaetigt.ok) {
     handoffFehler = bestaetigt.meldung
@@ -147,13 +163,33 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
   // Wer mit einem gewählten Ziel kommt, startet in dem Weg, in dem es schon eingetragen ist.
   const startWeg = !vor.idee && (vor.destination || vor.weitereZiele.length > 0) ? 'manuell' : 'idee'
 
+  const routenHinweis = handoffFehler && (
+    <RouteZielHandoffFehler meldung={handoffFehler} wiederholen={handoffWiederholen} />
+  )
+  const formular = (
+    <TripPlanner
+      angemeldet={angemeldet}
+      nurLokal={nurLokal}
+      initialDestination={vor.destination}
+      initialDestinationId={vor.destinationId}
+      initialDestinationAnzeige={zielOrt ? ortAnzeigeName(zielOrt) : undefined}
+      initialDestinationDescription={zielOrt ? ortAnzeigeKontext(zielOrt) : undefined}
+      initialIdea={vor.idee}
+      initialWeitereZiele={vor.weitereZiele}
+    />
+  )
+
   return (
     <main className="min-h-screen bg-surface-75 pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-8 sm:pb-[max(3.5rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pt-12">
       <div className="mx-auto grid w-full min-w-0 max-w-6xl gap-8 sm:gap-10">
-        <PlanenCreateGate angemeldet={angemeldet}>
-          {handoffFehler ? (
-            <RouteZielHandoffFehler meldung={handoffFehler} wiederholen={handoffWiederholen} />
-          ) : (
+        {nurLokal && (routenHinweis || (
+          <EinstiegHinweis titel="Manuell planen">
+            Die Ortsbestätigung und das Speichern neuer Reisen sind derzeit nicht verfügbar.
+            Bereits gespeicherte Reisen findest du auf diesem Gerät unter «Meine Reisen».
+          </EinstiegHinweis>
+        ))}
+        <PlanenCreateGate angemeldet={angemeldet} nurLokal={nurLokal}>
+          {nurLokal ? (routenHinweis ? null : formular) : routenHinweis || (
             <PlanenWegWahl start={startWeg}>
               <div className="grid min-w-0 gap-4">
                 <PlanenManuellZeiger />
@@ -164,15 +200,7 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
                   />
                 </PlanenIdeeZiel>
                 <PlanenManuellZiel>
-                  <TripPlanner
-                    angemeldet={angemeldet}
-                    initialDestination={vor.destination}
-                    initialDestinationId={vor.destinationId}
-                    initialDestinationAnzeige={zielOrt ? ortAnzeigeName(zielOrt) : undefined}
-                    initialDestinationDescription={zielOrt ? ortAnzeigeKontext(zielOrt) : undefined}
-                    initialIdea={vor.idee}
-                    initialWeitereZiele={vor.weitereZiele}
-                  />
+                  {formular}
                 </PlanenManuellZiel>
               </div>
             </PlanenWegWahl>

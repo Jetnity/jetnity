@@ -38,7 +38,7 @@ import { Leerzustand } from '@/components/ui/leerzustand'
 const primaerKlasse =
   'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-800 px-5 text-center text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto'
 
-export default function GastReisen() {
+export default function GastReisen({ nurLokal = false }: { nurLokal?: boolean }) {
   const [lese, setLese] = React.useState<GastListeLesung>({ art: 'nicht_beobachtet' })
   const [pruefung, setPruefung] = React.useState(0)
   const fokusVormerken = useGastLeseFokus(lese.art !== 'nicht_beobachtet')
@@ -90,16 +90,16 @@ export default function GastReisen() {
       <Leerzustand
         data-gast-leseart="fehlend"
         symbol={MapPin}
-        titel="Deine erste Reise beginnt hier."
+        titel={nurLokal ? 'Auf diesem Gerät ist noch keine Reise gespeichert.' : 'Deine erste Reise beginnt hier.'}
         aktion={
           <Link href={primaer.href as Route} data-gast-fokus="weiter" className={primaerKlasse}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            {primaer.label}
+            {nurLokal ? 'Manuell planen' : primaer.label}
           </Link>
         }
       >
-        Erstelle kostenlos einen privaten Entwurf. Er bleibt zunächst auf diesem Gerät gespeichert und
-        wandert bei einer Anmeldung in dein Konto.
+        {nurLokal ? 'Du kannst das Planungsformular öffnen und deine Reise vorbereiten.' :
+          'Erstelle kostenlos einen privaten Entwurf. Er bleibt zunächst auf diesem Gerät gespeichert und wandert bei einer Anmeldung in dein Konto.'}
       </Leerzustand>
     )
   }

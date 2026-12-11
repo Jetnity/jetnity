@@ -77,7 +77,8 @@ describe('Manual Planning Entry 1 – Composition', () => {
     const zeiger = page.indexOf('<PlanenManuellZeiger')
     const idee = page.indexOf('<Reiseidee')
     const ziel = page.indexOf('<PlanenManuellZiel>')
-    const planner = page.indexOf('<TripPlanner')
+    const planner = page.indexOf('{formular}', ziel)
+    assert.match(page, /const formular = \(\s*<TripPlanner/)
     const gateEnde = page.lastIndexOf('</PlanenCreateGate>')
 
     assert.ok(gate >= 0)
@@ -86,7 +87,7 @@ describe('Manual Planning Entry 1 – Composition', () => {
     assert.ok(ziel > idee)
     assert.ok(planner > ziel)
     assert.ok(gateEnde > planner)
-    assert.match(page, /auth\.getUser\(\)/)
+    assert.match(page, /await einstiegSitzungLesen\(\)/)
     assert.match(page, /planenVorbelegung/)
     assert.match(page, /planenRobots/)
   })
