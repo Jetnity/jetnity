@@ -299,3 +299,132 @@ for (const name of browserNamen) for (const theme of ['light', 'dark']) test(`${
       await page.waitForFunction(() => document.activeElement?.getAttribute('data-aufenthalt-ergaenzen') === 'ankommen')
     } finally { await context.close() }
 })
+
+for (const name of browserNamen) test(`${name}: Original bearbeiten, Audit-Ziel wiederfinden und zwei Varianten nach Neuladen übernehmen`, { timeout: 120_000 }, async () => {
+  const reise = aufenthaltFixture()
+  const unterkunft = reise.days[1]!.items[0]!
+  unterkunft.stageId = 'stage-c'
+  unterkunft.bookingStatus = 'booked'
+  unterkunft.bookingSource = 'user'
+  const { context, page, fremd, errors } = await oeffnen(name, 1280, 'light', 100, reise)
+  const bytes = () => page.evaluate(key => localStorage.getItem(key), speicher)
+  const graph = async () => {
+    const gespeichert = reiseLesen(JSON.parse((await bytes())!))
+    assert.ok(gespeichert)
+    return gespeichert
+  }
+  const varianteOeffnen = async (seite: Page) => {
+    await seite.getByRole('button', { name: 'Reise ändern', exact: true }).click()
+    const dialog = seite.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Änderung ausprobieren', exact: true }).click()
+    return dialog
+  }
+  try {
+    const editor = page.locator('[data-planpunkt-editor]')
+    await page.locator('[data-aufenthalt-bearbeiten="ferry"]').click()
+    await editor.getByLabel('Betrag, optional', { exact: true }).fill('')
+    await editor.getByLabel('Originalwährung').fill('')
+    await editor.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await editor.waitFor({ state: 'detached' })
+    const bearbeitet = await graph()
+    const stand = await bytes()
+    const eintraege = bearbeitet.days.flatMap(tag => tag.items)
+    assert.deepEqual(eintraege.map(p => [p.id, p.dayId, p.stageId]), [
+      ['ferry', 'day-1', 'stage-a'], ['stay', 'day-2', 'stage-c'], ['train', 'day-5', 'stage-b'],
+    ])
+    assert.deepEqual(eintraege.map(p => p.priceAmount), [null, 300, 0])
+
+    // Count calls to the real active-key writer across document reloads, separately in each tab.
+    // The observation starts after fixture setup and the intentional edit of the original entry.
+    await context.addInitScript(key => {
+      const setItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (name, value) {
+        if (this === localStorage && name === key) {
+          const count = Number(sessionStorage.getItem('test:aktive-schreibversuche'))
+          setItem.call(sessionStorage, 'test:aktive-schreibversuche', String(count + 1))
+        }
+        return setItem.call(this, name, value)
+      }
+    }, speicher)
+    const schreibversuche = (seite: Page) => seite.evaluate(() => Number(sessionStorage.getItem('test:aktive-schreibversuche')))
+    const uebersicht = origin + '/reisen/' + reise.id + '?ansicht=uebersicht'
+    await page.goto(uebersicht)
+    const weiter = page.getByRole('region', { name: 'Als Nächstes', exact: true })
+    assert.match(await weiter.locator('[data-attention-priority="next"]').innerText(), /Ort und Tageszuordnung/)
+    const audit = page.getByRole('region', { name: 'Reise prüfen', exact: true })
+    await audit.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
+    const kosten = await audit.innerText()
+    assert.match(kosten, /CHF\s*300/)
+    assert.match(kosten, /EUR\s*0/)
+    assert.match(kosten, /Preisstand unbekannt/)
+    const preis = audit.locator('[data-audit-fund]').filter({ hasText: 'Für eine Leistung fehlt der Preis' })
+    const ziel = preis.getByRole('button', { name: 'Planpunkt ansehen' })
+    await ziel.click()
+    await page.waitForURL(url => [url.searchParams.get('punkt'), url.searchParams.get('item')].includes('ferry'))
+    await page.goBack()
+    await ziel.waitFor()
+    await page.reload()
+    await weiter.waitFor()
+    assert.equal(await bytes(), stand)
+
+    const verworfen = await varianteOeffnen(page)
+    await verworfen.getByLabel(/^Budgetziel/).fill('950')
+    await verworfen.getByRole('button', { name: 'Auswirkungen ansehen' }).click()
+    await verworfen.getByRole('button', { name: 'Weiter ausprobieren' }).click()
+    await verworfen.getByLabel(/^Budgetziel/).fill('900')
+    await verworfen.getByRole('button', { name: 'Variante zurücksetzen' }).click()
+    assert.equal(await verworfen.getByLabel(/^Budgetziel/).inputValue(), '')
+    await verworfen.getByRole('button', { name: 'Verwerfen', exact: true }).click()
+    await verworfen.waitFor({ state: 'hidden' })
+    assert.equal(await bytes(), stand)
+
+    assert.equal(await schreibversuche(page), 0)
+    const parallel = await context.newPage()
+    await parallel.goto(uebersicht)
+    const alteVariante = await varianteOeffnen(parallel)
+    await alteVariante.getByLabel(/^Budgetziel/).fill('850')
+    await alteVariante.getByRole('button', { name: 'Auswirkungen ansehen' }).click()
+    const veralteteUebernahme = alteVariante.getByRole('button', { name: 'Änderungen übernehmen' })
+    await veralteteUebernahme.waitFor()
+
+    const erste = await varianteOeffnen(page)
+    await erste.getByLabel(/^Budgetziel/).fill('800')
+    await erste.getByRole('button', { name: 'Auswirkungen ansehen' }).click()
+    await erste.getByRole('button', { name: 'Änderungen übernehmen' }).dblclick()
+    await erste.getByRole('heading', { name: 'Änderung gespeichert und bestätigt' }).waitFor()
+    const ersteBytes = await bytes()
+    if (await veralteteUebernahme.isEnabled()) await veralteteUebernahme.click()
+    await alteVariante.getByRole('alert').filter({ hasText: /geändert|veraltet|neu laden/i }).waitFor()
+    assert.equal(await bytes(), ersteBytes)
+    assert.equal(await schreibversuche(parallel), 0)
+    await parallel.close()
+    await page.reload()
+    assert.equal(await schreibversuche(page), 1)
+    const ersteBasis = await graph()
+    assert.equal(ersteBasis.revision, bearbeitet.revision + 1)
+    assert.equal(ersteBasis.budgetAmount, 800)
+    assert.ok(ersteBasis.lastMutationId)
+
+    const zweite = await varianteOeffnen(page)
+    assert.equal(await zweite.getByLabel(/^Budgetziel/).inputValue(), '800')
+    await zweite.getByLabel('Reisetitel').fill('TEST Manuelle Kernreise')
+    await zweite.getByRole('button', { name: 'Auswirkungen ansehen' }).click()
+    assert.equal(await bytes(), ersteBytes)
+    await zweite.getByRole('button', { name: 'Änderungen übernehmen' }).click()
+    await zweite.getByRole('heading', { name: 'Änderung gespeichert und bestätigt' }).waitFor()
+    await page.reload()
+    const ergebnis = await graph()
+    assert.equal(await schreibversuche(page), 2)
+    assert.equal(ergebnis.revision, ersteBasis.revision + 1)
+    assert.ok(ergebnis.lastMutationId && ergebnis.lastMutationId !== ersteBasis.lastMutationId)
+    assert.equal(ergebnis.title, 'TEST Manuelle Kernreise')
+    assert.equal(ergebnis.budgetAmount, 800)
+    assert.deepEqual(ergebnis.days, bearbeitet.days)
+    assert.deepEqual(ergebnis.ohneTag, bearbeitet.ohneTag)
+    assert.deepEqual(ergebnis.stages, bearbeitet.stages)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(fremd, [])
+  } finally {
+    await context.close()
+  }
+})
