@@ -637,6 +637,31 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
+  test('Tab from the hovered overview leaves the entire audit control visible', async () => {
+    const { context, page } = await oeffnen({
+      schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1280, hoehe: 960, schrift: '32px',
+    })
+    try {
+      await page.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
+      const rail = page.locator('.workspace-sidebar')
+      await rail.getByRole('button', { name: 'Übersicht', exact: true }).click()
+      assert.ok(await rail.evaluate(el => el.matches(':hover')))
+      const close = page.getByRole('button', { name: 'Prüfung schliessen', exact: true })
+      // Keep the mouse parked. Reach the real control in the normal tab order.
+      for (let i = 0; i < 80 && !await close.evaluate(el => el === document.activeElement); i++) {
+        await page.keyboard.press('Tab')
+      }
+      assert.ok(await close.evaluate(el => el === document.activeElement && el.matches(':focus-visible')))
+      const sidebar = await rail.boundingBox()
+      const button = await close.boundingBox()
+      assert.ok(sidebar && button)
+      const clearance = button.x - (sidebar.x + sidebar.width)
+      assert.ok(clearance >= 6, `Full audit button and 6px focus ring need clearance, got ${clearance}px`)
+    } finally {
+      await schliessen(context)
+    }
+  })
+
   test('white header and icon controls work in both themes and expose the complete attribution', async () => {
     const { context, page } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440 })
     for (const thema of ['light', 'dark'] as const) {

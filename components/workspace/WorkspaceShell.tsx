@@ -98,10 +98,15 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     if (!sidebar) return
     // Trip links arrive through portals: native events follow their DOM parent,
     // while React's synthetic propagation follows the portal's component tree.
-    const enter = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' && window.matchMedia('(hover: hover) and (pointer: fine)').matches) setHovered(true)
+    const mouseHover = window.matchMedia('(hover: hover) and (pointer: fine)')
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && mouseHover.matches) setHovered(true)
     }
     const leave = () => setHovered(false)
+    // A click can move focus directly to the page. Observe Tab there as well.
+    const tab = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') setHovered(false)
+    }
     const pointer = () => setKeyboardOpen(false)
     const focus = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) setKeyboardOpen(true)
@@ -125,14 +130,16 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }
-    sidebar.addEventListener('pointerenter', enter)
+    document.addEventListener('keydown', tab, true)
+    sidebar.addEventListener('pointermove', move)
     sidebar.addEventListener('pointerleave', leave)
     sidebar.addEventListener('pointerdown', pointer)
     sidebar.addEventListener('focusin', focus)
     sidebar.addEventListener('focusout', blur)
     sidebar.addEventListener('keydown', key)
     return () => {
-      sidebar.removeEventListener('pointerenter', enter)
+      document.removeEventListener('keydown', tab, true)
+      sidebar.removeEventListener('pointermove', move)
       sidebar.removeEventListener('pointerleave', leave)
       sidebar.removeEventListener('pointerdown', pointer)
       sidebar.removeEventListener('focusin', focus)

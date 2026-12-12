@@ -214,6 +214,8 @@
   .workspace-page { margin-left: var(--workspace-rail-width); }
   .workspace-menu-button, .workspace-mobile-close, .workspace-mobile-navigation { display: none; }
   .workspace-shell[data-collapsed="true"] .workspace-sidebar { width: var(--workspace-rail-width); }
+  /* Expose the full focus ring on the first frame after tabbing into the page. */
+  .workspace-shell[data-collapsed="true"]:has(.workspace-page :focus-visible) .workspace-sidebar { transition: none; }
   .workspace-shell[data-collapsed="false"] .workspace-sidebar:not([role="dialog"]) { box-shadow: 8px 0 24px rgb(var(--jet-brand-800) / .1); }
   .workspace-shell[data-collapsed="true"] .workspace-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .workspace-kicker { white-space: nowrap; }
