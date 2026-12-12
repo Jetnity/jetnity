@@ -66,6 +66,8 @@ import type { FlugMomentaufnahme } from '@/lib/flights/uebernahme'
 import { hotelReisegraphPruefen } from '@/lib/hotels/reisegraph'
 import type { HotelMomentaufnahme } from '@/lib/hotels/uebernahme'
 import { hotelMomentaufnahmeAlsPunkt } from '@/lib/hotels/uebernahme'
+import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag } from './unterkunft-nutzerpreis'
+import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
 import { ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
@@ -753,7 +755,12 @@ export function gastreiseLadenNach(id: string): Trip | null {
  * Wirft, wenn nichts abgelegt werden konnte. Der Aufrufer darf die Rückgabe
  * deshalb als gespeicherten Stand behandeln – und nur sie.
  */
-export function gastreiseSpeichern(reise: Trip): Trip {
+function preisbestand(reise: Trip | null) {
+  return reise ? allePlanpunkte(reise).filter(p => p.userStayPrice !== undefined)
+    .map(p => [p.id, p.userStayPrice] as const).sort(([a], [b]) => a.localeCompare(b)) : []
+}
+
+export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag): Trip {
   if (!verfuegbar()) throw new SpeicherFehler()
 
   // Auch der eigene Schreibweg läuft durch das Schema. Wäre in der Oberfläche
@@ -764,6 +771,11 @@ export function gastreiseSpeichern(reise: Trip): Trip {
     throw new Error('Diese Änderung ergibt keine gültige Reise und wurde nicht gespeichert.')
   }
 
+  if (vertrag !== vorbereiteterPreisvertrag) {
+    const bisher = reiseLesen(rohLesen(SCHLUESSEL_AKTIV))
+    if (JSON.stringify(preisbestand(bisher?.id === reise.id ? bisher : null)) !== JSON.stringify(preisbestand(geprueft)))
+      throw new Error(PREIS_GESPERRT)
+  }
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -976,6 +988,7 @@ export function gastreiseAblegen(entwurf: Trip): Trip {
   const geprueft = reiseLesen(entwurf)
   if (!geprueft) throw new Error('Aus diesem Vorschlag entsteht keine gültige Reise.')
 
+  if (preisbestand(geprueft).length) throw new Error(PREIS_GESPERRT)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -1410,8 +1423,17 @@ export const SCHLUESSEL = {
 } as const
 
 /** Current stored graph is the write base; a stale tab cannot overwrite it. */
-export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown): Trip {
+export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag): Trip {
   const aktuell = gastreiseLadenNach(reise.id)
   if (!aktuell) throw new Error(KONFLIKT)
-  return gastreiseSpeichern(punktAendern(aktuell, original, eingabe))
+  if (vertrag === vorbereiteterPreisvertrag && aktuell.revision !== reise.revision) throw new Error(KONFLIKT)
+  const ziel = punktAendern(aktuell, original, eingabe, vertrag)
+  const gespeichert = gastreiseSpeichern(ziel, vertrag)
+  if (vertrag !== vorbereiteterPreisvertrag) return gespeichert
+  const gelesen = gastreiseLadenNach(reise.id)
+  const erwartet = allePlanpunkte(ziel).find(p => p.id === original.id)!
+  if (!gelesen || gelesen.revision !== ziel.revision ||
+    sichtbaresZielUrteil(allePlanpunkte(gelesen).filter(p => p.id === original.id), original, erwartet) !== 'erwartet')
+    throw new Error('Der gespeicherte Unterkunftspreis konnte nicht bestätigt werden. Bitte lade die Reise neu.')
+  return gelesen
 }

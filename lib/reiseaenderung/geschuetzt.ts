@@ -136,7 +136,10 @@ export function kommerziellErhalten(vorher: Reisegraph, nachher: Reisegraph): Re
 
   const punktAnpassen = (punkt: TripItem): TripItem => {
     const alt = ursprung.get(punkt.id)
-    return { ...punkt, ...(alt ? handelswerte(alt) : leer()) }
+    const result = { ...punkt, ...(alt ? handelswerte(alt) : leer()) }
+    if (alt?.userStayPrice) result.userStayPrice = alt.userStayPrice
+    else delete result.userStayPrice
+    return result
   }
 
   const tage = nachher.days.map((tag) => ({

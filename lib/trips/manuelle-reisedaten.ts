@@ -50,3 +50,8 @@ export function ortsbindungPruefen(daten: ManuelleReisedaten | undefined, origin
     }
   }
 }
+
+export function manuellBearbeitbar(item: TripItem): boolean {
+  return item.kind !== 'flight' && item.provider == null && item.externalRef == null && item.bookingUrl == null
+    && (item.kind === 'activity' || item.kind === 'note' || item.bookingStatus !== 'booked')
+}

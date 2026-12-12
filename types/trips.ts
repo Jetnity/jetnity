@@ -280,6 +280,8 @@ export type TripItem = {
   startsAt: string | null
   endsOn: string | null
   endsAt: string | null
+  /** Explicit user total for the original stay, never a supplier quote. */
+  userStayPrice?: import('@/lib/trips/unterkunft-nutzerpreis').UnterkunftNutzerpreis
   priceAmount: number | null
   priceCurrency: string | null
   /** Anbieterkennung für Phase 3, etwa `duffel`. Keine UI-Bindung. */

@@ -219,7 +219,8 @@ async function planSchreiben(art: 'anlegen' | 'bearbeiten', eingabe: unknown): P
     const gelesen = await reiseLaden(tripId)
     const graph = gelesen.zeilen?.[0]
     const readback = graph && [...graph.days.flatMap(day => day.items), ...graph.ohneTag].find(item => item.id === punkt.id)
-    if (gelesen.problem || !graph || !readback || readback.rowVersion !== punkt.rowVersion) {
+    if (gelesen.problem || !graph || !readback || readback.rowVersion !== punkt.rowVersion ||
+        JSON.stringify(readback.userStayPrice) !== JSON.stringify(punkt.userStayPrice)) {
       return { ok: false, meldung: 'Die Änderung wurde geschrieben, der aktuelle Stand konnte aber nicht bestätigt werden. Bitte lade die Reise neu; ein erneuter Versuch legt keinen zweiten Punkt an.' }
     }
     // The force-dynamic trip routes read fresh data. Return only confirmed data here;

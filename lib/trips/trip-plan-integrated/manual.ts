@@ -1,16 +1,15 @@
+import { nutzerpreisSchema, preisBearbeitbar, PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag } from '../unterkunft-nutzerpreis'
 import { z } from 'zod'
 import { planpunktFormularSchema } from '@/lib/trips/schema'
 import type { Trip, TripItem } from '@/types/trips'
-import { ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
+import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
 
 export const KONFLIKT = 'Der Planpunkt hat sich inzwischen geändert. Bitte lade die Reise neu; deine Eingabe bleibt erhalten.'
-export function manuellBearbeitbar(item: TripItem): boolean {
-  return item.kind !== 'flight' && item.provider == null && item.externalRef == null && item.bookingUrl == null
-    && (item.kind === 'activity' || item.kind === 'note' || item.bookingStatus !== 'booked')
-}
+export { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
 
 /** Validated explicit local fields. An absent date never comes from placement. */
 export const manuellerInhaltSchema = planpunktFormularSchema.omit({ clientRef: true }).extend({
+  userStayPrice: nutzerpreisSchema.nullable().optional(),
   kind: z.enum(['activity', 'note', 'stay', 'transfer', 'rental_car']),
  }).strict().superRefine((v, ctx) => {
   if (v.reisedaten) {
@@ -35,7 +34,7 @@ export function allePlanpunkte(reise: Trip): TripItem[] {
   return [...reise.days.flatMap(day => day.items), ...reise.ohneTag]
 }
 
-export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown): Trip {
+export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag): Trip {
   const a = planAenderungSchema.parse(eingabe)
   const matches = allePlanpunkte(reise).filter(item => item.id === original.id)
   if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(original)) throw new Error(KONFLIKT)
@@ -43,6 +42,8 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown):
   if (a.art === 'inhalt' && (!manuellBearbeitbar(original) || a.inhalt.kind !== original.kind)) {
     throw new Error('Dieser Punkt wird in seiner vorgesehenen Detailansicht bearbeitet.')
   }
+  if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined &&
+    (vertrag !== vorbereiteterPreisvertrag || !preisBearbeitbar(original))) throw new Error(PREIS_GESPERRT)
   if (a.art === 'inhalt') ortsbindungPruefen(a.inhalt.reisedaten, original)
   // Never rewrite stage, price, booking, route or provider facts on placement.
   const next: TripItem = { ...original, ...(a.art === 'inhalt' ? {
@@ -50,6 +51,10 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown):
     startsAt: a.inhalt.startsAt, endsOn: a.inhalt.endsOn ?? null, endsAt: a.inhalt.endsAt ?? null,
     ...(a.inhalt.reisedaten ? reisedatenFuer(original.kind, a.inhalt.reisedaten, a.inhalt) : {}),
   } : {}), dayId: a.dayId }
+  if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined) {
+    if (a.inhalt.userStayPrice === null) delete next.userStayPrice
+    else next.userStayPrice = a.inhalt.userStayPrice
+  }
   return { ...reise, revision: reise.revision + 1,
     days: reise.days.map(day => ({ ...day, items: [...day.items.filter(item => item.id !== original.id), ...(day.id === a.dayId ? [next] : [])] })),
     ohneTag: [...reise.ohneTag.filter(item => item.id !== original.id), ...(a.dayId === null ? [next] : [])],
