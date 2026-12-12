@@ -1,5 +1,7 @@
 # Änderungen an einer Reise ausprobieren
 
+**Stand 12.12.2026.** #1343 ist gemergt. #1344 ergänzt die deutsche Dauer-0-Meldung, #1346 den Gastnachweis für eine zweite Übernahme nach Reload. CI, Work-Bedienumfang und verbleibende Prüfgrenzen sind im [Funktionsinventar](WORKSPACE_FUNKTIONSSTAND_2026-12-12.md) den jeweiligen Heads zugeordnet.
+
 Unter «Reise ändern» öffnet «Änderung ausprobieren» das bestehende manuelle Formular. Ausprobieren, weiter bearbeiten, zurücksetzen und verwerfen arbeiten im Speicher der geöffneten Ansicht. Ein Wechsel der Bearbeitungsart verwirft die Variante. Die echte Übersicht und «Als Nächstes» behalten den gespeicherten Reisebestand.
 
 ## Welche Änderungen möglich sind

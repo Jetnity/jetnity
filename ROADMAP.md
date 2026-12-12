@@ -1,5 +1,11 @@
 # Jetnity – Roadmap
 
+## 12.12.2026 – Funktionsstand der manuellen Kernreise
+
+Auf `main` ist die Kette vom bearbeiteten Original über den Audit-Befund bis zur zweiten bestätigten Änderung mit Reload abgesichert. #1346 ergänzt einen Integrationstest. Die zwölf Funktionsgruppen, die Reichweite der Work-Abnahmen und die sechs offenen Speicherverträge stehen im [Funktionsinventar](docs/WORKSPACE_FUNKTIONSSTAND_2026-12-12.md). Bevorzugter nächster PO-Entscheid ist der Speichervertrag für eine eigene Autofahrt. TW-9 und das finale Audit bleiben offen. [Merge #1346](https://github.com/Jetnity/jetnity/pull/1346) · [Main-CI #5148](https://github.com/Jetnity/jetnity/actions/runs/48896408287)
+
+**Historischer Verlauf.** Die folgenden datierten Einträge geben den damaligen Draft-, Freigabe- und Prüfstand wieder.
+
 ## 10.12.2026 – Änderungen ausprobieren
 
 Schritt 2 ist als Draft zur unabhängigen Prüfung vorbereitet. Manuelle Varianten für Abreise, Dauer, bestehende Aufenthalte, Verteilung und Budget sind mit der gemeinsamen Reiseprüfung verbunden. Die lokale Browserabnahme und die separate Sichtabnahme sind offen. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).
