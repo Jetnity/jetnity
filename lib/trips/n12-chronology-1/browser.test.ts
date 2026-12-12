@@ -133,6 +133,28 @@ describe('mounted chronological trip days', { timeout: 180_000 }, () => {
     }
   })
 
+  for (const itemId of ['flight-out', 'ohne-tag']) {
+    test(`Abbrechen nach Mausöffnung gibt den Fokus an den Originalknopf zurück: ${itemId}`, async () => {
+      const page = await browser.newPage()
+      try {
+        await page.goto(`${origin}/?editor=1`)
+        const edit = page.locator(`[data-plan-punkt="${itemId}"] button[aria-label$=" bearbeiten"]`)
+        await page.getByRole('button', { name: 'Punkt hinzufügen' }).focus()
+        // Safari leaves focus on the previous element on a mouse click. Exercise this
+        // ordering in Chromium too, while keeping the actual click and editor handlers.
+        await edit.evaluate(button => button.addEventListener('mousedown', event => event.preventDefault(), { once: true }))
+        const original = await edit.elementHandle()
+        await edit.click()
+        const cancel = page.getByRole('button', { name: 'Abbrechen', exact: true })
+        await cancel.press('Enter')
+        await page.waitForFunction(button => button !== null && document.activeElement === button, original)
+        assert.equal(await cancel.count(), 0)
+      } finally {
+        await page.close()
+      }
+    })
+  }
+
   async function oeffnen(breite: number, hoehe: number, schrift: string, quelle: 'gast' | 'konto') {
     const context = await browser.newContext({ viewport: { width: breite, height: hoehe } })
     const page = await context.newPage()

@@ -285,6 +285,16 @@ export default function TripWorkspacePlan({
     gewaehltenTagSichtbarHalten(timeline.gewaehlterTagId)
   }, [timeline.gewaehlterTagId, gemessen])
 
+  const listenpunktBearbeiten = onPunktBearbeiten
+    ? (punkt: TripItem, ausloeser: HTMLButtonElement) => {
+      leben.oeffnen()
+      editorTrigger.current = ausloeser
+      setBearbeiten(punkt)
+      setFormularOffen(true)
+      setErfolg('')
+    }
+    : undefined
+
   const zurueck = (punktId: string | null) => {
     const fokusId = leben.editorFokus()
     setFormularOffen(false)
@@ -454,7 +464,7 @@ export default function TripWorkspacePlan({
                     gesperrt={leben.loescht}
                     gewaehlt={gewaehlterPunktId === punkt.id}
                     onOeffnen={onPunktOeffnen ? () => onPunktOeffnen(punkt.id) : undefined}
-                    onBearbeiten={onPunktBearbeiten ? () => { leben.oeffnen(); editorTrigger.current = document.activeElement as HTMLElement; setBearbeiten(punkt); setFormularOffen(true); setErfolg('') } : undefined}
+                    onBearbeiten={listenpunktBearbeiten}
                     onEntfernen={() => { if (punkt.dayId === tag.id) entfernen(tag.id, punkt.id) }}
                     mutationTag={tag.id}
                   />
@@ -481,7 +491,7 @@ export default function TripWorkspacePlan({
                 gesperrt={leben.loescht}
                 gewaehlt={gewaehlterPunktId === punkt.id}
                 onOeffnen={onPunktOeffnen ? () => onPunktOeffnen(punkt.id) : undefined}
-                onBearbeiten={onPunktBearbeiten ? () => { leben.oeffnen(); editorTrigger.current = document.activeElement as HTMLElement; setBearbeiten(punkt); setFormularOffen(true); setErfolg('') } : undefined}
+                onBearbeiten={listenpunktBearbeiten}
                 onEntfernen={() => entfernen('', punkt.id)}
                 mutationTag=""
               />
@@ -717,7 +727,7 @@ function Planpunkt({
   gewaehlt?: boolean
   onOeffnen?: () => void
   onEntfernen: () => void
-  onBearbeiten?: () => void
+  onBearbeiten?: (punkt: TripItem, ausloeser: HTMLButtonElement) => void
   mutationTag?: string
 }) {
   const Symbol = ART_SYMBOL[punkt.kind]
@@ -794,7 +804,7 @@ function Planpunkt({
         <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end">
         {hinweis && onPreparation && <button type="button" className={cn('min-h-11 min-w-0 max-w-full rounded-full px-3 text-left text-sm text-brand-800 underline underline-offset-4 [overflow-wrap:anywhere]',fokusRing)}
           onClick={()=>onPreparation(hinweis.ziel)}>{hinweis.title}</button>}
-        {onBearbeiten && <button type="button" onClick={onBearbeiten} aria-label={`${punkt.title} bearbeiten`}
+        {onBearbeiten && <button type="button" onClick={event => onBearbeiten(punkt, event.currentTarget)} aria-label={`${punkt.title} bearbeiten`}
           className={cn('min-h-11 min-w-0 max-w-full rounded-full px-3 text-sm font-semibold text-brand-800 [overflow-wrap:anywhere]', fokusRing)}>Bearbeiten</button>}
         <button
           ref={entfernenKnopf}
