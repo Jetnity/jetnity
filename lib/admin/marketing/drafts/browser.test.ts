@@ -200,13 +200,22 @@ test('campaign CAS preserves input until explicit discard; authority denial remo
   await page.getByRole('button', { name: text.save, exact: true }).click(); await page.getByText(text.conflict, { exact: true }).waitFor()
   assert.equal(await page.getByRole('textbox', { name: text.label, exact: true }).inputValue(), 'Preserved input')
   assert.equal(await page.getByRole('button', { name: text.save, exact: true }).isEnabled(), false)
-  await page.getByRole('button', { name: text.discard, exact: true }).click(); await page.getByRole('button', { name: text.discardConfirm, exact: true }).click()
+  await page.getByRole('button', { name: text.discard, exact: true }).click()
+  const draftId = fixture.commands[0].draftId
+  const [history] = await Promise.all([
+    page.waitForResponse(response => {
+      if (response.url() !== `${origin}/api/admin/marketing/drafts/read`) return false
+      const read = response.request().postDataJSON()
+      return read.action === 'history' && read.draftId === draftId
+    }),
+    page.getByRole('button', { name: text.discardConfirm, exact: true }).click(),
+  ])
+  assert.equal(history.status(), 200)
   await page.waitForFunction(() => (document.getElementById('campaign-label') as HTMLInputElement)?.value === 'Initial synthetic')
+  // Discard clears the history. Version 1 reappears once the recovery response has been consumed.
+  await page.getByRole('button', { name: `${text.historyView} 1`, exact: true }).waitFor()
   fixture.denied = true
-  // Discard restores the previous draft asynchronously. Playwright waits until
-  // the accessible Reload list control is actionable, without bypassing disabled
-  // state during the server-backed recovery read.
-  await page.getByRole('button', { name: text.refresh, exact: true }).click({ timeout: 20_000 })
+  await page.getByRole('button', { name: text.refresh, exact: true }).click()
   await page.getByRole('heading', { name: text.denied, exact: true }).waitFor()
   assert.equal(await page.getByRole('textbox', { name: text.label, exact: true }).count(), 0)
   assert.equal(await page.getByText('Initial synthetic', { exact: true }).count(), 0)
