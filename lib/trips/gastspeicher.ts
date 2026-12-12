@@ -66,7 +66,7 @@ import type { FlugMomentaufnahme } from '@/lib/flights/uebernahme'
 import { hotelReisegraphPruefen } from '@/lib/hotels/reisegraph'
 import type { HotelMomentaufnahme } from '@/lib/hotels/uebernahme'
 import { hotelMomentaufnahmeAlsPunkt } from '@/lib/hotels/uebernahme'
-import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag } from './unterkunft-nutzerpreis'
+import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -744,7 +744,7 @@ function gastreiseLaden(): Trip | null {
 }
 
 /** Die aktive Gastreise, wenn ihre Kennung passt. Sonst `null`. */
-export function gastreiseLadenNach(id: string): Trip | null {
+export function gastreiseLadenNach(id: string): ReiseMitNutzerpreis | null {
   const aktiv = gastreiseLaden()
   return aktiv && aktiv.id === id ? aktiv : null
 }
@@ -1423,7 +1423,7 @@ export const SCHLUESSEL = {
 } as const
 
 /** Current stored graph is the write base; a stale tab cannot overwrite it. */
-export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag): Trip {
+export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag): ReiseMitNutzerpreis {
   const aktuell = gastreiseLadenNach(reise.id)
   if (!aktuell) throw new Error(KONFLIKT)
   if (vertrag === vorbereiteterPreisvertrag && aktuell.revision !== reise.revision) throw new Error(KONFLIKT)

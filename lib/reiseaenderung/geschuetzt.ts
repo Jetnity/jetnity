@@ -11,7 +11,8 @@
 //
 // Frei von Next, Supabase und `process.env`.
 
-import type { Reisegraph, TripItem } from '@/types/trips'
+import type { PlanpunktMitNutzerpreis as TripItem } from '@/lib/trips/unterkunft-nutzerpreis'
+import type { Reisegraph } from '@/types/trips'
 
 const GESCHUETZTE_FELDER = [
   'priceAmount',

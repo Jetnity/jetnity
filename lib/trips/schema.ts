@@ -18,7 +18,7 @@
 // Frei von React, Next und Supabase: Beide Seiten – Browser und Server Action –
 // benutzen dieselben Schemata, und der Test braucht keine Laufzeit.
 
-import { MAX_PREIS, nutzerpreisSchema } from './unterkunft-nutzerpreis'
+import { MAX_PREIS, nutzerpreisSchema, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { z } from 'zod'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
@@ -29,7 +29,6 @@ import {
   TRIP_ITEM_KINDS,
   TRIP_PACES,
   TRIP_STATUSES,
-  type Trip,
 } from '@/types/trips'
 import {
   DayStageAssignmentFehler,
@@ -411,7 +410,7 @@ function tageZwischen(von: string, bis: string): number {
  * Gibt `null` statt zu werfen: Der Aufrufer liest den Browserspeicher, und ein
  * unbrauchbarer Eintrag darf die Seite nicht abbrechen.
  */
-export function reiseLesen(wert: unknown): Trip | null {
+export function reiseLesen(wert: unknown): ReiseMitNutzerpreis | null {
   const roh = wert && typeof wert === 'object' ? (wert as Record<string, unknown>) : null
   const mitAlias =
     roh && roh.dayStageAssignmentMode == null && 'dayStageAssignmentSource' in roh

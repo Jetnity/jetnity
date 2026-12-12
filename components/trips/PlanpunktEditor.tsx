@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import UnterkunftPreisFelder from './UnterkunftPreisFelder'
-import { preisEingabe, preisBearbeitbar, vorbereiteterPreisvertrag, type Preisvertrag } from '@/lib/trips/unterkunft-nutzerpreis'
+import { preisEingabe, preisBearbeitbar, vorbereiteterPreisvertrag, type Preisvertrag, type PlanpunktMitNutzerpreis } from '@/lib/trips/unterkunft-nutzerpreis'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 import ReisedatenFelder from '@/components/trips/ReisedatenFelder'
 import { reisedatenLesen, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
@@ -49,7 +49,7 @@ export default function PlanpunktEditor({
 }: {
   reise: Trip
   tagId: string
-  item?: TripItem
+  item?: PlanpunktMitNutzerpreis
   generation: number
   preisvertrag?: Preisvertrag
   initialKind?: TripItemKind

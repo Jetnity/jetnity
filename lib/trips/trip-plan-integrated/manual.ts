@@ -1,4 +1,4 @@
-import { nutzerpreisSchema, preisBearbeitbar, PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag } from '../unterkunft-nutzerpreis'
+import { nutzerpreisSchema, preisBearbeitbar, PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type PlanpunktMitNutzerpreis } from '../unterkunft-nutzerpreis'
 import { z } from 'zod'
 import { planpunktFormularSchema } from '@/lib/trips/schema'
 import type { Trip, TripItem } from '@/types/trips'
@@ -30,7 +30,7 @@ export const planAenderungSchema = z.discriminatedUnion('art', [
 ])
 export type PlanAenderung = z.infer<typeof planAenderungSchema>
 
-export function allePlanpunkte(reise: Trip): TripItem[] {
+export function allePlanpunkte(reise: Trip): PlanpunktMitNutzerpreis[] {
   return [...reise.days.flatMap(day => day.items), ...reise.ohneTag]
 }
 
@@ -46,7 +46,7 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     (vertrag !== vorbereiteterPreisvertrag || !preisBearbeitbar(original))) throw new Error(PREIS_GESPERRT)
   if (a.art === 'inhalt') ortsbindungPruefen(a.inhalt.reisedaten, original)
   // Never rewrite stage, price, booking, route or provider facts on placement.
-  const next: TripItem = { ...original, ...(a.art === 'inhalt' ? {
+  const next: PlanpunktMitNutzerpreis = { ...original, ...(a.art === 'inhalt' ? {
     title: a.inhalt.title, note: a.inhalt.note, startsOn: a.inhalt.startsOn ?? null,
     startsAt: a.inhalt.startsAt, endsOn: a.inhalt.endsOn ?? null, endsAt: a.inhalt.endsAt ?? null,
     ...(a.inhalt.reisedaten ? reisedatenFuer(original.kind, a.inhalt.reisedaten, a.inhalt) : {}),

@@ -1,4 +1,4 @@
-import { vorbereiteterPreisvertrag } from './unterkunft-nutzerpreis'
+import { vorbereiteterPreisvertrag, type PlanpunktMitNutzerpreis } from './unterkunft-nutzerpreis'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { aufenthaltFixture } from '@/lib/trips/aufenthalt-fixture'
@@ -83,7 +83,7 @@ test('Gastadapter: Vorschau, Abbrechen, zweimal bestätigen, neu laden, ändern 
   const { punktAendern } = await import('./trip-plan-integrated/manual')
   const { trip, item } = reiseMitPreis()
   const preis = item.userStayPrice
-  const ohne = { ...item } as typeof trip.ohneTag[number]
+  const ohne: PlanpunktMitNutzerpreis = { ...item }
   delete ohne.userStayPrice
   trip.days[1]!.items = [ohne]
   const bytes = new Map([[SCHLUESSEL.aktiv as string, JSON.stringify(trip)]])

@@ -1,5 +1,5 @@
 import type { TripItem } from '@/types/trips'
-import { nutzerpreisSchema } from './unterkunft-nutzerpreis'
+import { nutzerpreisSchema, type PlanpunktMitNutzerpreis } from './unterkunft-nutzerpreis'
 
 export function rappen(betrag: number): number | null {
   if (!Number.isFinite(betrag) || betrag < 0) return null
@@ -14,7 +14,7 @@ type Lesung =
   | { art: 'preis'; rappen: number; waehrung: string; quelle?: 'nutzer' }
 
 export type Preisfelder = Pick<TripItem, 'priceAmount' | 'priceCurrency'> &
-  Partial<Pick<TripItem, 'kind' | 'userStayPrice' | 'provider' | 'externalRef' | 'bookingUrl'>>
+  Partial<Pick<PlanpunktMitNutzerpreis, 'kind' | 'userStayPrice' | 'provider' | 'externalRef' | 'bookingUrl'>>
 
 export function preisLesen(punkt: Preisfelder): Lesung {
   if (punkt.userStayPrice !== undefined) {

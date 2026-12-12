@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { manuellBearbeitbar } from './manuelle-reisedaten'
-import type { TripItem } from '@/types/trips'
+import type { Trip, TripDay, TripItem } from '@/types/trips'
 
 /** Same numeric(12,2) ceiling as the existing trip price, stored as whole minor units. */
 export const MAX_PREIS = 9_999_999_999.99
@@ -13,6 +13,13 @@ export const nutzerpreisSchema = z.object({
 }).strict()
 
 export type UnterkunftNutzerpreis = z.infer<typeof nutzerpreisSchema>
+/** Additive view at the price-aware read/edit boundaries. Legacy trips have no additional fields. */
+export type PlanpunktMitNutzerpreis = TripItem & { userStayPrice?: UnterkunftNutzerpreis }
+export type ReiseMitNutzerpreis = Omit<Trip, 'days' | 'ohneTag'> & {
+  days: (Omit<TripDay, 'items'> & { items: PlanpunktMitNutzerpreis[] })[]
+  ohneTag: PlanpunktMitNutzerpreis[]
+}
+
 /** In-process dependency for isolated adapters. No production caller supplies it. */
 export const vorbereiteterPreisvertrag = Symbol('Unterkunftspreis V1')
 export type Preisvertrag = typeof vorbereiteterPreisvertrag
