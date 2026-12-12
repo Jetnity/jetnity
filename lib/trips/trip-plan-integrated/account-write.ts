@@ -1,4 +1,5 @@
 import 'server-only'
+import { preisBearbeitbar, PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type UnterkunftNutzerpreis } from '../unterkunft-nutzerpreis'
 import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/supabase'
@@ -7,6 +8,11 @@ import { neuePlanpunktNutzlastSchema } from '@/lib/trips/schema'
 import { KONFLIKT, manuellBearbeitbar, manuellerInhaltSchema, planAenderungSchema } from './manual'
 import { ortsbindungPruefen, reisedatenFuer, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
 import type { TripItemKind } from '@/types/trips'
+
+// Review contract for the future column. Generated types still describe the installed schema.
+type VorbereitetePreisDB = Database & { public: { Tables: { trip_items: {
+  Update: { user_stay_price?: UnterkunftNutzerpreis | null }
+} } } }
 
 function datenSpalten(kind: TripItemKind, daten?: ManuelleReisedaten, termine?: { startsOn?: string | null; endsOn?: string | null }) {
   if (!daten) return {}
@@ -23,7 +29,7 @@ const version = z.string().datetime({ offset: true })
 const bearbeiten = z.object({ tripId: kennung, itemId: kennung, expectedVersion: version, aenderung: planAenderungSchema }).strict()
 
 /** Uses the authenticated RLS client only. Row version is a SQL predicate, not a preflight promise. */
-export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown) {
+export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag) {
   if (!userId) throw new Error('Bitte melde dich an, um deine Reise zu speichern.')
   if (art === 'anlegen') {
     const v = neuePlanpunktNutzlastSchema.extend({ clientRef: kennung }).strict().parse(input)
@@ -54,11 +60,16 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
   }
   const v = bearbeiten.parse(input)
   const a = v.aenderung
+  const preis = a.art === 'inhalt' ? a.inhalt.userStayPrice : undefined
+  if (preis !== undefined && vertrag !== vorbereiteterPreisvertrag) throw new Error(PREIS_GESPERRT)
   if (a.art === 'inhalt') {
     const lesen = await db.from('trip_items').select('*').eq('id', v.itemId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (lesen.error || !lesen.data) throw new Error(KONFLIKT)
     const original = planpunktAus(lesen.data)
     if (original.rowVersion !== v.expectedVersion || !manuellBearbeitbar(original) || original.kind !== a.inhalt.kind) throw new Error(KONFLIKT)
+    if (preis !== undefined && (lesen.data.user_id !== userId || lesen.data.trip_id !== v.tripId ||
+      original.id !== v.itemId || !preisBearbeitbar(original) || lesen.data.booking_status !== 'unconfirmed' ||
+      lesen.data.booking_source != null || lesen.data.booking_confirmed_at != null)) throw new Error(KONFLIKT)
     ortsbindungPruefen(a.inhalt.reisedaten, original)
   }
   if (a.dayId !== null) {
@@ -66,16 +77,26 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     const day = await db.from('trip_days').select('id').eq('id', a.dayId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (day.error || !day.data) throw new Error('Dieser Tag ist nicht verfügbar.')
   }
-  const values = { day_id: a.dayId, ...(a.art === 'inhalt' ? {
+  const values = { ...(preis !== undefined ? { user_stay_price: preis } : {}), day_id: a.dayId, ...(a.art === 'inhalt' ? {
     title: a.inhalt.title, note: a.inhalt.note, starts_on: a.inhalt.startsOn ?? null,
     starts_at: a.inhalt.startsAt, ends_on: a.inhalt.endsOn ?? null, ends_at: a.inhalt.endsAt ?? null,
     ...datenSpalten(a.inhalt.kind, a.inhalt.reisedaten, a.inhalt),
   } : {}) }
-  let query = db.from('trip_items').update(values).eq('id', v.itemId).eq('trip_id', v.tripId)
+  const tabelle = (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items')
+  let query = tabelle.update(values).eq('id', v.itemId).eq('trip_id', v.tripId)
     .eq('user_id', userId).eq('updated_at', v.expectedVersion)
   if (a.art === 'inhalt') query = query.eq('kind', a.inhalt.kind).is('provider', null).is('external_ref', null).is('booking_url', null)
   if (a.art === 'inhalt' && ['stay', 'transfer', 'rental_car'].includes(a.inhalt.kind)) query = query.eq('booking_status', 'unconfirmed')
+  if (preis !== undefined) query = query.is('price_amount', null).is('price_currency', null)
+    .is('booking_source', null).is('booking_confirmed_at', null)
   const write = await query.select('*').maybeSingle()
   if (write.error || !write.data) throw new Error(KONFLIKT)
-  return planpunktAus(write.data)
+  const punkt = planpunktAus(write.data)
+  if (preis !== undefined && (
+    write.data.user_id !== userId || write.data.trip_id !== v.tripId || punkt.id !== v.itemId ||
+    !Object.hasOwn(write.data, 'user_stay_price') || !punkt.rowVersion || !preisBearbeitbar(punkt) ||
+    write.data.booking_status !== 'unconfirmed' || write.data.booking_source != null || write.data.booking_confirmed_at != null ||
+    JSON.stringify(punkt.userStayPrice ?? null) !== JSON.stringify(preis)
+  )) throw new Error('Der gespeicherte Unterkunftspreis konnte nicht bestätigt werden. Bitte lade die Reise neu.')
+  return punkt
 }

@@ -11,7 +11,8 @@
 //
 // Frei von Next, Supabase und `process.env`.
 
-import type { Reisegraph, TripItem } from '@/types/trips'
+import type { PlanpunktMitNutzerpreis as TripItem } from '@/lib/trips/unterkunft-nutzerpreis'
+import type { Reisegraph } from '@/types/trips'
 
 const GESCHUETZTE_FELDER = [
   'priceAmount',
@@ -136,7 +137,10 @@ export function kommerziellErhalten(vorher: Reisegraph, nachher: Reisegraph): Re
 
   const punktAnpassen = (punkt: TripItem): TripItem => {
     const alt = ursprung.get(punkt.id)
-    return { ...punkt, ...(alt ? handelswerte(alt) : leer()) }
+    const result = { ...punkt, ...(alt ? handelswerte(alt) : leer()) }
+    if (alt?.userStayPrice) result.userStayPrice = alt.userStayPrice
+    else delete result.userStayPrice
+    return result
   }
 
   const tage = nachher.days.map((tag) => ({

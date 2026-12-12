@@ -9,7 +9,7 @@ const STAGE_FIELDS = ['position', 'arrivalDate', 'departureDate', 'name', 'place
 const DAY_FIELDS = ['dayIndex', 'dayDate', 'stageId', 'title'] as const
 const ITEM_FIELDS = ['dayId', 'stageId', 'kind', 'position', 'startsOn', 'startsAt', 'endsOn', 'endsAt', 'routeItinerary',
   'title', 'note', 'bookingStatus', 'bookingSource', 'bookingConfirmedAt', 'provider', 'externalRef', 'bookingUrl',
-  'priceAmount', 'priceCurrency', 'mobilityMode', 'originPlaceId', 'destinationPlaceId', 'originName', 'destinationName',
+  'userStayPrice', 'priceAmount', 'priceCurrency', 'mobilityMode', 'originPlaceId', 'destinationPlaceId', 'originName', 'destinationName',
   'connectionRef', 'mobilityChanges', 'mobilityEvidence', 'rentalSupplier', 'vehicleClass', 'transmission', 'rentalEvidence'] as const
 const exposed = new Set(['startDate', 'endDate', 'arrivalDate', 'departureDate', 'dayDate', 'startsOn', 'startsAt', 'endsOn', 'endsAt',
   'dayId', 'stageId', 'kind', 'position', 'dayIndex', 'bookingStatus', 'bookingSource'])

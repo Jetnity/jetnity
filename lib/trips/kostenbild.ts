@@ -1,3 +1,4 @@
+import { preisLesen, rappen, type Preisfelder } from './planpunkt-preis'
 // lib/trips/kostenbild.ts
 //
 // Das Kostenbild einer Reise: gespeicherte Preise der Planpunkte, pro Währung
@@ -28,6 +29,7 @@ export type KostenPosten = {
   titel: string
   art: TripItemKind
   stand: KostenStand
+  quelle?: 'nutzer'
   betrag: number
   waehrung: string
 }
@@ -58,26 +60,6 @@ export type Kostenbild = {
   vollstaendig: boolean
 }
 
-function rappen(betrag: number): number | null {
-  if (!Number.isFinite(betrag) || betrag < 0) return null
-  const ganz = Math.round(betrag * 100)
-  if (!Number.isSafeInteger(ganz) || Math.abs(ganz / 100 - betrag) > 1e-8) return null
-  return ganz
-}
-
-type Lesung =
-  | { art: 'ohne' }
-  | { art: 'ungueltig' }
-  | { art: 'preis'; rappen: number; waehrung: string }
-
-function preisLesen(punkt: Pick<TripItem, 'priceAmount' | 'priceCurrency'>): Lesung {
-  if (punkt.priceAmount === null && punkt.priceCurrency === null) return { art: 'ohne' }
-  if (typeof punkt.priceAmount !== 'number' || typeof punkt.priceCurrency !== 'string') return { art: 'ungueltig' }
-  if (!/^[A-Z]{3}$/.test(punkt.priceCurrency)) return { art: 'ungueltig' }
-  const wert = rappen(punkt.priceAmount)
-  return wert === null ? { art: 'ungueltig' } : { art: 'preis', rappen: wert, waehrung: punkt.priceCurrency }
-}
-
 /** «gebucht» nur, wenn du den Punkt als gebucht markiert hast; sonst gilt er als ausgewählt. */
 export function kostenStand(punkt: TripItem): KostenStand {
   return leistungsstand(punkt) === 'vom_nutzer_markiert' ? 'gebucht' : 'ausgewaehlt'
@@ -86,12 +68,12 @@ export function kostenStand(punkt: TripItem): KostenStand {
 export type GespeicherterPreis =
   | { art: 'ohne' }
   | { art: 'ungueltig' }
-  | { art: 'preis'; betrag: number; waehrung: string }
+  | { art: 'preis'; betrag: number; waehrung: string; quelle?: 'nutzer' }
 
 /** Der beim Auswählen gespeicherte Preis eines Punkts, nach denselben Regeln wie im Kostenbild. */
-export function gespeicherterPreis(punkt: Pick<TripItem, 'priceAmount' | 'priceCurrency'>): GespeicherterPreis {
+export function gespeicherterPreis(punkt: Preisfelder): GespeicherterPreis {
   const lesung = preisLesen(punkt)
-  return lesung.art === 'preis' ? { art: 'preis', betrag: lesung.rappen / 100, waehrung: lesung.waehrung } : lesung
+  return lesung.art === 'preis' ? { art: 'preis', betrag: lesung.rappen / 100, waehrung: lesung.waehrung, ...(lesung.quelle && { quelle: lesung.quelle }) } : lesung
 }
 
 function gebuchtZuerst(a: { stand: KostenStand }, b: { stand: KostenStand }): number {
@@ -125,7 +107,7 @@ export function kostenbild(reise: Trip, ohneTag: readonly TripItem[] = reise.ohn
     summe[stand] = neu
     summe.anzahl += 1
     summen.set(lesung.waehrung, summe)
-    posten.push({ id: punkt.id, titel: punkt.title, art: punkt.kind, stand, betrag: lesung.rappen / 100, waehrung: lesung.waehrung })
+    posten.push({ id: punkt.id, titel: punkt.title, art: punkt.kind, stand, betrag: lesung.rappen / 100, waehrung: lesung.waehrung, ...(lesung.quelle && { quelle: lesung.quelle }) })
   }
 
   const reiseWaehrung = reise.currency
