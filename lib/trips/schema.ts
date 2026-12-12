@@ -18,6 +18,7 @@
 // Frei von React, Next und Supabase: Beide Seiten – Browser und Server Action –
 // benutzen dieselben Schemata, und der Test braucht keine Laufzeit.
 
+import { MAX_PREIS, nutzerpreisSchema, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { z } from 'zod'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
@@ -28,7 +29,6 @@ import {
   TRIP_ITEM_KINDS,
   TRIP_PACES,
   TRIP_STATUSES,
-  type Trip,
 } from '@/types/trips'
 import {
   DayStageAssignmentFehler,
@@ -112,7 +112,7 @@ const betrag = z
   .number()
   .finite()
   .nonnegative()
-  .max(9_999_999_999.99, 'Der Betrag ist zu gross')
+  .max(MAX_PREIS, 'Der Betrag ist zu gross')
   .transform((wert) => Math.round(wert * 100) / 100)
 
 const tempo = z.unknown().transform((wert, ctx) => {
@@ -166,6 +166,7 @@ const planpunktSchema = z.object({
   startsAt: uhrzeit.nullable().default(null),
   endsOn: datum.nullable().default(null),
   endsAt: uhrzeit.nullable().default(null),
+  userStayPrice: nutzerpreisSchema.optional(),
   priceAmount: betrag.nullable().default(null),
   priceCurrency: waehrung.nullable().default(null),
   provider: z.string().min(1).max(40).nullable().default(null),
@@ -409,7 +410,7 @@ function tageZwischen(von: string, bis: string): number {
  * Gibt `null` statt zu werfen: Der Aufrufer liest den Browserspeicher, und ein
  * unbrauchbarer Eintrag darf die Seite nicht abbrechen.
  */
-export function reiseLesen(wert: unknown): Trip | null {
+export function reiseLesen(wert: unknown): ReiseMitNutzerpreis | null {
   const roh = wert && typeof wert === 'object' ? (wert as Record<string, unknown>) : null
   const mitAlias =
     roh && roh.dayStageAssignmentMode == null && 'dayStageAssignmentSource' in roh
@@ -456,6 +457,9 @@ const nutzlastPunktSchema = z.object({
   starts_at: uhrzeit.nullable(),
   ends_on: datum.nullable().default(null),
   ends_at: uhrzeit.nullable().default(null),
+  // This RPC cannot round-trip a user price. Reject either spelling before the first write.
+  user_stay_price: z.never().optional(),
+  userStayPrice: z.never().optional(),
   price_amount: betrag.nullable().default(null),
   price_currency: waehrung.nullable().default(null),
   provider: z.string().min(1).max(40).nullable().default(null),

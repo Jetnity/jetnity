@@ -4,6 +4,7 @@ import { LeistungsStatus, PreisstandHinweis } from '@/components/trips/Leistungs
 import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
 
 import * as React from 'react'
+import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 import { betragLesbar } from '@/lib/trips/bezeichnungen'
 import { aenderungsAuswirkung, gespeicherteKosten, planSnapshot, tagesOrte, vorbereitungenFuerPunkt, type PlanSnapshot } from '@/lib/trips/trip-plan-integrated/day'
 import { ManuelleVerbindung } from '@/components/trips/MobilitaetBereich'
@@ -48,7 +49,19 @@ export default function TripIntegratedDay({reise,dayId,ordered,selected,tasks=[]
     </details>}
     <details className="border-t border-line-200"><summary className={summary}>Preise aufschlüsseln</summary>
       <p className="text-xs leading-5 text-ink-700">Voller gespeicherter Preis je eindeutigem Punkt, einmal am zugeordneten Tag. Mehrtägige Aufenthalte werden nicht auf Nächte verteilt. Preisstand unbekannt. Keine Aussage über Zahlung oder aktuelle Verfügbarkeit.</p>
-      <ul className="my-3 space-y-2 text-sm">{costs.items.map(item=><li key={item.id} className="flex min-w-0 flex-wrap justify-between gap-2"><span className="min-w-0 break-words">{item.title}{item.kind !== 'note' && <span className="mt-1 block"><LeistungsStatus stand={leistungsstand(item)} /><PreisstandHinweis /></span>}</span><span>{costs.totals.some(total=>total.itemIds.includes(item.id)) && item.priceAmount!==null && item.priceCurrency ? betragLesbar(item.priceAmount,item.priceCurrency) : 'Preis fehlt oder ist ungültig'}</span></li>)}</ul>
+      <ul className="my-3 space-y-2 text-sm">{costs.items.map(item => {
+        const preis = gespeicherterPreis(item)
+        const enthalten = costs.totals.some(total => total.itemIds.includes(item.id))
+        return <li key={item.id} className="flex min-w-0 flex-wrap justify-between gap-2">
+          <span className="min-w-0 break-words">{item.title}{item.kind !== 'note' && <span className="mt-1 block">
+            {(preis.art !== 'preis' || preis.quelle !== 'nutzer' || item.bookingStatus === 'booked') &&
+              <LeistungsStatus stand={leistungsstand(item)} />}<PreisstandHinweis />
+          </span>}</span>
+          <span>{enthalten && preis.art === 'preis'
+            ? (preis.quelle === 'nutzer' ? 'Eigener Gesamtpreis: ' : '') + betragLesbar(preis.betrag, preis.waehrung)
+            : 'Preis fehlt oder ist ungültig'}</span>
+        </li>
+      })}</ul>
       <p className="text-xs text-ink-700">{costs.missing} {costs.missing === 1 ? 'Preis fehlt' : 'Preise fehlen'} · {costs.invalid} ungültig · {costs.ambiguous.length} {costs.ambiguous.length === 1 ? 'Eintrag nicht eindeutig' : 'Einträge nicht eindeutig'}</p>
       {unassigned.items.length>0 && <p className="my-3 text-sm">Noch keinem Tag zugeordnet: {unassigned.totals.map(total=>betragLesbar(total.amount,total.currency)).join(' · ') || 'Kein gültiger Betrag'}{!unassigned.complete ? ' · unvollständig' : ''}. Diese Beträge sind nicht in der Tagessumme enthalten.</p>}
     </details>

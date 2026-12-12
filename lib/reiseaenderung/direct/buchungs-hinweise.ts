@@ -1,3 +1,4 @@
+import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 // W2 #1299: truthful visitor guidance for commercial points affected by a
 // proposed itinerary change. Pure projection: no booking, provider call or IO.
 import { istKommerziell } from '@/lib/reiseaenderung/geschuetzt'
@@ -48,10 +49,9 @@ export function gespeicherterAnbieterLink(punkt: TripItem): string | null {
 }
 
 export function preisEinordnung(punkt: TripItem): string {
-  const preis = punkt.priceAmount, waehrung = punkt.priceCurrency
-  const betrag = preis !== null && Number.isFinite(preis) && preis >= 0
-    && typeof waehrung === 'string' && /^[A-Z]{3}$/.test(waehrung)
-    ? `Zuletzt gespeicherter Betrag: ${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 2 }).format(preis)} ${waehrung}. `
+  const preis = gespeicherterPreis(punkt)
+  const betrag = preis.art === 'preis'
+    ? `${preis.quelle === 'nutzer' ? 'Eigener Gesamtpreis für diesen Aufenthalt' : 'Zuletzt gespeicherter Betrag'}: ${new Intl.NumberFormat('de-CH', { maximumFractionDigits: 2 }).format(preis.betrag)} ${preis.waehrung}. `
     : ''
   return betrag + PREIS_UNBEKANNT + ' Preis kann sich ändern.'
 }

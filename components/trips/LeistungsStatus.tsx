@@ -2,7 +2,6 @@ import { StatusSiegel } from '@/components/ui/status-siegel'
 import { Preis } from '@/components/ui/preis'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 import { W3_STATUS_TEXT, W3_PREIS_HINWEIS, W3_PREIS_UNBEKANNT, preisstandText, type AktuellerLeistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
-import type { TripItem } from '@/types/trips'
 
 export function LeistungsStatus({ stand }: { stand: AktuellerLeistungsstand }) {
   return <span data-w3-leistungsstand={stand} className="inline-flex min-w-0 max-w-full">
@@ -17,10 +16,10 @@ export function PreisstandHinweis({ suchzeit }: { suchzeit?: number | null }) {
   </span>
 }
 
-export function GespeicherterPreisstand({ punkt }: { punkt: Pick<TripItem, 'priceAmount' | 'priceCurrency'> }) {
+export function GespeicherterPreisstand({ punkt }: { punkt: Parameters<typeof gespeicherterPreis>[0] }) {
   const preis = gespeicherterPreis(punkt)
   return <span className="mt-1 block min-w-0 break-words">
-    {preis.art === 'preis' ? <span className="block text-meta text-foreground">Gespeicherter Betrag: <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="font-semibold" /></span> : null}
+    {preis.art === 'preis' ? <span className="block text-meta text-foreground">{preis.quelle === 'nutzer' ? 'Eigener Gesamtpreis für diesen Aufenthalt' : 'Gespeicherter Betrag'}: <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="font-semibold" /></span> : null}
     <PreisstandHinweis />
   </span>
 }

@@ -1,3 +1,4 @@
+import { vorbereiteterPreisvertrag } from '../unterkunft-nutzerpreis'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -74,4 +75,39 @@ test('Konto: neue manuelle Daten erhalten dieselbe stabile Kennung; verlorene An
   assert.equal(wieder.calls.some(c => c.action !== 'select'), false)
   const konflikt = dbMit([{ id: day, stage_id: 'stage-a' }, { ...saved, price_amount: 81 }])
   await assert.rejects(accountPlanSchreiben(konflikt.db, 'test-owner', 'anlegen', value), /geändert/)
+})
+
+test('Unterkunftspreis: vorbereiteter Kontoadapter verlangt Eigentümer, Original, Version und passende Rücklesung', async () => {
+  const preis = { version: 1, scope: 'stay_total', source: 'user', amountMinor: 30_000, currency: 'CHF' } as const
+  const row = { ...original, kind: 'stay', user_id: 'test-owner', trip_id: trip, price_amount: null, price_currency: null }
+  const request = { ...eingabe, aenderung: { art: 'inhalt', dayId: day, inhalt: {
+    kind: 'stay', title: row.title, note: null, startsAt: null, endsAt: null, userStayPrice: preis,
+  } } }
+  const off = dbMit([])
+  await assert.rejects(accountPlanSchreiben(off.db, 'test-owner', 'bearbeiten', request), /Unterkunftspreis/)
+  assert.equal(off.calls.length, 0)
+  for (const delta of [{ user_id: 'fremd' }, { trip_id: day }, { id: day }, { updated_at: '2026-12-05T12:00:05Z' },
+    { provider: 'TEST' }, { external_ref: 'TEST' }, { booking_url: 'https://example.invalid' }, { booking_status: 'booked' },
+    { booking_source: 'user' }, { price_amount: 0 }, { price_currency: 'CHF' }]) {
+    const t = dbMit([{ ...row, ...delta }])
+    await assert.rejects(accountPlanSchreiben(t.db, 'test-owner', 'bearbeiten', request, vorbereiteterPreisvertrag))
+    assert.equal(t.calls.filter(c => c.action === 'update').length, 0)
+  }
+  const fresh = { ...row, updated_at: '2026-12-05T12:00:01Z', user_stay_price: preis }
+  const t = dbMit([row, { id: day }, fresh])
+  const result = await accountPlanSchreiben(t.db, 'test-owner', 'bearbeiten', request, vorbereiteterPreisvertrag)
+  assert.deepEqual(result.userStayPrice, preis)
+  const writes = t.calls.filter(c => c.action === 'update')
+  assert.equal(writes.length, 1)
+  assert.deepEqual((writes[0]!.values as Record<string, unknown>).user_stay_price, preis)
+  assert.equal('price_amount' in (writes[0]!.values as object), false)
+  for (const key of ['user_id', 'trip_id', 'id', 'updated_at', 'kind', 'booking_status', 'price_amount', 'price_currency',
+    'provider', 'external_ref', 'booking_url', 'booking_source', 'booking_confirmed_at']) {
+    assert.ok(writes[0]!.predicates.some(([, feld]) => feld === key))
+  }
+  for (const delta of [{ user_stay_price: null }, { id: day }, { user_id: 'fremd' }, { trip_id: day }, { user_stay_price: { ...preis, amountMinor: 1 } }]) {
+    const lost = dbMit([row, { id: day }, { ...fresh, ...delta }])
+    await assert.rejects(accountPlanSchreiben(lost.db, 'test-owner', 'bearbeiten', request, vorbereiteterPreisvertrag), /bestätigt/)
+    assert.equal(lost.calls.filter(c => c.action === 'update').length, 1)
+  }
 })

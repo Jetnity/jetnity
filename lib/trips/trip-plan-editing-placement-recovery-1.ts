@@ -29,7 +29,7 @@ export type SichtbaresZielUrteil = 'erwartet' | 'original' | 'version' | 'fremd'
 function itemDomaene(item: TripItem): string {
   const rest: Partial<TripItem> = { ...item }
   delete rest.rowVersion
-  return JSON.stringify(rest)
+  return stabil(rest)
 }
 
 /**

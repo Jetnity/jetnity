@@ -1,3 +1,4 @@
+import { nutzerpreisSchema, PREIS_GESPERRT, type PlanpunktMitNutzerpreis, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 // lib/trips/abbildung.ts
 //
 // Zwischen den Zeilen der Datenbank und dem Modell der Anwendung.
@@ -23,7 +24,6 @@ import {
   TRIP_PACES,
   TRIP_STATUSES,
   type Reisegraph,
-  type Trip,
   type TripDay,
   type TripInterest,
   type TripItem,
@@ -105,7 +105,10 @@ export type TagZeile = {
   title: string | null
 }
 
+export class UnterkunftspreisUebernahmeFehler extends Error {}
+
 export type PunktZeile = {
+  user_stay_price?: unknown
   id: string
   updated_at?: string
   day_id: string | null
@@ -170,7 +173,7 @@ function ausBereich<T extends string>(
   return (erlaubt as readonly string[]).includes(wert) ? (wert as T) : vorgabe
 }
 
-export function planpunktAus(zeile: PunktZeile): TripItem {
+export function planpunktAus(zeile: PunktZeile): PlanpunktMitNutzerpreis {
   const bookingStatus = buchungsstatusLesen(zeile.booking_status ?? 'unconfirmed')
   const kind = ausBereich<TripItemKind>(zeile.kind, TRIP_ITEM_KINDS, 'note')
   const gebucht = kannBuchungMarkieren({ kind }) && bookingStatus === 'booked'
@@ -209,6 +212,7 @@ export function planpunktAus(zeile: PunktZeile): TripItem {
       startsAt: uhrzeit(zeile.starts_at),
       endsOn: zeile.ends_on,
       endsAt: uhrzeit(zeile.ends_at),
+      ...(zeile.user_stay_price == null ? {} : { userStayPrice: nutzerpreisSchema.parse(zeile.user_stay_price) }),
       priceAmount: zahl(zeile.price_amount),
       priceCurrency: zeile.price_currency,
       provider: zeile.provider,
@@ -355,7 +359,11 @@ export function reiseAus(
 /** A copy/import gets new account/Trip/child identities. Declarations bound to
  * the old graph are deliberately excluded; reselect and save on the new Trip.
  * Same-Trip serialization retains regulatoryContext through reiseSchema. */
-export function alsNutzlast(reise: Trip): ReiseNutzlast {
+export function alsNutzlast(reise: ReiseMitNutzerpreis): ReiseNutzlast {
+  if (reise.ohneTag.some(p => p.userStayPrice !== undefined) ||
+      reise.days.some(tag => tag.items.some(p => p.userStayPrice !== undefined))) {
+    throw new UnterkunftspreisUebernahmeFehler(PREIS_GESPERRT)
+  }
   const assignmentMode = dayStageAssignmentModeAbleiten({
     stageCount: reise.stages.length,
     positions: stagePositionenAusReise(reise),

@@ -32,7 +32,8 @@ function PostenZeile({
         <strong className="block text-meta font-semibold text-foreground [overflow-wrap:anywhere]">{posten.titel}</strong>
         <span className="mt-0.5 block text-meta text-muted-foreground">{ART_BEZEICHNUNG[posten.art]}</span>
       </span>
-      <LeistungsStatus stand={STAND[posten.stand]} />
+      {posten.quelle === 'nutzer' && <span className="text-meta text-foreground">Eigener Gesamtpreis für diesen Aufenthalt</span>}
+      {(posten.quelle !== 'nutzer' || posten.stand === 'gebucht') && <LeistungsStatus stand={STAND[posten.stand]} />}
       <span className="kosten-betrag min-w-[5.5rem] text-right text-meta font-semibold text-foreground">
         {posten.betrag !== undefined && posten.waehrung ? <Preis betrag={posten.betrag} waehrung={posten.waehrung} /> : 'ohne Preis'}
         <PreisstandHinweis />
@@ -124,7 +125,7 @@ export default function TripWorkspaceKosten({
 
   const leer = bild.summen.length === 0
   const hinweise = [
-    bild.ungueltig > 0 ? `${anzahlText(bild.ungueltig, 'Preis ist', 'Preise sind')} unvollständig gespeichert und ${bild.ungueltig === 1 ? 'zählt' : 'zählen'} nicht mit.` : null,
+    bild.ungueltig > 0 ? `${anzahlText(bild.ungueltig, 'Preis ist', 'Preise sind')} unvollständig oder widersprüchlich gespeichert und ${bild.ungueltig === 1 ? 'zählt' : 'zählen'} nicht mit.` : null,
     bild.mehrdeutig > 0 ? `${anzahlText(bild.mehrdeutig, 'Punkt ist', 'Punkte sind')} widersprüchlich gespeichert und ${bild.mehrdeutig === 1 ? 'zählt' : 'zählen'} nicht mit.` : null,
   ].filter((text): text is string => text !== null)
 
@@ -150,7 +151,8 @@ export default function TripWorkspaceKosten({
                 <dl className="kosten-summe-liste mt-3 grid gap-2">
                   {(['gebucht', 'ausgewaehlt'] as const).map((stand) => (
                     <div key={stand} className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                      <dt><LeistungsStatus stand={STAND[stand]} /></dt>
+                      <dt>{stand === 'ausgewaehlt' && bild.posten.some(p => p.waehrung === summe.waehrung && p.quelle === 'nutzer')
+                        ? 'Geplant, ohne Buchungsmarkierung' : <LeistungsStatus stand={STAND[stand]} />}</dt>
                       <dd className="text-meta font-semibold text-foreground">
                         <Preis betrag={stand === 'gebucht' ? summe.gebucht : summe.ausgewaehlt} waehrung={summe.waehrung} />
                       </dd>

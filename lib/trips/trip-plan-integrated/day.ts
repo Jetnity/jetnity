@@ -1,3 +1,4 @@
+import { preisLesen } from '../planpunkt-preis'
 import type { Trip, TripItem } from '@/types/trips'
 import type { ReadinessViewItem } from '@/lib/readiness/domain'
 import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
@@ -23,14 +24,15 @@ export function gespeicherteKosten(reise: Trip, dayId: string | null) {
   const sums = new Map<string, { currency: string; amount: number; itemIds: string[] }>()
   let missing = 0; let invalid = 0
   for (const item of items) {
-    if (item.priceAmount === null && item.priceCurrency === null) { missing++; continue }
-    if (typeof item.priceAmount !== 'number' || !Number.isFinite(item.priceAmount) || item.priceAmount < 0 ||
-      typeof item.priceCurrency !== 'string' || !/^[A-Z]{3}$/.test(item.priceCurrency)) { invalid++; continue }
-    const sum = sums.get(item.priceCurrency) ?? { currency: item.priceCurrency, amount: 0, itemIds: [] }
-    // Stored numeric(12,2); avoid binary floating-point accumulation artifacts.
-    const cents = Math.round(item.priceAmount * 100)
-    if (!Number.isSafeInteger(cents) || Math.abs(cents / 100 - item.priceAmount) > 1e-8 || !Number.isSafeInteger(Math.round(sum.amount * 100) + cents)) { invalid++; continue }
-    sum.amount = (Math.round(sum.amount * 100) + cents) / 100; sum.itemIds.push(item.id); sums.set(item.priceCurrency, sum)
+    const preis = preisLesen(item)
+    if (preis.art === 'ohne') { missing++; continue }
+    if (preis.art === 'ungueltig') { invalid++; continue }
+    const sum = sums.get(preis.waehrung) ?? { currency: preis.waehrung, amount: 0, itemIds: [] }
+    const gesamt = Math.round(sum.amount * 100) + preis.rappen
+    if (!Number.isSafeInteger(gesamt)) { invalid++; continue }
+    sum.amount = gesamt / 100
+    sum.itemIds.push(item.id)
+    sums.set(preis.waehrung, sum)
   }
   return { totals: [...sums.values()].sort((a,b) => cmp(a.currency,b.currency)), items, missing, invalid,
     ambiguous: inventory.ambiguous, complete: missing === 0 && invalid === 0 && inventory.ambiguous.length === 0 }

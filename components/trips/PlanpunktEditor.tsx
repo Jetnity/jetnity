@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import UnterkunftPreisFelder from './UnterkunftPreisFelder'
+import { preisEingabe, preisBearbeitbar, vorbereiteterPreisvertrag, type Preisvertrag, type PlanpunktMitNutzerpreis } from '@/lib/trips/unterkunft-nutzerpreis'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 import ReisedatenFelder from '@/components/trips/ReisedatenFelder'
 import { reisedatenLesen, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
@@ -24,6 +26,8 @@ function entwurfLesen(werte: {
   endsAt: string
   dayId: string
   reisedaten: ManuelleReisedaten
+  betrag: string
+  waehrung: string
 }) {
   return JSON.stringify(werte)
 }
@@ -35,6 +39,7 @@ export default function PlanpunktEditor({
   item,
   generation,
   initialKind = 'activity',
+  preisvertrag,
   onAnlegen,
   onBearbeiten,
   onFertig,
@@ -44,8 +49,9 @@ export default function PlanpunktEditor({
 }: {
   reise: Trip
   tagId: string
-  item?: TripItem
+  item?: PlanpunktMitNutzerpreis
   generation: number
+  preisvertrag?: Preisvertrag
   initialKind?: TripItemKind
   onAnlegen: (tagId: string, values: PlanpunktFormular) => Promise<string | null>
   onBearbeiten?: (original: TripItem, change: PlanAenderung) => Promise<string | null>
@@ -57,6 +63,11 @@ export default function PlanpunktEditor({
   const [original] = React.useState(item)
   const [clientRef] = React.useState(() => crypto.randomUUID())
   const [kind, setKind] = React.useState<TripItemKind>(item?.kind ?? initialKind)
+  const [betrag, setBetrag] = React.useState(() => item?.userStayPrice ? String(item.userStayPrice.amountMinor / 100) : '')
+  const [waehrung, setWaehrung] = React.useState(item?.userStayPrice?.currency ?? '')
+  const [preisfehler, setPreisfehler] = React.useState(false)
+  const preisAktiv = preisvertrag === vorbereiteterPreisvertrag && original && preisBearbeitbar(original)
+  const preis = preisEingabe(betrag, waehrung)
   const [title, setTitle] = React.useState(item?.title ?? '')
   const [note, setNote] = React.useState(item?.note ?? '')
   const [reisedaten, setReisedaten] = React.useState(() => reisedatenLesen(item))
@@ -96,7 +107,7 @@ export default function PlanpunktEditor({
     phaseRef.current = naechste
     setPhaseState(naechste)
   }
-  const entwurfJetzt = () => entwurfLesen({ title, note, startsOn, startsAt, endsOn, endsAt, dayId, reisedaten })
+  const entwurfJetzt = () => entwurfLesen({ title, note, startsOn, startsAt, endsOn, endsAt, dayId, reisedaten, betrag, waehrung })
   const entwurfGleich = () => entwurfBeiSubmit.current !== null && entwurfBeiSubmit.current === entwurfJetzt()
   const besitzt = (operationId: number) =>
     lebendig.current && operationAktuellRef.current(operationId) && generationRef.current === generation && operationRef.current === operationId
@@ -153,6 +164,7 @@ export default function PlanpunktEditor({
   const zeiten = kind === 'stay' ? ['Check-in', 'Check-out'] : kind === 'rental_car' ? ['Abholung', 'Rückgabe'] : kind === 'transfer' ? ['Abfahrt', 'Ankunft'] : ['Anfang', 'Ende']
   const values = {
     kind,
+    ...(preisAktiv && preis.ok && (original.userStayPrice || preis.preis) ? { userStayPrice: preis.preis } : {}),
     title,
     note: note || null,
     startsOn: inhaltErlaubt ? startsOn || null : null,
@@ -162,17 +174,22 @@ export default function PlanpunktEditor({
     ...(inhaltErlaubt && (kind === 'transfer' || kind === 'rental_car') ? { reisedaten } : {}),
   }
   let preview: ReturnType<typeof aenderungsAuswirkung> = null
-  if (original) {
+  if (original && (!preisAktiv || preis.ok)) {
     try {
       const change: PlanAenderung = inhaltErlaubt
         ? { art: 'inhalt', inhalt: manuellerInhaltSchema.parse(values), dayId: dayId || null }
         : { art: 'platzierung', dayId: dayId || null }
-      preview = aenderungsAuswirkung(planSnapshot(reise), planSnapshot(punktAendern(reise, original, change)))
+      preview = aenderungsAuswirkung(planSnapshot(reise), planSnapshot(punktAendern(reise, original, change, preisvertrag)))
     } catch { /* Invalid or stale draft has no authoritative preview. Save still reports the error. */ }
   }
   const speichern = async (event: React.FormEvent) => {
     event.preventDefault()
     if (schreibt.current) return
+    if (preisAktiv && !preis.ok) {
+      setPreisfehler(true)
+      formular.current?.querySelector<HTMLInputElement>(`[data-preisfeld="${preis.feld}"]`)?.focus()
+      return
+    }
     const parsed = (inhaltErlaubt ? manuellerInhaltSchema : planpunktFormularSchema).safeParse(values)
     if (!parsed.success) {
       setFehler(parsed.error.issues[0]?.message ?? 'Bitte prüfe deine Angaben.')
@@ -200,7 +217,7 @@ export default function PlanpunktEditor({
           : { art: 'platzierung', dayId: dayId || null }
         let erwartet: TripItem
         try {
-          const nachher = punktAendern(reiseRef.current, original, change)
+          const nachher = punktAendern(reiseRef.current, original, change, preisvertrag)
           const treffer = allePlanpunkte(nachher).filter((punkt) => punkt.id === original.id)
           if (treffer.length !== 1) throw new Error(KONFLIKT)
           erwartet = treffer[0]!
@@ -275,6 +292,9 @@ export default function PlanpunktEditor({
           min="1900-01-01" max="9999-12-31" minTage={0} disabled={laeuft} kontext="Dein Planpunkt" setzen={wert => setEndsOn(wert)} />
         <label className="grid min-w-0 gap-1 text-sm">{kind === 'activity' || kind === 'note' ? 'Endzeit, optional' : `${zeiten[1]}: Uhrzeit, optional`}<input disabled={laeuft} className={feld} type="time" value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
       </div>
+      {preisAktiv && <UnterkunftPreisFelder betrag={betrag} waehrung={waehrung}
+        aendern={(feld, wert) => feld === 'betrag' ? setBetrag(wert) : setWaehrung(wert)}
+        fehlerZeigen={preisfehler} disabled={laeuft} />}
       {kind === 'transfer' && <p className="text-sm">Zeitzonen sind noch nicht hinterlegt. Eine Reisedauer ist deshalb nicht bestimmt.</p>}
       {(kind === 'transfer' || kind === 'rental_car') && <ReisedatenFelder kind={kind} value={reisedaten} onChange={setReisedaten} disabled={laeuft} />}
     </> : <p className="text-sm leading-6 text-ink-900">Flugroute, Unterkunftszeitraum und Mobilitätsangaben bearbeitest du in der jeweiligen Detailansicht. Die Tageszuordnung ändert diese Angaben nicht.</p>}

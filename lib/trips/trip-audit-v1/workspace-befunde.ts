@@ -233,6 +233,7 @@ export function kostenPruefen(reise: Trip, kontext: AuditKontext, melden: Melden
   const summen = bild.summen.map(s => betragLesbar(s.gesamt, s.waehrung)).join(' · ')
   return { coverage: !bild.vollstaendig ? 'partial' : bild.posten.length ? 'complete' : 'unavailable',
     detail: (summen ? `Gespeicherte Beträge: ${summen}.` : 'Noch keine auswertbaren Beträge.') +
+      (bild.posten.some(p => p.quelle === 'nutzer') ? ' Eigene Unterkunftspreise gelten für den gesamten Aufenthalt.' : '') +
       (bild.budget && !bild.budget.vergleich ? ' Ein Vergleich mit dem Budget ist derzeit nicht möglich.' : '') +
       ' Preisstand unbekannt. Eigene Buchungsmarkierungen bestätigen keine Buchung beim Anbieter.', reasons: [] }
 }
