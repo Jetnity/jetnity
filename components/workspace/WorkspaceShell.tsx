@@ -98,11 +98,30 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     if (!sidebar) return
     // Trip links arrive through portals: native events follow their DOM parent,
     // while React's synthetic propagation follows the portal's component tree.
-    const enter = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' && window.matchMedia('(hover: hover) and (pointer: fine)').matches) setHovered(true)
+    const mouseHover = window.matchMedia('(hover: hover) and (pointer: fine)')
+    let lastMouse: { x: number; y: number } | undefined
+    let mouseParked = false
+    const hover = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || !mouseHover.matches) return
+      // Scrolling the rail under a stationary pointer can send a fresh pointerenter.
+      if (mouseParked && lastMouse?.x === event.screenX && lastMouse.y === event.screenY) return
+      mouseParked = false
+      lastMouse = { x: event.screenX, y: event.screenY }
+      setHovered(true)
     }
     const leave = () => setHovered(false)
-    const pointer = () => setKeyboardOpen(false)
+    // A click can move focus directly to the page. Observe Tab there as well.
+    const tab = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') {
+        mouseParked = true
+        setHovered(false)
+      }
+    }
+    const pointer = (event: PointerEvent) => {
+      mouseParked = false
+      hover(event)
+      setKeyboardOpen(false)
+    }
     const focus = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) setKeyboardOpen(true)
     }
@@ -112,6 +131,7 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
+        mouseParked = true
         setHovered(false)
         setKeyboardOpen(false)
         setTouchOpen(false)
@@ -125,14 +145,18 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }
-    sidebar.addEventListener('pointerenter', enter)
+    document.addEventListener('keydown', tab, true)
+    sidebar.addEventListener('pointerenter', hover)
+    sidebar.addEventListener('pointermove', hover)
     sidebar.addEventListener('pointerleave', leave)
     sidebar.addEventListener('pointerdown', pointer)
     sidebar.addEventListener('focusin', focus)
     sidebar.addEventListener('focusout', blur)
     sidebar.addEventListener('keydown', key)
     return () => {
-      sidebar.removeEventListener('pointerenter', enter)
+      document.removeEventListener('keydown', tab, true)
+      sidebar.removeEventListener('pointerenter', hover)
+      sidebar.removeEventListener('pointermove', hover)
       sidebar.removeEventListener('pointerleave', leave)
       sidebar.removeEventListener('pointerdown', pointer)
       sidebar.removeEventListener('focusin', focus)
