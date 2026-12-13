@@ -17,6 +17,23 @@ import { TRIP_ITEM_KINDS, type Trip, type TripItem, type TripItemKind } from '@/
 const feld = 'min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 bg-white px-3 py-2 text-base focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10'
 const knopf = 'min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere] min-h-11 rounded-full border border-line-300 px-4 py-2 text-sm font-semibold text-brand-800 focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
+function textfeldSichtbarHalten(event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  const element = event.currentTarget
+  // Safari can stop scrolling when the caret is visible but the field still extends below it.
+  requestAnimationFrame(() => {
+    if (document.activeElement !== element) return
+    const box = element.getBoundingClientRect()
+    const stil = getComputedStyle(element)
+    // Both text fields use focus:ring-4 in addition to the theme's outline.
+    const rand = Math.max(4, parseFloat(stil.outlineWidth) + parseFloat(stil.outlineOffset))
+    const sichtbereich = window.visualViewport
+    const hoehe = sichtbereich?.height ?? window.innerHeight
+    if (box.height + 2 * rand > hoehe) return
+    const unten = Math.ceil(box.bottom + rand - ((sichtbereich?.offsetTop ?? 0) + hoehe))
+    if (unten > 0) window.scrollBy({ top: unten, behavior: 'instant' })
+  })
+}
+
 function entwurfLesen(werte: {
   title: string
   note: string
@@ -279,8 +296,8 @@ export default function PlanpunktEditor({
       {TRIP_ITEM_KINDS.map(value => <option key={value} value={value}>{ART_BEZEICHNUNG[value]}</option>)}
     </select></label>}
     {(!original || inhaltErlaubt) && <>
-      <label className="grid min-w-0 gap-1 text-sm">{kind === 'activity' || kind === 'note' ? 'Ort oder Aktivität' : 'Bezeichnung'}<input disabled={laeuft} className={feld} value={title} maxLength={GRENZEN.titel} required onChange={e => setTitle(e.target.value)} /></label>
-      <label className="grid min-w-0 gap-1 text-sm">Notiz, optional<textarea disabled={laeuft} className={feld} value={note} maxLength={GRENZEN.notiz} rows={3} onChange={e => setNote(e.target.value)} /></label>
+      <label className="grid min-w-0 gap-1 text-sm">{kind === 'activity' || kind === 'note' ? 'Ort oder Aktivität' : 'Bezeichnung'}<input disabled={laeuft} className={feld} value={title} maxLength={GRENZEN.titel} required onFocus={textfeldSichtbarHalten} onChange={e => setTitle(e.target.value)} /></label>
+      <label className="grid min-w-0 gap-1 text-sm">Notiz, optional<textarea disabled={laeuft} className={feld} value={note} maxLength={GRENZEN.notiz} rows={3} onFocus={textfeldSichtbarHalten} onChange={e => setNote(e.target.value)} /></label>
     </>}
     {inhaltErlaubt ? <>
       <p className="text-xs leading-5 text-ink-900">Ortszeiten laut deinem Plan. Leere Felder bleiben unbekannt. Ein vorbelegtes Datum wird erst beim Speichern übernommen; die Tageszuordnung ersetzt kein Datum.</p>

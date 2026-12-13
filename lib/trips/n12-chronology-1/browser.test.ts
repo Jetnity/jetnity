@@ -155,6 +155,44 @@ describe('mounted chronological trip days', { timeout: 180_000 }, () => {
     })
   }
 
+  test('Editor text fields reveal their complete focus ring only when clipped', async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 680 } })
+    try {
+      await page.goto(`${origin}/?editor=1`)
+      await page.locator('[data-plan-punkt="ohne-tag"] button[aria-label$=" bearbeiten"]').click()
+      const form = page.locator('[data-planpunkt-editor]')
+      for (const field of [form.locator('input').first(), form.getByLabel('Notiz, optional')]) {
+        const measurements = await field.evaluate(async element => {
+          const input = element as HTMLInputElement | HTMLTextAreaElement
+          const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          await frame()
+          input.blur()
+          // Recreate the native scroll positions measured in Safari, using real layout.
+          const clipped = input.tagName === 'TEXTAREA' ? 42 : -1
+          window.scrollBy({ top: input.getBoundingClientRect().bottom - innerHeight - clipped, behavior: 'instant' })
+          const before = input.getBoundingClientRect().bottom - innerHeight
+          input.focus({ preventScroll: true })
+          await frame()
+          const after = input.getBoundingClientRect().bottom - innerHeight
+          const style = getComputedStyle(input)
+          const ring = Math.max(4, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset))
+          input.blur()
+          input.scrollIntoView({ block: 'center', behavior: 'instant' })
+          const alreadyVisible = scrollY
+          input.focus({ preventScroll: true })
+          await frame()
+          return { before, after, ring, alreadyVisible, final: scrollY, focused: document.activeElement === input }
+        })
+        assert.ok(measurements.before >= -2)
+        assert.ok(measurements.after + measurements.ring <= 0, `Focus ring clipped: field bottom minus viewport = ${measurements.after}`)
+        assert.equal(measurements.final, measurements.alreadyVisible)
+        assert.equal(measurements.focused, true)
+      }
+    } finally {
+      await page.close()
+    }
+  })
+
   async function oeffnen(breite: number, hoehe: number, schrift: string, quelle: 'gast' | 'konto') {
     const context = await browser.newContext({ viewport: { width: breite, height: hoehe } })
     const page = await context.newPage()
