@@ -99,15 +99,29 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     // Trip links arrive through portals: native events follow their DOM parent,
     // while React's synthetic propagation follows the portal's component tree.
     const mouseHover = window.matchMedia('(hover: hover) and (pointer: fine)')
+    let lastMouse: { x: number; y: number } | undefined
+    let mouseParked = false
     const hover = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' && mouseHover.matches) setHovered(true)
+      if (event.pointerType !== 'mouse' || !mouseHover.matches) return
+      // Scrolling the rail under a stationary pointer can send a fresh pointerenter.
+      if (mouseParked && lastMouse?.x === event.screenX && lastMouse.y === event.screenY) return
+      mouseParked = false
+      lastMouse = { x: event.screenX, y: event.screenY }
+      setHovered(true)
     }
     const leave = () => setHovered(false)
     // A click can move focus directly to the page. Observe Tab there as well.
     const tab = (event: KeyboardEvent) => {
-      if (event.key === 'Tab') setHovered(false)
+      if (event.key === 'Tab') {
+        mouseParked = true
+        setHovered(false)
+      }
     }
-    const pointer = () => setKeyboardOpen(false)
+    const pointer = (event: PointerEvent) => {
+      mouseParked = false
+      hover(event)
+      setKeyboardOpen(false)
+    }
     const focus = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) setKeyboardOpen(true)
     }
@@ -117,6 +131,7 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
+        mouseParked = true
         setHovered(false)
         setKeyboardOpen(false)
         setTouchOpen(false)

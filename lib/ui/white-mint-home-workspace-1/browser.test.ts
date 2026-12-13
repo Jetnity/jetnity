@@ -644,7 +644,15 @@ describe('rendered white/mint homepage and light workspace', () => {
     try {
       await page.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
       const rail = page.locator('.workspace-sidebar')
-      await rail.getByRole('button', { name: 'Übersicht', exact: true }).click()
+      const [parked] = await Promise.all([
+        rail.evaluate(el => new Promise<{ screenX: number; screenY: number }>(resolve => {
+          el.addEventListener('pointerdown', event => {
+            const { screenX, screenY } = event as PointerEvent
+            resolve({ screenX, screenY })
+          }, { once: true })
+        })),
+        rail.getByRole('button', { name: 'Übersicht', exact: true }).click(),
+      ])
       assert.ok(await rail.evaluate(el => el.matches(':hover')))
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 448)
       const close = page.getByRole('button', { name: 'Prüfung schliessen', exact: true })
@@ -658,6 +666,15 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.ok(sidebar && button)
       const clearance = button.x - (sidebar.x + sidebar.width)
       assert.ok(clearance >= 6, `Full audit button and 6px focus ring need clearance, got ${clearance}px`)
+
+      // Model the boundary event browsers can deliver after keyboard scrolling.
+      // The mouse is still at its measured screen position.
+      await rail.dispatchEvent('pointerenter', { pointerType: 'mouse', ...parked })
+      await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+      assert.equal(await page.locator('.workspace-shell').getAttribute('data-collapsed'), 'true')
+      assert.ok(await close.evaluate(el => el === document.activeElement))
+      await rail.hover({ position: { x: 16, y: 40 } })
+      await page.waitForFunction(() => document.querySelector('.workspace-shell')?.getAttribute('data-collapsed') === 'false')
     } finally {
       await schliessen(context)
     }
