@@ -99,7 +99,7 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     // Trip links arrive through portals: native events follow their DOM parent,
     // while React's synthetic propagation follows the portal's component tree.
     const mouseHover = window.matchMedia('(hover: hover) and (pointer: fine)')
-    const move = (event: PointerEvent) => {
+    const hover = (event: PointerEvent) => {
       if (event.pointerType === 'mouse' && mouseHover.matches) setHovered(true)
     }
     const leave = () => setHovered(false)
@@ -131,7 +131,8 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }
     document.addEventListener('keydown', tab, true)
-    sidebar.addEventListener('pointermove', move)
+    sidebar.addEventListener('pointerenter', hover)
+    sidebar.addEventListener('pointermove', hover)
     sidebar.addEventListener('pointerleave', leave)
     sidebar.addEventListener('pointerdown', pointer)
     sidebar.addEventListener('focusin', focus)
@@ -139,7 +140,8 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     sidebar.addEventListener('keydown', key)
     return () => {
       document.removeEventListener('keydown', tab, true)
-      sidebar.removeEventListener('pointermove', move)
+      sidebar.removeEventListener('pointerenter', hover)
+      sidebar.removeEventListener('pointermove', hover)
       sidebar.removeEventListener('pointerleave', leave)
       sidebar.removeEventListener('pointerdown', pointer)
       sidebar.removeEventListener('focusin', focus)

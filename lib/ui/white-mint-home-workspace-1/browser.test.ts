@@ -646,6 +646,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       const rail = page.locator('.workspace-sidebar')
       await rail.getByRole('button', { name: 'Übersicht', exact: true }).click()
       assert.ok(await rail.evaluate(el => el.matches(':hover')))
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 448)
       const close = page.getByRole('button', { name: 'Prüfung schliessen', exact: true })
       // Keep the mouse parked. Reach the real control in the normal tab order.
       for (let i = 0; i < 80 && !await close.evaluate(el => el === document.activeElement); i++) {
