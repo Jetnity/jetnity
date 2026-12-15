@@ -9,6 +9,7 @@ import { budgetBereitstellen } from './budget-datenbank'
 import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
 import {
   unsplashOrtsfoto,
+  unsplashSendungsfehler,
   unsplashVerwendungMelden,
   unsplashZuruecksetzen,
   unsplashZustand,
@@ -572,4 +573,95 @@ test('Aufbau: die Bestandsaufnahme zu vorhandenen Speichern stimmt mit dem Code 
   assert.match(adapter, /Absichtlich nur ein Port/)
   const modell = readFileSync(join(process.cwd(), 'supabase/migrations/20260818040000_modellnutzung.sql'), 'utf8')
   assert.match(modell, /funktion in \('reisevorschlag'\)/, 'auch die Modellkontingente sind auf einen anderen Zweck begrenzt')
+})
+
+// Echter HTTP-Adapter, ausschliesslich synthetische Fetch-Antworten. Der Speicher
+// unterscheidet Schreiben und Empfang der Antwort. Es gibt keinen Netzwerk-Fallback.
+function budgetHttp(t: TestContext, ausfall?: 'freigabe' | 'abschluss' | 'vor-schreiben') {
+  let offen: string | null = null
+  const freigaben: string[] = []
+  const abschluesse: string[] = []
+  const ablauf: string[] = []
+  const fremd = '00000000-0000-4000-8000-000000000099'
+  t.mock.method(globalThis, 'fetch', async (eingabe: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(eingabe instanceof Request ? eingabe.url : eingabe)
+    if (url.hostname === 'api.unsplash.com') {
+      if (url.pathname === '/search/photos') {
+        ablauf.push('suche')
+        return antwort([suchtreffer(freigaben.length)])
+      }
+      ablauf.push('meldung')
+      return new Response('{}')
+    }
+    if (url.pathname.endsWith('/unsplash_budget_freigeben')) {
+      ablauf.push('freigabe')
+      if (offen) return Response.json({ ok: false, retryAfterSec: 60 })
+      offen = `00000000-0000-4000-8000-${String(freigaben.length + 1).padStart(12, '0')}`
+      freigaben.push(offen)
+      if (ausfall === 'freigabe') throw new Error('Antwort nach Speicherung verloren')
+      return Response.json({ ok: true, kennung: offen })
+    }
+    if (url.pathname.endsWith('/unsplash_budget_sendung_schliessen')) {
+      ablauf.push('abschluss')
+      const { sendungs_kennung: kennung } = JSON.parse(String(init?.body))
+      abschluesse.push(kennung)
+      if (ausfall === 'vor-schreiben' && abschluesse.length === 1) return new Response('Fehler', { status: 503 })
+      if (kennung !== offen) return Response.json({ ok: false })
+      offen = null
+      if (ausfall === 'abschluss') {
+        offen = fremd // ein zweiter Prozess bekommt zwischen Schreiben und erneutem Abschluss eine neue Freigabe
+        throw new Error('Bestätigung nach Abschluss verloren')
+      }
+      return Response.json({ ok: true })
+    }
+    ablauf.push('unerwartet')
+    throw new Error('unerwarteter Testaufruf')
+  })
+  return { freigaben, abschluesse, ablauf, offen: () => offen, fremd }
+}
+
+test('HTTP: gespeicherte Freigabe ohne Antwort bleibt unklar, kein Anbieteraufruf oder erfundener Abschluss', async (t) => {
+  const stand = budgetHttp(t, 'freigabe')
+  const anfrage = optionen({ umgebung: entwicklungUmfeld() })
+  assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', anfrage), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.deepEqual(stand.ablauf, ['freigabe'])
+  assert.deepEqual(unsplashSendungsfehler(), { vorgang: 'suche', phase: 'freigabe', kennungBekannt: false, angenommen: false })
+  assert.equal((await unsplashOrtsfoto(ort(2), 'CH', anfrage)).art, 'nicht-verfuegbar')
+  assert.equal(stand.freigaben.length, 1)
+  assert.equal(stand.offen(), stand.freigaben[0])
+  assert.deepEqual(stand.ablauf, ['freigabe', 'freigabe'])
+})
+
+test('HTTP: gespeicherter Abschluss ohne Antwort, späteres Nein bleibt unklar und schützt die fremde Sendung', async (t) => {
+  const stand = budgetHttp(t, 'abschluss')
+  const anfrage = optionen({ umgebung: entwicklungUmfeld() })
+  assert.equal((await unsplashOrtsfoto(ort(1), 'CH', anfrage)).art, 'foto')
+  assert.deepEqual(stand.ablauf, ['freigabe', 'suche', 'abschluss', 'abschluss'])
+  assert.deepEqual(stand.abschluesse, [stand.freigaben[0], stand.freigaben[0]])
+  assert.deepEqual(unsplashSendungsfehler(), { vorgang: 'suche', phase: 'abschluss', kennungBekannt: true, angenommen: false })
+  assert.deepEqual(await unsplashOrtsfoto(ort(2), 'CH', anfrage), { art: 'nicht-verfuegbar', grund: 'limit' })
+  assert.equal(stand.offen(), stand.fremd)
+  assert.equal(stand.freigaben.length, 1)
+})
+
+test('HTTP: synthetische Production-Tore, Suche, begrenzter Abschluss, Meldung und Folgeabruf', async (t) => {
+  const stand = budgetHttp(t, 'vor-schreiben')
+  const umgebung = produktionUmfeld()
+  const aus = { ...umgebung, UNSPLASH_PRODUCTION_ENABLED: 'false' }
+  assert.deepEqual(await unsplashOrtsfoto(ort(1), 'CH', optionen({ umgebung: aus })), { art: 'nicht-verfuegbar', grund: 'aus' })
+  assert.deepEqual(stand.ablauf, [])
+  const foto = await unsplashOrtsfoto(ort(1), 'CH', optionen({ umgebung }))
+  assert.ok(foto.art === 'foto' && foto.foto.meldung)
+  assert.equal(await unsplashVerwendungMelden(foto.foto.meldung, { umgebung }), 'gemeldet')
+  assert.equal(await unsplashVerwendungMelden(foto.foto.meldung, { umgebung }), 'bereits')
+  assert.equal((await unsplashOrtsfoto(ort(2), 'CH', optionen({ umgebung }))).art, 'foto')
+  assert.equal(await unsplashVerwendungMelden(foto.foto.meldung, { umgebung: aus }), 'aus')
+  assert.deepEqual(stand.ablauf, [
+    'freigabe', 'suche', 'abschluss', 'abschluss',
+    'freigabe', 'meldung', 'abschluss',
+    'freigabe', 'suche', 'abschluss',
+  ])
+  assert.deepEqual(stand.abschluesse, [stand.freigaben[0], ...stand.freigaben])
+  assert.equal(stand.offen(), null)
+  assert.equal(unsplashSendungsfehler(), null)
 })
