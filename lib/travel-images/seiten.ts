@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { connection } from 'next/server'
+import { after, connection } from 'next/server'
 
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import { ortFuerFotoLesen } from '@/lib/travel-images/ort-lesen'
@@ -45,6 +45,8 @@ export type SeitenOptionen = {
   frist?: number
   /** Markiert die Seite als dynamisch; ausserhalb einer Anfrage (Tests) ersetzbar. */
   dynamisch?: () => Promise<unknown>
+  /** Bindet die laufende Arbeit an die Anfrage. Tests verwenden eine kontrollierte Laufzeit. */
+  absichern?: (arbeit: Promise<unknown>) => void
   lesen?: OrtsfotoOptionen['lesen']
   umgebung?: UnsplashUmgebung
 }
@@ -57,6 +59,16 @@ export async function seitenfotos(anfragen: readonly SeitenAnfrage[], optionen: 
   if (unsplashLaufzeit(optionen.umgebung)) await (optionen.dynamisch ?? connection)()
   if (!unsplashVorgesehen(optionen.umgebung)) return gefunden
 
+  // Vor der ersten Freigabe registrieren. Die Anzeigefrist beendet nur das Warten
+  // der Seite. Next wartet über waitUntil auf dieselbe Arbeit samt Budgetabschluss.
+  // Das ist keine Wiederaufnahme nach einem Prozessende.
+  const arbeit = Promise.withResolvers<unknown>()
+  const absichern = optionen.absichern ?? after
+  try {
+    absichern(arbeit.promise)
+  } catch {
+    return gefunden
+  }
   const laeufe = anfragen.flatMap((anfrage) => {
     const land = Object.hasOwn(SEITENORTE, anfrage.place) ? SEITENORTE[anfrage.place] : undefined
     if (!land) return []
@@ -69,8 +81,9 @@ export async function seitenfotos(anfragen: readonly SeitenAnfrage[], optionen: 
     ]
   })
 
+  arbeit.resolve(Promise.all(laeufe))
   let uhr: ReturnType<typeof setTimeout> | undefined
-  await Promise.race([Promise.all(laeufe), new Promise<void>((fertig) => { uhr = setTimeout(fertig, optionen.frist ?? FRIST_MS) })])
+  await Promise.race([arbeit.promise, new Promise<void>((fertig) => { uhr = setTimeout(fertig, optionen.frist ?? FRIST_MS) })])
   clearTimeout(uhr)
   return new Map(gefunden)
 }

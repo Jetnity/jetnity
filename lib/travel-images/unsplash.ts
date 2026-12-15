@@ -14,7 +14,7 @@ import {
   budgetFreigeben,
   budgetQuelle,
   budgetSendungSchliessen,
-  budgetSperreHalten,
+  type SendungsKennung,
 } from '@/lib/travel-images/budget'
 import { budgetBereitstellen } from '@/lib/travel-images/budget-datenbank'
 import { MELDEKENNUNG_FORM, UNSPLASH_LIZENZ_URL, type UnsplashFoto } from '@/lib/travel-images/foto'
@@ -308,7 +308,15 @@ export function ortsbezug(ort: Ort): { bezug: Ortsbezug; suche: string; anzeige:
 
 type Meldestand = { gemeldet: boolean; versuche: number; naechster: number }
 
+type Vorgang = 'suche' | 'meldung'
+type Sendungsfehler =
+  | { vorgang: Vorgang; phase: 'freigabe' }
+  | { vorgang: Vorgang; phase: 'anbieter' | 'antwort' | 'limitsperre'; kennung: string }
+  | { vorgang: Vorgang; phase: 'abschluss'; kennung: string; angenommen: boolean }
+
 type Zustand = {
+  // Nur der letzte unklare Vorgang dieser Instanz. Keine Zugangsdaten, URLs oder Anbieterfehler.
+  letzterFehler?: Sendungsfehler
   pausiertBis: number
   speicher: Map<string, { bis: number; wert: Promise<OrtsfotoErgebnis> }>
   /** Je Foto-Kennung: ob die Verwendung gemeldet ist und wie oft es versucht wurde (höchstens dreimal, mit Pause dazwischen). */
@@ -342,6 +350,7 @@ function zustandHolen(): Zustand {
 /** Nur für Tests: leert Zwischenspeicher, Pause und Zähler dieser Instanz (den gemeinsamen Speicher nie). */
 export function unsplashZuruecksetzen(): void {
   const z = zustandHolen()
+  delete z.letzterFehler
   z.speicher.clear()
   z.meldestand.clear()
   z.laufendeMeldungen.clear()
@@ -370,28 +379,35 @@ async function antwortVollstaendig(antwort: Response): Promise<Uint8Array> {
   return Buffer.concat(teile)
 }
 
-async function antwortLesen(antwort: Response): Promise<unknown> {
-  return JSON.parse(Buffer.from(await antwortVollstaendig(antwort)).toString('utf8'))
+/** Bereinigter Befund für isolierte Tests. Die Sendungskennung bleibt immer serverintern. */
+export function unsplashSendungsfehler() {
+  const fehler = zustandHolen().letzterFehler
+  if (!fehler) return null
+  return {
+    vorgang: fehler.vorgang,
+    phase: fehler.phase,
+    kennungBekannt: 'kennung' in fehler,
+    angenommen: fehler.phase === 'abschluss' && fehler.angenommen,
+  }
 }
 
 type Zugang = { schluessel: string; umgebung: UnsplashUmgebung }
 
 type ApiErgebnis =
-  | { art: 'antwort'; antwort: Response; kennung: string; limit: boolean }
+  | { art: 'antwort'; antwort: Response; kennung: SendungsKennung; limit: boolean }
   /** Pause des Anbieters oder kein Budget: es ging kein Aufruf hinaus. */
   | { art: 'gesperrt' }
-  | { art: 'netz' }
+  | { art: 'netz'; kennung: SendungsKennung }
 
-async function pausieren(z: Zustand, kennung: string): Promise<void> {
+async function pausieren(z: Zustand, kennung: SendungsKennung, vorgang: Vorgang): Promise<void> {
   // Zuerst diese Instanz schliessen, dann die gemeinsame Sperre abwarten.
   // Eine kürzere Meldung hebt eine längere Pause nicht auf.
   // Die offene Sendung verschwindet nur zusammen mit der erfolgreich geschriebenen
   // Limitsperre und nur, wenn die Kennung dieselbe Freigabe ist. Kommt sie nicht an,
-  // bleibt die Sendung für jeden Prozess zu, und `budgetSperreHalten` hält zusätzlich
-  // diese Prozesskopie an. Es gibt keinen Ersatz.
+  // bleibt die Sendung für jeden Prozess zu und der Budgetport hält lokal die Sperre.
   z.pausiertBis = Math.max(z.pausiertBis, Date.now() + PAUSE_MS)
   const gespeichert = await budgetAnbieterLimit(PAUSE_MS / 1000, kennung)
-  if (!gespeichert) budgetSperreHalten()
+  if (!gespeichert) z.letzterFehler = { vorgang, phase: 'limitsperre', kennung: kennung.wert }
 }
 
 /**
@@ -399,9 +415,8 @@ async function pausieren(z: Zustand, kennung: string): Promise<void> {
  * Schlüssel nutzen: Bleiben ihm weniger Aufrufe, als dem Sicherheitsabstand zu seinem Limit entspricht, pausiert diese
  * Instanz, auch wenn der gemeinsame Zähler noch Platz sähe.
  */
-async function anbieterStandAuswerten(z: Zustand, antwort: Response, kennung: string): Promise<boolean> {
+function anbieterMeldetLimit(antwort: Response): boolean {
   if (antwort.status === 401 || antwort.status === 403 || antwort.status === 429) {
-    await pausieren(z, kennung)
     return true
   }
   const rest = antwort.headers.get('x-ratelimit-remaining')
@@ -411,11 +426,7 @@ async function anbieterStandAuswerten(z: Zustand, antwort: Response, kennung: st
   const grenze = Number(antwort.headers.get('x-ratelimit-limit'))
   const limit = Number.isFinite(grenze) && grenze > 0 ? grenze : UNSPLASH_LIMIT_JE_STUNDE
   const reserve = Math.max(1, limit - UNSPLASH_GESAMTBUDGET_JE_STUNDE)
-  if (uebrig <= reserve) {
-    await pausieren(z, kennung)
-    return true
-  }
-  return false
+  return uebrig <= reserve
 }
 
 /**
@@ -426,11 +437,15 @@ async function anbieterStandAuswerten(z: Zustand, antwort: Response, kennung: st
  * derselben Kennung mit, und nur wenn das Schreiben gelingt. Eine verlorene Antwort lässt sie stehen.
  * Eine schon abgesendete Anfrage kann nicht zurückgeholt werden.
  */
-async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: number): Promise<ApiErgebnis> {
+async function apiAnfrage(vorgang: Vorgang, adresse: URL | string, zugang: Zugang, zeitlimitMs: number): Promise<ApiErgebnis> {
   const z = zustandHolen()
   if (z.pausiertBis > Date.now()) return { art: 'gesperrt' }
   const urteil = await budgetFreigeben(zugang.umgebung)
-  if (!urteil.ok) return { art: 'gesperrt' }
+  if (!urteil.ok) {
+    if (urteil.grund === 'unklar') z.letzterFehler = { vorgang, phase: 'freigabe' }
+    return { art: 'gesperrt' }
+  }
+  const { kennung } = urteil
   try {
     const antwort = await fetch(adresse, {
       headers: { Authorization: `Client-ID ${zugang.schluessel}`, 'Accept-Version': 'v1', Accept: 'application/json' },
@@ -438,10 +453,12 @@ async function apiAnfrage(adresse: URL | string, zugang: Zugang, zeitlimitMs: nu
       redirect: 'error',
       signal: AbortSignal.timeout(zeitlimitMs),
     })
-    const limit = await anbieterStandAuswerten(z, antwort, urteil.kennung)
-    return { art: 'antwort', antwort, kennung: urteil.kennung, limit }
+    const limit = anbieterMeldetLimit(antwort)
+    if (limit) await pausieren(z, kennung, vorgang)
+    return { art: 'antwort', antwort, kennung, limit }
   } catch {
-    return { art: 'netz' }
+    z.letzterFehler = { vorgang, phase: 'anbieter', kennung: kennung.wert }
+    return { art: 'netz', kennung }
   }
 }
 
@@ -458,7 +475,7 @@ async function suchen(
   adresse.searchParams.set('content_filter', 'high')
   adresse.searchParams.set('order_by', 'relevant')
 
-  const ergebnis = await apiAnfrage(adresse, zugang, ZEITLIMIT_MS)
+  const ergebnis = await apiAnfrage('suche', adresse, zugang, ZEITLIMIT_MS)
   if (ergebnis.art === 'gesperrt') return { art: 'nicht-verfuegbar', grund: 'limit' }
   if (ergebnis.art === 'netz') return { art: 'nicht-verfuegbar', grund: 'fehler' }
   const { antwort, kennung, limit } = ergebnis
@@ -472,6 +489,7 @@ async function suchen(
   try {
     roh = await antwortVollstaendig(antwort)
   } catch {
+    if (!limit) zustandHolen().letzterFehler = { vorgang: 'suche', phase: 'antwort', kennung: kennung.wert }
     return { art: 'nicht-verfuegbar', grund: 'fehler' }
   }
   let ausgewertet: OrtsfotoErgebnis
@@ -492,7 +510,10 @@ async function suchen(
   } catch {
     ausgewertet = { art: 'nicht-verfuegbar', grund: 'fehler' }
   }
-  if (!limit) await budgetSendungSchliessen(kennung)
+  if (!limit && !await budgetSendungSchliessen(kennung)) {
+    // Ein bereits geprüftes Foto bleibt nutzbar. Die nächste Freigabe entscheidet allein der Speicher.
+    zustandHolen().letzterFehler = { vorgang: 'suche', phase: 'abschluss', kennung: kennung.wert, angenommen: false }
+  }
   return ausgewertet
 }
 
@@ -593,28 +614,34 @@ async function verwendungSenden(z: Zustand, id: string, adresse: string, zugang:
   if (z.meldestand.size >= MAX_EINTRAEGE && !z.meldestand.has(id)) z.meldestand.delete(z.meldestand.keys().next().value!)
   z.meldestand.set(id, stand)
 
-  const ergebnis = await apiAnfrage(adresse, zugang, MELDUNG_ZEITLIMIT_MS)
+  const ergebnis = await apiAnfrage('meldung', adresse, zugang, MELDUNG_ZEITLIMIT_MS)
   if (ergebnis.art === 'gesperrt') return 'zurueckgestellt'
   stand.versuche += 1
   stand.naechster = Date.now() + MELDEPAUSE_MS
   if (ergebnis.art === 'netz') return 'zurueckgestellt'
-  if (ergebnis.limit) return 'zurueckgestellt'
+  const { antwort, kennung, limit } = ergebnis
+  if (limit && !antwort.ok) return 'zurueckgestellt'
   try {
-    await antwortVollstaendig(ergebnis.antwort)
+    await antwortVollstaendig(antwort)
   } catch {
+    if (!limit) z.letzterFehler = { vorgang: 'meldung', phase: 'antwort', kennung: kennung.wert }
     return 'zurueckgestellt'
   }
-  await budgetSendungSchliessen(ergebnis.kennung)
-  if (!ergebnis.antwort.ok) return 'zurueckgestellt'
-  stand.gemeldet = true
-  return 'gemeldet'
+  // Die Annahme durch Unsplash ist unabhängig vom Abschluss. Ein verlorener
+  // Abschlussbeleg darf keine zweite Meldung desselben Fotos auslösen.
+  stand.gemeldet = antwort.ok
+  if (!limit && !await budgetSendungSchliessen(kennung)) {
+    z.letzterFehler = { vorgang: 'meldung', phase: 'abschluss', kennung: kennung.wert, angenommen: stand.gemeldet }
+  }
+  return stand.gemeldet ? 'gemeldet' : 'zurueckgestellt'
 }
 
 /**
  * Meldet an Unsplash, dass ein Foto tatsächlich dargestellt wird («Download»). Die Meldekennung kommt vom Browser, wird
  * aber vollständig geprüft; eine gefälschte oder abgelaufene löst nichts aus. Dasselbe Foto wird je Instanz höchstens
  * einmal gemeldet, gleichzeitige Meldungen teilen sich einen Aufruf, und jeder Aufruf kostet eine Reservierung beim
- * gemeinsamen Stundenbudget. Der Aufruf wartet auf die Antwort des Anbieters (höchstens vier Sekunden).
+ * gemeinsamen Stundenbudget. Nach dem Anbieteraufruf (höchstens vier Sekunden)
+ * wartet die Meldung auch auf die begrenzten Abschlussversuche.
  */
 export async function unsplashVerwendungMelden(
   meldekennung: unknown,
@@ -628,9 +655,9 @@ export async function unsplashVerwendungMelden(
   if (!gelesen) return 'ungueltig'
 
   const z = zustandHolen()
-  if (z.meldestand.get(gelesen.id)?.gemeldet) return 'bereits'
   const laufend = z.laufendeMeldungen.get(gelesen.id)
   if (laufend) return laufend
+  if (z.meldestand.get(gelesen.id)?.gemeldet) return 'bereits'
 
   const arbeit = (async (): Promise<VerwendungsErgebnis> => {
     try {
