@@ -309,9 +309,11 @@ export function ortsbezug(ort: Ort): { bezug: Ortsbezug; suche: string; anzeige:
 type Meldestand = { gemeldet: boolean; versuche: number; naechster: number }
 
 type Vorgang = 'suche' | 'meldung'
+type Limitsperrfehler = { vorgang: Vorgang; phase: 'limitsperre'; kennung: string; angenommen: boolean }
 type Sendungsfehler =
   | { vorgang: Vorgang; phase: 'freigabe' }
-  | { vorgang: Vorgang; phase: 'anbieter' | 'antwort' | 'limitsperre'; kennung: string }
+  | { vorgang: Vorgang; phase: 'anbieter' | 'antwort'; kennung: string }
+  | Limitsperrfehler
   | { vorgang: Vorgang; phase: 'abschluss'; kennung: string; angenommen: boolean }
 
 type Zustand = {
@@ -387,19 +389,19 @@ export function unsplashSendungsfehler() {
     vorgang: fehler.vorgang,
     phase: fehler.phase,
     kennungBekannt: 'kennung' in fehler,
-    angenommen: fehler.phase === 'abschluss' && fehler.angenommen,
+    angenommen: 'angenommen' in fehler && fehler.angenommen,
   }
 }
 
 type Zugang = { schluessel: string; umgebung: UnsplashUmgebung }
 
 type ApiErgebnis =
-  | { art: 'antwort'; antwort: Response; kennung: SendungsKennung; limit: boolean }
+  | { art: 'antwort'; antwort: Response; kennung: SendungsKennung; limit: boolean; sperrfehler: Limitsperrfehler | undefined }
   /** Pause des Anbieters oder kein Budget: es ging kein Aufruf hinaus. */
   | { art: 'gesperrt' }
   | { art: 'netz'; kennung: SendungsKennung }
 
-async function pausieren(z: Zustand, kennung: SendungsKennung, vorgang: Vorgang): Promise<void> {
+async function pausieren(z: Zustand, kennung: SendungsKennung, vorgang: Vorgang): Promise<Limitsperrfehler | undefined> {
   // Zuerst diese Instanz schliessen, dann die gemeinsame Sperre abwarten.
   // Eine kürzere Meldung hebt eine längere Pause nicht auf.
   // Die offene Sendung verschwindet nur zusammen mit der erfolgreich geschriebenen
@@ -407,7 +409,10 @@ async function pausieren(z: Zustand, kennung: SendungsKennung, vorgang: Vorgang)
   // bleibt die Sendung für jeden Prozess zu und der Budgetport hält lokal die Sperre.
   z.pausiertBis = Math.max(z.pausiertBis, Date.now() + PAUSE_MS)
   const gespeichert = await budgetAnbieterLimit(PAUSE_MS / 1000, kennung)
-  if (!gespeichert) z.letzterFehler = { vorgang, phase: 'limitsperre', kennung: kennung.wert }
+  if (gespeichert) return undefined
+  const fehler: Limitsperrfehler = { vorgang, phase: 'limitsperre', kennung: kennung.wert, angenommen: false }
+  z.letzterFehler = fehler
+  return fehler
 }
 
 /**
@@ -454,8 +459,8 @@ async function apiAnfrage(vorgang: Vorgang, adresse: URL | string, zugang: Zugan
       signal: AbortSignal.timeout(zeitlimitMs),
     })
     const limit = anbieterMeldetLimit(antwort)
-    if (limit) await pausieren(z, kennung, vorgang)
-    return { art: 'antwort', antwort, kennung, limit }
+    const sperrfehler = limit ? await pausieren(z, kennung, vorgang) : undefined
+    return { art: 'antwort', antwort, kennung, limit, sperrfehler }
   } catch {
     z.letzterFehler = { vorgang, phase: 'anbieter', kennung: kennung.wert }
     return { art: 'netz', kennung }
@@ -630,6 +635,8 @@ async function verwendungSenden(z: Zustand, id: string, adresse: string, zugang:
   // Die Annahme durch Unsplash ist unabhängig vom Abschluss. Ein verlorener
   // Abschlussbeleg darf keine zweite Meldung desselben Fotos auslösen.
   stand.gemeldet = antwort.ok
+  // Nur den Fehler dieser Sendung ergänzen. Während des Lesens kann bereits ein anderer Fehler aktuell sein.
+  if (ergebnis.sperrfehler && stand.gemeldet) ergebnis.sperrfehler.angenommen = true
   if (!limit && !await budgetSendungSchliessen(kennung)) {
     z.letzterFehler = { vorgang: 'meldung', phase: 'abschluss', kennung: kennung.wert, angenommen: stand.gemeldet }
   }

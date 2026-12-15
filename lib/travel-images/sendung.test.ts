@@ -7,8 +7,8 @@ import { Ortsbild } from '@/components/inspiration/Ortsbild'
 
 import { budgetAnschliessen } from './budget'
 import { gemeinsamesBudgetDoppelgaenger } from './budget-doppelgaenger'
-import { unsplashOrtsfoto, unsplashSendungsfehler, unsplashVerwendungMelden, unsplashZuruecksetzen, type OrtsfotoErgebnis, type OrtsfotoOptionen } from './unsplash'
-import { SCHLUESSEL, antwort, netzMocken, treffer, zermattOrt } from './unsplash-testhilfen'
+import { unsplashFotoAus, unsplashOrtsfoto, unsplashSendungsfehler, unsplashVerwendungMelden, unsplashZuruecksetzen, type OrtsfotoErgebnis, type OrtsfotoOptionen } from './unsplash'
+import { SCHLUESSEL, anzeige, antwort, bezug, netzMocken, treffer, zermattOrt } from './unsplash-testhilfen'
 
 const umgebung = { VERCEL_ENV: 'preview', UNSPLASH_ACCESS_KEY: SCHLUESSEL }
 const optionen: OrtsfotoOptionen = { umgebung, lesen: async () => ({ art: 'ort', ort: zermattOrt }) }
@@ -252,4 +252,96 @@ test('Annahme mit Limit-Header: nur die Limitsperre schliesst, keine zweite Meld
   assert.deepEqual(port.anbieterLimits(), [900])
   assert.equal(normal.mock.callCount(), 0)
   assert.equal(aufrufe.length, 2)
+})
+
+function meldungOhneSuche(id: string) {
+  const links = { download_location: `https://api.unsplash.com/photos/${id}/download` }
+  const foto = unsplashFotoAus(treffer({ id, links }), bezug, anzeige, SCHLUESSEL)
+  assert.ok(foto?.meldung)
+  return foto.meldung
+}
+
+const niedrigerRest = { 'x-ratelimit-remaining': '1' }
+const sperrfehler = { vorgang: 'meldung', phase: 'limitsperre', kennungBekannt: true, angenommen: false }
+
+for (const fall of ['vollständig', 'abgebrochen', 'abgelehnt'] as const) {
+  test(`Fehlgeschlagene Limitsperre: Anbieterantwort ${fall}, keine zweite Sendung`, async (t) => {
+    const meldung = meldungOhneSuche('FotoLimit')
+    const port = gemeinsamesBudgetDoppelgaenger()
+    const normal = t.mock.fn(port.sendungSchliessen)
+    const freigeben = t.mock.fn(port.freigeben)
+    const versuche: string[] = []
+    budgetAnschliessen({
+      freigeben, sendungSchliessen: normal,
+      async anbieterLimit(_, kennung) {
+        versuche.push(kennung)
+        throw new Error('Sperre nicht geschrieben')
+      },
+    })
+    let vorEnde: ReturnType<typeof unsplashSendungsfehler> = null
+    const aufrufe = netzMocken(t, () => new Response(new ReadableStream({
+      start(controller) { controller.enqueue(new TextEncoder().encode('{}')) },
+      pull(controller) {
+        vorEnde = unsplashSendungsfehler()
+        if (fall === 'abgebrochen') controller.error(new Error('Körper abgebrochen'))
+        else controller.close()
+      },
+    }, { highWaterMark: 0 }), { status: fall === 'abgelehnt' ? 429 : 200, headers: niedrigerRest }))
+
+    const angenommen = fall === 'vollständig'
+    assert.equal(await unsplashVerwendungMelden(meldung, { umgebung }), angenommen ? 'gemeldet' : 'zurueckgestellt')
+    if (fall !== 'abgelehnt') assert.deepEqual(vorEnde, sperrfehler)
+    assert.deepEqual(unsplashSendungsfehler(), { ...sperrfehler, angenommen })
+    assert.equal(await unsplashVerwendungMelden(meldung, { umgebung }), angenommen ? 'bereits' : 'zurueckgestellt')
+    assert.equal(aufrufe.length, 1)
+    assert.equal(freigeben.mock.callCount(), 1)
+    const urteil = await freigeben.mock.calls[0]!.result
+    assert.ok(urteil?.ok)
+    assert.deepEqual(versuche, [urteil.kennung, urteil.kennung, urteil.kennung])
+    assert.equal(normal.mock.callCount(), 0)
+    assert.equal((await port.freigeben()).ok, false)
+    assert.equal(port.reserviert(), 1)
+    assert.deepEqual(unsplashSendungsfehler(), { ...sperrfehler, angenommen })
+  })
+}
+
+test('Limitsperre: spätes Körperende überschreibt keine fremde Diagnose bei gleicher UUID an anderem Port', async (t) => {
+  const ersteGestartet = Promise.withResolvers<void>()
+  const ersteLiest = Promise.withResolvers<void>()
+  const ende = Promise.withResolvers<void>()
+  const zweiteGestartet = Promise.withResolvers<void>()
+  const kennungen = new Set<string>()
+  const port = () => ({
+    ...gemeinsamesBudgetDoppelgaenger(),
+    async anbieterLimit(_: number, kennung: string) {
+      kennungen.add(kennung)
+      throw new Error('Sperre nicht geschrieben')
+    },
+  })
+  netzMocken(t, async n => {
+    if (n === 2) {
+      zweiteGestartet.resolve()
+      await ersteLiest.promise
+      return new Response('{}', { status: 429 })
+    }
+    ersteGestartet.resolve()
+    await zweiteGestartet.promise
+    return new Response(new ReadableStream({
+      async pull(controller) {
+        ersteLiest.resolve()
+        await ende.promise
+        controller.close()
+      },
+    }, { highWaterMark: 0 }), { headers: niedrigerRest })
+  })
+  budgetAnschliessen(port())
+  const erste = unsplashVerwendungMelden(meldungOhneSuche('FotoEins'), { umgebung })
+  await ersteGestartet.promise
+  budgetAnschliessen(port())
+  assert.equal(await unsplashVerwendungMelden(meldungOhneSuche('FotoZwei'), { umgebung }), 'zurueckgestellt')
+  assert.equal(kennungen.size, 1)
+  assert.deepEqual(unsplashSendungsfehler(), sperrfehler)
+  ende.resolve()
+  assert.equal(await erste, 'gemeldet')
+  assert.deepEqual(unsplashSendungsfehler(), sperrfehler)
 })
