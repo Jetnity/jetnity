@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url'
 const wurzel = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const lese = (relativ: string) => readFileSync(join(wurzel, relativ), 'utf8')
 
-describe('Next.js security patch chain (historic 16.4.1, current 16.4.6)', () => {
-  test('current exact pins are 16.4.6 without moving React', () => {
+describe('Next.js security patch chain (historic 16.4.1, current 16.5.2)', () => {
+  test('current exact pins are 16.5.2 without moving React', () => {
     const pkg = JSON.parse(lese('package.json')) as {
       dependencies: Record<string, string>
       devDependencies: Record<string, string>
     }
-    assert.equal(pkg.dependencies.next, '16.4.6')
-    assert.equal(pkg.devDependencies['eslint-config-next'], '16.4.6')
+    assert.equal(pkg.dependencies.next, '16.5.2')
+    assert.equal(pkg.devDependencies['eslint-config-next'], '16.5.2')
     assert.equal(pkg.dependencies.react, '19.2.8')
     assert.equal(pkg.dependencies['react-dom'], '19.2.8')
     assert.equal(pkg.dependencies.next.includes('canary'), false)
@@ -35,7 +35,7 @@ describe('Next.js security patch chain (historic 16.4.1, current 16.4.6)', () =>
     assert.equal(config.includes('useCache'), false)
   })
 
-  test('16.4.1 native audit remains immutable dated evidence, not falsely rerun on 16.4.6', () => {
+  test('16.4.1 native audit remains immutable dated evidence, not falsely rerun on 16.5.2', () => {
     // The October auditor intentionally pins old package and deployment hashes.
     // Keep that report as dated original evidence rather than suppress its
     // failure or rewriting its historical attestation for a new release.

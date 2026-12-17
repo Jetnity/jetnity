@@ -21,29 +21,37 @@ const widgetPkg = JSON.parse(readFileSync('apps/widgets-host/package.json', 'utf
 }
 const widgetLock = JSON.parse(readFileSync('apps/widgets-host/package-lock.json', 'utf8')) as typeof lock
 
-test('Next.js patch 16.4.6 has compatible app and widget-host locks and verified npm tarball identities', () => {
-  assert.equal(pkg.dependencies.next, '16.4.6')
-  assert.equal(pkg.devDependencies['eslint-config-next'], '16.4.6')
-  assert.equal(widgetPkg.dependencies.next, '16.4.6')
+test('Next.js patch 16.5.2 has compatible app and widget-host locks and verified npm tarball identities', () => {
+  assert.equal(pkg.dependencies.next, '16.5.2')
+  assert.equal(pkg.devDependencies['eslint-config-next'], '16.5.2')
+  assert.equal(widgetPkg.dependencies.next, '16.5.2')
   const checks = [
-    { key: 'node_modules/next', sri: 'sha512-QZJiYhaZLJMo2KpkQGQIwvmd79WVsAWeYIU554a8d7zArS3si/IRy3lBNV/rtYhE70oLwdLYhPAXLPx8HwcwtA==' },
-    { key: 'node_modules/eslint-config-next', sri: 'sha512-IBGGrVf9E6pL0NGL0hmeicVGeSyv1VEzIWq6IecDqkw+YFByhEtDJS9u1r6s6a1VxK6rssh69KyNFQUgfaacqw==' },
+    { key: 'node_modules/next', sri: 'sha512-FyzA37Qy2PyYXfu8otcZVJc/qnKlzfruypVegdfeSUmA34QQOQHDZ1iYcKLlLMOCDa7i72FE9M3FfhyZblYuYw==' },
+    { key: 'node_modules/eslint-config-next', sri: 'sha512-GoyBomtzBBXlVLt4NKkyWgJJlI6gBAqb02DgOjc8+TWIIJRJnBtlPHayKrf7c8U6R+/qQGM/UrcwYXchYilAxw==' },
   ]
   for (const { key, sri } of checks) {
-    assert.equal(lock.packages[key]?.version, '16.4.6')
+    assert.equal(lock.packages[key]?.version, '16.5.2')
     assert.equal(lock.packages[key]?.integrity, sri)
   }
   for (const tree of [lock, widgetLock]) {
+    assert.equal(tree.packages['node_modules/next']?.integrity, checks[0].sri)
+    const swc = Object.entries(tree.packages['node_modules/next'].optionalDependencies ?? {})
+      .filter(([name]) => name.startsWith('@next/swc-'))
+    assert.equal(swc.length, 8)
+    for (const [name, version] of swc) {
+      assert.equal(version, '16.5.2', name)
+      assert.equal(tree.packages[`node_modules/${name}`]?.version, version, name)
+    }
     for (const [key, value] of Object.entries(tree.packages)) {
       if (!/^node_modules\/(?:next$|eslint-config-next$|@next\/(?:env$|eslint-plugin-next$|swc-))/.test(key)) continue
-      assert.equal(value.version, '16.4.6', key)
+      assert.equal(value.version, '16.5.2', key)
       assert.match(value.integrity ?? '', /^sha512-[A-Za-z0-9+/]+={0,2}$/, key)
       assert.match(value.resolved ?? '', /^https:\/\/registry\.npmjs\.org\//, key)
     }
-    assert.equal(tree.packages['node_modules/next']?.dependencies?.['@next/env'], '16.4.6')
-    assert.equal(tree.packages['node_modules/next']?.optionalDependencies?.['@next/swc-linux-x64-gnu'], '16.4.6')
+    assert.equal(tree.packages['node_modules/next']?.dependencies?.['@next/env'], '16.5.2')
+    assert.equal(tree.packages['node_modules/next']?.optionalDependencies?.['@next/swc-linux-x64-gnu'], '16.5.2')
   }
-  assert.equal(lock.packages['node_modules/eslint-config-next']?.dependencies?.['@next/eslint-plugin-next'], '16.4.6')
+  assert.equal(lock.packages['node_modules/eslint-config-next']?.dependencies?.['@next/eslint-plugin-next'], '16.5.2')
 })
 
 test('page headers enforce bounded CSP while nonce-bearing provider/map API HTML keeps its own policy', async () => {
