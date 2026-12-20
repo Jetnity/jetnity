@@ -49,8 +49,8 @@ const REISEN = {
     // Von Hand aus den Punkten der Reise gerechnet: gesamt 5’045 = gebucht 640 + ausgewählt 4’405; Budget 4’800, 245 darüber.
     // Offen folgen die Posten mit Preis in der Reihenfolge der Karte: 640, 1’120, 1’260, 1’980, 45.
     erwartet: {
-      zu: ['CHF 5’045.00', 'CHF 640.00', 'CHF 4’405.00', 'CHF 4’800.00', 'CHF 245.00'],
-      offen: ['CHF 5’045.00', 'CHF 640.00', 'CHF 4’405.00', 'CHF 4’800.00', 'CHF 245.00', 'CHF 640.00', 'CHF 1’120.00', 'CHF 1’260.00', 'CHF 1’980.00', 'CHF 45.00'],
+      zu: ['CHF 5’045.00', 'CHF 640.00', 'CHF 4’405.00', 'CHF 4’800.00', 'CHF 245.00', 'CHF 1’260.00', 'CHF 3’740.00', 'CHF 45.00'],
+      offen: ['CHF 5’045.00', 'CHF 640.00', 'CHF 4’405.00', 'CHF 4’800.00', 'CHF 245.00', 'CHF 1’260.00', 'CHF 3’740.00', 'CHF 45.00', 'CHF 640.00', 'CHF 1’120.00', 'CHF 1’260.00', 'CHF 1’980.00', 'CHF 45.00'],
     },
   },
   kosten: {
@@ -59,8 +59,8 @@ const REISEN = {
     // gebucht führen, daher 0.00 gebucht und beide Posten ausgewählt (1’234’567.00 + 9’999’999.99 = 11’234’566.99).
     // Das Budget in CHF wird nicht mit JPY verglichen und steht als Betrag allein.
     erwartet: {
-      zu: ['CHF 1’358’024.67', 'CHF 123’456.78', 'CHF 1’234’567.89', 'JPY 11’234’566.99', 'JPY 0.00', 'JPY 11’234’566.99', 'CHF 1’000’000.00'],
-      offen: ['CHF 1’358’024.67', 'CHF 123’456.78', 'CHF 1’234’567.89', 'JPY 11’234’566.99', 'JPY 0.00', 'JPY 11’234’566.99', 'CHF 1’000’000.00', 'CHF 123’456.78', 'JPY 1’234’567.00', 'JPY 9’999’999.99', 'CHF 1’234’567.89'],
+      zu: ['CHF 1’358’024.67', 'CHF 123’456.78', 'CHF 1’234’567.89', 'JPY 11’234’566.99', 'JPY 0.00', 'JPY 11’234’566.99', 'CHF 1’000’000.00', 'CHF 1’234’567.89', 'CHF 123’456.78', 'JPY 11’234’566.99'],
+      offen: ['CHF 1’358’024.67', 'CHF 123’456.78', 'CHF 1’234’567.89', 'JPY 11’234’566.99', 'JPY 0.00', 'JPY 11’234’566.99', 'CHF 1’000’000.00', 'CHF 1’234’567.89', 'CHF 123’456.78', 'JPY 11’234’566.99', 'CHF 123’456.78', 'JPY 1’234’567.00', 'JPY 9’999’999.99', 'CHF 1’234’567.89'],
     },
   },
 }

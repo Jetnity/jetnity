@@ -7103,3 +7103,13 @@ Nummer nach der Main-Integration vom 02.12.2026: ADR-0264, weil main ADR-0254 bi
 ## ADR-0268 – Manuelle Reisevariante im Arbeitsspeicher (10.12.2026)
 
 Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine temporäre Variante. Trip Audit V2 bewertet beide Stände. Eine neue API für hochgeladene Reisegraphen würde eine zweite Zugriffsgrenze erfordern. Die Simulation läuft im bestehenden Workspace und behält die Originalrevision. Nur die ausdrückliche Übernahme erreicht den autoritativen Speicherpfad mit Revisionsprüfung, Fingerprints und Readback. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).
+
+## ADR-0269 – Kostenkarte zeigt erfasste Kosten, Abdeckung und Budgetunterschied (20.12.2026)
+
+**Entscheidung:** Die bestehende Kostenkarte nennt gespeicherte Beträge «Erfasste Kosten», zeigt fehlende oder ungültige Angaben direkt bei Summe und Budget und schlüsselt nur die kanonischen Kostenposten nach Art und Währung auf. Der Budgetrest ist der rechnerische Unterschied, kein unqualifiziertes Restbudget.
+
+**Kontext:** Die Karte rechnete bereits korrekt mit `kostenbild()`, beschriftete Summen aber als «Geplant ca.» und den Rest als «Noch … frei», auch wenn Preise fehlten.
+
+**Alternativen:** Eine neue Kosten-App, Währungsumrechnung oder eine eigene Vollständigkeitsquote. Verworfen.
+
+**Begründung und Konsequenzen:** `kostenbild()` und `preisLesen()` bleiben die einzige Preislesung. Unterkunftspreise bleiben deaktiviert. Keine Speicher-, Provider- oder Kostenänderung. [Vertrag](docs/WORKSPACE_TRUE_TRIP_COST_V2_TEIL1.md).

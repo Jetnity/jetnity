@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 20.12.2026 — True Trip Cost V2, Teil 1
+
+Draft auf `feat/true-trip-cost-v2-teil1`, Basis `975e3ad2bf7c8ca8d683dbf1c58de13d6cc95bd8`. Die Kostenkarte zeigt erfasste Kosten, Preisabdeckung, den rechnerischen Budgetunterschied und eine Aufschlüsselung nach Art. `kostenbild()` und `preisLesen()` bleiben die gemeinsame Preislesung. Unterkunftspreise bleiben deaktiviert. Kein Ready, kein Merge, kein Production-Deploy. Speicherinstallation NO-GO.
+
+Lokal geprüft: gezielte Kosten- und Unterkunftstests 54/54, Premium-B-Browsermatrix 5/5, Typecheck, Lint (0 Fehler), `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:setup:ci`, `check:operating-mode`, Production-Build. Sichtprüfung im Gast-Harness mit Google Chrome 148, 320/390/1280, Hell/Dunkel, 200 % Schrift und niedriger Desktop-Höhe. `next dev` hydriert die Gastseite wegen CSP ohne `unsafe-eval` nicht. Native Safari und Playwright WebKit: NOT_RUN. CI folgt auf dem Draft-Head.
+
+Nächster Schritt: unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_TRUE_TRIP_COST_V2_TEIL1.md).
+
 ## 06.12.2026 — Hauptplan 110, isolierter synthetischer Positivpfad
 
 Gleicher Branch `official-truth-throughput-dev-install-protection-20261203`, gleicher Draft #1335. Kein neuer PR. Kein Ready, kein Merge, kein Deploy. Forschungszähler 1'358 unverändert. RESEARCH_ONLY. Release 2 HOLD. Schritt 3 gesperrt. Dev-Installation NO-GO.

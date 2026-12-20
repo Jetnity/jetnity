@@ -17,7 +17,7 @@ import { preisLesen, rappen, type Preisfelder } from './planpunkt-preis'
 import { betragLesbar } from '@/lib/trips/bezeichnungen'
 import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
 import { inventar } from '@/lib/trips/trip-plan-integrated/day'
-import type { Trip, TripItem, TripItemKind } from '@/types/trips'
+import { TRIP_ITEM_KINDS, type Trip, type TripItem, type TripItemKind } from '@/types/trips'
 
 /** Bei diesen Arten ist ein Preis zu erwarten. Eine Notiz ohne Preis ist kein fehlender Preis. */
 const PREISARTEN: ReadonlySet<TripItemKind> = new Set(['flight', 'stay', 'activity', 'transfer', 'rental_car'])
@@ -58,6 +58,13 @@ export type Kostenbild = {
   mehrdeutig: number
   budget: KostenBudget | null
   vollstaendig: boolean
+}
+
+export type KostenArtSumme = {
+  art: TripItemKind
+  waehrung: string
+  gesamt: number
+  anzahl: number
 }
 
 /** «gebucht» nur, wenn du den Punkt als gebucht markiert hast; sonst gilt er als ausgewählt. */
@@ -145,6 +152,37 @@ export function kostenbild(reise: Trip, ohneTag: readonly TripItem[] = reise.ohn
     budget,
     vollstaendig: ohnePreis.length === 0 && ungueltig === 0 && ambiguous.length === 0,
   }
+}
+
+/**
+ * Zwischensummen aus den bereits kanonisch gelesenen Kostenposten.
+ * Keine zweite Preislesung und keine neue Gesamtkostenrechnung.
+ */
+export function kostenNachArt(bild: Kostenbild): KostenArtSumme[] {
+  const gruppen = new Map<string, { art: TripItemKind; waehrung: string; rappen: number; anzahl: number }>()
+  for (const posten of bild.posten) {
+    const schluessel = `${posten.waehrung}\0${posten.art}`
+    const bisher = gruppen.get(schluessel) ?? { art: posten.art, waehrung: posten.waehrung, rappen: 0, anzahl: 0 }
+    const rappen = Math.round(posten.betrag * 100)
+    const neu = bisher.rappen + rappen
+    if (!Number.isSafeInteger(rappen) || !Number.isSafeInteger(neu)) continue
+    bisher.rappen = neu
+    bisher.anzahl += 1
+    gruppen.set(schluessel, bisher)
+  }
+  const waehrungen = bild.summen.map((summe) => summe.waehrung)
+  return [...gruppen.values()]
+    .sort((a, b) => {
+      const waehrung = waehrungen.indexOf(a.waehrung) - waehrungen.indexOf(b.waehrung)
+      if (waehrung !== 0) return waehrung
+      return TRIP_ITEM_KINDS.indexOf(a.art) - TRIP_ITEM_KINDS.indexOf(b.art)
+    })
+    .map((gruppe) => ({
+      art: gruppe.art,
+      waehrung: gruppe.waehrung,
+      gesamt: gruppe.rappen / 100,
+      anzahl: gruppe.anzahl,
+    }))
 }
 
 /**
