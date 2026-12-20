@@ -16,6 +16,7 @@
   .kosten-summe-liste > div { justify-content: flex-start; }
   .kosten-posten { column-gap: .5em; padding-inline: 0; }
   .kosten-posten > :first-child { flex-basis: 100%; }
+  .kosten-art { justify-content: flex-start; }
   .kosten-betrag { min-width: 0; margin-inline-end: auto; text-align: left; }
   .kosten-behaelter [data-status-siegel] { display: block; padding: .3em .5em; border-radius: .75em; overflow-wrap: anywhere; hyphens: auto; }
   .kosten-behaelter [data-status-siegel] > svg { display: inline-block; margin-inline-end: .35em; vertical-align: -.2em; }

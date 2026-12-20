@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { kostenbild, kostenZeile } from '@/lib/trips/kostenbild'
+import { kostenbild, kostenNachArt, kostenZeile } from '@/lib/trips/kostenbild'
 import { n12Punkt, n12Reise } from '@/lib/trips/n12-chronology-1/fixture'
 import type { Trip, TripItem } from '@/types/trips'
 
@@ -179,5 +179,41 @@ describe('Kostenzeile', () => {
 
   test('ohne Preise sagt sie das', () => {
     assert.equal(kostenZeile(kostenbild(reiseMit([], { budgetAmount: 4200 }))), 'Noch keine Preise gespeichert · Budget CHF 4\u2019200.00')
+  })
+})
+
+describe('Kostenbild – Aufschlüsselung nach Art', () => {
+  test('Zwischensummen folgen den kanonischen Posten und treffen die Währungssumme, auch in Rappen', () => {
+    const bild = kostenbild(reiseMit([
+      n12Punkt({ id: 'f', kind: 'flight', title: 'Flug', priceAmount: 10.1, priceCurrency: 'CHF' }),
+      n12Punkt({ id: 's', kind: 'stay', title: 'Hotel', priceAmount: 0.2, priceCurrency: 'CHF' }),
+      n12Punkt({ id: 'a', kind: 'activity', title: 'Tour', priceAmount: 0.1, priceCurrency: 'CHF' }),
+      n12Punkt({ id: 'e', kind: 'activity', title: 'EUR-Tour', priceAmount: 4.09, priceCurrency: 'EUR' }),
+    ]))
+    const arten = kostenNachArt(bild)
+    assert.deepEqual(arten, [
+      { art: 'flight', waehrung: 'CHF', gesamt: 10.1, anzahl: 1 },
+      { art: 'stay', waehrung: 'CHF', gesamt: 0.2, anzahl: 1 },
+      { art: 'activity', waehrung: 'CHF', gesamt: 0.1, anzahl: 1 },
+      { art: 'activity', waehrung: 'EUR', gesamt: 4.09, anzahl: 1 },
+    ])
+    for (const summe of bild.summen) {
+      const teil = arten.filter((zeile) => zeile.waehrung === summe.waehrung).reduce((wert, zeile) => wert + Math.round(zeile.gesamt * 100), 0)
+      assert.equal(teil, Math.round(summe.gesamt * 100))
+    }
+  })
+
+  test('mehrtägige und ungeplante Originale zählen in der Aufschlüsselung einmal', () => {
+    const hotel = n12Punkt({ id: 's', kind: 'stay', title: 'Hotel', priceAmount: 500, priceCurrency: 'CHF' })
+    const miete = n12Punkt({ id: 'r', kind: 'rental_car', title: 'Mietwagen', priceAmount: 80.5, priceCurrency: 'CHF' })
+    const basis = reiseMit([hotel], { ohneTag: [miete] })
+    basis.days[1] = { ...basis.days[1]!, items: [hotel] }
+    const bild = kostenbild(basis)
+    assert.equal(bild.posten.length, 2)
+    assert.deepEqual(kostenNachArt(bild), [
+      { art: 'stay', waehrung: 'CHF', gesamt: 500, anzahl: 1 },
+      { art: 'rental_car', waehrung: 'CHF', gesamt: 80.5, anzahl: 1 },
+    ])
+    assert.equal(bild.summen[0]!.gesamt, 580.5)
   })
 })
