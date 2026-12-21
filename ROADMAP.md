@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 21.12.2026 – Route Feasibility, Teil 1
+
+#1355 ist gemergt. Der Draft zeigt in «Deine Route» vorhandene Hinweise zu offenen Verbindungen, nicht bewertbaren Zeitangaben und gemeldeten Konflikten. Die Planung bleibt manuell. Unabhängige Exact-Head-Prüfung steht aus. [Vertrag](docs/WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 12.12.2026 – Funktionsstand der manuellen Kernreise
 
 Auf `main` ist die Kette vom bearbeiteten Original über den Audit-Befund bis zur zweiten bestätigten Änderung mit Reload abgesichert. #1346 ergänzt einen Integrationstest. Die zwölf Funktionsgruppen, die Reichweite der Work-Abnahmen und die sechs offenen Speicherverträge stehen im [Funktionsinventar](docs/WORKSPACE_FUNKTIONSSTAND_2026-12-12.md). Bevorzugter nächster PO-Entscheid ist der Speichervertrag für eine eigene Autofahrt. TW-9 und das finale Audit bleiben offen. [Merge #1346](https://github.com/Jetnity/jetnity/pull/1346) · [Main-CI #5148](https://github.com/Jetnity/jetnity/actions/runs/48896408287)

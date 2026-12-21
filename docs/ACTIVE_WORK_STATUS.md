@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 21.12.2026 — Route Feasibility, Teil 1
+
+#1355 ist gemergt. Main-Basis dieses Slices ist `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Draft auf `cursor/workspace-route-feasibility-teil1-8f4f`. Die Karte «Deine Route» zeigt vorhandene Audit-Hinweise zu Verbindungen und Zeitangaben. Keine neue Machbarkeits-Engine, kein Ready, kein Merge, kein Production-Deploy. Speicherinstallation NO-GO. Unterkunftspreise bleiben deaktiviert.
+
+Lokal geprüft: Route-Hinweis-Unit 10/10, Route-Hinweis-Browser 3/3, Audit-Browser 1/1, Premium-B 5/5, Kostenregressionen, Typecheck, Lint (0 Fehler), Hygiene-Checks, Production-Build. Sichtprüfung im Gast-Harness mit Google Chrome 148, Hell/Dunkel, 320/390/1280, 100/200 % Schrift, eingeklappt, aufgeklappt und nach Navigation/Rückkehr. Native Safari und physische Geräte: NOT_RUN. CI folgt auf dem Draft-Head.
+
+Nächster Schritt: unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 20.12.2026 — True Trip Cost V2, Teil 1
 
 Draft auf `feat/true-trip-cost-v2-teil1`, Basis `975e3ad2bf7c8ca8d683dbf1c58de13d6cc95bd8`. Die Kostenkarte zeigt erfasste Kosten, Preisabdeckung, den rechnerischen Budgetunterschied und eine Aufschlüsselung nach Art. `kostenbild()` und `preisLesen()` bleiben die gemeinsame Preislesung. Unterkunftspreise bleiben deaktiviert. Kein Ready, kein Merge, kein Production-Deploy. Speicherinstallation NO-GO.

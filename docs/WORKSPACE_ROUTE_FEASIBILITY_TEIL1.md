@@ -1,0 +1,25 @@
+# Route Feasibility, Teil 1 – Hinweise in «Deine Route»
+
+Stand: 21.12.2026  
+Branch: `cursor/workspace-route-feasibility-teil1-8f4f`  
+Basis: `ea944781fefcdb2a9492c8d33e11e74301198b5d`
+
+Die Karte «Deine Route» zeigt zusätzlich den Abschnitt «Verbindungen und Zeitangaben». Die Anzeige ist eine reine Projektion des bereits in der Übersicht erzeugten Trip-Audit-V2-Berichts. Es gibt keine zweite Auswertung, keine neue Machbarkeitszahl und keine erfundenen Fahrzeiten, Zeitzonen oder Anbieterbestätigungen.
+
+## Anzeige
+
+- Die bestehende Orts- und Tagesdarstellung bleibt erhalten.
+- Der Ausschnitt umfasst die Bereiche Aufenthalte, Verbindungen, Flüge und Zeiten.
+- Eingeklappt stehen höchstens drei Hinweise in der kanonischen Berichtsreihenfolge. Weitere Hinweise bleiben über einen Aufklappmechanismus erreichbar.
+- Konflikt, Planungslücke und nicht bewertbare Angabe bleiben unterscheidbar. Die vorhandenen Statustexte, Befund-IDs, Quellen, Referenzen, Aktionen und Vergleichsgrundlagen bleiben erhalten.
+- Fehlen belastbare Handlungsziele, bleibt der Hinweis reine Information.
+- Unvollständige Auswertung, fehlende Bereiche, Fehler und Berichtslimits bleiben sichtbar. Keine Einzelhinweise bedeuten keine Bestätigung, dass die Reise durchführbar ist.
+- Vorhandene Aktionen öffnen den Original-Planpunkt oder Reisetag. Die Rückkehr unterscheidet Routekarte und Reiseprüfbericht.
+
+## Unverändert
+
+Datenmodell, Speicherverträge, Gast- und Kontoschreibwege, Datenbank, Auth, Provider, Zahlungen und die Kostenkarte aus #1355 bleiben unverändert. Unterkunftspreise aus #1348 bleiben deaktiviert. Speicherinstallation bleibt NO-GO. Die Planung bleibt kostenlos und manuell.
+
+## Prüfungen
+
+`lib/trips/trip-audit-v1/route-hinweise.test.ts` und `route-hinweise-browser.test.ts` verwenden die echte Auditfunktion mit synthetischen Reisen. Native Safari- und physische Geräteprüfungen sind nicht Teil dieses lokalen Nachweises, solange sie nicht tatsächlich gelaufen sind.
