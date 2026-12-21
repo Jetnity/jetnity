@@ -4,7 +4,9 @@
 
 #1355 ist gemergt. Main-Basis dieses Slices ist `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Draft auf `cursor/workspace-route-feasibility-teil1-8f4f`. Die Karte «Deine Route» zeigt vorhandene Audit-Hinweise zu Verbindungen und Zeitangaben. Keine neue Machbarkeits-Engine, kein Ready, kein Merge, kein Production-Deploy. Speicherinstallation NO-GO. Unterkunftspreise bleiben deaktiviert.
 
-Lokal geprüft: Route-Hinweis-Unit 10/10, Route-Hinweis-Browser 3/3, Audit-Browser 1/1, Premium-B 5/5, Kostenregressionen, Typecheck, Lint (0 Fehler), Hygiene-Checks, Production-Build. Sichtprüfung im Gast-Harness mit Google Chrome 148, Hell/Dunkel, 320/390/1280, 100/200 % Schrift, eingeklappt, aufgeklappt und nach Navigation/Rückkehr. Native Safari und physische Geräte: NOT_RUN. CI folgt auf dem Draft-Head.
+Lokal geprüft: Route-Hinweis-Unit 10/10, Route-Hinweis-Browser 3/3, Audit-Browser 1/1, Premium-B 5/5, Kostenregressionen, Typecheck, Lint (0 Fehler), Hygiene-Checks, Production-Build. Sichtprüfung im Gast-Harness mit Google Chrome 148, Hell/Dunkel, 320/390/1280, 100/200 % Schrift, eingeklappt, aufgeklappt und nach Navigation/Rückkehr. Native Safari und physische Geräte: NOT_RUN.
+
+CI auf Head `d1a2db28c8cb6e46fb74df8b645d6346bf7719a4`: Run 50860515897, Attempt 1, FAIL. Repository verification und der Pflichtjob Typecheck, Lint & Build scheiterten an `light workspace uses white chrome and mint surfaces while green content stays unchanged`. Die neue Routenaktion «Reisetag öffnen» hatte eine andere Textfarbe als dieselbe sichtbare Beschriftung in «Als Nächstes». Die Prüfung vergleicht Farbpaare über diesen Text. Die Aktion nutzt jetzt dieselbe `text-ink-700`-Farbe und bleibt unterstrichen. Danach lokal: Weiss-Mint-Browsersuite 14/14, Route-Hinweis-Unit und -Browser 13/13. Gemessen: Hell 6,78:1, Dunkel 9,60:1, Zielhöhe 44 px. CI auf dem neuen Head folgt.
 
 Nächster Schritt: unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
 

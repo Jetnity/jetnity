@@ -15,6 +15,7 @@ Die Karte «Deine Route» zeigt zusätzlich den Abschnitt «Verbindungen und Zei
 - Fehlen belastbare Handlungsziele, bleibt der Hinweis reine Information.
 - Unvollständige Auswertung, fehlende Bereiche, Fehler und Berichtslimits bleiben sichtbar. Keine Einzelhinweise bedeuten keine Bestätigung, dass die Reise durchführbar ist.
 - Vorhandene Aktionen öffnen den Original-Planpunkt oder Reisetag. Die Rückkehr unterscheidet Routekarte und Reiseprüfbericht.
+- Die Aktionsbeschriftung «Planpunkt ansehen» oder «Reisetag öffnen» verwendet dieselbe Textfarbe wie dieselbe sichtbare Beschriftung in «Als Nächstes» und ist unterstrichen.
 
 ## Unverändert
 
@@ -22,4 +23,4 @@ Datenmodell, Speicherverträge, Gast- und Kontoschreibwege, Datenbank, Auth, Pro
 
 ## Prüfungen
 
-`lib/trips/trip-audit-v1/route-hinweise.test.ts` und `route-hinweise-browser.test.ts` verwenden die echte Auditfunktion mit synthetischen Reisen. Native Safari- und physische Geräteprüfungen sind nicht Teil dieses lokalen Nachweises, solange sie nicht tatsächlich gelaufen sind.
+`lib/trips/trip-audit-v1/route-hinweise.test.ts` und `route-hinweise-browser.test.ts` verwenden die echte Auditfunktion mit synthetischen Reisen. Die Weiss-Mint-Browsersuite bleibt die Regression dafür, dass die dunkle Inhaltsfarbe zwischen Basis und Mint gleich bleibt. Native Safari- und physische Geräteprüfungen sind nicht Teil dieses lokalen Nachweises, solange sie nicht tatsächlich gelaufen sind.

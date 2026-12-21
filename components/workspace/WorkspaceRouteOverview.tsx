@@ -40,6 +40,7 @@ function RouteHinweis({ finding, onHinweis, rueckkehr }: {
       {finding.aktion && onHinweis && aktionText ? (
         <button
           type="button"
+          className="text-ink-700"
           data-schritt-rueckkehr="oeffnen"
           onClick={(event) => onHinweis(finding.aktion!, event.currentTarget, finding.id)}
         >
