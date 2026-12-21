@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 21.12.2026 — Route Feasibility, Teil 1, Tagesbezug der Routenaktion
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Ausgangs-Head `db467691fe3f5e21ea0e4fb7df518ce67c4198d7`. Kein Ready, kein Merge, kein Production-Deploy.
+
+Der Hinweis «Verbindung offen: Split → Zagreb» nannte im Befundtext den 14. Dezember. Die bestehende Aktion öffnet weiterhin den kanonischen Zieltag `day-5` / 13. Dezember / Split. Die Routekarte zeigt jetzt die aufgelösten gespeicherten Reisetage und benennt den Tag, den die Aktion öffnet. Die Audit-Engine, Ziel-ID, Referenzreihenfolge und gespeicherten Reisedaten bleiben unverändert. Das gespeicherte Ankunftsdatum des Zagreb-Aufenthalts bleibt 13. Dezember und wird nicht als Reisetag der Zagreb-Zuordnung ausgegeben.
+
+Auf dem Ausgangs-Head `db467691fe3f5e21ea0e4fb7df518ce67c4198d7` schlug der neue Regressionstest fehl: sichtbar waren nur «14. Dez.» im Befundtext und die Aktion «Reisetag öffnen». Nach der Korrektur lokal: Route-Hinweis-Unit 13/13, Route-Hinweis-Browser 4/4, Weiss-Mint-Browsersuite 14/14, Typecheck, gezieltes Lint mit 0 Fehlern, `check:exports`. Sichtprüfung im Gast-Harness mit Google Chrome, Hell/Dunkel, 390 px und 320 px bei 200 % Schrift: beide Reisetage und die Aktion «Reisetag 13. Dez. in Split öffnen» bleiben lesbar, kein horizontaler Überlauf. Der geöffnete Plan zeigt Tag 5, 13. Dez. und die Überschrift Split. Native Safari, physische Geräte und die gehostete Preview dieses neuen Heads: NOT_RUN. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 21.12.2026 — Route Feasibility, Teil 1
 
 #1355 ist gemergt. Main-Basis dieses Slices ist `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Draft auf `cursor/workspace-route-feasibility-teil1-8f4f`. Die Karte «Deine Route» zeigt vorhandene Audit-Hinweise zu Verbindungen und Zeitangaben. Keine neue Machbarkeits-Engine, kein Ready, kein Merge, kein Production-Deploy. Speicherinstallation NO-GO. Unterkunftspreise bleiben deaktiviert.

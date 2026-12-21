@@ -13,7 +13,9 @@ import { tripAuditV1 } from './audit'
 import { AUDIT_LIMITS } from './limits'
 import {
   ROUTE_HINWEIS_DOMAINS,
+  routeHinweisAktionText,
   routeHinweisEinordnung,
+  routeHinweisTagesbezug,
   routeHinweiseAusBericht,
 } from './route-hinweise'
 
@@ -31,6 +33,14 @@ function html(reise: Trip, bericht = pruefen(reise)) {
 
 function ohnePositiveGarantie(text: string) {
   assert.doesNotMatch(text, /Alles in Ordnung|Alles bereit|Reise machbar|Anschluss sicher|Route problemlos|problemlos durchführbar/)
+}
+
+function fundHtml(text: string, titel: string) {
+  const start = text.indexOf(titel)
+  assert.ok(start >= 0, titel)
+  const ende = text.indexOf('</li>', start)
+  assert.ok(ende > start, titel)
+  return text.slice(start, ende)
 }
 
 function item(id: string, changes: Partial<TripItem> = {}): TripItem {
@@ -64,8 +74,92 @@ test('A: fehlende Verbindung zwischen gespeicherten Aufenthalten bleibt als offe
   assert.match(text, /Verbindungen und Zeitangaben/)
   assert.match(text, /Verbindung offen: Split → Zagreb/)
   assert.match(text, /Planungslücke/)
-  assert.match(text, /Reisetag öffnen|Planpunkt ansehen/)
+  assert.match(text, /Reisetag 13\. Dez\. in Split öffnen|Planpunkt ansehen/)
   ohnePositiveGarantie(text)
+})
+
+test('Tagesbezug: Verbindung Split → Zagreb zeigt beide gespeicherten Reisetage und das kanonische Aktionsziel', () => {
+  const reise = aufenthaltFixture()
+  reise.days[4]!.items = []
+  const bericht = pruefen(reise)
+  const fund = bericht.findings.find((finding) => finding.title === 'Verbindung offen: Split → Zagreb')
+  assert.ok(fund)
+  assert.equal(fund.aktion?.planZiel?.art, 'tag')
+  assert.equal(fund.aktion?.planZiel?.id, reise.days[4]!.id)
+  assert.deepEqual(fund.refs.dayIds, [reise.days[4]!.id, reise.days[5]!.id])
+  assert.equal(reise.days[4]!.dayDate, '2026-12-13')
+  assert.equal(reise.days[5]!.dayDate, '2026-12-14')
+  assert.equal(reise.stages[2]!.arrivalDate, '2026-12-13')
+  assert.notEqual(reise.stages[2]!.arrivalDate, reise.days[5]!.dayDate)
+  assert.match(fund.detail, /14\. Dez\./)
+  const sichtbar = fundHtml(html(reise, bericht), 'Verbindung offen: Split → Zagreb')
+  assert.match(sichtbar, /Reisetage: 13\. Dez\. · Split und 14\. Dez\. · Zagreb/)
+  assert.match(sichtbar, /Reisetag 13\. Dez\. in Split öffnen/)
+  assert.doesNotMatch(sichtbar, /Reisetag 14\. Dez\./)
+  assert.doesNotMatch(sichtbar, /Abfahrt|Ankunft/)
+  assert.doesNotMatch(sichtbar, /13\. Dez\. · Zagreb/)
+  assert.equal(routeHinweisTagesbezug(fund, reise), 'Reisetage: 13. Dez. · Split und 14. Dez. · Zagreb')
+  assert.equal(routeHinweisAktionText(fund, reise), 'Reisetag 13. Dez. in Split öffnen')
+  const anderesZiel = { ...fund, aktion: { ...fund.aktion!, planZiel: { art: 'tag' as const, id: reise.days[5]!.id } } }
+  assert.equal(routeHinweisAktionText(anderesZiel, reise), 'Reisetag 14. Dez. in Zagreb öffnen')
+  assert.equal(fund.aktion?.planZiel?.id, 'day-5')
+})
+
+test('Tagesbezug: abweichende Etappendaten und fehlende oder unauflösbare Tage erfinden kein Datum', () => {
+  const reise = aufenthaltFixture()
+  reise.days[4]!.items = []
+  const bericht = pruefen(reise)
+  const fund = bericht.findings.find((finding) => finding.title === 'Verbindung offen: Split → Zagreb')!
+  assert.equal(reise.stages[2]!.arrivalDate, '2026-12-13')
+  assert.equal(reise.days[5]!.dayDate, '2026-12-14')
+  const sichtbar = fundHtml(html(reise, bericht), 'Verbindung offen: Split → Zagreb')
+  assert.match(sichtbar, /14\. Dez\. · Zagreb/)
+  assert.doesNotMatch(sichtbar, /Abfahrt|Ankunft|Abreisetag|Ankunftstag/)
+  assert.doesNotMatch(sichtbar, /13\. Dez\. · Zagreb/)
+
+  const ohneDatum = structuredClone(reise)
+  ohneDatum.days[4]!.dayDate = null
+  ohneDatum.days[5]!.dayDate = null
+  assert.equal(routeHinweisTagesbezug(fund, ohneDatum), 'Reisetage: Tag 5 · Datum offen · Split und Tag 6 · Datum offen · Zagreb')
+  assert.equal(routeHinweisAktionText(fund, ohneDatum), 'Tag 5 in Split ohne Datum öffnen')
+  const ohneDatumHtml = fundHtml(html(ohneDatum, bericht), 'Verbindung offen: Split → Zagreb')
+  assert.match(ohneDatumHtml, /Tag 5 · Datum offen · Split/)
+  assert.match(ohneDatumHtml, /Tag 6 · Datum offen · Zagreb/)
+  assert.match(ohneDatumHtml, /Tag 5 in Split ohne Datum öffnen/)
+  assert.doesNotMatch(ohneDatumHtml.slice(ohneDatumHtml.indexOf('Reisetage:')), /13\. Dez\.|14\. Dez\./)
+
+  const ohneTage = structuredClone(reise)
+  ohneTage.days = ohneTage.days.filter((tag) => tag.id !== 'day-5' && tag.id !== 'day-6')
+  assert.equal(routeHinweisTagesbezug(fund, ohneTage), 'Reisetage: Reisetag nicht gefunden und Reisetag nicht gefunden')
+  assert.equal(routeHinweisAktionText(fund, ohneTage), 'Reisetag öffnen')
+  assert.equal(fund.aktion?.planZiel?.id, 'day-5')
+  const ohneTageHtml = fundHtml(html(ohneTage, bericht), 'Verbindung offen: Split → Zagreb')
+  assert.match(ohneTageHtml, /Reisetag nicht gefunden/)
+  assert.doesNotMatch(ohneTageHtml, /Reisetag 13\. Dez\.|Reisetag 14\. Dez\./)
+})
+
+test('Tagesbezug: wiederholte Orte bleiben über die gespeicherte Tages-ID unterscheidbar', () => {
+  const reise = wiederholteEtappenReise()
+  const bericht = pruefen(reise)
+  const sicht = routeHinweiseAusBericht(bericht)
+  const fund = sicht.findings.find((finding) => finding.aktion?.planZiel?.art === 'tag' && (finding.refs.dayIds?.length ?? 0) > 0)
+  assert.ok(fund, 'erwartete einen Tageshinweis mit gespeicherten Tagesreferenzen')
+  const ziel = reise.days.find((tag) => tag.id === fund.aktion!.planZiel!.id)
+  assert.ok(ziel)
+  const text = routeHinweisTagesbezug(fund, reise)
+  assert.ok(text)
+  for (const id of fund.refs.dayIds ?? []) {
+    const tag = reise.days.find((eintrag) => eintrag.id === id)
+    assert.ok(tag)
+    assert.match(text, new RegExp(`Tag ${tag.dayIndex}`))
+  }
+  const aktion = routeHinweisAktionText(fund, reise)
+  assert.ok(aktion)
+  assert.match(aktion, new RegExp(`Tag ${ziel.dayIndex}`))
+  assert.equal(fund.aktion?.planZiel?.id, ziel.id)
+  const sichtbar = fundHtml(html(reise, bericht), fund.title)
+  assert.match(sichtbar, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(sichtbar, new RegExp(aktion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
 })
 
 test('B: gespeicherte manuelle Verbindung zeigt Planstatus und Nutzermarkierung, keine Anbieterbestätigung', () => {
@@ -262,7 +356,7 @@ test('Hinweis ohne belastbares Handlungsziel bleibt reine Information', () => {
   if (sicht.findings.findIndex((finding) => finding.id === ohneAktion.id) < 3) {
     assert.match(text, /Zeitlicher Vergleich nicht bewertbar/)
     const fundHtml = text.slice(text.indexOf('Zeitlicher Vergleich nicht bewertbar'))
-    assert.doesNotMatch(fundHtml.slice(0, fundHtml.indexOf('</li>')), /Planpunkt ansehen|Reisetag öffnen/)
+    assert.doesNotMatch(fundHtml.slice(0, fundHtml.indexOf('</li>')), /Planpunkt ansehen|öffnen/)
   } else {
     assert.match(text, /weitere Hinweise anzeigen|weiteren Hinweis anzeigen/)
   }

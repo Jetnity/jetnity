@@ -144,6 +144,79 @@ test('G/Sicht: mehr als drei Hinweise, Hell/Dunkel, 320/390/1280, 100/200 %, kei
   }
 })
 
+test('Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimmen überein', { timeout: 180_000 }, async () => {
+  const reise = lueckeReise()
+  const bericht = tripAuditV1(reise, reise.ohneTag, { reisendeBearbeitbar: true })
+  const fund = routeHinweiseAusBericht(bericht).findings.find((finding) => finding.title === 'Verbindung offen: Split → Zagreb')
+  assert.ok(fund?.aktion?.planZiel)
+  assert.equal(fund.aktion.planZiel.art, 'tag')
+  assert.equal(fund.aktion.planZiel.id, 'day-5')
+  assert.equal(reise.stages[2]!.arrivalDate, '2026-12-13')
+  assert.notEqual(reise.stages[2]!.arrivalDate, reise.days[5]!.dayDate)
+  const index = routeHinweiseAusBericht(bericht).findings.findIndex((finding) => finding.id === fund.id)
+  const { context, page, extern, writes, errors, api } = await oeffnen(reise, 390, 900, 'light', 100)
+  try {
+    const hinweise = page.locator('[data-route-hinweise]')
+    await hinweise.getByRole('heading', { name: 'Verbindungen und Zeitangaben' }).waitFor()
+    if (index >= 3) await hinweise.getByRole('button', { name: /weitere Hinweise anzeigen|weiteren Hinweis anzeigen/ }).click()
+    const hinweis = hinweise.locator('[data-route-hinweis]').filter({ hasText: 'Verbindung offen: Split → Zagreb' })
+    await hinweis.getByText('Reisetage: 13. Dez. · Split und 14. Dez. · Zagreb').waitFor()
+    assert.equal(await hinweis.getByText('14. Dez. · Zagreb').count() > 0, true)
+    assert.equal(await hinweis.getByText(/Abfahrt|Ankunft/).count(), 0)
+    const knopf = hinweis.getByRole('button', { name: 'Reisetag 13. Dez. in Split öffnen' })
+    const bestand = await page.evaluate((k) => localStorage.getItem(k), key)
+    const revision = JSON.parse(bestand!).revision
+    const vor = api.length
+
+    const geoeffneterTag = async () => {
+      await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+      assert.equal(new URL(page.url()).searchParams.get('tag'), 'day-5')
+      const aktiv = page.locator('[data-timeline-tag="day-5"][aria-current="date"]').first()
+      await aktiv.waitFor()
+      assert.match(await aktiv.innerText(), /Tag 5/)
+      assert.match(await aktiv.innerText(), /13/)
+      assert.match(await aktiv.getAttribute('aria-label') ?? '', /Tag 5/)
+      assert.match(await aktiv.getAttribute('aria-label') ?? '', /13/)
+      const ueberschrift = page.getByRole('heading', { name: 'Split', exact: true })
+      await ueberschrift.waitFor()
+      assert.equal(await ueberschrift.innerText(), 'Split')
+    }
+
+    await knopf.click()
+    await geoeffneterTag()
+    await page.goBack()
+    await knopf.waitFor()
+    assert.equal(await knopf.evaluate((element) => element === document.activeElement), true)
+
+    await page.evaluate(() => {
+      const start = document.querySelector<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')
+      start?.focus()
+    })
+    const tabZiele = await page.locator('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])').count()
+    let erreicht = await knopf.evaluate((element) => element === document.activeElement)
+    for (let schritt = 0; !erreicht && schritt < tabZiele + 2; schritt += 1) {
+      await page.keyboard.press('Tab')
+      erreicht = await knopf.evaluate((element) => element === document.activeElement)
+    }
+    assert.equal(erreicht, true, 'Aktion per Tab erreichbar')
+    await page.keyboard.press('Enter')
+    await geoeffneterTag()
+    await page.goBack()
+    await knopf.waitFor()
+    assert.equal(await knopf.evaluate((element) => element === document.activeElement), true)
+
+    const nachher = await page.evaluate((k) => localStorage.getItem(k), key)
+    assert.equal(nachher, bestand)
+    assert.equal(JSON.parse(nachher!).revision, revision)
+    assert.deepEqual(api.slice(vor), [])
+    assert.deepEqual(writes, [])
+    assert.deepEqual(extern, [])
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
 test('I: manuelle Änderung über den vorhandenen Planpunktweg aktualisiert die Routekarte', { timeout: 180_000 }, async () => {
   const reise = konfliktReise()
   const { context, page, extern, errors } = await oeffnen(reise, 1280, 960, 'light', 100)

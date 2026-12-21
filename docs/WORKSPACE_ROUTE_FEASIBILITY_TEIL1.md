@@ -15,7 +15,9 @@ Die Karte «Deine Route» zeigt zusätzlich den Abschnitt «Verbindungen und Zei
 - Fehlen belastbare Handlungsziele, bleibt der Hinweis reine Information.
 - Unvollständige Auswertung, fehlende Bereiche, Fehler und Berichtslimits bleiben sichtbar. Keine Einzelhinweise bedeuten keine Bestätigung, dass die Reise durchführbar ist.
 - Vorhandene Aktionen öffnen den Original-Planpunkt oder Reisetag. Die Rückkehr unterscheidet Routekarte und Reiseprüfbericht.
-- Die Aktionsbeschriftung «Planpunkt ansehen» oder «Reisetag öffnen» verwendet dieselbe Textfarbe wie dieselbe sichtbare Beschriftung in «Als Nächstes» und ist unterstrichen.
+- Vor dem Öffnen nennt der Hinweis die gespeicherten Reisetage aus den vorhandenen Tagesreferenzen: Datum und Ort des zugeordneten Reisetags, bei Mehrdeutigkeit oder fehlendem Datum zusätzlich die Tagnummer. Die sichtbare Aktion nennt den Reisetag der unveränderten kanonischen Ziel-ID. Etappen-Ankunft oder -Abfahrt, Referenzreihenfolge und der lokalisierte Befundtext bestimmen diese Zuordnung nicht.
+- Fehlt ein referenzierter Reisetag oder sein Datum, bleibt das sichtbar. Es gibt kein Ersatzdatum und kein Ersatzziel.
+- Die Aktionsbeschriftung verwendet dieselbe Textfarbe wie die bestehende Beschriftung in «Als Nächstes» und ist unterstrichen. «Planpunkt ansehen» bleibt für Planpunkte unverändert.
 
 ## Unverändert
 

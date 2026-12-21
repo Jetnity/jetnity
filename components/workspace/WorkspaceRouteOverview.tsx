@@ -11,6 +11,7 @@ import {
   ROUTE_HINWEIS_SICHTBAR,
   routeHinweisAktionText,
   routeHinweisEinordnung,
+  routeHinweisTagesbezug,
   routeHinweisVergleichsgrundlage,
   routeHinweiseAusBericht,
 } from '@/lib/trips/trip-audit-v1/route-hinweise'
@@ -19,12 +20,14 @@ import type { Trip, TripItem } from '@/types/trips'
 
 type HinweisOeffnen = (aktion: AttentionAktion, ausloeser: HTMLElement, fund: string) => void
 
-function RouteHinweis({ finding, onHinweis, rueckkehr }: {
+function RouteHinweis({ finding, reise, onHinweis, rueckkehr }: {
   finding: TripAuditReport['findings'][number]
+  reise: Trip
   onHinweis?: HinweisOeffnen
   rueckkehr: boolean
 }) {
-  const aktionText = routeHinweisAktionText(finding)
+  const aktionText = routeHinweisAktionText(finding, reise)
+  const tagesbezug = routeHinweisTagesbezug(finding, reise)
   const vergleich = routeHinweisVergleichsgrundlage(finding)
   return (
     <li
@@ -36,6 +39,7 @@ function RouteHinweis({ finding, onHinweis, rueckkehr }: {
       <p className="workspace-route-hinweis-status">{auditBefundStatus[finding.state]}</p>
       <strong>{finding.title}</strong>
       <p>{finding.detail}</p>
+      {tagesbezug ? <p data-route-hinweis-tage="">{tagesbezug}</p> : null}
       {vergleich ? <p>Vergleichsgrundlage: {vergleich}.</p> : null}
       {finding.aktion && onHinweis && aktionText ? (
         <button
@@ -51,8 +55,9 @@ function RouteHinweis({ finding, onHinweis, rueckkehr }: {
   )
 }
 
-function RouteHinweise({ bericht, onHinweis, rueckkehrFund }: {
+function RouteHinweise({ bericht, reise, onHinweis, rueckkehrFund }: {
   bericht: TripAuditReport
+  reise: Trip
   onHinweis?: HinweisOeffnen
   rueckkehrFund?: string
 }) {
@@ -106,6 +111,7 @@ function RouteHinweise({ bericht, onHinweis, rueckkehrFund }: {
               <RouteHinweis
                 key={finding.id}
                 finding={finding}
+                reise={reise}
                 onHinweis={onHinweis}
                 rueckkehr={finding.id === rueckkehrFund}
               />
@@ -177,7 +183,7 @@ export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRout
           {tageOhneZiel ? ` Bis dahin stehen deine Reisetage unter «${ZUORDNUNG_OFFEN}».` : null}
         </p>
       ) : null}
-      {bericht ? <RouteHinweise bericht={bericht} onHinweis={onHinweis} rueckkehrFund={rueckkehrFund} /> : null}
+      {bericht ? <RouteHinweise bericht={bericht} reise={reise} onHinweis={onHinweis} rueckkehrFund={rueckkehrFund} /> : null}
     </section>
   )
 }
