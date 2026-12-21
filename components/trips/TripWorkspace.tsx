@@ -488,7 +488,7 @@ export default function TripWorkspace({
   const [modusBereit, setModusBereit] = React.useState(false)
   const navigationBereitRef = React.useRef(false)
   const [historyEltern, setHistoryEltern] = React.useState<WorkspaceModus | null>(null)
-  type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean }
+  type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean; quelle?: 'route' | 'audit' }
   const schrittAusloeser = React.useRef<SchrittRueckkehr | null>(null)
   const [schrittRueckkehr, setSchrittRueckkehr] = React.useState<SchrittRueckkehr | null>(null)
   const backAusstehendRef = React.useRef(false)
@@ -963,7 +963,10 @@ export default function TripWorkspace({
 
   const onAttention = (aktion: AttentionAktion, ausloeser: HTMLElement, fund?: string) => {
     const knopf = ausloeser.dataset.schrittRueckkehr
-    schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund,
+    const quelle = ausloeser.closest('[data-route-hinweis]') ? 'route' as const
+      : ausloeser.closest('[data-audit-fund]') ? 'audit' as const
+        : undefined
+    schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund, quelle,
       weitere: Boolean(ausloeser.closest('[data-workspace-attention]')?.querySelector('button[aria-expanded="true"]')) } : null
     if (aktion.planZiel?.art === 'item') return oeffneItem(aktion.planZiel.id)
     if (aktion.planZiel?.art === 'tag') {
@@ -1303,7 +1306,8 @@ export default function TripWorkspace({
       }
     }
     if (geaendert && modus.ansicht === 'uebersicht' && schrittRueckkehr && schrittRueckkehr === schrittAusloeser.current) {
-      const ausloeser = schrittRueckkehr.fund ? '[data-audit-rueckkehr] ' : '[data-attention-punkt]'
+      const ausloeser = schrittRueckkehr.quelle === 'route' ? '[data-route-hinweis-rueckkehr] '
+        : schrittRueckkehr.fund ? '[data-audit-rueckkehr] ' : '[data-attention-punkt]'
       const knopf = document.querySelector<HTMLElement>(
         `${ausloeser}[data-schritt-rueckkehr="${CSS.escape(schrittRueckkehr.knopf)}"]`)
       if (knopf && darfFokussieren(knopf)) {

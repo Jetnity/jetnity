@@ -126,7 +126,7 @@ export default function TripWorkspaceUebersicht({
   uebersicht: UebersichtAbleitung
   attention: AttentionAbleitung
   destinationEssentials: DestinationEssentialsAbleitung
-  rueckkehr?: { fund?: string; weitere: boolean } | null
+  rueckkehr?: { fund?: string; weitere: boolean; quelle?: 'route' | 'audit' } | null
   reisendeBearbeitbar?: boolean
   einreiseZeilen?: readonly EinreiseUebersichtZeile[]
   onEinreise?: () => void
@@ -168,9 +168,9 @@ export default function TripWorkspaceUebersicht({
           Ab xl stehen je zwei nebeneinander; die DOM-Reihenfolge bleibt die Lesereihenfolge. */}
       <TripWorkspaceJetztWichtig attention={schritte} onAktion={onAttention} weitereBeimStart={rueckkehr?.weitere} integriert={workspace} />
 
-      {!workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} bericht={bericht} onAktion={onAttention} rueckkehrFund={rueckkehr?.fund} /> : null}
+      {!workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} bericht={bericht} onAktion={onAttention} rueckkehrFund={rueckkehr?.quelle === 'route' ? undefined : rueckkehr?.fund} /> : null}
 
-      {workspace && onRoute ? <WorkspaceRouteOverview reise={reise} ungeplantePunkte={ungeplantePunkte} onRoute={onRoute} /> : null}
+      {workspace && onRoute ? <WorkspaceRouteOverview reise={reise} ungeplantePunkte={ungeplantePunkte} onRoute={onRoute} bericht={bericht} onHinweis={onAttention} rueckkehrFund={rueckkehr?.quelle === 'route' ? rueckkehr.fund : undefined} /> : null}
 
       {bild ? <TripWorkspaceKosten bild={bild} onItem={onItem} /> : null}
 
@@ -216,7 +216,7 @@ export default function TripWorkspaceUebersicht({
             )
           })}
         </ul>
-        {workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} bericht={bericht} onAktion={onAttention} rueckkehrFund={rueckkehr?.fund} integriert /> : null}
+        {workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} bericht={bericht} onAktion={onAttention} rueckkehrFund={rueckkehr?.quelle === 'route' ? undefined : rueckkehr?.fund} integriert /> : null}
       </section>
 
       {buchungen.length > 0 ? (

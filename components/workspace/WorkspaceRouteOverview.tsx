@@ -1,16 +1,142 @@
 'use client'
 
+import { useEffect, useId, useState } from 'react'
 import { ArrowUpRight, BedDouble, ChevronRight, MapPin } from 'lucide-react'
 import { chronologischeLaeufe, laufUntertitel, ZUORDNUNG_OFFEN } from '@/lib/trips/n12-chronology-1/laeufe'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { laufUnterkunftLeser, laufUnterkunftText } from '@/lib/trips/reiselinie'
+import { auditAbdeckung, auditBereiche, auditBefundStatus } from '@/lib/trips/pruefung-anzeige'
+import type { TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
+import {
+  ROUTE_HINWEIS_SICHTBAR,
+  routeHinweisAktionText,
+  routeHinweisEinordnung,
+  routeHinweisVergleichsgrundlage,
+  routeHinweiseAusBericht,
+} from '@/lib/trips/trip-audit-v1/route-hinweise'
+import type { AttentionAktion } from '@/lib/trips/attention'
 import type { Trip, TripItem } from '@/types/trips'
 
+type HinweisOeffnen = (aktion: AttentionAktion, ausloeser: HTMLElement, fund: string) => void
+
+function RouteHinweis({ finding, onHinweis, rueckkehr }: {
+  finding: TripAuditReport['findings'][number]
+  onHinweis?: HinweisOeffnen
+  rueckkehr: boolean
+}) {
+  const aktionText = routeHinweisAktionText(finding)
+  const vergleich = routeHinweisVergleichsgrundlage(finding)
+  return (
+    <li
+      data-route-hinweis=""
+      data-route-hinweis-rueckkehr={rueckkehr || undefined}
+      data-route-hinweis-status={finding.state}
+      className="workspace-route-hinweis"
+    >
+      <p className="workspace-route-hinweis-status">{auditBefundStatus[finding.state]}</p>
+      <strong>{finding.title}</strong>
+      <p>{finding.detail}</p>
+      {vergleich ? <p>Vergleichsgrundlage: {vergleich}.</p> : null}
+      {finding.aktion && onHinweis && aktionText ? (
+        <button
+          type="button"
+          data-schritt-rueckkehr="oeffnen"
+          onClick={(event) => onHinweis(finding.aktion!, event.currentTarget, finding.id)}
+        >
+          {aktionText}
+        </button>
+      ) : null}
+    </li>
+  )
+}
+
+function RouteHinweise({ bericht, onHinweis, rueckkehrFund }: {
+  bericht: TripAuditReport
+  onHinweis?: HinweisOeffnen
+  rueckkehrFund?: string
+}) {
+  const sicht = routeHinweiseAusBericht(bericht)
+  const weitereVorhanden = sicht.findings.length > ROUTE_HINWEIS_SICHTBAR
+  const rueckkehrIndex = rueckkehrFund ? sicht.findings.findIndex((finding) => finding.id === rueckkehrFund) : -1
+  const [weitereOffen, setWeitereOffen] = useState(weitereVorhanden && rueckkehrIndex >= ROUTE_HINWEIS_SICHTBAR)
+  const bereichId = useId()
+  const listeId = useId()
+  useEffect(() => {
+    if (rueckkehrIndex >= ROUTE_HINWEIS_SICHTBAR) setWeitereOffen(true)
+  }, [rueckkehrIndex])
+  const sichtbar = weitereOffen || !weitereVorhanden ? sicht.findings : sicht.findings.slice(0, ROUTE_HINWEIS_SICHTBAR)
+  const weitereAnzahl = Math.max(0, sicht.findings.length - ROUTE_HINWEIS_SICHTBAR)
+
+  return (
+    <section className="workspace-route-hinweise" aria-labelledby={bereichId} data-route-hinweise="">
+      <h4 id={bereichId}>Verbindungen und Zeitangaben</h4>
+      <p className="workspace-route-hinweise-einordnung">{routeHinweisEinordnung(sicht)}</p>
+      {bericht.limitReasons.length > 0 || bericht.omittedFindings > 0 ? (
+        <p className="workspace-route-hinweise-grenze">
+          Begrenzte Auswertung.
+          {bericht.omittedFindings > 0 ? ` ${bericht.omittedFindings} weitere Befunde sind wegen der Berichtsgrenze nicht enthalten.` : ''}
+          {' '}Nicht ausgewertete Angaben bleiben unbekannt. Höchstens {bericht.limits.findings} Befunde werden angezeigt.
+        </p>
+      ) : null}
+      <ul className="workspace-route-hinweise-bereiche">
+        {sicht.sections.map((section) => (
+          <li key={section.domain} data-route-hinweis-bereich={section.domain}>
+            <strong>{auditBereiche[section.domain]}</strong>
+            <span>{auditAbdeckung[section.coverage]}</span>
+            <p>{section.detail}</p>
+          </li>
+        ))}
+        {sicht.fehlendeBereiche.map((domain) => (
+          <li key={domain} data-route-hinweis-bereich={domain} data-route-hinweis-bereich-fehlt="">
+            <strong>{auditBereiche[domain]}</strong>
+            <span>In diesem Bericht nicht enthalten</span>
+            <p>Dieser Bereich wurde in der vorliegenden Prüfung nicht ausgewiesen. Daraus folgt kein positives Urteil.</p>
+          </li>
+        ))}
+      </ul>
+      {sicht.findings.length === 0 ? (
+        <p className="workspace-route-hinweise-leer">
+          Keine Einzelhinweise zu Verbindungen oder Zeitangaben ausgegeben. Beachte die Auswertbarkeit der Bereiche.
+        </p>
+      ) : (
+        <>
+          <ul id={listeId} className="workspace-route-hinweise-liste">
+            {sichtbar.map((finding) => (
+              <RouteHinweis
+                key={finding.id}
+                finding={finding}
+                onHinweis={onHinweis}
+                rueckkehr={finding.id === rueckkehrFund}
+              />
+            ))}
+          </ul>
+          {weitereVorhanden ? (
+            <button
+              type="button"
+              className="workspace-route-hinweise-weitere"
+              aria-expanded={weitereOffen}
+              aria-controls={listeId}
+              onClick={() => setWeitereOffen((offen) => !offen)}
+            >
+              {weitereOffen
+                ? 'Weniger Hinweise anzeigen'
+                : `${weitereAnzahl === 1 ? '1 weiteren Hinweis' : `${weitereAnzahl} weitere Hinweise`} anzeigen`}
+            </button>
+          ) : null}
+        </>
+      )}
+    </section>
+  )
+}
+
 /** Compact entry to the existing day plan. No inferred stays or transport. */
-export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRoute }: {
+export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRoute, bericht, onHinweis, rueckkehrFund }: {
   reise: Trip
   ungeplantePunkte?: readonly TripItem[]
   onRoute: (tagId?: string) => void
+  bericht?: TripAuditReport
+  onHinweis?: HinweisOeffnen
+  rueckkehrFund?: string
 }) {
   const chronologie = chronologischeLaeufe(reise)
   const unterkunft = laufUnterkunftLeser(reise, ungeplantePunkte)
@@ -50,6 +176,7 @@ export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRout
           {tageOhneZiel ? ` Bis dahin stehen deine Reisetage unter «${ZUORDNUNG_OFFEN}».` : null}
         </p>
       ) : null}
+      {bericht ? <RouteHinweise bericht={bericht} onHinweis={onHinweis} rueckkehrFund={rueckkehrFund} /> : null}
     </section>
   )
 }
