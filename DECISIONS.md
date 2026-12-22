@@ -7113,3 +7113,13 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Alternativen:** Eine neue Kosten-App, Währungsumrechnung oder eine eigene Vollständigkeitsquote. Verworfen.
 
 **Begründung und Konsequenzen:** `kostenbild()` und `preisLesen()` bleiben die einzige Preislesung. Unterkunftspreise bleiben deaktiviert. Keine Speicher-, Provider- oder Kostenänderung. [Vertrag](docs/WORKSPACE_TRUE_TRIP_COST_V2_TEIL1.md).
+
+## ADR-0270 – Eigene Autofahrt als manueller Mobilitätswert `car` (22.12.2026)
+
+**Entscheidung:** Die eigene Autofahrt wird als `mobility_mode = car` am bestehenden Transfer-Planpunkt geführt. Die sichtbare Bezeichnung ist «Eigenes Auto». Suche und Anbieteroptionen erhalten den Wert nicht.
+
+**Kontext:** Bisher konnte eine Fahrt mit dem eigenen Auto nicht eindeutig von Transfer und Mietwagen unterschieden werden. Der installierte CHECK und `reise_anlegen()` kennen `car` nicht.
+
+**Alternativen:** Neuer `kind`, Speicherung in Freitext oder stilles Abbilden auf `transfer`. Verworfen.
+
+**Begründung und Konsequenzen:** Ein Wert im bestehenden Vertrag vermeidet eine zweite Mobilitätswahrheit. Weil die Datenbank `car` noch nicht akzeptiert, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).

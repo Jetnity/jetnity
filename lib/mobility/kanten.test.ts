@@ -112,7 +112,7 @@ describe('Mobilitätsabdeckung', () => {
   })
 
   test('alle vier Mobilitätsarten können eine Kante abdecken', () => {
-    for (const mode of ['rail', 'bus', 'ferry', 'transfer'] as const) {
+    for (const mode of ['rail', 'bus', 'ferry', 'transfer', 'car'] as const) {
       const item = punkt({
         id: mode,
         kind: 'transfer',

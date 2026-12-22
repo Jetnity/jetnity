@@ -4,16 +4,25 @@
 // Keine Booking-URL, keine Providerbestätigung aus dem Browser.
 
 import { mobilityManuellSchema, mobilityTitelAus, type MobilityManuellEingabe } from '@/lib/mobility/schema'
+import { autofahrtSchreibenPruefen, AUTOFAHRT_GESPERRT, eigeneAutofahrtAktiv, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import { unbestaetigteBuchung } from '@/lib/trips/buchung'
 import { leereMietwagen } from '@/lib/trips/mietwagen-felder'
 import type { Trip, TripItem } from '@/types/trips'
 
-export function mobilityManuellLesen(wert: unknown):
+export function mobilityManuellLesen(wert: unknown, autofahrtvertrag?: Autofahrtvertrag):
   | { ok: true; eingabe: MobilityManuellEingabe }
   | { ok: false; meldung: string } {
   const geprueft = mobilityManuellSchema.safeParse(wert)
   if (!geprueft.success) {
     return { ok: false, meldung: geprueft.error.issues[0]?.message ?? 'Die Angaben sind unvollständig.' }
+  }
+  try {
+    autofahrtSchreibenPruefen(geprueft.data.mode, autofahrtvertrag)
+  } catch {
+    return { ok: false, meldung: AUTOFAHRT_GESPERRT }
+  }
+  if (geprueft.data.mode === 'car' && !eigeneAutofahrtAktiv(autofahrtvertrag)) {
+    return { ok: false, meldung: AUTOFAHRT_GESPERRT }
   }
   return { ok: true, eingabe: geprueft.data }
 }

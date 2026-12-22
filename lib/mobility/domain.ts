@@ -23,6 +23,7 @@ export const MOBILITY_MODE_BEZEICHNUNG: Record<MobilityMode, string> = {
   bus: 'Bus',
   ferry: 'Fähre',
   transfer: 'Transfer',
+  car: 'Eigenes Auto',
 }
 
 export type MobilitySuchanfrage = {
@@ -31,7 +32,7 @@ export type MobilitySuchanfrage = {
   destinationPlaceId: string | null
   destinationName: string
   date: string | null
-  mode: MobilityMode | null
+  mode: Exclude<MobilityMode, 'car'> | null
   travellers: number
   currency: string
 }
@@ -47,7 +48,7 @@ export type MobilityOption = {
   id: string
   provider: string
   externalRef: string
-  mode: MobilityMode
+  mode: Exclude<MobilityMode, 'car'>
   title: string
   originName: string
   destinationName: string

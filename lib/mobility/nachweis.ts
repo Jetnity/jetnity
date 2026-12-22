@@ -30,7 +30,7 @@ export type MobilityNachweisKontext = {
   originPlaceId: string | null
   destinationPlaceId: string | null
   date: string | null
-  mode: MobilityMode | null
+  mode: Exclude<MobilityMode, 'car'> | null
   travellers: number
   currency: string
 }
@@ -96,7 +96,7 @@ export function mobilityNachweisKontextAusReise(
     originPlaceId: string | null
     destinationPlaceId: string | null
     date: string | null
-    mode: MobilityMode | null
+    mode: Exclude<MobilityMode, 'car'> | null
   },
 ): MobilityNachweisKontext {
   return {

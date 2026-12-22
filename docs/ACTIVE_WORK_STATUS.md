@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Eigene Autofahrt, mobility_mode `car`
+
+Neuer Draft auf Branch `cursor/workspace-eigene-autofahrt-10ef`. Basis `main` `fc16bc63453a8fb5c0eaf7bb869ae6192f879944`, Tree `5975783618436b61d9013859b22824e0d62a7da2`, Main-CI #5190 12/12. #1359 bleibt Draft und unberührt. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Die eigene Autofahrt ist als manueller Wert `car` vorbereitet. Die sichtbare Bezeichnung ist «Eigenes Auto». Der normale Produktpfad bleibt deaktiviert, weil der installierte SQL-CHECK `car` nicht zulässt und `reise_anlegen()` den Wert sonst still auf `null` setzen würde. Isolierte Tests verwenden den vorbereiteten Vertrag. Der SQL-Kandidat liegt unter `scripts/db/eigene-autofahrt-1/mobility-mode-car.CANDIDATE.sql` und ist nicht installiert.
+
+Nächster Schritt: Exact-Head-CI, danach unabhängige TL-Abnahme. Speicherinstallation und Aktivierung bleiben separate Freigaben. [Vertrag](WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, Rückkehrkorrektur bei fehlendem scrollend und zu kleinem Sichtband
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Verbindlicher Ausgangs-Head `6cd99a1200fe5bbd4f5ae28aeeadda3a7021eaac`. Verifizierte Integrationsbasis `de9ff1c731fd6372bb9f6374c5b3eb85ad1eae3a`. `main` war vor dieser Korrektur unverändert. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy. Keine erneute Integration von `main`.

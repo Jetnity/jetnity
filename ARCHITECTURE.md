@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 22.12.2026 – Eigene Autofahrt bleibt ein manueller Transfermodus
+
+`trip_items.kind = transfer` trägt zusätzlich den manuellen Wert `mobility_mode = car` («Eigenes Auto»). Suche und Provideroptionen verwenden weiter nur `rail`, `bus`, `ferry` und `transfer`. Solange der additive SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
+
 ## 10.12.2026 – Änderungen ausprobieren
 
 Die manuelle Änderung erzeugt die hypothetische Variante im Workspace. Beide Seiten verwenden Trip Audit V2, Aufenthalte und Kostenbild. Der bestehende Speicherpfad prüft bei Übernahme zusätzlich den Fingerprint der Ausgangsfassung. Die Node-Foundation prüft gespeicherte Bestände weiterhin an ihrer eigenen Eingabegrenze. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).

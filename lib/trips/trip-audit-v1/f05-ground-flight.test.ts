@@ -66,7 +66,7 @@ test('F05 helper: exact rail proof is ground-selected and ignores display names'
   freeze(row)
   freeze(bound)
   assert.deepEqual(adjust(row, bound), { kind: 'ground', itemId: 'rail-1', userMarkedBooked: false })
-  for (const mobilityMode of ['bus', 'ferry', 'transfer'] as const) {
+  for (const mobilityMode of ['bus', 'ferry', 'transfer', 'car'] as const) {
     assert.equal(adjust(segment(), edge(railItem({ mobilityMode }))).kind, 'ground', mobilityMode)
   }
   const booked = railItem({ bookingStatus: 'booked', bookingSource: 'user', bookingConfirmedAt: '2026-09-01T08:00:00.000Z' })

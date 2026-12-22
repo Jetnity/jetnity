@@ -6,6 +6,7 @@ import { AUFENTHALT_TEILE, aufenthaltTeile, planungsstand, unterkunftNaechte, ty
 import { datumMitWochentag, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
 import { GespeicherterPreisstand } from '@/components/trips/LeistungsStatus'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
+import { MOBILITY_MODE_BEZEICHNUNG } from '@/lib/mobility/domain'
 
 const titel = { ankommen: 'Ankommen', bleiben: 'Hier bleiben', unternehmen: 'Hier unternehmen', weiterreisen: 'Weiterreisen' }
 const symbole = { ankommen: ArrowDownToLine, bleiben: BedDouble, unternehmen: MapPin, weiterreisen: ArrowUpFromLine }
@@ -30,7 +31,7 @@ export default function AufenthaltTeile({ reise, stageId, dayId, onItem, onEdit,
       {verbindung && <p>{verbindung}</p>}
       {hinweis && <p>{hinweis}</p>}
       <p>{planungsstand(item, reise)}</p>
-      {(item.originName || item.destinationName) && <p>{item.kind === 'rental_car' ? 'Mietwagen: Abholung / Rückgabe' : 'Verbindung'}: {item.originName || 'Start offen'} → {item.destinationName || 'Ziel offen'}</p>}
+      {(item.originName || item.destinationName) && <p>{item.kind === 'rental_car' ? 'Mietwagen: Abholung / Rückgabe' : item.mobilityMode ? MOBILITY_MODE_BEZEICHNUNG[item.mobilityMode] : 'Verbindung'}: {item.originName || 'Start offen'} → {item.destinationName || 'Ziel offen'}</p>}
       <p>{item.kind === 'stay' ? 'Check-in' : item.kind === 'rental_car' ? 'Abholung' : ankunft ? 'Ankunft' : 'Beginn'}: {zeit(ortszeit.datum, ortszeit.uhrzeit)}</p>
       {item.kind === 'stay' && <p>Check-out: {zeit(item.endsOn, item.endsAt)} · {naechte === null ? 'Nächte noch offen' : `${naechte} ${naechte === 1 ? 'Nacht' : 'Nächte'}`}</p>}
       {item.kind === 'rental_car' && <p>Rückgabe: {mitSatzpunkt(zeit(item.endsOn, item.endsAt))} Dies ist kein Fahrtverlauf.</p>}

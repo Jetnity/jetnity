@@ -3,6 +3,7 @@
 import * as React from 'react'
 import UnterkunftPreisFelder from './UnterkunftPreisFelder'
 import { preisEingabe, preisBearbeitbar, vorbereiteterPreisvertrag, type Preisvertrag, type PlanpunktMitNutzerpreis } from '@/lib/trips/unterkunft-nutzerpreis'
+import { type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 import ReisedatenFelder from '@/components/trips/ReisedatenFelder'
 import { reisedatenLesen, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
@@ -57,6 +58,7 @@ export default function PlanpunktEditor({
   generation,
   initialKind = 'activity',
   preisvertrag,
+  autofahrtvertrag,
   onAnlegen,
   onBearbeiten,
   onFertig,
@@ -69,6 +71,7 @@ export default function PlanpunktEditor({
   item?: PlanpunktMitNutzerpreis
   generation: number
   preisvertrag?: Preisvertrag
+  autofahrtvertrag?: Autofahrtvertrag
   initialKind?: TripItemKind
   onAnlegen: (tagId: string, values: PlanpunktFormular) => Promise<string | null>
   onBearbeiten?: (original: TripItem, change: PlanAenderung) => Promise<string | null>
@@ -196,7 +199,7 @@ export default function PlanpunktEditor({
       const change: PlanAenderung = inhaltErlaubt
         ? { art: 'inhalt', inhalt: manuellerInhaltSchema.parse(values), dayId: dayId || null }
         : { art: 'platzierung', dayId: dayId || null }
-      preview = aenderungsAuswirkung(planSnapshot(reise), planSnapshot(punktAendern(reise, original, change, preisvertrag)))
+      preview = aenderungsAuswirkung(planSnapshot(reise), planSnapshot(punktAendern(reise, original, change, preisvertrag, autofahrtvertrag)))
     } catch { /* Invalid or stale draft has no authoritative preview. Save still reports the error. */ }
   }
   const speichern = async (event: React.FormEvent) => {
@@ -234,7 +237,7 @@ export default function PlanpunktEditor({
           : { art: 'platzierung', dayId: dayId || null }
         let erwartet: TripItem
         try {
-          const nachher = punktAendern(reiseRef.current, original, change, preisvertrag)
+          const nachher = punktAendern(reiseRef.current, original, change, preisvertrag, autofahrtvertrag)
           const treffer = allePlanpunkte(nachher).filter((punkt) => punkt.id === original.id)
           if (treffer.length !== 1) throw new Error(KONFLIKT)
           erwartet = treffer[0]!
@@ -313,7 +316,7 @@ export default function PlanpunktEditor({
         aendern={(feld, wert) => feld === 'betrag' ? setBetrag(wert) : setWaehrung(wert)}
         fehlerZeigen={preisfehler} disabled={laeuft} />}
       {kind === 'transfer' && <p className="text-sm">Zeitzonen sind noch nicht hinterlegt. Eine Reisedauer ist deshalb nicht bestimmt.</p>}
-      {(kind === 'transfer' || kind === 'rental_car') && <ReisedatenFelder kind={kind} value={reisedaten} onChange={setReisedaten} disabled={laeuft} />}
+      {(kind === 'transfer' || kind === 'rental_car') && <ReisedatenFelder kind={kind} value={reisedaten} onChange={setReisedaten} disabled={laeuft} autofahrtvertrag={autofahrtvertrag} />}
     </> : <p className="text-sm leading-6 text-ink-900">Flugroute, Unterkunftszeitraum und Mobilitätsangaben bearbeitest du in der jeweiligen Detailansicht. Die Tageszuordnung ändert diese Angaben nicht.</p>}
     {original && <label className="grid min-w-0 gap-1 text-sm">Zuordnung im Tagesplan<select disabled={laeuft} className={feld} value={dayId} onChange={e => setDayId(e.target.value)}>
       <option value="">Noch nicht eingeplant</option>{reise.days.map(day => <option key={day.id} value={day.id}>Tag {day.dayIndex}{day.dayDate ? ` · ${datumMitWochentag(day.dayDate) ?? 'Datum noch offen'}` : ''}</option>)}

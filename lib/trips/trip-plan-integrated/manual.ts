@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { planpunktFormularSchema } from '@/lib/trips/schema'
 import type { Trip, TripItem } from '@/types/trips'
 import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
+import { autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 
 export const KONFLIKT = 'Der Planpunkt hat sich inzwischen geändert. Bitte lade die Reise neu; deine Eingabe bleibt erhalten.'
 export { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
@@ -34,7 +35,7 @@ export function allePlanpunkte(reise: Trip): PlanpunktMitNutzerpreis[] {
   return [...reise.days.flatMap(day => day.items), ...reise.ohneTag]
 }
 
-export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag): Trip {
+export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag): Trip {
   const a = planAenderungSchema.parse(eingabe)
   const matches = allePlanpunkte(reise).filter(item => item.id === original.id)
   if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(original)) throw new Error(KONFLIKT)
@@ -44,7 +45,10 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
   }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined &&
     (vertrag !== vorbereiteterPreisvertrag || !preisBearbeitbar(original))) throw new Error(PREIS_GESPERRT)
-  if (a.art === 'inhalt') ortsbindungPruefen(a.inhalt.reisedaten, original)
+  if (a.art === 'inhalt') {
+    ortsbindungPruefen(a.inhalt.reisedaten, original)
+    autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
+  }
   // Never rewrite stage, price, booking, route or provider facts on placement.
   const next: PlanpunktMitNutzerpreis = { ...original, ...(a.art === 'inhalt' ? {
     title: a.inhalt.title, note: a.inhalt.note, startsOn: a.inhalt.startsOn ?? null,

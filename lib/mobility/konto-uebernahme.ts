@@ -25,7 +25,7 @@ export type MobilityKontoUebernahmeSuche = {
   originPlaceId: string | null
   destinationPlaceId: string | null
   date: string | null
-  mode: MobilityMode | null
+  mode: Exclude<MobilityMode, 'car'> | null
 }
 
 export type MobilityKontoUebernahmeFehlerArt =
