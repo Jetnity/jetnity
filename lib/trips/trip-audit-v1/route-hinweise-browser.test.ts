@@ -321,9 +321,22 @@ async function auditTagOeffnen(page: Page, tastatur: boolean, unterkante = false
   assert.equal(erreicht, true, 'Auditaktion per Tab erreichbar')
   if (unterkante) {
     // Tab kann den Knopf an der unteren Fensterkante teilweise verdecken. Die Lage wird vor Enter gesetzt, nicht nach Browser-Zurück.
-    await knopf.evaluate((element) => {
-      const delta = element.getBoundingClientRect().bottom - (window.innerHeight + 2)
-      window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' })
+    // Chrome kann den fokussierten Knopf im nächsten Frame wieder ganz einblenden; die Lage gilt erst danach.
+    await knopf.evaluate(async (element) => {
+      const clippen = () => {
+        const delta = element.getBoundingClientRect().bottom - (window.innerHeight + 2)
+        window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' })
+      }
+      const bild = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      const teilweiseUnten = () => {
+        const rect = element.getBoundingClientRect()
+        const sichtbar = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0))
+        return sichtbar < rect.height && rect.bottom > innerHeight
+      }
+      clippen()
+      await bild()
+      await bild()
+      if (!teilweiseUnten()) clippen()
     })
     const vorher = await knopf.evaluate((element) => {
       const rect = element.getBoundingClientRect()
@@ -334,7 +347,7 @@ async function auditTagOeffnen(page: Page, tastatur: boolean, unterkante = false
       }
     })
     assert.equal(vorher.aktiv, true)
-    assert.equal(vorher.sichtbar < vorher.hoehe, true, 'Auditknopf vor Enter teilweise unter der Fensterkante')
+    assert.equal(vorher.sichtbar < vorher.hoehe, true, `Auditknopf vor Enter teilweise unter der Fensterkante: ${vorher.sichtbar} von ${vorher.hoehe}`)
   }
   await page.keyboard.press('Enter')
 }

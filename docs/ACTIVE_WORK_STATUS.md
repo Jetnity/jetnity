@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Tastatur-Vorbedingung der Audit-Rückkehr
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `7893b9cd3c224c689590fe7b3a255aa3b4610628`. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `7893b9cd3c224c689590fe7b3a255aa3b4610628`: Run `50939795362`, Attempt 1, FAILURE. Repository verification: 11357 Tests, 11354 PASS, 1 FAIL, 2 SKIP. Der fehlgeschlagene Test ist `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`. Die Prüfung endete vor Enter: `Auditknopf vor Enter teilweise unter der Fensterkante`, `false !== true`, Tastaturweg B2. Typecheck, Lint & Build scheiterte nur wegen dieses Core-Ergebnisses. Die übrigen 12 Checks waren erfolgreich. Die Rückkehrbeobachtung nach Browser-Zurück wurde in diesem Lauf nicht erreicht. Diese CI gilt nicht für den neuen Head.
+
+Auf Chrome 158, derselben Version wie der CI-Runner, setzte der Tastaturweg den fokussierten Auditknopf zuerst teilweise unter die Fensterkante. Im nächsten Frame blendete Chrome den Knopf wieder ganz ein. Die Vorbedingung mass danach die volle Knopfhöhe und brach ab. Lokal mit Playwright Chromium 140 und Chrome 148 blieb dieselbe Vorbedingung grün. Die Rückkehrkorrektur im Produktcode bleibt unverändert. Tagesbezug, Audit-Ziele und Befundbewertung bleiben unverändert.
+
+Der Tastaturweg setzt die teilweise verdeckte Lage jetzt erneut, wenn Chrome den Knopf nach dem ersten Setzen wieder ganz einblendet. Die Rückkehrprüfung nach Browser-Zurück bleibt unverändert streng und repariert nichts.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 18/18 mit Playwright Chromium. Dieselbe Browsersuite 5/5 mit Chrome 158. Die B1/B2-Prüfung 10/10 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, Auditknopf nach der Rückkehr vollständig sichtbar
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `1351bdfccfacf21f96d21f0aa01a2be21b1005be`. Kein Ready, kein Merge, kein Production-Deploy.
