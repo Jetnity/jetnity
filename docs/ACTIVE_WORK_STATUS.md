@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Aufklappknopf der Routenhinweise sichtbar halten
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Ausgangs-Head `0a615134d58fe3802b69f10e65cb84f60d17d2e1`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Aktuelles `main` nach #1357: `32e4fe555a6d081cfd99fa99816c586750d90cd9`. Der Branch liegt hinter `main`. Kein Rebase, kein Force-Push, keine stillschweigende Integration von `main`. Eine Branch-Aktualisierung bleibt separat. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `0a615134d58fe3802b69f10e65cb84f60d17d2e1`: Run `50971329299`, Attempt 1, SUCCESS. Diese CI und die Preview `8747564421` gelten nur für diesen vorherigen Head. Die gehostete Nachabnahme auf `0a615134d` bleibt an diesen Head gebunden.
+
+Belegter Fehler auf `0a615134d`: In Chrome Hell, 1280 × 960, verschob das Aufklappen der April-Route den fokussierten Knopf «Weniger Hinweise anzeigen» unter den Viewport, weil die zusätzlichen Hinweise vor dem Knopf eingefügt wurden. Lokal auf dem Ausgangs-Head, Playwright Chromium 140, 1280 × 960, Hell: nach Tab und dem natürlichen Fokus-Scroll war der Knopf vor Enter fokussiert und vollständig sichtbar. Nach Enter blieb scrollY 1145, der weiterhin fokussierte Knopf «Weniger Hinweise anzeigen» lag bei y 2958,36–3002,36 und war nicht vollständig sichtbar. Die Liste zeigte 20 Hinweise. Die neue Prüfung scheiterte daran.
+
+Der Auf- und Zuklappknopf steht jetzt vor dem Bereich der weiteren Hinweise. Die ersten drei Hinweise bleiben davor. `aria-controls` zeigt auf die weitere Liste, `aria-expanded` bleibt korrekt. Anzahl, Reihenfolge, Inhalt, Tagesziele und der reisegebundene Aufklappzustand bleiben unverändert. Es gibt keine globale Scrollkorrektur und keine laufende Nachkorrektur. Die Rückkehrsicherung in `TripWorkspace.tsx` bleibt unverändert. Die Listenregel `display: grid` hätte `hidden` überschrieben; die ausgeblendete weitere Liste setzt deshalb `display: none`.
+
+Die neue Prüfung erreicht den Knopf per Tab, bestätigt Identität, vollständige Sichtbarkeit und Kontur, öffnet und schliesst mit Enter und Leertaste und prüft danach nur passiv. Auf dem Ausgangs-Head rot, nach der Korrektur grün. Lokal nach der Korrektur: Route-Hinweis-Unit und -Browser 21/21 mit Playwright Chromium. Aufklappprüfung, B1/B2, Ruhepfad und Abbruchprüfung 4/4 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Safari und die gehostete Prüfung des neuen Heads: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, Ruhepfad der Rückkehrsicherung
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `25f0767c979992a4008849a32a4f1afebca18cb5`. Kein Ready, kein Merge, kein Production-Deploy.

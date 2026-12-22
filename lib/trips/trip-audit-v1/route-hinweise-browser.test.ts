@@ -431,6 +431,151 @@ async function auditTagOeffnen(page: Page, tastatur: boolean, unterkante = false
   await page.keyboard.press('Enter')
 }
 
+async function aufklappKnopfLage(page: Page) {
+  return page.evaluate(() => {
+    const knopf = document.activeElement
+    if (!(knopf instanceof HTMLButtonElement) || !knopf.classList.contains('workspace-route-hinweise-weitere')) {
+      return { aktiv: false as const }
+    }
+    const rect = knopf.getBoundingClientRect()
+    const stil = getComputedStyle(knopf)
+    const breite = parseFloat(stil.outlineWidth) || 0
+    const versatz = parseFloat(stil.outlineOffset) || 0
+    const rand = Math.max(0, breite + versatz)
+    const kopf = document.querySelector('.workspace-header')
+    const kopfUnten = kopf instanceof HTMLElement ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0
+    const oben = rect.top - rand
+    const unten = rect.bottom + rand
+    const links = rect.left - rand
+    const rechts = rect.right + rand
+    const controls = knopf.getAttribute('aria-controls')
+    const ziel = controls ? document.getElementById(controls) : null
+    return {
+      aktiv: true as const,
+      text: knopf.textContent?.trim() ?? '',
+      expanded: knopf.getAttribute('aria-expanded'),
+      controls,
+      zielVorhanden: Boolean(ziel),
+      knopfVorZiel: Boolean(ziel && (knopf.compareDocumentPosition(ziel) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      fokusSichtbar: knopf.matches(':focus-visible'),
+      kontur: stil.outlineStyle !== 'none' && breite > 0,
+      rand,
+      oben,
+      unten,
+      voll: oben >= kopfUnten && unten <= innerHeight && links >= 0 && rechts <= innerWidth && rect.height >= 44,
+      anzahl: document.querySelectorAll('[data-route-hinweis]').length,
+      titel: [...document.querySelectorAll('[data-route-hinweis] strong')].map((el) => el.textContent ?? ''),
+      y: window.scrollY,
+      kopfUnten,
+    }
+  })
+}
+
+async function fokusScrollAbwarten(page: Page) {
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const start = window.scrollY
+    let fertig = false
+    const ende = () => {
+      if (fertig) return
+      fertig = true
+      resolve()
+    }
+    window.addEventListener('scrollend', ende, { once: true })
+    const pruefen = (rahmen: number) => {
+      if (fertig) return
+      if (window.scrollY === start && rahmen >= 2) {
+        ende()
+        return
+      }
+      if (rahmen >= 45) {
+        ende()
+        return
+      }
+      requestAnimationFrame(() => pruefen(rahmen + 1))
+    }
+    requestAnimationFrame(() => pruefen(0))
+  }))
+}
+
+async function aufklappKnopfPerTabErreichen(page: Page) {
+  const tabZiele = await page.locator('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])').count()
+  for (let schritt = 0; schritt < tabZiele + 2; schritt += 1) {
+    await page.keyboard.press('Tab')
+    const lage = await aufklappKnopfLage(page)
+    if (!lage.aktiv) continue
+    await fokusScrollAbwarten(page)
+    return aufklappKnopfLage(page)
+  }
+  assert.fail('Aufklappknopf per Tab erreichbar')
+}
+
+test('Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar', { timeout: 180_000 }, async () => {
+  const reise = aprilHarnessReise()
+  const bericht = tripAuditV1(reise, reise.ohneTag, { reisendeBearbeitbar: true })
+  const titel = routeHinweiseAusBericht(bericht).findings.map((finding) => finding.title)
+  assert.equal(titel.length, 20)
+  for (const theme of ['light', 'dark'] as const) {
+    for (const [oeffnenTaste, schliessenTaste] of [['Enter', 'Space'], ['Space', 'Enter']] as const) {
+      const { context, page, extern, writes, errors, api } = await oeffnen(reise, 1280, 960, theme, 100)
+      try {
+        const bestand = await page.evaluate((k) => localStorage.getItem(k), key)
+        const vorherApi = api.length
+        assert.equal(await page.locator('[data-route-hinweis]').count(), 3)
+        const vorher = await aufklappKnopfPerTabErreichen(page)
+        assert.equal(vorher.aktiv, true)
+        assert.equal(vorher.text, '17 weitere Hinweise anzeigen')
+        assert.equal(vorher.expanded, 'false')
+        assert.ok(vorher.controls)
+        assert.equal(vorher.zielVorhanden, true)
+        assert.equal(vorher.fokusSichtbar, true)
+        assert.equal(vorher.kontur, true, `${theme} ${oeffnenTaste}: Fokuskontur vor dem Öffnen ${JSON.stringify(vorher)}`)
+        assert.equal(vorher.voll, true, `${theme} ${oeffnenTaste}: Knopf vor dem Öffnen vollständig sichtbar ${JSON.stringify(vorher)}`)
+        assert.deepEqual(vorher.titel, titel.slice(0, 3))
+
+        await page.keyboard.press(oeffnenTaste)
+        await page.locator('[data-route-hinweis]').nth(19).waitFor()
+        const offen = await aufklappKnopfLage(page)
+        assert.equal(offen.aktiv, true, `${theme} ${oeffnenTaste}: derselbe Knopf bleibt aktiv`)
+        assert.equal(offen.text, 'Weniger Hinweise anzeigen')
+        assert.equal(offen.expanded, 'true')
+        assert.equal(offen.controls, vorher.controls)
+        assert.equal(offen.anzahl, 20)
+        assert.deepEqual(offen.titel, titel)
+        assert.equal(offen.fokusSichtbar, true)
+        assert.equal(offen.kontur, true)
+        assert.equal(offen.voll, true, `${theme} ${oeffnenTaste}: Knopf nach dem Öffnen vollständig sichtbar ${JSON.stringify(offen)}`)
+        assert.equal(offen.zielVorhanden, true)
+        assert.equal(offen.knopfVorZiel, true, `${theme} ${oeffnenTaste}: Aufklappknopf steht vor dem eingeblendeten Bereich`)
+
+        await page.keyboard.press(schliessenTaste)
+        await page.waitForFunction(() => document.querySelectorAll('[data-route-hinweis]').length === 3)
+        const zu = await aufklappKnopfLage(page)
+        assert.equal(zu.aktiv, true, `${theme} ${schliessenTaste}: derselbe Knopf bleibt nach dem Schliessen aktiv`)
+        assert.equal(zu.text, '17 weitere Hinweise anzeigen')
+        assert.equal(zu.expanded, 'false')
+        assert.equal(zu.controls, vorher.controls)
+        assert.equal(zu.anzahl, 3)
+        assert.deepEqual(zu.titel, titel.slice(0, 3))
+        assert.equal(zu.fokusSichtbar, true)
+        assert.equal(zu.kontur, true)
+        assert.equal(zu.voll, true, `${theme} ${schliessenTaste}: Knopf nach dem Schliessen vollständig sichtbar ${JSON.stringify(zu)}`)
+        assert.equal(zu.zielVorhanden, true)
+        assert.equal(zu.knopfVorZiel, true)
+
+        const nachher = await page.evaluate((k) => localStorage.getItem(k), key)
+        assert.equal(nachher, bestand)
+        assert.equal(JSON.parse(bestand!).revision, 1)
+        assert.deepEqual(api.slice(vorherApi), [])
+        assert.deepEqual(writes, [])
+        assert.deepEqual(extern, [])
+        assert.deepEqual(errors, [])
+      } finally {
+        await context.close()
+      }
+    }
+  }
+})
+
 test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { timeout: 240_000 }, async () => {
   const reise = aprilHarnessReise()
   for (const theme of ['dark', 'light'] as const) {

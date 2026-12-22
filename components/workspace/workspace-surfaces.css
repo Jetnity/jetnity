@@ -386,6 +386,7 @@ html[data-workspace-theme="dark"] .workspace-shell[data-workspace-theme="light"]
 .workspace-route-hinweise-bereiche span { display: block; margin-top: .15rem; font-size: .75rem; font-weight: 600; color: var(--workspace-ink); }
 .workspace-route-hinweise-bereiche p { margin-top: .2rem; font-size: .8125rem; line-height: 1.5; color: var(--workspace-muted); overflow-wrap: anywhere; }
 .workspace-route-hinweise-liste { margin: .875rem 0 0; padding: 0; list-style: none; display: grid; gap: .75rem; }
+.workspace-route-hinweise-liste[hidden] { display: none; }
 .workspace-route-hinweis { min-width: 0; padding: .875rem 0 0; border-top: 1px solid var(--workspace-edge); }
 .workspace-route-overview .workspace-route-hinweis-status { margin: 0; font-size: .75rem; font-weight: 650; color: var(--workspace-ink); }
 .workspace-route-hinweis strong { display: block; margin-top: .25rem; font-size: .875rem; color: var(--workspace-ink); overflow-wrap: anywhere; }

@@ -70,13 +70,15 @@ function RouteHinweise({ bericht, reise, onHinweis, rueckkehrFund, weitereOffen 
   const [offen, setOffen] = useState(weitereOffen || rueckkehrBrauchtMehr)
   const bereichId = useId()
   const listeId = useId()
+  const weitereId = useId()
   useEffect(() => {
     if (rueckkehrIndex < ROUTE_HINWEIS_SICHTBAR) return
     setOffen(true)
     onWeitereOffen?.(true)
   }, [rueckkehrIndex, onWeitereOffen])
-  const sichtbar = offen || !weitereVorhanden ? sicht.findings : sicht.findings.slice(0, ROUTE_HINWEIS_SICHTBAR)
-  const weitereAnzahl = Math.max(0, sicht.findings.length - ROUTE_HINWEIS_SICHTBAR)
+  const sichtbar = weitereVorhanden ? sicht.findings.slice(0, ROUTE_HINWEIS_SICHTBAR) : sicht.findings
+  const weitere = weitereVorhanden ? sicht.findings.slice(ROUTE_HINWEIS_SICHTBAR) : []
+  const weitereAnzahl = weitere.length
 
   return (
     <section className="workspace-route-hinweise" aria-labelledby={bereichId} data-route-hinweise="">
@@ -123,21 +125,34 @@ function RouteHinweise({ bericht, reise, onHinweis, rueckkehrFund, weitereOffen 
             ))}
           </ul>
           {weitereVorhanden ? (
-            <button
-              type="button"
-              className="workspace-route-hinweise-weitere"
-              aria-expanded={offen}
-              aria-controls={listeId}
-              onClick={() => {
-                const naechster = !offen
-                setOffen(naechster)
-                onWeitereOffen?.(naechster)
-              }}
-            >
-              {offen
-                ? 'Weniger Hinweise anzeigen'
-                : `${weitereAnzahl === 1 ? '1 weiteren Hinweis' : `${weitereAnzahl} weitere Hinweise`} anzeigen`}
-            </button>
+            <>
+              <button
+                type="button"
+                className="workspace-route-hinweise-weitere"
+                aria-expanded={offen}
+                aria-controls={weitereId}
+                onClick={() => {
+                  const naechster = !offen
+                  setOffen(naechster)
+                  onWeitereOffen?.(naechster)
+                }}
+              >
+                {offen
+                  ? 'Weniger Hinweise anzeigen'
+                  : `${weitereAnzahl === 1 ? '1 weiteren Hinweis' : `${weitereAnzahl} weitere Hinweise`} anzeigen`}
+              </button>
+              <ul id={weitereId} className="workspace-route-hinweise-liste" hidden={!offen}>
+                {offen ? weitere.map((finding) => (
+                  <RouteHinweis
+                    key={finding.id}
+                    finding={finding}
+                    reise={reise}
+                    onHinweis={onHinweis}
+                    rueckkehr={finding.id === rueckkehrFund}
+                  />
+                )) : null}
+              </ul>
+            </>
           ) : null}
         </>
       )}
