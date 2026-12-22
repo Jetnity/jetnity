@@ -40,11 +40,12 @@ before(async () => {
 }, { timeout: 90_000 })
 after(async () => { await browser.close() })
 
-async function oeffnen(reise: ReturnType<typeof aufenthaltFixture>, width: number, height: number, theme: 'light' | 'dark', font: number) {
+async function oeffnen(reise: ReturnType<typeof aufenthaltFixture>, width: number, height: number, theme: 'light' | 'dark', font: number, bewegung: 'reduce' | 'no-preference' = 'no-preference') {
   const context = await browser.newContext({
     viewport: { width, height },
     locale: 'de-CH',
     colorScheme: theme === 'dark' ? 'dark' : 'light',
+    reducedMotion: bewegung,
   })
   const extern: string[] = [], writes: string[] = [], errors: string[] = [], api: string[] = []
   await context.route('**/*', async (route) => {
@@ -289,6 +290,84 @@ async function rueckkehrBeobachten(page: Page, selector: string) {
   return proben
 }
 
+async function rueckkehrHaltBeendet(page: Page, selector: string) {
+  await page.waitForFunction(() => !document.querySelector('[data-rueckkehr-sicht-halten]'))
+  const lage = await page.locator(selector).evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    return {
+      sichtbar: Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)),
+      hoehe: rect.height,
+      aktiv: document.activeElement === element,
+      halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
+      restoration: history.scrollRestoration,
+    }
+  })
+  assert.equal(lage.halten, false)
+  assert.equal(lage.aktiv, true)
+  assert.equal(lage.sichtbar, lage.hoehe)
+  assert.equal(lage.restoration, 'auto')
+  const danach = await page.evaluate(async (selector) => {
+    const y = window.scrollY
+    await new Promise<void>((resolve) => {
+      let n = 0
+      const tick = () => {
+        n += 1
+        if (n >= 12) resolve()
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    const knopf = document.querySelector(selector)
+    const rect = knopf ? knopf.getBoundingClientRect() : null
+    const sichtbar = rect ? Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)) : 0
+    return {
+      halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
+      aktiv: Boolean(knopf && document.activeElement === knopf),
+      voll: Boolean(rect && sichtbar === rect.height),
+      y: window.scrollY,
+      vorher: y,
+    }
+  }, selector)
+  assert.equal(danach.halten, false)
+  assert.equal(danach.aktiv, true)
+  assert.equal(danach.voll, true)
+  assert.equal(danach.y, danach.vorher)
+  return lage
+}
+
+async function browserWiederherstellungAbwarten(page: Page) {
+  await page.waitForFunction(() => !document.querySelector('[data-rueckkehr-sicht-halten]'))
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const start = performance.now()
+    let letzte = window.scrollY
+    let ruhig = 0
+    const tick = () => {
+      if (window.scrollY === letzte) ruhig += 1
+      else {
+        letzte = window.scrollY
+        ruhig = 0
+      }
+      if (ruhig >= 8 || performance.now() - start >= 1600) resolve()
+      else requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }))
+}
+
+async function rueckkorrekturBleibtAus(page: Page) {
+  const vorher = await page.evaluate(() => window.scrollY)
+  await page.evaluate(() => window.scrollTo({ top: Math.max(0, window.scrollY - 240), behavior: 'instant' }))
+  const nachher = await page.evaluate(() => window.scrollY)
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const fertig = () => resolve()
+    window.addEventListener('scrollend', fertig, { once: true })
+    requestAnimationFrame(() => requestAnimationFrame(fertig))
+  }))
+  assert.equal(await page.evaluate(() => window.scrollY), nachher)
+  assert.equal(await page.locator('[data-rueckkehr-sicht-halten]').count(), 0)
+  assert.notEqual(nachher, vorher)
+}
+
 function aprilHarnessReise() {
   const roh = readFileSync(join(process.cwd(), 'lib/trips/trip-audit-v1/april-gastreise.fixture.json'), 'utf8')
   assert.equal(Buffer.byteLength(roh), 6038)
@@ -376,6 +455,7 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
       const auditProben = await rueckkehrBeobachten(page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
       assert.equal(auditProben.at(-1)?.text, 'Reisetag öffnen')
       assert.equal(auditProben.at(-1)?.hinweise, 20)
+      await rueckkehrHaltBeendet(page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
       assert.equal(await page.getByRole('region', { name: 'Reise prüfen', exact: true }).getByText('Verbindung offen: Split → Zagreb').count() > 0, true)
       assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), bestand)
       assert.equal(JSON.parse(bestand!).revision, 1)
@@ -397,6 +477,7 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
     await tastatur.page.goBack()
     const proben = await rueckkehrBeobachten(tastatur.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
     assert.equal(proben.at(-1)?.hinweise, 20)
+    await rueckkehrHaltBeendet(tastatur.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
     assert.deepEqual(tastatur.errors, [])
   } finally {
     await tastatur.context.close()
@@ -411,9 +492,90 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
     await direkt.page.goBack()
     const proben = await rueckkehrBeobachten(direkt.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
     assert.equal(proben.at(-1)?.hinweise, 3)
+    await rueckkehrHaltBeendet(direkt.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
     assert.equal(await direkt.page.evaluate((k) => localStorage.getItem(k), key), bestand)
     assert.deepEqual(direkt.errors, [])
   } finally {
     await direkt.context.close()
+  }
+})
+
+test('Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück', { timeout: 180_000 }, async () => {
+  const reise = aprilHarnessReise()
+  const { context, page, errors } = await oeffnen(reise, 1280, 960, 'dark', 100)
+  try {
+    const bestand = await page.evaluate((k) => localStorage.getItem(k), key)
+    const hinweise = page.locator('[data-route-hinweise]')
+    await hinweise.getByRole('button', { name: /weitere Hinweise anzeigen|weiteren Hinweis anzeigen/ }).click()
+    await auditTagOeffnen(page, false)
+    await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await page.goBack()
+    const proben = await rueckkehrBeobachten(page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    assert.equal(proben.at(-1)?.hinweise, 20)
+    await rueckkehrHaltBeendet(page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), bestand)
+    assert.equal(JSON.parse(bestand!).revision, 1)
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+
+  const reduziert = await oeffnen(reise, 1280, 960, 'dark', 100, 'reduce')
+  try {
+    assert.equal(await reduziert.page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto')
+    const hinweise = reduziert.page.locator('[data-route-hinweise]')
+    await hinweise.getByRole('button', { name: /weitere Hinweise anzeigen|weiteren Hinweis anzeigen/ }).click()
+    await auditTagOeffnen(reduziert.page, false)
+    await reduziert.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await reduziert.page.goBack()
+    const proben = await rueckkehrBeobachten(reduziert.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    assert.equal(proben.at(-1)?.hinweise, 20)
+    await rueckkehrHaltBeendet(reduziert.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    assert.deepEqual(reduziert.errors, [])
+  } finally {
+    await reduziert.context.close()
+  }
+
+  const abbruch = await oeffnen(reise, 1280, 960, 'light', 100)
+  try {
+    await auditTagOeffnen(abbruch.page, false)
+    await abbruch.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await abbruch.page.goBack()
+    await abbruch.page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]').waitFor()
+    assert.equal(await abbruch.page.locator('[data-rueckkehr-sicht-halten]').count(), 1)
+    await abbruch.page.mouse.wheel(0, 40)
+    await browserWiederherstellungAbwarten(abbruch.page)
+    await rueckkorrekturBleibtAus(abbruch.page)
+
+    await auditTagOeffnen(abbruch.page, false)
+    await abbruch.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await abbruch.page.goBack()
+    await abbruch.page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]').waitFor()
+    assert.equal(await abbruch.page.locator('[data-rueckkehr-sicht-halten]').count(), 1)
+    await abbruch.page.keyboard.press('Shift')
+    await browserWiederherstellungAbwarten(abbruch.page)
+    await rueckkorrekturBleibtAus(abbruch.page)
+
+    await auditTagOeffnen(abbruch.page, false)
+    await abbruch.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await abbruch.page.goBack()
+    const knopf = abbruch.page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    await knopf.waitFor()
+    assert.equal(await abbruch.page.locator('[data-rueckkehr-sicht-halten]').count(), 1)
+    await knopf.evaluate((element) => element.blur())
+    await browserWiederherstellungAbwarten(abbruch.page)
+    await rueckkorrekturBleibtAus(abbruch.page)
+
+    await auditTagOeffnen(abbruch.page, false)
+    await abbruch.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await abbruch.page.goBack()
+    await abbruch.page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]').waitFor()
+    assert.equal(await abbruch.page.locator('[data-rueckkehr-sicht-halten]').count(), 1)
+    await abbruch.page.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+    await browserWiederherstellungAbwarten(abbruch.page)
+    await rueckkorrekturBleibtAus(abbruch.page)
+    assert.deepEqual(abbruch.errors, [])
+  } finally {
+    await abbruch.context.close()
   }
 })

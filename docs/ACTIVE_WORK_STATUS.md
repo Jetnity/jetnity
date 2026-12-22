@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Rückkehrkorrektur selbständig beenden
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `3384841a4741e9aae81880c1d0d63cf8586ecbb3`. Kein Ready, kein Merge, kein Production-Deploy.
+
+Auf `3384841a4` blieb der fokussierte Rückkehrknopf nach Browser-Zurück vollständig sichtbar. Die Rückkehrkorrektur plante danach weiter den nächsten Frame, auch wenn die Rückkehr abgeschlossen war und der Nutzer nichts tat. Ein Ende trat erst durch eine weitere Aktion oder einen anderen Abbruch ein.
+
+Die Korrektur bleibt auf den Rückkehrvorgang begrenzt. Bei gleitender Wiederherstellung hält sie den Knopf, bis die spätere History-Scrollwiederherstellung die Seite bewegt hat und dieser Scroll endet. Danach bestätigt ein Frame, dass der fokussierte Knopf vollständig sichtbar bleibt. Bewegt die Wiederherstellung die Seite nicht, endet die Korrektur, sobald der Scrollabschluss vorliegt, der Knopf sichtbar bleibt und die Seite stehen bleibt. Ohne gleitende Wiederherstellung endet sie, sobald der fokussierte Knopf vollständig sichtbar bleibt und die Seite ruht. Sie endet weiter bei Nutzeraktion, Fokusverlust, neuer Navigation, Reisewechsel und Unmount. `history.scrollRestoration` bleibt `auto`. Smooth-Scrolling bleibt unverändert. Es gibt keine festen Scrollkoordinaten und keine lange Reparaturwartezeit. Tagesbezug, Audit-Ziele, Befundbewertung und gespeicherte Gastdaten bleiben unverändert.
+
+Die Rückkehrprüfung bleibt nach Browser-Zurück ohne Fokus, Nachscrollen oder Zusatzklick. Die Vorbedingung vor Enter bleibt. Zusätzlich gilt: nach der Beobachtung ist die Korrektur beendet, der Knopf bleibt fokussiert und vollständig sichtbar, und die Seite bleibt stehen. Nach Abbruch durch Rad, Taste, Fokusverlust oder Reiseplan zieht keine ausstehende Korrektur die Seite zurück.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 19/19 mit Playwright Chromium, darunter B1/B2, das selbständige Ende und die Abbruchfälle. Dieselbe Browsersuite 6/6 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf `3384841a4741e9aae81880c1d0d63cf8586ecbb3` gilt nur für diesen vorherigen Head. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, Tastatur-Vorbedingung der Audit-Rückkehr
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `7893b9cd3c224c689590fe7b3a255aa3b4610628`. Kein Ready, kein Merge, kein Production-Deploy.

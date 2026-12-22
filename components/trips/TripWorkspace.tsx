@@ -771,27 +771,81 @@ export default function TripWorkspace({
     rueckkehrHaltBeenden()
     let aktiv = true
     let rahmen = 0
+    let bewegt = false
+    let scrollZuEnde = false
+    let ruhe = 0
+    let startY = window.scrollY
+    const wurzel = document.querySelector('[data-workspace-premium]')
+    if (wurzel instanceof HTMLElement) wurzel.setAttribute('data-rueckkehr-sicht-halten', '')
     const zeigen = () => {
       rueckkehrKnopfVollZeigen(knopf, abdeckungUnten(), untereAbdeckung())
+    }
+    const bereit = () => document.activeElement === knopf
+      && rueckkehrKnopfVollSichtbar(knopf, abdeckungUnten(), untereAbdeckung())
+    const gleiten = () => getComputedStyle(document.documentElement).scrollBehavior === 'smooth'
+    const scrollendeFehlt = !('onscrollend' in window)
+    const merken = () => {
+      if (window.scrollY !== startY) {
+        bewegt = true
+        ruhe = 0
+      }
     }
     const beenden = () => {
       if (!aktiv) return
       aktiv = false
       window.cancelAnimationFrame(rahmen)
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scrollend', onScrollEnd)
       window.removeEventListener('wheel', beenden)
       window.removeEventListener('touchstart', beenden)
       window.removeEventListener('pointerdown', beenden)
       window.removeEventListener('keydown', beenden)
+      if (wurzel instanceof HTMLElement) wurzel.removeAttribute('data-rueckkehr-sicht-halten')
+      if (rueckkehrHaltRef.current === beenden) rueckkehrHaltRef.current = null
     }
     const verlassen = () => reiseIdRef.current !== reiseId || !knopf.isConnected || document.activeElement !== knopf
+    const planen = () => {
+      if (!aktiv) return
+      window.cancelAnimationFrame(rahmen)
+      rahmen = window.requestAnimationFrame(tick)
+    }
     const onScroll = () => {
       if (!aktiv) return
       if (verlassen()) {
         beenden()
         return
       }
+      merken()
       zeigen()
+    }
+    const onScrollEnd = () => {
+      if (!aktiv) return
+      if (verlassen()) {
+        beenden()
+        return
+      }
+      merken()
+      zeigen()
+      scrollZuEnde = true
+      ruhe = 0
+      // Der erste Scrollabschluss kann vor der späteren History-Wiederherstellung liegen.
+      if ((gleiten() && !bewegt) || !bereit()) {
+        planen()
+        return
+      }
+      const lage = window.scrollY
+      window.cancelAnimationFrame(rahmen)
+      rahmen = window.requestAnimationFrame(() => {
+        if (!aktiv) return
+        if (verlassen()) {
+          beenden()
+          return
+        }
+        merken()
+        zeigen()
+        if (bereit() && window.scrollY === lage && (!gleiten() || bewegt)) beenden()
+        else planen()
+      })
     }
     const tick = () => {
       if (!aktiv) return
@@ -799,16 +853,48 @@ export default function TripWorkspace({
         beenden()
         return
       }
+      merken()
       zeigen()
-      rahmen = window.requestAnimationFrame(tick)
+      // Ohne gleitende Wiederherstellung endet die Korrektur, sobald der Knopf vollständig sichtbar bleibt.
+      if (!gleiten() && bereit() && (bewegt || window.scrollY === startY)) {
+        beenden()
+        return
+      }
+      // Bleibt die Seite nach dem Scrollabschluss stehen, ist die Rückkehr abgeschlossen, sobald der Knopf sichtbar bleibt.
+      // Die Schleife läuft dabei weiter, solange die spätere History-Wiederherstellung die Seite noch bewegen kann.
+      if (gleiten() && !bewegt && scrollZuEnde && bereit() && window.scrollY === startY) {
+        ruhe += 1
+        if (ruhe >= 12) {
+          beenden()
+          return
+        }
+      }
+      if (gleiten() && bewegt && bereit() && scrollendeFehlt) {
+        const lage = window.scrollY
+        rahmen = window.requestAnimationFrame(() => {
+          if (!aktiv) return
+          if (verlassen()) {
+            beenden()
+            return
+          }
+          merken()
+          zeigen()
+          if (bereit() && window.scrollY === lage) beenden()
+          else planen()
+        })
+        return
+      }
+      planen()
     }
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scrollend', onScrollEnd)
     window.addEventListener('wheel', beenden, { passive: true })
     window.addEventListener('touchstart', beenden, { passive: true })
     window.addEventListener('pointerdown', beenden)
     window.addEventListener('keydown', beenden)
     rueckkehrHaltRef.current = beenden
     zeigen()
+    startY = window.scrollY
     rahmen = window.requestAnimationFrame(tick)
   }
 
