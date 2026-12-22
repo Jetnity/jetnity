@@ -500,6 +500,62 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
   }
 })
 
+test('Rückkehrkorrektur endet auch ohne Scrollbewegung und ohne scrollend', { timeout: 180_000 }, async () => {
+  const reise = aprilHarnessReise()
+  const { context, page, errors } = await oeffnen(reise, 1280, 4000, 'dark', 100)
+  try {
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'smooth')
+    const panel = page.getByRole('region', { name: 'Reise prüfen', exact: true })
+    const start = panel.getByRole('button', { name: 'Reise prüfen', exact: true })
+    if (await start.count()) await start.click()
+    const aktion = panel.locator('[data-audit-fund]').filter({ hasText: 'Verbindung offen: Split → Zagreb' }).getByRole('button', { name: 'Reisetag öffnen' })
+    const vorher = await aktion.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      const sichtbar = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0))
+      return { sichtbar, hoehe: rect.height, y: window.scrollY }
+    })
+    assert.equal(vorher.sichtbar, vorher.hoehe)
+    await aktion.click()
+    await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await page.evaluate(() => {
+      const stand = { scroll: 0, ende: 0 }
+      window.addEventListener('scroll', () => { stand.scroll += 1 })
+      window.addEventListener('scrollend', () => { stand.ende += 1 })
+      ;(window as Window & { __rueckkehrScroll?: typeof stand }).__rueckkehrScroll = stand
+    })
+    await page.goBack()
+    const knopf = page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    await knopf.waitFor()
+    const beginn = await knopf.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      const sichtbar = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0))
+      return {
+        halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
+        aktiv: document.activeElement === element,
+        sichtbar,
+        hoehe: rect.height,
+        y: window.scrollY,
+        smooth: getComputedStyle(document.documentElement).scrollBehavior,
+      }
+    })
+    assert.equal(beginn.smooth, 'smooth')
+    assert.equal(beginn.halten, true)
+    assert.equal(beginn.aktiv, true)
+    assert.equal(beginn.sichtbar, beginn.hoehe)
+    await rueckkehrHaltBeendet(page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    const danach = await page.evaluate(() => {
+      const stand = (window as Window & { __rueckkehrScroll?: { scroll: number; ende: number } }).__rueckkehrScroll
+      return { y: window.scrollY, scroll: stand?.scroll ?? -1, ende: stand?.ende ?? -1 }
+    })
+    assert.equal(danach.y, beginn.y)
+    assert.equal(danach.scroll, 0)
+    assert.equal(danach.ende, 0)
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
 test('Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück', { timeout: 180_000 }, async () => {
   const reise = aprilHarnessReise()
   const { context, page, errors } = await oeffnen(reise, 1280, 960, 'dark', 100)

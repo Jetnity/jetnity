@@ -772,7 +772,6 @@ export default function TripWorkspace({
     let aktiv = true
     let rahmen = 0
     let bewegt = false
-    let scrollZuEnde = false
     let ruhe = 0
     let startY = window.scrollY
     const wurzel = document.querySelector('[data-workspace-premium]')
@@ -826,7 +825,6 @@ export default function TripWorkspace({
       }
       merken()
       zeigen()
-      scrollZuEnde = true
       ruhe = 0
       // Der erste Scrollabschluss kann vor der späteren History-Wiederherstellung liegen.
       if ((gleiten() && !bewegt) || !bereit()) {
@@ -860,14 +858,16 @@ export default function TripWorkspace({
         beenden()
         return
       }
-      // Bleibt die Seite nach dem Scrollabschluss stehen, ist die Rückkehr abgeschlossen, sobald der Knopf sichtbar bleibt.
-      // Die Schleife läuft dabei weiter, solange die spätere History-Wiederherstellung die Seite noch bewegen kann.
-      if (gleiten() && !bewegt && scrollZuEnde && bereit() && window.scrollY === startY) {
+      // Ohne Positionsänderung muss kein scrollend eintreten. Die Rückkehr endet trotzdem, sobald sie ruhig bleibt.
+      // Die spätere History-Wiederherstellung beginnt gemessen innerhalb weniger Frames; die Schleife bleibt bis dahin aktiv.
+      if (gleiten() && !bewegt && bereit() && window.scrollY === startY) {
         ruhe += 1
         if (ruhe >= 12) {
           beenden()
           return
         }
+      } else {
+        ruhe = 0
       }
       if (gleiten() && bewegt && bereit() && scrollendeFehlt) {
         const lage = window.scrollY

@@ -1,5 +1,21 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Ruhepfad der Rückkehrsicherung
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `25f0767c979992a4008849a32a4f1afebca18cb5`. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `25f0767c979992a4008849a32a4f1afebca18cb5`: Run `50965327646`, Attempt 1, SUCCESS. Diese CI gilt nur für diesen vorherigen Head.
+
+Auf `25f0767c9` endete die Rückkehrkorrektur bei `scroll-behavior: smooth` nur nach einer Scrollbewegung oder nach einem `scrollend`. Blieb der fokussierte Rückkehrknopf bereits vollständig sichtbar und die Seite stehen, trat kein `scrollend` ein. `bewegt` und der bisherige Scrollabschluss blieben aus, und die Korrektur plante weiter Frames. Gemessen bei 1280×4000: Playwright Chromium und Chrome 158, `scrollY` blieb 0, 0 Scroll-Ereignisse, 0 `scrollend`, der Haltezustand blieb nach 3000 ms aktiv, der Knopf blieb fokussiert.
+
+Die Korrektur endet jetzt auch auf diesem Ruhepfad selbst. Bei gleitendem Scrollen und unveränderter Position zählt sie ruhige Frames und endet, sobald der fokussierte Knopf vollständig sichtbar bleibt. Die spätere History-Wiederherstellung beginnt gemessen innerhalb weniger Frames; die Schleife bleibt bis dahin aktiv. Derselbe Ruheabschluss gilt, wenn `scrollend` fehlt. Es gibt keine künstliche Scrollbewegung und kein synthetisches `scrollend`. `history.scrollRestoration` bleibt `auto`. Smooth-Scrolling bleibt unverändert. Tagesbezug, Audit-Ziele, Aufklappzustand und gespeicherte Gastdaten bleiben unverändert.
+
+Die neue Prüfung öffnet den bereits vollständig sichtbaren Auditknopf, geht per Browser-Zurück zurück und repariert danach weder Fokus noch Scroll noch Klick. Sie verlangt glattes Scrollverhalten, unveränderte Position, kein `scrollend`, keine Nutzeraktion und das selbständige Ende bei erhaltenem Fokus und vollständiger Sichtbarkeit. Die bestehenden B1/B2-Prüfungen und Abbruchgegenproben bleiben unverändert.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 20/20 mit Playwright Chromium. B1/B2, der neue Ruhepfad und die Abbruchprüfung 3/3 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, CI-Timeout auf der Rückkehrkorrektur
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `8e8b705d508517b9235299acb2d7f128ef409eba`. Kein Ready, kein Merge, kein Production-Deploy. Kein manueller CI-Re-Run.
