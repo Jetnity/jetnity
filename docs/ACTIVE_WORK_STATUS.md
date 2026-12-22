@@ -8,7 +8,9 @@ Die eigene Autofahrt ist als manueller Wert `car` vorbereitet. Die sichtbare Bez
 
 CI auf `7fba6a88ebd13bdc2356847525d25c95bc1405ab`: Run `51167686047` FAILURE. Official Truth V3 pin, Kalender-Hash von `ManuelleVerbindung` und die Aufklappprüfung der Routenhinweise waren rot. Die Korrektur stellt `types/trips.ts` und `ManuelleVerbindung` wieder her und hält den Aufklappknopf mit `min-height: 45px` über der 44-px-Messgrenze.
 
-Nächster Schritt: Exact-Head-CI, danach unabhängige TL-Abnahme. Speicherinstallation und Aktivierung bleiben separate Freigaben. [Vertrag](WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
+CI auf `1fed010d8806f5bab0eb5e3562861143aad52bea`: Run [`51176274462`](https://github.com/Jetnity/jetnity/actions/runs/51176274462), CI #5193, Attempt 1, Event `pull_request`, Conclusion SUCCESS, 14/14. Tree `2929c35d43ee264c3a38e18f33a9de5f7697fba6`. Repository verification, Hosted V3 main/quota, Typecheck/Lint & Build und Vercel waren erfolgreich. Diese CI gilt nur für `1fed010d8`.
+
+Nächster Schritt: unabhängige Exact-Head-TL-Abnahme von `1fed010d8`. Kein Ready, kein Merge. Speicherinstallation und Aktivierung bleiben separate Freigaben. [Vertrag](WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
 
 ## 22.12.2026 — Route Feasibility, Teil 1, Rückkehrkorrektur bei fehlendem scrollend und zu kleinem Sichtband
 

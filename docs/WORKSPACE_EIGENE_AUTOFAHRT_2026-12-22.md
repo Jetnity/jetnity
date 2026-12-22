@@ -102,6 +102,10 @@ Rollback-Grenze: alten CHECK und alten Funktionskörper wiederherstellen. Bereit
 - Ältere Clients lesen unbekanntes `car` weiter als offen/`null` und schreiben es nicht als Transfer zurück.
 - Nach einer späteren Installation zeigt dieser Slice `car` als «Eigenes Auto».
 
+## CI
+
+Head `1fed010d8806f5bab0eb5e3562861143aad52bea`: Run [`51176274462`](https://github.com/Jetnity/jetnity/actions/runs/51176274462), 14/14 SUCCESS. Vorheriger Head `7fba6a88e` war rot wegen des Official-Truth-Pins, des Kalender-Hashes und der Aufklappprüfung. Official-Truth-Pins bleiben unverändert.
+
 ## Grenzen
 
 Keine Fahrdauer, Route, Kraftstoff-, Maut-, Park-, CO₂- oder Zeitzonenberechnung. Keine neuen Pflichtfelder. Keine Fahrzeug-, Kennzeichen- oder Standortdaten. Production HOLD. Unsplash Production AUS. #1348 bleibt deaktiviert.
