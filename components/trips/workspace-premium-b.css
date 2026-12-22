@@ -64,11 +64,11 @@
 .workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview ol {
   padding: .375rem 0;
 }
-.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li {
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview > ol > li {
   position: relative;
   border: 0;
 }
-.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li:not(:last-child)::after {
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview > ol > li:not(:last-child)::after {
   content: '';
   position: absolute;
   inset-inline-start: calc(1.5rem + 1rem - 1px);
@@ -78,7 +78,7 @@
   background: var(--wn-kante);
   pointer-events: none;
 }
-.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li > button {
+.workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview > ol > li > button {
   padding: 1rem 1.5rem;
   align-items: flex-start;
 }
@@ -168,7 +168,7 @@
   .workspace-shell .workspace-content [data-workspace-overview='integrated'] :is(.workspace-attention-heading, .workspace-route-overview > header, .workspace-trip-parts-kopf, [data-workspace-preferences], .workspace-overview-context > section) {
     padding: 1rem;
   }
-  .workspace-shell .workspace-content [data-workspace-overview='integrated'] :is([data-attention-punkt], .workspace-route-overview li > button) {
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] :is([data-attention-punkt], .workspace-route-overview > ol > li > button) {
     padding: 1rem;
   }
   .workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-priority='next'] {
@@ -180,7 +180,7 @@
   .workspace-shell .workspace-content [data-workspace-overview='integrated'] [data-attention-gut-zu-wissen] > ul {
     margin-inline: -1rem;
   }
-  .workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview li:not(:last-child)::after {
+  .workspace-shell .workspace-content [data-workspace-overview='integrated'] .workspace-route-overview > ol > li:not(:last-child)::after {
     inset-inline-start: calc(2rem - 1px);
   }
 }

@@ -199,6 +199,52 @@ function arbeitsflaecheZeigen(el: HTMLElement) {
   }
 }
 
+const RUECKKEHR_RUHE_RAHMEN = 12
+// Gemessen endet die reguläre Rückkehr bei 1280×960 nach etwa 370 ms, die bestehende Beobachtung wartet 1600 ms.
+// 5000 ms liegen darüber und bleiben die letzte Absicherung, nicht der reguläre Abschluss.
+const RUECKKEHR_SICHERHEIT_MS = 5000
+
+function rueckkehrKnopfVollSichtbar(knopf: HTMLElement, oben: number, unten: number): boolean {
+  const rect = knopf.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return false
+  return rect.top >= oben && rect.bottom <= unten && rect.left >= 0 && rect.right <= window.innerWidth
+}
+
+function rueckkehrKnopfUeberhoeht(knopf: HTMLElement, oben: number, unten: number): boolean {
+  const rect = knopf.getBoundingClientRect()
+  return rect.height > 0 && rect.height > unten - oben
+}
+
+function rueckkehrKnopfBestlage(knopf: HTMLElement, oben: number, unten: number): boolean {
+  const rect = knopf.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return false
+  if (!rueckkehrKnopfUeberhoeht(knopf, oben, unten)) return false
+  if (rect.left < 0 || rect.right > window.innerWidth) return false
+  return Math.abs(rect.top - oben) <= 1 && rect.top < unten && rect.bottom > oben
+}
+
+function rueckkehrKnopfLageFertig(knopf: HTMLElement, oben: number, unten: number): boolean {
+  return rueckkehrKnopfVollSichtbar(knopf, oben, unten) || rueckkehrKnopfBestlage(knopf, oben, unten)
+}
+
+function rueckkehrKnopfVollZeigen(knopf: HTMLElement, oben: number, unten: number) {
+  if (rueckkehrKnopfVollSichtbar(knopf, oben, unten)) return
+  const rect = knopf.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+  if (rect.height > unten - oben) {
+    // Der Knopf ist höher als das Sichtband. Die Oberkante bleibt die bestmögliche Lage.
+    // Dasselbe ganzzahlige Ziel darf nicht erneut gesetzt werden, sonst kippt die Rundung um 1 px.
+    const ziel = Math.max(0, Math.round(window.scrollY + rect.top - oben))
+    if (ziel !== window.scrollY) window.scrollTo({ top: ziel, behavior: 'instant' })
+    return
+  }
+  const delta = rect.top < oben ? rect.top - oben : rect.bottom - unten
+  const ziel = window.scrollY + delta
+  // Ganzzahlige Scrollziele dürfen den Knopf nicht um einen Bruchteil erneut abschneiden.
+  const gerundet = delta > 0 ? Math.ceil(ziel) : Math.floor(ziel)
+  window.scrollTo({ top: Math.max(0, gerundet), behavior: 'instant' })
+}
+
 function sichtbareSuchflaeche(wurzel: ParentNode | null) {
   if (!wurzel) return null
   for (const name of ['flugsuche', 'hotelsuche', 'aktivitaeten']) {
@@ -488,11 +534,21 @@ export default function TripWorkspace({
   const [modusBereit, setModusBereit] = React.useState(false)
   const navigationBereitRef = React.useRef(false)
   const [historyEltern, setHistoryEltern] = React.useState<WorkspaceModus | null>(null)
-  type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean }
+  type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean; quelle?: 'route' | 'audit' }
   const schrittAusloeser = React.useRef<SchrittRueckkehr | null>(null)
   const [schrittRueckkehr, setSchrittRueckkehr] = React.useState<SchrittRueckkehr | null>(null)
+  const [routeHinweiseStand, setRouteHinweiseStand] = React.useState<{ reiseId: string; offen: boolean } | null>(null)
+  const routeHinweiseOffenSetzen = React.useCallback((offen: boolean) => {
+    setRouteHinweiseStand({ reiseId: reise.id, offen })
+  }, [reise.id])
   const backAusstehendRef = React.useRef(false)
   const rueckkehrFokussiertRef = React.useRef(false)
+  const rueckkehrHaltRef = React.useRef<(() => void) | null>(null)
+  const rueckkehrSichtHaltenRef = React.useRef<(knopf: HTMLElement, reiseId: string) => void>(() => {})
+  const rueckkehrHaltBeenden = () => {
+    rueckkehrHaltRef.current?.()
+    rueckkehrHaltRef.current = null
+  }
   const [offeneBereiche, setOffeneBereiche] = React.useState<ReadonlySet<PreparationBereichId>>(
     () => new Set(PREPARATION_BEREICHE.map((bereich) => bereich.id)),
   )
@@ -579,6 +635,8 @@ export default function TripWorkspace({
   React.useEffect(() => {
     if (!kompakt) setAenderungBereit(true)
   }, [kompakt])
+
+  React.useEffect(() => () => rueckkehrHaltBeenden(), [])
 
   React.useLayoutEffect(() => {
     if (!modusBereit) return
@@ -737,6 +795,180 @@ export default function TripWorkspace({
     }
     return kante
   }
+
+  const rueckkehrSichtHalten = (knopf: HTMLElement, reiseId: string) => {
+    rueckkehrHaltBeenden()
+    let aktiv = true
+    let rahmen = 0
+    let sicher = 0
+    let bewegt = false
+    let ruhe = 0
+    let ruheLage = 0
+    let ruheY = window.scrollY
+    let letzteY = window.scrollY
+    let startY = window.scrollY
+    const begonnen = performance.now()
+    const wurzel = document.querySelector('[data-workspace-premium]')
+    if (wurzel instanceof HTMLElement) wurzel.setAttribute('data-rueckkehr-sicht-halten', '')
+    const zeigen = () => {
+      rueckkehrKnopfVollZeigen(knopf, abdeckungUnten(), untereAbdeckung())
+    }
+    const lageFertig = () => document.activeElement === knopf
+      && rueckkehrKnopfLageFertig(knopf, abdeckungUnten(), untereAbdeckung())
+    const gleiten = () => getComputedStyle(document.documentElement).scrollBehavior === 'smooth'
+    const scrollendeFehlt = !('onscrollend' in window)
+    const merken = () => {
+      if (window.scrollY !== letzteY) {
+        letzteY = window.scrollY
+        ruhe = 0
+        ruheLage = 0
+      }
+      if (window.scrollY !== startY) bewegt = true
+    }
+    const beenden = () => {
+      if (!aktiv) return
+      aktiv = false
+      window.clearTimeout(sicher)
+      window.cancelAnimationFrame(rahmen)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scrollend', onScrollEnd)
+      window.removeEventListener('wheel', beenden)
+      window.removeEventListener('touchstart', beenden)
+      window.removeEventListener('pointerdown', beenden)
+      window.removeEventListener('keydown', beenden)
+      if (wurzel instanceof HTMLElement) wurzel.removeAttribute('data-rueckkehr-sicht-halten')
+      if (rueckkehrHaltRef.current === beenden) rueckkehrHaltRef.current = null
+    }
+    const sicherheit = () => {
+      if (!aktiv) return
+      if (performance.now() - begonnen < RUECKKEHR_SICHERHEIT_MS) return
+      beenden()
+    }
+    const verlassen = () => reiseIdRef.current !== reiseId || !knopf.isConnected || document.activeElement !== knopf
+    const planen = () => {
+      if (!aktiv) return
+      window.cancelAnimationFrame(rahmen)
+      rahmen = window.requestAnimationFrame(tick)
+    }
+    const onScroll = () => {
+      if (!aktiv) return
+      if (verlassen()) {
+        beenden()
+        return
+      }
+      merken()
+      zeigen()
+    }
+    const onScrollEnd = () => {
+      if (!aktiv) return
+      if (verlassen()) {
+        beenden()
+        return
+      }
+      merken()
+      zeigen()
+      ruhe = 0
+      ruheLage = 0
+      // Der erste Scrollabschluss kann vor der späteren History-Wiederherstellung liegen.
+      if ((gleiten() && !bewegt) || !lageFertig()) {
+        planen()
+        return
+      }
+      const lage = window.scrollY
+      window.cancelAnimationFrame(rahmen)
+      rahmen = window.requestAnimationFrame(() => {
+        if (!aktiv) return
+        if (verlassen()) {
+          beenden()
+          return
+        }
+        sicherheit()
+        if (!aktiv) return
+        merken()
+        zeigen()
+        if (lageFertig() && window.scrollY === lage && (!gleiten() || bewegt)) beenden()
+        else planen()
+      })
+    }
+    const tick = () => {
+      if (!aktiv) return
+      if (verlassen()) {
+        beenden()
+        return
+      }
+      sicherheit()
+      if (!aktiv) return
+      merken()
+      zeigen()
+      // Ohne gleitende Wiederherstellung endet die Korrektur, sobald die erreichbare Lage stabil bleibt.
+      if (!gleiten() && lageFertig() && (bewegt || window.scrollY === startY)) {
+        beenden()
+        return
+      }
+      // Ohne Positionsänderung muss kein scrollend eintreten. Die Rückkehr endet trotzdem, sobald sie ruhig bleibt.
+      // Die spätere History-Wiederherstellung beginnt gemessen innerhalb weniger Frames; die Schleife bleibt bis dahin aktiv.
+      if (gleiten() && !bewegt && lageFertig() && window.scrollY === startY) {
+        ruhe += 1
+        if (ruhe >= RUECKKEHR_RUHE_RAHMEN) {
+          beenden()
+          return
+        }
+      } else {
+        ruhe = 0
+      }
+      if (gleiten() && bewegt && lageFertig() && scrollendeFehlt) {
+        const lage = window.scrollY
+        rahmen = window.requestAnimationFrame(() => {
+          if (!aktiv) return
+          if (verlassen()) {
+            beenden()
+            return
+          }
+          sicherheit()
+          if (!aktiv) return
+          merken()
+          zeigen()
+          if (lageFertig() && window.scrollY === lage) beenden()
+          else planen()
+        })
+        return
+      }
+      // Ist scrollend unterstützt, bleibt der reguläre Abschluss der Scrollabschluss.
+      // Bleibt das Ereignis aus, gilt ein einzelner stabiler Frame nicht als Ende der History-Wiederherstellung.
+      if (gleiten() && bewegt && lageFertig()) {
+        if (window.scrollY === ruheY) ruheLage += 1
+        else {
+          ruheY = window.scrollY
+          ruheLage = 1
+        }
+        if (ruheLage >= RUECKKEHR_RUHE_RAHMEN) {
+          beenden()
+          return
+        }
+      } else {
+        ruheLage = 0
+        ruheY = window.scrollY
+      }
+      planen()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scrollend', onScrollEnd)
+    window.addEventListener('wheel', beenden, { passive: true })
+    window.addEventListener('touchstart', beenden, { passive: true })
+    window.addEventListener('pointerdown', beenden)
+    window.addEventListener('keydown', beenden)
+    rueckkehrHaltRef.current = beenden
+    zeigen()
+    startY = window.scrollY
+    ruheY = startY
+    letzteY = startY
+    sicher = window.setTimeout(beenden, RUECKKEHR_SICHERHEIT_MS)
+    rahmen = window.requestAnimationFrame(tick)
+  }
+
+  React.useLayoutEffect(() => {
+    rueckkehrSichtHaltenRef.current = rueckkehrSichtHalten
+  })
 
   function zielFrei(el: HTMLElement): boolean {
     const rect = el.getBoundingClientRect()
@@ -963,7 +1195,10 @@ export default function TripWorkspace({
 
   const onAttention = (aktion: AttentionAktion, ausloeser: HTMLElement, fund?: string) => {
     const knopf = ausloeser.dataset.schrittRueckkehr
-    schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund,
+    const quelle = ausloeser.closest('[data-route-hinweis]') ? 'route' as const
+      : ausloeser.closest('[data-audit-fund]') ? 'audit' as const
+        : undefined
+    schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund, quelle,
       weitere: Boolean(ausloeser.closest('[data-workspace-attention]')?.querySelector('button[aria-expanded="true"]')) } : null
     if (aktion.planZiel?.art === 'item') return oeffneItem(aktion.planZiel.id)
     if (aktion.planZiel?.art === 'tag') {
@@ -980,6 +1215,7 @@ export default function TripWorkspace({
   }
 
   const onModus = (ansicht: WorkspaceAnsicht, tastatur: boolean) => {
+    rueckkehrHaltBeenden()
     setSchrittRueckkehr(null)
     schrittAusloeser.current = null
     modusTastaturRef.current = tastatur
@@ -999,6 +1235,7 @@ export default function TripWorkspace({
         ? modusAusAnfangsBereich(anfangsBereich) : modusAusQuery(params)
       const gelesen = modusFuerReise(roh, reise, ungeplantePunkte)
       if (art === 'pop') {
+        rueckkehrHaltBeenden()
         backAusstehendRef.current = false
         modusTastaturRef.current = true
         setRouteBetont(false)
@@ -1017,8 +1254,10 @@ export default function TripWorkspace({
       const reiseWechsel = reiseIdRef.current !== reise.id
       reiseIdRef.current = reise.id
       if (reiseWechsel) {
+        rueckkehrHaltBeenden()
         setRouteBetont(false)
         kanteUnlesbarRef.current = false
+        setRouteHinweiseStand(null)
       }
       const kanteRoh = params.getAll('kante')
       const kanteUngueltigGeschrieben = gelesen.ansicht === 'plan' && kanteRoh.length > 0 && !gelesen.kanteId
@@ -1303,13 +1542,15 @@ export default function TripWorkspace({
       }
     }
     if (geaendert && modus.ansicht === 'uebersicht' && schrittRueckkehr && schrittRueckkehr === schrittAusloeser.current) {
-      const ausloeser = schrittRueckkehr.fund ? '[data-audit-rueckkehr] ' : '[data-attention-punkt]'
+      const ausloeser = schrittRueckkehr.quelle === 'route' ? '[data-route-hinweis-rueckkehr] '
+        : schrittRueckkehr.fund ? '[data-audit-rueckkehr] ' : '[data-attention-punkt]'
       const knopf = document.querySelector<HTMLElement>(
         `${ausloeser}[data-schritt-rueckkehr="${CSS.escape(schrittRueckkehr.knopf)}"]`)
       if (knopf && darfFokussieren(knopf)) {
         schrittAusloeser.current = null
         knopf.focus({ preventScroll: true })
         arbeitsflaecheZeigen(knopf)
+        rueckkehrSichtHaltenRef.current(knopf, reise.id)
         rueckkehrFokussiertRef.current = false
         return
       }
@@ -1450,6 +1691,8 @@ export default function TripWorkspace({
                 einreiseZeilen={einreiseZeilen}
                 reisendeBearbeitbar={Boolean(onTravellerSetzen)}
                 rueckkehr={schrittRueckkehr?.reiseId === reise.id ? schrittRueckkehr : null}
+                routeHinweiseOffen={routeHinweiseStand?.reiseId === reise.id && routeHinweiseStand.offen}
+                onRouteHinweiseOffen={routeHinweiseOffenSetzen}
                 onEinreise={() => preparationOeffnen({ bereich: 'offizielle-anforderungen' })}
                 uebersicht={uebersicht}
                 attention={attention}

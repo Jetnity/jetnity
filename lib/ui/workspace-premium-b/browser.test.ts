@@ -271,7 +271,7 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
         await page.goto(`${origin}${REISE}`)
         await page.locator(UEBERSICHT).waitFor()
         await schriftPruefen(page)
-        await page.locator('.workspace-route-overview li').nth(1).getByRole('button').click()
+        await page.locator('.workspace-route-overview li[data-route-run]').nth(1).getByRole('button').click()
         await page.locator('.et-tabs').getByRole('button', { name: 'Tagesplan', exact: true }).click()
         await page.getByText('PR B lokale Testnotiz', { exact: true }).first().waitFor()
         assert.deepEqual(fehler, [])

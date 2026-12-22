@@ -2,7 +2,7 @@
 
 **Stand 12.12.2026.** #1342 ist gemergt. #1346 belegt den Weg vom bearbeiteten Original über den neuen Kostenbefund zur Fähre und zurück. Die headgebundenen Work-Abnahmen und offenen Browser- und Kontonachweise stehen im [Funktionsinventar](WORKSPACE_FUNKTIONSSTAND_2026-12-12.md).
 
-Die Übersicht leitet ihre Empfehlungen aus den gespeicherten Einträgen der aktuellen Reise ab. Sie öffnet den vorhandenen Planpunkt, Reisetag oder das Formular der betroffenen Person. Die Prüfung selbst schreibt keine Daten. Gast- und Kontoreisen verwenden dieselbe Ableitung.
+Die Übersicht leitet ihre Empfehlungen aus den gespeicherten Einträgen der aktuellen Reise ab. Sie öffnet den vorhandenen Planpunkt, Reisetag oder das Formular der betroffenen Person. Die Prüfung selbst schreibt keine Daten. Gast- und Kontoreisen verwenden dieselbe Ableitung. Die Karte «Deine Route» zeigt denselben Bericht nur als Ausschnitt zu Aufenthalten, Verbindungen, Flügen und Zeiten; siehe [Route Feasibility, Teil 1](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
 
 ## Bewertungsgrundlage
 

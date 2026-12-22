@@ -1,5 +1,175 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Rückkehrkorrektur bei fehlendem scrollend und zu kleinem Sichtband
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Verbindlicher Ausgangs-Head `6cd99a1200fe5bbd4f5ae28aeeadda3a7021eaac`. Verifizierte Integrationsbasis `de9ff1c731fd6372bb9f6374c5b3eb85ad1eae3a`. `main` war vor dieser Korrektur unverändert. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy. Keine erneute Integration von `main`.
+
+TL-Entscheid vom 22.12.2026, Jetnity Arbeitsplan Update 13: CHANGES REQUIRED / P2. Die Restprüfung auf `6cd99a12` hat den Laufzeitfehler reproduziert. Freigegeben ist nur die enge Korrektur von `rueckkehrSichtHalten()` plus die zugehörigen Regressionen.
+
+Auf dem Ausgangs-Head blieben drei neue Pflichtfälle rot: nach Bewegung und zurückgehaltenem `scrollend` bei 1280×960, bei 1280×120 mit dem echten Rückkehrknopf, und bei 390×140 mit 200 %. Der Haltemarker blieb über 3000 ms. Die Positivkontrolle mit zugestelltem `scrollend` war auf dem Ausgangs-Head bereits grün.
+
+Die Korrektur behält den regulären `scrollend`-Pfad und den Ruhepfad ohne Bewegung. Nach einer Bewegung und stabilem, fokussiertem Knopf endet sie auch dann, wenn `scrollend` unterstützt wird und ausbleibt. Dafür zählen 12 ruhige Rahmen; ein einzelner stabiler Rahmen reicht nicht. Ist der Knopf höher als das Sichtband, gilt die Oberkante am Bandanfang als bestmögliche Lage. Dasselbe ganzzahlige Scrollziel wird nicht erneut gesetzt. Der Sicherheitsabbruch nach 5000 ms ist nur die letzte Absicherung. Gemessen endete die reguläre Rückkehr auf dem Ausgangs-Head bei 1280×960 nach etwa 370 ms; die bestehende Beobachtung wartet 1600 ms. Nach der Korrektur endete der Fall mit zurückgehaltenem `scrollend` lokal nach 507 ms, mit weiter fokussiertem und vollständig sichtbarem Knopf.
+
+Lokal nach der Korrektur: Route-Hinweis-Browser 12/12. Die drei bestehenden Rückkehrregressionen unverändert PASS. Die neuen Fälle A, B mit zugestelltem und zurückgehaltenem `scrollend`, C und die Positivkontrolle PASS. Typecheck PASS. Gezieltes Lint 0 Fehler, 3 bestehende Warnungen in `TripWorkspace.tsx`.
+
+CI auf `766e75ce1469ef120c4a8b3ef74e91ba0d5ab625`: Run `51097012283`, CI #5188, Attempt 1, Event `pull_request`, Conclusion CANCELLED. https://github.com/Jetnity/jetnity/actions/runs/51097012283. Repository verification, Job `157781756522`, startete 15:32:47Z und wurde 16:03:02Z abgebrochen. Die Annotation lautet: «The job has exceeded the maximum execution time of 30m0s». Typecheck und Lint waren erfolgreich, Lint mit 0 Fehlern. Die Tests liefen ab 15:36:31Z und wurden 16:03:00Z abgebrochen. Im Protokoll steht kein `not ok`. Letzter abgeschlossener Top-Level-Test: `ok 4589` um 16:02:59Z. Die neuen Rückkehrprüfungen waren PASS: Bewegung ohne zugestelltes `scrollend` 11602 ms, zu kleines Sichtband 21949 ms, 390 × 140 bei 200 % 11312 ms, Positivkontrolle 11880 ms. B1/B2, Ruhepfad und Abbruchprüfung waren ebenfalls PASS. Der Production-Build dieses Heads ist in CI nicht gelaufen. Typecheck, Lint & Build scheiterte nur, weil das Core-Ergebnis `cancelled` war. Die übrigen sieben Verification-Familien waren erfolgreich. Der vorherige grüne Lauf auf `6cd99a12`, Job `157738796461`, brauchte für Core `# duration_ms 1019425.021739` und endete nach 20 Minuten 26 Sekunden. Zwischen `ok 2000` und `ok 3000` brauchte dieser Lauf 615 s gegenüber 333 s auf `6cd99a12`. Die vier neuen Rückkehrprüfungen dauerten zusammen etwa 57 s. Diese CI gilt nicht als Abnahme. Kein manueller CI-Re-Run.
+
+Die Preview von `766e75ce1` ist GitHub-Deployment `8763002951`, Environment Preview, `production_environment=false`, URL https://jetnity-nw58m73qv-jetnity-e1b93c82.vercel.app. Die gehostete Sichtprüfung dieses Heads bleibt NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen.
+
+Dieser Stand hält das CI-Ergebnis von `766e75ce1` fest. Der Produktcode der Rückkehrkorrektur bleibt unverändert. Die Pflicht-CI des neuen Dokumentations-Heads folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Dokumentations-Head, danach unabhängige Exact-Head-Abnahme durch «Jetnity Arbeitsplan Update 13». [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, CI-Timeout nach bestandener Aufklappprüfung
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Vorheriger Head `db4bf5f90b9001d244f091f6cba9461cb7d4078f`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy. Kein manueller CI-Re-Run.
+
+CI auf `db4bf5f90b9001d244f091f6cba9461cb7d4078f`: Run `51065071629`, Attempt 1, Event `pull_request`, Conclusion CANCELLED. https://github.com/Jetnity/jetnity/actions/runs/51065071629. Repository verification, Job `157670935321`, startete 13:06:41Z und wurde 13:36:55Z abgebrochen. Die Annotation lautet: «The job has exceeded the maximum execution time of 30m0s». Typecheck, Lint & Build scheiterte nur, weil das Core-Ergebnis `cancelled` war. Die übrigen gelisteten Checks waren erfolgreich, darunter Vercel Preview Comments.
+
+Im abgebrochenen Lauf: Typecheck und Lint waren erfolgreich. Core: 11383 Tests, 11381 PASS, 0 FAIL, 2 SKIP, `# duration_ms 1551814.049721`. «Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar»: PASS, 13490 ms. `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`: PASS, 25194 ms. `Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück`: PASS, 16893 ms. Tagesbezug Split → Zagreb: PASS. SKIP: «T09: shared guest/account Workspace keyboard, pagination, 320px and 200% browser layout»; «shared responsive layout: real Guest Workspace, CSS zoom, text, targets and menu» (`SHARED_LAYOUT_AUDIT_BASE` nicht gesetzt). Die Hygiene-Schritte bis `check:exports` und ungenutzte Pakete waren erfolgreich. Der Production-Build kompilierte in 25,2 s und wurde während `Running TypeScript ...` abgebrochen. Es gibt in diesem Lauf keinen fehlgeschlagenen Test.
+
+Der vorherige Lauf auf `aa686cb2c424b5ef2bec08d6cf73ce1b13c53df9`, Run `51057916651`, brauchte für Core `# duration_ms 1073539.585141`. Der erfolgreiche Lauf auf `0a615134d58fe3802b69f10e65cb84f60d17d2e1`, Run `50971329299`, brauchte `# duration_ms 1029085.443342`. Auf `db4bf5f90` waren auch unveränderte Suiten langsamer, darunter der SQL-Bündeltest 493663 ms gegenüber 329538 ms auf `aa686cb2c`, R3 282043 ms gegenüber 168747 ms und Workspace-Niveau 221435 ms gegenüber 169045 ms. Die Aufklappprüfung selbst dauerte 13490 ms und erklärt den Abbruch nicht. Der Production-Build dieses Heads ist in CI nicht abgeschlossen. Diese CI gilt nicht als Abnahme und nicht für einen späteren Head.
+
+Die Preview von `db4bf5f90` ist GitHub-Deployment `8758925749`, Environment Preview, `production_environment=false`, URL https://jetnity-8hlgh6oiv-jetnity-e1b93c82.vercel.app. Die gehostete Sichtprüfung dieses Heads bleibt NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen.
+
+Dieser Stand hält das CI-Ergebnis von `db4bf5f90` fest. Der Produktcode und die Aufklappprüfung bleiben unverändert. Ein manueller Re-Run des abgebrochenen Laufs erfolgt nicht. Die Pflicht-CI des neuen Dokumentations-Heads folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, Fokus-Scroll der Aufklappprüfung
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Vorheriger Head `aa686cb2c424b5ef2bec08d6cf73ce1b13c53df9`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `aa686cb2c424b5ef2bec08d6cf73ce1b13c53df9`: Run `51057916651`, Attempt 1. Job «Repository verification» `157646445995` FAILURE. 11383 Tests, 11380 PASS, 1 FAIL, 2 SKIP. Fehlgeschlagen: «Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar». Hell, Leertaste, vor dem Öffnen: Knopf fokussiert, scrollY 0, y 1659,36–1703,36, nicht vollständig sichtbar. Hell mit Enter war zuvor durchgelaufen. Der CI-Checkout war der Merge von `aa686cb2c` in `32e4fe555a6d081cfd99fa99816c586750d90cd9`. Diese CI gilt nur für `aa686cb2c`.
+
+Ursache: Die Prüfung wartete nach Tab nur darauf, dass scrollY sich ändert oder zwei Rahmen unverändert bleiben. Blieb scrollY in diesen Rahmen noch 0, endete die Warte, bevor der natürliche Fokus-Scroll begonnen hatte. Auf Chrome 158 Hell trat das lokal in 2 von 5 Läufen ein: nach Rahmen 2 lag der fokussierte Knopf weiter bei y 1639,86–1683,86 und scrollY 0. Die erste Scrollbewegung folgte erst danach. Ohne Eingriff wurde der Knopf anschliessend vollständig sichtbar und ruhte bei scrollY 1145, y 494,86–538,86. Der Knopf bleibt nach Tab also nicht ausserhalb des Fensters.
+
+Die Prüfung wartet jetzt, bis der fokussierte Aufklappknopf vollständig sichtbar ist und die Seite ruht. Unverändertes scrollY allein beendet die Warte nicht. Danach gelten dieselben strengen Sichtbarkeitsassertions. Es gibt keinen Fokus-, Scroll- oder Klick-Eingriff. Die Produktlage des Aufklappknopfs bleibt unverändert.
+
+Lokal nach dieser Korrektur: die Aufklappprüfung 5/5 mit Playwright Chromium unter CPU-Last und 3/3 mit Chrome 158 unter CPU-Last, jeweils Hell/Dunkel und Enter/Leertaste. Dieselbe Prüfung bleibt auf dem Produktstand von `0a615134d` rot: nach Enter lag der Knopf bei y 2958,36–3002,36, scrollY 1145. Route-Hinweis-Browser 8/8. Gezieltes Lint 0 Fehler. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, Aufklappknopf der Routenhinweise sichtbar halten
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Ausgangs-Head `0a615134d58fe3802b69f10e65cb84f60d17d2e1`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Aktuelles `main` nach #1357: `32e4fe555a6d081cfd99fa99816c586750d90cd9`. Der Branch liegt hinter `main`. Kein Rebase, kein Force-Push, keine stillschweigende Integration von `main`. Eine Branch-Aktualisierung bleibt separat. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `0a615134d58fe3802b69f10e65cb84f60d17d2e1`: Run `50971329299`, Attempt 1, SUCCESS. Diese CI und die Preview `8747564421` gelten nur für diesen vorherigen Head. Die gehostete Nachabnahme auf `0a615134d` bleibt an diesen Head gebunden.
+
+Belegter Fehler auf `0a615134d`: In Chrome Hell, 1280 × 960, verschob das Aufklappen der April-Route den fokussierten Knopf «Weniger Hinweise anzeigen» unter den Viewport, weil die zusätzlichen Hinweise vor dem Knopf eingefügt wurden. Lokal auf dem Ausgangs-Head, Playwright Chromium 140, 1280 × 960, Hell: nach Tab und dem natürlichen Fokus-Scroll war der Knopf vor Enter fokussiert und vollständig sichtbar. Nach Enter blieb scrollY 1145, der weiterhin fokussierte Knopf «Weniger Hinweise anzeigen» lag bei y 2958,36–3002,36 und war nicht vollständig sichtbar. Die Liste zeigte 20 Hinweise. Die neue Prüfung scheiterte daran.
+
+Der Auf- und Zuklappknopf steht jetzt vor dem Bereich der weiteren Hinweise. Die ersten drei Hinweise bleiben davor. `aria-controls` zeigt auf die weitere Liste, `aria-expanded` bleibt korrekt. Anzahl, Reihenfolge, Inhalt, Tagesziele und der reisegebundene Aufklappzustand bleiben unverändert. Es gibt keine globale Scrollkorrektur und keine laufende Nachkorrektur. Die Rückkehrsicherung in `TripWorkspace.tsx` bleibt unverändert. Die Listenregel `display: grid` hätte `hidden` überschrieben; die ausgeblendete weitere Liste setzt deshalb `display: none`.
+
+Die neue Prüfung erreicht den Knopf per Tab, bestätigt Identität, vollständige Sichtbarkeit und Kontur, öffnet und schliesst mit Enter und Leertaste und prüft danach nur passiv. Auf dem Ausgangs-Head rot, nach der Korrektur grün. Lokal nach der Korrektur: Route-Hinweis-Unit und -Browser 21/21 mit Playwright Chromium. Aufklappprüfung, B1/B2, Ruhepfad und Abbruchprüfung 4/4 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Safari und die gehostete Prüfung des neuen Heads: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, Ruhepfad der Rückkehrsicherung
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `25f0767c979992a4008849a32a4f1afebca18cb5`. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `25f0767c979992a4008849a32a4f1afebca18cb5`: Run `50965327646`, Attempt 1, SUCCESS. Diese CI gilt nur für diesen vorherigen Head.
+
+Auf `25f0767c9` endete die Rückkehrkorrektur bei `scroll-behavior: smooth` nur nach einer Scrollbewegung oder nach einem `scrollend`. Blieb der fokussierte Rückkehrknopf bereits vollständig sichtbar und die Seite stehen, trat kein `scrollend` ein. `bewegt` und der bisherige Scrollabschluss blieben aus, und die Korrektur plante weiter Frames. Gemessen bei 1280×4000: Playwright Chromium und Chrome 158, `scrollY` blieb 0, 0 Scroll-Ereignisse, 0 `scrollend`, der Haltezustand blieb nach 3000 ms aktiv, der Knopf blieb fokussiert.
+
+Die Korrektur endet jetzt auch auf diesem Ruhepfad selbst. Bei gleitendem Scrollen und unveränderter Position zählt sie ruhige Frames und endet, sobald der fokussierte Knopf vollständig sichtbar bleibt. Die spätere History-Wiederherstellung beginnt gemessen innerhalb weniger Frames; die Schleife bleibt bis dahin aktiv. Derselbe Ruheabschluss gilt, wenn `scrollend` fehlt. Es gibt keine künstliche Scrollbewegung und kein synthetisches `scrollend`. `history.scrollRestoration` bleibt `auto`. Smooth-Scrolling bleibt unverändert. Tagesbezug, Audit-Ziele, Aufklappzustand und gespeicherte Gastdaten bleiben unverändert.
+
+Die neue Prüfung öffnet den bereits vollständig sichtbaren Auditknopf, geht per Browser-Zurück zurück und repariert danach weder Fokus noch Scroll noch Klick. Sie verlangt glattes Scrollverhalten, unveränderte Position, kein `scrollend`, keine Nutzeraktion und das selbständige Ende bei erhaltenem Fokus und vollständiger Sichtbarkeit. Die bestehenden B1/B2-Prüfungen und Abbruchgegenproben bleiben unverändert.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 20/20 mit Playwright Chromium. B1/B2, der neue Ruhepfad und die Abbruchprüfung 3/3 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, CI-Timeout auf der Rückkehrkorrektur
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `8e8b705d508517b9235299acb2d7f128ef409eba`. Kein Ready, kein Merge, kein Production-Deploy. Kein manueller CI-Re-Run.
+
+CI auf `8e8b705d508517b9235299acb2d7f128ef409eba`: Run `50959952537`, Attempt 1, Event `pull_request`, Conclusion CANCELLED. https://github.com/Jetnity/jetnity/actions/runs/50959952537. Repository verification, Job `157319664586`, startete 03:05:56Z und wurde 03:36:11Z abgebrochen, nach dem Joblimit von 30 Minuten. Typecheck, Lint & Build scheiterte nur, weil das Core-Ergebnis `cancelled` war. Die übrigen gelisteten Checks waren erfolgreich, darunter Vercel Preview Comments.
+
+Im abgebrochenen Lauf: Typecheck, Lint, Tests und die Hygiene-Schritte bis `check:exports` und ungenutzte Pakete waren erfolgreich. Core: 11358 Tests, 11356 PASS, 0 FAIL, 2 SKIP, `# duration_ms 1523490.79547`. `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`: PASS, 25403 ms. `Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück`: PASS, 15534 ms. Tagesbezug Split → Zagreb: PASS. SKIP: «T09: shared guest/account Workspace keyboard, pagination, 320px and 200% browser layout»; «shared responsive layout: real Guest Workspace, CSS zoom, text, targets and menu» (`SHARED_LAYOUT_AUDIT_BASE` nicht gesetzt). Der Production-Build kompilierte in 25,0 s und wurde während `Running TypeScript ...` abgebrochen. Es gibt in diesem Lauf keinen fehlgeschlagenen Test.
+
+Der vorherige erfolgreiche Lauf auf `3384841a4741e9aae81880c1d0d63cf8586ecbb3`, Run `50950213719`, brauchte für Repository verification etwa 20 Minuten 36 Sekunden. Core dauerte dort `# duration_ms 1008262.440969`. Auf `8e8b705d5` waren auch unveränderte Suiten langsamer, darunter Workspace-Niveau 216727 ms gegenüber 165426 ms und die Weiss-Mint-Browsersuite 102679 ms gegenüber 72551 ms. Die zusätzlichen Rückkehrprüfungen erklären den Abbruch nicht. Der Production-Build dieses Heads ist in CI nicht abgeschlossen. Diese CI gilt nicht als Abnahme und nicht für einen späteren Head.
+
+Die Preview von `8e8b705d5` ist GitHub-Deployment `8746202895`, Environment Preview, `production_environment=false`, URL https://jetnity-opkocgoao-jetnity-e1b93c82.vercel.app. Die gehostete Bestätigung von B1/B2 bleibt NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt.
+
+Dieser Stand hält das CI-Ergebnis von `8e8b705d5` fest. Der Produktcode der Rückkehrkorrektur bleibt unverändert. Ein manueller Re-Run des abgebrochenen Laufs erfolgt nicht. Die Pflicht-CI des neuen Dokumentations-Heads folgt.
+
+Nächster Schritt: Pflicht-CI des neuen Heads, danach unabhängige Exact-Head-TL-Prüfung. Die native gehostete Bestätigung von B1/B2 folgt danach über Work 3. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, Rückkehrkorrektur selbständig beenden
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `3384841a4741e9aae81880c1d0d63cf8586ecbb3`. Kein Ready, kein Merge, kein Production-Deploy.
+
+Auf `3384841a4` blieb der fokussierte Rückkehrknopf nach Browser-Zurück vollständig sichtbar. Die Rückkehrkorrektur plante danach weiter den nächsten Frame, auch wenn die Rückkehr abgeschlossen war und der Nutzer nichts tat. Ein Ende trat erst durch eine weitere Aktion oder einen anderen Abbruch ein.
+
+Die Korrektur bleibt auf den Rückkehrvorgang begrenzt. Bei gleitender Wiederherstellung hält sie den Knopf, bis die spätere History-Scrollwiederherstellung die Seite bewegt hat und dieser Scroll endet. Danach bestätigt ein Frame, dass der fokussierte Knopf vollständig sichtbar bleibt. Bewegt die Wiederherstellung die Seite nicht, endet die Korrektur, sobald der Scrollabschluss vorliegt, der Knopf sichtbar bleibt und die Seite stehen bleibt. Ohne gleitende Wiederherstellung endet sie, sobald der fokussierte Knopf vollständig sichtbar bleibt und die Seite ruht. Sie endet weiter bei Nutzeraktion, Fokusverlust, neuer Navigation, Reisewechsel und Unmount. `history.scrollRestoration` bleibt `auto`. Smooth-Scrolling bleibt unverändert. Es gibt keine festen Scrollkoordinaten und keine lange Reparaturwartezeit. Tagesbezug, Audit-Ziele, Befundbewertung und gespeicherte Gastdaten bleiben unverändert.
+
+Die Rückkehrprüfung bleibt nach Browser-Zurück ohne Fokus, Nachscrollen oder Zusatzklick. Die Vorbedingung vor Enter bleibt. Zusätzlich gilt: nach der Beobachtung ist die Korrektur beendet, der Knopf bleibt fokussiert und vollständig sichtbar, und die Seite bleibt stehen. Nach Abbruch durch Rad, Taste, Fokusverlust oder Reiseplan zieht keine ausstehende Korrektur die Seite zurück.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 19/19 mit Playwright Chromium, darunter B1/B2, das selbständige Ende und die Abbruchfälle. Dieselbe Browsersuite 6/6 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf `3384841a4741e9aae81880c1d0d63cf8586ecbb3` gilt nur für diesen vorherigen Head. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, Tastatur-Vorbedingung der Audit-Rückkehr
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `7893b9cd3c224c689590fe7b3a255aa3b4610628`. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `7893b9cd3c224c689590fe7b3a255aa3b4610628`: Run `50939795362`, Attempt 1, FAILURE. Repository verification: 11357 Tests, 11354 PASS, 1 FAIL, 2 SKIP. Der fehlgeschlagene Test ist `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`. Die Prüfung endete vor Enter: `Auditknopf vor Enter teilweise unter der Fensterkante`, `false !== true`, Tastaturweg B2. Typecheck, Lint & Build scheiterte nur wegen dieses Core-Ergebnisses. Die übrigen 12 Checks waren erfolgreich. Die Rückkehrbeobachtung nach Browser-Zurück wurde in diesem Lauf nicht erreicht. Diese CI gilt nicht für den neuen Head.
+
+Auf Chrome 158, derselben Version wie der CI-Runner, setzte der Tastaturweg den fokussierten Auditknopf zuerst teilweise unter die Fensterkante. Im nächsten Frame blendete Chrome den Knopf wieder ganz ein. Die Vorbedingung mass danach die volle Knopfhöhe und brach ab. Lokal mit Playwright Chromium 140 und Chrome 148 blieb dieselbe Vorbedingung grün. Die Rückkehrkorrektur im Produktcode bleibt unverändert. Tagesbezug, Audit-Ziele und Befundbewertung bleiben unverändert.
+
+Der Tastaturweg setzt die teilweise verdeckte Lage jetzt erneut, wenn Chrome den Knopf nach dem ersten Setzen wieder ganz einblendet. Die Rückkehrprüfung nach Browser-Zurück bleibt unverändert streng und repariert nichts.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 18/18 mit Playwright Chromium. Dieselbe Browsersuite 5/5 mit Chrome 158. Die B1/B2-Prüfung 10/10 mit Chrome 158. Typecheck PASS, gezieltes Lint 0 Fehler. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, Auditknopf nach der Rückkehr vollständig sichtbar
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `1351bdfccfacf21f96d21f0aa01a2be21b1005be`. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `1351bdfccfacf21f96d21f0aa01a2be21b1005be`: Run `50931423215`, Attempt 1, FAILURE. Repository verification: 11357 Tests, 11354 PASS, 1 FAIL, 2 SKIP. Der fehlgeschlagene Test ist `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`, Tastaturweg, `59.94 !== 62`. Typecheck, Lint & Build scheiterte nur wegen dieses Core-Ergebnisses. Die übrigen 12 Checks waren erfolgreich. Diese CI gilt nicht für den neuen Head.
+
+Auf `1351bdfcc` blieb der Aufklappzustand erhalten. Der Tastaturweg konnte den Auditknopf vor Enter teilweise unter die Fensterkante legen. Nach Browser-Zurück war der Knopf zuerst vollständig sichtbar und fokussiert. Die spätere Scrollwiederherstellung legte ihn danach wieder teilweise unter die Kante. In der lokalen Gegenprobe lag die sichtbare Höhe vor Enter bei 59,94 von 62 und nach der Rückkehr bei 61,94 von 62. Das ist derselbe Sichtbarkeitsrest wie im CI-Lauf.
+
+Die Rückkehr hält den fokussierten Rückkehrknopf jetzt vollständig im Fenster, auch wenn die spätere Scrollwiederherstellung ihn sonst wieder anschneiden würde. Die Korrektur endet bei einer neuen bewussten Navigation, einem Reisewechsel, Fokusverlust, Unmount oder einer Nutzeraktion. `history.scrollRestoration` bleibt `auto`. Smooth-Scrolling bleibt unverändert. Es gibt keine feste Wartezeit und keine festen Scrollkoordinaten. Tagesbezug, Audit-Ziele und Befundbewertung bleiben unverändert.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 18/18, darunter die Rückkehrprüfung mit teilweise verdecktem Tastaturknopf vor Enter und Beobachtung der späteren Scrollphase. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Production, Chrome 148, 1280×960, April-Gastreise mit Originalkennung, 6’038 Bytes, Revision 1: B1 dunkel mit Maus, B1 hell mit Maus, B1 dunkel mit Tastatur und zuvor teilweise verdecktem Knopf sowie B2 dunkel mit Tastatur und zuvor teilweise verdecktem Knopf blieben über die gesamte Rückkehr vollständig sichtbar. Der richtige Tag blieb `day-5`. Gastbytes und Revision unverändert. Der Hafenbahn-Rückweg hielt den Planpunktknopf in diesem lokalen Lauf sichtbar. Die gehostete Zusatzabweichung aus B1.1 ist damit nicht nachgestellt und nicht als behoben gewertet. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 22.12.2026 — Route Feasibility, Teil 1, sichtbare Audit-Rückkehr
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Ausgangs-Head `7b0d9504ed1ba3ddf13a014b15b03dfefe11c1ca`. Kein Ready, kein Merge, kein Production-Deploy.
+
+Auf dem Ausgangs-Head blieb der Auditknopf «Reisetag öffnen» nach Browser-Zurück zunächst fokussiert und sichtbar und scrollte danach vollständig aus dem Fenster. Die native Produktionsprüfung mit der April-Gastreise, 6’038 Bytes, Revision 1, zeigte denselben Ablauf: zuerst 20 Hinweise, danach 3 Hinweise, Dokumenthöhe 5’527, der Knopf zuletzt vollständig oberhalb des Fensters. Der direkte Weg mit eingeklappter Route blieb sichtbar. Alleiniges Aufklappen ohne Hafenbahn-Vorlauf reproduzierte denselben Fehler. Der Hafenbahn-Rückweg blieb in diesen lokalen Läufen sichtbar; die gehostete Zusatzabweichung aus B1.1 ist damit nicht nachgestellt und nicht als behoben gewertet.
+
+Die Übersicht merkt sich den Aufklappzustand der Routenhinweise nur für die aktuelle Reise und stellt ihn beim erneuten Einblenden wieder her. Es gibt keine neue Persistenz und keine Änderung gespeicherter Reisen. Tagesbezug, Audit-Ziele und Befundbewertung bleiben unverändert.
+
+Lokal nach der Korrektur: Route-Hinweis-Unit 13/13, Route-Hinweis-Browser 5/5, darunter die neue Rückkehrprüfung über die spätere Scrollphase, Typecheck, gezieltes Lint mit 0 Fehlern, `check:exports`, Production-Build. Native Chrome 148, 1280×960: B1 dunkel mit Maus, B1 hell mit Maus und B1 dunkel mit Tastatur blieben über die gesamte Rückkehr vollständig sichtbar; B2 blieb sichtbar; Gastbytes und Revision unverändert. Der Harness kann die Originalkennung `qa-1356-db467691` nicht mounten. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 21.12.2026 — Route Feasibility, Teil 1, Tagesbezug der Routenaktion
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Ausgangs-Head `db467691fe3f5e21ea0e4fb7df518ce67c4198d7`. Kein Ready, kein Merge, kein Production-Deploy.
+
+Der Hinweis «Verbindung offen: Split → Zagreb» nannte im Befundtext den 14. Dezember. Die bestehende Aktion öffnet weiterhin den kanonischen Zieltag `day-5` / 13. Dezember / Split. Die Routekarte zeigt jetzt die aufgelösten gespeicherten Reisetage und benennt den Tag, den die Aktion öffnet. Die Audit-Engine, Ziel-ID, Referenzreihenfolge und gespeicherten Reisedaten bleiben unverändert. Das gespeicherte Ankunftsdatum des Zagreb-Aufenthalts bleibt 13. Dezember und wird nicht als Reisetag der Zagreb-Zuordnung ausgegeben.
+
+Auf dem Ausgangs-Head `db467691fe3f5e21ea0e4fb7df518ce67c4198d7` schlug der neue Regressionstest fehl: sichtbar waren nur «14. Dez.» im Befundtext und die Aktion «Reisetag öffnen». Nach der Korrektur lokal: Route-Hinweis-Unit 13/13, Route-Hinweis-Browser 4/4, Weiss-Mint-Browsersuite 14/14, Typecheck, gezieltes Lint mit 0 Fehlern, `check:exports`. Sichtprüfung im Gast-Harness mit Google Chrome, Hell/Dunkel, 390 px und 320 px bei 200 % Schrift: beide Reisetage und die Aktion «Reisetag 13. Dez. in Split öffnen» bleiben lesbar, kein horizontaler Überlauf. Der geöffnete Plan zeigt Tag 5, 13. Dez. und die Überschrift Split. Native Safari, physische Geräte und die gehostete Preview dieses neuen Heads: NOT_RUN. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
+## 21.12.2026 — Route Feasibility, Teil 1
+
+#1355 ist gemergt. Main-Basis dieses Slices ist `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Draft auf `cursor/workspace-route-feasibility-teil1-8f4f`. Die Karte «Deine Route» zeigt vorhandene Audit-Hinweise zu Verbindungen und Zeitangaben. Keine neue Machbarkeits-Engine, kein Ready, kein Merge, kein Production-Deploy. Speicherinstallation NO-GO. Unterkunftspreise bleiben deaktiviert.
+
+Lokal geprüft: Route-Hinweis-Unit 10/10, Route-Hinweis-Browser 3/3, Audit-Browser 1/1, Premium-B 5/5, Kostenregressionen, Typecheck, Lint (0 Fehler), Hygiene-Checks, Production-Build. Sichtprüfung im Gast-Harness mit Google Chrome 148, Hell/Dunkel, 320/390/1280, 100/200 % Schrift, eingeklappt, aufgeklappt und nach Navigation/Rückkehr. Native Safari und physische Geräte: NOT_RUN.
+
+CI auf Head `d1a2db28c8cb6e46fb74df8b645d6346bf7719a4`: Run 50860515897, Attempt 1, FAIL. Repository verification und der Pflichtjob Typecheck, Lint & Build scheiterten an `light workspace uses white chrome and mint surfaces while green content stays unchanged`. Die neue Routenaktion «Reisetag öffnen» hatte eine andere Textfarbe als dieselbe sichtbare Beschriftung in «Als Nächstes». Die Prüfung vergleicht Farbpaare über diesen Text. Die Aktion nutzt jetzt dieselbe `text-ink-700`-Farbe und bleibt unterstrichen. Danach lokal: Weiss-Mint-Browsersuite 14/14, Route-Hinweis-Unit und -Browser 13/13. Gemessen: Hell 6,78:1, Dunkel 9,60:1, Zielhöhe 44 px. CI auf dem neuen Head folgt.
+
+Nächster Schritt: unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 20.12.2026 — True Trip Cost V2, Teil 1
 
 Draft auf `feat/true-trip-cost-v2-teil1`, Basis `975e3ad2bf7c8ca8d683dbf1c58de13d6cc95bd8`. Die Kostenkarte zeigt erfasste Kosten, Preisabdeckung, den rechnerischen Budgetunterschied und eine Aufschlüsselung nach Art. `kostenbild()` und `preisLesen()` bleiben die gemeinsame Preislesung. Unterkunftspreise bleiben deaktiviert. Kein Ready, kein Merge, kein Production-Deploy. Speicherinstallation NO-GO.
