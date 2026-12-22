@@ -302,7 +302,13 @@ export default function BackToTop() {
         window.scrollTo({ top: 0, behavior: scrollVerhalten() })
       }}
       aria-label="Nach oben"
-      style={{ ...(abstand ? { bottom: abstand } : null), transition: sofortWeg ? 'none' : sichtbar ? 'opacity 200ms ease' : 'opacity 200ms ease, visibility 0s linear 200ms' }}
+      style={{
+        ...(abstand ? { bottom: abstand } : null),
+        // Im Workspace braucht die unveränderte 3-px-Outline mit 3-px-Abstand
+        // 6 px Freiraum. 0.5rem lässt bei 16 px Grundschrift 8 px Rand.
+        ...(imWorkspace && telefon ? { right: 'calc(0.5rem + env(safe-area-inset-right))' } : null),
+        transition: sofortWeg ? 'none' : sichtbar ? 'opacity 200ms ease' : 'opacity 200ms ease, visibility 0s linear 200ms',
+      }}
       className={`fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))]
                  group z-40 flex h-11 w-11 items-center justify-center rounded-full
                  [@media(max-width:639px)]:right-[calc(0.25rem+env(safe-area-inset-right))]

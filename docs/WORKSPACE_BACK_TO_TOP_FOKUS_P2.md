@@ -1,8 +1,9 @@
 # Workspace: «Nach oben» und Fokuskontur, P2
 
-Stand: 21. Dezember 2026  
+Stand: 22. Dezember 2026  
 Branch: `fix/workspace-back-to-top-fokus-p2`  
 Basis: `ea944781fefcdb2a9492c8d33e11e74301198b5d` (`main`, Merge von #1355)  
+Ausgangs-Head der TL-Nachbesserung: `53e130fb9ec5623b6a31ccbf3b935f0fbb36bb29`  
 Status: Draft. Kein Ready, kein Merge, kein Production-Deploy.
 
 ## Auftrag
@@ -65,4 +66,39 @@ Gast-Harness, synthetische Reise, Chrome 148.0.7778.96.
 
 Nativer Safari, Safari Option-Tab, physisches Gerät und gehostete Preview-Sichtprüfung sind in dieser Linux-Umgebung nicht gelaufen. Playwright WebKit ist kein Safari-Ersatz und hier ebenfalls nicht gelaufen. Die Dateischnittmenge mit Agent A #1356 Head `db467691fe3f5e21ea0e4fb7df518ce67c4198d7` ist leer. Dateifreiheit ist kein gemeinsamer Browser-PASS.
 
-Nächster Schritt: unabhängige Exact-Head-Prüfung durch «Jetnity Arbeitsplan Update 12».
+Die lokale Prüfung oben gehört zum Ausgangs-Head `53e130fb9ec5623b6a31ccbf3b935f0fbb36bb29`. Sie ist kein Nachweis für den späteren Abstandskopf.
+
+## TL-Nachbesserung: mobile Eigenfokuskontur
+
+Auftrag: die vollständige, unveränderte Eigenfokuskontur von «Nach oben» bei 390 CSS-px und 16 px Grundschrift innerhalb des Viewports halten. Einstufung durch den Technical Lead: eigenständiger P3. Die zu knappe Abstandsregel `0.25rem` ist bereits im Base-Code vorhanden. Ein nativer Base-A/B-Lauf dieses Falls wurde nicht durchgeführt.
+
+### Beobachtung auf dem Ausgangs-Head
+
+Unveränderter Head `53e130fb9ec5623b6a31ccbf3b935f0fbb36bb29`, Gast-Harness, Google Chrome 148.0.7778.96, 390 × 780, 16 px, Light und Dark. Der Pfeil war vorher sichtbar und mittig treffbar. Tab von «Reise prüfen» erreichte den Pfeil. Eigenfokus und `:focus-visible` standen. Outline `3px solid`, Offset `3px`, Zusatz `6`. Knopfbox `x342` bis `386`, rechter CSS-Abstand `4px`. Äussere Kontur rechts `392`. Kein horizontaler Überlauf. Bedienung war nicht Gegenstand dieser Messung.
+
+Nativer Safari in diesem Lauf: NOT_RUN.
+
+### Korrektur
+
+Nur im Workspace und nur auf Telefonbreite setzt der Knopf den rechten Abstand auf `calc(0.5rem + env(safe-area-inset-right))`. Die bestehende Workspace-Erkennung über `.workspace-page` bleibt. Öffentliche Seiten behalten `0.25rem`. Safe-Area-Zuschlag bleibt. Outline, Outline-Abstand, Bedienzielgrösse, Sichtbarkeit bei Eigenfokus und Kollisionslogik bleiben unverändert.
+
+Nach dem Fix, dieselben 390-px-Fälle: rechter CSS-Abstand `8px`, Knopfbox rechts `382`, Kontur rechts `388`, 2 px sichtbarer Rest zum Viewport. Light und Dark.
+
+### Lokale Prüfung der Nachbesserung
+
+- Red auf Ausgangs-Head, neue Tests K Light und K Dark: FAIL, Kontur rechts `392` bei Viewport `390`. K/320 und öffentliche Gegenprobe I: PASS schon auf dem Ausgangs-Head.
+- Green nach dem Abstand: Browser-Suite 16/16 PASS, einschliesslich bestehender Fremdfokus-, Eigenfokus-, Enter/Leertaste- und 390-px-Kollisionsfälle.
+- Unit `nach-oben-fokus` plus unverändertes `nach-oben`: 15/15 PASS
+- Typecheck und Lint der geänderten Dateien: PASS
+- 320 px: Pfeil bleibt `display: none`, 0 × 0. Kein künstliches Einblenden.
+- Öffentliche Startseite bei 390 px: rechter Abstand weiter `4px`, Box rechts `386`.
+
+### Weiterhin separat, durch den Abstand nicht behoben
+
+- **FAIL · vorläufig P3** in Chrome Hell beim Aufbau des äusseren Halos von «Mobilität». Örtlicher Rasterrest.
+- **FAIL · vorläufig P3** in Chrome Dunkel beim Scrollübergang mit bestehendem Fokus auf «Mobilität». Örtliche Überdeckung der unteren Hauptkontur.
+- **FAIL Sichtbarkeit** in Chrome Hell bei 1280 × 960 und Wechsel der CSS-Grundschrift 16 → 32 px. «Mobilität» lag vollständig ausserhalb des Viewports.
+
+Diese drei Befunde bleiben unabhängig von der Abstandskorrektur. Keine Behauptung, sie seien dadurch behoben.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Prüfung durch «Jetnity Arbeitsplan Update 12».

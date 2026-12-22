@@ -599,6 +599,168 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
     }
   })
 
+  for (const thema of ['light', 'dark'] as const) {
+    test(`K: Eigenfokuskontur des Pfeils bleibt bei 390 px im Viewport (${thema})`, { timeout: 60_000 }, async () => {
+      const { context, page } = await workspaceOeffnen({ breite: 390, hoehe: 780, schrift: '16px', thema })
+      try {
+        await page.evaluate(() => new Promise<void>((resolve) => {
+          const ziel = Math.max(window.innerHeight + 240, 1200)
+          const fertig = () => {
+            window.removeEventListener('scroll', fertig)
+            resolve()
+          }
+          window.addEventListener('scroll', fertig, { passive: true })
+          window.scrollTo({ top: ziel, behavior: 'instant' })
+        }))
+        await page.waitForFunction(() => window.scrollY > window.innerHeight)
+        await page.evaluate(() => new Promise<void>((resolve) => {
+          const fertig = () => {
+            window.removeEventListener('scroll', fertig)
+            resolve()
+          }
+          window.addEventListener('scroll', fertig, { passive: true })
+          window.scrollBy({ top: -80, behavior: 'instant' })
+        }))
+        await page.waitForFunction(() => {
+          const knopf = document.querySelector('[data-back-to-top]')
+          return knopf instanceof HTMLElement && getComputedStyle(knopf).visibility !== 'hidden' && Number(getComputedStyle(knopf).opacity) > 0.9
+        })
+        const vorher = await page.evaluate(() => {
+          const knopf = document.querySelector('[data-back-to-top]')
+          if (!(knopf instanceof HTMLElement)) return null
+          const r = knopf.getBoundingClientRect()
+          const stil = getComputedStyle(knopf)
+          const treffer = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return {
+            schrift: getComputedStyle(document.documentElement).fontSize,
+            viewport: window.innerWidth,
+            sichtbar: stil.visibility !== 'hidden' && Number(stil.opacity) > 0.9 && stil.display !== 'none',
+            treffer: Boolean(treffer && (treffer === knopf || knopf.contains(treffer))),
+            breite: r.width,
+            hoehe: r.height,
+            inert: knopf.inert,
+            tabIndex: knopf.tabIndex,
+          }
+        })
+        assert.ok(vorher)
+        assert.equal(vorher.schrift, '16px')
+        assert.equal(vorher.viewport, 390)
+        assert.equal(vorher.sichtbar, true, JSON.stringify(vorher))
+        assert.equal(vorher.treffer, true, JSON.stringify(vorher))
+        assert.ok(vorher.breite >= 44 && vorher.hoehe >= 44, JSON.stringify(vorher))
+        assert.equal(vorher.inert, false)
+        assert.equal(vorher.tabIndex, 0)
+        await page.getByRole('button', { name: 'Reise prüfen', exact: true }).focus()
+        let erreicht = false
+        for (let i = 0; i < 8; i += 1) {
+          await page.keyboard.press('Tab')
+          erreicht = await page.evaluate(() => document.activeElement?.hasAttribute('data-back-to-top') === true)
+          if (erreicht) break
+        }
+        assert.equal(erreicht, true)
+        await page.waitForFunction(() => {
+          const knopf = document.querySelector('[data-back-to-top]')
+          if (!(knopf instanceof HTMLElement) || document.activeElement !== knopf || !knopf.matches(':focus-visible')) return false
+          const stil = getComputedStyle(knopf)
+          return stil.visibility !== 'hidden' && Number(stil.opacity) > 0.9 && stil.outlineStyle !== 'none' && stil.outlineStyle !== 'hidden'
+        }, null, { timeout: 1500 })
+        const messung = await page.evaluate(() => {
+          const knopf = document.querySelector('[data-back-to-top]')
+          if (!(knopf instanceof HTMLElement)) return null
+          const stil = getComputedStyle(knopf)
+          const r = knopf.getBoundingClientRect()
+          let extra = 0
+          if (stil.outlineStyle && stil.outlineStyle !== 'none' && stil.outlineStyle !== 'hidden') {
+            extra = Math.max(extra, (parseFloat(stil.outlineWidth) || 0) + (parseFloat(stil.outlineOffset) || 0))
+          }
+          if (stil.boxShadow && stil.boxShadow !== 'none') {
+            const teile: string[] = []
+            let aktuell = ''
+            let tiefe = 0
+            for (const zeichen of stil.boxShadow) {
+              if (zeichen === '(') tiefe += 1
+              if (zeichen === ')') tiefe = Math.max(0, tiefe - 1)
+              if (zeichen === ',' && tiefe === 0) {
+                if (aktuell.trim()) teile.push(aktuell.trim())
+                aktuell = ''
+                continue
+              }
+              aktuell += zeichen
+            }
+            if (aktuell.trim()) teile.push(aktuell.trim())
+            for (const teil of teile) {
+              if (/\binset\b/.test(teil)) continue
+              const pixel = [...teil.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]))
+              if (pixel.length < 2) continue
+              extra = Math.max(extra, Math.abs(pixel[0] ?? 0) + (pixel[2] ?? 0) + (pixel[3] ?? 0), Math.abs(pixel[1] ?? 0) + (pixel[2] ?? 0) + (pixel[3] ?? 0))
+            }
+          }
+          extra = Math.max(0, extra)
+          return {
+            aktiv: document.activeElement === knopf,
+            focusVisible: knopf.matches(':focus-visible'),
+            sichtbar: stil.visibility !== 'hidden' && Number(stil.opacity) > 0.9 && stil.display !== 'none',
+            inert: knopf.inert,
+            breite: r.width,
+            hoehe: r.height,
+            outlineWidth: stil.outlineWidth,
+            outlineOffset: stil.outlineOffset,
+            outlineStyle: stil.outlineStyle,
+            extra,
+            boxRight: r.right,
+            kontur: { left: r.left - extra, top: r.top - extra, right: r.right + extra, bottom: r.bottom + extra },
+            viewport: { w: window.innerWidth, h: window.innerHeight },
+            overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 0.5,
+          }
+        })
+        assert.ok(messung)
+        assert.equal(messung.aktiv, true, JSON.stringify(messung))
+        assert.equal(messung.focusVisible, true, JSON.stringify(messung))
+        assert.equal(messung.sichtbar, true, JSON.stringify(messung))
+        assert.equal(messung.inert, false, JSON.stringify(messung))
+        assert.ok(messung.breite >= 44 && messung.hoehe >= 44, JSON.stringify(messung))
+        assert.equal(messung.outlineStyle, 'solid', JSON.stringify(messung))
+        assert.ok((parseFloat(messung.outlineWidth) || 0) >= 3, JSON.stringify(messung))
+        assert.ok((parseFloat(messung.outlineOffset) || 0) >= 3, JSON.stringify(messung))
+        assert.ok(messung.extra >= 6, JSON.stringify(messung))
+        assert.ok(messung.kontur.left >= 0, JSON.stringify(messung))
+        assert.ok(messung.kontur.top >= 0, JSON.stringify(messung))
+        assert.ok(messung.kontur.right <= messung.viewport.w, JSON.stringify(messung))
+        assert.ok(messung.kontur.bottom <= messung.viewport.h, JSON.stringify(messung))
+        assert.equal(messung.overflowX, false, JSON.stringify(messung))
+      } finally {
+        await context.close()
+      }
+    })
+  }
+
+  test('K/320: der regulär verborgene Pfeil bleibt bei 320 px aus', { timeout: 60_000 }, async () => {
+    const { context, page } = await workspaceOeffnen({ breite: 320, hoehe: 780, schrift: '16px', thema: 'light' })
+    try {
+      await page.evaluate(() => window.scrollTo({ top: Math.max(window.innerHeight + 240, 1200), behavior: 'instant' }))
+      await page.evaluate(() => window.scrollBy({ top: -80, behavior: 'instant' }))
+      const stand = await page.evaluate(() => {
+        const knopf = document.querySelector('[data-back-to-top]')
+        if (!(knopf instanceof HTMLElement)) return null
+        const r = knopf.getBoundingClientRect()
+        const stil = getComputedStyle(knopf)
+        return {
+          display: stil.display,
+          breite: r.width,
+          hoehe: r.height,
+          sichtbar: stil.display !== 'none' && stil.visibility !== 'hidden' && Number(stil.opacity) > 0.9 && r.width > 0 && r.height > 0,
+        }
+      })
+      assert.ok(stand)
+      assert.equal(stand.display, 'none', JSON.stringify(stand))
+      assert.equal(stand.sichtbar, false, JSON.stringify(stand))
+      assert.equal(stand.breite, 0, JSON.stringify(stand))
+      assert.equal(stand.hoehe, 0, JSON.stringify(stand))
+    } finally {
+      await context.close()
+    }
+  })
+
   test('I: öffentliche Seite behält das bisherige Pfeilverhalten', { timeout: 60_000 }, async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-CH' })
     const page = await context.newPage()
@@ -629,6 +791,54 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
       assert.equal(nachher, true)
     } finally {
       await context.close()
+    }
+
+    const mobil = await browser.newContext({ viewport: { width: 390, height: 780 }, locale: 'de-CH' })
+    const mobilSeite = await mobil.newPage()
+    try {
+      await mobilSeite.goto(`${origin}/`)
+      await mobilSeite.locator('[data-back-to-top]').waitFor({ state: 'attached' })
+      await mobilSeite.evaluate(() => { document.documentElement.style.fontSize = '16px' })
+      await mobilSeite.waitForFunction(() => document.documentElement.scrollHeight > window.innerHeight + 400)
+      await mobilSeite.evaluate(() => new Promise<void>((resolve) => {
+        const fertig = () => {
+          window.removeEventListener('scroll', fertig)
+          resolve()
+        }
+        window.addEventListener('scroll', fertig, { passive: true })
+        window.scrollTo({ top: 1200, behavior: 'instant' })
+      }))
+      await mobilSeite.waitForFunction(() => window.scrollY > window.innerHeight)
+      await mobilSeite.evaluate(() => new Promise<void>((resolve) => {
+        const fertig = () => {
+          window.removeEventListener('scroll', fertig)
+          resolve()
+        }
+        window.addEventListener('scroll', fertig, { passive: true })
+        window.scrollBy({ top: -80, behavior: 'instant' })
+      }))
+      await mobilSeite.waitForFunction(() => {
+        const knopf = document.querySelector('[data-back-to-top]')
+        return knopf instanceof HTMLElement && getComputedStyle(knopf).visibility !== 'hidden' && Number(getComputedStyle(knopf).opacity) > 0.9
+      })
+      const lage = await mobilSeite.evaluate(() => {
+        const knopf = document.querySelector('[data-back-to-top]')
+        if (!(knopf instanceof HTMLElement)) return null
+        const r = knopf.getBoundingClientRect()
+        return {
+          workspace: Boolean(document.querySelector('.workspace-page')),
+          rightCss: getComputedStyle(knopf).right,
+          right: r.right,
+          viewport: window.innerWidth,
+        }
+      })
+      assert.ok(lage)
+      assert.equal(lage.workspace, false)
+      assert.equal(lage.viewport, 390)
+      assert.equal(lage.rightCss, '4px')
+      assert.equal(lage.right, 386)
+    } finally {
+      await mobil.close()
     }
   })
 
