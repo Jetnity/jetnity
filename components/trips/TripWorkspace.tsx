@@ -199,6 +199,23 @@ function arbeitsflaecheZeigen(el: HTMLElement) {
   }
 }
 
+function rueckkehrKnopfVollSichtbar(knopf: HTMLElement, oben: number, unten: number): boolean {
+  const rect = knopf.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return false
+  return rect.top >= oben && rect.bottom <= unten && rect.left >= 0 && rect.right <= window.innerWidth
+}
+
+function rueckkehrKnopfVollZeigen(knopf: HTMLElement, oben: number, unten: number) {
+  if (rueckkehrKnopfVollSichtbar(knopf, oben, unten)) return
+  const rect = knopf.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return
+  const delta = rect.height > unten - oben || rect.top < oben ? rect.top - oben : rect.bottom - unten
+  const ziel = window.scrollY + delta
+  // Ganzzahlige Scrollziele dürfen den Knopf nicht um einen Bruchteil erneut abschneiden.
+  const gerundet = delta > 0 ? Math.ceil(ziel) : Math.floor(ziel)
+  window.scrollTo({ top: Math.max(0, gerundet), behavior: 'instant' })
+}
+
 function sichtbareSuchflaeche(wurzel: ParentNode | null) {
   if (!wurzel) return null
   for (const name of ['flugsuche', 'hotelsuche', 'aktivitaeten']) {
@@ -497,6 +514,12 @@ export default function TripWorkspace({
   }, [reise.id])
   const backAusstehendRef = React.useRef(false)
   const rueckkehrFokussiertRef = React.useRef(false)
+  const rueckkehrHaltRef = React.useRef<(() => void) | null>(null)
+  const rueckkehrSichtHaltenRef = React.useRef<(knopf: HTMLElement, reiseId: string) => void>(() => {})
+  const rueckkehrHaltBeenden = () => {
+    rueckkehrHaltRef.current?.()
+    rueckkehrHaltRef.current = null
+  }
   const [offeneBereiche, setOffeneBereiche] = React.useState<ReadonlySet<PreparationBereichId>>(
     () => new Set(PREPARATION_BEREICHE.map((bereich) => bereich.id)),
   )
@@ -583,6 +606,8 @@ export default function TripWorkspace({
   React.useEffect(() => {
     if (!kompakt) setAenderungBereit(true)
   }, [kompakt])
+
+  React.useEffect(() => () => rueckkehrHaltBeenden(), [])
 
   React.useLayoutEffect(() => {
     if (!modusBereit) return
@@ -741,6 +766,55 @@ export default function TripWorkspace({
     }
     return kante
   }
+
+  const rueckkehrSichtHalten = (knopf: HTMLElement, reiseId: string) => {
+    rueckkehrHaltBeenden()
+    let aktiv = true
+    let rahmen = 0
+    const zeigen = () => {
+      rueckkehrKnopfVollZeigen(knopf, abdeckungUnten(), untereAbdeckung())
+    }
+    const beenden = () => {
+      if (!aktiv) return
+      aktiv = false
+      window.cancelAnimationFrame(rahmen)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('wheel', beenden)
+      window.removeEventListener('touchstart', beenden)
+      window.removeEventListener('pointerdown', beenden)
+      window.removeEventListener('keydown', beenden)
+    }
+    const verlassen = () => reiseIdRef.current !== reiseId || !knopf.isConnected || document.activeElement !== knopf
+    const onScroll = () => {
+      if (!aktiv) return
+      if (verlassen()) {
+        beenden()
+        return
+      }
+      zeigen()
+    }
+    const tick = () => {
+      if (!aktiv) return
+      if (verlassen()) {
+        beenden()
+        return
+      }
+      zeigen()
+      rahmen = window.requestAnimationFrame(tick)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('wheel', beenden, { passive: true })
+    window.addEventListener('touchstart', beenden, { passive: true })
+    window.addEventListener('pointerdown', beenden)
+    window.addEventListener('keydown', beenden)
+    rueckkehrHaltRef.current = beenden
+    zeigen()
+    rahmen = window.requestAnimationFrame(tick)
+  }
+
+  React.useLayoutEffect(() => {
+    rueckkehrSichtHaltenRef.current = rueckkehrSichtHalten
+  })
 
   function zielFrei(el: HTMLElement): boolean {
     const rect = el.getBoundingClientRect()
@@ -987,6 +1061,7 @@ export default function TripWorkspace({
   }
 
   const onModus = (ansicht: WorkspaceAnsicht, tastatur: boolean) => {
+    rueckkehrHaltBeenden()
     setSchrittRueckkehr(null)
     schrittAusloeser.current = null
     modusTastaturRef.current = tastatur
@@ -1006,6 +1081,7 @@ export default function TripWorkspace({
         ? modusAusAnfangsBereich(anfangsBereich) : modusAusQuery(params)
       const gelesen = modusFuerReise(roh, reise, ungeplantePunkte)
       if (art === 'pop') {
+        rueckkehrHaltBeenden()
         backAusstehendRef.current = false
         modusTastaturRef.current = true
         setRouteBetont(false)
@@ -1024,6 +1100,7 @@ export default function TripWorkspace({
       const reiseWechsel = reiseIdRef.current !== reise.id
       reiseIdRef.current = reise.id
       if (reiseWechsel) {
+        rueckkehrHaltBeenden()
         setRouteBetont(false)
         kanteUnlesbarRef.current = false
         setRouteHinweiseStand(null)
@@ -1319,6 +1396,7 @@ export default function TripWorkspace({
         schrittAusloeser.current = null
         knopf.focus({ preventScroll: true })
         arbeitsflaecheZeigen(knopf)
+        rueckkehrSichtHaltenRef.current(knopf, reise.id)
         rueckkehrFokussiertRef.current = false
         return
       }

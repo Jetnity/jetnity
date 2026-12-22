@@ -298,7 +298,7 @@ function aprilHarnessReise() {
   return { ...reise, id: 'trip-white-mint', clientRef: 'trip-white-mint' }
 }
 
-async function auditTagOeffnen(page: Page, tastatur: boolean) {
+async function auditTagOeffnen(page: Page, tastatur: boolean, unterkante = false) {
   const panel = page.getByRole('region', { name: 'Reise prüfen', exact: true })
   const start = panel.getByRole('button', { name: 'Reise prüfen', exact: true })
   if (await start.count()) await start.click()
@@ -319,6 +319,23 @@ async function auditTagOeffnen(page: Page, tastatur: boolean) {
     erreicht = await knopf.evaluate((element) => element === document.activeElement)
   }
   assert.equal(erreicht, true, 'Auditaktion per Tab erreichbar')
+  if (unterkante) {
+    // Tab kann den Knopf an der unteren Fensterkante teilweise verdecken. Die Lage wird vor Enter gesetzt, nicht nach Browser-Zurück.
+    await knopf.evaluate((element) => {
+      const delta = element.getBoundingClientRect().bottom - (window.innerHeight + 2)
+      window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' })
+    })
+    const vorher = await knopf.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      return {
+        sichtbar: Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)),
+        hoehe: rect.height,
+        aktiv: document.activeElement === element,
+      }
+    })
+    assert.equal(vorher.aktiv, true)
+    assert.equal(vorher.sichtbar < vorher.hoehe, true, 'Auditknopf vor Enter teilweise unter der Fensterkante')
+  }
   await page.keyboard.press('Enter')
 }
 
@@ -362,7 +379,7 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
   try {
     const hinweise = tastatur.page.locator('[data-route-hinweise]')
     await hinweise.getByRole('button', { name: /weitere Hinweise anzeigen|weiteren Hinweis anzeigen/ }).click()
-    await auditTagOeffnen(tastatur.page, true)
+    await auditTagOeffnen(tastatur.page, true, true)
     await tastatur.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
     await tastatur.page.goBack()
     const proben = await rueckkehrBeobachten(tastatur.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
@@ -376,7 +393,7 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
   try {
     const bestand = await direkt.page.evaluate((k) => localStorage.getItem(k), key)
     assert.equal(await direkt.page.locator('[data-route-hinweis]').count(), 3)
-    await auditTagOeffnen(direkt.page, true)
+    await auditTagOeffnen(direkt.page, true, true)
     await direkt.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
     await direkt.page.goBack()
     const proben = await rueckkehrBeobachten(direkt.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')

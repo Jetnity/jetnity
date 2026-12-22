@@ -2,7 +2,7 @@
 
 ## 21.12.2026 – Route Feasibility, Teil 1
 
-#1355 ist gemergt. Der Draft zeigt in «Deine Route» vorhandene Hinweise zu offenen Verbindungen, nicht bewertbaren Zeitangaben und gemeldeten Konflikten. Die Routenaktion nennt den gespeicherten Reisetag, den sie öffnet, und die betroffenen Reisetage. Aufgeklappte Routenhinweise bleiben bei der Rückkehr aus dem Auditbericht erhalten, damit der Auditknopf sichtbar bleibt. Die Planung bleibt manuell. Unabhängige Exact-Head-Prüfung steht aus. [Vertrag](docs/WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+#1355 ist gemergt. Der Draft zeigt in «Deine Route» vorhandene Hinweise zu offenen Verbindungen, nicht bewertbaren Zeitangaben und gemeldeten Konflikten. Die Routenaktion nennt den gespeicherten Reisetag, den sie öffnet, und die betroffenen Reisetage. Aufgeklappte Routenhinweise bleiben bei der Rückkehr aus dem Auditbericht erhalten. Der fokussierte Rückkehrknopf bleibt danach vollständig sichtbar, auch wenn die spätere Scrollwiederherstellung ihn sonst wieder anschneiden würde. Die Planung bleibt manuell. Unabhängige Exact-Head-Prüfung steht aus. [Vertrag](docs/WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
 
 ## 12.12.2026 – Funktionsstand der manuellen Kernreise
 

@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Auditknopf nach der Rückkehr vollständig sichtbar
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `1351bdfccfacf21f96d21f0aa01a2be21b1005be`. Kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `1351bdfccfacf21f96d21f0aa01a2be21b1005be`: Run `50931423215`, Attempt 1, FAILURE. Repository verification: 11357 Tests, 11354 PASS, 1 FAIL, 2 SKIP. Der fehlgeschlagene Test ist `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`, Tastaturweg, `59.94 !== 62`. Typecheck, Lint & Build scheiterte nur wegen dieses Core-Ergebnisses. Die übrigen 12 Checks waren erfolgreich. Diese CI gilt nicht für den neuen Head.
+
+Auf `1351bdfcc` blieb der Aufklappzustand erhalten. Der Tastaturweg konnte den Auditknopf vor Enter teilweise unter die Fensterkante legen. Nach Browser-Zurück war der Knopf zuerst vollständig sichtbar und fokussiert. Die spätere Scrollwiederherstellung legte ihn danach wieder teilweise unter die Kante. In der lokalen Gegenprobe lag die sichtbare Höhe vor Enter bei 59,94 von 62 und nach der Rückkehr bei 61,94 von 62. Das ist derselbe Sichtbarkeitsrest wie im CI-Lauf.
+
+Die Rückkehr hält den fokussierten Rückkehrknopf jetzt vollständig im Fenster, auch wenn die spätere Scrollwiederherstellung ihn sonst wieder anschneiden würde. Die Korrektur endet bei einer neuen bewussten Navigation, einem Reisewechsel, Fokusverlust, Unmount oder einer Nutzeraktion. `history.scrollRestoration` bleibt `auto`. Smooth-Scrolling bleibt unverändert. Es gibt keine feste Wartezeit und keine festen Scrollkoordinaten. Tagesbezug, Audit-Ziele und Befundbewertung bleiben unverändert.
+
+Lokal nach dieser Korrektur: Route-Hinweis-Unit und -Browser 18/18, darunter die Rückkehrprüfung mit teilweise verdecktem Tastaturknopf vor Enter und Beobachtung der späteren Scrollphase. Typecheck PASS, gezieltes Lint 0 Fehler, `check:exports` PASS, Production-Build PASS. Native Production, Chrome 148, 1280×960, April-Gastreise mit Originalkennung, 6’038 Bytes, Revision 1: B1 dunkel mit Maus, B1 hell mit Maus, B1 dunkel mit Tastatur und zuvor teilweise verdecktem Knopf sowie B2 dunkel mit Tastatur und zuvor teilweise verdecktem Knopf blieben über die gesamte Rückkehr vollständig sichtbar. Der richtige Tag blieb `day-5`. Gastbytes und Revision unverändert. Der Hafenbahn-Rückweg hielt den Planpunktknopf in diesem lokalen Lauf sichtbar. Die gehostete Zusatzabweichung aus B1.1 ist damit nicht nachgestellt und nicht als behoben gewertet. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, sichtbare Audit-Rückkehr
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Ausgangs-Head `7b0d9504ed1ba3ddf13a014b15b03dfefe11c1ca`. Kein Ready, kein Merge, kein Production-Deploy.
