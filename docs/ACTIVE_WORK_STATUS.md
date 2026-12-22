@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Fokus-Scroll der Aufklappprüfung
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Vorheriger Head `aa686cb2c424b5ef2bec08d6cf73ce1b13c53df9`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy.
+
+CI auf `aa686cb2c424b5ef2bec08d6cf73ce1b13c53df9`: Run `51057916651`, Attempt 1. Job «Repository verification» `157646445995` FAILURE. 11383 Tests, 11380 PASS, 1 FAIL, 2 SKIP. Fehlgeschlagen: «Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar». Hell, Leertaste, vor dem Öffnen: Knopf fokussiert, scrollY 0, y 1659,36–1703,36, nicht vollständig sichtbar. Hell mit Enter war zuvor durchgelaufen. Der CI-Checkout war der Merge von `aa686cb2c` in `32e4fe555a6d081cfd99fa99816c586750d90cd9`. Diese CI gilt nur für `aa686cb2c`.
+
+Ursache: Die Prüfung wartete nach Tab nur darauf, dass scrollY sich ändert oder zwei Rahmen unverändert bleiben. Blieb scrollY in diesen Rahmen noch 0, endete die Warte, bevor der natürliche Fokus-Scroll begonnen hatte. Auf Chrome 158 Hell trat das lokal in 2 von 5 Läufen ein: nach Rahmen 2 lag der fokussierte Knopf weiter bei y 1639,86–1683,86 und scrollY 0. Die erste Scrollbewegung folgte erst danach. Ohne Eingriff wurde der Knopf anschliessend vollständig sichtbar und ruhte bei scrollY 1145, y 494,86–538,86. Der Knopf bleibt nach Tab also nicht ausserhalb des Fensters.
+
+Die Prüfung wartet jetzt, bis der fokussierte Aufklappknopf vollständig sichtbar ist und die Seite ruht. Unverändertes scrollY allein beendet die Warte nicht. Danach gelten dieselben strengen Sichtbarkeitsassertions. Es gibt keinen Fokus-, Scroll- oder Klick-Eingriff. Die Produktlage des Aufklappknopfs bleibt unverändert.
+
+Lokal nach dieser Korrektur: die Aufklappprüfung 5/5 mit Playwright Chromium unter CPU-Last und 3/3 mit Chrome 158 unter CPU-Last, jeweils Hell/Dunkel und Enter/Leertaste. Dieselbe Prüfung bleibt auf dem Produktstand von `0a615134d` rot: nach Enter lag der Knopf bei y 2958,36–3002,36, scrollY 1145. Route-Hinweis-Browser 8/8. Gezieltes Lint 0 Fehler. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, Aufklappknopf der Routenhinweise sichtbar halten
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Ausgangs-Head `0a615134d58fe3802b69f10e65cb84f60d17d2e1`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Aktuelles `main` nach #1357: `32e4fe555a6d081cfd99fa99816c586750d90cd9`. Der Branch liegt hinter `main`. Kein Rebase, kein Force-Push, keine stillschweigende Integration von `main`. Eine Branch-Aktualisierung bleibt separat. Kein Ready, kein Merge, kein Production-Deploy.

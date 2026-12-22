@@ -473,21 +473,43 @@ async function aufklappKnopfLage(page: Page) {
 
 async function fokusScrollAbwarten(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve) => {
-    const start = window.scrollY
     let fertig = false
+    let letzteY = window.scrollY
+    let ruhig = 0
     const ende = () => {
       if (fertig) return
       fertig = true
       resolve()
     }
-    window.addEventListener('scrollend', ende, { once: true })
+    const knopfVollSichtbar = () => {
+      const knopf = document.activeElement
+      if (!(knopf instanceof HTMLButtonElement) || !knopf.classList.contains('workspace-route-hinweise-weitere')) return false
+      const rect = knopf.getBoundingClientRect()
+      const stil = getComputedStyle(knopf)
+      const breite = parseFloat(stil.outlineWidth) || 0
+      const versatz = parseFloat(stil.outlineOffset) || 0
+      const rand = Math.max(0, breite + versatz)
+      const kopf = document.querySelector('.workspace-header')
+      const kopfUnten = kopf instanceof HTMLElement ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0
+      return rect.top - rand >= kopfUnten
+        && rect.bottom + rand <= innerHeight
+        && rect.left - rand >= 0
+        && rect.right + rand <= innerWidth
+        && rect.height >= 44
+    }
     const pruefen = (rahmen: number) => {
       if (fertig) return
-      if (window.scrollY === start && rahmen >= 2) {
+      if (window.scrollY === letzteY) ruhig += 1
+      else {
+        ruhig = 0
+        letzteY = window.scrollY
+      }
+      // Unverändertes scrollY heisst nicht, dass der Fokus-Scroll schon begonnen hat.
+      if (knopfVollSichtbar() && ruhig >= 3) {
         ende()
         return
       }
-      if (rahmen >= 45) {
+      if (rahmen >= 180) {
         ende()
         return
       }
