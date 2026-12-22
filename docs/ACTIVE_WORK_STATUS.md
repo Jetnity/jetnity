@@ -1,5 +1,21 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, CI-Timeout auf der Rückkehrkorrektur
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `8e8b705d508517b9235299acb2d7f128ef409eba`. Kein Ready, kein Merge, kein Production-Deploy. Kein manueller CI-Re-Run.
+
+CI auf `8e8b705d508517b9235299acb2d7f128ef409eba`: Run `50959952537`, Attempt 1, Event `pull_request`, Conclusion CANCELLED. https://github.com/Jetnity/jetnity/actions/runs/50959952537. Repository verification, Job `157319664586`, startete 03:05:56Z und wurde 03:36:11Z abgebrochen, nach dem Joblimit von 30 Minuten. Typecheck, Lint & Build scheiterte nur, weil das Core-Ergebnis `cancelled` war. Die übrigen gelisteten Checks waren erfolgreich, darunter Vercel Preview Comments.
+
+Im abgebrochenen Lauf: Typecheck, Lint, Tests und die Hygiene-Schritte bis `check:exports` und ungenutzte Pakete waren erfolgreich. Core: 11358 Tests, 11356 PASS, 0 FAIL, 2 SKIP, `# duration_ms 1523490.79547`. `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`: PASS, 25403 ms. `Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück`: PASS, 15534 ms. Tagesbezug Split → Zagreb: PASS. SKIP: «T09: shared guest/account Workspace keyboard, pagination, 320px and 200% browser layout»; «shared responsive layout: real Guest Workspace, CSS zoom, text, targets and menu» (`SHARED_LAYOUT_AUDIT_BASE` nicht gesetzt). Der Production-Build kompilierte in 25,0 s und wurde während `Running TypeScript ...` abgebrochen. Es gibt in diesem Lauf keinen fehlgeschlagenen Test.
+
+Der vorherige erfolgreiche Lauf auf `3384841a4741e9aae81880c1d0d63cf8586ecbb3`, Run `50950213719`, brauchte für Repository verification etwa 20 Minuten 36 Sekunden. Core dauerte dort `# duration_ms 1008262.440969`. Auf `8e8b705d5` waren auch unveränderte Suiten langsamer, darunter Workspace-Niveau 216727 ms gegenüber 165426 ms und die Weiss-Mint-Browsersuite 102679 ms gegenüber 72551 ms. Die zusätzlichen Rückkehrprüfungen erklären den Abbruch nicht. Der Production-Build dieses Heads ist in CI nicht abgeschlossen. Diese CI gilt nicht als Abnahme und nicht für einen späteren Head.
+
+Die Preview von `8e8b705d5` ist GitHub-Deployment `8746202895`, Environment Preview, `production_environment=false`, URL https://jetnity-opkocgoao-jetnity-e1b93c82.vercel.app. Die gehostete Bestätigung von B1/B2 bleibt NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen. Die historische Viator-Timeout-Ursache bleibt ungeklärt.
+
+Dieser Stand hält das CI-Ergebnis von `8e8b705d5` fest. Der Produktcode der Rückkehrkorrektur bleibt unverändert. Ein manueller Re-Run des abgebrochenen Laufs erfolgt nicht. Die Pflicht-CI des neuen Dokumentations-Heads folgt.
+
+Nächster Schritt: Pflicht-CI des neuen Heads, danach unabhängige Exact-Head-TL-Prüfung. Die native gehostete Bestätigung von B1/B2 folgt danach über Work 3. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, Rückkehrkorrektur selbständig beenden
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Vorheriger Head `3384841a4741e9aae81880c1d0d63cf8586ecbb3`. Kein Ready, kein Merge, kein Production-Deploy.
