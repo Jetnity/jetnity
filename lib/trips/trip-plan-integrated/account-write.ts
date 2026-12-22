@@ -8,7 +8,7 @@ import { neuePlanpunktNutzlastSchema } from '@/lib/trips/schema'
 import { KONFLIKT, manuellBearbeitbar, manuellerInhaltSchema, planAenderungSchema } from './manual'
 import { ortsbindungPruefen, reisedatenFuer, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
 import type { TripItemKind } from '@/types/trips'
-import { autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
+import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 
 // Review contract for the future column. Generated types still describe the installed schema.
 type VorbereitetePreisDB = Database & { public: { Tables: { trip_items: {
@@ -73,6 +73,7 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
       original.id !== v.itemId || !preisBearbeitbar(original) || lesen.data.booking_status !== 'unconfirmed' ||
       lesen.data.booking_source != null || lesen.data.booking_confirmed_at != null)) throw new Error(KONFLIKT)
     ortsbindungPruefen(a.inhalt.reisedaten, original)
+    autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
     autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
   }
   if (a.dayId !== null) {

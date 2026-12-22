@@ -55,6 +55,25 @@ export function autofahrtSchreibenPruefen(mode: unknown, vertrag?: Autofahrtvert
   }
 }
 
+/** Ohne Vertrag darf ein vorhandenes `car` weder neu entstehen noch still verschwinden. */
+export function autofahrtBestandsschutzPruefen(vorher: Trip | null, nachher: Trip, vertrag?: Autofahrtvertrag): void {
+  if (eigeneAutofahrtAktiv(vertrag)) return
+  const alt = new Map(autofahrtBestand(vorher))
+  const neu = new Map(autofahrtBestand(nachher))
+  for (const [id] of neu) {
+    if (!alt.has(id)) throw new Error(AUTOFAHRT_GESPERRT)
+  }
+  for (const [id] of alt) {
+    if (!neu.has(id)) throw new Error(AUTOFAHRT_GESPERRT)
+  }
+}
+
+export function autofahrtOriginalschutzPruefen(original: TripItem, vertrag?: Autofahrtvertrag): void {
+  if (istEigeneAutofahrt(original.mobilityMode) && !eigeneAutofahrtAktiv(vertrag)) {
+    throw new Error(AUTOFAHRT_GESPERRT)
+  }
+}
+
 export function autofahrtBestand(reise: Trip | null): readonly (readonly [string, EigeneAutofahrtMode])[] {
   if (!reise) return []
   return allePunkte(reise)

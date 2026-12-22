@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Eigene Autofahrt, TL-Nachbesserung B01–B03
+
+Gleicher Draft #1360. Verbindlicher Ausgangs-Head `76cc4b19976910f3f124026499eeb645c535a2fa`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+B01: Die CSS-Änderung `min-height: 45px` an `.workspace-route-hinweise-weitere` ist zurückgenommen. Die Aufklappprüfung war auf `main` und auf diesem Branch ohne diese Änderung grün. B02: SQL-Kandidat gegen den kanonischen Vorgänger `20260829140000` und native temporäre PostgreSQL-16-Vertragsnachweise. B03: `car` bleibt in den Workspace-Lesewegen erhalten; der Produktpfad sperrt stilles Überschreiben. `types/trips.ts` bleibt unverändert.
+
+Nächster Schritt: unabhängige Exact-Head-Nachabnahme durch «Jetnity Arbeitsplan Update 13».
+
 ## 22.12.2026 — Eigene Autofahrt, mobility_mode `car`
 
 Neuer Draft auf Branch `cursor/workspace-eigene-autofahrt-10ef`. Basis `main` `fc16bc63453a8fb5c0eaf7bb869ae6192f879944`, Tree `5975783618436b61d9013859b22824e0d62a7da2`, Main-CI #5190 12/12. #1359 bleibt Draft und unberührt. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.

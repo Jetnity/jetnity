@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { planpunktFormularSchema } from '@/lib/trips/schema'
 import type { Trip, TripItem } from '@/types/trips'
 import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
-import { autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
+import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 
 export const KONFLIKT = 'Der Planpunkt hat sich inzwischen geändert. Bitte lade die Reise neu; deine Eingabe bleibt erhalten.'
 export { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
@@ -47,6 +47,7 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     (vertrag !== vorbereiteterPreisvertrag || !preisBearbeitbar(original))) throw new Error(PREIS_GESPERRT)
   if (a.art === 'inhalt') {
     ortsbindungPruefen(a.inhalt.reisedaten, original)
+    autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
     autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
   }
   // Never rewrite stage, price, booking, route or provider facts on placement.

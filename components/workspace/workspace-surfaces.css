@@ -394,7 +394,7 @@ html[data-workspace-theme="dark"] .workspace-shell[data-workspace-theme="light"]
 .workspace-route-hinweis button,
 .workspace-route-hinweise-weitere { display: inline-flex; align-items: center; max-width: 100%; min-height: 44px; margin-top: .5rem; padding: .5rem 0; font-size: .875rem; font-weight: 650; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .workspace-route-hinweis button { text-decoration: underline; text-underline-offset: .18em; }
-.workspace-route-hinweise-weitere { width: 100%; min-height: 45px; color: var(--workspace-ink); }
+.workspace-route-hinweise-weitere { width: 100%; color: var(--workspace-ink); }
 .workspace-route-marker { display: grid; place-items: center; flex-shrink: 0; width: 2rem; height: 2rem; border-radius: 50%; background: rgb(var(--jet-ink-400) / .12); }
 .workspace-route-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .workspace-route-copy :where(strong, small) { display: block; }

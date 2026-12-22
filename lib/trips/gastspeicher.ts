@@ -67,7 +67,7 @@ import { hotelReisegraphPruefen } from '@/lib/hotels/reisegraph'
 import type { HotelMomentaufnahme } from '@/lib/hotels/uebernahme'
 import { hotelMomentaufnahmeAlsPunkt } from '@/lib/hotels/uebernahme'
 import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
-import { AUTOFAHRT_GESPERRT, autofahrtBestand, eigeneAutofahrtAktiv, type Autofahrtvertrag } from './eigene-autofahrt'
+import { AUTOFAHRT_GESPERRT, autofahrtBestand, autofahrtBestandsschutzPruefen, type Autofahrtvertrag } from './eigene-autofahrt'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -777,11 +777,8 @@ export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahr
     if (JSON.stringify(preisbestand(bisher?.id === reise.id ? bisher : null)) !== JSON.stringify(preisbestand(geprueft)))
       throw new Error(PREIS_GESPERRT)
   }
-  if (!eigeneAutofahrtAktiv(autofahrtvertrag)) {
-    const bisher = reiseLesen(rohLesen(SCHLUESSEL_AKTIV))
-    const vorher = new Set((bisher?.id === geprueft.id ? autofahrtBestand(bisher) : []).map(([id]) => id))
-    if (autofahrtBestand(geprueft).some(([id]) => !vorher.has(id))) throw new Error(AUTOFAHRT_GESPERRT)
-  }
+  const bisher = reiseLesen(rohLesen(SCHLUESSEL_AKTIV))
+  autofahrtBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, autofahrtvertrag)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }

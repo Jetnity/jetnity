@@ -99,12 +99,24 @@ Rollback-Grenze: alten CHECK und alten Funktionskörper wiederherstellen. Bereit
 ## Kompatibilität
 
 - Bestehende Reisen ohne `car` bleiben lesbar.
-- Ältere Clients lesen unbekanntes `car` weiter als offen/`null` und schreiben es nicht als Transfer zurück.
+- Dieser Slice liest `car` in den Workspace-Lesewegen und zeigt «Eigenes Auto».
+- Ohne Vertrag darf ein vorhandenes `car` weder neu entstehen noch still durch `null` oder einen anderen Modus ersetzt werden.
+- Ein älterer Client vor diesem Slice kann unbekannte Modi weiterhin als offen/`null` lesen. Das bleibt eine spätere Installationsgrenze und ändert `types/trips.ts` nicht.
 - Nach einer späteren Installation zeigt dieser Slice `car` als «Eigenes Auto».
+
+## TL-Nachbesserung 22.12.2026
+
+Ausgangs-Head `76cc4b19976910f3f124026499eeb645c535a2fa`.
+
+B01: `.workspace-route-hinweise-weitere { min-height: 45px }` gehörte nicht zu diesem Slice. Die identische Aufklappprüfung `Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar` war auf `main` `fc16bc634` und auf diesem Branch ohne die CSS-Änderung grün. Die CSS-Änderung ist zurückgenommen. Der frühere CI-Fehler auf `7fba6a88e` mass 43.99997 px und reproduzierte sich auf Base und aktuellem Head nicht. Kein vorbestehender Fehler wurde hier repariert.
+
+B02: Der Kandidat wird gegen `20260829140000_trip_item_commercial_provenance.sql` verglichen. Der Funktionskörper unterscheidet sich nur in den vier `car`-Allowlists. Native Nachweise laufen auf einer temporären lokalen PostgreSQL-16-Instanz.
+
+B03: `types/trips.ts` bleibt unverändert. Die Workspace-Leser behalten `car`. Der Produktpfad sperrt Übernahme, Neuanlage und stilles Überschreiben.
 
 ## CI
 
-Head `1fed010d8806f5bab0eb5e3562861143aad52bea`: Run [`51176274462`](https://github.com/Jetnity/jetnity/actions/runs/51176274462), 14/14 SUCCESS. Vorheriger Head `7fba6a88e` war rot wegen des Official-Truth-Pins, des Kalender-Hashes und der Aufklappprüfung. Official-Truth-Pins bleiben unverändert.
+Head `76cc4b19976910f3f124026499eeb645c535a2fa`: Run [`51181561458`](https://github.com/Jetnity/jetnity/actions/runs/51181561458), 14/14 SUCCESS. Official-Truth-Pins bleiben unverändert.
 
 ## Grenzen
 

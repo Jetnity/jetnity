@@ -403,6 +403,90 @@ test('SQL-Kandidat bleibt uninstalled und additiv', () => {
   assert.equal((sql.match(/in \('rail', 'bus', 'ferry', 'transfer'\)/g) ?? []).length, 0)
 })
 
+test('B03 car bleibt in den kanonischen Lesewegen und fällt nicht auf Bahn, Transfer oder null', () => {
+  assert.equal(mobilityModeLesen('car'), 'car')
+  assert.equal(reiseLesen({
+    ...aufenthaltFixture(),
+    days: aufenthaltFixture().days.map((tag, i) => i === 0 ? {
+      ...tag,
+      items: [{ ...tag.items[0]!, mobilityMode: alsTripMobilitaetsmodus('car') }],
+    } : tag),
+  })?.days[0]?.items[0]?.mobilityMode, 'car')
+  assert.equal(planpunktAus({
+    id: '00000000-0000-4000-8000-0000000000b3', updated_at: '2026-12-22T12:00:00Z', day_id: null, stage_id: null,
+    kind: 'transfer', title: 'Lesen', note: null, position: 1, starts_on: null, starts_at: null, ends_on: null, ends_at: null,
+    price_amount: null, price_currency: null, provider: null, external_ref: null, booking_url: null,
+    booking_status: 'unconfirmed', mobility_mode: 'car', mobility_evidence: 'user', origin_name: 'Luzern', destination_name: 'Mailand',
+    created_at: '2026-12-22T12:00:00Z',
+  }).mobilityMode, 'car')
+  assert.equal(MOBILITY_MODE_BEZEICHNUNG.car, 'Eigenes Auto')
+  assert.equal(MOBILITY_MODES.includes('car' as never), false)
+})
+
+test('B03 Konto-Schreibweg überschreibt vorhandenes car ohne Vertrag nicht', async () => {
+  const trip = '00000000-0000-4000-8000-000000000001'
+  const day = '00000000-0000-4000-8000-000000000002'
+  const item = '00000000-0000-4000-8000-0000000000b3'
+  const version = '2026-12-22T12:00:00Z'
+  const original: PunktZeile = {
+    id: item, updated_at: version, day_id: day, stage_id: 'stage-a', kind: 'transfer',
+    title: 'TEST Eigenes Auto', note: null, position: 1, starts_on: '2026-12-09', starts_at: null,
+    ends_on: '2026-12-09', ends_at: null, price_amount: null, price_currency: null, provider: null,
+    external_ref: null, booking_url: null, booking_status: 'unconfirmed', mobility_mode: 'car',
+    mobility_evidence: 'user', origin_name: 'Luzern', destination_name: 'Mailand', created_at: version,
+  }
+  const db = {
+    from() {
+      const builder = {
+        select() { return builder },
+        update() { return builder },
+        insert() { return builder },
+        eq() { return builder }, is() { return builder }, order() { return builder }, limit() { return builder },
+        maybeSingle: async () => ({ data: original, error: null }),
+        then(resolve: (v: unknown) => unknown) { return Promise.resolve({ data: original, error: null }).then(resolve) },
+      }
+      return builder
+    },
+  } as unknown as SupabaseClient<Database>
+  await assert.rejects(() => accountPlanSchreiben(db, 'test-owner', 'bearbeiten', {
+    tripId: trip, itemId: item, expectedVersion: version,
+    aenderung: {
+      art: 'inhalt', dayId: day,
+      inhalt: {
+        kind: 'transfer', title: original.title, note: 'Konto', startsOn: original.starts_on,
+        startsAt: null, endsOn: original.ends_on, endsAt: null,
+        reisedaten: { ...reisedatenLesen(), mobilityMode: null, originName: 'Luzern', destinationName: 'Mailand' },
+      },
+    },
+  }), new RegExp(AUTOFAHRT_GESPERRT))
+})
+
+test('B03 Produktpfad überschreibt vorhandenes car nicht still mit null oder einem anderen Modus', () => {
+  const zurueck = speicher()
+  try {
+    const reise = gastMitFahrt()
+    const original = allePlanpunkte(reise).find((p) => istEigeneAutofahrt(p.mobilityMode))!
+    assert.throws(() => gastPlanpunktBearbeiten(reise, original, {
+      art: 'inhalt', dayId: original.dayId,
+      inhalt: {
+        kind: 'transfer', title: original.title, note: original.note, startsOn: original.startsOn,
+        startsAt: original.startsAt, endsOn: original.endsOn, endsAt: original.endsAt,
+        reisedaten: { ...reisedatenLesen(original), mobilityMode: 'rail' },
+      },
+    }), new RegExp(AUTOFAHRT_GESPERRT))
+    assert.throws(() => gastreiseSpeichern({
+      ...reise,
+      days: reise.days.map((tag) => ({
+        ...tag,
+        items: tag.items.map((punkt) => punkt.id === original.id ? { ...punkt, mobilityMode: null } : punkt),
+      })),
+    }), new RegExp(AUTOFAHRT_GESPERRT))
+    assert.equal(allePlanpunkte(gastreiseLadenNach(reise.id)!).find((p) => p.id === original.id)?.mobilityMode, 'car')
+  } finally {
+    zurueck()
+  }
+})
+
 test('F20 Aktivierungssperre bleibt auch nach regulärem Build wirksam', () => {
   assert.deepEqual([...manuelleMobilitaetsmodi()], ['rail', 'bus', 'ferry', 'transfer'])
   assert.deepEqual([...manuelleMobilitaetsmodi(vorbereiteterAutofahrtvertrag)], ['rail', 'bus', 'ferry', 'transfer', 'car'])
