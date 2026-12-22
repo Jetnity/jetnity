@@ -491,6 +491,10 @@ export default function TripWorkspace({
   type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean; quelle?: 'route' | 'audit' }
   const schrittAusloeser = React.useRef<SchrittRueckkehr | null>(null)
   const [schrittRueckkehr, setSchrittRueckkehr] = React.useState<SchrittRueckkehr | null>(null)
+  const [routeHinweiseStand, setRouteHinweiseStand] = React.useState<{ reiseId: string; offen: boolean } | null>(null)
+  const routeHinweiseOffenSetzen = React.useCallback((offen: boolean) => {
+    setRouteHinweiseStand({ reiseId: reise.id, offen })
+  }, [reise.id])
   const backAusstehendRef = React.useRef(false)
   const rueckkehrFokussiertRef = React.useRef(false)
   const [offeneBereiche, setOffeneBereiche] = React.useState<ReadonlySet<PreparationBereichId>>(
@@ -1022,6 +1026,7 @@ export default function TripWorkspace({
       if (reiseWechsel) {
         setRouteBetont(false)
         kanteUnlesbarRef.current = false
+        setRouteHinweiseStand(null)
       }
       const kanteRoh = params.getAll('kante')
       const kanteUngueltigGeschrieben = gelesen.ansicht === 'plan' && kanteRoh.length > 0 && !gelesen.kanteId
@@ -1454,6 +1459,8 @@ export default function TripWorkspace({
                 einreiseZeilen={einreiseZeilen}
                 reisendeBearbeitbar={Boolean(onTravellerSetzen)}
                 rueckkehr={schrittRueckkehr?.reiseId === reise.id ? schrittRueckkehr : null}
+                routeHinweiseOffen={routeHinweiseStand?.reiseId === reise.id && routeHinweiseStand.offen}
+                onRouteHinweiseOffen={routeHinweiseOffenSetzen}
                 onEinreise={() => preparationOeffnen({ bereich: 'offizielle-anforderungen' })}
                 uebersicht={uebersicht}
                 attention={attention}

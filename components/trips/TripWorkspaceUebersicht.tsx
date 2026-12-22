@@ -113,6 +113,8 @@ export default function TripWorkspaceUebersicht({
   einreiseZeilen = [],
   reisendeBearbeitbar = false,
   rueckkehr,
+  routeHinweiseOffen = false,
+  onRouteHinweiseOffen,
   onEinreise,
   onLuecke,
   onAttention,
@@ -127,6 +129,8 @@ export default function TripWorkspaceUebersicht({
   attention: AttentionAbleitung
   destinationEssentials: DestinationEssentialsAbleitung
   rueckkehr?: { fund?: string; weitere: boolean; quelle?: 'route' | 'audit' } | null
+  routeHinweiseOffen?: boolean
+  onRouteHinweiseOffen?: (offen: boolean) => void
   reisendeBearbeitbar?: boolean
   einreiseZeilen?: readonly EinreiseUebersichtZeile[]
   onEinreise?: () => void
@@ -170,7 +174,7 @@ export default function TripWorkspaceUebersicht({
 
       {!workspace ? <TripAuditV1Panel key={reise.id} reise={reise} ungeplantePunkte={ungeplantePunkte} bericht={bericht} onAktion={onAttention} rueckkehrFund={rueckkehr?.quelle === 'route' ? undefined : rueckkehr?.fund} /> : null}
 
-      {workspace && onRoute ? <WorkspaceRouteOverview reise={reise} ungeplantePunkte={ungeplantePunkte} onRoute={onRoute} bericht={bericht} onHinweis={onAttention} rueckkehrFund={rueckkehr?.quelle === 'route' ? rueckkehr.fund : undefined} /> : null}
+      {workspace && onRoute ? <WorkspaceRouteOverview reise={reise} ungeplantePunkte={ungeplantePunkte} onRoute={onRoute} bericht={bericht} onHinweis={onAttention} rueckkehrFund={rueckkehr?.quelle === 'route' ? rueckkehr.fund : undefined} weitereOffen={routeHinweiseOffen} onWeitereOffen={onRouteHinweiseOffen} /> : null}
 
       {bild ? <TripWorkspaceKosten bild={bild} onItem={onItem} /> : null}
 

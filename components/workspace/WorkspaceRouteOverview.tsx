@@ -55,22 +55,27 @@ function RouteHinweis({ finding, reise, onHinweis, rueckkehr }: {
   )
 }
 
-function RouteHinweise({ bericht, reise, onHinweis, rueckkehrFund }: {
+function RouteHinweise({ bericht, reise, onHinweis, rueckkehrFund, weitereOffen = false, onWeitereOffen }: {
   bericht: TripAuditReport
   reise: Trip
   onHinweis?: HinweisOeffnen
   rueckkehrFund?: string
+  weitereOffen?: boolean
+  onWeitereOffen?: (offen: boolean) => void
 }) {
   const sicht = routeHinweiseAusBericht(bericht)
   const weitereVorhanden = sicht.findings.length > ROUTE_HINWEIS_SICHTBAR
   const rueckkehrIndex = rueckkehrFund ? sicht.findings.findIndex((finding) => finding.id === rueckkehrFund) : -1
-  const [weitereOffen, setWeitereOffen] = useState(weitereVorhanden && rueckkehrIndex >= ROUTE_HINWEIS_SICHTBAR)
+  const rueckkehrBrauchtMehr = weitereVorhanden && rueckkehrIndex >= ROUTE_HINWEIS_SICHTBAR
+  const [offen, setOffen] = useState(weitereOffen || rueckkehrBrauchtMehr)
   const bereichId = useId()
   const listeId = useId()
   useEffect(() => {
-    if (rueckkehrIndex >= ROUTE_HINWEIS_SICHTBAR) setWeitereOffen(true)
-  }, [rueckkehrIndex])
-  const sichtbar = weitereOffen || !weitereVorhanden ? sicht.findings : sicht.findings.slice(0, ROUTE_HINWEIS_SICHTBAR)
+    if (rueckkehrIndex < ROUTE_HINWEIS_SICHTBAR) return
+    setOffen(true)
+    onWeitereOffen?.(true)
+  }, [rueckkehrIndex, onWeitereOffen])
+  const sichtbar = offen || !weitereVorhanden ? sicht.findings : sicht.findings.slice(0, ROUTE_HINWEIS_SICHTBAR)
   const weitereAnzahl = Math.max(0, sicht.findings.length - ROUTE_HINWEIS_SICHTBAR)
 
   return (
@@ -121,11 +126,15 @@ function RouteHinweise({ bericht, reise, onHinweis, rueckkehrFund }: {
             <button
               type="button"
               className="workspace-route-hinweise-weitere"
-              aria-expanded={weitereOffen}
+              aria-expanded={offen}
               aria-controls={listeId}
-              onClick={() => setWeitereOffen((offen) => !offen)}
+              onClick={() => {
+                const naechster = !offen
+                setOffen(naechster)
+                onWeitereOffen?.(naechster)
+              }}
             >
-              {weitereOffen
+              {offen
                 ? 'Weniger Hinweise anzeigen'
                 : `${weitereAnzahl === 1 ? '1 weiteren Hinweis' : `${weitereAnzahl} weitere Hinweise`} anzeigen`}
             </button>
@@ -137,13 +146,15 @@ function RouteHinweise({ bericht, reise, onHinweis, rueckkehrFund }: {
 }
 
 /** Compact entry to the existing day plan. No inferred stays or transport. */
-export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRoute, bericht, onHinweis, rueckkehrFund }: {
+export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRoute, bericht, onHinweis, rueckkehrFund, weitereOffen, onWeitereOffen }: {
   reise: Trip
   ungeplantePunkte?: readonly TripItem[]
   onRoute: (tagId?: string) => void
   bericht?: TripAuditReport
   onHinweis?: HinweisOeffnen
   rueckkehrFund?: string
+  weitereOffen?: boolean
+  onWeitereOffen?: (offen: boolean) => void
 }) {
   const chronologie = chronologischeLaeufe(reise)
   const unterkunft = laufUnterkunftLeser(reise, ungeplantePunkte)
@@ -183,7 +194,7 @@ export default function WorkspaceRouteOverview({ reise, ungeplantePunkte, onRout
           {tageOhneZiel ? ` Bis dahin stehen deine Reisetage unter «${ZUORDNUNG_OFFEN}».` : null}
         </p>
       ) : null}
-      {bericht ? <RouteHinweise bericht={bericht} reise={reise} onHinweis={onHinweis} rueckkehrFund={rueckkehrFund} /> : null}
+      {bericht ? <RouteHinweise bericht={bericht} reise={reise} onHinweis={onHinweis} rueckkehrFund={rueckkehrFund} weitereOffen={weitereOffen} onWeitereOffen={onWeitereOffen} /> : null}
     </section>
   )
 }

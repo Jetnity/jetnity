@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { chromium, type Browser } from 'playwright'
+import { chromium, type Browser, type Page } from 'playwright'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 import { kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 import { aufenthaltFixture } from '@/lib/trips/aufenthalt-fixture'
@@ -245,5 +246,144 @@ test('I: manuelle Änderung über den vorhandenen Planpunktweg aktualisiert die 
     assert.deepEqual(errors, [])
   } finally {
     await context.close()
+  }
+})
+
+type RueckkehrProbe = { sichtbar: number; hoeheKnopf: number; aktiv: boolean; hinweise: number; text: string | null }
+
+async function rueckkehrBeobachten(page: Page, selector: string) {
+  await page.locator(selector).waitFor()
+  const proben = await page.evaluate(`(async (selector) => {
+    const samples = []
+    const start = performance.now()
+    const einmal = () => {
+      const knopf = document.querySelector(selector)
+      const rect = knopf ? knopf.getBoundingClientRect() : null
+      const sichtbar = rect ? Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)) : 0
+      samples.push({
+        sichtbar: Number(sichtbar.toFixed(2)),
+        hoeheKnopf: rect ? Number(rect.height.toFixed(2)) : 0,
+        aktiv: Boolean(knopf && document.activeElement === knopf),
+        hinweise: document.querySelectorAll('[data-route-hinweis]').length,
+        text: knopf ? knopf.innerText : null,
+      })
+    }
+    einmal()
+    await new Promise((resolve) => {
+      const tick = () => {
+        einmal()
+        if (performance.now() - start >= 1600) resolve()
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    return samples
+  })(${JSON.stringify(selector)})`) as RueckkehrProbe[]
+  assert.ok(proben.length > 1)
+  assert.equal(proben.some((probe) => probe.sichtbar > 0), true)
+  for (const probe of proben) {
+    assert.equal(probe.hoeheKnopf > 0, true)
+    assert.equal(probe.sichtbar, probe.hoeheKnopf)
+    assert.equal(probe.aktiv, true)
+  }
+  return proben
+}
+
+function aprilHarnessReise() {
+  const roh = readFileSync(join(process.cwd(), 'lib/trips/trip-audit-v1/april-gastreise.fixture.json'), 'utf8')
+  assert.equal(Buffer.byteLength(roh), 6038)
+  const reise = JSON.parse(roh) as ReturnType<typeof aufenthaltFixture>
+  assert.equal(reise.revision, 1)
+  // Der Harness mountet nur trip-white-mint. Der April-Graph bleibt sonst unverändert.
+  return { ...reise, id: 'trip-white-mint', clientRef: 'trip-white-mint' }
+}
+
+async function auditTagOeffnen(page: Page, tastatur: boolean) {
+  const panel = page.getByRole('region', { name: 'Reise prüfen', exact: true })
+  const start = panel.getByRole('button', { name: 'Reise prüfen', exact: true })
+  if (await start.count()) await start.click()
+  const knopf = panel.locator('[data-audit-fund]').filter({ hasText: 'Verbindung offen: Split → Zagreb' }).getByRole('button', { name: 'Reisetag öffnen' })
+  await knopf.scrollIntoViewIfNeeded()
+  if (!tastatur) {
+    await knopf.click()
+    return
+  }
+  await page.evaluate(() => {
+    const erster = document.querySelector<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')
+    erster?.focus()
+  })
+  const tabZiele = await page.locator('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])').count()
+  let erreicht = await knopf.evaluate((element) => element === document.activeElement)
+  for (let schritt = 0; !erreicht && schritt < tabZiele + 2; schritt += 1) {
+    await page.keyboard.press('Tab')
+    erreicht = await knopf.evaluate((element) => element === document.activeElement)
+  }
+  assert.equal(erreicht, true, 'Auditaktion per Tab erreichbar')
+  await page.keyboard.press('Enter')
+}
+
+test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { timeout: 240_000 }, async () => {
+  const reise = aprilHarnessReise()
+  for (const theme of ['dark', 'light'] as const) {
+    const { context, page, extern, writes, errors, api } = await oeffnen(reise, 1280, 960, theme, 100)
+    try {
+      const bestand = await page.evaluate((k) => localStorage.getItem(k), key)
+      const hinweise = page.locator('[data-route-hinweise]')
+      await hinweise.getByRole('button', { name: /weitere Hinweise anzeigen|weiteren Hinweis anzeigen/ }).click()
+      assert.equal(await hinweise.locator('[data-route-hinweis]').count(), 20)
+      const fund = hinweise.locator('[data-route-hinweis]').filter({ hasText: 'Planpunkte nicht eindeutig zugeordnet' }).first()
+      await fund.getByRole('button', { name: 'Planpunkt ansehen' }).click()
+      await page.waitForURL((url) => url.searchParams.get('punkt') === 'qa-alpha')
+      await page.goBack()
+      await page.getByRole('region', { name: 'Deine Route', exact: true }).waitFor()
+      const routeProben = await rueckkehrBeobachten(page, '[data-route-hinweis-rueckkehr] [data-schritt-rueckkehr]')
+      assert.equal(routeProben.at(-1)?.hinweise, 20)
+
+      await auditTagOeffnen(page, false)
+      await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+      assert.match(await page.locator('[data-timeline-tag="day-5"][aria-current="date"]').first().innerText(), /Tag 5/)
+      await page.goBack()
+      const auditProben = await rueckkehrBeobachten(page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+      assert.equal(auditProben.at(-1)?.text, 'Reisetag öffnen')
+      assert.equal(auditProben.at(-1)?.hinweise, 20)
+      assert.equal(await page.getByRole('region', { name: 'Reise prüfen', exact: true }).getByText('Verbindung offen: Split → Zagreb').count() > 0, true)
+      assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), bestand)
+      assert.equal(JSON.parse(bestand!).revision, 1)
+      assert.deepEqual(api, [])
+      assert.deepEqual(writes, [])
+      assert.deepEqual(extern, [])
+      assert.deepEqual(errors, [])
+    } finally {
+      await context.close()
+    }
+  }
+
+  const tastatur = await oeffnen(reise, 1280, 960, 'dark', 100)
+  try {
+    const hinweise = tastatur.page.locator('[data-route-hinweise]')
+    await hinweise.getByRole('button', { name: /weitere Hinweise anzeigen|weiteren Hinweis anzeigen/ }).click()
+    await auditTagOeffnen(tastatur.page, true)
+    await tastatur.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await tastatur.page.goBack()
+    const proben = await rueckkehrBeobachten(tastatur.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    assert.equal(proben.at(-1)?.hinweise, 20)
+    assert.deepEqual(tastatur.errors, [])
+  } finally {
+    await tastatur.context.close()
+  }
+
+  const direkt = await oeffnen(reise, 1280, 960, 'dark', 100)
+  try {
+    const bestand = await direkt.page.evaluate((k) => localStorage.getItem(k), key)
+    assert.equal(await direkt.page.locator('[data-route-hinweis]').count(), 3)
+    await auditTagOeffnen(direkt.page, true)
+    await direkt.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+    await direkt.page.goBack()
+    const proben = await rueckkehrBeobachten(direkt.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    assert.equal(proben.at(-1)?.hinweise, 3)
+    assert.equal(await direkt.page.evaluate((k) => localStorage.getItem(k), key), bestand)
+    assert.deepEqual(direkt.errors, [])
+  } finally {
+    await direkt.context.close()
   }
 })

@@ -1,6 +1,6 @@
 # Route Feasibility, Teil 1 – Hinweise in «Deine Route»
 
-Stand: 21.12.2026  
+Stand: 22.12.2026
 Branch: `cursor/workspace-route-feasibility-teil1-8f4f`  
 Basis: `ea944781fefcdb2a9492c8d33e11e74301198b5d`
 
@@ -18,6 +18,7 @@ Die Karte «Deine Route» zeigt zusätzlich den Abschnitt «Verbindungen und Zei
 - Vor dem Öffnen nennt der Hinweis die gespeicherten Reisetage aus den vorhandenen Tagesreferenzen: Datum und Ort des zugeordneten Reisetags, bei Mehrdeutigkeit oder fehlendem Datum zusätzlich die Tagnummer. Die sichtbare Aktion nennt den Reisetag der unveränderten kanonischen Ziel-ID. Etappen-Ankunft oder -Abfahrt, Referenzreihenfolge und der lokalisierte Befundtext bestimmen diese Zuordnung nicht.
 - Fehlt ein referenzierter Reisetag oder sein Datum, bleibt das sichtbar. Es gibt kein Ersatzdatum und kein Ersatzziel.
 - Die Aktionsbeschriftung verwendet dieselbe Textfarbe wie die bestehende Beschriftung in «Als Nächstes» und ist unterstrichen. «Planpunkt ansehen» bleibt für Planpunkte unverändert.
+- Aufgeklappte Routenhinweise bleiben ein vorübergehender Anzeigezustand derselben Reise. Der Zustand übersteht den Wechsel in den Plan und wird bei der Rückkehr aus einer Auditaktion wiederhergestellt. Er gilt nicht für eine andere Reise, wird nicht gespeichert und ändert die Reisedaten nicht.
 
 ## Unverändert
 
@@ -25,4 +26,4 @@ Datenmodell, Speicherverträge, Gast- und Kontoschreibwege, Datenbank, Auth, Pro
 
 ## Prüfungen
 
-`lib/trips/trip-audit-v1/route-hinweise.test.ts` und `route-hinweise-browser.test.ts` verwenden die echte Auditfunktion mit synthetischen Reisen. Die Weiss-Mint-Browsersuite bleibt die Regression dafür, dass die dunkle Inhaltsfarbe zwischen Basis und Mint gleich bleibt. Native Safari- und physische Geräteprüfungen sind nicht Teil dieses lokalen Nachweises, solange sie nicht tatsächlich gelaufen sind.
+`lib/trips/trip-audit-v1/route-hinweise.test.ts` und `route-hinweise-browser.test.ts` verwenden die echte Auditfunktion mit synthetischen Reisen. Die Rückkehrprüfung beobachtet den Auditknopf nach Browser-Zurück über die spätere Scrollphase, ohne Fokus, Nachscrollen oder zusätzliche Klicks. Der Harness mountet nur `trip-white-mint`; die April-Gastreise wird dort mit dieser Kennung geladen. Die native Produktionsprüfung verwendet die unveränderte April-Kennung. Die Weiss-Mint-Browsersuite bleibt die Regression dafür, dass die dunkle Inhaltsfarbe zwischen Basis und Mint gleich bleibt. Native Safari- und physische Geräteprüfungen sind nicht Teil dieses lokalen Nachweises, solange sie nicht tatsächlich gelaufen sind. Die gehostete Bestätigung des neuen Heads folgt separat.

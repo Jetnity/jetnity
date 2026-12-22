@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, sichtbare Audit-Rückkehr
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Ausgangs-Head `7b0d9504ed1ba3ddf13a014b15b03dfefe11c1ca`. Kein Ready, kein Merge, kein Production-Deploy.
+
+Auf dem Ausgangs-Head blieb der Auditknopf «Reisetag öffnen» nach Browser-Zurück zunächst fokussiert und sichtbar und scrollte danach vollständig aus dem Fenster. Die native Produktionsprüfung mit der April-Gastreise, 6’038 Bytes, Revision 1, zeigte denselben Ablauf: zuerst 20 Hinweise, danach 3 Hinweise, Dokumenthöhe 5’527, der Knopf zuletzt vollständig oberhalb des Fensters. Der direkte Weg mit eingeklappter Route blieb sichtbar. Alleiniges Aufklappen ohne Hafenbahn-Vorlauf reproduzierte denselben Fehler. Der Hafenbahn-Rückweg blieb in diesen lokalen Läufen sichtbar; die gehostete Zusatzabweichung aus B1.1 ist damit nicht nachgestellt und nicht als behoben gewertet.
+
+Die Übersicht merkt sich den Aufklappzustand der Routenhinweise nur für die aktuelle Reise und stellt ihn beim erneuten Einblenden wieder her. Es gibt keine neue Persistenz und keine Änderung gespeicherter Reisen. Tagesbezug, Audit-Ziele und Befundbewertung bleiben unverändert.
+
+Lokal nach der Korrektur: Route-Hinweis-Unit 13/13, Route-Hinweis-Browser 5/5, darunter die neue Rückkehrprüfung über die spätere Scrollphase, Typecheck, gezieltes Lint mit 0 Fehlern, `check:exports`, Production-Build. Native Chrome 148, 1280×960: B1 dunkel mit Maus, B1 hell mit Maus und B1 dunkel mit Tastatur blieben über die gesamte Rückkehr vollständig sichtbar; B2 blieb sichtbar; Gastbytes und Revision unverändert. Der Harness kann die Originalkennung `qa-1356-db467691` nicht mounten. Native Safari, gehostete Preview des neuen Heads und die übrige Sichtmatrix: NOT_RUN. Base-A bleibt BLOCKED. Die historische Viator-Timeout-Ursache bleibt ungeklärt. CI auf dem neuen Head folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-TL-Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 21.12.2026 — Route Feasibility, Teil 1, Tagesbezug der Routenaktion
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`, Basis `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Ausgangs-Head `db467691fe3f5e21ea0e4fb7df518ce67c4198d7`. Kein Ready, kein Merge, kein Production-Deploy.
