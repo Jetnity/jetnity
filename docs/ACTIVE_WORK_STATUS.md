@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, Rückkehrkorrektur bei fehlendem scrollend und zu kleinem Sichtband
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Verbindlicher Ausgangs-Head `6cd99a1200fe5bbd4f5ae28aeeadda3a7021eaac`. Verifizierte Integrationsbasis `de9ff1c731fd6372bb9f6374c5b3eb85ad1eae3a`. `main` war vor dieser Korrektur unverändert. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy. Keine erneute Integration von `main`.
+
+TL-Entscheid vom 22.12.2026, Jetnity Arbeitsplan Update 13: CHANGES REQUIRED / P2. Die Restprüfung auf `6cd99a12` hat den Laufzeitfehler reproduziert. Freigegeben ist nur die enge Korrektur von `rueckkehrSichtHalten()` plus die zugehörigen Regressionen.
+
+Auf dem Ausgangs-Head blieben drei neue Pflichtfälle rot: nach Bewegung und zurückgehaltenem `scrollend` bei 1280×960, bei 1280×120 mit dem echten Rückkehrknopf, und bei 390×140 mit 200 %. Der Haltemarker blieb über 3000 ms. Die Positivkontrolle mit zugestelltem `scrollend` war auf dem Ausgangs-Head bereits grün.
+
+Die Korrektur behält den regulären `scrollend`-Pfad und den Ruhepfad ohne Bewegung. Nach einer Bewegung und stabilem, fokussiertem Knopf endet sie auch dann, wenn `scrollend` unterstützt wird und ausbleibt. Dafür zählen 12 ruhige Rahmen; ein einzelner stabiler Rahmen reicht nicht. Ist der Knopf höher als das Sichtband, gilt die Oberkante am Bandanfang als bestmögliche Lage. Dasselbe ganzzahlige Scrollziel wird nicht erneut gesetzt. Der Sicherheitsabbruch nach 5000 ms ist nur die letzte Absicherung. Gemessen endete die reguläre Rückkehr auf dem Ausgangs-Head bei 1280×960 nach etwa 370 ms; die bestehende Beobachtung wartet 1600 ms. Nach der Korrektur endete der Fall mit zurückgehaltenem `scrollend` lokal nach 507 ms, mit weiter fokussiertem und vollständig sichtbarem Knopf.
+
+Lokal nach der Korrektur: Route-Hinweis-Browser 12/12. Die drei bestehenden Rückkehrregressionen unverändert PASS. Die neuen Fälle A, B mit zugestelltem und zurückgehaltenem `scrollend`, C und die Positivkontrolle PASS. Typecheck PASS. Gezieltes Lint 0 Fehler, 3 bestehende Warnungen in `TripWorkspace.tsx`. Native Safari, die gehostete Preview des neuen Heads und die Pflicht-CI dieses Heads: NOT_RUN, bis die automatische CI gelaufen ist. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen.
+
+Nächster Schritt: Pflicht-CI und Preview auf dem neuen Head, danach unabhängige Exact-Head-Abnahme durch «Jetnity Arbeitsplan Update 13». [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, CI-Timeout nach bestandener Aufklappprüfung
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Vorheriger Head `db4bf5f90b9001d244f091f6cba9461cb7d4078f`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy. Kein manueller CI-Re-Run.

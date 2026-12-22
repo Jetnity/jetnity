@@ -802,3 +802,305 @@ test('Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück', { t
     await abbruch.context.close()
   }
 })
+
+type RueckkehrStand = {
+  scrollAdd: number
+  scrollRemove: number
+  scrollendAdd: number
+  scrollendRemove: number
+  wheelAdd: number
+  wheelRemove: number
+  touchAdd: number
+  touchRemove: number
+  pointerAdd: number
+  pointerRemove: number
+  keyAdd: number
+  keyRemove: number
+  holdRaf: number[]
+}
+
+async function oeffnenRueckkehr(reise: ReturnType<typeof aprilHarnessReise>, width: number, height: number, font: number, scrollendZurueckhalten: boolean) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    locale: 'de-CH',
+    colorScheme: 'dark',
+    reducedMotion: 'no-preference',
+  })
+  const errors: string[] = []
+  await context.route('**/*', async (route) => {
+    const req = route.request(), url = new URL(req.url())
+    if (url.origin !== origin) return route.abort()
+    if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { photo: null, grund: 'kein-foto' } })
+    if (req.resourceType() === 'image') {
+      if (!/^\/(images|brand)\/[\w/.%-]+$/.test(url.pathname)) return route.abort()
+      return route.fulfill({ path: join(process.cwd(), 'public', decodeURIComponent(url.pathname)) })
+    }
+    return route.fulfill({ contentType: 'text/html', body: html })
+  })
+  await context.addInitScript({
+    content: `(() => {
+      const reise = ${JSON.stringify(reise)};
+      const key = ${JSON.stringify(key)};
+      const zurueckhalten = ${scrollendZurueckhalten ? 'true' : 'false'};
+      localStorage.setItem(key, JSON.stringify(reise));
+      localStorage.setItem('jetnity:workspace-theme:v1', 'dark');
+      const stand = {
+        scrollAdd: 0, scrollRemove: 0, scrollendAdd: 0, scrollendRemove: 0,
+        wheelAdd: 0, wheelRemove: 0, touchAdd: 0, touchRemove: 0,
+        pointerAdd: 0, pointerRemove: 0, keyAdd: 0, keyRemove: 0,
+        holdRaf: []
+      };
+      window.__rueckkehrStand = stand;
+      const offen = new Set();
+      const origRaf = window.requestAnimationFrame.bind(window);
+      const origCancel = window.cancelAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => {
+        const halten = Boolean(document.querySelector('[data-rueckkehr-sicht-halten]'));
+        const id = origRaf((t) => {
+          offen.delete(id);
+          stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
+          cb(t);
+        });
+        offen.add(id);
+        if (halten) stand.holdRaf.push(id);
+        return id;
+      };
+      window.cancelAnimationFrame = (id) => {
+        offen.delete(id);
+        stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
+        return origCancel(id);
+      };
+      const origAdd = window.addEventListener.bind(window);
+      const origRemove = window.removeEventListener.bind(window);
+      const zaehlen = (type, delta) => {
+        const plus = delta > 0;
+        if (type === 'scroll') stand[plus ? 'scrollAdd' : 'scrollRemove'] += 1;
+        if (type === 'scrollend') stand[plus ? 'scrollendAdd' : 'scrollendRemove'] += 1;
+        if (type === 'wheel') stand[plus ? 'wheelAdd' : 'wheelRemove'] += 1;
+        if (type === 'touchstart') stand[plus ? 'touchAdd' : 'touchRemove'] += 1;
+        if (type === 'pointerdown') stand[plus ? 'pointerAdd' : 'pointerRemove'] += 1;
+        if (type === 'keydown') stand[plus ? 'keyAdd' : 'keyRemove'] += 1;
+      };
+      window.addEventListener = (type, listener, options) => {
+        zaehlen(type, 1);
+        if (zurueckhalten && type === 'scrollend') return;
+        return origAdd(type, listener, options);
+      };
+      window.removeEventListener = (type, listener, options) => {
+        zaehlen(type, -1);
+        return origRemove(type, listener, options);
+      };
+    })();`,
+  })
+  const page = await context.newPage()
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(origin + ziel)
+  await page.getByRole('region', { name: 'Deine Route', exact: true }).waitFor()
+  await page.evaluate((n) => document.documentElement.style.setProperty('font-size', n + '%', 'important'), font)
+  return { context, page, errors }
+}
+
+type RueckkehrListener = {
+  scroll: number
+  scrollend: number
+  wheel: number
+  touchstart: number
+  pointerdown: number
+  keydown: number
+}
+
+async function rueckkehrAbschlussNachweisen(page: Page, vorher: { y: number; listener: RueckkehrListener }, geometrie: boolean) {
+  const knopf = page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+  await knopf.waitFor()
+  const begonnen = Date.now()
+  await page.waitForFunction(() => !document.querySelector('[data-rueckkehr-sicht-halten]'), undefined, { timeout: 3000 })
+  const dauer = Date.now() - begonnen
+  assert.equal(dauer < 3000, true, 'Rückkehrkorrektur endet vor dem Sicherheitsabbruch')
+  const lage = await knopf.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const sichtbar = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0))
+    const kandidaten = [
+      document.querySelector('header'),
+      ...document.querySelectorAll('[data-workspace-mode-nav]'),
+      document.querySelector('nav[aria-label="Reise"]'),
+    ]
+    let oben = 0
+    let unten = innerHeight
+    for (const el of kandidaten) {
+      if (!(el instanceof HTMLElement)) continue
+      const stil = getComputedStyle(el)
+      if (stil.position !== 'sticky' && stil.position !== 'fixed') continue
+      if (stil.display === 'none' || stil.visibility === 'hidden') continue
+      const band = el.getBoundingClientRect()
+      if (band.height <= 0 || band.width <= 0) continue
+      if (band.bottom > 0 && band.top < innerHeight * 0.5) oben = Math.max(oben, band.bottom)
+      if (band.top >= innerHeight * 0.5) unten = Math.min(unten, band.top)
+    }
+    const stand = (window as Window & { __rueckkehrStand?: RueckkehrStand }).__rueckkehrStand
+    if (!stand) throw new Error('Rückkehrstand fehlt')
+    return {
+      halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
+      aktiv: document.activeElement === element,
+      gleicheIdentitaet: (window as Window & { __rueckkehrKnopf?: Element }).__rueckkehrKnopf === element,
+      top: rect.top,
+      bottom: rect.bottom,
+      hoehe: rect.height,
+      sichtbar,
+      voll: sichtbar === rect.height && rect.top >= 0 && rect.bottom <= innerHeight,
+      oben,
+      unten,
+      band: unten - oben,
+      y: window.scrollY,
+      smooth: getComputedStyle(document.documentElement).scrollBehavior,
+      onscrollend: 'onscrollend' in window,
+      holdRaf: stand.holdRaf.length,
+      listener: {
+        scroll: stand.scrollAdd - stand.scrollRemove,
+        scrollend: stand.scrollendAdd - stand.scrollendRemove,
+        wheel: stand.wheelAdd - stand.wheelRemove,
+        touchstart: stand.touchAdd - stand.touchRemove,
+        pointerdown: stand.pointerAdd - stand.pointerRemove,
+        keydown: stand.keyAdd - stand.keyRemove,
+      },
+    }
+  })
+  assert.equal(lage.halten, false)
+  assert.equal(lage.aktiv, true)
+  assert.equal(lage.gleicheIdentitaet, true)
+  assert.equal(lage.smooth, 'smooth')
+  assert.equal(lage.onscrollend, true)
+  assert.equal(lage.holdRaf, 0)
+  assert.deepEqual(lage.listener, vorher.listener)
+  assert.equal(lage.y !== vorher.y, true)
+  if (geometrie) {
+    assert.equal(lage.voll, false)
+    assert.equal(lage.sichtbar > 0, true)
+    assert.equal(lage.hoehe > lage.band, true)
+    assert.equal(Math.abs(lage.top - lage.oben) <= 1, true, `Bestlage ${JSON.stringify(lage)}`)
+  } else {
+    assert.equal(lage.voll, true)
+    assert.equal(lage.sichtbar, lage.hoehe)
+  }
+  const spaeter = await page.evaluate(async () => {
+    const knopf = document.querySelector('[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+    const y = window.scrollY
+    const start = performance.now()
+    let wechsel = 0
+    let letzte = y
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        if (window.scrollY !== letzte) {
+          wechsel += 1
+          letzte = window.scrollY
+        }
+        if (performance.now() - start >= 8000) resolve()
+        else requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    const stand = (window as Window & { __rueckkehrStand?: RueckkehrStand }).__rueckkehrStand
+    return {
+      halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
+      aktiv: Boolean(knopf && document.activeElement === knopf),
+      gleicheIdentitaet: (window as Window & { __rueckkehrKnopf?: Element }).__rueckkehrKnopf === knopf,
+      y: window.scrollY,
+      vorher: y,
+      wechsel,
+      holdRaf: stand?.holdRaf.length ?? -1,
+      listener: stand ? {
+        scroll: stand.scrollAdd - stand.scrollRemove,
+        scrollend: stand.scrollendAdd - stand.scrollendRemove,
+        wheel: stand.wheelAdd - stand.wheelRemove,
+        touchstart: stand.touchAdd - stand.touchRemove,
+        pointerdown: stand.pointerAdd - stand.pointerRemove,
+        keydown: stand.keyAdd - stand.keyRemove,
+      } : null,
+    }
+  })
+  assert.equal(spaeter.halten, false)
+  assert.equal(spaeter.aktiv, true)
+  assert.equal(spaeter.gleicheIdentitaet, true)
+  assert.equal(spaeter.y, spaeter.vorher)
+  assert.equal(spaeter.wechsel, 0)
+  assert.equal(spaeter.holdRaf, 0)
+  assert.deepEqual(spaeter.listener, vorher.listener)
+}
+
+async function rueckkehrFallStarten(page: Page) {
+  await auditTagOeffnen(page, false)
+  await page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
+  const vorher = await page.evaluate(() => {
+    const stand = (window as Window & { __rueckkehrStand?: RueckkehrStand }).__rueckkehrStand
+    if (!stand) throw new Error('Rückkehrstand fehlt')
+    return {
+      y: window.scrollY,
+      listener: {
+        scroll: stand.scrollAdd - stand.scrollRemove,
+        scrollend: stand.scrollendAdd - stand.scrollendRemove,
+        wheel: stand.wheelAdd - stand.wheelRemove,
+        touchstart: stand.touchAdd - stand.touchRemove,
+        pointerdown: stand.pointerAdd - stand.pointerRemove,
+        keydown: stand.keyAdd - stand.keyRemove,
+      },
+    }
+  })
+  await page.goBack()
+  const knopf = page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+  await knopf.waitFor()
+  await knopf.evaluate((element) => {
+    ;(window as Window & { __rueckkehrKnopf?: Element }).__rueckkehrKnopf = element
+  })
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'smooth')
+  assert.equal(await page.evaluate(() => 'onscrollend' in window), true)
+  return vorher
+}
+
+test('Rückkehrkorrektur endet nach Bewegung auch ohne zugestelltes scrollend', { timeout: 180_000 }, async () => {
+  const reise = aprilHarnessReise()
+  const { context, page, errors } = await oeffnenRueckkehr(reise, 1280, 960, 100, true)
+  try {
+    const vorher = await rueckkehrFallStarten(page)
+    await rueckkehrAbschlussNachweisen(page, vorher, false)
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
+test('Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation', { timeout: 240_000 }, async () => {
+  const reise = aprilHarnessReise()
+  for (const zurueckhalten of [false, true]) {
+    const { context, page, errors } = await oeffnenRueckkehr(reise, 1280, 120, 100, zurueckhalten)
+    try {
+      const vorher = await rueckkehrFallStarten(page)
+      await rueckkehrAbschlussNachweisen(page, vorher, true)
+      assert.deepEqual(errors, [])
+    } finally {
+      await context.close()
+    }
+  }
+})
+
+test('Rückkehrkorrektur endet bei 390 × 140 und 200 % ohne Fokusverlust', { timeout: 180_000 }, async () => {
+  const reise = aprilHarnessReise()
+  const { context, page, errors } = await oeffnenRueckkehr(reise, 390, 140, 200, true)
+  try {
+    const vorher = await rueckkehrFallStarten(page)
+    await rueckkehrAbschlussNachweisen(page, vorher, true)
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
+test('Rückkehrkorrektur bleibt bei zugestelltem scrollend die Positivkontrolle', { timeout: 180_000 }, async () => {
+  const reise = aprilHarnessReise()
+  const { context, page, errors } = await oeffnenRueckkehr(reise, 1280, 960, 100, false)
+  try {
+    const vorher = await rueckkehrFallStarten(page)
+    await rueckkehrAbschlussNachweisen(page, vorher, false)
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
+})

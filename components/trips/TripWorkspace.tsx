@@ -199,17 +199,46 @@ function arbeitsflaecheZeigen(el: HTMLElement) {
   }
 }
 
+const RUECKKEHR_RUHE_RAHMEN = 12
+// Gemessen endet die reguläre Rückkehr bei 1280×960 nach etwa 370 ms, die bestehende Beobachtung wartet 1600 ms.
+// 5000 ms liegen darüber und bleiben die letzte Absicherung, nicht der reguläre Abschluss.
+const RUECKKEHR_SICHERHEIT_MS = 5000
+
 function rueckkehrKnopfVollSichtbar(knopf: HTMLElement, oben: number, unten: number): boolean {
   const rect = knopf.getBoundingClientRect()
   if (rect.width <= 0 || rect.height <= 0) return false
   return rect.top >= oben && rect.bottom <= unten && rect.left >= 0 && rect.right <= window.innerWidth
 }
 
+function rueckkehrKnopfUeberhoeht(knopf: HTMLElement, oben: number, unten: number): boolean {
+  const rect = knopf.getBoundingClientRect()
+  return rect.height > 0 && rect.height > unten - oben
+}
+
+function rueckkehrKnopfBestlage(knopf: HTMLElement, oben: number, unten: number): boolean {
+  const rect = knopf.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return false
+  if (!rueckkehrKnopfUeberhoeht(knopf, oben, unten)) return false
+  if (rect.left < 0 || rect.right > window.innerWidth) return false
+  return Math.abs(rect.top - oben) <= 1 && rect.top < unten && rect.bottom > oben
+}
+
+function rueckkehrKnopfLageFertig(knopf: HTMLElement, oben: number, unten: number): boolean {
+  return rueckkehrKnopfVollSichtbar(knopf, oben, unten) || rueckkehrKnopfBestlage(knopf, oben, unten)
+}
+
 function rueckkehrKnopfVollZeigen(knopf: HTMLElement, oben: number, unten: number) {
   if (rueckkehrKnopfVollSichtbar(knopf, oben, unten)) return
   const rect = knopf.getBoundingClientRect()
   if (rect.width <= 0 || rect.height <= 0) return
-  const delta = rect.height > unten - oben || rect.top < oben ? rect.top - oben : rect.bottom - unten
+  if (rect.height > unten - oben) {
+    // Der Knopf ist höher als das Sichtband. Die Oberkante bleibt die bestmögliche Lage.
+    // Dasselbe ganzzahlige Ziel darf nicht erneut gesetzt werden, sonst kippt die Rundung um 1 px.
+    const ziel = Math.max(0, Math.round(window.scrollY + rect.top - oben))
+    if (ziel !== window.scrollY) window.scrollTo({ top: ziel, behavior: 'instant' })
+    return
+  }
+  const delta = rect.top < oben ? rect.top - oben : rect.bottom - unten
   const ziel = window.scrollY + delta
   // Ganzzahlige Scrollziele dürfen den Knopf nicht um einen Bruchteil erneut abschneiden.
   const gerundet = delta > 0 ? Math.ceil(ziel) : Math.floor(ziel)
@@ -771,27 +800,35 @@ export default function TripWorkspace({
     rueckkehrHaltBeenden()
     let aktiv = true
     let rahmen = 0
+    let sicher = 0
     let bewegt = false
     let ruhe = 0
+    let ruheLage = 0
+    let ruheY = window.scrollY
+    let letzteY = window.scrollY
     let startY = window.scrollY
+    const begonnen = performance.now()
     const wurzel = document.querySelector('[data-workspace-premium]')
     if (wurzel instanceof HTMLElement) wurzel.setAttribute('data-rueckkehr-sicht-halten', '')
     const zeigen = () => {
       rueckkehrKnopfVollZeigen(knopf, abdeckungUnten(), untereAbdeckung())
     }
-    const bereit = () => document.activeElement === knopf
-      && rueckkehrKnopfVollSichtbar(knopf, abdeckungUnten(), untereAbdeckung())
+    const lageFertig = () => document.activeElement === knopf
+      && rueckkehrKnopfLageFertig(knopf, abdeckungUnten(), untereAbdeckung())
     const gleiten = () => getComputedStyle(document.documentElement).scrollBehavior === 'smooth'
     const scrollendeFehlt = !('onscrollend' in window)
     const merken = () => {
-      if (window.scrollY !== startY) {
-        bewegt = true
+      if (window.scrollY !== letzteY) {
+        letzteY = window.scrollY
         ruhe = 0
+        ruheLage = 0
       }
+      if (window.scrollY !== startY) bewegt = true
     }
     const beenden = () => {
       if (!aktiv) return
       aktiv = false
+      window.clearTimeout(sicher)
       window.cancelAnimationFrame(rahmen)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('scrollend', onScrollEnd)
@@ -801,6 +838,11 @@ export default function TripWorkspace({
       window.removeEventListener('keydown', beenden)
       if (wurzel instanceof HTMLElement) wurzel.removeAttribute('data-rueckkehr-sicht-halten')
       if (rueckkehrHaltRef.current === beenden) rueckkehrHaltRef.current = null
+    }
+    const sicherheit = () => {
+      if (!aktiv) return
+      if (performance.now() - begonnen < RUECKKEHR_SICHERHEIT_MS) return
+      beenden()
     }
     const verlassen = () => reiseIdRef.current !== reiseId || !knopf.isConnected || document.activeElement !== knopf
     const planen = () => {
@@ -826,8 +868,9 @@ export default function TripWorkspace({
       merken()
       zeigen()
       ruhe = 0
+      ruheLage = 0
       // Der erste Scrollabschluss kann vor der späteren History-Wiederherstellung liegen.
-      if ((gleiten() && !bewegt) || !bereit()) {
+      if ((gleiten() && !bewegt) || !lageFertig()) {
         planen()
         return
       }
@@ -839,9 +882,11 @@ export default function TripWorkspace({
           beenden()
           return
         }
+        sicherheit()
+        if (!aktiv) return
         merken()
         zeigen()
-        if (bereit() && window.scrollY === lage && (!gleiten() || bewegt)) beenden()
+        if (lageFertig() && window.scrollY === lage && (!gleiten() || bewegt)) beenden()
         else planen()
       })
     }
@@ -851,25 +896,27 @@ export default function TripWorkspace({
         beenden()
         return
       }
+      sicherheit()
+      if (!aktiv) return
       merken()
       zeigen()
-      // Ohne gleitende Wiederherstellung endet die Korrektur, sobald der Knopf vollständig sichtbar bleibt.
-      if (!gleiten() && bereit() && (bewegt || window.scrollY === startY)) {
+      // Ohne gleitende Wiederherstellung endet die Korrektur, sobald die erreichbare Lage stabil bleibt.
+      if (!gleiten() && lageFertig() && (bewegt || window.scrollY === startY)) {
         beenden()
         return
       }
       // Ohne Positionsänderung muss kein scrollend eintreten. Die Rückkehr endet trotzdem, sobald sie ruhig bleibt.
       // Die spätere History-Wiederherstellung beginnt gemessen innerhalb weniger Frames; die Schleife bleibt bis dahin aktiv.
-      if (gleiten() && !bewegt && bereit() && window.scrollY === startY) {
+      if (gleiten() && !bewegt && lageFertig() && window.scrollY === startY) {
         ruhe += 1
-        if (ruhe >= 12) {
+        if (ruhe >= RUECKKEHR_RUHE_RAHMEN) {
           beenden()
           return
         }
       } else {
         ruhe = 0
       }
-      if (gleiten() && bewegt && bereit() && scrollendeFehlt) {
+      if (gleiten() && bewegt && lageFertig() && scrollendeFehlt) {
         const lage = window.scrollY
         rahmen = window.requestAnimationFrame(() => {
           if (!aktiv) return
@@ -877,12 +924,30 @@ export default function TripWorkspace({
             beenden()
             return
           }
+          sicherheit()
+          if (!aktiv) return
           merken()
           zeigen()
-          if (bereit() && window.scrollY === lage) beenden()
+          if (lageFertig() && window.scrollY === lage) beenden()
           else planen()
         })
         return
+      }
+      // Ist scrollend unterstützt, bleibt der reguläre Abschluss der Scrollabschluss.
+      // Bleibt das Ereignis aus, gilt ein einzelner stabiler Frame nicht als Ende der History-Wiederherstellung.
+      if (gleiten() && bewegt && lageFertig()) {
+        if (window.scrollY === ruheY) ruheLage += 1
+        else {
+          ruheY = window.scrollY
+          ruheLage = 1
+        }
+        if (ruheLage >= RUECKKEHR_RUHE_RAHMEN) {
+          beenden()
+          return
+        }
+      } else {
+        ruheLage = 0
+        ruheY = window.scrollY
       }
       planen()
     }
@@ -895,6 +960,9 @@ export default function TripWorkspace({
     rueckkehrHaltRef.current = beenden
     zeigen()
     startY = window.scrollY
+    ruheY = startY
+    letzteY = startY
+    sicher = window.setTimeout(beenden, RUECKKEHR_SICHERHEIT_MS)
     rahmen = window.requestAnimationFrame(tick)
   }
 
