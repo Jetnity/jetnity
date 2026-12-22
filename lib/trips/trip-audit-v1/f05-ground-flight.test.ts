@@ -10,6 +10,7 @@ import { flugAbdeckung, type FlugAbschnitt } from '@/lib/trips/flug-abdeckung'
 import { TEST_FLUGHAFEN_REFS } from '@/lib/route/fixtures'
 import { flughafenPunkt } from '@/lib/route/referenz'
 import type { FlugRouteItinerary } from '@/lib/route/domain'
+import { alsTripMobilitaetsmodus } from '@/lib/trips/eigene-autofahrt'
 import { f05AdjustFlightKnownGap } from './f05-ground-flight'
 import { tripAuditV1 } from './audit'
 import type { Trip, TripItem } from '@/types/trips'
@@ -67,7 +68,7 @@ test('F05 helper: exact rail proof is ground-selected and ignores display names'
   freeze(bound)
   assert.deepEqual(adjust(row, bound), { kind: 'ground', itemId: 'rail-1', userMarkedBooked: false })
   for (const mobilityMode of ['bus', 'ferry', 'transfer', 'car'] as const) {
-    assert.equal(adjust(segment(), edge(railItem({ mobilityMode }))).kind, 'ground', mobilityMode)
+    assert.equal(adjust(segment(), edge(railItem({ mobilityMode: alsTripMobilitaetsmodus(mobilityMode) }))).kind, 'ground', mobilityMode)
   }
   const booked = railItem({ bookingStatus: 'booked', bookingSource: 'user', bookingConfirmedAt: '2026-09-01T08:00:00.000Z' })
   assert.deepEqual(adjust(segment(), edge(booked)), { kind: 'ground', itemId: 'rail-1', userMarkedBooked: true })

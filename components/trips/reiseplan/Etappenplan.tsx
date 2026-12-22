@@ -78,7 +78,8 @@ function verbindungsDarstellung(kante: Bewegungskante | undefined) {
   const modus = kante.mobilityItem?.mobilityMode
   if (modus) {
     const symbole = { rail: TrainFront, bus: BusFront, ferry: Ship, transfer: ArrowRightLeft, car: Car }
-    return { Symbol: symbole[modus], text: MOBILITY_MODE_BEZEICHNUNG[modus] }
+    const workspaceModus = modus as keyof typeof symbole
+    return { Symbol: symbole[workspaceModus] ?? ArrowRightLeft, text: MOBILITY_MODE_BEZEICHNUNG[workspaceModus] ?? 'Verbindung' }
   }
   if (kante.flightItem) return { Symbol: Plane, text: 'Flug' }
   return { Symbol: Route, text: 'Verbindung' }

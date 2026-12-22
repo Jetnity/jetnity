@@ -36,12 +36,13 @@ Bestehende Werte `rail`, `bus`, `ferry`, `transfer` bleiben unverändert. Unbeka
 
 | Verbraucher | Rolle | Änderung in diesem Slice |
 | --- | --- | --- |
-| `types/trips.ts` `MOBILITY_MODES` | kanonischer manueller Vertrag | `car` ergänzt |
-| `lib/trips/mobilitaet-felder.ts` | Lesen/Normalisieren | liest `car` über den erweiterten Vertrag |
+| `types/trips.ts` `MOBILITY_MODES` | installierter Vier-Werte-Pin | unverändert; Official Truth V3 pinnt 17666 Bytes |
+| `lib/trips/eigene-autofahrt.ts` | Workspace-Vertrag | `WORKSPACE_MOBILITY_MODES` inkl. `car` |
+| `lib/trips/mobilitaet-felder.ts` | Lesen/Normalisieren | liest `car` über den Workspace-Vertrag |
 | `lib/trips/schema.ts` | Gast-/Graphlesen | unverändert, nutzt `mobilityModeLesen` |
 | `lib/trips/abbildung.ts` | Konto-Readback und Übernahme-Nutzlast | liest `car`; Übernahme mit `car` bleibt gesperrt |
-| `lib/trips/manuelle-reisedaten.ts` | manuelle Validierung | akzeptiert `car` als kanonischen Wert |
-| `lib/mobility/schema.ts` manuell | manuelle Erfassung | `MOBILITY_MODES` inkl. `car` |
+| `lib/trips/manuelle-reisedaten.ts` | manuelle Validierung | akzeptiert `car` als Workspace-Wert |
+| `lib/mobility/schema.ts` manuell | manuelle Erfassung | `WORKSPACE_MOBILITY_MODES` inkl. `car` |
 | `lib/mobility/schema.ts` Suche/Option | Anbietersuche | eigener `MOBILITY_SUCHE_MODI` ohne `car` |
 | `lib/mobility/domain.ts` | Bezeichnung und Suchtypen | «Eigenes Auto»; Suchmodus ohne `car` |
 | `lib/mobility/manuell.ts` | manuelles Lesen | `car` ohne isolierten Vertrag abgewiesen |
@@ -65,7 +66,7 @@ Keine unbekannten Verbraucher wurden übergangen: alle Treffer von `MOBILITY_MOD
 
 ## Trennung von Suche und manueller Planung
 
-Bisher nutzten manuelle Erfassung und Suche denselben Enum. Die Suche und Provideroptionen verwenden jetzt `MOBILITY_SUCHE_MODI = rail, bus, ferry, transfer`. `car` erzeugt keinen Suchmodus, keinen Providerrequest, keine Buchungs-URL und keine kommerzielle Provenance.
+Die Suche und Provideroptionen bleiben bei `MOBILITY_SUCHE_MODI = rail, bus, ferry, transfer`, identisch mit dem unveränderten `types/trips.ts`. `car` lebt nur im Workspace-Modul `lib/trips/eigene-autofahrt.ts`. `car` erzeugt keinen Suchmodus, keinen Providerrequest, keine Buchungs-URL und keine kommerzielle Provenance. Die geprüfte Funktion `ManuelleVerbindung` bleibt bytegleich zum Kalender-Hash.
 
 ## Aktivierungsgrenze
 

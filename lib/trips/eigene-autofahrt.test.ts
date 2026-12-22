@@ -29,6 +29,8 @@ import { mobilitaetsAbdeckung } from '@/lib/mobility/kanten'
 import {
   AUTOFAHRT_GESPERRT,
   MOBILITY_SUCHE_MODI,
+  alsTripMobilitaetsmodus,
+  istEigeneAutofahrt,
   manuelleMobilitaetsmodi,
   vorbereiteterAutofahrtvertrag,
 } from '@/lib/trips/eigene-autofahrt'
@@ -100,7 +102,7 @@ test('F02 Bestehende Autofahrt bearbeiten, Original-ID erhalten', () => {
   const zurueck = speicher()
   try {
     let reise = gastMitFahrt()
-    const original = allePlanpunkte(reise).find((p) => p.mobilityMode === 'car')!
+    const original = allePlanpunkte(reise).find((p) => istEigeneAutofahrt(p.mobilityMode))!
     reise = gastPlanpunktBearbeiten(reise, original, {
       art: 'inhalt',
       dayId: original.dayId,
@@ -130,7 +132,7 @@ test('F03 Gast-Save und Reload mit unverändertem Mobilitätswert', () => {
   try {
     const reise = gastMitFahrt()
     const reload = gastreiseLadenNach(reise.id)!
-    assert.equal(allePlanpunkte(reload).find((p) => p.mobilityMode === 'car')?.mobilityMode, 'car')
+    assert.equal(allePlanpunkte(reload).find((p) => istEigeneAutofahrt(p.mobilityMode))?.mobilityMode, 'car')
     assert.equal(reload.revision, reise.revision)
   } finally {
     zurueck()
@@ -192,7 +194,7 @@ test('F05 Gastübernahme ohne Verlust oder Umklassifikation bleibt bis zur Insta
     const payload = JSON.stringify(zurUebernahme())
     assert.match(payload, /"mobilityMode":"car"/)
     assert.throws(() => alsNutzlast(reise), AutofahrtUebernahmeFehler)
-    assert.equal(allePlanpunkte(gastreiseLadenNach(reise.id)!).find((p) => p.mobilityMode === 'car')?.mobilityMode, 'car')
+    assert.equal(allePlanpunkte(gastreiseLadenNach(reise.id)!).find((p) => istEigeneAutofahrt(p.mobilityMode))?.mobilityMode, 'car')
   } finally {
     zurueck()
   }
@@ -234,7 +236,7 @@ test('F08 Leerer und ungültiger Mobilitätswert nach bestehendem Vertrag', () =
 test('F09 Unbekannte Zeiten bleiben offen', () => {
   const zurueck = speicher()
   try {
-    const punkt = allePlanpunkte(gastMitFahrt()).find((p) => p.mobilityMode === 'car')!
+    const punkt = allePlanpunkte(gastMitFahrt()).find((p) => istEigeneAutofahrt(p.mobilityMode))!
     assert.equal(punkt.startsAt, null)
     assert.equal(punkt.endsAt, null)
   } finally {
@@ -246,7 +248,7 @@ test('F10 Keine erfundene Fahrdauer, Route oder Anbieterbestätigung', () => {
   const zurueck = speicher()
   try {
     const reise = gastMitFahrt()
-    const punkt = allePlanpunkte(reise).find((p) => p.mobilityMode === 'car')!
+    const punkt = allePlanpunkte(reise).find((p) => istEigeneAutofahrt(p.mobilityMode))!
     assert.equal(punkt.provider, null)
     assert.equal(punkt.externalRef, null)
     assert.equal(punkt.bookingUrl, null)
@@ -265,7 +267,7 @@ test('F11 Korrekte Tages- und Etappenzuordnung', () => {
   const zurueck = speicher()
   try {
     const reise = gastMitFahrt()
-    const punkt = allePlanpunkte(reise).find((p) => p.mobilityMode === 'car')!
+    const punkt = allePlanpunkte(reise).find((p) => istEigeneAutofahrt(p.mobilityMode))!
     assert.equal(punkt.dayId, 'day-1')
     assert.equal(punkt.stageId, 'stage-a')
     const teile = aufenthaltTeile(reise, 'stage-a', 'day-1')
@@ -294,7 +296,7 @@ test('F13 Reiseänderung erhält den neuen Modus am Originaleintrag', () => {
   const zurueck = speicher()
   try {
     let reise = gastMitFahrt()
-    const original = allePlanpunkte(reise).find((p) => p.mobilityMode === 'car')!
+    const original = allePlanpunkte(reise).find((p) => istEigeneAutofahrt(p.mobilityMode))!
     reise = gastreiseSpeichern({ ...reise, title: 'WORK TEST Autofahrt' }, undefined, vorbereiteterAutofahrtvertrag)
     const danach = allePlanpunkte(gastreiseLadenNach(reise.id)!).find((p) => p.id === original.id)!
     assert.equal(danach.mobilityMode, 'car')
@@ -308,7 +310,7 @@ test('F14 Rücknahme, Retry und Revisionskonflikt bleiben korrekt', () => {
   const zurueck = speicher()
   try {
     const reise = gastMitFahrt()
-    const original = allePlanpunkte(reise).find((p) => p.mobilityMode === 'car')!
+    const original = allePlanpunkte(reise).find((p) => istEigeneAutofahrt(p.mobilityMode))!
     const aenderung = {
       art: 'inhalt' as const,
       dayId: original.dayId,
@@ -345,7 +347,7 @@ test('F16 Kein Providerrequest mit dem neuen Modus', () => {
 test('F17 Keine unbeabsichtigte Preis-, Buchungs- oder Zahlungsänderung', () => {
   const zurueck = speicher()
   try {
-    const punkt = allePlanpunkte(gastMitFahrt()).find((p) => p.mobilityMode === 'car')!
+    const punkt = allePlanpunkte(gastMitFahrt()).find((p) => istEigeneAutofahrt(p.mobilityMode))!
     assert.equal(punkt.priceAmount, null)
     assert.equal(punkt.bookingStatus, 'unconfirmed')
     const aktion = readFileSync('lib/mobility/aktionen.ts', 'utf8')
@@ -386,7 +388,7 @@ test('F19 Nicht installierter Speichervertrag verhindert inkompatible Runtime-Sc
       ...aufenthaltFixture(),
       days: aufenthaltFixture().days.map((tag, i) => i === 0 ? {
         ...tag,
-        items: [{ ...tag.items[0]!, mobilityMode: 'car' as const }],
+        items: [{ ...tag.items[0]!, mobilityMode: alsTripMobilitaetsmodus('car') }],
       } : tag),
     }), new RegExp(AUTOFAHRT_GESPERRT))
   } finally {

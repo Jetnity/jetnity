@@ -62,11 +62,10 @@ export type TripItemKind = (typeof TRIP_ITEM_KINDS)[number]
 
 /**
  * Fachliche Mobilitätsart eines Transfer-Planpunkts.
- * Keine eigenen Top-Level-`kind`-Werte: Bahn, Bus, Fähre, Transfer und
- * die eigene Autofahrt bleiben `trip_items.kind = transfer`.
- * `car` ist nur der manuelle Wert «Eigenes Auto», kein Such- oder Anbietermodus.
+ * Keine eigenen Top-Level-`kind`-Werte: Bahn, Bus, Fähre und Transfer
+ * bleiben `trip_items.kind = transfer`.
  */
-export const MOBILITY_MODES = ['rail', 'bus', 'ferry', 'transfer', 'car'] as const
+export const MOBILITY_MODES = ['rail', 'bus', 'ferry', 'transfer'] as const
 export type MobilityMode = (typeof MOBILITY_MODES)[number]
 
 /**

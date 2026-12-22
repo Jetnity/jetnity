@@ -1,13 +1,23 @@
-import type { MobilityMode, Trip, TripItem } from '@/types/trips'
+import { MOBILITY_MODES, type MobilityMode, type Trip, type TripItem } from '@/types/trips'
 
 function allePunkte(reise: Trip): TripItem[] {
   return [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]
 }
 
-/** Search and provider options keep the installed four modes. Own-car is manual only. */
-export const MOBILITY_SUCHE_MODI = ['rail', 'bus', 'ferry', 'transfer'] as const
-export type MobilitySucheMode = (typeof MOBILITY_SUCHE_MODI)[number]
+/**
+ * Workspace-owned manual mobility contract.
+ * `types/trips.ts` stays the installed four-mode pin. Own-car lives here until
+ * a later storage release can widen the canonical file.
+ */
+const EIGENE_AUTOFAHRT_MODE = 'car' as const
+export type EigeneAutofahrtMode = typeof EIGENE_AUTOFAHRT_MODE
 
+export const WORKSPACE_MOBILITY_MODES = [...MOBILITY_MODES, EIGENE_AUTOFAHRT_MODE] as const
+export type WorkspaceMobilityMode = (typeof WORKSPACE_MOBILITY_MODES)[number]
+
+/** Search and provider options keep the installed four modes. Own-car is manual only. */
+export const MOBILITY_SUCHE_MODI = MOBILITY_MODES
+export type MobilitySucheMode = MobilityMode
 
 /** In-process dependency for isolated adapters. No production caller supplies it. */
 export const vorbereiteterAutofahrtvertrag = Symbol('Eigene Autofahrt V1')
@@ -20,23 +30,36 @@ export function eigeneAutofahrtAktiv(vertrag?: Autofahrtvertrag): boolean {
   return vertrag === vorbereiteterAutofahrtvertrag
 }
 
-export function manuelleMobilitaetsmodi(vertrag?: Autofahrtvertrag): readonly MobilityMode[] {
-  return eigeneAutofahrtAktiv(vertrag)
-    ? (['rail', 'bus', 'ferry', 'transfer', 'car'] as const)
-    : MOBILITY_SUCHE_MODI
+export function workspaceMobilityModeLesen(wert: unknown): WorkspaceMobilityMode | null {
+  return (WORKSPACE_MOBILITY_MODES as readonly string[]).includes(wert as string)
+    ? (wert as WorkspaceMobilityMode)
+    : null
+}
+
+/** Store a workspace mode on the existing transfer field without widening `types/trips.ts`. */
+export function alsTripMobilitaetsmodus(mode: WorkspaceMobilityMode | null): MobilityMode | null {
+  return mode as MobilityMode | null
+}
+
+export function istEigeneAutofahrt(mode: unknown): mode is EigeneAutofahrtMode {
+  return mode === EIGENE_AUTOFAHRT_MODE
+}
+
+export function manuelleMobilitaetsmodi(vertrag?: Autofahrtvertrag): readonly WorkspaceMobilityMode[] {
+  return eigeneAutofahrtAktiv(vertrag) ? WORKSPACE_MOBILITY_MODES : MOBILITY_SUCHE_MODI
 }
 
 export function autofahrtSchreibenPruefen(mode: unknown, vertrag?: Autofahrtvertrag): void {
-  if (mode === 'car' && !eigeneAutofahrtAktiv(vertrag)) {
+  if (istEigeneAutofahrt(mode) && !eigeneAutofahrtAktiv(vertrag)) {
     throw new Error(AUTOFAHRT_GESPERRT)
   }
 }
 
-export function autofahrtBestand(reise: Trip | null): readonly (readonly [string, 'car'])[] {
+export function autofahrtBestand(reise: Trip | null): readonly (readonly [string, EigeneAutofahrtMode])[] {
   if (!reise) return []
   return allePunkte(reise)
-    .filter((punkt): punkt is TripItem & { mobilityMode: 'car' } => punkt.mobilityMode === 'car')
-    .map((punkt) => [punkt.id, 'car'] as const)
+    .filter((punkt) => istEigeneAutofahrt(punkt.mobilityMode))
+    .map((punkt) => [punkt.id, EIGENE_AUTOFAHRT_MODE] as const)
     .sort(([a], [b]) => a.localeCompare(b))
 }
 

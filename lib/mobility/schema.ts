@@ -6,8 +6,7 @@
 import { z } from 'zod'
 
 import { MOBILITY_SUCHE_GRENZEN } from '@/lib/mobility/domain'
-import { MOBILITY_SUCHE_MODI } from '@/lib/trips/eigene-autofahrt'
-import { MOBILITY_MODES } from '@/types/trips'
+import { MOBILITY_SUCHE_MODI, WORKSPACE_MOBILITY_MODES } from '@/lib/trips/eigene-autofahrt'
 
 const datum = z
   .string()
@@ -57,7 +56,7 @@ export type MobilitySucheEingabe = z.infer<typeof mobilitySucheEingabeSchema>
 
 export const mobilityManuellSchema = z
   .object({
-    mode: z.enum(MOBILITY_MODES),
+    mode: z.enum(WORKSPACE_MOBILITY_MODES),
     title: z
       .string()
       .transform((wert) => wert.trim())

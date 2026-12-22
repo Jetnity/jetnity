@@ -4,7 +4,9 @@
 
 Neuer Draft auf Branch `cursor/workspace-eigene-autofahrt-10ef`. Basis `main` `fc16bc63453a8fb5c0eaf7bb869ae6192f879944`, Tree `5975783618436b61d9013859b22824e0d62a7da2`, Main-CI #5190 12/12. #1359 bleibt Draft und unberührt. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
 
-Die eigene Autofahrt ist als manueller Wert `car` vorbereitet. Die sichtbare Bezeichnung ist «Eigenes Auto». Der normale Produktpfad bleibt deaktiviert, weil der installierte SQL-CHECK `car` nicht zulässt und `reise_anlegen()` den Wert sonst still auf `null` setzen würde. Isolierte Tests verwenden den vorbereiteten Vertrag. Der SQL-Kandidat liegt unter `scripts/db/eigene-autofahrt-1/mobility-mode-car.CANDIDATE.sql` und ist nicht installiert.
+Die eigene Autofahrt ist als manueller Wert `car` vorbereitet. Die sichtbare Bezeichnung ist «Eigenes Auto». `types/trips.ts` bleibt der installierte Vier-Werte-Pin (17666 Bytes, SHA-256 `cdf7a10fa6060cc732e923c7e7239dafe58f26e1e79cd057e62ea14ebefcf3d4`). `car` liegt im Workspace-Modul `lib/trips/eigene-autofahrt.ts`. Der normale Produktpfad bleibt deaktiviert, weil der installierte SQL-CHECK `car` nicht zulässt und `reise_anlegen()` den Wert sonst still auf `null` setzen würde. Isolierte Tests verwenden den vorbereiteten Vertrag. Der SQL-Kandidat liegt unter `scripts/db/eigene-autofahrt-1/mobility-mode-car.CANDIDATE.sql` und ist nicht installiert.
+
+CI auf `7fba6a88ebd13bdc2356847525d25c95bc1405ab`: Run `51167686047` FAILURE. Official Truth V3 pin, Kalender-Hash von `ManuelleVerbindung` und die Aufklappprüfung der Routenhinweise waren rot. Die Korrektur stellt `types/trips.ts` und `ManuelleVerbindung` wieder her und hält den Aufklappknopf mit `min-height: 45px` über der 44-px-Messgrenze.
 
 Nächster Schritt: Exact-Head-CI, danach unabhängige TL-Abnahme. Speicherinstallation und Aktivierung bleiben separate Freigaben. [Vertrag](WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
 

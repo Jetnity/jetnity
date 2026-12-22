@@ -7,7 +7,7 @@
 import type { Bewegungskante, MobilitaetsAbdeckung } from '@/lib/mobility/kanten'
 import { istGebucht } from '@/lib/trips/buchung'
 import type { FlugAbschnitt, FlugAbdeckung } from '@/lib/trips/flug-abdeckung'
-import { MOBILITY_MODES, type MobilityMode } from '@/types/trips'
+import { WORKSPACE_MOBILITY_MODES, type WorkspaceMobilityMode } from '@/lib/trips/eigene-autofahrt'
 
 export type F05FlightGapAdjustment =
   | { kind: 'keep' }
@@ -17,7 +17,7 @@ export type F05FlightGapAdjustment =
 type FlightProjection = Pick<FlugAbdeckung, 'bestimmbar' | 'abschnitte' | 'unzugeordnet'>
 type MobilityProjection = Pick<MobilitaetsAbdeckung, 'bestimmbar' | 'kanten' | 'unzugeordnet'>
 
-const GROUND_MODES: ReadonlySet<string> = new Set(MOBILITY_MODES)
+const GROUND_MODES: ReadonlySet<string> = new Set(WORKSPACE_MOBILITY_MODES)
 
 function validPlace(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 80 && value === value.trim() && !/\s/u.test(value)
@@ -27,7 +27,7 @@ function validDate(value: string | null | undefined): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
 }
 
-function recognizedMode(value: string | null): value is MobilityMode {
+function recognizedMode(value: string | null): value is WorkspaceMobilityMode {
   return value !== null && GROUND_MODES.has(value)
 }
 

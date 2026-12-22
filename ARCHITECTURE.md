@@ -2,7 +2,7 @@
 
 ## 22.12.2026 – Eigene Autofahrt bleibt ein manueller Transfermodus
 
-`trip_items.kind = transfer` trägt zusätzlich den manuellen Wert `mobility_mode = car` («Eigenes Auto»). Suche und Provideroptionen verwenden weiter nur `rail`, `bus`, `ferry` und `transfer`. Solange der additive SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
+`trip_items.kind = transfer` trägt zusätzlich den manuellen Wert `mobility_mode = car` («Eigenes Auto»). `types/trips.ts` bleibt der installierte Vier-Werte-Pin; der Workspace-Vertrag liegt in `lib/trips/eigene-autofahrt.ts`. Suche und Provideroptionen verwenden weiter nur `rail`, `bus`, `ferry` und `transfer`. Solange der additive SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
 
 ## 10.12.2026 – Änderungen ausprobieren
 

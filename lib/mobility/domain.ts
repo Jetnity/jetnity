@@ -6,6 +6,7 @@
 // Provider-SDKs, Next, Supabase und Umgebungsvariablen gehören nicht hierher.
 
 import type { MobilityMode } from '@/types/trips'
+import type { WorkspaceMobilityMode } from '@/lib/trips/eigene-autofahrt'
 
 export const MOBILITY_SUCHE_GRENZEN = {
   reisende: { min: 1, max: 20 },
@@ -18,7 +19,7 @@ export const MOBILITY_SUCHE_GRENZEN = {
   verbindung: 40,
 } as const
 
-export const MOBILITY_MODE_BEZEICHNUNG: Record<MobilityMode, string> = {
+export const MOBILITY_MODE_BEZEICHNUNG: Record<WorkspaceMobilityMode, string> = {
   rail: 'Bahn',
   bus: 'Bus',
   ferry: 'Fähre',
@@ -32,7 +33,7 @@ export type MobilitySuchanfrage = {
   destinationPlaceId: string | null
   destinationName: string
   date: string | null
-  mode: Exclude<MobilityMode, 'car'> | null
+  mode: MobilityMode | null
   travellers: number
   currency: string
 }
@@ -48,7 +49,7 @@ export type MobilityOption = {
   id: string
   provider: string
   externalRef: string
-  mode: Exclude<MobilityMode, 'car'>
+  mode: MobilityMode
   title: string
   originName: string
   destinationName: string

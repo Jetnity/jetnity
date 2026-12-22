@@ -6,11 +6,11 @@
 import { leereMietwagen } from '@/lib/trips/mietwagen-felder'
 import {
   MOBILITY_EVIDENCES,
-  MOBILITY_MODES,
   type MobilityEvidence,
   type MobilityMode,
   type TripItem,
 } from '@/types/trips'
+import { alsTripMobilitaetsmodus, workspaceMobilityModeLesen } from '@/lib/trips/eigene-autofahrt'
 
 const LEERE_MOBILITAET_MODUS = {
   mobilityMode: null,
@@ -40,9 +40,7 @@ export function leereMobilitaet(): typeof LEERE_MOBILITAET & ReturnType<typeof l
 }
 
 export function mobilityModeLesen(wert: unknown): MobilityMode | null {
-  return (MOBILITY_MODES as readonly string[]).includes(wert as string)
-    ? (wert as MobilityMode)
-    : null
+  return alsTripMobilitaetsmodus(workspaceMobilityModeLesen(wert))
 }
 
 export function mobilityEvidenceLesen(wert: unknown): MobilityEvidence | null {

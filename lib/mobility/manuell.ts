@@ -7,6 +7,7 @@ import { mobilityManuellSchema, mobilityTitelAus, type MobilityManuellEingabe } 
 import { autofahrtSchreibenPruefen, AUTOFAHRT_GESPERRT, eigeneAutofahrtAktiv, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import { unbestaetigteBuchung } from '@/lib/trips/buchung'
 import { leereMietwagen } from '@/lib/trips/mietwagen-felder'
+import { alsTripMobilitaetsmodus } from '@/lib/trips/eigene-autofahrt'
 import type { Trip, TripItem } from '@/types/trips'
 
 export function mobilityManuellLesen(wert: unknown, autofahrtvertrag?: Autofahrtvertrag):
@@ -49,7 +50,7 @@ export function mobilityManuellZuPunkt(
     externalRef: null,
     bookingUrl: null,
     ...unbestaetigteBuchung(),
-    mobilityMode: eingabe.mode,
+    mobilityMode: alsTripMobilitaetsmodus(eingabe.mode),
     originPlaceId: eingabe.originPlaceId,
     destinationPlaceId: eingabe.destinationPlaceId,
     originName: eingabe.originName,

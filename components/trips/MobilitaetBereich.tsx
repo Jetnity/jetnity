@@ -50,8 +50,7 @@ import {
   ORGANISIEREN_TEXTAREA_KLASSE,
 } from '@/lib/trips/organize-premium-experience-6'
 import { cn } from '@/lib/utils'
-import { manuelleMobilitaetsmodi, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
-import { type MobilityMode, type Trip, type TripItem } from '@/types/trips'
+import { MOBILITY_MODES, type MobilityMode, type Trip, type TripItem } from '@/types/trips'
 
 const UNTERBEREICHE = ['verbindungen', 'mietwagen'] as const
 type MobilitaetUnterbereich = (typeof UNTERBEREICHE)[number]
@@ -65,6 +64,7 @@ function modusText(punkt: TripItem): string {
   return punkt.mobilityMode ? MOBILITY_MODE_BEZEICHNUNG[punkt.mobilityMode] : 'Verbindung'
 }
 
+const MODI = MOBILITY_MODES
 
 export default function MobilitaetBereich({
   reise,
@@ -73,7 +73,6 @@ export default function MobilitaetBereich({
   onManuellAnlegen,
   onMietwagenAnlegen,
   sichtbar = true,
-  autofahrtvertrag,
 }: {
   reise: Trip
   ohneTag?: readonly TripItem[]
@@ -81,7 +80,6 @@ export default function MobilitaetBereich({
   onManuellAnlegen?: (eingabe: MobilityManuellEingabe) => Promise<string | null>
   onMietwagenAnlegen?: (eingabe: RentalCarManuellEingabe) => Promise<string | null>
   sichtbar?: boolean
-  autofahrtvertrag?: Autofahrtvertrag
 }) {
   const [suche, setSuche] = React.useState<MobilitySucheAntwort | null>(null)
   const [sucht, setSucht] = React.useState(false)
@@ -355,7 +353,7 @@ export default function MobilitaetBereich({
         </button>
       </section>
 
-      {onManuellAnlegen ? <ManuelleVerbindung key={reise.id} reise={reise} onAnlegen={onManuellAnlegen} autofahrtvertrag={autofahrtvertrag} /> : null}
+      {onManuellAnlegen ? <ManuelleVerbindung key={reise.id} reise={reise} onAnlegen={onManuellAnlegen} /> : null}
       </div>
     </div>
   )
@@ -365,14 +363,11 @@ export function ManuelleVerbindung({
   reise,
   onAnlegen,
   vorgabe,
-  autofahrtvertrag,
 }: {
   reise: Trip
   onAnlegen: (eingabe: MobilityManuellEingabe) => Promise<string | null>
   vorgabe?: Partial<MobilityManuellEingabe>
-  autofahrtvertrag?: Autofahrtvertrag
 }) {
-  const MODI = manuelleMobilitaetsmodi(autofahrtvertrag)
   const VERBINDUNG_UNBEKANNT = 'Ob die Verbindung gespeichert wurde, konnten wir nicht bestätigen. Deine Eingabe bleibt erhalten. Prüfe deinen Reiseplan vor einem erneuten Versuch. Ein erneuter Versuch kann eine zweite Verbindung anlegen.'
   const VERBINDUNG_FELD = `${ORGANISIEREN_EINGABE_KLASSE} mt-1 min-w-0 max-w-full`
   const VERBINDUNG_NOTIZ = `${ORGANISIEREN_TEXTAREA_KLASSE} mt-1 min-w-0 max-w-full`

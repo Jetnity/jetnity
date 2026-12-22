@@ -7122,4 +7122,4 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Alternativen:** Neuer `kind`, Speicherung in Freitext oder stilles Abbilden auf `transfer`. Verworfen.
 
-**Begründung und Konsequenzen:** Ein Wert im bestehenden Vertrag vermeidet eine zweite Mobilitätswahrheit. Weil die Datenbank `car` noch nicht akzeptiert, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
+**Begründung und Konsequenzen:** Ein Wert im bestehenden Transferfeld vermeidet eine zweite Mobilitätswahrheit. `types/trips.ts` bleibt wegen des Official-Truth-Pins unverändert; der Workspace-Vertrag in `lib/trips/eigene-autofahrt.ts` trägt `car`. Weil die Datenbank `car` noch nicht akzeptiert, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
