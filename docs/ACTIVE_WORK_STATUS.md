@@ -1,5 +1,21 @@
 # Jetnity – Active Work Status
 
+## 22.12.2026 — Route Feasibility, Teil 1, CI-Timeout nach bestandener Aufklappprüfung
+
+Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Vorheriger Head `db4bf5f90b9001d244f091f6cba9461cb7d4078f`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy. Kein manueller CI-Re-Run.
+
+CI auf `db4bf5f90b9001d244f091f6cba9461cb7d4078f`: Run `51065071629`, Attempt 1, Event `pull_request`, Conclusion CANCELLED. https://github.com/Jetnity/jetnity/actions/runs/51065071629. Repository verification, Job `157670935321`, startete 13:06:41Z und wurde 13:36:55Z abgebrochen. Die Annotation lautet: «The job has exceeded the maximum execution time of 30m0s». Typecheck, Lint & Build scheiterte nur, weil das Core-Ergebnis `cancelled` war. Die übrigen gelisteten Checks waren erfolgreich, darunter Vercel Preview Comments.
+
+Im abgebrochenen Lauf: Typecheck und Lint waren erfolgreich. Core: 11383 Tests, 11381 PASS, 0 FAIL, 2 SKIP, `# duration_ms 1551814.049721`. «Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar»: PASS, 13490 ms. `B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route`: PASS, 25194 ms. `Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück`: PASS, 16893 ms. Tagesbezug Split → Zagreb: PASS. SKIP: «T09: shared guest/account Workspace keyboard, pagination, 320px and 200% browser layout»; «shared responsive layout: real Guest Workspace, CSS zoom, text, targets and menu» (`SHARED_LAYOUT_AUDIT_BASE` nicht gesetzt). Die Hygiene-Schritte bis `check:exports` und ungenutzte Pakete waren erfolgreich. Der Production-Build kompilierte in 25,2 s und wurde während `Running TypeScript ...` abgebrochen. Es gibt in diesem Lauf keinen fehlgeschlagenen Test.
+
+Der vorherige Lauf auf `aa686cb2c424b5ef2bec08d6cf73ce1b13c53df9`, Run `51057916651`, brauchte für Core `# duration_ms 1073539.585141`. Der erfolgreiche Lauf auf `0a615134d58fe3802b69f10e65cb84f60d17d2e1`, Run `50971329299`, brauchte `# duration_ms 1029085.443342`. Auf `db4bf5f90` waren auch unveränderte Suiten langsamer, darunter der SQL-Bündeltest 493663 ms gegenüber 329538 ms auf `aa686cb2c`, R3 282043 ms gegenüber 168747 ms und Workspace-Niveau 221435 ms gegenüber 169045 ms. Die Aufklappprüfung selbst dauerte 13490 ms und erklärt den Abbruch nicht. Der Production-Build dieses Heads ist in CI nicht abgeschlossen. Diese CI gilt nicht als Abnahme und nicht für einen späteren Head.
+
+Die Preview von `db4bf5f90` ist GitHub-Deployment `8758925749`, Environment Preview, `production_environment=false`, URL https://jetnity-8hlgh6oiv-jetnity-e1b93c82.vercel.app. Die gehostete Sichtprüfung dieses Heads bleibt NOT_RUN. Base-A bleibt BLOCKED. Die gehostete Hafenbahn-Zusatzabweichung bleibt offen.
+
+Dieser Stand hält das CI-Ergebnis von `db4bf5f90` fest. Der Produktcode und die Aufklappprüfung bleiben unverändert. Ein manueller Re-Run des abgebrochenen Laufs erfolgt nicht. Die Pflicht-CI des neuen Dokumentations-Heads folgt.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Prüfung. [Vertrag](WORKSPACE_ROUTE_FEASIBILITY_TEIL1.md).
+
 ## 22.12.2026 — Route Feasibility, Teil 1, Fokus-Scroll der Aufklappprüfung
 
 Gleicher Draft #1356, gleicher Branch `cursor/workspace-route-feasibility-teil1-8f4f`. Vorheriger Head `aa686cb2c424b5ef2bec08d6cf73ce1b13c53df9`. Historische Prüfbase `ea944781fefcdb2a9492c8d33e11e74301198b5d`. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Production-Deploy.
