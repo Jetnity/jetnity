@@ -1,4 +1,5 @@
 import { mapPilotConfig } from '@/lib/maps/config'
+import { ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN } from '@/lib/maps/routes-kostenvertrag'
 import { istPosition, type Position } from '@/lib/maps/reisekarte'
 import {
   routesWegBegrenztLesen,
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
   const kennung = sitzung.art === 'konto' ? sitzung.kennung : routesWegRateKennungAus(req.headers)
   const erlaubt = await routesWegErlaubt(kennung)
   if (!erlaubt.ok) return antwort(429, {}, erlaubt.retryAfterSec)
+  if (!ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN) return antwort(503)
 
   const fields = ['routes.distanceMeters', 'routes.duration', 'routes.polyline.encodedPolyline', 'routes.warnings']
   if (body.mode === 'TRANSIT') fields.push('routes.legs.steps.transitDetails.transitLine.agencies')

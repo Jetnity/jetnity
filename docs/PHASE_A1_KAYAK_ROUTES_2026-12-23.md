@@ -23,9 +23,15 @@ Zwei PO-freigegebene Korrekturen aus dem Komplett-Audit vom 23.12.2026, danach d
 
 Die In-Memory-Schranke bleibt eine lokale Zusatzschranke. Sie ist kein instanzübergreifendes und kein globales Kostenlimit.
 
-Ein persistenter, instanzübergreifender Kostenvertrag ist in diesem Slice nicht installiert. Er bräuchte eine eigene TL-/PO-Architekturentscheidung und gegebenenfalls DB-Funktionen oder weitere Infrastruktur. Dieser Slice installiert nichts davon.
+## B01-R1 – Kostenfreigabe
 
-Ohne ausreichend nachgewiesenen Schutz bleibt der bezahlte Provideraufruf geschlossen: fehlender Pilot, fremder Origin, ungültige Nutzlast, ungültige Sitzung, unbestätigter Auth-Zustand und lokales Überlimit lösen keinen Google-Aufruf aus.
+Kostenpflichtige Google-Routenaufrufe bleiben deaktiviert, bis ein belastbarer Kostenvertrag gesondert durch TL/PO freigegeben ist. `ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN` bleibt `false`. Es gibt keine erfundenen Routenergebnisse.
+
+Gast- und Kontoreiseplanung bleiben erreichbar. «Weg anzeigen» erhält ohne Freigabe keinen berechneten Weg.
+
+Die spätere Aktivierung ist ein eigenes TL-/PO-Gate. Dieser Slice installiert keine Infrastruktur, keine DB-Funktion und keine ENV- oder Provider-Konfiguration.
+
+Ohne freigegebenen Kostenvertrag lösen auch sonst gültige Gast- und Kontoanfragen keinen Google-Aufruf aus.
 
 ## B02 – Sitzung
 

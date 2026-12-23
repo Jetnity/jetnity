@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, test } from 'node:test'
 
+import { ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN } from '@/lib/maps/routes-kostenvertrag'
 import { ROUTES_WEG_RATE_GRENZEN, routesWegRateLeeren } from '@/lib/maps/routes-rate-limit'
 
 const ORIGIN = 'https://jetnity.com'
@@ -72,7 +73,7 @@ describe('POST /api/reisekarte/weg', () => {
     routesWegRateLeeren()
   })
 
-  test('Gast ohne Sitzung darf rechnen, ungültige Sitzung und Missbrauch werden vor Google gestoppt', async (t) => {
+  test('ohne freigegebenen Kostenvertrag erfolgt keine Google-Anfrage', async (t) => {
     t.mock.module(new URL('../supabase/server.ts', import.meta.url), {
       namedExports: {
         createRouteHandlerClient: async () => {
@@ -123,30 +124,29 @@ describe('POST /api/reisekarte/weg', () => {
     authStand.error = { name: 'AuthSessionMissingError', message: 'Auth session missing!' }
 
     assert.equal(google.mock.callCount(), 0)
+    assert.equal(ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN, false)
 
     const gast = await POST(anfrage())
-    assert.equal(gast.status, 200)
-    assert.equal(google.mock.callCount(), 1)
-    const payload = await gast.json() as { path: string; meters: number }
-    assert.equal(payload.path, 'abcd')
-    assert.equal(payload.meters, 850)
+    assert.equal(gast.status, 503)
+    assert.equal(google.mock.callCount(), 0)
+    assert.deepEqual(await gast.json(), {})
 
     authStand.user = { id: 'konto-1', is_anonymous: false }
     authStand.error = null
     const konto = await POST(anfrage({ ip: '203.0.113.11' }))
-    assert.equal(konto.status, 200)
-    assert.equal(google.mock.callCount(), 2)
+    assert.equal(konto.status, 503)
+    assert.equal(google.mock.callCount(), 0)
+    assert.deepEqual(await konto.json(), {})
 
     routesWegRateLeeren()
-    google.mock.resetCalls()
     authStand.user = null
     authStand.error = { name: 'AuthSessionMissingError', message: 'Auth session missing!' }
     for (let i = 0; i < ROUTES_WEG_RATE_GRENZEN.suchenJeFenster; i++) {
-      assert.equal((await POST(anfrage({ ip: '198.51.100.7' }))).status, 200)
+      assert.equal((await POST(anfrage({ ip: '198.51.100.7' }))).status, 503)
     }
     const gesperrt = await POST(anfrage({ ip: '198.51.100.7' }))
     assert.equal(gesperrt.status, 429)
     assert.ok(Number(gesperrt.headers.get('retry-after')) > 0)
-    assert.equal(google.mock.callCount(), ROUTES_WEG_RATE_GRENZEN.suchenJeFenster)
+    assert.equal(google.mock.callCount(), 0)
   })
 })
