@@ -16,7 +16,7 @@ import {
   itineraryFlugnummern,
   vorbereiteterFlugnummernvertrag,
 } from '@/lib/trips/flugnummer-segment'
-import { gastreiseSpeichern } from '@/lib/trips/gastspeicher'
+import { gastFlugRouteManuellSetzen, gastreiseSpeichern } from '@/lib/trips/gastspeicher'
 import { meldungAus, NICHT_ANGEMELDET } from '@/lib/trips/anlegen'
 import type { flugRouteManuellSetzen } from '@/lib/trips/aktionen'
 import type { FlugRouteItinerary, RoutePunkt } from '@/lib/route/domain'
@@ -121,28 +121,65 @@ describe('B01 Segmentidentität und Bestandsschutz', () => {
     assert.deepEqual(itineraryFlugnummern(neu), ['EK 88', 'EK 372'])
   })
 
-  test('B01 gleiche Flughäfen mit anderem Abflugdatum bleiben am gleichen Segment', () => {
+  test('B01 gleiche Flughäfen mit anderem Abflugdatum übernehmen keine Nummer', () => {
     const bisher = itinerary(zweiSegmente)
-    const neu = flugnummernAnwenden(bisher, itinerary([
+    assert.throws(() => flugnummernAnwenden(bisher, itinerary([
+      segment(zrh, doh, '2027-01-11', '09:00', '2027-01-11', '18:00'),
+      segment(doh, bkk, '2027-01-11', '20:00', '2027-01-12', '07:00'),
+    ]), [
+      manuell('ZRH', 'DOH', '2027-01-11', '09:00', '2027-01-11', '18:00'),
+      manuell('DOH', 'BKK', '2027-01-11', '20:00', '2027-01-12', '07:00'),
+    ]), new RegExp(FLUGNUMMER_GESPERRT))
+  })
+
+  test('B01 gleiche Flughäfen mit anderer Abflugzeit übernehmen keine Nummer', () => {
+    const bisher = itinerary(zweiSegmente)
+    assert.throws(() => flugnummernAnwenden(bisher, itinerary([
+      segment(zrh, doh, '2027-01-10', '11:00', '2027-01-10', '18:00'),
+      segment(doh, bkk, '2027-01-10', '21:00', '2027-01-11', '07:00'),
+    ]), [
+      manuell('ZRH', 'DOH', '2027-01-10', '11:00', '2027-01-10', '18:00'),
+      manuell('DOH', 'BKK', '2027-01-10', '21:00', '2027-01-11', '07:00'),
+    ]), new RegExp(FLUGNUMMER_GESPERRT))
+  })
+
+  test('B01 unnummerierte Route bleibt bei Datums- und Zeitwechsel speicherbar', () => {
+    const bisher = itinerary([
+      segment(zrh, doh, '2027-01-10', '09:00', '2027-01-10', '18:00'),
+      segment(doh, bkk, '2027-01-10', '20:00', '2027-01-11', '07:00'),
+    ])
+    const nachDatum = flugnummernAnwenden(bisher, itinerary([
       segment(zrh, doh, '2027-01-11', '09:00', '2027-01-11', '18:00'),
       segment(doh, bkk, '2027-01-11', '20:00', '2027-01-12', '07:00'),
     ]), [
       manuell('ZRH', 'DOH', '2027-01-11', '09:00', '2027-01-11', '18:00'),
       manuell('DOH', 'BKK', '2027-01-11', '20:00', '2027-01-12', '07:00'),
     ])
-    assert.deepEqual(itineraryFlugnummern(neu), ['EK 88', 'EK 372'])
-  })
-
-  test('B01 gleiche Flughäfen mit anderer Abflugzeit bleiben am gleichen Segment', () => {
-    const bisher = itinerary(zweiSegmente)
-    const neu = flugnummernAnwenden(bisher, itinerary([
+    const nachZeit = flugnummernAnwenden(bisher, itinerary([
       segment(zrh, doh, '2027-01-10', '11:00', '2027-01-10', '18:00'),
       segment(doh, bkk, '2027-01-10', '21:00', '2027-01-11', '07:00'),
     ]), [
       manuell('ZRH', 'DOH', '2027-01-10', '11:00', '2027-01-10', '18:00'),
       manuell('DOH', 'BKK', '2027-01-10', '21:00', '2027-01-11', '07:00'),
     ])
-    assert.deepEqual(itineraryFlugnummern(neu), ['EK 88', 'EK 372'])
+    assert.deepEqual(itineraryFlugnummern(nachDatum), [null, null])
+    assert.deepEqual(itineraryFlugnummern(nachZeit), [null, null])
+  })
+
+  test('B01 Gast ohne Vertrag sperrt Datums- und Zeitwechsel nummerierter Segmente', () => {
+    const stop = speicher()
+    try {
+      const reise = reiseMitFlug(zweiSegmente)
+      gastreiseSpeichern(reise, undefined, undefined, undefined, VERTRAG)
+      assert.throws(() => gastFlugRouteManuellSetzen(reise, 'flug-1', [
+        manuell('ZRH', 'DOH', '2027-01-11', '09:00', '2027-01-11', '18:00'),
+        manuell('DOH', 'BKK', '2027-01-11', '20:00', '2027-01-12', '07:00'),
+      ]), new RegExp(FLUGNUMMER_GESPERRT))
+      assert.throws(() => gastFlugRouteManuellSetzen(reise, 'flug-1', [
+        manuell('ZRH', 'DOH', '2027-01-10', '11:00', '2027-01-10', '18:00'),
+        manuell('DOH', 'BKK', '2027-01-10', '21:00', '2027-01-11', '07:00'),
+      ]), new RegExp(FLUGNUMMER_GESPERRT))
+    } finally { stop() }
   })
 
   test('B01 Datumswechsel nach Umordnung folgt der Segmentidentität, nicht den Flughäfen allein', () => {
@@ -356,6 +393,60 @@ describe('B03 Kontobestandsschutz', () => {
       assert.equal(ergebnis.ok, false)
       assert.equal(writes.length, 0)
     }
+  })
+
+  test('B03 ohne Vertrag schreibt Datumswechsel keine Nutzlast', async () => {
+    const { actions, writes } = kontoStand(bestand)
+    const ergebnis = await actions.flugRouteManuellSetzen({
+      tripId: 'aaaaaaaa-0000-4000-8000-000000000001',
+      itemId: 'aaaaaaaa-0000-4000-8000-000000000002',
+      segments: [
+        manuell('ZRH', 'DOH', '2027-01-11', '09:00', '2027-01-11', '18:00'),
+        manuell('DOH', 'BKK', '2027-01-11', '20:00', '2027-01-12', '07:00'),
+      ],
+    })
+    assert.equal(ergebnis.ok, false)
+    assert.equal(writes.length, 0)
+  })
+
+  test('B03 ohne Vertrag schreibt Zeitwechsel keine Nutzlast', async () => {
+    const { actions, writes } = kontoStand(bestand)
+    const ergebnis = await actions.flugRouteManuellSetzen({
+      tripId: 'aaaaaaaa-0000-4000-8000-000000000001',
+      itemId: 'aaaaaaaa-0000-4000-8000-000000000002',
+      segments: [
+        manuell('ZRH', 'DOH', '2027-01-10', '11:00', '2027-01-10', '18:00'),
+        manuell('DOH', 'BKK', '2027-01-10', '21:00', '2027-01-11', '07:00'),
+      ],
+    })
+    assert.equal(ergebnis.ok, false)
+    assert.equal(writes.length, 0)
+  })
+
+  test('B03 unnummerierte Kontoroute bleibt bei Datumswechsel schreibbar', async () => {
+    const { actions, writes, zeile } = kontoStand({
+      routeItinerary: itinerary([
+        segment(zrh, doh, '2027-01-10', '09:00', '2027-01-10', '18:00'),
+        segment(doh, bkk, '2027-01-10', '20:00', '2027-01-11', '07:00'),
+      ]),
+      departureTimeZone: 'Europe/Zurich',
+      arrivalTimeZone: 'Asia/Bangkok',
+      keep: 'protected',
+    })
+    const ergebnis = await actions.flugRouteManuellSetzen({
+      tripId: 'aaaaaaaa-0000-4000-8000-000000000001',
+      itemId: 'aaaaaaaa-0000-4000-8000-000000000002',
+      segments: [
+        manuell('ZRH', 'DOH', '2027-01-11', '09:00', '2027-01-11', '18:00'),
+        manuell('DOH', 'BKK', '2027-01-11', '20:00', '2027-01-12', '07:00'),
+      ],
+    })
+    assert.equal(ergebnis.ok, true, ergebnis.ok ? '' : ergebnis.meldung)
+    assert.equal(writes.length, 1)
+    const geschrieben = writes[0] as { metadata: { routeItinerary: FlugRouteItinerary; keep?: string } }
+    assert.deepEqual(itineraryFlugnummern(geschrieben.metadata.routeItinerary), [null, null])
+    assert.equal(geschrieben.metadata.keep, 'protected')
+    assert.deepEqual(itineraryFlugnummern((zeile.metadata as { routeItinerary: FlugRouteItinerary }).routeItinerary), [null, null])
   })
 
   test('B03 unklare Routenänderung löst keinen Schreibaufruf aus', async () => {

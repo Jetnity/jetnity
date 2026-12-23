@@ -131,6 +131,9 @@ function eindeutigeZuordnung(
       if (zuordnung[index]! >= 0 || benutzt.has(index)) continue
       const original = vorher[index]
       if (!original) continue
+      // Numbered segments keep identity only through the full key.
+      // Position plus airports must not carry a stored number across a date or time change.
+      if (segmentFlugnummer(original)) continue
       if (
         original.origin.airportCode === segment.origin.airportCode
         && original.destination.airportCode === segment.destination.airportCode

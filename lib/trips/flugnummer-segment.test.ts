@@ -322,9 +322,12 @@ test('N20 Bestandsschutz bei undefined, null und leeren Eingaben', () => {
     const ohneVertrag = reiseMitFlug([segment(zrh, dxb, '2027-01-10', '09:00', '2027-01-10', '18:00', 'EK 88')])
     gastreiseSpeichern(ohneVertrag, undefined, undefined, undefined, VERTRAG)
     const erhalten = gastFlugRouteManuellSetzen(ohneVertrag, 'flug-1', [
-      { origin: 'ZRH', destination: 'DOH', departureDate: '2027-01-10', departureTime: '10:00', arrivalDate: '2027-01-10', arrivalTime: '19:00' },
+      { origin: 'ZRH', destination: 'DOH', departureDate: '2027-01-10', departureTime: '09:00', arrivalDate: '2027-01-10', arrivalTime: '18:00' },
     ])
     assert.equal(segmentFlugnummer(erhalten.days[0]!.items[0]!.routeItinerary?.legs[0]?.segments[0]), 'EK 88')
+    assert.throws(() => gastFlugRouteManuellSetzen(ohneVertrag, 'flug-1', [
+      { origin: 'ZRH', destination: 'DOH', departureDate: '2027-01-10', departureTime: '10:00', arrivalDate: '2027-01-10', arrivalTime: '19:00' },
+    ]), new RegExp(FLUGNUMMER_GESPERRT))
   } finally { stop() }
 })
 

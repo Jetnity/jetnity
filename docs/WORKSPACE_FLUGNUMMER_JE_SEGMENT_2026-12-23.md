@@ -125,11 +125,15 @@ Ausgangs-Head `efc206979c3ae1e93c35d528e66a7d450f3dfa23`, Tree `100fb97ffc8dce7c
 
 B01: Die Segmentidentität ist das Flughafenpaar plus Abflug- und Ankunftsdatum/-zeit. Die Position allein reicht nicht. Fehlt eine eindeutige Zuordnung einer vorhandenen Nummer, bleibt der Schreibweg fail-closed. Es gibt keine neue Segment-ID. Bestandsschutz prüft die Nummer am tatsächlichen Segment.
 
+Restkorrektur auf `ecc3cbe12aac16e7e051972062bdeaf81d9a3d81`: Der Positions-Fallback bei gleicher Segmentanzahl und gleichen Flughäfen gilt nur noch für unnummerierte Segmente. Ein nummeriertes Segment ohne vollständige Identitätsübereinstimmung übernimmt keine Nummer über Position und Flughäfen. Datums- oder Uhrzeitwechsel ohne ausdrückliche neue Angabe bleiben fail-closed. Unnummerierte Routen bleiben bei Datums- oder Zeitwechsel speicherbar. Gast- und Kontoschreibweg bleiben ohne Schreibaufruf, wenn die Zuordnung unklar ist. B02 unverändert.
+
 B02: SQL prüft den JSON-Typ vor der Textumwandlung und weist Steuerzeichen vor der Whitespace-Normalisierung ab. Zahl, Boolean, Array und Objekt sind keine Flugnummer. Eine ungültige optionale Angabe beschädigt die übrige Route nicht. Native Prüfung lokal auf PostgreSQL 17.12; Core-CI stellt PostgreSQL 16 bereit und bleibt der verbindliche Fallback. TypeScript-Parität in `B02 TypeScript-Validierungsparität`.
 
 B03: Ohne Vertrag schreibt das Konto keine neue Nummer, entfernt keine vorhandene Nummer und löst bei unklarer Routenänderung keinen erfolgreichen Bestand aus. Tests prüfen Schreibnutzlast, Schreibanzahl und Readback, inklusive Retry und Revisionskonflikt. Endpunktzeitzonen und geschützte Buchungsfelder bleiben erhalten.
 
 Red: `flugnummer-b01-b03-red.log`, 9 FAIL. Green: B01–B03, N01–N24 und Formularvalidierung 61/61 PASS. Browser Chromium 11/11 PASS. FAIL nach der Korrektur: keine. BLOCKED: keine. NOT_RUN: gehostete Preview-Sichtprüfung. SKIP: keine.
+
+Restkorrektur Red auf `ecc3cbe12`: `flugnummer-b01-b03-fallback-red.log`, 6 FAIL. Die bisherigen Fälle übernahmen die Nummer nach Datums- oder Zeitwechsel; der Kontoschreibweg schrieb erfolgreich. Green: B01–B03, N01–N24 und SQL 50/50 PASS. Formularvalidierung und Browser 27/27 PASS. `flug-manuell` 51/51 PASS. Typecheck PASS. Pins unverändert. FAIL nach der Restkorrektur: keine.
 
 ## Grenzen
 
