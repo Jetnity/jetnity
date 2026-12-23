@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,8 @@ export type MFATotpDialogProps = {
   factorId: string;
   challengeId: string;
   onVerified?: () => void;
+  /** Weg für verlorene Geräte. Nur setzen, wenn Wiederherstellungscodes aktiv sind. */
+  wiederherstellungHref?: '/auth/zwei-faktor';
 };
 
 export function MFATotpDialog({
@@ -34,6 +37,7 @@ export function MFATotpDialog({
   factorId,
   challengeId,
   onVerified,
+  wiederherstellungHref,
 }: MFATotpDialogProps) {
   const [code, setCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -192,10 +196,21 @@ export function MFATotpDialog({
               </div>
             )}
 
-            <div className="flex justify-between">
-              <Button type="button" variant="ghost" onClick={onClose} className="min-h-11">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Während der Prüfung gesperrt: Eine Abmeldung würde von der gleich
+                  eintreffenden AAL2-Sitzung wieder überschrieben. */}
+              <Button type="button" variant="ghost" onClick={onClose} disabled={busy} className="min-h-11">
                 Abbrechen
               </Button>
+              {wiederherstellungHref && !busy ? (
+                <Link
+                  href={wiederherstellungHref}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Kein Zugriff auf die App?
+                </Link>
+              ) : null}
             </div>
           </form>
         </CardContent>
