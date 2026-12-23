@@ -1,20 +1,55 @@
 import { mapPilotConfig } from '@/lib/maps/config'
+import { ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN } from '@/lib/maps/routes-kostenvertrag'
 import { istPosition, type Position } from '@/lib/maps/reisekarte'
+import {
+  routesWegBegrenztLesen,
+  routesWegContentLengthUeberschritten,
+  routesWegHttpHeader,
+  routesWegInhaltstypOk,
+  routesWegKoerperLesen,
+} from '@/lib/maps/routes-anfrage'
+import { routesWegErlaubt, routesWegRateKennungAus } from '@/lib/maps/routes-rate-limit'
+import { routesWegSitzungLesen } from '@/lib/maps/routes-sitzung'
 
-const antwort = (status: number, body: object = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
+const antwort = (status: number, body: object = {}, retryAfterSec?: number) =>
+  Response.json(body, { status, headers: routesWegHttpHeader(status, retryAfterSec) })
 const waypoint = (p: Position) => ({ location: { latLng: { latitude: p.lat, longitude: p.lng } } })
 type Agency = { name?: string; uri?: string }
 type GoogleRoute = { distanceMeters?: number; duration?: string; polyline?: { encodedPolyline?: string }; warnings?: string[]
   legs?: { steps?: { transitDetails?: { transitLine?: { agencies?: Agency[] } } }[] }[] }
+
+function gleichePosition(a: Position, b: Position): boolean {
+  return a.lat === b.lat && a.lng === b.lng
+}
 
 export async function POST(req: Request) {
   const origin = new URL(req.url).origin
   const key = process.env.GOOGLE_MAPS_ROUTES_SERVER_KEY
   if (!key || !mapPilotConfig(process.env, origin)) return antwort(404)
   if (req.headers.get('origin') !== origin || req.headers.get('sec-fetch-site') !== 'same-origin') return antwort(403)
-  if (!req.headers.get('content-type')?.startsWith('application/json')) return antwort(415)
-  const body = await req.json().catch(() => null)
-  if (!body || !istPosition(body.von) || !istPosition(body.nach) || !['WALK', 'TRANSIT'].includes(body.mode)) return antwort(400)
+
+  const sitzung = await routesWegSitzungLesen()
+  if (sitzung.art === 'ungueltig') return antwort(401)
+  if (sitzung.art === 'unbestaetigt') return antwort(503)
+
+  if (!routesWegInhaltstypOk(req.headers.get('content-type'))) return antwort(415)
+  if (routesWegContentLengthUeberschritten(req.headers.get('content-length'))) return antwort(413)
+
+  const begrenzt = await routesWegBegrenztLesen(req.body)
+  if (!begrenzt.ok) return antwort(begrenzt.status)
+  const gelesen = routesWegKoerperLesen(begrenzt.text)
+  if (!gelesen.ok) return antwort(gelesen.status)
+
+  const body = gelesen.wert
+  if (!body || typeof body !== 'object' || !('von' in body) || !('nach' in body) || !('mode' in body)) return antwort(400)
+  if (!istPosition(body.von) || !istPosition(body.nach) || !['WALK', 'TRANSIT'].includes(String(body.mode))) return antwort(400)
+  if (gleichePosition(body.von, body.nach)) return antwort(400)
+
+  const kennung = sitzung.art === 'konto' ? sitzung.kennung : routesWegRateKennungAus(req.headers)
+  const erlaubt = await routesWegErlaubt(kennung)
+  if (!erlaubt.ok) return antwort(429, {}, erlaubt.retryAfterSec)
+  if (!ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN) return antwort(503)
+
   const fields = ['routes.distanceMeters', 'routes.duration', 'routes.polyline.encodedPolyline', 'routes.warnings']
   if (body.mode === 'TRANSIT') fields.push('routes.legs.steps.transitDetails.transitLine.agencies')
   try {
