@@ -10,7 +10,7 @@ import { leseRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { createServerComponentClient } from '@/lib/supabase/server'
 
 export const metadata = {
-  title: 'Login – Jetnity',
+  title: 'Login',
   robots: { index: false, follow: false },
 }
 

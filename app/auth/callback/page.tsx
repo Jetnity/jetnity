@@ -4,8 +4,8 @@ import { Markenrahmen } from '@/components/layout/Markenrahmen'
 import CallbackClient from './CallbackClient'
 
 export const metadata: Metadata = {
-  title: 'Anmeldung wird abgeschlossen – Jetnity',
-  description: 'Wir schließen deine Anmeldung ab und leiten dich weiter.',
+  title: 'Anmeldung wird abgeschlossen',
+  description: 'Wir schliessen deine Anmeldung ab und leiten dich weiter.',
   robots: { index: false, follow: false },
 }
 
