@@ -39,7 +39,7 @@ describe('Export-Antwort vor dem Download', () => {
     assert.equal(exportDokumentGueltig('{"ok":true}'), false)
     assert.equal(exportDokumentGueltig(null), false)
     const erzeugt = dokument()
-    assert.equal(exportDokumentGueltig({ ...erzeugt, schemaVersion: 'jetnity.account-export.v2' }), false)
+    assert.equal(exportDokumentGueltig({ ...erzeugt, schemaVersion: 'jetnity.account-export.v1' }), false)
     assert.equal(exportDokumentGueltig({ ...erzeugt, generatedAt: 'not-a-date' }), false)
     assert.equal(exportDokumentGueltig({ ...erzeugt, data: { ...erzeugt.data, profiles: [null] } }), false)
     assert.equal(exportDokumentGueltig({ ...erzeugt, data: { ...erzeugt.data, profiles: ['skalar'] } }), false)

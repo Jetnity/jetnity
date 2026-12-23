@@ -12,6 +12,7 @@ import { erstesFehlerfeld, feldfehlerLoeschen, type Feldfehler } from '@/lib/for
 import { feldInSichtNehmen } from '@/lib/formular/sicht';
 import { Checkbox } from '@/components/ui/checkbox';
 import OauthAnbieter from '@/components/auth/OauthAnbieter';
+import BestaetigungErneut from '@/components/auth/BestaetigungErneut';
 import { erlaubtesNaechstesZiel } from '@/lib/auth/naechstes-ziel';
 import type { OauthAnbieter as OauthName, OauthFreigabe } from '@/lib/auth/oauth-anbieter';
 import {
@@ -87,6 +88,7 @@ export default function RegisterForm({
   const [success, setSuccess] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [oauthLoading, setOauthLoading] = React.useState<null | OauthName>(null);
+  const [bestaetigungsEmail, setBestaetigungsEmail] = React.useState('');
 
   React.useEffect(() => {
     if (!success) return
@@ -120,6 +122,7 @@ export default function RegisterForm({
     setFeldfehler({});
 
     setLoading(true);
+    setBestaetigungsEmail(em);
     try {
       const origin =
         typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_SITE_URL;
@@ -219,7 +222,10 @@ export default function RegisterForm({
             aria-live="polite"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <p>{REGISTER_NEUTRALE_ANTWORT}</p>
+            <div className="min-w-0 flex-1">
+              <p>{REGISTER_NEUTRALE_ANTWORT}</p>
+              <BestaetigungErneut email={bestaetigungsEmail} next={nachErfolg} />
+            </div>
           </div>
         ) : infoMsg ? (
           <div

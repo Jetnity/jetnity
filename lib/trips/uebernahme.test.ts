@@ -23,6 +23,7 @@
 
 import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -40,6 +41,7 @@ import {
   GASTREISE_BRUECKE_TEXTE,
   GastreiseBrueckenAnzeige,
   gastreiseBrueckeKopie,
+  gastreiseBrueckeStandAusAbbruch,
   gastreiseBrueckeStandAusBericht,
 } from '@/components/trips/GastreiseBruecke'
 import type { ReiseNutzlast } from '@/lib/trips/schema'
@@ -1356,5 +1358,31 @@ describe('Brücke unterscheidet leer, ungültig und unlesbar', () => {
     )
     assert.match(laeuftHtml, /role="status"/)
     assert.match(laeuftHtml, /2 Reisen werden in dein Konto übernommen/)
+  })
+
+  test('Netzabbruch bleibt sichtbar, nennt den Entwurf als erhalten und bietet Retry', () => {
+    const stand = gastreiseBrueckeStandAusAbbruch(new Error('Failed to fetch'))
+    const kopie = gastreiseBrueckeKopie(stand)
+    const html = renderToStaticMarkup(createElement(GastreiseBrueckenAnzeige, { stand }))
+
+    assert.equal(stand.art, 'abbruch')
+    assert.equal(kopie.rolle, 'alert')
+    assert.equal(kopie.erneut, true)
+    assert.equal(kopie.haupt, GASTREISE_BRUECKE_TEXTE.netzHaupt)
+    assert.equal(kopie.neben, GASTREISE_BRUECKE_TEXTE.fehlerNeben)
+    assert.match(html, /role="alert"/)
+    assert.match(html, /Verbindung ist gerade fehlgeschlagen/)
+    assert.match(html, /ist nicht verloren/)
+    assert.match(html, /Erneut versuchen/)
+    assert.equal(html.includes('ß'), false)
+    assert.equal(html.includes('wird übernommen'), false)
+  })
+
+  test('die Brücke fängt geworfene Übernahmen und startet keinen zweiten Lauf', () => {
+    const quelle = readFileSync(new URL('../../components/trips/GastreiseBruecke.tsx', import.meta.url), 'utf8')
+    assert.match(quelle, /gastreiseBrueckeStandAusAbbruch/)
+    assert.match(quelle, /laufend\.current/)
+    assert.match(quelle, /bericht\.art === 'laeuft'/)
+    assert.match(quelle, /catch \(fehler\)/)
   })
 })

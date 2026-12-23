@@ -694,9 +694,9 @@ for (const kind of ['save', 'read'] as const) {
   })
 }
 
-const exportTables = ['profiles', 'account_travellers', 'account_traveller_citizenships', 'account_traveller_documents', 'account_visits', 'trips', 'trip_stages', 'trip_days', 'trip_items', 'trip_travellers', 'trip_traveller_citizenships', 'trip_traveller_documents', 'trip_readiness_items']
+const exportTables = ['profiles', 'account_travellers', 'account_traveller_citizenships', 'account_traveller_documents', 'account_visits', 'trips', 'trip_stages', 'trip_days', 'trip_items', 'trip_travellers', 'trip_traveller_citizenships', 'trip_traveller_documents', 'trip_readiness_items', 'saved_offers']
 const exportDocument = {
-  schemaVersion: 'jetnity.account-export.v1', generatedAt: '2026-11-15T12:00:00.000Z',
+  schemaVersion: 'jetnity.account-export.v2', generatedAt: '2026-11-15T12:00:00.000Z',
   scope: { owner: 'authenticated-session', completeness: 'jetnity-owned-account-travel-rows', tables: exportTables },
   data: Object.fromEntries(exportTables.map((table) => [table, []])),
 }

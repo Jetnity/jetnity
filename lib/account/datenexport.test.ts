@@ -121,6 +121,7 @@ describe('V1 Account Data Export 1 Vertrag', () => {
       'trip_traveller_citizenships',
       'trip_traveller_documents',
       'trip_readiness_items',
+      'saved_offers',
     ])
     for (const tabelle of KONTO_DATENEXPORT_TABELLEN) {
       assert.match(helfer, new RegExp(`\\.from\\('${tabelle}'\\)`))
@@ -163,7 +164,7 @@ describe('V1 Account Data Export 1 Vertrag', () => {
     assert.match(helfer, /export const KONTO_DATENEXPORT_SPALTEN/)
     assert.match(helfer, /A later migration must not enter/)
     assert.match(helfer, /export-contract review/)
-    assert.match(helfer, /`schemaVersion` stays `jetnity\.account-export\.v1`/)
+    assert.match(helfer, /`schemaVersion` is `jetnity\.account-export\.v2`/)
     assert.deepEqual(Object.keys(KONTO_DATENEXPORT_SPALTEN), [...KONTO_DATENEXPORT_TABELLEN])
 
     for (const tabelle of KONTO_DATENEXPORT_TABELLEN) {
@@ -204,7 +205,7 @@ describe('V1 Account Data Export 1 Vertrag', () => {
       generatedAt: '2026-09-18T10:49:00.000Z',
       data: leer,
     })
-    assert.equal(dokument.schemaVersion, 'jetnity.account-export.v1')
+    assert.equal(dokument.schemaVersion, 'jetnity.account-export.v2')
     assert.equal(dokument.schemaVersion, KONTO_DATENEXPORT_SCHEMA_VERSION)
     assert.equal(dokument.generatedAt, '2026-09-18T10:49:00.000Z')
     assert.equal(dokument.scope.completeness, KONTO_DATENEXPORT_VOLLSTAENDIGKEIT)
@@ -426,6 +427,54 @@ describe('V1 Account Data Export 1 Vertrag', () => {
     assert.match(settings, /einstellungenText\(sprache, 'security.description'\)/)
     assert.match(settings, /href="\/account\/security"/)
     assert.match(settings, /min-h-11/)
+  })
+
+  test('Merkliste saved_offers gehört zum eigenen Export und bleibt sitzungsgebunden', async () => {
+    const gesehen: { tabelle: string; userId: string; select: string; order: string | null; von: number; bis: number }[] = []
+    const eigene = {
+      id: 'offer-1',
+      user_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      title: 'Hotel am See',
+      category: 'stay',
+    }
+    const ok = await kontoDatenexportErzeugen(
+      mockClient({
+        gesehen,
+        zeilen: { saved_offers: [eigene] },
+      }),
+      'cccccccc-cccc-cccc-cccc-cccccccccccc',
+    )
+    assert.equal(ok.ok, true)
+    if (!ok.ok) throw new Error('erwartet ok')
+    assert.deepEqual(ok.dokument.data.saved_offers, [eigene])
+    const merkliste = gesehen.filter((eintrag) => eintrag.tabelle === 'saved_offers')
+    assert.equal(merkliste.length > 0, true)
+    assert.equal(
+      merkliste.every((eintrag) => eintrag.userId === 'cccccccc-cccc-cccc-cccc-cccccccccccc'),
+      true,
+    )
+    assert.equal(merkliste[0]?.select.includes('*'), false)
+    assert.equal(merkliste[0]?.select, kontoDatenexportSpaltenliste('saved_offers'))
+    assert.match(helfer, /\.from\('saved_offers'\)/)
+    assert.equal(helfer.includes('service_role'), false)
+
+    const leer = await kontoDatenexportErzeugen(
+      mockClient({}),
+      'dddddddd-dddd-dddd-dddd-dddddddddddd',
+    )
+    assert.equal(leer.ok, true)
+    if (!leer.ok) throw new Error('erwartet ok')
+    assert.deepEqual(leer.dokument.data.saved_offers, [])
+
+    const fehl = await kontoDatenexportErzeugen(
+      mockClient({
+        fehler: { saved_offers: { message: 'permission denied', status: 500 } },
+      }),
+      'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+    )
+    assert.equal(fehl.ok, false)
+    if (fehl.ok) throw new Error('erwartet Fehler')
+    assert.equal(fehl.problem.status, 500)
   })
 
   test('Proxy bleibt unverändert und schützt /api/account nicht anstelle der Route', () => {
