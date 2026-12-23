@@ -127,7 +127,11 @@ Native PostgreSQL 17: `nativer SQL-Vertrag weitere Nutzerpreise` PASS.
 Browser: Chromium und Playwright-WebKit, 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierter Harness und Produktpfad, 200 % Schrift: 22/22 PASS.  
 Typecheck: PASS. `check:exports`: PASS. Regression `#1348`, `#1355`, `#1364`, Flugroute, Handelsfelder: PASS.
 
-FAIL: keine. BLOCKED: keine. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari. SKIP: keine neuen SKIPs.
+CI auf `099260328576907b50a6e3950f819108d27a8f49`: Run [`51349087341`](https://github.com/Jetnity/jetnity/actions/runs/51349087341), FAILURE. Zwei Gastspeicher-Tests, danach korrigiert.
+
+CI auf `a1e9e322ce5a7d8bd112354f8f467e58597e6695`: Run [`51355081798`](https://github.com/Jetnity/jetnity/actions/runs/51355081798), FAILURE. Repository verification 11660 Tests, 11656 PASS, 2 FAIL, 2 bestehende SKIP. M01–M36 PASS. FAIL: unveränderter Official-Truth-Beweis M04/N11 Katalogvergleich nach temporärem Deferred-Trigger. Lokal danach M04 native inklusive N11 PASS. Official-Truth-Tests unverändert.
+
+FAIL: Exact-Head-CI auf `a1e9e322c` wegen M04/N11. BLOCKED: grüne Exact-Head-CI. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari. SKIP: keine neuen SKIPs.
 
 Playwright-WebKit ist keine native Safari-Abnahme. Der isolierte Harness und der Produktpfad sind getrennt.
 
