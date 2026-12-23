@@ -20,6 +20,7 @@
 
 import { MAX_PREIS, nutzerpreisSchema, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { ianaZeitzoneLesen } from './endpunkt-zeitzonen'
+import { nutzerPreisHerkunftLesen, preiszeitpunktLesen } from './preiszeitpunkt-herkunft'
 import { FLUGNUMMER_UNGUELTIG, flugnummerAngabeLesen } from '@/lib/route/flugnummer'
 import { z } from 'zod'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
@@ -173,6 +174,8 @@ const planpunktSchema = z.object({
   userStayPrice: nutzerpreisSchema.optional(),
   priceAmount: betrag.nullable().default(null),
   priceCurrency: waehrung.nullable().default(null),
+  priceOrigin: z.string().max(40).nullable().optional(),
+  priceAsOf: z.string().max(64).nullable().optional(),
   provider: z.string().min(1).max(40).nullable().default(null),
   externalRef: z.string().min(1).max(200).nullable().default(null),
   bookingUrl: z
@@ -245,6 +248,12 @@ const planpunktSchema = z.object({
         : {}),
       ...((punkt.kind === 'transfer' || punkt.kind === 'flight') && punkt.arrivalTimeZone !== undefined
         ? { arrivalTimeZone: punkt.arrivalTimeZone == null || punkt.arrivalTimeZone === '' ? null : (ianaZeitzoneLesen(punkt.arrivalTimeZone) ?? punkt.arrivalTimeZone) }
+        : {}),
+      ...(punkt.priceOrigin !== undefined
+        ? { priceOrigin: punkt.priceOrigin == null || punkt.priceOrigin === '' ? null : (nutzerPreisHerkunftLesen(punkt.priceOrigin) ?? punkt.priceOrigin) }
+        : {}),
+      ...(punkt.priceAsOf !== undefined
+        ? { priceAsOf: punkt.priceAsOf == null || punkt.priceAsOf === '' ? null : ((gelesen) => gelesen.art === 'datum' || gelesen.art === 'zeitpunkt' ? gelesen.wert : punkt.priceAsOf)(preiszeitpunktLesen(punkt.priceAsOf)) }
         : {}),
     }
   })
@@ -470,6 +479,10 @@ const nutzlastPunktSchema = z.object({
   // This RPC cannot round-trip a user price. Reject either spelling before the first write.
   user_stay_price: z.never().optional(),
   userStayPrice: z.never().optional(),
+  price_origin: z.never().optional(),
+  priceOrigin: z.never().optional(),
+  price_as_of: z.never().optional(),
+  priceAsOf: z.never().optional(),
   price_amount: betrag.nullable().default(null),
   price_currency: waehrung.nullable().default(null),
   provider: z.string().min(1).max(40).nullable().default(null),
@@ -713,6 +726,8 @@ export const planpunktFormularSchema = z.object({
   reisedaten: manuelleReisedatenSchema.optional(),
   departureTimeZone: z.string().max(64).nullable().optional(),
   arrivalTimeZone: z.string().max(64).nullable().optional(),
+  priceOrigin: z.string().max(40).nullable().optional(),
+  priceAsOf: z.string().max(64).nullable().optional(),
 }).strict()
 
 export type PlanpunktFormular = z.infer<typeof planpunktFormularSchema>

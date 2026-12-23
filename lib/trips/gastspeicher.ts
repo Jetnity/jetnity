@@ -70,6 +70,7 @@ import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type Reis
 import { AUTOFAHRT_GESPERRT, autofahrtBestand, autofahrtBestandsschutzPruefen, type Autofahrtvertrag } from './eigene-autofahrt'
 import { ZEITZONE_GESPERRT, zeitzonenBestand, zeitzonenBestandsschutzPruefen, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
 import { FLUGNUMMER_GESPERRT, flugnummernAnwenden, flugnummernBestand, flugnummernBestandsschutzPruefen, type Flugnummernvertrag } from './flugnummer-segment'
+import { PREISZEITPUNKT_GESPERRT, preisnachweisBestand, preisnachweisBestandsschutzPruefen, preisnachweisPreisbindungPruefen, preisnachweisSchreibenPruefen, type Preiszeitpunktvertrag } from './preiszeitpunkt-herkunft'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -763,7 +764,7 @@ function preisbestand(reise: Trip | null) {
     .map(p => [p.id, p.userStayPrice] as const).sort(([a], [b]) => a.localeCompare(b)) : []
 }
 
-export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag, flugnummernvertrag?: Flugnummernvertrag): Trip {
+export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag, flugnummernvertrag?: Flugnummernvertrag, preiszeitpunktvertrag?: Preiszeitpunktvertrag): Trip {
   if (!verfuegbar()) throw new SpeicherFehler()
 
   // Auch der eigene Schreibweg läuft durch das Schema. Wäre in der Oberfläche
@@ -783,6 +784,8 @@ export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahr
   autofahrtBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, autofahrtvertrag)
   zeitzonenBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, zeitzonenvertrag)
   flugnummernBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, flugnummernvertrag)
+  preisnachweisBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, preiszeitpunktvertrag)
+  preisnachweisPreisbindungPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, preiszeitpunktvertrag)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -999,6 +1002,7 @@ export function gastreiseAblegen(entwurf: Trip): Trip {
   if (autofahrtBestand(geprueft).length) throw new Error(AUTOFAHRT_GESPERRT)
   if (zeitzonenBestand(geprueft).length) throw new Error(ZEITZONE_GESPERRT)
   if (flugnummernBestand(geprueft).length) throw new Error(FLUGNUMMER_GESPERRT)
+  if (preisnachweisBestand(geprueft).length) throw new Error(PREISZEITPUNKT_GESPERRT)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -1014,6 +1018,10 @@ export function gastPlanpunktAnlegen(
   if (!aktuell || JSON.stringify(aktuell) !== JSON.stringify(reise)) throw new Error(KONFLIKT)
   const { dayId, ...roh } = eingabe
   const geprueft = planpunktFormularSchema.parse(roh)
+  preisnachweisSchreibenPruefen(geprueft.kind, geprueft.priceOrigin, geprueft.priceAsOf, undefined, {
+    priceAmount: geprueft.reisedaten?.priceAmount ?? null,
+    priceCurrency: geprueft.reisedaten?.priceCurrency ?? null,
+  })
   ortsbindungPruefen(geprueft.reisedaten)
   if (geprueft.kind !== 'flight') {
     const { clientRef: _ref, ...inhalt } = geprueft
@@ -1448,12 +1456,12 @@ export const SCHLUESSEL = {
 } as const
 
 /** Current stored graph is the write base; a stale tab cannot overwrite it. */
-export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag): ReiseMitNutzerpreis {
+export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag, _flugnummernvertrag?: Flugnummernvertrag, preiszeitpunktvertrag?: Preiszeitpunktvertrag): ReiseMitNutzerpreis {
   const aktuell = gastreiseLadenNach(reise.id)
   if (!aktuell) throw new Error(KONFLIKT)
   if (vertrag === vorbereiteterPreisvertrag && aktuell.revision !== reise.revision) throw new Error(KONFLIKT)
-  const ziel = punktAendern(aktuell, original, eingabe, vertrag, autofahrtvertrag, zeitzonenvertrag)
-  const gespeichert = gastreiseSpeichern(ziel, vertrag, autofahrtvertrag, zeitzonenvertrag)
+  const ziel = punktAendern(aktuell, original, eingabe, vertrag, autofahrtvertrag, zeitzonenvertrag, preiszeitpunktvertrag)
+  const gespeichert = gastreiseSpeichern(ziel, vertrag, autofahrtvertrag, zeitzonenvertrag, undefined, preiszeitpunktvertrag)
   if (vertrag !== vorbereiteterPreisvertrag) return gespeichert
   const gelesen = gastreiseLadenNach(reise.id)
   const erwartet = allePlanpunkte(ziel).find(p => p.id === original.id)!

@@ -2,6 +2,8 @@ import { StatusSiegel } from '@/components/ui/status-siegel'
 import { Preis } from '@/components/ui/preis'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 import { W3_STATUS_TEXT, W3_PREIS_HINWEIS, W3_PREIS_UNBEKANNT, preisstandText, type AktuellerLeistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
+import type { CommercialProvenance } from '@/lib/commercial-provenance/domain'
+import { herkunftAnzeige, preisnachweisLesen, zeitpunktAnzeige, type PlanpunktMitPreisnachweis } from '@/lib/trips/preiszeitpunkt-herkunft'
 
 export function LeistungsStatus({ stand }: { stand: AktuellerLeistungsstand }) {
   return <span data-w3-leistungsstand={stand} className="inline-flex min-w-0 max-w-full">
@@ -16,11 +18,20 @@ export function PreisstandHinweis({ suchzeit }: { suchzeit?: number | null }) {
   </span>
 }
 
-export function GespeicherterPreisstand({ punkt }: { punkt: Parameters<typeof gespeicherterPreis>[0] }) {
+export function GespeicherterPreisstand({ punkt, provenance }: { punkt: Parameters<typeof gespeicherterPreis>[0] & Partial<PlanpunktMitPreisnachweis>; provenance?: CommercialProvenance | null }) {
   const preis = gespeicherterPreis(punkt)
-  return <span className="mt-1 block min-w-0 break-words">
+  // Product display has no authorized trip-item provenance readback yet.
+  // A caller-supplied object is not a trusted plan-point binding.
+  void provenance
+  const nachweis = preis.art === 'preis' ? preisnachweisLesen(punkt as Partial<PlanpunktMitPreisnachweis>) : null
+  const felderVorhanden = Object.hasOwn(punkt, 'priceOrigin') || Object.hasOwn(punkt, 'priceAsOf')
+  const hatNachweis = Boolean(nachweis && felderVorhanden)
+  return <span className="mt-1 block min-w-0 break-words" data-preisnachweis={hatNachweis ? nachweis!.herkunft.art : 'legacy'}>
     {preis.art === 'preis' ? <span className="block text-meta text-foreground">{preis.quelle === 'nutzer' ? 'Eigener Gesamtpreis für diesen Aufenthalt' : 'Gespeicherter Betrag'}: <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="font-semibold" /></span> : null}
-    <PreisstandHinweis />
+    {hatNachweis && nachweis ? <>
+      <span className="block min-w-0 max-w-prose break-words text-meta text-muted-foreground [overflow-wrap:anywhere]">{herkunftAnzeige(nachweis.herkunft)}</span>
+      <span className="block min-w-0 max-w-prose break-words text-meta text-muted-foreground [overflow-wrap:anywhere]">{zeitpunktAnzeige(nachweis)}. {W3_PREIS_HINWEIS}</span>
+    </> : <PreisstandHinweis />}
   </span>
 }
 

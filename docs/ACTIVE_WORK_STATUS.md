@@ -1,5 +1,37 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Restauftrag B03/B04, B01, B02
+
+Gleicher Draft #1364. Verbindlicher Ausgangs-Head `bf462cceaed8f6220a930ce7f9cca4ebf661481c`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Reststand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+B03/B04: bei geändertem Betrag oder geänderter Währung gilt jedes Nachweisfeld einzeln. Fehlende Herkunft oder fehlender Preisstand werden unbekannt. B01: die normale Produktdarstellung kennzeichnet keinen Anbieterpreis, solange kein autorisierter Planpunkt-Readback existiert. B02: die Jahresabweichung unter 0100 ist dokumentiert; vollständige Parität bleibt Installationsgate.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
+
+## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Nachbesserung B01–B05
+
+Gleicher Draft #1364. Verbindlicher Ausgangs-Head `2af75689e43f4cb777c7012eb9942a8bd4dd4f05`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Korrekturstand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+B01: Anbieterherkunft nur bei autorisiertem, an Planpunkt, Betrag, Währung und Nachweisidentität gebundenem Commercial-Provenance-Nachweis. B02: SQL-CHECK prüft Kalender, Uhrzeit und Offset ohne neue Funktion. B03/B04: Nachweis bleibt an Betrag und Währung gebunden; fehlend, `null` und leer bleiben unterscheidbar; keine automatische Aufwertung zu `user_intake`. B05: Reiseänderung übernimmt nur den Originalbestand.
+
+Lokal nach der Korrektur: P01–P30 PASS, B01–B05 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
+
+CI auf `0d00858d43c42acdaa7c9bb45e0ec56004e30a17`: Run [`51320631810`](https://github.com/Jetnity/jetnity/actions/runs/51320631810), CI #5215, FAILURE. Repository verification: 11609 Tests, 11606 PASS, 1 FAIL, 2 bestehende SKIP. Fehlgeschlagen: `T12 static transitive runtime import closure is pure and provider-neutral; no activation caller` wegen `Date.now` in der Commercial-Provenance-Prüfung. Typecheck, Lint & Build scheiterte nur, weil das Core-Ergebnis rot war. Die Anbieterbindung bleibt bei der bestehenden Hard-Truth- und Bindungsregel, ohne `persistenz.ts` in den reinen Lesepfad zu ziehen. Diese CI gilt nur für `0d00858d4`.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
+
+## 23.12.2026 — Preiszeitpunkt und Herkunft, deaktiviertes Vorbereitungspaket
+
+Neuer Draft auf Branch `feat/workspace-preiszeitpunkt-herkunft-20261223`. Basis `main` `0aaf4ebbed43d589e3a07ac1b04c1899cbf765e7`, Tree `2fe711f450fb224c27fe2bc89bbc7357c3f3b1bf`, Main-CI #5213 12/12. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Gespeicherte Reisepreise können optional Herkunft und Preisstand tragen. Nutzerangaben verwenden die bestehenden S5-A-Quellen `user_intake` und `manual`. Eine Anbieterherkunft entsteht nur aus belegter Commercial Provenance mit tatsächlichem `retrievedAt`. Altpreise bleiben lesbar und werden nicht automatisch als Nutzer- oder Anbieterpreis klassifiziert. `types/trips.ts`, `ci.yml` und `package.json` bleiben bytegleich zu `main`. Der SQL-Kandidat liegt unter `scripts/db/preiszeitpunkt-herkunft-1/price-origin-time.CANDIDATE.sql` und ist nicht installiert. Der normale Produktpfad bleibt deaktiviert.
+
+Lokal: P01–P30 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
+
+CI auf `2af75689e43f4cb777c7012eb9942a8bd4dd4f05`: Run [`51312759707`](https://github.com/Jetnity/jetnity/actions/runs/51312759707), CI #5214, 12/12 SUCCESS. Diese CI gilt nur für `2af75689e`.
+
+Nächster Schritt damals: unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
+
 ## 22.12.2026 — Eigene Autofahrt, TL-Nachbesserung B01–B03
 
 Gleicher Draft #1360. Verbindlicher Ausgangs-Head `76cc4b19976910f3f124026499eeb645c535a2fa`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
