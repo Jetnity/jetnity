@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import { MOBILITY_SUCHE_GRENZEN } from '@/lib/mobility/domain'
 import { MOBILITY_SUCHE_MODI, WORKSPACE_MOBILITY_MODES } from '@/lib/trips/eigene-autofahrt'
+import { lokaleReihenfolgeErlaubt } from '@/lib/trips/endpunkt-zeitzonen'
 
 const datum = z
   .string()
@@ -103,6 +104,8 @@ export const mobilityManuellSchema = z
       .default(null),
     dayId: z.string().min(1).max(80).nullable().default(null),
     stageId: z.string().min(1).max(80).nullable().default(null),
+    departureTimeZone: z.string().max(64).nullable().optional(),
+    arrivalTimeZone: z.string().max(64).nullable().optional(),
   })
   .superRefine((wert, ctx) => {
     if ((wert.priceAmount === null) !== (wert.priceCurrency === null)) {
@@ -127,7 +130,7 @@ export const mobilityManuellSchema = z
       })
     }
     if (wert.startsOn && wert.endsOn) {
-      if (wert.endsOn < wert.startsOn) {
+      if (!lokaleReihenfolgeErlaubt(wert.startsOn, wert.startsAt, wert.endsOn, wert.endsAt, wert.departureTimeZone, wert.arrivalTimeZone) && wert.endsOn < wert.startsOn) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['endsOn'],
@@ -137,7 +140,8 @@ export const mobilityManuellSchema = z
         wert.endsOn === wert.startsOn &&
         wert.startsAt &&
         wert.endsAt &&
-        wert.endsAt < wert.startsAt
+        wert.endsAt < wert.startsAt &&
+        !lokaleReihenfolgeErlaubt(wert.startsOn, wert.startsAt, wert.endsOn, wert.endsAt, wert.departureTimeZone, wert.arrivalTimeZone)
       ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

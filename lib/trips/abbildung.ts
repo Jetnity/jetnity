@@ -1,5 +1,6 @@
 import { nutzerpreisSchema, PREIS_GESPERRT, type PlanpunktMitNutzerpreis, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { AUTOFAHRT_GESPERRT, autofahrtUebernahmePruefen } from './eigene-autofahrt'
+import { ianaZeitzoneLesen, ZEITZONE_GESPERRT, zeitzonenUebernahmePruefen, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
 // lib/trips/abbildung.ts
 //
 // Zwischen den Zeilen der Datenbank und dem Modell der Anwendung.
@@ -108,6 +109,7 @@ export type TagZeile = {
 
 export class UnterkunftspreisUebernahmeFehler extends Error {}
 export class AutofahrtUebernahmeFehler extends Error {}
+export class ZeitzonenUebernahmeFehler extends Error {}
 
 export type PunktZeile = {
   user_stay_price?: unknown
@@ -143,6 +145,9 @@ export type PunktZeile = {
   vehicle_class?: string | null
   transmission?: string | null
   rental_evidence?: string | null
+  departure_time_zone?: string | null
+  arrival_time_zone?: string | null
+  time_zone?: string | null
   metadata?: unknown
   created_at: string
 }
@@ -175,7 +180,7 @@ function ausBereich<T extends string>(
   return (erlaubt as readonly string[]).includes(wert) ? (wert as T) : vorgabe
 }
 
-export function planpunktAus(zeile: PunktZeile): PlanpunktMitNutzerpreis {
+export function planpunktAus(zeile: PunktZeile): PlanpunktMitNutzerpreis & PlanpunktMitEndpunktzeitzonen {
   const bookingStatus = buchungsstatusLesen(zeile.booking_status ?? 'unconfirmed')
   const kind = ausBereich<TripItemKind>(zeile.kind, TRIP_ITEM_KINDS, 'note')
   const gebucht = kannBuchungMarkieren({ kind }) && bookingStatus === 'booked'
@@ -241,6 +246,10 @@ export function planpunktAus(zeile: PunktZeile): PlanpunktMitNutzerpreis {
         : leereMietwagen()),
       ...(transfer || mietwagen ? {} : leereMobilitaet()),
       routeItinerary: kind === 'flight' ? itineraryAusMetadata(zeile.metadata) : null,
+      ...(kind === 'flight' || kind === 'transfer' ? {
+        departureTimeZone: zeile.departure_time_zone == null ? null : (ianaZeitzoneLesen(zeile.departure_time_zone) ?? zeile.departure_time_zone),
+        arrivalTimeZone: zeile.arrival_time_zone == null ? null : (ianaZeitzoneLesen(zeile.arrival_time_zone) ?? zeile.arrival_time_zone),
+      } : {}),
     }),
   )
 }
@@ -371,6 +380,11 @@ export function alsNutzlast(reise: ReiseMitNutzerpreis): ReiseNutzlast {
   } catch {
     throw new AutofahrtUebernahmeFehler(AUTOFAHRT_GESPERRT)
   }
+  try {
+    zeitzonenUebernahmePruefen(reise)
+  } catch {
+    throw new ZeitzonenUebernahmeFehler(ZEITZONE_GESPERRT)
+  }
   const assignmentMode = dayStageAssignmentModeAbleiten({
     stageCount: reise.stages.length,
     positions: stagePositionenAusReise(reise),
@@ -441,6 +455,12 @@ export function alsNutzlast(reise: ReiseMitNutzerpreis): ReiseNutzlast {
           vehicle_class: punkt.vehicleClass,
           transmission: punkt.transmission,
           route_itinerary: punkt.kind === 'flight' ? punkt.routeItinerary ?? null : null,
+          ...(((punkt as PlanpunktMitEndpunktzeitzonen).departureTimeZone != null || (punkt as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone != null)
+            ? {
+                departure_time_zone: (punkt as PlanpunktMitEndpunktzeitzonen).departureTimeZone ?? null,
+                arrival_time_zone: (punkt as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone ?? null,
+              }
+            : {}),
         })),
       }
     }),
@@ -471,6 +491,12 @@ export function alsNutzlast(reise: ReiseMitNutzerpreis): ReiseNutzlast {
       vehicle_class: punkt.vehicleClass,
       transmission: punkt.transmission,
       route_itinerary: punkt.kind === 'flight' ? punkt.routeItinerary ?? null : null,
+      ...(((punkt as PlanpunktMitEndpunktzeitzonen).departureTimeZone != null || (punkt as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone != null)
+        ? {
+            departure_time_zone: (punkt as PlanpunktMitEndpunktzeitzonen).departureTimeZone ?? null,
+            arrival_time_zone: (punkt as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone ?? null,
+          }
+        : {}),
     })),
   })
 }

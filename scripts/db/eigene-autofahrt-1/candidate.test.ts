@@ -10,6 +10,8 @@ test('SQL-Kandidat bleibt ausserhalb der installierten Migrationen', () => {
   assert.match(sql, /REVIEW CANDIDATE ONLY. NOT INSTALLED/)
   assert.match(sql, /mobility_mode in \('rail', 'bus', 'ferry', 'transfer', 'car'\)/)
   assert.equal(sql.includes("in ('rail', 'bus', 'ferry', 'transfer')"), false)
+  assert.match(sql, /add column if not exists departure_time_zone text/)
+  assert.match(sql, /add column if not exists arrival_time_zone text/)
   assert.match(live, /in \('rail', 'bus', 'ferry', 'transfer'\)/)
   assert.doesNotMatch(live, /'car'/)
   assert.match(currentFn, /in \('rail', 'bus', 'ferry', 'transfer'\)/)

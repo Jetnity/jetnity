@@ -3,6 +3,7 @@ import { ROUTE_FACTS_VERSION } from '@/lib/route/domain'
 import { GRENZEN } from '@/lib/trips/schema'
 import { lokalePlanzeit } from '@/lib/trips/trip-timeline-core-1'
 import type { Trip, TripItem } from '@/types/trips'
+import { ortszeitAufloesen, punktZeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 
 type Grund = 'missing_date' | 'missing_start' | 'missing_end' | 'missing_clock_context'
   | 'missing_timezone' | 'ambiguous_local_time' | 'invalid_local_time' | 'conflicting_evidence'
@@ -286,6 +287,19 @@ function localBoundary(date: string | null, time: string | null, sourceRef: stri
     ? { kind: 'civil_only', contextRef: context }
     : { kind: 'unknown', reasons: ['missing_clock_context'] } }
 }
+function zonenGrenze(date: string | null, time: string | null, sourceRef: string, zone: string | null, context: string | null): Zeitgrenze {
+  if (!zone) return localBoundary(date, time, sourceRef, context)
+  const auf = ortszeitAufloesen(date, time, zone)
+  if (auf.art === 'eindeutig') {
+    const civil = civilMinute(date, time)
+    const utcMinute = Math.round(auf.epochMs / 60_000)
+    if (civil === null) return { date, time, sourceRef, truthClass: 'stored_user', resolution: { kind: 'unknown', reasons: ['invalid_local_time'] } }
+    return { date, time, sourceRef, truthClass: 'stored_user', resolution: { kind: 'instant_candidates', candidates: [{ epochMinute: utcMinute, offsetMinutes: civil - utcMinute, choices: {} }] } }
+  }
+  if (auf.art === 'mehrdeutig') return { date, time, sourceRef, truthClass: 'stored_user', resolution: { kind: 'unknown', reasons: ['ambiguous_local_time'] } }
+  if (auf.art === 'nicht_existent' || auf.art === 'ungueltig') return { date, time, sourceRef, truthClass: 'stored_user', resolution: { kind: 'unknown', reasons: ['invalid_local_time'] } }
+  return localBoundary(date, time, sourceRef, context)
+}
 function role(item: TripItem): Rolle {
   if (item.kind === 'stay' || item.kind === 'rental_car') return 'availability_span'
   if (item.kind === 'note') return 'unsupported'
@@ -357,9 +371,10 @@ export function tripZeitpruefung(reise: Trip, ohneTag: readonly TripItem[] = rei
     const itemRole = role(item)
     if (itemRole === 'unsupported') reasons.push('unsupported_role')
     const mobility = item.kind === 'transfer' && item.mobilityEvidence === 'user'
+    const zonen = punktZeitzonen(item)
     events.push({ ...base, id, role: itemRole, subevent: null,
-      start: localBoundary(item.startsOn, item.startsAt, `${id}:start`, mobility ? airport(item.originPlaceId) : null),
-      end: localBoundary(item.endsOn, item.endsAt, `${id}:end`, mobility ? airport(item.destinationPlaceId) : null) })
+      start: zonenGrenze(item.startsOn, item.startsAt, `${id}:start`, zonen.departureTimeZone, mobility ? airport(item.originPlaceId) : null),
+      end: zonenGrenze(item.endsOn, item.endsAt, `${id}:end`, zonen.arrivalTimeZone, mobility ? airport(item.destinationPlaceId) : null) })
   }
   if (duplicates.size) inventoryReasons.push('duplicate_identity')
   if (events.some(e => e.reasons.includes('incomplete_snapshot'))) inventoryReasons.push('incomplete_snapshot')

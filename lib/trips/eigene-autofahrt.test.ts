@@ -401,6 +401,8 @@ test('SQL-Kandidat bleibt uninstalled und additiv', () => {
   assert.match(sql, /REVIEW CANDIDATE ONLY. NOT INSTALLED/)
   assert.match(sql, /mobility_mode in \('rail', 'bus', 'ferry', 'transfer', 'car'\)/)
   assert.equal((sql.match(/in \('rail', 'bus', 'ferry', 'transfer'\)/g) ?? []).length, 0)
+  assert.match(sql, /departure_time_zone/)
+  assert.match(sql, /arrival_time_zone/)
 })
 
 test('B03 car bleibt in den kanonischen Lesewegen und fällt nicht auf Bahn, Transfer oder null', () => {

@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 23.12.2026 – Abfahrts- und Ankunftszeitzonen, vorbereitet und nicht aktiviert
+
+PO-Bau-Go vom 23.12.2026. Optionale Endpunktzeitzonen sind im Workspace-Vertrag vorbereitet. `types/trips.ts` und `trip_items.time_zone` bleiben unverändert. Der normale Produktpfad bleibt deaktiviert, bis der additive SQL-Kandidat separat installiert und abgenommen ist. Keine Provider-, Preis- oder Aktivierungsfunktion. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
+
 ## 22.12.2026 – Eigene Autofahrt, vorbereitet und nicht aktiviert
 
 PO-Bau-Go vom 22.12.2026. Der manuelle Wert `car` («Eigenes Auto») ist im Workspace-Vertrag vorbereitet. `types/trips.ts` bleibt unverändert. Suche und Anbieterpfade bleiben bei Bahn, Bus, Fähre und Transfer. Der normale Produktpfad bleibt deaktiviert, bis der additive SQL-Kandidat separat installiert und abgenommen ist. Keine Routen-, Preis- oder Anbieterfunktion. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).

@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 23.12.2026 – Endpunktzeitzonen bleiben ein vorbereiteter Workspace-Vertrag
+
+Manuelle Verbindungen und Flüge können später zwei optionale IANA-Zeitzonen tragen: Abfahrt und Ankunft. `types/trips.ts` bleibt unverändert; der Workspace-Vertrag liegt in `lib/trips/endpunkt-zeitzonen.ts`. Das alte Einzelfeld `time_zone` wird nicht doppelt belegt. `ManuelleVerbindung` bleibt unverändert. Solange der additive SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
+
 ## 22.12.2026 – Eigene Autofahrt bleibt ein manueller Transfermodus
 
 `trip_items.kind = transfer` trägt zusätzlich den manuellen Wert `mobility_mode = car` («Eigenes Auto»). `types/trips.ts` bleibt der installierte Vier-Werte-Pin; der Workspace-Vertrag liegt in `lib/trips/eigene-autofahrt.ts`. Suche und Provideroptionen verwenden weiter nur `rail`, `bus`, `ferry` und `transfer`. Solange der additive SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).

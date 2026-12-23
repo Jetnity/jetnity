@@ -4,6 +4,7 @@ import { planpunktFormularSchema } from '@/lib/trips/schema'
 import type { Trip, TripItem } from '@/types/trips'
 import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
+import { lokaleReihenfolgeErlaubt, zeitzonenSchreibwert, zeitzonenSchreibenPruefen, zeitzonenangabeLesen, endpunktzeitzonenAktiv, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 
 export const KONFLIKT = 'Der Planpunkt hat sich inzwischen geändert. Bitte lade die Reise neu; deine Eingabe bleibt erhalten.'
 export { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
@@ -19,9 +20,9 @@ export const manuellerInhaltSchema = planpunktFormularSchema.omit({ clientRef: t
   }
   if (v.endsOn && !v.startsOn) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startsOn'], message: 'Bitte gib für ein Enddatum auch das Anfangsdatum an.' })
   if (v.endsAt && !v.startsAt) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startsAt'], message: 'Bitte gib für eine Endzeit auch die Anfangszeit an.' })
-  if (v.startsOn && v.endsOn && (v.endsOn < v.startsOn ||
-    (v.kind === 'stay' && v.endsOn === v.startsOn) ||
-    (v.endsOn === v.startsOn && v.startsAt && v.endsAt && v.endsAt <= v.startsAt))) {
+  if (v.startsOn && v.endsOn && v.kind === 'stay' && v.endsOn === v.startsOn) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endsOn'], message: 'Das Ende muss nach dem Anfang liegen. Für Mitternacht bitte das Enddatum ausdrücklich angeben.' })
+  } else if (v.startsOn && v.endsOn && !lokaleReihenfolgeErlaubt(v.startsOn, v.startsAt, v.endsOn, v.endsAt, v.departureTimeZone, v.arrivalTimeZone)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endsOn'], message: 'Das Ende muss nach dem Anfang liegen. Für Mitternacht bitte das Enddatum ausdrücklich angeben.' })
   }
 })
@@ -35,7 +36,7 @@ export function allePlanpunkte(reise: Trip): PlanpunktMitNutzerpreis[] {
   return [...reise.days.flatMap(day => day.items), ...reise.ohneTag]
 }
 
-export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag): Trip {
+export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag): Trip {
   const a = planAenderungSchema.parse(eingabe)
   const matches = allePlanpunkte(reise).filter(item => item.id === original.id)
   if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(original)) throw new Error(KONFLIKT)
@@ -49,12 +50,21 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     ortsbindungPruefen(a.inhalt.reisedaten, original)
     autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
     autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
+    zeitzonenSchreibenPruefen(original.kind, a.inhalt.departureTimeZone, a.inhalt.arrivalTimeZone, zeitzonenvertrag)
   }
   // Never rewrite stage, price, booking, route or provider facts on placement.
-  const next: PlanpunktMitNutzerpreis = { ...original, ...(a.art === 'inhalt' ? {
+  const next: PlanpunktMitNutzerpreis & PlanpunktMitEndpunktzeitzonen = { ...original, ...(a.art === 'inhalt' ? {
     title: a.inhalt.title, note: a.inhalt.note, startsOn: a.inhalt.startsOn ?? null,
     startsAt: a.inhalt.startsAt, endsOn: a.inhalt.endsOn ?? null, endsAt: a.inhalt.endsAt ?? null,
     ...(a.inhalt.reisedaten ? reisedatenFuer(original.kind, a.inhalt.reisedaten, a.inhalt) : {}),
+    ...(endpunktzeitzonenAktiv(zeitzonenvertrag) && (zeitzonenangabeLesen(a.inhalt.departureTimeZone) !== 'fehlend' || zeitzonenangabeLesen(a.inhalt.arrivalTimeZone) !== 'fehlend') ? {
+      departureTimeZone: zeitzonenangabeLesen(a.inhalt.departureTimeZone) === 'fehlend'
+        ? ((original as PlanpunktMitEndpunktzeitzonen).departureTimeZone ?? null)
+        : zeitzonenSchreibwert(a.inhalt.departureTimeZone),
+      arrivalTimeZone: zeitzonenangabeLesen(a.inhalt.arrivalTimeZone) === 'fehlend'
+        ? ((original as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone ?? null)
+        : zeitzonenSchreibwert(a.inhalt.arrivalTimeZone),
+    } : {}),
   } : {}), dayId: a.dayId }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined) {
     if (a.inhalt.userStayPrice === null) delete next.userStayPrice

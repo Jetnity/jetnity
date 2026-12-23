@@ -7123,3 +7123,14 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Alternativen:** Neuer `kind`, Speicherung in Freitext oder stilles Abbilden auf `transfer`. Verworfen.
 
 **Begründung und Konsequenzen:** Ein Wert im bestehenden Transferfeld vermeidet eine zweite Mobilitätswahrheit. `types/trips.ts` bleibt wegen des Official-Truth-Pins unverändert; der Workspace-Vertrag in `lib/trips/eigene-autofahrt.ts` trägt `car`. Weil die Datenbank `car` noch nicht akzeptiert, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. [Vertrag](docs/WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md).
+
+## ADR-0271 – Optionale Abfahrts- und Ankunftszeitzonen (23.12.2026)
+
+**Entscheidung:** Manuelle Verbindungen und Flüge erhalten zwei getrennte optionale IANA-Zeitzonen für Abfahrt und Ankunft. Eine rechnerische Dauer entsteht nur bei vollständigen, eindeutig auflösbaren Angaben.
+
+**Kontext:** Ein einzelnes `time_zone`-Feld unterscheidet Abfahrt und Ankunft nicht. Ohne beide Endpunktzonen bleibt die Dauer offen.
+
+**Alternativen:** Das alte Einzelfeld auf beide Enden kopieren, Offsets speichern oder die Gerätezeitzone verwenden. Verworfen.
+
+**Begründung und Konsequenzen:** Zwei optionale Felder vermeiden eine zweite Zeitwahrheit. `types/trips.ts` bleibt unverändert. Weil die Datenbank die neuen Spalten noch nicht hat, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. `ManuelleVerbindung` bleibt der geprüfte Kalender-Hash. Flight-Callbacks behalten auf dem normalen Pfad zwei Argumente. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
+

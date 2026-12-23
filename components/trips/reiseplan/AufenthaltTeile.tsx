@@ -7,6 +7,7 @@ import { datumMitWochentag, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
 import { GespeicherterPreisstand } from '@/components/trips/LeistungsStatus'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
 import { MOBILITY_MODE_BEZEICHNUNG } from '@/lib/mobility/domain'
+import { dauerFuerPunkt } from '@/lib/trips/endpunkt-zeitzonen'
 
 const titel = { ankommen: 'Ankommen', bleiben: 'Hier bleiben', unternehmen: 'Hier unternehmen', weiterreisen: 'Weiterreisen' }
 const symbole = { ankommen: ArrowDownToLine, bleiben: BedDouble, unternehmen: MapPin, weiterreisen: ArrowUpFromLine }
@@ -26,6 +27,7 @@ export default function AufenthaltTeile({ reise, stageId, dayId, onItem, onEdit,
     // View identity only: the edit callback still receives the unchanged original item.
     const fokus = JSON.stringify([stageId, dayId ?? null, teil, item.id, flugteil ?? null])
     const naechte = unterkunftNaechte(item)
+    const dauer = dauerFuerPunkt(item)
     return <li key={`${item.id}:${flugteil ?? 'eintrag'}`} className="aufenthalt-eintrag" data-aufenthalt-item={item.id} data-aufenthalt-flugteil={flugteil}>
       <button type="button" className="aufenthalt-titel" onClick={() => onItem?.(item.id)} disabled={!onItem}>{item.title}</button>
       {verbindung && <p>{verbindung}</p>}
@@ -35,7 +37,9 @@ export default function AufenthaltTeile({ reise, stageId, dayId, onItem, onEdit,
       <p>{item.kind === 'stay' ? 'Check-in' : item.kind === 'rental_car' ? 'Abholung' : ankunft ? 'Ankunft' : 'Beginn'}: {zeit(ortszeit.datum, ortszeit.uhrzeit)}</p>
       {item.kind === 'stay' && <p>Check-out: {zeit(item.endsOn, item.endsAt)} · {naechte === null ? 'Nächte noch offen' : `${naechte} ${naechte === 1 ? 'Nacht' : 'Nächte'}`}</p>}
       {item.kind === 'rental_car' && <p>Rückgabe: {mitSatzpunkt(zeit(item.endsOn, item.endsAt))} Dies ist kein Fahrtverlauf.</p>}
-      {(item.kind === 'transfer' || item.kind === 'flight') && <p>Reisedauer offen · Zeitzonen nicht vollständig hinterlegt.</p>}
+      {(item.kind === 'transfer' || item.kind === 'flight') && (dauer.art === 'bestimmt'
+        ? <p data-rechnerische-dauer="bestimmt">{dauer.text}</p>
+        : <p>Reisedauer offen · Zeitzonen nicht vollständig hinterlegt.</p>)}
       {flugteil !== undefined && (item.routeItinerary?.legs.length ?? 0) > 1 && <p>Der Preis gilt für alle Flugteile dieses Eintrags zusammen.</p>}
       {gespeicherterPreis(item).art === 'ohne' && <p>Preis noch offen</p>}
       <GespeicherterPreisstand punkt={item} />
