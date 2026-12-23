@@ -31,14 +31,15 @@ test('manual literal budget/wish/interests preserve meaning; no model price stri
 })
 for (const [name, input] of Object.entries({ noop: {}, blank: { title: '' }, nullBudget: { budgetAmount: null }, badDate: { startDate: '2026-02-31' }, emptyDate: { startDate: '' },
   decimalDays: { duration: 2.1 }, zeroDays: { duration: 0 }, durationDelta: { duration: 40 }, price: { budgetAmount: 1.001 }, nearPrecision: { budgetAmount: 1.000000000001 }, negative: { budgetAmount: -1 },
-  blankOrigin: { origin: '' }, badTravellers: { travellers: 0 }, badCurrency: { currency: 'chf' }, graph: { days: [] }, nullWish: { travelWish: null }, blankWish: { travelWish: '' },
+  blankOrigin: { origin: '' }, badTravellers: { travellers: 0 }, badCurrency: { currency: 'chf' }, exoticCurrency: { currency: 'THB' }, graph: { days: [] }, nullWish: { travelWish: null }, blankWish: { travelWish: '' },
   foreign: { stages: [{ id: 'foreign', days: 1 }] }, duplicate: { stages: [{ id: 'stage-1', days: 1 }, { id: 'stage-1', remove: true }] },
   last: { stages: [{ id: 'stage-1', remove: true }, { id: 'stage-2', remove: true }] }, contradictory: { duration: 4, stages: [{ id: 'stage-1', days: 1 }] },
   stageExtra: { stages: [{ id: 'stage-1', days: 1, name: 'Venice' }] } }))
   test(`invalid ${name} cannot produce a proposal`, () => assert.equal(manuellerEntwurf(fixture(), input, vorschauKennungen(seed)).ok, false))
 test('manual travellers, origin and currency update stammdaten without touching plan points', () => {
   const before = fixture()
-  const after = apply({ travellers: 3, origin: 'Basel', currency: 'EUR' }, before).nachher
+  // Existing budget must be confirmed under the new currency (no silent FX).
+  const after = apply({ travellers: 3, origin: 'Basel', currency: 'EUR', budgetAmount: before.budgetAmount! }, before).nachher
   assert.equal(after.travellers, 3)
   assert.equal(after.origin, 'Basel')
   assert.equal(after.originPlaceId, null)
@@ -46,6 +47,54 @@ test('manual travellers, origin and currency update stammdaten without touching 
   assert.equal(after.budgetAmount, before.budgetAmount)
   assert.deepEqual(after.days, before.days)
   assert.deepEqual(after.ohneTag, before.ohneTag)
+  // Currency is not a KI Modelloperation field.
+  assert.equal(apply({ travellers: 3, origin: 'Basel', currency: 'EUR', budgetAmount: before.budgetAmount! }, before).operationen.some(op => 'waehrung' in op && (op as { waehrung?: unknown }).waehrung != null), false)
+})
+test('currency change with existing budget without confirmation is rejected; item prices stay', () => {
+  const before = fixture()
+  const item = before.days[0]!.items[0]!
+  item.priceAmount = 99
+  item.priceCurrency = 'CHF'
+  const rejected = manuellerEntwurf(before, { currency: 'EUR' }, vorschauKennungen(seed))
+  assert.equal(rejected.ok, false)
+  if (!rejected.ok) {
+    assert.equal(rejected.feld, 'budgetAmount')
+    assert.match(rejected.meldung, /Budgetziel|bestätigen|umgerechnet/i)
+  }
+  const accepted = apply({ currency: 'EUR', budgetAmount: before.budgetAmount! }, before)
+  assert.equal(accepted.nachher.currency, 'EUR')
+  assert.equal(accepted.nachher.budgetAmount, before.budgetAmount)
+  assert.equal(accepted.nachher.days[0]!.items[0]!.priceAmount, 99)
+  assert.equal(accepted.nachher.days[0]!.items[0]!.priceCurrency, 'CHF')
+  assert.equal(accepted.operationen.some(op => Object.prototype.hasOwnProperty.call(op, 'waehrung')), false)
+})
+test('currency-only change without budget needs no budget field', () => {
+  const before = { ...fixture(), budgetAmount: null }
+  const after = apply({ currency: 'USD' }, before).nachher
+  assert.equal(after.currency, 'USD')
+  assert.equal(after.budgetAmount, null)
+})
+test('guest currency roundtrip persists without KI op and leaves item prices untouched', async () => {
+  storage()
+  const trip = fixture()
+  trip.days[0]!.items[0]!.priceAmount = 55
+  trip.days[0]!.items[0]!.priceCurrency = 'CHF'
+  const seeded = gastreiseSpeichern(trip)
+  const proposed = await manuellVorschau(seeded, { currency: 'EUR', budgetAmount: seeded.budgetAmount! }, seed)
+  assert(proposed.ok)
+  assert.equal(proposed.vorschau.nachher.currency, 'EUR')
+  assert.equal(proposed.vorschau.nachher.budgetAmount, seeded.budgetAmount)
+  assert.equal(proposed.vorschau.anfrage.eingabe.currency, 'EUR')
+  assert.equal(proposed.vorschau.nachher.days[0]!.items[0]!.priceCurrency, 'CHF')
+  assert.equal(proposed.vorschau.nachher.days[0]!.items[0]!.priceAmount, 55)
+  const saved = await gastManuellSpeichern(proposed.vorschau.anfrage)
+  assert(saved.ok)
+  assert.equal(saved.reise.currency, 'EUR')
+  assert.equal(saved.reise.budgetAmount, seeded.budgetAmount)
+  assert.equal(saved.reise.days[0]!.items[0]!.priceAmount, 55)
+  assert.equal(saved.reise.days[0]!.items[0]!.priceCurrency, 'CHF')
+  assert.equal(gastspeicherLaden().aktiv?.currency, 'EUR')
+  assert.equal(gastspeicherLaden().aktiv?.days[0]!.items[0]!.priceCurrency, 'CHF')
 })
 test('Gesamtdauer 0 meldet den Mindestwert am Feld duration', () => {
   assert.deepEqual(manuellerEntwurf(fixture(), { duration: 0 }, vorschauKennungen(seed)), {

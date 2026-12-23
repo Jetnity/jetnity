@@ -48,7 +48,7 @@ export function aenderungsregeln(heute: string, reise: ReisefuerModell): string 
     `- Höchstens ${AENDERUNG_GRENZEN.operationen} Operationen, in der Reihenfolge der Anwendung.`,
     '',
     'WAS DIE ARTEN TUN',
-    '- stammdaten: Titel, Abreiseort, Reisende, Währung, Budgetziel, Tempo, Interessen, Reisewunsch, Startdatum.',
+    '- stammdaten: Titel, Abreiseort, Reisende, Budgetziel, Tempo, Interessen, Reisewunsch, Startdatum.',
     '- zeitraum_verschieben: alle Daten um tageDelta verschieben, Struktur bleibt.',
     '- dauer_aendern: Reisedauer verlängern oder verkürzen. Bei klar erkanntem, ungebuchtem Rückreisetag fügt Jetnity zusätzliche Aufenthaltstage davor ein; die Rückreise bleibt der letzte Tag.',
     '- etappe_entfernen: Etappe und ihre Tage entfernen.',

@@ -171,7 +171,7 @@ test('KI darf keine Tagesverteilung vorschlagen', () => {
   assert.equal(art.includes('tage_zuordnen'), false)
   const op = { art: 'tage_zuordnen', etappeId: 's', tagId: 'd1', punktId: null, nachEtappeId: null, nachTagId: 'd2',
     name: null, laendercode: null, titel: null, notiz: null, beginn: null, punktArt: null, tageDelta: null, tage: null,
-    reisende: null, budgetziel: null, tempo: null, interessen: null, reisewunsch: null, abreiseort: null, waehrung: null, startdatum: null }
+    reisende: null, budgetziel: null, tempo: null, interessen: null, reisewunsch: null, abreiseort: null, startdatum: null }
   const vorschlag = { zusammenfassung: 'Tage verteilen', annahmen: [], warnungen: [], operationen: [op] }
   assert.equal(modellaenderungSchema.safeParse(vorschlag).success, false)
   assert.equal(reiseaenderungSchema.safeParse({ ...vorschlag, fassung: 1 }).success, false)

@@ -5,8 +5,8 @@ import type { Trip, TripItem } from '@/types/trips'
 import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import { lokaleReihenfolgeErlaubt, zeitzonenSchreibwert, zeitzonenSchreibenPruefen, zeitzonenangabeLesen, endpunktzeitzonenAktiv, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
-import { angabeLesen, preisBetragGeaendert, preisnachweisErlaubtFuer, preisnachweisSchreibwert, preisnachweisSchreibenPruefen, preiszeitpunktAktiv, PREISZEITPUNKT_GESPERRT, punktPreisnachweis, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
-import { nachweisFuerWeitereNutzerpreise, nutzerpreisBearbeitbar, weitereNutzerpreisSchema, weitereNutzerpreisSchreibenPruefen, weitereNutzerpreiseAktiv, WEITERE_NUTZERPREISE_GESPERRT, type WeitereNutzerpreiseVertrag } from '@/lib/trips/weitere-nutzerpreise'
+import { preisBetragGeaendert, preisnachweisErlaubtFuer, preisnachweisSchreibspalten, preisnachweisSchreibenPruefen, preiszeitpunktAktiv, PREISZEITPUNKT_GESPERRT, punktPreisnachweis, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
+import { nachweisFuerWeitereNutzerpreise, weitereNutzerpreisSchema, weitereNutzerpreisSchreibenPruefen, weitereNutzerpreiseAktiv, WEITERE_NUTZERPREISE_GESPERRT, type WeitereNutzerpreiseVertrag } from '@/lib/trips/weitere-nutzerpreise'
 
 export const KONFLIKT = 'Der Planpunkt hat sich inzwischen geändert. Bitte lade die Reise neu; deine Eingabe bleibt erhalten.'
 export { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
@@ -15,17 +15,14 @@ export { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
 export const manuellerInhaltSchema = planpunktFormularSchema.omit({ clientRef: true }).extend({
   userStayPrice: nutzerpreisSchema.nullable().optional(),
   nutzerpreis: weitereNutzerpreisSchema.optional(),
-  kind: z.enum(['activity', 'note', 'stay', 'transfer', 'rental_car', 'flight']),
-}).strict().superRefine((v, ctx) => {
+  kind: z.enum(['activity', 'note', 'stay', 'transfer', 'rental_car']),
+ }).strict().superRefine((v, ctx) => {
   if (v.reisedaten) {
     try { reisedatenFuer(v.kind, v.reisedaten) }
     catch (error) { ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['reisedaten'], message: error instanceof Error ? error.message : 'Bitte prüfe die Reiseangaben.' }) }
   }
-  if (v.nutzerpreis && v.kind !== 'activity' && v.kind !== 'flight') {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nutzerpreis'], message: 'Ein eigener Gesamtpreis gehört hier nur zu Flug oder Aktivität.' })
-  }
-  if (v.kind === 'flight' && !v.nutzerpreis) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nutzerpreis'], message: 'Flugroute bearbeitest du in der Detailansicht. Hier gehört nur der eigene Gesamtpreis hin.' })
+  if (v.nutzerpreis && v.kind !== 'activity') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nutzerpreis'], message: 'Ein eigener Gesamtpreis gehört hier nur zu einer Aktivität.' })
   }
   if (v.endsOn && !v.startsOn) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startsOn'], message: 'Bitte gib für ein Enddatum auch das Anfangsdatum an.' })
   if (v.endsAt && !v.startsAt) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startsAt'], message: 'Bitte gib für eine Endzeit auch die Anfangszeit an.' })
@@ -50,14 +47,7 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
   const matches = allePlanpunkte(reise).filter(item => item.id === original.id)
   if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(original)) throw new Error(KONFLIKT)
   if (a.dayId !== null && reise.days.filter(day => day.id === a.dayId).length !== 1) throw new Error('Dieser Tag gehört nicht zur Reise.')
-  const flugpreisNur =
-    a.art === 'inhalt'
-    && original.kind === 'flight'
-    && a.inhalt.kind === 'flight'
-    && !!a.inhalt.nutzerpreis
-    && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag)
-    && nutzerpreisBearbeitbar(original)
-  if (a.art === 'inhalt' && !flugpreisNur && (!manuellBearbeitbar(original) || a.inhalt.kind !== original.kind)) {
+  if (a.art === 'inhalt' && (!manuellBearbeitbar(original) || a.inhalt.kind !== original.kind)) {
     throw new Error('Dieser Punkt wird in seiner vorgesehenen Detailansicht bearbeitet.')
   }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined &&
@@ -88,20 +78,7 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     )
   }
   // Never rewrite stage, price, booking, route or provider facts on placement.
-  // Flight rows stay route-locked: only day placement and prepared user price may change here.
-  const next: PlanpunktMitNutzerpreis & PlanpunktMitEndpunktzeitzonen & PlanpunktMitPreisnachweis = { ...original, ...(a.art === 'inhalt' ? (flugpreisNur ? {
-    ...(a.inhalt.nutzerpreis && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag)
-      ? { priceAmount: a.inhalt.nutzerpreis.priceAmount, priceCurrency: a.inhalt.nutzerpreis.priceCurrency }
-      : {}),
-    ...(preiszeitpunktAktiv(preiszeitpunktvertrag) && (angabeLesen(a.inhalt.priceOrigin) !== 'fehlend' || angabeLesen(a.inhalt.priceAsOf) !== 'fehlend') ? {
-      priceOrigin: angabeLesen(a.inhalt.priceOrigin) === 'fehlend'
-        ? ((original as PlanpunktMitPreisnachweis).priceOrigin ?? null)
-        : preisnachweisSchreibwert(a.inhalt.priceOrigin, 'origin'),
-      priceAsOf: angabeLesen(a.inhalt.priceAsOf) === 'fehlend'
-        ? ((original as PlanpunktMitPreisnachweis).priceAsOf ?? null)
-        : preisnachweisSchreibwert(a.inhalt.priceAsOf, 'zeit'),
-    } : {}),
-  } : {
+  const next: PlanpunktMitNutzerpreis & PlanpunktMitEndpunktzeitzonen & PlanpunktMitPreisnachweis = { ...original, ...(a.art === 'inhalt' ? {
     title: a.inhalt.title, note: a.inhalt.note, startsOn: a.inhalt.startsOn ?? null,
     startsAt: a.inhalt.startsAt, endsOn: a.inhalt.endsOn ?? null, endsAt: a.inhalt.endsAt ?? null,
     ...(a.inhalt.reisedaten ? reisedatenFuer(original.kind, a.inhalt.reisedaten, a.inhalt) : {}),
@@ -116,15 +93,7 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
         ? ((original as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone ?? null)
         : zeitzonenSchreibwert(a.inhalt.arrivalTimeZone),
     } : {}),
-    ...(preiszeitpunktAktiv(preiszeitpunktvertrag) && (preisnachweisErlaubtFuer(original.kind) || (nachweisFuerWeitereNutzerpreise(original.kind) && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag))) && (angabeLesen(a.inhalt.priceOrigin) !== 'fehlend' || angabeLesen(a.inhalt.priceAsOf) !== 'fehlend') ? {
-      priceOrigin: angabeLesen(a.inhalt.priceOrigin) === 'fehlend'
-        ? ((original as PlanpunktMitPreisnachweis).priceOrigin ?? null)
-        : preisnachweisSchreibwert(a.inhalt.priceOrigin, 'origin'),
-      priceAsOf: angabeLesen(a.inhalt.priceAsOf) === 'fehlend'
-        ? ((original as PlanpunktMitPreisnachweis).priceAsOf ?? null)
-        : preisnachweisSchreibwert(a.inhalt.priceAsOf, 'zeit'),
-    } : {}),
-  }) : {}), dayId: a.dayId }
+  } : {}), dayId: a.dayId }
   if (!weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) && nachweisFuerWeitereNutzerpreise(original.kind) && preisBetragGeaendert(original, next)) {
     throw new Error(WEITERE_NUTZERPREISE_GESPERRT)
   }
@@ -132,14 +101,20 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     const alt = punktPreisnachweis(original as PlanpunktMitPreisnachweis)
     if (alt.priceOrigin || alt.priceAsOf) throw new Error(PREISZEITPUNKT_GESPERRT)
   }
-  if (preiszeitpunktAktiv(preiszeitpunktvertrag) && a.art === 'inhalt') {
-    if (next.priceAmount == null || !next.priceCurrency) {
-      next.priceOrigin = null
-      next.priceAsOf = null
-    } else if (preisBetragGeaendert(original, next)) {
-      if (angabeLesen(a.inhalt.priceOrigin) === 'fehlend') next.priceOrigin = null
-      if (angabeLesen(a.inhalt.priceAsOf) === 'fehlend') next.priceAsOf = null
-    }
+  // Reuse #1364/#1365 canonical write columns: missing origin and missing asOf stay separate;
+  // a changed amount never keeps stale evidence; provider origin is never minted here.
+  if (preiszeitpunktAktiv(preiszeitpunktvertrag) && a.art === 'inhalt'
+    && (preisnachweisErlaubtFuer(original.kind)
+      || (nachweisFuerWeitereNutzerpreise(original.kind) && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag)))) {
+    const spalten = preisnachweisSchreibspalten(
+      a.inhalt.priceOrigin,
+      a.inhalt.priceAsOf,
+      preiszeitpunktvertrag,
+      original as PlanpunktMitPreisnachweis,
+      { priceAmount: next.priceAmount, priceCurrency: next.priceCurrency },
+    )
+    if (Object.hasOwn(spalten, 'price_origin')) next.priceOrigin = spalten.price_origin ?? null
+    if (Object.hasOwn(spalten, 'price_as_of')) next.priceAsOf = spalten.price_as_of ?? null
   }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined) {
     if (a.inhalt.userStayPrice === null) delete next.userStayPrice

@@ -7,6 +7,7 @@ import { reiseSchema } from '@/lib/trips/schema'
 import { istKommerziell } from '@/lib/reiseaenderung/geschuetzt'
 import { bedeutung, fingerprint, kanonisch, mutationskennung, type SpeicherErgebnis } from './bestaetigung'
 import { manuellerEntwurf, vorschauKennungen, type ManuellerEntwurf } from './entwurf'
+import { istManuelleReiseWaehrung } from './waehrung'
 import type { Trip, TripItem } from '@/types/trips'
 
 export const RUECKNAHME_FRIST_MS = 120_000
@@ -52,7 +53,20 @@ function gegenentwurf(vorher: Trip, nachher: Trip): ManuellerEntwurf | null {
   if (vorher.id !== nachher.id) return null
   const eingabe: ManuellerEntwurf = {}
   if (vorher.title !== nachher.title) eingabe.title = vorher.title
-  if (vorher.budgetAmount !== nachher.budgetAmount) {
+  if (vorher.travellers !== nachher.travellers) eingabe.travellers = vorher.travellers
+  if (vorher.origin !== nachher.origin) {
+    if (!vorher.origin) return null
+    eingabe.origin = vorher.origin
+  }
+  if (vorher.currency !== nachher.currency) {
+    if (!istManuelleReiseWaehrung(vorher.currency)) return null
+    eingabe.currency = vorher.currency
+    if (nachher.budgetAmount != null) {
+      if (vorher.budgetAmount === null) return null
+      eingabe.budgetAmount = vorher.budgetAmount
+    }
+  }
+  if (vorher.budgetAmount !== nachher.budgetAmount && eingabe.budgetAmount === undefined) {
     if (vorher.budgetAmount === null) return null
     eingabe.budgetAmount = vorher.budgetAmount
   }

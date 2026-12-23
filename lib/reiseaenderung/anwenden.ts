@@ -146,7 +146,6 @@ function stammdaten(reise: Reisegraph, op: Modelloperation) {
     reise.originPlaceId = null
   }
   if (op.reisende !== null) reise.travellers = op.reisende
-  if (op.waehrung !== null) reise.currency = op.waehrung
   if (op.budgetziel !== null) reise.budgetAmount = op.budgetziel
   if (op.tempo !== null) reise.pace = op.tempo
   if (op.interessen !== null) reise.interests = [...new Set(op.interessen)]

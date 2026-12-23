@@ -147,3 +147,24 @@ test('W2 #1299: unknown fields, unconfirmed forward edit and wrong trip never wr
   assert.equal((await rueckgaengigSpeichern({ ...req, vorher: { ...t.vorher, id: 'other-trip' } }, t.ports)).ok, false)
   assert.equal(t.writes(), 0)
 })
+
+test('B01 guest/account currency+budget confirm reverses without touching item prices', async () => {
+  for (const quelle of ['guest', 'account'] as const) {
+    const vorher = fixture()
+    const itemPreis = vorher.days[3]!.items[0]!.priceAmount
+    const itemWaehrung = vorher.days[3]!.items[0]!.priceCurrency
+    const t = await setup({ currency: 'EUR', budgetAmount: vorher.budgetAmount }, quelle)
+    assert.equal(t.nachher.currency, 'EUR')
+    assert.equal(t.nachher.budgetAmount, vorher.budgetAmount)
+    assert.equal(t.nachher.days[3]!.items[0]!.priceAmount, itemPreis)
+    assert.equal(t.nachher.days[3]!.items[0]!.priceCurrency, itemWaehrung)
+    const plan = rueckgabePlanen(t.vorher, t.nachher, quelle, SEED)
+    assert(plan.ok, `currency undo must be reversible (${quelle})`)
+    const r = await rueckgaengigSpeichern({ vorher: t.vorher, nachher: t.nachher, seed: SEED }, t.ports)
+    assert(r.ok)
+    assert.equal(r.reise.currency, 'CHF')
+    assert.equal(r.reise.budgetAmount, vorher.budgetAmount)
+    assert.equal(r.reise.days[3]!.items[0]!.priceCurrency, itemWaehrung)
+    assert.equal(bedeutung(r.reise), bedeutung(t.vorher))
+  }
+})

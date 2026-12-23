@@ -13,6 +13,7 @@ import { manuelleAenderungVorschau, manuelleAenderungUebernehmen } from '@/lib/r
 import { manuellVorschau, type ManuelleVorschau } from '@/lib/reiseaenderung/direct/speichern'
 import { gastManuellSpeichern } from '@/lib/reiseaenderung/direct/gast'
 import { manuellerEntwurf, vorschauKennungen, type ManuellerEntwurf } from '@/lib/reiseaenderung/direct/entwurf'
+import { manuelleWaehrungsOptionen, type ManuelleReiseWaehrung } from '@/lib/reiseaenderung/direct/waehrung'
 import { tageVerteilen, verteilungsZiele } from '@/lib/reiseaenderung/direct/verteilung'
 import { UNGEWISS } from '@/lib/reiseaenderung/direct/bestaetigung'
 import { TEMPO_BEZEICHNUNG, INTERESSE_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
@@ -84,8 +85,16 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
   if (form.title !== basis.title) eingabe.title = form.title
   if (form.travellers !== String(basis.travellers)) eingabe.travellers = form.travellers.trim() === '' ? NaN : Number(form.travellers)
   if (form.origin !== (basis.origin ?? '')) eingabe.origin = form.origin
-  if (form.currency !== basis.currency) eingabe.currency = form.currency.trim().toUpperCase()
-  if (form.budgetAmount !== (basis.budgetAmount?.toString() ?? '')) eingabe.budgetAmount = form.budgetAmount.trim() === '' ? NaN : Number(form.budgetAmount)
+  if (form.currency !== basis.currency) {
+    // Schema allowlist rejects unknown codes; cast only bridges the select string.
+    eingabe.currency = form.currency.trim().toUpperCase() as ManuelleReiseWaehrung
+    // Existing budget under a new currency must be confirmed explicitly (no silent FX).
+    if (basis.budgetAmount != null) {
+      eingabe.budgetAmount = form.budgetAmount.trim() === '' ? NaN : Number(form.budgetAmount)
+    }
+  } else if (form.budgetAmount !== (basis.budgetAmount?.toString() ?? '')) {
+    eingabe.budgetAmount = form.budgetAmount.trim() === '' ? NaN : Number(form.budgetAmount)
+  }
   if (form.pace !== basis.pace) eingabe.pace = form.pace
   if (JSON.stringify([...form.interests].sort()) !== JSON.stringify([...basis.interests].sort())) eingabe.interests = form.interests
   if (form.travelWish !== (basis.travelWish ?? '')) eingabe.travelWish = form.travelWish
@@ -215,8 +224,8 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
           <label className="grid min-w-0 grid-cols-1 gap-2">Abreiseort<input className={input} value={form.origin} maxLength={GRENZEN.ort} aria-invalid={invalid('origin')} aria-describedby={invalid('origin') ? errorId : undefined} onChange={e => update({ ...form, origin: e.target.value })} /><span className="text-xs leading-5">Freitext für den Abreiseort. Ein gesetzter Ort kann hier ersetzt, nicht geleert werden. Eine Katalogzuordnung entfällt bei manueller Änderung.</span></label>
         </div>
         <div className="grid min-w-0 items-start gap-5 sm:grid-cols-2">
-          <label className="grid min-w-0 grid-cols-1 gap-2">Währung<select className={input} value={form.currency} aria-invalid={invalid('currency')} aria-describedby={invalid('currency') ? errorId : 'currency-hinweis'} onChange={e => update({ ...form, currency: e.target.value })}>{[...new Set([form.currency, 'CHF', 'EUR', 'USD', 'GBP'].filter(Boolean))].map(code => <option key={code} value={code}>{code}</option>)}</select><span id="currency-hinweis" className="text-xs leading-5">Budgetwährung der Reise. Vorhandene Planpunktpreise werden nicht umgerechnet.</span></label>
-          <label className="grid min-w-0 grid-cols-1 gap-2">Budgetziel ({form.currency || basis.currency})<input className={input} type="number" min="0" max="1000000" step="0.01" value={form.budgetAmount} aria-invalid={invalid('budgetAmount')} aria-describedby={invalid('budgetAmount') ? errorId : undefined} onChange={e => update({ ...form, budgetAmount: e.target.value })} /><span className="text-xs leading-5">Dein Zielbetrag in der gewählten Währung; kein gebuchter Gesamtpreis. Ein gesetztes Budget kann hier ersetzt, nicht geleert werden.</span></label>
+          <label className="grid min-w-0 grid-cols-1 gap-2">Währung<select className={input} value={form.currency} aria-invalid={invalid('currency')} aria-describedby={invalid('currency') ? errorId : 'currency-hinweis'} onChange={e => update({ ...form, currency: e.target.value })}>{manuelleWaehrungsOptionen(basis.currency).map(code => <option key={code} value={code}>{code}</option>)}</select><span id="currency-hinweis" className="text-xs leading-5">Budgetwährung der Reise (CHF, EUR, USD oder GBP). Vorhandene Planpunktpreise und ihre Währungen werden nicht umgerechnet. Bei bestehendem Budgetziel muss der Betrag unter der neuen Währung ausdrücklich bestätigt werden.</span></label>
+          <label className="grid min-w-0 grid-cols-1 gap-2">Budgetziel ({form.currency || basis.currency})<input className={input} type="number" min="0" max="1000000" step="0.01" value={form.budgetAmount} aria-invalid={invalid('budgetAmount')} aria-describedby={invalid('budgetAmount') ? errorId : undefined} onChange={e => update({ ...form, budgetAmount: e.target.value })} /><span className="text-xs leading-5">Dein Zielbetrag in der gewählten Währung; kein gebuchter Gesamtpreis und keine Umrechnung. Ein gesetztes Budget kann hier ersetzt, nicht geleert werden.</span></label>
         </div>
         <label className="grid min-w-0 grid-cols-1 gap-2">Reisetempo<select className={input} value={form.pace} onChange={e => update({ ...form, pace: e.target.value as Trip['pace'] })}>{TRIP_PACES.map(p => <option key={p} value={p}>{TEMPO_BEZEICHNUNG[p].titel}</option>)}</select></label>
         <details open={invalid('travelWish') || invalid('interests') || undefined} className="min-w-0 rounded-xl border border-line-200 p-3"><summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:ring-2 focus-visible:ring-brand-600">Interessen und Reisewunsch</summary><div className="mt-3 grid min-w-0 gap-5">

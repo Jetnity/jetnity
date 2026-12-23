@@ -5,6 +5,7 @@ import { AENDERUNG_GRENZEN, type Modelloperation } from '@/lib/reiseaenderung/sc
 import { GRENZEN } from '@/lib/trips/schema'
 import { TRIP_INTERESTS, TRIP_PACES, type Trip } from '@/types/trips'
 import { tageVerteilen } from './verteilung'
+import { istManuelleReiseWaehrung, MANUELLE_REISE_WAEHRUNGEN } from './waehrung'
 
 const text = (max: number, mehrzeilig = false) => z.string().min(1, 'Bitte einen Wert eingeben.').max(max)
   .refine(s => s === s.trim() && !(mehrzeilig ? /[\u0000-\u0008\u000b-\u001f\u007f]/ : /[\u0000-\u001f\u007f]/).test(s), 'Bitte Text ohne Rand-Leerzeichen oder Steuerzeichen eingeben.')
@@ -19,7 +20,9 @@ const stoppRahmen = z.object({
   nachEtappeId: id.nullable(),
   tage: z.number().int().min(1).max(AENDERUNG_GRENZEN.neueEtappenTage),
 })
-const waehrung = z.string().regex(/^[A-Z]{3}$/, 'Bitte eine Währung mit drei Buchstaben angeben.')
+const waehrung = z.enum(MANUELLE_REISE_WAEHRUNGEN, {
+  errorMap: () => ({ message: 'Bitte eine der angebotenen Währungen wählen: CHF, EUR, USD oder GBP.' }),
+})
 
 export const manuellSchema = z.object({
   title: text(GRENZEN.titel).optional(),
@@ -54,12 +57,15 @@ function operation(art: Modelloperation['art'], felder: Partial<Modelloperation>
   return { art, etappeId: null, tagId: null, punktId: null, nachEtappeId: null, nachTagId: null,
     name: null, laendercode: null, titel: null, notiz: null, beginn: null, punktArt: null,
     tageDelta: null, tage: null, reisende: null, budgetziel: null, tempo: null, interessen: null,
-    reisewunsch: null, abreiseort: null, waehrung: null, startdatum: null, ...felder }
+    reisewunsch: null, abreiseort: null, startdatum: null, ...felder }
 }
 const gleich = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const fehler = (meldung: string, feld = 'form'): EntwurfErgebnis => ({ ok: false, meldung, feld })
 
-/** Closed manual subset, no model text transformations and no location authority. */
+/**
+ * Closed manual subset. Currency is applied only here — never via the KI
+ * Modelloperation / JSON schema. No FX; item prices keep their own currencies.
+ */
 export function manuellerEntwurf(vorher: Trip, roh: unknown, kennung: KennungFn, quelle: 'guest' | 'account' = 'guest', bestaetigterOrt?: Ort): EntwurfErgebnis {
   const parsed = manuellSchema.safeParse(roh)
   if (!parsed.success) return fehler(parsed.error.issues[0]?.message ?? 'Bitte Eingaben prüfen.', String(parsed.error.issues[0]?.path[0] ?? 'form'))
@@ -67,11 +73,24 @@ export function manuellerEntwurf(vorher: Trip, roh: unknown, kennung: KennungFn,
   const items = [...vorher.days.flatMap(d => d.items), ...vorher.ohneTag]
   if ([vorher.stages, vorher.days, items].some(a => new Set(a.map(x => x.id)).size !== a.length))
     return fehler('Einträge dieser Reise lassen sich nicht eindeutig zuordnen. Bitte lade die Reise neu.')
+
+  const waehrungZiel = v.currency !== undefined && v.currency !== vorher.currency ? v.currency : undefined
+  if (waehrungZiel !== undefined) {
+    if (!istManuelleReiseWaehrung(waehrungZiel)) {
+      return fehler('Bitte eine der angebotenen Währungen wählen: CHF, EUR, USD oder GBP.', 'currency')
+    }
+    if (vorher.budgetAmount != null && v.budgetAmount === undefined) {
+      return fehler(
+        'Bei einer Währungsänderung mit bestehendem Budgetziel bitte das Budgetziel unter der neuen Währung ausdrücklich bestätigen. Es wird nicht umgerechnet; Einzelpreise bleiben unverändert.',
+        'budgetAmount',
+      )
+    }
+  }
+
   const ops: Modelloperation[] = [], basic = operation('stammdaten')
   if (v.title !== undefined && v.title !== vorher.title) basic.titel = v.title
   if (v.travellers !== undefined && v.travellers !== vorher.travellers) basic.reisende = v.travellers
   if (v.origin !== undefined && v.origin !== vorher.origin) basic.abreiseort = v.origin
-  if (v.currency !== undefined && v.currency !== vorher.currency) basic.waehrung = v.currency
   if (v.budgetAmount !== undefined && v.budgetAmount !== vorher.budgetAmount) basic.budgetziel = v.budgetAmount
   if (v.pace !== undefined && v.pace !== vorher.pace) basic.tempo = v.pace
   if (v.interests !== undefined && !gleich([...v.interests].sort(), [...vorher.interests].sort())) basic.interessen = v.interests
@@ -129,14 +148,26 @@ export function manuellerEntwurf(vorher: Trip, roh: unknown, kennung: KennungFn,
     if (Math.abs(delta) > AENDERUNG_GRENZEN.tageDelta) return fehler('Die Gesamtdauer kann je Änderung um höchstens 30 Tage verlängert oder verkürzt werden.', 'duration')
     ops.push(operation('dauer_aendern', { tageDelta: delta }))
   }
-  if (!ops.length) return fehler('Es gibt noch keine Änderung.')
+  if (!ops.length && waehrungZiel === undefined) return fehler('Es gibt noch keine Änderung.')
   if (ops.length > AENDERUNG_GRENZEN.operationen) return fehler('Diese Änderung überschreitet die Grenze von 20 Operationen.')
-  const angewandt = operationenAnwenden(vorher, ops, kennung)
+  const angewandt = ops.length
+    ? operationenAnwenden(vorher, ops, kennung)
+    : { ok: true as const, reise: vorher }
   if (!angewandt.ok) return fehler(angewandt.fehler.meldung + (vorher.readinessItems?.some(t => t.tripItemId) ? ' Bitte prüfe auch verknüpfte Vorbereitungen; ihre Bezüge werden nicht automatisch entfernt.' : ''))
-  const afterItems = [...angewandt.reise.days.flatMap(d => d.items), ...angewandt.reise.ohneTag]
-  if ([angewandt.reise.stages, angewandt.reise.days, afterItems].some(a => new Set(a.map(x => x.id)).size !== a.length))
+  // Currency is a manual-only post-pass: never a KI Modelloperation field.
+  const nachher = waehrungZiel !== undefined
+    ? { ...angewandt.reise, currency: waehrungZiel }
+    : angewandt.reise
+  const afterItems = [...nachher.days.flatMap(d => d.items), ...nachher.ohneTag]
+  if ([nachher.stages, nachher.days, afterItems].some(a => new Set(a.map(x => x.id)).size !== a.length))
     return fehler('Einträge lassen sich nach der Änderung nicht eindeutig zuordnen. Bitte erstelle eine neue Vorschau.')
-  return { ok: true, eingabe: v, operationen: ops, nachher: quelle === 'account' ? { ...angewandt.reise, dayStageAssignmentMode: vorher.dayStageAssignmentMode } : angewandt.reise }
+  // Item prices and their currencies stay untouched; budget number is never FX-converted.
+  return {
+    ok: true,
+    eingabe: v,
+    operationen: ops,
+    nachher: quelle === 'account' ? { ...nachher, dayStageAssignmentMode: vorher.dayStageAssignmentMode } : nachher,
+  }
 }
 
 /** Preview and commit create the same IDs. Seed is a validated fresh UUID per proposal. */
