@@ -11,6 +11,7 @@ import type { TripItemKind } from '@/types/trips'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import { zeitzonenSchreibspalten, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 import { preiszeitpunktAktiv, preisnachweisSchreibspalten, preisnachweisSchreibenPruefen, PREISZEITPUNKT_GESPERRT, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
+import { nachweisFuerWeitereNutzerpreise, nutzerpreisBearbeitbar, weitereNutzerpreisSchreibenPruefen, weitereNutzerpreiseAktiv, WEITERE_NUTZERPREISE_GESPERRT, type WeitereNutzerpreiseVertrag } from '@/lib/trips/weitere-nutzerpreise'
 
 // Review contract for the future column. Generated types still describe the installed schema.
 type VorbereitetePreisDB = Database & { public: { Tables: { trip_items: {
@@ -33,7 +34,7 @@ const version = z.string().datetime({ offset: true })
 const bearbeiten = z.object({ tripId: kennung, itemId: kennung, expectedVersion: version, aenderung: planAenderungSchema }).strict()
 
 /** Uses the authenticated RLS client only. Row version is a SQL predicate, not a preflight promise. */
-export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag, preiszeitpunktvertrag?: Preiszeitpunktvertrag) {
+export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag, preiszeitpunktvertrag?: Preiszeitpunktvertrag, weitereNutzerpreiseVertrag?: WeitereNutzerpreiseVertrag) {
   if (!userId) throw new Error('Bitte melde dich an, um deine Reise zu speichern.')
   if (art === 'anlegen') {
     const v = neuePlanpunktNutzlastSchema.extend({ clientRef: kennung }).strict().parse(input)
@@ -46,13 +47,27 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     // Stable form request ID prevents duplicate creation after a lost response.
     autofahrtSchreibenPruefen(v.reisedaten?.mobilityMode, autofahrtvertrag)
     zeitzonenSchreibenPruefen(v.kind, v.departureTimeZone, v.arrivalTimeZone, zeitzonenvertrag)
-    preisnachweisSchreibenPruefen(v.kind, v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag, {
-      priceAmount: v.reisedaten?.priceAmount ?? null,
-      priceCurrency: v.reisedaten?.priceCurrency ?? null,
+    const angelegtPreis = v.nutzerpreis
+      ? weitereNutzerpreisSchreibenPruefen({
+        id: v.clientRef, dayId: v.dayId, stageId: day.data.stage_id, kind: v.kind, title: v.title, note: v.note,
+        position: 1, startsOn: v.startsOn ?? null, startsAt: v.startsAt, endsOn: v.endsOn ?? null, endsAt: v.endsAt ?? null,
+        priceAmount: null, priceCurrency: null, provider: null, externalRef: null, bookingUrl: null,
+        bookingStatus: 'unconfirmed', bookingSource: null, bookingConfirmedAt: null,
+        mobilityMode: null, originPlaceId: null, destinationPlaceId: null, originName: null, destinationName: null,
+        connectionRef: null, mobilityChanges: null, mobilityEvidence: null, rentalSupplier: null, vehicleClass: null,
+        transmission: null, rentalEvidence: null,
+      }, v.nutzerpreis, weitereNutzerpreiseVertrag)
+      : null
+    preisnachweisSchreibenPruefen(
+      nachweisFuerWeitereNutzerpreise(v.kind) && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) ? 'transfer' : v.kind,
+      v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag, {
+      priceAmount: angelegtPreis?.priceAmount ?? v.reisedaten?.priceAmount ?? null,
+      priceCurrency: angelegtPreis?.priceCurrency ?? v.reisedaten?.priceCurrency ?? null,
     })
     const values = { id: v.clientRef, trip_id: v.tripId, day_id: v.dayId, stage_id: day.data.stage_id,
       kind: v.kind, title: v.title, note: v.note, starts_on: v.startsOn ?? null,
       starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null, ...datenSpalten(v.kind, v.reisedaten, v),
+      ...(angelegtPreis ? { price_amount: angelegtPreis.priceAmount, price_currency: angelegtPreis.priceCurrency } : {}),
       ...zeitzonenSchreibspalten(v.departureTimeZone, v.arrivalTimeZone, zeitzonenvertrag),
       ...preisnachweisSchreibspalten(v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag) }
     const existing = await db.from('trip_items').select('*').eq('id', v.clientRef).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
@@ -87,10 +102,18 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
     autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
     zeitzonenSchreibenPruefen(original.kind, a.inhalt.departureTimeZone, a.inhalt.arrivalTimeZone, zeitzonenvertrag)
-    const zielPreis = a.inhalt.reisedaten
-      ? { priceAmount: a.inhalt.reisedaten.priceAmount, priceCurrency: a.inhalt.reisedaten.priceCurrency }
-      : { priceAmount: original.priceAmount, priceCurrency: original.priceCurrency }
-    preisnachweisSchreibenPruefen(original.kind, a.inhalt.priceOrigin, a.inhalt.priceAsOf, preiszeitpunktvertrag, zielPreis)
+    const zielPreis = a.inhalt.nutzerpreis
+      ? weitereNutzerpreisSchreibenPruefen(original, a.inhalt.nutzerpreis, weitereNutzerpreiseVertrag)
+      : a.inhalt.reisedaten
+        ? { priceAmount: a.inhalt.reisedaten.priceAmount, priceCurrency: a.inhalt.reisedaten.priceCurrency }
+        : { priceAmount: original.priceAmount, priceCurrency: original.priceCurrency }
+    preisnachweisSchreibenPruefen(
+      nachweisFuerWeitereNutzerpreise(original.kind) && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) ? 'transfer' : original.kind,
+      a.inhalt.priceOrigin, a.inhalt.priceAsOf, preiszeitpunktvertrag, zielPreis)
+    if (!weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) && nachweisFuerWeitereNutzerpreise(original.kind)
+      && (zielPreis.priceAmount !== original.priceAmount || zielPreis.priceCurrency !== original.priceCurrency)) {
+      throw new Error('Eigene Gesamtpreise für Flüge und Aktivitäten können noch nicht sicher gespeichert werden. Dein Entwurf bleibt erhalten.')
+    }
     if (!preiszeitpunktAktiv(preiszeitpunktvertrag) && a.inhalt.reisedaten) {
       const nachweis = original as PlanpunktMitPreisnachweis
       const neu = a.inhalt.reisedaten
@@ -108,6 +131,9 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     title: a.inhalt.title, note: a.inhalt.note, starts_on: a.inhalt.startsOn ?? null,
     starts_at: a.inhalt.startsAt, ends_on: a.inhalt.endsOn ?? null, ends_at: a.inhalt.endsAt ?? null,
     ...datenSpalten(a.inhalt.kind, a.inhalt.reisedaten, a.inhalt),
+    ...(a.inhalt.nutzerpreis && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag)
+      ? { price_amount: a.inhalt.nutzerpreis.priceAmount, price_currency: a.inhalt.nutzerpreis.priceCurrency }
+      : {}),
     ...zeitzonenSchreibspalten(
       a.inhalt.departureTimeZone,
       a.inhalt.arrivalTimeZone,
@@ -119,9 +145,11 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
       a.inhalt.priceAsOf,
       preiszeitpunktvertrag,
       original as PlanpunktMitPreisnachweis,
-      a.inhalt.reisedaten
-        ? { priceAmount: a.inhalt.reisedaten.priceAmount, priceCurrency: a.inhalt.reisedaten.priceCurrency }
-        : { priceAmount: original?.priceAmount ?? null, priceCurrency: original?.priceCurrency ?? null },
+      a.inhalt.nutzerpreis
+        ? { priceAmount: a.inhalt.nutzerpreis.priceAmount, priceCurrency: a.inhalt.nutzerpreis.priceCurrency }
+        : a.inhalt.reisedaten
+          ? { priceAmount: a.inhalt.reisedaten.priceAmount, priceCurrency: a.inhalt.reisedaten.priceCurrency }
+          : { priceAmount: original?.priceAmount ?? null, priceCurrency: original?.priceCurrency ?? null },
     ),
   } : {}) }
   const tabelle = (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items')
@@ -131,14 +159,60 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
   if (a.art === 'inhalt' && ['stay', 'transfer', 'rental_car'].includes(a.inhalt.kind)) query = query.eq('booking_status', 'unconfirmed')
   if (preis !== undefined) query = query.is('price_amount', null).is('price_currency', null)
     .is('booking_source', null).is('booking_confirmed_at', null)
+  if (a.art === 'inhalt' && a.inhalt.nutzerpreis) query = query.eq('booking_status', 'unconfirmed')
   const write = await query.select('*').maybeSingle()
   if (write.error || !write.data) throw new Error(KONFLIKT)
   const punkt = planpunktAus(write.data)
+  if (a.art === 'inhalt' && a.inhalt.nutzerpreis && (
+    punkt.priceAmount !== a.inhalt.nutzerpreis.priceAmount || punkt.priceCurrency !== a.inhalt.nutzerpreis.priceCurrency
+  )) throw new Error('Der gespeicherte Nutzerpreis konnte nicht bestätigt werden. Bitte lade die Reise neu.')
   if (preis !== undefined && (
     write.data.user_id !== userId || write.data.trip_id !== v.tripId || punkt.id !== v.itemId ||
     !Object.hasOwn(write.data, 'user_stay_price') || !punkt.rowVersion || !preisBearbeitbar(punkt) ||
     write.data.booking_status !== 'unconfirmed' || write.data.booking_source != null || write.data.booking_confirmed_at != null ||
     JSON.stringify(punkt.userStayPrice ?? null) !== JSON.stringify(preis)
   )) throw new Error('Der gespeicherte Unterkunftspreis konnte nicht bestätigt werden. Bitte lade die Reise neu.')
+  return punkt
+}
+
+/** Isolated account write for a manual flight total. Product actions omit the contract. */
+export async function accountFlugPreisSchreiben(
+  db: SupabaseClient<Database>,
+  userId: string | null,
+  input: unknown,
+  weitereNutzerpreiseVertrag?: WeitereNutzerpreiseVertrag,
+  preiszeitpunktvertrag?: Preiszeitpunktvertrag,
+) {
+  if (!userId) throw new Error('Bitte melde dich an, um deine Reise zu speichern.')
+  if (!weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag)) throw new Error(WEITERE_NUTZERPREISE_GESPERRT)
+  const v = z.object({
+    tripId: kennung,
+    itemId: kennung,
+    expectedVersion: version,
+    priceAmount: z.number().finite().min(0).nullable(),
+    priceCurrency: z.string().regex(/^[A-Z]{3}$/).nullable(),
+    priceOrigin: z.string().max(40).nullable().optional(),
+    priceAsOf: z.string().max(64).nullable().optional(),
+  }).strict().parse(input)
+  const lesen = await db.from('trip_items').select('*').eq('id', v.itemId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
+  if (lesen.error || !lesen.data) throw new Error(KONFLIKT)
+  const original = planpunktAus(lesen.data)
+  if (original.rowVersion !== v.expectedVersion || !nutzerpreisBearbeitbar(original) || original.kind !== 'flight') throw new Error(KONFLIKT)
+  const preis = weitereNutzerpreisSchreibenPruefen(original, { priceAmount: v.priceAmount, priceCurrency: v.priceCurrency }, weitereNutzerpreiseVertrag)
+  preisnachweisSchreibenPruefen('transfer', v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag, preis)
+  const values = {
+    price_amount: preis.priceAmount,
+    price_currency: preis.priceCurrency,
+    ...preisnachweisSchreibspalten(v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag, original as PlanpunktMitPreisnachweis, preis),
+  }
+  const write = await (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items').update(values)
+    .eq('id', v.itemId).eq('trip_id', v.tripId).eq('user_id', userId).eq('updated_at', v.expectedVersion)
+    .eq('kind', 'flight').is('provider', null).is('external_ref', null).is('booking_url', null)
+    .select('*').maybeSingle()
+  if (write.error || !write.data) throw new Error(KONFLIKT)
+  const punkt = planpunktAus(write.data)
+  if (punkt.priceAmount !== preis.priceAmount || punkt.priceCurrency !== preis.priceCurrency) {
+    throw new Error('Der gespeicherte Nutzerpreis konnte nicht bestätigt werden. Bitte lade die Reise neu.')
+  }
   return punkt
 }

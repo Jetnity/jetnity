@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Weitere manuelle Nutzerpreise, deaktiviertes Vorbereitungspaket
+
+Neuer Draft auf Branch `feat/workspace-weitere-manuelle-nutzerpreise-20261223`. Basis `main` `8ff95ca891469f666b595944a6407e22a2d6bad2`, Tree `9211af038eae33f432eea4a47c2d741713c08b21`, Main-CI #5218 12/12. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Manuelle Flüge und Aktivitäten können im isolierten Vertrag einen eigenen Gesamtpreis auf den bestehenden Feldern `priceAmount`/`priceCurrency` tragen. Unterkunft bleibt `#1348`. Verbindung und Mietwagen bleiben unverändert. Notizen erhalten keinen Preisvertrag. Der normale Produktpfad bleibt deaktiviert, weil der installierte Handelsfelder-Trigger Client-Preise für Flug und Aktivität nicht persistiert. Der SQL-Kandidat liegt unter `scripts/db/weitere-nutzerpreise-1/flight-activity-user-price.CANDIDATE.sql` und ist nicht installiert.
+
+Lokal: M01–M36 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
+
+Nächster Schritt: Exact-Head-CI, danach unabhängige TL-Abnahme. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
+
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Restauftrag B03/B04, B01, B02
 
 Gleicher Draft #1364. Verbindlicher Ausgangs-Head `bf462cceaed8f6220a930ce7f9cca4ebf661481c`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Reststand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
