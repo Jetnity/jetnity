@@ -1,5 +1,23 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V1, TL-Restkorrektur ATV1-F1 bis F3
+
+Gleicher Draft #1366. Verbindlicher Ausgangs-Head `8ba4d012d372fe085b2ed8f24df5a31af62a5c4f`. TL-Entscheid CHANGES REQUIRED. Kein Ready, kein Merge, keine Quellenrequalifikation, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+ATV1-F1: der Publikationsguard setzt keine künstlichen Owner+AAL2- oder Approved-Copy-Werte und verwendet das historische Quellenprüfdatum nicht als aktuelle Prüfzeit. ATV1-F2: fehlerhafte Laufzeit-Evidenz wird strukturiert als `unavailable` abgelehnt. ATV1-F3: die zusätzliche Nicht-Dev-Österreich-Sperre gilt für den gesamten Pfad, nicht nur für Schweizer Pässe. November-Pins bleiben unverändert.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V1, CH-Pass, RESEARCH_ONLY
+
+Neuer Draft auf Branch `cursor/official-truth-at-ch-product-v1-5a5c`. Basis `main` `8ff95ca891469f666b595944a6407e22a2d6bad2`. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-, DB-, Auth-, RLS- oder ENV-Änderung, keine Produktaktivierung. Official Truth bleibt RESEARCH_ONLY. PR #1365 Workspace bleibt getrennt. F6-C/Q1.1 wird nicht fortgesetzt.
+
+Scope: Schweizer Staatsangehörigkeit, Schweizer Reisepass, touristischer Kurzaufenthalt. Tatsächlicher Quellenabruf `2026-12-23T14:50:54.759Z`. Die drei Kernquellen weichen von den November-Pins ab; die Visamatrix trägt den Stand 2. Dezember 2026. Deshalb bleibt die Kundenauskunft geschlossen. `APPROVED_COPY` bleibt `null`. Bestehende Owner+AAL2-Freigabe unverändert.
+
+CI auf `8ba4d012d372fe085b2ed8f24df5a31af62a5c4f`: Run [`51362009499`](https://github.com/Jetnity/jetnity/actions/runs/51362009499), CI #5221, 14/14 SUCCESS. Diese CI gilt nur für `8ba4d012d`.
+
+Nächster Schritt damals: unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Restauftrag B03/B04, B01, B02
 
 Gleicher Draft #1364. Verbindlicher Ausgangs-Head `bf462cceaed8f6220a930ce7f9cca4ebf661481c`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Reststand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.

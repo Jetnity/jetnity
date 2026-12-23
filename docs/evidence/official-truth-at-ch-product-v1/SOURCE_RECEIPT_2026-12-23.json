@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "kind": "at_ch_product_v1_official_source_receipt",
+  "classification": "RESEARCH_ONLY",
+  "publicationAuthority": "none",
+  "legalApproval": "none",
+  "productReleaseGranted": false,
+  "checkedAtUtc": "2026-12-23T14:50:54.759Z",
+  "secondFetchConfirmedIdenticalHashes": true,
+  "userAgent": "curl default",
+  "scope": {
+    "citizenship": "CH",
+    "destination": "AT",
+    "document": "swiss_passport",
+    "purpose": "tourist_short_stay",
+    "stay": "up_to_three_months",
+    "route": "direct_entry"
+  },
+  "validityNotice": "Forschungsbefund vom 23.12.2026, gebunden an die genannten Originalbytes. Keine Kundenauskunft, keine Einreisegarantie und keine rechtliche Freigabe. Official Truth bleibt RESEARCH_ONLY bis zur gesonderten Owner+AAL2-Produktfreigabe.",
+  "previousMethodPinsRemainUnchanged": true,
+  "coreSources": [
+    {
+      "id": "bmi-general-entry",
+      "role": "primary_short_stay",
+      "url": "https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/start.html",
+      "httpStatus": 200,
+      "contentType": "text/html",
+      "bytes": 91655,
+      "sha256": "6d47d0c66def2a636b6fb6d3f07011476364a667068770b047426134386a4eb8",
+      "httpDate": "Wed, 23 Dec 2026 14:50:55 GMT",
+      "httpLastModified": "Wed, 23 Dec 2026 13:30:22 GMT",
+      "editorialMarker": "Letzte Aktualisierung: 15. September 2026",
+      "previousSha256": "ab2b735bf53e21a83c447fe9cfefabd7ffc54406f68793d01acac421fd6c301e",
+      "previousBytes": 91655,
+      "identityVersusNovemberPins": "changed"
+    },
+    {
+      "id": "bmi-visa-nationality-matrix",
+      "role": "primary_visa_matrix",
+      "url": "https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/visumpflichtige_laender/start.html",
+      "httpStatus": 200,
+      "contentType": "text/html",
+      "bytes": 499104,
+      "sha256": "987dcc9513a7cac0d59a6f1a6f8738fafd81e334cc152b2a2b5b782f17084fbb",
+      "httpDate": "Wed, 23 Dec 2026 14:50:55 GMT",
+      "httpLastModified": "Wed, 23 Dec 2026 13:30:22 GMT",
+      "editorialEdition": "2026-12-02",
+      "editorialMarker": "(Stand: 2. Dezember 2026)",
+      "previousSha256": "fcec70ebb5e7869591eaa8490025288534f5e44dddc0926102cd0bb27de8e778",
+      "previousBytes": 498415,
+      "previousEditorialEdition": "2026-11-06",
+      "identityVersusNovemberPins": "changed"
+    },
+    {
+      "id": "bmeia-bern-how-to-apply",
+      "role": "ch_counter_bern",
+      "url": "https://www.bmeia.gv.at/oeb-bern/reise-nach-oesterreich/einreise-und-aufenthalt/wie-stelle-ich-einen-antrag/",
+      "httpStatus": 200,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 172428,
+      "sha256": "3393b2e24e41e1090324982ec42db99bc137c03f7f6fabd918abb9a72fda77b3",
+      "httpDate": "Wed, 23 Dec 2026 14:50:57 GMT",
+      "previousSha256": "b8ae6ea71f8ca44556ec30be7921de9c18c26211da1a6175d9b5c0bda85aabc8",
+      "previousBytes": 172428,
+      "identityVersusNovemberPins": "changed"
+    }
+  ],
+  "supportingSources": [
+    {
+      "id": "bmi-einreise-visa-freiheit",
+      "url": "https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/einreise/start.html",
+      "httpStatus": 200,
+      "bytes": 107029,
+      "sha256": "664876a5361092129850941d3a65cdd1caae331be6d95050d08896d83596608b",
+      "note": "Supporting BMI entry page. Not a replacement for the three core originals."
+    },
+    {
+      "id": "bmi-ewr-swiss-residence",
+      "url": "https://www.bmi.gv.at/312/40/start.html",
+      "httpStatus": 200,
+      "bytes": 58647,
+      "sha256": "36ce558e0e4d9103bece0a2bdc4ada18926cb204d0acca3d608b543072ebf9ca",
+      "editorialMarker": "Letzte Aktualisierung: 7. August 2026"
+    },
+    {
+      "id": "bmi-ees",
+      "url": "https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/entry_exit_system/",
+      "httpStatus": 200,
+      "bytes": 96308,
+      "sha256": "82775f6bd8ffb8e9d6cc0397c1509434410ddb399393d285ef726208d3392b63"
+    },
+    {
+      "id": "bmi-etias",
+      "url": "https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/information_zu_etias/start.html",
+      "httpStatus": 200,
+      "bytes": 60192,
+      "sha256": "f5193390a059d4f35e7ae3466befa1bc249f43e6ac661a7212187a8bfd8110f1",
+      "editorialMarker": "Letzte Aktualisierung: 23. Februar 2026",
+      "note": "BMI states ETIAS is not in operation. The same page still names a seven-euro fee. Out of this Swiss-passport slice."
+    }
+  ],
+  "euEtiasOriginalBytes": {
+    "url": "https://travel-europe.europa.eu/etias_en",
+    "curlHttpStatus": 426,
+    "originalSha256": null,
+    "status": "NOT_RUN",
+    "note": "Direct original-byte fetch returned HTTP 426. A readable page view stated that ETIAS is not in operation and named EUR 20. That view is not an original-byte pin."
+  },
+  "researchQuotes": [
+    "EU-, EWR- und Schweizer Staatsangehörige sind freizügigkeitsberechtigt und benötigen für die Einreise nach Österreich kein Visum.",
+    "Schweiz / EU-Visumpflicht: EU-Freizügigkeit",
+    "Staatsangehörige von EU/EWR-Staaten und der Schweiz brauchen zur Einreise nach Österreich kein Visum.",
+    "Bei der Grenzkontrolle müssen sie grundsätzlich einen gültigen Reisepass oder Personalausweis vorlegen. Ein Führerschein ist kein Reisedokument.",
+    "Ein Aufenthalt in Österreich von bis zu drei Monaten ist ohne weitere Voraussetzungen möglich. Die für Drittstaatsangehörige geltenden Anforderungen – etwa der Nachweis des Reisezwecks, ausreichender finanzieller Mittel oder die Einhaltung der 90/180-Tage-Regel – kommen nicht zur Anwendung."
+  ],
+  "outOfScope": [
+    "identity_card",
+    "other_passports",
+    "transit",
+    "stay_over_three_months",
+    "anmeldebescheinigung",
+    "etias_fee",
+    "health",
+    "customs",
+    "minors"
+  ]
+}
