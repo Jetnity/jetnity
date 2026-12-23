@@ -6,7 +6,8 @@ import type { ActivityOptionSichtbar } from '@/lib/activities/client-sicht'
 
 /** Zwei echte Karten mit derselben Angebotsadresse und eine dritte, alle unter einem Merkstand. */
 const GLEICH = 'https://www.viator.com/tours/Bangkok/Tempel/d343-1001'
-const KARTEN = [
+export type KartenId = 'a' | 'b' | 'c'
+const KARTEN: { id: KartenId; title: string; url: string }[] = [
   { id: 'a', title: 'Tempel und Kanäle', url: GLEICH },
   { id: 'b', title: 'Tempel und Kanäle am Nachmittag mit einem sehr langen Angebotstitel', url: GLEICH },
   { id: 'c', title: 'Nachtmarkt', url: 'https://www.viator.com/tours/Bangkok/Nachtmarkt/d343-1002' },

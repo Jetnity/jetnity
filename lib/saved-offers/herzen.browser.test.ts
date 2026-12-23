@@ -5,6 +5,7 @@ import { after, before, describe, test } from 'node:test'
 
 import type { Browser, Page } from 'playwright'
 
+import type { KartenId } from '@/lib/saved-offers/herzen-harness'
 import {
   KONTO, kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SCHREIBRUFE, SPEICHER, STOERUNG, TOR, werkbankServer, type Motor,
 } from '@/lib/trips/organisieren/browser-werkbank'
@@ -231,7 +232,7 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
     const { context, page, fehler, konto, setzen, schreibrufe } = await oeffnen(name, '/karten', { konto: [] })
     try {
       const zustand = () => page.locator('[data-merkherz]').evaluateAll((els) => els.map((el) => `${el.getAttribute('aria-pressed')}${el.hasAttribute('aria-busy') ? ' beschäftigt' : ''}`))
-      const herz = (karte: string) => page.locator(`[data-karte="${karte}"] [data-merkherz]`)
+      const herz = (karte: KartenId) => page.locator(`[data-karte="${karte}"] [data-merkherz]`)
       const alle = (wert: string) => page.waitForFunction((w) => ['a', 'b'].every((k) => {
         const el = document.querySelector(`[data-karte="${k}"] [data-merkherz]`)
         return el?.getAttribute('aria-pressed') === w && !el.hasAttribute('aria-busy')
