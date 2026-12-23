@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Main-Sync nach #1371
+
+Gleicher Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373). Nach Merge von #1371 ist `origin/main` `0de557bbf120684ff42fad704267219bdb4743d8`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. TW9-Evidence und Official-Truth-V4-Stände bleiben erhalten. Keine TW9-Produktcode-, Pin- oder Aktivierungsänderung in diesem Sync. #1371-Code und -SQL kommen unverändert über `main`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY; SQL `CANDIDATE / UNAPPLIED`.
+
+Vorheriger TW9-Tip `4e722b0831dff725c11b5fa1ec735b7a49e7b19c` / CI #5258 12/12 gilt nur für den Pre-Sync-Head. Der Merge-Head braucht eine eigene Pflicht-CI.
+
+Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach unabhängige Exact-Head-TL-Abnahme. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
+
 ## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Evidence-Draft
 
 Neuer Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373) auf Branch `feat/workspace-tw9-gesamtpruefung-20261223`. Content-Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`; Identity-Commit `69fd52e5ec90861cc8dd578b3633bed156e76e2d` trägt PR-Nummer nach. Pflicht-CI gilt für den Branch-Tip. Basis `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1`, Tree `b7990cc5cc7431b8e9013c295496c2888f745928`, Main-CI #5252 Run `51433117590` 12/12 SUCCESS. Offene Drafts #1371 Official Truth AT V4 und #1353 Unsplash bleiben getrennt. Parallelflächen «Organisieren»-Suchboxen und «Meine Reisen» (`/reisen`) unverändert. Kein Ready, kein Merge, kein Deploy, keine Speicherinstallation, keine Aktivierung.
@@ -11,6 +19,24 @@ Lokal: Unit-Batches 893 PASS, Browser Chromium Workspace 55 PASS, WebKit-Aufenth
 Geschützte Pins bytegleich zu `origin/main`: `types/trips.ts`, `lib/route/domain.ts`, `.github/workflows/ci.yml`, `package.json`, `scripts/official-truth-v3-test-selection.mjs`, `components/trips/MobilitaetBereich.tsx`.
 
 Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. Danach separat das abschliessende Workspace-Intelligence-Audit. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V4, TL-Restkorrektur ATV4-F1 und ATV4-F2
+
+Gleicher Draft #1371. TL-Entscheid CHANGES REQUIRED auf Exact-Head `aceee46a7ea49fc204a2282cf5ca2048cc5f4cbc`. Kein Ready, kein Merge, keine Aktivierung. SQL bleibt `CANDIDATE / UNAPPLIED`, Official Truth bleibt RESEARCH_ONLY.
+
+ATV4-F1: Das Quellenalter ist überall auf unter 3600 Sekunden ab Abrufauftrag begrenzt, statt 70 Minuten ab Sammlung. ATV4-F2: Der volle Scope ist in SQL gebunden. Die Web-Runtime kann Reisezweck und Dauer nicht prüfen. Das ist eine zwingende Aktivierungsvoraussetzung, der Pfad bleibt geschlossen.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V4, Owner-Auswahl Rev. 3 und Quellen-Nachfolger V10
+
+Draft #1371 auf Branch `cursor/official-truth-at-ch-v4-526b`. Basis `main` `4e453465a2de4fe8b6f0cdf5a18e776a8ed663b2`, danach regulärer Merge von `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1` (#1369, #1370), Konflikte nur in `DECISIONS.md` und dieser Datei. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-Abfrage, keine DB-, Auth-, RLS- oder ENV-Änderung. Official Truth bleibt RESEARCH_ONLY.
+
+Vorbereitet: geschlossene Owner-Auswahl für Rev. 3 ohne eingetragenen Production-Head, SQL-Paket `scripts/db/official-truth-at-source-v4/` als `CANDIDATE / UNAPPLIED`, V7-Analyse (Abwesenheit erwartungsgemäss), Offline-Tests und ein nativer PostgreSQL-17-Test für die bestehende CI.
+
+Lokal fehlt PostgreSQL. Native SQL-Beweise laufen nur in der CI.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
 
 ## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
 
