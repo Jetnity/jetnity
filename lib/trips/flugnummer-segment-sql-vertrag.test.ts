@@ -133,6 +133,30 @@ describe('N21 native SQL-Kanonisierung', () => {
       v: 1, type: 'flight_route_itinerary',
       legs: [{ segments: [{ origin: { airportCode: 'ZRH' }, destination: { airportCode: 'DOH' }, flightNumber: 'EK-88' }] }],
     })}$json$::jsonb)::text`)
-    assert.equal(ungueltig.trim(), '{}')
+    assert.match(ungueltig, /"airportCode": "ZRH"/)
+    assert.doesNotMatch(ungueltig, /flightNumber/)
+    assert.notEqual(ungueltig.trim(), '{}')
+  })
+
+  test('B02 SQL prüft Typ, Steuerzeichen und Parität ohne die Route zu beschädigen', () => {
+    db.ok(readFileSync(CANDIDATE, 'utf8'))
+    const version = db.ok('show server_version').trim()
+    assert.match(version, /^17\./)
+    const basis = {
+      origin: { airportCode: 'ZRH' }, destination: { airportCode: 'DOH' },
+      departureDate: '2027-01-10', departureTime: '09:00', arrivalDate: '2027-01-10', arrivalTime: '18:00',
+    }
+    const lesen = (flightNumber: unknown) => db.ok(`select public.flug_route_itinerary_metadata('flight', $json$${JSON.stringify({
+      v: 1, type: 'flight_route_itinerary', legs: [{ segments: [{ ...basis, flightNumber }] }],
+    })}$json$::jsonb)::text`)
+    assert.match(lesen('ek 88'), /"flightNumber": "EK 88"/)
+    assert.doesNotMatch(lesen(null), /flightNumber/)
+    assert.doesNotMatch(lesen(''), /flightNumber/)
+    for (const wert of [88, true, ['EK 88'], { n: 'EK 88' }, 'EK\n88', 'EK\t88', 'EK-88']) {
+      const text = lesen(wert)
+      assert.match(text, /"airportCode": "ZRH"/)
+      assert.doesNotMatch(text, /flightNumber/)
+      assert.notEqual(text.trim(), '{}')
+    }
   })
 })

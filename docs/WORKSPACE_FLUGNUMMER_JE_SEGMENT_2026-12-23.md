@@ -119,6 +119,18 @@ CI [#5205](https://github.com/Jetnity/jetnity/actions/runs/51251303395) war rot.
 
 `Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar` gehört nicht zu diesem Diff. Die Route-Hinweis-Seite, der Aufklappknopf und der Test sind unverändert. Die Fixture meldet «Kein Flug eingetragen». Lokal lief die Route-Hinweis-Suite 3/3 grün, einschliesslich dieses Falls. Der CI-Messwert zeigte den Knopf vertikal im Fenster; `voll` blieb trotzdem falsch. Das entspricht dem bekannten Fokus-/Scroll-Messfenster dieser Prüfung, nicht einer neuen Flugnummernanzeige.
 
+## TL-Nachbesserung B01–B03 auf `efc206979`
+
+Ausgangs-Head `efc206979c3ae1e93c35d528e66a7d450f3dfa23`, Tree `100fb97ffc8dce7c1942f956ded5f244c9a2e39b`. CI #5207 war unabhängig bestätigt.
+
+B01: Die Segmentidentität ist das Flughafenpaar plus Abflug- und Ankunftsdatum/-zeit. Die Position allein reicht nicht. Fehlt eine eindeutige Zuordnung einer vorhandenen Nummer, bleibt der Schreibweg fail-closed. Es gibt keine neue Segment-ID. Bestandsschutz prüft die Nummer am tatsächlichen Segment.
+
+B02: SQL prüft den JSON-Typ vor der Textumwandlung und weist Steuerzeichen vor der Whitespace-Normalisierung ab. Zahl, Boolean, Array und Objekt sind keine Flugnummer. Eine ungültige optionale Angabe beschädigt die übrige Route nicht. Native Prüfung auf PostgreSQL 17.12. TypeScript-Parität in `B02 TypeScript-Validierungsparität`.
+
+B03: Ohne Vertrag schreibt das Konto keine neue Nummer, entfernt keine vorhandene Nummer und löst bei unklarer Routenänderung keinen erfolgreichen Bestand aus. Tests prüfen Schreibnutzlast, Schreibanzahl und Readback, inklusive Retry und Revisionskonflikt. Endpunktzeitzonen und geschützte Buchungsfelder bleiben erhalten.
+
+Red: `flugnummer-b01-b03-red.log`, 9 FAIL. Green: B01–B03, N01–N24 und Formularvalidierung 61/61 PASS. Browser Chromium 11/11 PASS. FAIL nach der Korrektur: keine. BLOCKED: keine. NOT_RUN: gehostete Preview-Sichtprüfung. SKIP: keine.
+
 ## Grenzen
 
 Keine Speicherinstallation. Keine Production-, DB-, Auth-, RLS-, ENV- oder Provideränderung. #1348, #1360 und #1361 bleiben deaktiviert. #1353 bleibt getrennt. Official Truth bleibt RESEARCH_ONLY. Production HOLD. Unsplash Production AUS.

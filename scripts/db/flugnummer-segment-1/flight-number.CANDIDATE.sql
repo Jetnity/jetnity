@@ -36,6 +36,7 @@ declare
   _huelle jsonb;
   _seite text;
   _nummer text;
+  _roh_nummer jsonb;
   _segment jsonb;
 begin
   if coalesce(_kind, '') <> 'flight' then
@@ -106,13 +107,23 @@ begin
         return '{}'::jsonb;
       end if;
 
-      _nummer := nullif(upper(btrim(regexp_replace(coalesce(_seg ->> 'flightNumber', ''), '\s+', ' ', 'g'))), '');
-      if _nummer is not null then
-        if char_length(_nummer) > 16
-           or _nummer ~ '[[:cntrl:]]'
-           or _nummer !~ '^[A-Z0-9]+( [A-Z0-9]+)*$'
-           or _nummer !~ '[0-9]' then
-          return '{}'::jsonb;
+      -- Optional field: check JSON type before text conversion, reject
+      -- control characters before whitespace normalisation, and keep the
+      -- rest of the route when the optional claim is invalid.
+      _nummer := null;
+      _roh_nummer := _seg -> 'flightNumber';
+      if _roh_nummer is not null and jsonb_typeof(_roh_nummer) <> 'null' then
+        if jsonb_typeof(_roh_nummer) = 'string' then
+          if (_roh_nummer #>> '{}') !~ '[[:cntrl:]]' then
+            _nummer := nullif(upper(btrim(regexp_replace(_roh_nummer #>> '{}', '\s+', ' ', 'g'))), '');
+            if _nummer is not null and (
+              char_length(_nummer) > 16
+              or _nummer !~ '^[A-Z0-9]+( [A-Z0-9]+)*$'
+              or _nummer !~ '[0-9]'
+            ) then
+              _nummer := null;
+            end if;
+          end if;
         end if;
       end if;
 

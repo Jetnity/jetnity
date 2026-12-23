@@ -52,6 +52,24 @@ function allePunkte(reise: Trip): TripItem[] {
   return [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]
 }
 
+function segmentSchluessel(segment: RouteSegment): string | null {
+  const origin = segment.origin.airportCode
+  const destination = segment.destination.airportCode
+  if (!origin || !destination) return null
+  return [
+    origin,
+    destination,
+    segment.departureDate ?? '',
+    segment.departureTime ?? '',
+    segment.arrivalDate ?? '',
+    segment.arrivalTime ?? '',
+  ].join('\u001f')
+}
+
+function alleSegmente(itinerary: FlugRouteItinerary | null | undefined): RouteSegment[] {
+  return itinerary?.legs.flatMap((leg) => [...leg.segments]) ?? []
+}
+
 export function flugnummernBestand(reise: Trip | null): readonly (readonly [string, string])[] {
   if (!reise) return []
   return allePunkte(reise)
@@ -59,6 +77,21 @@ export function flugnummernBestand(reise: Trip | null): readonly (readonly [stri
     .map((punkt) => [punkt.id, itineraryFlugnummern(punkt.routeItinerary).map((nummer) => nummer ?? '').join('|')] as const)
     .filter(([, wert]) => wert.replace(/\|/g, '') !== '')
     .sort(([a], [b]) => a.localeCompare(b))
+}
+
+function itineraryBestandsschutz(
+  vorher: FlugRouteItinerary | null | undefined,
+  nachher: FlugRouteItinerary | null | undefined,
+): void {
+  const alt = alleSegmente(vorher)
+  const neu = alleSegmente(nachher)
+  const zuordnung = eindeutigeZuordnung(alt, neu, true)
+  for (const [index, segment] of neu.entries()) {
+    const original = zuordnung[index]! >= 0 ? alt[zuordnung[index]!] : undefined
+    if (segmentFlugnummer(segment) !== (original ? segmentFlugnummer(original) : null)) {
+      throw new Error(FLUGNUMMER_GESPERRT)
+    }
+  }
 }
 
 function flugnummerSchreibenPruefen(
@@ -73,17 +106,53 @@ function flugnummerSchreibenPruefen(
   }
 }
 
-function gleicheLage(vorher: RouteSegment | undefined, nachher: RouteSegment): boolean {
-  return Boolean(
-    vorher
-    && vorher.origin.airportCode === nachher.origin.airportCode
-    && vorher.destination.airportCode === nachher.destination.airportCode,
-  )
+function eindeutigeZuordnung(
+  vorher: readonly RouteSegment[],
+  nachher: readonly RouteSegment[],
+  erhalten: boolean,
+): readonly number[] {
+  const vorherSchluessel = vorher.map(segmentSchluessel)
+  const nachherSchluessel = nachher.map(segmentSchluessel)
+  const zuordnung = nachherSchluessel.map(() => -1)
+  const benutzt = new Set<number>()
+  for (const [neuIndex, schluessel] of nachherSchluessel.entries()) {
+    if (!schluessel) continue
+    const treffer = vorherSchluessel.flatMap((wert, index) => wert === schluessel ? [index] : [])
+    const nummeriert = treffer.some((index) => segmentFlugnummer(vorher[index]))
+    if (erhalten && treffer.length > 1 && nummeriert) throw new Error(FLUGNUMMER_GESPERRT)
+    if (treffer.length === 1) {
+      if (benutzt.has(treffer[0]!)) throw new Error(FLUGNUMMER_GESPERRT)
+      benutzt.add(treffer[0]!)
+      zuordnung[neuIndex] = treffer[0]!
+    }
+  }
+  if (vorher.length === nachher.length) {
+    for (const [index, segment] of nachher.entries()) {
+      if (zuordnung[index]! >= 0 || benutzt.has(index)) continue
+      const original = vorher[index]
+      if (!original) continue
+      if (
+        original.origin.airportCode === segment.origin.airportCode
+        && original.destination.airportCode === segment.destination.airportCode
+      ) {
+        benutzt.add(index)
+        zuordnung[index] = index
+      }
+    }
+  }
+  if (erhalten) {
+    for (const [altIndex, segment] of vorher.entries()) {
+      if (segmentFlugnummer(segment) && !benutzt.has(altIndex)) throw new Error(FLUGNUMMER_GESPERRT)
+    }
+  }
+  return zuordnung
 }
 
 /**
  * Attach optional numbers to a rebuilt itinerary.
  * Missing keeps the previous number of the same original segment identity.
+ * Identity is the airport pair plus departure and arrival date/time.
+ * Position alone is not identity. Unclear assignment fails closed.
  * Null and empty clear only with the prepared contract.
  */
 export function flugnummernAnwenden(
@@ -93,15 +162,22 @@ export function flugnummernAnwenden(
   vertrag?: Flugnummernvertrag,
 ): FlugRouteItinerary {
   flugnummerSchreibenPruefen(eingabe, vertrag)
-  const vorher = bisher?.legs[0]?.segments ?? []
-  const legs = neu.legs.map((leg, legIndex) => ({
-    segments: leg.segments.map((segment, index) => {
+  const vorher = alleSegmente(bisher)
+  const nachher = alleSegmente(neu)
+  const erhalten = !flugnummernAktiv(vertrag)
+    || eingabe.some((segment) => flugnummerAngabeLesen(segment.flightNumber) === 'fehlend')
+  const zuordnung = eindeutigeZuordnung(vorher, nachher, erhalten)
+  let lauf = 0
+  const legs = neu.legs.map((leg) => ({
+    segments: leg.segments.map((segment) => {
+      const index = lauf
+      lauf += 1
       const angegeben = eingabe[index]
       const art = flugnummerAngabeLesen(angegeben?.flightNumber)
       let nummer: string | null = null
       if (!flugnummernAktiv(vertrag) || art === 'fehlend') {
-        const original = legIndex === 0 ? vorher[index] : undefined
-        nummer = gleicheLage(original, segment) ? segmentFlugnummer(original) : null
+        const original = zuordnung[index]! >= 0 ? vorher[zuordnung[index]!] : undefined
+        nummer = original ? segmentFlugnummer(original) : null
       } else if (art === 'wert') {
         nummer = flugnummerLesen(angegeben?.flightNumber)
       }
@@ -117,13 +193,18 @@ export function flugnummernBestandsschutzPruefen(
   vertrag?: Flugnummernvertrag,
 ): void {
   if (flugnummernAktiv(vertrag)) return
-  const alt = new Map(flugnummernBestand(vorher))
-  const neu = new Map(flugnummernBestand(nachher))
-  for (const [id, wert] of neu) {
-    if (alt.get(id) !== wert) throw new Error(FLUGNUMMER_GESPERRT)
+  const alt = new Map((vorher ? allePunkte(vorher) : [])
+    .filter((punkt) => punkt.kind === 'flight')
+    .map((punkt) => [punkt.id, punkt.routeItinerary] as const))
+  const neu = allePunkte(nachher).filter((punkt) => punkt.kind === 'flight')
+  for (const punkt of neu) {
+    itineraryBestandsschutz(alt.get(punkt.id), punkt.routeItinerary)
+    alt.delete(punkt.id)
   }
-  for (const [id] of alt) {
-    if (!neu.has(id)) throw new Error(FLUGNUMMER_GESPERRT)
+  for (const itinerary of alt.values()) {
+    if (alleSegmente(itinerary).some((segment) => segmentFlugnummer(segment))) {
+      throw new Error(FLUGNUMMER_GESPERRT)
+    }
   }
 }
 
