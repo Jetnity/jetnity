@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { readAtVisaInput } from '../official-truth-at-method-v1/at-visa-http'
+import { presentAtVisaReadbacks } from '../official-truth-at-method-v1/at-visitor-display'
 import {
   AT_CH_PRODUCT_V1_CHECKED_AT,
   AT_CH_PRODUCT_V1_CURRENT_SOURCES,
@@ -34,6 +36,11 @@ test('complete current research evidence stays RESEARCH_ONLY and unpublished', (
   assert.equal(AT_CH_PRODUCT_V1_SCOPE.documentType, 'swiss_passport')
   assert.equal(AT_CH_PRODUCT_V1_MAX_AGE_MS, 86_400_000)
   assert.equal(atChProductV1CustomerPublicationAllowed(), false)
+  const publication = readFileSync(new URL('./contract.ts', import.meta.url), 'utf8')
+  assert.match(publication, /export function atChProductV1CustomerPublicationAllowed\(\): boolean \{\n  return false\n\}/)
+  assert.doesNotMatch(publication, /ownerAal2Released:\s*true/)
+  assert.doesNotMatch(publication, /approvedCopyPresent:\s*true/)
+  assert.doesNotMatch(publication, /new Date\(AT_CH_PRODUCT_V1_CHECKED_AT\)/)
 })
 
 test('missing, expired, contradictory, mismatched or unreleased evidence stays closed', () => {
@@ -78,6 +85,51 @@ test('other passports, identity cards, transit and longer stays do not inherit t
     assert.equal(decision.reason, 'scope_mismatch')
     assert.equal(decision.publicationAllowed, false)
     assert.equal(decision.researchFindings, null)
+  }
+})
+
+test('malformed runtime evidence stays structured unavailable without throwing', () => {
+  const valid = boundAtChProductV1Evidence()
+  const malformed: unknown[] = [
+    undefined,
+    'accepted',
+    [],
+    { ...valid, sources: null },
+    { ...valid, sources: [null, valid.sources[1], valid.sources[2]] },
+    { ...valid, sources: { 0: valid.sources[0] } },
+    { ...valid, sources: [{ id: 1, url: valid.sources[0]?.url, bytes: valid.sources[0]?.bytes, sha256: valid.sources[0]?.sha256 }, valid.sources[1], valid.sources[2]] },
+    { ...valid, researchQuotes: null },
+    { ...valid, researchQuotes: { 0: valid.researchQuotes[0] } },
+    { ...valid, researchQuotes: [1, 2, 3, 4, 5] },
+    { ...valid, checkedAt: null },
+    { ...valid, checkedAt: 20261223 },
+    { ...valid, ownerAal2Released: 'true' },
+    { ...valid, approvedCopyPresent: 1 },
+  ]
+  for (const evidence of malformed) {
+    const decision = evaluateAtChProductV1(evidence, NOW)
+    assert.equal(decision.status, 'unavailable')
+    assert.equal(decision.publicationAllowed, false)
+    assert.equal(decision.customerAnswer.status, 'unavailable')
+  }
+  assert.equal(evaluateAtChProductV1(valid, '2026-12-23T15:00:00.000Z').reason, 'expired_evidence')
+  assert.equal(evaluateAtChProductV1(valid, new Date('invalid')).reason, 'expired_evidence')
+  assert.equal(evaluateAtChProductV1(valid, null).reason, 'expired_evidence')
+})
+
+test('the additional non-Dev Austria lock stays closed for Swiss, other and mixed citizenships', () => {
+  const route = readFileSync(new URL('../../../app/api/readiness/at-visa/route.ts', import.meta.url), 'utf8')
+  assert.match(route, /Additional RESEARCH_ONLY lock for the entire non-Dev Austria visitor path/)
+  assert.match(route, /It is not limited to Swiss passports and does not open any earlier guard/)
+  assert.match(route, /if\(!dev&&!atChProductV1CustomerPublicationAllowed\(\)\)return reply\(200,empty\)/)
+  assert.doesNotMatch(route, /citizenshipCountryCodes\.includes\('CH'\)/)
+  assert.equal(atChProductV1CustomerPublicationAllowed(), false)
+  for (const citizenshipCountryCodes of [['CH'], ['DE'], ['IN'], ['CH', 'DE'], ['CH', 'IN']]) {
+    const input = readAtVisaInput({ destinationCountryCode: 'AT', citizenshipCountryCodes })
+    assert.ok(input)
+    const empty = presentAtVisaReadbacks(input, [], NOW)
+    assert.equal(empty.cells.length, citizenshipCountryCodes.length)
+    assert.ok(empty.cells.every(cell => cell.results.every(result => result.status === 'unavailable')))
   }
 })
 

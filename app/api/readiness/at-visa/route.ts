@@ -45,8 +45,8 @@ export async function POST(request:Request):Promise<Response>{
   const dev=selectedAustriaDev()
   // A transport flag is never a legal-copy or V3 fact-publication decision.
   if(!dev&&!selectedAtVisitorProductionPresentation())return reply(200,empty)
-  // RESEARCH_ONLY CH→AT product slice V1 cannot publish while source pins
-  // differ from the last reviewed method originals or Owner+AAL2 release is absent.
+  // Additional RESEARCH_ONLY lock for the entire non-Dev Austria visitor path.
+  // It is not limited to Swiss passports and does not open any earlier guard.
   if(!dev&&!atChProductV1CustomerPublicationAllowed())return reply(200,empty)
   const client=await createRouteHandlerClient<AtVisitorDatabase>()
   const attempts=await Promise.allSettled(input.citizenshipCountryCodes.map(async country=>{

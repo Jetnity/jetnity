@@ -36,7 +36,11 @@ Keine dieser Aussagen ist eine Kundenauskunft oder eine rechtliche Freigabe.
 
 Die November-Pins der bestehenden Methode stimmen nicht mehr mit den aktuellen Originalen. Deshalb bleibt jede positive Produktantwort geschlossen. Zusätzlich bleiben `APPROVED_COPY = null`, fehlende Owner+AAL2-Produktfreigabe und `RESEARCH_ONLY` wirksam.
 
-`evaluateAtChProductV1()` veröffentlicht nie. Fehlende, abgelaufene, widersprüchliche, umfangsfremde oder nicht freigegebene Evidenz bleibt `unavailable`.
+`evaluateAtChProductV1()` veröffentlicht nie. Fehlende, abgelaufene, widersprüchliche, umfangsfremde, typfehlerhafte oder nicht freigegebene Evidenz bleibt `unavailable`.
+
+`atChProductV1CustomerPublicationAllowed()` bleibt in diesem Paket `false`. Der Guard setzt keine künstliche Owner+AAL2- oder Approved-Copy-Freigabe und verwendet das historische Quellenprüfdatum nicht als aktuelle Prüfzeit.
+
+Die zusätzliche Sperre in `/api/readiness/at-visa` gilt für den gesamten Nicht-Dev-Österreich-Pfad. Sie ist nicht auf Schweizer Reisepässe begrenzt und öffnet keine bestehende Sperre.
 
 ## Nicht ausgeführt
 

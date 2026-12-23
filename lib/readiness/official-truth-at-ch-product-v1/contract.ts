@@ -148,7 +148,15 @@ function closed(
   })
 }
 
-function scopeMatches(evidence: AtChProductV1Evidence): boolean {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0
+}
+
+function scopeMatches(evidence: Record<string, unknown>): boolean {
   return evidence.citizenshipCountryCode === AT_CH_PRODUCT_V1_SCOPE.citizenshipCountryCode
     && evidence.destinationCountryCode === AT_CH_PRODUCT_V1_SCOPE.destinationCountryCode
     && evidence.documentType === AT_CH_PRODUCT_V1_SCOPE.documentType
@@ -157,11 +165,11 @@ function scopeMatches(evidence: AtChProductV1Evidence): boolean {
     && evidence.route === AT_CH_PRODUCT_V1_SCOPE.route
 }
 
-function sourcesMatch(sources: readonly AtChProductV1SourceObservation[]): boolean {
-  if (sources.length !== AT_CH_PRODUCT_V1_CURRENT_SOURCES.length) return false
+function sourcesMatch(sources: unknown): boolean {
+  if (!Array.isArray(sources) || sources.length !== AT_CH_PRODUCT_V1_CURRENT_SOURCES.length) return false
   return AT_CH_PRODUCT_V1_CURRENT_SOURCES.every((expected, index) => {
     const observed = sources[index]
-    return observed !== undefined
+    return isRecord(observed)
       && observed.id === expected.id
       && observed.url === expected.url
       && observed.bytes === expected.bytes
@@ -169,37 +177,64 @@ function sourcesMatch(sources: readonly AtChProductV1SourceObservation[]): boole
   })
 }
 
-function quotesMatch(quotes: readonly string[]): boolean {
-  if (quotes.length !== AT_CH_PRODUCT_V1_RESEARCH_FINDINGS.length) return false
+function quotesMatch(quotes: unknown): boolean {
+  if (!Array.isArray(quotes) || quotes.length !== AT_CH_PRODUCT_V1_RESEARCH_FINDINGS.length) return false
   return AT_CH_PRODUCT_V1_RESEARCH_FINDINGS.every((finding, index) => quotes[index] === finding.quote)
+}
+
+function currentTimeMs(now: unknown): number | null {
+  if (!(now instanceof Date)) return null
+  const current = now.getTime()
+  return Number.isFinite(current) ? current : null
 }
 
 /** Fail-closed admission. Complete research evidence still cannot publish. */
 export function evaluateAtChProductV1(
-  evidence: AtChProductV1Evidence | null,
-  now: Date,
+  evidence: unknown,
+  now: unknown,
 ): AtChProductV1Decision {
-  if (!evidence) return closed('missing_evidence', false)
-  if (!scopeMatches(evidence)) return closed('scope_mismatch', false)
-  if (!utcInstant.test(evidence.checkedAt) || evidence.checkedAt !== AT_CH_PRODUCT_V1_CHECKED_AT) {
+  try {
+    if (!isRecord(evidence)) return closed('missing_evidence', false)
+    if (!isNonEmptyString(evidence.citizenshipCountryCode)
+      || !isNonEmptyString(evidence.destinationCountryCode)
+      || !isNonEmptyString(evidence.documentType)
+      || !isNonEmptyString(evidence.purpose)
+      || !isNonEmptyString(evidence.stay)
+      || !isNonEmptyString(evidence.route)) {
+      return closed('missing_evidence', false)
+    }
+    if (!scopeMatches(evidence)) return closed('scope_mismatch', false)
+    if (typeof evidence.checkedAt !== 'string' || !utcInstant.test(evidence.checkedAt)
+      || evidence.checkedAt !== AT_CH_PRODUCT_V1_CHECKED_AT) {
+      return closed('missing_evidence', false)
+    }
+    if (evidence.validityNotice !== AT_CH_PRODUCT_V1_VALIDITY_NOTICE) {
+      return closed('missing_evidence', false)
+    }
+    if (!Array.isArray(evidence.sources) || evidence.sources.some(entry => !isRecord(entry))) {
+      return closed('missing_evidence', false)
+    }
+    if (!sourcesMatch(evidence.sources)) return closed('source_identity_mismatch', false)
+    if (!Array.isArray(evidence.researchQuotes)
+      || evidence.researchQuotes.some(quote => typeof quote !== 'string')) {
+      return closed('missing_evidence', false)
+    }
+    if (!quotesMatch(evidence.researchQuotes)) return closed('contradictory_evidence', false)
+    const checked = Date.parse(evidence.checkedAt)
+    const current = currentTimeMs(now)
+    if (!Number.isFinite(checked) || current === null || current < checked
+      || current - checked >= AT_CH_PRODUCT_V1_MAX_AGE_MS) {
+      return closed('expired_evidence', false)
+    }
+    if (evidence.ownerAal2Released !== true || evidence.approvedCopyPresent !== true
+      || AT_CH_PRODUCT_V1_PRODUCT_RELEASE_GRANTED !== true) {
+      return closed(evidence.ownerAal2Released === true && evidence.approvedCopyPresent === true
+        ? 'research_only' : 'unreleased', true)
+    }
+    return closed('research_only', true)
+  } catch {
     return closed('missing_evidence', false)
   }
-  if (evidence.validityNotice !== AT_CH_PRODUCT_V1_VALIDITY_NOTICE) {
-    return closed('missing_evidence', false)
-  }
-  if (!sourcesMatch(evidence.sources)) return closed('source_identity_mismatch', false)
-  if (!quotesMatch(evidence.researchQuotes)) return closed('contradictory_evidence', false)
-  const checked = Date.parse(evidence.checkedAt)
-  const current = now.getTime()
-  if (!Number.isFinite(checked) || !Number.isFinite(current) || current < checked
-    || current - checked >= AT_CH_PRODUCT_V1_MAX_AGE_MS) {
-    return closed('expired_evidence', false)
-  }
-  if (!evidence.ownerAal2Released || !evidence.approvedCopyPresent
-    || AT_CH_PRODUCT_V1_PRODUCT_RELEASE_GRANTED !== true) {
-    return closed(evidence.ownerAal2Released && evidence.approvedCopyPresent ? 'research_only' : 'unreleased', true)
-  }
-  return closed('research_only', true)
 }
 
 export function boundAtChProductV1Evidence(
@@ -224,11 +259,9 @@ export function boundAtChProductV1Evidence(
   }
 }
 
-/** Production customer publication stays closed in this preparation. */
+/** Production customer publication stays closed in this preparation.
+ * The extra non-Dev Austria route lock is global: it is not limited to
+ * Swiss passports and does not invent Owner+AAL2 or approved-copy release. */
 export function atChProductV1CustomerPublicationAllowed(): boolean {
-  return AT_CH_PRODUCT_V1_PRODUCT_RELEASE_GRANTED === true
-    && evaluateAtChProductV1(boundAtChProductV1Evidence({
-      ownerAal2Released: true,
-      approvedCopyPresent: true,
-    }), new Date(AT_CH_PRODUCT_V1_CHECKED_AT)).publicationAllowed
+  return false
 }

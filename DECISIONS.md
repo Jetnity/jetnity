@@ -7152,6 +7152,6 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Alternativen:** Die alten Methodenpins still auf die neuen Hashes setzen, die öffentliche Österreich-Antwort öffnen oder eine neue Freigabeplattform bauen. Verworfen.
 
-**Begründung und Konsequenzen:** Quellenwechsel macht die bisherige Methodenbindung unbrauchbar, bis eine gesonderte Requalifikation und die bestehende Owner+AAL2-Produktfreigabe vorliegen. `APPROVED_COPY` bleibt `null`. Der Production-Besucherpfad bleibt zusätzlich durch `atChProductV1CustomerPublicationAllowed()` geschlossen. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
+**Begründung und Konsequenzen:** Quellenwechsel macht die bisherige Methodenbindung unbrauchbar, bis eine gesonderte Requalifikation und die bestehende Owner+AAL2-Produktfreigabe vorliegen. `APPROVED_COPY` bleibt `null`. Der Production-Besucherpfad bleibt zusätzlich durch `atChProductV1CustomerPublicationAllowed()` geschlossen. Dieser Guard bleibt in der Vorbereitung `false`, ohne künstliche Freigabewerte. Die zusätzliche Routensperre gilt für den gesamten Nicht-Dev-Österreich-Pfad. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
 
 
