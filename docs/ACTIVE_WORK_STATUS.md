@@ -2,7 +2,7 @@
 
 ## 23.12.2026 — Organisieren (UI/UX-Slice 1), TL-Korrektur B01–B04
 
-Gleicher Draft #1372, Branch `cursor/organisieren-suchleisten-6c50`. TL-Entscheid CHANGES REQUIRED auf Exact-Head `6cfc12c88a86b108fb64d0ec0621e61311872d2a`. Regulärer Merge von `main` `0de557bbf120684ff42fad704267219bdb4743d8` (#1371), Konflikte nur in `DECISIONS.md` und diesem Dokument. ADR-0276 gehört seit #1371 Official Truth Österreich V4; der Organisieren-Entscheid heisst jetzt ADR-0277. Kein Rebase, kein Force-Push, kein Ready, kein Merge, keine Aktivierung, CHF 0.
+Gleicher Draft #1372, Branch `cursor/organisieren-suchleisten-6c50`. TL-Entscheid CHANGES REQUIRED auf Exact-Head `6cfc12c88a86b108fb64d0ec0621e61311872d2a`. Regulärer Merge von `main` `0de557bbf120684ff42fad704267219bdb4743d8` (#1371), Konflikte nur in `DECISIONS.md` und diesem Dokument. Danach `main` `4bf25ac8dfac7a3072effe26b8fcf4235bca5718` (#1373, nur Dokumentation), Konflikte nur in `ROADMAP.md` und diesem Dokument; die lokalen Codeprüfungen gelten unverändert weiter. ADR-0276 gehört seit #1371 Official Truth Österreich V4; der Organisieren-Entscheid heisst jetzt ADR-0277. Kein Rebase, kein Force-Push, kein Ready, kein Merge, keine Aktivierung, CHF 0.
 
 B01: Das Herz einer Aktivität löscht nur einen Eintrag, den es in derselben Ansicht nachweislich selbst angelegt hat. Jeder andere Eintrag mit gleicher Adresse bleibt, auch undatierte, solche in anderer Kategorie und mehrere gleichartige. Folge: Nach einem Neuladen zeigt das Herz «gemerkt», entfernt wird unter `/account/merkliste`. B02: Karten mit derselben Adresse teilen Stand und Sperre; überholte Lesungen werden wiederholt; ohne Bestätigung gibt es keinen Erfolg. Mietwagen- und Verbindungsherz sind geprüft und unverändert. B03: Minus auf einem offenen Zähler setzt eine ausdrückliche 0. Die erste Angabe zu Erwachsenen in der Hotelsuche setzte bisher still 0 Kinder und 1 Zimmer; das ist entfernt. B04: `lib/trips/organisieren/bedienung.browser.test.ts` und `lib/saved-offers/herzen.browser.test.ts` prüfen die verlangte Matrix. Dabei gefunden und behoben: Zählertasten brachen bei 200 % Schrift um, Reiterwörter brachen in der Mitte, das Herz überdeckte auf Viator-Karten ohne Bild den Hinweistext. [ADR-0277](../DECISIONS.md), `DESIGN_SYSTEM.md` 6.15.
 
@@ -25,6 +25,28 @@ Grenze: Einzelne Angebote in eingebetteten Anbieteransichten (Travelpayouts, Sta
 Lokal geprüft: TypeScript, Lint (0 Fehler), `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode` PASS. Browsertests für Suchleiste, Popover, Herz, Hell/Dunkel, 320 bis 1280 px und 200 % Schrift PASS. Browser-Audit `scripts/organisieren-eigene-reise-browser-audit.mjs` 30 Ansichten, 0 Fehler. Production-Build PASS. Kernsuite `test:core` vor dem Main-Merge: 11517 Tests, 11450 PASS, 26 FAIL. Davon 24 native PostgreSQL-Beweise, weil die PostgreSQL-Programme lokal fehlen; massgebend ist die Pflicht-CI. Die zwei übrigen (Bündelung der Aktivitätstests zog Servercode des neuen Herzens mit) sind korrigiert und PASS. `scripts/next-16-4-1-security-patch-p1/audit.test.mjs` ist ausserhalb der CI-Suite und schon auf unverändertem `main` rot. NOT_RUN: echtes iPhone, angemeldetes Konto gegen die echte Merkliste, echte Anbieterantworten.
 
 Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige TL-Abnahme und PO-Sichtabnahme.
+
+## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Main-Sync nach #1371
+
+Gleicher Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373). Nach Merge von #1371 ist `origin/main` `0de557bbf120684ff42fad704267219bdb4743d8`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. TW9-Evidence und Official-Truth-V4-Stände bleiben erhalten. Keine TW9-Produktcode-, Pin- oder Aktivierungsänderung in diesem Sync. #1371-Code und -SQL kommen unverändert über `main`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY; SQL `CANDIDATE / UNAPPLIED`.
+
+Vorheriger TW9-Tip `4e722b0831dff725c11b5fa1ec735b7a49e7b19c` / CI #5258 12/12 gilt nur für den Pre-Sync-Head. Merge-Commit `ade763ec17458ebfff054baaf7dd7b8cb8e378ec` (Parents `4e722b083` · `0de557bbf`). Continuity-Nachtrag zur Evidence-Datei folgt im Tip. Der Sync-Tip braucht eine eigene Pflicht-CI.
+
+Lokal nach Sync: geschützte Pins bytegleich zu `origin/main`; Official-Truth V4-Paket- und Rev.-3-Owner-Tests 17/17 PASS; BG1 Offline 7/7 PASS; `create-entry` 57/57 PASS. Native SQL weiterhin lokal NOT_RUN.
+
+Nächster Schritt: Pflicht-CI auf dem Sync-Tip, danach unabhängige Exact-Head-TL-Abnahme. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
+
+## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Evidence-Draft
+
+Neuer Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373) auf Branch `feat/workspace-tw9-gesamtpruefung-20261223`. Content-Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`; Identity-Commit `69fd52e5ec90861cc8dd578b3633bed156e76e2d` trägt PR-Nummer nach. Pflicht-CI gilt für den Branch-Tip. Basis `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1`, Tree `b7990cc5cc7431b8e9013c295496c2888f745928`, Main-CI #5252 Run `51433117590` 12/12 SUCCESS. Offene Drafts #1371 Official Truth AT V4 und #1353 Unsplash bleiben getrennt. Parallelflächen «Organisieren»-Suchboxen und «Meine Reisen» (`/reisen`) unverändert. Kein Ready, kein Merge, kein Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Art: Evidence- und Continuity-Slice. Kein Produktcodediff. Kein neu reproduzierter zulässiger Runtime-Defekt. Die zwölf Funktionsgruppen sind IMPLEMENTED auf dem Produktpfad. Die sechs Speicherverträge plus `#1348` bleiben PREPARED_DISABLED. TW8 bleibt BLOCKED. TW9-Gesamtfreigabe und finales Intelligence-Audit bleiben offen.
+
+Lokal: Unit-Batches 893 PASS, Browser Chromium Workspace 55 PASS, WebKit-Aufenthalt 25 PASS, Audit Chromium+WebKit 13 PASS, Prepared-disabled Harness 69 PASS, Viewport/Niveau 13 PASS, BG1 Offline 7/7 PASS. Native SQL-Vertragsnachweise lokal NOT_RUN (kein PostgreSQL 16/17). Native Safari, physisches Gerät, gehostete Preview-Sicht und Konto-DB-Readback: NOT_RUN. Zwei bestehende Core-SKIPs unverändert.
+
+Geschützte Pins bytegleich zu `origin/main`: `types/trips.ts`, `lib/route/domain.ts`, `.github/workflows/ci.yml`, `package.json`, `scripts/official-truth-v3-test-selection.mjs`, `components/trips/MobilitaetBereich.tsx`.
+
+Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. Danach separat das abschliessende Workspace-Intelligence-Audit. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
 
 ## 23.12.2026 — Official Truth Österreich V4, TL-Restkorrektur ATV4-F1 und ATV4-F2
 
