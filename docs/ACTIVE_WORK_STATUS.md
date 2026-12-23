@@ -4,9 +4,11 @@
 
 Gleicher Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373). Nach Merge von #1371 ist `origin/main` `0de557bbf120684ff42fad704267219bdb4743d8`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. TW9-Evidence und Official-Truth-V4-Stände bleiben erhalten. Keine TW9-Produktcode-, Pin- oder Aktivierungsänderung in diesem Sync. #1371-Code und -SQL kommen unverändert über `main`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY; SQL `CANDIDATE / UNAPPLIED`.
 
-Vorheriger TW9-Tip `4e722b0831dff725c11b5fa1ec735b7a49e7b19c` / CI #5258 12/12 gilt nur für den Pre-Sync-Head. Der Merge-Head braucht eine eigene Pflicht-CI.
+Vorheriger TW9-Tip `4e722b0831dff725c11b5fa1ec735b7a49e7b19c` / CI #5258 12/12 gilt nur für den Pre-Sync-Head. Merge-Commit `ade763ec17458ebfff054baaf7dd7b8cb8e378ec` (Parents `4e722b083` · `0de557bbf`). Continuity-Nachtrag zur Evidence-Datei folgt im Tip. Der Sync-Tip braucht eine eigene Pflicht-CI.
 
-Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach unabhängige Exact-Head-TL-Abnahme. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
+Lokal nach Sync: geschützte Pins bytegleich zu `origin/main`; Official-Truth V4-Paket- und Rev.-3-Owner-Tests 17/17 PASS; BG1 Offline 7/7 PASS; `create-entry` 57/57 PASS. Native SQL weiterhin lokal NOT_RUN.
+
+Nächster Schritt: Pflicht-CI auf dem Sync-Tip, danach unabhängige Exact-Head-TL-Abnahme. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
 
 ## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Evidence-Draft
 

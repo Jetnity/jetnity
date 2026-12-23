@@ -23,6 +23,20 @@ Art: Evidence-Vervollständigung, Bestandsaufnahme und gezielte Qualitätsprüfu
 
 Branch: `feat/workspace-tw9-gesamtpruefung-20261223`. Draft-PR [#1373](https://github.com/Jetnity/jetnity/pull/1373). Content-Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`; Identity-Commit `69fd52e5ec90861cc8dd578b3633bed156e76e2d` trägt die PR-Nummer nach. Exact-Head für CI/Abnahme ist der Branch-Tip. Kein Produktcodediff, weil kein eindeutig reproduzierter, zulässiger Runtime-Defekt gefunden wurde.
 
+## 1b. Main-Sync nach #1371 (23.12.2026)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `origin/main` nach #1371 | `0de557bbf120684ff42fad704267219bdb4743d8` |
+| Sync | Regulärer `git merge origin/main` (kein Rebase, kein Force-Push) |
+| Konflikt | nur `docs/ACTIVE_WORK_STATUS.md`; TW9- und V4-Stände erhalten |
+| Pre-Sync TW9-Tip / CI | `4e722b0831dff725c11b5fa1ec735b7a49e7b19c` / [#5258](https://github.com/Jetnity/jetnity/actions/runs/51438048391) 12/12 |
+| Merge-Commit | `ade763ec17458ebfff054baaf7dd7b8cb8e378ec` (Parents `4e722b083` · `0de557bbf`) |
+| Official Truth | RESEARCH_ONLY; SQL `CANDIDATE / UNAPPLIED` unverändert über `main` |
+| TW9-Produktcode / Pins | unverändert durch diesen Sync |
+
+Der Merge-Head (bzw. ein unmittelbar folgender Continuity-Commit auf demselben Sync) braucht eine eigene Pflicht-CI. CI #5258 gilt nur für den Pre-Sync-Head.
+
 ## 2. Gesamtstatus
 
 | Aussage | Status |
