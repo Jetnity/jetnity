@@ -1,5 +1,33 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
+
+Gleicher Draft #1370. Nach Merge von #1367 ist `origin/main` `827ce0e95e6ecda238d24d9a5babb6c4680a7709`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Konflikte: `DECISIONS.md` und `docs/ACTIVE_WORK_STATUS.md`. ADR-0274 von Official Truth Österreich V2 bleibt unverändert. Der Abschnittsunterlagen-Entscheid heisst nach dem Sync ADR-0275. Beide Statusstände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+CI auf `1a0680606f9ea4a2fc0d134415b4a5750e14ddd7`: Run [`51409133041`](https://github.com/Jetnity/jetnity/actions/runs/51409133041), CI #5242, FAILURE nur weil `Hosted V3 — native PostgreSQL 17 (main)` nach 286 `ok` / 0 `not ok` ins 30-Minuten-Runner-Timeout lief. Repository verification und Vercel waren SUCCESS. Diese CI gilt nur für `1a0680606`. Der Merge-Head braucht eine eigene Pflicht-CI.
+
+Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
+## 23.12.2026 — Abschnittsunterlagen, TL-Korrektur B01–B05
+
+Gleicher Draft #1370. Verbindlicher Ausgangs-Head `6e852f7a5cd893171d612a24e066427ff0f60b12`. TL-Entscheid CHANGES REQUIRED. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+B01: Entfernen prüft Eigentümer, Reise, Originalplanpunkt und Dokument wie Öffnen. Abgelehnte Operationen ändern weder Bestand noch Revision. B02: What-if und Reiseänderung vergleichen den vollständigen kanonischen Dokumentenbestand. B03: Metadatenschema und Auswahlprüfung an der Speichergrenze; Retry nur bei gleichem Auftrag; zurückgegebene Referenzen sind Kopien. B04: Dateigrösse vor dem Einlesen, bestätigte Erfolgsmeldungen, Parallelitätsschutz. B05: Dateisignatur bleibt vorbereitete Typprüfung, keine Schadsoftwareprüfung.
+
+Lokal nach der Korrektur: D01–D40 PASS, B01–B05 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Produktive Storage-/RLS-Nachweise, gehostete Preview-Sichtprüfung und native Safari: NOT_RUN.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
+## 23.12.2026 — Abschnittsunterlagen, deaktiviertes Vorbereitungspaket
+
+Neuer Draft auf Branch `feat/workspace-abschnittsunterlagen-20261223`. Basis `main` `d8440b6868089dd09facb7899cdc7ff50251f63d`, Tree `760852ae176ca493113d804bd9c2facf8566d059`, Main-CI #5230 12/12. #1353 Unsplash bleibt getrennt. Offene Drafts #1367, #1368 und #1369 bleiben unberührt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Unterlagen binden isoliert an Reise-ID und Originalplanpunkt-ID. Es gibt keine Dateiablage in Reise-JSON, `localStorage` oder `trip_items.metadata`. Der normale Produktpfad bleibt deaktiviert. Eine neue Tabelle, Bucket, RLS- oder Storage-Policy ist nicht angelegt; der Architekturvorschlag wartet auf den unabhängigen TL-Entscheid. Gastübernahme bleibt fail-closed.
+
+Lokal: D01–D40 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Typecheck PASS. `check:exports` und `check:dead` PASS. Produktive Storage-/RLS-Nachweise, gehostete Preview-Sichtprüfung und native Safari: NOT_RUN.
+
+Nächster Schritt damals: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V2, TL-Restkorrektur ATV2-F1
 
 Gleicher Draft #1367. TL-Entscheid CHANGES REQUIRED auf Exact-Head `a1bdb17681cc86aba26214d0ef528d9132670be8`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
