@@ -52,6 +52,8 @@ function entwurfLesen(werte: {
   reisedaten: ManuelleReisedaten
   betrag: string
   waehrung: string
+  nutzerpreis: { priceAmount: number | null; priceCurrency: string | null }
+  priceAsOf: string
 }) {
   return JSON.stringify(werte)
 }
@@ -104,12 +106,15 @@ export default function PlanpunktEditor({
   const [note, setNote] = React.useState(item?.note ?? '')
   const [reisedaten, setReisedaten] = React.useState(() => reisedatenLesen(item))
   const [nutzerpreis, setNutzerpreis] = React.useState(() => ({
-    priceAmount: item?.kind === 'activity' ? item.priceAmount : null,
-    priceCurrency: item?.kind === 'activity' ? item.priceCurrency : null,
+    priceAmount: item && (item.kind === 'activity' || item.kind === 'flight') ? item.priceAmount : null,
+    priceCurrency: item && (item.kind === 'activity' || item.kind === 'flight') ? item.priceCurrency : null,
   }))
   const weiterePreisAktiv = weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) && (
-    original ? nutzerpreisBearbeitbar(original) && original.kind === 'activity' : kind === 'activity'
+    original
+      ? nutzerpreisBearbeitbar(original)
+      : kind === 'activity' || kind === 'flight'
   )
+  const flugpreisNur = Boolean(original && original.kind === 'flight' && weiterePreisAktiv)
   // Only NEW forms visibly suggest the selected date. Existing null stays null.
   const [startsOn, setStartsOn] = React.useState(item ? item.startsOn ?? '' : reise.days.find(day => day.id === tagId)?.dayDate ?? '')
   const [startsAt, setStartsAt] = React.useState(item?.startsAt ?? '')
@@ -153,7 +158,9 @@ export default function PlanpunktEditor({
     phaseRef.current = naechste
     setPhaseState(naechste)
   }
-  const entwurfJetzt = () => entwurfLesen({ title, note, startsOn, startsAt, endsOn, endsAt, dayId, reisedaten, betrag, waehrung })
+  const entwurfJetzt = () => entwurfLesen({
+    title, note, startsOn, startsAt, endsOn, endsAt, dayId, reisedaten, betrag, waehrung, nutzerpreis, priceAsOf,
+  })
   const entwurfGleich = () => entwurfBeiSubmit.current !== null && entwurfBeiSubmit.current === entwurfJetzt()
   const besitzt = (operationId: number) =>
     lebendig.current && operationAktuellRef.current(operationId) && generationRef.current === generation && operationRef.current === operationId
@@ -207,8 +214,22 @@ export default function PlanpunktEditor({
   }, [eigene, entwurfGleichState, phase, reise, erwartet, original])
 
   const inhaltErlaubt = original ? manuellBearbeitbar(original) : kind !== 'flight'
+  const inhaltSpeicherbar = inhaltErlaubt || flugpreisNur
   const zeiten = kind === 'stay' ? ['Check-in', 'Check-out'] : kind === 'rental_car' ? ['Abholung', 'Rückgabe'] : kind === 'transfer' ? ['Abfahrt', 'Ankunft'] : ['Anfang', 'Ende']
-  const values = {
+  const values = flugpreisNur && original ? {
+    kind: 'flight' as const,
+    title: original.title,
+    note: original.note,
+    startsOn: original.startsOn,
+    startsAt: original.startsAt,
+    endsOn: original.endsOn,
+    endsAt: original.endsAt,
+    nutzerpreis,
+    ...(preiszeitpunktAktivJetzt ? {
+      priceAsOf: priceAsOf || null,
+      ...(vorhandenerPreisstand.priceOrigin ? { priceOrigin: vorhandenerPreisstand.priceOrigin } : {}),
+    } : {}),
+  } : {
     kind,
     ...(preisAktiv && preis.ok && (original.userStayPrice || preis.preis) ? { userStayPrice: preis.preis } : {}),
     title,
@@ -228,7 +249,7 @@ export default function PlanpunktEditor({
   let preview: ReturnType<typeof aenderungsAuswirkung> = null
   if (original && (!preisAktiv || preis.ok)) {
     try {
-      const change: PlanAenderung = inhaltErlaubt
+      const change: PlanAenderung = inhaltSpeicherbar
         ? { art: 'inhalt', inhalt: manuellerInhaltSchema.parse(values), dayId: dayId || null }
         : { art: 'platzierung', dayId: dayId || null }
       preview = aenderungsAuswirkung(planSnapshot(reise), planSnapshot(punktAendern(reise, original, change, preisvertrag, autofahrtvertrag, zeitzonenvertrag, preiszeitpunktvertrag, weitereNutzerpreiseVertrag)))
@@ -242,7 +263,7 @@ export default function PlanpunktEditor({
       formular.current?.querySelector<HTMLInputElement>(`[data-preisfeld="${preis.feld}"]`)?.focus()
       return
     }
-    const parsed = (inhaltErlaubt ? manuellerInhaltSchema : planpunktFormularSchema).safeParse(values)
+    const parsed = (inhaltSpeicherbar ? manuellerInhaltSchema : planpunktFormularSchema).safeParse(values)
     if (!parsed.success) {
       setFehler(parsed.error.issues[0]?.message ?? 'Bitte prüfe deine Angaben.')
       return
@@ -264,7 +285,7 @@ export default function PlanpunktEditor({
           setPhase('bereit')
           return
         }
-        const change: PlanAenderung = inhaltErlaubt
+        const change: PlanAenderung = inhaltSpeicherbar
           ? { art: 'inhalt', inhalt: manuellerInhaltSchema.parse(values), dayId: dayId || null }
           : { art: 'platzierung', dayId: dayId || null }
         let erwartet: TripItem
@@ -354,7 +375,11 @@ export default function PlanpunktEditor({
       {(kind === 'transfer' || kind === 'rental_car') && <ReisedatenFelder kind={kind} value={reisedaten} onChange={setReisedaten} disabled={laeuft} autofahrtvertrag={autofahrtvertrag} />}
       {weiterePreisAktiv && <NutzerpreisFelder betrag={nutzerpreis.priceAmount} waehrung={nutzerpreis.priceCurrency} disabled={laeuft} onChange={setNutzerpreis} />}
       {preiszeitpunktAktivJetzt && <PreiszeitpunktFelder priceAsOf={priceAsOf} disabled={laeuft} onChange={setPriceAsOf} />}
-    </> : <p className="text-sm leading-6 text-ink-900">Flugroute, Unterkunftszeitraum und Mobilitätsangaben bearbeitest du in der jeweiligen Detailansicht. Die Tageszuordnung ändert diese Angaben nicht.</p>}
+    </> : <>
+      <p className="text-sm leading-6 text-ink-900">Flugroute, Unterkunftszeitraum und Mobilitätsangaben bearbeitest du in der jeweiligen Detailansicht. Die Tageszuordnung ändert diese Angaben nicht.</p>
+      {flugpreisNur && <NutzerpreisFelder betrag={nutzerpreis.priceAmount} waehrung={nutzerpreis.priceCurrency} disabled={laeuft} onChange={setNutzerpreis} />}
+      {flugpreisNur && preiszeitpunktAktivJetzt && <PreiszeitpunktFelder priceAsOf={priceAsOf} disabled={laeuft} onChange={setPriceAsOf} />}
+    </>}
     {original && <label className="grid min-w-0 gap-1 text-sm">Zuordnung im Tagesplan<select disabled={laeuft} className={feld} value={dayId} onChange={e => setDayId(e.target.value)}>
       <option value="">Noch nicht eingeplant</option>{reise.days.map(day => <option key={day.id} value={day.id}>Tag {day.dayIndex}{day.dayDate ? ` · ${datumMitWochentag(day.dayDate) ?? 'Datum noch offen'}` : ''}</option>)}
     </select></label>}
