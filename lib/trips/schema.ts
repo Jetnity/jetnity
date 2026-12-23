@@ -20,6 +20,7 @@
 
 import { MAX_PREIS, nutzerpreisSchema, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { ianaZeitzoneLesen } from './endpunkt-zeitzonen'
+import { FLUGNUMMER_UNGUELTIG, flugnummerAngabeLesen, flugnummerLesen } from '@/lib/route/flugnummer'
 import { z } from 'zod'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
@@ -727,7 +728,35 @@ const flugSegmentManuellSchema = z.object({
   departureTime: optionaleFlugzeit,
   arrivalDate: datum,
   arrivalTime: optionaleFlugzeit,
-}).strict('Erlaubt sind nur IATA-Codes, Abflug- und Ankunftsdaten sowie optionale Uhrzeiten.')
+  flightNumber: z.unknown().optional(),
+}).strict('Erlaubt sind nur IATA-Codes, Abflug- und Ankunftsdaten sowie optionale Uhrzeiten und eine optionale Flugnummer.')
+  .superRefine((segment, ctx) => {
+    if (flugnummerAngabeLesen(segment.flightNumber) === 'ungueltig') {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['flightNumber'], message: FLUGNUMMER_UNGUELTIG })
+    }
+  })
+  .transform((segment): {
+    origin: string
+    destination: string
+    departureDate: string
+    departureTime: string | null
+    arrivalDate: string
+    arrivalTime: string | null
+    flightNumber?: string | null
+  } => {
+    const art = flugnummerAngabeLesen(segment.flightNumber)
+    const basis = {
+      origin: segment.origin,
+      destination: segment.destination,
+      departureDate: segment.departureDate,
+      departureTime: segment.departureTime,
+      arrivalDate: segment.arrivalDate,
+      arrivalTime: segment.arrivalTime,
+    }
+    if (art === 'fehlend') return basis
+    if (art === 'leer') return { ...basis, flightNumber: null }
+    return { ...basis, flightNumber: flugnummerLesen(segment.flightNumber) }
+  })
 
 export type FlugSegmentManuell = z.infer<typeof flugSegmentManuellSchema>
 

@@ -42,6 +42,12 @@ import { ORT_MELDUNG, ortAusBestand } from '@/lib/places/pruefen'
 import { createServerActionClient } from '@/lib/supabase/server'
 import { flughafenReferenzLesen } from '@/lib/route/flughafen-lesen'
 import { istManuellerFlug, manuelleFlugRouteBauen } from '@/lib/trips/flug-manuell'
+import { itineraryAusMetadata } from '@/lib/route/metadata'
+import {
+  FLUGNUMMER_GESPERRT,
+  flugnummernAnwenden,
+  type Flugnummernvertrag,
+} from '@/lib/trips/flugnummer-segment'
 import type { Json } from '@/types/supabase'
 import { createKontoTage, createZieleGraph } from '@/lib/trips/create-stages'
 import { rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
@@ -245,7 +251,7 @@ const buchungsstatusSchema = kennungenSchema.extend({
 const flugRouteManuellNutzlastSchema = flugRouteManuellSchema.extend(kennungenSchema.shape)
 
 /** Enger Manual-only-Route-Schreibweg; RLS bleibt die Ownership-Grenze. */
-export async function flugRouteManuellSetzen(eingabe: unknown): Promise<Aktionsergebnis<null>> {
+export async function flugRouteManuellSetzen(eingabe: unknown, flugnummernvertrag?: Flugnummernvertrag): Promise<Aktionsergebnis<null>> {
   const geprueft = flugRouteManuellNutzlastSchema.safeParse(eingabe)
   if (!geprueft.success) return { ok: false, meldung: ersteMeldung(geprueft.error) }
   const fehlertext = 'Die Flugroute konnte nicht gespeichert werden. Bitte prüfe deine Angaben oder versuche es erneut.'
@@ -273,10 +279,16 @@ export async function flugRouteManuellSetzen(eingabe: unknown): Promise<Aktionse
     if (!route || !data.metadata || typeof data.metadata !== 'object' || Array.isArray(data.metadata)) {
       return { ok: false, meldung: fehlertext }
     }
+    let routeItinerary
+    try {
+      routeItinerary = flugnummernAnwenden(itineraryAusMetadata(data.metadata), route.routeItinerary, segments, flugnummernvertrag)
+    } catch (fehler) {
+      return { ok: false, meldung: fehler instanceof Error ? fehler.message : FLUGNUMMER_GESPERRT }
+    }
     const { data: geschrieben, error, status } = await supabase
       .from('trip_items')
       .update({
-        metadata: { ...data.metadata, routeItinerary: route.routeItinerary as unknown as Json },
+        metadata: { ...data.metadata, routeItinerary: routeItinerary as unknown as Json },
         starts_on: route.startsOn,
         starts_at: route.startsAt,
         ends_on: route.endsOn,

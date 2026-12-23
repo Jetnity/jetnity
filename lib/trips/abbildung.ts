@@ -1,6 +1,7 @@
 import { nutzerpreisSchema, PREIS_GESPERRT, type PlanpunktMitNutzerpreis, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { AUTOFAHRT_GESPERRT, autofahrtUebernahmePruefen } from './eigene-autofahrt'
 import { ianaZeitzoneLesen, ZEITZONE_GESPERRT, zeitzonenUebernahmePruefen, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
+import { FLUGNUMMER_GESPERRT, flugnummernUebernahmePruefen } from './flugnummer-segment'
 // lib/trips/abbildung.ts
 //
 // Zwischen den Zeilen der Datenbank und dem Modell der Anwendung.
@@ -110,6 +111,7 @@ export type TagZeile = {
 export class UnterkunftspreisUebernahmeFehler extends Error {}
 export class AutofahrtUebernahmeFehler extends Error {}
 export class ZeitzonenUebernahmeFehler extends Error {}
+export class FlugnummerUebernahmeFehler extends Error {}
 
 export type PunktZeile = {
   user_stay_price?: unknown
@@ -384,6 +386,11 @@ export function alsNutzlast(reise: ReiseMitNutzerpreis): ReiseNutzlast {
     zeitzonenUebernahmePruefen(reise)
   } catch {
     throw new ZeitzonenUebernahmeFehler(ZEITZONE_GESPERRT)
+  }
+  try {
+    flugnummernUebernahmePruefen(reise)
+  } catch {
+    throw new FlugnummerUebernahmeFehler(FLUGNUMMER_GESPERRT)
   }
   const assignmentMode = dayStageAssignmentModeAbleiten({
     stageCount: reise.stages.length,

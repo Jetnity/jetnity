@@ -7134,3 +7134,14 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Zwei optionale Felder vermeiden eine zweite Zeitwahrheit. `types/trips.ts` bleibt unverändert. Weil die Datenbank die neuen Spalten noch nicht hat, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. `ManuelleVerbindung` bleibt der geprüfte Kalender-Hash. Flight-Callbacks behalten auf dem normalen Pfad zwei Argumente. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
 
+## ADR-0272 – Optionale Flugnummer je Flugsegment (23.12.2026)
+
+**Entscheidung:** Jedes bestehende Flugsegment kann später eine optionale Nutzer-Flugnummer `flightNumber` tragen. Die Angabe bleibt eine Nutzerangabe und keine Anbieterbestätigung.
+
+**Kontext:** Der gespeicherte Flugweg kennt Flughäfen und Ortszeiten. Eine Nummer je Teilflug fehlte. Der installierte SQL-Kanonisierer verwirft unbekannte Segmentfelder.
+
+**Alternativen:** Speicherung am gesamten Flugeintrag, in Freitext oder in der geschützten Buchungsreferenz. Verworfen.
+
+**Begründung und Konsequenzen:** Die Segmentzuordnung bleibt im kanonischen `routeItinerary`. `lib/route/domain.ts` bleibt wegen des Official-Truth-Pins unverändert. Weil der installierte Kanonisierer die Nummer noch verwirft, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ersetzt `reise_anlegen()` nicht. [Vertrag](docs/WORKSPACE_FLUGNUMMER_JE_SEGMENT_2026-12-23.md).
+
+

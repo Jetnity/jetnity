@@ -30,6 +30,7 @@ import { ORGANISIEREN_FLAECHE_KLASSE } from '@/lib/trips/organize-premium-experi
 import type { Trip, TripItem } from '@/types/trips'
 import EndpunktZeitzonenFelder from '@/components/trips/EndpunktZeitzonenFelder'
 import { endpunktzeitzonenAktiv, punktZeitzonen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
+import { flugnummernAktiv, segmentFlugnummer, type Flugnummernvertrag } from '@/lib/trips/flugnummer-segment'
 
 type FlugRouteSpeichern = (itemId: string, segments: FlugSegmentManuell[], zonen?: { departureTimeZone: string | null; arrivalTimeZone: string | null }) => Promise<string | null>
 
@@ -48,8 +49,11 @@ const FLUGFELDER = [
 ] as const
 const ROUTE_KNOPF = 'min-h-11 max-w-full rounded-full border border-line-300 px-3 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:opacity-50'
 
-function leeresFlugsegment(): FlugSegmentManuell {
-  return { origin: '', destination: '', departureDate: '', departureTime: null, arrivalDate: '', arrivalTime: null }
+function leeresFlugsegment(mitNummer = false): FlugSegmentManuell {
+  return {
+    origin: '', destination: '', departureDate: '', departureTime: null, arrivalDate: '', arrivalTime: null,
+    ...(mitNummer ? { flightNumber: '' } : {}),
+  }
 }
 
 function ManuelleFlugRoute({
@@ -58,12 +62,14 @@ function ManuelleFlugRoute({
   onSpeichern,
   oberflaeche,
   zeitzonenvertrag,
+  flugnummernvertrag,
 }: {
   item: TripItem
   reiseId: string
   onSpeichern: FlugRouteSpeichern
   oberflaeche: { readonly current: number }
   zeitzonenvertrag?: Endpunktzeitzonenvertrag
+  flugnummernvertrag?: Flugnummernvertrag
 }) {
   const id = React.useId()
   const knopf = React.useRef<HTMLButtonElement>(null)
@@ -83,6 +89,7 @@ function ManuelleFlugRoute({
   const [departureTimeZone, setDepartureTimeZone] = React.useState(vorhandeneZonen.departureTimeZone)
   const [arrivalTimeZone, setArrivalTimeZone] = React.useState(vorhandeneZonen.arrivalTimeZone)
   const zeitzonenAktiv = endpunktzeitzonenAktiv(zeitzonenvertrag)
+  const flugnummernAktivJetzt = flugnummernAktiv(flugnummernvertrag)
   const [fehler, setFehler] = React.useState('')
   const [validieren, setValidieren] = React.useState(false)
   const [fokusVersuch, setFokusVersuch] = React.useState(0)
@@ -114,7 +121,7 @@ function ManuelleFlugRoute({
   for (const issue of validierungsfehler?.issues ?? []) {
     const [wurzel, index, feld] = issue.path
     if (issue.path.length !== 3 || wurzel !== 'segments' || typeof index !== 'number'
-      || !segments[index] || !FLUGFELDER.some((eintrag) => eintrag.name === feld)) continue
+      || !segments[index] || !(FLUGFELDER.some((eintrag) => eintrag.name === feld) || feld === 'flightNumber')) continue
     const schluessel = `${index}-${feld}`
     if (!feldfehler.has(schluessel)) feldfehler.set(schluessel, issue.message)
   }
@@ -216,7 +223,8 @@ function ManuelleFlugRoute({
             origin: segment.origin.airportCode ?? '', destination: segment.destination.airportCode ?? '',
             departureDate: segment.departureDate ?? '', departureTime: segment.departureTime,
             arrivalDate: segment.arrivalDate ?? '', arrivalTime: segment.arrivalTime,
-          })) : [leeresFlugsegment()])
+            ...(flugnummernAktivJetzt ? { flightNumber: segmentFlugnummer(segment) ?? '' } : {}),
+          })) : [leeresFlugsegment(flugnummernAktivJetzt)])
           setFehler(''); setValidieren(false); setGespeichert(false); setOffen(true)
         }}>
         {hatRoute ? 'Flugroute ändern' : 'Flugroute ergänzen'}
@@ -260,6 +268,26 @@ function ManuelleFlugRoute({
                     )
                   })}
                 </div>
+                {flugnummernAktivJetzt ? (() => {
+                  const feldId = `${id}-${index}-flightNumber`
+                  const feldmeldung = feldfehler.get(`${index}-flightNumber`)
+                  return (
+                    <div className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-1" data-flugnummer-feld="">
+                      <label htmlFor={feldId} className="min-w-0 max-w-full break-words text-sm font-medium text-brand-800">Flugnummer, optional</label>
+                      <input id={feldId} type="text" value={segment.flightNumber ?? ''} maxLength={16}
+                        autoCapitalize="characters" spellCheck={false} autoComplete="off"
+                        aria-invalid={Boolean(feldmeldung) || undefined} aria-describedby={feldmeldung ? `${feldId}-fehler` : `${feldId}-hinweis`}
+                        onChange={(event) => setSegments((bisher) => bisher.map((eintrag, stelle) =>
+                          stelle === index ? { ...eintrag, flightNumber: event.target.value } : eintrag))}
+                        className={`min-h-11 min-w-0 w-full max-w-full rounded-xl border px-3 text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 ${feldmeldung ? 'border-danger-600 bg-surface-50' : 'border-line-300 bg-white'}`} />
+                      <p id={`${feldId}-hinweis`} className="text-xs leading-5 text-ink-800">Nutzerangabe für diesen Teilflug. Keine Anbieterbestätigung.</p>
+                      {feldmeldung ? <p id={`${feldId}-fehler`} role="alert" className="flex min-w-0 gap-1 text-sm text-danger-600">
+                        <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{feldmeldung}</span>
+                      </p> : null}
+                    </div>
+                  )
+                })() : null}
                 <button type="button" disabled={segments.length <= 1 || laeuft} className={`${ROUTE_KNOPF} justify-self-start`}
                   aria-label={`Segment ${index + 1} entfernen`} onClick={() => {
                     setSegments((bisher) => bisher.filter((_, stelle) => stelle !== index))
@@ -269,7 +297,7 @@ function ManuelleFlugRoute({
               </fieldset>
             ))}
             <button ref={hinzufuegen} type="button" disabled={segments.length >= 4 || laeuft} className={`${ROUTE_KNOPF} justify-self-start`}
-              onClick={() => setSegments((bisher) => bisher.length < 4 ? [...bisher, leeresFlugsegment()] : bisher)}>Segment hinzufügen</button>
+              onClick={() => setSegments((bisher) => bisher.length < 4 ? [...bisher, leeresFlugsegment(flugnummernAktivJetzt)] : bisher)}>Segment hinzufügen</button>
             {zeitzonenAktiv ? <EndpunktZeitzonenFelder departureTimeZone={departureTimeZone} arrivalTimeZone={arrivalTimeZone} disabled={laeuft}
               punkt={{ ...item, departureTimeZone, arrivalTimeZone }}
               onChange={(next) => { setDepartureTimeZone(next.departureTimeZone); setArrivalTimeZone(next.arrivalTimeZone) }} /> : null}
@@ -295,12 +323,14 @@ export default function FlugBestand({
   onBuchungsstatus,
   onFlugRouteManuell,
   zeitzonenvertrag,
+  flugnummernvertrag,
 }: {
   onFlugRouteManuell?: FlugRouteSpeichern
   reise: Trip
   ohneTag?: readonly TripItem[]
   onBuchungsstatus?: (itemId: string, gebucht: boolean) => Promise<string | null>
   zeitzonenvertrag?: Endpunktzeitzonenvertrag
+  flugnummernvertrag?: Flugnummernvertrag
 }) {
   const abdeckung = flugAbdeckung(reise, ohneTag)
   const aktionIds = [
@@ -343,7 +373,13 @@ export default function FlugBestand({
     const item = [...reise.days.flatMap(day => day.items), ...ohneTag, ...reise.ohneTag].find(p => p.id === saved.itemId)
     const segments = flugRouteItineraryLesen(item?.routeItinerary)?.legs[0]?.segments
     if (!segments || JSON.stringify(segments.map(segment => ({ origin: segment.origin.airportCode, destination: segment.destination.airportCode,
-      departureDate: segment.departureDate, departureTime: segment.departureTime, arrivalDate: segment.arrivalDate, arrivalTime: segment.arrivalTime }))) !== JSON.stringify(saved.segments)) return
+      departureDate: segment.departureDate, departureTime: segment.departureTime, arrivalDate: segment.arrivalDate, arrivalTime: segment.arrivalTime,
+      ...(saved.segments.some((eintrag) => eintrag.flightNumber !== undefined)
+        ? { flightNumber: segmentFlugnummer(segment) ?? '' } : {}) }))) !== JSON.stringify(saved.segments.map((eintrag) => ({
+          origin: eintrag.origin, destination: eintrag.destination, departureDate: eintrag.departureDate, departureTime: eintrag.departureTime,
+          arrivalDate: eintrag.arrivalDate, arrivalTime: eintrag.arrivalTime,
+          ...(eintrag.flightNumber !== undefined ? { flightNumber: eintrag.flightNumber ?? '' } : {}),
+        })))) return
     const target = row?.querySelector<HTMLElement>('button')
     if (target) {
       target.focus({ preventScroll: true })
@@ -439,7 +475,7 @@ export default function FlugBestand({
                 </div>
               </div>
               {abschnitt.item && onFlugRouteManuell && istManuellerFlug(abschnitt.item) ? (
-                <ManuelleFlugRoute key={`${reise.id}:${abschnitt.item.id}`} reiseId={reise.id} item={abschnitt.item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} />
+                <ManuelleFlugRoute key={`${reise.id}:${abschnitt.item.id}`} reiseId={reise.id} item={abschnitt.item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} flugnummernvertrag={flugnummernvertrag} />
               ) : null}
             </li>
           ))}
@@ -477,7 +513,7 @@ export default function FlugBestand({
                 </div>
               </div>
               {onFlugRouteManuell && istManuellerFlug(item) ? (
-                <ManuelleFlugRoute key={`${reise.id}:${item.id}`} reiseId={reise.id} item={item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} />
+                <ManuelleFlugRoute key={`${reise.id}:${item.id}`} reiseId={reise.id} item={item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} flugnummernvertrag={flugnummernvertrag} />
               ) : null}
             </li>
           ))}

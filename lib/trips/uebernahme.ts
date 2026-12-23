@@ -40,7 +40,7 @@
 
 import { partyVon } from '@/lib/readiness/party'
 import { readinessAlsUebernahme } from '@/lib/readiness/uebernahme'
-import { alsNutzlast, AutofahrtUebernahmeFehler, UnterkunftspreisUebernahmeFehler, ZeitzonenUebernahmeFehler } from '@/lib/trips/abbildung'
+import { alsNutzlast, AutofahrtUebernahmeFehler, FlugnummerUebernahmeFehler, UnterkunftspreisUebernahmeFehler, ZeitzonenUebernahmeFehler } from '@/lib/trips/abbildung'
 import { DayStageAssignmentFehler } from '@/lib/trips/day-stage-assignment'
 import { aktiveGastreiseVorpruefen, uebernommenStreichen, zurUebernahme } from '@/lib/trips/gastspeicher'
 import type { ReiseNutzlast } from '@/lib/trips/schema'
@@ -111,7 +111,7 @@ export async function gastreisenUebernehmen(
       try {
         nutzlast = alsNutzlast(entwurf)
       } catch (fehler) {
-        if (fehler instanceof DayStageAssignmentFehler || fehler instanceof UnterkunftspreisUebernahmeFehler || fehler instanceof AutofahrtUebernahmeFehler || fehler instanceof ZeitzonenUebernahmeFehler) {
+        if (fehler instanceof DayStageAssignmentFehler || fehler instanceof UnterkunftspreisUebernahmeFehler || fehler instanceof AutofahrtUebernahmeFehler || fehler instanceof ZeitzonenUebernahmeFehler || fehler instanceof FlugnummerUebernahmeFehler) {
           return {
             art: 'fehler',
             meldung: fehler.message,
