@@ -141,7 +141,7 @@ describe('N21 native SQL-Kanonisierung', () => {
   test('B02 SQL prüft Typ, Steuerzeichen und Parität ohne die Route zu beschädigen', () => {
     db.ok(readFileSync(CANDIDATE, 'utf8'))
     const version = db.ok('show server_version').trim()
-    assert.match(version, /^17\./)
+    assert.match(version, /^(16|17)\./)
     const basis = {
       origin: { airportCode: 'ZRH' }, destination: { airportCode: 'DOH' },
       departureDate: '2027-01-10', departureTime: '09:00', arrivalDate: '2027-01-10', arrivalTime: '18:00',

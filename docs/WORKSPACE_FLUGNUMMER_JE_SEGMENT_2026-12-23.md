@@ -125,7 +125,7 @@ Ausgangs-Head `efc206979c3ae1e93c35d528e66a7d450f3dfa23`, Tree `100fb97ffc8dce7c
 
 B01: Die Segmentidentität ist das Flughafenpaar plus Abflug- und Ankunftsdatum/-zeit. Die Position allein reicht nicht. Fehlt eine eindeutige Zuordnung einer vorhandenen Nummer, bleibt der Schreibweg fail-closed. Es gibt keine neue Segment-ID. Bestandsschutz prüft die Nummer am tatsächlichen Segment.
 
-B02: SQL prüft den JSON-Typ vor der Textumwandlung und weist Steuerzeichen vor der Whitespace-Normalisierung ab. Zahl, Boolean, Array und Objekt sind keine Flugnummer. Eine ungültige optionale Angabe beschädigt die übrige Route nicht. Native Prüfung auf PostgreSQL 17.12. TypeScript-Parität in `B02 TypeScript-Validierungsparität`.
+B02: SQL prüft den JSON-Typ vor der Textumwandlung und weist Steuerzeichen vor der Whitespace-Normalisierung ab. Zahl, Boolean, Array und Objekt sind keine Flugnummer. Eine ungültige optionale Angabe beschädigt die übrige Route nicht. Native Prüfung lokal auf PostgreSQL 17.12; Core-CI stellt PostgreSQL 16 bereit und bleibt der verbindliche Fallback. TypeScript-Parität in `B02 TypeScript-Validierungsparität`.
 
 B03: Ohne Vertrag schreibt das Konto keine neue Nummer, entfernt keine vorhandene Nummer und löst bei unklarer Routenänderung keinen erfolgreichen Bestand aus. Tests prüfen Schreibnutzlast, Schreibanzahl und Readback, inklusive Retry und Revisionskonflikt. Endpunktzeitzonen und geschützte Buchungsfelder bleiben erhalten.
 
