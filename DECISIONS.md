@@ -7154,7 +7154,17 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Quellenwechsel macht die bisherige Methodenbindung unbrauchbar, bis eine gesonderte Requalifikation und die bestehende Owner+AAL2-Produktfreigabe vorliegen. `APPROVED_COPY` bleibt `null`. Der Production-Besucherpfad bleibt zusätzlich durch `atChProductV1CustomerPublicationAllowed()` geschlossen. Dieser Guard bleibt in der Vorbereitung `false`, ohne künstliche Freigabewerte. Die zusätzliche Routensperre gilt für den gesamten Nicht-Dev-Österreich-Pfad. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
 
-## ADR-0274 – Abschnittsunterlagen bleiben ein deaktivierter Vorbereitungsvertrag (23.12.2026)
+## ADR-0274 – Official Truth Österreich V2 requalifiziert Dezember-Pins als RESEARCH_ONLY-Nachfolger (23.12.2026)
+
+**Entscheidung:** Die drei Dezember-Quellenpins werden als versionierter Nachfolger Rev. 3 und als vorbereitetes, unfreigegebenes Besucherpaket gebunden. November-Pins, V1-Belege und Rev. 2 bleiben unverändert. Eine Kundenauskunft entsteht daraus nicht.
+
+**Kontext:** Der V2-Abruf `2026-12-23T16:09:06.051Z` bestätigt dieselben Dezember-Hashes wie V1. Die wiederhergestellten November-BMI-Originale stimmen mit den November-Pins. Der Schweizer Visumsabsatz der Grenzkontrolle ist wortgleich. Die Visamatrix trägt den Stand 2. Dezember 2026; die Zeile Schweiz bleibt EU-Freizügigkeit. BMEIA-November-Originalbytes wurden nicht wiederhergestellt.
+
+**Alternativen:** Rev. 2 still auf Dezember-Hashes setzen, `getAtHumanRelease()` sofort auf Rev. 3 umstellen oder die öffentliche Österreich-Antwort öffnen. Verworfen.
+
+**Begründung und Konsequenzen:** Eine neue Quellenidentität braucht einen eigenen Methoden- und Produktnachfolger. `APPROVED_COPY` bleibt `null`. Die bestehende Owner+AAL2-Auswahl bleibt bei Rev. 2, bis eine spätere gesonderte Umstellung geprüft ist. Positive Ausspielung bleibt isoliert synthetisch. Eine spätere Kundenauskunft braucht weiterhin Production-Inventar, gegebenenfalls append-only DB-Nachfolger, Owner+AAL2-Methodenfreigabe und eine getrennte Produktfreigabe. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
+## ADR-0275 – Abschnittsunterlagen bleiben ein deaktivierter Vorbereitungsvertrag (23.12.2026)
 
 **Entscheidung:** Nutzerunterlagen werden fachlich an die bestehende Reise-ID und die bestehende Originalplanpunkt-ID gebunden. Es entsteht keine zweite Identität und keine Ablage in Reise-JSON, `localStorage` oder `trip_items.metadata`.
 
