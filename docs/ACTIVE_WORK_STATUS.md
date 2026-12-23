@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V2, Main-Merge nach #1365
+
+Gleicher Draft #1367. Nach Merge von #1365 ist `origin/main` `d8440b6868089dd09facb7899cdc7ff50251f63d`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. Beide Stände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+CI auf `5e6c9e82fbe4da093dd00d5e9fa6632be26e947e`: Run [`51386798439`](https://github.com/Jetnity/jetnity/actions/runs/51386798439), CI #5229, Attempt 1, SUCCESS, 14/14. Repository verification: 11632 Tests, 11630 PASS, 0 FAIL, 2 bestehende SKIP. Vercel Ready. Diese CI gilt nur für `5e6c9e82f`. Der Merge-Head braucht eine eigene Pflicht-CI.
+
+Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V2, Exact-Head-CI auf `c1a838921`
 
 Gleicher Draft #1367. Head `c1a838921fac9059017dfc66a3432844976fa44d`, Tree `0235b25f22f2139f540c28f0f0f69f218bddc0c5`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
@@ -17,6 +25,32 @@ Neuer Draft #1367 auf Branch `cursor/official-truth-at-ch-product-v2-e54c`. Basi
 Tatsächlicher Quellenabruf `2026-12-23T16:09:06.051Z`. Die Dezember-Hashes entsprechen V1. November-BMI-Originale wurden pin-gleich wiederhergestellt. Der Schweizer Visumsabsatz bleibt wortgleich; die Visamatrix trägt den Stand 2. Dezember 2026. Rev. 3 und das Besucherpaket sind vorbereitet und unfreigegeben. `APPROVED_COPY` bleibt `null`. `getAtHumanRelease()` bleibt bei Rev. 2. Positive Ausspielung nur isoliert synthetisch.
 
 Nächster Schritt damals: Pflicht-CI auf dem Draft-Head. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Weitere manuelle Nutzerpreise, deaktiviertes Vorbereitungspaket
+
+Neuer Draft auf Branch `feat/workspace-weitere-manuelle-nutzerpreise-20261223`. Basis `main` `8ff95ca891469f666b595944a6407e22a2d6bad2`, Tree `9211af038eae33f432eea4a47c2d741713c08b21`, Main-CI #5218 12/12. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Manuelle Flüge und Aktivitäten können im isolierten Vertrag einen eigenen Gesamtpreis auf den bestehenden Feldern `priceAmount`/`priceCurrency` tragen. Unterkunft bleibt `#1348`. Verbindung und Mietwagen bleiben unverändert. Notizen erhalten keinen Preisvertrag. Der normale Produktpfad bleibt deaktiviert, weil der installierte Handelsfelder-Trigger Client-Preise für Flug und Aktivität nicht persistiert. Der SQL-Kandidat liegt unter `scripts/db/weitere-nutzerpreise-1/flight-activity-user-price.CANDIDATE.sql` und ist nicht installiert.
+
+Lokal: M01–M36 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
+
+CI auf `099260328576907b50a6e3950f819108d27a8f49`: Run [`51349087341`](https://github.com/Jetnity/jetnity/actions/runs/51349087341), FAILURE. Repository verification: 11668 Tests, 11664 PASS, 2 FAIL, 2 bestehende SKIP. Fehlgeschlagen: bestehende kommerzielle Aktivitätsübernahme und Zeitraumkürzung, weil der Bestandsschutz auch Anbieterpreise auf Flug und Aktivität sperrte. Der Schutz gilt jetzt nur für manuelle Originalplanpunkte ohne Provider, External-Ref und Booking-URL. Diese CI gilt nur für `099260328`.
+
+CI auf `a1e9e322ce5a7d8bd112354f8f467e58597e6695`: Run [`51355081798`](https://github.com/Jetnity/jetnity/actions/runs/51355081798), FAILURE, Laufzeit 28m16s. Repository verification: 11660 Tests, 11656 PASS, 2 FAIL, 2 bestehende SKIP. M01–M36 und die Gastspeicher-Regressionen waren PASS. Fehlgeschlagen ist der unveränderte Official-Truth-Beweis `M04 mandatory native` / N11 `actual unique-operation wait and deferred-trigger drift cannot move effects beyond authority` in `scripts/db/official-truth-v3-durable-jobs-1/native.ts`. Die Assertion vergleicht den vollständigen Katalog vor und nach einem temporären Deferred-Trigger. GitHub kürzt beide Katalog-JSON; der sichtbare Anfang ist gleich. Typecheck, Lint & Build scheiterte nur, weil Repository verification rot war. Die übrigen zehn Checks, einschliesslich Hosted V3 und Vercel, waren SUCCESS. Derselbe N11-Katalogvergleich war auf `099260328` und historisch bereits als Exact-Head-Fehler dokumentiert. Lokal nach diesem CI-Lauf: M04 native inklusive N11 PASS, M01–M36 PASS, native Nutzerpreis-SQL PASS, Gastspeicher PASS. Official-Truth-Tests, Pins und `#1363` bleiben unverändert. Kein manueller CI-Re-Run. Diese CI gilt nur für `a1e9e322c`.
+
+CI auf `24f6794240ab064a1b71c085778b458b787bc48e`: Run [`51362278141`](https://github.com/Jetnity/jetnity/actions/runs/51362278141), CI #5222, Attempt 1, SUCCESS, 14/14. Repository verification: 11669 Tests, 11667 PASS, 0 FAIL, 2 bestehende SKIP. Diese CI gilt nur für `24f679424`.
+
+TL-Entscheid CHANGES REQUIRED auf `24f679424`: B01 Gastbestandsschutz ohne Vorgänger, B02 Preisnachweisbindung und getrennte Verträge, B03 kanonischer Konto-Readback, B04 SQL-Schutzvertrag. Ohne Vertrag speichert auch eine neue Reise keine manuellen Flug- oder Aktivitätspreise. Bestehende unveränderte Preise und Anbieterbestand bleiben. Preisänderung mit vorhandenem Nachweis braucht `#1364`. Konto-Readback bestätigt ID, Eigentümer, Reise, Typ, Betrag, Währung, Revision und geschützte Buchungswerte. Der SQL-Kandidat bleibt nicht installiert und gleicht Buchungszustände mit TypeScript ab. Mock-Readback ist kein gehosteter Konto-Readback.
+
+CI auf `66986179c99c8bbbe80e3fd4d6e2257f901b4884`: Run [`51371227383`](https://github.com/Jetnity/jetnity/actions/runs/51371227383), CI #5224, Attempt 1, SUCCESS, 14/14. Repository verification: 11685 Tests, 11683 PASS, 0 FAIL, 2 bestehende SKIP. Diese CI gilt nur für `66986179c`.
+
+Nach Merge von #1366 ist `origin/main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. Beide Stände bleiben erhalten: dieser Workspace-Slice und Official Truth Österreich V1. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge.
+
+CI auf `f3386c7b3714e334daf9f6f388e6ed3a7bd67891`: Run [`51377799744`](https://github.com/Jetnity/jetnity/actions/runs/51377799744), CI #5226, Attempt 1, SUCCESS, 14/14. Repository verification: 11691 Tests, 11689 PASS, 0 FAIL, 2 bestehende SKIP. Diese CI gilt nur für `f3386c7b3`.
+
+TL-Entscheid CHANGES REQUIRED auf `f3386c7b3`: B01 PASS. Restkorrekturen B02-R1 Gast-Flugpreis und Preisnachweis, B03-R1 Readback bei Neuanlage und Retry, B04 Abschlussnachweis der Buchungszustände und `#1364`-Kompatibilität. Keine allgemeine Neuimplementierung. SQL-Kandidat bleibt unverändert und nicht installiert.
+
+Nächster Schritt: Pflicht-CI auf dem Restkorrektur-Head, danach unabhängige TL-Nachabnahme. Kein Ready, kein Merge. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
 
 ## 23.12.2026 — Official Truth Österreich V1, TL-Restkorrektur ATV1-F1 bis F3
 
