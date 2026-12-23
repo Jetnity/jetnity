@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "kind": "at_ch_product_v2_ci_checkpoint",
+  "head": "c1a838921fac9059017dfc66a3432844976fa44d",
+  "tree": "0235b25f22f2139f540c28f0f0f69f218bddc0c5",
+  "base": "6ad673ce9df08c262633e7117b5a3de60f749e7b",
+  "pr": 1367,
+  "classification": "RESEARCH_ONLY",
+  "mainCi": {
+    "runId": 51377270330,
+    "runNumber": 5225,
+    "conclusion": "success",
+    "coreTests": 11622,
+    "corePass": 11620,
+    "coreFail": 0,
+    "coreSkip": 2
+  },
+  "prCi": {
+    "runId": 51379045996,
+    "runNumber": 5227,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "success",
+    "checks": "14/14",
+    "repositoryVerificationJob": 158743653475,
+    "coreTests": 11632,
+    "corePass": 11630,
+    "coreFail": 0,
+    "coreSkip": 2,
+    "v2ContractTests": "ok 1171-1177 PASS",
+    "methodRevision3Tests": "ok 1209-1211 PASS",
+    "productionBuild": "compiled successfully",
+    "jobs": [
+      {"name": "Repository verification", "id": 158743653475, "conclusion": "success"},
+      {"name": "Hosted V3 — native PostgreSQL 17 (main)", "id": 158743652542, "conclusion": "success"},
+      {"name": "Hosted V3 — native PostgreSQL 17 (quota)", "id": 158743653254, "conclusion": "success"},
+      {"name": "Persisted canonical read — native", "id": 158743653338, "conclusion": "success"},
+      {"name": "Atomic version refresh — native", "id": 158743653258, "conclusion": "success"},
+      {"name": "Accepted store trip integration — native (store)", "id": 158743653789, "conclusion": "success"},
+      {"name": "Accepted store trip integration — native (lifecycle)", "id": 158743653448, "conclusion": "success"},
+      {"name": "Official truth V3 — isolated UI", "id": 158743653347, "conclusion": "success"},
+      {"name": "Admin editorial CMS — isolated native proof", "id": 158743653170, "conclusion": "success"},
+      {"name": "Admin marketing drafts — isolated native proof", "id": 158743653385, "conclusion": "success"},
+      {"name": "Auth-Konfiguration gegen config.toml", "id": 158743653321, "conclusion": "success"},
+      {"name": "Typecheck, Lint & Build", "id": 158769162861, "conclusion": "success"}
+    ],
+    "vercel": {
+      "status": "Ready",
+      "deploymentId": "6eLvgYQsL8xyEtcrK9ocyfimtjNz",
+      "previewUrl": "https://jetnity-app-git-cursor-official-truth-a-29a857-jetnity-e1b93c82.vercel.app",
+      "hostedVisualCheck": "NOT_RUN"
+    }
+  },
+  "note": "This checkpoint records CI for c1a838921 only. A later documentation head needs its own exact-head CI."
+}

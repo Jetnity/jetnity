@@ -1,5 +1,49 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V2, TL-Restkorrektur ATV2-F1
+
+Gleicher Draft #1367. TL-Entscheid CHANGES REQUIRED auf Exact-Head `a1bdb17681cc86aba26214d0ef528d9132670be8`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+ATV2-F1: `presentAtChProductV2IsolatedSynthetic()` liegt nicht mehr im produktionsnahen `contract.ts`. Die positive synthetische Ausspielung bleibt nur im Test. Der Vertrag exportiert keine Funktion, die über aufruferseitige synthetische Freigabe-Booleans einen `accepted`-Status erzeugen kann. Dezember-Pins, November-Pins, V1-Belege, Rev. 2, Rev. 3 `NOT_APPROVED`, `APPROVED_COPY = null` sowie Owner+AAL2-, BG1- und Production-Sperren bleiben unverändert.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V2, Exact-Head-CI auf `a1bdb1768`
+
+Gleicher Draft #1367. Head `a1bdb17681cc86aba26214d0ef528d9132670be8`, Tree `b7908e840ea11d2119a7c0e0a71ee44ea7a42012`. Basis `main` `d8440b6868089dd09facb7899cdc7ff50251f63d`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+Main-CI auf `d8440b686`: Run [`51391522243`](https://github.com/Jetnity/jetnity/actions/runs/51391522243), CI #5230, SUCCESS. Repository verification: 11696 Tests, 11694 PASS, 0 FAIL, 2 bestehende SKIP.
+
+CI auf `a1bdb1768`: Run [`51392509747`](https://github.com/Jetnity/jetnity/actions/runs/51392509747), CI #5232, Attempt 1, Event `pull_request`, Conclusion SUCCESS, 14/14. Repository verification Job `158790537224`: Core 11706 Tests, 11704 PASS, 0 FAIL, 2 bestehende SKIP. Die V2-Vertragstests `ok 1171`–`ok 1177` und die Rev.-3-Tests `ok 1209`–`ok 1211` sind PASS. BG1-Offline 7/7 PASS. Hygiene-Checks PASS. Production-Build: compiled successfully. Vercel `HcfpcR65c6FDmbcJdbyE3AyLWtbt` Ready. Diese CI gilt nur für `a1bdb1768`. Der Dokumentations-Head braucht eine eigene Pflicht-CI.
+
+Nächster Schritt: Pflicht-CI auf dem Dokumentations-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V2, Main-Merge nach #1365
+
+Gleicher Draft #1367. Nach Merge von #1365 ist `origin/main` `d8440b6868089dd09facb7899cdc7ff50251f63d`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. Beide Stände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+CI auf `5e6c9e82fbe4da093dd00d5e9fa6632be26e947e`: Run [`51386798439`](https://github.com/Jetnity/jetnity/actions/runs/51386798439), CI #5229, Attempt 1, SUCCESS, 14/14. Repository verification: 11632 Tests, 11630 PASS, 0 FAIL, 2 bestehende SKIP. Vercel Ready. Diese CI gilt nur für `5e6c9e82f`. Der Merge-Head braucht eine eigene Pflicht-CI.
+
+Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V2, Exact-Head-CI auf `c1a838921`
+
+Gleicher Draft #1367. Head `c1a838921fac9059017dfc66a3432844976fa44d`, Tree `0235b25f22f2139f540c28f0f0f69f218bddc0c5`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+Main-CI auf `6ad673ce9df08c262633e7117b5a3de60f749e7b`: Run [`51377270330`](https://github.com/Jetnity/jetnity/actions/runs/51377270330), CI #5225, SUCCESS. Repository verification: 11622 Tests, 11620 PASS, 0 FAIL, 2 bestehende SKIP.
+
+CI auf `c1a838921`: Run [`51379045996`](https://github.com/Jetnity/jetnity/actions/runs/51379045996), CI #5227, Attempt 1, Event `pull_request`, Conclusion SUCCESS, 14/14. Repository verification Job `158743653475`: Core 11632 Tests, 11630 PASS, 0 FAIL, 2 bestehende SKIP. Die V2-Vertragstests `ok 1171`–`ok 1177` und die Rev.-3-Tests `ok 1209`–`ok 1211` sind PASS. Production-Build: compiled successfully. Vercel `6eLvgYQsL8xyEtcrK9ocyfimtjNz` Ready. Diese CI gilt nur für `c1a838921`.
+
+Nächster Schritt: Pflicht-CI auf dem Dokumentations-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V2, Quellenrequalifikation und Besucherpaket
+
+Neuer Draft #1367 auf Branch `cursor/official-truth-at-ch-product-v2-e54c`. Basis `main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`, Tree `6ea73b107b90736ea0550386fac783f1c5044891`. PR #1366 ist gemergt. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-, DB-, Auth-, RLS- oder ENV-Änderung, keine Produktaktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+Tatsächlicher Quellenabruf `2026-12-23T16:09:06.051Z`. Die Dezember-Hashes entsprechen V1. November-BMI-Originale wurden pin-gleich wiederhergestellt. Der Schweizer Visumsabsatz bleibt wortgleich; die Visamatrix trägt den Stand 2. Dezember 2026. Rev. 3 und das Besucherpaket sind vorbereitet und unfreigegeben. `APPROVED_COPY` bleibt `null`. `getAtHumanRelease()` bleibt bei Rev. 2. Positive Ausspielung nur isoliert synthetisch.
+
+Nächster Schritt damals: Pflicht-CI auf dem Draft-Head. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Weitere manuelle Nutzerpreise, deaktiviertes Vorbereitungspaket
 
 Neuer Draft auf Branch `feat/workspace-weitere-manuelle-nutzerpreise-20261223`. Basis `main` `8ff95ca891469f666b595944a6407e22a2d6bad2`, Tree `9211af038eae33f432eea4a47c2d741713c08b21`, Main-CI #5218 12/12. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
