@@ -402,22 +402,107 @@ html {
     }
   }
   /* Neutrales Jetnity-Motiv: der einzige Rückfall für ein Ortsbild, wenn Unsplash kein passendes Foto liefert oder
-     nicht erreichbar ist. Bewusst kein Ortsfoto, keine Karte und keine Illustration: tiefes Markengrün mit
-     konzentrischen, zurückhaltenden Ringen. Reines CSS, also keine Datei, die fehlen kann, und in jeder Grösse und
-     in Hell und Dunkel gleich. `.jet-motiv-fuellen` füllt einen Container mit `position: relative`. */
+     nicht erreichbar ist. Eine erfundene Landschaft im ersten Licht: Himmel, Sonne und drei Höhenzüge. Bewusst kein Ort,
+     keine Karte und kein Foto. Reines CSS aus Markenfarben, also keine Datei, die fehlen kann.
+     `data-motiv` ("1" bis "3") an einem Vorfahren wechselt Licht und Höhenzug, damit Karten nebeneinander nicht gleich
+     aussehen; mit einem Ort hat das nichts zu tun. Dunkel zeigt dieselbe Landschaft in der Dämmerung. Die Höhenzüge sind
+     mindestens 28rem breit, damit sie auf schmalen und hohen Flächen nicht zu Zacken gestaucht werden.
+     `.jet-motiv-fuellen` füllt einen Container mit `position: relative`. */
   .jet-motiv {
+    --motiv-oben: var(--jet-ink-500);
+    --motiv-mitte: var(--jet-ink-300);
+    --motiv-horizont: var(--jet-citrus-300);
+    --motiv-sonne: var(--jet-surface-0);
+    --motiv-schein: var(--jet-citrus-300);
+    --motiv-weit: var(--jet-ink-400);
+    --motiv-fern: var(--jet-ink-800);
+    --motiv-fern-dunst: var(--jet-ink-400);
+    --motiv-nah: var(--jet-brand-700);
+    --motiv-nah-tief: var(--jet-brand-900);
+    --motiv-kraft: .75;
+    --motiv-sonne-x: 72%;
+    --motiv-sonne-y: 40%;
+    --motiv-spiegel: 1;
+    --motiv-kamm: polygon(0% 37.2%, 2.5% 40.9%, 5% 42.5%, 7.5% 42.1%, 10% 40.4%, 12.5% 38.4%, 15% 36.9%, 17.5% 36.3%, 20% 36.6%, 22.5% 37.3%, 25% 37.8%, 27.5% 38%, 30% 37.5%, 32.5% 36.8%, 35% 36.4%, 37.5% 36.6%, 40% 37.6%, 42.5% 39%, 45% 40.2%, 47.5% 40.2%, 50% 38.5%, 52.5% 34.6%, 55% 29%, 57.5% 22.6%, 60% 16.4%, 62.5% 11.5%, 65% 8.8%, 67.5% 8.3%, 70% 9.7%, 72.5% 12.2%, 75% 15.2%, 77.5% 18%, 80% 20.5%, 82.5% 23%, 85% 25.7%, 87.5% 28.9%, 90% 32.6%, 92.5% 36.3%, 95% 39.3%, 97.5% 41%, 100% 41%, 100% 100%, 0 100%);
+    --motiv-huegel: polygon(0% 57.8%, 3.1% 59.6%, 6.2% 59.1%, 9.4% 56.9%, 12.5% 53.5%, 15.6% 49.6%, 18.8% 45.9%, 21.9% 42.9%, 25% 40.9%, 28.1% 39.9%, 31.2% 39.6%, 34.4% 39.5%, 37.5% 39.1%, 40.6% 38%, 43.8% 35.7%, 46.9% 32.3%, 50% 28.1%, 53.1% 23.5%, 56.2% 19.3%, 59.4% 16.3%, 62.5% 15%, 65.6% 15.9%, 68.8% 19%, 71.9% 24.2%, 75% 30.7%, 78.1% 37.9%, 81.2% 44.8%, 84.4% 50.5%, 87.5% 54.6%, 90.6% 56.7%, 93.8% 56.8%, 96.9% 55.3%, 100% 52.7%, 100% 100%, 0 100%);
     display: block;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     background-color: rgb(var(--jet-brand-900));
     background-image:
-      radial-gradient(
-        circle at 84% 62%,
-        transparent 0 5.9rem, rgb(var(--jet-citrus-300) / .16) 5.9rem calc(5.9rem + 1px), transparent calc(5.9rem + 1px) 10.9rem,
-        rgb(var(--jet-citrus-300) / .11) 10.9rem calc(10.9rem + 1px), transparent calc(10.9rem + 1px) 16.9rem,
-        rgb(var(--jet-citrus-300) / .08) 16.9rem calc(16.9rem + 1px), transparent calc(16.9rem + 1px) 24rem,
-        rgb(var(--jet-citrus-300) / .05) 24rem calc(24rem + 1px), transparent calc(24rem + 1px)
-      ),
-      radial-gradient(ellipse 70% 130% at 84% 62%, rgb(var(--jet-brand-700) / .6), rgb(var(--jet-brand-700) / 0) 72%),
-      linear-gradient(135deg, rgb(var(--jet-brand-800)), rgb(var(--jet-brand-900)));
+      radial-gradient(ellipse 60% 30% at 14% 92%, rgb(var(--motiv-weit)) 0 98%, transparent 100%),
+      radial-gradient(ellipse 64% 27% at 92% 90%, rgb(var(--motiv-weit)) 0 98%, transparent 100%),
+      radial-gradient(circle at var(--motiv-sonne-x) var(--motiv-sonne-y), rgb(var(--motiv-sonne)) 0 1.25rem, rgb(var(--motiv-sonne) / 0) calc(1.25rem + 1px)),
+      radial-gradient(circle at var(--motiv-sonne-x) var(--motiv-sonne-y), rgb(var(--motiv-schein) / var(--motiv-kraft)) 0, rgb(var(--motiv-schein) / 0) 11rem),
+      linear-gradient(180deg, rgb(var(--motiv-oben)) 0, rgb(var(--motiv-mitte)) 44%, rgb(var(--motiv-horizont)) 74%);
+  }
+  .jet-motiv::before,
+  .jet-motiv::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: max(100%, 28rem);
+    transform: translateX(-50%) scaleX(var(--motiv-spiegel));
+  }
+  .jet-motiv::before {
+    height: 62%;
+    clip-path: var(--motiv-kamm);
+    background: linear-gradient(180deg, rgb(var(--motiv-fern)) 15%, rgb(var(--motiv-fern-dunst)) 80%);
+  }
+  .jet-motiv::after {
+    height: 38%;
+    clip-path: var(--motiv-huegel);
+    background: linear-gradient(180deg, rgb(var(--motiv-nah)) 20%, rgb(var(--motiv-nah-tief)) 100%);
+  }
+  [data-motiv="1"] .jet-motiv {
+    --motiv-oben: var(--jet-brand-600);
+    --motiv-mitte: var(--jet-ink-500);
+    --motiv-horizont: var(--jet-citrus-400);
+    --motiv-sonne: var(--jet-citrus-300);
+    --motiv-weit: var(--jet-ink-500);
+    --motiv-sonne-x: 30%;
+    --motiv-sonne-y: 50%;
+    --motiv-kamm: polygon(0% 19.1%, 2.5% 23.6%, 5% 30%, 7.5% 37.5%, 10% 44.8%, 12.5% 50.8%, 15% 54.4%, 17.5% 55.2%, 20% 53.3%, 22.5% 49.5%, 25% 44.9%, 27.5% 40.6%, 30% 37.1%, 32.5% 34.8%, 35% 33.3%, 37.5% 32.2%, 40% 31.2%, 42.5% 30.3%, 45% 29.5%, 47.5% 29.2%, 50% 29.8%, 52.5% 31.4%, 55% 33.5%, 57.5% 35.5%, 60% 36.4%, 62.5% 35.4%, 65% 32.2%, 67.5% 27.2%, 70% 21.2%, 72.5% 15.4%, 75% 11.1%, 77.5% 9.1%, 80% 9.8%, 82.5% 12.7%, 85% 17.1%, 87.5% 22.2%, 90% 27.2%, 92.5% 31.7%, 95% 35.8%, 97.5% 39.6%, 100% 43.3%, 100% 100%, 0 100%);
+    --motiv-huegel: polygon(0% 45.7%, 3.1% 38.7%, 6.2% 31.7%, 9.4% 25.7%, 12.5% 21.4%, 15.6% 19.1%, 18.8% 18.8%, 21.9% 20.4%, 25% 23%, 28.1% 26.1%, 31.2% 28.9%, 34.4% 30.8%, 37.5% 31.5%, 40.6% 31.2%, 43.8% 30.2%, 46.9% 29%, 50% 28.4%, 53.1% 28.9%, 56.2% 31%, 59.4% 34.7%, 62.5% 39.7%, 65.6% 45.5%, 68.8% 51.2%, 71.9% 55.9%, 75% 58.9%, 78.1% 59.7%, 81.2% 57.9%, 84.4% 53.9%, 87.5% 48.1%, 90.6% 41.4%, 93.8% 34.7%, 96.9% 29%, 100% 24.8%, 100% 100%, 0 100%);
+  }
+  [data-motiv="2"] .jet-motiv {
+    --motiv-oben: var(--jet-ink-400);
+    --motiv-mitte: var(--jet-surface-50);
+    --motiv-horizont: var(--jet-surface-75);
+    --motiv-schein: var(--jet-surface-0);
+    --motiv-weit: var(--jet-ink-400);
+    --motiv-sonne-x: 80%;
+    --motiv-sonne-y: 26%;
+    --motiv-spiegel: -1;
+  }
+  [data-motiv="3"] .jet-motiv {
+    --motiv-oben: var(--jet-brand-700);
+    --motiv-mitte: var(--jet-ink-800);
+    --motiv-horizont: var(--jet-surface-75);
+    --motiv-schein: var(--jet-citrus-500);
+    --motiv-weit: var(--jet-ink-500);
+    --motiv-fern: var(--jet-ink-900);
+    --motiv-fern-dunst: var(--jet-ink-500);
+    --motiv-sonne-x: 56%;
+    --motiv-sonne-y: 46%;
+    --motiv-spiegel: -1;
+    --motiv-kamm: polygon(0% 19.1%, 2.5% 23.6%, 5% 30%, 7.5% 37.5%, 10% 44.8%, 12.5% 50.8%, 15% 54.4%, 17.5% 55.2%, 20% 53.3%, 22.5% 49.5%, 25% 44.9%, 27.5% 40.6%, 30% 37.1%, 32.5% 34.8%, 35% 33.3%, 37.5% 32.2%, 40% 31.2%, 42.5% 30.3%, 45% 29.5%, 47.5% 29.2%, 50% 29.8%, 52.5% 31.4%, 55% 33.5%, 57.5% 35.5%, 60% 36.4%, 62.5% 35.4%, 65% 32.2%, 67.5% 27.2%, 70% 21.2%, 72.5% 15.4%, 75% 11.1%, 77.5% 9.1%, 80% 9.8%, 82.5% 12.7%, 85% 17.1%, 87.5% 22.2%, 90% 27.2%, 92.5% 31.7%, 95% 35.8%, 97.5% 39.6%, 100% 43.3%, 100% 100%, 0 100%);
+  }
+  html[data-workspace-theme="dark"] .workspace-shell .jet-motiv,
+  .workspace-shell[data-workspace-theme="dark"] .jet-motiv {
+    --motiv-oben: var(--jet-brand-900);
+    --motiv-mitte: var(--jet-brand-700);
+    --motiv-horizont: var(--jet-citrus-500);
+    --motiv-sonne: var(--jet-citrus-300);
+    --motiv-schein: var(--jet-citrus-500);
+    --motiv-kraft: .45;
+    --motiv-weit: var(--jet-ink-800);
+    --motiv-fern: var(--jet-ink-950);
+    --motiv-fern-dunst: var(--jet-ink-700);
+    --motiv-nah: var(--jet-brand-800);
+    --motiv-nah-tief: var(--jet-night-900);
   }
   .jet-motiv-fuellen {
     position: absolute;

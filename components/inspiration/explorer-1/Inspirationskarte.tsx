@@ -4,13 +4,14 @@ import { ArrowRight } from 'lucide-react'
 import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
 import { THEMEN, type EntdeckenZiel } from '@/lib/inspiration/explorer-1/katalog'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
+import { motivVariante } from '@/lib/ui/motiv-variante'
 
 export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel: EntdeckenZiel; zuerst: boolean; foto?: UnsplashFoto | null }) {
   return (
     <Ortsbildgruppe>
     <div className="relative h-full min-w-0">
     <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-panel border border-border bg-card shadow-card">
-      <div className="relative aspect-[16/10] bg-muted">
+      <div data-motiv={motivVariante(ziel.name)} className="relative aspect-[16/10] bg-muted">
         <Ortsbild foto={foto} eager={zuerst} className="object-cover" />
       </div>
       <div className="flex flex-1 flex-col p-5 sm:p-7">
