@@ -14,6 +14,12 @@
 -- BG1 / integrity catalog: this candidate is not installed, so the live catalog
 -- is unchanged. A later installation must re-pin constraint and function bodies.
 
+-- Union with the uninstalled endpoint-timezone candidate: keep both extensions
+-- regardless of install order. Still not installed. car remains deactivated.
+alter table public.trip_items
+  add column if not exists departure_time_zone text,
+  add column if not exists arrival_time_zone text;
+
 alter table public.trip_items
   drop constraint if exists trip_items_mobility_mode_werte;
 
@@ -228,6 +234,7 @@ begin
   insert into public.trip_items (
     trip_id, user_id, day_id, stage_id, kind, title, note, position,
     starts_on, starts_at, ends_on, ends_at,
+    departure_time_zone, arrival_time_zone,
     price_amount, price_currency, provider, external_ref, booking_url,
     booking_status, booking_source, booking_confirmed_at,
     mobility_mode, origin_place_id, destination_place_id, origin_name, destination_name,
@@ -248,6 +255,8 @@ begin
     (nullif(p.wert ->> 'starts_at', ''))::time,
     (nullif(p.wert ->> 'ends_on', ''))::date,
     (nullif(p.wert ->> 'ends_at', ''))::time,
+    nullif(p.wert ->> 'departure_time_zone', ''),
+    nullif(p.wert ->> 'arrival_time_zone', ''),
     case
       when coalesce(nullif(p.wert ->> 'kind', ''), 'note') in ('transfer', 'rental_car')
         then (nullif(p.wert ->> 'price_amount', ''))::numeric
@@ -374,6 +383,7 @@ begin
   insert into public.trip_items (
     trip_id, user_id, day_id, stage_id, kind, title, note, position,
     starts_on, starts_at, ends_on, ends_at,
+    departure_time_zone, arrival_time_zone,
     price_amount, price_currency, provider, external_ref, booking_url,
     booking_status, booking_source, booking_confirmed_at,
     mobility_mode, origin_place_id, destination_place_id, origin_name, destination_name,
@@ -394,6 +404,8 @@ begin
     (nullif(p.wert ->> 'starts_at', ''))::time,
     (nullif(p.wert ->> 'ends_on', ''))::date,
     (nullif(p.wert ->> 'ends_at', ''))::time,
+    nullif(p.wert ->> 'departure_time_zone', ''),
+    nullif(p.wert ->> 'arrival_time_zone', ''),
     case
       when coalesce(nullif(p.wert ->> 'kind', ''), 'note') in ('transfer', 'rental_car')
         then (nullif(p.wert ->> 'price_amount', ''))::numeric

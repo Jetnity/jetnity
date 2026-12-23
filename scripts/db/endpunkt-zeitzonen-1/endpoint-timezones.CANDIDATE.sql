@@ -11,6 +11,10 @@
 -- trip_items_reihenfolge CHECK plus the previous reise_anlegen body from
 -- 20260829140000. Rows already stored with endpoint zones would lose those
 -- values and need a separate rollback decision.
+-- The local order check stays the predecessor contract. Only transfer and
+-- flight may leave it, and only when both identifiers resolve uniquely and
+-- the arrival instant is after the departure instant. DST gaps and
+-- ambiguities stay undetermined and do not authorize the sequence.
 -- BG1 / integrity catalog: this candidate is not installed, so the live catalog
 -- is unchanged. A later installation must re-pin constraint and function bodies.
 
@@ -62,11 +66,25 @@ alter table public.trip_items
   drop constraint if exists trip_items_reihenfolge;
 alter table public.trip_items
   add constraint trip_items_reihenfolge check (
-    ends_on is null
-    or starts_on is null
-    or departure_time_zone is not null and arrival_time_zone is not null
-    or ends_on > starts_on
-    or (ends_on = starts_on and (ends_at is null or starts_at is null or ends_at >= starts_at))
+    case
+      when ends_on is null or starts_on is null then true
+      when ends_on > starts_on then true
+      when ends_on = starts_on and (ends_at is null or starts_at is null or ends_at >= starts_at) then true
+      when kind in ('transfer', 'flight')
+        and starts_at is not null
+        and ends_at is not null
+        and departure_time_zone is not null
+        and arrival_time_zone is not null
+        and (((starts_on + starts_at) at time zone departure_time_zone) at time zone departure_time_zone) = (starts_on + starts_at)
+        and (((ends_on + ends_at) at time zone arrival_time_zone) at time zone arrival_time_zone) = (ends_on + ends_at)
+        and ((((starts_on + starts_at) at time zone departure_time_zone) - interval '1 hour') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+        and ((((starts_on + starts_at) at time zone departure_time_zone) + interval '1 hour') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+        and ((((ends_on + ends_at) at time zone arrival_time_zone) - interval '1 hour') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+        and ((((ends_on + ends_at) at time zone arrival_time_zone) + interval '1 hour') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+        and ((ends_on + ends_at) at time zone arrival_time_zone) > ((starts_on + starts_at) at time zone departure_time_zone)
+        then true
+      else false
+    end
   );
 
 comment on column public.trip_items.departure_time_zone is
@@ -338,7 +356,7 @@ begin
     case
       when coalesce(nullif(p.wert ->> 'kind', ''), 'note') = 'transfer'
            and nullif(btrim(coalesce(p.wert ->> 'mobility_mode', '')), '')
-               in ('rail', 'bus', 'ferry', 'transfer')
+               in ('rail', 'bus', 'ferry', 'transfer', 'car')
         then btrim(p.wert ->> 'mobility_mode')
       else null
     end,
@@ -376,7 +394,7 @@ begin
       when coalesce(nullif(p.wert ->> 'kind', ''), 'note') = 'transfer'
            and (
              nullif(btrim(coalesce(p.wert ->> 'mobility_mode', '')), '')
-               in ('rail', 'bus', 'ferry', 'transfer')
+               in ('rail', 'bus', 'ferry', 'transfer', 'car')
              or nullif(btrim(coalesce(p.wert ->> 'origin_name', '')), '') is not null
              or nullif(btrim(coalesce(p.wert ->> 'destination_name', '')), '') is not null
            )
@@ -487,7 +505,7 @@ begin
     case
       when coalesce(nullif(p.wert ->> 'kind', ''), 'note') = 'transfer'
            and nullif(btrim(coalesce(p.wert ->> 'mobility_mode', '')), '')
-               in ('rail', 'bus', 'ferry', 'transfer')
+               in ('rail', 'bus', 'ferry', 'transfer', 'car')
         then btrim(p.wert ->> 'mobility_mode')
       else null
     end,
@@ -525,7 +543,7 @@ begin
       when coalesce(nullif(p.wert ->> 'kind', ''), 'note') = 'transfer'
            and (
              nullif(btrim(coalesce(p.wert ->> 'mobility_mode', '')), '')
-               in ('rail', 'bus', 'ferry', 'transfer')
+               in ('rail', 'bus', 'ferry', 'transfer', 'car')
              or nullif(btrim(coalesce(p.wert ->> 'origin_name', '')), '') is not null
              or nullif(btrim(coalesce(p.wert ->> 'destination_name', '')), '') is not null
            )

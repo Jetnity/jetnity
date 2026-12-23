@@ -7,6 +7,7 @@ import { after, before, describe, test } from 'node:test'
 
 const PREDECESSOR = 'supabase/migrations/20260829140000_trip_item_commercial_provenance.sql'
 const CANDIDATE = 'scripts/db/endpunkt-zeitzonen-1/endpoint-timezones.CANDIDATE.sql'
+const CAR_CANDIDATE = 'scripts/db/eigene-autofahrt-1/mobility-mode-car.CANDIDATE.sql'
 const OWNER = 'a0000000-0000-4000-8000-0000000000a1'
 
 function funktionAus(sql: string): string {
@@ -257,4 +258,90 @@ describe('Z27 nativer SQL-Vertrag', () => {
     assert.equal(db.ok(`select coalesce(time_zone, 'null') from public.trip_items where title = 'Vorgaenger';`), 'null')
     assert.equal(db.ok(`select prosecdef::text from pg_proc where proname = 'reise_anlegen';`), 'false')
   })
+})
+
+describe('B02 SQL-Reihenfolgevertrag', () => {
+  let db: Cluster
+
+  before(() => {
+    db = cluster()
+    db.ok(BOOTSTRAP)
+    db.ok(funktionAus(readFileSync(PREDECESSOR, 'utf8')))
+    db.ok('revoke all on function public.reise_anlegen(jsonb) from public, anon; grant execute on function public.reise_anlegen(jsonb) to authenticated;')
+    db.ok(readFileSync(CANDIDATE, 'utf8'))
+    db.ok(`select public.reise_anlegen($json$${reiseJson('b02', [{
+      kind: 'transfer', title: 'Basis', position: 1, starts_on: '2027-01-10', starts_at: '18:00',
+      ends_on: '2027-01-11', ends_at: '10:00', origin_name: 'Zürich', destination_name: 'Bangkok',
+      mobility_mode: 'rail',
+    }])}$json$::jsonb);`, 'authenticated', OWNER)
+  }, { timeout: 60_000 })
+
+  after(() => { db?.stop() })
+
+  test('B02 bestehende Einträge ohne Zonen behalten den bisherigen Vertrag', { timeout: 60_000 }, () => {
+    const { major } = postgresBin()
+    assert.match(db.ok('show server_version;'), major === '17' ? /PostgreSQL 17|17\./ : /PostgreSQL 16|16\./)
+    db.ok(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at)
+      select id, user_id, 'transfer', 'Gleicher Tag', '2027-01-10', '18:00', '2027-01-10', '18:00' from public.trips where client_ref = 'b02';`)
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at)
+      select id, user_id, 'transfer', 'Ohne Zone rueckwaerts', '2027-01-11', '01:00', '2027-01-10', '08:00' from public.trips where client_ref = 'b02';`, 'trip_items_reihenfolge')
+  })
+
+  test('B02 gültige Zeitfolge über Zeitzonengrenzen bleibt möglich', { timeout: 60_000 }, () => {
+    db.ok(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Datumsgrenze B02', '2027-01-11', '01:00', '2027-01-10', '08:00', 'Pacific/Auckland', 'America/Los_Angeles' from public.trips where client_ref = 'b02';`)
+    assert.equal(db.ok(`select count(*) from public.trip_items where title = 'Datumsgrenze B02';`), '1')
+  })
+
+  test('B02 ungültige Kennung, negative Folge, DST und fremde Art geben die Zeitfolge nicht frei', { timeout: 60_000 }, () => {
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Ungueltig', '2027-01-11', '01:00', '2027-01-10', '08:00', 'Not/AZone', 'America/Los_Angeles' from public.trips where client_ref = 'b02';`, 'time zone')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Negativ', '2027-01-10', '18:00', '2027-01-10', '10:00', 'Asia/Bangkok', 'Europe/Zurich' from public.trips where client_ref = 'b02';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'DST Luecke', '2027-03-28', '02:30', '2027-03-27', '12:00', 'Europe/Zurich', 'America/Los_Angeles' from public.trips where client_ref = 'b02';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'DST Mehrdeutig', '2027-10-31', '02:30', '2027-10-30', '12:00', 'Europe/Zurich', 'America/Los_Angeles' from public.trips where client_ref = 'b02';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'stay', 'Aufenthalt', '2027-01-11', '01:00', '2027-01-10', '08:00', 'Pacific/Auckland', 'America/Los_Angeles' from public.trips where client_ref = 'b02';`, 'trip_items_reihenfolge')
+    assert.equal(db.ok(`select count(*) from public.trip_items where title in ('Ungueltig', 'Negativ', 'DST Luecke', 'DST Mehrdeutig', 'Aufenthalt');`), '0')
+  })
+
+  test('B02 reise_anlegen bleibt der kanonische Vorgänger plus Endpunktzonen', () => {
+    const predecessor = funktionAus(readFileSync(PREDECESSOR, 'utf8'))
+    const candidate = funktionAus(readFileSync(CANDIDATE, 'utf8'))
+    const ohneZonen = candidate
+      .replaceAll('    departure_time_zone, arrival_time_zone,\n', '')
+      .replaceAll("    nullif(p.wert ->> 'departure_time_zone', ''),\n    nullif(p.wert ->> 'arrival_time_zone', ''),\n", '')
+      .replaceAll("in ('rail', 'bus', 'ferry', 'transfer', 'car')", "in ('rail', 'bus', 'ferry', 'transfer')")
+    assert.equal(ohneZonen, predecessor)
+    assert.equal(db.ok(`select prosecdef::text from pg_proc where proname = 'reise_anlegen';`), 'false')
+    assert.equal(db.ok(`select count(*) from pg_policy where polrelid = 'public.trip_items'::regclass;`), '0')
+  })
+})
+
+function kompatibilitaet(erste: string, zweite: string) {
+  const db = cluster()
+  try {
+    db.ok(BOOTSTRAP)
+    db.ok(`alter table public.trip_items add constraint trip_items_mobility_mode_werte check (mobility_mode is null or mobility_mode in ('rail', 'bus', 'ferry', 'transfer'));`)
+    db.ok(funktionAus(readFileSync(PREDECESSOR, 'utf8')))
+    db.ok('revoke all on function public.reise_anlegen(jsonb) from public, anon; grant execute on function public.reise_anlegen(jsonb) to authenticated;')
+    db.ok(readFileSync(erste, 'utf8'))
+    db.ok(readFileSync(zweite, 'utf8'))
+    db.ok(`select public.reise_anlegen($json$${reiseJson(`union-${erste.includes('car') ? 'car' : 'zone'}`, [{
+      kind: 'transfer', title: 'Union', position: 1, starts_on: '2027-01-10', starts_at: '18:00',
+      ends_on: '2027-01-11', ends_at: '10:00', origin_name: 'Zürich', destination_name: 'Mailand',
+      mobility_mode: 'car', departure_time_zone: 'Europe/Zurich', arrival_time_zone: 'Europe/Rome',
+    }])}$json$::jsonb);`, 'authenticated', OWNER)
+    assert.equal(db.ok(`select mobility_mode || ':' || departure_time_zone || ':' || arrival_time_zone from public.trip_items where title = 'Union';`), 'car:Europe/Zurich:Europe/Rome')
+    assert.equal(db.ok(`select prosecdef::text from pg_proc where proname = 'reise_anlegen';`), 'false')
+  } finally {
+    db.stop()
+  }
+}
+
+test('B02 #1360 bleibt in beiden Installationsreihenfolgen erhalten', { timeout: 60_000 }, () => {
+  kompatibilitaet(CANDIDATE, CAR_CANDIDATE)
+  kompatibilitaet(CAR_CANDIDATE, CANDIDATE)
 })

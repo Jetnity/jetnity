@@ -92,7 +92,9 @@ Datei: `scripts/db/endpunkt-zeitzonen-1/endpoint-timezones.CANDIDATE.sql`
 
 Nicht in `supabase/migrations/`. Nicht installiert. Keine Ausführung gegen Supabase Dev, Production oder eine bestehende persistente Datenbank.
 
-Inhalt: zwei nullable Spalten, Format-CHECKs, gelockerte lokale Reihenfolge nur wenn beide Endpunktzonen gesetzt sind, `reise_anlegen()` übernimmt die neuen JSON-Felder. `time_zone` bleibt. Keine RLS-, Rollen- oder Auth-Änderung.
+Inhalt: zwei nullable Spalten, Format-CHECKs, bisherige lokale Reihenfolge für Einträge ohne eindeutig auflösbare Endpunktzonen, `reise_anlegen()` übernimmt die neuen JSON-Felder. `time_zone` bleibt. Keine RLS-, Rollen- oder Auth-Änderung.
+
+Die lokale Reihenfolge entfällt nicht allein wegen zweier Zeitzonenzeichenfolgen. Nur `transfer` und `flight` dürfen sie verlassen, und nur wenn beide Kennungen eindeutig auflösbar sind und die Ankunft tatsächlich nach der Abfahrt liegt. Ungültige Kennungen, negative tatsächliche Folgen, DST-Lücken und Mehrdeutigkeiten geben die Zeitfolge nicht frei. Andere Eintragsarten behalten den bisherigen Vertrag.
 
 Die statische Z27-Prüfung in `test:core` braucht kein `initdb`. Der native Nachweis startet eine temporäre lokale Instanz: PostgreSQL 17, wenn vorhanden, sonst PostgreSQL 16 wie die übrigen Core-SQL-Verträge. `scripts/official-truth-v3-test-selection.mjs`, `.github/workflows/ci.yml` und `package.json` bleiben die Official-Truth-Pins. `docs/ACTIVE_WORK_STATUS.md` bleibt der `main`-Stand.
 
@@ -132,6 +134,22 @@ Rollback-Grenze: Spalten entfernen, alten Reihenfolge-CHECK und alten Funktionsk
 | Z28 | `Z28 Ergebnis unabhängig von der Geräte- und Browserzeitzone` | PASS |
 
 Lokale Browser: Chromium und Playwright-WebKit, Produktpfad 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierte Auswahl und 200 %. 22/22 PASS. Playwright-WebKit ist keine native Safari-App-Abnahme. Gehostete Preview-Sichtprüfung folgt der Exact-Head-CI.
+
+## TL-Korrektur B01–B03
+
+Ausgangs-Head `deed02f7584ee5a898ab51166a2c9404c7cf36d9`.
+
+Red auf dem Ausgangsstand:
+
+- B01/B03: `B01 ohne Vertrag: undefined, null, leer, einseitig und beidseitig schreiben keine Zeitzonenspalten`, `B01 ohne Vertrag: Anlegen mit null oder leer übergibt keine neuen Spalten`, `B01 Gast und Konto bleiben ohne Vertrag konsistent gesperrt`, `B03 Konto erhält gespeicherte Originalzonen ohne Vertrag` FAIL. Die Nutzlast enthielt `departure_time_zone`/`arrival_time_zone`.
+- B02: temporärer PostgreSQL-17.12-Lauf akzeptierte ungültige Kennung, negative tatsächliche Folge, DST-Lücke und rückwärts laufenden Aufenthalt.
+
+Green nach der Korrektur:
+
+- B01: die fünf neuen Tests in `lib/trips/endpunkt-zeitzonen-tl-korrekturen.test.ts` PASS. Ohne Vertrag keine neuen Spalten in der Schreibnutzlast; explizites `null`/`''` und gesetzte Kennungen bleiben gesperrt; fehlende Felder schreiben unverändert.
+- B02: `B02 bestehende Einträge ohne Zonen behalten den bisherigen Vertrag`, `B02 gültige Zeitfolge über Zeitzonengrenzen bleibt möglich`, `B02 ungültige Kennung, negative Folge, DST und fremde Art geben die Zeitfolge nicht frei`, `B02 reise_anlegen bleibt der kanonische Vorgänger plus Endpunktzonen`, `B02 #1360 bleibt in beiden Installationsreihenfolgen erhalten` PASS. Native Läufe auf PostgreSQL 17.12, temporäres Schema ohne gehostete Datenbank.
+- B03: Originalzonen bleiben bei fehlenden Feldern, `null`, leerer Zeichenfolge, anderer Zone, Tageszuordnung, Retry und Revisionskonflikt erhalten. PASS.
+- Z01–Z28 unverändert PASS. Produktpfad weiter ohne `vorbereiteterEndpunktzeitzonenvertrag`.
 
 ## Grenzen
 

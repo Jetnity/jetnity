@@ -9,7 +9,7 @@ import { KONFLIKT, manuellBearbeitbar, manuellerInhaltSchema, planAenderungSchem
 import { ortsbindungPruefen, reisedatenFuer, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
 import type { TripItemKind } from '@/types/trips'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
-import { zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag } from '@/lib/trips/endpunkt-zeitzonen'
+import { zeitzonenSchreibspalten, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 
 // Review contract for the future column. Generated types still describe the installed schema.
 type VorbereitetePreisDB = Database & { public: { Tables: { trip_items: {
@@ -48,7 +48,7 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     const values = { id: v.clientRef, trip_id: v.tripId, day_id: v.dayId, stage_id: day.data.stage_id,
       kind: v.kind, title: v.title, note: v.note, starts_on: v.startsOn ?? null,
       starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null, ...datenSpalten(v.kind, v.reisedaten, v),
-      ...(v.departureTimeZone != null || v.arrivalTimeZone != null ? { departure_time_zone: v.departureTimeZone ?? null, arrival_time_zone: v.arrivalTimeZone ?? null } : {}) }
+      ...zeitzonenSchreibspalten(v.departureTimeZone, v.arrivalTimeZone, zeitzonenvertrag) }
     const existing = await db.from('trip_items').select('*').eq('id', v.clientRef).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (existing.error) throw new Error('Der Speicherstand konnte nicht geprüft werden.')
     if (existing.data) {
@@ -68,10 +68,11 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
   const a = v.aenderung
   const preis = a.art === 'inhalt' ? a.inhalt.userStayPrice : undefined
   if (preis !== undefined && vertrag !== vorbereiteterPreisvertrag) throw new Error(PREIS_GESPERRT)
+  let original: ReturnType<typeof planpunktAus> | undefined
   if (a.art === 'inhalt') {
     const lesen = await db.from('trip_items').select('*').eq('id', v.itemId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (lesen.error || !lesen.data) throw new Error(KONFLIKT)
-    const original = planpunktAus(lesen.data)
+    original = planpunktAus(lesen.data)
     if (original.rowVersion !== v.expectedVersion || !manuellBearbeitbar(original) || original.kind !== a.inhalt.kind) throw new Error(KONFLIKT)
     if (preis !== undefined && (lesen.data.user_id !== userId || lesen.data.trip_id !== v.tripId ||
       original.id !== v.itemId || !preisBearbeitbar(original) || lesen.data.booking_status !== 'unconfirmed' ||
@@ -90,9 +91,12 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     title: a.inhalt.title, note: a.inhalt.note, starts_on: a.inhalt.startsOn ?? null,
     starts_at: a.inhalt.startsAt, ends_on: a.inhalt.endsOn ?? null, ends_at: a.inhalt.endsAt ?? null,
     ...datenSpalten(a.inhalt.kind, a.inhalt.reisedaten, a.inhalt),
-    ...(a.inhalt.departureTimeZone !== undefined || a.inhalt.arrivalTimeZone !== undefined
-      ? { departure_time_zone: a.inhalt.departureTimeZone ?? null, arrival_time_zone: a.inhalt.arrivalTimeZone ?? null }
-      : {}),
+    ...zeitzonenSchreibspalten(
+      a.inhalt.departureTimeZone,
+      a.inhalt.arrivalTimeZone,
+      zeitzonenvertrag,
+      original as PlanpunktMitEndpunktzeitzonen,
+    ),
   } : {}) }
   const tabelle = (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items')
   let query = tabelle.update(values).eq('id', v.itemId).eq('trip_id', v.tripId)

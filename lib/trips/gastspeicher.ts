@@ -1299,7 +1299,7 @@ export function gastFlugRouteManuellSetzen(
   const route = manuelleFlugRouteBauen(geprueft.data.segments)
   if (!route) throw new Error('Diese Flugroute ist ungültig.')
   if (zonen) zeitzonenSchreibenPruefen('flight', zonen.departureTimeZone, zonen.arrivalTimeZone, zeitzonenvertrag)
-  const next: PlanpunktMitEndpunktzeitzonen = { ...punkt, ...route, ...(zonen ? {
+  const next: PlanpunktMitEndpunktzeitzonen = { ...punkt, ...route, ...(zonen && zeitzonenvertrag ? {
     departureTimeZone: zonen.departureTimeZone ?? null,
     arrivalTimeZone: zonen.arrivalTimeZone ?? null,
   } : {}) }

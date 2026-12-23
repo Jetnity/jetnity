@@ -265,20 +265,51 @@ export function zeitzonenBestand(reise: Trip | null): readonly (readonly [string
     .sort(([a], [b]) => a.localeCompare(b))
 }
 
+export type Zeitzonenangabe = 'fehlend' | 'leer' | 'wert'
+
+/** Missing fields stay absent. Null and empty string are explicit clear intents. */
+export function zeitzonenangabeLesen(wert: unknown): Zeitzonenangabe {
+  if (wert === undefined) return 'fehlend'
+  if (wert === null || wert === '') return 'leer'
+  return 'wert'
+}
+
 export function zeitzonenSchreibenPruefen(
   kind: TripItemKind,
   departureTimeZone: unknown,
   arrivalTimeZone: unknown,
   vertrag?: Endpunktzeitzonenvertrag,
 ): void {
-  const hat = (departureTimeZone != null && departureTimeZone !== '') || (arrivalTimeZone != null && arrivalTimeZone !== '')
-  if (!hat) return
+  const abfahrt = zeitzonenangabeLesen(departureTimeZone)
+  const ankunft = zeitzonenangabeLesen(arrivalTimeZone)
+  if (abfahrt === 'fehlend' && ankunft === 'fehlend') return
   if (!zeitzoneErlaubtFuer(kind) || !endpunktzeitzonenAktiv(vertrag)) throw new Error(ZEITZONE_GESPERRT)
-  if (departureTimeZone != null && departureTimeZone !== '' && !ianaZeitzoneLesen(departureTimeZone)) {
+  if (abfahrt === 'wert' && !ianaZeitzoneLesen(departureTimeZone)) {
     throw new Error('Bitte wähle eine gültige Zeitzone bei Abfahrt.')
   }
-  if (arrivalTimeZone != null && arrivalTimeZone !== '' && !ianaZeitzoneLesen(arrivalTimeZone)) {
+  if (ankunft === 'wert' && !ianaZeitzoneLesen(arrivalTimeZone)) {
     throw new Error('Bitte wähle eine gültige Zeitzone bei Ankunft.')
+  }
+}
+
+export function zeitzonenSchreibwert(wert: unknown): string | null {
+  return zeitzonenangabeLesen(wert) === 'wert' ? String(wert) : null
+}
+
+/** Without the activated contract the write adapter never receives the new columns. */
+export function zeitzonenSchreibspalten(
+  departureTimeZone: unknown,
+  arrivalTimeZone: unknown,
+  vertrag: Endpunktzeitzonenvertrag | undefined,
+  original?: { departureTimeZone?: string | null; arrivalTimeZone?: string | null },
+): { departure_time_zone?: string | null; arrival_time_zone?: string | null } {
+  if (!endpunktzeitzonenAktiv(vertrag)) return {}
+  const abfahrt = zeitzonenangabeLesen(departureTimeZone)
+  const ankunft = zeitzonenangabeLesen(arrivalTimeZone)
+  if (abfahrt === 'fehlend' && ankunft === 'fehlend') return {}
+  return {
+    departure_time_zone: abfahrt === 'fehlend' ? (original?.departureTimeZone ?? null) : zeitzonenSchreibwert(departureTimeZone),
+    arrival_time_zone: ankunft === 'fehlend' ? (original?.arrivalTimeZone ?? null) : zeitzonenSchreibwert(arrivalTimeZone),
   }
 }
 

@@ -27,6 +27,12 @@ function ohneCarAllowlist(body: string): string {
   return body.replaceAll("in ('rail', 'bus', 'ferry', 'transfer', 'car')", "in ('rail', 'bus', 'ferry', 'transfer')")
 }
 
+function ohneEndpunktzonen(body: string): string {
+  return body
+    .replaceAll('    departure_time_zone, arrival_time_zone,\n', '')
+    .replaceAll("    nullif(p.wert ->> 'departure_time_zone', ''),\n    nullif(p.wert ->> 'arrival_time_zone', ''),\n", '')
+}
+
 test('Kandidat unterscheidet sich vom kanonischen Vorgänger nur um die freigegebene car-Allowlist', () => {
   const predecessor = readFileSync(PREDECESSOR, 'utf8')
   const candidate = readFileSync(CANDIDATE, 'utf8')
@@ -37,7 +43,7 @@ test('Kandidat unterscheidet sich vom kanonischen Vorgänger nur um die freigege
   assert.match(check, /mobility_mode in \('rail', 'bus', 'ferry', 'transfer'\)/)
   const vorher = funktionAus(predecessor)
   const nachher = funktionAus(candidate)
-  assert.equal(ohneCarAllowlist(nachher), vorher)
+  assert.equal(ohneCarAllowlist(ohneEndpunktzonen(nachher)), vorher)
   assert.equal((nachher.match(/'car'/g) ?? []).length, 4)
   assert.match(candidate, /security invoker/)
   assert.match(candidate, /set search_path = public, pg_temp/)
