@@ -4,8 +4,12 @@
 //
 // Server-Komponente ohne Zustand: Die Karte stellt dar. Gastreise und Reise im
 // Konto benutzen dieselbe – der Unterschied ist ein Abzeichen, keine zweite
-// Ansicht. Im Konto sitzt der Link in einer Schale; die Archivaktion bleibt
-// daneben und nicht darin.
+// Ansicht. Der Link steht im Titel und spannt sich über die ganze Karte; das ⓘ
+// des Fotos und die Archivaktion der Schale liegen darüber, nie darin.
+//
+// Titel, Orte und Abzeichen stehen auf dem Foto, in beiden Themen gleich: weisse
+// Schrift auf einem Verlauf, der mit dem Text mitwächst. So hängt der Kontrast
+// nicht vom Bild ab, und bei grosser Schrift wächst das Bild statt der Text heraus.
 
 import type { Route } from 'next'
 import Link from 'next/link'
@@ -14,23 +18,14 @@ import { ArrowRight, CalendarDays, CloudOff, ListChecks, Users } from 'lucide-re
 import { STATUS_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
 import Reisefoto from '@/components/trips/organisieren/Reisefoto'
 import { StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
+import { reisezeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { reiseOrte } from '@/lib/trips/reise-orte'
+import { motivVariante } from '@/lib/ui/motiv-variante'
 import { cn } from '@/lib/utils'
 import type { TripSource, TripSummary } from '@/types/trips'
 
-const datum = new Intl.DateTimeFormat('de-CH', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-function zeitraum(reise: TripSummary) {
-  if (!reise.startDate || !reise.endDate) return 'Zeitraum noch offen'
-  return `${datum.format(new Date(`${reise.startDate}T00:00:00Z`))} – ${datum.format(
-    new Date(`${reise.endDate}T00:00:00Z`),
-  )}`
-}
+const ABZEICHEN =
+  'inline-flex min-w-0 items-center gap-1.5 rounded-2xl bg-[rgb(9_26_22/0.78)] px-2.5 py-1 text-xs font-semibold text-white ring-1 ring-inset ring-white/25'
 
 export default function Reisekarte({
   reise,
@@ -47,60 +42,62 @@ export default function Reisekarte({
 }) {
   const Titel = ueberschrift
   const ziel = reise.stages[0]
+  const zeitraum = reisezeitraumAnzeigen(reise.startDate, reise.endDate)
 
   return (
-    <div className="reisekarte-bild relative min-w-0">
-    <Link
-      href={href}
+    <div
+      data-motiv={motivVariante(reise.id)}
       className={cn(
-        'group min-w-0 outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-600/30',
-        schale
-          ? 'flex h-full flex-col bg-white transition-colors hover:bg-surface-50'
-          : 'block overflow-hidden rounded-[26px] border border-black/5 bg-white shadow-[0_12px_40px_rgba(15,46,42,0.06)] transition-colors hover:border-brand-600/30',
+        'reisekarte-bild group relative flex h-full min-w-0 flex-col rounded-[26px] bg-white',
+        !schale && 'border border-line-200 shadow-[0_12px_40px_rgba(15,46,42,0.06)]',
       )}
     >
-      <div className="relative aspect-[2.55] overflow-hidden bg-brand-900 [&>img]:h-full [&>img]:w-full [&>img]:object-cover">
-        <Reisefoto ziel={ziel} breite={680} hoehe={267} />
-      </div>
-      <div className="p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-surface-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700">
-                {STATUS_BEZEICHNUNG[reise.status]}
-              </span>
-              {quelle === 'guest' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-status-schaetzung-line bg-status-schaetzung-soft px-2.5 py-1 text-[11px] font-semibold text-status-schaetzung">
-                  <CloudOff className="h-3 w-3" />
-                  Nur auf diesem Gerät
-                </span>
-              ) : null}
-            </div>
-            <Titel className="mt-2 hyphens-auto break-words text-lg font-semibold tracking-[-0.03em] text-brand-800 sm:text-xl">
-              {reise.title}
-            </Titel>
-            <p className="mt-1 hyphens-auto break-words text-sm leading-5 text-ink-700">{reiseOrte(reise)}</p>
-          </div>
-          <ArrowRight className="mt-1 h-5 w-5 shrink-0 text-ink-600 transition-colors group-hover:text-brand-600" />
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-line-100 pt-3 text-xs leading-5 text-ink-800">
-          <span className="flex min-w-0 items-start gap-2">
-            <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
-            {zeitraum(reise)}
+      <div className="relative flex aspect-[16/10] flex-col justify-between">
+        <span className="absolute inset-0 overflow-hidden rounded-t-[25px] bg-surface-100 [&>img]:h-full [&>img]:w-full [&>img]:object-cover motion-safe:[&>img]:transition-transform motion-safe:[&>img]:duration-500 motion-safe:group-hover:[&>img]:scale-[1.04]">
+          <Reisefoto ziel={ziel} breite={720} hoehe={450} />
+        </span>
+        <div className={cn('relative flex flex-wrap items-start gap-1.5 p-3', schale && 'reisekarte-abzeichen pr-16')}>
+          <span className={ABZEICHEN}>{STATUS_BEZEICHNUNG[reise.status]}</span>
+          <span className={ABZEICHEN}>
+            <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            {zeitraum ?? 'Zeitraum noch offen'}
           </span>
-          <span className="flex min-w-0 items-start gap-2">
-            <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
+          {quelle === 'guest' ? (
+            <span className={ABZEICHEN}>
+              <CloudOff aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              Nur auf diesem Gerät
+            </span>
+          ) : null}
+        </div>
+        <div className="reisekarte-text relative bg-[linear-gradient(to_top,rgb(9_26_22/0.86)_0,rgb(9_26_22/0.62)_calc(100%-3.5rem),transparent_100%)] px-4 pb-4 pr-14 pt-14 text-white sm:px-5 sm:pr-14">
+          <Titel className="hyphens-auto break-words text-xl font-semibold leading-tight tracking-[-0.03em] text-white sm:text-2xl">
+            <Link
+              href={href}
+              className="outline-none after:absolute after:inset-0 after:z-[1]"
+              data-reisekarte-link
+            >
+              <span className="line-clamp-3">{reise.title}</span>
+            </Link>
+          </Titel>
+          <p className="mt-1 line-clamp-2 hyphens-auto break-words text-sm leading-5 text-white">{reiseOrte(reise)}</p>
+        </div>
+        <StadtbildNachweis ziel={ziel} ecke="unten-rechts" richtung="oben" />
+      </div>
+      <div className="flex flex-1 items-center justify-between gap-3 px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm leading-5 text-ink-800">
+          <span className="flex min-w-0 items-center gap-2">
+            <Users aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
             {reise.travellers} {reise.travellers === 1 ? 'Person' : 'Personen'}
           </span>
-          <span className="flex min-w-0 items-start gap-2">
-            <ListChecks aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
+          <span className="flex min-w-0 items-center gap-2">
+            <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
             {reise.dayCount} {reise.dayCount === 1 ? 'Tag' : 'Tage'}{reise.itemCount > 0 ? ` · ${reise.itemCount} ${reise.itemCount === 1 ? 'Planpunkt' : 'Planpunkte'}` : ''}
           </span>
         </div>
+        <span aria-hidden="true" className="reisekarte-pfeil grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-100 text-brand-800 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5">
+          <ArrowRight className="h-4 w-4" />
+        </span>
       </div>
-    </Link>
-    <StadtbildNachweis ziel={ziel} ecke="unten-links" richtung="unten" />
     </div>
   )
 }

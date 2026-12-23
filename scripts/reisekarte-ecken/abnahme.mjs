@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Lokale Abnahme der Reisekarte: Bildnachweis unten links, Aktionsmenü oben rechts.
+// Lokale Abnahme der Reisekarte: Bildnachweis unten rechts, Aktionsmenü oben rechts.
 // Kein Unsplash-Aufruf, kein gehostetes Supabase, kein Tunnel. Playwright misst die echten Komponenten.
 
 import { createServer } from 'node:http'
@@ -157,7 +157,7 @@ async function messen(seite, name) {
     const knopf = document.querySelector('.bildnachweis-knopf')
     const menue = document.querySelector('[data-reisen-menue]')
     const summary = menue?.querySelector('summary')
-    const bild = karte?.querySelector('.aspect-\\[2\\.55\\]')
+    const bild = karte?.querySelector('.reisekarte-bild')
     if (!karte || !knopf || !menue || !summary || !bild) return { fehlt: true }
     const kk = kasten(knopf)
     const sk = kasten(summary)
@@ -175,7 +175,7 @@ async function messen(seite, name) {
       knopfImLink: knopf.closest('a') != null,
       summaryImLink: summary.closest('a') != null,
       ecke: document.querySelector('[data-bildnachweis]')?.getAttribute('data-ecke'),
-      linksUnten: kk.left < bk.left + bk.width / 2 && kk.top > bk.top + bk.height / 2,
+      rechtsUnten: kk.left > bk.left + bk.width / 2 && kk.top > bk.top + bk.height / 2,
       rechtsOben: sk.right > bk.left + bk.width / 2 && sk.top < bk.top + bk.height / 2,
     }
   })
@@ -183,8 +183,8 @@ async function messen(seite, name) {
     vermerk(`${name} vorhanden`, false, 'Kartenstruktur fehlt')
     return werte
   }
-  vermerk(`${name} Ecke`, werte.ecke === 'unten-links', werte.ecke ?? '')
-  vermerk(`${name} gegenüber`, werte.linksUnten && werte.rechtsOben, JSON.stringify({ knopf: werte.knopf, summary: werte.summary, bild: werte.bild }))
+  vermerk(`${name} Ecke`, werte.ecke === 'unten-rechts', werte.ecke ?? '')
+  vermerk(`${name} gegenüber`, werte.rechtsUnten && werte.rechtsOben, JSON.stringify({ knopf: werte.knopf, summary: werte.summary, bild: werte.bild }))
   vermerk(`${name} kein Schnitt`, !werte.schnitt)
   const summaryMitte = werte.summarySichtbar.treffer === '' || !werte.summarySichtbar.treffer.includes(`${Math.round((werte.summary.left + werte.summary.right) / 2)}`)
   vermerk(`${name} sichtbar`, werte.knopfSichtbar.ok && summaryMitte, `${werte.knopfSichtbar.treffer} / ${werte.summarySichtbar.treffer}`)

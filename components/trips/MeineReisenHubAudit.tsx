@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { AlertCircle, MapPin, Plus } from 'lucide-react'
 
 import AccountNavigation from '@/components/account/AccountNavigation'
+import MyTripsCollection from '@/components/trips/MyTripsCollection'
 import KontoReisenGruppen from '@/components/trips/KontoReisenGruppen'
 import { REISEN_LISTE_GRENZE } from '@/lib/trips/liste-grenze'
 import { Seitenkopf } from '@/components/ui/seitenkopf'
@@ -27,6 +28,8 @@ export type MeineReisenHubAuditZustand =
   | 'leer'
   | 'fehler'
   | 'grenze'
+  | 'sammlung'
+  | 'sammlung-leer'
 
 function plusTage(iso: string, tage: number) {
   const [jahr, monat, tag] = iso.split('-').map(Number)
@@ -45,7 +48,7 @@ function reise(teil: Partial<TripSummary> & Pick<TripSummary, 'id' | 'title'>): 
     budgetAmount: null,
     status: 'planned',
     updatedAt: '2026-09-20T10:00:00.000Z',
-    stages: [{ name: 'Lissabon', position: 1 }],
+    stages: [{ name: 'Lissabon', position: 1, countryCode: 'PT' }],
     stageCount: 1,
     dayCount: 7,
     itemCount: 4,
@@ -54,7 +57,7 @@ function reise(teil: Partial<TripSummary> & Pick<TripSummary, 'id' | 'title'>): 
 }
 
 function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSummary[] {
-  if (zustand === 'leer' || zustand === 'fehler') return []
+  if (zustand === 'leer' || zustand === 'fehler' || zustand === 'sammlung-leer') return []
   if (zustand === 'grenze') {
     return Array.from({ length: REISEN_LISTE_GRENZE }, (_, index) =>
       reise({
@@ -73,8 +76,8 @@ function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSumma
     startDate: plusTage(heute, 21),
     endDate: plusTage(heute, 28),
     stages: [
-      { name: 'Lissabon', position: 1 },
-      { name: 'Sintra', position: 2 },
+      { name: 'Lissabon', position: 1, countryCode: 'PT' },
+      { name: 'Sintra', position: 2, countryCode: 'PT' },
     ],
     stageCount: 2,
     dayCount: 8,
@@ -87,7 +90,7 @@ function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSumma
     origin: 'Genf',
     startDate: plusTage(heute, 48),
     endDate: plusTage(heute, 58),
-    stages: [{ name: 'Kyoto', position: 1 }],
+    stages: [{ name: 'Kyoto', position: 1, countryCode: 'JP' }],
     stageCount: 1,
     dayCount: 11,
     itemCount: 9,
@@ -103,7 +106,7 @@ function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSumma
     title: 'Porto jetzt',
     startDate: plusTage(heute, -2),
     endDate: plusTage(heute, 4),
-    stages: [{ name: 'Porto', position: 1 }],
+    stages: [{ name: 'Porto', position: 1, countryCode: 'PT' }],
     status: 'booked',
     dayCount: 7,
     itemCount: 5,
@@ -113,7 +116,7 @@ function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSumma
     title: 'Rom im Frühling',
     startDate: plusTage(heute, -40),
     endDate: plusTage(heute, -33),
-    stages: [{ name: 'Rom', position: 1 }],
+    stages: [{ name: 'Rom', position: 1, countryCode: 'IT' }],
     status: 'planned',
     dayCount: 8,
     itemCount: 3,
@@ -131,6 +134,32 @@ function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSumma
   })
 
   if (zustand === 'gemischt') return [aktiv, lissabon, vergangen, offen]
+  if (zustand === 'sammlung') {
+    return [
+      lissabon,
+      kyoto,
+      aktiv,
+      vergangen,
+      offen,
+      reise({
+        id: '00000000-0000-4000-8000-000000000009',
+        title: 'Wanderwoche rund um den Triglav mit der ganzen Familie und den Grosseltern',
+        startDate: plusTage(heute, 90),
+        endDate: plusTage(heute, 97),
+        stages: [{ name: 'Bohinj', position: 1, countryCode: 'SI' }],
+        travellers: 6,
+      }),
+      reise({
+        id: '00000000-0000-4000-8000-000000000010',
+        title: 'Archivierte Bali-Reise',
+        status: 'archived',
+        archivePreviousStatus: 'planned',
+        startDate: plusTage(heute, -80),
+        endDate: plusTage(heute, -70),
+        stages: [{ name: 'Ubud', position: 1, countryCode: 'ID' }],
+      }),
+    ]
+  }
 
   return [
     lissabon,
@@ -141,7 +170,7 @@ function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSumma
       archivePreviousStatus: 'planned',
       startDate: plusTage(heute, -80),
       endDate: plusTage(heute, -70),
-      stages: [{ name: 'Ubud', position: 1 }],
+      stages: [{ name: 'Ubud', position: 1, countryCode: 'ID' }],
     }),
     reise({
       id: '00000000-0000-4000-8000-000000000007',
@@ -223,6 +252,17 @@ export default function MeineReisenHubAudit({
                 Reise erstellen
               </Link>
             </section>
+          ) : zustand === 'sammlung' || zustand === 'sammlung-leer' ? (
+            // Die echte Sammlung von /reisen, nur mit festen Zeilen statt einer Kontoabfrage.
+            <MyTripsCollection
+              ergebnis={{
+                ungueltig: false, zeilen: reisen, problem: null, hatWeiter: false, naechsterCursor: null,
+                q: '', archiv: 'alle', cursor: null, adresse: '/reisen',
+              }}
+              fehlerTitel="Deine Reisen konnten nicht geladen werden."
+              leerTitel="Noch keine Reise in deinem Konto."
+              fehlerHinweis=""
+            />
           ) : (
             <KontoReisenGruppen reisen={reisen} />
           )}

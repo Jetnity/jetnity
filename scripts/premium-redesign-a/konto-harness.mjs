@@ -53,6 +53,7 @@ async function css() {
     ergebnis.css,
     lesen('styles/white-mint.css'),
     lesen('styles/startseite.css'),
+    lesen('styles/bildnachweis.css'),
     lesen('components/workspace/workspace.css'),
     lesen('components/workspace/workspace-surfaces.css'),
     lesen('components/trips/reiseplan/etappen.css'),
