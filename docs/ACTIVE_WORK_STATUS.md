@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V2, TL-Restkorrektur ATV2-F1
+
+Gleicher Draft #1367. TL-Entscheid CHANGES REQUIRED auf Exact-Head `a1bdb17681cc86aba26214d0ef528d9132670be8`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+ATV2-F1: `presentAtChProductV2IsolatedSynthetic()` liegt nicht mehr im produktionsnahen `contract.ts`. Die positive synthetische Ausspielung bleibt nur im Test. Der Vertrag exportiert keine Funktion, die über aufruferseitige synthetische Freigabe-Booleans einen `accepted`-Status erzeugen kann. Dezember-Pins, November-Pins, V1-Belege, Rev. 2, Rev. 3 `NOT_APPROVED`, `APPROVED_COPY = null` sowie Owner+AAL2-, BG1- und Production-Sperren bleiben unverändert.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V2, Exact-Head-CI auf `a1bdb1768`
 
 Gleicher Draft #1367. Head `a1bdb17681cc86aba26214d0ef528d9132670be8`, Tree `b7908e840ea11d2119a7c0e0a71ee44ea7a42012`. Basis `main` `d8440b6868089dd09facb7899cdc7ff50251f63d`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.

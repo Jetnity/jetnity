@@ -39,7 +39,7 @@ Vorbereitet, nicht freigegeben:
 - Prüfdatum: `2026-12-23T16:09:06.051Z`.
 - Geltungshinweis: `AT_CH_PRODUCT_V2_VALIDITY_NOTICE`.
 
-Positive Ausspielung nur über `presentAtChProductV2IsolatedSynthetic()`. Production ruft diese Funktion nicht auf.
+Positive Ausspielung nur im Test `positive visitor package is shown only in the isolated synthetic harness`. Der produktionsnahe Vertrag exportiert keine synthetische Positivfunktion. Production hat keinen Verbraucher dafür.
 
 ## Guard
 
@@ -61,6 +61,10 @@ Nach Merge von #1365 ist `main` `d8440b686`. Main-CI auf `d8440b686`: Run `51391
 
 CI auf Merge-Head `a1bdb17681cc86aba26214d0ef528d9132670be8`: Run `51392509747`, CI #5232, 14/14 SUCCESS. Core 11706 Tests, 11704 PASS, 0 FAIL, 2 SKIP. V2-Tests `ok 1171`–`ok 1177` und Rev.-3-Tests `ok 1209`–`ok 1211` PASS. Vercel `HcfpcR65c6FDmbcJdbyE3AyLWtbt` Ready. Diese CI gilt nur für `a1bdb1768`. Der Dokumentations-Head braucht eine eigene Pflicht-CI.
 
+## ATV2-F1
+
+`presentAtChProductV2IsolatedSynthetic()` ist aus dem produktionsnahen Vertrag entfernt. Die positive synthetische Ausspielung bleibt nur im Test. Kein Production-Import und kein Runtime-Verbraucher greift darauf zu.
+
 ## Nächster Schritt
 
-Pflicht-CI auf dem Dokumentations-Head, danach unabhängige Exact-Head-TL-Abnahme durch «Jetnity Hauptplan 112». [Aktivierungspfad](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_ACTIVATION_PATH_2026-12-23.md). [Owner-Anleitung](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_OWNER_AAL2_RELEASE_2026-12-23.md). Kein Ready, kein Merge.
+Pflicht-CI auf dem ATV2-F1-Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme durch «Jetnity Hauptplan 112». [Aktivierungspfad](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_ACTIVATION_PATH_2026-12-23.md). [Owner-Anleitung](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_OWNER_AAL2_RELEASE_2026-12-23.md). Kein Ready, kein Merge. Keine nachträglichen CI-Dokumentationscommits.

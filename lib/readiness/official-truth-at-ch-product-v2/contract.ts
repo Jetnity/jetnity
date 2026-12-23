@@ -279,48 +279,6 @@ export function boundAtChProductV2Evidence(
   }
 }
 
-/** Isolated synthetic presentation for tests only. Production never calls this. */
-export function presentAtChProductV2IsolatedSynthetic(
-  evidence: unknown,
-  now: unknown,
-  synthetic: unknown,
-): Readonly<{
-  status: 'accepted' | 'unavailable'
-  statement: string | null
-  checkedAt: string | null
-  validityNotice: string | null
-  officialSources: readonly string[] | null
-}> {
-  const closedView = Object.freeze({
-    status: 'unavailable' as const,
-    statement: null,
-    checkedAt: null,
-    validityNotice: null,
-    officialSources: null,
-  })
-  try {
-    if (!isRecord(synthetic)
-      || synthetic.isolated !== true
-      || synthetic.ownerAal2Released !== true
-      || synthetic.approvedCopyPresent !== true
-      || synthetic.methodApproved !== true) {
-      return closedView
-    }
-    const decision = evaluateAtChProductV2(evidence, now)
-    if (decision.reason !== 'research_only' && decision.reason !== 'unreleased') return closedView
-    if (!decision.visitorPackage) return closedView
-    return Object.freeze({
-      status: 'accepted' as const,
-      statement: decision.visitorPackage.statement,
-      checkedAt: decision.visitorPackage.checkedAt,
-      validityNotice: decision.visitorPackage.validityNotice,
-      officialSources: decision.visitorPackage.officialSources,
-    })
-  } catch {
-    return closedView
-  }
-}
-
 /** Production customer publication stays closed. Method approval is not product approval. */
 export function atChProductV2CustomerPublicationAllowed(): boolean {
   return false

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { readAtVisaInput } from '../official-truth-at-method-v1/at-visa-http'
 import { presentAtVisaReadbacks } from '../official-truth-at-method-v1/at-visitor-display'
@@ -24,7 +26,6 @@ import {
   atChProductV2CustomerPublicationAllowed,
   boundAtChProductV2Evidence,
   evaluateAtChProductV2,
-  presentAtChProductV2IsolatedSynthetic,
 } from './contract'
 
 const NOW = new Date('2026-12-23T16:20:00.000Z')
@@ -34,6 +35,79 @@ const SYNTHETIC_OPEN = Object.freeze({
   approvedCopyPresent: true,
   methodApproved: true,
 })
+const SYNTHETIC_FUNCTION = 'presentAtChProductV2IsolatedSynthetic'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Test-only synthetic presentation. Not part of the production-near contract. */
+function presentAtChProductV2IsolatedSynthetic(
+  evidence: unknown,
+  now: unknown,
+  synthetic: unknown,
+): Readonly<{
+  status: 'accepted' | 'unavailable'
+  statement: string | null
+  checkedAt: string | null
+  validityNotice: string | null
+  officialSources: readonly string[] | null
+}> {
+  const closedView = Object.freeze({
+    status: 'unavailable' as const,
+    statement: null,
+    checkedAt: null,
+    validityNotice: null,
+    officialSources: null,
+  })
+  try {
+    if (!isRecord(synthetic)
+      || synthetic.isolated !== true
+      || synthetic.ownerAal2Released !== true
+      || synthetic.approvedCopyPresent !== true
+      || synthetic.methodApproved !== true) {
+      return closedView
+    }
+    const decision = evaluateAtChProductV2(evidence, now)
+    if (decision.reason !== 'research_only' && decision.reason !== 'unreleased') return closedView
+    if (!decision.visitorPackage) return closedView
+    return Object.freeze({
+      status: 'accepted' as const,
+      statement: decision.visitorPackage.statement,
+      checkedAt: decision.visitorPackage.checkedAt,
+      validityNotice: decision.visitorPackage.validityNotice,
+      officialSources: decision.visitorPackage.officialSources,
+    })
+  } catch {
+    return closedView
+  }
+}
+
+function productionConsumersOfSyntheticPresentation(): string[] {
+  const roots = ['app', 'components', 'lib', 'hooks']
+  const hits: string[] = []
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      const stat = statSync(path)
+      if (stat.isDirectory()) {
+        if (name === 'node_modules' || name.startsWith('.')) continue
+        walk(path)
+        continue
+      }
+      if (!/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)) continue
+      if (/\.test\.(ts|tsx|js|mjs)$/.test(name)) continue
+      const body = readFileSync(path, 'utf8')
+      if (body.includes(SYNTHETIC_FUNCTION)) hits.push(path)
+    }
+  }
+  const repoRoot = fileURLToPath(new URL('../../..', import.meta.url))
+  for (const root of roots) {
+    const dir = join(repoRoot, root)
+    if (existsSync(dir)) walk(dir)
+  }
+  return hits
+}
 
 function sha256File(relative: string): { bytes: number; sha256: string } {
   const body = readFileSync(new URL(relative, import.meta.url))
@@ -80,6 +154,8 @@ test('complete current research evidence stays RESEARCH_ONLY and unpublished', (
   assert.doesNotMatch(publication, /ownerAal2Released:\s*true/)
   assert.doesNotMatch(publication, /approvedCopyPresent:\s*true/)
   assert.doesNotMatch(publication, /new Date\(AT_CH_PRODUCT_V2_CHECKED_AT\)/)
+  assert.doesNotMatch(publication, /presentAtChProductV2IsolatedSynthetic/)
+  assert.doesNotMatch(publication, /status: 'accepted'/)
 })
 
 test('missing, expired, contradictory, mismatched or unreleased evidence stays closed', () => {
@@ -190,6 +266,7 @@ test('positive visitor package is shown only in the isolated synthetic harness',
   assert.deepEqual(opened.officialSources, AT_CH_PRODUCT_V2_VISITOR_PACKAGE.officialSources)
   assert.equal(evaluateAtChProductV2(evidence, NOW).publicationAllowed, false)
   assert.equal(atChProductV2CustomerPublicationAllowed(), false)
+  assert.deepEqual(productionConsumersOfSyntheticPresentation(), [])
 })
 
 test('existing V1 lock, November pins, Owner+AAL2 and Production guards stay closed', () => {
