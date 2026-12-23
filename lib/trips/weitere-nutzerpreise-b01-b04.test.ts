@@ -69,13 +69,36 @@ function kontoDb(queue: unknown[], calls: { action: string; values?: unknown }[]
   return { from() {
     const call = { action: 'select' as string, values: undefined as unknown }
     calls.push(call)
+    const next = () => ({ data: queue.shift() ?? null, error: null })
     const builder = {
       select() { return builder }, update(values: unknown) { call.action = 'update'; call.values = values; return builder },
-      insert() { return builder }, eq() { return builder }, is() { return builder }, order() { return builder }, limit() { return builder },
-      maybeSingle: async () => ({ data: queue.shift() ?? null, error: null }),
+      insert(values: unknown) { call.action = 'insert'; call.values = values; return builder },
+      eq() { return builder }, is() { return builder }, order() { return builder }, limit() { return builder },
+      maybeSingle: async () => next(),
+      then(resolve: (value: unknown) => unknown) { return Promise.resolve(next()).then(resolve) },
     }
     return builder
   } } as unknown as SupabaseClient<Database>
+}
+
+function aktivitaetAnlegen(trip: string, day: string, item: string, extra: Record<string, unknown> = {}) {
+  return {
+    tripId: trip, dayId: day, clientRef: item, kind: 'activity' as const, title: 'TEST Markt', note: null,
+    startsOn: '2026-12-11', startsAt: null, endsOn: null, endsAt: null,
+    nutzerpreis: { priceAmount: 18, priceCurrency: 'CHF' },
+    ...extra,
+  }
+}
+
+function aktivitaetZeile(trip: string, day: string, item: string, extra: Record<string, unknown> = {}) {
+  return {
+    id: item, updated_at: '2026-12-05T12:00:01Z', day_id: day, stage_id: 'stage-a', kind: 'activity',
+    title: 'TEST Markt', note: null, position: 1, starts_on: '2026-12-11', starts_at: null, ends_on: null, ends_at: null,
+    price_amount: 18, price_currency: 'CHF', provider: null, external_ref: null, booking_url: null,
+    booking_status: 'unconfirmed', booking_source: null, booking_confirmed_at: null,
+    created_at: '2026-12-05T12:00:01Z', trip_id: trip, user_id: 'test-owner',
+    ...extra,
+  } as PunktZeile
 }
 
 test('B01 neue Reise ohne Vorgänger mit manuellem Flugpreis bleibt gesperrt', () => {
@@ -311,4 +334,148 @@ test('B02 Gastflug ohne Preiszeitpunktvertrag sperrt Preisänderung mit Nachweis
     assert.equal(stand.writes(), vorher)
     assert.equal(gastreiseLadenNach(reise.id)!.days[0]!.items[0]!.priceAmount, 100)
   } finally { stand.restore() }
+})
+
+test('B02-R1 Gastflug: partielle Nachweisangaben, Betrags- und Währungsänderung machen fehlende Felder unbekannt', () => {
+  const stand = speicher()
+  try {
+    const reise = aufenthaltFlugFixture()
+    reise.days[0]!.items[0] = {
+      ...reise.days[0]!.items[0]!,
+      priceAmount: 100, priceCurrency: 'CHF', priceOrigin: 'manual', priceAsOf: '2026-12-20',
+    } as typeof reise.days[0]['items'][0]
+    gastreiseSpeichern(reise, undefined, undefined, undefined, undefined, ZEIT, VERTRAG)
+    const betrag = gastFlugPreisSetzen(
+      gastreiseLadenNach(reise.id)!, 'roundtrip', { priceAmount: 130, priceCurrency: 'CHF' }, VERTRAG, ZEIT,
+      { priceOrigin: 'user_intake' },
+    )
+    const nachBetrag = betrag.days[0]!.items[0]! as { priceAmount: number | null; priceOrigin?: string | null; priceAsOf?: string | null }
+    assert.equal(nachBetrag.priceAmount, 130)
+    assert.equal(nachBetrag.priceOrigin, 'user_intake')
+    assert.equal(nachBetrag.priceAsOf ?? null, null)
+    const waehrung = gastFlugPreisSetzen(
+      gastreiseLadenNach(reise.id)!, 'roundtrip', { priceAmount: 130, priceCurrency: 'EUR' }, VERTRAG, ZEIT,
+    )
+    const nachWaehrung = waehrung.days[0]!.items[0]! as { priceCurrency: string | null; priceOrigin?: string | null; priceAsOf?: string | null }
+    assert.equal(nachWaehrung.priceCurrency, 'EUR')
+    assert.equal(nachWaehrung.priceOrigin ?? null, null)
+    assert.equal(nachWaehrung.priceAsOf ?? null, null)
+    const beideFehlend = gastFlugPreisSetzen(
+      gastreiseLadenNach(reise.id)!, 'roundtrip', { priceAmount: 140, priceCurrency: 'EUR' }, VERTRAG, ZEIT,
+      { priceOrigin: 'manual', priceAsOf: '2026-12-23' },
+    )
+    const danach = gastFlugPreisSetzen(
+      beideFehlend, 'roundtrip', { priceAmount: 150, priceCurrency: 'EUR' }, VERTRAG, ZEIT,
+    )
+    const nachBeide = danach.days[0]!.items[0]! as { priceOrigin?: string | null; priceAsOf?: string | null }
+    assert.equal(nachBeide.priceOrigin ?? null, null)
+    assert.equal(nachBeide.priceAsOf ?? null, null)
+    const unveraendert = gastFlugPreisSetzen(
+      danach, 'roundtrip', { priceAmount: 150, priceCurrency: 'EUR' }, VERTRAG, ZEIT,
+    )
+    assert.equal((unveraendert.days[0]!.items[0]! as { priceOrigin?: string | null }).priceOrigin ?? null, null)
+    const geloescht = gastFlugPreisSetzen(
+      unveraendert, 'roundtrip', { priceAmount: null, priceCurrency: null }, VERTRAG, ZEIT,
+      { priceOrigin: null, priceAsOf: null },
+    )
+    assert.equal(geloescht.days[0]!.items[0]!.priceAmount, null)
+    assert.equal((geloescht.days[0]!.items[0]! as { priceOrigin?: string | null }).priceOrigin ?? null, null)
+  } finally { stand.restore() }
+})
+
+test('B02-R1 Gast und Konto liefern dasselbe Nachweisergebnis bei geändertem Flugpreis', async () => {
+  const stand = speicher()
+  try {
+    const reise = aufenthaltFlugFixture()
+    reise.days[0]!.items[0] = {
+      ...reise.days[0]!.items[0]!,
+      priceAmount: 100, priceCurrency: 'CHF', priceOrigin: 'manual', priceAsOf: '2026-12-20',
+    } as typeof reise.days[0]['items'][0]
+    gastreiseSpeichern(reise, undefined, undefined, undefined, undefined, ZEIT, VERTRAG)
+    const gast = gastFlugPreisSetzen(
+      gastreiseLadenNach(reise.id)!, 'roundtrip', { priceAmount: 111, priceCurrency: 'CHF' }, VERTRAG, ZEIT,
+      { priceOrigin: 'user_intake' },
+    ).days[0]!.items[0]! as { priceOrigin?: string | null; priceAsOf?: string | null }
+    const trip = '00000000-0000-4000-8000-000000000071'
+    const item = '00000000-0000-4000-8000-000000000073'
+    const version = '2026-12-05T12:00:00Z'
+    const original = {
+      id: item, updated_at: version, day_id: '00000000-0000-4000-8000-000000000072', stage_id: 'stage-a', kind: 'flight',
+      title: 'TEST Flug', note: null, position: 1, starts_on: '2026-12-09', starts_at: '18:00:00', ends_on: '2026-12-14', ends_at: '07:00:00',
+      price_amount: 100, price_currency: 'CHF', provider: null, external_ref: null, booking_url: null, booking_status: 'unconfirmed',
+      price_origin: 'manual', price_as_of: '2026-12-20', created_at: version, trip_id: trip, user_id: 'test-owner',
+    } as PunktZeile
+    const konto = await accountFlugPreisSchreiben(
+      kontoDb([original, { ...original, price_amount: 111, price_currency: 'CHF', price_origin: 'user_intake', price_as_of: null, updated_at: '2026-12-05T12:00:01Z' }], []),
+      'test-owner',
+      { tripId: trip, itemId: item, expectedVersion: version, priceAmount: 111, priceCurrency: 'CHF', priceOrigin: 'user_intake' },
+      VERTRAG, ZEIT,
+    ) as { priceOrigin?: string | null; priceAsOf?: string | null }
+    assert.equal(gast.priceOrigin, 'user_intake')
+    assert.equal(gast.priceAsOf ?? null, null)
+    assert.equal(konto.priceOrigin, gast.priceOrigin)
+    assert.equal(konto.priceAsOf ?? null, gast.priceAsOf ?? null)
+  } finally { stand.restore() }
+})
+
+test('B03-R1 Neuanlage bestätigt kanonischen Readback und lehnt abweichenden Betrag, Währung und Nachweis ab', async () => {
+  const trip = '00000000-0000-4000-8000-000000000081'
+  const day = '00000000-0000-4000-8000-000000000082'
+  const item = '00000000-0000-4000-8000-000000000083'
+  const eingabe = aktivitaetAnlegen(trip, day, item, { priceOrigin: 'manual', priceAsOf: '2026-12-23' })
+  const gespeichert = aktivitaetZeile(trip, day, item, { price_origin: 'manual', price_as_of: '2026-12-23' })
+  const calls: { action: string; values?: unknown }[] = []
+  const ok = await accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, null, [{ position: 0 }], gespeichert], calls),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  )
+  assert.equal(ok.id, item)
+  assert.equal(ok.priceAmount, 18)
+  assert.equal(ok.priceCurrency, 'CHF')
+  assert.equal((ok as { priceOrigin?: string | null }).priceOrigin, 'manual')
+  assert.equal(calls.filter((call) => call.action === 'insert').length, 1)
+  await assert.rejects(() => accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, null, [{ position: 0 }], { ...gespeichert, price_amount: 19 }], []),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  ), /nicht bestätigt/)
+  await assert.rejects(() => accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, null, [{ position: 0 }], { ...gespeichert, price_currency: 'EUR' }], []),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  ), /nicht bestätigt/)
+  await assert.rejects(() => accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, null, [{ position: 0 }], { ...gespeichert, price_origin: 'user_intake' }], []),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  ), /nicht bestätigt/)
+})
+
+test('B03-R1 Retry über bestehende clientRef bestätigt Readback und meldet widersprüchlichen Preis als Konflikt', async () => {
+  const trip = '00000000-0000-4000-8000-000000000091'
+  const day = '00000000-0000-4000-8000-000000000092'
+  const item = '00000000-0000-4000-8000-000000000093'
+  const eingabe = aktivitaetAnlegen(trip, day, item, { priceOrigin: 'manual', priceAsOf: '2026-12-23' })
+  const gespeichert = aktivitaetZeile(trip, day, item, { price_origin: 'manual', price_as_of: '2026-12-23' })
+  const retryCalls: { action: string; values?: unknown }[] = []
+  const wiederholt = await accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, gespeichert], retryCalls),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  )
+  assert.equal(wiederholt.id, item)
+  assert.equal(wiederholt.priceAmount, 18)
+  assert.equal(retryCalls.filter((call) => call.action === 'insert').length, 0)
+  await assert.rejects(() => accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, { ...gespeichert, price_amount: 21 }], []),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  ), /geändert/)
+  await assert.rejects(() => accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, { ...gespeichert, price_currency: 'EUR' }], []),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  ), /geändert/)
+  await assert.rejects(() => accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, { ...gespeichert, price_origin: 'user_intake' }], []),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  ), /geändert/)
+  await assert.rejects(() => accountPlanSchreiben(
+    kontoDb([{ id: day, stage_id: 'stage-a' }, { ...gespeichert, user_id: 'other-owner' }], []),
+    'test-owner', 'anlegen', eingabe, undefined, undefined, undefined, ZEIT, VERTRAG,
+  ), /nicht bestätigt/)
 })

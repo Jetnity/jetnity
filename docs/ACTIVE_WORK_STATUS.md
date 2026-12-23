@@ -20,7 +20,11 @@ CI auf `66986179c99c8bbbe80e3fd4d6e2257f901b4884`: Run [`51371227383`](https://g
 
 Nach Merge von #1366 ist `origin/main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. Beide Stände bleiben erhalten: dieser Workspace-Slice und Official Truth Österreich V1. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge.
 
-Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach unabhängige TL-Nachabnahme. Kein Ready, kein Merge. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
+CI auf `f3386c7b3714e334daf9f6f388e6ed3a7bd67891`: Run [`51377799744`](https://github.com/Jetnity/jetnity/actions/runs/51377799744), CI #5226, Attempt 1, SUCCESS, 14/14. Repository verification: 11691 Tests, 11689 PASS, 0 FAIL, 2 bestehende SKIP. Diese CI gilt nur für `f3386c7b3`.
+
+TL-Entscheid CHANGES REQUIRED auf `f3386c7b3`: B01 PASS. Restkorrekturen B02-R1 Gast-Flugpreis und Preisnachweis, B03-R1 Readback bei Neuanlage und Retry, B04 Abschlussnachweis der Buchungszustände und `#1364`-Kompatibilität. Keine allgemeine Neuimplementierung. SQL-Kandidat bleibt unverändert und nicht installiert.
+
+Nächster Schritt: Pflicht-CI auf dem Restkorrektur-Head, danach unabhängige TL-Nachabnahme. Kein Ready, kein Merge. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
 
 ## 23.12.2026 — Official Truth Österreich V1, TL-Restkorrektur ATV1-F1 bis F3
 

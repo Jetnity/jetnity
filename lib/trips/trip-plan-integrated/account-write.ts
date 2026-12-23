@@ -112,12 +112,19 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
       priceAmount: angelegtPreis?.priceAmount ?? v.reisedaten?.priceAmount ?? null,
       priceCurrency: angelegtPreis?.priceCurrency ?? v.reisedaten?.priceCurrency ?? null,
     })
+    const nachweisSpalten = preisnachweisSchreibspalten(v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag)
+    const erwartetOrigin = Object.hasOwn(nachweisSpalten, 'price_origin')
+      ? nachweisSpalten.price_origin ?? null
+      : null
+    const erwartetZeit = Object.hasOwn(nachweisSpalten, 'price_as_of')
+      ? nachweisSpalten.price_as_of ?? null
+      : null
     const values = { id: v.clientRef, trip_id: v.tripId, day_id: v.dayId, stage_id: day.data.stage_id,
       kind: v.kind, title: v.title, note: v.note, starts_on: v.startsOn ?? null,
       starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null, ...datenSpalten(v.kind, v.reisedaten, v),
       ...(angelegtPreis ? { price_amount: angelegtPreis.priceAmount, price_currency: angelegtPreis.priceCurrency } : {}),
       ...zeitzonenSchreibspalten(v.departureTimeZone, v.arrivalTimeZone, zeitzonenvertrag),
-      ...preisnachweisSchreibspalten(v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag) }
+      ...nachweisSpalten }
     const existing = await db.from('trip_items').select('*').eq('id', v.clientRef).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (existing.error) throw new Error('Der Speicherstand konnte nicht geprüft werden.')
     if (existing.data) {
@@ -125,12 +132,37 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
       if (row.dayId !== v.dayId || row.kind !== v.kind || row.title !== v.title || row.note !== v.note ||
         row.startsOn !== (v.startsOn ?? null) || row.startsAt !== v.startsAt || row.endsOn !== (v.endsOn ?? null) || row.endsAt !== (v.endsAt ?? null)) throw new Error(KONFLIKT)
       if (v.reisedaten && Object.entries(reisedatenFuer(v.kind, v.reisedaten, v)).some(([key, value]) => row[key as keyof typeof row] !== value)) throw new Error(KONFLIKT)
+      if (angelegtPreis) {
+        if (row.priceAmount !== angelegtPreis.priceAmount || row.priceCurrency !== angelegtPreis.priceCurrency) throw new Error(KONFLIKT)
+        if (preiszeitpunktAktiv(preiszeitpunktvertrag)) {
+          const gelesen = row as PlanpunktMitPreisnachweis
+          if ((gelesen.priceOrigin ?? null) !== erwartetOrigin || (gelesen.priceAsOf ?? null) !== erwartetZeit) throw new Error(KONFLIKT)
+        }
+        return kontoNutzerpreisReadbackPruefen(existing.data as Record<string, unknown>, {
+          userId, tripId: v.tripId, itemId: v.clientRef, kind: v.kind,
+          priceAmount: angelegtPreis.priceAmount, priceCurrency: angelegtPreis.priceCurrency,
+          priceOrigin: erwartetOrigin, priceAsOf: erwartetZeit,
+          pruefeNachweis: preiszeitpunktAktiv(preiszeitpunktvertrag),
+          provider: null, externalRef: null, bookingUrl: null,
+          bookingStatus: 'unconfirmed', bookingSource: null, bookingConfirmedAt: null,
+        })
+      }
       return row
     }
     const last = await db.from('trip_items').select('position').eq('trip_id', v.tripId).eq('day_id', v.dayId).order('position', { ascending: false }).limit(1)
     if (last.error) throw new Error('Der Tagesplan konnte nicht geprüft werden.')
     const write = await (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items').insert({ ...values, position: Math.min((last.data?.[0]?.position ?? 0) + 1, 500) }).select('*').maybeSingle()
     if (write.error || !write.data) throw new Error('Der Punkt konnte nicht bestätigt gespeichert werden. Bitte versuche es erneut.')
+    if (angelegtPreis) {
+      return kontoNutzerpreisReadbackPruefen(write.data as Record<string, unknown>, {
+        userId, tripId: v.tripId, itemId: v.clientRef, kind: v.kind,
+        priceAmount: angelegtPreis.priceAmount, priceCurrency: angelegtPreis.priceCurrency,
+        priceOrigin: erwartetOrigin, priceAsOf: erwartetZeit,
+        pruefeNachweis: preiszeitpunktAktiv(preiszeitpunktvertrag),
+        provider: null, externalRef: null, bookingUrl: null,
+        bookingStatus: 'unconfirmed', bookingSource: null, bookingConfirmedAt: null,
+      })
+    }
     return planpunktAus(write.data)
   }
   const v = bearbeiten.parse(input)

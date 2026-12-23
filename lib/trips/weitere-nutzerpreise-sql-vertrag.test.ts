@@ -150,4 +150,15 @@ describe('nativer SQL-Vertrag weitere Nutzerpreise', () => {
     db.ok(`set role authenticated; update public.trip_items set price_amount = 55, price_currency = 'CHF', price_origin = null, price_as_of = null where kind = 'flight' and price_amount = 50`)
     assert.equal(db.ok(`select price_amount || coalesce(price_origin, '') || coalesce(price_as_of, '') from public.trip_items where kind = 'flight' and price_amount = 55`), '55.00')
   })
+
+  test('price evidence binding stays compatible with the #1364 candidate', () => {
+    db.ok(readFileSync(PREISZEIT, 'utf8'))
+    db.ok(`set role authenticated; insert into public.trip_items(kind, price_amount, price_currency, price_origin, price_as_of) values ('activity', 18, 'CHF', 'user_intake', '2026-12-20')`)
+    db.ok(`set role authenticated; update public.trip_items set price_amount = 18, price_currency = 'CHF' where kind = 'activity' and price_amount = 18`)
+    assert.equal(db.ok(`select price_origin || '|' || price_as_of from public.trip_items where kind = 'activity' and price_amount = 18`), 'user_intake|2026-12-20')
+    db.ok(`set role authenticated; update public.trip_items set price_amount = 21, price_currency = 'EUR', price_origin = null, price_as_of = null where kind = 'activity' and price_amount = 18`)
+    assert.equal(db.ok(`select price_amount || price_currency || coalesce(price_origin, '') || coalesce(price_as_of, '') from public.trip_items where kind = 'activity' and price_amount = 21`), '21.00EUR')
+    db.fail(`set role authenticated; update public.trip_items set price_amount = null, price_currency = null, price_origin = 'manual' where kind = 'activity' and price_amount = 21`, 'trip_items_price_nachweis_braucht_betrag')
+    db.fail(`set role authenticated; insert into public.trip_items(kind, price_amount, price_currency, price_origin) values ('flight', 9, 'CHF', 'persisted_snapshot')`, 'trip_items_price_origin_werte')
+  })
 })

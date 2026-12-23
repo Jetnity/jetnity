@@ -76,6 +76,15 @@ Nicht in `supabase/migrations/`. Nicht installiert. Keine Ausführung gegen Supa
 
 Inhalt: Nachfolger des bestehenden Guard-Triggers aus `20260829140000`. Manuelle Flug- und Aktivitätszeilen dürfen Nutzerpreise nur im zulässigen Originalzustand behalten: keine Provider-Identität, Flug nicht `booked`, Aktivität `unconfirmed` ohne Buchungsquelle. Anbieterfelder bleiben untrusted. Anbieterzeilen und gebuchte oder kommerziell markierte Zeilen behalten ihre gespeicherten Preise. Stay und Note bleiben fail-closed. Transfer und Mietwagen behalten den installierten Preisweg. `reise_anlegen()` bleibt unverändert. Die übrigen `trip_items`-Schutztrigger bleiben unverändert.
 
+Zulässige Buchungszustände, vollständig gleich in Gast, Konto und SQL-Kandidat:
+
+| Art | Gast `nutzerpreisBearbeitbar` | Konto-Schreibbedingung | SQL-Kandidat |
+| --- | --- | --- | --- |
+| Flug | manueller Flug, `bookingStatus !== 'booked'` | `kind = flight`, `booking_status = unconfirmed`, keine Provider-Identität | Insert/Update nur wenn `booking_status` nicht `booked`; gebuchte Zeilen behalten den gespeicherten Preis |
+| Aktivität | manuell, nicht `booked`, `bookingSource` und `bookingConfirmedAt` leer | `booking_status = unconfirmed` | Insert/Update nur bei `unconfirmed` ohne `booking_source` und ohne `booking_confirmed_at` |
+
+`buchungsstatusLesen` kennt nur `unconfirmed` und `booked`. Deshalb ist `bookingStatus !== 'booked'` derselbe zulässige Flug- und Aktivitätszustand wie `unconfirmed`. Der SQL-Kandidat bleibt unverändert und nicht installiert. Preisnachweisbindung bleibt der `#1364`-Vertrag: geänderter Betrag oder geänderte Währung übernimmt keine alten Nachweise.
+
 Rollback-Grenze: Vorgängerfunktion aus `20260829140000` wiederherstellen.
 
 ## Notizen
@@ -144,7 +153,19 @@ Ausgangs-Head `24f6794240ab064a1b71c085778b458b787bc48e`.
 | B03 | Konto-Readback mit ID, Eigentümer, Reise, Typ, Betrag, Währung, Revision, Buchungswerten; abweichender Readback; Retry; Revisionskonflikt | PASS, Mock, nicht gehostet |
 | B04 | native PostgreSQL 17: manuelle Preise, Anbieterpreise, Buchungszustände, Typwechsel, Stay/Note/Transfer/Rental, `#1364`-Spalten | PASS |
 
-FAIL: keine auf dem lokalen Korrekturstand. BLOCKED: Pflicht-CI des neuen Heads. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari, gehosteter Konto-Readback. SKIP: keine neuen SKIPs.
+## TL-Restkorrektur B02-R1, B03-R1, B04
+
+Ausgangs-Head `f3386c7b3714e334daf9f6f388e6ed3a7bd67891`.
+
+| Fall | Nachweis | Ergebnis |
+| --- | --- | --- |
+| B02-R1 | `gastFlugPreisSetzen` verwendet `preisnachweisSchreibspalten`. Geänderter Preis: fehlende Herkunft und fehlender Preisstand werden unbekannt; partielle Angaben lassen das fehlende Feld unbekannt; ausdrückliche Löschung ergibt `null`; unveränderter Preis erhält fehlende Felder. Gast und Konto liefern dasselbe Ergebnis. | PASS |
+| B03-R1 | Neuanlage und Retry über `clientRef` bestätigen ID, Reise, Eigentümer, Typ, Betrag, Währung, Nachweis, Revision und geschützte Buchungswerte. Abweichender Readback ist kein Erfolg. Retry mit widersprüchlichem Preis meldet Konflikt. Keine doppelte Erstellung. | PASS, Mock, nicht gehostet |
+| B04 | Buchungszustände dokumentiert. SQL-Kandidat unverändert. Native PG17 mit `#1364` einschliesslich Nachweisbindung. | PASS |
+
+Lokal nach der Restkorrektur: M01–M36 PASS, B01–B04 PASS, B02-R1 PASS, B03-R1 PASS, native PostgreSQL 17 PASS, Typecheck PASS, `check:exports` PASS. Regression `#1364`, Konto-Manual und Flugroute PASS.
+
+FAIL: keine auf dem lokalen Restkorrekturstand. BLOCKED: Pflicht-CI des neuen Heads. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari, gehosteter Konto-Readback. SKIP: keine neuen SKIPs.
 
 Playwright-WebKit ist keine native Safari-Abnahme. Der isolierte Harness und der Produktpfad sind getrennt.
 

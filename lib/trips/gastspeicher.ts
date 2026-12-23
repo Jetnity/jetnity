@@ -70,7 +70,7 @@ import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type Reis
 import { AUTOFAHRT_GESPERRT, autofahrtBestand, autofahrtBestandsschutzPruefen, type Autofahrtvertrag } from './eigene-autofahrt'
 import { ZEITZONE_GESPERRT, zeitzonenBestand, zeitzonenBestandsschutzPruefen, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
 import { FLUGNUMMER_GESPERRT, flugnummernAnwenden, flugnummernBestand, flugnummernBestandsschutzPruefen, type Flugnummernvertrag } from './flugnummer-segment'
-import { PREISZEITPUNKT_GESPERRT, preisnachweisBestand, preisnachweisBestandsschutzPruefen, preisnachweisPreisbindungPruefen, preisnachweisSchreibenPruefen, type Preiszeitpunktvertrag } from './preiszeitpunkt-herkunft'
+import { PREISZEITPUNKT_GESPERRT, preisnachweisBestand, preisnachweisBestandsschutzPruefen, preisnachweisPreisbindungPruefen, preisnachweisSchreibspalten, preisnachweisSchreibenPruefen, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from './preiszeitpunkt-herkunft'
 import { weitereNutzerpreisAnwenden, weitereNutzerpreisBestandsschutzPruefen, weitereNutzerpreisNachweisbindungPruefen, weitereNutzerpreisSchreibenPruefen, type WeitereNutzerpreiseVertrag } from './weitere-nutzerpreise'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
@@ -1341,15 +1341,22 @@ export function gastFlugPreisSetzen(
   const punkt = treffer[0]!
   const preis = weitereNutzerpreisSchreibenPruefen(punkt, eingabe, weitereNutzerpreiseVertrag)
   weitereNutzerpreisNachweisbindungPruefen(punkt, preis, preiszeitpunktvertrag)
-  if (nachweis && (nachweis.priceOrigin !== undefined || nachweis.priceAsOf !== undefined)) {
-    preisnachweisSchreibenPruefen('transfer', nachweis.priceOrigin, nachweis.priceAsOf, preiszeitpunktvertrag, preis)
-  }
-  const next = {
+  preisnachweisSchreibenPruefen('transfer', nachweis?.priceOrigin, nachweis?.priceAsOf, preiszeitpunktvertrag, preis)
+  const nachweisSpalten = preisnachweisSchreibspalten(
+    nachweis?.priceOrigin,
+    nachweis?.priceAsOf,
+    preiszeitpunktvertrag,
+    punkt as PlanpunktMitPreisnachweis,
+    preis,
+  )
+  const next: PlanpunktMitPreisnachweis = {
     ...weitereNutzerpreisAnwenden(punkt, preis),
-    ...(preiszeitpunktvertrag && nachweis ? {
-      priceOrigin: nachweis.priceOrigin === undefined ? (punkt as { priceOrigin?: string | null }).priceOrigin ?? null : nachweis.priceOrigin,
-      priceAsOf: nachweis.priceAsOf === undefined ? (punkt as { priceAsOf?: string | null }).priceAsOf ?? null : nachweis.priceAsOf,
-    } : {}),
+    ...(Object.hasOwn(nachweisSpalten, 'price_origin')
+      ? { priceOrigin: nachweisSpalten.price_origin ?? null }
+      : {}),
+    ...(Object.hasOwn(nachweisSpalten, 'price_as_of')
+      ? { priceAsOf: nachweisSpalten.price_as_of ?? null }
+      : {}),
   }
   if (next.priceAmount == null || !next.priceCurrency) {
     next.priceOrigin = null
