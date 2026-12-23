@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { v6Pins } from '../../../scripts/db/official-truth-at-stage3/assemble.mjs'
 import { findLocalPgBins } from '../../../scripts/db/official-truth-integrated-pilot-1/local-cluster'
+import { proveSourceV4 } from './at-source-v4-native-proof'
 
 const stage3 = new URL('../../../scripts/db/official-truth-at-stage3/', import.meta.url)
 const stage1 = new URL('../../../scripts/db/official-truth-at-source-v3/', import.meta.url)
@@ -443,4 +444,12 @@ test('native PG17 Stage 3 composition, preflight, drift, withdrawal and concurre
     assert.equal(await psqlValue(race, renewCall('d')), '0')
     assert.doesNotMatch(renewedFirst.first + renewedFirst.second, /deadlock detected|timeout/)
   } finally { race.stop() }
+})
+
+test('native PG17 source V4 candidate on the synthetic V8 parent stays closed without every exact release', { timeout: 300_000 }, () => {
+  const cluster = startCluster()
+  try {
+    assert.match(cluster.version, /PostgreSQL\) 17\./)
+    proveSourceV4(cluster, { fixture: fixtureSql(), install: bindLiveCatalog + isolatedScript() })
+  } finally { cluster.stop() }
 })

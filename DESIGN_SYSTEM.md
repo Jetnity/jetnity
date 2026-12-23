@@ -442,7 +442,7 @@ Was sich mit einem Tippen zurücknehmen lässt, bekommt keinen Zwischenschritt, 
 
 Filter und Statuswahl sind Knöpfe mit `aria-pressed` und dem Attribut `data-wahl`: Chips (`rounded-full`, 44 px hoch) für Filter, ein Segment aus drei gleich breiten Teilen für den eigenen Stand eines Vorbereitungspunkts. Seit 27.11.2026 tragen Chips, Segmente und Tabs die Klasse `.jet-wahl` (`styles/globals.css`): ein Farbpaar je Zustand aus den semantischen Tokens, das mit dem Thema der Shell wechselt (gewählt: `--primary-foreground` auf `--primary`, hell Weiss auf `brand-800`, dunkel Nachtgrün auf Mint; ungewählt: `--muted-foreground` auf der Fläche, beim Zeigen auf `--muted`) und ein Häkchen aus CSS-Linien zeigt die Wahl zusätzlich zur Farbe. Details und Regeln: §6.28. Suche und Filter erscheinen erst, wenn es etwas zu durchsuchen gibt.
 
-### 6.15 Suchleiste in Organisieren (23.12.2026, ADR-0276)
+### 6.15 Suchleiste in Organisieren (23.12.2026, ADR-0277)
 
 Alle fünf Suchen in Organisieren benutzen `Suchleiste` (`components/trips/organisieren/suchleiste/`). Die Suche steht zuoberst und immer offen, nie hinter einem Schalter.
 

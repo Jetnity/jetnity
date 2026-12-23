@@ -1,0 +1,65 @@
+{
+  "schema": "jetnity.official-truth-at-source-v4.unapplied-package.v1",
+  "status": "CANDIDATE_UNAPPLIED",
+  "productionExecution": "NOT_RUN",
+  "parent": "official_v3_guard_private.bg1_prod_ch_at_stage3_v8",
+  "successor": "official_v3_guard_private.bg1_prod_ch_at_source_v10",
+  "v7EmergencyMarker": "RESERVED_ABSENT",
+  "unsplashV9": "MUST_BE_ABSENT_OR_PACKAGE_MUST_BE_REBASED",
+  "productionMethodHeadAndEpoch": "UNKNOWN_READ_IN_PREFLIGHT",
+  "sourceDigest": "12dd861251695a5f69cf49cd388b8e10a1ba0fda8c45e581e45d775f89bc9a41",
+  "methodDigest": "714040d9d3d212af5be98b0a291a685bba9c9d6a402a66d02961dd56e720c6b0",
+  "packageDigest": "608a63e7f6969d943aa7f76ef5ed1c23364f95e991d5dbe57c559720be9043da",
+  "primaryMaxAgeSeconds": 3600,
+  "semanticScope": "CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY",
+  "visitorScopeEnforcement": "MISSING_ACTIVATION_PREREQUISITE",
+  "parentFunctionSha256": {
+    "official_v3_guard_private.catalog_status_v1()": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086",
+    "official_v3_guard_private.assert_catalog_v1()": "e2bfd58ca4c95fe9cfea8415499ee3c60f37fd15a4e203acd63703e1c47826ca",
+    "official_v3_guard_private.require_open_v1()": "64f17bdc60ac235373882b9ef80f8d4172d45bf2c86873178083006f9d417d22",
+    "public.official_v3_guard_alarm_status_v1()": "956d8f73c04b5e0eea67925cee1a010464368666b93097cdfa907c29a3d5b6f5",
+    "jetnity_ot_auth.require_current_owner_session_v1()": "ba3667edd483f0a0abcf53f70f4dc71906f0ffdbc192ee569232c78dd359635b",
+    "official_v3_at_production_private.bmeia_theme_assets_v3(text,text)": "d075703f0ab35f0a51e438f77b435fef52e80b2ec4da525ae55fe29cdd3ed6e9",
+    "public.jetnity_source_bound_at_visa_v1(text)": "fe1fae7da0bbb63bdc9a781026aa05fe7623aae268358cfc645b70cbaba9591b"
+  },
+  "order": [
+    "production-read-only-preflight.sql",
+    "production-source-v4.ROLLBACK-PROBE.sql",
+    "production-source-v4.COMMIT-CANDIDATE.sql",
+    "production-post-commit-readback.sql",
+    "production-source-v4.WITHDRAWAL-REHEARSAL.sql",
+    "production-source-v4.WITHDRAWAL.sql"
+  ],
+  "files": [
+    {
+      "name": "production-read-only-preflight.sql",
+      "sha256": "e73227fd197425da90d26a06791bd44793cb89d3f7b6a2447274dc66c34b9646",
+      "bytes": 5926
+    },
+    {
+      "name": "production-source-v4.ROLLBACK-PROBE.sql",
+      "sha256": "bbfa068460e6e9aff22571f5475993e81d4509e816e0557d3a417a4d05391c92",
+      "bytes": 83444
+    },
+    {
+      "name": "production-source-v4.COMMIT-CANDIDATE.sql",
+      "sha256": "3dc3b8d06c5b7baea9b3a4668e5ac34bc9fdc962c496da7088ed3cb37ebd46da",
+      "bytes": 83008
+    },
+    {
+      "name": "production-post-commit-readback.sql",
+      "sha256": "f6c16e36765f9f569a0d45fad0d4462c12fcaabf5d044cc303adffed802f874f",
+      "bytes": 1830
+    },
+    {
+      "name": "production-source-v4.WITHDRAWAL-REHEARSAL.sql",
+      "sha256": "2c4eeec736fbc0447eeda34bb1b1572ed2f695d8853b7ec19f8106d857489b38",
+      "bytes": 1730
+    },
+    {
+      "name": "production-source-v4.WITHDRAWAL.sql",
+      "sha256": "eb2e7ce309cb20735949631421fdca374cbeb5e47e820bec06583bce2e950453",
+      "bytes": 1663
+    }
+  ]
+}

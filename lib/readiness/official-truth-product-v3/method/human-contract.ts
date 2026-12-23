@@ -184,7 +184,9 @@ export function readHumanRelease(value: unknown): HumanRelease | null {
              && scope.conditions === 'verified_context_only')
         || (scope.citizenship === 'CH' && scope.destination === 'AT' && scope.document === 'swiss_passport'
              && scope.conditions === 'verified_context_only' && tuple.methodId === 'jetnity-destination-primary-at-visa'
-             && tuple.revision === 2))
+             // Revision 3 exists only as the Production successor of an approved revision 2.
+             && (tuple.revision === 2 || (tuple.revision === 3 && row.targetUrl === HUMAN_METHOD_PRODUCTION_URL
+               && head !== null && head.revision === 2 && head.status === 'approved'))))
       || !utcMilliseconds(scope.activeFrom) || !utcMilliseconds(scope.activeUntilExclusive) || scope.activeFrom >= scope.activeUntilExclusive
       || !text(scope.reviewedScope, 1600)) return null
     return freeze({ schema: 1, selectionId: row.selectionId, targetUrl: row.targetUrl, ...tuple,

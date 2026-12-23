@@ -6359,7 +6359,7 @@ Siehe `docs/HOMEPAGE_REISEINTELLIGENZ_2_TASK_2026-11-02.md`.
 
 **Datum:** 20. November 2026. **Status:** Teil des PO-Go für alle vier Etappen in Draft-PR #1264; Ready/Merge erst nach ausdrücklichem PO-Go am Schluss.
 
-*Punkt (1), der Bestand vor der Suche, ist seit 23.12.2026 durch ADR-0276 ersetzt. Die übrigen Punkte gelten weiter.*
+*Punkt (1), der Bestand vor der Suche, ist seit 23.12.2026 durch ADR-0277 ersetzt. Die übrigen Punkte gelten weiter.*
 
 **Kontext:** In «Organisieren» begann jede Kategorie mit der Suche; was schon in der Reise lag, stand erst im Planpunkt-Detail. Die Vorbereitung öffnete mit vier Zahlkacheln und mehreren Hinweisabsätzen, bevor der erste Punkt kam (390 px: 3860 px Seitenhöhe). Ein Tippen auf den Papierkorb im Tagesplan löschte einen Planpunkt sofort und endgültig. «Als gebucht markieren» stand ohne Erklärung neben Anbieter-Links, sodass es wie eine Buchung durch Jetnity wirken konnte. Auf dem Handy stand der Such-Button der Flug- und Mietwagensuche mitten im Formular; Pflichtfelder der Mietwagensuche folgten erst danach.
 
@@ -7176,7 +7176,17 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Der isolierte TypeScript-Vertrag und synthetische Adapter bereiten Validierung, Lebenszyklus und UI vor. Eine Tabelle, ein Bucket, RLS und Storage-Policies bleiben ein späterer TL-/PO-Entscheid. Der normale Produktpfad bleibt deaktiviert. Die Gastübernahme bleibt fail-closed. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
 
-## ADR-0276 – Organisieren beginnt mit der Suche, gemerkt wird an der Karte (23.12.2026)
+## ADR-0276 – Official Truth Österreich V4 bereitet Rev. 3 und einen minimalen Quellen-Nachfolger vor (23.12.2026)
+
+**Entscheidung:** Rev. 3 erhält eine eigene, geschlossene Auswahl im bestehenden Owner+AAL2-Pfad. Die Dezember-Quellen erhalten einen append-only SQL-Nachfolger mit BG1-Zeile V10 auf V8. Das SQL bleibt `CANDIDATE / UNAPPLIED`.
+
+**Kontext:** Das Production-Kataloginventar vom 23.12.2026 zeigt V6 und V8, V7 fehlt. Die V3-Tabellen sind per CHECK an die November-Pins, Rev. 2 und Epoch 2 gebunden. Zeilen, Funktionskörper, Methoden-Head und Epoch belegt das Inventar nicht.
+
+**Alternativen:** V3-CHECKs lockern, Stage 1 bis 3 neu installieren, Head und Epoch annehmen oder V7 nachinstallieren. Verworfen.
+
+**Begründung und Konsequenzen:** Das inhaltsadressierte Quellenarchiv, der Hold und die Methodenfunktionen werden wiederverwendet. V7 ist ein reservierter Notfall-Rückzug und bleibt abwesend. V10 und das ebenfalls auf V8 gebaute Unsplash V9 schliessen sich ohne Anpassung aus. Die Epoch wird live gelesen. Das Quellenalter bleibt unter den 3600 Sekunden der Methode und zählt ab Abrufauftrag. Die Durchsetzung von Reisezweck und Aufenthaltsdauer im Web fehlt und ist Aktivierungsvoraussetzung. Eine Kundenauskunft entsteht daraus nicht. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
+## ADR-0277 – Organisieren beginnt mit der Suche, gemerkt wird an der Karte (23.12.2026)
 
 **Datum:** 23. Dezember 2026. **Status:** PO-freigegebener UI/UX-Slice 1, Umsetzung als Draft; Ready/Merge nur durch den Technical Lead.
 

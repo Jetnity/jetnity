@@ -4,13 +4,31 @@
 
 Neuer Draft auf Branch `cursor/organisieren-suchleisten-6c50`. Ausgangsbasis `main` `4b6de7fd8b5a9d775c8749b67135083e262ab9be`, danach regulärer Merge von `main` `3d156aaf0` (#1370, keine Code-Überschneidung). Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine Provider-Aktivierung, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
 
-Umgesetzt: Alle fünf Kategorien zeigen die Suche sofort als horizontale `Suchleiste`, ohne Schalter. Personen, Zimmer, Klasse und Fahrerangaben liegen je Suche in einem `Suchpopover` mit `+/-`. «Das hast du schon» folgt nach der Suche, ein Sprunglink steht darüber. Der Kasten «Angebot selbst merken» ist in Organisieren entfernt; gemerkt wird mit dem Herz auf der Karte: Aktivitäten und Mietwagen im Konto, Verbindungen wie bisher auf diesem Gerät. Bestehende Einträge bleiben, das Formular für eigene Links steht unter `/account/merkliste`. [ADR-0276](../DECISIONS.md), Regeln in `DESIGN_SYSTEM.md` 6.15.
+Umgesetzt: Alle fünf Kategorien zeigen die Suche sofort als horizontale `Suchleiste`, ohne Schalter. Personen, Zimmer, Klasse und Fahrerangaben liegen je Suche in einem `Suchpopover` mit `+/-`. «Das hast du schon» folgt nach der Suche, ein Sprunglink steht darüber. Der Kasten «Angebot selbst merken» ist in Organisieren entfernt; gemerkt wird mit dem Herz auf der Karte: Aktivitäten und Mietwagen im Konto, Verbindungen wie bisher auf diesem Gerät. Bestehende Einträge bleiben, das Formular für eigene Links steht unter `/account/merkliste`. [ADR-0277](../DECISIONS.md), Regeln in `DESIGN_SYSTEM.md` 6.15.
 
 Grenze: Einzelne Angebote in eingebetteten Anbieteransichten (Travelpayouts, Stay22, Viator, GetYourGuide) liegen in fremden Rahmen und können kein Jetnity-Herz tragen. Die Seite sagt das und verweist auf die Merkliste.
 
 Lokal geprüft: TypeScript, Lint (0 Fehler), `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode` PASS. Browsertests für Suchleiste, Popover, Herz, Hell/Dunkel, 320 bis 1280 px und 200 % Schrift PASS. Browser-Audit `scripts/organisieren-eigene-reise-browser-audit.mjs` 30 Ansichten, 0 Fehler. Production-Build PASS. Kernsuite `test:core` vor dem Main-Merge: 11517 Tests, 11450 PASS, 26 FAIL. Davon 24 native PostgreSQL-Beweise, weil die PostgreSQL-Programme lokal fehlen; massgebend ist die Pflicht-CI. Die zwei übrigen (Bündelung der Aktivitätstests zog Servercode des neuen Herzens mit) sind korrigiert und PASS. `scripts/next-16-4-1-security-patch-p1/audit.test.mjs` ist ausserhalb der CI-Suite und schon auf unverändertem `main` rot. NOT_RUN: echtes iPhone, angemeldetes Konto gegen die echte Merkliste, echte Anbieterantworten.
 
 Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige TL-Abnahme und PO-Sichtabnahme.
+
+## 23.12.2026 — Official Truth Österreich V4, TL-Restkorrektur ATV4-F1 und ATV4-F2
+
+Gleicher Draft #1371. TL-Entscheid CHANGES REQUIRED auf Exact-Head `aceee46a7ea49fc204a2282cf5ca2048cc5f4cbc`. Kein Ready, kein Merge, keine Aktivierung. SQL bleibt `CANDIDATE / UNAPPLIED`, Official Truth bleibt RESEARCH_ONLY.
+
+ATV4-F1: Das Quellenalter ist überall auf unter 3600 Sekunden ab Abrufauftrag begrenzt, statt 70 Minuten ab Sammlung. ATV4-F2: Der volle Scope ist in SQL gebunden. Die Web-Runtime kann Reisezweck und Dauer nicht prüfen. Das ist eine zwingende Aktivierungsvoraussetzung, der Pfad bleibt geschlossen.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V4, Owner-Auswahl Rev. 3 und Quellen-Nachfolger V10
+
+Draft #1371 auf Branch `cursor/official-truth-at-ch-v4-526b`. Basis `main` `4e453465a2de4fe8b6f0cdf5a18e776a8ed663b2`, danach regulärer Merge von `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1` (#1369, #1370), Konflikte nur in `DECISIONS.md` und dieser Datei. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-Abfrage, keine DB-, Auth-, RLS- oder ENV-Änderung. Official Truth bleibt RESEARCH_ONLY.
+
+Vorbereitet: geschlossene Owner-Auswahl für Rev. 3 ohne eingetragenen Production-Head, SQL-Paket `scripts/db/official-truth-at-source-v4/` als `CANDIDATE / UNAPPLIED`, V7-Analyse (Abwesenheit erwartungsgemäss), Offline-Tests und ein nativer PostgreSQL-17-Test für die bestehende CI.
+
+Lokal fehlt PostgreSQL. Native SQL-Beweise laufen nur in der CI.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
 
 ## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
 
