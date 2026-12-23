@@ -15,7 +15,7 @@ import { meldungAus, NICHT_ANGEMELDET } from '@/lib/trips/anlegen'
 import { beispielreise } from '@/lib/reiseaenderung/fixtures/reise'
 import { flugRouteManuellSchema, reiseLesen, type FlugSegmentManuell } from '@/lib/trips/schema'
 import { istManuellerFlug, manuelleFlugRouteBauen, manuelleFlugSummaryProjizieren } from '@/lib/trips/flug-manuell'
-import { gastFlugRouteManuellSetzen, gastreiseSpeichern, SCHLUESSEL, SpeicherFehler } from '@/lib/trips/gastspeicher'
+import { gastFlugRouteManuellSetzen, SCHLUESSEL, SpeicherFehler } from '@/lib/trips/gastspeicher'
 import { routeFactsFuerPunkt } from '@/lib/route/ableitung'
 import { itineraryAusMetadata } from '@/lib/route/metadata'
 import { TEST_FLUGHAFEN_REFS } from '@/lib/route/fixtures'
@@ -212,7 +212,11 @@ function gastReise(ohneTag: boolean) {
   const base = beispielreise()
   const item = flug({ dayId: ohneTag ? null : base.days[0]!.id, priceAmount: 321, priceCurrency: 'CHF',
     bookingStatus: 'booked', bookingSource: 'user', bookingConfirmedAt: '2026-09-01T10:00:00Z' })
-  return gastreiseSpeichern({ ...base, days: base.days.map((day, i) => i === 0 && !ohneTag ? { ...day, items: [item, ...day.items] } : day), ohneTag: ohneTag ? [item] : [] })
+  // Historical booked stock already on disk. A new graph may not inject this price.
+  const gespeichert = reiseLesen({ ...base, days: base.days.map((day, i) => i === 0 && !ohneTag ? { ...day, items: [item, ...day.items] } : day), ohneTag: ohneTag ? [item] : [] })
+  if (!gespeichert) throw new Error('fixture')
+  window.localStorage.setItem(SCHLUESSEL.aktiv, JSON.stringify(gespeichert))
+  return gespeichert
 }
 describe('Guest: narrow persisted route update', () => {
   for (const ohneTag of [false, true]) test(`${ohneTag ? 'ohneTag' : 'day item'}: exact patch, no country truth, siblings unchanged`, () => {

@@ -24,6 +24,7 @@ import { nutzerPreisHerkunftLesen, preiszeitpunktLesen } from './preiszeitpunkt-
 import { FLUGNUMMER_UNGUELTIG, flugnummerAngabeLesen } from '@/lib/route/flugnummer'
 import { z } from 'zod'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
+import { weitereNutzerpreisSchema } from '@/lib/trips/weitere-nutzerpreise'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
 
 import {
@@ -724,6 +725,7 @@ export const planpunktFormularSchema = z.object({
   endsAt: uhrzeit.nullable().optional(),
   clientRef: z.string().uuid().optional(),
   reisedaten: manuelleReisedatenSchema.optional(),
+  nutzerpreis: weitereNutzerpreisSchema.optional(),
   departureTimeZone: z.string().max(64).nullable().optional(),
   arrivalTimeZone: z.string().max(64).nullable().optional(),
   priceOrigin: z.string().max(40).nullable().optional(),
