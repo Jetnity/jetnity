@@ -21,14 +21,19 @@ function option(id: string, title: string): ActivityOptionSichtbar {
   }
 }
 
+// Farben kommen aus dem Rahmen des Arbeitsbereichs. Ohne ihn wäre die Seite auch bei «dark» hell.
+const thema = localStorage.getItem('jetnity:workspace-theme:v1') === 'dark' ? 'dark' : 'light'
+
 createRoot(document.getElementById('root')!).render(
-  <AktivitaetHerzen ziel="Bangkok">
-    <main style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16, padding: 16 }}>
-      {KARTEN.map(karte => (
-        <div key={karte.id} data-karte={karte.id}>
-          <AktivitaetKarte option={option(karte.id, karte.title)} verweis={{ productUrl: karte.url }} laeuft={false} />
-        </div>
-      ))}
+  <div className="workspace-shell" data-workspace-theme={thema} style={{ display: 'block' }}>
+    <main className="workspace-content" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16, margin: 0, padding: 16 }}>
+      <AktivitaetHerzen ziel="Bangkok">
+        {KARTEN.map(karte => (
+          <div key={karte.id} data-karte={karte.id}>
+            <AktivitaetKarte option={option(karte.id, karte.title)} verweis={{ productUrl: karte.url }} laeuft={false} />
+          </div>
+        ))}
+      </AktivitaetHerzen>
     </main>
-  </AktivitaetHerzen>,
+  </div>,
 )

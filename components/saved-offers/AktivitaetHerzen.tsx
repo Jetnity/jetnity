@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { removeSavedOffer, savedOffersList, saveManualOffer } from '@/lib/saved-offers/actions'
 import { aktivitaetMerkliste, herzStand, MERKSTAND_ANFANG, type HerzMeldung } from '@/lib/saved-offers/aktivitaet'
 import { safeOfferUrl } from '@/lib/saved-offers/contract'
+import { cn } from '@/lib/utils'
 import Merkherz from './Merkherz'
 
 type Herzen = { ziel: string | null; liste: ReturnType<typeof aktivitaetMerkliste>; anfordern: () => void }
@@ -31,13 +32,14 @@ export default function AktivitaetHerzen({ ziel, children }: { ziel: string | nu
   return <Kontext.Provider value={wert}>{children}</Kontext.Provider>
 }
 
-export function AktivitaetHerz({ url, titel }: { url: string; titel: string }) {
+/** `hinweisAbstand`: Innenabstand der Meldung. Vorgabe für Karten ohne eigenen Rand; rechts bleibt das Herz frei. */
+export function AktivitaetHerz({ url, titel, hinweisAbstand = 'px-4 pt-3 pr-16' }: { url: string; titel: string; hinweisAbstand?: string }) {
   const herzen = useContext(Kontext)
   const sicher = safeOfferUrl(url)
-  return herzen && sicher ? <Herz herzen={herzen} url={sicher} titel={titel} /> : null
+  return herzen && sicher ? <Herz herzen={herzen} url={sicher} titel={titel} hinweisAbstand={hinweisAbstand} /> : null
 }
 
-function Herz({ herzen: { ziel, liste, anfordern }, url, titel }: { herzen: Herzen; url: string; titel: string }) {
+function Herz({ herzen: { ziel, liste, anfordern }, url, titel, hinweisAbstand }: { herzen: Herzen; url: string; titel: string; hinweisAbstand: string }) {
   const alles = useSyncExternalStore(liste.abonnieren, liste.stand, () => MERKSTAND_ANFANG)
   const [meldung, setMeldung] = useState<HerzMeldung | null>(null)
   useEffect(() => { anfordern() }, [anfordern])
@@ -54,7 +56,7 @@ function Herz({ herzen: { ziel, liste, anfordern }, url, titel }: { herzen: Herz
       gemerkt={stand === 'laedt' || stand === 'unbekannt' ? undefined : stand !== 'frei'}
       beschaeftigt={stand === 'laedt' || alles.laufend.has(url)} onClick={() => void umschalten()} />
     {meldung ? (
-      <p role="status" className="px-4 pt-3 pr-16 text-xs leading-5 text-ink-700">
+      <p role="status" className={cn(hinweisAbstand, 'text-xs leading-5 text-ink-700')}>
         {meldung.text}{' '}
         {meldung.anmeldung
           ? <Link className="underline" href="/login?next=%2Faccount%2Fmerkliste">Zur Anmeldung</Link>

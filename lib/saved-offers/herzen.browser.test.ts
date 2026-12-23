@@ -201,6 +201,15 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
         await page.locator('[data-karte="a"] [data-merkherz]').click()
         await page.locator('[data-karte="a"] [role="status"]').waitFor()
         await beleg(page, `${name}-karten-${breite}-${thema}-${schrift}`)
+        assert.deepEqual(await page.locator('[data-karte="a"] [role="status"]').evaluate(el => {
+          const text = el.firstChild!, inhalt = text.textContent!
+          return [...inhalt.matchAll(/\p{L}+/gu)].filter(wort => {
+            const bereich = document.createRange(); bereich.setStart(text, wort.index); bereich.setEnd(text, wort.index + wort[0].length)
+            return new Set([...bereich.getClientRects()].map(r => Math.round(r.top))).size > 1
+          }).map(wort => wort[0])
+        }), [], `Der Hinweis trennt Wörter bei ${breite}px und ${schrift} %`)
+        const flaeche = await page.locator('[data-karte="a"] article').evaluate(el => (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number))
+        assert.equal(Math.max(...flaeche) < 128, thema === 'dark', `Karte steht nicht in ${thema}: ${flaeche}`)
         for (const karte of ['a', 'b', 'c']) await herzPruefen(page, `[data-karte="${karte}"] article`)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Überlauf bei ${breite}px und ${schrift} %`)
         assert.deepEqual(fehler, [])
