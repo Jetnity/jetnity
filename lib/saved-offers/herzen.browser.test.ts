@@ -1,147 +1,72 @@
 import assert from 'node:assert/strict'
-import { createServer, type Server } from 'node:http'
 import { mkdirSync } from 'node:fs'
-import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 
-import type { Plugin } from 'esbuild'
-import { chromium, type Browser, type Page } from 'playwright'
+import type { Browser, Page } from 'playwright'
 
+import {
+  KONTO, kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SCHREIBRUFE, SPEICHER, STOERUNG, TOR, werkbankServer, type Motor,
+} from '@/lib/trips/organisieren/browser-werkbank'
 import { kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
-import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
 
 /**
  * Das Herz auf jeder Angebotskarte von Organisieren, im echten Browser mit den echten Karten.
- * Der Kontospeicher ist eine Attrappe, prüft Eingaben aber mit dem echten Vertrag (`offerInput`)
- * und überlebt ein Neuladen. Kein Konto-, Anbieter- oder Production-Nachweis.
+ * Der Kontospeicher ist eine Attrappe, prüft Eingaben aber mit dem echten Vertrag (`offerInput`),
+ * kennt den eindeutigen Schlüssel und überlebt ein Neuladen. Kein Konto-, Anbieter- oder
+ * Production-Nachweis.
  */
-const SPEICHER = 'jetnity:reise:v3'
-const KONTO = 'test:merkliste'
-const FREMD = { id: '99999999-9999-4999-8999-999999999999', source: 'manual', category: 'stay', title: 'Eigenes Hotel', url: 'https://hotel.example.com/zimmer', starts_on: null, ends_on: null, starts_at: null, ends_at: null }
-
-const kontoAttrappe: Plugin = {
-  name: 'merkliste-attrappe',
-  setup(build) {
-    build.onResolve({ filter: /^@\/lib\/saved-offers\/actions$/ }, () => ({ path: 'merkliste', namespace: 'merkliste-attrappe' }))
-    build.onLoad({ filter: /.*/, namespace: 'merkliste-attrappe' }, () => ({
-      loader: 'ts',
-      resolveDir: process.cwd(),
-      contents: `
-        import { offerInput } from '@/lib/saved-offers/contract'
-        const KEY = ${JSON.stringify(KONTO)}
-        const lesen = () => JSON.parse(localStorage.getItem(KEY) ?? 'null')
-        const schreiben = (liste) => localStorage.setItem(KEY, JSON.stringify(liste))
-        const GAST = { ok: false, message: 'Bitte melde dich an, um Angebote in deinem Konto zu merken.', anmeldung: true }
-        const neu = () => '11111111-1111-4111-8111-' + String(Date.now()).padStart(12, '0').slice(-12)
-        export async function savedOffersList() { const l = lesen(); return l ? { ok: true, value: l } : GAST }
-        export async function saveManualOffer(input) {
-          const l = lesen(); if (!l) return GAST
-          const geprueft = offerInput.safeParse(input)
-          if (!geprueft.success) return { ok: false, message: geprueft.error.issues[0].message }
-          const zeile = { ...geprueft.data, id: neu(), source: 'manual' }
-          schreiben([...l, zeile]); return { ok: true, value: zeile }
-        }
-        export async function saveRentalOffer({ token, context }) {
-          const l = lesen(); if (!l) return GAST
-          const zeile = { ...context, id: neu(), source: 'discovercars', category: 'rental_car', token }
-          schreiben([...l, zeile]); return { ok: true, value: zeile }
-        }
-        export async function savedRentalOfferStates({ offers }) {
-          const l = lesen(); if (!l) return GAST
-          return { ok: true, value: Object.fromEntries(l.filter(z => z.token && offers.includes(z.token.slice(6))).map(z => [z.token.slice(6), z.id])) }
-        }
-        export async function removeSavedOffer(id) {
-          const l = lesen(); if (!l) return GAST
-          schreiben(l.filter(z => z.id !== id)); return { ok: true, value: null }
-        }
-      `,
-    }))
-  },
-}
-
-const STATION = { id: 101, name: 'Phuket Flughafen', region: 'Phuket', country: 'Thailand', type: 'airport' }
-const wagen = (id: string, name: string, total: number) => ({
-  offer_id: id, token: `token-${id}`, car: { name, category: 'small', transmission: 'automatic', seats: 4, bags: 2, image: null, fuel: 'full_to_full' },
-  supplier: { name: 'Testvermieter', rating: 8.4, review_count: 120 }, price: { total, currency: 'CHF' },
-  url: { web: null, rental_conditions: null }, guaranteed_model: false, mileage: { unlimited: true },
+type Zeile = Record<string, unknown>
+const zeile = (patch: Zeile): Zeile => ({
+  source: 'manual', category: 'activity', title: 'Von Hand', destination: null, starts_on: null, ends_on: null, starts_at: null, ends_at: null,
+  start_timezone: null, end_timezone: null, ...patch,
 })
-const OMIO = {
-  date: '2026-12-03', publisher: '8110171', places: [
-    { id: '1001', name: 'Bangkok', country: 'TH', lat: 13.75, lng: 100.5, weight: 8 },
-    { id: '1003', name: 'Ko Chang', country: 'TH', lat: 12.05, lng: 102.3, weight: 6 },
-    { id: '1002', name: 'Phuket', country: 'TH', lat: 7.88, lng: 98.39, weight: 7 },
-  ],
-}
+const FREMD = zeile({ id: '99999999-9999-4999-8999-999999999999', category: 'stay', title: 'Eigenes Hotel', url: 'https://hotel.example.com/zimmer' })
+const TOUR = 'https://www.viator.com/tours/Bangkok/Tempel/d343-1001'
 
-/** Suchen brauchen künftige Tage; die Beispielreise liegt sonst irgendwann in der Vergangenheit. */
-function kuenftigeReise() {
-  const reise = referenzReise()
-  const versatz = Math.ceil((Date.now() - Date.parse(`${reise.startDate}T00:00:00Z`)) / 86_400_000) + 60
-  const tag = (wert: string | null) => (wert ? new Date(Date.parse(`${wert}T00:00:00Z`) + versatz * 86_400_000).toISOString().slice(0, 10) : wert)
-  return {
-    ...reise, id: 'trip-white-mint', clientRef: 'trip-white-mint', startDate: tag(reise.startDate), endDate: tag(reise.endDate),
-    stages: reise.stages.map((s, i) => (i === 0 ? { ...s, arrivalDate: tag(reise.days[1]!.dayDate), departureDate: tag(reise.days[4]!.dayDate) } : s)),
-    days: reise.days.map((d) => ({ ...d, dayDate: tag(d.dayDate) })),
-  }
-}
+const browser: Partial<Record<Motor, Browser>> = {}
+let server: Awaited<ReturnType<typeof werkbankServer>>, origin = ''
 
-let browser: Browser, server: Server, origin = ''
-
-describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
+describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
   before(async () => {
-    const [css, js] = await Promise.all([projektCss(), bundeln(false, undefined, [kontoAttrappe])])
-    const html = dokument(css, js)
-    server = createServer((req, res) => {
-      const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-      const json = (daten: unknown, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(daten)) }
-      if (url.pathname === '/api/mobility/omio') {
-        return json(url.search ? { date: OMIO.date, options: [{ mode: 'train', preis: 4900, minuten: 900 }, { mode: 'flight', preis: 5900, minuten: 85 }] } : OMIO)
-      }
-      if (url.pathname === '/api/rental-cars/discovercars') {
-        let roh = ''
-        req.on('data', (teil: Buffer) => { roh += teil.toString() })
-        req.on('end', () => {
-          const anfrage = JSON.parse(roh) as { action: string }
-          if (anfrage.action === 'locations') json({ status: 'ok', kind: 'locations', locations: [STATION] })
-          else json({ status: 'ok', kind: 'search', result: { offers: [wagen('a1', 'Toyota Yaris', 210), wagen('b2', 'Honda City', 240)], expiresAt: Date.now() + 600_000, searchedAt: Date.now(), omitted: 0 } })
-        })
-        return
-      }
-      if (url.pathname.startsWith('/api/')) return json({}, 503)
-      if (/^\/(images|brand)\//.test(url.pathname)) { res.writeHead(404); res.end(); return }
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-      res.end(html)
-    })
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-    const args = ['--no-sandbox', '--disable-dev-shm-usage']
-    try { browser = await chromium.launch({ args }) }
-    catch (fehler) {
-      if (!(fehler instanceof Error) || !fehler.message.includes("Executable doesn't exist")) throw fehler
-      browser = await chromium.launch({ channel: 'chrome', args })
-    }
+    const [css, arbeitsbereich, karten] = await Promise.all([
+      projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(false, 'lib/saved-offers/herzen-harness.tsx', [kontoAttrappe]),
+    ])
+    const seiten = { arbeitsbereich: dokument(css, arbeitsbereich), karten: dokument(css, karten) }
+    server = await werkbankServer(url => url.pathname === '/karten' ? seiten.karten : seiten.arbeitsbereich)
+    origin = server.origin
+    for (const name of MOTOREN) browser[name] = await motorStarten(name)
   })
   after(async () => {
-    await browser?.close()
-    if (server) await new Promise<void>((resolve) => server.close(() => resolve()))
+    for (const b of Object.values(browser)) await b?.close()
+    await server?.schliessen()
   })
 
-  async function oeffnen(kategorie: string, opt: { konto: boolean; thema?: 'light' | 'dark'; breite?: number }) {
-    const context = await browser.newContext({ viewport: { width: opt.breite ?? 1280, height: 900 }, locale: 'de-CH' })
+  async function oeffnen(name: Motor, pfad: string, opt: { konto: Zeile[] | null; thema?: 'light' | 'dark'; breite?: number }) {
+    const context = await browser[name]!.newContext({ viewport: { width: opt.breite ?? 1280, height: 900 }, locale: 'de-CH' })
     await context.route('**/*', (route) => (new URL(route.request().url()).origin === origin ? route.continue() : route.abort()))
-    await context.addInitScript(({ trip, thema, konto, fremd, keys }) => {
+    await context.addInitScript(({ trip, thema, konto, keys }) => {
       localStorage.setItem('jetnity:workspace-theme:v1', thema)
       if (!localStorage.getItem(keys.reise)) localStorage.setItem(keys.reise, JSON.stringify(trip))
-      if (konto && !localStorage.getItem(keys.konto)) localStorage.setItem(keys.konto, JSON.stringify([fremd]))
-    }, { trip: kuenftigeReise(), thema: opt.thema ?? 'light', konto: opt.konto, fremd: FREMD, keys: { reise: SPEICHER, konto: KONTO } })
+      if (konto && !localStorage.getItem(keys.konto)) localStorage.setItem(keys.konto, JSON.stringify(konto))
+    }, { trip: kuenftigeReise(), thema: opt.thema ?? 'light', konto: opt.konto, keys: { reise: SPEICHER, konto: KONTO } })
     const page = await context.newPage()
     const fehler: string[] = []
     page.on('pageerror', (e) => fehler.push(e.message))
-    await page.goto(`${origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=${kategorie}`)
-    await page.locator(`[data-organisieren-suche="${kategorie}"] .sl`).waitFor()
-    return { context, page, fehler, konto: () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Record<string, unknown>[] | null, KONTO) }
+    await page.goto(`${origin}${pfad}`)
+    return {
+      context, page, fehler,
+      konto: () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Zeile[] | null, KONTO),
+      setzen: (key: string, wert: string | null) => page.evaluate(([k, w]) => { if (w === null) localStorage.removeItem(k!); else localStorage.setItem(k!, w!) }, [key, wert]),
+      schreibrufe: () => page.evaluate((key) => Number(localStorage.getItem(key) ?? 0), SCHREIBRUFE),
+    }
+  }
+
+  async function kategorie(name: Motor, key: string, opt: Parameters<typeof oeffnen>[2]) {
+    const offen = await oeffnen(name, `/reisen/trip-white-mint?ansicht=organisieren&kategorie=${key}`, opt)
+    await offen.page.locator(`[data-organisieren-suche="${key}"] .sl`).waitFor()
+    return offen
   }
 
   async function bangkokIdeen(page: Page) {
@@ -167,10 +92,22 @@ describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
   async function herzPruefen(page: Page, karte: string) {
     const lage = await page.locator(`${karte} [data-merkherz]`).first().evaluate((el, auswahl) => {
       const r = el.getBoundingClientRect(), k = el.closest(auswahl)!.getBoundingClientRect(), s = getComputedStyle(el)
+      const ueberdeckt: string[] = []
+      const trifft = (b: DOMRect) => b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1
+      for (const teil of el.closest(auswahl)!.querySelectorAll('*')) {
+        if (el.contains(teil) || teil.contains(el) || teil.closest('.sr-only')) continue
+        if (teil.matches('a,button,input,select,summary') && trifft(teil.getBoundingClientRect())) ueberdeckt.push(`Bedienung: ${teil.textContent}`)
+        for (const kind of teil.childNodes) {
+          if (kind.nodeType !== Node.TEXT_NODE || !kind.textContent?.trim()) continue
+          const text = document.createRange(); text.selectNodeContents(kind)
+          if ([...text.getClientRects()].some(trifft)) ueberdeckt.push(`Text: ${kind.textContent}`)
+        }
+      }
       const zahl = (t: string) => (t.match(/[\d.]+/g) ?? []).map(Number)
-      return { breite: r.width, hoehe: r.height, drin: r.left >= k.left && r.right <= k.right && r.top >= k.top && r.bottom <= k.bottom, farbe: zahl(s.color), grund: zahl(s.backgroundColor) }
+      return { ueberdeckt, breite: r.width, hoehe: r.height, drin: r.left >= k.left && r.right <= k.right && r.top >= k.top && r.bottom <= k.bottom, farbe: zahl(s.color), grund: zahl(s.backgroundColor) }
     }, karte)
     assert.ok(lage.breite >= 44 && lage.hoehe >= 44, `Trefferfläche ${lage.breite}×${lage.hoehe}`)
+    assert.deepEqual(lage.ueberdeckt, [], 'Das Herz überdeckt keinen Text und kein Bedienelement')
     assert.ok(lage.drin, 'Herz liegt nicht auf der Karte')
     const rgb = (f: number[]) => [f[0]!, f[1]!, f[2]!] as const
     assert.ok(kontrast(rgb(lage.farbe), rgb(lage.grund)) >= 3, `Herzkontrast ${JSON.stringify(lage)}`)
@@ -183,43 +120,163 @@ describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
     await page.screenshot({ path: join(ziel, `${name}.png`) })
   }
 
-  test('Aktivität: merken, Zustand nach Neuladen, entfernen, fremde Einträge bleiben', async () => {
+  const gedrueckt = (page: Page, wert: string) => page.waitForFunction(
+    (w) => document.querySelector('.org-actgrid [data-merkherz]')?.getAttribute('aria-pressed') === w, wert)
+
+  for (const name of MOTOREN) {
+  test(`${name}: Aktivität merken und zurücknehmen; nach dem Neuladen schützt das Herz den Eintrag`, async () => {
     for (const thema of ['light', 'dark'] as const) for (const breite of [390, 1280]) {
-      const { context, page, fehler, konto } = await oeffnen('aktivitaeten', { konto: true, thema, breite })
+      const { context, page, fehler, konto } = await kategorie(name, 'aktivitaeten', { konto: [FREMD], thema, breite })
       try {
         await bangkokIdeen(page)
         const herz = page.locator('.org-actgrid [data-merkherz]').first()
-        await page.waitForFunction(() => document.querySelector('.org-actgrid [data-merkherz]')?.getAttribute('aria-pressed') === 'false')
-        const name = await herz.getAttribute('aria-label')
-        assert.match(name ?? '', /^Merken: .+/)
+        await gedrueckt(page, 'false')
+        const label = await herz.getAttribute('aria-label')
+        assert.match(label ?? '', /^Merken: .+/)
         await herzPruefen(page, 'article')
         await herz.focus(); await page.keyboard.press('Enter')
         await page.getByText('In deinem Konto gemerkt.').waitFor()
         assert.equal(await herz.getAttribute('aria-pressed'), 'true')
-        assert.equal(await herz.getAttribute('aria-label'), name!.replace('Merken', 'Entfernen'))
+        assert.equal(await herz.getAttribute('aria-label'), label!.replace('Merken', 'Entfernen'))
         assert.equal(await herz.evaluate((el) => el === document.activeElement), true, 'Fokus bleibt am Herz')
         await herzPruefen(page, 'article')
-        await herz.scrollIntoViewIfNeeded(); await beleg(page, `aktivitaet-gemerkt-${breite}-${thema}`)
+        await herz.scrollIntoViewIfNeeded(); await beleg(page, `${name}-aktivitaet-gemerkt-${breite}-${thema}`)
         const gespeichert = await konto()
         assert.equal(gespeichert?.length, 2)
         assert.match(String(gespeichert?.[1]?.url), /^https:\/\/www\.getyourguide\.com\//)
         assert.equal(gespeichert?.[1]?.starts_on, null, 'Kein erfundenes Datum')
+        await page.keyboard.press('Enter')
+        await page.getByText('Aus deiner Merkliste entfernt.').waitFor()
+        assert.deepEqual((await konto())?.map((z) => z.id), [FREMD.id], 'Nur der eben gemerkte Eintrag wird entfernt')
 
+        await page.keyboard.press('Enter')
+        await page.getByText('In deinem Konto gemerkt.').waitFor()
+        const bestand = await konto()
         await page.reload()
         await page.locator('[data-organisieren-suche="aktivitaeten"] .sl').waitFor()
         await bangkokIdeen(page)
-        await page.waitForFunction(() => document.querySelector('.org-actgrid [data-merkherz]')?.getAttribute('aria-pressed') === 'true')
-        await page.locator('.org-actgrid [data-merkherz]').first().click()
-        await page.getByText('Aus deiner Merkliste entfernt.').waitFor()
-        assert.deepEqual((await konto())?.map((z) => z.id), [FREMD.id], 'Nur dieser Eintrag wird entfernt')
+        await gedrueckt(page, 'true')
+        assert.equal(await herz.getAttribute('aria-label'), label!.replace('Merken', 'In deiner Merkliste'), 'Verspricht kein Entfernen')
+        await herz.click()
+        await page.getByText('Liegt bereits in deiner Merkliste').waitFor()
+        assert.equal(await page.locator('.org-actgrid').getByRole('link', { name: 'Merkliste öffnen' }).getAttribute('href'), '/account/merkliste')
+        assert.deepEqual(await konto(), bestand)
+        await beleg(page, `${name}-aktivitaet-geschuetzt-${breite}-${thema}`)
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
     }
   })
 
-  test('Mietwagen: das Herz am Bild merkt genau dieses Angebot', async () => {
+  test(`${name}: von Hand erfasste Einträge mit derselben Adresse überstehen jeden Klick`, async () => {
+    const vonHand = {
+      undatiert: [zeile({ id: 'h1', url: TOUR })],
+      'andere Kategorie': [zeile({ id: 'h2', url: TOUR, category: 'stay' })],
+      datiert: [zeile({ id: 'h3', url: TOUR, starts_on: '2027-05-10' }), zeile({ id: 'h4', url: TOUR, starts_on: '2027-05-12', starts_at: '10:00' })],
+      gemischt: [zeile({ id: 'h5', url: TOUR, starts_on: '2027-05-10' }), zeile({ id: 'h6', url: TOUR })],
+    }
+    for (const [fall, zeilen] of Object.entries(vonHand)) {
+      const { context, page, fehler, konto } = await oeffnen(name, '/karten', { konto: zeilen })
+      try {
+        const herz = page.locator('[data-karte="a"] [data-merkherz]')
+        const erwartet = fall === 'datiert' ? 'false' : 'true'
+        await page.locator(`[data-karte="a"] [data-merkherz][aria-pressed="${erwartet}"]`).waitFor()
+        for (let i = 0; i < 2; i += 1) {
+          await herz.click()
+          await page.locator('[data-karte="a"] [role="status"]').waitFor()
+          await page.locator('[data-karte="a"] [data-merkherz]:not([aria-busy])').waitFor()
+        }
+        assert.deepEqual(await konto(), zeilen, `${fall}: Bestand unverändert`)
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    }
+  })
+
+  test(`${name}: das Herz bleibt bei 320 px, 390 px und 200 % Schrift frei und gross genug`, async () => {
+    for (const thema of ['light', 'dark'] as const) for (const [breite, schrift] of [[320, 100], [320, 200], [390, 200], [1280, 200]] as const) {
+      const { context, page, fehler } = await oeffnen(name, '/karten', { konto: [zeile({ id: 'h1', url: TOUR })], thema, breite })
+      try {
+        await page.addStyleTag({ content: `html{font-size:${schrift}% !important}` })
+        await page.locator('[data-karte="a"] [data-merkherz][aria-pressed="true"]').waitFor()
+        await page.locator('[data-karte="a"] [data-merkherz]').click()
+        await page.locator('[data-karte="a"] [role="status"]').waitFor()
+        await beleg(page, `${name}-karten-${breite}-${thema}-${schrift}`)
+        for (const karte of ['a', 'b', 'c']) await herzPruefen(page, `[data-karte="${karte}"] article`)
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Überlauf bei ${breite}px und ${schrift} %`)
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    }
+    for (const breite of [320, 390, 1280]) for (const key of ['aktivitaeten', 'mietwagen', 'verbindungen']) {
+      const { context, page, fehler } = await kategorie(name, key, { konto: [], breite })
+      try {
+        if (key === 'aktivitaeten') await bangkokIdeen(page)
+        else if (key === 'mietwagen') await mietwagenSuchen(page)
+        else {
+          await page.locator('.ov-search fieldset:not(:disabled)').waitFor()
+          await page.locator('.ov-search button.org-go').click()
+        }
+        await page.addStyleTag({ content: 'html{font-size:200% !important}' })
+        const herz = page.locator(`[data-organisieren-suche="${key}"] article [data-merkherz]:not([aria-busy])`).first()
+        await herz.waitFor()
+        await herz.click()
+        await page.locator(`[data-organisieren-suche="${key}"] article [data-merkherz][aria-pressed="true"]`).waitFor()
+        await herzPruefen(page, `[data-organisieren-suche="${key}"] article`)
+        await herz.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        await beleg(page, `${name}-${key}-${breite}-200`)
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    }
+  })
+
+  test(`${name}: zwei Karten mit derselben Adresse teilen Zustand, Sperre und Ergebnis`, async () => {
+    const { context, page, fehler, konto, setzen, schreibrufe } = await oeffnen(name, '/karten', { konto: [] })
+    try {
+      const zustand = () => page.locator('[data-merkherz]').evaluateAll((els) => els.map((el) => `${el.getAttribute('aria-pressed')}${el.hasAttribute('aria-busy') ? ' beschäftigt' : ''}`))
+      const herz = (karte: string) => page.locator(`[data-karte="${karte}"] [data-merkherz]`)
+      const alle = (wert: string) => page.waitForFunction((w) => ['a', 'b'].every((k) => {
+        const el = document.querySelector(`[data-karte="${k}"] [data-merkherz]`)
+        return el?.getAttribute('aria-pressed') === w && !el.hasAttribute('aria-busy')
+      }), wert)
+      await alle('false')
+      await setzen(TOR, 'merken')
+      await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>('[data-karte="a"] [data-merkherz],[data-karte="b"] [data-merkherz]')) { el.click(); el.click() } })
+      await page.locator('[data-karte="b"] [data-merkherz][aria-busy]').waitFor()
+      assert.deepEqual(await zustand(), ['false beschäftigt', 'false beschäftigt', 'false'], 'Kein vorweggenommener Erfolg; die dritte Karte bleibt frei')
+      await setzen(TOR, null)
+      await alle('true')
+      assert.deepEqual([(await konto())?.length, await schreibrufe()], [1, 1], 'Vier Klicks, ein Schreibvorgang')
+      for (const karte of ['a', 'b', 'c']) await herzPruefen(page, `[data-karte="${karte}"] article`)
+
+      // Eine alte Lesung kommt erst nach dem bestätigten Entfernen an.
+      await setzen(TOR, 'liste')
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await herz('b').click()
+      await alle('false')
+      await setzen(TOR, null)
+      await page.waitForTimeout(150)
+      assert.deepEqual([await zustand(), await konto()], [['false', 'false', 'false'], []])
+
+      for (const [stoerung, text, gemerkt] of [
+        ['absage', 'konnte nicht gespeichert werden', false],
+        ['abbruch-vorher', 'Speichern konnte nicht bestätigt werden', false],
+        ['abbruch-nachher', 'In deinem Konto gemerkt.', true],
+      ] as const) {
+        await setzen(STOERUNG, stoerung)
+        await herz('a').click()
+        await page.locator('[data-karte="a"]').getByText(text).waitFor()
+        await alle(String(gemerkt))
+        assert.equal((await konto())?.length, gemerkt ? 1 : 0, stoerung)
+        await beleg(page, `${name}-herz-${stoerung}`)
+      }
+      await herz('b').click()
+      await page.locator('[data-karte="b"]').getByText('Liegt bereits in deiner Merkliste').waitFor()
+      assert.equal((await konto())?.length, 1, 'Wiederholung nach unbestätigter Antwort ohne Doppel und ohne Löschung')
+      assert.deepEqual(fehler, [])
+    } finally { await context.close() }
+  })
+
+  test(`${name}: Mietwagen: das Herz am Bild merkt genau dieses Angebot, auch nach gestörter Speicherung`, async () => {
     for (const thema of ['light', 'dark'] as const) {
-      const { context, page, fehler, konto } = await oeffnen('mietwagen', { konto: true, thema, breite: thema === 'dark' ? 390 : 1280 })
+      const { context, page, fehler, konto, setzen, schreibrufe } = await kategorie(name, 'mietwagen', { konto: [FREMD], thema, breite: thema === 'dark' ? 390 : 1280 })
       try {
         await mietwagenSuchen(page)
         const karten = page.locator('[data-organisieren-suche="mietwagen"] article')
@@ -228,13 +285,27 @@ describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
         const erstes = karten.first().locator('[data-merkherz]')
         await page.waitForFunction(() => document.querySelector('article [data-merkherz]')?.getAttribute('aria-pressed') === 'false')
         await herzPruefen(page, 'article')
+        await setzen(STOERUNG, 'absage')
         await erstes.click()
+        await karten.first().getByText('konnte nicht gespeichert werden').waitFor()
+        assert.deepEqual([await erstes.getAttribute('aria-pressed'), (await konto())?.length], ['false', 1], 'Absage ist kein Erfolg')
+        await setzen(STOERUNG, 'abbruch-nachher')
+        await erstes.click()
+        await karten.first().getByText('nicht bestätigt').waitFor()
+        await setzen(TOR, 'merken')
+        const vorher = await schreibrufe()
+        await erstes.evaluate((el: HTMLElement) => { el.click(); el.click() })
+        await page.locator('article [data-merkherz][aria-busy]').waitFor()
+        await erstes.evaluate((el: HTMLElement) => el.click())
+        await setzen(TOR, null)
         await karten.first().getByText('In deinem Konto gemerkt.').waitFor()
         assert.deepEqual(await karten.locator('[data-merkherz]').evaluateAll((els) => els.map((el) => el.getAttribute('aria-pressed'))), ['true', 'false'])
         const station = page.locator('.org-station').first()
         assert.equal(await station.locator('input').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', 'Das Eingabefeld überdeckt die Kante der Station nicht')
-        await erstes.scrollIntoViewIfNeeded(); await beleg(page, `mietwagen-gemerkt-${thema}`)
+        await erstes.scrollIntoViewIfNeeded(); await beleg(page, `${name}-mietwagen-gemerkt-${thema}`)
         assert.equal((await konto())?.[1]?.token, 'token-a1')
+        assert.equal((await konto())?.length, 2, 'Wiederholung nach unbestätigter Antwort ohne Doppel')
+        assert.ok(await schreibrufe() - vorher <= 2)
         await erstes.click()
         await karten.first().getByText('Aus deiner Merkliste entfernt.').waitFor()
         assert.deepEqual((await konto())?.map((z) => z.id), [FREMD.id])
@@ -243,8 +314,8 @@ describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
     }
   })
 
-  test('Verbindungen: Merken auf diesem Gerät überlebt das Neuladen und nutzt den bisherigen Speicher', async () => {
-    const { context, page, fehler } = await oeffnen('verbindungen', { konto: false })
+  test(`${name}: Verbindungen: Merken auf diesem Gerät überlebt das Neuladen und nutzt den bisherigen Speicher`, async () => {
+    const { context, page, fehler } = await kategorie(name, 'verbindungen', { konto: null })
     try {
       const suche = page.locator('[data-organisieren-suche="verbindungen"]')
       const vergleichen = async () => {
@@ -257,7 +328,7 @@ describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
       assert.equal(await herz.getAttribute('aria-pressed'), 'false')
       await herz.click()
       assert.equal(await herz.getAttribute('aria-pressed'), 'true')
-      await herz.scrollIntoViewIfNeeded(); await beleg(page, 'verbindung-gemerkt')
+      await herz.scrollIntoViewIfNeeded(); await beleg(page, `${name}-verbindung-gemerkt`)
       await page.reload(); await vergleichen()
       assert.equal(await herz.getAttribute('aria-pressed'), 'true')
       await herz.click()
@@ -266,8 +337,8 @@ describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
     } finally { await context.close() }
   })
 
-  test('Gast: das Herz erklärt die Anmeldung und behauptet keinen gemerkten Stand', async () => {
-    const { context, page, fehler, konto } = await oeffnen('aktivitaeten', { konto: false })
+  test(`${name}: Gast: das Herz erklärt die Anmeldung und behauptet keinen gemerkten Stand`, async () => {
+    const { context, page, fehler, konto } = await kategorie(name, 'aktivitaeten', { konto: null })
     try {
       await bangkokIdeen(page)
       const herz = page.locator('.org-actgrid [data-merkherz]').first()
@@ -284,4 +355,5 @@ describe('Merken direkt an der Karte', { timeout: 240_000 }, () => {
       assert.deepEqual(fehler, [])
     } finally { await context.close() }
   })
+  }
 })

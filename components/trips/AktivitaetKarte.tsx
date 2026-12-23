@@ -82,6 +82,8 @@ export default function AktivitaetKarte({
       </div>
 
       <div className="relative mt-3 min-w-0">
+        {/* Ohne Bild steht das Herz neben dem Text: Der Platz bleibt frei, auch bei grosser Schrift. */}
+        {verweis && !bild ? <span aria-hidden="true" className="float-right ml-2 h-14 w-14" /> : null}
         {verweis ? <AktivitaetHerz url={verweis.productUrl} titel={option.title} /> : null}
         {bild ? (
           // Provider bytes stay on the original host. Next image optimization would fetch and cache them.
