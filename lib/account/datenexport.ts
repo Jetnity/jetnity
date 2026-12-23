@@ -14,7 +14,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { lese, type Leseantwort, type Lesung, type Problem } from '@/lib/api/datenbank-lesen'
 import type { Database } from '@/types/supabase'
 
-export const KONTO_DATENEXPORT_SCHEMA_VERSION = 'jetnity.account-export.v1' as const
+export const KONTO_DATENEXPORT_SCHEMA_VERSION = 'jetnity.account-export.v2' as const
 
 export const KONTO_DATENEXPORT_TABELLEN = [
   'profiles',
@@ -30,6 +30,7 @@ export const KONTO_DATENEXPORT_TABELLEN = [
   'trip_traveller_citizenships',
   'trip_traveller_documents',
   'trip_readiness_items',
+  'saved_offers',
 ] as const
 
 export type KontoDatenexportTabelle = (typeof KONTO_DATENEXPORT_TABELLEN)[number]
@@ -41,13 +42,13 @@ export const KONTO_DATENEXPORT_VOLLSTAENDIGKEIT =
   'jetnity-owned-account-travel-rows' as const
 
 /**
- * Frozen V1 export columns for the 13 reviewed owner-scoped tables.
+ * Frozen export columns for the 14 reviewed owner-scoped tables.
  *
  * These are the current Production columns. A later migration must not enter
  * the download automatically. Adding or removing a field needs explicit
  * export-contract review and, where the JSON shape changes, schema-version
- * handling. `schemaVersion` stays `jetnity.account-export.v1` while this
- * semantic field set is unchanged.
+ * handling. `schemaVersion` is `jetnity.account-export.v2` because the
+ * Merkliste (`saved_offers`) is now part of the semantic field set.
  */
 export const KONTO_DATENEXPORT_SPALTEN = {
   profiles: [
@@ -248,6 +249,25 @@ export const KONTO_DATENEXPORT_SPALTEN = {
     'user_id',
     'user_status',
   ],
+  saved_offers: [
+    'category',
+    'created_at',
+    'destination',
+    'end_timezone',
+    'ends_at',
+    'ends_on',
+    'expires_at',
+    'id',
+    'offer_ref',
+    'provider',
+    'source',
+    'start_timezone',
+    'starts_at',
+    'starts_on',
+    'title',
+    'url',
+    'user_id',
+  ],
 } as const satisfies {
   [K in KontoDatenexportTabelle]: readonly (keyof Database['public']['Tables'][K]['Row'] & string)[]
 }
@@ -275,6 +295,7 @@ const _spaltenSindVollstaendig: KontoDatenexportSpaltenSindVollstaendig = {
   trip_traveller_citizenships: true,
   trip_traveller_documents: true,
   trip_readiness_items: true,
+  saved_offers: true,
 }
 
 void _spaltenSindVollstaendig
@@ -318,7 +339,7 @@ type GeordneteSeite = {
  * `id` ist der vorhandene eindeutige Zeilenschlüssel jeder Exporttabelle.
  * `range` ohne `order` kann laut aktuellem Supabase-JS-Vertrag unerwartet
  * blättern. Die Sortierung gilt je Tabelle. Sie ist keine gemeinsame
- * Momentaufnahme über die 13 Tabellen: die Tabellen werden nacheinander
+ * Momentaufnahme über die 14 Tabellen: die Tabellen werden nacheinander
  * gelesen, und Schreibvorgänge dazwischen bleiben sichtbar.
  */
 function geordneteSeite(
@@ -390,6 +411,8 @@ function tabelleSeite(
         von,
         bis,
       )
+    case 'saved_offers':
+      return geordneteSeite(supabase.from('saved_offers').select(spalten), sitzungUserId, von, bis)
   }
 }
 

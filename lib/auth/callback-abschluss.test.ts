@@ -13,6 +13,7 @@ import {
   liesPkceCodeVerifier,
   merkeCallbackLage,
   offeneCallbackLaeufe,
+  callbackZielAusSuche,
   schliesseAuthCallbackAb,
   verknuepfeCallbackSitzung,
   type CallbackAbschlussEingabe,
@@ -354,6 +355,24 @@ describe('Auth-Callback PKCE', { concurrency: 1 }, () => {
     assert.equal(pkce.length, 1)
     assert.equal(pkce[0]?.verifierLeer, false)
     assert.equal(new URL(href).searchParams.has('code'), false)
+    await anhalten()
+  })
+
+  test('Admin-Magic-Link geht nach dem Callback nach /admin, next=/admin bleibt Consumer-Default', async () => {
+    zurueck()
+    const url = supabaseUrl()
+    await pflanze(url, 'anmeldung')
+    href = 'https://jetnity.test/auth/callback?code=admin-code&weiter=admin'
+    const admin = await schliesseAuthCallbackAb(eingabe(url, () => client(url)))
+    assert.deepEqual(admin, { art: 'ok', ziel: '/admin' })
+    await anhalten()
+
+    zurueck()
+    await pflanze(url, 'anmeldung')
+    href = 'https://jetnity.test/auth/callback?code=consumer-admin-code&next=%2Fadmin'
+    const consumer = await schliesseAuthCallbackAb(eingabe(url, () => client(url)))
+    assert.deepEqual(consumer, { art: 'ok', ziel: '/reisen' })
+    assert.equal(callbackZielAusSuche(new URLSearchParams('next=%2Fadmin')), '/reisen')
     await anhalten()
   })
 

@@ -55,8 +55,12 @@ describe('Zentraler Admin-AAL2-Guard – Verdrahtung', () => {
   })
 
   test('12. Magic-Link, OAuth und bestehende Sessions haben keinen schwächeren Pfad', () => {
-    assert.match(login, /emailRedirectTo: `\$\{site\}\/admin`/)
+    assert.match(login, /adminMagicLinkRedirect\(site\)/)
+    assert.match(login, /shouldCreateUser: false/)
+    assert.equal(login.includes('emailRedirectTo: `${site}/admin`'), false)
     assert.equal(login.includes('emailRedirectTo: `http'), false)
+    assert.match(lese('./callback-abschluss.ts'), /callbackZielAusSuche/)
+    assert.match(lese('./admin-magic-link.ts'), /weiter=\$\{ADMIN_CALLBACK_WEITER\}/)
     assert.match(callback, /schliesseAuthCallbackAb/)
     assert.match(lese('./callback-abschluss.ts'), /erlaubtesNaechstesZiel/)
     assert.match(naechstes, /pathname === '\/account'/)
