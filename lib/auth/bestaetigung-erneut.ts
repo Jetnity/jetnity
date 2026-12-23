@@ -7,7 +7,8 @@
 //
 // Sperrzeitvertrag: Die Sperre beginnt, sobald eine Anfrage angenommen wird,
 // und gilt `BESTAETIGUNG_ERNEUT_SPERRE_MS` ab diesem Zeitpunkt. Helper und UI
-// lesen denselben Restwert. Abgelaufene Einträge werden entfernt.
+// lesen denselben Restwert. Abgelaufene Einträge werden automatisch entfernt,
+// auch ohne spätere Nutzeranfrage.
 
 export const BESTAETIGUNG_ERNEUT_ANTWORT =
   'Wenn zu dieser Adresse eine Bestätigung aussteht, wurde eine neue E-Mail angefordert. Bitte prüfe dein Postfach.'
@@ -37,8 +38,24 @@ export type BestaetigungErneutErgebnis =
   | { art: 'netz'; meldung: typeof BESTAETIGUNG_ERNEUT_NETZ }
   | { art: 'ungueltig'; meldung: typeof BESTAETIGUNG_ERNEUT_EMAIL }
 
+export type BestaetigungErneutLaufzeit = {
+  jetzt: () => number
+  planen: (aufgabe: () => void, ms: number) => () => void
+}
+
 const letzteAnfrage = new Map<string, number>()
 const laufend = new Set<string>()
+const ablaufTimers = new Map<string, () => void>()
+
+const standardLaufzeit: BestaetigungErneutLaufzeit = {
+  jetzt: () => Date.now(),
+  planen: (aufgabe, ms) => {
+    const kennung = setTimeout(aufgabe, ms)
+    return () => clearTimeout(kennung)
+  },
+}
+
+let laufzeit: BestaetigungErneutLaufzeit = standardLaufzeit
 
 function bestaetigungEmailNormalisieren(roh: string): string {
   return roh.trim().toLowerCase()
@@ -48,16 +65,46 @@ function bestaetigungEmailGueltig(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
+function timerLoeschen(email: string): void {
+  const stoppen = ablaufTimers.get(email)
+  if (!stoppen) return
+  stoppen()
+  ablaufTimers.delete(email)
+}
+
+function sperreEntfernen(email: string): void {
+  letzteAnfrage.delete(email)
+  timerLoeschen(email)
+}
+
 function sperrenBereinigen(jetzt: number): void {
   for (const [email, start] of letzteAnfrage) {
-    if (jetzt - start >= BESTAETIGUNG_ERNEUT_SPERRE_MS) letzteAnfrage.delete(email)
+    if (laufend.has(email)) continue
+    if (jetzt - start >= BESTAETIGUNG_ERNEUT_SPERRE_MS) sperreEntfernen(email)
   }
+}
+
+function ablaufPlanen(email: string, start: number): void {
+  timerLoeschen(email)
+  const rest = Math.max(0, start + BESTAETIGUNG_ERNEUT_SPERRE_MS - laufzeit.jetzt())
+  const stoppen = laufzeit.planen(() => {
+    ablaufTimers.delete(email)
+    if (laufend.has(email)) return
+    const aktuell = letzteAnfrage.get(email)
+    if (aktuell !== start) return
+    if (laufzeit.jetzt() - start >= BESTAETIGUNG_ERNEUT_SPERRE_MS) {
+      sperreEntfernen(email)
+      return
+    }
+    ablaufPlanen(email, start)
+  }, rest)
+  ablaufTimers.set(email, stoppen)
 }
 
 /** Rest der gemeinsamen Sperre. 0 heisst: eine neue Anfrage ist erlaubt. */
 export function bestaetigungErneutSperreRestMs(
   emailRoh: string,
-  jetzt: number = Date.now(),
+  jetzt: number = laufzeit.jetzt(),
 ): number {
   sperrenBereinigen(jetzt)
   const email = bestaetigungEmailNormalisieren(emailRoh)
@@ -68,16 +115,35 @@ export function bestaetigungErneutSperreRestMs(
   return Math.max(0, BESTAETIGUNG_ERNEUT_SPERRE_MS - (jetzt - start))
 }
 
+/** Entfernt nur bereits abgelaufene, nicht mehr laufende Sperren. */
+export function bestaetigungErneutAbgelaufeneSperrenEntfernen(
+  jetzt: number = laufzeit.jetzt(),
+): void {
+  sperrenBereinigen(jetzt)
+}
+
+/** Nur für Tests: Anzahl gehaltener Sperreinträge ohne zusätzliche Bereinigung. */
+export function bestaetigungErneutGespeicherteSperren(): number {
+  return letzteAnfrage.size
+}
+
 /** Nur für Tests: Anzahl noch gehaltener Sperreinträge nach Bereinigung. */
-export function bestaetigungErneutOffeneSperren(jetzt: number = Date.now()): number {
+export function bestaetigungErneutOffeneSperren(jetzt: number = laufzeit.jetzt()): number {
   sperrenBereinigen(jetzt)
   return letzteAnfrage.size
 }
 
-/** Nur für Tests: setzt die In-Memory-Sperren zurück. */
+/** Nur für Tests: setzt Uhr, Timer und In-Memory-Sperren zurück. */
 export function bestaetigungErneutZuruecksetzen(): void {
+  for (const email of [...ablaufTimers.keys()]) timerLoeschen(email)
   letzteAnfrage.clear()
   laufend.clear()
+  laufzeit = standardLaufzeit
+}
+
+/** Nur für Tests: kontrollierte Uhr und Timer. */
+export function bestaetigungErneutLaufzeitSetzen(naechste: BestaetigungErneutLaufzeit): void {
+  laufzeit = naechste
 }
 
 function netzfehler(meldung: string | undefined): boolean {
@@ -103,7 +169,7 @@ export async function bestaetigungErneutSenden(args: {
     return { art: 'ungueltig', meldung: BESTAETIGUNG_ERNEUT_EMAIL }
   }
 
-  const jetzt = (args.jetzt ?? Date.now)()
+  const jetzt = (args.jetzt ?? laufzeit.jetzt)()
   sperrenBereinigen(jetzt)
   if (laufend.has(email) || bestaetigungErneutSperreRestMs(email, jetzt) > 0) {
     return { art: 'warten', meldung: BESTAETIGUNG_ERNEUT_WARTE }
@@ -111,6 +177,7 @@ export async function bestaetigungErneutSenden(args: {
 
   laufend.add(email)
   letzteAnfrage.set(email, jetzt)
+  ablaufPlanen(email, jetzt)
   try {
     const redirect = `${args.origin}/auth/callback?next=${encodeURIComponent(args.next)}`
     const { error } = await args.auth.resend({
@@ -132,6 +199,6 @@ export async function bestaetigungErneutSenden(args: {
     return { art: 'neutral', meldung: BESTAETIGUNG_ERNEUT_ANTWORT }
   } finally {
     laufend.delete(email)
-    sperrenBereinigen((args.jetzt ?? Date.now)())
+    sperrenBereinigen((args.jetzt ?? laufzeit.jetzt)())
   }
 }

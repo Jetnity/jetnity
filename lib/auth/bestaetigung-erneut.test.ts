@@ -10,6 +10,9 @@ import {
   BESTAETIGUNG_ERNEUT_NETZ,
   BESTAETIGUNG_ERNEUT_SPERRE_MS,
   BESTAETIGUNG_ERNEUT_WARTE,
+  bestaetigungErneutAbgelaufeneSperrenEntfernen,
+  bestaetigungErneutGespeicherteSperren,
+  bestaetigungErneutLaufzeitSetzen,
   bestaetigungErneutOffeneSperren,
   bestaetigungErneutSenden,
   bestaetigungErneutSperreRestMs,
@@ -162,6 +165,7 @@ describe('Bestätigungsmail erneut anfordern', () => {
     assert.match(callback, /BestaetigungErneut/)
     assert.match(ui, /bestaetigungErneutSenden/)
     assert.match(ui, /bestaetigungErneutSperreRestMs/)
+    assert.match(ui, /bestaetigungErneutAbgelaufeneSperrenEntfernen/)
     assert.match(ui, /disabled=\{gesperrt\}/)
     assert.equal(ui.includes('BESTAETIGUNG_ERNEUT_SPERRE_MS'), false)
     assert.equal(ui.includes('service_role'), false)
@@ -266,5 +270,115 @@ describe('Bestätigungsmail erneut anfordern', () => {
     assert.equal(b.art, 'neutral')
     assert.equal(attrappe.aufrufe.length, 2)
     assert.equal(bestaetigungErneutOffeneSperren(30_000), 2)
+  })
+
+  test('abgelaufene Sperre verschwindet ohne Folgeanfrage über den Ablauf-Timer', async () => {
+    let uhr = 40_000
+    const geplant: Array<{ at: number; aufgabe: () => void; aktiv: boolean }> = []
+    bestaetigungErneutLaufzeitSetzen({
+      jetzt: () => uhr,
+      planen: (aufgabe, ms) => {
+        const eintrag = { at: uhr + ms, aufgabe, aktiv: true }
+        geplant.push(eintrag)
+        return () => {
+          eintrag.aktiv = false
+        }
+      },
+    })
+    const attrappe = authAttrappe({ error: null })
+    const erste = await bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth: attrappe.auth,
+    })
+    assert.equal(erste.art, 'neutral')
+    assert.equal(bestaetigungErneutGespeicherteSperren(), 1)
+
+    uhr = 40_000 + BESTAETIGUNG_ERNEUT_SPERRE_MS
+    for (const eintrag of geplant) {
+      if (eintrag.aktiv && eintrag.at <= uhr) {
+        eintrag.aktiv = false
+        eintrag.aufgabe()
+      }
+    }
+    assert.equal(bestaetigungErneutGespeicherteSperren(), 0)
+
+    const zweite = await bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth: attrappe.auth,
+    })
+    assert.equal(zweite.art, 'neutral')
+    assert.equal(attrappe.aufrufe.length, 2)
+  })
+
+  test('Unmount entfernt nur bereits abgelaufene Sperren', async () => {
+    const attrappe = authAttrappe({ error: null })
+    await bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth: attrappe.auth,
+      jetzt: () => 50_000,
+    })
+    bestaetigungErneutAbgelaufeneSperrenEntfernen(50_000)
+    assert.equal(bestaetigungErneutGespeicherteSperren(), 1)
+    bestaetigungErneutAbgelaufeneSperrenEntfernen(50_000 + BESTAETIGUNG_ERNEUT_SPERRE_MS)
+    assert.equal(bestaetigungErneutGespeicherteSperren(), 0)
+  })
+
+  test('verzögerte Antwort nach Sperrablauf lässt keinen Eintrag zurück und schützt den Lauf', async () => {
+    let freigeben: () => void = () => {}
+    const warten = new Promise<void>((resolve) => {
+      freigeben = resolve
+    })
+    let uhr = 60_000
+    const geplant: Array<{ at: number; aufgabe: () => void; aktiv: boolean }> = []
+    bestaetigungErneutLaufzeitSetzen({
+      jetzt: () => uhr,
+      planen: (aufgabe, ms) => {
+        const eintrag = { at: uhr + ms, aufgabe, aktiv: true }
+        geplant.push(eintrag)
+        return () => {
+          eintrag.aktiv = false
+        }
+      },
+    })
+    const aufrufe: string[] = []
+    const auth: BestaetigungErneutAuth = {
+      async resend(eingabe) {
+        aufrufe.push(eingabe.email)
+        await warten
+        return { error: null }
+      },
+    }
+    const lauf = bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth,
+    })
+    const parallel = await bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth,
+    })
+    assert.deepEqual(parallel, { art: 'warten', meldung: BESTAETIGUNG_ERNEUT_WARTE })
+
+    uhr = 60_000 + BESTAETIGUNG_ERNEUT_SPERRE_MS
+    for (const eintrag of geplant) {
+      if (eintrag.aktiv && eintrag.at <= uhr) {
+        eintrag.aktiv = false
+        eintrag.aufgabe()
+      }
+    }
+    assert.equal(bestaetigungErneutGespeicherteSperren(), 1)
+    freigeben()
+    assert.equal((await lauf).art, 'neutral')
+    assert.equal(bestaetigungErneutGespeicherteSperren(), 0)
+    assert.equal(aufrufe.length, 1)
   })
 })

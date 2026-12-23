@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
+  bestaetigungErneutAbgelaufeneSperrenEntfernen,
   bestaetigungErneutSenden,
   bestaetigungErneutSperreRestMs,
 } from '@/lib/auth/bestaetigung-erneut'
@@ -33,6 +34,12 @@ export default function BestaetigungErneut({
     const timer = window.setTimeout(() => setJetzt(Date.now()), gesperrtBis - Date.now())
     return () => window.clearTimeout(timer)
   }, [gesperrtBis])
+
+  React.useEffect(() => {
+    return () => {
+      bestaetigungErneutAbgelaufeneSperrenEntfernen()
+    }
+  }, [])
 
   const anfordern = async () => {
     if (gesperrt) return
