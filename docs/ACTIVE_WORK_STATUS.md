@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V2, Quellenrequalifikation und Besucherpaket
+
+Neuer Draft auf Branch `cursor/official-truth-at-ch-product-v2-e54c`. Basis `main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`, Tree `6ea73b107b90736ea0550386fac783f1c5044891`. PR #1366 ist gemergt. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-, DB-, Auth-, RLS- oder ENV-Änderung, keine Produktaktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+Tatsächlicher Quellenabruf `2026-12-23T16:09:06.051Z`. Die Dezember-Hashes entsprechen V1. November-BMI-Originale wurden pin-gleich wiederhergestellt. Der Schweizer Visumsabsatz bleibt wortgleich; die Visamatrix trägt den Stand 2. Dezember 2026. Rev. 3 und das Besucherpaket sind vorbereitet und unfreigegeben. `APPROVED_COPY` bleibt `null`. `getAtHumanRelease()` bleibt bei Rev. 2. Positive Ausspielung nur isoliert synthetisch.
+
+Main-CI auf `6ad673ce9` war zu Arbeitsbeginn noch in Lauf `51377270330`. Dieser Stand gilt erst nach dem Main-CI-Nachweis.
+
+Nächster Schritt: lokale Regressionen, Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V1, TL-Restkorrektur ATV1-F1 bis F3
 
 Gleicher Draft #1366. Verbindlicher Ausgangs-Head `8ba4d012d372fe085b2ed8f24df5a31af62a5c4f`. TL-Entscheid CHANGES REQUIRED. Kein Ready, kein Merge, keine Quellenrequalifikation, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "kind": "at_ch_product_v2_november_december_source_comparison",
+  "classification": "RESEARCH_ONLY",
+  "checkedAtUtc": "2026-12-23T16:09:06.051Z",
+  "novemberOriginalRecovery": {
+    "bmiGeneralEntry": {
+      "recovered": true,
+      "source": "Internet Archive id_ snapshot 20261115130634",
+      "url": "https://web.archive.org/web/20261115130634id_/https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/start.html",
+      "bytes": 91655,
+      "sha256": "ab2b735bf53e21a83c447fe9cfefabd7ffc54406f68793d01acac421fd6c301e",
+      "matchesNovemberPin": true,
+      "storedPath": "docs/evidence/official-truth-at-ch-product-v2/originals/november-pins-recovered/bmi-general-entry.html"
+    },
+    "bmiVisaNationalityMatrix": {
+      "recovered": true,
+      "source": "Internet Archive id_ snapshot 20261123203853",
+      "url": "https://web.archive.org/web/20261123203853id_/https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/visumpflichtige_laender/start.html",
+      "bytes": 498415,
+      "sha256": "fcec70ebb5e7869591eaa8490025288534f5e44dddc0926102cd0bb27de8e778",
+      "matchesNovemberPin": true,
+      "storedPath": "docs/evidence/official-truth-at-ch-product-v2/originals/november-pins-recovered/bmi-visa-nationality-matrix.html"
+    },
+    "bmeiaBernHowToApply": {
+      "recovered": false,
+      "reason": "No Internet Archive snapshot was available for October-December 2026. Comparison uses the documented November hashes and the reviewed November parser quotes, not recovered original bytes."
+    }
+  },
+  "bmiGeneralEntry": {
+    "identity": "changed",
+    "bytesUnchanged": true,
+    "changedHtmlLines": 22,
+    "legalSwissParagraphUnchanged": true,
+    "plainProseEqual": true,
+    "technicalOrEditorialChanges": [
+      "Landespolizeidirektion mailto local-parts changed from lowercase to uppercase; visible addresses unchanged",
+      "SIAK-Journal slider moved from issue 3 to issue 4"
+    ],
+    "legallyRelevantSwissVisaChange": false
+  },
+  "bmiVisaNationalityMatrix": {
+    "identity": "changed",
+    "bytesChanged": true,
+    "changedHtmlLines": 14,
+    "editorialEditionChanged": {
+      "from": "6.11.2026",
+      "to": "2. Dezember 2026"
+    },
+    "switzerlandRow": {
+      "november": "EU-Freizügigkeit",
+      "december": "EU-Freizügigkeit",
+      "unchanged": true
+    },
+    "legallyRelevantChangesOutsideThisSlice": [
+      "Uzbekistan national visa exemption for biometric diplomatic passports changed from 'Ab 1.12.2026: Ja' to 'Ja'",
+      "Uzbekistan bilateral diplomatic-passport agreement changed from unpublished to BGBI. III Nr. 153/2026"
+    ],
+    "technicalOrEditorialChanges": [
+      "SIAK-Journal slider moved from issue 3 to issue 4"
+    ],
+    "legallyRelevantSwissVisaChange": false,
+    "matrixEditionChangeRequiresRequalification": true
+  },
+  "bmeiaBernHowToApply": {
+    "identity": "changed",
+    "bytesUnchanged": true,
+    "decemberQuotesPresent": [
+      "Staatsangehörige von EU/ EWR -Staaten und der Schweiz brauchen zur Einreise nach Österreich kein Visum.",
+      "Ein Reisepass oder Personalausweis, der am Tag der Ausreise noch gültig ist, ist erforderlich.",
+      "Schweizer Staatsangehörige können mit ihrem gültigen Personalausweis oder Reisepass in Österreich einreisen."
+    ],
+    "byteDiffAgainstNovemberOriginal": "NOT_RUN",
+    "note": "December hash differs from both the Production November pin b8ae6ea7… and the method-revision-2 pin 2521a95c…. Same byte count is not identity."
+  },
+  "conclusion": {
+    "silentPinReplacementForbidden": true,
+    "decemberPinsRequireVersionedSuccessor": true,
+    "swissTouristShortStayVisaStatementStillSupportedByCurrentQuotes": true,
+    "customerPublication": false
+  }
+}

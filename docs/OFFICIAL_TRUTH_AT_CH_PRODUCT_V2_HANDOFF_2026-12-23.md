@@ -1,0 +1,54 @@
+# Official Truth Österreich V2 – Handoff
+
+Stand: 23.12.2026  
+Status: **RESEARCH_ONLY / Draft / keine Produktaktivierung**  
+Basis: `main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`
+
+## Was V2 leistet
+
+Die drei Dezember-Quellen sind erneut abgerufen und fachlich requalifiziert. Ein versionierter Methoden-Nachfolger Rev. 3 und ein vorbereitetes Besucherpaket liegen bereit. Historische November-Pins, V1-Belege und der bestehende Owner+AAL2-Pfad bleiben unverändert.
+
+## Quellenabruf
+
+Tatsächlicher Abruf: `2026-12-23T16:09:06.051Z`. Zweiter Abruf `2026-12-23T16:09:16.958Z` bestätigte identische SHA-256. Die Hashes sind dieselben wie beim V1-Abruf `2026-12-23T14:50:54.759Z`. BMI `Last-Modified` wechselte von `13:30:22 GMT` auf `15:26:13 GMT`, ohne Hashänderung.
+
+| Quelle | Bytes | SHA-256 | Gegen November-Pin |
+| --- | ---: | --- | --- |
+| BMI Grenzkontrolle | 91655 | `6d47d0c66def2a636b6fb6d3f07011476364a667068770b047426134386a4eb8` | changed, gleiche Bytezahl |
+| BMI Visamatrix, Stand 2. Dezember 2026 | 499104 | `987dcc9513a7cac0d59a6f1a6f8738fafd81e334cc152b2a2b5b782f17084fbb` | changed, zuvor 498415 / Stand 6.11.2026 |
+| BMEIA Bern | 172428 | `3393b2e24e41e1090324982ec42db99bc137c03f7f6fabd918abb9a72fda77b3` | changed, gleiche Bytezahl |
+
+Originalbytes: `docs/evidence/official-truth-at-ch-product-v2/originals/december-2026/`.
+
+## November gegen Dezember
+
+Die November-BMI-Originale wurden aus dem Internet Archive wiederhergestellt. Ihre SHA-256 stimmen mit den November-Pins überein.
+
+- BMI Grenzkontrolle: 22 HTML-Zeilen geändert. Mailto-Schreibweise und SIAK-Slider. Der Schweizer Visumsabsatz ist wortgleich.
+- BMI Visamatrix: redaktioneller Stand wechselt auf 2. Dezember 2026. Die Zeile Schweiz bleibt EU-Freizügigkeit. Ausserhalb dieses Slice ändert sich die usbekische Diplomatenpass-Regel. Die neue Edition verlangt trotzdem eine neue Quellenbindung.
+- BMEIA Bern: Dezember-Original liegt vor. November-Originalbytes wurden nicht wiederhergestellt. Der Hash weicht von beiden November-Pins ab. Die aktuellen Schweizer Passagen sind vorhanden.
+
+Keine stillschweigende Pin-Ersetzung. Rev. 2 und V1 bleiben unverändert.
+
+## Besucherpaket
+
+Vorbereitet, nicht freigegeben:
+
+- Aussage: Schweizer Staatsangehörige mit gültigem Schweizer Reisepass benötigen für die direkte touristische Einreise nach Österreich und einen Aufenthalt bis drei Monate kein Visum.
+- Quellen: die drei amtlichen URLs.
+- Prüfdatum: `2026-12-23T16:09:06.051Z`.
+- Geltungshinweis: `AT_CH_PRODUCT_V2_VALIDITY_NOTICE`.
+
+Positive Ausspielung nur über `presentAtChProductV2IsolatedSynthetic()`. Production ruft diese Funktion nicht auf.
+
+## Guard
+
+`evaluateAtChProductV2()` veröffentlicht nie. `APPROVED_COPY` bleibt `null`. `getAtHumanRelease()` bleibt bei Rev. 2. Die V1-Nicht-Dev-Sperre bleibt. Methodenfreigabe ist keine Produktfreigabe.
+
+## Nicht ausgeführt
+
+Production-Read, DB, Migration, Visitor-Flag, Owner-Klick, Deploy, Ready, Merge, ETIAS, andere Pässe, Transit, längere Aufenthalte.
+
+## Nächster Schritt
+
+Unabhängige Exact-Head-TL-Abnahme durch «Jetnity Hauptplan 112». [Aktivierungspfad](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_ACTIVATION_PATH_2026-12-23.md). [Owner-Anleitung](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_OWNER_AAL2_RELEASE_2026-12-23.md). Kein Ready, kein Merge.
