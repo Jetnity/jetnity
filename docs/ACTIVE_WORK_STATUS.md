@@ -16,7 +16,29 @@ CI auf `24f6794240ab064a1b71c085778b458b787bc48e`: Run [`51362278141`](https://g
 
 TL-Entscheid CHANGES REQUIRED auf `24f679424`: B01 Gastbestandsschutz ohne Vorgänger, B02 Preisnachweisbindung und getrennte Verträge, B03 kanonischer Konto-Readback, B04 SQL-Schutzvertrag. Ohne Vertrag speichert auch eine neue Reise keine manuellen Flug- oder Aktivitätspreise. Bestehende unveränderte Preise und Anbieterbestand bleiben. Preisänderung mit vorhandenem Nachweis braucht `#1364`. Konto-Readback bestätigt ID, Eigentümer, Reise, Typ, Betrag, Währung, Revision und geschützte Buchungswerte. Der SQL-Kandidat bleibt nicht installiert und gleicht Buchungszustände mit TypeScript ab. Mock-Readback ist kein gehosteter Konto-Readback.
 
-Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige TL-Nachabnahme. Kein Ready, kein Merge. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
+CI auf `66986179c99c8bbbe80e3fd4d6e2257f901b4884`: Run [`51371227383`](https://github.com/Jetnity/jetnity/actions/runs/51371227383), CI #5224, Attempt 1, SUCCESS, 14/14. Repository verification: 11685 Tests, 11683 PASS, 0 FAIL, 2 bestehende SKIP. Diese CI gilt nur für `66986179c`.
+
+Nach Merge von #1366 ist `origin/main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. Beide Stände bleiben erhalten: dieser Workspace-Slice und Official Truth Österreich V1. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge.
+
+Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach unabhängige TL-Nachabnahme. Kein Ready, kein Merge. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V1, TL-Restkorrektur ATV1-F1 bis F3
+
+Gleicher Draft #1366. Verbindlicher Ausgangs-Head `8ba4d012d372fe085b2ed8f24df5a31af62a5c4f`. TL-Entscheid CHANGES REQUIRED. Kein Ready, kein Merge, keine Quellenrequalifikation, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+ATV1-F1: der Publikationsguard setzt keine künstlichen Owner+AAL2- oder Approved-Copy-Werte und verwendet das historische Quellenprüfdatum nicht als aktuelle Prüfzeit. ATV1-F2: fehlerhafte Laufzeit-Evidenz wird strukturiert als `unavailable` abgelehnt. ATV1-F3: die zusätzliche Nicht-Dev-Österreich-Sperre gilt für den gesamten Pfad, nicht nur für Schweizer Pässe. November-Pins bleiben unverändert.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V1, CH-Pass, RESEARCH_ONLY
+
+Neuer Draft auf Branch `cursor/official-truth-at-ch-product-v1-5a5c`. Basis `main` `8ff95ca891469f666b595944a6407e22a2d6bad2`. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-, DB-, Auth-, RLS- oder ENV-Änderung, keine Produktaktivierung. Official Truth bleibt RESEARCH_ONLY. PR #1365 Workspace bleibt getrennt. F6-C/Q1.1 wird nicht fortgesetzt.
+
+Scope: Schweizer Staatsangehörigkeit, Schweizer Reisepass, touristischer Kurzaufenthalt. Tatsächlicher Quellenabruf `2026-12-23T14:50:54.759Z`. Die drei Kernquellen weichen von den November-Pins ab; die Visamatrix trägt den Stand 2. Dezember 2026. Deshalb bleibt die Kundenauskunft geschlossen. `APPROVED_COPY` bleibt `null`. Bestehende Owner+AAL2-Freigabe unverändert.
+
+CI auf `8ba4d012d372fe085b2ed8f24df5a31af62a5c4f`: Run [`51362009499`](https://github.com/Jetnity/jetnity/actions/runs/51362009499), CI #5221, 14/14 SUCCESS. Diese CI gilt nur für `8ba4d012d`.
+
+Nächster Schritt damals: unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
 
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Restauftrag B03/B04, B01, B02
 
