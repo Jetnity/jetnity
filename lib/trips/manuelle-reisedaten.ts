@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { MOBILITY_MODES, VEHICLE_CLASSES, TRANSMISSIONS, type TripItem, type TripItemKind } from '@/types/trips'
+import { VEHICLE_CLASSES, TRANSMISSIONS, type MobilityMode, type TripItem, type TripItemKind } from '@/types/trips'
+import { alsTripMobilitaetsmodus, WORKSPACE_MOBILITY_MODES, workspaceMobilityModeLesen } from '@/lib/trips/eigene-autofahrt'
 
 const text = (max: number) => z.string().trim().max(max, `Bitte höchstens ${max} Zeichen eingeben.`).transform(value => value || null).nullable()
 
@@ -8,7 +9,7 @@ export const manuelleReisedatenSchema = z.object({
   priceAmount: z.number().finite('Bitte einen gültigen Betrag eingeben.').min(0, 'Der Betrag darf nicht negativ sein.').max(9_999_999_999.99, 'Der Betrag ist zu gross.')
     .refine(value => Math.abs(Math.round(value * 100) / 100 - value) < 1e-8, 'Bitte höchstens zwei Nachkommastellen eingeben.').nullable(),
   priceCurrency: z.string().regex(/^[A-Z]{3}$/, 'Bitte eine Währung mit drei Buchstaben angeben.').nullable(),
-  mobilityMode: z.enum(MOBILITY_MODES).nullable(),
+  mobilityMode: z.enum(WORKSPACE_MOBILITY_MODES).nullable(),
   originName: text(120), destinationName: text(120),
   originPlaceId: text(80), destinationPlaceId: text(80),
   connectionRef: text(40), mobilityChanges: z.number().int('Bitte eine ganze Anzahl eingeben.').min(0, 'Bitte mindestens 0 eingeben.').max(20, 'Bitte höchstens 20 Umstiege eingeben.').nullable(),
@@ -20,7 +21,7 @@ export type ManuelleReisedaten = z.infer<typeof manuelleReisedatenSchema>
 export function reisedatenLesen(item?: TripItem): ManuelleReisedaten {
   return {
     priceAmount: item?.priceAmount ?? null, priceCurrency: item?.priceCurrency ?? null,
-    mobilityMode: item?.mobilityMode ?? null,
+    mobilityMode: workspaceMobilityModeLesen(item?.mobilityMode) ?? null,
     originName: item?.originName ?? null, destinationName: item?.destinationName ?? null,
     originPlaceId: item?.originPlaceId ?? null, destinationPlaceId: item?.destinationPlaceId ?? null,
     connectionRef: item?.connectionRef ?? null, mobilityChanges: item?.mobilityChanges ?? null,
@@ -36,6 +37,7 @@ export function reisedatenFuer(kind: TripItemKind, input: unknown, termine?: { s
   if (kind !== 'transfer' && kind !== 'rental_car' && (v.originName || v.destinationName || v.originPlaceId || v.destinationPlaceId)) throw new Error('Start und Ziel gehören zu einem Reiseabschnitt oder Mietwagen.')
   if (kind !== 'rental_car' && (v.rentalSupplier || v.vehicleClass || v.transmission)) throw new Error('Mietwagenangaben gehören zu einem Mietwagen.')
   return { ...v,
+    mobilityMode: alsTripMobilitaetsmodus(v.mobilityMode) as MobilityMode | null,
     ...(kind === 'transfer' ? { mobilityEvidence: v.mobilityMode || v.originName || v.destinationName || v.originPlaceId || v.destinationPlaceId ? 'user' as const : null } : {}),
     ...(kind === 'rental_car' ? { rentalEvidence: v.rentalSupplier || v.vehicleClass || v.transmission || v.originName || v.destinationName || v.originPlaceId || v.destinationPlaceId || termine?.startsOn || termine?.endsOn ? 'user' as const : null } : {}),
   }

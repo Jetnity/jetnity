@@ -6,7 +6,7 @@
 import { z } from 'zod'
 
 import { MOBILITY_SUCHE_GRENZEN } from '@/lib/mobility/domain'
-import { MOBILITY_MODES } from '@/types/trips'
+import { MOBILITY_SUCHE_MODI, WORKSPACE_MOBILITY_MODES } from '@/lib/trips/eigene-autofahrt'
 
 const datum = z
   .string()
@@ -42,7 +42,7 @@ export const mobilitySucheEingabeSchema = z.object({
   originPlaceId: optionalerOrt.nullable().default(null),
   destinationPlaceId: optionalerOrt.nullable().default(null),
   date: datum.nullable().default(null),
-  mode: z.enum(MOBILITY_MODES).nullable().default(null),
+  mode: z.enum(MOBILITY_SUCHE_MODI).nullable().default(null),
   travellers: z
     .number()
     .int()
@@ -56,7 +56,7 @@ export type MobilitySucheEingabe = z.infer<typeof mobilitySucheEingabeSchema>
 
 export const mobilityManuellSchema = z
   .object({
-    mode: z.enum(MOBILITY_MODES),
+    mode: z.enum(WORKSPACE_MOBILITY_MODES),
     title: z
       .string()
       .transform((wert) => wert.trim())
@@ -171,7 +171,7 @@ const mobilityOptionSchema = z.object({
   id: z.string().trim().min(1).max(120),
   provider: z.string().trim().min(1).max(40),
   externalRef: z.string().trim().min(1).max(200),
-  mode: z.enum(MOBILITY_MODES),
+  mode: z.enum(MOBILITY_SUCHE_MODI),
   title: z.string().trim().min(1).max(MOBILITY_SUCHE_GRENZEN.titel),
   originName: ortsname,
   destinationName: ortsname,

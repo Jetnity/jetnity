@@ -8,6 +8,7 @@ import { neuePlanpunktNutzlastSchema } from '@/lib/trips/schema'
 import { KONFLIKT, manuellBearbeitbar, manuellerInhaltSchema, planAenderungSchema } from './manual'
 import { ortsbindungPruefen, reisedatenFuer, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
 import type { TripItemKind } from '@/types/trips'
+import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 
 // Review contract for the future column. Generated types still describe the installed schema.
 type VorbereitetePreisDB = Database & { public: { Tables: { trip_items: {
@@ -29,7 +30,7 @@ const version = z.string().datetime({ offset: true })
 const bearbeiten = z.object({ tripId: kennung, itemId: kennung, expectedVersion: version, aenderung: planAenderungSchema }).strict()
 
 /** Uses the authenticated RLS client only. Row version is a SQL predicate, not a preflight promise. */
-export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag) {
+export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag) {
   if (!userId) throw new Error('Bitte melde dich an, um deine Reise zu speichern.')
   if (art === 'anlegen') {
     const v = neuePlanpunktNutzlastSchema.extend({ clientRef: kennung }).strict().parse(input)
@@ -40,6 +41,7 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     const day = await db.from('trip_days').select('id, stage_id').eq('id', v.dayId).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (day.error || !day.data) throw new Error('Dieser Tag ist nicht verfügbar.')
     // Stable form request ID prevents duplicate creation after a lost response.
+    autofahrtSchreibenPruefen(v.reisedaten?.mobilityMode, autofahrtvertrag)
     const values = { id: v.clientRef, trip_id: v.tripId, day_id: v.dayId, stage_id: day.data.stage_id,
       kind: v.kind, title: v.title, note: v.note, starts_on: v.startsOn ?? null,
       starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null, ...datenSpalten(v.kind, v.reisedaten, v) }
@@ -71,6 +73,8 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
       original.id !== v.itemId || !preisBearbeitbar(original) || lesen.data.booking_status !== 'unconfirmed' ||
       lesen.data.booking_source != null || lesen.data.booking_confirmed_at != null)) throw new Error(KONFLIKT)
     ortsbindungPruefen(a.inhalt.reisedaten, original)
+    autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
+    autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
   }
   if (a.dayId !== null) {
     kennung.parse(a.dayId)

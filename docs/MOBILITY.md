@@ -33,6 +33,7 @@ Nicht gebaut:
 - angenommene Wegezeiten zwischen Flughafen, Bahnhof, Hotel oder Hafen
 - Bewertung „knapp/genug“ für Umstiege
 - eigene Top-Level-`kind`-Werte `rail` / `bus` / `ferry`
+- die eigene Autofahrt ist vorbereitet als manueller Wert `car` («Eigenes Auto»), im normalen Produkt aber noch nicht aktiviert, siehe [WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md](WORKSPACE_EIGENE_AUTOFAHRT_2026-12-22.md)
 
 Keine Verbindung in der Oberfläche ist ein erfundener Fahrplan oder Preis. Fixtures leben nur in Tests und im UI-Audit-Harness.
 

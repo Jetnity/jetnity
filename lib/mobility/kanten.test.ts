@@ -4,6 +4,7 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { mobilitaetsAbdeckung } from '@/lib/mobility/kanten'
+import { alsTripMobilitaetsmodus } from '@/lib/trips/eigene-autofahrt'
 import { leereMobilitaet } from '@/lib/trips/mobilitaet-felder'
 import { unbestaetigteBuchung } from '@/lib/trips/buchung'
 import type { Trip, TripItem, TripStage } from '@/types/trips'
@@ -112,12 +113,12 @@ describe('Mobilitätsabdeckung', () => {
   })
 
   test('alle vier Mobilitätsarten können eine Kante abdecken', () => {
-    for (const mode of ['rail', 'bus', 'ferry', 'transfer'] as const) {
+    for (const mode of ['rail', 'bus', 'ferry', 'transfer', 'car'] as const) {
       const item = punkt({
         id: mode,
         kind: 'transfer',
         title: mode,
-        mobilityMode: mode,
+        mobilityMode: alsTripMobilitaetsmodus(mode),
         originName: 'Zürich',
         destinationName: 'Lugano',
         startsOn: '2026-09-12',

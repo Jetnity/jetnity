@@ -67,6 +67,7 @@ import { hotelReisegraphPruefen } from '@/lib/hotels/reisegraph'
 import type { HotelMomentaufnahme } from '@/lib/hotels/uebernahme'
 import { hotelMomentaufnahmeAlsPunkt } from '@/lib/hotels/uebernahme'
 import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
+import { AUTOFAHRT_GESPERRT, autofahrtBestand, autofahrtBestandsschutzPruefen, type Autofahrtvertrag } from './eigene-autofahrt'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -760,7 +761,7 @@ function preisbestand(reise: Trip | null) {
     .map(p => [p.id, p.userStayPrice] as const).sort(([a], [b]) => a.localeCompare(b)) : []
 }
 
-export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag): Trip {
+export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag): Trip {
   if (!verfuegbar()) throw new SpeicherFehler()
 
   // Auch der eigene Schreibweg läuft durch das Schema. Wäre in der Oberfläche
@@ -776,6 +777,8 @@ export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag): Trip {
     if (JSON.stringify(preisbestand(bisher?.id === reise.id ? bisher : null)) !== JSON.stringify(preisbestand(geprueft)))
       throw new Error(PREIS_GESPERRT)
   }
+  const bisher = reiseLesen(rohLesen(SCHLUESSEL_AKTIV))
+  autofahrtBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, autofahrtvertrag)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -989,6 +992,7 @@ export function gastreiseAblegen(entwurf: Trip): Trip {
   if (!geprueft) throw new Error('Aus diesem Vorschlag entsteht keine gültige Reise.')
 
   if (preisbestand(geprueft).length) throw new Error(PREIS_GESPERRT)
+  if (autofahrtBestand(geprueft).length) throw new Error(AUTOFAHRT_GESPERRT)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -997,6 +1001,8 @@ export function gastreiseAblegen(entwurf: Trip): Trip {
 export function gastPlanpunktAnlegen(
   reise: Trip,
   eingabe: PlanpunktFormular & { dayId: string },
+  _vertrag?: Preisvertrag,
+  autofahrtvertrag?: Autofahrtvertrag,
 ): Trip {
   const aktuell = gastreiseLadenNach(reise.id)
   if (!aktuell || JSON.stringify(aktuell) !== JSON.stringify(reise)) throw new Error(KONFLIKT)
@@ -1052,7 +1058,7 @@ export function gastPlanpunktAnlegen(
     days: reise.days.map((eintrag) =>
       eintrag.id === tag.id ? { ...eintrag, items: [...eintrag.items, punkt] } : eintrag,
     ),
-  })
+  }, undefined, autofahrtvertrag)
 }
 
 /**
@@ -1215,8 +1221,8 @@ function punktErsetzen(reise: Trip, punktId: string, naechster: TripItem): Trip 
 }
 
 /** Hängt eine manuell erfasste Verbindung an die aktive Gastreise. */
-export function gastMobilitaetAnlegen(reise: Trip, roh: unknown): Trip {
-  const gelesen = mobilityManuellLesen(roh)
+export function gastMobilitaetAnlegen(reise: Trip, roh: unknown, autofahrtvertrag?: Autofahrtvertrag): Trip {
+  const gelesen = mobilityManuellLesen(roh, autofahrtvertrag)
   if (!gelesen.ok) throw new Error(gelesen.meldung)
   const zugehoerig = mobilityZugehoerigkeitPruefen(reise, gelesen.eingabe.dayId, gelesen.eingabe.stageId)
   if (!zugehoerig.ok) throw new Error(zugehoerig.meldung)
@@ -1240,7 +1246,7 @@ export function gastMobilitaetAnlegen(reise: Trip, roh: unknown): Trip {
         )
       : reise.days,
     ohneTag: tag ? reise.ohneTag : [...reise.ohneTag, punkt],
-  })
+  }, undefined, autofahrtvertrag)
 }
 
 /** Hängt einen manuell erfassten Mietwagen an die aktive Gastreise. */
@@ -1423,12 +1429,12 @@ export const SCHLUESSEL = {
 } as const
 
 /** Current stored graph is the write base; a stale tab cannot overwrite it. */
-export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag): ReiseMitNutzerpreis {
+export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag): ReiseMitNutzerpreis {
   const aktuell = gastreiseLadenNach(reise.id)
   if (!aktuell) throw new Error(KONFLIKT)
   if (vertrag === vorbereiteterPreisvertrag && aktuell.revision !== reise.revision) throw new Error(KONFLIKT)
-  const ziel = punktAendern(aktuell, original, eingabe, vertrag)
-  const gespeichert = gastreiseSpeichern(ziel, vertrag)
+  const ziel = punktAendern(aktuell, original, eingabe, vertrag, autofahrtvertrag)
+  const gespeichert = gastreiseSpeichern(ziel, vertrag, autofahrtvertrag)
   if (vertrag !== vorbereiteterPreisvertrag) return gespeichert
   const gelesen = gastreiseLadenNach(reise.id)
   const erwartet = allePlanpunkte(ziel).find(p => p.id === original.id)!

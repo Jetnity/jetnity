@@ -2,14 +2,16 @@
 
 import type { ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
 import { MOBILITY_MODE_BEZEICHNUNG } from '@/lib/mobility/domain'
-import { MOBILITY_MODES, VEHICLE_CLASSES, TRANSMISSIONS, type TripItemKind } from '@/types/trips'
+import { manuelleMobilitaetsmodi, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
+import { VEHICLE_CLASSES, TRANSMISSIONS, type TripItemKind } from '@/types/trips'
 
 const feld = 'min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 bg-white px-3 py-2 text-base focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10'
 const klasse = { mini: 'Kleinwagen', economy: 'Economy', compact: 'Kompakt', intermediate: 'Mittelklasse', standard: 'Standard', fullsize: 'Grosswagen', premium: 'Premium', luxury: 'Luxus', suv: 'SUV', van: 'Van', other: 'Andere Klasse' }
 
 /** Same stored fields for create/edit, guest/account; never starts a provider request. */
-export default function ReisedatenFelder({ kind, value, onChange, disabled }: {
+export default function ReisedatenFelder({ kind, value, onChange, disabled, autofahrtvertrag }: {
   kind: TripItemKind; value: ManuelleReisedaten; onChange: (value: ManuelleReisedaten) => void; disabled: boolean
+  autofahrtvertrag?: Autofahrtvertrag
 }) {
   const setzen = <K extends keyof ManuelleReisedaten>(key: K, next: ManuelleReisedaten[K]) => onChange({ ...value, [key]: next })
   const miete = kind === 'rental_car'
@@ -18,7 +20,7 @@ export default function ReisedatenFelder({ kind, value, onChange, disabled }: {
   return <fieldset disabled={disabled} className="grid min-w-0 gap-4" data-manuelle-reisedaten>
     <legend className="mb-2 font-semibold">Deine Angaben</legend>
     {verbindung && <label className="grid min-w-0 gap-1 text-sm">Verkehrsmittel<select className={feld} value={value.mobilityMode ?? ''} onChange={event => setzen('mobilityMode', event.target.value ? event.target.value as ManuelleReisedaten['mobilityMode'] : null)}>
-      <option value="">Noch offen</option>{MOBILITY_MODES.map(mode => <option key={mode} value={mode}>{MOBILITY_MODE_BEZEICHNUNG[mode]}</option>)}
+      <option value="">Noch offen</option>{manuelleMobilitaetsmodi(autofahrtvertrag).map(mode => <option key={mode} value={mode}>{MOBILITY_MODE_BEZEICHNUNG[mode]}</option>)}
     </select></label>}
     {(verbindung || miete) && <>
       {miete && <p className="text-sm">Abholung und Rückgabe betreffen den Mietwagen. Sie belegen keine Fahrt zwischen diesen Orten.</p>}

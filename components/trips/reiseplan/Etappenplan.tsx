@@ -18,6 +18,7 @@ import {
   TrainFront,
   Ship,
   ArrowRightLeft,
+  Car,
 } from 'lucide-react'
 import type { Trip, TripItem, TripItemKind, TripSource } from '@/types/trips'
 import { landName } from '@/lib/country/darstellung'
@@ -76,8 +77,9 @@ function verbindungsDarstellung(kante: Bewegungskante | undefined) {
   if (!kante || kante.status === 'unknown') return { Symbol: Route, text: 'Verbindung' }
   const modus = kante.mobilityItem?.mobilityMode
   if (modus) {
-    const symbole = { rail: TrainFront, bus: BusFront, ferry: Ship, transfer: ArrowRightLeft }
-    return { Symbol: symbole[modus], text: MOBILITY_MODE_BEZEICHNUNG[modus] }
+    const symbole = { rail: TrainFront, bus: BusFront, ferry: Ship, transfer: ArrowRightLeft, car: Car }
+    const workspaceModus = modus as keyof typeof symbole
+    return { Symbol: symbole[workspaceModus] ?? ArrowRightLeft, text: MOBILITY_MODE_BEZEICHNUNG[workspaceModus] ?? 'Verbindung' }
   }
   if (kante.flightItem) return { Symbol: Plane, text: 'Flug' }
   return { Symbol: Route, text: 'Verbindung' }

@@ -1,4 +1,5 @@
 import { nutzerpreisSchema, PREIS_GESPERRT, type PlanpunktMitNutzerpreis, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
+import { AUTOFAHRT_GESPERRT, autofahrtUebernahmePruefen } from './eigene-autofahrt'
 // lib/trips/abbildung.ts
 //
 // Zwischen den Zeilen der Datenbank und dem Modell der Anwendung.
@@ -106,6 +107,7 @@ export type TagZeile = {
 }
 
 export class UnterkunftspreisUebernahmeFehler extends Error {}
+export class AutofahrtUebernahmeFehler extends Error {}
 
 export type PunktZeile = {
   user_stay_price?: unknown
@@ -363,6 +365,11 @@ export function alsNutzlast(reise: ReiseMitNutzerpreis): ReiseNutzlast {
   if (reise.ohneTag.some(p => p.userStayPrice !== undefined) ||
       reise.days.some(tag => tag.items.some(p => p.userStayPrice !== undefined))) {
     throw new UnterkunftspreisUebernahmeFehler(PREIS_GESPERRT)
+  }
+  try {
+    autofahrtUebernahmePruefen(reise)
+  } catch {
+    throw new AutofahrtUebernahmeFehler(AUTOFAHRT_GESPERRT)
   }
   const assignmentMode = dayStageAssignmentModeAbleiten({
     stageCount: reise.stages.length,
