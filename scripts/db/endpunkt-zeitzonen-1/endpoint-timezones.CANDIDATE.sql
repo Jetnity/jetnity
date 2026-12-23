@@ -11,10 +11,11 @@
 -- trip_items_reihenfolge CHECK plus the previous reise_anlegen body from
 -- 20260829140000. Rows already stored with endpoint zones would lose those
 -- values and need a separate rollback decision.
--- The local order check stays the predecessor contract. Only transfer and
--- flight may leave it, and only when both identifiers resolve uniquely and
--- the arrival instant is after the departure instant. DST gaps and
--- ambiguities stay undetermined and do not authorize the sequence.
+-- The local order check stays the predecessor contract when endpoint zones
+-- or clock times are incomplete. Complete transfer/flight endpoint data is
+-- accepted only when both identifiers resolve uniquely and the arrival
+-- instant is after the departure instant. Ambiguity is not limited to
+-- 60-minute transitions. DST gaps and ambiguities stay undetermined.
 -- BG1 / integrity catalog: this candidate is not installed, so the live catalog
 -- is unchanged. A later installation must re-pin constraint and function bodies.
 
@@ -68,21 +69,33 @@ alter table public.trip_items
   add constraint trip_items_reihenfolge check (
     case
       when ends_on is null or starts_on is null then true
-      when ends_on > starts_on then true
-      when ends_on = starts_on and (ends_at is null or starts_at is null or ends_at >= starts_at) then true
       when kind in ('transfer', 'flight')
         and starts_at is not null
         and ends_at is not null
         and departure_time_zone is not null
         and arrival_time_zone is not null
-        and (((starts_on + starts_at) at time zone departure_time_zone) at time zone departure_time_zone) = (starts_on + starts_at)
-        and (((ends_on + ends_at) at time zone arrival_time_zone) at time zone arrival_time_zone) = (ends_on + ends_at)
-        and ((((starts_on + starts_at) at time zone departure_time_zone) - interval '1 hour') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
-        and ((((starts_on + starts_at) at time zone departure_time_zone) + interval '1 hour') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
-        and ((((ends_on + ends_at) at time zone arrival_time_zone) - interval '1 hour') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
-        and ((((ends_on + ends_at) at time zone arrival_time_zone) + interval '1 hour') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
-        and ((ends_on + ends_at) at time zone arrival_time_zone) > ((starts_on + starts_at) at time zone departure_time_zone)
-        then true
+        then
+          (((starts_on + starts_at) at time zone departure_time_zone) at time zone departure_time_zone) = (starts_on + starts_at)
+          and (((ends_on + ends_at) at time zone arrival_time_zone) at time zone arrival_time_zone) = (ends_on + ends_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) - interval '30 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) + interval '30 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) - interval '60 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) + interval '60 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) - interval '120 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) + interval '120 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) - interval '180 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((starts_on + starts_at) at time zone departure_time_zone) + interval '180 minutes') at time zone departure_time_zone) is distinct from (starts_on + starts_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) - interval '30 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) + interval '30 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) - interval '60 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) + interval '60 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) - interval '120 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) + interval '120 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) - interval '180 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((((ends_on + ends_at) at time zone arrival_time_zone) + interval '180 minutes') at time zone arrival_time_zone) is distinct from (ends_on + ends_at)
+          and ((ends_on + ends_at) at time zone arrival_time_zone) > ((starts_on + starts_at) at time zone departure_time_zone)
+      when ends_on > starts_on then true
+      when ends_on = starts_on and (ends_at is null or starts_at is null or ends_at >= starts_at) then true
       else false
     end
   );

@@ -345,3 +345,53 @@ test('B02 #1360 bleibt in beiden Installationsreihenfolgen erhalten', { timeout:
   kompatibilitaet(CANDIDATE, CAR_CANDIDATE)
   kompatibilitaet(CAR_CANDIDATE, CANDIDATE)
 })
+
+describe('B02-R1/R2 vollständige Endpunktzeitfolge', () => {
+  let db: Cluster
+
+  before(() => {
+    db = cluster()
+    db.ok(BOOTSTRAP)
+    db.ok(funktionAus(readFileSync(PREDECESSOR, 'utf8')))
+    db.ok('revoke all on function public.reise_anlegen(jsonb) from public, anon; grant execute on function public.reise_anlegen(jsonb) to authenticated;')
+    db.ok(readFileSync(CANDIDATE, 'utf8'))
+    db.ok(`select public.reise_anlegen($json$${reiseJson('b02r', [{
+      kind: 'transfer', title: 'Basis R', position: 1, starts_on: '2027-01-10', starts_at: '18:00',
+      ends_on: '2027-01-11', ends_at: '10:00', origin_name: 'Zürich', destination_name: 'Bangkok',
+      mobility_mode: 'rail',
+    }])}$json$::jsonb);`, 'authenticated', OWNER)
+  }, { timeout: 60_000 })
+
+  after(() => { db?.stop() })
+
+  test('B02-R1 Lord Howe und weitere nicht einstündige Übergänge bleiben unbestimmt', { timeout: 60_000 }, () => {
+    const { major } = postgresBin()
+    assert.match(db.ok('show server_version;'), major === '17' ? /17\./ : /16\./)
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Lord Howe mehrdeutig', '2027-04-04', '01:30', '2027-04-04', '03:00', 'Australia/Lord_Howe', 'Australia/Lord_Howe' from public.trips where client_ref = 'b02r';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Lord Howe Luecke', '2027-10-03', '02:00', '2027-10-03', '04:00', 'Australia/Lord_Howe', 'Australia/Lord_Howe' from public.trips where client_ref = 'b02r';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Troll mehrdeutig', '2027-10-31', '01:00', '2027-10-31', '04:00', 'Antarctica/Troll', 'Antarctica/Troll' from public.trips where client_ref = 'b02r';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Casey mehrdeutig', '2023-03-09', '01:00', '2023-03-09', '05:00', 'Antarctica/Casey', 'Antarctica/Casey' from public.trips where client_ref = 'b02r';`, 'trip_items_reihenfolge')
+    assert.equal(db.ok(`select count(*) from public.trip_items where title in ('Lord Howe mehrdeutig', 'Lord Howe Luecke', 'Troll mehrdeutig', 'Casey mehrdeutig');`), '0')
+  })
+
+  test('B02-R2 lokal aufsteigende Folge begründet bei vollständigen Endpunktangaben keine tatsächliche Folge', { timeout: 60_000 }, () => {
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Lokal positiv negativ', '2027-01-10', '10:00', '2027-01-10', '12:00', 'Europe/Zurich', 'Asia/Bangkok' from public.trips where client_ref = 'b02r';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Lokal positiv ungueltig', '2027-01-10', '10:00', '2027-01-10', '12:00', 'Not/AZone', 'Europe/Zurich' from public.trips where client_ref = 'b02r';`, 'time zone')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Lokal positiv mehrdeutig', '2027-10-31', '02:30', '2027-10-31', '04:00', 'Europe/Zurich', 'Europe/Zurich' from public.trips where client_ref = 'b02r';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Lokal positiv Luecke', '2027-03-28', '02:30', '2027-03-28', '04:00', 'Europe/Zurich', 'Europe/Zurich' from public.trips where client_ref = 'b02r';`, 'trip_items_reihenfolge')
+    db.ok(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at)
+      select id, user_id, 'flight', 'Altbestand lokal', '2027-01-10', '10:00', '2027-01-10', '12:00' from public.trips where client_ref = 'b02r';`)
+    db.ok(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Vollstaendig positiv', '2027-01-10', '18:00', '2027-01-11', '10:00', 'Europe/Zurich', 'Asia/Bangkok' from public.trips where client_ref = 'b02r';`)
+    assert.equal(db.ok(`select count(*) from public.trip_items where title in ('Lokal positiv negativ', 'Lokal positiv ungueltig', 'Lokal positiv mehrdeutig', 'Lokal positiv Luecke');`), '0')
+    assert.equal(db.ok(`select count(*) from public.trip_items where title in ('Altbestand lokal', 'Vollstaendig positiv');`), '2')
+  })
+})
