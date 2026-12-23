@@ -8,6 +8,7 @@ import React from 'react'
 
 import type { RouteAnzeige } from '@/lib/route/anzeige'
 import type { RouteFacts, RouteSegment } from '@/lib/route/domain'
+import { flugnummerAnzeige, segmentFlugnummer } from '@/lib/trips/flugnummer-segment'
 import { punktLesbar, routeAnzeigeAusFacts } from '@/lib/route/anzeige'
 import { verbindungNachSegment } from '@/lib/route/verbindung'
 import { dauerLesbar } from '@/lib/flights/zeit'
@@ -43,6 +44,9 @@ export default function FlugRoute({
       {sichtbar.direkt && segmente.length === 1 ? (
         <p className="mt-1 text-sm leading-6 text-ink-800 break-words">
           {segmentZeit(segmente[0]!)}
+          {flugnummerAnzeige(segmentFlugnummer(segmente[0]!))
+            ? ` · ${flugnummerAnzeige(segmentFlugnummer(segmente[0]!))}`
+            : ''}
         </p>
       ) : null}
       {!sichtbar.direkt && segmente.length > 0 ? (
@@ -59,6 +63,9 @@ export default function FlugRoute({
                     Segment {index + 1}: {punktLesbar(segment.origin)} → {punktLesbar(segment.destination)}
                   </p>
                   <p className="text-xs leading-5 text-ink-800">{segmentZeit(segment)}</p>
+                  {flugnummerAnzeige(segmentFlugnummer(segment)) ? (
+                    <p className="text-xs leading-5 text-ink-800 break-words">{flugnummerAnzeige(segmentFlugnummer(segment))}</p>
+                  ) : null}
                   {umstieg ? (
                     <p className="mt-1 text-xs leading-5 text-ink-800">
                       Umstieg

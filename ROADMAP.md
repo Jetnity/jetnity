@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 23.12.2026 – Flugnummer je Segment, vorbereitet und nicht aktiviert
+
+PO-Bau-Go vom 23.12.2026. Eine optionale Nutzer-Flugnummer je Flugsegment ist im Workspace-Vertrag vorbereitet. `lib/route/domain.ts` und `types/trips.ts` bleiben unverändert. Der normale Produktpfad bleibt deaktiviert, bis der SQL-Kandidat separat installiert und abgenommen ist. Keine Flugsuche, kein Flugstatus und keine Anbieterintegration. [Vertrag](docs/WORKSPACE_FLUGNUMMER_JE_SEGMENT_2026-12-23.md).
+
 ## 23.12.2026 – Abfahrts- und Ankunftszeitzonen, vorbereitet und nicht aktiviert
 
 PO-Bau-Go vom 23.12.2026. Optionale Endpunktzeitzonen sind im Workspace-Vertrag vorbereitet. `types/trips.ts` und `trip_items.time_zone` bleiben unverändert. Der normale Produktpfad bleibt deaktiviert, bis der additive SQL-Kandidat separat installiert und abgenommen ist. Keine Provider-, Preis- oder Aktivierungsfunktion. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).

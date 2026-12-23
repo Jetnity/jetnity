@@ -13,7 +13,8 @@
 
 import { z } from 'zod'
 
-import type { FlugRouteItinerary, RoutePunkt, RouteSegment } from '@/lib/route/domain'
+import type { FlugRouteItinerary } from '@/lib/route/domain'
+import { flugnummerLesen } from '@/lib/route/flugnummer'
 
 const iata = z
   .string()
@@ -55,6 +56,11 @@ const punktSchema = z.object({
   country: anzeigeText.nullable().default(null),
 })
 
+const optionaleFlugnummer = z.unknown().optional().transform((wert) => {
+  if (wert === undefined) return undefined
+  return flugnummerLesen(wert) ?? undefined
+})
+
 const segmentFelder = {
   origin: punktSchema,
   destination: punktSchema,
@@ -62,6 +68,7 @@ const segmentFelder = {
   departureTime: uhrzeit.nullable().default(null),
   arrivalDate: datum.nullable().default(null),
   arrivalTime: uhrzeit.nullable().default(null),
+  flightNumber: optionaleFlugnummer,
 }
 
 const segmentSchema = z.object(segmentFelder)
@@ -86,10 +93,24 @@ function itinerarySchema(segment: typeof segmentSchema | typeof trustedSegmentSc
   })
 }
 
+function ohneLeereFlugnummer<T extends { legs: { segments: { flightNumber?: string | null }[] }[] }>(wert: T): T {
+  return {
+    ...wert,
+    legs: wert.legs.map((bein) => ({
+      segments: bein.segments.map((segment) => {
+        if (segment.flightNumber) return segment
+        const { flightNumber: _entfernt, ...rest } = segment
+        void _entfernt
+        return rest
+      }),
+    })),
+  }
+}
+
 export const flugRouteItinerarySchema = itinerarySchema(segmentSchema).transform(
-  (wert): FlugRouteItinerary => wert,
+  (wert): FlugRouteItinerary => ohneLeereFlugnummer(wert),
 )
-const flugRouteItineraryTrustedSchema = itinerarySchema(trustedSegmentSchema)
+const flugRouteItineraryTrustedSchema = itinerarySchema(trustedSegmentSchema).transform(ohneLeereFlugnummer)
 
 export function flugRouteItineraryLesen(wert: unknown): FlugRouteItinerary | null {
   const ergebnis = flugRouteItinerarySchema.safeParse(wert)

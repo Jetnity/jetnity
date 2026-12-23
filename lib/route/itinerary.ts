@@ -12,6 +12,7 @@ import { flugOptionLesen } from '@/lib/flights/schema'
 import type { FlughafenReferenzKarte, FlugRouteItinerary, RouteSegment } from '@/lib/route/domain'
 import { flughafenPunkt } from '@/lib/route/referenz'
 import { flugRouteItineraryLesen } from '@/lib/route/schema'
+import { flugnummerLesen } from '@/lib/route/flugnummer'
 
 export function itineraryAusFlugOption(
   wert: unknown,
@@ -51,6 +52,7 @@ export function itineraryKanonisieren(
   for (const bein of itinerary.legs) {
     const segments: RouteSegment[] = []
     for (const segment of bein.segments) {
+      const nummer = flugnummerLesen((segment as { flightNumber?: unknown }).flightNumber)
       segments.push({
         origin: flughafenPunkt(segment.origin.airportCode, refs),
         destination: flughafenPunkt(segment.destination.airportCode, refs),
@@ -58,6 +60,7 @@ export function itineraryKanonisieren(
         departureTime: segment.departureTime,
         arrivalDate: segment.arrivalDate,
         arrivalTime: segment.arrivalTime,
+        ...(nummer ? { flightNumber: nummer } : {}),
       })
     }
     legs.push({ segments })
