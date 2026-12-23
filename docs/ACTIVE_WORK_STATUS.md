@@ -2,7 +2,7 @@
 
 ## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Evidence-Draft
 
-Neuer Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373) auf Branch `feat/workspace-tw9-gesamtpruefung-20261223`. Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`. Basis `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1`, Tree `b7990cc5cc7431b8e9013c295496c2888f745928`, Main-CI #5252 Run `51433117590` 12/12 SUCCESS. Offene Drafts #1371 Official Truth AT V4 und #1353 Unsplash bleiben getrennt. Parallelflächen «Organisieren»-Suchboxen und «Meine Reisen» (`/reisen`) unverändert. Kein Ready, kein Merge, kein Deploy, keine Speicherinstallation, keine Aktivierung.
+Neuer Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373) auf Branch `feat/workspace-tw9-gesamtpruefung-20261223`. Content-Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`; Identity-Commit `69fd52e5ec90861cc8dd578b3633bed156e76e2d` trägt PR-Nummer nach. Pflicht-CI gilt für den Branch-Tip. Basis `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1`, Tree `b7990cc5cc7431b8e9013c295496c2888f745928`, Main-CI #5252 Run `51433117590` 12/12 SUCCESS. Offene Drafts #1371 Official Truth AT V4 und #1353 Unsplash bleiben getrennt. Parallelflächen «Organisieren»-Suchboxen und «Meine Reisen» (`/reisen`) unverändert. Kein Ready, kein Merge, kein Deploy, keine Speicherinstallation, keine Aktivierung.
 
 Art: Evidence- und Continuity-Slice. Kein Produktcodediff. Kein neu reproduzierter zulässiger Runtime-Defekt. Die zwölf Funktionsgruppen sind IMPLEMENTED auf dem Produktpfad. Die sechs Speicherverträge plus `#1348` bleiben PREPARED_DISABLED. TW8 bleibt BLOCKED. TW9-Gesamtfreigabe und finales Intelligence-Audit bleiben offen.
 

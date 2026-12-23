@@ -21,7 +21,7 @@ Art: Evidence-Vervollständigung, Bestandsaufnahme und gezielte Qualitätsprüfu
 | Parallelflächen | «Organisieren»-Suchboxen und «Meine Reisen» (`/reisen`) nicht verändert |
 | Abweichung zur Auftragsbasis | keine |
 
-Branch: `feat/workspace-tw9-gesamtpruefung-20261223`. Draft-PR [#1373](https://github.com/Jetnity/jetnity/pull/1373). Exact-Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`. Kein Produktcodediff, weil kein eindeutig reproduzierter, zulässiger Runtime-Defekt gefunden wurde.
+Branch: `feat/workspace-tw9-gesamtpruefung-20261223`. Draft-PR [#1373](https://github.com/Jetnity/jetnity/pull/1373). Content-Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`; Identity-Commit `69fd52e5ec90861cc8dd578b3633bed156e76e2d` trägt die PR-Nummer nach. Exact-Head für CI/Abnahme ist der Branch-Tip. Kein Produktcodediff, weil kein eindeutig reproduzierter, zulässiger Runtime-Defekt gefunden wurde.
 
 ## 2. Gesamtstatus
 
