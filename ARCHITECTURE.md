@@ -2,7 +2,7 @@
 
 ## 23.12.2026 – Endpunktzeitzonen bleiben ein vorbereiteter Workspace-Vertrag
 
-Manuelle Verbindungen und Flüge können später zwei optionale IANA-Zeitzonen tragen: Abfahrt und Ankunft. `types/trips.ts` bleibt unverändert; der Workspace-Vertrag liegt in `lib/trips/endpunkt-zeitzonen.ts`. Das alte Einzelfeld `time_zone` wird nicht doppelt belegt. Solange der additive SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
+Manuelle Verbindungen und Flüge können später zwei optionale IANA-Zeitzonen tragen: Abfahrt und Ankunft. `types/trips.ts` bleibt unverändert; der Workspace-Vertrag liegt in `lib/trips/endpunkt-zeitzonen.ts`. Das alte Einzelfeld `time_zone` wird nicht doppelt belegt. `ManuelleVerbindung` bleibt unverändert. Solange der additive SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
 
 ## 22.12.2026 – Eigene Autofahrt bleibt ein manueller Transfermodus
 

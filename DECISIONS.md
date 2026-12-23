@@ -7132,5 +7132,5 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Alternativen:** Das alte Einzelfeld auf beide Enden kopieren, Offsets speichern oder die Gerätezeitzone verwenden. Verworfen.
 
-**Begründung und Konsequenzen:** Zwei optionale Felder vermeiden eine zweite Zeitwahrheit. `types/trips.ts` bleibt unverändert. Weil die Datenbank die neuen Spalten noch nicht hat, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
+**Begründung und Konsequenzen:** Zwei optionale Felder vermeiden eine zweite Zeitwahrheit. `types/trips.ts` bleibt unverändert. Weil die Datenbank die neuen Spalten noch nicht hat, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ist nicht installiert. `ManuelleVerbindung` bleibt der geprüfte Kalender-Hash. Flight-Callbacks behalten auf dem normalen Pfad zwei Argumente. [Vertrag](docs/WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
 

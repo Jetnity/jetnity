@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, before, test } from 'node:test'
+import { after, before, describe, test } from 'node:test'
 
-const PG = '/usr/lib/postgresql/17/bin'
 const PREDECESSOR = 'supabase/migrations/20260829140000_trip_item_commercial_provenance.sql'
 const CANDIDATE = 'scripts/db/endpunkt-zeitzonen-1/endpoint-timezones.CANDIDATE.sql'
 const OWNER = 'a0000000-0000-4000-8000-0000000000a1'
@@ -16,6 +15,19 @@ function funktionAus(sql: string): string {
   const end = sql.indexOf('\n$$;', start)
   assert.ok(end > start, 'reise_anlegen ist unvollständig')
   return sql.slice(start, end + 4)
+}
+
+function postgresBin(): { bin: string; major: '16' | '17' } {
+  // Core CI has PostgreSQL 16. This workspace and the hosted PG17 jobs have 17.
+  // Selector, ci.yml and package.json stay pinned; the native proof uses the
+  // engine that is actually installed and fails closed if neither exists.
+  for (const major of ['17', '16'] as const) {
+    const bin = `/usr/lib/postgresql/${major}/bin`
+    if (existsSync(join(bin, 'initdb')) && existsSync(join(bin, 'pg_ctl')) && existsSync(join(bin, 'psql'))) {
+      return { bin, major }
+    }
+  }
+  throw new Error('PostgreSQL 16 or 17 is required for the native Z27 proof')
 }
 
 test('Z27 SQL-Kandidat bleibt ausserhalb der installierten Migrationen', () => {
@@ -40,6 +52,7 @@ type Cluster = {
 }
 
 function cluster(): Cluster {
+  const { bin: PG } = postgresBin()
   const root = mkdtempSync(join(tmpdir(), 'jetnity-endpunkt-zeitzonen-'))
   const data = join(root, 'data')
   const socket = join(root, 'socket')
@@ -203,41 +216,45 @@ function reiseJson(clientRef: string, items: unknown[]) {
   })
 }
 
-let db: Cluster
+describe('Z27 nativer SQL-Vertrag', () => {
+  let db: Cluster
 
-before(() => {
-  db = cluster()
-  db.ok(BOOTSTRAP)
-  db.ok(funktionAus(readFileSync(PREDECESSOR, 'utf8')))
-  db.ok('revoke all on function public.reise_anlegen(jsonb) from public, anon; grant execute on function public.reise_anlegen(jsonb) to authenticated;')
-}, { timeout: 60_000 })
+  before(() => {
+    db = cluster()
+    db.ok(BOOTSTRAP)
+    db.ok(funktionAus(readFileSync(PREDECESSOR, 'utf8')))
+    db.ok('revoke all on function public.reise_anlegen(jsonb) from public, anon; grant execute on function public.reise_anlegen(jsonb) to authenticated;')
+  }, { timeout: 60_000 })
 
-after(() => { db?.stop() })
+  after(() => { db?.stop() })
 
-test('Z27 nativ: Vorgänger verwirft Endpunktzonen, Kandidat erhält sie und schützt Altbestand', { timeout: 60_000 }, () => {
-  db.ok(`select public.reise_anlegen($json$${reiseJson('vorgaenger', [{
-    kind: 'transfer', title: 'Vorgaenger', position: 1, starts_on: '2027-01-10', starts_at: '18:00',
-    ends_on: '2027-01-11', ends_at: '10:00', origin_name: 'Zürich', destination_name: 'Bangkok',
-    mobility_mode: 'rail', departure_time_zone: 'Europe/Zurich', arrival_time_zone: 'Asia/Bangkok',
-    time_zone: 'Europe/Zurich',
-  }])}$json$::jsonb);`, 'authenticated', OWNER)
-  assert.equal(db.ok(`select count(*) from information_schema.columns where table_name = 'trip_items' and column_name = 'departure_time_zone';`), '0')
-  assert.equal(db.ok(`select coalesce(time_zone, 'null') from public.trip_items where title = 'Vorgaenger';`), 'null')
+  test('Z27 nativ: Vorgänger verwirft Endpunktzonen, Kandidat erhält sie und schützt Altbestand', { timeout: 60_000 }, () => {
+    const { major } = postgresBin()
+    assert.match(db.ok('show server_version_num;'), major === '17' ? /^17/ : /^16/)
+    db.ok(`select public.reise_anlegen($json$${reiseJson('vorgaenger', [{
+      kind: 'transfer', title: 'Vorgaenger', position: 1, starts_on: '2027-01-10', starts_at: '18:00',
+      ends_on: '2027-01-11', ends_at: '10:00', origin_name: 'Zürich', destination_name: 'Bangkok',
+      mobility_mode: 'rail', departure_time_zone: 'Europe/Zurich', arrival_time_zone: 'Asia/Bangkok',
+      time_zone: 'Europe/Zurich',
+    }])}$json$::jsonb);`, 'authenticated', OWNER)
+    assert.equal(db.ok(`select count(*) from information_schema.columns where table_name = 'trip_items' and column_name = 'departure_time_zone';`), '0')
+    assert.equal(db.ok(`select coalesce(time_zone, 'null') from public.trip_items where title = 'Vorgaenger';`), 'null')
 
-  db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at)
-    select id, user_id, 'transfer', 'Rueckwaerts', '2027-01-11', '01:00', '2027-01-10', '08:00' from public.trips where client_ref = 'vorgaenger';`, 'trip_items_reihenfolge')
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at)
+      select id, user_id, 'transfer', 'Rueckwaerts', '2027-01-11', '01:00', '2027-01-10', '08:00' from public.trips where client_ref = 'vorgaenger';`, 'trip_items_reihenfolge')
 
-  db.ok(readFileSync(CANDIDATE, 'utf8'))
-  db.ok(`select public.reise_anlegen($json$${reiseJson('kandidat', [{
-    kind: 'transfer', title: 'Kandidat', position: 1, starts_on: '2027-01-10', starts_at: '18:00',
-    ends_on: '2027-01-11', ends_at: '10:00', origin_name: 'Zürich', destination_name: 'Bangkok',
-    mobility_mode: 'rail', departure_time_zone: 'Europe/Zurich', arrival_time_zone: 'Asia/Bangkok',
-  }])}$json$::jsonb);`, 'authenticated', OWNER)
-  assert.equal(db.ok(`select departure_time_zone || ':' || arrival_time_zone from public.trip_items where title = 'Kandidat';`), 'Europe/Zurich:Asia/Bangkok')
-  db.ok(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
-    select id, user_id, 'flight', 'Datumsgrenze', '2027-01-11', '01:00', '2027-01-10', '08:00', 'Pacific/Auckland', 'America/Los_Angeles' from public.trips where client_ref = 'kandidat';`)
-  db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, departure_time_zone)
-    select id, user_id, 'transfer', 'Offset', '+01:00' from public.trips where client_ref = 'kandidat';`, 'trip_items_departure_time_zone_format')
-  assert.equal(db.ok(`select coalesce(time_zone, 'null') from public.trip_items where title = 'Vorgaenger';`), 'null')
-  assert.equal(db.ok(`select prosecdef::text from pg_proc where proname = 'reise_anlegen';`), 'false')
+    db.ok(readFileSync(CANDIDATE, 'utf8'))
+    db.ok(`select public.reise_anlegen($json$${reiseJson('kandidat', [{
+      kind: 'transfer', title: 'Kandidat', position: 1, starts_on: '2027-01-10', starts_at: '18:00',
+      ends_on: '2027-01-11', ends_at: '10:00', origin_name: 'Zürich', destination_name: 'Bangkok',
+      mobility_mode: 'rail', departure_time_zone: 'Europe/Zurich', arrival_time_zone: 'Asia/Bangkok',
+    }])}$json$::jsonb);`, 'authenticated', OWNER)
+    assert.equal(db.ok(`select departure_time_zone || ':' || arrival_time_zone from public.trip_items where title = 'Kandidat';`), 'Europe/Zurich:Asia/Bangkok')
+    db.ok(`insert into public.trip_items (trip_id, user_id, kind, title, starts_on, starts_at, ends_on, ends_at, departure_time_zone, arrival_time_zone)
+      select id, user_id, 'flight', 'Datumsgrenze', '2027-01-11', '01:00', '2027-01-10', '08:00', 'Pacific/Auckland', 'America/Los_Angeles' from public.trips where client_ref = 'kandidat';`)
+    db.fail(`insert into public.trip_items (trip_id, user_id, kind, title, departure_time_zone)
+      select id, user_id, 'transfer', 'Offset', '+01:00' from public.trips where client_ref = 'kandidat';`, 'trip_items_departure_time_zone_format')
+    assert.equal(db.ok(`select coalesce(time_zone, 'null') from public.trip_items where title = 'Vorgaenger';`), 'null')
+    assert.equal(db.ok(`select prosecdef::text from pg_proc where proname = 'reise_anlegen';`), 'false')
+  })
 })

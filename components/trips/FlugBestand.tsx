@@ -176,7 +176,9 @@ function ManuelleFlugRoute({
     setLaeuft(true)
     setFehler('')
     try {
-      const meldung = await onSpeichern(zielItem, segmente, zeitzonenAktiv ? { departureTimeZone, arrivalTimeZone } : undefined)
+      const meldung = zeitzonenAktiv
+        ? await onSpeichern(zielItem, segmente, { departureTimeZone, arrivalTimeZone })
+        : await onSpeichern(zielItem, segmente)
       if (!passt()) return
       if (meldung) {
         setFehler(meldung)
@@ -357,7 +359,9 @@ export default function FlugBestand({
     const reiseId = reiseIdRef.current
     const besitz = oberflaecheRef.current
     setSaveStatus('')
-    const error = await onFlugRouteManuell(itemId, segments, zonen)
+    const error = zonen === undefined
+      ? await onFlugRouteManuell(itemId, segments)
+      : await onFlugRouteManuell(itemId, segments, zonen)
     if (!error && request === writeOrder.current && window.location.href === context && reiseIdRef.current === reiseId && oberflaecheRef.current === besitz) {
       setSaved({ itemId, reiseId, segments, context, besitz })
     }

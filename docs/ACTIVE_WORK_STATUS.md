@@ -1,15 +1,5 @@
 # Jetnity – Active Work Status
 
-## 23.12.2026 — Abfahrts- und Ankunftszeitzonen, deaktiviertes Vorbereitungspaket
-
-Neuer Draft auf Branch `feat/workspace-endpunktzeitzonen-20261223`. Basis `main` `51f469c75bbd4beb7e6f17277862025f6b7bb960`, Tree `8c4af2b7bbdd638a56969f1996196a8a3b520d1c`, Main-CI #5198 12/12. #1353 Unsplash bleibt getrennt. #1348 und #1360 bleiben deaktiviert. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
-
-Zwei optionale IANA-Felder `departureTimeZone` und `arrivalTimeZone` sind vorbereitet. `types/trips.ts` und das alte Einzelfeld `time_zone` bleiben unverändert. Der normale Produktpfad zeigt keine neuen Eingaben und schreibt die Felder nicht. Isolierte Tests verwenden `vorbereiteterEndpunktzeitzonenvertrag`. Der SQL-Kandidat liegt unter `scripts/db/endpunkt-zeitzonen-1/endpoint-timezones.CANDIDATE.sql` und ist nicht installiert.
-
-Lokal: Z01–Z28 PASS, native PostgreSQL-17-Vertragsnachweise PASS, Browser Chromium/WebKit 22/22 PASS. Typecheck PASS. Pflicht-CI des Draft-Heads folgt.
-
-Nächster Schritt: Exact-Head-CI 12/12 und Vercel, danach unabhängige TL-Abnahme durch «Jetnity Arbeitsplan Update 13». [Vertrag](WORKSPACE_ENDPUNKTZEITZONEN_2026-12-23.md).
-
 ## 22.12.2026 — Eigene Autofahrt, TL-Nachbesserung B01–B03
 
 Gleicher Draft #1360. Verbindlicher Ausgangs-Head `76cc4b19976910f3f124026499eeb645c535a2fa`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.

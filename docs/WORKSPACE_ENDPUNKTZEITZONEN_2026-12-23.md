@@ -65,7 +65,8 @@ Die bestehende Zeitprüfung `tripZeitpruefung()` verwendet eindeutig aufgelöste
 | `lib/trips/trip-plan-integrated/manual.ts` | Bearbeitung | Schreiben nur mit Vertrag |
 | `lib/trips/trip-plan-integrated/account-write.ts` | Kontoschreiber | Schreiben nur mit Vertrag |
 | `lib/mobility/schema.ts` / `manuell.ts` | manuelle Verbindung | optionale Zonen, Suche unverändert |
-| `PlanpunktEditor` / `MobilitaetBereich` / `FlugBestand` | Editoren | Felder nur mit isoliertem Vertrag |
+| `PlanpunktEditor` / `FlugBestand` | Editoren | Felder nur mit isoliertem Vertrag |
+| `ManuelleVerbindung` | Kalender-Hash-Pin | unverändert; Hash `1257552f…5f2d` |
 | `AufenthaltTeile` | Anzeige | Dauer nur bei vollständigen Angaben |
 | `trip-timeline-temporal-review-1.ts` | bestehende Zeitprüfung | Instant nur bei eindeutigen Zonen |
 | Flugsegmente / `flugRouteManuellSchema` | Segmentvertrag | unverändert |
@@ -93,7 +94,7 @@ Nicht in `supabase/migrations/`. Nicht installiert. Keine Ausführung gegen Supa
 
 Inhalt: zwei nullable Spalten, Format-CHECKs, gelockerte lokale Reihenfolge nur wenn beide Endpunktzonen gesetzt sind, `reise_anlegen()` übernimmt die neuen JSON-Felder. `time_zone` bleibt. Keine RLS-, Rollen- oder Auth-Änderung.
 
-Native Nachweise liefen auf einer temporären lokalen PostgreSQL-17-Instanz.
+Die statische Z27-Prüfung in `test:core` braucht kein `initdb`. Der native Nachweis startet eine temporäre lokale Instanz: PostgreSQL 17, wenn vorhanden, sonst PostgreSQL 16 wie die übrigen Core-SQL-Verträge. `scripts/official-truth-v3-test-selection.mjs`, `.github/workflows/ci.yml` und `package.json` bleiben die Official-Truth-Pins. `docs/ACTIVE_WORK_STATUS.md` bleibt der `main`-Stand.
 
 Rollback-Grenze: Spalten entfernen, alten Reihenfolge-CHECK und alten Funktionskörper aus `20260829140000` wiederherstellen. Bereits gespeicherte Endpunktzonen gingen dabei verloren und brauchen einen eigenen Rollback-Entscheid.
 
@@ -127,7 +128,7 @@ Rollback-Grenze: Spalten entfernen, alten Reihenfolge-CHECK und alten Funktionsk
 | Z24 | `Z24 keine automatische Aktivierung nach regulärem Build` | PASS |
 | Z25 | `Z25 keine Providerrequests, keine zusätzlichen Kosten` | PASS |
 | Z26 | `Z26 ältere Clients und Bestandsschutz` | PASS |
-| Z27 | `Z27 SQL-Kandidat…` und nativer PostgreSQL-17-Lauf | PASS |
+| Z27 | statischer SQL-Kandidat in Core plus nativer temporärer PostgreSQL-Lauf | PASS lokal; Exact-Head-CI folgt |
 | Z28 | `Z28 Ergebnis unabhängig von der Geräte- und Browserzeitzone` | PASS |
 
 Lokale Browser: Chromium und Playwright-WebKit, Produktpfad 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierte Auswahl und 200 %. 22/22 PASS. Playwright-WebKit ist keine native Safari-App-Abnahme. Gehostete Preview-Sichtprüfung folgt der Exact-Head-CI.
