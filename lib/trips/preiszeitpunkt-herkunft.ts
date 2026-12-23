@@ -1,9 +1,14 @@
+import { optionMitCommercialProvenance } from '@/lib/commercial-provenance/bindung'
 import {
   COMMERCIAL_NUTZER_QUELLEN,
   COMMERCIAL_PROVIDER_QUELLEN,
   type CommercialProvenance,
   type CommercialSourceKind,
 } from '@/lib/commercial-provenance/domain'
+import {
+  commercialDomainFuerTripItemKind,
+  commercialIstProviderHardTruth,
+} from '@/lib/commercial-provenance/persistenz'
 import type { Trip, TripItem, TripItemKind } from '@/types/trips'
 
 /**
@@ -87,6 +92,14 @@ export function preiszeitpunktLesen(wert: unknown): PreiszeitpunktLesung {
   if (!kalenderdatumGueltig(jahr, monat, tag) || stunde > 23 || minute > 59 || sekunde > 59) {
     return { art: 'ungueltig' }
   }
+  const zone = zeit[7]!
+  if (zone !== 'Z') {
+    const offsetStunde = Number(zone.slice(1, 3))
+    const offsetMinute = Number(zone.slice(4, 6))
+    if (offsetStunde > 14 || offsetMinute > 59 || (offsetStunde === 14 && offsetMinute !== 0)) {
+      return { art: 'ungueltig' }
+    }
+  }
   const epoch = Date.parse(wert)
   return Number.isFinite(epoch) ? { art: 'zeitpunkt', wert } : { art: 'ungueltig' }
 }
@@ -115,15 +128,45 @@ export function punktPreisnachweis(punkt: Partial<PlanpunktMitPreisnachweis> | n
   return { priceOrigin: origin, priceAsOf: zeit }
 }
 
-export function preisnachweisBestand(reise: Trip | null): readonly (readonly [string, string, string])[] {
+export function preisnachweisBestand(reise: Trip | null): readonly (readonly [string, string, string, string, string])[] {
   if (!reise) return []
   return allePunkte(reise)
     .map((punkt) => {
       const nachweis = punktPreisnachweis(punkt)
-      return [punkt.id, nachweis.priceOrigin ?? '', nachweis.priceAsOf ?? ''] as const
+      return [
+        punkt.id,
+        nachweis.priceOrigin ?? '',
+        nachweis.priceAsOf ?? '',
+        punkt.priceAmount == null ? '' : String(punkt.priceAmount),
+        punkt.priceCurrency ?? '',
+      ] as const
     })
     .filter(([, origin, zeit]) => origin !== '' || zeit !== '')
     .sort(([a], [b]) => a.localeCompare(b))
+}
+
+function preisIdentitaet(punkt: Partial<PlanpunktMitPreisnachweis> | null | undefined): string {
+  if (!punkt) return '|'
+  return `${punkt.priceAmount ?? ''}|${punkt.priceCurrency ?? ''}`
+}
+
+function anbieterNachweisGebunden(
+  punkt: Partial<PlanpunktMitPreisnachweis>,
+  provenance: CommercialProvenance,
+): boolean {
+  if (!commercialIstProviderHardTruth(provenance)) return false
+  if (!provenance.zeit.retrievedAt || preiszeitpunktLesen(provenance.zeit.retrievedAt).art !== 'zeitpunkt') return false
+  if (punkt.kind == null || punkt.priceAmount == null || !punkt.priceCurrency) return false
+  if (provenance.preis.amount == null || provenance.preis.amountStatus !== 'quoted') return false
+  if (!provenance.waehrung.quotedCurrency) return false
+  if (provenance.preis.amount !== punkt.priceAmount || provenance.waehrung.quotedCurrency !== punkt.priceCurrency) return false
+  const domain = commercialDomainFuerTripItemKind(punkt.kind)
+  if (!domain) return false
+  return optionMitCommercialProvenance(
+    { provider: punkt.provider ?? null, externalRef: punkt.externalRef ?? null },
+    provenance,
+    domain,
+  ).ok
 }
 
 /**
@@ -141,12 +184,13 @@ export function preisnachweisLesen(
   const nutzer = nutzerPreisHerkunftLesen(nachweis.priceOrigin)
   const zeit = preiszeitpunktLesen(nachweis.priceAsOf)
 
-  if (
-    provenance
-    && ANBIETER_QUELLEN.has(provenance.quelle.sourceKind)
-    && provenance.zeit.retrievedAt
-    && preiszeitpunktLesen(provenance.zeit.retrievedAt).art === 'zeitpunkt'
-  ) {
+  if (provenance && anbieterNachweisGebunden(punkt, provenance) && provenance.zeit.retrievedAt) {
+    if (nutzer) {
+      return {
+        herkunft: { art: 'unbekannt' },
+        zeitpunkt: zeit.art === 'ungueltig' ? { art: 'fehlend' } : zeit,
+      }
+    }
     return {
       herkunft: {
         art: 'anbieter_belegt',
@@ -208,6 +252,7 @@ export function preisnachweisSchreibenPruefen(
   priceOrigin: unknown,
   priceAsOf: unknown,
   vertrag?: Preiszeitpunktvertrag,
+  preis?: { priceAmount?: number | null; priceCurrency?: string | null },
 ): void {
   const origin = angabeLesen(priceOrigin)
   const zeit = angabeLesen(priceAsOf)
@@ -221,6 +266,9 @@ export function preisnachweisSchreibenPruefen(
     }
   }
   if (zeit === 'wert' && preiszeitpunktLesen(priceAsOf).art === 'ungueltig') {
+    throw new Error(PREISZEITPUNKT_UNGUELTIG)
+  }
+  if ((origin === 'wert' || zeit === 'wert') && (preis?.priceAmount == null || !preis.priceCurrency)) {
     throw new Error(PREISZEITPUNKT_UNGUELTIG)
   }
 }
@@ -241,10 +289,18 @@ export function preisnachweisSchreibspalten(
   priceAsOf: unknown,
   vertrag: Preiszeitpunktvertrag | undefined,
   original?: PlanpunktMitPreisnachweis,
+  neu?: { priceAmount?: number | null; priceCurrency?: string | null },
 ): { price_origin?: string | null; price_as_of?: string | null } {
   if (!preiszeitpunktAktiv(vertrag)) return {}
   const origin = angabeLesen(priceOrigin)
   const zeit = angabeLesen(priceAsOf)
+  const ziel = neu ?? original
+  if (ziel && (ziel.priceAmount == null || !ziel.priceCurrency)) {
+    return { price_origin: null, price_as_of: null }
+  }
+  if (original && neu && preisIdentitaet(original) !== preisIdentitaet(neu) && origin === 'fehlend' && zeit === 'fehlend') {
+    return { price_origin: null, price_as_of: null }
+  }
   if (origin === 'fehlend' && zeit === 'fehlend') return {}
   return {
     price_origin: origin === 'fehlend' ? (original?.priceOrigin ?? null) : preisnachweisSchreibwert(priceOrigin, 'origin'),
@@ -258,8 +314,8 @@ export function preisnachweisBestandsschutzPruefen(
   vertrag?: Preiszeitpunktvertrag,
 ): void {
   if (preiszeitpunktAktiv(vertrag)) return
-  const alt = new Map(preisnachweisBestand(vorher).map(([id, origin, zeit]) => [id, `${origin}|${zeit}`]))
-  const neu = new Map(preisnachweisBestand(nachher).map(([id, origin, zeit]) => [id, `${origin}|${zeit}`]))
+  const alt = new Map(preisnachweisBestand(vorher).map(([id, origin, zeit, betrag, waehrung]) => [id, `${origin}|${zeit}|${betrag}|${waehrung}`]))
+  const neu = new Map(preisnachweisBestand(nachher).map(([id, origin, zeit, betrag, waehrung]) => [id, `${origin}|${zeit}|${betrag}|${waehrung}`]))
   for (const [id, wert] of neu) {
     if (alt.get(id) !== wert) throw new Error(PREISZEITPUNKT_GESPERRT)
   }
@@ -270,6 +326,36 @@ export function preisnachweisBestandsschutzPruefen(
 
 export function preisnachweisUebernahmePruefen(reise: Trip): void {
   if (preisnachweisBestand(reise).length) throw new Error(PREISZEITPUNKT_GESPERRT)
+}
+
+/** With the prepared contract, a changed price identity may not keep old evidence. */
+export function preisnachweisPreisbindungPruefen(
+  vorher: Trip | null,
+  nachher: Trip,
+  vertrag?: Preiszeitpunktvertrag,
+): void {
+  for (const punkt of allePunkte(nachher)) {
+    const nachweis = punktPreisnachweis(punkt)
+    if ((nachweis.priceOrigin || nachweis.priceAsOf) && (punkt.priceAmount == null || !punkt.priceCurrency)) {
+      throw new Error(PREISZEITPUNKT_UNGUELTIG)
+    }
+  }
+  if (!preiszeitpunktAktiv(vertrag) || !vorher) return
+  const alt = new Map(allePunkte(vorher).map((punkt) => [punkt.id, punkt]))
+  for (const punkt of allePunkte(nachher)) {
+    const original = alt.get(punkt.id)
+    if (!original) continue
+    const vorherNachweis = punktPreisnachweis(original)
+    const nachherNachweis = punktPreisnachweis(punkt)
+    if (
+      (vorherNachweis.priceOrigin || vorherNachweis.priceAsOf)
+      && preisBetragGeaendert(original, punkt)
+      && vorherNachweis.priceOrigin === nachherNachweis.priceOrigin
+      && vorherNachweis.priceAsOf === nachherNachweis.priceAsOf
+    ) {
+      throw new Error(PREISZEITPUNKT_GESPERRT)
+    }
+  }
 }
 
 export function preisBetragGeaendert(

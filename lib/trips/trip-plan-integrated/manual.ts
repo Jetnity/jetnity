@@ -52,7 +52,10 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
     autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
     zeitzonenSchreibenPruefen(original.kind, a.inhalt.departureTimeZone, a.inhalt.arrivalTimeZone, zeitzonenvertrag)
-    preisnachweisSchreibenPruefen(original.kind, a.inhalt.priceOrigin, a.inhalt.priceAsOf, preiszeitpunktvertrag)
+    const zielPreis = a.inhalt.reisedaten
+      ? { priceAmount: a.inhalt.reisedaten.priceAmount, priceCurrency: a.inhalt.reisedaten.priceCurrency }
+      : { priceAmount: original.priceAmount, priceCurrency: original.priceCurrency }
+    preisnachweisSchreibenPruefen(original.kind, a.inhalt.priceOrigin, a.inhalt.priceAsOf, preiszeitpunktvertrag, zielPreis)
   }
   // Never rewrite stage, price, booking, route or provider facts on placement.
   const next: PlanpunktMitNutzerpreis & PlanpunktMitEndpunktzeitzonen & PlanpunktMitPreisnachweis = { ...original, ...(a.art === 'inhalt' ? {
@@ -69,8 +72,8 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     } : {}),
     ...(preiszeitpunktAktiv(preiszeitpunktvertrag) && preisnachweisErlaubtFuer(original.kind) && (angabeLesen(a.inhalt.priceOrigin) !== 'fehlend' || angabeLesen(a.inhalt.priceAsOf) !== 'fehlend') ? {
       priceOrigin: angabeLesen(a.inhalt.priceOrigin) === 'fehlend'
-        ? ((original as PlanpunktMitPreisnachweis).priceOrigin ?? 'user_intake')
-        : preisnachweisSchreibwert(a.inhalt.priceOrigin, 'origin') ?? 'user_intake',
+        ? ((original as PlanpunktMitPreisnachweis).priceOrigin ?? null)
+        : preisnachweisSchreibwert(a.inhalt.priceOrigin, 'origin'),
       priceAsOf: angabeLesen(a.inhalt.priceAsOf) === 'fehlend'
         ? ((original as PlanpunktMitPreisnachweis).priceAsOf ?? null)
         : preisnachweisSchreibwert(a.inhalt.priceAsOf, 'zeit'),
@@ -79,6 +82,16 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
   if (!preiszeitpunktAktiv(preiszeitpunktvertrag) && preisBetragGeaendert(original, next)) {
     const alt = punktPreisnachweis(original as PlanpunktMitPreisnachweis)
     if (alt.priceOrigin || alt.priceAsOf) throw new Error(PREISZEITPUNKT_GESPERRT)
+  }
+  if (preiszeitpunktAktiv(preiszeitpunktvertrag) && a.art === 'inhalt') {
+    const nachweisAngegeben = angabeLesen(a.inhalt.priceOrigin) !== 'fehlend' || angabeLesen(a.inhalt.priceAsOf) !== 'fehlend'
+    if (next.priceAmount == null || !next.priceCurrency) {
+      next.priceOrigin = null
+      next.priceAsOf = null
+    } else if (preisBetragGeaendert(original, next) && !nachweisAngegeben) {
+      next.priceOrigin = null
+      next.priceAsOf = null
+    }
   }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined) {
     if (a.inhalt.userStayPrice === null) delete next.userStayPrice

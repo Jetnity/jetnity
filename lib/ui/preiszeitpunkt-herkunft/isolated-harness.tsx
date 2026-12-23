@@ -39,7 +39,7 @@ function Isolated() {
   const thema = params.get('theme') === 'dark' ? 'dark' : 'light'
   const ferry = aktuell.days[0]!.items[0]!
   const train = aktuell.days[4]!.items[0]!
-  const stay = aktuell.days[1]!.items[0]!
+  const stay = { ...aktuell.days[1]!.items[0]!, provider: 'fixture', externalRef: 'stay-1' }
   return (
     <div className="workspace-shell" data-workspace-theme={thema}>
       <main style={{ padding: 16 }}>
@@ -77,7 +77,7 @@ function Isolated() {
               ...bisher,
               days: bisher.days.map((tag) => ({
                 ...tag,
-                items: tag.items.map((item) => item.id !== ferry.id ? item : { ...item, priceOrigin: 'user_intake', priceAsOf: stand ?? null }),
+                items: tag.items.map((item) => item.id !== ferry.id ? item : { ...item, priceAsOf: stand ?? null }),
               })),
             }))
             setOffen(false)

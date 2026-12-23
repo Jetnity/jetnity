@@ -208,7 +208,10 @@ export default function PlanpunktEditor({
     endsAt: inhaltErlaubt ? endsAt || null : null,
     ...(inhaltErlaubt && (kind === 'transfer' || kind === 'rental_car') ? { reisedaten } : {}),
     ...(zeitzonenAktiv ? { departureTimeZone, arrivalTimeZone } : {}),
-    ...(preiszeitpunktAktivJetzt ? { priceOrigin: 'user_intake', priceAsOf: priceAsOf || null } : {}),
+    ...(preiszeitpunktAktivJetzt ? {
+      priceAsOf: priceAsOf || null,
+      ...(vorhandenerPreisstand.priceOrigin ? { priceOrigin: vorhandenerPreisstand.priceOrigin } : {}),
+    } : {}),
   }
   let preview: ReturnType<typeof aenderungsAuswirkung> = null
   if (original && (!preisAktiv || preis.ok)) {

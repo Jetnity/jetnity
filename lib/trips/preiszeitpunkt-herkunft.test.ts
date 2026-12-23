@@ -118,7 +118,7 @@ test('P04 Altpreis mit unbekanntem Zeitpunkt', () => {
 })
 
 test('P05 Belegter Anbieterpreis mit tatsächlichem Abrufzeitpunkt', () => {
-  const gelesen = preisnachweisLesen(ferry({ provider: 'fixture' }), provenance())
+  const gelesen = preisnachweisLesen(ferry({ provider: 'fixture', externalRef: 'offer-1' }), provenance())
   assert.equal(gelesen.herkunft.art, 'anbieter_belegt')
   if (gelesen.herkunft.art === 'anbieter_belegt') {
     assert.equal(gelesen.herkunft.retrievedAt, '2026-12-20T09:15:00Z')
@@ -326,6 +326,11 @@ test('P26 SQL-/TypeScript-Validierungsparität', () => {
   assert.match(sql, /price_as_of/)
   assert.equal(preiszeitpunktLesen('2026-12-23').art, 'datum')
   assert.equal(preiszeitpunktLesen('2026-12-20T09:15:00Z').art, 'zeitpunkt')
+  assert.equal(preiszeitpunktLesen('2026-02-31').art, 'ungueltig')
+  assert.equal(preiszeitpunktLesen('2026-02-29').art, 'ungueltig')
+  assert.equal(preiszeitpunktLesen('2024-02-29').art, 'datum')
+  assert.match(sql, /when 2 then/)
+  assert.doesNotMatch(sql, /create (or replace )?function/i)
 })
 
 test('P27 Kompatibilität mit allen vorbereiteten Speicherverträgen', () => {

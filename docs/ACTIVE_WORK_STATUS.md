@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Nachbesserung B01–B05
+
+Gleicher Draft #1364. Verbindlicher Ausgangs-Head `2af75689e43f4cb777c7012eb9942a8bd4dd4f05`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Korrekturstand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+B01: Anbieterherkunft nur bei autorisiertem, an Planpunkt, Betrag, Währung und Nachweisidentität gebundenem Commercial-Provenance-Nachweis. B02: SQL-CHECK prüft Kalender, Uhrzeit und Offset ohne neue Funktion. B03/B04: Nachweis bleibt an Betrag und Währung gebunden; fehlend, `null` und leer bleiben unterscheidbar; keine automatische Aufwertung zu `user_intake`. B05: Reiseänderung übernimmt nur den Originalbestand.
+
+Lokal nach der Korrektur: P01–P30 PASS, B01–B05 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
+
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, deaktiviertes Vorbereitungspaket
 
 Neuer Draft auf Branch `feat/workspace-preiszeitpunkt-herkunft-20261223`. Basis `main` `0aaf4ebbed43d589e3a07ac1b04c1899cbf765e7`, Tree `2fe711f450fb224c27fe2bc89bbc7357c3f3b1bf`, Main-CI #5213 12/12. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
@@ -8,7 +18,9 @@ Gespeicherte Reisepreise können optional Herkunft und Preisstand tragen. Nutzer
 
 Lokal: P01–P30 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
 
-Nächster Schritt: unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
+CI auf `2af75689e43f4cb777c7012eb9942a8bd4dd4f05`: Run [`51312759707`](https://github.com/Jetnity/jetnity/actions/runs/51312759707), CI #5214, 12/12 SUCCESS. Diese CI gilt nur für `2af75689e`.
+
+Nächster Schritt damals: unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
 
 ## 22.12.2026 — Eigene Autofahrt, TL-Nachbesserung B01–B03
 

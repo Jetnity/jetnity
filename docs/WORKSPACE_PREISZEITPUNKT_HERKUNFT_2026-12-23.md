@@ -32,15 +32,17 @@ Wiederverwendet werden die S5-A-Quellen `user_intake`, `manual`, `live_api`, `pr
 Fachliche Lesung:
 
 - Nutzerangabe: gespeicherte `priceOrigin` ist `user_intake` oder `manual`.
-- Belegte Anbieterangabe: nur aus einem übergebenen Commercial-Provenance-Snapshot mit Providerquelle und tatsächlichem `retrievedAt`.
-- Herkunft unbekannt: fehlende Angabe, Altbestand, oder nur ein Anbietername.
+- Belegte Anbieterangabe: nur aus einem autorisierten Commercial-Provenance-Nachweis, der an Planpunkt, Betrag, Währung und bestehende Nachweisidentität gebunden ist und ein tatsächliches `retrievedAt` trägt.
+- Herkunft unbekannt: fehlende Angabe, Altbestand, nur ein Anbietername, oder fehlende bzw. widersprüchliche Bindung.
 
 `types/trips.ts` bleibt der installierte Pin (SHA-256 `cdf7a10fa6060cc732e923c7e7239dafe58f26e1e79cd057e62ea14ebefcf3d4`). Die Workspace-Felder liegen additiv in `lib/trips/preiszeitpunkt-herkunft.ts`:
 
 - `priceOrigin` / `price_origin`
 - `priceAsOf` / `price_as_of`
 
-Ein Datum bleibt `YYYY-MM-DD` und erscheint als `23.12.2026`. Eine Uhrzeit wird nicht ergänzt. Ein Zeitpunkt braucht eine Zone. `created_at`, `updated_at`, Reisedatum, Buchungsdatum und die Browseruhr erzeugen keinen Preiszeitpunkt.
+Ein Datum bleibt `YYYY-MM-DD` und erscheint als `23.12.2026`. Eine Uhrzeit wird nicht ergänzt. Ein Zeitpunkt braucht eine Zone. Ungültige Kalenderdaten, Uhrzeiten und Offsets werden abgelehnt und nicht auf Folgetage normalisiert. `created_at`, `updated_at`, Reisedatum, Buchungsdatum und die Browseruhr erzeugen keinen Preiszeitpunkt.
+
+Ein Preisnachweis gilt nur für denselben Betrag und dieselbe Währung. Eine Preis- oder Währungsänderung ohne neue Nachweisangabe übernimmt die alte Belegqualität nicht. Fehlende Felder, `null` und leere Zeichenfolge bleiben unterscheidbar. Unbekannte Herkunft wird nicht automatisch zu `user_intake`.
 
 Nutzer dürfen keine Anbieterquelle schreiben. Commercial Provenance bleibt unverändert. `production_write_path_allocated` bleibt unverändert.
 
@@ -82,7 +84,7 @@ Datei: `scripts/db/preiszeitpunkt-herkunft-1/price-origin-time.CANDIDATE.sql`
 
 Nicht in `supabase/migrations/`. Nicht installiert. Keine Ausführung gegen Supabase Dev, Production oder eine bestehende persistente Datenbank.
 
-Inhalt: additive nullable Spalten `price_origin` und `price_as_of` mit CHECKs. Keine neue Tabelle. Keine historische Umschreibung. `reise_anlegen()` bleibt unverändert, damit `#1360`, `#1361` und `#1362` ihre Funktionskörper nicht gegenseitig überschreiben.
+Inhalt: additive nullable Spalten `price_origin` und `price_as_of` mit CHECKs. Der Format-CHECK prüft tatsächliche Kalenderdaten, Uhrzeiten und Offsets. Keine neue Tabelle. Keine neue Datenbankfunktion. Keine historische Umschreibung. `reise_anlegen()` bleibt unverändert, damit `#1360`, `#1361` und `#1362` ihre Funktionskörper nicht gegenseitig überschreiben.
 
 Rollback-Grenze: Spalten und Constraints entfernen. Bereits gespeicherte Herkunft und Preisstände gingen verloren.
 
@@ -121,9 +123,21 @@ Rollback-Grenze: Spalten und Constraints entfernen. Bereits gespeicherte Herkunf
 | P29 | `P29 Keine automatische Aktivierung durch Build` | PASS |
 | P30 | `P30 Keine Providerrequests oder neuen Kosten` | PASS |
 
-Native PostgreSQL 17: `nativer SQL-Vertrag Preiszeitpunkt` PASS.  
+Native PostgreSQL 17: `nativer SQL-Vertrag Preiszeitpunkt` PASS, inklusive ungültigem Monat, ungültigem Tag, 31. Februar, Schaltjahr und Nichtschaltjahr, ungültiger Uhrzeit und ungültigem Offset.  
 Browser: Chromium und Playwright-WebKit, 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierter Harness und Produktpfad, 200 % Schrift: 22/22 PASS.  
 Typecheck: PASS. Regression `#1348`, `#1355`, `#1360`, `#1361`, `#1362`: PASS.
+
+## TL-Nachbesserung B01–B05
+
+Ausgangs-Head `2af75689e43f4cb777c7012eb9942a8bd4dd4f05`. Red vor der Korrektur: 16 FAIL. Green nach der Korrektur: B01–B05 PASS, P01–P30 unverändert PASS.
+
+| Fund | Korrektur |
+| --- | --- |
+| B01 | Anbieterherkunft nur bei autorisiertem, gebundenem Nachweis |
+| B02 | SQL- und TypeScript-Kalenderparität ohne neue DB-Funktion |
+| B03 | Nachweis an Betrag und Währung gebunden |
+| B04 | fehlend, `null`, leer und gültig bleiben unterscheidbar |
+| B05 | Reiseänderung schützt den Originalbestand |
 
 FAIL: keine. BLOCKED: keine. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari. SKIP: keine neuen SKIPs.
 

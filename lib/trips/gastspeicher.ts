@@ -70,7 +70,7 @@ import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type Reis
 import { AUTOFAHRT_GESPERRT, autofahrtBestand, autofahrtBestandsschutzPruefen, type Autofahrtvertrag } from './eigene-autofahrt'
 import { ZEITZONE_GESPERRT, zeitzonenBestand, zeitzonenBestandsschutzPruefen, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
 import { FLUGNUMMER_GESPERRT, flugnummernAnwenden, flugnummernBestand, flugnummernBestandsschutzPruefen, type Flugnummernvertrag } from './flugnummer-segment'
-import { PREISZEITPUNKT_GESPERRT, preisnachweisBestand, preisnachweisBestandsschutzPruefen, preisnachweisSchreibenPruefen, type Preiszeitpunktvertrag } from './preiszeitpunkt-herkunft'
+import { PREISZEITPUNKT_GESPERRT, preisnachweisBestand, preisnachweisBestandsschutzPruefen, preisnachweisPreisbindungPruefen, preisnachweisSchreibenPruefen, type Preiszeitpunktvertrag } from './preiszeitpunkt-herkunft'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -785,6 +785,7 @@ export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahr
   zeitzonenBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, zeitzonenvertrag)
   flugnummernBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, flugnummernvertrag)
   preisnachweisBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, preiszeitpunktvertrag)
+  preisnachweisPreisbindungPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, preiszeitpunktvertrag)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -1017,7 +1018,10 @@ export function gastPlanpunktAnlegen(
   if (!aktuell || JSON.stringify(aktuell) !== JSON.stringify(reise)) throw new Error(KONFLIKT)
   const { dayId, ...roh } = eingabe
   const geprueft = planpunktFormularSchema.parse(roh)
-  preisnachweisSchreibenPruefen(geprueft.kind, geprueft.priceOrigin, geprueft.priceAsOf)
+  preisnachweisSchreibenPruefen(geprueft.kind, geprueft.priceOrigin, geprueft.priceAsOf, undefined, {
+    priceAmount: geprueft.reisedaten?.priceAmount ?? null,
+    priceCurrency: geprueft.reisedaten?.priceCurrency ?? null,
+  })
   ortsbindungPruefen(geprueft.reisedaten)
   if (geprueft.kind !== 'flight') {
     const { clientRef: _ref, ...inhalt } = geprueft
