@@ -139,7 +139,7 @@ test('D06 Mehrere Dokumente am selben Planpunkt', () => {
   const aktuell = reise()
   speichern(speicher, aktuell, 'roundtrip', 'c-a')
   speichern(speicher, aktuell, 'roundtrip', 'c-b', 'sitz-test.png', 'image/png', PNG)
-  const liste = speicher.liste(aktuell.id, 'roundtrip', OWNER)
+  const liste = speicher.liste(aktuell.id, 'roundtrip', OWNER, OWNER)
   assert.equal(liste.length, 2)
   assert.notEqual(liste[0]!.documentId, liste[1]!.documentId)
 })
@@ -147,7 +147,7 @@ test('D06 Mehrere Dokumente am selben Planpunkt', () => {
 test('D07 Unbekannte Original-ID abweisen', () => {
   const speicher = new IsolierterDokumentenspeicher()
   assert.throws(() => speichern(speicher, reise(), 'fehlt', 'c-x'), /Unbekannte Original-ID/)
-  assert.equal(speicher.alleFuerReise(reise().id, OWNER).length, 0)
+  assert.equal(speicher.alleFuerReise(reise().id, OWNER, OWNER).length, 0)
 })
 
 test('D08 Falsche Reise-ID abweisen', () => {
@@ -191,7 +191,7 @@ test('D10 Dokumentenidentität bleibt bei Tagesverschiebung erhalten', () => {
     })),
   }
   verschoben.days[3]!.items = [...verschoben.days[3]!.items, { ...originalPlanpunkt(aktuell, 'stay')!, dayId: 'day-4' }]
-  const erhalten = dokumenteBeiVerschiebungErhalten(speicher.liste(aktuell.id, 'stay', OWNER), 'stay')
+  const erhalten = dokumenteBeiVerschiebungErhalten(speicher.liste(aktuell.id, 'stay', OWNER, OWNER), 'stay')
   assert.equal(erhalten[0]!.documentId, dokument.documentId)
   assert.equal(erhalten[0]!.originalItemId, 'stay')
   assert.equal(originalPlanpunkt(verschoben, 'stay')?.dayId, 'day-4')
@@ -213,7 +213,7 @@ test('D12 Neuer Planpunkt übernimmt keine fremden Dokumente', () => {
   const speicher = new IsolierterDokumentenspeicher()
   const aktuell = reise()
   speichern(speicher, aktuell, 'stay', 'c-1')
-  const neu = neuerPlanpunktUebernimmtKeineDokumente(speicher.alleFuerReise(aktuell.id, OWNER), 'stay-neu')
+  const neu = neuerPlanpunktUebernimmtKeineDokumente(speicher.alleFuerReise(aktuell.id, OWNER, OWNER), 'stay-neu')
   assert.equal(neu.length, 0)
 })
 
@@ -273,14 +273,14 @@ test('D19 Auswahl abbrechen ohne Speicherwirkung', () => {
   const gelesen = auswahl('beleg-test.pdf', 'application/pdf', PDF)
   assert.equal(gelesen.displayName, 'beleg-test.pdf')
   assert.equal(speicher.revision(), 0)
-  assert.equal(speicher.alleFuerReise(reise().id, OWNER).length, 0)
+  assert.equal(speicher.alleFuerReise(reise().id, OWNER, OWNER).length, 0)
 })
 
 test('D20 Fehlgeschlagener Upload ohne falsche Erfolgsmeldung', () => {
   const speicher = new IsolierterDokumentenspeicher()
   speicher.adapterFehler = 'speichern'
   assert.throws(() => speichern(speicher, reise(), 'stay', 'c-1'), /Speichern fehlgeschlagen/)
-  assert.equal(speicher.liste(reise().id, 'stay', OWNER).length, 0)
+  assert.equal(speicher.liste(reise().id, 'stay', OWNER, OWNER).length, 0)
   assert.equal(speicher.revision(), 0)
 })
 
@@ -299,7 +299,7 @@ test('D21 Retry ohne doppelte Dokumentenidentität', () => {
     auswahl: auswahl('beleg-test.pdf', 'application/pdf', PDF),
   })
   assert.equal(retry.documentId, erst.documentId)
-  assert.equal(speicher.liste(aktuell.id, 'stay', OWNER).length, 1)
+  assert.equal(speicher.liste(aktuell.id, 'stay', OWNER, OWNER).length, 1)
 })
 
 test('D22 Fehlgeschlagener Download ohne Datenfreigabe', () => {
@@ -331,7 +331,7 @@ test('D23 Löschfehler ohne falsche Löschbestätigung', () => {
     erwartetOwnerId: OWNER,
     expectedRevision: speicher.revision(),
   }), /Entfernen fehlgeschlagen/)
-  const rest = speicher.liste(aktuell.id, 'stay', OWNER)
+  const rest = speicher.liste(aktuell.id, 'stay', OWNER, OWNER)
   assert.equal(rest.length, 1)
   assert.equal(rest[0]!.zustand, 'loeschen_fehlgeschlagen')
 })
@@ -340,10 +340,10 @@ test('D24 Dokumentenlebenszyklus bei Planpunktlöschung', () => {
   const speicher = new IsolierterDokumentenspeicher()
   const aktuell = reise()
   speichern(speicher, aktuell, 'stay', 'c-1')
-  const offen = speicher.planpunktGeloescht(aktuell.id, 'stay', OWNER)
+  const offen = speicher.planpunktGeloescht(aktuell.id, 'stay', OWNER, OWNER)
   assert.equal(offen.length, 1)
   assert.equal(offen[0]!.zustand, 'planpunkt_geloescht_entscheid_offen')
-  assert.equal(speicher.liste(aktuell.id, 'stay', OWNER).length, 1)
+  assert.equal(speicher.liste(aktuell.id, 'stay', OWNER, OWNER).length, 1)
 })
 
 test('D25 Keine verwaisten Referenzen im isolierten Vertrag', () => {
@@ -360,7 +360,7 @@ test('D25 Keine verwaisten Referenzen im isolierten Vertrag', () => {
     expectedRevision: speicher.revision(),
   })
   assert.deepEqual(speicher.verwaisteReferenzen(), [])
-  assert.equal(speicher.liste(aktuell.id, 'stay', OWNER).length, 0)
+  assert.equal(speicher.liste(aktuell.id, 'stay', OWNER, OWNER).length, 0)
 })
 
 test('D26 What-if schützt Originaldokumente', () => {
@@ -437,7 +437,8 @@ test('D32 Keine automatische Freigabe an andere Nutzer', () => {
     ownerId: 'owner-fremd',
     erwartetOwnerId: OWNER,
   }), /Fremde Eigentümeridentität/)
-  assert.equal(speicher.liste(aktuell.id, 'stay', 'owner-fremd').length, 0)
+  assert.throws(() => speicher.liste(aktuell.id, 'stay', 'owner-fremd', OWNER), /Fremde Eigentümeridentität/)
+  assert.equal(speicher.liste(aktuell.id, 'stay', OWNER, OWNER).length, 1)
 })
 
 test('D33 Keine Dokumentinhalte in Logs oder Analytics', () => {

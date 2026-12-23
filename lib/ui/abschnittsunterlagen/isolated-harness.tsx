@@ -78,7 +78,7 @@ function Isolated() {
 
   function dokumente(originalItemId: string): Abschnittsdokument[] {
     void tick
-    return speicher.liste(aktuell.id, originalItemId, OWNER)
+    return speicher.liste(aktuell.id, originalItemId, OWNER, OWNER)
   }
 
   return (
@@ -94,9 +94,10 @@ function Isolated() {
               vertrag={vorbereiteterAbschnittsunterlagenVertrag}
               onAktion={async (aktion) => {
                 try {
-                  if (aktion.art === 'abbrechen') return null
+                  if (aktion.art === 'abbrechen') return { ok: true }
                   if (aktion.art === 'speichern') {
-                    speicher.speichern({
+                    const vorher = speicher.liste(aktuell.id, punkt.id, OWNER, OWNER).length
+                    const gespeichert = speicher.speichern({
                       vertrag: vorbereiteterAbschnittsunterlagenVertrag,
                       reise: aktuell,
                       originalItemId: punkt.id,
@@ -106,9 +107,13 @@ function Isolated() {
                       expectedRevision: speicher.revision(),
                       auswahl: aktion.auswahl,
                     })
+                    const nachher = speicher.liste(aktuell.id, punkt.id, OWNER, OWNER)
+                    if (!nachher.some((dokument) => dokument.documentId === gespeichert.documentId) || nachher.length < vorher) {
+                      return { ok: false, fehler: 'Speichern fehlgeschlagen.' }
+                    }
                   }
                   if (aktion.art === 'oeffnen') {
-                    speicher.oeffnen({
+                    const geoeffnet = speicher.oeffnen({
                       vertrag: vorbereiteterAbschnittsunterlagenVertrag,
                       documentId: aktion.documentId,
                       tripId: aktuell.id,
@@ -116,6 +121,9 @@ function Isolated() {
                       ownerId: OWNER,
                       erwartetOwnerId: OWNER,
                     })
+                    if (geoeffnet.dokument.documentId !== aktion.documentId) {
+                      return { ok: false, fehler: 'Öffnen fehlgeschlagen.' }
+                    }
                   }
                   if (aktion.art === 'entfernen') {
                     speicher.entfernen({
@@ -127,12 +135,15 @@ function Isolated() {
                       erwartetOwnerId: OWNER,
                       expectedRevision: speicher.revision(),
                     })
+                    if (speicher.liste(aktuell.id, punkt.id, OWNER, OWNER).some((dokument) => dokument.documentId === aktion.documentId)) {
+                      return { ok: false, fehler: 'Entfernen fehlgeschlagen.' }
+                    }
                   }
                   setTick((wert) => wert + 1)
-                  return null
+                  return { ok: true }
                 } catch (fehler) {
                   setTick((wert) => wert + 1)
-                  return fehler instanceof Error ? fehler.message : 'Vorgang fehlgeschlagen.'
+                  return { ok: false, fehler: fehler instanceof Error ? fehler.message : 'Vorgang fehlgeschlagen.' }
                 }
               }}
             />

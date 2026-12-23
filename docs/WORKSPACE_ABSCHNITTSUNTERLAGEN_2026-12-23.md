@@ -190,6 +190,20 @@ Isolierte Vertragsnachweise sind keine produktiven Storage- oder RLS-Nachweise. 
 
 Browser: Chromium und Playwright-WebKit, 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierter Harness und Produktpfad, 200 % Schrift: 22/22 PASS.
 
+## TL-Korrektur B01–B05
+
+Ausgangs-Head `6e852f7a5cd893171d612a24e066427ff0f60b12`.
+
+| Fall | Nachweis | Ergebnis |
+| --- | --- | --- |
+| B01 | Entfernen und Lesen prüfen Eigentümer, Reise, Planpunkt und Dokument; Ablehnung ohne Bestands- oder Revisionsänderung | PASS |
+| B02 | What-if und Reiseänderung vergleichen den vollständigen kanonischen Bestand | PASS |
+| B03 | Schema, Auswahl, Retry-Konflikt und unveränderliche Rückgaben | PASS |
+| B04 | Grösse vor dem Einlesen, bestätigte UI-Ergebnisse, Retry nach Speicherfehler | PASS |
+| B05 | Isolierter Datenvertrag; Signaturprüfung ist Typprüfung, keine Schadsoftwareprüfung | PASS |
+
+Produktive Dateisicherheitsprüfung, serverseitige Authority, Storage-Zugriffsschutz und Export-/Löschvertrag bleiben spätere Installations- und Aktivierungsgates.
+
 ## Spätere Gates
 
 Unabhängige Exact-Head-TL-Abnahme. Danach eigener Architekturentscheid für Tabelle, Bucket, RLS und Storage-Policy. Separates PO-Go für Installation. Verlustfreie Gastübernahme. Export- und Löschvertrag. Erst danach gemeinsame Aktivierung. TW9-Gesamtprüfung und Workspace-Intelligence-Audit bleiben der nächste Schritt nach unabhängiger Abnahme.

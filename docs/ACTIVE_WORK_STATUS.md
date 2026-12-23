@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Abschnittsunterlagen, TL-Korrektur B01–B05
+
+Gleicher Draft #1370. Verbindlicher Ausgangs-Head `6e852f7a5cd893171d612a24e066427ff0f60b12`. TL-Entscheid CHANGES REQUIRED. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+B01: Entfernen prüft Eigentümer, Reise, Originalplanpunkt und Dokument wie Öffnen. Abgelehnte Operationen ändern weder Bestand noch Revision. B02: What-if und Reiseänderung vergleichen den vollständigen kanonischen Dokumentenbestand. B03: Metadatenschema und Auswahlprüfung an der Speichergrenze; Retry nur bei gleichem Auftrag; zurückgegebene Referenzen sind Kopien. B04: Dateigrösse vor dem Einlesen, bestätigte Erfolgsmeldungen, Parallelitätsschutz. B05: Dateisignatur bleibt vorbereitete Typprüfung, keine Schadsoftwareprüfung.
+
+Lokal nach der Korrektur: D01–D40 PASS, B01–B05 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Produktive Storage-/RLS-Nachweise, gehostete Preview-Sichtprüfung und native Safari: NOT_RUN.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
 ## 23.12.2026 — Abschnittsunterlagen, deaktiviertes Vorbereitungspaket
 
 Neuer Draft auf Branch `feat/workspace-abschnittsunterlagen-20261223`. Basis `main` `d8440b6868089dd09facb7899cdc7ff50251f63d`, Tree `760852ae176ca493113d804bd9c2facf8566d059`, Main-CI #5230 12/12. #1353 Unsplash bleibt getrennt. Offene Drafts #1367, #1368 und #1369 bleiben unberührt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
@@ -8,7 +18,7 @@ Unterlagen binden isoliert an Reise-ID und Originalplanpunkt-ID. Es gibt keine D
 
 Lokal: D01–D40 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Typecheck PASS. `check:exports` und `check:dead` PASS. Produktive Storage-/RLS-Nachweise, gehostete Preview-Sichtprüfung und native Safari: NOT_RUN.
 
-Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+Nächster Schritt damals: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
 
 ## 23.12.2026 — Weitere manuelle Nutzerpreise, deaktiviertes Vorbereitungspaket
 

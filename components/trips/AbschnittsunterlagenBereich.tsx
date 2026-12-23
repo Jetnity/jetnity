@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react'
 import {
   ABSCHNITTSUNTERLAGEN_GESPERRT,
   abschnittsunterlagenAktiv,
+  dateigroesseVorLesenPruefen,
   dokumentAuswahlLesen,
   type Abschnittsdokument,
   type AbschnittsunterlagenVertrag,
@@ -19,6 +20,10 @@ export type UnterlagenAktion =
   | { art: 'oeffnen'; documentId: string }
   | { art: 'entfernen'; documentId: string }
 
+export type UnterlagenErgebnis =
+  | { ok: true }
+  | { ok: false; fehler: string }
+
 export default function AbschnittsunterlagenBereich({
   originalItemId,
   dokumente,
@@ -30,13 +35,14 @@ export default function AbschnittsunterlagenBereich({
   dokumente: readonly Abschnittsdokument[]
   vertrag?: AbschnittsunterlagenVertrag
   status?: string | null
-  onAktion: (aktion: UnterlagenAktion) => Promise<string | null>
+  onAktion: (aktion: UnterlagenAktion) => Promise<UnterlagenErgebnis>
 }) {
   const aktiv = abschnittsunterlagenAktiv(vertrag)
   const eingabeId = useId()
   const statusId = useId()
   const dateiRef = useRef<HTMLInputElement>(null)
   const auswahlKnopfRef = useRef<HTMLButtonElement>(null)
+  const sperre = useRef(false)
   const [auswahl, setAuswahl] = useState<DokumentAuswahl | null>(null)
   const [meldung, setMeldung] = useState<string | null>(status ?? null)
   const [laeuft, setLaeuft] = useState(false)
@@ -44,8 +50,11 @@ export default function AbschnittsunterlagenBereich({
   if (!aktiv) return null
 
   async function dateiGewaehlt(datei: File | undefined) {
-    if (!datei) return
+    if (!datei || sperre.current) return
+    sperre.current = true
+    setLaeuft(true)
     try {
+      dateigroesseVorLesenPruefen(datei.size)
       const bytes = new Uint8Array(await datei.arrayBuffer())
       const gelesen = dokumentAuswahlLesen({ fileName: datei.name, mimeType: datei.type, bytes })
       setAuswahl(gelesen)
@@ -53,15 +62,23 @@ export default function AbschnittsunterlagenBereich({
     } catch (fehler) {
       setAuswahl(null)
       setMeldung(fehler instanceof Error ? fehler.message : 'Die Auswahl ist ungültig.')
+    } finally {
+      sperre.current = false
+      setLaeuft(false)
     }
   }
 
   async function ausfuehren(aktion: UnterlagenAktion) {
+    if (sperre.current) return
+    sperre.current = true
     setLaeuft(true)
     try {
-      const fehler = await onAktion(aktion)
-      if (fehler) setMeldung(fehler)
-      else if (aktion.art === 'speichern') {
+      const ergebnis = await onAktion(aktion)
+      if (!ergebnis.ok) {
+        setMeldung(ergebnis.fehler)
+        return
+      }
+      if (aktion.art === 'speichern') {
         setAuswahl(null)
         setMeldung('Unterlage verfügbar.')
       } else if (aktion.art === 'entfernen') {
@@ -72,7 +89,10 @@ export default function AbschnittsunterlagenBereich({
       } else if (aktion.art === 'oeffnen') {
         setMeldung('Unterlage geöffnet.')
       }
+    } catch (fehler) {
+      setMeldung(fehler instanceof Error ? fehler.message : 'Vorgang fehlgeschlagen.')
     } finally {
+      sperre.current = false
       setLaeuft(false)
       if (aktion.art === 'abbrechen' || aktion.art === 'speichern') {
         auswahlKnopfRef.current?.focus()
@@ -99,10 +119,10 @@ export default function AbschnittsunterlagenBereich({
         {sichtbar.map((dokument) => (
           <li key={dokument.documentId} className="flex min-w-0 flex-wrap items-center gap-2" data-unterlage={dokument.documentId}>
             <span className="min-w-0 flex-1 break-words text-sm text-ink-900 [overflow-wrap:anywhere]">{dokument.displayName}</span>
-            <button type="button" className={knopf} disabled={laeuft} onClick={() => void ausfuehren({ art: 'oeffnen', documentId: dokument.documentId })}>
+            <button type="button" className={knopf} disabled={laeuft} onClick={() => { void ausfuehren({ art: 'oeffnen', documentId: dokument.documentId }) }}>
               Öffnen
             </button>
-            <button type="button" className={knopf} disabled={laeuft} onClick={() => void ausfuehren({ art: 'entfernen', documentId: dokument.documentId })}>
+            <button type="button" className={knopf} disabled={laeuft} onClick={() => { void ausfuehren({ art: 'entfernen', documentId: dokument.documentId }) }}>
               Entfernen
             </button>
           </li>
@@ -138,10 +158,10 @@ export default function AbschnittsunterlagenBereich({
         </button>
         {auswahl ? (
           <>
-            <button type="button" className={knopf} disabled={laeuft} onClick={() => void ausfuehren({ art: 'speichern', auswahl })}>
+            <button type="button" className={knopf} disabled={laeuft} onClick={() => { void ausfuehren({ art: 'speichern', auswahl }) }}>
               Speichern
             </button>
-            <button type="button" className={knopf} disabled={laeuft} onClick={() => void ausfuehren({ art: 'abbrechen' })}>
+            <button type="button" className={knopf} disabled={laeuft} onClick={() => { void ausfuehren({ art: 'abbrechen' }) }}>
               Auswahl abbrechen
             </button>
           </>

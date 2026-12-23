@@ -151,6 +151,20 @@ describe('Abschnittsunterlagen Sichtprüfung', () => {
       await fehlerFlug.getByText('Speichern fehlgeschlagen.').waitFor()
       assert.equal(await fehlerFlug.getByText('Unterlage verfügbar.').count(), 0)
       await screenshot(page, `${name}-isoliert-390-speichern-fehler.png`)
+      await fehlerFlug.getByRole('button', { name: 'Speichern' }).click()
+      await fehlerFlug.getByText('neu-test.pdf').waitFor()
+      await fehlerFlug.getByText('Unterlage verfügbar.').waitFor()
+      await screenshot(page, `${name}-isoliert-390-speichern-retry.png`)
+
+      await page.goto(`${isolatedOrigin}?fall=leer`)
+      const gross = page.locator('[data-abschnittsunterlagen="roundtrip"]')
+      await gross.locator('input[type="file"]').setInputFiles({
+        name: 'zu-gross-test.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.concat([PDF, Buffer.alloc(10 * 1024 * 1024)]),
+      })
+      await gross.getByText('Die Dateigrösse ist ungültig.').waitFor()
+      assert.equal(await gross.getByText('Ausgewählt: zu-gross-test.pdf').count(), 0)
 
       await page.goto(`${isolatedOrigin}?fall=loeschfehler`)
       const loesch = page.locator('[data-abschnittsunterlagen="stay"]')
@@ -161,6 +175,8 @@ describe('Abschnittsunterlagen Sichtprüfung', () => {
 
       await page.goto(`${isolatedOrigin}?fall=mehrere`)
       const stay = page.locator('[data-abschnittsunterlagen="stay"]')
+      await stay.getByRole('button', { name: 'Öffnen' }).click()
+      await stay.getByText('Unterlage geöffnet.').waitFor()
       await stay.getByRole('button', { name: 'Entfernen' }).click()
       await stay.getByText('Unterlage entfernt.').waitFor()
       await page.keyboard.press('Tab')
