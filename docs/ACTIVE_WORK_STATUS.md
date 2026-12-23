@@ -8,7 +8,11 @@ PO-Präzisierung während der Umsetzung: Die Unsplash-Anbindung wird nicht dupli
 
 Umgesetzt: Landschaftsmotiv in vier Spielarten für Hell und Dunkel; Bildkarten, Einstieg, Leerzustand und Filter auf `/reisen` (ADR-0276). Startseitentexte, Suchboxen und Angebotskarten von «Organisieren» sind unverändert. Einzige Änderung im Ordner `components/trips/organisieren/`: `Reisefoto` nimmt optional die grosse Fotofassung.
 
-Offen: Sichtabnahme durch den Product Owner, natives Safari. Lokal schlägt `workspace-browser.test.ts` («Verbindungsdetail …») fehl, auf der unveränderten Basis `4b6de7fd8` ebenso.
+Lokal geprüft: Production-Build, Typecheck, Lint und Hygiene-Checks grün; `lib/travel-images/*.test.ts` unverändert grün; Kartenabnahme in Chromium 131 von 131. `test:core`: 11522 von 11580 bestanden, 28 fehlgeschlagen, 20 abgebrochen, 10 übersprungen. Ursache der roten Tests: lokal fehlt PostgreSQL. Zwei weitere sind unabhängig davon und schlagen auf der unveränderten Basis `4b6de7fd8` ebenso fehl: `workspace-browser.test.ts` («Verbindungsdetail …») und zeitweise `ingress/file.test.ts` («N1 refuses in_place …»).
+
+Offen: Sichtabnahme durch den Product Owner, natives Safari, echte Unsplash-Fotos (geprüft nur mit Ersatzbildern).
+
+Befund ausserhalb des Slices: Die schmale Seitenleiste klappt beim Überfahren auf und verschiebt dabei ihre Einträge nach unten. Ein sofortiger Klick auf «Dunkel» trifft deshalb «Hell». Die Leiste ist hier nicht geändert.
 
 Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-Abnahme.
 
