@@ -29,9 +29,9 @@ Ohne ausreichend nachgewiesenen Schutz bleibt der bezahlte Provideraufruf geschl
 
 ## B02 – Sitzung
 
-- Klar fehlende Sitzung: Gast, Gastreiseplanung bleibt möglich.
+- Klar fehlende Sitzung (`AuthSessionMissingError` oder «Auth session missing»): Gast, Gastreiseplanung bleibt möglich.
 - Bestätigte Kontositzung: Konto.
-- Ungültige Sitzung: 401.
+- Ungültige oder abgelaufene Sitzung, auch bei HTTP 401: 401. HTTP 401 allein ist keine Gastfreigabe.
 - Auth-Dienstausfall oder sonst unbestätigter Zustand: 503.
 - Abgelehnte Anfragen rufen Google nicht auf.
 

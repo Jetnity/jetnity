@@ -109,6 +109,12 @@ describe('POST /api/reisekarte/weg', () => {
 
     authStand.error = { name: 'AuthApiError', status: 403, message: 'invalid JWT' }
     assert.equal((await POST(anfrage({ cookie: 'sb-test-auth-token=ungueltig' }))).status, 401)
+    authStand.error = { name: 'AuthApiError', status: 401, message: 'invalid JWT' }
+    assert.equal((await POST(anfrage({ cookie: 'sb-test-auth-token=ungueltig' }))).status, 401)
+    authStand.error = { name: 'AuthApiError', status: 401, message: 'JWT expired' }
+    assert.equal((await POST(anfrage({ cookie: 'sb-test-auth-token=abgelaufen' }))).status, 401)
+    authStand.error = { name: 'AuthApiError', status: 401, message: 'invalid claim' }
+    assert.equal((await POST(anfrage({ cookie: 'sb-test-auth-token=claim' }))).status, 401)
     authStand.error = { name: 'AuthRetryableFetchError', status: 503, message: 'Auth unavailable' }
     assert.equal((await POST(anfrage())).status, 503)
     authStand.werfen = true

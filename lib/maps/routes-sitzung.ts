@@ -16,16 +16,19 @@ export type RoutesWegSitzung =
 
 function sitzungFehlt(error: RoutesWegAuthFehler): boolean {
   if (!error) return false
-  if (error.name === 'AuthSessionMissingError' || error.status === 401) return true
+  if (error.name === 'AuthSessionMissingError') return true
   return (error.message ?? '').toLowerCase().includes('auth session missing')
 }
 
 function ungueltigeSitzung(error: RoutesWegAuthFehler): boolean {
   if (!error) return false
   const message = (error.message ?? '').toLowerCase()
-  return error.status === 403
+  return error.status === 401
+    || error.status === 403
     || message.includes('invalid jwt')
     || message.includes('invalid claim')
+    || message.includes('jwt expired')
+    || message.includes('token expired')
     || message.includes('session not found')
     || message.includes('refresh token')
 }
@@ -38,6 +41,8 @@ export function routesWegSitzungAusLookup(input: {
   error: RoutesWegAuthFehler
 }): RoutesWegSitzung {
   if (input.error) {
+    // Nur die echte fehlende Sitzung ist Gast. HTTP 401 allein ist keine
+    // Gastfreigabe: ungültige oder abgelaufene Tokens bleiben fail-closed.
     if (sitzungFehlt(input.error)) return { art: 'gast' }
     if (ungueltigeSitzung(input.error)) return { art: 'ungueltig' }
     return { art: 'unbestaetigt' }

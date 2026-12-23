@@ -11,7 +11,7 @@ describe('Routen-Sitzung', () => {
     }), { art: 'gast' })
     assert.deepEqual(routesWegSitzungAusLookup({
       user: null,
-      error: { status: 401, message: 'Auth session missing!' },
+      error: { name: 'AuthSessionMissingError', status: 401, message: 'Auth session missing!' },
     }), { art: 'gast' })
     assert.deepEqual(routesWegSitzungAusLookup({ user: null, error: null }), { art: 'gast' })
   })
@@ -34,6 +34,22 @@ describe('Routen-Sitzung', () => {
     assert.deepEqual(routesWegSitzungAusLookup({
       user: null,
       error: { name: 'AuthApiError', status: 403, message: 'invalid JWT' },
+    }), { art: 'ungueltig' })
+    assert.deepEqual(routesWegSitzungAusLookup({
+      user: null,
+      error: { name: 'AuthApiError', status: 401, message: 'invalid JWT' },
+    }), { art: 'ungueltig' })
+    assert.deepEqual(routesWegSitzungAusLookup({
+      user: null,
+      error: { name: 'AuthApiError', status: 401, message: 'JWT expired' },
+    }), { art: 'ungueltig' })
+    assert.deepEqual(routesWegSitzungAusLookup({
+      user: null,
+      error: { name: 'AuthApiError', status: 401, message: 'invalid claim' },
+    }), { art: 'ungueltig' })
+    assert.deepEqual(routesWegSitzungAusLookup({
+      user: null,
+      error: { status: 401, message: 'unauthorized' },
     }), { art: 'ungueltig' })
     assert.deepEqual(routesWegSitzungAusLookup({
       user: null,
