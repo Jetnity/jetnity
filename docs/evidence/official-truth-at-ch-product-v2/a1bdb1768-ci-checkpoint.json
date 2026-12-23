@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "kind": "at_ch_product_v2_ci_checkpoint",
+  "head": "a1bdb17681cc86aba26214d0ef528d9132670be8",
+  "tree": "b7908e840ea11d2119a7c0e0a71ee44ea7a42012",
+  "base": "d8440b6868089dd09facb7899cdc7ff50251f63d",
+  "pr": 1367,
+  "classification": "RESEARCH_ONLY",
+  "mainCi": {
+    "runId": 51391522243,
+    "runNumber": 5230,
+    "head": "d8440b6868089dd09facb7899cdc7ff50251f63d",
+    "conclusion": "success",
+    "coreTests": 11696,
+    "corePass": 11694,
+    "coreFail": 0,
+    "coreSkip": 2
+  },
+  "prCi": {
+    "runId": 51392509747,
+    "runNumber": 5232,
+    "attempt": 1,
+    "event": "pull_request",
+    "conclusion": "success",
+    "checks": "14/14",
+    "repositoryVerificationJob": 158790537224,
+    "coreTests": 11706,
+    "corePass": 11704,
+    "coreFail": 0,
+    "coreSkip": 2,
+    "bg1OfflineTests": "7/7 PASS",
+    "v2ContractTests": "ok 1171-1177 PASS",
+    "methodRevision3Tests": "ok 1209-1211 PASS",
+    "hygiene": {
+      "checkApiSchutz": "PASS",
+      "checkSchemaBezug": "PASS",
+      "checkDead": "PASS, verwaist 0",
+      "checkExports": "PASS, 0",
+      "checkDeps": "PASS"
+    },
+    "productionBuild": "compiled successfully",
+    "jobs": [
+      {"name": "Repository verification", "id": 158790537224, "conclusion": "success"},
+      {"name": "Hosted V3 — native PostgreSQL 17 (main)", "id": 158790536843, "conclusion": "success"},
+      {"name": "Hosted V3 — native PostgreSQL 17 (quota)", "id": 158790537313, "conclusion": "success"},
+      {"name": "Persisted canonical read — native", "id": 158790537420, "conclusion": "success"},
+      {"name": "Atomic version refresh — native", "id": 158790537132, "conclusion": "success"},
+      {"name": "Accepted store trip integration — native (store)", "id": 158790537557, "conclusion": "success"},
+      {"name": "Accepted store trip integration — native (lifecycle)", "id": 158790537562, "conclusion": "success"},
+      {"name": "Official truth V3 — isolated UI", "id": 158790537322, "conclusion": "success"},
+      {"name": "Admin editorial CMS — isolated native proof", "id": 158790537561, "conclusion": "success"},
+      {"name": "Admin marketing drafts — isolated native proof", "id": 158790537377, "conclusion": "success"},
+      {"name": "Auth-Konfiguration gegen config.toml", "id": 158790537417, "conclusion": "success"},
+      {"name": "Typecheck, Lint & Build", "id": 158814326216, "conclusion": "success"}
+    ],
+    "vercel": {
+      "status": "Ready",
+      "deploymentId": "HcfpcR65c6FDmbcJdbyE3AyLWtbt",
+      "previewUrl": "https://jetnity-app-git-cursor-official-truth-a-29a857-jetnity-e1b93c82.vercel.app",
+      "hostedVisualCheck": "NOT_RUN"
+    }
+  },
+  "note": "This checkpoint records CI for a1bdb1768 only. A later documentation head needs its own exact-head CI. Official Truth remains RESEARCH_ONLY. No Ready, merge, activation or Production change."
+}

@@ -1,0 +1,16 @@
+HTTP/2 200 
+accept-ranges: bytes
+access-control-allow-headers: *
+age: 0
+cache-control: private, no-store, max-age=0
+content-language: de
+content-type: text/html; charset=utf-8
+date: Wed, 23 Dec 2026 16:09:08 GMT
+expires: Wed, 23 Dec 2026 16:09:08 GMT
+link: </typo3conf/ext/theme_bmeia/Resources/Public/JS/bmeiaMatomo.js>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery-3.5.1.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/powermail/Resources/Public/JavaScript/Powermail/Form.min.js?1787639663>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/bootstrap-4.3.1.bundle.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery-ui.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.easing.1.3.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.fancybox.2.1.5.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/slick.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.hoverIntent.minified.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.custom-scrollbar.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.scrollTo.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.scrolltopcontrol.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.cookie.1.4.0.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.chosen.1.1.0.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/jquery.columnizer.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/bootstrap-datepicker.min.js?1797924734>; rel=preload; as=script, </typo3conf/ext/theme_bmeia/Resources/Public/JS/main.js?1797924734>; rel=preload; as=script, </typo3temp/assets/js/cfd16b174d7f7b046e20adbc2e0a1094.js?1794665039>; rel=preload; as=script, </typo3conf/ext/friendlycaptcha_official/Resources/Public/JavaScript/lib/widget-0.9.12.min.js?1728899412>; rel=preload; as=script, </typo3temp/assets/css/d9075ee4f88625d40093d6d9fb63911d.css?1794665034>; rel=preload; as=style, </typo3conf/ext/theme_bmeia/Resources/Public/CSS/bootstrap.css?1797924734>; rel=preload; as=style, </typo3conf/ext/theme_bmeia/Resources/Public/CSS/frontend.css?1797924734>; rel=preload; as=style, </typo3conf/ext/theme_bmeia/Resources/Public/CSS/print.css?1797924734>; rel=preload; as=style, </typo3conf/ext/theme_bmeia/Resources/Public/CSS/noscript.css?1797924734>; rel=preload; as=style
+server: nginx
+vary: Accept-Encoding
+x-content-type-options: nosniff
+x-ua-compatible: IE=edge
+x-varnish: 3511863
+
