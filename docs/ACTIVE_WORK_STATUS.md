@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Organisieren: sofort sichtbare Suche und Herz auf der Karte (UI/UX-Slice 1)
+
+Neuer Draft auf Branch `cursor/organisieren-suchleisten-6c50`. Ausgangsbasis `main` `4b6de7fd8b5a9d775c8749b67135083e262ab9be`, danach regulärer Merge von `main` `3d156aaf0` (#1370, keine Code-Überschneidung). Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine Provider-Aktivierung, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
+
+Umgesetzt: Alle fünf Kategorien zeigen die Suche sofort als horizontale `Suchleiste`, ohne Schalter. Personen, Zimmer, Klasse und Fahrerangaben liegen je Suche in einem `Suchpopover` mit `+/-`. «Das hast du schon» folgt nach der Suche, ein Sprunglink steht darüber. Der Kasten «Angebot selbst merken» ist in Organisieren entfernt; gemerkt wird mit dem Herz auf der Karte: Aktivitäten und Mietwagen im Konto, Verbindungen wie bisher auf diesem Gerät. Bestehende Einträge bleiben, das Formular für eigene Links steht unter `/account/merkliste`. [ADR-0276](../DECISIONS.md), Regeln in `DESIGN_SYSTEM.md` 6.15.
+
+Grenze: Einzelne Angebote in eingebetteten Anbieteransichten (Travelpayouts, Stay22, Viator, GetYourGuide) liegen in fremden Rahmen und können kein Jetnity-Herz tragen. Die Seite sagt das und verweist auf die Merkliste.
+
+Lokal geprüft: TypeScript, Lint (0 Fehler), `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode` PASS. Browsertests für Suchleiste, Popover, Herz, Hell/Dunkel, 320 bis 1280 px und 200 % Schrift PASS. Browser-Audit `scripts/organisieren-eigene-reise-browser-audit.mjs` 30 Ansichten, 0 Fehler. Production-Build PASS. Kernsuite `test:core` vor dem Main-Merge: 11517 Tests, 11450 PASS, 26 FAIL. Davon 24 native PostgreSQL-Beweise, weil die PostgreSQL-Programme lokal fehlen; massgebend ist die Pflicht-CI. Die zwei übrigen (Bündelung der Aktivitätstests zog Servercode des neuen Herzens mit) sind korrigiert und PASS. `scripts/next-16-4-1-security-patch-p1/audit.test.mjs` ist ausserhalb der CI-Suite und schon auf unverändertem `main` rot. NOT_RUN: echtes iPhone, angemeldetes Konto gegen die echte Merkliste, echte Anbieterantworten.
+
+Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige TL-Abnahme und PO-Sichtabnahme.
+
 ## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
 
 Gleicher Draft #1370. Nach Merge von #1367 ist `origin/main` `827ce0e95e6ecda238d24d9a5babb6c4680a7709`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Konflikte: `DECISIONS.md` und `docs/ACTIVE_WORK_STATUS.md`. ADR-0274 von Official Truth Österreich V2 bleibt unverändert. Der Abschnittsunterlagen-Entscheid heisst nach dem Sync ADR-0275. Beide Statusstände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
