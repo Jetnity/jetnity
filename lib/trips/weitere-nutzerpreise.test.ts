@@ -507,6 +507,24 @@ test('M35 Keine automatische Aktivierung durch Build', () => {
   assert.doesNotMatch(readFileSync('components/trips/TripWorkspace.tsx', 'utf8'), /weitereNutzerpreiseVertrag/)
 })
 
+test('bestehende kommerzielle Aktivitätspreise bleiben ohne neuen Vertrag schreibbar', () => {
+  const zurueck = speicher()
+  try {
+    const reise = aktivitaetsreise()
+    reise.days[2]!.items[0] = {
+      ...reise.days[2]!.items[0]!,
+      priceAmount: 18,
+      priceCurrency: 'EUR',
+      provider: 'getyourguide',
+      externalRef: 'gyg-1',
+      bookingUrl: 'https://example.com/dom',
+    }
+    const gespeichert = gastreiseSpeichern(reise)
+    assert.equal(gespeichert.days[2]!.items[0]!.priceAmount, 18)
+    assert.equal(gespeichert.days[2]!.items[0]!.provider, 'getyourguide')
+  } finally { zurueck() }
+})
+
 test('M36 Keine Providerrequests oder neuen Kosten', () => {
   const quelle = readFileSync('lib/trips/weitere-nutzerpreise.ts', 'utf8')
   assert.doesNotMatch(quelle, /fetch\(|openai|duffel|stripe/i)

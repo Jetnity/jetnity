@@ -8,7 +8,9 @@ Manuelle Flüge und Aktivitäten können im isolierten Vertrag einen eigenen Ges
 
 Lokal: M01–M36 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
 
-Nächster Schritt: Exact-Head-CI, danach unabhängige TL-Abnahme. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
+CI auf `099260328576907b50a6e3950f819108d27a8f49`: Run [`51349087341`](https://github.com/Jetnity/jetnity/actions/runs/51349087341), FAILURE. Repository verification: 11668 Tests, 11664 PASS, 2 FAIL, 2 bestehende SKIP. Fehlgeschlagen: bestehende kommerzielle Aktivitätsübernahme und Zeitraumkürzung, weil der Bestandsschutz auch Anbieterpreise auf Flug und Aktivität sperrte. Der Schutz gilt jetzt nur für manuelle Originalplanpunkte ohne Provider, External-Ref und Booking-URL. Diese CI gilt nur für `099260328`.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige TL-Abnahme. [Vertrag](WORKSPACE_WEITERE_MANUELLE_NUTZERPREISE_2026-12-23.md).
 
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Restauftrag B03/B04, B01, B02
 

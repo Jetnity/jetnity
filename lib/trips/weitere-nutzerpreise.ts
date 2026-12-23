@@ -56,7 +56,9 @@ function allePunkte(reise: Trip): TripItem[] {
 function weitereNutzerpreisBestand(reise: Trip | null): readonly (readonly [string, string, string])[] {
   if (!reise) return []
   return allePunkte(reise)
-    .filter((punkt) => weitereNutzerpreisArt(punkt.kind) && (punkt.priceAmount != null || punkt.priceCurrency != null))
+    .filter((punkt) => weitereNutzerpreisArt(punkt.kind)
+      && punkt.provider == null && punkt.externalRef == null && punkt.bookingUrl == null
+      && (punkt.priceAmount != null || punkt.priceCurrency != null))
     .map((punkt) => [
       punkt.id,
       punkt.priceAmount == null ? '' : String(punkt.priceAmount),
