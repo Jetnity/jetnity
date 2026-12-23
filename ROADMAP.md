@@ -2,7 +2,7 @@
 
 ## 23.12.2026 – Organisieren mit sofort sichtbarer Suche, Draft zur Abnahme
 
-PO-Auftrag vom 23.12.2026, UI/UX-Slice 1. Alle fünf Kategorien zeigen die Suche sofort als kompakte Suchleiste, Personen und Zusatzangaben liegen in einem Popover mit `+/-`, gemerkt wird mit dem Herz auf der Karte. Die Merkbox in Organisieren entfällt, bestehende Einträge bleiben. Eingebettete Anbieterlisten können kein eigenes Herz tragen. «Meine Reisen» (Slice 2) und die Startseitentexte sind nicht betroffen. Unabhängige Abnahme durch den Technical Lead steht aus. [ADR-0277](DECISIONS.md).
+PO-Auftrag vom 23.12.2026, UI/UX-Slice 1. Alle fünf Kategorien zeigen die Suche sofort als kompakte Suchleiste, Personen und Zusatzangaben liegen in einem Popover mit `+/-`, gemerkt wird mit dem Herz auf der Karte. Die Merkbox in Organisieren entfällt, bestehende Einträge bleiben. Eingebettete Anbieterlisten können kein eigenes Herz tragen. «Meine Reisen» (Slice 2) und die Startseitentexte sind nicht betroffen. Die TL-Korrekturen B01–B04 (Bestandsschutz der Merkliste, gemeinsamer Merkstand, ausdrückliche Null, Bediennachweis) sind umgesetzt; die unabhängige Nachabnahme durch den Technical Lead steht aus. [ADR-0277](DECISIONS.md).
 
 ## 23.12.2026 – Abschnittsunterlagen, vorbereitet und nicht aktiviert
 

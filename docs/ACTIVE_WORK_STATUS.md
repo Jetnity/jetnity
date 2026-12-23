@@ -1,5 +1,19 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Organisieren (UI/UX-Slice 1), TL-Korrektur B01–B04
+
+Gleicher Draft #1372, Branch `cursor/organisieren-suchleisten-6c50`. TL-Entscheid CHANGES REQUIRED auf Exact-Head `6cfc12c88a86b108fb64d0ec0621e61311872d2a`. Regulärer Merge von `main` `0de557bbf120684ff42fad704267219bdb4743d8` (#1371), Konflikte nur in `DECISIONS.md` und diesem Dokument. ADR-0276 gehört seit #1371 Official Truth Österreich V4; der Organisieren-Entscheid heisst jetzt ADR-0277. Kein Rebase, kein Force-Push, kein Ready, kein Merge, keine Aktivierung, CHF 0.
+
+B01: Das Herz einer Aktivität löscht nur einen Eintrag, den es in derselben Ansicht nachweislich selbst angelegt hat. Jeder andere Eintrag mit gleicher Adresse bleibt, auch undatierte, solche in anderer Kategorie und mehrere gleichartige. Folge: Nach einem Neuladen zeigt das Herz «gemerkt», entfernt wird unter `/account/merkliste`. B02: Karten mit derselben Adresse teilen Stand und Sperre; überholte Lesungen werden wiederholt; ohne Bestätigung gibt es keinen Erfolg. Mietwagen- und Verbindungsherz sind geprüft und unverändert. B03: Minus auf einem offenen Zähler setzt eine ausdrückliche 0. Die erste Angabe zu Erwachsenen in der Hotelsuche setzte bisher still 0 Kinder und 1 Zimmer; das ist entfernt. B04: `lib/trips/organisieren/bedienung.browser.test.ts` und `lib/saved-offers/herzen.browser.test.ts` prüfen die verlangte Matrix. Dabei gefunden und behoben: Zählertasten brachen bei 200 % Schrift um, Reiterwörter brachen in der Mitte, das Herz überdeckte auf Viator-Karten ohne Bild den Hinweistext. [ADR-0277](../DECISIONS.md), `DESIGN_SYSTEM.md` 6.15.
+
+Lokal PASS: TypeScript, Lint, `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`, Production-Build, Browser-Audit `scripts/organisieren-eigene-reise-browser-audit.mjs` (30 Ansichten, 0 Fehler), Bedien-, Herz- und `workspace-premium-c`-Browsertests in Chromium und Playwright-WebKit.
+
+Lokal FAIL: Kernsuite `test:core` 11621 Tests, 11564 PASS, 27 FAIL, 20 abgebrochen, 10 SKIP. 26 FAIL und alle Abbrüche sind native PostgreSQL-Beweise, die auf dieser VM nicht laufen; massgebend ist die Pflicht-CI. Der letzte FAIL ist `lib/trips/ux-u1c-route-design-alignment-1/workspace-browser.test.ts` unter Last (Seitenleiste verdeckt «Alle Etappen»). Einzeln PASS; bei fünf parallelen Läufen fällt er auf unverändertem `main` und auf diesem Branch gleich oft aus, je 10 von 15. Nicht geändert, weil ausserhalb dieses Auftrags. `scripts/next-16-4-1-security-patch-p1/audit.test.mjs` läuft nicht in der CI-Suite und ist auf unverändertem `main` ebenfalls FAIL.
+
+NOT_RUN: WebKit in der CI (dort nur Chrome), native Safari, echtes iPhone, angemeldetes Konto gegen die echte Merkliste, echte Anbieterantworten.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits.
+
 ## 23.12.2026 — Organisieren: sofort sichtbare Suche und Herz auf der Karte (UI/UX-Slice 1)
 
 Neuer Draft auf Branch `cursor/organisieren-suchleisten-6c50`. Ausgangsbasis `main` `4b6de7fd8b5a9d775c8749b67135083e262ab9be`, danach regulärer Merge von `main` `3d156aaf0` (#1370, keine Code-Überschneidung). Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine Provider-Aktivierung, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
