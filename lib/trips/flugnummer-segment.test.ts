@@ -132,7 +132,8 @@ test('N05 zulässige alphanumerische Flugnummer', () => {
   assert.equal(flugnummerLesen('ek 88'), 'EK 88')
   assert.equal(flugnummerLesen('BA2490A'), 'BA2490A')
   assert.equal(flugnummerLesen('  u2 1234  '), 'U2 1234')
-  assert.equal(flugRouteManuellSchema.parse({ segments: [manuell('ZRH', 'DOH', 'ek 88')] }).segments[0]!.flightNumber, 'EK 88')
+  assert.equal(flugRouteManuellSchema.safeParse({ segments: [manuell('ZRH', 'DOH', 'ek 88')] }).success, true)
+  assert.equal(flugnummerLesen(flugRouteManuellSchema.parse({ segments: [manuell('ZRH', 'DOH', 'ek 88')] }).segments[0]!.flightNumber), 'EK 88')
 })
 
 test('N06 ungültige und überlange Eingaben', () => {

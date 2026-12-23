@@ -20,7 +20,7 @@
 
 import { MAX_PREIS, nutzerpreisSchema, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { ianaZeitzoneLesen } from './endpunkt-zeitzonen'
-import { FLUGNUMMER_UNGUELTIG, flugnummerAngabeLesen, flugnummerLesen } from '@/lib/route/flugnummer'
+import { FLUGNUMMER_UNGUELTIG, flugnummerAngabeLesen } from '@/lib/route/flugnummer'
 import { z } from 'zod'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
@@ -730,33 +730,6 @@ const flugSegmentManuellSchema = z.object({
   arrivalTime: optionaleFlugzeit,
   flightNumber: z.unknown().optional(),
 }).strict('Erlaubt sind nur IATA-Codes, Abflug- und Ankunftsdaten sowie optionale Uhrzeiten und eine optionale Flugnummer.')
-  .superRefine((segment, ctx) => {
-    if (flugnummerAngabeLesen(segment.flightNumber) === 'ungueltig') {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['flightNumber'], message: FLUGNUMMER_UNGUELTIG })
-    }
-  })
-  .transform((segment): {
-    origin: string
-    destination: string
-    departureDate: string
-    departureTime: string | null
-    arrivalDate: string
-    arrivalTime: string | null
-    flightNumber?: string | null
-  } => {
-    const art = flugnummerAngabeLesen(segment.flightNumber)
-    const basis = {
-      origin: segment.origin,
-      destination: segment.destination,
-      departureDate: segment.departureDate,
-      departureTime: segment.departureTime,
-      arrivalDate: segment.arrivalDate,
-      arrivalTime: segment.arrivalTime,
-    }
-    if (art === 'fehlend') return basis
-    if (art === 'leer') return { ...basis, flightNumber: null }
-    return { ...basis, flightNumber: flugnummerLesen(segment.flightNumber) }
-  })
 
 export type FlugSegmentManuell = z.infer<typeof flugSegmentManuellSchema>
 
@@ -773,6 +746,7 @@ export const flugRouteManuellSchema = z.object({
         const melden = (feld: keyof FlugSegmentManuell, message: string) =>
           ctx.addIssue({ code: z.ZodIssueCode.custom, path: [index, feld], message: `Segment ${index + 1}: ${message}` })
         if (segment.origin === segment.destination) melden('destination', 'Abflug und Ankunft müssen unterschiedliche Flughäfen sein.')
+        if (flugnummerAngabeLesen(segment.flightNumber) === 'ungueltig') melden('flightNumber', FLUGNUMMER_UNGUELTIG)
         const vorher = segmente[index - 1]
         if (vorher) {
           if (segment.origin !== vorher.destination) melden('origin', 'Der Abflug muss am Ankunftsflughafen des vorherigen Segments liegen.')

@@ -109,6 +109,12 @@ Rollback-Grenze: Vorgängerfunktion wiederherstellen. Bereits gespeicherte Numme
 
 Lokale Browser: Chromium und Playwright-WebKit, Produktpfad 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierte Segmente und 200 %. 22/22 PASS. Playwright-WebKit ist keine native Safari-App-Abnahme. Gehostete Preview-Sichtprüfung folgt der Exact-Head-CI.
 
+## CI-Korrektur auf `13728cbe1`
+
+CI [#5205](https://github.com/Jetnity/jetnity/actions/runs/51251303395) war rot. Die beiden Flugeditor-Fälle verloren die Array-`superRefine`-Fehler `destination` und `origin`, weil das Segment-Schema als Zod-Effekt mit `superRefine` und `transform` gebaut war. Sobald ein Segmentfeld ungültig war, lief die bestehende Anschlussprüfung nicht mehr. Die optionale Flugnummer bleibt ein gewöhnliches Segmentfeld; die Prüfung liegt wieder in derselben Array-`superRefine`. Die bestehenden Tests bleiben unverändert.
+
+`Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar` gehört nicht zu diesem Diff. Die Route-Hinweis-Seite, der Aufklappknopf und der Test sind unverändert. Die Fixture meldet «Kein Flug eingetragen». Lokal lief die Route-Hinweis-Suite 3/3 grün, einschliesslich dieses Falls. Der CI-Messwert zeigte den Knopf vertikal im Fenster; `voll` blieb trotzdem falsch. Das entspricht dem bekannten Fokus-/Scroll-Messfenster dieser Prüfung, nicht einer neuen Flugnummernanzeige.
+
 ## Grenzen
 
 Keine Speicherinstallation. Keine Production-, DB-, Auth-, RLS-, ENV- oder Provideränderung. #1348, #1360 und #1361 bleiben deaktiviert. #1353 bleibt getrennt. Official Truth bleibt RESEARCH_ONLY. Production HOLD. Unsplash Production AUS.

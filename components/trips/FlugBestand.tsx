@@ -274,7 +274,7 @@ function ManuelleFlugRoute({
                   return (
                     <div className="grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] gap-1" data-flugnummer-feld="">
                       <label htmlFor={feldId} className="min-w-0 max-w-full break-words text-sm font-medium text-brand-800">Flugnummer, optional</label>
-                      <input id={feldId} type="text" value={segment.flightNumber ?? ''} maxLength={16}
+                      <input id={feldId} type="text" value={typeof segment.flightNumber === 'string' ? segment.flightNumber : ''} maxLength={16}
                         autoCapitalize="characters" spellCheck={false} autoComplete="off"
                         aria-invalid={Boolean(feldmeldung) || undefined} aria-describedby={feldmeldung ? `${feldId}-fehler` : `${feldId}-hinweis`}
                         onChange={(event) => setSegments((bisher) => bisher.map((eintrag, stelle) =>
@@ -378,7 +378,7 @@ export default function FlugBestand({
         ? { flightNumber: segmentFlugnummer(segment) ?? '' } : {}) }))) !== JSON.stringify(saved.segments.map((eintrag) => ({
           origin: eintrag.origin, destination: eintrag.destination, departureDate: eintrag.departureDate, departureTime: eintrag.departureTime,
           arrivalDate: eintrag.arrivalDate, arrivalTime: eintrag.arrivalTime,
-          ...(eintrag.flightNumber !== undefined ? { flightNumber: eintrag.flightNumber ?? '' } : {}),
+          ...(eintrag.flightNumber !== undefined ? { flightNumber: typeof eintrag.flightNumber === 'string' ? eintrag.flightNumber : '' } : {}),
         })))) return
     const target = row?.querySelector<HTMLElement>('button')
     if (target) {
