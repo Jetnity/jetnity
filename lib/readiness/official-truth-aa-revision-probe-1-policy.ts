@@ -40,7 +40,10 @@ export const AA_REVISION_PROBE_V1_POLICY = Object.freeze({
     Object.freeze({ path: 'lib/readiness/digest.ts', bytes: 3013, sha256: 'e63201d45a39f68624b1e1f9e7568b696f8a65d1ada07f16e64a2be69dcec190' }),
     Object.freeze({ path: 'lib/readiness/official-truth-ch-de-aa-s1-visa-row-research-server.ts', bytes: 6702, sha256: '059cd29e8695bf29c5296a1bfeb122fd491caff14c701c81ef2dc0bbdd6bf00e' }),
     // BG1 query-cost CI successor plus Next.js 16.5.2 package identity.
-    Object.freeze({ path: '.github/workflows/ci.yml', bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }),
+    // Historical Phase-0 / throughput workflow identity remains 53746 bytes,
+    // SHA-256 c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d.
+    // Current inventory pin is the finite verify timeout successor 30→45.
+    Object.freeze({ path: '.github/workflows/ci.yml', bytes: 53746, sha256: 'e4d5b0d435ae324f9d960dfc0068655bfa991b9e97258fbf0564feee1039f840' }),
     Object.freeze({ path: 'package.json', bytes: 6717, sha256: 'e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c' }),
     Object.freeze({ path: 'package-lock.json', bytes: 331621, sha256: '67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c' }),
     Object.freeze({ path: 'scripts/server-only-test-register.mjs', bytes: 508, sha256: 'd565c9029d993a8a778cd530acebae5707034223bcb18f55dc9a306941b10d32' }),

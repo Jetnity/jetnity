@@ -318,15 +318,31 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   ] as const
   assert.deepEqual(throughputCiSuccessor.map(row => row.path), ['.github/workflows/ci.yml'])
   assert.equal(new Set(throughputCiSuccessor.map(row => row.path)).size, 1)
+  // Finite verify-timeout successor. Historical throughput identity stays exact.
+  // Reverse only the reviewed 30→45 timeout, then apply the unchanged
+  // throughput reconstruction to the restored Phase-0 workflow bytes.
+  const timeoutCiSuccessor = [
+    { path: '.github/workflows/ci.yml',
+      previousReviewed: { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' },
+      reviewed: { bytes: 53746, sha256: 'e4d5b0d435ae324f9d960dfc0068655bfa991b9e97258fbf0564feee1039f840' } },
+  ] as const
+  assert.deepEqual(timeoutCiSuccessor.map(row => row.path), ['.github/workflows/ci.yml'])
+  assert.equal(new Set(timeoutCiSuccessor.map(row => row.path)).size, 1)
+  const timeoutAfter = '    name: Repository verification\n    runs-on: ubuntu-24.04\n    timeout-minutes: 45\n'
+  const timeoutBefore = '    name: Repository verification\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n'
+  assert.equal(bg1AlarmWorkflowSource.split(timeoutAfter).length, 2)
+  const timeoutPredecessor = bg1AlarmWorkflowSource.replace(timeoutAfter, timeoutBefore)
+  assert.equal(Buffer.byteLength(timeoutPredecessor, 'utf8'), timeoutCiSuccessor[0].previousReviewed.bytes)
+  assert.equal(sha256Hex(timeoutPredecessor), timeoutCiSuccessor[0].previousReviewed.sha256)
   // Prove the complete workflow is identical to the protected predecessor
   // after reversing only the two explicitly reviewed, finite changes.
   const throughputUploadBefore = "      - name: Preserve actual synthetic evidence, including failures\n        if: ${{ always() }}\n"
   const throughputUploadAfter = "      - name: Preserve actual synthetic evidence, including failures\n        # Throughput branches retain mandatory local browser proof but do not upload artifacts.\n        if: ${{ always() && !startsWith(github.head_ref || github.ref_name, 'official-truth-throughput-') }}\n"
   const throughputGuardBefore = "           startsWith(github.head_ref, 'feat/official-truth-') ||\n           startsWith(github.head_ref, 'fix/bg1-'))"
   const throughputGuardAfter = "           startsWith(github.head_ref, 'feat/official-truth-') ||\n           startsWith(github.head_ref, 'official-truth-throughput-') ||\n           startsWith(github.head_ref, 'fix/bg1-'))"
-  assert.equal(bg1AlarmWorkflowSource.split(throughputUploadAfter).length, 2)
-  assert.equal(bg1AlarmWorkflowSource.split(throughputGuardAfter).length, 2)
-  const throughputPredecessor = bg1AlarmWorkflowSource
+  assert.equal(timeoutPredecessor.split(throughputUploadAfter).length, 2)
+  assert.equal(timeoutPredecessor.split(throughputGuardAfter).length, 2)
+  const throughputPredecessor = timeoutPredecessor
     .replace(throughputUploadAfter, throughputUploadBefore)
     .replace(throughputGuardAfter, throughputGuardBefore)
   assert.equal(Buffer.byteLength(throughputPredecessor, 'utf8'), throughputCiSuccessor[0].previousReviewed.bytes)
@@ -341,6 +357,7 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   ] as const
   assert.deepEqual(next1652Packages.map(row => row.path), ['package.json', 'package-lock.json'])
   let reviewedNext1652Rows = 0
+  let reviewedTimeoutCiRows = 0
   let reviewedThroughputCiRows = 0
   let reviewedBg1QueryCostCiRows = 0
   let reviewedPublicCmsReaderCiRows = 0
@@ -477,7 +494,14 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
         throughputChanged.previousReviewed, row.path)
       reviewedThroughputCiRows++
     }
-    const previousNext1652 = throughputChanged?.reviewed ?? previousThroughput
+    const previousTimeout = throughputChanged?.reviewed ?? previousThroughput
+    const timeoutChanged = timeoutCiSuccessor.find(file => file.path === row.path)
+    if (timeoutChanged) {
+      assert.deepEqual({ bytes: previousTimeout.bytes, sha256: previousTimeout.sha256 },
+        timeoutChanged.previousReviewed, row.path)
+      reviewedTimeoutCiRows++
+    }
+    const previousNext1652 = timeoutChanged?.reviewed ?? previousTimeout
     const next1652Changed = next1652Packages.find(file => file.path === row.path)
     if (next1652Changed) {
       assert.deepEqual({ bytes: previousNext1652.bytes, sha256: previousNext1652.sha256 },
@@ -508,5 +532,6 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   assert.equal(reviewedBg1QueryCostCiRows, 1)
   assert.equal(reviewedPasskeySdkRows, 2)
   assert.equal(reviewedThroughputCiRows, 1)
+  assert.equal(reviewedTimeoutCiRows, 1)
   assert.equal(reviewedNext1652Rows, 2)
 })
