@@ -128,7 +128,7 @@ Rollback-Grenze: Spalten entfernen, alten Reihenfolge-CHECK und alten Funktionsk
 | Z24 | `Z24 keine automatische Aktivierung nach regulärem Build` | PASS |
 | Z25 | `Z25 keine Providerrequests, keine zusätzlichen Kosten` | PASS |
 | Z26 | `Z26 ältere Clients und Bestandsschutz` | PASS |
-| Z27 | statischer SQL-Kandidat in Core plus nativer temporärer PostgreSQL-Lauf | PASS lokal; Exact-Head-CI folgt |
+| Z27 | statischer SQL-Kandidat in Core plus nativer temporärer PostgreSQL-Lauf | PASS |
 | Z28 | `Z28 Ergebnis unabhängig von der Geräte- und Browserzeitzone` | PASS |
 
 Lokale Browser: Chromium und Playwright-WebKit, Produktpfad 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierte Auswahl und 200 %. 22/22 PASS. Playwright-WebKit ist keine native Safari-App-Abnahme. Gehostete Preview-Sichtprüfung folgt der Exact-Head-CI.
