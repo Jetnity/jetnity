@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
-import { DECEMBER_PINS, METHOD_DIGEST, PACKAGE_DIGEST, buildPackage, guardV10, manifestFor, sourceDigest, v8Pins } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
+import { DECEMBER_PINS, METHOD_DIGEST, PACKAGE_DIGEST, PRIMARY_MAX_AGE_SECONDS, SEMANTIC_SCOPE, buildPackage, guardV10, manifestFor, sourceDigest, v8Pins } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
 import { AT_CH_METHOD_V3_CANDIDATE } from './at-ch-v3-method-candidate'
 import { readAtVisaInput } from './at-visa-http'
 import { presentAtVisaReadbacks } from './at-visitor-display'
@@ -82,10 +82,40 @@ test('BG1 keeps every V8 predicate, treats V7 as a stop and only appends V10', (
   assert.equal(JSON.parse(readFileSync(new URL('PACKAGE-MANIFEST.json', root), 'utf8')).v7EmergencyMarker, 'RESERVED_ABSENT')
 })
 
+test('ATV4-F1: every source age limit is the method limit of 3600 seconds from the request', () => {
+  assert.equal(PRIMARY_MAX_AGE_SECONDS, AT_CH_METHOD_V3_CANDIDATE.method.operatingProposal.primaryMaxAgeSeconds)
+  for (const sql of [commit, probe]) {
+    const own = code(sql)
+    assert.doesNotMatch(own, /70 minutes/)
+    // Helper, fact CHECK and renewal. Nothing else may define a source age.
+    assert.equal(own.split(`interval '${PRIMARY_MAX_AGE_SECONDS} seconds'`).length, 4)
+    assert.equal(own.split('source_fresh_ch_v4(').length, 7)
+    assert.match(own, /p_requested<=p_at AND p_at<p_requested\+interval '3600 seconds'/)
+    assert.match(own, /SELECT count\(\*\),min\(w\.requested_at\),/)
+    assert.doesNotMatch(own, /min\(o\.observed_at\)/)
+  }
+})
+
+test('ATV4-F2: the full scope is bound, and the visitor runtime cannot enforce it yet, so it stays closed', () => {
+  // The pinned package digest covers stay and purpose of the approved preparation.
+  const candidate = readFileSync(new URL('./at-ch-v3-method-candidate.ts', import.meta.url), 'utf8')
+  assert.match(candidate, /stay: 'up_to_three_months', purpose: 'tourist_short_stay'/)
+  assert.match(SEMANTIC_SCOPE, /^CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY$/)
+  assert.equal(commit.split(`CHECK(semantic_scope='${SEMANTIC_SCOPE}')`).length, 4)
+  assert.match(commit, /'semanticScope',f\.semantic_scope/)
+  assert.doesNotMatch(code(commit), /CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY/)
+  // The public request has no field for purpose or stay. Adding one is a separate decision.
+  const request = { destinationCountryCode: 'AT', citizenshipCountryCodes: ['CH'] }
+  assert.ok(readAtVisaInput(request))
+  assert.equal(readAtVisaInput({ ...request, purpose: 'tourist_short_stay', stay: 'up_to_three_months' }), null)
+  assert.equal(JSON.parse(readFileSync(new URL('PACKAGE-MANIFEST.json', root), 'utf8')).visitorScopeEnforcement, 'MISSING_ACTIVATION_PREREQUISITE')
+})
+
 test('a source V4 answer stays undisplayable until a separate web decision', () => {
   const now = Date.now()
   const at = (offset: number) => new Date(now + offset).toISOString()
-  const answer = (sourceAuthorityVersion: number) => ({
+  const answer = (sourceAuthorityVersion: number, scope = {}) => ({
+    ...scope,
     status: 'accepted', sourceAuthorityVersion, citizenshipCountryCode: 'CH', destinationCountryCode: 'AT', documentType: 'passport',
     visaEffect: 'not_required', visaMode: 'visa_exempt', ruleVersion: 83,
     sourceCheckedAt: at(-120_000), verifiedAt: at(-60_000), expiresAt: at(3_000_000),
@@ -95,7 +125,9 @@ test('a source V4 answer stays undisplayable until a separate web decision', () 
   })
   const input = readAtVisaInput({ destinationCountryCode: 'AT', citizenshipCountryCodes: ['CH'] })
   assert.ok(input)
-  const status = (version: number) => presentAtVisaReadbacks(input, [{ country: 'CH', data: answer(version) }], new Date(now), true).cells[0].results[0].status
+  const status = (version: number, scope?: object) => presentAtVisaReadbacks(input, [{ country: 'CH', data: answer(version, scope) }], new Date(now), true).cells[0].results[0].status
   assert.notEqual(status(3), 'unavailable')
   assert.equal(status(4), 'unavailable')
+  assert.equal(status(4, { semanticScope: SEMANTIC_SCOPE }), 'unavailable')
+  assert.equal(status(3, { semanticScope: SEMANTIC_SCOPE }), 'unavailable')
 })

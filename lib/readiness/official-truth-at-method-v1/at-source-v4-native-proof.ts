@@ -3,7 +3,7 @@
 // Not the Production catalog, not the real December bytes, no Owner receipt.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { DECEMBER_PINS, buildPackage, sourceDigest, v8Pins } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
+import { DECEMBER_PINS, SEMANTIC_SCOPE, buildPackage, sourceDigest, v8Pins } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
 
 type ProofCluster = Readonly<{ psql(sql: string): string; tuples(sql: string): string }>
 type Stage3Parent = Readonly<{ fixture: string; install: string }>
@@ -41,9 +41,10 @@ const decemberFixture = `CREATE FUNCTION public.fixture_december_v4(p_source tex
   THEN convert_to(replace(convert_from(raw_body,'UTF8'),'Synthetic rule','Synthetic December rule'),'UTF8')
   ELSE raw_body||convert_to(' December','UTF8') END
  FROM official_v3_at_production_private.ch_source_originals_v3 WHERE source_id=p_source $f$;
-CREATE FUNCTION public.fixture_seed_december_v4(p_batch bigint,p_drift text DEFAULT NULL,p_assets boolean DEFAULT false)
+CREATE FUNCTION public.fixture_seed_december_v4(p_batch bigint,p_drift text DEFAULT NULL,p_assets boolean DEFAULT false,
+ p_age interval DEFAULT '1 minute',p_collect interval DEFAULT '1 second')
 RETURNS void LANGUAGE plpgsql SET search_path=pg_catalog AS $f$
-DECLARE id text; b bytea; h text; i integer:=0; t timestamptz:=clock_timestamp()-interval '1 minute';
+DECLARE id text; b bytea; h text; i integer:=0; t timestamptz:=clock_timestamp()-p_age;
 BEGIN
  INSERT INTO official_v3_at_production_private.watch_batches_v1 VALUES(p_batch,t);
  FOR id IN SELECT source_id FROM official_v3_at_production_private.ch_source_originals_v3 ORDER BY source_id LOOP
@@ -53,9 +54,9 @@ BEGIN
    b:=convert_to(replace(convert_from(b,'UTF8'),'1794830959','1799999999'),'UTF8'); END IF;
   h:=encode(sha256(b),'hex');
   INSERT INTO official_v3_at_production_private.watch_requests_v1 VALUES(p_batch,id,p_batch*10+i,t);
-  INSERT INTO official_v3_at_production_private.watch_observations_v1 VALUES(p_batch,id,200,'changed',h,octet_length(b),t+interval '1 second');
+  INSERT INTO official_v3_at_production_private.watch_observations_v1 VALUES(p_batch,id,200,'changed',h,octet_length(b),t+p_collect);
   INSERT INTO official_v3_at_production_private.ch_source_http_bodies_v3(source_id,raw_body) VALUES(id,b) ON CONFLICT DO NOTHING;
-  INSERT INTO official_v3_at_production_private.ch_source_http_receipts_v3 VALUES(p_batch,id,p_batch*10+i,h,octet_length(b),t+interval '1 second','changed');
+  INSERT INTO official_v3_at_production_private.ch_source_http_receipts_v3 VALUES(p_batch,id,p_batch*10+i,h,octet_length(b),t+p_collect,'changed');
  END LOOP;
 END $f$;
 `
@@ -257,6 +258,45 @@ export function proveSourceV4(cluster: ProofCluster, parent: Stage3Parent) {
   // A semantic change after the decision is not erased by a later clean batch.
   assert.equal(rolledBack(`SELECT public.fixture_seed_december_v4(701);\nSELECT public.fixture_seed_december_v4(702);\n` + authorise('b', 702, 83), renew('b')).split('\n').at(-1), '1')
   assert.equal(rolledBack(`SELECT public.fixture_seed_december_v4(701,'bmi-general-entry');\nSELECT public.fixture_seed_december_v4(702);\n` + authorise('b', 702, 83), renew('b')).split('\n').at(-1), '0')
+
+  // ATV4-F1: 3600 seconds from the request, for decision, renewal, fact and answer.
+  const fresh = (age: string) => cluster.tuples(`SELECT official_v3_at_production_private.source_fresh_ch_v4(t,t+interval '${age}')
+   FROM (VALUES('2026-12-23T12:00:00Z'::timestamptz)) AS v(t);`)
+  assert.deepEqual(['0 seconds', '3599.999999 seconds', '3600 seconds', '3600.000001 seconds', '70 minutes', '-0.000001 seconds'].map(fresh),
+    ['t', 't', 'f', 'f', 'f', 'f'])
+  assert.equal(cluster.tuples('SELECT official_v3_at_production_private.source_fresh_ch_v4(NULL,clock_timestamp());'), 'f')
+  assert.equal(cluster.tuples(`SELECT expires_at=source_checked_at+interval '3600 seconds' AND source_checked_at=(SELECT min(requested_at)
+    FROM official_v3_at_production_private.watch_requests_v1 WHERE batch_id=source_batch_id) FROM official_v3_at_production_private.ch_visa_facts_v4;`), 't')
+  const aged = (age: string, collect = '1 second') => `SELECT public.fixture_seed_december_v4(702,NULL,false,'${age}','${collect}');\n`
+  const approveAged = (age: string, collect?: string) => `BEGIN;\nUPDATE official_v3_method_private.heads_v1 SET epoch=9;\n${aged(age, collect)}${claims()}${approve('c', 9)}`
+  const renewAged = (age: string, collect?: string) => rolledBack(aged(age, collect) + authorise('b', 702, 83), renew('b')).split('\n').at(-1)
+  assert.match(cluster.psql(approveAged('3570 seconds') + '\nROLLBACK;'), /recorded/)
+  assert.equal(renewAged('3570 seconds'), '1')
+  // A late collection is allowed, but it cannot make an old request fresh again.
+  assert.equal(renewAged('3570 seconds', '6 minutes'), '1')
+  for (const [age, collect] of [['3600 seconds', '1 second'], ['3601 seconds', '6 minutes'], ['65 minutes', '1 second'], ['65 minutes', '6 minutes']]) {
+    expectStop(cluster, approveAged(age, collect), '42501', 'AT_V4_OWNER_SOURCE_CHANGED')
+    assert.equal(renewAged(age, collect), '0', age)
+  }
+  const factAt = (expiry: string) => `BEGIN;\nINSERT INTO official_v3_at_production_private.ch_visa_facts_v4(version_id,authorization_id,source_operation_id,
+    source_batch_id,source_digest,method_epoch,source_checked_at,verified_at,expires_at)
+   SELECT 84,'${go('b')}',source_operation_id,702,source_digest,7,source_checked_at,source_checked_at+interval '10 minutes',source_checked_at+interval '${expiry}'
+   FROM official_v3_at_production_private.ch_visa_facts_v4;`
+  for (const expiry of ['3599.999999 seconds', '3600 seconds']) {
+    assert.equal(rolledBack(aged('1 minute') + authorise('b', 702, 83), factAt(expiry).replace('BEGIN;\n', '') + '\nSELECT count(*) FROM official_v3_at_production_private.ch_visa_facts_v4;').split('\n').at(-1), '2', expiry)
+  }
+  expectStop(cluster, factAt('3600.000001 seconds'), '23514', 'new row for relation "ch_visa_facts_v4" violates check constraint')
+  // The same published answer closes by itself when the source reaches the limit.
+  assert.deepEqual(rolledBack(aged('3592 seconds') + authorise('b', 702, 83) + release, `${renew('b')}
+   ${publicStatus("'CH'")}
+   DO $f$ BEGIN PERFORM pg_sleep(8.1); END $f$;
+   ${publicStatus("'CH'")}`).split('\n').slice(-3), ['1', 'accepted', 'unavailable'])
+
+  // ATV4-F2: the full scope is stored with the decision and the fact, and named in the answer.
+  assert.equal(cluster.tuples(`SELECT string_agg(DISTINCT semantic_scope,',') FROM (SELECT semantic_scope FROM official_v3_at_production_private.ch_source_qualifications_v4
+   UNION ALL SELECT semantic_scope FROM official_v3_at_production_private.ch_source_owner_decisions_v4
+   UNION ALL SELECT semantic_scope FROM official_v3_at_production_private.ch_visa_facts_v4) AS scopes;`), SEMANTIC_SCOPE)
+  assert.equal(cluster.tuples(`SELECT official_v3_at_production_private.read_ch_v4('CH')->>'semanticScope';`), SEMANTIC_SCOPE)
 
   // The old V3 lane cannot answer from a revision 3 head, and private rows stay private and immutable.
   assert.equal(cluster.tuples(`SELECT official_v3_at_production_private.read_ch_v3('CH')->>'status';`), 'unavailable')

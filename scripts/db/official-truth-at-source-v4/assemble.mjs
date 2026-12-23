@@ -22,6 +22,11 @@ export const DECEMBER_PINS = Object.freeze([
 export const METHOD_DIGEST = '714040d9d3d212af5be98b0a291a685bba9c9d6a402a66d02961dd56e720c6b0'
 export const PACKAGE_DIGEST = '608a63e7f6969d943aa7f76ef5ed1c23364f95e991d5dbe57c559720be9043da'
 
+/** operatingProposal.primaryMaxAgeSeconds of the revision 3 method. */
+export const PRIMARY_MAX_AGE_SECONDS = 3600
+/** Full approved preparation scope, stored with every decision and fact. */
+export const SEMANTIC_SCOPE = 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY'
+
 const sha256 = text => createHash('sha256').update(text).digest('hex')
 
 /** Same formula as the V6 and V8 source digest: ordered by source id. */
@@ -124,6 +129,8 @@ function fill(text) {
     .replaceAll('@SOURCE_DIGEST@', sourceDigest())
     .replaceAll('@METHOD_DIGEST@', METHOD_DIGEST)
     .replaceAll('@PACKAGE_DIGEST@', PACKAGE_DIGEST)
+    .replaceAll('@PRIMARY_MAX_AGE_SECONDS@', String(PRIMARY_MAX_AGE_SECONDS))
+    .replaceAll('@SEMANTIC_SCOPE@', SEMANTIC_SCOPE)
     .replaceAll('@V8_PINS@', Object.entries(v8Pins()).map(([signature, pin]) => `  ('${signature}','${pin}')`).join(',\n'))
     .replaceAll('@HISTORY_SNAPSHOT@', HISTORY_SNAPSHOT)
     .replaceAll('@KNOWN_BASELINES@', KNOWN_BASELINES)
@@ -211,6 +218,9 @@ export function manifestFor(pkg) {
     sourceDigest: sourceDigest(),
     methodDigest: METHOD_DIGEST,
     packageDigest: PACKAGE_DIGEST,
+    primaryMaxAgeSeconds: PRIMARY_MAX_AGE_SECONDS,
+    semanticScope: SEMANTIC_SCOPE,
+    visitorScopeEnforcement: 'MISSING_ACTIVATION_PREREQUISITE',
     parentFunctionSha256: pkg.pins,
     order: Object.keys(pkg.files),
     files: Object.entries(pkg.files).map(([name, text]) => ({ name, sha256: sha256(text), bytes: Buffer.byteLength(text) })),

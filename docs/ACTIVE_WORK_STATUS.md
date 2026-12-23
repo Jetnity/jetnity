@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V4, TL-Restkorrektur ATV4-F1 und ATV4-F2
+
+Gleicher Draft #1371. TL-Entscheid CHANGES REQUIRED auf Exact-Head `aceee46a7ea49fc204a2282cf5ca2048cc5f4cbc`. Kein Ready, kein Merge, keine Aktivierung. SQL bleibt `CANDIDATE / UNAPPLIED`, Official Truth bleibt RESEARCH_ONLY.
+
+ATV4-F1: Das Quellenalter ist überall auf unter 3600 Sekunden ab Abrufauftrag begrenzt, statt 70 Minuten ab Sammlung. ATV4-F2: Der volle Scope ist in SQL gebunden. Die Web-Runtime kann Reisezweck und Dauer nicht prüfen. Das ist eine zwingende Aktivierungsvoraussetzung, der Pfad bleibt geschlossen.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V4, Owner-Auswahl Rev. 3 und Quellen-Nachfolger V10
 
 Draft #1371 auf Branch `cursor/official-truth-at-ch-v4-526b`. Basis `main` `4e453465a2de4fe8b6f0cdf5a18e776a8ed663b2`, danach regulärer Merge von `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1` (#1369, #1370), Konflikte nur in `DECISIONS.md` und dieser Datei. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-Abfrage, keine DB-, Auth-, RLS- oder ENV-Änderung. Official Truth bleibt RESEARCH_ONLY.

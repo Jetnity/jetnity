@@ -101,8 +101,8 @@ CREATE TABLE official_v3_at_production_private.ch_source_qualifications_v4(
  original_bytes integer NOT NULL,
  watch_state text NOT NULL CHECK(watch_state='changed'),
  predecessor_sha text NOT NULL CHECK(predecessor_sha~'^[a-f0-9]{64}$' AND predecessor_sha<>original_sha),
- semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'
-  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'),
+ semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY'
+  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY'),
  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  CONSTRAINT ch_source_qualifications_v4_december_pin CHECK((source_id,original_sha,original_bytes) IN (
   ('bmeia-bern-how-to-apply','3393b2e24e41e1090324982ec42db99bc137c03f7f6fabd918abb9a72fda77b3',172428),
@@ -117,8 +117,8 @@ CREATE TABLE official_v3_at_production_private.ch_source_owner_decisions_v4(
  decision text NOT NULL CHECK(decision='december_originals_ch_at_visa_only'),
  source_digest text NOT NULL CHECK(source_digest='12dd861251695a5f69cf49cd388b8e10a1ba0fda8c45e581e45d775f89bc9a41'),
  initial_batch bigint NOT NULL REFERENCES official_v3_at_production_private.watch_batches_v1(batch_id),
- semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'
-  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'),
+ semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY'
+  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY'),
  method_revision integer NOT NULL CHECK(method_revision=3),
  method_digest text NOT NULL CHECK(method_digest='714040d9d3d212af5be98b0a291a685bba9c9d6a402a66d02961dd56e720c6b0'),
  package_digest text NOT NULL CHECK(package_digest='608a63e7f6969d943aa7f76ef5ed1c23364f95e991d5dbe57c559720be9043da'),
@@ -174,6 +174,15 @@ BEGIN
 EXCEPTION WHEN query_canceled OR OTHERS THEN RETURN NULL;
 END $method$;
 
+-- Revision 3 binds primaryMaxAgeSeconds. The age counts from the request, because
+-- observed_at is the later collection time and would hide up to 370 seconds.
+-- At exactly the limit the source is no longer fresh.
+CREATE FUNCTION official_v3_at_production_private.source_fresh_ch_v4(p_requested timestamptz,p_at timestamptz)
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog
+AS $fresh$
+ SELECT coalesce(p_requested<=p_at AND p_at<p_requested+interval '3600 seconds',false)
+$fresh$;
+
 -- The latest complete batch must still carry the exact December edition.
 -- BMEIA alone may differ in the already reviewed theme asset versions.
 CREATE FUNCTION official_v3_at_production_private.batch_qualified_ch_v4(p_batch bigint)
@@ -189,8 +198,9 @@ BEGIN
  THEN RETURN false; END IF;
  SELECT max(batch_id) INTO last_batch FROM official_v3_at_production_private.watch_batches_v1;
  IF p_batch IS DISTINCT FROM last_batch THEN RETURN false; END IF;
- IF (SELECT started_at FROM official_v3_at_production_private.watch_batches_v1 WHERE batch_id=p_batch)
-  NOT BETWEEN instant-interval '70 minutes' AND instant THEN RETURN false; END IF;
+ IF official_v3_at_production_private.source_fresh_ch_v4(
+  (SELECT started_at FROM official_v3_at_production_private.watch_batches_v1 WHERE batch_id=p_batch),instant)
+  IS DISTINCT FROM true THEN RETURN false; END IF;
  IF (SELECT count(*) FROM official_v3_at_production_private.watch_requests_v1 WHERE batch_id=p_batch)<>3
  OR (SELECT count(*) FROM official_v3_at_production_private.watch_observations_v1 WHERE batch_id=p_batch)<>3 THEN RETURN false; END IF;
  RETURN (SELECT count(*) FROM official_v3_at_production_private.watch_requests_v1 w
@@ -203,6 +213,8 @@ BEGIN
   JOIN official_v3_at_production_private.ch_source_http_bodies_v3 body
    ON body.source_id=receipt.source_id AND body.raw_sha=receipt.raw_sha
   WHERE w.batch_id=p_batch AND o.http_status=200
+  AND official_v3_at_production_private.source_fresh_ch_v4(w.requested_at,instant)
+  -- Technical collection tolerance only. It never extends the source age.
   AND o.observed_at BETWEEN w.requested_at AND w.requested_at+interval '6 minutes 10 seconds'
   AND o.observed_at<=instant
   AND o.body_sha=receipt.raw_sha AND o.bytes=receipt.raw_bytes AND body.raw_bytes=o.bytes
@@ -213,6 +225,7 @@ BEGIN
 EXCEPTION WHEN query_canceled OR OTHERS THEN RETURN false;
 END $verified$;
 REVOKE ALL ON FUNCTION official_v3_at_production_private.source_method_ch_v4(),
+ official_v3_at_production_private.source_fresh_ch_v4(timestamptz,timestamptz),
  official_v3_at_production_private.batch_qualified_ch_v4(bigint) FROM PUBLIC,anon,authenticated,service_role;
 
 -- The only callable Owner V4 action. The caller must name the exact December
@@ -300,12 +313,12 @@ CREATE TABLE official_v3_at_production_private.ch_visa_facts_v4(
  source_checked_at timestamptz NOT NULL,
  verified_at timestamptz NOT NULL,
  expires_at timestamptz NOT NULL,
- semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'
-  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'),
+ semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY'
+  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY'),
  approved_origin text NOT NULL DEFAULT 'OWNER_MA1_REV3_AND_CH_AT_SOURCE_V4_AND_EXPLICIT_RENEWAL_GO'
   CHECK(approved_origin='OWNER_MA1_REV3_AND_CH_AT_SOURCE_V4_AND_EXPLICIT_RENEWAL_GO'),
  CHECK(source_checked_at<=verified_at AND verified_at<expires_at
-  AND expires_at<=verified_at+interval '1 hour' AND expires_at<=source_checked_at+interval '70 minutes')
+  AND expires_at<=verified_at+interval '1 hour' AND expires_at<=source_checked_at+interval '3600 seconds')
 );
 CREATE TABLE official_v3_at_production_private.ch_visa_publication_v4(
  decision_seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -343,10 +356,12 @@ BEGIN
    AND d.source_digest=(SELECT encode(sha256(convert_to(string_agg(q.source_id||':'||q.original_sha||':'||q.original_bytes::text,
      '|' ORDER BY q.source_id COLLATE "C"),'UTF8')),'hex') FROM official_v3_at_production_private.ch_source_qualifications_v4 q))
  THEN RETURN NULL; END IF;
- SELECT count(*),min(o.observed_at),
+ SELECT count(*),min(w.requested_at),
   encode(sha256(convert_to(string_agg(o.source_id||':'||o.body_sha,'|' ORDER BY o.source_id COLLATE "C"),'UTF8')),'hex')
- INTO n,checked,digest FROM official_v3_at_production_private.watch_observations_v1 o WHERE o.batch_id=p_batch;
- IF n<>3 OR checked IS NULL OR checked>instant_at OR checked<=instant_at-interval '70 minutes' OR digest IS NULL
+ INTO n,checked,digest FROM official_v3_at_production_private.watch_observations_v1 o
+ JOIN official_v3_at_production_private.watch_requests_v1 w USING(batch_id,source_id) WHERE batch_id=p_batch;
+ IF n<>3 OR digest IS NULL
+ OR official_v3_at_production_private.source_fresh_ch_v4(checked,instant_at) IS DISTINCT FROM true
  THEN RETURN NULL; END IF;
  SELECT jsonb_agg(official_url ORDER BY CASE source_id WHEN 'bmi-general-entry' THEN 1
   WHEN 'bmi-visa-nationality-matrix' THEN 2 ELSE 3 END)
@@ -421,7 +436,7 @@ BEGIN
  checked:=(evidence->>'checkedAt')::timestamptz;
  instant_at:=clock_timestamp();
  -- 2027-12-23 is the proposed end of the revision 3 review period.
- until_at:=least(instant_at+interval '1 hour',checked+interval '70 minutes','2027-12-23T00:00:00Z'::timestamptz);
+ until_at:=least(instant_at+interval '1 hour',checked+interval '3600 seconds','2027-12-23T00:00:00Z'::timestamptz);
  IF instant_at>=a.valid_until OR checked>instant_at OR until_at<=instant_at THEN RETURN 0; END IF;
  -- Last fresh reproof before the insert, still within the same transaction.
  PERFORM official_v3_guard_private.require_open_v1();
@@ -464,7 +479,7 @@ BEGIN
  OR clock_timestamp()>=f.expires_at THEN RETURN none; END IF;
  RETURN jsonb_build_object('status','accepted','sourceAuthorityVersion',4,'citizenshipCountryCode','CH',
   'destinationCountryCode','AT','documentType','passport','visaEffect','not_required','visaMode','visa_exempt',
-  'ruleVersion',f.version_id,
+  'semanticScope',f.semantic_scope,'ruleVersion',f.version_id,
   'sourceCheckedAt',to_char(f.source_checked_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
   'verifiedAt',to_char(f.verified_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
   'expiresAt',to_char(f.expires_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -922,6 +937,7 @@ BEGIN
   'official_v3_at_production_private.ch_visa_publication_v4_decision_seq_seq']::text[]) AS name;
  SELECT array_agg(name::regprocedure::oid) INTO STRICT funcs FROM unnest(ARRAY[
   'official_v3_at_production_private.source_method_ch_v4()',
+  'official_v3_at_production_private.source_fresh_ch_v4(timestamptz,timestamptz)',
   'official_v3_at_production_private.batch_qualified_ch_v4(bigint)',
   'official_v3_at_production_private.source_evidence_ch_v4(bigint,text,integer)',
   'official_v3_at_production_private.source_history_ch_v4(bigint,text)',

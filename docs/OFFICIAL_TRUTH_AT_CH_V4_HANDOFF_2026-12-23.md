@@ -37,6 +37,29 @@ Paket: `scripts/db/official-truth-at-source-v4/`, gebaut von `assemble.mjs`, Has
 
 Dezember-Quellendigest `12dd861251695a5f69cf49cd388b8e10a1ba0fda8c45e581e45d775f89bc9a41`. Methode `714040d9d3d212af5be98b0a291a685bba9c9d6a402a66d02961dd56e720c6b0`, Paket `608a63e7f6969d943aa7f76ef5ed1c23364f95e991d5dbe57c559720be9043da`.
 
+## Quellenfrische (ATV4-F1)
+
+Rev. 3 bindet `primaryMaxAgeSeconds` an 3600. Diese Grenze gilt im ganzen Paket: Quellen-Owner-Entscheid, Erneuerung, Fakt, privater und veröffentlichter Lesepfad.
+
+- Das Alter zählt ab `requested_at`, nicht ab `observed_at`. `observed_at` ist der Sammelzeitpunkt und liegt bis zu 6 Minuten 10 Sekunden später. `sourceCheckedAt` ist deshalb der früheste Abrufauftrag der Charge.
+- Gültig ist ein Alter unter 3600 Sekunden. Exakt 3600 Sekunden ist abgelaufen.
+- Die 6 Minuten 10 Sekunden bleiben nur eine technische Toleranz für die Sammlung. Sie verlängern die Gültigkeit nicht.
+- Eine Quelle gilt höchstens bis 3600 Sekunden nach dem Abruf und zusätzlich nur, solange ihre Charge die jüngste ist. Kurze Lücken ohne Auskunft sind deshalb möglich. Ob der bestehende Takt reicht, ist vor der Aktivierung zu prüfen.
+- Die ältere, an Rev. 2 gebundene V3-Kette und `at-visitor-display.ts` rechnen weiter mit 70 Minuten. Sie sind historisch und hier unverändert.
+
+## Scope-Bindung (ATV4-F2)
+
+Scope: Schweizer Staatsangehörigkeit, gültiger Schweizer Reisepass, direkte Einreise, touristischer Kurzaufenthalt bis drei Monate, nur Visum.
+
+| Ebene | Stand |
+| --- | --- |
+| Methodenpaket Rev. 3 | Gebunden. `stay` und `purpose` stehen im Paket, dessen Digest SQL und Owner-Auswahl exakt verlangen. |
+| Quellenqualifikation, Owner-Entscheid, Fakt | Gebunden. `semantic_scope` ist per CHECK `CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY`. |
+| SQL-Antwort | Benannt. `semanticScope` steht in der Antwort. Die Funktion kennt nur die Staatsangehörigkeit und kann Zweck und Dauer nicht prüfen. |
+| Web-Anfrage und Anzeige | **Fehlt.** Die Anfrage hat kein Feld für Zweck oder Dauer. Der bestehende positive Text nennt beides nicht. |
+
+Die Runtime-Durchsetzung ist damit eine **zwingende Aktivierungsvoraussetzung**, siehe Punkt 8. Bis dahin lehnt der Web-Decoder jede V4-Antwort ab. Der öffentliche Scope ist nicht erweitert.
+
 ## V4-C: V7-Marker
 
 `official_v3_guard_private.bg1_prod_ch_at_source_rollback_v7` ist **erwartungsgemäss abwesend**. Keine Installation und keine Wiederherstellung.
@@ -61,7 +84,7 @@ Dezember-Quellendigest `12dd861251695a5f69cf49cd388b8e10a1ba0fda8c45e581e45d775f
 5. Rev. 3 durch den Owner mit AAL2 vorlegen und freigeben: V2-Flag aus, V3-Flag an, neue Browsersitzung. Ein liegengebliebenes Rev.-2-Journal in `sessionStorage` blockiert sonst die Auswahl. Die Freigabe schliesst den V3-Erneuerungs- und Lesepfad dauerhaft, weil er an Rev. 2 gebunden ist.
 6. Quellen-Owner-Entscheid V4. Der App-Transport für `official_v3_at_ch_source_approve_v4` ist nicht gebaut.
 7. Einzelne Erneuerungsfreigabe, Fakt, danach getrennter Publikationsentscheid.
-8. Web: `at-visitor-display.ts` akzeptiert `sourceAuthorityVersion` 4 nicht. Dazu kommen `APPROVED_COPY`, V1-Publikationssperre und Besucherflag.
+8. Web: `at-visitor-display.ts` akzeptiert `sourceAuthorityVersion` 4 nicht. Der spätere Decoder muss den exakten `semanticScope` verlangen, die 3600-Sekunden-Grenze anwenden und ohne bestätigten touristischen Kurzaufenthalt bis drei Monate geschlossen bleiben. Wie Zweck und Dauer bestätigt werden, ist ein eigener Entscheid. Der Kundentext muss beide Bedingungen nennen. Dazu kommen `APPROVED_COPY`, V1-Publikationssperre und Besucherflag.
 
 ## Risiken
 

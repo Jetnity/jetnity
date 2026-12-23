@@ -22,12 +22,12 @@ CREATE TABLE official_v3_at_production_private.ch_visa_facts_v4(
  source_checked_at timestamptz NOT NULL,
  verified_at timestamptz NOT NULL,
  expires_at timestamptz NOT NULL,
- semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'
-  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'),
+ semantic_scope text NOT NULL DEFAULT '@SEMANTIC_SCOPE@'
+  CHECK(semantic_scope='@SEMANTIC_SCOPE@'),
  approved_origin text NOT NULL DEFAULT 'OWNER_MA1_REV3_AND_CH_AT_SOURCE_V4_AND_EXPLICIT_RENEWAL_GO'
   CHECK(approved_origin='OWNER_MA1_REV3_AND_CH_AT_SOURCE_V4_AND_EXPLICIT_RENEWAL_GO'),
  CHECK(source_checked_at<=verified_at AND verified_at<expires_at
-  AND expires_at<=verified_at+interval '1 hour' AND expires_at<=source_checked_at+interval '70 minutes')
+  AND expires_at<=verified_at+interval '1 hour' AND expires_at<=source_checked_at+interval '@PRIMARY_MAX_AGE_SECONDS@ seconds')
 );
 CREATE TABLE official_v3_at_production_private.ch_visa_publication_v4(
  decision_seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -65,10 +65,12 @@ BEGIN
    AND d.source_digest=(SELECT encode(sha256(convert_to(string_agg(q.source_id||':'||q.original_sha||':'||q.original_bytes::text,
      '|' ORDER BY q.source_id COLLATE "C"),'UTF8')),'hex') FROM official_v3_at_production_private.ch_source_qualifications_v4 q))
  THEN RETURN NULL; END IF;
- SELECT count(*),min(o.observed_at),
+ SELECT count(*),min(w.requested_at),
   encode(sha256(convert_to(string_agg(o.source_id||':'||o.body_sha,'|' ORDER BY o.source_id COLLATE "C"),'UTF8')),'hex')
- INTO n,checked,digest FROM official_v3_at_production_private.watch_observations_v1 o WHERE o.batch_id=p_batch;
- IF n<>3 OR checked IS NULL OR checked>instant_at OR checked<=instant_at-interval '70 minutes' OR digest IS NULL
+ INTO n,checked,digest FROM official_v3_at_production_private.watch_observations_v1 o
+ JOIN official_v3_at_production_private.watch_requests_v1 w USING(batch_id,source_id) WHERE batch_id=p_batch;
+ IF n<>3 OR digest IS NULL
+ OR official_v3_at_production_private.source_fresh_ch_v4(checked,instant_at) IS DISTINCT FROM true
  THEN RETURN NULL; END IF;
  SELECT jsonb_agg(official_url ORDER BY CASE source_id WHEN 'bmi-general-entry' THEN 1
   WHEN 'bmi-visa-nationality-matrix' THEN 2 ELSE 3 END)
@@ -143,7 +145,7 @@ BEGIN
  checked:=(evidence->>'checkedAt')::timestamptz;
  instant_at:=clock_timestamp();
  -- 2027-12-23 is the proposed end of the revision 3 review period.
- until_at:=least(instant_at+interval '1 hour',checked+interval '70 minutes','2027-12-23T00:00:00Z'::timestamptz);
+ until_at:=least(instant_at+interval '1 hour',checked+interval '@PRIMARY_MAX_AGE_SECONDS@ seconds','2027-12-23T00:00:00Z'::timestamptz);
  IF instant_at>=a.valid_until OR checked>instant_at OR until_at<=instant_at THEN RETURN 0; END IF;
  -- Last fresh reproof before the insert, still within the same transaction.
  PERFORM official_v3_guard_private.require_open_v1();
@@ -186,7 +188,7 @@ BEGIN
  OR clock_timestamp()>=f.expires_at THEN RETURN none; END IF;
  RETURN jsonb_build_object('status','accepted','sourceAuthorityVersion',4,'citizenshipCountryCode','CH',
   'destinationCountryCode','AT','documentType','passport','visaEffect','not_required','visaMode','visa_exempt',
-  'ruleVersion',f.version_id,
+  'semanticScope',f.semantic_scope,'ruleVersion',f.version_id,
   'sourceCheckedAt',to_char(f.source_checked_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
   'verifiedAt',to_char(f.verified_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
   'expiresAt',to_char(f.expires_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),

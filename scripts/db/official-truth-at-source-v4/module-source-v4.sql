@@ -10,8 +10,8 @@ CREATE TABLE official_v3_at_production_private.ch_source_qualifications_v4(
  original_bytes integer NOT NULL,
  watch_state text NOT NULL CHECK(watch_state='changed'),
  predecessor_sha text NOT NULL CHECK(predecessor_sha~'^[a-f0-9]{64}$' AND predecessor_sha<>original_sha),
- semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'
-  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'),
+ semantic_scope text NOT NULL DEFAULT '@SEMANTIC_SCOPE@'
+  CHECK(semantic_scope='@SEMANTIC_SCOPE@'),
  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  CONSTRAINT ch_source_qualifications_v4_december_pin CHECK((source_id,original_sha,original_bytes) IN (
 @DECEMBER_PINS@)),
@@ -24,8 +24,8 @@ CREATE TABLE official_v3_at_production_private.ch_source_owner_decisions_v4(
  decision text NOT NULL CHECK(decision='december_originals_ch_at_visa_only'),
  source_digest text NOT NULL CHECK(source_digest='@SOURCE_DIGEST@'),
  initial_batch bigint NOT NULL REFERENCES official_v3_at_production_private.watch_batches_v1(batch_id),
- semantic_scope text NOT NULL DEFAULT 'CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'
-  CHECK(semantic_scope='CH_AT_VALID_SWISS_PASSPORT_DIRECT_VISA_ONLY'),
+ semantic_scope text NOT NULL DEFAULT '@SEMANTIC_SCOPE@'
+  CHECK(semantic_scope='@SEMANTIC_SCOPE@'),
  method_revision integer NOT NULL CHECK(method_revision=3),
  method_digest text NOT NULL CHECK(method_digest='@METHOD_DIGEST@'),
  package_digest text NOT NULL CHECK(package_digest='@PACKAGE_DIGEST@'),
@@ -79,6 +79,15 @@ BEGIN
 EXCEPTION WHEN query_canceled OR OTHERS THEN RETURN NULL;
 END $method$;
 
+-- Revision 3 binds primaryMaxAgeSeconds. The age counts from the request, because
+-- observed_at is the later collection time and would hide up to 370 seconds.
+-- At exactly the limit the source is no longer fresh.
+CREATE FUNCTION official_v3_at_production_private.source_fresh_ch_v4(p_requested timestamptz,p_at timestamptz)
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog
+AS $fresh$
+ SELECT coalesce(p_requested<=p_at AND p_at<p_requested+interval '@PRIMARY_MAX_AGE_SECONDS@ seconds',false)
+$fresh$;
+
 -- The latest complete batch must still carry the exact December edition.
 -- BMEIA alone may differ in the already reviewed theme asset versions.
 CREATE FUNCTION official_v3_at_production_private.batch_qualified_ch_v4(p_batch bigint)
@@ -94,8 +103,9 @@ BEGIN
  THEN RETURN false; END IF;
  SELECT max(batch_id) INTO last_batch FROM official_v3_at_production_private.watch_batches_v1;
  IF p_batch IS DISTINCT FROM last_batch THEN RETURN false; END IF;
- IF (SELECT started_at FROM official_v3_at_production_private.watch_batches_v1 WHERE batch_id=p_batch)
-  NOT BETWEEN instant-interval '70 minutes' AND instant THEN RETURN false; END IF;
+ IF official_v3_at_production_private.source_fresh_ch_v4(
+  (SELECT started_at FROM official_v3_at_production_private.watch_batches_v1 WHERE batch_id=p_batch),instant)
+  IS DISTINCT FROM true THEN RETURN false; END IF;
  IF (SELECT count(*) FROM official_v3_at_production_private.watch_requests_v1 WHERE batch_id=p_batch)<>3
  OR (SELECT count(*) FROM official_v3_at_production_private.watch_observations_v1 WHERE batch_id=p_batch)<>3 THEN RETURN false; END IF;
  RETURN (SELECT count(*) FROM official_v3_at_production_private.watch_requests_v1 w
@@ -108,6 +118,8 @@ BEGIN
   JOIN official_v3_at_production_private.ch_source_http_bodies_v3 body
    ON body.source_id=receipt.source_id AND body.raw_sha=receipt.raw_sha
   WHERE w.batch_id=p_batch AND o.http_status=200
+  AND official_v3_at_production_private.source_fresh_ch_v4(w.requested_at,instant)
+  -- Technical collection tolerance only. It never extends the source age.
   AND o.observed_at BETWEEN w.requested_at AND w.requested_at+interval '6 minutes 10 seconds'
   AND o.observed_at<=instant
   AND o.body_sha=receipt.raw_sha AND o.bytes=receipt.raw_bytes AND body.raw_bytes=o.bytes
@@ -118,6 +130,7 @@ BEGIN
 EXCEPTION WHEN query_canceled OR OTHERS THEN RETURN false;
 END $verified$;
 REVOKE ALL ON FUNCTION official_v3_at_production_private.source_method_ch_v4(),
+ official_v3_at_production_private.source_fresh_ch_v4(timestamptz,timestamptz),
  official_v3_at_production_private.batch_qualified_ch_v4(bigint) FROM PUBLIC,anon,authenticated,service_role;
 
 -- The only callable Owner V4 action. The caller must name the exact December

@@ -10,6 +10,9 @@
   "sourceDigest": "12dd861251695a5f69cf49cd388b8e10a1ba0fda8c45e581e45d775f89bc9a41",
   "methodDigest": "714040d9d3d212af5be98b0a291a685bba9c9d6a402a66d02961dd56e720c6b0",
   "packageDigest": "608a63e7f6969d943aa7f76ef5ed1c23364f95e991d5dbe57c559720be9043da",
+  "primaryMaxAgeSeconds": 3600,
+  "semanticScope": "CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY",
+  "visitorScopeEnforcement": "MISSING_ACTIVATION_PREREQUISITE",
   "parentFunctionSha256": {
     "official_v3_guard_private.catalog_status_v1()": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086",
     "official_v3_guard_private.assert_catalog_v1()": "e2bfd58ca4c95fe9cfea8415499ee3c60f37fd15a4e203acd63703e1c47826ca",
@@ -35,13 +38,13 @@
     },
     {
       "name": "production-source-v4.ROLLBACK-PROBE.sql",
-      "sha256": "0241fd72dc1f04a13c8c79e120f2ac6f434d4aed4bff5cae7dc4c53bdc2b7648",
-      "bytes": 82242
+      "sha256": "bbfa068460e6e9aff22571f5475993e81d4509e816e0557d3a417a4d05391c92",
+      "bytes": 83444
     },
     {
       "name": "production-source-v4.COMMIT-CANDIDATE.sql",
-      "sha256": "9c231b9c547154098be0d65674d4ebcc4d2aba45abf9a64028ba4290af87da5c",
-      "bytes": 81806
+      "sha256": "3dc3b8d06c5b7baea9b3a4668e5ac34bc9fdc962c496da7088ed3cb37ebd46da",
+      "bytes": 83008
     },
     {
       "name": "production-post-commit-readback.sql",

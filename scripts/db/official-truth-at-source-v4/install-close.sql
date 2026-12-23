@@ -15,6 +15,7 @@ BEGIN
   'official_v3_at_production_private.ch_visa_publication_v4_decision_seq_seq']::text[]) AS name;
  SELECT array_agg(name::regprocedure::oid) INTO STRICT funcs FROM unnest(ARRAY[
   'official_v3_at_production_private.source_method_ch_v4()',
+  'official_v3_at_production_private.source_fresh_ch_v4(timestamptz,timestamptz)',
   'official_v3_at_production_private.batch_qualified_ch_v4(bigint)',
   'official_v3_at_production_private.source_evidence_ch_v4(bigint,text,integer)',
   'official_v3_at_production_private.source_history_ch_v4(bigint,text)',
