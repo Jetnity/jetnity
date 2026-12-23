@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
+import { zweiterFaktorFehlt } from '@/lib/auth/sitzung-aal'
 import { createServerActionClient } from '@/lib/supabase/server'
 import { flugRouteManuellSchema } from '@/lib/trips/schema'
 import { manuelleFlugRouteBauen } from '@/lib/trips/flug-manuell'
@@ -16,7 +17,8 @@ const unavailable = { ok: false as const, message: 'Deine Reise konnte nicht gel
 async function account() {
   const db = await createServerActionClient()
   const { data, error } = await db.auth.getUser()
-  return { db, user: error ? null : data.user }
+  const user = error ? null : data.user
+  return { db, user: user && (await zweiterFaktorFehlt(db.auth, user)) ? null : user }
 }
 
 export async function savedOfferTrips(): Promise<Result<PlanChoice[]>> {

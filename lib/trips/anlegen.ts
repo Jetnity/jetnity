@@ -20,6 +20,7 @@ import 'server-only'
 import { revalidatePath } from 'next/cache'
 
 import { problemAus } from '@/lib/api/datenbank-lesen'
+import { zweiterFaktorFehlt } from '@/lib/auth/sitzung-aal'
 import { nutzlastOhneUnbewieseneHandelsfelder } from '@/lib/trips/handelsfelder-nutzlast'
 import { rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
 import { flughafenReferenzLesen } from '@/lib/route/flughafen-lesen'
@@ -47,7 +48,9 @@ export async function konto() {
   const supabase = await createServerActionClient()
   const { data, error } = await supabase.auth.getUser()
 
-  if (error || !data.user) return { supabase, benutzerId: null as string | null }
+  if (error || !data.user || (await zweiterFaktorFehlt(supabase.auth, data.user))) {
+    return { supabase, benutzerId: null as string | null }
+  }
   return { supabase, benutzerId: data.user.id }
 }
 

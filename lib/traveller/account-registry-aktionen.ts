@@ -24,6 +24,7 @@ import {
   REGISTRY_NICHT_GEFUNDEN,
   registrySchreibmeldung,
 } from '@/lib/traveller/account-registry-meldung'
+import { zweiterFaktorFehlt } from '@/lib/auth/sitzung-aal'
 import { createServerActionClient } from '@/lib/supabase/server'
 
 type Aktionsergebnis<Wert> = { ok: true; wert: Wert } | { ok: false; meldung: string }
@@ -31,7 +32,9 @@ type Aktionsergebnis<Wert> = { ok: true; wert: Wert } | { ok: false; meldung: st
 async function registryKonto() {
   const supabase = await createServerActionClient()
   const { data, error } = await supabase.auth.getUser()
-  if (error || !data.user) return { supabase, benutzerId: null as string | null }
+  if (error || !data.user || (await zweiterFaktorFehlt(supabase.auth, data.user))) {
+    return { supabase, benutzerId: null as string | null }
+  }
   return { supabase, benutzerId: data.user.id }
 }
 

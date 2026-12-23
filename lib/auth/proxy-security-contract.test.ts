@@ -18,7 +18,7 @@ describe('Next-16-Proxy bewahrt den fail-closed Auth-Rand', () => {
     assert.equal(proxy.includes('export async function middleware('), false)
   })
 
-  test('kein matcher, keine Runtime- und keine AAL-Produktlogik', () => {
+  test('kein matcher, keine Runtime- und keine Admin-AAL-Logik; Konto-AAL2 nur hinter dem Rollout-Gate', () => {
     assert.equal(/^export const config\b/m.test(proxy), false)
     assert.equal(/matcher\s*:\s*\[/.test(proxy), false)
     assert.equal(/^export const runtime\b/m.test(proxy), false)
@@ -26,6 +26,7 @@ describe('Next-16-Proxy bewahrt den fail-closed Auth-Rand', () => {
     assert.equal(/\bevaluateAdminAccess\s*\(/.test(proxy), false)
     assert.equal(/\brequireAdminPage\s*\(/.test(proxy), false)
     assert.equal(proxy.includes("!pathname.startsWith('/admin/mfa')"), false)
+    assert.match(proxy, /if \(durchsetzung && scope\.zweiterFaktor\)/)
   })
 
   test('Scope-Reihenfolge und Antworten bleiben dieselben', () => {

@@ -2,9 +2,12 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import type { Database } from './types/supabase' // relative statt "@/"
+import { aal2DurchsetzungAktiv } from './lib/auth/mfa-rollout'
+import { sitzungAalPruefen } from './lib/auth/sitzung-aal'
 
 /**
- * Der Proxy prüft ausschliesslich die Anmeldung, nicht die Rolle.
+ * Der Proxy prüft die Anmeldung und, wenn das Rollout-Gate offen ist, einen noch
+ * geschuldeten zweiten Faktor. Er prüft nicht die Rolle.
  *
  * Rollen liegen in der Datenbank; sie bei jedem Request am Rand abzufragen
  * würde die Autorisierung auf zwei Orte verteilen. Die Rollenprüfung passiert
@@ -13,19 +16,26 @@ import type { Database } from './types/supabase' // relative statt "@/"
  * gar nicht erreichen, und liefert je Oberfläche die passende Antwort.
  *
  * Next 16 führt diesen Rand auf Node.js aus. Das ändert die Semantik nicht:
- * weiter nur Identität, kein Matcher, kein AAL-/Rollenentscheider.
+ * kein Matcher, kein Rollenentscheider. Für `/admin` und `/api/admin` bleibt der
+ * zentrale Admin-Guard die AAL2-Instanz; er verlangt sie immer, auch ohne Gate.
  *
  * Identität und Ausfall bleiben getrennt. Nicht angemeldet führt zur Login-
  * Weiterleitung. Ein nicht prüfbarer Auth-Server oder fehlende Konfiguration
  * ist kein „bitte anmelden“, sondern ein ehrlicher unavailable/retry-Zustand.
  * Schutz und AAL2 werden dadurch nicht geschwächt: Freigabe gibt es nur bei
  * belastbar gelesener Identität.
+ *
+ * `/login`, `/register`, `/auth/*` und `/api/auth/*` liegen in keinem Bereich.
+ * Anmelden, Callback, 2FA-Bestätigung, Passwort-Reset und Abmelden können deshalb
+ * nie auf die 2FA-Seite umgeleitet werden.
  */
 type Scope = {
   /** Trifft der Pfad diesen Bereich? */
   matches: (pathname: string) => boolean
   /** Antwort für einen nicht angemeldeten Zugriff. */
   deny: (req: NextRequest) => NextResponse
+  /** Antwort, wenn die Sitzung den zweiten Faktor noch schuldet. */
+  zweiterFaktor?: (req: NextRequest) => NextResponse
 }
 
 export type AuthLookupUnavailableGrund = 'unconfigured' | 'lookup-failed'
@@ -35,7 +45,7 @@ export type AuthLookupFehler = {
   status?: number
 }
 
-function jsonDenied(status: 401 | 503, error: string, message: string) {
+function jsonDenied(status: 401 | 403 | 503, error: string, message: string) {
   const res = NextResponse.json({ ok: false, error, message }, { status })
   res.headers.set('Cache-Control', 'no-store')
   if (status === 401) res.headers.set('WWW-Authenticate', 'Bearer')
@@ -46,6 +56,19 @@ function redirectToLogin(req: NextRequest, loginPath: string) {
   const target = new URL(loginPath, req.url)
   target.searchParams.set('next', req.nextUrl.pathname + req.nextUrl.search)
   return NextResponse.redirect(target)
+}
+
+const ZWEI_FAKTOR_TEXT = 'Bitte bestätige zuerst den zweiten Faktor.'
+
+function zurZweiFaktorSeite(req: NextRequest) {
+  // Eine Server Action erwartet kein HTML. Ein Redirect würde ihren POST auf die
+  // 2FA-Seite wiederholen.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return jsonDenied(403, 'aal2-required', ZWEI_FAKTOR_TEXT)
+  }
+  const antwort = redirectToLogin(req, '/auth/zwei-faktor')
+  antwort.headers.set('Cache-Control', 'no-store')
+  return antwort
 }
 
 function htmlEscape(value: string): string {
@@ -220,8 +243,28 @@ const SCOPES: Scope[] = [
   {
     matches: pathname => pathname.startsWith('/account'),
     deny: req => redirectToLogin(req, '/login'),
+    zweiterFaktor: zurZweiFaktorSeite,
   },
 ]
+
+/**
+ * Bereiche ohne Anmeldezwang, die mit einem Konto aber private Daten zeigen.
+ * Gäste kommen hier unverändert durch. Geprüft wird nur bei offenem Gate und nur,
+ * wenn der Browser überhaupt eine Sitzung mitschickt. Routen unter `/api` prüfen
+ * den zweiten Faktor selbst (`zweiterFaktorFehlt`).
+ */
+const KONTO_BEREICHE = ['/reisen', '/planen']
+const SITZUNGS_COOKIE = /^sb-.+-auth-token(?:\.\d+)?$/
+
+function kontoBereich(req: NextRequest, pathname: string, res: NextResponse): Scope | undefined {
+  if (!KONTO_BEREICHE.some(pfad => pathname === pfad || pathname.startsWith(`${pfad}/`))) return undefined
+  if (!req.cookies.getAll().some(({ name }) => SITZUNGS_COOKIE.test(name))) return undefined
+  return {
+    matches: () => true,
+    deny: () => res,
+    zweiterFaktor: zurZweiFaktorSeite,
+  }
+}
 
 export async function proxy(req: NextRequest) {
   // Antwortobjekt vorbereiten, Cookies durchreichen (wichtig für Supabase SSR)
@@ -230,7 +273,10 @@ export async function proxy(req: NextRequest) {
 
   const { pathname } = req.nextUrl
 
-  const scope = SCOPES.find(candidate => candidate.matches(pathname))
+  const durchsetzung = aal2DurchsetzungAktiv(process.env)
+  const scope =
+    SCOPES.find(candidate => candidate.matches(pathname)) ??
+    (durchsetzung ? kontoBereich(req, pathname, res) : undefined)
   if (!scope) return res
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -276,6 +322,19 @@ export async function proxy(req: NextRequest) {
     }
 
     if (!user) return scope.deny(req)
+
+    if (durchsetzung && scope.zweiterFaktor) {
+      const aal = await sitzungAalPruefen(supabase.auth, user)
+      if (aal !== 'erfuellt') {
+        const antwort = aal === 'unbekannt'
+          ? denyUnavailable(req, pathname, 'lookup-failed')
+          : scope.zweiterFaktor(req)
+        // `getUser()` kann das Token gerade erneuert haben. Ohne diese Cookies
+        // stünde der Browser danach mit einem verbrauchten Refresh-Token da.
+        for (const cookie of res.cookies.getAll()) antwort.cookies.set(cookie)
+        return antwort
+      }
+    }
 
     return res
   } catch (err) {
