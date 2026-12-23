@@ -365,5 +365,7 @@ test('P29 Keine automatische Aktivierung durch Build', () => {
 test('P30 Keine Providerrequests oder neuen Kosten', () => {
   const quelle = readFileSync('lib/trips/preiszeitpunkt-herkunft.ts', 'utf8')
   assert.doesNotMatch(quelle, /fetch\(|duffel|viator|stripe|openai/i)
+  assert.doesNotMatch(quelle, /commercial-provenance\/persistenz|commercial-provenance\/pruefen/)
+  assert.doesNotMatch(quelle, /Date\.now\(/)
   assert.doesNotMatch(readFileSync('package.json', 'utf8'), /preiszeitpunkt/)
 })

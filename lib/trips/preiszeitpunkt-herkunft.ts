@@ -3,13 +3,27 @@ import {
   COMMERCIAL_NUTZER_QUELLEN,
   COMMERCIAL_PROVIDER_QUELLEN,
   type CommercialProvenance,
+  type CommercialProvenanceDomain,
   type CommercialSourceKind,
 } from '@/lib/commercial-provenance/domain'
-import {
-  commercialDomainFuerTripItemKind,
-  commercialIstProviderHardTruth,
-} from '@/lib/commercial-provenance/persistenz'
 import type { Trip, TripItem, TripItemKind } from '@/types/trips'
+
+/** Same S5-B hard-truth rule as commercialIstProviderHardTruth. */
+function anbieterHardTruth(provenance: CommercialProvenance): boolean {
+  return provenance.quelle.providerBelegt
+    && provenance.quelle.sourceKind === 'persisted_snapshot'
+    && provenance.persistenz === 'snapshot'
+}
+
+/** Same trip-item domain map as commercialDomainFuerTripItemKind. */
+function domainFuerKind(kind: string): CommercialProvenanceDomain | null {
+  if (kind === 'flight') return 'flights'
+  if (kind === 'stay') return 'hotels'
+  if (kind === 'activity') return 'activities'
+  if (kind === 'transfer') return 'mobility'
+  if (kind === 'rental_car') return 'rental_cars'
+  return null
+}
 
 /**
  * Workspace-owned optional price time and origin.
@@ -154,13 +168,13 @@ function anbieterNachweisGebunden(
   punkt: Partial<PlanpunktMitPreisnachweis>,
   provenance: CommercialProvenance,
 ): boolean {
-  if (!commercialIstProviderHardTruth(provenance)) return false
+  if (!anbieterHardTruth(provenance)) return false
   if (!provenance.zeit.retrievedAt || preiszeitpunktLesen(provenance.zeit.retrievedAt).art !== 'zeitpunkt') return false
   if (punkt.kind == null || punkt.priceAmount == null || !punkt.priceCurrency) return false
   if (provenance.preis.amount == null || provenance.preis.amountStatus !== 'quoted') return false
   if (!provenance.waehrung.quotedCurrency) return false
   if (provenance.preis.amount !== punkt.priceAmount || provenance.waehrung.quotedCurrency !== punkt.priceCurrency) return false
-  const domain = commercialDomainFuerTripItemKind(punkt.kind)
+  const domain = domainFuerKind(punkt.kind)
   if (!domain) return false
   return optionMitCommercialProvenance(
     { provider: punkt.provider ?? null, externalRef: punkt.externalRef ?? null },

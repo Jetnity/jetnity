@@ -8,6 +8,8 @@ B01: Anbieterherkunft nur bei autorisiertem, an Planpunkt, Betrag, Währung und 
 
 Lokal nach der Korrektur: P01–P30 PASS, B01–B05 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
 
+CI auf `0d00858d43c42acdaa7c9bb45e0ec56004e30a17`: Run [`51320631810`](https://github.com/Jetnity/jetnity/actions/runs/51320631810), CI #5215, FAILURE. Repository verification: 11609 Tests, 11606 PASS, 1 FAIL, 2 bestehende SKIP. Fehlgeschlagen: `T12 static transitive runtime import closure is pure and provider-neutral; no activation caller` wegen `Date.now` in der Commercial-Provenance-Prüfung. Typecheck, Lint & Build scheiterte nur, weil das Core-Ergebnis rot war. Die Anbieterbindung bleibt bei der bestehenden Hard-Truth- und Bindungsregel, ohne `persistenz.ts` in den reinen Lesepfad zu ziehen. Diese CI gilt nur für `0d00858d4`.
+
 Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
 
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, deaktiviertes Vorbereitungspaket
