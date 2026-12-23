@@ -353,3 +353,14 @@
     margin: 0 .75rem .75rem 0;
   }
 }
+/* Sehr grosse Schrift auf dem Handy: eine Kategorie je Zeile, damit kein Wort mitten durchbricht. */
+@container organisieren-c (max-width: 13rem) {
+  .workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .org-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-shell .workspace-content [data-workspace-organisieren='premium-c'] .org-tabs button:nth-child(n) {
+    grid-column: auto;
+    flex-direction: row;
+    gap: .5rem;
+  }
+}
