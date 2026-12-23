@@ -181,8 +181,16 @@ export function hotelGaesteText(reisende: number | null, belegung: HotelBelegung
     return `${reisende} ${reisende === 1 ? 'Person' : 'Personen'} · Belegung offen`
   }
   const erwachsen = belegung.erwachsene === 1 ? '1 Erwachsener' : `${belegung.erwachsene} Erwachsene`
-  const kind = belegung.kinder === 0 ? '' : belegung.kinder === 1 ? ', 1 Kind' : `, ${belegung.kinder} Kinder`
-  return `${erwachsen}${kind}`
+  return `${erwachsen}, ${belegung.kinder === 1 ? '1 Kind' : `${belegung.kinder} Kinder`}`
+}
+
+/** Feldtext der Suchleiste. Was noch fehlt, wird genannt; eine gewählte 0 steht als 0 da. */
+export function hotelBelegungText(belegung: HotelBelegungsfelder): string {
+  const offen = [
+    belegung.erwachsene === null ? 'Erwachsene' : null, belegung.kinder === null ? 'Kinder' : null, belegung.zimmer === null ? 'Zimmer' : null,
+  ].filter(name => name !== null)
+  if (offen.length === 3) return 'Belegung offen'
+  return offen.length > 0 ? `Noch offen: ${offen.join(', ')}` : `${hotelGaesteText(null, belegung)} · ${belegung.zimmer} Zimmer`
 }
 
 export function hotelBelegungPruefen(wert: HotelBelegungsfelder):

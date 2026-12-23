@@ -1,4 +1,4 @@
-/* Suchleiste aller fünf Kategorien von Organisieren (DESIGN_SYSTEM.md 6.25).
+/* Suchleiste aller fünf Kategorien von Organisieren (DESIGN_SYSTEM.md 6.15).
    Die Felder stehen direkt in der Formularkarte. Die Anordnung folgt der verfügbaren
    Breite in rem und berücksichtigt damit auch grosse Schrift. Kein overflow auf der
    Leiste: Vorschlagslisten und das Popover hängen an ihrem Feld. */
@@ -267,9 +267,16 @@
   gap: 8px;
   min-height: 56px;
 }
-.sl-zaehler > div {
+.sl-zaehler > :first-child {
   flex: 1 1 6em;
   min-width: 0;
+}
+/* Bei grosser Schrift rücken Minus, Zahl und Plus zusammen unter die Beschriftung. */
+.sl-zaehler-tasten {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 .sl-zaehler b,
 .sl-reihe > b {
@@ -284,7 +291,7 @@
   font-size: 0.8125rem;
   line-height: 1.4;
 }
-.sl .sl-zaehler > button {
+.sl .sl-zaehler-tasten > button {
   display: grid;
   place-items: center;
   flex: none;
@@ -295,7 +302,7 @@
   background: var(--org-feld-grund);
   color: var(--org-ink);
 }
-.sl .sl-zaehler > button[aria-disabled='true'] {
+.sl .sl-zaehler-tasten > button[aria-disabled='true'] {
   border-color: var(--org-line);
   background: transparent;
   color: var(--org-muted);
@@ -310,7 +317,7 @@
   text-align: center;
 }
 @media (hover: hover) {
-  .sl .sl-zaehler > button:hover:not([aria-disabled='true']) {
+  .sl .sl-zaehler-tasten > button:hover:not([aria-disabled='true']) {
     border-color: var(--org-ink);
     background: var(--org-gewaehlt);
   }

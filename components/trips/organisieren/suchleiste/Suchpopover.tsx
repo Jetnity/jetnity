@@ -80,7 +80,10 @@ export default function Suchpopover({ label, wert, titel = label, name, offen, s
   )
 }
 
-/** `null` heisst «noch nicht festgelegt» und erscheint als Strich, nie als angenommene Zahl. */
+/**
+ * `null` heisst «noch nicht festgelegt» und erscheint als Strich, nie als angenommene Zahl.
+ * Ist 0 erlaubt, setzt Minus aus diesem Zustand die ausdrückliche 0; Plus beginnt bei mindestens 1.
+ */
 export function Zaehler({ label, hinweis, wert, min, max, setzen }: {
   label: string
   hinweis?: string
@@ -89,24 +92,27 @@ export function Zaehler({ label, hinweis, wert, min, max, setzen }: {
   max: number
   setzen: (wert: number) => void
 }) {
-  const weniger = wert !== null && wert > min
+  const nullWaehlbar = wert === null && min === 0
+  const weniger = nullWaehlbar || (wert !== null && wert > min)
   const mehr = wert === null || wert < max
   return (
     <div className="sl-zaehler" role="group" aria-label={label}>
       <div>
         <b>{label}</b>
-        {hinweis ? <small>{hinweis}</small> : null}
+        {nullWaehlbar ? <small>Noch offen. Minus setzt 0.</small> : hinweis ? <small>{hinweis}</small> : null}
       </div>
       {/* aria-disabled statt disabled: An der Grenze behält die Taste den Tastaturfokus. */}
-      <button type="button" aria-label={`${label} verringern`} aria-disabled={!weniger}
-        onClick={() => { if (weniger) setzen(wert - 1) }}>
-        <Minus size={16} aria-hidden="true" />
-      </button>
-      <output aria-live="polite" aria-label={label}>{wert ?? '–'}</output>
-      <button type="button" aria-label={`${label} hinzufügen`} aria-disabled={!mehr}
-        onClick={() => { if (mehr) setzen(wert === null ? Math.max(1, min) : wert + 1) }}>
-        <Plus size={16} aria-hidden="true" />
-      </button>
+      <div className="sl-zaehler-tasten">
+        <button type="button" aria-label={nullWaehlbar ? `${label} auf 0 setzen` : `${label} verringern`} aria-disabled={!weniger}
+          onClick={() => { if (weniger) setzen(wert === null ? 0 : wert - 1) }}>
+          <Minus size={16} aria-hidden="true" />
+        </button>
+        <output aria-live="polite" aria-label={label}>{wert ?? '–'}</output>
+        <button type="button" aria-label={`${label} hinzufügen`} aria-disabled={!mehr}
+          onClick={() => { if (mehr) setzen(wert === null ? Math.max(1, min) : wert + 1) }}>
+          <Plus size={16} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   )
 }

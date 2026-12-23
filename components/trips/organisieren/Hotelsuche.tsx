@@ -12,12 +12,12 @@ import {
   hotelBelegungHinweis,
   hotelBelegungPruefen,
   hotelBelegungSetzen,
+  hotelBelegungText,
   hotelBelegungZurueck,
   HOTEL_ERWACHSENE_MAX,
   HOTEL_KINDER_MAX,
   HOTEL_ZIMMER_MAX,
   hotelEtappenName,
-  hotelGaesteText,
   hotelSuchvorlage,
   hotelTerminHinweis,
   type HotelBelegungsfelder,
@@ -125,16 +125,9 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
     feld?.focus()
   }
   const vorlage = hotelSuchvorlage(reise, stage)
-  const personen = hotelGaesteText(vorlage.reisende, d)
   const belegungHinweis = hotelBelegungHinweis(vorlage.reisende, d)
   const datumsabweichung = stage && (d.anreise !== vorlage.anreise || d.abreise !== vorlage.abreise)
   const belegungAngefasst = d.erwachsene !== null || d.kinder !== null || d.zimmer !== null
-  const belegungSetzen = (wert: Partial<HotelBelegungsfelder>) => {
-    // Die erste Wahl der Erwachsenen macht aus «offen» eine sichtbare, änderbare Belegung.
-    const erste = wert.erwachsene !== undefined
-      ? { ...(d.kinder === null ? { kinder: 0 } : {}), ...(d.zimmer === null ? { zimmer: 1 } : {}) } : {}
-    patch({ ...erste, ...wert })
-  }
   return <>
     <form className="org-form stay22-search" onSubmit={e => {
       e.preventDefault()
@@ -190,13 +183,14 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
           startName="anreise" endeName="abreise" fehler={fehlerfeld} fehlerId={`${id}-fehler`}
           min={heutigesDatum()} max={datumVerschieben(heutigesDatum(), 730)} minTage={1} maxTage={90} naechte
           setzen={(anreise, abreise) => patch({ anreise, abreise })} />
-        <Suchpopover name="gaeste" label="Gäste und Zimmer" wert={d.erwachsene === null || d.kinder === null || d.zimmer === null ? 'Belegung offen' : `${personen} · ${d.zimmer} Zimmer`}
+        <Suchpopover name="gaeste" label="Gäste und Zimmer" wert={hotelBelegungText(d)}
           offen={gaesteOffen} setOffen={setGaesteOffen} ungueltig={fehlerfeld === 'gaeste'}
           beschrieben={fehlerfeld === 'gaeste' ? `${id}-belegung ${id}-fehler` : `${id}-belegung`}>
-          <Zaehler label="Erwachsene" wert={d.erwachsene} min={1} max={HOTEL_ERWACHSENE_MAX} setzen={erwachsene => belegungSetzen({ erwachsene })} />
-          <Zaehler label="Kinder" hinweis="Alter beim Anbieter angeben" wert={d.kinder} min={0} max={HOTEL_KINDER_MAX} setzen={kinder => belegungSetzen({ kinder })} />
+          {/* Sind Zimmer zuerst gewählt, beginnt Plus bei deren Anzahl; sonst würde die Zimmerwahl gekürzt. */}
+          <Zaehler label="Erwachsene" wert={d.erwachsene} min={d.erwachsene === null ? d.zimmer ?? 1 : 1} max={HOTEL_ERWACHSENE_MAX} setzen={erwachsene => patch({ erwachsene })} />
+          <Zaehler label="Kinder" hinweis="Alter beim Anbieter angeben" wert={d.kinder} min={0} max={HOTEL_KINDER_MAX} setzen={kinder => patch({ kinder })} />
           <Zaehler label="Zimmer" hinweis="Mindestens 1 Erwachsener pro Zimmer" wert={d.zimmer} min={1}
-            max={Math.min(d.erwachsene ?? HOTEL_ZIMMER_MAX, HOTEL_ZIMMER_MAX)} setzen={zimmer => belegungSetzen({ zimmer })} />
+            max={Math.min(d.erwachsene ?? HOTEL_ZIMMER_MAX, HOTEL_ZIMMER_MAX)} setzen={zimmer => patch({ zimmer })} />
         </Suchpopover>
         <button type="submit" className="org-go" disabled={ortLaedt || umgebung.laedt}><Search aria-hidden="true" /> {ergebnis ? 'Aktualisieren' : 'Suchen'}</button>
       </Suchleiste>
