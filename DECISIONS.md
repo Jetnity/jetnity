@@ -7174,7 +7174,17 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Der isolierte TypeScript-Vertrag und synthetische Adapter bereiten Validierung, Lebenszyklus und UI vor. Eine Tabelle, ein Bucket, RLS und Storage-Policies bleiben ein späterer TL-/PO-Entscheid. Der normale Produktpfad bleibt deaktiviert. Die Gastübernahme bleibt fail-closed. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
 
-## ADR-0276 – Neutrales Motiv als Landschaft; «Meine Reisen» als Bildkarten (23.12.2026)
+## ADR-0276 – Official Truth Österreich V4 bereitet Rev. 3 und einen minimalen Quellen-Nachfolger vor (23.12.2026)
+
+**Entscheidung:** Rev. 3 erhält eine eigene, geschlossene Auswahl im bestehenden Owner+AAL2-Pfad. Die Dezember-Quellen erhalten einen append-only SQL-Nachfolger mit BG1-Zeile V10 auf V8. Das SQL bleibt `CANDIDATE / UNAPPLIED`.
+
+**Kontext:** Das Production-Kataloginventar vom 23.12.2026 zeigt V6 und V8, V7 fehlt. Die V3-Tabellen sind per CHECK an die November-Pins, Rev. 2 und Epoch 2 gebunden. Zeilen, Funktionskörper, Methoden-Head und Epoch belegt das Inventar nicht.
+
+**Alternativen:** V3-CHECKs lockern, Stage 1 bis 3 neu installieren, Head und Epoch annehmen oder V7 nachinstallieren. Verworfen.
+
+**Begründung und Konsequenzen:** Das inhaltsadressierte Quellenarchiv, der Hold und die Methodenfunktionen werden wiederverwendet. V7 ist ein reservierter Notfall-Rückzug und bleibt abwesend. V10 und das ebenfalls auf V8 gebaute Unsplash V9 schliessen sich ohne Anpassung aus. Die Epoch wird live gelesen. Das Quellenalter bleibt unter den 3600 Sekunden der Methode und zählt ab Abrufauftrag. Die Durchsetzung von Reisezweck und Aufenthaltsdauer im Web fehlt und ist Aktivierungsvoraussetzung. Eine Kundenauskunft entsteht daraus nicht. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
+## ADR-0277 – Neutrales Motiv als Landschaft; «Meine Reisen» als Bildkarten (23.12.2026)
 
 **Entscheidung:** Das neutrale Jetnity-Motiv zeigt eine erfundene Landschaft: Himmel, Sonne und Höhenzüge in Markenfarben, reines CSS. Vier Spielarten sorgen dafür, dass Karten nebeneinander nicht gleich aussehen. Im dunklen Arbeitsbereich steht dieselbe Landschaft in der Dämmerung. Die Karten in «Meine Reisen» tragen Titel, Orte, Status und Zeitraum auf dem Bild. ADR-0256 bleibt in Kraft: Unsplash ist die einzige Fotoquelle, das Motiv der einzige Rückfall. Ersetzt wird nur seine Gestaltung.
 

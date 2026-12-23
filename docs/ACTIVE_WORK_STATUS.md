@@ -2,11 +2,11 @@
 
 ## 23.12.2026 — UI/UX-Slice 2: «Meine Reisen» und neutrales Motiv
 
-Neuer Draft auf Branch `cursor/meine-reisen-motiv-543b`. Basis `main` `3d156aaf0` (nach #1369 und #1370). Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
+Neuer Draft auf Branch `cursor/meine-reisen-motiv-543b`. Basis `main` `3d156aaf0` (nach #1369 und #1370), danach regulärer Merge von `main` `0de557bbf` (#1371). Konflikte nur in `DECISIONS.md` und dieser Datei; die Entscheidung heisst deshalb ADR-0277. Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
 
 PO-Präzisierung während der Umsetzung: Die Unsplash-Anbindung wird nicht dupliziert, umgangen oder gebrochen; aufgewertet werden das neutrale Motiv und die Karten. Ein dafür gebautes Fotobündel ist verworfen und nicht im Branch. `lib/travel-images/` samt Tests ist byteidentisch mit `main`.
 
-Umgesetzt: Landschaftsmotiv in vier Spielarten für Hell und Dunkel; Bildkarten, Einstieg, Leerzustand und Filter auf `/reisen` (ADR-0276). Startseitentexte, Suchboxen und Angebotskarten von «Organisieren» sind unverändert. Einzige Änderung im Ordner `components/trips/organisieren/`: `Reisefoto` nimmt optional die grosse Fotofassung.
+Umgesetzt: Landschaftsmotiv in vier Spielarten für Hell und Dunkel; Bildkarten, Einstieg, Leerzustand und Filter auf `/reisen` (ADR-0277). Startseitentexte, Suchboxen und Angebotskarten von «Organisieren» sind unverändert. Einzige Änderung im Ordner `components/trips/organisieren/`: `Reisefoto` nimmt optional die grosse Fotofassung.
 
 Lokal geprüft: Production-Build, Typecheck, Lint und Hygiene-Checks grün; `lib/travel-images/*.test.ts` unverändert grün; Kartenabnahme in Chromium 131 von 131. `test:core`: 11522 von 11580 bestanden, 28 fehlgeschlagen, 20 abgebrochen, 10 übersprungen. Ursache der roten Tests: lokal fehlt PostgreSQL. Zwei weitere sind unabhängig davon und schlagen auf der unveränderten Basis `4b6de7fd8` ebenso fehl: `workspace-browser.test.ts` («Verbindungsdetail …») und zeitweise `ingress/file.test.ts` («N1 refuses in_place …»).
 
@@ -15,6 +15,24 @@ Offen: Sichtabnahme durch den Product Owner, natives Safari, echte Unsplash-Foto
 Befund ausserhalb des Slices: Die schmale Seitenleiste klappt beim Überfahren auf und verschiebt dabei ihre Einträge nach unten. Ein sofortiger Klick auf «Dunkel» trifft deshalb «Hell». Die Leiste ist hier nicht geändert.
 
 Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-Abnahme.
+
+## 23.12.2026 — Official Truth Österreich V4, TL-Restkorrektur ATV4-F1 und ATV4-F2
+
+Gleicher Draft #1371. TL-Entscheid CHANGES REQUIRED auf Exact-Head `aceee46a7ea49fc204a2282cf5ca2048cc5f4cbc`. Kein Ready, kein Merge, keine Aktivierung. SQL bleibt `CANDIDATE / UNAPPLIED`, Official Truth bleibt RESEARCH_ONLY.
+
+ATV4-F1: Das Quellenalter ist überall auf unter 3600 Sekunden ab Abrufauftrag begrenzt, statt 70 Minuten ab Sammlung. ATV4-F2: Der volle Scope ist in SQL gebunden. Die Web-Runtime kann Reisezweck und Dauer nicht prüfen. Das ist eine zwingende Aktivierungsvoraussetzung, der Pfad bleibt geschlossen.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V4, Owner-Auswahl Rev. 3 und Quellen-Nachfolger V10
+
+Draft #1371 auf Branch `cursor/official-truth-at-ch-v4-526b`. Basis `main` `4e453465a2de4fe8b6f0cdf5a18e776a8ed663b2`, danach regulärer Merge von `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1` (#1369, #1370), Konflikte nur in `DECISIONS.md` und dieser Datei. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-Abfrage, keine DB-, Auth-, RLS- oder ENV-Änderung. Official Truth bleibt RESEARCH_ONLY.
+
+Vorbereitet: geschlossene Owner-Auswahl für Rev. 3 ohne eingetragenen Production-Head, SQL-Paket `scripts/db/official-truth-at-source-v4/` als `CANDIDATE / UNAPPLIED`, V7-Analyse (Abwesenheit erwartungsgemäss), Offline-Tests und ein nativer PostgreSQL-17-Test für die bestehende CI.
+
+Lokal fehlt PostgreSQL. Native SQL-Beweise laufen nur in der CI.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
 
 ## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
 

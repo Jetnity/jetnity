@@ -2,7 +2,7 @@
 
 ## 23.12.2026 – «Meine Reisen» als Bildkarten und neues neutrales Motiv, Draft
 
-PO-Freigabe vom 23.12.2026 (UI/UX-Slice 2). Reisekarten, Einstieg, Leerzustand und Filter von `/reisen` sind neu gestaltet. Das neutrale Motiv zeigt auf allen Bildflächen eine Landschaft statt einer dunkelgrünen Fläche. Die Unsplash-Anbindung ist unverändert und wartet weiter auf die Freigabe (#1353). Keine neue API, keine Kosten, keine Datenänderung. Unabhängige Abnahme steht aus. ADR-0276.
+PO-Freigabe vom 23.12.2026 (UI/UX-Slice 2). Reisekarten, Einstieg, Leerzustand und Filter von `/reisen` sind neu gestaltet. Das neutrale Motiv zeigt auf allen Bildflächen eine Landschaft statt einer dunkelgrünen Fläche. Die Unsplash-Anbindung ist unverändert und wartet weiter auf die Freigabe (#1353). Keine neue API, keine Kosten, keine Datenänderung. Unabhängige Abnahme steht aus. ADR-0277.
 
 ## 23.12.2026 – Abschnittsunterlagen, vorbereitet und nicht aktiviert
 
