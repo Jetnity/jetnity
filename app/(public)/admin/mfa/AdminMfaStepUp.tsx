@@ -8,6 +8,7 @@ import { MFATotpDialog } from '@/components/auth/MFATotpDialog'
 import { supabase } from '@/lib/supabase/client'
 import { starteTotpChallengeAnzeige } from '@/lib/auth/mfa'
 import { ADMIN_MFA_EINRICHTUNG } from '@/lib/auth/admin-aal'
+import { zweiFaktorSeite } from '@/lib/auth/naechstes-ziel'
 import { bestaetigeAdminAal2Action } from './actions'
 import { statusAktionHaupt, statusAktionNeben, statusFussLink } from '@/components/ui/statuskarte'
 import { cn } from '@/lib/utils'
@@ -15,9 +16,11 @@ import { cn } from '@/lib/utils'
 export function AdminMfaStepUp({
   ziel,
   lookupFailed,
+  wiederherstellungAktiv = false,
 }: {
   ziel: string
   lookupFailed: boolean
+  wiederherstellungAktiv?: boolean
 }) {
   const [mfaOpen, setMfaOpen] = React.useState(false)
   const [factorId, setFactorId] = React.useState('')
@@ -137,6 +140,7 @@ export function AdminMfaStepUp({
         supabase={supabase}
         factorId={factorId}
         challengeId={challengeId}
+        wiederherstellungHref={wiederherstellungAktiv ? zweiFaktorSeite(ADMIN_MFA_EINRICHTUNG) : undefined}
         onVerified={() => {
           setMfaOpen(false)
           void bestaetigeAdminAal2Action(ziel).then((ergebnis) => {

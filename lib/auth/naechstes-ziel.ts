@@ -61,6 +61,21 @@ export function erlaubtesNaechstesZiel(roh: string | null | undefined): string {
 }
 
 /**
+ * Rückweg nach der 2FA-Bestätigung. Der Proxy schickt auch von `/planen` dorthin;
+ * nach der Anmeldung bleibt `/planen` bewusst kein Ziel.
+ */
+export function zweiFaktorZiel(roh: string | null | undefined): string {
+  const url = typeof roh === 'string' ? alsInternerUrl(roh) : null
+  if (url?.pathname === '/planen') return `${url.pathname}${url.search}`
+  return erlaubtesNaechstesZiel(roh)
+}
+
+/** Adresse der 2FA-Seite mit Rückweg. */
+export function zweiFaktorSeite(ziel: string): '/auth/zwei-faktor' {
+  return `/auth/zwei-faktor?next=${encodeURIComponent(ziel)}` as '/auth/zwei-faktor'
+}
+
+/**
  * Wohin eine Login-/Register-Seite einen bereits belegten User schickt.
  * Ohne vertrauenswürdigen User bleibt die Seite stehen.
  */

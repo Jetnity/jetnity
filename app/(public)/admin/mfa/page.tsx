@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 
 import { evaluateAdminAccess } from '@/lib/auth/admin-guard'
 import { erlaubtesAdminZiel } from '@/lib/auth/admin-aal'
+import { wiederherstellungAktiv } from '@/lib/auth/mfa-rollout'
 import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { AdminMfaStepUp } from './AdminMfaStepUp'
 
@@ -29,6 +30,7 @@ export default async function AdminMfaPage({
       <AdminMfaStepUp
         ziel={ziel}
         lookupFailed={decision.denial === 'aal-lookup-failed'}
+        wiederherstellungAktiv={wiederherstellungAktiv(process.env)}
       />
     )
   }

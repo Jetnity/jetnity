@@ -6,6 +6,7 @@ import {
   mfaFaktorenListeLesen,
   waehleVerifiziertenTotpFaktor,
 } from "@/lib/auth/account-security-faktoren";
+import { sitzungAalPruefen, type SitzungAal } from "@/lib/auth/sitzung-aal";
 
 export type BrowserSupabase = SupabaseClient<Database>;
 
@@ -47,6 +48,21 @@ export async function getAAL(supabase: BrowserSupabase) {
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error) throw error;
   return data;
+}
+
+/**
+ * Schuldet diese Browser-Sitzung noch den zweiten Faktor? Fragt den Auth-Server
+ * nach den Faktoren, weil die Sitzung aus einem Reset-Link sie nicht belastbar
+ * mitbringt. Lässt sich das nicht klären, ist die Antwort `unbekannt`.
+ */
+export async function sitzungZweiterFaktor(supabase: BrowserSupabase): Promise<SitzungAal> {
+  try {
+    const { data, error } = await supabase.auth.mfa.listFactors();
+    if (error || !data) return "unbekannt";
+    return await sitzungAalPruefen(supabase.auth, { factors: data.all });
+  } catch {
+    return "unbekannt";
+  }
 }
 
 function mfaSdk(supabase: BrowserSupabase): MfaSdk | undefined {

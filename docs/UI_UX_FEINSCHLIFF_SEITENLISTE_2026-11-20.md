@@ -70,6 +70,7 @@ Diese Punkte haben keine eigene URL. Sie werden in Etappe 8 einzeln geöffnet, g
 - [ ] `/login` – teilweise in Etappe 6: Eingabefelder auf Touch 44 px, ein Fokusrahmen pro Feld. Seite und Formular liegen in Dateien von #1240 und folgen nach dessen Merge
 - [x] `/register` – Etappe 6
 - [x] `/auth/update-password` (prüft, kein Link, Formular, Fehler, gespeichert) – Etappe 6
+- [ ] `/auth/zwei-faktor` (TOTP, Wiederherstellungscode, wiederhergestellt, Fehler) – Sicherheitsblock 2FA, visuelle Abnahme offen
 - [x] `/auth/callback` Anmeldung wird abgeschlossen (lädt, angemeldet, Fehler) – Etappe 6
 - [x] `/konto-geloescht` – Etappe 6
 - [x] `/unauthorized` (kein Zugriff, Prüfung fehlgeschlagen) – Etappe 6
