@@ -7164,4 +7164,12 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Eine neue Quellenidentität braucht einen eigenen Methoden- und Produktnachfolger. `APPROVED_COPY` bleibt `null`. Die bestehende Owner+AAL2-Auswahl bleibt bei Rev. 2, bis eine spätere gesonderte Umstellung geprüft ist. Positive Ausspielung bleibt isoliert synthetisch. Eine spätere Kundenauskunft braucht weiterhin Production-Inventar, gegebenenfalls append-only DB-Nachfolger, Owner+AAL2-Methodenfreigabe und eine getrennte Produktfreigabe. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
 
+## ADR-0275 – Official Truth Österreich V4 bereitet Rev. 3 und einen minimalen Quellen-Nachfolger vor (23.12.2026)
 
+**Entscheidung:** Rev. 3 erhält eine eigene, geschlossene Auswahl im bestehenden Owner+AAL2-Pfad. Die Dezember-Quellen erhalten einen append-only SQL-Nachfolger mit BG1-Zeile V10 auf V8. Das SQL bleibt `CANDIDATE / UNAPPLIED`.
+
+**Kontext:** Das Production-Kataloginventar vom 23.12.2026 zeigt V6 und V8, V7 fehlt. Die V3-Tabellen sind per CHECK an die November-Pins, Rev. 2 und Epoch 2 gebunden. Zeilen, Funktionskörper, Methoden-Head und Epoch belegt das Inventar nicht.
+
+**Alternativen:** V3-CHECKs lockern, Stage 1 bis 3 neu installieren, Head und Epoch annehmen oder V7 nachinstallieren. Verworfen.
+
+**Begründung und Konsequenzen:** Das inhaltsadressierte Quellenarchiv, der Hold und die Methodenfunktionen werden wiederverwendet. V7 ist ein reservierter Notfall-Rückzug und bleibt abwesend. V10 und das ebenfalls auf V8 gebaute Unsplash V9 schliessen sich ohne Anpassung aus. Die Epoch wird live gelesen. Eine Kundenauskunft entsteht daraus nicht. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).

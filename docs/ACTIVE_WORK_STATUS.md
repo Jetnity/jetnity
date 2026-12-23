@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V4, Owner-Auswahl Rev. 3 und Quellen-Nachfolger V10
+
+Neuer Draft auf Branch `cursor/official-truth-at-ch-v4-526b`. Basis `main` `4e453465a2de4fe8b6f0cdf5a18e776a8ed663b2`. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-Abfrage, keine DB-, Auth-, RLS- oder ENV-Änderung. Official Truth bleibt RESEARCH_ONLY.
+
+Vorbereitet: geschlossene Owner-Auswahl für Rev. 3 ohne eingetragenen Production-Head, SQL-Paket `scripts/db/official-truth-at-source-v4/` als `CANDIDATE / UNAPPLIED`, V7-Analyse (Abwesenheit erwartungsgemäss), Offline-Tests und ein nativer PostgreSQL-17-Test für die bestehende CI.
+
+Lokal fehlt PostgreSQL. Native SQL-Beweise laufen nur in der CI.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V2, TL-Restkorrektur ATV2-F1
 
 Gleicher Draft #1367. TL-Entscheid CHANGES REQUIRED auf Exact-Head `a1bdb17681cc86aba26214d0ef528d9132670be8`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
