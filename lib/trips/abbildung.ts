@@ -2,6 +2,7 @@ import { nutzerpreisSchema, PREIS_GESPERRT, type PlanpunktMitNutzerpreis, type R
 import { AUTOFAHRT_GESPERRT, autofahrtUebernahmePruefen } from './eigene-autofahrt'
 import { ianaZeitzoneLesen, ZEITZONE_GESPERRT, zeitzonenUebernahmePruefen, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
 import { FLUGNUMMER_GESPERRT, flugnummernUebernahmePruefen } from './flugnummer-segment'
+import { PREISZEITPUNKT_GESPERRT, nutzerPreisHerkunftLesen, preisnachweisUebernahmePruefen, preiszeitpunktLesen } from './preiszeitpunkt-herkunft'
 // lib/trips/abbildung.ts
 //
 // Zwischen den Zeilen der Datenbank und dem Modell der Anwendung.
@@ -112,6 +113,7 @@ export class UnterkunftspreisUebernahmeFehler extends Error {}
 export class AutofahrtUebernahmeFehler extends Error {}
 export class ZeitzonenUebernahmeFehler extends Error {}
 export class FlugnummerUebernahmeFehler extends Error {}
+export class PreiszeitpunktUebernahmeFehler extends Error {}
 
 export type PunktZeile = {
   user_stay_price?: unknown
@@ -149,6 +151,8 @@ export type PunktZeile = {
   rental_evidence?: string | null
   departure_time_zone?: string | null
   arrival_time_zone?: string | null
+  price_origin?: string | null
+  price_as_of?: string | null
   time_zone?: string | null
   metadata?: unknown
   created_at: string
@@ -251,6 +255,10 @@ export function planpunktAus(zeile: PunktZeile): PlanpunktMitNutzerpreis & Planp
       ...(kind === 'flight' || kind === 'transfer' ? {
         departureTimeZone: zeile.departure_time_zone == null ? null : (ianaZeitzoneLesen(zeile.departure_time_zone) ?? zeile.departure_time_zone),
         arrivalTimeZone: zeile.arrival_time_zone == null ? null : (ianaZeitzoneLesen(zeile.arrival_time_zone) ?? zeile.arrival_time_zone),
+      } : {}),
+      ...(zeile.price_origin !== undefined || zeile.price_as_of !== undefined ? {
+        priceOrigin: zeile.price_origin == null ? null : (nutzerPreisHerkunftLesen(zeile.price_origin) ?? zeile.price_origin),
+        priceAsOf: zeile.price_as_of == null ? null : ((gelesen) => gelesen.art === 'datum' || gelesen.art === 'zeitpunkt' ? gelesen.wert : zeile.price_as_of)(preiszeitpunktLesen(zeile.price_as_of)),
       } : {}),
     }),
   )
@@ -391,6 +399,11 @@ export function alsNutzlast(reise: ReiseMitNutzerpreis): ReiseNutzlast {
     flugnummernUebernahmePruefen(reise)
   } catch {
     throw new FlugnummerUebernahmeFehler(FLUGNUMMER_GESPERRT)
+  }
+  try {
+    preisnachweisUebernahmePruefen(reise)
+  } catch {
+    throw new PreiszeitpunktUebernahmeFehler(PREISZEITPUNKT_GESPERRT)
   }
   const assignmentMode = dayStageAssignmentModeAbleiten({
     stageCount: reise.stages.length,

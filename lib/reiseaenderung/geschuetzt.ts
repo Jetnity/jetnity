@@ -140,6 +140,9 @@ export function kommerziellErhalten(vorher: Reisegraph, nachher: Reisegraph): Re
     const result = { ...punkt, ...(alt ? handelswerte(alt) : leer()) }
     if (alt?.userStayPrice) result.userStayPrice = alt.userStayPrice
     else delete result.userStayPrice
+    const nachweis = alt as (TripItem & { priceOrigin?: string | null; priceAsOf?: string | null }) | undefined
+    if (nachweis?.priceOrigin != null) (result as typeof nachweis).priceOrigin = nachweis.priceOrigin
+    if (nachweis?.priceAsOf != null) (result as typeof nachweis).priceAsOf = nachweis.priceAsOf
     return result
   }
 

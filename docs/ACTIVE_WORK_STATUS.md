@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Preiszeitpunkt und Herkunft, deaktiviertes Vorbereitungspaket
+
+Neuer Draft auf Branch `feat/workspace-preiszeitpunkt-herkunft-20261223`. Basis `main` `0aaf4ebbed43d589e3a07ac1b04c1899cbf765e7`, Tree `2fe711f450fb224c27fe2bc89bbc7357c3f3b1bf`, Main-CI #5213 12/12. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Gespeicherte Reisepreise können optional Herkunft und Preisstand tragen. Nutzerangaben verwenden die bestehenden S5-A-Quellen `user_intake` und `manual`. Eine Anbieterherkunft entsteht nur aus belegter Commercial Provenance mit tatsächlichem `retrievedAt`. Altpreise bleiben lesbar und werden nicht automatisch als Nutzer- oder Anbieterpreis klassifiziert. `types/trips.ts`, `ci.yml` und `package.json` bleiben bytegleich zu `main`. Der SQL-Kandidat liegt unter `scripts/db/preiszeitpunkt-herkunft-1/price-origin-time.CANDIDATE.sql` und ist nicht installiert. Der normale Produktpfad bleibt deaktiviert.
+
+Lokal: P01–P30 PASS, native PostgreSQL 17 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Gehostete Preview und native Safari: NOT_RUN.
+
+Nächster Schritt: unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
+
 ## 22.12.2026 — Eigene Autofahrt, TL-Nachbesserung B01–B03
 
 Gleicher Draft #1360. Verbindlicher Ausgangs-Head `76cc4b19976910f3f124026499eeb645c535a2fa`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.

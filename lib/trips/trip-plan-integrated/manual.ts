@@ -5,6 +5,7 @@ import type { Trip, TripItem } from '@/types/trips'
 import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import { lokaleReihenfolgeErlaubt, zeitzonenSchreibwert, zeitzonenSchreibenPruefen, zeitzonenangabeLesen, endpunktzeitzonenAktiv, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
+import { angabeLesen, preisBetragGeaendert, preisnachweisErlaubtFuer, preisnachweisSchreibwert, preisnachweisSchreibenPruefen, preiszeitpunktAktiv, PREISZEITPUNKT_GESPERRT, punktPreisnachweis, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
 
 export const KONFLIKT = 'Der Planpunkt hat sich inzwischen geändert. Bitte lade die Reise neu; deine Eingabe bleibt erhalten.'
 export { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
@@ -36,7 +37,7 @@ export function allePlanpunkte(reise: Trip): PlanpunktMitNutzerpreis[] {
   return [...reise.days.flatMap(day => day.items), ...reise.ohneTag]
 }
 
-export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag): Trip {
+export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag, preiszeitpunktvertrag?: Preiszeitpunktvertrag): Trip {
   const a = planAenderungSchema.parse(eingabe)
   const matches = allePlanpunkte(reise).filter(item => item.id === original.id)
   if (matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(original)) throw new Error(KONFLIKT)
@@ -51,9 +52,10 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
     autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
     zeitzonenSchreibenPruefen(original.kind, a.inhalt.departureTimeZone, a.inhalt.arrivalTimeZone, zeitzonenvertrag)
+    preisnachweisSchreibenPruefen(original.kind, a.inhalt.priceOrigin, a.inhalt.priceAsOf, preiszeitpunktvertrag)
   }
   // Never rewrite stage, price, booking, route or provider facts on placement.
-  const next: PlanpunktMitNutzerpreis & PlanpunktMitEndpunktzeitzonen = { ...original, ...(a.art === 'inhalt' ? {
+  const next: PlanpunktMitNutzerpreis & PlanpunktMitEndpunktzeitzonen & PlanpunktMitPreisnachweis = { ...original, ...(a.art === 'inhalt' ? {
     title: a.inhalt.title, note: a.inhalt.note, startsOn: a.inhalt.startsOn ?? null,
     startsAt: a.inhalt.startsAt, endsOn: a.inhalt.endsOn ?? null, endsAt: a.inhalt.endsAt ?? null,
     ...(a.inhalt.reisedaten ? reisedatenFuer(original.kind, a.inhalt.reisedaten, a.inhalt) : {}),
@@ -65,7 +67,19 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
         ? ((original as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone ?? null)
         : zeitzonenSchreibwert(a.inhalt.arrivalTimeZone),
     } : {}),
+    ...(preiszeitpunktAktiv(preiszeitpunktvertrag) && preisnachweisErlaubtFuer(original.kind) && (angabeLesen(a.inhalt.priceOrigin) !== 'fehlend' || angabeLesen(a.inhalt.priceAsOf) !== 'fehlend') ? {
+      priceOrigin: angabeLesen(a.inhalt.priceOrigin) === 'fehlend'
+        ? ((original as PlanpunktMitPreisnachweis).priceOrigin ?? 'user_intake')
+        : preisnachweisSchreibwert(a.inhalt.priceOrigin, 'origin') ?? 'user_intake',
+      priceAsOf: angabeLesen(a.inhalt.priceAsOf) === 'fehlend'
+        ? ((original as PlanpunktMitPreisnachweis).priceAsOf ?? null)
+        : preisnachweisSchreibwert(a.inhalt.priceAsOf, 'zeit'),
+    } : {}),
   } : {}), dayId: a.dayId }
+  if (!preiszeitpunktAktiv(preiszeitpunktvertrag) && preisBetragGeaendert(original, next)) {
+    const alt = punktPreisnachweis(original as PlanpunktMitPreisnachweis)
+    if (alt.priceOrigin || alt.priceAsOf) throw new Error(PREISZEITPUNKT_GESPERRT)
+  }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined) {
     if (a.inhalt.userStayPrice === null) delete next.userStayPrice
     else next.userStayPrice = a.inhalt.userStayPrice
