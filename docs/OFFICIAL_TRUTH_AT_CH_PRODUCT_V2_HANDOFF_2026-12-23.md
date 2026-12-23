@@ -49,6 +49,12 @@ Positive Ausspielung nur über `presentAtChProductV2IsolatedSynthetic()`. Produc
 
 Production-Read, DB, Migration, Visitor-Flag, Owner-Klick, Deploy, Ready, Merge, ETIAS, andere Pässe, Transit, längere Aufenthalte.
 
+## CI
+
+Main-CI auf `6ad673ce9`: Run `51377270330`, CI #5225, SUCCESS. Core 11622 Tests, 11620 PASS, 0 FAIL, 2 SKIP.
+
+CI auf `c1a838921fac9059017dfc66a3432844976fa44d`: Run `51379045996`, CI #5227, 14/14 SUCCESS. Core 11632 Tests, 11630 PASS, 0 FAIL, 2 SKIP. V2-Tests `ok 1171`–`ok 1177` und Rev.-3-Tests `ok 1209`–`ok 1211` PASS. Vercel Ready. Diese CI gilt nur für `c1a838921`.
+
 ## Nächster Schritt
 
-Unabhängige Exact-Head-TL-Abnahme durch «Jetnity Hauptplan 112». [Aktivierungspfad](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_ACTIVATION_PATH_2026-12-23.md). [Owner-Anleitung](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_OWNER_AAL2_RELEASE_2026-12-23.md). Kein Ready, kein Merge.
+Pflicht-CI auf dem Dokumentations-Head, danach unabhängige Exact-Head-TL-Abnahme durch «Jetnity Hauptplan 112». [Aktivierungspfad](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_ACTIVATION_PATH_2026-12-23.md). [Owner-Anleitung](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_OWNER_AAL2_RELEASE_2026-12-23.md). Kein Ready, kein Merge.

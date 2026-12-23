@@ -1,14 +1,22 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V2, Exact-Head-CI auf `c1a838921`
+
+Gleicher Draft #1367. Head `c1a838921fac9059017dfc66a3432844976fa44d`, Tree `0235b25f22f2139f540c28f0f0f69f218bddc0c5`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+Main-CI auf `6ad673ce9df08c262633e7117b5a3de60f749e7b`: Run [`51377270330`](https://github.com/Jetnity/jetnity/actions/runs/51377270330), CI #5225, SUCCESS. Repository verification: 11622 Tests, 11620 PASS, 0 FAIL, 2 bestehende SKIP.
+
+CI auf `c1a838921`: Run [`51379045996`](https://github.com/Jetnity/jetnity/actions/runs/51379045996), CI #5227, Attempt 1, Event `pull_request`, Conclusion SUCCESS, 14/14. Repository verification Job `158743653475`: Core 11632 Tests, 11630 PASS, 0 FAIL, 2 bestehende SKIP. Die V2-Vertragstests `ok 1171`–`ok 1177` und die Rev.-3-Tests `ok 1209`–`ok 1211` sind PASS. Production-Build: compiled successfully. Vercel `6eLvgYQsL8xyEtcrK9ocyfimtjNz` Ready. Diese CI gilt nur für `c1a838921`.
+
+Nächster Schritt: Pflicht-CI auf dem Dokumentations-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V2, Quellenrequalifikation und Besucherpaket
 
-Neuer Draft auf Branch `cursor/official-truth-at-ch-product-v2-e54c`. Basis `main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`, Tree `6ea73b107b90736ea0550386fac783f1c5044891`. PR #1366 ist gemergt. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-, DB-, Auth-, RLS- oder ENV-Änderung, keine Produktaktivierung. Official Truth bleibt RESEARCH_ONLY.
+Neuer Draft #1367 auf Branch `cursor/official-truth-at-ch-product-v2-e54c`. Basis `main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`, Tree `6ea73b107b90736ea0550386fac783f1c5044891`. PR #1366 ist gemergt. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-, DB-, Auth-, RLS- oder ENV-Änderung, keine Produktaktivierung. Official Truth bleibt RESEARCH_ONLY.
 
 Tatsächlicher Quellenabruf `2026-12-23T16:09:06.051Z`. Die Dezember-Hashes entsprechen V1. November-BMI-Originale wurden pin-gleich wiederhergestellt. Der Schweizer Visumsabsatz bleibt wortgleich; die Visamatrix trägt den Stand 2. Dezember 2026. Rev. 3 und das Besucherpaket sind vorbereitet und unfreigegeben. `APPROVED_COPY` bleibt `null`. `getAtHumanRelease()` bleibt bei Rev. 2. Positive Ausspielung nur isoliert synthetisch.
 
-Main-CI auf `6ad673ce9` war zu Arbeitsbeginn noch in Lauf `51377270330`. Dieser Stand gilt erst nach dem Main-CI-Nachweis.
-
-Nächster Schritt: lokale Regressionen, Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+Nächster Schritt damals: Pflicht-CI auf dem Draft-Head. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
 
 ## 23.12.2026 — Official Truth Österreich V1, TL-Restkorrektur ATV1-F1 bis F3
 
