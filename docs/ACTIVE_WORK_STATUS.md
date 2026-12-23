@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V2, Exact-Head-CI auf `a1bdb1768`
+
+Gleicher Draft #1367. Head `a1bdb17681cc86aba26214d0ef528d9132670be8`, Tree `b7908e840ea11d2119a7c0e0a71ee44ea7a42012`. Basis `main` `d8440b6868089dd09facb7899cdc7ff50251f63d`. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.
+
+Main-CI auf `d8440b686`: Run [`51391522243`](https://github.com/Jetnity/jetnity/actions/runs/51391522243), CI #5230, SUCCESS. Repository verification: 11696 Tests, 11694 PASS, 0 FAIL, 2 bestehende SKIP.
+
+CI auf `a1bdb1768`: Run [`51392509747`](https://github.com/Jetnity/jetnity/actions/runs/51392509747), CI #5232, Attempt 1, Event `pull_request`, Conclusion SUCCESS, 14/14. Repository verification Job `158790537224`: Core 11706 Tests, 11704 PASS, 0 FAIL, 2 bestehende SKIP. Die V2-Vertragstests `ok 1171`–`ok 1177` und die Rev.-3-Tests `ok 1209`–`ok 1211` sind PASS. BG1-Offline 7/7 PASS. Hygiene-Checks PASS. Production-Build: compiled successfully. Vercel `HcfpcR65c6FDmbcJdbyE3AyLWtbt` Ready. Diese CI gilt nur für `a1bdb1768`. Der Dokumentations-Head braucht eine eigene Pflicht-CI.
+
+Nächster Schritt: Pflicht-CI auf dem Dokumentations-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Official Truth Österreich V2, Main-Merge nach #1365
 
 Gleicher Draft #1367. Nach Merge von #1365 ist `origin/main` `d8440b6868089dd09facb7899cdc7ff50251f63d`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. Beide Stände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY.

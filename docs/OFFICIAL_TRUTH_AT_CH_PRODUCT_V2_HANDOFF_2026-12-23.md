@@ -2,7 +2,7 @@
 
 Stand: 23.12.2026  
 Status: **RESEARCH_ONLY / Draft / keine Produktaktivierung**  
-Basis: `main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`
+Basis: Ausgang `main` `6ad673ce9df08c262633e7117b5a3de60f749e7b`. Nach Merge von #1365 ist `main` `d8440b6868089dd09facb7899cdc7ff50251f63d`.
 
 ## Was V2 leistet
 
@@ -54,6 +54,12 @@ Production-Read, DB, Migration, Visitor-Flag, Owner-Klick, Deploy, Ready, Merge,
 Main-CI auf `6ad673ce9`: Run `51377270330`, CI #5225, SUCCESS. Core 11622 Tests, 11620 PASS, 0 FAIL, 2 SKIP.
 
 CI auf `c1a838921fac9059017dfc66a3432844976fa44d`: Run `51379045996`, CI #5227, 14/14 SUCCESS. Core 11632 Tests, 11630 PASS, 0 FAIL, 2 SKIP. V2-Tests `ok 1171`–`ok 1177` und Rev.-3-Tests `ok 1209`–`ok 1211` PASS. Vercel Ready. Diese CI gilt nur für `c1a838921`.
+
+CI auf `5e6c9e82fbe4da093dd00d5e9fa6632be26e947e`: Run `51386798439`, CI #5229, 14/14 SUCCESS. Core 11632 Tests, 11630 PASS, 0 FAIL, 2 SKIP. Diese CI gilt nur für `5e6c9e82f`.
+
+Nach Merge von #1365 ist `main` `d8440b686`. Main-CI auf `d8440b686`: Run `51391522243`, CI #5230, SUCCESS. Core 11696 Tests, 11694 PASS, 0 FAIL, 2 SKIP.
+
+CI auf Merge-Head `a1bdb17681cc86aba26214d0ef528d9132670be8`: Run `51392509747`, CI #5232, 14/14 SUCCESS. Core 11706 Tests, 11704 PASS, 0 FAIL, 2 SKIP. V2-Tests `ok 1171`–`ok 1177` und Rev.-3-Tests `ok 1209`–`ok 1211` PASS. Vercel `HcfpcR65c6FDmbcJdbyE3AyLWtbt` Ready. Diese CI gilt nur für `a1bdb1768`. Der Dokumentations-Head braucht eine eigene Pflicht-CI.
 
 ## Nächster Schritt
 
