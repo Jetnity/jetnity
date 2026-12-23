@@ -30,6 +30,7 @@ export function leereOperation(
     interessen: null,
     reisewunsch: null,
     abreiseort: null,
+    waehrung: null,
     startdatum: null,
     ...extra,
   }

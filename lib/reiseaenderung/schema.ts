@@ -130,6 +130,10 @@ const operationRoh = z.object({
   interessen: z.array(z.enum(TRIP_INTERESTS)).max(TRIP_INTERESTS.length).nullable(),
   reisewunsch: kanntext(GRENZEN.reisewunsch),
   abreiseort: kanntext(GRENZEN.ort),
+  waehrung: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullable(),
   startdatum: isoDatum.nullable(),
 })
 
@@ -151,6 +155,7 @@ function operationPruefen(op: z.infer<typeof operationRoh>, ctx: z.RefinementCtx
         op.tempo === null &&
         op.interessen === null &&
         op.reisewunsch === null &&
+        op.waehrung === null &&
         op.startdatum === null
       ) {
         ctx.addIssue({
@@ -308,6 +313,7 @@ export const AENDERUNG_JSON_SCHEMA = {
           'interessen',
           'reisewunsch',
           'abreiseort',
+          'waehrung',
           'startdatum',
         ],
         properties: {
@@ -360,6 +366,11 @@ export const AENDERUNG_JSON_SCHEMA = {
           },
           reisewunsch: { type: ['string', 'null'] },
           abreiseort: { type: ['string', 'null'] },
+          waehrung: {
+            type: ['string', 'null'],
+            pattern: '^[A-Z]{3}$',
+            description: 'Budgetwährung der Reise als ISO-4217-Code. Keine Umrechnung vorhandener Preise.',
+          },
           startdatum: {
             type: ['string', 'null'],
             format: 'date',

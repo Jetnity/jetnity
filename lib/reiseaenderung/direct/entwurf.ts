@@ -19,8 +19,13 @@ const stoppRahmen = z.object({
   nachEtappeId: id.nullable(),
   tage: z.number().int().min(1).max(AENDERUNG_GRENZEN.neueEtappenTage),
 })
+const waehrung = z.string().regex(/^[A-Z]{3}$/, 'Bitte eine Währung mit drei Buchstaben angeben.')
+
 export const manuellSchema = z.object({
   title: text(GRENZEN.titel).optional(),
+  travellers: z.number().int().min(1, 'Bitte mindestens eine reisende Person angeben.').max(GRENZEN.reisende).optional(),
+  origin: text(GRENZEN.ort).optional(),
+  currency: waehrung.optional(),
   budgetAmount: z.number().finite().min(0).max(1_000_000)
     .refine(n => Number(n.toFixed(2)) === n, 'Das Budgetziel erlaubt höchstens zwei Nachkommastellen.').optional(),
   pace: z.enum(TRIP_PACES).optional(),
@@ -49,7 +54,7 @@ function operation(art: Modelloperation['art'], felder: Partial<Modelloperation>
   return { art, etappeId: null, tagId: null, punktId: null, nachEtappeId: null, nachTagId: null,
     name: null, laendercode: null, titel: null, notiz: null, beginn: null, punktArt: null,
     tageDelta: null, tage: null, reisende: null, budgetziel: null, tempo: null, interessen: null,
-    reisewunsch: null, abreiseort: null, startdatum: null, ...felder }
+    reisewunsch: null, abreiseort: null, waehrung: null, startdatum: null, ...felder }
 }
 const gleich = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const fehler = (meldung: string, feld = 'form'): EntwurfErgebnis => ({ ok: false, meldung, feld })
@@ -64,6 +69,9 @@ export function manuellerEntwurf(vorher: Trip, roh: unknown, kennung: KennungFn,
     return fehler('Einträge dieser Reise lassen sich nicht eindeutig zuordnen. Bitte lade die Reise neu.')
   const ops: Modelloperation[] = [], basic = operation('stammdaten')
   if (v.title !== undefined && v.title !== vorher.title) basic.titel = v.title
+  if (v.travellers !== undefined && v.travellers !== vorher.travellers) basic.reisende = v.travellers
+  if (v.origin !== undefined && v.origin !== vorher.origin) basic.abreiseort = v.origin
+  if (v.currency !== undefined && v.currency !== vorher.currency) basic.waehrung = v.currency
   if (v.budgetAmount !== undefined && v.budgetAmount !== vorher.budgetAmount) basic.budgetziel = v.budgetAmount
   if (v.pace !== undefined && v.pace !== vorher.pace) basic.tempo = v.pace
   if (v.interests !== undefined && !gleich([...v.interests].sort(), [...vorher.interests].sort())) basic.interessen = v.interests

@@ -166,6 +166,7 @@ function op(teil: Partial<Modelloperation> & Pick<Modelloperation, 'art'>): Mode
     interessen: null,
     reisewunsch: null,
     abreiseort: null,
+    waehrung: null,
     startdatum: null,
     ...teil,
   }

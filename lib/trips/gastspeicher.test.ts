@@ -179,6 +179,7 @@ function leerOp(teil: Partial<Modelloperation> & Pick<Modelloperation, 'art'>): 
     interessen: null,
     reisewunsch: null,
     abreiseort: null,
+    waehrung: null,
     startdatum: null,
     ...teil,
   }
@@ -774,6 +775,7 @@ describe('Sprachänderung im Gastspeicher', () => {
           interessen: null,
           reisewunsch: null,
           abreiseort: null,
+          waehrung: null,
           startdatum: null,
         },
       ],
@@ -808,6 +810,7 @@ describe('Sprachänderung im Gastspeicher', () => {
       interessen: null,
       reisewunsch: null,
       abreiseort: null,
+      waehrung: null,
       startdatum: null,
     }
     const einmal = gastreiseAendern({ tripId: gastspeicherLaden().aktiv!.id, mutationId: 'mut-idem', basisRevision: 1, operationen: [op] })
@@ -845,6 +848,7 @@ describe('Sprachänderung im Gastspeicher', () => {
           interessen: null,
           reisewunsch: null,
           abreiseort: null,
+          waehrung: null,
           startdatum: null,
         },
       ],
@@ -877,6 +881,7 @@ describe('Sprachänderung im Gastspeicher', () => {
               interessen: null,
               reisewunsch: null,
               abreiseort: null,
+              waehrung: null,
               startdatum: null,
             },
           ],

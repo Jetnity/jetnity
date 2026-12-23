@@ -31,11 +31,22 @@ test('manual literal budget/wish/interests preserve meaning; no model price stri
 })
 for (const [name, input] of Object.entries({ noop: {}, blank: { title: '' }, nullBudget: { budgetAmount: null }, badDate: { startDate: '2026-02-31' }, emptyDate: { startDate: '' },
   decimalDays: { duration: 2.1 }, zeroDays: { duration: 0 }, durationDelta: { duration: 40 }, price: { budgetAmount: 1.001 }, nearPrecision: { budgetAmount: 1.000000000001 }, negative: { budgetAmount: -1 },
-  unknown: { travellers: 3 }, graph: { days: [] }, currency: { currency: 'EUR' }, nullWish: { travelWish: null }, blankWish: { travelWish: '' },
+  blankOrigin: { origin: '' }, badTravellers: { travellers: 0 }, badCurrency: { currency: 'chf' }, graph: { days: [] }, nullWish: { travelWish: null }, blankWish: { travelWish: '' },
   foreign: { stages: [{ id: 'foreign', days: 1 }] }, duplicate: { stages: [{ id: 'stage-1', days: 1 }, { id: 'stage-1', remove: true }] },
   last: { stages: [{ id: 'stage-1', remove: true }, { id: 'stage-2', remove: true }] }, contradictory: { duration: 4, stages: [{ id: 'stage-1', days: 1 }] },
   stageExtra: { stages: [{ id: 'stage-1', days: 1, name: 'Venice' }] } }))
   test(`invalid ${name} cannot produce a proposal`, () => assert.equal(manuellerEntwurf(fixture(), input, vorschauKennungen(seed)).ok, false))
+test('manual travellers, origin and currency update stammdaten without touching plan points', () => {
+  const before = fixture()
+  const after = apply({ travellers: 3, origin: 'Basel', currency: 'EUR' }, before).nachher
+  assert.equal(after.travellers, 3)
+  assert.equal(after.origin, 'Basel')
+  assert.equal(after.originPlaceId, null)
+  assert.equal(after.currency, 'EUR')
+  assert.equal(after.budgetAmount, before.budgetAmount)
+  assert.deepEqual(after.days, before.days)
+  assert.deepEqual(after.ohneTag, before.ohneTag)
+})
 test('Gesamtdauer 0 meldet den Mindestwert am Feld duration', () => {
   assert.deepEqual(manuellerEntwurf(fixture(), { duration: 0 }, vorschauKennungen(seed)), {
     ok: false, feld: 'duration', meldung: 'Bitte gib mindestens 1 Reisetag ein.',

@@ -156,6 +156,12 @@ export function reiseDiff(vorher: Reisegraph, nachher: Reisegraph): DiffEintrag[
       text: `Reisende: ${vorher.travellers} → ${nachher.travellers}`,
     })
   }
+  if (vorher.currency !== nachher.currency) {
+    eintraege.push({
+      art: 'stammdaten',
+      text: `Währung: ${vorher.currency} → ${nachher.currency}`,
+    })
+  }
   if (vorher.budgetAmount !== nachher.budgetAmount) {
     eintraege.push({
       art: 'stammdaten',
