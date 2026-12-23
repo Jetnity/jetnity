@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 23.12.2026 – «Meine Reisen» als Bildkarten und neues neutrales Motiv, Draft
+
+PO-Freigabe vom 23.12.2026 (UI/UX-Slice 2). Reisekarten, Einstieg, Leerzustand und Filter von `/reisen` sind neu gestaltet. Das neutrale Motiv zeigt auf allen Bildflächen eine Landschaft statt einer dunkelgrünen Fläche. Die Unsplash-Anbindung ist unverändert und wartet weiter auf die Freigabe (#1353). Keine neue API, keine Kosten, keine Datenänderung. Unabhängige Abnahme steht aus. ADR-0276.
+
 ## 23.12.2026 – Abschnittsunterlagen, vorbereitet und nicht aktiviert
 
 PO-Bau-Go vom 23.12.2026. Nutzerunterlagen können später eindeutig an den Originalplanpunkt gebunden werden. `types/trips.ts` bleibt unverändert. Es gibt keine Speicherinstallation, keinen Bucket und keine sichtbare Upload-Funktion im normalen Produktpfad. Die spätere Storage-Architektur braucht einen eigenen TL-/PO-Entscheid. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).

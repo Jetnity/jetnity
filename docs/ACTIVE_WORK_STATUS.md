@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — UI/UX-Slice 2: «Meine Reisen» und neutrales Motiv
+
+Neuer Draft auf Branch `cursor/meine-reisen-motiv-543b`. Basis `main` `3d156aaf0` (nach #1369 und #1370). Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
+
+PO-Präzisierung während der Umsetzung: Die Unsplash-Anbindung wird nicht dupliziert, umgangen oder gebrochen; aufgewertet werden das neutrale Motiv und die Karten. Ein dafür gebautes Fotobündel ist verworfen und nicht im Branch. `lib/travel-images/` samt Tests ist byteidentisch mit `main`.
+
+Umgesetzt: Landschaftsmotiv in vier Spielarten für Hell und Dunkel; Bildkarten, Einstieg, Leerzustand und Filter auf `/reisen` (ADR-0276). Startseitentexte, Suchboxen und Angebotskarten von «Organisieren» sind unverändert. Einzige Änderung im Ordner `components/trips/organisieren/`: `Reisefoto` nimmt optional die grosse Fotofassung.
+
+Offen: Sichtabnahme durch den Product Owner, natives Safari. Lokal schlägt `workspace-browser.test.ts` («Verbindungsdetail …») fehl, auf der unveränderten Basis `4b6de7fd8` ebenso.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-Abnahme.
+
 ## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
 
 Gleicher Draft #1370. Nach Merge von #1367 ist `origin/main` `827ce0e95e6ecda238d24d9a5babb6c4680a7709`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Konflikte: `DECISIONS.md` und `docs/ACTIVE_WORK_STATUS.md`. ADR-0274 von Official Truth Österreich V2 bleibt unverändert. Der Abschnittsunterlagen-Entscheid heisst nach dem Sync ADR-0275. Beide Statusstände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
