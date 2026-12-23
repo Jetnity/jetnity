@@ -14,6 +14,7 @@ import { readinessAnfrageErlaubt,readinessRateKennungAus } from '@/lib/readiness
 import { selectedAustriaDev } from '@/lib/readiness/official-truth-at-method-v1/at-dev-selection'
 import { selectedAustriaProduction } from '@/lib/readiness/official-truth-at-method-v1/at-production-selection'
 import { selectedAtVisitorProductionPresentation } from '@/lib/readiness/official-truth-at-method-v1/at-visitor-release-server'
+import { atChProductV1CustomerPublicationAllowed } from '@/lib/readiness/official-truth-at-ch-product-v1/contract'
 import { capAtProductionDisplayLease } from '@/lib/readiness/official-truth-at-method-v1/at-visitor-release'
 import { readAtVisaInput,readAtVisaView } from '@/lib/readiness/official-truth-at-method-v1/at-visa-http'
 export const runtime='nodejs'
@@ -44,6 +45,9 @@ export async function POST(request:Request):Promise<Response>{
   const dev=selectedAustriaDev()
   // A transport flag is never a legal-copy or V3 fact-publication decision.
   if(!dev&&!selectedAtVisitorProductionPresentation())return reply(200,empty)
+  // RESEARCH_ONLY CH→AT product slice V1 cannot publish while source pins
+  // differ from the last reviewed method originals or Owner+AAL2 release is absent.
+  if(!dev&&!atChProductV1CustomerPublicationAllowed())return reply(200,empty)
   const client=await createRouteHandlerClient<AtVisitorDatabase>()
   const attempts=await Promise.allSettled(input.citizenshipCountryCodes.map(async country=>{
     const response=await client.rpc('jetnity_source_bound_at_visa_v1',{p_citizenship_country_code:country})

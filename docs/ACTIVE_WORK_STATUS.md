@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V1, CH-Pass, RESEARCH_ONLY
+
+Neuer Draft auf Branch `cursor/official-truth-at-ch-product-v1-5a5c`. Basis `main` `8ff95ca891469f666b595944a6407e22a2d6bad2`. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-, DB-, Auth-, RLS- oder ENV-Änderung, keine Produktaktivierung. Official Truth bleibt RESEARCH_ONLY. PR #1365 Workspace bleibt getrennt. F6-C/Q1.1 wird nicht fortgesetzt.
+
+Scope: Schweizer Staatsangehörigkeit, Schweizer Reisepass, touristischer Kurzaufenthalt. Tatsächlicher Quellenabruf `2026-12-23T14:50:54.759Z`. Die drei Kernquellen weichen von den November-Pins ab; die Visamatrix trägt den Stand 2. Dezember 2026. Deshalb bleibt die Kundenauskunft geschlossen. `APPROVED_COPY` bleibt `null`. Bestehende Owner+AAL2-Freigabe unverändert.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. [Handoff](OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Restauftrag B03/B04, B01, B02
 
 Gleicher Draft #1364. Verbindlicher Ausgangs-Head `bf462cceaed8f6220a930ce7f9cca4ebf661481c`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Reststand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.

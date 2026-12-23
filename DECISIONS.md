@@ -7144,4 +7144,14 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Die Segmentzuordnung bleibt im kanonischen `routeItinerary`. `lib/route/domain.ts` bleibt wegen des Official-Truth-Pins unverändert. Weil der installierte Kanonisierer die Nummer noch verwirft, bleibt der normale Produktpfad deaktiviert. Der SQL-Kandidat ersetzt `reise_anlegen()` nicht. [Vertrag](docs/WORKSPACE_FLUGNUMMER_JE_SEGMENT_2026-12-23.md).
 
+## ADR-0273 – Official Truth Österreich V1 bleibt RESEARCH_ONLY (23.12.2026)
+
+**Entscheidung:** Der erste CH→AT-Produktdurchstich für Schweizer Staatsangehörigkeit, Schweizer Reisepass und touristischen Kurzaufenthalt wird nur als RESEARCH_ONLY-Vorbereitung gebunden. Aktuelle Originalbytes, das tatsächliche Prüfdatum `2026-12-23T14:50:54.759Z` und ein eindeutiger Geltungshinweis gehören zum Vertrag. Eine Kundenauskunft entsteht daraus nicht.
+
+**Kontext:** Die November-Pins der bestehenden CH→AT-Methode stimmen nicht mehr mit den am 23.12.2026 abgerufenen BMI- und BMEIA-Originalen. Die Visamatrix trägt jetzt den Stand 2. Dezember 2026. Die lokale Mac-Signierarchitektur F6-C/K5-03 ist abgelöst.
+
+**Alternativen:** Die alten Methodenpins still auf die neuen Hashes setzen, die öffentliche Österreich-Antwort öffnen oder eine neue Freigabeplattform bauen. Verworfen.
+
+**Begründung und Konsequenzen:** Quellenwechsel macht die bisherige Methodenbindung unbrauchbar, bis eine gesonderte Requalifikation und die bestehende Owner+AAL2-Produktfreigabe vorliegen. `APPROVED_COPY` bleibt `null`. Der Production-Besucherpfad bleibt zusätzlich durch `atChProductV1CustomerPublicationAllowed()` geschlossen. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
+
 
