@@ -109,6 +109,10 @@ Rollback-Grenze: Vorgängerfunktion wiederherstellen. Bereits gespeicherte Numme
 
 Lokale Browser: Chromium und Playwright-WebKit, Produktpfad 320/390/768/1280×960/1280×680, Hell/Dunkel, isolierte Segmente und 200 %. 22/22 PASS. Playwright-WebKit ist keine native Safari-App-Abnahme. Gehostete Preview-Sichtprüfung folgt der Exact-Head-CI.
 
+## CI-Timeout auf `130b4dc00`
+
+CI [#5206](https://github.com/Jetnity/jetnity/actions/runs/51257407392) hatte 0 Testfehler. `Repository verification` endete nach 30 Minuten während `npm run test:core`. Die Browsernachweise bleiben vollständig: dieselben Viewports, Themes, isolierte Segmente und 200 %. Die neue Browserdatei startet Chromium und die beiden Harness-Bundles einmal und prüft die Fälle nacheinander auf einer geteilten Seite. Unit- und SQL-Nachweise N01–N24 bleiben unverändert. `ci.yml`, `package.json` und die Official-Truth-Pins bleiben unverändert.
+
 ## CI-Korrektur auf `13728cbe1`
 
 CI [#5205](https://github.com/Jetnity/jetnity/actions/runs/51251303395) war rot. Die beiden Flugeditor-Fälle verloren die Array-`superRefine`-Fehler `destination` und `origin`, weil das Segment-Schema als Zod-Effekt mit `superRefine` und `transform` gebaut war. Sobald ein Segmentfeld ungültig war, lief die bestehende Anschlussprüfung nicht mehr. Die optionale Flugnummer bleibt ein gewöhnliches Segmentfeld; die Prüfung liegt wieder in derselben Array-`superRefine`. Die bestehenden Tests bleiben unverändert.

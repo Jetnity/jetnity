@@ -10,6 +10,7 @@ import type {} from '@/lib/ui/flugnummer-segment/produkt-harness'
 
 const browserNamen = process.env.FLUGNUMMER_WEBKIT === '1' ? ['chromium', 'webkit'] as const : ['chromium'] as const
 const browsers: Partial<Record<(typeof browserNamen)[number], Browser>> = {}
+const seiten: Partial<Record<(typeof browserNamen)[number], { context: BrowserContext; page: Page }>> = {}
 const bilder = process.env.CI === 'true' ? null : '/opt/cursor/artifacts/flugnummer-segment'
 let server: Server
 let origin: string
@@ -19,6 +20,20 @@ let produktOrigin: string
 async function screenshot(page: Page, name: string) {
   if (!bilder) return
   await page.screenshot({ path: `${bilder}/${name}`, fullPage: true })
+}
+
+async function seite(name: (typeof browserNamen)[number], width: number, height: number, theme: 'light' | 'dark' = 'light') {
+  let stand = seiten[name]
+  if (!stand) {
+    const context = await browsers[name]!.newContext({ viewport: { width, height }, locale: 'de-CH', colorScheme: theme })
+    const page = await context.newPage()
+    page.setDefaultTimeout(10_000)
+    stand = { context, page }
+    seiten[name] = stand
+  }
+  await stand.page.setViewportSize({ width, height })
+  await stand.page.emulateMedia({ colorScheme: theme })
+  return stand.page
 }
 
 before(async () => {
@@ -53,6 +68,7 @@ before(async () => {
 }, { timeout: 90_000 })
 
 after(async () => {
+  for (const stand of Object.values(seiten)) await stand?.context.close()
   for (const browser of Object.values(browsers)) await browser?.close()
   if (server) await new Promise<void>((resolve) => server.close(() => resolve()))
 })
@@ -62,64 +78,46 @@ describe('Flugnummer Browser', { concurrency: 1 }, () => {
     for (const theme of ['light', 'dark'] as const) {
       for (const [width, height] of [[320, 900], [390, 900], [768, 900], [1280, 960], [1280, 680]] as const) {
         test(`${name} ${theme} ${width}x${height}: normaler Produktpfad ohne Flugnummernfeld`, { timeout: 30_000 }, async () => {
-          const context: BrowserContext = await browsers[name]!.newContext({ viewport: { width, height }, locale: 'de-CH', colorScheme: theme })
-          const page = await context.newPage()
-          page.setDefaultTimeout(10_000)
-          try {
-            await page.goto(`${produktOrigin}?theme=${theme}`)
-            await page.locator(`[data-workspace-theme="${theme}"]`).waitFor()
-            await page.locator('[data-flug-editor]').waitFor()
-            await page.getByRole('button', { name: 'Flugroute ändern' }).click()
-            assert.equal(await page.locator('[data-flugnummer-feld]').count(), 0)
-            assert.equal(await page.getByLabel('Flugnummer, optional').count(), 0)
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-            assert.ok(overflow <= 1, `horizontal overflow ${overflow}`)
-            await screenshot(page, `${name}-${theme}-${width}x${height}-produkt.png`)
-          } finally {
-            await context.close()
-          }
+          const page = await seite(name, width, height, theme)
+          await page.goto(`${produktOrigin}?theme=${theme}`)
+          await page.locator(`[data-workspace-theme="${theme}"]`).waitFor()
+          await page.locator('[data-flug-editor]').waitFor()
+          await page.getByRole('button', { name: 'Flugroute ändern' }).click()
+          assert.equal(await page.locator('[data-flugnummer-feld]').count(), 0)
+          assert.equal(await page.getByLabel('Flugnummer, optional').count(), 0)
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+          assert.ok(overflow <= 1, `horizontal overflow ${overflow}`)
+          await screenshot(page, `${name}-${theme}-${width}x${height}-produkt.png`)
         })
       }
     }
 
     test(`${name}: isolierte Segmente, Validierung und 200% Schrift`, { timeout: 60_000 }, async () => {
-      const context: BrowserContext = await browsers[name]!.newContext({ viewport: { width: 390, height: 900 }, locale: 'de-CH' })
-      const page = await context.newPage()
-      page.setDefaultTimeout(15_000)
-      try {
-        await page.goto(isolatedOrigin)
-        await page.getByRole('button', { name: 'Flugroute ändern' }).click()
-        await page.locator('[data-flugnummer-feld]').first().waitFor()
-        assert.equal(await page.locator('[data-flugnummer-feld]').count(), 2)
-        assert.equal(await page.locator('[data-flugnummer-feld] input').nth(0).inputValue(), 'EK 88')
-        await page.locator('[data-flugnummer-feld] input').nth(1).fill('EK-372')
-        await page.getByRole('button', { name: 'Speichern' }).click()
-        await page.locator('[id$="-flightNumber-fehler"]').waitFor()
-        await page.locator('[data-flugnummer-feld] input').nth(1).fill('EK 372')
-        await page.getByRole('button', { name: 'Speichern' }).click()
-        await page.getByText('Flugroute gespeichert.').waitFor()
-        await page.getByText('Verbindung im Detail').click()
-        await page.getByText('Flugnummer EK 88').waitFor()
-        await page.getByText('Flugnummer EK 372').waitFor()
-        await page.keyboard.press('Tab')
-        await screenshot(page, `${name}-isoliert-390.png`)
-      } finally {
-        await context.close()
-      }
-      const gross = await browsers[name]!.newContext({ viewport: { width: 1280, height: 960 }, locale: 'de-CH' })
-      const page2 = await gross.newPage()
-      page2.setDefaultTimeout(15_000)
-      try {
-        await page2.addInitScript(() => { document.documentElement.style.fontSize = '200%' })
-        await page2.goto(isolatedOrigin)
-        await page2.getByRole('button', { name: 'Flugroute ändern' }).click()
-        await page2.locator('[data-flugnummer-feld]').first().waitFor()
-        const overflow = await page2.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-        assert.ok(overflow <= 1, `horizontal overflow ${overflow}`)
-        await screenshot(page2, `${name}-isoliert-1280-200.png`)
-      } finally {
-        await gross.close()
-      }
+      const page = await seite(name, 390, 900)
+      await page.goto(isolatedOrigin)
+      await page.getByRole('button', { name: 'Flugroute ändern' }).click()
+      await page.locator('[data-flugnummer-feld]').first().waitFor()
+      assert.equal(await page.locator('[data-flugnummer-feld]').count(), 2)
+      assert.equal(await page.locator('[data-flugnummer-feld] input').nth(0).inputValue(), 'EK 88')
+      await page.locator('[data-flugnummer-feld] input').nth(1).fill('EK-372')
+      await page.getByRole('button', { name: 'Speichern' }).click()
+      await page.locator('[id$="-flightNumber-fehler"]').waitFor()
+      await page.locator('[data-flugnummer-feld] input').nth(1).fill('EK 372')
+      await page.getByRole('button', { name: 'Speichern' }).click()
+      await page.getByText('Flugroute gespeichert.').waitFor()
+      await page.getByText('Verbindung im Detail').click()
+      await page.getByText('Flugnummer EK 88').waitFor()
+      await page.getByText('Flugnummer EK 372').waitFor()
+      await page.keyboard.press('Tab')
+      await screenshot(page, `${name}-isoliert-390.png`)
+
+      await page.setViewportSize({ width: 1280, height: 960 })
+      await page.goto(`${isolatedOrigin}?font=200`)
+      await page.getByRole('button', { name: 'Flugroute ändern' }).click()
+      await page.locator('[data-flugnummer-feld]').first().waitFor()
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      assert.ok(overflow <= 1, `horizontal overflow ${overflow}`)
+      await screenshot(page, `${name}-isoliert-1280-200.png`)
     })
   }
 })

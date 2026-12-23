@@ -9,6 +9,8 @@ import type { Trip } from '@/types/trips'
 const zrh: RoutePunkt = { airportCode: 'ZRH', city: 'Zürich', countryCode: 'CH', country: 'Schweiz' }
 const dxb: RoutePunkt = { airportCode: 'DOH', city: 'Doha', countryCode: 'QA', country: 'Katar' }
 const bkk: RoutePunkt = { airportCode: 'BKK', city: 'Bangkok', countryCode: 'TH', country: 'Thailand' }
+const params = new URLSearchParams(location.search)
+if (params.get('font') === '200') document.documentElement.style.fontSize = '200%'
 
 function reise(): Trip {
   const basis = n12Reise()
@@ -35,7 +37,7 @@ function reise(): Trip {
 
 function Isolated() {
   const [aktuell, setAktuell] = useState(reise)
-  const thema = new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light'
+  const thema = params.get('theme') === 'dark' ? 'dark' : 'light'
   return (
     <div className="workspace-shell" data-workspace-theme={thema}>
     <main style={{ padding: 16 }}>
