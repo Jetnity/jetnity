@@ -17,7 +17,8 @@ const ENV_KEYS = [
 const authStand: {
   user: { id: string; is_anonymous: boolean } | null
   error: { name?: string; status?: number; message?: string } | null
-} = { user: null, error: { name: 'AuthSessionMissingError', message: 'Auth session missing!' } }
+  werfen: boolean
+} = { user: null, error: { name: 'AuthSessionMissingError', message: 'Auth session missing!' }, werfen: false }
 
 function kartenEnvSetzen() {
   process.env.VERCEL_ENV = 'production'
@@ -60,6 +61,7 @@ describe('POST /api/reisekarte/weg', () => {
     routesWegRateLeeren()
     authStand.user = null
     authStand.error = { name: 'AuthSessionMissingError', message: 'Auth session missing!' }
+    authStand.werfen = false
   })
 
   afterEach(() => {
@@ -73,11 +75,14 @@ describe('POST /api/reisekarte/weg', () => {
   test('Gast ohne Sitzung darf rechnen, ungültige Sitzung und Missbrauch werden vor Google gestoppt', async (t) => {
     t.mock.module(new URL('../supabase/server.ts', import.meta.url), {
       namedExports: {
-        createRouteHandlerClient: async () => ({
-          auth: {
-            getUser: async () => ({ data: { user: authStand.user }, error: authStand.error }),
-          },
-        }),
+        createRouteHandlerClient: async () => {
+          if (authStand.werfen) throw new Error('auth unavailable')
+          return {
+            auth: {
+              getUser: async () => ({ data: { user: authStand.user }, error: authStand.error }),
+            },
+          }
+        },
       },
     })
     const { POST } = await import('../../app/api/reisekarte/weg/route')
@@ -104,6 +109,11 @@ describe('POST /api/reisekarte/weg', () => {
 
     authStand.error = { name: 'AuthApiError', status: 403, message: 'invalid JWT' }
     assert.equal((await POST(anfrage({ cookie: 'sb-test-auth-token=ungueltig' }))).status, 401)
+    authStand.error = { name: 'AuthRetryableFetchError', status: 503, message: 'Auth unavailable' }
+    assert.equal((await POST(anfrage())).status, 503)
+    authStand.werfen = true
+    assert.equal((await POST(anfrage())).status, 503)
+    authStand.werfen = false
     authStand.error = { name: 'AuthSessionMissingError', message: 'Auth session missing!' }
 
     assert.equal(google.mock.callCount(), 0)

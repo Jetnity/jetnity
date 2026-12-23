@@ -27,8 +27,9 @@ export async function POST(req: Request) {
   if (!key || !mapPilotConfig(process.env, origin)) return antwort(404)
   if (req.headers.get('origin') !== origin || req.headers.get('sec-fetch-site') !== 'same-origin') return antwort(403)
 
-  const sitzung = await routesWegSitzungLesen(req.headers)
+  const sitzung = await routesWegSitzungLesen()
   if (sitzung.art === 'ungueltig') return antwort(401)
+  if (sitzung.art === 'unbestaetigt') return antwort(503)
 
   if (!routesWegInhaltstypOk(req.headers.get('content-type'))) return antwort(415)
   if (routesWegContentLengthUeberschritten(req.headers.get('content-length'))) return antwort(413)

@@ -1,6 +1,6 @@
-// In-Memory-Schranke für Google-Routen. S1: gemeinsame Form wie die Flugsuche.
-// Nicht verteilt über Serverless-Instanzen; vor Production bleibt ein
-// persistentes Limit offen.
+// Lokale In-Memory-Schranke für Google-Routen. S1: gemeinsame Form wie die
+// Flugsuche. Das ist kein instanzübergreifendes und kein globales Kostenlimit.
+// Ein persistenter Schutzvertrag bräuchte eine eigene Architekturentscheidung.
 
 import { providerOpsInMemoryCostGuard, providerOpsRateKennungAus } from '@/lib/provider-ops'
 

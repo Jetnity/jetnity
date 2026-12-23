@@ -2,39 +2,60 @@ import 'server-only'
 
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 
+export type RoutesWegAuthFehler = {
+  name?: string
+  status?: number
+  message?: string
+} | null
+
 export type RoutesWegSitzung =
   | { art: 'konto'; kennung: string }
   | { art: 'gast' }
   | { art: 'ungueltig' }
+  | { art: 'unbestaetigt' }
 
-function sitzungFehlt(error: { name?: string; message?: string } | null): boolean {
+function sitzungFehlt(error: RoutesWegAuthFehler): boolean {
   if (!error) return false
-  if (error.name === 'AuthSessionMissingError') return true
+  if (error.name === 'AuthSessionMissingError' || error.status === 401) return true
   return (error.message ?? '').toLowerCase().includes('auth session missing')
 }
 
-export function routesWegHatAuthCookie(headers: Headers): boolean {
-  const cookie = headers.get('cookie') ?? ''
-  return /(?:^|;\s*)sb-[^=;\s]*auth-token(?:\.\d+)?=/.test(cookie)
+function ungueltigeSitzung(error: RoutesWegAuthFehler): boolean {
+  if (!error) return false
+  const message = (error.message ?? '').toLowerCase()
+  return error.status === 403
+    || message.includes('invalid jwt')
+    || message.includes('invalid claim')
+    || message.includes('session not found')
+    || message.includes('refresh token')
 }
 
-// Gast-Workspace braucht die Routenberechnung ohne Login. Eine fehlende
-// Sitzung ist deshalb Gast. Eine vorhandene, aber ungültige Sitzung wird
-// abgelehnt, damit ein kaputter Token den bezahlten Dienst nicht öffnet.
-export async function routesWegSitzungLesen(headers: Headers): Promise<RoutesWegSitzung> {
+// Gast bleibt ohne Login möglich. Nur eine klar fehlende Sitzung ist Gast.
+// Eine bestätigte Kontositzung ist Konto. Jeder andere Auth-Zustand ist
+// unbestätigt und darf den bezahlten Routendienst nicht öffnen.
+export function routesWegSitzungAusLookup(input: {
+  user: { id?: string; is_anonymous?: boolean } | null
+  error: RoutesWegAuthFehler
+}): RoutesWegSitzung {
+  if (input.error) {
+    if (sitzungFehlt(input.error)) return { art: 'gast' }
+    if (ungueltigeSitzung(input.error)) return { art: 'ungueltig' }
+    return { art: 'unbestaetigt' }
+  }
+  const user = input.user
+  if (user?.id && user.is_anonymous !== true) return { art: 'konto', kennung: `user:${user.id}` }
+  return { art: 'gast' }
+}
+
+export async function routesWegSitzungLesen(): Promise<RoutesWegSitzung> {
   try {
     const client = await createRouteHandlerClient()
     const { data, error } = await client.auth.getUser()
-    if (error) {
-      if (sitzungFehlt(error)) return { art: 'gast' }
-      if (!routesWegHatAuthCookie(headers)) return { art: 'gast' }
-      return { art: 'ungueltig' }
-    }
-    const user = data.user
-    if (user && user.is_anonymous !== true) return { art: 'konto', kennung: `user:${user.id}` }
-    return { art: 'gast' }
+    return routesWegSitzungAusLookup({
+      user: data.user,
+      error: error ? { name: error.name, status: error.status, message: error.message } : null,
+    })
   } catch {
-    if (routesWegHatAuthCookie(headers)) return { art: 'ungueltig' }
-    return { art: 'gast' }
+    return { art: 'unbestaetigt' }
   }
 }

@@ -34,6 +34,25 @@ describe('KAYAK-Testvorschau ist aus dem Kundenweg entfernt', () => {
     assert.match(hotel, /fetch\('\/api\/hotels\/search'/)
   })
 
+  test('der Kundenpfad verdrahtet die verbleibende Sandbox-Route nicht', () => {
+    const kundenDateien = [
+      '../../components/trips/FlugSuche.tsx',
+      '../../components/trips/HotelBereich.tsx',
+      '../../components/trips/GastArbeitsbereich.tsx',
+      '../../components/trips/KontoArbeitsbereich.tsx',
+      '../../components/trips/TripWorkspace.tsx',
+      '../../app/(public)/reisen/[tripId]/page.tsx',
+    ]
+    for (const datei of kundenDateien) {
+      const quelle = readFileSync(new URL(datei, import.meta.url), 'utf8')
+      assert.doesNotMatch(quelle, /api\/kayak\/preview|providers\/kayak|KayakFlights|KayakHotels|PreviewShared/)
+    }
+    const sandbox = readFileSync(new URL('../../app/api/kayak/preview/route.ts', import.meta.url), 'utf8')
+    assert.match(sandbox, /kayakPreviewRequest/)
+    const sandboxHandler = readFileSync(new URL('../../lib/providers/kayak/route.ts', import.meta.url), 'utf8')
+    assert.match(sandboxHandler, /KAYAK_SANDBOX_ENABLED !== 'true'/)
+  })
+
   test('die sichtbare Flug- und Unterkunftssuche zeigt die reguläre Suche ohne Beispieldaten', () => {
     const reise = beispielreise()
     const flug = renderToStaticMarkup(createElement(FlugSuche, {
