@@ -5,12 +5,13 @@
 
 import { mobilityManuellSchema, mobilityTitelAus, type MobilityManuellEingabe } from '@/lib/mobility/schema'
 import { autofahrtSchreibenPruefen, AUTOFAHRT_GESPERRT, eigeneAutofahrtAktiv, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
+import { ZEITZONE_GESPERRT, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 import { unbestaetigteBuchung } from '@/lib/trips/buchung'
 import { leereMietwagen } from '@/lib/trips/mietwagen-felder'
 import { alsTripMobilitaetsmodus } from '@/lib/trips/eigene-autofahrt'
-import type { Trip, TripItem } from '@/types/trips'
+import type { Trip } from '@/types/trips'
 
-export function mobilityManuellLesen(wert: unknown, autofahrtvertrag?: Autofahrtvertrag):
+export function mobilityManuellLesen(wert: unknown, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag):
   | { ok: true; eingabe: MobilityManuellEingabe }
   | { ok: false; meldung: string } {
   const geprueft = mobilityManuellSchema.safeParse(wert)
@@ -22,6 +23,11 @@ export function mobilityManuellLesen(wert: unknown, autofahrtvertrag?: Autofahrt
   } catch {
     return { ok: false, meldung: AUTOFAHRT_GESPERRT }
   }
+  try {
+    zeitzonenSchreibenPruefen('transfer', geprueft.data.departureTimeZone, geprueft.data.arrivalTimeZone, zeitzonenvertrag)
+  } catch (fehler) {
+    return { ok: false, meldung: fehler instanceof Error ? fehler.message : ZEITZONE_GESPERRT }
+  }
   if (geprueft.data.mode === 'car' && !eigeneAutofahrtAktiv(autofahrtvertrag)) {
     return { ok: false, meldung: AUTOFAHRT_GESPERRT }
   }
@@ -31,7 +37,7 @@ export function mobilityManuellLesen(wert: unknown, autofahrtvertrag?: Autofahrt
 export function mobilityManuellZuPunkt(
   eingabe: MobilityManuellEingabe,
   ids: { id: string; dayId: string | null; stageId: string | null; position: number },
-): TripItem {
+): PlanpunktMitEndpunktzeitzonen {
   return {
     id: ids.id,
     dayId: ids.dayId,
@@ -59,6 +65,10 @@ export function mobilityManuellZuPunkt(
     mobilityChanges: eingabe.mobilityChanges,
     mobilityEvidence: 'user',
     ...leereMietwagen(),
+    ...(eingabe.departureTimeZone != null || eingabe.arrivalTimeZone != null ? {
+      departureTimeZone: eingabe.departureTimeZone ?? null,
+      arrivalTimeZone: eingabe.arrivalTimeZone ?? null,
+    } : {}),
   }
 }
 

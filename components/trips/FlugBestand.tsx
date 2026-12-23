@@ -28,8 +28,10 @@ import { flugAbdeckung, type FlugAbschnitt } from '@/lib/trips/flug-abdeckung'
 import { gleicherEditorKontext } from '@/lib/trips/manual-journey-editor-completion-1'
 import { ORGANISIEREN_FLAECHE_KLASSE } from '@/lib/trips/organize-premium-experience-6'
 import type { Trip, TripItem } from '@/types/trips'
+import EndpunktZeitzonenFelder from '@/components/trips/EndpunktZeitzonenFelder'
+import { endpunktzeitzonenAktiv, punktZeitzonen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 
-type FlugRouteSpeichern = (itemId: string, segments: FlugSegmentManuell[]) => Promise<string | null>
+type FlugRouteSpeichern = (itemId: string, segments: FlugSegmentManuell[], zonen?: { departureTimeZone: string | null; arrivalTimeZone: string | null }) => Promise<string | null>
 
 function abschnittTitel(abschnitt: FlugAbschnitt): string {
   const route = `${abschnitt.originName} → ${abschnitt.destinationName}`
@@ -55,11 +57,13 @@ function ManuelleFlugRoute({
   reiseId,
   onSpeichern,
   oberflaeche,
+  zeitzonenvertrag,
 }: {
   item: TripItem
   reiseId: string
   onSpeichern: FlugRouteSpeichern
   oberflaeche: { readonly current: number }
+  zeitzonenvertrag?: Endpunktzeitzonenvertrag
 }) {
   const id = React.useId()
   const knopf = React.useRef<HTMLButtonElement>(null)
@@ -75,6 +79,10 @@ function ManuelleFlugRoute({
   const [gesehen, setGesehen] = React.useState({ reiseId, itemId: item.id })
   const [offen, setOffen] = React.useState(false)
   const [segments, setSegments] = React.useState<FlugSegmentManuell[]>([])
+  const vorhandeneZonen = punktZeitzonen(item as PlanpunktMitEndpunktzeitzonen)
+  const [departureTimeZone, setDepartureTimeZone] = React.useState(vorhandeneZonen.departureTimeZone)
+  const [arrivalTimeZone, setArrivalTimeZone] = React.useState(vorhandeneZonen.arrivalTimeZone)
+  const zeitzonenAktiv = endpunktzeitzonenAktiv(zeitzonenvertrag)
   const [fehler, setFehler] = React.useState('')
   const [validieren, setValidieren] = React.useState(false)
   const [fokusVersuch, setFokusVersuch] = React.useState(0)
@@ -168,7 +176,7 @@ function ManuelleFlugRoute({
     setLaeuft(true)
     setFehler('')
     try {
-      const meldung = await onSpeichern(zielItem, segmente)
+      const meldung = await onSpeichern(zielItem, segmente, zeitzonenAktiv ? { departureTimeZone, arrivalTimeZone } : undefined)
       if (!passt()) return
       if (meldung) {
         setFehler(meldung)
@@ -260,6 +268,9 @@ function ManuelleFlugRoute({
             ))}
             <button ref={hinzufuegen} type="button" disabled={segments.length >= 4 || laeuft} className={`${ROUTE_KNOPF} justify-self-start`}
               onClick={() => setSegments((bisher) => bisher.length < 4 ? [...bisher, leeresFlugsegment()] : bisher)}>Segment hinzufügen</button>
+            {zeitzonenAktiv ? <EndpunktZeitzonenFelder departureTimeZone={departureTimeZone} arrivalTimeZone={arrivalTimeZone} disabled={laeuft}
+              punkt={{ ...item, departureTimeZone, arrivalTimeZone }}
+              onChange={(next) => { setDepartureTimeZone(next.departureTimeZone); setArrivalTimeZone(next.arrivalTimeZone) }} /> : null}
           </>}
           {meldung ? <p ref={fehlerZusammenfassung} id={`${id}-fehler`} role={feldfehler.size === 0 ? 'alert' : undefined} tabIndex={-1}
             className="break-words rounded text-sm text-danger-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15">{meldung}</p> : null}
@@ -281,11 +292,13 @@ export default function FlugBestand({
   ohneTag = [],
   onBuchungsstatus,
   onFlugRouteManuell,
+  zeitzonenvertrag,
 }: {
   onFlugRouteManuell?: FlugRouteSpeichern
   reise: Trip
   ohneTag?: readonly TripItem[]
   onBuchungsstatus?: (itemId: string, gebucht: boolean) => Promise<string | null>
+  zeitzonenvertrag?: Endpunktzeitzonenvertrag
 }) {
   const abdeckung = flugAbdeckung(reise, ohneTag)
   const aktionIds = [
@@ -337,14 +350,14 @@ export default function FlugBestand({
       setSaved(null)
     }
   }, [reise, ohneTag, saved])
-  const routeSpeichern: FlugRouteSpeichern = async (itemId, segments) => {
+  const routeSpeichern: FlugRouteSpeichern = async (itemId, segments, zonen) => {
     if (!onFlugRouteManuell) return 'Die Flugroute kann hier nicht gespeichert werden.'
     const request = ++writeOrder.current
     const context = window.location.href
     const reiseId = reiseIdRef.current
     const besitz = oberflaecheRef.current
     setSaveStatus('')
-    const error = await onFlugRouteManuell(itemId, segments)
+    const error = await onFlugRouteManuell(itemId, segments, zonen)
     if (!error && request === writeOrder.current && window.location.href === context && reiseIdRef.current === reiseId && oberflaecheRef.current === besitz) {
       setSaved({ itemId, reiseId, segments, context, besitz })
     }
@@ -422,7 +435,7 @@ export default function FlugBestand({
                 </div>
               </div>
               {abschnitt.item && onFlugRouteManuell && istManuellerFlug(abschnitt.item) ? (
-                <ManuelleFlugRoute key={`${reise.id}:${abschnitt.item.id}`} reiseId={reise.id} item={abschnitt.item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} />
+                <ManuelleFlugRoute key={`${reise.id}:${abschnitt.item.id}`} reiseId={reise.id} item={abschnitt.item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} />
               ) : null}
             </li>
           ))}
@@ -460,7 +473,7 @@ export default function FlugBestand({
                 </div>
               </div>
               {onFlugRouteManuell && istManuellerFlug(item) ? (
-                <ManuelleFlugRoute key={`${reise.id}:${item.id}`} reiseId={reise.id} item={item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} />
+                <ManuelleFlugRoute key={`${reise.id}:${item.id}`} reiseId={reise.id} item={item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} />
               ) : null}
             </li>
           ))}

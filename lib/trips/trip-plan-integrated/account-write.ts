@@ -9,10 +9,12 @@ import { KONFLIKT, manuellBearbeitbar, manuellerInhaltSchema, planAenderungSchem
 import { ortsbindungPruefen, reisedatenFuer, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
 import type { TripItemKind } from '@/types/trips'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
+import { zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag } from '@/lib/trips/endpunkt-zeitzonen'
 
 // Review contract for the future column. Generated types still describe the installed schema.
 type VorbereitetePreisDB = Database & { public: { Tables: { trip_items: {
-  Update: { user_stay_price?: UnterkunftNutzerpreis | null }
+  Update: { user_stay_price?: UnterkunftNutzerpreis | null; departure_time_zone?: string | null; arrival_time_zone?: string | null }
+  Insert: { departure_time_zone?: string | null; arrival_time_zone?: string | null }
 } } } }
 
 function datenSpalten(kind: TripItemKind, daten?: ManuelleReisedaten, termine?: { startsOn?: string | null; endsOn?: string | null }) {
@@ -30,7 +32,7 @@ const version = z.string().datetime({ offset: true })
 const bearbeiten = z.object({ tripId: kennung, itemId: kennung, expectedVersion: version, aenderung: planAenderungSchema }).strict()
 
 /** Uses the authenticated RLS client only. Row version is a SQL predicate, not a preflight promise. */
-export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag) {
+export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag) {
   if (!userId) throw new Error('Bitte melde dich an, um deine Reise zu speichern.')
   if (art === 'anlegen') {
     const v = neuePlanpunktNutzlastSchema.extend({ clientRef: kennung }).strict().parse(input)
@@ -42,9 +44,11 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     if (day.error || !day.data) throw new Error('Dieser Tag ist nicht verfügbar.')
     // Stable form request ID prevents duplicate creation after a lost response.
     autofahrtSchreibenPruefen(v.reisedaten?.mobilityMode, autofahrtvertrag)
+    zeitzonenSchreibenPruefen(v.kind, v.departureTimeZone, v.arrivalTimeZone, zeitzonenvertrag)
     const values = { id: v.clientRef, trip_id: v.tripId, day_id: v.dayId, stage_id: day.data.stage_id,
       kind: v.kind, title: v.title, note: v.note, starts_on: v.startsOn ?? null,
-      starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null, ...datenSpalten(v.kind, v.reisedaten, v) }
+      starts_at: v.startsAt, ends_on: v.endsOn ?? null, ends_at: v.endsAt ?? null, ...datenSpalten(v.kind, v.reisedaten, v),
+      ...(v.departureTimeZone != null || v.arrivalTimeZone != null ? { departure_time_zone: v.departureTimeZone ?? null, arrival_time_zone: v.arrivalTimeZone ?? null } : {}) }
     const existing = await db.from('trip_items').select('*').eq('id', v.clientRef).eq('trip_id', v.tripId).eq('user_id', userId).maybeSingle()
     if (existing.error) throw new Error('Der Speicherstand konnte nicht geprüft werden.')
     if (existing.data) {
@@ -56,7 +60,7 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     }
     const last = await db.from('trip_items').select('position').eq('trip_id', v.tripId).eq('day_id', v.dayId).order('position', { ascending: false }).limit(1)
     if (last.error) throw new Error('Der Tagesplan konnte nicht geprüft werden.')
-    const write = await db.from('trip_items').insert({ ...values, position: Math.min((last.data?.[0]?.position ?? 0) + 1, 500) }).select('*').maybeSingle()
+    const write = await (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items').insert({ ...values, position: Math.min((last.data?.[0]?.position ?? 0) + 1, 500) }).select('*').maybeSingle()
     if (write.error || !write.data) throw new Error('Der Punkt konnte nicht bestätigt gespeichert werden. Bitte versuche es erneut.')
     return planpunktAus(write.data)
   }
@@ -75,6 +79,7 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     ortsbindungPruefen(a.inhalt.reisedaten, original)
     autofahrtOriginalschutzPruefen(original, autofahrtvertrag)
     autofahrtSchreibenPruefen(a.inhalt.reisedaten?.mobilityMode, autofahrtvertrag)
+    zeitzonenSchreibenPruefen(original.kind, a.inhalt.departureTimeZone, a.inhalt.arrivalTimeZone, zeitzonenvertrag)
   }
   if (a.dayId !== null) {
     kennung.parse(a.dayId)
@@ -85,6 +90,9 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
     title: a.inhalt.title, note: a.inhalt.note, starts_on: a.inhalt.startsOn ?? null,
     starts_at: a.inhalt.startsAt, ends_on: a.inhalt.endsOn ?? null, ends_at: a.inhalt.endsAt ?? null,
     ...datenSpalten(a.inhalt.kind, a.inhalt.reisedaten, a.inhalt),
+    ...(a.inhalt.departureTimeZone !== undefined || a.inhalt.arrivalTimeZone !== undefined
+      ? { departure_time_zone: a.inhalt.departureTimeZone ?? null, arrival_time_zone: a.inhalt.arrivalTimeZone ?? null }
+      : {}),
   } : {}) }
   const tabelle = (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items')
   let query = tabelle.update(values).eq('id', v.itemId).eq('trip_id', v.tripId)

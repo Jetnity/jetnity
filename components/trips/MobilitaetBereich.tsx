@@ -16,6 +16,8 @@ import { GespeicherterPreisstand } from '@/components/trips/LeistungsStatus'
 import MietwagenBereich from '@/components/trips/MietwagenBereich'
 import TwelveGoAffiliateLinks from '@/components/trips/TwelveGoAffiliateLinks'
 import OrganisierenFeldgruppe from '@/components/trips/OrganisierenFeldgruppe'
+import EndpunktZeitzonenFelder from '@/components/trips/EndpunktZeitzonenFelder'
+import { endpunktzeitzonenAktiv, type Endpunktzeitzonenvertrag } from '@/lib/trips/endpunkt-zeitzonen'
 import { mobilitySucheFehlerAntwort, mobilitySucheVomClient } from '@/lib/mobility/client-anfrage'
 import type { MobilitySucheAntwort } from '@/lib/mobility/client-sicht'
 import { MOBILITY_MODE_BEZEICHNUNG } from '@/lib/mobility/domain'
@@ -363,10 +365,12 @@ export function ManuelleVerbindung({
   reise,
   onAnlegen,
   vorgabe,
+  zeitzonenvertrag,
 }: {
   reise: Trip
   onAnlegen: (eingabe: MobilityManuellEingabe) => Promise<string | null>
   vorgabe?: Partial<MobilityManuellEingabe>
+  zeitzonenvertrag?: Endpunktzeitzonenvertrag
 }) {
   const VERBINDUNG_UNBEKANNT = 'Ob die Verbindung gespeichert wurde, konnten wir nicht bestätigen. Deine Eingabe bleibt erhalten. Prüfe deinen Reiseplan vor einem erneuten Versuch. Ein erneuter Versuch kann eine zweite Verbindung anlegen.'
   const VERBINDUNG_FELD = `${ORGANISIEREN_EINGABE_KLASSE} mt-1 min-w-0 max-w-full`
@@ -391,6 +395,9 @@ export function ManuelleVerbindung({
   const [startsAt, setStartsAt] = React.useState('')
   const [endsOn, setEndsOn] = React.useState('')
   const [endsAt, setEndsAt] = React.useState('')
+  const [departureTimeZone, setDepartureTimeZone] = React.useState<string | null>(null)
+  const [arrivalTimeZone, setArrivalTimeZone] = React.useState<string | null>(null)
+  const zeitzonenAktiv = endpunktzeitzonenAktiv(zeitzonenvertrag)
   const [connectionRef, setConnectionRef] = React.useState('')
   const [note, setNote] = React.useState('')
   const [dayId, setDayId] = React.useState(anfang.dayId)
@@ -465,6 +472,7 @@ export function ManuelleVerbindung({
       startsAt: startsAt || null,
       endsOn: endsOn || null,
       endsAt: endsAt || null,
+      ...(zeitzonenAktiv ? { departureTimeZone, arrivalTimeZone } : {}),
       connectionRef: connectionRef || null,
       mobilityChanges: null,
       priceAmount: null,
@@ -614,6 +622,10 @@ export function ManuelleVerbindung({
             </label>
           </div>
         </OrganisierenFeldgruppe>
+
+        {zeitzonenAktiv ? <EndpunktZeitzonenFelder departureTimeZone={departureTimeZone} arrivalTimeZone={arrivalTimeZone} disabled={laeuft}
+          punkt={{ kind: 'transfer', startsOn: startsOn || null, startsAt: startsAt || null, endsOn: endsOn || null, endsAt: endsAt || null }}
+          onChange={(next) => { setDepartureTimeZone(next.departureTimeZone); setArrivalTimeZone(next.arrivalTimeZone) }} /> : null}
 
         <OrganisierenFeldgruppe titel="Angaben">
           <div className="grid min-w-0 max-w-full gap-3">

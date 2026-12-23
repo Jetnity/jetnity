@@ -68,6 +68,7 @@ import type { HotelMomentaufnahme } from '@/lib/hotels/uebernahme'
 import { hotelMomentaufnahmeAlsPunkt } from '@/lib/hotels/uebernahme'
 import { PREIS_GESPERRT, vorbereiteterPreisvertrag, type Preisvertrag, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
 import { AUTOFAHRT_GESPERRT, autofahrtBestand, autofahrtBestandsschutzPruefen, type Autofahrtvertrag } from './eigene-autofahrt'
+import { ZEITZONE_GESPERRT, zeitzonenBestand, zeitzonenBestandsschutzPruefen, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -761,7 +762,7 @@ function preisbestand(reise: Trip | null) {
     .map(p => [p.id, p.userStayPrice] as const).sort(([a], [b]) => a.localeCompare(b)) : []
 }
 
-export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag): Trip {
+export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag): Trip {
   if (!verfuegbar()) throw new SpeicherFehler()
 
   // Auch der eigene Schreibweg läuft durch das Schema. Wäre in der Oberfläche
@@ -779,6 +780,7 @@ export function gastreiseSpeichern(reise: Trip, vertrag?: Preisvertrag, autofahr
   }
   const bisher = reiseLesen(rohLesen(SCHLUESSEL_AKTIV))
   autofahrtBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, autofahrtvertrag)
+  zeitzonenBestandsschutzPruefen(bisher?.id === geprueft.id ? bisher : null, geprueft, zeitzonenvertrag)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -993,6 +995,7 @@ export function gastreiseAblegen(entwurf: Trip): Trip {
 
   if (preisbestand(geprueft).length) throw new Error(PREIS_GESPERRT)
   if (autofahrtBestand(geprueft).length) throw new Error(AUTOFAHRT_GESPERRT)
+  if (zeitzonenBestand(geprueft).length) throw new Error(ZEITZONE_GESPERRT)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -1221,8 +1224,8 @@ function punktErsetzen(reise: Trip, punktId: string, naechster: TripItem): Trip 
 }
 
 /** Hängt eine manuell erfasste Verbindung an die aktive Gastreise. */
-export function gastMobilitaetAnlegen(reise: Trip, roh: unknown, autofahrtvertrag?: Autofahrtvertrag): Trip {
-  const gelesen = mobilityManuellLesen(roh, autofahrtvertrag)
+export function gastMobilitaetAnlegen(reise: Trip, roh: unknown, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag): Trip {
+  const gelesen = mobilityManuellLesen(roh, autofahrtvertrag, zeitzonenvertrag)
   if (!gelesen.ok) throw new Error(gelesen.meldung)
   const zugehoerig = mobilityZugehoerigkeitPruefen(reise, gelesen.eingabe.dayId, gelesen.eingabe.stageId)
   if (!zugehoerig.ok) throw new Error(zugehoerig.meldung)
@@ -1246,7 +1249,7 @@ export function gastMobilitaetAnlegen(reise: Trip, roh: unknown, autofahrtvertra
         )
       : reise.days,
     ohneTag: tag ? reise.ohneTag : [...reise.ohneTag, punkt],
-  }, undefined, autofahrtvertrag)
+  }, undefined, autofahrtvertrag, zeitzonenvertrag)
 }
 
 /** Hängt einen manuell erfassten Mietwagen an die aktive Gastreise. */
@@ -1279,7 +1282,13 @@ export function gastMietwagenAnlegen(reise: Trip, roh: unknown): Trip {
 }
 
 /** Guest hält nur IATA und Nutzerzeiten, niemals Airport-Country-Truth. */
-export function gastFlugRouteManuellSetzen(reise: Trip, punktId: string, segments: unknown): Trip {
+export function gastFlugRouteManuellSetzen(
+  reise: Trip,
+  punktId: string,
+  segments: unknown,
+  zonen?: { departureTimeZone?: string | null; arrivalTimeZone?: string | null },
+  zeitzonenvertrag?: Endpunktzeitzonenvertrag,
+): Trip {
   const geprueft = flugRouteManuellSchema.safeParse({ segments })
   if (!geprueft.success) throw new Error(ersteMeldung(geprueft.error))
   const treffer = [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]
@@ -1289,7 +1298,12 @@ export function gastFlugRouteManuellSetzen(reise: Trip, punktId: string, segment
   if (!istManuellerFlug(punkt)) throw new Error('Nur manuelle Flüge können hier eine Flugroute erhalten.')
   const route = manuelleFlugRouteBauen(geprueft.data.segments)
   if (!route) throw new Error('Diese Flugroute ist ungültig.')
-  return gastreiseSpeichern(punktErsetzen(reise, punktId, { ...punkt, ...route }))
+  if (zonen) zeitzonenSchreibenPruefen('flight', zonen.departureTimeZone, zonen.arrivalTimeZone, zeitzonenvertrag)
+  const next: PlanpunktMitEndpunktzeitzonen = { ...punkt, ...route, ...(zonen ? {
+    departureTimeZone: zonen.departureTimeZone ?? null,
+    arrivalTimeZone: zonen.arrivalTimeZone ?? null,
+  } : {}) }
+  return gastreiseSpeichern(punktErsetzen(reise, punktId, next), undefined, undefined, zeitzonenvertrag)
 }
 
 /** Ersetzt nur die zwei Kalendertage des exakt einen manuellen Stay-Items. */
@@ -1429,12 +1443,12 @@ export const SCHLUESSEL = {
 } as const
 
 /** Current stored graph is the write base; a stale tab cannot overwrite it. */
-export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag): ReiseMitNutzerpreis {
+export function gastPlanpunktBearbeiten(reise: Trip, original: TripItem, eingabe: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag): ReiseMitNutzerpreis {
   const aktuell = gastreiseLadenNach(reise.id)
   if (!aktuell) throw new Error(KONFLIKT)
   if (vertrag === vorbereiteterPreisvertrag && aktuell.revision !== reise.revision) throw new Error(KONFLIKT)
-  const ziel = punktAendern(aktuell, original, eingabe, vertrag, autofahrtvertrag)
-  const gespeichert = gastreiseSpeichern(ziel, vertrag, autofahrtvertrag)
+  const ziel = punktAendern(aktuell, original, eingabe, vertrag, autofahrtvertrag, zeitzonenvertrag)
+  const gespeichert = gastreiseSpeichern(ziel, vertrag, autofahrtvertrag, zeitzonenvertrag)
   if (vertrag !== vorbereiteterPreisvertrag) return gespeichert
   const gelesen = gastreiseLadenNach(reise.id)
   const erwartet = allePlanpunkte(ziel).find(p => p.id === original.id)!

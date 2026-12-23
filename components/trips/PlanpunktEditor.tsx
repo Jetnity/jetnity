@@ -4,6 +4,8 @@ import * as React from 'react'
 import UnterkunftPreisFelder from './UnterkunftPreisFelder'
 import { preisEingabe, preisBearbeitbar, vorbereiteterPreisvertrag, type Preisvertrag, type PlanpunktMitNutzerpreis } from '@/lib/trips/unterkunft-nutzerpreis'
 import { type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
+import EndpunktZeitzonenFelder from '@/components/trips/EndpunktZeitzonenFelder'
+import { endpunktzeitzonenAktiv, punktZeitzonen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 import ReisedatenFelder from '@/components/trips/ReisedatenFelder'
 import { reisedatenLesen, type ManuelleReisedaten } from '@/lib/trips/manuelle-reisedaten'
@@ -59,6 +61,7 @@ export default function PlanpunktEditor({
   initialKind = 'activity',
   preisvertrag,
   autofahrtvertrag,
+  zeitzonenvertrag,
   onAnlegen,
   onBearbeiten,
   onFertig,
@@ -72,6 +75,7 @@ export default function PlanpunktEditor({
   generation: number
   preisvertrag?: Preisvertrag
   autofahrtvertrag?: Autofahrtvertrag
+  zeitzonenvertrag?: Endpunktzeitzonenvertrag
   initialKind?: TripItemKind
   onAnlegen: (tagId: string, values: PlanpunktFormular) => Promise<string | null>
   onBearbeiten?: (original: TripItem, change: PlanAenderung) => Promise<string | null>
@@ -96,6 +100,10 @@ export default function PlanpunktEditor({
   const [startsAt, setStartsAt] = React.useState(item?.startsAt ?? '')
   const [endsOn, setEndsOn] = React.useState(item?.endsOn ?? '')
   const [endsAt, setEndsAt] = React.useState(item?.endsAt ?? '')
+  const vorhandeneZonen = punktZeitzonen(item ?? { kind: 'note' } as PlanpunktMitEndpunktzeitzonen)
+  const [departureTimeZone, setDepartureTimeZone] = React.useState(vorhandeneZonen.departureTimeZone)
+  const [arrivalTimeZone, setArrivalTimeZone] = React.useState(vorhandeneZonen.arrivalTimeZone)
+  const zeitzonenAktiv = endpunktzeitzonenAktiv(zeitzonenvertrag) && kind === 'transfer'
   const [dayId, setDayId] = React.useState(item ? item.dayId ?? '' : tagId)
   const [fehler, setFehler] = React.useState('')
   const [phase, setPhaseState] = React.useState<'bereit' | 'speichert' | 'warteAufBestaetigung' | 'beobachte'>('bereit')
@@ -192,6 +200,7 @@ export default function PlanpunktEditor({
     endsOn: inhaltErlaubt ? endsOn || null : null,
     endsAt: inhaltErlaubt ? endsAt || null : null,
     ...(inhaltErlaubt && (kind === 'transfer' || kind === 'rental_car') ? { reisedaten } : {}),
+    ...(zeitzonenAktiv ? { departureTimeZone, arrivalTimeZone } : {}),
   }
   let preview: ReturnType<typeof aenderungsAuswirkung> = null
   if (original && (!preisAktiv || preis.ok)) {
@@ -199,7 +208,7 @@ export default function PlanpunktEditor({
       const change: PlanAenderung = inhaltErlaubt
         ? { art: 'inhalt', inhalt: manuellerInhaltSchema.parse(values), dayId: dayId || null }
         : { art: 'platzierung', dayId: dayId || null }
-      preview = aenderungsAuswirkung(planSnapshot(reise), planSnapshot(punktAendern(reise, original, change, preisvertrag, autofahrtvertrag)))
+      preview = aenderungsAuswirkung(planSnapshot(reise), planSnapshot(punktAendern(reise, original, change, preisvertrag, autofahrtvertrag, zeitzonenvertrag)))
     } catch { /* Invalid or stale draft has no authoritative preview. Save still reports the error. */ }
   }
   const speichern = async (event: React.FormEvent) => {
@@ -237,7 +246,7 @@ export default function PlanpunktEditor({
           : { art: 'platzierung', dayId: dayId || null }
         let erwartet: TripItem
         try {
-          const nachher = punktAendern(reiseRef.current, original, change, preisvertrag, autofahrtvertrag)
+          const nachher = punktAendern(reiseRef.current, original, change, preisvertrag, autofahrtvertrag, zeitzonenvertrag)
           const treffer = allePlanpunkte(nachher).filter((punkt) => punkt.id === original.id)
           if (treffer.length !== 1) throw new Error(KONFLIKT)
           erwartet = treffer[0]!
@@ -315,7 +324,10 @@ export default function PlanpunktEditor({
       {preisAktiv && <UnterkunftPreisFelder betrag={betrag} waehrung={waehrung}
         aendern={(feld, wert) => feld === 'betrag' ? setBetrag(wert) : setWaehrung(wert)}
         fehlerZeigen={preisfehler} disabled={laeuft} />}
-      {kind === 'transfer' && <p className="text-sm">Zeitzonen sind noch nicht hinterlegt. Eine Reisedauer ist deshalb nicht bestimmt.</p>}
+      {kind === 'transfer' && !zeitzonenAktiv && <p className="text-sm">Zeitzonen sind noch nicht hinterlegt. Eine Reisedauer ist deshalb nicht bestimmt.</p>}
+      {zeitzonenAktiv && <EndpunktZeitzonenFelder departureTimeZone={departureTimeZone} arrivalTimeZone={arrivalTimeZone} disabled={laeuft}
+        punkt={{ kind, startsOn: startsOn || null, startsAt: startsAt || null, endsOn: endsOn || null, endsAt: endsAt || null }}
+        onChange={(next) => { setDepartureTimeZone(next.departureTimeZone); setArrivalTimeZone(next.arrivalTimeZone) }} />}
       {(kind === 'transfer' || kind === 'rental_car') && <ReisedatenFelder kind={kind} value={reisedaten} onChange={setReisedaten} disabled={laeuft} autofahrtvertrag={autofahrtvertrag} />}
     </> : <p className="text-sm leading-6 text-ink-900">Flugroute, Unterkunftszeitraum und Mobilitätsangaben bearbeitest du in der jeweiligen Detailansicht. Die Tageszuordnung ändert diese Angaben nicht.</p>}
     {original && <label className="grid min-w-0 gap-1 text-sm">Zuordnung im Tagesplan<select disabled={laeuft} className={feld} value={dayId} onChange={e => setDayId(e.target.value)}>

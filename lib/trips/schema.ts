@@ -19,6 +19,7 @@
 // benutzen dieselben Schemata, und der Test braucht keine Laufzeit.
 
 import { MAX_PREIS, nutzerpreisSchema, type ReiseMitNutzerpreis } from './unterkunft-nutzerpreis'
+import { ianaZeitzoneLesen } from './endpunkt-zeitzonen'
 import { z } from 'zod'
 import { manuelleReisedatenSchema } from '@/lib/trips/manuelle-reisedaten'
 import { regulatoryContextSchema } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
@@ -166,6 +167,8 @@ const planpunktSchema = z.object({
   startsAt: uhrzeit.nullable().default(null),
   endsOn: datum.nullable().default(null),
   endsAt: uhrzeit.nullable().default(null),
+  departureTimeZone: z.string().max(64).nullable().optional(),
+  arrivalTimeZone: z.string().max(64).nullable().optional(),
   userStayPrice: nutzerpreisSchema.optional(),
   priceAmount: betrag.nullable().default(null),
   priceCurrency: waehrung.nullable().default(null),
@@ -236,6 +239,12 @@ const planpunktSchema = z.object({
       transmission: mietwagen ? punkt.transmission : null,
       rentalEvidence: hatMietwagen ? ('user' as const) : null,
       routeItinerary: punkt.kind === 'flight' ? punkt.routeItinerary : null,
+      ...((punkt.kind === 'transfer' || punkt.kind === 'flight') && punkt.departureTimeZone !== undefined
+        ? { departureTimeZone: punkt.departureTimeZone == null || punkt.departureTimeZone === '' ? null : (ianaZeitzoneLesen(punkt.departureTimeZone) ?? punkt.departureTimeZone) }
+        : {}),
+      ...((punkt.kind === 'transfer' || punkt.kind === 'flight') && punkt.arrivalTimeZone !== undefined
+        ? { arrivalTimeZone: punkt.arrivalTimeZone == null || punkt.arrivalTimeZone === '' ? null : (ianaZeitzoneLesen(punkt.arrivalTimeZone) ?? punkt.arrivalTimeZone) }
+        : {}),
     }
   })
 
@@ -701,6 +710,8 @@ export const planpunktFormularSchema = z.object({
   endsAt: uhrzeit.nullable().optional(),
   clientRef: z.string().uuid().optional(),
   reisedaten: manuelleReisedatenSchema.optional(),
+  departureTimeZone: z.string().max(64).nullable().optional(),
+  arrivalTimeZone: z.string().max(64).nullable().optional(),
 }).strict()
 
 export type PlanpunktFormular = z.infer<typeof planpunktFormularSchema>
