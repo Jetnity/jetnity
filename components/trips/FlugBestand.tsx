@@ -31,6 +31,10 @@ import type { Trip, TripItem } from '@/types/trips'
 import EndpunktZeitzonenFelder from '@/components/trips/EndpunktZeitzonenFelder'
 import { endpunktzeitzonenAktiv, punktZeitzonen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 import { flugnummernAktiv, segmentFlugnummer, type Flugnummernvertrag } from '@/lib/trips/flugnummer-segment'
+import NutzerpreisFelder from '@/components/trips/NutzerpreisFelder'
+import PreiszeitpunktFelder from '@/components/trips/PreiszeitpunktFelder'
+import { nutzerpreisBearbeitbar, weitereNutzerpreisSchema, weitereNutzerpreiseAktiv, type WeitereNutzerpreiseVertrag } from '@/lib/trips/weitere-nutzerpreise'
+import { preiszeitpunktAktiv, punktPreisnachweis, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
 
 type FlugRouteSpeichern = (itemId: string, segments: FlugSegmentManuell[], zonen?: { departureTimeZone: string | null; arrivalTimeZone: string | null }) => Promise<string | null>
 
@@ -317,20 +321,64 @@ function ManuelleFlugRoute({
   )
 }
 
+type FlugPreisSpeichern = (itemId: string, preis: { priceAmount: number | null; priceCurrency: string | null }, nachweis?: { priceAsOf: string | null }) => Promise<string | null>
+
+function ManuellerFlugPreis({
+  item,
+  onSpeichern,
+  preiszeitpunktvertrag,
+}: {
+  item: TripItem
+  onSpeichern: FlugPreisSpeichern
+  preiszeitpunktvertrag?: Preiszeitpunktvertrag
+}) {
+  const [betrag, setBetrag] = React.useState(item.priceAmount)
+  const [waehrung, setWaehrung] = React.useState(item.priceCurrency)
+  const vorhandenerStand = punktPreisnachweis(item as PlanpunktMitPreisnachweis)
+  const [priceAsOf, setPriceAsOf] = React.useState(vorhandenerStand.priceAsOf && /^\d{4}-\d{2}-\d{2}$/.test(vorhandenerStand.priceAsOf) ? vorhandenerStand.priceAsOf : '')
+  const [fehler, setFehler] = React.useState('')
+  const [laeuft, setLaeuft] = React.useState(false)
+  const speichern = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const geprueft = weitereNutzerpreisSchema.safeParse({ priceAmount: betrag, priceCurrency: waehrung })
+    if (!geprueft.success) {
+      setFehler('Bitte prüfe Betrag und Währung. Ohne Betrag bleibt der Preis offen. 0 bedeutet kostenlos.')
+      return
+    }
+    setLaeuft(true)
+    setFehler('')
+    const meldung = await onSpeichern(item.id, geprueft.data, preiszeitpunktAktiv(preiszeitpunktvertrag) ? { priceAsOf: priceAsOf || null } : undefined)
+    setLaeuft(false)
+    if (meldung) setFehler(meldung)
+  }
+  return <form className="mt-3 grid min-w-0 gap-3" data-flug-nutzerpreis="" onSubmit={speichern}>
+    <NutzerpreisFelder betrag={betrag} waehrung={waehrung} disabled={laeuft} onChange={(next) => { setBetrag(next.priceAmount); setWaehrung(next.priceCurrency) }} />
+    {preiszeitpunktAktiv(preiszeitpunktvertrag) && <PreiszeitpunktFelder priceAsOf={priceAsOf} disabled={laeuft} onChange={setPriceAsOf} />}
+    {fehler ? <p role="alert" className="text-sm text-danger-600">{fehler}</p> : null}
+    <button type="submit" disabled={laeuft} className={ROUTE_KNOPF}>{laeuft ? 'Preis wird gespeichert …' : 'Eigenen Gesamtpreis speichern'}</button>
+  </form>
+}
+
 export default function FlugBestand({
   reise,
   ohneTag = [],
   onBuchungsstatus,
   onFlugRouteManuell,
+  onFlugPreisManuell,
   zeitzonenvertrag,
   flugnummernvertrag,
+  weitereNutzerpreiseVertrag,
+  preiszeitpunktvertrag,
 }: {
   onFlugRouteManuell?: FlugRouteSpeichern
+  onFlugPreisManuell?: FlugPreisSpeichern
   reise: Trip
   ohneTag?: readonly TripItem[]
   onBuchungsstatus?: (itemId: string, gebucht: boolean) => Promise<string | null>
   zeitzonenvertrag?: Endpunktzeitzonenvertrag
   flugnummernvertrag?: Flugnummernvertrag
+  weitereNutzerpreiseVertrag?: WeitereNutzerpreiseVertrag
+  preiszeitpunktvertrag?: Preiszeitpunktvertrag
 }) {
   const abdeckung = flugAbdeckung(reise, ohneTag)
   const aktionIds = [
@@ -477,6 +525,9 @@ export default function FlugBestand({
               {abschnitt.item && onFlugRouteManuell && istManuellerFlug(abschnitt.item) ? (
                 <ManuelleFlugRoute key={`${reise.id}:${abschnitt.item.id}`} reiseId={reise.id} item={abschnitt.item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} flugnummernvertrag={flugnummernvertrag} />
               ) : null}
+              {abschnitt.item && onFlugPreisManuell && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) && nutzerpreisBearbeitbar(abschnitt.item) ? (
+                <ManuellerFlugPreis item={abschnitt.item} onSpeichern={onFlugPreisManuell} preiszeitpunktvertrag={preiszeitpunktvertrag} />
+              ) : null}
             </li>
           ))}
           {abdeckung.unzugeordnet.map((item) => (
@@ -514,6 +565,9 @@ export default function FlugBestand({
               </div>
               {onFlugRouteManuell && istManuellerFlug(item) ? (
                 <ManuelleFlugRoute key={`${reise.id}:${item.id}`} reiseId={reise.id} item={item} onSpeichern={routeSpeichern} oberflaeche={oberflaecheRef} zeitzonenvertrag={zeitzonenvertrag} flugnummernvertrag={flugnummernvertrag} />
+              ) : null}
+              {onFlugPreisManuell && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) && nutzerpreisBearbeitbar(item) ? (
+                <ManuellerFlugPreis item={item} onSpeichern={onFlugPreisManuell} preiszeitpunktvertrag={preiszeitpunktvertrag} />
               ) : null}
             </li>
           ))}
