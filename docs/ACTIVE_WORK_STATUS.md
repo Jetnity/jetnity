@@ -2,7 +2,7 @@
 
 ## 23.12.2026 — UI/UX-Slice 2: «Meine Reisen» und neutrales Motiv
 
-Neuer Draft auf Branch `cursor/meine-reisen-motiv-543b`. Basis `main` `3d156aaf0` (nach #1369 und #1370), danach regulärer Merge von `main` `0de557bbf` (#1371). Konflikte nur in `DECISIONS.md` und dieser Datei; die Entscheidung heisst deshalb ADR-0277. Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
+Neuer Draft auf Branch `cursor/meine-reisen-motiv-543b`. Basis `main` `3d156aaf0` (nach #1369 und #1370), danach reguläre Merges von `main` `0de557bbf` (#1371) und `4bf25ac8d` (#1373). Konflikte nur in `DECISIONS.md`, `ROADMAP.md` und dieser Datei; die Entscheidung heisst wegen #1371 ADR-0277. Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
 
 PO-Präzisierung während der Umsetzung: Die Unsplash-Anbindung wird nicht dupliziert, umgangen oder gebrochen; aufgewertet werden das neutrale Motiv und die Karten. Ein dafür gebautes Fotobündel ist verworfen und nicht im Branch. `lib/travel-images/` samt Tests ist byteidentisch mit `main`.
 
@@ -15,6 +15,28 @@ Offen: Sichtabnahme durch den Product Owner, natives Safari, echte Unsplash-Foto
 Befund ausserhalb des Slices: Die schmale Seitenleiste klappt beim Überfahren auf und verschiebt dabei ihre Einträge nach unten. Ein sofortiger Klick auf «Dunkel» trifft deshalb «Hell». Die Leiste ist hier nicht geändert.
 
 Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-Abnahme.
+
+## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Main-Sync nach #1371
+
+Gleicher Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373). Nach Merge von #1371 ist `origin/main` `0de557bbf120684ff42fad704267219bdb4743d8`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. TW9-Evidence und Official-Truth-V4-Stände bleiben erhalten. Keine TW9-Produktcode-, Pin- oder Aktivierungsänderung in diesem Sync. #1371-Code und -SQL kommen unverändert über `main`. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung. Official Truth bleibt RESEARCH_ONLY; SQL `CANDIDATE / UNAPPLIED`.
+
+Vorheriger TW9-Tip `4e722b0831dff725c11b5fa1ec735b7a49e7b19c` / CI #5258 12/12 gilt nur für den Pre-Sync-Head. Merge-Commit `ade763ec17458ebfff054baaf7dd7b8cb8e378ec` (Parents `4e722b083` · `0de557bbf`). Continuity-Nachtrag zur Evidence-Datei folgt im Tip. Der Sync-Tip braucht eine eigene Pflicht-CI.
+
+Lokal nach Sync: geschützte Pins bytegleich zu `origin/main`; Official-Truth V4-Paket- und Rev.-3-Owner-Tests 17/17 PASS; BG1 Offline 7/7 PASS; `create-entry` 57/57 PASS. Native SQL weiterhin lokal NOT_RUN.
+
+Nächster Schritt: Pflicht-CI auf dem Sync-Tip, danach unabhängige Exact-Head-TL-Abnahme. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
+
+## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Evidence-Draft
+
+Neuer Draft [#1373](https://github.com/Jetnity/jetnity/pull/1373) auf Branch `feat/workspace-tw9-gesamtpruefung-20261223`. Content-Head `806fbc8e6516560c90304996f284c32b35954232`, Tree `3d1df1c777d526d60d18080a7b801cdc25151651`; Identity-Commit `69fd52e5ec90861cc8dd578b3633bed156e76e2d` trägt PR-Nummer nach. Pflicht-CI gilt für den Branch-Tip. Basis `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1`, Tree `b7990cc5cc7431b8e9013c295496c2888f745928`, Main-CI #5252 Run `51433117590` 12/12 SUCCESS. Offene Drafts #1371 Official Truth AT V4 und #1353 Unsplash bleiben getrennt. Parallelflächen «Organisieren»-Suchboxen und «Meine Reisen» (`/reisen`) unverändert. Kein Ready, kein Merge, kein Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Art: Evidence- und Continuity-Slice. Kein Produktcodediff. Kein neu reproduzierter zulässiger Runtime-Defekt. Die zwölf Funktionsgruppen sind IMPLEMENTED auf dem Produktpfad. Die sechs Speicherverträge plus `#1348` bleiben PREPARED_DISABLED. TW8 bleibt BLOCKED. TW9-Gesamtfreigabe und finales Intelligence-Audit bleiben offen.
+
+Lokal: Unit-Batches 893 PASS, Browser Chromium Workspace 55 PASS, WebKit-Aufenthalt 25 PASS, Audit Chromium+WebKit 13 PASS, Prepared-disabled Harness 69 PASS, Viewport/Niveau 13 PASS, BG1 Offline 7/7 PASS. Native SQL-Vertragsnachweise lokal NOT_RUN (kein PostgreSQL 16/17). Native Safari, physisches Gerät, gehostete Preview-Sicht und Konto-DB-Readback: NOT_RUN. Zwei bestehende Core-SKIPs unverändert.
+
+Geschützte Pins bytegleich zu `origin/main`: `types/trips.ts`, `lib/route/domain.ts`, `.github/workflows/ci.yml`, `package.json`, `scripts/official-truth-v3-test-selection.mjs`, `components/trips/MobilitaetBereich.tsx`.
+
+Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. Danach separat das abschliessende Workspace-Intelligence-Audit. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
 
 ## 23.12.2026 — Official Truth Österreich V4, TL-Restkorrektur ATV4-F1 und ATV4-F2
 
