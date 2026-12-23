@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 23.12.2026 – Abschnittsunterlagen bleiben ein vorbereiteter Workspace-Vertrag
+
+Unterlagen sind nutzerbereitgestellte Dokumente am Originalplanpunkt. `types/trips.ts` bleibt unverändert; der isolierte Vertrag liegt in `lib/trips/abschnittsunterlagen.ts`. Es gibt keinen Produkt-Bucket und keine Dokumentfelder am Reisegraphen. Solange keine Storage-Architektur installiert ist, bleibt der normale Produktpfad fail-closed. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
 ## 23.12.2026 – Flugnummer je Segment bleibt ein vorbereiteter Workspace-Vertrag
 
 Manuelle Flugsegmente können später eine optionale Nutzer-Flugnummer tragen. `lib/route/domain.ts` und `types/trips.ts` bleiben unverändert. Die Angabe liegt im bestehenden `routeItinerary`. Solange der SQL-Kandidat nicht installiert ist, bleibt der normale Schreibpfad fail-closed. [Vertrag](docs/WORKSPACE_FLUGNUMMER_JE_SEGMENT_2026-12-23.md).

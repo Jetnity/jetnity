@@ -7164,7 +7164,17 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Eine neue Quellenidentität braucht einen eigenen Methoden- und Produktnachfolger. `APPROVED_COPY` bleibt `null`. Die bestehende Owner+AAL2-Auswahl bleibt bei Rev. 2, bis eine spätere gesonderte Umstellung geprüft ist. Positive Ausspielung bleibt isoliert synthetisch. Eine spätere Kundenauskunft braucht weiterhin Production-Inventar, gegebenenfalls append-only DB-Nachfolger, Owner+AAL2-Methodenfreigabe und eine getrennte Produktfreigabe. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V2_HANDOFF_2026-12-23.md).
 
-## ADR-0275 – Official Truth Österreich V4 bereitet Rev. 3 und einen minimalen Quellen-Nachfolger vor (23.12.2026)
+## ADR-0275 – Abschnittsunterlagen bleiben ein deaktivierter Vorbereitungsvertrag (23.12.2026)
+
+**Entscheidung:** Nutzerunterlagen werden fachlich an die bestehende Reise-ID und die bestehende Originalplanpunkt-ID gebunden. Es entsteht keine zweite Identität und keine Ablage in Reise-JSON, `localStorage` oder `trip_items.metadata`.
+
+**Kontext:** `TripItem` hat keinen Dateivertrag. Storage hat keinen Produkt-Bucket. Die Gastübernahme vergibt neue Planpunkt-UUIDs.
+
+**Alternativen:** Dateien in Freitext, Base64 oder Metadaten speichern; öffentliche Links; automatische Übernahme auf neue Planpunkte. Verworfen.
+
+**Begründung und Konsequenzen:** Der isolierte TypeScript-Vertrag und synthetische Adapter bereiten Validierung, Lebenszyklus und UI vor. Eine Tabelle, ein Bucket, RLS und Storage-Policies bleiben ein späterer TL-/PO-Entscheid. Der normale Produktpfad bleibt deaktiviert. Die Gastübernahme bleibt fail-closed. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
+## ADR-0276 – Official Truth Österreich V4 bereitet Rev. 3 und einen minimalen Quellen-Nachfolger vor (23.12.2026)
 
 **Entscheidung:** Rev. 3 erhält eine eigene, geschlossene Auswahl im bestehenden Owner+AAL2-Pfad. Die Dezember-Quellen erhalten einen append-only SQL-Nachfolger mit BG1-Zeile V10 auf V8. Das SQL bleibt `CANDIDATE / UNAPPLIED`.
 
