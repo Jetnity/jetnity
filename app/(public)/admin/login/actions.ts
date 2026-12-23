@@ -8,6 +8,7 @@ import {
   adminLoginSollAbmelden,
   entscheideAdminLoginFortgang,
 } from '@/lib/auth/admin-aal'
+import { adminMagicLinkRedirect } from '@/lib/auth/admin-magic-link'
 
 export type AuthState = {
   ok?: boolean
@@ -73,9 +74,15 @@ export async function sendMagicLinkAction(
 
   const supabase = await createServerActionClient()
   const site = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  // Magic-Link landet auf dem bestehenden PKCE-Callback. `weiter=admin` ist
+  // kein Consumer-`next` und öffnet `/admin` nicht über die Login-Allowlist.
+  // `shouldCreateUser: false` verhindert neue Konten über dieses Formular.
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${site}/admin` },
+    options: {
+      emailRedirectTo: adminMagicLinkRedirect(site),
+      shouldCreateUser: false,
+    },
   })
 
   if (error) {

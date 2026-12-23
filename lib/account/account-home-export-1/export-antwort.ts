@@ -7,7 +7,7 @@
 import { einstellungenText } from '@/lib/localization/einstellungen-texte'
 import type { UiSprache } from '@/lib/localization/ui-sprache'
 
-export const EXPORT_SCHEMA_VERSION = 'jetnity.account-export.v1' as const
+export const EXPORT_SCHEMA_VERSION = 'jetnity.account-export.v2' as const
 export const EXPORT_VOLLSTAENDIGKEIT = 'jetnity-owned-account-travel-rows' as const
 export const EXPORT_TABELLEN = [
   'profiles',
@@ -23,6 +23,7 @@ export const EXPORT_TABELLEN = [
   'trip_traveller_citizenships',
   'trip_traveller_documents',
   'trip_readiness_items',
+  'saved_offers',
 ] as const
 
 export type ExportTabelle = (typeof EXPORT_TABELLEN)[number]

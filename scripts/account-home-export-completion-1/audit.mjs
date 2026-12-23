@@ -819,7 +819,7 @@ try {
   }
 
   const gueltig = {
-    schemaVersion: 'jetnity.account-export.v1',
+    schemaVersion: 'jetnity.account-export.v2',
     generatedAt: '2026-10-26T10:00:00.000Z',
     scope: {
       owner: 'authenticated-session',
@@ -838,6 +838,7 @@ try {
         'trip_traveller_citizenships',
         'trip_traveller_documents',
         'trip_readiness_items',
+        'saved_offers',
       ],
     },
     data: {},
@@ -864,7 +865,7 @@ try {
   await page.waitForSelector('[data-export-phase="uebergeben"]')
   assert.equal(datei.suggestedFilename(), 'jetnity-account-export-2026-10-26.json')
   const inhalt = JSON.parse(readFileSync(await datei.path(), 'utf8'))
-  assert.equal(inhalt.schemaVersion, 'jetnity.account-export.v1')
+  assert.equal(inhalt.schemaVersion, 'jetnity.account-export.v2')
   assert.equal(inhalt.generatedAt, '2026-10-26T10:00:00.000Z')
   assert.deepEqual(Object.keys(inhalt.data), gueltig.scope.tables)
   for (const tabelle of gueltig.scope.tables) {
