@@ -168,6 +168,18 @@ export const UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS = Object.freeze([
     sqlPath: 'scripts/db/unsplash-budget-1/install.sql' }),
 ])
 
+// Wiederherstellungscodes für die Zwei-Faktor-Anmeldung. SQL ist vorbereitet und
+// auf keiner gehosteten Datenbank angewendet. Nur dieser Aufrufer.
+export const MFA_WIEDERHERSTELLUNG_LOCAL_UNAPPLIED_RPCS = Object.freeze([
+  'mfa_wiederherstellung_einloesen',
+  'mfa_wiederherstellung_ersetzen',
+  'mfa_wiederherstellung_loeschen',
+  'mfa_wiederherstellung_stand',
+  'mfa_wiederherstellung_versuch',
+].map((name) => Object.freeze({ name,
+  sourcePath: 'lib/auth/wiederherstellung-dienst.ts',
+  sqlPath: 'scripts/db/mfa-wiederherstellung-1/install.sql' })))
+
 /** Exact AT Dev-installed public wrapper, absent from generated Production types.
  * This does not represent a Production installation or relax unknown-RPC
  * detection. Only this single route and reviewed SQL candidate are admitted. */
@@ -179,7 +191,7 @@ export const AT_DEV_INSTALLED_RPCS = Object.freeze([
 
 function lokaleRpcRegel(name) {
   const kurz = name.replace(/^public\./, '')
-  return [...LOCAL_UNAPPLIED_RPCS, ...WEATHER_LOCAL_UNAPPLIED_RPCS, ...UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS, ...AT_DEV_INSTALLED_RPCS]
+  return [...LOCAL_UNAPPLIED_RPCS, ...WEATHER_LOCAL_UNAPPLIED_RPCS, ...UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS, ...MFA_WIEDERHERSTELLUNG_LOCAL_UNAPPLIED_RPCS, ...AT_DEV_INSTALLED_RPCS]
     .find((regel) => regel.name === kurz) ?? null
 }
 
