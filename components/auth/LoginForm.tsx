@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { erstesFehlerfeld, feldfehlerLoeschen, type Feldfehler } from '@/lib/formular/feldfehler';
 import { feldInSichtNehmen } from '@/lib/formular/sicht';
 import OauthAnbieter from '@/components/auth/OauthAnbieter';
+import BestaetigungErneut from '@/components/auth/BestaetigungErneut';
 import PasskeyAnmeldung from '@/components/auth/PasskeyAnmeldung';
 import { MFATotpDialog } from '@/components/auth/MFATotpDialog';
 import { brauchtLoginTotpStepUp, getAAL, startTotpChallenge } from '@/lib/auth/mfa';
@@ -78,6 +79,7 @@ export default function LoginForm({
   const passwordRef = React.useRef<HTMLInputElement>(null);
   const [loading, setLoading] = React.useState(false);
   const [oauthLoading, setOauthLoading] = React.useState<null | OauthName>(null);
+  const [bestaetigungOffen, setBestaetigungOffen] = React.useState(false);
 
   // MFA Dialog State
   const [mfaOpen, setMfaOpen] = React.useState(false);
@@ -115,6 +117,7 @@ export default function LoginForm({
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+    setBestaetigungOffen(false);
 
     const em = normalizeEmail(email);
     const amFeld: Feldfehler<'email' | 'password'> = {
@@ -137,6 +140,7 @@ export default function LoginForm({
       const { error } = await supabase.auth.signInWithPassword({ email: em, password });
       if (error) {
         setErrorMsg(mapAuthError(error.message));
+        setBestaetigungOffen((error.message || '').toLowerCase().includes('email not confirmed'));
         return;
       }
 
@@ -279,6 +283,10 @@ export default function LoginForm({
             <p>{errorMsg ?? 'Bitte prüfe die markierten Angaben.'}</p>
           </div>
         )}
+
+        {bestaetigungOffen ? (
+          <BestaetigungErneut email={normalizeEmail(email)} next={nachErfolg} />
+        ) : null}
 
         {infoMsg && (
           <div

@@ -5,7 +5,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
-import { schliesseAuthCallbackAb } from '@/lib/auth/callback-abschluss'
+import { CALLBACK_MELDUNG_BESTAETIGUNG, schliesseAuthCallbackAb } from '@/lib/auth/callback-abschluss'
+import BestaetigungErneut from '@/components/auth/BestaetigungErneut'
 import { Loader2, CheckCircle2, AlertTriangle } from 'lucide-react'
 
 import { Statuskarte, statusAktionHaupt, statusFussLink } from '@/components/ui/statuskarte'
@@ -91,6 +92,8 @@ export default function CallbackClient() {
       }
     >
       <p role="alert">{message}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{CALLBACK_MELDUNG_BESTAETIGUNG}</p>
+      <BestaetigungErneut next="/reisen" emailFragen />
     </Statuskarte>
   )
 }

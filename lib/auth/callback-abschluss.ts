@@ -26,6 +26,7 @@
 //   Links. Er wird beantwortet, bevor ein laufender Tausch übernommen wird.
 // detectSessionInUrl bleibt an.
 
+import { ADMIN_NACH_CALLBACK, istAdminCallbackWeiter } from '@/lib/auth/admin-magic-link'
 import { erlaubtesNaechstesZiel } from '@/lib/auth/naechstes-ziel'
 
 export const PASSWORT_AKTUALISIEREN = '/auth/update-password'
@@ -41,6 +42,15 @@ export const CALLBACK_MELDUNG_LEER =
 
 export const CALLBACK_MELDUNG_ABBRUCH =
   'Die Anmeldung konnte nicht abgeschlossen werden. Bitte fordere einen neuen Link an.'
+
+export const CALLBACK_MELDUNG_BESTAETIGUNG =
+  'Wenn die Bestätigungsmail fehlt oder abgelaufen ist, kannst du sie erneut anfordern.'
+
+/** Admin-Magic-Link darf nach dem Callback in den Admin-Bereich. Consumer-next bleibt ohne /admin. */
+export function callbackZielAusSuche(suche: URLSearchParams): string {
+  if (istAdminCallbackWeiter(suche.get('weiter'))) return ADMIN_NACH_CALLBACK
+  return erlaubtesNaechstesZiel(suche.get('next'))
+}
 
 const VERIFIER_SUFFIX = '-code-verifier'
 const BASE64_PREFIX = 'base64-'
@@ -387,7 +397,7 @@ async function ausfuehren(eingabe: CallbackAbschlussEingabe): Promise<CallbackAb
     const verifier = liesPkceCodeVerifier(eingabe.cookieHeader, eingabe.supabaseUrl)
     const suche = suchParameter(eingabe.suche)
     const hash = hashParameter(eingabe.hash)
-    const next = erlaubtesNaechstesZiel(suche.get('next'))
+    const next = callbackZielAusSuche(suche)
     const code = codeAusSuche(eingabe.suche)
 
     if (hash.get('error') || hash.get('error_description') || hash.get('error_code')) {
@@ -512,7 +522,7 @@ function versuchSchluessel(eingabe: CallbackAbschlussEingabe): string {
   const code = codeAusSuche(eingabe.suche)
   const access = hash.get('access_token')
   const refresh = hash.get('refresh_token')
-  const next = erlaubtesNaechstesZiel(suche.get('next'))
+  const next = callbackZielAusSuche(suche)
   if (hatExplizitenFehler(eingabe)) return [eingabe.supabaseUrl, 'fehler', next].join('\n')
   if (code) return [eingabe.supabaseUrl, 'code', fingerabdruck(code), next].join('\n')
   if (access && refresh) {
