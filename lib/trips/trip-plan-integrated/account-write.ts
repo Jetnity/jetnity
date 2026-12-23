@@ -11,7 +11,7 @@ import type { TripItemKind } from '@/types/trips'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import { zeitzonenSchreibspalten, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
 import { preiszeitpunktAktiv, preisnachweisSchreibspalten, preisnachweisSchreibenPruefen, PREISZEITPUNKT_GESPERRT, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
-import { nachweisFuerWeitereNutzerpreise, nutzerpreisBearbeitbar, weitereNutzerpreisSchreibenPruefen, weitereNutzerpreiseAktiv, WEITERE_NUTZERPREISE_GESPERRT, type WeitereNutzerpreiseVertrag } from '@/lib/trips/weitere-nutzerpreise'
+import { nachweisFuerWeitereNutzerpreise, nutzerpreisBearbeitbar, weitereNutzerpreisNachweisbindungPruefen, weitereNutzerpreisSchreibenPruefen, weitereNutzerpreiseAktiv, WEITERE_NUTZERPREISE_GESPERRT, type WeitereNutzerpreiseVertrag } from '@/lib/trips/weitere-nutzerpreise'
 
 // Review contract for the future column. Generated types still describe the installed schema.
 type VorbereitetePreisDB = Database & { public: { Tables: { trip_items: {
@@ -32,6 +32,54 @@ function datenSpalten(kind: TripItemKind, daten?: ManuelleReisedaten, termine?: 
 const kennung = z.string().uuid()
 const version = z.string().datetime({ offset: true })
 const bearbeiten = z.object({ tripId: kennung, itemId: kennung, expectedVersion: version, aenderung: planAenderungSchema }).strict()
+const READBACK_FEHLER = 'Der gespeicherte Nutzerpreis konnte nicht bestätigt werden. Bitte lade die Reise neu.'
+
+function kontoNutzerpreisReadbackPruefen(
+  zeile: Record<string, unknown> | null | undefined,
+  erwartet: {
+    userId: string
+    tripId: string
+    itemId: string
+    kind: string
+    priceAmount: number | null
+    priceCurrency: string | null
+    priceOrigin?: string | null
+    priceAsOf?: string | null
+    pruefeNachweis: boolean
+    provider: string | null
+    externalRef: string | null
+    bookingUrl: string | null
+    bookingStatus: string | null | undefined
+    bookingSource: string | null | undefined
+    bookingConfirmedAt: string | null | undefined
+  },
+) {
+  if (!zeile) throw new Error(READBACK_FEHLER)
+  const punkt = planpunktAus(zeile as Parameters<typeof planpunktAus>[0])
+  if (
+    zeile.user_id !== erwartet.userId
+    || zeile.trip_id !== erwartet.tripId
+    || punkt.id !== erwartet.itemId
+    || punkt.kind !== erwartet.kind
+    || punkt.priceAmount !== erwartet.priceAmount
+    || punkt.priceCurrency !== erwartet.priceCurrency
+    || !punkt.rowVersion
+    || punkt.provider !== erwartet.provider
+    || punkt.externalRef !== erwartet.externalRef
+    || punkt.bookingUrl !== erwartet.bookingUrl
+    || punkt.bookingStatus !== (erwartet.bookingStatus ?? 'unconfirmed')
+    || (punkt.bookingSource ?? null) !== (erwartet.bookingSource ?? null)
+    || (punkt.bookingConfirmedAt ?? null) !== (erwartet.bookingConfirmedAt ?? null)
+  ) throw new Error(READBACK_FEHLER)
+  if (erwartet.pruefeNachweis) {
+    const gelesen = punkt as PlanpunktMitPreisnachweis
+    if ((gelesen.priceOrigin ?? null) !== (erwartet.priceOrigin ?? null)
+      || (gelesen.priceAsOf ?? null) !== (erwartet.priceAsOf ?? null)) {
+      throw new Error(READBACK_FEHLER)
+    }
+  }
+  return punkt
+}
 
 /** Uses the authenticated RLS client only. Row version is a SQL predicate, not a preflight promise. */
 export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId: string | null, art: 'anlegen' | 'bearbeiten', input: unknown, vertrag?: Preisvertrag, autofahrtvertrag?: Autofahrtvertrag, zeitzonenvertrag?: Endpunktzeitzonenvertrag, preiszeitpunktvertrag?: Preiszeitpunktvertrag, weitereNutzerpreiseVertrag?: WeitereNutzerpreiseVertrag) {
@@ -114,6 +162,9 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
       && (zielPreis.priceAmount !== original.priceAmount || zielPreis.priceCurrency !== original.priceCurrency)) {
       throw new Error('Eigene Gesamtpreise für Flüge und Aktivitäten können noch nicht sicher gespeichert werden. Dein Entwurf bleibt erhalten.')
     }
+    if (nachweisFuerWeitereNutzerpreise(original.kind) && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag)) {
+      weitereNutzerpreisNachweisbindungPruefen(original, zielPreis, preiszeitpunktvertrag)
+    }
     if (!preiszeitpunktAktiv(preiszeitpunktvertrag) && a.inhalt.reisedaten) {
       const nachweis = original as PlanpunktMitPreisnachweis
       const neu = a.inhalt.reisedaten
@@ -162,10 +213,27 @@ export async function accountPlanSchreiben(db: SupabaseClient<Database>, userId:
   if (a.art === 'inhalt' && a.inhalt.nutzerpreis) query = query.eq('booking_status', 'unconfirmed')
   const write = await query.select('*').maybeSingle()
   if (write.error || !write.data) throw new Error(KONFLIKT)
-  const punkt = planpunktAus(write.data)
-  if (a.art === 'inhalt' && a.inhalt.nutzerpreis && (
-    punkt.priceAmount !== a.inhalt.nutzerpreis.priceAmount || punkt.priceCurrency !== a.inhalt.nutzerpreis.priceCurrency
-  )) throw new Error('Der gespeicherte Nutzerpreis konnte nicht bestätigt werden. Bitte lade die Reise neu.')
+  let punkt = planpunktAus(write.data)
+  if (a.art === 'inhalt' && a.inhalt.nutzerpreis && original) {
+    const nachweisSpalten = preisnachweisSchreibspalten(
+      a.inhalt.priceOrigin, a.inhalt.priceAsOf, preiszeitpunktvertrag,
+      original as PlanpunktMitPreisnachweis,
+      { priceAmount: a.inhalt.nutzerpreis.priceAmount, priceCurrency: a.inhalt.nutzerpreis.priceCurrency },
+    )
+    punkt = kontoNutzerpreisReadbackPruefen(write.data as Record<string, unknown>, {
+      userId, tripId: v.tripId, itemId: v.itemId, kind: original.kind,
+      priceAmount: a.inhalt.nutzerpreis.priceAmount, priceCurrency: a.inhalt.nutzerpreis.priceCurrency,
+      priceOrigin: Object.hasOwn(nachweisSpalten, 'price_origin')
+        ? nachweisSpalten.price_origin ?? null
+        : ((original as PlanpunktMitPreisnachweis).priceOrigin ?? null),
+      priceAsOf: Object.hasOwn(nachweisSpalten, 'price_as_of')
+        ? nachweisSpalten.price_as_of ?? null
+        : ((original as PlanpunktMitPreisnachweis).priceAsOf ?? null),
+      pruefeNachweis: preiszeitpunktAktiv(preiszeitpunktvertrag),
+      provider: original.provider, externalRef: original.externalRef, bookingUrl: original.bookingUrl,
+      bookingStatus: original.bookingStatus, bookingSource: original.bookingSource, bookingConfirmedAt: original.bookingConfirmedAt,
+    })
+  }
   if (preis !== undefined && (
     write.data.user_id !== userId || write.data.trip_id !== v.tripId || punkt.id !== v.itemId ||
     !Object.hasOwn(write.data, 'user_stay_price') || !punkt.rowVersion || !preisBearbeitbar(punkt) ||
@@ -199,20 +267,31 @@ export async function accountFlugPreisSchreiben(
   const original = planpunktAus(lesen.data)
   if (original.rowVersion !== v.expectedVersion || !nutzerpreisBearbeitbar(original) || original.kind !== 'flight') throw new Error(KONFLIKT)
   const preis = weitereNutzerpreisSchreibenPruefen(original, { priceAmount: v.priceAmount, priceCurrency: v.priceCurrency }, weitereNutzerpreiseVertrag)
+  weitereNutzerpreisNachweisbindungPruefen(original, preis, preiszeitpunktvertrag)
   preisnachweisSchreibenPruefen('transfer', v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag, preis)
+  const nachweisSpalten = preisnachweisSchreibspalten(v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag, original as PlanpunktMitPreisnachweis, preis)
   const values = {
     price_amount: preis.priceAmount,
     price_currency: preis.priceCurrency,
-    ...preisnachweisSchreibspalten(v.priceOrigin, v.priceAsOf, preiszeitpunktvertrag, original as PlanpunktMitPreisnachweis, preis),
+    ...nachweisSpalten,
   }
   const write = await (db as SupabaseClient<VorbereitetePreisDB>).from('trip_items').update(values)
     .eq('id', v.itemId).eq('trip_id', v.tripId).eq('user_id', userId).eq('updated_at', v.expectedVersion)
-    .eq('kind', 'flight').is('provider', null).is('external_ref', null).is('booking_url', null)
+    .eq('kind', 'flight').eq('booking_status', 'unconfirmed').is('provider', null).is('external_ref', null).is('booking_url', null)
     .select('*').maybeSingle()
   if (write.error || !write.data) throw new Error(KONFLIKT)
-  const punkt = planpunktAus(write.data)
-  if (punkt.priceAmount !== preis.priceAmount || punkt.priceCurrency !== preis.priceCurrency) {
-    throw new Error('Der gespeicherte Nutzerpreis konnte nicht bestätigt werden. Bitte lade die Reise neu.')
-  }
-  return punkt
+  const erwartetOrigin = Object.hasOwn(nachweisSpalten, 'price_origin')
+    ? nachweisSpalten.price_origin ?? null
+    : ((original as PlanpunktMitPreisnachweis).priceOrigin ?? null)
+  const erwartetZeit = Object.hasOwn(nachweisSpalten, 'price_as_of')
+    ? nachweisSpalten.price_as_of ?? null
+    : ((original as PlanpunktMitPreisnachweis).priceAsOf ?? null)
+  return kontoNutzerpreisReadbackPruefen(write.data as Record<string, unknown>, {
+    userId, tripId: v.tripId, itemId: v.itemId, kind: 'flight',
+    priceAmount: preis.priceAmount, priceCurrency: preis.priceCurrency,
+    priceOrigin: erwartetOrigin, priceAsOf: erwartetZeit,
+    pruefeNachweis: preiszeitpunktAktiv(preiszeitpunktvertrag),
+    provider: original.provider, externalRef: original.externalRef, bookingUrl: original.bookingUrl,
+    bookingStatus: original.bookingStatus, bookingSource: original.bookingSource, bookingConfirmedAt: original.bookingConfirmedAt,
+  })
 }

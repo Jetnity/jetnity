@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { istManuellerFlug } from '@/lib/trips/flug-manuell'
 import { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
+import { PREISZEITPUNKT_GESPERRT, preiszeitpunktAktiv, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
 import { MAX_PREIS } from '@/lib/trips/unterkunft-nutzerpreis'
 import type { Trip, TripItem, TripItemKind } from '@/types/trips'
 
@@ -108,7 +109,6 @@ export function weitereNutzerpreisBestandsschutzPruefen(
     }
     return
   }
-  if (!vorher) return
   const alt = new Map(weitereNutzerpreisBestand(vorher).map(([id, betrag, waehrung]) => [id, `${betrag}|${waehrung}`]))
   const neu = new Map(weitereNutzerpreisBestand(nachher).map(([id, betrag, waehrung]) => [id, `${betrag}|${waehrung}`]))
   for (const [id, wert] of neu) {
@@ -125,4 +125,16 @@ export function weitereNutzerpreisUebernahmePruefen(reise: Trip): void {
 
 export function nachweisFuerWeitereNutzerpreise(kind: TripItemKind): boolean {
   return weitereNutzerpreisArt(kind)
+}
+
+/** Without the prepared timestamp contract, a changed price may not keep old evidence. */
+export function weitereNutzerpreisNachweisbindungPruefen(
+  original: TripItem,
+  neu: { priceAmount?: number | null; priceCurrency?: string | null },
+  preiszeitpunktvertrag?: Preiszeitpunktvertrag,
+): void {
+  if (original.priceAmount === (neu.priceAmount ?? null) && original.priceCurrency === (neu.priceCurrency ?? null)) return
+  if (preiszeitpunktAktiv(preiszeitpunktvertrag)) return
+  const nachweis = original as PlanpunktMitPreisnachweis
+  if (nachweis.priceOrigin || nachweis.priceAsOf) throw new Error(PREISZEITPUNKT_GESPERRT)
 }

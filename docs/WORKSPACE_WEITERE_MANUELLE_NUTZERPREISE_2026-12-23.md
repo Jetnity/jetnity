@@ -74,7 +74,7 @@ Datei: `scripts/db/weitere-nutzerpreise-1/flight-activity-user-price.CANDIDATE.s
 
 Nicht in `supabase/migrations/`. Nicht installiert. Keine Ausführung gegen Supabase Dev, Production oder eine bestehende persistente Datenbank.
 
-Inhalt: Nachfolger des bestehenden Guard-Triggers. Manuelle Flug- und Aktivitätszeilen dürfen Nutzerpreise behalten. Anbieterfelder bleiben untrusted. Anbieterflüge behalten ihre gespeicherten kommerziellen Felder. Stay und Note bleiben fail-closed. `reise_anlegen()` bleibt unverändert.
+Inhalt: Nachfolger des bestehenden Guard-Triggers aus `20260829140000`. Manuelle Flug- und Aktivitätszeilen dürfen Nutzerpreise nur im zulässigen Originalzustand behalten: keine Provider-Identität, Flug nicht `booked`, Aktivität `unconfirmed` ohne Buchungsquelle. Anbieterfelder bleiben untrusted. Anbieterzeilen und gebuchte oder kommerziell markierte Zeilen behalten ihre gespeicherten Preise. Stay und Note bleiben fail-closed. Transfer und Mietwagen behalten den installierten Preisweg. `reise_anlegen()` bleibt unverändert. Die übrigen `trip_items`-Schutztrigger bleiben unverändert.
 
 Rollback-Grenze: Vorgängerfunktion aus `20260829140000` wiederherstellen.
 
@@ -131,7 +131,20 @@ CI auf `099260328576907b50a6e3950f819108d27a8f49`: Run [`51349087341`](https://g
 
 CI auf `a1e9e322ce5a7d8bd112354f8f467e58597e6695`: Run [`51355081798`](https://github.com/Jetnity/jetnity/actions/runs/51355081798), FAILURE. Repository verification 11660 Tests, 11656 PASS, 2 FAIL, 2 bestehende SKIP. M01–M36 PASS. FAIL: unveränderter Official-Truth-Beweis M04/N11 Katalogvergleich nach temporärem Deferred-Trigger. Lokal danach M04 native inklusive N11 PASS. Official-Truth-Tests unverändert.
 
-FAIL: Exact-Head-CI auf `a1e9e322c` wegen M04/N11. BLOCKED: grüne Exact-Head-CI. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari. SKIP: keine neuen SKIPs.
+CI auf `24f6794240ab064a1b71c085778b458b787bc48e`: Run [`51362278141`](https://github.com/Jetnity/jetnity/actions/runs/51362278141), CI #5222, SUCCESS, 14/14.
+
+## TL-Korrektur B01–B04
+
+Ausgangs-Head `24f6794240ab064a1b71c085778b458b787bc48e`.
+
+| Fall | Nachweis | Ergebnis |
+| --- | --- | --- |
+| B01 | neue Reise ohne Vorgänger mit manuellem Flug- oder Aktivitätspreis; fehlender Vertrag; unveränderter Bestand; Anbieterbestand; kein Schreibaufruf | PASS |
+| B02 | Nachweisbindung ohne `#1364`; vier Vertragskombinationen; Gast und Konto; Schreibanzahl | PASS |
+| B03 | Konto-Readback mit ID, Eigentümer, Reise, Typ, Betrag, Währung, Revision, Buchungswerten; abweichender Readback; Retry; Revisionskonflikt | PASS, Mock, nicht gehostet |
+| B04 | native PostgreSQL 17: manuelle Preise, Anbieterpreise, Buchungszustände, Typwechsel, Stay/Note/Transfer/Rental, `#1364`-Spalten | PASS |
+
+FAIL: keine auf dem lokalen Korrekturstand. BLOCKED: Pflicht-CI des neuen Heads. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari, gehosteter Konto-Readback. SKIP: keine neuen SKIPs.
 
 Playwright-WebKit ist keine native Safari-Abnahme. Der isolierte Harness und der Produktpfad sind getrennt.
 

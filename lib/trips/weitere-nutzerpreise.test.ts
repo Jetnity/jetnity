@@ -246,12 +246,13 @@ test('M17 Isolierter Konto-Save und kanonischer Readback', async () => {
     price_amount: null, price_currency: null, provider: null, external_ref: null, booking_url: null, booking_status: 'unconfirmed',
     created_at: version,
   }
+  Object.assign(original, { trip_id: trip, user_id: 'test-owner' })
   const eingabe = { tripId: trip, itemId: item, expectedVersion: version, aenderung: { art: 'inhalt', dayId: day, inhalt: {
     kind: 'activity', title: original.title, note: null, startsOn: original.starts_on, startsAt: null, endsOn: null, endsAt: null,
     nutzerpreis: { priceAmount: 33, priceCurrency: 'EUR' },
   } } }
   const calls: { action: string; values?: unknown }[] = []
-  const queue: unknown[] = [original, { id: day }, { ...original, price_amount: 33, price_currency: 'EUR', updated_at: '2026-12-05T12:00:01Z' }]
+  const queue: unknown[] = [original, { id: day }, { ...original, price_amount: 33, price_currency: 'EUR', updated_at: '2026-12-05T12:00:01Z', trip_id: trip, user_id: 'test-owner' }]
   const db = { from() {
     const call = { action: 'select' as string, values: undefined as unknown }
     calls.push(call)
@@ -483,8 +484,10 @@ test('M32 Ältere Clients und Bestandsschutz', () => {
 test('M33 Native SQL-/TypeScript-Vertragsparität', () => {
   const sql = readFileSync('scripts/db/weitere-nutzerpreise-1/flight-activity-user-price.CANDIDATE.sql', 'utf8')
   assert.match(sql, /REVIEW CANDIDATE ONLY. NOT INSTALLED/)
-  assert.match(sql, /new.kind in \('flight', 'activity'\)/)
+  assert.match(sql, /new.kind = 'flight'/)
+  assert.match(sql, /new.kind = 'activity'/)
   assert.match(sql, /new.kind in \('stay', 'note'\)/)
+  assert.match(sql, /booking_status is not distinct from 'booked'/)
   assert.doesNotMatch(sql, /create or replace function public.reise_anlegen/)
   assert.equal(weitereNutzerpreisLesen({ priceAmount: 0, priceCurrency: 'CHF' }).priceAmount, 0)
 })
@@ -541,8 +544,9 @@ test('M17b Isolierter Konto-Flugpreis und Readback', async () => {
     price_amount: null, price_currency: null, provider: null, external_ref: null, booking_url: null, booking_status: 'unconfirmed',
     created_at: version,
   }
+  Object.assign(original, { trip_id: trip, user_id: 'test-owner' })
   const calls: { action: string; values?: unknown }[] = []
-  const queue: unknown[] = [original, { ...original, price_amount: 640, price_currency: 'CHF', updated_at: '2026-12-05T12:00:01Z' }]
+  const queue: unknown[] = [original, { ...original, price_amount: 640, price_currency: 'CHF', updated_at: '2026-12-05T12:00:01Z', trip_id: trip, user_id: 'test-owner' }]
   const db = { from() {
     const call = { action: 'select' as string, values: undefined as unknown }
     calls.push(call)

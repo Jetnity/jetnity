@@ -71,7 +71,7 @@ import { AUTOFAHRT_GESPERRT, autofahrtBestand, autofahrtBestandsschutzPruefen, t
 import { ZEITZONE_GESPERRT, zeitzonenBestand, zeitzonenBestandsschutzPruefen, zeitzonenSchreibenPruefen, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from './endpunkt-zeitzonen'
 import { FLUGNUMMER_GESPERRT, flugnummernAnwenden, flugnummernBestand, flugnummernBestandsschutzPruefen, type Flugnummernvertrag } from './flugnummer-segment'
 import { PREISZEITPUNKT_GESPERRT, preisnachweisBestand, preisnachweisBestandsschutzPruefen, preisnachweisPreisbindungPruefen, preisnachweisSchreibenPruefen, type Preiszeitpunktvertrag } from './preiszeitpunkt-herkunft'
-import { weitereNutzerpreisAnwenden, weitereNutzerpreisBestandsschutzPruefen, weitereNutzerpreisSchreibenPruefen, type WeitereNutzerpreiseVertrag } from './weitere-nutzerpreise'
+import { weitereNutzerpreisAnwenden, weitereNutzerpreisBestandsschutzPruefen, weitereNutzerpreisNachweisbindungPruefen, weitereNutzerpreisSchreibenPruefen, type WeitereNutzerpreiseVertrag } from './weitere-nutzerpreise'
 import { sichtbaresZielUrteil } from './trip-plan-editing-placement-recovery-1'
 import { punktAendern, KONFLIKT, manuellerInhaltSchema, allePlanpunkte } from '@/lib/trips/trip-plan-integrated/manual'
 import { planpunktFormularSchema, ersteMeldung, flugRouteManuellSchema, reiseLesen, unterkunftZeitraumSchema, type PlanpunktFormular } from '@/lib/trips/schema'
@@ -1005,6 +1005,7 @@ export function gastreiseAblegen(entwurf: Trip): Trip {
   if (zeitzonenBestand(geprueft).length) throw new Error(ZEITZONE_GESPERRT)
   if (flugnummernBestand(geprueft).length) throw new Error(FLUGNUMMER_GESPERRT)
   if (preisnachweisBestand(geprueft).length) throw new Error(PREISZEITPUNKT_GESPERRT)
+  weitereNutzerpreisBestandsschutzPruefen(null, geprueft)
   schreibenMuss(SCHLUESSEL_AKTIV, geprueft)
   return geprueft
 }
@@ -1339,6 +1340,7 @@ export function gastFlugPreisSetzen(
   if (treffer.length !== 1) throw new Error('Dieser Planpunkt ist unbekannt.')
   const punkt = treffer[0]!
   const preis = weitereNutzerpreisSchreibenPruefen(punkt, eingabe, weitereNutzerpreiseVertrag)
+  weitereNutzerpreisNachweisbindungPruefen(punkt, preis, preiszeitpunktvertrag)
   if (nachweis && (nachweis.priceOrigin !== undefined || nachweis.priceAsOf !== undefined)) {
     preisnachweisSchreibenPruefen('transfer', nachweis.priceOrigin, nachweis.priceAsOf, preiszeitpunktvertrag, preis)
   }

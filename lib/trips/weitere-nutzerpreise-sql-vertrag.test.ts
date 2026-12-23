@@ -80,6 +80,11 @@ describe('nativer SQL-Vertrag weitere Nutzerpreise', () => {
         provider text,
         external_ref text,
         booking_url text,
+        booking_status text not null default 'unconfirmed',
+        booking_source text,
+        booking_confirmed_at timestamptz,
+        price_origin text,
+        price_as_of text,
         constraint trip_items_preis_vollstaendig check ((price_amount is null) = (price_currency is null)),
         constraint trip_items_price_bereich check (price_amount is null or price_amount >= 0)
       );
@@ -87,7 +92,7 @@ describe('nativer SQL-Vertrag weitere Nutzerpreise', () => {
     db.ok(readFileSync(CANDIDATE, 'utf8'))
     db.ok(`
       create trigger trip_items_flug_handelsfelder_schuetzen
-        before insert or update of price_amount, price_currency, provider, external_ref, booking_url, kind
+        before insert or update of price_amount, price_currency, provider, external_ref, booking_url, kind, booking_status, booking_source, booking_confirmed_at
         on public.trip_items
         for each row
         execute function public.trip_items_flug_handelsfelder_schuetzen();
@@ -120,5 +125,29 @@ describe('nativer SQL-Vertrag weitere Nutzerpreise', () => {
     assert.equal(db.ok(`select price_amount is null from public.trip_items where kind = 'note'`), 't')
     assert.equal(db.ok(`select price_amount from public.trip_items where kind = 'transfer'`), '75.00')
     db.fail(`set role authenticated; insert into public.trip_items(kind, price_amount, price_currency) values ('activity', -1, 'CHF')`, 'trip_items_price_bereich')
+  })
+
+  test('booked flights and commercially marked activities keep stored prices', () => {
+    db.ok(`insert into public.trip_items(kind, price_amount, price_currency, booking_status, booking_source, booking_confirmed_at) values ('flight', 410, 'CHF', 'booked', 'user', '2026-12-01T10:00:00Z')`)
+    db.ok(`set role authenticated; update public.trip_items set price_amount = 1, price_currency = 'EUR' where kind = 'flight' and booking_status = 'booked'`)
+    assert.equal(db.ok(`select price_amount || price_currency || booking_status from public.trip_items where kind = 'flight' and booking_status = 'booked'`), '410.00CHFbooked')
+    db.ok(`insert into public.trip_items(kind, price_amount, price_currency, booking_status, booking_source, booking_confirmed_at) values ('activity', 22, 'EUR', 'unconfirmed', 'user', null)`)
+    db.ok(`set role authenticated; update public.trip_items set price_amount = 3, price_currency = 'CHF' where kind = 'activity' and booking_source = 'user'`)
+    assert.equal(db.ok(`select price_amount || price_currency from public.trip_items where kind = 'activity' and booking_source = 'user'`), '22.00EUR')
+  })
+
+  test('kind changes stay fail-closed and rental prices stay writable', () => {
+    const noteId = db.ok(`insert into public.trip_items(kind, price_amount, price_currency) values ('note', null, null) returning id`)
+    db.ok(`set role authenticated; update public.trip_items set kind = 'flight', price_amount = 9, price_currency = 'CHF' where id = ${noteId}`)
+    assert.equal(db.ok(`select price_amount is null and price_currency is null from public.trip_items where id = ${noteId}`), 't')
+    db.ok(`set role authenticated; insert into public.trip_items(kind, price_amount, price_currency) values ('rental_car', 80, 'CHF')`)
+    assert.equal(db.ok(`select price_amount from public.trip_items where kind = 'rental_car'`), '80.00')
+  })
+
+  test('price origin columns stay compatible with the #1364 candidate', () => {
+    db.ok(readFileSync(PREISZEIT, 'utf8'))
+    db.ok(`set role authenticated; insert into public.trip_items(kind, price_amount, price_currency, price_origin, price_as_of) values ('flight', 50, 'CHF', 'manual', '2026-12-23')`)
+    db.ok(`set role authenticated; update public.trip_items set price_amount = 55, price_currency = 'CHF', price_origin = null, price_as_of = null where kind = 'flight' and price_amount = 50`)
+    assert.equal(db.ok(`select price_amount || coalesce(price_origin, '') || coalesce(price_as_of, '') from public.trip_items where kind = 'flight' and price_amount = 55`), '55.00')
   })
 })
