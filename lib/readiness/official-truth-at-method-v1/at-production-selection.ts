@@ -79,3 +79,34 @@ export function selectedAustriaProductionMethodV2(): boolean {
     supabaseUrl: getServerSupabaseUrl(),
   })
 }
+
+export type AustriaProductionMethodV3Selection = 'off' | 'selected' | 'refused'
+
+/** Narrow pure policy for the CH→AT revision 3 Owner selection. Only an absent
+ * flag leaves the existing paths untouched. Every other deviation is `refused`,
+ * so a faulty selection never falls back to another method revision. Revision 2
+ * must be switched off first: two method revisions are never selected at once. */
+export function austriaProductionMethodV3Selection(
+  input: AtProductionContext, revision2Flag: string | undefined,
+): AustriaProductionMethodV3Selection {
+  if (input.ownerRelease === undefined) return 'off'
+  return revision2Flag !== 'enabled' && eligibleAustriaProductionVisitor(input) ? 'selected' : 'refused'
+}
+
+/** CH→AT revision 3 Owner-only Production selection. PREPARED ONLY: the flag is
+ * not set anywhere, and even `selected` still needs a separately reviewed live
+ * predecessor head in at-human-release. Grants no SQL method authority. */
+export function selectedAustriaProductionMethodV3(): AustriaProductionMethodV3Selection {
+  const ownerRelease = process.env.JETNITY_OFFICIAL_AT_PRODUCTION_METHOD_OWNER_V3
+  if (ownerRelease === undefined) return 'off'
+  if (ownerRelease !== 'enabled' || process.env.VERCEL_ENV !== 'production') return 'refused'
+  return austriaProductionMethodV3Selection({
+    ownerRelease,
+    deploymentEnv: process.env.VERCEL_ENV,
+    projectId: process.env.VERCEL_PROJECT_ID,
+    repoOwner: process.env.VERCEL_GIT_REPO_OWNER,
+    repoSlug: process.env.VERCEL_GIT_REPO_SLUG,
+    branch: process.env.VERCEL_GIT_COMMIT_REF,
+    supabaseUrl: getServerSupabaseUrl(),
+  }, process.env.JETNITY_OFFICIAL_AT_PRODUCTION_METHOD_OWNER_V2)
+}

@@ -1,5 +1,23 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Official Truth Österreich V4, TL-Restkorrektur ATV4-F1 und ATV4-F2
+
+Gleicher Draft #1371. TL-Entscheid CHANGES REQUIRED auf Exact-Head `aceee46a7ea49fc204a2282cf5ca2048cc5f4cbc`. Kein Ready, kein Merge, keine Aktivierung. SQL bleibt `CANDIDATE / UNAPPLIED`, Official Truth bleibt RESEARCH_ONLY.
+
+ATV4-F1: Das Quellenalter ist überall auf unter 3600 Sekunden ab Abrufauftrag begrenzt, statt 70 Minuten ab Sammlung. ATV4-F2: Der volle Scope ist in SQL gebunden. Die Web-Runtime kann Reisezweck und Dauer nicht prüfen. Das ist eine zwingende Aktivierungsvoraussetzung, der Pfad bleibt geschlossen.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach unabhängige Exact-Head-TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
+## 23.12.2026 — Official Truth Österreich V4, Owner-Auswahl Rev. 3 und Quellen-Nachfolger V10
+
+Draft #1371 auf Branch `cursor/official-truth-at-ch-v4-526b`. Basis `main` `4e453465a2de4fe8b6f0cdf5a18e776a8ed663b2`, danach regulärer Merge von `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1` (#1369, #1370), Konflikte nur in `DECISIONS.md` und dieser Datei. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, kein Deploy, keine Production-Abfrage, keine DB-, Auth-, RLS- oder ENV-Änderung. Official Truth bleibt RESEARCH_ONLY.
+
+Vorbereitet: geschlossene Owner-Auswahl für Rev. 3 ohne eingetragenen Production-Head, SQL-Paket `scripts/db/official-truth-at-source-v4/` als `CANDIDATE / UNAPPLIED`, V7-Analyse (Abwesenheit erwartungsgemäss), Offline-Tests und ein nativer PostgreSQL-17-Test für die bestehende CI.
+
+Lokal fehlt PostgreSQL. Native SQL-Beweise laufen nur in der CI.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-TL-Abnahme. Keine nachträglichen CI-Dokumentationscommits. [Handoff](OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
 ## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
 
 Gleicher Draft #1370. Nach Merge von #1367 ist `origin/main` `827ce0e95e6ecda238d24d9a5babb6c4680a7709`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Konflikte: `DECISIONS.md` und `docs/ACTIVE_WORK_STATUS.md`. ADR-0274 von Official Truth Österreich V2 bleibt unverändert. Der Abschnittsunterlagen-Entscheid heisst nach dem Sync ADR-0275. Beide Statusstände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
