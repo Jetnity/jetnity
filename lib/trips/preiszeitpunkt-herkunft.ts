@@ -312,13 +312,18 @@ export function preisnachweisSchreibspalten(
   if (ziel && (ziel.priceAmount == null || !ziel.priceCurrency)) {
     return { price_origin: null, price_as_of: null }
   }
-  if (original && neu && preisIdentitaet(original) !== preisIdentitaet(neu) && origin === 'fehlend' && zeit === 'fehlend') {
+  const preisGeaendert = Boolean(original && neu && preisIdentitaet(original) !== preisIdentitaet(neu))
+  if (preisGeaendert && origin === 'fehlend' && zeit === 'fehlend') {
     return { price_origin: null, price_as_of: null }
   }
   if (origin === 'fehlend' && zeit === 'fehlend') return {}
   return {
-    price_origin: origin === 'fehlend' ? (original?.priceOrigin ?? null) : preisnachweisSchreibwert(priceOrigin, 'origin'),
-    price_as_of: zeit === 'fehlend' ? (original?.priceAsOf ?? null) : preisnachweisSchreibwert(priceAsOf, 'zeit'),
+    price_origin: origin === 'fehlend'
+      ? (preisGeaendert ? null : (original?.priceOrigin ?? null))
+      : preisnachweisSchreibwert(priceOrigin, 'origin'),
+    price_as_of: zeit === 'fehlend'
+      ? (preisGeaendert ? null : (original?.priceAsOf ?? null))
+      : preisnachweisSchreibwert(priceAsOf, 'zeit'),
   }
 }
 

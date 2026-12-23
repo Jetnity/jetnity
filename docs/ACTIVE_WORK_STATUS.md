@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Restauftrag B03/B04, B01, B02
+
+Gleicher Draft #1364. Verbindlicher Ausgangs-Head `bf462cceaed8f6220a930ce7f9cca4ebf661481c`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Reststand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.
+
+B03/B04: bei geändertem Betrag oder geänderter Währung gilt jedes Nachweisfeld einzeln. Fehlende Herkunft oder fehlender Preisstand werden unbekannt. B01: die normale Produktdarstellung kennzeichnet keinen Anbieterpreis, solange kein autorisierter Planpunkt-Readback existiert. B02: die Jahresabweichung unter 0100 ist dokumentiert; vollständige Parität bleibt Installationsgate.
+
+Nächster Schritt: Pflicht-CI auf dem neuen Head, danach unabhängige Exact-Head-Nachabnahme. [Vertrag](WORKSPACE_PREISZEITPUNKT_HERKUNFT_2026-12-23.md).
+
 ## 23.12.2026 — Preiszeitpunkt und Herkunft, TL-Nachbesserung B01–B05
 
 Gleicher Draft #1364. Verbindlicher Ausgangs-Head `2af75689e43f4cb777c7012eb9942a8bd4dd4f05`. `docs/ACTIVE_WORK_STATUS.md` hält nur diesen Korrekturstand fest. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.

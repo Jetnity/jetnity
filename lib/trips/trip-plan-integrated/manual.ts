@@ -84,13 +84,12 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     if (alt.priceOrigin || alt.priceAsOf) throw new Error(PREISZEITPUNKT_GESPERRT)
   }
   if (preiszeitpunktAktiv(preiszeitpunktvertrag) && a.art === 'inhalt') {
-    const nachweisAngegeben = angabeLesen(a.inhalt.priceOrigin) !== 'fehlend' || angabeLesen(a.inhalt.priceAsOf) !== 'fehlend'
     if (next.priceAmount == null || !next.priceCurrency) {
       next.priceOrigin = null
       next.priceAsOf = null
-    } else if (preisBetragGeaendert(original, next) && !nachweisAngegeben) {
-      next.priceOrigin = null
-      next.priceAsOf = null
+    } else if (preisBetragGeaendert(original, next)) {
+      if (angabeLesen(a.inhalt.priceOrigin) === 'fehlend') next.priceOrigin = null
+      if (angabeLesen(a.inhalt.priceAsOf) === 'fehlend') next.priceAsOf = null
     }
   }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined) {

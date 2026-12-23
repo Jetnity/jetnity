@@ -34,6 +34,7 @@ Fachliche Lesung:
 - Nutzerangabe: gespeicherte `priceOrigin` ist `user_intake` oder `manual`.
 - Belegte Anbieterangabe: nur aus einem autorisierten Commercial-Provenance-Nachweis, der an Planpunkt, Betrag, Währung und bestehende Nachweisidentität gebunden ist und ein tatsächliches `retrievedAt` trägt.
 - Herkunft unbekannt: fehlende Angabe, Altbestand, nur ein Anbietername, oder fehlende bzw. widersprüchliche Bindung.
+- Die normale Produktdarstellung kennzeichnet keinen Anbieterpreis. Der Workspace liest `trip_item_commercial_provenance` nicht an die Planpunkt-ID gebunden zurück. Ein übergebenes Nachweisobjekt ist keine vertrauenswürdige Planpunktbindung. Die spätere autorisierte Readback-Bindung bleibt Aktivierungsgate.
 
 `types/trips.ts` bleibt der installierte Pin (SHA-256 `cdf7a10fa6060cc732e923c7e7239dafe58f26e1e79cd057e62ea14ebefcf3d4`). Die Workspace-Felder liegen additiv in `lib/trips/preiszeitpunkt-herkunft.ts`:
 
@@ -42,7 +43,7 @@ Fachliche Lesung:
 
 Ein Datum bleibt `YYYY-MM-DD` und erscheint als `23.12.2026`. Eine Uhrzeit wird nicht ergänzt. Ein Zeitpunkt braucht eine Zone. Ungültige Kalenderdaten, Uhrzeiten und Offsets werden abgelehnt und nicht auf Folgetage normalisiert. `created_at`, `updated_at`, Reisedatum, Buchungsdatum und die Browseruhr erzeugen keinen Preiszeitpunkt.
 
-Ein Preisnachweis gilt nur für denselben Betrag und dieselbe Währung. Eine Preis- oder Währungsänderung ohne neue Nachweisangabe übernimmt die alte Belegqualität nicht. Fehlende Felder, `null` und leere Zeichenfolge bleiben unterscheidbar. Unbekannte Herkunft wird nicht automatisch zu `user_intake`.
+Ein Preisnachweis gilt nur für denselben Betrag und dieselbe Währung. Bei geändertem Betrag oder geänderter Währung gilt jedes Nachweisfeld einzeln: ausdrücklich neu angegeben wird übernommen, fehlend wird unbekannt, ausdrückliche Löschung wird `null`. Unveränderter Preis erhält fehlende Felder. Unbekannte Herkunft wird nicht automatisch zu `user_intake`.
 
 Nutzer dürfen keine Anbieterquelle schreiben. Commercial Provenance bleibt unverändert. `production_write_path_allocated` bleibt unverändert.
 
@@ -85,6 +86,8 @@ Datei: `scripts/db/preiszeitpunkt-herkunft-1/price-origin-time.CANDIDATE.sql`
 Nicht in `supabase/migrations/`. Nicht installiert. Keine Ausführung gegen Supabase Dev, Production oder eine bestehende persistente Datenbank.
 
 Inhalt: additive nullable Spalten `price_origin` und `price_as_of` mit CHECKs. Der Format-CHECK prüft tatsächliche Kalenderdaten, Uhrzeiten und Offsets. Keine neue Tabelle. Keine neue Datenbankfunktion. Keine historische Umschreibung. `reise_anlegen()` bleibt unverändert, damit `#1360`, `#1361` und `#1362` ihre Funktionskörper nicht gegenseitig überschreiben.
+
+Installationsrestpunkt: TypeScript `Date.UTC` bildet Jahre unter 0100 auf 1900–1999 ab. Deshalb lehnt `preiszeitpunktLesen('0096-02-29')` ab, während der SQL-CHECK dasselbe Datum als Schaltjahr zulassen kann. Diese Randabweichung bleibt dokumentiert. Vollständige Validierungsparität ist zwingendes Gate vor Installation. Keine neue DB-Funktion und keine SQL-Neuimplementierung in diesem Restauftrag.
 
 Rollback-Grenze: Spalten und Constraints entfernen. Bereits gespeicherte Herkunft und Preisstände gingen verloren.
 
@@ -139,6 +142,14 @@ Ausgangs-Head `2af75689e43f4cb777c7012eb9942a8bd4dd4f05`. Red vor der Korrektur:
 | B04 | fehlend, `null`, leer und gültig bleiben unterscheidbar |
 | B05 | Reiseänderung schützt den Originalbestand |
 
+## TL-Restauftrag B03/B04, B01, B02
+
+Ausgangs-Head `bf462cceaed8f6220a930ce7f9cca4ebf661481c`.
+
+- B03/B04: bei Preisänderung gilt jedes Nachweisfeld einzeln.
+- B01: Produktdarstellung bleibt fail-closed, solange kein autorisierter Planpunkt-Readback existiert.
+- B02: Jahresabweichung unter 0100 dokumentiert; Parität bleibt Installationsgate.
+
 FAIL: keine. BLOCKED: keine. NOT_RUN: gehostete Preview-Sichtprüfung, native Safari. SKIP: keine neuen SKIPs.
 
 Playwright-WebKit ist keine native Safari-Abnahme. Der isolierte Harness und der Produktpfad sind getrennt.
@@ -150,4 +161,6 @@ Playwright-WebKit ist keine native Safari-Abnahme. Der isolierte Harness und der
 3. Installation nur des geprüften Kandidaten, nicht durch Merge.
 4. Kanonischer Konto-Readback nach Installation.
 5. Erst danach gemeinsame Aktivierung von Gast und Konto.
-6. Keine Aktivierung von `#1348`, `#1360`, `#1361` oder `#1362` durch dieses Paket.
+6. Anbieterkennzeichnung erst nach autorisiertem Readback, der Commercial Provenance an die konkrete Planpunkt-ID bindet.
+7. Vollständige SQL-/TypeScript-Validierungsparität, einschliesslich Jahre unter 0100.
+8. Keine Aktivierung von `#1348`, `#1360`, `#1361` oder `#1362` durch dieses Paket.

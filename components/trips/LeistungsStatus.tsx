@@ -20,8 +20,11 @@ export function PreisstandHinweis({ suchzeit }: { suchzeit?: number | null }) {
 
 export function GespeicherterPreisstand({ punkt, provenance }: { punkt: Parameters<typeof gespeicherterPreis>[0] & Partial<PlanpunktMitPreisnachweis>; provenance?: CommercialProvenance | null }) {
   const preis = gespeicherterPreis(punkt)
-  const nachweis = preis.art === 'preis' ? preisnachweisLesen(punkt as Partial<PlanpunktMitPreisnachweis>, provenance) : null
-  const felderVorhanden = Object.hasOwn(punkt, 'priceOrigin') || Object.hasOwn(punkt, 'priceAsOf') || Boolean(provenance)
+  // Product display has no authorized trip-item provenance readback yet.
+  // A caller-supplied object is not a trusted plan-point binding.
+  void provenance
+  const nachweis = preis.art === 'preis' ? preisnachweisLesen(punkt as Partial<PlanpunktMitPreisnachweis>) : null
+  const felderVorhanden = Object.hasOwn(punkt, 'priceOrigin') || Object.hasOwn(punkt, 'priceAsOf')
   const hatNachweis = Boolean(nachweis && felderVorhanden)
   return <span className="mt-1 block min-w-0 break-words" data-preisnachweis={hatNachweis ? nachweis!.herkunft.art : 'legacy'}>
     {preis.art === 'preis' ? <span className="block text-meta text-foreground">{preis.quelle === 'nutzer' ? 'Eigener Gesamtpreis für diesen Aufenthalt' : 'Gespeicherter Betrag'}: <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="font-semibold" /></span> : null}

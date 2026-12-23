@@ -436,3 +436,95 @@ test('B05 neue Planpunkte erhalten keine unbelegten Preisnachweise', () => {
   assert.equal(punkt.priceOrigin ?? null, null)
   assert.equal(punkt.priceAsOf ?? null, null)
 })
+
+function preisWechsel(item: PlanpunktMitPreisnachweis, betrag: number, waehrung: string, extra: Record<string, unknown> = {}) {
+  return edit(item, {
+    reisedaten: { ...reisedatenLesen(item), priceAmount: betrag, priceCurrency: waehrung },
+    ...extra,
+  })
+}
+
+test('R1 Betragsänderung mit ausschliesslich neuer Herkunft lässt den alten Preisstand nicht gelten', () => {
+  const reise = reiseMit({ priceOrigin: 'user_intake', priceAsOf: '2026-12-23' })
+  const original = reise.days[0]!.items[0]!
+  const next = punktAendern(reise, original, preisWechsel(original, 80, 'EUR', { priceOrigin: 'manual' }), undefined, undefined, undefined, VERTRAG)
+  const punkt = next.days[0]!.items[0]! as PlanpunktMitPreisnachweis
+  assert.equal(punkt.priceAmount, 80)
+  assert.equal(punkt.priceOrigin, 'manual')
+  assert.equal(punkt.priceAsOf ?? null, null)
+})
+
+test('R2 Betragsänderung mit ausschliesslich neuem Preisstand lässt die alte Herkunft nicht gelten', () => {
+  const reise = reiseMit({ priceOrigin: 'user_intake', priceAsOf: '2026-12-23' })
+  const original = reise.days[0]!.items[0]!
+  const next = punktAendern(reise, original, preisWechsel(original, 80, 'EUR', { priceAsOf: '2026-12-22' }), undefined, undefined, undefined, VERTRAG)
+  const punkt = next.days[0]!.items[0]! as PlanpunktMitPreisnachweis
+  assert.equal(punkt.priceAmount, 80)
+  assert.equal(punkt.priceOrigin ?? null, null)
+  assert.equal(punkt.priceAsOf, '2026-12-22')
+})
+
+test('R3 Währungsänderung mit ausschliesslich neuer Herkunft lässt den alten Preisstand nicht gelten', () => {
+  const reise = reiseMit({ priceOrigin: 'user_intake', priceAsOf: '2026-12-23' })
+  const original = reise.days[0]!.items[0]!
+  const next = punktAendern(reise, original, preisWechsel(original, 75, 'CHF', { priceOrigin: 'manual' }), undefined, undefined, undefined, VERTRAG)
+  const punkt = next.days[0]!.items[0]! as PlanpunktMitPreisnachweis
+  assert.equal(punkt.priceCurrency, 'CHF')
+  assert.equal(punkt.priceOrigin, 'manual')
+  assert.equal(punkt.priceAsOf ?? null, null)
+})
+
+test('R4 Währungsänderung mit ausschliesslich neuem Preisstand lässt die alte Herkunft nicht gelten', () => {
+  const reise = reiseMit({ priceOrigin: 'user_intake', priceAsOf: '2026-12-23' })
+  const original = reise.days[0]!.items[0]!
+  const next = punktAendern(reise, original, preisWechsel(original, 75, 'CHF', { priceAsOf: '2026-12-22' }), undefined, undefined, undefined, VERTRAG)
+  const punkt = next.days[0]!.items[0]! as PlanpunktMitPreisnachweis
+  assert.equal(punkt.priceCurrency, 'CHF')
+  assert.equal(punkt.priceOrigin ?? null, null)
+  assert.equal(punkt.priceAsOf, '2026-12-22')
+})
+
+test('R5 Explizite Löschung nur eines Felds bei geändertem Preis', () => {
+  const reise = reiseMit({ priceOrigin: 'user_intake', priceAsOf: '2026-12-23' })
+  const original = reise.days[0]!.items[0]!
+  const next = punktAendern(reise, original, preisWechsel(original, 80, 'EUR', { priceAsOf: null }), undefined, undefined, undefined, VERTRAG)
+  const punkt = next.days[0]!.items[0]! as PlanpunktMitPreisnachweis
+  assert.equal(punkt.priceAmount, 80)
+  assert.equal(punkt.priceOrigin ?? null, null)
+  assert.equal(punkt.priceAsOf ?? null, null)
+})
+
+test('R6 Unveränderter Preis mit partieller Bearbeitung erhält fehlende Felder', () => {
+  const reise = reiseMit({ priceOrigin: 'user_intake', priceAsOf: '2026-12-23' })
+  const original = reise.days[0]!.items[0]!
+  const next = punktAendern(reise, original, edit(original, { priceAsOf: '2026-12-22' }), undefined, undefined, undefined, VERTRAG)
+  const punkt = next.days[0]!.items[0]! as PlanpunktMitPreisnachweis
+  assert.equal(punkt.priceAmount, 75)
+  assert.equal(punkt.priceOrigin, 'user_intake')
+  assert.equal(punkt.priceAsOf, '2026-12-22')
+})
+
+test('R7 Kontoschreibnutzlast bei partieller Preisänderung', async () => {
+  const original = kontoZeile()
+  const day = original.day_id
+  const trip = '00000000-0000-4000-8000-000000000001'
+  const daten = { ...reisedatenLesen(), priceAmount: 80, priceCurrency: 'EUR', mobilityMode: 'ferry' as const, originName: 'Ancona', destinationName: 'Split' }
+  const eingabe = { tripId: trip, itemId: original.id, expectedVersion: original.updated_at, aenderung: { art: 'inhalt', dayId: day, inhalt: {
+    kind: 'transfer', title: original.title, note: null, startsOn: original.starts_on, startsAt: '20:00', endsOn: original.ends_on, endsAt: '07:00',
+    reisedaten: daten, priceOrigin: 'manual',
+  } } }
+  const calls: { action: string; values?: unknown }[] = []
+  const queue: unknown[] = [original, { id: day }, { ...original, price_amount: 80, price_origin: 'manual', price_as_of: null, updated_at: '2026-12-05T12:00:01Z' }]
+  const result = await accountPlanSchreiben(kontoDb(queue, calls), 'test-owner', 'bearbeiten', eingabe, undefined, undefined, undefined, VERTRAG) as PlanpunktMitPreisnachweis
+  const writes = calls.filter((call) => call.action === 'update')
+  assert.equal(writes.length, 1)
+  const write = writes[0]!.values as Record<string, unknown>
+  assert.equal(write.price_amount, 80)
+  assert.equal(write.price_origin, 'manual')
+  assert.equal(write.price_as_of, null)
+  assert.equal(result.priceOrigin, 'manual')
+  assert.equal(result.priceAsOf ?? null, null)
+  const gelesen = planpunktAus({ ...original, price_amount: 80, price_origin: 'manual', price_as_of: null }) as PlanpunktMitPreisnachweis
+  assert.equal(gelesen.priceOrigin, 'manual')
+  assert.equal(gelesen.priceAsOf ?? null, null)
+})

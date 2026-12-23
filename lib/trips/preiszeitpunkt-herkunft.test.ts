@@ -124,6 +124,18 @@ test('P05 Belegter Anbieterpreis mit tatsächlichem Abrufzeitpunkt', () => {
     assert.equal(gelesen.herkunft.retrievedAt, '2026-12-20T09:15:00Z')
   }
   assert.match(zeitpunktAnzeige(gelesen), /^Abgerufen am /)
+  assert.doesNotMatch(readFileSync('components/trips/LeistungsStatus.tsx', 'utf8'), /preisnachweisLesen\([^)]*provenance/)
+  for (const datei of [
+    'components/trips/FlugBestand.tsx',
+    'components/trips/MietwagenBereich.tsx',
+    'components/trips/MobilitaetBereich.tsx',
+    'components/trips/TripWorkspacePlan.tsx',
+    'components/trips/TripWorkspaceUebersicht.tsx',
+    'components/trips/UnterkunftBestand.tsx',
+    'components/trips/reiseplan/AufenthaltTeile.tsx',
+  ]) {
+    assert.doesNotMatch(readFileSync(datei, 'utf8'), /GespeicherterPreisstand[^>]*provenance=/)
+  }
 })
 
 test('P06 Anbietername allein begründet keine belegte Herkunft', () => {
