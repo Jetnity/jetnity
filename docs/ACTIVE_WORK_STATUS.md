@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — TW9 Workspace-Gesamtprüfung, Evidence-Draft
+
+Neuer Draft auf Branch `feat/workspace-tw9-gesamtpruefung-20261223`. Basis `main` `3d156aaf07d013b3caec6369059bf1e23e7cb5a1`, Tree `b7990cc5cc7431b8e9013c295496c2888f745928`, Main-CI #5252 Run `51433117590` 12/12 SUCCESS. Offene Drafts #1371 Official Truth AT V4 und #1353 Unsplash bleiben getrennt. Parallelflächen «Organisieren»-Suchboxen und «Meine Reisen» (`/reisen`) unverändert. Kein Ready, kein Merge, kein Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Art: Evidence- und Continuity-Slice. Kein Produktcodediff. Kein neu reproduzierter zulässiger Runtime-Defekt. Die zwölf Funktionsgruppen sind IMPLEMENTED auf dem Produktpfad. Die sechs Speicherverträge plus `#1348` bleiben PREPARED_DISABLED. TW8 bleibt BLOCKED. TW9-Gesamtfreigabe und finales Intelligence-Audit bleiben offen.
+
+Lokal: Unit-Batches 893 PASS, Browser Chromium Workspace 55 PASS, WebKit-Aufenthalt 25 PASS, Audit Chromium+WebKit 13 PASS, Prepared-disabled Harness 69 PASS, Viewport/Niveau 13 PASS, BG1 Offline 7/7 PASS. Native SQL-Vertragsnachweise lokal NOT_RUN (kein PostgreSQL 16/17). Native Safari, physisches Gerät, gehostete Preview-Sicht und Konto-DB-Readback: NOT_RUN. Zwei bestehende Core-SKIPs unverändert.
+
+Geschützte Pins bytegleich zu `origin/main`: `types/trips.ts`, `lib/route/domain.ts`, `.github/workflows/ci.yml`, `package.json`, `scripts/official-truth-v3-test-selection.mjs`, `components/trips/MobilitaetBereich.tsx`.
+
+Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. Danach separat das abschliessende Workspace-Intelligence-Audit. [Evidence](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
+
 ## 23.12.2026 — Abschnittsunterlagen, Main-Sync nach #1367
 
 Gleicher Draft #1370. Nach Merge von #1367 ist `origin/main` `827ce0e95e6ecda238d24d9a5babb6c4680a7709`. Regulärer Merge in diesen Draft, kein Rebase, kein Force-Push. Konflikte: `DECISIONS.md` und `docs/ACTIVE_WORK_STATUS.md`. ADR-0274 von Official Truth Österreich V2 bleibt unverändert. Der Abschnittsunterlagen-Entscheid heisst nach dem Sync ADR-0275. Beide Statusstände bleiben erhalten. Keine Code-, Test-, SQL- oder Pin-Änderung in diesem Merge. Kein Ready, kein Merge, keine Speicherinstallation, keine Aktivierung.

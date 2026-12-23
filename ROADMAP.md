@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 23.12.2026 – TW9 Workspace-Gesamtprüfung, Evidence auf main `3d156aaf0`
+
+Evidence- und Continuity-Draft nach Main-CI #5252. Die zwölf Funktionsgruppen sind auf dem Produktpfad implementiert und gegen bestehende Tests sowie Chromium-/Playwright-WebKit-Harnesses geprüft. Die sechs Speicherverträge und `#1348` bleiben PREPARED_DISABLED. TW8 bleibt BLOCKED. TW9-Gesamtfreigabe und das finale Workspace-Intelligence-Audit bleiben offen. Kein Produktcodediff in diesem Slice. [Evidence](docs/WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
+
 ## 23.12.2026 – Abschnittsunterlagen, vorbereitet und nicht aktiviert
 
 PO-Bau-Go vom 23.12.2026. Nutzerunterlagen können später eindeutig an den Originalplanpunkt gebunden werden. `types/trips.ts` bleibt unverändert. Es gibt keine Speicherinstallation, keinen Bucket und keine sichtbare Upload-Funktion im normalen Produktpfad. Die spätere Storage-Architektur braucht einen eigenen TL-/PO-Entscheid. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
