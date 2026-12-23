@@ -8,8 +8,11 @@ import {
   BESTAETIGUNG_ERNEUT_ANTWORT,
   BESTAETIGUNG_ERNEUT_EMAIL,
   BESTAETIGUNG_ERNEUT_NETZ,
+  BESTAETIGUNG_ERNEUT_SPERRE_MS,
   BESTAETIGUNG_ERNEUT_WARTE,
+  bestaetigungErneutOffeneSperren,
   bestaetigungErneutSenden,
+  bestaetigungErneutSperreRestMs,
   bestaetigungErneutZuruecksetzen,
   type BestaetigungErneutAuth,
 } from '@/lib/auth/bestaetigung-erneut'
@@ -158,8 +161,110 @@ describe('Bestätigungsmail erneut anfordern', () => {
     assert.match(login, /BestaetigungErneut/)
     assert.match(callback, /BestaetigungErneut/)
     assert.match(ui, /bestaetigungErneutSenden/)
+    assert.match(ui, /bestaetigungErneutSperreRestMs/)
     assert.match(ui, /disabled=\{gesperrt\}/)
+    assert.equal(ui.includes('BESTAETIGUNG_ERNEUT_SPERRE_MS'), false)
     assert.equal(ui.includes('service_role'), false)
+    assert.equal(ui.includes('localStorage'), false)
     assert.equal(register.includes('auth.resend'), false)
+  })
+
+  test('abgelaufene Sperre wird entfernt und erlaubt eine neue Anfrage', async () => {
+    const attrappe = authAttrappe({ error: null })
+    const erste = await bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth: attrappe.auth,
+      jetzt: () => 10_000,
+    })
+    assert.equal(erste.art, 'neutral')
+    assert.equal(bestaetigungErneutOffeneSperren(10_000), 1)
+    assert.equal(bestaetigungErneutSperreRestMs('person@example.com', 10_000), BESTAETIGUNG_ERNEUT_SPERRE_MS)
+
+    const zuFrueh = await bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth: attrappe.auth,
+      jetzt: () => 10_000 + BESTAETIGUNG_ERNEUT_SPERRE_MS - 1,
+    })
+    assert.deepEqual(zuFrueh, { art: 'warten', meldung: BESTAETIGUNG_ERNEUT_WARTE })
+    assert.equal(attrappe.aufrufe.length, 1)
+
+    const nachAblauf = 10_000 + BESTAETIGUNG_ERNEUT_SPERRE_MS
+    assert.equal(bestaetigungErneutSperreRestMs('person@example.com', nachAblauf), 0)
+    assert.equal(bestaetigungErneutOffeneSperren(nachAblauf), 0)
+
+    const zweite = await bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth: attrappe.auth,
+      jetzt: () => nachAblauf,
+    })
+    assert.equal(zweite.art, 'neutral')
+    assert.equal(attrappe.aufrufe.length, 2)
+    assert.equal(bestaetigungErneutOffeneSperren(nachAblauf), 1)
+  })
+
+  test('verzögerte Antwort verlängert die Sperre nicht über den Startzeitpunkt', async () => {
+    let freigeben: () => void = () => {}
+    const warten = new Promise<void>((resolve) => {
+      freigeben = resolve
+    })
+    let uhr = 20_000
+    const auth: BestaetigungErneutAuth = {
+      async resend() {
+        await warten
+        return { error: null }
+      },
+    }
+    const lauf = bestaetigungErneutSenden({
+      email: 'person@example.com',
+      origin: 'https://jetnity.test',
+      next: '/reisen',
+      auth,
+      jetzt: () => uhr,
+    })
+    uhr = 20_000 + 15_000
+    assert.equal(
+      bestaetigungErneutSperreRestMs('person@example.com', uhr),
+      BESTAETIGUNG_ERNEUT_SPERRE_MS,
+    )
+    freigeben()
+    assert.equal((await lauf).art, 'neutral')
+    assert.equal(
+      bestaetigungErneutSperreRestMs('person@example.com', 20_000 + 15_000),
+      BESTAETIGUNG_ERNEUT_SPERRE_MS - 15_000,
+    )
+    assert.equal(
+      bestaetigungErneutSperreRestMs('person@example.com', 20_000 + BESTAETIGUNG_ERNEUT_SPERRE_MS),
+      0,
+    )
+  })
+
+  test('parallele Anfragen verschiedener Adressen bleiben getrennt', async () => {
+    const attrappe = authAttrappe({ error: null })
+    const [a, b] = await Promise.all([
+      bestaetigungErneutSenden({
+        email: 'eins@example.com',
+        origin: 'https://jetnity.test',
+        next: '/reisen',
+        auth: attrappe.auth,
+        jetzt: () => 30_000,
+      }),
+      bestaetigungErneutSenden({
+        email: 'zwei@example.com',
+        origin: 'https://jetnity.test',
+        next: '/reisen',
+        auth: attrappe.auth,
+        jetzt: () => 30_000,
+      }),
+    ])
+    assert.equal(a.art, 'neutral')
+    assert.equal(b.art, 'neutral')
+    assert.equal(attrappe.aufrufe.length, 2)
+    assert.equal(bestaetigungErneutOffeneSperren(30_000), 2)
   })
 })

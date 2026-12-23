@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  BESTAETIGUNG_ERNEUT_SPERRE_MS,
   bestaetigungErneutSenden,
+  bestaetigungErneutSperreRestMs,
 } from '@/lib/auth/bestaetigung-erneut'
 import { supabase } from '@/lib/supabase/client'
 
@@ -48,9 +48,9 @@ export default function BestaetigungErneut({
         auth: supabase.auth,
       })
       setMeldung(ergebnis.meldung)
-      if (ergebnis.art === 'neutral' || ergebnis.art === 'warten' || ergebnis.art === 'netz') {
-        setGesperrtBis(Date.now() + BESTAETIGUNG_ERNEUT_SPERRE_MS)
-      }
+      const rest = bestaetigungErneutSperreRestMs(zielEmail)
+      setGesperrtBis(rest > 0 ? Date.now() + rest : 0)
+      setJetzt(Date.now())
     } finally {
       setPending(false)
     }

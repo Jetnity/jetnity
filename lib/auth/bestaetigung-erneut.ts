@@ -4,6 +4,10 @@
 // Öffentliche Antworten bleiben neutral: weder Bestand noch Bestätigungsstand
 // eines Kontos werden verraten. Doppelklicks und enge Wiederholungen sind
 // clientseitig gesperrt; der Auth-Server behält sein eigenes Rate-Limit.
+//
+// Sperrzeitvertrag: Die Sperre beginnt, sobald eine Anfrage angenommen wird,
+// und gilt `BESTAETIGUNG_ERNEUT_SPERRE_MS` ab diesem Zeitpunkt. Helper und UI
+// lesen denselben Restwert. Abgelaufene Einträge werden entfernt.
 
 export const BESTAETIGUNG_ERNEUT_ANTWORT =
   'Wenn zu dieser Adresse eine Bestätigung aussteht, wurde eine neue E-Mail angefordert. Bitte prüfe dein Postfach.'
@@ -44,13 +48,30 @@ function bestaetigungEmailGueltig(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
-function bestaetigungErneutGesperrt(
-  email: string,
-  jetzt: number,
-  sperreMs: number = BESTAETIGUNG_ERNEUT_SPERRE_MS,
-): boolean {
-  const letzte = letzteAnfrage.get(email)
-  return typeof letzte === 'number' && jetzt - letzte < sperreMs
+function sperrenBereinigen(jetzt: number): void {
+  for (const [email, start] of letzteAnfrage) {
+    if (jetzt - start >= BESTAETIGUNG_ERNEUT_SPERRE_MS) letzteAnfrage.delete(email)
+  }
+}
+
+/** Rest der gemeinsamen Sperre. 0 heisst: eine neue Anfrage ist erlaubt. */
+export function bestaetigungErneutSperreRestMs(
+  emailRoh: string,
+  jetzt: number = Date.now(),
+): number {
+  sperrenBereinigen(jetzt)
+  const email = bestaetigungEmailNormalisieren(emailRoh)
+  if (!email) return 0
+  if (laufend.has(email)) return BESTAETIGUNG_ERNEUT_SPERRE_MS
+  const start = letzteAnfrage.get(email)
+  if (typeof start !== 'number') return 0
+  return Math.max(0, BESTAETIGUNG_ERNEUT_SPERRE_MS - (jetzt - start))
+}
+
+/** Nur für Tests: Anzahl noch gehaltener Sperreinträge nach Bereinigung. */
+export function bestaetigungErneutOffeneSperren(jetzt: number = Date.now()): number {
+  sperrenBereinigen(jetzt)
+  return letzteAnfrage.size
 }
 
 /** Nur für Tests: setzt die In-Memory-Sperren zurück. */
@@ -83,11 +104,13 @@ export async function bestaetigungErneutSenden(args: {
   }
 
   const jetzt = (args.jetzt ?? Date.now)()
-  if (laufend.has(email) || bestaetigungErneutGesperrt(email, jetzt)) {
+  sperrenBereinigen(jetzt)
+  if (laufend.has(email) || bestaetigungErneutSperreRestMs(email, jetzt) > 0) {
     return { art: 'warten', meldung: BESTAETIGUNG_ERNEUT_WARTE }
   }
 
   laufend.add(email)
+  letzteAnfrage.set(email, jetzt)
   try {
     const redirect = `${args.origin}/auth/callback?next=${encodeURIComponent(args.next)}`
     const { error } = await args.auth.resend({
@@ -95,7 +118,6 @@ export async function bestaetigungErneutSenden(args: {
       email,
       options: { emailRedirectTo: redirect },
     })
-    letzteAnfrage.set(email, jetzt)
     if (error && netzfehler(error.message)) {
       return { art: 'netz', meldung: BESTAETIGUNG_ERNEUT_NETZ }
     }
@@ -103,7 +125,6 @@ export async function bestaetigungErneutSenden(args: {
     // teilen dieselbe öffentliche Antwort.
     return { art: 'neutral', meldung: BESTAETIGUNG_ERNEUT_ANTWORT }
   } catch (fehler) {
-    letzteAnfrage.set(email, jetzt)
     const meldung = fehler instanceof Error ? fehler.message : undefined
     if (netzfehler(meldung) || !meldung) {
       return { art: 'netz', meldung: BESTAETIGUNG_ERNEUT_NETZ }
@@ -111,5 +132,6 @@ export async function bestaetigungErneutSenden(args: {
     return { art: 'neutral', meldung: BESTAETIGUNG_ERNEUT_ANTWORT }
   } finally {
     laufend.delete(email)
+    sperrenBereinigen((args.jetzt ?? Date.now)())
   }
 }
