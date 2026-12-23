@@ -18,7 +18,7 @@ export function savedOfferEvidence(
 ): OfferEvidence {
   const herkunft = offer.source === 'discovercars'
     ? 'DiscoverCars – geprüfte Angebotsreferenz beim Merken, keine neue Provider-Antwort'
-    : 'Von dir selbst erfasster Link – Angaben nicht unabhängig von Jetnity bestätigt'
+    : 'Von dir gemerkter oder selbst erfasster Link – Angaben nicht unabhängig von Jetnity bestätigt'
   const preis = 'Aktueller Preis und Verfügbarkeit nicht geprüft'
   const expiryMs = offer.expires_at ? Date.parse(offer.expires_at) : NaN
   const frist = Number.isFinite(expiryMs)

@@ -1,0 +1,462 @@
+/* Suchleiste aller fünf Kategorien von Organisieren (DESIGN_SYSTEM.md 6.25).
+   Die Felder stehen direkt in der Formularkarte. Die Anordnung folgt der verfügbaren
+   Breite in rem und berücksichtigt damit auch grosse Schrift. Kein overflow auf der
+   Leiste: Vorschlagslisten und das Popover hängen an ihrem Feld. */
+.sl-rahmen {
+  container: suchleiste / inline-size;
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+}
+.sl,
+.sl-orte,
+.sl-rest {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.sl > * > * {
+  min-width: 0;
+}
+.sl-orte {
+  position: relative;
+}
+
+/* Schmal: Orte untereinander, Daten nebeneinander, Auswahl und Suche in voller Breite. */
+.sl-rest {
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sl-rest > :is(.sl-popover, .org-go, .org-field:not(.reise-datum-trigger)),
+.sl-rest > .reise-datum-trigger:not(:has(+ .reise-datum-trigger)):not(.reise-datum-trigger + .reise-datum-trigger) {
+  grid-column: 1 / -1;
+}
+.sl .org-go {
+  width: 100%;
+  min-width: 0;
+  background: var(--org-aktion);
+  color: var(--org-aktion-schrift);
+}
+@container suchleiste (max-width: 15rem) {
+  .sl .sl-rest {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sl .sl-tausch {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--org-feld-kante);
+  border-radius: 50%;
+  background: var(--org-feld-grund);
+  color: var(--org-ink);
+  transform: translateY(-50%);
+}
+.sl-orte[data-orte='3'] > .sl-tausch {
+  top: 33.333%;
+}
+.sl-tausch svg {
+  transform: rotate(90deg);
+}
+.sl-orte:has(> .sl-tausch) > :first-child,
+.sl-orte:has(> .sl-tausch) > :nth-child(2) {
+  padding-right: 60px;
+}
+/* Neben der Tauschtaste passt der Platzhalter bei 320 px nur kleiner; die Eingabe selbst bleibt 16 px. */
+@container suchleiste (max-width: 18rem) {
+  .sl-orte:has(> .sl-tausch) input::placeholder {
+    font-size: 0.875rem;
+  }
+  .sl-rest > .reise-datum-trigger svg {
+    display: none;
+  }
+}
+
+/* Mittel: Orte in einer Zeile, der Rest darunter. */
+@container suchleiste (min-width: 38rem) {
+  .sl-orte[data-orte='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sl-orte[data-orte='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sl-rest {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .sl .sl-rest > .reise-datum-trigger {
+    flex: 1 1 8.75rem;
+    min-width: min-content;
+    width: auto;
+  }
+  .sl-rest > :is(.sl-popover, .org-field:not(.reise-datum-trigger)) {
+    flex: 1.8 1 9rem;
+  }
+  .sl .org-go {
+    flex: none;
+    width: auto;
+  }
+  .sl-orte > .sl-tausch,
+  .sl-orte[data-orte='3'] > .sl-tausch {
+    top: 50%;
+    right: auto;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .sl-orte[data-orte='3'] > .sl-tausch {
+    left: 33.333%;
+  }
+  .sl-tausch svg {
+    transform: none;
+  }
+  .sl-orte:has(> .sl-tausch) > :first-child {
+    padding-right: 28px;
+  }
+  .sl-orte:has(> .sl-tausch) > :nth-child(2) {
+    padding-left: 32px;
+    padding-right: var(--org-feld-px);
+  }
+}
+
+/* Breit: eine einzige Zeile. */
+@container suchleiste (min-width: 58rem) {
+  .sl:not([data-zweizeilig]) {
+    display: flex;
+  }
+  .sl:not([data-zweizeilig]) > .sl-orte {
+    flex: 1 1 0;
+  }
+  .sl:not([data-zweizeilig]) > .sl-orte[data-orte='2'] {
+    flex-grow: 1.3;
+  }
+  .sl:not([data-zweizeilig]) > .sl-rest {
+    flex: 2.2 1 0;
+  }
+}
+
+@media (hover: hover) {
+  .sl :is(.org-field, .org-station, .ov-place):hover {
+    border-color: var(--org-ink);
+    box-shadow: 0 0 0 1px var(--org-ink);
+  }
+  .sl .sl-tausch:hover {
+    background: var(--org-gewaehlt);
+  }
+  .sl .org-go:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+/* Ortsfeld einer Mietstation: Liste und Meldung hängen am ganzen Feld. */
+.sl .org-station > .relative {
+  position: static;
+}
+.sl .org-station [role='listbox'] {
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  width: auto;
+  margin: 0;
+  border-radius: var(--org-r-control);
+  box-shadow: var(--org-schwebe);
+}
+.sl .org-station label {
+  margin: 0;
+}
+.sl .org-station input {
+  background-color: transparent;
+}
+.sl .org-station p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sl .org-station > [data-offen]:not(:has([role='listbox'])) > p {
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  width: auto;
+  height: auto;
+  padding: 12px 14px;
+  overflow: visible;
+  clip-path: none;
+  border: 1px solid var(--org-line);
+  border-radius: var(--org-r-control);
+  background: var(--org-white);
+  color: var(--org-ink);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  box-shadow: var(--org-schwebe);
+}
+
+/* Popover für Personen, Zimmer, Klasse und Fahrerangaben */
+.sl-popover {
+  position: relative;
+  display: grid;
+}
+.sl .sl-ausloeser {
+  width: 100%;
+  align-items: stretch;
+  gap: 2px;
+  color: var(--org-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.sl-ausloeser strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 620;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.sl-ausloeser svg {
+  flex: none;
+  color: var(--org-muted);
+}
+.sl-ausloeser[aria-expanded='true'] {
+  border-color: var(--org-ink);
+}
+.sl-ausloeser[data-invalid] {
+  border-color: var(--org-fehler);
+}
+.sl-flaeche {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--org-line);
+  border-radius: var(--org-r-card);
+  background: var(--org-white);
+  color: var(--org-ink);
+  box-shadow: var(--org-schwebe);
+  scroll-margin-block: calc(var(--jet-header-h, 5rem) + 12px) calc(var(--ux-u1a-nav-offset, 0px) + 12px);
+}
+.sl-flaeche:focus {
+  outline: none;
+}
+@container suchleiste (min-width: 38rem) {
+  .sl-flaeche {
+    left: auto;
+    width: 22rem;
+  }
+}
+.sl-zaehler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 56px;
+}
+.sl-zaehler > div {
+  flex: 1 1 6em;
+  min-width: 0;
+}
+.sl-zaehler b,
+.sl-reihe > b {
+  display: block;
+  font-size: 1rem;
+  font-weight: 620;
+  line-height: 1.35;
+}
+.sl-zaehler small {
+  display: block;
+  color: var(--org-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.sl .sl-zaehler > button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--org-feld-kante);
+  border-radius: 50%;
+  background: var(--org-feld-grund);
+  color: var(--org-ink);
+}
+.sl .sl-zaehler > button[aria-disabled='true'] {
+  border-color: var(--org-line);
+  background: transparent;
+  color: var(--org-muted);
+  cursor: default;
+}
+.sl-zaehler output {
+  flex: none;
+  min-width: 2ch;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+@media (hover: hover) {
+  .sl .sl-zaehler > button:hover:not([aria-disabled='true']) {
+    border-color: var(--org-ink);
+    background: var(--org-gewaehlt);
+  }
+}
+.sl-reihe {
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--org-line);
+}
+.sl-reihe > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sl-flaeche > .sl-reihe:first-child {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.sl-reihe .jet-wahl {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+.sl-felder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.sl-felder > label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 620;
+}
+.sl-felder > div {
+  grid-column: 1 / -1;
+}
+.sl-felder > div > span {
+  color: var(--org-ink);
+  font-weight: 620;
+}
+.sl .sl-felder :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--org-feld-kante);
+  border-radius: var(--org-r-control);
+  background-color: var(--org-feld-grund);
+  color: var(--org-ink);
+  font-size: 1rem;
+}
+.sl .sl-fertig {
+  min-height: 48px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--org-aktion);
+  color: var(--org-aktion-schrift);
+  font-size: 1rem;
+  font-weight: 650;
+}
+.sl-notiz {
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* Handy: Titel und Reiseart in einer Zeile. Die Auswahl zeigt ihren Wert, die Beschriftung bleibt für Screenreader. */
+@media (max-width: 640px) {
+  .org-formtop .reise-auswahl {
+    position: relative;
+    flex: 0 1 auto;
+  }
+  .org-formtop .reise-auswahl > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .org-formtop .reise-auswahl-trigger {
+    width: auto;
+    margin-top: 0;
+  }
+}
+
+/* Die Angaben von Verbindungen sperrt ein fieldset, solange der Ortskatalog lädt. */
+.ov-felder {
+  display: contents;
+}
+
+/* Aufbau der Kategorie: Suche, Ergebnisse, Hinweis, gespeicherter Bestand */
+.org-bestand-sprung {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.org-bestand-anker {
+  margin-top: 24px;
+  scroll-margin-block-start: calc(var(--jet-header-h, 5rem) + 12px);
+}
+.org-bestand-anker:focus {
+  outline: none;
+}
+.org-anbieterhinweis {
+  max-width: 70ch;
+  margin-top: 20px;
+  color: var(--org-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.org-angebote-hinweis {
+  margin-top: 24px;
+}
+.org-angebote-hinweis > p {
+  max-width: 70ch;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.org-angebote-hinweis a {
+  color: var(--org-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.org-actgrid article {
+  position: relative;
+}
+.org-actgrid article:has([data-merkherz]) h3 {
+  padding-right: 2.5rem;
+}
+.ov [data-merkherz] {
+  border: 1px solid var(--org-feld-kante);
+  background: var(--org-white);
+  color: var(--org-ink);
+}

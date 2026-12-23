@@ -5,6 +5,8 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Car, ExternalLink, Loader2, Search, X } from 'lucide-react'
 import { SucheKnopf } from '@/components/trips/organisieren/Suchfelder'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
+import Suchleiste from '@/components/trips/organisieren/suchleiste/Suchleiste'
+import Suchpopover from '@/components/trips/organisieren/suchleiste/Suchpopover'
 import { useSuchbereichAktiv } from '@/components/trips/organisieren/SuchbereichKontext'
 import { heutigesDatum } from '@/lib/account/naechste-reise'
 import { hotelDaten } from '@/lib/trips/organisieren/katalog'
@@ -41,6 +43,8 @@ export default function DiscoverCarsMietwagen({ reise, zentral = false }: { reis
   const [preiszeiten, setPreiszeiten] = useState<ReadonlyMap<string, number>>(() => new Map())
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
+  const [angabenOffen, setAngabenOffen] = useState(false)
+  const [angabenFehlen, setAngabenFehlen] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const providerUnavailable = useCallback(() => setUnavailable(true), [])
   const [transmission, setTransmission] = useState('')
@@ -81,11 +85,19 @@ export default function DiscoverCarsMietwagen({ reise, zentral = false }: { reis
   const close = () => { detailRequest.current?.abort(); setSelected(null); setDetailMessage('') }
   const invalidate = () => {
     request.current?.abort(); detailRequest.current?.abort(); setLoading(false); setResult(null); setPreiszeiten(new Map())
-    setCompare([]); setSelected(null); setMessage(''); setUnavailable(false); setLimit(12)
+    setCompare([]); setSelected(null); setMessage(''); setUnavailable(false); setLimit(12); setAngabenFehlen(false)
   }
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const form = e.currentTarget
     e.preventDefault(); invalidate()
     if (!pickup || (oneWay && !dropoff)) { setMessage('Bitte wähle die Abholstation und gegebenenfalls die Rückgabestation aus den Ortsvorschlägen.'); return }
+    // Die Felder im Popover sind geschlossen nicht im Dokument; der Browser kann sie nicht selbst anmahnen.
+    if (zentral && (!pickupTime || !dropoffTime || !age || !residence)) {
+      setMessage('Bitte ergänze Alter und Wohnsitzland der fahrenden Person sowie Abhol- und Rückgabezeit.')
+      setAngabenFehlen(true); setAngabenOffen(true)
+      form.querySelector<HTMLElement>('[name="fahrer"]')?.focus()
+      return
+    }
     const input = searchInput.safeParse({ pickup, dropoff: oneWay ? dropoff : null, pickupDate, pickupTime, dropoffDate, dropoffTime, age: Number(age), residence, currency })
     if (!input.success) { setMessage('Bitte prüfe Mietdaten, Uhrzeiten, Fahreralter (18–99 Jahre) und Wohnsitzland. Die Rückgabe muss nach der Abholung liegen.'); return }
     const controller = new AbortController(); request.current = controller; setLoading(true)
@@ -120,23 +132,29 @@ export default function DiscoverCarsMietwagen({ reise, zentral = false }: { reis
   const categories = [...new Set(result?.offers.map(o => o.car.category).filter((c): c is string => !!c) ?? [])]
   return <section aria-label="Mietwagen suchen und vergleichen" data-discovercars-native="1" className="grid min-w-0 gap-7">
     <div className={zentral ? 'org-form' : ORGANISIEREN_FLAECHE_KLASSE}>
-      {zentral ? <form onSubmit={submit} onChangeCapture={invalidate} className="org-aktion-ende">
+      {zentral ? <form onSubmit={submit} onChangeCapture={invalidate}>
         <div className="org-formtop"><h2>Mietwagen suchen</h2><label className="org-check"><input type="checkbox" checked={oneWay} onChange={e => setOneWay(e.target.checked)}/> Andere Rückgabestation</label></div>
-        <div className={'org-fields org-rentalfields ' + (oneWay ? 'org-four' : '')}>
+        <Suchleiste anzahlOrte={oneWay ? 2 : 1} orte={<>
           <div className="org-station"><StationField onUnavailable={providerUnavailable} nurBeiFokus label="Abholstation" query={pickupQuery} value={pickup} onQuery={q=>{invalidate();setPickupQuery(q);setPickup(null)}} onSelect={s=>{invalidate();setPickup(s);setPickupQuery(s.name)}}/></div>
           {oneWay&&<div className="org-station"><StationField onUnavailable={providerUnavailable} nurBeiFokus label="Rückgabestation" query={dropoffQuery} value={dropoff} onQuery={q=>{invalidate();setDropoffQuery(q);setDropoff(null)}} onSelect={s=>{invalidate();setDropoff(s);setDropoffQuery(s.name)}}/></div>}
+        </>}>
           <Suchkalender start={pickupDate} ende={dropoffDate} startLabel="Abholung" endeLabel="Rückgabe"
             min={heutigesDatum()} max="9999-12-31" minTage={0} maxTage={365} dauerAnzeigen={false} kontext="Dein Mietzeitraum"
             setzen={(start, ende) => { invalidate(); setPickupDate(start); setDropoffDate(ende) }} />
+          <Suchpopover name="fahrer" label="Fahrer und Zeiten" offen={angabenOffen} setOffen={setAngabenOffen} ungueltig={angabenFehlen}
+            beschrieben={angabenFehlen ? `${id}-meldung` : undefined}
+            wert={`${age ? `${age} Jahre` : 'Alter offen'} · ${pickupTime || 'Zeit offen'}`}>
+            <div className="sl-felder">
+              <label>Abholzeit<input type="time" value={pickupTime} onChange={e=>setPickupTime(e.target.value)}/></label>
+              <label>Rückgabezeit<input type="time" value={dropoffTime} onChange={e=>setDropoffTime(e.target.value)}/></label>
+              <label>Alter am Steuer<input type="number" inputMode="numeric" min={18} max={99} value={age} placeholder="18–99" onChange={e=>setAge(e.target.value)}/></label>
+              <label>Währung<select value={currency} onChange={e=>setCurrency(e.target.value)}>{SEARCH_CURRENCIES.map(c=><option key={c}>{c}</option>)}</select></label>
+              <LandFeld label="Wohnsitzland" value={residence} onChange={v=>{invalidate();setResidence(v)}} optional={false} searchable={false}/>
+            </div>
+          </Suchpopover>
           <SucheKnopf busy={loading}/>
-        </div>
-        <div className="org-sub org-rentalsub">
-          <label>Abholzeit <input required type="time" value={pickupTime} onChange={e=>setPickupTime(e.target.value)}/></label>
-          <label>Rückgabezeit <input required type="time" value={dropoffTime} onChange={e=>setDropoffTime(e.target.value)}/></label>
-          <label>Fahreralter <input required type="number" min={18} max={99} value={age} placeholder="Alter" onChange={e=>setAge(e.target.value)}/></label>
-          <LandFeld label="Wohnsitzland" value={residence} onChange={v=>{invalidate();setResidence(v)}} optional={false} searchable={false}/>
-          <label>Währung <select value={currency} onChange={e=>setCurrency(e.target.value)}>{SEARCH_CURRENCIES.map(c=><option key={c}>{c}</option>)}</select></label>
-        </div>
+        </Suchleiste>
+        {!pickup || (oneWay && !dropoff) ? <p className="org-note sl-notiz">Wähle jede Station aus den Vorschlägen, die beim Tippen erscheinen.</p> : null}
       </form> : <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -183,12 +201,12 @@ export default function DiscoverCarsMietwagen({ reise, zentral = false }: { reis
         </div>
       </form></>}
       {loading ? <p role="status" className="mt-4 text-sm text-ink-800">Verfügbare Fahrzeuge und aktuelle Preise werden abgefragt. Das kann einige Sekunden dauern.</p> : null}
-      {message ? <p role="alert" className="mt-4 rounded-2xl bg-surface-50 p-4 text-sm text-brand-800">{message}</p> : null}
+      {message ? <p role="alert" id={`${id}-meldung`} className="mt-4 rounded-2xl bg-surface-50 p-4 text-sm text-brand-800">{message}</p> : null}
       {unavailable ? <details className="mt-4"><summary className="min-h-11 cursor-pointer py-3 font-semibold text-brand-800">Alternatives Suchformular öffnen</summary><DiscoverCarsSuche /></details> : null}
     </div>
     {result ? <div className="grid min-w-0 gap-4" aria-busy={loading}>
       <div><h3 ref={resultHeading} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-brand-800 focus:outline-none">{result.offers.length ? `${result.offers.length} Mietwagenangebote` : 'Keine Mietwagen für diese Suche'}</h3><p className="mt-1 text-sm text-ink-800">{pickup?.name} · {rentalDate(pickupDate)} {pickupTime} – {rentalDate(dropoffDate)} {dropoffTime}{oneWay ? ` · Rückgabe: ${dropoff?.name}` : ''}</p><p className="mt-1 text-xs text-ink-600">Unverbindliche Angebote · Suche vom {suchzeitText(result.searchedAt) ?? 'unbekannten Zeitpunkt'} · DiscoverCars</p></div>
-      {expired ? <p role="status" className="rounded-2xl bg-surface-50 p-4 text-sm text-brand-800">Diese Suche ist abgelaufen. Starte „Mietwagen vergleichen“ erneut, um aktuelle Preise und Verfügbarkeit zu erhalten.</p> : null}
+      {expired ? <p role="status" className="rounded-2xl bg-surface-50 p-4 text-sm text-brand-800">Diese Suche ist abgelaufen. Starte «{zentral ? 'Suchen' : 'Mietwagen vergleichen'}» erneut, um aktuelle Preise und Verfügbarkeit zu erhalten.</p> : null}
       {result.omitted > 0 ? <p className="text-sm text-ink-600">Einige unvollständige Angebote konnten nicht angezeigt werden.</p> : null}
       {!result.offers.length ? <p className="text-sm text-ink-800">Versuche eine andere Station oder einen anderen Mietzeitraum.</p> : <>
         <div className="grid min-w-0 gap-3 rounded-2xl border border-line-200 bg-white p-4 sm:grid-cols-3">

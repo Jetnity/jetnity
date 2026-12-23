@@ -5,11 +5,10 @@ import { ExterneAngeboteHinweis } from '@/components/trips/LeistungsStatus'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import Reisefoto from './Reisefoto'
-import OrganisierenBestand from './OrganisierenBestand'
+import OrganisierenBestand, { bestandText } from './OrganisierenBestand'
 import { organisierenBestand } from '@/lib/trips/organisieren/bestand'
-import { organisierenZeileBeobachten } from '@/lib/trips/organisieren/zeile-frei'
 import { StadtbildNachweis } from './Stadtbild'
-import ManualOffer from '@/components/saved-offers/ManualOffer'
+import Link from 'next/link'
 import { providerZurReiseplanUrl } from '@/lib/trips/provider-rueckkehr'
 import {
   Plane,
@@ -17,8 +16,8 @@ import {
   Ticket,
   CarFront,
   Route,
+  ArrowDown,
   ArrowUpRight,
-  ChevronDown,
 } from 'lucide-react'
 import { hotelDaten } from '@/lib/trips/organisieren/katalog'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
@@ -31,10 +30,14 @@ import { SuchbereichKontext } from './SuchbereichKontext'
 import { hotelKontextVersion } from '@/lib/trips/hotel-suchkontext'
 import Aktivitaeten from './Aktivitaeten'
 import dynamic from 'next/dynamic'
+import { Ladeplatzhalter } from '@/components/ui/ladeplatzhalter'
 import { titelFolgtDemErstenZiel } from '@/lib/places/titel-name'
 import DiscoverCarsMietwagen from '@/components/trips/rental/DiscoverCarsMietwagen'
 
-const OmioImReiseplan = dynamic(() => import('./omio/OmioImReiseplan'), { ssr: false })
+const OmioImReiseplan = dynamic(() => import('./omio/OmioImReiseplan'), {
+  ssr: false,
+  loading: () => <Ladeplatzhalter sichtbar zeilen={1} status="Verbindungssuche wird geladen …" className="org-form" />,
+})
 
 const tabs = [
   { key: 'fluege', label: 'Flüge', icon: Plane },
@@ -44,12 +47,12 @@ const tabs = [
   { key: 'verbindungen', label: 'Verbindungen', icon: Route },
 ] as const
 
-const SUCHAKTION: Record<Suchkategorie, string> = {
-  fluege: 'Weitere Flüge suchen',
-  unterkunft: 'Neue Unterkünfte suchen',
-  aktivitaeten: 'Weitere Aktivitäten entdecken',
-  mietwagen: 'Mietwagenangebote suchen',
-  verbindungen: 'Weitere Verbindungen suchen',
+const SUCHTITEL: Record<Suchkategorie, string> = {
+  fluege: 'Flüge suchen',
+  unterkunft: 'Unterkünfte suchen',
+  aktivitaeten: 'Aktivitäten suchen',
+  mietwagen: 'Mietwagen suchen',
+  verbindungen: 'Verbindungen suchen',
 }
 
 const LEER: Record<Suchkategorie, string> = {
@@ -58,19 +61,6 @@ const LEER: Record<Suchkategorie, string> = {
   aktivitaeten: 'Noch keine Aktivitäten in dieser Reise gespeichert.',
   mietwagen: 'Noch kein Mietwagen in dieser Reise gespeichert.',
   verbindungen: 'Noch keine Verbindungen in dieser Reise gespeichert.',
-}
-
-/** Etappe, Ort oder Kante sind ein ausdrücklicher Einstieg, kein gewöhnlicher Reiterwechsel. */
-function ausdruecklicheSuche(
-  kategorie: Suchkategorie,
-  etappeId?: string,
-  hotelOrtKey?: string,
-  kanteId?: string,
-): string | null {
-  if (kategorie === 'unterkunft' && (etappeId || hotelOrtKey)) return `unterkunft:${etappeId ?? ''}:${hotelOrtKey ?? ''}`
-  if (kategorie === 'aktivitaeten' && etappeId) return `aktivitaeten:${etappeId}`
-  if (kategorie === 'verbindungen' && kanteId) return `verbindungen:${kanteId}`
-  return null
 }
 
 function Etappenkarten({ reise, waehlen }: { reise: Trip; waehlen: (s: TripStage) => void }) {
@@ -160,15 +150,6 @@ export default function Organisieren({
     else if (rechts > leiste.scrollLeft + leiste.clientWidth) leiste.scrollLeft = rechts - leiste.clientWidth
   }, [tab, uid])
   const [auswahlVersion, setAuswahlVersion] = useState(0)
-  const anfang = ausdruecklicheSuche(tab, etappeId, hotelOrtKey, kanteId)
-  // Reiseeinträge zuerst. Anbieterflächen erst nach einer ausdrücklichen Aktion mounten.
-  const [sucheOffen, setSucheOffen] = useState<Partial<Record<Suchkategorie, boolean>>>(() => anfang ? { [tab]: true } : {})
-  const [sucheBesucht, setSucheBesucht] = useState<readonly Suchkategorie[]>(() => anfang ? [tab] : [])
-  const [ausdruckGesehen, setAusdruckGesehen] = useState(anfang)
-  const sucheWechseln = (k: Suchkategorie) => {
-    setSucheOffen(bisher => ({ ...bisher, [k]: !bisher[k] }))
-    setSucheBesucht(bisher => bisher.includes(k) ? bisher : [...bisher, k])
-  }
   // Resume a category's existing search. Only an explicit route/destination
   // request changes its entry context; ordinary tab navigation supplies none.
   const eingang = JSON.stringify([tab, etappeId, hotelOrtKey, kanteId])
@@ -189,12 +170,6 @@ export default function Organisieren({
     })
   }
   const einstieg = reise.stages.find(s => s.id === sitzung.hotel.etappeId)
-  const ausdruck = ausdruecklicheSuche(tab, etappeId, hotelOrtKey, kanteId)
-  if (ausdruck && ausdruck !== ausdruckGesehen) {
-    setAusdruckGesehen(ausdruck)
-    setSucheOffen(bisher => ({ ...bisher, [tab]: true }))
-    setSucheBesucht(bisher => bisher.includes(tab) ? bisher : [...bisher, tab])
-  }
   // Beim Reiterwechsel nicht die alte, auf Mobile oft tiefe Suchposition übernehmen.
   const kategorieSprung = useRef(false)
   useLayoutEffect(() => {
@@ -209,8 +184,7 @@ export default function Organisieren({
         window.scrollTo({ top: Math.max(0, oben), behavior: 'instant' })
       }
     }
-    return organisierenZeileBeobachten(tab)
-  }, [tab, uid, bestand])
+  }, [tab, uid])
   const erste = reise.stages[0]
   const land = erste?.countryCode
   const landTitel = land && reise.stages.every((s) => s.countryCode === land) ? landName(land, 'de') : null
@@ -262,7 +236,6 @@ export default function Organisieren({
         <h2 id="workspace-organisieren-titel" data-workspace-modus-heading tabIndex={-1} className="sr-only">
           {titel} organisieren
         </h2>
-        <p className="max-w-prose text-meta text-[color:var(--org-muted)]">Anbieter öffnen sich separat. Deine gespeicherte Reise bleibt bei Jetnity; eine externe Buchung wird nicht automatisch übernommen. Was du dort buchst, trägst du danach im Reiseplan ein, damit alles an einem Ort bleibt.</p>
         <a href={providerZurReiseplanUrl(reise, rueckkehrTagId)} className="org-rueckkehr" data-provider-rueckkehr="plan">Zurück zu meinem Reiseplan</a>
       </div>
       <div className="org-wrap org-body">
@@ -288,51 +261,55 @@ export default function Organisieren({
         <SuchbereichKontext.Provider key={t.key} value={tab === t.key}>
         <div id={uid + '-panel-' + t.key} role="tabpanel" aria-labelledby={uid + '-' + t.key}
           hidden={tab !== t.key} inert={tab !== t.key} data-suchbereich={t.key}>
+          {bestand[t.key].length > 0 && (
+            <button type="button" className="org-bestand-sprung" onClick={() => {
+              const ziel = document.getElementById(uid + '-bestand-' + t.key)
+              ziel?.focus({ preventScroll: true })
+              ziel?.scrollIntoView({ block: 'start' })
+            }}>
+              {bestandText(t.key, bestand[t.key].length)} <ArrowDown size={16} aria-hidden="true" />
+            </button>
+          )}
+          <section aria-label={SUCHTITEL[t.key]} data-organisieren-angebote={t.key}>
+            <div data-organisieren-suche={t.key} className="min-w-0">
+              {t.key === 'fluege' && <Flugsuche reise={reise} etappen={etappen} />}
+              {t.key === 'unterkunft' && (
+                <Hotelsuche
+                  key={hotelKontextVersion(reise) + ':' + (sitzung.hotel.ort ?? '')}
+                  reise={reise}
+                  start={einstieg ?? erste}
+                  startOrt={sitzung.hotel.ort}
+                  auswahlVersion={auswahlVersion}
+                  etappen={etappen}
+                />
+              )}
+              {t.key === 'aktivitaeten' && <Aktivitaeten key={sitzung.aktivitaeten} reise={reise} startId={sitzung.aktivitaeten} partner={partnerAktivitaeten} />}
+              {t.key === 'mietwagen' && <DiscoverCarsMietwagen reise={reise} zentral />}
+              {t.key === 'verbindungen' && <OmioImReiseplan key={sitzung.verbindungen} reise={reise} etappen={etappen} kanteId={sitzung.verbindungen} />}
+            </div>
+            {(t.key === 'fluege' || t.key === 'unterkunft' || t.key === 'aktivitaeten') && (
+              <div className="org-angebote-hinweis">
+                <ExterneAngeboteHinweis />
+                <p className="org-note">
+                  Einzelne Angebote in den eingebetteten Suchen liegen beim Anbieter und lassen sich hier nicht mit einem Herz merken. Eigene Links sammelst du in deiner Merkliste.
+                </p>
+                <Link href="/account/merkliste" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Merkliste öffnen</Link>
+              </div>
+            )}
+          </section>
+          <div id={uid + '-bestand-' + t.key} className="org-bestand-anker" tabIndex={-1}>
           {bestand[t.key].length > 0
             ? <OrganisierenBestand kategorie={t.key} eintraege={bestand[t.key]} onItem={onItem} />
             : <section className="org-bestand" data-organisieren-bestand={t.key} aria-label="Gespeicherte Reiseleistungen">
                 <h3 className="text-subtitle text-foreground">Das hast du schon</h3>
-                <p className="mt-2 break-words text-body text-muted-foreground">
-                  {LEER[t.key]} Eine neue Suche kannst du getrennt öffnen.
-                </p>
+                <p className="mt-2 break-words text-body text-muted-foreground">{LEER[t.key]}</p>
               </section>}
-          <section className="mt-4 grid min-w-0 gap-3 rounded-card border border-border bg-card p-3 sm:p-4"
-            aria-label={SUCHAKTION[t.key]} data-organisieren-angebote={t.key}>
-            <button type="button" data-organisieren-suche-toggle={t.key}
-              aria-expanded={Boolean(sucheOffen[t.key])} aria-controls={uid + '-suche-' + t.key}
-              onClick={() => sucheWechseln(t.key)}
-              className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-control border border-input bg-background px-4 py-2 text-left text-body font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-              <span className="min-w-0 break-words">{sucheOffen[t.key] ? 'Angebotssuche schliessen' : SUCHAKTION[t.key]}</span>
-              <ChevronDown size={18} className={sucheOffen[t.key] ? 'shrink-0 rotate-180' : 'shrink-0'} aria-hidden="true" />
-            </button>
-            <div id={uid + '-suche-' + t.key} data-organisieren-suche={t.key}
-              hidden={!sucheOffen[t.key]} inert={!sucheOffen[t.key]}
-              className={sucheOffen[t.key] ? 'min-w-0' : 'hidden'}>
-              {sucheBesucht.includes(t.key) && <>
-                {(t.key === 'fluege' || t.key === 'unterkunft' || t.key === 'aktivitaeten') && <div className="org-angebote-hinweis"><ExterneAngeboteHinweis /></div>}
-                {t.key === 'fluege' && <Flugsuche reise={reise} etappen={etappen} />}
-                {t.key === 'unterkunft' && (
-                  <Hotelsuche
-                    key={hotelKontextVersion(reise) + ':' + (sitzung.hotel.ort ?? '')}
-                    reise={reise}
-                    start={einstieg ?? erste}
-                    startOrt={sitzung.hotel.ort}
-                    auswahlVersion={auswahlVersion}
-                    etappen={etappen}
-                    suchaktionAmEnde
-                  />
-                )}
-                {t.key === 'aktivitaeten' && <Aktivitaeten key={sitzung.aktivitaeten} reise={reise} startId={sitzung.aktivitaeten} partner={partnerAktivitaeten} />}
-                {t.key === 'mietwagen' && <DiscoverCarsMietwagen reise={reise} zentral />}
-                {t.key === 'verbindungen' && <OmioImReiseplan key={sitzung.verbindungen} reise={reise} etappen={etappen} kanteId={sitzung.verbindungen} />}
-              </>}
-            </div>
-          </section>
+          </div>
         </div>
         </SuchbereichKontext.Provider>
         ))}
+        <p className="org-anbieterhinweis">Anbieter öffnen sich separat. Deine gespeicherte Reise bleibt bei Jetnity; eine externe Buchung wird nicht automatisch übernommen. Was du dort buchst, trägst du danach im Reiseplan ein, damit alles an einem Ort bleibt.</p>
       </div>
-    <div className="org-wrap org-manuell grid gap-3 py-6"><ManualOffer key={tab} category={({ fluege: 'flight', unterkunft: 'stay', aktivitaeten: 'activity', mietwagen: 'rental_car', verbindungen: 'transfer' } as const)[tab]} destination={reise.stages.find(s => s.id === etappeId)?.name ?? erste?.name ?? ''} startsOn={reise.startDate ?? ''} endsOn={reise.endDate ?? ''} /></div>
     </section>
   )
 }

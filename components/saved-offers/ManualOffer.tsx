@@ -2,26 +2,23 @@
 
 import { useId, useState } from 'react'
 import { Heart } from 'lucide-react'
-import Link from 'next/link'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 import { CATEGORIES, type OfferInput } from '@/lib/saved-offers/contract'
 import { saveManualOffer } from '@/lib/saved-offers/actions'
 
 const field = 'min-h-11 w-full rounded-xl border border-line-200 bg-white px-3 py-2 text-base text-brand-800'
-export default function ManualOffer({ category = 'stay', destination = '', startsOn = '', endsOn = '', onSaved, merklisteLink = true }: {
-  category?: OfferInput['category']; destination?: string; startsOn?: string; endsOn?: string; onSaved?: () => void; merklisteLink?: boolean
-}) {
+/** Eigene Angebote auf der Merkliste erfassen. In den Suchen merkt das Herz auf der Karte. */
+export default function ManualOffer({ onSaved }: { onSaved?: () => void }) {
   const id = useId()
   const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState(category)
-  const [start, setStart] = useState(startsOn)
-  const [end, setEnd] = useState(endsOn)
+  const [kind, setKind] = useState<OfferInput['category']>('stay')
+  const [start, setStart] = useState('')
+  const [end, setEnd] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   return <section className="min-w-0 rounded-2xl border border-line-200 bg-white p-4 sm:p-5" aria-label="Konkretes Angebot merken">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-brand-800"><Heart className="h-4 w-4" aria-hidden="true" />Angebot selbst merken</button>
-      {merklisteLink ? <Link href="/account/merkliste" className="inline-flex min-h-11 items-center px-3 text-sm text-brand-800 underline underline-offset-4">Meine Merkliste</Link> : null}
     </div>
     {open && <form id={id} className="mt-4 grid gap-4" onSubmit={async event => {
       event.preventDefault()
@@ -41,7 +38,7 @@ export default function ManualOffer({ category = 'stay', destination = '', start
         <label className="grid min-w-0 gap-1 text-sm">Kategorie<select className={field} value={kind} onChange={e => setKind(e.target.value as OfferInput['category'])}>{Object.entries(CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
         <label className="grid min-w-0 gap-1 text-sm">Konkretes Angebot<input className={field} name="title" required maxLength={200} placeholder="z. B. Hotelname oder Flugnummer" /></label>
         <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">Direkter Angebotslink<input className={field} name="url" type="url" required maxLength={2048} placeholder="https://…" /></label>
-        <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">Ziel / Ort<input className={field} name="destination" defaultValue={destination} maxLength={200} /></label>
+        <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">Ziel / Ort<input className={field} name="destination" maxLength={200} /></label>
         <Suchkalender start={start} ende="" einzeln optional startLabel={kind === 'stay' ? 'Check-in' : 'Anfangsdatum'} endeLabel="" min="1900-01-01" max="9999-12-31" minTage={0} disabled={busy} setzen={setStart} />
         <Suchkalender start={end} ende="" einzeln optional startLabel={kind === 'stay' ? 'Check-out' : 'Enddatum'} endeLabel="" min="1900-01-01" max="9999-12-31" minTage={0} disabled={busy} setzen={setEnd} />
         <label className="grid min-w-0 gap-1 text-sm">Anfangszeit, optional<input className={field} name="starts_at" type="time" /></label>

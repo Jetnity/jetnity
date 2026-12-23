@@ -125,12 +125,6 @@ export function hotelBelegungZurueck(): HotelBelegungsfelder {
   return { erwachsene: null, kinder: null, zimmer: null }
 }
 
-export function hotelBelegungZahl(wert: string): number | null {
-  if (wert === '') return null
-  const zahl = Number(wert)
-  return Number.isInteger(zahl) ? zahl : null
-}
-
 /** Nutzerwahl übernehmen. Ein Zimmer über der Erwachsenenzahl wird auf diese begrenzt. */
 export function hotelBelegungSetzen(
   aktuell: HotelBelegungsfelder,

@@ -5,6 +5,7 @@ import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixtu
 import '@/components/trips/organisieren/organisieren.css'
 import '@/components/trips/organisieren/auswahl/suchauswahl.css'
 import '@/components/trips/organisieren/hotelsuche.css'
+import '@/components/trips/organisieren/suchleiste/suchleiste.css'
 
 // Internal synthetic fixture only: no authenticated trip, no DB read/write.
 // UI-audit refuses Production even when the audit flag is accidentally set.
