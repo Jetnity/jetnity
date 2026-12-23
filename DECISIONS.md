@@ -7154,4 +7154,14 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 
 **Begründung und Konsequenzen:** Quellenwechsel macht die bisherige Methodenbindung unbrauchbar, bis eine gesonderte Requalifikation und die bestehende Owner+AAL2-Produktfreigabe vorliegen. `APPROVED_COPY` bleibt `null`. Der Production-Besucherpfad bleibt zusätzlich durch `atChProductV1CustomerPublicationAllowed()` geschlossen. Dieser Guard bleibt in der Vorbereitung `false`, ohne künstliche Freigabewerte. Die zusätzliche Routensperre gilt für den gesamten Nicht-Dev-Österreich-Pfad. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_PRODUCT_V1_HANDOFF_2026-12-23.md).
 
+## ADR-0274 – Abschnittsunterlagen bleiben ein deaktivierter Vorbereitungsvertrag (23.12.2026)
+
+**Entscheidung:** Nutzerunterlagen werden fachlich an die bestehende Reise-ID und die bestehende Originalplanpunkt-ID gebunden. Es entsteht keine zweite Identität und keine Ablage in Reise-JSON, `localStorage` oder `trip_items.metadata`.
+
+**Kontext:** `TripItem` hat keinen Dateivertrag. Storage hat keinen Produkt-Bucket. Die Gastübernahme vergibt neue Planpunkt-UUIDs.
+
+**Alternativen:** Dateien in Freitext, Base64 oder Metadaten speichern; öffentliche Links; automatische Übernahme auf neue Planpunkte. Verworfen.
+
+**Begründung und Konsequenzen:** Der isolierte TypeScript-Vertrag und synthetische Adapter bereiten Validierung, Lebenszyklus und UI vor. Eine Tabelle, ein Bucket, RLS und Storage-Policies bleiben ein späterer TL-/PO-Entscheid. Der normale Produktpfad bleibt deaktiviert. Die Gastübernahme bleibt fail-closed. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
 

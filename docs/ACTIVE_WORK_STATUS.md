@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 23.12.2026 — Abschnittsunterlagen, deaktiviertes Vorbereitungspaket
+
+Neuer Draft auf Branch `feat/workspace-abschnittsunterlagen-20261223`. Basis `main` `d8440b6868089dd09facb7899cdc7ff50251f63d`, Tree `760852ae176ca493113d804bd9c2facf8566d059`, Main-CI #5230 12/12. #1353 Unsplash bleibt getrennt. Offene Drafts #1367, #1368 und #1369 bleiben unberührt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
+
+Unterlagen binden isoliert an Reise-ID und Originalplanpunkt-ID. Es gibt keine Dateiablage in Reise-JSON, `localStorage` oder `trip_items.metadata`. Der normale Produktpfad bleibt deaktiviert. Eine neue Tabelle, Bucket, RLS- oder Storage-Policy ist nicht angelegt; der Architekturvorschlag wartet auf den unabhängigen TL-Entscheid. Gastübernahme bleibt fail-closed.
+
+Lokal: D01–D40 PASS, Browser Chromium und Playwright-WebKit 22/22 PASS. Typecheck PASS. `check:exports` und `check:dead` PASS. Produktive Storage-/RLS-Nachweise, gehostete Preview-Sichtprüfung und native Safari: NOT_RUN.
+
+Nächster Schritt: Pflicht-CI auf dem Exact-Head, danach unabhängige Exact-Head-TL-Abnahme. [Vertrag](WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
+
 ## 23.12.2026 — Weitere manuelle Nutzerpreise, deaktiviertes Vorbereitungspaket
 
 Neuer Draft auf Branch `feat/workspace-weitere-manuelle-nutzerpreise-20261223`. Basis `main` `8ff95ca891469f666b595944a6407e22a2d6bad2`, Tree `9211af038eae33f432eea4a47c2d741713c08b21`, Main-CI #5218 12/12. #1353 Unsplash bleibt getrennt. Kein Ready, kein Merge, kein Production-Deploy, keine Speicherinstallation, keine Aktivierung.
