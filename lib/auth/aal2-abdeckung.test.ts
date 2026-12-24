@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { after, before, beforeEach, describe, mock, test } from 'node:test'
 
 const ADRESSE = 'http://127.0.0.1:1'
@@ -11,8 +13,8 @@ const KONTO = '11111111-1111-4111-8111-111111111111'
 const UMGEBUNG = {
   NEXT_PUBLIC_SUPABASE_URL: ADRESSE, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'platzhalter',
   JETNITY_UI_AUDIT: '1', NODE_ENV: 'test',
-  // Der Nachweis ist unter dieser Adresse nie lesbar: Die Pflicht hält.
-  JETNITY_MFA_RECOVERY_CODES: 'true', JETNITY_MFA_AAL2_ENFORCEMENT: 'true',
+  // Der Nachweis ist unter dieser Adresse nie lesbar: Die Pflicht hält, auch ohne Anker.
+  JETNITY_MFA_AAL2_ENFORCEMENT: '',
 }
 const umgebung = process.env as Record<string, string | undefined>
 const vorher = Object.fromEntries(Object.keys(UMGEBUNG).map((name) => [name, umgebung[name]]))
@@ -51,7 +53,7 @@ before(async () => {
   mock.module('@/lib/supabase/server', {
     namedExports: {
       createServerComponentClient: client, createServerActionClient: client, createRouteHandlerClient: client,
-      getServerSupabaseUrl: () => ADRESSE,
+      getServerSupabaseUrl: () => umgebung.NEXT_PUBLIC_SUPABASE_URL,
     },
   })
   Object.assign(umgebung, UMGEBUNG)
@@ -124,8 +126,11 @@ describe('Lesewege prüfen den zweiten Faktor selbst, auch ohne Proxy davor', ()
     }
   })
 
-  test('Schalter aus: AAL1 liest wie bisher, ohne zusätzliche Abfrage beim Auth-Server', async () => {
-    umgebung.JETNITY_MFA_AAL2_ENFORCEMENT = 'false'
+  test('nicht installiert: AAL1 liest wie bisher, ohne zusätzliche Abfrage beim Auth-Server', async (t) => {
+    const server = createServer((_req, res) => { res.writeHead(404, { 'content-type': 'application/json' }); res.end('{"code":"PGRST202"}') })
+    await new Promise<void>((fertig) => server.listen(0, '127.0.0.1', fertig))
+    t.after(() => { server.closeAllConnections(); server.close() })
+    umgebung.NEXT_PUBLIC_SUPABASE_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     for (const { name, ziel, lesen } of leser) {
       datenzugriffe = []
       nutzerAbfragen = 0

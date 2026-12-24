@@ -2,9 +2,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import type { Database } from './types/supabase' // relative statt "@/"
-import { mfaSchalter } from './lib/auth/mfa-rollout'
 import { sitzungAalPruefen } from './lib/auth/sitzung-aal'
-import { aal2PflichtGilt } from './lib/auth/zweiter-faktor-pflicht'
+import { aal2PflichtGilt, aal2PflichtMoeglich } from './lib/auth/zweiter-faktor-pflicht'
 
 /**
  * Der Proxy prüft die Anmeldung und, wenn die 2FA-Pflicht freigegeben ist, einen noch
@@ -252,8 +251,8 @@ const SCOPES: Scope[] = [
 
 /**
  * Bereiche ohne Anmeldezwang, die mit einem Konto aber private Daten zeigen.
- * Gäste kommen hier unverändert durch. Geprüft wird nur bei gesetztem Schalter und nur,
- * wenn der Browser überhaupt eine Sitzung mitschickt. Routen unter `/api` prüfen
+ * Gäste kommen hier unverändert durch. Geprüft wird nur, wenn die Pflicht gelten kann
+ * und der Browser überhaupt eine Sitzung mitschickt. Routen unter `/api` prüfen
  * den zweiten Faktor selbst (`zweiterFaktorFehlt`).
  */
 const KONTO_BEREICHE = ['/reisen', '/planen']
@@ -277,11 +276,9 @@ export async function proxy(req: NextRequest) {
 
   const { pathname } = req.nextUrl
 
-  const durchsetzung = mfaSchalter(process.env).durchsetzung
-  const scope =
-    SCOPES.find(candidate => candidate.matches(pathname)) ??
-    (durchsetzung ? kontoBereich(req, pathname, res) : undefined)
-  if (!scope) return res
+  const angemeldet = SCOPES.find(candidate => candidate.matches(pathname))
+  const scope = angemeldet ?? kontoBereich(req, pathname, res)
+  if (!scope || (!angemeldet && !(await aal2PflichtMoeglich(process.env)))) return res
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -328,7 +325,7 @@ export async function proxy(req: NextRequest) {
 
     if (!user) return scope.deny(req)
 
-    if (durchsetzung && scope.zweiterFaktor) {
+    if (scope.zweiterFaktor && (await aal2PflichtMoeglich(process.env))) {
       const aal = await sitzungAalPruefen(supabase.auth, user)
       if (aal !== 'erfuellt' && (await aal2PflichtGilt(process.env))) {
         const antwort = aal === 'unbekannt'

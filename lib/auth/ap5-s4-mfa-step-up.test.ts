@@ -52,10 +52,10 @@ describe('AP-5-S4 Vertrag und Accessibility', () => {
     assert.equal(admin.includes('istAktuellesAal2'), true)
     assert.equal(admin.includes('ADMIN_STEP_UP_PFAD'), true)
     assert.equal(admin.includes('mfaUnenrollVorbereiten'), false)
-    // Seit dem Sicherheitsblock 2FA setzt der Proxy AAL2 durch, aber nur hinter
-    // dem Rollout-Gate und nur für Konten mit bestätigtem Faktor.
-    assert.match(proxy, /const durchsetzung = mfaSchalter\(process\.env\)\.durchsetzung/)
-    assert.match(proxy, /if \(durchsetzung && scope\.zweiterFaktor\)/)
+    // Seit dem Sicherheitsblock 2FA setzt der Proxy AAL2 durch, aber nur nach dem
+    // Freigabevertrag und nur für Konten mit bestätigtem Faktor.
+    assert.match(proxy, /if \(scope\.zweiterFaktor && \(await aal2PflichtMoeglich\(process\.env\)\)\)/)
+    assert.match(proxy, /if \(aal !== 'erfuellt' && \(await aal2PflichtGilt\(process\.env\)\)\)/)
   })
 
   test('Dialog hat Fokus, Busy-State und one-time-code', () => {

@@ -9,6 +9,7 @@ import { NextRequest } from 'next/server'
 import { proxy } from '../../proxy'
 
 const FAKTOR = { id: 'f1', factor_type: 'totp', status: 'verified', created_at: '2026-12-01T00:00:00Z' }
+const KENNUNG = '0f8fad5b-d9cb-469f-a165-70867728950e'
 const NAMEN = [
   'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY',
   'JETNITY_MFA_RECOVERY_CODES', 'JETNITY_MFA_AAL2_ENFORCEMENT',
@@ -22,6 +23,13 @@ let nutzerAbfragen = 0
 let nachweisAbfragen = 0
 let nachweis: { status: number; body: unknown }
 let lauf = 0
+
+const NICHT_INSTALLIERT = { status: 404, body: { code: 'PGRST202' } }
+/** Neuer Schlüssel je Antwort, damit kein Nachweis aus dem vorigen Fall gilt. */
+function datenbankSagt(antwort: typeof nachweis | string, anker_bekannt = true) {
+  nachweis = typeof antwort === 'string' ? { status: 200, body: { stand: antwort, anker_bekannt } } : antwort
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = `anon-${++lauf}`
+}
 
 const teil = (wert: unknown) => Buffer.from(JSON.stringify(wert)).toString('base64url')
 const jwt = (aal: string) => {
@@ -47,7 +55,7 @@ const durchgelassen = (antwort: Response) => antwort.headers.get('x-middleware-n
 before(async () => {
   server = createServer((req, res) => {
     res.setHeader('content-type', 'application/json')
-    if (req.url?.startsWith('/rest/v1/rpc/mfa_wiederherstellung_vertrag')) {
+    if (req.url?.startsWith('/rest/v1/rpc/mfa_aal2_durchsetzung')) {
       nachweisAbfragen += 1
       res.statusCode = nachweis.status
       res.end(JSON.stringify(nachweis.body))
@@ -67,7 +75,6 @@ before(async () => {
   })
   await new Promise<void>((fertig) => server.listen(0, '127.0.0.1', fertig))
   process.env.NEXT_PUBLIC_SUPABASE_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon'
 })
 
 after(() => {
@@ -83,11 +90,10 @@ beforeEach(() => {
   ausfall = false
   nutzerAbfragen = 0
   nachweisAbfragen = 0
-  nachweis = { status: 200, body: { vertrag: 1, abweichungen: 0, freigabe: true } }
-  // Neuer Schlüssel je Fall, damit kein Nachweis aus dem vorigen Fall gilt.
-  process.env.SUPABASE_SERVICE_ROLE_KEY = `platzhalter-${++lauf}`
+  datenbankSagt('freigegeben')
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'platzhalter'
   process.env.JETNITY_MFA_RECOVERY_CODES = 'true'
-  process.env.JETNITY_MFA_AAL2_ENFORCEMENT = 'true'
+  process.env.JETNITY_MFA_AAL2_ENFORCEMENT = KENNUNG
 })
 
 describe('Proxy: AAL1 zu AAL2', () => {
@@ -152,41 +158,63 @@ describe('Proxy: AAL1 zu AAL2', () => {
     assert.equal(durchgelassen(await anfrage('/admin', sitzung('aal1'))), true)
   })
 
-  test('ohne Schalter oder ohne Wiederherstellungscodes: Verhalten wie bisher', async () => {
-    for (const [codes, aal2] of [['false', 'false'], ['true', 'false'], ['false', 'true']]) {
-      process.env.JETNITY_MFA_RECOVERY_CODES = codes
-      process.env.JETNITY_MFA_AAL2_ENFORCEMENT = aal2
-      nutzerAbfragen = 0
-      assert.equal(durchgelassen(await anfrage('/account', sitzung('aal1'))), true)
-      assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'))), true)
-      assert.equal(nutzerAbfragen, 1)
+  const zurZweiFaktorSeite = async (pfad: string) => {
+    const ziel = (await anfrage(pfad, sitzung('aal1'))).headers.get('location')
+    return ziel !== null && new URL(ziel).pathname === '/auth/zwei-faktor'
+  }
+
+  test('nie freigegeben oder nicht installiert: Verhalten wie bisher, mit und ohne Schalter', async () => {
+    for (const antwort of [NICHT_INSTALLIERT, 'nie']) {
+      for (const anker of ['', 'false', 'true']) {
+        process.env.JETNITY_MFA_AAL2_ENFORCEMENT = anker
+        ausfall = false
+        datenbankSagt(antwort)
+        for (const pfad of ['/account', '/reisen']) assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal1'))), true, pfad)
+        assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'), 'POST')), true)
+        ausfall = true
+        assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'))), true)
+        assert.equal((await anfrage('/account', sitzung('aal1'))).status, 503)
+      }
     }
-    assert.equal(nachweisAbfragen, 0)
   })
 
-  test('beide Schalter an, aber nicht installiert oder nicht freigegeben: Verhalten wie bisher', async () => {
-    for (const fall of [
-      { status: 404, body: { code: 'PGRST202' } },
-      { status: 200, body: { vertrag: 1, abweichungen: 0, freigabe: false } },
-    ]) {
-      nachweis = fall
-      ausfall = false
-      process.env.SUPABASE_SERVICE_ROLE_KEY = `platzhalter-${++lauf}`
-      for (const pfad of ['/account', '/reisen']) assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal1'))), true, pfad)
-      assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'), 'POST')), true)
-      ausfall = true
-      assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'))), true)
-      assert.equal((await anfrage('/account', sitzung('aal1'))).status, 503)
+  test('ohne Anker und ohne Freigabe kostet /reisen eine Nachweisabfrage und keine beim Auth-Server', async () => {
+    delete process.env.JETNITY_MFA_AAL2_ENFORCEMENT
+    datenbankSagt(NICHT_INSTALLIERT)
+    for (let i = 0; i < 5; i += 1) assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'))), true)
+    assert.deepEqual([nachweisAbfragen, nutzerAbfragen], [1, 0])
+  })
+
+  test('eine wirksame Freigabe hält ohne Anker, ohne Wiederherstellung und ohne Dienstschlüssel', async () => {
+    delete process.env.JETNITY_MFA_AAL2_ENFORCEMENT
+    delete process.env.JETNITY_MFA_RECOVERY_CODES
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    for (const pfad of ['/account', '/reisen']) {
+      assert.equal(await zurZweiFaktorSeite(pfad), true, pfad)
+      assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal2'))), true, pfad)
     }
+  })
+
+  test('mit Anker hält sie auch, wenn die Datenbank nichts mehr weiss; ein Widerruf beendet sie', async () => {
+    for (const [antwort, bekannt] of [[NICHT_INSTALLIERT, false], ['nie', false], ['widerrufen', false]] as const) {
+      datenbankSagt(antwort, bekannt)
+      assert.equal(await zurZweiFaktorSeite('/account'), true)
+      assert.equal(await zurZweiFaktorSeite('/reisen'), true)
+    }
+    datenbankSagt('widerrufen')
+    for (const pfad of ['/account', '/reisen']) assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal1'))), true, pfad)
   })
 
   test('nicht prüfbarer Nachweis: AAL1 bleibt draussen, die 2FA-Seite und bestätigte Sitzungen bleiben offen', async () => {
-    nachweis = { status: 500, body: {} }
-    for (const pfad of ['/account', '/reisen']) {
-      assert.equal(new URL((await anfrage(pfad, sitzung('aal1'))).headers.get('location')!).pathname, '/auth/zwei-faktor')
-      assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal2'))), true)
+    for (const anker of ['', KENNUNG]) {
+      process.env.JETNITY_MFA_AAL2_ENFORCEMENT = anker
+      datenbankSagt({ status: 500, body: {} })
+      for (const pfad of ['/account', '/reisen']) {
+        assert.equal(await zurZweiFaktorSeite(pfad), true)
+        assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal2'))), true)
+      }
+      assert.equal(durchgelassen(await anfrage('/auth/zwei-faktor', sitzung('aal1'))), true)
+      assert.equal(durchgelassen(await anfrage('/reisen')), true)
     }
-    assert.equal(durchgelassen(await anfrage('/auth/zwei-faktor', sitzung('aal1'))), true)
-    assert.equal(durchgelassen(await anfrage('/reisen')), true)
   })
 })
