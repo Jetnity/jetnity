@@ -4,7 +4,7 @@ Stand: 24. Dezember 2026. Zu PR #1376, TL-Punkt B01. **Nichts davon ist aktivier
 
 ## Ergebnis
 
-Ein reiner Code-Deploy ist für fast alle Konten sicher, aber **nicht für Konten, deren Authenticator-App schon verloren ist**. Sie verlieren ihren bisherigen, ungewollten Weg über «Abbrechen» und bekommen keinen unterstützten Ersatz. Wiederherstellungscodes helfen ihnen nicht, weil man sie mit funktionierender App im Voraus erstellen muss.
+Ein reiner Code-Deploy ist für fast alle Konten sicher, aber **nicht für Konten, deren Authenticator-App schon verloren ist**. Sie verlieren ihre bisherigen, ungewollten Wege über «Abbrechen» und über Google, Apple oder einen E-Mail-Link und bekommen keinen unterstützten Ersatz. Wiederherstellungscodes helfen ihnen nicht, weil man sie mit funktionierender App im Voraus erstellen muss.
 
 **Empfehlung: Option A.** Zuerst zählen, dann die Infrastruktur, dann der Deploy. Für schon verlorene Faktoren vorher einen Weg beschliessen.
 
@@ -13,24 +13,29 @@ Ein reiner Code-Deploy ist für fast alle Konten sicher, aber **nicht für Konte
 | Änderung | Klasse | Betrifft |
 |---|---|---|
 | «Abbrechen» im 2FA-Dialog meldet die AAL1-Sitzung ab. Bisher blieb sie offen und das Konto zugänglich. | **Verschärfung** | Konten mit 2FA |
+| «Abbrechen» in der Admin-2FA-Prüfung meldet ab und führt zur Admin-Anmeldung. Bisher blieb die AAL1-Sitzung für Kundenseiten offen. | **Verschärfung** | Administratoren |
+| Nach Google, Apple oder E-Mail-Link fragt Jetnity bei 2FA zuerst nach dem zweiten Faktor. Bisher ging es direkt ins Konto. | **Verschärfung** | Konten mit 2FA |
 | Lässt sich die 2FA-Prüfung nach richtigem Passwort nicht starten, wird abgemeldet. Bisher blieb die Sitzung hinter der Fehlermeldung offen. | **Verschärfung** | vor allem Konten mit 2FA; bei einer Störung auch andere, dann erneut anmelden |
 | Passwort-Reset fragt bei 2FA zuerst nach dem zweiten Faktor. Bisher erschien das Formular und der Auth-Server lehnte das Passwort ab. | **Reparatur**, keine neue Hürde | Konten mit 2FA |
 | Scheitert die Abmeldung, bleibt das sichtbar und wiederholbar. | Reparatur | Konten mit 2FA |
 | «Abbrechen» ist während der laufenden Prüfung gesperrt. | Reparatur | Konten mit 2FA |
-| Seite `/auth/zwei-faktor` existiert. Ohne Durchsetzung verweist nichts darauf. | neu, ohne Wirkung | niemand |
+| Seite `/auth/zwei-faktor` existiert. Ohne Durchsetzung führt nur die Rückkehr von Google, Apple oder E-Mail-Link dorthin. | neu | Konten mit 2FA |
 | Proxy, Server Actions, Datenexport, Wiederherstellungs-API | unverändert bzw. `PREPARED_DISABLED` | niemand |
 | Admin-Guard und Admin-AAL2 | unverändert | niemand |
 
-Weiterhin offen, bis Schalter 2 wirkt: Neuladen im Dialog lässt die AAL1-Sitzung bestehen, und die Anmeldung über Google oder Apple fragt nicht nach dem zweiten Faktor.
+Weiterhin offen, bis Schalter 2 wirkt: Wer neu lädt oder eine Seite direkt aufruft, statt zu bestätigen, behält die AAL1-Sitzung. Das gilt nach jeder Anmeldeart.
 
 ## Nachweis für bestehende Konten
 
-Gleiche Schritte gegen `main` (`4bf25ac8d`) und den neuen Stand, Schalter aus. Lokaler Auth-Server GoTrue v2.200.0, PostgREST und PostgreSQL 16, echter Browser, nur synthetische Konten.
+Gleiche Schritte gegen `main` (`4bf25ac8d`, gemessen am 24. Dezember vor dem letzten Merge) und den neuen Stand (nach dem Merge von `7a74b4da4` erneut gemessen), Schalter aus. Lokaler Auth-Server GoTrue v2.200.0, PostgREST und PostgreSQL 16, echter Browser, nur synthetische Konten.
 
 | Fall | `main` | neuer Stand | Bewertung |
 |---|---|---|---|
 | 2FA mit App: Anmelden | AAL2, Konto offen | gleich | sicher |
 | 2FA mit App: Passwort-Reset | neues Passwort wird abgelehnt | fragt nach 2FA, Passwort gilt | besser |
+| 2FA mit App: E-Mail-Link | nicht gemessen; der Code ging direkt ins Konto | fragt nach 2FA, danach AAL2 | besser |
+| Admin: «Abbrechen» in der 2FA-Prüfung | nicht gemessen; der Code schloss nur den Dialog | abgemeldet, auch auf dem Auth-Server | besser |
+| Ohne 2FA: E-Mail-Link | nicht gemessen | direkt weiter | sicher |
 | Ohne 2FA: Anmelden und Reset | funktioniert | gleich | sicher |
 | Gast: `/reisen`, `/planen`, `/account`, `/admin`, APIs | 200 bzw. Anmeldung bzw. 401 | gleich | sicher |
 | Konto ohne Adminrolle: `/admin`, `/api/admin/users` | abgewiesen | gleich | sicher |

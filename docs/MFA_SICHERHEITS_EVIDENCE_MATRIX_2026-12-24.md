@@ -14,7 +14,9 @@ Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine
 - `P` `lib/auth/proxy-aal2.test.ts`, echter Proxy gegen lokalen Auth-Server
 - `S` `lib/auth/sitzung-aal.test.ts`
 - `B` `lib/auth/zwei-faktor-ablauf-browser.test.ts`, echter Browser
-- `E` lokaler Durchlauf mit GoTrue v2.200.0, PostgREST, PostgreSQL 16 und Production-Build. 85 Prüfungen, alle bestanden. **Nicht im Repository und nicht in der CI.**
+- `A` `lib/auth/aal2-abdeckung.test.ts`, ruft die Lesewege auf und prüft jede Datei, die eine Sitzung öffnet
+- `C` `lib/auth/callback-abschluss.test.ts`
+- `E` lokaler Durchlauf mit GoTrue v2.200.0, PostgREST, PostgreSQL 16 und Production-Build. 98 Prüfungen, alle bestanden. **Nicht im Repository und nicht in der CI.**
 
 ## 1. Wiederherstellungscodes
 
@@ -45,7 +47,8 @@ Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine
 
 | Garantie | Ebene | Nachweis | Grenze |
 |---|---|---|---|
-| «Abbrechen» beendet die Sitzung im Browser und auf dem Server | App löst aus, Auth beendet | B, E | – |
+| «Abbrechen» beendet die Sitzung im Browser und auf dem Server: Anmeldung, 2FA-Seite, Passwort-Reset und Administration | App löst aus, Auth beendet | B, E | Wer neu lädt statt abzubrechen, behält die AAL1-Sitzung. Bis Schalter 2 wirkt, öffnet sie Kundenseiten |
+| Nach Google, Apple oder E-Mail-Link kommt zuerst der zweite Faktor | App (Schritt im Browser, keine Sperre) | B, C, E (E-Mail-Link) | Google und Apple selbst sind nicht geprüft, sie nutzen dieselbe Rückkehrseite. Gesperrt ist der direkte Aufruf erst mit Schalter 2 |
 | Scheitert die Abmeldung, wird das gesagt | App | B | Bis zur Wiederholung bleibt die Sitzung offen |
 | Einlösen beendet zuerst alle anderen Sitzungen, dann entfernt es Faktoren | App ordnet, Auth beendet | W, E | Bricht es dazwischen ab, bleibt 2FA an |
 | Eine TOTP-Bestätigung beendet andere AAL1-Sitzungen des Kontos | Auth | E | Verhalten von GoTrue v2.200.0 |
@@ -58,13 +61,15 @@ Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine
 | Garantie | Ebene | Nachweis | Grenze |
 |---|---|---|---|
 | Admin braucht immer AAL2, in jedem Rollout-Zustand | App (`admin-guard.ts`) **und** DB (`aktuelles_admin_aal2()`) | R, P, bestehende `admin-aal*`-Tests; beide Dateien und alle Migrationen unverändert | – |
-| Konto mit 2FA kommt mit AAL1 nicht auf `/account`, `/reisen`, `/planen`, in Aktionen und Export | **nur App**, nur mit Freigabe | P, S, E | **Direkter REST-Zugriff mit AAL1 bleibt möglich.** RLS prüft bei Kunden Eigentum, nicht `aal`. Eigener Block mit PO-Freigabe |
+| Konto mit 2FA kommt mit AAL1 nicht auf `/account`, `/reisen`, `/planen`, in Aktionen und Export | **nur App**, nur mit Freigabe | P, S, A, E | **Direkter REST-Zugriff mit AAL1 bleibt möglich.** Genauer Umfang in Abschnitt 9 |
+| Jeder Server-Leseweg prüft auch ohne Proxy davor und meldet einen Fehler statt einer leeren Liste | App, nur mit Freigabe | A | – |
+| Eine neue Datei mit Sitzung und ohne Prüfung fällt auf | App (Test) | A | Ausnahmen stehen mit Grund in einer Liste. Der Test liest Quelltext und beweist nicht, dass jeder Pfad einer Datei prüft |
 | Behauptungen im Cookie zählen nicht | App (Faktoren aus `getUser()`) | P, S | – |
 | Unlesbarer Stand ist nie Zugang | App | S, P | – |
 | Konten ohne 2FA unverändert | App | P, E | – |
 | Gäste unverändert, auch bei Störung | App | P, E | – |
 | Admin-Konten können Codes einlösen | App | – | Danach kein Admin-Zugang, bis 2FA neu eingerichtet ist |
-| Anzeigesprache | – | – | Prüft den zweiten Faktor nicht selbst |
+| Anzeigesprache speichern verlangt den zweiten Faktor | App, nur mit Freigabe | A | Lesen bleibt offen, die Anmeldeseite braucht die Sprache. Direkt am Auth-Server lässt sich `user_metadata` mit AAL1 weiter ändern (gemessen: 200) |
 
 ## 5. SQL- und RLS-Berechtigungen
 
@@ -119,10 +124,44 @@ Gespeichert werden je Konto: Salz, Hashes, Erstellzeit, Versuchszähler und Zeit
 | Rückbau verlangt zuerst den Widerruf und lässt nichts zurück | DB | N | Codes sind danach ungültig |
 | Fehlt der Dienstschlüssel oder ein Schalter, gilt keine Pflicht | App | R | Wer die Umgebung ändern kann, kann die Pflicht ausschalten |
 
+## 9. Genaue Restgrenze: Supabase direkt mit AAL1
+
+Wer E-Mail und Passwort eines Kontos mit 2FA kennt, holt sich beim Auth-Server ein AAL1-Token und spricht PostgREST ohne Jetnity-Server an. Kein Code in diesem Repository kann das verhindern. Es braucht eine Datenbank-Migration.
+
+Grundlage ist das Schema aus den Migrationen in `supabase/migrations/`, lokal angewendet und aus `pg_policies` und den Funktionsrechten gelesen. Die gehostete Datenbank wurde nicht abgefragt.
+
+**Lesbar mit AAL1, nur eigene Zeilen (16 Tabellen, gemessen: alle 200).** Die Policies vergleichen `user_id` mit `auth.uid()` und fragen nicht nach `aal`:
+
+- Konto: `profiles`, `account_travellers`, `account_traveller_citizenships`, `account_traveller_documents`, `account_visits`, `saved_offers`
+- Reise: `trips`, `trip_stages`, `trip_days`, `trip_items`, `trip_travellers`, `trip_traveller_citizenships`, `trip_traveller_documents`, `trip_readiness_items`, `trip_item_commercial_provenance`, `trip_item_flight_event_provenance`
+
+**Schreibbar mit AAL1:** dieselben Tabellen ausser `account_visits` und den beiden `…_provenance` (gemessen an `account_travellers`: 201).
+
+**RPCs mit AAL1:**
+
+- `SECURITY DEFINER`, umgehen RLS und brauchen eine eigene Prüfung: `account_visit_bestaetigen` (gemessen: 200), `account_visit_aendern`, `account_visit_widerrufen`, `official_truth_application_pilot_run_v1`.
+- `SECURITY INVOKER`, wären durch neue Policies mitgeschützt: `reise_anlegen`, `reise_aendern`, `party_schreiben`, `party_loeschen`, `trip_regulatory_context_save_v1`.
+
+**Nicht betroffen:**
+
+- Fremde Konten: 0 Zeilen (gemessen).
+- Administration: Die Datenbank verlangt dort selbst AAL2. Ein Owner mit AAL1 sieht 0 fremde Profile und keine Kennzahlen, mit AAL2 beides (lokal gemessen). Laut `docs/AUTH.md` ist diese Regel auch in Production angewendet; das wurde hier nicht erneut geprüft.
+- Passwort und E-Mail ändern: Der Auth-Server lehnt mit `insufficient_aal` ab (gemessen).
+- Öffentliche Referenzdaten: `airports`, `places`.
+
+**Was die spätere Migration leisten muss** (eigener Block mit PO-Freigabe, hier bewusst kein SQL):
+
+1. Je Tabelle eine `RESTRICTIVE` Policy für `authenticated`: Zugriff nur mit `aal2` im Token oder ohne bestätigten Faktor in `auth.mfa_factors`. Für `authenticated` ist diese Tabelle nicht lesbar, darum braucht es eine kleine geprüfte Hilfsfunktion.
+2. Dieselbe Prüfung in den vier `SECURITY DEFINER`-RPCs.
+3. Abnahme: AAL1 mit 2FA ergibt 0 Zeilen und abgelehnte Schreibzugriffe; AAL2, Konten ohne 2FA und Gäste bleiben unverändert.
+4. Erst nach den Wiederherstellungscodes, aus demselben Grund wie Schalter 2.
+
+Auch danach gilt ein Token nach der Abmeldung bis zu seinem Ablauf weiter (gemessen: 200). Das verkürzt nur eine kürzere Token-Laufzeit oder eine Sitzungsprüfung in der Datenbank.
+
 ## Zusammengefasst
 
 - **Von der Datenbank garantiert:** Zugriffsrechte, Einmaligkeit, Versuchslimit, höchstens ein Satz je Konto, Freigabe nur durch den Eigentümer.
 - **Vom Auth-Server garantiert:** kein neues Passwort und kein Entfernen eines Faktors mit AAL1, Ende von Sitzungen.
 - **Nur von der App garantiert:** 2FA-Pflicht für Kunden, frische TOTP-Bestätigung beim Erstellen, Zuordnung zum Konto.
 
-Die wichtigste offene Grenze bleibt der direkte REST-Zugriff mit AAL1. Dieser PR schliesst sie nicht.
+Die wichtigste offene Grenze bleibt der direkte REST-Zugriff mit AAL1 (Abschnitt 9). Dieser PR schliesst sie nicht.

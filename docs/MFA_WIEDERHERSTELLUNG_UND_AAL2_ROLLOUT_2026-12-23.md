@@ -11,7 +11,7 @@ Dazu gehören:
 
 ## Was ab dem Deploy sofort gilt
 
-Auch mit ausgeschalteten Schaltern: «Abbrechen» im 2FA-Dialog meldet ab, und der Passwort-Reset verlangt bei aktiver 2FA zuerst den zweiten Faktor. Für Konten, die ihre Authenticator-App schon verloren haben, gibt es dann **keinen unterstützten Weg** mehr ins Konto. Auch der Support kann ihn nicht herstellen. **Darum nicht deployen, bevor der Rollout-Vorschlag entschieden ist.**
+Auch mit ausgeschalteten Schaltern: «Abbrechen» bei der 2FA-Prüfung meldet ab, auch in der Administration. Der Passwort-Reset verlangt bei aktiver 2FA zuerst den zweiten Faktor, ebenso die Anmeldung über Google, Apple oder einen E-Mail-Link. Für Konten, die ihre Authenticator-App schon verloren haben, gibt es dann **keinen unterstützten Weg** mehr ins Konto. Auch der Support kann ihn nicht herstellen. **Darum nicht deployen, bevor der Rollout-Vorschlag entschieden ist.**
 
 ## Aktivierungsvertrag
 
@@ -75,13 +75,12 @@ Verworfen: Supabase-eigene Recovery-Codes (in der verwendeten Auth-Version exper
 - `/login`, `/register`, `/auth/*` und `/api/auth/*` liegen in keinem geschützten Bereich. Darum kann keine Schleife entstehen.
 - Gäste und Konten ohne 2FA merken nichts.
 - `/admin` und `/api/admin` bleiben beim Admin-Guard, der AAL2 immer verlangt.
-- Server Actions und Lesewege prüfen zusätzlich selbst (`lib/auth/zweiter-faktor-pflicht.ts`), weil sich eine Action auch über eine offene Seite aufrufen lässt.
+- Server Actions und Lesewege prüfen zusätzlich selbst (`lib/auth/zweiter-faktor-pflicht.ts`), weil sich eine Action auch über eine offene Seite aufrufen lässt. `lib/auth/aal2-abdeckung.test.ts` schlägt fehl, wenn eine neue Datei eine Sitzung öffnet und weder prüft noch begründet ausgenommen ist.
 
 ## Offene Risiken
 
-- **Direkter Datenzugriff:** Mit einem AAL1-Token lässt sich die Supabase-REST-Schnittstelle weiterhin direkt ansprechen. Das schliessen erst RLS-Regeln mit `aal`-Bezug. Eigener Block mit PO-Freigabe.
-- Solange Schalter 2 aus ist, umgeht ein Neuladen im 2FA-Dialog die Prüfung, und die Anmeldung über Google oder Apple fragt nicht nach dem zweiten Faktor.
+- **Direkter Datenzugriff:** Mit einem AAL1-Token lässt sich die Supabase-REST-Schnittstelle weiterhin direkt ansprechen. Das schliesst erst eine Datenbank-Migration (eigener Block mit PO-Freigabe). Tabellen, RPCs, Messwerte und Anforderungen stehen in Abschnitt 9 der Evidence-Matrix.
+- Solange Schalter 2 aus ist, umgeht ein Neuladen oder ein direkter Seitenaufruf statt der 2FA-Bestätigung die Prüfung. Das gilt nach jeder Anmeldeart. Die Administration ist davon nicht betroffen.
 - Wer das Passwort kennt, kann das Versuchslimit aufbrauchen und das Einlösen um 15 Minuten verzögern.
 - Admin-Konten können ebenfalls Codes nutzen. Danach haben sie keinen Admin-Zugang, bis 2FA neu eingerichtet ist.
-- Die Anzeigesprache (`lib/account/ui-einstellungen-1/server.ts`) prüft den zweiten Faktor nicht selbst.
 - `DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` sind wegen paralleler PRs nicht nachgeführt. Die Entscheidung steht bis dahin hier.
