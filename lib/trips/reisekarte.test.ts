@@ -94,6 +94,12 @@ describe('Neutrales Motiv: Landschaft in Spielarten', () => {
     assert.doesNotMatch(block, /url\(|#[0-9a-f]{3,8}\b|rgb\(\d/)
   })
 
+  test('der Verlauf im Hero reicht am Desktop bis hinter den Text, auch zwischen 1024 und 1400 px', () => {
+    const hero = readFileSync(join(process.cwd(), 'styles/startseite.css'), 'utf8')
+    const breit = hero.slice(hero.lastIndexOf('.hs-hero-verlauf {'))
+    for (const stufe of ['0.86) min(40rem, max(38%, 36rem))', '0.62) min(54rem, max(54%, 50rem))', '0.18) min(72rem, max(74%, 62rem))']) assert.ok(breit.includes(stufe), stufe)
+  })
+
   test('der Leerzustand kann das Motiv tragen; mit Bild entfällt das Symbol', () => {
     const symbol = () => createElement('svg', { 'data-symbol': '' })
     const html = renderToStaticMarkup(createElement(Leerzustand, { titel: 'Noch keine Reise', symbol, bild: createElement(Ortsmotiv) }))
