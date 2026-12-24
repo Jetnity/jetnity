@@ -11,7 +11,9 @@ import { betragLesbar } from '@/lib/trips/bezeichnungen'
 import type { Trip } from '@/types/trips'
 import type { ReiseAbschnitt } from '@/lib/providers/omio/reise'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
-import { Feld, Personen, SucheKnopf, useSuchanfrage } from './Suchfelder'
+import { Feld, SucheKnopf, useSuchanfrage } from './Suchfelder'
+import Suchleiste from './suchleiste/Suchleiste'
+import { ReisendePopover } from './suchleiste/Suchpopover'
 
 export default function Verbindungen({ reise, etappen, start, abschnittFehlt }: {
   reise: Trip
@@ -51,6 +53,7 @@ export default function Verbindungen({ reise, etappen, start, abschnittFehlt }: 
     nach = stationen.find((s) => s.id === nachId)
   const suche = useSuchanfrage<MobilitySucheAntwort>()
   const [gesucht, setGesucht] = useState(false)
+  const [gaesteOffen, setGaesteOffen] = useState(false)
   const timetable = timetableAnfrageSchema.safeParse({
     country: von?.countryCode === nach?.countryCode ? von?.countryCode : null,
     from: von?.name,
@@ -96,7 +99,7 @@ export default function Verbindungen({ reise, etappen, start, abschnittFehlt }: 
         <div className="org-formtop">
           <h2>Verbindung suchen</h2>
         </div>
-        <div className="org-fields org-four">
+        <Suchleiste anzahlOrte={2} orte={<>
           <Feld label="Von">
             <select
               required
@@ -127,12 +130,14 @@ export default function Verbindungen({ reise, etappen, start, abschnittFehlt }: 
               {optionen}
             </select>
           </Feld>
+          </>}>
           <Suchkalender start={datum} ende="" startLabel="Reisedatum" endeLabel="" einzeln optional
             min={heutigesDatum()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
             setzen={wert => { setDatum(wert); suche.reset(); setGesucht(false) }} />
-          <Personen wert={gaeste} setzen={setGaeste} />
+          <ReisendePopover wert={gaeste} offen={gaesteOffen} setOffen={setGaesteOffen}
+            setzen={wert => { setGaeste(wert); suche.reset(); setGesucht(false) }} />
           <SucheKnopf busy={suche.busy} />
-        </div>
+        </Suchleiste>
         {abschnittFehlt && !vonId && <p role="status">Dieser Reiseabschnitt hat sich geändert. Wähle Start und Ziel erneut.</p>}
         {start?.ausTagesplan && start.datum === datum && start.von.id === vonId && start.nach.id === nachId &&
           <p>Datum aus deinem Tagesplan vorgeschlagen.</p>}

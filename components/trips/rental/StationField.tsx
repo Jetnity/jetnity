@@ -36,7 +36,7 @@ export default function StationField({ label, value, query, onQuery, onSelect, n
     return () => { clearTimeout(timer); controller.abort() }
   }, [query, value, sucheAktiv, onUnavailable])
   const select = (station: RentalStation) => { onSelect(station); setOptions([]); setOpen(false); setMessage(''); setActive(-1); input.current?.focus() }
-  return <div className="relative min-w-0" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
+  return <div className="relative min-w-0" data-offen={open || undefined} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
     <label htmlFor={id} className="mb-1 block text-sm font-medium text-brand-800">{label}</label>
     <div className="relative">
       <input ref={input} id={id} value={query} placeholder="Stadt oder Flughafen" maxLength={100} autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded={open && options.length > 0} aria-controls={`${id}-list`} aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined} aria-describedby={`${id}-message`} className={`${FIELD} pr-10`}

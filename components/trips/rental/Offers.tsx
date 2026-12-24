@@ -34,8 +34,9 @@ export function OfferCard({ offer: o, selected, onCompare, onDetails, expired, s
       <span className="rounded-full bg-surface-50 px-2.5 py-1.5 font-medium text-brand-700">{CATEGORY[o.car.category ?? ''] ?? 'Mietwagen'}</span>
       {o.supplier?.rating != null ? <span className="inline-flex items-center gap-1 font-semibold text-brand-800" aria-label={`Vermieterbewertung ${o.supplier.rating} bei DiscoverCars`}><Star className="h-3.5 w-3.5" aria-hidden="true" />{o.supplier.rating.toLocaleString('de-CH', { maximumFractionDigits: 1 })}</span> : null}
     </div>
-    <div className="my-3 flex h-36 items-center justify-center rounded-2xl bg-surface-25">
-      <VehicleImage offer={o} />
+    <div className="relative my-3">
+      <div className="flex h-36 items-center justify-center rounded-2xl bg-surface-25"><VehicleImage offer={o} /></div>
+      {saveAction}
     </div>
     <div className="min-w-0 flex-1">
       <p className="text-xs text-ink-600">{o.supplier?.name ?? 'DiscoverCars'}{o.supplier?.review_count != null ? ` · ${o.supplier.review_count} Bewertungen` : ''}</p>
@@ -57,7 +58,6 @@ export function OfferCard({ offer: o, selected, onCompare, onDetails, expired, s
       <p className="mt-1 text-2xl font-bold tracking-tight text-brand-800">{money(o.price.total, o.price.currency)}</p>
       <PreisstandHinweis suchzeit={suchzeit} />
       <button className={`${PRIMARY} mt-3 w-full`} type="button" disabled={expired} onClick={onDetails}>Angebot ansehen<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
-      {saveAction}
       <label className="mt-1 flex min-h-11 cursor-pointer items-center justify-center gap-2 text-sm font-medium text-brand-800"><input type="checkbox" checked={selected} disabled={expired} onChange={onCompare} className="h-4 w-4 accent-brand-800" />Vergleichen<span className="sr-only">: {o.car.name} bei {o.supplier?.name}</span></label>
     </div>
   </article>

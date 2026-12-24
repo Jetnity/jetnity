@@ -63,8 +63,10 @@ try {
     const unexpected = []
     await page.route('**/*', async route => {
       const url = new URL(route.request().url())
-      if (url.host !== localHost || forbidden.test(url.pathname)) {
-        if (forbidden.test(url.pathname)) unexpected.push(url.pathname)
+      // Jetnitys eigenes Ortsregister ohne Suchangaben ist keine Anbietersuche.
+      const ortsregister = url.pathname === '/api/mobility/omio' && !url.search
+      if (url.host !== localHost || (forbidden.test(url.pathname) && !ortsregister)) {
+        if (forbidden.test(url.pathname)) unexpected.push(url.pathname + url.search)
         await route.abort()
       } else await route.continue()
     })
@@ -76,7 +78,9 @@ try {
     }, { trip: reise, mode: theme })
     try {
       await page.goto(BASE + '/ui-audit/trip-workspace?ansicht=organisieren&kategorie=fluege', { waitUntil: 'load' })
-      await page.locator('[data-workspace-theme="' + theme + '"]').waitFor()
+      // Hell ist der Grundzustand ohne Attribut, nur Dunkel wird am Wurzelelement gesetzt.
+      await page.locator('[data-suchbereich="fluege"]').waitFor({ state: 'visible' })
+      await page.locator(theme === 'dark' ? 'html[data-workspace-theme="dark"]' : 'html:not([data-workspace-theme])').waitFor({ state: 'attached' })
       for (const [k, label, title, itemId] of KATEGORIEN) {
         if (k !== 'fluege') await page.getByRole('tab', { name: label, exact: true }).click()
         const panel = page.locator('[data-suchbereich="' + k + '"]')
@@ -86,9 +90,8 @@ try {
         const content = await inventory.innerText()
         if (!content.includes(title)) throw new Error(k + ': saved item missing')
         if (k === 'fluege' && !content.includes('3 Flüge')) throw new Error('three saved flights not visible')
-        const disclosure = panel.locator('[data-organisieren-suche-toggle="' + k + '"]')
-        if (await disclosure.getAttribute('aria-expanded') !== 'false') throw new Error(k + ': legacy search opened automatically')
-        if (await panel.locator('[data-organisieren-suche="' + k + '"]').isVisible()) throw new Error(k + ': search visible without click')
+        if (await panel.locator('[data-organisieren-suche-toggle]').count()) throw new Error(k + ': search hidden behind a toggle')
+        await panel.locator('[data-organisieren-suche="' + k + '"] .sl').waitFor({ state: 'visible' })
         if (await page.getByText('Der passende Flug für deine Reise.', { exact: true }).count()) throw new Error('old KAYAK search mounted')
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)
         if (overflow) throw new Error(k + ': horizontal overflow')

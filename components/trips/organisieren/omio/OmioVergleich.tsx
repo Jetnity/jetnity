@@ -2,10 +2,7 @@
 import { useMemo, useState, useEffect, useId, useSyncExternalStore } from 'react'
 import {
   ArrowDownUp,
-  ArrowLeftRight,
   ArrowUpRight,
-  Bookmark,
-  BookmarkCheck,
   BusFront,
   CalendarDays,
   Clock3,
@@ -18,7 +15,10 @@ import {
   TrainFront,
 } from 'lucide-react'
 import Ortswahl from './Ortswahl'
+import Merkherz from '@/components/saved-offers/Merkherz'
 import Suchkalender from '../auswahl/Suchkalender'
+import Suchleiste from '../suchleiste/Suchleiste'
+import { ReisendePopover } from '../suchleiste/Suchpopover'
 import Streckenkarte from './Streckenkarte'
 import WeitereVerbindungen from './WeitereVerbindungen'
 import { useStreckenwerte } from './Streckenwerte'
@@ -62,6 +62,8 @@ export default function OmioVergleich({
   kontext,
   reisende,
   waehrung,
+  sofort = false,
+  laedt = false,
 }: {
   katalog: Register
   startIndex?: number
@@ -69,6 +71,10 @@ export default function OmioVergleich({
   kontext: string
   reisende: number
   waehrung: string
+  /** Ein ausdrücklich gewählter Reiseabschnitt zeigt seinen Vergleich ohne weiteren Klick. */
+  sofort?: boolean
+  /** Der Ortskatalog fehlt noch: Die Suchleiste steht schon, nimmt aber noch keine Eingaben an. */
+  laedt?: boolean
 }) {
   const uid = useId(),
     mobil = useSyncExternalStore(beobachteBreite, schmal, () => false)
@@ -93,11 +99,12 @@ export default function OmioVergleich({
   const start = etappen[startIndex]
   const anzahl = Math.max(1, Math.min(9, reisende))
   const [personen, setPersonen] = useState(anzahl),
-    [vergleichPersonen, setVergleichPersonen] = useState(anzahl)
+    [vergleichPersonen, setVergleichPersonen] = useState(anzahl),
+    [reisendeOffen, setReisendeOffen] = useState(false)
   const [von, setVon] = useState<Ort | null>(start?.von ?? null),
     [nach, setNach] = useState<Ort | null>(start?.nach ?? null)
   const [datum, setDatum] = useState(start?.datum ?? ''),
-    [treffer, setTreffer] = useState<Abschnitt | null>(start ?? null)
+    [treffer, setTreffer] = useState<Abschnitt | null>(sofort ? start ?? null : null)
   const [version, neu] = useState(0),
     [sort, setSort] = useState('auswahl'),
     [fehler, setFehler] = useState(''),
@@ -123,15 +130,15 @@ export default function OmioVergleich({
     const neu = { ...(zuletzt === none ? merkliste : zuletzt) }
     if (neu[routekey] === mode) {
       delete neu[routekey]
-      setMeldung('Vormerkung entfernt.')
+      setMeldung('Nicht mehr gemerkt.')
     } else {
       neu[routekey] = mode
-      setMeldung(namen[mode] + ' für diese Etappe vorgemerkt.')
+      setMeldung(namen[mode] + ' für diese Etappe auf diesem Gerät gemerkt.')
     }
     try {
       localStorage.setItem(merkenKey + kontext, JSON.stringify(neu))
     } catch {
-      setMeldung('Die Vormerkung gilt für diese Sitzung.')
+      setMeldung('Nur für diese Sitzung gemerkt: Der Speicher dieses Geräts ist nicht verfügbar.')
     }
     setMerkliste(neu)
   }
@@ -181,75 +188,63 @@ export default function OmioVergleich({
         }}
       >
         <div className="ov-formhead">
-          <h2>
-            <Route />
-            Verbindung suchen
-          </h2>
+          <h2>Verbindung suchen</h2>
         </div>
-        <div className="ov-fields">
-          <Ortswahl
-            key={'von' + version}
-            titel="Von"
-            orte={orte}
-            wert={von}
-            bevorzugt={bevorzugt}
-            setzen={(o) => {
-              bearbeiten()
-              setVon(o)
-            }}
-          />
-          <button
-            type="button"
-            className="ov-swap"
-            aria-label="Start und Ziel tauschen"
-            onClick={() => {
-              setVon(nach)
-              setNach(von)
-              neu((i) => i + 1)
-              bearbeiten()
-            }}
-          >
-            <ArrowLeftRight size={17} />
-          </button>
-          <Ortswahl
-            key={'nach' + version}
-            titel="Nach"
-            orte={orte}
-            wert={nach}
-            bevorzugt={bevorzugt}
-            setzen={(o) => {
-              bearbeiten()
-              setNach(o)
-            }}
-          />
-          <Suchkalender className="ov-date" start={datum} ende="" startLabel="Reisedatum" endeLabel=""
-            einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
-            setzen={wert => { setDatum(wert); bearbeiten() }} />
-          <label className="ov-people">
-            Reisende
-            <select
-              aria-label="Anzahl Reisende"
-              value={personen}
-              onChange={(e) => {
-                setPersonen(Number(e.target.value))
+        <fieldset disabled={laedt} className="ov-felder">
+          <legend className="ov-sr">Suchangaben</legend>
+          <Suchleiste
+            anzahlOrte={2}
+            tausch={{
+              label: 'Start und Ziel tauschen',
+              onClick: () => {
+                setVon(nach)
+                setNach(von)
+                neu((i) => i + 1)
                 bearbeiten()
-              }}
-            >
-              {Array.from({ length: 9 }, (_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  {i + 1} {i === 0 ? 'Erwachsener' : 'Erwachsene'}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="ov-primary" type="submit">
-            <Search size={18} />
-            Vergleichen
-          </button>
-        </div>
+              },
+            }}
+            orte={
+              <>
+                <Ortswahl
+                  key={'von' + version}
+                  titel="Von"
+                  orte={orte}
+                  wert={von}
+                  bevorzugt={bevorzugt}
+                  setzen={(o) => {
+                    bearbeiten()
+                    setVon(o)
+                  }}
+                />
+                <Ortswahl
+                  key={'nach' + version}
+                  titel="Nach"
+                  orte={orte}
+                  wert={nach}
+                  bevorzugt={bevorzugt}
+                  setzen={(o) => {
+                    bearbeiten()
+                    setNach(o)
+                  }}
+                />
+              </>
+            }
+          >
+            <Suchkalender start={datum} ende="" startLabel="Reisedatum" endeLabel=""
+              einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
+              setzen={wert => { setDatum(wert); bearbeiten() }} />
+            <ReisendePopover wert={personen} offen={reisendeOffen} setOffen={setReisendeOffen}
+              setzen={wert => { setPersonen(wert); bearbeiten() }} />
+            <button className="org-go" type="submit">
+              <Search size={18} aria-hidden="true" />
+              Vergleichen
+            </button>
+          </Suchleiste>
+        </fieldset>
+        {laedt && <p className="ov-hint" role="status">Streckenkatalog wird geladen …</p>}
         {datum && etappen.some(s => s.ausTagesplan && s.datum === datum && s.von.id === von?.id && s.nach.id === nach?.id) &&
           <p className="ov-hint">Datum aus deinem Tagesplan vorgeschlagen.</p>}
-        {etappen.length > 0 && (
+        {!laedt && etappen.length > 0 && (
           <div className="ov-legs" aria-label="Reiseetappen">
             <span>Reiseetappen</span>
             {etappen.map((s, i) => (
@@ -302,7 +297,7 @@ export default function OmioVergleich({
           </div>
           {offen && (
             <p className="ov-warning" role="status">
-              Suchfelder geändert. Mit „Vergleichen“ aktualisierst du die Ergebnisse.
+              Suchfelder geändert. Mit «Vergleichen» aktualisierst du die Ergebnisse.
             </p>
           )}
           <button
@@ -346,20 +341,13 @@ export default function OmioVergleich({
                           <span className="ov-cheap">Niedrigster Katalogpreis</span>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="ov-save"
+                      <Merkherz
+                        titel={`${namen[row.mode]} für diese Etappe`}
+                        gemerkt={gemerkt}
                         disabled={offen}
-                        aria-label={
-                          namen[row.mode] +
-                          (gemerkt ? ' aus Vormerkung entfernen' : ' für diese Etappe vormerken')
-                        }
-                        aria-pressed={gemerkt}
-                        title={gemerkt ? 'Vorgemerkt' : 'Auf diesem Gerät vormerken'}
+                        hinweis={gemerkt ? 'Auf diesem Gerät gemerkt' : 'Auf diesem Gerät merken'}
                         onClick={() => merken(row.mode)}
-                      >
-                        {gemerkt ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
-                      </button>
+                      />
                     </div>
                     <div className="ov-facts">
                       <div>
@@ -413,12 +401,13 @@ export default function OmioVergleich({
               )}
               {!link && (
                 <p className="ov-warning">
-                  Wähle einen Reisetag und bestätige mit „Vergleichen“, um die Abfahrten bei Omio zu prüfen.
+                  Wähle einen Reisetag und bestätige mit «Vergleichen», um die Abfahrten bei Omio zu prüfen.
                 </p>
               )}
               <p className="ov-disclosure">
                 <Info size={15} />
                 <span>
+                  Das Herz merkt ein Verkehrsmittel auf diesem Gerät, nicht in deinem Konto.{' '}
                   Omio-Katalog · {datumText(werte.stand)}. Preis und kürzeste Dauer sind getrennte
                   Streckenwerte. Abfahrtszeiten, Verfügbarkeit und Preis für deine Reisegruppe zeigt Omio. Bei
                   einer vermittelten Buchung kann Jetnity eine Provision erhalten.
@@ -445,7 +434,7 @@ export default function OmioVergleich({
           </div>
         </div>
       )}
-      {!treffer && <p className="ov-hint">Wähle Start und Ziel, um Verbindungen zu vergleichen.</p>}
+      {!treffer && !laedt && <p className="ov-hint">Wähle Start und Ziel, um Verbindungen zu vergleichen.</p>}
       <span className="ov-sr" role="status">
         {meldung}
       </span>

@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 23.12.2026 – Organisieren mit sofort sichtbarer Suche, Draft zur Abnahme
+
+PO-Auftrag vom 23.12.2026, UI/UX-Slice 1. Alle fünf Kategorien zeigen die Suche sofort als kompakte Suchleiste, Personen und Zusatzangaben liegen in einem Popover mit `+/-`, gemerkt wird mit dem Herz auf der Karte. Die Merkbox in Organisieren entfällt, bestehende Einträge bleiben. Eingebettete Anbieterlisten können kein eigenes Herz tragen. «Meine Reisen» (Slice 2) und die Startseitentexte sind nicht betroffen. Die TL-Korrekturen B02–B04 und ADR-0277 sind abgenommen. B01-R1 ist umgesetzt: Das Aktivitätsherz merkt nur, entfernt wird unter `/account/merkliste`. Die finale TL-Abnahme steht aus. [ADR-0277](DECISIONS.md).
+
 ## 23.12.2026 – TW9 Workspace-Gesamtprüfung, Evidence auf main `3d156aaf0`
 
 Evidence- und Continuity-Draft nach Main-CI #5252. Die zwölf Funktionsgruppen sind auf dem Produktpfad implementiert und gegen bestehende Tests sowie Chromium-/Playwright-WebKit-Harnesses geprüft. Die sechs Speicherverträge und `#1348` bleiben PREPARED_DISABLED. TW8 bleibt BLOCKED. TW9-Gesamtfreigabe und das finale Workspace-Intelligence-Audit bleiben offen. Kein Produktcodediff in diesem Slice. [Evidence](docs/WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).

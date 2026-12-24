@@ -17,9 +17,9 @@ export default function SavedOffers({ offers }: { offers: SavedOffer[] }) {
   const [pending, setPending] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   return <div className="grid gap-5">
-    <ManualOffer merklisteLink={false} onSaved={() => router.refresh()} />
+    <ManualOffer onSaved={() => router.refresh()} />
     {message && <p role="status" className="text-sm text-brand-800">{message}</p>}
-    {!offers.length ? <Leerzustand symbol={Heart} titel="Deine Merkliste ist noch leer.">Merke einen Mietwagen direkt am Ergebnis oder erfasse oben ein Angebot selbst.</Leerzustand> : <ul className="grid gap-4">{offers.map(o => {
+    {!offers.length ? <Leerzustand symbol={Heart} titel="Deine Merkliste ist noch leer.">Merke Mietwagen und Aktivitäten mit dem Herz auf der Karte oder erfasse oben ein Angebot selbst.</Leerzustand> : <ul className="grid gap-4">{offers.map(o => {
       const url = safeOfferUrl(o.url)
       const evidence = savedOfferEvidence(o)
       return <li key={o.id} className="min-w-0 rounded-card border border-border bg-card p-5 shadow-card">
@@ -27,7 +27,7 @@ export default function SavedOffers({ offers }: { offers: SavedOffer[] }) {
           setPending(o.id); setMessage('')
           try { const result = await removeSavedOffer(o.id); if (result.ok) { setMessage('Angebot entfernt.'); router.refresh() } else setMessage(result.message) } catch { setMessage('Entfernen konnte nicht bestätigt werden. Bitte lade die Merkliste erneut.') } finally { setPending(null) }
         }}><Trash2 className="h-4 w-4" aria-hidden="true" /></button></div>
-        <p className="mt-2 break-words text-sm text-ink-700">{o.destination ? `${o.destination} · ` : ''}{o.provider} · {o.source === 'manual' ? 'Selbst erfasst' : 'Angebotsreferenz von DiscoverCars'}</p>
+        <p className="mt-2 break-words text-sm text-ink-700">{o.destination ? `${o.destination} · ` : ''}{o.provider} · {o.source === 'manual' ? 'Gemerkt oder selbst erfasst' : 'Angebotsreferenz von DiscoverCars'}</p>
         {(o.starts_on || o.ends_on) && <p className="mt-2 text-sm text-ink-700">{o.starts_on ?? 'Anfang offen'} {o.starts_at?.slice(0, 5)} {o.start_timezone} → {o.ends_on ?? 'Ende offen'} {o.ends_at?.slice(0, 5)} {o.end_timezone}</p>}
         <dl className="mt-3 grid gap-2 rounded-2xl border border-line-200 bg-surface-50 p-3 text-sm text-ink-800 sm:grid-cols-2" data-offer-evidence>
           <div><dt className="font-semibold">Herkunft</dt><dd>{evidence.herkunft}</dd></div>

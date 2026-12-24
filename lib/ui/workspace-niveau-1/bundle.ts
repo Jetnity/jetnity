@@ -26,6 +26,7 @@ const CSS_DATEIEN = [
   'components/trips/organisieren/organisieren.css',
   'components/trips/organisieren/hotelsuche.css',
   'components/trips/organisieren/fluege/flugsuche.css',
+  'components/trips/organisieren/suchleiste/suchleiste.css',
   'components/trips/workspace-premium-c.css',
   'components/trips/workspace-preparation-premium-d.css',
   'components/trips/workspace-entry-premium-d.css',
@@ -57,7 +58,7 @@ export async function projektCss() {
 export const ANBIETER_RAHMEN = 'http://localhost:3999'
 
 /** `mitAnbieter`: Flugvergleich mit Anbieterrahmen (Production-Pfad); sonst die Flugsuche ohne Anbieter. */
-export async function bundeln(mitAnbieter: boolean, entry = HARNESS) {
+export async function bundeln(mitAnbieter: boolean, entry = HARNESS, zuerst: esbuild.Plugin[] = []) {
   const wurzel = process.cwd()
   const gebaut = await esbuild.build({
     absWorkingDir: wurzel,
@@ -73,6 +74,7 @@ export async function bundeln(mitAnbieter: boolean, entry = HARNESS) {
     },
     banner: { js: 'var __name=(target)=>target;globalThis.process=globalThis.process||{env:{NODE_ENV:"production"}};globalThis.global=globalThis;' },
     plugins: [
+      ...zuerst,
       atlasServerActions,
       {
         name: 'workspace-niveau-shims',

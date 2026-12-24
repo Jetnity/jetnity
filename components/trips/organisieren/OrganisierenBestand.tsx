@@ -18,12 +18,16 @@ const ZAHLWORT: Record<Suchkategorie, [string, string]> = {
 
 const SICHTBAR = 3
 
+export function bestandText(kategorie: Suchkategorie, anzahl: number) {
+  return `${anzahl} ${ZAHLWORT[kategorie][anzahl === 1 ? 0 : 1]} in deiner Reise`
+}
+
 function PreisText({ preis }: { preis: BestandEintrag['preis'] }) {
   if (preis.art === 'preis') return <span className="min-w-0 break-words text-meta">Gespeicherter Betrag: <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="font-semibold" /></span>
   return <span className="text-[color:var(--org-muted)]">{preis.art === 'ohne' ? 'ohne Preis' : 'Preis nicht lesbar'}</span>
 }
 
-/** «Das hast du schon»: was in dieser Kategorie bereits in der Reise steht, vor der Suche. */
+/** «Das hast du schon»: was in dieser Kategorie bereits in der Reise steht, unter der Suche. */
 export default function OrganisierenBestand({
   kategorie,
   eintraege,
@@ -36,7 +40,6 @@ export default function OrganisierenBestand({
   const id = useId()
   const [alle, setAlle] = useState(false)
   if (eintraege.length === 0) return null
-  const [einzahl, mehrzahl] = ZAHLWORT[kategorie]
   const sichtbar = alle ? eintraege : eintraege.slice(0, SICHTBAR)
   const rest = eintraege.length - SICHTBAR
   return (
@@ -44,7 +47,7 @@ export default function OrganisierenBestand({
       <div className="org-bestand-kopf">
         <h3 id={`${id}-titel`}>Das hast du schon</h3>
         <p>
-          {eintraege.length} {eintraege.length === 1 ? einzahl : mehrzahl} in deiner Reise
+          {bestandText(kategorie, eintraege.length)}
         </p>
       </div>
       <ul>
