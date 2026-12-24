@@ -12,6 +12,7 @@ const FEHLER_GRENZEN = [
   'app/(public)/error.tsx',
   'app/account/error.tsx',
   'app/(admin)/admin/error.tsx',
+  'app/global-error.tsx',
 ] as const
 
 const KONSTANTE_FALLBACKS = ['#unbekannt', '#unknown', '#n/a', '#fallback', '#error']
@@ -43,10 +44,12 @@ function ohneDevDiagnose(quelle: string): string {
   return quelle
     .replace(/if\s*\(\s*process\.env\.NODE_ENV\s*!==\s*['"]production['"]\s*\)\s*\{[\s\S]*?\}/g, '')
     .replace(/\{process\.env\.NODE_ENV\s*!==\s*['"]production['"]\s*&&\s*\([\s\S]*?\)\}/g, '')
+    // app/global-error.tsx uses a ternary <pre> for the same non-production diagnose branch.
+    .replace(/\{process\.env\.NODE_ENV\s*!==\s*['"]production['"]\s*\?[\s\S]*?:\s*null\}/g, '')
 }
 
 describe('V1 Error Reference Usability 1 bleibt wahrheits- und sicherheitstreu', () => {
-  test('alle drei Fehlergrenzen zeigen eine stabile Fehler-ID und den faktischen Support-Kanal', () => {
+  test('alle Fehlergrenzen zeigen eine stabile Fehler-ID und den faktischen Support-Kanal', () => {
     for (const datei of FEHLER_GRENZEN) {
       assert.equal(existsSync(join(wurzel, datei)), true, datei)
       const quelle = lese(datei)
@@ -75,7 +78,7 @@ describe('V1 Error Reference Usability 1 bleibt wahrheits- und sicherheitstreu',
     }
   })
 
-  test('keine der drei Fehlergrenzen loggt das Error-Objekt in Production', () => {
+  test('keine Fehlergrenze loggt das Error-Objekt in Production', () => {
     for (const datei of FEHLER_GRENZEN) {
       const quelle = lese(datei)
       assert.equal(/error\.stack/.test(quelle), false, datei)
@@ -90,6 +93,20 @@ describe('V1 Error Reference Usability 1 bleibt wahrheits- und sicherheitstreu',
       assert.equal(/error\?\.message/.test(ohneDiagnose), false, `${datei} error?.message`)
       assert.equal(/error\.message/.test(ohneDiagnose), false, `${datei} error.message`)
     }
+  })
+
+  test('app/global-error.tsx Production-Zweig zeigt keine internen Meldungen oder Stacks', () => {
+    const quelle = lese('app/global-error.tsx')
+    assert.match(quelle, /process\.env\.NODE_ENV\s*!==\s*['"]production['"]/)
+    assert.match(quelle, /Das hat gerade nicht funktioniert/)
+    assert.match(quelle, /Fehler-ID/)
+    assert.match(quelle, /mailto:info@jetnity\.ch/)
+    const ohneDiagnose = ohneDevDiagnose(quelle)
+    assert.equal(/error\?\.message/.test(ohneDiagnose), false)
+    assert.equal(/error\.message/.test(ohneDiagnose), false)
+    assert.equal(/error\.stack/.test(ohneDiagnose), false)
+    assert.equal(/console\.error\s*\(/.test(ohneDiagnose), false)
+    assert.equal(/<pre[\s\S]*error/.test(ohneDiagnose), false)
   })
 
   test('Admin-Fehlergrenze hängt nicht am Digest und zeigt keine Production-Rohdetails', () => {

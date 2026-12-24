@@ -20,10 +20,6 @@ export function auswirkungen(
   unterkunftLesen: (reise: Trip) => UnterkunftAbdeckung = unterkunftAbdeckung,
 ): Auswirkungsgruppe[] {
   const basic = reiseDiff(vorher, nachher).filter(d => d.art === 'stammdaten').map((d, i) => ({ id: `basic-${i}`, text: d.text }))
-  if (vorher.budgetAmount !== nachher.budgetAmount) {
-    const row = basic.find(d => d.text.startsWith('Budgetziel:'))
-    if (row) row.text = `Budgetziel (${vorher.currency}): ${vorher.budgetAmount ?? 'offen'} → ${nachher.budgetAmount ?? 'offen'}`
-  }
   // A non-lossy summary of all trip-wide material fields.
   basic.push({ id: 'range', text: `Reise: ${datum(vorher.startDate)} bis ${datum(vorher.endDate)} (${vorher.days.length} ${vorher.days.length === 1 ? 'Tag' : 'Tage'}) → ${datum(nachher.startDate)} bis ${datum(nachher.endDate)} (${nachher.days.length} ${nachher.days.length === 1 ? 'Tag' : 'Tage'})` })
   const stages: Auswirkungsgruppe['zeilen'] = [], days: Auswirkungsgruppe['zeilen'] = []

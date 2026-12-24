@@ -220,10 +220,8 @@ export default function PlanpunktEditor({
     ...(inhaltErlaubt && (kind === 'transfer' || kind === 'rental_car') ? { reisedaten } : {}),
     ...(weiterePreisAktiv ? { nutzerpreis } : {}),
     ...(zeitzonenAktiv ? { departureTimeZone, arrivalTimeZone } : {}),
-    ...(preiszeitpunktAktivJetzt ? {
-      priceAsOf: priceAsOf || null,
-      ...(vorhandenerPreisstand.priceOrigin ? { priceOrigin: vorhandenerPreisstand.priceOrigin } : {}),
-    } : {}),
+    // Omit empty asOf (fehlend) so unchanged prices keep evidence; never forward/forge origin.
+    ...(preiszeitpunktAktivJetzt && priceAsOf ? { priceAsOf } : {}),
   }
   let preview: ReturnType<typeof aenderungsAuswirkung> = null
   if (original && (!preisAktiv || preis.ok)) {

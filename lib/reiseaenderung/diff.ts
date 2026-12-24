@@ -156,10 +156,21 @@ export function reiseDiff(vorher: Reisegraph, nachher: Reisegraph): DiffEintrag[
       text: `Reisende: ${vorher.travellers} → ${nachher.travellers}`,
     })
   }
+  if (vorher.currency !== nachher.currency) {
+    eintraege.push({
+      art: 'stammdaten',
+      text: `Budgetwährung: ${vorher.currency} → ${nachher.currency} (keine Umrechnung; Planpunktpreise und ihre Währungen bleiben unverändert)`,
+    })
+  }
   if (vorher.budgetAmount !== nachher.budgetAmount) {
     eintraege.push({
       art: 'stammdaten',
-      text: `Budgetziel: ${vorher.budgetAmount ?? 'offen'} → ${nachher.budgetAmount ?? 'offen'}`,
+      text: `Budgetziel: ${vorher.budgetAmount ?? 'offen'} ${vorher.currency} → ${nachher.budgetAmount ?? 'offen'} ${nachher.currency}`,
+    })
+  } else if (vorher.currency !== nachher.currency && vorher.budgetAmount != null) {
+    eintraege.push({
+      art: 'stammdaten',
+      text: `Budgetziel bleibt ${vorher.budgetAmount} als ${nachher.currency}-Ziel (ausdrücklich bestätigt, nicht umgerechnet)`,
     })
   }
   if (vorher.pace !== nachher.pace) {

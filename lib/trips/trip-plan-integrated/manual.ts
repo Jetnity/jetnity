@@ -5,7 +5,7 @@ import type { Trip, TripItem } from '@/types/trips'
 import { manuellBearbeitbar, ortsbindungPruefen, reisedatenFuer } from '@/lib/trips/manuelle-reisedaten'
 import { autofahrtOriginalschutzPruefen, autofahrtSchreibenPruefen, type Autofahrtvertrag } from '@/lib/trips/eigene-autofahrt'
 import { lokaleReihenfolgeErlaubt, zeitzonenSchreibwert, zeitzonenSchreibenPruefen, zeitzonenangabeLesen, endpunktzeitzonenAktiv, type Endpunktzeitzonenvertrag, type PlanpunktMitEndpunktzeitzonen } from '@/lib/trips/endpunkt-zeitzonen'
-import { angabeLesen, preisBetragGeaendert, preisnachweisErlaubtFuer, preisnachweisSchreibwert, preisnachweisSchreibenPruefen, preiszeitpunktAktiv, PREISZEITPUNKT_GESPERRT, punktPreisnachweis, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
+import { preisBetragGeaendert, preisnachweisErlaubtFuer, preisnachweisSchreibspalten, preisnachweisSchreibenPruefen, preiszeitpunktAktiv, PREISZEITPUNKT_GESPERRT, punktPreisnachweis, type PlanpunktMitPreisnachweis, type Preiszeitpunktvertrag } from '@/lib/trips/preiszeitpunkt-herkunft'
 import { nachweisFuerWeitereNutzerpreise, weitereNutzerpreisSchema, weitereNutzerpreisSchreibenPruefen, weitereNutzerpreiseAktiv, WEITERE_NUTZERPREISE_GESPERRT, type WeitereNutzerpreiseVertrag } from '@/lib/trips/weitere-nutzerpreise'
 
 export const KONFLIKT = 'Der Planpunkt hat sich inzwischen geändert. Bitte lade die Reise neu; deine Eingabe bleibt erhalten.'
@@ -93,14 +93,6 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
         ? ((original as PlanpunktMitEndpunktzeitzonen).arrivalTimeZone ?? null)
         : zeitzonenSchreibwert(a.inhalt.arrivalTimeZone),
     } : {}),
-    ...(preiszeitpunktAktiv(preiszeitpunktvertrag) && (preisnachweisErlaubtFuer(original.kind) || (nachweisFuerWeitereNutzerpreise(original.kind) && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag))) && (angabeLesen(a.inhalt.priceOrigin) !== 'fehlend' || angabeLesen(a.inhalt.priceAsOf) !== 'fehlend') ? {
-      priceOrigin: angabeLesen(a.inhalt.priceOrigin) === 'fehlend'
-        ? ((original as PlanpunktMitPreisnachweis).priceOrigin ?? null)
-        : preisnachweisSchreibwert(a.inhalt.priceOrigin, 'origin'),
-      priceAsOf: angabeLesen(a.inhalt.priceAsOf) === 'fehlend'
-        ? ((original as PlanpunktMitPreisnachweis).priceAsOf ?? null)
-        : preisnachweisSchreibwert(a.inhalt.priceAsOf, 'zeit'),
-    } : {}),
   } : {}), dayId: a.dayId }
   if (!weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag) && nachweisFuerWeitereNutzerpreise(original.kind) && preisBetragGeaendert(original, next)) {
     throw new Error(WEITERE_NUTZERPREISE_GESPERRT)
@@ -109,14 +101,20 @@ export function punktAendern(reise: Trip, original: TripItem, eingabe: unknown, 
     const alt = punktPreisnachweis(original as PlanpunktMitPreisnachweis)
     if (alt.priceOrigin || alt.priceAsOf) throw new Error(PREISZEITPUNKT_GESPERRT)
   }
-  if (preiszeitpunktAktiv(preiszeitpunktvertrag) && a.art === 'inhalt') {
-    if (next.priceAmount == null || !next.priceCurrency) {
-      next.priceOrigin = null
-      next.priceAsOf = null
-    } else if (preisBetragGeaendert(original, next)) {
-      if (angabeLesen(a.inhalt.priceOrigin) === 'fehlend') next.priceOrigin = null
-      if (angabeLesen(a.inhalt.priceAsOf) === 'fehlend') next.priceAsOf = null
-    }
+  // Reuse #1364/#1365 canonical write columns: missing origin and missing asOf stay separate;
+  // a changed amount never keeps stale evidence; provider origin is never minted here.
+  if (preiszeitpunktAktiv(preiszeitpunktvertrag) && a.art === 'inhalt'
+    && (preisnachweisErlaubtFuer(original.kind)
+      || (nachweisFuerWeitereNutzerpreise(original.kind) && weitereNutzerpreiseAktiv(weitereNutzerpreiseVertrag)))) {
+    const spalten = preisnachweisSchreibspalten(
+      a.inhalt.priceOrigin,
+      a.inhalt.priceAsOf,
+      preiszeitpunktvertrag,
+      original as PlanpunktMitPreisnachweis,
+      { priceAmount: next.priceAmount, priceCurrency: next.priceCurrency },
+    )
+    if (Object.hasOwn(spalten, 'price_origin')) next.priceOrigin = spalten.price_origin ?? null
+    if (Object.hasOwn(spalten, 'price_as_of')) next.priceAsOf = spalten.price_as_of ?? null
   }
   if (a.art === 'inhalt' && a.inhalt.userStayPrice !== undefined) {
     if (a.inhalt.userStayPrice === null) delete next.userStayPrice

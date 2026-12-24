@@ -7,6 +7,7 @@ import { reiseSchema } from '@/lib/trips/schema'
 import { istKommerziell } from '@/lib/reiseaenderung/geschuetzt'
 import { bedeutung, fingerprint, kanonisch, mutationskennung, type SpeicherErgebnis } from './bestaetigung'
 import { manuellerEntwurf, vorschauKennungen, type ManuellerEntwurf } from './entwurf'
+import { istManuelleReiseWaehrung } from './waehrung'
 import type { Trip, TripItem } from '@/types/trips'
 
 export const RUECKNAHME_FRIST_MS = 120_000
@@ -52,7 +53,20 @@ function gegenentwurf(vorher: Trip, nachher: Trip): ManuellerEntwurf | null {
   if (vorher.id !== nachher.id) return null
   const eingabe: ManuellerEntwurf = {}
   if (vorher.title !== nachher.title) eingabe.title = vorher.title
-  if (vorher.budgetAmount !== nachher.budgetAmount) {
+  if (vorher.travellers !== nachher.travellers) eingabe.travellers = vorher.travellers
+  if (vorher.origin !== nachher.origin) {
+    if (!vorher.origin) return null
+    eingabe.origin = vorher.origin
+  }
+  if (vorher.currency !== nachher.currency) {
+    if (!istManuelleReiseWaehrung(vorher.currency)) return null
+    eingabe.currency = vorher.currency
+    if (nachher.budgetAmount != null) {
+      if (vorher.budgetAmount === null) return null
+      eingabe.budgetAmount = vorher.budgetAmount
+    }
+  }
+  if (vorher.budgetAmount !== nachher.budgetAmount && eingabe.budgetAmount === undefined) {
     if (vorher.budgetAmount === null) return null
     eingabe.budgetAmount = vorher.budgetAmount
   }
@@ -95,6 +109,26 @@ export function rueckgabePlanen(vorher: Trip, nachher: Trip, quelle: Quelle, see
   if (!result.ok || bedeutung(result.nachher) !== bedeutung(vorher))
     return { ok: false, meldung: AENDERUNG_GESCHUETZT }
   return { ok: true, eingabe, geplant: result.nachher, operationen: result.operationen }
+}
+
+/**
+ * Transparent pre-confirm notice when a lossless undo is not available.
+ * Never invents an undo guarantee; returns null only when rueckgabePlanen succeeds.
+ */
+export function ruecknahmeHinweisVorUebernahme(
+  vorher: Trip,
+  nachher: Trip,
+  quelle: Quelle,
+  seed: string,
+): string | null {
+  if (rueckgabePlanen(vorher, nachher, quelle, seed).ok) return null
+  if (vorher.origin !== nachher.origin && !vorher.origin) {
+    return 'Der Abreiseort war zuvor leer. Diese Änderung lässt sich nicht verlustfrei rückgängig machen.'
+  }
+  if (vorher.currency !== nachher.currency && !istManuelleReiseWaehrung(vorher.currency)) {
+    return 'Die bisherige Währung liegt ausserhalb der auswählbaren Währungen (CHF, EUR, USD, GBP). Eine verlustfreie Rücknahme ist nicht möglich.'
+  }
+  return AENDERUNG_GESCHUETZT
 }
 
 function fristGeprueft(nachher: Trip, jetzt: number): boolean {
