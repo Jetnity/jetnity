@@ -10,6 +10,8 @@
 // Titel, Orte und Abzeichen stehen auf dem Foto, in beiden Themen gleich: weisse
 // Schrift auf einem Verlauf, der mit dem Text mitwächst. So hängt der Kontrast
 // nicht vom Bild ab, und bei grosser Schrift wächst das Bild statt der Text heraus.
+// Das Bildfeld braucht dafür `w-full`: Ohne feste Breite rechnet WebKit aus der gewachsenen
+// Höhe über 16:10 eine Breite und schiebt Text, Menü und ⓘ aus der Karte.
 
 import type { Route } from 'next'
 import Link from 'next/link'
@@ -52,7 +54,7 @@ export default function Reisekarte({
         !schale && 'border border-line-200 shadow-[0_12px_40px_rgba(15,46,42,0.06)]',
       )}
     >
-      <div className="relative flex aspect-[16/10] flex-col justify-between">
+      <div className="relative flex aspect-[16/10] w-full grow flex-col justify-between">
         <span className="absolute inset-0 overflow-hidden rounded-t-[25px] bg-surface-100 [&>img]:h-full [&>img]:w-full [&>img]:object-cover motion-safe:[&>img]:transition-transform motion-safe:[&>img]:duration-500 motion-safe:group-hover:[&>img]:scale-[1.04]">
           <Reisefoto ziel={ziel} breite={720} hoehe={450} />
         </span>
@@ -76,14 +78,14 @@ export default function Reisekarte({
               className="outline-none after:absolute after:inset-0 after:z-[1]"
               data-reisekarte-link
             >
-              <span className="line-clamp-3">{reise.title}</span>
+              {reise.title}
             </Link>
           </Titel>
-          <p className="mt-1 line-clamp-2 hyphens-auto break-words text-sm leading-5 text-white">{reiseOrte(reise)}</p>
+          <p className="mt-1 hyphens-auto break-words text-sm leading-5 text-white">{reiseOrte(reise)}</p>
         </div>
         <StadtbildNachweis ziel={ziel} ecke="unten-rechts" richtung="oben" />
       </div>
-      <div className="flex flex-1 items-center justify-between gap-3 px-4 py-3 sm:px-5">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm leading-5 text-ink-800">
           <span className="flex min-w-0 items-center gap-2">
             <Users aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />

@@ -32,6 +32,19 @@ describe('Reisekarte auf /reisen', () => {
     assert.match(karte({ startDate: null, endDate: null }), /Zeitraum noch offen/)
   })
 
+  test('kürzt weder den Titel noch die Orte: beides steht nur hier und wäre sonst nicht zu lesen', () => {
+    const titel = 'Grosse Familienrundreise durch Südostasien mit Zwischenhalten in Bangkok, Chiang Mai und Luang Prabang im Frühling 2027'
+    const stages = ['Wien', 'Graz', 'Klagenfurt', 'Triest', 'Venedig', 'Verona', 'Bozen', 'Innsbruck'].map((name, i) => ({ name, position: i + 1 }))
+    const html = karte({ title: titel, stages } as Partial<TripSummary>)
+    assert.ok(html.includes(titel))
+    assert.ok(html.includes('Wien · Graz · Klagenfurt · Triest · Venedig · Verona · Bozen · Innsbruck · ab Zürich'))
+    assert.doesNotMatch(html, /line-clamp|truncate|text-ellipsis/)
+  })
+
+  test('das Bildfeld wächst mit dem Text und hat eine feste Breite; WebKit macht es sonst breiter als die Karte', () => {
+    assert.match(karte(), /class="relative flex aspect-\[16\/10\] w-full grow /)
+  })
+
   test('ohne Foto steht das neutrale Motiv ohne ⓘ im Bildfeld, nie eine einfarbige Fläche', () => {
     for (const html of [karte(), karte({ stages: [] })]) {
       assert.match(html, /data-ortsmotiv/)
@@ -45,6 +58,15 @@ describe('Reisekarte auf /reisen', () => {
     assert.match(html, /href="\/reisen\/reise-1"/)
     assert.doesNotMatch(html, /<img|data-bildnachweis/)
     assert.match(renderToStaticMarkup(createElement(PersoenlicherReiseeinstieg, { reisen: [] })), /data-ortsmotiv/)
+  })
+
+  test('im Einstieg gehören Foto und ⓘ zur selben Bilddatei: fehlt die grosse, verschwindet beides', () => {
+    const einstieg = readFileSync(join(process.cwd(), 'components/account/PersoenlicherReiseeinstieg.tsx'), 'utf8')
+    assert.match(einstieg, /<Reisefoto ziel=\{ziel\} groesse="gross"/)
+    assert.match(einstieg, /<StadtbildNachweis ziel=\{ziel\} groesse="gross"/)
+    const nachweis = readFileSync(join(process.cwd(), 'components/trips/organisieren/Stadtbild.tsx'), 'utf8').split('export function StadtbildNachweis')[1]!.split('export function')[0]!
+    assert.match(nachweis, /groesse = 'klein'/)
+    assert.match(nachweis, /useStadtbild\(ziel, \{ groesse \}\)/)
   })
 
   test('das Foto kommt nur über die bestehende Bildkomponente, das ⓘ liegt ausserhalb des Links', () => {

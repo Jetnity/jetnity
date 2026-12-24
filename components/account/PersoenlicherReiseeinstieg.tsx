@@ -12,6 +12,7 @@ import type { TripSummary } from '@/types/trips'
  * The account landing never fetches a second trip list. Supplied rows are an already-read collection.
  * Das Bild ist das Foto der ersten Etappe der fortgesetzten Reise, sonst das neutrale Motiv. Der Verlauf trägt
  * die weisse Schrift: auf schmalen Bildschirmen über die ganze Fläche, auf breiten nur auf der Textseite.
+ * Die Schaltflächen haben einen festen Radius: Bei 200 % Schrift sind sie mehrzeilig, und eine volle Rundung schnitte den Text an.
  */
 export default function PersoenlicherReiseeinstieg({
   reisen,
@@ -53,18 +54,18 @@ export default function PersoenlicherReiseeinstieg({
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {fortsetzung || reisen === undefined ? (
-              <Link href={fortsetzung ? `/reisen/${fortsetzung.id}` as Route : '/reisen'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-citrus-400 px-5 py-3 text-sm font-semibold text-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+              <Link href={fortsetzung ? `/reisen/${fortsetzung.id}` as Route : '/reisen'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[1.75rem] bg-citrus-400 px-5 py-3 text-sm font-semibold text-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
                 Reise fortsetzen <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             ) : null}
-            <Link href="/planen" className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${fortsetzung || reisen === undefined ? 'border border-white/60 bg-[rgb(9_26_22/0.55)] text-white hover:bg-[rgb(9_26_22/0.8)]' : 'bg-citrus-400 text-brand-900'}`}>
+            <Link href="/planen" className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[1.75rem] px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${fortsetzung || reisen === undefined ? 'border border-white/60 bg-[rgb(9_26_22/0.55)] text-white hover:bg-[rgb(9_26_22/0.8)]' : 'bg-citrus-400 text-brand-900'}`}>
               <Plus className="h-4 w-4" aria-hidden="true" />{erstesMal ? 'Erste Reise beginnen' : 'Neue Reise beginnen'}
             </Link>
             {nurArchiv ? <Link href="/reisen?archiv=archiv" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-white underline underline-offset-4">Archivierte Reisen ansehen</Link> : null}
           </div>
         </div>
       </div>
-      <StadtbildNachweis ziel={ziel} ecke="unten-rechts" richtung="oben" />
+      <StadtbildNachweis ziel={ziel} groesse="gross" ecke="unten-rechts" richtung="oben" />
     </section>
   )
 }
