@@ -2,7 +2,7 @@
 
 Stand: 24. Dezember 2026. Auftrag: TL-Entwicklungsauftrag Update 13. Status: Draft, wartet auf die unabhängige TL-Exact-Head-Abnahme.
 
-Dieses Dokument enthält Plan, Ergebnis und Restpunkte. `ARCHITECTURE.md`, `DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` sind bewusst nicht geändert, weil der offene Draft #1376 sie ebenfalls ändert.
+Dieses Dokument enthält Plan, Ergebnis und Restpunkte. Die Entscheidung steht in ADR-0280. `ARCHITECTURE.md` ist bewusst nicht geändert, weil der offene Draft #1376 sie ebenfalls ändert.
 
 ## Plan und Grenzen
 
