@@ -13,6 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { lese, type Leseantwort, type Lesung } from '@/lib/api/datenbank-lesen'
 import type { Besuch } from '@/lib/account/besuche'
+import { leserOhneZweitenFaktor, ZWEITER_FAKTOR_OFFEN } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerComponentClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/supabase'
 
@@ -82,5 +83,6 @@ async function besucheMitClientLaden(supabase: SupabaseClient<Database>): Promis
 
 export async function besucheLaden(): Promise<BesucheLesung> {
   const supabase = await createServerComponentClient()
+  if (await leserOhneZweitenFaktor(supabase.auth)) return { zeilen: null, problem: ZWEITER_FAKTOR_OFFEN }
   return besucheMitClientLaden(supabase)
 }

@@ -52,7 +52,10 @@ describe('AP-5-S4 Vertrag und Accessibility', () => {
     assert.equal(admin.includes('istAktuellesAal2'), true)
     assert.equal(admin.includes('ADMIN_STEP_UP_PFAD'), true)
     assert.equal(admin.includes('mfaUnenrollVorbereiten'), false)
-    assert.equal(proxy.includes('getAuthenticatorAssuranceLevel'), false)
+    // Seit dem Sicherheitsblock 2FA setzt der Proxy AAL2 durch, aber nur nach dem
+    // Freigabevertrag und nur für Konten mit bestätigtem Faktor.
+    assert.match(proxy, /if \(scope\.zweiterFaktor && \(await aal2PflichtMoeglich\(process\.env\)\)\)/)
+    assert.match(proxy, /if \(aal !== 'erfuellt' && \(await aal2PflichtGilt\(process\.env\)\)\)/)
   })
 
   test('Dialog hat Fokus, Busy-State und one-time-code', () => {
@@ -87,8 +90,9 @@ describe('AP-5-S4 Vertrag und Accessibility', () => {
     assert.equal(seite.includes('listSessions'), false)
   })
 
-  test('kein globales Consumer-AAL2 und keine Auth-Config-Änderung', () => {
+  test('Konto-AAL2 im Proxy nur über die gemeinsame Prüfung und keine Auth-Config-Änderung', () => {
     assert.equal(proxy.includes("currentLevel === 'aal2'"), false)
+    assert.match(proxy, /sitzungAalPruefen\(supabase\.auth, user\)/)
     assert.match(config, /enroll_enabled\s*=\s*true/)
     assert.equal(logik.includes('Consumer-AAL2'), true)
     assert.equal(mfa.includes('globales Consumer-AAL2'), true)

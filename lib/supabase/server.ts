@@ -144,7 +144,9 @@ export async function createServerActionClient<Db = Database>(): Promise<Supabas
 
    lib/modell/kontingent.ts besitzt einen cookie-losen, nicht exportierten
    Service-Role-Zugang fuer die zwei Kontingent-RPCs; Begruendung in
-   DECISIONS.md ADR-0052 (Nachtrag). Der standardmaessig geschlossene
+   DECISIONS.md ADR-0052 (Nachtrag). lib/auth/wiederherstellung-dienst.ts
+   besitzt einen eigenen, ebenso cookie-losen fuer die 2FA-Wiederherstellung.
+   Der standardmaessig geschlossene
    AcceptedStoreDatabase-Pfad besitzt zusaetzlich einen getrennt erfassten,
    cookie-losen Service-Client fuer genau Prepare, Snapshot, Confirm und
    Cleanup. Reserve und Finalize verwenden dort weiterhin den authentifizierten

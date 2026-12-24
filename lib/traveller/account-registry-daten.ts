@@ -9,6 +9,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { lese, type Leseantwort, type Lesung, type Problem } from '@/lib/api/datenbank-lesen'
+import { leserOhneZweitenFaktor, ZWEITER_FAKTOR_OFFEN } from '@/lib/auth/zweiter-faktor-pflicht'
 import { registryTravellersAusZeilen } from '@/lib/traveller/account-registry-abbildung'
 import type { AccountRegistryTraveller } from '@/lib/traveller/account-registry'
 import { createServerComponentClient } from '@/lib/supabase/server'
@@ -49,5 +50,6 @@ export async function registryMitClientLaden(
 
 export async function registryLaden(): Promise<RegistryLesung> {
   const supabase = await createServerComponentClient()
+  if (await leserOhneZweitenFaktor(supabase.auth)) return { zeilen: null, problem: ZWEITER_FAKTOR_OFFEN }
   return registryMitClientLaden(supabase)
 }

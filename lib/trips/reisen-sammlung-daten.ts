@@ -6,6 +6,7 @@
 import 'server-only'
 
 import { lese, type Leseantwort } from '@/lib/api/datenbank-lesen'
+import { leserOhneZweitenFaktor, ZWEITER_FAKTOR_OFFEN } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerComponentClient } from '@/lib/supabase/server'
 import {
   REISEN_SAMMLUNG_ABRUF,
@@ -53,7 +54,14 @@ export async function reisenSammlungLaden(
   anfrage: GueltigeSammlung,
   client?: SammlungClient,
 ): Promise<Pick<SammlungErgebnis, 'zeilen' | 'problem' | 'hatWeiter' | 'naechsterCursor'>> {
-  const supabase = (client ?? (await createServerComponentClient())) as SammlungClient
+  let supabase = client
+  if (!supabase) {
+    const sitzung = await createServerComponentClient()
+    if (await leserOhneZweitenFaktor(sitzung.auth)) {
+      return { zeilen: [], problem: ZWEITER_FAKTOR_OFFEN, hatWeiter: false, naechsterCursor: null }
+    }
+    supabase = sitzung as unknown as SammlungClient
+  }
   // Der Alias prüft auf eine passende Etappe. Die ursprüngliche Relation liefert weiterhin die ganze Route.
   const spalten = anfrage.suchOder ? UEBERSICHT_SPALTEN + ',suchstopp:trip_stages()' : UEBERSICHT_SPALTEN
   let kette = supabase.from('trips').select(spalten)

@@ -4,6 +4,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import ZweiFaktorSchritt from '@/components/auth/ZweiFaktorSchritt';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ import {
   staerkeFarbe,
   staerkeText,
 } from '@/lib/auth/passwort-richtlinie';
+import { sitzungZweiterFaktor } from '@/lib/auth/mfa';
 import { cn } from '@/lib/utils';
 import { Loader2, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -30,11 +32,20 @@ import { Loader2, Lock, CheckCircle2, AlertCircle } from 'lucide-react';
 // bekam nach dem Absenden eine englische Ablehnung zu sehen, die zur
 // angezeigten Liste nicht passte. Beides kommt jetzt aus
 // lib/auth/passwort-richtlinie.ts, derselben Quelle wie in der Registrierung.
+//
+// Ein Reset-Link ergibt nur eine AAL1-Sitzung. Hat das Konto einen bestätigten
+// zweiten Faktor, lehnt der Auth-Server das neue Passwort dann ab
+// (insufficient_aal). Der zweite Faktor kommt deshalb vor dem Formular.
+
+function istAalFehler(fehler: unknown): boolean {
+  return (fehler as { code?: unknown } | null)?.code === 'insufficient_aal';
+}
 
 export default function UpdatePasswordPage() {
   const router = useRouter();
   const [checking, setChecking] = React.useState(true);
   const [hasSession, setHasSession] = React.useState(false);
+  const [zweiterFaktor, setZweiterFaktor] = React.useState<'offen' | 'erledigt' | 'unbekannt'>('unbekannt');
 
   const [pw, setPw] = React.useState('');
   const [pw2, setPw2] = React.useState('');
@@ -43,14 +54,20 @@ export default function UpdatePasswordPage() {
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [okMsg, setOkMsg] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    const init = async () => {
-      const { data } = await supabase.auth.getSession();
-      setHasSession(Boolean(data.session));
-      setChecking(false);
-    };
-    init();
+  const pruefen = React.useCallback(async () => {
+    setChecking(true);
+    const { data } = await supabase.auth.getSession();
+    setHasSession(Boolean(data.session));
+    if (data.session) {
+      const aal = await sitzungZweiterFaktor(supabase);
+      setZweiterFaktor(aal === 'erfuellt' ? 'erledigt' : aal === 'unbekannt' ? 'unbekannt' : 'offen');
+    }
+    setChecking(false);
   }, []);
+
+  React.useEffect(() => {
+    void pruefen();
+  }, [pruefen]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +87,8 @@ export default function UpdatePasswordPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password: pw });
       if (error) {
-        setErrorMsg(passwortAblehnung(error.message) ?? error.message ?? 'Aktualisierung fehlgeschlagen.');
+        if (istAalFehler(error)) setZweiterFaktor('offen');
+        else setErrorMsg(passwortAblehnung(error.message) ?? error.message ?? 'Aktualisierung fehlgeschlagen.');
         setLoading(false);
         return;
       }
@@ -112,6 +130,41 @@ export default function UpdatePasswordPage() {
           unter «Passwort vergessen?» an und öffne ihn dann.
         </p>
       </Statuskarte>
+    );
+  }
+
+  if (zweiterFaktor === 'unbekannt') {
+    return (
+      <Statuskarte
+        symbol={AlertCircle}
+        ton="fehler"
+        titel="Sicherheitsstand nicht prüfbar"
+        aktionen={
+          <button type="button" onClick={() => void pruefen()} className={statusAktionHaupt}>
+            Erneut prüfen
+          </button>
+        }
+        fuss={
+          <Link href="/" className={statusFussLink}>
+            Zur Startseite
+          </Link>
+        }
+      >
+        <p role="alert">
+          Ob dein Konto einen zweiten Faktor braucht, liess sich gerade nicht feststellen. Dein
+          bisheriges Passwort gilt weiter.
+        </p>
+      </Statuskarte>
+    );
+  }
+
+  if (zweiterFaktor === 'offen') {
+    return (
+      <ZweiFaktorSchritt
+        titel="Zuerst den zweiten Faktor bestätigen"
+        text="Dein Konto ist mit einer Authenticator-App geschützt. Gib den aktuellen Code ein, danach setzt du dein neues Passwort."
+        onFertig={() => setZweiterFaktor('erledigt')}
+      />
     );
   }
 

@@ -23,7 +23,7 @@ import {
   type PasskeyTotpLage,
 } from '@/lib/auth/passkey-port';
 import { sicherheitText } from '@/lib/localization/account-security-texte';
-import { erlaubtesNaechstesZiel } from '@/lib/auth/naechstes-ziel';
+import { erlaubtesNaechstesZiel, zweiFaktorSeite } from '@/lib/auth/naechstes-ziel';
 import type { OauthAnbieter as OauthName, OauthFreigabe } from '@/lib/auth/oauth-anbieter';
 import {
   Mail as MailIcon,
@@ -59,11 +59,13 @@ export default function LoginForm({
   oauth,
   sprache = 'de',
   passkeysServerAktiviert = false,
+  wiederherstellungAktiv = false,
 }: {
   next?: string | null
   oauth: OauthFreigabe
   sprache?: 'de' | 'en'
   passkeysServerAktiviert?: boolean
+  wiederherstellungAktiv?: boolean
 }) {
   const router = useRouter();
   const nachErfolg = erlaubtesNaechstesZiel(next);
@@ -96,6 +98,7 @@ export default function LoginForm({
   };
 
   const passkeyDialogAbbruch = async () => {
+    passkeyLageSetzen('beenden');
     setPasskeyHinweis('working');
     const ende = await passkeySitzungBeenden(supabase.auth);
     if (passkeyLageRef.current !== 'beenden') return;
@@ -134,7 +137,9 @@ export default function LoginForm({
 
     if (passkeyLageRef.current === 'beenden' || passkeyLageRef.current === 'offen') return;
 
+    setPasskeyHinweis(null);
     setLoading(true);
+    let sitzungOffen = false;
     try {
       // 1) Passwort-Login
       const { error } = await supabase.auth.signInWithPassword({ email: em, password });
@@ -144,6 +149,8 @@ export default function LoginForm({
         return;
       }
 
+      sitzungOffen = true;
+
       // 2) Prüfen, ob ein Step-Up auf AAL2 (MFA) benötigt wird
       const aal = await getAAL(supabase);
       if (brauchtLoginTotpStepUp(aal)) {
@@ -151,6 +158,7 @@ export default function LoginForm({
         const { factorId, challengeId } = await startTotpChallenge(supabase);
         setFactorId(factorId);
         setChallengeId(challengeId);
+        passkeyLageSetzen('dialog');
         setMfaOpen(true);
         return; // Warten bis der Dialog verifiziert → onVerified leitet weiter
       }
@@ -159,6 +167,9 @@ export default function LoginForm({
       router.replace(nachErfolg);
     } catch (err: any) {
       setErrorMsg(mapAuthError(err?.message));
+      // Das Passwort war richtig, die 2FA-Prüfung liess sich aber nicht starten.
+      // Die AAL1-Sitzung darf nicht unbemerkt offen bleiben.
+      if (sitzungOffen) await passkeyDialogAbbruch();
     } finally {
       setLoading(false);
     }
@@ -304,7 +315,16 @@ export default function LoginForm({
         )}
         {passkeyHinweis === 'error' && (
           <div className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm text-ink-800" role="alert">
-            {sicherheitText(sprache, 'logout.status.error')}
+            <p>{sicherheitText(sprache, 'logout.status.error')}</p>
+            {passkeyLage === 'offen' && (
+              <button
+                type="button"
+                onClick={() => void passkeyDialogAbbruch()}
+                className="-mx-2 inline-flex min-h-11 items-center px-2 font-semibold text-primary underline-offset-2 hover:underline"
+              >
+                {sicherheitText(sprache, 'logout.retry')}
+              </button>
+            )}
           </div>
         )}
         {passkeyHinweis === 'success' && (
@@ -378,7 +398,7 @@ export default function LoginForm({
           setMfaOpen(false);
           const naechste = passkeyTotpDialogGeschlossen(passkeyLageRef.current);
           if (naechste === passkeyLageRef.current) return;
-          passkeyLageSetzen(naechste);
+          setPassword('');
           void passkeyDialogAbbruch();
         }}
         supabase={supabase}
@@ -390,13 +410,9 @@ export default function LoginForm({
             setPasskeyHinweis(null);
             setMfaOpen(false);
             router.replace(nachErfolg);
-            return;
-          }
-          if (passkeyLageRef.current === 'zu') {
-            setMfaOpen(false);
-            router.replace(nachErfolg);
           }
         }}
+        wiederherstellungHref={wiederherstellungAktiv ? zweiFaktorSeite(nachErfolg) : undefined}
       />
     </div>
   );

@@ -18,6 +18,7 @@ import {
   type BuchungenRohQuery,
 } from '@/lib/account/buchungen-abfrage'
 import { problemAus, type Leseantwort, type Problem } from '@/lib/api/datenbank-lesen'
+import { leserOhneZweitenFaktor, ZWEITER_FAKTOR_OFFEN } from '@/lib/auth/zweiter-faktor-pflicht'
 import type { RoheBuchungszeile } from '@/lib/account/buchungen'
 import { createServerComponentClient } from '@/lib/supabase/server'
 
@@ -114,6 +115,8 @@ export async function buchungenFuerParameter(
 ): Promise<BuchungenErgebnis> {
   const anfrage = buchungenAnfrageAus(roh)
   if (!anfrage.ok) return anfrage
-  const supabase = client ?? ((await createServerComponentClient()) as unknown as BuchungenDatenClient)
-  return seiteLesen(anfrage, supabase)
+  if (client) return seiteLesen(anfrage, client)
+  const supabase = await createServerComponentClient()
+  if (await leserOhneZweitenFaktor(supabase.auth)) return lesenFehler(anfrage, ZWEITER_FAKTOR_OFFEN.status)
+  return seiteLesen(anfrage, supabase as unknown as BuchungenDatenClient)
 }

@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
+import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerActionClient } from '@/lib/supabase/server'
 import { createRentalSearch, rentalAccess } from '@/lib/providers/discovercars/search/server'
 import { offerInput, offerTimingInput, type OfferInput, type SavedOffer } from './contract'
@@ -14,7 +15,8 @@ const FAILURE = 'Die Merkliste konnte nicht gespeichert werden. Bitte versuche e
 async function account() {
   const db = await createServerActionClient()
   const { data, error } = await db.auth.getUser()
-  return { db, user: error ? null : data.user }
+  const user = error ? null : data.user
+  return { db, user: user && (await zweiterFaktorFehlt(db.auth, user)) ? null : user }
 }
 
 export async function savedOffersList(): Promise<Result<SavedOffer[]>> {

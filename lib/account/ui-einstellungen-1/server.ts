@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { leserOhneZweitenFaktor } from '@/lib/auth/zweiter-faktor-pflicht'
 import {
   createServerActionClient,
   createServerComponentClient,
@@ -128,7 +129,12 @@ function laufzeitUmgebung(): Umgebung {
 const anwendung = uiEinstellungenServerMitPorts({
   umgebung: laufzeitUmgebung,
   rscClient: async () => await createServerComponentClient(),
-  actionClient: async () => await createServerActionClient(),
+  // Lesen bleibt offen: Auch die Anmeldeseite braucht die Sprache.
+  actionClient: async () => {
+    const client = await createServerActionClient()
+    if (await leserOhneZweitenFaktor(client.auth)) throw new Error('aal2-required')
+    return client
+  },
 })
 
 export async function uiEinstellungenFuerSeite(): Promise<UiEinstellungenLesen> {
