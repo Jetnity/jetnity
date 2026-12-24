@@ -64,7 +64,7 @@ export async function vorschlagErzeugen(freitext: unknown): Promise<Vorschlagser
     // Korrektur buchen ihr eigenes Kontingent, nicht still das erste Modell.
     beanspruchen: (gewaehlt) =>
       zustand.aktiv
-        ? kontingentBeanspruchen('reisevorschlag', gewaehlt)
+        ? kontingentBeanspruchen('reisevorschlag', gewaehlt, [text.trim()])
         : Promise.resolve({ ok: false as const, meldung: 'Die intelligente Planung ist abgeschaltet.' }),
     abschliessen: nutzungAbschliessen,
     aufrufen: modellAufrufen,
