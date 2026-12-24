@@ -122,7 +122,7 @@ export function nutzerPreisHerkunftLesen(wert: unknown): NutzerPreisHerkunft | n
   return typeof wert === 'string' && NUTZER_QUELLEN.has(wert) ? wert as NutzerPreisHerkunft : null
 }
 
-export function angabeLesen(wert: unknown): 'fehlend' | 'leer' | 'wert' {
+function angabeLesen(wert: unknown): 'fehlend' | 'leer' | 'wert' {
   if (wert === undefined) return 'fehlend'
   if (wert === null || wert === '') return 'leer'
   return 'wert'
@@ -287,7 +287,7 @@ export function preisnachweisSchreibenPruefen(
   }
 }
 
-export function preisnachweisSchreibwert(
+function preisnachweisSchreibwert(
   wert: unknown,
   art: 'origin' | 'zeit',
 ): string | null {

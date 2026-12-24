@@ -5,6 +5,8 @@ import type { AddressInfo } from 'node:net'
 import { after, before, describe, test } from 'node:test'
 import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
+// Reachability edge for check:dead; bundeln() takes a string path only.
+import type {} from '@/lib/ui/audit-a3-manual/harness'
 
 // CI runners have Chromium; WebKit is the same opt-in as sibling UI proofs.
 const browserNamen = process.env.AUDIT_A3_WEBKIT === '1' ? ['chromium', 'webkit'] as const : ['chromium'] as const
