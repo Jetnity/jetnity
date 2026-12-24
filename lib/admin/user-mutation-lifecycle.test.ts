@@ -7,7 +7,7 @@ import {
   confirmDispatch,
   detachedOperations,
   dismissFeedback,
-  isTransportFailure,
+  noteActionResult,
   noteFulfilled,
   noteRejected,
   noteTransportFailure,
@@ -299,11 +299,29 @@ describe('Mutationslebenszyklus', () => {
     assert.equal(ambiguous.byTarget[ada.userId]?.ambiguousReason, 'transport')
     const late = noteFulfilled(ambiguous, ada.userId, 'op-1', 'read-2')
     assert.equal(late, ambiguous)
-    assert.equal(isTransportFailure(new TypeError('Failed to fetch')), true)
-    assert.equal(isTransportFailure(new Error('Für diese Rollenänderung fehlt die Berechtigung.')), false)
     const hidden = releaseHiddenConfirmations(opened.state, new Set())
     assert.equal(hidden.byTarget[ada.userId], undefined)
     const cancelled = cancelConfirmation(opened.state, ada.userId)
     assert.equal(cancelled.byTarget[ada.userId], undefined)
+  })
+
+  test('nur eine ausdrückliche Serverantwort ist Erfolg oder Ablehnung', () => {
+    const opened = open(EMPTY_LIFECYCLE, ada, { kind: 'role', nextRole: 'creator' }, 'op-1')
+    const sent = confirmDispatch(opened.state, ada.userId, context([rowOf(ada)], 'read-1'))
+    assert.equal(sent.ok, true)
+    if (!sent.ok) return
+    const input = { readAttempt: 'read-1', rejectionText: (code: string) => `Grund ${code}` }
+    const written = noteActionResult(sent.state, ada.userId, 'op-1', { kind: 'written' }, input).byTarget[ada.userId]
+    assert.equal(written?.phase, 'fulfilled')
+    assert.match(outcomeCopy(written!), /noch nicht bestätigt/)
+    const rejected = noteActionResult(sent.state, ada.userId, 'op-1', { kind: 'rejected', code: 'rank' }, input).byTarget[ada.userId]
+    assert.equal(rejected?.phase, 'rejected')
+    assert.equal(rejected?.message, 'Grund rank')
+    const unclear = noteActionResult(sent.state, ada.userId, 'op-1', { kind: 'unclear' }, input)
+    assert.equal(unclear.byTarget[ada.userId]?.phase, 'ambiguous')
+    assert.match(outcomeCopy(unclear.byTarget[ada.userId]!), /kann gespeichert sein oder nicht/)
+    assert.equal(noteActionResult(sent.state, ada.userId, 'op-fremd', { kind: 'written' }, input), sent.state)
+    const reread = observeLifecycle(unclear, [rowOf(ada, { role: 'creator' })], 'read-2')
+    assert.equal(reread.byTarget[ada.userId]?.phase, 'confirmed')
   })
 })

@@ -2,6 +2,7 @@
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
+import type { Metadata } from 'next'
 import { unstable_noStore as noStore } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/request-api'
@@ -10,11 +11,14 @@ import { requireAdminPage } from '@/lib/auth/admin-guard'
 import { assignableRoles, canManageUsers } from '@/lib/auth/roles'
 import { displayedStoredRole, displayedStoredStatus, displayedStoredUserId } from '@/lib/admin/user-row-truth'
 import UsersTable, { type UserRow } from '@/components/admin/UsersTable'
+import { UserAdminAccess } from '@/components/admin/users/UserAdminAccess'
 import { Seitenkopf } from '@/components/ui/seitenkopf'
 import { ausProblem } from '@/lib/admin/ladezustand'
 import { profilErstellt } from '@/lib/admin/profil-erstellt'
 import { problemAus } from '@/lib/api/datenbank-lesen'
 import { readUsersDirectory } from '@/lib/admin/users-directory-query'
+
+export const metadata: Metadata = { title: 'Benutzerverwaltung – Admin' }
 
 const PAGE_SIZE = 20
 
@@ -78,6 +82,7 @@ export default async function UsersPage({
     return (
       <section className="mx-auto max-w-7xl space-y-6">
         {KOPF}
+        <UserAdminAccess actorRole={actorRole} assignable={assignable} />
         <UsersTable
           users={[]}
           page={1}
@@ -106,6 +111,7 @@ export default async function UsersPage({
     return (
       <section className="mx-auto max-w-7xl space-y-6">
         {KOPF}
+        <UserAdminAccess actorRole={actorRole} assignable={assignable} />
         <UsersTable
           users={[]}
           page={query.page}
@@ -144,6 +150,7 @@ export default async function UsersPage({
   return (
     <section className="mx-auto max-w-7xl space-y-6">
       {KOPF}
+      <UserAdminAccess actorRole={actorRole} assignable={assignable} />
       <UsersTable
         users={users}
         page={query.page}

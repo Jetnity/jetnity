@@ -88,12 +88,12 @@ export default function AdminTopbar({
     <header
       role="banner"
       className={cn(
-        'sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:backdrop-blur-md',
+        'sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:backdrop-blur-md',
         'border-border',
       )}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <div className="flex min-w-[12rem] flex-1 items-center gap-3">
           {showMenuButton && (
             <button
               type="button"
@@ -135,7 +135,7 @@ export default function AdminTopbar({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <AdminNavigationSearchTrigger surface="desktop" />
 
           <span

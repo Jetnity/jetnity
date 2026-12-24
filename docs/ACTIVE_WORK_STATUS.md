@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 24.12.2026 — Professioneller Admin-Bereich, Slice 1
+
+Eigener Draft, Branch `feat/admin-professional-slice-1-20261224`, `main` `dec261575` enthalten. TL-Auftrag Update 13, A01 bis A05 umgesetzt (ADR-0280). Keine Änderung an Datenbank, RLS, Rollen, Auth oder ENV, CHF 0. Kein Ready, kein Merge, kein Deploy.
+
+Lokal PASS: Admin- und Auth-Tests, `typecheck`, `lint` (0 Fehler), `check:*`, `build`, Browserprüfung 148/148 in Chromium und Playwright-WebKit mit synthetischen Konten. Native PostgreSQL-Nachweise laufen nur in der CI. Der massgebende CI-Stand steht im PR.
+
+Nächster Schritt: STOP zur unabhängigen TL-Exact-Head-Abnahme. [Bericht und Restpunkte](JETNITY_ADMIN_PROFESSIONAL_SLICE_1_2026-12-24.md).
+
 ## 24.12.2026 — BG1 V11, Provider-Änderungsvertrag für Incident 109
 
 Draft [#1377](https://github.com/Jetnity/jetnity/pull/1377), Branch `cursor/bg1-provider-integritaet-05bd`, `main` `7a74b4da4` enthalten. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, keine Production-Abfrage, keine Installation, kein Resume, CHF 0. Incident 109 und G2–G5 bleiben HOLD, Dev-Installation bleibt NO-GO, Official Truth bleibt RESEARCH_ONLY.

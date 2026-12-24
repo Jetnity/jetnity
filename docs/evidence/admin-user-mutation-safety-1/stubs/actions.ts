@@ -2,9 +2,12 @@ export type MutationCall = {
   name: 'setUserRole' | 'setUserStatus'
   userId: string
   value: string
+  seen?: unknown
 }
 
-type Mode = 'resolve' | 'reject' | 'transport' | 'hang'
+type Mode = 'resolve' | 'reject' | 'transport' | 'throw' | 'hang'
+
+type Result = { kind: 'written' } | { kind: 'rejected'; code: 'rank' }
 
 type Hang = {
   resolve: () => void
@@ -26,25 +29,27 @@ function store(): Store {
   return win.__mutationActionStore
 }
 
-async function settle(): Promise<void> {
+async function settle(): Promise<Result> {
   const current = store()
-  if (current.mode === 'reject') throw new Error(current.message)
+  if (current.mode === 'reject') return { kind: 'rejected', code: 'rank' }
+  if (current.mode === 'throw') throw new Error(current.message)
   if (current.mode === 'transport') throw new TypeError('Failed to fetch')
   if (current.mode === 'hang') {
     await new Promise<void>((resolve, reject) => {
       current.hangs.push({ resolve, reject })
     })
   }
+  return { kind: 'written' }
 }
 
-export async function setUserRole(userId: string, role: string): Promise<void> {
-  store().calls.push({ name: 'setUserRole', userId, value: role })
-  await settle()
+export async function setUserRole(userId: string, role: string, seen?: unknown): Promise<Result> {
+  store().calls.push({ name: 'setUserRole', userId, value: role, seen })
+  return settle()
 }
 
-export async function setUserStatus(userId: string, status: string): Promise<void> {
-  store().calls.push({ name: 'setUserStatus', userId, value: status })
-  await settle()
+export async function setUserStatus(userId: string, status: string, seen?: unknown): Promise<Result> {
+  store().calls.push({ name: 'setUserStatus', userId, value: status, seen })
+  return settle()
 }
 
 export function mutationCalls(): MutationCall[] {

@@ -109,6 +109,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   // Drawer focus trap
   const drawerRef = React.useRef<HTMLDivElement | null>(null)
+  const menuButtonRef = React.useRef<HTMLButtonElement | null>(null)
   React.useEffect(() => {
     if (!drawerOpen) return
     const root = drawerRef.current
@@ -147,11 +148,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      // Mit dem Drawer verschwindet das fokussierte Element. Nur dann geht der
+      // Fokus zurück; ein inzwischen woanders gesetzter Fokus bleibt.
+      if (!document.activeElement || document.activeElement === document.body) {
+        menuButtonRef.current?.focus()
+      }
+    }
   }, [drawerOpen, closeDrawer])
 
-  const sidebarW = collapsed ? 'w-[72px]' : 'w-[260px]'
-  const gridCols = collapsed ? 'lg:grid-cols-[72px_minmax(0,1fr)]' : 'lg:grid-cols-[260px_minmax(0,1fr)]'
+  // Bei 100 % Schrift unverändert 260px; mit grösserer Schrift wächst die Leiste mit.
+  const sidebarW = collapsed ? 'w-[72px]' : 'w-[min(16.25rem,33vw)]'
+  const gridCols = collapsed ? 'lg:grid-cols-[72px_minmax(0,1fr)]' : 'lg:grid-cols-[min(16.25rem,33vw)_minmax(0,1fr)]'
 
   return (
     <AdminShellContext.Provider
@@ -163,12 +172,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       <div className="min-h-dvh bg-muted/20 text-foreground">
         {/* Mobile/tablet strip with menu, area search and theme toggle */}
-        <div className="lg:hidden sticky top-0 z-40 flex items-center justify-between gap-2 border-b bg-background/75 backdrop-blur px-3 py-2">
+        <div className="lg:hidden sticky top-0 z-40 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/95 backdrop-blur px-3 py-2">
           <button
             type="button"
+            ref={menuButtonRef}
             onClick={openDrawer}
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
             aria-label="Navigationsmenü öffnen"
-            className="inline-flex h-11 items-center gap-2 rounded-lg border px-3 text-sm hover:bg-accent pointer-fine:h-9"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-accent pointer-fine:h-9"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
@@ -180,7 +192,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             type="button"
             onClick={toggleTheme}
             aria-label={isDark ? 'Helles Theme' : 'Dunkles Theme'}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border hover:bg-accent"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border hover:bg-accent"
           >
             {isDark ? <Sun aria-hidden className="h-5 w-5" /> : <Moon aria-hidden className="h-5 w-5" />}
           </button>
@@ -191,7 +203,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Desktop sidebar */}
           {/* Keep the complementary landmark; collapse only changes its visual density. */}
           <aside
-            className={`group/admin-nav hidden lg:block ${sidebarW} border-r bg-background`}
+            className={`group/admin-nav hidden lg:block ${sidebarW} border-r border-border bg-background`}
             data-collapsed={collapsed ? 'true' : 'false'}
             aria-label="Admin Navigation"
           >
@@ -203,7 +215,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           {/* Main column */}
           <div className="min-w-0">
             {/* Desktop topbar */}
-            <div className="hidden lg:block sticky top-0 z-30 border-b bg-background/75 backdrop-blur">
+            <div className="hidden lg:block sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
               <AdminTopbar onToggleSidebar={toggleCollapsed} />
             </div>
 
@@ -235,9 +247,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {/* Panel */}
             <div
               ref={drawerRef}
-              className="absolute inset-y-0 left-0 w-[86%] max-w-[320px] border-r bg-background shadow-xl outline-none"
+              className="absolute inset-y-0 left-0 flex w-[86%] flex-col max-w-[320px] border-r border-border bg-background shadow-xl outline-none"
             >
-              <div className="flex items-center justify-between p-3 border-b">
+              <div className="flex shrink-0 items-center justify-between border-b border-border p-3">
                 <span className="text-sm font-medium">Navigation</span>
                 <button
                   type="button"
@@ -250,9 +262,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   </svg>
                 </button>
               </div>
-              <div className="h-[calc(100%-3rem)] overflow-y-auto">
-                <AdminSidebar />
-              </div>
+              <AdminSidebar className="static h-auto min-h-0 flex-1" />
             </div>
           </div>
         )}

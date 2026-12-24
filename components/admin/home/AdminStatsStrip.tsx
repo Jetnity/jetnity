@@ -20,8 +20,11 @@ import type { Database } from '@/types/supabase'
 import { Fehlerflaeche } from '@/components/admin/Ladezustand'
 import { ausProblem, type Fehler } from '@/lib/admin/ladezustand'
 import { ADMIN_EHRLICHE_TEXTE } from '@/lib/admin/ehrliche-zustaende'
+import { parseTravelMetrics, type TravelMetrics } from '@/lib/admin/analytics/report'
+import type { OperationalValue } from '@/lib/admin/operational-value'
 import { problemAus } from '@/lib/api/datenbank-lesen'
 import AdminEvidenceDetails from './AdminEvidenceDetails'
+import { OperationalTiles } from './OperationalTile'
 
 const KACHEL_LABELS = ['Reisen (30T)', 'Konten mit Reise (30T)'] as const
 
@@ -29,30 +32,33 @@ export default async function AdminStatsStrip() {
   const supabase = await createServerComponentClient<Database>()
   const reisen = await supabase.rpc('admin_reisen_kennzahlen')
 
-  const fehler: Fehler | null = reisen.error
-    ? ausProblem(problemAus(reisen, reisen.error))
-    : null
+  let fehler: Fehler | null = reisen.error ? ausProblem(problemAus(reisen, reisen.error)) : null
+  let kennzahlen: TravelMetrics | null = null
 
-  // admin_reisen_kennzahlen gibt je nach Aufruf ein Objekt oder eine Liste mit
-  // einem Objekt zurück; beides wird gelesen.
-  const r = (Array.isArray(reisen.data) ? reisen.data[0] : reisen.data) as
-    | Record<string, number | null>
-    | null
-    | undefined
+  // Ein fehlendes oder unbrauchbares Feld ist keine Null. Dieselbe strenge
+  // Lesart gilt in der Reiseauswertung.
+  if (!fehler) {
+    try {
+      kennzahlen = parseTravelMetrics(reisen.data)
+    } catch {
+      fehler = { meldung: 'Die gelieferten Betriebszahlen sind unvollständig oder ungültig.', wiederholbar: false }
+    }
+  }
 
-  // Kein `?? 0` ohne Zeile: Ohne die Fähigkeit betrieb-lesen liefert die
-  // Funktion keine Zeile, und das ist eine Ablehnung. Eine Null wäre die
-  // Behauptung, es habe in dreissig Tagen niemand eine Reise angelegt.
-  const reisen30d = r ? Number(r.reisen_30d ?? 0) : null
-  const konten30d = r ? Number(r.konten_mit_reise_30d ?? 0) : null
-
-  const items =
-    fehler || !r
-      ? KACHEL_LABELS.map((label) => ({ label, value: '–' }))
-      : [
-          { label: 'Reisen (30T)', value: String(reisen30d) },
-          { label: 'Konten mit Reise (30T)', value: String(konten30d) },
-        ]
+  // Ohne die Fähigkeit betrieb-lesen liefert die Funktion keine Zeile, und das
+  // ist eine Ablehnung. Eine Null wäre die Behauptung, es habe in dreissig
+  // Tagen niemand eine Reise angelegt.
+  const items: OperationalValue[] = kennzahlen
+    ? [
+        { label: 'Reisen (30T)', value: String(kennzahlen.last30Days), state: 'measured', hint: 'Angelegte Reisen in den letzten 30 Tagen' },
+        { label: 'Konten mit Reise (30T)', value: String(kennzahlen.accountsWithTrip30Days), state: 'measured', hint: 'Konten, die in dieser Zeit eine Reise angelegt haben' },
+      ]
+    : KACHEL_LABELS.map((label) => ({
+        label,
+        value: '–',
+        state: 'unavailable',
+        hint: fehler ? 'Abfrage ohne brauchbares Ergebnis' : 'Keine Auskunft für diese Sitzung',
+      }))
 
   return (
     <div>
@@ -64,21 +70,14 @@ export default async function AdminStatsStrip() {
           Browser geben. Zum erneuten Laden dient das Neuladen der Seite. */}
       {fehler && <Fehlerflaeche fehler={fehler} className="mb-4" />}
 
-      {!fehler && !r && (
+      {!fehler && !kennzahlen && (
         <p className="mb-4 rounded-xl border border-border bg-background p-4 text-sm text-muted-foreground">
           Für diese Sitzung liefert die Datenbank keine Betriebszahlen. Nötig ist die Fähigkeit
           „betrieb-lesen“ über eine hinterlegte Rolle.
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        {items.map((it) => (
-          <div key={it.label} className="min-w-0 rounded-xl border border-border bg-background p-3 sm:p-4">
-            <p className="text-sm text-muted-foreground">{it.label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{it.value}</p>
-          </div>
-        ))}
-      </div>
+      <OperationalTiles items={items} />
       <div className="mt-3">
         <AdminEvidenceDetails label="Datenqualität & Nachweis · Reisen">
           <p>{ADMIN_EHRLICHE_TEXTE.kennzahlenHinweis}</p>

@@ -1,10 +1,13 @@
 export const dynamic = 'force-dynamic'
 
+import type { Metadata } from 'next'
 import MarketingLinks from '@/components/admin/marketing/MarketingLinks'
 import CampaignDrafts from '@/components/admin/marketing/CampaignDrafts'
 import { isAdminHostedRuntimeEnabled } from '@/lib/admin/hosted-runtime-activation'
 import { uiEinstellungenFuerSeite } from '@/lib/account/ui-einstellungen-1/server'
 import { Seitenkopf } from '@/components/ui/seitenkopf'
+
+export const metadata: Metadata = { title: 'Marketing – Admin' }
 
 export default async function MarketingPage() {
   const initial = await uiEinstellungenFuerSeite()
