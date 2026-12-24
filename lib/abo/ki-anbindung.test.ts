@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, describe, mock, test } from 'node:test'
 
 import { aboStandSchema } from '@/lib/abo/abo-stand'
-import { KI_NICHT_VERFUEGBAR, KONTO_ERFORDERLICH, anfrageFingerabdruck, kiAboZustand, kiEntscheidungLesen } from '@/lib/abo/ki-anfrage'
+import { KI_NICHT_VERFUEGBAR, KONTO_ERFORDERLICH, anfrageFingerabdruck, kiAboZustand, kiAblehnungLesen, kiEntscheidungLesen } from '@/lib/abo/ki-anfrage'
 import { fixture } from '@/scripts/direct-trip-editing-1/fixture'
 
 const KONTO = '11111111-1111-4111-8111-111111111111'
@@ -248,6 +248,35 @@ test('der Abo-Vertrag nimmt keinen Betrag, keinen unbekannten Status und keinen 
   for (const falsch of [{ betrag: 900 }, { status: 'active' }, { gueltigBis: stand.gueltigAb }, { gueltigBis: undefined }, { konto: 'x' }, { anbieter: 'Mit Leerzeichen' }]) {
     assert.equal(aboStandSchema.safeParse({ ...stand, ...falsch }).success, false, JSON.stringify(falsch))
   }
+})
+
+test('was Reisende bei eingeschaltetem Schalter lesen, nennt Jetnity Pro und nie KI', async () => {
+  setzen({ JETNITY_KI_ABO: 'true' })
+  const sql = readFileSync('scripts/db/abo-ki-kontingent-1/install.sql', 'utf8')
+  const ausDerDatenbank = [...sql.matchAll(/RAISE EXCEPTION '([^']+)'/g)].map((treffer) => treffer[1]!)
+  assert.ok(ausDerDatenbank.some((meldung) => /\bKI\b/.test(meldung)), 'die Meldung des Pakets ist die, die ersetzt wird')
+  const antworten: Antwort[] = [
+    ...['NICHT_FREIGEGEBEN', 'KONTO_ERFORDERLICH', 'ABO_ERFORDERLICH', 'ABO_UNKLAR', 'WIEDERHOLUNG_ERSCHOEPFT', 'UNBEKANNT'].map((entscheidung) => ({ data: { entscheidung }, error: null, status: 200 })),
+    { data: null, error: null, status: 200 },
+    ...ausDerDatenbank.map((message) => ({ data: null, error: { code: '22023', message }, status: 400 })),
+    { data: null, error: { code: '53400', message: 'Für heute ist die Zahl der Reisevorschläge erreicht.' }, status: 400 },
+    { data: null, error: { code: 'PGRST202', message: 'Could not find the function' }, status: 404 },
+  ]
+  const gelesen: string[] = []
+  for (const a of antworten) {
+    antwort = a
+    for (const [funktion, stellen] of alleKi()) {
+      const ergebnis = await stellen()
+      assert.equal(ergebnis.ok, false, funktion)
+      gelesen.push(ergebnis.meldung ?? '')
+    }
+  }
+  benutzer = null
+  const gast = await aktionen.vorschlag.vorschlagErzeugen(TEXT)
+  gelesen.push('meldung' in gast ? String(gast.meldung) : '')
+  for (const meldung of gelesen) assert.ok(meldung && !/\bKI\b/.test(meldung), meldung)
+  assert.ok(gelesen.includes(KONTO_ERFORDERLICH) && KONTO_ERFORDERLICH.startsWith('Für Jetnity Pro '))
+  assert.equal(kiAblehnungLesen({ code: '53400', message: 'Diese KI-Anfrage' }), 'Diese KI-Anfrage', 'nur der Code 22023 des Pakets wird ersetzt')
 })
 
 test('eine Zusage gilt nur vollständig und ohne Unbekanntes', () => {

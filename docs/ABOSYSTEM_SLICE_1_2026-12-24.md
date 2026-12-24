@@ -59,6 +59,10 @@ Danach gelten für jede Zusage noch zwei Grenzen: höchstens sechs Modellaufrufe
 
 Die Anwendung hält sich an denselben Vertrag: `lib/modell/kontingent.ts` fragt vor jedem Modellaufruf, auch vor dem zweiten derselben Anfrage, und merkt sich keine Zusage.
 
+## Texte für Reisende
+
+Produktregel des PO vom 24. Dezember 2026: Was Reisende lesen, nennt das Angebot «Jetnity Pro» und nie «KI». Die Meldungen stehen in `lib/abo/ki-anfrage.ts`; ein Test hält die Regel fest. Das abgenommene SQL-Paket bleibt unverändert. Seine eine Meldung, die den Bildschirm erreichen kann, ersetzt die Anwendung durch den allgemeinen Satz. Technische Namen wie `JETNITY_KI_ABO`, Tabellen und Entscheidungen bleiben, wie sie sind.
+
 ## Zwei Schalter
 
 | `JETNITY_KI_ABO` | Datenbank | Ergebnis |

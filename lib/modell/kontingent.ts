@@ -56,6 +56,7 @@ import {
   KONTO_ERFORDERLICH,
   anfrageFingerabdruck,
   kiAboZustand,
+  kiAblehnungLesen,
   kiEntscheidungLesen,
 } from '@/lib/abo/ki-anfrage'
 import { problemAus } from '@/lib/api/datenbank-lesen'
@@ -184,7 +185,7 @@ export async function kontingentBeanspruchen(
       _konto: benutzerId,
       _fingerabdruck: await anfrageFingerabdruck(inhalt),
     })
-    return error ? ablehnung(error, status) : kiEntscheidungLesen(data)
+    return error ? ablehnung({ ...error, message: kiAblehnungLesen(error) }, status) : kiEntscheidungLesen(data)
   }
 
   const { data, error, status } = await dienst.rpc('modell_kontingent_beanspruchen', {
