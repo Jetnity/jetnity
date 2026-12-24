@@ -6,11 +6,13 @@ Keine Production-Abfrage, keine Installation, kein Resume, kein Deploy, CHF 0. I
 
 **TL-Entscheide:** Freigaben gelten höchstens 24 Stunden. Der Vertrag heisst `BG1 Provider Change Contract V1` (`BG1-PROVIDER-INC109`). Der Production-Nachfolger ist **BG1 V11**, Tabelle `official_v3_guard_private.bg1_prod_provider_change_inc109_v11`.
 
+**Stand nach K3-A (24.12.2026):** #1377 ist gemergt. Der Vertrag enthält jetzt alle vierzehn Werte. Grundlage ist der [TL-Evidenzentscheid](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897). Vertragsdigest `f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e`. Das ist keine Installationsfreigabe, siehe [Operativ offen](#operativ-offen).
+
 Paket: `scripts/db/official-truth-bg1-provider-contract-1/`, gebaut von `assemble.mjs`, Hashes in `PACKAGE-MANIFEST.json`.
 
 ## Ausgangslage
 
-Supabase hat `extensions.grant_pg_net_access()` laut übermittelter Supportantwort (SU-597069, 24.12.2026, 09:24 CET) per `CREATE OR REPLACE FUNCTION` gehärtet. Eigentümer und Rechte seien unverändert, `search_path = pg_catalog, pg_temp` soll bleiben. Die Originalantwort liegt nicht im Repository.
+Supabase hat `extensions.grant_pg_net_access()` laut übermittelter Supportantwort (SU-597069, 24.12.2026, 09:24 CET) per `CREATE OR REPLACE FUNCTION` gehärtet. Eigentümer und Rechte seien unverändert, `search_path = pg_catalog, pg_temp` soll bleiben. Die Originalantwort liegt nicht im Repository. Sie bestätigt, dass die Änderung zur Plattformmigration passt. Einen Beleg für die Ausführung auf diesem Projekt enthält sie nicht.
 
 BG1 vergleicht den Live-Katalog vollständig mit der letzten Baseline V8 und sperrt seither: 8'472 erwartete, 8'472 tatsächliche Schlüssel, 1 Abweichung.
 
@@ -39,15 +41,17 @@ BG1 vergleicht den Live-Katalog vollständig mit der letzten Baseline V8 und spe
 
 Die Prüfung nimmt den V8-Wert, ersetzt genau dieses eine Element und verlangt Gleichheit mit dem Live-Wert. Es gibt keine Toleranzliste und keine Wildcard. Der Nachfolger prüft das bei jedem BG1-Lauf erneut. Ein weiteres Provider-Update sperrt wieder und braucht einen neuen Vertrag. Auch die Rückkehr zur alten Funktion sperrt.
 
-**Der Vertrag ist absichtlich unvollständig.** Vierzehn Werte sind offen: elf aus einem Production-Readback und drei aus fachlicher Prüfung. Solange einer offen ist, bricht der Installer mit `BG1_PROVIDER_CONTRACT_INCOMPLETE` ab, auch mit Freigaben.
+**Der Vertrag ist vollständig.** Elf Werte stammen aus dem Production-Readback K3-A (einmal ausgeführt, verbraucht), drei aus der TL-Prüfung. Wäre einer davon offen, bräche der Installer weiterhin mit `BG1_PROVIDER_CONTRACT_INCOMPLETE` ab, auch mit Freigaben.
+
+Der K3-A-Payload hat den SHA-256 `28287ef449bcf54496e6404413b3b64ad917577987c84c2b0fc4ba3679c29360` und den Status `VALUES_PARTIAL`. Dieser Status bleibt. Der einzige fehlgeschlagene Check `provider.canonical_rendering` ist vom TL nur für genau diesen Payload akzeptiert (`ACCEPTED_FOR_EXACT_PAYLOAD_ONLY`). Eine allgemeine Ausnahme gibt es nicht.
 
 Freigaben sind zwei Angaben, `TECHNICAL_LEAD / CONTRACT_REVIEW` und `PRODUCT_OWNER / PRODUCTION_INSTALL`. Beide nennen Vertragsdigest, Paket-Head, Verweis und Zeitpunkt und gelten höchstens 24 Stunden. Die Supportantwort steht als Evidenz mit leerem `authorizes`.
 
 ### Provider-Evidenz (F2)
 
-- **Original der Supportantwort:** Bisher liegt nur die übermittelte Zusammenfassung vor. Das Original muss vor einer Installation geprüft werden. Der Vertrag verlangt dafür SHA-256 und Prüfverweis (`REQUIRES_ORIGINAL_REVIEW`). Das Original selbst kommt nicht ins Repository, weil es Personennamen enthält.
-- **Neue Definition:** Der Preflight liefert den vollständigen Text. Ein Digest lässt sich erst eintragen, wenn der Verweis auf die fachliche Prüfung steht (`REQUIRES_DEFINITION_REVIEW`). Sonst bricht der Paketbau ab.
-- **Alte Definition:** V8 kennt nur ihren Digest. Der alte Text wird nicht rekonstruiert. Ob sich nur `search_path` oder auch der Funktionskörper geändert hat, ist offen, denn der Digest umfasst beides.
+- **Original der Supportantwort:** Vom TL geprüft. Der Vertrag nennt den SHA-256 des Archivs `su-597069-originals.zip` (1'813'632 Bytes) und den Prüfverweis. Das Original selbst kommt nicht ins Repository, weil es Personennamen enthält.
+- **Neue Definition:** Vom TL geprüft, Verweis im Vertrag. Ohne diesen Verweis bricht der Paketbau bei einem neuen Digest weiterhin ab.
+- **Alte Definition:** V8 kennt nur ihren Digest, `definitionTextAvailable` bleibt `false`. Setzt man im neuen Text nur die Zeile `search_path` auf `''` zurück, ergibt sich genau dieser Digest. Der Funktionskörper ist damit unverändert.
 - Die Verweise belegen, wo geprüft wurde. Sie beweisen keine Prüfung und ersetzen keine Freigabe.
 
 ### Paketidentität (F1)
@@ -65,8 +69,8 @@ Jeder Schritt braucht eine eigene Freigabe. Nichts davon ist ausgeführt.
 
 | Nr. | Schritt | Voraussetzung |
 | --- | --- | --- |
-| 1 | `production-read-only-preflight.sql` lesen | Release-Preflight bestanden, Freigabe für eine Production-Abfrage |
-| 2 | Original der Supportantwort und neue Definition prüfen, Werte als Folge-PR in den Vertrag eintragen, Paket neu bauen | genau 1 Abweichung, Klasse `PROVIDER_MANAGED`, nur `definition` und `proconfig` geändert, `live_definition` fachlich geprüft |
+| 1 | `production-read-only-preflight.sql` lesen. **Offen:** K3-A las nur die elf Werte und die Funktion, nicht den Katalogvergleich | Release-Preflight bestanden, Freigabe für eine Production-Abfrage |
+| 2 | Original der Supportantwort und neue Definition prüfen, Werte als Folge-PR in den Vertrag eintragen, Paket neu bauen. **Vorbereitet**, die genau 1 Abweichung ist aber noch nicht bestätigt | genau 1 Abweichung, Klasse `PROVIDER_MANAGED`, nur `definition` und `proconfig` geändert, `live_definition` fachlich geprüft |
 | 3 | Rollback-Probe auf Production | TL-PASS auf Exact-Head, Release-Preflight bestanden, separates PO-Go |
 | 4 | `COMMIT-CANDIDATE` installieren und zurücklesen | saubere Probe, Release-Preflight erneut bestanden, frische Freigaben |
 | 5 | Natürlichen vollständigen BG1-Lauf abwarten und zurücklesen | Installation bestätigt |
@@ -144,6 +148,7 @@ Alle nativen Nachweise laufen synthetisch in der bestehenden PostgreSQL-17-CI (`
 | Alte Vollnachweise zählen nicht | auch mit gefälschtem Resume und höherer Generation |
 | Fehlende oder ungültige Freigaben | 16 Fälle |
 | Fachliche Prüfung fehlt | Installer stoppt trotz vollständiger Production-Werte |
+| Eingecheckter Vertrag | ohne Freigaben gesperrt; mit synthetischen Freigaben auf jedem anderen Katalog gesperrt |
 | Preflight schreibt nichts | keine Transaktions-ID vergeben, Historie gleich; falsche Rolle, Transaktion oder Katalogfunktion stoppt |
 | Kein automatischer Resume | nach Installation und nach neuem Vollnachweis geschlossen |
 | Resume-Autorität | anon, service_role, ohne Anspruch, AAL1, Nicht-Owner und falsche Auswahl abgelehnt |
@@ -151,18 +156,19 @@ Alle nativen Nachweise laufen synthetisch in der bestehenden PostgreSQL-17-CI (`
 
 **Synthetisch:** Katalog, Provider-Funktion, Incident, Freigaben und der volle Prüflauf. Die Original-Funktionskörper von Latch, Owner-Prüfung und Resume sowie der V6/V8-Guard sind echt; acht historische Digests und der Pin der Assert-Funktion sind an den Testkatalog angepasst.
 
-**Braucht einen späteren, separat freigegebenen Production-Readback:**
+### Operativ offen
 
-- ob die eine Abweichung wirklich an der abgeleiteten Stelle liegt
-- alte und neue Definition, alter `search_path`, Eigentümer, Rechte, SECURITY DEFINER und Sprache
-- V8-Katalogdigest, Guard-Funktionskörper und Incident-Generation
-- Laufzeit des Installers
-- ein natürlicher vollständiger Lauf von `audit_v1` nach der Installation
+Nichts davon ist geprüft oder als bestanden markiert. Jeder Punkt braucht eine eigene Freigabe.
 
-V8 speichert von der alten Funktion nur den Digest. Ihr Quelltext lässt sich daraus nicht zurückgewinnen.
-
-`ROADMAP.md` nennt am 21.11.2026 Incident/Resume 108/108. «Incident 109» ist deshalb vermutlich die Guard-Generation 109. Der Vertrag nimmt das nicht an.
+- vollständiger Katalogvergleich, damit auch 8'472/8'472 Schlüssel und genau 1 Abweichung (bisher nur aus der Störungsmeldung)
+- weitere Abweichungen (`UNKNOWN`)
+- ob die Funktion im Live-Katalog an der abgeleiteten Stelle steht
+- Identität der acht Vorgängerfunktionen
+- V7 abwesend, keine unbekannten Nachfolger
+- Incident noch gehalten. K3-A las nur die Generation 109, nicht `resumed_generation`
+- sicherer Ausführungsrahmen. K3-A lief laut Payload mit `readOnly: off`, `read committed` und ohne Sperrfrist
+- Laufzeit des Installers und ein natürlicher vollständiger Lauf von `audit_v1` nach der Installation
 
 ## Offener Entscheid
 
-- Freigabe des reinen Lesens auf Production (Schritt 1).
+- Freigabe des vollständigen reinen Lesens auf Production (Schritt 1).

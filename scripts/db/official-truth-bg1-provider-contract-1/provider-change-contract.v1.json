@@ -14,7 +14,7 @@
     "expectedKeys": 8472,
     "actualKeys": 8472,
     "deviatingKeys": 1,
-    "guardIncidentGeneration": "REQUIRES_PRODUCTION_READBACK"
+    "guardIncidentGeneration": 109
   },
   "object": {
     "identity": "extensions.grant_pg_net_access()",
@@ -23,26 +23,26 @@
     "catalogPath": ["native", "stored_transport_consumers"]
   },
   "unchanged": {
-    "owner": "REQUIRES_PRODUCTION_READBACK",
-    "acl": "REQUIRES_PRODUCTION_READBACK",
-    "securityDefiner": "REQUIRES_PRODUCTION_READBACK",
-    "language": "REQUIRES_PRODUCTION_READBACK"
+    "owner": "supabase_admin",
+    "acl": ["=X/supabase_admin", "supabase_admin=X*/supabase_admin", "dashboard_user=X/supabase_admin", "postgres=X*/supabase_admin"],
+    "securityDefiner": false,
+    "language": "plpgsql"
   },
   "change": {
     "operation": "CREATE OR REPLACE FUNCTION",
     "fields": ["definition", "proconfig"],
     "predecessor": {
       "baseline": "official_v3_guard_private.bg1_prod_ch_at_stage3_v8",
-      "catalogSha256": "REQUIRES_PRODUCTION_READBACK",
-      "elementSha256": "REQUIRES_PRODUCTION_READBACK",
-      "definitionSha256": "REQUIRES_PRODUCTION_READBACK",
+      "catalogSha256": "27e80e7265cf64a0b9cdb55fabb235ec2361de8ee94d242f2a069cd87d20e1d0",
+      "elementSha256": "4198aa67d156520140012f4e87b6549379ad6da96159c0438c898dda153a0fbb",
+      "definitionSha256": "e38c4060751c9695123350596f1cb0d0c943015f3267a2a455d8efe02c711184",
       "definitionTextAvailable": false,
-      "proconfig": "REQUIRES_PRODUCTION_READBACK"
+      "proconfig": ["search_path=\"\""]
     },
     "successor": {
-      "elementSha256": "REQUIRES_PRODUCTION_READBACK",
-      "definitionSha256": "REQUIRES_PRODUCTION_READBACK",
-      "definitionReviewReference": "REQUIRES_DEFINITION_REVIEW",
+      "elementSha256": "1b2ae0d0ad9585e6a97a732ae0e90d18577c5cb514f6b126bccb35756964f102",
+      "definitionSha256": "5fabbc974bd72f16ccdc5a57c5237554774222c6d85d3a25895e1b0390f24b54",
+      "definitionReviewReference": "https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897",
       "proconfig": ["search_path=pg_catalog, pg_temp"]
     }
   },
@@ -52,8 +52,8 @@
       "receivedAt": "2026-12-24T09:24:00+01:00",
       "transmittedBy": "TL-Auftrag Jetnity Hauptplan 112",
       "originalInRepository": false,
-      "originalSha256": "REQUIRES_ORIGINAL_REVIEW",
-      "originalReviewReference": "REQUIRES_ORIGINAL_REVIEW",
+      "originalSha256": "d9be115fb68eab8fad10dee164bc71d0e700789a24f57bcf4bd00566efd2811c",
+      "originalReviewReference": "https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897",
       "statement": "Vorgesehene plattformverwaltete Sicherheitshärtung per CREATE OR REPLACE FUNCTION. Eigentümer und Rechte unverändert. search_path = pg_catalog, pg_temp soll unverändert bleiben.",
       "authorizes": []
     }

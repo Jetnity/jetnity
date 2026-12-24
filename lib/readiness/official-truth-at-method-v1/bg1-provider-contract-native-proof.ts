@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildPackage as buildSourceV4 } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
-import { SUCCESSOR, TRANSPORT_KEY, buildPackage, manifestFor, readContract } from '../../../scripts/db/official-truth-bg1-provider-contract-1/assemble.mjs'
+import { OPEN, SUCCESSOR, TRANSPORT_KEY, buildPackage, manifestFor, readContract } from '../../../scripts/db/official-truth-bg1-provider-contract-1/assemble.mjs'
 import { OWNER, SESSION, authFixture, expectStop, ownActiveSession, type ProofCluster } from './at-source-v4-native-proof'
 
 type Contract = ReturnType<typeof readContract>
@@ -16,6 +16,17 @@ const ASSERT = 'official_v3_guard_private.assert_catalog_v1()'
 const TARGET = 'extensions.grant_pg_net_access()'
 const CHANGED = 'production rolling protected catalog changed'
 const HEAD = 'a'.repeat(40)
+
+/** The committed contract with all fourteen evidenced facts open again, as merged in #1377. */
+export function reopenContract(): Contract {
+  const contract = readContract()
+  contract.incident.guardIncidentGeneration = OPEN
+  Object.assign(contract.unchanged, { owner: OPEN, acl: OPEN, securityDefiner: OPEN, language: OPEN })
+  Object.assign(contract.change.predecessor, { catalogSha256: OPEN, elementSha256: OPEN, definitionSha256: OPEN, proconfig: OPEN })
+  Object.assign(contract.change.successor, { elementSha256: OPEN, definitionSha256: OPEN, definitionReviewReference: 'REQUIRES_DEFINITION_REVIEW' })
+  Object.assign(contract.evidence[0], { originalSha256: 'REQUIRES_ORIGINAL_REVIEW', originalReviewReference: 'REQUIRES_ORIGINAL_REVIEW' })
+  return contract
+}
 
 function between(source: string, start: string, end: string) {
   const from = source.indexOf(start)
@@ -79,11 +90,12 @@ END $f$;
 const latchRefusal = `SELECT official_v3_guard_private.latch_incident_v1(
  date_bin(interval '5 minutes',clock_timestamp(),timestamptz '2000-01-01 00:00:00+00'),'refused');\n`
 
+// SYNTHETIC TEST DATA. No person gave these approvals and they release nothing.
 const approvalsFor = (contractDigest: string): Approval[] => {
   const approvedAt = new Date(Date.now() - 60_000).toISOString().replace(/\.\d{3}Z$/, 'Z')
   return [
-    { role: 'TECHNICAL_LEAD', scope: 'CONTRACT_REVIEW', contractDigest, packageHead: HEAD, reference: 'https://example.invalid/tl', approvedAt },
-    { role: 'PRODUCT_OWNER', scope: 'PRODUCTION_INSTALL', contractDigest, packageHead: HEAD, reference: 'https://example.invalid/po', approvedAt },
+    { role: 'TECHNICAL_LEAD', scope: 'CONTRACT_REVIEW', contractDigest, packageHead: HEAD, reference: 'https://example.invalid/SYNTHETIC-TEST-DATA/tl', approvedAt },
+    { role: 'PRODUCT_OWNER', scope: 'PRODUCTION_INSTALL', contractDigest, packageHead: HEAD, reference: 'https://example.invalid/SYNTHETIC-TEST-DATA/po', approvedAt },
   ]
 }
 const approve = (value: unknown) => `SET jetnity.bg1_provider_approvals='${JSON.stringify(value)}';\n`
@@ -190,11 +202,16 @@ export function proveProviderContract(cluster: ProofCluster, parent: Readonly<{ 
   cluster.psql(`ALTER FUNCTION ${catalogFunction} STABLE;`)
   assert.equal(history(), evidence)
 
-  // The committed contract has open facts, so it is not installable even with approvals.
-  const open = packageFor(readContract())
+  // A contract with open facts is not installable even with approvals.
+  const open = packageFor(reopenContract())
   expectStop(cluster, approve(approvalsFor(open.digest)) + open.commit, 'P7996', 'BG1_PROVIDER_CONTRACT_INCOMPLETE')
+  // The committed contract is complete. It still needs approvals and fits no catalog but the one it was read from.
+  const final = packageFor(readContract())
+  expectStop(cluster, final.commit, 'P7996', 'BG1_PROVIDER_APPROVALS_REQUIRED')
+  for (const sql of [final.commit, final.probe]) expectStop(cluster, approve(approvalsFor(final.digest)) + sql, 'P7996', 'BG1_PROVIDER_V8_CATALOG_DIGEST_MISMATCH')
+  assert.equal(history(), evidence)
 
-  // 4. A later release completes the contract from the reviewed readback.
+  // 4. The same contract, bound to this synthetic catalog instead of Production.
   const complete = (edit: (contract: Contract) => void = () => {}) => {
     const contract = readContract()
     const values = structuredClone(found.contract_values)
