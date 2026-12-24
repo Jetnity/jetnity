@@ -7203,3 +7203,15 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Nachtrag Zähler (B03):** Offen, ausdrückliche Null und Anzahl sind drei Zustände. Minus auf einem offenen Zähler mit Mindestwert 0 setzt die Null. Die erste Angabe zu Erwachsenen setzt keine Kinder und keine Zimmer mehr.
 
 **Grenze:** Einzelne Angebote in eingebetteten Anbieteransichten (Travelpayouts, Stay22, Viator, GetYourGuide) liegen in fremden Rahmen und können dort kein Jetnity-Herz tragen; die Seite sagt das und verweist auf die Merkliste.
+
+## ADR-0278 – Neutrales Motiv als Landschaft; «Meine Reisen» als Bildkarten (23.12.2026)
+
+**Entscheidung:** Das neutrale Jetnity-Motiv zeigt eine erfundene Landschaft: Himmel, Sonne und Höhenzüge in Markenfarben, reines CSS. Vier Spielarten sorgen dafür, dass Karten nebeneinander nicht gleich aussehen. Im dunklen Arbeitsbereich steht dieselbe Landschaft in der Dämmerung. Die Karten in «Meine Reisen» tragen Titel, Orte, Status und Zeitraum auf dem Bild. ADR-0256 bleibt in Kraft: Unsplash ist die einzige Fotoquelle, das Motiv der einzige Rückfall. Ersetzt wird nur seine Gestaltung.
+
+**Kontext:** Befund des Product Owners vom 23.12.2026: Auf `jetnity.com/reisen` wirken die Karten wie leere dunkelgrüne Flächen. Unsplash ist in Production bis zur Freigabe ausgeschaltet, deshalb stand dort überall das dunkle Ringmotiv. Vorgabe des Product Owners: die bestehende Bildanbindung nicht duplizieren, nicht umgehen und nicht brechen, sondern Motiv und Karten aufwerten.
+
+**Alternativen:** Ein mitgeliefertes Bündel freier Reisefotos als Zwischenstufe (gebaut, vom Product Owner als zweiter Bildweg verworfen, nicht im Repository); KI-Illustrationen (mit ADR-0256 entfernt); Unsplash in Production einschalten (eigenes Gate). Verworfen.
+
+**Begründung und Konsequenzen:** `lib/travel-images/` und seine Tests sind unverändert. Sobald Unsplash aktiv ist, ersetzt das Foto das Motiv auf jeder Fläche. Die Spielart hängt an der Kennung der Karte (`lib/ui/motiv-variante.ts`) und sagt nichts über den Ort. Die Höhenzüge sind bewusst weich, damit das Bild nicht als Foto oder Ansicht des Reiseziels gelesen wird. Kein Datenmodell, keine Route, keine Umgebungsvariable und keine Kosten ändern sich.
+
+**Nachtrag (24.12.2026, TL-Abnahme B01–B03):** Das neue Motiv ist heller als das frühere. Der Verlauf im Startseiten-Hero reicht deshalb ab 1024 px immer bis hinter den Text. Titel und Orte stehen auf der Karte ungekürzt. Das ⓘ im Einstieg folgt der gezeigten grossen Fotodatei.

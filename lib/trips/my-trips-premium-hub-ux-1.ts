@@ -27,7 +27,7 @@ export type HubLeiste = {
 export const MEINE_REISEN_HAUPT = 'bg-surface-75 px-4 py-8 sm:px-6 sm:py-10'
 export const MEINE_REISEN_INNEN = 'mx-auto min-w-0 max-w-6xl'
 export const MEINE_REISEN_NEU =
-  'inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-brand-800 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/30 sm:w-auto'
+  'inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/30 sm:w-auto'
 export const MEINE_REISEN_SUCHE =
   'min-h-11 w-full rounded-full border border-line-200 bg-white py-2 pl-10 pr-4 text-base text-ink-900 outline-none placeholder:text-ink-600 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10'
 
@@ -73,10 +73,10 @@ export function trefferText(anzahl: number) {
   return `${anzahl} Treffer in den geladenen Reisen.`
 }
 
+/** Zwei Karten teilen sich die Zeile; sonst haben alle Karten der Seite dieselbe Grösse, auch eine einzelne. */
 export function kartenRasterKlasse(anzahl: number) {
-  if (anzahl <= 1) return 'grid grid-cols-1 gap-3 lg:max-w-xl'
-  if (anzahl === 2) return 'grid grid-cols-1 gap-3 sm:grid-cols-2'
-  return 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'
+  if (anzahl === 2) return 'grid grid-cols-1 gap-5 sm:grid-cols-2'
+  return 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3'
 }
 
 export function leistenKlasse(eintrag: Pick<HubLeiste, 'anzahl' | 'schwerpunkt' | 'key'>) {
@@ -92,15 +92,8 @@ export function leistenKlasse(eintrag: Pick<HubLeiste, 'anzahl' | 'schwerpunkt' 
 
 export function abschnittTitelKlasse(schwerpunkt: boolean) {
   return schwerpunkt
-    ? 'text-xl font-semibold tracking-[-0.03em] text-brand-800'
-    : 'text-sm font-semibold uppercase tracking-[0.16em] text-brand-700'
+    ? 'text-2xl font-semibold tracking-[-0.03em] text-brand-800'
+    : 'text-xl font-semibold tracking-[-0.03em] text-brand-800'
 }
 
 export type KartenLage = 'aktiv' | 'kommend' | 'vergangen' | 'ohneDatum' | 'archiv'
-
-export function kartenKanteKlasse(lage: KartenLage) {
-  if (lage === 'aktiv') return 'border-t-brand-800'
-  if (lage === 'kommend') return 'border-t-brand-600'
-  if (lage === 'ohneDatum') return 'border-t-line-200'
-  return 'border-t-line-300'
-}

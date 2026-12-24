@@ -113,7 +113,7 @@ export default function KontoReisenGruppen({ reisen }: { reisen: readonly TripSu
       ) : !sicht || !darstellung ? (
         <div className="space-y-6">
           {offen.length > 0 ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
               {offen.map((reise) => (
                 <KontoReiseEintrag key={reise.id} reise={reise} />
               ))}
@@ -181,7 +181,7 @@ function ArchivAbschnitt({ eintraege }: { eintraege: readonly TripSummary[] }) {
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2
           id="reisen-gruppe-archiv"
-          className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-700"
+          className={abschnittTitelKlasse(false)}
         >
           Archiv
         </h2>

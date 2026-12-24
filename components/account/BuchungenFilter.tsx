@@ -67,7 +67,7 @@ export default function BuchungenFilter({
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <button
             type="submit"
-            className={`${knopf} bg-brand-800 text-white transition hover:-translate-y-0.5 hover:bg-brand-900 motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
+            className={`${knopf} bg-primary text-primary-foreground transition hover:-translate-y-0.5 hover:bg-primary/90 motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
           >
             {texte.suchen}
           </button>

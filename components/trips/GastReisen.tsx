@@ -17,7 +17,7 @@
 import * as React from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { MapPin, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { gastReisenPrimaerCta } from '@/lib/trips/gast-reisen-cta'
 import {
@@ -33,10 +33,11 @@ import {
 } from '@/components/trips/GastReiseLesefehler'
 import { tripAlsUebersicht } from '@/lib/trips/reise-orte'
 import Reisekarte from '@/components/trips/Reisekarte'
+import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
 import { Leerzustand } from '@/components/ui/leerzustand'
 
 const primaerKlasse =
-  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-800 px-5 text-center text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto'
+  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-center text-sm font-semibold text-primary-foreground transition hover:-translate-y-0.5 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto'
 
 export default function GastReisen({ nurLokal = false }: { nurLokal?: boolean }) {
   const [lese, setLese] = React.useState<GastListeLesung>({ art: 'nicht_beobachtet' })
@@ -89,7 +90,11 @@ export default function GastReisen({ nurLokal = false }: { nurLokal?: boolean })
     return (
       <Leerzustand
         data-gast-leseart="fehlend"
-        symbol={MapPin}
+        bild={
+          <div className="relative h-44 overflow-hidden rounded-t-[27px] sm:h-64">
+            <Ortsmotiv />
+          </div>
+        }
         titel={nurLokal ? 'Auf diesem Gerät ist noch keine Reise gespeichert.' : 'Deine erste Reise beginnt hier.'}
         aktion={
           <Link href={primaer.href as Route} data-gast-fokus="weiter" className={primaerKlasse}>
@@ -119,7 +124,7 @@ export default function GastReisen({ nurLokal = false }: { nurLokal?: boolean })
               {primaer.label}
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="sm:max-w-xl">
             <Reisekarte reise={tripAlsUebersicht(aktiv)} href={`/reisen/${aktiv.id}` as Route} quelle="guest" />
           </div>
         </div>

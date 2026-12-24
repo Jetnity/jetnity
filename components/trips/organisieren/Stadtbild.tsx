@@ -86,10 +86,11 @@ export function useStadtbild(ziel?: Ziel, optionen?: { groesse?: Fotogroesse }):
 /**
  * Die Bildnennung der Etappe als kleines ⓘ in der Ecke des Bildes (der Container des Bildes braucht `position: relative`).
  * Es gibt keine sichtbare Nennungszeile: Fotograf, Quelle und Lizenz stehen erst beim Antippen oder Darüberfahren im Feld.
- * Beim neutralen Motiv gibt es nichts zu nennen.
+ * Beim neutralen Motiv gibt es nichts zu nennen. `groesse` ist die Fassung des Bildes, zu dem das ⓘ gehört: Nur wenn genau
+ * diese Datei fehlt, steht dort das Motiv, und nur dann verschwindet das ⓘ.
  */
-export function StadtbildNachweis({ ziel, ecke = 'oben-rechts', richtung = 'unten' }: { ziel?: Ziel; ecke?: Bildecke; richtung?: 'oben' | 'unten' }) {
-  const { photo } = useStadtbild(ziel, { groesse: 'klein' })
+export function StadtbildNachweis({ ziel, ecke = 'oben-rechts', richtung = 'unten', groesse = 'klein' }: { ziel?: Ziel; ecke?: Bildecke; richtung?: 'oben' | 'unten'; groesse?: Fotogroesse }) {
+  const { photo } = useStadtbild(ziel, { groesse })
   return photo ? <BildnachweisKnopf key={photo.src} foto={photo} ecke={ecke} richtung={richtung} /> : null
 }
 

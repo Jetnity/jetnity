@@ -130,21 +130,21 @@ export default function MyTripsCollection({
       data-sammlung-live={navigation.live}
       data-sammlung-uebernommen={angenommen?.adresse ?? ''}
       data-sammlung-einig={einig ? '1' : '0'}
-      className="min-w-0 space-y-6 overflow-x-hidden"
+      className="min-w-0 space-y-8 overflow-x-clip"
     >
       {persoenlicherEinstieg ? <PersoenlicherReiseeinstieg reisen={zeilen} weitereReisen={angenommen?.hatWeiter} /> : null}
-      {!leerKonto ? <form onSubmit={absenden} role="search" className="flex min-w-0 flex-wrap items-center gap-3">
+      {!leerKonto ? <form onSubmit={absenden} role="search" className="flex min-w-0 flex-wrap items-center gap-3 rounded-[26px] border border-line-200 bg-white p-3 sm:p-4">
         <div className="flex min-w-0 basis-full items-center gap-2 sm:basis-auto sm:flex-1">
           <label className="relative min-w-0 flex-1">
             <span className="sr-only">Nach Reisetitel, Reiseziel oder Abreiseort suchen</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-600" aria-hidden="true" />
             <input type="search" value={suchfeld} onChange={(e) => setEntwurf(e.target.value)} placeholder="Reisetitel, Ziel oder Abreiseort" autoComplete="off" data-sammlung-suche className={MEINE_REISEN_SUCHE} />
           </label>
-          <button type="submit" aria-label="Suchen" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-800 px-4 text-sm font-semibold text-white">
+          <button type="submit" aria-label="Suchen" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/30">
             <Search className="h-4 w-4 sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">Suchen</span>
           </button>
         </div>
-        <div role="group" aria-label="Archivauswahl" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl border border-line-200 bg-white p-1 sm:rounded-full">
+        <div role="group" aria-label="Archivauswahl" className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-surface-100 p-1 sm:rounded-full">
           {AUSWAHL.map((eintrag) => (
             <button key={eintrag.wert} type="button" data-sammlung-archiv={eintrag.wert} aria-pressed={auswahl === eintrag.wert}
               onClick={() => navigation.abschicken('selection', sammlungHref({ q, archiv: eintrag.wert, cursor: null }))}
@@ -195,7 +195,7 @@ export default function MyTripsCollection({
 
       {!angenommen?.ungueltig && !problem && zeilen.length > 0 ? (
         sicht && darstellung ? (
-          <div className="space-y-6">
+          <div className="space-y-10">
             {darstellung.leiste
               .filter((eintrag) => eintrag.karten)
               .map((eintrag) => (
@@ -211,7 +211,7 @@ export default function MyTripsCollection({
             <ArchivBlock eintraege={sicht.archiv} workflow={archiv} />
           </div>
         ) : (
-          <div className="space-y-6" data-reisen-kalender="wartet">
+          <div className="space-y-10" data-reisen-kalender="wartet">
             {offen.length > 0 ? (
               <div className={kartenRasterKlasse(offen.length)}>
                 {offen.map((reise) => (
@@ -259,6 +259,16 @@ function Karte({
   )
 }
 
+/** Die Zahl zählt die geladenen Karten dieser Ansicht, nicht das ganze Konto. */
+function Gruppentitel({ id, titel, anzahl, schwerpunkt = false }: { id: string; titel: string; anzahl: number; schwerpunkt?: boolean }) {
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <h2 id={id} className={abschnittTitelKlasse(schwerpunkt)}>{titel}</h2>
+      <span aria-hidden="true" className="inline-flex min-w-7 justify-center rounded-full bg-surface-100 px-2 py-0.5 text-sm font-semibold tabular-nums text-brand-800">{anzahl}</span>
+    </div>
+  )
+}
+
 function Abschnitt({
   schluessel,
   titel,
@@ -274,9 +284,7 @@ function Abschnitt({
 }) {
   return (
     <section aria-labelledby={`sammlung-gruppe-${schluessel}`} className="min-w-0">
-      <h2 id={`sammlung-gruppe-${schluessel}`} className={abschnittTitelKlasse(schwerpunkt)}>
-        {titel}
-      </h2>
+      <Gruppentitel id={`sammlung-gruppe-${schluessel}`} titel={titel} anzahl={eintraege.length} schwerpunkt={schwerpunkt} />
       <div className={kartenRasterKlasse(eintraege.length)}>
         {eintraege.map((reise) => (
           <Karte key={reise.id} reise={reise} lage={schluessel} workflow={workflow} />
@@ -296,9 +304,7 @@ function ArchivBlock({
   if (eintraege.length === 0) return null
   return (
     <section aria-labelledby="sammlung-gruppe-archiv" className="min-w-0">
-      <h2 id="sammlung-gruppe-archiv" className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-700">
-        Archiv
-      </h2>
+      <Gruppentitel id="sammlung-gruppe-archiv" titel="Archiv" anzahl={eintraege.length} />
       <div className={kartenRasterKlasse(eintraege.length)}>
         {eintraege.map((reise) => (
           <Karte key={reise.id} reise={reise} lage="archiv" workflow={workflow} />
