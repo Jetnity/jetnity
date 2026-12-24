@@ -1,5 +1,17 @@
 # Jetnity – Active Work Status
 
+## 24.12.2026 — Organisieren (UI/UX-Slice 1), TL-Restkorrektur B01-R1
+
+Gleicher Draft #1372, Branch `cursor/organisieren-suchleisten-6c50`. TL-Entscheid auf Exact-Head `e3ce49c213baf661177fdaecc55e0e8bd8a99c71`: B02, B03, B04, ADR-0277 und das Design sind TL-PASS, CHANGES REQUIRED nur für B01-R1. `main` steht unverändert auf `4bf25ac8dfac7a3072effe26b8fcf4235bca5718` und ist enthalten. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy, CHF 0. Production HOLD, Unsplash Production aus, Official Truth RESEARCH_ONLY.
+
+B01-R1: `saveManualOffer` antwortet für einen neuen und einen schon vorhandenen Eintrag gleich und liefert keinen Erstellungsnachweis. Das Aktivitätsherz merkt deshalb nur noch; `istNeuDurchHerz()` und der ganze Löschweg am Herz sind entfernt. Der bestätigte Stand bleibt sichtbar, entfernt wird unter `/account/merkliste`. Server-Aktionen, Datenbank, Mietwagen- und Verbindungsherz sind unverändert. Folge: Auch ein versehentlicher Klick lässt sich nicht am Aktivitätsherz zurücknehmen. Diese Regel ersetzt den B01-Text im folgenden Abschnitt. [ADR-0277](../DECISIONS.md), `DESIGN_SYSTEM.md` 6.15.
+
+Lokal PASS: `lib/saved-offers/*.test.ts` und `lib/trips/organisieren/bedienung.browser.test.ts` 61 von 61 (Chromium und Playwright-WebKit), TypeScript, Lint (0 Fehler), sechs `check:*`-Skripte, Production-Build. Neu ist ein Test mit zwei Fenstern im selben Konto: Das zweite legt zwischen Vorablesung und Speichern des ersten denselben Inhalt an; beide klicken danach weiter, der Eintrag bleibt, 0 Löschaufrufe. Gegen die Implementierung von `e3ce49c21` schlägt er fehl (Eintrag gelöscht).
+
+NOT_RUN: `test:core` lokal (massgebend ist die Pflicht-CI), die 370er-Screenshot-Matrix als Nachweis (keine Layoutänderung), WebKit in der CI, native Safari, echtes iPhone, echtes Konto, echte Anbieterantworten.
+
+Nächster Schritt: Pflicht-CI auf dem Korrektur-Head, danach STOP zur finalen TL-Abnahme. Keine nachträglichen CI-Dokumentationscommits.
+
 ## 23.12.2026 — Organisieren (UI/UX-Slice 1), TL-Korrektur B01–B04
 
 Gleicher Draft #1372, Branch `cursor/organisieren-suchleisten-6c50`. TL-Entscheid CHANGES REQUIRED auf Exact-Head `6cfc12c88a86b108fb64d0ec0621e61311872d2a`. Regulärer Merge von `main` `0de557bbf120684ff42fad704267219bdb4743d8` (#1371), Konflikte nur in `DECISIONS.md` und diesem Dokument. Danach `main` `4bf25ac8dfac7a3072effe26b8fcf4235bca5718` (#1373, nur Dokumentation), Konflikte nur in `ROADMAP.md` und diesem Dokument; die lokalen Codeprüfungen gelten unverändert weiter. ADR-0276 gehört seit #1371 Official Truth Österreich V4; der Organisieren-Entscheid heisst jetzt ADR-0277. Kein Rebase, kein Force-Push, kein Ready, kein Merge, keine Aktivierung, CHF 0.
