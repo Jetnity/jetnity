@@ -39,6 +39,9 @@ async function run(request: UserAdminRequest): Promise<UserAdminActionResult> {
         .eq('role', checked.role)
         .eq('status', checked.status)
         .select(TARGET_COLUMNS),
+    // Als Objekt übergeben: `removeConsole` in next.config.js entfernt direkte
+    // `console.info(...)`-Aufrufe aus dem Production-Build. Die Zeile über eine
+    // erfolgreiche Änderung ist aber der einzige Nachweis des Vorgangs.
     log: console,
     operationId: () => crypto.randomUUID(),
   })
