@@ -2,7 +2,7 @@
 // Kein Produktcode importiert diese Datei. Kein Netz, keine Cookies.
 
 export type ZweiFaktorBoot = {
-  seite: 'login' | 'reset' | 'karte'
+  seite: 'login' | 'reset' | 'karte' | 'admin' | 'callback'
   faktor: boolean
   angemeldet?: boolean
   challengeFehler?: boolean
@@ -38,6 +38,7 @@ const ruf = (name: string) => { stand.aufrufe.push(name) }
 export const supabase = {
   auth: {
     async signInWithPassword() { ruf('signIn'); stand.angemeldet = true; stand.aal = 'aal1'; return { error: null } },
+    async initialize() { return { error: null } },
     async getSession() { return { data: { session: stand.angemeldet ? {} : null }, error: null } },
     async signOut({ scope }: { scope: string }) {
       ruf(`signOut:${scope}`)
@@ -75,5 +76,10 @@ export const supabase = {
   },
 }
 
+/** Ersetzt die Server Action der Admin-Seite. AAL2 prüft sie echt auf dem Server. */
+export async function bestaetigeAdminAal2Action(ziel: string) { ruf(`bestaetigt:${stand.aal}:${ziel}`); return {} }
+
 export const createBrowserClient = () => supabase
-export const useRouter = () => ({ replace: (ziel: string) => ruf(`replace:${ziel}`) })
+// Wie in Next bleibt der Router über alle Renderings derselbe.
+const router = { replace: (ziel: string) => ruf(`replace:${ziel}`) }
+export const useRouter = () => router

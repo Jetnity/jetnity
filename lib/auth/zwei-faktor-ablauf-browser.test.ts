@@ -1,4 +1,4 @@
-// Echte Login-, Reset- und Code-Oberfläche im Browser, Auth und Netz synthetisch.
+// Echte Login-, Admin-, Callback-, Reset- und Code-Oberfläche im Browser, Auth und Netz synthetisch.
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { after, before, describe, test, type TestContext } from 'node:test'
@@ -24,7 +24,7 @@ before(async () => {
     plugins: [{
       name: 'zwei-faktor-synthetisch',
       setup(build) {
-        build.onResolve({ filter: /^(?:@\/lib\/supabase\/client|next\/navigation)$/ }, () => ({ path: fixture }))
+        build.onResolve({ filter: /^(?:@\/lib\/supabase\/client|next\/navigation|\.\/actions)$/ }, () => ({ path: fixture }))
         build.onResolve({ filter: /^@\// }, (args) => build.resolve(join(wurzel, args.path.slice(2)), { resolveDir: wurzel, kind: args.kind }))
       },
     }],
@@ -45,7 +45,7 @@ after(async () => { await browser?.close() })
 type Api = (anfrage: { methode: string; pfad: string; inhalt: string | null }) => { status: number; body: unknown }
 const NICHT_VERFUEGBAR: Api = () => ({ status: 503, body: { ok: false, code: 'nicht_verfuegbar', stand: 'PREPARED_DISABLED' } })
 
-async function oeffnen(t: TestContext, boot: ZweiFaktorBoot, api: Api = NICHT_VERFUEGBAR): Promise<Page> {
+async function oeffnen(t: TestContext, boot: ZweiFaktorBoot, api: Api = NICHT_VERFUEGBAR, suche = ''): Promise<Page> {
   const kontext = await browser.newContext()
   t.after(() => kontext.close())
   const page = await kontext.newPage()
@@ -66,7 +66,7 @@ async function oeffnen(t: TestContext, boot: ZweiFaktorBoot, api: Api = NICHT_VE
         : '<!doctype html><title>Ziel</title>',
     })
   })
-  await page.goto(`${URSPRUNG}/start`)
+  await page.goto(`${URSPRUNG}/start${suche}`)
   return page
 }
 
@@ -125,6 +125,86 @@ describe('Login: Abbrechen im 2FA-Dialog', () => {
     await anmelden(ohne)
     await ohne.waitForFunction(() => window.__zweiFaktor.aufrufe.includes('replace:/reisen'))
     assert.deepEqual((await stand(ohne)).aufrufe, ['signIn', 'replace:/reisen'])
+  })
+})
+
+/** Nach der Abmeldung lädt die Seite voll neu. Der Stand davor muss das überstehen. */
+async function standMerken(page: Page) {
+  await page.evaluate(() => {
+    const stand = window.__zweiFaktor
+    window.addEventListener('pagehide', () => { sessionStorage.setItem('stand', JSON.stringify(stand)) })
+  })
+}
+const gemerkt = (page: Page) =>
+  page.evaluate(() => JSON.parse(sessionStorage.getItem('stand') ?? 'null') as Window['__zweiFaktor'])
+
+describe('Administration: Abbrechen im 2FA-Dialog', () => {
+  test('meldet die AAL1-Sitzung ab und führt zur Admin-Anmeldung', async (t) => {
+    const page = await oeffnen(t, { seite: 'admin', faktor: true })
+    await page.getByRole('dialog').waitFor()
+    await standMerken(page)
+    await page.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+    await page.waitForURL(`${URSPRUNG}/admin/login`)
+    const { aufrufe, angemeldet } = await gemerkt(page)
+    assert.equal(angemeldet, false)
+    assert.deepEqual(aufrufe, ['challenge', 'signOut:local'])
+  })
+
+  test('scheitert die Abmeldung, bleibt die Seite stehen, sagt es und lässt sich wiederholen', async (t) => {
+    const page = await oeffnen(t, { seite: 'admin', faktor: true, signOutFehler: 1 })
+    await page.getByRole('dialog').waitFor()
+    await standMerken(page)
+    await page.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+    await page.getByRole('alert').filter({ hasText: 'Du bist noch angemeldet' }).waitFor()
+    assert.equal((await stand(page)).angemeldet, true)
+    await page.getByRole('button', { name: 'Abbrechen und abmelden' }).click()
+    await page.waitForURL(`${URSPRUNG}/admin/login`)
+    assert.equal((await gemerkt(page)).angemeldet, false)
+  })
+
+  test('auch ohne Dialog gibt es keinen Weg zurück, der die AAL1-Sitzung stehen lässt', async (t) => {
+    for (const lage of [{ faktor: true, challengeFehler: true }, { faktor: false }]) {
+      const page = await oeffnen(t, { seite: 'admin', ...lage })
+      await standMerken(page)
+      await page.getByText(lage.faktor ? 'fetch failed' : 'fehlt ein bestätigter Authenticator').waitFor()
+      assert.equal(await page.locator('a[href="/admin/login"]').count(), 0)
+      await page.getByRole('button', { name: 'Abbrechen und abmelden' }).click()
+      await page.waitForURL(`${URSPRUNG}/admin/login`)
+      assert.equal((await gemerkt(page)).angemeldet, false)
+    }
+  })
+
+  test('ein richtiger Code lässt den Server prüfen und meldet nicht ab', async (t) => {
+    const page = await oeffnen(t, { seite: 'admin', faktor: true })
+    await page.getByLabel('6-stelliger Code').fill('123456')
+    await page.getByRole('button', { name: 'Bestätigen' }).click()
+    await page.waitForFunction(() => window.__zweiFaktor.aufrufe.includes('bestaetigt:aal2:/admin'))
+    assert.deepEqual((await stand(page)).aufrufe, ['challenge', 'verify', 'bestaetigt:aal2:/admin'])
+  })
+})
+
+describe('Rückkehr von Google, Apple oder einem E-Mail-Link', () => {
+  const ersterWechsel = async (page: Page) => {
+    await page.waitForFunction(() => window.__zweiFaktor.aufrufe.some((a) => a.startsWith('replace:')))
+    return (await stand(page)).aufrufe
+  }
+
+  test('mit 2FA geht es zuerst zum zweiten Faktor und nie mit «Erfolgreich angemeldet»', async (t) => {
+    const page = await oeffnen(t, { seite: 'callback', faktor: true, angemeldet: true }, NICHT_VERFUEGBAR, '?next=%2Freisen%2Fabc')
+    assert.deepEqual(await ersterWechsel(page), ['replace:/auth/zwei-faktor?next=%2Freisen%2Fabc'])
+    assert.equal(await page.getByText('Erfolgreich angemeldet').count(), 0)
+  })
+
+  test('ist der Stand nicht lesbar, entscheidet die 2FA-Seite; ohne 2FA geht es direkt weiter', async (t) => {
+    const unklar = await oeffnen(t, { seite: 'callback', faktor: true, angemeldet: true, faktorenFehler: 1 })
+    assert.deepEqual(await ersterWechsel(unklar), ['replace:/auth/zwei-faktor?next=%2Freisen'])
+    const ohne = await oeffnen(t, { seite: 'callback', faktor: false, angemeldet: true })
+    assert.deepEqual(await ersterWechsel(ohne), ['replace:/reisen'])
+  })
+
+  test('der Admin-Link geht unverändert zur Administration, die immer AAL2 verlangt', async (t) => {
+    const page = await oeffnen(t, { seite: 'callback', faktor: true, angemeldet: true }, NICHT_VERFUEGBAR, '?weiter=admin')
+    assert.deepEqual(await ersterWechsel(page), ['replace:/admin'])
   })
 })
 

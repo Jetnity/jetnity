@@ -5,7 +5,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
-import { CALLBACK_MELDUNG_BESTAETIGUNG, schliesseAuthCallbackAb } from '@/lib/auth/callback-abschluss'
+import { CALLBACK_MELDUNG_BESTAETIGUNG, schliesseAuthCallbackAb, zielMitZweitemFaktor } from '@/lib/auth/callback-abschluss'
+import { sitzungZweiterFaktor } from '@/lib/auth/mfa'
 import BestaetigungErneut from '@/components/auth/BestaetigungErneut'
 import { Loader2, CheckCircle2, AlertTriangle } from 'lucide-react'
 
@@ -46,7 +47,10 @@ export default function CallbackClient() {
         client: () => supabase,
       })
       if (ergebnis.art === 'ok') {
-        finish('ok', 'Erfolgreich angemeldet.', ergebnis.ziel)
+        const ziel = await zielMitZweitemFaktor(ergebnis.ziel, () => sitzungZweiterFaktor(supabase))
+        if (ziel === ergebnis.ziel) finish('ok', 'Erfolgreich angemeldet.', ziel)
+        // Mit offenem zweitem Faktor wäre «Erfolgreich angemeldet» falsch.
+        else if (!cancelled) router.replace(ziel)
         return
       }
       finish('error', ergebnis.meldung)

@@ -27,7 +27,8 @@
 // detectSessionInUrl bleibt an.
 
 import { ADMIN_NACH_CALLBACK, istAdminCallbackWeiter } from '@/lib/auth/admin-magic-link'
-import { erlaubtesNaechstesZiel } from '@/lib/auth/naechstes-ziel'
+import { erlaubtesNaechstesZiel, zweiFaktorSeite } from '@/lib/auth/naechstes-ziel'
+import type { SitzungAal } from '@/lib/auth/sitzung-aal'
 
 export const PASSWORT_AKTUALISIEREN = '/auth/update-password'
 
@@ -50,6 +51,17 @@ export const CALLBACK_MELDUNG_BESTAETIGUNG =
 export function callbackZielAusSuche(suche: URLSearchParams): string {
   if (istAdminCallbackWeiter(suche.get('weiter'))) return ADMIN_NACH_CALLBACK
   return erlaubtesNaechstesZiel(suche.get('next'))
+}
+
+/**
+ * Google, Apple und Links per E-Mail fragen selbst nicht nach dem zweiten Faktor.
+ * Darum geht es wie nach dem Passwort zuerst zur Bestätigung. Der Passwort-Reset und
+ * die Administration fragen auf ihrer eigenen Seite. Ist der Stand unbekannt, prüft
+ * die 2FA-Seite auf dem Server erneut und lässt Konten ohne 2FA weiter.
+ */
+export async function zielMitZweitemFaktor(ziel: string, stand: () => Promise<SitzungAal>): Promise<string> {
+  if (ziel === PASSWORT_AKTUALISIEREN || ziel === ADMIN_NACH_CALLBACK) return ziel
+  return (await stand()) === 'erfuellt' ? ziel : zweiFaktorSeite(ziel)
 }
 
 const VERIFIER_SUFFIX = '-code-verifier'
