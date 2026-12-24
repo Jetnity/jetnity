@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { reopenContract } from './bg1-provider-contract-native-proof'
 import { guardExtension } from '../../../scripts/db/official-truth-at-stage3/assemble.mjs'
 import { v8Pins } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
 import { OPEN, SUCCESSOR, TRANSPORT_KEY, buildPackage, checkContract, classifyObject, guardProvider, manifestFor, readClassification, readContract, readSurface } from '../../../scripts/db/official-truth-bg1-provider-contract-1/assemble.mjs'
 
+type Contract = ReturnType<typeof readContract>
 const root = new URL('../../../scripts/db/official-truth-bg1-provider-contract-1/', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8')
 const pkg = buildPackage()
@@ -33,23 +35,59 @@ test('the provider files are exactly the assembled CANDIDATE / UNAPPLIED package
   }
 })
 
-test('the committed contract names every unknown Production fact and is therefore not installable', () => {
+test('a contract that leaves any fact open is not installable', () => {
+  const before = buildPackage(reopenContract())
+  // The digest of the contract merged in #1377: exactly these fourteen facts were added since, nothing else.
+  assert.equal(before.contractDigest, '45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99')
+  assert.deepEqual([manifestFor(before).installable, before.openFacts.length], [false, 14])
+  const text = JSON.stringify(reopenContract())
+  assert.deepEqual([text.split(`"${OPEN}"`).length, text.split('"REQUIRES_').length], [11 + 1, before.openFacts.length + 1])
+  for (const label of before.openFacts) {
+    const contract = readContract()
+    const path = label.split('.')
+    const last = path.pop() ?? ''
+    const at = (root: Contract) => path.reduce((value: Contract, key: string) => value[key], root)
+    at(contract)[last] = at(reopenContract())[last]
+    // Digests of a new definition without its review do not even build.
+    if (last === 'definitionReviewReference') assert.throws(() => buildPackage(contract), /needs its definition review first/)
+    else assert.deepEqual([buildPackage(contract).openFacts, manifestFor(buildPackage(contract)).installable], [[label], false], label)
+  }
+})
+
+test('the committed contract carries exactly the reviewed evidence and stays an unapplied candidate', () => {
   const manifest = manifestFor(pkg)
-  assert.deepEqual([manifest.installable, manifest.status, manifest.incident109, manifest.productionExecution],
-    [false, 'CANDIDATE_UNAPPLIED', 'HOLD', 'NOT_RUN'])
-  assert.equal(pkg.openFacts.length, 14)
-  assert.equal(JSON.stringify(readContract()).split(`"${OPEN}"`).length, 11 + 1)
-  assert.equal(JSON.stringify(readContract()).split('"REQUIRES_').length, pkg.openFacts.length + 1)
+  // Installable means complete. It is no approval: status, HOLD and both required approvals stay.
+  assert.deepEqual([manifest.installable, manifest.openFacts, manifest.status, manifest.incident109, manifest.productionExecution],
+    [true, [], 'CANDIDATE_UNAPPLIED', 'HOLD', 'NOT_RUN'])
+  assert.equal(pkg.contractDigest, 'f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e')
+  assert.deepEqual(readContract().requiredApprovals.map((item: Record<string, string>) => item.role), ['TECHNICAL_LEAD', 'PRODUCT_OWNER'])
+  for (const [name, text] of Object.entries(files)) assert.doesNotMatch(code(text), /SET\s+(LOCAL\s+)?jetnity\.bg1_provider_approvals|example\.invalid/i, name)
   assert.ok(commit.includes(`position('"REQUIRES_' IN contract_text)>0`))
   assert.match(commit, /BG1_PROVIDER_CONTRACT_INCOMPLETE/)
-  const { incident, change, evidence } = readContract()
+  const { incident, unchanged, change, evidence } = readContract()
   assert.deepEqual([incident.expectedKeys, incident.actualKeys, incident.deviatingKeys], [8472, 8472, 1])
-  assert.deepEqual(change.successor.proconfig, ['search_path=pg_catalog, pg_temp'])
-  assert.deepEqual(evidence[0].authorizes, [])
+  // K3-A payload 28287ef449bcf54496e6404413b3b64ad917577987c84c2b0fc4ba3679c29360, original status VALUES_PARTIAL.
+  assert.equal(incident.guardIncidentGeneration, 109)
+  assert.deepEqual(unchanged, { owner: 'supabase_admin', securityDefiner: false, language: 'plpgsql',
+    acl: ['=X/supabase_admin', 'supabase_admin=X*/supabase_admin', 'dashboard_user=X/supabase_admin', 'postgres=X*/supabase_admin'] })
+  const review = 'https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897'
+  assert.deepEqual(change.predecessor, {
+    baseline: 'official_v3_guard_private.bg1_prod_ch_at_stage3_v8',
+    catalogSha256: '27e80e7265cf64a0b9cdb55fabb235ec2361de8ee94d242f2a069cd87d20e1d0',
+    elementSha256: '4198aa67d156520140012f4e87b6549379ad6da96159c0438c898dda153a0fbb',
+    definitionSha256: 'e38c4060751c9695123350596f1cb0d0c943015f3267a2a455d8efe02c711184',
+    definitionTextAvailable: false, proconfig: ['search_path=""'],
+  })
+  assert.deepEqual(change.successor, {
+    elementSha256: '1b2ae0d0ad9585e6a97a732ae0e90d18577c5cb514f6b126bccb35756964f102',
+    definitionSha256: '5fabbc974bd72f16ccdc5a57c5237554774222c6d85d3a25895e1b0390f24b54',
+    definitionReviewReference: review, proconfig: ['search_path=pg_catalog, pg_temp'],
+  })
+  assert.deepEqual([evidence.length, evidence[0].originalInRepository, evidence[0].originalSha256, evidence[0].originalReviewReference, evidence[0].authorizes],
+    [1, false, 'd9be115fb68eab8fad10dee164bc71d0e700789a24f57bcf4bd00566efd2811c', review, []])
 })
 
 test('a contract with a wildcard, another object, another field or an authorizing support answer is refused', () => {
-  type Contract = ReturnType<typeof readContract>
   const broken: ((contract: Contract) => void)[] = [
     contract => { contract.object.identity = 'extensions.*' },
     contract => { contract.object.identity = 'extensions.%()' },
@@ -63,9 +101,6 @@ test('a contract with a wildcard, another object, another field or an authorizin
     contract => { contract.change.successor.proconfig = ['search_path=public'] },
     contract => { contract.change.predecessor.baseline = SUCCESSOR },
     contract => { contract.change.successor.elementSha256 = 'latest' },
-    // A new definition digest without a review of the actual definition.
-    contract => { contract.change.successor.definitionSha256 = 'a'.repeat(64) },
-    contract => { contract.change.successor.elementSha256 = 'a'.repeat(64) },
     contract => { contract.change.successor.definitionReviewReference = 'reviewed' },
     contract => { contract.change.predecessor.definitionTextAvailable = true },
     contract => { contract.evidence[0].originalSha256 = 'seen' },
@@ -91,12 +126,20 @@ test('a contract with a wildcard, another object, another field or an authorizin
     contract => { contract.tolerance = true },
     contract => { contract.unchanged.ignore = ['proacl'] },
   ]
-  checkContract(readContract())
-  broken.forEach((edit, index) => {
-    const contract = readContract()
-    edit(contract)
-    assert.throws(() => buildPackage(contract), /BG1 provider contract/, String(index))
-  })
+  // A new definition digest without a review of the actual definition.
+  const unreviewed: ((contract: Contract) => void)[] = [
+    contract => { contract.change.successor.definitionSha256 = 'a'.repeat(64) },
+    contract => { contract.change.successor.elementSha256 = 'a'.repeat(64) },
+  ]
+  // The same refusals before and after the evidence was added.
+  for (const [source, edits] of [[reopenContract, [...broken, ...unreviewed]], [readContract, broken]] as const) {
+    checkContract(source())
+    edits.forEach((edit, index) => {
+      const contract = source()
+      edit(contract)
+      assert.throws(() => buildPackage(contract), /BG1 provider contract/, source.name + ' ' + index)
+    })
+  }
 })
 
 test('BG1 V11 and the contract carry one name in every generated file', () => {

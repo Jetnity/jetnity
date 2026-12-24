@@ -1,11 +1,13 @@
 # BG1 V11: BG1 Provider Change Contract V1 (Incident 109)
 
-**CANDIDATE / UNAPPLIED.** Keine Datei hier wurde auf Production oder Dev ausgeführt. Mit dem eingecheckten Vertrag bricht der Installer mit `BG1_PROVIDER_CONTRACT_INCOMPLETE` ab.
+**CANDIDATE / UNAPPLIED.** Keine Datei hier wurde auf Production oder Dev ausgeführt.
+
+**Der Vertrag ist vollständig, die Installation ist nicht freigegeben.** `installable: true` im Manifest heisst nur, dass kein Vertragswert mehr offen ist. Die Sperre `BG1_PROVIDER_CONTRACT_INCOMPLETE` greift beim eingecheckten Vertrag deshalb nicht mehr. Offen bleiben die [operativen Nachweise](../../../docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md#operativ-offen), das TL-PASS auf den Exact-Head und das PO-Go.
 
 | Datei | Zweck |
 | --- | --- |
 | `object-classification.v1.json` | Wer verwaltet ein Objekt. Nur Beschriftung. |
-| `provider-change-contract.v1.json` | Der eine geprüfte Änderungsschritt, offene Werte markiert |
+| `provider-change-contract.v1.json` | Der eine geprüfte Änderungsschritt mit allen belegten Werten |
 | `assemble.mjs` | Prüft den Vertrag und baut alle `production-*.sql` und das Manifest |
 | `install-open.sql`, `guard-helper.sql`, `install-table.sql`, `install-close.sql` | Bausteine |
 | `preflight-template.sql`, `readback-template.sql` | Vorlagen der Leseabfragen |
