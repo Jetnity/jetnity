@@ -69,7 +69,7 @@ Jeder Schritt braucht ein eigenes PO-Go. Zuerst auf Development.
 
 1. `install.sql`, dann `nachpruefung.sql`.
 2. Bei Bedarf `kontingent-setzen.sql`.
-3. Den Eingang der KI-Funktionen für Gäste und die Hinweise in der Oberfläche anpassen. Heute sähe ein Gast die Meldung erst nach dem Absenden.
+3. Den Eingang der KI-Funktionen für Gäste und die Hinweise in der Oberfläche anpassen. `Reiseidee.tsx` zeigt Gästen heute «Ohne Konto möglich», und die Meldung käme erst nach dem Absenden.
 4. `JETNITY_KI_ABO=true` setzen und neu deployen. Ab hier ist KI bis Schritt 5 aus.
 5. `freigabe.sql`, dann `nachpruefung.sql`.
 

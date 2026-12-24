@@ -6,9 +6,9 @@
 // `lib/modell/kontingent.ts`. Hier steht keine Zahl: Das Testkontingent kennt nur
 // die Datenbank.
 
-import { createHash } from 'node:crypto'
-
 import { z } from 'zod'
+
+import { fingerprint } from '@/lib/reiseaenderung/direct/bestaetigung'
 
 /**
  * `PREPARED_DISABLED`: Alles bleibt, wie es vor dem Abo-System war.
@@ -27,8 +27,8 @@ export function kiAboZustand(wert: string | undefined): AboZustand {
  * Woran die Datenbank eine Wiederholung erkennt. Der Server bildet ihn aus dem
  * geprüften Inhalt; der Browser schickt keine Kennung mit, die sich fälschen liesse.
  */
-export function anfrageFingerabdruck(inhalt: readonly (string | number)[]): string {
-  return createHash('sha256').update(JSON.stringify(inhalt)).digest('hex')
+export function anfrageFingerabdruck(inhalt: readonly (string | number)[]): Promise<string> {
+  return fingerprint(JSON.stringify(inhalt))
 }
 
 export const KI_NICHT_VERFUEGBAR =

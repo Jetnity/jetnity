@@ -182,7 +182,7 @@ export async function kontingentBeanspruchen(
       _funktion: funktion,
       _modell: modell,
       _konto: benutzerId,
-      _fingerabdruck: anfrageFingerabdruck(inhalt),
+      _fingerabdruck: await anfrageFingerabdruck(inhalt),
     })
     return error ? ablehnung(error, status) : kiEntscheidungLesen(data)
   }

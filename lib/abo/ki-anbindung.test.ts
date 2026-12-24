@@ -179,7 +179,7 @@ describe('Eingeschaltet: Konto, Testkontingent, Abo', () => {
     assert.equal(new Set(buchungen.map((b) => b.argumente._fingerabdruck)).size, 1)
     await aktionen.vorschlag.vorschlagErzeugen(`${TEXT} Mit Kindern.`)
     assert.equal(new Set(buchungen.map((b) => b.argumente._fingerabdruck)).size, 2)
-    assert.notEqual(anfrageFingerabdruck(['a', REISE, 1]), anfrageFingerabdruck(['a', REISE, 2]), 'nach einer Änderung ist dieselbe Frage eine neue')
+    assert.notEqual(await anfrageFingerabdruck(['a', REISE, 1]), await anfrageFingerabdruck(['a', REISE, 2]), 'nach einer Änderung ist dieselbe Frage eine neue')
   })
 })
 

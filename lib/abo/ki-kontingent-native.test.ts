@@ -43,7 +43,7 @@ test('KI-Testkontingent und Abo nativ', async (t) => {
     return id
   }
   const anfrage = async (konto: string | null, inhalt: string, funktion = 'reisevorschlag', modell = 'gpt-5.6-terra'): Promise<Entscheidung> =>
-    JSON.parse(await als('service_role', `SELECT public.ki_anfrage_beanspruchen('${funktion}', '${modell}', ${konto ? `'${konto}'` : 'NULL'}, '${anfrageFingerabdruck([inhalt])}')`))
+    JSON.parse(await als('service_role', `SELECT public.ki_anfrage_beanspruchen('${funktion}', '${modell}', ${konto ? `'${konto}'` : 'NULL'}, '${await anfrageFingerabdruck([inhalt])}')`))
   const stand = (konto: string, teile: Partial<AboStand> = {}): AboStand => aboStandSchema.parse({
     anbieter: 'probe', anbieterRef: `abo-${konto}`, konto, status: 'aktiv',
     gueltigAb: '2026-01-01T00:00:00Z', gueltigBis: '2099-01-01T00:00:00Z', anbieterStand: '2026-06-01T00:00:00Z', ...teile,
