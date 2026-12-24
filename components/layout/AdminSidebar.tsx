@@ -82,7 +82,7 @@ function NavListe({ items, pathname, titelId }: { items: AdminNavItem[]; pathnam
                 )}
               />
               <Icon className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-80 group-hover:opacity-100')} />
-              <span className="min-w-0 truncate group-data-[collapsed=true]/admin-nav:hidden">{item.label}</span>
+              <span className="min-w-0 hyphens-auto [overflow-wrap:anywhere] group-data-[collapsed=true]/admin-nav:hidden">{item.label}</span>
             </Link>
           </li>
         )
