@@ -109,6 +109,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   // Drawer focus trap
   const drawerRef = React.useRef<HTMLDivElement | null>(null)
+  const menuButtonRef = React.useRef<HTMLButtonElement | null>(null)
   React.useEffect(() => {
     if (!drawerOpen) return
     const root = drawerRef.current
@@ -147,7 +148,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       }
     }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      // Mit dem Drawer verschwindet das fokussierte Element. Nur dann geht der
+      // Fokus zurück; ein inzwischen woanders gesetzter Fokus bleibt.
+      if (!document.activeElement || document.activeElement === document.body) {
+        menuButtonRef.current?.focus()
+      }
+    }
   }, [drawerOpen, closeDrawer])
 
   const sidebarW = collapsed ? 'w-[72px]' : 'w-[260px]'
@@ -166,7 +174,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="lg:hidden sticky top-0 z-40 flex items-center justify-between gap-2 border-b bg-background/75 backdrop-blur px-3 py-2">
           <button
             type="button"
+            ref={menuButtonRef}
             onClick={openDrawer}
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
             aria-label="Navigationsmenü öffnen"
             className="inline-flex h-11 items-center gap-2 rounded-lg border px-3 text-sm hover:bg-accent pointer-fine:h-9"
           >
@@ -235,9 +246,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {/* Panel */}
             <div
               ref={drawerRef}
-              className="absolute inset-y-0 left-0 w-[86%] max-w-[320px] border-r bg-background shadow-xl outline-none"
+              className="absolute inset-y-0 left-0 flex w-[86%] flex-col max-w-[320px] border-r bg-background shadow-xl outline-none"
             >
-              <div className="flex items-center justify-between p-3 border-b">
+              <div className="flex shrink-0 items-center justify-between p-3 border-b">
                 <span className="text-sm font-medium">Navigation</span>
                 <button
                   type="button"
@@ -250,9 +261,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   </svg>
                 </button>
               </div>
-              <div className="h-[calc(100%-3rem)] overflow-y-auto">
-                <AdminSidebar />
-              </div>
+              <AdminSidebar className="static h-auto min-h-0 flex-1" />
             </div>
           </div>
         )}

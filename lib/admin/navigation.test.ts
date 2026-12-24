@@ -6,6 +6,7 @@ import {
   adminNavIstNurUx,
   adminNavItemSichtbar,
   filterAdminNav,
+  groupAdminNav,
   type AdminNavItem,
 } from './navigation'
 
@@ -46,7 +47,7 @@ describe('Admin-Navigation (UX, keine Autorisierung)', () => {
   })
 
   test('kennzeichnet explizite spätere Flächen weiterhin ohne vorgetäuschte Autorisierung', () => {
-    const later: AdminNavItem = { href: '/admin/future-test', label: 'Später', kind: 'later', capability: 'konten-verwalten' }
+    const later: AdminNavItem = { href: '/admin/future-test', label: 'Später', kind: 'later', group: 'operations', capability: 'konten-verwalten' }
     assert.equal(adminNavItemSichtbar(later, { role: 'creator', grant: 'role' }), true)
     assert.equal(filterAdminNav([later], { role: null, grant: 'break-glass' })[0]?.kind, 'later')
   })
@@ -85,5 +86,27 @@ describe('Admin-Navigation (UX, keine Autorisierung)', () => {
     const users = ADMIN_NAV_ITEMS.find((item) => item.href === '/admin/users')
     assert.equal(users?.capability, 'konten-verwalten')
     assert.equal(adminNavIstNurUx(), true)
+  })
+
+  test('ordnet jeden Bereich genau einer Gruppe zu, ohne einen zu verlieren', () => {
+    const groups = groupAdminNav(ADMIN_NAV_ITEMS)
+    assert.deepEqual(
+      groups.map((group) => [group.label, group.items.map((item) => item.href)]),
+      [
+        ['Übersicht', ['/admin']],
+        ['Benutzer und Rollen', ['/admin/users']],
+        ['Sicherheit und Audit', ['/admin/security']],
+        ['System und Betrieb', ['/admin/system-health', '/admin/provider-ops', '/admin/analytics', '/admin/settings']],
+        ['Zahlungen und Marketing', ['/admin/payments', '/admin/marketing']],
+        ['Inhalte und Sprache', ['/admin/content', '/admin/localization']],
+      ],
+    )
+    assert.equal(groups.flatMap((group) => group.items).length, ADMIN_NAV_ITEMS.length)
+  })
+
+  test('zeigt keine Gruppe ohne sichtbaren Bereich', () => {
+    const sichtbar = groupAdminNav(filterAdminNav(ADMIN_NAV_ITEMS, { role: 'creator', grant: 'role' }))
+    assert.deepEqual(sichtbar.map((group) => group.id), ['overview', 'operations', 'commerce', 'content'])
+    assert.equal(sichtbar.every((group) => group.items.length > 0), true)
   })
 })

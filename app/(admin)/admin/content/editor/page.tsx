@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic'
 
+import type { Metadata } from 'next'
 import CmsEditor from '@/components/admin/content/cms-editor-2/CmsEditor'
 import { cmsReference } from '@/lib/admin/content/cms/contract'
 import { cmsEditorRuntime } from '@/lib/admin/content/cms-editor-2/server'
@@ -7,6 +8,8 @@ import { parseCmsRecoveryMarker } from '@/lib/admin/content/cms-editor-2/request
 import { uiEinstellungenFuerSeite } from '@/lib/account/ui-einstellungen-1/server'
 import { requireAdminPage } from '@/lib/auth/admin-guard'
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
+
+export const metadata: Metadata = { title: 'CMS-Editor – Admin' }
 
 export default async function CmsEditorPage({ searchParams }: { searchParams: Promise<{
   entry?: string | string[]; cmsRequestId?: string | string[]; cmsExpectedVersion?: string | string[]

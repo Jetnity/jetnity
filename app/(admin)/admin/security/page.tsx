@@ -1,9 +1,12 @@
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
+import type { Metadata } from 'next'
 import SecurityWidget from '@/components/admin/security/SecurityWidget'
 import { ADMIN_EHRLICHE_TEXTE } from '@/lib/admin/ehrliche-zustaende'
 import { Seitenkopf } from '@/components/ui/seitenkopf'
+
+export const metadata: Metadata = { title: 'Security – Admin' }
 
 export default async function SecurityPage() {
   return (

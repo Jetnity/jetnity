@@ -89,7 +89,7 @@ describe('Admin-Navigationssuche (lokal, allowlist)', () => {
   })
 
   test('later-Eintraege matchen nie, auch wenn das Label in der Query steht', () => {
-    const later: AdminNavItem = { href: '/admin/future-test', label: 'Marketing später', kind: 'later', capability: null }
+    const later: AdminNavItem = { href: '/admin/future-test', label: 'Marketing später', kind: 'later', group: 'operations', capability: null }
     assert.equal(matchAdminNavSearch(later, 'marketing'), false)
     assert.deepEqual(filterAdminNavSearch([later], OPERATOR, 'marketing'), [])
     assert.equal(resolveAdminNavSearchHref(later.href, [later]), null)
