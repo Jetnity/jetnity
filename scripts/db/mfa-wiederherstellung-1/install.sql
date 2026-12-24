@@ -53,6 +53,7 @@ AS $$
     (
       SELECT jsonb_build_object(
         'vorhanden', true,
+        'satz_id', s.satz_id,
         'erstellt_um', s.erstellt_um,
         'gesamt', (SELECT count(*) FROM mfa_wiederherstellung_private.codes c WHERE c.satz_id = s.satz_id),
         'offen', (SELECT count(*) FROM mfa_wiederherstellung_private.codes c
@@ -65,8 +66,11 @@ AS $$
   );
 $$;
 
+-- Ersetzt nur den Satz, den der Aufrufer gelesen hat (NULL: noch keiner). Von zwei
+-- gleichzeitigen Aufrufen bekommt so nur einer Codes, und die gelten.
 CREATE OR REPLACE FUNCTION public.mfa_wiederherstellung_ersetzen(
   _user_id uuid,
+  _erwartet uuid,
   _salz text,
   _verfahren text,
   _hashes text[]
@@ -80,6 +84,7 @@ SET lock_timeout = '3s'
 AS $$
 DECLARE
   neuer_satz uuid := gen_random_uuid();
+  alter_satz uuid;
   jetzt timestamptz := clock_timestamp();
   anzahl integer := coalesce(array_length(_hashes, 1), 0);
 BEGIN
@@ -88,17 +93,24 @@ BEGIN
     RAISE EXCEPTION 'mfa_wiederherstellung_eingabe' USING ERRCODE = '22023';
   END IF;
 
-  -- Die Zeile des Kontos ist die Sperre für jede Änderung an seinem Satz. Der
-  -- neue satz_id löst die alten Codes ab, bevor neue dazukommen.
-  PERFORM 1 FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id FOR UPDATE;
+  -- Die Zeile des Kontos ist die Sperre für jede Änderung an seinem Satz. Gibt es
+  -- noch keine, entscheidet der Primärschlüssel beim Einfügen.
+  SELECT satz_id INTO alter_satz FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id FOR UPDATE;
+  IF alter_satz IS DISTINCT FROM _erwartet THEN
+    RETURN jsonb_build_object('ersetzt', false);
+  END IF;
   DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id;
   INSERT INTO mfa_wiederherstellung_private.saetze
     (user_id, satz_id, salz, verfahren, erstellt_um, fenster_beginn)
-    VALUES (_user_id, neuer_satz, _salz, _verfahren, jetzt, jetzt);
+    VALUES (_user_id, neuer_satz, _salz, _verfahren, jetzt, jetzt)
+    ON CONFLICT (user_id) DO NOTHING;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ersetzt', false);
+  END IF;
   INSERT INTO mfa_wiederherstellung_private.codes (satz_id, hash)
     SELECT neuer_satz, h FROM unnest(_hashes) AS h;
 
-  RETURN jsonb_build_object('erstellt_um', jetzt, 'gesamt', anzahl, 'offen', anzahl);
+  RETURN jsonb_build_object('ersetzt', true, 'satz_id', neuer_satz, 'erstellt_um', jetzt);
 END;
 $$;
 
@@ -149,10 +161,17 @@ $$;
 
 -- Prüfen und Entwerten sind dieselbe Anweisung. Zwei gleichzeitige Aufrufe mit
 -- demselben Code: genau einer trifft die Zeile.
+--
+-- `beginn` heisst: Mit diesem Code darf die Wiederherstellung ablaufen. Es bleibt
+-- 24 Stunden gesetzt, weil Faktoren und Sitzungen beim Auth-Server liegen und dort
+-- erst danach etwas scheitern kann. Ohne Wiederaufnahme wäre der letzte Code dann
+-- verbraucht und das Konto verloren. Entfernt werden darf nur, was vor `beginn` bestand.
+-- `_neu` = false nimmt nur wieder auf und entwertet nichts.
 CREATE OR REPLACE FUNCTION public.mfa_wiederherstellung_einloesen(
   _user_id uuid,
   _satz_id uuid,
-  _hash text
+  _hash text,
+  _neu boolean
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -162,47 +181,56 @@ SET search_path = ''
 SET lock_timeout = '3s'
 AS $$
 DECLARE
-  getroffen integer;
+  beginn timestamptz;
 BEGIN
   PERFORM 1 FROM mfa_wiederherstellung_private.saetze
     WHERE user_id = _user_id AND satz_id = _satz_id FOR UPDATE;
   IF NOT FOUND THEN
-    RETURN jsonb_build_object('eingeloest', false);
+    RETURN jsonb_build_object('eingeloest', false, 'beginn', NULL);
   END IF;
 
   UPDATE mfa_wiederherstellung_private.codes
     SET eingeloest_um = clock_timestamp()
-    WHERE satz_id = _satz_id AND hash = _hash AND eingeloest_um IS NULL;
-  GET DIAGNOSTICS getroffen = ROW_COUNT;
-  IF getroffen = 1 THEN
+    WHERE satz_id = _satz_id AND hash = _hash AND eingeloest_um IS NULL AND _neu
+    RETURNING eingeloest_um INTO beginn;
+  IF FOUND THEN
     UPDATE mfa_wiederherstellung_private.saetze SET versuche = 0 WHERE user_id = _user_id;
+    RETURN jsonb_build_object('eingeloest', true, 'beginn', beginn);
   END IF;
-  RETURN jsonb_build_object('eingeloest', getroffen = 1);
+
+  SELECT eingeloest_um INTO beginn FROM mfa_wiederherstellung_private.codes
+    WHERE satz_id = _satz_id AND hash = _hash AND eingeloest_um > clock_timestamp() - interval '24 hours';
+  RETURN jsonb_build_object('eingeloest', false, 'beginn', beginn);
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.mfa_wiederherstellung_loeschen(_user_id uuid)
+-- Nur genau dieser Satz: Ein verspäteter Aufruf darf keinen neueren löschen.
+CREATE OR REPLACE FUNCTION public.mfa_wiederherstellung_loeschen(_user_id uuid, _satz_id uuid)
 RETURNS void
 LANGUAGE sql
 VOLATILE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id;
+  DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id AND satz_id = _satz_id;
 $$;
 
--- Freigabe der serverseitigen AAL2-Durchsetzung. Installieren gibt nichts frei:
--- Die Zeile entsteht nur durch freigabe.sql und verschwindet durch widerruf.sql.
+-- Freigaben der serverseitigen AAL2-Durchsetzung. Installieren gibt nichts frei:
+-- Eine Zeile entsteht nur durch freigabe.sql. widerruf.sql trägt den Widerruf ein
+-- und löscht nie. Ein Widerruf ist so eine Aussage, eine leere Tabelle dagegen nicht.
 CREATE TABLE IF NOT EXISTS mfa_wiederherstellung_private.freigabe (
-  vertrag integer PRIMARY KEY,
+  kennung uuid PRIMARY KEY,
   freigegeben_um timestamptz NOT NULL,
   konten_mit_2fa bigint NOT NULL,
   ohne_codes bigint NOT NULL,
   hoechstens_ohne_codes bigint NOT NULL,
+  widerrufen_um timestamptz,
   CHECK (ohne_codes <= hoechstens_ohne_codes)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS freigabe_hoechstens_eine_gilt
+  ON mfa_wiederherstellung_private.freigabe ((true)) WHERE widerrufen_um IS NULL;
 COMMENT ON TABLE mfa_wiederherstellung_private.freigabe IS
-  'Geprüfte Bereitschaft je Vertragsfassung: Zeitpunkt und Zählung, keine Kennungen.';
+  'Jede Freigabe mit Zeitpunkt, Zählung und Widerruf. Keine Kontokennungen. Zeilen nie löschen.';
 ALTER TABLE mfa_wiederherstellung_private.freigabe ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE mfa_wiederherstellung_private.freigabe FROM PUBLIC, anon, authenticated, service_role;
 
@@ -220,23 +248,24 @@ AS $$
   ), tabelle_soll (name, spalten, bedingungen) AS (VALUES
     ('saetze', 'user_id uuid!, satz_id uuid!, salz text!, verfahren text!, erstellt_um timestamp with time zone!, versuche integer!, fenster_beginn timestamp with time zone!', 'cccfpu'),
     ('codes', 'satz_id uuid!, hash text!, eingeloest_um timestamp with time zone', 'cfp'),
-    ('freigabe', 'vertrag integer!, freigegeben_um timestamp with time zone!, konten_mit_2fa bigint!, ohne_codes bigint!, hoechstens_ohne_codes bigint!', 'cp')
+    ('freigabe', 'kennung uuid!, freigegeben_um timestamp with time zone!, konten_mit_2fa bigint!, ohne_codes bigint!, hoechstens_ohne_codes bigint!, widerrufen_um timestamp with time zone', 'cp')
   ), tabelle AS (
     SELECT s.*, c.oid, c.relrowsecurity, c.relowner, c.relacl
     FROM tabelle_soll s
     LEFT JOIN pg_catalog.pg_class c
       ON c.relname = s.name AND c.relkind = 'r' AND c.relnamespace = (SELECT i.oid FROM schema_ist i)
   ), funktion AS (
-    SELECT s.name, p.oid, p.prosecdef, p.proconfig, p.proowner,
+    SELECT s.name, s.rolle, p.oid, p.prosecdef, p.proconfig, p.proowner,
       coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner)) AS acl
     FROM (VALUES
-      ('public.mfa_wiederherstellung_stand(uuid)'),
-      ('public.mfa_wiederherstellung_ersetzen(uuid, text, text, text[])'),
-      ('public.mfa_wiederherstellung_versuch(uuid)'),
-      ('public.mfa_wiederherstellung_einloesen(uuid, uuid, text)'),
-      ('public.mfa_wiederherstellung_loeschen(uuid)'),
-      ('public.mfa_wiederherstellung_vertrag()')
-    ) AS s (name)
+      ('public.mfa_wiederherstellung_stand(uuid)', 'service_role'),
+      ('public.mfa_wiederherstellung_ersetzen(uuid, uuid, text, text, text[])', 'service_role'),
+      ('public.mfa_wiederherstellung_versuch(uuid)', 'service_role'),
+      ('public.mfa_wiederherstellung_einloesen(uuid, uuid, text, boolean)', 'service_role'),
+      ('public.mfa_wiederherstellung_loeschen(uuid, uuid)', 'service_role'),
+      ('public.mfa_wiederherstellung_vertrag()', 'service_role'),
+      ('public.mfa_aal2_durchsetzung(uuid)', 'anon')
+    ) AS s (name, rolle)
     LEFT JOIN pg_catalog.pg_proc p ON p.oid = pg_catalog.to_regprocedure(s.name)
   ), befund (text) AS (
     SELECT 'Schema fehlt' WHERE NOT EXISTS (SELECT 1 FROM schema_ist)
@@ -282,10 +311,14 @@ AS $$
     UNION ALL
     SELECT f.name || ': fremdes Recht' FROM funktion f
       WHERE f.oid IS NOT NULL AND EXISTS (SELECT 1 FROM pg_catalog.aclexplode(f.acl) a
-        WHERE a.grantee NOT IN (f.proowner, 'service_role'::pg_catalog.regrole))
+        WHERE a.grantee NOT IN (f.proowner, f.rolle::pg_catalog.regrole))
     UNION ALL
-    SELECT f.name || ': für service_role nicht ausführbar' FROM funktion f
-      WHERE f.oid IS NOT NULL AND NOT pg_catalog.has_function_privilege('service_role', f.oid, 'EXECUTE')
+    SELECT f.name || ': für ' || f.rolle || ' nicht ausführbar' FROM funktion f
+      WHERE f.oid IS NOT NULL AND NOT pg_catalog.has_function_privilege(f.rolle, f.oid, 'EXECUTE')
+    UNION ALL
+    SELECT 'freigabe: Index fehlt' FROM tabelle t
+      WHERE t.name = 'freigabe' AND t.oid IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pg_catalog.pg_index i WHERE i.indrelid = t.oid AND i.indisunique AND i.indisvalid AND i.indpred IS NOT NULL)
   )
   SELECT coalesce(pg_catalog.array_agg(b.text ORDER BY b.text), '{}') FROM befund b;
 $$;
@@ -315,10 +348,11 @@ AS $$
   SELECT count(*), count(*) FILTER (WHERE bereit), count(*) FILTER (WHERE NOT bereit) FROM konten;
 $$;
 
--- Hält fest, dass Installation und Bereitschaft geprüft sind. Nur für den
--- Eigentümer; die App kann eine Freigabe lesen, aber nicht erteilen.
+-- Hält fest, dass Installation und Bereitschaft geprüft sind, und gibt die Kennung
+-- zurück. Gilt schon eine Freigabe, ändert sich nichts. Nur für den Eigentümer; die
+-- App kann eine Freigabe lesen, aber nicht erteilen.
 CREATE OR REPLACE FUNCTION mfa_wiederherstellung_private.freigeben(_hoechstens_ohne_codes bigint)
-RETURNS void
+RETURNS uuid
 LANGUAGE plpgsql
 VOLATILE
 SET search_path = ''
@@ -326,6 +360,7 @@ AS $$
 DECLARE
   befund text[] := mfa_wiederherstellung_private.abweichungen();
   zahlen record;
+  neu uuid := gen_random_uuid();
 BEGIN
   IF _hoechstens_ohne_codes IS NULL OR _hoechstens_ohne_codes < 0 THEN
     RAISE EXCEPTION 'Grenze fehlt' USING ERRCODE = '22023';
@@ -333,18 +368,21 @@ BEGIN
   IF cardinality(befund) > 0 THEN
     RAISE EXCEPTION 'Keine Freigabe, Installation weicht ab: %', array_to_string(befund, '; ');
   END IF;
+  INSERT INTO mfa_wiederherstellung_private.freigabe VALUES (neu, clock_timestamp(), 0, 0, 0, NULL)
+    ON CONFLICT ((true)) WHERE widerrufen_um IS NULL DO NOTHING;
+  IF NOT FOUND THEN
+    RETURN (SELECT kennung FROM mfa_wiederherstellung_private.freigabe WHERE widerrufen_um IS NULL);
+  END IF;
   SELECT * INTO STRICT zahlen FROM mfa_wiederherstellung_private.bereitschaft();
   IF zahlen.davon_ohne_codes > _hoechstens_ohne_codes THEN
     RAISE EXCEPTION 'Keine Freigabe: % Konten mit 2FA haben keine gültigen Codes, erlaubt sind %',
       zahlen.davon_ohne_codes, _hoechstens_ohne_codes;
   END IF;
-  INSERT INTO mfa_wiederherstellung_private.freigabe
-    VALUES (1, clock_timestamp(), zahlen.konten_mit_2fa, zahlen.davon_ohne_codes, _hoechstens_ohne_codes)
-    ON CONFLICT (vertrag) DO UPDATE SET
-      freigegeben_um = excluded.freigegeben_um,
-      konten_mit_2fa = excluded.konten_mit_2fa,
-      ohne_codes = excluded.ohne_codes,
-      hoechstens_ohne_codes = excluded.hoechstens_ohne_codes;
+  UPDATE mfa_wiederherstellung_private.freigabe
+    SET konten_mit_2fa = zahlen.konten_mit_2fa, ohne_codes = zahlen.davon_ohne_codes,
+      hoechstens_ohne_codes = _hoechstens_ohne_codes
+    WHERE kennung = neu;
+  RETURN neu;
 END;
 $$;
 
@@ -352,43 +390,56 @@ REVOKE ALL ON FUNCTION mfa_wiederherstellung_private.abweichungen() FROM PUBLIC,
 REVOKE ALL ON FUNCTION mfa_wiederherstellung_private.bereitschaft() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION mfa_wiederherstellung_private.freigeben(bigint) FROM PUBLIC, anon, authenticated, service_role;
 
--- Nachweis für die App (lib/auth/mfa-nachweis.ts). Ändert sich die Form dieses
--- Pakets, steigt die Zahl hier und in lib/auth/mfa-rollout.ts; eine alte
--- Freigabe gilt dann nicht mehr. Kein STABLE-SQL-Rumpf, damit eine fehlende
--- Tabelle ein Befund wird und kein Fehler.
+-- Nachweis der Installation für die App (lib/auth/mfa-nachweis.ts). Ändert sich die
+-- Form dieses Pakets, steigt die Zahl hier und in lib/auth/mfa-rollout.ts. Das sperrt
+-- nur die Codes. Auf eine Freigabe hat es keinen Einfluss.
 CREATE OR REPLACE FUNCTION public.mfa_wiederherstellung_vertrag()
 RETURNS jsonb
-LANGUAGE plpgsql
+LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-DECLARE
-  frei boolean := false;
-BEGIN
-  IF to_regclass('mfa_wiederherstellung_private.freigabe') IS NOT NULL THEN
-    SELECT EXISTS (SELECT 1 FROM mfa_wiederherstellung_private.freigabe f WHERE f.vertrag = 1) INTO frei;
-  END IF;
-  RETURN jsonb_build_object(
-    'vertrag', 1,
-    'abweichungen', cardinality(mfa_wiederherstellung_private.abweichungen()),
-    'freigabe', frei
-  );
-END;
+  SELECT jsonb_build_object('vertrag', 1, 'abweichungen', cardinality(mfa_wiederherstellung_private.abweichungen()));
 $$;
+
+-- Gilt die Durchsetzung? Als einzige Funktion dieses Pakets mit dem öffentlichen
+-- Schlüssel lesbar, damit ein fehlender Dienstschlüssel die Antwort nicht verhindert.
+-- Sie nennt nur den Stand der Freigabe, nie eine Kennung, eine Zahl oder ein Konto.
+-- Fehlt die Tabelle, scheitert der Aufruf; er sagt dann nicht "nie freigegeben".
+CREATE OR REPLACE FUNCTION public.mfa_aal2_durchsetzung(_anker uuid DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT jsonb_build_object(
+    'stand', CASE
+      WHEN coalesce(bool_or(f.widerrufen_um IS NULL), false) THEN 'freigegeben'
+      WHEN count(*) > 0 THEN 'widerrufen'
+      ELSE 'nie'
+    END,
+    'anker_bekannt', coalesce(bool_or(f.kennung = _anker), false)
+  )
+  FROM mfa_wiederherstellung_private.freigabe f;
+$$;
+
+REVOKE ALL ON FUNCTION public.mfa_aal2_durchsetzung(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.mfa_aal2_durchsetzung(uuid) TO anon;
 
 REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_vertrag() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_vertrag() TO service_role;
 REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_stand(uuid) FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_ersetzen(uuid, text, text, text[]) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_ersetzen(uuid, uuid, text, text, text[]) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_versuch(uuid) FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_einloesen(uuid, uuid, text) FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_loeschen(uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_einloesen(uuid, uuid, text, boolean) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.mfa_wiederherstellung_loeschen(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_stand(uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_ersetzen(uuid, text, text, text[]) TO service_role;
+GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_ersetzen(uuid, uuid, text, text, text[]) TO service_role;
 GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_versuch(uuid) TO service_role;
-GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_einloesen(uuid, uuid, text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_loeschen(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_einloesen(uuid, uuid, text, boolean) TO service_role;
+GRANT EXECUTE ON FUNCTION public.mfa_wiederherstellung_loeschen(uuid, uuid) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
 

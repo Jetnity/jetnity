@@ -27,8 +27,11 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
   const rpc = async (aufruf: string) =>
     JSON.parse(await lauf('-c', 'SET ROLE service_role', '-c', `SELECT public.mfa_wiederherstellung_${aufruf}`))
   const hashes = Array.from({ length: 10 }, () => hex(32))
-  const ersetzen = (konto: string, liste = hashes) =>
-    rpc(`ersetzen('${konto}', '${hex(16)}', 'scrypt-16384-8-1-32', ARRAY['${liste.join("','")}'])`)
+  const oder = (kennung: string | null | undefined) => (kennung ? `'${kennung}'` : 'NULL')
+  const ersetzen = async (konto: string, liste = hashes, erwartet?: string | null) =>
+    rpc(`ersetzen('${konto}', ${oder(erwartet === undefined ? (await rpc(`stand('${konto}')`)).satz_id : erwartet)}, '${hex(16)}', 'scrypt-16384-8-1-32', ARRAY['${liste.join("','")}'])`)
+  const durchsetzung = async (anker?: string) =>
+    JSON.parse(await lauf('-c', 'SET ROLE anon', '-c', `SELECT public.mfa_aal2_durchsetzung(${oder(anker)})`))
 
   // Wie bei Supabase: neue Funktionen in public sind zunächst für alle Rollen ausführbar.
   await sql(`
@@ -53,7 +56,7 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
 
   await t.test('ein zweiter Lauf behält vorhandene Codes', async () => {
     assert.deepEqual(await rpc(`stand('${A}')`), { vorhanden: false })
-    assert.equal((await ersetzen(A)).offen, 10)
+    assert.equal((await ersetzen(A)).ersetzt, true)
     await datei('install.sql')
     await datei('nachpruefung.sql')
     assert.equal((await rpc(`stand('${A}')`)).offen, 10)
@@ -65,10 +68,19 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
     }
     for (const rolle of ['anon', 'authenticated']) {
       for (const aufruf of [
-        `stand('${A}')`, `versuch('${A}')`, `loeschen('${A}')`, 'vertrag()', `einloesen('${A}', '${B}', 'x')`, `ersetzen('${A}', 'x', 'x', ARRAY['x'])`,
+        `stand('${A}')`, `versuch('${A}')`, `loeschen('${A}', '${B}')`, 'vertrag()', `einloesen('${A}', '${B}', 'x', true)`,
+        `ersetzen('${A}', NULL, 'x', 'x', ARRAY['x'])`,
       ]) {
         await assert.rejects(() => lauf('-c', `SET ROLE ${rolle}`, '-c', `SELECT public.mfa_wiederherstellung_${aufruf}`), /permission denied/, aufruf)
       }
+    }
+  })
+
+  await t.test('nur der öffentliche Schlüssel liest den Stand der Durchsetzung, und der nennt keine Kennung', async () => {
+    assert.deepEqual(await durchsetzung(), { stand: 'nie', anker_bekannt: false })
+    assert.deepEqual(await durchsetzung(A), { stand: 'nie', anker_bekannt: false })
+    for (const rolle of ['authenticated', 'service_role']) {
+      await assert.rejects(() => lauf('-c', `SET ROLE ${rolle}`, '-c', 'SELECT public.mfa_aal2_durchsetzung()'), /permission denied/)
     }
   })
 
@@ -76,7 +88,8 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
     for (const versuch of [
       'SELECT mfa_wiederherstellung_private.freigeben(9)',
       'SELECT * FROM mfa_wiederherstellung_private.freigabe',
-      'INSERT INTO mfa_wiederherstellung_private.freigabe VALUES (1, now(), 0, 0, 0)',
+      'INSERT INTO mfa_wiederherstellung_private.freigabe VALUES (gen_random_uuid(), now(), 0, 0, 0)',
+      'UPDATE mfa_wiederherstellung_private.freigabe SET widerrufen_um = now()',
       'DELETE FROM mfa_wiederherstellung_private.freigabe',
     ]) {
       await assert.rejects(() => lauf('-c', 'SET ROLE service_role', '-c', versuch), /permission denied/, versuch)
@@ -86,7 +99,8 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
   await t.test('jede Abweichung an Form oder Rechten fällt auf und verschwindet nach der Rücknahme', async () => {
     const P = 'mfa_wiederherstellung_private'
     const stand = 'FUNCTION public.mfa_wiederherstellung_stand(uuid)'
-    assert.deepEqual(await rpc('vertrag()'), { vertrag: 1, abweichungen: 0, freigabe: false })
+    const pflicht = 'FUNCTION public.mfa_aal2_durchsetzung(uuid)'
+    assert.deepEqual(await rpc('vertrag()'), { vertrag: 1, abweichungen: 0 })
     for (const [kaputt, heil] of [
       [`ALTER TABLE ${P}.codes DISABLE ROW LEVEL SECURITY`, `ALTER TABLE ${P}.codes ENABLE ROW LEVEL SECURITY`],
       [`CREATE POLICY offen ON ${P}.saetze USING (true)`, `DROP POLICY offen ON ${P}.saetze`],
@@ -103,6 +117,9 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
       [`ALTER TABLE ${P}.saetze ADD COLUMN klartext text`, `ALTER TABLE ${P}.saetze DROP COLUMN klartext`],
       [`ALTER TABLE ${P}.codes RENAME TO weg`, `ALTER TABLE ${P}.weg RENAME TO codes`],
       [`ALTER TABLE ${P}.codes DROP CONSTRAINT codes_hash_check`, `ALTER TABLE ${P}.codes ADD CONSTRAINT codes_hash_check CHECK (hash ~ '^[0-9a-f]{64}$')`],
+      [`GRANT EXECUTE ON ${pflicht} TO authenticated`, `REVOKE EXECUTE ON ${pflicht} FROM authenticated`],
+      [`REVOKE EXECUTE ON ${pflicht} FROM anon`, `GRANT EXECUTE ON ${pflicht} TO anon`],
+      [`DROP INDEX ${P}.freigabe_hoechstens_eine_gilt`, `CREATE UNIQUE INDEX freigabe_hoechstens_eine_gilt ON ${P}.freigabe ((true)) WHERE widerrufen_um IS NULL`],
       [`ALTER TABLE ${P}.freigabe RENAME TO weg`, `ALTER TABLE ${P}.weg RENAME TO freigabe`],
     ]) {
       await sql(kaputt)
@@ -117,17 +134,43 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
 
   await t.test('acht gleichzeitige Einlösungen desselben Codes: genau eine trifft', async () => {
     const { satz_id } = await rpc(`versuch('${A}')`)
-    const ergebnisse = await Promise.all(Array.from({ length: 8 }, () => rpc(`einloesen('${A}', '${satz_id}', '${hashes[0]}')`)))
+    const ergebnisse = await Promise.all(Array.from({ length: 8 }, () => rpc(`einloesen('${A}', '${satz_id}', '${hashes[0]}', true)`)))
     assert.equal(ergebnisse.filter((e) => e.eingeloest).length, 1)
+    assert.equal(new Set(ergebnisse.map((e) => e.beginn)).size, 1, 'alle sieben anderen nehmen denselben Vorgang auf')
     assert.equal((await rpc(`stand('${A}')`)).offen, 9)
-    assert.equal((await rpc(`einloesen('${B}', '${satz_id}', '${hashes[1]}')`)).eingeloest, false)
+    assert.deepEqual(await rpc(`einloesen('${B}', '${satz_id}', '${hashes[1]}', true)`), { eingeloest: false, beginn: null })
+  })
+
+  await t.test('Wiederaufnahme: nur derselbe Code, 24 Stunden lang, ohne einen weiteren zu entwerten', async () => {
+    const { satz_id } = await rpc(`versuch('${A}')`)
+    const wieder = (hash: string, neu = false) => rpc(`einloesen('${A}', '${satz_id}', '${hash}', ${neu})`)
+    const { beginn } = await wieder(hashes[0])
+    assert.ok(beginn)
+    assert.deepEqual(await wieder(hashes[0], true), { eingeloest: false, beginn })
+    assert.deepEqual(await wieder(hashes[1]), { eingeloest: false, beginn: null })
+    assert.equal((await rpc(`stand('${A}')`)).offen, 9)
+    const altern = (dauer: string) => sql(`UPDATE mfa_wiederherstellung_private.codes SET eingeloest_um = clock_timestamp() - interval '${dauer}' WHERE eingeloest_um IS NOT NULL`)
+    await altern('23 hours 59 minutes')
+    assert.ok((await wieder(hashes[0])).beginn)
+    await altern('24 hours 1 second')
+    assert.deepEqual(await wieder(hashes[0], true), { eingeloest: false, beginn: null })
   })
 
   await t.test('ein neuer Satz entwertet den alten, auch bei bekannter alter Kennung', async () => {
     const { satz_id } = await rpc(`versuch('${A}')`)
+    await rpc(`einloesen('${A}', '${satz_id}', '${hashes[1]}', true)`)
     await ersetzen(A, Array.from({ length: 10 }, () => hex(32)))
-    assert.equal((await rpc(`einloesen('${A}', '${satz_id}', '${hashes[2]}')`)).eingeloest, false)
+    for (const hash of [hashes[1], hashes[2]]) {
+      assert.deepEqual(await rpc(`einloesen('${A}', '${satz_id}', '${hash}', true)`), { eingeloest: false, beginn: null })
+    }
     assert.equal(await sql('SELECT count(*) FROM mfa_wiederherstellung_private.codes'), '10')
+  })
+
+  await t.test('ein verspätetes Löschen trifft den neueren Satz nicht', async () => {
+    const alt = (await rpc(`stand('${A}')`)).satz_id
+    const { satz_id } = await ersetzen(A, Array.from({ length: 10 }, () => hex(32)))
+    await lauf('-c', 'SET ROLE service_role', '-c', `SELECT public.mfa_wiederherstellung_loeschen('${A}', '${alt}')`)
+    assert.equal((await rpc(`stand('${A}')`)).satz_id, satz_id)
   })
 
   await t.test('nach zehn Versuchen gesperrt, nach dem Fenster wieder offen', async () => {
@@ -154,19 +197,24 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
     assert.equal(await datei('rollout-bereitschaft.sql'), '0|2|1|1|f')
   })
 
+  let kennung = ''
   await t.test('Freigabe nur bei vollständiger Bereitschaft oder ausdrücklich erlaubtem Rest', async () => {
     await assert.rejects(() => datei('freigabe.sql'), /1 Konten mit 2FA haben keine gültigen Codes, erlaubt sind 0/)
     await assert.rejects(() => sql('SELECT mfa_wiederherstellung_private.freigeben(NULL)'), /Grenze fehlt/)
-    assert.equal((await rpc('vertrag()')).freigabe, false)
-    await sql('SELECT mfa_wiederherstellung_private.freigeben(1)')
-    assert.equal((await rpc('vertrag()')).freigabe, true)
+    assert.equal(await sql('SELECT count(*) FROM mfa_wiederherstellung_private.freigabe'), '0')
+    assert.equal((await durchsetzung()).stand, 'nie')
+    kennung = await sql('SELECT mfa_wiederherstellung_private.freigeben(1)')
+    assert.match(kennung, /^[0-9a-f-]{36}$/)
+    assert.equal(await datei('freigabe.sql'), kennung, 'eine geltende Freigabe bleibt dieselbe')
+    assert.deepEqual(await durchsetzung(kennung), { stand: 'freigegeben', anker_bekannt: true })
+    assert.deepEqual(await durchsetzung(A), { stand: 'freigegeben', anker_bekannt: false })
     assert.equal(await sql('SELECT konten_mit_2fa, ohne_codes, hoechstens_ohne_codes FROM mfa_wiederherstellung_private.freigabe'), '2|1|1')
   })
 
   await t.test('ein neues Konto ohne Codes und ein zweiter Installationslauf heben die Freigabe nicht auf', async () => {
     await sql("INSERT INTO auth.mfa_factors (user_id, status, created_at) VALUES (gen_random_uuid(), 'verified', now())")
     await datei('install.sql')
-    assert.deepEqual(await rpc('vertrag()'), { vertrag: 1, abweichungen: 0, freigabe: true })
+    assert.equal((await durchsetzung()).stand, 'freigegeben')
     assert.equal(await datei('rollout-bereitschaft.sql'), '0|3|1|2|t')
   })
 
@@ -174,19 +222,48 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
     await assert.rejects(() => datei('rollback.sql'), /zuerst widerruf\.sql/)
     assert.equal((await rpc(`stand('${B}')`)).offen, 10)
     await datei('widerruf.sql')
-    assert.equal((await rpc('vertrag()')).freigabe, false)
+    assert.equal(await sql('SELECT count(*) FROM mfa_wiederherstellung_private.freigabe'), '1', 'der Widerruf löscht nichts')
+    assert.deepEqual(await durchsetzung(kennung), { stand: 'widerrufen', anker_bekannt: true })
     assert.equal((await rpc(`stand('${B}')`)).offen, 10)
   })
 
-  await t.test('eine Freigabe aus einer anderen Vertragsfassung zählt nicht', async () => {
-    await sql('INSERT INTO mfa_wiederherstellung_private.freigabe VALUES (2, now(), 0, 0, 0)')
-    assert.equal((await rpc('vertrag()')).freigabe, false)
+  await t.test('Datenverlust sieht nie wie ein Widerruf aus', async () => {
+    const P = 'mfa_wiederherstellung_private'
+    const neu = await sql(`SELECT ${P}.freigeben(9)`)
+    assert.notEqual(neu, kennung)
+    // Eine ältere Sicherung kennt nur die vorige, widerrufene Freigabe.
+    await sql(`CREATE TABLE ${P}.kopie AS TABLE ${P}.freigabe; DELETE FROM ${P}.freigabe WHERE kennung = '${neu}'`)
+    assert.deepEqual(await durchsetzung(neu), { stand: 'widerrufen', anker_bekannt: false })
+    await sql(`DELETE FROM ${P}.freigabe`)
+    assert.deepEqual(await durchsetzung(neu), { stand: 'nie', anker_bekannt: false })
+    await sql(`ALTER TABLE ${P}.freigabe RENAME TO weg`)
+    await assert.rejects(() => durchsetzung(neu), /does not exist/)
+    await sql(`ALTER TABLE ${P}.weg RENAME TO freigabe; INSERT INTO ${P}.freigabe TABLE ${P}.kopie; DROP TABLE ${P}.kopie`)
+    assert.deepEqual(await durchsetzung(neu), { stand: 'freigegeben', anker_bekannt: true })
+  })
+
+  await t.test('acht gleichzeitige Freigaben ergeben eine; eine gescheiterte hinterlässt nichts', async () => {
+    const P = 'mfa_wiederherstellung_private'
+    await datei('widerruf.sql')
+    await assert.rejects(() => datei('freigabe.sql'), /haben keine gültigen Codes/)
+    assert.equal((await durchsetzung()).stand, 'widerrufen')
+    const kennungen = await Promise.all(Array.from({ length: 8 }, () => sql(`SELECT ${P}.freigeben(9)`)))
+    assert.equal(new Set(kennungen).size, 1)
+    assert.match(kennungen[0], /^[0-9a-f-]{36}$/)
+    assert.equal(await sql(`SELECT count(*) FROM ${P}.freigabe WHERE widerrufen_um IS NULL`), '1')
     await datei('widerruf.sql')
   })
 
-  await t.test('zwei gleichzeitige Sätze: am Ende gilt genau einer', async () => {
+  await t.test('gleichzeitige Sätze: genau einer bekommt Codes, und genau die gelten', async () => {
     const listen = Array.from({ length: 4 }, () => Array.from({ length: 10 }, () => hex(32)))
-    await Promise.allSettled(listen.map((liste) => ersetzen(A, liste)))
+    const erwartet = (await rpc(`stand('${A}')`)).satz_id
+    for (const basis of [erwartet, null]) {
+      if (basis === null) await sql(`DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = '${A}'`)
+      const antworten = await Promise.all(listen.map((liste) => ersetzen(A, liste, basis)))
+      const treffer = antworten.filter((antwort) => antwort.ersetzt)
+      assert.equal(treffer.length, 1)
+      assert.equal((await rpc(`stand('${A}')`)).satz_id, treffer[0].satz_id)
+    }
     assert.equal(await sql(`SELECT count(DISTINCT s.satz_id), count(*) FROM mfa_wiederherstellung_private.saetze s
       JOIN mfa_wiederherstellung_private.codes c USING (satz_id) WHERE s.user_id = '${A}'`), '1|10')
   })
@@ -205,7 +282,7 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
     assert.equal(await sql('SELECT count(*) FROM mfa_wiederherstellung_private.codes'), '10')
     await datei('rollback.sql')
     await datei('rollback.sql')
-    assert.equal(await sql(`SELECT count(*) FROM pg_proc WHERE proname LIKE 'mfa_wiederherstellung%'`), '0')
+    assert.equal(await sql(`SELECT count(*) FROM pg_proc WHERE proname LIKE 'mfa_%'`), '0')
     assert.equal(await sql(`SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'mfa_%'`), '0')
     await datei('install.sql')
     await datei('nachpruefung.sql')

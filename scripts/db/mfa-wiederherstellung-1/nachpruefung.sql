@@ -20,6 +20,7 @@ BEGIN
       SELECT p.oid::regprocedure::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
       WHERE n.nspname = 'mfa_wiederherstellung_private'
         OR (n.nspname = 'public' AND p.proname LIKE 'mfa\_wiederherstellung\_%' AND rolle <> 'service_role')
+        OR (n.nspname = 'public' AND p.proname = 'mfa_aal2_durchsetzung' AND rolle <> 'anon')
     LOOP
       IF has_function_privilege(rolle, funktion, 'EXECUTE') THEN
         RAISE EXCEPTION '% kann % ausführen', rolle, funktion;

@@ -8,5 +8,5 @@ SELECT
   b.konten_mit_2fa,
   b.davon_mit_gueltigen_codes,
   b.davon_ohne_codes,
-  EXISTS (SELECT 1 FROM mfa_wiederherstellung_private.freigabe f WHERE f.vertrag = 1) AS freigegeben
+  EXISTS (SELECT 1 FROM mfa_wiederherstellung_private.freigabe f WHERE f.widerrufen_um IS NULL) AS freigegeben
 FROM mfa_wiederherstellung_private.bereitschaft() b;
