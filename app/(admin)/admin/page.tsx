@@ -46,11 +46,12 @@ export default async function AdminHomePage() {
         </section>
       ) : null}
 
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6">
+      {/* Nebeneinander nur bei genug Platz in rem, damit grosse Schrift untereinander steht. */}
+      <div className="flex min-w-0 flex-wrap gap-5">
+        <section className="min-w-0 flex-[1.6_1_min(100%,30rem)] rounded-2xl border border-border bg-card p-4 sm:p-6">
           <AdminTimeSeries />
         </section>
-        <section className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-6">
+        <section className="min-w-0 flex-[1_1_min(100%,18rem)] rounded-2xl border border-border bg-card p-4 sm:p-6">
           <AdminModellnutzungHinweis />
         </section>
       </div>
