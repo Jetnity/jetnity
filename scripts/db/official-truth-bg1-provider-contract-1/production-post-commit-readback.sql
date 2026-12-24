@@ -7,7 +7,7 @@ SET LOCAL search_path=pg_catalog;
 SET LOCAL statement_timeout='20s';
 SELECT jsonb_pretty(jsonb_build_object(
  'v7_present',to_regclass('official_v3_guard_private.bg1_prod_ch_at_source_rollback_v7') IS NOT NULL,
- 'contract_digest_match',p.contract_digest='45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
+ 'contract_digest_match',p.contract_digest='f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e'
   AND encode(sha256(convert_to(p.contract_text,'UTF8')),'hex')=p.contract_digest,
  'v8_catalog_digest_match',p.predecessor_catalog_digest=(SELECT encode(sha256(convert_to(v8.catalog::text,'UTF8')),'hex')
   FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v8 WHERE v8.singleton),

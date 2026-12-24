@@ -17,7 +17,7 @@ SET LOCAL jetnity.bg1_provider_assembler='package';
 -- complete contract and consistent approval statements for this contract digest. V8's own assert
 -- cannot run first: it fails on precisely the drift under review.
 CREATE TEMP TABLE bg1_provider_input ON COMMIT DROP AS
- SELECT $contract${"schema":"jetnity.bg1-provider-change-contract","contractName":"BG1 Provider Change Contract V1","contractId":"BG1-PROVIDER-INC109","contractVersion":1,"status":"CANDIDATE_UNAPPLIED","successorBaseline":{"version":"BG1 V11","table":"official_v3_guard_private.bg1_prod_provider_change_inc109_v11"},"incident":{"number":109,"supportTicket":"SU-597069","expectedKeys":8472,"actualKeys":8472,"deviatingKeys":1,"guardIncidentGeneration":"REQUIRES_PRODUCTION_READBACK"},"object":{"identity":"extensions.grant_pg_net_access()","classification":"PROVIDER_MANAGED","catalogKey":"transport:production_http_id_allocator_v4","catalogPath":["native","stored_transport_consumers"]},"unchanged":{"owner":"REQUIRES_PRODUCTION_READBACK","acl":"REQUIRES_PRODUCTION_READBACK","securityDefiner":"REQUIRES_PRODUCTION_READBACK","language":"REQUIRES_PRODUCTION_READBACK"},"change":{"operation":"CREATE OR REPLACE FUNCTION","fields":["definition","proconfig"],"predecessor":{"baseline":"official_v3_guard_private.bg1_prod_ch_at_stage3_v8","catalogSha256":"REQUIRES_PRODUCTION_READBACK","elementSha256":"REQUIRES_PRODUCTION_READBACK","definitionSha256":"REQUIRES_PRODUCTION_READBACK","definitionTextAvailable":false,"proconfig":"REQUIRES_PRODUCTION_READBACK"},"successor":{"elementSha256":"REQUIRES_PRODUCTION_READBACK","definitionSha256":"REQUIRES_PRODUCTION_READBACK","definitionReviewReference":"REQUIRES_DEFINITION_REVIEW","proconfig":["search_path=pg_catalog, pg_temp"]}},"evidence":[{"source":"Supabase Support, SU-597069","receivedAt":"2026-12-24T09:24:00+01:00","transmittedBy":"TL-Auftrag Jetnity Hauptplan 112","originalInRepository":false,"originalSha256":"REQUIRES_ORIGINAL_REVIEW","originalReviewReference":"REQUIRES_ORIGINAL_REVIEW","statement":"Vorgesehene plattformverwaltete Sicherheitshärtung per CREATE OR REPLACE FUNCTION. Eigentümer und Rechte unverändert. search_path = pg_catalog, pg_temp soll unverändert bleiben.","authorizes":[]}],"requiredApprovals":[{"role":"TECHNICAL_LEAD","scope":"CONTRACT_REVIEW"},{"role":"PRODUCT_OWNER","scope":"PRODUCTION_INSTALL"}],"approvalMaxAgeHours":24}$contract$::text AS contract_text;
+ SELECT $contract${"schema":"jetnity.bg1-provider-change-contract","contractName":"BG1 Provider Change Contract V1","contractId":"BG1-PROVIDER-INC109","contractVersion":1,"status":"CANDIDATE_UNAPPLIED","successorBaseline":{"version":"BG1 V11","table":"official_v3_guard_private.bg1_prod_provider_change_inc109_v11"},"incident":{"number":109,"supportTicket":"SU-597069","expectedKeys":8472,"actualKeys":8472,"deviatingKeys":1,"guardIncidentGeneration":109},"object":{"identity":"extensions.grant_pg_net_access()","classification":"PROVIDER_MANAGED","catalogKey":"transport:production_http_id_allocator_v4","catalogPath":["native","stored_transport_consumers"]},"unchanged":{"owner":"supabase_admin","acl":["=X/supabase_admin","supabase_admin=X*/supabase_admin","dashboard_user=X/supabase_admin","postgres=X*/supabase_admin"],"securityDefiner":false,"language":"plpgsql"},"change":{"operation":"CREATE OR REPLACE FUNCTION","fields":["definition","proconfig"],"predecessor":{"baseline":"official_v3_guard_private.bg1_prod_ch_at_stage3_v8","catalogSha256":"27e80e7265cf64a0b9cdb55fabb235ec2361de8ee94d242f2a069cd87d20e1d0","elementSha256":"4198aa67d156520140012f4e87b6549379ad6da96159c0438c898dda153a0fbb","definitionSha256":"e38c4060751c9695123350596f1cb0d0c943015f3267a2a455d8efe02c711184","definitionTextAvailable":false,"proconfig":["search_path=\"\""]},"successor":{"elementSha256":"1b2ae0d0ad9585e6a97a732ae0e90d18577c5cb514f6b126bccb35756964f102","definitionSha256":"5fabbc974bd72f16ccdc5a57c5237554774222c6d85d3a25895e1b0390f24b54","definitionReviewReference":"https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897","proconfig":["search_path=pg_catalog, pg_temp"]}},"evidence":[{"source":"Supabase Support, SU-597069","receivedAt":"2026-12-24T09:24:00+01:00","transmittedBy":"TL-Auftrag Jetnity Hauptplan 112","originalInRepository":false,"originalSha256":"d9be115fb68eab8fad10dee164bc71d0e700789a24f57bcf4bd00566efd2811c","originalReviewReference":"https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897","statement":"Vorgesehene plattformverwaltete Sicherheitshärtung per CREATE OR REPLACE FUNCTION. Eigentümer und Rechte unverändert. search_path = pg_catalog, pg_temp soll unverändert bleiben.","authorizes":[]}],"requiredApprovals":[{"role":"TECHNICAL_LEAD","scope":"CONTRACT_REVIEW"},{"role":"PRODUCT_OWNER","scope":"PRODUCTION_INSTALL"}],"approvalMaxAgeHours":24}$contract$::text AS contract_text;
 DO $provider_gate$
 DECLARE contract_text text; contract jsonb; approvals_text text; approvals jsonb; held bigint; resumed bigint;
 BEGIN
@@ -27,7 +27,7 @@ BEGIN
  OR current_setting('transaction_isolation')<>'read committed'
  THEN RAISE EXCEPTION 'BG1_PROVIDER_INSTALL_FORBIDDEN' USING ERRCODE='P7996'; END IF;
  SELECT input.contract_text INTO STRICT contract_text FROM bg1_provider_input AS input;
- IF encode(sha256(convert_to(contract_text,'UTF8')),'hex') IS DISTINCT FROM '45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
+ IF encode(sha256(convert_to(contract_text,'UTF8')),'hex') IS DISTINCT FROM 'f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e'
  THEN RAISE EXCEPTION 'BG1_PROVIDER_CONTRACT_DIGEST_MISMATCH' USING ERRCODE='P7996'; END IF;
  contract:=contract_text::jsonb;
  IF position('"REQUIRES_' IN contract_text)>0
@@ -46,7 +46,7 @@ BEGIN
  OR EXISTS(SELECT 1 FROM jsonb_array_elements(contract->'requiredApprovals') AS need(value)
   WHERE (SELECT count(*) FROM jsonb_array_elements(approvals) AS given(value)
    WHERE given.value->>'role'=need.value->>'role' AND given.value->>'scope'=need.value->>'scope'
-   AND given.value->>'contractDigest'='45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
+   AND given.value->>'contractDigest'='f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e'
    AND given.value->>'packageHead'~'^[a-f0-9]{40}$'
    AND given.value->>'reference'~'^https://[^[:space:]]+$'
    AND CASE WHEN given.value->>'approvedAt'~'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
@@ -159,7 +159,7 @@ CREATE TABLE official_v3_guard_private.bg1_prod_provider_change_inc109_v11(
  required_generation bigint NOT NULL CHECK(required_generation>0),
  proof_not_before timestamptz NOT NULL,
  catalog jsonb NOT NULL,
- contract_digest text NOT NULL CHECK(contract_digest='45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'),
+ contract_digest text NOT NULL CHECK(contract_digest='f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e'),
  contract_text text NOT NULL,
  approvals jsonb NOT NULL CHECK(jsonb_typeof(approvals)='array')
 );
@@ -301,7 +301,7 @@ BEGIN
  OR provider_v11.required_generation<=stage3_v8.required_generation
  OR provider_v11.proof_not_before<=stage3_v8.proof_not_before
  OR provider_v11.source_digest IS DISTINCT FROM stage3_v8.source_digest
- OR provider_v11.contract_digest IS DISTINCT FROM '45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
+ OR provider_v11.contract_digest IS DISTINCT FROM 'f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e'
  OR encode(sha256(convert_to(provider_v11.contract_text,'UTF8')),'hex') IS DISTINCT FROM provider_v11.contract_digest
  OR official_v3_guard_private.bg1_provider_change_exact_v1(
    stage3_v8.catalog->'transport:production_http_id_allocator_v4',
@@ -442,7 +442,7 @@ SELECT true,
  encode(sha256(convert_to((to_jsonb(v8)||
   jsonb_build_object('proof_not_before',extract(epoch FROM v8.proof_not_before)))::text,'UTF8')),'hex'),
  v8.source_digest,greatest(v8.required_generation,s.generation)+1,clock_timestamp(),
- official_v3_guard_private.catalog_status_v1(),'45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99',input.contract_text,
+ official_v3_guard_private.catalog_status_v1(),'f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e',input.contract_text,
  current_setting('jetnity.bg1_provider_approvals')::jsonb
 FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v8
 CROSS JOIN official_v3_guard_private.state_v1 s
