@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 import { guardExtension } from '../../../scripts/db/official-truth-at-stage3/assemble.mjs'
 import { v8Pins } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
-import { OPEN, SUCCESSOR, TRANSPORT_KEY, buildPackage, checkContract, classifyObject, guardProvider, manifestFor, readClassification, readContract } from '../../../scripts/db/official-truth-bg1-provider-contract-1/assemble.mjs'
+import { OPEN, SUCCESSOR, TRANSPORT_KEY, buildPackage, checkContract, classifyObject, guardProvider, manifestFor, readClassification, readContract, readSurface } from '../../../scripts/db/official-truth-bg1-provider-contract-1/assemble.mjs'
 
 const root = new URL('../../../scripts/db/official-truth-bg1-provider-contract-1/', import.meta.url)
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8')
 const pkg = buildPackage()
 const files = pkg.files as Record<string, string>
-const commit = files['production-provider-inc109.COMMIT-CANDIDATE.sql']
-const probe = files['production-provider-inc109.ROLLBACK-PROBE.sql']
+const commit = files['production-provider-inc109-v11.COMMIT-CANDIDATE.sql']
+const probe = files['production-provider-inc109-v11.ROLLBACK-PROBE.sql']
 const readOnly = [files['production-read-only-preflight.sql'], files['production-post-commit-readback.sql']]
 /** SQL without comments, so a remark can neither satisfy nor break a rule. */
 const code = (sql: string) => sql.replace(/--[^\n]*/g, '')
@@ -36,8 +37,10 @@ test('the committed contract names every unknown Production fact and is therefor
   const manifest = manifestFor(pkg)
   assert.deepEqual([manifest.installable, manifest.status, manifest.incident109, manifest.productionExecution],
     [false, 'CANDIDATE_UNAPPLIED', 'HOLD', 'NOT_RUN'])
-  assert.equal(pkg.openFacts.length, 11)
-  assert.equal(JSON.stringify(readContract()).split(`"${OPEN}"`).length, pkg.openFacts.length + 1)
+  assert.equal(pkg.openFacts.length, 14)
+  assert.equal(JSON.stringify(readContract()).split(`"${OPEN}"`).length, 11 + 1)
+  assert.equal(JSON.stringify(readContract()).split('"REQUIRES_').length, pkg.openFacts.length + 1)
+  assert.ok(commit.includes(`position('"REQUIRES_' IN contract_text)>0`))
   assert.match(commit, /BG1_PROVIDER_CONTRACT_INCOMPLETE/)
   const { incident, change, evidence } = readContract()
   assert.deepEqual([incident.expectedKeys, incident.actualKeys, incident.deviatingKeys], [8472, 8472, 1])
@@ -60,7 +63,22 @@ test('a contract with a wildcard, another object, another field or an authorizin
     contract => { contract.change.successor.proconfig = ['search_path=public'] },
     contract => { contract.change.predecessor.baseline = SUCCESSOR },
     contract => { contract.change.successor.elementSha256 = 'latest' },
-    contract => { contract.change.predecessor.definitionSha256 = contract.change.successor.definitionSha256 = 'a'.repeat(64) },
+    // A new definition digest without a review of the actual definition.
+    contract => { contract.change.successor.definitionSha256 = 'a'.repeat(64) },
+    contract => { contract.change.successor.elementSha256 = 'a'.repeat(64) },
+    contract => { contract.change.successor.definitionReviewReference = 'reviewed' },
+    contract => { contract.change.predecessor.definitionTextAvailable = true },
+    contract => { contract.evidence[0].originalSha256 = 'seen' },
+    contract => { contract.evidence[0].originalReviewReference = 'reviewed' },
+    contract => { contract.successorBaseline.version = 'BG1 V9' },
+    contract => { contract.successorBaseline.table = 'official_v3_guard_private.bg1_prod_provider_change_inc109' },
+    contract => { contract.contractName = 'BG1 Provider Change Contract V2' },
+    contract => { contract.contractVersion = 2 },
+    contract => { contract.approvalMaxAgeHours = 25 },
+    contract => {
+      contract.change.successor.definitionReviewReference = 'https://example.invalid/review'
+      contract.change.predecessor.definitionSha256 = contract.change.successor.definitionSha256 = 'a'.repeat(64)
+    },
     contract => { contract.incident.deviatingKeys = 2 },
     contract => { contract.incident.actualKeys += 1 },
     contract => { contract.incident.number = 110 },
@@ -79,6 +97,52 @@ test('a contract with a wildcard, another object, another field or an authorizin
     edit(contract)
     assert.throws(() => buildPackage(contract), /BG1 provider contract/, String(index))
   })
+})
+
+test('BG1 V11 and the contract carry one name in every generated file', () => {
+  const manifest = manifestFor(pkg)
+  assert.equal(SUCCESSOR, 'official_v3_guard_private.bg1_prod_provider_change_inc109_v11')
+  assert.deepEqual([manifest.contractName, manifest.contractId, manifest.bg1Version, manifest.successor, manifest.approvalMaxAgeHours],
+    ['BG1 Provider Change Contract V1', 'BG1-PROVIDER-INC109', 'BG1 V11', SUCCESSOR, 24])
+  assert.equal(manifest.parent, 'official_v3_guard_private.bg1_prod_ch_at_stage3_v8')
+  for (const [name, text] of Object.entries(files)) assert.doesNotMatch(text, /bg1_prod_provider_change_inc109(?!_v11)/, name)
+  for (const sql of [commit, probe]) assert.match(sql, /^-- CANDIDATE \/ UNAPPLIED\. BG1 V11, BG1 Provider Change Contract V1\./)
+})
+
+test('the SQL claims consistent statements only and leaves the package identity to the external check', () => {
+  const manifest = manifestFor(pkg)
+  assert.deepEqual([manifest.approvalStatements, manifest.packageIdentity],
+    ['CONSISTENCY_ONLY_NOT_AUTHENTICATED', 'EXTERNAL_EXACT_HEAD_AND_FILE_SHA256_BEFORE_EXECUTION'])
+  for (const sql of [commit, probe]) {
+    assert.match(sql, /authenticates no person and cannot know the commit or the hash of this file/)
+    assert.match(sql, /The statements authenticate no person/)
+  }
+  const hash = (text: string) => createHash('sha256').update(text).digest('hex')
+  for (const file of manifest.files) {
+    const bytes = readFileSync(new URL(file.name, root))
+    const sql = bytes.toString('utf8').trimEnd()
+    assert.deepEqual([file.sha256, file.bytes, file.sqlSha256, file.sqlBytes],
+      [createHash('sha256').update(bytes).digest('hex'), bytes.length, hash(sql), Buffer.byteLength(sql)], file.name)
+  }
+})
+
+test('the Production preflight calls one pinned function and reads no personal data', () => {
+  const surface = manifestFor(pkg).readOnlyPreflight
+  const preflight = files[surface.file]
+  assert.deepEqual(surface.projectFunctions, { 'official_v3_guard_private.catalog_status_v1()': v8Pins()['official_v3_guard_private.catalog_status_v1()'] })
+  // Built-ins carry no schema. Nothing that locks, signals, notifies, sends or changes a setting.
+  for (const name of surface.builtinFunctions) assert.match(name, /^(convert_to|count|current_(database|setting)|encode|jsonb_\w+|pg_get_(constraintdef|expr|functiondef|userbyid)|sha256|split_part|starts_with|to_(jsonb|reg\w+)|unnest)$/)
+  assert.deepEqual(surface.relations.filter((name: string) => !/^pg_[a-z_]+$/.test(name)),
+    ['cron.job', 'official_v3_guard_private.bg1_prod_ch_at_stage3_v8', 'official_v3_guard_private.state_v1'])
+  for (const name of ['pg_authid', 'pg_shadow', 'pg_stat_activity', 'pg_statistic', 'pg_stats']) assert.equal(surface.relations.includes(name), false, name)
+  const gate = preflight.indexOf('$preflight_gate$;')
+  assert.ok(gate > 0 && preflight.indexOf('official_v3_guard_private.catalog_status_v1() AS live') > gate)
+  assert.equal(preflight.split('official_v3_guard_private.catalog_status_v1() ').length, 2)
+  // Names in quotes are compared, not called.
+  assert.doesNotMatch(code(preflight).replace(/'[^']*'/g, ''), /alarm_status|audit_v1|owner_operations|FOR (UPDATE|SHARE)/)
+  // The extraction itself sees calls and relations it is meant to catch.
+  assert.deepEqual(readSurface("WITH a AS (SELECT * FROM auth.users u) SELECT net.http_get('x'), pg_sleep (1) FROM a JOIN public.profiles p ON true"),
+    { functions: ['net.http_get', 'pg_sleep'], relations: ['auth.users', 'public.profiles'] })
 })
 
 test('the classification is an exact label that no check reads', () => {
@@ -114,9 +178,9 @@ test('BG1 keeps every V8 predicate and only appends the exact provider step', ()
   const moved = guardExtension().split('\n').filter((line: string) => !lines.has(line))
   // Only the live comparison moves from V8 to the successor. The rest is the Stage 3 module gate.
   assert.deepEqual(moved.filter((line: string) => /\bOR\b/.test(line)), [' OR stage3_v8.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN'])
-  assert.ok(guard.includes(' OR provider_change.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN'))
+  assert.ok(guard.includes(' OR provider_v11.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN'))
   assert.doesNotMatch(guard, /CREATE OR REPLACE FUNCTION official_v3_guard_private\.catalog_status_v1/)
-  assert.equal(guard.split('bg1_prod_provider_change_inc109 v WHERE v.singleton').length, 3)
+  assert.equal(guard.split('bg1_prod_provider_change_inc109_v11 v WHERE v.singleton').length, 3)
   assert.equal(guard.split("bg1_prod_ch_at_source_rollback_v7') IS NOT NULL").length, 4)
 })
 

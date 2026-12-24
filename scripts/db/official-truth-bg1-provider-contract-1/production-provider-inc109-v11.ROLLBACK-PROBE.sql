@@ -1,7 +1,10 @@
--- CANDIDATE / UNAPPLIED. Atomic probe, ROLLBACK only.
+-- CANDIDATE / UNAPPLIED. BG1 V11, BG1 Provider Change Contract V1. Atomic probe, ROLLBACK only.
 -- The release sets both approvals for exactly this contract digest first:
 -- SET jetnity.bg1_provider_approvals='[{"role":..,"scope":..,"contractDigest":..,
 --  "packageHead":"<40 hex>","reference":"https://..","approvedAt":"YYYY-MM-DDTHH:MM:SSZ"},..]';
+-- These statements are only checked for shape, consistency and age. The SQL
+-- authenticates no person and cannot know the commit or the hash of this file.
+-- Exact head and file SHA-256 are checked outside, before execution (README.md).
 -- The provider's support answer is evidence. It is never one of these approvals.
 -- This package never resumes Incident 109 and never changes the provider function.
 BEGIN;
@@ -10,11 +13,11 @@ SET LOCAL statement_timeout='25s';
 SET LOCAL lock_timeout='3s';
 SET LOCAL idle_in_transaction_session_timeout='25s';
 SET LOCAL jetnity.bg1_provider_assembler='package';
--- CANDIDATE / UNAPPLIED install gate. Requires the exact V8 parent, a complete
--- contract and every approval for exactly this contract digest. V8's own assert
+-- CANDIDATE / UNAPPLIED install gate for BG1 V11. Requires the exact V8 parent, a
+-- complete contract and consistent approval statements for this contract digest. V8's own assert
 -- cannot run first: it fails on precisely the drift under review.
 CREATE TEMP TABLE bg1_provider_input ON COMMIT DROP AS
- SELECT $contract${"schema":"jetnity.bg1-provider-change-contract","contractId":"BG1-PROVIDER-INC109","contractVersion":1,"status":"CANDIDATE_UNAPPLIED","incident":{"number":109,"supportTicket":"SU-597069","expectedKeys":8472,"actualKeys":8472,"deviatingKeys":1,"guardIncidentGeneration":"REQUIRES_PRODUCTION_READBACK"},"object":{"identity":"extensions.grant_pg_net_access()","classification":"PROVIDER_MANAGED","catalogKey":"transport:production_http_id_allocator_v4","catalogPath":["native","stored_transport_consumers"]},"unchanged":{"owner":"REQUIRES_PRODUCTION_READBACK","acl":"REQUIRES_PRODUCTION_READBACK","securityDefiner":"REQUIRES_PRODUCTION_READBACK","language":"REQUIRES_PRODUCTION_READBACK"},"change":{"operation":"CREATE OR REPLACE FUNCTION","fields":["definition","proconfig"],"predecessor":{"baseline":"official_v3_guard_private.bg1_prod_ch_at_stage3_v8","catalogSha256":"REQUIRES_PRODUCTION_READBACK","elementSha256":"REQUIRES_PRODUCTION_READBACK","definitionSha256":"REQUIRES_PRODUCTION_READBACK","proconfig":"REQUIRES_PRODUCTION_READBACK"},"successor":{"elementSha256":"REQUIRES_PRODUCTION_READBACK","definitionSha256":"REQUIRES_PRODUCTION_READBACK","proconfig":["search_path=pg_catalog, pg_temp"]}},"evidence":[{"source":"Supabase Support, SU-597069","receivedAt":"2026-12-24T09:24:00+01:00","transmittedBy":"TL-Auftrag Jetnity Hauptplan 112","originalInRepository":false,"statement":"Vorgesehene plattformverwaltete Sicherheitshärtung per CREATE OR REPLACE FUNCTION. Eigentümer und Rechte unverändert. search_path = pg_catalog, pg_temp soll unverändert bleiben.","authorizes":[]}],"requiredApprovals":[{"role":"TECHNICAL_LEAD","scope":"CONTRACT_REVIEW"},{"role":"PRODUCT_OWNER","scope":"PRODUCTION_INSTALL"}],"approvalMaxAgeHours":24}$contract$::text AS contract_text;
+ SELECT $contract${"schema":"jetnity.bg1-provider-change-contract","contractName":"BG1 Provider Change Contract V1","contractId":"BG1-PROVIDER-INC109","contractVersion":1,"status":"CANDIDATE_UNAPPLIED","successorBaseline":{"version":"BG1 V11","table":"official_v3_guard_private.bg1_prod_provider_change_inc109_v11"},"incident":{"number":109,"supportTicket":"SU-597069","expectedKeys":8472,"actualKeys":8472,"deviatingKeys":1,"guardIncidentGeneration":"REQUIRES_PRODUCTION_READBACK"},"object":{"identity":"extensions.grant_pg_net_access()","classification":"PROVIDER_MANAGED","catalogKey":"transport:production_http_id_allocator_v4","catalogPath":["native","stored_transport_consumers"]},"unchanged":{"owner":"REQUIRES_PRODUCTION_READBACK","acl":"REQUIRES_PRODUCTION_READBACK","securityDefiner":"REQUIRES_PRODUCTION_READBACK","language":"REQUIRES_PRODUCTION_READBACK"},"change":{"operation":"CREATE OR REPLACE FUNCTION","fields":["definition","proconfig"],"predecessor":{"baseline":"official_v3_guard_private.bg1_prod_ch_at_stage3_v8","catalogSha256":"REQUIRES_PRODUCTION_READBACK","elementSha256":"REQUIRES_PRODUCTION_READBACK","definitionSha256":"REQUIRES_PRODUCTION_READBACK","definitionTextAvailable":false,"proconfig":"REQUIRES_PRODUCTION_READBACK"},"successor":{"elementSha256":"REQUIRES_PRODUCTION_READBACK","definitionSha256":"REQUIRES_PRODUCTION_READBACK","definitionReviewReference":"REQUIRES_DEFINITION_REVIEW","proconfig":["search_path=pg_catalog, pg_temp"]}},"evidence":[{"source":"Supabase Support, SU-597069","receivedAt":"2026-12-24T09:24:00+01:00","transmittedBy":"TL-Auftrag Jetnity Hauptplan 112","originalInRepository":false,"originalSha256":"REQUIRES_ORIGINAL_REVIEW","originalReviewReference":"REQUIRES_ORIGINAL_REVIEW","statement":"Vorgesehene plattformverwaltete Sicherheitshärtung per CREATE OR REPLACE FUNCTION. Eigentümer und Rechte unverändert. search_path = pg_catalog, pg_temp soll unverändert bleiben.","authorizes":[]}],"requiredApprovals":[{"role":"TECHNICAL_LEAD","scope":"CONTRACT_REVIEW"},{"role":"PRODUCT_OWNER","scope":"PRODUCTION_INSTALL"}],"approvalMaxAgeHours":24}$contract$::text AS contract_text;
 DO $provider_gate$
 DECLARE contract_text text; contract jsonb; approvals_text text; approvals jsonb; held bigint; resumed bigint;
 BEGIN
@@ -24,13 +27,14 @@ BEGIN
  OR current_setting('transaction_isolation')<>'read committed'
  THEN RAISE EXCEPTION 'BG1_PROVIDER_INSTALL_FORBIDDEN' USING ERRCODE='P7996'; END IF;
  SELECT input.contract_text INTO STRICT contract_text FROM bg1_provider_input AS input;
- IF encode(sha256(convert_to(contract_text,'UTF8')),'hex') IS DISTINCT FROM 'd5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471'
+ IF encode(sha256(convert_to(contract_text,'UTF8')),'hex') IS DISTINCT FROM '45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
  THEN RAISE EXCEPTION 'BG1_PROVIDER_CONTRACT_DIGEST_MISMATCH' USING ERRCODE='P7996'; END IF;
  contract:=contract_text::jsonb;
- IF position('"REQUIRES_PRODUCTION_READBACK"' IN contract_text)>0
+ IF position('"REQUIRES_' IN contract_text)>0
  THEN RAISE EXCEPTION 'BG1_PROVIDER_CONTRACT_INCOMPLETE' USING ERRCODE='P7996'; END IF;
- -- The settings bind an approval to this contract. They do not authenticate a
- -- person: whoever holds the postgres session can write them.
+ -- Consistency only. The statements authenticate no person: whoever holds the
+ -- postgres session can write them. The actual exact head and file SHA-256
+ -- cannot be seen from here and are checked outside before execution.
  approvals_text:=nullif(current_setting('jetnity.bg1_provider_approvals',true),'');
  IF approvals_text IS NULL OR NOT pg_input_is_valid(approvals_text,'jsonb')
  THEN RAISE EXCEPTION 'BG1_PROVIDER_APPROVALS_REQUIRED' USING ERRCODE='P7996'; END IF;
@@ -42,7 +46,7 @@ BEGIN
  OR EXISTS(SELECT 1 FROM jsonb_array_elements(contract->'requiredApprovals') AS need(value)
   WHERE (SELECT count(*) FROM jsonb_array_elements(approvals) AS given(value)
    WHERE given.value->>'role'=need.value->>'role' AND given.value->>'scope'=need.value->>'scope'
-   AND given.value->>'contractDigest'='d5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471'
+   AND given.value->>'contractDigest'='45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
    AND given.value->>'packageHead'~'^[a-f0-9]{40}$'
    AND given.value->>'reference'~'^https://[^[:space:]]+$'
    AND CASE WHEN given.value->>'approvedAt'~'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
@@ -147,7 +151,7 @@ BEGIN
  OR (SELECT count(*) FROM jsonb_object_keys(live)) IS DISTINCT FROM (contract#>>'{incident,actualKeys}')::bigint
  THEN RAISE EXCEPTION 'BG1_PROVIDER_INCIDENT_EVIDENCE_MISMATCH' USING ERRCODE='P7996'; END IF;
 END $provider_drift$;
-CREATE TABLE official_v3_guard_private.bg1_prod_provider_change_inc109(
+CREATE TABLE official_v3_guard_private.bg1_prod_provider_change_inc109_v11(
  singleton boolean PRIMARY KEY CHECK(singleton),
  predecessor_catalog_digest text NOT NULL CHECK(predecessor_catalog_digest~'^[a-f0-9]{64}$'),
  predecessor_baseline_digest text NOT NULL CHECK(predecessor_baseline_digest~'^[a-f0-9]{64}$'),
@@ -155,21 +159,21 @@ CREATE TABLE official_v3_guard_private.bg1_prod_provider_change_inc109(
  required_generation bigint NOT NULL CHECK(required_generation>0),
  proof_not_before timestamptz NOT NULL,
  catalog jsonb NOT NULL,
- contract_digest text NOT NULL CHECK(contract_digest='d5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471'),
+ contract_digest text NOT NULL CHECK(contract_digest='45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'),
  contract_text text NOT NULL,
  approvals jsonb NOT NULL CHECK(jsonb_typeof(approvals)='array')
 );
-ALTER TABLE official_v3_guard_private.bg1_prod_provider_change_inc109 ENABLE ROW LEVEL SECURITY;
-ALTER TABLE official_v3_guard_private.bg1_prod_provider_change_inc109 FORCE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE official_v3_guard_private.bg1_prod_provider_change_inc109
+ALTER TABLE official_v3_guard_private.bg1_prod_provider_change_inc109_v11 ENABLE ROW LEVEL SECURITY;
+ALTER TABLE official_v3_guard_private.bg1_prod_provider_change_inc109_v11 FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE official_v3_guard_private.bg1_prod_provider_change_inc109_v11
  FROM PUBLIC,anon,authenticated,service_role;
-CREATE POLICY postgres_only ON official_v3_guard_private.bg1_prod_provider_change_inc109
+CREATE POLICY postgres_only ON official_v3_guard_private.bg1_prod_provider_change_inc109_v11
  FOR ALL TO postgres USING(true) WITH CHECK(true);
 CREATE TRIGGER immutable_rows BEFORE UPDATE OR DELETE ON
- official_v3_guard_private.bg1_prod_provider_change_inc109 FOR EACH ROW
+ official_v3_guard_private.bg1_prod_provider_change_inc109_v11 FOR EACH ROW
  EXECUTE FUNCTION official_v3_guard_private.immutable_v1();
 CREATE TRIGGER immutable_truncate BEFORE TRUNCATE ON
- official_v3_guard_private.bg1_prod_provider_change_inc109 FOR EACH STATEMENT
+ official_v3_guard_private.bg1_prod_provider_change_inc109_v11 FOR EACH STATEMENT
  EXECUTE FUNCTION official_v3_guard_private.immutable_v1();
 -- Append-only guard extension on V8. Historical pins and predicates stay.
 -- catalog_status_v1 stays the exact V6 body: the provider object stays visible.
@@ -192,13 +196,13 @@ DECLARE at_source_v6 official_v3_guard_private.bg1_prod_ch_at_source_v6%ROWTYPE;
   predecessor official_v3_guard_private.status_baseline_v1%ROWTYPE;
   rolling official_v3_guard_private.rolling_quota_baseline_v1%ROWTYPE; old_baselines jsonb;
   stage3_v8 official_v3_guard_private.bg1_prod_ch_at_stage3_v8%ROWTYPE;
-  provider_change official_v3_guard_private.bg1_prod_provider_change_inc109%ROWTYPE;
+  provider_v11 official_v3_guard_private.bg1_prod_provider_change_inc109_v11%ROWTYPE;
 BEGIN
   IF pg_catalog.current_setting('session_replication_role') NOT IN('origin','local') THEN
     RAISE EXCEPTION 'bg1 transport session context unavailable' USING ERRCODE='P7905'; END IF;
   SELECT * INTO STRICT at_source_v6 FROM official_v3_guard_private.bg1_prod_ch_at_source_v6 WHERE singleton;
   SELECT * INTO STRICT stage3_v8 FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 WHERE singleton;
-  SELECT * INTO STRICT provider_change FROM official_v3_guard_private.bg1_prod_provider_change_inc109 WHERE singleton;
+  SELECT * INTO STRICT provider_v11 FROM official_v3_guard_private.bg1_prod_provider_change_inc109_v11 WHERE singleton;
   SELECT * INTO STRICT ch_at_v5 FROM official_v3_guard_private.bg1_prod_ch_at_qualified_v5 WHERE singleton;
   SELECT * INTO STRICT allocator_v4 FROM official_v3_guard_private.bg1_production_http_allocator_v4 WHERE singleton;
   SELECT * INTO STRICT optimized FROM official_v3_guard_private.query_cost_baseline_v1 WHERE singleton;
@@ -289,21 +293,21 @@ BEGIN
  OR stage3_v8.proof_not_before<=at_source_v6.proof_not_before
  OR stage3_v8.source_digest IS DISTINCT FROM at_source_v6.source_digest
  OR to_regclass('official_v3_guard_private.bg1_prod_ch_at_source_rollback_v7') IS NOT NULL
- OR provider_change.predecessor_catalog_digest IS DISTINCT FROM
+ OR provider_v11.predecessor_catalog_digest IS DISTINCT FROM
    encode(sha256(convert_to(stage3_v8.catalog::text,'UTF8')),'hex')
- OR provider_change.predecessor_baseline_digest IS DISTINCT FROM
+ OR provider_v11.predecessor_baseline_digest IS DISTINCT FROM
    encode(sha256(convert_to((to_jsonb(stage3_v8)||
        jsonb_build_object('proof_not_before',extract(epoch FROM stage3_v8.proof_not_before)))::text,'UTF8')),'hex')
- OR provider_change.required_generation<=stage3_v8.required_generation
- OR provider_change.proof_not_before<=stage3_v8.proof_not_before
- OR provider_change.source_digest IS DISTINCT FROM stage3_v8.source_digest
- OR provider_change.contract_digest IS DISTINCT FROM 'd5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471'
- OR encode(sha256(convert_to(provider_change.contract_text,'UTF8')),'hex') IS DISTINCT FROM provider_change.contract_digest
+ OR provider_v11.required_generation<=stage3_v8.required_generation
+ OR provider_v11.proof_not_before<=stage3_v8.proof_not_before
+ OR provider_v11.source_digest IS DISTINCT FROM stage3_v8.source_digest
+ OR provider_v11.contract_digest IS DISTINCT FROM '45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
+ OR encode(sha256(convert_to(provider_v11.contract_text,'UTF8')),'hex') IS DISTINCT FROM provider_v11.contract_digest
  OR official_v3_guard_private.bg1_provider_change_exact_v1(
    stage3_v8.catalog->'transport:production_http_id_allocator_v4',
-   provider_change.catalog->'transport:production_http_id_allocator_v4',
-   provider_change.contract_text::jsonb) IS DISTINCT FROM true
- OR provider_change.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN
+   provider_v11.catalog->'transport:production_http_id_allocator_v4',
+   provider_v11.contract_text::jsonb) IS DISTINCT FROM true
+ OR provider_v11.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN
     RAISE EXCEPTION 'production rolling protected catalog changed' USING ERRCODE='P7905'; END IF;
 END $function$
 ;
@@ -342,7 +346,7 @@ BEGIN
     FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v WHERE v.singleton;
   SELECT greatest(required_proof,v.required_generation),greatest(earliest_proof,v.proof_not_before)
     INTO STRICT required_proof,earliest_proof
-    FROM official_v3_guard_private.bg1_prod_provider_change_inc109 v WHERE v.singleton;
+    FROM official_v3_guard_private.bg1_prod_provider_change_inc109_v11 v WHERE v.singleton;
   IF to_regclass('official_v3_guard_private.bg1_prod_ch_at_source_rollback_v7') IS NOT NULL THEN
     RAISE EXCEPTION 'bg1 integrity unavailable' USING ERRCODE='P7902'; END IF;
   IF s.generation<required_proof OR s.last_proof_started<earliest_proof OR instant<earliest_proof
@@ -380,7 +384,7 @@ BEGIN
     FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v WHERE v.singleton;
   SELECT greatest(required_proof,v.required_generation),greatest(earliest_proof,v.proof_not_before)
     INTO STRICT required_proof,earliest_proof
-    FROM official_v3_guard_private.bg1_prod_provider_change_inc109 v WHERE v.singleton;
+    FROM official_v3_guard_private.bg1_prod_provider_change_inc109_v11 v WHERE v.singleton;
   IF to_regclass('official_v3_guard_private.bg1_prod_ch_at_source_rollback_v7') IS NOT NULL
   OR current_state.generation<required_proof OR current_state.last_proof_started<earliest_proof
     OR current_state.incident_generation<>current_state.resumed_generation
@@ -402,7 +406,7 @@ DECLARE pre jsonb; post jsonb; k text; own oid[]; rels oid[]; replaced text[];
 BEGIN
  SELECT b.catalog INTO STRICT pre FROM bg1_provider_before AS b;
  post:=official_v3_guard_private.catalog_status_v1();
- rels:=ARRAY['official_v3_guard_private.bg1_prod_provider_change_inc109'::regclass::oid];
+ rels:=ARRAY['official_v3_guard_private.bg1_prod_provider_change_inc109_v11'::regclass::oid];
  SELECT array_agg('function:'||name::regprocedure::oid::text) INTO STRICT replaced FROM unnest(ARRAY[
   'official_v3_guard_private.assert_catalog_v1()',
   'official_v3_guard_private.require_open_v1()',
@@ -430,7 +434,7 @@ BEGIN
   RAISE EXCEPTION 'BG1_PROVIDER_FOREIGN_INSTALL_DELTA changed %',k USING ERRCODE='P7996';
  END LOOP;
 END $provider_delta$;
-INSERT INTO official_v3_guard_private.bg1_prod_provider_change_inc109(
+INSERT INTO official_v3_guard_private.bg1_prod_provider_change_inc109_v11(
  singleton,predecessor_catalog_digest,predecessor_baseline_digest,
  source_digest,required_generation,proof_not_before,catalog,contract_digest,contract_text,approvals)
 SELECT true,
@@ -438,7 +442,7 @@ SELECT true,
  encode(sha256(convert_to((to_jsonb(v8)||
   jsonb_build_object('proof_not_before',extract(epoch FROM v8.proof_not_before)))::text,'UTF8')),'hex'),
  v8.source_digest,greatest(v8.required_generation,s.generation)+1,clock_timestamp(),
- official_v3_guard_private.catalog_status_v1(),'d5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471',input.contract_text,
+ official_v3_guard_private.catalog_status_v1(),'45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99',input.contract_text,
  current_setting('jetnity.bg1_provider_approvals')::jsonb
 FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v8
 CROSS JOIN official_v3_guard_private.state_v1 s
@@ -455,15 +459,15 @@ BEGIN
   (SELECT encode(sha256(convert_to(to_jsonb(t)::text,'UTF8')),'hex') FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 t WHERE t.singleton)
  ),'UTF8')),'hex'))
  THEN RAISE EXCEPTION 'BG1_PROVIDER_HISTORY_DRIFT' USING ERRCODE='P7996'; END IF;
- IF (SELECT count(*) FROM official_v3_guard_private.bg1_prod_provider_change_inc109)<>1
+ IF (SELECT count(*) FROM official_v3_guard_private.bg1_prod_provider_change_inc109_v11)<>1
  OR (SELECT s.incident_generation<=s.resumed_generation FROM official_v3_guard_private.state_v1 s WHERE s.singleton)
  THEN RAISE EXCEPTION 'BG1_PROVIDER_NOT_HELD' USING ERRCODE='P7996'; END IF;
  FOREACH n IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
-  IF has_table_privilege(n,'official_v3_guard_private.bg1_prod_provider_change_inc109','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  IF has_table_privilege(n,'official_v3_guard_private.bg1_prod_provider_change_inc109_v11','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
   OR has_function_privilege(n,'official_v3_guard_private.bg1_provider_change_exact_v1(jsonb,jsonb,jsonb)','EXECUTE')
   THEN RAISE EXCEPTION 'BG1_PROVIDER_ACL_DRIFT %',n USING ERRCODE='P7996'; END IF;
  END LOOP;
- IF (SELECT c.relrowsecurity AND c.relforcerowsecurity FROM pg_class c WHERE c.oid='official_v3_guard_private.bg1_prod_provider_change_inc109'::regclass) IS DISTINCT FROM true
+ IF (SELECT c.relrowsecurity AND c.relforcerowsecurity FROM pg_class c WHERE c.oid='official_v3_guard_private.bg1_prod_provider_change_inc109_v11'::regclass) IS DISTINCT FROM true
  THEN RAISE EXCEPTION 'BG1_PROVIDER_ACL_DRIFT rls' USING ERRCODE='P7996'; END IF;
  -- The full historical chain, now ending in the successor.
  PERFORM official_v3_guard_private.assert_catalog_v1();
@@ -479,7 +483,7 @@ END $provider_close$;
 ROLLBACK;
 DO $provider_probe_clean$
 BEGIN
- IF to_regclass('official_v3_guard_private.bg1_prod_provider_change_inc109') IS NOT NULL
+ IF to_regclass('official_v3_guard_private.bg1_prod_provider_change_inc109_v11') IS NOT NULL
  OR to_regprocedure('official_v3_guard_private.bg1_provider_change_exact_v1(jsonb,jsonb,jsonb)') IS NOT NULL
  THEN RAISE EXCEPTION 'BG1_PROVIDER_ROLLBACK_LEAK' USING ERRCODE='P7996'; END IF;
 END $provider_probe_clean$;

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildPackage as buildSourceV4 } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
-import { SUCCESSOR, TRANSPORT_KEY, buildPackage, readContract } from '../../../scripts/db/official-truth-bg1-provider-contract-1/assemble.mjs'
+import { SUCCESSOR, TRANSPORT_KEY, buildPackage, manifestFor, readContract } from '../../../scripts/db/official-truth-bg1-provider-contract-1/assemble.mjs'
 import { OWNER, SESSION, authFixture, expectStop, ownActiveSession, type ProofCluster } from './at-source-v4-native-proof'
 
 type Contract = ReturnType<typeof readContract>
@@ -115,9 +115,9 @@ export function proveProviderContract(cluster: ProofCluster, parent: Readonly<{ 
     const files = pkg.files as Record<string, string>
     return {
       digest: pkg.contractDigest,
-      unlocalised: files['production-provider-inc109.COMMIT-CANDIDATE.sql'],
-      commit: localise(files['production-provider-inc109.COMMIT-CANDIDATE.sql']),
-      probe: localise(files['production-provider-inc109.ROLLBACK-PROBE.sql']),
+      unlocalised: files['production-provider-inc109-v11.COMMIT-CANDIDATE.sql'],
+      commit: localise(files['production-provider-inc109-v11.COMMIT-CANDIDATE.sql']),
+      probe: localise(files['production-provider-inc109-v11.ROLLBACK-PROBE.sql']),
       preflight: () => JSON.parse(cluster.tuples(localise(files['production-read-only-preflight.sql']))),
       readback: () => JSON.parse(cluster.tuples(localise(files['production-post-commit-readback.sql']))),
     }
@@ -170,6 +170,26 @@ export function proveProviderContract(cluster: ProofCluster, parent: Readonly<{ 
   assert.deepEqual(found.contract_values.successor.proconfig, ['search_path=pg_catalog, pg_temp'])
   assert.match(found.live_definition, /SET search_path TO 'pg_catalog', 'pg_temp'/)
 
+  assert.deepEqual([found.guard_state.incident_open, found.pinned_definition_text], [true, 'NOT_AVAILABLE_DIGEST_ONLY'])
+
+  // It runs only read-only, as postgres and on the reviewed STABLE body, and writes nothing.
+  const surface = manifestFor(committed).readOnlyPreflight
+  const preflight = localise((committed.files as Record<string, string>)[surface.file])
+  assert.equal(cluster.tuples(`SELECT count(DISTINCT proname),bool_and(provolatile<>'v') FROM pg_proc
+   WHERE pronamespace='pg_catalog'::regnamespace AND proname IN (${surface.builtinFunctions.map((name: string) => `'${name}'`).join(',')});`),
+  `${surface.builtinFunctions.length}|t`)
+  assert.match(cluster.tuples(preflight.replace(/ROLLBACK;\n$/, "SELECT 'xid '||(pg_current_xact_id_if_assigned() IS NULL);\nROLLBACK;\n")), /\nxid true$/)
+  const context = 'BG1_PROVIDER_PREFLIGHT_CONTEXT'
+  expectStop(cluster, preflight.replace('READ ONLY;', 'READ WRITE;'), 'P7996', context)
+  expectStop(cluster, preflight.replace('REPEATABLE READ READ ONLY;', 'READ COMMITTED READ ONLY;'), 'P7996', context)
+  expectStop(cluster, 'SET ROLE service_role;\n' + preflight, 'P7996', context)
+  const catalogFunction = 'official_v3_guard_private.catalog_status_v1()'
+  expectStop(cluster, preflight.replace(surface.projectFunctions[catalogFunction], 'f'.repeat(64)), 'P7996', 'BG1_PROVIDER_PREFLIGHT_CATALOG_FUNCTION')
+  cluster.psql(`ALTER FUNCTION ${catalogFunction} VOLATILE;`)
+  expectStop(cluster, preflight, 'P7996', 'BG1_PROVIDER_PREFLIGHT_CATALOG_FUNCTION')
+  cluster.psql(`ALTER FUNCTION ${catalogFunction} STABLE;`)
+  assert.equal(history(), evidence)
+
   // The committed contract has open facts, so it is not installable even with approvals.
   const open = packageFor(readContract())
   expectStop(cluster, approve(approvalsFor(open.digest)) + open.commit, 'P7996', 'BG1_PROVIDER_CONTRACT_INCOMPLETE')
@@ -183,10 +203,14 @@ export function proveProviderContract(cluster: ProofCluster, parent: Readonly<{ 
     contract.incident.guardIncidentGeneration = values.guardIncidentGeneration
     contract.unchanged = values.unchanged
     Object.assign(contract.change.predecessor, values.predecessor)
-    Object.assign(contract.change.successor, values.successor)
+    Object.assign(contract.change.successor, values.successor, { definitionReviewReference: 'https://example.invalid/definition' })
+    Object.assign(contract.evidence[0], { originalSha256: 'e'.repeat(64), originalReviewReference: 'https://example.invalid/original' })
     edit(contract)
     return contract
   }
+  // Every Production value is known, but nobody has checked the original support answer.
+  const unread = packageFor(complete(contract => { contract.evidence[0].originalSha256 = 'REQUIRES_ORIGINAL_REVIEW' }))
+  expectStop(cluster, approve(approvalsFor(unread.digest)) + unread.commit, 'P7996', 'BG1_PROVIDER_CONTRACT_INCOMPLETE')
   const reviewed = packageFor(complete())
   const granted = approvalsFor(reviewed.digest)
   const approved = approve(granted) + reviewed.commit

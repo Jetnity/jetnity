@@ -1,10 +1,30 @@
 -- CANDIDATE / NOT EXECUTED. READ ONLY readback for a later, separate Go.
 -- Reports every deviation from V8 with its class and the exact values the
 -- contract still lacks. A class is a label: it accepts nothing. The result is
--- evidence for a review, not an approval. No personal column is returned.
+-- evidence for a review, not an approval. Reads catalog metadata, the V8 baseline
+-- and three guard counters. No user, traveller or owner operation row is read.
+-- Run the unchanged file as postgres in one session. Any error means STOP.
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL search_path=pg_catalog;
 SET LOCAL statement_timeout='20s';
+SET LOCAL lock_timeout='3s';
+SET LOCAL idle_in_transaction_session_timeout='25s';
+-- Stops before the first call into project code unless the context is read-only
+-- and the only project function called is still the reviewed, STABLE body.
+DO $preflight_gate$
+BEGIN
+ IF current_setting('transaction_read_only')<>'on'
+ OR current_setting('transaction_isolation')<>'repeatable read'
+ OR session_user<>'postgres' OR current_user<>session_user
+ OR current_setting('server_version_num')::integer/10000<>17
+ THEN RAISE EXCEPTION 'BG1_PROVIDER_PREFLIGHT_CONTEXT' USING ERRCODE='P7996'; END IF;
+ IF to_regclass('official_v3_guard_private.bg1_prod_ch_at_stage3_v8') IS NULL
+ OR NOT EXISTS(SELECT 1 FROM pg_proc p
+  WHERE p.oid=to_regprocedure('official_v3_guard_private.catalog_status_v1()')
+  AND p.provolatile='s' AND 'search_path=pg_catalog'=ANY(p.proconfig)
+  AND encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='@CATALOG_PIN@')
+ THEN RAISE EXCEPTION 'BG1_PROVIDER_PREFLIGHT_CATALOG_FUNCTION' USING ERRCODE='P7996'; END IF;
+END $preflight_gate$;
 WITH contract AS MATERIALIZED (
  SELECT $contract$@CONTRACT_TEXT@$contract$::jsonb AS doc
 ), provider_object(identity) AS (VALUES
@@ -66,7 +86,6 @@ WITH contract AS MATERIALIZED (
 SELECT jsonb_pretty(jsonb_build_object(
  'decision','STOP_UNTIL_REVIEWED_AND_SEPARATE_PO_GO',
  'contract_digest','@CONTRACT_DIGEST@',
- 'bg1_alarm',public.official_v3_guard_alarm_status_v1()->>'status',
  'v7_present',to_regclass('official_v3_guard_private.bg1_prod_ch_at_source_rollback_v7') IS NOT NULL,
  'unknown_successors',(SELECT coalesce(jsonb_agg(c.relname ORDER BY c.relname),'[]'::jsonb) FROM pg_class c
   WHERE c.relnamespace='official_v3_guard_private'::regnamespace AND c.relkind='r' AND starts_with(c.relname::text,'bg1_prod_')
@@ -77,7 +96,7 @@ SELECT jsonb_pretty(jsonb_build_object(
   WHERE (SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p
    WHERE p.oid=to_regprocedure(expected.signature)) IS DISTINCT FROM expected.body_sha),
  'guard_state',(SELECT jsonb_build_object('generation',s.generation,'incident_generation',s.incident_generation,
-   'resumed_generation',s.resumed_generation) FROM official_v3_guard_private.state_v1 s WHERE s.singleton),
+   'resumed_generation',s.resumed_generation,'incident_open',s.incident_generation>s.resumed_generation) FROM official_v3_guard_private.state_v1 s WHERE s.singleton),
  'expected_keys',(SELECT count(*) FROM base CROSS JOIN LATERAL jsonb_object_keys(base.pinned)),
  'actual_keys',(SELECT count(*) FROM base CROSS JOIN LATERAL jsonb_object_keys(base.live)),
  'deviating_keys',(SELECT count(*) FROM deviation),
@@ -96,6 +115,7 @@ SELECT jsonb_pretty(jsonb_build_object(
     'definitionSha256',target.pinned->'definition','proconfig',target.pinned->'proconfig'),
    'successor',jsonb_build_object('elementSha256',encode(sha256(convert_to(target.live::text,'UTF8')),'hex'),
     'definitionSha256',target.live->'definition','proconfig',target.live->'proconfig')) FROM target),
+ 'pinned_definition_text','NOT_AVAILABLE_DIGEST_ONLY',
  'pinned_element',(SELECT target.pinned FROM target),
  'live_element',(SELECT target.live FROM target),
  'live_definition',(SELECT pg_get_functiondef(target.oid) FROM target)

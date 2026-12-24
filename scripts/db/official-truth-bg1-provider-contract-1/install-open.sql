@@ -1,5 +1,5 @@
--- CANDIDATE / UNAPPLIED install gate. Requires the exact V8 parent, a complete
--- contract and every approval for exactly this contract digest. V8's own assert
+-- CANDIDATE / UNAPPLIED install gate for BG1 V11. Requires the exact V8 parent, a
+-- complete contract and consistent approval statements for this contract digest. V8's own assert
 -- cannot run first: it fails on precisely the drift under review.
 CREATE TEMP TABLE bg1_provider_input ON COMMIT DROP AS
  SELECT $contract$@CONTRACT_TEXT@$contract$::text AS contract_text;
@@ -15,10 +15,11 @@ BEGIN
  IF encode(sha256(convert_to(contract_text,'UTF8')),'hex') IS DISTINCT FROM '@CONTRACT_DIGEST@'
  THEN RAISE EXCEPTION 'BG1_PROVIDER_CONTRACT_DIGEST_MISMATCH' USING ERRCODE='P7996'; END IF;
  contract:=contract_text::jsonb;
- IF position('"REQUIRES_PRODUCTION_READBACK"' IN contract_text)>0
+ IF position('"REQUIRES_' IN contract_text)>0
  THEN RAISE EXCEPTION 'BG1_PROVIDER_CONTRACT_INCOMPLETE' USING ERRCODE='P7996'; END IF;
- -- The settings bind an approval to this contract. They do not authenticate a
- -- person: whoever holds the postgres session can write them.
+ -- Consistency only. The statements authenticate no person: whoever holds the
+ -- postgres session can write them. The actual exact head and file SHA-256
+ -- cannot be seen from here and are checked outside before execution.
  approvals_text:=nullif(current_setting('jetnity.bg1_provider_approvals',true),'');
  IF approvals_text IS NULL OR NOT pg_input_is_valid(approvals_text,'jsonb')
  THEN RAISE EXCEPTION 'BG1_PROVIDER_APPROVALS_REQUIRED' USING ERRCODE='P7996'; END IF;

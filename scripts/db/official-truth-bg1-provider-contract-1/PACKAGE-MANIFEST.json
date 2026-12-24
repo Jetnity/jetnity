@@ -15,12 +15,20 @@
     "change.predecessor.definitionSha256",
     "change.successor.elementSha256",
     "change.successor.definitionSha256",
-    "change.predecessor.proconfig"
+    "change.successor.definitionReviewReference",
+    "change.predecessor.proconfig",
+    "evidence.0.originalSha256",
+    "evidence.0.originalReviewReference"
   ],
-  "contractDigest": "d5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471",
+  "contractName": "BG1 Provider Change Contract V1",
+  "contractId": "BG1-PROVIDER-INC109",
+  "contractDigest": "45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99",
+  "approvalMaxAgeHours": 24,
+  "approvalStatements": "CONSISTENCY_ONLY_NOT_AUTHENTICATED",
+  "packageIdentity": "EXTERNAL_EXACT_HEAD_AND_FILE_SHA256_BEFORE_EXECUTION",
   "parent": "official_v3_guard_private.bg1_prod_ch_at_stage3_v8",
-  "successor": "official_v3_guard_private.bg1_prod_provider_change_inc109",
-  "bg1VersionNumber": "NOT_ASSIGNED",
+  "successor": "official_v3_guard_private.bg1_prod_provider_change_inc109_v11",
+  "bg1Version": "BG1 V11",
   "v7EmergencyMarker": "RESERVED_ABSENT",
   "unsplashV9": "MUST_BE_ABSENT_AND_REBASED_AFTERWARDS",
   "austriaV10": "MUST_BE_ABSENT_AND_REBASED_AFTERWARDS",
@@ -35,32 +43,105 @@
     "public.jetnity_source_bound_at_visa_v1(text)": "fe1fae7da0bbb63bdc9a781026aa05fe7623aae268358cfc645b70cbaba9591b",
     "official_v3_guard_private.stage3_added_key_allowed_v1(text,oid[])": "83205489fbc1ac51f609d2320bfe3e319e73e360ffe7ec86935a18c6046edf08"
   },
+  "readOnlyPreflight": {
+    "file": "production-read-only-preflight.sql",
+    "transaction": "REPEATABLE READ READ ONLY, ROLLBACK",
+    "sessionUser": "postgres",
+    "projectFunctions": {
+      "official_v3_guard_private.catalog_status_v1()": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086"
+    },
+    "builtinFunctions": [
+      "convert_to",
+      "count",
+      "current_database",
+      "current_setting",
+      "encode",
+      "jsonb_agg",
+      "jsonb_array_elements",
+      "jsonb_build_object",
+      "jsonb_each",
+      "jsonb_object_agg_unique",
+      "jsonb_object_keys",
+      "jsonb_pretty",
+      "pg_get_constraintdef",
+      "pg_get_expr",
+      "pg_get_functiondef",
+      "pg_get_userbyid",
+      "sha256",
+      "split_part",
+      "starts_with",
+      "to_jsonb",
+      "to_regclass",
+      "to_regnamespace",
+      "to_regprocedure",
+      "to_regtype",
+      "unnest"
+    ],
+    "relations": [
+      "cron.job",
+      "official_v3_guard_private.bg1_prod_ch_at_stage3_v8",
+      "official_v3_guard_private.state_v1",
+      "pg_attrdef",
+      "pg_attribute",
+      "pg_auth_members",
+      "pg_class",
+      "pg_constraint",
+      "pg_database",
+      "pg_db_role_setting",
+      "pg_default_acl",
+      "pg_depend",
+      "pg_description",
+      "pg_extension",
+      "pg_index",
+      "pg_inherits",
+      "pg_language",
+      "pg_namespace",
+      "pg_parameter_acl",
+      "pg_policy",
+      "pg_proc",
+      "pg_rewrite",
+      "pg_roles",
+      "pg_seclabel",
+      "pg_sequence",
+      "pg_shdepend",
+      "pg_trigger",
+      "pg_type"
+    ]
+  },
   "order": [
     "production-read-only-preflight.sql",
-    "production-provider-inc109.ROLLBACK-PROBE.sql",
-    "production-provider-inc109.COMMIT-CANDIDATE.sql",
+    "production-provider-inc109-v11.ROLLBACK-PROBE.sql",
+    "production-provider-inc109-v11.COMMIT-CANDIDATE.sql",
     "production-post-commit-readback.sql"
   ],
   "files": [
     {
       "name": "production-read-only-preflight.sql",
-      "sha256": "0b317c8f03f3713a72e5eeab6b2990ee598a4f458f9258b823ac2e1f83c02b7f",
-      "bytes": 11935
+      "sha256": "211c989c55a1a8f2cb09e622753e3a567f66bb93d2e4870e8aaa4721b428a40b",
+      "bytes": 13587,
+      "sqlSha256": "201beb623157f1fc37339cc79e18bba20cfa5977f57fa7799410b527bebd2bf6",
+      "sqlBytes": 13586
     },
     {
-      "name": "production-provider-inc109.ROLLBACK-PROBE.sql",
-      "sha256": "4893897c93777cdb751d9a52dc02afd4319af4d0f91db49c57c70b5a6dfd6ef2",
-      "bytes": 41190
+      "name": "production-provider-inc109-v11.ROLLBACK-PROBE.sql",
+      "sha256": "2bd1b703ce7a4daeff458dc9ba729a690990f93ac81cae695ebed03b787be254",
+      "bytes": 41933,
+      "sqlSha256": "a5612696c6019247cc1bb0ca8f6240d70f0a64f35d9cfc88630ed7fab4e95efa",
+      "sqlBytes": 41932
     },
     {
-      "name": "production-provider-inc109.COMMIT-CANDIDATE.sql",
-      "sha256": "7c2b1d181833a9d8e9a231a3e3d87d0105a1bf7a3701b0192f47754d185c0ba7",
-      "bytes": 40817
+      "name": "production-provider-inc109-v11.COMMIT-CANDIDATE.sql",
+      "sha256": "70ec150c689685cc9fabd397e2c0ffa8391e876d2e1e82d035c2d3585140ad22",
+      "bytes": 41556,
+      "sqlSha256": "dbb7b40a38081116d270d5a75a49573b3a5cf6168b66a0b1a0fcef1fb09369db",
+      "sqlBytes": 41555
     },
     {
       "name": "production-post-commit-readback.sql",
-      "sha256": "0671255da80af79a4089abff9d8b32718cdfda652ac35f0e8de79300aaac5d3c",
-      "bytes": 2099
+      "sha256": "58e06371d24890bd1d09d4b718cd2ba5d67b7a88b9b12c6373b4a3fd6e454ba6",
+      "bytes": 2103,
+      "sqlSha256": "f1f122ce714e47deea825dd80a778f88160a3e806d19a44590089353e21168df",
+      "sqlBytes": 2102
     }
   ]
 }

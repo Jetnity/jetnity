@@ -7,7 +7,7 @@ SET LOCAL search_path=pg_catalog;
 SET LOCAL statement_timeout='20s';
 SELECT jsonb_pretty(jsonb_build_object(
  'v7_present',to_regclass('official_v3_guard_private.bg1_prod_ch_at_source_rollback_v7') IS NOT NULL,
- 'contract_digest_match',p.contract_digest='d5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471'
+ 'contract_digest_match',p.contract_digest='45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99'
   AND encode(sha256(convert_to(p.contract_text,'UTF8')),'hex')=p.contract_digest,
  'v8_catalog_digest_match',p.predecessor_catalog_digest=(SELECT encode(sha256(convert_to(v8.catalog::text,'UTF8')),'hex')
   FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v8 WHERE v8.singleton),
@@ -26,5 +26,5 @@ SELECT jsonb_pretty(jsonb_build_object(
  'owner_resume_required',s.incident_generation>s.resumed_generation,
  'bg1_alarm',public.official_v3_guard_alarm_status_v1()->>'status'
 )) AS bg1_provider_readback
-FROM official_v3_guard_private.bg1_prod_provider_change_inc109 p CROSS JOIN official_v3_guard_private.state_v1 s WHERE p.singleton AND s.singleton;
+FROM official_v3_guard_private.bg1_prod_provider_change_inc109_v11 p CROSS JOIN official_v3_guard_private.state_v1 s WHERE p.singleton AND s.singleton;
 ROLLBACK;

@@ -1,8 +1,13 @@
 {
   "schema": "jetnity.bg1-provider-change-contract",
+  "contractName": "BG1 Provider Change Contract V1",
   "contractId": "BG1-PROVIDER-INC109",
   "contractVersion": 1,
   "status": "CANDIDATE_UNAPPLIED",
+  "successorBaseline": {
+    "version": "BG1 V11",
+    "table": "official_v3_guard_private.bg1_prod_provider_change_inc109_v11"
+  },
   "incident": {
     "number": 109,
     "supportTicket": "SU-597069",
@@ -31,11 +36,13 @@
       "catalogSha256": "REQUIRES_PRODUCTION_READBACK",
       "elementSha256": "REQUIRES_PRODUCTION_READBACK",
       "definitionSha256": "REQUIRES_PRODUCTION_READBACK",
+      "definitionTextAvailable": false,
       "proconfig": "REQUIRES_PRODUCTION_READBACK"
     },
     "successor": {
       "elementSha256": "REQUIRES_PRODUCTION_READBACK",
       "definitionSha256": "REQUIRES_PRODUCTION_READBACK",
+      "definitionReviewReference": "REQUIRES_DEFINITION_REVIEW",
       "proconfig": ["search_path=pg_catalog, pg_temp"]
     }
   },
@@ -45,6 +52,8 @@
       "receivedAt": "2026-12-24T09:24:00+01:00",
       "transmittedBy": "TL-Auftrag Jetnity Hauptplan 112",
       "originalInRepository": false,
+      "originalSha256": "REQUIRES_ORIGINAL_REVIEW",
+      "originalReviewReference": "REQUIRES_ORIGINAL_REVIEW",
       "statement": "Vorgesehene plattformverwaltete Sicherheitshärtung per CREATE OR REPLACE FUNCTION. Eigentümer und Rechte unverändert. search_path = pg_catalog, pg_temp soll unverändert bleiben.",
       "authorizes": []
     }

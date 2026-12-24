@@ -13,7 +13,10 @@ const here = dirname(fileURLToPath(import.meta.url))
 const local = name => readFileSync(join(here, name), 'utf8')
 
 export const OPEN = 'REQUIRES_PRODUCTION_READBACK'
-export const SUCCESSOR = 'official_v3_guard_private.bg1_prod_provider_change_inc109'
+// Two facts no database can supply: a human reads the original answer and the live definition.
+const ORIGINAL_REVIEW = 'REQUIRES_ORIGINAL_REVIEW'
+const DEFINITION_REVIEW = 'REQUIRES_DEFINITION_REVIEW'
+export const SUCCESSOR = 'official_v3_guard_private.bg1_prod_provider_change_inc109_v11'
 export const TRANSPORT_KEY = 'transport:production_http_id_allocator_v4'
 const LIST_PATH = ['native', 'stored_transport_consumers']
 const CHANGED_FIELDS = ['definition', 'proconfig']
@@ -25,6 +28,8 @@ const REQUIRED_APPROVALS = [
 const ASSERT = 'official_v3_guard_private.assert_catalog_v1()'
 const REQUIRE = 'official_v3_guard_private.require_open_v1()'
 const ALARM = 'public.official_v3_guard_alarm_status_v1()'
+const CATALOG = 'official_v3_guard_private.catalog_status_v1()'
+const PREFLIGHT = 'production-read-only-preflight.sql'
 
 // V7 is an emergency stop. Unsplash V9 and Austria V10 also extend V8 today.
 // Any of them present means the V8 parent assumption is wrong.
@@ -69,18 +74,21 @@ function keys(value, expected, label) {
 export function checkContract(contract) {
   const must = (ok, label) => { if (!ok) throw new Error('BG1 provider contract: ' + label) }
   const open = []
-  const fact = (value, label, valid) => {
-    if (value === OPEN) open.push(label)
+  const fact = (value, label, valid, marker = OPEN) => {
+    if (value === marker) open.push(label)
     else must(valid(value), label)
   }
   const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
   const textList = value => value === null || Array.isArray(value) && value.every(item => typeof item === 'string')
   const name = value => typeof value === 'string' && /^[a-z_][a-z0-9_]*$/.test(value)
+  const link = value => typeof value === 'string' && /^https:\/\/[^\s"]+$/.test(value)
   const count = value => Number.isSafeInteger(value) && value > 0
 
-  keys(contract, ['schema', 'contractId', 'contractVersion', 'status', 'incident', 'object', 'unchanged', 'change', 'evidence', 'requiredApprovals', 'approvalMaxAgeHours'], 'contract')
+  keys(contract, ['schema', 'contractName', 'contractId', 'contractVersion', 'status', 'successorBaseline', 'incident', 'object', 'unchanged', 'change', 'evidence', 'requiredApprovals', 'approvalMaxAgeHours'], 'contract')
   must(contract.schema === 'jetnity.bg1-provider-change-contract' && contract.contractId === 'BG1-PROVIDER-INC109', 'schema or id')
-  must(count(contract.contractVersion) && contract.status === 'CANDIDATE_UNAPPLIED', 'version or status')
+  must(contract.contractName === 'BG1 Provider Change Contract V1' && contract.contractVersion === 1, 'contract name or version')
+  must(same(contract.successorBaseline, { version: 'BG1 V11', table: SUCCESSOR }), 'successor baseline')
+  must(contract.status === 'CANDIDATE_UNAPPLIED', 'status')
 
   const { incident, object, unchanged, change } = contract
   keys(incident, ['number', 'supportTicket', 'expectedKeys', 'actualKeys', 'deviatingKeys', 'guardIncidentGeneration'], 'incident')
@@ -101,14 +109,18 @@ export function checkContract(contract) {
 
   keys(change, ['operation', 'fields', 'predecessor', 'successor'], 'change')
   must(change.operation === 'CREATE OR REPLACE FUNCTION' && same(change.fields, CHANGED_FIELDS), 'only definition and proconfig may change')
-  keys(change.predecessor, ['baseline', 'catalogSha256', 'elementSha256', 'definitionSha256', 'proconfig'], 'predecessor')
-  keys(change.successor, ['elementSha256', 'definitionSha256', 'proconfig'], 'successor')
+  keys(change.predecessor, ['baseline', 'catalogSha256', 'elementSha256', 'definitionSha256', 'definitionTextAvailable', 'proconfig'], 'predecessor')
+  keys(change.successor, ['elementSha256', 'definitionSha256', 'definitionReviewReference', 'proconfig'], 'successor')
   must(change.predecessor.baseline === 'official_v3_guard_private.bg1_prod_ch_at_stage3_v8', 'predecessor baseline')
+  must(change.predecessor.definitionTextAvailable === false, 'V8 keeps only a digest of the old definition')
   fact(change.predecessor.catalogSha256, 'change.predecessor.catalogSha256', digest)
   for (const side of ['predecessor', 'successor']) {
     fact(change[side].elementSha256, `change.${side}.elementSha256`, digest)
     fact(change[side].definitionSha256, `change.${side}.definitionSha256`, digest)
   }
+  fact(change.successor.definitionReviewReference, 'change.successor.definitionReviewReference', link, DEFINITION_REVIEW)
+  must(change.successor.definitionReviewReference !== DEFINITION_REVIEW
+    || change.successor.elementSha256 === OPEN && change.successor.definitionSha256 === OPEN, 'a new definition digest needs its definition review first')
   fact(change.predecessor.proconfig, 'change.predecessor.proconfig', textList)
   must(same(change.successor.proconfig, ['search_path=pg_catalog, pg_temp']), 'successor search_path')
   for (const field of ['elementSha256', 'definitionSha256']) {
@@ -116,9 +128,11 @@ export function checkContract(contract) {
   }
 
   must(Array.isArray(contract.evidence) && contract.evidence.length > 0, 'provider evidence')
-  for (const item of contract.evidence) {
-    keys(item, ['source', 'receivedAt', 'transmittedBy', 'originalInRepository', 'statement', 'authorizes'], 'evidence')
+  for (const [index, item] of contract.evidence.entries()) {
+    keys(item, ['source', 'receivedAt', 'transmittedBy', 'originalInRepository', 'originalSha256', 'originalReviewReference', 'statement', 'authorizes'], 'evidence')
     must(same(item.authorizes, []), 'provider evidence never authorizes an install or a resume')
+    fact(item.originalSha256, `evidence.${index}.originalSha256`, digest, ORIGINAL_REVIEW)
+    fact(item.originalReviewReference, `evidence.${index}.originalReviewReference`, link, ORIGINAL_REVIEW)
   }
   must(same(contract.requiredApprovals, REQUIRED_APPROVALS), 'required approvals')
   must(count(contract.approvalMaxAgeHours) && contract.approvalMaxAgeHours <= 24, 'approval age')
@@ -143,29 +157,29 @@ export function guardProvider(contractDigest) {
   let assertFn = statement(guard, ASSERT)
   assertFn = replaceOnce(assertFn,
     '  stage3_v8 official_v3_guard_private.bg1_prod_ch_at_stage3_v8%ROWTYPE;',
-    `  stage3_v8 official_v3_guard_private.bg1_prod_ch_at_stage3_v8%ROWTYPE;\n  provider_change ${SUCCESSOR}%ROWTYPE;`,
+    `  stage3_v8 official_v3_guard_private.bg1_prod_ch_at_stage3_v8%ROWTYPE;\n  provider_v11 ${SUCCESSOR}%ROWTYPE;`,
     'assert variable')
   assertFn = replaceOnce(assertFn,
     '  SELECT * INTO STRICT stage3_v8 FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 WHERE singleton;',
-    `  SELECT * INTO STRICT stage3_v8 FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 WHERE singleton;\n  SELECT * INTO STRICT provider_change FROM ${SUCCESSOR} WHERE singleton;`,
+    `  SELECT * INTO STRICT stage3_v8 FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 WHERE singleton;\n  SELECT * INTO STRICT provider_v11 FROM ${SUCCESSOR} WHERE singleton;`,
     'assert read')
   assertFn = replaceOnce(assertFn,
     ' OR stage3_v8.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN',
-    ` OR provider_change.predecessor_catalog_digest IS DISTINCT FROM
+    ` OR provider_v11.predecessor_catalog_digest IS DISTINCT FROM
    encode(sha256(convert_to(stage3_v8.catalog::text,'UTF8')),'hex')
- OR provider_change.predecessor_baseline_digest IS DISTINCT FROM
+ OR provider_v11.predecessor_baseline_digest IS DISTINCT FROM
    encode(sha256(convert_to((to_jsonb(stage3_v8)||
        jsonb_build_object('proof_not_before',extract(epoch FROM stage3_v8.proof_not_before)))::text,'UTF8')),'hex')
- OR provider_change.required_generation<=stage3_v8.required_generation
- OR provider_change.proof_not_before<=stage3_v8.proof_not_before
- OR provider_change.source_digest IS DISTINCT FROM stage3_v8.source_digest
- OR provider_change.contract_digest IS DISTINCT FROM '${contractDigest}'
- OR encode(sha256(convert_to(provider_change.contract_text,'UTF8')),'hex') IS DISTINCT FROM provider_change.contract_digest
+ OR provider_v11.required_generation<=stage3_v8.required_generation
+ OR provider_v11.proof_not_before<=stage3_v8.proof_not_before
+ OR provider_v11.source_digest IS DISTINCT FROM stage3_v8.source_digest
+ OR provider_v11.contract_digest IS DISTINCT FROM '${contractDigest}'
+ OR encode(sha256(convert_to(provider_v11.contract_text,'UTF8')),'hex') IS DISTINCT FROM provider_v11.contract_digest
  OR official_v3_guard_private.bg1_provider_change_exact_v1(
    stage3_v8.catalog->'${TRANSPORT_KEY}',
-   provider_change.catalog->'${TRANSPORT_KEY}',
-   provider_change.contract_text::jsonb) IS DISTINCT FROM true
- OR provider_change.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN`,
+   provider_v11.catalog->'${TRANSPORT_KEY}',
+   provider_v11.contract_text::jsonb) IS DISTINCT FROM true
+ OR provider_v11.catalog IS DISTINCT FROM official_v3_guard_private.catalog_status_v1() THEN`,
     'assert catalog')
   const v8Read = '    FROM official_v3_guard_private.bg1_prod_ch_at_stage3_v8 v WHERE v.singleton;\n'
   const successorRead = `${v8Read}  SELECT greatest(required_proof,v.required_generation),greatest(earliest_proof,v.proof_not_before)
@@ -193,6 +207,36 @@ function parentPins() {
   }
 }
 
+/** Every function a read-only text calls and every relation it reads, taken from the text itself. */
+export function readSurface(sql) {
+  const text = sql.replace(/--[^\n]*/g, '').replace(/\$contract\$.*?\$contract\$/g, "''").replace(/'[^']*'/g, "''")
+    .replace(/IS (NOT )?DISTINCT FROM/g, '=')
+  const local = new Set([...text.matchAll(/(\w+)\s*(?:\([\w,\s]*\))?\s+AS\s+(?:MATERIALIZED\s*)?\(/g)].map(match => match[1]))
+  const syntax = new Set('all and any array as by coalesce distinct exists filter from greatest if in join lateral not on or select then union values when where with'.split(' '))
+  const functions = [...text.replace(/\bAS\s+\w+\s*\(/g, '(').matchAll(/([a-z_][\w.]*)\s*\(/gi)]
+    .map(match => match[1]).filter(item => !local.has(item) && !syntax.has(item.toLowerCase()))
+  const relations = [...text.matchAll(/\b(?:FROM|JOIN)\s+([a-z_][\w.]*)(?!\s*\(|[\w.])/g)]
+    .map(match => match[1]).filter(item => !local.has(item) && !syntax.has(item))
+  return { functions: [...new Set(functions)].sort(), relations: [...new Set(relations)].sort() }
+}
+
+function preflightSurface(sql, catalogPin) {
+  const v6 = statement(readFileSync(join(here, '../official-truth-at-source-v3/production-bg1-v6.suffix.sql'), 'utf8'), CATALOG)
+  const body = v6.slice(v6.indexOf('AS $function$') + 'AS $function$'.length, v6.lastIndexOf('$function$'))
+  if (sha256(body) !== catalogPin) throw new Error('catalog_status_v1 is not the pinned V6 body')
+  const outer = readSurface(sql)
+  const inner = readSurface(body)
+  const merged = key => [...new Set([...outer[key], ...inner[key]])].sort()
+  return {
+    file: PREFLIGHT,
+    transaction: 'REPEATABLE READ READ ONLY, ROLLBACK',
+    sessionUser: 'postgres',
+    projectFunctions: { [CATALOG]: catalogPin },
+    builtinFunctions: merged('functions').filter(item => item !== CATALOG.slice(0, -2)).map(item => item.replace('pg_catalog.', '')),
+    relations: merged('relations'),
+  }
+}
+
 export function buildPackage(contract = readContract()) {
   const openFacts = checkContract(contract)
   const contractText = JSON.stringify(contract)
@@ -208,6 +252,7 @@ export function buildPackage(contract = readContract()) {
     TRANSPORT_KEY,
     KNOWN_BASELINES,
     HISTORY_SNAPSHOT,
+    CATALOG_PIN: pins[CATALOG],
     V8_PINS: Object.entries(pins).map(([signature, pin]) => `  ('${signature}','${pin}')`).join(',\n'),
     PROVIDER_OBJECTS: rows(register.providerManaged.map(entry => entry.identity)),
     JETNITY_SCHEMAS: rows(register.jetnityManaged.schemas),
@@ -231,16 +276,23 @@ SET LOCAL jetnity.bg1_provider_assembler='package';
   const approvalRule = `-- The release sets both approvals for exactly this contract digest first:
 -- SET jetnity.bg1_provider_approvals='[{"role":..,"scope":..,"contractDigest":..,
 --  "packageHead":"<40 hex>","reference":"https://..","approvedAt":"YYYY-MM-DDTHH:MM:SSZ"},..]';
+-- These statements are only checked for shape, consistency and age. The SQL
+-- authenticates no person and cannot know the commit or the hash of this file.
+-- Exact head and file SHA-256 are checked outside, before execution (README.md).
 -- The provider's support answer is evidence. It is never one of these approvals.
 -- This package never resumes Incident 109 and never changes the provider function.
 `
   return {
+    contractName: contract.contractName,
+    contractId: contract.contractId,
+    approvalMaxAgeHours: contract.approvalMaxAgeHours,
     contractDigest,
     openFacts,
+    preflight: preflightSurface(fill('preflight-template.sql'), pins[CATALOG]),
     pins,
     files: {
-      'production-read-only-preflight.sql': fill('preflight-template.sql') + '\n',
-      'production-provider-inc109.ROLLBACK-PROBE.sql': `-- CANDIDATE / UNAPPLIED. Atomic probe, ROLLBACK only.
+      [PREFLIGHT]: fill('preflight-template.sql') + '\n',
+      'production-provider-inc109-v11.ROLLBACK-PROBE.sql': `-- CANDIDATE / UNAPPLIED. BG1 V11, BG1 Provider Change Contract V1. Atomic probe, ROLLBACK only.
 ${approvalRule}${settings}${body}ROLLBACK;
 DO $provider_probe_clean$
 BEGIN
@@ -250,7 +302,7 @@ BEGIN
 END $provider_probe_clean$;
 SELECT 'BG1_PROVIDER_ROLLBACK_PROBE_CLEAN' AS proof;
 `,
-      'production-provider-inc109.COMMIT-CANDIDATE.sql': `-- CANDIDATE / UNAPPLIED. Never execute without a separate Production PO-Go.
+      'production-provider-inc109-v11.COMMIT-CANDIDATE.sql': `-- CANDIDATE / UNAPPLIED. BG1 V11, BG1 Provider Change Contract V1. Never execute without a separate Production PO-Go.
 ${approvalRule}${settings}${body}COMMIT;
 `,
       'production-post-commit-readback.sql': fill('readback-template.sql') + '\n',
@@ -266,17 +318,27 @@ export function manifestFor(pkg) {
     incident109: 'HOLD',
     installable: pkg.openFacts.length === 0,
     openFacts: pkg.openFacts,
+    contractName: pkg.contractName,
+    contractId: pkg.contractId,
     contractDigest: pkg.contractDigest,
+    approvalMaxAgeHours: pkg.approvalMaxAgeHours,
+    approvalStatements: 'CONSISTENCY_ONLY_NOT_AUTHENTICATED',
+    packageIdentity: 'EXTERNAL_EXACT_HEAD_AND_FILE_SHA256_BEFORE_EXECUTION',
     parent: 'official_v3_guard_private.bg1_prod_ch_at_stage3_v8',
     successor: SUCCESSOR,
-    bg1VersionNumber: 'NOT_ASSIGNED',
+    bg1Version: 'BG1 V11',
     v7EmergencyMarker: 'RESERVED_ABSENT',
     unsplashV9: 'MUST_BE_ABSENT_AND_REBASED_AFTERWARDS',
     austriaV10: 'MUST_BE_ABSENT_AND_REBASED_AFTERWARDS',
     resume: 'NOT_INCLUDED_OWNER_AAL2_ONLY',
     parentFunctionSha256: pkg.pins,
+    readOnlyPreflight: pkg.preflight,
     order: Object.keys(pkg.files),
-    files: Object.entries(pkg.files).map(([name, text]) => ({ name, sha256: sha256(text), bytes: Buffer.byteLength(text) })),
+    files: Object.entries(pkg.files).map(([name, text]) => {
+      // sql*: the same text without the final newline, as a trimming SQL client sends it.
+      const sql = text.trimEnd()
+      return { name, sha256: sha256(text), bytes: Buffer.byteLength(text), sqlSha256: sha256(sql), sqlBytes: Buffer.byteLength(sql) }
+    }),
   }
 }
 
