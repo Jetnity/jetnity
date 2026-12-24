@@ -72,6 +72,7 @@ import {
 } from "@/lib/auth/account-mfa-step-up";
 import PasskeyVerwaltung from "@/components/account/PasskeyVerwaltung";
 import SecurityMfaStepUp from "@/components/account/SecurityMfaStepUp";
+import WiederherstellungscodesKarte from "@/components/account/WiederherstellungscodesKarte";
 import { passkeyHandlungErlaubt, passkeySdkVorhanden } from "@/lib/auth/passkey-faehigkeit";
 
 type BrowserSupabase = SbClient<Database>;
@@ -131,9 +132,11 @@ function nutzerFehler(vorgang: SecurityFehlerVorgang, fehler: unknown): Sicherhe
 export default function SecurityMFA({
   passkeysServerAktiviert,
   sprache = "de",
+  wiederherstellungAktiv = false,
 }: {
   passkeysServerAktiviert: boolean;
   sprache?: UiSprache;
+  wiederherstellungAktiv?: boolean;
 }) {
   const supabase = React.useMemo<BrowserSupabase>(() => createBrowserClient(), []);
   const [loading, setLoading] = React.useState(true);
@@ -565,6 +568,14 @@ export default function SecurityMFA({
           ) : null}
         </CardContent>
       </Card>
+
+      {wiederherstellungAktiv && totpLage !== "loading" ? (
+        <WiederherstellungscodesKarte
+          sprache={sprache}
+          faktorId={totpFactors.find((faktor) => faktor.status === "verified")?.id ?? null}
+          className={cn(factorId && "lg:col-span-2")}
+        />
+      ) : null}
 
       <section
         id="account-passkeys"

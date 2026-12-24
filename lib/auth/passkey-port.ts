@@ -366,7 +366,7 @@ export async function passkeySitzungBeenden(auth: unknown): Promise<PasskeySitzu
   }
 }
 
-/** Der Passwort-Dialog bleibt `zu`. Nur ein offener Passkey-Dialog startet die Abmeldung. */
+/** Nach Passwort und Passkey gleich: Wer den offenen TOTP-Dialog schliesst, wird abgemeldet. */
 export function passkeyTotpDialogGeschlossen(lage: PasskeyTotpLage): PasskeyTotpLage {
   return lage === 'dialog' ? 'beenden' : lage
 }
@@ -377,7 +377,7 @@ export function passkeyTotpNachAbmeldung(lage: PasskeyTotpLage, beendet: boolean
   return beendet ? 'zu' : 'offen'
 }
 
-/** Weiterleiten darf nur der noch offene Passkey-Dialog nach erfolgreichem TOTP. */
+/** Weiterleiten darf nur der noch offene TOTP-Dialog nach erfolgreicher Bestätigung. */
 export function passkeyTotpDarfWeiterleiten(lage: PasskeyTotpLage): boolean {
   return lage === 'dialog'
 }

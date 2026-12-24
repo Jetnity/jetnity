@@ -9,6 +9,7 @@ import {
   kontoDatenexportDateiname,
   kontoDatenexportErzeugen,
 } from '@/lib/account/datenexport'
+import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/supabase'
 
@@ -17,7 +18,7 @@ export const maxDuration = 10
 
 const NO_STORE = { 'Cache-Control': 'no-store' } as const
 
-function jsonFehler(status: 401 | 500 | 503, error: string, message: string) {
+function jsonFehler(status: 401 | 403 | 500 | 503, error: string, message: string) {
   return NextResponse.json({ error, message }, { status, headers: NO_STORE })
 }
 
@@ -26,6 +27,9 @@ export async function GET() {
   const { data, error } = await supabase.auth.getUser()
   if (error || !data.user) {
     return jsonFehler(401, 'unauthenticated', 'Nicht angemeldet.')
+  }
+  if (await zweiterFaktorFehlt(supabase.auth, data.user)) {
+    return jsonFehler(403, 'aal2-required', 'Bitte bestätige zuerst den zweiten Faktor.')
   }
 
   const ergebnis = await kontoDatenexportErzeugen(supabase, data.user.id)

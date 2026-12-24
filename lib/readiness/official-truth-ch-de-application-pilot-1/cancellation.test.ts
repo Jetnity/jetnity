@@ -91,7 +91,7 @@ test('cancelled canonical trip read cannot initiate a legacy fallback query',asy
   const reply=deferred<unknown>(),controller=new AbortController();let queries=0
   const query={select:()=>query,eq:()=>query,limit:()=>query,abortSignal:(signal:AbortSignal)=>{assert.equal(signal,controller.signal);return reply.promise}}
   const subject=loadFixtureModule<typeof TripData>('lib/trips/daten.ts',{
-    '@/lib/supabase/server':{createServerComponentClient:async()=>({from:()=>{queries++;return query}})},
+    '@/lib/supabase/server':{createServerComponentClient:async()=>({auth:{getUser:async()=>({data:{user:{}},error:null})},from:()=>{queries++;return query}})},
   })
   const read=subject.reiseLaden(fixtureTrip().id,controller.signal),rejected=assert.rejects(read)
   await turn();assert.equal(queries,1);controller.abort()

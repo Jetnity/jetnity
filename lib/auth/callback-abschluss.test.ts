@@ -18,6 +18,7 @@ import {
   verknuepfeCallbackSitzung,
   type CallbackAbschlussEingabe,
   type CallbackAuthClient,
+  zielMitZweitemFaktor,
 } from './callback-abschluss'
 
 const hier = dirname(fileURLToPath(import.meta.url))
@@ -286,6 +287,21 @@ function eingabe(url: string, erzeugen: () => CallbackAuthClient): CallbackAbsch
     client: erzeugen,
   }
 }
+
+describe('Callback und zweiter Faktor', () => {
+  test('nur eine erfüllte Stufe geht direkt weiter', async () => {
+    assert.equal(await zielMitZweitemFaktor('/reisen', async () => 'erfuellt'), '/reisen')
+    for (const stand of ['zweiter_faktor_noetig', 'unbekannt'] as const) {
+      assert.equal(await zielMitZweitemFaktor('/reisen', async () => stand), '/auth/zwei-faktor?next=%2Freisen')
+    }
+  })
+
+  test('Passwort-Reset und Administration fragen auf ihrer eigenen Seite', async () => {
+    for (const ziel of [PASSWORT_AKTUALISIEREN, '/admin']) {
+      assert.equal(await zielMitZweitemFaktor(ziel, () => assert.fail('nicht gefragt')), ziel)
+    }
+  })
+})
 
 describe('Auth-Callback PKCE', { concurrency: 1 }, () => {
   let warn: typeof console.warn

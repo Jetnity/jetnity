@@ -5,19 +5,24 @@ import Link from 'next/link'
 import { Loader2, ShieldCheck } from 'lucide-react'
 
 import { MFATotpDialog } from '@/components/auth/MFATotpDialog'
+import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase/client'
 import { starteTotpChallengeAnzeige } from '@/lib/auth/mfa'
 import { ADMIN_MFA_EINRICHTUNG } from '@/lib/auth/admin-aal'
+import { zweiFaktorSeite } from '@/lib/auth/naechstes-ziel'
+import { passkeySitzungBeenden } from '@/lib/auth/passkey-port'
 import { bestaetigeAdminAal2Action } from './actions'
-import { statusAktionHaupt, statusAktionNeben, statusFussLink } from '@/components/ui/statuskarte'
+import { statusAktionHaupt, statusAktionNeben } from '@/components/ui/statuskarte'
 import { cn } from '@/lib/utils'
 
 export function AdminMfaStepUp({
   ziel,
   lookupFailed,
+  wiederherstellungAktiv = false,
 }: {
   ziel: string
   lookupFailed: boolean
+  wiederherstellungAktiv?: boolean
 }) {
   const [mfaOpen, setMfaOpen] = React.useState(false)
   const [factorId, setFactorId] = React.useState('')
@@ -27,15 +32,16 @@ export function AdminMfaStepUp({
     lookupFailed ? 'Die Berechtigung konnte gerade nicht geprüft werden. Bitte später erneut versuchen.' : null,
   )
   const [busy, setBusy] = React.useState(!lookupFailed)
+  const [abmeldung, setAbmeldung] = React.useState(false)
+  const abmeldungRef = React.useRef(false)
 
-  React.useEffect(() => {
-    if (lookupFailed) return
-
-    let abgebrochen = false
+  const pruefungStarten = React.useCallback((gilt: () => boolean) => {
     setBusy(true)
+    setError(null)
     void starteTotpChallengeAnzeige(supabase)
       .then((anzeige) => {
-        if (abgebrochen) return
+        // Nach «Abbrechen» darf eine späte Antwort den Dialog nicht wieder öffnen.
+        if (!gilt() || abmeldungRef.current) return
         if (anzeige.art === 'dialog') {
           setFactorId(anzeige.factorId)
           setChallengeId(anzeige.challengeId)
@@ -52,13 +58,34 @@ export function AdminMfaStepUp({
         setError(anzeige.meldung)
       })
       .finally(() => {
-        if (!abgebrochen) setBusy(false)
+        if (gilt()) setBusy(false)
       })
+  }, [])
 
+  React.useEffect(() => {
+    if (lookupFailed) return
+    let aktiv = true
+    pruefungStarten(() => aktiv)
     return () => {
-      abgebrochen = true
+      aktiv = false
     }
-  }, [lookupFailed])
+  }, [lookupFailed, pruefungStarten])
+
+  /** Die Anmeldung mit nur einem Faktor gälte sonst ausserhalb der Administration weiter. */
+  async function abbrechen() {
+    abmeldungRef.current = true
+    setMfaOpen(false)
+    setAbmeldung(true)
+    setError(null)
+    const ende = await passkeySitzungBeenden(supabase.auth)
+    if (ende.beendet) {
+      window.location.assign('/admin/login')
+      return
+    }
+    abmeldungRef.current = false
+    setAbmeldung(false)
+    setError('Die Abmeldung konnte nicht bestätigt werden. Du bist noch angemeldet. Bitte versuche es erneut.')
+  }
 
   return (
     <main className="min-h-[70dvh] px-4 pb-14 pt-6 sm:px-6 sm:pb-20 sm:pt-10">
@@ -74,10 +101,10 @@ export function AdminMfaStepUp({
           </p>
         </div>
 
-        {busy ? (
+        {busy || abmeldung ? (
           <p role="status" className="flex items-center gap-2 text-meta text-muted-foreground">
             <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-            Prüfung wird vorbereitet…
+            {abmeldung ? 'Du wirst abgemeldet…' : 'Prüfung wird vorbereitet…'}
           </p>
         ) : null}
 
@@ -96,47 +123,30 @@ export function AdminMfaStepUp({
 
         {error ? <p role="alert" className="text-meta text-destructive">{error}</p> : null}
 
-        {!busy && !keinFaktor && !lookupFailed ? (
+        {!busy && !abmeldung && !keinFaktor && !lookupFailed ? (
           <button
             type="button"
             className={cn(statusAktionNeben, 'mt-4 w-full')}
-            onClick={() => {
-              setBusy(true)
-              setError(null)
-              void starteTotpChallengeAnzeige(supabase)
-                .then((anzeige) => {
-                  if (anzeige.art === 'dialog') {
-                    setFactorId(anzeige.factorId)
-                    setChallengeId(anzeige.challengeId)
-                    setMfaOpen(true)
-                    return
-                  }
-                  if (anzeige.art === 'setup') {
-                    setKeinFaktor(true)
-                    return
-                  }
-                  setError(anzeige.meldung)
-                })
-                .finally(() => setBusy(false))
-            }}
+            onClick={() => pruefungStarten(() => true)}
           >
             Code erneut anfordern
           </button>
         ) : null}
 
-        <p className="mt-6 border-t border-border pt-4 text-meta">
-          <Link href="/admin/login" className={cn(statusFussLink, '-mx-2')}>
-            Zur Admin-Anmeldung
-          </Link>
-        </p>
+        <div className="mt-6 border-t border-border pt-4">
+          <Button type="button" variant="ghost" disabled={abmeldung} className="min-h-11 w-full" onClick={() => void abbrechen()}>
+            Abbrechen und abmelden
+          </Button>
+        </div>
       </div>
 
       <MFATotpDialog
         open={mfaOpen}
-        onClose={() => setMfaOpen(false)}
+        onClose={() => void abbrechen()}
         supabase={supabase}
         factorId={factorId}
         challengeId={challengeId}
+        wiederherstellungHref={wiederherstellungAktiv ? zweiFaktorSeite(ADMIN_MFA_EINRICHTUNG) : undefined}
         onVerified={() => {
           setMfaOpen(false)
           void bestaetigeAdminAal2Action(ziel).then((ergebnis) => {
