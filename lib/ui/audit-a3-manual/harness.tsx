@@ -84,7 +84,8 @@ function Preise({ vertrag }: { vertrag: boolean }) {
             reise={aktuell}
             weitereNutzerpreiseVertrag={vertrag ? vorbereiteterWeitereNutzerpreiseVertrag : undefined}
             preiszeitpunktvertrag={vertrag ? vorbereiteterPreiszeitpunktvertrag : undefined}
-            onFlugPreisManuell={async (itemId, preis) => {
+            // Product path never wires flight-price save; only the isolated PREPARED contract does.
+            onFlugPreisManuell={vertrag ? async (itemId, preis) => {
               setAktuell((bisher) => ({
                 ...bisher,
                 days: bisher.days.map((tag) => ({
@@ -93,7 +94,7 @@ function Preise({ vertrag }: { vertrag: boolean }) {
                 })),
               }))
               return null
-            }}
+            } : undefined}
           />
         </section>
         <div className="flex flex-wrap gap-2">

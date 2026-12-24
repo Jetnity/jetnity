@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 24.12.2026 — Audit A3 manuelle Planung P1, TL-Restauflagen B01-R1 und B04-R1
+
+Gleicher Draft [#1375](https://github.com/Jetnity/jetnity/pull/1375), Branch `cursor/audit-a3-manual-planung-p1-591d`. TL-Entscheid auf Exact-Head `3dc940a904dc0b8b4e8a2c093289289e56d1dabe` (CI #5275 12/12): B02 und B03 PASS, CHANGES REQUIRED nur B01-R1 und B04-R1. `main` bleibt `553dc260a837935aa5b75db6c5f05f3a27277e27` und ist Ancestor. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy, CHF 0. Production HOLD.
+
+B01-R1: `gastreiseAendern` prüft die kanonische Währungs-Allowlist; Account-Schreibpayload/`aenderungAlsNutzlast` und kanonischer Readback belegen Währung und Budget; Einzelpreise unverändert; vor der Übernahme zeigt die Vorschau eine Einschränkung, wenn verlustfreie Rücknahme (leerer Abreiseort, Währung ausserhalb der Auswahl) nicht möglich ist; KI-Operationsvertrag unverändert.
+
+B04-R1: Isolierter Flugpreisvertrag (`data-flug-nutzerpreis`) im PREPARED-Harness sichtbar, Produktpfad ohne Aktivierung; `app/global-error.tsx` in der Fehlergrenzen-Vertragsprüfung und isolierter Production-Build ohne interne Meldungen/Stacks; bestehende Browsernachweise erhalten.
+
+Lokal PASS vor Push: fokussierte Unit-/Vertrags-/Browsertests, `check:dead`, `check:exports`, `typecheck`, `lint` (0 errors), `build`. Nächster Schritt: Pflicht-CI auf dem neuen Exact-Head, dann STOP zur unabhängigen TL-Nachabnahme.
+
 ## 24.12.2026 — Organisieren (UI/UX-Slice 1), TL-Restkorrektur B01-R1
 
 Gleicher Draft #1372, Branch `cursor/organisieren-suchleisten-6c50`. TL-Entscheid auf Exact-Head `e3ce49c213baf661177fdaecc55e0e8bd8a99c71`: B02, B03, B04, ADR-0277 und das Design sind TL-PASS, CHANGES REQUIRED nur für B01-R1. `main` steht unverändert auf `4bf25ac8dfac7a3072effe26b8fcf4235bca5718` und ist enthalten. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy, CHF 0. Production HOLD, Unsplash Production aus, Official Truth RESEARCH_ONLY.

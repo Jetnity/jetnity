@@ -138,6 +138,8 @@ describe('Audit A3 B04 Browser', () => {
       await page.goto(`${origin}/?fall=preise-isoliert`)
       await page.locator('[data-fall="preise-isoliert"]').waitFor()
       await page.getByText('Eigener Gesamtpreis').first().waitFor()
+      // Isolated PREPARED_DISABLED flight-price contract is wired and visible.
+      assert.ok(await page.locator('[data-flug-nutzerpreis]').count() >= 1, 'isolierter Flugpreisvertrag muss sichtbar sein')
       await page.getByRole('button', { name: 'Aktivität öffnen' }).click()
       await page.locator('[data-planpunkt-editor] [data-weitere-nutzerpreis]').waitFor()
       await page.getByRole('button', { name: 'Aufenthalt öffnen' }).click()
@@ -152,6 +154,7 @@ describe('Audit A3 B04 Browser', () => {
       const body = await page.locator('[data-fall="global-error"]').innerText()
       assert.match(body, /Das hat gerade nicht funktioniert/)
       assert.doesNotMatch(body, /INTERNER_STACKTRACE|at GlobalError|node_modules|TypeError/)
+      assert.doesNotMatch(body, /INTERNER_STACKTRACE_DARF_NICHT_SICHTBAR/)
       assert.match(body, /Fehler-ID/)
       await screenshot(page, `${name}-global-error.png`)
 
