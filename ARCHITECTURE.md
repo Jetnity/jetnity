@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 24.12.2026 – BG1 V11 für eine geprüfte Provider-Änderung, nicht installiert
+
+Vorbereitet ist eine append-only Nachfolgerzeile `official_v3_guard_private.bg1_prod_provider_change_inc109_v11` auf der Production-Baseline V8. `assert_catalog_v1()` würde den V8-Katalog mit genau einem ersetzten Element gegen den Live-Katalog vergleichen; alles andere sperrt weiter. `catalog_status_v1()`, Incident-Latch, Prüflauf und Owner-Resume bleiben unverändert. ADR-0279, [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).
+
 ## 23.12.2026 – Abschnittsunterlagen bleiben ein vorbereiteter Workspace-Vertrag
 
 Unterlagen sind nutzerbereitgestellte Dokumente am Originalplanpunkt. `types/trips.ts` bleibt unverändert; der isolierte Vertrag liegt in `lib/trips/abschnittsunterlagen.ts`. Es gibt keinen Produkt-Bucket und keine Dokumentfelder am Reisegraphen. Solange keine Storage-Architektur installiert ist, bleibt der normale Produktpfad fail-closed. [Vertrag](docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md).
