@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 24.12.2026 — BG1 V11, Provider-Änderungsvertrag für Incident 109
+
+Draft [#1377](https://github.com/Jetnity/jetnity/pull/1377), Branch `cursor/bg1-provider-integritaet-05bd`, `main` `7a74b4da4` enthalten. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, keine Production-Abfrage, keine Installation, kein Resume, CHF 0. Incident 109 und G2–G5 bleiben HOLD, Dev-Installation bleibt NO-GO, Official Truth bleibt RESEARCH_ONLY.
+
+Vorbereitet: Objektklassifizierung, versionierter Änderungsvertrag und ein `CANDIDATE / UNAPPLIED`-Paket auf V8 (ADR-0279). Grundarchitektur vom TL akzeptiert; Restauftrag F1 bis F4 umgesetzt (V11-Name, Release-Preflight, Evidenzprüfung, Read-only-Preflight). Elf Vertragswerte fehlen bis zu einem Production-Readback, drei bis zur fachlichen Prüfung; bis dahin bricht der Installer ab. Unsplash V9 und Österreich V10 bleiben unverändert und müssen später auf den Nachfolger umgestellt werden.
+
+Lokal PASS: Pakettests, `typecheck`, `lint` (0 Fehler), `check:*`, `build`. Der native Nachweis läuft nur in der Pflicht-CI, lokal gibt es kein PostgreSQL. Der massgebende CI-Stand steht im PR.
+
+Nächster Schritt: STOP zur TL-Nachabnahme. Danach braucht der reine Lese-Preflight auf Production eine eigene Freigabe. [Handoff](OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).
+
 ## 24.12.2026 — Audit A3 B04-R1 Global-Error Production-Restnachweis
 
 Gleicher Draft [#1375](https://github.com/Jetnity/jetnity/pull/1375), Branch `cursor/audit-a3-manual-planung-p1-591d`. TL Evidence-only auf Sync-Head `d2ccedc46201971c15e422e57d32f15275c737a6` (Tree `52605873d`, CI #5281 PASS; B01/B01-R1/B02/B03/B04 und isolierter Flugpreisvertrag bereits PASS). Einziger Rest: B04-R1 in echter lokaler Next.js-Production (`next build` + `next start`), nicht nur esbuild.

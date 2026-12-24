@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { v6Pins } from '../../../scripts/db/official-truth-at-stage3/assemble.mjs'
 import { findLocalPgBins } from '../../../scripts/db/official-truth-integrated-pilot-1/local-cluster'
 import { proveSourceV4 } from './at-source-v4-native-proof'
+import { proveProviderContract } from './bg1-provider-contract-native-proof'
 
 const stage3 = new URL('../../../scripts/db/official-truth-at-stage3/', import.meta.url)
 const stage1 = new URL('../../../scripts/db/official-truth-at-source-v3/', import.meta.url)
@@ -451,5 +452,13 @@ test('native PG17 source V4 candidate on the synthetic V8 parent stays closed wi
   try {
     assert.match(cluster.version, /PostgreSQL\) 17\./)
     proveSourceV4(cluster, { fixture: fixtureSql(), install: bindLiveCatalog + isolatedScript() })
+  } finally { cluster.stop() }
+})
+
+test('native PG17 BG1 provider contract accepts one exact reviewed change and never resumes by itself', { timeout: 300_000 }, () => {
+  const cluster = startCluster()
+  try {
+    assert.match(cluster.version, /PostgreSQL\) 17\./)
+    proveProviderContract(cluster, { fixture: fixtureSql(), install: bindLiveCatalog + isolatedScript() })
   } finally { cluster.stop() }
 })
