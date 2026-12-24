@@ -17,9 +17,10 @@ export const SPEICHER = 'jetnity:reise:v3'
 export const KONTO = 'test:merkliste'
 /** Nächste Schreibaktion stören: `absage`, `abbruch-vorher`, `abbruch-nachher`. */
 export const STOERUNG = 'test:merkliste:stoerung'
-/** Solange gesetzt, wartet die genannte Aktion (`merken`, `liste` oder `entfernen`). */
+/** Solange gesetzt, wartet die genannte Aktion (`merken`, `liste` oder `entfernen`). In `sessionStorage` nur in diesem Fenster. */
 export const TOR = 'test:merkliste:tor'
 export const SCHREIBRUFE = 'test:merkliste:rufe'
+export const LOESCHRUFE = 'test:merkliste:loeschrufe'
 
 export const kontoAttrappe: Plugin = {
   name: 'merkliste-attrappe',
@@ -33,11 +34,12 @@ export const kontoAttrappe: Plugin = {
         const lesen = () => JSON.parse(localStorage.getItem(${JSON.stringify(KONTO)}) ?? 'null')
         const schreiben = (liste) => localStorage.setItem(${JSON.stringify(KONTO)}, JSON.stringify(liste))
         const GAST = { ok: false, message: 'Bitte melde dich an, um Angebote in deinem Konto zu merken.', anmeldung: true }
-        const tor = async (aktion) => { while (localStorage.getItem(${JSON.stringify(TOR)}) === aktion) await new Promise(r => setTimeout(r, 10)) }
+        const tor = async (aktion) => { while ([localStorage, sessionStorage].some(s => s.getItem(${JSON.stringify(TOR)}) === aktion)) await new Promise(r => setTimeout(r, 10)) }
         // Wie der eindeutige Schlüssel der Datenbank: Quelle, Angebot, Termin. Ein Konflikt liefert die vorhandene Zeile.
         const kennung = (z) => JSON.stringify([z.source, z.ref ?? z.url, z.starts_on, z.ends_on, z.starts_at, z.ends_at])
+        const zaehlen = (key) => localStorage.setItem(key, String(Number(localStorage.getItem(key) ?? 0) + 1))
         const aendern = async (aktion, tun) => {
-          localStorage.setItem(${JSON.stringify(SCHREIBRUFE)}, String(Number(localStorage.getItem(${JSON.stringify(SCHREIBRUFE)}) ?? 0) + 1))
+          zaehlen(${JSON.stringify(SCHREIBRUFE)})
           const stoerung = localStorage.getItem(${JSON.stringify(STOERUNG)})
           localStorage.removeItem(${JSON.stringify(STOERUNG)})
           await tor(aktion)
@@ -68,6 +70,7 @@ export const kontoAttrappe: Plugin = {
           return { ok: true, value: Object.fromEntries(l.filter(z => z.token && offers.includes(z.ref)).map(z => [z.ref, z.id])) }
         }
         export async function removeSavedOffer(id) {
+          zaehlen(${JSON.stringify(LOESCHRUFE)})
           return aendern('entfernen', () => { const l = lesen(); if (!l) return GAST; schreiben(l.filter(z => z.id !== id)); return { ok: true, value: null } })
         }
       `,

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
-import { removeSavedOffer, savedOffersList, saveManualOffer } from '@/lib/saved-offers/actions'
+import { savedOffersList, saveManualOffer } from '@/lib/saved-offers/actions'
 import { aktivitaetMerkliste, herzStand, MERKSTAND_ANFANG, type HerzMeldung } from '@/lib/saved-offers/aktivitaet'
 import { safeOfferUrl } from '@/lib/saved-offers/contract'
 import { cn } from '@/lib/utils'
@@ -17,7 +17,7 @@ const Kontext = createContext<Herzen | null>(null)
  * erscheint. Ausserhalb dieses Rahmens zeigt `AktivitaetHerz` nichts.
  */
 export default function AktivitaetHerzen({ ziel, children }: { ziel: string | null; children: ReactNode }) {
-  const [liste] = useState(() => aktivitaetMerkliste({ liste: savedOffersList, merken: saveManualOffer, entfernen: removeSavedOffer }))
+  const [liste] = useState(() => aktivitaetMerkliste({ liste: savedOffersList, merken: saveManualOffer }))
   const [gebraucht, setGebraucht] = useState(false)
 
   useEffect(() => {
@@ -45,16 +45,16 @@ function Herz({ herzen: { ziel, liste, anfordern }, url, titel, hinweisAbstand }
   useEffect(() => { anfordern() }, [anfordern])
   const stand = herzStand(alles, url)
 
-  const umschalten = async () => {
+  const merken = async () => {
     setMeldung(null)
-    const antwort = await liste.umschalten({ url, titel, ziel })
+    const antwort = await liste.merken({ url, titel, ziel })
     if (antwort) setMeldung(antwort)
   }
 
   return <>
-    <Merkherz className="absolute right-3 top-3 z-[1]" titel={titel} geschuetzt={stand === 'geschuetzt'}
-      gemerkt={stand === 'laedt' || stand === 'unbekannt' ? undefined : stand !== 'frei'}
-      beschaeftigt={stand === 'laedt' || alles.laufend.has(url)} onClick={() => void umschalten()} />
+    <Merkherz className="absolute right-3 top-3 z-[1]" titel={titel} geschuetzt={stand === 'gemerkt'}
+      gemerkt={stand === 'laedt' || stand === 'unbekannt' ? undefined : stand === 'gemerkt'}
+      beschaeftigt={stand === 'laedt' || alles.laufend.has(url)} onClick={() => void merken()} />
     {meldung ? (
       <p role="status" className={cn(hinweisAbstand, 'text-xs leading-5 text-ink-700')}>
         {meldung.text}{' '}

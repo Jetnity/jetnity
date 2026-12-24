@@ -7,7 +7,7 @@ import type { Browser, Page } from 'playwright'
 
 import type { KartenId } from '@/lib/saved-offers/herzen-harness'
 import {
-  KONTO, kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SCHREIBRUFE, SPEICHER, STOERUNG, TOR, werkbankServer, type Motor,
+  KONTO, kontoAttrappe, kuenftigeReise, LOESCHRUFE, MOTOREN, motorStarten, SCHREIBRUFE, SPEICHER, STOERUNG, TOR, werkbankServer, type Motor,
 } from '@/lib/trips/organisieren/browser-werkbank'
 import { kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
@@ -61,6 +61,7 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
       konto: () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Zeile[] | null, KONTO),
       setzen: (key: string, wert: string | null) => page.evaluate(([k, w]) => { if (w === null) localStorage.removeItem(k!); else localStorage.setItem(k!, w!) }, [key, wert]),
       schreibrufe: () => page.evaluate((key) => Number(localStorage.getItem(key) ?? 0), SCHREIBRUFE),
+      loeschrufe: () => page.evaluate((key) => Number(localStorage.getItem(key) ?? 0), LOESCHRUFE),
     }
   }
 
@@ -125,9 +126,9 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
     (w) => document.querySelector('.org-actgrid [data-merkherz]')?.getAttribute('aria-pressed') === w, wert)
 
   for (const name of MOTOREN) {
-  test(`${name}: Aktivität merken und zurücknehmen; nach dem Neuladen schützt das Herz den Eintrag`, async () => {
+  test(`${name}: Aktivität merken: Das Herz bestätigt den Stand, entfernt nichts und verweist auf die Merkliste`, async () => {
     for (const thema of ['light', 'dark'] as const) for (const breite of [390, 1280]) {
-      const { context, page, fehler, konto } = await kategorie(name, 'aktivitaeten', { konto: [FREMD], thema, breite })
+      const { context, page, fehler, konto, loeschrufe } = await kategorie(name, 'aktivitaeten', { konto: [FREMD], thema, breite })
       try {
         await bangkokIdeen(page)
         const herz = page.locator('.org-actgrid [data-merkherz]').first()
@@ -138,7 +139,7 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
         await herz.focus(); await page.keyboard.press('Enter')
         await page.getByText('In deinem Konto gemerkt.').waitFor()
         assert.equal(await herz.getAttribute('aria-pressed'), 'true')
-        assert.equal(await herz.getAttribute('aria-label'), label!.replace('Merken', 'Entfernen'))
+        assert.equal(await herz.getAttribute('aria-label'), label!.replace('Merken', 'In deiner Merkliste'), 'Verspricht kein Entfernen')
         assert.equal(await herz.evaluate((el) => el === document.activeElement), true, 'Fokus bleibt am Herz')
         await herzPruefen(page, 'article')
         await herz.scrollIntoViewIfNeeded(); await beleg(page, `${name}-aktivitaet-gemerkt-${breite}-${thema}`)
@@ -147,12 +148,9 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
         assert.match(String(gespeichert?.[1]?.url), /^https:\/\/www\.getyourguide\.com\//)
         assert.equal(gespeichert?.[1]?.starts_on, null, 'Kein erfundenes Datum')
         await page.keyboard.press('Enter')
-        await page.getByText('Aus deiner Merkliste entfernt.').waitFor()
-        assert.deepEqual((await konto())?.map((z) => z.id), [FREMD.id], 'Nur der eben gemerkte Eintrag wird entfernt')
+        await page.getByText('Liegt bereits in deiner Merkliste').waitFor()
+        assert.deepEqual(await konto(), gespeichert, 'Der zweite Klick ändert nichts')
 
-        await page.keyboard.press('Enter')
-        await page.getByText('In deinem Konto gemerkt.').waitFor()
-        const bestand = await konto()
         await page.reload()
         await page.locator('[data-organisieren-suche="aktivitaeten"] .sl').waitFor()
         await bangkokIdeen(page)
@@ -161,7 +159,7 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
         await herz.click()
         await page.getByText('Liegt bereits in deiner Merkliste').waitFor()
         assert.equal(await page.locator('.org-actgrid').getByRole('link', { name: 'Merkliste öffnen' }).getAttribute('href'), '/account/merkliste')
-        assert.deepEqual(await konto(), bestand)
+        assert.deepEqual([await konto(), await loeschrufe()], [gespeichert, 0])
         await beleg(page, `${name}-aktivitaet-geschuetzt-${breite}-${thema}`)
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
@@ -176,7 +174,7 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
       gemischt: [zeile({ id: 'h5', url: TOUR, starts_on: '2027-05-10' }), zeile({ id: 'h6', url: TOUR })],
     }
     for (const [fall, zeilen] of Object.entries(vonHand)) {
-      const { context, page, fehler, konto } = await oeffnen(name, '/karten', { konto: zeilen })
+      const { context, page, fehler, konto, loeschrufe } = await oeffnen(name, '/karten', { konto: zeilen })
       try {
         const herz = page.locator('[data-karte="a"] [data-merkherz]')
         const erwartet = fall === 'datiert' ? 'false' : 'true'
@@ -186,10 +184,45 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
           await page.locator('[data-karte="a"] [role="status"]').waitFor()
           await page.locator('[data-karte="a"] [data-merkherz]:not([aria-busy])').waitFor()
         }
-        assert.deepEqual(await konto(), zeilen, `${fall}: Bestand unverändert`)
+        const danach = await konto()
+        assert.deepEqual(danach?.slice(0, zeilen.length), zeilen, `${fall}: Bestand unverändert`)
+        assert.deepEqual([danach?.length, await loeschrufe()], [zeilen.length + (fall === 'datiert' ? 1 : 0), 0], fall)
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
     }
+  })
+
+  test(`${name}: legt ein zweites Fenster zwischen Vorablesung und Speichern denselben Inhalt an, löscht kein Klick`, async () => {
+    const { context, page, fehler, konto, loeschrufe } = await oeffnen(name, '/karten', { konto: [] })
+    try {
+      const zweites = await context.newPage()
+      zweites.on('pageerror', (e) => fehler.push(e.message))
+      await zweites.goto(`${origin}/karten`)
+      const herz = (fenster: Page) => fenster.locator('[data-karte="a"] [data-merkherz]')
+      const bereit = (fenster: Page, wert: string) => fenster.locator(`[data-karte="a"] [data-merkherz][aria-pressed="${wert}"]:not([aria-busy])`).waitFor()
+      await bereit(page, 'false'); await bereit(zweites, 'false')
+
+      await page.evaluate((key) => sessionStorage.setItem(key, 'merken'), TOR)
+      await herz(page).click()
+      await page.locator('[data-karte="a"] [data-merkherz][aria-busy]').waitFor()
+      await page.waitForFunction((key) => localStorage.getItem(key) === '1', SCHREIBRUFE)
+      assert.deepEqual(await konto(), [], 'Vorablesung ist durch, Speichern wartet')
+      await herz(zweites).click()
+      await bereit(zweites, 'true')
+      await page.waitForFunction((key) => (JSON.parse(localStorage.getItem(key) ?? '[]') as unknown[]).length === 1, KONTO)
+      const bestand = await konto()
+      await page.evaluate((key) => sessionStorage.removeItem(key), TOR)
+      await page.locator('[data-karte="a"]').getByText('In deinem Konto gemerkt.').waitFor()
+
+      for (const fenster of [page, zweites, page]) {
+        await bereit(fenster, 'true')
+        await herz(fenster).click()
+        await fenster.locator('[data-karte="a"]').getByText('Liegt bereits in deiner Merkliste').waitFor()
+        await bereit(fenster, 'true')
+      }
+      assert.deepEqual([await konto(), await loeschrufe()], [bestand, 0])
+      assert.deepEqual(fehler, [])
+    } finally { await context.close() }
   })
 
   test(`${name}: das Herz bleibt bei 320 px, 390 px und 200 % Schrift frei und gross genug`, async () => {
@@ -238,7 +271,7 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
   })
 
   test(`${name}: zwei Karten mit derselben Adresse teilen Zustand, Sperre und Ergebnis`, async () => {
-    const { context, page, fehler, konto, setzen, schreibrufe } = await oeffnen(name, '/karten', { konto: [] })
+    const { context, page, fehler, konto, setzen, schreibrufe, loeschrufe } = await oeffnen(name, '/karten', { konto: [] })
     try {
       const zustand = () => page.locator('[data-merkherz]').evaluateAll((els) => els.map((el) => `${el.getAttribute('aria-pressed')}${el.hasAttribute('aria-busy') ? ' beschäftigt' : ''}`))
       const herz = (karte: KartenId) => page.locator(`[data-karte="${karte}"] [data-merkherz]`)
@@ -256,14 +289,24 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
       assert.deepEqual([(await konto())?.length, await schreibrufe()], [1, 1], 'Vier Klicks, ein Schreibvorgang')
       for (const karte of ['a', 'b', 'c']) await herzPruefen(page, `[data-karte="${karte}"] article`)
 
-      // Eine alte Lesung kommt erst nach dem bestätigten Entfernen an.
-      await setzen(TOR, 'liste')
+      // Die Merkliste wird anderswo geleert. Eine leere Lesung kommt danach erst nach dem bestätigten Speichern an.
+      await setzen(KONTO, '[]')
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-      await herz('b').click()
       await alle('false')
+      await setzen(TOR, 'merken')
+      await herz('b').click()
+      await page.waitForFunction((key) => localStorage.getItem(key) === '2', SCHREIBRUFE)
+      await page.evaluate((key) => {
+        localStorage.setItem(key, 'liste')
+        document.dispatchEvent(new Event('visibilitychange'))
+      }, TOR)
+      await alle('true')
       await setzen(TOR, null)
       await page.waitForTimeout(150)
-      assert.deepEqual([await zustand(), await konto()], [['false', 'false', 'false'], []])
+      assert.deepEqual([await zustand(), (await konto())?.length], [['true', 'true', 'false'], 1])
+      await setzen(KONTO, '[]')
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await alle('false')
 
       for (const [stoerung, text, gemerkt] of [
         ['absage', 'konnte nicht gespeichert werden', false],
@@ -279,7 +322,7 @@ describe('Merken direkt an der Karte', { timeout: 600_000 }, () => {
       }
       await herz('b').click()
       await page.locator('[data-karte="b"]').getByText('Liegt bereits in deiner Merkliste').waitFor()
-      assert.equal((await konto())?.length, 1, 'Wiederholung nach unbestätigter Antwort ohne Doppel und ohne Löschung')
+      assert.deepEqual([(await konto())?.length, await loeschrufe()], [1, 0], 'Wiederholung nach unbestätigter Antwort ohne Doppel und ohne Löschung')
       assert.deepEqual(fehler, [])
     } finally { await context.close() }
   })
