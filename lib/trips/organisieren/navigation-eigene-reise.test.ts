@@ -11,13 +11,24 @@ import { modusAusQuery, modusFuerReise, modusUrl } from '@/lib/trips/workspace-m
 import { itemAuswahl, sucheIstOffen } from '@/lib/trips/detail'
 import type { Trip, TripItem } from '@/types/trips'
 
-const SUCHLABEL = {
-  fluege: 'Weitere Flüge suchen',
-  unterkunft: 'Neue Unterkünfte suchen',
-  aktivitaeten: 'Weitere Aktivitäten entdecken',
-  mietwagen: 'Mietwagenangebote suchen',
-  verbindungen: 'Weitere Verbindungen suchen',
+const SUCHTITEL = {
+  fluege: 'Flüge suchen',
+  unterkunft: 'Unterkünfte suchen',
+  aktivitaeten: 'Aktivitäten suchen',
+  mietwagen: 'Mietwagen suchen',
+  verbindungen: 'Verbindungen suchen',
 } as const
+
+/** Die Suche steht sofort da: kein Schalter, nichts versteckt, und vor dem gespeicherten Bestand. */
+function sucheSofortSichtbar(html: string, kategorie: keyof typeof SUCHTITEL) {
+  assert.match(html, new RegExp('<section aria-label="' + SUCHTITEL[kategorie] + '" data-organisieren-angebote="' + kategorie + '"'))
+  const suche = html.match(new RegExp('<div[^>]*data-organisieren-suche="' + kategorie + '"[^>]*>'))?.[0]
+  assert.ok(suche, kategorie + ': Suchfläche fehlt')
+  assert.doesNotMatch(suche, /hidden|inert/)
+  assert.doesNotMatch(html, /data-organisieren-suche-toggle|Angebotssuche schliessen/)
+  assert.doesNotMatch(html, /Angebot selbst merken|org-manuell/, kategorie + ': untere Merkbox')
+  assert.ok(html.indexOf('data-organisieren-suche="') < html.indexOf('data-organisieren-bestand="'), kategorie + ': Suche steht nicht zuerst')
+}
 
 const KATEGORIEN = [
   ['fluege', 'flight', 'Flug Phuket'],
@@ -47,7 +58,7 @@ function probe(): Trip {
   return reise
 }
 
-test('five Organisieren categories show only this trip inventory first, no legacy generic search on entry', () => {
+test('five Organisieren categories show their search at once and this trip inventory, no legacy generic search', () => {
   const reise = probe()
   const before = structuredClone(reise)
   for (const [kategorie, , titel] of KATEGORIEN) {
@@ -59,15 +70,13 @@ test('five Organisieren categories show only this trip inventory first, no legac
       onItem: () => {},
     }))
     assert.match(html, new RegExp('data-organisieren-bestand="' + kategorie + '"'))
-    assert.match(html, new RegExp('data-organisieren-suche-toggle="' + kategorie + '"'))
-    assert.match(html, new RegExp('data-organisieren-suche="' + kategorie + '"[^>]*hidden=""'))
+    sucheSofortSichtbar(html, kategorie)
     assert.match(html, new RegExp('data-suchbereich="' + kategorie + '"'))
     assert.match(html, /class="org-bestand-zeile"/)
     assert.ok(html.includes(eintraege[0]!.titel), kategorie + ': saved row title missing')
     assert.match(html, new RegExp(titel))
-    assert.doesNotMatch(html, /Der passende Flug für deine Reise|Flüge mit KAYAK entdecken|KAYAK-Testdaten|Finde deine Unterkunft|<h2>Aktivitäten entdecken<\/h2>|Booking\.com suchen/)
+    assert.doesNotMatch(html, /Der passende Flug für deine Reise|Flüge mit KAYAK entdecken|KAYAK-Testdaten/)
     assert.doesNotMatch(html, /href="(?:\/fluege|\/hotels|\/mietwagen|\/aktivitaeten|\/suche)/)
-    assert.ok(html.includes(SUCHLABEL[kategorie]), kategorie + ': explicit search action missing')
   }
   assert.deepEqual(reise, before, 'reading categories cannot mutate trip contents')
 })
@@ -97,7 +106,7 @@ test('every saved row opens its original item inside the same trip, never a gene
   assert.match(page, /ansicht: 'plan' as const, bereich: null, itemId/)
 })
 
-test('no-inventory category has a clear same-trip empty state, search remains explicit', () => {
+test('no-inventory category has a clear same-trip empty state below its visible search', () => {
   const reise = probe()
   for (const tag of reise.days) tag.items = []
   for (const [kategorie] of KATEGORIEN) {
@@ -106,7 +115,8 @@ test('no-inventory category has a clear same-trip empty state, search remains ex
     }))
     assert.match(html, /Noch keine|Noch kein/)
     assert.match(html, new RegExp('data-organisieren-bestand="' + kategorie + '"'))
-    assert.match(html, new RegExp('data-organisieren-suche="' + kategorie + '"[^>]*hidden=""'))
+    sucheSofortSichtbar(html, kategorie)
+    assert.doesNotMatch(html, /org-bestand-sprung/)
     assert.doesNotMatch(html, /Der passende Flug für deine Reise|KAYAK-Testdaten/)
   }
 })
@@ -114,12 +124,8 @@ test('no-inventory category has a clear same-trip empty state, search remains ex
 test('presentation gates use neutral #1264 tokens and do not branch on the device', () => {
   const code = readFileSync('components/trips/organisieren/Organisieren.tsx', 'utf8')
   const css = readFileSync('components/trips/organisieren/organisieren.css', 'utf8')
-  assert.match(code, /data-organisieren-suche-toggle=\{t\.key\}/)
-  assert.match(code, /sucheBesucht\.includes\(t\.key\)/)
-  assert.match(code, /hidden=\{!sucheOffen\[t\.key\]\}/)
   assert.match(code, /kategorieSprung\.current = !tastatur/)
-  assert.match(code, /border-border bg-card/)
-  assert.match(code, /focus-visible:ring-2 focus-visible:ring-ring/)
+  assert.doesNotMatch(code, /ManualOffer|sucheOffen/)
   assert.doesNotMatch(code, /userAgent|navigator\.platform|window\.innerWidth/)
   assert.match(css, /@media \(max-width: 700px\)/)
 
@@ -160,25 +166,26 @@ test('presentation gates use neutral #1264 tokens and do not branch on the devic
   // are browser acceptance gates, never claimed as proven by a source test.
 })
 
-test('explicit stage, place or connection opens that search; a plain flight tab stays closed', () => {
+test('an explicit stage preselects that search and loads its partner area; plain entry waits for «Suchen»', () => {
   const reise = probe()
-  const etappe = reise.stages[0]!.id
+  const etappe = reise.stages.at(-1)!.id
   const unterkunft = renderToStaticMarkup(createElement(Organisieren, {
-    reise, tab: 'unterkunft', etappeId: etappe, hotelOrtKey: 'ort-probe', kategorieWaehlen: () => {}, onItem: () => {},
+    reise, tab: 'unterkunft', etappeId: etappe, kategorieWaehlen: () => {}, onItem: () => {},
   }))
-  assert.match(unterkunft, /data-organisieren-suche-toggle="unterkunft"/)
-  assert.match(unterkunft, /aria-expanded="true"/)
-  assert.doesNotMatch(unterkunft, /data-organisieren-suche="unterkunft"[^>]*hidden=""/)
-  const aktivitaeten = renderToStaticMarkup(createElement(Organisieren, {
-    reise, tab: 'aktivitaeten', etappeId: etappe, kategorieWaehlen: () => {}, onItem: () => {},
+  assert.match(unterkunft, new RegExp('<option value="' + etappe + '" selected="">'))
+  const aktivitaeten = (etappeId?: string) => renderToStaticMarkup(createElement(Organisieren, {
+    reise, tab: 'aktivitaeten', etappeId, kategorieWaehlen: () => {}, onItem: () => {},
+    partnerAktivitaeten: createElement('div', { 'data-partner-probe': '' }),
   }))
-  assert.doesNotMatch(aktivitaeten, /data-organisieren-suche="aktivitaeten"[^>]*hidden=""/)
-  const verbindungen = renderToStaticMarkup(createElement(Organisieren, {
-    reise, tab: 'verbindungen', kanteId: 'kante-probe', kategorieWaehlen: () => {}, onItem: () => {},
-  }))
-  assert.doesNotMatch(verbindungen, /data-organisieren-suche="verbindungen"[^>]*hidden=""/)
-  const fluege = renderToStaticMarkup(createElement(Organisieren, {
-    reise, tab: 'fluege', etappeId: etappe, kategorieWaehlen: () => {}, onItem: () => {},
-  }))
-  assert.match(fluege, /data-organisieren-suche="fluege"[^>]*hidden=""/)
+  assert.match(aktivitaeten(etappe), /data-partner-probe/)
+  assert.doesNotMatch(aktivitaeten(), /data-partner-probe/)
+})
+
+test('embedded provider results say honestly that single offers cannot get a heart here', () => {
+  const reise = probe()
+  for (const [kategorie] of KATEGORIEN) {
+    const html = renderToStaticMarkup(createElement(Organisieren, { reise, tab: kategorie, kategorieWaehlen: () => {}, onItem: () => {} }))
+    const eingebettet = ['fluege', 'unterkunft', 'aktivitaeten'].includes(kategorie)
+    assert.equal(/lassen sich hier nicht mit einem Herz merken/.test(html), eingebettet, kategorie)
+  }
 })

@@ -198,7 +198,8 @@ async function reflow(page: Page, kontext: string) {
       }
       if (verdeckt) continue
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
-      if (!r.width || !r.height || s.visibility === 'hidden') continue
+      // Höchstens 2 px: visuell versteckt, nur für Screenreader.
+      if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden') continue
       if (r.left < -.5 || r.right > innerWidth + .5) fehler.push(`ausserhalb: ${kurz(el)}`)
       if (el.matches('button,summary,a[href],input:not([type=hidden]),select,textarea')) {
         // Die ganze zugeordnete Label-Fläche schaltet Checkboxen/Radios.
@@ -232,7 +233,8 @@ async function reflow(page: Page, kontext: string) {
 
 async function kontrastPruefen(page: Page) {
   const paare: Paar[] = await page.evaluate(root => window.__whiteMintPaareSammeln?.(root) ?? [], ROOT)
-  const urteil = paarePruefen(paare, ['Das hast du schon', 'Angebot'])
+  const aktion = (await page.locator(`${ROOT} .org-go:visible`).first().innerText()).trim()
+  const urteil = paarePruefen(paare, ['Das hast du schon', aktion])
   assert.equal(urteil.ok, true, urteil.fehler.join('\n'))
   // Für C auch grosse Texte mindestens 4,5:1; Foto-/Gradientenbelege sind
   // keine rechnerischen Farbpaare und werden nicht als solche behauptet.
@@ -261,15 +263,17 @@ async function fokusPruefen(page: Page) {
   assert.ok(kontrast(ring.farbe, ring.grund) >= 3, `Fokuskontrast mindestens 3:1: ${JSON.stringify(ring)}`)
 }
 
-async function sucheOeffnen(page: Page, key: string) {
-  const toggle = page.locator(`[data-organisieren-suche-toggle="${key}"]`)
-  await toggle.focus(); await page.keyboard.press('Enter')
-  await page.locator(`[data-organisieren-suche="${key}"]`).waitFor({ state: 'visible' })
+/** Die Suche steht ohne Schalter da. Verbindungen tauschen nach dem Katalog das Ersatzformular aus. */
+async function sucheSteht(page: Page, key: string) {
+  assert.equal(await page.locator('[data-organisieren-suche-toggle]').count(), 0, 'Keine Suche hinter einem Schalter')
+  await page.locator(`[data-organisieren-suche="${key}"] .sl`).waitFor({ state: 'visible' })
   if (key === 'verbindungen') await page.locator('[data-organisieren-suche="verbindungen"] .ov-search').waitFor()
   await ruhig(page)
-  assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
-  assert.equal(await toggle.evaluate(el => document.activeElement === el), true, 'Schalter behält Fokus')
-  await fokusPruefen(page)
+}
+
+/** Alle Personen- und Zusatzangaben liegen in genau einem Fenster; Aktivitäten brauchen keine. */
+function angabenFenster(page: Page, key: string) {
+  return page.locator(`[data-organisieren-suche="${key}"] .sl-ausloeser`)
 }
 
 describe('PR C: Organisieren', { timeout: 300_000 }, () => {
@@ -283,14 +287,9 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           await fokusPruefen(page)
           for (const [key, label] of KATEGORIEN) {
             await page.getByRole('tab', { name: label, exact: true }).click()
-            const toggle = page.locator(`[data-organisieren-suche-toggle="${key}"]`)
-            await toggle.waitFor(); await ruhig(page)
+            await sucheSteht(page, key)
             const kontext = `${name}-${breite}-${thema}-${prozent}-${key}`
-            assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'Kategorienwechsel öffnet keine Suche')
             assert.equal(await page.locator('[data-suchbereich][hidden]').evaluateAll(els => els.every(el => (el as HTMLElement).inert && getComputedStyle(el).display === 'none')), true)
-            await reflow(page, `${kontext}-bestand`)
-            await kontrastPruefen(page)
-            await sucheOeffnen(page, key)
             await reflow(page, `${kontext}-suche`)
             await kontrastPruefen(page)
             const out = process.env.WORKSPACE_PREMIUM_C_EVIDENCE_DIR
@@ -298,9 +297,20 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
               mkdirSync(out, { recursive: true })
               await page.locator(ROOT).screenshot({ path: join(out, `${kontext}.png`) })
             }
-            await toggle.focus(); await page.keyboard.press('Space')
-            assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
-            assert.equal(await page.locator(`[data-organisieren-suche="${key}"]`).isVisible(), false)
+            const ausloeser = angabenFenster(page, key)
+            assert.equal(await ausloeser.count(), key === 'aktivitaeten' ? 0 : 1, `${kontext}: genau ein Angabenfenster`)
+            if (key === 'aktivitaeten') continue
+            assert.equal(await ausloeser.getAttribute('aria-expanded'), 'false', 'Das Fenster öffnet nicht von allein')
+            await ausloeser.focus(); await page.keyboard.press('Enter')
+            await page.locator(`[data-organisieren-suche="${key}"] .sl-flaeche`).waitFor()
+            await ruhig(page)
+            await reflow(page, `${kontext}-fenster`)
+            await kontrastPruefen(page)
+            await page.keyboard.press('Tab'); await fokusPruefen(page)
+            await page.keyboard.press('Escape')
+            assert.equal(await ausloeser.getAttribute('aria-expanded'), 'false', 'Escape schliesst')
+            assert.equal(await ausloeser.evaluate(el => el === document.activeElement), true, 'Fokus zurück am Auslöser')
+            await fokusPruefen(page)
           }
           assert.deepEqual(fehler, [], 'Keine Browserfehler')
           assert.deepEqual(fremd, [], 'Kein externer Request')
@@ -319,7 +329,8 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           assert.equal(new URL(page.url()).searchParams.get('ansicht'), 'plan')
           await page.goBack(); await page.locator(ROOT).waitFor()
         }
-        assert.equal(api.some(url => /\/api\/(mobility|flights|hotels|activities|rental)/.test(url)), false, 'Bestand und Kategoriennavigation starten keine Anbietersuche')
+        // Erlaubt ist nur Jetnitys eigenes Ortsregister für Verbindungen, ohne Suchangaben.
+        assert.deepEqual(api.filter(url => /\/api\/(mobility|flights|hotels|activities|rental)/.test(url) && url !== '/api/mobility/omio'), [], 'Bestand und Kategoriennavigation starten keine Anbietersuche')
         await page.getByRole('tab', { name: 'Unterkunft', exact: true }).click()
         const bestand = page.locator('[data-organisieren-bestand="unterkunft"]')
         assert.equal(await bestand.locator('.org-bestand-zeile').count(), 3)
@@ -328,20 +339,23 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         assert.deepEqual(await bestand.locator('[data-preis]').allTextContents(), ['CHF 1’234’567.89', 'CHF 0.00', 'JPY 15’800.00'])
         assert.equal(await bestand.locator('[data-w3-leistungsstand="vom_nutzer_markiert"]').count(), 1)
         await bestand.getByRole('button', { name: 'Weniger anzeigen' }).click()
-        await sucheOeffnen(page, 'unterkunft')
+        await sucheSteht(page, 'unterkunft')
         await page.locator('.stay22-mehr > summary').click()
         await page.locator('.stay22-search [name="waehrung"]').selectOption('EUR')
         await page.getByRole('tab', { name: 'Aktivitäten', exact: true }).click()
-        await sucheOeffnen(page, 'aktivitaeten')
-        await page.locator('.org-activityfields select').nth(1).selectOption('Natur')
+        await sucheSteht(page, 'aktivitaeten')
+        await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').nth(1).selectOption('Natur')
         await page.getByRole('tab', { name: 'Mietwagen', exact: true }).click()
-        await sucheOeffnen(page, 'mietwagen')
+        await sucheSteht(page, 'mietwagen')
+        await angabenFenster(page, 'mietwagen').click()
         await page.locator('[data-organisieren-suche="mietwagen"] input[type="number"]').fill('42')
         await page.getByRole('tab', { name: 'Unterkunft', exact: true }).click()
         assert.equal(await page.locator('.stay22-search [name="waehrung"]').inputValue(), 'EUR')
         await page.getByRole('tab', { name: 'Aktivitäten', exact: true }).click()
-        assert.equal(await page.locator('.org-activityfields select').nth(1).inputValue(), 'Natur')
+        assert.equal(await page.locator('[data-organisieren-suche="aktivitaeten"] .sl select').nth(1).inputValue(), 'Natur')
         await page.getByRole('tab', { name: 'Mietwagen', exact: true }).click()
+        assert.equal(await angabenFenster(page, 'mietwagen').getAttribute('aria-expanded'), 'false', 'Ein Reiterwechsel schliesst das Fenster, nicht die Angaben')
+        await angabenFenster(page, 'mietwagen').click()
         assert.equal(await page.locator('[data-organisieren-suche="mietwagen"] input[type="number"]').inputValue(), '42')
         const tab = page.getByRole('tab', { name: 'Mietwagen', exact: true })
         await tab.focus(); await page.keyboard.press('Home')
@@ -352,47 +366,52 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       } finally { await context.close() }
     })
 
-    test(`${name}: Hotelaktion folgt per Tastatur und nach Pointer-Schliessen allen Feldern, genau einmal`, async () => {
-      const { context, page, fremd, fehler } = await oeffnen(name, 375, 'dark', 100, reise(), 'unterkunft')
+    test(`${name}: Gäste und Zimmer in einem Fenster mit Plus und Minus, ohne erfundene Belegung`, async () => {
+      const { context, page, fremd, fehler, api } = await oeffnen(name, 375, 'dark', 100, reise(), 'unterkunft')
       try {
-        await sucheOeffnen(page, 'unterkunft')
+        await sucheSteht(page, 'unterkunft')
         const form = page.locator('.stay22-search'), submit = form.locator('button[type="submit"]')
-        const details = form.locator('.stay22-mehr'), summary = details.locator(':scope > summary')
+        const ausloeser = form.locator('[name="gaeste"]'), fenster = form.getByRole('dialog', { name: 'Gäste und Zimmer' })
         assert.equal(await submit.count(), 1)
-        await summary.focus(); await page.keyboard.press('Enter')
-        assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), true)
-        await submit.focus(); await page.keyboard.press('Shift+Tab')
-        assert.equal(await page.locator('.stay22-search [name="waehrung"]').evaluate(el => el === document.activeElement), true)
+        assert.match(await ausloeser.innerText(), /Belegung offen/)
+        await ausloeser.focus(); await page.keyboard.press('Space')
+        await fenster.waitFor()
+        assert.deepEqual(await fenster.locator('output').allInnerTexts(), ['–', '–', '–'], 'Offene Belegung ist keine Null')
+        const taste = (zaehler: string, art: 'hinzufügen' | 'verringern' | 'auf 0 setzen') => fenster.getByRole('button', { name: `${zaehler} ${art}`, exact: true })
+        await taste('Erwachsene', 'hinzufügen').click()
+        assert.deepEqual(await fenster.locator('output').allInnerTexts(), ['1', '–', '–'], 'Erwachsene legen weder Kinder noch Zimmer fest')
+        assert.match(await ausloeser.innerText(), /Noch offen: Kinder, Zimmer/)
+        await taste('Erwachsene', 'hinzufügen').click(); await taste('Zimmer', 'hinzufügen').click()
+        await taste('Kinder', 'auf 0 setzen').click()
+        assert.deepEqual(await fenster.locator('output').allInnerTexts(), ['2', '0', '1'], 'Ausdrückliche Null')
+        assert.match(await ausloeser.innerText(), /2 Erwachsene, 0 Kinder · 1 Zimmer/)
+        await taste('Kinder', 'hinzufügen').click()
+        assert.deepEqual(await fenster.locator('output').allInnerTexts(), ['2', '1', '1'])
+        // An der Grenze passiert nichts, und die Taste behält den Tastaturfokus.
+        await taste('Zimmer', 'verringern').focus(); await page.keyboard.press('Enter')
+        assert.equal(await taste('Zimmer', 'verringern').getAttribute('aria-disabled'), 'true')
+        assert.equal(await taste('Zimmer', 'verringern').evaluate(el => el === document.activeElement), true)
+        assert.deepEqual(await fenster.locator('output').allInnerTexts(), ['2', '1', '1'])
+        await fenster.getByRole('button', { name: 'Übernehmen', exact: true }).click()
+        assert.equal(await fenster.count(), 0)
+        assert.match(await ausloeser.innerText(), /2 Erwachsene, 1 Kind · 1 Zimmer/)
+        assert.equal(await ausloeser.evaluate(el => el === document.activeElement), true)
+        // Reihenfolge per Tastatur: Gäste, Suchen, danach die freiwilligen Filter.
+        const fokus = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.innerText.trim() ?? '')
         await page.keyboard.press('Tab')
-        assert.equal(await submit.evaluate(el => el === document.activeElement), true)
-        await summary.focus(); await page.keyboard.press('Enter')
-        assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), false)
+        assert.equal(await fokus(), 'Suchen')
         await page.keyboard.press('Tab')
-        assert.equal(await submit.evaluate(el => el === document.activeElement), true, 'Geschlossene Filter übersprungen')
-        // F1: auf die sichtbaren Summary-Kinder klicken, ohne danach focus()
-        // aufzurufen. Zwei Tabs müssen wirklich vorwärts führen.
-        for (const ziel of ['strong', 'small', ':scope > svg:first-child', '.stay22-mehr-pfeil']) {
-          for (const art of ['maus', 'touch']) {
-            for (const offen of [true, false]) {
-              await summary.scrollIntoViewIfNeeded()
-              const box = await summary.locator(ziel).boundingBox()
-              assert.ok(box)
-              if (art === 'touch') await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-              else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-              assert.equal(await details.evaluate(el => (el as HTMLDetailsElement).open), offen, `${art} auf ${ziel}`)
-            }
-            await page.keyboard.press('Tab')
-            assert.equal(await submit.evaluate(el => el === document.activeElement), true, `${art} auf ${ziel}: erster Tab erreicht Suchen`)
-            await page.keyboard.press('Tab')
-            assert.equal(await page.locator('.stay22-stages-more > summary').evaluate(el => el === document.activeElement), true, `${art} auf ${ziel}: zweiter Tab erreicht Reiseziele`)
-          }
-        }
-        const lage = await submit.evaluate(el => {
-          const form = el.closest('form')!, top = el.getBoundingClientRect().top
-          return [...form.querySelectorAll<HTMLElement>('input,select,summary,button')].filter(f => f !== el && f.getBoundingClientRect().height > 0 && !f.closest('details:not([open]) > :not(summary)')).every(f => f.getBoundingClientRect().bottom <= top + 1)
-        })
-        assert.equal(lage, true, 'Auch sichtbar nach allen offenen Feldern')
-        await reflow(page, `${name}-hotel-tastatur`)
+        assert.equal(await fokus(), 'Belegung zurücksetzen')
+        await page.keyboard.press('Tab')
+        assert.match(await fokus(), /^Lage und Filter/)
+        await ausloeser.click(); await fenster.waitFor()
+        await page.getByRole('heading', { name: 'Unterkunft suchen' }).click()
+        assert.equal(await fenster.count(), 0, 'Ein Klick daneben schliesst')
+        await ausloeser.click(); await fenster.waitFor()
+        await fenster.getByRole('button', { name: 'Übernehmen', exact: true }).focus(); await page.keyboard.press('Tab')
+        assert.equal(await fenster.count(), 0, 'Mit Tab hinaus schliesst')
+        assert.equal(await fokus(), 'Suchen')
+        assert.deepEqual(api.filter(url => !url.startsWith('/api/travel-images')), [], 'Einstellen startet keine Suche')
         assert.deepEqual(fehler, []); assert.deepEqual(fremd, [])
       } finally { await context.close() }
     })
@@ -401,13 +420,13 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       for (const thema of ['light', 'dark']) for (const breite of [320, 375, 1280]) {
         const { context, page, fremd, fehler, api } = await oeffnen(name, breite, thema, 100, reise(), 'unterkunft')
         try {
-          await sucheOeffnen(page, 'unterkunft')
+          await sucheSteht(page, 'unterkunft')
           const form = page.locator('.stay22-search')
           await form.locator('.stay22-mehr > summary').click()
           await form.locator('[name="gaeste"]').click()
           const gaesteOffen = await form.locator('[name="gaeste"]').getAttribute('aria-expanded')
           const werte = await schriftSnapshotVorNeuladen(page)
-          if (await page.locator('[data-organisieren-suche-toggle="unterkunft"]').getAttribute('aria-expanded') !== 'true') await sucheOeffnen(page, 'unterkunft')
+          await sucheSteht(page, 'unterkunft')
           if (!await form.locator('.stay22-mehr').evaluate(el => (el as HTMLDetailsElement).open)) await form.locator('.stay22-mehr > summary').click()
           if (await form.locator('[name="gaeste"]').getAttribute('aria-expanded') !== gaesteOffen) await form.locator('[name="gaeste"]').click()
           await ruhig(page)
@@ -421,6 +440,8 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           }), werte), [], 'Alle vorbereiteten Schriftwerte entsprechen der Work-Verdopplung')
           assert.equal(await form.locator('select[name="ort"]').evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 32, 'Echte Feldschrift 32 px, keine Screenshot-Skalierung')
           await reflow(page, `${name}-${breite}-${thema}-work-schrift200`)
+          // Das offene Fenster liegt auf dem Handy über der Suchtaste und wird mit «Übernehmen» geschlossen.
+          await form.getByRole('button', { name: 'Übernehmen', exact: true }).click()
           await form.locator('button[type="submit"]').click()
           const alert = form.getByRole('alert')
           await alert.waitFor()
@@ -438,7 +459,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         const { context, page, fremd, fehler } = await oeffnen(name, breite, thema, 100, reise(), 'fluege', false)
         try {
           assert.equal(await page.evaluate(() => matchMedia('(pointer: fine)').matches), true)
-          await sucheOeffnen(page, 'fluege')
+          await sucheSteht(page, 'fluege')
           const direkt = page.getByRole('checkbox', { name: /Nur Direktflüge/ })
           const label = direkt.locator('..')
           await reflow(page, `${name}-${breite}-${thema}-direktflug-label`)
@@ -454,7 +475,6 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
             return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
           })
           await page.getByRole('tab', { name: 'Verbindungen', exact: true }).click()
-          await page.locator('[data-organisieren-suche-toggle="verbindungen"]').click()
           const retry = page.getByRole('button', { name: 'Erneut laden', exact: true })
           await retry.waitFor()
           await reflow(page, `${name}-${breite}-${thema}-katalog-wiederholen`)
@@ -471,7 +491,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       for (const thema of ['light', 'dark']) {
         const { context, page, fremd, fehler } = await oeffnen(name, 320, thema, 100, reise(), 'unterkunft')
         try {
-          await sucheOeffnen(page, 'unterkunft')
+          await sucheSteht(page, 'unterkunft')
           const anreise = page.locator('.stay22-search [name="anreise"]')
           await anreise.click()
           const dialog = page.getByRole('dialog', { name: 'Wähle deinen Zeitraum' })
@@ -507,7 +527,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       for (const thema of ['light', 'dark']) {
         const { context, page, fremd, fehler, api } = await oeffnen(name, 320, thema, 200, reise(), 'unterkunft')
         try {
-          await sucheOeffnen(page, 'unterkunft')
+          await sucheSteht(page, 'unterkunft')
           const form = page.locator('.stay22-search'), submit = form.locator('button[type="submit"]')
           await form.locator('.stay22-mehr > summary').click()
           await form.locator('.stay22-location-fields select').selectOption('text')
@@ -520,7 +540,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           await submit.click()
           await form.getByRole('alert').waitFor()
           assert.equal(await form.locator('[name="gaeste"]').evaluate(el => el === document.activeElement), true, 'Unvollständige Belegung erhält den bestehenden Fehlerfokus')
-          assert.equal(await form.locator('.stay22-guests').isVisible(), true)
+          assert.equal(await form.getByRole('dialog', { name: 'Gäste und Zimmer' }).isVisible(), true)
           await reflow(page, `${name}-${thema}-hotel-belegung-fehlt`)
           assert.deepEqual(api.filter(url => !url.startsWith('/api/travel-images')), [], 'Ungültige Suche startet keinen Anbieteraufruf')
           assert.deepEqual(fehler, []); assert.deepEqual(fremd, [])
@@ -538,8 +558,8 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           await reflow(page, `${name}-leer-${key}`)
         }
         await context.route('**/api/mobility/omio', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }))
-        const toggle = page.locator('[data-organisieren-suche-toggle="verbindungen"]')
-        await toggle.click()
+        await page.reload()
+        await page.getByRole('tab', { name: 'Verbindungen', exact: true }).click()
         await page.getByRole('button', { name: 'Erneut laden', exact: true }).waitFor()
         assert.match(await page.locator('[data-organisieren-suche="verbindungen"]').innerText(), /Omio-Katalog vorübergehend nicht verfügbar/)
         await reflow(page, `${name}-katalog-fehlt`)

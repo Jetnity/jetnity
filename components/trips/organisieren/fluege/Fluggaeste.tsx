@@ -1,7 +1,7 @@
 'use client'
 
-import { useRef } from 'react'
-import { ChevronDown, Minus, Plus } from 'lucide-react'
+import { useState } from 'react'
+import Suchpopover, { Auswahlreihe, personenText, Zaehler } from '../suchleiste/Suchpopover'
 
 export interface FluggaesteWert {
   erwachsene: number
@@ -9,86 +9,32 @@ export interface FluggaesteWert {
   babys: number
 }
 
-export default function Fluggaeste({
-  wert,
-  setzen,
-}: {
+const PLAETZE_MAX = 9
+
+export default function Fluggaeste<K extends string>({ wert, setzen, kabine, setKabine, kabinen, nurErwachsene = false }: {
   wert: FluggaesteWert
-  setzen: (v: FluggaesteWert) => void
+  setzen: (wert: FluggaesteWert) => void
+  kabine: K
+  setKabine: (kabine: K) => void
+  kabinen: readonly { wert: K; text: string }[]
+  /** Der Anbieterlink überträgt keine Kinder; dann wird auch keine Auswahl dafür angeboten. */
+  nurErwachsene?: boolean
 }) {
-  const ref = useRef<HTMLDetailsElement>(null)
+  const [offen, setOffen] = useState(false)
   const summe = wert.erwachsene + wert.kinder + wert.babys
+  const frei = PLAETZE_MAX - summe
+  const klasse = kabinen.find(k => k.wert === kabine)?.text ?? ''
   return (
-    <details
-      ref={ref}
-      className="flug-guests org-field"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && ref.current) {
-          ref.current.open = false
-          ref.current.querySelector('summary')?.focus()
-        }
-      }}
-    >
-      <summary>
-        <span>Reisende</span>
-        <strong>
-          {summe} {summe === 1 ? 'Person' : 'Personen'}
-        </strong>
-        <ChevronDown size={16} aria-hidden="true" />
-      </summary>
-      <div className="flug-guests-panel">
-        {(
-          [
-            ['erwachsene', 'Erwachsene', 'Ab 12 Jahren'],
-            ['kinder', 'Kinder', '2–11 Jahre'],
-            ['babys', 'Babys', 'Unter 2 Jahren · auf dem Schoss'],
-          ] as const
-        ).map(([key, title, description]) => (
-          <div className="flug-counter" key={key}>
-            <div>
-              <b>{title}</b>
-              <small>{description}</small>
-            </div>
-            <button
-              type="button"
-              aria-label={title + ' verringern'}
-              disabled={
-                key === 'erwachsene'
-                  ? wert[key] <= Math.max(1, wert.babys)
-                  : wert[key] === 0
-              }
-              onClick={() => setzen({ ...wert, [key]: wert[key] - 1 })}
-            >
-              <Minus size={16} />
-            </button>
-            <output aria-live="polite" aria-label={title}>
-              {wert[key]}
-            </output>
-            <button
-              type="button"
-              aria-label={title + ' hinzufügen'}
-              disabled={
-                summe >= 9 || (key === 'babys' && wert.babys >= wert.erwachsene)
-              }
-              onClick={() => setzen({ ...wert, [key]: wert[key] + 1 })}
-            >
-              <Plus size={16} />
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="flug-guests-done"
-          onClick={() => {
-            if (ref.current) {
-              ref.current.open = false
-              ref.current.querySelector('summary')?.focus()
-            }
-          }}
-        >
-          Übernehmen
-        </button>
-      </div>
-    </details>
+    <Suchpopover label="Reisende und Klasse" wert={`${personenText(summe)}, ${klasse}`} offen={offen} setOffen={setOffen}>
+      <Auswahlreihe label="Reiseklasse" wert={kabine} optionen={kabinen} setzen={setKabine} />
+      <Zaehler label="Erwachsene" hinweis={nurErwachsene ? undefined : 'Ab 12 Jahren'} wert={wert.erwachsene}
+        min={Math.max(1, wert.babys)} max={wert.erwachsene + frei} setzen={erwachsene => setzen({ ...wert, erwachsene })} />
+      {nurErwachsene ? null : <>
+        <Zaehler label="Kinder" hinweis="2–11 Jahre" wert={wert.kinder}
+          min={0} max={wert.kinder + frei} setzen={kinder => setzen({ ...wert, kinder })} />
+        <Zaehler label="Babys" hinweis="Unter 2 Jahren · auf dem Schoss" wert={wert.babys}
+          min={0} max={Math.min(wert.erwachsene, wert.babys + frei)} setzen={babys => setzen({ ...wert, babys })} />
+      </>}
+    </Suchpopover>
   )
 }

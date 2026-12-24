@@ -46,6 +46,7 @@ async function projektCss(): Promise<string> {
     'components/trips/organisieren/organisieren.css',
     'components/trips/organisieren/hotelsuche.css',
     'components/trips/organisieren/fluege/flugsuche.css',
+    'components/trips/organisieren/suchleiste/suchleiste.css',
     'components/trips/workspace-premium-c.css',
     'components/trips/reiseplan/etappen.css',
   ].map((pfad) => readFileSync(pfad, 'utf8')).join('\n')
@@ -197,15 +198,14 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
             }, fall.tab)
             const bestand = page.locator(`[data-organisieren-bestand="${fall.kategorie}"]`)
             await bestand.waitFor()
-            const sucheSchalter = page.locator(`[data-organisieren-suche-toggle="${fall.kategorie}"]`)
-            assert.equal(await sucheSchalter.getAttribute('aria-expanded'), 'false', `${name} Suche von allein offen`)
-            assert.equal(await page.locator(`[data-organisieren-suche="${fall.kategorie}"]`).isVisible(), false, `${name} Suchfläche sichtbar`)
+            assert.equal(await page.locator('[data-organisieren-suche-toggle]').count(), 0, `${name} Suche hinter einem Schalter`)
+            // Der Harness ersetzt next/dynamic durch eine leere Hülle; Verbindungen prüft workspace-niveau-1.
+            if (fall.kategorie !== 'verbindungen') await page.locator(`[data-organisieren-suche="${fall.kategorie}"] .sl`).waitFor({ state: 'visible' })
             await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))))
             await pruefeFlaeche(page, name, 'kategorie')
             let lage = await zeileLage(page, fall.kategorie)
-            if (lage.ueberdeckt) {
-              assert.equal(lage.trifftZeile, true, `${name} erste Zeile liegt unter der Leiste ${JSON.stringify(lage)}`)
-            } else if (!lage.imBild && lage.rect) {
+            // Die Zeile folgt auf die Suche. Liegt sie nicht frei im Bild, wird wie von Hand gescrollt.
+            if (lage.rect && (!lage.imBild || lage.rect.bottom > lage.dock - 8)) {
               await page.evaluate((oben) => {
                 window.scrollTo({ top: window.scrollY + oben - 80, behavior: 'instant' })
               }, lage.rect.top)
@@ -253,16 +253,6 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
             assert.equal(await page.locator('[data-reise-revision]').getAttribute('data-reise-revision'), '1', `${name} nach Zurück`)
             await bestand.waitFor()
             await pruefeFlaeche(page, name, 'zurueck')
-            if (name === 'fluege-390-light') {
-              await page.evaluate(() => {
-                document.querySelector<HTMLButtonElement>('[data-organisieren-suche-toggle="fluege"]')?.click()
-              })
-              await page.locator('[data-organisieren-suche="fluege"]').waitFor({ state: 'visible' })
-              await page.evaluate(() => {
-                document.querySelector<HTMLButtonElement>('[data-organisieren-suche-toggle="fluege"]')?.click()
-              })
-              await page.locator('[data-organisieren-suche="fluege"]').waitFor({ state: 'hidden' })
-            }
             belege.push({ name, planUrl, zurueck: page.url(), kayak: false, ueberlauf: false })
           } finally {
             await page.close()
@@ -273,17 +263,12 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
     const einstieg = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, colorScheme: 'light' })
     einstieg.setDefaultTimeout(20_000)
     await einstieg.goto(`${origin}/?ansicht=organisieren&kategorie=unterkunft&etappe=stage-hkt`, { waitUntil: 'domcontentloaded' })
-    await einstieg.locator('[data-organisieren-suche-toggle="unterkunft"]').waitFor()
-    assert.equal(await einstieg.locator('[data-organisieren-suche-toggle="unterkunft"]').getAttribute('aria-expanded'), 'true')
-    await einstieg.locator('[data-organisieren-suche="unterkunft"]').waitFor({ state: 'visible' })
-    await einstieg.evaluate(() => {
-      document.querySelector<HTMLButtonElement>('[data-organisieren-suche-toggle="unterkunft"]')?.click()
-    })
-    await einstieg.locator('[data-organisieren-suche="unterkunft"]').waitFor({ state: 'hidden' })
+    await einstieg.locator('[data-organisieren-suche="unterkunft"] .sl').waitFor({ state: 'visible' })
+    assert.equal(await einstieg.locator('.stay22-search select[name="ort"]').inputValue(), 'stage-hkt')
     await einstieg.close()
   })
 
-  test('bei 375 px bleibt die erste Zeile nach dem Kategorienwechsel frei und manuelles Scrollen springt nicht zurück', async () => {
+  test('bei 375 px führt der Sprung zum Bestand auf eine freie erste Zeile und manuelles Scrollen springt nicht zurück', async () => {
     const page = await browser.newPage({
       viewport: { width: 375, height: 635 },
       hasTouch: true,
@@ -305,7 +290,15 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
       await page.locator('[data-organisieren-bestand="unterkunft"]').waitFor()
       await tab('Flüge')
       await page.locator('[data-organisieren-bestand="fluege"]').waitFor()
-      await rahmen()
+      await page.locator('[data-suchbereich="fluege"] .org-bestand-sprung').tap()
+      // Die Seite scrollt weich; geprüft wird die Lage, nachdem sie steht.
+      await page.waitForFunction(() => {
+        const w = window as typeof window & { letzteLage?: number, ruhig?: number }
+        w.ruhig = w.letzteLage === window.scrollY ? (w.ruhig ?? 0) + 1 : 0
+        w.letzteLage = window.scrollY
+        return w.ruhig > 12
+      }, undefined, { polling: 'raf' })
+      assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('org-bestand-anker')), true, 'Fokus folgt dem Sprung')
       const lage = await zeileLage(page, 'fluege')
       assert.equal(lage.fest, true, `Leiste nicht fest ${JSON.stringify(lage)}`)
       assert.equal(lage.trifftZeile, true, `erste Zeile nicht frei ${JSON.stringify(lage)}`)

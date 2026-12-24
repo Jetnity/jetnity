@@ -216,13 +216,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-/* Schalter der Angebotssuche: ein bedienbares Feld, dessen Kante allein die Fläche zeigt.
-   Kante und Grund kommen wie bei den Eingabefeldern aus den Hell/Dunkel-Tokens (Kante ≥ 3:1);
-   die ruhige Kartenkante `border-input` genügt dafür nicht (1,28:1). */
-.org-workspace [data-organisieren-suche-toggle] {
-  border-color: var(--org-feld-kante);
-  background-color: var(--org-feld-grund);
-}
 .org-formtop,
 .org-sectionhead,
 .org-cardactions,
@@ -244,7 +237,6 @@
   letter-spacing: -0.035em;
   font-weight: 650;
 }
-.org-formtop > select,
 .org-sectionhead select,
 .org-sub select,
 .org-sub input:not([type='checkbox']) {
@@ -256,28 +248,9 @@
   padding: 6px 12px;
   font-size: 1rem;
 }
-.org-formtop > select {
-  border-radius: 999px;
-  padding-inline: 16px;
-}
-
-/* Suchfelder: eine Höhe, ein Radius, eine Kante für jedes Eingabeelement. */
-.org-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1.2fr)) repeat(2, minmax(0, 0.94fr)) minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: 8px;
-}
-.org-fields.org-four {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-}
-.org-rentalfields {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-}
 .org-field,
 .org-station,
-.ov-place,
-.ov-people {
+.ov-place {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -291,16 +264,14 @@
 }
 .org-field:focus-within,
 .org-station:focus-within,
-.ov-place:focus-within,
-.ov-people:focus-within {
+.ov-place:focus-within {
   outline: 3px solid var(--org-fokus);
   outline-offset: 2px;
 }
 /* Den Fokusring zeichnet das Feld; das Eingabeelement darin bekommt keinen zweiten. */
 .org-workspace .org-field :is(input, select):focus-visible,
 .org-workspace .org-station input:focus-visible,
-.org-workspace .ov-place input:focus-visible,
-.org-workspace .ov-people select:focus-visible {
+.org-workspace .ov-place input:focus-visible {
   outline: 0;
 }
 /* Die Vorschlagsliste hängt am Feld, nicht am Eingabeelement: gleiche Breite, nie aus dem Bild.
@@ -331,8 +302,7 @@
 }
 /* Das Eingabeelement bleibt optisch eine Zeile, seine Trefferfläche reicht über das ganze Feld (mindestens 44 px). */
 .org-field :is(select, input),
-.org-station input,
-.ov-people select {
+.org-station input {
   display: block;
   width: calc(100% + 2 * var(--org-feld-px));
   max-width: none;
@@ -351,21 +321,13 @@
 }
 /* Das Feld trägt den Grund; das Eingabeelement bleibt durchsichtig, damit es die Beschriftung nicht überdeckt.
    Die Selektoren sind so spezifisch, dass sie die allgemeine Einfärbung der Workspace-Eingaben überstimmen. */
-.workspace-shell[data-workspace-theme] .workspace-content :is(.org-field, .org-station, .ov-place, .ov-people) :is(input, select) {
+.workspace-shell[data-workspace-theme] .workspace-content .org-workspace :is(.org-field, .org-station, .ov-place) :is(input, select) {
   background-color: transparent;
 }
-@media (min-width: 701px) {
-  .workspace-shell[data-workspace-theme] .workspace-content .org-sub .org-field input {
-    background-color: var(--org-feld-grund);
-  }
+.workspace-shell[data-workspace-theme] .workspace-content .org-workspace .org-station label {
+  color: var(--org-muted);
 }
-@media (max-width: 700px) {
-  .workspace-shell[data-workspace-theme] .workspace-content .org-aktion-ende .org-rentalsub > :is(label, div) > :is(input, select) {
-    background-color: transparent;
-  }
-}
-.org-field select,
-.ov-people select {
+.org-field select {
   appearance: none;
   -webkit-appearance: none;
   padding-right: calc(var(--org-feld-px) + 1.25rem);
@@ -416,62 +378,14 @@
   color: var(--org-muted);
   font-size: 0.8125rem;
 }
-.org-sub label,
-.org-sub .org-field {
+.org-sub label {
   display: inline-flex;
   flex-flow: row;
   align-items: center;
   gap: 6px;
 }
-.org-sub .org-field {
-  min-height: 0;
-  border: 0;
-  padding: 0;
-  background: transparent;
-}
-.org-sub .org-field > div {
-  max-width: 12rem;
-}
-.org-sub .org-field input {
-  width: auto;
-  min-height: 44px;
-  margin: 0;
-  border: 1px solid var(--org-feld-kante);
-  border-radius: var(--org-r-control);
-  padding: 6px 12px;
-  font-size: 1rem;
-}
 .org-sub input[type='checkbox'] {
   accent-color: var(--org-aktion);
-}
-.org-rentalsub input[type='number'] {
-  width: 5rem;
-}
-.org-rentalsub select {
-  max-width: 11rem;
-}
-/* LandFeld bringt einen eigenen gestapelten Block mit; in der Desktopzeile steht er wie die anderen Zusätze. */
-@media (min-width: 701px) {
-  .org-sub.org-rentalsub > div {
-    display: inline-flex;
-    flex-flow: row;
-    align-items: center;
-    gap: 6px;
-    width: auto;
-  }
-  .org-sub.org-rentalsub > div > span[id] {
-    font-size: 0.8125rem;
-    font-weight: 400;
-    color: var(--org-muted);
-  }
-  .org-sub.org-rentalsub > div > select {
-    width: auto;
-    min-height: 44px;
-    height: auto;
-    padding: 6px 12px;
-    border-radius: var(--org-r-control);
-    font-size: 1rem;
-  }
 }
 .org-form p[role='alert'] {
   color: var(--org-fehler);
@@ -728,17 +642,6 @@
   font-size: 0.75rem;
   margin-top: 12px;
 }
-.org-activityfields {
-  grid-template-columns: 1fr 1fr auto;
-}
-.org-activityfields small {
-  align-self: center;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.75rem;
-  color: var(--org-muted);
-}
 .org-actgrid {
   margin-block: 12px;
 }
@@ -769,19 +672,6 @@
 @media (max-width: 1100px) and (min-width: 701px) {
   .org-wrap {
     width: calc(100% - 40px);
-  }
-  .org-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .org-fields.org-four,
-  .org-rentalfields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .org-rentalfields > .org-go {
-    grid-column: 1 / -1;
-  }
-  .org-rentalfields.org-four > .org-go {
-    grid-column: auto / span 2;
   }
   .org-tabs button {
     padding-inline: 12px;
@@ -847,20 +737,9 @@
   .org-results > h2 {
     font-size: 1.25rem;
   }
-  .org-fields,
-  .org-fields.org-four,
-  .org-activityfields,
-  .org-rentalfields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .org-activityfields small {
-    grid-column: 1/-1;
-  }
   .org-field,
   .org-station,
-  .ov-place,
-  .ov-people {
+  .ov-place {
     padding: 8px 12px;
   }
   .org-sub {
@@ -868,26 +747,6 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
     gap: 8px 12px;
-  }
-  .org-sub > .org-field {
-    grid-column: 1 / -1;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    min-height: var(--org-feld-h);
-    padding: 8px 12px;
-    border: 1px solid var(--org-feld-kante);
-    background: var(--org-feld-grund);
-  }
-  .org-sub .org-field > div {
-    max-width: none;
-  }
-  .org-sub .org-field input {
-    width: calc(100% + 2 * var(--org-feld-px));
-    margin: -10px calc(-1 * var(--org-feld-px));
-    border: 0;
-    border-radius: 0;
-    padding: 10px var(--org-feld-px);
   }
   .org-sub > label {
     min-height: 44px;
@@ -898,97 +757,6 @@
   .org-sub input[type='checkbox'] {
     width: 20px;
     height: 20px;
-  }
-  /* Auf dem Handy steht die Suche nach allen Feldern, auch nach den Zusatzfeldern darunter. */
-  .org-aktion-ende {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .org-aktion-ende > :not(.org-fields):not(.org-sub) {
-    grid-column: 1 / -1;
-  }
-  .org-aktion-ende > .org-fields,
-  .org-aktion-ende > .org-sub {
-    display: contents;
-  }
-  .org-aktion-ende .org-go {
-    order: 1;
-    grid-column: 1 / -1;
-    margin-top: 4px;
-  }
-  /* Flugsuche ohne Anbieter: Orte und Reisende stehen in voller Breite, damit der Ortsname lesbar bleibt. */
-  .org-aktion-ende:has(.org-air-input) .org-formtop {
-    display: block;
-  }
-  .org-aktion-ende:has(.org-air-input) .org-formtop .reise-auswahl {
-    margin-top: 12px;
-  }
-  .org-aktion-ende:has(.org-air-input) .org-fields > .org-field:has(.org-air-input),
-  .org-aktion-ende:has(.org-air-input) .org-fields > .org-field:has(> select),
-  .org-aktion-ende:has(.org-air-input) .org-sub > .reise-auswahl,
-  .org-aktion-ende:has(.org-air-input) .org-sub > label {
-    grid-column: 1 / -1;
-  }
-  .org-aktion-ende > :is(.org-note, p[role='alert']) {
-    order: 2;
-  }
-  /* Zeit, Alter, Land und Währung sehen aus wie die übrigen Felder: Karte mit kleiner Beschriftung, darunter der Wert. */
-  .org-aktion-ende .org-rentalsub > :is(label, div) {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: stretch;
-    gap: 0;
-    min-width: 0;
-    width: auto;
-    min-height: var(--org-feld-h);
-    padding: 8px var(--org-feld-px);
-    border: 1px solid var(--org-feld-kante);
-    border-radius: var(--org-r-control);
-    background: var(--org-feld-grund);
-    color: var(--org-muted);
-    font-size: 0.75rem;
-    font-weight: 620;
-    line-height: 1.3;
-  }
-  .org-aktion-ende .org-rentalsub > :is(label, div):focus-within {
-    outline: 3px solid var(--org-fokus);
-    outline-offset: 2px;
-  }
-  .org-aktion-ende .org-rentalsub > div > span {
-    position: relative;
-    z-index: 1;
-    font-size: 0.75rem;
-    font-weight: 620;
-    color: var(--org-muted);
-  }
-  .org-aktion-ende .org-rentalsub > :is(label, div) > :is(input, select) {
-    display: block;
-    width: calc(100% + 2 * var(--org-feld-px));
-    max-width: none;
-    min-width: 0;
-    min-height: 44px;
-    height: auto;
-    margin: -10px calc(-1 * var(--org-feld-px));
-    padding: 10px var(--org-feld-px);
-    border: 0;
-    border-radius: 0;
-    background-color: transparent;
-    color: var(--org-ink);
-    font-size: 1rem;
-    font-weight: 620;
-    line-height: 1.4;
-    outline: 0;
-  }
-  .org-aktion-ende .org-rentalsub select {
-    appearance: none;
-    -webkit-appearance: none;
-    padding-right: calc(var(--org-feld-px) + 1.25rem);
-    background-image: linear-gradient(to top right, transparent calc(50% - 0.8px), currentColor calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px)), linear-gradient(to bottom right, transparent calc(50% - 0.8px), currentColor calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px));
-    background-position: calc(100% - var(--org-feld-px) - 7px) 50%, calc(100% - var(--org-feld-px)) 50%;
-    background-size: 7px 7px, 7px 7px;
-    background-repeat: no-repeat;
   }
   .org-results {
     margin-top: 24px;
@@ -1040,9 +808,6 @@
   }
   .org-actgrid article > div {
     padding: 12px;
-  }
-  .org-formtop > select {
-    max-width: 50%;
   }
   .org-mapcanvas {
     height: 230px;

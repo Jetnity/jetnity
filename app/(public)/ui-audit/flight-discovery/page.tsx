@@ -5,6 +5,7 @@ import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixtu
 import '@/components/trips/organisieren/organisieren.css'
 import '@/components/trips/organisieren/auswahl/suchauswahl.css'
 import '@/components/trips/organisieren/fluege/flugsuche.css'
+import '@/components/trips/organisieren/suchleiste/suchleiste.css'
 
 export const metadata = { title: 'Flugsuche · Vorschau', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
