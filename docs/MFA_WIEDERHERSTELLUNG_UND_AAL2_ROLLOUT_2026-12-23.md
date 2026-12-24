@@ -1,39 +1,62 @@
 # 2FA: Wiederherstellungscodes und serverseitige AAL2-Durchsetzung
 
-Stand: 23. Dezember 2026. Audit P1 #3.
+Stand: 24. Dezember 2026. Audit P1 #3.
 
 Status: Code vorbereitet, beide Schalter aus, SQL **nicht installiert**. Die Aktivierung ist eine eigene PO-Entscheidung (Production-Migration, Änderung an Auth/MFA/AAL).
 
+Dazu gehören:
+
+- [`MFA_ROLLOUT_VORSCHLAG_TL_PO_2026-12-24.md`](MFA_ROLLOUT_VORSCHLAG_TL_PO_2026-12-24.md): was schon der Deploy ändert, Nachweis für bestehende Konten, Optionen zur Entscheidung.
+- [`MFA_SICHERHEITS_EVIDENCE_MATRIX_2026-12-24.md`](MFA_SICHERHEITS_EVIDENCE_MATRIX_2026-12-24.md): Garantien, Nachweise und Grenzen.
+
 ## Was ab dem Deploy sofort gilt
 
-- «Abbrechen» im 2FA-Dialog meldet die AAL1-Sitzung ab. Dasselbe passiert, wenn sich die 2FA-Prüfung nicht starten lässt. Schlägt die Abmeldung fehl, bleibt das sichtbar und wiederholbar.
-- Der Passwort-Reset verlangt bei aktiver 2FA zuerst den zweiten Faktor. Der Auth-Server lehnt ein neues Passwort bei AAL1 sonst mit `insufficient_aal` ab.
+Auch mit ausgeschalteten Schaltern: «Abbrechen» im 2FA-Dialog meldet ab, und der Passwort-Reset verlangt bei aktiver 2FA zuerst den zweiten Faktor. Für Konten, die ihre Authenticator-App schon verloren haben, gibt es dann **keinen unterstützten Weg** mehr ins Konto. Auch der Support kann ihn nicht herstellen. **Darum nicht deployen, bevor der Rollout-Vorschlag entschieden ist.**
 
-**Folge:** Wer die Authenticator-App verloren hat, kam bisher über «Abbrechen» trotzdem ins Konto. Dieser Umweg ist zu. Bis Schritt 3 hilft nur der Support. Installation und Schalter 1 sollten deshalb rasch auf den Deploy folgen.
+## Aktivierungsvertrag
 
-## Schalter
+Drei getrennte Angaben. Keine ersetzt die andere.
 
-Beide nur serverseitig, nur `true` oder `1` schaltet ein. Vertrag in `lib/auth/mfa-rollout.ts`.
+| Angabe | Frage | Quelle | Wer setzt sie |
+|---|---|---|---|
+| Aktivierung | Will der Betrieb es? | `JETNITY_MFA_RECOVERY_CODES`, `JETNITY_MFA_AAL2_ENFORCEMENT` (nur `true` oder `1`), dazu Supabase-URL und `SUPABASE_SERVICE_ROLE_KEY` | Deploy |
+| Installation | Stehen Tabellen, RLS, Rechte und Funktionen wie im Paket? | Katalogprüfung `abweichungen()`, gelesen über `mfa_wiederherstellung_vertrag()` | `install.sql` |
+| Freigabe | Wurde die Bereitschaft der Konten geprüft? | eine Zeile je Vertragsfassung in `mfa_wiederherstellung_private.freigabe` | nur der Datenbank-Eigentümer mit `freigabe.sql` |
 
-| Variable | Wirkung | Bedingung |
-|---|---|---|
-| `JETNITY_MFA_RECOVERY_CODES` | Codes erstellen und einlösen | Supabase-URL und `SUPABASE_SERVICE_ROLE_KEY` |
-| `JETNITY_MFA_AAL2_ENFORCEMENT` | AAL2 für `/account`, `/reisen`, `/planen`, Konto-Aktionen und Datenexport | Wiederherstellung ist `AKTIV` |
+Installation in der App: `INSTALLIERT`, `ABWEICHEND`, `NICHT_INSTALLIERT` oder `NICHT_PRUEFBAR`. Mit beiden Schaltern an ergibt das:
 
-Zustände: `PREPARED_DISABLED` (aus), `BLOCKIERT` (an, Bedingung fehlt, wirkt wie aus), `AKTIV`.
+| Installation | Freigabe | Wiederherstellung | Durchsetzung |
+|---|---|---|---|
+| `INSTALLIERT` | ja | `AKTIV` | `AKTIV` |
+| `INSTALLIERT` | nein | `AKTIV` | `BLOCKIERT` |
+| `ABWEICHEND` | ja | `BLOCKIERT` | `AKTIV` |
+| `ABWEICHEND` | nein | `BLOCKIERT` | `BLOCKIERT` |
+| `NICHT_INSTALLIERT` | – | `BLOCKIERT` | `BLOCKIERT` |
+| `NICHT_PRUEFBAR` | – | `NICHT_PRUEFBAR` | `NICHT_PRUEFBAR` |
 
-Der Vertrag kennt nur die Umgebung, nicht die Datenbank. Ist Schalter 1 an, aber `install.sql` fehlt, antwortet die Route mit `NICHT_INSTALLIERT` und die Oberfläche mit «derzeit nicht verfügbar». Schalter 2 würde dann trotzdem greifen. **Deshalb Schalter 2 nie vor Schritt 5 setzen.**
+- `PREPARED_DISABLED` (Schalter aus) und `BLOCKIERT` (Schalter an, Voraussetzung fehlt): Das Konto verhält sich wie ohne Schalter.
+- `NICHT_PRUEFBAR` (Zeitüberschreitung, 5xx, falscher Dienstschlüssel, unlesbare Antwort): Der zweite Faktor bleibt Pflicht. Sonst würde jede Datenbankstörung ihn aufheben. Bestätigen mit der App geht weiter, weil das nur den Auth-Server braucht. Codes sind so lange nicht nutzbar.
+- `ABWEICHEND` mit Freigabe: Die Pflicht bleibt, aber die App schreibt und liest keine Codes in einer Datenbank mit falschen Rechten. Wer seine App verloren hat, wartet bis zur Behebung.
+- Die Freigabe ist ein einmaliger, festgehaltener Entscheid. Ein neues 2FA-Konto ohne Codes hebt sie nicht auf, sonst könnte jede Neueinrichtung die Pflicht für alle ausschalten.
+- Ist ein Schalter an, aber nicht wirksam, steht das als `[mfa-rollout]` im Serverprotokoll. Nach dem Einschalten darauf achten.
+- Gefragt wird nur mit eingeschalteten Schaltern. Für die Durchsetzung zudem nur, wenn eine Sitzung den zweiten Faktor wirklich schuldet. Das Ergebnis gilt je Serverinstanz 30 Sekunden, eine Störung 5 Sekunden, die Frist ist 3 Sekunden.
+- Die Admin-Pflicht zu AAL2 hängt an keiner dieser Angaben. `admin-guard.ts` und `admin-aal.ts` sind unverändert.
+
+Grenze: `abweichungen()` prüft Form und Rechte, nicht die Funktionsrümpfe. Wer sie ändern kann, ist Eigentümer der Datenbank und könnte auch die Prüfung ändern.
 
 ## Aktivierung
 
-1. PO-Go einholen, Sicherung bestätigen.
-2. `scripts/db/mfa-wiederherstellung-1/install.sql`, danach `nachpruefung.sql`. Beide müssen fehlerfrei laufen.
-3. `JETNITY_MFA_RECOVERY_CODES=true` und neu deployen. Mit einem Testkonto Codes erstellen und einen einlösen.
-4. Nutzer mit 2FA bitten, unter Konto → Sicherheit Codes zu erstellen.
-5. `rollout-bereitschaft.sql` lesen. `davon_ohne_codes` soll 0 sein; jeder Rest braucht eine bewusste PO-Entscheidung. Diese Konten kommen mit ihrer App weiterhin hinein, aber ohne App nicht.
-6. `JETNITY_MFA_AAL2_ENFORCEMENT=true` und neu deployen.
+Alle Dateien liegen in `scripts/db/mfa-wiederherstellung-1/`.
 
-Zurück in umgekehrter Reihenfolge: Schalter 2 aus, Schalter 1 aus, erst dann `rollback.sql`. Jeder Schalter wirkt für sich ohne Datenverlust; erst `rollback.sql` löscht die Codes.
+1. PO-Go einholen, Sicherung bestätigen, `bestand.sql` lesen und den Rollout-Vorschlag entscheiden.
+2. `install.sql`, danach `nachpruefung.sql`. Beide müssen fehlerfrei laufen. Das ist rein additiv und noch ohne Wirkung.
+3. `JETNITY_MFA_RECOVERY_CODES=true` und deployen. Mit einem Testkonto Codes erstellen und einen einlösen.
+4. Nutzer mit 2FA bitten, unter Konto → Sicherheit Codes zu erstellen.
+5. `rollout-bereitschaft.sql` lesen. `installation_abweichungen` und `davon_ohne_codes` sollen 0 sein.
+6. `freigabe.sql`. Bricht ab, solange etwas fehlt. Ein Rest über 0 ist eine eigene PO-Entscheidung; die erlaubte Zahl wird festgehalten.
+7. `JETNITY_MFA_AAL2_ENFORCEMENT=true` und deployen.
+
+Zurück: `widerruf.sql` beendet die Durchsetzung ohne Deploy nach rund 30 Sekunden. Danach Schalter 2 aus, Schalter 1 aus, erst dann `rollback.sql`. Bis dahin geht kein Code verloren; erst `rollback.sql` löscht sie, und es bricht ab, solange eine Freigabe besteht.
 
 ## Wiederherstellungscodes
 
@@ -52,7 +75,7 @@ Verworfen: Supabase-eigene Recovery-Codes (in der verwendeten Auth-Version exper
 - `/login`, `/register`, `/auth/*` und `/api/auth/*` liegen in keinem geschützten Bereich. Darum kann keine Schleife entstehen.
 - Gäste und Konten ohne 2FA merken nichts.
 - `/admin` und `/api/admin` bleiben beim Admin-Guard, der AAL2 immer verlangt.
-- Server Actions und Lesewege prüfen zusätzlich selbst (`zweiterFaktorFehlt`), weil sich eine Action auch über eine offene Seite aufrufen lässt.
+- Server Actions und Lesewege prüfen zusätzlich selbst (`lib/auth/zweiter-faktor-pflicht.ts`), weil sich eine Action auch über eine offene Seite aufrufen lässt.
 
 ## Offene Risiken
 
