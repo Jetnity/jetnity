@@ -6359,6 +6359,8 @@ Siehe `docs/HOMEPAGE_REISEINTELLIGENZ_2_TASK_2026-11-02.md`.
 
 **Datum:** 20. November 2026. **Status:** Teil des PO-Go für alle vier Etappen in Draft-PR #1264; Ready/Merge erst nach ausdrücklichem PO-Go am Schluss.
 
+*Punkt (1), der Bestand vor der Suche, ist seit 23.12.2026 durch ADR-0277 ersetzt. Die übrigen Punkte gelten weiter.*
+
 **Kontext:** In «Organisieren» begann jede Kategorie mit der Suche; was schon in der Reise lag, stand erst im Planpunkt-Detail. Die Vorbereitung öffnete mit vier Zahlkacheln und mehreren Hinweisabsätzen, bevor der erste Punkt kam (390 px: 3860 px Seitenhöhe). Ein Tippen auf den Papierkorb im Tagesplan löschte einen Planpunkt sofort und endgültig. «Als gebucht markieren» stand ohne Erklärung neben Anbieter-Links, sodass es wie eine Buchung durch Jetnity wirken konnte. Auf dem Handy stand der Such-Button der Flug- und Mietwagensuche mitten im Formular; Pflichtfelder der Mietwagensuche folgten erst danach.
 
 **Entscheidung:** (1) Organisieren beginnt mit «Das hast du schon» (`lib/trips/organisieren/bestand.ts`): Titel, Zeitpunkt, Statussiegel und gespeicherter Preis nach denselben Regeln wie das Kostenbild; eine Zeile öffnet den Punkt im Plan. (2) Die Vorbereitung beginnt mit einem Satz zum eigenen Stand (`preparationStandSatz`) und genau einem Hinweis zur Prüfung; die Zahlkacheln entfallen. (3) Baustein Hinweis (DESIGN_SYSTEM 6.8) mit drei Tönen. (4) Endgültiges fragt in der Zeile nach (DESIGN_SYSTEM 6.13); Umkehrbares bekommt keinen Zwischenschritt, aber einen Satz zur Bedeutung. (5) Planpunkt-Detail mit Siegel, Zeitpunkt (`planpunktWann`, geteilt mit dem Bestand) und «Preis beim Auswählen»; ist ein Punkt mit Anbieterangaben als gebucht markiert, steht zusätzlich, dass Jetnity Buchungen nicht beim Anbieter prüft. (6) Handy-Suchformulare mit `org-aktion-ende` (DESIGN_SYSTEM 6.15). (7) Überschriften in `components/trips` nutzen `text-kicker` und `text-title`.
@@ -7183,3 +7185,33 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Alternativen:** V3-CHECKs lockern, Stage 1 bis 3 neu installieren, Head und Epoch annehmen oder V7 nachinstallieren. Verworfen.
 
 **Begründung und Konsequenzen:** Das inhaltsadressierte Quellenarchiv, der Hold und die Methodenfunktionen werden wiederverwendet. V7 ist ein reservierter Notfall-Rückzug und bleibt abwesend. V10 und das ebenfalls auf V8 gebaute Unsplash V9 schliessen sich ohne Anpassung aus. Die Epoch wird live gelesen. Das Quellenalter bleibt unter den 3600 Sekunden der Methode und zählt ab Abrufauftrag. Die Durchsetzung von Reisezweck und Aufenthaltsdauer im Web fehlt und ist Aktivierungsvoraussetzung. Eine Kundenauskunft entsteht daraus nicht. [Handoff](docs/OFFICIAL_TRUTH_AT_CH_V4_HANDOFF_2026-12-23.md).
+
+## ADR-0277 – Organisieren beginnt mit der Suche, gemerkt wird an der Karte (23.12.2026)
+
+**Datum:** 23. Dezember 2026. **Status:** PO-freigegebener UI/UX-Slice 1, Umsetzung als Draft; Ready/Merge nur durch den Technical Lead.
+
+**Entscheidung:** (1) In allen fünf Kategorien steht die Suche sofort offen zuoberst, ohne Schalter. «Das hast du schon» folgt darunter; ein Sprunglink über der Suche nennt die Anzahl und führt hin. (2) Alle Suchen benutzen dieselbe horizontale `Suchleiste`. Personen, Zimmer, Reiseklasse und Fahrerangaben liegen je Suche in genau einem `Suchpopover`; Anzahlen werden mit `+/-` gestellt. (3) Der Kasten «Angebot selbst merken» entfällt in Organisieren. Gemerkt wird mit einem Herz (`Merkherz`) auf der Karte. (4) Beim Wechsel in eine Kategorie lädt weiterhin kein Anbieterinhalt von selbst; das geschieht erst nach einer ausdrücklichen Aktion.
+
+**Kontext:** ADR-0231 stellte den Bestand vor die Suche, #1312 legte die Suche hinter einen Schalter. Der PO verlangt am 23.12.2026 sofort sichtbare Suchen im Stil bekannter Reise-Apps und direktes Merken an der Karte. Punkt (1) von ADR-0231 und die Schalterregel aus #1312 sind damit ersetzt; die übrigen Punkte von ADR-0231 gelten weiter.
+
+**Alternativen:** Die Suche nur bei leerem Bestand öffnen (verfehlt «in jeder Kategorie sofort sichtbar»). Eigene Suchleiste je Kategorie (fünf Varianten derselben Regeln). Ein Herz neben den eingebetteten Flug-, Hotel- und Aktivitätslisten, das nur die Suche merkt (täuscht ein konkretes Angebot vor). Modaler Dialog für Personenangaben (verdeckt die Suche, braucht eine Fokusfalle). Alle verworfen.
+
+**Begründung und Konsequenzen:** Es gibt keine neue Server-Aktion, keine Datenbank-, Auth-, RLS- oder ENV-Änderung und keine neuen Kosten. Bestehende Einträge bleiben unverändert; das Formular für eigene Links steht weiterhin unter `/account/merkliste`. Eine Aktivität gilt als gemerkt, wenn ein undatierter, von Hand gespeicherter Eintrag dieselbe Adresse hat, in jeder Kategorie. Ein Eintrag mit Datum ist ein eigener Termin und zählt nicht dazu.
+
+**Nachtrag Löschregel und Parallelität (TL-Abnahme B01, B02, B01-R1):** Der Speichervertrag sagt nicht, ob ein Aufruf einen Eintrag angelegt hat: Ist er schon da, kommt der bestehende mit derselben Erfolgsantwort zurück. Auch Lesungen davor und danach beweisen es nicht, weil ein anderes Fenster dazwischen speichern kann. Das Herz einer Aktivität merkt deshalb nur und löscht nie; sein Adapter kennt keine Löschaktion. Es zeigt den bestätigten Stand, und ein weiterer Klick verweist auf `/account/merkliste`, wo entfernt wird. Alle Karten mit derselben Adresse teilen Stand und Sperre; nur die jüngste Lesung zählt, und eine Lesung, die ein bestätigter Schreibvorgang überholt, wird wiederholt. **Folge:** Auch ein versehentlicher Klick lässt sich nicht am Herz zurücknehmen. Mietwagen (eindeutige Angebotskennung) und Verbindungen (nur auf dem Gerät) schalten weiterhin um. **Verworfen:** Löschen nach einem Vergleich von Vorher- und Nachher-Lesung (liess ein Zeitfenster offen und konnte einen parallel angelegten Eintrag treffen), eine Herkunftsspalte in der Datenbank, ein Merker im Browser oder ein geänderter Vertrag der Server-Aktion (neue Persistenz oder Authority), Löschen bei gleicher Adresse ohne Datum (kann einen persönlichen Eintrag treffen).
+
+**Nachtrag Zähler (B03):** Offen, ausdrückliche Null und Anzahl sind drei Zustände. Minus auf einem offenen Zähler mit Mindestwert 0 setzt die Null. Die erste Angabe zu Erwachsenen setzt keine Kinder und keine Zimmer mehr.
+
+**Grenze:** Einzelne Angebote in eingebetteten Anbieteransichten (Travelpayouts, Stay22, Viator, GetYourGuide) liegen in fremden Rahmen und können dort kein Jetnity-Herz tragen; die Seite sagt das und verweist auf die Merkliste.
+
+## ADR-0278 – Neutrales Motiv als Landschaft; «Meine Reisen» als Bildkarten (23.12.2026)
+
+**Entscheidung:** Das neutrale Jetnity-Motiv zeigt eine erfundene Landschaft: Himmel, Sonne und Höhenzüge in Markenfarben, reines CSS. Vier Spielarten sorgen dafür, dass Karten nebeneinander nicht gleich aussehen. Im dunklen Arbeitsbereich steht dieselbe Landschaft in der Dämmerung. Die Karten in «Meine Reisen» tragen Titel, Orte, Status und Zeitraum auf dem Bild. ADR-0256 bleibt in Kraft: Unsplash ist die einzige Fotoquelle, das Motiv der einzige Rückfall. Ersetzt wird nur seine Gestaltung.
+
+**Kontext:** Befund des Product Owners vom 23.12.2026: Auf `jetnity.com/reisen` wirken die Karten wie leere dunkelgrüne Flächen. Unsplash ist in Production bis zur Freigabe ausgeschaltet, deshalb stand dort überall das dunkle Ringmotiv. Vorgabe des Product Owners: die bestehende Bildanbindung nicht duplizieren, nicht umgehen und nicht brechen, sondern Motiv und Karten aufwerten.
+
+**Alternativen:** Ein mitgeliefertes Bündel freier Reisefotos als Zwischenstufe (gebaut, vom Product Owner als zweiter Bildweg verworfen, nicht im Repository); KI-Illustrationen (mit ADR-0256 entfernt); Unsplash in Production einschalten (eigenes Gate). Verworfen.
+
+**Begründung und Konsequenzen:** `lib/travel-images/` und seine Tests sind unverändert. Sobald Unsplash aktiv ist, ersetzt das Foto das Motiv auf jeder Fläche. Die Spielart hängt an der Kennung der Karte (`lib/ui/motiv-variante.ts`) und sagt nichts über den Ort. Die Höhenzüge sind bewusst weich, damit das Bild nicht als Foto oder Ansicht des Reiseziels gelesen wird. Kein Datenmodell, keine Route, keine Umgebungsvariable und keine Kosten ändern sich.
+
+**Nachtrag (24.12.2026, TL-Abnahme B01–B03):** Das neue Motiv ist heller als das frühere. Der Verlauf im Startseiten-Hero reicht deshalb ab 1024 px immer bis hinter den Text. Titel und Orte stehen auf der Karte ungekürzt. Das ⓘ im Einstieg folgt der gezeigten grossen Fotodatei.

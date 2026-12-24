@@ -8,7 +8,7 @@ import { leseRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { createServerComponentClient } from '@/lib/supabase/server'
 
 export const metadata = {
-  title: 'Registrieren – Jetnity',
+  title: 'Registrieren',
   robots: { index: false, follow: false },
 }
 

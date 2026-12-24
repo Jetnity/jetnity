@@ -14,6 +14,7 @@ import {
   hotelBelegungHinweis,
   hotelBelegungPruefen,
   hotelBelegungSetzen,
+  hotelBelegungText,
   hotelBelegungZurueck,
   hotelEtappenEntwurf,
   hotelEtappenMerken,
@@ -244,6 +245,25 @@ describe('Hotel-Suchbelegung', () => {
     )
     assert.equal(bearbeitet.anreise, '2027-03-02')
     assert.equal(hotelEtappenEntwurf(entwuerfe, 'fremd', zweite).abreise, zweite.abreise)
+  })
+
+  test('unbekannt, ausdrückliche Null und positive Anzahl bleiben im Text, in der Prüfung und bei Stay22 getrennt', () => {
+    const offen = { erwachsene: 2, kinder: null, zimmer: 1 }
+    assert.equal(hotelBelegungText(hotelBelegungZurueck()), 'Belegung offen')
+    assert.equal(hotelBelegungText(offen), 'Noch offen: Kinder')
+    assert.equal(hotelBelegungText({ erwachsene: 2, kinder: null, zimmer: null }), 'Noch offen: Kinder, Zimmer')
+    assert.deepEqual(hotelBelegungPruefen(offen), { ok: false, fehler: HOTEL_BELEGUNG_FEHLT }, 'offen ist nie eine Null')
+    assert.deepEqual(hotelBelegungSetzen(hotelBelegungZurueck(), { erwachsene: 2 }), { erwachsene: 2, kinder: null, zimmer: null }, 'keine erfundenen Kinder oder Zimmer')
+    for (const [kinder, text] of [[0, '2 Erwachsene, 0 Kinder · 1 Zimmer'], [1, '2 Erwachsene, 1 Kind · 1 Zimmer'], [8, '2 Erwachsene, 8 Kinder · 1 Zimmer']] as const) {
+      const wert = hotelBelegungSetzen(offen, { kinder })
+      assert.equal(hotelBelegungText(wert), text)
+      const geprueft = hotelBelegungPruefen(wert)
+      assert.ok(geprueft.ok)
+      const ergebnis = stay22Suche({ ort: { name: 'Bangkok', adresse: 'Bangkok, Thailand' }, anreise: '2027-03-01', abreise: '2027-03-06', erwachsene: geprueft.erwachsene, kinder: geprueft.kinder, zimmer: geprueft.zimmer, waehrung: 'CHF' }, heute)
+      assert.ok('suche' in ergebnis)
+      const q = new URL(ergebnis.suche.url).searchParams
+      assert.deepEqual([q.get('adults'), q.get('children'), q.get('rooms')], ['2', String(kinder), '1'])
+    }
   })
 
   test('eine bestätigte Familienbelegung erreicht Stay22 nur als Anzahl, nie als Kinderalter', () => {

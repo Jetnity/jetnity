@@ -13,6 +13,8 @@ import { manuelleAenderungVorschau, manuelleAenderungUebernehmen } from '@/lib/r
 import { manuellVorschau, type ManuelleVorschau } from '@/lib/reiseaenderung/direct/speichern'
 import { gastManuellSpeichern } from '@/lib/reiseaenderung/direct/gast'
 import { manuellerEntwurf, vorschauKennungen, type ManuellerEntwurf } from '@/lib/reiseaenderung/direct/entwurf'
+import { ruecknahmeHinweisVorUebernahme } from '@/lib/reiseaenderung/direct/rueckgaengig'
+import { manuelleWaehrungsOptionen, type ManuelleReiseWaehrung } from '@/lib/reiseaenderung/direct/waehrung'
 import { tageVerteilen, verteilungsZiele } from '@/lib/reiseaenderung/direct/verteilung'
 import { UNGEWISS } from '@/lib/reiseaenderung/direct/bestaetigung'
 import { TEMPO_BEZEICHNUNG, INTERESSE_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
@@ -42,10 +44,20 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
   const [gruppe, setGruppe] = React.useState<'grunddaten' | 'zeitraum' | 'etappen'>('grunddaten')
   const [basis] = React.useState(reise)
   const ohneZiel = basis.days.filter(d => !d.stageId).length
-  const [form, setForm] = React.useState(() => ({ title: reise.title, budgetAmount: reise.budgetAmount?.toString() ?? '', pace: reise.pace,
-    interests: reise.interests, travelWish: reise.travelWish ?? '', startDate: reise.startDate ?? '', duration: String(reise.days.length),
+  const [form, setForm] = React.useState(() => ({
+    title: reise.title,
+    travellers: String(reise.travellers),
+    origin: reise.origin ?? '',
+    currency: reise.currency,
+    budgetAmount: reise.budgetAmount?.toString() ?? '',
+    pace: reise.pace,
+    interests: reise.interests,
+    travelWish: reise.travelWish ?? '',
+    startDate: reise.startDate ?? '',
+    duration: String(reise.days.length),
     stages: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length), remove: false })),
-    verteilung: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length) })) }))
+    verteilung: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length) })),
+  }))
   const [dauerArt, setDauerArt] = React.useState<'gesamt' | 'etappen' | 'verteilen'>('gesamt')
   const [vorschau, setVorschau] = React.useState<ManuelleVorschau | null>(null)
   const [bericht, setBericht] = React.useState<VariantenVergleich | null>(null)
@@ -72,7 +84,18 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
 
   const eingabe: ManuellerEntwurf = {}
   if (form.title !== basis.title) eingabe.title = form.title
-  if (form.budgetAmount !== (basis.budgetAmount?.toString() ?? '')) eingabe.budgetAmount = form.budgetAmount.trim() === '' ? NaN : Number(form.budgetAmount)
+  if (form.travellers !== String(basis.travellers)) eingabe.travellers = form.travellers.trim() === '' ? NaN : Number(form.travellers)
+  if (form.origin !== (basis.origin ?? '')) eingabe.origin = form.origin
+  if (form.currency !== basis.currency) {
+    // Schema allowlist rejects unknown codes; cast only bridges the select string.
+    eingabe.currency = form.currency.trim().toUpperCase() as ManuelleReiseWaehrung
+    // Existing budget under a new currency must be confirmed explicitly (no silent FX).
+    if (basis.budgetAmount != null) {
+      eingabe.budgetAmount = form.budgetAmount.trim() === '' ? NaN : Number(form.budgetAmount)
+    }
+  } else if (form.budgetAmount !== (basis.budgetAmount?.toString() ?? '')) {
+    eingabe.budgetAmount = form.budgetAmount.trim() === '' ? NaN : Number(form.budgetAmount)
+  }
   if (form.pace !== basis.pace) eingabe.pace = form.pace
   if (JSON.stringify([...form.interests].sort()) !== JSON.stringify([...basis.interests].sort())) eingabe.interests = form.interests
   if (form.travelWish !== (basis.travelWish ?? '')) eingabe.travelWish = form.travelWish
@@ -115,7 +138,7 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
     e.preventDefault(); setVersucht(true)
     if (flight.current || stale) return
     if (!validation.ok) {
-      if (['title', 'budgetAmount', 'pace', 'interests', 'travelWish'].includes(validation.feld)) setGruppe('grunddaten')
+      if (['title', 'travellers', 'origin', 'currency', 'budgetAmount', 'pace', 'interests', 'travelWish'].includes(validation.feld)) setGruppe('grunddaten')
       else if (validation.feld === 'startDate' || validation.feld === 'duration') setGruppe('zeitraum')
       else if (validation.feld === 'stages' || validation.feld === 'verteilung') setGruppe('etappen')
       requestAnimationFrame(() => workspaceEditFocus(root.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? document.getElementById(errorId)))
@@ -181,6 +204,12 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
     {meldung && <p ref={alert} tabIndex={-1} role="alert" className="mt-4 text-red-700 [overflow-wrap:anywhere]">{meldung}</p>}
     {vorschau ? <div className="mt-5 grid gap-5">
       <ReiseAenderungPruefbericht bericht={bericht} vorschau={vorschau} />
+      {(() => {
+        const hinweis = ruecknahmeHinweisVorUebernahme(vorschau.vorher, vorschau.nachher, quelle, vorschau.anfrage.seed)
+        return hinweis
+          ? <p role="status" data-ruecknahme-einschraenkung="" className="rounded-2xl border border-line-200 bg-surface-25 p-4 text-sm leading-6">{hinweis}</p>
+          : null
+      })()}
       <div className="flex flex-wrap gap-3">
         <button className={button} disabled={pending || ungewiss} onClick={() => { generation.current++; setVorschau(null); setMeldung('') }}>{simulation ? 'Weiter ausprobieren' : 'Zurück zur Eingabe'}</button>
         {simulation && !ungewiss && <><button type="button" className={button} disabled={pending || stale} onClick={onNeu}>Variante zurücksetzen</button>
@@ -198,9 +227,14 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
         <div id="edit-group-grunddaten" hidden={gruppe !== 'grunddaten'} inert={gruppe !== 'grunddaten'} className={gruppe === 'grunddaten' ? 'grid min-w-0 gap-5' : undefined}>
         <label className="grid min-w-0 grid-cols-1 gap-2">Reisetitel<input data-aenderung-start className={input} value={form.title} maxLength={GRENZEN.titel} aria-invalid={invalid('title')} aria-describedby={invalid('title') ? errorId : undefined} onChange={e => update({ ...form, title: e.target.value })} /></label>
         <div className="grid min-w-0 items-start gap-5 sm:grid-cols-2">
-          <label className="grid min-w-0 grid-cols-1 gap-2">Budgetziel ({basis.currency})<input className={input} type="number" min="0" max="1000000" step="0.01" value={form.budgetAmount} aria-invalid={invalid('budgetAmount')} aria-describedby={invalid('budgetAmount') ? errorId : undefined} onChange={e => update({ ...form, budgetAmount: e.target.value })} /><span className="text-xs leading-5">Dein Zielbetrag in der bisherigen Währung; kein gebuchter Gesamtpreis. Ein gesetztes Budget kann hier ersetzt, nicht geleert werden.</span></label>
-          <label className="grid min-w-0 grid-cols-1 gap-2">Reisetempo<select className={input} value={form.pace} onChange={e => update({ ...form, pace: e.target.value as Trip['pace'] })}>{TRIP_PACES.map(p => <option key={p} value={p}>{TEMPO_BEZEICHNUNG[p].titel}</option>)}</select></label>
+          <label className="grid min-w-0 grid-cols-1 gap-2">Reisendenzahl<input className={input} type="number" inputMode="numeric" min="1" max={GRENZEN.reisende} value={form.travellers} aria-invalid={invalid('travellers')} aria-describedby={invalid('travellers') ? errorId : undefined} onChange={e => update({ ...form, travellers: e.target.value })} /><span className="text-xs leading-5">Anzahl der Personen auf dieser Reise. Höchstens {GRENZEN.reisende}.</span></label>
+          <label className="grid min-w-0 grid-cols-1 gap-2">Abreiseort<input className={input} value={form.origin} maxLength={GRENZEN.ort} aria-invalid={invalid('origin')} aria-describedby={invalid('origin') ? errorId : undefined} onChange={e => update({ ...form, origin: e.target.value })} /><span className="text-xs leading-5">Freitext für den Abreiseort. Ein gesetzter Ort kann hier ersetzt, nicht geleert werden. Eine Katalogzuordnung entfällt bei manueller Änderung.</span></label>
         </div>
+        <div className="grid min-w-0 items-start gap-5 sm:grid-cols-2">
+          <label className="grid min-w-0 grid-cols-1 gap-2">Währung<select className={input} value={form.currency} aria-invalid={invalid('currency')} aria-describedby={invalid('currency') ? errorId : 'currency-hinweis'} onChange={e => update({ ...form, currency: e.target.value })}>{manuelleWaehrungsOptionen(basis.currency).map(code => <option key={code} value={code}>{code}</option>)}</select><span id="currency-hinweis" className="text-xs leading-5">Budgetwährung der Reise (CHF, EUR, USD oder GBP). Vorhandene Planpunktpreise und ihre Währungen werden nicht umgerechnet. Bei bestehendem Budgetziel muss der Betrag unter der neuen Währung ausdrücklich bestätigt werden.</span></label>
+          <label className="grid min-w-0 grid-cols-1 gap-2">Budgetziel ({form.currency || basis.currency})<input className={input} type="number" min="0" max="1000000" step="0.01" value={form.budgetAmount} aria-invalid={invalid('budgetAmount')} aria-describedby={invalid('budgetAmount') ? errorId : undefined} onChange={e => update({ ...form, budgetAmount: e.target.value })} /><span className="text-xs leading-5">Dein Zielbetrag in der gewählten Währung; kein gebuchter Gesamtpreis und keine Umrechnung. Ein gesetztes Budget kann hier ersetzt, nicht geleert werden.</span></label>
+        </div>
+        <label className="grid min-w-0 grid-cols-1 gap-2">Reisetempo<select className={input} value={form.pace} onChange={e => update({ ...form, pace: e.target.value as Trip['pace'] })}>{TRIP_PACES.map(p => <option key={p} value={p}>{TEMPO_BEZEICHNUNG[p].titel}</option>)}</select></label>
         <details open={invalid('travelWish') || invalid('interests') || undefined} className="min-w-0 rounded-xl border border-line-200 p-3"><summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:ring-2 focus-visible:ring-brand-600">Interessen und Reisewunsch</summary><div className="mt-3 grid min-w-0 gap-5">
         <fieldset><legend className="mb-2">Interessen</legend><div className="flex flex-wrap gap-2">{TRIP_INTERESTS.map(i => <label key={i} className="flex min-h-11 items-center gap-2 rounded-xl border border-line-200 px-3"><input type="checkbox" checked={form.interests.includes(i)} onChange={e => update({ ...form, interests: e.target.checked ? [...form.interests, i] : form.interests.filter(v => v !== i) })} />{INTERESSE_BEZEICHNUNG[i]}</label>)}</div></fieldset>
         <label className="grid min-w-0 grid-cols-1 gap-2">Reisewunsch<textarea className={input} rows={3} maxLength={GRENZEN.reisewunsch} value={form.travelWish} aria-invalid={invalid('travelWish')} aria-describedby={invalid('travelWish') ? errorId : undefined} onChange={e => update({ ...form, travelWish: e.target.value })} /><span className="text-xs">Ein vorhandener Reisewunsch kann hier durch einen nichtleeren Text ersetzt werden.</span></label>

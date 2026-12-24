@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Lokale Abnahme der Reisekarte: Bildnachweis unten links, Aktionsmenü oben rechts.
+// Lokale Abnahme der Reisekarte: Bildnachweis unten rechts, Aktionsmenü oben rechts, Text ungekürzt, Karte in der Breite;
+// dazu Foto und Bildnachweis des persönlichen Reiseeinstiegs (grosse Fotofassung).
+// «dunkel» ist das Thema der Arbeitsfläche (`html[data-workspace-theme="dark"] .workspace-shell`), nicht `.dark`.
 // Kein Unsplash-Aufruf, kein gehostetes Supabase, kein Tunnel. Playwright misst die echten Komponenten.
 
 import { createServer } from 'node:http'
@@ -65,6 +67,7 @@ const seite = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="/karte.css" />
   <link rel="stylesheet" href="/bildnachweis.css" />
+  <link rel="stylesheet" href="/flaeche.css" />
 </head>
 <body>
   <div id="root"></div>
@@ -78,6 +81,7 @@ const seite = `<!doctype html>
         return new Response('verboten', { status: 500 })
       }
       if (url.includes('/api/travel-images')) {
+        window.__abfragen = (window.__abfragen || 0) + 1
         const körper = modus === 'ausfall' ? { photo: null, grund: 'kein-foto' } : { photo: foto }
         return new Response(JSON.stringify(körper), { status: 200, headers: { 'content-type': 'application/json' } })
       }
@@ -90,6 +94,7 @@ const seite = `<!doctype html>
 
 const dateien = new Map([
   ['/karte.css', { typ: 'text/css', körper: readFileSync(join(aus, 'karte.css')) }],
+  ['/flaeche.css', { typ: 'text/css', körper: ['styles/white-mint.css', 'components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css'].map((datei) => readFileSync(join(repo, datei), 'utf8')).join('\n') }],
   ['/bildnachweis.css', { typ: 'text/css', körper: readFileSync(join(repo, 'styles/bildnachweis.css')) }],
   ['/harness.js', { typ: 'text/javascript', körper: readFileSync(join(aus, 'harness.js')) }],
 ])
@@ -113,6 +118,14 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 const port = server.address().port
 const basis = `http://127.0.0.1:${port}/`
 
+/** Dieselben Titel wie in `harness.tsx`; 120 Zeichen sind das Höchste, was die Datenbank zulässt. */
+const TITEL = {
+  kurz: 'Schnee in Zermatt',
+  lang: 'Grosse Familienrundreise durch Südostasien mit Zwischenhalten in Bangkok, Chiang Mai und Luang Prabang im Frühling 2027',
+  orte: 'Rundreise',
+  archiv: 'Weihnachtsmarktwochenendreiseplanungsversuch',
+}
+
 const protokolle = []
 let fehler = 0
 function vermerk(name, ok, detail) {
@@ -135,7 +148,9 @@ async function messen(seite, name) {
       if (!el) return 'keins'
       return `${el.tagName}.${String(el.className).slice(0, 80)}`
     }
+    // Bei 200 % Schrift ist die Karte höher als ein 680-px-Fenster; gemessen wird, was nach dem Rollen oben liegt.
     const voll = (el) => {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' })
       const r = el.getBoundingClientRect()
       if (r.width < 1 || r.height < 1) return { ok: false, treffer: 'leer' }
       const punkte = [
@@ -157,7 +172,7 @@ async function messen(seite, name) {
     const knopf = document.querySelector('.bildnachweis-knopf')
     const menue = document.querySelector('[data-reisen-menue]')
     const summary = menue?.querySelector('summary')
-    const bild = karte?.querySelector('.aspect-\\[2\\.55\\]')
+    const bild = karte?.querySelector('.reisekarte-bild')
     if (!karte || !knopf || !menue || !summary || !bild) return { fehlt: true }
     const kk = kasten(knopf)
     const sk = kasten(summary)
@@ -175,7 +190,7 @@ async function messen(seite, name) {
       knopfImLink: knopf.closest('a') != null,
       summaryImLink: summary.closest('a') != null,
       ecke: document.querySelector('[data-bildnachweis]')?.getAttribute('data-ecke'),
-      linksUnten: kk.left < bk.left + bk.width / 2 && kk.top > bk.top + bk.height / 2,
+      rechtsUnten: kk.left > bk.left + bk.width / 2 && kk.top > bk.top + bk.height / 2,
       rechtsOben: sk.right > bk.left + bk.width / 2 && sk.top < bk.top + bk.height / 2,
     }
   })
@@ -183,14 +198,76 @@ async function messen(seite, name) {
     vermerk(`${name} vorhanden`, false, 'Kartenstruktur fehlt')
     return werte
   }
-  vermerk(`${name} Ecke`, werte.ecke === 'unten-links', werte.ecke ?? '')
-  vermerk(`${name} gegenüber`, werte.linksUnten && werte.rechtsOben, JSON.stringify({ knopf: werte.knopf, summary: werte.summary, bild: werte.bild }))
+  vermerk(`${name} Ecke`, werte.ecke === 'unten-rechts', werte.ecke ?? '')
+  vermerk(`${name} gegenüber`, werte.rechtsUnten && werte.rechtsOben, JSON.stringify({ knopf: werte.knopf, summary: werte.summary, bild: werte.bild }))
   vermerk(`${name} kein Schnitt`, !werte.schnitt)
   const summaryMitte = werte.summarySichtbar.treffer === '' || !werte.summarySichtbar.treffer.includes(`${Math.round((werte.summary.left + werte.summary.right) / 2)}`)
   vermerk(`${name} sichtbar`, werte.knopfSichtbar.ok && summaryMitte, `${werte.knopfSichtbar.treffer} / ${werte.summarySichtbar.treffer}`)
   vermerk(`${name} 44 px`, werte.knopf.width >= 44 && werte.knopf.height >= 44 && werte.summary.width >= 44 && werte.summary.height >= 44, `${werte.knopf.width}×${werte.knopf.height} / ${werte.summary.width}×${werte.summary.height}`)
   vermerk(`${name} nicht verschachtelt`, !werte.knopfImLink && !werte.summaryImLink)
   return werte
+}
+
+/** Text vollständig, Karte und Bildfeld in der Breite, Name und Ziel des Links, sichtbarer Fokus. */
+async function kartePrüfen(seite, name, titel) {
+  const werte = await seite.evaluate(() => {
+    const karte = document.querySelector('article')
+    const k = karte.getBoundingClientRect()
+    const feld = karte.querySelector('.reisekarte-bild').firstElementChild.getBoundingClientRect()
+    const hindernisse = [...karte.querySelectorAll('.bildnachweis-knopf, [data-reisen-menue] summary')].map((el) => el.getBoundingClientRect())
+    const gang = document.createTreeWalker(karte.querySelector('.reisekarte-bild'), NodeFilter.SHOW_TEXT)
+    const draussen = []
+    const verdeckt = []
+    for (let knoten = gang.nextNode(); knoten; knoten = gang.nextNode()) {
+      if (!knoten.textContent.trim() || knoten.parentElement.closest('[hidden], .bildnachweis')) continue
+      const bereich = document.createRange()
+      bereich.selectNodeContents(knoten)
+      for (const z of bereich.getClientRects()) {
+        for (let el = knoten.parentElement; el && el !== karte.parentElement; el = el.parentElement) {
+          const r = el.getBoundingClientRect()
+          const schneidet = el === karte || getComputedStyle(el).overflow !== 'visible'
+          if (schneidet && (z.right > r.right + 1 || z.left < r.left - 1 || z.bottom > r.bottom + 2 || z.top < r.top - 2)) draussen.push(knoten.textContent.trim().slice(0, 30))
+        }
+        if (hindernisse.some((h) => z.right > h.left + 0.5 && z.left < h.right - 0.5 && z.bottom > h.top + 0.5 && z.top < h.bottom - 0.5)) verdeckt.push(knoten.textContent.trim().slice(0, 30))
+      }
+    }
+    return {
+      draussen, verdeckt, ziel: karte.querySelector('[data-reisekarte-link]').getAttribute('href'), breiter: feld.width - k.width,
+      überlauf: document.documentElement.scrollWidth - window.innerWidth, grund: getComputedStyle(karte).backgroundColor,
+    }
+  })
+  vermerk(`${name} Text vollständig in der Karte`, werte.draussen.length === 0, werte.draussen.join(' | '))
+  vermerk(`${name} Text nicht unter Menü oder Nachweis`, werte.verdeckt.length === 0, werte.verdeckt.join(' | '))
+  vermerk(`${name} Bildfeld nicht breiter als die Karte, kein Überlauf`, werte.breiter <= 0.5 && werte.überlauf <= 0, `${werte.breiter} / ${werte.überlauf}`)
+  vermerk(`${name} Name und Ziel des Links`, (await seite.getByRole('link', { name: titel, exact: true }).count()) === 1 && werte.ziel === '/reisen/reise-ecken', werte.ziel)
+  vermerk(`${name} Thema der Arbeitsfläche`, name.includes('dunkel') === (Number(werte.grund.match(/\d+/)[0]) < 128), werte.grund)
+  await seite.locator('body').press('Tab')
+  await seite.waitForTimeout(300)
+  const fokus = await seite.evaluate(() => {
+    const stil = getComputedStyle(document.querySelector('.reisekarte-bild'))
+    return { link: document.activeElement?.hasAttribute('data-reisekarte-link'), rahmen: stil.outlineStyle === 'solid' && parseFloat(stil.outlineWidth) >= 2 }
+  })
+  vermerk(`${name} Tabulator erreicht den Link mit sichtbarem Rahmen`, fokus.link === true && fokus.rahmen)
+}
+
+/** Persönlicher Reiseeinstieg: Foto (grosse Datei) und ⓘ erscheinen und verschwinden gemeinsam. */
+async function einstiegPrüfen(browser, browserName) {
+  for (const [fall, fehlt, soll] of [['beide Dateien da', null, 1], ['grosse Datei fehlt', '1600', 0], ['nur die kleine Datei fehlt', '720', 1]]) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 960 } })
+    const seite = await context.newPage()
+    await seite.route('https://images.unsplash.com/**', (route) => (fehlt && route.request().url().includes(`w=${fehlt}`)
+      ? route.fulfill({ status: 404, body: '' })
+      : route.fulfill({ status: 200, contentType: 'image/png', body: png })))
+    await seite.goto(`${basis}?ansicht=einstieg`)
+    await seite.waitForTimeout(600)
+    const werte = await seite.evaluate(() => {
+      const einstieg = document.querySelector('[data-reiseeinstieg]')
+      return { bild: einstieg.querySelector('img')?.getAttribute('src') ?? null, motive: einstieg.querySelectorAll('[data-ortsmotiv]').length, nachweise: einstieg.querySelectorAll('[data-bildnachweis]').length, abfragen: window.__abfragen }
+    })
+    vermerk(`${browserName} Einstieg ${fall}: Foto und Nachweis gehören zusammen`, werte.nachweise === soll && werte.motive === 1 - soll && (werte.bild === foto.src) === (soll === 1), JSON.stringify(werte))
+    vermerk(`${browserName} Einstieg ${fall}: eine Bildabfrage`, werte.abfragen === 1, String(werte.abfragen))
+    await context.close()
+  }
 }
 
 async function feldPrüfen(seite, name) {
@@ -266,6 +343,7 @@ async function menuePrüfen(seite, name) {
   })
   const knopfSichtbar = await seite.evaluate(() => {
     const knopf = document.querySelector('.bildnachweis-knopf')
+    knopf.scrollIntoView({ block: 'center', behavior: 'instant' })
     const r = knopf.getBoundingClientRect()
     const ziel = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)
     return ziel != null && (ziel === knopf || knopf.contains(ziel))
@@ -338,11 +416,12 @@ for (const [browserName, starten] of browserArten) {
   const browser = await starten()
   try {
     await ausfall(browser, browserName)
+    await einstiegPrüfen(browser, browserName)
     const nurBreite = process.argv.includes('--breite') ? Number(process.argv[process.argv.indexOf('--breite') + 1]) : 0
-    for (const breite of [320, 390, 1280].filter((wert) => !nurBreite || wert === nurBreite)) {
+    for (const [breite, höhe] of [[320, 900], [390, 844], [768, 1024], [1280, 960], [1280, 680]].filter(([wert]) => !nurBreite || wert === nurBreite)) {
       for (const thema of ['hell', 'dunkel']) {
         for (const schrift of ['100', '200']) {
-          const context = await browser.newContext({ viewport: { width: breite, height: 900 } })
+          const context = await browser.newContext({ viewport: { width: breite, height: höhe } })
           const seite = await context.newPage()
           const fremd = []
           seite.on('request', (anfrage) => {
@@ -351,11 +430,11 @@ for (const [browserName, starten] of browserArten) {
           })
           await seite.route('https://images.unsplash.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }))
           await seite.goto(`${basis}?modus=foto`)
-          if (thema === 'dunkel') await seite.locator('html').evaluate((el) => el.classList.add('dark'))
+          if (thema === 'dunkel') await seite.locator('html').evaluate((el) => { el.dataset.workspaceTheme = 'dark' })
           if (schrift === '200') await seite.locator('html').evaluate((el) => { el.style.fontSize = '200%' })
           await seite.locator('[data-bildnachweis]').waitFor()
           await seite.locator('article img').waitFor()
-          const name = `${browserName} ${breite} ${thema} ${schrift}%`
+          const name = `${browserName} ${breite}×${höhe} ${thema} ${schrift}%`
           await messen(seite, name)
           await feldPrüfen(seite, name)
           await menuePrüfen(seite, name)
@@ -373,7 +452,19 @@ for (const [browserName, starten] of browserArten) {
             await seite.screenshot({ path: join(aus, `${browserName}-${breite}-${thema}-${schrift}-menue.png`), fullPage: true })
           }
           vermerk(`${name} kein Unsplash-Netz`, fremd.length === 0, fremd.join(' '))
+          vermerk(`${name} keine unbeabsichtigte Navigation`, seite.url() === `${basis}?modus=foto`, seite.url())
           await context.close()
+          for (const [fall, titel] of Object.entries(TITEL)) {
+            const lang = await browser.newContext({ viewport: { width: breite, height: höhe } })
+            const karte = await lang.newPage()
+            await karte.route('https://images.unsplash.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }))
+            await karte.goto(`${basis}?modus=foto&fall=${fall}`)
+            if (thema === 'dunkel') await karte.locator('html').evaluate((el) => { el.dataset.workspaceTheme = 'dark' })
+            if (schrift === '200') await karte.locator('html').evaluate((el) => { el.style.fontSize = '200%' })
+            await karte.locator('[data-bildnachweis]').waitFor()
+            await kartePrüfen(karte, `${name} ${fall}`, titel)
+            await lang.close()
+          }
         }
       }
     }

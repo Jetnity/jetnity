@@ -18,8 +18,17 @@ export async function gastManuellSpeichern(roh: unknown, ortLesen?: (id: string,
       const current = gastspeicherLaden().aktiv
       if (!current || current.id !== expected.id || current.revision !== basisRevision) return { konflikt: true }
       const request = roh as { seed: string }
-      gastreiseAendern({ tripId: current.id, mutationId, basisRevision,
-        operationen, kennung: vorschauKennungen(request.seed) })
+      gastreiseAendern({
+        tripId: current.id,
+        mutationId,
+        basisRevision,
+        operationen,
+        kennung: vorschauKennungen(request.seed),
+        // Currency is manual-only post-pass from authoritative nachher (not a KI op).
+        manuelleNacharbeit: expected.currency !== current.currency
+          ? { currency: expected.currency }
+          : undefined,
+      })
       return { konflikt: false }
     },
   })
@@ -40,8 +49,14 @@ export async function gastManuellRueckgaengig(roh: unknown) {
       const frisch = gastspeicherLaden().aktiv
       if (!frisch || frisch.id !== graph.id || frisch.revision !== basisRevision) return { konflikt: true }
       gastreiseAendern({
-        tripId: graph.id, mutationId, basisRevision, operationen,
+        tripId: graph.id,
+        mutationId,
+        basisRevision,
+        operationen,
         kennung: vorschauKennungen((roh as { seed: string }).seed),
+        manuelleNacharbeit: graph.currency !== frisch.currency
+          ? { currency: graph.currency }
+          : undefined,
       })
       return { konflikt: false }
     },

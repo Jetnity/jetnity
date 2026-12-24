@@ -46,10 +46,12 @@ export async function varianteAusprobieren(basis: Trip, roh: unknown, seed: stri
     return ablehnen('Die Variante lässt sich in diesem Umfang nicht zuverlässig prüfen.')
   // A legacy graph can be normalised by the editor. A metadata-only trial
   // must never silently include those incidental changes.
-  const { title, budgetAmount, pace, interests, travelWish, startDate, duration, stages, verteilung } = input.data
+  const { title, travellers, origin, currency, budgetAmount, pace, interests, travelWish, startDate, duration, stages, verteilung } = input.data
   const vergleichsbasis = quelle === 'guest' ? reiseLesen(basis)! : { ...reiseSchema.parse(basis), dayStageAssignmentMode: basis.dayStageAssignmentMode }
   if (!startDate && duration === undefined && !stages?.length && !verteilung &&
-    bedeutung({ ...vergleichsbasis, title: title ?? basis.title, budgetAmount: budgetAmount ?? basis.budgetAmount,
+    bedeutung({ ...vergleichsbasis, title: title ?? basis.title, travellers: travellers ?? basis.travellers,
+      origin: origin ?? basis.origin, currency: currency ?? basis.currency,
+      budgetAmount: budgetAmount ?? basis.budgetAmount,
       pace: pace ?? basis.pace, interests: interests ?? basis.interests, travelWish: travelWish ?? basis.travelWish }) !== bedeutung(nachher))
     return ablehnen('Die vorhandene Reise enthält weitere Abweichungen. Diese Eingabe lässt sich nicht einzeln übernehmen.')
   const a = auswerten(basis), b = auswerten(nachher)

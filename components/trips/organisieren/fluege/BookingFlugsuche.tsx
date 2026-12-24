@@ -15,7 +15,8 @@ import { vorgeschlagenerFlughafen } from '@/lib/trips/organisieren/katalog'
 import { useFlughafenVorschlag } from './useFlughafenVorschlag'
 import FlughafenHinweise from './FlughafenHinweise'
 import type { Trip } from '@/types/trips'
-import { Personen } from '../Suchfelder'
+import Fluggaeste from './Fluggaeste'
+import Suchleiste from '../suchleiste/Suchleiste'
 import Suchkalender from '../auswahl/Suchkalender'
 import Suchauswahl from '../auswahl/Suchauswahl'
 import { heutigesDatum } from '@/lib/account/naechste-reise'
@@ -93,7 +94,7 @@ export default function BookingFlugsuche({ reise, etappen }: { reise: Trip; etap
   return (
     <>
       <form
-        className="org-form org-aktion-ende"
+        className="org-form"
         action={BOOKING_FLUG_PARTNERLINK}
         method="get"
         target="_blank"
@@ -114,65 +115,51 @@ export default function BookingFlugsuche({ reise, etappen }: { reise: Trip; etap
             { wert: 'gabel', text: 'Gabelflug' }, { wert: 'retour', text: 'Hin- und Rückflug' }, { wert: 'einfach', text: 'Nur Hinflug' },
           ]} />
         </div>
-        {art === 'gabel' ? (
-          <p className="-mt-2 mb-3 max-w-prose text-xs leading-5 text-[color:var(--org-muted)]">
-            Gabelflug: Hinflug an einen Ort, Rückflug von einem anderen – passend für Reisen mit mehreren Zielen.
-          </p>
-        ) : null}
-        <div className={'org-fields ' + (art === 'einfach' ? 'org-four' : '')}>
-          <FlughafenFeld
-            label="Von"
-            wert={von}
-            hinweisId={vonHinweis ? `${hinweisBasis}-von` : undefined}
-            setzen={(v) => {
-              setFehler('')
-              setVon(v)
-            }}
-          />
-          <FlughafenFeld
-            label="Nach"
-            wert={nach}
-            hinweisId={nachHinweis ? `${hinweisBasis}-nach` : undefined}
-            setzen={(v) => {
-              setFehler('')
-              setNach(v)
-            }}
-          />
+        <Suchleiste
+          zweizeilig
+          anzahlOrte={art === 'gabel' ? 3 : 2}
+          tausch={{ label: 'Abflug und Ziel tauschen', onClick: () => { setVon(nach); setNach(von); setFehler('') } }}
+          orte={<>
+            <FlughafenFeld label="Von" wert={von} hinweisId={vonHinweis ? `${hinweisBasis}-von` : undefined}
+              setzen={v => { setFehler(''); setVon(v) }} />
+            <FlughafenFeld label="Nach" wert={nach} hinweisId={nachHinweis ? `${hinweisBasis}-nach` : undefined}
+              setzen={v => { setFehler(''); setNach(v) }} />
+            {art === 'gabel' ? (
+              <FlughafenFeld label="Rückflug ab" wert={zurueck} hinweisId={zurueckHinweis ? `${hinweisBasis}-zurueck` : undefined}
+                setzen={v => { setFehler(''); setZurueck(v) }} />
+            ) : null}
+          </>}
+        >
           <Suchkalender start={hin} ende={rueck} startLabel="Hinflug" endeLabel="Rückflug"
             min={heutigesDatum()} max={datumVerschieben(heutigesDatum(), 330)} minTage={0} einzeln={art === 'einfach'}
             setzen={(start, ende) => { setHin(start); setRueck(ende); setFehler('') }} />
-          <Personen wert={gaeste} setzen={setGaeste} />
+          <Fluggaeste nurErwachsene wert={{ erwachsene: gaeste, kinder: 0, babys: 0 }}
+            setzen={v => { setGaeste(v.erwachsene); setFehler('') }}
+            kabine={kabine} setKabine={v => { setKabine(v); setFehler('') }} kabinen={[
+              { wert: 'economy', text: 'Economy' }, { wert: 'premium_economy', text: 'Premium Economy' },
+              { wert: 'business', text: 'Business' }, { wert: 'first', text: 'First Class' },
+            ]} />
           <button className="org-go" type="submit">
             Auf Booking.com suchen <ArrowUpRight aria-hidden="true" />
           </button>
-        </div>
+        </Suchleiste>
         <div className="org-sub">
-          {art === 'gabel' && (
-            <FlughafenFeld
-              label="Rückflug ab"
-              wert={zurueck}
-              hinweisId={zurueckHinweis ? `${hinweisBasis}-zurueck` : undefined}
-              setzen={(v) => {
-                setFehler('')
-                setZurueck(v)
-              }}
-            />
-          )}
-          <Suchauswahl label="Reiseklasse" wert={kabine} setzen={v => { setKabine(v); setFehler('') }} optionen={[
-            { wert: 'economy', text: 'Economy' }, { wert: 'premium_economy', text: 'Premium Economy' },
-            { wert: 'business', text: 'Business' }, { wert: 'first', text: 'First Class' },
-          ]} />
           <label>
             <input type="checkbox" checked={direkt} onChange={(e) => setDirekt(e.target.checked)} /> Nur
             Direktflüge
           </label>
         </div>
+        {art === 'gabel' ? (
+          <p className="org-note sl-notiz">
+            Gabelflug: Hinflug an einen Ort, Rückflug von einem anderen – passend für Reisen mit mehreren Zielen.
+          </p>
+        ) : null}
         <FlughafenHinweise hinweise={[
           { id: `${hinweisBasis}-von`, feld: 'Von', text: vonHinweis },
           { id: `${hinweisBasis}-nach`, feld: 'Nach', text: nachHinweis },
           { id: `${hinweisBasis}-zurueck`, feld: 'Rückflug ab', text: art === 'gabel' ? zurueckHinweis : null },
         ]} />
-        <p className="org-note mt-3 max-w-prose">
+        <p className="org-note sl-notiz">
           Flüge und Preise öffnen sich bei Booking.com in einem neuen Tab. Bei einer Buchung kann Jetnity eine
           Provision erhalten.
         </p>

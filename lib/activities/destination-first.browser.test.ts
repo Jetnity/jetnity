@@ -110,6 +110,12 @@ async function bundle(): Promise<string> {
           build.onResolve({ filter: /^@\/lib\/places\/aktionen$/ }, () => ({
             path: join(process.cwd(), 'scripts/activities-destination-first-1/aktionen-stub.ts'),
           }))
+          // Next macht daraus Aufrufe an den Server; ohne Merkrahmen zeigt die Karte hier kein Herz.
+          build.onResolve({ filter: /^@\/lib\/saved-offers\/actions$/ }, () => ({ path: 'saved-offers-actions', namespace: 'merkliste-leer' }))
+          build.onLoad({ filter: /.*/, namespace: 'merkliste-leer' }, () => ({
+            contents: 'export const removeSavedOffer=null, savedOffersList=null, saveManualOffer=null',
+            loader: 'js',
+          }))
           build.onResolve({ filter: /^@\// }, (args) =>
             build.resolve(join(process.cwd(), args.path.slice(2)), { resolveDir: process.cwd(), kind: args.kind }),
           )

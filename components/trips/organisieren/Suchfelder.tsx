@@ -12,20 +12,6 @@ export function Feld({ label, children }: { label: string; children: ReactNode }
   )
 }
 
-export function Personen({ wert, setzen }: { wert: number; setzen: (n: number) => void }) {
-  return (
-    <Feld label="Reisende">
-      <select value={wert} onChange={(e) => setzen(Number(e.target.value))}>
-        {Array.from({ length: 9 }, (_, i) => (
-          <option key={i} value={i + 1}>
-            {i + 1} {i === 0 ? 'Erwachsener' : 'Erwachsene'}
-          </option>
-        ))}
-      </select>
-    </Feld>
-  )
-}
-
 export function SucheKnopf({ busy = false }: { busy?: boolean }) {
   return (
     <button className="org-go" type="submit" disabled={busy}>

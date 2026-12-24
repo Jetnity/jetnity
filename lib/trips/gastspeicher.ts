@@ -55,6 +55,7 @@
 
 import { operationenAnwenden } from '@/lib/reiseaenderung/anwenden'
 import type { Modelloperation } from '@/lib/reiseaenderung/schema'
+import { istManuelleReiseWaehrung } from '@/lib/reiseaenderung/direct/waehrung'
 import { interesseLesen, tempoLesen } from '@/lib/trips/bezeichnungen'
 import {
   activityReisegraphMitTimeslotPruefen,
@@ -807,6 +808,11 @@ export function gastreiseAendern(eingabe: {
   operationen: Modelloperation[]
   orte?: KanonischeOrte
   kennung?: (prefix: string) => string
+  /**
+   * Manual-only post-pass (B01/B02): trip currency must persist without becoming
+   * a KI Modelloperation. Never invent FX or rewrite item prices here.
+   */
+  manuelleNacharbeit?: { currency?: string }
 }): Trip {
   if (!verfuegbar()) throw new SpeicherFehler()
 
@@ -822,11 +828,23 @@ export function gastreiseAendern(eingabe: {
   }
   if (aktuell.revision !== eingabe.basisRevision) throw new VeralteteFassungFehler()
 
-  const angewandt = operationenAnwenden(aktuell, eingabe.operationen, eingabe.kennung ?? kennungErzeugen)
-  if (!angewandt.ok) throw new Error(angewandt.fehler.meldung)
-  const graph = eingabe.orte
-    ? reiseMitKanonischenOrten(angewandt.reise, eingabe.orte)
-    : angewandt.reise
+  const waehrung = eingabe.manuelleNacharbeit?.currency
+  if (waehrung !== undefined && !istManuelleReiseWaehrung(waehrung)) {
+    throw new Error('Bitte eine der angebotenen Währungen wählen: CHF, EUR, USD oder GBP.')
+  }
+  const nurWaehrung = !!waehrung && waehrung !== aktuell.currency && eingabe.operationen.length === 0
+  let basis: Trip
+  if (nurWaehrung) {
+    basis = aktuell
+  } else {
+    const angewandt = operationenAnwenden(aktuell, eingabe.operationen, eingabe.kennung ?? kennungErzeugen)
+    if (!angewandt.ok) throw new Error(angewandt.fehler.meldung)
+    basis = angewandt.reise
+  }
+  const mitOrten = eingabe.orte ? reiseMitKanonischenOrten(basis, eingabe.orte) : basis
+  const graph = waehrung && waehrung !== mitOrten.currency
+    ? { ...mitOrten, currency: waehrung }
+    : mitOrten
 
   const gespeichert = gastreiseSpeichern({
     ...graph,

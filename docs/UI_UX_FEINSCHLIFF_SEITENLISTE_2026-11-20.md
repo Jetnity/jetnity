@@ -87,6 +87,7 @@ Diese Punkte haben keine eigene URL. Sie werden in Etappe 8 einzeln geöffnet, g
 - [x] `app/(public)/not-found.tsx` (404) – Etappe 5
 - [x] `app/(public)/error.tsx` – Etappe 5
 - [x] `app/account/error.tsx` – Etappe 5
+- [x] `app/global-error.tsx` – App-Router-Global-Error-Boundary
 - [x] `app/(admin)/admin/error.tsx` – Etappe 7
 - [x] `app/(admin)/admin/not-found.tsx` (greift bei `notFound()` innerhalb des Admin; eine unbekannte Admin-Adresse zeigt die allgemeine 404) – Etappe 7
 - [x] `app/(admin)/admin/loading.tsx` – Etappe 7

@@ -138,4 +138,16 @@ describe('JSON-Schema und Zod sagen dasselbe', () => {
       false,
     )
   })
+
+  test('keine manuelle Reisewährung im KI-Operationsvertrag', () => {
+    const roh = JSON.stringify(AENDERUNG_JSON_SCHEMA)
+    assert.doesNotMatch(roh, /"waehrung"/)
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(
+        AENDERUNG_JSON_SCHEMA.properties.operationen.items.properties,
+        'waehrung',
+      ),
+      false,
+    )
+  })
 })

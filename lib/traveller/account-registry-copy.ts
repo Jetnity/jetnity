@@ -80,7 +80,7 @@ export const REGISTRY_COPY = {
   uebernehmen: 'Gespeicherten Stand übernehmen',
   reisendenHinzufuegen: 'Reisenden hinzufügen',
   verwalten: 'Verwalten',
-  verwaltungSchliessen: 'Schließen',
+  verwaltungSchliessen: 'Schliessen',
   kompaktKeineStaatsbuergerschaft: 'Keine Staatsbürgerschaft hinterlegt',
   kompaktStaatsbuergerschaftEinzahl: 'Staatsbürgerschaft',
   kompaktStaatsbuergerschaftMehrzahl: 'Staatsbürgerschaften',

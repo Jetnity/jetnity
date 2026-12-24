@@ -5,6 +5,7 @@ import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspira
 import { HOMEPAGE_UEBERSCHRIFTEN } from '@/lib/seo/final-homepage'
 import type { PublicInspiration } from '@/lib/inspiration/cms-public'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
+import { motivVariante } from '@/lib/ui/motiv-variante'
 
 export type HomeInspirationsziel = {
   name: string
@@ -43,7 +44,7 @@ export function HomeInspiration({ ziele, status = 'static' }: {
       </p>}
       {status !== 'unavailable' && ziele.length ? <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ziele.map((ziel) => (
-            <li key={ziel.name} className="relative min-w-0">
+            <li key={ziel.name} data-motiv={motivVariante(ziel.name)} className="relative min-w-0">
               <Ortsbildgruppe>
               <Link
                 href={ziel.href}
