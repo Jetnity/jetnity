@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Trip } from '@/types/trips'
 import { fixture } from '@/scripts/direct-trip-editing-1/fixture'
 import { manuellVorschau } from './speichern'
-import { rueckgabePlanen, rueckgaengigSpeichern, RUECKNAHME_FRIST_MS } from './rueckgaengig'
+import { rueckgabePlanen, rueckgaengigSpeichern, ruecknahmeHinweisVorUebernahme, RUECKNAHME_FRIST_MS } from './rueckgaengig'
 import { bedeutung } from './bestaetigung'
 
 const SEED = '817a7ff5-1359-48d8-952c-893932c2b741'
@@ -160,11 +160,50 @@ test('B01 guest/account currency+budget confirm reverses without touching item p
     assert.equal(t.nachher.days[3]!.items[0]!.priceCurrency, itemWaehrung)
     const plan = rueckgabePlanen(t.vorher, t.nachher, quelle, SEED)
     assert(plan.ok, `currency undo must be reversible (${quelle})`)
+    assert.equal(ruecknahmeHinweisVorUebernahme(t.vorher, t.nachher, quelle, SEED), null)
     const r = await rueckgaengigSpeichern({ vorher: t.vorher, nachher: t.nachher, seed: SEED }, t.ports)
     assert(r.ok)
     assert.equal(r.reise.currency, 'CHF')
     assert.equal(r.reise.budgetAmount, vorher.budgetAmount)
     assert.equal(r.reise.days[3]!.items[0]!.priceCurrency, itemWaehrung)
     assert.equal(bedeutung(r.reise), bedeutung(t.vorher))
+  }
+})
+
+test('B01-R1 empty origin and exotic currency refuse lossless undo and surface pre-confirm notice', async () => {
+  for (const quelle of ['guest', 'account'] as const) {
+    const leer = fixture()
+    leer.origin = null
+    leer.originPlaceId = null
+    const originV = await manuellVorschau(leer, { origin: 'Basel' }, SEED, quelle)
+    assert(originV.ok)
+    const originNachher = {
+      ...originV.vorschau.nachher, revision: leer.revision + 1,
+      lastMutationId: 'confirmed-origin', updatedAt: SAVED_AT,
+    }
+    assert.equal(rueckgabePlanen(leer, originNachher, quelle, SEED).ok, false)
+    assert.match(
+      ruecknahmeHinweisVorUebernahme(leer, originNachher, quelle, SEED) ?? '',
+      /Abreiseort war zuvor leer/,
+    )
+
+    const exotic = fixture()
+    exotic.currency = 'THB'
+    const waehrungV = await manuellVorschau(
+      exotic,
+      { currency: 'EUR', budgetAmount: exotic.budgetAmount },
+      SEED,
+      quelle,
+    )
+    assert(waehrungV.ok)
+    const waehrungNachher = {
+      ...waehrungV.vorschau.nachher, revision: exotic.revision + 1,
+      lastMutationId: 'confirmed-currency', updatedAt: SAVED_AT,
+    }
+    assert.equal(rueckgabePlanen(exotic, waehrungNachher, quelle, SEED).ok, false)
+    assert.match(
+      ruecknahmeHinweisVorUebernahme(exotic, waehrungNachher, quelle, SEED) ?? '',
+      /ausserhalb der auswählbaren Währungen/,
+    )
   }
 })

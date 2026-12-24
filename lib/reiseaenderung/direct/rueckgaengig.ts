@@ -111,6 +111,26 @@ export function rueckgabePlanen(vorher: Trip, nachher: Trip, quelle: Quelle, see
   return { ok: true, eingabe, geplant: result.nachher, operationen: result.operationen }
 }
 
+/**
+ * Transparent pre-confirm notice when a lossless undo is not available.
+ * Never invents an undo guarantee; returns null only when rueckgabePlanen succeeds.
+ */
+export function ruecknahmeHinweisVorUebernahme(
+  vorher: Trip,
+  nachher: Trip,
+  quelle: Quelle,
+  seed: string,
+): string | null {
+  if (rueckgabePlanen(vorher, nachher, quelle, seed).ok) return null
+  if (vorher.origin !== nachher.origin && !vorher.origin) {
+    return 'Der Abreiseort war zuvor leer. Diese Änderung lässt sich nicht verlustfrei rückgängig machen.'
+  }
+  if (vorher.currency !== nachher.currency && !istManuelleReiseWaehrung(vorher.currency)) {
+    return 'Die bisherige Währung liegt ausserhalb der auswählbaren Währungen (CHF, EUR, USD, GBP). Eine verlustfreie Rücknahme ist nicht möglich.'
+  }
+  return AENDERUNG_GESCHUETZT
+}
+
 function fristGeprueft(nachher: Trip, jetzt: number): boolean {
   const gespeichert = Date.parse(nachher.updatedAt)
   return Number.isFinite(gespeichert) && jetzt >= gespeichert - 5_000 && jetzt - gespeichert <= RUECKNAHME_FRIST_MS

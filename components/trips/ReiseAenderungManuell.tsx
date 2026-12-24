@@ -13,6 +13,7 @@ import { manuelleAenderungVorschau, manuelleAenderungUebernehmen } from '@/lib/r
 import { manuellVorschau, type ManuelleVorschau } from '@/lib/reiseaenderung/direct/speichern'
 import { gastManuellSpeichern } from '@/lib/reiseaenderung/direct/gast'
 import { manuellerEntwurf, vorschauKennungen, type ManuellerEntwurf } from '@/lib/reiseaenderung/direct/entwurf'
+import { ruecknahmeHinweisVorUebernahme } from '@/lib/reiseaenderung/direct/rueckgaengig'
 import { manuelleWaehrungsOptionen, type ManuelleReiseWaehrung } from '@/lib/reiseaenderung/direct/waehrung'
 import { tageVerteilen, verteilungsZiele } from '@/lib/reiseaenderung/direct/verteilung'
 import { UNGEWISS } from '@/lib/reiseaenderung/direct/bestaetigung'
@@ -203,6 +204,12 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
     {meldung && <p ref={alert} tabIndex={-1} role="alert" className="mt-4 text-red-700 [overflow-wrap:anywhere]">{meldung}</p>}
     {vorschau ? <div className="mt-5 grid gap-5">
       <ReiseAenderungPruefbericht bericht={bericht} vorschau={vorschau} />
+      {(() => {
+        const hinweis = ruecknahmeHinweisVorUebernahme(vorschau.vorher, vorschau.nachher, quelle, vorschau.anfrage.seed)
+        return hinweis
+          ? <p role="status" data-ruecknahme-einschraenkung="" className="rounded-2xl border border-line-200 bg-surface-25 p-4 text-sm leading-6">{hinweis}</p>
+          : null
+      })()}
       <div className="flex flex-wrap gap-3">
         <button className={button} disabled={pending || ungewiss} onClick={() => { generation.current++; setVorschau(null); setMeldung('') }}>{simulation ? 'Weiter ausprobieren' : 'Zurück zur Eingabe'}</button>
         {simulation && !ungewiss && <><button type="button" className={button} disabled={pending || stale} onClick={onNeu}>Variante zurücksetzen</button>

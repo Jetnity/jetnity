@@ -96,6 +96,79 @@ test('guest currency roundtrip persists without KI op and leaves item prices unt
   assert.equal(gastspeicherLaden().aktiv?.currency, 'EUR')
   assert.equal(gastspeicherLaden().aktiv?.days[0]!.items[0]!.priceCurrency, 'CHF')
 })
+
+test('B01-R1 guest storage rejects exotic manuelleNacharbeit currency codes', () => {
+  storage()
+  const seeded = gastreiseSpeichern(fixture())
+  assert.throws(
+    () => gastreiseAendern({
+      tripId: seeded.id,
+      mutationId: '00000000-0000-4000-8000-000000000099',
+      basisRevision: seeded.revision,
+      operationen: [],
+      manuelleNacharbeit: { currency: 'THB' },
+    }),
+    /angebotenen Währungen/,
+  )
+  assert.equal(gastspeicherLaden().aktiv?.currency, 'CHF')
+  assert.equal(gastspeicherLaden().aktiv?.revision, seeded.revision)
+})
+
+test('B01-R1 account write payload and canonical readback keep currency+budget; item prices untouched', async () => {
+  const before = fixture()
+  before.days[0]!.items[0]!.priceAmount = 55
+  before.days[0]!.items[0]!.priceCurrency = 'CHF'
+  const itemPreis = before.days[0]!.items[0]!.priceAmount
+  const itemWaehrung = before.days[0]!.items[0]!.priceCurrency
+  let current = before
+  let writes = 0
+  const proposed = await manuellVorschau(before, { currency: 'EUR', budgetAmount: before.budgetAmount! }, seed, 'account')
+  assert(proposed.ok)
+  assert.equal(proposed.vorschau.nachher.currency, 'EUR')
+  assert.equal(proposed.vorschau.nachher.budgetAmount, before.budgetAmount)
+  assert.equal(proposed.vorschau.nachher.days[0]!.items[0]!.priceAmount, itemPreis)
+  assert.equal(proposed.vorschau.nachher.days[0]!.items[0]!.priceCurrency, itemWaehrung)
+  assert.equal(proposed.vorschau.anfrage.eingabe.currency, 'EUR')
+  // KI ops stay free of currency; currency is manual-only post-pass on the graph.
+  const entwurf = manuellerEntwurf(before, { currency: 'EUR', budgetAmount: before.budgetAmount! }, vorschauKennungen(seed), 'account')
+  assert(entwurf.ok)
+  assert.equal(entwurf.operationen.some(op => 'waehrung' in op || 'currency' in op), false)
+  const result = await manuellSpeichern(proposed.vorschau.anfrage, {
+    quelle: 'account',
+    lesen: async () => current,
+    schreiben: async (trip, mutation, revision) => {
+      const payload = aenderungAlsNutzlast(trip, mutation, revision)
+      assert(payload && typeof payload === 'object' && !Array.isArray(payload))
+      assert.equal(payload.currency, 'EUR')
+      assert.equal(payload.budget_amount, before.budgetAmount)
+      assert.equal(payload.title, before.title)
+      // Item commercial prices are intentionally absent from the RPC payload.
+      const tage = payload.days
+      assert(Array.isArray(tage))
+      for (const tag of tage) {
+        assert(tag && typeof tag === 'object' && !Array.isArray(tag))
+        assert(Array.isArray(tag.items))
+        for (const punkt of tag.items) {
+          assert(punkt && typeof punkt === 'object' && !Array.isArray(punkt))
+          assert.equal('price_amount' in punkt, false)
+          assert.equal('price_currency' in punkt, false)
+        }
+      }
+      writes++
+      current = { ...trip, lastMutationId: mutation, revision: revision + 1 }
+      return { konflikt: false }
+    },
+  })
+  assert(result.ok)
+  assert.equal(writes, 1)
+  assert.equal(current.currency, 'EUR')
+  assert.equal(current.budgetAmount, before.budgetAmount)
+  assert.equal(current.days[0]!.items[0]!.priceAmount, itemPreis)
+  assert.equal(current.days[0]!.items[0]!.priceCurrency, itemWaehrung)
+  assert.equal(result.reise.currency, 'EUR')
+  assert.equal(result.reise.budgetAmount, before.budgetAmount)
+  assert.equal(result.reise.days[0]!.items[0]!.priceCurrency, itemWaehrung)
+})
 test('Gesamtdauer 0 meldet den Mindestwert am Feld duration', () => {
   assert.deepEqual(manuellerEntwurf(fixture(), { duration: 0 }, vorschauKennungen(seed)), {
     ok: false, feld: 'duration', meldung: 'Bitte gib mindestens 1 Reisetag ein.',

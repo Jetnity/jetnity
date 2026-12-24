@@ -55,6 +55,7 @@
 
 import { operationenAnwenden } from '@/lib/reiseaenderung/anwenden'
 import type { Modelloperation } from '@/lib/reiseaenderung/schema'
+import { istManuelleReiseWaehrung } from '@/lib/reiseaenderung/direct/waehrung'
 import { interesseLesen, tempoLesen } from '@/lib/trips/bezeichnungen'
 import {
   activityReisegraphMitTimeslotPruefen,
@@ -828,6 +829,9 @@ export function gastreiseAendern(eingabe: {
   if (aktuell.revision !== eingabe.basisRevision) throw new VeralteteFassungFehler()
 
   const waehrung = eingabe.manuelleNacharbeit?.currency
+  if (waehrung !== undefined && !istManuelleReiseWaehrung(waehrung)) {
+    throw new Error('Bitte eine der angebotenen Währungen wählen: CHF, EUR, USD oder GBP.')
+  }
   const nurWaehrung = !!waehrung && waehrung !== aktuell.currency && eingabe.operationen.length === 0
   let basis: Trip
   if (nurWaehrung) {
