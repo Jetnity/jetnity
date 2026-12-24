@@ -51,7 +51,7 @@ function calendarDate(value: unknown): string {
   return value
 }
 
-export function parseTravelSeries(rows: unknown, range: AnalyticsRange): TravelDay[] | null {
+export function parseTravelSeries(rows: unknown, range: number): TravelDay[] | null {
   if (!Array.isArray(rows)) throw new Error('Fehlende Tagesreihe')
   if (rows.length === 0) return null
   if (rows.length !== range) throw new Error('Unvollständige Tagesreihe')
@@ -82,13 +82,21 @@ async function source<T>(read: () => PromiseLike<Leseantwort<unknown>>, parse: (
   }
 }
 
+/** Dieselbe Tagesreihe für andere Zeiträume, etwa die 14 Tage der Startseite. */
+export function readTravelSeries(
+  read: () => PromiseLike<Leseantwort<unknown>>,
+  days: number,
+): Promise<AnalyticsSource<TravelDay[]>> {
+  return source(read, (rows) => parseTravelSeries(rows, days))
+}
+
 export async function readTravelAnalytics(
   reads: { metrics: () => PromiseLike<Leseantwort<unknown>>; series: (range: AnalyticsRange) => PromiseLike<Leseantwort<unknown>> },
   range: AnalyticsRange,
 ): Promise<TravelAnalyticsReport> {
   const [metrics, series] = await Promise.all([
     source(reads.metrics, parseTravelMetrics),
-    source(() => reads.series(range), (rows) => parseTravelSeries(rows, range)),
+    readTravelSeries(() => reads.series(range), range),
   ])
   return { observedAt: new Date().toISOString(), range, metrics, series }
 }
