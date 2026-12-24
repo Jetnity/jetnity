@@ -6,6 +6,14 @@
 -- public.security_events contract, in the same database transaction as the
 -- profiles UPDATE. This is not a second audit table.
 --
+-- Actor: (SELECT auth.uid()). A role or status change without that authority
+-- proof is refused and rolls the profile UPDATE back. No row is written with
+-- a missing or invented actor_id.
+--
+-- Install (later dedicated assignment only): apply this file once.
+-- Rollback: scripts/db/admin-security-events-audit-1/20-rollback-unapplied.sql
+-- Existing security_events rows stay after rollback.
+--
 -- Not claimed:
 --   * atomicity with Auth sessions, login, or other systems
 --   * complete security-event ingestion
@@ -24,12 +32,23 @@ SET search_path = pg_catalog, public
 AS $admin_audit$
 DECLARE
   handelnder uuid := (SELECT auth.uid());
+  rolle_geaendert boolean := new.role IS DISTINCT FROM old.role;
+  status_geaendert boolean := new.status IS DISTINCT FROM old.status;
 BEGIN
   IF tg_op <> 'UPDATE' THEN
     RETURN new;
   END IF;
 
-  IF new.role IS DISTINCT FROM old.role THEN
+  IF NOT rolle_geaendert AND NOT status_geaendert THEN
+    RETURN new;
+  END IF;
+
+  IF handelnder IS NULL THEN
+    RAISE EXCEPTION 'admin_audit_actor_missing'
+      USING ERRCODE = '28000';
+  END IF;
+
+  IF rolle_geaendert THEN
     INSERT INTO public.security_events (type, user_id, extra)
     VALUES (
       'admin_profile_role_changed',
@@ -42,7 +61,7 @@ BEGIN
     );
   END IF;
 
-  IF new.status IS DISTINCT FROM old.status THEN
+  IF status_geaendert THEN
     INSERT INTO public.security_events (type, user_id, extra)
     VALUES (
       'admin_profile_status_changed',

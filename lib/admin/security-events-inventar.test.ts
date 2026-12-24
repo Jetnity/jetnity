@@ -27,10 +27,15 @@ describe('security_events bleibt die eine Audit-Wahrheit', () => {
 
   test('das Vorbereitungspaket ist unangewendet und liegt nicht in den Migrationen', () => {
     const sql = quelle('scripts/db/admin-security-events-audit-1/10-prepare-unapplied.sql')
+    const rollback = quelle('scripts/db/admin-security-events-audit-1/20-rollback-unapplied.sql')
     assert.match(sql, /UNAPPLIED/)
+    assert.match(rollback, /UNAPPLIED/)
     assert.match(sql, /admin_profile_role_changed/)
     assert.match(sql, /admin_profile_status_changed/)
     assert.match(sql, /actor_id/)
+    assert.match(sql, /admin_audit_actor_missing/)
+    assert.match(rollback, /DROP TRIGGER IF EXISTS profiles_admin_konten_audit_v1/)
+    assert.match(rollback, /DROP FUNCTION IF EXISTS public\.admin_konten_aenderung_auditieren_v1/)
     const insertBlock = sql.slice(sql.indexOf('INSERT INTO public.security_events'))
     assert.doesNotMatch(insertBlock, /email|display_name|access_token|refresh_token|service_role_key/i)
     assert.match(sql, /Not claimed:[\s\S]*atomicity with Auth/)

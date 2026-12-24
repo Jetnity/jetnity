@@ -29,6 +29,7 @@ Erlaubt und verwendet:
 - `scripts/admin-refund-journal/route-stubs.mjs`
 - `scripts/admin-refund-journal/route-harness.ts`
 - `scripts/db/admin-security-events-audit-1/10-prepare-unapplied.sql`
+- `scripts/db/admin-security-events-audit-1/20-rollback-unapplied.sql`
 - `docs/JETNITY_ADMIN_PROFESSIONAL_SLICE_2_2026-12-24.md`
 
 Unverändert, verbindlich:
@@ -50,6 +51,14 @@ Bisher werteten Anmeldung und Admin-Zugang `profiles.status` nicht aus. Slice 2 
 - Ein Lesefehler ist 503 bzw. `lookup-failed`, kein stilles Durchlassen.
 - Rolle, Eigentum, AAL2 und Notzugang bleiben bei den bestehenden Guards.
 - Notzugang ohne Profilzeile bleibt der bisherige UI-Pfad. Ein vorhandener, nicht aktiver Status sperrt auch den Notzugang.
+
+B01-R1 Notzugangsvertrag, isoliert in `lib/admin/notzugang-vertrag.test.ts`:
+
+- `ADMIN_ALLOWED_EMAILS` öffnet nur die Oberfläche. `reachesDatabase` bleibt falsch. `adminWriteErlaubt` lehnt `break-glass` ab.
+- AAL2 bleibt Pflicht. AAL1 und ein AAL-Ausfall lehnen den Notzugang ab.
+- Fehlende Profilzeile bleibt der bestehende UI-Pfad. `banned`, `disabled`, `pending`, unbekannt und Lesefehler sperren auch den Notzugang.
+- Der Statusschutz läuft nach `requireAdminPage`. `proxy.ts` und `lib/auth/*` bleiben unverändert.
+- Rolle, AAL2 und Eigentum werden nicht abgeschwächt.
 
 Entsperren und Übergang:
 
@@ -79,12 +88,22 @@ Inventar:
 - Kontolöschung entfernt Zeilen über `user_id`.
 
 Vorbereitung, unangewendet: `scripts/db/admin-security-events-audit-1/10-prepare-unapplied.sql`.
+Rückbau, unangewendet: `scripts/db/admin-security-events-audit-1/20-rollback-unapplied.sql`.
 
-- Ein Trigger schreibt Rollen- und Statuswechsel in dieselbe Tabelle.
-- `extra` enthält nur `actor_id`, `from` und `to`.
+B03-R1, isoliert in `lib/admin/security-events-audit.native.test.ts` gegen den aktuellen Vertrag:
+
+- Tabelle `public.security_events` mit `type`, `ip`, `user_id`, `extra`, `created_at`, `metadata`.
+- `authenticated` darf lesen, nicht schreiben. `anon` hat kein Tabellenrecht. Die Triggerfunktion ist für `anon`, `authenticated` und `service_role` nicht ausführbar.
+- Der handelnde Administrator ist `(SELECT auth.uid())` und steht als `actor_id` in `extra`.
+- Fehlt dieser Nachweis, schlägt die Profiländerung mit `admin_audit_actor_missing` fehl. Es entsteht keine Zeile ohne Akteur.
+- Profiländerung und Audit-Zeile liegen in derselben Datenbanktransaktion. Ein Rollback nimmt beides zurück.
+- Unveränderte Rolle oder Status und Änderungen anderer Spalten erzeugen keine zweite Zeile. Ein gemeinsamer Rollen- und Statuswechsel erzeugt genau zwei fachlich getrennte Zeilen.
+- `extra` enthält nur `actor_id`, `from` und `to`. Keine E-Mail, kein Anzeigename, keine Geheimnisse.
+- Installation und Rückbau sind eigene unangewendete Dateien. Der Rückbau entfernt Trigger und Funktion und lässt bestehende `security_events`-Zeilen stehen.
 - Keine zweite Audit-Tabelle, kein TypeScript-Insert.
 - Dieselbe Datenbanktransaktion wie das Profil-Update. Das ist keine Atomarität mit Auth oder anderen Systemen.
 - Konsolenzeilen bleiben, bis ein späterer Installationsauftrag das Paket anwendet.
+- Das Paket bleibt `UNAPPLIED`. Keine gehostete Installation.
 
 ## B04 Payment-/Security-Berechtigungen
 
@@ -102,7 +121,9 @@ STOP: Eine Änderung an `loadAdminAal()`, `proxy.ts` oder `lib/auth/*` ist ein e
 
 ## B06 Prüfung
 
-Lokal auf Head `70b083b6f48fb2c9be6d447f5bb2acb5a151f034` nachgewiesen, bevor dieser Dokumentationsstand ergänzt wurde:
+Restauftrag B01-R1 / B03-R1 / B06-R1 folgt nach dem regulären Merge von `origin/main` `e7b484a333b3df302f5dfb733138031aca4fe355`. Die Originalprotokolle dieses Restauftrags liegen unter `/opt/cursor/artifacts/` und sind an den neuen Exact-Head gebunden.
+
+Vorher lokal auf Head `70b083b6f48fb2c9be6d447f5bb2acb5a151f034` nachgewiesen, bevor der erste Dokumentationsstand ergänzt wurde:
 
 - Slice-2-Einheitstests inkl. Verdrahtung, Seitenrecht, getSession-Ursprung, Rangschutz, `security_events`, Mutationscopy, Benutzeraktion, CMS-Laufzeit, Refund-Journal, AAL2-Inventar und Official-Truth-Methodenmock: 93 bestanden, 0 fehlgeschlagen.
 - Native Nachweise, die im ersten lokalen `test:core` an fehlenden PostgreSQL-Binaries bzw. an gesetzten `SUPABASE_ACCESS_TOKEN`/`SUPABASE_PROJECT_REF` scheiterten, danach mit lokalem PostgreSQL 16 und ohne diese Verbindungsvariablen: 41 bestanden, 0 fehlgeschlagen.
@@ -116,7 +137,7 @@ SQL bleibt unangewendet. Native Safari, physische Geräte, gehostete Konten und 
 
 ## Restgrenzen
 
-1. Anmeldung und Sitzungen ausserhalb der Administration werten `banned` weiter nicht aus. STOP für Auth.
+1. Anmeldung und Sitzungen ausserhalb der Administration werten `banned` weiter nicht aus. Das bleibt ein offener Folgeauftrag. STOP für `proxy.ts` / `lib/auth/*`.
 2. Gehosteter Installationsstand von `profile-authority-integrity-1` ist unbestätigt.
 3. Das Audit-SQL ist unangewendet. Bis zur Installation bleibt die Konsole die einzige Schreibspur der Benutzeraktionen.
 4. `getSession`-Warnungen im Admin-AAL-Pfad bleiben, bis ein Auth-Entscheid den zentralen Guard ändert.
