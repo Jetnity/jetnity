@@ -233,6 +233,10 @@
 .sl-ausloeser[data-invalid] {
   border-color: var(--org-fehler);
 }
+/* Der weiche Scroll zum fokussierten Auslöser liefe sonst noch, wenn Enter das Fenster öffnet, und zöge es wieder aus dem Bild. */
+html:has(.sl-ausloeser:focus) {
+  scroll-behavior: auto;
+}
 .sl-flaeche {
   position: absolute;
   top: calc(100% + 6px);
