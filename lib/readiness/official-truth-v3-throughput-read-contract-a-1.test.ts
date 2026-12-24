@@ -184,6 +184,7 @@ const bindingCandidateWire = () => {
 
 const phase0Ci = { bytes: 53746, sha256: 'c0caf615d5fb00a9905bba326abe3056879d919165ef3690a4891e34f436c33d' }
 const timeoutSuccessorCi = { bytes: 53746, sha256: 'e4d5b0d435ae324f9d960dfc0068655bfa991b9e97258fbf0564feee1039f840' }
+const hostedPg17TimeoutSuccessorCi = { bytes: 53746, sha256: '3980d4c113f47f59af27085b41348529a7a5ddbd41037ea2adf16ef0685841ce' }
 const selectorPredecessor = {
   'scripts/official-truth-v3-test-selection.mjs': { bytes: 11500, sha256: 'c5ce13acfe09dbceb40ff1b01118933de2709035023b524b78a7401e534dd82b' },
   'scripts/official-truth-v3-test-selection.test.mjs': { bytes: 15369, sha256: '1f3ae5dec55ff5b86cd59f97e0415f7b2c72f738e46fa33d97f9617429c5e204' },
@@ -1035,13 +1036,20 @@ print('contract_field_mismatch' if mod.duplicate_json_keys(sys.stdin.read()) els
   assert.equal(readThroughputVisitorContract({ qualifiedFact: true }).reason, 'input_not_a_research_reading')
   assert.equal(visitorContractStaysOff({ schema: THROUGHPUT_READ_CONTRACT_SCHEMA }), true)
   const ci = readFileSync('.github/workflows/ci.yml')
-  assert.equal(ci.byteLength, timeoutSuccessorCi.bytes)
-  assert.equal(sha256(ci), timeoutSuccessorCi.sha256)
+  assert.equal(ci.byteLength, hostedPg17TimeoutSuccessorCi.bytes)
+  assert.equal(sha256(ci), hostedPg17TimeoutSuccessorCi.sha256)
+  const hostedTimeoutAfter = '  hosted_v3_native_pg17:\n    name: Hosted V3 — native PostgreSQL 17 (${{ matrix.group }})\n    runs-on: ubuntu-24.04\n    timeout-minutes: 45\n'
+  const hostedTimeoutBefore = '  hosted_v3_native_pg17:\n    name: Hosted V3 — native PostgreSQL 17 (${{ matrix.group }})\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n'
   const timeoutAfter = '    name: Repository verification\n    runs-on: ubuntu-24.04\n    timeout-minutes: 45\n'
   const timeoutBefore = '    name: Repository verification\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n'
   const ciText = ci.toString('utf8')
-  assert.equal(ciText.split(timeoutAfter).length, 2)
-  const phase0Restored = Buffer.from(ciText.replace(timeoutAfter, timeoutBefore), 'utf8')
+  assert.equal(ciText.split(hostedTimeoutAfter).length, 2)
+  const timeoutSuccessorRestored = Buffer.from(ciText.replace(hostedTimeoutAfter, hostedTimeoutBefore), 'utf8')
+  assert.equal(timeoutSuccessorRestored.byteLength, timeoutSuccessorCi.bytes)
+  assert.equal(sha256(timeoutSuccessorRestored), timeoutSuccessorCi.sha256)
+  const timeoutSuccessorText = timeoutSuccessorRestored.toString('utf8')
+  assert.equal(timeoutSuccessorText.split(timeoutAfter).length, 2)
+  const phase0Restored = Buffer.from(timeoutSuccessorText.replace(timeoutAfter, timeoutBefore), 'utf8')
   assert.equal(phase0Restored.byteLength, phase0Ci.bytes)
   assert.equal(sha256(phase0Restored), phase0Ci.sha256)
   assert.match(readFileSync('vercel.json', 'utf8'), /"official-truth-throughput-\*": false/)
