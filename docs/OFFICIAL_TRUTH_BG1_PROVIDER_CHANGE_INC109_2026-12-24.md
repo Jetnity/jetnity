@@ -1,8 +1,10 @@
 # BG1 – Provider-Änderungsvertrag für Incident 109 (24.12.2026)
 
-**DRAFT / RESEARCH_ONLY / SQL `CANDIDATE / UNAPPLIED`.** Auftrag: «VERBINDLICHER TL-UMSETZUNGSAUFTRAG – BG1 PROVIDER-INTEGRITÄT / INCIDENT 109». Unabhängige Abnahme: «Jetnity Hauptplan 112». Draft [#1377](https://github.com/Jetnity/jetnity/pull/1377), Branch `cursor/bg1-provider-integritaet-05bd`, Basis `main` `cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac`.
+**DRAFT / RESEARCH_ONLY / SQL `CANDIDATE / UNAPPLIED`.** Auftrag: «VERBINDLICHER TL-UMSETZUNGSAUFTRAG – BG1 PROVIDER-INTEGRITÄT / INCIDENT 109». TL-Restauftrag vom selben Tag nach Prüfung des Heads `2071492f9`: Grundarchitektur akzeptiert, Punkte F1 bis F4 hier umgesetzt. Unabhängige Abnahme: «Jetnity Hauptplan 112». Draft [#1377](https://github.com/Jetnity/jetnity/pull/1377), Branch `cursor/bg1-provider-integritaet-05bd`, `main` `7a74b4da429738c6e72f5bd156e714ecbd7d5ae3` per Merge enthalten.
 
 Keine Production-Abfrage, keine Installation, kein Resume, kein Deploy, CHF 0. Incident 109 bleibt HOLD. `extensions.grant_pg_net_access()` bleibt unverändert.
+
+**TL-Entscheide:** Freigaben gelten höchstens 24 Stunden. Der Vertrag heisst `BG1 Provider Change Contract V1` (`BG1-PROVIDER-INC109`). Der Production-Nachfolger ist **BG1 V11**, Tabelle `official_v3_guard_private.bg1_prod_provider_change_inc109_v11`.
 
 Paket: `scripts/db/official-truth-bg1-provider-contract-1/`, gebaut von `assemble.mjs`, Hashes in `PACKAGE-MANIFEST.json`.
 
@@ -25,7 +27,7 @@ BG1 vergleicht den Live-Katalog vollständig mit der letzten Baseline V8 und spe
 
 ## BG1-P2: Änderungsvertrag
 
-`provider-change-contract.v1.json` (`BG1-PROVIDER-INC109`, Version 1) verbindet Objekt, Vorgänger, Nachfolger, Evidenz und Freigaben über einen Digest.
+`provider-change-contract.v1.json` (`BG1 Provider Change Contract V1`) verbindet Objekt, Vorgänger, Nachfolger, Evidenz und Freigaben über einen Digest.
 
 | Geprüft wird | Wie |
 | --- | --- |
@@ -37,9 +39,25 @@ BG1 vergleicht den Live-Katalog vollständig mit der letzten Baseline V8 und spe
 
 Die Prüfung nimmt den V8-Wert, ersetzt genau dieses eine Element und verlangt Gleichheit mit dem Live-Wert. Es gibt keine Toleranzliste und keine Wildcard. Der Nachfolger prüft das bei jedem BG1-Lauf erneut. Ein weiteres Provider-Update sperrt wieder und braucht einen neuen Vertrag. Auch die Rückkehr zur alten Funktion sperrt.
 
-**Der Vertrag ist absichtlich unvollständig.** Elf Werte stehen auf `REQUIRES_PRODUCTION_READBACK`. Solange einer offen ist, bricht der Installer mit `BG1_PROVIDER_CONTRACT_INCOMPLETE` ab, auch mit Freigaben.
+**Der Vertrag ist absichtlich unvollständig.** Vierzehn Werte sind offen: elf aus einem Production-Readback und drei aus fachlicher Prüfung. Solange einer offen ist, bricht der Installer mit `BG1_PROVIDER_CONTRACT_INCOMPLETE` ab, auch mit Freigaben.
 
-Freigaben sind zwei Angaben, `TECHNICAL_LEAD / CONTRACT_REVIEW` und `PRODUCT_OWNER / PRODUCTION_INSTALL`. Beide nennen Vertragsdigest, Paket-Head, Verweis und Zeitpunkt und gelten höchstens 24 Stunden. **Die 24 Stunden sind mein Vorschlag und brauchen den TL-Entscheid.** Die Supportantwort steht als Evidenz mit leerem `authorizes`.
+Freigaben sind zwei Angaben, `TECHNICAL_LEAD / CONTRACT_REVIEW` und `PRODUCT_OWNER / PRODUCTION_INSTALL`. Beide nennen Vertragsdigest, Paket-Head, Verweis und Zeitpunkt und gelten höchstens 24 Stunden. Die Supportantwort steht als Evidenz mit leerem `authorizes`.
+
+### Provider-Evidenz (F2)
+
+- **Original der Supportantwort:** Bisher liegt nur die übermittelte Zusammenfassung vor. Das Original muss vor einer Installation geprüft werden. Der Vertrag verlangt dafür SHA-256 und Prüfverweis (`REQUIRES_ORIGINAL_REVIEW`). Das Original selbst kommt nicht ins Repository, weil es Personennamen enthält.
+- **Neue Definition:** Der Preflight liefert den vollständigen Text. Ein Digest lässt sich erst eintragen, wenn der Verweis auf die fachliche Prüfung steht (`REQUIRES_DEFINITION_REVIEW`). Sonst bricht der Paketbau ab.
+- **Alte Definition:** V8 kennt nur ihren Digest. Der alte Text wird nicht rekonstruiert. Ob sich nur `search_path` oder auch der Funktionskörper geändert hat, ist offen, denn der Digest umfasst beides.
+- Die Verweise belegen, wo geprüft wurde. Sie beweisen keine Prüfung und ersetzen keine Freigabe.
+
+### Paketidentität (F1)
+
+| Prüfung | Wo | Was sie zeigt |
+| --- | --- | --- |
+| Freigabe-Angaben vollständig, gleicher Vertragsdigest, gleicher angegebener Head, höchstens 24 Stunden alt | im SQL | Die Angaben passen zusammen |
+| Tatsächlicher Exact-Head und SHA-256 der auszuführenden Datei | ausserhalb, unmittelbar vor der Ausführung | Es läuft wirklich das geprüfte Paket |
+
+Das SQL authentifiziert keine Person. Es kennt weder den Commit noch den Hash seiner eigenen Datei, und `packageHead` ist dort nur eine Angabe. Die äussere Prüfung ist deshalb Pflicht: [Release-Preflight](../scripts/db/official-truth-bg1-provider-contract-1/README.md#release-preflight-pflicht). Es gibt keine Signaturen und keine neue Infrastruktur.
 
 ## BG1-P3: Wiederherstellungspfad
 
@@ -47,10 +65,10 @@ Jeder Schritt braucht eine eigene Freigabe. Nichts davon ist ausgeführt.
 
 | Nr. | Schritt | Voraussetzung |
 | --- | --- | --- |
-| 1 | `production-read-only-preflight.sql` lesen | Freigabe für eine Production-Abfrage |
-| 2 | Werte prüfen und als Folge-PR in den Vertrag eintragen, Paket neu bauen | genau 1 Abweichung, Klasse `PROVIDER_MANAGED`, nur `definition` und `proconfig` geändert, `live_definition` fachlich geprüft |
-| 3 | Rollback-Probe auf Production | TL-PASS auf Exact-Head, separates PO-Go |
-| 4 | `COMMIT-CANDIDATE` installieren und zurücklesen | saubere Probe, frische Freigaben |
+| 1 | `production-read-only-preflight.sql` lesen | Release-Preflight bestanden, Freigabe für eine Production-Abfrage |
+| 2 | Original der Supportantwort und neue Definition prüfen, Werte als Folge-PR in den Vertrag eintragen, Paket neu bauen | genau 1 Abweichung, Klasse `PROVIDER_MANAGED`, nur `definition` und `proconfig` geändert, `live_definition` fachlich geprüft |
+| 3 | Rollback-Probe auf Production | TL-PASS auf Exact-Head, Release-Preflight bestanden, separates PO-Go |
+| 4 | `COMMIT-CANDIDATE` installieren und zurücklesen | saubere Probe, Release-Preflight erneut bestanden, frische Freigaben |
 | 5 | Natürlichen vollständigen BG1-Lauf abwarten und zurücklesen | Installation bestätigt |
 | 6 | Resume durch den Owner | Owner-Sitzung mit AAL2, `official_v3_guard_review_v1`, dann `official_v3_guard_resume_v1` |
 
@@ -73,10 +91,29 @@ Jeder Schritt braucht eine eigene Freigabe. Nichts davon ist ausgeführt.
 - V9 und V10 brauchen je neue Funktions-Pins, die neue Vorgängerzeile und den neuen Katalogvergleich. V10 braucht zusätzlich den Eintrag in seiner Liste bekannter Baselines. Bei V9 gehen auch die Delta-Prüfung und die Guard-Dateien von V8 aus.
 - V9 und V10 schliessen sich heute gegenseitig aus. Das zweite Paket muss auf das erste aufsetzen.
 - Dieses Paket stoppt, wenn V7, V9, V10 oder ein unbekannter Nachfolger existiert. V10 stoppt umgekehrt bei diesem Nachfolger. Parallele Baselines entstehen so nicht.
-- Der Nachfolger heisst `bg1_prod_provider_change_inc109` und trägt keine Versionsnummer. Ob er eine bekommt, entscheidet der TL.
+- V11 ist ein Name, keine Reihenfolge. V11 folgt direkt auf V8 und kommt vor V9 und V10. Beide bleiben `UNAPPLIED` und werden später auf die tatsächlich installierte Kette angepasst.
 - An Unsplash- und Österreich-Funktionen wurde nichts geändert.
 
 Ein exakt begrenztes Vorgehen bei Plattformänderungen gab es bereits im November 2026 (`production-exact-drift-readonly.sql`, [Nachweis](OFFICIAL_TRUTH_BG1_AUTONOMOUS_TRANSIENT_RECOVERY_2026-11-20.md)).
+
+## Read-only-Preflight auf Production (F4)
+
+Statisch geprüft und in der PostgreSQL-17-CI synthetisch ausgeführt. **Auf Production nicht ausgeführt.**
+
+**Voraussetzungen:** unveränderte Datei, als `postgres`, PostgreSQL 17, eine einzige Sitzung ohne bereits offene Transaktion. Das Werkzeug muss das Ergebnis der vorletzten Anweisung anzeigen, denn die letzte ist `ROLLBACK`. Zeigt es nichts oder kommt ein Fehler, gilt STOP. Die Datei wird dafür nicht umgeschrieben.
+
+**Ablauf:** `REPEATABLE READ READ ONLY`, Laufzeit höchstens 20 s je Anweisung, Sperrfrist 3 s, am Ende `ROLLBACK`. Ein Gate prüft vor dem ersten Aufruf von Projektcode Transaktion, Rolle, Version sowie Körper, `search_path` und `STABLE` der Katalogfunktion.
+
+| Aufruf | Eignung zum reinen Lesen |
+| --- | --- |
+| `official_v3_guard_private.catalog_status_v1()` | einzige Projektfunktion. `LANGUAGE sql`, `STABLE`, SHA-256 gepinnt, ruft nur eingebaute Funktionen auf und enthält nur ein `SELECT` |
+| 25 eingebaute Funktionen (Liste im Manifest) | alle `STABLE` oder `IMMUTABLE`, in der CI gegen `pg_proc` geprüft. Keine sperrt, sendet, wartet oder ändert Einstellungen |
+
+Die frühere Abfrage des Alarmstatus ist entfernt. Sie rief `VOLATILE`-Funktionen auf, eine davon ohne Pin, und war für den Vertrag unnötig. Der offene Incident zeigt sich an den Zählern.
+
+**Gelesen werden** Systemkataloge, `cron.job`, die V8-Baseline und drei Zähler aus `state_v1`. Keine Zeilen aus `auth.users`, `auth.sessions`, `profiles`, Reisen oder Owner-Vorgängen. Von `cron.job` und den Rollen fliesst nur der Vergleich ein. **Ausgegeben werden** Digests, Zähler, Objektnamen, die Metadaten der einen Funktion und ihre aktuelle Definition.
+
+SHA-256 und Bytezahlen stehen je Datei im Manifest: `sha256`/`bytes` für die Datei, `sqlSha256`/`sqlBytes` für denselben Text ohne den letzten Zeilenumbruch, falls ein SQL-Werkzeug ihn abschneidet.
 
 ## Sicherheitsanalyse
 
@@ -84,7 +121,8 @@ Ein exakt begrenztes Vorgehen bei Plattformänderungen gab es bereits im Novembe
 | --- | --- | --- |
 | Fremde Änderung wird mit anerkannt | Gleichheit des ganzen Katalogs ausser einem Element | keiner bekannt |
 | Aktueller Stand wird ungeprüft zum Sollzustand | Werte stehen im Vertrag, der Digest im Guard | Prüfung in Schritt 2 muss die Definition wirklich lesen |
-| Gefälschte Freigabe | gebunden an Vertrag und Paket-Head, befristet | **Wer die `postgres`-Sitzung hat, kann sie selbst setzen.** Sie belegen keine Person. Die Autorität bleibt PO-Go und Owner mit AAL2. |
+| Gefälschte Freigabe | Angaben müssen zu Vertrag und Frist passen | **Wer die `postgres`-Sitzung hat, kann sie selbst setzen.** Sie belegen keine Person. Die Autorität bleibt PO-Go und Owner mit AAL2. |
+| Anderes Paket als das geprüfte | Release-Preflight mit Exact-Head und SHA-256 | Das SQL erkennt ein ausgelassenes Release-Preflight nicht |
 | Installation öffnet BG1 | neue Mindestgeneration und Beweiszeit, eigener Stopp im Installer | keiner bekannt |
 | Provider ändert erneut | sperrt wieder | neuer Vertrag und erneuter Ausfall bis dahin |
 | Lange Sperre | 25 s Laufzeit, 3 s Sperrfrist, eine Transaktion | Dauer auf Production unbekannt |
@@ -105,6 +143,8 @@ Alle nativen Nachweise laufen synthetisch in der bestehenden PostgreSQL-17-CI (`
 | Historie unverändert | Vergleich vor und nach Probe und Commit |
 | Alte Vollnachweise zählen nicht | auch mit gefälschtem Resume und höherer Generation |
 | Fehlende oder ungültige Freigaben | 16 Fälle |
+| Fachliche Prüfung fehlt | Installer stoppt trotz vollständiger Production-Werte |
+| Preflight schreibt nichts | keine Transaktions-ID vergeben, Historie gleich; falsche Rolle, Transaktion oder Katalogfunktion stoppt |
 | Kein automatischer Resume | nach Installation und nach neuem Vollnachweis geschlossen |
 | Resume-Autorität | anon, service_role, ohne Anspruch, AAL1, Nicht-Owner und falsche Auswahl abgelehnt |
 | Schutzverträge | RLS, Auth, MA1 und Official Truth: bestehende Pflicht-CI |
@@ -123,8 +163,6 @@ V8 speichert von der alten Funktion nur den Digest. Ihr Quelltext lässt sich da
 
 `ROADMAP.md` nennt am 21.11.2026 Incident/Resume 108/108. «Incident 109» ist deshalb vermutlich die Guard-Generation 109. Der Vertrag nimmt das nicht an.
 
-## Offene Entscheide
+## Offener Entscheid
 
-- Gültigkeit der Freigaben: 24 Stunden wie vorgeschlagen oder anders.
 - Freigabe des reinen Lesens auf Production (Schritt 1).
-- Versionsnummer für den Nachfolger, ja oder nein.

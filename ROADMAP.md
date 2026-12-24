@@ -1,8 +1,8 @@
 # Jetnity – Roadmap
 
-## 24.12.2026 – BG1 Provider-Änderungsvertrag für Incident 109, vorbereitet und nicht installiert
+## 24.12.2026 – BG1 V11, Provider-Änderungsvertrag für Incident 109, vorbereitet und nicht installiert
 
-BG1 sperrt, seit Supabase `extensions.grant_pg_net_access()` gehärtet hat. Der Draft bereitet eine exakte, einzeln freizugebende Anerkennung vor (ADR-0279). Reihenfolge: Freigabe für den reinen Lese-Preflight, Vertragswerte eintragen, Installation, neuer Vollnachweis, Owner-Resume. Erst danach können Unsplash V9 und Österreich V10 einzeln auf den neuen Vorgänger umgestellt und installiert werden. Incident 109 und G2–G5 bleiben HOLD. [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).
+BG1 sperrt, seit Supabase `extensions.grant_pg_net_access()` gehärtet hat. Der Draft bereitet eine exakte, einzeln freizugebende Anerkennung vor (ADR-0279). Reihenfolge: Freigabe für den reinen Lese-Preflight, Original-Supportantwort und neue Definition prüfen, Vertragswerte eintragen, Installation, neuer Vollnachweis, Owner-Resume. Erst danach können Unsplash V9 und Österreich V10 einzeln auf den neuen Vorgänger umgestellt und installiert werden. Incident 109 und G2–G5 bleiben HOLD. [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).
 
 ## 23.12.2026 – «Meine Reisen» als Bildkarten und neues neutrales Motiv, Draft
 
