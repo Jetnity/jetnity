@@ -328,10 +328,26 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   ] as const
   assert.deepEqual(timeoutCiSuccessor.map(row => row.path), ['.github/workflows/ci.yml'])
   assert.equal(new Set(timeoutCiSuccessor.map(row => row.path)).size, 1)
+  // Finite Hosted V3 PG17 timeout successor. Historical verify-timeout identity stays exact.
+  // Reverse only the reviewed Hosted V3 30→45 timeout, then apply the unchanged
+  // verify-timeout reconstruction to the restored successor workflow bytes.
+  const hostedPg17TimeoutCiSuccessor = [
+    { path: '.github/workflows/ci.yml',
+      previousReviewed: { bytes: 53746, sha256: 'e4d5b0d435ae324f9d960dfc0068655bfa991b9e97258fbf0564feee1039f840' },
+      reviewed: { bytes: 53746, sha256: '3980d4c113f47f59af27085b41348529a7a5ddbd41037ea2adf16ef0685841ce' } },
+  ] as const
+  assert.deepEqual(hostedPg17TimeoutCiSuccessor.map(row => row.path), ['.github/workflows/ci.yml'])
+  assert.equal(new Set(hostedPg17TimeoutCiSuccessor.map(row => row.path)).size, 1)
+  const hostedTimeoutAfter = '  hosted_v3_native_pg17:\n    name: Hosted V3 — native PostgreSQL 17 (${{ matrix.group }})\n    runs-on: ubuntu-24.04\n    timeout-minutes: 45\n'
+  const hostedTimeoutBefore = '  hosted_v3_native_pg17:\n    name: Hosted V3 — native PostgreSQL 17 (${{ matrix.group }})\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n'
+  assert.equal(bg1AlarmWorkflowSource.split(hostedTimeoutAfter).length, 2)
+  const hostedTimeoutPredecessor = bg1AlarmWorkflowSource.replace(hostedTimeoutAfter, hostedTimeoutBefore)
+  assert.equal(Buffer.byteLength(hostedTimeoutPredecessor, 'utf8'), hostedPg17TimeoutCiSuccessor[0].previousReviewed.bytes)
+  assert.equal(sha256Hex(hostedTimeoutPredecessor), hostedPg17TimeoutCiSuccessor[0].previousReviewed.sha256)
   const timeoutAfter = '    name: Repository verification\n    runs-on: ubuntu-24.04\n    timeout-minutes: 45\n'
   const timeoutBefore = '    name: Repository verification\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n'
-  assert.equal(bg1AlarmWorkflowSource.split(timeoutAfter).length, 2)
-  const timeoutPredecessor = bg1AlarmWorkflowSource.replace(timeoutAfter, timeoutBefore)
+  assert.equal(hostedTimeoutPredecessor.split(timeoutAfter).length, 2)
+  const timeoutPredecessor = hostedTimeoutPredecessor.replace(timeoutAfter, timeoutBefore)
   assert.equal(Buffer.byteLength(timeoutPredecessor, 'utf8'), timeoutCiSuccessor[0].previousReviewed.bytes)
   assert.equal(sha256Hex(timeoutPredecessor), timeoutCiSuccessor[0].previousReviewed.sha256)
   // Prove the complete workflow is identical to the protected predecessor
@@ -357,6 +373,7 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   ] as const
   assert.deepEqual(next1652Packages.map(row => row.path), ['package.json', 'package-lock.json'])
   let reviewedNext1652Rows = 0
+  let reviewedHostedPg17TimeoutCiRows = 0
   let reviewedTimeoutCiRows = 0
   let reviewedThroughputCiRows = 0
   let reviewedBg1QueryCostCiRows = 0
@@ -501,7 +518,14 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
         timeoutChanged.previousReviewed, row.path)
       reviewedTimeoutCiRows++
     }
-    const previousNext1652 = timeoutChanged?.reviewed ?? previousTimeout
+    const previousHostedPg17Timeout = timeoutChanged?.reviewed ?? previousTimeout
+    const hostedPg17TimeoutChanged = hostedPg17TimeoutCiSuccessor.find(file => file.path === row.path)
+    if (hostedPg17TimeoutChanged) {
+      assert.deepEqual({ bytes: previousHostedPg17Timeout.bytes, sha256: previousHostedPg17Timeout.sha256 },
+        hostedPg17TimeoutChanged.previousReviewed, row.path)
+      reviewedHostedPg17TimeoutCiRows++
+    }
+    const previousNext1652 = hostedPg17TimeoutChanged?.reviewed ?? previousHostedPg17Timeout
     const next1652Changed = next1652Packages.find(file => file.path === row.path)
     if (next1652Changed) {
       assert.deepEqual({ bytes: previousNext1652.bytes, sha256: previousNext1652.sha256 },
@@ -533,5 +557,6 @@ test('protected sources retain C1, MI1, R28 and exact chained HMA1 PG17 successo
   assert.equal(reviewedPasskeySdkRows, 2)
   assert.equal(reviewedThroughputCiRows, 1)
   assert.equal(reviewedTimeoutCiRows, 1)
+  assert.equal(reviewedHostedPg17TimeoutCiRows, 1)
   assert.equal(reviewedNext1652Rows, 2)
 })
