@@ -15,7 +15,7 @@ import {
 import type { Trip, TripSummary } from '@/types/trips'
 
 /** Synthetische Konto-Reisen. Keine Kundendaten; drei offene und zwei archivierte Reisen. */
-function reise(id: string, titel: string, status: TripSummary['status'], start: string | null, ende: string | null): TripSummary {
+function reise(id: string, titel: string, status: TripSummary['status'], start: string | null, ende: string | null, ort?: string, land?: string): TripSummary {
   return {
     id,
     title: titel,
@@ -28,8 +28,8 @@ function reise(id: string, titel: string, status: TripSummary['status'], start: 
     status,
     updatedAt: '2026-11-20T12:00:00.000000Z',
     archivePreviousStatus: status === 'archived' ? 'planned' : null,
-    stages: [],
-    stageCount: 2,
+    stages: ort ? [{ name: ort, position: 1, countryCode: land ?? null }] : [],
+    stageCount: ort ? 1 : 0,
     dayCount: 8,
     itemCount: 5,
   }
@@ -60,11 +60,11 @@ function fixtureReise(): TripSummary[] {
 
 const REISEN: TripSummary[] = [
   ...fixtureReise(),
-  reise('00000000-0000-4000-8000-000000000001', 'Zermatt im Winter', 'planned', '2026-12-18', '2026-12-23'),
-  reise('00000000-0000-4000-8000-000000000002', 'Thailand Rundreise', 'planned', '2027-02-04', '2027-02-18'),
-  reise('00000000-0000-4000-8000-000000000003', 'Lissabon Wochenende', 'draft', null, null),
-  reise('00000000-0000-4000-8000-000000000004', 'Kyoto im Herbst', 'archived', '2025-10-12', '2025-10-20'),
-  reise('00000000-0000-4000-8000-000000000005', 'Island Ringstrasse', 'archived', '2025-06-03', '2025-06-12'),
+  reise('00000000-0000-4000-8000-000000000001', 'Zermatt im Winter', 'planned', '2026-12-18', '2026-12-23', 'Zermatt', 'CH'),
+  reise('00000000-0000-4000-8000-000000000002', 'Thailand Rundreise', 'planned', '2027-02-04', '2027-02-18', 'Bangkok', 'TH'),
+  reise('00000000-0000-4000-8000-000000000003', 'Lissabon Wochenende', 'draft', null, null, 'Lissabon', 'PT'),
+  reise('00000000-0000-4000-8000-000000000004', 'Kyoto im Herbst', 'archived', '2025-10-12', '2025-10-20', 'Kyoto', 'JP'),
+  reise('00000000-0000-4000-8000-000000000005', 'Island Ringstrasse', 'archived', '2025-06-03', '2025-06-12', 'Vík í Mýrdal', 'IS'),
 ]
 
 function ergebnisFuerAdresse(): SammlungErgebnis {

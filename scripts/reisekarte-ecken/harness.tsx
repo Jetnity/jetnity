@@ -1,9 +1,10 @@
 import { createRoot } from 'react-dom/client'
 
+import PersoenlicherReiseeinstieg from '@/components/account/PersoenlicherReiseeinstieg'
 import KontoReiseEintrag from '@/components/trips/KontoReiseEintrag'
 import type { TripSummary } from '@/types/trips'
 
-const reise: TripSummary = {
+const kurz: TripSummary = {
   id: 'reise-ecken',
   title: 'Schnee in Zermatt',
   origin: 'Zürich',
@@ -20,10 +21,24 @@ const reise: TripSummary = {
   itemCount: 3,
 }
 
+const orte = ['Zermatt', 'Innsbruck', 'Klagenfurt am Wörthersee', 'Ljubljana', 'Triest', 'Venedig', 'Friedrichshafen am Bodensee', 'Schaffhausen']
+
+const FAELLE: Record<string, TripSummary> = {
+  kurz,
+  lang: { ...kurz, title: 'Grosse Familienrundreise durch Südostasien mit Zwischenhalten in Bangkok, Chiang Mai und Luang Prabang im Frühling 2027' },
+  orte: { ...kurz, title: 'Rundreise', stages: orte.map((name, position) => ({ ...kurz.stages[0]!, name, position })) },
+  archiv: { ...kurz, title: 'Weihnachtsmarktwochenendreiseplanungsversuch', startDate: null, endDate: null, status: 'archived', archivePreviousStatus: 'planned' },
+}
+
+const parameter = new URLSearchParams(window.location.search)
+const reise = FAELLE[parameter.get('fall') ?? 'kurz'] ?? kurz
+
 const wurzel = document.getElementById('root')
 if (!wurzel) throw new Error('root fehlt')
 createRoot(wurzel).render(
-  <div className="bg-surface-75 px-4 py-8">
-    <KontoReiseEintrag reise={reise} />
+  <div className="workspace-shell">
+    <div className="workspace-content bg-surface-75 px-4 py-8">
+      {parameter.get('ansicht') === 'einstieg' ? <PersoenlicherReiseeinstieg reisen={[reise]} /> : <div className="max-w-xl"><KontoReiseEintrag reise={reise} /></div>}
+    </div>
   </div>,
 )

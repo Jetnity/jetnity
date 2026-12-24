@@ -143,13 +143,14 @@
     padding-top: 5rem;
   }
 
+  /* Der Text ist in rem breit: Unter etwa 1400 px reichten Prozentstufen allein nicht bis zum Zeilenende. */
   .hs-hero-verlauf {
     background-image: linear-gradient(
       100deg,
       rgb(var(--jet-brand-900) / 0.9) 0%,
-      rgb(var(--jet-brand-900) / 0.86) min(40rem, 38%),
-      rgb(var(--jet-brand-900) / 0.62) min(54rem, 54%),
-      rgb(var(--jet-brand-900) / 0.18) min(72rem, 74%),
+      rgb(var(--jet-brand-900) / 0.86) min(40rem, max(38%, 36rem)),
+      rgb(var(--jet-brand-900) / 0.62) min(54rem, max(54%, 50rem)),
+      rgb(var(--jet-brand-900) / 0.18) min(72rem, max(74%, 62rem)),
       rgb(var(--jet-brand-900) / 0) 100%
     );
   }

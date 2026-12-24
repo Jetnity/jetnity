@@ -25,7 +25,7 @@ const nebenKlasse =
 const aktionenKlasse =
   'mt-6 flex w-full min-w-0 flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center'
 const primaerKlasse =
-  'inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand-800 px-5 text-center text-sm font-semibold leading-tight text-white transition hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 motion-reduce:transition-none sm:w-auto'
+  'inline-flex min-h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-center text-sm font-semibold leading-tight text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 motion-reduce:transition-none sm:w-auto'
 const sekundaerKlasse =
   'inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-300 bg-white px-5 text-center text-sm font-semibold leading-tight text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 sm:w-auto'
 

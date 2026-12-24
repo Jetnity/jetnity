@@ -102,6 +102,19 @@ export function etappenZeitraumAnzeigen(
 }
 
 /**
+ * Zeitraum einer ganzen Reise in der Reiseliste, immer mit Jahr: «22. Okt. – 29. Okt. 2026», über den Jahreswechsel mit
+ * beiden Jahren. `null`, solange nicht beide Tage gültig sind.
+ */
+export function reisezeitraumAnzeigen(start: string | null | undefined, ende: string | null | undefined): string | null {
+  const von = tagLesen(start)
+  const bis = tagLesen(ende)
+  if (!von || !bis) return null
+  if (von.iso === bis.iso) return datumMitJahr(von.iso)
+  const anfang = von.jahr === bis.jahr ? etappenDatumOhneJahr : etappenDatumMitJahr
+  return `${anfang.format(von.zeit)} – ${etappenDatumMitJahr.format(bis.zeit)}`
+}
+
+/**
  * Wann ein Planpunkt stattfindet, so kurz wie möglich: Zeitraum für
  * Unterkunft und Mietwagen, sonst Tag und gespeicherte Uhrzeit.
  */

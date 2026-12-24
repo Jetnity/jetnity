@@ -1,5 +1,48 @@
 # Jetnity – Active Work Status
 
+## 24.12.2026 — UI/UX-Slice 2 «Meine Reisen», TL-Restauftrag B01–B03
+
+Gleicher Draft [#1374](https://github.com/Jetnity/jetnity/pull/1374), Branch `cursor/meine-reisen-motiv-543b`. TL-Entscheid CHANGES REQUIRED auf Exact-Head `b50e584c07bd7c37a5f583746a760a20140a67b5`. Regulärer Merge von `main` `553dc260a837935aa5b75db6c5f05f3a27277e27` (#1372), Konflikte nur in `DECISIONS.md`, `ROADMAP.md` und diesem Dokument; alle #1372-Einträge bleiben. ADR-0277 gehört jetzt «Organisieren», dieser Entscheid heisst ADR-0278. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy, CHF 0. Unsplash Production aus. `lib/travel-images/` unverändert.
+
+Auf `b50e584c0` reproduziert und minimal behoben:
+
+- B01: Auf der Startseite reichte der Verlauf im Hero zwischen 1024 und etwa 1300 px nicht bis hinter den Text. Auf dem neuen, helleren Motiv fiel der Titel bis auf 1,9 : 1, über Weiss bis auf 1,6 : 1. Die Verlaufsstufen haben jetzt eine Untergrenze in rem (`styles/startseite.css`). Kein Text geändert.
+- B01: Im Reiseeinstieg schnitt der runde Knopfrand bei 200 % Schrift in mehrzeiligen Text. Fester Radius.
+- B02: Lange Titel und viele Orte waren auf der Karte abgeschnitten. Beides steht jetzt ganz da.
+- B02: In WebKit wurde das Bildfeld breiter als die Karte (bei 390 px bis 204 px). Text war abgeschnitten und das ⓘ nicht erreichbar.
+- B03: Im Einstieg folgte das ⓘ der kleinen statt der gezeigten grossen Fotodatei. Es stand deshalb auf dem neutralen Motiv oder fehlte auf einem sichtbaren Foto.
+
+Lokal auf dem zusammengeführten Stand, Chromium und Playwright-WebKit: 0 FAIL.
+
+- B01: App-weite Abnahme je 979 von 979. Kontrast auf Hero, Startseitenkarten, Entdecken, Reisekopf, «Organisieren»-Etappen und Miniaturen 5712 von 5712, auf Reisekarten, Einstieg und Kontostart 1904 von 1904, bei 14 Breiten von 320 bis 1920 px, Hell und Dunkel, über Weiss, Fotoersatz und allen vier Motiven. Kleinster Wert normaler Text 4,55, grosser Text 4,62.
+- B02: 3168 von 3168, dazu `scripts/reisekarte-ecken/abnahme.mjs` 1431 von 1431.
+- B03: 448 von 448.
+- Production-Build, TypeScript, Lint (0 Fehler), sechs `check:*`-Skripte; Bild-, Karten-, Startseiten-, Merklisten- und Workspace-Tests 271 von 271.
+
+Ein erster B01-Lauf unter Last meldete in WebKit 6 FAIL an den Einstiegsknöpfen bei 200 % Schrift. Ursache war die Messung vor dem fertigen Seitenaufbau (höchstens 0,4 s); mit Warten auf ein ruhiges Layout ist derselbe Block 784 von 784 grün. Kein Produktcode geändert.
+
+NOT_RUN: natives Safari, echte Unsplash-Fotos (Ersatzbilder), echtes iPhone, `test:core` lokal (kein PostgreSQL; massgebend ist die Pflicht-CI).
+
+Restpunkte ausserhalb: altes Linkvorschaubild (`ROADMAP.md`). Der Vorsatz `scripts/unsplash-ortsbilder/vorsatz.mjs` und `scripts/premium-redesign-a/fixtures.ts` (Fall `graz`) laufen auf dem aktuellen Code nicht mehr; geprüft wurde mit angepassten Kopien ausserhalb des Repositorys.
+
+Nächster Schritt: Pflicht-CI auf dem Merge-Head, danach STOP zur unabhängigen TL-Nachabnahme. Keine nachträglichen CI-Dokumentationscommits.
+
+## 23.12.2026 — UI/UX-Slice 2: «Meine Reisen» und neutrales Motiv
+
+Neuer Draft auf Branch `cursor/meine-reisen-motiv-543b`. Basis `main` `3d156aaf0` (nach #1369 und #1370), danach reguläre Merges von `main` `0de557bbf` (#1371) und `4bf25ac8d` (#1373). Konflikte nur in `DECISIONS.md`, `ROADMAP.md` und dieser Datei; die Entscheidung heisst wegen #1371 und #1372 ADR-0278. Unabhängige Abnahme: «Jetnity Arbeitsplan Update 13». Kein Ready, kein Merge, keine DB-, Auth-, RLS- oder ENV-Änderung, CHF 0.
+
+PO-Präzisierung während der Umsetzung: Die Unsplash-Anbindung wird nicht dupliziert, umgangen oder gebrochen; aufgewertet werden das neutrale Motiv und die Karten. Ein dafür gebautes Fotobündel ist verworfen und nicht im Branch. `lib/travel-images/` samt Tests ist byteidentisch mit `main`.
+
+Umgesetzt: Landschaftsmotiv in vier Spielarten für Hell und Dunkel; Bildkarten, Einstieg, Leerzustand und Filter auf `/reisen` (ADR-0278). Startseitentexte, Suchboxen und Angebotskarten von «Organisieren» sind unverändert. Einzige Änderung im Ordner `components/trips/organisieren/`: `Reisefoto` nimmt optional die grosse Fotofassung.
+
+Lokal geprüft: Production-Build, Typecheck, Lint und Hygiene-Checks grün; `lib/travel-images/*.test.ts` unverändert grün; Kartenabnahme in Chromium 131 von 131. `test:core`: 11522 von 11580 bestanden, 28 fehlgeschlagen, 20 abgebrochen, 10 übersprungen. Ursache der roten Tests: lokal fehlt PostgreSQL. Zwei weitere sind unabhängig davon und schlagen auf der unveränderten Basis `4b6de7fd8` ebenso fehl: `workspace-browser.test.ts` («Verbindungsdetail …») und zeitweise `ingress/file.test.ts` («N1 refuses in_place …»).
+
+Offen: Sichtabnahme durch den Product Owner, natives Safari, echte Unsplash-Fotos (geprüft nur mit Ersatzbildern).
+
+Befund ausserhalb des Slices: Die schmale Seitenleiste klappt beim Überfahren auf und verschiebt dabei ihre Einträge nach unten. Ein sofortiger Klick auf «Dunkel» trifft deshalb «Hell». Die Leiste ist hier nicht geändert.
+
+Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach unabhängige Exact-Head-Abnahme.
+
 ## 24.12.2026 — Organisieren (UI/UX-Slice 1), TL-Restkorrektur B01-R1
 
 Gleicher Draft #1372, Branch `cursor/organisieren-suchleisten-6c50`. TL-Entscheid auf Exact-Head `e3ce49c213baf661177fdaecc55e0e8bd8a99c71`: B02, B03, B04, ADR-0277 und das Design sind TL-PASS, CHANGES REQUIRED nur für B01-R1. `main` steht unverändert auf `4bf25ac8dfac7a3072effe26b8fcf4235bca5718` und ist enthalten. Kein Rebase, kein Force-Push, kein Ready, kein Merge, kein Deploy, CHF 0. Production HOLD, Unsplash Production aus, Official Truth RESEARCH_ONLY.
