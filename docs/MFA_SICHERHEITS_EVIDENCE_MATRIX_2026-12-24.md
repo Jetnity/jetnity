@@ -16,7 +16,7 @@ Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine
 - `B` `lib/auth/zwei-faktor-ablauf-browser.test.ts`, echter Browser
 - `A` `lib/auth/aal2-abdeckung.test.ts`, ruft die Lesewege auf und prüft jede Datei, die eine Sitzung öffnet
 - `C` `lib/auth/callback-abschluss.test.ts`
-- `E` lokaler Durchlauf mit GoTrue v2.200.0, PostgREST, PostgreSQL 16 und Production-Build. 98 Prüfungen, alle bestanden. **Nicht im Repository und nicht in der CI.**
+- `E` lokaler Durchlauf mit GoTrue v2.200.0, PostgREST, PostgreSQL 16 und Production-Build. 133 Prüfungen, alle bestanden, davon 34 zu B02-R1 und B03-R1. **Nicht im Repository und nicht in der CI.**
 
 ## 1. Wiederherstellungscodes
 
@@ -109,7 +109,7 @@ Gespeichert werden je Konto: Salz, Hashes, Erstellzeit, Versuchszähler und Zeit
 | Acht gleichzeitige Freigaben ergeben eine | DB (eindeutiger Index) | N | – |
 | Installation und Rückbau ganz oder gar nicht | DB (eine Transaktion) | N (Rückbau mit fremder Abhängigkeit) | – |
 | Einlösen, Abmelden und Entfernen sind **nicht** gemeinsam atomar | zwei Systeme | – | Keine Zusage. Stattdessen gelten die nächsten vier Zeilen |
-| Jeder Schritt scheitert einmal oder seine Antwort geht verloren: kein falscher Erfolg, derselbe Code führt zu Ende | App und DB | W (14 Fälle), E (12 Fälle mit echtem Auth-Server) | 24 Stunden |
+| Jeder Schritt scheitert einmal oder seine Antwort geht verloren: kein falscher Erfolg, derselbe Code führt zu Ende | App und DB | W (jeder Schritt davor und danach), E (12 Fälle mit echtem Auth-Server) | 24 Stunden |
 | Erfolg erst nach neuem Lesen beim Auth-Server | App | W, E | – |
 | Nie fällt ein Faktor, solange eine andere Sitzung nicht bestätigt beendet ist | App | W, E | Eine neue Anmeldung dazwischen ist möglich |
 | Eine danach eingerichtete App wird nie entfernt | App (Zeitvergleich) | W, B | Uhren von Auth-Server und DB |
