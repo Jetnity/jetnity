@@ -122,6 +122,7 @@ async function projektCss() {
     'components/trips/organisieren/organisieren.css',
     'components/trips/organisieren/hotelsuche.css',
     'components/trips/organisieren/fluege/flugsuche.css',
+    'components/trips/organisieren/suchleiste/suchleiste.css',
     'styles/white-mint.css',
   ]
   const extra = dateien.map((datei) => readFileSync(join(process.cwd(), datei), 'utf8')).join('\n')

@@ -45,15 +45,14 @@ const ANSICHTEN = [
   { name: 'einreise', suche: '?ansicht=einreise', ueberschrift: 'Einreise und Visum prüfen' },
 ] as const
 
-/** #1312: Anbieterformulare liegen hinter einem Schalter. Der Text des Schalters wechselt beim Öffnen. */
-const SUCHAKTIONEN = [
-  { key: 'fluege', tab: 'Flüge', aktion: 'Weitere Flüge suchen' },
-  { key: 'unterkunft', tab: 'Unterkunft', aktion: 'Neue Unterkünfte suchen' },
-  { key: 'aktivitaeten', tab: 'Aktivitäten', aktion: 'Weitere Aktivitäten entdecken' },
-  { key: 'mietwagen', tab: 'Mietwagen', aktion: 'Mietwagenangebote suchen' },
-  { key: 'verbindungen', tab: 'Verbindungen', aktion: 'Weitere Verbindungen suchen' },
+/** Alle fünf Suchen stehen sofort da. `fenster`: das eine Fenster für Personen und Zusatzangaben. */
+const SUCHEN = [
+  { key: 'fluege', tab: 'Flüge', fenster: 'Reisende und Klasse' },
+  { key: 'unterkunft', tab: 'Unterkunft', fenster: 'Gäste und Zimmer' },
+  { key: 'aktivitaeten', tab: 'Aktivitäten', fenster: null },
+  { key: 'mietwagen', tab: 'Mietwagen', fenster: 'Fahrer und Zeiten' },
+  { key: 'verbindungen', tab: 'Verbindungen', fenster: 'Reisende' },
 ] as const
-const SUCHE_SCHLIESSEN = 'Angebotssuche schliessen'
 
 const OMIO_REGISTER = {
   date: '2026-11-20',
@@ -148,7 +147,7 @@ async function oeffnen(breite: number, thema: 'light' | 'dark', hoehe = 844, sch
   return { context, page, fehler, fremd }
 }
 
-async function gehe(page: Page, suche: string, klick?: string, suchflaeche: 'offen' | 'zu' = 'offen') {
+async function gehe(page: Page, suche: string, klick?: string) {
   await page.evaluate((ziel) => {
     window.history.pushState(window.history.state, '', ziel)
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -165,13 +164,14 @@ async function gehe(page: Page, suche: string, klick?: string, suchflaeche: 'off
   if (kategorie) {
     const aktuell = await page.evaluate(() => new URLSearchParams(window.location.search).get('kategorie'))
     assert.equal(aktuell, kategorie, `Kategorie ${kategorie} im Beispiel-Trip nicht erreichbar`)
-    // #1312: Anbieterformulare sind absichtlich erst nach einer ausdrücklichen Aktion sichtbar.
-    const schalter = page.locator(`[data-organisieren-suche-toggle="${kategorie}"]`)
-    await schalter.waitFor({ state: 'visible' })
-    const gewuenscht = suchflaeche === 'offen'
-    if ((await schalter.getAttribute('aria-expanded') === 'true') !== gewuenscht) await schalter.click()
-    await page.locator(`[data-organisieren-suche="${kategorie}"]`).waitFor({ state: gewuenscht ? 'visible' : 'hidden' })
+    await sucheSteht(page, kategorie)
   }
+}
+
+async function sucheSteht(page: Page, kategorie: string) {
+  assert.equal(await page.locator('[data-organisieren-suche-toggle]').count(), 0, 'Suche hinter einem Schalter')
+  await page.locator(`[data-organisieren-suche="${kategorie}"] .sl`).waitFor({ state: 'visible' })
+  if (kategorie === 'verbindungen') await page.locator('[data-organisieren-suche="verbindungen"] .ov-search').waitFor()
 }
 
 async function messen(page: Page): Promise<Messung> {
@@ -298,39 +298,6 @@ function fehlerAus(m: Messung, wo: string): string[] {
   return meldungen
 }
 
-/**
- * Lage der ersten Zeile unter dem Reiter: die erste gespeicherte Leistung, sonst die Überschrift
- * des Leerzustands. Sie darf weder unter der festen Kopfzeile noch unter der festen Fussleiste
- * liegen und muss an ihrer Oberkante tatsächlich getroffen werden.
- */
-async function ersteZeileLage(page: Page, kategorie: string) {
-  return page.evaluate((key) => {
-    const bereich = document.querySelector(`[data-organisieren-bestand="${key}"]`)
-    const zeile = bereich?.querySelector('button.org-bestand-zeile') ?? bereich?.querySelector('h3') ?? null
-    if (!bereich || !zeile) return { fehlt: true as const }
-    const fest = (e: Element) => ['fixed', 'sticky'].includes(getComputedStyle(e).position) && e.getBoundingClientRect().height > 0
-    const kopf = [...document.querySelectorAll('header')].filter(fest).reduce((unten, e) => Math.max(unten, e.getBoundingClientRect().bottom), 0)
-    const dock = [...document.querySelectorAll('.workspace-bottom-nav, .workspace-cost-bar')]
-      .filter((e) => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().height > 0)
-      .reduce((oben, e) => Math.min(oben, e.getBoundingClientRect().top), window.innerHeight)
-    const r = zeile.getBoundingClientRect()
-    const x = r.left + Math.min(r.width / 2, 24)
-    const y = r.top + Math.min(r.height / 2, 12)
-    const treffer = y >= 0 && y < window.innerHeight ? document.elementFromPoint(x, y) : null
-    return { fehlt: false as const, oben: Math.round(r.top), unten: Math.round(r.bottom), kopf: Math.round(kopf), dock: Math.round(dock), hoehe: window.innerHeight, getroffen: Boolean(treffer && bereich.contains(treffer)) }
-  }, kategorie)
-}
-
-/** Fokus per Tastatur auf den Schalter der Angebotssuche, ausgehend vom gewählten Reiter. */
-async function fokusAufSchalter(page: Page, kategorie: string) {
-  await page.locator('[role=tab][aria-selected=true]').first().focus()
-  for (let schritt = 0; schritt < 16; schritt += 1) {
-    await page.keyboard.press('Tab')
-    if (await page.evaluate((key) => Boolean(document.activeElement?.matches(`[data-organisieren-suche-toggle="${key}"]`)), kategorie)) return true
-  }
-  return false
-}
-
 /** Sichtbarer Fokusring: Umriss oder voller Ring (Schatten ohne Unschärfe) von mindestens 2 px, 3:1 zur Fläche dahinter. */
 async function fokusRing(page: Page) {
   const lage = await page.evaluate(() => {
@@ -354,7 +321,7 @@ async function fokusRing(page: Page) {
     }
     return { lagen, grund }
   })
-  if (!lage.grund) return { ok: false, text: 'kein deckender Hintergrund hinter dem Schalter' }
+  if (!lage.grund) return { ok: false, text: 'kein deckender Hintergrund hinter dem Element' }
   const grund = [lage.grund[0]!, lage.grund[1]!, lage.grund[2]!] as const
   const messwerte = lage.lagen
     .filter((l) => l.farbe[3]! >= 0.99 && l.breite >= 2)
@@ -541,74 +508,57 @@ describe('Workspace-Niveau im echten Browser', () => {
       }
     }
   })
-  test('Angebotssuche (#1312): geschlossen und offen in allen fünf Kategorien bei 320 bis 430 px in Hell und Dunkel', async () => {
+
+  test('jede Suche steht nach dem Reiterwechsel sofort im Bild, mit einem Angabenfenster in Hell und Dunkel', async () => {
     const meldungen: string[] = []
-    const audit = async (page: Page, wo: string, aktion: string) => {
+    const kontrastMelden = async (page: Page, wo: string, texte: string[]) => {
       const paare = await page.evaluate(() => (window.__whiteMintPaareSammeln ? window.__whiteMintPaareSammeln('.workspace-content') : []))
-      const urteil = paarePruefen(paare, [aktion, `${aktion} border`])
+      const urteil = paarePruefen(paare, texte)
       if (!urteil.ok) meldungen.push(`${wo}: Kontrast ${urteil.fehler.slice(0, 4).join(' | ')}`)
     }
-    const zeilePruefen = async (page: Page, key: string, wo: string) => {
-      const lage = await ersteZeileLage(page, key)
-      if (lage.fehlt) return meldungen.push(`${wo}: erste Zeile fehlt`)
-      if (!lage.getroffen) meldungen.push(`${wo}: erste Zeile wird an der Oberkante nicht getroffen ${JSON.stringify(lage)}`)
-      if (lage.oben < lage.kopf - 0.5) meldungen.push(`${wo}: erste Zeile liegt unter der Kopfzeile ${JSON.stringify(lage)}`)
-      if (lage.oben >= lage.dock) meldungen.push(`${wo}: erste Zeile liegt unter der Fussleiste ${JSON.stringify(lage)}`)
-    }
-    const schalterPruefen = async (page: Page, key: string, wo: string, offen: boolean) => {
-      const schalter = page.locator(`[data-organisieren-suche-toggle="${key}"]`)
-      const flaeche = page.locator(`[data-organisieren-suche="${key}"]`)
-      assert.equal(await schalter.getAttribute('aria-expanded'), String(offen), `${wo}: aria-expanded`)
-      assert.equal(await flaeche.isVisible(), offen, `${wo}: Suchfläche ${offen ? 'nicht sichtbar' : 'sichtbar'}`)
-      const gesteuert = await schalter.getAttribute('aria-controls')
-      assert.equal(await page.locator(`[id="${gesteuert}"]`).getAttribute('data-organisieren-suche'), key, `${wo}: aria-controls zeigt nicht auf die Suchfläche`)
-      const kasten = await schalter.evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        return { links: r.left, rechts: r.right, hoehe: r.height, iw: window.innerWidth }
-      })
-      if (kasten.links < -0.5 || kasten.rechts > kasten.iw + 0.5) meldungen.push(`${wo}: Schalter ausserhalb des Bildes ${JSON.stringify(kasten)}`)
-      if (kasten.hoehe < 43.5) meldungen.push(`${wo}: Schalter nur ${Math.round(kasten.hoehe)}px hoch`)
-    }
-
     for (const thema of THEMEN) {
       for (const breite of BREITEN) {
         const { context, page, fehler, fremd } = await oeffnen(breite, thema)
-        for (const [index, { key, tab, aktion }] of SUCHAKTIONEN.entries()) {
-          const wo = (zustand: string) => `${key} ${zustand} ${breite}px ${thema}`
-          if (index === 0) await gehe(page, `?ansicht=organisieren&kategorie=${key}`, undefined, 'zu')
-          else {
-            await page.getByRole('tab', { name: tab, exact: true }).click()
-            await page.locator(`[data-organisieren-suche-toggle="${key}"]`).waitFor({ state: 'visible' })
-            await page.waitForTimeout(300)
-            await zeilePruefen(page, key, wo('nach Reiterwechsel'))
-          }
-          await schalterPruefen(page, key, wo('geschlossen'), false)
-          meldungen.push(...fehlerAus(await messen(page), wo('geschlossen')))
-          await audit(page, wo('geschlossen'), aktion)
+        await gehe(page, '?ansicht=organisieren&kategorie=verbindungen')
+        for (const { key, tab, fenster } of SUCHEN) {
+          const wo = `${key} ${breite}px ${thema}`
+          await page.getByRole('tab', { name: tab, exact: true }).click()
+          await sucheSteht(page, key)
+          await page.waitForTimeout(300)
+          const suche = page.locator(`[data-organisieren-suche="${key}"]`)
+          const feld = await suche.locator('.sl .org-field').first().evaluate((el) => {
+            const r = el.getBoundingClientRect()
+            const dock = [...document.querySelectorAll('.workspace-bottom-nav, .workspace-cost-bar')]
+              .filter((e) => getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().height > 0)
+              .reduce((oben, e) => Math.min(oben, e.getBoundingClientRect().top), window.innerHeight)
+            const treffer = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+            return { oben: Math.round(r.top), unten: Math.round(r.bottom), dock: Math.round(dock), getroffen: Boolean(treffer && (treffer === el || el.contains(treffer))) }
+          })
+          if (!feld.getroffen || feld.oben < 0 || feld.unten > feld.dock) meldungen.push(`${wo}: erstes Suchfeld nicht frei im Bild ${JSON.stringify(feld)}`)
+          if (!fenster) continue
 
-          assert.ok(await fokusAufSchalter(page, key), `${wo('geschlossen')}: Schalter per Tab nicht erreichbar`)
-          const ring = await fokusRing(page)
-          if (!ring.ok) meldungen.push(`${wo('geschlossen')}: Fokusring unter 3:1 oder zu schmal ${ring.text}`)
-
+          const ausloeser = suche.locator('.sl-ausloeser')
+          await ausloeser.focus()
           await page.keyboard.press('Enter')
-          await page.locator(`[data-organisieren-suche="${key}"]`).waitFor({ state: 'visible' })
-          assert.equal(await page.evaluate((k) => document.activeElement?.matches(`[data-organisieren-suche-toggle="${k}"]`) ?? false, key), true, `${wo('offen')}: Fokus geht beim Öffnen verloren`)
-          await page.waitForTimeout(200)
-          await schalterPruefen(page, key, wo('offen'), true)
-          assert.equal((await page.locator(`[data-organisieren-suche-toggle="${key}"]`).innerText()).trim(), SUCHE_SCHLIESSEN, `${wo('offen')}: Schaltertext`)
-          meldungen.push(...fehlerAus(await messen(page), wo('offen')))
-          await audit(page, wo('offen'), SUCHE_SCHLIESSEN)
-          const offenerRing = await fokusRing(page)
-          if (!offenerRing.ok) meldungen.push(`${wo('offen')}: Fokusring unter 3:1 oder zu schmal ${offenerRing.text}`)
-
-          await page.keyboard.press('Space')
-          await page.locator(`[data-organisieren-suche="${key}"]`).waitFor({ state: 'hidden' })
-          await schalterPruefen(page, key, wo('wieder geschlossen'), false)
+          const flaeche = suche.getByRole('dialog', { name: fenster, exact: true })
+          await flaeche.waitFor()
+          await page.waitForTimeout(150)
+          meldungen.push(...fehlerAus(await messen(page), `${wo} Fenster`))
+          await kontrastMelden(page, `${wo} Fenster`, [fenster, 'Übernehmen'])
+          const fertig = await flaeche.getByRole('button', { name: 'Übernehmen', exact: true }).evaluate((el) => {
+            el.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+            const r = el.getBoundingClientRect()
+            const treffer = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+            return Boolean(treffer && (treffer === el || el.contains(treffer)))
+          })
+          if (!fertig) meldungen.push(`${wo}: «Übernehmen» ist verdeckt`)
+          await page.keyboard.press('Tab')
+          const ring = await fokusRing(page)
+          if (!ring.ok) meldungen.push(`${wo}: Fokusring im Fenster unter 3:1 oder zu schmal ${ring.text}`)
+          await page.keyboard.press('Escape')
+          await flaeche.waitFor({ state: 'detached' })
+          assert.equal(await ausloeser.evaluate((el) => el === document.activeElement), true, `${wo}: Fokus geht beim Schliessen verloren`)
         }
-        await page.getByRole('tab', { name: SUCHAKTIONEN[0].tab, exact: true }).click()
-        await page.locator(`[data-organisieren-suche-toggle="${SUCHAKTIONEN[0].key}"]`).waitFor({ state: 'visible' })
-        await page.waitForTimeout(300)
-        await zeilePruefen(page, SUCHAKTIONEN[0].key, `${SUCHAKTIONEN[0].key} nach Reiterwechsel ${breite}px ${thema}`)
         assert.deepEqual(fehler, [], `Skriptfehler bei ${breite}px ${thema}`)
         assert.deepEqual(fremd, [], 'keine fremden Anfragen')
         await context.close()

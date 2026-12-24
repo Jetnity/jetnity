@@ -45,11 +45,14 @@ export default function FlugzieleEntdecken({ origin, onWaehlen }: {
   onWaehlen: (ziel: FlughafenAuswahl) => void
 }) {
   const [auswahl, setAuswahl] = useState('')
+  const [offen, setOffen] = useState(false)
   if (!flugWidgetOrigin(origin)) return null
   return (
     <section className="flug-discovery" aria-label="Flugziele entdecken">
       <h2>Flugziele entdecken</h2>
       <p>Inspiration für deine nächste Reise. Die Karten zeigen Orientierungspreise ab verschiedenen Abflugorten. Datum und Verfügbarkeit können von deiner Reise abweichen.</p>
+      {/* Die Preiskarten sind Anbieterrahmen und laden erst auf Wunsch, nicht beim Öffnen der Kategorie. */}
+      {!offen ? <button type="button" className="flug-discovery-select flug-discovery-laden" onClick={() => setOffen(true)}>Orientierungspreise anzeigen</button> : <>
       <div className="flug-discovery-grid">
         {ZIELE.map(ziel => <Zielkarte key={ziel.iata} ziel={ziel} origin={origin} onWaehlen={wert => {
           onWaehlen(wert)
@@ -57,6 +60,7 @@ export default function FlugzieleEntdecken({ origin, onWaehlen }: {
         }} />)}
       </div>
       <p className="flug-discovery-note">„Als Ziel wählen“ übernimmt den Flughafen in deine Suche. Preislinks öffnen das jeweilige Angebot beim Anbieter.</p>
+      </>}
       <p role="status" aria-live="polite">{auswahl}</p>
     </section>
   )

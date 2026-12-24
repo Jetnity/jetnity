@@ -165,6 +165,12 @@ async function bundle(): Promise<string> {
       setup(build) {
         build.onResolve({ filter: /^server-only$/ }, () => ({ path: 'server-only', namespace: 'leer' }))
         build.onResolve({ filter: /^next\// }, (args) => ({ path: args.path, namespace: 'leer' }))
+        // Next macht daraus Aufrufe an den Server; ohne Merkrahmen zeigt die Karte hier kein Herz.
+        build.onResolve({ filter: /^@\/lib\/saved-offers\/actions$/ }, () => ({ path: 'saved-offers-actions', namespace: 'merkliste-leer' }))
+        build.onLoad({ filter: /.*/, namespace: 'merkliste-leer' }, () => ({
+          contents: 'export const removeSavedOffer=null, savedOffersList=null, saveManualOffer=null',
+          loader: 'js',
+        }))
         build.onResolve({ filter: /^@\// }, (args) => build.resolve(join(process.cwd(), args.path.slice(2)), { resolveDir: process.cwd(), kind: args.kind }))
         build.onLoad({ filter: /.*/, namespace: 'leer' }, () => ({
           contents: [

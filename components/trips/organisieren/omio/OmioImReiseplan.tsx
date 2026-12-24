@@ -5,7 +5,8 @@ import { reiseAbschnitte } from '@/lib/providers/omio/reise'
 import type { Register } from '@/lib/providers/omio/katalog'
 import OmioVergleich from './OmioVergleich'
 import Verbindungen from '../Verbindungen'
-import { Ladeplatzhalter } from '@/components/ui/ladeplatzhalter'
+
+const LEERES_REGISTER: Register = { date: '', publisher: '', places: [] }
 
 export default function OmioImReiseplan({ reise, etappen, kanteId }: { reise: Trip; etappen: React.ReactNode; kanteId?: string }) {
   const [register, setRegister] = useState<Register | null>(null),
@@ -47,15 +48,15 @@ export default function OmioImReiseplan({ reise, etappen, kanteId }: { reise: Tr
         <Verbindungen reise={reise} etappen={etappen} start={start} abschnittFehlt={fehlt} />
       </>
     )
-  if (!register)
-    return <Ladeplatzhalter sichtbar zeilen={2} status="Streckenkatalog wird geladen …" />
   return (
     <>
       {fehlt && <p className="ov-hint" role="status">Dieser Reiseabschnitt hat sich geändert. Wähle Start und Ziel erneut.</p>}
       <OmioVergleich
-        key={reise.id}
+        key={reise.id + (register ? '' : ':laedt')}
+        laedt={!register}
+        sofort={Boolean(register && kanteId)}
         startIndex={startIndex}
-        katalog={register}
+        katalog={register ?? LEERES_REGISTER}
         abschnitte={abschnitte}
         kontext={reise.id}
         reisende={reise.travellers}

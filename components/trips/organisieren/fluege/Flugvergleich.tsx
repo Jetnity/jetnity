@@ -1,13 +1,7 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import {
-  ArrowLeftRight,
-  CalendarDays,
-  Check,
-  Plane,
-  Search,
-} from 'lucide-react'
+import { Search } from 'lucide-react'
 import FlughafenSuche from '@/components/airports/FlughafenSuche'
 import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
 import { heutigesDatum } from '@/lib/account/naechste-reise'
@@ -23,6 +17,7 @@ import {
 import type { Trip } from '@/types/trips'
 import Suchkalender from '../auswahl/Suchkalender'
 import Suchauswahl from '../auswahl/Suchauswahl'
+import Suchleiste from '../suchleiste/Suchleiste'
 import Fluggaeste, { type FluggaesteWert } from './Fluggaeste'
 import FlugzieleEntdecken from './FlugzieleEntdecken'
 import Flugergebnisse, { type FlugSuchauftrag } from './Flugergebnisse'
@@ -166,79 +161,45 @@ export default function Flugvergleich({
         }}
       >
         <div className="org-formtop">
-          <div>
-            <h2>Flüge vergleichen</h2>
-            <p className="flug-intro">Deine Route. Dein Flug. Deine Auswahl.</p>
-          </div>
-          <div className="flug-trip-hint">
-            <CalendarDays size={16} aria-hidden="true" /> Reisedaten
-            vorausgefüllt
-          </div>
-        </div>
-        <div className="flug-options">
+          <h2>Flüge vergleichen</h2>
           <Suchauswahl label="Reiseart" wert={art} setzen={v => { setArt(v); setFehler('') }} optionen={[
             { wert: 'retour', text: 'Hin- und Rückflug' },
             { wert: 'einfach', text: 'Nur Hinflug' },
             { wert: 'gabel', text: 'Gabelflug' },
           ]} />
-          <Suchauswahl label="Reiseklasse" wert={kabine} setzen={v => { setKabine(v); setFehler('') }} optionen={[
-            { wert: 'economy', text: 'Economy' }, { wert: 'business', text: 'Business' },
-          ]} />
         </div>
-        <div
-          className={'flug-fields' + (art === 'einfach' ? ' flug-oneway' : '')}
-        >
-          <div className="flug-airports">
+        <Suchleiste
+          anzahlOrte={art === 'gabel' ? 3 : 2}
+          tausch={{ label: 'Abflug und Ziel tauschen', onClick: () => { setVon(nach); setNach(von) } }}
+          orte={<>
             <FlughafenFeld label="Von" wert={von} setzen={setVon} hinweisId={vonHinweis ? `${hinweisBasis}-von` : undefined} />
-            <button
-              type="button"
-              className="flug-swap"
-              aria-label="Abflug und Ziel tauschen"
-              title="Abflug und Ziel tauschen"
-              onClick={() => {
-                setVon(nach)
-                setNach(von)
-              }}
-            >
-              <ArrowLeftRight size={17} />
-            </button>
             <FlughafenFeld label="Nach" wert={nach} setzen={setNach} hinweisId={nachHinweis ? `${hinweisBasis}-nach` : undefined} />
-          </div>
+            {art === 'gabel' ? (
+              <FlughafenFeld label="Rückflug ab" wert={zurueck} setzen={setZurueck} hinweisId={zurueckHinweis ? `${hinweisBasis}-zurueck` : undefined} />
+            ) : null}
+          </>}
+        >
           <Suchkalender start={hin} ende={rueck} startLabel="Hinflug" endeLabel="Rückflug"
             min={heute} max={max ?? heute} minTage={0} einzeln={art === 'einfach'}
             setzen={(start, ende) => { setHin(start); setRueck(ende); setFehler('') }} />
-          <Fluggaeste wert={gaeste} setzen={setGaeste} />
+          <Fluggaeste wert={gaeste} setzen={v => { setGaeste(v); setFehler('') }}
+            kabine={kabine} setKabine={v => { setKabine(v); setFehler('') }}
+            kabinen={[{ wert: 'economy', text: 'Economy' }, { wert: 'business', text: 'Business' }]} />
           <button className="org-go" type="submit">
             <Search size={20} aria-hidden="true" /> Flüge suchen
           </button>
-        </div>
+        </Suchleiste>
+        {art === 'gabel' ? (
+          <p className="org-note sl-notiz">
+            Gabelflug: Hinflug an einen Ort, Rückflug von einem anderen zurück nach {von?.name || 'deinem Abflughafen'}.
+          </p>
+        ) : null}
         <FlughafenHinweise hinweise={[
           { id: `${hinweisBasis}-von`, feld: 'Von', text: vonHinweis },
           { id: `${hinweisBasis}-nach`, feld: 'Nach', text: nachHinweis },
           { id: `${hinweisBasis}-zurueck`, feld: 'Rückflug ab', text: art === 'gabel' ? zurueckHinweis : null },
         ]} />
         <FlughafenKartenknopf reise={reise} iata={nach?.iata} />
-        {art === 'gabel' && (
-          <div className="flug-openjaw">
-            <FlughafenFeld
-              label="Rückflug ab"
-              wert={zurueck}
-              setzen={setZurueck}
-              hinweisId={zurueckHinweis ? `${hinweisBasis}-zurueck` : undefined}
-            />
-            <p>
-              <Plane size={17} aria-hidden="true" /> Zurück nach{' '}
-              {von?.name || 'deinem Abflughafen'} – passend zum letzten
-              Reiseziel.
-            </p>
-          </div>
-        )}
-        <div className="flug-form-foot">
-          <span>
-            <Check size={15} aria-hidden="true" /> Ergebnisse direkt hier
-            vergleichen
-          </span>
-        </div>
         {fehler && (
           <p className="flug-error" role="alert">
             {fehler}
