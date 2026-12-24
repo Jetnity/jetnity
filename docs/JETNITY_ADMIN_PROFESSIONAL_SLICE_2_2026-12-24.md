@@ -102,18 +102,15 @@ STOP: Eine Änderung an `loadAdminAal()`, `proxy.ts` oder `lib/auth/*` ist ein e
 
 ## B06 Prüfung
 
-Vorgesehen und in diesem Draft nachzuweisen:
+Lokal auf Head `70b083b6f48fb2c9be6d447f5bb2acb5a151f034` nachgewiesen, bevor dieser Dokumentationsstand ergänzt wurde:
 
-- `lib/admin/kontostatus-schutz.test.ts`
-- `lib/admin/admin-kontostatus-verdrahtung.test.ts`
-- `lib/admin/admin-seite-berechtigung.test.ts`
-- `lib/admin/admin-getsession-ursprung.test.ts`
-- `lib/admin/rangschutz-quelle.test.ts`
-- `lib/admin/security-events-inventar.test.ts`
-- `lib/admin/user-admin-action.test.ts`
-- `lib/admin/user-mutation-copy-status.test.ts`
-- `scripts/admin-professional-slice-1/audit.mjs`
-- `scripts/admin-professional-slice-2/audit.mjs`
+- Slice-2-Einheitstests inkl. Verdrahtung, Seitenrecht, getSession-Ursprung, Rangschutz, `security_events`, Mutationscopy, Benutzeraktion, CMS-Laufzeit, Refund-Journal, AAL2-Inventar und Official-Truth-Methodenmock: 93 bestanden, 0 fehlgeschlagen.
+- Native Nachweise, die im ersten lokalen `test:core` an fehlenden PostgreSQL-Binaries bzw. an gesetzten `SUPABASE_ACCESS_TOKEN`/`SUPABASE_PROJECT_REF` scheiterten, danach mit lokalem PostgreSQL 16 und ohne diese Verbindungsvariablen: 41 bestanden, 0 fehlgeschlagen.
+- `scripts/admin-professional-slice-1/audit.mjs`: 148 von 148 bestanden.
+- `scripts/admin-professional-slice-2/audit.mjs`: 23 von 23 bestanden, Chromium und WebKit, Light/Dark, 390 und 1280, Tastatur-Escape im Sperrdialog.
+- Typecheck grün. Lint: 0 Fehler, 231 bestehende Warnungen. `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug` grün. Production-Build grün.
+- Lokales `test:core` mit PostgreSQL 16 und ohne `SUPABASE_ACCESS_TOKEN`/`SUPABASE_PROJECT_REF`: 12089 bestanden, 2 fehlgeschlagen, 4 übersprungen. Die zwei Fehlschläge liegen ausserhalb dieses Slices und ändern keine Slice-2-Datei: `cancelled canonical trip read cannot initiate a legacy fallback query` scheitert auf dieser VM auch auf unverändertem `main` `e4e9898ae`; `mounted workspace route contract` scheiterte einmal an einem Sidebar-Klick und bestand danach isoliert mit 8 von 8. Exact-Head-CI und Vercel folgen nach dem Push.
+- `main` ist während der Arbeit auf `e7b484a333b3df302f5dfb733138031aca4fe355` vorgerückt. Die neuen Main-Dateien überschneiden sich nicht mit dem Slice-2-Korridor.
 
 SQL bleibt unangewendet. Native Safari, physische Geräte, gehostete Konten und Production-Datenbank: NOT_RUN.
 
