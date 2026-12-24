@@ -104,7 +104,7 @@ test('hosted PG17 has two mandatory isolated runners with complete serial proofs
   assert.ok(job)
   assert.equal(job.name, 'Hosted V3 — native PostgreSQL 17 (${{ matrix.group }})')
   assert.equal(job['runs-on'], 'ubuntu-24.04')
-  assert.equal(job['timeout-minutes'], 30)
+  assert.equal(job['timeout-minutes'], 45)
   assert.deepEqual(job.strategy, { 'fail-fast': false, 'max-parallel': 2, matrix: { group: ['main', 'quota'] } })
   assert.equal('if' in job, false)
   assert.equal('continue-on-error' in job, false)
