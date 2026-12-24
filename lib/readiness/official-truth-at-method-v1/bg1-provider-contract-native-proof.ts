@@ -177,7 +177,7 @@ export function proveProviderContract(cluster: ProofCluster, parent: Readonly<{ 
   // 4. A later release completes the contract from the reviewed readback.
   const complete = (edit: (contract: Contract) => void = () => {}) => {
     const contract = readContract()
-    const values = found.contract_values
+    const values = structuredClone(found.contract_values)
     contract.incident.expectedKeys = found.expected_keys
     contract.incident.actualKeys = found.actual_keys
     contract.incident.guardIncidentGeneration = values.guardIncidentGeneration
@@ -227,6 +227,7 @@ export function proveProviderContract(cluster: ProofCluster, parent: Readonly<{ 
     const pkg = packageFor(complete(edit))
     expectStop(cluster, approve(approvalsFor(pkg.digest)) + pkg.commit, 'P7996', message)
   }
+  assert.equal(packageFor(complete()).digest, reviewed.digest)
 
   // Any further deviation keeps the whole change blocked, whoever maintains the object.
   for (const [drift, message] of [
