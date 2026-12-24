@@ -1,10 +1,13 @@
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
+import type { Metadata } from 'next'
 import { requireAdminPage } from '@/lib/auth/admin-guard'
 import PaymentsCenter from '@/components/admin/payments/PaymentsCenter'
 import { ADMIN_EHRLICHE_TEXTE } from '@/lib/admin/ehrliche-zustaende'
 import { Seitenkopf } from '@/components/ui/seitenkopf'
+
+export const metadata: Metadata = { title: 'Zahlungen – Admin' }
 
 export default async function PaymentsPage() {
   await requireAdminPage({ surface: 'payments' })

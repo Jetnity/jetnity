@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 24.12.2026 – Professioneller Admin-Bereich, Slice 1, Draft zur Abnahme
+
+Serverseitiger Rang- und Aktionsschutz, gruppierte Navigation, Betriebsübersicht mit fünf Wertzuständen und klarere Benutzerverwaltung (ADR-0280). Abo, Stripe und KI-Kontingent sind nicht enthalten. Vorgeschlagene Folgeaufträge: dauerhafte Audit-Einträge für Rollen- und Statusänderungen, Auswertung des Kontostatus bei der Anmeldung. [Bericht](docs/JETNITY_ADMIN_PROFESSIONAL_SLICE_1_2026-12-24.md).
+
 ## 24.12.2026 – BG1 V11, Provider-Änderungsvertrag für Incident 109, vorbereitet und nicht installiert
 
 BG1 sperrt, seit Supabase `extensions.grant_pg_net_access()` gehärtet hat. Der Draft bereitet eine exakte, einzeln freizugebende Anerkennung vor (ADR-0279). Die Vertragswerte sind eingetragen und belegt (Folge-Draft); eine Installationsfreigabe ist das nicht. Reihenfolge: Freigabe für den vollständigen Lese-Preflight, Installation, neuer Vollnachweis, Owner-Resume. Erst danach können Unsplash V9 und Österreich V10 einzeln auf den neuen Vorgänger umgestellt und installiert werden. Incident 109 und G2–G5 bleiben HOLD. [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).

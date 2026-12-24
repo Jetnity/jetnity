@@ -366,6 +366,33 @@ try {
     return { detached: true }
   })
 
+  await fall('server-rejection-is-final-and-rereads', 'page=1', { width: 1280, height: 800 }, async (page) => {
+    await page.evaluate(() => window.__mutation.rejectNext('nicht anzeigen'))
+    await chooseRole(page, 'Ada Example', 'Rolle: Creator')
+    await confirm(page)
+    await page.waitForFunction(() => window.__mutation.phases().some((item) => item.phase === 'rejected'))
+    const seen = (await phases(page))[0]
+    assert.match(seen?.text ?? '', /fehlt die Berechtigung. Es wurde nichts geändert/)
+    assert.doesNotMatch(seen?.text ?? '', /nicht anzeigen/)
+    assert.deepEqual((await calls(page))[0].seen, { role: 'user', status: 'active' })
+    assert.equal(await page.evaluate(() => window.__mutation.refreshes()), 1)
+    return { calls: 1 }
+  })
+
+  await fall('thrown-error-is-neither-success-nor-rejection', 'page=1', { width: 1280, height: 800 }, async (page) => {
+    await page.evaluate(() => window.__mutation.throwNext('interner Datenbanktext'))
+    await chooseRole(page, 'Ada Example', 'Rolle: Creator')
+    await confirm(page)
+    await page.waitForFunction(() => window.__mutation.phases().some((item) => item.phase === 'ambiguous'))
+    const seen = (await phases(page))[0]
+    assert.equal(seen?.reason, 'transport')
+    assert.match(seen?.text ?? '', /kann gespeichert sein oder nicht/)
+    assert.doesNotMatch(seen?.text ?? '', /interner Datenbanktext|abgelehnt/)
+    assert.equal((await calls(page)).length, 1)
+    assert.equal(await page.evaluate(() => window.__mutation.refreshes()), 0)
+    return { calls: 1 }
+  })
+
   await fall('transport-timeout-and-no-resend-recovery', 'page=1', { width: 1280, height: 800 }, async (page) => {
     await page.evaluate(() => window.__mutation.hang())
     await chooseRole(page, 'Ada Example', 'Rolle: Creator')

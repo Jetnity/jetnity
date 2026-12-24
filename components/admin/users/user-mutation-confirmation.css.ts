@@ -31,6 +31,57 @@ export const USER_MUTATION_CONFIRMATION_CSS = `
   font-size: 0.875rem;
   line-height: 1.45;
 }
+.user-mutation-confirmation__change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.user-mutation-confirmation__change strong {
+  font-weight: 600;
+}
+.user-mutation-confirmation__label,
+.user-mutation-confirmation__facts dt {
+  font-size: 0.875rem;
+  color: rgb(var(--muted-foreground));
+}
+.user-mutation-confirmation__facts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgb(var(--border));
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.user-mutation-confirmation__facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  min-width: 0;
+}
+.user-mutation-confirmation__facts dt {
+  flex: 0 0 5rem;
+}
+.user-mutation-confirmation__facts dd {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+.user-mutation-feedback p.user-mutation-feedback__title {
+  margin: 0;
+  font-weight: 600;
+}
+.user-mutation-feedback[data-mutation-phase='rejected'],
+.user-mutation-feedback[data-mutation-phase='ambiguous'] {
+  border-color: rgb(var(--destructive));
+}
+.user-mutation-feedback[data-mutation-phase='confirmed'] {
+  border-color: rgb(var(--primary));
+}
 .user-mutation-confirmation__hold {
   margin: 0.75rem 0 0;
   font-size: 0.875rem;

@@ -3,7 +3,7 @@
 import * as React from 'react'
 
 import type { CapturedSubject, HoldReason, MutationIntent } from '@/lib/admin/user-mutation-lifecycle'
-import { confirmationLines, confirmationTitle, holdCopy } from '@/components/admin/users/user-mutation-copy'
+import { confirmationChange, confirmationEffect, confirmationFacts, confirmationTitle, holdCopy } from '@/components/admin/users/user-mutation-copy'
 
 export function UserMutationConfirmation({
   subject,
@@ -24,7 +24,8 @@ export function UserMutationConfirmation({
   const bodyId = React.useId()
   const panelRef = React.useRef<HTMLDivElement>(null)
   const cancelRef = React.useRef<HTMLButtonElement>(null)
-  const confirmRef = React.useRef<HTMLButtonElement>(null)
+  const change = confirmationChange(subject, intent)
+  const effect = confirmationEffect(subject, intent)
 
   React.useEffect(() => {
     const panel = panelRef.current
@@ -82,11 +83,23 @@ export function UserMutationConfirmation({
           {confirmationTitle(subject)}
         </h2>
         <div id={bodyId}>
-          {confirmationLines(subject, intent).map((line) => (
-            <p key={line} className="user-mutation-confirmation__line">
-              {line}
-            </p>
-          ))}
+          <p className="user-mutation-confirmation__change">
+            <span className="user-mutation-confirmation__label">{change.label}</span>
+            <span>{change.from}</span>
+            <span aria-hidden="true">→</span>
+            <span className="sr-only">wird zu</span>
+            <strong>{change.to}</strong>
+          </p>
+          <p className="user-mutation-confirmation__line">{change.unchanged}</p>
+          {effect ? <p className="user-mutation-confirmation__line">{effect}</p> : null}
+          <dl className="user-mutation-confirmation__facts">
+            {confirmationFacts(subject).map((fact) => (
+              <div key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
           {hold ? (
             <p className="user-mutation-confirmation__hold" role="alert">
               {holdCopy(hold)}
@@ -105,7 +118,6 @@ export function UserMutationConfirmation({
           </button>
           <button
             type="button"
-            ref={confirmRef}
             data-mutation-confirm="true"
             className="user-mutation-confirmation__button user-mutation-confirmation__button--primary"
             disabled={hold !== null}
