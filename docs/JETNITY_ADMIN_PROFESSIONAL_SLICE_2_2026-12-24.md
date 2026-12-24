@@ -19,6 +19,7 @@ Erlaubt und verwendet:
 - `lib/admin/kontostatus-schutz.ts`
 - `lib/admin/kontostatus-schutz-server.ts`
 - `lib/admin/*.test.ts` für Slice 2
+- `lib/auth/aal2-abdeckung.test.ts` nur die begründete Inventarliste, kein Auth-Vertrag
 - `lib/admin/content/cms-editor-2/runtime.test.ts`
 - `lib/admin/payments/refund-journal-route.test.ts`
 - `lib/admin/user-admin-action.test.ts`
@@ -33,7 +34,7 @@ Erlaubt und verwendet:
 Unverändert, verbindlich:
 
 - `proxy.ts`
-- `lib/auth/*`
+- `lib/auth/*` ausser der Inventarliste in `aal2-abdeckung.test.ts`
 - `DECISIONS.md`, `ROADMAP.md`, `docs/ACTIVE_WORK_STATUS.md`
 - Abo-Datenmodell, KI-Kontingente, Stripe-Fachverträge
 - `scripts/db/profile-authority-integrity-1/**`

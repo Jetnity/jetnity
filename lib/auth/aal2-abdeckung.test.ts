@@ -174,6 +174,7 @@ const OHNE_EIGENE_PRUEFUNG: Record<string, string> = {
   'lib/admin/marketing/drafts/server.ts': ADMIN_ROUTE,
   'lib/admin/provider-ops-board/runtime.ts': ADMIN_ROUTE,
   'lib/admin/system-health/runtime.ts': ADMIN_ROUTE,
+  'lib/admin/kontostatus-schutz-server.ts': ADMIN_ROUTE,
   'lib/readiness/official-truth-product-v3/method/human-server.ts': ADMIN_ROUTE,
   'lib/readiness/official-truth-product-v3/runtime/guard-server.ts': ADMIN_ROUTE,
 }
