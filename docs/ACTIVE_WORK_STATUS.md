@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 24.12.2026 — Audit A3 B04-R1 Global-Error Production-Restnachweis
+
+Gleicher Draft [#1375](https://github.com/Jetnity/jetnity/pull/1375), Branch `cursor/audit-a3-manual-planung-p1-591d`. TL Evidence-only auf Sync-Head `d2ccedc46201971c15e422e57d32f15275c737a6` (Tree `52605873d`, CI #5281 PASS; B01/B01-R1/B02/B03/B04 und isolierter Flugpreisvertrag bereits PASS). Einziger Rest: B04-R1 in echter lokaler Next.js-Production (`next build` + `next start`), nicht nur esbuild.
+
+Reproduktion: synthetischer Root-Layout-Throw nur hinter Probe-Cookie/`JETNITY_A3_GLOBAL_ERROR_PROBE` (Layout nach Messung wiederhergestellt, kein Probe im Commit). Kriterien 1–4 PASS auf dem alten Head. Kriterium 5 FAIL: React-`reset()` allein stellt nach Root-Layout-SSR-Fehler die App nicht wieder her (Nutzer bleibt auf der Fehlerseite). Minimalfix in `app/global-error.tsx`: Retry ruft `reset()` und danach `window.location.reload()`. Vorhandener esbuild-Test unverändert. Kein Ready, kein Merge, kein Deploy, CHF 0. Production HOLD.
+
+Lokal nach Fix gemessen (`:4311`): (1) H1 «Das hat gerade nicht funktioniert.», HTTP 500; (2) kein `#portal-root`/CMP/Toaster der Root-Chrome; (3) keine interne Meldung/`<pre>`/Stack; (4) `Fehler-ID: #a3-global-error-probe`; (5) nach Cookie-Clear + Retry Homepage mit `#portal-root`, Navigation «Meine Reisen» → `/reisen` ohne Global-Error. Artefakte unter `/opt/cursor/artifacts/audit-a3-b04-r1-global-error-prod/`. Nächster Schritt: Pflicht-CI auf dem Fix-Head, dann STOP zur TL-Freigabe.
+
 ## 24.12.2026 — Audit A3 manuelle Planung P1, Main-Sync nach #1374
 
 Gleicher Draft [#1375](https://github.com/Jetnity/jetnity/pull/1375), Branch `cursor/audit-a3-manual-planung-p1-591d`. Nach CI #5278 (12/12 + Vercel) auf Exact-Head `b0c4d27b25f38f04bed32d255a2187e298f649c6` ist `main` auf `eff3ff6f52b0a70e126cbacb7f7a88ef85d5837e` (#1374 «Meine Reisen», ADR-0278) vorgerückt. Regulärer Merge von `origin/main`, kein Rebase, kein Force-Push. Einziger Konflikt: `docs/ACTIVE_WORK_STATUS.md`. Beide Stände bleiben erhalten: dieser A3-Slice und die #1374-Einträge aus `main`. B01-R1, B02, B03 und B04-R1 unverändert. Kein Ready, kein Merge, kein Deploy, CHF 0. Production HOLD.

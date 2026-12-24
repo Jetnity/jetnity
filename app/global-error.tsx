@@ -43,7 +43,14 @@ export default function GlobalError({
             <div style={{ marginTop: '2rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
               <button
                 type="button"
-                onClick={() => reset()}
+                onClick={() => {
+                  // Root-Layout-SSR-Fehler bleiben nach React-reset() allein stehen:
+                  // die fehlgeschlagene Root-RSC-Payload wird nicht neu angefordert.
+                  // Ein voller Dokumentneustart macht Retry bedienbar und stellt die
+                  // App wieder her, sobald die Ursache weg ist.
+                  reset()
+                  window.location.reload()
+                }}
                 style={{ minHeight: '2.75rem', borderRadius: '999px', border: 0, background: '#0F3D2E', color: '#fff', padding: '0 1.25rem', fontWeight: 600 }}
               >
                 Erneut versuchen
