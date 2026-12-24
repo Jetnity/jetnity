@@ -3,26 +3,11 @@
   "status": "CANDIDATE_UNAPPLIED",
   "productionExecution": "NOT_RUN",
   "incident109": "HOLD",
-  "installable": false,
-  "openFacts": [
-    "incident.guardIncidentGeneration",
-    "unchanged.owner",
-    "unchanged.acl",
-    "unchanged.securityDefiner",
-    "unchanged.language",
-    "change.predecessor.catalogSha256",
-    "change.predecessor.elementSha256",
-    "change.predecessor.definitionSha256",
-    "change.successor.elementSha256",
-    "change.successor.definitionSha256",
-    "change.successor.definitionReviewReference",
-    "change.predecessor.proconfig",
-    "evidence.0.originalSha256",
-    "evidence.0.originalReviewReference"
-  ],
+  "installable": true,
+  "openFacts": [],
   "contractName": "BG1 Provider Change Contract V1",
   "contractId": "BG1-PROVIDER-INC109",
-  "contractDigest": "45f5c37d82a044fd6f33a87452c09863a512476bbfb2855bd6c16d231220df99",
+  "contractDigest": "f315fce8a58ae6f0da68d67b1d880b244095313d1f19b0558188fa564895d40e",
   "approvalMaxAgeHours": 24,
   "approvalStatements": "CONSISTENCY_ONLY_NOT_AUTHENTICATED",
   "packageIdentity": "EXTERNAL_EXACT_HEAD_AND_FILE_SHA256_BEFORE_EXECUTION",
@@ -117,30 +102,30 @@
   "files": [
     {
       "name": "production-read-only-preflight.sql",
-      "sha256": "211c989c55a1a8f2cb09e622753e3a567f66bb93d2e4870e8aaa4721b428a40b",
-      "bytes": 13587,
-      "sqlSha256": "201beb623157f1fc37339cc79e18bba20cfa5977f57fa7799410b527bebd2bf6",
-      "sqlBytes": 13586
+      "sha256": "f00fde3af373e9724acd8cba01ab4107e8f1aa5a3754870a0608ac6e3d8d9e65",
+      "bytes": 13889,
+      "sqlSha256": "252921db59ba80ea291b8fbe2a0431fd3e144651fbbcdbd34fe0bfa7ae35f1c9",
+      "sqlBytes": 13888
     },
     {
       "name": "production-provider-inc109-v11.ROLLBACK-PROBE.sql",
-      "sha256": "2bd1b703ce7a4daeff458dc9ba729a690990f93ac81cae695ebed03b787be254",
-      "bytes": 41933,
-      "sqlSha256": "a5612696c6019247cc1bb0ca8f6240d70f0a64f35d9cfc88630ed7fab4e95efa",
-      "sqlBytes": 41932
+      "sha256": "dd71da71949e17df3c9bfa61b9a0e9f8300fb527af410081523af1923c3f7d0c",
+      "bytes": 42235,
+      "sqlSha256": "2b32d2a645f098f1c82bedf256e7ddd41ae5c1d1ca27d714cdd27a0e664766c4",
+      "sqlBytes": 42234
     },
     {
       "name": "production-provider-inc109-v11.COMMIT-CANDIDATE.sql",
-      "sha256": "70ec150c689685cc9fabd397e2c0ffa8391e876d2e1e82d035c2d3585140ad22",
-      "bytes": 41556,
-      "sqlSha256": "dbb7b40a38081116d270d5a75a49573b3a5cf6168b66a0b1a0fcef1fb09369db",
-      "sqlBytes": 41555
+      "sha256": "3db641801602e913f7b3b4ca4ce9153d324928728342c985048274ff0aefecea",
+      "bytes": 41858,
+      "sqlSha256": "5b27d1b845a6c10378526c2e9458463615017cd65f0b823d0d8583f52d96869b",
+      "sqlBytes": 41857
     },
     {
       "name": "production-post-commit-readback.sql",
-      "sha256": "58e06371d24890bd1d09d4b718cd2ba5d67b7a88b9b12c6373b4a3fd6e454ba6",
+      "sha256": "cbd662e2c52d16c359e3ea9b53efc43afbbd84e6c4f841982e2aa714736db766",
       "bytes": 2103,
-      "sqlSha256": "f1f122ce714e47deea825dd80a778f88160a3e806d19a44590089353e21168df",
+      "sqlSha256": "e8725d53b22fc24b730124a6c9ac4c4329f88b2d68e2c4f865b173adfa0532d8",
       "sqlBytes": 2102
     }
   ]
