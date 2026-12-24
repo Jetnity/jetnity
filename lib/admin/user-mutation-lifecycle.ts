@@ -1,7 +1,7 @@
 // Lebenszyklus einer Rollen- oder Statusänderung in der Benutzerverwaltung.
 //
-// Eine erfüllte Server-Action gibt void zurück und ist keine beobachtete
-// Speicherung. Nur eine akzeptierte kanonische Abfrage stellt Anwesenheit,
+// Eine erfüllte Server-Action meldet die geschriebene Zeile. Das ist noch keine
+// in der Liste beobachtete Speicherung. Nur eine akzeptierte kanonische Abfrage stellt Anwesenheit,
 // Fehlen oder Widerspruch fest. Eine fehlgeschlagene oder ungültige Abfrage
 // lässt den bisherigen Anspruch stehen und behauptet kein fehlendes Konto.
 // Eine spätere kanonische Zeile gleicht eine frühere Bestätigung ab. Abschluss
@@ -9,6 +9,7 @@
 // automatische Wiederholung und keinen Speicher für Operationskennungen.
 
 import type { AccountStatus, Role } from '@/lib/auth/roles'
+import type { UserAdminActionResult, UserAdminRejection } from '@/lib/admin/user-admin-action-result'
 import { banToggleTarget, isDispatchableUserId, mutationBlockReason } from '@/lib/admin/user-row-truth'
 
 export const MUTATION_TRANSPORT_TIMEOUT_MS = 8000
@@ -232,11 +233,23 @@ export function noteTransportFailure(
   })
 }
 
-export function isTransportFailure(error: unknown): boolean {
-  if (typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'AbortError') return true
-  if (error instanceof TypeError) return true
-  if (error instanceof Error) return /fetch|network|timeout|aborted|load failed|failed to fetch/i.test(error.message)
-  return false
+/**
+ * Übernimmt die Rückmeldung der Server-Action. Eine Ablehnung gilt nur, wenn der
+ * Server sie ausdrücklich nennt. Ein geworfener Fehler hat keinen lesbaren
+ * Inhalt – der Schreibvorgang kann trotzdem angekommen sein – und bleibt unklar.
+ */
+export function noteActionResult(
+  state: LifecycleState,
+  targetId: string,
+  operationId: string,
+  result: UserAdminActionResult,
+  input: { readAttempt: string | null; rejectionText: (code: UserAdminRejection) => string },
+): LifecycleState {
+  if (result.kind === 'written') return noteFulfilled(state, targetId, operationId, input.readAttempt)
+  if (result.kind === 'rejected') {
+    return noteRejected(state, targetId, operationId, input.rejectionText(result.code))
+  }
+  return noteTransportFailure(state, targetId, operationId)
 }
 
 function sameCaptured(subject: CapturedSubject, row: TruthRow): boolean {

@@ -28,10 +28,8 @@ import {
   detachedOperations,
   dismissFeedback,
   EMPTY_LIFECYCLE,
-  isTransportFailure,
   MUTATION_TRANSPORT_TIMEOUT_MS,
-  noteFulfilled,
-  noteRejected,
+  noteActionResult,
   noteTransportFailure,
   liveHold,
   observeLifecycle,
@@ -42,13 +40,17 @@ import {
   type TargetOperation,
   type TruthRow,
 } from '@/lib/admin/user-mutation-lifecycle'
+import { readUserAdminActionResult, type UserAdminActionResult } from '@/lib/admin/user-admin-action-result'
 import { UserMutationConfirmation } from '@/components/admin/users/UserMutationConfirmation'
 import { USER_MUTATION_CONFIRMATION_CSS } from '@/components/admin/users/user-mutation-confirmation.css'
 import {
   blockCopy,
   DETACHED_PREFIX,
   outcomeCopy,
+  PHASE_TITLES,
+  readOnlyHint,
   RECOVER_LABEL,
+  rejectionCopy,
   roleLabel,
   statusLabel,
   STATUS_LABELS,
@@ -601,28 +603,31 @@ export default function UsersTable({
     publish(decision.state)
     if (!decision.ok) return
     const operation = decision.operation
+    const seen = { role: operation.subject.role, status: operation.subject.status }
+    let result: UserAdminActionResult = { kind: 'unclear' }
+    let answered = false
     try {
-      if (operation.intent.kind === 'role') await setUserRole(operation.subject.userId, operation.intent.nextRole)
-      else await setUserStatus(operation.subject.userId, operation.intent.nextStatus)
-      if (!mountedRef.current) return
-      const live = lifecycleRef.current.byTarget[targetId]
-      if (!live || live.id !== operation.id || live.phase !== 'pending') return
-      publish(noteFulfilled(lifecycleRef.current, targetId, operation.id, readRef.current?.readAttempt ?? null))
-      routerRef.current.refresh()
-    } catch (error: unknown) {
-      if (!mountedRef.current) return
-      const live = lifecycleRef.current.byTarget[targetId]
-      if (!live || live.id !== operation.id || live.phase !== 'pending') return
-      const next = isTransportFailure(error)
-        ? noteTransportFailure(lifecycleRef.current, targetId, operation.id)
-        : noteRejected(
-            lifecycleRef.current,
-            targetId,
-            operation.id,
-            error instanceof Error && error.message ? error.message : 'Die Aktion ist ohne lesbare Rückmeldung fehlgeschlagen.',
-          )
-      publish(next)
+      result = readUserAdminActionResult(
+        operation.intent.kind === 'role'
+          ? await setUserRole(operation.subject.userId, operation.intent.nextRole, seen)
+          : await setUserStatus(operation.subject.userId, operation.intent.nextStatus, seen),
+      )
+      answered = true
+    } catch {
+      // Ohne Antwort bleibt das Ergebnis unklar.
     }
+    if (!mountedRef.current) return
+    const live = lifecycleRef.current.byTarget[targetId]
+    if (!live || live.id !== operation.id || live.phase !== 'pending') return
+    publish(
+      noteActionResult(lifecycleRef.current, targetId, operation.id, result, {
+        readAttempt: readRef.current?.readAttempt ?? null,
+        rejectionText: rejectionCopy,
+      }),
+    )
+    // Nur lesen, nie erneut senden. Ohne Serverantwort würde ein Neuladen bei
+    // fehlendem Netz die ganze Seite und damit diese Rückmeldung verwerfen.
+    if (answered) routerRef.current.refresh()
   }
 
   function cancel(targetId: string) {
@@ -683,7 +688,11 @@ export default function UsersTable({
         data-mutation-phase={item.phase}
         data-mutation-subject={item.subject.userId}
         data-mutation-reason={item.ambiguousReason ?? 'none'}
+        role="status"
       >
+        {item.phase === 'confirming' ? null : (
+          <p className="user-mutation-feedback__title">{PHASE_TITLES[item.phase]}</p>
+        )}
         <p>{outcomeCopy(item)}</p>
         {recoverable ? (
           <div className="user-mutation-feedback__actions">
@@ -934,6 +943,11 @@ export default function UsersTable({
                           <RoleBadge role={u.role} />
                           <StatusBadge status={u.status} />
                         </div>
+                        {block ? (
+                          <p data-user-read-only={block} className="mt-2 text-xs text-muted-foreground">
+                            {readOnlyHint(block)}
+                          </p>
+                        ) : null}
                       </td>
                       <td role="cell" className="min-w-0 break-words text-xs text-muted-foreground lg:p-4">
                         <span className="mb-1 block lg:hidden">Erstellt</span>

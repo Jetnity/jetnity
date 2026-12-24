@@ -1,9 +1,11 @@
-import { ROLE_LABELS, type AccountStatus, type Role } from '@/lib/auth/roles'
+import { canAccessAdminArea, ROLE_LABELS, type AccountStatus, type Role } from '@/lib/auth/roles'
+import type { UserAdminRejection } from '@/lib/admin/user-admin-action-result'
 import type {
   AmbiguousReason,
   CapturedSubject,
   HoldReason,
   MutationIntent,
+  OperationPhase,
   TargetOperation,
 } from '@/lib/admin/user-mutation-lifecycle'
 import type { MutationBlockReason } from '@/lib/admin/user-row-truth'
@@ -37,6 +39,51 @@ export function blockCopy(reason: MutationBlockReason): string {
   return 'Die Kontokennung ist unbrauchbar. Es wird keine Änderung gesendet.'
 }
 
+/** Kurzer Grund in der Zeile. Der ganze Satz steht im Aktionsmenü. */
+export function readOnlyHint(reason: MutationBlockReason): string {
+  if (reason === 'self') return 'Nur Ansicht: eigenes Konto'
+  if (reason === 'rank') return 'Nur Ansicht: gleicher oder höherer Rang'
+  if (reason === 'unknown-role') return 'Nur Ansicht: Rolle nicht lesbar'
+  if (reason === 'unknown-status') return 'Nur Ansicht: Status nicht lesbar'
+  return 'Nur Ansicht: Kennung nicht lesbar'
+}
+
+/** Jede Ablehnung ist eine belegte Aussage: Es wurde nichts gespeichert. */
+export function rejectionCopy(code: UserAdminRejection): string {
+  switch (code) {
+    case 'write-not-permitted':
+      return 'Diese Sitzung darf keine Konten ändern. Es wurde nichts geändert.'
+    case 'invalid-input':
+      return 'Die Anfrage war unvollständig oder ungültig. Es wurde nichts geändert.'
+    case 'self':
+      return 'Das eigene Konto lässt sich hier nicht ändern.'
+    case 'target-unreadable':
+      return 'Die Berechtigung für dieses Konto konnte nicht geprüft werden. Es wurde nichts geändert. Du kannst es später erneut versuchen.'
+    case 'target-missing':
+      return 'Das Konto wurde nicht gefunden. Es wurde nichts geändert.'
+    case 'target-unknown':
+      return 'Die gespeicherte Rolle oder der gespeicherte Status ist unbekannt. Es wurde nichts geändert.'
+    case 'rank':
+      return 'Für diese Änderung fehlt die Berechtigung. Es wurde nichts geändert.'
+    case 'stale':
+      return 'Das Konto wurde inzwischen geändert. Es wurde nichts gespeichert. Prüfe den aktuellen Stand in der Liste.'
+    case 'no-change':
+      return 'Das Konto hat diesen Stand bereits. Es wurde nichts geändert.'
+    case 'conflict':
+      return 'Das Konto wurde gleichzeitig geändert oder die Datenbank hat die Änderung nicht zugelassen. Es wurde nichts gespeichert.'
+    case 'database-refused':
+      return 'Die Datenbank hat die Änderung abgelehnt. Es wurde nichts gespeichert.'
+  }
+}
+
+export const PHASE_TITLES: Record<Exclude<OperationPhase, 'confirming'>, string> = {
+  pending: 'Änderung läuft',
+  fulfilled: 'Wird geprüft',
+  confirmed: 'In der Liste bestätigt',
+  rejected: 'Nicht geändert',
+  ambiguous: 'Ergebnis nicht bestätigt',
+}
+
 export function holdCopy(reason: HoldReason): string {
   if (reason === 'removed') return 'Das Konto ist in der aktuellen Liste nicht mehr vorhanden. Es wird nichts gesendet.'
   if (reason === 'changed') return 'Das Konto hat sich seit der Auswahl geändert. Es wird nichts gesendet.'
@@ -49,19 +96,47 @@ export function confirmationTitle(subject: CapturedSubject): string {
   return `Änderung für ${subjectLabel(subject)} bestätigen`
 }
 
-export function confirmationLines(subject: CapturedSubject, intent: MutationIntent): string[] {
-  const desired =
-    intent.kind === 'role'
-      ? `Gewünschte Rolle: ${roleLabel(intent.nextRole)}`
-      : `Gewünschter Status: ${statusLabel(intent.nextStatus)}`
+export type ConfirmationChange = { label: string; from: string; to: string; unchanged: string }
+
+export function confirmationChange(subject: CapturedSubject, intent: MutationIntent): ConfirmationChange {
+  return intent.kind === 'role'
+    ? {
+        label: 'Rolle',
+        from: roleLabel(subject.role),
+        to: roleLabel(intent.nextRole),
+        unchanged: `Status bleibt: ${statusLabel(subject.status)}`,
+      }
+    : {
+        label: 'Status',
+        from: statusLabel(subject.status),
+        to: statusLabel(intent.nextStatus),
+        unchanged: `Rolle bleibt: ${roleLabel(subject.role)}`,
+      }
+}
+
+export function confirmationFacts(subject: CapturedSubject): { label: string; value: string }[] {
   return [
-    `Konto: ${subjectLabel(subject)}`,
-    `E-Mail: ${subject.email ?? 'Keine E-Mail hinterlegt'}`,
-    `Kennung: ${subject.userId}`,
-    `Bisherige Rolle: ${roleLabel(subject.role)}`,
-    `Bisheriger Status: ${statusLabel(subject.status)}`,
-    desired,
+    { label: 'Konto', value: subjectLabel(subject) },
+    { label: 'E-Mail', value: subject.email ?? 'Keine E-Mail hinterlegt' },
+    { label: 'Kennung', value: subject.userId },
   ]
+}
+
+/**
+ * Was die Änderung tatsächlich bewirkt. Der Kontostatus wird gespeichert, aber
+ * weder Anmeldung noch Admin-Zugang werten ihn heute aus; „Sperren“ ohne diesen
+ * Satz verspräche eine Zugangssperre, die es nicht gibt.
+ */
+export function confirmationEffect(subject: CapturedSubject, intent: MutationIntent): string | null {
+  if (intent.kind === 'status') {
+    return 'Gespeichert wird nur der Kontostatus. Er beendet derzeit keine Sitzung, verhindert keine Anmeldung und entzieht keine Rolle.'
+  }
+  const before = canAccessAdminArea(subject.role)
+  const after = canAccessAdminArea(intent.nextRole)
+  if (!before && after) return 'Die neue Rolle öffnet diesem Konto den Administrationsbereich.'
+  if (before && !after) return 'Das Konto verliert den Zugang zum Administrationsbereich.'
+  if (before && after) return 'Der Umfang der Rechte im Administrationsbereich ändert sich.'
+  return null
 }
 
 function named(operation: TargetOperation): string {
@@ -92,7 +167,7 @@ export function outcomeCopy(operation: TargetOperation): string {
     if (operation.nonCanonical === 'invalid') {
       return `Die letzte Abfrage für ${who} ist ungültig. Sie zeigt nicht, dass das Konto fehlt, und bestätigt die Speicherung nicht.`
     }
-    return `Die Aktion für ${who} ist zurückgekehrt. Eine neue Abfrage hat die Speicherung noch nicht bestätigt.`
+    return `Der Server meldet die Änderung für ${who} als geschrieben. Eine neue Abfrage hat sie noch nicht bestätigt.`
   }
   if (operation.phase === 'confirmed') {
     if (operation.nonCanonical === 'failed') {
@@ -145,7 +220,7 @@ function ambiguousCopy(who: string, reason: AmbiguousReason | null): string {
   if (reason === 'contradictory') {
     return `Die neue Abfrage widerspricht der gewünschten Änderung für ${who}. Das ist keine bestätigte Speicherung.`
   }
-  return `Die Übertragung für ${who} ist unklar. Es wird nicht erneut gesendet.`
+  return `Für ${who} liegt keine eindeutige Rückmeldung vor. Die Änderung kann gespeichert sein oder nicht. Es wird nicht erneut gesendet.`
 }
 
 export const DETACHED_PREFIX =
