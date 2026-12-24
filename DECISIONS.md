@@ -7215,3 +7215,13 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Begründung und Konsequenzen:** `lib/travel-images/` und seine Tests sind unverändert. Sobald Unsplash aktiv ist, ersetzt das Foto das Motiv auf jeder Fläche. Die Spielart hängt an der Kennung der Karte (`lib/ui/motiv-variante.ts`) und sagt nichts über den Ort. Die Höhenzüge sind bewusst weich, damit das Bild nicht als Foto oder Ansicht des Reiseziels gelesen wird. Kein Datenmodell, keine Route, keine Umgebungsvariable und keine Kosten ändern sich.
 
 **Nachtrag (24.12.2026, TL-Abnahme B01–B03):** Das neue Motiv ist heller als das frühere. Der Verlauf im Startseiten-Hero reicht deshalb ab 1024 px immer bis hinter den Text. Titel und Orte stehen auf der Karte ungekürzt. Das ⓘ im Einstieg folgt der gezeigten grossen Fotodatei.
+
+## ADR-0279 – BG1 anerkennt Provider-Änderungen nur einzeln und exakt (24.12.2026)
+
+**Entscheidung:** Eine geprüfte Plattformänderung wird über einen versionierten Vertrag und eine append-only Nachfolgerzeile auf V8 anerkannt. Der Vertrag nennt genau ein Objekt samt Vorgänger, Nachfolger, Evidenz und Freigaben. Die Klassen `JETNITY_MANAGED`, `PROVIDER_MANAGED` und `UNCLASSIFIED` beschriften nur. Das SQL bleibt `CANDIDATE / UNAPPLIED`, Incident 109 bleibt HOLD.
+
+**Kontext:** Supabase hat `extensions.grant_pg_net_access()` gehärtet (SU-597069). BG1 vergleicht den ganzen Katalog und sperrt seither. Unsplash V9 und Österreich V10 lassen sich in diesem Zustand nicht installieren.
+
+**Alternativen:** Das Schema `extensions` oder alle Provider-Objekte ausnehmen; die Funktion zurücksetzen; V8 überschreiben; den Live-Stand automatisch übernehmen. Verworfen, weil jede davon unbemerkte Änderungen zulässt oder Nachweise verfälscht.
+
+**Begründung und Konsequenzen:** Alles ausser dem einen Element muss V8 entsprechen, sonst bleibt BG1 gesperrt. Jedes weitere Provider-Update braucht einen neuen Vertrag. Nach der Installation sind ein neuer Vollnachweis und der Owner-Resume mit AAL2 nötig. V9 und V10 müssen danach einzeln auf den neuen Vorgänger umgestellt werden. Elf Werte fehlen bis zu einem separat freigegebenen Production-Readback. [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).
