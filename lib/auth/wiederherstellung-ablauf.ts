@@ -9,14 +9,14 @@
 import 'server-only'
 
 import { sitzungAalPruefen, verifizierteFaktoren, type VerifizierterFaktor } from '@/lib/auth/sitzung-aal'
-import type { CodeStand, WiederherstellungDienst } from '@/lib/auth/wiederherstellung-dienst'
+import type { CodeStand, KontoFaktor, WiederherstellungDienst } from '@/lib/auth/wiederherstellung-dienst'
 import { codeHashen, codeNormalisieren, codesatzErzeugen } from '@/lib/auth/wiederherstellungscodes'
 
 /** So lange nach einer TOTP-Bestätigung darf ein neuer Codesatz entstehen. */
 const FRISCHE_SEKUNDEN = 10 * 60
 
 type SitzungAuth = Parameters<typeof sitzungAalPruefen>[0] & {
-  signOut: (options: { scope: 'others' }) => Promise<{ error: unknown }>
+  getSession: () => Promise<{ data: { session: { access_token: string } | null } }>
 }
 
 export type Sitzung = { auth: SitzungAuth; konto: { id: string; factors?: unknown } }
@@ -33,7 +33,7 @@ const fehler = (status: number, code: string, mehr: Record<string, unknown> = {}
  * Wer die Authenticator-App entfernt und später neu einrichtet, soll nicht
  * unbemerkt mit einem vergessenen alten Codesatz weiterleben.
  */
-export function satzPasstZuFaktoren(erstelltUm: string, faktoren: readonly VerifizierterFaktor[]): boolean {
+export function satzPasstZuFaktoren(erstelltUm: string, faktoren: readonly Pick<VerifizierterFaktor, 'created_at'>[]): boolean {
   const satz = Date.parse(erstelltUm)
   return faktoren.some((faktor) => Date.parse(faktor.created_at) <= satz)
 }
@@ -82,8 +82,19 @@ export async function codesErzeugen(
     return fehler(403, 'bestaetigung_noetig')
   }
 
+  const konto = sitzung.konto.id
+  const bisher = await dienst.stand(konto)
   const satz = await codesatzErzeugen()
-  await dienst.ersetzen(sitzung.konto.id, satz.salz, satz.hashes)
+  const neu = await dienst.ersetzen(konto, bisher.vorhanden ? bisher.satzId : null, satz.salz, satz.hashes)
+  if (!neu) return fehler(409, 'gleichzeitig_erstellt')
+
+  // Eine Wiederherstellung an anderer Stelle kann den Faktor inzwischen entfernt
+  // haben. Diese Codes wären dann wertlos und dürfen nicht als gültig erscheinen.
+  const jetzige = (await dienst.faktoren(konto)).filter(({ status }) => status === 'verified')
+  if (!satzPasstZuFaktoren(neu.erstelltUm, jetzige)) {
+    await dienst.loeschen(konto, neu.satzId)
+    return fehler(409, 'kein_faktor')
+  }
   return { status: 200, body: { ok: true, codes: satz.codes } }
 }
 
@@ -91,10 +102,17 @@ export async function codesErzeugen(
  * Löst einen Code ein und nimmt danach den verlorenen zweiten Faktor weg. Eine
  * AAL1-Sitzung selbst auf AAL2 zu heben, kann nur der Auth-Server.
  *
- * Reihenfolge: Erst lesend prüfen, ob Datenbank und Auth-Verwaltung antworten,
- * dann den Code entwerten, dann alle anderen Sitzungen beenden, erst dann die
- * Faktoren entfernen. Sonst würde eine fremde Sitzung, die bisher am zweiten
- * Faktor hängt, mit dem Entfernen freigeschaltet.
+ * Codes liegen in unserer Datenbank, Faktoren und Sitzungen beim Auth-Server. Dafür
+ * gibt es keine gemeinsame Transaktion und wir behaupten auch keine. Stattdessen:
+ * 1. Der entwertete Code hält den Beginn fest. Derselbe Code nimmt 24 Stunden lang
+ *    wieder auf, und jeder Schritt danach darf beliebig oft laufen.
+ * 2. Andere Sitzungen enden bestätigt, bevor ein Faktor fällt. Sonst würde eine
+ *    fremde Sitzung, die bisher am zweiten Faktor hängt, damit freigeschaltet.
+ * 3. Entfernt wird nur, was vor dem Beginn bestand. Eine später eingerichtete App
+ *    gehört nicht zu diesem Verlust.
+ * 4. Erfolg meldet nur der danach neu gelesene Stand, nie das Ausbleiben eines Fehlers.
+ *
+ * Ausnahmen vor Schritt 1 heissen: Ergebnis unbekannt. Derselbe Code bleibt richtig.
  */
 export async function codeEinloesen(
   dienst: WiederherstellungDienst,
@@ -109,30 +127,41 @@ export async function codeEinloesen(
   const code = typeof eingabe === 'string' ? codeNormalisieren(eingabe) : null
   if (!code) return fehler(400, 'code_ungueltig')
 
+  // Antwortet die Auth-Verwaltung nicht, soll das keinen Code verbrauchen.
   const vorher = await dienst.faktoren(konto)
+  const { data } = await sitzung.auth.getSession()
+  if (!data.session) return fehler(401, 'sitzung')
+
   const versuch = await dienst.versuch(konto)
   if (versuch.stand === 'gesperrt') return fehler(429, 'gesperrt', { sekunden: versuch.sekunden })
   // Nicht verraten, ob das Konto keine Codes hat oder der Code falsch ist.
-  if (versuch.stand === 'keine' || !satzPasstZuFaktoren(versuch.erstelltUm, faktoren)) {
-    return fehler(400, 'code_ungueltig')
-  }
-  if (!(await dienst.einloesen(konto, versuch.satzId, await codeHashen(code, versuch.salz)))) {
-    return fehler(400, 'code_ungueltig')
-  }
+  if (versuch.stand === 'keine') return fehler(400, 'code_ungueltig')
+  // Hat ein erster Durchgang den passenden Faktor schon entfernt, geht nur noch die Wiederaufnahme.
+  const neu = satzPasstZuFaktoren(versuch.erstelltUm, faktoren)
+  const beginn = await dienst.einloesen(konto, versuch.satzId, await codeHashen(code, versuch.salz), neu)
+  if (beginn === null) return fehler(400, 'code_ungueltig')
 
+  const verloren = ({ created_at }: KontoFaktor) => Date.parse(created_at) <= Date.parse(beginn)
+  let uebrig: KontoFaktor[]
   try {
-    const { error } = await sitzung.auth.signOut({ scope: 'others' })
-    if (error) throw new Error('andere_sitzungen')
-    for (const faktor of vorher) await dienst.faktorEntfernen(konto, faktor.id)
+    await dienst.andereAbmelden(data.session.access_token)
+    for (const faktor of vorher.filter(verloren)) {
+      // Schon entfernt, gescheitert oder Antwort verloren: Das entscheidet der neue Stand.
+      await dienst.faktorEntfernen(konto, faktor.id).catch(melden)
+    }
+    uebrig = (await dienst.faktoren(konto)).filter(({ status }) => status === 'verified')
   } catch (grund) {
-    console.error('[wiederherstellung] nach dem Entwerten abgebrochen:', grund instanceof Error ? grund.message : 'unbekannt')
+    melden(grund)
     return fehler(503, 'abschluss_offen')
   }
+  if (uebrig.some(verloren)) return fehler(503, 'abschluss_offen')
 
   // Übrige Codes gelten ohne Faktor ohnehin nicht mehr (satzPasstZuFaktoren).
   // Ein Fehler beim Aufräumen macht die Wiederherstellung nicht ungültig.
-  await dienst.loeschen(konto).catch(() => {
-    console.error('[wiederherstellung] alter Codesatz blieb liegen')
-  })
-  return { status: 200, body: { ok: true } }
+  await dienst.loeschen(konto, versuch.satzId).catch(melden)
+  return uebrig.length > 0 ? fehler(409, 'faktor_neu') : { status: 200, body: { ok: true } }
+}
+
+function melden(grund: unknown): void {
+  console.error('[wiederherstellung] nach dem Entwerten:', grund instanceof Error ? grund.message : 'unbekannt')
 }

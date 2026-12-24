@@ -7,8 +7,8 @@ import 'server-only'
 
 import { NextResponse } from 'next/server'
 
-import { mfaRolloutLesen } from '@/lib/auth/mfa-nachweis'
-import { mfaSchalter } from '@/lib/auth/mfa-rollout'
+import { wiederherstellungLesen } from '@/lib/auth/mfa-nachweis'
+import { wiederherstellungSchalter } from '@/lib/auth/mfa-rollout'
 import type { Antwort, Sitzung } from '@/lib/auth/wiederherstellung-ablauf'
 import {
   NichtInstalliert,
@@ -37,7 +37,7 @@ export async function wiederherstellungBeantworten(
   req: Request,
   vorgang: (dienst: WiederherstellungDienst, sitzung: Sitzung) => Promise<Antwort>,
 ): Promise<NextResponse> {
-  if (!mfaSchalter(process.env).wiederherstellung) {
+  if (!wiederherstellungSchalter(process.env)) {
     return antworten({ status: 503, body: { ok: false, code: 'nicht_verfuegbar', stand: 'PREPARED_DISABLED' } })
   }
   if (req.method !== 'GET' && !gleicheHerkunft(req)) {
@@ -53,7 +53,7 @@ export async function wiederherstellungBeantworten(
         : { status: 503, body: { ok: false, code: 'ausfall' } })
     }
     // Codes nie in eine Datenbank schreiben, deren Rechte vom Vertrag abweichen.
-    const { wiederherstellung } = await mfaRolloutLesen(process.env)
+    const wiederherstellung = await wiederherstellungLesen(process.env)
     if (wiederherstellung === 'NICHT_PRUEFBAR') return antworten({ status: 503, body: { ok: false, code: 'ausfall' } })
     const dienst = wiederherstellungDienst()
     if (wiederherstellung !== 'AKTIV' || !dienst) return antworten(BLOCKIERT)

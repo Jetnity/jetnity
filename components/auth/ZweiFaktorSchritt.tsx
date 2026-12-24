@@ -25,11 +25,13 @@ const CODE_FEHLER: Record<string, string> = {
   sitzung: 'Die Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.',
   kein_faktor: 'Für dieses Konto ist keine Zwei-Faktor-Anmeldung mehr aktiv. Lade die Seite neu.',
   abschluss_offen:
-    'Der Code ist verbraucht, die Wiederherstellung wurde aber nicht abgeschlossen. Versuche es mit einem anderen Code erneut.',
+    'Der Code stimmt, die Wiederherstellung ist aber noch nicht abgeschlossen. Gib denselben Code bitte noch einmal ein. Das geht 24 Stunden lang.',
+  faktor_neu:
+    'Die alte Authenticator-App wurde entfernt. Inzwischen wurde aber eine neue eingerichtet, deshalb bleibt die Zwei-Faktor-Anmeldung an. Bestätige mit der neuen App.',
   nicht_verfuegbar: 'Wiederherstellungscodes sind derzeit nicht verfügbar.',
 }
 const CODE_FEHLER_UNKLAR =
-  'Das Ergebnis konnte nicht bestätigt werden. Lade die Seite neu, bevor du einen weiteren Code eingibst.'
+  'Das Ergebnis konnte nicht bestätigt werden. Versuche es bitte mit demselben Code noch einmal.'
 
 export default function ZweiFaktorSchritt({
   titel = 'Zweiten Faktor bestätigen',

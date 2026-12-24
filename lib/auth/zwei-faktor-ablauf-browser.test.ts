@@ -258,6 +258,46 @@ describe('Passwort zurücksetzen mit aktiver 2FA', () => {
     assert.equal(page.url().includes('ABCD'), false)
   })
 
+  test('Teilfehler: kein Erfolg, der Code bleibt stehen und führt beim nächsten Mal zu Ende', async (t) => {
+    const antworten: { status: number; body: unknown }[] = [
+      { status: 503, body: { ok: false, code: 'ausfall' } },
+      { status: 503, body: { ok: false, code: 'abschluss_offen' } },
+      { status: 200, body: { ok: true } },
+    ]
+    const gesendet: (string | null)[] = []
+    const page = await oeffnen(t, { seite: 'reset', faktor: true }, ({ pfad, inhalt }) => {
+      if (!pfad.endsWith('/einloesen')) return { status: 200, body: { ok: true, stand: 'AKTIV' } }
+      gesendet.push(inhalt)
+      return antworten[gesendet.length - 1]
+    })
+    await page.getByRole('button', { name: 'Wiederherstellungscode verwenden' }).click()
+    const feld = page.getByLabel('Wiederherstellungscode', { exact: true })
+    await feld.fill(CODE)
+    for (const text of ['Versuche es bitte mit demselben Code noch einmal.', 'Gib denselben Code bitte noch einmal ein.']) {
+      await page.getByRole('button', { name: 'Code einlösen' }).click()
+      await page.getByText(text).waitFor()
+      assert.equal(await feld.inputValue(), CODE)
+      assert.equal(await page.getByText('Dein Zugang ist wiederhergestellt').count(), 0)
+    }
+    assert.equal((await stand(page)).aufrufe.includes('refresh'), false)
+    await page.evaluate(() => { window.__zweiFaktor.faktor = false })
+    await page.getByRole('button', { name: 'Code einlösen' }).click()
+    await page.getByText('Dein Zugang ist wiederhergestellt').waitFor()
+    assert.deepEqual(gesendet, Array(3).fill(JSON.stringify({ code: CODE })))
+  })
+
+  test('wurde inzwischen eine neue App eingerichtet, heisst es nicht, 2FA sei aus', async (t) => {
+    const page = await oeffnen(t, { seite: 'reset', faktor: true }, ({ pfad }) => pfad.endsWith('/einloesen')
+      ? { status: 409, body: { ok: false, code: 'faktor_neu' } }
+      : { status: 200, body: { ok: true, stand: 'AKTIV' } })
+    await page.getByRole('button', { name: 'Wiederherstellungscode verwenden' }).click()
+    await page.getByLabel('Wiederherstellungscode', { exact: true }).fill(CODE)
+    await page.getByRole('button', { name: 'Code einlösen' }).click()
+    await page.getByText('deshalb bleibt die Zwei-Faktor-Anmeldung an').waitFor()
+    assert.equal(await page.getByText('Die Zwei-Faktor-Anmeldung ist jetzt aus').count(), 0)
+    assert.equal(await page.getByLabel('Neues Passwort').count(), 0)
+  })
+
   test('Abbrechen meldet die Reset-Sitzung ab und führt zur Anmeldung', async (t) => {
     const page = await oeffnen(t, { seite: 'reset', faktor: true })
     await page.evaluate(() => {
@@ -305,6 +345,21 @@ describe('Wiederherstellungscodes im Konto', () => {
     await page.getByRole('button', { name: 'Ich habe die Codes gespeichert' }).click()
     await page.getByText('Unbenutzte Codes').waitFor()
     assert.equal(await page.getByText(CODE).count(), 0)
+  })
+
+  test('scheitert das Erstellen, erscheinen keine Codes und der Grund stimmt', async (t) => {
+    for (const [body, text] of [
+      [{ ok: false, code: 'gleichzeitig_erstellt' }, 'Gleichzeitig wurden an einer anderen Stelle neue Codes erstellt.'],
+      [{ ok: false, code: 'kein_faktor' }, 'Es wurden keine Codes erstellt'],
+      [{ ok: false, code: 'ausfall' }, 'Deine bisherigen Codes gelten vielleicht nicht mehr.'],
+    ] as const) {
+      const page = await oeffnen(t, { seite: 'karte', faktor: true }, ({ methode }) => methode === 'GET'
+        ? { status: 200, body: { ok: true, stand: 'AKTIV', offen: 0, gesamt: 0, erstelltUm: null } }
+        : { status: 409, body })
+      await page.getByRole('button', { name: 'Codes erstellen' }).click()
+      await page.getByText(text).waitFor()
+      assert.equal(await page.locator('[data-wiederherstellung-codes]').count(), 0)
+    }
   })
 
   test('solange die Migration fehlt, steht dort ein ruhiger Hinweis ohne Aktion', async (t) => {

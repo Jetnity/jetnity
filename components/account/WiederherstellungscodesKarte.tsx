@@ -103,6 +103,10 @@ export default function WiederherstellungscodesKarte({
       } else if (antwort.code === "nicht_verfuegbar") {
         setSchritt("ruhe");
         setStand({ art: "nicht_verfuegbar" });
+      } else if (antwort.code === "gleichzeitig_erstellt" || antwort.code === "kein_faktor") {
+        setSchritt("ruhe");
+        setMeldung({ ton: "dringend", schluessel: antwort.code === "kein_faktor" ? "recovery.factorGone" : "recovery.conflict" });
+        await standHolen();
       } else {
         setMeldung({ ton: "dringend", schluessel: "recovery.createError" });
       }
