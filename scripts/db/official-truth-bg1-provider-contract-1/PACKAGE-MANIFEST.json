@@ -1,0 +1,66 @@
+{
+  "schema": "jetnity.bg1-provider-change.unapplied-package.v1",
+  "status": "CANDIDATE_UNAPPLIED",
+  "productionExecution": "NOT_RUN",
+  "incident109": "HOLD",
+  "installable": false,
+  "openFacts": [
+    "incident.guardIncidentGeneration",
+    "unchanged.owner",
+    "unchanged.acl",
+    "unchanged.securityDefiner",
+    "unchanged.language",
+    "change.predecessor.catalogSha256",
+    "change.predecessor.elementSha256",
+    "change.predecessor.definitionSha256",
+    "change.successor.elementSha256",
+    "change.successor.definitionSha256",
+    "change.predecessor.proconfig"
+  ],
+  "contractDigest": "d5f4508ca1d181e50ef15a37d98c5b56936f2cb97f4e7078cd48dc8bac8d8471",
+  "parent": "official_v3_guard_private.bg1_prod_ch_at_stage3_v8",
+  "successor": "official_v3_guard_private.bg1_prod_provider_change_inc109",
+  "bg1VersionNumber": "NOT_ASSIGNED",
+  "v7EmergencyMarker": "RESERVED_ABSENT",
+  "unsplashV9": "MUST_BE_ABSENT_AND_REBASED_AFTERWARDS",
+  "austriaV10": "MUST_BE_ABSENT_AND_REBASED_AFTERWARDS",
+  "resume": "NOT_INCLUDED_OWNER_AAL2_ONLY",
+  "parentFunctionSha256": {
+    "official_v3_guard_private.catalog_status_v1()": "aaf93dcd12350720cac4ce76e557043908760034d353851e9de6c6094bea3086",
+    "official_v3_guard_private.assert_catalog_v1()": "e2bfd58ca4c95fe9cfea8415499ee3c60f37fd15a4e203acd63703e1c47826ca",
+    "official_v3_guard_private.require_open_v1()": "64f17bdc60ac235373882b9ef80f8d4172d45bf2c86873178083006f9d417d22",
+    "public.official_v3_guard_alarm_status_v1()": "956d8f73c04b5e0eea67925cee1a010464368666b93097cdfa907c29a3d5b6f5",
+    "jetnity_ot_auth.require_current_owner_session_v1()": "ba3667edd483f0a0abcf53f70f4dc71906f0ffdbc192ee569232c78dd359635b",
+    "official_v3_at_production_private.bmeia_theme_assets_v3(text,text)": "d075703f0ab35f0a51e438f77b435fef52e80b2ec4da525ae55fe29cdd3ed6e9",
+    "public.jetnity_source_bound_at_visa_v1(text)": "fe1fae7da0bbb63bdc9a781026aa05fe7623aae268358cfc645b70cbaba9591b",
+    "official_v3_guard_private.stage3_added_key_allowed_v1(text,oid[])": "83205489fbc1ac51f609d2320bfe3e319e73e360ffe7ec86935a18c6046edf08"
+  },
+  "order": [
+    "production-read-only-preflight.sql",
+    "production-provider-inc109.ROLLBACK-PROBE.sql",
+    "production-provider-inc109.COMMIT-CANDIDATE.sql",
+    "production-post-commit-readback.sql"
+  ],
+  "files": [
+    {
+      "name": "production-read-only-preflight.sql",
+      "sha256": "0b317c8f03f3713a72e5eeab6b2990ee598a4f458f9258b823ac2e1f83c02b7f",
+      "bytes": 11935
+    },
+    {
+      "name": "production-provider-inc109.ROLLBACK-PROBE.sql",
+      "sha256": "4893897c93777cdb751d9a52dc02afd4319af4d0f91db49c57c70b5a6dfd6ef2",
+      "bytes": 41190
+    },
+    {
+      "name": "production-provider-inc109.COMMIT-CANDIDATE.sql",
+      "sha256": "7c2b1d181833a9d8e9a231a3e3d87d0105a1bf7a3701b0192f47754d185c0ba7",
+      "bytes": 40817
+    },
+    {
+      "name": "production-post-commit-readback.sql",
+      "sha256": "0671255da80af79a4089abff9d8b32718cdfda652ac35f0e8de79300aaac5d3c",
+      "bytes": 2099
+    }
+  ]
+}
