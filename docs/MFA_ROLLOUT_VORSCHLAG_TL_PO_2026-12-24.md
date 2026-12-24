@@ -20,10 +20,11 @@ Ein reiner Code-Deploy ist für fast alle Konten sicher, aber **nicht für Konte
 | Scheitert die Abmeldung, bleibt das sichtbar und wiederholbar. | Reparatur | Konten mit 2FA |
 | «Abbrechen» ist während der laufenden Prüfung gesperrt. | Reparatur | Konten mit 2FA |
 | Seite `/auth/zwei-faktor` existiert. Ohne Durchsetzung führt nur die Rückkehr von Google, Apple oder E-Mail-Link dorthin. | neu | Konten mit 2FA |
-| Proxy, Server Actions, Datenexport, Wiederherstellungs-API | unverändert bzw. `PREPARED_DISABLED` | niemand |
+| Proxy, Server Actions, Datenexport | unverändert, solange die Datenbank antwortet. **Antwortet sie gar nicht, brauchen Konten mit 2FA so lange den zweiten Faktor** (B02-R1). | Konten mit 2FA, nur bei einer Störung |
+| Wiederherstellungs-API | `PREPARED_DISABLED` | niemand |
 | Admin-Guard und Admin-AAL2 | unverändert | niemand |
 
-Weiterhin offen, bis Schalter 2 wirkt: Wer neu lädt oder eine Seite direkt aufruft, statt zu bestätigen, behält die AAL1-Sitzung. Das gilt nach jeder Anmeldeart.
+Weiterhin offen, bis die Durchsetzung freigegeben ist: Wer neu lädt oder eine Seite direkt aufruft, statt zu bestätigen, behält die AAL1-Sitzung. Das gilt nach jeder Anmeldeart.
 
 ## Nachweis für bestehende Konten
 
@@ -55,7 +56,7 @@ Nicht prüfbar war, ob und wie viele solche Konten es in Production gibt. Dafür
 
 | | A: Infrastruktur zuerst (empfohlen) | B: Code-only sofort | C: PR teilen |
 |---|---|---|---|
-| Ablauf | `bestand.sql` → `install.sql` und `nachpruefung.sql` → Deploy mit Schalter 1 | Deploy, Rest später | Zuerst Codes und Reset, «Abbrechen» erst später |
+| Ablauf | `bestand.sql` → `install.sql` und `nachpruefung.sql` → Deploy mit Wiederherstellungs-Schalter | Deploy, Rest später | Zuerst Codes und Reset, «Abbrechen» erst später |
 | Neue App-Verluste | Codes stehen ab dem Deploy bereit | kein Weg bis zur Installation | Codes stehen bereit |
 | Schon verlorene Apps | brauchen den Entscheid unten | ausgesperrt | behalten den Umweg vorläufig |
 | Sicherheit | «Abbrechen»-Lücke sofort zu | sofort zu | bekannte Lücke bleibt länger offen |
@@ -66,7 +67,10 @@ Zeigt `bestand.sql` **0 Konten mit 2FA**, ist auch B ohne Risiko für bestehende
 ## Zu entscheiden
 
 1. **PO:** Darf `bestand.sql` einmal lesend gegen Production laufen?
-2. **PO/TL:** Option A, B oder C?
+2. ~~Option A, B oder C?~~ **Entschieden (TL, 24. Dezember 2026): Option A vor dem Production-Deploy ist verbindlich.**
 3. **PO, falls es Konten mit 2FA gibt:** Wie kommt jemand mit schon verlorener App zurück? Nötig wäre ein identitätsgeprüfter Ablauf, der einen Faktor entfernt, samt Änderung des Support-Runbooks. Das ist ein eigener Auth-Block. Ohne ihn bleibt nur die bewusste Annahme, dass diese Konten verschlossen sind.
-4. **TL:** Ist es richtig, dass ein nicht prüfbarer Nachweis die Pflicht hält, statt sie auszusetzen? Vorgeschlagen ist «hält», damit eine Störung nie ein Umweg um die 2FA wird.
-5. **PO, erst vor Schalter 2:** Wie viele Konten ohne Codes sind höchstens erlaubt? Vorgabe ist 0.
+4. **TL:** Ist es richtig, dass ein nicht prüfbarer Nachweis die Pflicht hält, statt sie auszusetzen? **Mit B02-R1 vom TL entschieden: Sie hält.** Offen ist nur die Folge daraus: Bei einem Datenbankausfall gilt sie auch vor der Freigabe und nach einem Widerruf.
+5. **PO, erst vor `freigabe.sql`:** Wie viele Konten ohne Codes sind höchstens erlaubt? Vorgabe ist 0.
+6. **TL:** `freigabe.sql` schaltet jetzt allein ein, die Variable sichert nur ab. Einverstanden?
+7. **TL:** `mfa_aal2_durchsetzung` ist mit dem öffentlichen Schlüssel lesbar. Einverstanden?
+8. **TL:** Ein benutzter Code darf einen unterbrochenen Vorgang 24 Stunden lang fortsetzen. Einverstanden mit der Frist?

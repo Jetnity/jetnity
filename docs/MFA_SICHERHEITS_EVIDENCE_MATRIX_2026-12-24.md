@@ -1,6 +1,6 @@
 # 2FA: Sicherheits-Evidence-Matrix
 
-Stand: 24. Dezember 2026. Zu PR #1376, TL-Punkt B03. Selbstbericht des Implementierers, kein unabhängiger PASS.
+Stand: 24. Dezember 2026. Zu PR #1376, TL-Punkte B03, B02-R1 und B03-R1. Selbstbericht des Implementierers, kein unabhängiger PASS.
 
 Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine Prüfung lief gegen eine gehostete Datenbank.
 
@@ -26,7 +26,7 @@ Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine
 | Gespeichert wird nur scrypt mit Salz je Satz | App; DB erzwingt die Form des Hashes | W, N, E | Die DB kann nicht prüfen, ob ein Hash aus einem guten Code stammt |
 | Der Klartext erscheint genau einmal | App | W, B, E | Was der Nutzer danach damit macht |
 | Erstellen nur mit AAL2 und TOTP-Bestätigung der letzten 10 Minuten | App (Zeitpunkt aus dem Token des Auth-Servers) | W, E | Die RPC selbst prüft das nicht; nur `service_role` darf sie aufrufen |
-| Jeder Code gilt einmal | DB (eine Anweisung prüft und entwertet) | N, E | – |
+| Jeder Code wird genau einmal entwertet | DB (eine Anweisung prüft und entwertet) | N, E | Derselbe Code kann seinen eigenen, unterbrochenen Vorgang 24 Stunden lang fortsetzen, siehe Abschnitt 7 |
 | Ein neuer Satz entwertet den alten | DB | N | – |
 | Höchstens 10 Versuche in 15 Minuten je Konto, gezählt vor dem Hash | DB zählt, App fragt vorher | N, W, E | Wer das Passwort kennt, kann das Einlösen so verzögern |
 | Falsch, fehlend und veraltet sehen gleich aus | App | W | Antwortzeiten sind nicht gemessen; ohne Satz entfällt der Hash. Voraussetzung ist eine Anmeldung mit Passwort |
@@ -47,10 +47,10 @@ Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine
 
 | Garantie | Ebene | Nachweis | Grenze |
 |---|---|---|---|
-| «Abbrechen» beendet die Sitzung im Browser und auf dem Server: Anmeldung, 2FA-Seite, Passwort-Reset und Administration | App löst aus, Auth beendet | B, E | Wer neu lädt statt abzubrechen, behält die AAL1-Sitzung. Bis Schalter 2 wirkt, öffnet sie Kundenseiten |
-| Nach Google, Apple oder E-Mail-Link kommt zuerst der zweite Faktor | App (Schritt im Browser, keine Sperre) | B, C, E (E-Mail-Link) | Google und Apple selbst sind nicht geprüft, sie nutzen dieselbe Rückkehrseite. Gesperrt ist der direkte Aufruf erst mit Schalter 2 |
+| «Abbrechen» beendet die Sitzung im Browser und auf dem Server: Anmeldung, 2FA-Seite, Passwort-Reset und Administration | App löst aus, Auth beendet | B, E | Wer neu lädt statt abzubrechen, behält die AAL1-Sitzung. Bis zur Freigabe öffnet sie Kundenseiten |
+| Nach Google, Apple oder E-Mail-Link kommt zuerst der zweite Faktor | App (Schritt im Browser, keine Sperre) | B, C, E (E-Mail-Link) | Google und Apple selbst sind nicht geprüft, sie nutzen dieselbe Rückkehrseite. Gesperrt ist der direkte Aufruf erst mit der Freigabe |
 | Scheitert die Abmeldung, wird das gesagt | App | B | Bis zur Wiederholung bleibt die Sitzung offen |
-| Einlösen beendet zuerst alle anderen Sitzungen, dann entfernt es Faktoren | App ordnet, Auth beendet | W, E | Bricht es dazwischen ab, bleibt 2FA an |
+| Einlösen beendet zuerst **bestätigt** alle anderen Sitzungen, dann entfernt es Faktoren | App ordnet, Auth beendet | W, E | Bricht es dazwischen ab, bleibt 2FA an. Die Bibliotheksfunktion `signOut` meldete 401, 403 und 404 als Erfolg; die App ruft deshalb die Admin-Schnittstelle auf |
 | Eine TOTP-Bestätigung beendet andere AAL1-Sitzungen des Kontos | Auth | E | Verhalten von GoTrue v2.200.0 |
 | Ein erneuertes Token geht mit der Umleitung an den Browser | App | P | – |
 | Keine Umleitungsschleife | App | P, E | – |
@@ -76,10 +76,11 @@ Alle Nachweise stammen aus isolierten Umgebungen mit synthetischen Konten. Keine
 | Garantie | Ebene | Nachweis | Grenze |
 |---|---|---|---|
 | Kein direkter Zugriff auf die Tabellen für `anon`, `authenticated`, `service_role` | DB (Schema- und Tabellenrechte, RLS ohne Policy) | N | Der Eigentümer sieht Hashes und Salze |
-| Besucher können keine der sechs RPCs aufrufen | DB | N, E | – |
+| Besucher können keine der sechs Wiederherstellungs-RPCs aufrufen | DB | N, E | – |
+| Die siebte, `mfa_aal2_durchsetzung`, darf nur `anon` aufrufen. Sie nennt den Stand der Freigabe, keine Kennung, Zahl oder Person | DB | N | Jeder kann erfahren, ob die Durchsetzung gilt |
 | Die App kann keine Freigabe erteilen, ändern oder löschen | DB | N | – |
 | `SECURITY DEFINER` nur mit leerem `search_path` | DB | N | – |
-| Eine Abweichung an Schema, Tabellen, Spalten, Bedingungen, Rechten, Eigentümer oder Funktionsform fällt auf | DB meldet, App sperrt Codes | N (16 Abweichungen), R, E | Funktionsrümpfe sind nicht geprüft |
+| Eine Abweichung an Schema, Tabellen, Spalten, Bedingungen, Rechten, Eigentümer oder Funktionsform fällt auf | DB meldet, App sperrt Codes | N (19 Abweichungen), R, E | Funktionsrümpfe sind nicht geprüft |
 | Welches Konto gemeint ist, kommt nie aus der Anfrage | **nur App** | E | Wer den Dienstschlüssel hat, kann jedes Konto angeben |
 | Bestehende Tabellen, Policies und Rollen bleiben unberührt | DB | `install.sql` legt nur eigene Objekte an | – |
 
@@ -101,11 +102,17 @@ Gespeichert werden je Konto: Salz, Hashes, Erstellzeit, Versuchszähler und Zeit
 
 | Garantie | Ebene | Nachweis | Grenze |
 |---|---|---|---|
-| 8 gleichzeitige Einlösungen desselben Codes: genau eine gilt | DB (Zeilensperre) | N; über HTTP mit 5: E | – |
+| 8 gleichzeitige Einlösungen desselben Codes: genau eine entwertet, alle nennen denselben Beginn | DB (Zeilensperre) | N; über HTTP mit 5: E | – |
 | 12 gleichzeitige Versuche: genau 10 zugelassen | DB | N | – |
-| Gleichzeitig erstellte Sätze: am Ende genau einer | DB | N | Zwei offene Tabs: Nur der zuletzt erstellte Satz gilt |
+| Gleichzeitig erstellte Sätze: genau einer bekommt Codes, und die gelten | DB | N, W, E | Zwei offene Tabs nacheinander: Nur der zuletzt erstellte Satz gilt |
+| Verspätetes Löschen trifft nie einen neueren Satz | DB | N, W | – |
+| Acht gleichzeitige Freigaben ergeben eine | DB (eindeutiger Index) | N | – |
 | Installation und Rückbau ganz oder gar nicht | DB (eine Transaktion) | N (Rückbau mit fremder Abhängigkeit) | – |
-| Einlösen und Entfernen des Faktors sind **nicht** gemeinsam atomar | zwei Systeme | W | Bricht es dazwischen ab, ist der Code verbraucht, 2FA bleibt an, der nächste Code funktioniert |
+| Einlösen, Abmelden und Entfernen sind **nicht** gemeinsam atomar | zwei Systeme | – | Keine Zusage. Stattdessen gelten die nächsten vier Zeilen |
+| Jeder Schritt scheitert einmal oder seine Antwort geht verloren: kein falscher Erfolg, derselbe Code führt zu Ende | App und DB | W (14 Fälle), E (12 Fälle mit echtem Auth-Server) | 24 Stunden |
+| Erfolg erst nach neuem Lesen beim Auth-Server | App | W, E | – |
+| Nie fällt ein Faktor, solange eine andere Sitzung nicht bestätigt beendet ist | App | W, E | Eine neue Anmeldung dazwischen ist möglich |
+| Eine danach eingerichtete App wird nie entfernt | App (Zeitvergleich) | W, B | Uhren von Auth-Server und DB |
 | Zählen und Freigeben | DB | N | Ein Konto, das genau dazwischen 2FA einrichtet, ist nicht mitgezählt |
 | Viele Anfragen zugleich ergeben eine Vertragsabfrage | App | R | Je Serverinstanz und Bündel eine |
 
@@ -113,16 +120,17 @@ Gespeichert werden je Konto: Salz, Hashes, Erstellzeit, Versuchszähler und Zeit
 
 | Garantie | Ebene | Nachweis | Grenze |
 |---|---|---|---|
-| Schalter allein bewirken nichts | App | R, P, E | – |
+| Umgebungsvariablen allein schalten nichts ein | App | R, P, E | Eine eingetragene Kennung ohne Freigabe hält die Pflicht, weil sie als Spur eines Datenverlusts gilt |
 | Installieren allein gibt nichts frei | DB | N, E | – |
 | Freigabe nur bei fehlerfreier Installation und erlaubtem Rest | DB | N, E | Die erlaubte Zahl gibt ein Mensch ein |
-| Freigabe gilt nur für ihre Vertragsfassung | DB | N | – |
 | Zweiter Installationslauf behält Codes und Freigabe | DB | N | – |
 | Freigabe und Widerruf wirken ohne Deploy in rund 30 Sekunden | App | R, E | Bis dahin gilt der alte Stand |
-| Störung oder falscher Schlüssel hebt die Pflicht nicht auf | App | R, P, E | Wer die App verloren hat, wartet so lange. Gilt mit gesetztem Schalter auch vor der Freigabe |
+| Störung oder falscher Schlüssel hebt die Pflicht nicht auf | App | R, P, E | Wer die App verloren hat, wartet so lange. Gilt auch vor der Freigabe und nach einem Widerruf |
+| Fehlende, geleerte oder vertippte Variablen heben sie nicht auf | App | R, P, E | – |
+| Gelöschte Zeile, fehlende Tabelle, Funktion oder ältere Sicherung heben sie nicht auf | App (Kennung in der Umgebung) und DB | R, P, N, E | Nur mit eingetragener Kennung. Zwischen `freigabe.sql` und diesem Deploy gibt es nur ein Gedächtnis |
+| Ein Widerruf ist von jedem Ausfall unterscheidbar | DB (Zeitpunkt in der Zeile, nie löschen) | N, R, E | Wer Eigentümer ist, kann ihn fälschen |
 | Bestätigte Sitzungen und TOTP überstehen die Störung | App und Auth | P, E | Hängt die Datenbank ganz, sind auch die Reisedaten nicht lesbar |
 | Rückbau verlangt zuerst den Widerruf und lässt nichts zurück | DB | N | Codes sind danach ungültig |
-| Fehlt der Dienstschlüssel oder ein Schalter, gilt keine Pflicht | App | R | Wer die Umgebung ändern kann, kann die Pflicht ausschalten |
 
 ## 9. Genaue Restgrenze: Supabase direkt mit AAL1
 
@@ -154,13 +162,13 @@ Grundlage ist das Schema aus den Migrationen in `supabase/migrations/`, lokal an
 1. Je Tabelle eine `RESTRICTIVE` Policy für `authenticated`: Zugriff nur mit `aal2` im Token oder ohne bestätigten Faktor in `auth.mfa_factors`. Für `authenticated` ist diese Tabelle nicht lesbar, darum braucht es eine kleine geprüfte Hilfsfunktion.
 2. Dieselbe Prüfung in den vier `SECURITY DEFINER`-RPCs.
 3. Abnahme: AAL1 mit 2FA ergibt 0 Zeilen und abgelehnte Schreibzugriffe; AAL2, Konten ohne 2FA und Gäste bleiben unverändert.
-4. Erst nach den Wiederherstellungscodes, aus demselben Grund wie Schalter 2.
+4. Erst nach den Wiederherstellungscodes, aus demselben Grund wie die Freigabe.
 
 Auch danach gilt ein Token nach der Abmeldung bis zu seinem Ablauf weiter (gemessen: 200). Das verkürzt nur eine kürzere Token-Laufzeit oder eine Sitzungsprüfung in der Datenbank.
 
 ## Zusammengefasst
 
-- **Von der Datenbank garantiert:** Zugriffsrechte, Einmaligkeit, Versuchslimit, höchstens ein Satz je Konto, Freigabe nur durch den Eigentümer.
+- **Von der Datenbank garantiert:** Zugriffsrechte, Einmaligkeit, Versuchslimit, höchstens ein Satz je Konto, Freigabe und Widerruf nur durch den Eigentümer.
 - **Vom Auth-Server garantiert:** kein neues Passwort und kein Entfernen eines Faktors mit AAL1, Ende von Sitzungen.
 - **Nur von der App garantiert:** 2FA-Pflicht für Kunden, frische TOTP-Bestätigung beim Erstellen, Zuordnung zum Konto.
 

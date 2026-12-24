@@ -165,7 +165,7 @@ lib/seo/            D0-Indexgrenze und öffentliche Metadata (ADR-0170). HTML-ro
 lib/auth/           Rollenmodell und Zugangsentscheidung (siehe Abschnitt 4)
 types/              Datenbank- und Domänentypen; types/supabase.ts wird erzeugt
 supabase/migrations Datenbankschema, vollständig und reproduzierbar (Abschnitt 6)
-proxy.ts            Next-16-Proxy (Node.js); ehemals middleware.ts / Edge. Anmeldung und, hinter dem Rollout-Gate, AAL2 für Konten mit 2FA. Kein Matcher, keine Rolle.
+proxy.ts            Next-16-Proxy (Node.js); ehemals middleware.ts / Edge. Anmeldung und, nach der Freigabe in der Datenbank, AAL2 für Konten mit 2FA. Kein Matcher, keine Rolle.
 scripts/            Prüfungen, die in der CI laufen
 scripts/db/         Inventur, Migrationslauf und Nachweise gegen Development
 scripts/airports/   OurAirports-Import nach Development, nie in der CI
@@ -239,7 +239,7 @@ Sessions laufen über Supabase-Auth-Cookies. Serverseitig wird die Identität im
 | Schicht | Datei | Aufgabe | Antwort bei Ablehnung |
 | --- | --- | --- | --- |
 | Anmeldung | `proxy.ts` | ist ein verifiziertes Konto vorhanden? Gilt für `/admin`, `/api/admin`, `/account` | Seiten: Weiterleitung zur passenden Anmeldung mit Rücksprungziel. API: 401 als JSON |
-| Zweiter Faktor | `proxy.ts`, `lib/auth/sitzung-aal.ts`, `lib/auth/zweiter-faktor-pflicht.ts` | hat ein Konto mit bestätigter 2FA in dieser Sitzung AAL2? Gilt für `/account`, `/reisen`, `/planen`, Konto-Aktionen, serverseitige Lesewege und Datenexport, nur mit Schalter, geprüfter Installation und Freigabe in der Datenbank (`docs/MFA_WIEDERHERSTELLUNG_UND_AAL2_ROLLOUT_2026-12-23.md`) | Seiten: Weiterleitung auf `/auth/zwei-faktor`. API und POST: 403 `aal2-required`. Nicht lesbar: 503. Direkte Supabase-Zugriffe mit AAL1 hält diese Schicht nicht auf |
+| Zweiter Faktor | `proxy.ts`, `lib/auth/sitzung-aal.ts`, `lib/auth/zweiter-faktor-pflicht.ts` | hat ein Konto mit bestätigter 2FA in dieser Sitzung AAL2? Gilt für `/account`, `/reisen`, `/planen`, Konto-Aktionen, serverseitige Lesewege und Datenexport, nur nach der Freigabe in der Datenbank. Danach endet sie nur mit einem eingetragenen Widerruf, nie durch Störung oder verlorene Variable (`docs/MFA_WIEDERHERSTELLUNG_UND_AAL2_ROLLOUT_2026-12-23.md`) | Seiten: Weiterleitung auf `/auth/zwei-faktor`. API und POST: 403 `aal2-required`. Nicht lesbar: 503. Direkte Supabase-Zugriffe mit AAL1 hält diese Schicht nicht auf |
 | Berechtigung Seiten | `app/(admin)/layout.tsx` | Rollen-/Capability-Prüfung **und** `currentLevel === 'aal2'` für die gesamte Routengruppe | Weiterleitung auf `/admin/login`, `/admin/mfa` oder `/unauthorized?grund=…` |
 | Berechtigung API | `requireAdminApi()` je Route | dieselbe Entscheidung, in der CI durch `check:api-schutz` erzwungen | 401 / 403 / 503 als JSON, **nie** eine Weiterleitung |
 | Datenzugriff | `lese()` in `lib/api/datenbank-lesen.ts` | trennt eine erfolgreiche leere Abfrage von einem Fehler der Datenbank | 500 bei Ablehnung, 503 bei Ausfall, jeweils als JSON |
