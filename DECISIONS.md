@@ -7225,3 +7225,13 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Alternativen:** Das Schema `extensions` oder alle Provider-Objekte ausnehmen; die Funktion zurücksetzen; V8 überschreiben; den Live-Stand automatisch übernehmen. Verworfen, weil jede davon unbemerkte Änderungen zulässt oder Nachweise verfälscht.
 
 **Begründung und Konsequenzen:** Alles ausser dem einen Element muss V8 entsprechen, sonst bleibt BG1 gesperrt. Jedes weitere Provider-Update braucht einen neuen Vertrag. Nach der Installation sind ein neuer Vollnachweis und der Owner-Resume mit AAL2 nötig. V9 und V10 müssen danach einzeln auf den neuen Vorgänger umgestellt werden. Nach TL-Entscheid heisst der Nachfolger BG1 V11 (`bg1_prod_provider_change_inc109_v11`), der Vertrag BG1 Provider Change Contract V1, und Freigaben gelten höchstens 24 Stunden. Das SQL prüft nur zusammenpassende Freigabe-Angaben; Exact-Head und Datei-SHA-256 werden ausserhalb geprüft. Elf Werte fehlen bis zu einem separat freigegebenen Production-Readback, drei bis zur Prüfung der Original-Supportantwort und der neuen Definition. [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).
+
+## ADR-0280 – Rollen- und Statusänderungen sind an den geprüften Stand gebunden (24.12.2026)
+
+**Entscheidung:** Jede Rollen- oder Statusänderung im Admin liest das Zielkonto unmittelbar vorher, prüft die kanonische Rangregel und schreibt nur, wenn Rolle und Status noch dem geprüften Stand entsprechen. Als gespeichert gilt nur eine zurückgelieferte, passende Zeile. Kennzahlen der Übersicht haben fünf Zustände statt einer stillen Null.
+
+**Kontext:** TL-Auftrag Update 13, Audit-P1-#2. Zwischen Prüfung und Schreiben konnte sich das Zielkonto ändern.
+
+**Alternativen:** Eine neue RPC mit Zeilensperre (Datenbankänderung, im Auftrag ausgeschlossen); allein auf den Datenbankschutz vertrauen (steht nicht in `supabase/migrations`). Verworfen.
+
+**Begründung und Konsequenzen:** Rollenautorität, Guard und Datenbankregeln bleiben unverändert. Wer einen veralteten Stand sieht, muss neu laden und erneut entscheiden. Eine verlorene Antwort heisst «unklar» statt «gespeichert». Dauerhafte Audit-Einträge fehlen weiterhin und brauchen einen eigenen Auftrag. [Bericht](docs/JETNITY_ADMIN_PROFESSIONAL_SLICE_1_2026-12-24.md).

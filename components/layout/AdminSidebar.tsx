@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -17,7 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useAdminSession } from '@/components/admin/AdminSessionProvider'
-import { ADMIN_NAV_ITEMS, filterAdminNav, type AdminNavItem } from '@/lib/admin/navigation'
+import { ADMIN_NAV_ITEMS, filterAdminNav, groupAdminNav, type AdminNavItem } from '@/lib/admin/navigation'
 import { cn } from '@/lib/utils'
 
 const NAV_ICONS: Record<string, LucideIcon> = {
@@ -39,9 +40,22 @@ function istAktiv(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-function NavListe({ items, pathname }: { items: AdminNavItem[]; pathname: string }) {
+function NavGruppe({ label, items, pathname }: { label: string; items: AdminNavItem[]; pathname: string }) {
+  const titelId = useId()
   return (
-    <ul className="mt-1 space-y-1 px-1">
+    <div className="group-data-[collapsed=true]/admin-nav:border-t group-data-[collapsed=true]/admin-nav:border-border group-data-[collapsed=true]/admin-nav:pt-2 group-data-[collapsed=true]/admin-nav:first:border-t-0 group-data-[collapsed=true]/admin-nav:first:pt-0">
+      {/* Eingeklappt bleibt der Gruppenname für Screenreader erhalten. */}
+      <p id={titelId} className="mb-1 px-2 text-xs font-semibold text-muted-foreground group-data-[collapsed=true]/admin-nav:sr-only">
+        {label}
+      </p>
+      <NavListe items={items} pathname={pathname} titelId={titelId} />
+    </div>
+  )
+}
+
+function NavListe({ items, pathname, titelId }: { items: AdminNavItem[]; pathname: string; titelId: string }) {
+  return (
+    <ul aria-labelledby={titelId} className="mt-1 space-y-1 px-1">
       {items.map((item) => {
         const active = istAktiv(pathname, item.href)
         const Icon = NAV_ICONS[item.href] ?? LayoutDashboard
@@ -68,7 +82,7 @@ function NavListe({ items, pathname }: { items: AdminNavItem[]; pathname: string
                 )}
               />
               <Icon className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-80 group-hover:opacity-100')} />
-              <span className="min-w-0 truncate group-data-[collapsed=true]/admin-nav:hidden">{item.label}</span>
+              <span className="min-w-0 hyphens-auto [overflow-wrap:anywhere] group-data-[collapsed=true]/admin-nav:hidden">{item.label}</span>
             </Link>
           </li>
         )
@@ -87,33 +101,23 @@ export default function AdminSidebar({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'group/sidebar sticky top-0 h-[100dvh] w-full shrink-0 bg-card/60 backdrop-blur supports-[backdrop-filter]:backdrop-blur-lg',
+        'group/sidebar sticky top-0 flex h-[100dvh] w-full shrink-0 flex-col bg-card/60 backdrop-blur supports-[backdrop-filter]:backdrop-blur-lg',
         className,
       )}
     >
-      <div className="flex h-14 items-center border-b border-border px-4">
+      <div className="flex min-h-14 shrink-0 items-center border-b border-border px-4">
         <Link href="/admin" className="text-base font-extrabold tracking-tight relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:content-['']" aria-label="Steuerzentrale">
           <span className="group-data-[collapsed=true]/admin-nav:hidden">Jetnity Steuerzentrale</span>
           <span aria-hidden className="hidden group-data-[collapsed=true]/admin-nav:inline">J</span>
         </Link>
       </div>
 
-      <nav className="h-[calc(100dvh-56px)] overflow-y-auto px-3 py-4 text-sm" aria-label="Hauptnavigation">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 text-sm" aria-label="Hauptnavigation">
         <div className="space-y-4">
-          <div>
-            <p className="mb-1 px-2 group-data-[collapsed=true]/admin-nav:hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Betrieb
-            </p>
-            <NavListe items={ready} pathname={pathname} />
-          </div>
-          {later.length > 0 ? (
-            <div>
-              <p className="mb-1 px-2 group-data-[collapsed=true]/admin-nav:hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                In Planung
-              </p>
-              <NavListe items={later} pathname={pathname} />
-            </div>
-          ) : null}
+          {groupAdminNav(ready).map((group) => (
+            <NavGruppe key={group.id} label={group.label} items={group.items} pathname={pathname} />
+          ))}
+          {later.length > 0 ? <NavGruppe label="In Planung" items={later} pathname={pathname} /> : null}
         </div>
 
         <div className="mt-6 group-data-[collapsed=true]/admin-nav:hidden border-t border-border pt-3 text-[11px] text-muted-foreground">

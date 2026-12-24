@@ -107,6 +107,7 @@ function HarnessTable({ mounted, generation }: { mounted: boolean; generation: n
       resolveNext: () => setMutationMode('resolve'),
       rejectNext: (message: string) => setMutationMode('reject', message),
       transportNext: () => setMutationMode('transport'),
+      throwNext: (message: string) => setMutationMode('throw', message),
       releaseHang: () => resolveOldestHang(),
       failHang: (message: string) => rejectOldestHang(message),
       phases: () =>
@@ -193,6 +194,7 @@ declare global {
       resolveNext: () => void
       rejectNext: (message: string) => void
       transportNext: () => void
+      throwNext: (message: string) => void
       releaseHang: () => void
       failHang: (message: string) => void
       phases: () => Array<{ phase: string | null; subject: string | null; reason: string | null; detached: boolean; text: string }>

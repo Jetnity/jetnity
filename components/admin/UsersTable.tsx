@@ -28,10 +28,8 @@ import {
   detachedOperations,
   dismissFeedback,
   EMPTY_LIFECYCLE,
-  isTransportFailure,
   MUTATION_TRANSPORT_TIMEOUT_MS,
-  noteFulfilled,
-  noteRejected,
+  noteActionResult,
   noteTransportFailure,
   liveHold,
   observeLifecycle,
@@ -42,13 +40,17 @@ import {
   type TargetOperation,
   type TruthRow,
 } from '@/lib/admin/user-mutation-lifecycle'
+import { readUserAdminActionResult, type UserAdminActionResult } from '@/lib/admin/user-admin-action-result'
 import { UserMutationConfirmation } from '@/components/admin/users/UserMutationConfirmation'
 import { USER_MUTATION_CONFIRMATION_CSS } from '@/components/admin/users/user-mutation-confirmation.css'
 import {
   blockCopy,
   DETACHED_PREFIX,
   outcomeCopy,
+  PHASE_TITLES,
+  readOnlyHint,
   RECOVER_LABEL,
+  rejectionCopy,
   roleLabel,
   statusLabel,
   STATUS_LABELS,
@@ -601,28 +603,31 @@ export default function UsersTable({
     publish(decision.state)
     if (!decision.ok) return
     const operation = decision.operation
+    const seen = { role: operation.subject.role, status: operation.subject.status }
+    let result: UserAdminActionResult = { kind: 'unclear' }
+    let answered = false
     try {
-      if (operation.intent.kind === 'role') await setUserRole(operation.subject.userId, operation.intent.nextRole)
-      else await setUserStatus(operation.subject.userId, operation.intent.nextStatus)
-      if (!mountedRef.current) return
-      const live = lifecycleRef.current.byTarget[targetId]
-      if (!live || live.id !== operation.id || live.phase !== 'pending') return
-      publish(noteFulfilled(lifecycleRef.current, targetId, operation.id, readRef.current?.readAttempt ?? null))
-      routerRef.current.refresh()
-    } catch (error: unknown) {
-      if (!mountedRef.current) return
-      const live = lifecycleRef.current.byTarget[targetId]
-      if (!live || live.id !== operation.id || live.phase !== 'pending') return
-      const next = isTransportFailure(error)
-        ? noteTransportFailure(lifecycleRef.current, targetId, operation.id)
-        : noteRejected(
-            lifecycleRef.current,
-            targetId,
-            operation.id,
-            error instanceof Error && error.message ? error.message : 'Die Aktion ist ohne lesbare Rückmeldung fehlgeschlagen.',
-          )
-      publish(next)
+      result = readUserAdminActionResult(
+        operation.intent.kind === 'role'
+          ? await setUserRole(operation.subject.userId, operation.intent.nextRole, seen)
+          : await setUserStatus(operation.subject.userId, operation.intent.nextStatus, seen),
+      )
+      answered = true
+    } catch {
+      // Ohne Antwort bleibt das Ergebnis unklar.
     }
+    if (!mountedRef.current) return
+    const live = lifecycleRef.current.byTarget[targetId]
+    if (!live || live.id !== operation.id || live.phase !== 'pending') return
+    publish(
+      noteActionResult(lifecycleRef.current, targetId, operation.id, result, {
+        readAttempt: readRef.current?.readAttempt ?? null,
+        rejectionText: rejectionCopy,
+      }),
+    )
+    // Nur lesen, nie erneut senden. Ohne Serverantwort würde ein Neuladen bei
+    // fehlendem Netz die ganze Seite und damit diese Rückmeldung verwerfen.
+    if (answered) routerRef.current.refresh()
   }
 
   function cancel(targetId: string) {
@@ -642,10 +647,10 @@ export default function UsersTable({
       )
     }
     const emphasis: Partial<Record<Role, string>> = {
-      owner: 'border-primary text-primary',
-      admin: 'border-primary/70 text-primary',
-      operator: 'border-citrus-600 text-citrus-700',
-      moderator: 'border-citrus-500/70 text-citrus-700',
+      owner: 'border-primary text-foreground',
+      admin: 'border-primary/70 text-foreground',
+      operator: 'border-citrus-500 text-foreground',
+      moderator: 'border-citrus-500/70 text-foreground',
     }
     return (
       <Badge variant="outline" data-role-truth="known" className={emphasis[role]}>
@@ -665,7 +670,7 @@ export default function UsersTable({
     if (status === 'active') return <Badge data-status-truth="known">{statusLabel(status)}</Badge>
     const emphasis: Record<Exclude<AccountStatus, 'active'>, string> = {
       banned: 'border-destructive text-destructive',
-      pending: 'border-citrus-600 text-citrus-700',
+      pending: 'border-citrus-500 text-foreground',
       disabled: 'border-border text-muted-foreground',
     }
     return (
@@ -683,7 +688,11 @@ export default function UsersTable({
         data-mutation-phase={item.phase}
         data-mutation-subject={item.subject.userId}
         data-mutation-reason={item.ambiguousReason ?? 'none'}
+        role="status"
       >
+        {item.phase === 'confirming' ? null : (
+          <p className="user-mutation-feedback__title">{PHASE_TITLES[item.phase]}</p>
+        )}
         <p>{outcomeCopy(item)}</p>
         {recoverable ? (
           <div className="user-mutation-feedback__actions">
@@ -740,10 +749,10 @@ export default function UsersTable({
       tabIndex={-1}
       data-operation-phase={operation?.phase ?? 'none'}
       data-lease-phase={lease?.phase ?? 'none'}
-      className="min-w-0 rounded-2xl border bg-card"
+      className="min-w-0 rounded-2xl border border-border bg-card"
     >
       <style>{USER_MUTATION_CONFIRMATION_CSS}</style>
-      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 border-b p-4">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 border-b border-border p-4">
         <Input
           containerClassName="w-full sm:w-80 [&>div:last-child]:hidden"
           aria-label="Nutzer nach Name oder E-Mail suchen"
@@ -875,9 +884,11 @@ export default function UsersTable({
         </div>
       ))}
 
-      <div className="min-w-0 max-w-full">
-        <table role="table" className="block w-full min-w-0 max-w-full text-sm lg:table">
-          <thead className="sr-only bg-muted/40 lg:not-sr-only lg:table-header-group">
+      {/* Als Tabelle nur, wenn die Spalten Platz haben. Die Fensterbreite allein
+          reicht nicht: Bei grosser Schrift ragte die Tabelle über die Seite. */}
+      <div className="min-w-0 max-w-full [container-type:inline-size]">
+        <table role="table" className="block w-full min-w-0 max-w-full text-sm lg:[@container(min-width:42rem)]:table">
+          <thead className="sr-only bg-muted/40 lg:[@container(min-width:42rem)]:not-sr-only lg:[@container(min-width:42rem)]:table-header-group">
             <tr className="text-left">
               <th scope="col" className="p-4">Konto</th>
               <th scope="col" className="p-4">Rolle & Status</th>
@@ -886,7 +897,7 @@ export default function UsersTable({
               <th scope="col" className="p-4 text-right">Aktionen</th>
             </tr>
           </thead>
-          <tbody role="rowgroup" className="block lg:table-row-group">
+          <tbody role="rowgroup" className="block lg:[@container(min-width:42rem)]:table-row-group">
             {showRows &&
               users.map((u, index) => {
                 const block = mutationBlockReason({
@@ -915,9 +926,9 @@ export default function UsersTable({
                       role="row"
                       data-user-row={u.user_id || 'empty'}
                       aria-busy={item?.phase === 'pending' ? true : undefined}
-                      className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 border-t p-4 first:border-t-0 lg:table-row lg:grid-cols-none lg:p-0"
+                      className="relative grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 border-t border-border p-4 first:border-t-0 lg:[@container(min-width:42rem)]:table-row lg:[@container(min-width:42rem)]:grid-cols-none lg:[@container(min-width:42rem)]:p-0"
                     >
-                      <td role="cell" className="col-span-2 min-w-0 pr-12 lg:w-[32%] lg:p-4">
+                      <td role="cell" className="col-span-2 min-w-0 pr-12 lg:[@container(min-width:42rem)]:w-[32%] lg:[@container(min-width:42rem)]:p-4">
                         <p className="break-words font-medium">{u.display_name || 'Ohne Namen'}</p>
                         <p className="mt-1 break-all text-xs text-muted-foreground">
                           {u.email ? (
@@ -929,21 +940,26 @@ export default function UsersTable({
                           )}
                         </p>
                       </td>
-                      <td role="cell" className="col-span-2 lg:p-4">
+                      <td role="cell" className="col-span-2 lg:[@container(min-width:42rem)]:p-4">
                         <div className="flex flex-wrap gap-2">
                           <RoleBadge role={u.role} />
                           <StatusBadge status={u.status} />
                         </div>
+                        {block ? (
+                          <p data-user-read-only={block} className="mt-2 text-xs text-muted-foreground">
+                            {readOnlyHint(block)}
+                          </p>
+                        ) : null}
                       </td>
-                      <td role="cell" className="min-w-0 break-words text-xs text-muted-foreground lg:p-4">
-                        <span className="mb-1 block lg:hidden">Erstellt</span>
+                      <td role="cell" className="min-w-0 break-words text-xs text-muted-foreground lg:[@container(min-width:42rem)]:p-4">
+                        <span className="mb-1 block lg:[@container(min-width:42rem)]:hidden">Erstellt</span>
                         {formatUsersDirectoryTimestamp(u.created_at)}
                       </td>
-                      <td role="cell" className="min-w-0 break-words text-xs text-muted-foreground lg:p-4">
-                        <span className="mb-1 block lg:hidden">Letzte Aktivität</span>
+                      <td role="cell" className="min-w-0 break-words text-xs text-muted-foreground lg:[@container(min-width:42rem)]:p-4">
+                        <span className="mb-1 block lg:[@container(min-width:42rem)]:hidden">Letzte Aktivität</span>
                         {formatUsersDirectoryTimestamp(u.last_seen_at)}
                       </td>
-                      <td role="cell" className="absolute right-2 top-2 lg:static lg:p-4">
+                      <td role="cell" className="absolute right-2 top-2 lg:[@container(min-width:42rem)]:static lg:[@container(min-width:42rem)]:p-4">
                         <div className="flex justify-end">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -960,9 +976,16 @@ export default function UsersTable({
                               align="end"
                               className="w-60 max-w-[calc(100vw-2rem)]"
                               onCloseAutoFocus={(event) => {
-                                if (lifecycleRef.current.byTarget[u.user_id]?.phase === 'confirming') {
-                                  event.preventDefault()
-                                }
+                                if (lifecycleRef.current.byTarget[u.user_id]?.phase !== 'confirming') return
+                                event.preventDefault()
+                                // Das Menü hält den Fokus, bis es verschwindet. Geschieht das erst
+                                // nach dem Öffnen der Bestätigung, fiele er sonst auf die Seite.
+                                if (document.activeElement && document.activeElement !== document.body) return
+                                document
+                                  .querySelector<HTMLElement>(
+                                    `[data-mutation-confirmation][data-mutation-subject="${CSS.escape(u.user_id)}"] [data-mutation-cancel]`,
+                                  )
+                                  ?.focus()
                               }}
                             >
                               {block ? (
@@ -997,8 +1020,8 @@ export default function UsersTable({
                       </td>
                     </tr>
                     {item?.phase === 'confirming' ? (
-                      <tr role="row" className="block min-w-0 lg:table-row">
-                        <td role="cell" className="block min-w-0 p-4 lg:table-cell" colSpan={5}>
+                      <tr role="row" className="block min-w-0 lg:[@container(min-width:42rem)]:table-row">
+                        <td role="cell" className="block min-w-0 p-4 lg:[@container(min-width:42rem)]:table-cell" colSpan={5}>
                           <UserMutationConfirmation
                             subject={item.subject}
                             intent={item.intent}
@@ -1011,8 +1034,8 @@ export default function UsersTable({
                       </tr>
                     ) : null}
                     {item && item.phase !== 'confirming' ? (
-                      <tr role="row" className="block min-w-0 lg:table-row">
-                        <td role="cell" className="block min-w-0 p-4 lg:table-cell" colSpan={5}>
+                      <tr role="row" className="block min-w-0 lg:[@container(min-width:42rem)]:table-row">
+                        <td role="cell" className="block min-w-0 p-4 lg:[@container(min-width:42rem)]:table-cell" colSpan={5}>
                           <Feedback item={item} />
                         </td>
                       </tr>
@@ -1021,15 +1044,15 @@ export default function UsersTable({
                 )
               })}
             {showRows && users.length === 0 && (
-              <tr role="row" className="block lg:table-row">
-                <td role="cell" className="block p-6 text-center text-muted-foreground lg:table-cell" colSpan={5}>
+              <tr role="row" className="block lg:[@container(min-width:42rem)]:table-row">
+                <td role="cell" className="block p-6 text-center text-muted-foreground lg:[@container(min-width:42rem)]:table-cell" colSpan={5}>
                   {read ? (bodyCopy ?? 'Anzahl nicht verfügbar') : 'Keine Nutzer gefunden.'}
                 </td>
               </tr>
             )}
             {read && !showRows && bodyCopy ? (
-              <tr role="row" className="block lg:table-row">
-                <td role="cell" className="block p-6 text-center text-muted-foreground lg:table-cell" colSpan={5}>
+              <tr role="row" className="block lg:[@container(min-width:42rem)]:table-row">
+                <td role="cell" className="block p-6 text-center text-muted-foreground lg:[@container(min-width:42rem)]:table-cell" colSpan={5}>
                   {bodyCopy}
                 </td>
               </tr>
