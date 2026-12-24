@@ -313,7 +313,7 @@ test('KI-Testkontingent und Abo nativ', async (t) => {
     const konto = await neuesKonto()
     await melden(stand(konto))
     const beendet = stand(konto, { status: 'beendet', anbieterStand: '2026-07-01T00:00:00Z' })
-    const [antwort] = await gestaut(KOSTENSPERRE, () => [
+    const [antwort] = await gestaut<Entscheidung | void>(KOSTENSPERRE, () => [
       anfrage(konto, 'laufend'),
       (async () => {
         await new Promise((fertig) => setTimeout(fertig, 400))
