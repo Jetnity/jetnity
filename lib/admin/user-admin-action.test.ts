@@ -72,6 +72,7 @@ const SUPABASE_STUB = `
 const w = () => globalThis.__userAdminWorld
 // Postgres vergleicht UUIDs unabhängig von der Schreibweise.
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.toLowerCase() === b.toLowerCase()
+export async function createRouteHandlerClient() { return createServerComponentClient() }
 export async function createServerComponentClient() {
   return {
     auth: {
@@ -92,7 +93,7 @@ export async function createServerComponentClient() {
         update(value) { patch = value; return builder },
         eq(key, value) { filters.push([key, value]); return builder },
         async maybeSingle() {
-          if (columns === 'role') return w().actorRoleError ? { data: null, error: w().actorRoleError } : { data: hits()[0] ?? null, error: null }
+          if (columns === 'role' || columns === 'status') return w().actorRoleError && columns === 'role' ? { data: null, error: w().actorRoleError } : { data: hits()[0] ?? null, error: null }
           if (w().targetReadThrows) throw new Error('netz weg')
           if (w().targetReadError) return { data: null, error: w().targetReadError }
           const row = hits()[0]
@@ -219,6 +220,15 @@ describe('Zugang vor jeder Benutzeraktion', () => {
     test(`${name}: eigene Rolle nicht lesbar`, async () => {
       enter({ ...freshWorld('owner'), actorRoleError: { code: 'XX000', message: 'kaputt' } })
       await expectNoWrite(() => assert.rejects(act(), redirectsTo('/unauthorized?grund=lookup-failed')))
+    })
+
+    test(`${name}: gesperrtes, deaktiviertes oder wartendes handelndes Konto`, async () => {
+      for (const status of ['banned', 'disabled', 'pending']) {
+        const next = freshWorld('owner')
+        next.rows[0] = { ...next.rows[0], status }
+        enter(next)
+        await expectNoWrite(() => assert.rejects(act(), redirectsTo('/unauthorized?grund=forbidden')))
+      }
     })
 
     test(`${name}: Notzugang schreibt nicht`, async () => {

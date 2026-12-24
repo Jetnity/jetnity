@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { adminWriteErlaubt } from '@/lib/auth/admin-write-gate'
 import { HUMAN_METHOD_BODY_BYTES, humanRequestHeadersAllowed, readHumanRequestText } from '@/lib/readiness/official-truth-product-v3/method/human-contract'
 import { runHumanMethodRequest } from '@/lib/readiness/official-truth-product-v3/method/human-server'
@@ -56,6 +57,11 @@ export async function POST(request: Request) {
     if (!gate.ok) {
       gate.response.headers.set('Cache-Control', 'private, no-store')
       return gate.response
+    }
+    const statusDenied = await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+    if (statusDenied) {
+      statusDenied.headers.set('Cache-Control', 'private, no-store')
+      return statusDenied
     }
     if (gate.role !== 'owner' || gate.grant !== 'role' || !adminWriteErlaubt({ grant: gate.grant }).erlaubt) return refuse(403, 'owner_required')
     if (!humanRequestHeadersAllowed(request.url, request.headers.get('origin'), request.headers.get('content-type'))) return refuse(400, 'request_refused')

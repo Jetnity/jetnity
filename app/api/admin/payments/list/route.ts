@@ -8,6 +8,7 @@ import { problemAntwort } from '@/lib/api/antwort'
 import { lese } from '@/lib/api/datenbank-lesen'
 import { textSuchfilter } from '@/lib/api/suchfilter'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/supabase'
 
@@ -16,6 +17,8 @@ const LIMIT = 25
 export async function GET(req: Request) {
   const gate = await requireAdminApi({ surface: 'api/payments/list', capability: 'betrieb-lesen' })
   if (!gate.ok) return gate.response
+  const statusDenied = await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+  if (statusDenied) return statusDenied
 
   const supabase = await createRouteHandlerClient<Database>()
   const { searchParams } = new URL(req.url)
