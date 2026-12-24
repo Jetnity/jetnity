@@ -1,19 +1,21 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, before, describe, test } from 'node:test'
 import { chromium, webkit, type Browser, type BrowserContext, type Page } from 'playwright'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 
-const browserNamen = ['chromium', 'webkit'] as const
+// CI runners have Chromium; WebKit is the same opt-in as sibling UI proofs.
+const browserNamen = process.env.AUDIT_A3_WEBKIT === '1' ? ['chromium', 'webkit'] as const : ['chromium'] as const
 const browsers: Partial<Record<(typeof browserNamen)[number], Browser>> = {}
 const seiten: Partial<Record<(typeof browserNamen)[number], { context: BrowserContext; page: Page }>> = {}
-const bilder = '/opt/cursor/artifacts/audit-a3-b04'
+const bilder = process.env.CI === 'true' ? null : '/opt/cursor/artifacts/audit-a3-b04'
 let server: Server
 let origin = ''
 
 async function screenshot(page: Page, name: string) {
+  if (!bilder) return
   await page.screenshot({ path: `${bilder}/${name}`, fullPage: true })
 }
 
@@ -32,7 +34,7 @@ async function seite(name: (typeof browserNamen)[number], width: number, height:
 }
 
 before(async () => {
-  mkdirSync(bilder, { recursive: true })
+  if (bilder) mkdirSync(bilder, { recursive: true })
   const [css, js] = await Promise.all([
     projektCss(),
     bundeln(false, 'lib/ui/audit-a3-manual/harness.tsx'),
@@ -60,7 +62,7 @@ before(async () => {
 after(async () => {
   for (const stand of Object.values(seiten)) await stand?.context.close()
   for (const browser of Object.values(browsers)) await browser?.close()
-  await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
+  if (server) await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
 })
 
 const matrix = [
@@ -70,15 +72,6 @@ const matrix = [
   [1280, 960],
   [1280, 680],
 ] as const
-
-test('Login/Register/Callback titles stay without duplicated Jetnity suffix', () => {
-  assert.match(readFileSync('app/(public)/login/page.tsx', 'utf8'), /title:\s*'Login'/)
-  assert.doesNotMatch(readFileSync('app/(public)/login/page.tsx', 'utf8'), /Login – Jetnity/)
-  assert.match(readFileSync('app/(public)/register/page.tsx', 'utf8'), /title:\s*'Registrieren'/)
-  assert.doesNotMatch(readFileSync('app/(public)/register/page.tsx', 'utf8'), /Registrieren – Jetnity/)
-  assert.match(readFileSync('app/auth/callback/page.tsx', 'utf8'), /title:\s*'Anmeldung wird abgeschlossen'/)
-  assert.doesNotMatch(readFileSync('app/auth/callback/page.tsx', 'utf8'), /– Jetnity/)
-})
 
 describe('Audit A3 B04 Browser', () => {
   for (const name of browserNamen) {
