@@ -1,0 +1,73 @@
+{
+  "schema": "jetnity.bg1-object-classification",
+  "version": 1,
+  "default": "UNCLASSIFIED",
+  "effect": "LABEL_ONLY",
+  "rules": [
+    "Eine Klasse benennt nur, wer ein Objekt verwaltet. Sie öffnet, lockert und genehmigt nichts.",
+    "PROVIDER_MANAGED gilt nur für die exakte Identität, nie für ein Schema, eine Extension oder einen Eigentümer.",
+    "Ein Objekt, das in der geprüften Baseline fehlt, ist UNCLASSIFIED, auch in einem Jetnity-Schema."
+  ],
+  "jetnityManaged": {
+    "schemas": [
+      "jetnity_ot_auth",
+      "official_v3_method_private",
+      "official_v3_method_api",
+      "official_v3_intake_private",
+      "official_v3_intake_api",
+      "official_v3_jobs_private",
+      "official_v3_jobs_api",
+      "official_v3_result_private",
+      "official_v3_result_api",
+      "official_v3_guard_private",
+      "jetnity_reporting",
+      "jetnity_cms_private",
+      "jetnity_marketing_private",
+      "jetnity_weather_private",
+      "official_v3_at_production_private",
+      "jetnity_pgnet_allocator_private"
+    ],
+    "publicObjects": [
+      "aktuelle_rolle",
+      "aktuelles_admin_aal2",
+      "hat_rolle_mindestens",
+      "profil_kerndaten_aus_auth",
+      "profil_rollenwechsel_pruefen",
+      "rollenrang",
+      "darf_konten_verwalten",
+      "profil_autoritaet_integritaet_pruefen_v1",
+      "official_v3_method_stage_draft_v1",
+      "official_v3_method_approve_v1",
+      "official_v3_method_revoke_v1",
+      "official_v3_method_confirm_operation_v1",
+      "official_v3_guard_review_v1",
+      "official_v3_guard_retire_v1",
+      "official_v3_guard_resume_v1",
+      "official_v3_guard_confirm_v1",
+      "official_v3_guard_alarm_status_v1",
+      "jetnity_bg1_alarm_kind_v2",
+      "admin_account_counts_v1",
+      "admin_cms_inspiration_command_v1",
+      "admin_cms_inspiration_read_v1",
+      "admin_cms_inspiration_confirm_v1",
+      "cms_inspiration_published_v1",
+      "admin_marketing_drafts_apply_v1",
+      "admin_marketing_drafts_read_v1",
+      "darf_inhalte_moderieren",
+      "reisewetter_reservieren_v1",
+      "jetnity_source_bound_at_visa_v1",
+      "official_v3_at_ch_source_approve_v3",
+      "official_v3_at_ch_source_confirm_v3",
+      "profiles",
+      "saved_offers"
+    ]
+  },
+  "providerManaged": [
+    { "identity": "extensions.grant_pg_net_access()", "basis": "Supabase SU-597069, plattformverwaltete Sicherheitshärtung" },
+    { "identity": "auth.uid()", "basis": "Supabase Auth, von catalog_status_v1 einzeln benannt" },
+    { "identity": "auth.jwt()", "basis": "Supabase Auth, von catalog_status_v1 einzeln benannt" },
+    { "identity": "auth.role()", "basis": "Supabase Auth, von catalog_status_v1 einzeln benannt" },
+    { "identity": "auth.users", "basis": "Supabase Auth, von catalog_status_v1 einzeln benannt" },
+    { "identity": "auth.sessions", "basis": "Supabase Auth, von catalog_status_v1 einzeln benannt" }
+  ]
+}

@@ -212,6 +212,28 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
       }
     })
 
+    test(`${name}: Der Sprung zum Auslöser ist mit dem Fokus fertig und läuft beim Öffnen nicht nach`, async () => {
+      const { context, page, fehler } = await oeffnen(name, { breite: 1280, hoehe: 420 })
+      try {
+        for (const key of ['fluege', 'unterkunft', 'mietwagen', 'verbindungen'] as const) {
+          await reiter(page, key)
+          const lage = await suchbereich(page, key).locator('.sl-ausloeser').evaluate(async (el: HTMLElement) => {
+            window.scrollTo({ top: 0, behavior: 'instant' })
+            const vorher = scrollY
+            el.focus()
+            // WebKit springt erst im nächsten Bild; ein weicher Scroll wäre nach zwei Bildern noch weit vom Ziel.
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+            const sofort = scrollY
+            await new Promise(r => setTimeout(r, 600))
+            return { vorher, sofort, spaeter: scrollY }
+          })
+          assert.notEqual(lage.spaeter, lage.vorher, `${key}: der Auslöser lag ausserhalb des Bildes`)
+          assert.equal(lage.sofort, lage.spaeter, `${key}: nach dem Fokus läuft kein Scroll mehr`)
+        }
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    })
+
     test(`${name}: Angabenfenster mit Escape, Klick daneben, Tab, Shift+Tab, Übernehmen und Reiterwechsel`, async () => {
       for (const breite of [390, 1280]) {
         const { context, page, fehler } = await oeffnen(name, { breite, hoehe: breite === 390 ? 844 : 680 })

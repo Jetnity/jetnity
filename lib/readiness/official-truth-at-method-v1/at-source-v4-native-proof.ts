@@ -5,18 +5,18 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DECEMBER_PINS, SEMANTIC_SCOPE, buildPackage, sourceDigest, v8Pins } from '../../../scripts/db/official-truth-at-source-v4/assemble.mjs'
 
-type ProofCluster = Readonly<{ psql(sql: string): string; tuples(sql: string): string }>
+export type ProofCluster = Readonly<{ psql(sql: string): string; tuples(sql: string): string }>
 type Stage3Parent = Readonly<{ fixture: string; install: string }>
 
 const read = (path: string) => readFileSync(new URL('../../../scripts/db/' + path, import.meta.url), 'utf8')
 const files = buildPackage().files as Record<string, string>
 const ASSERT = 'official_v3_guard_private.assert_catalog_v1()'
-const OWNER = '11111111-1111-4111-8111-111111111111'
-const SESSION = '22222222-2222-4222-8222-222222222222'
+export const OWNER = '11111111-1111-4111-8111-111111111111'
+export const SESSION = '22222222-2222-4222-8222-222222222222'
 const operation = (letter: string) => `atsrc4_${letter.repeat(32)}`
 const go = (letter: string) => `atrenew4_${letter.repeat(32)}`
 
-const authFixture = `CREATE SCHEMA auth;
+export const authFixture = `CREATE SCHEMA auth;
 CREATE TABLE auth.users(id uuid PRIMARY KEY,deleted_at timestamptz,is_anonymous boolean NOT NULL DEFAULT false,banned_until timestamptz);
 CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL,aal text,not_after timestamptz);
 CREATE TABLE public.profiles(user_id uuid PRIMARY KEY,role text NOT NULL,status text NOT NULL);
@@ -28,7 +28,7 @@ INSERT INTO auth.sessions(id,user_id,aal) VALUES('${SESSION}','${OWNER}','aal2')
 INSERT INTO public.profiles VALUES('${OWNER}','owner','active');
 `
 
-function ownActiveSession() {
+export function ownActiveSession() {
   const source = read('official-truth-v3-private-owner-guards-1/install-candidate.sql')
   const start = source.indexOf('create function jetnity_ot_auth.own_active_session_v1()')
   const end = source.indexOf('end $$;', start)
@@ -72,7 +72,7 @@ END $f$;
 `
 const bg1Expired = `UPDATE official_v3_guard_private.state_v1 SET valid_until=clock_timestamp()-interval '1 second' WHERE singleton;\n`
 
-function expectStop(cluster: ProofCluster, sql: string, sqlstate: string, message: string) {
+export function expectStop(cluster: ProofCluster, sql: string, sqlstate: string, message: string) {
   let stderr: string | null = null
   try {
     cluster.psql('\\set VERBOSITY verbose\n' + sql)
