@@ -1,7 +1,9 @@
 // Aktivierungsvertrag: reine Zustände, dann der Nachweis gegen einen lokalen Server.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { join } from 'node:path'
 import { after, before, beforeEach, describe, mock, test } from 'node:test'
 
 import { mfaRolloutLesen, wiederherstellungAnbieten } from './mfa-nachweis'
@@ -49,6 +51,12 @@ describe('Zustände aus Aktivierung, Installation und Freigabe', () => {
       assert.equal(mfaRollout(CODES_AN, { installation, freigabe }).durchsetzung, 'PREPARED_DISABLED')
     }
   })
+})
+
+test('die Admin-Pflicht kennt den Rollout nicht', () => {
+  for (const datei of ['admin-guard.ts', 'admin-aal.ts']) {
+    assert.doesNotMatch(readFileSync(join(__dirname, datei), 'utf8'), /mfa-rollout|mfa-nachweis|zweiter-faktor-pflicht|JETNITY_MFA/, datei)
+  }
 })
 
 describe('Nachweis aus der Datenbank', () => {

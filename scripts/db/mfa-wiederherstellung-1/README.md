@@ -4,6 +4,7 @@ Datenbank-Kandidat für Einmal-Wiederherstellungscodes. **Nicht angewendet**, we
 
 | Datei | Zweck | Schreibt |
 |---|---|---|
+| `bestand.sql` | Vor dem Deploy: Zahl der Konten mit 2FA und wie viele davon nur ohne zweiten Faktor angemeldet sind. Braucht `install.sql` nicht. | nein |
 | `install.sql` | Schema `mfa_wiederherstellung_private`, drei Tabellen, drei Funktionen nur für den Eigentümer, sechs RPCs nur für `service_role`. Idempotent, eine Transaktion. Gibt nichts frei. | ja |
 | `nachpruefung.sql` | Bricht ab, wenn Form oder Rechte nicht stimmen. | nein |
 | `rollout-bereitschaft.sql` | Zeigt Installation, Bereitschaft der Konten und Freigabe getrennt. Keine Kennungen. | nein |

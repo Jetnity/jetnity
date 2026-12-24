@@ -189,6 +189,15 @@ describe('Passwort zurücksetzen mit aktiver 2FA', () => {
     assert.deepEqual(JSON.parse(await page.evaluate(() => sessionStorage.getItem('aufrufe') ?? '[]')), ['signOut:local'])
   })
 
+  test('ist der Stand nicht lesbar, erscheint kein Formular; danach geht es über TOTP weiter', async (t) => {
+    const page = await oeffnen(t, { seite: 'reset', faktor: true, faktorenFehler: 1 })
+    await page.getByRole('heading', { name: 'Sicherheitsstand nicht prüfbar' }).waitFor()
+    assert.equal(await page.getByLabel('Neues Passwort').count(), 0)
+    await page.getByRole('button', { name: 'Erneut prüfen' }).click()
+    await page.getByRole('heading', { name: 'Zuerst den zweiten Faktor bestätigen' }).waitFor()
+    assert.deepEqual((await stand(page)).aufrufe, [])
+  })
+
   test('ohne 2FA bleibt der Ablauf wie bisher; ohne Sitzung kommt der Hinweis auf den Link', async (t) => {
     const page = await oeffnen(t, { seite: 'reset', faktor: false })
     await neuesPasswort(page)

@@ -7,6 +7,8 @@ export type ZweiFaktorBoot = {
   angemeldet?: boolean
   challengeFehler?: boolean
   signOutFehler?: number
+  /** So oft scheitert das Lesen der Faktoren. */
+  faktorenFehler?: number
 }
 
 export type ZweiFaktorStand = {
@@ -29,6 +31,7 @@ const stand: ZweiFaktorStand = {
 }
 window.__zweiFaktor = stand
 let signOutFehler = boot.signOutFehler ?? 0
+let faktorenFehler = boot.faktorenFehler ?? 0
 
 const ruf = (name: string) => { stand.aufrufe.push(name) }
 
@@ -52,6 +55,7 @@ export const supabase = {
     },
     mfa: {
       async listFactors() {
+        if (faktorenFehler > 0) { faktorenFehler -= 1; return { data: null, error: { message: 'fetch failed' } } }
         return { data: { all: stand.faktor ? [{ id: 'f1', factor_type: 'totp', status: 'verified', created_at: '2026-12-01T00:00:00Z' }] : [] }, error: null }
       },
       async getAuthenticatorAssuranceLevel() {

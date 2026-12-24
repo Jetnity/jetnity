@@ -37,7 +37,16 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
     CREATE SCHEMA auth;
     CREATE TABLE auth.users (id uuid PRIMARY KEY);
     CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);
+    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);
     INSERT INTO auth.users VALUES ('${A}'), ('${B}');`)
+
+  await t.test('der Bestand ist ohne Installation lesbar und nennt nur Zahlen', async () => {
+    assert.equal(await datei('bestand.sql'), '0|0')
+    await sql(`INSERT INTO auth.mfa_factors (user_id, status, created_at) VALUES ('${A}', 'verified', now()), ('${A}', 'verified', now()), ('${B}', 'verified', now());
+      INSERT INTO auth.sessions VALUES ('${A}', 'aal1'), ('${A}', NULL), ('${B}', 'aal1'), ('${B}', 'aal2')`)
+    assert.equal(await datei('bestand.sql'), '2|1')
+    await sql('DELETE FROM auth.mfa_factors; DELETE FROM auth.sessions')
+  })
 
   await datei('install.sql')
   assert.match(await datei('nachpruefung.sql'), /stimmen/)
