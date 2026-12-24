@@ -4,6 +4,8 @@
 
 PO-Freigabe vom 23.12.2026 (UI/UX-Slice 2). Reisekarten, Einstieg, Leerzustand und Filter von `/reisen` sind neu gestaltet. Das neutrale Motiv zeigt auf allen Bildflächen eine Landschaft statt einer dunkelgrünen Fläche. Die Unsplash-Anbindung ist unverändert und wartet weiter auf die Freigabe (#1353). Keine neue API, keine Kosten, keine Datenänderung. Unabhängige Abnahme steht aus. ADR-0277.
 
+Späterer kosmetischer Restpunkt, kein Blocker dieses Slices: Die Linkvorschau `public/images/jetnity-og.jpg` zeigt noch das frühere Ringmotiv. Neu erzeugen mit `scripts/premium-redesign-a/og-bild.mjs`, sobald das neue Motiv abgenommen ist.
+
 ## 23.12.2026 – TW9 Workspace-Gesamtprüfung, Evidence auf main `3d156aaf0`
 
 Evidence- und Continuity-Draft nach Main-CI #5252. Die zwölf Funktionsgruppen sind auf dem Produktpfad implementiert und gegen bestehende Tests sowie Chromium-/Playwright-WebKit-Harnesses geprüft. Die sechs Speicherverträge und `#1348` bleiben PREPARED_DISABLED. TW8 bleibt BLOCKED. TW9-Gesamtfreigabe und das finale Workspace-Intelligence-Audit bleiben offen. Kein Produktcodediff in diesem Slice. [Evidence](docs/WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md).
