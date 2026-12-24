@@ -1,4 +1,5 @@
 import 'server-only'
+import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 import type { Database, Json } from '@/types/supabase'
 import { readWeatherQuota } from './quota-contract'
@@ -23,6 +24,7 @@ export async function reserveGlobalWeatherRequest(): Promise<Admission> {
     if (identity.error || !identity.data.user || identity.data.user.is_anonymous) {
       return { ok: false, status: 401, retryAfterSec: 0 }
     }
+    if (await zweiterFaktorFehlt(client.auth, identity.data.user)) return { ok: false, status: 401, retryAfterSec: 0 }
     // A timeout/unknown commit spends capacity conservatively: no retry/refund.
     const response = await client.rpc('reisewetter_reservieren_v1', {})
       .abortSignal(AbortSignal.timeout(3000))

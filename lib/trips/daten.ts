@@ -22,7 +22,7 @@ import 'server-only'
 import { lese, type Leseantwort, type Lesung } from '@/lib/api/datenbank-lesen'
 import { accountGraphLesen } from '@/lib/trips/account-graph-read'
 import { TRIP_GRAPH_SELECT_KANONISCH, TRIP_GRAPH_SELECT_LEGACY } from '@/lib/trips/foundation-e-select'
-import { leserOhneZweitenFaktor } from '@/lib/auth/zweiter-faktor-pflicht'
+import { leserOhneZweitenFaktor, ZWEITER_FAKTOR_OFFEN } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerComponentClient } from '@/lib/supabase/server'
 import {
   reiseAus,
@@ -71,6 +71,7 @@ function alsAntwort<Zeile>(abfrage: PromiseLike<unknown>): PromiseLike<Leseantwo
  */
 export async function reisenLaden(): Promise<Lesung<TripSummary>> {
   const supabase = await createServerComponentClient()
+  if (await leserOhneZweitenFaktor(supabase.auth)) return { zeilen: null, problem: ZWEITER_FAKTOR_OFFEN }
 
   const ergebnis = await lese<UebersichtZeile>(() =>
     alsAntwort<UebersichtZeile>(
@@ -109,7 +110,7 @@ export async function reiseLaden(id: string, signal?: AbortSignal): Promise<Lesu
   signal?.throwIfAborted()
   // Auch Suchen und Prüfungen ausserhalb von /reisen lesen über diese Funktion.
   if (await leserOhneZweitenFaktor(supabase.auth)) {
-    return { zeilen: null, problem: { status: 503, message: 'Die Anmeldung ist gerade nicht vollständig bestätigt.' } }
+    return { zeilen: null, problem: ZWEITER_FAKTOR_OFFEN }
   }
   signal?.throwIfAborted()
 

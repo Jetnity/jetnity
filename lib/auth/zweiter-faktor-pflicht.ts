@@ -7,6 +7,7 @@
 
 import 'server-only'
 
+import type { Problem } from '../api/datenbank-lesen'
 import { mfaRolloutLesen } from './mfa-nachweis'
 import { mfaSchalter, type Umgebung } from './mfa-rollout'
 import { sitzungAalPruefen, type AalAuth, type GeprueftesKonto } from './sitzung-aal'
@@ -30,6 +31,12 @@ export async function aal2PflichtGilt(umgebung: Umgebung): Promise<boolean> {
 export async function zweiterFaktorFehlt(auth: AalAuth, konto: GeprueftesKonto): Promise<boolean> {
   if (!mfaSchalter(process.env).durchsetzung) return false
   return (await sitzungAalPruefen(auth, konto)) !== 'erfuellt' && (await aal2PflichtGilt(process.env))
+}
+
+/** Antwort eines Lesewegs ohne zweiten Faktor. Nie eine leere Liste: Die wäre eine Aussage über das Konto. */
+export const ZWEITER_FAKTOR_OFFEN: Problem = {
+  status: 503,
+  message: 'Die Anmeldung ist gerade nicht vollständig bestätigt.',
 }
 
 /**
