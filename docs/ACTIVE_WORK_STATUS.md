@@ -1,5 +1,15 @@
 # Jetnity – Active Work Status
 
+## 24.12.2026 — BG1 V11, finaler evidenzgebundener Vertrag
+
+Draft, Branch `cursor/bg1-v11-final-contract-b15b`, Basis `main` `dec261575` (#1377 gemergt). Auftrag und unabhängige Abnahme: «Jetnity Hauptplan 112». Grundlage: [TL-Evidenzentscheid](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897).
+
+Eingetragen sind elf Werte aus K3-A (1/1 verbraucht, Status bleibt `VALUES_PARTIAL`) und drei Prüfangaben. Assembler, SQL-Bausteine und Prüfungen sind unverändert; die vier SQL-Dateien unterscheiden sich nur im Vertragstext und dessen Digest. Das Paket bleibt `CANDIDATE / UNAPPLIED`. `installable: true` heisst nur «kein Wert mehr offen» und ist keine Freigabe.
+
+Offen: vollständiger Katalogvergleich, weitere Abweichungen, Live-Katalogmitgliedschaft, Vorgängerfunktionen, V7 und unbekannte Nachfolger, Incident-Hold, sicherer Ausführungsrahmen. Incident 109 HOLD, Official Truth RESEARCH_ONLY, Unsplash Production aus. Keine Production-Abfrage, keine Installation, kein Resume, CHF 0. Der massgebende CI-Stand steht im PR.
+
+Nächster Schritt: STOP zur Exact-Head-Abnahme durch den TL. [Handoff](OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md#operativ-offen).
+
 ## 24.12.2026 — BG1 V11, Provider-Änderungsvertrag für Incident 109
 
 Draft [#1377](https://github.com/Jetnity/jetnity/pull/1377), Branch `cursor/bg1-provider-integritaet-05bd`, `main` `7a74b4da4` enthalten. Unabhängige Abnahme: «Jetnity Hauptplan 112». Kein Ready, kein Merge, keine Production-Abfrage, keine Installation, kein Resume, CHF 0. Incident 109 und G2–G5 bleiben HOLD, Dev-Installation bleibt NO-GO, Official Truth bleibt RESEARCH_ONLY.
