@@ -176,8 +176,9 @@ export const MFA_WIEDERHERSTELLUNG_LOCAL_UNAPPLIED_RPCS = Object.freeze([
   'mfa_wiederherstellung_loeschen',
   'mfa_wiederherstellung_stand',
   'mfa_wiederherstellung_versuch',
+  'mfa_wiederherstellung_vertrag',
 ].map((name) => Object.freeze({ name,
-  sourcePath: 'lib/auth/wiederherstellung-dienst.ts',
+  sourcePath: name === 'mfa_wiederherstellung_vertrag' ? 'lib/auth/mfa-nachweis.ts' : 'lib/auth/wiederherstellung-dienst.ts',
   sqlPath: 'scripts/db/mfa-wiederherstellung-1/install.sql' })))
 
 /** Exact AT Dev-installed public wrapper, absent from generated Production types.

@@ -24,7 +24,7 @@ import {
   REGISTRY_NICHT_GEFUNDEN,
   registrySchreibmeldung,
 } from '@/lib/traveller/account-registry-meldung'
-import { zweiterFaktorFehlt } from '@/lib/auth/sitzung-aal'
+import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerActionClient } from '@/lib/supabase/server'
 
 type Aktionsergebnis<Wert> = { ok: true; wert: Wert } | { ok: false; meldung: string }

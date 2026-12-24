@@ -4,12 +4,14 @@ Datenbank-Kandidat für Einmal-Wiederherstellungscodes. **Nicht angewendet**, we
 
 | Datei | Zweck | Schreibt |
 |---|---|---|
-| `install.sql` | Schema `mfa_wiederherstellung_private`, zwei Tabellen, fünf RPCs nur für `service_role`. Idempotent, eine Transaktion. | ja |
+| `install.sql` | Schema `mfa_wiederherstellung_private`, drei Tabellen, drei Funktionen nur für den Eigentümer, sechs RPCs nur für `service_role`. Idempotent, eine Transaktion. Gibt nichts frei. | ja |
 | `nachpruefung.sql` | Bricht ab, wenn Form oder Rechte nicht stimmen. | nein |
-| `rollout-bereitschaft.sql` | Zählt Konten mit 2FA, mit und ohne gültige Codes. Keine Kennungen. | nein |
-| `rollback.sql` | Nimmt genau diese Objekte zurück. Alle Codes werden ungültig. | ja |
+| `rollout-bereitschaft.sql` | Zeigt Installation, Bereitschaft der Konten und Freigabe getrennt. Keine Kennungen. | nein |
+| `freigabe.sql` | Hält die geprüfte Bereitschaft fest. Bricht ab, wenn etwas fehlt. | ja |
+| `widerruf.sql` | Nimmt die Freigabe zurück. Beendet die Durchsetzung, Codes bleiben gültig. | ja |
+| `rollback.sql` | Nimmt genau diese Objekte zurück. Alle Codes werden ungültig. Bricht bei bestehender Freigabe ab. | ja |
 
-Reihenfolge: `install.sql` → `nachpruefung.sql` → Schalter Wiederherstellung → `rollout-bereitschaft.sql` → Schalter Durchsetzung. Bedingungen und Rückweg stehen in [`docs/MFA_WIEDERHERSTELLUNG_UND_AAL2_ROLLOUT_2026-12-23.md`](../../../docs/MFA_WIEDERHERSTELLUNG_UND_AAL2_ROLLOUT_2026-12-23.md).
+Reihenfolge: `install.sql` → `nachpruefung.sql` → Schalter Wiederherstellung → `rollout-bereitschaft.sql` → `freigabe.sql` → Schalter Durchsetzung. Bedingungen und Rückweg stehen in [`docs/MFA_WIEDERHERSTELLUNG_UND_AAL2_ROLLOUT_2026-12-23.md`](../../../docs/MFA_WIEDERHERSTELLUNG_UND_AAL2_ROLLOUT_2026-12-23.md).
 
 Lokaler Nachweis gegen eine kurzlebige PostgreSQL-16-Instanz, ohne gehostete Datenbank:
 

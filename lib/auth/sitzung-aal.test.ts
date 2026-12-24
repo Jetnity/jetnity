@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, test } from 'node:test'
 
-import { aal2DurchsetzungAktiv, mfaRollout, wiederherstellungAktiv } from './mfa-rollout'
-import { leserOhneZweitenFaktor, sitzungAalPruefen, verifizierteFaktoren, zweiterFaktorFehlt } from './sitzung-aal'
+import { sitzungAalPruefen, verifizierteFaktoren } from './sitzung-aal'
+import { leserOhneZweitenFaktor, zweiterFaktorFehlt } from './zweiter-faktor-pflicht'
 
 const FAKTOR = { id: 'f1', factor_type: 'totp', status: 'verified', created_at: '2026-12-01T00:00:00Z' }
-const BASIS = { NEXT_PUBLIC_SUPABASE_URL: 'http://auth.invalid', SUPABASE_SERVICE_ROLE_KEY: 'platzhalter' }
-const ALLES_AN = { ...BASIS, JETNITY_MFA_RECOVERY_CODES: 'true', JETNITY_MFA_AAL2_ENFORCEMENT: 'true' }
+// Der Nachweis ist hier nie lesbar: Die zweite Schranke muss dann halten.
+const ALLES_AN = {
+  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:1', SUPABASE_SERVICE_ROLE_KEY: 'platzhalter',
+  JETNITY_MFA_RECOVERY_CODES: 'true', JETNITY_MFA_AAL2_ENFORCEMENT: 'true',
+}
 
 function auth(currentLevel: string | null, error: unknown = null) {
   const aufrufe = { n: 0 }
@@ -27,29 +30,6 @@ afterEach(() => {
     if (vorher[name] === undefined) delete process.env[name]
     else process.env[name] = vorher[name]
   }
-})
-
-describe('MFA-Rollout-Gate', () => {
-  test('ohne Schalter ist beides vorbereitet, aber aus', () => {
-    assert.deepEqual(mfaRollout(BASIS), { wiederherstellung: 'PREPARED_DISABLED', durchsetzung: 'PREPARED_DISABLED' })
-    assert.deepEqual(mfaRollout({ ...BASIS, JETNITY_MFA_RECOVERY_CODES: 'false' }).wiederherstellung, 'PREPARED_DISABLED')
-  })
-
-  test('Durchsetzung ohne Wiederherstellungscodes bleibt blockiert und wirkungslos', () => {
-    const nurDurchsetzung = { ...BASIS, JETNITY_MFA_AAL2_ENFORCEMENT: 'true' }
-    assert.equal(mfaRollout(nurDurchsetzung).durchsetzung, 'BLOCKIERT')
-    assert.equal(aal2DurchsetzungAktiv(nurDurchsetzung), false)
-  })
-
-  test('ohne Dienstschlüssel sind auch eingeschaltete Codes blockiert', () => {
-    const ohneSchluessel = { ...ALLES_AN, SUPABASE_SERVICE_ROLE_KEY: ' ' }
-    assert.deepEqual(mfaRollout(ohneSchluessel), { wiederherstellung: 'BLOCKIERT', durchsetzung: 'BLOCKIERT' })
-    assert.equal(wiederherstellungAktiv(ohneSchluessel), false)
-  })
-
-  test('mit beiden Schaltern und Dienstschlüssel sind beide aktiv', () => {
-    assert.deepEqual(mfaRollout(ALLES_AN), { wiederherstellung: 'AKTIV', durchsetzung: 'AKTIV' })
-  })
 })
 
 describe('Sitzung gegen zweiten Faktor', () => {
@@ -73,7 +53,7 @@ describe('Sitzung gegen zweiten Faktor', () => {
     assert.equal(verifizierteFaktoren({ factors: [null] }), null)
   })
 
-  test('die zweite Schranke fragt bei geschlossenem Gate nichts und ist bei offenem fail-closed', async () => {
+  test('die zweite Schranke fragt ohne Schalter nichts und hält bei unlesbarem Nachweis', async () => {
     const zu = auth('aal1')
     assert.equal(await zweiterFaktorFehlt(zu, { factors: [FAKTOR] }), false)
     assert.equal(zu.aufrufe.n, 0)

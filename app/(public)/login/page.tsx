@@ -5,7 +5,7 @@ import LoginForm from '@/components/auth/LoginForm'
 import { passkeysServerAktiviertLesen } from '@/lib/auth/account-security-passkeys-lesen'
 import { kontoAnzeigesprache } from '@/lib/localization/konto-anzeigesprache'
 import { anmeldeSeiteZiel } from '@/lib/auth/naechstes-ziel'
-import { wiederherstellungAktiv } from '@/lib/auth/mfa-rollout'
+import { wiederherstellungAnbieten } from '@/lib/auth/mfa-nachweis'
 import { oauthFreigabeLesen } from '@/lib/auth/oauth-anbieter-lesen'
 import { leseRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { createServerComponentClient } from '@/lib/supabase/server'
@@ -34,7 +34,7 @@ export default async function LoginPage({
 
   return (
     <main className="min-h-[70dvh] container mx-auto px-4 py-10 flex items-center justify-center">
-      <LoginForm next={params.next ?? null} oauth={oauthFreigabeLesen()} sprache={sprache} passkeysServerAktiviert={passkeysServerAktiviertLesen()} wiederherstellungAktiv={wiederherstellungAktiv(process.env)} />
+      <LoginForm next={params.next ?? null} oauth={oauthFreigabeLesen()} sprache={sprache} passkeysServerAktiviert={passkeysServerAktiviertLesen()} wiederherstellungAktiv={await wiederherstellungAnbieten(process.env)} />
     </main>
   )
 }

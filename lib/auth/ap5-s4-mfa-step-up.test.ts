@@ -54,7 +54,7 @@ describe('AP-5-S4 Vertrag und Accessibility', () => {
     assert.equal(admin.includes('mfaUnenrollVorbereiten'), false)
     // Seit dem Sicherheitsblock 2FA setzt der Proxy AAL2 durch, aber nur hinter
     // dem Rollout-Gate und nur für Konten mit bestätigtem Faktor.
-    assert.match(proxy, /const durchsetzung = aal2DurchsetzungAktiv\(process\.env\)/)
+    assert.match(proxy, /const durchsetzung = mfaSchalter\(process\.env\)\.durchsetzung/)
     assert.match(proxy, /if \(durchsetzung && scope\.zweiterFaktor\)/)
   })
 

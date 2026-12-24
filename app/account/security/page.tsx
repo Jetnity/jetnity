@@ -8,7 +8,7 @@ import SecurityPasswort from '@/components/account/SecurityPasswort'
 import SecuritySitzung from '@/components/account/SecuritySitzung'
 import { SICHERHEIT_ZIEL_44 } from '@/lib/auth/account-security-premium-ux-1'
 import { passkeysServerAktiviertLesen } from '@/lib/auth/account-security-passkeys-lesen'
-import { wiederherstellungAktiv } from '@/lib/auth/mfa-rollout'
+import { wiederherstellungAnbieten } from '@/lib/auth/mfa-nachweis'
 import { kontoAnzeigesprache } from '@/lib/localization/konto-anzeigesprache'
 import { sicherheitText } from '@/lib/localization/account-security-texte'
 
@@ -82,7 +82,7 @@ export default async function SecurityPage() {
               </div>
             }
           >
-            <SecurityMFA sprache={sprache} passkeysServerAktiviert={passkeysServerAktiviert} wiederherstellungAktiv={wiederherstellungAktiv(process.env)} />
+            <SecurityMFA sprache={sprache} passkeysServerAktiviert={passkeysServerAktiviert} wiederherstellungAktiv={await wiederherstellungAnbieten(process.env)} />
           </Suspense>
         </div>
       </div>

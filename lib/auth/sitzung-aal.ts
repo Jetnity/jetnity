@@ -1,7 +1,8 @@
 // lib/auth/sitzung-aal.ts
 //
 // Die eine Antwort auf die Frage, ob eine Sitzung den zweiten Faktor noch
-// schuldet. Benutzt vom Proxy, von Server Actions und von Route Handlern.
+// schuldet. Ohne Umgebung und Datenbank, deshalb auch im Browser benutzbar. Ob
+// der zweite Faktor Pflicht ist, entscheidet lib/auth/zweiter-faktor-pflicht.ts.
 //
 // `nextLevel` aus `getAuthenticatorAssuranceLevel()` ist auf dem Server keine
 // belastbare Quelle: Ohne JWT-Argument stammen die Faktoren aus dem Cookie, und
@@ -9,13 +10,11 @@
 // vom Auth-Server. `currentLevel` steht im signierten Token, das derselbe
 // `getUser()`-Aufruf gerade geprüft hat.
 
-import { aal2DurchsetzungAktiv } from './mfa-rollout'
-
 export type SitzungAal = 'erfuellt' | 'zweiter_faktor_noetig' | 'unbekannt'
 
-type GeprueftesKonto = { factors?: unknown }
+export type GeprueftesKonto = { factors?: unknown }
 
-type AalAuth = {
+export type AalAuth = {
   mfa: {
     getAuthenticatorAssuranceLevel: () => Promise<{
       data: { currentLevel: string | null; currentAuthenticationMethods?: unknown } | null
@@ -59,31 +58,4 @@ export async function sitzungAalPruefen(auth: AalAuth, konto: GeprueftesKonto): 
   } catch {
     return 'unbekannt'
   }
-}
-
-/**
- * Zweite Schranke hinter dem Proxy, für Server Actions und Routen unter `/api`.
- * Ob eine Server Action nur über ihren eigenen Pfad erreichbar ist, soll dafür
- * keine Rolle spielen. Unbekannt gilt als
- * nicht bestätigt. Bei ausgeschalteter Durchsetzung findet kein Aufruf statt.
- */
-export async function zweiterFaktorFehlt(auth: AalAuth, konto: GeprueftesKonto): Promise<boolean> {
-  if (!aal2DurchsetzungAktiv(process.env)) return false
-  return (await sitzungAalPruefen(auth, konto)) !== 'erfuellt'
-}
-
-/**
- * Dasselbe für Lesewege, die ihre Identität sonst nur an RLS abgeben. Ohne
- * Sitzung liefert RLS nichts, das braucht hier keine Sperre. Ein Auth-Server,
- * der nicht antwortet, gilt dagegen als nicht bestätigt.
- */
-export async function leserOhneZweitenFaktor(
-  auth: AalAuth & {
-    getUser: () => Promise<{ data: { user: GeprueftesKonto | null }; error: { name?: string } | null }>
-  },
-): Promise<boolean> {
-  if (!aal2DurchsetzungAktiv(process.env)) return false
-  const { data, error } = await auth.getUser()
-  if (error) return error.name !== 'AuthSessionMissingError'
-  return data.user !== null && (await zweiterFaktorFehlt(auth, data.user))
 }

@@ -19,6 +19,9 @@ let server: Server
 let faktoren: unknown[] | undefined
 let ausfall = false
 let nutzerAbfragen = 0
+let nachweisAbfragen = 0
+let nachweis: { status: number; body: unknown }
+let lauf = 0
 
 const teil = (wert: unknown) => Buffer.from(JSON.stringify(wert)).toString('base64url')
 const jwt = (aal: string) => {
@@ -44,6 +47,12 @@ const durchgelassen = (antwort: Response) => antwort.headers.get('x-middleware-n
 before(async () => {
   server = createServer((req, res) => {
     res.setHeader('content-type', 'application/json')
+    if (req.url?.startsWith('/rest/v1/rpc/mfa_wiederherstellung_vertrag')) {
+      nachweisAbfragen += 1
+      res.statusCode = nachweis.status
+      res.end(JSON.stringify(nachweis.body))
+      return
+    }
     if (ausfall) { res.statusCode = 500; res.end('{"msg":"kaputt"}'); return }
     if (req.url?.startsWith('/auth/v1/token')) {
       const jetzt = Math.floor(Date.now() / 1000)
@@ -59,7 +68,6 @@ before(async () => {
   await new Promise<void>((fertig) => server.listen(0, '127.0.0.1', fertig))
   process.env.NEXT_PUBLIC_SUPABASE_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon'
-  process.env.SUPABASE_SERVICE_ROLE_KEY = 'platzhalter'
 })
 
 after(() => {
@@ -74,6 +82,10 @@ beforeEach(() => {
   faktoren = [FAKTOR]
   ausfall = false
   nutzerAbfragen = 0
+  nachweisAbfragen = 0
+  nachweis = { status: 200, body: { vertrag: 1, abweichungen: 0, freigabe: true } }
+  // Neuer Schlüssel je Fall, damit kein Nachweis aus dem vorigen Fall gilt.
+  process.env.SUPABASE_SERVICE_ROLE_KEY = `platzhalter-${++lauf}`
   process.env.JETNITY_MFA_RECOVERY_CODES = 'true'
   process.env.JETNITY_MFA_AAL2_ENFORCEMENT = 'true'
 })
@@ -96,6 +108,7 @@ describe('Proxy: AAL1 zu AAL2', () => {
     faktoren = undefined
     assert.equal(durchgelassen(await anfrage('/account', sitzung('aal1'))), true)
     assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'))), true)
+    assert.equal(nachweisAbfragen, 0)
   })
 
   test('Anmelden, Callback, 2FA, Reset und ihre API werden nie umgeleitet oder abgefragt', async () => {
@@ -139,7 +152,7 @@ describe('Proxy: AAL1 zu AAL2', () => {
     assert.equal(durchgelassen(await anfrage('/admin', sitzung('aal1'))), true)
   })
 
-  test('Rollout-Gate zu oder ohne Wiederherstellungscodes: Verhalten wie bisher', async () => {
+  test('ohne Schalter oder ohne Wiederherstellungscodes: Verhalten wie bisher', async () => {
     for (const [codes, aal2] of [['false', 'false'], ['true', 'false'], ['false', 'true']]) {
       process.env.JETNITY_MFA_RECOVERY_CODES = codes
       process.env.JETNITY_MFA_AAL2_ENFORCEMENT = aal2
@@ -148,5 +161,32 @@ describe('Proxy: AAL1 zu AAL2', () => {
       assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'))), true)
       assert.equal(nutzerAbfragen, 1)
     }
+    assert.equal(nachweisAbfragen, 0)
+  })
+
+  test('beide Schalter an, aber nicht installiert oder nicht freigegeben: Verhalten wie bisher', async () => {
+    for (const fall of [
+      { status: 404, body: { code: 'PGRST202' } },
+      { status: 200, body: { vertrag: 1, abweichungen: 0, freigabe: false } },
+    ]) {
+      nachweis = fall
+      ausfall = false
+      process.env.SUPABASE_SERVICE_ROLE_KEY = `platzhalter-${++lauf}`
+      for (const pfad of ['/account', '/reisen']) assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal1'))), true, pfad)
+      assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'), 'POST')), true)
+      ausfall = true
+      assert.equal(durchgelassen(await anfrage('/reisen', sitzung('aal1'))), true)
+      assert.equal((await anfrage('/account', sitzung('aal1'))).status, 503)
+    }
+  })
+
+  test('nicht prüfbarer Nachweis: AAL1 bleibt draussen, die 2FA-Seite und bestätigte Sitzungen bleiben offen', async () => {
+    nachweis = { status: 500, body: {} }
+    for (const pfad of ['/account', '/reisen']) {
+      assert.equal(new URL((await anfrage(pfad, sitzung('aal1'))).headers.get('location')!).pathname, '/auth/zwei-faktor')
+      assert.equal(durchgelassen(await anfrage(pfad, sitzung('aal2'))), true)
+    }
+    assert.equal(durchgelassen(await anfrage('/auth/zwei-faktor', sitzung('aal1'))), true)
+    assert.equal(durchgelassen(await anfrage('/reisen')), true)
   })
 })

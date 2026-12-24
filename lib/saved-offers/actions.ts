@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
-import { zweiterFaktorFehlt } from '@/lib/auth/sitzung-aal'
+import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerActionClient } from '@/lib/supabase/server'
 import { createRentalSearch, rentalAccess } from '@/lib/providers/discovercars/search/server'
 import { offerInput, offerTimingInput, type OfferInput, type SavedOffer } from './contract'

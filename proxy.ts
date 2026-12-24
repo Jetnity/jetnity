@@ -2,11 +2,12 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import type { Database } from './types/supabase' // relative statt "@/"
-import { aal2DurchsetzungAktiv } from './lib/auth/mfa-rollout'
+import { mfaSchalter } from './lib/auth/mfa-rollout'
 import { sitzungAalPruefen } from './lib/auth/sitzung-aal'
+import { aal2PflichtGilt } from './lib/auth/zweiter-faktor-pflicht'
 
 /**
- * Der Proxy prüft die Anmeldung und, wenn das Rollout-Gate offen ist, einen noch
+ * Der Proxy prüft die Anmeldung und, wenn die 2FA-Pflicht freigegeben ist, einen noch
  * geschuldeten zweiten Faktor. Er prüft nicht die Rolle.
  *
  * Rollen liegen in der Datenbank; sie bei jedem Request am Rand abzufragen
@@ -17,7 +18,7 @@ import { sitzungAalPruefen } from './lib/auth/sitzung-aal'
  *
  * Next 16 führt diesen Rand auf Node.js aus. Das ändert die Semantik nicht:
  * kein Matcher, kein Rollenentscheider. Für `/admin` und `/api/admin` bleibt der
- * zentrale Admin-Guard die AAL2-Instanz; er verlangt sie immer, auch ohne Gate.
+ * zentrale Admin-Guard die AAL2-Instanz; er verlangt sie immer, auch ohne Freigabe.
  *
  * Identität und Ausfall bleiben getrennt. Nicht angemeldet führt zur Login-
  * Weiterleitung. Ein nicht prüfbarer Auth-Server oder fehlende Konfiguration
@@ -36,6 +37,8 @@ type Scope = {
   deny: (req: NextRequest) => NextResponse
   /** Antwort, wenn die Sitzung den zweiten Faktor noch schuldet. */
   zweiterFaktor?: (req: NextRequest) => NextResponse
+  /** Ohne Anmeldung nutzbar. Nur die 2FA-Pflicht kann hier sperren. */
+  offen?: true
 }
 
 export type AuthLookupUnavailableGrund = 'unconfigured' | 'lookup-failed'
@@ -249,7 +252,7 @@ const SCOPES: Scope[] = [
 
 /**
  * Bereiche ohne Anmeldezwang, die mit einem Konto aber private Daten zeigen.
- * Gäste kommen hier unverändert durch. Geprüft wird nur bei offenem Gate und nur,
+ * Gäste kommen hier unverändert durch. Geprüft wird nur bei gesetztem Schalter und nur,
  * wenn der Browser überhaupt eine Sitzung mitschickt. Routen unter `/api` prüfen
  * den zweiten Faktor selbst (`zweiterFaktorFehlt`).
  */
@@ -263,6 +266,7 @@ function kontoBereich(req: NextRequest, pathname: string, res: NextResponse): Sc
     matches: () => true,
     deny: () => res,
     zweiterFaktor: zurZweiFaktorSeite,
+    offen: true,
   }
 }
 
@@ -273,7 +277,7 @@ export async function proxy(req: NextRequest) {
 
   const { pathname } = req.nextUrl
 
-  const durchsetzung = aal2DurchsetzungAktiv(process.env)
+  const durchsetzung = mfaSchalter(process.env).durchsetzung
   const scope =
     SCOPES.find(candidate => candidate.matches(pathname)) ??
     (durchsetzung ? kontoBereich(req, pathname, res) : undefined)
@@ -318,6 +322,7 @@ export async function proxy(req: NextRequest) {
     if (error) {
       if (authLookupFehlerIstSitzungFehlend(error)) return scope.deny(req)
       console.error('[proxy] Supabase-Fehler:', error)
+      if (scope.offen && !(await aal2PflichtGilt(process.env))) return res
       return denyUnavailable(req, pathname, 'lookup-failed')
     }
 
@@ -325,7 +330,7 @@ export async function proxy(req: NextRequest) {
 
     if (durchsetzung && scope.zweiterFaktor) {
       const aal = await sitzungAalPruefen(supabase.auth, user)
-      if (aal !== 'erfuellt') {
+      if (aal !== 'erfuellt' && (await aal2PflichtGilt(process.env))) {
         const antwort = aal === 'unbekannt'
           ? denyUnavailable(req, pathname, 'lookup-failed')
           : scope.zweiterFaktor(req)

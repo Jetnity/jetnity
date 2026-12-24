@@ -20,7 +20,7 @@ import 'server-only'
 import { revalidatePath } from 'next/cache'
 
 import { problemAus } from '@/lib/api/datenbank-lesen'
-import { zweiterFaktorFehlt } from '@/lib/auth/sitzung-aal'
+import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { nutzlastOhneUnbewieseneHandelsfelder } from '@/lib/trips/handelsfelder-nutzlast'
 import { rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
 import { flughafenReferenzLesen } from '@/lib/route/flughafen-lesen'

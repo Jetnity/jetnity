@@ -7,7 +7,8 @@ import 'server-only'
 
 import { NextResponse } from 'next/server'
 
-import { wiederherstellungAktiv } from '@/lib/auth/mfa-rollout'
+import { mfaRolloutLesen } from '@/lib/auth/mfa-nachweis'
+import { mfaSchalter } from '@/lib/auth/mfa-rollout'
 import type { Antwort, Sitzung } from '@/lib/auth/wiederherstellung-ablauf'
 import {
   NichtInstalliert,
@@ -15,6 +16,8 @@ import {
   type WiederherstellungDienst,
 } from '@/lib/auth/wiederherstellung-dienst'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
+
+const BLOCKIERT: Antwort = { status: 503, body: { ok: false, code: 'nicht_verfuegbar', stand: 'BLOCKIERT' } }
 
 function antworten({ status, body }: Antwort): NextResponse {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -34,7 +37,7 @@ export async function wiederherstellungBeantworten(
   req: Request,
   vorgang: (dienst: WiederherstellungDienst, sitzung: Sitzung) => Promise<Antwort>,
 ): Promise<NextResponse> {
-  if (!wiederherstellungAktiv(process.env)) {
+  if (!mfaSchalter(process.env).wiederherstellung) {
     return antworten({ status: 503, body: { ok: false, code: 'nicht_verfuegbar', stand: 'PREPARED_DISABLED' } })
   }
   if (req.method !== 'GET' && !gleicheHerkunft(req)) {
@@ -49,12 +52,15 @@ export async function wiederherstellungBeantworten(
         ? { status: 401, body: { ok: false, code: 'sitzung' } }
         : { status: 503, body: { ok: false, code: 'ausfall' } })
     }
+    // Codes nie in eine Datenbank schreiben, deren Rechte vom Vertrag abweichen.
+    const { wiederherstellung } = await mfaRolloutLesen(process.env)
+    if (wiederherstellung === 'NICHT_PRUEFBAR') return antworten({ status: 503, body: { ok: false, code: 'ausfall' } })
     const dienst = wiederherstellungDienst()
-    if (!dienst) return antworten({ status: 503, body: { ok: false, code: 'nicht_verfuegbar' } })
+    if (wiederherstellung !== 'AKTIV' || !dienst) return antworten(BLOCKIERT)
     return antworten(await vorgang(dienst, { auth, konto: data.user }))
   } catch (grund) {
     if (grund instanceof NichtInstalliert) {
-      return antworten({ status: 503, body: { ok: false, code: 'nicht_verfuegbar', stand: 'NICHT_INSTALLIERT' } })
+      return antworten(BLOCKIERT)
     }
     console.error('[wiederherstellung]', grund instanceof Error ? grund.message : 'unbekannt')
     return antworten({ status: 503, body: { ok: false, code: 'ausfall' } })

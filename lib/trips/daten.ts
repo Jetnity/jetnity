@@ -22,7 +22,7 @@ import 'server-only'
 import { lese, type Leseantwort, type Lesung } from '@/lib/api/datenbank-lesen'
 import { accountGraphLesen } from '@/lib/trips/account-graph-read'
 import { TRIP_GRAPH_SELECT_KANONISCH, TRIP_GRAPH_SELECT_LEGACY } from '@/lib/trips/foundation-e-select'
-import { leserOhneZweitenFaktor } from '@/lib/auth/sitzung-aal'
+import { leserOhneZweitenFaktor } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createServerComponentClient } from '@/lib/supabase/server'
 import {
   reiseAus,

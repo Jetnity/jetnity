@@ -9,7 +9,7 @@ import {
   kontoDatenexportDateiname,
   kontoDatenexportErzeugen,
 } from '@/lib/account/datenexport'
-import { zweiterFaktorFehlt } from '@/lib/auth/sitzung-aal'
+import { zweiterFaktorFehlt } from '@/lib/auth/zweiter-faktor-pflicht'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/supabase'
 
