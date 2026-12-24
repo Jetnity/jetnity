@@ -1203,6 +1203,16 @@ export async function runBg1Native(t: TestContext) {
       finally { await owner.query('ROLLBACK') }
       // Timeout before the inner exception block cannot persist an incident;
       // no proof exists, so another connection still observes fail-closed.
+      // The later committed incident and its same-slot retry must share one
+      // due slot. Align only the remaining tail of the current five-minute
+      // slot; this is not another full-slot wait and does not extend timeouts.
+      for (;;) {
+        const remaining = Number((await creator.query(`SELECT (extract(epoch FROM (
+          date_bin(interval '5 minutes',clock_timestamp(),timestamptz '2000-01-01 00:00:00+00')
+          + interval '5 minutes' - clock_timestamp()))*1000)::text AS remaining`))[0]!.remaining)
+        if (remaining >= 15000) break
+        await lifetime.wait(50)
+      }
       await owner.query('BEGIN; SELECT pg_advisory_xact_lock(771106,1)')
       await creator.query("SET statement_timeout='400ms'")
       const outside = assert.rejects(creator.query('SELECT official_v3_guard_private.audit_v1()'), stateError('57014'))
@@ -1221,8 +1231,18 @@ export async function runBg1Native(t: TestContext) {
       assert.equal(json<{ status: string }>(await creator.query('SELECT official_v3_guard_private.alarm_status_v1() AS result')).status, 'incident')
       await anonymousStatus('unavailable')
       assert.equal((await creator.query("SELECT outcome FROM official_v3_guard_private.runs_v1"))[0]!.outcome, 'expired')
+      const negativeDue = (await creator.query('SELECT due_at::text AS due_at FROM official_v3_guard_private.runs_v1'))[0]!.due_at
+      assert.ok(negativeDue)
       // Same due slot is idempotent, including refused/late retries.
-      await creator.query('SELECT official_v3_guard_private.audit_v1()')
+      // CASE and the retry share this command's statement_timestamp. A
+      // separate prior clock read would have a slot-boundary race.
+      const sameSlotRetry = json<{ due_at: string; same_slot: boolean; audit: { status: string } | null }>(await creator.query(`
+        WITH observed AS (SELECT date_bin(interval '5 minutes',statement_timestamp(),timestamptz '2000-01-01 00:00:00+00') AS due_at)
+        SELECT jsonb_build_object('due_at',due_at,'same_slot',due_at=$1::timestamptz,
+          'audit',CASE WHEN due_at=$1::timestamptz THEN official_v3_guard_private.audit_v1() ELSE NULL END) AS result
+        FROM observed`, params([negativeDue])))
+      assert.equal(sameSlotRetry.same_slot, true, 'B02 retry must remain in the committed negative due slot')
+      assert.equal(sameSlotRetry.audit?.status, 'incident')
       assert.deepEqual(json(await creator.query('SELECT to_jsonb(s) AS result FROM official_v3_guard_private.state_v1 s')), negative)
       await assert.rejects(creator.query('SELECT official_v3_guard_private.require_open_v1()'))
     })
