@@ -34,6 +34,8 @@ let benutzer: string | null = null
 let buchungen: { name: string; argumente: Record<string, unknown> }[] = []
 let modellaufrufe = 0
 let antwort: Antwort
+/** Antworten der Datenbank in dieser Reihenfolge, danach wieder `antwort`. */
+let folge: Antwort[] = []
 const erlaubt = { data: { entscheidung: 'ERLAUBT', nutzung: NUTZUNG, basis: 'gratis' }, error: null, status: 200 }
 
 const reise = () => ({ ...fixture(), id: REISE, revision: 4 })
@@ -72,8 +74,9 @@ before(async () => {
       return Response.json({ code: 'PGRST202', message: 'nicht installiert' }, { status: 404 })
     }
     buchungen.push({ name, argumente: JSON.parse(String(init?.body)) })
-    if (antwort.status === 0) throw new TypeError('fetch failed')
-    return Response.json(antwort.error ?? antwort.data, { status: antwort.status })
+    const jetzt = folge.shift() ?? antwort
+    if (jetzt.status === 0) throw new TypeError('fetch failed')
+    return Response.json(jetzt.error ?? jetzt.data, { status: jetzt.status })
   }
   setzen(UMGEBUNG)
   const [vorschlag, aenderung, begleiter] = await Promise.all([
@@ -94,6 +97,7 @@ beforeEach(() => {
   buchungen = []
   modellaufrufe = 0
   antwort = erlaubt
+  folge = []
 })
 
 describe('PREPARED_DISABLED: Alles läuft wie vor dem Abo-System', () => {
@@ -180,6 +184,28 @@ describe('Eingeschaltet: Konto, Testkontingent, Abo', () => {
     await aktionen.vorschlag.vorschlagErzeugen(`${TEXT} Mit Kindern.`)
     assert.equal(new Set(buchungen.map((b) => b.argumente._fingerabdruck)).size, 2)
     assert.notEqual(await anfrageFingerabdruck(['a', REISE, 1]), await anfrageFingerabdruck(['a', REISE, 2]), 'nach einer Änderung ist dieselbe Frage eine neue')
+  })
+
+  test('eine frühere Zusage trägt nicht weiter: ein Nein vor dem zweiten Modellaufruf beendet die Anfrage', async () => {
+    setzen({ JETNITY_MODELL_NAME: 'gpt-5.6-sol' })
+    for (const entscheidung of ['ABO_ERFORDERLICH', 'ABO_UNKLAR', 'NICHT_FREIGEGEBEN', 'WIEDERHOLUNG_ERSCHOEPFT']) {
+      const nein: Antwort = { data: { entscheidung }, error: null, status: 200 }
+      folge = [erlaubt, nein]
+      buchungen = []
+      modellaufrufe = 0
+      const ergebnis = await aktionen.vorschlag.vorschlagErzeugen(TEXT)
+      assert.equal(ergebnis.ok, false)
+      assert.deepEqual([buchungen.length, modellaufrufe], [2, 1], entscheidung)
+      assert.deepEqual('meldung' in ergebnis && { ok: false, meldung: ergebnis.meldung }, kiEntscheidungLesen(nein.data))
+    }
+  })
+
+  test('jede Entscheidung aus dem SQL-Paket hat in der Anwendung eine Antwort', () => {
+    const sql = readFileSync('scripts/db/abo-ki-kontingent-1/install.sql', 'utf8')
+    const neins = new Set([...sql.matchAll(/'entscheidung', '([A-Z_]+)'\)/g)].map((treffer) => treffer[1]!))
+    assert.deepEqual([...neins].sort(), ['ABO_ERFORDERLICH', 'ABO_UNKLAR', 'KONTO_ERFORDERLICH', 'NICHT_FREIGEGEBEN', 'WIEDERHOLUNG_ERSCHOEPFT'])
+    const meldungen = new Set([...neins].map((entscheidung) => { const g = kiEntscheidungLesen({ entscheidung }); return g.ok ? '' : g.meldung }))
+    assert.equal(meldungen.size, neins.size, 'keine zwei Gründe teilen sich eine Meldung')
   })
 })
 

@@ -58,7 +58,7 @@ test('KI-Testkontingent und Abo nativ', async (t) => {
 
   // Hält eine Sperre, bis alle Anfragen unterwegs sind. Ohne das wäre ein Wettlauf Glückssache.
   const gestaut = async <T>(sperre: string, starten: () => Promise<T>[]) => {
-    const halter = sql(`BEGIN; ${sperre}; SELECT pg_sleep(1.2); COMMIT`)
+    const halter = sql(`BEGIN; ${sperre}; SELECT pg_sleep(1.5); COMMIT`)
     await new Promise((fertig) => setTimeout(fertig, 200))
     const antworten = await Promise.all(starten())
     await halter
@@ -198,6 +198,132 @@ test('KI-Testkontingent und Abo nativ', async (t) => {
     assert.equal((await anfrage(konto, 'letzte', 'reisevorschlag', 'gpt-5.6-sol')).entscheidung, 'ERLAUBT')
     assert.equal((await anfrage(konto, 'neue')).entscheidung, 'ABO_ERFORDERLICH')
     await gratis(5)
+    await schrankeLeeren()
+  })
+
+  // Alles, was bei der Buchung bestätigt wurde. Nur der Zähler der Modellaufrufe läuft weiter.
+  const bestaetigt = (konto: string) => sql(`SELECT json_agg(to_jsonb(v) - 'modellaufrufe' ORDER BY id) FROM abo_private.ki_verbrauch v WHERE konto = '${konto}'`)
+  const aufrufe = (konto: string) => sql(`SELECT string_agg(modellaufrufe::text, ',' ORDER BY id) FROM abo_private.ki_verbrauch WHERE konto = '${konto}'`)
+  const gebucht = () => sql('SELECT count(*) FROM public.model_usage')
+
+  await t.test('Kontingent 0 stoppt auch die Wiederholung einer begonnenen kostenlosen Anfrage', async () => {
+    const konto = await neuesKonto()
+    assert.equal((await anfrage(konto, 'begonnen')).entscheidung, 'ERLAUBT')
+    const vorher = await bestaetigt(konto)
+    await gratis(0)
+    for (const modell of ['gpt-5.6-terra', 'gpt-5.6-sol']) {
+      assert.deepEqual(await anfrage(konto, 'begonnen', 'reisevorschlag', modell), { entscheidung: 'ABO_ERFORDERLICH' })
+    }
+    assert.deepEqual([await bestaetigt(konto), await aufrufe(konto), await gebucht()], [vorher, '1', '1'], 'ein Nein bucht nichts und ändert nichts')
+    await gratis(5)
+    assert.equal((await anfrage(konto, 'begonnen')).entscheidung, 'ERLAUBT')
+    assert.deepEqual([await bestaetigt(konto), await aufrufe(konto)], [vorher, '2'])
+    await schrankeLeeren()
+  })
+
+  await t.test('auch ein nur gesenktes Kontingent gilt für Wiederholungen', async () => {
+    const konto = await neuesKonto()
+    for (const inhalt of ['a', 'b', 'c']) await anfrage(konto, inhalt)
+    await schrankeLeeren()
+    await gratis(2)
+    for (const inhalt of ['a', 'c']) assert.deepEqual(await anfrage(konto, inhalt), { entscheidung: 'ABO_ERFORDERLICH' })
+    await gratis(3)
+    assert.equal((await anfrage(konto, 'c')).entscheidung, 'ERLAUBT')
+    assert.deepEqual(await anfrage(konto, 'd'), { entscheidung: 'ABO_ERFORDERLICH' })
+    assert.equal(await aufrufe(konto), '1,1,2')
+    await gratis(5)
+    await schrankeLeeren()
+  })
+
+  await t.test('eine kostenlos begonnene Anfrage läuft bei Kontingent 0 nur mit gültigem Abo weiter, ohne zweite Buchung', async () => {
+    const konto = await neuesKonto()
+    await anfrage(konto, 'begonnen')
+    const vorher = await bestaetigt(konto)
+    await gratis(0)
+    const meldungen: [AboStand['status'], string][] = [
+      ['zahlung_offen', 'ABO_ERFORDERLICH'], ['unklar', 'ABO_UNKLAR'], ['aktiv', 'ERLAUBT'], ['gekuendigt', 'ERLAUBT'], ['beendet', 'ABO_ERFORDERLICH'],
+    ]
+    for (const [i, [status, erwartet]] of meldungen.entries()) {
+      await melden(stand(konto, { status, anbieterStand: `2026-06-0${i + 1}T00:00:00Z` }))
+      const antwort = await anfrage(konto, 'begonnen')
+      assert.equal(antwort.entscheidung, erwartet, status)
+      if (erwartet === 'ERLAUBT') assert.equal(antwort.basis, 'abo', 'genannt wird, was den Aufruf jetzt erlaubt')
+    }
+    assert.deepEqual([await bestaetigt(konto), await aufrufe(konto)], [vorher, '3'], 'die Buchung bleibt gratis und einzeln')
+    await gratis(5)
+    await schrankeLeeren()
+  })
+
+  await t.test('ein unklarer Abo-Stand sperrt auch Wiederholungen, egal worauf sie gebucht sind', async () => {
+    for (const mitAbo of [false, true]) {
+      const konto = await neuesKonto()
+      if (mitAbo) await melden(stand(konto))
+      assert.equal((await anfrage(konto, 'begonnen')).basis, mitAbo ? 'abo' : 'gratis')
+      const vorher = await bestaetigt(konto)
+      await melden(stand(konto, { status: 'unklar', anbieterStand: '2026-07-01T00:00:00Z' }))
+      assert.deepEqual(await anfrage(konto, 'begonnen'), { entscheidung: 'ABO_UNKLAR' })
+      assert.deepEqual([await bestaetigt(konto), await aufrufe(konto)], [vorher, '1'])
+    }
+    await schrankeLeeren()
+  })
+
+  await t.test('endet das Abo, läuft seine Anfrage nicht am Testkontingent vorbei und nicht über sechs Aufrufe', async () => {
+    const konto = await neuesKonto()
+    await melden(stand(konto))
+    for (let i = 0; i < 4; i += 1) await anfrage(konto, 'begonnen')
+    await schrankeLeeren()
+    await melden(stand(konto, { status: 'beendet', anbieterStand: '2026-07-01T00:00:00Z' }))
+    await gratis(0)
+    assert.deepEqual(await anfrage(konto, 'begonnen'), { entscheidung: 'ABO_ERFORDERLICH' })
+    await gratis(5)
+    for (let i = 0; i < 2; i += 1) assert.equal((await anfrage(konto, 'begonnen')).basis, 'gratis')
+    assert.deepEqual(await anfrage(konto, 'begonnen'), { entscheidung: 'WIEDERHOLUNG_ERSCHOEPFT' })
+    assert.equal(await aufrufe(konto), '4,2')
+    await schrankeLeeren()
+  })
+
+  await t.test('Kostenschranke, Widerruf und gelöschtes Konto gelten auch für Wiederholungen', async () => {
+    const konto = await neuesKonto()
+    for (let i = 0; i < MODELL_GRENZEN.jeKennungStunde; i += 1) await anfrage(konto, 'begonnen')
+    await assert.rejects(() => anfrage(konto, 'begonnen'), /in der letzten Stunde/)
+    assert.equal(await aufrufe(konto), String(MODELL_GRENZEN.jeKennungStunde), 'eine abgelehnte Wiederholung zählt nicht')
+    await schrankeLeeren()
+    await datei('widerruf.sql')
+    assert.deepEqual(await anfrage(konto, 'begonnen'), { entscheidung: 'NICHT_FREIGEGEBEN' })
+    await datei('freigabe.sql')
+    await sql(`UPDATE auth.users SET deleted_at = now() WHERE id = '${konto}'`)
+    assert.deepEqual(await anfrage(konto, 'begonnen'), { entscheidung: 'KONTO_ERFORDERLICH' })
+    assert.equal(await gebucht(), '0')
+  })
+
+  await t.test('was sich während des Wartens ändert, gilt schon: Kontingent und Ablauf des Abos', async () => {
+    const konto = await neuesKonto()
+    const kontosperre = `SELECT pg_advisory_xact_lock(hashtext('abo_private.ki_verbrauch'), hashtext('${konto}'))`
+    await anfrage(konto, 'begonnen')
+    const gesenkt = await gestaut(`${kontosperre}; UPDATE abo_private.ki_regel SET gratis_anfragen = 0`, () => [anfrage(konto, 'begonnen'), anfrage(konto, 'neu')])
+    assert.deepEqual(gesenkt, [{ entscheidung: 'ABO_ERFORDERLICH' }, { entscheidung: 'ABO_ERFORDERLICH' }])
+    await melden(stand(konto, { gueltigBis: new Date(Date.now() + 1000).toISOString() }))
+    assert.deepEqual(await gestaut(kontosperre, () => [anfrage(konto, 'begonnen')]), [{ entscheidung: 'ABO_ERFORDERLICH' }])
+    assert.equal(await aufrufe(konto), '1')
+    await gratis(5)
+    await schrankeLeeren()
+  })
+
+  await t.test('Kontingent und Abo ändern sich nicht unter einer laufenden Entscheidung', async () => {
+    const konto = await neuesKonto()
+    await melden(stand(konto))
+    const beendet = stand(konto, { status: 'beendet', anbieterStand: '2026-07-01T00:00:00Z' })
+    const [antwort] = await gestaut(KOSTENSPERRE, () => [
+      anfrage(konto, 'laufend'),
+      (async () => {
+        await new Promise((fertig) => setTimeout(fertig, 400))
+        await assert.rejects(() => lauf('-c', `SET lock_timeout = '100ms'`, '-c', 'UPDATE abo_private.ki_regel SET gratis_anfragen = 0'), /lock timeout/)
+        await assert.rejects(() => lauf('-c', `SET ROLE service_role; SET request.jwt.claims = '{"role":"service_role"}'; SET lock_timeout = '100ms'`, '-c',
+          `SELECT public.abo_stand_uebernehmen('${beendet.anbieter}', '${beendet.anbieterRef}', '${konto}', 'beendet', '${beendet.gueltigAb}', '${beendet.gueltigBis}', '${beendet.anbieterStand}')`), /lock timeout/)
+      })(),
+    ])
+    assert.equal((antwort as Entscheidung).basis, 'abo')
+    assert.equal(await melden(beendet), 'UEBERNOMMEN')
     await schrankeLeeren()
   })
 

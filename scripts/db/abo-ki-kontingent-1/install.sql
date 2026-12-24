@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS abo_private.ki_verbrauch (
 CREATE INDEX IF NOT EXISTS ki_verbrauch_konto_idx ON abo_private.ki_verbrauch (konto, erstellt_um DESC);
 COMMENT ON TABLE abo_private.ki_verbrauch IS
   'Eine Zeile je KI-Anfrage eines Menschen, nicht je Modellaufruf. Zeilen mit basis = gratis nie löschen: Ihre Zahl ist das verbrauchte Testkontingent.';
+COMMENT ON COLUMN abo_private.ki_verbrauch.basis IS
+  'Worauf die Anfrage gebucht wurde. Ändert sich nie, auch wenn eine Wiederholung später auf einem Abo läuft.';
 COMMENT ON COLUMN abo_private.ki_verbrauch.fingerabdruck IS
   'SHA-256 des Anfrageinhalts. Erkennt eine Wiederholung; der Wortlaut steht hier nicht.';
 
@@ -77,11 +79,18 @@ ALTER TABLE abo_private.ki_verbrauch ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA abo_private FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA abo_private FROM PUBLIC, anon, authenticated, service_role;
 
--- Entscheidet über eine KI-Anfrage und bucht sie zusammen mit dem Modellaufruf.
+-- Entscheidet vor jedem einzelnen Modellaufruf und bucht ihn.
 --
--- Beides ist eine Transaktion: Lehnt die bestehende Kostenschranke ab, wirft sie, und
+-- Die Berechtigung wird jedes Mal neu bestimmt, für eine Wiederholung genauso wie für
+-- eine neue Anfrage: gültiges Abo, sonst bei unklarem Abo-Stand Nein, sonst das
+-- Testkontingent in seiner jetzigen Höhe. Eine Wiederholung spart nur die zweite
+-- Buchung, nie die Prüfung. Eine frühere Zusage ist keine.
+--
+-- Alles ist eine Transaktion: Lehnt die bestehende Kostenschranke ab, wirft sie, und
 -- der Verbrauch wird mit zurückgenommen. Die Sperren laufen immer in derselben
--- Reihenfolge, erst das Konto, dann die globale Sperre der Kostenschranke.
+-- Reihenfolge: Konto, Regel, globale Sperre der Kostenschranke. Wer das Kontingent, die
+-- Freigabe oder das Abo ändert, wartet auf laufende Entscheidungen; danach entscheidet
+-- keine mehr nach dem alten Stand.
 CREATE OR REPLACE FUNCTION public.ki_anfrage_beanspruchen(
   _funktion text,
   _modell text,
@@ -97,9 +106,13 @@ AS $$
 DECLARE
   regel abo_private.ki_regel;
   bisher abo_private.ki_verbrauch;
+  jetzt timestamptz;
   abo_gueltig boolean;
   abo_unklar boolean;
-  grundlage text;
+  wiederholung boolean;
+  gratis_danach integer;
+  aufrufe integer;
+  berechtigung text;
   nutzung uuid;
 BEGIN
   IF coalesce(auth.role(), '') <> 'service_role' THEN
@@ -109,7 +122,12 @@ BEGIN
     RAISE EXCEPTION 'Diese KI-Anfrage ist unvollständig. Bitte lade die Seite neu.' USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO regel FROM abo_private.ki_regel;
+  -- Erst sperren, dann lesen: Was während des Wartens geändert wurde, gilt schon.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext('abo_private.ki_verbrauch'), pg_catalog.hashtext(_konto::text));
+  SELECT * INTO regel FROM abo_private.ki_regel FOR SHARE;
+  jetzt := pg_catalog.clock_timestamp();
+
   IF NOT coalesce(regel.freigegeben, false) THEN
     RETURN jsonb_build_object('entscheidung', 'NICHT_FREIGEGEBEN');
   END IF;
@@ -120,44 +138,49 @@ BEGIN
     RETURN jsonb_build_object('entscheidung', 'KONTO_ERFORDERLICH');
   END IF;
 
-  PERFORM pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtext('abo_private.ki_verbrauch'), pg_catalog.hashtext(_konto::text));
-
   SELECT
-    coalesce(bool_or(a.status IN ('aktiv', 'gekuendigt') AND now() >= a.gueltig_ab AND now() < a.gueltig_bis), false),
+    coalesce(bool_or(a.status IN ('aktiv', 'gekuendigt') AND jetzt >= a.gueltig_ab AND jetzt < a.gueltig_bis), false),
     coalesce(bool_or(a.status = 'unklar'), false)
   INTO abo_gueltig, abo_unklar
   FROM abo_private.abos a WHERE a.konto = _konto;
 
-  -- Dieselbe Anfrage noch einmal: Wiederholung, Doppelklick oder der zweite
-  -- Modellaufruf derselben Anfrage. Sie zählt einmal. Eine Anfrage auf Abo-Basis
-  -- braucht dafür weiterhin ein gültiges Abo.
+  -- Dieselbe Anfrage noch einmal: Neuversuch, Doppelklick oder der zweite Modellaufruf
+  -- derselben Anfrage. Eine auf das Abo gebuchte Anfrage ist ohne gültiges Abo keine
+  -- Wiederholung, sonst liefe sie am Testkontingent vorbei.
   SELECT * INTO bisher FROM abo_private.ki_verbrauch v
   WHERE v.konto = _konto AND v.funktion = _funktion AND v.fingerabdruck = _fingerabdruck
-    AND v.erstellt_um > now() - interval '15 minutes'
-    AND (v.basis = 'gratis' OR abo_gueltig)
+    AND v.erstellt_um > jetzt - interval '15 minutes'
   ORDER BY v.erstellt_um DESC, v.id DESC
   LIMIT 1;
+  wiederholung := FOUND AND (bisher.basis = 'gratis' OR abo_gueltig);
 
-  IF FOUND THEN
-    IF bisher.modellaufrufe >= 6 THEN
-      RETURN jsonb_build_object('entscheidung', 'WIEDERHOLUNG_ERSCHOEPFT');
-    END IF;
-    grundlage := bisher.basis;
+  -- Verbrauch einschliesslich dieser Anfrage; eine Wiederholung ist schon darin.
+  SELECT count(*) + (NOT wiederholung)::integer INTO gratis_danach
+  FROM abo_private.ki_verbrauch v WHERE v.konto = _konto AND v.basis = 'gratis';
+
+  IF abo_gueltig THEN
+    berechtigung := 'abo';
+  ELSIF abo_unklar THEN
+    RETURN jsonb_build_object('entscheidung', 'ABO_UNKLAR');
+  ELSIF gratis_danach <= regel.gratis_anfragen THEN
+    berechtigung := 'gratis';
+  ELSE
+    RETURN jsonb_build_object('entscheidung', 'ABO_ERFORDERLICH');
+  END IF;
+
+  -- Sechs Aufrufe je Anfrage, auch wenn sie nach dem Ende eines Abos neu gebucht wird.
+  SELECT coalesce(sum(v.modellaufrufe), 0) INTO aufrufe FROM abo_private.ki_verbrauch v
+  WHERE v.konto = _konto AND v.funktion = _funktion AND v.fingerabdruck = _fingerabdruck
+    AND v.erstellt_um > jetzt - interval '15 minutes';
+  IF aufrufe >= 6 THEN
+    RETURN jsonb_build_object('entscheidung', 'WIEDERHOLUNG_ERSCHOEPFT');
+  END IF;
+
+  IF wiederholung THEN
     UPDATE abo_private.ki_verbrauch SET modellaufrufe = modellaufrufe + 1 WHERE id = bisher.id;
   ELSE
-    IF abo_gueltig THEN
-      grundlage := 'abo';
-    ELSIF abo_unklar THEN
-      RETURN jsonb_build_object('entscheidung', 'ABO_UNKLAR');
-    ELSIF (SELECT count(*) FROM abo_private.ki_verbrauch v WHERE v.konto = _konto AND v.basis = 'gratis')
-          < regel.gratis_anfragen THEN
-      grundlage := 'gratis';
-    ELSE
-      RETURN jsonb_build_object('entscheidung', 'ABO_ERFORDERLICH');
-    END IF;
     INSERT INTO abo_private.ki_verbrauch (konto, funktion, fingerabdruck, basis)
-    VALUES (_konto, _funktion, _fingerabdruck, grundlage);
+    VALUES (_konto, _funktion, _fingerabdruck, berechtigung);
   END IF;
 
   nutzung := public.modell_kontingent_beanspruchen(_funktion => _funktion, _modell => _modell, _konto => _konto);
@@ -165,11 +188,12 @@ BEGIN
     RAISE EXCEPTION 'Die Kostenschranke hat keine Buchung geliefert' USING ERRCODE = 'XX000';
   END IF;
 
-  RETURN jsonb_build_object('entscheidung', 'ERLAUBT', 'nutzung', nutzung, 'basis', grundlage);
+  -- basis nennt, was diesen Aufruf erlaubt. Die gebuchte Grundlage bleibt, wie sie ist.
+  RETURN jsonb_build_object('entscheidung', 'ERLAUBT', 'nutzung', nutzung, 'basis', berechtigung);
 END;
 $$;
 COMMENT ON FUNCTION public.ki_anfrage_beanspruchen(text, text, uuid, text) IS
-  'Prüft Konto, Abo und Testkontingent und bucht eine KI-Anfrage zusammen mit der Kostenschranke in einer Transaktion. Nur service_role. Alles ausser ERLAUBT ist ein Nein.';
+  'Prüft vor jedem Modellaufruf, auch bei einer Wiederholung, Konto, Abo und Testkontingent und bucht zusammen mit der Kostenschranke in einer Transaktion. Nur service_role. Alles ausser ERLAUBT ist ein Nein.';
 
 -- Übernimmt den Stand eines Abos, wie ihn ein Zahlungsanbieter meldet. Meldungen dürfen
 -- doppelt und in falscher Reihenfolge kommen. Noch ohne Aufrufer: Eine Anbindung ist
@@ -200,8 +224,10 @@ BEGIN
     RAISE EXCEPTION 'Der Stand des Anbieters liegt in der Zukunft' USING ERRCODE = '22023';
   END IF;
 
+  -- Dieselbe Kontosperre wie vor einer KI-Entscheidung: Meldungen eines Kontos laufen
+  -- nacheinander, und ein Aufruf entscheidet nach dem Stand davor oder danach.
   PERFORM pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtext('abo_private.abos'), pg_catalog.hashtext(_anbieter || ':' || _anbieter_ref));
+    pg_catalog.hashtext('abo_private.ki_verbrauch'), pg_catalog.hashtext(_konto::text));
 
   SELECT * INTO bisher FROM abo_private.abos WHERE anbieter = _anbieter AND anbieter_ref = _anbieter_ref;
 

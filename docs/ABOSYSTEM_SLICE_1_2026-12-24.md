@@ -20,7 +20,7 @@ Kandidat: `scripts/db/abo-ki-kontingent-1/`. Drei Tabellen in `abo_private`, ohn
 
 - **`ki_regel`**, eine Zeile: `gratis_anfragen` (Vorgabe 5, erlaubt 0 bis 100) und `freigegeben` (Vorgabe nein). Die Zahl steht nur hier, nicht im Code.
 - **`abos`**, eine Zeile je Abo beim Anbieter: Konto, Status, Zeitraum, Zeitpunkt der Meldung. Kein Betrag und kein Tarif.
-- **`ki_verbrauch`**, eine Zeile je **Anfrage eines Menschen**: Konto, Funktion, Fingerabdruck, Grundlage (`gratis` oder `abo`), Zahl der Modellaufrufe. Kein Wortlaut.
+- **`ki_verbrauch`**, eine Zeile je **Anfrage eines Menschen**: Konto, Funktion, Fingerabdruck, Grundlage (`gratis` oder `abo`), Zahl der Modellaufrufe. Kein Wortlaut. Nur die Zahl der Modellaufrufe läuft weiter; alles andere ist mit der Buchung bestätigt und ändert sich nie.
 
 `ki_verbrauch` und `model_usage` zählen Verschiedenes und sind nicht verknüpft. `model_usage` ist absichtlich pseudonym; eine Verknüpfung würde jede Kostenzeile einem Konto zuordnen.
 
@@ -31,11 +31,33 @@ Kandidat: `scripts/db/abo-ki-kontingent-1/`. Drei Tabellen in `abo_private`, ohn
 3. Ohne Abo zählt das Testkontingent. Es gilt je Konto auf Lebenszeit und setzt sich nie zurück. Danach: Abo erforderlich.
 4. Ist der Abo-Stand `unklar` und kein anderes Abo gültig, lautet die Antwort Nein. Das Testkontingent wird dabei nicht angetastet.
 5. `zahlung_offen` gibt nichts frei. Eine Kulanzfrist wäre ein Produktentscheid.
-6. Dieselbe Anfrage desselben Kontos innerhalb von 15 Minuten zählt einmal, bei höchstens sechs Modellaufrufen. Das deckt Doppelklick, Neuversuch, den Wechsel auf ein zweites Modell und eine Korrektur ab. Nach einer Änderung an der Reise ist dieselbe Frage eine neue Anfrage.
-7. Lehnt die Kostenschranke ab, wird auch der Verbrauch zurückgenommen. Ein **fehlgeschlagener** Modellaufruf bleibt verbraucht, wie bisher in der Kostenschranke. Ein Neuversuch in 15 Minuten kostet nichts zusätzlich.
+6. Dieselbe Anfrage desselben Kontos innerhalb von 15 Minuten zählt einmal, bei höchstens sechs Modellaufrufen. Das spart die zweite Buchung, nie die Prüfung (siehe Zustandsvertrag). Es deckt Doppelklick, Neuversuch, den Wechsel auf ein zweites Modell und eine Korrektur ab. Nach einer Änderung an der Reise ist dieselbe Frage eine neue Anfrage.
+7. Lehnt die Kostenschranke ab, wird auch der Verbrauch zurückgenommen. Ein **fehlgeschlagener** Modellaufruf bleibt verbraucht, wie bisher in der Kostenschranke. Ein erlaubter Neuversuch in 15 Minuten kostet nichts zusätzlich.
 8. Fehlende Funktion, fehlendes Recht, Ausfall, unbekannte Antwort oder ein Tippfehler im Schalter bedeuten Nein.
 
 Selbst planen, entdecken und stöbern prüft nichts davon. Nur `lib/modell/kontingent.ts` lädt die Prüfung, und nur die drei KI-Wege rufen diese Datei auf. Ein Test hält das fest.
+
+## Zustandsvertrag
+
+`public.ki_anfrage_beanspruchen()` entscheidet vor **jedem** Modellaufruf neu, nach dem Stand in diesem Augenblick. Eine frühere Zusage zählt nicht. Es gilt die erste zutreffende Zeile:
+
+| Stand jetzt | Neue Anfrage | Wiederholung innerhalb von 15 Minuten |
+|---|---|---|
+| nicht freigegeben | `NICHT_FREIGEGEBEN` | `NICHT_FREIGEGEBEN` |
+| kein bestehendes, nicht anonymes Konto | `KONTO_ERFORDERLICH` | `KONTO_ERFORDERLICH` |
+| Abo gültig | erlaubt, gebucht auf `abo` | erlaubt, keine Buchung |
+| kein gültiges Abo, ein Stand `unklar` | `ABO_UNKLAR` | `ABO_UNKLAR` |
+| Testkontingent reicht | erlaubt, gebucht auf `gratis` | erlaubt, keine Buchung |
+| sonst | `ABO_ERFORDERLICH` | `ABO_ERFORDERLICH` |
+
+Danach gelten für jede Zusage noch zwei Grenzen: höchstens sechs Modellaufrufe je Anfrage in 15 Minuten (`WIEDERHOLUNG_ERSCHOEPFT`) und die unveränderte Kostenschranke. Jedes Nein lässt Verbrauch und Kosten, wie sie sind.
+
+- **Das Testkontingent reicht**, wenn der Verbrauch einschliesslich dieser Anfrage nicht über der jetzigen Zahl liegt. Die letzte freie Anfrage darf deshalb zu Ende laufen. Bei 0 läuft keine mehr weiter. Bei einer Senkung von 5 auf 2 gilt dasselbe für Konten, die schon drei verbraucht haben.
+- **Kostenlos begonnen, jetzt Abo:** Die Anfrage läuft auf dem Abo weiter. Die Buchung bleibt `gratis`.
+- **Auf dem Abo begonnen, Abo jetzt beendet:** Das ist keine Wiederholung mehr, sondern eine neue Anfrage auf das Testkontingent. Sonst liefe sie unbezahlt und ungezählt. Die sechs Modellaufrufe gelten für beide Buchungen zusammen.
+- **Gleichzeitige Änderungen:** Wer Kontingent, Freigabe oder Abo ändert, wartet auf laufende Entscheidungen. Ist die Änderung gespeichert, entscheidet keine mehr nach dem alten Stand. Ein Aufruf, der dann schon beim Modell liegt, läuft zu Ende.
+
+Die Anwendung hält sich an denselben Vertrag: `lib/modell/kontingent.ts` fragt vor jedem Modellaufruf, auch vor dem zweiten derselben Anfrage, und merkt sich keine Zusage.
 
 ## Zwei Schalter
 
@@ -87,8 +109,8 @@ Zurück: `widerruf.sql`, danach `JETNITY_KI_ABO` leeren und neu deployen. KI gan
 
 ## Prüfung
 
-- `lib/abo/ki-kontingent-native.test.ts`: echtes PostgreSQL mit der echten Kostenschranke aus den Migrationen. Grenzen 0, 1 und 5, Wiederholungen, zwölf gleichzeitige Anfragen, Rücknahme bei Ablehnung, Abo-Zustände und Reihenfolge der Meldungen, Rechte, Freigabe, Widerruf, Rückbau.
-- `lib/abo/ki-anbindung.test.ts`: die echten Server Actions mit synthetischer Datenbank und synthetischem Modell. Abgeschaltet dieselben Buchungen wie vorher; eingeschaltet führt kein Nein und keine unlesbare Antwort zu einem Modellaufruf; manuelle Änderungen laufen in jedem Schalterstand.
+- `lib/abo/ki-kontingent-native.test.ts`: echtes PostgreSQL mit der echten Kostenschranke aus den Migrationen. Grenzen 0, 1 und 5, der Zustandsvertrag für neue Anfragen und Wiederholungen, Änderungen während einer laufenden Entscheidung, zwölf gleichzeitige Anfragen, Rücknahme bei Ablehnung, Abo-Zustände und Reihenfolge der Meldungen, Rechte, Freigabe, Widerruf, Rückbau.
+- `lib/abo/ki-anbindung.test.ts`: die echten Server Actions mit synthetischer Datenbank und synthetischem Modell. Abgeschaltet dieselben Buchungen wie vorher; eingeschaltet führt kein Nein und keine unlesbare Antwort zu einem Modellaufruf, auch nicht vor dem zweiten Aufruf derselben Anfrage; manuelle Änderungen laufen in jedem Schalterstand.
 
 Nicht geprüft: gehostete Datenbank, PostgREST, echter Modellaufruf, echter Zahlungsanbieter.
 
