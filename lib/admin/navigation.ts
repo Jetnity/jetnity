@@ -7,7 +7,7 @@ export type AdminNavKind = 'ready' | 'later'
  * Gruppen der einen Admin-Navigation, in Anzeigereihenfolge. Ein neuer Bereich
  * braucht nur einen Eintrag in `ADMIN_NAV_ITEMS` mit einer dieser Gruppen.
  */
-export const ADMIN_NAV_GROUPS = [
+const ADMIN_NAV_GROUPS = [
   { id: 'overview', label: 'Übersicht' },
   { id: 'accounts', label: 'Benutzer und Rollen' },
   { id: 'security', label: 'Sicherheit und Audit' },
