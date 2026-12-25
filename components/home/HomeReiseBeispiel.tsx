@@ -90,7 +90,7 @@ export function HomeReiseBeispiel({ foto = null }: { foto?: UnsplashFoto | null 
             <h3 id="beispiel-kosten" className="text-subtitle text-foreground">Kosten</h3>
             <div className="mt-2 grid min-w-0 gap-5 sm:grid-cols-2 sm:gap-8">
               <div className="min-w-0">
-                <p className="text-title text-foreground sm:text-display"><Preis betrag={reise.kosten.gesamt} waehrung={reise.kosten.waehrung} /></p>
+                <p className="text-title text-foreground sm:text-display"><Preis betrag={reise.kosten.gesamt} waehrung={reise.kosten.waehrung} className="whitespace-normal" /></p>
                 <div aria-hidden="true" className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
                   <div className="h-full rounded-full bg-primary" style={{ width: `${reise.kosten.anteil}%` }} />
                 </div>

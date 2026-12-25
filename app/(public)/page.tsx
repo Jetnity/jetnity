@@ -61,7 +61,7 @@ export default async function HomePage() {
     foto: fotos.get(ziel.zielId) ?? null,
   }))
   return (
-    <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-16 break-words pb-16 sm:gap-24 sm:pb-24">
+    <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-16 pb-16 sm:gap-24 sm:pb-24">
       <HomeHero foto={fotos.get('hero') ?? null} />
       <HomeReiseBeispiel foto={fotos.get('beispiel') ?? null} />
       <HomeNutzen />

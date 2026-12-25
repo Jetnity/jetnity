@@ -58,7 +58,7 @@ export default function Error({
           </Link>
         </div>
 
-        <p className="mx-auto mt-8 max-w-md break-words text-meta text-muted-foreground">
+        <p className="mx-auto mt-8 max-w-md text-meta text-muted-foreground">
           Hilft das nicht? Du kannst uns unter{' '}
           <a href="mailto:info@jetnity.ch" className="font-semibold text-foreground underline decoration-border decoration-2 underline-offset-2">
             info@jetnity.ch

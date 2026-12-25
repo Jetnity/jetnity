@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: kanonischeUrl('/einreise') },
 }
 
-/** Bei grosser Schrift auf dem Telefon ragt das Formular sonst über den Rand: Spalten und Feldtitel dürfen schrumpfen. */
-const SCHRUMPFT = '[&_.grid>*]:min-w-0 [&_legend]:[overflow-wrap:anywhere]'
+/** Bei grosser Schrift auf dem Telefon ragen die Felder sonst über den Rand: Ihre Spalten dürfen schrumpfen. */
+const SCHRUMPFT = '[&_.grid>*]:min-w-0'
 
 export default function EinreisePage() {
   return <main className={`${SEITENBREITE} ${SCHRUMPFT} pb-16 pt-8 text-foreground sm:pb-24 sm:pt-12`}>

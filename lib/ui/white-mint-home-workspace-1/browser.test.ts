@@ -58,7 +58,7 @@ test('local shims stay on the fixture import path', () => {
 
 const BREITEN = [320, 390, 768, 1440] as const
 const THEME_KEY = 'jetnity:workspace-theme:v1'
-const START_H1 = 'Deine ganze Reise. Intelligent an einem Ort.'
+const HUELLE = '[data-white-mint="home"]'
 const ANLEGEN = [
   'Neuer Punkt',
   'Ort oder Aktivität',
@@ -248,6 +248,11 @@ async function audit(page: Page, selector: string, erforderlich: readonly string
   return { paare, urteil: paarePruefen(paare, erforderlich) }
 }
 
+/** Was bei einem Überlauf über den rechten Rand ragt. */
+async function ausreisser(page: Page) {
+  return page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map((el) => ({ tag: el.tagName, klasse: el.getAttribute('class'), text: el.textContent?.slice(0, 80), elternText: el.parentElement?.textContent?.slice(0, 80), recht: el.getBoundingClientRect().right })))
+}
+
 async function ansicht(page: Page) {
   await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]'))
   return page.locator('[data-workspace-ansicht]').getAttribute('data-workspace-ansicht')
@@ -311,7 +316,7 @@ describe('rendered white/mint homepage and light workspace', () => {
   test('the unscoped homepage still exposes the old beige canvas', async () => {
     const { context, page, fehler, fremd } = await oeffnen({ schicht: 'basis', pfad: '/', breite: 1440 })
     await page.waitForSelector('#start-titel')
-    const hintergrund = rgbAus(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundColor))
+    const hintergrund = rgbAus(await page.locator(HUELLE).evaluate((el) => getComputedStyle(el).backgroundColor))
     assert.equal(fehler.length, 0, fehler.join('\n'))
     assert.deepEqual(fremd, [])
     assert.equal(aehnlich(hintergrund, WHITE_MINT.beige, 2), true)
@@ -319,7 +324,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     await schliessen(context)
   })
 
-  test('homepage mint canvas, navigation, cards and footer stay legible', async () => {
+  test('homepage canvas, navigation, cards and footer stay legible', async () => {
     const messungen = []
     for (const breite of BREITEN) {
       const { context, page, fehler, fremd } = await oeffnen({ schicht: 'mint', pfad: '/', breite })
@@ -335,9 +340,9 @@ describe('rendered white/mint homepage and light workspace', () => {
         const korn = getComputedStyle(document.body, '::before').opacity
         return {
           html: getComputedStyle(document.documentElement).backgroundColor,
-          main: lesen('main[data-white-mint="home"]'),
+          grund: lesen('[data-white-mint="home"]'),
           header: lesen('[data-white-mint="home"] > header'),
-          karte: lesen('[data-white-mint="home"] .bg-white'),
+          karte: lesen('[data-white-mint="home"] article.bg-card'),
           fuss: lesen('[data-white-mint="home"] footer'),
           ueberschrift: lesen('#start-titel'),
           korn,
@@ -346,18 +351,21 @@ describe('rendered white/mint homepage and light workspace', () => {
       })
       assert.equal(fehler.length, 0, fehler.join('\n'))
       assert.deepEqual(fremd, [])
-      assert.equal(aehnlich(rgbAus(werte.main?.hintergrund), WHITE_MINT.canvas), true, JSON.stringify(werte.main))
+      assert.equal(aehnlich(rgbAus(werte.grund?.hintergrund), WHITE_MINT.canvas), true, JSON.stringify(werte.grund))
       assert.equal(aehnlich(rgbAus(werte.header?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.header))
       assert.equal(aehnlich(rgbAus(werte.karte?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.karte))
+      assert.equal(aehnlich(rgbAus(werte.fuss?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.fuss))
       assert.equal(aehnlich(rgbAus(werte.ueberschrift?.farbe), '#FFFFFF'), true)
       assert.ok((werte.ueberlauf ?? 99) <= 1, `overflow ${werte.ueberlauf} at ${breite}`)
       assert.equal(werte.korn, '0')
       if (breite === 390 || breite === 1440) {
-        const ergebnis = await audit(page, '[data-white-mint="home"]', [
-          START_H1,
+        const ergebnis = await audit(page, HUELLE, [
+          'Deine ganze Reise.',
+          'Intelligent an einem Ort.',
           'Reise planen',
           'info@jetnity.ch',
-          'Jetnity sieht, was zusammengehört.',
+          'So sieht deine Reise in Jetnity aus',
+          'Meine Reise planen',
         ])
         assert.equal(ergebnis.urteil.ok, true, ergebnis.urteil.fehler.slice(0, 15).join('\n'))
         protokoll[`homepagePaare${breite}`] = {
@@ -383,7 +391,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       const bounds = await cta.boundingBox()
       assert.ok(bounds && bounds.height >= 44 && bounds.y + bounds.height < 900, `first-screen CTA at ${breite}`)
       assert.equal(await page.locator('main h1').count(), 1)
-      assert.equal(await page.locator('main details').count(), 4)
+      assert.equal(await page.locator('main details').count(), 5)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       assert.ok(overflow <= 1, `${breite}: ${overflow}`)
       await input.focus()
@@ -395,11 +403,11 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.ok(fokus.breite >= 2 && fokus.art === 'solid', `visible input focus at ${breite}: ${JSON.stringify(fokus)}`)
       await bild(page, `final-homepage-${breite}`)
       await bild(page, `final-homepage-${breite}-full`)
-      const faq = page.locator('summary').filter({ hasText: 'Welche Entscheidungen trifft Jetnity automatisch?' })
+      const faq = page.locator('summary').filter({ hasText: 'Was passiert, wenn sich mein Flug ändert?' })
       await faq.focus()
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), true)
-      assert.equal(await page.getByText(/Ein angepasster Planeintrag allein ist noch keine Buchung oder Umbuchung/).isVisible(), true)
+      assert.equal(await page.getByText(/Jetnity überwacht keine Flüge/).isVisible(), true)
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), false)
       // Measure the closed control after its actual finite chevron transition.
@@ -425,8 +433,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           await page.evaluate((font) => { document.body.style.fontFamily = font }, familie!)
           const gross = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
           await bild(page, `final-homepage-${breite}-200-${schrift}-full`)
-          const ausreisser = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map((el) => ({ tag: el.tagName, klasse: el.getAttribute('class'), text: el.textContent?.slice(0, 80), elternText: el.parentElement?.textContent?.slice(0, 80), recht: el.getBoundingClientRect().right })))
-          assert.ok(gross <= 1, `200% ${schrift} at ${breite}: ${gross}; ${JSON.stringify(ausreisser)}`)
+          assert.ok(gross <= 1, `200% ${schrift} at ${breite}: ${gross}; ${JSON.stringify(await ausreisser(page))}`)
           const geometrie = await page.evaluate(() => [...document.querySelectorAll('main a, main button, main summary')].flatMap((el) => {
             const box = el.getBoundingClientRect()
             if (!box.width || !box.height) return []
@@ -479,7 +486,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           height: box.height,
         }
       })
-      assert.ok(werte.overflow <= 1, `returning guest overflow at ${breite}: ${werte.overflow}`)
+      assert.ok(werte.overflow <= 1, `returning guest overflow at ${breite}: ${werte.overflow}; ${JSON.stringify(await ausreisser(page))}`)
       assert.equal(werte.textFits, true, `returning guest label fits at ${breite}`)
       assert.ok(werte.height >= 44)
       await cta.screenshot({ path: join(ausgabe, `homepage-guest-cta-${breite}-200-wide.png`) })

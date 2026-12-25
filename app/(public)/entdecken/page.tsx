@@ -25,7 +25,7 @@ export default async function EntdeckenSeite({ searchParams }: {
   const initial = entdeckerParams(query ?? {})
   const fotos = Object.fromEntries(await seitenfotos(inspiration.ziele.map((ziel) => ({ schluessel: ziel.zielId, place: ziel.zielId }))))
   return (
-    <main className={`${SEITENBREITE} break-words pb-16 pt-8 text-foreground sm:pb-24 sm:pt-12`}>
+    <main className={`${SEITENBREITE} pb-16 pt-8 text-foreground sm:pb-24 sm:pt-12`}>
       <h1 className="text-display text-foreground">Wohin soll es gehen?</h1>
       <p className="mb-8 mt-2 max-w-prose text-body text-muted-foreground">Nimm eine Idee und mach in der Planung deine eigene Reise daraus.</p>
       <InspirationExplorer initial={initial} ziele={inspiration.ziele} status={inspiration.status} fotos={fotos} />

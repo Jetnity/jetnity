@@ -152,6 +152,50 @@ describe('Öffentliche Seiten in Hell und Dunkel', () => {
     })
   }
 
+  test('Text im Hero hält auf einem weissen Foto 4,5 : 1, am hellsten Bildpunkt hinter jeder Zeile gemessen', async () => {
+    const page = await oeffnen('start')
+    await page.addStyleTag({ content: '.hs-hero-bild{background:#fff}.hs-hero-bild>*{display:none}' })
+    const messlatte = await browser.newPage()
+    await messlatte.setContent('<script>globalThis.__name=(fn)=>fn</script>')
+    for (const [breite, schrift] of [[320, 16], [390, 16], [768, 16], [1024, 16], [1250, 16], [1440, 16], [1920, 16], [390, 32], [1440, 32]] as const) {
+      await page.setViewportSize({ width: breite, height: 2400 })
+      const zeilen = await page.evaluate((groesse) => {
+        document.documentElement.style.fontSize = `${groesse}px`
+        const kaesten: { text: string; x: number; y: number; b: number; h: number }[] = []
+        for (const el of document.querySelectorAll<HTMLElement>('.hs-hero-inhalt > :is(h1, p)')) {
+          const lauf = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+          while (lauf.nextNode()) {
+            const bereich = document.createRange()
+            bereich.selectNodeContents(lauf.currentNode)
+            for (const k of bereich.getClientRects()) if (k.width > 2) kaesten.push({ text: lauf.currentNode.textContent!.trim().slice(0, 30), x: k.x, y: k.y, b: k.width, h: k.height })
+          }
+          el.style.visibility = 'hidden'
+        }
+        return kaesten
+      }, schrift)
+      assert.ok(zeilen.length >= 5, `${breite}: ${zeilen.length} Zeilen`)
+      const bild = (await page.screenshot()).toString('base64')
+      const werte = await messlatte.evaluate(async ({ bild, zeilen }) => {
+        const png = new Image()
+        png.src = `data:image/png;base64,${bild}`
+        await png.decode()
+        const flaeche = new OffscreenCanvas(png.width, png.height).getContext('2d')!
+        flaeche.drawImage(png, 0, 0)
+        const licht = (kanal: number) => (kanal / 255 <= 0.04045 ? kanal / 255 / 12.92 : ((kanal / 255 + 0.055) / 1.055) ** 2.4)
+        return zeilen.map((zeile) => {
+          const { data } = flaeche.getImageData(Math.floor(zeile.x), Math.floor(zeile.y), Math.ceil(zeile.b), Math.ceil(zeile.h))
+          let hellste = 0
+          for (let i = 0; i < data.length; i += 4) hellste = Math.max(hellste, 0.2126 * licht(data[i]!) + 0.7152 * licht(data[i + 1]!) + 0.0722 * licht(data[i + 2]!))
+          return { text: zeile.text, kontrast: 1.05 / (hellste + 0.05) }
+        })
+      }, { bild, zeilen })
+      for (const { text, kontrast } of werte) assert.ok(kontrast >= 4.5, `${breite} px, Schrift ${schrift}: «${text}» ${kontrast.toFixed(2)}`)
+      await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>('.hs-hero-inhalt > *')) el.style.visibility = '' })
+    }
+    await messlatte.close()
+    await page.close()
+  })
+
   test('dunkel bleibt keine helle Fläche stehen und die Wortmarke wird weiss', async () => {
     for (const name of Object.keys(SEITEN)) {
       const page = await oeffnen(name, 'dark')
