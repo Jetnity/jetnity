@@ -1,12 +1,14 @@
 # Jetnity – Design-System
 
+> **PO-Direktauftrag 25.12.2026 – Gesamt-Überarbeitung (ADR-0281):** Zwei neutrale Darstellungen für alle Seiten (2.1, 6.27), neue Übersicht mit genau einem Platz je Information (6.11), ruhige Buchungs- und Preisangaben (6.4, 6.5), beschriftete Navigation (7.11). Ältere Abschnitte, die eine weisse Kopfzeile im Dunkeln, helle öffentliche Seiten oder Versalien-Kicker vorschreiben, sind damit ersetzt. [Bericht](docs/JETNITY_AIRBNB_OVERHAUL_2026-12-25.md)
+
 ## 10.12.2026 – Änderungen ausprobieren
 
 «Änderung ausprobieren» öffnet dieselben Eingaben wie «Direkt bearbeiten». Aktueller Plan und Variante haben ausgeschriebene Überschriften. Mobil stehen sie untereinander, auf breiten Ansichten nebeneinander. Befunde sind nach ihrer Veränderung gruppiert. Farbe allein vermittelt kein Urteil. Die Rückkehr in den Workspace verwendet den vorhandenen Dialog. [Fachlicher Vertrag](docs/WORKSPACE_CHANGE_IMPACT_V2.md).
 
 ## 08.12.2026 – Reiseprüfung und nächste Schritte
 
-«Als Nächstes» zeigt bis zu drei ausführbare Empfehlungen. Weitere Aufgaben bleiben aufklappbar. Hinweise ohne ausführbaren Schritt stehen unter «Gut zu wissen». Die Reiseprüfung führt zum betroffenen Tag, Eintrag oder zur reisenden Person. Beim Zurückgehen erhält die auslösende Schaltfläche den Fokus. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).
+«Als Nächstes» zeigt bis zu vier Schritte (6.11). Weitere bleiben aufklappbar. Was sich nicht prüfen lässt, steht im Bericht «Reise prüfen». Die Reiseprüfung führt zum betroffenen Tag, Eintrag oder zur reisenden Person. Beim Zurückgehen erhält die auslösende Schaltfläche den Fokus. [Vertrag und Prüffälle](docs/WORKSPACE_TRIP_AUDIT_V2.md).
 
 ## 05.12.2026 – Vier Bereiche innerhalb eines Aufenthalts
 
@@ -214,23 +216,23 @@ Von hell (auf dunklem Grund) nach dunkel (auf hellem Grund).
 | `--jet-ink-900` | `ink-900` | `#456059` | starker Sekundärtext |
 | `--jet-ink-950` | `ink-950` | `#39534b` | dunkelster Fließtext |
 
-### 2.1 Weiss-Mint-Schicht (öffentliche Seiten und heller Workspace)
+### 2.1 Hell und Dunkel: eine Zuordnung, zwei neutrale Wertesätze
 
-Auf allen öffentlichen Seiten (`[data-white-mint="home"]`) und im hellen Workspace bildet `styles/white-mint.css` die Tokens oben auf diese Werte ab (Quelle: `lib/ui/white-mint-home-workspace-1/palette.ts`, Kontrast in `palette.test.ts`). Wer dort eine Farbe ändert, ändert Palette und CSS gemeinsam – eine Tailwind-`textColor`-Überschreibung reicht nicht.
+Alle Seiten ausserhalb der Administration folgen der gewählten Darstellung. `styles/white-mint.css` ordnet die Tokens und Klassen einmal zu; Hell und Dunkel unterscheiden sich nur im ersten Block der Datei (Quelle der Werte: `lib/ui/white-mint-home-workspace-1/palette.ts`, Kontrast in `palette.test.ts`). Wer eine Farbe ändert, ändert Palette und CSS gemeinsam. Eine eigene Farbregel nur für Dunkel ist ein Fehler.
 
-| Rolle | Hex | Verwendung | Kontrast |
+| Rolle | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- |
-| Grund | `#F2F7F4` | Seitengrund, augenschonend statt Weiss | – |
-| Karte | `#FDFEFD` | aufliegende Fläche | Rand zu Grund unter 3:1 (bewusst, Tiefe über Schatten) |
-| Navigation | `#E9F1EC` | Kopf-/Seitenleiste, ruhige Gruppen | – |
-| Auswahl | `#DCEBE2` | aktive und gewählte Fläche | – |
-| Rand | `#D3E0D8` | Trennlinien und Kartenrand | 1,35:1 zur Karte |
-| Tinte | `#1B2A26` | Text, tiefes Anthrazit mit Grünstich | 12,1–14,8:1 |
-| Nebentext | `#4A5F57` | Hilfstext | 5,5–6,8:1 |
-| Steuerrahmen | `#46665B` | Rahmen von Feldern und Schaltflächen | 5,1–6,3:1 |
-| Creme | `#F5F4EE` | warme Kopfflächen | – |
+| Grund | `#F7F8F6` | `#111514` | Seitengrund |
+| Karte | `#FFFFFF` | `#1A1F1D` | aufliegende Fläche |
+| Ruhige Fläche | `#F0F2EF` | `#232927` | innere Flächen, Zeilen, Zeigen |
+| Auswahl | `#E6ECE7` | `#2C3431` | aktive und gewählte Fläche |
+| Rand | `#E2E6E1` | `#343D3A` | Trennlinien und Kartenrand (unter 3:1, bewusst) |
+| Tinte | `#1A2421` | `#F1F4F2` | Text, mindestens 11,5:1 |
+| Nebentext | `#56625D` | `#B3BCB7` | Hilfstext, mindestens 5,3:1 |
+| Steuerrahmen | `#7C8883` | `#84918B` | Rahmen von Feldern und Knöpfen, mindestens 3:1 |
+| Hauptaktion | `brand-800` auf Weiss | Mint `#ACE7CD` mit dunkler Schrift | ein gefüllter Knopf je Ansicht |
 
-Markenflächen (`brand-800` Hero, Primär-Button, Citrus-Akzent) gehören nicht zu dieser Schicht und bleiben. `themeColor` in `app/layout.tsx` folgt dem Grund.
+Grün ist Akzent (Hauptaktion, Häkchen, Marke), kein Farbthema. Kopfzeile, Seitenleiste und untere Leiste folgen der Darstellung (`--white-mint-chrome`). Farbe steht in Komponenten nur als semantische Klasse (`bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`, `border-input`, `bg-primary`).
 
 ### 2.2 status – sanfte Zustandsfarben
 
@@ -380,7 +382,7 @@ Links, Schaltflächen, Summaries, `role=button` und `role=tab` wechseln Farbe, R
 
 ### 6.1 Grundton und Seitenbreite
 
-Alle öffentlichen Seiten, die Startseite und der helle Arbeitsbereich stehen auf derselben Weiss-Mint-Fläche (`styles/white-mint.css`). `PublicChrome` setzt `data-white-mint="home"` deshalb auf jede öffentliche Seite, nicht nur auf `/`. Dieselbe Datei setzt in diesen Bereichen die semantischen Kanäle (`--background`, `--card`, `--muted`, `--muted-foreground`, `--border`) auf die Weiss-Mint-Werte, damit Bausteine mit `bg-card` oder `text-muted-foreground` nicht in die Creme-Palette zurückfallen. Das grüne Arbeitsbereich-Thema setzt dieselben Kanäle auf seine Werte. Der Admin bleibt unverändert. Ausnahme nur für die Darstellung: die öffentliche Seite `/einreise` folgt der bestehenden Hell/Dunkel-Präferenz. Hell bleibt Weiss-Mint. Dunkel nutzt die neutralen Arbeitsbereich-Tokens aus `workspace-surfaces.css`; die öffentliche Kopfzeile bleibt der weisse Markenrahmen. Andere öffentliche Seiten bleiben auch bei gespeichertem Dunkel hell.
+Öffentliche Seiten tragen `data-white-mint="home"` (`PublicChrome`), Reise, Planung und Konto die `.workspace-shell`. Beide setzen die semantischen Kanäle (`--background`, `--card`, `--muted`, `--muted-foreground`, `--border`, `--primary` …) auf die Werte aus 2.1. Der Admin bleibt unverändert.
 
 Seitenbreite: Inhalte zentriert bis `max-w-7xl`; Fliesstext höchstens `max-w-prose` (65 Zeichen), auch im `Seitenkopf`. Ausnahme ist die einzeilige Gast-Hinweiszeile (6.2). Steht ein Absatz in einem Container mit `[&>*]:max-w-full`, setzt der Container `[&>p]:max-w-prose`, weil die Variante eine einfache Klasse überstimmt.
 
@@ -400,23 +402,23 @@ Reisekopf (`components/trips/Reisekopf.tsx`, `TripWorkspaceKopf` reicht nur durc
 | 6.6 | Ladeplatzhalter | `components/ui/ladeplatzhalter.tsx` | aktiv |
 | 6.7 | Leerzustand | `components/ui/leerzustand.tsx` | aktiv |
 | 6.8 | Hinweis | `components/ui/hinweis.tsx` | aktiv |
-| 6.9 | Abschnitt | `components/ui/abschnitt.tsx` | aktiv |
+| 6.9 | Abschnitt | Aufbau, kein eigener Baustein | Regel |
 
 Ein Baustein entsteht erst mit seiner ersten Verwendung (`check:dead`, `check:exports`). Die ältere `components/ui/card.tsx` (shadcn) wird nicht mehr neu verwendet.
 
-**6.3 Karte.** `rounded-card`, feiner Rand (`border-border`), `bg-card`, `shadow-card`. Nur semantische Farben, damit dieselbe Karte auf Weiss-Mint und im grünen Arbeitsbereich lesbar bleibt. Den Innenabstand setzt der Inhalt, damit Listen bis an den Rand laufen können.
+**6.3 Karte.** `rounded-card`, feiner Rand (`border-border`), `bg-card`, `shadow-card`. Nur semantische Farben, damit dieselbe Karte in Hell und Dunkel lesbar bleibt. Den Innenabstand setzt der Inhalt, damit Listen bis an den Rand laufen können.
 
-**6.4 Statussiegel.** Vier Töne: `gebucht` (volle grüne Fläche mit Haken – nur „von dir als gebucht markiert“), `gewaehlt` (gestrichelter Rand – ausgewählt, nicht gebucht), `offen` (leerer Kreis), `hinweis` (Fragezeichen, gedämpfte Fläche). Der Zustand steht immer als Wort im Siegel; Form und Symbol unterscheiden zusätzlich, Farbe allein nie (7.5a). `BuchungsSiegel` bildet die Buchungs- und Abdeckungszustände auf diese Töne ab.
+**6.4 Statussiegel.** Vier Töne: `gebucht` (grüne Statusfläche mit Haken, nur «Von dir als gebucht markiert»), `gewaehlt` (gedämpft: «Noch nicht gebucht», eigene Aktivitäten «Geplant»), `offen` (Rand), `hinweis` (gedämpft). Nur `gebucht` trägt eine Statusfarbe, damit eine Liste nicht aus lauter Warnungen besteht. Der Zustand steht immer als Wort, das Symbol unterscheidet zusätzlich (7.5a). Dass Jetnity keine Buchung beim Anbieter prüft, steht im Tooltip, für Screenreader und einmal am Ende der Übersicht, nicht an jedem Eintrag. `PlanpunktStatus` leitet Stand und Text aus dem Eintrag ab.
 
-**6.5 Preis.** Immer mit Währung (`CHF 2’640`), gleich breite Ziffern, ganze Einheiten mit ’ als Tausendertrennung (`betragLesbar`), kein Umbruch zwischen Währung und Betrag. Der Stand steht als Statussiegel daneben (`Gebucht` voll, `Ausgewählt` gestrichelt), nie nur als Farbe des Betrags. Ein gespeicherter Preis ist der Preis beim Auswählen. In der Kostenkarte heissen die Summen «Erfasste Kosten». Verschiedene Währungen stehen nebeneinander und werden nie umgerechnet. Ausnahme, eng begrenzt (PR A, Korrektur): In der Kostenkarte darf ein Betrag als letzte Stufe zwischen Währung und Zahl umbrechen, aber nur, wenn die Karte schmaler als 14 Schrifthöhen ist (Container-Abfrage in `components/trips/kostenkarte.css`; bei 100 % Schrift greift sie auf keinem Telefon, bei 200 % auf allen). Damit läuft die Seite bei 320 px und 200 % Schrift nicht über, und jeder Betrag bleibt vollständig sichtbar. Die Zahl, das Format und der Formatter bleiben unverändert; es wird nichts abgeschnitten, verkleinert oder mit Auslassungspunkten verkürzt.
+**6.5 Preis.** Immer mit Währung (`CHF 2’640`), gleich breite Ziffern, ganze Einheiten mit ’ als Tausendertrennung (`betragLesbar`), kein Umbruch zwischen Währung und Betrag. Ein gespeicherter Preis ist der Preis beim Auswählen und heisst «gespeicherter Preis». Ohne Preis steht nichts: Eine fehlende Angabe braucht am Eintrag keinen Hinweis, gezählt wird sie in «Kosten». Bei Suchangeboten steht der Zeitpunkt der Suche. Verschiedene Währungen stehen nebeneinander und werden nie umgerechnet. Ausnahme, eng begrenzt (PR A, Korrektur): In der Kostenkarte darf ein Betrag als letzte Stufe zwischen Währung und Zahl umbrechen, aber nur, wenn die Karte schmaler als 14 Schrifthöhen ist (Container-Abfrage in `components/trips/kostenkarte.css`; bei 100 % Schrift greift sie auf keinem Telefon, bei 200 % auf allen). Damit läuft die Seite bei 320 px und 200 % Schrift nicht über, und jeder Betrag bleibt vollständig sichtbar. Die Zahl, das Format und der Formatter bleiben unverändert; es wird nichts abgeschnitten, verkleinert oder mit Auslassungspunkten verkürzt.
 
 **6.6 Ladeplatzhalter.** Zeigt die Form des kommenden Inhalts statt eines Drehsymbols. Die Flächen sind `aria-hidden`; den Zustand trägt ein Statustext (`role="status"`). Bei „Bewegung reduzieren“ steht der Schimmer still. `sichtbar` zeigt den Statustext als Zeile über den Flächen (für Suchen, die spürbar dauern); `form="flaeche"` ist eine einzige grosse Fläche statt Zeilen. `Ladeflaeche` legt sich über einen Anbieter-Host, der selbst einen Text trägt (Stay22, Flugsuche, Viator, GetYourGuide, DiscoverCars), damit der Text nicht doppelt angesagt wird. Drehsymbole bleiben nur in Knöpfen und Feldern, die gerade etwas absenden oder vorschlagen.
 
 **6.7 Leerzustand.** Nur für eine bestätigt leere Antwort, mit genau einem nächsten Schritt. Ein Lesefehler ist kein Leerzustand (AGENTS.md 15, ADR-0037). Mit `bild` steht ein Motiv über dem Text statt des Symbols (Gast ohne Reise auf `/reisen`). Steht der nächste Schritt schon direkt darüber (z. B. „Erste Reise beginnen“ im Einstieg von `/reisen`), bleibt es bei einer Statuszeile statt einer zweiten Karte. Ein Lesefehler zeigt einen `Hinweis` mit „Erneut laden“; „Zur Anmeldung“ nur, wenn wirklich niemand angemeldet ist.
 
-**6.8 Hinweis.** Ein ruhiger Kasten mit Symbol, optionalem Titel, Text und höchstens einer Aktion als Link. Drei Töne: `info` (gedämpfte Fläche, Info-Symbol), `aufgabe` (Rand in `primary`, Listen-Symbol – etwas ist für dich zu tun) und `dringend` (Rand in `destructive`, Warndreieck – nur wenn ein Versäumnis echte Folgen hat). Nur semantische Farben, damit er auf Weiss-Mint und im grünen Arbeitsbereich gleich lesbar ist. Kein Hinweis ohne Grund: Ein Satz, der nichts verändert, bleibt weg. Verwendet in der Vorbereitung (Stand der Prüfung, Angaben ergänzen) und bei Einreise-Aufgaben pro reisender Person und Land.
+**6.8 Hinweis.** Ein ruhiger Kasten mit Symbol, optionalem Titel, Text und höchstens einer Aktion als Link. Drei Töne: `info` (gedämpfte Fläche, Info-Symbol), `aufgabe` (Rand in `primary`, Listen-Symbol – etwas ist für dich zu tun) und `dringend` (Rand in `destructive`, Warndreieck – nur wenn ein Versäumnis echte Folgen hat). Nur semantische Farben, damit er in Hell und Dunkel gleich lesbar ist. Kein Hinweis ohne Grund: Ein Satz, der nichts verändert, bleibt weg. Verwendet in der Vorbereitung (Stand der Prüfung, Angaben ergänzen) und bei Einreise-Aufgaben pro reisender Person und Land.
 
-**6.9 Abschnitt.** Eine Karte mit Überschrift (`text-subtitle`), höchstens einem Satz Einordnung (`text-meta`) und höchstens einer Aktion rechts. Die Überschrift benennt den Abschnitt (`aria-labelledby`) und ist Fokusziel, wenn eine Leiste oder ein Link dorthin springt.
+**6.9 Abschnitt.** Überschrift in `text-title` über der Karte (nicht in einem eigenen Rahmen), darunter höchstens ein Satz in `text-muted-foreground` und höchstens eine Aktion rechts. Keine Kicker in Versalien, keine Karte in einer Karte in einer Karte. Zwischen Abschnitten 40 bis 48 px. Die Überschrift benennt den Abschnitt (`aria-labelledby`).
 
 ### 6.10 Zwei Wege, einer sichtbar (`/planen`)
 
@@ -424,9 +426,15 @@ Wo es zwei gleichwertige Wege zum selben Ziel gibt, zeigt die Seite einen davon 
 
 ### 6.11 Übersicht einer Reise
 
-Reihenfolge: Reisekopf → **Als Nächstes** (höchstens drei ausführbare Gruppen, ruhige Karte ohne Alarmfarbe; jede Zeile mit Aktion nennt darunter den Bereich, den sie öffnet, mit dem Namen aus der Bereichsleiste: «Weiter in «Organisieren»»; Prüfungen, die gerade nicht verfügbar sind, und unklare oder ungeprüfte Hinweise ohne eigenen Schritt stehen zugeklappt unter «Gut zu wissen» mit Anzahl; Warnungen, Fehler und Terminabweichungen bleiben oben, auch ohne Sprungziel; Regel in `attentionAusfuehrbar`) → **Deine Route** (Etappen mit Datum und, wenn der Unterkunftsstand eindeutig ist, offenen oder abgedeckten Nächten pro Etappe; Ziele ohne eigene Tage werden darunter genannt; darunter der Abschnitt «Verbindungen und Zeitangaben» mit höchstens drei Hinweisen aus dem bestehenden Prüfbericht, weitere Hinweise aufklappbar, ohne Machbarkeitsampel) → **Kosten** → Einreise und Reiseziele → **Was schon organisiert ist** (vier Bereiche, darunter die Reiseprüfung) → Wünsche. Ab `xl` stehen je zwei Karten nebeneinander (Als Nächstes | Route, Kosten | Einreise und Ziele); die DOM-Reihenfolge bleibt die Lesereihenfolge, „Was schon organisiert ist“ läuft über beide Spalten.
+Jede Information hat genau einen Platz. Alle Blöcke laufen über die volle Breite oder teilen sie sich gleich hoch, damit keine leere Spalte entsteht (`TripWorkspaceUebersicht`).
 
-Kosten (`TripWorkspaceKosten`, Rechnung in `lib/trips/kostenbild.ts`): pro Währung «Erfasste Kosten» mit den Anteilen Gebucht und Ausgewählt; fehlende, ungültige oder widersprüchliche Angaben stehen direkt bei den Summen; Budget nur verglichen, wenn alle Preise in der Budgetwährung stehen, und der Rest ist der rechnerische Unterschied zwischen Budget und erfassten Kosten; bei unvollständigen Angaben kein unqualifiziertes «Noch … frei»; Punkte ohne Preis werden gezählt und genannt („nicht mitgerechnet“), nie mit null gerechnet; unlesbare oder widersprüchliche Preise werden als solche genannt; eine kompakte Aufschlüsselung folgt den kanonischen Posten nach Art und Währung. Gebuchte Punkte erscheinen hier, mit oder ohne Preis; eine eigene Buchungsliste gibt es in der Übersicht nicht mehr.
+1. **Als Nächstes** (`components/trips/uebersicht/Reiseschritte.tsx`, Ableitung `lib/trips/reiseschritte.ts`): das einzige Zuhause offener Punkte. Warnungen und Widersprüche zuerst, dann Zeitraum und Aufenthalte, An- und Rückreise, Weiterreise, Unterkunft, Reisedokumente, Erlebnisse. Befunde zu derselben Sache sind ein Schritt mit höchstens zwei Handlungen («Flug suchen», «Flug ergänzen»). Vier Schritte sind sichtbar, der Rest per Knopf. Der erste Schritt trägt die Hauptaktion der Seite. «Schon geplant» nennt nur Bereiche, die die Ableitungen als vollständig melden. Was nicht prüfbar ist, steht im Bericht und nie als erledigt.
+2. **Deine Route** (`Routenkarten.tsx`): wo du wann bist, als Bildkarten. Nur Feststehendes. Bis vier und bei sechs Aufenthalten feste Spalten, sonst eine Reihe zum Wischen, damit keine Lücke in der letzten Reihe entsteht.
+3. **Kosten** und **Einreise & Reiseziele** nebeneinander, gleich hoch. Kosten: eine grosse Zahl je Währung, Budgetbalken, Aufschlüsselung, Listen aufklappbar, ein Satz am Schluss (was fehlt, keine Live-Preise). Solange Preise fehlen, heisst der Abstand zum Budget «Bisher …». Einreise: jedes Land einmal mit Flagge; Unbestätigtes steht in einem Satz für alle Länder, mit dem Weg zur Prüfung und zur amtlichen Quelle.
+4. **Deine Wünsche**, falls vorhanden.
+5. **Passt alles zusammen?** öffnet auf Wunsch den ganzen Prüfbericht (`TripAuditV1Panel`). Darunter ein Satz, was «Gebucht» heisst.
+
+Eine Hinweiszeile ist höchstens ein Satz und steht einmal pro Ansicht. Haftungsabsätze in Karten sind ein Fehler.
 
 ### 6.12 Keine feste Kostenzeile mehr (ersetzt)
 
@@ -533,7 +541,7 @@ Der eingeloggte Workspace und die Reiseansichten (Übersicht, Reiseplan, Organis
 - **Vorschlagslisten und Kalender:** hängen am Feld, nicht an einer festen Breite (`max-width: calc(100vw - 3rem)`), und liegen vollständig im Bild; der Kalender ist unter 360 px so breit wie der Bildschirm.
 - **Knöpfe:** Hauptaktion als Pille (`.org-go`, `.et-primary`, `.ov-primary`, `.ov-offerlink`), Sekundäraktion mit 1-px-Kante, Touch-Ziel mindestens 44 px; Textlinks im Fliesstext sind ausgenommen.
 - **Schrift:** nichts unter 12 px. Einzige Ausnahme: Beschriftung der unteren Navigation unter 375 px mit 11 px, weil «Organisieren» und «Vorbereitung» sonst umbrechen; ab 375 px 12 px mit Spalten nach Textlänge. Lange Wörter und Adressen brechen um (`overflow-wrap: anywhere`).
-- **Dunkel:** Plan-Karten, Tage und Karten-Bedienung folgen den Tokens, es gibt keine weissen Karten im dunklen Workspace (Kopfzeile und Seitenleiste bleiben nach W2 #1302 in beiden Themes weiss und sind nicht Teil dieser Regel).
+- **Dunkel:** Alle Flächen folgen den Tokens, auch Kopfzeile, Seitenleiste und untere Leiste. Es gibt keine weissen Karten im dunklen Workspace.
 - **Prüfung:** `lib/ui/workspace-niveau-1/browser.test.ts` stellt jede Ansicht bei 320, 375, 390 und 430 px in Hell und Dunkel nach und scheitert bei seitlichem Überlauf, Elementen ausserhalb des Bildes, Feldern unter 16 px, Zielen unter 44 px, Text unter 12 px, abgeschnittenem Platzhalter oder Kartentext und Kontrast unter 4,5:1. Gemessen wird mit einer festen Referenzschrift (Breite von Noto Sans) und ohne Bildlaufleiste, nicht mit den Voreinstellungen des Rechners. Jedes neue Workspace-Stylesheet trägt sich zusätzlich in `lib/ui/workspace-niveau-1/bundle.ts` ein. Die Suchleiste wird zusätzlich je Kategorie mit geschlossenem und offenem Popover bei denselben Breiten geprüft (sofort sichtbar, Fokus, Kontrast). Ein grüner Test ersetzt die Abnahme auf einem echten iPhone nicht (der iOS-Fokus-Zoom tritt in Playwright nicht auf).
 
 ### 6.26 Bildnachweis am Foto und Darstellung im Menü (PR A)
@@ -544,21 +552,12 @@ Der eingeloggte Workspace und die Reiseansichten (Übersicht, Reiseplan, Organis
 - **Zentrale Liste:** «Bildnachweise» steht im Bereich «Datenquellen & Lizenzen» (`/datenquellen`), nur mit Bildern, die Jetnity selbst zeigt; keine persönlichen Reisedaten.
 - **Fortschreibung:** Neue Bildquellen nur über vorhandene, geklärte Wege (freigegebene lokale Assets, der geprüfte `lib/travel-images`-Weg mit Lizenzbeleg). Ohne Eintrag im Katalog gibt es kein Bild im Reisekopf. **Herkunfts-Gate:** Eine Datei wird nur gezeigt, wenn sie einzeln in einer ausdrücklichen Allowlist steht (`FREIGEGEBENE_ILLUSTRATIONEN`: `hero-bali.png`, `bali.png`, `lisbon.png`, `amsterdam.png`, dazu für Metadaten das abgeleitete Vorschaubild `hero-bali-og.jpg`); unbekannte oder fremde Dateien bleiben neutral. Diese vier sind **KI-Illustrationen, keine Fotos** («KI-generiert (ChatGPT/OpenAI), Eigentum Jetnity/Sasa Feirov (PO-Erklärung 26.11.2026)», Ersteintrag im Repository mit Datum und Commit, kein verifiziertes Erstellungsdatum, keine CC-Lizenz, keine Rechtegarantie). **Kennzeichnung:** jede dieser Illustrationen trägt den dezenten, immer lesbaren Hinweis «KI-Illustration» (`components/ui/IllustrationsHinweis.tsx`, im Hero `.hs-ort-hinweis`), der Alt-Text beginnt mit «KI-Illustration:» und nennt das Motiv, OpenGraph, Twitter und JSON-LD behaupten kein Ortsfoto. Der Hinweis steht auf einer dunklen Fläche (`bg-black/80`, weisse Schrift) und wird vor und während der Hydration an den Pixeln gemessen (`dunkelstart.mjs`). **Zermatt** bleibt im öffentlichen Inspirationskontext neutral (PO und TL: nicht automatisch freigegeben); die Planungs-Kennung der Reiseidee ist korrigiert (`zielId` `geonames:2657928`), die redaktionelle CMS-Identität (`placeId` `geonames:2657915`, nach GeoNames Zofingen) bleibt unverändert und wird nicht gleichgesetzt. `lib/inspiration/bildfreigabe.ts` wendet die Allowlist im Inspirationskontext an; `lib/seo/startseitenbild.ts` führt zwei getrennte Datensätze: `STARTSEITENBILD` (sichtbares Hero, Original `hero-bali.png`, 1536 × 1024) und `TEILENBILD` (OpenGraph, Twitter, JSON-LD: abgeleitetes `hero-bali-og.jpg`, JPEG 1200 × 630, unter 300 KB, eingebrannter Hinweis «KI-Illustration», kein neues Original, nicht unabhängig C2PA-verifiziert); echte Abmessungen, Format und Gewicht werden getestet. Die vier früher als `.jpg` benannten PNG-Dateien heissen jetzt `.png` (byteidentisch); der alte Pfad bleibt CMS-Identität und wird nur im Gate über `LEGACY_BILDPFADE` abgebildet. Die Dateien liegen in `public/`, CMS- und Datenbankzeilen tragen ihre Pfade als Identität (Daten unverändert); `scripts/premium-redesign-a/bildlizenz.mjs` beweist an der laufenden Seite Netz, DOM, Metadaten und JSON-LD. Herkunft, Prüfsummen, OpenAI-Bedingungen und offene Punkte: `docs/PREMIUM_REDESIGN_A_BILDLIZENZ_REFERENZEN_2026-11-26.md`, `public/images/organisieren/Bildnachweise.txt` und `/datenquellen#ki-illustrationen`. Alle Bildnachweise bleiben vollständig (`Bildnachweisliste`).
 - **Darstellung:** `DarstellungWahl` (`components/workspace/DarstellungWahl.tsx`) im Menü zeigt zwei Knöpfe, Hell und Dunkel, mit `aria-pressed`. Gespeichert wird wie bisher `jetnity:workspace-theme:v1` im Browser; ein früheres `green` wird zu `dark`. Es gibt keinen dritten Wert, keine Konto- oder Datenbankeinstellung.
-- **Dunkelstart:** Die Shell trägt vor der Hydration `light`, `html` schon `dark` (W3-Skript). Hochspezifische helle Regeln würden deshalb Flächen, Rahmen und Felder bis zur Hydration hell zeigen. `workspace-surfaces.css` spiegelt sie unter `html[data-workspace-theme="dark"] .workspace-shell[data-workspace-theme="light"]` auf die dunklen Werte; das ist reines CSS, ohne zusätzliche Theme-Logik und ohne Verstecken der Oberfläche.
+- **Dunkelstart:** Die Shell trägt vor der Hydration `light`, `html` schon `dark` (Boot-Skript). Die dunklen Werte hängen deshalb am `html`-Attribut; es braucht keine gespiegelte Regelliste.
 - **Gemeinsame Sprache (neue Flächen):** Schweizer Schreibweise (ss), Anführungen «…», eine kurze Hauptinformation, Erklärungen hinter ⓘ oder «Mehr erfahren», keine technischen Begriffe, keine sichtbaren ISO-Daten. Lade-, Fehler- und Leerzustände bleiben getrennt; ein Lesefehler ist keine leere Antwort und es gibt kein falsches Erfolgssignal (AGENTS.md §15).
 
-### 6.27 Geltung von Hell und Dunkel (PR A, Korrektur)
+### 6.27 Geltung von Hell und Dunkel (neu gefasst, ADR-0281)
 
-Das Dunkel ist eine Wahl des Arbeitsbereichs, keine Wahl der ganzen Website. Gespeichert wird weiter nur `jetnity:workspace-theme:v1` im Browser.
-
-| Bereich | Hell | Dunkel |
-|---|---|---|
-| Arbeitsbereich: Reise (`/reisen/*`), Planen (`/planen`), Meine Reisen (`/reisen`), Konto (`/account/*`) | ja | ja, Inhalt dunkel; eine helle Fläche im Inhalt ist ein Fehler |
-| Öffentliche Seiten (Startseite, Entdecken, Rechtliches, Fehlerseiten) | ja | bleiben bewusst hell (Weiss-Mint); ein stiller Wechsel ins Dunkel wäre eine Geltungsänderung ohne Entscheidung |
-| Kopfzeile (`KopfLeiste`) | weiss | weiss: die Marken-Kopfzeile bleibt in beiden Themes weiss, ohne dritte Farbe |
-| Seitenleiste und Menü | wie Kopfzeile | wie Kopfzeile (Markenfläche) |
-
-Der Plan, ob die öffentlichen Seiten künftig auch dunkel werden, ist eine Produktentscheidung (PO) und nicht Teil von PR A. `scripts/premium-redesign-a/dunkelstart.mjs` kodiert diese Tabelle als Geltungsbereich (`GELTUNG`): im Arbeitsbereich ist eine helle Fläche FAIL, auf öffentlichen Seiten ist ein stiller Wechsel ins Dunkel FAIL, und eine Negativkontrolle beweist vor jedem Lauf, dass beides erkannt wird. Ein helles Bild gilt nie als Dunkel-PASS.
+Die Wahl gilt für alle Seiten ausserhalb der Administration: Startseite, Entdecken, Einreise, Rechtliches, Fehlerseiten, Anmeldung, Planen, Reisen und Konto. Gespeichert wird weiter nur `jetnity:workspace-theme:v1` im Browser; Vorgabe ist Hell. Kopfzeile, Seitenleiste, Menü und Footer gehören dazu. Die Logos sind im Dunkeln weiss (`.kopf-marke`, `.workspace-brand`, `.markenrahmen-marke`). Eine helle Fläche im Dunkeln ist ein Fehler, ausser in einem Foto oder in einer eingebetteten Ansicht eines Anbieters.
 
 **Kontrast:** 4,5 : 1 für alle sichtbaren Texte, auch für grosse Schrift, ungerundet verglichen. Texte auf Bildern werden an den Buchstabenpixeln gemessen (`scripts/premium-redesign-a/kontrast.mjs`); was nicht gemessen werden konnte oder verdeckt blieb, ist kein PASS. Bildunterschriften der Startseite tragen dafür einen Verlauf, der am Text mindestens 65 % Schwarz erreicht, und die Ortsmarke im Hero steht auf `brand-900` mit 74 % Deckung.
 
@@ -732,11 +731,13 @@ Randverankerte Elemente rechnen zusätzlich `env(safe-area-inset-*)` ein, weil d
 
 Im normalen Browser sind diese Werte 0, das Layout bleibt unverändert.
 
-### 7.11 Bereichsnavigation im Trip Workspace
+### 7.11 Navigation im Arbeitsbereich
 
-Unterhalb von 1024 px hat `/reisen/[tripId]` eine klebende Bereichsnavigation direkt unter der öffentlichen Kopfzeile (`top: 72px + safe-area`). Sie nutzt `ScrollRow`, Pillen und `min-h-11`. Der aktive Bereich trägt `aria-current="page"` und dieselbe `brand-800`-Fläche wie andere gewählte Chips.
+- **Ab 80 rem:** beschriftete Seitenleiste (15 rem), dauerhaft offen. Gruppen: «Diese Reise» (nur in einer geöffneten Reise: Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise & Visum), «Mein Bereich», «Reise planen» und «Entdecken», unten die Darstellung.
+- **64 bis 80 rem:** Symbolleiste (4,5 rem), die sich beim Zeigen oder mit der Tastatur über den Inhalt öffnet, ohne ihn zu verschieben.
+- **Darunter:** untere Leiste mit den fünf Reisebereichen, alles Weitere im Menü.
 
-Die sichtbaren Ziele sind Übersicht, Flüge, Unterkunft, Aktivitäten und Mobilität. Der Tagesplan gehört in die Übersicht und hat keinen eigenen Tab. Reisevorbereitung (Foundation C) liegt ebenfalls in der Übersicht; sie bekommt keinen sechsten Haupt-Tab. Bahn, Bus, Fähre und Transfer teilen denselben Mobilitätsbereich. Auf Mobile sind Tagesauswahl und Tagesinhalt ein Modul: eine Karte, nur die Chip-Zeile scrollt horizontal. Die Navigation ist eine robuste Button-Leiste, kein unvollständiges ARIA-Tabs-Muster. Auf Desktop (`lg`) entfällt sie; dort bleibt die bisherige breite Arbeitsansicht.
+Ein Link fehlt auf der Seite, zu der er führen würde: «Reise fortsetzen» gibt es nicht in der offenen Reise. Ohne Konto stehen nur Bereiche da, die sich öffnen lassen, dazu «Anmelden». «Reise planen» ist auf öffentlichen Seiten die Hauptaktion der Kopfzeile, im Arbeitsbereich eine Nebenaktion.
 
 ### 7.12 Versteckte gemountete Bereiche
 

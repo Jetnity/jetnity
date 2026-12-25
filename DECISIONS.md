@@ -7237,3 +7237,13 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Alternativen:** Eine neue RPC mit Zeilensperre (Datenbankänderung, im Auftrag ausgeschlossen); allein auf den Datenbankschutz vertrauen (steht nicht in `supabase/migrations`). Verworfen.
 
 **Begründung und Konsequenzen:** Rollenautorität, Guard und Datenbankregeln bleiben unverändert. Wer einen veralteten Stand sieht, muss neu laden und erneut entscheiden. Eine verlorene Antwort heisst «unklar» statt «gespeichert». Dauerhafte Audit-Einträge fehlen weiterhin und brauchen einen eigenen Auftrag. [Bericht](docs/JETNITY_ADMIN_PROFESSIONAL_SLICE_1_2026-12-24.md).
+
+## ADR-0281 – Eine ruhige Oberfläche: ein Platz je Information, zwei neutrale Darstellungen (25.12.2026)
+
+**Entscheidung:** Die Reiseübersicht hat genau einen Platz für jede Information. Offene Punkte stehen nur unter «Als Nächstes», gebündelt mit direkter Handlung (`lib/trips/reiseschritte.ts`); Feststehendes unter «Deine Route»; Geld unter «Kosten»; Länder je einmal unter «Einreise & Reiseziele». Der volle Prüfbericht öffnet sich auf Wunsch. Hell und Dunkel sind zwei neutrale Wertesätze einer einzigen Zuordnung und gelten für alle Seiten ausserhalb der Administration, auch für Startseite, Kopfzeile und Seitenleiste.
+
+**Kontext:** PO-Direktauftrag vom 25.12.2026 nach dem Blick auf die Live-Übersicht: leere Spalten, Haftungstexte in jeder Karte, dreifach genannte Verbindungen, leere Länderkarten. Der Auftrag verlangt Startseite und Workspace in Hell und Dunkel. Damit ist die in PR A offen gelassene Produktfrage beantwortet, ob öffentliche Seiten dunkel werden.
+
+**Alternativen:** Die alte Zweispaltigkeit mit kürzeren Texten (die Spalten bleiben ungleich, die Wiederholung bleibt); Reiter innerhalb der Übersicht (versteckt den nächsten Schritt); eine dunkle Regelliste neben der hellen (lief schon einmal auseinander). Verworfen.
+
+**Begründung und Konsequenzen:** Fachwahrheit und Prüfregeln sind unverändert, nur ihre Darstellung ist zusammengefasst. Ehrlich bleibt es so: Es gibt keinen erfundenen Preis, keine Buchungsbestätigung und keine Behördenzusage; was nicht prüfbar ist, gilt nie als erledigt, sondern steht im Bericht. Hinweise stehen einmal pro Ansicht in einem Satz. Die Regel «Kopfzeile und Seitenleiste bleiben in beiden Themes weiss» (ADR-0244, ADR-0248) ist ersetzt. Der Prüfbericht, die Speicherverträge und die vorbereiteten, abgeschalteten Funktionen bleiben, wie sie waren. [Bericht](docs/JETNITY_AIRBNB_OVERHAUL_2026-12-25.md).
