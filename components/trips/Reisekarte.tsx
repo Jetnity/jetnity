@@ -54,7 +54,7 @@ export default function Reisekarte({
         breit && 'sm:flex-row',
       )}
     >
-      <div className={cn('relative w-full shrink-0', breit ? 'aspect-[16/9] sm:aspect-auto sm:min-h-72 sm:w-1/2' : 'aspect-[16/10]')}>
+      <div data-reisekarte-bild="" className={cn('relative min-h-[7rem] w-full shrink-0', breit ? 'aspect-[16/9] sm:aspect-auto sm:min-h-72 sm:w-1/2' : 'aspect-[16/10]')}>
         <span className={cn(
           'absolute inset-0 overflow-hidden rounded-t-[1.1875rem] bg-muted [&>img]:h-full [&>img]:w-full [&>img]:object-cover',
           breit && 'sm:rounded-l-[1.1875rem] sm:rounded-tr-none',
