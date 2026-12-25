@@ -131,7 +131,10 @@ test('G/Sicht: mehr als drei Hinweise, Hell/Dunkel, 320/390/1280, 100/200 %, kei
       }
       for (const el of await hinweise.getByRole('button').all()) {
         const box = await el.boundingBox()
-        assert.ok(box && box.width >= 44 && box.height >= 44, 'Tippfläche ' + await el.innerText())
+        const offsetHeight = await el.evaluate((element) => element.offsetHeight)
+        // boundingBox.height folgt getBoundingClientRect und kann bei 44 CSS-px
+        // durch unabhängige Rundung von top/bottom 43.99997 liefern.
+        assert.ok(box && box.width >= 44 && offsetHeight >= 44, 'Tippfläche ' + await el.innerText())
       }
       const paare = await page.evaluate(() => window.__whiteMintPaareSammeln!('[data-route-hinweise]'))
       const werte = paare.filter((paar) => paar.kind === 'text' && paar.background).map((paar) => kontrast(paar.color, paar.background!))
@@ -462,7 +465,15 @@ async function aufklappKnopfLage(page: Page) {
       rand,
       oben,
       unten,
-      voll: oben >= kopfUnten && unten <= innerHeight && links >= 0 && rechts <= innerWidth && rect.height >= 44,
+      links,
+      rechts,
+      height: rect.height,
+      offsetHeight: knopf.offsetHeight,
+      // Sichtbarkeit bleibt die volle Viewport-/Kopfunterkanten-Prüfung.
+      // Die 44-CSS-px-Tippfläche kommt aus der Layout-Höhe: getBoundingClientRect
+      // rundet top und bottom unabhängig und kann 43.99997 liefern, obwohl
+      // offsetHeight und computed height 44 bleiben.
+      voll: oben >= kopfUnten && unten <= innerHeight && links >= 0 && rechts <= innerWidth && knopf.offsetHeight >= 44,
       anzahl: document.querySelectorAll('[data-route-hinweis]').length,
       titel: [...document.querySelectorAll('[data-route-hinweis] strong')].map((el) => el.textContent ?? ''),
       y: window.scrollY,
@@ -495,7 +506,7 @@ async function fokusScrollAbwarten(page: Page) {
         && rect.bottom + rand <= innerHeight
         && rect.left - rand >= 0
         && rect.right + rand <= innerWidth
-        && rect.height >= 44
+        && knopf.offsetHeight >= 44
     }
     const pruefen = (rahmen: number) => {
       if (fertig) return
