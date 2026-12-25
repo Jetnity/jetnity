@@ -27,10 +27,7 @@ import {
   persistenzFehlerNachSchreibport,
   persistenzFehlerPruefen,
   schreibvorgangKontextAnlegen,
-  sitzungAnlegen,
-  sitzungNachFehler,
-  sitzungWiederverwendenErlaubt,
-  speicherSchreibvorgangAusfuehren,
+  stripeSchreibadapterLauf,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
 import { transaktionalenSpeicherAnlegen, type SpeicherOptionen } from '@/lib/abo/stripe/integration/speicher'
 import { integrationLokalVerarbeiten } from '@/lib/abo/stripe/integration/verarbeitung'
@@ -483,30 +480,16 @@ describe('R2: Ereignisidentität und typisierte Persistenzfehler', () => {
   })
 
   test('COMMIT_GESENDET gilt vor dem Absenden; unklarer Abschluss belastet die Sitzung', async () => {
-    const sitzung = sitzungAnlegen()
-    const gesehen: string[] = []
-    const kontext = schreibvorgangKontextAnlegen()
-    const ausgang = await speicherSchreibvorgangAusfuehren({
-      kontext,
-      sitzung,
-      arbeiten: async () => {
-        gesehen.push('BEGIN')
-        return 'ok'
-      },
-      commitSenden: async () => {
-        gesehen.push('COMMIT')
-        throw new Error('Verbindung weg')
-      },
-      zuruecksetzen: () => undefined,
-    })
-    assert.equal(ausgang.ok, false)
-    if (!ausgang.ok) {
-      assert.equal(ausgang.fehler.phase, 'COMMIT_GESENDET')
-      assert.equal(ausgang.fehler.geschrieben, null)
-      sitzungNachFehler(sitzung, ausgang.fehler)
+    const verloren = welt({ antwortVerloren: true })
+    const commit = await senden(verloren, stripeEreignis({ id: 'evt_commit_gesendet' }))
+    assert.equal(commit.ok, false)
+    if (!commit.ok) {
+      assert.equal(commit.speicher, 'UNBEKANNT')
+      assert.equal(commit.geschrieben, null)
+      assert.equal(commit.wiederaufnahme, true)
     }
-    assert.deepEqual(gesehen, ['BEGIN', 'COMMIT'])
-    assert.equal(sitzungWiederverwendenErlaubt(sitzung), false)
+    assert.equal(verloren.speicher.sitzungWiederverwendenErlaubt(), false)
+    assert.equal(verloren.speicher.ereignisLesen('evt_commit_gesendet')?.ausgang, 'VERARBEITET')
   })
 
   test('nachweislich zurückgerollter Schreibversuch bleibt UNVERAENDERT', async () => {
@@ -742,29 +725,21 @@ describe('R4: Rollback-Nachweisautorität', () => {
     assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
     assert.equal('persistenzFehlerNachRollback' in PersistenzFehlerModul, false)
     assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('speicherSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('nativerSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
     const ohneTransaktion = persistenzFehlerNachSchreibport(
       persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
       schreibvorgangKontextAnlegen(),
     )
     assert.equal(ohneTransaktion.code, 'UNBEKANNT')
     assert.equal(ohneTransaktion.geschrieben, null)
-    const sitzung = sitzungAnlegen()
     const kontext = schreibvorgangKontextAnlegen()
-    const ohneRollback = await speicherSchreibvorgangAusfuehren({
+    const ohneRollback = stripeSchreibadapterLauf.nachRollback(
+      persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
       kontext,
-      sitzung,
-      arbeiten: async () => {
-        throw persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' })
-      },
-      zuruecksetzen: () => {
-        throw new Error('Rollback nicht bestätigt')
-      },
-    })
-    assert.equal(ohneRollback.ok, false)
-    if (!ohneRollback.ok) {
-      assert.equal(ohneRollback.fehler.code, 'UNBEKANNT')
-      assert.equal(persistenzFehlerNachSchreibport(ohneRollback.fehler, kontext).code, 'UNBEKANNT')
-    }
+    )
+    assert.equal(ohneRollback.code, 'UNBEKANNT')
+    assert.equal(persistenzFehlerNachSchreibport(ohneRollback, kontext).code, 'UNBEKANNT')
   })
 
   test('bestätigter Rollback ist unveränderlich und nur einmal verbrauchbar', async () => {
@@ -951,27 +926,23 @@ describe('R5: nebenläufige Vorgangsbindung und Nachweisautorität', () => {
   test('G04: fingierte Transaktion mit Callback-Rückgabe true erzeugt keinen Nachweis', async () => {
     assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
     assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
+    assert.equal('speicherSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('nativerSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
     const kontext = schreibvorgangKontextAnlegen()
     const fingiert = persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' })
     const ohneAutoritaet = persistenzFehlerNachSchreibport(fingiert, kontext)
     assert.equal(ohneAutoritaet.code, 'UNBEKANNT')
     assert.equal(ohneAutoritaet.geschrieben, null)
     assert.equal(ohneAutoritaet.wiederaufnahme, true)
-    const ohneReset = await speicherSchreibvorgangAusfuehren({
-      kontext,
-      sitzung: sitzungAnlegen(),
-      arbeiten: async () => {
-        throw persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' })
-      },
-      zuruecksetzen: () => {
-        throw new Error('kein tatsächlicher Rollback')
-      },
-    })
-    assert.equal(ohneReset.ok, false)
-    if (!ohneReset.ok) {
-      assert.equal(ohneReset.fehler.code, 'UNBEKANNT')
-      assert.equal(persistenzFehlerNachSchreibport(ohneReset.fehler, kontext).code, 'UNBEKANNT')
-    }
+    assert.equal('persistenzFehlerNachAdapterRollback' in PersistenzFehlerModul, false)
+    assert.equal('schreibvorgangRollbackBereitstellen' in PersistenzFehlerModul, false)
+    const ohneLauf = stripeSchreibadapterLauf.nachRollback(fingiert, schreibvorgangKontextAnlegen())
+    assert.equal(ohneLauf.code, 'UNBEKANNT')
+    const nurBeginn = schreibvorgangKontextAnlegen()
+    assert.equal(stripeSchreibadapterLauf.beginnen(nurBeginn), true)
+    const ohneBereitenRollback = stripeSchreibadapterLauf.nachRollback(fingiert, nurBeginn)
+    assert.equal(ohneBereitenRollback.code, 'UNBEKANNT')
+    assert.equal(ohneBereitenRollback.geschrieben, null)
   })
 
   test('G05: tatsächlich bestätigter eigener Rollback bleibt UNVERAENDERT', async () => {

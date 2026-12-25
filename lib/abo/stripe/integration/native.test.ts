@@ -27,15 +27,16 @@ import {
 } from '@/lib/abo/stripe/integration/identitaet'
 import * as PersistenzFehlerModul from '@/lib/abo/stripe/integration/persistenzfehler'
 import {
-  nativerSchreibvorgangAusfuehren,
   persistenzFehlerErzeugen,
   persistenzFehlerNachSchreibport,
   schreibvorgangKontextAnlegen,
+  stripeSchreibadapterLauf,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
-  type NativerTransaktionskanal,
+  type PersistenzFehler,
   type SchreibvorgangKontext,
+  type SitzungLage,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
 import type { VerarbeitungsEingabe } from '@/lib/abo/stripe/integration/speicher'
 
@@ -116,9 +117,79 @@ function deferred() {
   return { promise, resolve }
 }
 
+type NativerKanalAusgang =
+  | { ok: true; text: string }
+  | { ok: false; sqlstate: string | null; text: string }
+
+type NativerTransaktionskanal = {
+  befehl: (sql: string) => Promise<NativerKanalAusgang>
+}
+
 type PsqlSitzung = {
   kanal: NativerTransaktionskanal
   schliessen: () => void
+}
+
+const echteTransaktionskanaele = new WeakSet<NativerTransaktionskanal>()
+
+async function nativerAdapterSchreiben<T>(eingabe: {
+  kontext: SchreibvorgangKontext
+  sitzung: SitzungLage
+  kanal: NativerTransaktionskanal
+  schreiben: () => Promise<T>
+  commitSenden?: () => Promise<void>
+  nachBeginn?: () => Promise<void>
+}): Promise<T> {
+  if (
+    !echteTransaktionskanaele.has(eingabe.kanal)
+    || !sitzungWiederverwendenErlaubt(eingabe.sitzung)
+    || !stripeSchreibadapterLauf.beginnen(eingabe.kontext)
+  ) {
+    throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+  }
+  let phase: PersistenzFehler['phase'] = 'VOR_COMMIT'
+  let begonnenOk = false
+  try {
+    const begonnen = await eingabe.kanal.befehl('BEGIN')
+    if (!begonnen.ok) {
+      throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET', sqlstate: begonnen.sqlstate })
+    }
+    begonnenOk = true
+    if (eingabe.nachBeginn) await eingabe.nachBeginn()
+    const wert = await eingabe.schreiben()
+    phase = 'COMMIT_GESENDET'
+    if (eingabe.commitSenden) await eingabe.commitSenden()
+    else {
+      const commit = await eingabe.kanal.befehl('COMMIT')
+      if (!commit.ok) {
+        throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET', sqlstate: commit.sqlstate })
+      }
+    }
+    phase = 'NACH_COMMIT'
+    stripeSchreibadapterLauf.nachCommitSchliessen(eingabe.kontext)
+    return wert
+  } catch (fehler) {
+    if (phase === 'VOR_COMMIT' && begonnenOk) {
+      let zurueck = false
+      try {
+        const rollback = await eingabe.kanal.befehl('ROLLBACK')
+        zurueck = rollback.ok
+      } catch {
+        zurueck = false
+      }
+      if (zurueck && stripeSchreibadapterLauf.rollbackBereitstellen(eingabe.kontext)) {
+        const typisiert = stripeSchreibadapterLauf.nachRollback(fehler, eingabe.kontext)
+        sitzungNachFehler(eingabe.sitzung, typisiert)
+        throw typisiert
+      }
+    }
+    throw stripeSchreibadapterLauf.unbekanntSchliessen(
+      eingabe.kontext,
+      eingabe.sitzung,
+      phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase,
+      fehler,
+    )
+  }
 }
 
 function psqlSitzungOeffnen(
@@ -167,8 +238,10 @@ function psqlSitzungOeffnen(
     kette = lauf.then(() => undefined, () => undefined)
     return lauf
   }
+  const kanal = { befehl }
+  echteTransaktionskanaele.add(kanal)
   return {
-    kanal: { befehl },
+    kanal,
     schliessen: () => {
       try { kind.stdin.end() } catch { /* already closed */ }
       try { kind.kill() } catch { /* already stopped */ }
@@ -296,7 +369,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     fingerabdruckBilden: finger,
     dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
       const vorgang = kontext ?? schreibvorgangKontextAnlegen()
-      const ausgang = await nativerSchreibvorgangAusfuehren({
+      return nativerAdapterSchreiben({
         kontext: vorgang,
         sitzung,
         kanal: schreibSitzung.kanal,
@@ -345,8 +418,6 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
           }
         },
       })
-      if (!ausgang.ok) throw ausgang.fehler
-      return ausgang.wert
     },
     sitzungWiederverwendenErlaubt: () => sitzungWiederverwendenErlaubt(sitzung),
     sitzungNeu: () => {
@@ -736,6 +807,8 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
     assert.equal('persistenzFehlerNachRollback' in PersistenzFehlerModul, false)
     assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('speicherSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('nativerSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
     const ohneTransaktion = persistenzFehlerNachSchreibport(
       persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
       schreibvorgangKontextAnlegen(),
@@ -883,7 +956,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const rollbackNativ = async (id: string, sitzungLokal: PsqlSitzung, bereit?: () => void, warten?: Promise<void>) => {
       const kontext = schreibvorgangKontextAnlegen()
       try {
-        const ausgang = await nativerSchreibvorgangAusfuehren({
+        await nativerAdapterSchreiben({
           kontext,
           sitzung: sitzungAnlegen(),
           kanal: sitzungLokal.kanal,
@@ -903,7 +976,6 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
             return geschrieben.text
           },
         })
-        if (!ausgang.ok) throw ausgang.fehler
         throw new Error('Rollback erwartet')
       } catch (fehler) {
         return { kontext, fehler }
@@ -979,11 +1051,40 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     snapshot = snapshotMitVersion()
 
     assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('speicherSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('nativerSchreibvorgangAusfuehren' in PersistenzFehlerModul, false)
+    const g04Kontext = schreibvorgangKontextAnlegen()
     const g04 = persistenzFehlerNachSchreibport(
       persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }),
-      schreibvorgangKontextAnlegen(),
+      g04Kontext,
     )
     assert.equal(g04.code, 'UNBEKANNT')
+    const g04OhneRollback = stripeSchreibadapterLauf.nachRollback(
+      persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }),
+      g04Kontext,
+    )
+    assert.equal(g04OhneRollback.code, 'UNBEKANNT')
+    const fingierterKanal = {
+      befehl: async () => ({ ok: true as const, text: '' }),
+    }
+    const g04FakeKontext = schreibvorgangKontextAnlegen()
+    await assert.rejects(
+      () => nativerAdapterSchreiben({
+        kontext: g04FakeKontext,
+        sitzung: sitzungAnlegen(),
+        kanal: fingierterKanal,
+        schreiben: async () => {
+          throw persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' })
+        },
+      }),
+      (fehler: unknown) => {
+        const geprueft = persistenzFehlerNachSchreibport(fehler, g04FakeKontext)
+        assert.equal(geprueft.code, 'UNBEKANNT')
+        assert.equal(geprueft.geschrieben, null)
+        assert.equal(geprueft.wiederaufnahme, true)
+        return true
+      },
+    )
 
     const g05Kontext = schreibvorgangKontextAnlegen()
     const g05Eingabe = await fingerFalsch('evt_nativ_r5_g05')

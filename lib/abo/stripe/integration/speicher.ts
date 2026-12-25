@@ -9,9 +9,10 @@ import { identitaetGleich, identitaetHashBilden, type EreignisIdentitaet } from 
 import {
   persistenzFehlerErzeugen,
   schreibvorgangKontextAnlegen,
+  stripeSchreibadapterLauf,
   sitzungAnlegen,
+  sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
-  speicherSchreibvorgangAusfuehren,
   type PersistenzFehler,
   type SchreibvorgangKontext,
   type SitzungLage,
@@ -328,24 +329,34 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
           werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
         }
         const vorgang = kontext ?? schreibvorgangKontextAnlegen()
+        if (!sitzungWiederverwendenErlaubt(sitzung) || !stripeSchreibadapterLauf.beginnen(vorgang)) {
+          werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
+        }
         const vorher = klonen(welt)
-        const ausgang = await speicherSchreibvorgangAusfuehren({
-          kontext: vorgang,
-          sitzung,
-          nachBeginn: optionen.nachBeginn,
-          arbeiten: async () => verarbeitenJetzt(eingabe),
-          commitSenden: async () => {
-            if (antwortVerloren) {
-              antwortVerloren = false
-              throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-            }
-          },
-          zuruecksetzen: () => {
+        let phase: PersistenzFehler['phase'] = 'VOR_COMMIT'
+        try {
+          if (optionen.nachBeginn) await optionen.nachBeginn()
+          const wert = verarbeitenJetzt(eingabe)
+          phase = 'COMMIT_GESENDET'
+          if (antwortVerloren) {
+            antwortVerloren = false
+            throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+          }
+          phase = 'NACH_COMMIT'
+          stripeSchreibadapterLauf.nachCommitSchliessen(vorgang)
+          return wert
+        } catch (fehler) {
+          if (phase === 'VOR_COMMIT') {
             welt = vorher
-          },
-        })
-        if (!ausgang.ok) throw ausgang.fehler
-        return ausgang.wert
+            if (!stripeSchreibadapterLauf.rollbackBereitstellen(vorgang)) {
+              werfen(stripeSchreibadapterLauf.unbekanntSchliessen(vorgang, sitzung, 'COMMIT_GESENDET', fehler))
+            }
+            const typisiert = stripeSchreibadapterLauf.nachRollback(fehler, vorgang)
+            sitzungNachFehler(sitzung, typisiert)
+            throw typisiert
+          }
+          werfen(stripeSchreibadapterLauf.unbekanntSchliessen(vorgang, sitzung, phase, fehler))
+        }
       })
     },
     ereignisLesen(id) {

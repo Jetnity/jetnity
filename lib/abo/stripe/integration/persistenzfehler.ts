@@ -28,7 +28,7 @@ const SQLSTATE_CODE: Record<string, PersistenzCode> = {
   JT003: 'EVIDENZ',
 }
 
-type KontextLage = 'OFFEN' | 'NACHWEIS' | 'GESCHLOSSEN'
+type KontextLage = 'OFFEN' | 'LAUFEND' | 'ROLLBACK_BEREIT' | 'NACHWEIS' | 'GESCHLOSSEN'
 
 type NachweisEintrag = {
   kontext: SchreibvorgangKontext
@@ -143,8 +143,36 @@ export function persistenzFehlerAusUnbekannt(wert: unknown, phase: PersistenzPha
   return unbekannt(phase, sqlstate)
 }
 
+function schreibvorgangBeginnen(kontext: SchreibvorgangKontext): boolean {
+  if (kontextLage(kontext) !== 'OFFEN') return false
+  kontextLagen.set(kontext, 'LAUFEND')
+  return true
+}
+
+function schreibvorgangNachCommitSchliessen(kontext: SchreibvorgangKontext): void {
+  kontextSchliessen(kontext)
+}
+
+function schreibvorgangRollbackBereitstellen(kontext: SchreibvorgangKontext): boolean {
+  if (kontextLage(kontext) !== 'LAUFEND') return false
+  kontextLagen.set(kontext, 'ROLLBACK_BEREIT')
+  return true
+}
+
+function schreibvorgangUnbekanntSchliessen(
+  kontext: SchreibvorgangKontext,
+  sitzung: SitzungLage,
+  phase: PersistenzPhase,
+  fehler: unknown,
+): PersistenzFehler {
+  const unbekanntFehler = unbekannt(phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, sqlstateLesen(fehler))
+  kontextSchliessen(kontext)
+  sitzungNachFehler(sitzung, unbekanntFehler)
+  return unbekanntFehler
+}
+
 function nachweisAusstellen(fehler: PersistenzFehler, kontext: SchreibvorgangKontext): PersistenzFehler {
-  if (kontextLage(kontext) !== 'OFFEN') {
+  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
     return unbekannt(fehler.phase, fehler.sqlstate)
   }
   const geprueft = persistenzFehlerPruefen(fehler)
@@ -227,108 +255,22 @@ export function sitzungWiederverwendenErlaubt(sitzung: SitzungLage): boolean {
   return sitzung.belastet === false
 }
 
-export type NativerKanalAusgang =
-  | { ok: true; text: string }
-  | { ok: false; sqlstate: string | null; text: string }
-
-export type NativerTransaktionskanal = {
-  befehl: (sql: string) => Promise<NativerKanalAusgang>
-}
-
-function unbekanntNachFehler(
+function persistenzFehlerNachAdapterRollback(
+  wert: unknown,
   kontext: SchreibvorgangKontext,
-  sitzung: SitzungLage,
-  phase: PersistenzPhase,
-  fehler: unknown,
-): { ok: false; fehler: PersistenzFehler } {
-  const unbekanntFehler = unbekannt(phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, sqlstateLesen(fehler))
-  kontextSchliessen(kontext)
-  sitzungNachFehler(sitzung, unbekanntFehler)
-  return { ok: false, fehler: unbekanntFehler }
+): PersistenzFehler {
+  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
+    kontextSchliessen(kontext)
+    return unbekannt('COMMIT_GESENDET', sqlstateLesen(wert))
+  }
+  return persistenzFehlerNachBestaetigtemRollback(wert, kontext)
 }
 
-// Nur der Speichadapter stellt nach tatsächlichem Zurücksetzen des Abbilds einen Nachweis aus.
-export async function speicherSchreibvorgangAusfuehren<T>(eingabe: {
-  kontext: SchreibvorgangKontext
-  sitzung: SitzungLage
-  arbeiten: () => Promise<T>
-  zuruecksetzen: () => void
-  commitSenden?: () => Promise<void>
-  nachBeginn?: () => Promise<void>
-}): Promise<{ ok: true; wert: T } | { ok: false; fehler: PersistenzFehler }> {
-  if (kontextLage(eingabe.kontext) !== 'OFFEN' || !sitzungWiederverwendenErlaubt(eingabe.sitzung)) {
-    return { ok: false, fehler: unbekannt('COMMIT_GESENDET') }
-  }
-  let phase: PersistenzPhase = 'VOR_COMMIT'
-  try {
-    if (eingabe.nachBeginn) await eingabe.nachBeginn()
-    const wert = await eingabe.arbeiten()
-    phase = 'COMMIT_GESENDET'
-    if (eingabe.commitSenden) await eingabe.commitSenden()
-    phase = 'NACH_COMMIT'
-    kontextSchliessen(eingabe.kontext)
-    return { ok: true, wert }
-  } catch (fehler) {
-    if (phase === 'VOR_COMMIT') {
-      try {
-        eingabe.zuruecksetzen()
-      } catch {
-        return unbekanntNachFehler(eingabe.kontext, eingabe.sitzung, 'COMMIT_GESENDET', fehler)
-      }
-      const typisiert = persistenzFehlerNachBestaetigtemRollback(fehler, eingabe.kontext)
-      sitzungNachFehler(eingabe.sitzung, typisiert)
-      return { ok: false, fehler: typisiert }
-    }
-    return unbekanntNachFehler(eingabe.kontext, eingabe.sitzung, phase, fehler)
-  }
-}
-
-// Nur der native Adapter bestätigt den Rollback über ROLLBACK auf demselben Kanal.
-export async function nativerSchreibvorgangAusfuehren<T>(eingabe: {
-  kontext: SchreibvorgangKontext
-  sitzung: SitzungLage
-  kanal: NativerTransaktionskanal
-  schreiben: () => Promise<T>
-  commitSenden?: () => Promise<void>
-  nachBeginn?: () => Promise<void>
-}): Promise<{ ok: true; wert: T } | { ok: false; fehler: PersistenzFehler }> {
-  if (kontextLage(eingabe.kontext) !== 'OFFEN' || !sitzungWiederverwendenErlaubt(eingabe.sitzung)) {
-    return { ok: false, fehler: unbekannt('COMMIT_GESENDET') }
-  }
-  let phase: PersistenzPhase = 'VOR_COMMIT'
-  try {
-    const begonnen = await eingabe.kanal.befehl('BEGIN')
-    if (!begonnen.ok) {
-      return unbekanntNachFehler(eingabe.kontext, eingabe.sitzung, 'COMMIT_GESENDET', { code: begonnen.sqlstate })
-    }
-    if (eingabe.nachBeginn) await eingabe.nachBeginn()
-    const wert = await eingabe.schreiben()
-    phase = 'COMMIT_GESENDET'
-    if (eingabe.commitSenden) await eingabe.commitSenden()
-    else {
-      const commit = await eingabe.kanal.befehl('COMMIT')
-      if (!commit.ok) {
-        return unbekanntNachFehler(eingabe.kontext, eingabe.sitzung, 'COMMIT_GESENDET', { code: commit.sqlstate })
-      }
-    }
-    phase = 'NACH_COMMIT'
-    kontextSchliessen(eingabe.kontext)
-    return { ok: true, wert }
-  } catch (fehler) {
-    if (phase === 'VOR_COMMIT') {
-      let zurueck = false
-      try {
-        const rollback = await eingabe.kanal.befehl('ROLLBACK')
-        zurueck = rollback.ok
-      } catch {
-        zurueck = false
-      }
-      if (zurueck) {
-        const typisiert = persistenzFehlerNachBestaetigtemRollback(fehler, eingabe.kontext)
-        sitzungNachFehler(eingabe.sitzung, typisiert)
-        return { ok: false, fehler: typisiert }
-      }
-    }
-    return unbekanntNachFehler(eingabe.kontext, eingabe.sitzung, phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, fehler)
-  }
-}
+// Nur die transaktionsführenden Adapter in speicher.ts und native.test.ts verwenden diesen Lauf.
+export const stripeSchreibadapterLauf = Object.freeze({
+  beginnen: schreibvorgangBeginnen,
+  nachCommitSchliessen: schreibvorgangNachCommitSchliessen,
+  rollbackBereitstellen: schreibvorgangRollbackBereitstellen,
+  unbekanntSchliessen: schreibvorgangUnbekanntSchliessen,
+  nachRollback: persistenzFehlerNachAdapterRollback,
+})
