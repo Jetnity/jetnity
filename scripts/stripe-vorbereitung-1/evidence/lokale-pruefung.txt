@@ -1,0 +1,46 @@
+Stripe-Vorbereitung Slice 1 – lokale Prüfung nach Main-Sync auf d92f63adf PR #1385
+Datum: 2026-12-25
+Basis: d92f63adf3590549d9e9eabfbbbe71e7c36152b0
+Geprüfter Vorgänger-Head: 676808fb1f0bc4d451ef5e5758e86366e836a48a
+Geprüfter Vorgänger-Tree: 8fa82af7454e13e89132bf82cf2614de638e5f59
+Zustand: PREPARED_DISABLED
+
+Die lokale Prüfung bindet den getesteten Code über die SHA-256-Werte in
+laufzeit-nachweis.json und SHA256SUMS. Exact-Head und Tree des neuen Stands
+werden nach dem Commit im Draft-PR #1385 gebunden.
+
+PASS  node scripts/stripe-vorbereitung-1/pruefen.mjs
+      61/61 Tests: 45 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
+PASS  npm run typecheck
+PASS  npm run lint  (0 errors)
+PASS  npm run check:dead
+PASS  npm run check:exports
+PASS  npm run check:deps
+PASS  npm run check:api-schutz
+PASS  npm run check:schema-bezug
+PASS  npm run check:operating-mode
+PASS  npm run build
+PASS  node --test scripts/official-truth-bg1-five-minute-integrity-alarm.test.mjs  (7/7)
+
+NOT_RUN  lib/abo/ki-kontingent-native.test.ts
+         Ursache: local_postgresql_not_available
+         Zusätzlich fail-closed: local_proof_connection_override_forbidden
+         Es wurde kein Cluster gestartet und keine entfernte Datenbank angesprochen.
+         Die Datei bleibt byte-identisch. Massgebend ist die Pflicht-CI.
+         Bestehende 46 Abo-Tests: 16 Anbindung lokal PASS, 30 native NOT_RUN.
+
+Gegenproben Restauflagen:
+PASS  B04-R1 Wiederholung nach Kündigung, Ablauf, Zahlungsstatus, unklar
+PASS  B04-R2 widersprüchliche Konto-/Kundenbindung, fremder Anbieterstand
+PASS  B04-R2.1 unvollständige Identitätsbindung, Wiederholung mit Identitätsprüfung, atomare Zuordnungsschreibung
+PASS  B04-R3 Teilfehler mit Wiederaufnahme, parallele Ereignisse, wahrer lokaler Speicherstand nach autorisiertem Fehlschlag
+PASS  B04-R3.1 Speicherdiagnostik nur nach Herkunft, Identität und kanonischer Eigentümerschaft; sonst unbekannt; Erstverarbeitung und Wiederholung prüfen den kanonischen Kontoinhaber
+PASS  B02-R1 ungültige Laufzeitwerte, Periodengrenzen, trialing bleibt unklar
+PASS  B02-R1.1 fehlende Pause, fehlender Kunde, doppelte Feldnamen, ungültige Zeit- und Identitätsnachweise
+
+Keine externen Stripe- oder Modellanfragen in den lokalen Prüfungen.
+Keine neuen Dependencies. Keine öffentlichen Checkout-, Portal- oder Webhook-Routen.
+ci.yml und geschützte Hash-Pins unverändert.
+Lokale Serialisierung und Ereignisbuch gelten nur im isolierten Prozessspeicher.
+Keine Auth-Änderung in diesem Restauftrag.
+Merge-Sync auf Main d92f63adf3590549d9e9eabfbbbe71e7c36152b0 ohne Dateiüberschneidung mit #1386.

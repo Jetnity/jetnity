@@ -1,0 +1,20 @@
+# SHA-256 der Evidence- und Slice-Dateien, ohne diese Summendatei selbst.
+# Bindung an den lokal geprüften Code unter lib/abo/stripe/.
+882f1a5efef49db998dc6dd7973b2f4fceaa69fc20e5d81f2f9492444cd9df59  docs/STRIPE_VORBEREITUNG_SLICE_1_2026-12-25.md
+309e831685b8fc9a5f73705dfdf0474f77f6d8d603fde8f7f4d909d07ca46035  lib/abo/stripe/adapter.test.ts
+2f0deb3de99371e8f6cbb6e319df95c50c0256d89463e0f4e4d7df8d01332667  lib/abo/stripe/adapter.ts
+c17c64a69a1e3e33a40f6a7a6491d2ef3403f118d1a14321366e529cd9fa50eb  lib/abo/stripe/checkout.test.ts
+6f423e52c761c512b5ee0896c83cca1fae5f80e0ecf5941d4c57d5c313053643  lib/abo/stripe/checkout.ts
+cc51cb2c182cecef16b212941508d069496548b3d7979c284d0959effdbf7297  lib/abo/stripe/fixtures.ts
+3e00fa2c2420366368b29799f617a29cc7c68a631c21789af7b711159d67b04b  lib/abo/stripe/speicher.ts
+db0dee057a5eab18ae16e37fff95d654f4e6776d1864603d4349bef636593690  lib/abo/stripe/uebersetzung.test.ts
+e238dce25e588fbbac569f4a3593c2de52f15eabfa0b1cc5250b8bf8b7a4e7d6  lib/abo/stripe/uebersetzung.ts
+10cfd795b3673177497da15cbf71556e31d350d7bde2f1c8ce610527b4d7acf0  lib/abo/stripe/webhook.test.ts
+f00e402b8cfe9763f3844683b339a783ea5745f1420cc9461c42ebb448d1d702  lib/abo/stripe/webhook.ts
+62d4c7ae12453f91e152ded2669f046f6f4938a1c21d74b749d69fcf5393b247  lib/abo/stripe/zustand.ts
+13b1c2dcc7f2cdc622e19c1c8e91ff5e923ee6ef4c207fbf19acb41ccdfa333e  scripts/stripe-vorbereitung-1/README.md
+6e4dc97b8e74d9a4e50008e275dd3343d2c3c500bcdaf1762aebb3a2ea7e7b37  scripts/stripe-vorbereitung-1/evidence/geschuetzte-hashes.json
+41706a51a907c5864087cd7bef49552a804738f0879b4b20808842ef34838b05  scripts/stripe-vorbereitung-1/evidence/laufzeit-nachweis.json
+9bc5b9b350e0baf594f4a6959c914a8293fc44d5bf9d59b0221b03bf2a78f9e7  scripts/stripe-vorbereitung-1/evidence/lokale-pruefung.txt
+1d585add872772147109c1b6fb3f5ae2402eb1aad009047410fe5428bb92f1ff  scripts/stripe-vorbereitung-1/evidence/stripe-und-abo-anbindung.tap
+704384738f6fe1b3734857bee0ebd1b9ea60a683285ada3447e643b9f045c649  scripts/stripe-vorbereitung-1/pruefen.mjs

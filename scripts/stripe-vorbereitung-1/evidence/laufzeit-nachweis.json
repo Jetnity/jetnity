@@ -1,0 +1,35 @@
+{
+  "zustand": "PREPARED_DISABLED",
+  "stripeTestsUndAboAnbindung": "PASS",
+  "bestehendeAboAnbindungstests": 16,
+  "bestehendeAboTestsGesamt": 46,
+  "nativeAboTests": "NOT_RUN",
+  "nativeAboUrsache": "local_postgresql_not_available",
+  "netzwerk": "in den Tests gesperrt",
+  "envAktivierung": false,
+  "echteAnbieteranfragen": false,
+  "geschuetzteHashes": {
+    "lib/abo/abo-stand.ts": "437f7d3a0017950f00d3967d4cff3a6b3939347d9460647b1e861e43814348a6",
+    "lib/abo/ki-anfrage.ts": "392dbe59e1f4fd14d62597da8202952388792c31b4e4d1f9a221e190251b2759",
+    "lib/abo/ki-anbindung.test.ts": "47dee681cf40c562e211ff363b7bd0333f542fc4cdb04f1039d29d761a90ab51",
+    "lib/abo/ki-kontingent-native.test.ts": "f30c75274de4bbb1bebb140648e15db3d9075052fdaa5878b7abd85e23aa3b67",
+    "lib/modell/kontingent.ts": "aad3e3505312afb9bd5467dc863927293d9b6b27ab8e60de16b840ff4b3ef870",
+    "scripts/db/abo-ki-kontingent-1/install.sql": "04ac799b69953fd9e4af48ebad23f234ace85643dfc4d75b43e9814ac601a056",
+    "package.json": "e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c",
+    "package-lock.json": "67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c",
+    ".env.example": "d71260aa879b1879abcd2f2fbda1caced731720109e706609093c411eae22bd5"
+  },
+  "codeHashes": {
+    "lib/abo/stripe/adapter.test.ts": "309e831685b8fc9a5f73705dfdf0474f77f6d8d603fde8f7f4d909d07ca46035",
+    "lib/abo/stripe/adapter.ts": "2f0deb3de99371e8f6cbb6e319df95c50c0256d89463e0f4e4d7df8d01332667",
+    "lib/abo/stripe/checkout.test.ts": "c17c64a69a1e3e33a40f6a7a6491d2ef3403f118d1a14321366e529cd9fa50eb",
+    "lib/abo/stripe/checkout.ts": "6f423e52c761c512b5ee0896c83cca1fae5f80e0ecf5941d4c57d5c313053643",
+    "lib/abo/stripe/fixtures.ts": "cc51cb2c182cecef16b212941508d069496548b3d7979c284d0959effdbf7297",
+    "lib/abo/stripe/speicher.ts": "3e00fa2c2420366368b29799f617a29cc7c68a631c21789af7b711159d67b04b",
+    "lib/abo/stripe/uebersetzung.test.ts": "db0dee057a5eab18ae16e37fff95d654f4e6776d1864603d4349bef636593690",
+    "lib/abo/stripe/uebersetzung.ts": "e238dce25e588fbbac569f4a3593c2de52f15eabfa0b1cc5250b8bf8b7a4e7d6",
+    "lib/abo/stripe/webhook.test.ts": "10cfd795b3673177497da15cbf71556e31d350d7bde2f1c8ce610527b4d7acf0",
+    "lib/abo/stripe/webhook.ts": "f00e402b8cfe9763f3844683b339a783ea5745f1420cc9461c42ebb448d1d702",
+    "lib/abo/stripe/zustand.ts": "62d4c7ae12453f91e152ded2669f046f6f4938a1c21d74b749d69fcf5393b247"
+  }
+}
