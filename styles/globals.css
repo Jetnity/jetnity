@@ -490,7 +490,7 @@ html {
     --motiv-spiegel: -1;
     --motiv-kamm: polygon(0% 19.1%, 2.5% 23.6%, 5% 30%, 7.5% 37.5%, 10% 44.8%, 12.5% 50.8%, 15% 54.4%, 17.5% 55.2%, 20% 53.3%, 22.5% 49.5%, 25% 44.9%, 27.5% 40.6%, 30% 37.1%, 32.5% 34.8%, 35% 33.3%, 37.5% 32.2%, 40% 31.2%, 42.5% 30.3%, 45% 29.5%, 47.5% 29.2%, 50% 29.8%, 52.5% 31.4%, 55% 33.5%, 57.5% 35.5%, 60% 36.4%, 62.5% 35.4%, 65% 32.2%, 67.5% 27.2%, 70% 21.2%, 72.5% 15.4%, 75% 11.1%, 77.5% 9.1%, 80% 9.8%, 82.5% 12.7%, 85% 17.1%, 87.5% 22.2%, 90% 27.2%, 92.5% 31.7%, 95% 35.8%, 97.5% 39.6%, 100% 43.3%, 100% 100%, 0 100%);
   }
-  html[data-workspace-theme="dark"] .workspace-shell .jet-motiv,
+  html[data-workspace-theme="dark"] :is(.workspace-shell, [data-white-mint="home"]) .jet-motiv,
   .workspace-shell[data-workspace-theme="dark"] .jet-motiv {
     --motiv-oben: var(--jet-brand-900);
     --motiv-mitte: var(--jet-brand-700);

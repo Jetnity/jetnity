@@ -11,6 +11,7 @@ import { Toaster } from 'sonner'
 
 import { PrivacyBeeCmpBoundary } from '@/components/privacy/PrivacyBeeCmpBoundary'
 import { productionBootstrapSource } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { FINAL_HOMEPAGE_DESCRIPTION } from '@/lib/seo/final-homepage'
 import { htmlRobots, oeffentlicheMetadataOrigin } from '@/lib/seo/oeffentliche-metadata'
 import { TEILENBILD } from '@/lib/seo/startseitenbild'
 import { WORKSPACE_THEME_BOOT } from '@/lib/ui/workspace-theme-boot'
@@ -28,20 +29,20 @@ export const metadata: Metadata = {
     template: '%s – Jetnity',
     default: 'Jetnity – Deine ganze Reise',
   },
-  description: 'Plane, organisiere und erlebe deine Reise an einem Ort.',
+  description: FINAL_HOMEPAGE_DESCRIPTION,
   robots: htmlRobots(),
   openGraph: {
     type: 'website',
     url: OEFFENTLICHE_METADATA_ORIGIN,
     siteName: 'Jetnity',
     title: 'Jetnity – Deine ganze Reise',
-    description: 'Plane, organisiere und erlebe deine Reise an einem Ort.',
+    description: FINAL_HOMEPAGE_DESCRIPTION,
     images: [{ url: `${OEFFENTLICHE_METADATA_ORIGIN}${TEILENBILD.pfad}`, type: TEILENBILD.mime, width: TEILENBILD.breite, height: TEILENBILD.hoehe, alt: TEILENBILD.alt }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Jetnity – Deine ganze Reise',
-    description: 'Plane, organisiere und erlebe deine Reise an einem Ort.',
+    description: FINAL_HOMEPAGE_DESCRIPTION,
     images: [{ url: `${OEFFENTLICHE_METADATA_ORIGIN}${TEILENBILD.pfad}`, alt: TEILENBILD.alt }],
   },
   manifest: '/manifest.webmanifest',

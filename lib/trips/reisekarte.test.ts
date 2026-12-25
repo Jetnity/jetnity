@@ -85,6 +85,7 @@ describe('Neutrales Motiv: Landschaft in Spielarten', () => {
     assert.deepEqual([...arten].sort(), ['0', '1', '2', '3'])
     for (const art of ['1', '2', '3']) assert.ok(css.includes(`[data-motiv="${art}"] .jet-motiv {`), art)
     assert.match(css, /\.workspace-shell\[data-workspace-theme="dark"\] \.jet-motiv \{/)
+    assert.match(css, /html\[data-workspace-theme="dark"\] :is\(\.workspace-shell, \[data-white-mint="home"\]\) \.jet-motiv,/, 'auch öffentliche Seiten zeigen dunkel die Dämmerung')
   })
 
   test('besteht aus Himmel, Sonne und Höhenzügen, ganz aus Marken-Tokens und ohne Datei', () => {
@@ -94,10 +95,14 @@ describe('Neutrales Motiv: Landschaft in Spielarten', () => {
     assert.doesNotMatch(block, /url\(|#[0-9a-f]{3,8}\b|rgb\(\d/)
   })
 
-  test('der Verlauf im Hero reicht am Desktop bis hinter den Text, auch zwischen 1024 und 1400 px', () => {
+  test('der Verlauf im Hero reicht am Desktop bis hinter den Text und gibt danach das Bild frei', () => {
     const hero = readFileSync(join(process.cwd(), 'styles/startseite.css'), 'utf8')
     const breit = hero.slice(hero.lastIndexOf('.hs-hero-verlauf {'))
-    for (const stufe of ['0.86) min(40rem, max(38%, 36rem))', '0.62) min(54rem, max(54%, 50rem))', '0.18) min(72rem, max(74%, 62rem))']) assert.ok(breit.includes(stufe), stufe)
+    const stufen = [...breit.matchAll(/brand-900\) \/ ([\d.]+)\) ([\d.]+)(?:rem)?/g)].map(([, deckung, rem]) => [Number(deckung), Number(rem)] as const)
+    // Der Text endet bei 4 rem Rand + 42 rem Feld. Bis dahin deckt der Verlauf mindestens zwei Drittel.
+    assert.ok(stufen.filter(([, rem]) => rem <= 47).every(([deckung]) => deckung >= 0.66), JSON.stringify(stufen))
+    assert.deepEqual(stufen.at(-1), [0, 63], 'danach ist das Bild frei')
+    assert.match(readFileSync(join(process.cwd(), 'components/places/StartzielForm.tsx'), 'utf8'), /max-w-2xl/)
   })
 
   test('der Leerzustand kann das Motiv tragen; mit Bild entfällt das Symbol', () => {

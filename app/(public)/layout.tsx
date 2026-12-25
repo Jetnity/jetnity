@@ -2,6 +2,7 @@
 import type { Metadata } from 'next'
 
 import PublicChrome from '@/components/workspace/PublicChrome'
+import { FINAL_HOMEPAGE_DESCRIPTION } from '@/lib/seo/final-homepage'
 import { htmlRobots, oeffentlicheMetadataOrigin } from '@/lib/seo/oeffentliche-metadata'
 import { TEILENBILD } from '@/lib/seo/startseitenbild'
 
@@ -15,15 +16,13 @@ export const metadata: Metadata = {
     template: '%s – Jetnity',
     default: 'Jetnity – Deine ganze Reise',
   },
-  description:
-    'Plane, organisiere und erlebe deine Reise an einem Ort – übersichtlich, persönlich und sicher.',
+  description: FINAL_HOMEPAGE_DESCRIPTION,
   robots: htmlRobots(),
   openGraph: {
     type: 'website',
     siteName: 'Jetnity',
     title: 'Jetnity – Deine ganze Reise',
-    description:
-      'Plane, organisiere und erlebe deine Reise an einem Ort – übersichtlich, persönlich und sicher.',
+    description: FINAL_HOMEPAGE_DESCRIPTION,
     images: [
       {
         url: `${OEFFENTLICHE_METADATA_ORIGIN}${TEILENBILD.pfad}`,
@@ -37,8 +36,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Jetnity – Deine ganze Reise',
-    description:
-      'Plane, organisiere und erlebe deine Reise an einem Ort – übersichtlich, persönlich und sicher.',
+    description: FINAL_HOMEPAGE_DESCRIPTION,
     images: [{ url: `${OEFFENTLICHE_METADATA_ORIGIN}${TEILENBILD.pfad}`, alt: TEILENBILD.alt }],
   },
 }
