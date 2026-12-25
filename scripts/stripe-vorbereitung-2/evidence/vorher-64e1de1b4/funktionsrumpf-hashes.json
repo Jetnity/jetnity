@@ -1,0 +1,10 @@
+{
+  "hashQuelle": "sha256(pg_get_functiondef)",
+  "postgresql": ["16.16", "17.12"],
+  "funktionen": {
+    "public.stripe_identitaet_binden(uuid,text,text)": "976551a38d0500b8f3673ef014b9ef91cefdcc9c61ecfeaba1785301a49d93ef",
+    "public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)": "f70c2f00afebb79207efd6d530032bef6e318a3f34e7c77cd6d16a0cde70d582",
+    "stripe_ereignis_private.konto_aktiv(uuid)": "ef5e4493f113820eda6c7468785a85f82142c8d0fe487db88d5795b02f24882d",
+    "stripe_ereignis_private.aktuell_berechtigt(uuid,text)": "8d2b42aa1fa814e9f439493ec8ecea16dedcb15ee1e77326476148f09c29f94a"
+  }
+}

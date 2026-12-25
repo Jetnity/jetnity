@@ -1,0 +1,120 @@
+TAP version 13
+# Subtest: Stripe-Ereignisvertrag nativ
+    # Subtest: ohne die kanonische Übernahme installiert sich nichts
+    ok 1 - ohne die kanonische Übernahme installiert sich nichts
+      ---
+      duration_ms: 14.385192
+      type: 'test'
+      ...
+    # Subtest: Erstverarbeitung, identische Wiederholung und widersprüchliche Ereignisidentität
+    ok 2 - Erstverarbeitung, identische Wiederholung und widersprüchliche Ereignisidentität
+      ---
+      duration_ms: 70.085174
+      type: 'test'
+      ...
+    # Subtest: fehlende oder fremde Zuordnung gibt nichts frei und ändert nichts
+    ok 3 - fehlende oder fremde Zuordnung gibt nichts frei und ändert nichts
+      ---
+      duration_ms: 58.600167
+      type: 'test'
+      ...
+    # Subtest: Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Berechtigung
+    ok 4 - Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Berechtigung
+      ---
+      duration_ms: 15.988164
+      type: 'test'
+      ...
+    # Subtest: verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig
+    ok 5 - verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig
+      ---
+      duration_ms: 56.724749
+      type: 'test'
+      ...
+    # Subtest: Wiederholung nach Kündigung liest die aktuelle Berechtigung, nicht das historische Ergebnis
+    ok 6 - Wiederholung nach Kündigung liest die aktuelle Berechtigung, nicht das historische Ergebnis
+      ---
+      duration_ms: 40.355823
+      type: 'test'
+      ...
+    # Subtest: Fehler vor der Übernahme, nach der Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand
+    ok 7 - Fehler vor der Übernahme, nach der Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand
+      ---
+      duration_ms: 112.293752
+      type: 'test'
+      ...
+    # Subtest: verlorene Commit-Antwort und Wiederaufnahme nach Prozessneustart bleiben idempotent
+    ok 8 - verlorene Commit-Antwort und Wiederaufnahme nach Prozessneustart bleiben idempotent
+      ---
+      duration_ms: 263.058143
+      type: 'test'
+      ...
+    # Subtest: unabhängige Konten bleiben getrennt; Kontolöschung erfindet keine Aufbewahrungsfrist
+    ok 9 - unabhängige Konten bleiben getrennt; Kontolöschung erfindet keine Aufbewahrungsfrist
+      ---
+      duration_ms: 85.887133
+      type: 'test'
+      ...
+    # Subtest: Besucher erreichen nichts, der Dienst nur die zwei Funktionen
+    ok 10 - Besucher erreichen nichts, der Dienst nur die zwei Funktionen
+      ---
+      duration_ms: 93.986174
+      type: 'test'
+      ...
+    # Subtest: die Nachprüfung bemerkt jede Lockerung
+    ok 11 - die Nachprüfung bemerkt jede Lockerung
+      ---
+      duration_ms: 157.225537
+      type: 'test'
+      ...
+    # Subtest: kanonische Berechtigungsregeln bleiben unverändert
+    ok 12 - kanonische Berechtigungsregeln bleiben unverändert
+      ---
+      duration_ms: 39.201441
+      type: 'test'
+      ...
+    # Subtest: unterschiedliche Ereignisse desselben Abonnements laufen nacheinander und behalten den neueren Stand
+    ok 13 - unterschiedliche Ereignisse desselben Abonnements laufen nacheinander und behalten den neueren Stand
+      ---
+      duration_ms: 57.528052
+      type: 'test'
+      ...
+    # Subtest: 200 Runden identischer Parallelzustellung
+    ok 14 - 200 Runden identischer Parallelzustellung
+      ---
+      duration_ms: 11946.790063
+      type: 'test'
+      ...
+    # Subtest: 30 Runden konkurrierender widersprüchlicher Zuordnung
+    ok 15 - 30 Runden konkurrierender widersprüchlicher Zuordnung
+      ---
+      duration_ms: 1845.520283
+      type: 'test'
+      ...
+    # Subtest: 30 unabhängige native Gesamttestläufe
+    ok 16 - 30 unabhängige native Gesamttestläufe
+      ---
+      duration_ms: 1652.442794
+      type: 'test'
+      ...
+    # Subtest: Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau
+    ok 17 - Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau
+      ---
+      duration_ms: 106.382461
+      type: 'test'
+      ...
+    1..17
+ok 1 - Stripe-Ereignisvertrag nativ
+  ---
+  duration_ms: 17358.815845
+  type: 'test'
+  ...
+# postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)
+1..1
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17536.985937
