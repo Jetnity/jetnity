@@ -122,6 +122,25 @@ function fluegeOhneRoute(reise: Trip, ungeplant: readonly TripItem[]): TripItem[
 }
 
 /**
+ * Strecken aus der Reihenfolge der Ziele, die der Tagesplan überspringt. Führt er von Bangkok nach
+ * Chiang Mai und zurück, bevor es nach Phuket geht, gibt es keine Strecke Chiang Mai → Phuket. Die
+ * Prüfung nennt sie trotzdem. Sie wird kein Schritt, gilt aber auch nicht als geplant.
+ */
+function uebersprungeneStrecken(reise: Trip): Set<string> {
+  const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
+  const nummer = new Map(reise.days.map((tag) => [tag.id, tag.dayIndex]))
+  const besuche = aufenthalte(reise).filter((besuch) => besuch.dayIds.length > 0).map((besuch) => ({
+    stelle: etappen.indexOf(besuch.stage), ab: nummer.get(besuch.dayIds[0]!)!, bis: nummer.get(besuch.dayIds.at(-1)!)!,
+  }))
+  const folge = besuche.slice(1).map((nach, index) => ({ von: besuche[index]!, nach }))
+  return new Set(etappen.slice(1).flatMap((etappe, index) => {
+    const imPlan = folge.some(({ von, nach }) => von.stelle === index && nach.stelle === index + 1)
+    const sprung = folge.some(({ von, nach }) => von.stelle <= index && nach.stelle > index && nach.ab === von.bis + 1)
+    return sprung && !imPlan ? [`connection:${etappen[index]!.id}:${etappe.id}`] : []
+  }))
+}
+
+/**
  * Offene Strecken, wie die Reiseprüfung sie nennt: An- und Rückreise als Kante, jeder
  * Wechsel zwischen zwei Aufenthalten für sich, auch beim zweiten Besuch desselben Orts.
  * `mobilitaetsAbdeckung` allein reicht dafür nicht: Sie kennt weder Flugteile noch
@@ -131,8 +150,10 @@ function fluegeOhneRoute(reise: Trip, ungeplant: readonly TripItem[]): TripItem[
  * Ein Flug ohne Route könnte für die Prüfung jede Strecke sein. Hier zählt der Reisetag, an
  * dem er steht: Dort ist die Strecke begonnen, an allen anderen Tagen bleibt sie offen.
  */
-function offeneStrecken(reise: Trip, kanten: readonly Bewegungskante[], bericht: TripAuditReport, ungeplant: readonly TripItem[]): Bewegungskante[] {
-  if (!ausgewertet(bericht, 'mobility') || !ausgewertet(bericht, 'stays')) return kanten.filter((kante) => kante.status === 'open')
+function offeneStrecken(reise: Trip, kanten: readonly Bewegungskante[], uebersprungen: ReadonlySet<string>, bericht: TripAuditReport, ungeplant: readonly TripItem[]): Bewegungskante[] {
+  if (!ausgewertet(bericht, 'mobility') || !ausgewertet(bericht, 'stays')) {
+    return kanten.filter((kante) => kante.status === 'open' && !uebersprungen.has(kante.id))
+  }
   const fluege = fluegeOhneRoute(reise, ungeplant)
   const begonnen = (...tagIds: readonly (string | null)[]) => fluege.some((flug) => !flug.dayId || tagIds.includes(flug.dayId))
   const nurOhneRoute = fluege.length > 0 && bericht.findings.every((fund) => fund.domain !== 'flights' || fund.state !== 'not_evaluable'
@@ -161,7 +182,7 @@ function offeneStrecken(reise: Trip, kanten: readonly Bewegungskante[], bericht:
   }).sort((a, b) => a.tag - b.tag)
   const einzeln = new Set(bericht.findings.flatMap((fund) => fund.domain === 'mobility' && fund.state === 'known_gap' && fund.refs.sectionId ? [fund.refs.sectionId] : []))
   return [
-    ...kanten.filter((kante) => einzeln.has(kante.id) && !begonnen(tagAm(reise, kante.date))),
+    ...kanten.filter((kante) => einzeln.has(kante.id) && !uebersprungen.has(kante.id) && !begonnen(tagAm(reise, kante.date))),
     ...wechsel.map(({ kante }) => kante),
   ].sort((a, b) => (a.date ?? '\uffff').localeCompare(b.date ?? '\uffff'))
 }
@@ -287,7 +308,9 @@ export function reiseschritteAbleiten({
 
   // 3. Strecken: An- und Abreise als Flug, dazwischen als Verbindung.
   const { kanten } = mobilitaetsAbdeckung(reise, ungeplant)
-  const alleOffenen = offeneStrecken(reise, kanten, bericht, ungeplant)
+  const uebersprungen = uebersprungeneStrecken(reise)
+  const alleOffenen = offeneStrecken(reise, kanten, uebersprungen, bericht, ungeplant)
+  const nurImBericht = bericht.findings.some((fund) => fund.domain === 'mobility' && fund.state === 'known_gap' && uebersprungen.has(fund.refs.sectionId ?? ''))
   const offen = alleOffenen.filter((kante) => !heute || !kante.date || kante.date >= heute)
   const reiseweg = (kante: Bewegungskante) => kante.art !== 'connection'
   const anreise = offen.filter(reiseweg)
@@ -322,7 +345,7 @@ export function reiseschritteAbleiten({
     if (reisewege.length > 0 && reisewegeGeprueft && !alleOffenen.some(reiseweg)) {
       fertig.push({ id: 'anreise', text: reisewege.length > 1 ? 'Hin- und Rückreise' : reisewege[0]!.art === 'outbound' ? 'Hinreise' : 'Rückreise' })
     }
-    if (kanten.some((kante) => !reiseweg(kante)) && !alleOffenen.some((kante) => !reiseweg(kante))) fertig.push({ id: 'weiterreise', text: 'Weiterreise' })
+    if (kanten.some((kante) => !reiseweg(kante)) && !nurImBericht && !alleOffenen.some((kante) => !reiseweg(kante))) fertig.push({ id: 'weiterreise', text: 'Weiterreise' })
   }
 
   // 4. Unterkunft. Fahrnächte zählen nicht; das hat die Reiseprüfung schon abgezogen.
@@ -410,6 +433,6 @@ export function reiseschritteAbleiten({
   }
 
   const vergangen = Boolean(heute && reise.endDate && reise.endDate < heute)
-  const vollstaendig = schritte.length === 0 && personen.size === 0 && reisewegeGeprueft && ohneRest(bericht, 'lodging', 'mobility', 'stays')
+  const vollstaendig = schritte.length === 0 && personen.size === 0 && reisewegeGeprueft && !nurImBericht && ohneRest(bericht, 'lodging', 'mobility', 'stays')
   return { schritte: vergangen ? [] : schritte, fertig, vollstaendig, vergangen }
 }

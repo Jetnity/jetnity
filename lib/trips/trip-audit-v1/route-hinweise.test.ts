@@ -164,11 +164,70 @@ test('C: wiederholte Orte bleiben getrennte Aufenthalte, auch der Weg zurück', 
   assert.deepEqual(schritt(namen, 'schritt:aktivitaeten')!.zeilen, ['Was möchtest du in Bangkok und Chiang Mai erleben?'])
 })
 
-test('C: Die Rückreise von einem anderen als dem letzten Ziel gilt nicht als geprüft', () => {
+test('C: Der zweite Besuch hat seinen eigenen ersten Tag, nicht das Datum am Ziel', () => {
+  const reise = wiederholteEtappenReise()
+  reise.stages.find((etappe) => etappe.name === 'A')!.arrivalDate = '2026-11-01'
+  reise.stages.find((etappe) => etappe.name === 'A')!.departureDate = '2026-11-03'
+  assert.deepEqual(schritt(reise, 'schritt:weiterreise')!.zeilen, ['A → B · 3. Nov.', 'B → A · 5. Nov.', 'A → B · 7. Nov.'])
+})
+
+test('C: Der Tagesplan geht der Reihenfolge der Ziele vor. Eine Strecke, die er überspringt, ist weder offen noch geplant', () => {
+  const reise = rundreise()
+  reise.stages.push({ ...reise.stages[1]!, id: 'bari', name: 'Bari', position: 3, arrivalDate: '2027-05-06', departureDate: '2027-05-07' })
+  reise.endDate = '2027-05-07'
+  reise.days = ['rom', 'rom', 'neapel', 'neapel', 'rom', 'bari', 'bari'].map((stageId, index) => ({ ...reise.days[0]!, id: `tag-${index + 1}`, dayIndex: index + 1, stageId, dayDate: `2027-05-0${index + 1}`, items: [] }))
+  assert.ok(pruefen(reise).findings.some((fund) => fund.refs.sectionId === 'connection:neapel:bari' && fund.state === 'known_gap'), 'Die Prüfung folgt hier der Reihenfolge der Ziele')
+  assert.deepEqual(schritt(reise, 'schritt:weiterreise')!.zeilen, ['Rom → Neapel · 4. Mai', 'Neapel → Rom · 5. Mai', 'Rom → Bari · 6. Mai'])
+  // Sind alle Strecken des Tagesplans eingetragen, nennt der Bericht diese eine weiter als offen.
+  const bericht = pruefen(reise)
+  const eingetragen = stand(reise, null, { ...bericht, findings: bericht.findings.filter((fund) => fund.domain !== 'stays') })
+  assert.ok(!eingetragen.schritte.some((eintrag) => eintrag.id === 'schritt:weiterreise'))
+  assert.ok(!eingetragen.fertig.some((bereich) => bereich.id === 'weiterreise'))
+  // Bricht die Prüfung ab, bleibt nur die Reihenfolge der Ziele, ohne die übersprungene Strecke.
+  const abgebrochen = stand(reise, null, { ...bericht, findings: [], sections: bericht.sections.map((section) => ({ ...section, coverage: 'not_run' })) })
+  assert.deepEqual(abgebrochen.schritte.find((eintrag) => eintrag.id === 'schritt:weiterreise')!.zeilen, ['Rom → Neapel · 4. Mai'])
+})
+
+test('C: Ein Ziel ohne Reisetage verdoppelt keine Strecke. Am Anfang oder Ende bleibt sein Weg offen', () => {
+  const reise = rundreise()
+  const [, neapel] = reise.stages as [TripStage, TripStage]
+  const capri: TripStage = { ...neapel, id: 'capri', name: 'Capri', arrivalDate: null, departureDate: null }
+  reise.stages.push(capri)
+  neapel.position = 3
+  assert.deepEqual(schritt(reise, 'schritt:weiterreise')!.zeilen, ['Rom → Neapel · 4. Mai'])
+  assert.equal(schritt(reise, 'schritt:aufenthalte'), undefined, 'Alle Tage sind verteilt, Capri hat bewusst keinen')
+
+  neapel.position = 2
+  capri.position = 3
+  capri.arrivalDate = '2027-05-06'
+  reise.days[5]!.stageId = null
+  assert.deepEqual(schritt(reise, 'schritt:weiterreise')!.zeilen, ['Rom → Neapel · 4. Mai', 'Neapel → Capri · 6. Mai'])
+  assert.deepEqual(schritt(reise, 'schritt:aufenthalte')!.zeilen, ['Wie viele Tage bleibst du in Capri?'])
+
+  const [rom] = reise.stages
+  Object.assign(capri, { position: 1, arrivalDate: null })
+  Object.assign(rom!, { position: 2 })
+  neapel.position = 3
+  assert.deepEqual(schritt(reise, 'schritt:weiterreise')!.zeilen, ['Capri → Rom · 1. Mai', 'Rom → Neapel · 4. Mai'])
+})
+
+test('C: Liegt ein freier Tag dazwischen, bleibt der Weg über das Ziel ohne Reisetage stehen', () => {
+  const reise = rundreise()
+  const [, neapel] = reise.stages as [TripStage, TripStage]
+  reise.stages.push({ ...neapel, id: 'capri', name: 'Capri', position: 2, arrivalDate: '2027-05-04', departureDate: '2027-05-05' })
+  Object.assign(neapel, { position: 3, arrivalDate: '2027-05-05' })
+  reise.days[3]!.stageId = null
+  assert.deepEqual(schritt(reise, 'schritt:weiterreise')!.zeilen, ['Rom → Capri · 4. Mai', 'Capri → Neapel · 5. Mai'])
+})
+
+test('C: Endet die Reise an einem anderen als dem letzten Ziel, gelten An- und Rückreise nicht als geplant', () => {
   const reise = rundreise()
   reise.days[5]!.stageId = 'rom'
-  assert.ok(!stand(reise).fertig.some((bereich) => bereich.id === 'anreise'))
-  assert.equal(stand(reise).vollstaendig, false)
+  reise.days[0]!.items = [fahrt('hin', 'tag-1', '2027-05-01', 'Zürich', 'Rome')]
+  const { fertig, vollstaendig } = stand(reise)
+  assert.ok(!stand(reise).schritte.some((eintrag) => eintrag.id === 'schritt:anreise'))
+  assert.ok(!fertig.some((bereich) => bereich.id === 'anreise'))
+  assert.equal(vollstaendig, false)
 })
 
 test('D: nicht vergleichbare Zeiten sind kein Schritt; der Bericht nennt sie nicht prüfbar', () => {
@@ -224,11 +283,6 @@ test('F: leerer Plan, Prüffehler, fehlende Prüfbereiche und Berichtsgrenze erz
   assert.deepEqual(schritt(abgebrochen, 'schritt:weiterreise')?.zeilen, ['Rom → Neapel · 4. Mai'])
   assert.deepEqual(schritt(abgebrochen, 'schritt:unterkunft')?.zeilen, ['3 Nächte sind noch offen: Rom und Neapel'])
 
-  // Der kleine Bericht ohne Kontext kennt Aufenthalte, Kosten und Dokumente nicht.
-  const klein = stand(aufenthaltFixture(), null, tripAuditV1(aufenthaltFixture()))
-  assert.ok(!klein.fertig.some((bereich) => bereich.id === 'dokumente'))
-  assert.equal(klein.vollstaendig, false)
-
   const viele = zeitreise(Array.from({ length: 150 }, (_, index) => termin(`item-${index}`)))
   const begrenzt = pruefen(viele)
   assert.ok(begrenzt.omittedFindings > 0)
@@ -252,6 +306,14 @@ test('Nächte: chronologisch gebündelt, mit dem frühesten offenen Aufenthalt a
   reise.days[3]!.items = [unterkunft('Hotel Napoli', 'tag-4', 'neapel', '2027-05-04', '2027-05-06')]
   assert.equal(schritt(reise, 'schritt:unterkunft'), undefined)
   assert.ok(stand(reise).fertig.some((bereich) => bereich.text === 'Unterkunft für 5 Nächte'))
+})
+
+test('Nächte: Am Wechseltag beginnt der neue Eintrag beim richtigen Ziel, auch wenn der Tag zweimal im Plan steht', () => {
+  const reise = rundreise()
+  reise.days.splice(3, 0, { ...reise.days[2]!, id: 'abreise-rom', dayDate: '2027-05-04' })
+  reise.days.forEach((tag, index) => { tag.dayIndex = index + 1 })
+  reise.days[0]!.items = [unterkunft('Hotel Roma', 'tag-1', 'rom', '2027-05-01', '2027-05-04')]
+  assert.deepEqual(vorgabe(schritt(reise, 'schritt:unterkunft')!.neben), { kind: 'stay', tagId: 'tag-4', bis: '2027-05-06' })
 })
 
 test('Nächte: eine belegte Nachtfähre braucht keine Unterkunft und zählt nicht als eine', () => {
@@ -312,6 +374,14 @@ test('Ein Widerspruch am selben Eintrag steht einmal, nicht zusätzlich als unvo
   assert.equal(schritt(reise, 'schritt:angaben'), undefined)
 })
 
+test('Widersprüchliche Preise stehen in «Kosten» und sind kein Reiseschritt', () => {
+  const reise = rundreise()
+  reise.days[1]!.items = [n12Punkt({ id: 'akt', kind: 'activity', title: 'Kolosseum', dayId: 'tag-2', stageId: 'rom', startsOn: '2027-05-02', priceAmount: 20, priceCurrency: null })]
+  const fund = pruefen(reise).findings.find((eintrag) => eintrag.domain === 'costs' && eintrag.state === 'proven_conflict')
+  assert.ok(fund)
+  assert.ok(!stand(reise).schritte.some((eintrag) => eintrag.dringend))
+})
+
 test('Einträge ohne Reisetag werden gebündelt und führen zum ersten', () => {
   const reise = rundreise()
   reise.ohneTag = ['Kolosseum', 'Vatikan', 'Trastevere', 'Ostia'].map((title, index) => n12Punkt({ id: `idee-${index + 1}`, kind: 'activity', title }))
@@ -333,6 +403,12 @@ test('Laufende Reise: vergangene Strecken und Nächte sind kein Schritt mehr und
   const spaeter = stand(reise, '2027-05-05')
   assert.ok(!spaeter.schritte.some((eintrag) => eintrag.id === 'schritt:weiterreise'))
   assert.deepEqual(spaeter.schritte.find((eintrag) => eintrag.id === 'schritt:unterkunft')?.zeilen, ['1 Nacht ist noch offen: Neapel'])
+  assert.deepEqual(spaeter.fertig, [], 'Rom → Neapel wurde nie eingetragen')
+
+  reise.days[0]!.items = [unterkunft('Hotel Roma', 'tag-1', 'rom', '2027-05-01', '2027-05-04')]
+  const letzterTag = stand(reise, '2027-05-06')
+  assert.ok(!letzterTag.schritte.some((eintrag) => eintrag.id === 'schritt:unterkunft'))
+  assert.deepEqual(letzterTag.fertig, [], 'Die zwei Nächte in Neapel blieben offen')
 })
 
 test('Laufende Reise: ein neues Erlebnis beginnt heute und dort, wo du gerade bist', () => {
@@ -408,6 +484,19 @@ test('Vollständig: erst wenn Strecken, Nächte und Aufenthalte ohne Rest geprü
   assert.deepEqual(fertig.schritte, [])
   assert.deepEqual(fertig.fertig.map((bereich) => bereich.text), ['Hin- und Rückreise', 'Weiterreise', 'Unterkunft für 5 Nächte', 'Angaben der Reisenden', '1 Aktivität'])
   assert.equal(fertig.vollstaendig, true)
+
+  // Endet der Tagesplan nicht am letzten Ziel, hat niemand die Rückreise von dort geprüft.
+  const andersEnde = { ...reise, days: reise.days.map((tag) => tag.id === 'tag-6' ? { ...tag, stageId: 'rom' } : tag) }
+  assert.equal(stand(andersEnde, null, pruefen(reise)).vollstaendig, false)
+
+  // Dieselbe Reise, aber der Bericht hat etwas weggelassen: nichts davon gilt mehr als geprüft.
+  const begrenzt = stand(reise, null, { ...pruefen(reise), omittedFindings: 1 })
+  assert.deepEqual(begrenzt.fertig.map((bereich) => bereich.id), ['aktivitaeten'])
+  assert.equal(begrenzt.vollstaendig, false)
+  // Der kleine Bericht kennt weder Aufenthalte noch Dokumente.
+  const klein = stand(reise, null, tripAuditV1(reise))
+  assert.ok(!klein.fertig.some((bereich) => bereich.id === 'dokumente'))
+  assert.equal(klein.vollstaendig, false)
 
   // Fehlt der Weiterreise ein Datum, gibt es keinen Schritt, aber auch keine Entwarnung.
   reise.days[3]!.items[0]!.endsOn = null
