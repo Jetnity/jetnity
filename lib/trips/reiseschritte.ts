@@ -230,7 +230,7 @@ export function reiseschritteAbleiten({
     const start = heute && fund.evidence.start < heute ? heute : fund.evidence.start
     const naechte = naechteHalboffen(start, fund.evidence.end).length
     return naechte > 0 ? [{ ...fund.evidence, start, naechte }] : []
-  })
+  }).sort((a, b) => a.start.localeCompare(b.start))
   const offeneNaechte = luecken.reduce((summe, luecke) => summe + luecke.naechte, 0)
   const nochKeine = naechte.aufenthalte.length === 0
   if (offeneNaechte > 0 || (nochKeine && !naechte.bekannt && (naechte.kalenderNaechte ?? 0) > 0)) {
