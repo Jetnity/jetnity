@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { describe, test } from 'node:test'
 
 import manifest from '@/app/manifest'
+import { FINAL_HOMEPAGE_DESCRIPTION } from '@/lib/seo/final-homepage'
 
 const ROOT = process.cwd()
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
@@ -204,7 +205,9 @@ describe('PWA-1: installierbare, datensparsame App-Shell', () => {
 
     assert.equal(daten.name, 'Jetnity – Deine ganze Reise')
     assert.equal(daten.short_name, 'Jetnity')
-    assert.equal(daten.description, 'Plane deine Reise an einem Ort: Route, Tage, Kosten und Einreise. Jetnity zeigt dir, was noch fehlt. Du entscheidest, was du beim Anbieter buchst.')
+    assert.equal(daten.description, FINAL_HOMEPAGE_DESCRIPTION)
+    assert.match(daten.description ?? '', /intelligente Reiseplattform/)
+    assert.match(daten.description ?? '', /Einreise/)
     assert.equal(daten.id, '/')
     assert.equal(daten.start_url, '/')
     assert.equal(daten.scope, '/')

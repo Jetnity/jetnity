@@ -21,6 +21,7 @@ import { usePathname } from '@/lib/ui/white-mint-home-workspace-1/navigation'
 import Image from '@/lib/ui/white-mint-home-workspace-1/image'
 import Link from '@/lib/ui/white-mint-home-workspace-1/link'
 import { paarePruefen, type Paar } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
+import { HOMEPAGE_FAQ } from '@/lib/seo/final-homepage'
 
 declare global {
   interface Window {
@@ -389,7 +390,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       const bounds = await cta.boundingBox()
       assert.ok(bounds && bounds.height >= 44 && bounds.y + bounds.height < 900, `first-screen CTA at ${breite}`)
       assert.equal(await page.locator('main h1').count(), 1)
-      assert.equal(await page.locator('main details').count(), 5)
+      assert.equal(await page.locator('main details').count(), HOMEPAGE_FAQ.length)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       assert.ok(overflow <= 1, `${breite}: ${overflow}`)
       await input.focus()
