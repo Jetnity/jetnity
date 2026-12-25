@@ -333,6 +333,8 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
           grenzen.push(await fenster.getByRole('group', { name: zaehler, exact: true }).locator('output').innerText())
         }
         assert.deepEqual(grenzen, ['9', '8', '8', '1', '0', '1'])
+        await page.keyboard.press('Escape')
+        await fenster.waitFor({ state: 'hidden' })
         await suche.getByRole('button', { name: 'Belegung zurücksetzen' }).click()
         await ausloeser.click()
         assert.deepEqual(await stand(fenster), ['–', '–', '–'], 'Zurücksetzen macht die Belegung wieder offen')

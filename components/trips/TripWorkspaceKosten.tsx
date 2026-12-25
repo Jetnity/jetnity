@@ -85,7 +85,7 @@ export default function TripWorkspaceKosten({ bild, onItem, onBudget }: {
       {bild.ohnePreis.length > 0 ? <Liste titel={anzahlText(bild.ohnePreis.length, 'Eintrag ohne Preis', 'Einträge ohne Preis')} posten={bild.ohnePreis} onItem={onItem} /> : null}
 
       <p className="mt-auto pt-5 text-meta text-muted-foreground" data-kosten-notiz="">
-        {luecke ? `${luecke} ` : ''}{leer ? 'Jetnity schätzt keine Preise.' : 'Erfasste Kosten aus gespeicherten Angaben. Preisstand unbekannt. Jede Währung für sich.'}
+        {luecke ? `${luecke} ` : ''}{leer ? 'Jetnity schätzt keine Preise.' : 'Erfasste Kosten aus gespeicherten Angaben. Preisstand unbekannt. Jede Währung für sich. Gespeicherte Preise, keine Live-Preise.'}
       </p>
     </section>
   )

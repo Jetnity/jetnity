@@ -73,10 +73,10 @@ export type Kontingentergebnis =
   | { ok: false; meldung: string }
 
 const AUSGELASTET =
-  'Jetnity Pro ist gerade nicht erreichbar. Bitte versuche es in einem Moment erneut.'
+  'Die intelligente Planung ist gerade nicht erreichbar. Bitte versuche es in einem Moment erneut.'
 
 const NICHT_KONFIGURIERT =
-  'Jetnity Pro ist gerade nicht möglich. Du kannst deine Reise wie gewohnt selbst planen.'
+  'Die intelligente Planung ist nicht richtig konfiguriert. Bitte plane deine Reise für den Moment über das Formular.'
 
 /**
  * Cookie-loser Dienstclient nur für die zwei Kontingent-RPCs.

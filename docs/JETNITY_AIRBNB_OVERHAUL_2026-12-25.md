@@ -32,9 +32,9 @@ Dieses Dokument hält Plan, Ergebnis und Restpunkte fest. Die Entscheidung steht
 
 ## Prüfung
 
-CI auf Head `1c8f21431`: Repository verification 81 Fehlschläge, Typecheck/Lint/Build als Folgegatter rot. Die Korrektur stellt die verlorenen Verträge wieder her.
+CI auf Head `1c8f21431`: 81 Fehlschläge. CI auf Head `827cf188e`: 11 Fehlschläge. Die Korrektur stellt die verlorenen Verträge wieder her, ohne den geschützten Kontingent-Hash zu ändern.
 
-Lokal nach der CI-Korrektur:
+Lokal nach der zweiten CI-Korrektur:
 
 - `tsc --noEmit`: PASS
 - `npm run lint`: 0 Fehler

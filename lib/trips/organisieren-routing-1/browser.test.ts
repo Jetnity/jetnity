@@ -204,10 +204,11 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
             await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))))
             await pruefeFlaeche(page, name, 'kategorie')
             let lage = await zeileLage(page, fall.kategorie)
-            // Die Zeile folgt auf die Suche. Liegt sie nicht frei im Bild, wird wie von Hand gescrollt.
-            if (lage.rect && (!lage.imBild || lage.rect.bottom > lage.dock - 8)) {
+            // Liegt die erste Zeile nicht frei, auch unter dem klebenden Kopf, wird wie von Hand gescrollt.
+            if (lage.rect && (!lage.trifftZeile || !lage.imBild || lage.rect.bottom > lage.dock - 8)) {
               await page.evaluate((oben) => {
-                window.scrollTo({ top: window.scrollY + oben - 80, behavior: 'instant' })
+                const kopf = document.querySelector('.workspace-header')?.getBoundingClientRect().bottom ?? 0
+                window.scrollTo({ top: Math.max(0, window.scrollY + oben - kopf - 12), behavior: 'instant' })
               }, lage.rect.top)
               lage = await zeileLage(page, fall.kategorie)
             }

@@ -139,7 +139,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
                   strecke={strecke}
                   mehrdeutig={zeile.mehrdeutig}
                   onOeffnen={zeile.waehlbar && onEdge ? () => onEdge(zeile.kanteId, zeile.rueckTagId) : undefined}
-                  titel={zeile.titel}
+                  titel={`${streckenTitel({ ...strecke, belegt: strecke.belegt && !zeile.mehrdeutig })} · ${zeile.titel}`}
                   attribute={{ 'data-u1c-kante': zeile.occurrenceKey, 'data-u1c-kante-id': zeile.kanteId, 'data-u1c-rueck-tag': zeile.rueckTagId, 'data-u1c-kante-gesperrt': zeile.mehrdeutig ? 'mehrdeutig' : !zeile.waehlbar ? 'nein' : undefined }}
                 />
               )
@@ -147,7 +147,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
             const etappe = etappen.find((kandidat) => kandidat.id === zeile.stageId)
             if (etappe) return haltZeile(zeile.schluessel, etappe, zeile.tagIds)
             const tage = reise.days.filter((tag) => zeile.tagIds.includes(tag.id))
-            const laufName = zeile.name
+            const laufName = zeile.lesart === 'reise-ohne-ziel' ? 'Unterwegs' : zeile.name
             const verteilen = zeile.lesart === 'zuordnung-offen' && ohneTage.length > 0 ? onVerteilen : undefined
             return (
               <Zeile key={zeile.schluessel} marke={<Punkt><CalendarRange className="h-4 w-4" aria-hidden="true" /></Punkt>}>

@@ -252,7 +252,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
       {belegungHinweis || belegungAngefasst ? (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 text-body text-muted-foreground">
           {belegungHinweis ? <span id={`${id}-belegung`}>{belegungHinweis}</span> : null}
-          {belegungAngefasst ? <button type="button" className={`${TEXTKNOPF} relative z-[3]`} onClick={() => { setGaesteOffen(false); gruppeAendern(hotelBelegungZurueck()) }}>Belegung zurücksetzen</button> : null}
+          {belegungAngefasst ? <button type="button" className={TEXTKNOPF} onClick={() => { setGaesteOffen(false); gruppeAendern(hotelBelegungZurueck()) }}>Belegung zurücksetzen</button> : null}
         </p>
       ) : null}
 
