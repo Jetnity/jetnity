@@ -19,7 +19,9 @@ import {
 import {
   persistenzFehlerAusUnbekannt,
   persistenzFehlerNachSchreibport,
+  schreibvorgangKontextAnlegen,
   type PersistenzFehler,
+  type SchreibvorgangKontext,
 } from './persistenzfehler'
 import type { DauerhaftAusgang, EreignisZeile, VerarbeitungsEingabe } from './speicher'
 import { stripeIntegrationZustand } from './zustand'
@@ -43,7 +45,7 @@ export type IntegrationsPorts = {
   ereignisLesen: (id: string) => EreignisZeile | null | Promise<EreignisZeile | null>
   anbieterStandLesen: (aboRef: string) => Promise<unknown>
   fingerabdruckBilden: (eingabe: FingerEingabe) => string | Promise<string>
-  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe) => DauerhaftAusgang | Promise<DauerhaftAusgang>
+  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => DauerhaftAusgang | Promise<DauerhaftAusgang>
   sitzungWiederverwendenErlaubt?: () => boolean
   sitzungNeu?: () => void
 }
@@ -129,8 +131,8 @@ function persistenzAusFehler(fehler: unknown, phase: PersistenzFehler['phase']):
   return ausPersistenz(persistenzFehlerAusUnbekannt(fehler, phase))
 }
 
-function persistenzNachSchreiben(fehler: unknown): IntegrationsAusgang {
-  return ausPersistenz(persistenzFehlerNachSchreibport(fehler))
+function persistenzNachSchreiben(fehler: unknown, kontext: SchreibvorgangKontext): IntegrationsAusgang {
+  return ausPersistenz(persistenzFehlerNachSchreibport(fehler, kontext))
 }
 
 async function portLesen<T>(lesen: () => T | Promise<T>): Promise<{ ok: true; wert: T } | { ok: false; ausgang: IntegrationsAusgang }> {
@@ -166,11 +168,12 @@ async function dauerhaftSchreiben(
   } catch (fehler) {
     return persistenzAusFehler(fehler, 'LESEN')
   }
+  const kontext = schreibvorgangKontextAnlegen()
   try {
-    const dauerhaft = await ports.dauerhaftVerarbeiten({ ...eingabe, fingerabdruck })
+    const dauerhaft = await ports.dauerhaftVerarbeiten({ ...eingabe, fingerabdruck }, kontext)
     return erfolg(dauerhaft)
   } catch (fehler) {
-    return persistenzNachSchreiben(fehler)
+    return persistenzNachSchreiben(fehler, kontext)
   }
 }
 
@@ -236,6 +239,7 @@ export async function integrationLokalVerarbeiten(eingabe: {
     } catch (fehler) {
       return persistenzAusFehler(fehler, 'LESEN')
     }
+    const kontext = schreibvorgangKontextAnlegen()
     try {
       const dauerhaft = await eingabe.ports.dauerhaftVerarbeiten({
         ...fingerEingabe,
@@ -243,10 +247,10 @@ export async function integrationLokalVerarbeiten(eingabe: {
         jetztMs: eingabe.jetztMs,
         ereignisIdentitaet: gelesen.hash,
         identitaet,
-      })
+      }, kontext)
       return erfolg(dauerhaft)
     } catch (fehler) {
-      return persistenzNachSchreiben(fehler)
+      return persistenzNachSchreiben(fehler, kontext)
     }
   }
 

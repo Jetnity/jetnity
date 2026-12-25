@@ -26,10 +26,11 @@ import {
   persistenzFehlerErzeugen,
   persistenzFehlerNachSchreibport,
   persistenzFehlerPruefen,
+  schreibvorgangKontextAnlegen,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
-  transaktionAusfuehren,
+  speicherSchreibvorgangAusfuehren,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
 import { transaktionalenSpeicherAnlegen, type SpeicherOptionen } from '@/lib/abo/stripe/integration/speicher'
 import { integrationLokalVerarbeiten } from '@/lib/abo/stripe/integration/verarbeitung'
@@ -484,15 +485,19 @@ describe('R2: Ereignisidentität und typisierte Persistenzfehler', () => {
   test('COMMIT_GESENDET gilt vor dem Absenden; unklarer Abschluss belastet die Sitzung', async () => {
     const sitzung = sitzungAnlegen()
     const gesehen: string[] = []
-    const ausgang = await transaktionAusfuehren({
+    const kontext = schreibvorgangKontextAnlegen()
+    const ausgang = await speicherSchreibvorgangAusfuehren({
+      kontext,
       sitzung,
-      beginnen: async () => { gesehen.push('BEGIN') },
-      arbeiten: async () => 'ok',
+      arbeiten: async () => {
+        gesehen.push('BEGIN')
+        return 'ok'
+      },
       commitSenden: async () => {
         gesehen.push('COMMIT')
         throw new Error('Verbindung weg')
       },
-      zurueckrollen: async () => true,
+      zuruecksetzen: () => undefined,
     })
     assert.equal(ausgang.ok, false)
     if (!ausgang.ok) {
@@ -558,6 +563,7 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
     const ident = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ id: 'evt_r3_fake', type: 'charge.succeeded' })))
     assert.equal(ident.ok, true)
     if (!ident.ok) return
+    const kontext = schreibvorgangKontextAnlegen()
     await assert.rejects(
       () => w.speicher.dauerhaftVerarbeiten({
         ereignisId: ident.identitaet.ereignisId,
@@ -581,9 +587,9 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
         jetztMs: TEST_JETZT_MS,
         ereignisIdentitaet: ident.hash,
         identitaet: ident.identitaet,
-      }),
+      }, kontext),
       (fehler: unknown) => {
-        const geprueft = persistenzFehlerNachSchreibport(fehler)
+        const geprueft = persistenzFehlerNachSchreibport(fehler, kontext)
         assert.equal(geprueft.code, 'EVIDENZ')
         return true
       },
@@ -593,8 +599,8 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
 
   test('erfolgreicher Commit mit anschliessendem ECONNRESET bleibt UNBEKANNT', async () => {
     const w = welt()
-    w.ports.dauerhaftVerarbeiten = async (eingabe) => {
-      await w.speicher.dauerhaftVerarbeiten(eingabe)
+    w.ports.dauerhaftVerarbeiten = async (eingabe, kontext) => {
+      await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
       const fehler = new Error('read ECONNRESET') as Error & { code: string }
       fehler.code = 'ECONNRESET'
       throw fehler
@@ -611,8 +617,8 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
 
   test('erfolgreicher Commit mit untypisiertem Fehlercode bleibt UNBEKANNT', async () => {
     const w = welt()
-    w.ports.dauerhaftVerarbeiten = async (eingabe) => {
-      await w.speicher.dauerhaftVerarbeiten(eingabe)
+    w.ports.dauerhaftVerarbeiten = async (eingabe, kontext) => {
+      await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
       throw { code: 'XX000' }
     }
     const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_xx' }))
@@ -656,11 +662,12 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
     }
     const ohneNachweis = persistenzFehlerNachSchreibport(
       persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }),
+      schreibvorgangKontextAnlegen(),
     )
     assert.equal(ohneNachweis.code, 'UNBEKANNT')
     const kopie = persistenzFehlerNachSchreibport({
       ...persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }),
-    })
+    }, schreibvorgangKontextAnlegen())
     assert.equal(kopie.code, 'UNBEKANNT')
   })
 
@@ -734,33 +741,38 @@ describe('R4: Rollback-Nachweisautorität', () => {
   test('keine frei aufrufbare Rollback-Bestätigung ohne aktive Transaktion', async () => {
     assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
     assert.equal('persistenzFehlerNachRollback' in PersistenzFehlerModul, false)
+    assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
     const ohneTransaktion = persistenzFehlerNachSchreibport(
       persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
+      schreibvorgangKontextAnlegen(),
     )
     assert.equal(ohneTransaktion.code, 'UNBEKANNT')
     assert.equal(ohneTransaktion.geschrieben, null)
     const sitzung = sitzungAnlegen()
-    const ohneRollback = await transaktionAusfuehren({
+    const kontext = schreibvorgangKontextAnlegen()
+    const ohneRollback = await speicherSchreibvorgangAusfuehren({
+      kontext,
       sitzung,
-      beginnen: async () => undefined,
       arbeiten: async () => {
         throw persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' })
       },
-      commitSenden: async () => undefined,
-      zurueckrollen: async () => false,
+      zuruecksetzen: () => {
+        throw new Error('Rollback nicht bestätigt')
+      },
     })
     assert.equal(ohneRollback.ok, false)
     if (!ohneRollback.ok) {
       assert.equal(ohneRollback.fehler.code, 'UNBEKANNT')
-      assert.equal(persistenzFehlerNachSchreibport(ohneRollback.fehler).code, 'UNBEKANNT')
+      assert.equal(persistenzFehlerNachSchreibport(ohneRollback.fehler, kontext).code, 'UNBEKANNT')
     }
   })
 
   test('bestätigter Rollback ist unveränderlich und nur einmal verbrauchbar', async () => {
     const w = welt({ fehlerVorher: true })
+    const kontext = schreibvorgangKontextAnlegen()
     let gefangen: unknown
     try {
-      await w.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r4_rollback'))
+      await w.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r4_rollback'), kontext)
     } catch (fehler) {
       gefangen = fehler
     }
@@ -769,28 +781,29 @@ describe('R4: Rollback-Nachweisautorität', () => {
     assert.throws(() => {
       ;(gefangen as { code: string }).code = 'UNBEKANNT'
     })
-    const kopie = persistenzFehlerNachSchreibport({ ...(gefangen as object) })
+    const kopie = persistenzFehlerNachSchreibport({ ...(gefangen as object) }, kontext)
     assert.equal(kopie.code, 'UNBEKANNT')
-    const erst = persistenzFehlerNachSchreibport(gefangen)
+    const erst = persistenzFehlerNachSchreibport(gefangen, kontext)
     assert.equal(erst.code, 'UNVERAENDERT')
     assert.equal(erst.geschrieben, false)
-    const wiederverwendet = persistenzFehlerNachSchreibport(gefangen)
+    const wiederverwendet = persistenzFehlerNachSchreibport(gefangen, kontext)
     assert.equal(wiederverwendet.code, 'UNBEKANNT')
     assert.equal(wiederverwendet.geschrieben, null)
   })
 
   test('fremder Rollback-Nachweis nach erfolgreichem Commit bleibt UNBEKANNT', async () => {
     const vorher = welt({ fehlerVorher: true })
+    const fremdKontext = schreibvorgangKontextAnlegen()
     let fremderNachweis: unknown
     try {
-      await vorher.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r4_fremd_quelle'))
+      await vorher.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r4_fremd_quelle'), fremdKontext)
     } catch (fehler) {
       fremderNachweis = fehler
     }
     assert.ok(fremderNachweis)
     const w = welt()
-    w.ports.dauerhaftVerarbeiten = async (eingabe) => {
-      await w.speicher.dauerhaftVerarbeiten(eingabe)
+    w.ports.dauerhaftVerarbeiten = async (eingabe, kontext) => {
+      await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
       throw fremderNachweis
     }
     const ausgang = await senden(w, stripeEreignis({ id: 'evt_r4_fremd' }))
@@ -813,5 +826,197 @@ describe('R4: Rollback-Nachweisautorität', () => {
       assert.equal(ausgang.wiederaufnahme, false)
     }
     assert.equal(w.speicher.alleEreignisse().length, 0)
+  })
+})
+
+function deferred() {
+  let resolve!: () => void
+  const promise = new Promise<void>((fertig) => {
+    resolve = fertig
+  })
+  return { promise, resolve }
+}
+
+async function rollbackMitKontext(
+  w: ReturnType<typeof welt>,
+  id: string,
+  kontext = schreibvorgangKontextAnlegen(),
+) {
+  try {
+    await w.speicher.dauerhaftVerarbeiten(rollbackEingabe(id), kontext)
+    throw new Error('Rollback erwartet')
+  } catch (fehler) {
+    return { kontext, fehler }
+  }
+}
+
+describe('R5: nebenläufige Vorgangsbindung und Nachweisautorität', () => {
+  test('G01: zwei gleichzeitig zurückgerollte Vorgänge behalten ihre eigenen Nachweise', async () => {
+    const aBereit = deferred()
+    const bBereit = deferred()
+    const frei = deferred()
+    const a = welt({
+      fehlerVorher: true,
+      nachBeginn: async () => {
+        aBereit.resolve()
+        await frei.promise
+      },
+    })
+    const b = welt({
+      fehlerVorher: true,
+      nachBeginn: async () => {
+        bBereit.resolve()
+        await frei.promise
+      },
+    })
+    const laufA = rollbackMitKontext(a, 'evt_r5_g01_a')
+    const laufB = rollbackMitKontext(b, 'evt_r5_g01_b')
+    await Promise.all([aBereit.promise, bBereit.promise])
+    frei.resolve()
+    const [ausA, ausB] = await Promise.all([laufA, laufB])
+    const nachweisA = persistenzFehlerNachSchreibport(ausA.fehler, ausA.kontext)
+    const nachweisB = persistenzFehlerNachSchreibport(ausB.fehler, ausB.kontext)
+    assert.equal(nachweisA.speicher, 'UNVERAENDERT')
+    assert.equal(nachweisA.geschrieben, false)
+    assert.equal(nachweisB.speicher, 'UNVERAENDERT')
+    assert.equal(nachweisB.geschrieben, false)
+  })
+
+  test('G02: erfolgreicher Commit akzeptiert keinen fremden Rollback-Nachweis', async () => {
+    const bFertig = deferred()
+    const aDarfZurueck = deferred()
+    const b = welt({
+      nachBeginn: async () => undefined,
+    })
+    const bKontext = schreibvorgangKontextAnlegen()
+    const bLauf = b.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r5_g02_b'), bKontext).then((wert) => {
+      bFertig.resolve()
+      return wert
+    })
+    await bFertig.promise
+    const bAusgang = await bLauf
+    assert.equal(bAusgang.ausgang, 'VERARBEITET')
+
+    const a = welt({
+      fehlerVorher: true,
+      nachBeginn: async () => {
+        await aDarfZurueck.promise
+      },
+    })
+    const aLauf = rollbackMitKontext(a, 'evt_r5_g02_a')
+    aDarfZurueck.resolve()
+    const ausA = await aLauf
+    const fremdBeiB = persistenzFehlerNachSchreibport(ausA.fehler, bKontext)
+    assert.equal(fremdBeiB.code, 'UNBEKANNT')
+    assert.equal(fremdBeiB.geschrieben, null)
+    assert.equal(fremdBeiB.wiederaufnahme, true)
+    const eigenA = persistenzFehlerNachSchreibport(ausA.fehler, ausA.kontext)
+    assert.equal(eigenA.speicher, 'UNVERAENDERT')
+    assert.equal(eigenA.geschrieben, false)
+  })
+
+  test('G03: überkreuzte Nachweise paralleler Vorgänge werden beide abgelehnt', async () => {
+    const aBereit = deferred()
+    const bBereit = deferred()
+    const frei = deferred()
+    const a = welt({
+      fehlerVorher: true,
+      nachBeginn: async () => {
+        aBereit.resolve()
+        await frei.promise
+      },
+    })
+    const b = welt({
+      fehlerVorher: true,
+      nachBeginn: async () => {
+        bBereit.resolve()
+        await frei.promise
+      },
+    })
+    const laufA = rollbackMitKontext(a, 'evt_r5_g03_a')
+    const laufB = rollbackMitKontext(b, 'evt_r5_g03_b')
+    await Promise.all([aBereit.promise, bBereit.promise])
+    frei.resolve()
+    const [ausA, ausB] = await Promise.all([laufA, laufB])
+    const kreuzA = persistenzFehlerNachSchreibport(ausA.fehler, ausB.kontext)
+    const kreuzB = persistenzFehlerNachSchreibport(ausB.fehler, ausA.kontext)
+    assert.equal(kreuzA.code, 'UNBEKANNT')
+    assert.equal(kreuzA.geschrieben, null)
+    assert.equal(kreuzB.code, 'UNBEKANNT')
+    assert.equal(kreuzB.geschrieben, null)
+    assert.equal(persistenzFehlerNachSchreibport(ausA.fehler, ausA.kontext).speicher, 'UNVERAENDERT')
+    assert.equal(persistenzFehlerNachSchreibport(ausB.fehler, ausB.kontext).speicher, 'UNVERAENDERT')
+  })
+
+  test('G04: fingierte Transaktion mit Callback-Rückgabe true erzeugt keinen Nachweis', async () => {
+    assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
+    assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
+    const kontext = schreibvorgangKontextAnlegen()
+    const fingiert = persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' })
+    const ohneAutoritaet = persistenzFehlerNachSchreibport(fingiert, kontext)
+    assert.equal(ohneAutoritaet.code, 'UNBEKANNT')
+    assert.equal(ohneAutoritaet.geschrieben, null)
+    assert.equal(ohneAutoritaet.wiederaufnahme, true)
+    const ohneReset = await speicherSchreibvorgangAusfuehren({
+      kontext,
+      sitzung: sitzungAnlegen(),
+      arbeiten: async () => {
+        throw persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' })
+      },
+      zuruecksetzen: () => {
+        throw new Error('kein tatsächlicher Rollback')
+      },
+    })
+    assert.equal(ohneReset.ok, false)
+    if (!ohneReset.ok) {
+      assert.equal(ohneReset.fehler.code, 'UNBEKANNT')
+      assert.equal(persistenzFehlerNachSchreibport(ohneReset.fehler, kontext).code, 'UNBEKANNT')
+    }
+  })
+
+  test('G05: tatsächlich bestätigter eigener Rollback bleibt UNVERAENDERT', async () => {
+    const w = welt({ fehlerVorher: true })
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r5_g05' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNVERAENDERT')
+      assert.equal(ausgang.geschrieben, false)
+      assert.equal(ausgang.wiederaufnahme, false)
+    }
+    assert.equal(w.speicher.alleEreignisse().length, 0)
+  })
+
+  test('G06: verlorene Commit-Antwort bleibt trotz späterem SELECT 1 UNBEKANNT', async () => {
+    const w = welt({ antwortVerloren: true })
+    const verloren = await senden(w, stripeEreignis({ id: 'evt_r5_g06' }))
+    assert.equal(verloren.ok, false)
+    if (!verloren.ok) {
+      assert.equal(verloren.speicher, 'UNBEKANNT')
+      assert.equal(verloren.geschrieben, null)
+      assert.equal(verloren.wiederaufnahme, true)
+    }
+    assert.equal(w.speicher.ereignisLesen('evt_r5_g06')?.ausgang, 'VERARBEITET')
+    const verfuegbar = w.speicher.ereignisLesen('evt_r5_g06') !== null
+    assert.equal(verfuegbar, true)
+    const gleiche = await senden(w, stripeEreignis({ id: 'evt_r5_g06' }))
+    assert.equal(gleiche.ok, false)
+    if (!gleiche.ok) assert.equal(gleiche.speicher, 'UNBEKANNT')
+  })
+
+  test('G07: manipulierte, kopierte und wiederverwendete Nachweise werden abgelehnt', async () => {
+    const w = welt({ fehlerVorher: true })
+    const kontext = schreibvorgangKontextAnlegen()
+    const aus = await rollbackMitKontext(w, 'evt_r5_g07', kontext)
+    assert.equal(Object.isFrozen(aus.fehler), true)
+    assert.throws(() => {
+      ;(aus.fehler as { code: string }).code = 'UNBEKANNT'
+    })
+    const kopie = persistenzFehlerNachSchreibport({ ...(aus.fehler as object) }, kontext)
+    assert.equal(kopie.code, 'UNBEKANNT')
+    const erst = persistenzFehlerNachSchreibport(aus.fehler, kontext)
+    assert.equal(erst.speicher, 'UNVERAENDERT')
+    const wieder = persistenzFehlerNachSchreibport(aus.fehler, kontext)
+    assert.equal(wieder.code, 'UNBEKANNT')
+    assert.equal(wieder.geschrieben, null)
   })
 })

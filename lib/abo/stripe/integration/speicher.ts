@@ -8,10 +8,12 @@ import { fingerabdruckLokalBilden, type FingerEingabe } from './fingerabdruck'
 import { identitaetGleich, identitaetHashBilden, type EreignisIdentitaet } from './identitaet'
 import {
   persistenzFehlerErzeugen,
+  schreibvorgangKontextAnlegen,
   sitzungAnlegen,
   sitzungWiederverwendenErlaubt,
-  transaktionAusfuehren,
+  speicherSchreibvorgangAusfuehren,
   type PersistenzFehler,
+  type SchreibvorgangKontext,
   type SitzungLage,
 } from './persistenzfehler'
 export type VerarbeitungsEingabe = FingerEingabe & {
@@ -46,6 +48,7 @@ export type SpeicherOptionen = {
   fehlerNachAbo?: boolean
   fehlerImEreignisbuch?: boolean
   antwortVerloren?: boolean
+  nachBeginn?: () => Promise<void>
 }
 
 type Bindung = { kunde: string; konto: string }
@@ -120,7 +123,7 @@ export type TransaktionalerSpeicher = {
   identitaetBinden: (eingabe: { konto: string; kunde: string; abo: string }) => 'GEBUNDEN' | 'UNVERAENDERT'
   identitaetLesen: (eingabe: { kunde: string; abo: string }) => { konto: string } | null
   fingerabdruckBilden: (eingabe: FingerEingabe) => string
-  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe) => Promise<DauerhaftAusgang>
+  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => Promise<DauerhaftAusgang>
   ereignisLesen: (id: string) => EreignisZeile | null
   aboLesen: (abo: string) => AboStand | null
   alleEreignisse: () => EreignisZeile[]
@@ -319,15 +322,17 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     },
     identitaetLesen,
     fingerabdruckBilden: fingerabdruckLokalBilden,
-    dauerhaftVerarbeiten(eingabe) {
+    dauerhaftVerarbeiten(eingabe, kontext) {
       return mitSperre(async () => {
         if (!sitzungWiederverwendenErlaubt(sitzung)) {
           werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
         }
+        const vorgang = kontext ?? schreibvorgangKontextAnlegen()
         const vorher = klonen(welt)
-        const ausgang = await transaktionAusfuehren({
+        const ausgang = await speicherSchreibvorgangAusfuehren({
+          kontext: vorgang,
           sitzung,
-          beginnen: async () => undefined,
+          nachBeginn: optionen.nachBeginn,
           arbeiten: async () => verarbeitenJetzt(eingabe),
           commitSenden: async () => {
             if (antwortVerloren) {
@@ -335,9 +340,8 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
               throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
             }
           },
-          zurueckrollen: async () => {
+          zuruecksetzen: () => {
             welt = vorher
-            return true
           },
         })
         if (!ausgang.ok) throw ausgang.fehler

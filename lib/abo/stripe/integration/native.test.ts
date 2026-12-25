@@ -1,6 +1,7 @@
 // Echtes PostgreSQL im eigenen Wegwerf-Cluster. Nie gegen eine gehostete Datenbank.
 import assert from 'node:assert/strict'
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile, execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -26,12 +27,15 @@ import {
 } from '@/lib/abo/stripe/integration/identitaet'
 import * as PersistenzFehlerModul from '@/lib/abo/stripe/integration/persistenzfehler'
 import {
+  nativerSchreibvorgangAusfuehren,
   persistenzFehlerErzeugen,
   persistenzFehlerNachSchreibport,
+  schreibvorgangKontextAnlegen,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
-  transaktionAusfuehren,
+  type NativerTransaktionskanal,
+  type SchreibvorgangKontext,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
 import type { VerarbeitungsEingabe } from '@/lib/abo/stripe/integration/speicher'
 
@@ -104,6 +108,74 @@ function sqlZeit(wert: string | null) {
   return wert === null ? 'NULL' : `'${wert}'::timestamptz`
 }
 
+function deferred() {
+  let resolve!: () => void
+  const promise = new Promise<void>((fertig) => {
+    resolve = fertig
+  })
+  return { promise, resolve }
+}
+
+type PsqlSitzung = {
+  kanal: NativerTransaktionskanal
+  schliessen: () => void
+}
+
+function psqlSitzungOeffnen(
+  psql: string,
+  cluster: Cluster,
+): PsqlSitzung {
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) if (/^(PG|PSQL)/.test(key)) delete env[key]
+  const kind = spawn(psql, [
+    '-X', '-q', '-A', '-t',
+    '-v', 'ON_ERROR_STOP=0',
+    '-v', 'VERBOSITY=verbose',
+    '-h', cluster.socket, '-p', '5432', '-U', cluster.user, '-d', 'postgres',
+  ], { env, stdio: ['pipe', 'pipe', 'pipe'] }) as ChildProcessWithoutNullStreams
+  let stdout = ''
+  let stderr = ''
+  kind.stdout.setEncoding('utf8')
+  kind.stderr.setEncoding('utf8')
+  kind.stdout.on('data', (teil: string) => { stdout += teil })
+  kind.stderr.on('data', (teil: string) => { stderr += teil })
+  let kette = Promise.resolve()
+  const befehl = (sql: string) => {
+    const lauf = kette.then(async () => {
+      const marke = randomUUID().replaceAll('-', '')
+      const start = `__S3B_${marke}__`
+      const ende = `__S3E_${marke}__`
+      const vorherOut = stdout.length
+      const vorherErr = stderr.length
+      kind.stdin.write(`\\echo ${start}\n${sql};\n\\echo ${ende}\n`)
+      const begonnen = Date.now()
+      while (!stdout.slice(vorherOut).includes(ende)) {
+        if (Date.now() - begonnen > 15_000) throw new Error('psql_sitzung_timeout')
+        await new Promise((fertig) => setTimeout(fertig, 10))
+      }
+      const out = stdout.slice(vorherOut)
+      const err = stderr.slice(vorherErr)
+      const startIdx = out.indexOf(start)
+      const endeIdx = out.indexOf(ende)
+      const text = out.slice(startIdx + start.length, endeIdx).trim()
+      const sqlstateTreffer = err.match(/SQLSTATE:\s*([A-Z0-9]{5})/) ?? err.match(/ERROR:\s+([A-Z0-9]{5}):/)
+      if (err.includes('ERROR:') || sqlstateTreffer) {
+        return { ok: false as const, sqlstate: sqlstateTreffer?.[1] ?? null, text: `${text}\n${err}`.trim() }
+      }
+      return { ok: true as const, text }
+    })
+    kette = lauf.then(() => undefined, () => undefined)
+    return lauf
+  }
+  return {
+    kanal: { befehl },
+    schliessen: () => {
+      try { kind.stdin.end() } catch { /* already closed */ }
+      try { kind.kill() } catch { /* already stopped */ }
+    },
+  }
+}
+
 test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async (t) => {
   const bins = lokaleBins()
   if (!bins) throw new Error('local_postgresql_not_available')
@@ -146,17 +218,6 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
       sqlText(werte.pauseWiederaufnahmeLage),
     ].join(', ')
   }
-  const sqlstateAusFehler = (fehler: unknown) => {
-    const text = fehler instanceof Error ? `${fehler.message}\n${'stderr' in fehler ? String((fehler as { stderr?: string }).stderr ?? '') : ''}` : String(fehler)
-    const treffer = text.match(/SQLSTATE:\s*([A-Z0-9]{5})/) ?? text.match(/ERROR:\s+([A-Z0-9]{5}):/)
-    if (treffer?.[1]) return treffer[1]
-    if (fehler && typeof fehler === 'object' && 'code' in fehler && typeof (fehler as { code: unknown }).code === 'string') {
-      const code = (fehler as { code: string }).code
-      return /^[A-Z0-9]{5}$/.test(code) || code === 'ECONNRESET' ? code : null
-    }
-    return null
-  }
-
   await sql(`
     CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;
@@ -189,6 +250,9 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
   }
   let snapshot: unknown = snapshotMitVersion()
   let sitzung = sitzungAnlegen()
+  let schreibSitzung = psqlSitzungOeffnen(bins.psql, cluster)
+  t.after(() => schreibSitzung.schliessen())
+  let antwortVerloren = false
   const ports = {
     identitaetLesen: async ({ kunde, abo }: { kunde: string; abo: string }) => {
       const zeile = await sql(`SELECT konto FROM stripe_ereignis_private.abos WHERE abo_ref = '${abo}' AND kunde_ref = '${kunde}'`)
@@ -230,45 +294,54 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     },
     anbieterStandLesen: async () => snapshot,
     fingerabdruckBilden: finger,
-    dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
-      let letzterFehler: unknown
-      const ausgang = await transaktionAusfuehren({
+    dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
+      const vorgang = kontext ?? schreibvorgangKontextAnlegen()
+      const ausgang = await nativerSchreibvorgangAusfuehren({
+        kontext: vorgang,
         sitzung,
-        beginnen: async () => undefined,
-        arbeiten: async () => {
-          try {
-            const roh = await als('service_role', `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${identitaetSql(eingabe)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`)
-            const gelesen = JSON.parse(roh) as {
-              ok: true
-              ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
-              ereignis_geschrieben: boolean
-              abo_geaendert: boolean
-              abo_gueltig: boolean
-              uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
-            }
-            return {
-              ok: true as const,
-              ausgang: gelesen.ausgang,
-              ereignisGeschrieben: gelesen.ereignis_geschrieben,
-              aboGeaendert: gelesen.abo_geaendert,
-              aboGueltig: gelesen.abo_gueltig,
-              uebernahme: gelesen.uebernahme,
-            }
-          } catch (fehler) {
-            letzterFehler = fehler
+        kanal: schreibSitzung.kanal,
+        schreiben: async () => {
+          const rolle = await schreibSitzung.kanal.befehl(`SET ROLE service_role; SET request.jwt.claims = '{"role":"service_role"}'`)
+          if (!rolle.ok) {
+            const fehler = new Error(rolle.text) as Error & { code: string | null }
+            fehler.code = rolle.sqlstate
             throw fehler
           }
+          const geschrieben = await schreibSitzung.kanal.befehl(
+            `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${identitaetSql(eingabe)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`,
+          )
+          if (!geschrieben.ok) {
+            const fehler = new Error(geschrieben.text) as Error & { code: string | null }
+            fehler.code = geschrieben.sqlstate
+            throw fehler
+          }
+          const gelesen = JSON.parse(geschrieben.text) as {
+            ok: true
+            ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
+            ereignis_geschrieben: boolean
+            abo_geaendert: boolean
+            abo_gueltig: boolean
+            uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
+          }
+          return {
+            ok: true as const,
+            ausgang: gelesen.ausgang,
+            ereignisGeschrieben: gelesen.ereignis_geschrieben,
+            aboGeaendert: gelesen.abo_geaendert,
+            aboGueltig: gelesen.abo_gueltig,
+            uebernahme: gelesen.uebernahme,
+          }
         },
-        commitSenden: async () => undefined,
-        zurueckrollen: async () => {
-          const sqlstate = sqlstateAusFehler(letzterFehler)
-          const verbindungsfehler = !sqlstate || sqlstate === 'ECONNRESET' || sqlstate.startsWith('08') || sqlstate === '57P01' || sqlstate === '57P02' || sqlstate === '57P03'
-          if (verbindungsfehler) return false
-          try {
-            await sql('SELECT 1')
-            return true
-          } catch {
-            return false
+        commitSenden: async () => {
+          const commit = await schreibSitzung.kanal.befehl('COMMIT')
+          if (!commit.ok) {
+            const fehler = new Error(commit.text) as Error & { code: string | null }
+            fehler.code = commit.sqlstate
+            throw fehler
+          }
+          if (antwortVerloren) {
+            antwortVerloren = false
+            throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
           }
         },
       })
@@ -276,7 +349,11 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
       return ausgang.wert
     },
     sitzungWiederverwendenErlaubt: () => sitzungWiederverwendenErlaubt(sitzung),
-    sitzungNeu: () => { sitzung = sitzungAnlegen() },
+    sitzungNeu: () => {
+      sitzung = sitzungAnlegen()
+      schreibSitzung.schliessen()
+      schreibSitzung = psqlSitzungOeffnen(bins.psql, cluster)
+    },
   }
 
   const senden = async (ereignis: ReturnType<typeof stripeEreignis>, extra: { kopf?: string; rohkoerper?: string } = {}) => {
@@ -598,7 +675,8 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
       ereignisIdentitaet: gelesen.hash,
       identitaet: gelesen.identitaet,
     }
-    await assert.rejects(() => ports.dauerhaftVerarbeiten(fakeEingabe))
+    const fakeKontext = schreibvorgangKontextAnlegen()
+    await assert.rejects(() => ports.dauerhaftVerarbeiten(fakeEingabe, fakeKontext))
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r3_fake'`), '0')
 
     const resetPorts = {
@@ -648,17 +726,19 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     })
     assert.equal(wiederaufnahme.ok && wiederaufnahme.ausgang, 'WIEDERHOLUNG')
 
-    const ohneRollback = persistenzFehlerNachSchreibport({ code: 'JT001' })
+    const ohneRollback = persistenzFehlerNachSchreibport({ code: 'JT001' }, schreibvorgangKontextAnlegen())
     assert.equal(ohneRollback.code, 'UNBEKANNT')
-    const ohneSqlstate = persistenzFehlerNachSchreibport(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }))
+    const ohneSqlstate = persistenzFehlerNachSchreibport(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }), schreibvorgangKontextAnlegen())
     assert.equal(ohneSqlstate.code, 'UNBEKANNT')
   })
 
   await t.test('R4: Rollback-Nachweis nur nach tatsächlicher Transaktion', async () => {
     assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
     assert.equal('persistenzFehlerNachRollback' in PersistenzFehlerModul, false)
+    assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
     const ohneTransaktion = persistenzFehlerNachSchreibport(
       persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
+      schreibvorgangKontextAnlegen(),
     )
     assert.equal(ohneTransaktion.code, 'UNBEKANNT')
 
@@ -666,6 +746,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const nachweisGelesen = ereignisIdentitaetLesen(nachweisRoh)
     assert.equal(nachweisGelesen.ok, true)
     if (!nachweisGelesen.ok) return
+    const nachweisKontext = schreibvorgangKontextAnlegen()
     let rollbackFehler: unknown
     try {
       await ports.dauerhaftVerarbeiten({
@@ -681,7 +762,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         jetztMs: TEST_JETZT_MS,
         ereignisIdentitaet: nachweisGelesen.hash,
         identitaet: nachweisGelesen.identitaet,
-      })
+      }, nachweisKontext)
     } catch (fehler) {
       rollbackFehler = fehler
     }
@@ -690,12 +771,12 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     assert.throws(() => {
       ;(rollbackFehler as { code: string }).code = 'UNBEKANNT'
     })
-    const kopie = persistenzFehlerNachSchreibport({ ...(rollbackFehler as object) })
+    const kopie = persistenzFehlerNachSchreibport({ ...(rollbackFehler as object) }, nachweisKontext)
     assert.equal(kopie.code, 'UNBEKANNT')
-    const bestaetigt = persistenzFehlerNachSchreibport(rollbackFehler)
+    const bestaetigt = persistenzFehlerNachSchreibport(rollbackFehler, nachweisKontext)
     assert.equal(bestaetigt.speicher, 'UNVERAENDERT')
     assert.equal(bestaetigt.geschrieben, false)
-    const wiederverwendet = persistenzFehlerNachSchreibport(rollbackFehler)
+    const wiederverwendet = persistenzFehlerNachSchreibport(rollbackFehler, nachweisKontext)
     assert.equal(wiederverwendet.code, 'UNBEKANNT')
 
     const fremdQuelle = stripeEreignis({ id: 'evt_nativ_r4_fremd_quelle' })
@@ -703,6 +784,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const fremdGelesen = ereignisIdentitaetLesen(fremdRoh)
     assert.equal(fremdGelesen.ok, true)
     if (!fremdGelesen.ok) return
+    const fremdKontext = schreibvorgangKontextAnlegen()
     let fremderNachweis: unknown
     try {
       await ports.dauerhaftVerarbeiten({
@@ -718,15 +800,15 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         jetztMs: TEST_JETZT_MS,
         ereignisIdentitaet: fremdGelesen.hash,
         identitaet: fremdGelesen.identitaet,
-      })
+      }, fremdKontext)
     } catch (fehler) {
       fremderNachweis = fehler
     }
     assert.ok(fremderNachweis)
     const commitPorts = {
       ...ports,
-      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
-        await ports.dauerhaftVerarbeiten(eingabe)
+      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
+        await ports.dauerhaftVerarbeiten(eingabe, kontext)
         throw fremderNachweis
       },
     }
@@ -752,6 +834,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const rollbackGelesen = ereignisIdentitaetLesen(rollbackRoh)
     assert.equal(rollbackGelesen.ok, true)
     if (!rollbackGelesen.ok) return
+    const rollbackKontext = schreibvorgangKontextAnlegen()
     await assert.rejects(
       () => ports.dauerhaftVerarbeiten({
         ereignisId: rollbackGelesen.identitaet.ereignisId,
@@ -766,15 +849,211 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         jetztMs: TEST_JETZT_MS,
         ereignisIdentitaet: rollbackGelesen.hash,
         identitaet: rollbackGelesen.identitaet,
-      }),
+      }, rollbackKontext),
       (fehler: unknown) => {
-        const geprueft = persistenzFehlerNachSchreibport(fehler)
+        const geprueft = persistenzFehlerNachSchreibport(fehler, rollbackKontext)
         assert.equal(geprueft.speicher, 'UNVERAENDERT')
         assert.equal(geprueft.geschrieben, false)
         return true
       },
     )
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r4_rollback'`), '0')
+  })
+
+  await t.test('R5: native Vorgangsbindung, Kanalrollback und G01–G07', async () => {
+    const fingerFalsch = async (id: string) => {
+      const gelesen = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ id })))
+      assert.equal(gelesen.ok, true)
+      if (!gelesen.ok) throw new Error('identitaet')
+      return {
+        ereignisId: gelesen.identitaet.ereignisId,
+        ereignisTyp: gelesen.identitaet.ereignisTyp,
+        kunde: 'cus_synthetisch_1',
+        abo: 'sub_synthetisch_1',
+        status: 'aktiv',
+        gueltigAb: '2026-01-01T00:00:00.000Z',
+        gueltigBis: '2026-06-01T00:00:00.000Z',
+        anbieterStand: TEST_ANBIETER_STAND,
+        fingerabdruck: 'kein-gueltiger-fingerabdruck',
+        jetztMs: TEST_JETZT_MS,
+        ereignisIdentitaet: gelesen.hash,
+        identitaet: gelesen.identitaet,
+      } satisfies VerarbeitungsEingabe
+    }
+    const rollbackNativ = async (id: string, sitzungLokal: PsqlSitzung, bereit?: () => void, warten?: Promise<void>) => {
+      const kontext = schreibvorgangKontextAnlegen()
+      try {
+        const ausgang = await nativerSchreibvorgangAusfuehren({
+          kontext,
+          sitzung: sitzungAnlegen(),
+          kanal: sitzungLokal.kanal,
+          nachBeginn: async () => {
+            bereit?.()
+            if (warten) await warten
+          },
+          schreiben: async () => {
+            const geschrieben = await sitzungLokal.kanal.befehl(
+              `SET ROLE service_role; SELECT public.stripe_ereignis_verarbeiten(${sqlText(id)}, 'customer.subscription.updated', ${identitaetSql(await fingerFalsch(id))}, 'kein-gueltiger-fingerabdruck', 'aktiv', '2026-01-01T00:00:00.000Z'::timestamptz, '2026-06-01T00:00:00.000Z'::timestamptz, '${TEST_ANBIETER_STAND}'::timestamptz)`,
+            )
+            if (!geschrieben.ok) {
+              const fehler = new Error(geschrieben.text) as Error & { code: string | null }
+              fehler.code = geschrieben.sqlstate
+              throw fehler
+            }
+            return geschrieben.text
+          },
+        })
+        if (!ausgang.ok) throw ausgang.fehler
+        throw new Error('Rollback erwartet')
+      } catch (fehler) {
+        return { kontext, fehler }
+      }
+    }
+
+    const aBereit = deferred()
+    const bBereit = deferred()
+    const frei = deferred()
+    const sitzungA = psqlSitzungOeffnen(bins.psql, cluster)
+    const sitzungB = psqlSitzungOeffnen(bins.psql, cluster)
+    t.after(() => { sitzungA.schliessen(); sitzungB.schliessen() })
+    const laufA = rollbackNativ('evt_nativ_r5_g01_a', sitzungA, () => aBereit.resolve(), frei.promise)
+    const laufB = rollbackNativ('evt_nativ_r5_g01_b', sitzungB, () => bBereit.resolve(), frei.promise)
+    await Promise.all([aBereit.promise, bBereit.promise])
+    frei.resolve()
+    const [ausA, ausB] = await Promise.all([laufA, laufB])
+    assert.equal(persistenzFehlerNachSchreibport(ausA.fehler, ausA.kontext).speicher, 'UNVERAENDERT')
+    assert.equal(persistenzFehlerNachSchreibport(ausB.fehler, ausB.kontext).speicher, 'UNVERAENDERT')
+
+    const g03A = deferred()
+    const g03B = deferred()
+    const g03Frei = deferred()
+    const sitzungC = psqlSitzungOeffnen(bins.psql, cluster)
+    const sitzungD = psqlSitzungOeffnen(bins.psql, cluster)
+    t.after(() => { sitzungC.schliessen(); sitzungD.schliessen() })
+    const laufC = rollbackNativ('evt_nativ_r5_g03_a', sitzungC, () => g03A.resolve(), g03Frei.promise)
+    const laufD = rollbackNativ('evt_nativ_r5_g03_b', sitzungD, () => g03B.resolve(), g03Frei.promise)
+    await Promise.all([g03A.promise, g03B.promise])
+    g03Frei.resolve()
+    const [ausC, ausD] = await Promise.all([laufC, laufD])
+    assert.equal(persistenzFehlerNachSchreibport(ausC.fehler, ausD.kontext).code, 'UNBEKANNT')
+    assert.equal(persistenzFehlerNachSchreibport(ausD.fehler, ausC.kontext).code, 'UNBEKANNT')
+
+    snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:06:00.000Z')
+    const commitKontext = schreibvorgangKontextAnlegen()
+    const commitEingabe = await (async () => {
+      const gelesen = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ id: 'evt_nativ_r5_g02' })))
+      assert.equal(gelesen.ok, true)
+      if (!gelesen.ok) throw new Error('identitaet')
+      return {
+        ereignisId: gelesen.identitaet.ereignisId,
+        ereignisTyp: gelesen.identitaet.ereignisTyp,
+        kunde: 'cus_synthetisch_1',
+        abo: 'sub_synthetisch_1',
+        status: 'beendet',
+        gueltigAb: '2026-12-01T00:00:00.000Z',
+        gueltigBis: '2027-01-01T00:00:00.000Z',
+        anbieterStand: '2026-12-15T12:06:00.000Z',
+        fingerabdruck: await finger({
+          ereignisId: gelesen.identitaet.ereignisId,
+          ereignisTyp: gelesen.identitaet.ereignisTyp,
+          kunde: 'cus_synthetisch_1',
+          abo: 'sub_synthetisch_1',
+          status: 'beendet',
+          gueltigAb: '2026-12-01T00:00:00.000Z',
+          gueltigBis: '2027-01-01T00:00:00.000Z',
+          anbieterStand: '2026-12-15T12:06:00.000Z',
+        }),
+        jetztMs: TEST_JETZT_MS,
+        ereignisIdentitaet: gelesen.hash,
+        identitaet: gelesen.identitaet,
+      } satisfies VerarbeitungsEingabe
+    })()
+    await ports.dauerhaftVerarbeiten(commitEingabe, commitKontext)
+    const sitzungE = psqlSitzungOeffnen(bins.psql, cluster)
+    t.after(() => sitzungE.schliessen())
+    const ausE = await rollbackNativ('evt_nativ_r5_g02_a', sitzungE)
+    const fremd = persistenzFehlerNachSchreibport(ausE.fehler, commitKontext)
+    assert.equal(fremd.code, 'UNBEKANNT')
+    assert.equal(fremd.geschrieben, null)
+    assert.equal(fremd.wiederaufnahme, true)
+    snapshot = snapshotMitVersion()
+
+    assert.equal('transaktionAusfuehren' in PersistenzFehlerModul, false)
+    const g04 = persistenzFehlerNachSchreibport(
+      persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }),
+      schreibvorgangKontextAnlegen(),
+    )
+    assert.equal(g04.code, 'UNBEKANNT')
+
+    const g05Kontext = schreibvorgangKontextAnlegen()
+    const g05Eingabe = await fingerFalsch('evt_nativ_r5_g05')
+    await assert.rejects(
+      () => ports.dauerhaftVerarbeiten(g05Eingabe, g05Kontext),
+      (fehler: unknown) => {
+        const geprueft = persistenzFehlerNachSchreibport(fehler, g05Kontext)
+        assert.equal(geprueft.speicher, 'UNVERAENDERT')
+        assert.equal(geprueft.geschrieben, false)
+        return true
+      },
+    )
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r5_g05'`), '0')
+
+    antwortVerloren = true
+    const g06Gelesen = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ id: 'evt_nativ_r5_g06' })))
+    assert.equal(g06Gelesen.ok, true)
+    if (!g06Gelesen.ok) return
+    const g06Eingabe = {
+      ereignisId: g06Gelesen.identitaet.ereignisId,
+      ereignisTyp: g06Gelesen.identitaet.ereignisTyp,
+      kunde: 'cus_synthetisch_1',
+      abo: 'sub_synthetisch_1',
+      status: 'aktiv',
+      gueltigAb: '2026-12-01T00:00:00.000Z',
+      gueltigBis: '2027-01-01T00:00:00.000Z',
+      anbieterStand: TEST_ANBIETER_STAND,
+      fingerabdruck: await finger({
+        ereignisId: g06Gelesen.identitaet.ereignisId,
+        ereignisTyp: g06Gelesen.identitaet.ereignisTyp,
+        kunde: 'cus_synthetisch_1',
+        abo: 'sub_synthetisch_1',
+        status: 'aktiv',
+        gueltigAb: '2026-12-01T00:00:00.000Z',
+        gueltigBis: '2027-01-01T00:00:00.000Z',
+        anbieterStand: TEST_ANBIETER_STAND,
+      }),
+      jetztMs: TEST_JETZT_MS,
+      ereignisIdentitaet: g06Gelesen.hash,
+      identitaet: g06Gelesen.identitaet,
+    } satisfies VerarbeitungsEingabe
+    const g06Kontext = schreibvorgangKontextAnlegen()
+    let g06Fehler: unknown
+    try {
+      await ports.dauerhaftVerarbeiten(g06Eingabe, g06Kontext)
+    } catch (fehler) {
+      g06Fehler = fehler
+    }
+    const g06 = persistenzFehlerNachSchreibport(g06Fehler, g06Kontext)
+    assert.equal(g06.speicher, 'UNBEKANNT')
+    assert.equal(g06.geschrieben, null)
+    assert.equal(g06.wiederaufnahme, true)
+    assert.equal(await sql('SELECT 1'), '1')
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r5_g06'`), '1')
+    sitzung = sitzungAnlegen()
+    schreibSitzung.schliessen()
+    schreibSitzung = psqlSitzungOeffnen(bins.psql, cluster)
+
+    const g07Kontext = schreibvorgangKontextAnlegen()
+    let g07Fehler: unknown
+    try {
+      await ports.dauerhaftVerarbeiten(await fingerFalsch('evt_nativ_r5_g07'), g07Kontext)
+    } catch (fehler) {
+      g07Fehler = fehler
+    }
+    assert.ok(g07Fehler && typeof g07Fehler === 'object')
+    assert.equal(Object.isFrozen(g07Fehler), true)
+    assert.equal(persistenzFehlerNachSchreibport({ ...(g07Fehler as object) }, g07Kontext).code, 'UNBEKANNT')
+    assert.equal(persistenzFehlerNachSchreibport(g07Fehler, g07Kontext).speicher, 'UNVERAENDERT')
+    assert.equal(persistenzFehlerNachSchreibport(g07Fehler, g07Kontext).code, 'UNBEKANNT')
   })
 
   await t.test('Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters', async () => {
