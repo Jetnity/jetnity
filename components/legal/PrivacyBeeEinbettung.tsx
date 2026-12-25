@@ -3,6 +3,7 @@
 import { createElement, useEffect, useRef, useState } from 'react'
 import type { Ref } from 'react'
 
+import { RECHTSLINK } from '@/components/legal/Rechtsseite'
 import {
   PRIVACYBEE_AUS_HINWEIS,
   PRIVACYBEE_BEREITSCHAFT_MS,
@@ -26,8 +27,7 @@ export type PrivacyBeePhase = 'aus' | 'laden' | 'bereit' | 'fehler'
 
 const ladungen = new Map<string, Promise<void>>()
 
-const linkKlasse =
-  'inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const linkKlasse = `inline-flex min-h-11 items-center ${RECHTSLINK}`
 
 function schnappschussLesen(el: HTMLElement): PrivacyBeeDomSchnappschuss {
   return {
@@ -80,7 +80,7 @@ function ladePrivacyBeeSkript(src: string, tag: string): Promise<void> {
 function Fallback({ flaeche }: { flaeche: PrivacyBeeFlaeche }) {
   if (flaeche === 'datenschutz') {
     return (
-      <div data-privacybee-fallback="datenschutz" className="mt-4 max-w-prose space-y-3 text-body text-muted-foreground">
+      <div data-privacybee-fallback="datenschutz" className="mt-4 space-y-3 text-body text-foreground">
         <p>{PRIVACYBEE_AUS_HINWEIS.datenschutz}</p>
         <a href={PRIVACYBEE_DATENSCHUTZ_URL} className={linkKlasse}>
           Datenschutzerklärung bei PrivacyBee
@@ -90,7 +90,7 @@ function Fallback({ flaeche }: { flaeche: PrivacyBeeFlaeche }) {
   }
 
   return (
-    <div data-privacybee-fallback="impressum" className="mt-4 max-w-prose space-y-3 text-body text-muted-foreground">
+    <div data-privacybee-fallback="impressum" className="mt-4 space-y-3 text-body text-foreground">
       <p>{PRIVACYBEE_AUS_HINWEIS.impressum}</p>
       <p>
         Schreib uns an{' '}
@@ -122,7 +122,11 @@ function VendorElement({
   }
   if (flaeche === 'datenschutz') props.type = 'dsgvo'
   return (
-    <div className="mt-8 min-w-0 overflow-x-auto" data-privacybee-slot={flaeche}>
+    // Der Text des Anbieters bringt dunkle Schrift mit. Er steht deshalb auch im Dunkeln auf einer hellen Fläche.
+    <div
+      className="mt-6 min-w-0 overflow-x-auto rounded-card border border-border bg-[rgb(var(--jet-surface-0))] p-5 text-[rgb(var(--jet-brand-900))] [color-scheme:light] sm:p-6"
+      data-privacybee-slot={flaeche}
+    >
       {createElement(PRIVACYBEE_ELEMENT[flaeche], props)}
     </div>
   )
