@@ -5,8 +5,8 @@ import type { TripItem } from '@/types/trips'
 import { kannBuchungMarkieren } from '@/lib/trips/buchung'
 
 export const W3_STATUS_TEXT = {
-  unverbindliches_angebot: 'Unverbindliches Angebot – nicht gebucht',
-  vom_nutzer_markiert: 'Von dir als gebucht markiert – nicht vom Anbieter bestätigt',
+  unverbindliches_angebot: 'Noch nicht gebucht',
+  vom_nutzer_markiert: 'Von dir als gebucht markiert',
   anbieter_bestaetigt: 'Vom Anbieter bestätigte Buchung',
 } as const
 
@@ -14,14 +14,25 @@ export const W3_STATUS_TEXT = {
 export type W3Leistungsstand = keyof typeof W3_STATUS_TEXT
 export type AktuellerLeistungsstand = Exclude<W3Leistungsstand, 'anbieter_bestaetigt'>
 
+export const W3_STATUS_ERKLAERUNG: Record<AktuellerLeistungsstand, string | undefined> = {
+  unverbindliches_angebot: undefined,
+  vom_nutzer_markiert: 'Jetnity prüft keine Buchung beim Anbieter.',
+}
+
 export function leistungsstand(punkt: Pick<TripItem, 'kind' | 'bookingStatus' | 'bookingSource'>): AktuellerLeistungsstand {
   return kannBuchungMarkieren(punkt) && punkt.bookingStatus === 'booked' && punkt.bookingSource === 'user'
     ? 'vom_nutzer_markiert'
     : 'unverbindliches_angebot'
 }
 
-export const W3_PREIS_UNBEKANNT = 'Preisstand unbekannt'
-export const W3_PREIS_HINWEIS = 'Preis kann sich ändern.'
+/** Eigene Aktivitäten und Notizen haben nichts zu buchen. «Noch nicht gebucht» wäre dort eine falsche Aufforderung. */
+export function leistungsstandText(punkt: Pick<TripItem, 'kind' | 'bookingStatus' | 'bookingSource' | 'provider' | 'bookingUrl'>): string {
+  const stand = leistungsstand(punkt)
+  const ohneBuchung = punkt.kind === 'note' || (punkt.kind === 'activity' && !punkt.provider && !punkt.bookingUrl)
+  return stand === 'unverbindliches_angebot' && ohneBuchung ? 'Geplant' : W3_STATUS_TEXT[stand]
+}
+
+export const W3_PREIS_UNBEKANNT = 'Preis beim Anbieter prüfen, er kann sich ändern'
 
 // The actual matching provider-search response supplies this timestamp.
 // It is the start of the search, not a live-price claim or guarantee.
@@ -36,5 +47,5 @@ export function suchzeitText(zeit: number | null | undefined): string | null {
 
 export function preisstandText(suchzeit?: number | null): string {
   const zeit = suchzeitText(suchzeit)
-  return zeit ? 'Preis aus Suche vom ' + zeit : W3_PREIS_UNBEKANNT
+  return zeit ? `Preis aus Suche vom ${zeit}, er kann sich ändern` : W3_PREIS_UNBEKANNT
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { LeistungsStatus, PreisstandHinweis } from '@/components/trips/LeistungsStatus'
+import { PlanpunktStatus } from '@/components/trips/LeistungsStatus'
 import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
 
 import { useId, useMemo } from 'react'
@@ -55,7 +55,7 @@ export default function EtappenTage({ days, reise, onDay }: {
                   {tag.vorschau.map(({ punkt, label }) => (
                     <span key={punkt.id} className="et-agenda-eintrag">
                       <span>{label}</span> {punkt.title.trim() || ART_BEZEICHNUNG[punkt.kind]}
-                      {punkt.kind !== 'note' && <span className="block min-w-0 break-words"><LeistungsStatus stand={leistungsstand(punkt)} /><PreisstandHinweis /></span>}
+                      {leistungsstand(punkt) === 'vom_nutzer_markiert' && <span className="mt-1 block min-w-0"><PlanpunktStatus punkt={punkt} /></span>}
                     </span>
                   ))}
                   {tag.anzahl === 0 && <span className="et-agenda-frei">Noch ohne Eintrag</span>}

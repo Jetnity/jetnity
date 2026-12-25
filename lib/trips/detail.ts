@@ -9,7 +9,7 @@
 // Domain-Ableitungen gelesen. Guest und Account nutzen dieselbe Logik.
 
 import { mobilitaetsAbdeckung } from '@/lib/mobility/kanten'
-import { leistungsstand, W3_STATUS_TEXT } from '@/lib/trips/angebot-buchung-anzeige'
+import { leistungsstand, leistungsstandText } from '@/lib/trips/angebot-buchung-anzeige'
 import { planpunktWann } from '@/lib/trips/datum-anzeige'
 import { gespeicherterPreis, kostenStand, type GespeicherterPreis, type KostenStand } from '@/lib/trips/kostenbild'
 import {
@@ -308,7 +308,7 @@ export function itemDetailAbleiten(
     startsOn: punkt.startsOn,
     endsOn: punkt.endsOn,
     bookingStatus: punkt.bookingStatus,
-    bookingStatusText: punkt.kind === 'note' ? 'Geplant' : W3_STATUS_TEXT[leistungsstand(punkt)],
+    bookingStatusText: leistungsstandText(punkt),
     priceAmount: punkt.priceAmount,
     priceCurrency: punkt.priceCurrency,
     stand: punkt.kind === 'note' ? null : kostenStand(punkt),

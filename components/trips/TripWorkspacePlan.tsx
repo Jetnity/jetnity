@@ -1,7 +1,6 @@
 'use client'
 
-import { LeistungsStatus, GespeicherterPreisstand } from '@/components/trips/LeistungsStatus'
-import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
+import { GespeicherterPreisstand, PlanpunktStatus } from '@/components/trips/LeistungsStatus'
 
 import * as React from 'react'
 import { tripMapEntryVisible } from '@/lib/maps/config'
@@ -778,7 +777,7 @@ function Planpunkt({
         <strong className="mt-1 block hyphens-auto break-words text-base font-semibold leading-snug text-brand-800">
           {punkt.title}
         </strong>
-        <span className="mt-1 block min-w-0">{punkt.kind === 'note' ? <span className="text-meta text-muted-foreground">Geplant</span> : <LeistungsStatus stand={leistungsstand(punkt)} />}</span>
+        {punkt.kind === 'note' ? null : <span className="mt-1.5 block min-w-0"><PlanpunktStatus punkt={punkt} /></span>}
         {punkt.note && (
           <span className="mt-1 block hyphens-auto break-words text-sm leading-6 text-ink-800">
             {punkt.note}

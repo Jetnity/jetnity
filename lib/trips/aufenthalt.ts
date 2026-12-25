@@ -130,7 +130,7 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
 }
 
 export function planungsstand(item: TripItem, reise: Trip): string {
-  if (leistungsstand(item) === 'vom_nutzer_markiert') return 'Selbst als gebucht markiert · extern nicht bestätigt'
+  if (leistungsstand(item) === 'vom_nutzer_markiert') return 'Von dir als gebucht markiert'
   return item.dayId && reise.days.some(day => day.id === item.dayId) ? 'Eingeplant · nicht gebucht' : 'Gemerkt · noch nicht eingeplant'
 }
 

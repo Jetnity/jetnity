@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 
 import { Preis } from '@/components/ui/preis'
-import { LeistungsStatus, PreisstandHinweis } from '@/components/trips/LeistungsStatus'
+import { LeistungsStatus } from '@/components/trips/LeistungsStatus'
 import type { BestandEintrag } from '@/lib/trips/organisieren/bestand'
 import type { Suchkategorie } from '@/lib/trips/workspace-mode'
 
@@ -61,7 +61,6 @@ export default function OrganisierenBestand({
               <span className="org-bestand-stand">
                 <LeistungsStatus stand={eintrag.stand === 'gebucht' ? 'vom_nutzer_markiert' : 'unverbindliches_angebot'} />
                 <PreisText preis={eintrag.preis} />
-                <PreisstandHinweis />
               </span>
             </>
           )

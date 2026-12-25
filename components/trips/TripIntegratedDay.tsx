@@ -1,7 +1,6 @@
 'use client'
 
-import { LeistungsStatus, PreisstandHinweis } from '@/components/trips/LeistungsStatus'
-import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
+import { PlanpunktStatus } from '@/components/trips/LeistungsStatus'
 
 import * as React from 'react'
 import { gespeicherterPreis } from '@/lib/trips/kostenbild'
@@ -55,7 +54,7 @@ export default function TripIntegratedDay({reise,dayId,ordered,selected,tasks=[]
         return <li key={item.id} className="flex min-w-0 flex-wrap justify-between gap-2">
           <span className="min-w-0 break-words">{item.title}{item.kind !== 'note' && <span className="mt-1 block">
             {(preis.art !== 'preis' || preis.quelle !== 'nutzer' || item.bookingStatus === 'booked') &&
-              <LeistungsStatus stand={leistungsstand(item)} />}<PreisstandHinweis />
+              <PlanpunktStatus punkt={item} />}
           </span>}</span>
           <span>{enthalten && preis.art === 'preis'
             ? (preis.quelle === 'nutzer' ? 'Eigener Gesamtpreis: ' : '') + betragLesbar(preis.betrag, preis.waehrung)
