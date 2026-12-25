@@ -255,7 +255,8 @@ function pageTest(options: {
   const page = laden<{ default: typeof ReiseSeite }>(PAGE, {
     'next/navigation': { notFound() { events.push('404'); throw NOT_FOUND } },
     'next/link': { default: (props: React.ComponentProps<'a'>) => React.createElement('a', props) },
-    'lucide-react': { AlertCircle: () => null },
+    'lucide-react': { CloudOff: () => null },
+    '@/components/ui/statuskarte': { Statuskarte: () => null, statusAktionHaupt: '', statusAktionNeben: '' },
     '@/lib/next/request-api': { leseRequestParam },
     '@/lib/seo/index-grenze': { NICHT_INDEXIEREN: {} },
     '@/lib/supabase/server': { async createServerComponentClient() {
@@ -358,7 +359,8 @@ describe('B01 authenticated page and account handoff', () => {
       assert.ok(React.isValidElement<{ 'data-konto-reise-zugriff': string; children: unknown }>(result))
       assert.equal(result.type, 'main')
       assert.equal(result.props['data-konto-reise-zugriff'], 'nicht-bestaetigt')
-      assert.match(JSON.stringify(result.props), /Reise erneut öffnen/)
+      assert.match(JSON.stringify(result.props), /Erneut versuchen/)
+      assert.match(JSON.stringify(result.props), /An der gespeicherten Reise ändert das nichts/)
       assert.match(JSON.stringify(result.props), /Zur Anmeldung/)
       assert.deepEqual(page.events, ['client', 'auth'], 'no guest, no account graph, no registry or evaluations')
     })

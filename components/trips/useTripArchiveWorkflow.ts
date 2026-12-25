@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { previousStatusAusReise } from '@/lib/account/reise-archiv'
 import type { Problem } from '@/lib/api/datenbank-lesen'
 import { reiseArchivLebenszyklus } from '@/lib/trips/archiv-aktionen'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import {
   archivKlasse,
   beobachtungAnwenden,
@@ -66,6 +67,7 @@ export function useTripArchiveWorkflow(
     const vorgang: ArchivVorgang = {
       operationId,
       tripId: reise.id,
+      titel: reiseTitelAnzeigen(reise),
       collectionId,
       aktion,
       status: reise.status,

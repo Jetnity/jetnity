@@ -25,6 +25,8 @@ const STILE = [
   'components/workspace/workspace-surfaces.css',
   'components/workspace/workspace-niveau.css',
 ]
+/** Vor der Hydration trägt die Shell noch «light» aus dem Server; allein das Attribut auf `html` entscheidet. */
+const TEXTE = ['shell', 'credit']
 
 function luminance(color: string | null): number | null {
   const match = color?.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
@@ -50,13 +52,9 @@ function dokument(theme: 'dark' | 'light' | 'green') {
   const css = STILE.map((datei) => readFileSync(datei, 'utf8')).join('\n')
     .replace(/<\/(style|script)/gi, '<\\/$1')
   const start = `localStorage.setItem(${JSON.stringify(WORKSPACE_THEME_KEY)}, ${JSON.stringify(theme)});`
-  return `<!doctype html><html lang="de"><head><script>${start}${WORKSPACE_THEME_BOOT}</script><style>${css}
-.text-brand-800{color:rgb(21,58,51)}
-.text-ink-700{color:rgb(111,130,125)}
-.bg-white\\/70{background-color:rgb(255,255,255)}
-</style></head><body>
+  return `<!doctype html><html lang="de"><head><script>${start}${WORKSPACE_THEME_BOOT}</script><style>${css}</style></head><body>
 <div class="workspace-shell" data-workspace-theme="light">
-<header class="workspace-header"><span class="workspace-default-title">Deine Reise</span></header>
+<header class="workspace-header"></header>
 <div class="workspace-page"><div class="workspace-content">${markup}</div>
 <footer class="workspace-credit"><span>Jetnity</span></footer></div></div>
 <script>
@@ -67,7 +65,7 @@ const grundVon=(el)=>{let knoten=el;while(knoten){const farbe=deckend(getCompute
 const nehmen=()=>{
   const shell=document.querySelector('.workspace-shell');
   const karten=[...document.querySelectorAll('[data-gast-lese-platzhalter]')];
-  const ziele=[['shell',shell],['haupt',document.querySelector('.text-brand-800')],['neben',document.querySelector('.text-ink-700')],['kopf',document.querySelector('.workspace-default-title')],['credit',document.querySelector('.workspace-credit')]];
+  const ziele=[['shell',shell],['credit',document.querySelector('.workspace-credit')]];
   proben.push({
     html:document.documentElement.getAttribute('data-workspace-theme'),
     shellAttr:shell?shell.getAttribute('data-workspace-theme'):null,
@@ -115,65 +113,34 @@ function textKontrast(probe: Probe, name: string): number {
   return kontrast(text.farbe, text.grund)
 }
 
-test('dunkle Ladeplatzhalter sind vor der Hydration dunkel, helle bleiben hell', { timeout: 45_000 }, async () => {
+test('der Ladeplatzhalter der Gastreise hat vom ersten Bild an die gewählte Darstellung und sagt seinen Zustand', { timeout: 45_000 }, async () => {
   const markup = renderToStaticMarkup(createElement(GastReiseLeseWarte))
-  assert.equal(markup.match(/data-gast-lese-platzhalter/g)?.length, 2)
-  assert.equal(markup.includes('bg-white/70'), false)
-  const mint = readFileSync('styles/white-mint.css', 'utf8')
-  assert.match(mint, /\.workspace-shell\[data-workspace-theme="light"\] \.workspace-content :where\(\.text-brand-600/)
-  assert.match(mint, /\.workspace-shell\[data-workspace-theme="light"\] \.workspace-content :where\(\.text-ink-500/)
+  assert.equal(markup.match(/data-gast-lese-platzhalter/g)?.length, 1, 'eine Karte, weil ein Gast eine Reise hat')
+  assert.match(markup, /role="status" aria-busy="true"/)
+  assert.match(markup, /<span class="sr-only">Jetnity sieht nach, ob auf diesem Gerät schon eine Reise liegt\.<\/span>/)
 
   const browser = await browserStarten()
   try {
-    const dunkelSeite = await browser.newPage({ viewport: { width: 390, height: 844 } })
-    const dunkel = await messen(dunkelSeite, 'dark')
-    await dunkelSeite.close()
-    assert.equal(dunkel.length, 12)
-    for (const probe of dunkel) {
-      assert.equal(probe.html, 'dark')
-      assert.equal(probe.shellAttr, 'light')
-      assert.equal(probe.platzhalter.length, 2, JSON.stringify(probe))
-      assert.ok((luminance(probe.shell) ?? 1) < 0.2, probe.shell ?? '')
-      for (const farbe of probe.platzhalter) assert.ok((luminance(farbe) ?? 1) < 0.2, farbe)
-      for (const name of ['shell', 'haupt', 'neben', 'kopf', 'credit']) {
-        const wert = textKontrast(probe, name)
-        assert.ok(wert >= 4.5, `${name} ${wert.toFixed(2)}:1 ${JSON.stringify(probe.texte)}`)
-      }
-    }
-
-    const gruenSeite = await browser.newPage({ viewport: { width: 390, height: 844 } })
-    const gruen = await messen(gruenSeite, 'green')
-    await gruenSeite.close()
-    assert.equal(gruen.length, 12)
-    for (const probe of gruen) {
-      assert.equal(probe.html, 'dark')
-      assert.equal(probe.shellAttr, 'light')
-      assert.equal(probe.platzhalter.length, 2, JSON.stringify(probe))
-      for (const farbe of probe.platzhalter) assert.ok((luminance(farbe) ?? 1) < 0.2, farbe)
-      for (const name of ['shell', 'haupt', 'neben']) {
-        const wert = textKontrast(probe, name)
-        assert.ok(wert >= 4.5, `${name} ${wert.toFixed(2)}:1`)
-      }
-    }
-
-    const hellSeite = await browser.newPage({ viewport: { width: 390, height: 844 } })
-    const hell = await messen(hellSeite, 'light')
-    await hellSeite.close()
-    assert.equal(hell.length, 12)
-    const hellErste = hell[0]
-    assert.ok(hellErste)
-    assert.equal(hellErste.html, null)
-    assert.equal(hellErste.shellAttr, 'light')
-    const hellHaupt = hellErste.texte.find((eintrag) => eintrag.name === 'haupt')
-    const hellNeben = hellErste.texte.find((eintrag) => eintrag.name === 'neben')
-    assert.equal(hellHaupt?.farbe, 'rgb(27, 42, 38)')
-    assert.equal(hellNeben?.farbe, 'rgb(74, 95, 87)')
-    for (const probe of hell) {
-      assert.equal(probe.platzhalter.length, 2, JSON.stringify(probe))
-      for (const farbe of probe.platzhalter) assert.ok((luminance(farbe) ?? 0) > 0.7, farbe)
-      for (const name of ['shell', 'haupt', 'neben', 'kopf', 'credit']) {
-        const wert = textKontrast(probe, name)
-        assert.ok(wert >= 4.5, `${name} ${wert.toFixed(2)}:1 ${JSON.stringify(probe.texte)}`)
+    // «green» ist die alte dritte Darstellung; das Boot-Skript führt sie als dunkel weiter.
+    for (const theme of ['dark', 'green', 'light'] as const) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+      const proben = await messen(page, theme)
+      await page.close()
+      const dunkel = theme !== 'light'
+      assert.equal(proben.length, 12)
+      for (const probe of proben) {
+        assert.equal(probe.html, dunkel ? 'dark' : null)
+        assert.equal(probe.shellAttr, 'light')
+        assert.equal(probe.platzhalter.length, 1, JSON.stringify(probe))
+        for (const farbe of [probe.shell, ...probe.platzhalter]) {
+          const helligkeit = luminance(farbe)
+          assert.ok(helligkeit !== null && (dunkel ? helligkeit < 0.2 : helligkeit > 0.7), `${theme}: ${farbe}`)
+        }
+        assert.notEqual(probe.platzhalter[0], probe.shell, `${theme}: die Karte hebt sich vom Grund ab`)
+        for (const name of TEXTE) {
+          const wert = textKontrast(probe, name)
+          assert.ok(wert >= 4.5, `${theme} ${name} ${wert.toFixed(2)}:1 ${JSON.stringify(probe.texte)}`)
+        }
       }
     }
   } finally {

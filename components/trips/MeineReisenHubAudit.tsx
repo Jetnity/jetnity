@@ -2,23 +2,13 @@
 
 // components/trips/MeineReisenHubAudit.tsx
 //
-// Fixture-Harness für den Premium-Hub. Keine Produktdaten, kein Schreibweg.
-// Die Gruppen entstehen weiterhin erst in KontoReisenGruppen am Geräte-Kalendertag.
-
-import type { Route } from 'next'
-import Link from 'next/link'
-import { AlertCircle, MapPin, Plus } from 'lucide-react'
+// Prüfansicht für «Meine Reisen»: die echte Ansicht mit festen Zeilen statt einer
+// Kontoabfrage. Keine Produktdaten; die Archivaktion läuft ohne Anmeldung ins Leere.
 
 import AccountNavigation from '@/components/account/AccountNavigation'
-import MyTripsCollection from '@/components/trips/MyTripsCollection'
-import KontoReisenGruppen from '@/components/trips/KontoReisenGruppen'
-import { REISEN_LISTE_GRENZE } from '@/lib/trips/liste-grenze'
-import { Seitenkopf } from '@/components/ui/seitenkopf'
-import {
-  MEINE_REISEN_HAUPT,
-  MEINE_REISEN_INNEN,
-  MEINE_REISEN_NEU,
-} from '@/lib/trips/my-trips-premium-hub-ux-1'
+import KontoReisenAnsicht from '@/components/trips/KontoReisenAnsicht'
+import { MEINE_REISEN_HAUPT, MEINE_REISEN_INNEN } from '@/lib/trips/my-trips-premium-hub-ux-1'
+import { REISEN_SAMMLUNG_SEITENGROESSE } from '@/lib/trips/reisen-sammlung-abfrage'
 import type { TripSummary } from '@/types/trips'
 
 export type MeineReisenHubAuditZustand =
@@ -29,7 +19,6 @@ export type MeineReisenHubAuditZustand =
   | 'fehler'
   | 'grenze'
   | 'sammlung'
-  | 'sammlung-leer'
 
 function plusTage(iso: string, tage: number) {
   const [jahr, monat, tag] = iso.split('-').map(Number)
@@ -57,9 +46,9 @@ function reise(teil: Partial<TripSummary> & Pick<TripSummary, 'id' | 'title'>): 
 }
 
 function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSummary[] {
-  if (zustand === 'leer' || zustand === 'fehler' || zustand === 'sammlung-leer') return []
+  if (zustand === 'leer' || zustand === 'fehler') return []
   if (zustand === 'grenze') {
-    return Array.from({ length: REISEN_LISTE_GRENZE }, (_, index) =>
+    return Array.from({ length: REISEN_SAMMLUNG_SEITENGROESSE }, (_, index) =>
       reise({
         id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
         title: `Reise ${index + 1}`,
@@ -184,24 +173,6 @@ function fixtures(zustand: MeineReisenHubAuditZustand, heute: string): TripSumma
   ]
 }
 
-function kopf() {
-  return (
-    <Seitenkopf
-      kicker="Dein Jetnity"
-      titel="Meine Reisen"
-      className="mb-6"
-      aktion={
-        <Link href={'/planen' as Route} className={MEINE_REISEN_NEU}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Neue Reise
-        </Link>
-      }
-    >
-      In deinem Konto gespeichert und auf allen deinen Geräten sichtbar.
-    </Seitenkopf>
-  )
-}
-
 export default function MeineReisenHubAudit({
   zustand,
   heute,
@@ -209,63 +180,25 @@ export default function MeineReisenHubAudit({
   zustand: MeineReisenHubAuditZustand
   heute: string
 }) {
-  const reisen = fixtures(zustand, heute)
-
+  const zeilen = fixtures(zustand, heute)
   return (
     <>
       <AccountNavigation />
       <main data-reisen-audit={zustand} className={MEINE_REISEN_HAUPT}>
         <div className={MEINE_REISEN_INNEN}>
-          {kopf()}
-          {zustand === 'fehler' ? (
-            <section
-              role="alert"
-              className="rounded-[26px] border border-red-200 bg-red-50 px-6 py-10 text-center sm:px-10"
-            >
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-red-600">
-                <AlertCircle className="h-5 w-5" />
-              </span>
-              <h2 className="mt-5 text-xl font-semibold text-red-800">
-                Deine Reisen konnten nicht geladen werden.
-              </h2>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-red-700">
-                Das ist ein Fehler auf unserer Seite, nicht in deinen Daten. Bitte lade die Seite neu.
-              </p>
-            </section>
-          ) : zustand === 'leer' ? (
-            <section className="rounded-[30px] border border-dashed border-line-400 bg-white/65 px-6 py-14 text-center sm:px-10">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-100 text-brand-600">
-                <MapPin className="h-5 w-5" />
-              </span>
-              <h2 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-brand-800">
-                Noch keine Reise in deinem Konto.
-              </h2>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-ink-700">
-                Erstelle deine erste Reise. Sie wird dauerhaft gespeichert und lässt sich von jedem Gerät aus
-                weiterplanen.
-              </p>
-              <Link
-                href={'/planen' as Route}
-                className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-brand-800 px-5 text-sm font-semibold text-white"
-              >
-                <Plus className="h-4 w-4" />
-                Reise erstellen
-              </Link>
-            </section>
-          ) : zustand === 'sammlung' || zustand === 'sammlung-leer' ? (
-            // Die echte Sammlung von /reisen, nur mit festen Zeilen statt einer Kontoabfrage.
-            <MyTripsCollection
-              ergebnis={{
-                ungueltig: false, zeilen: reisen, problem: null, hatWeiter: false, naechsterCursor: null,
-                q: '', archiv: 'alle', cursor: null, adresse: '/reisen',
-              }}
-              fehlerTitel="Deine Reisen konnten nicht geladen werden."
-              leerTitel="Noch keine Reise in deinem Konto."
-              fehlerHinweis=""
-            />
-          ) : (
-            <KontoReisenGruppen reisen={reisen} />
-          )}
+          <KontoReisenAnsicht
+            ergebnis={{
+              ungueltig: false,
+              zeilen,
+              problem: zustand === 'fehler' ? { status: 503, message: 'Prüfzustand' } : null,
+              hatWeiter: zustand === 'grenze',
+              naechsterCursor: zustand === 'grenze' ? 'naechste' : null,
+              q: '',
+              archiv: 'alle',
+              cursor: null,
+              adresse: '/reisen',
+            }}
+          />
         </div>
       </main>
     </>
