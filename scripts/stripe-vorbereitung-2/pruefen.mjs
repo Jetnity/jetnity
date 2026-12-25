@@ -7,9 +7,11 @@ import { join, relative } from 'node:path'
 
 const wurzel = process.cwd()
 const evidence = join(wurzel, 'scripts/stripe-vorbereitung-2/evidence')
-const vorher = join(evidence, 'vorher-64e1de1b4')
+const vorherAlt = join(evidence, 'vorher-64e1de1b4')
+const vorher = join(evidence, 'vorher-144b65a0b')
 mkdirSync(evidence, { recursive: true })
 mkdirSync(join(evidence, 'native-30'), { recursive: true })
+mkdirSync(vorherAlt, { recursive: true })
 mkdirSync(vorher, { recursive: true })
 
 const geschuetzt = [
@@ -128,7 +130,7 @@ const funktionsHashes = {
     'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)': 'aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8',
     'stripe_ereignis_private.konto_aktiv(uuid)': 'bca7635df270d67c967bbd610b7f8504ee7f68f9470241614ed117b9f5b95262',
     'stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)': 'be9a756e682b294674704e026b56cf4906e3b5b25dfc6799f71171816a3c9338',
-    'stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)': 'e0e0a0281eb6554e9777d9b4e17fb39f9610e43bc88a2b37b6486171e568f79d',
+    'stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)': '81dce27f5975aeaed9edd32e8897e7cdce8d5ceb82f2e3271d2501a8d3ec6a60',
   },
 }
 writeFileSync(join(evidence, 'funktionsrumpf-hashes.json'), `${JSON.stringify(funktionsHashes, null, 2)}\n`)
@@ -156,7 +158,7 @@ const nachweis = {
   envAktivierung: false,
   echteAnbieteranfragen: false,
   gehosteteDatenbank: false,
-  vorherigerHead: '64e1de1b4afe9b0eaeb11781e9143b31a07beb76',
+  vorherigerHead: '144b65a0bb171bb6b355fde1f48c3b8295a825ec',
   geschuetzteHashes: hashes,
   codeHashes,
 }
@@ -167,7 +169,7 @@ const sammle = (ordner) => {
   for (const name of readdirSync(ordner).sort()) {
     const pfad = join(ordner, name)
     if (statSync(pfad).isDirectory()) {
-      if (name === 'vorher-64e1de1b4') continue
+      if (name === 'vorher-64e1de1b4' || name === 'vorher-144b65a0b') continue
       gefunden.push(...sammle(pfad))
     } else if (name !== 'SHA256SUMS') {
       gefunden.push(relative(evidence, pfad))

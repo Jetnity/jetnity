@@ -349,8 +349,10 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
       ['GRANT EXECUTE ON FUNCTION public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz) TO authenticated', 'REVOKE EXECUTE ON FUNCTION public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz) FROM authenticated'],
     ]) {
       await sql(kaputt)
-      await assert.rejects(() => datei('nachpruefung.sql'), /./)
+      await assert.rejects(() => datei('install.sql'), /Katalog weicht ab/)
+      await assert.rejects(() => datei('nachpruefung.sql'), /Katalog weicht ab/)
       await sql(heil)
+      await datei('install.sql')
       await datei('nachpruefung.sql')
     }
   })
@@ -513,32 +515,91 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     assert.equal(JSON.parse(await verarbeiten('evt_sperre_alt', 'cus_sperre', 'sub_sperre')).abo_gueltig, false)
   })
 
+  await t.test('kanonischer Fingerabdruck unterscheidet NULL, Leere und Trennzeichen und normalisiert Zeit', async () => {
+    const leer = await fp('evt_fp', 'customer.subscription.updated', '', 'sub_fp')
+    const fehlt = await fp('evt_fp', 'customer.subscription.updated', null, 'sub_fp')
+    assert.notEqual(leer, fehlt)
+    const trennerA = await fp('evt_fp', 'customer.subscription.updated', `cus_a${String.fromCharCode(31)}b`, 'sub_fp')
+    const trennerB = await fp('evt_fp', 'customer.subscription.updated', 'cus_a', `b${String.fromCharCode(31)}sub_fp`)
+    assert.notEqual(trennerA, trennerB)
+    const utc = await fp('evt_fp', 'customer.subscription.updated', 'cus_fp', 'sub_fp', 'aktiv', '2026-01-01T00:00:00Z', '2099-01-01T00:00:00Z', '2026-06-01T00:00:00Z')
+    const versetzt = await fp('evt_fp', 'customer.subscription.updated', 'cus_fp', 'sub_fp', 'aktiv', '2026-01-01T01:00:00+01:00', '2099-01-01T01:00:00+01:00', '2026-06-01T02:00:00+02:00')
+    assert.equal(utc, versetzt)
+    const konto = await neuesKonto()
+    await binden(konto, 'cus_fp', 'sub_fp')
+    const erst = JSON.parse(await verarbeiten('evt_fp', 'cus_fp', 'sub_fp'))
+    assert.equal(erst.ausgang, 'VERARBEITET')
+    const gespeichert = await sql(`SELECT fingerabdruck FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_fp'`)
+    const wiederVersetzt = await als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_fp', 'customer.subscription.updated', '${versetzt}', 'cus_fp', 'sub_fp', 'aktiv', '2026-01-01T01:00:00+01:00', '2099-01-01T01:00:00+01:00', '2026-06-01T02:00:00+02:00')`)
+    assert.equal(JSON.parse(wiederVersetzt).ausgang, 'WIEDERHOLUNG')
+    assert.equal(await sql(`SELECT fingerabdruck FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_fp'`), gespeichert)
+    await assert.rejects(
+      () => als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_fp', 'customer.subscription.updated', '${fehlt}', '', 'sub_fp', 'aktiv', '${stand.von}', '${stand.bis}', '${stand.anbieter}')`),
+      /Fingerabdruck und Verarbeitungseingaben widersprechen sich|Widersprüchliche Ereignisidentität|unvollständig/,
+    )
+    assert.equal(await sql(`SELECT fingerabdruck FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_fp'`), gespeichert)
+  })
+
   await t.test('Katalogmanipulation wird von Installation und Nachprüfung abgelehnt', async () => {
+    const ablehnen = async (muster: RegExp) => {
+      await assert.rejects(() => datei('install.sql'), muster)
+      await assert.rejects(() => datei('nachpruefung.sql'), muster)
+    }
+
     await sql(`CREATE TABLE stripe_ereignis_private.fremd (id integer)`)
-    await assert.rejects(() => datei('install.sql'), /Unerwartetes vorhandenes Objekt|Tabellenbestand/)
-    await assert.rejects(() => datei('nachpruefung.sql'), /Tabellenbestand|Unerwartetes/)
+    await ablehnen(/Katalog weicht ab: Tabellenbestand|Katalog weicht ab: unerwartetes Schemaobjekt/)
     assert.equal(await sql(`SELECT to_regclass('stripe_ereignis_private.fremd') IS NOT NULL`), 't')
     await sql(`DROP TABLE stripe_ereignis_private.fremd`)
 
     await sql(`ALTER TABLE stripe_ereignis_private.kunden ADD COLUMN extra text`)
-    await assert.rejects(() => datei('install.sql'), /Unerwartetes vorhandenes Objekt|kunden weicht ab/)
-    await assert.rejects(() => datei('nachpruefung.sql'), /Spalten von kunden/)
+    await ablehnen(/Katalog weicht ab: Spalten von kunden/)
     await sql(`ALTER TABLE stripe_ereignis_private.kunden DROP COLUMN extra`)
 
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden ALTER COLUMN gebunden_um SET DEFAULT '2020-01-01T00:00:00Z'`)
+    await ablehnen(/Katalog weicht ab: Spalten von kunden/)
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden ALTER COLUMN gebunden_um SET DEFAULT pg_catalog.now()`)
+
     await sql(`ALTER TABLE stripe_ereignis_private.abos DROP CONSTRAINT abos_kunde_konto_fk`)
-    await assert.rejects(() => datei('install.sql'), /strukturelle Kontobindung|Unerwartetes vorhandenes Objekt/)
-    await assert.rejects(() => datei('nachpruefung.sql'), /Constraints weichen ab|Strukturelle Kontobindung/)
+    await ablehnen(/Katalog weicht ab: Constraints/)
     await sql(`ALTER TABLE stripe_ereignis_private.abos ADD CONSTRAINT abos_kunde_konto_fk FOREIGN KEY (kunde_ref, konto) REFERENCES stripe_ereignis_private.kunden (kunde_ref, konto)`)
 
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden DROP CONSTRAINT kunden_ref_laenge`)
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden ADD CONSTRAINT kunden_ref_laenge CHECK (char_length(kunde_ref) BETWEEN 1 AND 201)`)
+    await ablehnen(/Katalog weicht ab: Constraints/)
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden DROP CONSTRAINT kunden_ref_laenge`)
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden ADD CONSTRAINT kunden_ref_laenge CHECK (char_length(kunde_ref) BETWEEN 1 AND 200)`)
+
+    await sql(`ALTER TABLE stripe_ereignis_private.ereignisse DROP CONSTRAINT ereignisse_ausgang`)
+    await sql(`ALTER TABLE stripe_ereignis_private.ereignisse ADD CONSTRAINT ereignisse_ausgang CHECK (ausgang IN ('VERARBEITET', 'IGNORIERT')) NOT VALID`)
+    await ablehnen(/Katalog weicht ab: Constraints/)
+    await sql(`ALTER TABLE stripe_ereignis_private.ereignisse DROP CONSTRAINT ereignisse_ausgang`)
+    await sql(`ALTER TABLE stripe_ereignis_private.ereignisse ADD CONSTRAINT ereignisse_ausgang CHECK (ausgang IN ('VERARBEITET', 'IGNORIERT'))`)
+
+    await sql(`DROP INDEX stripe_ereignis_private.stripe_abos_konto_idx`)
+    await sql(`CREATE INDEX stripe_abos_konto_idx ON stripe_ereignis_private.abos (kunde_ref)`)
+    await ablehnen(/Katalog weicht ab: Indexdefinitionen/)
+    await sql(`DROP INDEX stripe_ereignis_private.stripe_abos_konto_idx`)
+    await sql(`CREATE INDEX stripe_abos_konto_idx ON stripe_ereignis_private.abos (konto)`)
+
     await sql(`CREATE FUNCTION stripe_ereignis_private.fremd() RETURNS integer LANGUAGE sql AS 'SELECT 1'`)
-    await assert.rejects(() => datei('install.sql'), /Funktionsbestand|Unerwartetes vorhandenes Objekt/)
-    await assert.rejects(() => datei('nachpruefung.sql'), /Funktionsbestand/)
+    await ablehnen(/Katalog weicht ab: Funktionsbestand/)
     await sql(`DROP FUNCTION stripe_ereignis_private.fremd()`)
+
+    await sql(`CREATE FUNCTION public.s2_trigger() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$`)
+    await sql(`CREATE TRIGGER s2_fremd BEFORE INSERT ON stripe_ereignis_private.ereignisse FOR EACH ROW EXECUTE FUNCTION public.s2_trigger()`)
+    await ablehnen(/Katalog weicht ab: unerwarteter Trigger/)
+    await sql(`DROP TRIGGER s2_fremd ON stripe_ereignis_private.ereignisse`)
+    await sql(`DROP FUNCTION public.s2_trigger()`)
+
+    await sql(`CREATE ROLE s2_fremd NOLOGIN`)
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden OWNER TO s2_fremd`)
+    await ablehnen(/Katalog weicht ab: Eigentümer von kunden/)
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden OWNER TO CURRENT_USER`)
+    await sql(`DROP ROLE s2_fremd`)
 
     const kontoDef = await sql(`SELECT pg_get_functiondef('stripe_ereignis_private.konto_aktiv(uuid)'::regprocedure)`)
     await sql(`CREATE OR REPLACE FUNCTION stripe_ereignis_private.konto_aktiv(_konto uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$ SELECT true $$`)
-    await assert.rejects(() => datei('install.sql'), /Funktionsdefinition|Unerwartetes vorhandenes Objekt/)
-    await assert.rejects(() => datei('nachpruefung.sql'), /Funktionsrumpf konto_aktiv/)
+    await ablehnen(/Katalog weicht ab: Funktionsrumpf konto_aktiv/)
     await sql(kontoDef)
 
     await datei('install.sql')
@@ -552,6 +613,10 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     await sql('DELETE FROM stripe_ereignis_private.ereignisse; DELETE FROM stripe_ereignis_private.abos; DELETE FROM stripe_ereignis_private.kunden')
     await assert.rejects(() => datei('rollback.sql'), /unerwartete Abhängigkeit|cannot drop|abhängt|dependent/i)
     await sql('DROP VIEW public.s2_fremde_sicht')
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden ADD COLUMN extra text`)
+    await assert.rejects(() => datei('rollback.sql'), /Katalog weicht ab/)
+    assert.equal(await sql(`SELECT to_regnamespace('stripe_ereignis_private') IS NOT NULL`), 't')
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden DROP COLUMN extra`)
     const vorher = await sql(`SELECT count(*) FROM abo_private.abos`)
     await datei('rollback.sql')
     await datei('rollback.sql')

@@ -1,10 +1,10 @@
 # Stripe-Vorbereitung, Slice 2: dauerhafter Ereignis- und Zuordnungsvertrag
 
-Stand: 25. Dezember 2026. Auftrag: TL-Restauftrag zu PR #1389, Update 13. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
+Stand: 25. Dezember 2026. Auftrag: TL-Restauftrag R3 zu PR #1389, Update 13. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
 
 `DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` bleiben auf Anweisung unverändert.
 
-Geprüfter Ausgangsstand der Nacharbeit: Exact-Head `64e1de1b4afe9b0eaeb11781e9143b31a07beb76`, Tree `c8276c3faecd0eeb4ee722909a343e7c80290f2e`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-2/evidence/vorher-64e1de1b4/`.
+Geprüfter Ausgangsstand der Nacharbeit: Exact-Head `144b65a0bb171bb6b355fde1f48c3b8295a825ec`, Tree `51cb6d1d018d258d03f2e2c66c0919d38e2ae9d5`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-2/evidence/vorher-144b65a0b/`. Der davor geprüfte Stand `64e1de1b4` bleibt unter `vorher-64e1de1b4/`.
 
 ## S2-01 – Bestand
 
@@ -88,7 +88,9 @@ Unverändert aus Slice 1. `trialing` bleibt `unklar`. `abo_gueltig` ist die aktu
 
 ## Installation und Katalog
 
-`install.sql` legt fehlende Objekte nur an, wenn das Paket noch nicht vorhanden ist. Ein zweiter Lauf ersetzt nichts. Vorhandene abweichende Tabellen, Spalten, Constraints, Funktionen, Rechte oder RLS werden abgelehnt und nicht übernommen. `nachpruefung.sql` weist denselben Katalog plus die gepinnten Funktionsrümpfe nach. `rollback.sql` bleibt ohne `CASCADE` und lässt kanonische Abo-Daten unberührt.
+`install.sql`, `nachpruefung.sql` und `rollback.sql` verwenden denselben Katalogvertrag in `katalog.sql`. Geprüft werden Spalten, Defaults, Constraints samt Validierungszustand, Indexdefinitionen und Gültigkeit, Eigentümer, vollständige relevante ACLs, RLS und Policies, unerwartete Trigger und weitere Schemaobjekte sowie die gepinnten Funktionsrümpfe. Ein zweiter Installationslauf ersetzt nichts. Abweichende vorhandene Objekte werden abgelehnt und nicht übernommen. `rollback.sql` bleibt ohne `CASCADE`, prüft zuerst die bestätigte Paketidentität und lässt kanonische Abo-Daten unberührt.
+
+Der Fingerabdruck ist eine typisierte JSON-Darstellung aller Verarbeitungseingaben. `NULL` und die leere Zeichenkette bleiben unterscheidbar. Zeitwerte werden nach UTC normalisiert. Die Wiederholung vergleicht weiterhin die gespeicherten Eingaben direkt.
 
 ## Fehler und Wiederaufnahme
 
@@ -122,7 +124,7 @@ Die bestehende Kontolöschung und das `ON DELETE CASCADE` von `abo_private.abos`
 node scripts/stripe-vorbereitung-2/pruefen.mjs
 ```
 
-Evidence: `scripts/stripe-vorbereitung-2/evidence/`. Die Nachweise des geprüften Ausgangsstands bleiben unter `vorher-64e1de1b4/`.
+Evidence: `scripts/stripe-vorbereitung-2/evidence/`. Die Nachweise des geprüften Ausgangsstands bleiben unter `vorher-144b65a0b/` und `vorher-64e1de1b4/`.
 
 ## Offene Punkte
 

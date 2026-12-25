@@ -28,6 +28,22 @@ BEGIN
       RAISE EXCEPTION 'Ereignis- oder Zuordnungsdaten sind eingetragen: Löschen braucht einen Produktentscheid';
     END IF;
   END IF;
+END;
+$$;
+
+SELECT coalesce(to_regnamespace('stripe_ereignis_private') IS NOT NULL, false) AS stripe_s2_katalog
+\gset
+\if :stripe_s2_katalog
+\ir katalog.sql
+\endif
+
+DO $$
+DECLARE
+  fremd text;
+BEGIN
+  IF to_regnamespace('stripe_ereignis_private') IS NULL THEN
+    RETURN;
+  END IF;
 
   SELECT pg_catalog.string_agg(DISTINCT abhängig, ', ')
   INTO fremd

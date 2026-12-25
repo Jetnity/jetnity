@@ -169,17 +169,57 @@ BEGIN
     SELECT pg_catalog.encode(
       pg_catalog.sha256(
         pg_catalog.convert_to(
-          pg_catalog.concat_ws(
-            chr(31),
-            coalesce(_ereignis_id, ''),
-            coalesce(_ereignis_typ, ''),
-            coalesce(_kunde, ''),
-            coalesce(_abo, ''),
-            coalesce(_status, ''),
-            CASE WHEN _gueltig_ab IS NULL THEN '' ELSE pg_catalog.to_char(_gueltig_ab AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END,
-            CASE WHEN _gueltig_bis IS NULL THEN '' ELSE pg_catalog.to_char(_gueltig_bis AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END,
-            CASE WHEN _anbieter_stand IS NULL THEN '' ELSE pg_catalog.to_char(_anbieter_stand AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END
-          ),
+          pg_catalog.jsonb_build_array(
+            pg_catalog.jsonb_build_object(
+              'feld', 'ereignis_id',
+              'typ', 'text',
+              'wert', CASE WHEN _ereignis_id IS NULL THEN 'null'::jsonb ELSE pg_catalog.to_jsonb(_ereignis_id) END
+            ),
+            pg_catalog.jsonb_build_object(
+              'feld', 'ereignis_typ',
+              'typ', 'text',
+              'wert', CASE WHEN _ereignis_typ IS NULL THEN 'null'::jsonb ELSE pg_catalog.to_jsonb(_ereignis_typ) END
+            ),
+            pg_catalog.jsonb_build_object(
+              'feld', 'kunde',
+              'typ', 'text',
+              'wert', CASE WHEN _kunde IS NULL THEN 'null'::jsonb ELSE pg_catalog.to_jsonb(_kunde) END
+            ),
+            pg_catalog.jsonb_build_object(
+              'feld', 'abo',
+              'typ', 'text',
+              'wert', CASE WHEN _abo IS NULL THEN 'null'::jsonb ELSE pg_catalog.to_jsonb(_abo) END
+            ),
+            pg_catalog.jsonb_build_object(
+              'feld', 'status',
+              'typ', 'text',
+              'wert', CASE WHEN _status IS NULL THEN 'null'::jsonb ELSE pg_catalog.to_jsonb(_status) END
+            ),
+            pg_catalog.jsonb_build_object(
+              'feld', 'gueltig_ab',
+              'typ', 'timestamptz',
+              'wert', CASE
+                WHEN _gueltig_ab IS NULL THEN 'null'::jsonb
+                ELSE pg_catalog.to_jsonb(pg_catalog.to_char(_gueltig_ab AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
+              END
+            ),
+            pg_catalog.jsonb_build_object(
+              'feld', 'gueltig_bis',
+              'typ', 'timestamptz',
+              'wert', CASE
+                WHEN _gueltig_bis IS NULL THEN 'null'::jsonb
+                ELSE pg_catalog.to_jsonb(pg_catalog.to_char(_gueltig_bis AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
+              END
+            ),
+            pg_catalog.jsonb_build_object(
+              'feld', 'anbieter_stand',
+              'typ', 'timestamptz',
+              'wert', CASE
+                WHEN _anbieter_stand IS NULL THEN 'null'::jsonb
+                ELSE pg_catalog.to_jsonb(pg_catalog.to_char(_anbieter_stand AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'))
+              END
+            )
+          )::text,
           'UTF8'
         )
       ),
@@ -467,96 +507,6 @@ BEGIN
 END;
 $$;
 
-DO $$
-DECLARE
-  spalten text;
-BEGIN
-  IF (
-    SELECT array_agg(c.relname::text ORDER BY c.relname)
-    FROM pg_class c
-    WHERE c.relnamespace = 'stripe_ereignis_private'::regnamespace
-      AND c.relkind = 'r'
-  ) IS DISTINCT FROM ARRAY['abos', 'ereignisse', 'kunden'] THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: Tabellenbestand weicht ab';
-  END IF;
-  IF (
-    SELECT array_agg(p.proname::text ORDER BY p.proname)
-    FROM pg_proc p
-    WHERE p.pronamespace = 'stripe_ereignis_private'::regnamespace
-  ) IS DISTINCT FROM ARRAY['abo_aktuell_gueltig', 'fingerabdruck_bilden', 'konto_aktiv'] THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: Funktionsbestand weicht ab';
-  END IF;
-
-  SELECT string_agg(a.attname || ':' || pg_catalog.format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text, ',' ORDER BY a.attnum)
-    INTO spalten
-  FROM pg_attribute a
-  WHERE a.attrelid = 'stripe_ereignis_private.kunden'::regclass AND a.attnum > 0 AND NOT a.attisdropped;
-  IF spalten IS DISTINCT FROM 'kunde_ref:text:true,konto:uuid:true,gebunden_um:timestamp with time zone:true' THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: kunden weicht ab';
-  END IF;
-  SELECT string_agg(a.attname || ':' || pg_catalog.format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text, ',' ORDER BY a.attnum)
-    INTO spalten
-  FROM pg_attribute a
-  WHERE a.attrelid = 'stripe_ereignis_private.abos'::regclass AND a.attnum > 0 AND NOT a.attisdropped;
-  IF spalten IS DISTINCT FROM 'abo_ref:text:true,kunde_ref:text:true,konto:uuid:true,gebunden_um:timestamp with time zone:true' THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: abos weicht ab';
-  END IF;
-  SELECT string_agg(a.attname || ':' || pg_catalog.format_type(a.atttypid, a.atttypmod) || ':' || a.attnotnull::text, ',' ORDER BY a.attnum)
-    INTO spalten
-  FROM pg_attribute a
-  WHERE a.attrelid = 'stripe_ereignis_private.ereignisse'::regclass AND a.attnum > 0 AND NOT a.attisdropped;
-  IF spalten IS DISTINCT FROM 'ereignis_id:text:true,fingerabdruck:text:true,ereignis_typ:text:true,ausgang:text:true,abo_ref:text:false,kunde_ref:text:false,konto:uuid:false,uebernahme:text:false,status:text:false,gueltig_ab:timestamp with time zone:false,gueltig_bis:timestamp with time zone:false,anbieter_stand:timestamp with time zone:false,verarbeitet_um:timestamp with time zone:true' THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: ereignisse weicht ab';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'abos_kunde_konto_fk' AND conrelid = 'stripe_ereignis_private.abos'::regclass AND contype = 'f'
-  ) OR (
-    SELECT pg_get_constraintdef(oid) FROM pg_constraint
-    WHERE conname = 'abos_kunde_konto_fk' AND conrelid = 'stripe_ereignis_private.abos'::regclass
-  ) IS DISTINCT FROM 'FOREIGN KEY (kunde_ref, konto) REFERENCES stripe_ereignis_private.kunden(kunde_ref, konto)' THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: strukturelle Kontobindung fehlt';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'kunden_pkey' AND conrelid = 'stripe_ereignis_private.kunden'::regclass AND contype = 'p')
-     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'kunden_konto_eindeutig' AND conrelid = 'stripe_ereignis_private.kunden'::regclass AND contype = 'u')
-     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'kunden_ref_konto' AND conrelid = 'stripe_ereignis_private.kunden'::regclass AND contype = 'u')
-     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'abos_pkey' AND conrelid = 'stripe_ereignis_private.abos'::regclass AND contype = 'p')
-     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ereignisse_pkey' AND conrelid = 'stripe_ereignis_private.ereignisse'::regclass AND contype = 'p')
-     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ereignisse_fingerabdruck_form' AND conrelid = 'stripe_ereignis_private.ereignisse'::regclass AND contype = 'c') THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: Constraints weichen ab';
-  END IF;
-  IF (
-    SELECT array_agg(p.proname::text ORDER BY p.proname)
-    FROM pg_proc p
-    WHERE p.pronamespace = 'public'::regnamespace
-      AND p.proname LIKE 'stripe_%'
-  ) IS DISTINCT FROM ARRAY['stripe_ereignis_verarbeiten', 'stripe_identitaet_binden'] THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: öffentliche Stripe-Funktionen weichen ab';
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM pg_class c
-    WHERE c.relnamespace = 'stripe_ereignis_private'::regnamespace AND c.relkind = 'r' AND NOT c.relrowsecurity
-  ) THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: RLS fehlt';
-  END IF;
-  IF has_table_privilege('service_role', 'stripe_ereignis_private.ereignisse', 'SELECT')
-     OR has_function_privilege('authenticated', 'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)', 'EXECUTE')
-     OR NOT has_function_privilege('service_role', 'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: Rechte weichen ab';
-  END IF;
-  IF encode(sha256(convert_to(pg_get_functiondef('public.stripe_identitaet_binden(uuid,text,text)'::regprocedure), 'UTF8')), 'hex')
-       IS DISTINCT FROM 'bbca8f4ac2c7598a8889dfdf3f1af71ba5cdf7d75d4679439b2396fee46c482e'
-     OR encode(sha256(convert_to(pg_get_functiondef('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure), 'UTF8')), 'hex')
-       IS DISTINCT FROM 'aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8'
-     OR encode(sha256(convert_to(pg_get_functiondef('stripe_ereignis_private.konto_aktiv(uuid)'::regprocedure), 'UTF8')), 'hex')
-       IS DISTINCT FROM 'bca7635df270d67c967bbd610b7f8504ee7f68f9470241614ed117b9f5b95262'
-     OR encode(sha256(convert_to(pg_get_functiondef('stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)'::regprocedure), 'UTF8')), 'hex')
-       IS DISTINCT FROM 'be9a756e682b294674704e026b56cf4906e3b5b25dfc6799f71171816a3c9338'
-     OR encode(sha256(convert_to(pg_get_functiondef('stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure), 'UTF8')), 'hex')
-       IS DISTINCT FROM 'e0e0a0281eb6554e9777d9b4e17fb39f9610e43bc88a2b37b6486171e568f79d' THEN
-    RAISE EXCEPTION 'Unerwartetes vorhandenes Objekt: Funktionsdefinition weicht ab';
-  END IF;
-END;
-$$;
+\ir katalog.sql
 
 COMMIT;
