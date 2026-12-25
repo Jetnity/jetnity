@@ -540,6 +540,8 @@ export default function TripWorkspace({
   const [schrittRueckkehr, setSchrittRueckkehr] = React.useState<SchrittRueckkehr | null>(null)
   /** «Selbst eintragen» aus der Übersicht: öffnet im Reiseplan den Editor mit den bekannten Angaben. */
   const [eintragAnfrage, setEintragAnfrage] = React.useState<{ nummer: number; vorgabe: EintragVorgabe } | null>(null)
+  const eintragNummerRef = React.useRef(0)
+  const eintragGeoeffnet = React.useCallback(() => setEintragAnfrage(null), [])
   const [aenderungBereich, setAenderungBereich] = React.useState<AenderungBereich | undefined>()
   const backAusstehendRef = React.useRef(false)
   const rueckkehrFokussiertRef = React.useRef(false)
@@ -1311,7 +1313,8 @@ export default function TripWorkspace({
       modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie: ziel.kategorie, etappeId: ziel.etappeId, kanteId: ziel.kanteId, urlAnpassen: false }, 'push', true)
       return
     }
-    setEintragAnfrage((bisher) => ({ nummer: (bisher?.nummer ?? 0) + 1, vorgabe: ziel.vorgabe }))
+    eintragNummerRef.current += 1
+    setEintragAnfrage({ nummer: eintragNummerRef.current, vorgabe: ziel.vorgabe })
     modusSetzen({ ansicht: 'plan', bereich: null, tagId: ziel.vorgabe.tagId, urlAnpassen: false }, 'push', true)
   }
 
@@ -1383,6 +1386,7 @@ export default function TripWorkspace({
       onReiseGespeichert={onReiseGespeichert}
       mapsActive={modusBereit && modus.ansicht === 'plan'}
       eintragAnfrage={eintragAnfrage}
+      onEintragGeoeffnet={eintragGeoeffnet}
       reise={reise}
       ohneTag={ungeplantePunkte}
       aktiverTag={aktiverTag}

@@ -88,7 +88,7 @@ export default function PlanpunktEditor({
   weitereNutzerpreiseVertrag?: WeitereNutzerpreiseVertrag
   initialKind?: TripItemKind
   /** Bekannte Angaben für einen neuen Punkt, z. B. Start und Ziel einer offenen Strecke. Alles bleibt änderbar. */
-  vorgabe?: Pick<EintragVorgabe, 'titel' | 'von' | 'nach'>
+  vorgabe?: Pick<EintragVorgabe, 'titel' | 'bis' | 'von' | 'nach'>
   onAnlegen: (tagId: string, values: PlanpunktFormular) => Promise<string | null>
   onBearbeiten?: (original: TripItem, change: PlanAenderung) => Promise<string | null>
   onFertig: () => void
@@ -121,7 +121,7 @@ export default function PlanpunktEditor({
   // Only NEW forms visibly suggest the selected date. Existing null stays null.
   const [startsOn, setStartsOn] = React.useState(item ? item.startsOn ?? '' : reise.days.find(day => day.id === tagId)?.dayDate ?? '')
   const [startsAt, setStartsAt] = React.useState(item?.startsAt ?? '')
-  const [endsOn, setEndsOn] = React.useState(item?.endsOn ?? '')
+  const [endsOn, setEndsOn] = React.useState(item?.endsOn ?? vorgabe?.bis ?? '')
   const [endsAt, setEndsAt] = React.useState(item?.endsAt ?? '')
   const vorhandeneZonen = punktZeitzonen(item ?? { kind: 'note' } as PlanpunktMitEndpunktzeitzonen)
   const [departureTimeZone, setDepartureTimeZone] = React.useState(vorhandeneZonen.departureTimeZone)
