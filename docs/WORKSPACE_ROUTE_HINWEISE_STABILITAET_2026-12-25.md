@@ -75,9 +75,24 @@ Nur `lib/trips/trip-audit-v1/route-hinweise-browser.test.ts`.
 - Die 44-CSS-px-Tippfläche wird über `offsetHeight >= 44` geprüft.
 - `fokusScrollAbwarten()` verwendet dieselbe Layout-Höhe, damit der beobachtbare Abschlusszustand nicht an derselben Float-Rundung hängt.
 - Dieselbe Datei prüfte in «G/Sicht» die Tippfläche über `boundingBox().height >= 44`. Playwright `boundingBox` folgt `getBoundingClientRect`. Die Höhenprüfung dort nutzt ebenfalls `offsetHeight`. Die Breitenprüfung bleibt `boundingBox().width >= 44`.
+- Playwright `Locator.evaluate` typisiert das Element als `HTMLElement | SVGElement`. `offsetHeight` existiert nur auf `HTMLElement`. G/Sicht prüft deshalb `instanceof HTMLElement`, bevor `offsetHeight` gelesen wird.
 - Assertion-JSON enthält jetzt `height`, `offsetHeight`, `links` und `rechts`.
 
 Nicht geändert: Produktkomponente, CSS, Timeouts, Retries, SKIPs, Sichtbarkeitskanten, Hinweisreihenfolge, 3/20-Zählung.
+
+## Erster Exact-Head und Typecheck
+
+Head `f15a46f24a631195742b32a10aa93f9e604c96bc`, CI-Run 51721116450: Repository verification scheiterte am Typecheck.
+
+```
+lib/trips/trip-audit-v1/route-hinweise-browser.test.ts(134,69): error TS2339: Property 'offsetHeight' does not exist on type 'HTMLElement | SVGElement'.
+```
+
+Ursache: G/Sicht las `element.offsetHeight` ohne HTMLElement-Eingrenzung. Der Messvertrag bleibt `offsetHeight >= 44`.
+
+Derselbe Head: Vercel-Status FAILURE, Deployment `dpl_4b9dGSjFZJ293VAqkgSMk3KvZS3R`, 2026-12-25T04:02:06Z. Build-Logs waren nicht lesbar: Vercel-MCP 404/403, CLI `login_required`. `tsconfig.json` schliesst `lib` ein, deshalb typprüft `next build` dieselbe Testdatei. Das ist eine mögliche gemeinsame Ursache mit TS2339, aber ohne Vercel-Log nicht nachgewiesen. Auftrag B Head `c55540f0c5f9e3faef4299a121f3726a56535c8d` hatte Vercel SUCCESS.
+
+Nach dem HTMLElement-Guard: lokaler Typecheck PASS. G/Sicht PASS. Gesamte Datei erneut 12/12 PASS.
 
 ## Lokale Prüfmatrix nach dem Fix
 
@@ -85,7 +100,9 @@ Playwright Chromium 140.0.7339.16 und Playwright WebKit 26.0. Originalviewport 1
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Gesamte Datei `route-hinweise-browser.test.ts` | 12/12 PASS |
+| Gesamte Datei `route-hinweise-browser.test.ts` | 12/12 PASS; nach Typeguard erneut 12/12 PASS |
+| Typecheck nach HTMLElement-Guard | PASS |
+| G/Sicht nach HTMLElement-Guard | PASS |
 | Originaltest 20 unabhängige Chromium-Läufe | 20/20 PASS |
 | Chromium-Matrix inkl. 20 Light/Space-Stabilitätsläufe | PASS, nach dem Schliessen `height 44`, `offsetHeight 44`, `voll true` |
 | WebKit-Matrix inkl. 20 Light/Space-Stabilitätsläufe | PASS, 20/20; Lauf 9 hatte andere Scrolllage `y 980`, blieb vollständig sichtbar |

@@ -131,7 +131,10 @@ test('G/Sicht: mehr als drei Hinweise, Hell/Dunkel, 320/390/1280, 100/200 %, kei
       }
       for (const el of await hinweise.getByRole('button').all()) {
         const box = await el.boundingBox()
-        const offsetHeight = await el.evaluate((element) => element.offsetHeight)
+        const offsetHeight = await el.evaluate((element) => {
+          if (!(element instanceof HTMLElement)) throw new Error('Hinweis-Schaltfläche ohne HTMLElement')
+          return element.offsetHeight
+        })
         // boundingBox.height folgt getBoundingClientRect und kann bei 44 CSS-px
         // durch unabhängige Rundung von top/bottom 43.99997 liefern.
         assert.ok(box && box.width >= 44 && offsetHeight >= 44, 'Tippfläche ' + await el.innerText())
