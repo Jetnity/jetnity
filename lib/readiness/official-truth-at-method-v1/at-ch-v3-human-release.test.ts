@@ -49,6 +49,14 @@ test('CH→AT revision 3 Owner selection', async t => {
   t.mock.module(new URL('../../supabase/server.ts', import.meta.url), { namedExports: {
     getServerSupabaseUrl() { return target },
     async createServerComponentClient() { clientCalls++; throw Error('unexpected Supabase client') },
+    async createRouteHandlerClient() {
+      return {
+        from(table: string) {
+          if (table !== 'profiles') throw Error('unexpected table ' + table)
+          return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { status: 'active' }, error: null }) }) }) }
+        },
+      }
+    },
   } })
   t.mock.module(new URL('../../auth/admin-guard.ts', import.meta.url), { namedExports: {
     async requireAdminApi() {

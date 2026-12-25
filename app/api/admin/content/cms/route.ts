@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAdminHostedRuntimeEnabled } from '@/lib/admin/hosted-runtime-activation'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { adminWriteErlaubt } from '@/lib/auth/admin-write-gate'
 import type { CmsFailure, CmsPortResult } from '@/lib/admin/content/cms-editor-2/port'
 import { CMS_REQUEST_BYTES, cmsDuring, cmsJsonBody, cmsRequestHeadersAllowed, parseCmsHttpRequest } from '@/lib/admin/content/cms-editor-2/request'
@@ -29,6 +30,8 @@ export async function POST(request: Request) {
     const gate = await cmsDuring(() => requireAdminApi({ surface: 'content', capability: 'inhalte-moderieren' }), deadline.signal)
     if (!gate.ok) return reply({ ok: false, code: gate.response.status === 401 ? 'unauthenticated'
       : gate.response.status === 403 ? 'forbidden' : 'unavailable' })
+    const statusDenied = await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+    if (statusDenied) return reply({ ok: false, code: statusDenied.status === 503 ? 'unavailable' : 'forbidden' })
     const body = await cmsJsonBody(request.body, CMS_REQUEST_BYTES, deadline.signal, request.headers.get('content-length'))
     const input = parseCmsHttpRequest(body)
     if (!input) return reply({ ok: false, code: deadline.signal.aborted ? 'timeout' : 'invalid' })

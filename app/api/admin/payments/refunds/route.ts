@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/supabase'
 import {
@@ -16,6 +17,12 @@ export async function GET(req: Request) {
     gate.response.headers.set('Cache-Control', headers['Cache-Control'])
     gate.response.headers.set('Vary', headers.Vary)
     return gate.response
+  }
+  const statusDenied = await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+  if (statusDenied) {
+    statusDenied.headers.set('Cache-Control', headers['Cache-Control'])
+    statusDenied.headers.set('Vary', headers.Vary)
+    return statusDenied
   }
   let selection: RefundJournalQuery
   try { selection = parseRefundJournalQuery(new URL(req.url).searchParams) }

@@ -123,13 +123,16 @@ export function confirmationFacts(subject: CapturedSubject): { label: string; va
 }
 
 /**
- * Was die Änderung tatsächlich bewirkt. Der Kontostatus wird gespeichert, aber
- * weder Anmeldung noch Admin-Zugang werten ihn heute aus; „Sperren“ ohne diesen
- * Satz verspräche eine Zugangssperre, die es nicht gibt.
+ * Was die Änderung tatsächlich bewirkt. Im Administrationsbereich gilt nur ein
+ * aktives Konto. Anmeldung und Sitzungen ausserhalb davon bleiben unverändert,
+ * bis ein eigener Auth-Entscheid das ändert.
  */
 export function confirmationEffect(subject: CapturedSubject, intent: MutationIntent): string | null {
   if (intent.kind === 'status') {
-    return 'Gespeichert wird nur der Kontostatus. Er beendet derzeit keine Sitzung, verhindert keine Anmeldung und entzieht keine Rolle.'
+    if (intent.nextStatus === 'active') {
+      return 'Gespeichert wird der Kontostatus. Ein aktives Konto kann den Administrationsbereich wieder betreten, sofern Rolle und AAL2 stimmen. Anmeldung und bestehende Sitzungen ausserhalb der Administration bleiben unverändert.'
+    }
+    return 'Gespeichert wird der Kontostatus. Ein nicht aktives Konto verliert den Administrationsbereich. Die Rolle bleibt. Anmeldung und bestehende Sitzungen ausserhalb der Administration enden dadurch nicht.'
   }
   const before = canAccessAdminArea(subject.role)
   const after = canAccessAdminArea(intent.nextRole)

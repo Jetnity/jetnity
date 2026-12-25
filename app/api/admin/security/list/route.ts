@@ -1,6 +1,7 @@
 // app/api/admin/security/list/route.ts
 import { NextResponse } from 'next/server'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { problemAntwort } from '@/lib/api/antwort'
 import { lese } from '@/lib/api/datenbank-lesen'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
@@ -12,6 +13,8 @@ const MAX_ZEILEN = 200
 export async function GET() {
   const gate = await requireAdminApi({ surface: 'api/security/list', capability: 'betrieb-lesen' })
   if (!gate.ok) return gate.response
+  const statusDenied = await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+  if (statusDenied) return statusDenied
 
   const supabase = await createRouteHandlerClient<Database>()
   const seit = new Date(Date.now() - TAGE * 24 * 3600 * 1000).toISOString()

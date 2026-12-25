@@ -1,6 +1,7 @@
 // app/api/admin/security/block/route.ts
 import { NextResponse } from 'next/server'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { adminWriteErlaubt, jsonAdminWriteVerweigert } from '@/lib/auth/admin-write-gate'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/supabase'
@@ -8,6 +9,8 @@ import type { Database } from '@/types/supabase'
 export async function POST(req: Request) {
   const gate = await requireAdminApi({ surface: 'api/security/block', capability: 'betrieb-eingreifen' })
   if (!gate.ok) return gate.response
+  const statusDenied = await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+  if (statusDenied) return statusDenied
   if (!adminWriteErlaubt({ grant: gate.grant }).erlaubt) {
     return jsonAdminWriteVerweigert()
   }
