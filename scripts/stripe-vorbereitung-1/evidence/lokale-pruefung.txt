@@ -1,8 +1,8 @@
-Stripe-Vorbereitung Slice 1 – lokale Prüfung nach abschliessender B04-R3.1-Präzisierung PR #1385
+Stripe-Vorbereitung Slice 1 – lokale Prüfung nach Main-Sync auf d92f63adf PR #1385
 Datum: 2026-12-25
-Basis: cb24085712d470f7c3e2d1e00cd46c7d2af931d9
-Geprüfter Vorgänger-Head: ea3954649c6c41115c7c723fab2b809cb2b3c84c
-Geprüfter Vorgänger-Tree: 009b244f3159c577d40be44d3e09ac4d37e04b93
+Basis: d92f63adf3590549d9e9eabfbbbe71e7c36152b0
+Geprüfter Vorgänger-Head: 676808fb1f0bc4d451ef5e5758e86366e836a48a
+Geprüfter Vorgänger-Tree: 8fa82af7454e13e89132bf82cf2614de638e5f59
 Zustand: PREPARED_DISABLED
 
 Die lokale Prüfung bindet den getesteten Code über die SHA-256-Werte in
@@ -43,3 +43,4 @@ Keine neuen Dependencies. Keine öffentlichen Checkout-, Portal- oder Webhook-Ro
 ci.yml und geschützte Hash-Pins unverändert.
 Lokale Serialisierung und Ereignisbuch gelten nur im isolierten Prozessspeicher.
 Keine Auth-Änderung in diesem Restauftrag.
+Merge-Sync auf Main d92f63adf3590549d9e9eabfbbbe71e7c36152b0 ohne Dateiüberschneidung mit #1386.
