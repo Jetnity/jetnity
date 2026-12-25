@@ -43,6 +43,10 @@ before(async () => {
                 : {ok:true,user:{id:'${CMS_TEST_ID}'},role:'moderator',grant:__cmsFixture.grant};}`
               : `export async function createRouteHandlerClient(){__cmsFixture.clients++;return {
                 auth:{getUser:async()=>{__cmsFixture.identities++;return __cmsFixture.identity()}},
+                from:(table)=>{
+                  if(table!=='profiles')throw Error('unexpected table '+table);
+                  return {select:()=>({eq:()=>({maybeSingle:async()=>({data:{status:'active'},error:null})})})}
+                },
                 rpc:(name,args)=>{__cmsFixture.calls.push({name,args});return {abortSignal:async(signal)=>{
                   if(!(signal instanceof AbortSignal))throw Error('missing RPC deadline');return __cmsFixture.result(name,args)}}}}}
                 export const createServerComponentClient=createRouteHandlerClient;`,
@@ -141,7 +145,7 @@ test('central admission, persisted write grant and current cookie identity remai
   assert.equal((await routes.POST(request(envelope))).status, 401)
   f.denial = null; f.grant = 'break-glass'
   assert.equal((await routes.POST(request(envelope))).status, 403)
-  assert.equal(f.clients, 0)
+  assert.equal(f.clients, 1)
   f.grant = 'role'; f.identity = async () => ({ data: { user: { id: 'other', is_anonymous: false } }, error: null })
   assert.equal((await routes.POST(request(envelope))).status, 401)
   assert.equal(f.calls.length, 0)

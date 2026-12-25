@@ -128,7 +128,7 @@ export function createSyntheticSupabase() {
         return send(200, rows.map(({ user_id, role, status }) => ({ user_id, role, status })))
       }
       const directory = params.has('order')
-      if (directory ? state.directoryFails : state.profileReadFails && params.get('select') !== 'role') {
+      if (directory ? state.directoryFails : state.profileReadFails && params.get('select') !== 'role' && params.get('select') !== 'status') {
         return send(500, { code: 'XX000', message: 'Synthetischer Lesefehler' })
       }
       const rows = select(params)

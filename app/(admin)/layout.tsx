@@ -14,6 +14,7 @@ import type { Metadata } from 'next'
 
 import AdminSessionProvider from '@/components/admin/AdminSessionProvider'
 import NotzugangHinweis from '@/components/admin/NotzugangHinweis'
+import { enforceActiveAdminAccountPage } from '@/lib/admin/kontostatus-schutz-server'
 import { requireAdminPage } from '@/lib/auth/admin-guard'
 import { NICHT_INDEXIEREN } from '@/lib/seo/index-grenze'
 
@@ -24,7 +25,8 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function AdminAreaLayout({ children }: { children: React.ReactNode }) {
-  const { grant, role } = await requireAdminPage({ surface: 'admin-bereich' })
+  const { grant, role, user } = await requireAdminPage({ surface: 'admin-bereich' })
+  await enforceActiveAdminAccountPage(user.id, grant)
 
   return (
     <AdminSessionProvider role={role} grant={grant}>

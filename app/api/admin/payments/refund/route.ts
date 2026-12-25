@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import { createRouteHandlerClient } from '@/lib/supabase/server'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { adminWriteErlaubt, jsonAdminWriteVerweigert } from '@/lib/auth/admin-write-gate'
 import type { Database } from '@/types/supabase'
 
@@ -12,6 +13,8 @@ export async function POST(req: Request) {
     capability: 'betrieb-eingreifen',
   })
   if (!gate.ok) return gate.response
+  const statusDenied = await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+  if (statusDenied) return statusDenied
   if (!adminWriteErlaubt({ grant: gate.grant }).erlaubt) {
     return jsonAdminWriteVerweigert()
   }

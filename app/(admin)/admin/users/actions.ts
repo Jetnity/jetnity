@@ -3,6 +3,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createServerComponentClient } from '@/lib/supabase/server'
+import { enforceActiveAdminAccountPage } from '@/lib/admin/kontostatus-schutz-server'
 import { requireAdminPage } from '@/lib/auth/admin-guard'
 import type { AccountStatus, Role } from '@/lib/auth/roles'
 import { runUserAdminAction, type UserAdminRequest } from '@/lib/admin/user-admin-action'
@@ -23,6 +24,7 @@ const TARGET_COLUMNS = 'user_id, role, status'
 
 async function run(request: UserAdminRequest): Promise<UserAdminActionResult> {
   const actor = await requireAdminPage({ surface: 'users-action', capability: 'konten-verwalten' })
+  await enforceActiveAdminAccountPage(actor.user.id, actor.grant)
 
   const result = await runUserAdminAction(actor, request, {
     readTarget: async (userId) =>

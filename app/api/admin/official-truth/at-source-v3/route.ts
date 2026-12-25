@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAdminApi } from '@/lib/auth/admin-guard'
+import { enforceActiveAdminAccountApi } from '@/lib/admin/kontostatus-schutz-server'
 import { adminWriteErlaubt } from '@/lib/auth/admin-write-gate'
 import { readAtSourceV3Command } from '@/lib/readiness/official-truth-at-method-v1/at-source-v3-owner-contract'
 import { executeAtSourceV3Owner } from '@/lib/readiness/official-truth-at-method-v1/at-source-v3-owner-server'
@@ -37,6 +38,8 @@ export async function POST(request:Request){
  try{
   const gate=await requireAdminApi({surface:'official-truth-source-v3',capability:'official-truth-freigeben'})
   if(!gate.ok){gate.response.headers.set('Cache-Control','private, no-store');return gate.response}
+  const statusDenied=await enforceActiveAdminAccountApi(gate.user.id, gate.grant)
+  if(statusDenied){statusDenied.headers.set('Cache-Control','private, no-store');return statusDenied}
   if(gate.role!=='owner'||gate.grant!=='role'||!adminWriteErlaubt({grant:gate.grant}).erlaubt)
    return refused(403,'owner_required')
   const url=new URL(request.url)
