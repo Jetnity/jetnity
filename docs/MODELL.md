@@ -48,7 +48,6 @@ Zwei Eigenschaften dieses Ablaufs sind die eigentliche Aussage von Phase 2.1.
 | `lib/reisevorschlag/regeln.ts` | Systemregeln (der einzige Prompt, den Jetnity schreibt) | nein |
 | `lib/reisevorschlag/routing.ts` | deterministische Wahl Terra/Sol, Luna nie automatisch | nein |
 | `lib/reisevorschlag/vorgaben.ts` | harte Vorgaben lesen und gegen den Plan prüfen | nein |
-| `lib/reisevorschlag/fortschritt.ts` | zeitgesteuerte Phasen für die Warteansicht | nein |
 | `lib/reisevorschlag/normalisierung.ts` | Steuerzeichen und Preisangaben aus Modelltext entfernen | nein |
 | `lib/reisevorschlag/erzeugen.ts` | der Ablauf oben, mit Ports statt Verbindungen | nein |
 | `lib/reisevorschlag/abbildung.ts` | Vorschlag → `Trip` (Gast) bzw. `ReiseNutzlast` (Konto) | nein |
@@ -334,7 +333,6 @@ Tests ohne einen einzigen Modellaufruf, in zwölf Dateien der Modell- und Vorsch
 | `lib/reisevorschlag/abbildung.test.ts` | Vorschlag → Reisegraph, Daten aus dem Startdatum, `null` in allen Provider- und Preisfeldern |
 | `lib/reisevorschlag/routing.test.ts` | Terra/Sol aus dem Text, Luna nie automatisch, Stift sticht |
 | `lib/reisevorschlag/vorgaben.test.ts` | harte Vorgaben lesen und gegen den Plan prüfen |
-| `lib/reisevorschlag/fortschritt.test.ts` | Phasen ohne Prozente und ohne Providerdaten |
 | `lib/reisevorschlag/erzeugen.test.ts` | der ganze Ablauf, Fallback, eine Korrektur, Reihenfolge von Buchen und Abschliessen |
 | `lib/reisevorschlag/uebernahme.test.ts` | Vorschau ohne Persistenz, Übernahme mit, Doppelklick, Persistenzfehler, Manipulation im Browser |
 

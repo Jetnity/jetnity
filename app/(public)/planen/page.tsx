@@ -8,12 +8,10 @@
 // er könnte es behaupten, und die Server Action würde ihn korrigieren, aber erst
 // nach dem Absenden.
 //
-// Seit Phase 2.1 gibt es zwei Einstiege, und ihre Reihenfolge ist eine Aussage:
-// Die freie Beschreibung kommt zuerst, das Formular ist der zweite Weg. Sichtbar
-// ist immer nur einer; ein Umschalter wechselt (DESIGN_SYSTEM.md 6.10). Das
-// Formular bleibt vollständig – es ist der Weg, der ohne Modell funktioniert, und
-// genau deshalb wird er nicht ersetzt. Ist die intelligente Planung nicht
-// freigegeben, sagt der erste Weg das und der zweite trägt die Reise weiter.
+// Es gibt zwei Wege nebeneinander (DESIGN_SYSTEM.md 6.10): «Selbst planen» ist
+// kostenlos, braucht kein Konto und ist die Vorgabe. «Jetnity Pro» macht aus einer
+// Beschreibung einen Vorschlag. Ob das gerade geht, entscheidet `modellZustand()`
+// auf dem Server; sonst sagt der Weg das und führt zu «Selbst planen» zurück.
 //
 // `zielIds` ist transienter Routeneinstieg. Fehlt eine Bestätigung, entsteht
 // keine Teilroute und kein Erfolgspfad.
@@ -25,8 +23,10 @@ import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/requ
 import { createServerComponentClient } from '@/lib/supabase/server'
 import { einstiegSitzungLesen } from '@/lib/trips/einstieg-sitzung'
 import { ORT_MELDUNG } from '@/lib/places/pruefen'
+import { modellZustand } from '@/lib/modell/konfiguration'
 import EinstiegHinweis from '@/components/trips/EinstiegHinweis'
 import PlanenCreateGate from '@/components/trips/PlanenCreateGate'
+import PlanenKopf from '@/components/trips/planen/PlanenKopf'
 import {
   PlanenIdeeZiel,
   PlanenManuellZeiger,
@@ -79,6 +79,9 @@ export async function generateMetadata({ searchParams }: PlanenSeiteProps): Prom
 
 export const dynamic = 'force-dynamic'
 
+const SEITE =
+  'min-h-screen pb-[max(3rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-8 sm:pb-[max(4rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pt-12'
+
 /**
  * Sol 120 s plus Terra-Fallback. Next.js verlangt hier ein Literal;
  * dieselbe Zahl steht in `SEITEN_DAUER_S` (`lib/modell/konfiguration.ts`).
@@ -104,10 +107,13 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
   const sitzung = await einstiegSitzungLesen()
   if (sitzung === 'unbekannt') {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-8">
-        <EinstiegHinweis titel="Deine Sitzung konnte nicht geprüft werden.">
-          Bitte versuche es erneut, um die Reiseplanung zu öffnen.
-        </EinstiegHinweis>
+      <main className={SEITE}>
+        <div className="mx-auto grid w-full min-w-0 max-w-3xl gap-8">
+          <PlanenKopf />
+          <EinstiegHinweis titel="Die Planung lässt sich gerade nicht öffnen">
+            Deine Anmeldung konnte nicht geprüft werden. Bitte versuche es noch einmal.
+          </EinstiegHinweis>
+        </div>
       </main>
     )
   }
@@ -160,8 +166,10 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
     weitereZiele,
   })
 
-  // Wer mit einem gewählten Ziel kommt, startet in dem Weg, in dem es schon eingetragen ist.
-  const startWeg = !vor.idee && (vor.destination || vor.weitereZiele.length > 0) ? 'manuell' : 'idee'
+  // «Selbst planen» ist die Vorgabe. Nur wer mit einer Idee ohne Ziel kommt, startet bei «Jetnity Pro»;
+  // mit Ziel ist es dort schon eingetragen und die Idee steht unter «Wünsche».
+  const proVerfuegbar = modellZustand().aktiv
+  const startWeg = proVerfuegbar && vor.idee && !vor.destination && vor.weitereZiele.length === 0 ? 'idee' : 'manuell'
 
   const routenHinweis = handoffFehler && (
     <RouteZielHandoffFehler meldung={handoffFehler} wiederholen={handoffWiederholen} />
@@ -180,31 +188,33 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
   )
 
   return (
-    <main className="min-h-screen bg-surface-75 pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-8 sm:pb-[max(3.5rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pt-12">
-      <div className="mx-auto grid w-full min-w-0 max-w-6xl gap-8 sm:gap-10">
-        {nurLokal && (routenHinweis || (
-          <EinstiegHinweis titel="Manuell planen">
-            Die Ortsbestätigung und das Speichern neuer Reisen sind derzeit nicht verfügbar.
-            Bereits gespeicherte Reisen findest du auf diesem Gerät unter «Meine Reisen».
-          </EinstiegHinweis>
-        ))}
+    <main className={SEITE}>
+      <div className="mx-auto grid w-full min-w-0 max-w-3xl grid-cols-[minmax(0,1fr)] gap-6 sm:gap-8">
         <PlanenCreateGate angemeldet={angemeldet} nurLokal={nurLokal}>
-          {nurLokal ? (routenHinweis ? null : formular) : routenHinweis || (
+          <PlanenKopf />
+          {routenHinweis || (nurLokal ? (
+            <>
+              <EinstiegHinweis titel="Neue Reisen lassen sich gerade nicht speichern">
+                Reisen auf diesem Gerät findest du weiterhin unter «Meine Reisen».
+              </EinstiegHinweis>
+              {formular}
+            </>
+          ) : (
             <PlanenWegWahl start={startWeg}>
-              <div className="grid min-w-0 gap-4">
-                <PlanenManuellZeiger />
-                <PlanenIdeeZiel>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6">
+                <PlanenManuellZeiger angemeldet={angemeldet} proVerfuegbar={proVerfuegbar} />
+                <PlanenManuellZiel>
+                  {formular}
+                </PlanenManuellZiel>
+                <PlanenIdeeZiel verfuegbar={proVerfuegbar}>
                   <Reiseidee
                     angemeldet={angemeldet}
                     initialIdee={idee?.slice(0, VORSCHLAG_GRENZEN.freitextMaximum) ?? ''}
                   />
                 </PlanenIdeeZiel>
-                <PlanenManuellZiel>
-                  {formular}
-                </PlanenManuellZiel>
               </div>
             </PlanenWegWahl>
-          )}
+          ))}
         </PlanenCreateGate>
       </div>
     </main>

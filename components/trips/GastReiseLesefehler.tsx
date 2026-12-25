@@ -77,9 +77,6 @@ export function GastReiseLeseWarte({ className }: { className?: string }) {
       <p className="max-w-full break-words text-sm font-semibold text-brand-800 [overflow-wrap:anywhere]">
         {GAST_CREATE_ERHALTUNG_TEXTE.wartetHaupt}
       </p>
-      <p className="mt-1 max-w-full break-words text-sm leading-6 text-ink-700 [overflow-wrap:anywhere]">
-        {GAST_CREATE_ERHALTUNG_TEXTE.wartetNeben}
-      </p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-hidden="true">
         <div data-gast-lese-platzhalter className="h-40 animate-pulse rounded-[26px] motion-reduce:animate-none" />
         <div data-gast-lese-platzhalter className="h-40 animate-pulse rounded-[26px] motion-reduce:animate-none" />

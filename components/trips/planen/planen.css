@@ -1,0 +1,59 @@
+/* Datumsfelder im Planungsformular. `Suchkalender` bringt Beschriftung und Wert in einer
+   Schaltfläche mit; hier stehen sie wie jedes andere Feld: Beschriftung oben, darunter das Feld.
+   Die Hülle `.org-field` ist nur in der Reise geladen. */
+.planen-formular .reise-datum-trigger {
+  --org-ink: var(--wn-text);
+  --org-muted: var(--wn-text-ruhig);
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  container-type: inline-size;
+}
+.planen-formular .reise-datum-trigger > span {
+  color: var(--wn-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.planen-formular .reise-datum-trigger > strong {
+  min-height: 3rem;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--wn-feld-kante);
+  border-radius: var(--wn-r-control);
+  background: var(--wn-feld-grund);
+  font-weight: 400;
+}
+/* Zwei Felder nebeneinander auf dem Handy: Der Text sagt genug, das Symbol macht Platz. */
+@container (max-width: 11rem) {
+  .planen-formular .reise-datum-trigger > strong > svg {
+    display: none;
+  }
+}
+.planen-formular .reise-datum-trigger[aria-label$='Datum wählen'] > strong {
+  color: var(--wn-text-ruhig);
+}
+.planen-formular .reise-datum-trigger[aria-expanded='true'] > strong {
+  border-color: var(--wn-text);
+}
+.planen-formular .reise-datum-trigger[data-invalid='true'] > strong {
+  border-color: var(--wn-fehler);
+}
+.planen-formular .reise-datum-trigger:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.planen-formular .reise-datum-trigger:focus-visible > strong {
+  outline: 2px solid var(--wn-fokus);
+  outline-offset: 2px;
+}
+
+/* Der Weg bekommt nach dem Wechsel den Fokus, ist aber kein Bedienelement: kein Ring um die ganze Karte. */
+.workspace-shell .planen-weg:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

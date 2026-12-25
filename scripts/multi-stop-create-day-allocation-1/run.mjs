@@ -63,7 +63,7 @@ await esbuild.build({
 })
 
 const harnessJs = readFileSync(join(OUT, 'harness.js'))
-const css = `${await compileCss()}\n${readFileSync(join(REPO, 'components/trips/multi-stop-create-day-allocation-1/allocation.css'), 'utf8')}`
+const css = `${await compileCss()}\n${readFileSync(join(REPO, 'components/trips/planen/planen.css'), 'utf8')}`
 const seite = (angemeldet) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tageszuordnung</title><link rel="stylesheet" href="/style.css"></head><body class="bg-canvas text-ink-800"><script>window.__planenAngemeldet=${angemeldet ? 'true' : 'false'}</script><div id="root" class="min-w-0 max-w-full"></div><script src="/harness.js"></script></body></html>`
 
 const orte = [

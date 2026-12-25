@@ -254,7 +254,7 @@ describe('Der Kill Switch', () => {
     assert.equal(ergebnis.ok, false)
     if (!ergebnis.ok) {
       assert.equal(ergebnis.klasse, 'gesperrt')
-      assert.match(ergebnis.meldung, /«Schritt für Schritt»/, 'der Weg über «Schritt für Schritt» bleibt offen')
+      assert.match(ergebnis.meldung, /Du kannst deine Reise wie gewohnt selbst planen\./, '«Selbst planen» bleibt offen')
     }
     assert.equal(werkzeug.beanspruchtWie(), 0)
     assert.equal(werkzeug.anfragen.length, 0)
@@ -279,7 +279,11 @@ describe('Der Kill Switch', () => {
     const ergebnis = await reisevorschlagErzeugen(IDEE, werkzeug.gestellt)
 
     assert.equal(ergebnis.ok, false)
-    if (!ergebnis.ok) assert.match(ergebnis.meldung, /nicht richtig konfiguriert/)
+    if (!ergebnis.ok) {
+      assert.equal(ergebnis.klasse, 'gesperrt')
+      assert.match(ergebnis.meldung, /Jetnity Pro ist gerade nicht möglich\./)
+      assert.doesNotMatch(ergebnis.meldung, /konfiguriert|Modell/)
+    }
     assert.equal(werkzeug.anfragen.length, 0)
   })
 })
@@ -322,7 +326,7 @@ describe('Ein erschöpftes Kontingent hält den Aufruf auf', () => {
     const werkzeug = werkzeuge({
       beanspruchen: async () => ({
         ok: false,
-        meldung: 'Die intelligente Planung ist gerade nicht erreichbar.',
+        meldung: 'Jetnity Pro ist gerade nicht erreichbar.',
       }),
     })
 

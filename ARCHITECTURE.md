@@ -393,7 +393,7 @@ Freitext → Eingabeprüfung → Modellzustand → Routing (Terra/Sol)
 | Systemregeln | `lib/reisevorschlag/regeln.ts` | der einzige Prompt, den Jetnity schreibt |
 | Routing | `lib/reisevorschlag/routing.ts` | Terra Standard, Sol bei Komplexität, Luna nie automatisch |
 | Vorgaben | `lib/reisevorschlag/vorgaben.ts` | harte Constraints, höchstens eine Korrektur |
-| Fortschritt | `lib/reisevorschlag/fortschritt.ts` | zeitgesteuerte Phasen ohne erfundene Prozente |
+| Warten | `components/trips/Planungsfortschritt.tsx` | sagt nur, dass es läuft und wie lange es meist dauert; keine Schritte, keine Prozente |
 | Normalisierung | `lib/reisevorschlag/normalisierung.ts` | Steuerzeichen und Preisangaben aus Modelltext |
 | Ablauf | `lib/reisevorschlag/erzeugen.ts` | die Kette oben, mit Ports statt Verbindungen |
 | Abbildung | `lib/reisevorschlag/abbildung.ts` | Vorschlag → `Trip` (Gast) bzw. `ReiseNutzlast` (Konto) |

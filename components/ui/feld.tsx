@@ -2,7 +2,7 @@
 
 // Gemeinsame Feldhülle für /planen und andere V2-Formulare.
 // Fehler sitzen am Feld, nicht nur in einer Meldung weiter unten.
-// Rot ist nie das einzige Signal: Rahmen, Fläche, Icon und Text.
+// Rot ist nie das einzige Signal: Rahmen, Symbol und Text.
 
 import type { ReactNode } from 'react'
 import { AlertCircle } from 'lucide-react'
@@ -10,47 +10,48 @@ import { AlertCircle } from 'lucide-react'
 import { feldFehlerId } from '@/lib/formular/feldfehler'
 import { cn } from '@/lib/utils'
 
-export const FELD_FEHLER_RAHMEN =
-  'border-danger-600 bg-surface-50 ring-4 ring-danger-600/10 focus:border-danger-600 focus:ring-danger-600/15'
+/** Aussehen eines Eingabefelds. Den Fehlerrahmen setzt `aria-invalid`. */
+export const FELD_EINGABE =
+  'block h-12 w-full min-w-0 max-w-full rounded-control border border-input bg-card px-3.5 text-base text-foreground ' +
+  'placeholder:text-muted-foreground aria-[invalid=true]:border-destructive disabled:opacity-60'
 
 type FeldProps = {
   id: string
   label: string
   fehler?: string
   optional?: boolean
-  icon?: ReactNode
+  /** Kleine Schaltflächen rechts neben der Beschriftung, zum Beispiel «Entfernen». */
+  aktionen?: ReactNode
   children: ReactNode
   className?: string
 }
 
-export function Feld({ id, label, fehler, optional, icon, children, className }: FeldProps) {
-  const fehlerId = feldFehlerId(id)
-
+export function Feld({ id, label, fehler, optional, aktionen, children, className }: FeldProps) {
   return (
-    <div className={cn('grid min-w-0 gap-2 text-sm font-medium text-brand-800', className)}>
-      <label htmlFor={id} className={cn(fehler && 'text-brand-900')}>
-        {label}
-        {optional ? (
-          <span className="ml-1 font-normal text-ink-700">(optional)</span>
-        ) : (
-          <span className="sr-only"> (Pflichtfeld)</span>
-        )}
-      </label>
-      <div className="relative min-w-0">
-        {icon}
-        {children}
+    <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2', className)}>
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <label htmlFor={id} className="min-w-0 text-sm font-medium text-foreground">
+          {label}
+          {optional ? (
+            <span className="font-normal text-muted-foreground"> (optional)</span>
+          ) : (
+            <span className="sr-only"> (Pflichtfeld)</span>
+          )}
+        </label>
+        {aktionen ? <div className="-my-2.5 -mr-3 flex shrink-0">{aktionen}</div> : null}
       </div>
-      {fehler ? (
-        <p
-          id={fehlerId}
-          role="alert"
-          className="flex items-start gap-1.5 text-sm font-normal text-danger-600"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-800" aria-hidden="true" />
-          {fehler}
-        </p>
-      ) : null}
+      <div className="relative min-w-0">{children}</div>
+      {fehler ? <FeldFehler id={feldFehlerId(id)}>{fehler}</FeldFehler> : null}
     </div>
+  )
+}
+
+export function FeldFehler({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className="flex min-w-0 items-start gap-1.5 text-sm text-destructive">
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0">{children}</span>
+    </p>
   )
 }
 
@@ -66,11 +67,7 @@ export function FormularZusammenfassung({
   if (!sichtbar && !extra) return null
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="mt-5 rounded-2xl border border-danger-600/25 bg-surface-50 px-4 py-3 text-sm leading-6 text-brand-800"
-    >
+    <div role="status" aria-live="polite" className="grid gap-2 rounded-control bg-muted px-4 py-3 text-sm leading-6 text-foreground">
       {sichtbar ? <p className="font-medium">{text}</p> : null}
       {extra}
     </div>

@@ -31,7 +31,7 @@ const CSS_DATEIEN = [
   'components/trips/workspace-preparation-premium-d.css',
   'components/trips/workspace-entry-premium-d.css',
   'components/trips/reisekarte/reisekarte.css',
-  'components/trips/multi-stop-create-day-allocation-1/allocation.css',
+  'components/trips/planen/planen.css',
   'components/readiness/at-visitor-preview.css',
   'components/workspace/workspace.css',
   'components/workspace/workspace-surfaces.css',

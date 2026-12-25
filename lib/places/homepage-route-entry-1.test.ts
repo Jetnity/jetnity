@@ -178,11 +178,12 @@ describe('homepage-route-entry-1 – gerenderte Auswahl', () => {
         meldung: ROUTE_EINSTIEG_MELDUNG.unvollstaendig,
       }),
     )
-    assert.match(fehler, /Diese Route konnte nicht übernommen werden/)
-    assert.match(fehler, /keine Teilroute/)
-    assert.match(fehler, /Zur Startseite/)
+    assert.match(fehler, /Die Ziele wurden nicht übernommen/)
+    assert.match(fehler, /Deshalb wurde keines übernommen/)
+    assert.match(fehler, /<a [^>]*href="\/planen">Ziele selbst eintragen<\/a>/)
     assert.equal(fehler.includes('Reise erstellen'), false)
-    assert.equal(fehler.includes('href="/planen"'), false)
+    // Der Ausweg nimmt keinen Teil der unbestätigten Route mit.
+    assert.equal(fehler.includes('zielId'), false)
   })
 })
 
