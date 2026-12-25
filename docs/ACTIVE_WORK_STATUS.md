@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 25.12.2026 — Stripe-Vorbereitung Slice 3, abgesicherte serverseitige Integration
+
+Neuer Draft, Branch `cursor/stripe-vorbereitung-slice-3-f670`, Basis `main` `f7a7fdff8898c8856a791647a940e0ff7efb09ab` nach Merge von PR #1389. Auftrag und unabhängige Exact-Head-Abnahme: «Jetnity Arbeitsplan Update 14». PR #1387 bleibt unberührt. Zustand `PREPARED_DISABLED`, SQL `UNAPPLIED`, CHF 0. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.
+
+Verbunden sind der Slice-1-Eingangsvertrag und der Slice-2-Ereignisvertrag über `lib/abo/stripe/integration/`. Slice 1, Slice 2 und die kanonische Abo-/Kontingentlogik bleiben unverändert. Keine öffentliche Webhook-Route, keine Stripe-Schlüssel, keine gehostete Datenbank.
+
+Nächster Schritt: STOP zur unabhängigen TL-Exact-Head-Abnahme. Bericht: [docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md](STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md).
+
 ## 24.12.2026 — BG1 V11, finaler evidenzgebundener Vertrag
 
 Draft, Branch `cursor/bg1-v11-final-contract-b15b`, `main` `03df816ee` per Merge enthalten (#1377 gemergt). Auftrag und unabhängige Abnahme: «Jetnity Hauptplan 112». Grundlage: [TL-Evidenzentscheid](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897).
