@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ArrowRight, Compass, Globe2, Heart, PanelLeftClose, PanelLeftOpen, Plus, Luggage, UsersRound, X } from 'lucide-react'
+import { ArrowRight, Compass, Globe2, Heart, LogIn, PanelLeftClose, PanelLeftOpen, Plus, Luggage, UsersRound, X } from 'lucide-react'
 import GastCreateLink from '@/components/trips/GastCreateLink'
 import KopfLeiste from '@/components/layout/KopfLeiste'
 import SkipToContentLink from '@/components/layout/SkipToContentLink'
 import BackToTop from '@/components/layout/BackToTop'
+import useSitzungsstand from '@/components/layout/useSitzungsstand'
 import { accountNavigationAktiv } from '@/lib/account/navigation'
 import DarstellungWahl from './DarstellungWahl'
 import { WorkspaceContext } from './WorkspaceContext'
@@ -18,10 +19,10 @@ import './workspace-surfaces.css'
 import './workspace-niveau.css'
 
 const PERSONAL = [
-  { label: 'Meine Reisen', href: '/reisen', icon: Luggage },
-  { label: 'Merkliste', href: '/account/merkliste', icon: Heart },
-  { label: 'Meine Welt', href: '/account/welt', icon: Globe2 },
-  { label: 'Reisende', href: '/account/travellers', icon: UsersRound },
+  { label: 'Meine Reisen', href: '/reisen', icon: Luggage, konto: false },
+  { label: 'Merkliste', href: '/account/merkliste', icon: Heart, konto: true },
+  { label: 'Meine Welt', href: '/account/welt', icon: Globe2, konto: true },
+  { label: 'Reisende', href: '/account/travellers', icon: UsersRound, konto: true },
 ] as const
 
 const FOCUSABLE = 'a[href], button:not(:disabled), summary, [tabindex="0"]'
@@ -31,6 +32,7 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
   contentId?: string
 }) {
   const pathname = usePathname()
+  const gast = useSitzungsstand() === 'gast'
   const { theme, setTheme } = useWorkspaceTheme()
   const [hovered, setHovered] = useState(false)
   const [keyboardOpen, setKeyboardOpen] = useState(false)
@@ -229,12 +231,18 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
           <section className="workspace-nav-group">
             <p className="workspace-kicker">Mein Bereich</p>
             <nav aria-label="Mein Bereich">
-              {PERSONAL.map(({ href, label, icon: Icon }) => (
+              {PERSONAL.filter((eintrag) => !gast || !eintrag.konto).map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href} className="workspace-nav-link" onClick={pathname === href ? closeNavigation : finishNavigation}
                   aria-label={label} aria-current={accountNavigationAktiv(pathname, href) && !pathname.startsWith('/reisen/') ? 'page' : undefined}>
                   <Icon aria-hidden="true" /><span className="workspace-nav-label">{label}</span>
                 </Link>
               ))}
+              {/* Ohne Konto führen die übrigen Bereiche nur zur Anmeldung; dann steht sie hier selbst. */}
+              {gast ? (
+                <Link href="/login" className="workspace-nav-link" aria-label="Anmelden" onClick={finishNavigation}>
+                  <LogIn aria-hidden="true" /><span className="workspace-nav-label">Anmelden</span>
+                </Link>
+              ) : null}
             </nav>
           </section>
           <section className="workspace-nav-group" aria-label="Neue Reise">

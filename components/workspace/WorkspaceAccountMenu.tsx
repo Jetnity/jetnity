@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { CircleUserRound } from 'lucide-react'
 import FooterSitzung from '@/components/layout/FooterSitzung'
+import useSitzungsstand from '@/components/layout/useSitzungsstand'
 import DarstellungWahl from './DarstellungWahl'
 import useWorkspaceTheme from './useWorkspaceTheme'
 
@@ -18,6 +19,7 @@ function DarstellungImMenue() {
  */
 export default function WorkspaceAccountMenu({ darstellung = false }: { darstellung?: boolean }) {
   const ref = useRef<HTMLDetailsElement>(null)
+  const gast = useSitzungsstand() === 'gast'
   useEffect(() => {
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !ref.current?.contains(event.target)) ref.current?.removeAttribute('open')
@@ -35,22 +37,27 @@ export default function WorkspaceAccountMenu({ darstellung = false }: { darstell
       <div className="workspace-account-panel" onClick={(e) => {
         if ((e.target as HTMLElement).closest('a')) ref.current?.removeAttribute('open')
       }}>
-        <p>Konto &amp; Einstellungen</p>
-        <ul>
-          <li><Link href="/account/merkliste">Meine Merkliste</Link></li>
-          <li><Link href="/account/settings">Einstellungen</Link></li>
-          <li><Link href="/account/bookings">Bestätigte Buchungen</Link></li>
-        </ul>
-        {darstellung && <DarstellungImMenue />}
-        <p>Jetnity</p>
-        <ul>
-          <li><a href="mailto:info@jetnity.ch">Kontakt</a></li>
-          <li><Link href="/privacy">Datenschutzerklärung</Link></li>
-          <li><Link href="/terms">Nutzungsbedingungen / AGB</Link></li>
-          <li><Link href="/impressum">Impressum</Link></li>
-          <li><Link href="/datenquellen">Datenquellen &amp; Lizenzen</Link></li>
-        </ul>
+        {gast ? (
+          <div className="workspace-account-gast">
+            <p>Mit einem Konto sind deine Reisen auf allen Geräten da.</p>
+            <Link href="/register" className="workspace-button workspace-primary">Konto erstellen</Link>
+          </div>
+        ) : (
+          <ul aria-label="Konto">
+            <li><Link href="/account/merkliste">Merkliste</Link></li>
+            <li><Link href="/account/bookings">Bestätigte Buchungen</Link></li>
+            <li><Link href="/account/settings">Einstellungen</Link></li>
+          </ul>
+        )}
         <ul className="workspace-session"><FooterSitzung workspace /></ul>
+        {darstellung && <DarstellungImMenue />}
+        <ul aria-label="Jetnity" className="workspace-account-klein">
+          <li><a href="mailto:info@jetnity.ch">Kontakt</a></li>
+          <li><Link href="/privacy">Datenschutz</Link></li>
+          <li><Link href="/terms">AGB</Link></li>
+          <li><Link href="/impressum">Impressum</Link></li>
+          <li><Link href="/datenquellen">Datenquellen</Link></li>
+        </ul>
       </div>
     </details>
   )

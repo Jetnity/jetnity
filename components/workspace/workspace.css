@@ -147,6 +147,11 @@
 .workspace-account-panel p { font-size: .75rem; font-weight: 600; color: var(--workspace-muted); margin: .75rem .65rem .25rem; }
 .workspace-account-panel > ul :where(a, button) { display: flex; width: 100%; min-height: 44px; align-items: center; padding: .5rem .65rem; border-radius: .625rem; text-align: left; font-size: .9375rem; }
 .workspace-account-panel > ul :where(a, button):hover { background: var(--workspace-soft); }
+.workspace-account-panel > .workspace-session { margin-block: .25rem; padding-block: .25rem; border-block: 1px solid var(--workspace-edge); }
+.workspace-account-gast { display: grid; gap: .625rem; padding: .5rem .65rem .75rem; }
+.workspace-account-gast p { margin: 0; font-size: .875rem; font-weight: 500; line-height: 1.45; color: var(--workspace-ink); }
+.workspace-account-panel > .workspace-account-klein { display: flex; flex-wrap: wrap; padding-top: .25rem; border-top: 1px solid var(--workspace-edge); }
+.workspace-account-panel > .workspace-account-klein a { width: auto; min-height: 44px; font-size: .8125rem; color: var(--workspace-muted); }
 .workspace-session { border-top: 1px solid var(--workspace-edge); margin-top: .75rem; padding-top: .5rem; }
 
 .workspace-backdrop { position: fixed; inset: 0; z-index: 45; background: rgb(10 16 14 / .45); }
