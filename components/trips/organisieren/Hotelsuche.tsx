@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Search } from 'lucide-react'
 import OrtSuche from '@/components/places/OrtSuche'
 import { Wahlchip, Wahlreihe } from '@/components/ui/wahlchip'
@@ -133,7 +133,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
   const ortAendern = (wert: Partial<Aufenthalt>) => { reset(); setGeaendert(true); merken(wert) }
   const gruppeAendern = (wert: Partial<Gruppe>) => { reset(); setGeaendert(true); gruppeMerken(wert) }
   const belegung = useRef(d)
-  belegung.current = d
+  useLayoutEffect(() => { belegung.current = d }, [d])
   const belegungAendern = (wert: Partial<HotelBelegungsfelder>) => {
     const next = hotelBelegungSetzen(belegung.current, wert)
     belegung.current = { ...belegung.current, ...next }

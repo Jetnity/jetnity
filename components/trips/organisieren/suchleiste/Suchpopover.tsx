@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown, Minus, Plus } from 'lucide-react'
 import { Wahlchip } from '@/components/ui/wahlchip'
 import { useSuchbereichAktiv } from '../SuchbereichKontext'
@@ -94,7 +94,7 @@ export function Zaehler({ label, hinweis, wert, min, max, setzen }: {
   setzen: (wert: number) => void
 }) {
   const aktuell = useRef(wert)
-  aktuell.current = wert
+  useLayoutEffect(() => { aktuell.current = wert }, [wert])
   const nullWaehlbar = wert === null && min === 0
   const weniger = nullWaehlbar || (wert !== null && wert > min)
   const mehr = wert === null || wert < max
