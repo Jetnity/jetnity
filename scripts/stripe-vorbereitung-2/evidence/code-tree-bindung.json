@@ -1,7 +1,7 @@
 {
   "parentHead": "64e1de1b4afe9b0eaeb11781e9143b31a07beb76",
   "parentTree": "c8276c3faecd0eeb4ee722909a343e7c80290f2e",
-  "hinweis": "Die Evidence bindet den korrigierten Code über die Dateihashes. Der Exact-Head-Tree entsteht mit dem Evidence-Commit.",
+  "hinweis": "Die nativen L\u00e4ufe und Dateihashes binden den Code-Stand 5504383cb0a582fbbba1849a4b176c8435e5dc02 / Tree c7532630375fcd967c6f939dd7829231e65a406f. Der Exact-Head des Evidence-Nachtrags steht im PR.",
   "codeHashes": {
     "lib/abo/stripe/persistenz/native.test.ts": "94a3566fd1b37226333b6e81f55a50b7b2318b1aae7ccf9e851eaf1fd528c149",
     "lib/abo/stripe/persistenz/vertrag.test.ts": "a9c8b13640a421cb96ef04e92fbba7860b4cf947581f154331a1b59d63ee4cf5",
@@ -14,5 +14,7 @@
     "docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md": "c82594cccbae1af6a19aed9024fba6c708b1ed76523ea1d64547cf44828f5b36",
     "scripts/stripe-vorbereitung-2/README.md": "28ddbb035ed7fe2a47d89026a495257ec7b6121fd0e8510202ee9540b183da53",
     "scripts/stripe-vorbereitung-2/pruefen.mjs": "d3b4714f9b61d0c34cdb2eb1111b30920fe7beffbf271f33ad5eaa214d58de1d"
-  }
+  },
+  "codeHead": "5504383cb0a582fbbba1849a4b176c8435e5dc02",
+  "codeTree": "c7532630375fcd967c6f939dd7829231e65a406f"
 }
