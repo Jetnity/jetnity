@@ -44,9 +44,10 @@ export type GemeinsamesBudget = Readonly<{
   /**
    * Nimmt nur die Sendung mit dieser Kennung weg, nachdem ihr Antwortkörper vollständig
    * gelesen und verarbeitet wurde. Eine andere oder spätere Sendung bleibt stehen.
-   * Ein Fehler lässt die eigene Sendung stehen: das Budget bleibt zu.
+   * Ein ausdrückliches Nein ist endgültig unbestätigt. Bei einem Übertragungsfehler
+   * darf derselbe Abschluss erneut versucht werden, nie der Anbieteraufruf.
    */
-  sendungSchliessen(kennung: string): Promise<void>
+  sendungSchliessen(kennung: string): Promise<void | boolean>
   /**
    * Der Anbieter hat das Limit gemeldet. Die Limitsperre gilt für alle.
    * Entfernt wird nur die Sendung mit dieser Kennung.
@@ -54,7 +55,13 @@ export type GemeinsamesBudget = Readonly<{
   anbieterLimit?(sekunden: number, kennung: string): Promise<void>
 }>
 
-const FEHLT: BudgetUrteil = { ok: false, retryAfterSec: 60 }
+// Eine bestätigte Kennung bleibt an genau den Port gebunden, der sie vergeben hat.
+// Weder ein späterer Anschluss noch eine Wiederholung darf das Ziel wechseln.
+export type SendungsKennung = Readonly<{ wert: string; port: GemeinsamesBudget }>
+type Freigabe = { ok: true; kennung: SendungsKennung } | { ok: false; grund: 'gesperrt' | 'unklar' }
+const GESPERRT = { ok: false, grund: 'gesperrt' } as const
+const UNKLAR = { ok: false, grund: 'unklar' } as const
+const ABSCHLUSS_VERSUCHE = 3
 const PORT_ZEITLIMIT_MS = 2000
 const TAG_MS = 24 * 60 * 60 * 1000
 const SPERRE_VERSUCHE = 3
@@ -143,22 +150,17 @@ export function budgetQuelle(umgebung: Readonly<Record<string, string | undefine
   return null
 }
 
-/** Hält jede weitere Reservierung und Freigabe in dieser Prozesskopie zu. Hebt keine gespeicherte Sperre auf. */
-export function budgetSperreHalten(): void {
-  halter().geschlossen = true
-}
-
-function urteilLesen(wert: unknown): BudgetUrteil {
-  if (!wert || typeof wert !== 'object') return FEHLT
+function urteilLesen(wert: unknown, port: GemeinsamesBudget): Freigabe {
+  if (!wert || typeof wert !== 'object') return UNKLAR
   const v = wert as Record<string, unknown>
   if (v.ok === true && typeof v.kennung === 'string' && SENDUNGS_KENNUNG.test(v.kennung)) {
-    return { ok: true, kennung: v.kennung }
+    return { ok: true, kennung: { wert: v.kennung, port } }
   }
   const sekunden = v.retryAfterSec
   if (v.ok === false && typeof sekunden === 'number' && Number.isInteger(sekunden) && sekunden >= 1 && sekunden <= TAG_MS / 1000) {
-    return { ok: false, retryAfterSec: sekunden }
+    return GESPERRT
   }
-  return FEHLT
+  return UNKLAR
 }
 
 async function mitZeitlimit<T>(arbeit: Promise<T>): Promise<T> {
@@ -178,32 +180,36 @@ async function mitZeitlimit<T>(arbeit: Promise<T>): Promise<T> {
  * Fehlender Speicher, festgehaltene Sperre, schon offene Sendung, Ausnahme, Zeitüberschreitung
  * und jede unlesbare Antwort ergeben «nein»: wer das nicht festhalten kann, ruft nicht auf.
  */
-export async function budgetFreigeben(umgebung: Readonly<Record<string, string | undefined>>): Promise<BudgetUrteil> {
-  if (halter().geschlossen || budgetQuelle(umgebung) !== 'gemeinsam') return FEHLT
+export async function budgetFreigeben(umgebung: Readonly<Record<string, string | undefined>>): Promise<Freigabe> {
+  if (halter().geschlossen || budgetQuelle(umgebung) !== 'gemeinsam') return GESPERRT
   const port = halter().port
-  if (!port) return FEHLT
+  if (!port) return GESPERRT
   try {
-    return urteilLesen(await mitZeitlimit(port.freigeben()))
+    return urteilLesen(await mitZeitlimit(port.freigeben()), port)
   } catch {
-    return FEHLT
+    // Der Speicher kann bereits geschrieben haben. Weder erneut freigeben noch eine Kennung erraten.
+    return UNKLAR
   }
 }
 
 /**
  * Schliesst eine offene Sendung, nachdem die Anbieterantwort verarbeitet wurde.
- * `false`, wenn der Speicher fehlt, die Antwort ausbleibt oder das Schreiben scheitert.
- * Die Sendung bleibt dann stehen und jede weitere Freigabe ist ein Nein.
+ * Nur bei ausgebliebener Bestätigung die gleiche Operation begrenzt wiederholen.
+ * Ein ausdrückliches Nein kann auch eine bereits gelöschte Sendung bedeuten.
+ * Es ist weder ein Erfolgsnachweis noch ein Grund, eine neue Sendung zu öffnen.
  */
-export async function budgetSendungSchliessen(kennung: string): Promise<boolean> {
-  if (!SENDUNGS_KENNUNG.test(kennung)) return false
-  const port = halter().port
-  if (!port) return false
-  try {
-    await mitZeitlimit(port.sendungSchliessen(kennung))
-    return true
-  } catch {
-    return false
+export async function budgetSendungSchliessen({ wert, port }: SendungsKennung): Promise<boolean> {
+  if (!SENDUNGS_KENNUNG.test(wert)) return false
+  for (let versuch = 0; versuch < ABSCHLUSS_VERSUCHE; versuch += 1) {
+    try {
+      // Bestehende Ports bestätigen durch fehlerfreien Abschluss, der RPC-Port explizit.
+      const antwort = await mitZeitlimit(port.sendungSchliessen(wert))
+      return antwort === true || antwort === undefined
+    } catch {
+      // Keine neue Freigabe, kein neuer Anbieteraufruf.
+    }
   }
+  return false
 }
 
 /**
@@ -214,16 +220,15 @@ export async function budgetSendungSchliessen(kennung: string): Promise<boolean>
  * ankommt oder die Antwort ausbleibt. Die offene Sendung bleibt dann für jeden Prozess zu.
  * Der Aufruf wirft nie und öffnet nichts.
  */
-export async function budgetAnbieterLimit(sekunden: number, kennung: string): Promise<boolean> {
+export async function budgetAnbieterLimit(sekunden: number, { wert, port }: SendungsKennung): Promise<boolean> {
   const stand = halter()
-  stand.geschlossen = true
-  const port = stand.port
-  if (!port?.anbieterLimit || !SENDUNGS_KENNUNG.test(kennung)) return false
+  if (stand.port === port) stand.geschlossen = true
+  if (!port.anbieterLimit || !SENDUNGS_KENNUNG.test(wert)) return false
   const frist = Math.max(1, Math.ceil(sekunden))
   for (let versuch = 0; versuch < SPERRE_VERSUCHE; versuch += 1) {
     try {
-      await mitZeitlimit(port.anbieterLimit(frist, kennung))
-      stand.geschlossen = false
+      await mitZeitlimit(port.anbieterLimit(frist, wert))
+      if (stand.port === port) stand.geschlossen = false
       return true
     } catch {
       // Nächster Versuch. Die Prozesskopie bleibt zu, bis ein Schreiben gelingt.
