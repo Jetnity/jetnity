@@ -15,13 +15,13 @@ const felder = {
   travelWish: 'Reisewunsch', startDate: 'Abreise', duration: 'Reisedauer', stages: 'Aufenthaltsdauer', verteilung: 'Verteilung der Tage',
 } as const
 
-const berichtsstatus = { complete: 'Auswertung vollständig', partial: 'Teilweise bewertbar', incomplete: 'Auswertung unvollständig' }
+const berichtsstatus = { complete: 'Geprüft', partial: 'Teilweise prüfbar', incomplete: 'Nicht vollständig geprüft' }
 const grenztexte = new Map(Object.entries({
-  output_limit: 'Die Zahl der anzeigbaren Einzelbefunde ist begrenzt.',
-  temporal_work_limit: 'Die Zeitprüfung hat ihre Auswertungsgrenze erreicht.',
-  lodging_work_limit: 'Die Unterkunftszeiträume überschreiten den Umfang der Nachtprüfung.',
-  input_limit: 'Der Reisebestand überschreitet den Umfang der Prüfung.',
-  invalid_snapshot: 'Der Reisebestand enthält widersprüchliche Angaben.',
+  output_limit: 'Es gibt mehr Hinweise, als sich anzeigen lassen.',
+  temporal_work_limit: 'Es gibt mehr Termine, als sich vergleichen lassen.',
+  lodging_work_limit: 'Es gibt mehr Unterkunftsnächte, als sich prüfen lassen.',
+  input_limit: 'Die Reise ist umfangreicher, als sich prüfen lässt.',
+  invalid_snapshot: 'Die Reise enthält widersprüchliche Angaben.',
 }))
 
 function Pruefumfang({ audit }: { audit: VariantenVergleich['vorher']['audit'] }) {

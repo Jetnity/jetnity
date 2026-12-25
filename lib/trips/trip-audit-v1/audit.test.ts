@@ -45,9 +45,8 @@ test('T01: multi-stage lodging gaps are exact canonical intervals, never an exte
   assert.deepEqual(report.findings.filter(f => f.domain === 'lodging' && f.state === 'unknown').map(f => f.evidence), transitions)
   assert(report.findings.filter(f => f.domain === 'lodging' && f.state === 'known_gap').every(f => f.source === 'unterkunftAbdeckung'))
   assert.equal(report.sections[0].coverage, 'partial')
-  assert.match(report.sections[0].detail, /Übergang ohne Unterkunftszuordnung und ohne angenommene Hotelpflicht/)
-  assert.match(report.sections[0].detail, /1 mit ausgewählter Unterkunft; 0 von dir als gebucht markiert/)
-  assert.doesNotMatch(report.findings.find(f => f.state === 'unknown' && f.domain === 'lodging')?.title ?? '', /Hotelpflicht|Geplante Unterkunftsnacht fehlt/)
+  assert.match(report.sections[0].detail, /^4 Nächte, 1 mit Unterkunft im Plan, noch nicht als gebucht markiert\. 1 Nacht zwischen zwei Aufenthalten\.$/)
+  assert.equal(report.findings.find(f => f.state === 'unknown' && f.domain === 'lodging')?.title, 'Nacht zwischen zwei Aufenthalten')
 })
 
 test('T02: connected overlapping items use tripZeitpruefung possible conflicts verbatim', () => {
@@ -78,10 +77,12 @@ test('T02/T03: proven/no_proven mapping uses the existing mathematical kernel; n
   const provenHtml = renderToStaticMarkup(createElement(TripAuditFinding, { finding: {
     ...provenFinding, items: [storedItemDetails(item('a', { title: 'Museumsbesuch' })), storedItemDetails(item('b', { title: 'Stadtführung' }))],
   } }))
-  assert.match(provenHtml, /Belegter Konflikt/)
+  assert.match(provenHtml, /Passt nicht zusammen/)
+  assert.match(provenHtml, /Zwei Termine überschneiden sich/)
+  assert.match(provenHtml, /Verglichen mit Zeitzonen\./)
   assert.match(provenHtml, /Museumsbesuch/)
   assert.match(provenHtml, /Stadtführung/)
-  assert.doesNotMatch(provenHtml, /Möglicher Konflikt/)
+  assert.doesNotMatch(provenHtml, /könnten|Bitte prüfen/)
   const separate = zeitereignissePruefen([event('a', '10:00', '11:00'), event('b', '12:00', '13:00')], 'complete').pairs[0]
   assert.equal(separate.state, 'no_proven_conflict')
   assert.equal(temporalFinding(separate, ['day-1']), null)
@@ -116,11 +117,10 @@ test('T04: unknown stay dates or assignment suppress definitive gaps and zero-ni
   incomplete.stages[1].departureDate = null
   const incompleteReport = tripAuditV1(incomplete)
   assert.equal(incompleteReport.sections[0].coverage, 'partial')
-  assert.match(incompleteReport.sections[0].detail, /Zu welcher Etappe sie gehören, steht noch nicht fest/)
-  assert.match(incompleteReport.sections[0].detail, /keine Hotelpflicht/)
-  assert.doesNotMatch(incompleteReport.sections[0].detail, /Übergang/)
+  assert.match(incompleteReport.sections[0].detail, /Zu welchem Aufenthalt sie gehören, steht noch nicht fest/)
+  assert.doesNotMatch(incompleteReport.sections[0].detail, /zwischen zwei Aufenthalten|ohne Unterkunft/)
   assert(!incompleteReport.findings.some(f => f.domain === 'lodging' && f.state === 'known_gap'))
-  assert(!incompleteReport.findings.some(f => f.domain === 'lodging' && /Übergang/.test(f.title)))
+  assert(!incompleteReport.findings.some(f => f.domain === 'lodging' && /zwischen zwei Aufenthalten/.test(f.title)))
 
   const undated = trip()
   for (const stage of undated.stages) {
@@ -131,18 +131,18 @@ test('T04: unknown stay dates or assignment suppress definitive gaps and zero-ni
   assert.equal(unterkunftAbdeckung(undated).kalenderNaechte, 4)
   assert.equal(unterkunftAbdeckung(undated).naechteGesamt, null)
   assert.equal(undatedReport.sections[0].coverage, 'partial')
-  assert.match(undatedReport.sections[0].detail, /4 Nächte stehen im Reisekalender/)
-  assert.doesNotMatch(undatedReport.sections[0].detail, /Übergang/)
-  assert(!undatedReport.findings.some(f => f.domain === 'lodging' && (f.state === 'known_gap' || /Übergang/.test(f.title))))
+  assert.match(undatedReport.sections[0].detail, /^Deine Reise hat 4 Nächte\./)
+  assert.doesNotMatch(undatedReport.sections[0].detail, /zwischen zwei Aufenthalten/)
+  assert(!undatedReport.findings.some(f => f.domain === 'lodging' && (f.state === 'known_gap' || /zwischen zwei Aufenthalten/.test(f.title))))
 })
 
 test('T04: selected versus user-marked booking retains canonical counts and explicit authority limit', () => {
   const input = trip([item('stay', { kind: 'stay', endsOn: '2026-09-14' })])
-  assert.match(tripAuditV1(input).sections[0].detail, /2 mit ausgewählter Unterkunft; 0 von dir als gebucht markiert/)
+  assert.match(tripAuditV1(input).sections[0].detail, /^4 Nächte, 2 mit Unterkunft im Plan, noch nichts als gebucht markiert\./)
   input.days[0].items[0].bookingStatus = 'booked'
   input.days[0].items[0].bookingSource = 'user'
-  assert.match(tripAuditV1(input).sections[0].detail, /0 mit ausgewählter Unterkunft; 2 von dir als gebucht markiert/)
-  assert.match(tripAuditV1(input).sections[0].detail, /Keine externe Buchungsbestätigung geprüft/)
+  assert.match(tripAuditV1(input).sections[0].detail, /^4 Nächte, 2 mit Unterkunft im Plan, von dir als gebucht markiert\./)
+  assert(tripAuditV1(input).notChecked.some(grenze => /Buchung.*beim Anbieter|beim Anbieter.*Buchung/.test(grenze) && /«Gebucht» ist deine eigene Markierung/.test(grenze)))
 })
 
 test('T05: flight/mobility open sections compare exactly with canonical readers', () => {
@@ -186,7 +186,7 @@ test('T06/T10: deterministic, frozen guest/account snapshot; no mutation, clock,
   assert.deepEqual(tripAuditV1(reordered), guest)
   assert.equal(new Set(guest.findings.map(f => f.id)).size, guest.findings.length)
   assert.equal(guest.claimScope, 'stored_plan_only')
-  assert.equal(guest.notChecked.length, 4)
+  assert.equal(guest.notChecked.length, 5)
   assert.doesNotMatch(JSON.stringify(guest), /bookingUrl|externalRef|provider|travelWish|bookingConfirmedAt/)
 })
 
@@ -249,8 +249,9 @@ test('R1: real finding markup identifies saved items with exact known dates/time
   const html = renderToStaticMarkup(createElement(TripAuditFinding, { finding }))
   for (const name of ['Zug zum Flughafen', 'Altstadtführung', '2026-09-12', '10:00', '11:00', '10:30', '11:30']) assert(html.includes(name))
   for (const id of [...ids, input.id, input.days[0].id]) assert(!html.includes(id))
-  assert.match(html, /Möglicher Konflikt/)
-  assert.doesNotMatch(html, /Belegter Konflikt|bestätigt gebucht|UTC|00:00/)
+  assert.match(html, /Bitte prüfen/)
+  assert.match(html, /Verglichen nach Ortszeiten, ohne Zeitzone\./)
+  assert.doesNotMatch(html, /Passt nicht zusammen|bestätigt gebucht|UTC|00:00/)
   assert.deepEqual(input, before)
 })
 
@@ -266,12 +267,14 @@ test('R1: missing and ID-only labels remain unknown, with no invented dates or c
   assert.equal(finding.items!.find(i => i.title === null)?.startsAt, null)
   assert.equal(finding.state, 'not_evaluable')
   const html = renderToStaticMarkup(createElement(TripAuditFinding, { finding }))
-  assert.match(html, /Bezeichnung unbekannt/)
-  assert.match(html, /Uhrzeit unbekannt/)
-  assert.doesNotMatch(html, /cb55749d|00:00|Belegter Konflikt|bestätigt gebucht/)
+  assert.match(html, /Ohne Bezeichnung/)
+  assert.match(html, /Uhrzeit offen/)
+  assert.doesNotMatch(html, /cb55749d|00:00|Passt nicht zusammen|bestätigt gebucht/)
   const missingHtml = renderToStaticMarkup(createElement(TripAuditFinding, { finding: { ...finding, items: [storedItemDetails(blank)] } }))
-  assert.match(missingHtml, /Datum unbekannt/)
+  assert.match(missingHtml, /Beginn: offen · Ende: offen/)
   assert.doesNotMatch(missingHtml, /2026-09-12|10:00|11:00/)
+  const nurUhrzeit = renderToStaticMarkup(createElement(TripAuditFinding, { finding: { ...finding, items: [{ ...storedItemDetails(blank), startsAt: '10:00' }] } }))
+  assert.match(nurUhrzeit, /Beginn: Datum offen, 10:00 · Ende: offen/)
   // Do not relax canonical schema validation to accept an invalid missing title.
   const invalid = trip([blank])
   assert.equal(tripAuditV1(invalid).evaluation, 'incomplete')
@@ -350,17 +353,17 @@ test('T09: closed panel is accessible and does not even read Trip before user in
   assert.match(html, />Reise prüfen<\/button>/)
   assert.match(html, /hidden=""/)
   assert.match(html, /min-h-11/)
-  assert.match(html, /focus-visible:outline/)
-  assert.doesNotMatch(html, /ermittelten Befunden|Auswertung vollständig/)
+  assert.doesNotMatch(html, /<details|Geprüft|Das prüft Jetnity nicht/)
 })
 
-test('T09/T10: guest and account use common Workspace; additive selected-list mount preserves Jetzt wichtig', () => {
+test('T09/T10: guest and account use common Workspace; the full report follows after «Als Nächstes»', () => {
   const source = (path: string) => readFileSync(path, 'utf8')
   const overview = source('components/trips/TripWorkspaceUebersicht.tsx')
   const workspace = source('components/trips/TripWorkspace.tsx')
   assert.match(workspace, /<TripWorkspaceUebersicht\s+reise=\{reise\}\s+ungeplantePunkte=\{ungeplantePunkte\}/)
   assert.match(overview, /<TripAuditV1Panel key=\{reise.id\} reise=\{reise\} ungeplantePunkte=\{ungeplantePunkte\}/)
-  assert(overview.indexOf('<TripWorkspaceJetztWichtig') < overview.indexOf('<TripAuditV1Panel'))
+  const schritte = overview.indexOf('<Reiseschritte'), bericht = overview.indexOf('<TripAuditV1Panel')
+  assert(schritte > 0 && schritte < bericht)
   assert.match(source('components/trips/GastArbeitsbereich.tsx'), /<TripWorkspace/)
   assert.match(source('components/trips/KontoArbeitsbereich.tsx'), /<TripWorkspace/)
   const runtime = ['lib/trips/trip-audit-v1/audit.ts', 'lib/trips/trip-audit-v1/f05-ground-flight.ts', 'lib/trips/trip-audit-v1/limits.ts', 'components/trips/TripAuditV1Panel.tsx'].map(source).join('\n')
@@ -373,19 +376,27 @@ test('H: Bericht in Alltagssprache – lesbare Daten, Hinweis einmal je Bereich,
   const report = tripAuditV1(input)
   const time = report.sections.find(section => section.domain === 'time')!
   assert.equal(time.coverage, 'not_run')
-  assert.equal(time.detail, 'Noch nichts zu vergleichen: Im Plan stehen keine zwei Planpunkte mit festen Zeiten. Kein Gesamturteil über die Reise.')
-  assert.doesNotMatch(report.sections.map(section => section.detail).join(' '), /Übernachtungsintervall|zeitliche Vergleiche|Ereignisse nicht erfasst|\b0 Abschnitte ausgewählt; 0/)
+  assert.equal(time.detail, 'Noch nichts zu vergleichen: In deinem Plan stehen keine zwei Einträge mit festen Zeiten.')
+  assert.doesNotMatch(report.sections.map(section => section.detail).join(' '), /Übernachtungsintervall|zeitliche Vergleiche|Ereignisse nicht erfasst|\b0 Strecken/)
   const offen = report.findings.filter(finding => finding.domain === 'flights' || finding.domain === 'mobility')
   assert(offen.length > 0)
   for (const finding of offen) {
     assert.doesNotMatch(finding.detail, /\d{4}-\d{2}-\d{2}/)
-    assert.doesNotMatch(finding.detail, /Aufforderung zu einer Buchung/)
     if ('date' in finding.evidence && finding.evidence.date) assert.match(finding.evidence.date, /^\d{4}-\d{2}-\d{2}$/)
   }
-  for (const domain of ['flights', 'mobility'] as const) {
-    const detail = report.sections.find(section => section.domain === domain)!.detail
-    const anzahl = (detail.match(/keine Aufforderung zu einer Buchung/g) ?? []).length
-    assert.equal(anzahl, report.findings.some(finding => finding.domain === domain && !/Bodenverbindung/.test(finding.title) && finding.title !== 'Planpunkte nicht eindeutig zugeordnet') ? 1 : 0)
+})
+
+test('H: Die Grenzen der Prüfung stehen einmal am Ende, nie in einem Befund oder Bereich', () => {
+  const offen = trip(), gebucht = trip([item('stay', { kind: 'stay', endsOn: '2026-09-14', bookingStatus: 'booked', bookingSource: 'user' }), item('a'), item('b', { startsAt: '10:30', endsAt: '11:30' })])
+  for (const reise of [offen, gebucht]) for (const kontext of [undefined, { reisendeBearbeitbar: true }]) {
+    const report = tripAuditV1(reise, reise.ohneTag, kontext)
+    const texte = [...report.sections.map(section => section.detail), ...report.findings.flatMap(finding => [finding.title, finding.detail])].join('\n')
+    assert.doesNotMatch(texte, /Gesamturteil|Bestätigung|bestätigt gebucht|Aufforderung|Hotelpflicht|Preisstand|Anbieter/)
+    // Fachwörter aus dem Datenmodell haben in der Anzeige nichts verloren.
+    assert.doesNotMatch(texte, /Abschnitt|Planpunkt|Etappe|bewertbar|bewertet|kanonisch|Segment/)
+    for (const grenze of [/einreisen darfst|Einreise, Visa/, /Flugpläne/, /Buchung, Ticket, Preis, Verfügbarkeit/, /«Gebucht» ist deine eigene Markierung/, /offene Strecke oder Nacht etwas buchen musst/, /als Ganzes klappt/]) {
+      assert.equal(report.notChecked.filter(eintrag => grenze.test(eintrag)).length, 1, String(grenze))
+    }
   }
 })
 
@@ -393,17 +404,16 @@ test('H: Zeitvergleich mit Zahlen bleibt vollständig, nur ohne Prüfjargon', ()
   const report = tripAuditV1(trip([item('a'), item('b', { startsAt: '10:30', endsAt: '11:30' })]))
   const time = report.sections.find(section => section.domain === 'time')!
   const canonical = tripZeitpruefung(trip([item('a'), item('b', { startsAt: '10:30', endsAt: '11:30' })])).coverage
-  assert.match(time.detail, canonical.evaluatedPairs === 0 ? /Noch kein Zeitvergleich bewertet/ : new RegExp(`${canonical.evaluatedPairs} Zeitvergleich`))
-  if (canonical.unevaluablePairs) assert.match(time.detail, new RegExp(`${canonical.unevaluablePairs} nicht bewertbar`))
+  assert.match(time.detail, canonical.evaluatedPairs === 0 ? /Noch kein Zeitvergleich möglich/ : new RegExp(`${canonical.evaluatedPairs} Zeitvergleich`))
+  if (canonical.unevaluablePairs) assert.match(time.detail, new RegExp(`${canonical.unevaluablePairs} Vergleiche? (ist|sind) nicht prüfbar`))
   if (canonical.unassessedEvents) assert.match(time.detail, new RegExp(`${canonical.unassessedEvents} Zeitangabe`))
-  assert.match(time.detail, /Kein Gesamturteil über die Reise\.$/)
 })
 
-test('H: «Grenze oder Fehler» nur, wenn es eine gibt', () => {
+test('H: «Konnte nicht geprüft werden» nur bei einer Grenze oder einem Fehler', () => {
   const ohneGrenze = { evaluation: 'incomplete' as const, limitReasons: [], sections: [{ domain: 'time' as const, source: 'tripZeitpruefung' as const, coverage: 'not_run' as const, detail: '', reasons: [] }] }
-  assert.match(auditBerichtStatus(ohneGrenze), /noch keine auswertbaren Angaben/)
-  assert.doesNotMatch(auditBerichtStatus(ohneGrenze), /Grenze oder ein Fehler/)
-  assert.match(auditBerichtStatus({ ...ohneGrenze, limitReasons: ['output_limit'] }), /Grenze oder ein Fehler/)
-  assert.match(auditBerichtStatus({ ...ohneGrenze, sections: [{ ...ohneGrenze.sections[0]!, coverage: 'error' as const }] }), /Grenze oder ein Fehler/)
-  assert.match(auditBerichtStatus({ ...ohneGrenze, evaluation: 'partial' }), /nur teilweise bewertbar/)
+  assert.match(auditBerichtStatus(ohneGrenze), /stehen noch keine Angaben im Plan/)
+  assert.doesNotMatch(auditBerichtStatus(ohneGrenze), /konnte nicht geprüft werden/)
+  assert.match(auditBerichtStatus({ ...ohneGrenze, limitReasons: ['output_limit'] }), /konnte nicht geprüft werden/)
+  assert.match(auditBerichtStatus({ ...ohneGrenze, sections: [{ ...ohneGrenze.sections[0]!, coverage: 'error' as const }] }), /konnte nicht geprüft werden/)
+  assert.match(auditBerichtStatus({ ...ohneGrenze, evaluation: 'partial' }), /lässt sich noch nicht prüfen/)
 })

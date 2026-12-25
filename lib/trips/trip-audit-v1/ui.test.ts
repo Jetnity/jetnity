@@ -23,7 +23,7 @@ test('T09: shared guest/account Workspace keyboard, pagination, 320px and 200% b
         const reise = beispielreise()
         const base = reise.days[0].items[0]
         reise.days = [{ ...reise.days[0], items: Array.from({ length: 5 }, (_, i) => ({
-          ...base, id: `synthetic-${i}`, title: `Planpunkt ${i}`, kind: 'transfer' as const,
+          ...base, id: `synthetic-${i}`, title: `Eintrag ${i}`, kind: 'transfer' as const,
           startsOn: '2026-09-12', endsOn: '2026-09-12', startsAt: '10:00', endsAt: '11:00',
           originPlaceId: 'airport:ZRH', destinationPlaceId: 'airport:ZRH', mobilityEvidence: 'user' as const,
         })) }]
@@ -36,7 +36,8 @@ test('T09: shared guest/account Workspace keyboard, pagination, 320px and 200% b
         const trigger = panel.getByRole('button', { name: 'Reise prüfen', exact: true })
         await trigger.waitFor({ state: 'visible' })
         assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
-        assert.equal(await panel.getByText('Nicht geprüft', { exact: true }).count(), 0)
+        const grenzen = panel.getByRole('heading', { name: 'Das prüft Jetnity nicht', exact: true })
+        assert.equal(await grenzen.count(), 0)
         const requests: string[] = []
         page.on('request', request => { if (['fetch', 'xhr'].includes(request.resourceType())) requests.push(request.method()) })
         await trigger.focus()
@@ -46,15 +47,16 @@ test('T09: shared guest/account Workspace keyboard, pagination, 320px and 200% b
         assert.equal(await close.evaluate(element => element === document.activeElement), true)
         assert(await close.evaluate(element => Number.parseFloat(getComputedStyle(element).outlineWidth) >= 2))
         assert((await close.boundingBox())!.height >= 44)
-        await panel.getByText('Nicht geprüft', { exact: true }).waitFor({ state: 'visible' })
-        assert(await panel.getByRole('heading', { name: 'Möglicher zeitlicher Konflikt', exact: true }).count() > 0)
-        const total = await panel.getByText(/von \d+ ermittelten Befunden angezeigt/).innerText()
-        assert.match(total, /^6 von /)
-        const more = panel.getByRole('button', { name: 'Weitere anzeigen' })
-        await more.click()
-        assert.match(await panel.getByText(/von \d+ ermittelten Befunden angezeigt/).innerText(), /^12 von /)
-        const befunde = await panel.locator('[data-audit-fund]').allInnerTexts()
-        assert.equal(befunde.length, 12)
+        await grenzen.waitFor({ state: 'visible' })
+        // Der Bereich mit den möglichen Überschneidungen steht offen, die übrigen nennt die Liste.
+        const zeiten = panel.locator('[data-audit-bereich="time"]')
+        assert.equal(await zeiten.evaluate(element => (element as HTMLDetailsElement).open), true)
+        assert(await zeiten.getByRole('heading', { name: 'Zwei Termine könnten sich überschneiden', exact: true }).count() > 0)
+        assert.equal(await zeiten.getByText(/von \d+ angezeigt/).innerText(), '6 von 10 angezeigt.')
+        await zeiten.getByRole('button', { name: 'Weitere anzeigen' }).click()
+        assert.equal(await zeiten.getByText(/von \d+ angezeigt/).innerText(), '10 von 10 angezeigt.')
+        const befunde = await zeiten.locator('[data-audit-fund]').allInnerTexts()
+        assert.equal(befunde.length, 10)
         if (quelle === 'guest') gastBefunde = befunde
         else assert.deepEqual(befunde, gastBefunde, 'Identische Reise zeigt in beiden Arbeitsbereichen dieselben Befunde')
         for (const zoom of [1, 2]) {

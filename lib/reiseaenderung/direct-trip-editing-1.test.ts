@@ -665,7 +665,7 @@ test('W2: Audit der sechs Planpunkte vor/nach Vorschau bleibt read-only und ohne
   assert.equal(vorherBericht.tripId, vor.id)
   assert.equal(vorschauBericht.tripId, vor.id)
   assert.deepEqual(vorschauBericht.sections.map(s => s.domain), ['lodging', 'time', 'flights', 'mobility'])
-  assert.match(vorschauBericht.notChecked.join('; '), /Anbieter, Preise, Verfügbarkeit/)
+  assert.match(vorschauBericht.notChecked.join('; '), /beim Anbieter gilt: Buchung, Ticket, Preis, Verfügbarkeit/)
   const vorherUnterkunft = vor.days[3].items.find(p => p.id === 'item-4')
   const danachUnterkunft = v.vorschau.nachher.days[3].items.find(p => p.id === 'item-4')
   assert.deepEqual(danachUnterkunft, vorherUnterkunft, 'geschützte Unterkunft bleibt exakt unverändert')

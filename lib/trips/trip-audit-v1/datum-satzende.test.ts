@@ -100,16 +100,16 @@ test('Reiseprüfung: der sichtbare Text und der Name im Zugänglichkeitsbaum nen
   const markup = renderToStaticMarkup(createElement(TripAuditFinding, { finding: eintrag }))
   assert.match(markup, /<p[^>]*>Florenz → Rom · 15\. Dez\.<\/p>/)
   assert.doesNotMatch(markup, /aria-label|aria-description|title=/)
-  assert.equal(sichtbarerText(eintrag), 'Planungslücke Keine Verbindung für diesen Abschnitt im Plan Florenz → Rom · 15. Dez.')
+  assert.equal(sichtbarerText(eintrag), 'Noch offen Für diese Strecke steht noch nichts im Plan Florenz → Rom · 15. Dez.')
 })
 
-test('Reiseprüfung: Bodenverbindung nennt das Datum, danach beginnt ein neuer Satz ohne Doppelpunkt', () => {
+test('Reiseprüfung: Verbindung ohne Flug nennt das Datum, danach beginnt ein neuer Satz ohne Doppelpunkt', () => {
   const bericht = tripAuditV1(reiseMitBodenverbindung('12'))
   const boden = befund(bericht, 'flights', 'connection:stage-1:stage-2')
-  assert.equal(boden?.title, 'Bodenverbindung geplant, Flugbedarf nicht belegt')
-  assert.match(boden?.detail ?? '', /^Florenz → Rom · 15\. Dez\. Im Plan ist eine Bodenverbindung für diesen Abschnitt gespeichert\./)
+  assert.equal(boden?.title, 'Verbindung ohne Flug geplant')
+  assert.match(boden?.detail ?? '', /^Florenz → Rom · 15\. Dez\. Dafür steht eine Verbindung ohne Flug im Plan, noch nicht als gebucht markiert\./)
   const maerz = befund(tripAuditV1(reiseMitBodenverbindung('03')), 'flights', 'connection:stage-1:stage-2')
-  assert.match(maerz?.detail ?? '', /^Florenz → Rom · 15\. März\. Im Plan ist eine Bodenverbindung/)
+  assert.match(maerz?.detail ?? '', /^Florenz → Rom · 15\. März\. Dafür steht eine Verbindung ohne Flug im Plan/)
 })
 
 test('Reiseprüfung: fehlendes Datum endet ebenfalls mit genau einem Punkt', () => {
@@ -117,8 +117,8 @@ test('Reiseprüfung: fehlendes Datum endet ebenfalls mit genau einem Punkt', () 
   reise.stages = reise.stages.map((etappe) => ({ ...etappe, arrivalDate: null, departureDate: null }))
   reise.days = reise.days.map((tag) => ({ ...tag, dayDate: null as unknown as string }))
   const bericht = tripAuditV1(reise)
-  assert.equal(befund(bericht, 'flights', 'connection:stage-1:stage-2')?.detail, 'Florenz → Rom · Datum unbekannt.')
-  assert.equal(befund(bericht, 'mobility', 'connection:stage-1:stage-2')?.detail, 'Florenz → Rom · Datum unbekannt.')
+  assert.equal(befund(bericht, 'flights', 'connection:stage-1:stage-2')?.detail, 'Florenz → Rom · Datum offen.')
+  assert.equal(befund(bericht, 'mobility', 'connection:stage-1:stage-2')?.detail, 'Florenz → Rom · Datum offen.')
   for (const eintrag of bericht.findings.filter((e) => e.domain === 'flights' || e.domain === 'mobility')) {
     assert.doesNotMatch(eintrag.detail, DOPPELPUNKT, eintrag.detail)
   }

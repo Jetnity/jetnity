@@ -36,11 +36,11 @@ test('TL A · Unterkunftsstand ohne Einzelbefund ist auf der richtigen Vergleich
     const unterkunft = audit.sections.find(s => s.domain === 'lodging')!
     assert.equal(unterkunft.coverage, 'partial')
     assert.equal(audit.findings.filter(f => f.domain === 'lodging').length, 0)
-    assert(unterkunft.detail.startsWith(naechte + ' Nächte stehen im Reisekalender.'))
-    assert(unterkunft.detail.includes('Zu welcher Etappe sie gehören, steht noch nicht fest.'))
-    assert(!r[seite].includes((seite === 'vorher' ? 7 : 5) + ' Nächte stehen im Reisekalender.'))
+    assert(unterkunft.detail.startsWith('Deine Reise hat ' + naechte + ' Nächte.'))
+    assert(unterkunft.detail.includes('Zu welchem Aufenthalt sie gehören, steht noch nicht fest.'))
+    assert(!r[seite].includes('Deine Reise hat ' + (seite === 'vorher' ? 7 : 5) + ' Nächte.'))
     assert(r[seite].includes(unterkunft.detail), seite + ' · ' + unterkunft.detail)
-    assert(r[seite].includes('Unterkunftsnächte · Teilweise bewertbar'))
+    assert(r[seite].includes('Unterkunft · Teilweise prüfbar'))
   }
   assert.equal(r.bericht.begrenzt, false)
 })
@@ -54,17 +54,16 @@ test('TL B · Budgetänderung mit Umsteigeflügen behält die Prüfgrenzen auf b
     const plan = r.vorschau[seite]
     const audit = tripAuditV1(plan, plan.ohneTag, {})
     const erwartet = [
-      'Die tatsächliche Umsteigezeit ist mit den gespeicherten lokalen Zeiten nicht zuverlässig prüfbar.',
-      'mit lokalem Datumswechsel. Eine Übernachtung an Bord ist damit nicht belegt.',
-      'Amtliche Einreisehinweise sind derzeit nicht prüfbar.',
-      'Preisstand unbekannt.',
-      'Ein gemeinsam belegter Zeitbezug fehlt.',
+      'Ob die Umsteigezeit reicht, lässt sich mit Ortszeiten nicht sicher sagen.',
+      'an einem späteren Datum an. Ob du dabei an Bord übernachtest, ist offen.',
+      'Für deine Ziele liegt noch keine bestätigte Einreiseangabe vor.',
+      'Ein gemeinsamer Zeitbezug fehlt.',
       'Es liegen nur lokale Uhrzeiten vor.',
       'Nicht geprüft',
       ...audit.notChecked,
     ]
-    assert(r[seite].includes('Flugplanung · Teilweise bewertbar'))
-    assert(r[seite].includes('Einreise und Reisedokumente · Derzeit nicht prüfbar'))
+    assert(r[seite].includes('Flüge · Teilweise prüfbar'))
+    assert(r[seite].includes('Einreise und Dokumente · Noch nicht prüfbar'))
     assert.deepEqual(erwartet.filter(text => !r[seite].includes(text)), [], seite + ' · fehlende Prüfgrenzen')
   }
   assert.equal(r.bericht.begrenzt, false)
