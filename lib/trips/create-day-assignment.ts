@@ -43,16 +43,16 @@ export type TageszuordnungFehler = {
 }
 
 const REIHENFOLGE =
-  'Die bekannten Tage folgen nicht der Reihenfolge der Ziele. Bitte korrigiere die Zuordnung. Sie wird nicht automatisch verschoben.'
-const DOPPELT = 'Ein Tag ist doppelt zugeordnet.'
-const AUSSERHALB = 'Ein Zuordnungstag liegt ausserhalb des Reisezeitraums.'
+  'Die Tage passen nicht zur Reihenfolge deiner Ziele. Bitte ändere die Tage oder die Reihenfolge.'
+const DOPPELT = 'Jeder Tag gehört zu einem Ziel. Bitte teile einen Reisetag nur einem der beiden Ziele zu.'
+const AUSSERHALB = 'Ein Tag liegt ausserhalb deiner Reise.'
 const FREMDE =
   'Die Tageszuordnung verweist auf ein Ziel, das in dieser Reise nicht vorkommt.'
 const NUR_MEHRERE = 'Eine Tagesverteilung ist nur bei mehreren Zielen möglich.'
 const UMFANG = `Die Tageszuordnung umfasst höchstens ${ZUORDNUNG_ANSPRUECHE_MAXIMUM} Ansprüche.`
 const KEINE_TAGE = 'Für diesen Zeitraum gibt es keine gültigen Reisetage.'
 const ZIELE_ZU_VIELE = 'Eine Reise umfasst höchstens 50 bestätigte Reiseziele.'
-const ENDE_VOR_ANFANG = 'Das Zuordnungsende liegt vor dem Anfang.'
+const ENDE_VOR_ANFANG = 'Das Ende liegt vor dem Anfang.'
 const KEINE_ZAHL = 'Die Tageszuordnung braucht eine ganze Zielnummer.'
 
 function fehler(message: string, focusOccurrence: number | null = null): TageszuordnungFehler {
@@ -205,9 +205,9 @@ export function tageszuordnungAngleichen(eingabe: {
   }
 
   const hinweis = zeitraum
-    ? 'Der Zeitraum hat sich geändert. Die betroffene Tageszuordnung wurde gelöscht, damit kein Tag auf ein anderes Datum rutscht.'
+    ? 'Der Zeitraum hat sich geändert. Bitte verteile die betroffenen Tage neu.'
     : entferntesZiel
-      ? 'Ein entferntes Ziel behält seine Tage nicht. Die betroffenen Tage sind wieder ohne Ziel.'
+      ? 'Die Tage des entfernten Ziels sind wieder frei.'
       : null
 
   return { claims, hinweis }

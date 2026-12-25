@@ -99,9 +99,11 @@ describe('Mobile Accessibility 1 – Footer, Nach oben, Formulare', () => {
     const planner = quelle('../../components/trips/TripPlanner.tsx')
     const idee = quelle('../../components/trips/Reiseidee.tsx')
     const start = quelle('../../components/places/StartzielForm.tsx')
-    assert.match(planner, /focus-visible:ring-4 focus-visible:ring-brand-600\/15/)
+    // Den Fokusring zeichnet die gemeinsame Regel; ein Formular darf ihn nicht abschalten.
+    assert.match(quelle('../../styles/white-mint.css'), /\.workspace-shell :where\(a, button, summary, input, select, textarea, \[tabindex\]\):focus-visible \{\s*outline: 2px solid/)
+    assert.equal(planner.includes('outline-none'), false)
+    assert.equal(idee.includes('outline-none'), false)
     assert.match(planner, /<ArrowRight className="h-4 w-4" aria-hidden="true" \/>/)
-    assert.match(idee, /focus-visible:ring-4 focus-visible:ring-brand-600\/15/)
     assert.match(start, /aria-hidden="true"/)
   })
 })

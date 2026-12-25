@@ -94,12 +94,7 @@ function Harness() {
     }
   }, [setErgebnis])
   return (
-    <MyTripsCollection
-      ergebnis={ergebnis}
-      fehlerTitel="Deine Reisen konnten nicht geladen werden."
-      leerTitel="Noch keine Reise in deinem Konto."
-      fehlerHinweis={ergebnis.problem ? 'Die Datenbank war gerade nicht erreichbar. Bitte versuche diese Ansicht erneut.' : ''}
-    />
+    <MyTripsCollection ergebnis={ergebnis} />
   )
 }
 

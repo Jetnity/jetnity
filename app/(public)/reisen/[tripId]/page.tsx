@@ -16,7 +16,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { AlertCircle } from 'lucide-react'
+import { CloudOff } from 'lucide-react'
 
 import { leseRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { NICHT_INDEXIEREN } from '@/lib/seo/index-grenze'
@@ -29,6 +29,7 @@ import { applicationPilotAvailable } from '@/lib/readiness/official-truth-ch-de-
 import { acceptedStoreAvailable } from '@/lib/readiness/official-truth-accepted-store-trip-integration-1/binding-server'
 import GastArbeitsbereich from '@/components/trips/GastArbeitsbereich'
 import KontoArbeitsbereich from '@/components/trips/KontoArbeitsbereich'
+import { Statuskarte, statusAktionHaupt, statusAktionNeben } from '@/components/ui/statuskarte'
 
 export const metadata: Metadata = {
   title: 'Reiseübersicht',
@@ -71,25 +72,19 @@ export default async function ReiseSeite({ params }: ReiseSeiteProps) {
   // no "no trip" claim and no additional Auth/2FA state change.
   if (!kontoBestaetigt) {
     return (
-      <main data-konto-reise-zugriff="nicht-bestaetigt" className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-100 text-brand-600">
-          <AlertCircle className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <h1 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-brand-800">
-          Deine Kontoreise konnte gerade nicht geöffnet werden.
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-ink-700">
-          Deine Anmeldung konnte nicht bestätigt werden. Das sagt nichts darüber aus, ob die Reise gespeichert ist.
-          Lade die Reise erneut oder melde dich bei Bedarf an.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <Link href={`/reisen/${tripId}`} className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand-800 px-5 py-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
-            Reise erneut öffnen
-          </Link>
-          <Link href={`/login?next=${encodeURIComponent(`/reisen/${tripId}`)}`} className="inline-flex min-h-11 items-center justify-center rounded-full border border-line-300 px-5 py-3 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
-            Zur Anmeldung
-          </Link>
-        </div>
+      <main data-konto-reise-zugriff="nicht-bestaetigt" className="px-4 py-14 sm:px-6 sm:py-20">
+        <Statuskarte
+          symbol={CloudOff}
+          titel="Deine Reise lässt sich gerade nicht öffnen"
+          aktionen={
+            <>
+              <Link href={`/reisen/${tripId}`} className={statusAktionHaupt}>Erneut versuchen</Link>
+              <Link href={`/login?next=${encodeURIComponent(`/reisen/${tripId}`)}`} className={statusAktionNeben}>Zur Anmeldung</Link>
+            </>
+          }
+        >
+          <p>Deine Anmeldung konnte nicht bestätigt werden. An der gespeicherten Reise ändert das nichts.</p>
+        </Statuskarte>
       </main>
     )
   }
@@ -98,18 +93,24 @@ export default async function ReiseSeite({ params }: ReiseSeiteProps) {
 
   if (problem) {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-          <AlertCircle className="h-5 w-5" />
-        </span>
-        <h1 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-brand-800">
-          Diese Reise konnte nicht geladen werden.
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-ink-700">
-          {problem.status === 503
-            ? 'Die Datenbank war gerade nicht erreichbar. Deine Reise ist gespeichert – bitte lade die Seite in einem Moment neu.'
-            : 'Das ist ein Fehler auf unserer Seite, nicht in deinen Daten. Bitte lade die Seite neu.'}
-        </p>
+      <main className="px-4 py-14 sm:px-6 sm:py-20">
+        <Statuskarte
+          symbol={CloudOff}
+          ton="fehler"
+          titel="Deine Reise konnte nicht geladen werden"
+          aktionen={
+            <>
+              <Link href={`/reisen/${tripId}`} className={statusAktionHaupt}>Erneut versuchen</Link>
+              <Link href="/reisen" className={statusAktionNeben}>Meine Reisen</Link>
+            </>
+          }
+        >
+          <p>
+            {problem.status === 503
+              ? 'Jetnity erreicht die Datenbank gerade nicht. Deine Reise ist weiterhin gespeichert.'
+              : 'Das ist ein Fehler bei Jetnity, nicht in deiner Reise.'}
+          </p>
+        </Statuskarte>
       </main>
     )
   }

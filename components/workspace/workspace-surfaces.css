@@ -2,7 +2,7 @@
    Farben kommen aus styles/white-mint.css (Hell und Dunkel). Eigene Farben hat nur
    der Reisekopf, weil dort Text auf einem Bild steht. */
 
-/* Die zwei Ladekarten der Gastreise stehen im ersten Serverbild. */
+/* Die Ladekarte der Gastreise steht im ersten Serverbild. */
 [data-gast-lese-platzhalter] { background-color: var(--workspace-panel); }
 
 .workspace-content [data-unified-workspace] > div { padding-top: 1.5rem; }

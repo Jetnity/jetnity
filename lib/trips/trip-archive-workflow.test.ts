@@ -15,6 +15,7 @@ function vorgang(teil: Partial<ArchivVorgang> = {}): ArchivVorgang {
   return {
     operationId: 'op-1',
     tripId: 'trip-1',
+    titel: 'Lissabon',
     collectionId: 'sammlung',
     aktion: 'archivieren',
     status: 'planned',
@@ -103,11 +104,30 @@ describe('Archiv-Klassifikation', () => {
     assert.equal(nachUngelesen[0]?.write, 'acknowledged')
     assert.equal(nachUngelesen[0]?.observation, 'unread')
     assert.equal(nachUngelesen[0]?.listenlieferung, 'nicht-gelesen')
-    assert.equal(archivHinweis(nachUngelesen[0]).sehen.includes('nicht sichtbar'), false)
-    assert.match(archivHinweis(nachUngelesen[0]).sehen, /keine Liste gelesen/)
-    assert.match(archivHinweis(nachUngelesen[0]).sehen, /noch nicht neu gelesen/)
-    assert.match(archivHinweis(negativ[0]).schreiben, /Konflikt/)
-    assert.match(archivHinweis(gesehen[0]).sehen, /unabhängig|Status/)
-    assert.match(archivHinweis(wegZeile[0]).sehen, /nicht sichtbar/)
+  })
+
+  test('ein Satz je Vorgang, und nur, was bekannt ist', () => {
+    const satz = (teil: Partial<ArchivVorgang>) => archivHinweis(vorgang(teil))
+    assert.deepEqual(satz({}), { text: '«Lissabon» wird archiviert …', alarm: false })
+    assert.deepEqual(satz({ aktion: 'wiederherstellen' }), { text: '«Lissabon» wird wiederhergestellt …', alarm: false })
+
+    // Die Antwort des Servers zählt, auch wenn die Liste noch nicht oder nicht mehr dazu passt.
+    for (const observation of ['unread', 'row-absent', 'row-status'] as const) {
+      assert.deepEqual(satz({ write: 'acknowledged', observation, observedStatus: 'planned' }), { text: '«Lissabon» ist jetzt im Archiv.', alarm: false })
+    }
+    assert.equal(satz({ write: 'acknowledged', aktion: 'wiederherstellen' }).text, '«Lissabon» ist wieder bei deinen Reisen.')
+    assert.deepEqual(satz({ write: 'returned-negative', meldung: 'Konflikt' }), { text: 'Konflikt', alarm: true })
+
+    // Ohne Antwort entscheidet die neu gelesene Liste; ohne Liste bleibt es ausdrücklich offen.
+    assert.deepEqual(satz({ write: 'unknown', observation: 'row-status', observedStatus: 'archived' }), { text: '«Lissabon» ist jetzt im Archiv.', alarm: false })
+    const gescheitert = satz({ write: 'unknown', observation: 'row-status', observedStatus: 'planned' })
+    assert.equal(gescheitert.alarm, true)
+    assert.match(gescheitert.text, /wurde nicht archiviert/)
+    for (const observation of ['unread', 'row-absent'] as const) {
+      const offen = satz({ write: 'unknown', observation })
+      assert.equal(offen.alarm, true)
+      assert.match(offen.text, /ist unklar\. Lade die Seite neu/)
+      assert.doesNotMatch(offen.text, /ist jetzt im Archiv/)
+    }
   })
 })

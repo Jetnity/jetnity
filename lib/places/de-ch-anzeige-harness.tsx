@@ -84,7 +84,7 @@ export function DeChAnzeigeHarness() {
         <p data-anzeige>{ort?.anzeige ?? ''}</p>
       </section>
       <section data-flaeche="reisen">
-        <Reisekarte reise={tripAlsUebersicht(reise)} href="/reisen/gast" quelle="guest" />
+        <Reisekarte reise={tripAlsUebersicht(reise)} heute={null} />
       </section>
       <section data-flaeche="etappen">
         <RouteListe

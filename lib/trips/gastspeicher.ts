@@ -86,6 +86,7 @@ import { leereMobilitaet } from '@/lib/trips/mobilitaet-felder'
 import { dayStageAssignmentModeAbleiten } from '@/lib/trips/day-stage-assignment'
 import { createZieleGraph } from '@/lib/trips/create-stages'
 import { rohEingabeBegrenzen } from '@/lib/trips/input-resource-bounds'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import { ZEITRAUM_ZU_LANG, reisetageBauen, zeitraumIstZuLang } from '@/lib/trips/tage'
 import { tageEtappenZuordnen } from '@/lib/trips/zuordnung'
 import { gastLoeschBasisGleich } from '@/lib/trips/trip-plan-editing-placement-recovery-1'
@@ -140,8 +141,7 @@ export class GastreiseBestehtFehler extends Error {
 
   constructor(bestehendeId: string) {
     super(
-      'Ohne Konto lässt sich eine Reise planen. Öffne deinen bestehenden Entwurf oder erstelle ein ' +
-        'Konto, um mehrere Reisen zu speichern.',
+      'Ohne Konto kannst du eine Reise planen. Öffne deine bestehende Reise oder erstelle ein Konto für weitere.',
     )
     this.name = 'GastreiseBestehtFehler'
     this.bestehendeId = bestehendeId
@@ -159,8 +159,8 @@ export class GastreiseUnbrauchbarFehler extends Error {
 
   constructor() {
     super(
-      'Auf diesem Gerät liegt ein Reiseentwurf, der sich nicht als Reise lesen lässt. Es kann deshalb ' +
-        'keine neue Reise angelegt werden. Der vorhandene Eintrag wurde nicht verändert.',
+      'Auf diesem Gerät liegt eine Reise, die sich nicht öffnen lässt. Solange sie da ist, kann hier keine ' +
+        'neue entstehen. An ihr wurde nichts verändert.',
     )
     this.name = 'GastreiseUnbrauchbarFehler'
   }
@@ -176,9 +176,7 @@ export class GastreiseBelegtOhneKennungFehler extends Error {
 
   constructor() {
     super(
-      'Auf diesem Gerät liegt bereits ein Reiseentwurf. Er hat keine gespeicherte Kennung, ' +
-        'deshalb gibt es keinen Fortsetzen-Link. Es kann keine neue Reise angelegt werden. ' +
-        'Der vorhandene Eintrag wurde nicht verändert.',
+      'Auf diesem Gerät liegt noch eine Reise aus einer früheren Fassung. Öffne sie zuerst unter «Meine Reisen».',
     )
     this.name = 'GastreiseBelegtOhneKennungFehler'
   }
@@ -195,8 +193,8 @@ export class GastspeicherUnlesbarFehler extends Error {
 
   constructor() {
     super(
-      'Der Browserspeicher konnte nicht gelesen werden. Ob ein Entwurf vorhanden ist, konnte nicht ' +
-        'geprüft werden. Es kann deshalb gerade keine neue Reise angelegt werden.',
+      'Dieser Browser gibt seinen Speicher nicht frei. Ob hier schon eine Reise liegt, ist deshalb unklar, ' +
+        'und es kann keine neue entstehen.',
     )
     this.name = 'GastspeicherUnlesbarFehler'
   }
@@ -364,14 +362,14 @@ export function gastspeicherCreateBelegungLesen(): GastspeicherCreateBelegung {
   if (vor.art === 'gueltig') {
     const aktiv = reiseLesen(rohLesen(SCHLUESSEL_AKTIV))
     if (!aktiv) return { art: 'ungueltig' }
-    return { art: 'gueltig', id: aktiv.id, titel: aktiv.title?.trim() || null }
+    return { art: 'gueltig', id: aktiv.id, titel: reiseTitelAnzeigen(aktiv).trim() || null }
   }
 
   const legacy = legacyEntwuerfeBeobachten()
   if (legacy.art === 'speicher_unlesbar') return { art: 'speicher_unlesbar' }
   const neuester = legacy.entwuerfe[0]
   if (!neuester) return { art: 'fehlend' }
-  const titel = neuester.reise.title?.trim() || null
+  const titel = reiseTitelAnzeigen(neuester.reise).trim() || null
   if (neuester.persistierteId) {
     return { art: 'gueltig', id: neuester.persistierteId, titel }
   }

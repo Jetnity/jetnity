@@ -195,29 +195,33 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       merken('Zurück und Vor ohne lokale Ausgabe', true)
 
       const verschieden = await lese(rueck)
-      assert.equal(verschieden.erneut, true)
+      assert.equal(verschieden.erneut, null)
       assert.equal(verschieden.weiter, true)
-      const refreshVorher = verschieden.refresh
-      await rueck.locator('[data-sammlung-erneut]').click({ force: true })
-      assert.equal((await lese(rueck)).refresh, refreshVorher)
       await rueck.locator('[data-sammlung-archiv="archiv"]').click()
       const filter = await lese(rueck)
       assert.equal(filter.push.at(-1), '/reisen?archiv=archiv')
-      merken('Retry und Fortsetzung sind bei abweichender Adresse aus', true)
+      merken('Fortsetzung ist bei abweichender Adresse aus', true)
 
       await rueck.close()
       const erneut = await oeffnen(browser)
-      await ergebnis(erneut, { problem: { status: 503, message: 'db' }, zeilen: [], hatWeiter: false, naechsterCursor: null })
-      await erneut.locator('[data-sammlung-erneut]').click()
-      assert.equal((await lese(erneut)).laden, '1')
       await erneut.locator('[data-sammlung-suche]').fill('entwurf')
+      await ergebnis(erneut, { problem: { status: 503, message: 'db' }, zeilen: [], hatWeiter: false, naechsterCursor: null })
+      assert.equal(await erneut.getByRole('heading', { name: 'Deine Reisen konnten nicht geladen werden' }).count(), 1)
+      assert.equal(await erneut.locator('[data-sammlung-leer]').count(), 0, 'ein Fehler ist kein leeres Konto')
+      await erneut.locator('[data-sammlung-erneut]').click()
       assert.equal((await lese(erneut)).laden, '1')
       await ergebnis(erneut, { problem: { status: 503, message: 'db' }, zeilen: [], hatWeiter: false, naechsterCursor: null })
       await erneut.waitForFunction(() => document.querySelector('[data-sammlung-wurzel]')?.getAttribute('data-sammlung-laden') === '0')
+      await adresseSetzen(erneut, 'archiv=offen')
+      assert.equal((await lese(erneut)).erneut, true, 'bei abweichender Adresse wird nichts erneut geladen')
+      await adresseSetzen(erneut, '')
+      await ergebnis(erneut, {})
+      assert.equal((await lese(erneut)).suche, 'entwurf')
       merken('gleicher Fehler und stabiler Entwurf', true)
 
       await erneut.close()
       const frist = await oeffnen(browser)
+      await ergebnis(frist, { problem: { status: 503, message: 'db' }, zeilen: [], hatWeiter: false, naechsterCursor: null })
       await frist.locator('[data-sammlung-erneut]').click()
       assert.equal((await lese(frist)).refresh, 1)
       assert.equal((await lese(frist)).laden, '1')
@@ -231,10 +235,10 @@ describe('montierte Meine-Reisen-Sammlung', () => {
 
       await frist.close()
       const neuer = await oeffnen(browser)
-      await neuer.locator('[data-sammlung-erneut]').click()
+      await neuer.locator('[data-sammlung-archiv="archiv"]').click()
       await neuer.clock.fastForward(2000)
       await neuer.locator('[data-sammlung-suche]').fill('gamma')
-      assert.equal((await lese(neuer)).push.length, 0)
+      assert.equal((await lese(neuer)).push.length, 1)
       await neuer.getByRole('button', { name: 'Suchen' }).click()
       await neuer.clock.fastForward(6500)
       const ueberlebt = await lese(neuer)
@@ -276,20 +280,19 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       })
       await neuer.locator('[data-reise-id] details > summary').first().click()
       await neuer.locator('[data-reisen-aktion="archivieren"]').click()
-      await neuer.getByText('Das Ergebnis dieser Aktion ist unklar.').waitFor()
+      await neuer.getByText('Ob «Alpha» archiviert wurde, ist unklar.').waitFor()
       await neuer.evaluate(() => {
         const fenster = window as unknown as SammlungFenster
         fenster.__sammlung.setzeAktion(() => Promise.resolve({ ok: true, wert: null }))
       })
       await neuer.locator('[data-reise-id] details > summary').first().click()
       await neuer.locator('[data-reisen-aktion="archivieren"]').click()
-      await neuer.getByText('Die Aktion hat Erfolg gemeldet.').waitFor()
+      await neuer.getByText('«Alpha» ist jetzt im Archiv.').waitFor()
       const nachErfolg = await lese(neuer)
       assert.equal(nachErfolg.refresh, refreshNachNegativ + 1)
       await ergebnis(neuer, { zeilen: [], hatWeiter: false, naechsterCursor: null })
-      await neuer.getByText('nicht sichtbar').waitFor()
-      const protokoll = await neuer.locator('[data-archiv-protokoll] [data-archiv-schreiben="acknowledged"]').count()
-      assert.equal(protokoll, 1)
+      const danach = neuer.locator('[data-archiv-schreiben="acknowledged"][data-archiv-sehen="row-absent"]')
+      assert.equal(await danach.innerText(), '«Alpha» ist jetzt im Archiv.', 'die Rückmeldung bleibt, auch wenn die Reise die Ansicht verlassen hat')
       merken('Archiv trennt Schreiben und Liste', true)
 
       await ergebnis(neuer, { hatWeiter: true, naechsterCursor: 'naechste' })
@@ -318,7 +321,7 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         assert.equal(erste.live, `/reisen?${query}`)
         assert.equal(erste.uebernommen, `/reisen?${query}`)
         assert.equal(erste.erneut, null)
-        assert.equal(await tief.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).count(), 1)
+        assert.equal(await tief.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).count(), 1)
         await ergebnis(tief, {})
         const verworfen = await lese(tief)
         assert.deepEqual(verworfen.ids, [])
@@ -329,9 +332,9 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         await adresseSetzen(platz, query)
         const alt = await lese(platz)
         assert.deepEqual(alt.ids, [ALPHA])
-        assert.equal(await platz.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).count(), 0)
+        assert.equal(await platz.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).count(), 0)
         await ergebnis(platz, ungueltigeHuelle(`/reisen?${query}`))
-        await platz.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).waitFor()
+        await platz.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).waitFor()
         const neu = await lese(platz)
         assert.deepEqual(neu.ids, [])
         assert.equal(neu.einig, '1')
@@ -354,23 +357,23 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         assert.equal(erste.live, `/reisen?${query}`)
         assert.equal(erste.uebernommen, `/reisen?${query}`)
         assert.notEqual(erste.uebernommen, '/reisen')
-        assert.equal(await tief.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).count(), 1)
+        assert.equal(await tief.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).count(), 1)
         await ergebnis(tief, {})
         const verworfen = await lese(tief)
         assert.equal(await tief.evaluate(() => window.location.search), `?${query}`)
         assert.deepEqual(verworfen.ids, [])
         assert.equal(verworfen.live, `/reisen?${query}`)
         assert.equal(verworfen.uebernommen, `/reisen?${query}`)
-        assert.equal(await tief.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).count(), 1)
+        assert.equal(await tief.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).count(), 1)
         await tief.close()
 
         const platz = await oeffnen(browser)
         await adresseSetzen(platz, query)
         const alt = await lese(platz)
         assert.deepEqual(alt.ids, [ALPHA])
-        assert.equal(await platz.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).count(), 0)
+        assert.equal(await platz.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).count(), 0)
         await ergebnis(platz, ungueltigeHuelle(`/reisen?${query}`))
-        await platz.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).waitFor()
+        await platz.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).waitFor()
         const neu = await lese(platz)
         assert.deepEqual(neu.ids, [])
         assert.equal(neu.einig, '1')
@@ -381,7 +384,7 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         assert.deepEqual(bleibt.ids, [])
         assert.equal(bleibt.live, `/reisen?${query}`)
         assert.equal(bleibt.uebernommen, `/reisen?${query}`)
-        assert.equal(await platz.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).count(), 1)
+        assert.equal(await platz.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).count(), 1)
         await platz.close()
         merken(
           query === 'archiv=' ? 'Leeres archiv bleibt eine eigene Adresse' : 'Leerer cursor bleibt eine eigene Adresse',
@@ -399,7 +402,7 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       })
       await liste.locator('[data-reise-id] details > summary').first().click()
       await liste.locator('[data-reisen-aktion="archivieren"]').click()
-      await liste.getByText('Die Aktion läuft.').waitFor()
+      await liste.getByText('«Alpha» wird archiviert …').waitFor()
       const vorNavigation = await liste.evaluate(() => (window as unknown as SammlungFenster).__sammlung.aktionAnzahl())
       await adresseSetzen(liste, 'q=nur-navigation')
       assert.equal(await liste.evaluate(() => (window as unknown as SammlungFenster).__sammlung.aktionAnzahl()), vorNavigation)
@@ -407,19 +410,16 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       assert.deepEqual((await lese(liste)).ids, [ALPHA])
       await adresseSetzen(liste, 'cursor=x&cursor=y')
       await ergebnis(liste, ungueltigeHuelle('/reisen?cursor=x&cursor=y'))
-      await liste.getByRole('heading', { name: 'Diese Reiseauswahl ist ungültig.' }).waitFor()
-      assert.equal(await liste.getByText('nicht sichtbar').count(), 0)
+      await liste.getByRole('heading', { name: 'Diese Adresse zeigt keine Reisen' }).waitFor()
       assert.equal(await liste.locator('[data-archiv-liste="nicht-gelesen"]').count(), 1)
       assert.equal(await liste.locator('[data-archiv-sehen="unread"]').count(), 1)
       assert.equal(await liste.locator('[data-archiv-schreiben="pending"]').count(), 1)
-      await liste.getByText('keine Liste gelesen').waitFor()
       await ergebnis(liste, {})
       assert.deepEqual((await lese(liste)).ids, [])
       assert.equal((await lese(liste)).uebernommen, '/reisen?cursor=x&cursor=y')
       const refreshVorAck = (await lese(liste)).refresh
       await liste.evaluate(() => (window as unknown as SammlungFenster).__sammlung.resolve?.({ ok: true, wert: null }))
-      await liste.getByText('Die Aktion hat Erfolg gemeldet.').waitFor()
-      assert.equal(await liste.getByText('nicht sichtbar').count(), 0)
+      await liste.getByText('«Alpha» ist jetzt im Archiv.').waitFor()
       assert.equal(await liste.locator('[data-archiv-schreiben="acknowledged"]').count(), 1)
       assert.equal(await liste.locator('[data-archiv-sehen="unread"]').count(), 1)
       assert.equal(await liste.locator('[data-archiv-liste="nicht-gelesen"]').count(), 1)
@@ -439,8 +439,7 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       await adresseSetzen(unklar, 'cursor=x&cursor=y')
       await ergebnis(unklar, ungueltigeHuelle('/reisen?cursor=x&cursor=y'))
       await unklar.evaluate(() => (window as unknown as SammlungFenster).__sammlung.resolve?.({ ok: true }))
-      await unklar.getByText('Das Ergebnis dieser Aktion ist unklar.').waitFor()
-      assert.equal(await unklar.getByText('nicht sichtbar').count(), 0)
+      await unklar.getByText('Ob «Alpha» archiviert wurde, ist unklar.').waitFor()
       assert.equal(await unklar.locator('[data-archiv-schreiben="unknown"]').count(), 1)
       assert.equal(await unklar.locator('[data-archiv-liste="nicht-gelesen"]').count(), 1)
       await unklar.close()
@@ -456,7 +455,7 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       })
       await herkunft.locator('[data-reise-id] details > summary').first().click()
       await herkunft.locator('[data-reisen-aktion="archivieren"]').click()
-      await herkunft.getByText('Die Aktion läuft.').waitFor()
+      await herkunft.getByText('«Alpha» wird archiviert …').waitFor()
       await herkunft.evaluate(() => {
         const fenster = window as unknown as SammlungFenster
         const zeile = fenster.__sammlung.reise('00000000-0000-4000-8000-000000000001', 'Alpha', 'archived') as {
@@ -466,19 +465,19 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         fenster.__sammlung.setErgebnis({ ...fenster.__sammlung.anfang, zeilen: [zeile] })
       })
       await ruhen(herkunft)
-      await herkunft.getByText('frühere Status nicht belegt').waitFor()
-      assert.equal(await herkunft.getByText('Die Aktion läuft.').count(), 1)
-      assert.equal(await herkunft.getByRole('button', { name: 'Wiederherstellen' }).count(), 0)
-      assert.equal(await herkunft.locator('[data-archiv-schreiben="pending"]').count(), 1)
+      const bleibt = herkunft.locator('[data-reisen-bleibt-archiviert]')
+      assert.equal(await bleibt.count(), 1)
+      assert.equal(await herkunft.getByText('«Alpha» wird archiviert …').count(), 1)
+      assert.equal(await herkunft.locator('[data-reisen-aktion="wiederherstellen"]').count(), 0)
       const aktionenVorher = await herkunft.evaluate(() => (window as unknown as SammlungFenster).__sammlung.aktionAnzahl())
       await adresseSetzen(herkunft, 'q=nur-navigation')
       assert.equal(await herkunft.evaluate(() => (window as unknown as SammlungFenster).__sammlung.aktionAnzahl()), aktionenVorher)
       assert.equal(await herkunft.locator('[data-archiv-schreiben="pending"]').count(), 1)
-      assert.equal(await herkunft.getByText('frühere Status nicht belegt').count(), 1)
       const refreshVorUnklar = (await lese(herkunft)).refresh
+      // Die Antwort blieb aus, die neu gelesene Liste zeigt die Reise aber im Archiv: Das zählt.
       await herkunft.evaluate(() => (window as unknown as SammlungFenster).__sammlung.resolve?.({ ok: true }))
-      await herkunft.getByText('Das Ergebnis dieser Aktion ist unklar.').waitFor()
-      assert.equal(await herkunft.getByText('frühere Status nicht belegt').count(), 1)
+      await herkunft.locator('[data-archiv-schreiben="unknown"][data-archiv-sehen="row-status"]').waitFor()
+      assert.equal(await herkunft.getByText('«Alpha» ist jetzt im Archiv.').count(), 1)
       assert.equal((await lese(herkunft)).refresh, refreshVorUnklar)
       await herkunft.evaluate(() => {
         const fenster = window as unknown as SammlungFenster
@@ -496,45 +495,28 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         }))
       })
       await ruhen(herkunft)
+      assert.equal(await bleibt.count(), 0)
       await herkunft.locator('[data-reise-id] details > summary').first().click()
       await herkunft.getByRole('button', { name: 'Wiederherstellen' }).click()
-      await herkunft.getByText('Die Aktion läuft.').waitFor()
-      await herkunft.evaluate(() => {
-        const fenster = window as unknown as SammlungFenster
-        const zeile = fenster.__sammlung.reise('00000000-0000-4000-8000-000000000001', 'Alpha', 'archived') as {
-          archivePreviousStatus: string | null
-        }
-        zeile.archivePreviousStatus = null
-        fenster.__sammlung.setErgebnis({
-          ...fenster.__sammlung.anfang,
-          zeilen: [zeile],
-          q: 'nur-navigation',
-          adresse: '/reisen?q=nur-navigation',
-          hatWeiter: false,
-          naechsterCursor: null,
-        })
-      })
-      await ruhen(herkunft)
-      await herkunft.getByText('frühere Status nicht belegt').waitFor()
-      assert.equal(await herkunft.getByText('Die Aktion läuft.').count(), 1)
-      assert.equal(await herkunft.getByRole('button', { name: 'Wiederherstellen' }).count(), 0)
+      await herkunft.getByText('«Alpha» wird wiederhergestellt …').waitFor()
       const refreshVorErfolg = (await lese(herkunft)).refresh
       await herkunft.evaluate(() => (window as unknown as SammlungFenster).__sammlung.resolve?.({ ok: true, wert: null }))
-      await herkunft.getByText('Die Aktion hat Erfolg gemeldet.').waitFor()
-      assert.equal(await herkunft.getByText('frühere Status nicht belegt').count(), 1)
+      await herkunft.getByText('«Alpha» ist wieder bei deinen Reisen.').waitFor()
       assert.equal(await herkunft.locator('[data-archiv-schreiben="acknowledged"]').count(), 1)
       assert.equal((await lese(herkunft)).refresh, refreshVorErfolg + 1)
       await herkunft.close()
       merken('Fehlende Herkunft verbirgt die Aktion nicht', true)
 
       const besitz = await oeffnen(browser)
-      assert.equal(await besitz.locator('[data-sammlung-besitz]').innerText(), 'Diese Ansicht ist ohne Suche in Alle.')
+      const ansicht = besitz.locator('[data-sammlung-besitz]')
+      const wird = besitz.locator('[data-sammlung-ziel]')
+      assert.equal(await ansicht.innerText(), 'Alle Reisen: 1 Reise.')
       await besitz.locator('[data-sammlung-suche]').fill('nur-entwurf')
       assert.equal((await lese(besitz)).suche, 'nur-entwurf')
-      assert.equal(await besitz.locator('[data-sammlung-besitz]').innerText(), 'Diese Ansicht ist ohne Suche in Alle.')
+      assert.equal(await ansicht.innerText(), 'Alle Reisen: 1 Reise.')
       await adresseSetzen(besitz, 'q=beta&archiv=offen')
-      assert.equal(await besitz.locator('[data-sammlung-besitz]').innerText(), 'Diese Ansicht ist ohne Suche in Alle.')
-      assert.equal(await besitz.locator('[data-sammlung-ziel]').innerText(), 'Geladen wird die Suche „beta“ in Offen. Die bisherigen Reisen bleiben sichtbar.')
+      assert.equal(await ansicht.innerText(), 'Alle Reisen: 1 Reise.')
+      assert.equal(await wird.innerText(), 'Wird geladen: Suche nach «beta» in offenen Reisen.')
       assert.deepEqual((await lese(besitz)).ids, [ALPHA])
       await ergebnis(besitz, {
         q: 'beta',
@@ -543,8 +525,8 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         hatWeiter: false,
         naechsterCursor: null,
       })
-      await besitz.getByText('Diese Ansicht ist die Suche „beta“ in Offen.').waitFor()
-      assert.equal(await besitz.locator('[data-sammlung-ziel]').count(), 0)
+      assert.equal(await ansicht.innerText(), 'Suche nach «beta» in offenen Reisen: 1 Reise.')
+      assert.equal(await wird.count(), 0)
       const fortsetzung = cursorCodieren({
         q: 'beta',
         archiv: 'offen',
@@ -553,9 +535,8 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       })
       assert.ok(fortsetzung)
       await adresseSetzen(besitz, `q=beta&archiv=offen&cursor=${fortsetzung}`)
-      assert.match(await besitz.locator('[data-sammlung-ziel]').innerText(), /weitere Seite/)
-      assert.equal((await besitz.locator('[data-sammlung-ziel]').innerText()).includes(fortsetzung ?? ''), false)
-      assert.equal(await besitz.locator('[data-sammlung-besitz]').innerText(), 'Diese Ansicht ist die Suche „beta“ in Offen.')
+      assert.match(await wird.innerText(), /weitere Seite/)
+      assert.equal((await wird.innerText()).includes(fortsetzung ?? ''), false)
       await ergebnis(besitz, {
         q: 'beta',
         archiv: 'offen',
@@ -564,12 +545,12 @@ describe('montierte Meine-Reisen-Sammlung', () => {
         hatWeiter: false,
         naechsterCursor: null,
       })
-      await besitz.getByText('Diese Ansicht ist die Suche „beta“ in Offen, weitere Seite.').waitFor()
+      assert.equal(await ansicht.innerText(), 'Suche nach «beta» in offenen Reisen, weitere Seite: 1 Reise.')
       assert.equal((await besitz.locator('body').innerText()).includes(fortsetzung ?? ''), false)
+      await besitz.locator('[data-sammlung-anfang]').click()
+      assert.equal((await lese(besitz)).push.at(-1), '/reisen?q=beta&archiv=offen')
       await adresseSetzen(besitz, 'q=a&q=b')
-      assert.equal(await besitz.locator('[data-sammlung-besitz]').innerText(), 'Diese Ansicht ist die Suche „beta“ in Offen, weitere Seite.')
-      assert.match(await besitz.locator('[data-sammlung-ziel]').innerText(), /keine gültige Ansicht/)
-      assert.equal((await besitz.locator('[data-sammlung-ziel]').innerText()).includes('q=a'), false)
+      assert.equal(await wird.innerText(), 'Diese Adresse zeigt keine Reisen.')
       await besitz.close()
       merken('Die Ansicht nennt Suche und Archivauswahl', true)
 
@@ -600,7 +581,7 @@ describe('montierte Meine-Reisen-Sammlung', () => {
       }))
       await ergebnis(bild, { zeilen: viele, hatWeiter: false, naechsterCursor: null })
       assert.equal(await bild.locator('[data-reisen-kalender="wartet"]').count(), 0)
-      assert.equal(await bild.getByRole('heading', { name: 'Ohne Datum' }).count(), 1)
+      assert.equal(await bild.getByRole('heading', { name: 'Aktuell und geplant' }).count(), 1)
       await bild.evaluate(() => {
         document.documentElement.style.fontSize = '32px'
       })

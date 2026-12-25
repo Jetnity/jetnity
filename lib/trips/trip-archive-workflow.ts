@@ -20,6 +20,8 @@ export type Listenlieferung = 'keine' | 'gelesen' | 'nicht-gelesen'
 export type ArchivVorgang = {
   operationId: string
   tripId: string
+  /** Der Titel, wie ihn die Liste zeigt. Die Rückmeldung steht über der Liste und nennt die Reise. */
+  titel: string
   collectionId: string
   aktion: 'archivieren' | 'wiederherstellen'
   status: string
@@ -77,25 +79,24 @@ export function rueckmeldungAnwenden(
   })
 }
 
-function beobachtungSatz(vorgang: ArchivVorgang): string {
-  if (vorgang.observation === 'unread') return 'Die geladene Liste ist davon unabhängig und noch nicht neu gelesen.'
-  if (vorgang.observation === 'row-absent') return 'In der geladenen Liste ist diese Reise gerade nicht sichtbar.'
-  return `In der geladenen Liste steht der Status ${vorgang.observedStatus ?? 'unbekannt'}.`
-}
-
-export function archivHinweis(vorgang: ArchivVorgang): { schreiben: string; sehen: string; alarm: boolean } {
-  const schreiben =
-    vorgang.write === 'pending'
-      ? 'Die Aktion läuft.'
-      : vorgang.write === 'acknowledged'
-        ? 'Die Aktion hat Erfolg gemeldet.'
-        : vorgang.write === 'returned-negative'
-          ? vorgang.meldung
-          : 'Das Ergebnis dieser Aktion ist unklar.'
-  const basis = beobachtungSatz(vorgang)
-  const sehen =
-    vorgang.listenlieferung === 'nicht-gelesen' ? `Diese Adresse hat keine Liste gelesen. ${basis}` : basis
-  return { schreiben, sehen, alarm: vorgang.write === 'returned-negative' || vorgang.write === 'unknown' }
+/**
+ * Ein Satz zum letzten Vorgang, und nur, was wirklich bekannt ist. Hat der Server geantwortet, zählt seine
+ * Antwort. Blieb sie aus, zählt die neu gelesene Liste; gibt es auch die nicht, sagt der Satz genau das.
+ */
+export function archivHinweis(vorgang: ArchivVorgang): { text: string; alarm: boolean } {
+  const archivieren = vorgang.aktion === 'archivieren'
+  const erledigt = `«${vorgang.titel}» ist ${archivieren ? 'jetzt im Archiv' : 'wieder bei deinen Reisen'}.`
+  if (vorgang.write === 'pending') {
+    return { text: `«${vorgang.titel}» wird ${archivieren ? 'archiviert' : 'wiederhergestellt'} …`, alarm: false }
+  }
+  if (vorgang.write === 'acknowledged') return { text: erledigt, alarm: false }
+  if (vorgang.write === 'returned-negative') return { text: vorgang.meldung, alarm: true }
+  if (vorgang.observation === 'row-status') {
+    return (vorgang.observedStatus === 'archived') === archivieren
+      ? { text: erledigt, alarm: false }
+      : { text: `«${vorgang.titel}» wurde nicht ${archivieren ? 'archiviert' : 'wiederhergestellt'}. Bitte versuche es noch einmal.`, alarm: true }
+  }
+  return { text: `Ob «${vorgang.titel}» ${archivieren ? 'archiviert' : 'wiederhergestellt'} wurde, ist unklar. Lade die Seite neu, bevor du es noch einmal versuchst.`, alarm: true }
 }
 
 export function beobachtungAnwenden(

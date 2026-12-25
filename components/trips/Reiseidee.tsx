@@ -2,7 +2,7 @@
 
 // components/trips/Reiseidee.tsx
 //
-// Der Einstieg, den Jetnity V2 eigentlich meint: ein Feld, ein Satz, eine Reise.
+// «Jetnity Pro»: ein Feld, ein Satz, ein Vorschlag.
 //
 // ---------------------------------------------------------------------------
 // Drei Zustände, nicht mehr
@@ -12,7 +12,8 @@
 //     ändern“ zurück, mit dem Text von vorher.
 //   · `laeuft` – der Aufruf. Das Feld bleibt sichtbar; wer wartet, soll sehen,
 //     worauf.
-//   · `vorschlag` – die Vorschau. Erst ein Klick auf „Übernehmen“ speichert.
+//   · `vorschlag` – die Vorschau anstelle des Felds. Erst ein Klick auf
+//     „Übernehmen“ speichert.
 //
 // Es gibt keinen Zustand „gespeichert“: Nach dem Übernehmen wechselt die Seite
 // in den Arbeitsbereich der Reise. Ein Erfolgshinweis, der stehen bleibt, wäre
@@ -47,7 +48,7 @@ import * as React from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
 import { usePlanenIdeeMelden } from '@/components/trips/PlanenEinstiegNavigation'
 import Planungsfortschritt from '@/components/trips/Planungsfortschritt'
@@ -56,6 +57,7 @@ import { vorschlagErzeugen, vorschlagOrteAufloesen, vorschlagUebernehmen } from 
 import { vorschlagAlsReise } from '@/lib/reisevorschlag/abbildung'
 import { VORSCHLAG_GRENZEN, type Reisevorschlag } from '@/lib/reisevorschlag/schema'
 import { usePlanningCreationLifecycle } from '@/components/trips/usePlanningCreationLifecycle'
+import { feldInSichtNehmen } from '@/lib/formular/sicht'
 import { gastCreateGateMeldung, gastCreateJetztPruefen } from '@/lib/trips/create-entry'
 import {
   GastreiseBelegtOhneKennungFehler,
@@ -70,11 +72,16 @@ import {
 type ReiseideeProps = {
   /** Kommt aus der Server-Komponente: `auth.getUser()` auf dem Server, nicht geraten. */
   angemeldet: boolean
+  /**
+   * Kommt ebenfalls vom Server: Mit Jetnity Pro verlangt ein Entwurf ein Konto.
+   * Dann darf hier nicht «Ohne Konto möglich» stehen. Ohne Angabe gilt der bisherige Stand.
+   */
+  kontoNoetig?: boolean
   initialIdee?: string
 }
 
 const ENTWURF_TRANSPORT =
-  'Der Entwurf konnte gerade nicht erstellt werden. Deine Beschreibung bleibt hier. Bitte versuche es erneut.'
+  'Der Vorschlag konnte gerade nicht erstellt werden. Deine Beschreibung bleibt hier. Bitte versuche es erneut.'
 
 const UEBERNAHME_TRANSPORT =
   'Dieser Vorschlag konnte gerade nicht übernommen werden. Er bleibt hier. Bitte versuche es erneut.'
@@ -85,7 +92,11 @@ const BEISPIELE = [
   'Familienreise nach Südtirol, zwei Erwachsene und zwei Kinder, eine Woche Natur und Wandern.',
 ]
 
-export default function Reiseidee({ angemeldet, initialIdee = '' }: ReiseideeProps) {
+const KNOPF_NEBEN =
+  'inline-flex min-h-11 items-center justify-center rounded-full border border-input bg-card px-5 text-sm font-semibold text-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-60'
+const MELDUNG_LINK = 'inline-flex min-h-11 items-center font-semibold underline decoration-border decoration-2 underline-offset-4'
+
+export default function Reiseidee({ angemeldet, kontoNoetig = false, initialIdee = '' }: ReiseideeProps) {
   const router = useRouter()
   const lifecycle = usePlanningCreationLifecycle()
   const { laeuft } = lifecycle
@@ -95,7 +106,8 @@ export default function Reiseidee({ angemeldet, initialIdee = '' }: ReiseideePro
   const [warnungen, setWarnungen] = React.useState<string[]>([])
   const [meldung, setMeldung] = React.useState('')
   const [bestehendeReise, setBestehendeReise] = React.useState('')
-  const [warteMs, setWarteMs] = React.useState(0)
+  const feld = React.useRef<HTMLTextAreaElement>(null)
+  const vorschau = React.useRef<HTMLHeadingElement>(null)
 
   // Eine Kennung je Vorschlag. Sie entsteht erst, wenn ein Entwurf da ist,
   // und bleibt für jeden erneuten Übernahmeversuch desselben Vorschlags.
@@ -103,15 +115,14 @@ export default function Reiseidee({ angemeldet, initialIdee = '' }: ReiseideePro
 
   const plant = laeuft && !vorschlag
 
+  // Feld und Vorschau lösen sich ab; der Fokus geht mit, sonst fiele er auf die Seite zurück.
+  const zeigtVorschlag = vorschlag !== null
+  const zeigte = React.useRef(zeigtVorschlag)
   React.useEffect(() => {
-    if (!plant) {
-      setWarteMs(0)
-      return
-    }
-    const beginn = Date.now()
-    const uhr = window.setInterval(() => setWarteMs(Date.now() - beginn), 1000)
-    return () => window.clearInterval(uhr)
-  }, [plant])
+    if (zeigte.current === zeigtVorschlag) return
+    zeigte.current = zeigtVorschlag
+    feldInSichtNehmen(zeigtVorschlag ? vorschau.current : feld.current)
+  }, [zeigtVorschlag])
 
   const erzeugen = async (ereignis: React.FormEvent<HTMLFormElement>) => {
     ereignis.preventDefault()
@@ -226,145 +237,125 @@ export default function Reiseidee({ angemeldet, initialIdee = '' }: ReiseideePro
     }
   }
 
+  const meldungsfeld = meldung ? (
+    <div role="alert" className="grid gap-1 rounded-control bg-muted px-4 py-3 text-sm leading-6 text-foreground">
+      <p>{meldung}</p>
+      {bestehendeReise ? (
+        <p className="flex flex-wrap gap-x-5">
+          <Link href={`/reisen/${bestehendeReise}` as Route} className={MELDUNG_LINK}>Reise öffnen</Link>
+          <Link href="/register" className={MELDUNG_LINK}>Konto erstellen</Link>
+        </p>
+      ) : null}
+    </div>
+  ) : null
+
+  if (vorschlag) {
+    return (
+      <VorschlagVorschau
+        vorschlag={vorschlag}
+        warnungen={warnungen}
+        laeuft={laeuft}
+        angemeldet={angemeldet}
+        meldung={meldungsfeld}
+        titelRef={vorschau}
+        onUebernehmen={uebernehmen}
+        onAendern={() => {
+          if (lifecycle.gesperrt()) return
+          setVorschlag(null)
+          setWarnungen([])
+          setMeldung('')
+          setBestehendeReise('')
+        }}
+        onVerwerfen={() => {
+          if (lifecycle.gesperrt()) return
+          setVorschlag(null)
+          setWarnungen([])
+          setFreitext('')
+          setMeldung('')
+          setBestehendeReise('')
+        }}
+      />
+    )
+  }
+
+  const kontoFehlt = kontoNoetig && !angemeldet
+
   return (
-    <div className="grid min-w-0 max-w-full gap-6">
-      <form
-        onSubmit={erzeugen}
-        aria-busy={laeuft}
-        className="min-w-0 max-w-full rounded-[28px] border border-black/5 border-t-[3px] border-t-citrus-400 bg-white p-5 shadow-[0_24px_80px_rgba(15,46,42,0.08)] sm:p-8"
-      >
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full bg-brand-800 px-3 py-1 text-xs font-semibold text-white">
-            <Sparkles className="h-3.5 w-3.5 text-citrus-300" aria-hidden="true" />
-            Intelligente Planung
-          </span>
-          <span className="inline-flex max-w-full break-words rounded-full bg-surface-100 px-3 py-1 text-xs font-semibold text-brand-800">
-            {angemeldet ? 'Reise in deinem Konto' : 'Ohne Konto möglich'}
-          </span>
-        </div>
-
-        <h1 className="mt-4 max-w-full break-words text-display text-brand-900">
-          Beginnen wir mit deiner Reise.
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-900 sm:text-base">
-          Beschreibe sie so, wie du sie einem Freund erzählen würdest. Jetnity macht daraus einen
-          Entwurf mit Etappen und Tagesstruktur – und zeigt ihn dir, bevor etwas gespeichert wird.
-        </p>
-
-        <label className="mt-7 grid min-w-0 gap-2 text-sm font-medium text-brand-800">
-          Deine Reise in eigenen Worten
-          <textarea
-            value={freitext}
-            disabled={laeuft}
-            onChange={(ereignis) => {
-              if (lifecycle.gesperrt()) return
-              setFreitext(ereignis.target.value)
-            }}
-            rows={4}
-            maxLength={VORSCHLAG_GRENZEN.freitextMaximum}
-            placeholder={`z. B. ${BEISPIELE[0]}`}
-            className="w-full min-w-0 max-w-full resize-y rounded-2xl border border-line-200 bg-surface-0 px-4 py-3 text-base leading-6 outline-none transition placeholder:text-ink-600 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10"
-          />
-        </label>
-
-        <p className="mt-4 max-w-full break-words text-xs leading-5 text-ink-700">
-          Kurzbeispiele. Sie füllen nur das Feld und starten keine Planung.
-        </p>
-        <div className="mt-2 flex min-w-0 flex-wrap gap-2">
-          {BEISPIELE.map((beispiel, stelle) => (
-            <button
-              key={beispiel}
-              type="button"
-              disabled={laeuft}
-              onClick={() => {
-                if (lifecycle.gesperrt()) return
-                setFreitext(beispiel)
-              }}
-              className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line-200 px-4 text-left text-xs font-medium text-ink-900 transition hover:border-line-500 disabled:pointer-events-none disabled:opacity-60"
-            >
-              <span className="truncate">{['Thailand', 'Portugal', 'Südtirol'][stelle]}</span>
-            </button>
-          ))}
-        </div>
-
-        {plant && (
-          <div className="mt-5">
-            <Planungsfortschritt laufzeitMs={warteMs} />
-          </div>
-        )}
-
-        {meldung && !vorschlag && (
-          <div
-            role="alert"
-            className="mt-5 rounded-2xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
-          >
-            {meldung}
-          </div>
-        )}
-
-        <div className="mt-7 flex flex-col-reverse items-stretch justify-between gap-4 border-t border-line-200 pt-6 sm:flex-row sm:items-center">
-          <p className="min-w-0 text-xs leading-5 text-ink-700">
-            Der Entwurf wird dir zuerst gezeigt. Gespeichert wird nichts ohne deine Freigabe.
+    <form onSubmit={erzeugen} aria-busy={laeuft} className="grid min-w-0 max-w-full gap-5 rounded-card border border-border bg-card p-5 sm:p-6">
+      <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 id="reiseidee-titel" className="text-subtitle text-foreground">Beschreibe deine Reise</h2>
+          <p className="text-meta text-muted-foreground">
+            {angemeldet ? 'Reise in deinem Konto' : kontoNoetig ? 'Jetnity-Konto erforderlich' : 'Ohne Konto möglich'}
           </p>
-          <button
-            type="submit"
-            disabled={laeuft}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-800 px-6 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(21,58,51,0.18)] transition hover:-translate-y-0.5 hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 motion-reduce:transition-none motion-reduce:hover:translate-y-0 disabled:pointer-events-none disabled:opacity-60"
-          >
-            {plant ? 'Entwurf entsteht …' : 'Entwurf erstellen'}
-            {!plant && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-          </button>
         </div>
-      </form>
+        <p id="reiseidee-hinweis" className="mt-1 text-body text-muted-foreground">
+          {kontoFehlt
+            ? 'Für Jetnity Pro brauchst du ein Jetnity-Konto. Selbst planen kannst du weiterhin ohne Konto.'
+            : 'Wohin, wie lange, mit wem und was dir wichtig ist. Jetnity macht daraus einen Vorschlag mit Zielen und Tagesplan.'}
+        </p>
+      </div>
 
-      {vorschlag && (
+      {kontoFehlt ? (
+        <div className="flex flex-wrap gap-3">
+          <Link href="/register" className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Konto erstellen</Link>
+          <Link href="/login" className={KNOPF_NEBEN}>Anmelden</Link>
+        </div>
+      ) : (
         <>
-          {meldung && (
-            <div
-              role="alert"
-              className="rounded-2xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
-            >
-              <p>{meldung}</p>
-              {bestehendeReise && (
-                <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                  <Link
-                    href={`/reisen/${bestehendeReise}` as Route}
-                    className="font-semibold underline underline-offset-2"
-                  >
-                    Entwurf öffnen
-                  </Link>
-                  <Link href="/register" className="font-semibold underline underline-offset-2">
-                    Konto erstellen
-                  </Link>
-                </p>
-              )}
+          <div className="grid min-w-0 gap-3">
+            <textarea
+              ref={feld}
+              aria-labelledby="reiseidee-titel"
+              aria-describedby="reiseidee-hinweis"
+              value={freitext}
+              disabled={laeuft}
+              onChange={(ereignis) => {
+                if (lifecycle.gesperrt()) return
+                setFreitext(ereignis.target.value)
+              }}
+              rows={5}
+              maxLength={VORSCHLAG_GRENZEN.freitextMaximum}
+              placeholder={`Zum Beispiel: ${BEISPIELE[0]}`}
+              className="block w-full min-w-0 max-w-full resize-y rounded-control border border-input bg-card px-3.5 py-3 text-base leading-6 text-foreground placeholder:text-muted-foreground disabled:opacity-60"
+            />
+            <div role="group" aria-label="Beispiel einsetzen" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="text-meta text-muted-foreground">Beispiele</span>
+              {BEISPIELE.map((beispiel, stelle) => (
+                <button
+                  key={beispiel}
+                  type="button"
+                  disabled={laeuft}
+                  onClick={() => {
+                    if (lifecycle.gesperrt()) return
+                    setFreitext(beispiel)
+                  }}
+                  className="inline-flex min-h-11 items-center rounded-full border border-input bg-card px-4 text-meta font-medium text-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-60"
+                >
+                  {['Thailand', 'Portugal', 'Südtirol'][stelle]}
+                </button>
+              ))}
             </div>
-          )}
+          </div>
 
-          <VorschlagVorschau
-            vorschlag={vorschlag}
-            warnungen={warnungen}
-            laeuft={laeuft}
-            angemeldet={angemeldet}
-            onUebernehmen={uebernehmen}
-            onAendern={() => {
-              if (lifecycle.gesperrt()) return
-              setVorschlag(null)
-              setWarnungen([])
-              setMeldung('')
-              setBestehendeReise('')
-            }}
-            onVerwerfen={() => {
-              if (lifecycle.gesperrt()) return
-              setVorschlag(null)
-              setWarnungen([])
-              setFreitext('')
-              setMeldung('')
-              setBestehendeReise('')
-            }}
-          />
+          {plant ? <Planungsfortschritt /> : null}
+          {meldungsfeld}
+
+          <div className="flex min-w-0 flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="min-w-0 text-meta text-muted-foreground">
+              Du siehst den Vorschlag zuerst. Gespeichert wird erst, wenn du ihn übernimmst.
+            </p>
+            <button
+              type="submit"
+              disabled={laeuft}
+              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60"
+            >
+              {plant ? 'Vorschlag entsteht …' : 'Vorschlag erstellen'}
+              {!plant && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          </div>
         </>
       )}
-    </div>
+    </form>
   )
 }

@@ -168,21 +168,21 @@ export function vorgabenPruefen(
   if (vorgaben.tage !== null && vorschlag.tage.length !== vorgaben.tage) {
     verstoesse.push({
       art: 'tage',
-      meldung: `Die Reise sollte ${vorgaben.tage} Tage haben, der Entwurf hat ${vorschlag.tage.length}.`,
+      meldung: `Die Reise sollte ${vorgaben.tage} Tage haben, der Vorschlag hat ${vorschlag.tage.length}.`,
     })
   }
 
   if (vorgaben.reisende !== null && vorschlag.reisende !== vorgaben.reisende) {
     verstoesse.push({
       art: 'reisende',
-      meldung: `Es sollten ${vorgaben.reisende} Reisende sein, der Entwurf hat ${vorschlag.reisende}.`,
+      meldung: `Es sollten ${vorgaben.reisende} Reisende sein, der Vorschlag hat ${vorschlag.reisende}.`,
     })
   }
 
   if (vorgaben.budgetziel !== null && vorschlag.budgetziel !== vorgaben.budgetziel) {
     verstoesse.push({
       art: 'budgetziel',
-      meldung: `Das Budgetziel sollte ${vorgaben.budgetziel} sein, der Entwurf hat ${vorschlag.budgetziel ?? 'keines'}.`,
+      meldung: `Das Budgetziel sollte ${vorgaben.budgetziel} sein, der Vorschlag hat ${vorschlag.budgetziel ?? 'keines'}.`,
     })
   }
 
@@ -197,7 +197,7 @@ export function vorgabenPruefen(
     if (!kommtVor(vorschlag, ort)) {
       verstoesse.push({
         art: 'ort',
-        meldung: `Der ausdrücklich gewünschte Ort ${ort} kommt im Entwurf nicht vor.`,
+        meldung: `Der ausdrücklich gewünschte Ort ${ort} kommt im Vorschlag nicht vor.`,
       })
     }
   }
@@ -206,7 +206,7 @@ export function vorgabenPruefen(
     if (kommtVor(vorschlag, ort)) {
       verstoesse.push({
         art: 'ausgeschlossen',
-        meldung: `Der ausgeschlossene Ort ${ort} kommt im Entwurf vor.`,
+        meldung: `Der ausgeschlossene Ort ${ort} kommt im Vorschlag vor.`,
       })
     }
   }
@@ -214,7 +214,7 @@ export function vorgabenPruefen(
   if (vorgaben.keinFlug && vorschlag.tage.some((tag) => tag.punkte.some((punkt) => punkt.art === 'flight'))) {
     verstoesse.push({
       art: 'keinFlug',
-      meldung: 'Die Beschreibung schliesst Flüge aus, der Entwurf enthält welche.',
+      meldung: 'Die Beschreibung schliesst Flüge aus, der Vorschlag enthält welche.',
     })
   }
 
@@ -228,7 +228,7 @@ export function vorgabenPruefen(
   if (vorgaben.maxEtappen !== null && vorschlag.etappen.length > vorgaben.maxEtappen) {
     verstoesse.push({
       art: 'maxEtappen',
-      meldung: `Höchstens ${vorgaben.maxEtappen} Etappen, der Entwurf hat ${vorschlag.etappen.length}.`,
+      meldung: `Höchstens ${vorgaben.maxEtappen} Ziele, der Vorschlag hat ${vorschlag.etappen.length}.`,
     })
   }
 

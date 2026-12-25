@@ -2,8 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { useSyncExternalStore } from 'react'
 
 import AccountNavigation from '@/components/account/AccountNavigation'
-import MyTripsCollection from '@/components/trips/MyTripsCollection'
-import { Seitenkopf } from '@/components/ui/seitenkopf'
+import KontoReisenAnsicht from '@/components/trips/KontoReisenAnsicht'
 import WorkspaceShell from '@/components/workspace/WorkspaceShell'
 import { MEINE_REISEN_HAUPT, MEINE_REISEN_INNEN } from '@/lib/trips/my-trips-premium-hub-ux-1'
 import {
@@ -99,12 +98,7 @@ function lesen(): SammlungErgebnis {
 function Sammlung() {
   const ergebnis = useSyncExternalStore(abonnieren, lesen, lesen)
   return (
-    <MyTripsCollection
-      ergebnis={ergebnis}
-      fehlerTitel="Deine Reisen konnten nicht geladen werden."
-      leerTitel="Noch keine Reise in deinem Konto."
-      fehlerHinweis=""
-    />
+    <KontoReisenAnsicht ergebnis={ergebnis} />
   )
 }
 
@@ -116,9 +110,6 @@ if (wurzel) {
       <AccountNavigation />
       <main className={MEINE_REISEN_HAUPT}>
         <div className={MEINE_REISEN_INNEN}>
-          <Seitenkopf titel="Meine Reisen" className="mb-6">
-            In deinem Konto gespeichert und auf allen deinen Geräten sichtbar.
-          </Seitenkopf>
           <Sammlung />
         </div>
       </main>
