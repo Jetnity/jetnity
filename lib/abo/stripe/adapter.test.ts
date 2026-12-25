@@ -48,7 +48,10 @@ test('B09.10: deaktivierter Adapter ohne Netz, ohne ENV-Aktivierung, ohne Schrei
   assert.equal(stripeAnbieterAnfrage('https://api.stripe.com/v1/subscriptions').angefragt, false)
   assert.equal(stripeCheckoutStarten({}).session, null)
   assert.equal(stripePortalStarten({}).session, null)
-  assert.equal(stripeWebhookEmpfangen({}).geschrieben, false)
+  const liveWebhook = stripeWebhookEmpfangen({})
+  assert.equal(liveWebhook.geschrieben, false)
+  assert.equal(liveWebhook.ok, false)
+  if (!liveWebhook.ok) assert.equal(liveWebhook.speicher.aktuellBerechtigt, false)
   assert.equal(netz, 0)
 })
 

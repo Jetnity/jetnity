@@ -68,8 +68,23 @@ describe('B02-R1: Laufzeitprüfung externer Anbieterwerte', () => {
     assert.equal(stripeAboStandLesen({ ...stripeAboStand(), currentPeriodEnd: TEST_PERIODE_START }), null)
     assert.equal(stripeAboStandLesen({ ...stripeAboStand(), currentPeriodEnd: TEST_PERIODE_START + 6 * 366 * 24 * 60 * 60 }), null)
     assert.equal(stripeAboStandLesen({ ...stripeAboStand(), currentPeriodEnd: 4_200_000_000 }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), customer: null }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), pauseCollection: undefined }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), cancel_at_period_end: false }), null)
     assert.equal(stripeAboUebersetzen({ meldung: stripeAboStand(), konto: TEST_KONTO, anbieterStand: TEST_ANBIETER_STAND, jetztMs: Number.NaN }).ok, false)
+    assert.equal(stripeAboUebersetzen({ meldung: stripeAboStand(), konto: TEST_KONTO, anbieterStand: 'kein-zeitpunkt', jetztMs: TEST_JETZT_MS }).ok, false)
+    assert.equal(stripeAboUebersetzen({ meldung: stripeAboStand(), konto: TEST_KONTO, anbieterStand: TEST_ANBIETER_STAND, jetztMs: Number.POSITIVE_INFINITY }).ok, false)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), pause_collection: null }), null)
     assert.equal(stripeAboStandLesen(stripeAboStand())?.status, 'active')
+    assert.equal(stripeAboStandLesen({
+      id: 'sub_synthetisch_1',
+      customer: 'cus_synthetisch_1',
+      status: 'active',
+      cancel_at_period_end: false,
+      pause_collection: null,
+      current_period_start: TEST_PERIODE_START,
+      current_period_end: TEST_PERIODE_ENDE,
+    })?.pauseCollection, false)
   })
 
   test('trialing bleibt unklar und unberechtigt, auch an der Periodengrenze', () => {

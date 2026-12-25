@@ -55,6 +55,7 @@ export function stripeHerkunftPruefen(eingabe: {
   geheimnis: string
   jetztMs: number
 }): Herkunft {
+  if (!Number.isFinite(eingabe.jetztMs) || eingabe.jetztMs <= 0) return { ok: false, grund: 'UNGUELTIG' }
   if (!eingabe.signaturKopf || !eingabe.geheimnis) return { ok: false, grund: 'FEHLEND' }
 
   const teile = eingabe.signaturKopf.split(',').map((teil) => teil.trim())
@@ -112,6 +113,12 @@ export type WebhookPorts = {
   anbieterStandLesen: AnbieterStandLesen
 }
 
+export type SpeicherLage = {
+  aboVorhanden: boolean
+  ereignisGemerk: boolean
+  aktuellBerechtigt: boolean
+}
+
 export type WebhookAusgang =
   | {
       ok: true
@@ -126,44 +133,70 @@ export type WebhookAusgang =
       berechtigt: false
       geschrieben: boolean
       wiederaufnahme: boolean
+      speicher: SpeicherLage
     }
 
 function aktuelleBerechtigung(ports: WebhookPorts, anbieterRef: string | null, jetztMs: number): boolean {
   return anbieterRef ? ports.speicher.aktuellBerechtigt(STRIPE_ANBIETER, anbieterRef, jetztMs) : false
 }
 
-function identitaetAusEreignis(ereignis: StripeEreignis, zuordnung: Kontozuordnung): { konto: string; aboRef: string; kunde: string | null } | { fehler: 'ZUORDNUNG' } {
+function speicherLage(ports: WebhookPorts, ereignisId: string, anbieterRef: string | null, jetztMs: number): SpeicherLage {
+  return {
+    aboVorhanden: Boolean(anbieterRef && ports.speicher.lesen(STRIPE_ANBIETER, anbieterRef)),
+    ereignisGemerk: ports.ereignisse.gelesen(ereignisId) !== null,
+    aktuellBerechtigt: aktuelleBerechtigung(ports, anbieterRef, jetztMs),
+  }
+}
+
+function fehlschlag(
+  ports: WebhookPorts,
+  ereignisId: string,
+  anbieterRef: string | null,
+  jetztMs: number,
+  grund: 'PREPARED_DISABLED' | 'HERKUNFT' | 'EREIGNIS' | 'EVIDENZ' | 'ZUORDNUNG' | 'PERSISTENZ',
+  geschrieben: boolean,
+  wiederaufnahme: boolean,
+): WebhookAusgang {
+  return {
+    ok: false,
+    grund,
+    berechtigt: false,
+    geschrieben,
+    wiederaufnahme,
+    speicher: speicherLage(ports, ereignisId, anbieterRef, jetztMs),
+  }
+}
+
+function identitaetAusEreignis(ereignis: StripeEreignis, zuordnung: Kontozuordnung): { konto: string; aboRef: string; kunde: string } | { fehler: 'ZUORDNUNG' } {
   const objekt = ereignis.data.object
   const objektArt = text(objekt.object)
   const aboRef = objektArt === 'subscription' ? text(objekt.id) : text(objekt.subscription)
   const kunde = text(objekt.customer)
-  if (!aboRef) return { fehler: 'ZUORDNUNG' }
+  if (!aboRef || !kunde) return { fehler: 'ZUORDNUNG' }
 
   const kontoAbo = zuordnung.kontoFuerAbo(aboRef)
-  const kontoKunde = kunde ? zuordnung.kontoFuerKunde(kunde) : null
-  if (kontoAbo && kontoKunde && kontoAbo !== kontoKunde) return { fehler: 'ZUORDNUNG' }
-
+  const kontoKunde = zuordnung.kontoFuerKunde(kunde)
   const gebundenKunde = zuordnung.kundeFuerAbo(aboRef)
-  if (kunde && gebundenKunde && kunde !== gebundenKunde) return { fehler: 'ZUORDNUNG' }
-
-  const konto = kontoAbo ?? kontoKunde
-  if (!konto) return { fehler: 'ZUORDNUNG' }
-  return { konto, aboRef, kunde: kunde ?? gebundenKunde }
+  if (!kontoAbo || !kontoKunde || !gebundenKunde) return { fehler: 'ZUORDNUNG' }
+  if (kontoAbo !== kontoKunde || gebundenKunde !== kunde) return { fehler: 'ZUORDNUNG' }
+  return { konto: kontoAbo, aboRef, kunde }
 }
 
-function snapshotBinden(snapshot: StripeAboStand, erwartet: { aboRef: string; kunde: string | null }): boolean {
-  if (snapshot.id !== erwartet.aboRef) return false
-  if (erwartet.kunde && snapshot.customer && snapshot.customer !== erwartet.kunde) return false
-  if (erwartet.kunde && !snapshot.customer) return false
-  return true
+function snapshotBinden(snapshot: StripeAboStand, erwartet: { aboRef: string; kunde: string }): boolean {
+  return snapshot.id === erwartet.aboRef && snapshot.customer === erwartet.kunde
 }
 
-async function ereignisSchreiben(ports: WebhookPorts, ergebnis: { id: string; ausgang: 'VERARBEITET' | 'IGNORIERT'; anbieterRef: string | null }, geschrieben: boolean): Promise<WebhookAusgang | null> {
+async function ereignisSchreiben(
+  ports: WebhookPorts,
+  jetztMs: number,
+  ergebnis: { id: string; ausgang: 'VERARBEITET' | 'IGNORIERT'; anbieterRef: string | null },
+  geschrieben: boolean,
+): Promise<WebhookAusgang | null> {
   try {
     ports.ereignisse.schreiben(ergebnis)
     return null
   } catch {
-    return { ok: false, grund: 'PERSISTENZ', berechtigt: false, geschrieben, wiederaufnahme: geschrieben }
+    return fehlschlag(ports, ergebnis.id, ergebnis.anbieterRef, jetztMs, 'PERSISTENZ', geschrieben, geschrieben)
   }
 }
 
@@ -179,11 +212,24 @@ export async function webhookLokalVerarbeiten(eingabe: {
   anbieterStand: string
   ports: WebhookPorts
 }): Promise<WebhookAusgang> {
-  const herkunft = stripeHerkunftPruefen(eingabe)
-  if (!herkunft.ok) return { ok: false, grund: 'HERKUNFT', berechtigt: false, geschrieben: false, wiederaufnahme: false }
-
   const ereignis = ereignisLesen(eingabe.rohkoerper)
-  if (!ereignis) return { ok: false, grund: 'EREIGNIS', berechtigt: false, geschrieben: false, wiederaufnahme: false }
+  const anbieterRef = ereignis
+    ? (text(ereignis.data.object.object) === 'subscription' ? text(ereignis.data.object.id) : text(ereignis.data.object.subscription))
+    : null
+  const ereignisId = ereignis?.id ?? ''
+
+  if (!Number.isFinite(eingabe.jetztMs) || eingabe.jetztMs <= 0 || !Number.isFinite(Date.parse(eingabe.anbieterStand))) {
+    return fehlschlag(eingabe.ports, ereignisId, anbieterRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+  }
+
+  const herkunft = stripeHerkunftPruefen(eingabe)
+  if (!herkunft.ok) {
+    return fehlschlag(eingabe.ports, ereignisId, anbieterRef, eingabe.jetztMs, 'HERKUNFT', false, false)
+  }
+
+  if (!ereignis) {
+    return fehlschlag(eingabe.ports, ereignisId, anbieterRef, eingabe.jetztMs, 'EREIGNIS', false, false)
+  }
 
   const objekt = ereignis.data.object
   const sperrSchluessel = (text(objekt.object) === 'subscription' ? text(objekt.id) : text(objekt.subscription)) ?? ereignis.id
@@ -200,6 +246,12 @@ async function verarbeitenUnterSperre(
 ): Promise<WebhookAusgang> {
   const schon = eingabe.ports.ereignisse.gelesen(ereignis.id)
   if (schon) {
+    if (schon.ausgang === 'VERARBEITET') {
+      const identitaet = identitaetAusEreignis(ereignis, eingabe.ports.zuordnung)
+      if ('fehler' in identitaet || identitaet.aboRef !== schon.anbieterRef) {
+        return fehlschlag(eingabe.ports, ereignis.id, schon.anbieterRef, eingabe.jetztMs, 'ZUORDNUNG', false, false)
+      }
+    }
     return {
       ok: true,
       ausgang: 'WIEDERHOLUNG',
@@ -211,23 +263,23 @@ async function verarbeitenUnterSperre(
 
   if (ereignis.type === 'checkout.session.completed' || !BEKANNTE_ABO_EREIGNISSE.has(ereignis.type)) {
     void berechtigungAusCheckoutRueckkehr(undefined)
-    const fehler = await ereignisSchreiben(eingabe.ports, { id: ereignis.id, ausgang: 'IGNORIERT', anbieterRef: null }, false)
+    const fehler = await ereignisSchreiben(eingabe.ports, eingabe.jetztMs, { id: ereignis.id, ausgang: 'IGNORIERT', anbieterRef: null }, false)
     if (fehler) return fehler
     return { ok: true, ausgang: 'IGNORIERT', berechtigt: false, ereignis: { ausgang: 'IGNORIERT' }, geschrieben: true }
   }
 
   const identitaet = identitaetAusEreignis(ereignis, eingabe.ports.zuordnung)
-  if ('fehler' in identitaet) return { ok: false, grund: 'ZUORDNUNG', berechtigt: false, geschrieben: false, wiederaufnahme: false }
+  if ('fehler' in identitaet) return fehlschlag(eingabe.ports, ereignis.id, text(ereignis.data.object.subscription) ?? text(ereignis.data.object.id), eingabe.jetztMs, 'ZUORDNUNG', false, false)
 
   let rohStand: unknown
   try {
     rohStand = await eingabe.ports.anbieterStandLesen(identitaet.aboRef)
   } catch {
-    return { ok: false, grund: 'EVIDENZ', berechtigt: false, geschrieben: false, wiederaufnahme: false }
+    return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
   }
   const snapshot = stripeAboStandLesen(rohStand)
   if (!snapshot || !snapshotBinden(snapshot, identitaet)) {
-    return { ok: false, grund: 'EVIDENZ', berechtigt: false, geschrieben: false, wiederaufnahme: false }
+    return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
   }
 
   const uebersetzt = stripeAboUebersetzen({
@@ -236,18 +288,19 @@ async function verarbeitenUnterSperre(
     anbieterStand: eingabe.anbieterStand,
     jetztMs: eingabe.jetztMs,
   })
-  if (!uebersetzt.ok) return { ok: false, grund: 'EVIDENZ', berechtigt: false, geschrieben: false, wiederaufnahme: false }
+  if (!uebersetzt.ok) return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
 
   let geschrieben = false
   try {
     const uebernahme = eingabe.ports.speicher.uebernehmen(uebersetzt.stand, eingabe.jetztMs)
     geschrieben = uebernahme !== 'VERALTET' && uebernahme !== 'UNVERAENDERT'
   } catch {
-    return { ok: false, grund: 'PERSISTENZ', berechtigt: false, geschrieben: false, wiederaufnahme: false }
+    return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'PERSISTENZ', false, false)
   }
 
   const fehler = await ereignisSchreiben(
     eingabe.ports,
+    eingabe.jetztMs,
     { id: ereignis.id, ausgang: 'VERARBEITET', anbieterRef: identitaet.aboRef },
     geschrieben,
   )
@@ -266,5 +319,12 @@ async function verarbeitenUnterSperre(
 export function stripeWebhookEmpfangen(_eingabe: unknown): WebhookAusgang {
   void _eingabe
   void stripeAdapterZustand()
-  return { ok: false, grund: 'PREPARED_DISABLED', berechtigt: false, geschrieben: false, wiederaufnahme: false }
+  return {
+    ok: false,
+    grund: 'PREPARED_DISABLED',
+    berechtigt: false,
+    geschrieben: false,
+    wiederaufnahme: false,
+    speicher: { aboVorhanden: false, ereignisGemerk: false, aktuellBerechtigt: false },
+  }
 }

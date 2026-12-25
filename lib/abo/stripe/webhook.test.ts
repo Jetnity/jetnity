@@ -60,6 +60,7 @@ describe('B09.3: Herkunft', () => {
     const w = welt()
     const roh = JSON.stringify(stripeEreignis())
     assert.equal(stripeHerkunftPruefen({ rohkoerper: roh, signaturKopf: undefined, geheimnis: TEST_GEHEIMNIS, jetztMs: TEST_JETZT_MS }).ok, false)
+    assert.equal(stripeHerkunftPruefen({ rohkoerper: roh, signaturKopf: stripeSignaturKopf(roh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)), geheimnis: TEST_GEHEIMNIS, jetztMs: Number.NaN }).ok, false)
     assert.equal((await senden(w, stripeEreignis(), { kopf: 't=1,v1=00' })).ok, false)
     assert.equal((await senden(w, stripeEreignis(), { geheimnis: 'whsec_anderes' })).ok, false)
     const alt = Math.floor(TEST_JETZT_MS / 1000) - 3600
@@ -140,7 +141,14 @@ describe('B09.4 bis B09.9: Ereignisse, Zuordnung, Persistenz', () => {
   test('Persistenzfehler meldet keinen Erfolg und merkt das Ereignis nicht als erledigt', async () => {
     const w = welt({ speicherFehler: true })
     const ausgang = await senden(w, stripeEreignis({ id: 'evt_fail' }))
-    assert.deepEqual(ausgang, { ok: false, grund: 'PERSISTENZ', berechtigt: false, geschrieben: false, wiederaufnahme: false })
+    assert.deepEqual(ausgang, {
+      ok: false,
+      grund: 'PERSISTENZ',
+      berechtigt: false,
+      geschrieben: false,
+      wiederaufnahme: false,
+      speicher: { aboVorhanden: false, ereignisGemerk: false, aktuellBerechtigt: false },
+    })
     assert.equal(w.ereignisse.gelesen('evt_fail'), null)
   })
 
@@ -254,6 +262,76 @@ describe('B04-R2: konsistente Identitätsbindung', () => {
   })
 })
 
+describe('B04-R2.1: vollständige Identitätsautorität', () => {
+  test('unvollständige Konto-, Kunden- oder Abo-Zuordnung gibt nichts frei', async () => {
+    const nurAbo = welt()
+    const nurAboZuordnung = kontozuordnungAnlegen()
+    nurAboZuordnung.setzen({ konto: TEST_KONTO, anbieterRef: TEST_ABO })
+    nurAbo.zuordnung = nurAboZuordnung
+    nurAbo.ports.zuordnung = nurAboZuordnung
+    const aboAusgang = await senden(nurAbo, stripeEreignis({ id: 'evt_nur_abo' }))
+    assert.equal(aboAusgang.ok, false)
+    assert.equal(!aboAusgang.ok && aboAusgang.grund, 'ZUORDNUNG')
+    assert.equal(nurAbo.speicher.alle().length, 0)
+
+    const ohneKunde = welt()
+    const ohneKundeAusgang = await senden(ohneKunde, stripeEreignis({
+      id: 'evt_ohne_ereignis_kunde',
+      object: stripeAboObjekt({ customer: undefined }),
+    }))
+    assert.equal(ohneKundeAusgang.ok, false)
+    assert.equal(ohneKunde.speicher.alle().length, 0)
+
+    const nurKunde = welt()
+    const nurKundeZuordnung = kontozuordnungAnlegen()
+    nurKundeZuordnung.setzen({ konto: TEST_KONTO, kunde: TEST_KUNDE })
+    nurKunde.zuordnung = nurKundeZuordnung
+    nurKunde.ports.zuordnung = nurKundeZuordnung
+    const kundeAusgang = await senden(nurKunde, stripeEreignis({ id: 'evt_nur_kunde' }))
+    assert.equal(kundeAusgang.ok, false)
+    assert.equal(!kundeAusgang.ok && kundeAusgang.grund, 'ZUORDNUNG')
+    assert.equal(nurKunde.speicher.alle().length, 0)
+
+    const ohneBindung = welt()
+    const ohneBindungZuordnung = kontozuordnungAnlegen()
+    ohneBindungZuordnung.setzen({ konto: TEST_KONTO, anbieterRef: TEST_ABO })
+    ohneBindungZuordnung.setzen({ konto: TEST_KONTO, kunde: TEST_KUNDE })
+    ohneBindung.zuordnung = ohneBindungZuordnung
+    ohneBindung.ports.zuordnung = ohneBindungZuordnung
+    const bindungAusgang = await senden(ohneBindung, stripeEreignis({ id: 'evt_ohne_bindung' }))
+    assert.equal(bindungAusgang.ok, false)
+    assert.equal(!bindungAusgang.ok && bindungAusgang.grund, 'ZUORDNUNG')
+    assert.equal(ohneBindung.speicher.alle().length, 0)
+  })
+
+  test('Wiederholung prüft die Identitätsbindung erneut und gibt bei Widerspruch nichts frei', async () => {
+    const w = welt()
+    const ereignis = stripeEreignis({ id: 'evt_replay_id' })
+    assert.equal((await senden(w, ereignis)).ok, true)
+    w.ports.zuordnung = kontozuordnungAnlegen()
+    const wiederholt = await senden(w, ereignis)
+    assert.equal(wiederholt.ok, false)
+    assert.equal(!wiederholt.ok && wiederholt.grund, 'ZUORDNUNG')
+    assert.equal(!wiederholt.ok && wiederholt.berechtigt, false)
+    assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
+  })
+
+  test('abgelehnte Zuordnungsoperation ändert keine lokalen Zuordnungsdaten', () => {
+    const zuordnung = kontozuordnungAnlegen()
+    zuordnung.setzen({ konto: TEST_KONTO, anbieterRef: TEST_ABO, kunde: TEST_KUNDE })
+    assert.throws(() => zuordnung.setzen({ konto: TEST_KONTO_FREMD, anbieterRef: TEST_ABO, kunde: 'cus_neu' }))
+    assert.equal(zuordnung.kontoFuerAbo(TEST_ABO), TEST_KONTO)
+    assert.equal(zuordnung.kontoFuerKunde(TEST_KUNDE), TEST_KONTO)
+    assert.equal(zuordnung.kundeFuerAbo(TEST_ABO), TEST_KUNDE)
+    assert.equal(zuordnung.kontoFuerKunde('cus_neu'), null)
+
+    assert.throws(() => zuordnung.setzen({ konto: TEST_KONTO_FREMD, anbieterRef: 'sub_neu', kunde: TEST_KUNDE }))
+    assert.equal(zuordnung.kontoFuerAbo('sub_neu'), null)
+    assert.equal(zuordnung.kundeFuerAbo('sub_neu'), null)
+    assert.equal(zuordnung.kontoFuerKunde(TEST_KUNDE), TEST_KONTO)
+  })
+})
+
 describe('B04-R3: Teilfehler und konkurrierende Ereignisse', () => {
   test('Abo geschrieben, Ereignisbuch fehlgeschlagen: kein Erfolg, sichere Wiederaufnahme', async () => {
     const speicher = kanonischenSpeicherAnlegen()
@@ -281,7 +359,14 @@ describe('B04-R3: Teilfehler und konkurrierende Ereignisse', () => {
     }
     const ereignis = stripeEreignis({ id: 'evt_teil' })
     const erster = await senden(w, ereignis)
-    assert.deepEqual(erster, { ok: false, grund: 'PERSISTENZ', berechtigt: false, geschrieben: true, wiederaufnahme: true })
+    assert.deepEqual(erster, {
+      ok: false,
+      grund: 'PERSISTENZ',
+      berechtigt: false,
+      geschrieben: true,
+      wiederaufnahme: true,
+      speicher: { aboVorhanden: true, ereignisGemerk: false, aktuellBerechtigt: true },
+    })
     assert.equal(speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
     assert.equal(intern.gelesen('evt_teil'), null)
 
@@ -321,12 +406,54 @@ describe('B04-R3: Teilfehler und konkurrierende Ereignisse', () => {
   })
 })
 
+describe('B04-R3: wahrer lokaler Speicherstand nach Fehlschlag', () => {
+  test('späterer Fehlschlag meldet den bereits erreichten lokalen Stand', async () => {
+    const w = welt()
+    assert.equal((await senden(w, stripeEreignis({ id: 'evt_vorher' }))).ok, true)
+    const herkunft = await senden(w, stripeEreignis({ id: 'evt_danach' }), { kopf: 't=1,v1=00' })
+    assert.equal(herkunft.ok, false)
+    assert.equal(!herkunft.ok && herkunft.grund, 'HERKUNFT')
+    assert.equal(!herkunft.ok && herkunft.berechtigt, false)
+    assert.deepEqual(!herkunft.ok && herkunft.speicher, {
+      aboVorhanden: true,
+      ereignisGemerk: false,
+      aktuellBerechtigt: true,
+    })
+    const zeit = await senden(w, stripeEreignis({ id: 'evt_zeit' }), { anbieterStand: 'kein-zeitpunkt' })
+    assert.equal(zeit.ok, false)
+    assert.equal(!zeit.ok && zeit.grund, 'EVIDENZ')
+    assert.deepEqual(!zeit.ok && zeit.speicher, {
+      aboVorhanden: true,
+      ereignisGemerk: false,
+      aktuellBerechtigt: true,
+    })
+    assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
+    assert.equal(w.ereignisse.gelesen('evt_danach'), null)
+  })
+})
+
 describe('B02-R1: ungültige Anbieterstände am Webhook', () => {
+  test('ungültige Zeit- und Identitätsnachweise geben nichts frei', async () => {
+    const w = welt()
+    const zeit = await senden(w, stripeEreignis({ id: 'evt_jetzt_ungueltig' }), { jetztMs: Number.NaN })
+    assert.equal(zeit.ok, false)
+    assert.equal(!zeit.ok && zeit.grund, 'EVIDENZ')
+    assert.equal(w.speicher.alle().length, 0)
+
+    const stand = await senden(w, stripeEreignis({ id: 'evt_stand_ungueltig' }), { anbieterStand: 'kein-zeitpunkt' })
+    assert.equal(stand.ok, false)
+    assert.equal(!stand.ok && stand.grund, 'EVIDENZ')
+    assert.equal(w.speicher.alle().length, 0)
+  })
+
   test('unvollständige oder nicht verifizierbare Anbieterwerte geben nichts frei', async () => {
     for (const snapshot of [
       { id: TEST_ABO, customer: TEST_KUNDE, status: 'active' },
       stripeAboStand({ cancelAtPeriodEnd: 'true' as unknown as boolean }),
       { ...stripeAboStand(), currentPeriodEnd: TEST_PERIODE_START },
+      { ...stripeAboStand(), pauseCollection: undefined },
+      { ...stripeAboStand(), customer: null },
+      { ...stripeAboStand(), cancelAtPeriodEnd: false, cancel_at_period_end: true },
       null,
       'active',
     ]) {
@@ -339,6 +466,13 @@ describe('B02-R1: ungültige Anbieterstände am Webhook', () => {
 })
 
 test('Live-Webhook bleibt PREPARED_DISABLED', () => {
-  assert.deepEqual(stripeWebhookEmpfangen({}), { ok: false, grund: 'PREPARED_DISABLED', berechtigt: false, geschrieben: false, wiederaufnahme: false })
+  assert.deepEqual(stripeWebhookEmpfangen({}), {
+    ok: false,
+    grund: 'PREPARED_DISABLED',
+    berechtigt: false,
+    geschrieben: false,
+    wiederaufnahme: false,
+    speicher: { aboVorhanden: false, ereignisGemerk: false, aktuellBerechtigt: false },
+  })
   assert.equal(netz, 0)
 })

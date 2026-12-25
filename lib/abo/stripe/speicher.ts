@@ -116,18 +116,18 @@ export function kontozuordnungAnlegen(): Kontozuordnung {
       if (anbieterRef) {
         const bisher = abos.get(anbieterRef)
         if (bisher && bisher !== konto) throw new PersistenzFehler('Dieses Abo gehört zu einem anderen Konto')
-        abos.set(anbieterRef, konto)
       }
       if (kunde) {
         const bisher = kunden.get(kunde)
         if (bisher && bisher !== konto) throw new PersistenzFehler('Dieser Kunde gehört zu einem anderen Konto')
-        kunden.set(kunde, konto)
       }
       if (anbieterRef && kunde) {
         const bisher = aboKunde.get(anbieterRef)
         if (bisher && bisher !== kunde) throw new PersistenzFehler('Dieses Abo gehört zu einem anderen Kunden')
-        aboKunde.set(anbieterRef, kunde)
       }
+      if (anbieterRef) abos.set(anbieterRef, konto)
+      if (kunde) kunden.set(kunde, konto)
+      if (anbieterRef && kunde) aboKunde.set(anbieterRef, kunde)
     },
   }
 }

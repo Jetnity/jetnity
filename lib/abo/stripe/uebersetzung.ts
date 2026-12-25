@@ -39,10 +39,19 @@ function zeitpunkt(unixSekunden: number): string | null {
 }
 
 function pauseLesen(wert: unknown): boolean | null {
-  if (wert === undefined || wert === null || wert === false) return false
+  if (wert === null || wert === false) return false
   if (wert === true) return true
   if (typeof wert === 'object' && !Array.isArray(wert)) return true
   return null
+}
+
+function eindeutigesFeld(roh: Record<string, unknown>, camel: string, snake: string): unknown {
+  const hatCamel = Object.prototype.hasOwnProperty.call(roh, camel)
+  const hatSnake = Object.prototype.hasOwnProperty.call(roh, snake)
+  if (hatCamel && hatSnake) return undefined
+  if (hatCamel) return roh[camel]
+  if (hatSnake) return roh[snake]
+  return undefined
 }
 
 /** Liest einen externen Anbieterstand. Ungültiges ergibt `null`, nie einen Teilstand. */
@@ -51,18 +60,19 @@ export function stripeAboStandLesen(wert: unknown): StripeAboStand | null {
   const roh = wert as Record<string, unknown>
   const id = text(roh.id)
   const status = text(roh.status)
-  const customer = roh.customer === undefined || roh.customer === null ? null : text(roh.customer)
-  if (roh.customer !== undefined && roh.customer !== null && !customer) return null
+  const customer = text(roh.customer)
+  if (!id || !status || !customer) return null
 
-  const cancelRoh = roh.cancelAtPeriodEnd ?? roh.cancel_at_period_end
+  const cancelRoh = eindeutigesFeld(roh, 'cancelAtPeriodEnd', 'cancel_at_period_end')
   if (typeof cancelRoh !== 'boolean') return null
-  const pauseRoh = roh.pauseCollection ?? roh.pause_collection
+  const pauseRoh = eindeutigesFeld(roh, 'pauseCollection', 'pause_collection')
+  if (pauseRoh === undefined) return null
   const pause = pauseLesen(pauseRoh)
   if (pause === null) return null
 
-  const start = unix(roh.currentPeriodStart ?? roh.current_period_start)
-  const ende = unix(roh.currentPeriodEnd ?? roh.current_period_end)
-  if (!id || !status || start === null || ende === null || ende <= start) return null
+  const start = unix(eindeutigesFeld(roh, 'currentPeriodStart', 'current_period_start'))
+  const ende = unix(eindeutigesFeld(roh, 'currentPeriodEnd', 'current_period_end'))
+  if (start === null || ende === null || ende <= start) return null
   if (ende - start > MAX_PERIODE_SEKUNDEN) return null
 
   return {
@@ -97,6 +107,7 @@ export function stripeAboUebersetzen(eingabe: {
 }): Uebersetzung {
   if (!Number.isFinite(eingabe.jetztMs) || eingabe.jetztMs <= 0) return { ok: false, grund: 'UNGUELTIG' }
   if (!UUID.test(eingabe.konto)) return { ok: false, grund: 'UNVOLLSTAENDIG' }
+  if (!Number.isFinite(Date.parse(eingabe.anbieterStand))) return { ok: false, grund: 'UNGUELTIG' }
 
   const meldung = stripeAboStandLesen(eingabe.meldung)
   if (!meldung) return { ok: false, grund: 'UNVOLLSTAENDIG' }

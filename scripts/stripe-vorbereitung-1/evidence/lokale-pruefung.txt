@@ -1,11 +1,16 @@
-Stripe-Vorbereitung Slice 1 – lokale Prüfung nach TL-Restauftrag PR #1385
+Stripe-Vorbereitung Slice 1 – lokale Prüfung nach zweitem TL-Restauftrag PR #1385
 Datum: 2026-12-25
 Basis: cb24085712d470f7c3e2d1e00cd46c7d2af931d9
-Geprüfter Vorgänger-Head: b7a7f0bfab4b2b733d754ce2e74819e0774c0959
+Geprüfter Vorgänger-Head: c97753d07b5b85743c8d07323c1d7b5544cbadb4
+Geprüfter Vorgänger-Tree: f04900ca93942a1383d4d49220a6ab0870642cf1
 Zustand: PREPARED_DISABLED
 
+Die lokale Prüfung bindet den getesteten Code über die SHA-256-Werte in
+laufzeit-nachweis.json und SHA256SUMS. Exact-Head und Tree des neuen Stands
+werden nach dem Commit im Draft-PR #1385 gebunden.
+
 PASS  node scripts/stripe-vorbereitung-1/pruefen.mjs
-      53/53 Tests: 37 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
+      58/58 Tests: 42 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
 PASS  npm run typecheck
 PASS  npm run lint  (0 errors)
 PASS  npm run check:dead
@@ -27,9 +32,12 @@ NOT_RUN  lib/abo/ki-kontingent-native.test.ts
 Gegenproben Restauflagen:
 PASS  B04-R1 Wiederholung nach Kündigung, Ablauf, Zahlungsstatus, unklar
 PASS  B04-R2 widersprüchliche Konto-/Kundenbindung, fremder Anbieterstand
-PASS  B04-R3 Teilfehler mit Wiederaufnahme, parallele Ereignisse
+PASS  B04-R2.1 unvollständige Identitätsbindung, Wiederholung mit Identitätsprüfung, atomare Zuordnungsschreibung
+PASS  B04-R3 Teilfehler mit Wiederaufnahme, parallele Ereignisse, wahrer lokaler Speicherstand nach Fehlschlag
 PASS  B02-R1 ungültige Laufzeitwerte, Periodengrenzen, trialing bleibt unklar
+PASS  B02-R1.1 fehlende Pause, fehlender Kunde, doppelte Feldnamen, ungültige Zeit- und Identitätsnachweise
 
 Keine externen Stripe- oder Modellanfragen in den lokalen Prüfungen.
 Keine neuen Dependencies. Keine öffentlichen Checkout-, Portal- oder Webhook-Routen.
 ci.yml und geschützte Hash-Pins unverändert.
+Lokale Serialisierung und Ereignisbuch gelten nur im isolierten Prozessspeicher.

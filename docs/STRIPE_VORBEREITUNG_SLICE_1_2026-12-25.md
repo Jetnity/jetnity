@@ -1,6 +1,6 @@
 # Stripe-Vorbereitung, Slice 1: Jetnity Pro
 
-Stand: 25. Dezember 2026. Auftrag: TL-Entwicklungsauftrag B, Update 13, plus Restauftrag zu PR #1385. Zustand: **`PREPARED_DISABLED`**. Keine Stripe-Aktivierung, keine Live-Zahlung, keine Installation, CHF 0.
+Stand: 25. Dezember 2026. Auftrag: TL-Entwicklungsauftrag B, Update 13, plus Restaufträge zu PR #1385. Zustand: **`PREPARED_DISABLED`**. Keine Stripe-Aktivierung, keine Live-Zahlung, keine Installation, CHF 0.
 
 `DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` bleiben auf Anweisung unverändert. Die Entscheidungen dieses Slices stehen deshalb hier und müssen nach der Abnahme dort nachgetragen werden.
 
@@ -54,11 +54,13 @@ Kein Stripe-Zustandswechsel verlängert das Abo gratis und setzt kein Testkontin
 
 Laufzeitgrenzen für gelesene Anbieterstände:
 
-- `id` und `status` sind nicht-leere Zeichenketten bis 200 Zeichen.
+- `id`, `status` und `customer` sind nicht-leere Zeichenketten bis 200 Zeichen.
 - `cancel_at_period_end` muss ein Boolean sein.
+- `pause_collection` muss ausdrücklich `null`, Boolean oder ein Objekt sein. Fehlen gilt nicht als «nicht pausiert».
+- CamelCase und snake_case desselben Feldes dürfen nicht gleichzeitig vorkommen.
 - Periodenbeginn und -ende sind positive ganze Unix-Sekunden bis 2100-01-01, Ende nach Beginn, höchstens fünf Schaltjahre.
-- `jetztMs` muss endlich und positiv sein.
-- `customer` darf fehlen oder eine gültige Kennung sein; ein vorhandener, aber ungültiger Wert wird abgelehnt.
+- `jetztMs` muss endlich und positiv sein. `anbieterStand` muss ein gültiger Zeitpunkt sein.
+- Fehlende oder mehrdeutige sicherheitsrelevante Werte erzeugen keinen Stand.
 
 ## Checkout und Portal
 
@@ -76,17 +78,20 @@ Isoliert geprüft, ohne öffentliche Route und ohne registrierten Stripe-Webhook
 4. Das Ereignisbuch speichert nur `ausgang` und die Abo-Kennung, keine Berechtigungsfreigabe.
 5. Älterer `anbieterStand`: `VERALTET`, neuerer bestätigter Stand bleibt.
 6. Gleicher Zeitpunkt mit anderem Inhalt: `WIDERSPRUCH`, Status `unklar`.
-7. Fehlende oder widersprüchliche Konto-, Kunden- oder Abo-Zuordnung: keine Freigabe, kein Erfolg.
-8. Gelesener Anbieterstand muss zur erwarteten Abo-Kennung und, wenn bekannt, zur Kundenkennung passen.
-9. Rechnung ohne Abonnementkennung wird nicht als Abo behandelt.
-10. Unbekanntes Ereignis: `IGNORIERT`, keine Freigabe.
-11. Persistenzfehler vor der Abo-Übernahme: `ok: false`, `geschrieben: false`, Ereignis nicht gemerkt.
-12. Abo übernommen, Ereignisbuch fehlgeschlagen: `ok: false`, `geschrieben: true`, `wiederaufnahme: true`. Die Wiederholung übernimmt denselben Stand idempotent (`UNVERAENDERT`) und merkt das Ereignis danach.
-13. Parallele Ereignisse desselben Abos laufen lokal hintereinander. Es entsteht keine zweite Buchung.
+7. Eine positive Verarbeitung braucht die vollständige bestätigte Bindung Konto ↔ Kunde ↔ Abo. Fehlt eine Seite oder widersprechen sich die Seiten, gibt es keine Freigabe.
+8. Dieselbe Identitätsbindung gilt auch bei `WIEDERHOLUNG`.
+9. Eine abgelehnte Zuordnungsoperation ändert keine der lokalen Zuordnungstabellen.
+10. Gelesener Anbieterstand muss zur erwarteten Abo- und Kundenkennung passen.
+11. Rechnung ohne Abonnementkennung wird nicht als Abo behandelt.
+12. Unbekanntes Ereignis: `IGNORIERT`, keine Freigabe.
+13. Fehlgeschlagene Verarbeitung bleibt `ok: false` und `berechtigt: false`. Zusätzlich meldet `speicher` den tatsächlich erreichten lokalen Stand: ob das Abo vorhanden ist, ob das Ereignis gemerkt wurde und ob der Speicher aktuell berechtigt. Ein späterer Fehlschlag darf einen bereits vorhandenen lokalen Stand nicht als leer ausgeben.
+14. Persistenzfehler vor der Abo-Übernahme: `geschrieben: false`, Ereignis nicht gemerkt.
+15. Abo übernommen, Ereignisbuch fehlgeschlagen: `geschrieben: true`, `wiederaufnahme: true`, `speicher.aboVorhanden: true`, `speicher.ereignisGemerk: false`. Die Wiederholung übernimmt denselben Stand idempotent (`UNVERAENDERT`) und merkt das Ereignis danach.
+16. Parallele Ereignisse desselben Abos laufen nur innerhalb desselben lokalen Prozesses hintereinander. Es entsteht keine zweite Buchung.
 
-`berechtigt` im Webhook-Ausgang ist die aktuelle Berechtigung aus dem kanonischen Speicher. Kündigung, Ablauf, offene Zahlung und `unklar` bleiben auch bei Ereigniswiederholung unberechtigt.
+`berechtigt` im erfolgreichen Webhook-Ausgang ist die aktuelle Berechtigung aus dem kanonischen Speicher. Kündigung, Ablauf, offene Zahlung und `unklar` bleiben auch bei Ereigniswiederholung unberechtigt.
 
-Es gibt keine behauptete Atomarität zwischen Abo-Speicher und Ereignisbuch und keine systemübergreifende Atomarität. Die dauerhafte Ereignisspeicherung bleibt ein separater Folgeblock. Die spätere Speicherung muss `abo_stand_uebernehmen()` verwenden.
+Die lokale Serialisierung, das Ereignisbuch und die Zuordnung sind isolierte Prozessspeicher. Sie sind weder dauerhaft noch prozessübergreifend. Es gibt keine behauptete Atomarität zwischen Abo-Speicher und Ereignisbuch und keine systemübergreifende Atomarität. Die dauerhafte Ereignisspeicherung bleibt ein separater Folgeblock. Die spätere Speicherung muss `abo_stand_uebernehmen()` verwenden.
 
 ## Späterer Datenbankbedarf
 
@@ -120,7 +125,7 @@ node scripts/stripe-vorbereitung-1/pruefen.mjs
 
 Die bestehenden 46 Abo-Tests aus #1381 bleiben unverändert: 16 Anbindungstests plus 30 native Fälle. Die Anbindungstests laufen lokal mit. Die nativen Fälle brauchen PostgreSQL; lokal gilt `NOT_RUN` / `local_postgresql_not_available`. Massgebend ist die Pflicht-CI.
 
-Gegenproben zu den Restauflagen: Wiederholung nach Kündigung/Ablauf/Zahlungsstatus, widersprüchliche Konto-Kunden-Zuordnung, fremder Anbieterstand, Teilfehler mit Wiederaufnahme, parallele Ereignisse, ungültige Laufzeitwerte, `trialing`.
+Gegenproben zu den Restauflagen: Wiederholung nach Kündigung/Ablauf/Zahlungsstatus, unvollständige und widersprüchliche Identitätsbindung auch bei Wiederholung, atomare Zuordnungsschreibung, fremder Anbieterstand, Teilfehler mit wahrem Speicherstand, parallele Ereignisse, fehlende oder mehrdeutige Laufzeitwerte, `trialing`.
 
 Evidence und SHA-256: `scripts/stripe-vorbereitung-1/evidence/`. Die Summen binden die Evidence an den geprüften Code-Stand unter `lib/abo/stripe/`.
 
