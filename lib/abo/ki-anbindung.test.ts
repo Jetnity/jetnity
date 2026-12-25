@@ -230,8 +230,12 @@ describe('Selbst planen bleibt kostenlos und hängt nicht am Abo', () => {
     const quellen = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', 'app', 'components', 'lib', 'proxy.ts'], { encoding: 'utf8' })
       .split('\n').filter((datei) => /\.tsx?$/.test(datei) && !/\.test\.tsx?$/.test(datei))
     const mit = (muster: RegExp) => quellen.filter((datei) => muster.test(readFileSync(datei, 'utf8'))).sort()
-    assert.deepEqual(mit(/from '@\/lib\/abo\//), ['lib/modell/kontingent.ts'])
-    assert.deepEqual(mit(/JETNITY_KI_ABO/), ['lib/modell/kontingent.ts'])
+    // Die Planungsseite liest nur den Schalter, damit ihr Hinweis zum Serverentscheid passt. Entscheiden tut sie nichts.
+    assert.deepEqual(mit(/from '@\/lib\/abo\//), ['app/(public)/planen/page.tsx', 'lib/modell/kontingent.ts'])
+    assert.deepEqual(mit(/JETNITY_KI_ABO/), ['app/(public)/planen/page.tsx', 'lib/modell/kontingent.ts'])
+    const seite = readFileSync('app/(public)/planen/page.tsx', 'utf8')
+    assert.match(seite, /kontoNoetig=\{kiAboZustand\(process\.env\.JETNITY_KI_ABO\) === 'AKTIV'\}/)
+    assert.doesNotMatch(readFileSync('components/trips/TripPlanner.tsx', 'utf8'), /kontoNoetig|JETNITY_KI_ABO/, 'selbst planen bleibt ohne Konto')
     const wege = ['lib/reiseaenderung/aktionen.ts', 'lib/reisebegleiter/aktionen.ts', 'lib/reisevorschlag/aktionen.ts']
     assert.deepEqual(mit(/from '@\/lib\/modell\/kontingent'/), wege)
     assert.deepEqual(mit(/import \{ modellAufrufen \} from/), wege)
@@ -277,6 +281,16 @@ test('was Reisende bei eingeschaltetem Schalter lesen, nennt Jetnity Pro und nie
   for (const meldung of gelesen) assert.ok(meldung && !/\bKI\b/.test(meldung), meldung)
   assert.ok(gelesen.includes(KONTO_ERFORDERLICH) && KONTO_ERFORDERLICH.startsWith('Für Jetnity Pro '))
   assert.equal(kiAblehnungLesen({ code: '53400', message: 'Diese KI-Anfrage' }), 'Diese KI-Anfrage', 'nur der Code 22023 des Pakets wird ersetzt')
+})
+
+test('der Hinweis am Planungsformular widerspricht dem Serverentscheid nicht', () => {
+  const idee = readFileSync('components/trips/Reiseidee.tsx', 'utf8')
+  assert.match(idee, /kontoNoetig = false/, 'ohne Angabe bleibt der bisherige Hinweis')
+  assert.match(idee, /kontoNoetig \? 'Jetnity-Konto erforderlich' : 'Ohne Konto möglich'/)
+  assert.doesNotMatch(idee, /\bKI\b/)
+  for (const [wert, erwartet] of [[undefined, false], ['', false], ['false', false], ['ture', false], ['true', true], ['1', true]] as const) {
+    assert.equal(kiAboZustand(wert) === 'AKTIV', erwartet, String(wert))
+  }
 })
 
 test('eine Zusage gilt nur vollständig und ohne Unbekanntes', () => {

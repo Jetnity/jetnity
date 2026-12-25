@@ -70,6 +70,11 @@ import {
 type ReiseideeProps = {
   /** Kommt aus der Server-Komponente: `auth.getUser()` auf dem Server, nicht geraten. */
   angemeldet: boolean
+  /**
+   * Kommt ebenfalls vom Server: Mit Jetnity Pro verlangt ein Entwurf ein Konto.
+   * Dann darf hier nicht «Ohne Konto möglich» stehen. Ohne Angabe gilt der bisherige Stand.
+   */
+  kontoNoetig?: boolean
   initialIdee?: string
 }
 
@@ -85,7 +90,7 @@ const BEISPIELE = [
   'Familienreise nach Südtirol, zwei Erwachsene und zwei Kinder, eine Woche Natur und Wandern.',
 ]
 
-export default function Reiseidee({ angemeldet, initialIdee = '' }: ReiseideeProps) {
+export default function Reiseidee({ angemeldet, kontoNoetig = false, initialIdee = '' }: ReiseideeProps) {
   const router = useRouter()
   const lifecycle = usePlanningCreationLifecycle()
   const { laeuft } = lifecycle
@@ -239,7 +244,7 @@ export default function Reiseidee({ angemeldet, initialIdee = '' }: ReiseideePro
             Intelligente Planung
           </span>
           <span className="inline-flex max-w-full break-words rounded-full bg-surface-100 px-3 py-1 text-xs font-semibold text-brand-800">
-            {angemeldet ? 'Reise in deinem Konto' : 'Ohne Konto möglich'}
+            {angemeldet ? 'Reise in deinem Konto' : kontoNoetig ? 'Jetnity-Konto erforderlich' : 'Ohne Konto möglich'}
           </span>
         </div>
 

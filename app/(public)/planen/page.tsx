@@ -20,6 +20,7 @@
 
 import type { Metadata } from 'next'
 
+import { kiAboZustand } from '@/lib/abo/ki-anfrage'
 import { lese } from '@/lib/api/datenbank-lesen'
 import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/request-api'
 import { createServerComponentClient } from '@/lib/supabase/server'
@@ -196,6 +197,7 @@ export default async function PlanenSeite({ searchParams }: PlanenSeiteProps) {
                 <PlanenIdeeZiel>
                   <Reiseidee
                     angemeldet={angemeldet}
+                    kontoNoetig={kiAboZustand(process.env.JETNITY_KI_ABO) === 'AKTIV'}
                     initialIdee={idee?.slice(0, VORSCHLAG_GRENZEN.freitextMaximum) ?? ''}
                   />
                 </PlanenIdeeZiel>

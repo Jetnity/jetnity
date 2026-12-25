@@ -61,7 +61,7 @@ Die Anwendung hält sich an denselben Vertrag: `lib/modell/kontingent.ts` fragt 
 
 ## Texte für Reisende
 
-Produktregel des PO vom 24. Dezember 2026: Was Reisende lesen, nennt das Angebot «Jetnity Pro» und nie «KI». Die Meldungen stehen in `lib/abo/ki-anfrage.ts`; ein Test hält die Regel fest. Das abgenommene SQL-Paket bleibt unverändert. Seine eine Meldung, die den Bildschirm erreichen kann, ersetzt die Anwendung durch den allgemeinen Satz. Technische Namen wie `JETNITY_KI_ABO`, Tabellen und Entscheidungen bleiben, wie sie sind.
+Produktregel des PO vom 24. Dezember 2026: Was Reisende lesen, nennt das Angebot «Jetnity Pro» und nie «KI». Die Meldungen stehen in `lib/abo/ki-anfrage.ts`; ein Test hält die Regel fest. Der Hinweis am Planungsformular folgt dem Schalter, siehe Schritt 3 der Aktivierung. Das abgenommene SQL-Paket bleibt unverändert. Seine eine Meldung, die den Bildschirm erreichen kann, ersetzt die Anwendung durch den allgemeinen Satz. Technische Namen wie `JETNITY_KI_ABO`, Tabellen und Entscheidungen bleiben, wie sie sind.
 
 ## Zwei Schalter
 
@@ -95,7 +95,7 @@ Jeder Schritt braucht ein eigenes PO-Go. Zuerst auf Development.
 
 1. `install.sql`, dann `nachpruefung.sql`.
 2. Bei Bedarf `kontingent-setzen.sql`.
-3. Den Eingang der KI-Funktionen für Gäste und die Hinweise in der Oberfläche anpassen. `Reiseidee.tsx` zeigt Gästen heute «Ohne Konto möglich», und die Meldung käme erst nach dem Absenden.
+3. Den Eingang der Funktionen für Gäste anpassen. Der Hinweis am Planungsformular folgt bereits dem Schalter: Mit `JETNITY_KI_ABO` eingeschaltet steht dort für Gäste «Jetnity-Konto erforderlich», sonst wie bisher «Ohne Konto möglich». Selbst planen bleibt ohne Konto.
 4. `JETNITY_KI_ABO=true` setzen und neu deployen. Ab hier ist KI bis Schritt 5 aus.
 5. `freigabe.sql`, dann `nachpruefung.sql`.
 
