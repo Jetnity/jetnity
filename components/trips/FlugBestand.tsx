@@ -71,7 +71,12 @@ export function flugfeldHinweis(meldung: string): string {
   if (/IATA/.test(meldung)) return FLUGHAFEN_MELDUNG.fehlt
   if (/JJJJ-MM-TT/.test(meldung)) return 'Bitte wähle ein Datum.'
   if (/HH:MM/.test(meldung)) return 'Bitte gib eine gültige Uhrzeit an.'
-  return meldung.replace(/^Segment \d+: /, '').replaceAll('vorherigen Segments', 'vorherigen Flugs').replaceAll('Flugsegment', 'Flug')
+  return meldung
+    .replace(/^Segment \d+: /, '')
+    .replaceAll('vorherigen Segments', 'vorherigen Flugs')
+    .replaceAll('mindestens ein Flugsegment', 'mindestens einen Flug')
+    .replaceAll('Flugsegmente', 'Flüge')
+    .replaceAll('Flugsegment', 'Flug')
 }
 
 /** Angaben, die beim Anlegen des Flugs schon bekannt waren. Sie stehen sichtbar im Formular und bleiben änderbar. */
@@ -338,7 +343,7 @@ function ManuelleFlugRoute({
                           kontext={segments.length > 1 ? `Flug ${index + 1}` : item.title} startFehler={Boolean(feldmeldung)} startBeschrieben={beschrieben}
                           setzen={wert => setzen(index, feld.name, wert)} /> : <>
                         <label htmlFor={feldId} className="min-w-0 max-w-full break-words text-sm font-semibold text-foreground">{feld.label}</label>
-                        {feld.type === 'flughafen' ? <FlughafenSuche inputId={feldId} value={flughaefen.find((flughafen) => flughafen.iata === segment[feld.name]) ?? null}
+                        {feld.type === 'flughafen' ? <FlughafenSuche inputId={feldId} value={flughaefen.find((flughafen) => flughafen.iata === segment[feld.name]) ?? (segment[feld.name] ? { iata: String(segment[feld.name]), name: String(segment[feld.name]) } : null)}
                           onChange={(wahl, text) => {
                             if (wahl) setFlughaefen((bisher) => [...bisher.filter((flughafen) => flughafen.iata !== wahl.iata), wahl])
                             setzen(index, feld.name, wahl?.iata ?? text, wahl !== null)

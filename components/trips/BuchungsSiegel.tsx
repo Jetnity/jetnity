@@ -13,7 +13,7 @@ const TEXT: Record<Status, string> = {
   booked: W3_STATUS_TEXT.unverbindliches_angebot,
   selected: W3_STATUS_TEXT.unverbindliches_angebot,
   open: 'Noch offen',
-  unknown: 'Zuordnung unklar',
+  unknown: 'Noch nicht vollständig bestimmbar',
   covered_by_flight: 'Über Flug abgedeckt',
 }
 

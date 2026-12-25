@@ -1,5 +1,7 @@
 import type { Trip, TripItem, TripStage } from '@/types/trips'
 import { inventar } from '@/lib/trips/trip-plan-integrated/day'
+import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
+import { naechteZwischen } from '@/lib/hotels/quartier-kontext'
 import { kalendertagUtc } from '@/lib/trips/tage'
 import { segmenteInBewiesenerReihenfolge } from '@/lib/route/chronologie'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
@@ -127,6 +129,15 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
     || (a.zeit.uhrzeit ?? '\uffff').localeCompare(b.zeit.uhrzeit ?? '\uffff')
     || a.item.position - b.item.position || a.item.id.localeCompare(b.item.id) || (a.flugteil ?? 0) - (b.flugteil ?? 0))
   return { teile, offen, mehrdeutig: inventory.ambiguous.length > 0 }
+}
+
+export function planungsstand(item: TripItem, reise: Trip): string {
+  if (leistungsstand(item) === 'vom_nutzer_markiert') return 'Von dir als gebucht markiert'
+  return item.dayId && reise.days.some((day) => day.id === item.dayId) ? 'Eingeplant · noch nicht gebucht' : 'Gemerkt · noch nicht eingeplant'
+}
+
+export function unterkunftNaechte(item: TripItem): number | null {
+  return item.kind === 'stay' ? naechteZwischen(item.startsOn, item.endsOn) : null
 }
 
 /** A cross-date-line flight may deliberately have no legacy arrival summary.

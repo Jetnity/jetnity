@@ -64,7 +64,7 @@ export default function Reiseschritte({
               aria-expanded={offen}
               aria-controls={restId}
               onClick={() => setOffen((bisher) => !bisher)}
-              className="flex min-h-12 w-full items-center justify-center border-t border-border px-5 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+              className="als-naechstes-weitere flex min-h-12 w-full items-center justify-center border-t border-border px-5 py-2 text-sm font-semibold text-foreground hover:bg-muted"
             >
               {offen ? 'Weniger anzeigen' : rest.length === 1 ? '1 weiteren Schritt anzeigen' : `${rest.length} weitere Schritte anzeigen`}
             </button>

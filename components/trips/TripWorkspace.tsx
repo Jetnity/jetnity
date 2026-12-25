@@ -1826,12 +1826,12 @@ export default function TripWorkspace({
                 id="workspace-vorbereitung-titel"
                 tabIndex={-1}
                 data-workspace-modus-heading
-                className={cn('text-title text-brand-800 outline-none', shell && 'sr-only')}
+                className={cn('text-title text-foreground outline-none', shell && 'sr-only')}
               >
                 Vorbereitung
               </h2>
               {historyEltern && <button type="button" onClick={schliessen}
-                className="my-3 min-h-11 rounded-full border border-line-300 px-4 text-sm font-semibold text-brand-800 focus-visible:ring-4 focus-visible:ring-brand-600/15">
+                className="my-3 min-h-11 rounded-full border border-input px-4 text-sm font-semibold text-foreground focus-visible:ring-4 focus-visible:ring-brand-600/15">
                 {rueckkehr.label}
               </button>}
               {sicherheit}

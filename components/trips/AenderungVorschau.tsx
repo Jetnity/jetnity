@@ -58,7 +58,7 @@ export default function AenderungVorschau({
   return (
     <section
       aria-label="Änderungsvorschlag"
-      className="min-w-0 max-w-full rounded-3xl border border-line-200 bg-white p-[16px] sm:p-5"
+      className="min-w-0 max-w-full rounded-card border border-border bg-card p-4 sm:p-5"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <span className="inline-flex max-w-full items-center break-words rounded-full bg-muted px-3 py-1 text-kicker text-foreground">
