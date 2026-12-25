@@ -1,6 +1,5 @@
 'use client'
 import { useId, useMemo, useEffect, useState } from 'react'
-import { MapPin } from 'lucide-react'
 import { land, normal, type Ort } from '@/lib/providers/omio/katalog'
 
 export default function Ortswahl({
@@ -9,12 +8,15 @@ export default function Ortswahl({
   wert,
   setzen,
   bevorzugt,
+  anzeige,
 }: {
   titel: string
   orte: Ort[]
   wert: Ort | null
   setzen: (o: Ort | null) => void
   bevorzugt: Set<string>
+  /** Sichtbarer Name; Orte der Reise heissen hier wie überall sonst. Gesucht wird nach beiden Namen. */
+  anzeige: (o: Ort) => string
 }) {
   const id = useId()
   const [eingabe, setEingabe] = useState(''),
@@ -24,8 +26,8 @@ export default function Ortswahl({
   const liste = useMemo(
     () =>
       orte
-        .map((o) => ({ o, n: normal(o.name) }))
-        .filter(({ n }) => !query || n.includes(query))
+        .map((o) => ({ o, n: normal(anzeige(o)) }))
+        .filter(({ o, n }) => !query || n.includes(query) || normal(o.name).includes(query))
         .sort((a, b) => {
           const score = (n: string, o: Ort) =>
             (n === query ? 100 : 0) + (n.startsWith(query) ? 10 : 0) + (bevorzugt.has(o.id) ? 4 : 0)
@@ -37,11 +39,11 @@ export default function Ortswahl({
         })
         .slice(0, 8)
         .map((x) => x.o),
-    [orte, query, bevorzugt],
+    [orte, query, bevorzugt, anzeige],
   )
   const freierOrt: Ort = { id: 'frei:' + query, name: eingabe.trim(), country: '', lat: null, lng: null }
   const vorschlaege =
-    query.length >= 2 && !liste.some((o) => normal(o.name) === query) ? [...liste, freierOrt] : liste
+    query.length >= 2 && !liste.some((o) => normal(o.name) === query || normal(anzeige(o)) === query) ? [...liste, freierOrt] : liste
   function auswahl(o: Ort) {
     setzen(o)
     setEingabe('')
@@ -55,7 +57,7 @@ export default function Ortswahl({
   useEffect(() => {
     if (offen && aktiv >= 0) document.getElementById(id + '-' + aktiv)?.scrollIntoView({ block: 'nearest' })
   }, [offen, aktiv, id])
-  const exakt = query ? orte.filter((o) => normal(o.name) === query) : []
+  const exakt = query ? orte.filter((o) => normal(o.name) === query || normal(anzeige(o)) === query) : []
 
   return (
     <div
@@ -69,7 +71,6 @@ export default function Ortswahl({
     >
       <label htmlFor={id}>{titel}</label>
       <div className="ov-input">
-        <MapPin size={17} />
         <input
           id={id}
           role="combobox"
@@ -80,7 +81,7 @@ export default function Ortswahl({
           aria-activedescendant={offen && aktiv >= 0 ? id + '-' + aktiv : undefined}
           placeholder="Ort oder Station"
           maxLength={100}
-          value={wert?.name ?? eingabe}
+          value={wert ? anzeige(wert) : eingabe}
           onFocus={(e) => {
             e.target.select()
             setOffen(true)
@@ -128,7 +129,7 @@ export default function Ortswahl({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => auswahl(o)}
               >
-                <span>{o.name}</span>
+                <span>{anzeige(o)}</span>
                 <small>{o.id.startsWith('frei:') ? 'Freie Ortseingabe' : land(o)}</small>
               </li>
             ))}

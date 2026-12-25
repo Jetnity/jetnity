@@ -59,19 +59,21 @@ function anker(html: string): string[] {
 }
 
 describe('12Go-Fläche', () => {
-  test('zwei allgemeine Links, kein Drittinhalt, kein Deep Link', () => {
+  test('Strecken ohne geprüfte Zuordnung teilen sich einen Link; kein Drittinhalt, kein Deep Link', () => {
     const html = renderToStaticMarkup(createElement(TwelveGoAffiliateLinks, { reise: reise() }))
     assert.equal(html.includes('data-twelve-go-affiliate="1"'), true)
-    assert.equal(html.includes('Externer Affiliate-Link – Angebote, Verfügbarkeit und Buchung ausschliesslich bei 12Go'), true)
+    assert.match(html, /öffnet sich in einem neuen Tab/)
+    assert.match(html, /auch die Buchung läuft dort/)
+    assert.match(html, /Preise und Plätze kommen von 12Go\. Bei einer Buchung kann Jetnity eine Provision erhalten\./)
     const links = anker(html)
-    assert.equal(links.length, 2)
+    assert.equal(links.length, 1)
     assert.equal(links.every((link) => link.includes('target="_blank"')), true)
     assert.equal(links.every((link) => link.includes('rel="noopener noreferrer sponsored"')), true)
     assert.equal(links.every((link) => link.includes('min-h-11')), true)
     assert.equal(links.every((link) => link.includes('data-twelve-go-art="generic"')), true)
     assert.equal(links.every((link) => link.includes('https://12go.asia/?z=17323861&amp;sub_id=jetnity-mobility-route')), true)
-    assert.equal(links.every((link) => link.includes('Bei 12Go selbst nach Verbindungen suchen')), true)
-    assert.equal(html.includes('Bitte Strecke und Datum bei 12Go auswählen'), true)
+    assert.equal(links.every((link) => link.includes('Bei 12Go suchen')), true)
+    assert.match(html, /Strecke, Datum und Reisende gibst du dort ein/)
     assert.equal(html.includes('data-twelve-go-kante="bkk:koh"'), true)
     assert.equal(html.includes('data-twelve-go-kante="koh:hkt"'), true)
     assert.equal(html.includes('data-twelve-go-kante="bkk:hkt"'), false)
@@ -89,8 +91,7 @@ describe('12Go-Fläche', () => {
         reise: reise({ stages: [etappe({ id: 'bkk', name: 'Bangkok', position: 1 })] }),
       }),
     )
-    assert.equal(anker(html).length, 0)
-    assert.match(html, /Sobald mindestens zwei Ziele/)
+    assert.equal(html, '', 'keine leere Fläche')
   })
 
   test('geplantes Transferdatum steht in der Fläche und nicht in der Adresse', () => {
@@ -130,9 +131,8 @@ describe('12Go-Fläche', () => {
       }),
     )
     assert.equal(html.includes('data-geplant="2026-11-15"'), true)
-    assert.match(html, /Geplant am .+ Bitte das Datum bei 12Go bestätigen/)
+    assert.match(html, /Bangkok → Koh Chang · geplant am 15\. Nov/)
     assert.doesNotMatch(html, /date=|2026-11-15\?|currency=CHF|pax=/)
-    assert.match(html, /Währung und Anzahl Reisende bitte bei 12Go prüfen/)
   })
 
   test('wiederholtes Ortspaar zeigt kein Datum und keine date-Abfrage', () => {
@@ -172,8 +172,8 @@ describe('12Go-Fläche', () => {
       }),
     )
     assert.equal(html.includes('data-geplant="2026-11-15"'), false)
-    assert.equal(html.includes('Geplant am'), false)
-    assert.equal(html.match(/Bitte das Datum bei 12Go wählen/g)?.length, 3)
+    assert.equal(html.includes('geplant am'), false)
+    assert.equal(html.match(/data-geplant=""/g)?.length, 3)
     assert.doesNotMatch(html, /date=|2026-11-15/)
     assert.equal(html.includes('data-twelve-go-kante="a1:b1"'), true)
     assert.equal(html.includes('data-twelve-go-kante="a2:b2"'), true)
@@ -186,7 +186,7 @@ describe('12Go-Fläche', () => {
         }),
       }),
     )
-    assert.equal(zwei.includes('Geplant am'), false)
+    assert.equal(zwei.includes('geplant am'), false)
     assert.doesNotMatch(zwei, /date=|2026-11-15|2026-11-20/)
 
     const gedreht = renderToStaticMarkup(
@@ -216,7 +216,7 @@ describe('12Go-Fläche', () => {
       }),
     )
     assert.equal(veraltet.includes('data-geplant=""'), true)
-    assert.equal(veraltet.includes('Geplant am'), false)
+    assert.equal(veraltet.includes('geplant am'), false)
     assert.doesNotMatch(veraltet, /date=|2026-11-15/)
   })
 
@@ -232,7 +232,6 @@ describe('12Go-Fläche', () => {
     delete process.env[oldKey]
     const visible = renderToStaticMarkup(createElement(MobilitaetBereich, { reise: reise(), sichtbar: true }))
     assert.match(visible, /data-twelve-go-timetable="1"/)
-    assert.match(visible, /Die 12Go-Informationen oben/)
     const hidden = renderToStaticMarkup(createElement(MobilitaetBereich, { reise: reise(), sichtbar: false }))
     assert.doesNotMatch(hidden, /data-twelve-go-timetable="1"|data-twelve-go-affiliate="1"/)
     process.env[key] = 'false'
@@ -241,13 +240,15 @@ describe('12Go-Fläche', () => {
     assert.doesNotMatch(off, /data-twelve-go-timetable="1"/)
   })
 
-  test('Verbindungen enthalten die Fläche und lassen die eigene Suche geschlossen', () => {
+  test('Verbindungen zeigen Bestand, dann 12Go, dann das eigene Eintragen, und keine Suche ohne Anbieter', () => {
     const html = renderToStaticMarkup(createElement(MobilitaetBereich, { reise: reise() }))
     const bestand = html.indexOf('data-organisieren-flaeche="bestand"')
     const affiliate = html.indexOf('data-twelve-go-affiliate="1"')
-    const suche = html.indexOf('data-organisieren-flaeche="suche"')
-    assert.equal(bestand >= 0 && affiliate > bestand && suche > affiliate, true)
-    assert.equal(html.includes('Verbindungen prüfen'), true)
+    const eintragen = html.indexOf('data-organisieren-flaeche="manuell"')
+    assert.equal(bestand >= 0 && affiliate > bestand, true)
+    assert.equal(eintragen === -1 || eintragen > affiliate, true)
+    assert.equal(html.includes('data-organisieren-flaeche="suche"'), false)
+    assert.equal(html.includes('Verbindungen prüfen'), false)
     assert.equal(html.includes('<iframe'), false)
     assert.equal(html.includes('https://12go.asia/?z=17323861&amp;sub_id=jetnity-mobility-route'), true)
   })

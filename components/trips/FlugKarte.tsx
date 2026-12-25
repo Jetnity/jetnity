@@ -1,12 +1,11 @@
 'use client'
 
-import { LeistungsStatus, PreisstandHinweis } from '@/components/trips/LeistungsStatus'
-
 // components/trips/FlugKarte.tsx
 //
 // Eine Flugoption: Airline, Route, Zeiten, Dauer, Stopps, Preis, Jetnity-Gründe.
+// Dass noch nichts gebucht ist, sagt der eine Hinweis über der Liste.
 
-import { Clock3, Plane } from 'lucide-react'
+import { PreisstandHinweis } from '@/components/trips/LeistungsStatus'
 
 import FlugRoute from '@/components/trips/FlugRoute'
 import type { FlugOptionSichtbar } from '@/lib/flights/client-sicht'
@@ -18,7 +17,7 @@ import { routeFactsAusItinerary } from '@/lib/route/ableitung'
 import { itineraryAusFlugOption } from '@/lib/route/itinerary'
 import { betragLesbar } from '@/lib/trips/bezeichnungen'
 import { datumMitWochentag } from '@/lib/trips/datum-anzeige'
-import { cn } from '@/lib/utils'
+import { ORGANISIEREN_SEKUNDAER_KLASSE } from '@/lib/trips/organize-premium-experience-6'
 
 const MARKE: Record<string, string> = {
   jetnity: 'Jetnity empfiehlt',
@@ -50,23 +49,12 @@ export default function FlugKarte({
   const facts = itinerary ? routeFactsAusItinerary(itinerary, option.id) : null
 
   return (
-    <article className="rounded-2xl border border-line-200 bg-white p-4 sm:p-5">
+    <article className="min-w-0 rounded-card border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <LeistungsStatus stand="unverbindliches_angebot" />
+        <h3 className="mr-1 text-subtitle text-foreground">{option.airlineName}</h3>
         {option.labels.map((marke) => (
-          <span
-            key={marke}
-            className={cn(
-              'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold',
-              marke === 'jetnity'
-                ? 'bg-citrus-400 text-brand-900'
-                : 'bg-surface-100 text-brand-800',
-            )}
-          >
-            {MARKE[marke]}
-          </span>
+          <span key={marke} className="rounded-full bg-muted px-2.5 py-1 text-meta font-semibold text-foreground">{MARKE[marke]}</span>
         ))}
-        <span className="text-xs text-ink-700">{option.airlineName}</span>
       </div>
 
       {anzeige ? (
@@ -82,26 +70,26 @@ export default function FlugKarte({
           return (
             <div key={`${option.id}-${index}`} className="min-w-0">
               {option.legs.length > 1 && (
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-700">
+                <p className="text-meta font-semibold text-muted-foreground">
                   {index === 0 ? 'Hinflug' : index === 1 ? 'Rückflug' : `Teil ${index + 1}`}
                 </p>
               )}
-              <div className="mt-1 flex min-w-0 items-baseline justify-between gap-3">
-                <strong className="text-lg font-semibold tracking-[-0.03em] text-brand-800">
+              <div className="mt-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+                <strong className="text-subtitle text-foreground">
                   {gelesen.start.departureTime}
-                  <span className="mx-1 text-sm font-medium text-ink-700">
+                  <span className="mx-1 text-body font-normal text-muted-foreground">
                     {gelesen.start.origin}
                   </span>
                 </strong>
-                <span className="shrink-0 text-xs text-ink-700">
+                <span className="text-meta text-muted-foreground">
                   {dauerLesbar(gelesen.bein.durationMinutes)} · {stoppKurztext({ ...option, stops: gelesen.bein.stops })}
                 </span>
-                <strong className="text-lg font-semibold tracking-[-0.03em] text-brand-800">
+                <strong className="text-subtitle text-foreground">
                   {gelesen.ende.arrivalTime}
-                  <span className="ml-1 text-sm font-medium text-ink-700">{gelesen.ende.destination}</span>
+                  <span className="ml-1 text-body font-normal text-muted-foreground">{gelesen.ende.destination}</span>
                 </strong>
               </div>
-              <p className="mt-1 text-xs text-ink-700">
+              <p className="mt-0.5 text-meta text-muted-foreground">
                 {datumMitWochentag(gelesen.start.departureDate) ?? 'Abflugdatum noch offen'}
                 {gelesen.ende.arrivalDate !== gelesen.start.departureDate
                   ? ` → ${datumMitWochentag(gelesen.ende.arrivalDate) ?? 'Ankunftsdatum noch offen'}`
@@ -112,35 +100,23 @@ export default function FlugKarte({
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-line-100 pt-4">
-        <div>
-          <p className="text-xs text-ink-700">Angebotspreis</p>
-          <p className="text-lg font-semibold text-brand-800">
-            {betragLesbar(option.priceAmount, option.priceCurrency)}
-          </p>
-          <PreisstandHinweis />
-        </div>
-        {onUebernehmen && <button
-          type="button"
-          onClick={onUebernehmen}
-          disabled={laeuft}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-800 px-4 text-sm font-semibold text-white transition hover:bg-brand-900 disabled:pointer-events-none disabled:opacity-60"
-        >
-          <Plane className="h-4 w-4" />
-          In die Reise
-        </button>}
-      </div>
-
       {option.reasons.length > 0 && (
-        <ul className="mt-4 grid gap-1.5 rounded-2xl bg-surface-25 px-3 py-3">
-          {option.reasons.map((grund) => (
-            <li key={grund} className="flex items-start gap-2 text-xs leading-5 text-ink-800">
-              <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden="true" />
-              {grund}
-            </li>
-          ))}
+        <ul className="mt-4 grid gap-1 text-meta text-muted-foreground">
+          {option.reasons.map((grund) => <li key={grund}>{grund}</li>)}
         </ul>
       )}
+
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-t border-border pt-4">
+        <div className="min-w-0">
+          <p className="text-subtitle text-foreground">{betragLesbar(option.priceAmount, option.priceCurrency)}</p>
+          <PreisstandHinweis />
+        </div>
+        {onUebernehmen && (
+          <button type="button" onClick={onUebernehmen} disabled={laeuft} className={ORGANISIEREN_SEKUNDAER_KLASSE}>
+            In die Reise
+          </button>
+        )}
+      </div>
     </article>
   )
 }

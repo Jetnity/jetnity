@@ -131,8 +131,7 @@ describe('Nächte und Hotelzeitraum', () => {
     const guard = source.indexOf('if (!checkIn || !checkOut)')
     const fetchAt = source.indexOf("fetch('/api/hotels/search'")
     assert.ok(guard !== -1 && fetchAt !== -1 && guard < fetchAt)
-    assert.match(source, /break-words/)
-    assert.doesNotMatch(source, /whitespace-nowrap/)
+    assert.doesNotMatch(source, /whitespace-nowrap|truncate/)
   })
 
   test('12 Tage ohne Etappendaten nennen keine Übergangsnacht und keine Hotelsuche', () => {

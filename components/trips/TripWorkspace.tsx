@@ -718,9 +718,10 @@ export default function TripWorkspace({
     }
   }, [reise, ungeplantePunkte, bereichOffenSetzen])
 
-  const modusSetzen = React.useCallback((naechster: WorkspaceModus, art: 'push' | 'replace', child = false) => {
+  /** `herkunft-behalten`: Ein Reiterwechsel ersetzt die Ansicht, der Rückweg bleibt derselbe. */
+  const modusSetzen = React.useCallback((naechster: WorkspaceModus, art: 'push' | 'replace', child: boolean | 'herkunft-behalten' = false) => {
     const validiert = modusFuerReise(naechster, reise, ungeplantePunkte)
-    historieSchreiben(reise.id, validiert, art, child ? 'child' : 'root', hinweisRef.current)
+    historieSchreiben(reise.id, validiert, art, child === 'herkunft-behalten' ? 'canonical' : child ? 'child' : 'root', hinweisRef.current)
     navigationAnwenden(validiert, true)
   }, [reise, ungeplantePunkte, navigationAnwenden])
 
@@ -1102,12 +1103,15 @@ export default function TripWorkspace({
     modusSetzen(detailElternModus(modusFuerReise(modus, reise, ungeplantePunkte)), 'replace')
   }, [reise, modus, ungeplantePunkte, modusSetzen])
 
-  const rueckkehr: WorkspaceRueckkehr = {
-    label: historyEltern?.ansicht === 'uebersicht' ? 'Zur Übersicht'
-      : historyEltern?.ansicht === 'vorbereitung' ? 'Zur Vorbereitung'
-        : historyEltern?.ansicht === 'plan' ? 'Zum Reiseplan' : 'Zu «Organisieren»',
-    ausfuehren: schliessen,
-  }
+  const rueckkehr: WorkspaceRueckkehr = modus.ansicht === 'plan' && bereinigt.art === 'item'
+    ? { label: 'Zur Route', ausfuehren: routeZeigen }
+    : {
+      label: historyEltern?.ansicht === 'uebersicht' ? 'Zur Übersicht'
+        : historyEltern?.ansicht === 'vorbereitung' ? 'Zur Vorbereitung'
+          : historyEltern?.ansicht === 'einreise' ? 'Zur Einreise'
+            : historyEltern?.ansicht === 'plan' || bereinigt.art === 'item' ? 'Zum Reiseplan' : 'Zu «Organisieren»',
+      ausfuehren: schliessen,
+    }
 
   /** Erst zurück zum Tag, dann löschen: Sonst meldet die Adresse den gelöschten Eintrag als verschwunden. */
   const eintragLoeschen = (punkt: TripItem) => {
@@ -1305,9 +1309,16 @@ export default function TripWorkspace({
       modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie: ziel.kategorie, etappeId: ziel.etappeId, kanteId: ziel.kanteId, urlAnpassen: false }, 'push', true)
       return
     }
+    eintragOeffnen(ziel.vorgabe)
+  }
+
+  /** Öffnet im Reiseplan einen vorbereiteten Eintrag. */
+  const eintragOeffnen = (vorgabe: EintragVorgabe) => {
+    merkeAusloeser()
+    modusTastaturRef.current = false
     anfrageNummerRef.current += 1
-    setEintragAnfrage({ nummer: anfrageNummerRef.current, vorgabe: ziel.vorgabe })
-    modusSetzen({ ansicht: 'plan', bereich: null, tagId: ziel.vorgabe.tagId, urlAnpassen: false }, 'push', true)
+    setEintragAnfrage({ nummer: anfrageNummerRef.current, vorgabe })
+    modusSetzen({ ansicht: 'plan', bereich: null, tagId: vorgabe.tagId, urlAnpassen: false }, 'push', true)
   }
 
   const begleiterOeffnen = () => {
@@ -1687,7 +1698,6 @@ export default function TripWorkspace({
   return (
     <main
       data-workspace-premium="3"
-      data-reisesuche={organisierenStart || undefined}
       data-unified-workspace={shell ? "true" : undefined}
       className={`bg-surface-75 [overflow-anchor:none] ${shell ? '' : 'min-h-screen pb-[max(5rem,var(--ux-u1a-nav-offset,0px))]'}`}
     >
@@ -1701,7 +1711,7 @@ export default function TripWorkspace({
         </Link>
 
         {modusBereit ? (
-          <div className={cn('workspace-trip-kopf', organisierenStart && 'org-wrap pt-5 sm:pt-7')}>
+          <div className="workspace-trip-kopf">
             {identitaet}
             {hinweis}
           </div>
@@ -1795,12 +1805,13 @@ export default function TripWorkspace({
               etappeId={modus.etappeId}
               hotelOrtKey={modus.hotelOrtKey}
               kanteId={modus.kanteId}
-              rueckkehrTagId={historyEltern?.ansicht === 'plan' ? historyEltern.tagId : undefined}
+              rueckkehr={historyEltern ? rueckkehr : null}
               partnerAktivitaeten={aktivitaetensuche}
               tab={modus.kategorie ?? kategorieFuerBereich(modus.bereich)}
               ohneTag={ungeplantePunkte}
-              onItem={(itemId) => oeffneItem(itemId)}
-              kategorieWaehlen={(kategorie, etappeId) => modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie, etappeId, urlAnpassen: false }, 'replace')}
+              onItem={oeffneItem}
+              onEintragen={eintragOeffnen}
+              kategorieWaehlen={(kategorie) => modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie, urlAnpassen: false }, 'replace', 'herkunft-behalten')}
             />
           ) : null}
 

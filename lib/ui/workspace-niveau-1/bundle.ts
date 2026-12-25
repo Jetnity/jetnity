@@ -24,7 +24,6 @@ const CSS_DATEIEN = [
   'components/trips/organisieren/hotelsuche.css',
   'components/trips/organisieren/fluege/flugsuche.css',
   'components/trips/organisieren/suchleiste/suchleiste.css',
-  'components/trips/workspace-premium-c.css',
   'components/trips/workspace-preparation-premium-d.css',
   'components/trips/workspace-entry-premium-d.css',
   'components/trips/reisekarte/reisekarte.css',

@@ -11,8 +11,8 @@ export default function OrganisierenFeldgruppe({
 }) {
   return (
     <fieldset className={ORGANISIEREN_FELDGRUPPE_KLASSE}>
-      <legend className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">{titel}</legend>
-      <div className="mt-2 min-w-0">{children}</div>
+      <legend className="float-left mb-2 w-full pt-2 text-sm font-semibold text-foreground">{titel}</legend>
+      <div className="clear-both min-w-0">{children}</div>
     </fieldset>
   )
 }

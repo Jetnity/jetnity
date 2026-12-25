@@ -39,7 +39,7 @@ export type WorkspaceDetailAuswahl =
 
 /** Der Weg zurück an die Stelle, von der ein Detail geöffnet wurde. */
 export type WorkspaceRueckkehr = {
-  label: 'Zum Reiseplan' | 'Zur Übersicht' | 'Zu «Organisieren»' | 'Zur Vorbereitung'
+  label: 'Zum Reiseplan' | 'Zur Route' | 'Zur Übersicht' | 'Zu «Organisieren»' | 'Zur Vorbereitung' | 'Zur Einreise'
   ausfuehren: () => void
 }
 

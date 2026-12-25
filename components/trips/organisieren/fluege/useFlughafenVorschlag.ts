@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
-import { FLUGHAFEN_VORSCHLAG_RADIUS_KM, type FlughafenVorschlag } from '@/lib/airports/naechster'
+import type { FlughafenVorschlag } from '@/lib/airports/naechster'
 
 /**
  * Flughafenfeld mit Vorbelegung: Fehlt ein bekannter Flughafen, fragt das Feld
@@ -28,9 +28,9 @@ export function useFlughafenVorschlag(
         if (!daten || beruehrt.current) return
         if (daten.vorschlag) {
           setWert({ iata: daten.vorschlag.iata, name: daten.vorschlag.name })
-          setHinweis(`Vorschlag: nächster grosser Flughafen, ca. ${daten.vorschlag.km} km von ${name}. Du kannst ihn ändern.`)
+          setHinweis(`Nächster grosser Flughafen, rund ${daten.vorschlag.km} km von ${name}.`)
         } else {
-          setHinweis(`Im Umkreis von ${FLUGHAFEN_VORSCHLAG_RADIUS_KM} km um ${name} ist kein grosser Linienflughafen hinterlegt. Bitte wähle einen Flughafen.`)
+          setHinweis(`Für ${name} kennt Jetnity keinen grossen Flughafen in der Nähe. Bitte wähle einen.`)
         }
       })
       .catch(() => {})

@@ -4,6 +4,7 @@ import ReiseAenderungManuell from '@/components/trips/ReiseAenderungManuell'
 import TripWorkspaceEditSurface from '@/components/trips/TripWorkspaceEditSurface'
 import Hotelsuche from '@/components/trips/organisieren/Hotelsuche'
 import { aufenthaltFixture } from '@/lib/trips/aufenthalt-fixture'
+import { offenInReise } from '@/lib/trips/organisieren/offen'
 import { kontrast, paareSammeln } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 
 type Modus = 'direkt' | 'simulation' | 'zeitraum'
@@ -20,7 +21,7 @@ async function messen(modus: Modus, theme: 'light' | 'dark', schrift: number) {
   flushSync(() => root.render(null))
   flushSync(() => root.render(<div className="workspace-shell" data-workspace-theme={theme}><main className="workspace-content">
     {modus === 'zeitraum'
-      ? <section className="org-workspace" data-workspace-organisieren="premium-c"><Hotelsuche reise={reise} auswahlVersion={0} etappen={null} /></section>
+      ? <section className="org-workspace"><Hotelsuche reise={reise} offen={offenInReise(reise, reise.ohneTag)} /></section>
       : <TripWorkspaceEditSurface reise={reise} quelle="guest" ansicht="uebersicht" onClose={noop}>
         <ReiseAenderungManuell reise={reise} quelle="guest" simulation={modus === 'simulation'} onSperre={noop} onGespeichert={noop} onNeu={noop} />
       </TripWorkspaceEditSurface>}

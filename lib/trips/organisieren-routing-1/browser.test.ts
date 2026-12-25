@@ -47,7 +47,6 @@ async function projektCss(): Promise<string> {
     'components/trips/organisieren/hotelsuche.css',
     'components/trips/organisieren/fluege/flugsuche.css',
     'components/trips/organisieren/suchleiste/suchleiste.css',
-    'components/trips/workspace-premium-c.css',
     'components/trips/reiseplan/etappen.css',
   ].map((pfad) => readFileSync(pfad, 'utf8')).join('\n')
   return `${ergebnis.css}\n${extra}`.replaceAll('</style', '<\\/style')

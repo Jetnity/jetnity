@@ -107,10 +107,9 @@ describe('GetYourGuide-Fläche', () => {
       }),
     )
     assert.match(html, /data-aktivitaet-ziel-status="ausstehend"/)
-    assert.match(html, /Angebote laden dabei noch nicht/)
+    assert.match(html, /Dein Ziel wird geprüft/)
     assert.equal(html.includes('Diese Reise hat noch keine Tage'), false)
-    assert.match(html, /data-activity-widget-blocked="getyourguide"/)
-    assert.match(html, /Externe Angebote sind derzeit nicht aktiviert/)
+    assert.equal(html.includes('aria-label="GetYourGuide"'), false, 'vor der Prüfung keine Anbieterfläche')
     assert.equal(html.includes('Panama City'), false)
     assert.equal(html.includes('Bei GetYourGuide anzeigen'), false)
     assert.equal(html.includes('widget.getyourguide.com'), false)
@@ -134,9 +133,23 @@ describe('GetYourGuide-Fläche', () => {
     assert.match(html, /Phuket-Tag/)
     assert.match(html, /data-aktivitaet-ziel-status="ausstehend"/)
     assert.equal(html.includes('Zielort fehlt'), false)
-    const gyg = html.split('aria-label="GetYourGuide"')[1] ?? ''
-    assert.equal(gyg.includes('nicht ersatzweise einen anderen Tag'), false)
-    assert.match(gyg, /data-activity-widget-blocked="getyourguide"/)
+    assert.equal(html.includes('aria-label="GetYourGuide"'), false)
+    assert.equal(html.includes('<iframe'), false)
+  })
+
+  test('ein geprüftes Ziel ohne Freigabe zeigt für alle Anbieter zusammen einen Satz und keine leere Fläche', () => {
+    const phuket = ort('geonames:9001151254', 'Phuket', 'city', 'TH', 'Thailand')
+    const html = markup(
+      createElement(AktivitaetenBereich, {
+        reise: reise({ stages: [etappe({ id: 'stage-gyg-phu', name: 'Phuket', countryCode: 'TH', placeId: phuket.id })] }),
+        bestaetigteOrte: new Map([[phuket.id, phuket]]),
+      }),
+    )
+    assert.match(html, /data-aktivitaet-ziel-status="bereit"/)
+    assert.equal(html.split('data-activity-widget-blocked').length - 1, 1)
+    assert.match(html, /Die Angebote von GetYourGuide und Viator sind hier gerade nicht verfügbar/)
+    assert.equal(html.includes('aria-label="GetYourGuide"'), false)
+    assert.equal(html.includes('widget.getyourguide.com'), false)
     assert.equal(html.includes('<iframe'), false)
   })
 
@@ -183,11 +196,9 @@ describe('GetYourGuide-Fläche', () => {
     )
     assert.match(pruefung, /data-gyg-zustand="bereit"/)
     assert.match(pruefung, /Bei GetYourGuide anzeigen/)
-    assert.match(pruefung, /Ideen für Panama/)
-    assert.match(pruefung, /Integration Analyzer/)
-    assert.match(pruefung, /Der Analyzer dient GetYourGuide zur Auswertung der Einbindung und ihrer Nutzung/)
+    assert.match(pruefung, /GetYourGuide lädt diese Angebote direkt und wertet dabei die Nutzung der Einbindung aus/)
+    assert.match(pruefung, /Auch die Buchung läuft dort/)
     assert.match(pruefung, /Datenschutz von GetYourGuide/)
-    assert.match(pruefung, /Ein Angebotsklick kann zunächst eine Ergebnisliste bei GetYourGuide öffnen/)
     assert.equal(pruefung.includes('Panama City'), false)
     assert.equal(pruefung.includes('<iframe'), false)
     assert.equal(pruefung.includes('widget.getyourguide.com'), false)
