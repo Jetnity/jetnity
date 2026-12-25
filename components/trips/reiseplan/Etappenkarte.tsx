@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Crosshair, MapPin, Route } from 'lucide-react'
+import { Crosshair } from 'lucide-react'
 import type { LatLngTuple, Map as LeafletMap } from 'leaflet'
 import type { Trip } from '@/types/trips'
 import { tripMapStops } from '@/lib/maps/trip-map'
@@ -80,6 +80,7 @@ export default function Etappenkarte({
   verbindung,
   onAuswahl,
   setzen,
+  onAbbrechen,
   onPosition,
 }: {
   reise: Trip
@@ -87,6 +88,7 @@ export default function Etappenkarte({
   verbindung?: KartenVerbindung | null
   onAuswahl: (id: string) => void
   setzen: boolean
+  onAbbrechen: () => void
   onPosition: (point: KartenPosition) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
@@ -121,10 +123,10 @@ export default function Etappenkarte({
         if (!live) return
         if (res.ok && res.wert.lat != null && res.wert.lon != null) {
           setAnreise({ ort, position: { lat: res.wert.lat, lng: res.wert.lon } })
-        } else setAnreise({ ort, position: null, hinweis: 'Für den Abreiseort fehlt die Kartenposition.' })
+        } else setAnreise({ ort, position: null, hinweis: 'Dein Startort hat keine Position auf der Karte.' })
       })
       .catch(() => {
-        if (live) setAnreise({ ort, position: null, hinweis: 'Der Abreiseort konnte nicht geladen werden.' })
+        if (live) setAnreise({ ort, position: null, hinweis: 'Dein Startort konnte nicht geladen werden.' })
       })
     return () => {
       live = false
@@ -298,47 +300,36 @@ export default function Etappenkarte({
     }
   }, [atlas, stops, start, strecke, etappe, reise.origin, auswahl, kontext, mitAnreise])
 
-  let titel = etappe?.name || 'Deine Route'
-  let detail = etappe && !etappe.position ? 'Für diese Etappe fehlt die Kartenposition.' : ''
+  let titel = etappe?.name ?? ''
+  let detail = etappe && !etappe.position ? 'Dieses Ziel hat noch keine Position auf der Karte.' : ''
   if (strecke) {
-    titel = strecke.von && strecke.nach ? `${strecke.von.name} → ${strecke.nach.name}` : 'Verbindung'
-    if (strecke.km != null) detail = luftlinieText(strecke.km) + ' · schematische Verbindung'
-    else if (!strecke.von || !strecke.nach) detail = 'Die Endpunkte sind nicht eindeutig zugeordnet.'
-    else
-      detail =
-        'Kartenposition fehlt: ' +
-        [strecke.von, strecke.nach]
-          .filter((s) => !s.position)
-          .map((s) => s.name)
-          .join(', ')
-  } else if (!etappe && !stops.some((s) => s.position))
-    detail = 'Für die Etappen fehlen die Kartenpositionen.'
+    titel = strecke.von && strecke.nach ? `${strecke.von.name} → ${strecke.nach.name}` : ''
+    const fehlend = [strecke.von, strecke.nach].flatMap((stop) => stop && !stop.position ? [stop.name] : [])
+    if (strecke.km != null) detail = luftlinieText(strecke.km)
+    else if (fehlend.length > 0) detail = `Ohne Position auf der Karte: ${fehlend.join(', ')}`
+  }
   return (
     <aside className="et-map" aria-label="Interaktive Reisekarte">
-      <div className="et-map-tools">
-        <button type="button" aria-pressed={!mitAnreise} onClick={() => setAnreiseKontext(null)}>
-          {strecke ? 'Verbindung' : 'Etappen'}
-        </button>
-        {reise.originPlaceId && reise.origin && (
-          <button type="button" aria-pressed={mitAnreise} onClick={() => setAnreiseKontext(kontext)}>
-            Mit Anreise
-          </button>
-        )}
-        <button type="button" aria-label="Karte auf Auswahl zentrieren" onClick={() => fitRef.current()}>
-          <Crosshair size={18} />
-        </button>
-      </div>
-      <div ref={host} className={'et-canvas' + (setzen ? ' picking' : '')} />
-      <div className="et-map-note et-map-selection" role="status">
-        {strecke ? <Route size={17} aria-hidden /> : <MapPin size={17} aria-hidden />}
-        <div>
-          <strong>{fehler || (setzen ? 'Position auf der Karte wählen' : titel)}</strong>
-          {!fehler && !setzen && detail && <span>{detail}</span>}
-          {mitAnreise && !setzen && (
-            <span>{start?.hinweis || (!start ? 'Abreiseort wird geladen …' : '')}</span>
-          )}
+      {setzen ? null : (
+        <div className="et-map-tools">
+          {reise.originPlaceId && reise.origin ? (
+            <>
+              <button type="button" aria-pressed={!mitAnreise} onClick={() => setAnreiseKontext(null)}>{strecke ? 'Strecke' : 'Ziele'}</button>
+              <button type="button" aria-pressed={mitAnreise} onClick={() => setAnreiseKontext(kontext)}>Mit Anreise</button>
+            </>
+          ) : null}
+          <button type="button" aria-label="Ausschnitt zurücksetzen" onClick={() => fitRef.current()}><Crosshair size={18} aria-hidden="true" /></button>
         </div>
-      </div>
+      )}
+      <div ref={host} className={'et-canvas' + (setzen ? ' picking' : '')} />
+      {fehler || setzen || titel || mitAnreise ? (
+        <div className="et-map-note" role="status">
+          {fehler || setzen ? <strong>{fehler || 'Tippe auf die Stelle, an der dein Ziel liegt.'}</strong> : titel ? <strong>{titel}</strong> : null}
+          {!fehler && !setzen && detail ? <span>{detail}</span> : null}
+          {!setzen && mitAnreise ? <span>{start?.hinweis || (!start ? 'Startort wird geladen …' : '')}</span> : null}
+          {setzen ? <button type="button" onClick={onAbbrechen}>Abbrechen</button> : null}
+        </div>
+      ) : null}
     </aside>
   )
 }

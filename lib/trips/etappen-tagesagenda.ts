@@ -1,8 +1,10 @@
 import { tageUtc } from '@/lib/activities/zeit'
 import { routeFactsFuerPunkt } from '@/lib/route/ableitung'
 import { lokalePlanzeit } from '@/lib/trips/trip-timeline-core-1'
-import type { Zeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
 import type { TripDay, TripItem } from '@/types/trips'
+
+/** So viele Einträge zeigt eine Zeile, bevor sie zusammenfasst. */
+const SICHTBARE_EINTRAEGE = 3
 
 const kurz = new Intl.DateTimeFormat('de-CH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const wochenTag = new Intl.DateTimeFormat('de-CH', { weekday: 'long', timeZone: 'UTC' })
@@ -62,8 +64,6 @@ export function etappenAgenda(days: readonly TripDay[]) {
         || (a.uhrzeit ?? '').localeCompare(b.uhrzeit ?? '')
         || a.punkt.position - b.punkt.position
         || a.punkt.id.localeCompare(b.punkt.id))
-    const erster = eintraege[0]
-    const zweiter = erster?.uhrzeit ? eintraege.find((eintrag) => !eintrag.uhrzeit) ?? eintraege[1] : eintraege[1]
     return {
       id: tag.id,
       index: tag.dayIndex,
@@ -75,29 +75,7 @@ export function etappenAgenda(days: readonly TripDay[]) {
       wochentag: time ? wochenTag.format(time) : null,
       datumText: time ? kurz.format(time) : null,
       anzahl: eintraege.length,
-      vorschau: [erster, zweiter].filter((eintrag) => eintrag !== undefined),
+      vorschau: eintraege.slice(0, SICHTBARE_EINTRAEGE),
     }
   }).sort((a, b) => Number(!a.iso) - Number(!b.iso) || (a.iso ?? '').localeCompare(b.iso ?? '') || a.index - b.index)
-}
-
-export function offenerEtappentag(tage: ReturnType<typeof etappenAgenda>, heute: string | null) {
-  return tage.find((tag) => tag.anzahl === 0 && !tag.datumUngueltig && (tag.iso ? heute !== null && tag.iso >= heute : true))
-}
-
-/** Show only local-clock collisions with the same explicit context, or overlaps established on the instant axis. */
-export function tagesKonflikte(days: readonly TripDay[], pruefung: Zeitpruefung) {
-  const tagZuPunkt = new Map(days.flatMap((tag) => tag.items.map((punkt) => [punkt.id, tag.id] as const)))
-  const hinweise = new Map<string, { ids: [string, string]; sicher: boolean; minuten: number | null }>()
-  for (const paar of pruefung.pairs) {
-    const [a, b] = paar.itemIds
-    if (a === b || paar.reasons.includes('date_mismatch')) continue
-    const sicher = paar.state === 'proven_conflict'
-    if (!sicher && !(paar.state === 'possible_conflict' && paar.comparisonBasis === 'civil_only')) continue
-    for (const id of [tagZuPunkt.get(a), tagZuPunkt.get(b)]) {
-      if (id && (!hinweise.has(id) || (sicher && !hinweise.get(id)?.sicher))) {
-        hinweise.set(id, { ids: paar.itemIds, sicher, minuten: sicher ? paar.overlapMinutes : null })
-      }
-    }
-  }
-  return hinweise
 }

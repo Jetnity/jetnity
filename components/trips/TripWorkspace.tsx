@@ -47,9 +47,7 @@ import {
   detailAuswahlAusBereich,
   detailBereinigen,
   detailDomainVon,
-  gapDetailAbleiten,
   itemAuswahl,
-  itemDetailAbleiten,
   itemInReise,
   leereDetailAuswahl,
   sucheIstOffen,
@@ -79,11 +77,10 @@ import TripWorkspaceEditSurface, { type AenderungBereich } from '@/components/tr
 import WorkspaceTripChrome, { WorkspacePortal } from '@/components/workspace/WorkspaceTripChrome'
 import { kostenbild } from '@/lib/trips/kostenbild'
 import { useWorkspaceShell } from '@/components/workspace/WorkspaceContext'
-import TripWorkspaceNavigation from '@/components/trips/TripWorkspaceNavigation'
 import type { MobilityManuellEingabe } from '@/lib/mobility/schema'
 import { readinessAnsicht } from '@/lib/readiness/status'
 import type { PlanAenderung } from '@/lib/trips/trip-plan-integrated/manual'
-import TripWorkspacePlan from '@/components/trips/TripWorkspacePlan'
+import TripWorkspacePlan, { type PlanAktionen, type PunktOeffnen } from '@/components/trips/TripWorkspacePlan'
 import Reisevorbereitung from '@/components/trips/Reisevorbereitung'
 import { travellerDraftBlocksOfficial,officialTravellerDraftMessage } from '@/lib/readiness/official-truth-accepted-store-trip-integration-1/traveller-draft-guard'
 import { usePersonalPreparationLifecycle } from '@/components/trips/usePersonalPreparationLifecycle'
@@ -93,7 +90,7 @@ import {
 } from '@/components/trips/useTripTravellerSnapshotLifecycle'
 import type { ReadinessAktualisierung } from '@/lib/readiness/personal-preparation-workflow'
 import TripWorkspaceUebersicht, { ReiseAendernKnopf, TripWorkspaceBegleiter } from '@/components/trips/TripWorkspaceUebersicht'
-import TripWorkspaceDetail from '@/components/trips/TripWorkspaceDetail'
+import TripWorkspaceDetail, { EintragAktionen } from '@/components/trips/TripWorkspaceDetail'
 import {
   WORKSPACE_QUERY_KEYS,
   detailElternModus,
@@ -105,7 +102,7 @@ import {
   kategorieFuerBereich,
   type WorkspaceModus,
 } from '@/lib/trips/workspace-mode'
-import FlugBestand from '@/components/trips/FlugBestand'
+import FlugBestand, { type FlugrouteAnfrage } from '@/components/trips/FlugBestand'
 import UnterkunftBestand from '@/components/trips/UnterkunftBestand'
 import TripComSuche from '@/components/trips/TripComSuche'
 import type { Trip, TripItem, TripSource } from '@/types/trips'
@@ -404,6 +401,8 @@ type TripWorkspaceProps = {
   officialEvaluations?: OfficialEvaluation[]
   safetyEvaluations?: SafetyEvaluation[]
   seasonalEvaluations?: SeasonalEvaluation[]
+  /** Nur für die interne Prüfseite: öffnet die vorbereiteten Anbieterflächen im Detail statt «Organisieren». */
+  sucheImDetail?: boolean
   /**
    * Nur für interne Audits: startet mit einem Gap, nicht mit der Suche.
    * Der Produktweg lässt den Parameter weg.
@@ -488,6 +487,7 @@ export default function TripWorkspace({
   officialEvaluations: gelieferteOfficialEvaluations,
   safetyEvaluations,
   seasonalEvaluations,
+  sucheImDetail = false,
   anfangsBereich,
 }: TripWorkspaceProps) {
   const shell = useWorkspaceShell()
@@ -538,8 +538,14 @@ export default function TripWorkspace({
   type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean }
   const schrittAusloeser = React.useRef<SchrittRueckkehr | null>(null)
   const [schrittRueckkehr, setSchrittRueckkehr] = React.useState<SchrittRueckkehr | null>(null)
-  /** «Selbst eintragen» aus der Übersicht: öffnet im Reiseplan den Editor mit den bekannten Angaben. */
+  /** «Selbst eintragen» aus der Übersicht: öffnet im Reiseplan den Editor mit den bekannten Angaben, genau einmal. */
   const [eintragAnfrage, setEintragAnfrage] = React.useState<{ nummer: number; vorgabe: EintragVorgabe } | null>(null)
+  const anfrageNummerRef = React.useRef(0)
+  const anfrageUebernommen = React.useCallback(() => setEintragAnfrage(null), [])
+  const planAktionenRef = React.useRef<PlanAktionen>(null)
+  /** Nach dem Anlegen eines Flugs öffnet sein Detail gleich die Angaben zu Flughäfen und Zeiten. */
+  const [flugrouteFuer, setFlugrouteFuer] = React.useState<{ itemId: string; anfrage: FlugrouteAnfrage } | null>(null)
+  const [detailEntwurf, setDetailEntwurf] = React.useState(false)
   const [aenderungBereich, setAenderungBereich] = React.useState<AenderungBereich | undefined>()
   const backAusstehendRef = React.useRef(false)
   const rueckkehrFokussiertRef = React.useRef(false)
@@ -595,7 +601,6 @@ export default function TripWorkspace({
   const [begleiterBereit, setBegleiterBereit] = React.useState(false)
   const begleiterKnopfRef = React.useRef<HTMLButtonElement>(null)
   const begleiterFeldRef = React.useRef<HTMLDivElement>(null)
-  const zurueckRef = React.useRef<HTMLButtonElement>(null)
   const detailFokusRef = React.useRef<HTMLButtonElement>(null)
   const letzterAusloeserRef = React.useRef<HTMLElement | null>(null)
   const verbindungsAusloeserRef = React.useRef<{
@@ -605,8 +610,6 @@ export default function TripWorkspace({
     occurrenceKey: string
   } | null>(null)
   const vorherOffenRef = React.useRef(false)
-  const vorherKompaktRef = React.useRef(kompakt)
-  const detailAnkerRef = React.useRef<HTMLDivElement | null>(null)
   const arbeitRef = React.useRef<HTMLDivElement | null>(null)
   const sucheTastaturRef = React.useRef(false)
   const vorherSucheRef = React.useRef(false)
@@ -618,12 +621,6 @@ export default function TripWorkspace({
     window.cancelAnimationFrame(arbeit.rahmen)
     window.clearTimeout(arbeit.timeout)
     oeffnungsArbeitRef.current = null
-  }
-
-  const scrollDetailInSicht = (el: HTMLElement | null) => {
-    if (!el) return
-    const oben = el.getBoundingClientRect().top + window.scrollY
-    window.scrollTo({ top: Math.max(0, oben - 72), behavior: 'instant' })
   }
 
   const ungeplantePunkte = ohneTag.length > 0 ? ohneTag : reise.ohneTag
@@ -642,7 +639,6 @@ export default function TripWorkspace({
     if (!modusBereit) return
     const oeffnet = detailOffen && !vorherOffenRef.current
     const schliesst = !detailOffen && vorherOffenRef.current
-    const sichtwechsel = detailOffen && vorherKompaktRef.current !== kompakt
 
     if (schliesst) {
       oeffnungsArbeitBeenden()
@@ -666,44 +662,22 @@ export default function TripWorkspace({
       }
     }
 
-    if (oeffnet || sichtwechsel) {
+    if (oeffnet) {
       oeffnungsArbeitBeenden()
-      const fokus = kompakt ? zurueckRef.current : detailFokusRef.current
-      if (oeffnet && darfFokussieren(fokus)) fokus.focus({ preventScroll: true })
-      const ziel = kompakt ? detailAnkerRef.current : fokus
-      if (darfFokussieren(ziel)) scrollDetailInSicht(ziel)
-      if (kompakt) {
-        const rahmen = window.requestAnimationFrame(() => {
-          if (detailAnkerRef.current) scrollDetailInSicht(detailAnkerRef.current)
-        })
-        const timeout = window.setTimeout(() => {
-          const heading = document.querySelector('[data-workspace-detail] h2')
-          if (heading instanceof HTMLElement) {
-            const rand = heading.getBoundingClientRect()
-            if (rand.top >= 80 && rand.bottom <= window.innerHeight - 8) return
-          }
-          const flaeche = document.querySelector('[data-arbeitsbereich="detail"]')
-          if (flaeche instanceof HTMLElement) {
-            flaeche.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' })
-          }
-        }, 0)
-        oeffnungsArbeitRef.current = { rahmen, timeout }
-      } else {
-        const rahmen = window.requestAnimationFrame(() => {
-          const heading = document.querySelector('[data-workspace-detail] h2')
-          if (heading instanceof HTMLElement) arbeitsflaecheZeigen(heading)
-        })
-        oeffnungsArbeitRef.current = { rahmen, timeout: 0 }
-      }
+      if (darfFokussieren(detailFokusRef.current)) detailFokusRef.current.focus({ preventScroll: true })
+      const rahmen = window.requestAnimationFrame(() => {
+        const heading = document.querySelector('[data-workspace-detail] h2')
+        if (heading instanceof HTMLElement) arbeitsflaecheZeigen(heading)
+      })
+      oeffnungsArbeitRef.current = { rahmen, timeout: 0 }
     }
 
     vorherOffenRef.current = detailOffen
-    vorherKompaktRef.current = kompakt
     letzterBereichRef.current = modus.bereich
     return () => {
       oeffnungsArbeitBeenden()
     }
-  }, [detailOffen, kompakt, modus.bereich, modusBereit, routeBetont])
+  }, [detailOffen, modus.bereich, modusBereit, routeBetont])
 
   const merkeAusloeser = () => {
     const aktiv = document.activeElement
@@ -1093,8 +1067,10 @@ export default function TripWorkspace({
     if (route instanceof HTMLElement && darfFokussieren(route)) route.focus({ preventScroll: true })
   }, [reise, routeBetont])
 
-  const oeffneItem = (itemId: string) => {
+  const oeffneItem = (itemId: string, { flugroute, ersetzen = false }: PunktOeffnen = {}) => {
     if (!itemInReise(reise, ungeplantePunkte, itemId)) return
+    if (flugroute) anfrageNummerRef.current += 1
+    setFlugrouteFuer(flugroute ? { itemId, anfrage: { ...flugroute, nummer: anfrageNummerRef.current } } : null)
     if (document.activeElement instanceof Node) routeLageMerken(document.activeElement)
     setRouteBetont(false)
     setHinweisBeide(null)
@@ -1104,6 +1080,12 @@ export default function TripWorkspace({
     const validiert = modusFuerReise(naechster, reise, ungeplantePunkte)
     if (modusUrl(window.location.href, validiert) === aktuelleAdresse()) {
       historieSchreiben(reise.id, validiert, 'replace', 'canonical', null)
+      return
+    }
+    if (ersetzen) {
+      // Der eben angelegte Eintrag tritt an die Stelle seines Formulars; der Weg zurück bleibt derselbe.
+      historieSchreiben(reise.id, validiert, 'replace', 'canonical', null)
+      navigationAnwenden(validiert, true)
       return
     }
     modusSetzen(naechster, 'push', true)
@@ -1120,14 +1102,26 @@ export default function TripWorkspace({
     modusSetzen(detailElternModus(modusFuerReise(modus, reise, ungeplantePunkte)), 'replace')
   }, [reise, modus, ungeplantePunkte, modusSetzen])
 
-  const rueckkehr: WorkspaceRueckkehr = modus.ansicht === 'plan' && bereinigt.art === 'item'
-    ? { label: 'Zur Route', ausfuehren: routeZeigen }
-    : {
-      label: bereinigt.art === 'item' || historyEltern?.ansicht === 'plan' ? 'Zum Tagesplan'
-        : historyEltern?.ansicht === 'uebersicht' ? 'Zur Übersicht'
-          : historyEltern?.ansicht === 'vorbereitung' ? 'Zur Vorbereitung' : 'Zur Organisation',
-      ausfuehren: schliessen,
+  const rueckkehr: WorkspaceRueckkehr = {
+    label: historyEltern?.ansicht === 'uebersicht' ? 'Zur Übersicht'
+      : historyEltern?.ansicht === 'vorbereitung' ? 'Zur Vorbereitung'
+        : historyEltern?.ansicht === 'plan' ? 'Zum Reiseplan' : 'Zu «Organisieren»',
+    ausfuehren: schliessen,
+  }
+
+  /** Erst zurück zum Tag, dann löschen: Sonst meldet die Adresse den gelöschten Eintrag als verschwunden. */
+  const eintragLoeschen = (punkt: TripItem) => {
+    const loeschen = () => window.requestAnimationFrame(() => planAktionenRef.current?.loeschen(punkt))
+    if (historyEltern?.ansicht === 'plan' && historyElternLesen(reise.id)) {
+      window.addEventListener('popstate', loeschen, { once: true })
+      schliessen()
+      return
     }
+    const eltern = detailElternModus(modusFuerReise(modus, reise, ungeplantePunkte))
+    historieSchreiben(reise.id, eltern, 'replace', 'canonical', null)
+    navigationAnwenden(eltern, true)
+    loeschen()
+  }
 
   const tagWechseln = (tagId: string) => {
     if (!reise.days.some((tag) => tag.id === tagId)) return
@@ -1311,7 +1305,8 @@ export default function TripWorkspace({
       modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie: ziel.kategorie, etappeId: ziel.etappeId, kanteId: ziel.kanteId, urlAnpassen: false }, 'push', true)
       return
     }
-    setEintragAnfrage((bisher) => ({ nummer: (bisher?.nummer ?? 0) + 1, vorgabe: ziel.vorgabe }))
+    anfrageNummerRef.current += 1
+    setEintragAnfrage({ nummer: anfrageNummerRef.current, vorgabe: ziel.vorgabe })
     modusSetzen({ ansicht: 'plan', bereich: null, tagId: ziel.vorgabe.tagId, urlAnpassen: false }, 'push', true)
   }
 
@@ -1350,10 +1345,7 @@ export default function TripWorkspace({
     seasonalEvaluations,
     officialEvaluations,
   })
-  const gap = bereinigt.art === 'gap' ? gapDetailAbleiten(reise, ungeplantePunkte, bereinigt.domain) : null
-  const item = bereinigt.art === 'item' ? itemDetailAbleiten(reise, ungeplantePunkte, bereinigt.itemId) : null
   const aktiveDomain = detailDomainVon(bereinigt, reise, ungeplantePunkte)
-  const detailVerborgen = !detailOffen
   const organisierenStart = modusBereit && modus.ansicht === 'organisieren'
 
   const sicherheit = <ReiseSicherheit reise={reise} evaluations={safetyEvaluations} />
@@ -1377,17 +1369,21 @@ export default function TripWorkspace({
     />
   )
 
-  const plan = (
+  const plan = (detail: React.ReactNode) => (
     <TripWorkspacePlan
       quelle={quelle}
       onReiseGespeichert={onReiseGespeichert}
-      mapsActive={modusBereit && modus.ansicht === 'plan'}
+      detail={detail}
+      detailHerkunft={historyEltern && historyEltern.ansicht !== 'plan' ? rueckkehr.label : undefined}
+      detailFokusRef={detailFokusRef}
+      onDetailSchliessen={schliessen}
+      aktionen={planAktionenRef}
       eintragAnfrage={eintragAnfrage}
+      onAnfrageUebernommen={anfrageUebernommen}
+      onZurUebersicht={historyEltern?.ansicht === 'uebersicht' ? schliessen : undefined}
+      onAendern={aenderung ? aenderungOeffnen : undefined}
       reise={reise}
       ohneTag={ungeplantePunkte}
-      aktiverTag={aktiverTag}
-      kompakt={kompakt}
-      eingebettet
       onTagWechseln={tagWechseln}
       onPunktAnlegen={onPunktAnlegen}
       onPunktBearbeiten={onPunktBearbeiten}
@@ -1396,14 +1392,10 @@ export default function TripWorkspace({
       onVerbindungAnlegen={onVerbindungAnlegen}
       onPunktEntfernen={onPunktEntfernen}
       onPunktOeffnen={oeffneItem}
-      gewaehlterPunktId={gewaehlterPunktId}
-      steuerung="gemessen"
-      anordnung={u1bAnordnung}
-      routeBetont={routeBetont}
+      gewaehlterPunktId={detailOffen ? gewaehlterPunktId : undefined}
       hinweis={auswahlHinweis}
       kanonischerTagId={modus.ansicht === 'plan' && modus.tagId && reise.days.some((tag) => tag.id === modus.tagId) && auswahlHinweis?.art !== 'tag-fehlt' ? modus.tagId : null}
       onZurRoute={routeZeigen}
-      onRouteZeigenVorbereiten={(ziel) => routeLageMerken(ziel)}
       onEditorAktiv={setEditorAktiv}
       kanteId={modus.ansicht === 'plan' ? modus.kanteId ?? null : null}
       kanteUnlesbar={kanteUnlesbar}
@@ -1456,10 +1448,10 @@ export default function TripWorkspace({
 
   const flugBestandBereit = bestandSollMounten('fluege', bereinigt, bestandBesucht, reise, ungeplantePunkte)
   const hotelBestandBereit = bestandSollMounten('unterkunft', bereinigt, bestandBesucht, reise, ungeplantePunkte)
-  const mobilitaetBereit = bestandSollMounten('mobilitaet', bereinigt, bestandBesucht, reise, ungeplantePunkte)
   const flugSucheBereit = sucheSollMounten('fluege', bereinigt, sucheBesucht, reise, ungeplantePunkte)
   const hotelSucheBereit = sucheSollMounten('unterkunft', bereinigt, sucheBesucht, reise, ungeplantePunkte)
   const aktivitaetenSucheBereit = sucheSollMounten('aktivitaeten', bereinigt, sucheBesucht, reise, ungeplantePunkte)
+  const mobilitaetSucheBereit = sucheSollMounten('mobilitaet', bereinigt, sucheBesucht, reise, ungeplantePunkte)
 
   const sucheSichtbar = sucheIstOffen(bereinigt)
   const aktivitaeten = sucheMitTag(
@@ -1470,12 +1462,75 @@ export default function TripWorkspace({
     tagWechseln,
     detailOffen && aktiveDomain === 'aktivitaeten' && sucheSichtbar,
   )
+  const mobilitaet = React.isValidElement(mobilitaetssuche)
+    ? React.cloneElement(mobilitaetssuche as React.ReactElement<{ sichtbar?: boolean }>, { sichtbar: detailOffen && aktiveDomain === 'mobilitaet' && sucheSichtbar })
+    : mobilitaetssuche
   const anordnung = domainAnordnung({
     kompakt,
     detailOffen: modus.ansicht === 'organisieren' && modus.bereich != null && detailOffen,
     weit,
   })
   const rasterKlasse = domainRasterKlasse(anordnung, sucheSichtbar)
+
+  const detailPunkt = detailOffen && gewaehlterPunktId ? itemInReise(reise, ungeplantePunkte, gewaehlterPunktId) : null
+  // Ein angefangenes Formular im Detail bleibt erhalten, bis ein anderer Eintrag geöffnet wird.
+  const [bestandPunkt, setBestandPunkt] = React.useState<string | undefined>()
+  if (detailPunkt && bestandPunkt !== detailPunkt.id) setBestandPunkt(detailPunkt.id)
+  const detailFlaeche = (
+    <div
+      data-workspace-active-domain={detailOffen ? (aktiveDomain ?? 'offen') : 'aus'}
+      className="min-w-0 max-w-full"
+      onKeyDown={(ereignis) => {
+        if (ereignis.key !== 'Escape' || !detailOffen) return
+        ereignis.stopPropagation()
+        schliessen()
+      }}
+    >
+      {detailPunkt ? <TripWorkspaceDetail key={detailPunkt.id} reise={reise} punkt={detailPunkt} /> : null}
+      {flugBestandBereit && bestandPunkt ? (
+        <FlaecheHuelle name="fluege" verborgen={!detailOffen || aktiveDomain !== 'fluege'} sichtbarKlasse="mt-4">
+          <FlugBestand reise={reise} ohneTag={ungeplantePunkte} punktId={bestandPunkt} formularAnfrage={flugrouteFuer?.itemId === bestandPunkt ? flugrouteFuer.anfrage : undefined} onEntwurf={setDetailEntwurf} onFlugRouteManuell={onFlugRouteManuell} />
+        </FlaecheHuelle>
+      ) : null}
+      {hotelBestandBereit && bestandPunkt ? (
+        <FlaecheHuelle name="unterkunft" verborgen={!detailOffen || aktiveDomain !== 'unterkunft'} sichtbarKlasse="mt-4 empty:hidden">
+          <UnterkunftBestand reise={reise} ohneTag={ungeplantePunkte} punktId={bestandPunkt} onUnterkunftZeitraum={onUnterkunftZeitraum} />
+        </FlaecheHuelle>
+      ) : null}
+      {detailPunkt ? (
+        <EintragAktionen
+          key={`aktionen:${detailPunkt.id}`}
+          reise={reise}
+          punkt={detailPunkt}
+          sucheOffen={sucheSichtbar}
+          onSuche={sucheImDetail ? (_kategorie, vonTastatur) => sucheAusdruecklich(vonTastatur) : (kategorie) => {
+            merkeAusloeser()
+            modusTastaturRef.current = false
+            modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie, etappeId: detailPunkt.stageId ?? undefined, urlAnpassen: false }, 'push', true)
+          }}
+          onBuchungsstatus={onBuchungsstatus}
+          onBearbeiten={onPunktBearbeiten ? (punkt, ausloeser) => planAktionenRef.current?.bearbeiten(punkt, ausloeser) : undefined}
+          onVerschieben={onPunktBearbeiten ? async (punkt, tagId) => planAktionenRef.current?.verschieben(punkt, tagId) ?? null : undefined}
+          onLoeschen={eintragLoeschen}
+        />
+      ) : null}
+      <div ref={arbeitRef} data-workspace-arbeit={detailOffen ? 'ein' : 'aus'} className="grid min-w-0 gap-6 [&>:not([hidden])]:mt-6">
+        {detailOffen && sucheSichtbar && (aktiveDomain === 'fluege' || aktiveDomain === 'unterkunft') ? (
+          <TripComSuche reise={reise} art={aktiveDomain === 'fluege' ? 'flights' : 'hotels'} />
+        ) : null}
+        {([
+          ['fluege', 'flugsuche', flugSucheBereit, flugsuche],
+          ['unterkunft', 'hotelsuche', hotelSucheBereit, hotelsuche],
+          ['aktivitaeten', 'aktivitaeten', aktivitaetenSucheBereit, aktivitaeten],
+          ['mobilitaet', 'mobilitaet', mobilitaetSucheBereit, mobilitaet],
+        ] as const).map(([domain, name, bereit, flaeche]) => bereit && flaeche ? (
+          <FlaecheHuelle key={name} name={name} verborgen={!detailOffen || aktiveDomain !== domain || !sucheSichtbar} sichtbarKlasse="min-w-0">
+            {flaeche}
+          </FlaecheHuelle>
+        ) : null)}
+      </div>
+    </div>
+  )
 
   React.useLayoutEffect(() => {
     const el = splitRef.current
@@ -1680,17 +1735,6 @@ export default function TripWorkspace({
           />
         )}
 
-        {kompakt && detailOffen ? (
-          <div
-            ref={detailAnkerRef}
-            data-workspace-detail-anker="ein"
-            aria-hidden="true"
-            className="h-px scroll-mt-[calc(72px+env(safe-area-inset-top))]"
-          />
-        ) : null}
-
-        <TripWorkspaceNavigation sichtbar={kompakt && detailOffen} rueckkehr={rueckkehr} zurueckRef={zurueckRef} />
-
         <div
           ref={splitRef}
           className={cn(rasterKlasse, 'min-w-0 max-w-full', modus.ansicht === 'organisieren' && 'gap-6')}
@@ -1711,7 +1755,7 @@ export default function TripWorkspace({
                 onEinreisePruefen={() => onModus('einreise', true)}
                 attention={attention}
                 destinationEssentials={destinationEssentials}
-                onItem={oeffneItem}
+                onItem={(itemId) => oeffneItem(itemId)}
                 onAttention={onAttention}
                 onSchritt={onSchritt}
                 onBudget={aenderung ? () => aenderungOeffnen('grunddaten') : undefined}
@@ -1724,7 +1768,7 @@ export default function TripWorkspace({
             </FlaecheHuelle>
           ) : null}
 
-          {modusBereit && modus.ansicht === 'plan' || editorAktiv ? (
+          {modusBereit && modus.ansicht === 'plan' || editorAktiv || detailEntwurf ? (
             <section
               aria-labelledby="workspace-plan-titel"
               hidden={modus.ansicht !== 'plan'}
@@ -1740,7 +1784,7 @@ export default function TripWorkspace({
               >
                 Reiseplan
               </h2>
-              {plan}
+              {plan(detailFlaeche)}
             </section>
           ) : null}
 
@@ -1755,7 +1799,7 @@ export default function TripWorkspace({
               partnerAktivitaeten={aktivitaetensuche}
               tab={modus.kategorie ?? kategorieFuerBereich(modus.bereich)}
               ohneTag={ungeplantePunkte}
-              onItem={oeffneItem}
+              onItem={(itemId) => oeffneItem(itemId)}
               kategorieWaehlen={(kategorie, etappeId) => modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie, etappeId, urlAnpassen: false }, 'replace')}
             />
           ) : null}
@@ -1820,107 +1864,6 @@ export default function TripWorkspace({
             </section>
           ) : null}
 
-          <div
-            data-workspace-active-domain={detailOffen ? (aktiveDomain ?? 'offen') : 'aus'}
-            data-workspace-anordnung={anordnung}
-            hidden={!detailOffen}
-            className={cn(
-              'min-w-0 max-w-full [overflow-wrap:anywhere] [word-break:break-word]',
-              modus.ansicht === 'organisieren' && 'col-span-full',
-            )}
-            ref={(el) => setzeInert(el, !detailOffen)}
-            onKeyDown={(ereignis) => {
-              if (ereignis.key !== 'Escape' || !detailOffen) return
-              ereignis.stopPropagation()
-              schliessen()
-            }}
-          >
-            <FlaecheHuelle
-              name="detail"
-              verborgen={detailVerborgen}
-              sichtbarKlasse="min-w-0 max-w-full scroll-mt-[calc(72px+3.75rem)] [overflow-wrap:anywhere] [word-break:break-word]"
-            >
-              {detailOffen ? (
-                <TripWorkspaceDetail
-                  auswahl={bereinigt}
-                  gap={gap}
-                  item={item}
-                  kompakt={kompakt}
-                  rueckkehr={rueckkehr}
-                  onSuche={sucheAusdruecklich}
-                  fokusRef={detailFokusRef}
-                />
-              ) : null}
-            </FlaecheHuelle>
-            <div
-              ref={arbeitRef}
-              data-workspace-arbeit={detailOffen ? 'ein' : 'aus'}
-              hidden={!detailOffen}
-              className={detailOffen ? 'mt-4 grid min-w-0 gap-4' : undefined}
-            >
-              {flugBestandBereit && (
-          <FlaecheHuelle
-            name="fluege"
-            verborgen={!detailOffen || aktiveDomain !== 'fluege'}
-            sichtbarKlasse="grid gap-6"
-          >
-            <FlugBestand reise={reise} ohneTag={ungeplantePunkte} onBuchungsstatus={onBuchungsstatus} onFlugRouteManuell={onFlugRouteManuell} />
-          </FlaecheHuelle>
-        )}
-        {hotelBestandBereit && (
-          <FlaecheHuelle
-            name="unterkunft"
-            verborgen={!detailOffen || aktiveDomain !== 'unterkunft'}
-            sichtbarKlasse="grid gap-6"
-          >
-            <UnterkunftBestand reise={reise} ohneTag={ungeplantePunkte} onBuchungsstatus={onBuchungsstatus} onUnterkunftZeitraum={onUnterkunftZeitraum} />
-          </FlaecheHuelle>
-        )}
-        {mobilitaetBereit && mobilitaetssuche && (
-          <FlaecheHuelle
-            name="mobilitaet"
-            verborgen={!detailOffen || aktiveDomain !== 'mobilitaet'}
-            sichtbarKlasse="min-w-0"
-          >
-            {React.isValidElement(mobilitaetssuche)
-              ? React.cloneElement(mobilitaetssuche as React.ReactElement<{ sichtbar?: boolean }>, {
-                  sichtbar: detailOffen && aktiveDomain === 'mobilitaet',
-                })
-              : mobilitaetssuche}
-          </FlaecheHuelle>
-        )}
-        {detailOffen && sucheSichtbar && (aktiveDomain === 'fluege' || aktiveDomain === 'unterkunft') && (
-          <TripComSuche reise={reise} art={aktiveDomain === 'fluege' ? 'flights' : 'hotels'} />
-        )}
-        {flugSucheBereit && flugsuche && (
-          <FlaecheHuelle
-            name="flugsuche"
-            verborgen={!detailOffen || aktiveDomain !== 'fluege' || !sucheSichtbar}
-            sichtbarKlasse="min-w-0"
-          >
-            {flugsuche}
-          </FlaecheHuelle>
-        )}
-        {hotelSucheBereit && hotelsuche && (
-          <FlaecheHuelle
-            name="hotelsuche"
-            verborgen={!detailOffen || aktiveDomain !== 'unterkunft' || !sucheSichtbar}
-            sichtbarKlasse="min-w-0"
-          >
-            {hotelsuche}
-          </FlaecheHuelle>
-        )}
-        {aktivitaetenSucheBereit && aktivitaeten && (
-          <FlaecheHuelle
-            name="aktivitaeten"
-            verborgen={!detailOffen || aktiveDomain !== 'aktivitaeten' || !sucheSichtbar}
-            sichtbarKlasse="min-w-0"
-          >
-            {aktivitaeten}
-          </FlaecheHuelle>
-        )}
-            </div>
-          </div>
         </div>
       </div>
     </main>

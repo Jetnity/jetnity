@@ -23,6 +23,7 @@ import { unterkunftAbdeckung } from '@/lib/trips/naechte-abdeckung'
 import { gleicherEditorKontext } from '@/lib/trips/manual-journey-editor-completion-1'
 import { ORGANISIEREN_FLAECHE_KLASSE } from '@/lib/trips/organize-premium-experience-6'
 import { ersteMeldung, unterkunftZeitraumSchema } from '@/lib/trips/schema'
+import { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
 import { istManuelleUnterkunft } from '@/lib/trips/unterkunft-manuell'
 import type { Trip, TripItem } from '@/types/trips'
 
@@ -31,11 +32,14 @@ type ZeitraumSpeichern = (itemId: string, startsOn: string, endsOn: string) => P
 export default function UnterkunftBestand({
   reise,
   ohneTag = [],
+  punktId,
   onBuchungsstatus,
   onUnterkunftZeitraum,
 }: {
   reise: Trip
   ohneTag?: readonly TripItem[]
+  /** Nur diese Unterkunft, als Teil ihres Details. */
+  punktId?: string
   onBuchungsstatus?: (itemId: string, gebucht: boolean) => Promise<string | null>
   onUnterkunftZeitraum?: ZeitraumSpeichern
 }) {
@@ -72,6 +76,18 @@ export default function UnterkunftBestand({
       setPendingId(nextPending)
       setMeldung(nextMessage)
     }, zeiger)
+  }
+
+  if (punktId) {
+    const unterkunft = abdeckung.aufenthalte.find((aufenthalt) => aufenthalt.item.id === punktId)?.item
+    // Eigene, nicht gebuchte Unterkünfte ändert der Editor samt Zeitraum. Hier bleibt der Weg für gebuchte.
+    if (!unterkunft || !onUnterkunftZeitraum || !istManuelleUnterkunft(unterkunft) || manuellBearbeitbar(unterkunft)) return null
+    return (
+      <section aria-label="Zeitraum" onClickCapture={editorBeruehrt} onChangeCapture={editorBeruehrt} onKeyDownCapture={editorBeruehrt}
+        className="min-w-0 rounded-card border border-border bg-card p-4 sm:p-5">
+        <UnterkunftZeitraum key={`${reise.id}:${unterkunft.id}`} reiseId={reise.id} item={unterkunft} onSpeichern={onUnterkunftZeitraum} oberflaeche={aufenthaltBesitz} />
+      </section>
+    )
   }
 
   const uebergangsNaechte = abdeckung.bekannt

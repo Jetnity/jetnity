@@ -214,7 +214,7 @@ describe('Premium-Hub ändert keine Verträge', () => {
 
   test('die Lage des ⓘ auf den übrigen Flächen bleibt unverändert', () => {
     assert.match(quelle('../../components/trips/organisieren/Stadtbild.tsx'), /ecke = 'oben-rechts'/)
-    assert.match(quelle('../../components/trips/reiseplan/Etappenplan.tsx'), /ecke="miniatur"/)
+    assert.match(quelle('../../components/trips/reiseplan/Route.tsx'), /ecke="miniatur"/)
     assert.match(quelle('../../components/home/HomeHero.tsx'), /ecke="unten-rechts"/)
     assert.match(quelle('../../components/home/HomeInspiration.tsx'), /ecke="oben-rechts"/)
     assert.match(quelle('../../components/inspiration/explorer-1/Inspirationskarte.tsx'), /ecke="oben-rechts"/)

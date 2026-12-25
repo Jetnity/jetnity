@@ -50,21 +50,21 @@ describe('Etappen-Miniatur (Liste, Detail): Foto mit eigenem ⓘ oder neutrales 
   })
 
   test('das ⓘ der Miniatur steht als Geschwister ausserhalb des Knopfes der Kachel und nur bei einer Etappe', () => {
-    const quelle = lesen('components/trips/reiseplan/Etappenplan.tsx')
-    const zeile = /<div className="et-stage-zeile"[\s\S]*?\n {6}<\/div>/.exec(quelle)?.[0] ?? ''
+    const quelle = lesen('components/trips/reiseplan/Route.tsx')
+    const zeile = /<div className="et-stage-zeile"[\s\S]*?<\/div>/.exec(quelle)?.[0] ?? ''
     assert.ok(zeile, 'Zeile der Etappe gefunden')
-    const knopf = /<button\s+type="button"\s+className="et-stage"[\s\S]*?<\/button>/.exec(zeile)?.[0] ?? ''
-    assert.ok(knopf.includes('<StadtbildMiniatur className="et-thumb" ziel={stage} />'), 'die Miniatur ist Teil des Knopfes')
+    const knopf = /<button[\s\S]*?<\/button>/.exec(zeile)?.[0] ?? ''
+    assert.ok(knopf.includes('<StadtbildMiniatur className="et-thumb" ziel={etappe} />'), 'die Miniatur ist Teil des Knopfes')
     assert.doesNotMatch(knopf, /StadtbildNachweis|BildnachweisKnopf|<a\s|<button[\s\S]*<button/, 'im Knopf kein weiteres bedienbares Element')
     const nachKnopf = zeile.slice(zeile.indexOf(knopf) + knopf.length)
-    assert.match(nachKnopf, /\{stage \? <StadtbildNachweis ziel=\{stage\} ecke="miniatur" richtung="unten" \/> : null\}/, 'das ⓘ folgt als Geschwister und nur mit Etappe')
+    assert.match(nachKnopf, /<StadtbildNachweis ziel=\{etappe\} ecke="miniatur" richtung="unten" \/>/, 'das ⓘ folgt als Geschwister')
   })
 
   test('Detailansicht der Etappe: Miniatur und ⓘ stehen nebeneinander, nicht ineinander', () => {
-    const quelle = lesen('components/trips/reiseplan/Etappenplan.tsx')
-    const titel = /<div className="et-detail-title">[\s\S]*?<\/div>\s*<\/div>/.exec(quelle)?.[0] ?? ''
-    assert.match(titel, /<StadtbildMiniatur className="et-thumb detail" ziel=\{activeStage\} \/>/)
-    assert.match(titel, /\{activeStage && <StadtbildNachweis ziel=\{activeStage\} \/>\}/)
+    const quelle = lesen('components/trips/TripWorkspacePlan.tsx')
+    const titel = /<span className="et-kopfbild"[\s\S]*?<\/span>/.exec(quelle)?.[0] ?? ''
+    assert.match(titel, /<StadtbildMiniatur className="et-thumb detail" ziel=\{etappe\} \/>/)
+    assert.match(titel, /<StadtbildNachweis ziel=\{etappe\} \/>/)
   })
 
   test('die Stile der Miniatur: Bild füllt die Fläche, das ⓘ fängt nur auf seinem Knopf Eingaben ab', () => {

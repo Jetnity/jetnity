@@ -142,6 +142,12 @@ export function datumMitWochentag(wert: string | null | undefined): string | nul
   return tag ? `${BESUCHER_WOCHENTAGE[tag.zeit.getUTCDay()]}, ${BESUCHER_DATUM.format(tag.zeit)}` : null
 }
 
+/** «Fr, 12. Feb.» für Listen, in denen das Jahr schon klar ist; ohne gültiges Datum `null`. */
+export function tagKurz(wert: string | null | undefined): string | null {
+  const tag = tagLesen(wert)
+  return tag ? `${BESUCHER_WOCHENTAGE[tag.zeit.getUTCDay()]}, ${datumKurz(wert)}` : null
+}
+
 /** Presentation only; does not rewrite dates in the saved trip or operation. */
 export function aenderungstextLesbar(wert: string): string {
   // Ausschliesslich der sichtbare Text wird umgeschrieben. IDs, Graph und

@@ -31,9 +31,8 @@ function permutationen<T>(werte: T[]): T[][] {
 
 function render(items: TripItem[], ohneTag: TripItem[] = []) {
   return renderToStaticMarkup(createElement(TripWorkspacePlan, {
-    reise: graph(items), ohneTag, aktiverTag: 'day-1', kompakt: true,
-    gewaehlterPunktId: 'frueh', onTagWechseln: () => {},
-    onPunktAnlegen: async () => null, onPunktEntfernen: async () => null,
+    reise: graph(items), ohneTag, kanonischerTagId: 'day-1', onTagWechseln: () => {},
+    onPunktAnlegen: async () => null, onPunktBearbeiten: async () => null, onPunktEntfernen: async () => null,
     onPunktOeffnen: () => {},
   }))
 }
@@ -120,22 +119,30 @@ test('echter Plan-Render: Chronologie, ausschließlich nichtleere Gruppen, flexi
   assert.deepEqual([...html.matchAll(/data-plan-gruppe="([^"]+)"/g)].map((m) => m[1]), ['morgen', 'abend', 'flexibel'])
   assert.deepEqual([...html.matchAll(/<time dateTime="([^"]+)"/g)].map((m) => m[1]), ['04:30', '20:00'])
   assert.ok(!html.includes('08:30:00'))
-  assert.match(html, /data-plan-punkt="frueh" data-plan-gewaehlt="ja"/)
-  assert.match(html, /aria-label="frueh entfernen"/)
-  assert.match(html, /aria-expanded="true"/)
+  assert.match(html, /aria-label="frueh: Aktionen" aria-expanded="false"/)
+  assert.doesNotMatch(html, /entfernen|löschen/, 'die Aktionen klappen erst auf Wunsch auf')
 })
 
-test('echter Render: leer, nur flexibel, nur zeitlich bekannt und ungeplant bleiben getrennt', () => {
+test('echter Render: leer, nur flexibel und nur zeitlich bekannt bleiben getrennt', () => {
   const leer = render([])
-  assert.match(leer, /Noch nichts an diesem Tag\./)
-  assert.match(leer, /Punkt hinzufügen/)
+  assert.match(leer, /An diesem Tag ist noch nichts geplant\./)
+  assert.match(leer, /Eintrag hinzufügen/)
   assert.ok(!leer.includes('data-plan-gruppe'))
   const flexibel = render([punkt('frei', null)])
   assert.deepEqual([...flexibel.matchAll(/data-plan-gruppe="([^"]+)"/g)].map((m) => m[1]), ['flexibel'])
   assert.ok(!flexibel.includes('<time'))
+  assert.match(flexibel, /Ohne feste Zeit/)
   const bekannt = render([punkt('frueh', '04:30')], [{ ...punkt('ungeplant', '7:00'), dayId: null }])
   assert.ok(!bekannt.includes('data-plan-gruppe="flexibel"'))
-  assert.match(bekannt, /Noch nicht eingeplant/)
-  assert.ok(!bekannt.includes('7:00'))
-  assert.ok(bekannt.indexOf('Noch nicht eingeplant') < bekannt.indexOf('data-plan-punkt="ungeplant"'))
+  assert.ok(!bekannt.includes('ungeplant'), 'ein Eintrag ohne Tag gehört nicht in die Tagesansicht')
+})
+
+test('Einträge ohne Tag stehen in der Route, ohne ihre ungültige Uhrzeit', () => {
+  const html = renderToStaticMarkup(createElement(TripWorkspacePlan, {
+    reise: graph([punkt('frueh', '04:30')]), ohneTag: [{ ...punkt('ungeplant', '7:00'), dayId: null }], onTagWechseln: () => {},
+    onPunktAnlegen: async () => null, onPunktEntfernen: async () => null,
+  }))
+  assert.ok(html.indexOf('Noch nicht eingeplant') < html.indexOf('data-plan-punkt="ungeplant"'))
+  assert.ok(html.includes('Noch nicht eingeplant'))
+  assert.ok(!html.includes('7:00'))
 })

@@ -1,234 +1,220 @@
 'use client'
 
-import { GespeicherterPreisstand, PlanpunktStatus } from '@/components/trips/LeistungsStatus'
+// Der Reiseplan: Route, Aufenthalt, Tag und Strecke in einer Fläche, daneben die Karte.
+//
+// Anlegen, Bearbeiten, Verschieben und Löschen laufen hier zusammen, auch wenn sie im
+// Detail eines Eintrags beginnen. Der Editor ersetzt den Inhalt der Fläche. Ein
+// unveränderter Editor schliesst beim Verlassen, ein angefangener Entwurf bleibt.
 
 import * as React from 'react'
-import { tripMapEntryVisible } from '@/lib/maps/config'
-import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
-import Etappenplan from './reiseplan/Etappenplan'
-import TripWorkspaceMap from '@/components/trips/TripWorkspaceMap'
-import type { MobilityManuellEingabe } from '@/lib/mobility/schema'
-import TripIntegratedDay from '@/components/trips/TripIntegratedDay'
-import { vorbereitungenFuerPunkt } from '@/lib/trips/trip-plan-integrated/day'
-import type { ReadinessViewItem } from '@/lib/readiness/domain'
-import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
+import { ArrowLeft, Check, Plus } from 'lucide-react'
+
 import PlanpunktEditor from '@/components/trips/PlanpunktEditor'
 import { planFokusZurueck, usePlanEditorLifecycle } from '@/components/trips/usePlanEditorLifecycle'
+import Aufenthalt from '@/components/trips/reiseplan/Aufenthalt'
+import PlanEintrag, { FlughafenWechsel } from '@/components/trips/reiseplan/PlanEintrag'
+import PlanRahmen from '@/components/trips/reiseplan/PlanRahmen'
+import Route from '@/components/trips/reiseplan/Route'
+import StoppForm from '@/components/trips/reiseplan/StoppForm'
+import Strecke, { StreckenHinweis } from '@/components/trips/reiseplan/Strecke'
+import Tagesansicht from '@/components/trips/reiseplan/Tagesansicht'
+import Tagesleiste from '@/components/trips/reiseplan/Tagesleiste'
+import { HAUPTKNOPF, NEBENKNOPF, RUECKWEG, TEXTKNOPF } from '@/components/trips/reiseplan/knoepfe'
+import { StadtbildMiniatur, StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
+import Tageswetter from '@/components/trips/wetter/Tageswetter'
+import { landName } from '@/lib/country/darstellung'
+import type { MobilityManuellEingabe } from '@/lib/mobility/schema'
+import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
+import type { ReadinessViewItem } from '@/lib/readiness/domain'
+import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
+import { mitSatzpunkt, tagKurz } from '@/lib/trips/datum-anzeige'
+import { istManuellerFlug } from '@/lib/trips/flug-manuell'
+import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
+import {
+  alleEintragIds,
+  aufenthaltText,
+  neuerEintrag,
+  planStrecken,
+  streckeVorgabe,
+  streckenUmAufenthalt,
+  tageText,
+  ueberschneidungenJeEintrag,
+  verschiebeAenderung,
+  type PlanStrecke,
+} from '@/lib/trips/reiseplan'
 import type { EintragVorgabe } from '@/lib/trips/reiseschritte'
-import type { PlanAenderung } from '@/lib/trips/trip-plan-integrated/manual'
-import TripTimelineZeitpruefung from '@/components/trips/TripTimelineZeitpruefung'
-import {
-  BedDouble,
-  Car,
-  ChevronLeft,
-  ChevronRight,
-  Plane,
-  Plus,
-  Sparkles,
-  StickyNote,
-  Trash2,
-} from 'lucide-react'
-
-import { abdeckungsKante, type AbdeckungsBand } from '@/lib/trips/cross-device-interaction-1'
-import { istGebucht, kannBuchungMarkieren } from '@/lib/trips/buchung'
-import {
-  ART_BEZEICHNUNG,
-} from '@/lib/trips/bezeichnungen'
-import {
-  reisehinweisText,
-  chronologischeLaeufe,
-} from '@/lib/trips/n12-chronology-1/laeufe'
-import {
-  planTagNavigator,
-  planTageFolgen,
-  tagUnterKanteZiel,
-} from '@/lib/trips/trip-plan-premium-experience-4'
-import { planNavigatorInsights } from '@/lib/trips/plan-navigator-insight'
-import { type PlanpunktFormular } from '@/lib/trips/schema'
-import { timelineAbleiten } from '@/lib/trips/timeline'
-import { kanteAufloesen, routeModell } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
-import { KanteDetail, KanteHinweis, RouteListe, Tageswahl } from '@/components/trips/TripWorkspaceRoute'
-import { lokalePlanzeit } from '@/lib/trips/trip-timeline-core-1'
+import type { PlanpunktFormular } from '@/lib/trips/schema'
+import { gespeicherteKosten, vorbereitungenFuerPunkt } from '@/lib/trips/trip-plan-integrated/day'
+import { manuellBearbeitbar, type PlanAenderung } from '@/lib/trips/trip-plan-integrated/manual'
+import { tripMovements } from '@/lib/trips/trip-plan-integrated/movements'
+import { planTagNavigator, planTageFolgen } from '@/lib/trips/trip-plan-premium-experience-4'
+import { lokalePlanzeit, tagesTimelineAbleiten } from '@/lib/trips/trip-timeline-core-1'
+import { tripZeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
 import { darfFokussieren } from '@/lib/trips/ux-u1b-route-detail-1/anordnung'
 import { hinweisText, type Hinweis } from '@/lib/trips/ux-u1b-route-detail-1/hinweis'
-import { cn } from '@/lib/utils'
-import { type Trip, type TripItem, type TripItemKind, type TripSource } from '@/types/trips'
+import { kanteAufloesen, routeModell } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
+import type { Trip, TripDay, TripItem, TripSource } from '@/types/trips'
 
-const langesDatum = new Intl.DateTimeFormat('de-CH', {
-  weekday: 'long',
-  day: '2-digit',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-const kurzesDatum = new Intl.DateTimeFormat('de-CH', {
-  weekday: 'short',
-  day: '2-digit',
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-function alsDatum(wert: string) {
-  return new Date(`${wert}T00:00:00Z`)
+/** Was das Detail eines Eintrags im Reiseplan auslöst. */
+export type PlanAktionen = {
+  bearbeiten: (punkt: TripItem, ausloeser: HTMLElement) => void
+  verschieben: (punkt: TripItem, tagId: string) => Promise<string | null>
+  loeschen: (punkt: TripItem) => void
 }
 
-const ART_SYMBOL: Record<TripItemKind, React.ComponentType<{ className?: string }>> = {
-  flight: Plane,
-  stay: BedDouble,
-  activity: Sparkles,
-  transfer: Car,
-  rental_car: Car,
-  note: StickyNote,
-}
+/** `flugroute` öffnet im Detail gleich Flughäfen und Zeiten, `ersetzen` tritt an die Stelle des Formulars. */
+export type PunktOeffnen = { flugroute?: Pick<EintragVorgabe, 'von' | 'nach'>; ersetzen?: boolean }
 
-const fokusRing =
-  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 motion-reduce:transition-none'
+type Auftrag = { nummer: number; ort: string } & (
+  | { art: 'neu'; vorgabe: EintragVorgabe }
+  | { art: 'bearbeiten'; punkt: TripItem }
+)
+type Erfolg = { ort: string; text: string; tagId?: string | null }
 
-function sichtbarerTag(tagId: string): HTMLElement | null {
-  const liste = document.querySelectorAll<HTMLElement>(`[data-timeline-tag="${CSS.escape(tagId)}"]`)
-  for (const el of liste) {
-    if (el.getClientRects().length > 0) return el
-  }
-  return null
-}
-
-function klebendeKante(): number {
-  const baender = ['header', '[data-workspace-mode-nav]', 'nav[aria-label="Reise"]'].flatMap((selektor) => {
-    const el = document.querySelector(selektor)
-    if (!(el instanceof HTMLElement)) return []
-    const stil = getComputedStyle(el)
-    if (stil.position !== 'sticky' && stil.position !== 'fixed') return []
-    if (stil.display === 'none' || stil.visibility === 'hidden') return []
-    const rand = el.getBoundingClientRect()
-    if (rand.height <= 0 || rand.width <= 0) return []
-    const band: AbdeckungsBand = { top: rand.top, bottom: rand.bottom, height: rand.height }
-    return [band]
-  })
-  return abdeckungsKante(baender)
-}
-
-function gewaehltenTagSichtbarHalten(tagId: string) {
-  const knopf = sichtbarerTag(tagId)
-  if (!knopf) return
-  const nachher = knopf.getBoundingClientRect()
-  const delta = tagUnterKanteZiel({
-    top: nachher.top,
-    bottom: nachher.bottom,
-    kante: klebendeKante(),
-    viewportHeight: window.innerHeight,
-  })
-  if (delta == null || Math.abs(delta) <= 1) return
-  window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' })
-}
+/** Die Adresse, an der ein Editor geöffnet wurde. Nur dort steht er offen da. */
+const ortSchluessel = (tagId: string | null, kanteId: string | null, punktId?: string) => JSON.stringify([tagId, kanteId, punktId ?? null])
 
 export default function TripWorkspacePlan({
   reise,
   ohneTag,
   quelle,
   onReiseGespeichert,
-  aktiverTag,
-  kompakt,
-  eingebettet = false,
-  mapsActive = true,
   onTagWechseln,
   onPunktAnlegen,
   onPunktBearbeiten,
-  readinessItems = [],
-  onPreparation,
-  onVerbindungAnlegen,
   onPunktEntfernen,
   onPunktOeffnen,
+  onVerbindungAnlegen,
+  readinessItems = [],
+  onPreparation,
   gewaehlterPunktId,
-  steuerung = 'stapel-kompatibel',
-  anordnung = 'schmal',
-  routeBetont = false,
+  detail,
+  detailHerkunft,
+  detailFokusRef,
+  onDetailSchliessen,
   hinweis = null,
   kanonischerTagId = null,
   onZurRoute,
-  onRouteZeigenVorbereiten,
   onEditorAktiv,
+  onZurUebersicht,
   kanteId = null,
   kanteUnlesbar = false,
   onKanteWaehlen,
   onAlleVerbindungen,
   onEtappensuche,
+  onAendern,
   eintragAnfrage = null,
+  onAnfrageUebernommen,
+  aktionen,
 }: {
-  /** «Selbst eintragen» aus der Übersicht. Jede neue Nummer öffnet den Editor einmal. */
-  eintragAnfrage?: { nummer: number; vorgabe: EintragVorgabe } | null
-  readinessItems?: readonly ReadinessViewItem[]
-  onPreparation?: (ziel: PreparationZiel) => void
-  onVerbindungAnlegen?: (values: MobilityManuellEingabe) => Promise<string | null>
   reise: Trip
+  ohneTag: TripItem[]
   quelle?: TripSource
   onReiseGespeichert?: (graph: Trip) => void
-  ohneTag: TripItem[]
-  aktiverTag: string
-  kompakt: boolean
-  eingebettet?: boolean
-  mapsActive?: boolean
   onTagWechseln: (tagId: string) => void
   onPunktAnlegen: (tagId: string, eingabe: PlanpunktFormular) => Promise<string | null>
   onPunktBearbeiten?: (original: TripItem, change: PlanAenderung) => Promise<string | null>
   onPunktEntfernen: (tagId: string, punktId: string) => Promise<string | null>
-  onPunktOeffnen?: (punktId: string) => void
+  onPunktOeffnen?: (punktId: string, optionen?: PunktOeffnen) => void
+  onVerbindungAnlegen?: (values: MobilityManuellEingabe) => Promise<string | null>
+  readinessItems?: readonly ReadinessViewItem[]
+  onPreparation?: (ziel: PreparationZiel) => void
+  /** Offenes Detail. Der Plan bleibt dahinter an seiner Stelle. */
   gewaehlterPunktId?: string
-  steuerung?: 'gemessen' | 'stapel-kompatibel'
-  anordnung?: 'neben' | 'schmal'
-  routeBetont?: boolean
+  detail?: React.ReactNode
+  /** Rückweg, wenn das Detail nicht aus dem Reiseplan geöffnet wurde. */
+  detailHerkunft?: string
+  detailFokusRef?: React.Ref<HTMLButtonElement>
+  onDetailSchliessen?: () => void
   hinweis?: Hinweis | null
   kanonischerTagId?: string | null
   onZurRoute?: () => void
-  onRouteZeigenVorbereiten?: (ziel: EventTarget | null) => void
+  /** `true`, solange ein Entwurf oder ein Vorgang verloren ginge. */
   onEditorAktiv?: (aktiv: boolean) => void
+  /** Nur gesetzt, wenn dieser Ort aus der Übersicht geöffnet wurde. */
+  onZurUebersicht?: () => void
   kanteId?: string | null
   kanteUnlesbar?: boolean
   onKanteWaehlen?: (kanteId: string, tagId: string) => void
   onAlleVerbindungen?: () => void
   onEtappensuche?: (kategorie: 'fluege' | 'unterkunft' | 'aktivitaeten', etappeId: string, hotelOrtKey?: string) => void
+  onAendern?: (bereich: 'zeitraum' | 'etappen') => void
+  /** «Selbst eintragen» aus der Übersicht. Jede neue Nummer öffnet den Editor einmal. */
+  eintragAnfrage?: { nummer: number; vorgabe: EintragVorgabe } | null
+  onAnfrageUebernommen?: () => void
+  aktionen?: React.Ref<PlanAktionen>
 }) {
   const root = React.useRef<HTMLElement>(null)
+  const panel = React.useRef<HTMLDivElement>(null)
   const editorTrigger = React.useRef<HTMLElement | null>(null)
+  const erfolgRef = React.useRef<HTMLDivElement>(null)
   const meldungRef = React.useRef<HTMLParagraphElement>(null)
   const meldungOp = React.useRef<number | null>(null)
   const meldungFokus = React.useRef<number | null>(null)
-  const leben = usePlanEditorLifecycle(aktiverTag)
   const tripIdRef = React.useRef(reise.id)
+
+  // Hinter einem offenen Detail bleibt der Plan stehen, wie er war. So führt der Weg zurück genau dorthin.
+  const [stand, setStand] = React.useState({ tagId: kanonischerTagId, kanteId })
+  const detailOffen = Boolean(gewaehlterPunktId)
+  if (!detailOffen && (stand.tagId !== kanonischerTagId || stand.kanteId !== kanteId)) setStand({ tagId: kanonischerTagId, kanteId })
+  const tagId = detailOffen && reise.days.some((tag) => tag.id === stand.tagId) ? stand.tagId : kanonischerTagId
+  const kante = detailOffen ? stand.kanteId : kanteId
+  const ort = ortSchluessel(kanonischerTagId, kanteId, gewaehlterPunktId)
+  const ortRef = React.useRef(ort)
+  React.useLayoutEffect(() => { ortRef.current = ort })
+
+  const leben = usePlanEditorLifecycle(tagId ?? '')
   const [geseheneReise, setGeseheneReise] = React.useState(reise.id)
-  const [formularTag, setFormularTag] = React.useState(aktiverTag)
-  const [initialKind, setInitialKind] = React.useState<TripItemKind>('activity')
-  const [vorgabe, setVorgabe] = React.useState<EintragVorgabe | undefined>()
+  const [auftrag, setAuftrag] = React.useState<Auftrag | null>(null)
+  const [begonnen, setBegonnen] = React.useState(false)
+  const [nummer, setNummer] = React.useState(0)
   const [erledigteAnfrage, setErledigteAnfrage] = React.useState(0)
-  const [formularOffen, setFormularOffen] = React.useState(false)
-  const [bearbeiten, setBearbeiten] = React.useState<TripItem | undefined>()
+  const [ueberblickTag, setUeberblickTag] = React.useState<string | null>(null)
+  const [zielOhneTage, setZielOhneTage] = React.useState<string | null>(null)
+  const [zielForm, setZielForm] = React.useState<{ ort: string } | null>(null)
+  const [position, setPosition] = React.useState<{ lat: number; lng: number } | null>(null)
+  const [platzieren, setPlatzieren] = React.useState(false)
   const [meldung, setMeldung] = React.useState('')
-  const [erfolg, setErfolg] = React.useState('')
+  const [erfolg, setErfolg] = React.useState<Erfolg | null>(null)
+  /** Einträge vor dem Speichern. Der eine, der danach dazukommt, ist der neue. */
+  const [bekannt, setBekannt] = React.useState<{ ids: ReadonlySet<string>; vorgabe: EintragVorgabe | null } | null>(null)
+  const [neuerFlug, setNeuerFlug] = React.useState<{ id: string; flugroute: PunktOeffnen['flugroute'] } | null>(null)
+
+  const oeffnen = (neu: { art: 'neu'; vorgabe: EintragVorgabe } | { art: 'bearbeiten'; punkt: TripItem }, anOrt: string) => {
+    setNummer(nummer + 1)
+    setAuftrag({ ...neu, nummer: nummer + 1, ort: anOrt })
+    setBegonnen(false)
+    setErfolg(null)
+    setMeldung('')
+    setZielForm(null)
+  }
+
   if (geseheneReise !== reise.id) {
     setGeseheneReise(reise.id)
     leben.fremdeReise()
-    setFormularTag(aktiverTag)
-    setFormularOffen(false)
-    setBearbeiten(undefined)
+    setAuftrag(null)
+    setBegonnen(false)
+    setZielForm(null)
+    setZielOhneTage(null)
+    setUeberblickTag(null)
+    setBekannt(null)
     setMeldung('')
-    setErfolg('')
+    setErfolg(null)
+  } else {
+    if (eintragAnfrage && eintragAnfrage.nummer !== erledigteAnfrage) {
+      setErledigteAnfrage(eintragAnfrage.nummer)
+      oeffnen({ art: 'neu', vorgabe: eintragAnfrage.vorgabe }, ortSchluessel(eintragAnfrage.vorgabe.tagId, null))
+    } else if (auftrag && auftrag.ort !== ort && !begonnen) {
+      setAuftrag(null)
+    }
+    if (erfolg && erfolg.ort !== ort) setErfolg(null)
+    if (zielForm && zielForm.ort !== ort) setZielForm(null)
+    if (zielOhneTage && (tagId || kante)) setZielOhneTage(null)
   }
-  if (eintragAnfrage && eintragAnfrage.nummer !== erledigteAnfrage) {
-    setErledigteAnfrage(eintragAnfrage.nummer)
-    setBearbeiten(undefined)
-    setFormularTag(eintragAnfrage.vorgabe.tagId)
-    setInitialKind(eintragAnfrage.vorgabe.kind)
-    setVorgabe(eintragAnfrage.vorgabe)
-    setFormularOffen(true)
-    setErfolg('')
-  }
-  if (steuerung !== 'gemessen' && formularTag !== aktiverTag) {
-    setFormularTag(aktiverTag)
-    setFormularOffen(false)
-    setBearbeiten(undefined)
-    setMeldung('')
-    setErfolg('')
-  }
+
+  const editorSichtbar = auftrag !== null && auftrag.ort === ort
+  const geparkt = auftrag !== null && !editorSichtbar
+
   const loeschungAktuellRef = React.useRef(leben.loeschungAktuell)
   const fokusAktuellRef = React.useRef(leben.fokusAktuell)
   React.useLayoutEffect(() => {
@@ -236,113 +222,185 @@ export default function TripWorkspacePlan({
     loeschungAktuellRef.current = leben.loeschungAktuell
     fokusAktuellRef.current = leben.fokusAktuell
   }, [reise.id, leben.loeschungAktuell, leben.fokusAktuell])
+  // Jeder geöffnete Editor gehört zu einer eigenen Generation, auch der aus der Übersicht.
+  const { oeffnen: generationOeffnen } = leben
+  React.useLayoutEffect(() => {
+    if (auftrag) generationOeffnen()
+  }, [auftrag?.nummer, generationOeffnen]) // eslint-disable-line react-hooks/exhaustive-deps -- nur ein neuer Auftrag zählt
+  React.useEffect(() => {
+    if (eintragAnfrage && eintragAnfrage.nummer === erledigteAnfrage) onAnfrageUebernommen?.()
+  }, [eintragAnfrage, erledigteAnfrage, onAnfrageUebernommen])
+  React.useEffect(() => {
+    onEditorAktiv?.((auftrag !== null && begonnen) || leben.loescht)
+  }, [auftrag, begonnen, leben.loescht, onEditorAktiv])
   React.useEffect(() => {
     if (!meldung || meldungOp.current == null || meldungFokus.current == null) return
-    if (!loeschungAktuellRef.current(meldungOp.current)) return
-    if (!fokusAktuellRef.current(meldungFokus.current)) return
-    if (!darfFokussieren(meldungRef.current)) return
-    meldungRef.current.focus({ preventScroll: true })
+    if (!loeschungAktuellRef.current(meldungOp.current) || !fokusAktuellRef.current(meldungFokus.current)) return
+    if (darfFokussieren(meldungRef.current)) meldungRef.current.focus({ preventScroll: true })
   }, [meldung])
   React.useEffect(() => {
     const stop = (event: FocusEvent) => {
-      const ziel = event.target
-      if (!(ziel instanceof HTMLElement)) return
-      if (!ziel.closest('[hidden], [inert]')) return
-      ziel.blur()
+      if (event.target instanceof HTMLElement && event.target.closest('[hidden], [inert]')) event.target.blur()
     }
     document.addEventListener('focusin', stop, true)
     return () => document.removeEventListener('focusin', stop, true)
   }, [])
-  React.useEffect(() => {
-    onEditorAktiv?.(formularOffen || leben.loescht)
-  }, [formularOffen, leben.loescht, onEditorAktiv])
 
-  const timeline = timelineAbleiten(reise, ohneTag, aktiverTag)
-  const chronologie = chronologischeLaeufe(reise)
-  const gemessen = steuerung === 'gemessen'
-  const tagFehlt = hinweis?.art === 'tag-fehlt'
-  const defaultId = gemessen && anordnung === 'neben' && !hinweis && !kanonischerTagId ? (reise.days[0]?.id ?? '') : ''
-  const bodyId = gemessen ? (tagFehlt ? '' : (kanonischerTagId || defaultId)) : timeline.gewaehlterTagId
-  const tagesansicht = bodyId && bodyId !== aktiverTag ? timelineAbleiten(reise, ohneTag, bodyId) : timeline
-  const tag = bodyId && tagesansicht.gewaehlterTagId === bodyId ? tagesansicht.gewaehlterTag : null
-  const highlightId = gemessen ? (kanonischerTagId ?? '') : timeline.gewaehlterTagId
-  const laeufe = chronologie.gueltig ? chronologie.laeufe : []
-  const route = routeModell(reise)
-  const navigatorInsights = React.useMemo(() => planNavigatorInsights(reise), [reise])
-  const kanteWahl = kanteAufloesen(route.zeilen, kanteId)
-  const folge = planTageFolgen(laeufe)
-  const navigator = planTagNavigator(folge, tag?.id ?? '')
-  const itemSichtbar = Boolean(gewaehlterPunktId) && hinweis?.art !== 'punkt-fehlt' && !tagFehlt
-  const atlasModus = !!quelle && gemessen && !hinweis && !kanteUnlesbar && !itemSichtbar
-  const kanteSichtbar = Boolean(kanteId) || kanteUnlesbar
-  const routeVerborgen = gemessen && anordnung === 'schmal' && !routeBetont && Boolean(kanonischerTagId || hinweis || gewaehlterPunktId || kanteSichtbar)
-  // A stable map sibling must not inherit the route panel's hidden/inert state.
-  // Source gate stays authoritative: mapsActive alone must never render map canvas.
-  const mapCanvasVisible = tripMapEntryVisible(mapsActive, false)
-  const dayVerborgen = gemessen && (itemSichtbar || (anordnung === 'schmal' && (routeBetont || (!kanonischerTagId && !hinweis && !gewaehlterPunktId && !kanteSichtbar))))
-  const routeDrawer = gemessen && anordnung === 'schmal' && mapCanvasVisible
-  const laufDesTags = chronologie.gueltig
-    ? chronologie.laeufe.find((lauf) => lauf.tage.some((eintrag) => eintrag.id === tag?.id))
-    : undefined
-  const hinweise = chronologie.gueltig && tag
-    ? chronologie.hinweise.filter((hinweis) => hinweis.sichtbarAufTagId === tag.id)
-    : []
+  const chronologie = React.useMemo(() => chronologischeLaeufe(reise), [reise])
+  const route = React.useMemo(() => routeModell(reise), [reise])
+  const strecken = React.useMemo(() => planStrecken(reise, ohneTag), [reise, ohneTag])
+  const konflikte = React.useMemo(() => ueberschneidungenJeEintrag(
+    tripZeitpruefung(reise, ohneTag), [...reise.days.flatMap((tag) => tag.items), ...ohneTag], reise.days,
+  ), [reise, ohneTag])
+  const flughafenWechsel = React.useMemo(() => {
+    const bewegungen = tripMovements(reise)
+    return bewegungen.results.flatMap((ergebnis) => {
+      const bedarf = bewegungen.needs.find((kandidat) => kandidat.id === ergebnis.id)
+      return ergebnis.state === 'missing_in_plan' && bedarf?.from && bedarf.to ? [{ punktId: ergebnis.sourceItemId, von: bedarf.from, nach: bedarf.to }] : []
+    })
+  }, [reise])
 
-  React.useEffect(() => {
-    if (!kanonischerTagId || !formularTag || formularTag === kanonischerTagId) return
-    setFormularOffen(false)
-    setBearbeiten(undefined)
-  }, [kanonischerTagId, formularTag])
+  const tag = tagId ? reise.days.find((kandidat) => kandidat.id === tagId) ?? null : null
+  const lauf = tag && chronologie.gueltig ? chronologie.laeufe.find((kandidat) => kandidat.tage.some((eintrag) => eintrag.id === tag.id)) : undefined
+  const etappe = reise.stages.find((kandidat) => kandidat.id === (zielOhneTage ?? lauf?.stageId ?? tag?.stageId)) ?? null
+  const tage: readonly TripDay[] = zielOhneTage ? [] : lauf?.tage ?? (tag ? reise.days : [])
+  const kanteWahl = kanteAufloesen(route.zeilen, kante)
+  const strecke = kanteWahl.art === 'eindeutig' ? strecken.find((kandidat) => kandidat.kante.id === kanteWahl.zeile.kanteId) : undefined
+  const kanteHinweis = kanteUnlesbar ? 'unlesbar' as const : kanteWahl.art === 'mehrdeutig' || kanteWahl.art === 'nicht-verfuegbar' ? kanteWahl.art : null
+  const ueberblick = Boolean(etappe) && (zielOhneTage !== null || tag === null || ueberblickTag === tag.id)
+  const navigator = tag && chronologie.gueltig ? planTagNavigator(planTageFolgen(chronologie.laeufe), tag.id) : null
+  const ansicht = strecke ? 'strecke' : zielOhneTage || tag ? 'aufenthalt' : 'route'
+  const mehrfach = Boolean(etappe) && chronologie.gueltig && chronologie.laeufe.filter((kandidat) => kandidat.stageId === etappe?.id).length > 1
+
+  // Ein anderer Inhalt beginnt oben. Beim Wechsel zwischen Tagen bleibt die Lage stehen.
+  const inhaltSchluessel = `${editorSichtbar ? `editor:${auftrag.nummer}` : zielForm ? 'ziel' : detailOffen ? `eintrag:${gewaehlterPunktId}` : ansicht}:${ansicht === 'aufenthalt' ? lauf?.schluessel ?? zielOhneTage ?? '' : kante ?? ''}`
+  const letzterInhalt = React.useRef(inhaltSchluessel)
   React.useLayoutEffect(() => {
-    if (gemessen) return
-    if (!timeline.gewaehlterTagId) return
-    gewaehltenTagSichtbarHalten(timeline.gewaehlterTagId)
-  }, [timeline.gewaehlterTagId, gemessen])
+    if (letzterInhalt.current === inhaltSchluessel) return
+    letzterInhalt.current = inhaltSchluessel
+    const flaeche = panel.current
+    if (!flaeche || !darfFokussieren(flaeche)) return
+    const oben = flaeche.getBoundingClientRect().top
+    const kopf = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0
+    if (oben < kopf || oben > window.innerHeight * 0.6) window.scrollBy({ top: oben - kopf - 20, behavior: 'instant' })
+  }, [inhaltSchluessel])
 
-  const listenpunktBearbeiten = onPunktBearbeiten
-    ? (punkt: TripItem, ausloeser: HTMLButtonElement) => {
-      leben.oeffnen()
-      editorTrigger.current = ausloeser
-      setBearbeiten(punkt)
-      setFormularOffen(true)
-      setErfolg('')
-    }
-    : undefined
+  const punktVon = (punktId: string) => [...reise.days.flatMap((eintrag) => eintrag.items), ...ohneTag].find((punkt) => punkt.id === punktId)
+  const tagNochDa = (id: string) => id === '' || reise.days.some((eintrag) => eintrag.id === id)
 
-  const zurueck = (punktId: string | null) => {
+  const eintragen = (vorgabe: EintragVorgabe, ausloeser: HTMLElement | null) => {
+    editorTrigger.current = ausloeser
+    oeffnen({ art: 'neu', vorgabe }, ort)
+  }
+  const hinzufuegen = (ausloeser: HTMLElement | null = null) => {
+    const ziel = tag ?? tage[0] ?? reise.days[0]
+    if (ziel) eintragen({ kind: 'activity', tagId: ziel.id }, ausloeser ?? (document.activeElement as HTMLElement | null))
+  }
+  const streckeOeffnen = (ziel: PlanStrecke) => {
+    if (ziel.eintrag) return onPunktOeffnen?.(ziel.eintrag.id)
+    const vorgabe = streckeVorgabe(reise, ziel, (ziel.art === 'return' ? reise.days.at(-1) : tage[0] ?? reise.days[0])?.id)
+    if (vorgabe) eintragen(vorgabe, document.activeElement as HTMLElement | null)
+  }
+  const bearbeiten = (punkt: TripItem, ausloeser: HTMLElement) => {
+    if (punkt.kind === 'flight') return onPunktOeffnen?.(punkt.id, { flugroute: {} })
+    editorTrigger.current = ausloeser
+    oeffnen({ art: 'bearbeiten', punkt }, ort)
+  }
+  const kannBearbeiten = (punkt: TripItem) => Boolean(onPunktBearbeiten) && (punkt.kind === 'flight' ? istManuellerFlug(punkt) && Boolean(onPunktOeffnen) : manuellBearbeitbar(punkt))
+
+  const fokusZurueck = (punktId: string | null) => {
     const fokusId = leben.editorFokus()
-    setFormularOffen(false)
-    setVorgabe(undefined)
-    setBearbeiten(undefined)
     planFokusZurueck(root.current, editorTrigger.current, punktId, () => leben.fokusAktuell(fokusId))
   }
-
-  const gespeichert = (punktId: string | null) => {
-    if (!leben.generationPasst(leben.editorGeneration)) return
-    setErfolg('Planpunkt gespeichert.')
-    zurueck(punktId)
+  const schliessen = () => {
+    setAuftrag(null)
+    setBegonnen(false)
+    fokusZurueck(auftrag?.art === 'bearbeiten' ? auftrag.punkt.id : null)
+  }
+  const fertig = (nummerFertig: number) => {
+    if (auftrag?.nummer !== nummerFertig) return
+    setAuftrag(null)
+    setBegonnen(false)
+    if (auftrag.art === 'bearbeiten') setErfolg({ ort, text: 'Änderung gespeichert.' })
+    fokusZurueck(auftrag.art === 'bearbeiten' ? auftrag.punkt.id : null)
   }
 
-  const tagNochDa = (tagId: string) => tagId === '' || reise.days.some((eintrag) => eintrag.id === tagId)
-  const anlegenSicher = async (tagId: string, eingabe: PlanpunktFormular) => {
-    if (!tagNochDa(tagId)) return 'Dieser Tag ist nicht mehr in der Reise.'
-    return onPunktAnlegen(tagId, eingabe)
+  // Der neue Eintrag steht erst im nächsten Reisestand. Dann ist klar, wo er liegt und wie es weitergeht.
+  const neu = bekannt && !auftrag ? neuerEintrag(reise, bekannt.ids) : null
+  if (bekannt && neu) {
+    setBekannt(null)
+    const zielTag = reise.days.find((eintrag) => eintrag.id === neu.dayId)
+    const hier = ansicht === 'aufenthalt' && !ueberblick && zielTag?.id === tagId
+    // Ein Flug braucht noch Flughäfen und Zeiten. Die stehen in seinem Detail.
+    if (istManuellerFlug(neu) && onPunktOeffnen) setNeuerFlug({ id: neu.id, flugroute: { von: bekannt.vorgabe?.von, nach: bekannt.vorgabe?.nach } })
+    else setErfolg({ ort, text: mitSatzpunkt(`«${neu.title}» ist gespeichert${zielTag && !hier ? `, am ${tagKurz(zielTag.dayDate) ?? `Tag ${zielTag.dayIndex}`}` : ''}`), tagId: hier ? null : zielTag?.id })
+  }
+  const punktOeffnenRef = React.useRef(onPunktOeffnen)
+  React.useLayoutEffect(() => { punktOeffnenRef.current = onPunktOeffnen })
+  React.useLayoutEffect(() => {
+    if (!neuerFlug) return
+    // Der Fokus gehört dem Formular im Detail, nicht mehr dem Knopf, der den Editor geöffnet hat.
+    generationOeffnen()
+    punktOeffnenRef.current?.(neuerFlug.id, { flugroute: neuerFlug.flugroute, ersetzen: true })
+  }, [neuerFlug, generationOeffnen])
+  // Die Bestätigung bleibt im Blick. Aus der Übersicht geöffnet, liegt der Weg zurück gleich auf der Tastatur.
+  const zurUebersicht = Boolean(onZurUebersicht)
+  React.useEffect(() => {
+    if (!erfolg) return
+    let rahmen = requestAnimationFrame(() => {
+      rahmen = requestAnimationFrame(() => {
+        const flaeche = erfolgRef.current
+        if (!darfFokussieren(flaeche)) return
+        const verloren = !document.activeElement || document.activeElement === document.body
+        if (zurUebersicht || verloren) flaeche.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+        flaeche.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      })
+    })
+    return () => cancelAnimationFrame(rahmen)
+  }, [erfolg, zurUebersicht])
+
+  const anlegenSicher = async (zielTag: string, eingabe: PlanpunktFormular) => {
+    if (!tagNochDa(zielTag)) return 'Dieser Tag ist nicht mehr in der Reise.'
+    const vorher = alleEintragIds(reise)
+    const fehler = await verbindungOderEintrag(zielTag, eingabe)
+    if (!fehler) setBekannt({ ids: vorher, vorgabe: auftrag?.art === 'neu' ? auftrag.vorgabe : null })
+    return fehler
+  }
+  /** Zwischen zwei Flughäfen bleiben deren Kennungen erhalten, solange Start und Ziel nicht geändert wurden. */
+  const verbindungOderEintrag = (zielTag: string, eingabe: PlanpunktFormular) => {
+    const { von, nach } = auftrag?.art === 'neu' ? auftrag.vorgabe : {}
+    const daten = eingabe.reisedaten
+    if (!von?.placeId?.startsWith('airport:') || !nach?.placeId?.startsWith('airport:') || !daten || !onVerbindungAnlegen
+      || daten.originName !== von.name || daten.destinationName !== nach.name) return onPunktAnlegen(zielTag, eingabe)
+    return onVerbindungAnlegen({
+      mode: daten.mobilityMode ?? 'transfer', title: eingabe.title, note: eingabe.note, dayId: zielTag, stageId: null,
+      originName: von.name, destinationName: nach.name, originPlaceId: von.placeId ?? null, destinationPlaceId: nach.placeId ?? null,
+      startsOn: eingabe.startsOn ?? null, startsAt: eingabe.startsAt, endsOn: eingabe.endsOn ?? null, endsAt: eingabe.endsAt ?? null,
+      connectionRef: daten.connectionRef, mobilityChanges: daten.mobilityChanges, priceAmount: daten.priceAmount, priceCurrency: daten.priceCurrency,
+    })
   }
   const bearbeitenSicher = onPunktBearbeiten
     ? async (original: TripItem, change: PlanAenderung) => {
-      if (original.dayId && !reise.days.some((eintrag) => eintrag.id === original.dayId)) {
-        return 'Dieser Tag ist nicht mehr in der Reise.'
-      }
+      if (original.dayId && !tagNochDa(original.dayId)) return 'Dieser Tag ist nicht mehr in der Reise.'
       return onPunktBearbeiten(original, change)
     }
     : undefined
-  const punktLiegtAufTag = (tagId: string, punktId: string) => {
-    const punkt = [...reise.days.flatMap((eintrag) => eintrag.items), ...ohneTag].find((eintrag) => eintrag.id === punktId)
-    return Boolean(punkt) && (punkt?.dayId ?? '') === tagId
+
+  const verschieben = async (punkt: TripItem, nachId: string) => {
+    const nach = reise.days.find((eintrag) => eintrag.id === nachId)
+    if (!bearbeitenSicher || !nach) return 'Dieser Tag ist nicht mehr in der Reise.'
+    setMeldung('')
+    const tripId = reise.id
+    const fehler = await bearbeitenSicher(punkt, verschiebeAenderung(punkt, reise.days.find((eintrag) => eintrag.id === punkt.dayId) ?? null, nach))
+    if (fehler || tripIdRef.current !== tripId) return fehler
+    setErfolg({ ort: ortRef.current, text: mitSatzpunkt(`«${punkt.title}» steht jetzt am ${tagKurz(nach.dayDate) ?? `Tag ${nach.dayIndex}`}`), tagId: nach.id })
+    return null
   }
-  const entfernen = async (tagId: string, punktId: string) => {
-    if (!tagNochDa(tagId) || !punktLiegtAufTag(tagId, punktId)) {
-      setMeldung('Dieser Tag ist nicht mehr in der Reise.')
+
+  const entfernen = async (punkt: TripItem) => {
+    const eigenerTag = punkt.dayId ?? ''
+    if (!tagNochDa(eigenerTag) || (punktVon(punkt.id)?.dayId ?? '') !== eigenerTag || !punktVon(punkt.id)) {
+      setMeldung('Dieser Eintrag ist nicht mehr in der Reise.')
       return
     }
     const op = leben.loeschungBeginnen()
@@ -352,541 +410,219 @@ export default function TripWorkspacePlan({
     meldungOp.current = null
     meldungFokus.current = null
     setMeldung('')
+    setErfolg(null)
+    const melden = (text: string) => {
+      meldungOp.current = op
+      meldungFokus.current = fokusId
+      setMeldung(text)
+    }
     try {
-      const fehler = await onPunktEntfernen(tagId, punktId)
+      const fehler = await onPunktEntfernen(eigenerTag, punkt.id)
       if (!leben.loeschungAktuell(op) || tripIdRef.current !== tripId) return
-      if (fehler) {
-        meldungOp.current = op
-        meldungFokus.current = fokusId
-        setMeldung(fehler)
-      }
+      if (fehler) return melden(fehler)
+      setErfolg({ ort: ortRef.current, text: `«${punkt.title}» ist gelöscht.` })
+      planFokusZurueck(root.current, root.current?.querySelector<HTMLElement>('[data-plan-hinzufuegen]') ?? null, null, () => leben.fokusAktuell(fokusId))
     } catch {
-      if (leben.loeschungAktuell(op) && tripIdRef.current === tripId) {
-        meldungOp.current = op
-        meldungFokus.current = fokusId
-        setMeldung('Der Punkt konnte nicht entfernt werden. Bitte versuche es erneut.')
-      }
+      if (leben.loeschungAktuell(op) && tripIdRef.current === tripId) melden('Der Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut.')
     } finally {
       leben.loeschungBeenden(op)
     }
   }
+  React.useImperativeHandle(aktionen, () => ({ bearbeiten, verschieben, loeschen: (punkt) => void entfernen(punkt) }))
 
-  const editorProps = {
-    reise,
-    generation: leben.editorGeneration,
-    onAnlegen: anlegenSicher,
-    onBearbeiten: bearbeitenSicher,
-    operationBeginnen: leben.editorBeginnen,
-    operationAktuell: leben.editorAktuell,
+  const aufenthaltOeffnen = (stageId: string, tagDesLaufs?: string) => {
+    if (tagDesLaufs) {
+      setUeberblickTag(stageId ? tagDesLaufs : null)
+      onTagWechseln(tagDesLaufs)
+    } else if (stageId) setZielOhneTage(stageId)
   }
-  const editorHalt = (
-    <div data-u1b-editor-halt="">
-      {formularOffen && !bearbeiten && formularTag ? (
-        <PlanpunktEditor
-          key={`${reise.id}:${formularTag}:new:${leben.editorGeneration}:${vorgabe ? erledigteAnfrage : ''}`}
-          {...editorProps}
-          initialKind={initialKind}
-          vorgabe={vorgabe}
-          tagId={formularTag}
-          onAbbrechen={() => zurueck(null)}
-          onFertig={() => gespeichert(null)}
-        />
-      ) : null}
-      {formularOffen && bearbeiten && (bearbeiten.dayId || atlasModus) ? (
-        <PlanpunktEditor
-          key={`${reise.id}:${bearbeiten.id}:edit:${leben.editorGeneration}`}
-          {...editorProps}
-          tagId={bearbeiten.dayId ?? ''}
-          item={bearbeiten}
-          onAbbrechen={() => zurueck(bearbeiten.id)}
-          onFertig={() => gespeichert(bearbeiten.id)}
-        />
-      ) : null}
-    </div>
-  )
-
-  const tagesKopf = tag && (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <p className="text-kicker uppercase text-brand-600">
-          {laufDesTags ? (laufDesTags.lesart === 'ziel' ? gespeicherteEtappeAnzeigen(laufDesTags) : laufDesTags.name) : `Tag ${tag.dayIndex}`}
-        </p>
-        <h3 className="mt-1 text-title text-brand-800">
-          {tag.dayDate ? langesDatum.format(alsDatum(tag.dayDate)) : (tag.title ?? 'Noch ohne Datum')}
-        </h3>
-        {tag.items.length > 0 ? (
-          <p className="mt-1 text-xs text-ink-700">
-            {tag.items.length === 1 ? '1 Punkt' : `${tag.items.length} Punkte`}
-          </p>
-        ) : null}
-        {hinweise.length > 0 ? (
-          <ul data-plan-reisehinweise className="mt-2 space-y-1">
-            {hinweise.map((hinweis) => (
-              <li
-                key={`${hinweis.rolle}:${hinweis.itemId}`}
-                data-plan-reisehinweis={hinweis.rolle}
-                data-plan-reisehinweis-punkt={hinweis.itemId}
-                className="text-xs leading-5 text-ink-700 [overflow-wrap:anywhere]"
-              >
-                {reisehinweisText(hinweis)}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
-      <button
-        type="button"
-        data-plan-hinzufuegen
-        onClick={(event) => { leben.oeffnen(); editorTrigger.current = event.currentTarget; setBearbeiten(undefined); setVorgabe(undefined); setInitialKind('activity'); setFormularTag(tag.id); setFormularOffen((offen) => !offen); setErfolg('') }}
-        aria-expanded={formularOffen}
-        className={cn(
-          'inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-brand-800 px-4 text-sm font-semibold text-white transition hover:bg-brand-900 sm:w-auto',
-          fokusRing,
-        )}
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        Punkt hinzufügen
-      </button>
-    </div>
-  )
-
-  const tagesFelder = tag && (
-    <>
-      {tag.items.length === 0 ? (
-        <p data-plan-leer className="mt-3 text-sm leading-6 text-ink-700">
-          Noch nichts an diesem Tag.
-        </p>
-      ) : (
-        <div data-plan-tages-timeline className="mt-5 min-w-0 space-y-5">
-          {tagesansicht.tagesplan.map((gruppe) => (
-            <section
-              key={gruppe.id}
-              aria-label={gruppe.titel}
-              data-plan-gruppe={gruppe.id}
-              className={cn('min-w-0', gruppe.id === 'flexibel' && 'border-t border-dashed border-line-300 pt-4')}
-            >
-              <h4 className="text-sm font-semibold text-brand-800">{gruppe.titel}</h4>
-              {gruppe.id === 'flexibel' && (
-                <p className="mt-1 text-xs leading-5 text-ink-800">Für diese Punkte ist keine gültige Uhrzeit hinterlegt.</p>
-              )}
-              <ol data-plan-timeline className="ml-1 mt-3 min-w-0 space-y-2 border-l border-line-300 pl-3 sm:pl-4">
-                {gruppe.punkte.map(({ punkt, zeit }) => (
-                  <Planpunkt
-                    key={punkt.id}
-                    punkt={punkt}
-                    hinweis={vorbereitungenFuerPunkt(punkt.id,readinessItems)[0]}
-                    onPreparation={onPreparation}
-                    zeit={zeit}
-                    gesperrt={leben.loescht}
-                    gewaehlt={gewaehlterPunktId === punkt.id}
-                    onOeffnen={onPunktOeffnen ? () => onPunktOeffnen(punkt.id) : undefined}
-                    onBearbeiten={listenpunktBearbeiten}
-                    onEntfernen={() => { if (punkt.dayId === tag.id) entfernen(tag.id, punkt.id) }}
-                    mutationTag={tag.id}
-                  />
-                ))}
-              </ol>
-            </section>
-          ))}
-        </div>
-      )}
-    </>
-  )
-
-  const ungeplant = (timeline.ungeplante.length > 0 || (formularOffen && bearbeiten?.dayId == null)) && (
-        <div className="mt-5 border-t border-line-200 pt-5">
-          <p tabIndex={-1} data-plan-ungeplant className={cn('rounded text-kicker uppercase text-ink-700', fokusRing)}>
-            Noch nicht eingeplant
-          </p>
-          <ol data-plan-timeline className="ml-1 mt-3 min-w-0 space-y-2 border-l border-line-300 pl-3 sm:pl-4">
-            {timeline.ungeplante.map((punkt) => (
-              <Planpunkt
-                key={punkt.id}
-                punkt={punkt}
-                zeit={lokalePlanzeit(punkt.startsAt)}
-                gesperrt={leben.loescht}
-                gewaehlt={gewaehlterPunktId === punkt.id}
-                onOeffnen={onPunktOeffnen ? () => onPunktOeffnen(punkt.id) : undefined}
-                onBearbeiten={listenpunktBearbeiten}
-                onEntfernen={() => entfernen('', punkt.id)}
-                mutationTag=""
-              />
-            ))}
-          </ol>
-          {formularOffen && bearbeiten && bearbeiten.dayId == null && !atlasModus ? (
-            <PlanpunktEditor
-              key={`${reise.id}:${bearbeiten.id}:edit:${leben.editorGeneration}`}
-              {...editorProps}
-              tagId=""
-              item={bearbeiten}
-              onAbbrechen={() => zurueck(bearbeiten.id)}
-              onFertig={() => gespeichert(bearbeiten.id)}
-            />
-          ) : null}
-        </div>
-      )
-
-  const tagesDetails = <>
-        {kanteWahl.art !== 'eindeutig' && tag && !tagFehlt ? (
-          <details className="mt-4 overflow-hidden rounded-[20px] border border-line-200 bg-white">
-            <summary className={cn('flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-brand-800', fokusRing)}>
-              Zusätzliche Tagesdetails
-            </summary>
-            <div className="border-t border-line-200 p-3 sm:p-4">
-              <TripIntegratedDay
-                reise={{ ...reise, ohneTag }}
-                dayId={tag.id}
-                ordered={tagesansicht.gewaehlterTagId === tag.id ? tagesansicht.tagesplan.flatMap((group) => group.punkte.map((entry) => entry.punkt)) : []}
-                selected={gewaehlterPunktId}
-                tasks={readinessItems}
-                onItem={onPunktOeffnen}
-                onPreparation={onPreparation}
-                onVerbindungAnlegen={onVerbindungAnlegen}
-              />
-            </div>
-          </details>
-        ) : null}
-        {kanteWahl.art !== 'eindeutig' && tag && !tagFehlt ? (
-          <details className="mt-3 overflow-hidden rounded-[20px] border border-line-200 bg-white">
-            <summary className={cn('flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-brand-800', fokusRing)}>
-              Zeit- und Konfliktprüfung
-            </summary>
-            <div className="border-t border-line-200 p-3 sm:p-4">
-              <TripTimelineZeitpruefung reise={reise} ohneTag={ohneTag} tagId={tag.id} onPunktOeffnen={onPunktOeffnen} gesperrt={leben.loescht} />
-            </div>
-          </details>
-        ) : null}
-  </>
-  const routeInhalt = (
-    <div>
-      <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600">Tagesplan</p>
-        <p className="mt-1 text-sm text-ink-900">{timeline.planText}</p>
-      </div>
-      {erfolg && <p role="status" data-plan-erfolg className="mt-3 text-sm text-brand-800">{erfolg}</p>}
-      {meldung && (
-        <p ref={meldungRef} role="alert" tabIndex={-1} data-plan-meldung className={cn('mt-3 rounded-2xl bg-white px-4 py-3 text-sm text-danger-600', fokusRing)}>
-          {meldung}
-        </p>
-      )}
-
-      {!timeline.hatTage ? (
-        <p tabIndex={-1} data-plan-keine-tage className={cn('mt-4 rounded text-sm leading-6 text-ink-700', fokusRing)}>
-          Diese Reise hat noch keine Tage. Sie entstehen, sobald ein Zeitraum feststeht.
-        </p>
-      ) : route.gueltig ? (
-        <RouteListe
-          zeilen={route.zeilen}
-          ausgewaehlterTagId={highlightId}
-          aufloesung={kanteWahl}
-          insights={navigatorInsights}
-          onLauf={onTagWechseln}
-          onKante={onKanteWaehlen}
-        />
-      ) : (
-        <p data-plan-chronologie-hinweis className="mt-3 text-sm leading-6 text-ink-700">
-          Die Tagesreihenfolge ist nicht eindeutig.
-        </p>
-      )}
-
-      {ungeplant}
-    </div>
-  )
-
-  if (quelle && gemessen && !hinweis && !kanteUnlesbar && !itemSichtbar) {
-    return <section ref={root} className="col-span-full min-w-0" aria-label="Reiseplan" data-tagesplan-modul="ein" data-plan-premium="4">
-      <Etappenplan key={reise.id} reise={reise} quelle={quelle} route={route.zeilen} tagId={kanonischerTagId}
-        focusRoute={routeBetont} onRoute={onZurRoute} onDay={onTagWechseln} onItem={onPunktOeffnen}
-        onEdit={onPunktBearbeiten ? (punkt, trigger) => {
-          leben.oeffnen()
-          editorTrigger.current = trigger
-          setFormularTag(kanonischerTagId || aktiverTag)
-          setBearbeiten(punkt)
-          setFormularOffen(true)
-          setErfolg('')
-        } : undefined}
-        onEtappensuche={onEtappensuche}
-        verbindung={!routeBetont && kanteWahl.art === 'eindeutig' ? kanteWahl.zeile : undefined}
-        onEdge={onKanteWaehlen} onSaved={onReiseGespeichert} editor={editorHalt} editorOffen={formularOffen && (!!formularTag || !!bearbeiten)}
-        edge={routeBetont || !kanteId ? null : kanteWahl.art === 'eindeutig' ? <KanteDetail zeile={kanteWahl.zeile} onAlleVerbindungen={onAlleVerbindungen}/> :
-          kanteWahl.art === 'mehrdeutig' || kanteWahl.art === 'nicht-verfuegbar' ? <KanteHinweis art={kanteWahl.art}/> : null}
-        day={<>{tagesKopf}{tagesFelder}{tagesDetails}</>} unassigned={ungeplant}
-        status={<>{erfolg && <p role="status">{erfolg}</p>}{meldung && <p ref={meldungRef} tabIndex={-1} role="alert">{meldung}</p>}</>}
-        onAdd={(dayId,kind) => {
-          leben.oeffnen()
-          editorTrigger.current = document.activeElement as HTMLElement
-          setBearbeiten(undefined)
-          setVorgabe(undefined)
-          setFormularTag(dayId)
-          setInitialKind(kind)
-          setFormularOffen(true)
-          setErfolg('')
-        }}
-      />
-    </section>
+  const zurRoute = () => {
+    setZielOhneTage(null)
+    setZielForm(null)
+    onZurRoute?.()
   }
+  const zielHinzufuegen = quelle && onReiseGespeichert ? () => {
+    setPosition(null)
+    setPlatzieren(false)
+    setErfolg(null)
+    setZielForm({ ort })
+  } : undefined
 
-  return (
-    <section ref={root}
-      aria-label="Tagesplan"
-      tabIndex={-1}
-      data-tagesplan-modul="ein"
-      data-plan-premium="4"
-      data-plan-chronologie={chronologie.gueltig ? 'tag-zuerst' : 'ungueltig'}
-      data-plan-kompakt={kompakt ? 'ja' : 'nein'}
-      data-u1b-steuerung={steuerung}
-      className={cn(
-        gemessen ? 'contents' : 'min-w-0 max-w-full rounded-[24px] border border-line-200 bg-white p-3 shadow-[0_12px_32px_rgba(15,46,42,0.06)] sm:p-4',
-        !gemessen && fokusRing,
-        !gemessen && (eingebettet ? 'mt-1' : 'mt-5'),
-      )}
+  const eintrag = (punkt: TripItem, zeit: string | null, tagesdatum: string | null) => (
+    <PlanEintrag
+      key={punkt.id}
+      reise={reise}
+      punkt={punkt}
+      zeit={zeit}
+      tagesdatum={tagesdatum}
+      konflikte={konflikte.get(punkt.id)}
+      vorbereitung={vorbereitungenFuerPunkt(punkt.id, readinessItems)[0]}
+      gesperrt={leben.loescht}
+      onOeffnen={onPunktOeffnen ? () => onPunktOeffnen(punkt.id) : undefined}
+      onBearbeiten={kannBearbeiten(punkt) ? bearbeiten : undefined}
+      onVerschieben={onPunktBearbeiten ? verschieben : undefined}
+      onLoeschen={() => void entfernen(punkt)}
+      onVorbereitung={onPreparation}
     >
-      <div
-        data-u1b-route
-        onPointerDown={(event) => onRouteZeigenVorbereiten?.(event.target)}
-        tabIndex={-1}
-        hidden={routeVerborgen}
-        inert={routeVerborgen}
-        style={gemessen && anordnung === 'neben' ? { gridColumn: 1, gridRow: 2, minWidth: 0 } : undefined}
-        className={cn('min-w-0 max-w-full [overflow-wrap:anywhere]', gemessen && (anordnung === 'neben' ? 'min-w-0 border-r border-line-200/80 pr-3 sm:pr-5' : 'rounded-[24px] border border-line-200 bg-white p-3 sm:p-4'), gemessen && anordnung === 'schmal' && mapCanvasVisible && 'order-2')}
-      >
-        {routeDrawer ? (
-          <details data-plan-route-drawer open className="overflow-hidden rounded-[20px] border border-line-200 bg-white">
-            <summary className={cn('flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-brand-800', fokusRing)}>
-              Routenübersicht
-            </summary>
-            <div className="border-t border-line-200 p-3 sm:p-4">
-              {routeInhalt}
-            </div>
-          </details>
-        ) : routeInhalt}
+      {flughafenWechsel.filter((wechsel) => wechsel.punktId === punkt.id).map(({ von, nach }) => (
+        <FlughafenWechsel key={`${von.id}:${nach.id}`} von={von.id} nach={nach.id} onEintragen={punkt.dayId ? (ausloeser) => eintragen({
+          kind: 'transfer', tagId: punkt.dayId!, titel: `Transfer ${von.id} → ${nach.id}`,
+          von: { name: von.id, placeId: von.sourceRef }, nach: { name: nach.id, placeId: nach.sourceRef },
+        }, ausloeser) : undefined} />
+      ))}
+    </PlanEintrag>
+  )
+  const ohneTagListe = (punkte: readonly TripItem[], titel: string) => punkte.length > 0 ? (
+    <section className="mt-10 min-w-0 first:mt-0" aria-label={titel}>
+      <h3 tabIndex={-1} data-plan-ungeplant className="text-subtitle text-foreground">{titel}</h3>
+      <ol data-plan-timeline data-ohne-zeit className="et-achse mt-3">{punkte.map((punkt) => eintrag(punkt, lokalePlanzeit(punkt.startsAt), null))}</ol>
+    </section>
+  ) : null
+
+  const rueckweg = (
+    <button type="button" data-u1b-zur-route onClick={zurRoute} className={RUECKWEG}>
+      <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />Ganze Route
+    </button>
+  )
+  const land = etappe?.countryCode ? landName(etappe.countryCode, 'de') : ''
+  const name = etappe ? gespeicherteEtappeAnzeigen(etappe) : 'Tage ohne Ziel'
+  /** Wohin das Detail zurückführt: genau die Stelle, die dahinter stehen geblieben ist. */
+  const herkunftImPlan = strecke ? `${strecke.von} → ${strecke.nach}` : ueberblick && etappe ? name : tag ? tagKurz(tag.dayDate) ?? `Tag ${tag.dayIndex}` : 'Ganze Route'
+
+  const inhalt = ansicht === 'strecke' && strecke && kanteWahl.art === 'eindeutig' ? (
+    <>
+      {rueckweg}
+      <Strecke strecke={strecke} schluessel={kanteWahl.occurrenceKey} onItem={onPunktOeffnen} onSuchen={onAlleVerbindungen}
+        onEintragen={(ausloeser) => { const vorgabe = streckeVorgabe(reise, strecke, kanteWahl.zeile.rueckTagId); if (vorgabe) eintragen(vorgabe, ausloeser) }} />
+    </>
+  ) : ansicht === 'aufenthalt' ? (
+    <>
+      {rueckweg}
+      <div className="mt-2 flex min-w-0 items-center gap-4">
+        {etappe ? (
+          <span className="et-kopfbild" data-motiv={reise.stages.indexOf(etappe) % 4}>
+            <StadtbildMiniatur className="et-thumb detail" ziel={etappe} />
+            <StadtbildNachweis ziel={etappe} />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <h2 className="text-title text-foreground [overflow-wrap:anywhere]">{name}</h2>
+          <p className="mt-0.5 text-meta text-muted-foreground">{[land && land !== name ? land : null, etappe ? aufenthaltText(etappe, tage, mehrfach) : tageText(tage.length)].filter(Boolean).join(' · ')}</p>
+        </div>
       </div>
-      {mapCanvasVisible ? (
-        <div
-          data-plan-map-canvas="ein"
-          style={gemessen && anordnung === 'neben' ? { gridColumn: 2, gridRow: '2 / span 2', minWidth: 0, alignSelf: 'start' } : undefined}
-          className={cn('min-w-0 max-w-full', gemessen && anordnung === 'neben' && 'sticky top-24 z-0', gemessen && anordnung === 'schmal' && 'order-1 mt-3')}
-        >
-          <TripWorkspaceMap key={reise.id} trip={reise} selectedDay={kanteWahl.art === 'eindeutig' ? '' : highlightId} onDay={onTagWechseln} presentation="canvas" />
+      {tage.length > 0 ? (
+        <div className="mt-5">
+          <Tagesleiste tage={tage} gewaehlt={ueberblick ? null : tag?.id ?? null} onUeberblick={etappe ? () => setUeberblickTag(tag?.id ?? null) : undefined}
+            onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} />
         </div>
       ) : null}
-      <div
-        data-u1b-day
-        hidden={dayVerborgen}
-        inert={dayVerborgen}
-        data-u1b-default-tag={gemessen && defaultId !== '' && bodyId === defaultId ? 'ja' : undefined}
-        style={gemessen && anordnung === 'neben' ? { gridColumn: mapCanvasVisible ? 1 : 2, gridRow: mapCanvasVisible ? 3 : 2, minWidth: 0 } : undefined}
-        className={cn('min-w-0 max-w-full [overflow-wrap:anywhere]', gemessen && (anordnung === 'neben' ? 'rounded-2xl bg-surface-50/75 p-3 sm:p-4' : 'rounded-[24px] border border-line-200 bg-white p-3 sm:p-4'), gemessen && anordnung === 'schmal' && mapCanvasVisible && 'order-3')}
-      >
-        {hinweis ? <p data-u1b-hinweis={hinweis.art} className="text-sm leading-6 text-ink-800">{hinweisText(hinweis)}</p> : null}
-        {kanteUnlesbar ? <KanteHinweis art="unlesbar" /> : null}
-        {kanteWahl.art === 'mehrdeutig' || kanteWahl.art === 'nicht-verfuegbar' ? <KanteHinweis art={kanteWahl.art} /> : null}
-        {onZurRoute ? (
-          <button type="button" data-u1b-zur-route onClick={onZurRoute} className={cn('mt-3 inline-flex min-h-11 items-center rounded-full border border-line-200 bg-white px-4 text-sm font-semibold text-brand-800', fokusRing)}>
-            Zur Route
-          </button>
-        ) : null}
-        {kanteWahl.art === 'eindeutig' ? (
-          <KanteDetail zeile={kanteWahl.zeile} onAlleVerbindungen={onAlleVerbindungen} />
-        ) : null}
-        {editorHalt}
-        {kanteWahl.art !== 'eindeutig' && tag && !tagFehlt ? (
-          <div className="mt-4 min-w-0 max-w-full rounded-[20px] border border-line-200 bg-surface-50 p-3 sm:p-4">
-            {navigator ? (
-              <div data-plan-navigator="schritt" className="flex min-w-0 flex-col gap-3">
-                <div className="min-w-0 max-w-full">
-                  <p data-plan-tag-zaehler className={gemessen ? 'min-w-0 max-w-full text-sm font-semibold text-brand-800 [overflow-wrap:anywhere]' : 'whitespace-nowrap text-sm font-semibold text-brand-800'}>{navigator.text}</p>
-                  <p data-plan-tag-datum className="mt-0.5 min-w-0 max-w-full text-xs leading-5 text-ink-700 [overflow-wrap:anywhere]">
-                    {tag.dayDate ? kurzesDatum.format(alsDatum(tag.dayDate)) : (tag.title ?? 'Noch ohne Datum')}
-                    {laufDesTags ? ` · ${laufDesTags.lesart === 'ziel' ? gespeicherteEtappeAnzeigen(laufDesTags) : laufDesTags.name}` : ''}
-                  </p>
-                </div>
-                <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3 md:justify-center">
-                  <button type="button" data-plan-tag-vorher aria-label="Vorheriger Tag" disabled={!navigator.vorherId || leben.loescht} onClick={() => navigator.vorherId && onTagWechseln(navigator.vorherId)} className={cn('inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-line-200 bg-white text-brand-800 transition hover:border-line-500 disabled:pointer-events-none disabled:opacity-40', fokusRing)}>
-                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                  <button type="button" data-plan-tag-naechster aria-label="Nächster Tag" disabled={!navigator.naechsterId || leben.loescht} onClick={() => navigator.naechsterId && onTagWechseln(navigator.naechsterId)} className={cn('inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-line-200 bg-white text-brand-800 transition hover:border-line-500 disabled:pointer-events-none disabled:opacity-40', fokusRing)}>
-                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            {laufDesTags ? <Tageswahl tage={laufDesTags.tage} gewaehltId={tag.id} onWaehlen={onTagWechseln} /> : null}
-            <div id="plan-tag-kontext" data-plan-tag-kontext className={navigator ? 'mt-4 border-t border-line-200 pt-4' : undefined}>
-              {tagesKopf}
-              {tagesFelder}
-            </div>
+      <div data-u1b-day>
+        {ueberblick && etappe ? (
+            <Aufenthalt reise={reise} etappe={etappe} tagId={tag?.id ?? null} tage={tage} {...streckenUmAufenthalt(route.zeilen, strecken, etappe.id, tag?.id ?? null)}
+              konflikte={konflikte} ohneTag={ohneTagListe(ohneTag.filter((punkt) => punkt.stageId === etappe.id), 'Noch ohne Tag')}
+              onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} onItem={onPunktOeffnen} onStrecke={streckeOeffnen} onUnterkunft={eintragen}
+              onSuche={onEtappensuche} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}
+              aktion={tage.length > 0 ? <button type="button" data-plan-hinzufuegen onClick={(ereignis) => hinzufuegen(ereignis.currentTarget)} className={HAUPTKNOPF}><Plus className="h-4 w-4" aria-hidden="true" />Eintrag hinzufügen</button> : null} />
+        ) : tag ? (
+          <div className="mt-6">
+            <Tagesansicht tag={tag} navigator={navigator} gruppen={tagesTimelineAbleiten(tag.items)} gesperrt={leben.loescht}
+              ankuenfte={chronologie.hinweise.filter((ankunft) => ankunft.sichtbarAufTagId === tag.id && ankunft.rolle === 'fortsetzung')}
+              kosten={gespeicherteKosten({ ...reise, ohneTag }, tag.id)}
+              onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} onHinzufuegen={hinzufuegen} onItem={onPunktOeffnen}
+              onEntdecken={etappe && onEtappensuche ? () => onEtappensuche('aktivitaeten', etappe.id) : undefined}
+              wetter={etappe && tag.dayDate ? <Tageswetter ort={etappe} datum={tag.dayDate} aktivitaeten={tag.items} /> : null}
+              eintrag={({ punkt, zeit }) => eintrag(punkt, zeit, tag.dayDate)} />
           </div>
         ) : null}
-        {tagesDetails}
       </div>
-    </section>
-  )
-}
-
-function Planpunkt({
-  punkt,
-  zeit,
-  gesperrt,
-  gewaehlt,
-  onOeffnen,
-  onEntfernen,
-  onBearbeiten,
-  hinweis,
-  onPreparation,
-  mutationTag = '',
-}: {
-  hinweis?: ReturnType<typeof vorbereitungenFuerPunkt>[number]
-  onPreparation?: (ziel: PreparationZiel) => void
-  punkt: TripItem
-  zeit: string | null
-  gesperrt: boolean
-  gewaehlt?: boolean
-  onOeffnen?: () => void
-  onEntfernen: () => void
-  onBearbeiten?: (punkt: TripItem, ausloeser: HTMLButtonElement) => void
-  mutationTag?: string
-}) {
-  const Symbol = ART_SYMBOL[punkt.kind]
-  const [fragen, setFragen] = React.useState(false)
-  const entfernenKnopf = React.useRef<HTMLButtonElement>(null)
-  const abbrechenKnopf = React.useRef<HTMLButtonElement>(null)
-  React.useEffect(() => {
-    if (fragen) abbrechenKnopf.current?.focus()
-  }, [fragen])
-  const nichtEntfernen = () => {
-    setFragen(false)
-    entfernenKnopf.current?.focus()
-  }
-  const inhalt = (
-    <>
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {zeit !== null ? (
-            <time dateTime={zeit} data-plan-zeit className="text-base font-semibold tabular-nums text-brand-800">
-              {zeit}
-            </time>
-          ) : (
-            <span data-plan-flexibel className="text-sm font-medium text-ink-800">Flexibel</span>
-          )}
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-800">
-            <Symbol className="h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden="true" />
-            {ART_BEZEICHNUNG[punkt.kind]}
-          </span>
-        </span>
-        <strong className="mt-1 block hyphens-auto break-words text-base font-semibold leading-snug text-brand-800">
-          {punkt.title}
-        </strong>
-        {punkt.kind === 'note' ? null : <span className="mt-1.5 block min-w-0"><PlanpunktStatus punkt={punkt} /></span>}
-        {punkt.note && (
-          <span className="mt-1 block hyphens-auto break-words text-sm leading-6 text-ink-800">
-            {punkt.note}
-          </span>
-        )}
-        {punkt.kind !== 'note' && <GespeicherterPreisstand punkt={punkt} />}
-      </span>
     </>
+  ) : (
+    <Route reise={reise} route={route.zeilen} strecken={strecken} onHalt={aufenthaltOeffnen} onStrecke={streckeOeffnen} onEdge={onKanteWaehlen}
+      onEintrag={() => hinzufuegen()} onZiel={zielHinzufuegen} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}>
+      {reise.days.length === 0 ? (
+        <div tabIndex={-1} data-plan-keine-tage className="mt-8 flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-card border border-dashed border-input p-5 sm:p-6">
+          <p className="min-w-0 text-body text-muted-foreground">Leg deinen Reisezeitraum fest. Danach planst du hier jeden Tag.</p>
+          {onAendern ? <button type="button" onClick={() => onAendern('zeitraum')} className={NEBENKNOPF}>Zeitraum festlegen</button> : null}
+        </div>
+      ) : !route.gueltig ? (
+        <div className="mt-8">
+          <p data-plan-chronologie-hinweis className="text-body text-muted-foreground">Einige Reisetage haben dieselbe Nummer. Du kannst jeden Tag einzeln öffnen.</p>
+          <div className="mt-3"><Tagesleiste tage={reise.days} gewaehlt={null} onTag={onTagWechseln} /></div>
+        </div>
+      ) : null}
+      {ohneTagListe(ohneTag, 'Noch nicht eingeplant')}
+    </Route>
   )
 
+  const formularOffen = editorSichtbar || zielForm !== null
+  const planVerborgen = formularOffen || detailOffen
   return (
-    <li data-plan-punkt={punkt.id} data-plan-gewaehlt={gewaehlt ? 'ja' : 'nein'} className="relative min-w-0 py-1">
-      <span
-        aria-hidden="true"
-        className={cn(
-          'absolute -left-[1.05rem] top-6 h-2.5 w-2.5 rounded-full border-2 border-brand-600 ring-4 ring-surface-50 sm:-left-[1.3rem]',
-          zeit === null ? 'bg-surface-50' : 'bg-brand-600',
-        )}
-      />
-      <div
-        className={cn(
-          'flex min-w-0 flex-wrap items-start gap-1 rounded-2xl border bg-white px-2 py-2 sm:px-3',
-          gewaehlt ? 'border-brand-600 ring-2 ring-brand-600/15' : 'border-line-200',
-        )}
-      >
-        {onOeffnen ? (
-          <button
-            type="button"
-            aria-expanded={gewaehlt || false}
-            onClick={onOeffnen}
-            className={cn(
-              'flex min-h-11 min-w-0 flex-1 basis-[10rem] items-start rounded-xl py-1 text-left',
-              fokusRing,
-            )}
-          >
-            {inhalt}
-          </button>
-        ) : (
-          <div className="flex min-h-11 min-w-0 flex-1 basis-[10rem] items-start py-1">{inhalt}</div>
-        )}
-        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end">
-        {hinweis && onPreparation && <button type="button" className={cn('min-h-11 min-w-0 max-w-full rounded-full px-3 text-left text-sm text-brand-800 underline underline-offset-4 [overflow-wrap:anywhere]',fokusRing)}
-          onClick={()=>onPreparation(hinweis.ziel)}>{hinweis.title}</button>}
-        {onBearbeiten && <button type="button" onClick={event => onBearbeiten(punkt, event.currentTarget)} aria-label={`${punkt.title} bearbeiten`}
-          className={cn('min-h-11 min-w-0 max-w-full rounded-full px-3 text-sm font-semibold text-brand-800 [overflow-wrap:anywhere]', fokusRing)}>Bearbeiten</button>}
-        <button
-          ref={entfernenKnopf}
-          type="button"
-          onClick={() => setFragen((offen) => !offen)}
-          data-plan-entfernen={`${mutationTag}:${punkt.id}`}
-          disabled={gesperrt}
-          aria-label={`${punkt.title} entfernen`}
-          aria-expanded={fragen}
-          className={cn(
-            'flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-600 transition hover:bg-white hover:text-danger-600 disabled:pointer-events-none disabled:opacity-40',
-            fokusRing,
-          )}
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
-        </div>
-        {fragen ? (
-          <div
-            role="group"
-            aria-label={`Diesen Punkt entfernen: ${punkt.title}?`}
-            data-plan-entfernen-frage={punkt.id}
-            className="grid min-w-0 basis-full gap-2 border-t border-line-200 px-1 pb-1 pt-3"
-            onKeyDown={(event) => {
-              if (event.key !== 'Escape') return
-              event.preventDefault()
-              event.stopPropagation()
-              nichtEntfernen()
-            }}
-          >
-            <div className="break-words text-sm font-semibold text-brand-800">Diesen Punkt entfernen: {punkt.title}?</div>
-            <div className="text-meta text-ink-800">
-              Er verschwindet aus deiner Reise. Das lässt sich nicht rückgängig machen.
-              {istGebucht(punkt) && kannBuchungMarkieren(punkt) ? ' Eine Buchung beim Anbieter bleibt davon unberührt.' : ''}
+    <section ref={root} tabIndex={-1} aria-label="Reiseplan" data-tagesplan-modul="ein" data-plan-premium="4"
+      data-plan-chronologie={chronologie.gueltig ? 'tag-zuerst' : 'ungueltig'} className="col-span-full min-w-0 outline-none">
+      <PlanRahmen reise={reise} route={route.zeilen} strecken={strecken} etappeId={etappe?.id ?? null} tagId={tag?.id} setzen={platzieren}
+        verbindung={kanteWahl.art === 'eindeutig' ? kanteWahl.zeile : undefined} umschalten={ansicht === 'route' && !planVerborgen} onAuswahl={(id, tagDesLaufs) => { setZielForm(null); aufenthaltOeffnen(id, tagDesLaufs) }}
+        onEdge={onKanteWaehlen} onSuche={onEtappensuche} onAbbrechen={() => setPlatzieren(false)} onPosition={(punkt) => { setPosition(punkt); setPlatzieren(false) }}>
+        <div ref={panel} data-u1b-route tabIndex={-1} className="min-w-0 outline-none">
+          {hinweis ? <p role="status" data-u1b-hinweis={hinweis.art} className="mb-5 rounded-control bg-muted px-4 py-3 text-body text-foreground">{hinweisText(hinweis)}</p> : null}
+          {kanteHinweis && ansicht !== 'strecke' ? <div className="mb-5"><StreckenHinweis art={kanteHinweis} /></div> : null}
+          {geparkt ? (
+            <div role="status" data-plan-entwurf className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-control bg-muted px-4 py-3">
+              <p className="min-w-0 text-body font-medium text-foreground">Du hast einen Eintrag angefangen.</p>
+              <span className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setAuftrag({ ...auftrag, ort })} className={NEBENKNOPF}>Weiter bearbeiten</button>
+                <button type="button" onClick={() => { setAuftrag(null); setBegonnen(false) }} className={TEXTKNOPF}>Verwerfen</button>
+              </span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={gesperrt}
-                onClick={() => {
-                  setFragen(false)
-                  onEntfernen()
-                }}
-                className={cn(
-                  'inline-flex min-h-11 items-center rounded-full bg-danger-600 px-4 text-sm font-semibold text-white disabled:opacity-50',
-                  fokusRing,
-                )}
-              >
-                Endgültig entfernen
-              </button>
-              <button
-                ref={abbrechenKnopf}
-                type="button"
-                onClick={nichtEntfernen}
-                className={cn(
-                  'inline-flex min-h-11 items-center rounded-full border border-line-300 px-4 text-sm font-semibold text-brand-800',
-                  fokusRing,
-                )}
-              >
-                Abbrechen
-              </button>
+          ) : null}
+          {erfolg ? (
+            <div ref={erfolgRef} role="status" data-plan-erfolg className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-x-4 rounded-control bg-status-ok-soft px-4 py-2 text-status-ok">
+              <p className="flex min-w-0 items-start gap-2 py-1.5 text-body font-semibold [overflow-wrap:anywhere]"><Check className="mt-1 h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />{erfolg.text}</p>
+              <span className="flex flex-wrap gap-x-4">
+                {erfolg.tagId ? <button type="button" onClick={() => { setUeberblickTag(null); onTagWechseln(erfolg.tagId!) }} className={`${TEXTKNOPF} text-status-ok decoration-current`}>Tag ansehen</button> : null}
+                {onZurUebersicht ? <button type="button" onClick={onZurUebersicht} className={`${TEXTKNOPF} text-status-ok decoration-current`}>Zur Übersicht</button> : null}
+              </span>
             </div>
+          ) : null}
+          {meldung ? <p ref={meldungRef} role="alert" tabIndex={-1} data-plan-meldung className="mb-5 rounded-control border border-destructive px-4 py-3 text-body text-destructive">{meldung}</p> : null}
+
+          <div hidden={planVerborgen} inert={planVerborgen}>{inhalt}</div>
+          <div hidden={!detailOffen || formularOffen} inert={!detailOffen || formularOffen}>
+            {onDetailSchliessen ? (
+              <button ref={detailFokusRef} type="button" data-detail-rueckkehr onClick={onDetailSchliessen} className={RUECKWEG}>
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />{detailHerkunft ?? herkunftImPlan}
+              </button>
+            ) : null}
+            {detail}
           </div>
-        ) : null}
-      </div>
-    </li>
+          {zielForm && quelle && onReiseGespeichert ? (
+            <div hidden={editorSichtbar}>
+              <StoppForm trip={reise} quelle={quelle} nach={etappe?.id ?? null} position={position} onPosition={setPosition} onKarte={() => setPlatzieren(true)}
+                onClose={() => { setZielForm(null); setPlatzieren(false) }}
+                onSaved={(graph) => { setZielForm(null); setPlatzieren(false); onReiseGespeichert(graph); zurRoute() }} />
+            </div>
+          ) : null}
+          <div data-u1b-editor-halt hidden={!editorSichtbar} inert={!editorSichtbar}>
+            {auftrag ? (
+              <PlanpunktEditor
+                key={`${reise.id}:${auftrag.nummer}`}
+                reise={reise}
+                generation={leben.editorGeneration}
+                tagId={auftrag.art === 'neu' ? auftrag.vorgabe.tagId : auftrag.punkt.dayId ?? ''}
+                item={auftrag.art === 'bearbeiten' ? auftrag.punkt : undefined}
+                initialKind={auftrag.art === 'neu' ? auftrag.vorgabe.kind : undefined}
+                vorgabe={auftrag.art === 'neu' ? auftrag.vorgabe : undefined}
+                onAnlegen={anlegenSicher}
+                onBearbeiten={bearbeitenSicher}
+                onBegonnen={setBegonnen}
+                onAbbrechen={schliessen}
+                onFertig={() => fertig(auftrag.nummer)}
+                operationBeginnen={leben.editorBeginnen}
+                operationAktuell={leben.editorAktuell}
+              />
+            ) : null}
+          </div>
+        </div>
+      </PlanRahmen>
+    </section>
   )
 }

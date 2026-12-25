@@ -11,7 +11,8 @@ import Reisekarte from '@/components/trips/Reisekarte'
 import VorschlagVorschau from '@/components/trips/VorschlagVorschau'
 import Hotelsuche from '@/components/trips/organisieren/Hotelsuche'
 import Verbindungen from '@/components/trips/organisieren/Verbindungen'
-import { RouteListe } from '@/components/trips/TripWorkspaceRoute'
+import Route from '@/components/trips/reiseplan/Route'
+import { planStrecken } from '@/lib/trips/reiseplan'
 import type { Reisevorschlag } from '@/lib/reisevorschlag/schema'
 import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
 import { routeModell } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
@@ -67,8 +68,6 @@ export function DeChAnzeigeHarness() {
   const [iata, setIata] = useState(flughafen?.iata ?? '')
   const modell = routeModell(reise)
   const thema = typeof document === 'undefined' ? 'light' : (document.body.dataset.theme === 'dark' ? 'dark' : 'light')
-  const tagId = reise.days[0]?.id ?? ''
-
   return (
     <div className="workspace-shell workspace-content" data-workspace-theme={thema} data-de-ch-harness>
       <section data-flaeche="ortssuche">
@@ -87,12 +86,12 @@ export function DeChAnzeigeHarness() {
         <Reisekarte reise={tripAlsUebersicht(reise)} href="/reisen/gast" quelle="guest" />
       </section>
       <section data-flaeche="etappen">
-        <RouteListe
-          zeilen={modell.zeilen}
-          ausgewaehlterTagId={tagId}
-          aufloesung={{ art: 'keine' }}
-          onLauf={() => {}}
-          onKante={() => {}}
+        <Route
+          reise={reise}
+          route={modell.zeilen}
+          strecken={planStrecken(reise)}
+          onHalt={() => {}}
+          onStrecke={() => {}}
         />
       </section>
       <section data-flaeche="unterkunft">

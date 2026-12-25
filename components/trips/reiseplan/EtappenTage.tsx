@@ -1,97 +1,93 @@
 'use client'
 
-import { PlanpunktStatus } from '@/components/trips/LeistungsStatus'
-import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
+import { useId, useMemo, type ReactNode } from 'react'
+import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
 
-import { useId, useMemo } from 'react'
-import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
-
-import { useGeraetekalendertag } from '@/components/account/account-home-export-1/useGeraetekalendertag'
-import { etappenAgenda, offenerEtappentag, tagesKonflikte } from '@/lib/trips/etappen-tagesagenda'
+import { etappenAgenda } from '@/lib/trips/etappen-tagesagenda'
 import { ART_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
-import { ZUORDNUNG_OFFEN } from '@/lib/trips/n12-chronology-1/laeufe'
-import { tripZeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
-import type { Trip, TripDay } from '@/types/trips'
+import { datumKurz } from '@/lib/trips/datum-anzeige'
+import { eintraegeText, type Ueberschneidung } from '@/lib/trips/reiseplan'
+import type { TripDay } from '@/types/trips'
+import { NEBENKNOPF } from './knoepfe'
 
-const SICHTBARE_TAGE = 4
+const SICHTBARE_TAGE = 7
 
-export default function EtappenTage({ days, reise, onDay }: {
+/** Die Tage eines Aufenthalts als Agenda. Jede Zeile öffnet ihren Tag. */
+export default function EtappenTage({ days, konflikte, aktion, onDay, onVerteilen }: {
   days: readonly TripDay[]
-  reise: Trip
+  konflikte: ReadonlyMap<string, readonly Ueberschneidung[]>
+  aktion?: ReactNode
   onDay: (id: string) => void
+  onVerteilen?: () => void
 }) {
   const titelId = useId()
-  const heute = useGeraetekalendertag()
   const tage = useMemo(() => etappenAgenda(days), [days])
-  const zeitpruefung = useMemo(() => tripZeitpruefung(reise), [reise])
-  const konflikte = useMemo(() => tagesKonflikte(days, zeitpruefung), [days, zeitpruefung])
-  const namen = useMemo(() => new Map([...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]
-    .map((punkt) => [punkt.id, punkt.title.trim() || ART_BEZEICHNUNG[punkt.kind]])), [reise])
-  const offen = offenerEtappentag(tage, heute)
+  const inhalt = useMemo(() => new Map(days.map((tag) => [tag.id, tag.items])), [days])
   const weitere = tage.slice(SICHTBARE_TAGE)
   const mehrereJahre = new Set(tage.flatMap((tag) => tag.iso ? [tag.iso.slice(0, 4)] : [])).size > 1
 
-  function tagesliste(auswahl: typeof tage) {
-    return (
-      <ol className="et-agenda-liste">
-        {auswahl.map((tag) => {
-          const konflikt = konflikte.get(tag.id)
-          const paar = konflikt?.ids.map((id) => namen.get(id)).filter(Boolean)
-          const nummer = 'Tag ' + tag.index
-          const titel = tag.title && tag.title !== nummer ? tag.title : tag.wochentag ?? nummer
-          return (
-            <li key={tag.id}>
-              <button type="button" className="et-agenda-tag" onClick={() => onDay(tag.id)}>
-                <span className="et-agenda-datum" aria-hidden="true">
-                  {tag.iso ? <><small>{tag.monat}</small><b>{tag.kalendertag}</b></> : <CalendarDays size={20} />}
+  const tagesliste = (auswahl: typeof tage) => (
+    <ol className="divide-y divide-border">
+      {auswahl.map((tag) => {
+        const nummer = `Tag ${tag.index}`
+        const rest = tag.anzahl - tag.vorschau.length
+        return (
+          <li key={tag.id}>
+            <button type="button" data-aufenthalt-tag={tag.id} onClick={() => onDay(tag.id)} className="flex min-h-14 w-full min-w-0 items-start gap-4 px-4 py-3 text-left hover:bg-muted/60">
+              <span className="w-[5.25rem] shrink-0">
+                <span className="block text-body font-semibold text-foreground">{tag.iso ? datumKurz(tag.iso) : nummer}</span>
+                <span className="block text-meta text-muted-foreground">
+                  {tag.wochentag ?? (tag.datumUngueltig ? 'Datum prüfen' : 'Datum offen')}{mehrereJahre && tag.iso ? ` ${tag.iso.slice(0, 4)}` : ''}
                 </span>
-                <span className="et-agenda-inhalt">
-                  <span className="et-agenda-zeile">
-                    <strong>{titel}</strong>
-                    {titel !== nummer && <small>{nummer}</small>}
-                    {mehrereJahre && tag.iso && <small>{tag.iso.slice(0, 4)}</small>}
-                    {tag.datumText ? <span className="sr-only"> · {tag.datumText}</span> : <small>{tag.datumUngueltig ? 'Datum prüfen' : 'Datum offen'}</small>}
+              </span>
+              <span className="grid min-w-0 flex-1 gap-0.5 text-body">
+                {tag.title && tag.title !== nummer ? <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{tag.title}</span> : null}
+                {tag.vorschau.map(({ punkt, uhrzeit, label }) => (
+                  <span key={punkt.id} className="text-foreground [overflow-wrap:anywhere]">
+                    {uhrzeit || label === 'Zeit prüfen' ? <span className="tabular-nums text-muted-foreground">{label} </span> : null}
+                    {punkt.title.trim() || ART_BEZEICHNUNG[punkt.kind]}
                   </span>
-                  {tag.vorschau.map(({ punkt, label }) => (
-                    <span key={punkt.id} className="et-agenda-eintrag">
-                      <span>{label}</span> {punkt.title.trim() || ART_BEZEICHNUNG[punkt.kind]}
-                      {leistungsstand(punkt) === 'vom_nutzer_markiert' && <span className="mt-1 block min-w-0"><PlanpunktStatus punkt={punkt} /></span>}
-                    </span>
-                  ))}
-                  {tag.anzahl === 0 && <span className="et-agenda-frei">Noch ohne Eintrag</span>}
-                  {tag.anzahl > tag.vorschau.length && <span className="et-agenda-mehr">
-                    {tag.anzahl - tag.vorschau.length === 1 ? 'Ein weiterer Eintrag' : (tag.anzahl - tag.vorschau.length) + ' weitere Einträge'}
-                  </span>}
-                  {konflikt && paar?.length === 2 && <span className="et-agenda-konflikt">
-                    <TriangleAlert size={14} aria-hidden="true" />
-                    <span>{konflikt.minuten ? konflikt.minuten + ' Min. Überschneidung' : konflikt.sicher ? 'Überschneidung' : 'Ortszeiten prüfen'} · {paar.join(' / ')}</span>
-                  </span>}
-                </span>
-                <ChevronRight className="et-agenda-pfeil" size={17} aria-hidden="true" />
-              </button>
-            </li>
-          )
-        })}
-      </ol>
-    )
-  }
+                ))}
+                {tag.anzahl === 0 ? <span className="text-muted-foreground">Noch frei</span> : null}
+                {rest > 0 ? <span className="text-meta text-muted-foreground">und {rest === 1 ? 'ein weiterer Eintrag' : `${rest} weitere Einträge`}</span> : null}
+                {inhalt.get(tag.id)?.some((punkt) => konflikte.has(punkt.id)) ? (
+                  <span className="mt-0.5 flex items-center gap-1.5 text-meta font-medium text-status-achtung"><TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Zeiten überschneiden sich</span>
+                ) : null}
+              </span>
+              <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="sr-only">{tag.datumText ? `${nummer}, ${tag.datumText}` : ''}{tag.anzahl > 0 ? `, ${eintraegeText(tag.anzahl)}` : ''}</span>
+            </button>
+          </li>
+        )
+      })}
+    </ol>
+  )
 
   return (
-    <section className="et-agenda" aria-labelledby={titelId}>
-      <header className="et-agenda-kopf">
-        <h3 id={titelId}>Tagesplanung</h3>
-        {offen && <button type="button" className="et-agenda-einstieg" onClick={() => onDay(offen.id)}>
-          Tag {offen.index} planen <ArrowRight size={15} aria-hidden="true" />
-        </button>}
-      </header>
-      {tage.length === 0 ? <p className="et-agenda-leer">
-        Dieser Etappe ist noch kein Reisetag zugeordnet.
-        {reise.days.some((tag) => !tag.stageId) ? ` Bis du unter «Reise ändern» festlegst, wie lange du wo bleibst, stehen deine Reisetage unter «${ZUORDNUNG_OFFEN}».` : null}
-      </p> : tagesliste(tage.slice(0, SICHTBARE_TAGE))}
-      {weitere.length > 0 && <details className="et-agenda-weitere">
-        <summary><ChevronDown size={16} aria-hidden="true" />{weitere.length === 1 ? 'Ein weiterer Tag' : weitere.length + ' weitere Tage'}</summary>
-        {tagesliste(weitere)}
-      </details>}
+    <section aria-labelledby={titelId} data-aufenthalt-teil="unternehmen" className="min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h3 id={titelId} className="text-title text-foreground">Tag für Tag</h3>
+        {aktion}
+      </div>
+      {tage.length === 0 ? (
+        <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-card border border-dashed border-input p-5">
+          <p className="min-w-0 text-body text-muted-foreground">Diesem Ziel sind noch keine Reisetage zugeteilt.</p>
+          {onVerteilen ? <button type="button" onClick={onVerteilen} className={NEBENKNOPF}>Tage verteilen</button> : null}
+        </div>
+      ) : (
+        <div className="mt-3 overflow-hidden rounded-card border border-border bg-card">
+          {tagesliste(tage.slice(0, SICHTBARE_TAGE))}
+          {weitere.length > 0 ? (
+            <details className="group border-t border-border">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted/60 [&::-webkit-details-marker]:hidden">
+                {weitere.length === 1 ? 'Ein weiterer Tag' : `${weitere.length} weitere Tage`}
+                <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="border-t border-border">{tagesliste(weitere)}</div>
+            </details>
+          ) : null}
+        </div>
+      )}
     </section>
   )
 }
