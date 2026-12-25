@@ -139,7 +139,8 @@ export default function TripWorkspaceUebersicht({
 
       <Routenkarten reise={reise} ungeplantePunkte={ungeplantePunkte} onRoute={onRoute} />
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:gap-6">
+      {/* Gleich hoch, bis eine Liste aufgeht. Dann wächst nur ihre Karte, und die Nachbarkarte bleibt ohne leere Fläche. */}
+      <div className="grid min-w-0 gap-4 has-[details[open]]:items-start lg:grid-cols-2 lg:gap-6">
         <TripWorkspaceKosten bild={bild} onItem={onItem} onBudget={onBudget} />
         <EinreiseUndZiele essentials={destinationEssentials} zeilen={einreiseZeilen} onEinreise={onEinreisePruefen} onVorbereitung={onEinreise} />
       </div>

@@ -18,9 +18,7 @@ import { requirementsProviderAus, type RequirementsProvider } from './provider'
 import { requirementsProviderNachZustand } from './zustand'
 import { officialChecklist } from './official-presentation'
 import { destinationEssentialsAbleiten } from '@/lib/trips/destination-essentials'
-import * as countryDarstellung from '@/lib/country/darstellung'
-import * as titelName from '@/lib/places/titel-name'
-import * as reisetitel from '@/lib/trips/reisetitel'
+import * as zielLaenderModul from '@/lib/trips/ziel-laender'
 import { beispielreise } from '@/lib/reiseaenderung/fixtures/reise'
 import { itineraryDirekt, itineraryEinTransit } from '@/lib/route/fixtures'
 import { OFFICIAL_REQUIREMENT_TYPES, type Trip, type TripTraveller } from '@/types/trips'
@@ -77,9 +75,7 @@ function assertUnknown(rows: OfficialEvaluation[]) {
 const DESTINATION_RENDER_ALLOW = {
   'react/jsx-runtime': () => createRequire(import.meta.url)('react/jsx-runtime'),
   'lucide-react': () => createRequire(import.meta.url)('lucide-react'),
-  '@/lib/country/darstellung': () => countryDarstellung,
-  '@/lib/places/titel-name': () => titelName,
-  '@/lib/trips/reisetitel': () => reisetitel,
+  '@/lib/trips/ziel-laender': () => zielLaenderModul,
 } as const
 
 function destinationRenderModul(name: string) {
@@ -96,16 +92,14 @@ function renderDestination(t: Trip, rows: OfficialEvaluation[]) {
   return renderToStaticMarkup(React.createElement(loaded.exports.default, { essentials: destinationEssentialsAbleiten({ reise: t, officialEvaluations: rows }), zeilen: [], onEinreise() {}, onVorbereitung() {} }))
 }
 
-test('destination essentials render allowlist executes only jsx-runtime, icons and pure name helpers', () => {
+test('destination essentials render allowlist executes only jsx-runtime, icons and the pure country projection', () => {
   assert.deepEqual(Object.keys(DESTINATION_RENDER_ALLOW), [
     'react/jsx-runtime',
     'lucide-react',
-    '@/lib/country/darstellung',
-    '@/lib/places/titel-name',
-    '@/lib/trips/reisetitel',
+    '@/lib/trips/ziel-laender',
   ])
   assert.equal(typeof destinationRenderModul('react/jsx-runtime'), 'object')
-  assert.equal((destinationRenderModul('@/lib/country/darstellung') as typeof countryDarstellung).landName, countryDarstellung.landName)
+  assert.equal((destinationRenderModul('@/lib/trips/ziel-laender') as typeof zielLaenderModul).zielLaender, zielLaenderModul.zielLaender)
   for (const name of [
     'react',
     'react-dom',
@@ -115,8 +109,8 @@ test('destination essentials render allowlist executes only jsx-runtime, icons a
     '@/lib/trips/destination-essentials',
     '@/lib/country/katalog',
     '@/lib/readiness/engine',
-    '@/lib/country/darstellung.ts',
-    ' @/lib/country/darstellung',
+    '@/lib/trips/ziel-laender.ts',
+    ' @/lib/trips/ziel-laender',
   ]) {
     assert.throws(() => destinationRenderModul(name), { message: name })
   }

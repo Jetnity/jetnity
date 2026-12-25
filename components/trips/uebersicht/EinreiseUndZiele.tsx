@@ -4,7 +4,7 @@ import { ArrowUpRight, Check, ChevronRight, TriangleAlert } from 'lucide-react'
 
 import type { EinreiseUebersichtZeile } from '@/lib/readiness/einreise-kundenanzeige'
 import type { DestinationEssentialsAbleitung } from '@/lib/trips/destination-essentials'
-import { zielLaender, type ZielLand } from '@/lib/trips/ziel-laender'
+import { zielLaender, zieleOhneLand, type ZielLand } from '@/lib/trips/ziel-laender'
 
 const REISEHINWEISE_EDA = 'https://www.eda.admin.ch/reisehinweise'
 
@@ -16,7 +16,8 @@ const STATUS: Record<ZielLand['ampel'], string> = {
 
 /**
  * «Einreise & Reiseziele»: jedes Land einmal. Solange nichts bestätigt ist, steht das
- * in einem Satz für alle Länder, mit dem Weg zur Prüfung und zur amtlichen Quelle.
+ * in einem Satz für alle Länder, mit dem Weg zur Prüfung und zur amtlichen Quelle. Erst
+ * ein bestätigtes Land unterscheidet die Zeilen; dann trägt jede ihren Stand.
  */
 export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVorbereitung }: {
   essentials: DestinationEssentialsAbleitung
@@ -28,7 +29,10 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
 }) {
   const laender = zielLaender(essentials.ziele, zeilen)
   const mitHinweisen = laender.filter((land) => land.hinweise.length > 0)
-  const offen = laender.filter((land) => land.ampel === 'neutral')
+  const ohneLand = zieleOhneLand(essentials.ziele)
+  const offen = laender.filter((land) => land.ampel === 'neutral').length
+  const nichtsBestaetigt = offen === laender.length
+  const allesBestaetigt = offen === 0 && !ohneLand
 
   return (
     <section aria-labelledby="einreise-ziele-titel" data-destination-essentials="ein" data-destination-search="nein" className="flex min-w-0 flex-col rounded-card border border-border bg-card p-5 sm:p-6">
@@ -37,12 +41,12 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
         <p className="mt-1 text-body text-muted-foreground">Sobald ein Ziel mit Land feststeht, findest du hier die Einreise dazu.</p>
       ) : (
         <>
-          <p className="mt-1 text-body text-muted-foreground" data-einreise-stand={offen.length === laender.length ? 'offen' : offen.length ? 'teilweise' : 'bestaetigt'}>
-            {offen.length === laender.length
+          <p className="mt-1 text-body text-muted-foreground" data-einreise-stand={nichtsBestaetigt ? 'offen' : allesBestaetigt ? 'bestaetigt' : 'teilweise'}>
+            {nichtsBestaetigt
               ? 'Hier liegt noch keine bestätigte Einreiseangabe vor. Verbindlich ist die Auskunft der Behörde.'
-              : offen.length > 0
-                ? 'Für einen Teil deiner Länder liegt eine bestätigte Einreiseangabe vor.'
-                : 'Gemäss den bestätigten Angaben für deine Reisenden. Prüfe sie vor der Abreise nochmals.'}
+              : allesBestaetigt
+                ? 'Gemäss den bestätigten Angaben für deine Reisenden. Prüfe sie vor der Abreise nochmals.'
+                : 'Für einen Teil deiner Ziele liegt eine bestätigte Einreiseangabe vor.'}
           </p>
           <ul className="mt-4 grid min-w-0 gap-2">
             {laender.map((land) => (
@@ -53,7 +57,10 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
                       <strong className="block text-body font-semibold text-foreground [overflow-wrap:anywhere]">{land.name}</strong>
                       {land.orte ? <span className="block text-meta text-muted-foreground [overflow-wrap:anywhere]">{land.orte}</span> : null}
                     </span>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-right text-meta text-muted-foreground max-[22rem]:shrink" data-einreise-ampel={land.ampel}>
+                    <span
+                      data-einreise-ampel={land.ampel}
+                      className={nichtsBestaetigt ? 'sr-only' : 'inline-flex shrink-0 items-center gap-1.5 text-right text-meta text-muted-foreground max-[22rem]:shrink'}
+                    >
                       {land.ampel === 'gruen' ? <Check className="h-4 w-4 shrink-0 text-status-ok" strokeWidth={2.5} aria-hidden="true" /> : null}
                       {land.ampel === 'orange' ? <TriangleAlert className="h-4 w-4 shrink-0 text-status-achtung" aria-hidden="true" /> : null}
                       {STATUS[land.ampel]}
@@ -63,6 +70,7 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
                 </li>
             ))}
           </ul>
+          {ohneLand ? <p className="mt-3 text-meta text-muted-foreground" data-einreise-ohne-land="">Noch ohne Land und deshalb ohne Einreiseangabe: {ohneLand}.</p> : null}
         </>
       )}
 
@@ -75,9 +83,9 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
               </summary>
               <dl className="grid gap-4 px-1 pb-3 pt-1">
-                {land.hinweise.map(({ id, titel, bereich }) => (
+                {land.hinweise.map(({ id, titel, ort, bereich }) => (
                   <div key={id} className="min-w-0">
-                    <dt className="text-sm font-semibold text-foreground">{titel}</dt>
+                    <dt className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">{ort ? `${titel} · ${ort}` : titel}</dt>
                     <dd className="mt-0.5 min-w-0">
                       <p className="text-body text-foreground">{bereich.text}</p>
                       {bereich.details.map((detail) => (
