@@ -2,7 +2,7 @@
 //
 // Womit eine Suche in Organisieren beginnt: offene Strecken und offene Nächte
 // dieser Reise. Beides kommt aus denselben Ableitungen wie «Als Nächstes» in der
-// Übersicht (`mobilitaetsAbdeckung`, Reiseprüfung) und wird hier nicht neu bewertet.
+// Übersicht (Reiseprüfung, `offeneStrecken`) und wird hier nicht neu bewertet.
 // Eine Vorbelegung ist nie mehr als das, was die Reise schon sagt; Fehlendes bleibt leer.
 
 import { mobilitaetsAbdeckung, type Bewegungskante } from '@/lib/mobility/kanten'
@@ -13,6 +13,7 @@ import { naechteHalboffen, unterkunftAbdeckung, type UnterkunftLuecke } from '@/
 import type { Flugart } from '@/lib/trips/organisieren/booking-flug'
 import type { EintragVorgabe } from '@/lib/trips/reiseschritte'
 import { orteAufzaehlen, ortKurz, streckenName } from '@/lib/trips/reisetitel'
+import { offeneStrecken, uebersprungeneStrecken } from '@/lib/trips/reiseschritte'
 import { tripAuditV1, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
 import type { Suchkategorie } from '@/lib/trips/workspace-mode'
 import type { Trip, TripItem, TripItemKind, TripStage } from '@/types/trips'
@@ -33,15 +34,12 @@ function tagAm(reise: Trip, datum: string | null, stageId?: string | null): stri
 }
 
 /**
- * Offen ist eine Strecke, wenn die Verbindungsableitung sie offen nennt und die
- * Reiseprüfung dazu keinen möglichen, aber unvollständigen Eintrag gefunden hat.
+ * Offen ist eine Strecke, wenn die Reiseprüfung sie offen nennt. Dieselbe Ableitung
+ * wie «Als Nächstes». Vergangene Daten filtert der Aufrufer.
  */
-function offeneStrecken(kanten: readonly Bewegungskante[], bericht: TripAuditReport, heute: string | null): Bewegungskante[] {
-  const unklar = new Set(bericht.findings
-    .filter((fund) => fund.domain === 'mobility' && fund.state === 'unknown' && fund.refs.sectionId)
-    .map((fund) => fund.refs.sectionId))
-  return kanten.filter((kante) => kante.status === 'open' && !(kante.date && unklar.has(kante.id))
-    && (!heute || !kante.date || kante.date >= heute))
+function offeneStreckenHeute(reise: Trip, kanten: readonly Bewegungskante[], bericht: TripAuditReport, ungeplant: readonly TripItem[], heute: string | null): Bewegungskante[] {
+  return offeneStrecken(reise, kanten, uebersprungeneStrecken(reise), bericht, ungeplant)
+    .filter((kante) => !heute || !kante.date || kante.date >= heute)
 }
 
 /** Offene Nächte in der Reihenfolge der Reise. Der Bericht ordnet nach Kennung, nicht nach Datum. */
@@ -60,11 +58,11 @@ function offeneNaechte(reise: Trip, ohneTag: readonly TripItem[], bericht: TripA
 
 export function offenInReise(reise: Trip, ohneTag: readonly TripItem[], heute: string | null = null): OffenInReise {
   const ungeplant = ungeplantePunkteLesen(reise, ohneTag)
-  const bericht = tripAuditV1(reise, ungeplant)
+  const bericht = tripAuditV1(reise, ungeplant, {})
   const alleStrecken = mobilitaetsAbdeckung(reise, ungeplant).kanten
   return {
     alleStrecken,
-    strecken: offeneStrecken(alleStrecken, bericht, heute),
+    strecken: offeneStreckenHeute(reise, alleStrecken, bericht, ungeplant, heute),
     naechte: offeneNaechte(reise, ungeplant, bericht, heute),
   }
 }
@@ -208,6 +206,7 @@ const EINTRAG_ART: Record<Suchkategorie, TripItemKind> = {
 export function eintragVorgabe(reise: Trip, kategorie: Suchkategorie, wahl: {
   datum?: string | null
   etappeId?: string | null
+  bis?: string | null
   von?: Flugende
   nach?: Flugende
 } = {}): EintragVorgabe | null {
@@ -222,5 +221,5 @@ export function eintragVorgabe(reise: Trip, kategorie: Suchkategorie, wahl: {
     titel: `${von.anzeige ?? von.name} → ${nach.anzeige ?? nach.name}`,
     von: { name: von.name, placeId: von.placeId }, nach: { name: nach.name, placeId: nach.placeId },
   } : null
-  return { kind: EINTRAG_ART[kategorie], tagId, ...strecke }
+  return { kind: EINTRAG_ART[kategorie], tagId, ...(wahl.bis ? { bis: wahl.bis } : {}), ...strecke }
 }

@@ -94,6 +94,7 @@ test('Flugstrecken nennen Orte und Tage der Reise und erfinden nichts dazu', () 
 test('«Selbst eintragen» übernimmt den Tag der Suche und nur bekannte Strecken', () => {
   const reise = dreiZiele()
   assert.deepEqual(eintragVorgabe(reise, 'unterkunft', { datum: '2027-02-17', etappeId: 'e-co' }), { kind: 'stay', tagId: 'tag-12' })
+  assert.deepEqual(eintragVorgabe(reise, 'unterkunft', { datum: '2027-02-17', etappeId: 'e-co', bis: '2027-02-20' }), { kind: 'stay', tagId: 'tag-12', bis: '2027-02-20' })
   assert.deepEqual(eintragVorgabe(reise, 'aktivitaeten', { etappeId: 'e-pe' }), { kind: 'activity', tagId: 'tag-15' })
   assert.deepEqual(eintragVorgabe(reise, 'mietwagen'), { kind: 'rental_car', tagId: 'tag-1' })
   const [, hin] = flugstrecken(reise, offen(reise))

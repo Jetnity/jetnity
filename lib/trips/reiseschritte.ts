@@ -126,7 +126,7 @@ function fluegeOhneRoute(reise: Trip, ungeplant: readonly TripItem[]): TripItem[
  * Chiang Mai und zurück, bevor es nach Phuket geht, gibt es keine Strecke Chiang Mai → Phuket. Die
  * Prüfung nennt sie trotzdem. Sie wird kein Schritt, gilt aber auch nicht als geplant.
  */
-function uebersprungeneStrecken(reise: Trip): Set<string> {
+export function uebersprungeneStrecken(reise: Trip): Set<string> {
   const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
   const nummer = new Map(reise.days.map((tag) => [tag.id, tag.dayIndex]))
   const besuche = aufenthalte(reise).filter((besuch) => besuch.dayIds.length > 0).map((besuch) => ({
@@ -150,7 +150,7 @@ function uebersprungeneStrecken(reise: Trip): Set<string> {
  * Ein Flug ohne Route könnte für die Prüfung jede Strecke sein. Hier zählt der Reisetag, an
  * dem er steht: Dort ist die Strecke begonnen, an allen anderen Tagen bleibt sie offen.
  */
-function offeneStrecken(reise: Trip, kanten: readonly Bewegungskante[], uebersprungen: ReadonlySet<string>, bericht: TripAuditReport, ungeplant: readonly TripItem[]): Bewegungskante[] {
+export function offeneStrecken(reise: Trip, kanten: readonly Bewegungskante[], uebersprungen: ReadonlySet<string>, bericht: TripAuditReport, ungeplant: readonly TripItem[]): Bewegungskante[] {
   if (!ausgewertet(bericht, 'mobility') || !ausgewertet(bericht, 'stays')) {
     return kanten.filter((kante) => kante.status === 'open' && !uebersprungen.has(kante.id))
   }

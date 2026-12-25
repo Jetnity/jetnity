@@ -43,6 +43,14 @@ function lueckeReise() {
   return reise
 }
 
+/** Mehr als vier Schritte, damit «Als Nächstes» den Aufklappknopf zeigt. */
+function tippflaecheReise() {
+  const reise = inZukunft(aufenthaltFixture())
+  for (const tag of reise.days) tag.items = []
+  reise.ohneTag = []
+  return reise
+}
+
 before(async () => {
   const [css, js] = await Promise.all([projektCss(), bundeln(false)])
   html = dokument(css, 'var __name=(fn)=>fn;' + js)
@@ -645,8 +653,9 @@ test('A03-R1: Tippfläche verlangt Layout- und geometrische Höhe, Float-Toleran
   assert.equal(tippflaecheMindestens44(44, 43.6), false, 'Layout-Höhe 43,6 CSS-px')
   assert.equal(tippflaecheMindestens44(43, 43), false, 'Layout-Höhe 43 CSS-px')
 
-  const { context, page, errors } = await oeffnen(aprilHarnessReise(), 1280, 960, 'light', 100)
+  const { context, page, errors } = await oeffnen(tippflaecheReise(), 1280, 960, 'light', 100)
   try {
+    assert.ok(await page.getByRole('button', { name: /weitere Schritte anzeigen|weiteren Schritt anzeigen/ }).count())
     const proben = await page.evaluate(() => {
       const messen = (hoehe: string, top: number) => {
         const knopf = document.createElement('button')

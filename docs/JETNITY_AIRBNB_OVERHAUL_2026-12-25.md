@@ -25,7 +25,7 @@ Dieses Dokument hält Plan, Ergebnis und Restpunkte fest. Die Entscheidung steht
 - Startseite und öffentliche Seiten: gemeinsames Raster, Hell und Dunkel, Kernaussage «Deine ganze Reise. Intelligent an einem Ort.»
 - Planen, Meine Reisen, Konto-Start: ein Weg je Aufgabe, «Selbst planen» und «Jetnity Pro».
 - Reiseplan: Route, Aufenthalt, Tag und Strecke in einer Fläche.
-- Organisieren: Bestand, Suche und eigenes Eintragen je Kategorie.
+- Organisieren: Bestand, Suche und eigenes Eintragen je Kategorie. Offene Strecken folgen derselben Reiseprüfung wie «Als Nächstes». «Selbst eintragen» bei der Unterkunft übernimmt Check-in und Check-out.
 - Vorbereitung, Einreise, Anmeldung und Reise ändern: dieselbe ruhige Darstellung. Sichtbare Wörter «Etappe» und «Planpunkt» heissen «Ziel» und «Eintrag».
 - Reisebegleiter, Sicherheitshinweise, Reisezeit, Preisangabe und Kartenliste folgen denselben Tokens und derselben Alltagssprache.
 - Übersicht: neuer Vertrag für Reiseschritte, Routenkarten, Kosten und Länder.
@@ -39,7 +39,8 @@ Lokal auf dem Feature-Branch, nach den letzten Korrekturen:
 - `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`: PASS
 - Production-Build: PASS
 - Übersicht- und Workspace-Browsertests der berührten Dateien: erster Gesamtlauf 77 von 79, zwei Fälle danach einzeln grün, vollständiger Wiederholungslauf 79 von 79
-- Weitere berührte Unit-Tests, darunter Reiseschritte, Pflichtkorrekturen, Reiseänderung, Begleiterkatalog, Reisegraph und Timeline: PASS
+- Nach dem Merge von `main` `d92f63adf`: Routenhinweis-Browsertests 13 von 13, Workspace-Niveau 5 von 5
+- Weitere berührte Unit-Tests, darunter Reiseschritte, Organisieren, Pflichtkorrekturen, Reiseänderung, Begleiterkatalog, Reisegraph und Timeline: PASS
 
 `npm run test:core` lokal nicht als Gesamtgrün gewertet: native PostgreSQL-Nachweise fehlen in dieser Umgebung. Massgebend bleibt die Pflicht-CI.
 

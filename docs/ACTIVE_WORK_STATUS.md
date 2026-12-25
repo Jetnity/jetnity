@@ -2,9 +2,9 @@
 
 ## 25.12.2026 — Gesamt-Überarbeitung auf ruhige Hell/Dunkel-Oberfläche, Draft
 
-PO-Direktauftrag vom 25.12.2026. Branch `cursor/jetnity-airbnb-overhaul-20261225-7fdb`, `main` `cb2408571` enthalten. ADR-0281. Startseite, öffentliche Seiten, Planen, Reisen, Konto, Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise und Reise ändern folgen zwei neutrale Darstellungen. Die vier Live-Mängel der Übersicht sind behoben: keine leeren Spalten, ein kurzer Pflichthinweis, offene Punkte nur unter «Als Nächstes», Länder einmal. Kunden-UI ohne «KI», Schweizer `ss`. Keine Änderung an CI-Workflow, Datenbank, RLS, Auth, 2FA oder Admin. CHF 0. Kein Ready, kein Merge, kein Deploy.
+PO-Direktauftrag vom 25.12.2026. Branch `cursor/jetnity-airbnb-overhaul-20261225-7fdb`, `main` `d92f63adf` enthalten. ADR-0281. Startseite, öffentliche Seiten, Planen, Reisen, Konto, Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise und Reise ändern folgen zwei neutrale Darstellungen. Die vier Live-Mängel der Übersicht sind behoben: keine leeren Spalten, ein kurzer Pflichthinweis, offene Punkte nur unter «Als Nächstes», Länder einmal. Kunden-UI ohne «KI», Schweizer `ss`. Keine Änderung an CI-Workflow, Datenbank, RLS, Auth, 2FA oder Admin. CHF 0. Kein Ready, kein Merge, kein Deploy.
 
-Lokal PASS: Typecheck, Lint (0 Fehler), `check:*`, Production-Build. Übersicht-/Workspace-Browsertests: erster Gesamtlauf 77/79, danach einzeln und im Wiederholungslauf 79/79. `test:core` lokal nicht als Gesamtgrün gewertet (native PostgreSQL). Nächster Schritt: Draft-PR, dann STOP zur unabhängigen TL-Exact-Head-Abnahme. [Bericht](JETNITY_AIRBNB_OVERHAUL_2026-12-25.md).
+Lokal PASS: Typecheck, Lint der berührten Dateien, `check:exports`. Organisieren liest offene Strecken aus derselben Reiseprüfung wie «Als Nächstes»; «Selbst eintragen» bei der Unterkunft gibt das Check-out mit. Routenhinweis-Browsertests nach dem Main-Merge: 13/13. `test:core` lokal nicht als Gesamtgrün gewertet (native PostgreSQL). Nächster Schritt: Draft-PR, dann STOP zur unabhängigen TL-Exact-Head-Abnahme. [Bericht](JETNITY_AIRBNB_OVERHAUL_2026-12-25.md).
 
 ## 24.12.2026 — BG1 V11, finaler evidenzgebundener Vertrag
 

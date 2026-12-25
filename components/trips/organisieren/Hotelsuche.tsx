@@ -97,7 +97,7 @@ export default function Hotelsuche({ reise, offen, satz, startId, startOrt }: {
         onSuche={(suche, ort) => setErgebnis((alt) => ({ schluessel, suche, ort, lauf: (alt?.lauf ?? 0) + 1 }))} />
     </Suchabschnitt>
     {gezeigt ? <Stay22Ergebnisse key={gezeigt.lauf} suche={gezeigt.suche} ort={gezeigt.ort} schliessen={() => setErgebnis(null)} /> : null}
-    <SelbstEintragen kategorie="unterkunft" vorgabe={eintragVorgabe(reise, 'unterkunft', { datum: aufenthalt.anreise, etappeId: stage?.id })} />
+    <SelbstEintragen kategorie="unterkunft" vorgabe={eintragVorgabe(reise, 'unterkunft', { datum: aufenthalt.anreise, etappeId: stage?.id, bis: aufenthalt.abreise })} />
   </>
 }
 

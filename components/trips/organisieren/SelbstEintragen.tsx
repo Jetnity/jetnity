@@ -5,7 +5,7 @@ import type { Suchkategorie } from '@/lib/trips/workspace-mode'
 import { useEintragen } from './OrganisierenKontext'
 
 const TEXTE: Record<Suchkategorie, { satz: string; knopf: string }> = {
-  fluege: { satz: 'Trag den Flug selbst ein, dann steht er mit Datum und Strecke in deinem Reiseplan.', knopf: 'Flug eintragen' },
+  fluege: { satz: 'Trag den Flug selbst ein. Datum und Strecke ergänzt du danach im Reiseplan.', knopf: 'Flug eintragen' },
   unterkunft: { satz: 'Trag die Unterkunft selbst ein, dann zählen die Nächte als geplant.', knopf: 'Unterkunft eintragen' },
   aktivitaeten: { satz: 'Trag deine Aktivität selbst ein und gib ihr einen Tag im Reiseplan.', knopf: 'Aktivität eintragen' },
   verbindungen: { satz: 'Trag Zug, Bus, Fähre oder Flug selbst ein, dann ist die Strecke geplant.', knopf: 'Verbindung eintragen' },
