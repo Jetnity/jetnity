@@ -17,19 +17,19 @@ export type EntdeckenZiel = Omit<Ziel, 'idea'> & Redaktion & Readonly<{ idea: st
 // Redaktionelle Vorschläge, keine Anbieter- oder Ortsbestätigung.
 const REDAKTION: Record<Ziel['placeId'], Redaktion> = {
   'geonames:1650535': {
-    beschreibung: 'Zeit für Ubud, Natur und ruhige Strandtage: Verbinde in deiner Reiseidee Entdecken mit Pausen und lokaler Küche.',
+    beschreibung: 'Für alle, die Ausflüge ins Grüne und freie Tage am Meer abwechseln möchten. Plane die Fahrten zwischen den Orten grosszügig ein.',
     themen: ['natur', 'strand', 'erholung'],
   },
   'geonames:2267057': {
-    beschreibung: 'Aussichtspunkte und gutes Essen als Ausgangspunkt: Sammle Ideen für deine Stadttage und einen Ausflug ans Meer.',
+    beschreibung: 'Eine Stadt für Tage zu Fuss und mit dem Tram. Lass am Nachmittag Luft im Plan, dann bleibt abends Zeit für ein langes Essen.',
     themen: ['stadt-kultur', 'strand'],
   },
   'geonames:2657915': {
-    beschreibung: 'Wandern, Wellness und Matterhornblick: Nimm dir eine Auszeit in den Bergen und plane Bewegung und Ruhe in deinem eigenen Tempo.',
+    beschreibung: 'Kurz und erholsam: am Morgen in die Berge, danach Ruhe. Das Dorf ist autofrei, die Anreise gelingt am einfachsten mit der Bahn.',
     themen: ['natur', 'erholung'],
   },
   'geonames:2759794': {
-    beschreibung: 'Grachten, Museen und eine Fahrradtour: Stelle dir abwechslungsreiche Stadttage mit Zeit für besondere Restaurants zusammen.',
+    beschreibung: 'Vieles liegt nah beieinander und lässt sich mit dem Velo verbinden. Ein Haus für Regentage gehört in jeden Plan.',
     themen: ['stadt-kultur'],
   },
 }
