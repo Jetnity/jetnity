@@ -1,8 +1,13 @@
 {
   "zustand": "PREPARED_DISABLED",
   "stripeTestsUndAboAnbindung": "PASS",
+  "bestehendeAboAnbindungstests": 16,
+  "bestehendeAboTestsGesamt": 46,
+  "nativeAboTests": "NOT_RUN",
+  "nativeAboUrsache": "local_postgresql_not_available",
   "netzwerk": "in den Tests gesperrt",
   "envAktivierung": false,
+  "echteAnbieteranfragen": false,
   "geschuetzteHashes": {
     "lib/abo/abo-stand.ts": "437f7d3a0017950f00d3967d4cff3a6b3939347d9460647b1e861e43814348a6",
     "lib/abo/ki-anfrage.ts": "392dbe59e1f4fd14d62597da8202952388792c31b4e4d1f9a221e190251b2759",
@@ -13,5 +18,18 @@
     "package.json": "e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c",
     "package-lock.json": "67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c",
     ".env.example": "d71260aa879b1879abcd2f2fbda1caced731720109e706609093c411eae22bd5"
+  },
+  "codeHashes": {
+    "lib/abo/stripe/adapter.test.ts": "87733b431a4b4354432fd6fb20b3fe94c346c3aee0262a67d0b234b1a22fe530",
+    "lib/abo/stripe/adapter.ts": "2f0deb3de99371e8f6cbb6e319df95c50c0256d89463e0f4e4d7df8d01332667",
+    "lib/abo/stripe/checkout.test.ts": "c17c64a69a1e3e33a40f6a7a6491d2ef3403f118d1a14321366e529cd9fa50eb",
+    "lib/abo/stripe/checkout.ts": "6f423e52c761c512b5ee0896c83cca1fae5f80e0ecf5941d4c57d5c313053643",
+    "lib/abo/stripe/fixtures.ts": "cc51cb2c182cecef16b212941508d069496548b3d7979c284d0959effdbf7297",
+    "lib/abo/stripe/speicher.ts": "f5064216a722dfb7a2381cfd9cf190878f8ec9024cc9fcaa364eedcf3bd5a8b0",
+    "lib/abo/stripe/uebersetzung.test.ts": "ca83b3325aebb340b6c9ccf331ead5cf1f114139c117e90625cfb65e3d7378f5",
+    "lib/abo/stripe/uebersetzung.ts": "ee9ac56015ab508b0e159b4d7f39268f3f7aa05b31f3b31ff7cdad2413b4c3e4",
+    "lib/abo/stripe/webhook.test.ts": "52460a38e3c48941ef1aed8eab835b7e46a267e5aa657772f52072003ea475d9",
+    "lib/abo/stripe/webhook.ts": "c20493bf26f6104462856bc9ab086fe8aba682bae10daac106f7ba16ccd46de8",
+    "lib/abo/stripe/zustand.ts": "62d4c7ae12453f91e152ded2669f046f6f4938a1c21d74b749d69fcf5393b247"
   }
 }

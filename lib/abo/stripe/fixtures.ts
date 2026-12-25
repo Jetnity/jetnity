@@ -26,6 +26,7 @@ export function stripeAboObjekt(teile: Record<string, unknown> = {}) {
 
 export function stripeAboStand(teile: Partial<{
   id: string
+  customer: string | null
   status: string
   cancelAtPeriodEnd: boolean
   pauseCollection: boolean
@@ -34,6 +35,7 @@ export function stripeAboStand(teile: Partial<{
 }> = {}) {
   return {
     id: TEST_ABO,
+    customer: TEST_KUNDE,
     status: 'active',
     cancelAtPeriodEnd: false,
     pauseCollection: false,

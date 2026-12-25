@@ -2,15 +2,18 @@
 //
 // Lokales Abbild der kanonischen Übernahme `abo_stand_uebernehmen()`.
 // Keine Datenbank, keine zweite Abo-Wahrheit, nur der isolierte Nachweis.
+// Ereignisbuch und Abo-Stand sind getrennte lokale Speicher, nicht atomar.
 
 import { aboStandSchema, type AboStand } from '../abo-stand'
+import { aboBerechtigt } from './uebersetzung'
 
 export type Uebernahme = 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH'
 
+/** Historisches Verarbeitungsergebnis. Enthält keine aktuelle Berechtigung. */
 export type EreignisErgebnis = {
   id: string
   ausgang: 'VERARBEITET' | 'IGNORIERT'
-  berechtigt: false | true
+  anbieterRef: string | null
 }
 
 export class PersistenzFehler extends Error {
@@ -23,6 +26,7 @@ export class PersistenzFehler extends Error {
 export type KanonischerSpeicher = {
   uebernehmen: (stand: AboStand, jetztMs: number) => Uebernahme
   lesen: (anbieter: string, anbieterRef: string) => AboStand | null
+  aktuellBerechtigt: (anbieter: string, anbieterRef: string, jetztMs: number) => boolean
   alle: () => AboStand[]
 }
 
@@ -34,6 +38,7 @@ export type Ereignisbuch = {
 export type Kontozuordnung = {
   kontoFuerAbo: (anbieterRef: string) => string | null
   kontoFuerKunde: (kunde: string) => string | null
+  kundeFuerAbo: (anbieterRef: string) => string | null
   setzen: (eingabe: { konto: string; anbieterRef?: string; kunde?: string }) => void
 }
 
@@ -70,6 +75,10 @@ export function kanonischenSpeicherAnlegen(optionen: { fehlschlag?: boolean } = 
     lesen(anbieter, anbieterRef) {
       return zeilen.get(schluessel(anbieter, anbieterRef)) ?? null
     },
+    aktuellBerechtigt(anbieter, anbieterRef, jetztMs) {
+      const stand = zeilen.get(schluessel(anbieter, anbieterRef))
+      return stand ? aboBerechtigt(stand, jetztMs) : false
+    },
     alle() {
       return [...zeilen.values()]
     },
@@ -92,12 +101,16 @@ export function ereignisbuchAnlegen(optionen: { fehlschlag?: boolean } = {}): Er
 export function kontozuordnungAnlegen(): Kontozuordnung {
   const abos = new Map<string, string>()
   const kunden = new Map<string, string>()
+  const aboKunde = new Map<string, string>()
   return {
     kontoFuerAbo(anbieterRef) {
       return abos.get(anbieterRef) ?? null
     },
     kontoFuerKunde(kunde) {
       return kunden.get(kunde) ?? null
+    },
+    kundeFuerAbo(anbieterRef) {
+      return aboKunde.get(anbieterRef) ?? null
     },
     setzen({ konto, anbieterRef, kunde }) {
       if (anbieterRef) {
@@ -109,6 +122,11 @@ export function kontozuordnungAnlegen(): Kontozuordnung {
         const bisher = kunden.get(kunde)
         if (bisher && bisher !== konto) throw new PersistenzFehler('Dieser Kunde gehört zu einem anderen Konto')
         kunden.set(kunde, konto)
+      }
+      if (anbieterRef && kunde) {
+        const bisher = aboKunde.get(anbieterRef)
+        if (bisher && bisher !== kunde) throw new PersistenzFehler('Dieses Abo gehört zu einem anderen Kunden')
+        aboKunde.set(anbieterRef, kunde)
       }
     },
   }

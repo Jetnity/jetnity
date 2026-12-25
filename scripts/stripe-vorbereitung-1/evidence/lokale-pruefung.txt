@@ -1,10 +1,11 @@
-Stripe-Vorbereitung Slice 1 – lokale Prüfung
+Stripe-Vorbereitung Slice 1 – lokale Prüfung nach TL-Restauftrag PR #1385
 Datum: 2026-12-25
 Basis: cb24085712d470f7c3e2d1e00cd46c7d2af931d9
+Geprüfter Vorgänger-Head: b7a7f0bfab4b2b733d754ce2e74819e0774c0959
 Zustand: PREPARED_DISABLED
 
 PASS  node scripts/stripe-vorbereitung-1/pruefen.mjs
-      44/44 Tests: 28 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
+      53/53 Tests: 37 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
 PASS  npm run typecheck
 PASS  npm run lint  (0 errors)
 PASS  npm run check:dead
@@ -18,7 +19,17 @@ PASS  node --test scripts/official-truth-bg1-five-minute-integrity-alarm.test.mj
 
 NOT_RUN  lib/abo/ki-kontingent-native.test.ts
          Ursache: local_postgresql_not_available
+         Zusätzlich fail-closed: local_proof_connection_override_forbidden
+         Es wurde kein Cluster gestartet und keine entfernte Datenbank angesprochen.
          Die Datei bleibt byte-identisch. Massgebend ist die Pflicht-CI.
+         Bestehende 46 Abo-Tests: 16 Anbindung lokal PASS, 30 native NOT_RUN.
+
+Gegenproben Restauflagen:
+PASS  B04-R1 Wiederholung nach Kündigung, Ablauf, Zahlungsstatus, unklar
+PASS  B04-R2 widersprüchliche Konto-/Kundenbindung, fremder Anbieterstand
+PASS  B04-R3 Teilfehler mit Wiederaufnahme, parallele Ereignisse
+PASS  B02-R1 ungültige Laufzeitwerte, Periodengrenzen, trialing bleibt unklar
 
 Keine externen Stripe- oder Modellanfragen in den lokalen Prüfungen.
 Keine neuen Dependencies. Keine öffentlichen Checkout-, Portal- oder Webhook-Routen.
+ci.yml und geschützte Hash-Pins unverändert.

@@ -1,6 +1,6 @@
 # Stripe-Vorbereitung, Slice 1: Jetnity Pro
 
-Stand: 25. Dezember 2026. Auftrag: TL-Entwicklungsauftrag B, Update 13. Zustand: **`PREPARED_DISABLED`**. Keine Stripe-Aktivierung, keine Live-Zahlung, keine Installation, CHF 0.
+Stand: 25. Dezember 2026. Auftrag: TL-Entwicklungsauftrag B, Update 13, plus Restauftrag zu PR #1385. Zustand: **`PREPARED_DISABLED`**. Keine Stripe-Aktivierung, keine Live-Zahlung, keine Installation, CHF 0.
 
 `DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` bleiben auf Anweisung unverändert. Die Entscheidungen dieses Slices stehen deshalb hier und müssen nach der Abnahme dort nachgetragen werden.
 
@@ -29,8 +29,9 @@ Autorität:
 - Preis, Tarif, Betrag, Währung nur serverseitig. In diesem Slice sind Preis, Intervall, Steuer, Rabatt und Betrag `null`.
 - Weiterleitung nur auf `/account` oder `/planen`.
 - Checkout-Rückkehr und `checkout.session.completed` begründen keine Berechtigung.
-- Unbekannte oder unvollständige Evidenz bleibt fail-closed.
+- Unbekannte, unvollständige oder widersprüchliche Evidenz bleibt fail-closed.
 - Der vorbereitete Adapter liest keine ENV und öffnet kein Netz.
+- Historisches Ereignisergebnis und aktuelle Abo-Berechtigung sind getrennt.
 
 Die isolierte Übernahme in `lib/abo/stripe/speicher.ts` bildet nur die Regeln von `abo_stand_uebernehmen()` nach. Sie ist kein zweiter Speicher und schreibt nicht in die Datenbank.
 
@@ -45,10 +46,19 @@ Die isolierte Übernahme in `lib/abo/stripe/speicher.ts` bildet nur die Regeln v
 | `canceled`, `incomplete_expired` | `beendet` | nein |
 | `paused`, `pause_collection`, `trialing` | `unklar` | nein |
 | jeder andere oder fehlende Zustand | `unklar` bzw. kein Stand | nein |
+| ungültiger, unvollständiger oder nicht prüfbarer Anbieterwert | kein Stand | nein |
 
 `trialing` bleibt `unklar`, bis ein Produktentscheid vorliegt. Das folgt der vorgesehenen Matrix aus `docs/ABOSYSTEM_SLICE_1_2026-12-24.md`. Vor einer echten Anbindung ist die dann gültige Stripe-Dokumentation erneut zu prüfen.
 
 Kein Stripe-Zustandswechsel verlängert das Abo gratis und setzt kein Testkontingent zurück.
+
+Laufzeitgrenzen für gelesene Anbieterstände:
+
+- `id` und `status` sind nicht-leere Zeichenketten bis 200 Zeichen.
+- `cancel_at_period_end` muss ein Boolean sein.
+- Periodenbeginn und -ende sind positive ganze Unix-Sekunden bis 2100-01-01, Ende nach Beginn, höchstens fünf Schaltjahre.
+- `jetztMs` muss endlich und positiv sein.
+- `customer` darf fehlen oder eine gültige Kennung sein; ein vorhandener, aber ungültiger Wert wird abgelehnt.
 
 ## Checkout und Portal
 
@@ -62,14 +72,21 @@ Isoliert geprüft, ohne öffentliche Route und ohne registrierten Stripe-Webhook
 
 1. HMAC-SHA256 über `t.rohkoerper`, zeitkonstante Prüfung, Toleranz fünf Minuten.
 2. Ereigniskennung `evt_…` ist die Idempotenzkennung.
-3. Dieselbe Kennung erneut: `WIEDERHOLUNG`, kein zweites Schreiben.
-4. Älterer `anbieterStand`: `VERALTET`, neuerer bestätigter Stand bleibt.
-5. Gleicher Zeitpunkt mit anderem Inhalt: `WIDERSPRUCH`, Status `unklar`.
-6. Fehlende Kontozuordnung oder fehlender gelesener Anbieterstand: keine Freigabe, kein Erfolg.
-7. Unbekanntes Ereignis: `IGNORIERT`, keine Freigabe.
-8. Persistenzfehler: `ok: false`, Ereignis nicht als erledigt gemerkt.
+3. Dieselbe Kennung erneut: `WIEDERHOLUNG`, kein zweites Schreiben. `berechtigt` ist immer die **aktuelle** kanonische Berechtigung, nie das historische Ereignisergebnis.
+4. Das Ereignisbuch speichert nur `ausgang` und die Abo-Kennung, keine Berechtigungsfreigabe.
+5. Älterer `anbieterStand`: `VERALTET`, neuerer bestätigter Stand bleibt.
+6. Gleicher Zeitpunkt mit anderem Inhalt: `WIDERSPRUCH`, Status `unklar`.
+7. Fehlende oder widersprüchliche Konto-, Kunden- oder Abo-Zuordnung: keine Freigabe, kein Erfolg.
+8. Gelesener Anbieterstand muss zur erwarteten Abo-Kennung und, wenn bekannt, zur Kundenkennung passen.
+9. Rechnung ohne Abonnementkennung wird nicht als Abo behandelt.
+10. Unbekanntes Ereignis: `IGNORIERT`, keine Freigabe.
+11. Persistenzfehler vor der Abo-Übernahme: `ok: false`, `geschrieben: false`, Ereignis nicht gemerkt.
+12. Abo übernommen, Ereignisbuch fehlgeschlagen: `ok: false`, `geschrieben: true`, `wiederaufnahme: true`. Die Wiederholung übernimmt denselben Stand idempotent (`UNVERAENDERT`) und merkt das Ereignis danach.
+13. Parallele Ereignisse desselben Abos laufen lokal hintereinander. Es entsteht keine zweite Buchung.
 
-Es gibt keine behauptete systemübergreifende Atomarität. Die spätere Speicherung muss `abo_stand_uebernehmen()` verwenden.
+`berechtigt` im Webhook-Ausgang ist die aktuelle Berechtigung aus dem kanonischen Speicher. Kündigung, Ablauf, offene Zahlung und `unklar` bleiben auch bei Ereigniswiederholung unberechtigt.
+
+Es gibt keine behauptete Atomarität zwischen Abo-Speicher und Ereignisbuch und keine systemübergreifende Atomarität. Die dauerhafte Ereignisspeicherung bleibt ein separater Folgeblock. Die spätere Speicherung muss `abo_stand_uebernehmen()` verwenden.
 
 ## Späterer Datenbankbedarf
 
@@ -101,11 +118,11 @@ Lokal:
 node scripts/stripe-vorbereitung-1/pruefen.mjs
 ```
 
-Lokal PASS: 28 neue Stripe-Tests und die 16 bestehenden Abo-Anbindungstests, Typecheck, Lint (0 Fehler), `check:*`, Production-Build, BG1 Offline 7/7. Die nativen Abo-Fälle aus #1381 bleiben unverändert; lokal fehlt PostgreSQL (`local_postgresql_not_available`), massgebend ist die Pflicht-CI.
+Die bestehenden 46 Abo-Tests aus #1381 bleiben unverändert: 16 Anbindungstests plus 30 native Fälle. Die Anbindungstests laufen lokal mit. Die nativen Fälle brauchen PostgreSQL; lokal gilt `NOT_RUN` / `local_postgresql_not_available`. Massgebend ist die Pflicht-CI.
 
-Gegenproben: ungültige Signatur, Browserpreis, Checkout-Rückkehr, Persistenzfehler, ENV-Werte, Netzwerksperre.
+Gegenproben zu den Restauflagen: Wiederholung nach Kündigung/Ablauf/Zahlungsstatus, widersprüchliche Konto-Kunden-Zuordnung, fremder Anbieterstand, Teilfehler mit Wiederaufnahme, parallele Ereignisse, ungültige Laufzeitwerte, `trialing`.
 
-Evidence und SHA-256: `scripts/stripe-vorbereitung-1/evidence/`.
+Evidence und SHA-256: `scripts/stripe-vorbereitung-1/evidence/`. Die Summen binden die Evidence an den geprüften Code-Stand unter `lib/abo/stripe/`.
 
 ## Aktivierungsplan – nicht ausführen
 
@@ -126,12 +143,13 @@ Jeder Schritt braucht ein eigenes PO-Go. Dieser Slice ist keine Aktivierungsfrei
 
 ## Offene Punkte
 
-- Unabhängige Exact-Head-TL-Abnahme.
+- Unabhängige Exact-Head-TL-Nachabnahme der Restauflagen.
 - Native Abo-Tests lokal ohne PostgreSQL: NOT_RUN.
-- Pflicht-CI 12/12, Vercel, BG1: nach dem Push am Exact-Head.
+- Pflicht-CI 12/12, Vercel, BG1: nach dem Push am neuen Exact-Head.
 - `trialing` bleibt Produktentscheid.
+- Dauerhafte Ereignisspeicherung bleibt Folgeblock.
 - SDK nur nach eigener TL-Begründung, in diesem Slice nicht eingeführt.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen Exact-Head-TL-Abnahme. Kein Ready, kein Merge, kein Deploy, keine Stripe-Aktivierung.
+STOP zur unabhängigen Exact-Head-TL-Nachabnahme. Kein Ready, kein Merge, kein Deploy, keine Stripe-Aktivierung.

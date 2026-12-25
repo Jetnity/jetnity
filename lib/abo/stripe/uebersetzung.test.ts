@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { aboBerechtigt, berechtigungAusCheckoutRueckkehr, stripeAboUebersetzen, stripeStatusUebersetzen } from '@/lib/abo/stripe/uebersetzung'
-import { TEST_ANBIETER_STAND, TEST_JETZT_MS, TEST_KONTO, TEST_PERIODE_ENDE, stripeAboStand } from '@/lib/abo/stripe/fixtures'
+import { aboBerechtigt, berechtigungAusCheckoutRueckkehr, stripeAboStandLesen, stripeAboUebersetzen, stripeStatusUebersetzen } from '@/lib/abo/stripe/uebersetzung'
+import { TEST_ANBIETER_STAND, TEST_JETZT_MS, TEST_KONTO, TEST_PERIODE_ENDE, TEST_PERIODE_START, stripeAboStand } from '@/lib/abo/stripe/fixtures'
 
 const uebersetzen = (teile: Parameters<typeof stripeAboStand>[0] = {}, jetztMs = TEST_JETZT_MS) =>
   stripeAboUebersetzen({ meldung: stripeAboStand(teile), konto: TEST_KONTO, anbieterStand: TEST_ANBIETER_STAND, jetztMs })
@@ -53,6 +53,36 @@ describe('B09.1 und B09.2: Zustandsübersetzung', () => {
   test('unvollständige Perioden erzeugen keinen Stand', () => {
     assert.deepEqual(uebersetzen({ currentPeriodEnd: 0 }), { ok: false, grund: 'UNVOLLSTAENDIG' })
     assert.equal(stripeAboUebersetzen({ meldung: stripeAboStand(), konto: 'kein-konto', anbieterStand: TEST_ANBIETER_STAND, jetztMs: TEST_JETZT_MS }).ok, false)
+  })
+})
+
+describe('B02-R1: Laufzeitprüfung externer Anbieterwerte', () => {
+  test('ungültige, unvollständige und nicht verifizierbare Werte werden abgelehnt', () => {
+    assert.equal(stripeAboStandLesen(null), null)
+    assert.equal(stripeAboStandLesen('active'), null)
+    assert.equal(stripeAboStandLesen([]), null)
+    assert.equal(stripeAboStandLesen({ id: 'sub_x', status: 'active' }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), cancelAtPeriodEnd: 'true' }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), pauseCollection: 'yes' }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), currentPeriodStart: 1.5 }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), currentPeriodEnd: TEST_PERIODE_START }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), currentPeriodEnd: TEST_PERIODE_START + 6 * 366 * 24 * 60 * 60 }), null)
+    assert.equal(stripeAboStandLesen({ ...stripeAboStand(), currentPeriodEnd: 4_200_000_000 }), null)
+    assert.equal(stripeAboUebersetzen({ meldung: stripeAboStand(), konto: TEST_KONTO, anbieterStand: TEST_ANBIETER_STAND, jetztMs: Number.NaN }).ok, false)
+    assert.equal(stripeAboStandLesen(stripeAboStand())?.status, 'active')
+  })
+
+  test('trialing bleibt unklar und unberechtigt, auch an der Periodengrenze', () => {
+    const probe = uebersetzen({ status: 'trialing' })
+    assert.equal(probe.ok && probe.stand.status, 'unklar')
+    assert.equal(probe.ok && probe.berechtigt, false)
+    const amEnde = uebersetzen({ status: 'trialing' }, TEST_PERIODE_ENDE * 1000)
+    assert.equal(amEnde.ok && amEnde.stand.status, 'beendet')
+    assert.equal(amEnde.ok && amEnde.berechtigt, false)
+    const knappDavor = uebersetzen({}, TEST_PERIODE_ENDE * 1000 - 1)
+    assert.equal(knappDavor.ok && knappDavor.berechtigt, true)
+    const genauAmEnde = uebersetzen({}, TEST_PERIODE_ENDE * 1000)
+    assert.equal(genauAmEnde.ok && genauAmEnde.berechtigt, false)
   })
 })
 

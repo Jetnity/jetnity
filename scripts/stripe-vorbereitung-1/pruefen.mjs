@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Lokale Prüfwerkbank. Kein Anbieteraufruf, keine Datenbank, keine ENV-Aktivierung.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
@@ -27,6 +27,12 @@ const hashes = Object.fromEntries(geschuetzt.map((datei) => [
 ]))
 writeFileSync(join(evidence, 'geschuetzte-hashes.json'), `${JSON.stringify(hashes, null, 2)}\n`)
 
+const stripeDateien = readdirSync(join(wurzel, 'lib/abo/stripe')).sort().map((name) => `lib/abo/stripe/${name}`)
+const codeHashes = Object.fromEntries(stripeDateien.map((datei) => [
+  datei,
+  createHash('sha256').update(readFileSync(join(wurzel, datei))).digest('hex'),
+]))
+
 const lauf = spawnSync(process.execPath, [
   '--experimental-test-module-mocks',
   '--import', './scripts/server-only-test-register.mjs',
@@ -49,9 +55,15 @@ if (lauf.status !== 0) {
 const nachweis = {
   zustand: 'PREPARED_DISABLED',
   stripeTestsUndAboAnbindung: 'PASS',
+  bestehendeAboAnbindungstests: 16,
+  bestehendeAboTestsGesamt: 46,
+  nativeAboTests: 'NOT_RUN',
+  nativeAboUrsache: 'local_postgresql_not_available',
   netzwerk: 'in den Tests gesperrt',
   envAktivierung: false,
+  echteAnbieteranfragen: false,
   geschuetzteHashes: hashes,
+  codeHashes,
 }
 writeFileSync(join(evidence, 'laufzeit-nachweis.json'), `${JSON.stringify(nachweis, null, 2)}\n`)
 console.log('Stripe-Vorbereitung 1: lokale Prüfung PASS, PREPARED_DISABLED.')

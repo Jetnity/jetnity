@@ -1,7 +1,7 @@
 // lib/abo/stripe/uebersetzung.ts
 //
 // Übersetzt einen gelesenen Stripe-Abonnementstand in den kanonischen Abo-Vertrag.
-// Unbekanntes, Unvollständiges und Pausiertes bleibt fail-closed.
+// Externe Werte werden zur Laufzeit geprüft. Unbekanntes bleibt fail-closed.
 
 import { aboStandSchema, type AboStand } from '../abo-stand'
 
@@ -9,6 +9,7 @@ export const STRIPE_ANBIETER = 'stripe'
 
 export type StripeAboStand = {
   id: string
+  customer: string | null
   status: string
   cancelAtPeriodEnd: boolean
   pauseCollection: boolean
@@ -21,11 +22,58 @@ export type Uebersetzung =
   | { ok: false; grund: 'UNVOLLSTAENDIG' | 'UNGUELTIG' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const MAX_UNIX = 4_102_444_800 // 2100-01-01T00:00:00Z
+const MAX_PERIODE_SEKUNDEN = 5 * 366 * 24 * 60 * 60
+
+function text(wert: unknown): string | null {
+  return typeof wert === 'string' && wert.length > 0 && wert.length <= 200 ? wert : null
+}
+
+function unix(wert: unknown): number | null {
+  return typeof wert === 'number' && Number.isInteger(wert) && wert > 0 && wert <= MAX_UNIX ? wert : null
+}
 
 function zeitpunkt(unixSekunden: number): string | null {
-  if (!Number.isInteger(unixSekunden) || unixSekunden <= 0) return null
   const iso = new Date(unixSekunden * 1000).toISOString()
   return Number.isFinite(Date.parse(iso)) ? iso : null
+}
+
+function pauseLesen(wert: unknown): boolean | null {
+  if (wert === undefined || wert === null || wert === false) return false
+  if (wert === true) return true
+  if (typeof wert === 'object' && !Array.isArray(wert)) return true
+  return null
+}
+
+/** Liest einen externen Anbieterstand. Ungültiges ergibt `null`, nie einen Teilstand. */
+export function stripeAboStandLesen(wert: unknown): StripeAboStand | null {
+  if (!wert || typeof wert !== 'object' || Array.isArray(wert)) return null
+  const roh = wert as Record<string, unknown>
+  const id = text(roh.id)
+  const status = text(roh.status)
+  const customer = roh.customer === undefined || roh.customer === null ? null : text(roh.customer)
+  if (roh.customer !== undefined && roh.customer !== null && !customer) return null
+
+  const cancelRoh = roh.cancelAtPeriodEnd ?? roh.cancel_at_period_end
+  if (typeof cancelRoh !== 'boolean') return null
+  const pauseRoh = roh.pauseCollection ?? roh.pause_collection
+  const pause = pauseLesen(pauseRoh)
+  if (pause === null) return null
+
+  const start = unix(roh.currentPeriodStart ?? roh.current_period_start)
+  const ende = unix(roh.currentPeriodEnd ?? roh.current_period_end)
+  if (!id || !status || start === null || ende === null || ende <= start) return null
+  if (ende - start > MAX_PERIODE_SEKUNDEN) return null
+
+  return {
+    id,
+    customer,
+    status,
+    cancelAtPeriodEnd: cancelRoh === true,
+    pauseCollection: pause,
+    currentPeriodStart: start,
+    currentPeriodEnd: ende,
+  }
 }
 
 /**
@@ -42,34 +90,35 @@ export function stripeStatusUebersetzen(meldung: Pick<StripeAboStand, 'status' |
 }
 
 export function stripeAboUebersetzen(eingabe: {
-  meldung: StripeAboStand
+  meldung: unknown
   konto: string
   anbieterStand: string
   jetztMs: number
 }): Uebersetzung {
-  const { meldung, konto, anbieterStand, jetztMs } = eingabe
-  if (!meldung.id || meldung.id.length > 200 || !UUID.test(konto)) return { ok: false, grund: 'UNVOLLSTAENDIG' }
+  if (!Number.isFinite(eingabe.jetztMs) || eingabe.jetztMs <= 0) return { ok: false, grund: 'UNGUELTIG' }
+  if (!UUID.test(eingabe.konto)) return { ok: false, grund: 'UNVOLLSTAENDIG' }
+
+  const meldung = stripeAboStandLesen(eingabe.meldung)
+  if (!meldung) return { ok: false, grund: 'UNVOLLSTAENDIG' }
 
   const gueltigAb = zeitpunkt(meldung.currentPeriodStart)
   const gueltigBis = zeitpunkt(meldung.currentPeriodEnd)
-  if (!gueltigAb || !gueltigBis || Date.parse(gueltigBis) <= Date.parse(gueltigAb)) {
-    return { ok: false, grund: 'UNVOLLSTAENDIG' }
-  }
+  if (!gueltigAb || !gueltigBis) return { ok: false, grund: 'UNVOLLSTAENDIG' }
 
-  const periodeAbgelaufen = jetztMs >= meldung.currentPeriodEnd * 1000
+  const periodeAbgelaufen = eingabe.jetztMs >= meldung.currentPeriodEnd * 1000
   const status = stripeStatusUebersetzen(meldung, periodeAbgelaufen)
   const gelesen = aboStandSchema.safeParse({
     anbieter: STRIPE_ANBIETER,
     anbieterRef: meldung.id,
-    konto,
+    konto: eingabe.konto,
     status,
     gueltigAb,
     gueltigBis,
-    anbieterStand,
+    anbieterStand: eingabe.anbieterStand,
   })
   if (!gelesen.success) return { ok: false, grund: 'UNGUELTIG' }
 
-  return { ok: true, stand: gelesen.data, berechtigt: aboBerechtigt(gelesen.data, jetztMs) }
+  return { ok: true, stand: gelesen.data, berechtigt: aboBerechtigt(gelesen.data, eingabe.jetztMs) }
 }
 
 /** Spiegelt die kanonische Regel: nur `aktiv` oder `gekuendigt` im Zeitraum. */
@@ -77,7 +126,7 @@ export function aboBerechtigt(stand: AboStand, jetztMs: number): boolean {
   if (stand.status !== 'aktiv' && stand.status !== 'gekuendigt') return false
   const start = Date.parse(stand.gueltigAb)
   const ende = Date.parse(stand.gueltigBis)
-  return jetztMs >= start && jetztMs < ende
+  return Number.isFinite(jetztMs) && jetztMs >= start && jetztMs < ende
 }
 
 /** Eine Checkout-Rückkehrseite ist kein Nachweis. */
