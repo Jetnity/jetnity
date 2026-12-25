@@ -63,6 +63,7 @@ import { einreiseKundenanzeige, einreiseUebersicht } from '@/lib/readiness/einre
 import { einreisePrueferVorbelegung } from '@/lib/readiness/einreise-pruefer-vorbelegung'
 import { travellerSlots } from '@/lib/readiness/party'
 import { destinationEssentialsAbleiten } from '@/lib/trips/destination-essentials'
+import type { EintragVorgabe, SchrittAktion } from '@/lib/trips/reiseschritte'
 import { uebersichtAbleiten } from '@/lib/trips/uebersicht'
 import type { OfficialEvaluation } from '@/lib/readiness/official'
 import { PREPARATION_BEREICHE, type PreparationBereichId, type PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
@@ -74,7 +75,7 @@ import type { ReadinessKind, ReadinessUserStatus, TravellerDocumentType } from '
 import type { FlugSegmentManuell, PlanpunktFormular } from '@/lib/trips/schema'
 import Organisieren from './organisieren/Organisieren'
 import TripWorkspaceKopf from '@/components/trips/TripWorkspaceKopf'
-import TripWorkspaceEditSurface from '@/components/trips/TripWorkspaceEditSurface'
+import TripWorkspaceEditSurface, { type AenderungBereich } from '@/components/trips/TripWorkspaceEditSurface'
 import WorkspaceTripChrome, { WorkspacePortal } from '@/components/workspace/WorkspaceTripChrome'
 import { kostenbild } from '@/lib/trips/kostenbild'
 import { useWorkspaceShell } from '@/components/workspace/WorkspaceContext'
@@ -534,13 +535,12 @@ export default function TripWorkspace({
   const [modusBereit, setModusBereit] = React.useState(false)
   const navigationBereitRef = React.useRef(false)
   const [historyEltern, setHistoryEltern] = React.useState<WorkspaceModus | null>(null)
-  type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean; quelle?: 'route' | 'audit' }
+  type SchrittRueckkehr = { reiseId: string; knopf: string; fund?: string; weitere: boolean }
   const schrittAusloeser = React.useRef<SchrittRueckkehr | null>(null)
   const [schrittRueckkehr, setSchrittRueckkehr] = React.useState<SchrittRueckkehr | null>(null)
-  const [routeHinweiseStand, setRouteHinweiseStand] = React.useState<{ reiseId: string; offen: boolean } | null>(null)
-  const routeHinweiseOffenSetzen = React.useCallback((offen: boolean) => {
-    setRouteHinweiseStand({ reiseId: reise.id, offen })
-  }, [reise.id])
+  /** «Selbst eintragen» aus der Übersicht: öffnet im Reiseplan den Editor mit den bekannten Angaben. */
+  const [eintragAnfrage, setEintragAnfrage] = React.useState<{ nummer: number; vorgabe: EintragVorgabe } | null>(null)
+  const [aenderungBereich, setAenderungBereich] = React.useState<AenderungBereich | undefined>()
   const backAusstehendRef = React.useRef(false)
   const rueckkehrFokussiertRef = React.useRef(false)
   const rueckkehrHaltRef = React.useRef<(() => void) | null>(null)
@@ -1193,13 +1193,14 @@ export default function TripWorkspace({
     )
   }
 
-  const onAttention = (aktion: AttentionAktion, ausloeser: HTMLElement, fund?: string) => {
+  const schrittMerken = (ausloeser: HTMLElement, fund?: string) => {
     const knopf = ausloeser.dataset.schrittRueckkehr
-    const quelle = ausloeser.closest('[data-route-hinweis]') ? 'route' as const
-      : ausloeser.closest('[data-audit-fund]') ? 'audit' as const
-        : undefined
-    schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund, quelle,
+    schrittAusloeser.current = knopf ? { reiseId: reise.id, knopf, fund,
       weitere: Boolean(ausloeser.closest('[data-workspace-attention]')?.querySelector('button[aria-expanded="true"]')) } : null
+  }
+
+  const onAttention = (aktion: AttentionAktion, ausloeser: HTMLElement, fund?: string) => {
+    schrittMerken(ausloeser, fund)
     if (aktion.planZiel?.art === 'item') return oeffneItem(aktion.planZiel.id)
     if (aktion.planZiel?.art === 'tag') {
       merkeAusloeser()
@@ -1257,7 +1258,7 @@ export default function TripWorkspace({
         rueckkehrHaltBeenden()
         setRouteBetont(false)
         kanteUnlesbarRef.current = false
-        setRouteHinweiseStand(null)
+        setEintragAnfrage(null)
       }
       const kanteRoh = params.getAll('kante')
       const kanteUngueltigGeschrieben = gelesen.ansicht === 'plan' && kanteRoh.length > 0 && !gelesen.kanteId
@@ -1292,11 +1293,26 @@ export default function TripWorkspace({
     return () => window.removeEventListener('popstate', onPop)
   }, [navigationAnwenden, anfangsBereich, reise, ungeplantePunkte, setHinweisBeide])
 
-  const aenderungOeffnen = () => {
+  const aenderungOeffnen = (bereich?: AenderungBereich) => {
     if (aenderungFeldRef.current?.querySelector('[data-aenderung-sperre="true"]')) return
     const naechster = !aenderungOffen
+    setAenderungBereich(bereich)
     setAenderungOffen(naechster)
     if (naechster) setAenderungBereit(true)
+  }
+
+  const onSchritt = ({ ziel }: SchrittAktion, ausloeser: HTMLElement) => {
+    if (ziel.art === 'oeffnen') return onAttention(ziel.aktion, ausloeser)
+    if (ziel.art === 'reise-aendern') return aenderungOeffnen(ziel.bereich)
+    schrittMerken(ausloeser)
+    merkeAusloeser()
+    modusTastaturRef.current = false
+    if (ziel.art === 'suchen') {
+      modusSetzen({ ansicht: 'organisieren', bereich: null, kategorie: ziel.kategorie, etappeId: ziel.etappeId, kanteId: ziel.kanteId, urlAnpassen: false }, 'push', true)
+      return
+    }
+    setEintragAnfrage((bisher) => ({ nummer: (bisher?.nummer ?? 0) + 1, vorgabe: ziel.vorgabe }))
+    modusSetzen({ ansicht: 'plan', bereich: null, tagId: ziel.vorgabe.tagId, urlAnpassen: false }, 'push', true)
   }
 
   const begleiterOeffnen = () => {
@@ -1366,6 +1382,7 @@ export default function TripWorkspace({
       quelle={quelle}
       onReiseGespeichert={onReiseGespeichert}
       mapsActive={modusBereit && modus.ansicht === 'plan'}
+      eintragAnfrage={eintragAnfrage}
       reise={reise}
       ohneTag={ungeplantePunkte}
       aktiverTag={aktiverTag}
@@ -1408,7 +1425,7 @@ export default function TripWorkspace({
         setzeInert(el, !aenderungSichtbar)
       }}
     >
-      {aenderungSichtbar ? <TripWorkspaceEditSurface key={`${quelle}:${reise.id}`} reise={reise} quelle={quelle} ansicht={modus.ansicht} onClose={() => {
+      {aenderungSichtbar ? <TripWorkspaceEditSurface key={`${quelle}:${reise.id}`} reise={reise} bereich={aenderungBereich} onClose={() => {
         // A confirmed graph may have removed the initiating day/item. Reuse the
         // Workspace canonicalizer after consuming the edit-only history entry.
         const aktuell = modusFuerReise(modusAusQuery(new URLSearchParams(window.location.search)), reise, ungeplantePunkte)
@@ -1542,8 +1559,7 @@ export default function TripWorkspace({
       }
     }
     if (geaendert && modus.ansicht === 'uebersicht' && schrittRueckkehr && schrittRueckkehr === schrittAusloeser.current) {
-      const ausloeser = schrittRueckkehr.quelle === 'route' ? '[data-route-hinweis-rueckkehr] '
-        : schrittRueckkehr.fund ? '[data-audit-rueckkehr] ' : '[data-attention-punkt]'
+      const ausloeser = schrittRueckkehr.fund ? '[data-audit-rueckkehr] ' : '[data-attention-punkt]'
       const knopf = document.querySelector<HTMLElement>(
         `${ausloeser}[data-schritt-rueckkehr="${CSS.escape(schrittRueckkehr.knopf)}"]`)
       if (knopf && darfFokussieren(knopf)) {
@@ -1603,7 +1619,7 @@ export default function TripWorkspace({
       aktion={(
         <ReiseAendernKnopf
           aenderungOffen={aenderungOffen}
-          onAenderung={aenderungOeffnen}
+          onAenderung={() => aenderungOeffnen()}
           aenderungKnopfRef={aenderungKnopfRef}
         />
       )}
@@ -1691,16 +1707,14 @@ export default function TripWorkspace({
                 einreiseZeilen={einreiseZeilen}
                 reisendeBearbeitbar={Boolean(onTravellerSetzen)}
                 rueckkehr={schrittRueckkehr?.reiseId === reise.id ? schrittRueckkehr : null}
-                routeHinweiseOffen={routeHinweiseStand?.reiseId === reise.id && routeHinweiseStand.offen}
-                onRouteHinweiseOffen={routeHinweiseOffenSetzen}
                 onEinreise={() => preparationOeffnen({ bereich: 'offizielle-anforderungen' })}
-                uebersicht={uebersicht}
+                onEinreisePruefen={() => onModus('einreise', true)}
                 attention={attention}
                 destinationEssentials={destinationEssentials}
                 onItem={oeffneItem}
-                onLuecke={oeffneGap}
                 onAttention={onAttention}
-                workspace={Boolean(shell)}
+                onSchritt={onSchritt}
+                onBudget={aenderung ? () => aenderungOeffnen('grunddaten') : undefined}
                 kosten={kosten}
                 onRoute={(tagId) => {
                   modusTastaturRef.current = true

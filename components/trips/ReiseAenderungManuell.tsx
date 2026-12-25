@@ -1,7 +1,7 @@
 'use client'
 import * as React from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
-import { useWorkspaceEditSurface } from './TripWorkspaceEditSurface'
+import { useWorkspaceEditSurface, type AenderungBereich } from './TripWorkspaceEditSurface'
 import { workspaceEditFocus } from '@/lib/trips/workspace-edit-focus'
 import ReiseVariantenVergleich from './ReiseVariantenVergleich'
 import { simulierbar, varianteAusprobieren, type VariantenVergleich } from '@/lib/reiseaenderung/simulation/variante'
@@ -41,7 +41,7 @@ export function ReiseAenderungPruefbericht({ bericht, vorschau }: { bericht: Var
 
 function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre, onNeu }: Props) {
   const surface = useWorkspaceEditSurface()
-  const [gruppe, setGruppe] = React.useState<'grunddaten' | 'zeitraum' | 'etappen'>('grunddaten')
+  const [gruppe, setGruppe] = React.useState<AenderungBereich>(surface?.bereich ?? 'grunddaten')
   const [basis] = React.useState(reise)
   const ohneZiel = basis.days.filter(d => !d.stageId).length
   const [form, setForm] = React.useState(() => ({
@@ -58,7 +58,7 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
     stages: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length), remove: false })),
     verteilung: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length) })),
   }))
-  const [dauerArt, setDauerArt] = React.useState<'gesamt' | 'etappen' | 'verteilen'>('gesamt')
+  const [dauerArt, setDauerArt] = React.useState<'gesamt' | 'etappen' | 'verteilen'>(surface?.bereich === 'etappen' && reise.stages.length > 0 ? 'verteilen' : 'gesamt')
   const [vorschau, setVorschau] = React.useState<ManuelleVorschau | null>(null)
   const [bericht, setBericht] = React.useState<VariantenVergleich | null>(null)
   const seedRef = React.useRef<string | null>(null)

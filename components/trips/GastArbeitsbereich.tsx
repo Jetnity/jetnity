@@ -17,7 +17,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CloudOff, MapPin, Trash2 } from 'lucide-react'
+import { CloudOff, MapPin } from 'lucide-react'
 
 import type { ActivityOptionSichtbar } from '@/lib/activities/client-sicht'
 import { alsActivityMomentaufnahme } from '@/lib/activities/uebernahme'
@@ -60,6 +60,8 @@ import FlugSuche from '@/components/trips/FlugSuche'
 import HotelBereich from '@/components/trips/HotelBereich'
 import ReiseAenderung from '@/components/trips/ReiseAenderung'
 import TripWorkspace from '@/components/trips/TripWorkspace'
+import ReiseoptionenMenue from '@/components/trips/uebersicht/ReiseoptionenMenue'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import type { Trip } from '@/types/trips'
 
 // Der Schreibstand hängt an der Setter-Identität, nicht an einem Hook.
@@ -156,12 +158,6 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
    * die Liste ihn gleich wieder – und niemand wüsste, warum.
    */
   const verwerfen = () => {
-    const sicher = window.confirm(
-      `„${reise?.title ?? 'Dieser Entwurf'}" wird von diesem Gerät entfernt. ` +
-        'Ohne Konto lässt er sich nicht wiederherstellen.',
-    )
-    if (!sicher) return
-
     try {
       gastreiseEntfernen()
     } catch (fehler) {
@@ -445,32 +441,31 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
       }
       ohneTag={reise.ohneTag}
       reiseoptionen={
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={verwerfen}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-2 text-left text-sm font-medium text-white/70 transition hover:text-white"
-          >
-            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Entwurf verwerfen
-          </button>
-        </div>
+        <ReiseoptionenMenue
+          reise={reise}
+          loeschen={{
+            label: 'Reise löschen',
+            frage: `«${reiseTitelAnzeigen(reise)}» löschen?`,
+            folge: 'Die Reise liegt nur auf diesem Gerät. Ohne Konto lässt sie sich nicht wiederherstellen.',
+            ausfuehren: verwerfen,
+          }}
+        />
       }
       kopfzeile={
         speicherfehler ? (
           <p
             role="alert"
-            className="rounded-2xl bg-white/10 px-4 py-2.5 text-xs leading-5 text-white"
+            className="rounded-control bg-card px-4 py-2.5 text-meta text-destructive"
           >
             {speicherfehler}
           </p>
         ) : null
       }
       hinweis={
-        <p data-gast-hinweis className="mt-3 flex items-start gap-2 text-meta text-muted-foreground">
+        <p data-gast-hinweis className="mt-4 flex items-start gap-2 text-meta text-muted-foreground">
           <CloudOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            Nur in diesem Browser gespeichert.{' '}
+            Deine Reise liegt nur auf diesem Gerät.{' '}
             <Link href="/register" className="font-semibold text-foreground underline underline-offset-2">
               Konto erstellen
             </Link>{' '}
@@ -478,7 +473,7 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
             <Link href="/login" className="font-semibold text-foreground underline underline-offset-2">
               anmelden
             </Link>
-            {' '}– deine Reise wird übernommen und ist dann auf allen Geräten da.
+            , dann ist sie auf allen Geräten da.
           </span>
         </p>
       }

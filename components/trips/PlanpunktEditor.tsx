@@ -19,6 +19,7 @@ import { GRENZEN, planpunktFormularSchema, type PlanpunktFormular } from '@/lib/
 import { KONFLIKT, allePlanpunkte, manuellBearbeitbar, manuellerInhaltSchema, punktAendern, type PlanAenderung } from '@/lib/trips/trip-plan-integrated/manual'
 import { aenderungsAuswirkung, planSnapshot } from '@/lib/trips/trip-plan-integrated/day'
 import { sichtbaresZielUrteil } from '@/lib/trips/trip-plan-editing-placement-recovery-1'
+import type { EintragVorgabe } from '@/lib/trips/reiseschritte'
 import { TRIP_ITEM_KINDS, type Trip, type TripItem, type TripItemKind } from '@/types/trips'
 
 const feld = 'min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 bg-white px-3 py-2 text-base focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10'
@@ -63,6 +64,7 @@ export default function PlanpunktEditor({
   item,
   generation,
   initialKind = 'activity',
+  vorgabe,
   preisvertrag,
   autofahrtvertrag,
   zeitzonenvertrag,
@@ -85,6 +87,8 @@ export default function PlanpunktEditor({
   preiszeitpunktvertrag?: Preiszeitpunktvertrag
   weitereNutzerpreiseVertrag?: WeitereNutzerpreiseVertrag
   initialKind?: TripItemKind
+  /** Bekannte Angaben für einen neuen Punkt, z. B. Start und Ziel einer offenen Strecke. Alles bleibt änderbar. */
+  vorgabe?: Pick<EintragVorgabe, 'titel' | 'von' | 'nach'>
   onAnlegen: (tagId: string, values: PlanpunktFormular) => Promise<string | null>
   onBearbeiten?: (original: TripItem, change: PlanAenderung) => Promise<string | null>
   onFertig: () => void
@@ -100,9 +104,13 @@ export default function PlanpunktEditor({
   const [preisfehler, setPreisfehler] = React.useState(false)
   const preisAktiv = preisvertrag === vorbereiteterPreisvertrag && original && preisBearbeitbar(original)
   const preis = preisEingabe(betrag, waehrung)
-  const [title, setTitle] = React.useState(item?.title ?? '')
+  const [title, setTitle] = React.useState(item?.title ?? vorgabe?.titel ?? '')
   const [note, setNote] = React.useState(item?.note ?? '')
-  const [reisedaten, setReisedaten] = React.useState(() => reisedatenLesen(item))
+  // Nur Namen, keine Ortskennung: Eine neue Zuordnung entsteht erst mit einer Auswahl der Person.
+  const [reisedaten, setReisedaten] = React.useState(() => ({
+    ...reisedatenLesen(item),
+    ...(!item && vorgabe?.von && vorgabe.nach ? { originName: vorgabe.von.name, destinationName: vorgabe.nach.name } : {}),
+  }))
   const [nutzerpreis, setNutzerpreis] = React.useState(() => ({
     priceAmount: item?.kind === 'activity' ? item.priceAmount : null,
     priceCurrency: item?.kind === 'activity' ? item.priceCurrency : null,

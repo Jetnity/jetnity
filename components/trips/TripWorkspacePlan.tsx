@@ -15,6 +15,7 @@ import type { ReadinessViewItem } from '@/lib/readiness/domain'
 import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
 import PlanpunktEditor from '@/components/trips/PlanpunktEditor'
 import { planFokusZurueck, usePlanEditorLifecycle } from '@/components/trips/usePlanEditorLifecycle'
+import type { EintragVorgabe } from '@/lib/trips/reiseschritte'
 import type { PlanAenderung } from '@/lib/trips/trip-plan-integrated/manual'
 import TripTimelineZeitpruefung from '@/components/trips/TripTimelineZeitpruefung'
 import {
@@ -153,7 +154,10 @@ export default function TripWorkspacePlan({
   onKanteWaehlen,
   onAlleVerbindungen,
   onEtappensuche,
+  eintragAnfrage = null,
 }: {
+  /** «Selbst eintragen» aus der Übersicht. Jede neue Nummer öffnet den Editor einmal. */
+  eintragAnfrage?: { nummer: number; vorgabe: EintragVorgabe } | null
   readinessItems?: readonly ReadinessViewItem[]
   onPreparation?: (ziel: PreparationZiel) => void
   onVerbindungAnlegen?: (values: MobilityManuellEingabe) => Promise<string | null>
@@ -195,6 +199,8 @@ export default function TripWorkspacePlan({
   const [geseheneReise, setGeseheneReise] = React.useState(reise.id)
   const [formularTag, setFormularTag] = React.useState(aktiverTag)
   const [initialKind, setInitialKind] = React.useState<TripItemKind>('activity')
+  const [vorgabe, setVorgabe] = React.useState<EintragVorgabe | undefined>()
+  const [erledigteAnfrage, setErledigteAnfrage] = React.useState(0)
   const [formularOffen, setFormularOffen] = React.useState(false)
   const [bearbeiten, setBearbeiten] = React.useState<TripItem | undefined>()
   const [meldung, setMeldung] = React.useState('')
@@ -206,6 +212,15 @@ export default function TripWorkspacePlan({
     setFormularOffen(false)
     setBearbeiten(undefined)
     setMeldung('')
+    setErfolg('')
+  }
+  if (eintragAnfrage && eintragAnfrage.nummer !== erledigteAnfrage) {
+    setErledigteAnfrage(eintragAnfrage.nummer)
+    setBearbeiten(undefined)
+    setFormularTag(eintragAnfrage.vorgabe.tagId)
+    setInitialKind(eintragAnfrage.vorgabe.kind)
+    setVorgabe(eintragAnfrage.vorgabe)
+    setFormularOffen(true)
     setErfolg('')
   }
   if (steuerung !== 'gemessen' && formularTag !== aktiverTag) {
@@ -298,6 +313,7 @@ export default function TripWorkspacePlan({
   const zurueck = (punktId: string | null) => {
     const fokusId = leben.editorFokus()
     setFormularOffen(false)
+    setVorgabe(undefined)
     setBearbeiten(undefined)
     planFokusZurueck(root.current, editorTrigger.current, punktId, () => leben.fokusAktuell(fokusId))
   }
@@ -368,9 +384,10 @@ export default function TripWorkspacePlan({
     <div data-u1b-editor-halt="">
       {formularOffen && !bearbeiten && formularTag ? (
         <PlanpunktEditor
-          key={`${reise.id}:${formularTag}:new:${leben.editorGeneration}`}
+          key={`${reise.id}:${formularTag}:new:${leben.editorGeneration}:${vorgabe ? erledigteAnfrage : ''}`}
           {...editorProps}
           initialKind={initialKind}
+          vorgabe={vorgabe}
           tagId={formularTag}
           onAbbrechen={() => zurueck(null)}
           onFertig={() => gespeichert(null)}
@@ -421,7 +438,7 @@ export default function TripWorkspacePlan({
       <button
         type="button"
         data-plan-hinzufuegen
-        onClick={(event) => { leben.oeffnen(); editorTrigger.current = event.currentTarget; setBearbeiten(undefined); setInitialKind('activity'); setFormularTag(tag.id); setFormularOffen((offen) => !offen); setErfolg('') }}
+        onClick={(event) => { leben.oeffnen(); editorTrigger.current = event.currentTarget; setBearbeiten(undefined); setVorgabe(undefined); setInitialKind('activity'); setFormularTag(tag.id); setFormularOffen((offen) => !offen); setErfolg('') }}
         aria-expanded={formularOffen}
         className={cn(
           'inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-brand-800 px-4 text-sm font-semibold text-white transition hover:bg-brand-900 sm:w-auto',
@@ -600,6 +617,7 @@ export default function TripWorkspacePlan({
           leben.oeffnen()
           editorTrigger.current = document.activeElement as HTMLElement
           setBearbeiten(undefined)
+          setVorgabe(undefined)
           setFormularTag(dayId)
           setInitialKind(kind)
           setFormularOffen(true)

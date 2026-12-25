@@ -11,14 +11,8 @@ const kurzesDatum = new Intl.DateTimeFormat('de-CH', {
   timeZone: 'UTC',
 })
 
-const etappenDatumOhneJahr = new Intl.DateTimeFormat('de-CH', {
-  day: '2-digit',
-  month: 'short',
-  timeZone: 'UTC',
-})
-
 const etappenDatumMitJahr = new Intl.DateTimeFormat('de-CH', {
-  day: '2-digit',
+  day: 'numeric',
   month: 'short',
   year: 'numeric',
   timeZone: 'UTC',
@@ -96,13 +90,19 @@ export function etappenZeitraumAnzeigen(
   if (start && !ende) return `Ankunft ${etappenDatumMitJahr.format(start.zeit)}`
   if (!start && ende) return `Abreise ${etappenDatumMitJahr.format(ende.zeit)}`
   if (start!.iso === ende!.iso) return etappenDatumMitJahr.format(start!.zeit)
-  const mitJahr = start!.jahr !== ende!.jahr
-  const format = mitJahr ? etappenDatumMitJahr : etappenDatumOhneJahr
-  return `${format.format(start!.zeit)} – ${format.format(ende!.zeit)}`
+  return spanne(start!, ende!, start!.jahr === ende!.jahr ? kurzesDatum : etappenDatumMitJahr)
+}
+
+/** «6. – 12. Feb.» im selben Monat, sonst «28. Jan. – 3. Feb.», über den Jahreswechsel mit beiden Jahren. */
+function spanne(von: { jahr: number; zeit: Date }, bis: { jahr: number; zeit: Date }, format: Intl.DateTimeFormat): string {
+  if (von.jahr === bis.jahr && von.zeit.getUTCMonth() === bis.zeit.getUTCMonth() && von.zeit < bis.zeit) {
+    return `${von.zeit.getUTCDate()}. – ${format.format(bis.zeit)}`
+  }
+  return `${(von.jahr === bis.jahr ? kurzesDatum : etappenDatumMitJahr).format(von.zeit)} – ${format.format(bis.zeit)}`
 }
 
 /**
- * Zeitraum einer ganzen Reise in der Reiseliste, immer mit Jahr: «22. Okt. – 29. Okt. 2026», über den Jahreswechsel mit
+ * Zeitraum einer ganzen Reise in der Reiseliste, immer mit Jahr: «22. – 29. Okt. 2026», über den Jahreswechsel mit
  * beiden Jahren. `null`, solange nicht beide Tage gültig sind.
  */
 export function reisezeitraumAnzeigen(start: string | null | undefined, ende: string | null | undefined): string | null {
@@ -110,8 +110,7 @@ export function reisezeitraumAnzeigen(start: string | null | undefined, ende: st
   const bis = tagLesen(ende)
   if (!von || !bis) return null
   if (von.iso === bis.iso) return datumMitJahr(von.iso)
-  const anfang = von.jahr === bis.jahr ? etappenDatumOhneJahr : etappenDatumMitJahr
-  return `${anfang.format(von.zeit)} – ${etappenDatumMitJahr.format(bis.zeit)}`
+  return spanne(von, bis, etappenDatumMitJahr)
 }
 
 /**

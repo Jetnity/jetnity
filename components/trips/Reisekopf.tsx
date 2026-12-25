@@ -1,17 +1,27 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { CalendarDays, ShieldCheck, Users } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { CalendarDays, ChevronDown, ShieldCheck, Users } from 'lucide-react'
 
 import { useGeraetekalendertag } from '@/components/account/account-home-export-1/useGeraetekalendertag'
 import { useStadtbild } from '@/components/trips/organisieren/Stadtbild'
 import { BildnachweisKnopf } from '@/components/ui/bildnachweis'
 import { useFotoBild } from '@/components/ui/fotobild'
 import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
+import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
+import { reisezeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { kopfbildEtappe, reisephaseAbleiten } from '@/lib/trips/reisephase'
+import { ortKurz, reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import type { UebersichtAbleitung } from '@/lib/trips/uebersicht'
 import type { WorkspaceAnsicht } from '@/lib/trips/workspace-mode'
 import type { Trip, TripSource } from '@/types/trips'
+
+/** «Zürich → Panama → Kolumbien → Peru». Nur, wenn der Weg mehr sagt als der Titel. */
+function wegAus(reise: Trip): string | null {
+  const orte = [...reise.stages].sort((a, b) => a.position - b.position).map((etappe) => gespeicherteEtappeAnzeigen(etappe)).filter(Boolean)
+  const weg = [...(reise.origin ? [ortKurz(reise.origin, reise.originPlaceId)] : []), ...orte]
+  return weg.length > 1 ? weg.join(' → ') : null
+}
 
 /**
  * Gemeinsamer Reisekopf für Übersicht, Reiseplan, Organisieren, Vorbereitung und Einreise.
@@ -49,7 +59,7 @@ export default function Reisekopf({
   const { knoten, onLoad, onError } = useFotoBild(foto, stadtbild.src)
 
   const uebersichtKopf = ansicht === 'uebersicht'
-  const anzahl = uebersicht.personen.anzahl
+  const weg = uebersichtKopf ? wegAus(reise) : null
 
   return (
     <section
@@ -74,43 +84,72 @@ export default function Reisekopf({
           />
         ) : <Ortsmotiv />}
       </span>
-      <div className="reisekopf-inhalt">
-        <p className="reisekopf-phase" data-reisephase-text={phase.art}>{phase.kopfzeile}</p>
-        <div className="reisekopf-titelzeile">
+      <div className="reisekopf-zeile">
+        <div className="reisekopf-inhalt">
+          <p className="reisekopf-phase" data-reisephase-text={phase.art}>{phase.kopfzeile}</p>
           <h1
             tabIndex={-1}
             data-workspace-modus-heading={uebersichtAktiv ? '' : undefined}
             className="text-display outline-none"
           >
-            {uebersicht.titel}
+            {reiseTitelAnzeigen(reise)}
           </h1>
-          {aktion}
+          {phase.heute ? <p className="reisekopf-heute">{phase.heute}</p> : null}
+          {weg ? <p className="reisekopf-route">{weg}</p> : null}
+          <dl className="reisekopf-meta text-meta">
+            <div><CalendarDays aria-hidden="true" /><dt className="sr-only">Zeitraum</dt><dd>{reisezeitraumAnzeigen(reise.startDate, reise.endDate) ?? 'Zeitraum noch offen'}</dd></div>
+            <div>
+              <Users aria-hidden="true" />
+              <dt className="sr-only">Reisende</dt>
+              <dd>{uebersicht.personen.anzahl === null ? uebersicht.personen.text : uebersicht.personen.anzahl === 1 ? '1 Person' : `${uebersicht.personen.anzahl} Personen`}</dd>
+            </div>
+          </dl>
+          {kopfzeile ? (
+            <div className="reisekopf-meldung">{kopfzeile}</div>
+          ) : (
+            <p className={uebersichtKopf ? 'reisekopf-speicher text-meta' : 'sr-only'} data-reisekopf-speicher>
+              <ShieldCheck aria-hidden="true" />
+              {gast ? 'Nur auf diesem Gerät gespeichert' : 'Im Konto gespeichert'}
+            </p>
+          )}
         </div>
-        {phase.heute ? <p className="reisekopf-heute">{phase.heute}</p> : null}
-        <dl className="reisekopf-meta text-meta">
-          <div><CalendarDays aria-hidden="true" /><dt className="sr-only">Zeitraum</dt><dd>{uebersicht.zeitraum}</dd></div>
-          <div title={uebersicht.personen.text}>
-            <Users aria-hidden="true" />
-            <dt className="sr-only">Reisende</dt>
-            <dd><span aria-hidden="true">{anzahl ?? '–'}</span><span className="sr-only">{uebersicht.personen.text}</span></dd>
+        {aktion || (uebersichtKopf && reiseoptionen) ? (
+          <div className="reisekopf-aktionen">
+            {aktion}
+            {uebersichtKopf && reiseoptionen ? <Reiseoptionen>{reiseoptionen}</Reiseoptionen> : null}
           </div>
-        </dl>
-        {kopfzeile ? (
-          <div className="reisekopf-meldung">{kopfzeile}</div>
-        ) : (
-          <p className={gast ? 'sr-only' : 'reisekopf-speicher text-meta'} data-reisekopf-speicher>
-            <ShieldCheck aria-hidden="true" />
-            {gast ? 'Nur auf diesem Gerät gespeichert' : 'Im Konto gespeichert'}
-          </p>
-        )}
-        {uebersichtKopf && reiseoptionen ? (
-          <details data-reiseoptionen className="workspace-reiseoptionen reisekopf-optionen">
-            <summary>Reiseoptionen</summary>
-            <div className="reisekopf-optionen-inhalt">{reiseoptionen}</div>
-          </details>
         ) : null}
       </div>
-      {foto ? <BildnachweisKnopf key={foto.src} foto={foto} /> : null}
+      {foto ? <BildnachweisKnopf key={foto.src} foto={foto} ecke="oben-rechts" /> : null}
     </section>
+  )
+}
+
+/** Klappt auf und schliesst mit Escape oder einem Tipp daneben, wie jedes andere Menü. */
+function Reiseoptionen({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const daneben = (ereignis: PointerEvent) => {
+      const feld = ref.current
+      if (feld?.open && ereignis.target instanceof Node && !feld.contains(ereignis.target) && !document.querySelector('dialog[open]')) feld.open = false
+    }
+    document.addEventListener('pointerdown', daneben)
+    return () => document.removeEventListener('pointerdown', daneben)
+  }, [])
+  return (
+    <details
+      ref={ref}
+      data-reiseoptionen
+      className="reiseoptionen"
+      onKeyDown={(ereignis) => {
+        if (ereignis.key !== 'Escape' || !ref.current?.open) return
+        ereignis.stopPropagation()
+        ref.current.open = false
+        ref.current.querySelector('summary')?.focus()
+      }}
+    >
+      <summary className="reiseoptionen-knopf">Reiseoptionen<ChevronDown aria-hidden="true" /></summary>
+      <div className="reiseoptionen-feld">{children}</div>
+    </details>
   )
 }
