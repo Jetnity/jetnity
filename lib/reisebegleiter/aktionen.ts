@@ -107,7 +107,7 @@ export async function begleiterFragen(eingabe: unknown): Promise<Begleiterergebn
     zustand,
     beanspruchen: (gewaehlt) =>
       zustand.aktiv
-        ? kontingentBeanspruchen('reisebegleiter', gewaehlt)
+        ? kontingentBeanspruchen('reisebegleiter', gewaehlt, [geprueft.data.frage.trim(), reise.id, reise.revision])
         : Promise.resolve({
             ok: false as const,
             meldung: 'Der Reisebegleiter ist abgeschaltet.',

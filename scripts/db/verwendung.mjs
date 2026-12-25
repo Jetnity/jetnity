@@ -182,6 +182,14 @@ export const MFA_WIEDERHERSTELLUNG_LOCAL_UNAPPLIED_RPCS = Object.freeze([
   sourcePath: ['mfa_aal2_durchsetzung', 'mfa_wiederherstellung_vertrag'].includes(name) ? 'lib/auth/mfa-nachweis.ts' : 'lib/auth/wiederherstellung-dienst.ts',
   sqlPath: 'scripts/db/mfa-wiederherstellung-1/install.sql' })))
 
+// Testkontingent und Abo für KI-Anfragen. SQL ist vorbereitet und auf keiner gehosteten
+// Datenbank angewendet. Nur dieser Aufrufer.
+export const ABO_KI_LOCAL_UNAPPLIED_RPCS = Object.freeze([
+  Object.freeze({ name: 'ki_anfrage_beanspruchen',
+    sourcePath: 'lib/modell/kontingent.ts',
+    sqlPath: 'scripts/db/abo-ki-kontingent-1/install.sql' }),
+])
+
 /** Exact AT Dev-installed public wrapper, absent from generated Production types.
  * This does not represent a Production installation or relax unknown-RPC
  * detection. Only this single route and reviewed SQL candidate are admitted. */
@@ -193,7 +201,7 @@ export const AT_DEV_INSTALLED_RPCS = Object.freeze([
 
 function lokaleRpcRegel(name) {
   const kurz = name.replace(/^public\./, '')
-  return [...LOCAL_UNAPPLIED_RPCS, ...WEATHER_LOCAL_UNAPPLIED_RPCS, ...UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS, ...MFA_WIEDERHERSTELLUNG_LOCAL_UNAPPLIED_RPCS, ...AT_DEV_INSTALLED_RPCS]
+  return [...LOCAL_UNAPPLIED_RPCS, ...WEATHER_LOCAL_UNAPPLIED_RPCS, ...UNSPLASH_BUDGET_LOCAL_UNAPPLIED_RPCS, ...MFA_WIEDERHERSTELLUNG_LOCAL_UNAPPLIED_RPCS, ...ABO_KI_LOCAL_UNAPPLIED_RPCS, ...AT_DEV_INSTALLED_RPCS]
     .find((regel) => regel.name === kurz) ?? null
 }
 

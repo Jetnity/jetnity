@@ -78,7 +78,7 @@ async function mitModell(
     zustand: zustand.aktiv && modell ? { ...zustand, modell } : zustand,
     beanspruchen: (gewaehlt) =>
       zustand.aktiv
-        ? kontingentBeanspruchen('reiseaenderung', gewaehlt)
+        ? kontingentBeanspruchen('reiseaenderung', gewaehlt, [text.trim(), reise.id, reise.revision])
         : Promise.resolve({
             ok: false as const,
             meldung: 'Die intelligente Planung ist abgeschaltet.',
