@@ -143,10 +143,12 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
     assert.equal(metadaten.openGraph.description, FINAL_HOMEPAGE_DESCRIPTION)
     assert.equal(metadaten.twitter.description, FINAL_HOMEPAGE_DESCRIPTION)
     assert.ok(FINAL_HOMEPAGE_DESCRIPTION.length <= 160)
-    for (const wort of ['Route', 'Tage', 'Kosten', 'was noch fehlt']) {
+    for (const wort of ['intelligente Reiseplattform', 'Route', 'Reisetage', 'Unterkünfte', 'Kosten', 'Einreise', 'noch fehlt']) {
       assert.ok(FINAL_HOMEPAGE_DESCRIPTION.includes(wort), `Beschreibung: ${wort}`)
       assert.ok(FINAL_HOMEPAGE_DEFINITION.includes(wort), `Hero: ${wort}`)
     }
+    assert.match(FINAL_HOMEPAGE_DEFINITION, /sieh, was für deine Reise noch fehlt/)
+    assert.doesNotMatch(FINAL_HOMEPAGE_DEFINITION, /erkenne/)
   })
 })
 
@@ -175,8 +177,33 @@ describe('Startseite verspricht nur, was Jetnity kann', () => {
     assert.match(antwort('kostet'), /zurzeit kostenlos/)
     assert.match(antwort('kostet'), /beim Anbieter/)
     assert.match(antwort('Konto'), /nur auf diesem Gerät/)
-    assert.match(antwort('Einreise'), /^Nein\./)
-    assert.match(antwort('Einreise'), /zuständigen Behörde/)
+    assert.match(antwort('verbindlich'), /^Nein\./)
+    assert.match(antwort('verbindlich'), /zuständigen Behörde/)
+  })
+
+  test('die geforderten Fragen nennen Planung, Einreise, Pass, Zwischenstopp, Quelle und Änderung', () => {
+    const fragen: readonly string[] = HOMEPAGE_FAQ.map((eintrag) => eintrag.frage)
+    for (const frage of [
+      'Was ist Jetnity?',
+      'Wie plane ich eine Reise mit Jetnity?',
+      'Was muss ich bei der Einreise beachten?',
+      'Welche Rolle spielen Reisepass und Zwischenstopps?',
+      'Woher stammen die Einreiseinformationen?',
+      'Bucht Jetnity für mich?',
+      'Was kostet Jetnity?',
+      'Brauche ich ein Konto?',
+      'Was passiert bei Änderungen meiner Reise?',
+    ]) assert.ok(fragen.includes(frage), frage)
+    const antwort = (stelle: string) => HOMEPAGE_FAQ.find((eintrag) => eintrag.frage.includes(stelle))?.antwort ?? ''
+    assert.match(antwort('Einreise beachten'), /Staatsangehörigkeit/)
+    assert.match(antwort('Einreise beachten'), /bleibt offen/)
+    assert.match(antwort('Einreise beachten'), /Aufenthaltsbewilligung/)
+    assert.match(antwort('Zwischenstopps'), /je Pass/)
+    assert.match(antwort('Zwischenstopps'), /Transitbestimmungen/)
+    assert.match(antwort('Einreiseinformationen'), /amtlichen Quellen/)
+    assert.match(antwort('Einreiseinformationen'), /keine Einreisezusage/)
+    assert.match(antwort('Änderungen meiner Reise'), /bis du die Änderung übernimmst/)
+    assert.match(HOMEPAGE_NUTZEN.punkte.find((punkt) => punkt.titel.includes('Einreise'))?.text ?? '', /Reisendem und Pass/)
   })
 
   test('kein internes Vokabular, keine KI-Werbung und Schweizer Schreibweise', () => {
@@ -288,8 +315,11 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
     assert.match(quelle('../../components/home/HomeInspiration.tsx'), /id="entdecken"/)
   })
 
-  test('der Einreise-Check ist von der Startseite aus erreichbar', () => {
+  test('der Einreise-Check und die Datenquellen sind von der Startseite aus erreichbar', () => {
     assert.match(renderToStaticMarkup(createElement(HomeNutzen)), /<a[^>]*href="\/einreise"/)
+    const fragen = renderToStaticMarkup(createElement(HomeFragen))
+    assert.match(fragen, /<a[^>]*href="\/einreise"/)
+    assert.match(fragen, /<a[^>]*href="\/datenquellen"/)
   })
 
   test('Der Hero zeigt kein eigenes Bild mehr; die Marken-Linkvorschau existiert mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {

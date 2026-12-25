@@ -22,7 +22,7 @@ export function HomeHero({ foto = null }: { foto?: UnsplashFoto | null }) {
           </div>
           <div className="hs-hero-verlauf" aria-hidden="true" />
           <div className="hs-hero-inhalt">
-            <h1 id="start-titel" className="text-display lg:text-[3.5rem]">
+            <h1 id="start-titel" className="hyphens-auto text-display [overflow-wrap:break-word] lg:text-[3.5rem]">
               {FINAL_HOMEPAGE_H1.split(/(?<=\.) /).map((satz) => <Fragment key={satz}><span className="block">{satz}</span> </Fragment>)}
             </h1>
             <p className="hs-hero-satz">{FINAL_HOMEPAGE_DEFINITION}</p>

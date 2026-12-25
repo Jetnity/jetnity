@@ -50,6 +50,8 @@ Nicht gelaufen: natives Safari, echtes Gerät, Production.
 
 Nach dem TL-Entscheid CHANGES REQUIRED: `main` `5d2f89c8` ist per Merge enthalten. Die Regressionsparität steht in [JETNITY_AIRBNB_REGRESSIONSPARITAET_2026-12-25.md](JETNITY_AIRBNB_REGRESSIONSPARITAET_2026-12-25.md).
 
+Restauftrag R3: Die Startseite beschreibt Jetnity als intelligente Reiseplattform. Der TL-Satz wurde gegen den Funktionsumfang geprüft. «erkenne» wurde zu «sieh», weil Jetnity fehlende Punkte zeigt und keine äussere Änderung selbst feststellt. Einreise bleibt an bestätigte amtliche Angaben gebunden. Unbestätigtes bleibt offen.
+
 ## Restpunkte
 
 - Ready, Merge und Deploy bleiben beim Technical Lead.

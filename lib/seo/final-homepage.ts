@@ -13,10 +13,10 @@ export const FINAL_HOMEPAGE_H1 = 'Deine ganze Reise. Intelligent an einem Ort.'
 
 /** Steht im Hero und wortgleich in der Entity-Beschreibung. */
 export const FINAL_HOMEPAGE_DEFINITION =
-  'Jetnity macht aus deiner Reiseidee einen Plan mit Route, Tagen und Kosten und zeigt dir, was noch fehlt.'
+  'Jetnity ist deine intelligente Reiseplattform. Plane Routen, Reisetage, Unterkünfte und Kosten an einem Ort, bereite deine persönliche Einreise vor und sieh, was für deine Reise noch fehlt.'
 
 export const FINAL_HOMEPAGE_DESCRIPTION =
-  'Plane deine Reise an einem Ort: Route, Tage, Kosten und Einreise. Jetnity zeigt dir, was noch fehlt. Du entscheidest, was du beim Anbieter buchst.'
+  'Jetnity ist deine intelligente Reiseplattform: Route, Reisetage, Unterkünfte, Kosten und Einreise an einem Ort. Du siehst, was noch fehlt.'
 
 export const HOMEPAGE_BEISPIEL = {
   titel: 'So sieht deine Reise in Jetnity aus',
@@ -26,7 +26,7 @@ export const HOMEPAGE_BEISPIEL = {
 export type HomepageNutzen = {
   titel: string
   text: string
-  link?: { label: string; href: '/einreise' }
+  link?: { label: string; href: '/einreise' | '/datenquellen' }
 }
 
 export const HOMEPAGE_NUTZEN: { titel: string; punkte: readonly HomepageNutzen[] } = {
@@ -46,7 +46,7 @@ export const HOMEPAGE_NUTZEN: { titel: string; punkte: readonly HomepageNutzen[]
     },
     {
       titel: 'Einreise mit Quelle und Stand',
-      text: 'Du siehst je Land und Pass, was amtlich bestätigt ist. Wo noch keine Bestätigung vorliegt, sagt Jetnity das offen.',
+      text: 'Du prüfst die Einreise je Reisendem und Pass, mit Staatsangehörigkeit und Ziel. Bestätigt ist nur, was eine amtliche Quelle trägt. Transit und andere offene Anforderungen bleiben sichtbar, solange sie nicht bestätigt sind.',
       link: { label: 'Einreise prüfen', href: '/einreise' },
     },
   ],
@@ -59,6 +59,30 @@ export const HOMEPAGE_INSPIRATION = {
 
 export const HOMEPAGE_FAQ = [
   {
+    frage: 'Was ist Jetnity?',
+    antwort: 'Jetnity ist deine intelligente Reiseplattform. Route, Reisetage, Unterkünfte, Kosten und die Einreisevorbereitung gehören zu derselben Reise. Du siehst, was schon steht und was noch fehlt.',
+  },
+  {
+    frage: 'Wie plane ich eine Reise mit Jetnity?',
+    antwort: 'Du beginnst mit einem Ziel oder beschreibst die Reise in eigenen Worten. Danach ergänzt du Reisetage, Unterkünfte und weitere Einträge. Gespeichert wird erst, wenn du zustimmst.',
+  },
+  {
+    frage: 'Was muss ich bei der Einreise beachten?',
+    antwort: 'Massgeblich sind Staatsangehörigkeit, Reisepass und Ziel. Die Gültigkeit des Passes gehört zur Vorbereitung. Jetnity zeigt bestätigte Angaben aus amtlichen Quellen, mit Quelle und Stand, soweit sie vorliegen. Was nicht bestätigt ist, bleibt offen, auch bei Visum und Aufenthaltsbewilligung. Verbindlich ist die Auskunft der zuständigen Behörde.',
+  },
+  {
+    frage: 'Welche Rolle spielen Reisepass und Zwischenstopps?',
+    antwort: 'Die Auskunft gilt je Pass. Mehrere Reisende und mehrere Pässe stehen getrennt. Ein Zwischenstopp kann eigene Transitbestimmungen haben. Fehlt die bestätigte Angabe, bleibt der Punkt offen.',
+  },
+  {
+    frage: 'Woher stammen die Einreiseinformationen?',
+    antwort: 'Aus amtlichen Quellen, und nur soweit eine Angabe bestätigt ist. Jetnity nennt Quelle und Stand. Ohne Bestätigung gibt es keine Einreisezusage. Ortsdaten und Fotolizenzen stehen getrennt davon unter Datenquellen.',
+    links: [
+      { label: 'Einreise prüfen', href: '/einreise' },
+      { label: 'Datenquellen', href: '/datenquellen' },
+    ],
+  },
+  {
     frage: 'Was kostet Jetnity?',
     antwort: 'Planen und Organisieren ist zurzeit kostenlos. Flüge, Unterkünfte und Aktivitäten bezahlst du direkt beim Anbieter.',
   },
@@ -69,6 +93,10 @@ export const HOMEPAGE_FAQ = [
   {
     frage: 'Bucht Jetnity für mich?',
     antwort: 'Nein. Für eine Buchung wechselst du zum Anbieter. Danach markierst du den Eintrag in deinem Plan als gebucht. Das ersetzt keine Bestätigung des Anbieters.',
+  },
+  {
+    frage: 'Was passiert bei Änderungen meiner Reise?',
+    antwort: 'Du siehst zuerst, was sich ändert. Dein Plan bleibt, bis du die Änderung übernimmst. Eine selbsttätige Umplanung gibt es nicht.',
   },
   {
     frage: 'Was passiert, wenn sich mein Flug ändert?',

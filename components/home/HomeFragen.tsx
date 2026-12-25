@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 
 import { SEITENBREITE } from '@/lib/ui/seitenbreite'
@@ -15,7 +16,18 @@ export function HomeFragen() {
               <span className="min-w-0 flex-1">{eintrag.frage}</span>
               <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
             </summary>
-            <p className="max-w-prose px-5 pb-5 text-body text-muted-foreground sm:px-6">{eintrag.antwort}</p>
+            <div className="max-w-prose px-5 pb-5 sm:px-6">
+              <p className="text-body text-muted-foreground">{eintrag.antwort}</p>
+              {'links' in eintrag ? (
+                <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                  {eintrag.links.map((link) => (
+                    <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground">
+                      {link.label}
+                    </Link>
+                  ))}
+                </p>
+              ) : null}
+            </div>
           </details>
         ))}
       </div>

@@ -66,6 +66,10 @@ Die wiederhergestellte Abnahme hat drei gültige Mängel gezeigt und sie sind be
 - Das geöffnete Menü lag bei grosser Schrift über dem Bildnachweis. Es rückt dann unter das Bild und bleibt in der Kartenbreite.
 - Das geöffnete Nachweisfeld verdeckte bei 320 px das Menü. Es rückt darunter.
 
+## Startseite nach R3
+
+Hero und JSON-LD verwenden denselben Entity-Satz. Die H1 ist unverändert. Die Meta-Beschreibung bleibt unter 160 Zeichen. Canonical, OpenGraph, Twitter, Organization, WebSite, SoftwareApplication und das Indexierungs-Gate sind unverändert. Die FAQ beantwortet die geforderten Fragen. Bestehende Antworten zu Kosten, Konto, Buchung, Flugänderung und Verbindlichkeit bleiben.
+
 ## Prüfgrenzen
 
 - Playwright WebKit ist nicht natives Safari.
