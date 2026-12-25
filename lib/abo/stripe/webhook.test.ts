@@ -475,6 +475,36 @@ describe('B04-R3.1: autorisierte Speicherdiagnostik', () => {
     assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
     assert.equal(w.ereignisse.gelesen('evt_danach'), null)
   })
+
+  test('Erstverarbeitung prüft den kanonischen Kontoinhaber und gibt bei Widerspruch keine Speicherdiagnostik aus', async () => {
+    const w = welt({ snapshot: null })
+    const fremd = stripeAboUebersetzen({
+      meldung: stripeAboStand(),
+      konto: TEST_KONTO_FREMD,
+      anbieterStand: TEST_ANBIETER_STAND,
+      jetztMs: TEST_JETZT_MS,
+    })
+    assert.equal(fremd.ok, true)
+    if (!fremd.ok) return
+    w.speicher.uebernehmen(fremd.stand, TEST_JETZT_MS)
+
+    const evidenz = await senden(w, stripeEreignis({ id: 'evt_erst_fremd_evidenz' }))
+    assert.equal(evidenz.ok, false)
+    assert.equal(!evidenz.ok && evidenz.grund, 'ZUORDNUNG')
+    assert.equal(!evidenz.ok && evidenz.berechtigt, false)
+    assert.deepEqual(!evidenz.ok && evidenz.speicher, { bekannt: false })
+
+    w.ports.anbieterStandLesen = async () => stripeAboStand()
+    const schreiben = await senden(w, stripeEreignis({ id: 'evt_erst_fremd_schreiben' }))
+    assert.equal(schreiben.ok, false)
+    assert.equal(!schreiben.ok && schreiben.grund, 'ZUORDNUNG')
+    assert.equal(!schreiben.ok && schreiben.berechtigt, false)
+    assert.deepEqual(!schreiben.ok && schreiben.speicher, { bekannt: false })
+
+    assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.konto, TEST_KONTO_FREMD)
+    assert.equal(w.ereignisse.gelesen('evt_erst_fremd_evidenz'), null)
+    assert.equal(w.ereignisse.gelesen('evt_erst_fremd_schreiben'), null)
+  })
 })
 
 describe('B02-R1: ungültige Anbieterstände am Webhook', () => {

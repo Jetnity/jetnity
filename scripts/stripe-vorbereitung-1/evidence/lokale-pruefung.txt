@@ -1,8 +1,8 @@
-Stripe-Vorbereitung Slice 1 – lokale Prüfung nach TL-Restauftrag B04-R3.1 PR #1385
+Stripe-Vorbereitung Slice 1 – lokale Prüfung nach abschliessender B04-R3.1-Präzisierung PR #1385
 Datum: 2026-12-25
 Basis: cb24085712d470f7c3e2d1e00cd46c7d2af931d9
-Geprüfter Vorgänger-Head: c55540f0c5f9e3faef4299a121f3726a56535c8d
-Geprüfter Vorgänger-Tree: 0f082cf7762ace38c31517a7fc27856622e44577
+Geprüfter Vorgänger-Head: ea3954649c6c41115c7c723fab2b809cb2b3c84c
+Geprüfter Vorgänger-Tree: 009b244f3159c577d40be44d3e09ac4d37e04b93
 Zustand: PREPARED_DISABLED
 
 Die lokale Prüfung bindet den getesteten Code über die SHA-256-Werte in
@@ -10,7 +10,7 @@ laufzeit-nachweis.json und SHA256SUMS. Exact-Head und Tree des neuen Stands
 werden nach dem Commit im Draft-PR #1385 gebunden.
 
 PASS  node scripts/stripe-vorbereitung-1/pruefen.mjs
-      60/60 Tests: 44 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
+      61/61 Tests: 45 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
 PASS  npm run typecheck
 PASS  npm run lint  (0 errors)
 PASS  npm run check:dead
@@ -34,7 +34,7 @@ PASS  B04-R1 Wiederholung nach Kündigung, Ablauf, Zahlungsstatus, unklar
 PASS  B04-R2 widersprüchliche Konto-/Kundenbindung, fremder Anbieterstand
 PASS  B04-R2.1 unvollständige Identitätsbindung, Wiederholung mit Identitätsprüfung, atomare Zuordnungsschreibung
 PASS  B04-R3 Teilfehler mit Wiederaufnahme, parallele Ereignisse, wahrer lokaler Speicherstand nach autorisiertem Fehlschlag
-PASS  B04-R3.1 Speicherdiagnostik nur nach Herkunft und Identität; sonst unbekannt; Wiederholung prüft den kanonischen Kontoinhaber
+PASS  B04-R3.1 Speicherdiagnostik nur nach Herkunft, Identität und kanonischer Eigentümerschaft; sonst unbekannt; Erstverarbeitung und Wiederholung prüfen den kanonischen Kontoinhaber
 PASS  B02-R1 ungültige Laufzeitwerte, Periodengrenzen, trialing bleibt unklar
 PASS  B02-R1.1 fehlende Pause, fehlender Kunde, doppelte Feldnamen, ungültige Zeit- und Identitätsnachweise
 
@@ -42,3 +42,4 @@ Keine externen Stripe- oder Modellanfragen in den lokalen Prüfungen.
 Keine neuen Dependencies. Keine öffentlichen Checkout-, Portal- oder Webhook-Routen.
 ci.yml und geschützte Hash-Pins unverändert.
 Lokale Serialisierung und Ereignisbuch gelten nur im isolierten Prozessspeicher.
+Keine Auth-Änderung in diesem Restauftrag.

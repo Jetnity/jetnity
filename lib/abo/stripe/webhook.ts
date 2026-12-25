@@ -172,15 +172,24 @@ function fehlschlag(
   }
 }
 
+function eigentumBestaetigt(ports: WebhookPorts, anbieterRef: string, konto: string): boolean {
+  const gespeichert = ports.speicher.lesen(STRIPE_ANBIETER, anbieterRef)
+  return !gespeichert || gespeichert.konto === konto
+}
+
 function fehlschlagMitDiagnostik(
   ports: WebhookPorts,
   ereignisId: string,
   anbieterRef: string,
+  konto: string,
   jetztMs: number,
   grund: 'EVIDENZ' | 'PERSISTENZ',
   geschrieben: boolean,
   wiederaufnahme: boolean,
 ): WebhookAusgang {
+  if (!eigentumBestaetigt(ports, anbieterRef, konto)) {
+    return fehlschlag(grund, geschrieben, wiederaufnahme)
+  }
   return fehlschlag(grund, geschrieben, wiederaufnahme, speicherLage(ports, ereignisId, anbieterRef, jetztMs))
 }
 
@@ -208,13 +217,14 @@ async function ereignisSchreiben(
   jetztMs: number,
   ergebnis: { id: string; ausgang: 'VERARBEITET' | 'IGNORIERT'; anbieterRef: string | null },
   geschrieben: boolean,
+  konto: string | null,
 ): Promise<WebhookAusgang | null> {
   try {
     ports.ereignisse.schreiben(ergebnis)
     return null
   } catch {
-    if (ergebnis.anbieterRef) {
-      return fehlschlagMitDiagnostik(ports, ergebnis.id, ergebnis.anbieterRef, jetztMs, 'PERSISTENZ', geschrieben, geschrieben)
+    if (ergebnis.anbieterRef && konto) {
+      return fehlschlagMitDiagnostik(ports, ergebnis.id, ergebnis.anbieterRef, konto, jetztMs, 'PERSISTENZ', geschrieben, geschrieben)
     }
     return fehlschlag('PERSISTENZ', geschrieben, geschrieben)
   }
@@ -267,7 +277,7 @@ async function verarbeitenUnterSperre(
         return fehlschlag('ZUORDNUNG', false, false)
       }
       const gespeichert = eingabe.ports.speicher.lesen(STRIPE_ANBIETER, identitaet.aboRef)
-      if (!gespeichert || gespeichert.konto !== identitaet.konto) {
+      if (!gespeichert || !eigentumBestaetigt(eingabe.ports, identitaet.aboRef, identitaet.konto)) {
         return fehlschlag('ZUORDNUNG', false, false)
       }
     }
@@ -282,23 +292,26 @@ async function verarbeitenUnterSperre(
 
   if (ereignis.type === 'checkout.session.completed' || !BEKANNTE_ABO_EREIGNISSE.has(ereignis.type)) {
     void berechtigungAusCheckoutRueckkehr(undefined)
-    const fehler = await ereignisSchreiben(eingabe.ports, eingabe.jetztMs, { id: ereignis.id, ausgang: 'IGNORIERT', anbieterRef: null }, false)
+    const fehler = await ereignisSchreiben(eingabe.ports, eingabe.jetztMs, { id: ereignis.id, ausgang: 'IGNORIERT', anbieterRef: null }, false, null)
     if (fehler) return fehler
     return { ok: true, ausgang: 'IGNORIERT', berechtigt: false, ereignis: { ausgang: 'IGNORIERT' }, geschrieben: true }
   }
 
   const identitaet = identitaetAusEreignis(ereignis, eingabe.ports.zuordnung)
   if ('fehler' in identitaet) return fehlschlag('ZUORDNUNG', false, false)
+  if (!eigentumBestaetigt(eingabe.ports, identitaet.aboRef, identitaet.konto)) {
+    return fehlschlag('ZUORDNUNG', false, false)
+  }
 
   let rohStand: unknown
   try {
     rohStand = await eingabe.ports.anbieterStandLesen(identitaet.aboRef)
   } catch {
-    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, identitaet.konto, eingabe.jetztMs, 'EVIDENZ', false, false)
   }
   const snapshot = stripeAboStandLesen(rohStand)
   if (!snapshot || !snapshotBinden(snapshot, identitaet)) {
-    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, identitaet.konto, eingabe.jetztMs, 'EVIDENZ', false, false)
   }
 
   const uebersetzt = stripeAboUebersetzen({
@@ -307,14 +320,14 @@ async function verarbeitenUnterSperre(
     anbieterStand: eingabe.anbieterStand,
     jetztMs: eingabe.jetztMs,
   })
-  if (!uebersetzt.ok) return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+  if (!uebersetzt.ok) return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, identitaet.konto, eingabe.jetztMs, 'EVIDENZ', false, false)
 
   let geschrieben = false
   try {
     const uebernahme = eingabe.ports.speicher.uebernehmen(uebersetzt.stand, eingabe.jetztMs)
     geschrieben = uebernahme !== 'VERALTET' && uebernahme !== 'UNVERAENDERT'
   } catch {
-    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'PERSISTENZ', false, false)
+    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, identitaet.konto, eingabe.jetztMs, 'PERSISTENZ', false, false)
   }
 
   const fehler = await ereignisSchreiben(
@@ -322,6 +335,7 @@ async function verarbeitenUnterSperre(
     eingabe.jetztMs,
     { id: ereignis.id, ausgang: 'VERARBEITET', anbieterRef: identitaet.aboRef },
     geschrieben,
+    identitaet.konto,
   )
   if (fehler) return fehler
 

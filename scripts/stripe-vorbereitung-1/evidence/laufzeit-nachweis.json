@@ -28,8 +28,8 @@
     "lib/abo/stripe/speicher.ts": "3e00fa2c2420366368b29799f617a29cc7c68a631c21789af7b711159d67b04b",
     "lib/abo/stripe/uebersetzung.test.ts": "db0dee057a5eab18ae16e37fff95d654f4e6776d1864603d4349bef636593690",
     "lib/abo/stripe/uebersetzung.ts": "e238dce25e588fbbac569f4a3593c2de52f15eabfa0b1cc5250b8bf8b7a4e7d6",
-    "lib/abo/stripe/webhook.test.ts": "a5189f421781b5bd7f46338a0ca7279280420cafbde1457c8f7abe011e47e158",
-    "lib/abo/stripe/webhook.ts": "0c56d0aa5e26342335f9b510a2d65a1133ed6dde978004b8b53a57166e7b772d",
+    "lib/abo/stripe/webhook.test.ts": "10cfd795b3673177497da15cbf71556e31d350d7bde2f1c8ce610527b4d7acf0",
+    "lib/abo/stripe/webhook.ts": "f00e402b8cfe9763f3844683b339a783ea5745f1420cc9461c42ebb448d1d702",
     "lib/abo/stripe/zustand.ts": "62d4c7ae12453f91e152ded2669f046f6f4938a1c21d74b749d69fcf5393b247"
   }
 }
