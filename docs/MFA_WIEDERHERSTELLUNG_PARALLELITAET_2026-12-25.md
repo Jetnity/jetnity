@@ -1,10 +1,12 @@
 # MFA-Wiederherstellung – Parallelitätsbefund
 
 Stand: 25. Dezember 2026  
-Auftrag: TL-Entwicklungsauftrag, Jetnity Arbeitsplan Update 13, P1 SECURITY  
+Auftrag: TL-Entwicklungsauftrag und Folgeauftrag M08–M15, Jetnity Arbeitsplan Update 13, P1 SECURITY  
 Branch: `fix/mfa-wiederherstellung-parallelitaet-20261225`  
+PR: [#1388](https://github.com/Jetnity/jetnity/pull/1388)  
 Ausgangsbasis: `1eddf4f3e44349ae4c8aeb20d58f8d3c605f619c` (`main` nach Merge von #1385)  
-Ergebnis: **STOP**. Die Ursache liegt im SQL-Vertrag, nicht im Test. Kein Fix in diesem Korridor. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung. CHF 0.
+Diagnose-Head: `90cf13c740a05d5d2364647c07aba1f7ebed829e`  
+Ergebnis nach Korrektur: SQL-Fix im freigegebenen Korridor. Paket bleibt **UNAPPLIED**. STOP zur unabhängigen Exact-Head-TL-Abnahme. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung. CHF 0.
 
 Option A für den 2FA-Rollout bleibt verbindlich. Das SQL-Paket bleibt unangewendet. Es gab keine Production- und keine gehostete Dev-Abfrage.
 
@@ -234,3 +236,167 @@ b495fdc1194559819c0661a9937920747db64a37f94c4a3a4287a600bb52514f  ursachenprobe.
 7fcca0636d119b95256e53cd5bcf3605d1083bc466f38d85cf37453ba3f783d1  nullpfad-30.json
 30031249a88d1dc0e3fa41d373679429b9be5624d6d6f726c485f6a428312fa2  nullpfad-30.stdout.log
 ```
+
+## 9. Folgeauftrag: gewählte Konsistenzgarantie
+
+Der unabhängige Review hat den Diagnose-STOP akzeptiert. M08 verlangt die bevorzugte Lösung ohne Advisory-Sperre, sofern der bestehende Eindeutigkeitsvertrag reicht. Das reicht.
+
+Änderung nur in `public.mfa_wiederherstellung_ersetzen` und dem unmittelbar zugehörigen Kommentar in `scripts/db/mfa-wiederherstellung-1/install.sql`:
+
+- Bestehender Satz: unverändert `SELECT … FOR UPDATE`, Prüfung `_erwartet`, dann `DELETE`, dann `INSERT`.
+- Erstanlage (`alter_satz` ist `NULL`): kein `DELETE`. `INSERT … ON CONFLICT (user_id) DO NOTHING`. Der Primärschlüssel lässt genau eine Zeile zu. Der Verlierer erhält `ersetzt: false` und löscht den Satz des Gewinners nicht.
+
+Keine Advisory-Sperre. Keine neue Tabelle. Signatur, `SECURITY DEFINER`, leerer `search_path`, `lock_timeout = 3s` und `EXECUTE` nur für `service_role` unverändert. Vertragsversion bleibt `1`. `vertrag()` und `nachpruefung.sql` prüfen Form und Rechte, nicht den Funktionsrumpf. Die bestehende Vertragsversion bleibt für Form und Rechte ausreichend. Eine spätere Installation braucht trotzdem einen unabhängigen Rumpf-Readback.
+
+Bisherige Installationsfreigaben und Paketidentitäten gelten nicht für diesen korrigierten SQL-Stand.
+
+## 10. Minimaler SQL-Diff
+
+```diff
+ -- Erstanlage ohne vorheriges DELETE: Eine fehlende Zeile nimmt keine Sperre. Ein
+ -- DELETE danach würde den inzwischen angelegten Satz des anderen Aufrufs entfernen
+ -- und beide Erfolge zulassen. Ohne Zeile entscheidet der Primärschlüssel.
+@@
+-  -- Die Zeile des Kontos ist die Sperre für jede Änderung an seinem Satz. Gibt es
+-  -- noch keine, entscheidet der Primärschlüssel beim Einfügen.
++  -- Die Zeile des Kontos ist die Sperre für jede Änderung an einem bestehenden Satz.
++  -- Gibt es noch keine, wird nicht gelöscht: Der Primärschlüssel lässt nur eine
++  -- Erstanlage zu. Der Verlierer verändert den gültigen Satz nicht.
+@@
+-  DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id;
++  IF alter_satz IS NOT NULL THEN
++    DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id;
++  END IF;
+```
+
+SHA-256 der korrigierten `install.sql`: `71f1616da1d8dc8ad55405557ce47bfe49ff19d09faad6300332a60f6062a001`  
+Git-Blob: `fe57c01625edf33e553452e5d6df0b94b0502cd3`  
+SHA-256 des installierten Funktionsrumpfs (`prosrc`): `a5ce7d2c47c1ffd6013bd29cee99f80d2b39a59034a46523a85b50f36ca7279c`  
+Gleich auf PostgreSQL 16.16 und 17.12.
+
+Vorgesehener Readback nach einer später freigegebenen Installation, nur lesend und erst nach eigenem Go:
+
+```sql
+SELECT encode(sha256(convert_to(prosrc, 'UTF8')), 'hex')
+FROM pg_proc
+WHERE proname = 'mfa_wiederherstellung_ersetzen';
+```
+
+Sollwert: `a5ce7d2c47c1ffd6013bd29cee99f80d2b39a59034a46523a85b50f36ca7279c`.
+
+## 11. Regressionen
+
+Der bestehende Test «gleichzeitige Sätze: genau einer bekommt Codes, und genau die gelten» ist unverändert scharf. Neu, isoliert, ohne Sleep, Retry oder SKIP:
+
+- konkurrierende Erstanlage
+- konkurrierende Ersetzung
+- veraltete erwartete Satzidentität
+- Übereinstimmung von Erfolg, `stand` und gespeicherten Hashes
+- unveränderter Satz nach Konfliktverlierern mit `_erwartet = NULL`
+- Fehler und `ROLLBACK` ohne Teilzustand
+- unabhängige Konten ohne gegenseitige Sperre
+- deterministische Erstanlage und Ersetzung: die zweite Sitzung wartet sichtbar in `pg_locks`, erst danach committed die erste
+
+Einmal-Verbrauch, Wiederaufnahme, Installationsidempotenz und Rückbau bleiben in den bestehenden Untertests.
+
+## 12. Messungen nach der Korrektur
+
+Nur Wegwerf-Cluster und synthetische Konten. Keine gehostete Abfrage.
+
+| Reihe | PostgreSQL | Plan | Ergebnis |
+|---|---|---|---|
+| vollständige native Suite | 16.16 | 30 | 30/30 PASS |
+| vollständige native Suite | 17.12 | 30 | 30/30 PASS |
+| isolierte Erstanlage, zwei Aufrufe | 16.16 | 200 | 0 Verletzungen |
+| isolierte Erstanlage, zwei Aufrufe | 17.12 | 200 | 0 Verletzungen |
+| isolierte Ersetzung, vier Aufrufe | 16.16 | 30 | 0 Verletzungen |
+| isolierte Ersetzung, vier Aufrufe | 17.12 | 30 | 0 Verletzungen |
+
+Vor der Korrektur, unveränderte Ausgangsbasis: 200 Erstanlage-Runden, 3 doppelte Erfolge. Nach der Korrektur: 0.
+
+Sicherheitsparameter nach Installation im Wegwerf-Cluster, 16.16 und 17.12 gleich:
+
+- `prosecdef = t`
+- `proconfig = search_path="",lock_timeout=3s`
+- Signatur `_user_id uuid, _erwartet uuid, _salz text, _verfahren text, _hashes text[]`
+- `service_role` EXECUTE ja, `anon` und `authenticated` nein
+- `vertrag()`: `{vertrag: 1, abweichungen: 0}`
+
+BG1 Offline lokal: 7/7 PASS.
+
+## 13. SHA256SUMS der Korrekturnachweise
+
+```
+1f4958b0e21ace5f0072f4b0f4961f0dabda991b31b8fb1d29fb1af144b2da15  native-30/SUMMARY.txt
+7f76d9ff7239c4b633b1482282a32985eb5757267ad3dbd50115e9e6c6a46275  native-30/run-01.log
+24e85006398feead8766a7dfe4ee18cea070920e7d2f7918d1b70dd0fedb7253  native-30/run-02.log
+5cf52a2187bdc14be40f645eedcf5fc4187c7e52a802dcbb1a53cb24d920da79  native-30/run-03.log
+5a6939f92347e55f8ecaf52575aad25f420696bb1c8e53e9a3202e3875fd61e2  native-30/run-04.log
+235e3b9a5d9c9b55e323c904ecb7433359e84a6f4a1869cc4627042d274014d3  native-30/run-05.log
+6ba55bdf837eaa5a271f504f27eacd25ee45500d47e5765da301238dca9d00aa  native-30/run-06.log
+9d2f29f0c3c0ee4da8739746840c2fa26171fcd61893d81efd97123d61c334c7  native-30/run-07.log
+44e59f40743559b3eef841ffeea616db7535d01ee83bafec26b7f960478fd054  native-30/run-08.log
+f9d2757675da3665dd6ae743fe9d770ea8fdc3e9a764b51ad5ee9857ffd71dc5  native-30/run-09.log
+e938ef606e4028cd2fe9ab4b675bf9442de59c34542983ba11e663bd56048c6e  native-30/run-10.log
+5c9d96db64e5fbe68a6b3fde835d9029d76f2583f09bf29a71022eb2ba03d787  native-30/run-11.log
+3d2444701efac74e4e04221fa8fda87d299cb9120e7b5a56357b41bd41afbc2d  native-30/run-12.log
+7d9ae9ea3b6d2e953575674e1843d364d8c00c31ca2831978ac5bf50bf14f6b6  native-30/run-13.log
+7672ea41b364a8d96f4e0dce0038e6037645df0023c9d28b84b620cf91b97461  native-30/run-14.log
+9e873416132ae28e6f59064b138957eb7037f5d54133c8411f0c345803a7ec74  native-30/run-15.log
+6590f53ff9af39b1ca69bddfacea4acff59ff4276553a58a1815140a30954f48  native-30/run-16.log
+f561496626aae1e104d1ad58e25a1f7e052b2714073b4f330d317f1494bedd38  native-30/run-17.log
+24c001512122ea579a7ffab3b0e0e3f9c7fe03ceabd78122a84987f3e32f1234  native-30/run-18.log
+f66375fe77ccd76e03748de3b373a4d21b0f86e76a67f1b1f72d163f616a917f  native-30/run-19.log
+9765570d62ed91a2594494753da21eccdb272923fd56ebee0089877afc9b4427  native-30/run-20.log
+b4ef0dfc558a91f70cb3e87088457d1245d18966d005b3b630fa5b23af969428  native-30/run-21.log
+82e50dd42ce56d785d9b4828e5ddfe484830f7b91a727cffe197fce54ae2b788  native-30/run-22.log
+b8ce69ed9f9c35c11a1c22c4fd47608eeb72c4674e4bfb2d4e28441585832777  native-30/run-23.log
+23a861c7a460241cd086ba7b7ac0044773e07764ac3ff9a6cd4de7a4ad0ab426  native-30/run-24.log
+bdb34101ec2b620a2c3b8996bd249112328ad31782886a520383b1a9f160afe9  native-30/run-25.log
+333cfd48d3610db715eff8d6b0e85b3b78a102b8f4dbf35c9212b0580581326c  native-30/run-26.log
+d27ccd472422dc0b537055b7a290370befbca33f26a1f12723a65e26ebe170b9  native-30/run-27.log
+6b24cbea85aeba9653ce3b462f19469a768ee6a408f4ceb6eb075c2bfc9ead9e  native-30/run-28.log
+996da8c14c7ec901a1948b667a9ae1d2ece0138a0ffb5864b59b033333d3f057  native-30/run-29.log
+f1776dac6986510e955aedf07b7e7cab0a3d1a9d575a437e19824e60501b242f  native-30/run-30.log
+54321609b14684aec2477dac5eb8a84b873648fbefce7264de508ce22a98c238  native-30-pg17/SUMMARY.txt
+433313c7b5bd8dd42d123c117ea4f91265fc1234c7eb045142d96469436365ba  native-30-pg17/run-01.log
+9b75e7d23b95e8660c2c1f458559912da23e59db3c3ac6fba3c5d8fbd7e20d31  native-30-pg17/run-02.log
+578add41d2846e3cf5ce2eef675ed7623f2af43605b5a8e73ae0ce8a8de4810b  native-30-pg17/run-03.log
+418fe4563d000e502536ce7347838e24da7d687d0995019e3ab142cc74db59c0  native-30-pg17/run-04.log
+c2b0d5ffe27fd3f5fb071db6f33e04dbada014eb67c1e7f69dd712d57fda00a6  native-30-pg17/run-05.log
+d2013c1cabbbde67641d57c021c152f2caa604c65f24060ec80001c47255d651  native-30-pg17/run-06.log
+53285622ec64250b8b24f4cfe73c8af7dabbdd9d0f53074288fcbfe19f1d656c  native-30-pg17/run-07.log
+9b21b6e3aa0df77b0b68db982cae636966aacb4b9081d573dedaf00604b698fd  native-30-pg17/run-08.log
+2b9fed0d28e7696bf1db58be69a38a60672aa1cf1b11606d7511c1bdbebed248  native-30-pg17/run-09.log
+6cc97d0e2bdb073b536135254e0a845293b5f7553b0f66936d623a0d1431bca1  native-30-pg17/run-10.log
+3d597e6c957536a59be185d67d90631f414cc1c3f53dacf46a440f7295b1ae23  native-30-pg17/run-11.log
+1b18c766cf4e1f13241f89756d0d24642b8c64dab272d73b6ec7d44b18718af0  native-30-pg17/run-12.log
+722e10d9f976625f8d302ca7b59362231969c1704c205e08e0f204e8e2572a69  native-30-pg17/run-13.log
+22333762fdadeeeb9db04533a487e95f479db1ff76b659b5b75917387664d60a  native-30-pg17/run-14.log
+839f109e53506687eb7b82b4ba28b96183e14ce92a2edb235f152a49f5a8f19f  native-30-pg17/run-15.log
+46ed2273f0451e1e9bcb18b3824d6292eaf4401955d257eb747220d4a2672138  native-30-pg17/run-16.log
+286cf382c5b5262b2be0f832eea1f9a6f337d66be590ac4d73b24beee89953c7  native-30-pg17/run-17.log
+1a2a4776eda8fb419fcf38972780d1228d9f7dca79dc508ed48f51915e5f7347  native-30-pg17/run-18.log
+a8cc2434b60a05711e609631f307b1284d4672102c46ea68c5fb50933e9d17c0  native-30-pg17/run-19.log
+ac184c9e18a8f516a19ddc6eef39ad94f2b0f0935c6b28837036e538e83a3366  native-30-pg17/run-20.log
+c7909b31f32fed2d0ec582d74f741e6484fff68461577420c257da52af362b8d  native-30-pg17/run-21.log
+02ebce845a22be379d0dcd8086a3d74499bde6124a64e2cbb4ff7133e64fd5c9  native-30-pg17/run-22.log
+d0e3893b8725975fa73c56c194ce4ad303c083059482883bd76369d1148d0519  native-30-pg17/run-23.log
+58b595eb027336a118fcdb7f36442fdb476e8ea1cb67b3649bdc1433143cbd3a  native-30-pg17/run-24.log
+220574b14835e8a3c895ca46ba124fb84a279f85abfb0c97de12c8a92386f44d  native-30-pg17/run-25.log
+f230637510ff05712bafc417eeca1960f95fc8c1efa3be2188bd3abf8f63fe24  native-30-pg17/run-26.log
+2c6f0e56457979364e90b7fc4e0151237ae0dd446b11bfafa84938362317345b  native-30-pg17/run-27.log
+615eecbd2a60fe8cfdfdce070d7de75169357497c5351b7c07c39521c25f490f  native-30-pg17/run-28.log
+a0213a75a0969f4881f0479ffdbf5066d518094b88c810f5bc24ebfd5a188822  native-30-pg17/run-29.log
+11afd74f3b53decc6ebf13b3ae1ac1589156dae28f68c4677ece5a49891ec483  native-30-pg17/run-30.log
+adc7f600d0fbaef6326d05f68522e3a142adbbe3b746b3a2b1e0bd0fd659b0a5  pg17-native-once.log
+8642df82bdebf783d838dc40813c28fabfd6cf3a429eb039085734bfb7b2091c  parallel-runden.ts
+27f715be1a147cad1ad9a357de1b7ae11affbbf1fe2ab1bed3dcf6d58dc5fd50  parallel-runden-pg16.json
+c075a7d486f4058e4c716c7607cb786634c1f3b9b93805c4d727c462c11eeef5  parallel-runden-pg16.stdout.log
+0cb3407b1e9283d41e182c6a995d0aad0ea4572dd68637c6d8e813176a82c46b  parallel-runden-pg17.json
+5efc4f8ea0bdbb2a20a033d769b1b6c06d2068eb16968a8089e466b44b6b6103  parallel-runden-pg17.stdout.log
+71f1616da1d8dc8ad55405557ce47bfe49ff19d09faad6300332a60f6062a001  scripts/db/mfa-wiederherstellung-1/install.sql
+01a3f2af39f92ad8b67ba6ae8cccd13e8311f63c869324f1ef7d057120d04727  lib/auth/wiederherstellung-native.test.ts
+```
+
+`docs/ACTIVE_WORK_STATUS.md` bleibt wegen des Dateikorridors unverändert. PR #1387 unberührt. Option A unverändert. Das Paket bleibt unangewendet.
