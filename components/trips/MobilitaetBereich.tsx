@@ -3,25 +3,20 @@
 // components/trips/MobilitaetBereich.tsx
 //
 // Ein Bereich für Bahn, Bus, Fähre und Transfer. Bestand und ehrliche
-// Abdeckung zuerst, darunter Suche und manuelle Erfassung.
-// Keine Fake-Angebote.
+// Abdeckung zuerst, darunter 12Go und die manuelle Erfassung. Eine eigene
+// Suche gibt es hier nicht, weil kein Datenpartner angebunden ist.
 
 import * as React from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
-import { ArrowRightLeft } from 'lucide-react'
-import { Ladeplatzhalter } from '@/components/ui/ladeplatzhalter'
 
 import BuchungsSiegel from '@/components/trips/BuchungsSiegel'
 import { GespeicherterPreisstand } from '@/components/trips/LeistungsStatus'
 import MietwagenBereich from '@/components/trips/MietwagenBereich'
 import TwelveGoAffiliateLinks from '@/components/trips/TwelveGoAffiliateLinks'
 import OrganisierenFeldgruppe from '@/components/trips/OrganisierenFeldgruppe'
-import { mobilitySucheFehlerAntwort, mobilitySucheVomClient } from '@/lib/mobility/client-anfrage'
-import type { MobilitySucheAntwort } from '@/lib/mobility/client-sicht'
 import { MOBILITY_MODE_BEZEICHNUNG } from '@/lib/mobility/domain'
 import { mobilitaetsAbdeckung, type Bewegungskante } from '@/lib/mobility/kanten'
 import type { MobilityManuellEingabe } from '@/lib/mobility/schema'
-import { mobilitySucheStartetAutomatisch } from '@/lib/mobility/suche-ausloeser'
 import type { RentalCarManuellEingabe } from '@/lib/rental-cars/schema'
 import { mietwagenBestand } from '@/lib/rental-cars/bestand'
 import { kannBuchungMarkieren } from '@/lib/trips/buchung'
@@ -49,14 +44,14 @@ import {
   ORGANISIEREN_PRIMAR_KLASSE,
   ORGANISIEREN_TEXTAREA_KLASSE,
 } from '@/lib/trips/organize-premium-experience-6'
-import { cn } from '@/lib/utils'
+import { streckenName } from '@/lib/trips/reisetitel'
+import { Wahlchip } from '@/components/ui/wahlchip'
 import { MOBILITY_MODES, type MobilityMode, type Trip, type TripItem } from '@/types/trips'
 
-const UNTERBEREICHE = ['verbindungen', 'mietwagen'] as const
-type MobilitaetUnterbereich = (typeof UNTERBEREICHE)[number]
+type MobilitaetUnterbereich = 'verbindungen' | 'mietwagen'
 
-function kanteTitel(kante: Bewegungskante): string {
-  const route = `${kante.originName} → ${kante.destinationName}`
+function kanteTitel(reise: Trip, kante: Bewegungskante): string {
+  const route = streckenName(reise, kante)
   return kante.date ? `${route} · ${datumKurz(kante.date)}` : route
 }
 
@@ -81,8 +76,6 @@ export default function MobilitaetBereich({
   onMietwagenAnlegen?: (eingabe: RentalCarManuellEingabe) => Promise<string | null>
   sichtbar?: boolean
 }) {
-  const [suche, setSuche] = React.useState<MobilitySucheAntwort | null>(null)
-  const [sucht, setSucht] = React.useState(false)
   const abdeckung = mobilitaetsAbdeckung(reise, ohneTag)
   const mietwagen = mietwagenBestand(reise, ohneTag)
   const [unterbereich, setUnterbereich] = React.useState<MobilitaetUnterbereich>(() =>
@@ -120,83 +113,19 @@ export default function MobilitaetBereich({
     }, zeiger)
   }
 
-  const sucheStarten = () => {
-    if (sucht || mobilitySucheStartetAutomatisch()) return
-    const erste = reise.stages[0]
-    if (!reise.origin || !erste) {
-      setSuche(
-        mobilitySucheFehlerAntwort(
-          'Start und Ziel der Verbindung sind aus den Reisedaten noch nicht bestimmbar.',
-        ),
-      )
-      return
-    }
-    const steuer = new AbortController()
-    setSucht(true)
-    void mobilitySucheVomClient(
-      {
-        originName: reise.origin,
-        destinationName: erste.name,
-        originPlaceId: reise.originPlaceId,
-        destinationPlaceId: erste.placeId,
-        date: erste.arrivalDate ?? reise.startDate,
-        mode: null,
-        travellers: reise.travellers,
-        currency: reise.currency,
-      },
-      steuer.signal,
-    )
-      .then((antwort) => {
-        setSuche(antwort)
-      })
-      .catch((fehler) => {
-        setSuche(
-          mobilitySucheFehlerAntwort(
-            fehler instanceof Error ? fehler.message : 'Die Mobilitätssuche ist gerade nicht verfügbar.',
-          ),
-        )
-      })
-      .finally(() => {
-        setSucht(false)
-      })
-  }
-
   return (
     <div className="grid gap-6">
-      <div
-        role="tablist"
-        aria-label="Mobilitätsbereiche"
-        className="flex min-h-11 min-w-0 max-w-full flex-wrap gap-2"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={unterbereich === 'verbindungen'}
-          onClick={() => setUnterbereich('verbindungen')}
-          className={`inline-flex min-h-11 max-w-full items-center whitespace-normal rounded-full px-4 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 ${
-            unterbereich === 'verbindungen'
-              ? 'bg-brand-800 text-white'
-              : 'border border-line-300 bg-white text-brand-800 hover:border-line-400'
-          }`}
-        >
-          Verbindungen
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={unterbereich === 'mietwagen'}
+      <div role="group" aria-label="Verbindungen oder Mietwagen" className="flex min-w-0 max-w-full flex-wrap gap-2">
+        <Wahlchip gewaehlt={unterbereich === 'verbindungen'} onClick={() => setUnterbereich('verbindungen')}>Verbindungen</Wahlchip>
+        <Wahlchip
+          gewaehlt={unterbereich === 'mietwagen'}
           onClick={() => {
             setUnterbereich('mietwagen')
             setMietwagenBesucht(true)
           }}
-          className={`inline-flex min-h-11 max-w-full items-center whitespace-normal rounded-full px-4 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 ${
-            unterbereich === 'mietwagen'
-              ? 'bg-brand-800 text-white'
-              : 'border border-line-300 bg-white text-brand-800 hover:border-line-400'
-          }`}
         >
           Mietwagen
-        </button>
+        </Wahlchip>
       </div>
 
       {mietwagenBesucht ? (
@@ -221,42 +150,30 @@ export default function MobilitaetBereich({
         data-organisieren-flaeche="bestand"
         className={ORGANISIEREN_FLAECHE_KLASSE}
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-kicker uppercase text-brand-600">
-              Deine Verbindungen
-            </p>
-            <h2 className="mt-1 text-title text-brand-800">
-              Bestand und Status
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-ink-800">{abdeckung.zusammenfassung}</p>
-          </div>
-          <ArrowRightLeft className="h-5 w-5 text-brand-600" aria-hidden="true" />
-        </div>
-
+        <h2 className="text-title text-foreground">Deine Verbindungen</h2>
         {abdeckung.kanten.length === 0 && abdeckung.unzugeordnet.length === 0 ? (
-          <p className="mt-5 rounded-2xl bg-surface-25 px-4 py-3 text-sm leading-6 text-ink-800">
+          <p className="mt-1 max-w-prose text-body text-muted-foreground">
             {abdeckung.bestimmbar
-              ? 'Für diese Reise ist keine zusätzliche Bodenverbindung erkennbar, oder es liegt noch keine vor.'
-              : 'Die benötigten Verbindungen sind aus den vorliegenden Reisedaten noch nicht vollständig bestimmbar.'}
+              ? 'Für diese Reise braucht es keine weitere Verbindung.'
+              : 'Sobald Abreiseort und Ziele feststehen, siehst du hier deine Strecken.'}
           </p>
         ) : (
-          <ul className="mt-5 grid gap-2">
+          <ul className="mt-4 divide-y divide-border">
             {abdeckung.kanten.map((kante) => (
               <li
                 key={kante.id}
-                className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-w-0 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-brand-800 break-words">{kanteTitel(kante)}</p>
+                  <p className="break-words text-subtitle text-foreground">{kanteTitel(reise, kante)}</p>
                   {kante.mobilityItem ? (
-                    <p className="mt-0.5 text-xs leading-5 text-ink-800 break-words">
+                    <p className="mt-0.5 break-words text-body text-muted-foreground">
                       {modusText(kante.mobilityItem)}
                       {kante.mobilityItem.connectionRef ? ` · ${kante.mobilityItem.connectionRef}` : ''}
                       {kante.durationMinutes !== null ? ` · ${kante.durationMinutes} Min.` : ''}
                     </p>
                   ) : kante.flightItem ? (
-                    <p className="mt-0.5 text-xs leading-5 text-ink-800 break-words">
+                    <p className="mt-0.5 break-words text-body text-muted-foreground">
                       {kante.flightItem.title}
                     </p>
                   ) : null}
@@ -282,12 +199,12 @@ export default function MobilitaetBereich({
             {abdeckung.unzugeordnet.map((item) => (
               <li
                 key={item.id}
-                className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-w-0 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-brand-800 break-words">{item.title}</p>
-                  <p className="mt-0.5 text-xs leading-5 text-ink-800">
-                    {modusText(item)} · noch keinem Reiseabschnitt sicher zuordenbar
+                  <p className="break-words text-subtitle text-foreground">{item.title}</p>
+                  <p className="mt-0.5 text-body text-muted-foreground">
+                    {modusText(item)} · noch keiner Strecke zugeordnet
                   </p>
                 </div>
                 <div className="flex min-h-11 flex-wrap items-center gap-2">
@@ -312,46 +229,17 @@ export default function MobilitaetBereich({
         )}
 
         {onBuchungsstatus && [...abdeckung.kanten.flatMap((kante) => (kante.mobilityItem ? [kante.mobilityItem] : [])), ...abdeckung.unzugeordnet].some(kannBuchungMarkieren) ? (
-          <p className="mt-3 text-meta text-ink-700">{BUCHUNG_BEDEUTUNG}</p>
+          <p className="mt-3 text-meta text-muted-foreground">{BUCHUNG_BEDEUTUNG}</p>
         ) : null}
-        {pendingId ? <p role="status" className="mt-4 text-sm text-ink-800">{BUCHUNG_WIRD_GESPEICHERT}</p> : null}
+        {pendingId ? <p role="status" className="mt-4 text-body text-foreground">{BUCHUNG_WIRD_GESPEICHERT}</p> : null}
         {meldung ? (
-          <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className="mt-4 text-body text-destructive">
             {meldung}
           </p>
         ) : null}
       </section>
 
       {(process.env.NEXT_PUBLIC_TWELVE_GO_TIMETABLE_ENABLED !== 'true' || (sichtbar && unterbereich === 'verbindungen')) && <TwelveGoAffiliateLinks reise={reise} />}
-
-      <section
-        aria-label="Mobilitätssuche"
-        data-organisieren-flaeche="suche"
-        className={cn(ORGANISIEREN_FLAECHE_KLASSE, 'relative overflow-hidden')}
-      >
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-citrus-400" />
-        <p className="text-kicker uppercase text-brand-600">Suche</p>
-        <h2 className="mt-1 text-title text-brand-800">
-          Bahn, Bus, Fähre und Transfer
-        </h2>
-        {sucht ? (
-          <Ladeplatzhalter sichtbar zeilen={2} status="Verbindungen werden geprüft …" className="mt-5" />
-        ) : (
-          <p className="mt-5 min-h-[4.5rem] rounded-2xl bg-surface-25 px-4 py-3 text-sm leading-6 text-ink-800">
-            {suche?.message ?? (process.env.NEXT_PUBLIC_TWELVE_GO_TIMETABLE_ENABLED === 'true'
-              ? 'Die 12Go-Informationen oben geben dir einen allgemeinen Überblick. Eine Suche nach verfügbaren Verbindungen für deinen konkreten Reisetag ist hier noch nicht angebunden.'
-              : 'Verbindungen per Bahn, Bus, Fähre oder Transfer werden vorbereitet. Sobald ein Datenpartner angebunden ist, erscheinen hier echte Angebote – ohne erfundene Fahrpläne oder Preise. Eine Suche startet nicht automatisch.')}
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={sucheStarten}
-          disabled={sucht}
-          className={cn(ORGANISIEREN_PRIMAR_KLASSE, 'mt-4')}
-        >
-          {sucht ? 'Wird geprüft …' : 'Verbindungen prüfen'}
-        </button>
-      </section>
 
       {onManuellAnlegen ? <ManuelleVerbindung key={reise.id} reise={reise} onAnlegen={onManuellAnlegen} /> : null}
       </div>

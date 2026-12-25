@@ -119,14 +119,16 @@ function KalenderDialog(props: Props & {
       const viewport = window.visualViewport
       const vw = viewport?.width ?? document.documentElement.clientWidth
       const vh = viewport?.height ?? window.innerHeight
-      const margin = vw <= 640 ? 8 : 16
+      // Schmalste Geräte: volle Breite, damit sieben Spalten je 44 px behalten.
+      const randlos = vw < 360
+      const margin = randlos ? 0 : vw <= 640 ? 8 : 16
       el.style.maxWidth = `${Math.max(0, vw - margin * 2)}px`
-      el.style.maxHeight = `${Math.max(0, vh - margin * 2)}px`
+      el.style.maxHeight = `${Math.max(0, vh - Math.max(margin, 8) * 2)}px`
       const rect = el.getBoundingClientRect()
       const position = kalenderPosition({
         width: vw, height: vh, offsetLeft: viewport?.offsetLeft ?? 0, offsetTop: viewport?.offsetTop ?? 0,
       }, { width: rect.width, height: rect.height }, trigger?.getBoundingClientRect())
-      el.style.left = `${position.left}px`
+      el.style.left = `${randlos ? viewport?.offsetLeft ?? 0 : position.left}px`
       el.style.top = `${position.top}px`
     }
     position()

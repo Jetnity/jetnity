@@ -8,7 +8,7 @@
 
 import * as React from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
-import { Car, ChevronDown, Plus } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 
 import { mietwagenBestand, mietwagenDetails } from '@/lib/rental-cars/bestand'
 import {
@@ -100,33 +100,24 @@ export default function MietwagenBereich({
         aria-label="Dein Mietwagen"
         aria-busy={pendingId !== null}
         data-organisieren-flaeche="bestand"
-        className={bestand.items.length ? ORGANISIEREN_FLAECHE_KLASSE : "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line-200 bg-white px-5 py-4"}
+        className={bestand.items.length ? ORGANISIEREN_FLAECHE_KLASSE : 'min-w-0'}
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-kicker uppercase text-brand-600">
-              Gespeichert in deiner Reise
-            </p>
-            <h2 className="mt-1 text-title text-brand-800">
-              {bestand.items.length ? 'Deine Mietwagen' : 'Noch kein Mietwagen gespeichert'}
-            </h2>
-            {bestand.items.length ? <p className="mt-1 text-sm leading-6 text-ink-800">{bestand.zusammenfassung}</p> : null}
-          </div>
-          <Car className="h-5 w-5 text-brand-600" aria-hidden="true" />
-        </div>
+        <h2 className={bestand.items.length ? 'text-title text-foreground' : 'text-body text-muted-foreground'}>
+          {bestand.items.length ? 'Deine Mietwagen' : 'Noch kein Mietwagen in deiner Reise.'}
+        </h2>
 
         {bestand.items.length > 0 ? (
-          <ul className="mt-5 grid gap-2">
+          <ul className="mt-4 divide-y divide-border">
             {bestand.items.map((punkt) => (
               <li
                 key={punkt.id}
-                className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-w-0 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-brand-800 break-words">{punkt.title}</p>
-                  <p className="mt-0.5 text-xs leading-5 text-ink-800 break-words">
+                  <p className="break-words text-subtitle text-foreground">{punkt.title}</p>
+                  <p className="mt-0.5 break-words text-body text-muted-foreground">
                     {mietwagenDetails(punkt)}
-                    {rentalOneWay(punkt) === 'one_way' ? ' · One-way' : ''}
+                    {rentalOneWay(punkt) === 'one_way' ? ' · Rückgabe an einem anderen Ort' : ''}
                     {punkt.vehicleClass ? ` · ${VEHICLE_CLASS_BEZEICHNUNG[punkt.vehicleClass]}` : ''}
                     {punkt.transmission ? ` · ${TRANSMISSION_BEZEICHNUNG[punkt.transmission]}` : ''}
                   </p>
@@ -153,11 +144,11 @@ export default function MietwagenBereich({
         ) : null}
 
         {onBuchungsstatus && bestand.items.some(kannBuchungMarkieren) ? (
-          <p className="mt-3 text-meta text-ink-700">{BUCHUNG_BEDEUTUNG}</p>
+          <p className="mt-3 text-meta text-muted-foreground">{BUCHUNG_BEDEUTUNG}</p>
         ) : null}
-        {pendingId ? <p role="status" className="mt-4 text-sm text-ink-800">{BUCHUNG_WIRD_GESPEICHERT}</p> : null}
+        {pendingId ? <p role="status" className="mt-4 text-body text-foreground">{BUCHUNG_WIRD_GESPEICHERT}</p> : null}
         {meldung ? (
-          <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className="mt-4 text-body text-destructive">
             {meldung}
           </p>
         ) : null}
@@ -240,7 +231,7 @@ function ManuellerMietwagen({
     } else if (fehler) {
       setMeldung(fehler)
     } else {
-      setHinweis('Der Mietwagen ist als Nutzerangabe gespeichert – nicht als Providerbestätigung.')
+      setHinweis('Dein Mietwagen steht jetzt in deinem Reiseplan.')
       const leer = rentalManuellStartwerte()
       setPickupName(leer.pickupName)
       setDropoffName(leer.dropoffName)
@@ -268,19 +259,16 @@ function ManuellerMietwagen({
       data-organisieren-flaeche="manuell"
       className={`${ORGANISIEREN_FLAECHE_KLASSE} group`}
     >
-      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-3 text-brand-800 [&::-webkit-details-marker]:hidden">
-        <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
-        <span className="order-2 w-full text-base font-semibold sm:order-none sm:w-auto sm:flex-1 sm:text-lg">Mietwagen selbst eintragen</span>
-        <ChevronDown className="ml-auto h-5 w-5 shrink-0 transition group-open:rotate-180" aria-hidden="true" />
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-subtitle text-foreground [&::-webkit-details-marker]:hidden">
+        Mietwagen selbst eintragen
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
       </summary>
-      <p className="mt-1 text-sm leading-6 text-ink-800">
-        Ergänze einen bereits ausgewählten Mietwagen in deinem Reiseplan. Eine Buchung wird dadurch nicht vorgenommen.
-      </p>
+      <p className="mt-1 max-w-prose text-body text-muted-foreground">Für einen Mietwagen, den du schon gewählt oder gebucht hast.</p>
 
       <form className="mt-5 grid gap-4 lg:grid-cols-2" aria-busy={laeuft} onSubmit={(ereignis) => void speichern(ereignis)}>
         <OrganisierenFeldgruppe titel="Orte">
           <div className={ARBEITSFELD_SPALTEN_KLASSE}>
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Abholung
               <input
                 value={pickupName}
@@ -292,7 +280,7 @@ function ManuellerMietwagen({
                 className={ORGANISIEREN_EINGABE_KLASSE}
               />
             </label>
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Rückgabe
               <input
                 value={dropoffName}
@@ -312,7 +300,7 @@ function ManuellerMietwagen({
             <Suchkalender start={pickupOn} ende="" startLabel="Abholdatum" endeLabel="" einzeln optional
               min="1900-01-01" max="9999-12-31" minTage={0} disabled={laeuft} kontext="Deine eigenen Angaben"
               setzen={wert => setPickupOn(wert)} />
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Uhrzeit
               <input
                 type="time"
@@ -330,7 +318,7 @@ function ManuellerMietwagen({
             <Suchkalender start={dropoffOn} ende="" startLabel="Rückgabedatum" endeLabel="" einzeln optional
               min="1900-01-01" max="9999-12-31" minTage={0} disabled={laeuft} kontext="Deine eigenen Angaben"
               setzen={wert => setDropoffOn(wert)} />
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Uhrzeit
               <input
                 type="time"
@@ -345,7 +333,7 @@ function ManuellerMietwagen({
 
         <OrganisierenFeldgruppe titel="Fahrzeug">
           <div className={ARBEITSFELD_SPALTEN_KLASSE}>
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Fahrzeugklasse, falls bekannt
               <select
                 value={vehicleClass}
@@ -361,7 +349,7 @@ function ManuellerMietwagen({
                 ))}
               </select>
             </label>
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Getriebe, falls bekannt
               <select
                 value={transmission}
@@ -382,7 +370,7 @@ function ManuellerMietwagen({
 
         <OrganisierenFeldgruppe titel="Angaben">
           <div className="grid min-w-0 gap-3">
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Vermieter, falls bekannt
               <input
                 value={rentalSupplier}
@@ -392,7 +380,7 @@ function ManuellerMietwagen({
                 className={ORGANISIEREN_EINGABE_KLASSE}
               />
             </label>
-            <label className="grid min-w-0 gap-1 text-sm font-medium text-brand-800">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Notiz
               <textarea
                 value={note}
@@ -416,14 +404,14 @@ function ManuellerMietwagen({
         </button>
       </form>
 
-      {laeuft ? <p role="status" className="mt-4 text-sm text-ink-800">Der Mietwagen wird gespeichert.</p> : null}
+      {laeuft ? <p role="status" className="mt-4 text-body text-foreground">Der Mietwagen wird gespeichert.</p> : null}
       {meldung ? (
-        <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-body text-destructive">
           {meldung}
         </p>
       ) : null}
       {hinweis ? (
-        <p role="status" className="mt-4 rounded-2xl bg-surface-25 px-4 py-3 text-sm text-ink-800">
+        <p role="status" className="mt-4 rounded-control bg-muted px-4 py-3 text-body text-foreground">
           {hinweis}
         </p>
       ) : null}

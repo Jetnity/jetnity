@@ -11,14 +11,8 @@ import { useActivityWidgetAusgeblendet } from '@/lib/activities/widget-ausblende
 import { VIATOR_DATENSCHUTZ_HREF } from '@/lib/activities/viator-widget/dokument'
 import { viatorAnwendungsRenderer } from '@/lib/activities/viator-widget/renderer'
 import { viatorSuchname } from '@/lib/activities/viator-widget/suche'
-import { cn } from '@/lib/utils'
+import { ORGANISIEREN_SEKUNDAER_KLASSE } from '@/lib/trips/organize-premium-experience-6'
 import { Ladeflaeche } from '@/components/ui/ladeplatzhalter'
-
-const AKTION =
-  'inline-block min-h-11 w-full min-w-0 max-w-full whitespace-normal rounded-full px-4 py-2 text-center text-sm font-semibold leading-6 [overflow-wrap:anywhere] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 sm:w-auto'
-const PRIMAR = 'bg-brand-800 text-white hover:bg-brand-900 disabled:pointer-events-none disabled:opacity-60'
-const SEKUNDAER = 'border border-line-200 bg-white text-brand-800 hover:border-line-500'
-const TEXT = 'min-w-0 max-w-prose break-words text-sm leading-6 text-ink-800 [overflow-wrap:anywhere]'
 
 type Phase = 'ruhend' | 'laeuft' | 'anzeige' | 'fehler'
 
@@ -26,12 +20,12 @@ export default function ViatorWidgetAktivitaeten({
   name,
   gesperrt,
   sichtbar,
-  land,
+  ebene: Titel = 'h3',
 }: {
   name: string | null
   gesperrt: readonly string[]
   sichtbar: boolean
-  land: boolean
+  ebene?: 'h3' | 'h4'
 }) {
   const suchname = name ? viatorSuchname(name, gesperrt) : null
   const [ausgeblendet, setAusgeblendet] = useActivityWidgetAusgeblendet('viator')
@@ -71,67 +65,37 @@ export default function ViatorWidgetAktivitaeten({
       data-viator-zustand={suchname ? phase : name ? 'ungueltig' : 'kein-ziel'}
       data-viator-name={suchname ?? ''}
       data-viator-ausgeblendet={ausgeblendet ? 'ja' : 'nein'}
-      className="mt-6 min-w-0 border-t border-line-200 pt-5"
+      className="min-w-0 py-5"
     >
-      <p className="text-kicker uppercase text-brand-600">Anbieter</p>
-      <h3 className="mt-1 text-lg font-semibold tracking-[-0.03em] text-brand-800">Viator</h3>
-      <div className="mt-3 min-w-0" aria-live="polite">
-        {!suchname ? (
-          <p className={TEXT}>
-            {name
-              ? 'Für diesen Namen liegt keine geprüfte öffentliche Viator-Abfrage vor. Jetnity lädt das Widget dafür nicht.'
-              : 'Ohne bestätigtes Ziel lädt Viator nichts.'}
-          </p>
-        ) : null}
-        {suchname && ausgeblendet ? (
-          <p className={TEXT}>Viator ist ausgeblendet. Die Einbindung startet erst wieder, wenn du sie anzeigst.</p>
-        ) : null}
-        {suchname && !ausgeblendet && phase === 'ruhend' ? (
-          <p className={TEXT}>
-            {land
-              ? `Ideen für ${suchname}. Das ist das Land, kein bestimmter Ort und kein Reisetag. Das offizielle Viator-Widget wird geladen.`
-              : `Für ${suchname} zeigt Viator eigene Inhalte. Dabei wird eine Verbindung zu Viator hergestellt.`}
-          </p>
-        ) : null}
-        {phase === 'laeuft' && sichtbar && !ausgeblendet ? (
-          <p aria-busy="true" className={TEXT}>Viator wird geladen.</p>
-        ) : null}
-        {phase === 'fehler' ? <p className={TEXT}>Viator konnte gerade nicht geladen werden.</p> : null}
-        {phase === 'anzeige' ? (
-          <p className={TEXT}>
-            Angebote und Buchung bei Viator.
-          </p>
-        ) : null}
-      </div>
-      <div className="mt-4 flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Titel className="text-subtitle text-foreground">Viator</Titel>
         {ausgeblendet && suchname ? (
-          <button type="button" onClick={() => setAusgeblendet(false)} className={cn(AKTION, PRIMAR)}>
+          <button type="button" onClick={() => setAusgeblendet(false)} className={ORGANISIEREN_SEKUNDAER_KLASSE}>
             Erneut anzeigen
           </button>
         ) : null}
         {zeigen ? (
-          <button type="button" onClick={() => setAusgeblendet(true)} className={cn(AKTION, SEKUNDAER)}>
+          <button type="button" onClick={() => setAusgeblendet(true)} className="min-h-11 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground">
             Ausblenden
           </button>
         ) : null}
       </div>
+      <div className="min-w-0 text-body text-muted-foreground" aria-live="polite">
+        {!suchname ? <p className="mt-1">Für dieses Ziel gibt es hier keine Angebote von Viator.</p> : null}
+        {suchname && ausgeblendet ? <p className="mt-1">Du hast Viator ausgeblendet.</p> : null}
+        {phase === 'laeuft' && sichtbar && !ausgeblendet ? <p aria-busy="true" className="mt-1">Viator wird geladen …</p> : null}
+        {phase === 'fehler' ? <p className="mt-1">Viator konnte gerade nicht geladen werden.</p> : null}
+      </div>
+      {phase === 'laeuft' && sichtbar && !ausgeblendet ? <Ladeflaeche className="mt-4 h-48 rounded-control" /> : null}
+      <div ref={hostRef} data-viator-montage={zeigen ? 'sichtbar' : 'leer'} hidden={!zeigen} className="mt-4 min-w-0" />
       {suchname ? (
-        <p className={cn(TEXT, 'mt-3')}>
-          Beim Anzeigen werden Inhalte von Viator geladen. Dabei wird eine Verbindung zu Viator hergestellt.{' '}
-          <a
-            href={VIATOR_DATENSCHUTZ_HREF}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-brand-800 underline decoration-brand-800/30 underline-offset-4"
-          >
+        <p className="mt-3 max-w-prose text-meta text-muted-foreground">
+          Viator lädt diese Angebote direkt, auch die Buchung läuft dort.{' '}
+          <a href={VIATOR_DATENSCHUTZ_HREF} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
             Datenschutz von Viator
           </a>
-          {'. '}
-          Ausblenden beendet die weitere Einbindung, bis sie erneut angezeigt wird. Die Buchung erfolgt bei Viator.
         </p>
       ) : null}
-      {phase === 'laeuft' && sichtbar && !ausgeblendet ? <Ladeflaeche className="mt-4 h-48 rounded-card" /> : null}
-      <div ref={hostRef} data-viator-montage={zeigen ? 'sichtbar' : 'leer'} hidden={!zeigen} className="mt-4 min-w-0" />
     </section>
   )
 }

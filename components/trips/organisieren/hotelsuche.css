@@ -1,103 +1,120 @@
-.stay22-other-place {margin-top:16px;max-width:600px;position:relative;z-index:3}
-.stay22-other-place>label {display:block;font-size:12px;font-weight:600;margin-bottom:6px}
-.stay22-placeinput {width:100%;min-height:var(--org-feld-h);border:1px solid var(--org-feld-kante);border-radius:var(--org-r-control);padding:10px 14px;background:var(--org-feld-grund);color:var(--org-ink);font-size:1rem}
-.stay22-other-place p {margin-top:5px;font-size:12px;line-height:1.6;color:var(--org-muted)}
-.stay22-intro {padding:30px 0 2px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px}
-.stay22-intro h2 {font-size:22px;font-weight:650;letter-spacing:-.025em}
-.stay22-intro p {margin-top:5px;font-size:13px;line-height:1.65;color:var(--org-muted)}
-.stay22-features {display:flex;flex-wrap:wrap;gap:12px 20px;font-size:12px;color:var(--org-muted)}
-.stay22-features span {display:flex;align-items:center;gap:6px}
-.stay22-features svg {width:17px;height:17px}
-/* The page's scroll-padding already reserves the header and top spacing. */
-.stay22-results {display:flex;flex-direction:column;height:min(820px, calc(100dvh - var(--jet-header-h, 100px) - var(--ux-u1a-nav-offset, 0px) - 24px));min-height:320px;scroll-margin-top:0}
-.stay22-results .org-sectionhead {align-items:flex-start;flex-shrink:0;margin-bottom:0}
-.stay22-results .org-sectionhead>div {flex:1;min-width:0}
-.stay22-results .org-sectionhead h2 {scroll-margin-top:calc(var(--jet-header-h, 100px) + 20px);outline:none}
-.stay22-results .org-sectionhead p {font-size:13px;line-height:1.7;margin-top:7px}
-@media(min-width:1000px){
-  .stay22-results .org-sectionhead>div {display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px}
-  .stay22-results .org-sectionhead p {margin-top:0}
+/* Hotelangebote im Anbieterrahmen (Stay22): Höhe, Vollbild und das Verhältnis zur festen Kopfzeile.
+   The page's scroll-padding already reserves the header and top spacing. */
+.stay22-results {
+  display: flex;
+  flex-direction: column;
+  height: min(820px, calc(100dvh - var(--jet-header-h, 100px) - var(--ux-u1a-nav-offset, 0px) - 24px));
+  min-height: 320px;
+  scroll-margin-top: 0;
 }
-.stay22-panel {overflow:hidden;border:1px solid var(--org-line);border-radius:var(--org-r-card);background:var(--org-white);margin-top:16px;box-shadow:var(--org-tiefe)}
-.stay22-badge {font-size:.75rem;font-weight:650;border-radius:999px;background:var(--org-gewaehlt);padding:8px 12px;white-space:nowrap}
-.stay22-hostrahmen {position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
-.stay22-hostrahmen[hidden] {display:none}
-.stay22-host {flex:1;min-width:0;min-height:0;background:var(--org-bg)}
-.stay22-frame {display:block;border:0;width:100%;height:100%;min-height:0;max-width:100%;color-scheme:light;scroll-margin-top:calc(var(--jet-header-h, 100px) + 20px);scroll-margin-bottom:calc(var(--ux-u1a-nav-offset, 0px) + 20px)}
-.stay22-status {flex-shrink:0}
-.stay22-status:has(p) {padding:14px 20px;font-size:13px;line-height:1.6}
-.stay22-status p {display:flex;align-items:center;gap:8px}
-.stay22-smallbutton {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:var(--org-r-control);font-size:.8125rem;font-weight:600;color:var(--org-ink)}
-.stay22-iconbutton {flex-shrink:0;width:44px}
-@media(hover:hover){.stay22-smallbutton:hover {background:var(--org-gewaehlt)}}
-.stay22-error {margin-top:12px;max-width:44rem;font-size:13px;font-weight:600}
+.stay22-results h3 {
+  scroll-margin-top: calc(var(--jet-header-h, 100px) + 20px);
+}
+.stay22-panel {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 16px 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgb(var(--border));
+  border-radius: 1.25rem;
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+}
+.stay22-panel:not([open]) {
+  display: none;
+}
+.stay22-panel[open] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.stay22-hostrahmen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.stay22-hostrahmen[hidden] {
+  display: none;
+}
+.stay22-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: rgb(var(--background));
+}
+.stay22-frame {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  color-scheme: light;
+  scroll-margin-top: calc(var(--jet-header-h, 100px) + 20px);
+  scroll-margin-bottom: calc(var(--ux-u1a-nav-offset, 0px) + 20px);
+}
+.stay22-panel.stay22-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: min(1500px, 96vw);
+  height: 94dvh;
+  max-height: 94dvh;
+  margin: auto;
+}
+.stay22-expanded::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
 /* The floating page shortcut would cover Stay22's own map controls. */
-.workspace-page:has(.stay22-search) [data-back-to-top] {display:none}
-@media(max-width:700px){
-  .stay22-intro {padding-top:24px}
+.workspace-page:has(.stay22-search) [data-back-to-top] {
+  display: none;
 }
-.stay22-stages-more {margin-top:28px}
-.stay22-stages-more>summary {cursor:pointer;min-height:44px;padding:12px 0;font-size:.875rem;font-weight:650}
-.stay22-datecontext {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;color:var(--org-muted);font-size:12px}
-.stay22-belegung {align-items:flex-start;max-width:min(68ch,44rem);color:var(--org-ink);font-weight:500;line-height:1.55}
-.stay22-datecontext button {text-decoration:underline;min-height:44px;padding:0 8px;font-weight:650}
-.stay22-location {margin-top:20px;border:1px solid var(--org-line);border-radius:var(--org-r-control);padding:16px;background:var(--org-bg)}
-.stay22-location-title {display:flex;gap:10px;align-items:flex-start}
-.stay22-location-title strong {font-size:14px;font-weight:650}
-.stay22-location p {font-size:12px;line-height:1.65;color:var(--org-muted);margin-top:4px}
-.stay22-location-fields {display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:14px}
-.stay22-location-fields>label:not(.stay22-mapcheck) {flex:1;min-width:180px}
-.stay22-location label,.stay22-filters label {display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--org-muted)}
-.stay22-location input:not([type=checkbox]),.stay22-location select,.stay22-filters select {min-height:48px;width:100%;min-width:0;border:1px solid var(--org-feld-kante);border-radius:var(--org-r-control);background:var(--org-feld-grund);color:var(--org-ink);padding:9px 14px;font-size:1rem}
-.stay22-location label.stay22-mapcheck {display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;font-weight:500;cursor:pointer}
-.stay22-mapcheck input {width:18px;height:18px;accent-color:var(--org-ink);flex-shrink:0}
-.stay22-filters {display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-top:18px}
-.stay22-filters label {flex:1;min-width:130px}
-.stay22-panel {position:relative;width:100%;max-width:none;max-height:none;color:var(--org-ink);padding:0;margin-left:0;margin-right:0}
-.stay22-panel:not([open]) {display:none}
-.stay22-panel[open] {display:flex;flex-direction:column;flex:1;min-height:0}
-.stay22-viewbar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;flex-shrink:0;gap:6px;padding:8px 12px;border-bottom:1px solid var(--org-line)}
-.stay22-viewbar>div {display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-.stay22-viewbar>.stay22-viewactions {gap:4px;flex-wrap:nowrap}
-.stay22-viewbar button[aria-pressed=true] {background:var(--org-aktion);color:var(--org-aktion-schrift)}
-.stay22-panel.stay22-expanded {position:fixed;inset:0;display:flex;flex-direction:column;width:min(1500px,96vw);height:94dvh;max-height:94dvh;margin:auto;z-index:1000;box-shadow:0 16px 80px #0004}
-.stay22-expanded::backdrop {background:#071c19b3;backdrop-filter:blur(3px)}
-.et-hotelort {display:flex;flex-direction:column;gap:8px;font-size:12px;padding:10px 0}
-.et-hotelort select {width:100%;min-width:0;min-height:48px;border:1px solid var(--border);border-radius:var(--wn-r-control,14px);background:var(--card);color:var(--foreground);padding:8px 12px;font-size:1rem}
-@media(max-width:700px){
-  .stay22-location {padding:14px}
-  .stay22-location-fields {gap:10px;flex-direction:column;align-items:stretch}
-  .stay22-location-fields>label:not(.stay22-mapcheck) {min-width:0}
-  .stay22-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .stay22-filters label {min-width:0}
-  .stay22-viewbar {padding:6px 8px}
-  .stay22-viewbar>.stay22-viewactions {width:100%}
-  .stay22-viewactions .stay22-badge {flex:1;min-width:0}
-  .stay22-panel.stay22-expanded {width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width: 700px) {
+  .stay22-panel.stay22-expanded {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+  }
 }
-/* Basic fields stay open; location and filters fold behind one row with their current values. */
-.stay22-mehr {margin-top:16px;border:1px solid var(--org-line);border-radius:var(--org-r-control);background:var(--org-white)}
-.stay22-mehr>summary {display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;cursor:pointer;list-style:none}
-.stay22-mehr>summary::-webkit-details-marker {display:none}
-.stay22-mehr>summary>svg {width:18px;height:18px;flex-shrink:0;color:var(--org-muted)}
-.stay22-mehr>summary>span {display:grid;flex:1;min-width:0}
-.stay22-mehr>summary strong {font-size:.9375rem;font-weight:650}
-.stay22-mehr>summary small {font-size:.8125rem;line-height:1.5;color:var(--org-muted);overflow-wrap:anywhere}
-.stay22-mehr[open]>summary .stay22-mehr-pfeil {transform:rotate(180deg)}
-@media(hover:hover){.stay22-mehr>summary:hover {background:var(--org-gewaehlt);border-radius:var(--org-r-control)}}
-.stay22-mehr[open] {padding-bottom:16px}
-.stay22-mehr[open]>summary {border-bottom:1px solid var(--org-line);border-radius:var(--org-r-control) var(--org-r-control) 0 0}
-.stay22-mehr .stay22-location {margin:16px 16px 0}
-.stay22-mehr .stay22-filters {margin:16px 16px 0}
-@media(max-width:700px){
-  .stay22-mehr .stay22-location,.stay22-mehr .stay22-filters {margin-inline:10px}
-}
-@media (prefers-reduced-motion:no-preference){
-  .stay22-mehr-pfeil {transition:transform .2s ease}
-}
-.stay22-badge {white-space:normal}
 /* A wrapped fixed header leaves too little room for the map on short phones. */
-@media(max-width:700px) and (max-height:700px){
-  .workspace-shell:has(.stay22-search) .workspace-header {position:static}
-  .stay22-results {--jet-header-h:0px}
+@media (max-width: 700px) and (max-height: 700px) {
+  .workspace-shell:has(.stay22-search) .workspace-header {
+    position: static;
+  }
+  .stay22-results {
+    --jet-header-h: 0px;
+  }
+}
+
+/* Auswahl der Suchumgebung im Reiseplan. */
+.et-hotelort {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 12px;
+}
+.et-hotelort select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid rgb(var(--input));
+  border-radius: 0.875rem;
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+  font-size: 1rem;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { ChevronDown, Minus, Plus } from 'lucide-react'
+import { Wahlchip } from '@/components/ui/wahlchip'
 import { useSuchbereichAktiv } from '../SuchbereichKontext'
 
 /**
@@ -128,27 +129,10 @@ export function Auswahlreihe<T extends string>({ label, wert, optionen, setzen }
       <b aria-hidden="true">{label}</b>
       <div>
         {optionen.map(option => (
-          <button key={option.wert} type="button" className="jet-wahl jet-wahl-kante" aria-pressed={wert === option.wert}
-            onClick={() => setzen(option.wert)}>
-            {option.text}
-          </button>
+          <Wahlchip key={option.wert} gewaehlt={wert === option.wert} onClick={() => setzen(option.wert)}>{option.text}</Wahlchip>
         ))}
       </div>
     </div>
-  )
-}
-
-/** Verbindungen kennen nur eine Kopfzahl, keine Altersgruppen. */
-export function ReisendePopover({ wert, setzen, offen, setOffen }: {
-  wert: number
-  setzen: (wert: number) => void
-  offen: boolean
-  setOffen: (offen: boolean) => void
-}) {
-  return (
-    <Suchpopover label="Reisende" wert={personenText(wert)} offen={offen} setOffen={setOffen}>
-      <Zaehler label="Reisende" hinweis="Bis zu 9 Personen" wert={wert} min={1} max={9} setzen={setzen} />
-    </Suchpopover>
   )
 }
 

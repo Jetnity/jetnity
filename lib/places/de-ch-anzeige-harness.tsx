@@ -10,13 +10,15 @@ import type { OrtAuswahl } from '@/lib/places/auswahl'
 import Reisekarte from '@/components/trips/Reisekarte'
 import VorschlagVorschau from '@/components/trips/VorschlagVorschau'
 import Hotelsuche from '@/components/trips/organisieren/Hotelsuche'
-import Verbindungen from '@/components/trips/organisieren/Verbindungen'
+import StreckenOhneSuche from '@/components/trips/organisieren/StreckenOhneSuche'
 import { RouteListe } from '@/components/trips/TripWorkspaceRoute'
 import type { Reisevorschlag } from '@/lib/reisevorschlag/schema'
 import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
 import { routeModell } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
 import { tripAlsUebersicht } from '@/lib/trips/reise-orte'
+import { reiseAbschnitte } from '@/lib/providers/omio/reise'
 import { vorgeschlagenerFlughafen } from '@/lib/trips/organisieren/katalog'
+import { offenInReise } from '@/lib/trips/organisieren/offen'
 
 function reiseMitLissabon() {
   const reise = referenzReise()
@@ -96,10 +98,10 @@ export function DeChAnzeigeHarness() {
         />
       </section>
       <section data-flaeche="unterkunft">
-        <Hotelsuche reise={reise} auswahlVersion={0} etappen={null} start={reise.stages[0]} />
+        <Hotelsuche reise={reise} offen={offenInReise(reise, reise.ohneTag)} startId={reise.stages[0]?.id} />
       </section>
       <section data-flaeche="verbindungen">
-        <Verbindungen reise={reise} etappen={null} abschnittFehlt />
+        <StreckenOhneSuche reise={reise} abschnitte={reiseAbschnitte(reise).map((s) => ({ ...s, offen: true }))} erneut={() => {}} />
       </section>
       <section data-flaeche="flug">
         <FlughafenSuche

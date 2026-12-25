@@ -1,14 +1,16 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { BedDouble, CalendarDays, ChevronDown, MapPin, MapPinned, Search, SlidersHorizontal } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ChevronRight, Search } from 'lucide-react'
 import OrtSuche from '@/components/places/OrtSuche'
-import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
-import type { OrtAuswahl } from '@/lib/places/auswahl'
-import { ortBestaetigen } from '@/lib/places/aktionen'
+import { Wahlchip, Wahlreihe } from '@/components/ui/wahlchip'
 import { heutigesDatum } from '@/lib/account/naechste-reise'
-import { hotelPlanOrte, hotelPosition } from '@/lib/trips/hotel-suchkontext'
+import { ortBestaetigen } from '@/lib/places/aktionen'
+import type { OrtAuswahl } from '@/lib/places/auswahl'
+import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
+import { STAY22_FILTER, STAY22_WAEHRUNGEN, stay22OrtAusEtappe, stay22Suche, type Stay22Fehlerfeld, type Stay22Filter, type Stay22Ort, type Stay22Suche } from '@/lib/providers/stay22/suche'
 import {
+  etappenAuswahlName,
   hotelBelegungHinweis,
   hotelBelegungPruefen,
   hotelBelegungSetzen,
@@ -17,83 +19,123 @@ import {
   HOTEL_ERWACHSENE_MAX,
   HOTEL_KINDER_MAX,
   HOTEL_ZIMMER_MAX,
-  hotelEtappenName,
   hotelSuchvorlage,
   hotelTerminHinweis,
   type HotelBelegungsfelder,
 } from '@/lib/trips/hotel-suchbelegung'
-import { STAY22_FILTER, STAY22_WAEHRUNGEN, stay22OrtAusEtappe, stay22Suche, type Stay22Fehlerfeld, type Stay22Filter, type Stay22Ort, type Stay22Suche } from '@/lib/providers/stay22/suche'
+import { hotelPlanOrte, hotelPosition } from '@/lib/trips/hotel-suchkontext'
+import { eintragVorgabe, suchbareLuecken, type OffenInReise } from '@/lib/trips/organisieren/offen'
+import { datumVerschieben } from '@/lib/trips/suchkalender'
 import type { Trip, TripStage } from '@/types/trips'
-import { Feld } from './Suchfelder'
 import Suchkalender from './auswahl/Suchkalender'
+import SelbstEintragen from './SelbstEintragen'
+import Stay22Ergebnisse from './Stay22Ergebnisse'
+import Suchabschnitt from './Suchabschnitt'
+import { Feld } from './Suchfelder'
 import Suchleiste from './suchleiste/Suchleiste'
 import Suchpopover, { Zaehler } from './suchleiste/Suchpopover'
-import { datumVerschieben } from '@/lib/trips/suchkalender'
-import Stay22Ergebnisse from './Stay22Ergebnisse'
 import useHotelUmgebung from './useHotelUmgebung'
 
-type Entwurf = HotelBelegungsfelder & {
-  anreise: string; abreise: string; waehrung: string
-  filter: Stay22Filter; umgebung: string; ortstext: string; karteMitPlan: boolean
+const ANDERER_ORT = 'anderer-ort'
+const FELD = 'min-h-12 w-full min-w-0 rounded-control border border-input bg-card px-3 text-base text-foreground'
+const TEXTKNOPF = 'inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground'
+
+/** Gilt für die ganze Suche: Wer für Panama zwei Erwachsene wählt, reist auch zu zweit weiter. */
+type Gruppe = HotelBelegungsfelder & { waehrung: string; filter: Stay22Filter }
+type Aufenthalt = {
+  anreise: string; abreise: string
+  umgebung: string; ortstext: string; karteMitPlan: boolean
   andererOrt: OrtAuswahl | null; suchOrt: Stay22Ort | null
 }
 
-export default function Hotelsuche({ reise, start, startOrt, auswahlVersion, etappen }: { reise: Trip; start?: TripStage; startOrt?: string; auswahlVersion: number; etappen: ReactNode }) {
-  const startId = start?.id ?? reise.stages[0]?.id ?? 'anderer-ort'
-  const eingang = JSON.stringify([startId, startOrt, auswahlVersion])
-  const [auswahl, setAuswahl] = useState({ eingang, stageId: startId })
-  const [entwuerfe, setEntwuerfe] = useState<Record<string, Entwurf>>({})
-  if (auswahl.eingang !== eingang) {
-    setAuswahl({ eingang, stageId: startId })
-  }
-  const stageId = auswahl.eingang === eingang ? auswahl.stageId : startId
-  const stage = reise.stages.find(s => s.id === stageId)
-  const etappenGeordnet = [...reise.stages].sort((a, b) => a.position - b.position)
-  const [kontextOffen, setKontextOffen] = useState(false)
-  const vorlage = hotelSuchvorlage(reise, stage)
-  const initial: Entwurf = entwuerfe[stageId] ?? {
-    anreise: vorlage.anreise, abreise: vorlage.abreise, ...hotelBelegungZurueck(),
+export default function Hotelsuche({ reise, offen, satz, startId, startOrt }: {
+  reise: Trip
+  offen: OffenInReise
+  satz?: string | null
+  /** Aufenthalt, mit dem jemand ankommt. Ohne Angabe beginnt die Suche bei den ersten offenen Nächten. */
+  startId?: string
+  startOrt?: string
+}) {
+  const luecken = suchbareLuecken(reise, offen)
+  const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
+  const schluesselFuer = (id: string) => luecken.find((luecke) => luecke.etappe.id === id)?.id ?? id
+  const anfang = startId ? schluesselFuer(startId) : luecken[0]?.id ?? etappen[0]?.id ?? ANDERER_ORT
+  const eingang = JSON.stringify([startId, startOrt])
+  // `imFeld`: Der Aufenthalt wechselt das ganze Formular; wer dafür das Ortsfeld benutzt hat, behält dort den Fokus.
+  const [auswahl, setAuswahl] = useState({ eingang, schluessel: anfang, imFeld: false })
+  if (auswahl.eingang !== eingang) setAuswahl({ eingang, schluessel: anfang, imFeld: false })
+  const schluessel = auswahl.eingang === eingang ? auswahl.schluessel : anfang
+  const luecke = luecken.find((kandidat) => kandidat.id === schluessel)
+  const stage = luecke?.etappe ?? etappen.find((etappe) => etappe.id === schluessel)
+  const [entwuerfe, setEntwuerfe] = useState<Record<string, Aufenthalt>>({})
+  const [gruppe, setGruppe] = useState<Gruppe>(() => ({
+    ...hotelBelegungZurueck(),
     waehrung: (STAY22_WAEHRUNGEN as readonly string[]).includes(reise.currency) ? reise.currency : 'CHF',
-    filter: { ...STAY22_FILTER }, umgebung: stageId === startId && startOrt ? startOrt : 'etappe', ortstext: '', karteMitPlan: true, andererOrt: null, suchOrt: null,
+    filter: { ...STAY22_FILTER },
+  }))
+  const vorlage = { ...hotelSuchvorlage(reise, stage), ...(luecke && { anreise: luecke.anreise, abreise: luecke.abreise }) }
+  const aufenthalt: Aufenthalt = entwuerfe[schluessel] ?? {
+    anreise: vorlage.anreise, abreise: vorlage.abreise,
+    umgebung: schluessel === anfang && startOrt ? startOrt : 'etappe', ortstext: '', karteMitPlan: true, andererOrt: null, suchOrt: null,
   }
+  const [ergebnis, setErgebnis] = useState<{ schluessel: string; suche: Stay22Suche; ort: string; lauf: number } | null>(null)
+  const gezeigt = ergebnis?.schluessel === schluessel ? ergebnis : null
   return <>
-    <HotelSuchformular key={stageId + ':' + eingang} reise={reise} stage={stage} stageId={stageId} etappenGeordnet={etappenGeordnet}
-      d={initial}
-      waehlen={id => setAuswahl({ eingang, stageId: id })}
-      merken={wert => setEntwuerfe(alt => ({ ...alt, [stageId]: { ...(alt[stageId] ?? initial), ...wert } }))} />
-    <details className="stay22-stages-more" open={kontextOffen} onToggle={e => setKontextOffen(e.currentTarget.open)}><summary>Alle Reiseziele ansehen</summary>{etappen}</details>
+    <Suchabschnitt titel="Unterkunft suchen" satz={satz}>
+      {luecken.length > 1 ? (
+        <Wahlreihe label="Offene Nächte" className="mb-3.5" data-offene-naechte="">
+          {luecken.map((eintrag) => (
+            <Wahlchip key={eintrag.id} gewaehlt={eintrag.id === schluessel} onClick={() => setAuswahl({ eingang, schluessel: eintrag.id, imFeld: false })}>{eintrag.text}</Wahlchip>
+          ))}
+        </Wahlreihe>
+      ) : null}
+      <HotelSuchformular key={schluessel + ':' + eingang} reise={reise} stage={stage} etappen={etappen} vorlage={vorlage}
+        d={{ ...gruppe, ...aufenthalt }} gesucht={gezeigt !== null} ortFokussieren={auswahl.imFeld}
+        waehlen={(id) => setAuswahl({ eingang, schluessel: schluesselFuer(id), imFeld: true })}
+        merken={(wert) => setEntwuerfe((alt) => ({ ...alt, [schluessel]: { ...(alt[schluessel] ?? aufenthalt), ...wert } }))}
+        gruppeMerken={(wert) => setGruppe((alt) => ({ ...alt, ...wert }))}
+        onSuche={(suche, ort) => setErgebnis((alt) => ({ schluessel, suche, ort, lauf: (alt?.lauf ?? 0) + 1 }))} />
+    </Suchabschnitt>
+    {gezeigt ? <Stay22Ergebnisse key={gezeigt.lauf} suche={gezeigt.suche} ort={gezeigt.ort} schliessen={() => setErgebnis(null)} /> : null}
+    <SelbstEintragen kategorie="unterkunft" vorgabe={eintragVorgabe(reise, 'unterkunft', { datum: aufenthalt.anreise, etappeId: stage?.id })} />
   </>
 }
 
-function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen, merken }: {
-  reise: Trip; stage?: TripStage; stageId: string; etappenGeordnet: TripStage[]; d: Entwurf; waehlen: (id: string) => void; merken: (wert: Partial<Entwurf>) => void
+function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFokussieren, waehlen, merken, gruppeMerken, onSuche }: {
+  reise: Trip
+  stage?: TripStage
+  etappen: TripStage[]
+  vorlage: ReturnType<typeof hotelSuchvorlage>
+  d: Gruppe & Aufenthalt
+  gesucht: boolean
+  ortFokussieren: boolean
+  waehlen: (id: string) => void
+  merken: (wert: Partial<Aufenthalt>) => void
+  gruppeMerken: (wert: Partial<Gruppe>) => void
+  onSuche: (suche: Stay22Suche, ort: string) => void
 }) {
   const id = useId()
+  const stageId = stage?.id ?? ANDERER_ORT
   const [andererOrt, setAndererOrt] = useState(d.andererOrt)
   const [ortLaedt, setOrtLaedt] = useState(false)
   const [ortFehler, setOrtFehler] = useState('')
   const ortAnfrage = useRef(0)
   useEffect(() => () => { ortAnfrage.current += 1 }, [])
+  const ortsfeld = useRef<HTMLSelectElement>(null)
+  useEffect(() => { if (ortFokussieren) ortsfeld.current?.focus({ preventScroll: true }) }, [ortFokussieren])
   const [gaesteOffen, setGaesteOffen] = useState(false)
   const [fehler, setFehler] = useState('')
   const [fehlerfeld, setFehlerfeld] = useState<Stay22Fehlerfeld | null>(null)
-  const [ergebnis, setErgebnis] = useState<Stay22Suche | null>(null)
   const [geaendert, setGeaendert] = useState(false)
-  const [suchlauf, setSuchlauf] = useState(0)
   const anker = hotelPlanOrte(reise, stage)
   const umgebung = useHotelUmgebung(anker.find(a => a.key === d.umgebung))
   const reset = () => { setFehler(''); setFehlerfeld(null) }
-  const patch = (wert: Partial<Entwurf>) => {
-    reset()
-    setGeaendert(true)
-    const belegung = 'erwachsene' in wert || 'kinder' in wert || 'zimmer' in wert
-      ? hotelBelegungSetzen(d, wert)
-      : null
-    merken(belegung ? { ...wert, ...belegung } : wert)
-  }
+  const ortAendern = (wert: Partial<Aufenthalt>) => { reset(); setGeaendert(true); merken(wert) }
+  const gruppeAendern = (wert: Partial<Gruppe>) => { reset(); setGeaendert(true); gruppeMerken(wert) }
+  const belegungAendern = (wert: Partial<HotelBelegungsfelder>) => gruppeAendern(hotelBelegungSetzen(d, wert))
   const ortWaehlen = async (auswahl: OrtAuswahl | null) => {
     setAndererOrt(auswahl)
-    patch({ andererOrt: null, suchOrt: null })
+    ortAendern({ andererOrt: null, suchOrt: null })
     setOrtFehler('')
     const lauf = ++ortAnfrage.current
     setOrtLaedt(Boolean(auswahl))
@@ -103,7 +145,7 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
       if (lauf !== ortAnfrage.current) return
       if (!result.ok) { setOrtFehler(result.meldung); return }
       const ort = result.wert
-      patch({ andererOrt: auswahl, suchOrt: { name: ort.name, adresse: [ort.name, ort.region, ort.country].filter(Boolean).join(', '), latitude: ort.lat, longitude: ort.lon } })
+      ortAendern({ andererOrt: auswahl, suchOrt: { name: ort.name, adresse: [ort.name, ort.region, ort.country].filter(Boolean).join(', '), latitude: ort.lat, longitude: ort.lon } })
     } catch {
       if (lauf === ortAnfrage.current) setOrtFehler('Der Ort konnte nicht bestätigt werden. Bitte wähle ihn erneut aus.')
     } finally {
@@ -112,11 +154,12 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
   }
   const [mehrStart] = useState(() => d.umgebung !== 'etappe' || d.filter.sterne > 0 || d.filter.bewertung > 0)
   const ortName = (stage ? gespeicherteEtappeAnzeigen(stage) : '') || d.suchOrt?.name || 'dein Reiseziel'
+  const umgebungName = d.umgebung === 'text' ? d.ortstext.trim() : anker.find(a => a.key === d.umgebung)?.name
   const mehrText = [
-    d.umgebung === 'etappe' ? `Rund um ${ortName}` : d.umgebung === 'text' ? 'Eigene Adresse' : `Nahe ${anker.find(a => a.key === d.umgebung)?.name ?? 'einem Ort im Reiseplan'}`,
+    d.umgebung === 'etappe' ? `Rund um ${ortName}` : d.umgebung === 'text' ? 'Eigene Adresse' : `Nahe ${umgebungName ?? 'einem Ort im Reiseplan'}`,
     d.filter.sterne > 0 ? (d.filter.sterne === 5 ? '5 Sterne' : `Ab ${d.filter.sterne} Sternen`) : null,
     d.filter.bewertung > 0 ? `Ab ${d.filter.bewertung}/10` : null,
-    d.filter.preis === 'nightly' ? 'Pro Nacht' : 'Gesamtpreis',
+    d.filter.preis === 'nightly' ? 'Preis pro Nacht' : 'Gesamtpreis',
     d.waehrung,
   ].filter(Boolean).join(' · ')
   const fokussieren = (feld: HTMLElement | null | undefined) => {
@@ -124,11 +167,11 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
     if (umschlag && !umschlag.open) umschlag.open = true
     feld?.focus()
   }
-  const vorlage = hotelSuchvorlage(reise, stage)
   const belegungHinweis = hotelBelegungHinweis(vorlage.reisende, d)
-  const datumsabweichung = stage && (d.anreise !== vorlage.anreise || d.abreise !== vorlage.abreise)
   const belegungAngefasst = d.erwachsene !== null || d.kinder !== null || d.zimmer !== null
-  return <>
+  const eigenerZeitraum = Boolean(stage && vorlage.anreise && vorlage.abreise && (d.anreise !== vorlage.anreise || d.abreise !== vorlage.abreise))
+  const terminHinweis = stage && !(d.anreise && d.abreise) ? hotelTerminHinweis(vorlage.herkunft) : null
+  return (
     <form className="org-form stay22-search" onSubmit={e => {
       e.preventDefault()
       reset()
@@ -138,7 +181,7 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
         fokussieren(e.currentTarget.querySelector<HTMLInputElement>('[name=umgebungstext]'))
         return
       }
-      let ort = stageId === 'anderer-ort' ? d.suchOrt : stay22OrtAusEtappe(stage)
+      let ort = stage ? stay22OrtAusEtappe(stage) : d.suchOrt
       if (d.umgebung === 'text' && d.ortstext.trim() && ort) {
         ort = { name: d.ortstext.trim(), adresse: `${d.ortstext.trim()}, ${ort.adresse}` }
       } else if (d.umgebung !== 'etappe' && d.umgebung !== 'text') ort = umgebung.ort
@@ -155,75 +198,92 @@ function HotelSuchformular({ reise, stage, stageId, etappenGeordnet, d, waehlen,
         return
       }
       const result = stay22Suche({
-        ort, ...d, erwachsene: belegung.erwachsene, kinder: belegung.kinder, zimmer: belegung.zimmer,
+        ort, anreise: d.anreise, abreise: d.abreise, waehrung: d.waehrung, filter: d.filter,
+        erwachsene: belegung.erwachsene, kinder: belegung.kinder, zimmer: belegung.zimmer,
         kartenorte, umgebung: d.umgebung !== 'etappe',
       })
       if ('fehler' in result) {
         setFehler(result.fehler)
         setFehlerfeld(result.feld)
-        const feld = result.feld === 'ort' && stageId === 'anderer-ort'
+        fokussieren(result.feld === 'ort' && !stage
           ? document.getElementById(`${id}-ort`)
-          : e.currentTarget.querySelector<HTMLElement>(`[name="${result.feld}"]`)
-        fokussieren(feld)
+          : e.currentTarget.querySelector<HTMLElement>(`[name="${result.feld}"]`))
         return
       }
       setGaesteOffen(false)
-      setSuchlauf(v => v + 1)
-      setErgebnis(result.suche)
       setGeaendert(false)
+      onSuche(result.suche, d.umgebung === 'etappe' ? ortName : umgebungName ?? result.suche.ort)
     }}>
-      <div className="org-formtop"><h2>Unterkunft suchen</h2></div>
       <Suchleiste anzahlOrte={1} orte={
-        <Feld label="Reiseziel"><select name="ort" aria-invalid={fehlerfeld === 'ort'} aria-describedby={fehlerfeld === 'ort' ? `${id}-fehler` : undefined} value={stageId} onChange={e => waehlen(e.target.value)}>
-          {etappenGeordnet.map(s => <option key={s.id} value={s.id}>{hotelEtappenName(reise, s)}</option>)}
-          <option value="anderer-ort">Anderen Ort suchen</option>
+        <Feld label="Reiseziel"><select ref={ortsfeld} name="ort" aria-invalid={fehlerfeld === 'ort'} aria-describedby={fehlerfeld === 'ort' ? `${id}-fehler` : undefined} value={stageId} onChange={e => waehlen(e.target.value)}>
+          {etappen.map(s => <option key={s.id} value={s.id}>{etappenAuswahlName(reise, s)}</option>)}
+          <option value={ANDERER_ORT}>Anderen Ort suchen</option>
         </select></Feld>
       }>
         <Suchkalender start={d.anreise} ende={d.abreise} startLabel="Anreise" endeLabel="Abreise"
           startName="anreise" endeName="abreise" fehler={fehlerfeld} fehlerId={`${id}-fehler`}
           min={heutigesDatum()} max={datumVerschieben(heutigesDatum(), 730)} minTage={1} maxTage={90} naechte
-          setzen={(anreise, abreise) => patch({ anreise, abreise })} />
+          setzen={(anreise, abreise) => ortAendern({ anreise, abreise })} />
         <Suchpopover name="gaeste" label="Gäste und Zimmer" wert={hotelBelegungText(d)}
           offen={gaesteOffen} setOffen={setGaesteOffen} ungueltig={fehlerfeld === 'gaeste'}
-          beschrieben={fehlerfeld === 'gaeste' ? `${id}-belegung ${id}-fehler` : `${id}-belegung`}>
+          beschrieben={[belegungHinweis ? `${id}-belegung` : '', fehlerfeld === 'gaeste' ? `${id}-fehler` : ''].filter(Boolean).join(' ') || undefined}>
           {/* Sind Zimmer zuerst gewählt, beginnt Plus bei deren Anzahl; sonst würde die Zimmerwahl gekürzt. */}
-          <Zaehler label="Erwachsene" wert={d.erwachsene} min={d.erwachsene === null ? d.zimmer ?? 1 : 1} max={HOTEL_ERWACHSENE_MAX} setzen={erwachsene => patch({ erwachsene })} />
-          <Zaehler label="Kinder" hinweis="Alter beim Anbieter angeben" wert={d.kinder} min={0} max={HOTEL_KINDER_MAX} setzen={kinder => patch({ kinder })} />
+          <Zaehler label="Erwachsene" wert={d.erwachsene} min={d.erwachsene === null ? d.zimmer ?? 1 : 1} max={HOTEL_ERWACHSENE_MAX} setzen={erwachsene => belegungAendern({ erwachsene })} />
+          <Zaehler label="Kinder" hinweis="Alter beim Anbieter angeben" wert={d.kinder} min={0} max={HOTEL_KINDER_MAX} setzen={kinder => belegungAendern({ kinder })} />
           <Zaehler label="Zimmer" hinweis="Mindestens 1 Erwachsener pro Zimmer" wert={d.zimmer} min={1}
-            max={Math.min(d.erwachsene ?? HOTEL_ZIMMER_MAX, HOTEL_ZIMMER_MAX)} setzen={zimmer => patch({ zimmer })} />
+            max={Math.min(d.erwachsene ?? HOTEL_ZIMMER_MAX, HOTEL_ZIMMER_MAX)} setzen={zimmer => belegungAendern({ zimmer })} />
         </Suchpopover>
-        <button type="submit" className="org-go" disabled={ortLaedt || umgebung.laedt}><Search aria-hidden="true" /> {ergebnis ? 'Aktualisieren' : 'Suchen'}</button>
+        <button type="submit" className="org-go" disabled={ortLaedt || umgebung.laedt}><Search aria-hidden="true" /> {gesucht ? 'Aktualisieren' : 'Suchen'}</button>
       </Suchleiste>
-      {stageId === 'anderer-ort' ? <div className="stay22-other-place"><label htmlFor={`${id}-ort`}>Stadt, Insel oder Region</label><OrtSuche rolle="ziel" variante="field" value={andererOrt} inputId={`${id}-ort`} ungueltig={fehlerfeld === 'ort' || Boolean(ortFehler)} describedBy={fehlerfeld === 'ort' ? `${id}-fehler` : ortFehler ? `${id}-ortfehler` : undefined} placeholder="Wohin möchtest du reisen?" inputClassName="stay22-placeinput" onChange={ortWaehlen} /><p>Diese Suche ändert deine Reiseetappen nicht.</p>{ortLaedt ? <p role="status">Reiseziel wird bestätigt …</p> : null}{ortFehler ? <p role="alert" id={`${id}-ortfehler`}>{ortFehler}</p> : null}</div> : null}
-      <p className="stay22-datecontext stay22-belegung" id={`${id}-belegung`}>{belegungHinweis}{belegungAngefasst ? <> <button type="button" onClick={() => patch(hotelBelegungZurueck())}>Belegung zurücksetzen</button></> : null}</p>
-      {stage ? <div className="stay22-datecontext"><CalendarDays size={15} aria-hidden="true" />{datumsabweichung ? <>Eigener Suchzeitraum <button type="button" onClick={() => patch({ anreise: vorlage.anreise, abreise: vorlage.abreise })}>Reisedaten übernehmen</button></> : hotelTerminHinweis(vorlage.herkunft)}</div> : null}
-      <details className="stay22-mehr" open={mehrStart}>
-      <summary><SlidersHorizontal aria-hidden="true" /><span><strong>Lage und Filter</strong><small>{mehrText}</small></span><ChevronDown className="stay22-mehr-pfeil" aria-hidden="true" /></summary>
-      <div className="stay22-location">
-        <div className="stay22-location-title"><MapPin size={19} aria-hidden="true" /><div><strong>Die passende Lage für deine Reise</strong><p>Rund um dein Ziel oder nahe einem bestimmten Ort suchen.</p></div></div>
-        <div className="stay22-location-fields"><label>Suchumgebung<select value={d.umgebung} onChange={e => patch({ umgebung: e.target.value })}>
-          <option value="etappe">Rund um {stage?.name || d.suchOrt?.name || 'dein Reiseziel'}</option>
-          {anker.map(a => <option key={a.key} value={a.key}>Reiseplan · {a.name}</option>)}
-          <option value="text">Adresse oder Sehenswürdigkeit</option>
-        </select></label>
-        {d.umgebung === 'text' ? <label>Ort in {stage?.name || d.suchOrt?.name || 'deinem Reiseziel'}<input name="umgebungstext" aria-invalid={fehlerfeld === 'ort'} aria-describedby={fehlerfeld === 'ort' ? `${id}-fehler` : undefined} value={d.ortstext} required maxLength={160} placeholder="z. B. Bahnhof, Strand oder Sehenswürdigkeit" onChange={e => patch({ ortstext: e.target.value })} /></label> : null}
-        {stage && hotelPosition(stage) ? <label className="stay22-mapcheck"><input type="checkbox" checked={d.karteMitPlan} onChange={e => patch({ karteMitPlan: e.target.checked })} /> Reiseorte auf der Karte zeigen</label> : null}</div>
-        {umgebung.laedt ? <p role="status">Reiseort wird bestätigt …</p> : umgebung.fehler ? <p role="alert">{umgebung.fehler}</p> : d.umgebung !== 'etappe' && d.umgebung !== 'text' ? <p>Die Suche nutzt diesen Ort und behält deinen Aufenthaltszeitraum bei.</p> : null}
-      </div>
-      <div className="stay22-filters" role="group" aria-label="Suchfilter">
-        <label>Hotelsterne<select name="filter" value={d.filter.sterne} onChange={e => patch({ filter: { ...d.filter, sterne: Number(e.target.value) } })}><option value="0">Alle Sterne</option>{[3, 4, 5].map(n => <option key={n} value={n}>{n === 5 ? '5 Sterne' : `Ab ${n} Sternen`}</option>)}</select></label>
-        <label>Gästebewertung<select value={d.filter.bewertung} onChange={e => patch({ filter: { ...d.filter, bewertung: Number(e.target.value) } })}><option value="0">Alle</option>{[7, 8, 9].map(n => <option key={n} value={n}>Ab {n}/10</option>)}</select></label>
-        <label>Preisanzeige<select value={d.filter.preis} onChange={e => patch({ filter: { ...d.filter, preis: e.target.value as Stay22Filter['preis'] } })}><option value="total">Gesamtpreis</option><option value="nightly">Pro Nacht</option></select></label>
-        <label>Währung<select name="waehrung" value={d.waehrung} onChange={e => patch({ waehrung: e.target.value })}>{STAY22_WAEHRUNGEN.map(w => <option key={w}>{w}</option>)}</select></label>
-        {d.filter.sterne > 0 || d.filter.bewertung > 0 ? <button type="button" className="stay22-smallbutton" onClick={() => patch({ filter: { ...d.filter, sterne: 0, bewertung: 0 } })}>Filter zurücksetzen</button> : null}
-      </div>
+
+      {!stage ? (
+        <div className="relative z-[2] mt-4 max-w-xl text-meta text-muted-foreground">
+          <label htmlFor={`${id}-ort`} className="mb-1.5 block text-sm font-semibold text-foreground">Stadt, Insel oder Region</label>
+          <OrtSuche rolle="ziel" variante="field" value={andererOrt} inputId={`${id}-ort`} ungueltig={fehlerfeld === 'ort' || Boolean(ortFehler)} describedBy={fehlerfeld === 'ort' ? `${id}-fehler` : ortFehler ? `${id}-ortfehler` : undefined} placeholder="Wohin möchtest du?" inputClassName={FELD} onChange={ortWaehlen} />
+          <p className="mt-1.5">Deine Reise bleibt dabei unverändert.</p>
+          {ortLaedt ? <p role="status" className="mt-1.5">Reiseziel wird bestätigt …</p> : null}
+          {ortFehler ? <p role="alert" id={`${id}-ortfehler`}>{ortFehler}</p> : null}
+        </div>
+      ) : null}
+      {terminHinweis ? <p className="mt-4 text-body text-muted-foreground">{terminHinweis}</p> : null}
+      {eigenerZeitraum ? (
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 text-body text-muted-foreground">Du suchst mit eigenen Daten. <button type="button" className={TEXTKNOPF} onClick={() => ortAendern({ anreise: vorlage.anreise, abreise: vorlage.abreise })}>Reisedaten übernehmen</button></p>
+      ) : null}
+      {belegungHinweis || belegungAngefasst ? (
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 text-body text-muted-foreground">
+          {belegungHinweis ? <span id={`${id}-belegung`}>{belegungHinweis}</span> : null}
+          {belegungAngefasst ? <button type="button" className={TEXTKNOPF} onClick={() => gruppeAendern(hotelBelegungZurueck())}>Gäste zurücksetzen</button> : null}
+        </p>
+      ) : null}
+
+      <details className="stay22-mehr group mt-4 border-t border-border pt-2" open={mehrStart}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <strong className="block text-sm font-semibold text-foreground">Lage und Filter</strong>
+            <small className="mt-0.5 block text-meta text-muted-foreground">{mehrText}</small>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        <div role="group" aria-label="Suchfilter" className="org-filter grid min-w-0 gap-4 pb-2 pt-3">
+          <label>Suchumgebung<select className={FELD} value={d.umgebung} onChange={e => ortAendern({ umgebung: e.target.value })}>
+            <option value="etappe">Rund um {ortName}</option>
+            {anker.map(a => <option key={a.key} value={a.key}>In der Nähe von {a.name}</option>)}
+            <option value="text">Adresse oder Sehenswürdigkeit</option>
+          </select></label>
+          {d.umgebung === 'text' ? <label>Adresse oder Ort in {ortName}<input className={FELD} name="umgebungstext" aria-invalid={fehlerfeld === 'ort'} aria-describedby={fehlerfeld === 'ort' ? `${id}-fehler` : undefined} value={d.ortstext} required maxLength={160} placeholder="z. B. Bahnhof oder Strand" onChange={e => ortAendern({ ortstext: e.target.value })} /></label> : null}
+          <label>Hotelsterne<select className={FELD} name="filter" value={d.filter.sterne} onChange={e => gruppeAendern({ filter: { ...d.filter, sterne: Number(e.target.value) } })}><option value="0">Alle Sterne</option>{[3, 4, 5].map(n => <option key={n} value={n}>{n === 5 ? '5 Sterne' : `Ab ${n} Sternen`}</option>)}</select></label>
+          <label>Gästebewertung<select className={FELD} value={d.filter.bewertung} onChange={e => gruppeAendern({ filter: { ...d.filter, bewertung: Number(e.target.value) } })}><option value="0">Alle</option>{[7, 8, 9].map(n => <option key={n} value={n}>Ab {n}/10</option>)}</select></label>
+          <label>Preisanzeige<select className={FELD} value={d.filter.preis} onChange={e => gruppeAendern({ filter: { ...d.filter, preis: e.target.value as Stay22Filter['preis'] } })}><option value="total">Gesamtpreis</option><option value="nightly">Pro Nacht</option></select></label>
+          <label>Währung<select className={FELD} name="waehrung" value={d.waehrung} onChange={e => gruppeAendern({ waehrung: e.target.value })}>{STAY22_WAEHRUNGEN.map(w => <option key={w}>{w}</option>)}</select></label>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 text-body text-foreground">
+          {stage && hotelPosition(stage) ? <label className="org-check"><input type="checkbox" checked={d.karteMitPlan} onChange={e => ortAendern({ karteMitPlan: e.target.checked })} /> Reiseorte auf der Karte zeigen</label> : null}
+          {d.filter.sterne > 0 || d.filter.bewertung > 0 ? <button type="button" className={TEXTKNOPF} onClick={() => gruppeAendern({ filter: { ...d.filter, sterne: 0, bewertung: 0 } })}>Filter zurücksetzen</button> : null}
+        </div>
+        {umgebung.laedt ? <p role="status" className="mt-2 text-body text-muted-foreground">Reiseort wird bestätigt …</p> : umgebung.fehler ? <p role="alert">{umgebung.fehler}</p> : null}
       </details>
-      {ergebnis && geaendert ? <p role="status" className="stay22-datecontext">Deine Auswahl ist geändert. Die bisherigen Ergebnisse bleiben sichtbar, bis du «Aktualisieren» wählst.</p> : null}
-      {fehler ? <p role="alert" id={`${id}-fehler`} className="stay22-error">{fehler}</p> : null}
+      {gesucht && geaendert ? <p role="status" className="mt-4 text-body text-foreground">Du hast die Suche geändert. Mit «Aktualisieren» lädst du passende Angebote.</p> : null}
+      {fehler ? <p role="alert" id={`${id}-fehler`}>{fehler}</p> : null}
     </form>
-    {ergebnis ? <Stay22Ergebnisse key={suchlauf} suche={ergebnis} schliessen={() => setErgebnis(null)} /> : <div className="stay22-intro">
-      <div><h2>Dein Aufenthalt. Deine passende Lage.</h2><p>Entdecke Unterkünfte mit Originalbildern und Preisen für deine Reisedaten.</p></div>
-      <div className="stay22-features"><span><BedDouble aria-hidden="true" /> Hotels & Ferienwohnungen</span><span><SlidersHorizontal aria-hidden="true" /> Budget & Bewertungen</span><span><MapPinned aria-hidden="true" /> Reiseorte auf der Karte</span></div>
-    </div>}
-  </>
+  )
 }

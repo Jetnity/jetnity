@@ -1,5 +1,7 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { mobilityInKontoUebernehmen } from '@/lib/mobility/konto-uebernahme'
 import {
@@ -8,7 +10,6 @@ import {
   type MobilityNachweisKontext,
 } from '@/lib/mobility/nachweis'
 import { mobilityOptionLesen } from '@/lib/mobility/schema'
-import { mobilitySucheStartetAutomatisch } from '@/lib/mobility/suche-ausloeser'
 
 const KONTEXT: MobilityNachweisKontext = {
   originName: 'Zürich',
@@ -62,9 +63,11 @@ function nachweisMit(
 }
 
 describe('Mobilitätsnachweis', () => {
-  test('die Umgebung bleibt fail closed und startet keine Suche von selbst', () => {
+  test('die Umgebung bleibt fail closed, und ohne Anbieter ruft keine Oberfläche die Suche auf', () => {
     assert.equal(mobilityNachweisAusUmgebung(), null)
-    assert.equal(mobilitySucheStartetAutomatisch(), false)
+    const dateien = readdirSync('components', { recursive: true, encoding: 'utf8' }).filter((datei) => /\.tsx?$/.test(datei))
+    assert.ok(dateien.length > 100)
+    assert.deepEqual(dateien.filter((datei) => readFileSync(join('components', datei), 'utf8').includes('/api/mobility/search')), [])
   })
 
   test('eine gültige optionId mit passendem Kontext wird bestätigt', async () => {

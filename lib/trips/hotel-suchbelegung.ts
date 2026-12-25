@@ -12,18 +12,13 @@ export const HOTEL_ERWACHSENE_MAX = 9
 export const HOTEL_KINDER_MAX = 8
 export const HOTEL_ZIMMER_MAX = 8
 
-export const HOTEL_BELEGUNG_FEHLT =
-  'Bitte lege Erwachsene, Kinder und Zimmer fest. Die Anzahl Reisender ist kein Altersnachweis.'
+export const HOTEL_BELEGUNG_FEHLT = 'Bitte wähle Erwachsene, Kinder und Zimmer.'
 export const HOTEL_BELEGUNG_UNGUELTIG =
-  'Bitte prüfe Erwachsene, Kinder und Zimmer. Die Suche unterstützt bis zu neun Erwachsene. Pro Zimmer wird mindestens ein Erwachsener benötigt.'
-export const HOTEL_HINWEIS_ALTER =
-  'Kinderalter überträgt diese Suche nicht. Bitte beim Anbieter bestätigen.'
-export const HOTEL_HINWEIS_ZIMMER =
-  'Die Aufteilung auf einzelne Zimmer überträgt diese Suche nicht. Bitte beim Anbieter bestätigen.'
-export const HOTEL_HINWEIS_BEIDES =
-  'Kinderalter und die Aufteilung auf einzelne Zimmer überträgt diese Suche nicht. Bitte beim Anbieter bestätigen.'
-export const HOTEL_HINWEIS_SUCHE =
-  'Diese Belegung gilt nur für die Suche. Sie ist nicht aus dem Alter der Reisegruppe abgeleitet.'
+  'Bitte prüfe Gäste und Zimmer: höchstens neun Erwachsene und in jedem Zimmer mindestens eine erwachsene Person.'
+// Kinderalter und Zimmeraufteilung überträgt der Anbieterlink nicht. Der Hinweis sagt, wo sie hingehören.
+export const HOTEL_HINWEIS_ALTER = 'Das Alter der Kinder gibst du beim Anbieter an.'
+export const HOTEL_HINWEIS_ZIMMER = 'Wer in welchem Zimmer schläft, gibst du beim Anbieter an.'
+export const HOTEL_HINWEIS_BEIDES = 'Das Alter der Kinder und die Aufteilung auf die Zimmer gibst du beim Anbieter an.'
 
 export type HotelTerminHerkunft = 'etappe' | 'einzelreise' | 'unvollstaendig' | 'ungueltig' | 'offen'
 
@@ -78,25 +73,34 @@ export function hotelSuchtermine(reise: ReiseFuerTermine, etappe?: EtappeFuerTer
   return { anreise: '', abreise: '', herkunft: 'offen' }
 }
 
-export function hotelTerminHinweis(herkunft: HotelTerminHerkunft): string {
+/** Nur, wenn an den Daten etwas zu tun ist. Übernommene Reisedaten stehen im Feld und brauchen keinen Satz. */
+export function hotelTerminHinweis(herkunft: HotelTerminHerkunft): string | null {
   switch (herkunft) {
     case 'etappe':
-      return 'Aufenthaltsdaten aus dieser Etappe.'
     case 'einzelreise':
-      return 'Aufenthaltsdaten aus deiner Reise. Diese Reise hat eine Etappe.'
+      return null
     case 'unvollstaendig':
-      return 'Für diese Etappe fehlt An- oder Abreise. Der übrige Reisezeitraum wird nicht eingesetzt.'
+      return 'Für diesen Aufenthalt fehlt noch die An- oder Abreise.'
     case 'ungueltig':
-      return 'Die Aufenthaltsdaten dieser Etappe passen nicht zum Reisezeitraum. Bitte prüfe An- und Abreise.'
+      return 'Die Daten dieses Aufenthalts passen nicht zum Reisezeitraum. Bitte prüfe An- und Abreise.'
     case 'offen':
-      return 'Ergänze die Aufenthaltsdaten für diese Etappe.'
+      return 'Wähle An- und Abreise für diesen Aufenthalt.'
   }
+}
+
+function mehrfachBesucht(reise: ReiseFuerTermine, etappe: TripStage): boolean {
+  const name = etappe.name.trim().toLocaleLowerCase('de')
+  return reise.stages.filter((s) => s.name.trim().toLocaleLowerCase('de') === name).length > 1
+}
+
+/** Ziel in einem Auswahlfeld, neben dem die Daten schon stehen: Nur wiederholte Orte brauchen dort ihren Zeitraum. */
+export function etappenAuswahlName(reise: ReiseFuerTermine, etappe: TripStage): string {
+  return mehrfachBesucht(reise, etappe) ? hotelEtappenName(reise, etappe) : gespeicherteEtappeAnzeigen(etappe)
 }
 
 /** Gleiche Zielnamen bleiben in der Auswahl unterscheidbar, ohne eine zweite Suche. */
 export function hotelEtappenName(reise: ReiseFuerTermine, etappe: TripStage): string {
-  const name = etappe.name.trim().toLocaleLowerCase('de')
-  const wiederholt = reise.stages.filter((s) => s.name.trim().toLocaleLowerCase('de') === name).length > 1
+  const wiederholt = mehrfachBesucht(reise, etappe)
   const termine = hotelSuchtermine(reise, etappe)
   const zeit = etappenZeitraumAnzeigen(termine.anreise, termine.abreise)
   const sichtbar = gespeicherteEtappeAnzeigen(etappe)
@@ -152,27 +156,25 @@ export function hotelAnbieterHinweis(wert: { kinder: number; zimmer: number }): 
   return null
 }
 
-function hotelReisegruppeText(reisende: number | null): string {
-  if (reisende === null) return 'Reisegruppe ohne belegte Personenzahl.'
-  if (reisende === 1) return 'Reisegruppe: 1 Person.'
-  return `Reisegruppe: ${reisende} Personen.`
-}
+const personen = (anzahl: number) => `${anzahl} ${anzahl === 1 ? 'Person' : 'Personen'}`
 
-export function hotelBelegungHinweis(reisende: number | null, belegung: HotelBelegungsfelder): string {
+/** Was an der Belegung noch zu wählen oder beim Anbieter anzugeben ist. Die Kopfzahl der Reise belegt kein Alter. */
+export function hotelBelegungHinweis(reisende: number | null, belegung: HotelBelegungsfelder): string | null {
   if (!hotelBelegungVollstaendig(belegung)) {
-    const grenze = reisende !== null && reisende > 9
-      ? ' Die Suche unterstützt bis zu neun Erwachsene. Bitte teile die Gruppe.'
-      : ''
-    return `${hotelReisegruppeText(reisende)} Alter und Zimmer sind nicht belegt. Bitte lege Erwachsene, Kinder und Zimmer für diese Suche fest.${grenze}`
+    const gruppe = reisende === null ? '' : `Deine Reise ist für ${personen(reisende)}. `
+    const wahl = reisende !== null && reisende > 1
+      ? 'Wähle, wie viele davon Erwachsene und Kinder sind und wie viele Zimmer ihr braucht.'
+      : 'Wähle Gäste und Zimmer für diese Suche.'
+    const grenze = reisende !== null && reisende > HOTEL_ERWACHSENE_MAX ? ' Eine Suche fasst bis zu neun Erwachsene.' : ''
+    return `${gruppe}${wahl}${grenze}`
   }
   // The trip's headcount is not an adult/child allocation. A hotel search
   // may intentionally cover a subset, so disagreement is advisory, not a gate.
   const suchGaeste = belegung.erwachsene + belegung.kinder
   const abweichung = reisende !== null && suchGaeste !== reisende
-    ? `Deine Reisegruppe umfasst ${reisende} ${reisende === 1 ? 'Person' : 'Personen'}, diese Hotelsuche ${suchGaeste} ${suchGaeste === 1 ? 'Person' : 'Personen'}. Das kann beabsichtigt sein, wenn nur ein Teil deiner Reisegruppe hier übernachtet. Bitte prüfe die Belegung.`
+    ? `Deine Reise ist für ${personen(reisende)}, diese Suche für ${personen(suchGaeste)}.`
     : null
-  const anbieterHinweis = hotelAnbieterHinweis(belegung) ?? HOTEL_HINWEIS_SUCHE
-  return abweichung ? `${abweichung} ${anbieterHinweis}` : anbieterHinweis
+  return [abweichung, hotelAnbieterHinweis(belegung)].filter(Boolean).join(' ') || null
 }
 
 export function hotelGaesteText(reisende: number | null, belegung: HotelBelegungsfelder): string {
@@ -189,7 +191,7 @@ export function hotelBelegungText(belegung: HotelBelegungsfelder): string {
   const offen = [
     belegung.erwachsene === null ? 'Erwachsene' : null, belegung.kinder === null ? 'Kinder' : null, belegung.zimmer === null ? 'Zimmer' : null,
   ].filter(name => name !== null)
-  if (offen.length === 3) return 'Belegung offen'
+  if (offen.length === 3) return 'Bitte wählen'
   return offen.length > 0 ? `Noch offen: ${offen.join(', ')}` : `${hotelGaesteText(null, belegung)} · ${belegung.zimmer} Zimmer`
 }
 

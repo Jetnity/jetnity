@@ -43,9 +43,10 @@ export function GespeicherterPreisstand({ punkt, provenance }: { punkt: Paramete
   </span>
 }
 
-/** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. */
-export function ExterneAngeboteHinweis() {
+/** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. `provision`: Die Links sind Partnerlinks. */
+export function ExterneAngeboteHinweis({ provision = false }: { provision?: boolean }) {
   return <p data-externe-angebote="" className="max-w-prose text-meta text-muted-foreground">
     Preise und Verfügbarkeit kommen vom jeweiligen Anbieter. Gebucht ist erst, was dir der Anbieter bestätigt.
+    {provision ? ' Bei einer Buchung kann Jetnity eine Provision erhalten.' : null}
   </p>
 }

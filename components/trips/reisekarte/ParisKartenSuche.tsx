@@ -22,7 +22,7 @@ export default function ParisKartenSuche({ reise, start, fluege, unterkunft, akt
     setAuswahl(id)
     setBesucht(liste => liste.includes(id) ? liste : [...liste, id])
   }
-  return <KartensucheKontext.Provider value={waehlen}><main className="org-wrap mx-auto w-full max-w-6xl px-4 py-8">
+  return <KartensucheKontext.Provider value={waehlen}><main className="mx-auto w-full max-w-6xl px-4 py-8">
     <p className="text-sm text-ink-700">Beispielreise · 2 Tage</p>
     <h1 className="mb-3 text-4xl font-semibold text-brand-800">Paris</h1>
     <Kartenknopf reise={reise} />
