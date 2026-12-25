@@ -12,6 +12,10 @@ DECLARE
   fremd text;
 BEGIN
   IF to_regnamespace('stripe_ereignis_private') IS NULL THEN
+    IF to_regprocedure('public.stripe_identitaet_binden(uuid,text,text)') IS NOT NULL
+       OR to_regprocedure('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)') IS NOT NULL THEN
+      RAISE EXCEPTION 'Unerwartete Stripe-Funktion ohne Schema';
+    END IF;
     RETURN;
   END IF;
 
@@ -52,14 +56,16 @@ BEGIN
           'stripe_identitaet_binden',
           'stripe_ereignis_verarbeiten',
           'konto_aktiv',
-          'aktuell_berechtigt'
+          'abo_aktuell_gueltig',
+          'fingerabdruck_bilden'
         )
     )
       AND p.proname NOT IN (
         'stripe_identitaet_binden',
         'stripe_ereignis_verarbeiten',
         'konto_aktiv',
-        'aktuell_berechtigt'
+        'abo_aktuell_gueltig',
+        'fingerabdruck_bilden'
       )
   ) gefunden;
 
@@ -71,7 +77,8 @@ $$;
 
 DROP FUNCTION IF EXISTS public.stripe_ereignis_verarbeiten(text, text, text, text, text, text, timestamptz, timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS public.stripe_identitaet_binden(uuid, text, text);
-DROP FUNCTION IF EXISTS stripe_ereignis_private.aktuell_berechtigt(uuid, text);
+DROP FUNCTION IF EXISTS stripe_ereignis_private.fingerabdruck_bilden(text, text, text, text, text, timestamptz, timestamptz, timestamptz);
+DROP FUNCTION IF EXISTS stripe_ereignis_private.abo_aktuell_gueltig(uuid, text);
 DROP FUNCTION IF EXISTS stripe_ereignis_private.konto_aktiv(uuid);
 DROP TABLE IF EXISTS stripe_ereignis_private.ereignisse;
 DROP TABLE IF EXISTS stripe_ereignis_private.abos;

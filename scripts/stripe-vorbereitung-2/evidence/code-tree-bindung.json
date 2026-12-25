@@ -1,0 +1,18 @@
+{
+  "parentHead": "64e1de1b4afe9b0eaeb11781e9143b31a07beb76",
+  "parentTree": "c8276c3faecd0eeb4ee722909a343e7c80290f2e",
+  "hinweis": "Die Evidence bindet den korrigierten Code über die Dateihashes. Der Exact-Head-Tree entsteht mit dem Evidence-Commit.",
+  "codeHashes": {
+    "lib/abo/stripe/persistenz/native.test.ts": "94a3566fd1b37226333b6e81f55a50b7b2318b1aae7ccf9e851eaf1fd528c149",
+    "lib/abo/stripe/persistenz/vertrag.test.ts": "a9c8b13640a421cb96ef04e92fbba7860b4cf947581f154331a1b59d63ee4cf5",
+    "lib/abo/stripe/persistenz/vertrag.ts": "7172da897c08348b5b69d2530a030c0a4ffa89ad6b6b9d6f409221d24e454b1c",
+    "lib/abo/stripe/persistenz/zustand.ts": "86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a",
+    "scripts/db/stripe-ereignisvertrag-1/README.md": "801050762f10be5d1c604c39af26684a734f4b47ab16b77e25115b6ebe74d4b6",
+    "scripts/db/stripe-ereignisvertrag-1/install.sql": "c04a45cc4be2c1f7e5a2eb053e891cfa7e5b71470b7ac213cd0fba176bfaa61e",
+    "scripts/db/stripe-ereignisvertrag-1/nachpruefung.sql": "64f850064195a37a25bb221b57b2b61a8c6f5f0257dfedc70dcd906419f9ced8",
+    "scripts/db/stripe-ereignisvertrag-1/rollback.sql": "2a4c8cb2c500a0ea42945aaf0b061dd52acf8f1293e5572747262c0bfec8cb81",
+    "docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md": "c82594cccbae1af6a19aed9024fba6c708b1ed76523ea1d64547cf44828f5b36",
+    "scripts/stripe-vorbereitung-2/README.md": "28ddbb035ed7fe2a47d89026a495257ec7b6121fd0e8510202ee9540b183da53",
+    "scripts/stripe-vorbereitung-2/pruefen.mjs": "d3b4714f9b61d0c34cdb2eb1111b30920fe7beffbf271f33ad5eaa214d58de1d"
+  }
+}

@@ -2,19 +2,20 @@
 
 Datenbank-Kandidat für die dauerhafte Verarbeitung verifizierter Anbieterereignisse und die bestätigte Identitätsbindung. **Nicht angewendet**, weder auf Development noch auf Production. Kein Workflow und kein Skript führt ihn aus. Er liegt deshalb bewusst nicht in `supabase/migrations/`.
 
-Voraussetzung: das unangewendete Paket `scripts/db/abo-ki-kontingent-1/` mit `public.abo_stand_uebernehmen()`.
+Voraussetzung: das unangewendete Paket `scripts/db/abo-ki-kontingent-1/` mit `public.abo_stand_uebernehmen()` und `public.ki_anfrage_beanspruchen()`.
 
 | Datei | Zweck | Schreibt |
 |---|---|---|
-| `install.sql` | Schema `stripe_ereignis_private` mit drei Tabellen und zwei RPCs nur für `service_role`. Idempotent, eine Transaktion. Gibt nichts frei. | ja |
-| `nachpruefung.sql` | Bricht ab, wenn Form, Rechte oder Funktionsrümpfe nicht zusammenpassen. | nein |
+| `install.sql` | Schema `stripe_ereignis_private` mit drei Tabellen und zwei RPCs nur für `service_role`. Idempotent, eine Transaktion. Vorhandene abweichende Objekte werden abgelehnt und nicht übernommen. Gibt nichts frei. | ja |
+| `nachpruefung.sql` | Bricht ab, wenn Tabellen, Spalten, Constraints, Eigentümer, Rechte, RLS oder Funktionsrümpfe nicht zusammenpassen. | nein |
 | `rollback.sql` | Nimmt genau diese Objekte zurück. Kein `CASCADE`. Bricht bei eingetragenen Zeilen oder unerwarteten Abhängigkeiten ab. Löscht keine kanonischen Abo-Daten. | ja |
 
 Es gibt keine `freigabe.sql` und keine Aktivierungsdatei.
 
 ## Wahrheiten
 
-- `abo_private.abos` bleibt die einzige Abo-Berechtigung.
+- `abo_private.abos` bleibt die einzige kanonische Abo-Wahrheit.
+- `public.ki_anfrage_beanspruchen()` bleibt die einzige Produktberechtigung. Dieses Paket ruft sie nicht auf.
 - `public.payments` und `public.refunds` bleiben die Zahlungswahrheit.
 - `public.stripe_webhooks` bleibt die Admin-Lesewahrheit für Kennung, Typ und Zeit.
 - Dieses Paket speichert nur Zuordnung und datensparsame Verarbeitungsnachweise.

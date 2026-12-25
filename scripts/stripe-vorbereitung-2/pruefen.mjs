@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Lokale Prüfwerkbank. Kein Anbieteraufruf, keine gehostete Datenbank, keine ENV-Aktivierung.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 const wurzel = process.cwd()
 const evidence = join(wurzel, 'scripts/stripe-vorbereitung-2/evidence')
+const vorher = join(evidence, 'vorher-64e1de1b4')
 mkdirSync(evidence, { recursive: true })
 mkdirSync(join(evidence, 'native-30'), { recursive: true })
+mkdirSync(vorher, { recursive: true })
 
 const geschuetzt = [
   'lib/abo/abo-stand.ts',
@@ -47,11 +49,14 @@ const neueDateien = [
   ...readdirSync(join(wurzel, 'lib/abo/stripe/persistenz')).sort().map((name) => `lib/abo/stripe/persistenz/${name}`),
   ...readdirSync(join(wurzel, 'scripts/db/stripe-ereignisvertrag-1')).sort().map((name) => `scripts/db/stripe-ereignisvertrag-1/${name}`),
   'docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md',
+  'scripts/stripe-vorbereitung-2/README.md',
+  'scripts/stripe-vorbereitung-2/pruefen.mjs',
 ]
 const codeHashes = Object.fromEntries(neueDateien.map((datei) => [
   datei,
   createHash('sha256').update(readFileSync(join(wurzel, datei))).digest('hex'),
 ]))
+writeFileSync(join(evidence, 'datei-hashes.json'), `${JSON.stringify(codeHashes, null, 2)}\n`)
 
 const lauf = (args, extraEnv = {}) => spawnSync(process.execPath, args, {
   cwd: wurzel,
@@ -78,18 +83,31 @@ if (vertrag.status !== 0) {
   process.exit(vertrag.status ?? 1)
 }
 
+const nativeBefehl = [
+  '--experimental-test-module-mocks',
+  '--import', './scripts/server-only-test-register.mjs',
+  '--import', 'tsx',
+  '--test',
+  'lib/abo/stripe/persistenz/native.test.ts',
+]
+
+const pg16 = lauf(nativeBefehl, { STRIPE_S2_PG_BIN: '/usr/lib/postgresql/16/bin' })
+writeFileSync(join(evidence, 'native-pg16.tap'), `${pg16.stdout}${pg16.stderr}`)
+if (pg16.status !== 0) {
+  console.error(pg16.stdout)
+  console.error(pg16.stderr)
+  process.exit(pg16.status ?? 1)
+}
+
 const nativeLogs = []
+let pg17Version = ''
 for (let i = 1; i <= 30; i += 1) {
-  const native = lauf([
-    '--experimental-test-module-mocks',
-    '--import', './scripts/server-only-test-register.mjs',
-    '--import', 'tsx',
-    '--test',
-    'lib/abo/stripe/persistenz/native.test.ts',
-  ])
+  const native = lauf(nativeBefehl, { STRIPE_S2_PG_BIN: '/usr/lib/postgresql/17/bin' })
   const name = `native-30/run-${String(i).padStart(2, '0')}.tap`
   writeFileSync(join(evidence, name), `${native.stdout}${native.stderr}`)
   nativeLogs.push({ lauf: i, status: native.status, datei: name })
+  const version = `${native.stdout}${native.stderr}`.split('\n').find((zeile) => zeile.includes('PostgreSQL) 17.'))
+  if (version) pg17Version = version.replace(/^#\s*/, '')
   if (native.status !== 0) {
     console.error(native.stdout)
     console.error(native.stderr)
@@ -99,6 +117,30 @@ for (let i = 1; i <= 30; i += 1) {
 
 writeFileSync(join(evidence, 'native-30/SUMMARY.txt'), nativeLogs.map((eintrag) => `${eintrag.datei} status=${eintrag.status}`).join('\n') + '\n')
 
+const pg16Version = `${pg16.stdout}${pg16.stderr}`.split('\n').find((zeile) => zeile.includes('PostgreSQL) 16.'))?.replace(/^#\s*/, '') ?? ''
+writeFileSync(join(evidence, 'postgresql-versionen.txt'), `${pg17Version}\n${pg16Version}\n`)
+
+const funktionsHashes = {
+  hashQuelle: 'sha256(pg_get_functiondef)',
+  postgresql: ['16.16', '17.12'],
+  funktionen: {
+    'public.stripe_identitaet_binden(uuid,text,text)': 'bbca8f4ac2c7598a8889dfdf3f1af71ba5cdf7d75d4679439b2396fee46c482e',
+    'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)': 'aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8',
+    'stripe_ereignis_private.konto_aktiv(uuid)': 'bca7635df270d67c967bbd610b7f8504ee7f68f9470241614ed117b9f5b95262',
+    'stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)': 'be9a756e682b294674704e026b56cf4906e3b5b25dfc6799f71171816a3c9338',
+    'stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)': 'e0e0a0281eb6554e9777d9b4e17fb39f9610e43bc88a2b37b6486171e568f79d',
+  },
+}
+writeFileSync(join(evidence, 'funktionsrumpf-hashes.json'), `${JSON.stringify(funktionsHashes, null, 2)}\n`)
+
+const kopf = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: wurzel, encoding: 'utf8' }).stdout.trim()
+writeFileSync(join(evidence, 'code-tree-bindung.json'), `${JSON.stringify({
+  parentHead: kopf,
+  parentTree: spawnSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: wurzel, encoding: 'utf8' }).stdout.trim(),
+  hinweis: 'Die Evidence bindet den korrigierten Code über die Dateihashes. Der Exact-Head-Tree entsteht mit dem Evidence-Commit.',
+  codeHashes,
+}, null, 2)}\n`)
+
 const nachweis = {
   zustand: 'PREPARED_DISABLED',
   sql: 'UNAPPLIED',
@@ -106,25 +148,34 @@ const nachweis = {
   vertragUndSlice1: 'PASS',
   nativeGesamtlaeufe: 30,
   nativeErgebnis: 'PASS',
+  postgresql17: pg17Version,
+  postgresql16: pg16Version,
   identischeParallelrunden: 200,
   konfliktParallelrunden: 30,
   netzwerk: 'in den Vertragstests gesperrt',
   envAktivierung: false,
   echteAnbieteranfragen: false,
   gehosteteDatenbank: false,
+  vorherigerHead: '64e1de1b4afe9b0eaeb11781e9143b31a07beb76',
   geschuetzteHashes: hashes,
   codeHashes,
 }
 writeFileSync(join(evidence, 'laufzeit-nachweis.json'), `${JSON.stringify(nachweis, null, 2)}\n`)
 
-const summenDateien = [
-  'geschuetzte-hashes.json',
-  'laufzeit-nachweis.json',
-  'vertrag-und-slice-1.tap',
-  'native-30/SUMMARY.txt',
-  ...nativeLogs.map((eintrag) => eintrag.datei),
-]
-const summen = summenDateien.map((datei) => {
+const sammle = (ordner) => {
+  const gefunden = []
+  for (const name of readdirSync(ordner).sort()) {
+    const pfad = join(ordner, name)
+    if (statSync(pfad).isDirectory()) {
+      if (name === 'vorher-64e1de1b4') continue
+      gefunden.push(...sammle(pfad))
+    } else if (name !== 'SHA256SUMS') {
+      gefunden.push(relative(evidence, pfad))
+    }
+  }
+  return gefunden
+}
+const summen = sammle(evidence).map((datei) => {
   const hash = createHash('sha256').update(readFileSync(join(evidence, datei))).digest('hex')
   return `${hash}  ${datei}`
 })

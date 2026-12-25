@@ -1,7 +1,6 @@
 // Echtes PostgreSQL im eigenen Wegwerf-Cluster. Nie gegen eine gehostete Datenbank.
 import assert from 'node:assert/strict'
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,8 +27,21 @@ type Cluster = {
   restart: () => void
 }
 
+function lokaleBins() {
+  const wurzel = process.env.STRIPE_S2_PG_BIN
+  if (wurzel) {
+    return {
+      initdb: join(wurzel, 'initdb'),
+      pg_ctl: join(wurzel, 'pg_ctl'),
+      postgres: join(wurzel, 'postgres'),
+      psql: join(wurzel, 'psql'),
+    }
+  }
+  return findLocalPgBins()
+}
+
 function starten(): Cluster {
-  const bins = findLocalPgBins()
+  const bins = lokaleBins()
   if (!bins) throw new Error('local_postgresql_not_available')
   const root = mkdtempSync(join(tmpdir(), 'stripe-s2-'))
   const data = join(root, 'data')
@@ -62,12 +74,8 @@ function starten(): Cluster {
   }
 }
 
-function fingerabdruck(teile: string[]): string {
-  return createHash('sha256').update(teile.join('|')).digest('hex')
-}
-
 test('Stripe-Ereignisvertrag nativ', async (t) => {
-  const bins = findLocalPgBins()
+  const bins = lokaleBins()
   if (!bins) throw new Error('local_postgresql_not_available')
   const cluster = starten()
   t.after(() => cluster.stop())
@@ -98,13 +106,23 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     bis: '2099-01-01T00:00:00Z',
     anbieter: '2026-06-01T00:00:00Z',
   }
-  const fp = (id: string, typ: string, kunde: string, abo: string, status = stand.status, anbieter = stand.anbieter) =>
-    fingerabdruck([id, typ, kunde, abo, status, stand.von, stand.bis, anbieter])
-  const verarbeiten = (id: string, kunde: string, abo: string, teile: Partial<typeof stand> & { typ?: string; finger?: string } = {}) => {
+  const sqlText = (wert: string | null) => (wert === null ? 'NULL' : `'${wert}'`)
+  const sqlZeit = (wert: string | null) => (wert === null ? 'NULL' : `'${wert}'::timestamptz`)
+  const fp = async (
+    id: string,
+    typ: string,
+    kunde: string | null,
+    abo: string | null,
+    status: string | null = stand.status,
+    von: string | null = stand.von,
+    bis: string | null = stand.bis,
+    anbieter: string | null = stand.anbieter,
+  ) => sql(`SELECT stripe_ereignis_private.fingerabdruck_bilden(${sqlText(id)}, ${sqlText(typ)}, ${sqlText(kunde)}, ${sqlText(abo)}, ${sqlText(status)}, ${sqlZeit(von)}, ${sqlZeit(bis)}, ${sqlZeit(anbieter)})`)
+  const verarbeiten = async (id: string, kunde: string, abo: string, teile: Partial<typeof stand> & { typ?: string; finger?: string } = {}) => {
     const typ = teile.typ ?? 'customer.subscription.updated'
     const status = teile.status ?? stand.status
     const anbieter = teile.anbieter ?? stand.anbieter
-    const finger = teile.finger ?? fp(id, typ, kunde, abo, status, anbieter)
+    const finger = teile.finger ?? await fp(id, typ, kunde, abo, status, stand.von, stand.bis, anbieter)
     return als('service_role', `SELECT public.stripe_ereignis_verarbeiten('${id}', '${typ}', '${finger}', '${kunde}', '${abo}', '${status}', '${stand.von}', '${stand.bis}', '${anbieter}')`)
   }
   const lesen = async (text: string) => JSON.parse(await verarbeitenRoh(text))
@@ -176,12 +194,16 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     const erst = JSON.parse(await verarbeiten(`evt_${marke}`, kunde, abo))
     assert.equal(erst.ok, true)
     assert.equal(erst.ausgang, 'VERARBEITET')
-    assert.equal(erst.berechtigt, true)
+    assert.equal(erst.abo_gueltig, true)
+    assert.equal(erst.ereignis_geschrieben, true)
+    assert.equal(erst.abo_geaendert, true)
     assert.equal(erst.uebernahme, 'UEBERNOMMEN')
+    assert.equal('berechtigt' in erst, false)
     const wieder = JSON.parse(await verarbeiten(`evt_${marke}`, kunde, abo))
     assert.equal(wieder.ausgang, 'WIEDERHOLUNG')
-    assert.equal(wieder.geschrieben, false)
-    assert.equal(wieder.berechtigt, true)
+    assert.equal(wieder.ereignis_geschrieben, false)
+    assert.equal(wieder.abo_geaendert, false)
+    assert.equal(wieder.abo_gueltig, true)
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_${marke}'`), '1')
     assert.equal(await sql(`SELECT count(*) FROM abo_private.abos WHERE anbieter_ref = '${abo}'`), '1')
   }
@@ -190,9 +212,9 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     await vertragslauf('erst')
     await assert.rejects(
       () => verarbeiten('evt_erst', 'cus_erst', 'sub_erst', { finger: 'a'.repeat(64) }),
-      /Widersprüchliche Ereignisidentität/,
+      /Fingerabdruck und Verarbeitungseingaben widersprechen sich/,
     )
-    assert.equal(await sql(`SELECT fingerabdruck FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_erst'`), fp('evt_erst', 'customer.subscription.updated', 'cus_erst', 'sub_erst'))
+    assert.equal(await sql(`SELECT fingerabdruck FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_erst'`), await fp('evt_erst', 'customer.subscription.updated', 'cus_erst', 'sub_erst'))
   })
 
   await t.test('fehlende oder fremde Zuordnung gibt nichts frei und ändert nichts', async () => {
@@ -207,12 +229,16 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
   })
 
   await t.test('Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Berechtigung', async () => {
-    const ignoriert = JSON.parse(await als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_checkout', 'checkout.session.completed', '${'b'.repeat(64)}', NULL, NULL, NULL, NULL, NULL, NULL)`))
+    const checkoutFinger = await fp('evt_checkout', 'checkout.session.completed', null, null, null, null, null, null)
+    const ignoriert = JSON.parse(await als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_checkout', 'checkout.session.completed', '${checkoutFinger}', NULL, NULL, NULL, NULL, NULL, NULL)`))
     assert.equal(ignoriert.ausgang, 'IGNORIERT')
-    assert.equal(ignoriert.berechtigt, false)
-    const unbekannt = JSON.parse(await als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_unbekannt', 'charge.succeeded', '${'c'.repeat(64)}', NULL, NULL, NULL, NULL, NULL, NULL)`))
+    assert.equal(ignoriert.abo_gueltig, false)
+    assert.equal(ignoriert.ereignis_geschrieben, true)
+    assert.equal(ignoriert.abo_geaendert, false)
+    const unbekanntFinger = await fp('evt_unbekannt', 'charge.succeeded', null, null, null, null, null, null)
+    const unbekannt = JSON.parse(await als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_unbekannt', 'charge.succeeded', '${unbekanntFinger}', NULL, NULL, NULL, NULL, NULL, NULL)`))
     assert.equal(unbekannt.ausgang, 'IGNORIERT')
-    assert.equal(unbekannt.berechtigt, false)
+    assert.equal(unbekannt.abo_gueltig, false)
   })
 
   await t.test('verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig', async () => {
@@ -221,22 +247,26 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     assert.equal(JSON.parse(await verarbeiten('evt_neu', 'cus_zeit', 'sub_zeit', { status: 'beendet', anbieter: '2026-07-01T00:00:00Z' })).uebernahme, 'UEBERNOMMEN')
     const spaet = JSON.parse(await verarbeiten('evt_alt', 'cus_zeit', 'sub_zeit', { status: 'aktiv', anbieter: '2026-06-01T00:00:00Z' }))
     assert.equal(spaet.uebernahme, 'VERALTET')
-    assert.equal(spaet.berechtigt, false)
+    assert.equal(spaet.ereignis_geschrieben, true)
+    assert.equal(spaet.abo_geaendert, false)
+    assert.equal(spaet.abo_gueltig, false)
     assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_zeit'`), 'beendet')
     const widerspruch = JSON.parse(await verarbeiten('evt_gleich', 'cus_zeit', 'sub_zeit', { status: 'aktiv', anbieter: '2026-07-01T00:00:00Z' }))
     assert.equal(widerspruch.uebernahme, 'WIDERSPRUCH')
-    assert.equal(widerspruch.berechtigt, false)
+    assert.equal(widerspruch.ereignis_geschrieben, true)
+    assert.equal(widerspruch.abo_geaendert, true)
+    assert.equal(widerspruch.abo_gueltig, false)
     assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_zeit'`), 'unklar')
   })
 
-  await t.test('Wiederholung nach Kündigung liest die aktuelle Berechtigung, nicht das historische Ergebnis', async () => {
+  await t.test('Wiederholung nach Kündigung liest die aktuelle Abo-Gültigkeit, nicht das historische Ergebnis', async () => {
     const konto = await neuesKonto()
     await binden(konto, 'cus_kuend', 'sub_kuend')
-    assert.equal(JSON.parse(await verarbeiten('evt_kuend_aktiv', 'cus_kuend', 'sub_kuend')).berechtigt, true)
-    assert.equal(JSON.parse(await verarbeiten('evt_kuend_ende', 'cus_kuend', 'sub_kuend', { status: 'beendet', anbieter: '2026-08-01T00:00:00Z' })).berechtigt, false)
+    assert.equal(JSON.parse(await verarbeiten('evt_kuend_aktiv', 'cus_kuend', 'sub_kuend')).abo_gueltig, true)
+    assert.equal(JSON.parse(await verarbeiten('evt_kuend_ende', 'cus_kuend', 'sub_kuend', { status: 'beendet', anbieter: '2026-08-01T00:00:00Z' })).abo_gueltig, false)
     const wieder = JSON.parse(await verarbeiten('evt_kuend_aktiv', 'cus_kuend', 'sub_kuend'))
     assert.equal(wieder.ausgang, 'WIEDERHOLUNG')
-    assert.equal(wieder.berechtigt, false)
+    assert.equal(wieder.abo_gueltig, false)
   })
 
   await t.test('Fehler vor der Übernahme, nach der Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand', async () => {
@@ -271,7 +301,8 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     cluster.restart()
     const wieder = JSON.parse(await verarbeiten('evt_commit', 'cus_commit', 'sub_commit'))
     assert.equal(wieder.ausgang, 'WIEDERHOLUNG')
-    assert.equal(wieder.geschrieben, false)
+    assert.equal(wieder.ereignis_geschrieben, false)
+    assert.equal(wieder.abo_geaendert, false)
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_commit'`), '1')
     assert.equal(await sql(`SELECT count(*) FROM abo_private.abos WHERE anbieter_ref = 'sub_commit'`), '1')
   })
@@ -281,13 +312,13 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     const b = await neuesKonto()
     await binden(a, 'cus_a', 'sub_a')
     await binden(b, 'cus_b', 'sub_b')
-    assert.equal(JSON.parse(await verarbeiten('evt_a', 'cus_a', 'sub_a')).berechtigt, true)
-    assert.equal(JSON.parse(await verarbeiten('evt_b', 'cus_b', 'sub_b')).berechtigt, true)
+    assert.equal(JSON.parse(await verarbeiten('evt_a', 'cus_a', 'sub_a')).abo_gueltig, true)
+    assert.equal(JSON.parse(await verarbeiten('evt_b', 'cus_b', 'sub_b')).abo_gueltig, true)
     await sql(`DELETE FROM auth.users WHERE id = '${a}'`)
     assert.equal(await sql(`SELECT count(*) FROM abo_private.abos WHERE konto = '${a}'`), '0')
     await assert.rejects(() => verarbeiten('evt_a2', 'cus_a', 'sub_a'), /Konto ist nicht bestätigt|Identitätsbindung/)
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.kunden WHERE konto = '${a}'`), '1')
-    assert.equal(JSON.parse(await verarbeiten('evt_b', 'cus_b', 'sub_b')).berechtigt, true)
+    assert.equal(JSON.parse(await verarbeiten('evt_b', 'cus_b', 'sub_b')).abo_gueltig, true)
   })
 
   await t.test('Besucher erreichen nichts, der Dienst nur die zwei Funktionen', async () => {
@@ -331,7 +362,7 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     await binden(konto, 'cus_regel', 'sub_regel')
     await verarbeiten('evt_regel', 'cus_regel', 'sub_regel', { status: 'zahlung_offen' })
     assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_regel'`), 'zahlung_offen')
-    assert.equal(JSON.parse(await verarbeiten('evt_regel', 'cus_regel', 'sub_regel', { status: 'zahlung_offen' })).berechtigt, false)
+    assert.equal(JSON.parse(await verarbeiten('evt_regel', 'cus_regel', 'sub_regel', { status: 'zahlung_offen' })).abo_gueltig, false)
   })
 
   await t.test('unterschiedliche Ereignisse desselben Abonnements laufen nacheinander und behalten den neueren Stand', async () => {
@@ -395,6 +426,123 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     for (let laufNr = 1; laufNr <= VOLLLAEUFE; laufNr += 1) {
       await vertragslauf(`voll${laufNr}`)
     }
+  })
+
+  await t.test('fremde kanonische Abo-Eigentümerschaft verhindert die Bindung und lässt den Speicher unverändert', async () => {
+    const eigentuemer = await neuesKonto()
+    const fremd = await neuesKonto()
+    await als('service_role', `SELECT public.abo_stand_uebernehmen('stripe', 'sub_kanon', '${eigentuemer}', 'aktiv', '${stand.von}', '${stand.bis}', '${stand.anbieter}')`)
+    const vorherKunden = await sql(`SELECT count(*) FROM stripe_ereignis_private.kunden`)
+    const vorherAbos = await sql(`SELECT count(*) FROM stripe_ereignis_private.abos`)
+    const vorherKanon = await sql(`SELECT konto || ':' || status FROM abo_private.abos WHERE anbieter_ref = 'sub_kanon'`)
+    await assert.rejects(() => binden(fremd, 'cus_kanon', 'sub_kanon'), /Dieses Abo gehört zu einem anderen Konto/)
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.kunden`), vorherKunden)
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.abos`), vorherAbos)
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.kunden WHERE kunde_ref = 'cus_kanon'`), '0')
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.abos WHERE abo_ref = 'sub_kanon'`), '0')
+    assert.equal(await sql(`SELECT konto || ':' || status FROM abo_private.abos WHERE anbieter_ref = 'sub_kanon'`), vorherKanon)
+    assert.equal(await binden(eigentuemer, 'cus_kanon', 'sub_kanon'), 'GEBUNDEN')
+  })
+
+  await t.test('strukturelle Kontobindung lehnt widersprüchliche Abo-Zeilen ab', async () => {
+    const a = await neuesKonto()
+    const b = await neuesKonto()
+    await sql(`INSERT INTO stripe_ereignis_private.kunden (kunde_ref, konto) VALUES ('cus_fk_a', '${a}'), ('cus_fk_b', '${b}')`)
+    await assert.rejects(
+      () => sql(`INSERT INTO stripe_ereignis_private.abos (abo_ref, kunde_ref, konto) VALUES ('sub_fk', 'cus_fk_a', '${b}')`),
+      /abos_kunde_konto_fk|foreign key/i,
+    )
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.abos WHERE abo_ref = 'sub_fk'`), '0')
+    await sql(`DELETE FROM stripe_ereignis_private.kunden WHERE kunde_ref IN ('cus_fk_a', 'cus_fk_b')`)
+  })
+
+  await t.test('widersprüchliche Verarbeitungseingaben gelten nicht als identische Wiederholung', async () => {
+    const konto = await neuesKonto()
+    await binden(konto, 'cus_eingabe', 'sub_eingabe')
+    const erst = JSON.parse(await verarbeiten('evt_eingabe', 'cus_eingabe', 'sub_eingabe'))
+    assert.equal(erst.ausgang, 'VERARBEITET')
+    const gespeichert = await sql(`SELECT fingerabdruck || ':' || status FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_eingabe'`)
+    const originalFinger = await fp('evt_eingabe', 'customer.subscription.updated', 'cus_eingabe', 'sub_eingabe')
+    await assert.rejects(
+      () => verarbeiten('evt_eingabe', 'cus_eingabe', 'sub_eingabe', { status: 'beendet', finger: originalFinger }),
+      /Fingerabdruck und Verarbeitungseingaben widersprechen sich/,
+    )
+    await assert.rejects(
+      () => verarbeiten('evt_eingabe', 'cus_eingabe', 'sub_eingabe', { status: 'beendet' }),
+      /Widersprüchliche Ereignisidentität/,
+    )
+    await assert.rejects(
+      () => verarbeiten('evt_neu_falsch', 'cus_eingabe', 'sub_eingabe', { finger: originalFinger }),
+      /Fingerabdruck und Verarbeitungseingaben widersprechen sich/,
+    )
+    assert.equal(await sql(`SELECT fingerabdruck || ':' || status FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_eingabe'`), gespeichert)
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_neu_falsch'`), '0')
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_eingabe'`), 'aktiv')
+  })
+
+  await t.test('unveränderter Anbieterstand schreibt das Ereignis und ändert den Abo-Stand nicht', async () => {
+    const konto = await neuesKonto()
+    await binden(konto, 'cus_gleich', 'sub_gleich')
+    const erst = JSON.parse(await verarbeiten('evt_gleich_1', 'cus_gleich', 'sub_gleich'))
+    assert.equal(erst.uebernahme, 'UEBERNOMMEN')
+    assert.equal(erst.ereignis_geschrieben, true)
+    assert.equal(erst.abo_geaendert, true)
+    const unveraendert = JSON.parse(await verarbeiten('evt_gleich_2', 'cus_gleich', 'sub_gleich'))
+    assert.equal(unveraendert.ausgang, 'VERARBEITET')
+    assert.equal(unveraendert.uebernahme, 'UNVERAENDERT')
+    assert.equal(unveraendert.ereignis_geschrieben, true)
+    assert.equal(unveraendert.abo_geaendert, false)
+    assert.equal(unveraendert.abo_gueltig, true)
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_gleich'`), 'aktiv')
+  })
+
+  await t.test('Wiederholung und konkurrierende kanonische Änderung teilen dieselbe Sperrautorität', async () => {
+    const konto = await neuesKonto()
+    await binden(konto, 'cus_sperre', 'sub_sperre')
+    assert.equal(JSON.parse(await verarbeiten('evt_sperre_alt', 'cus_sperre', 'sub_sperre')).abo_gueltig, true)
+    const halter = await halten('abo_private.ki_verbrauch', konto)
+    const wieder = verarbeiten('evt_sperre_alt', 'cus_sperre', 'sub_sperre')
+    const neu = verarbeiten('evt_sperre_neu', 'cus_sperre', 'sub_sperre', { status: 'beendet', anbieter: '2026-07-01T00:00:00Z' })
+    await wartenAufSperren(2)
+    await halter.freigeben()
+    const [wiederholung, uebernahme] = await Promise.all([wieder, neu])
+    assert.equal(JSON.parse(wiederholung).ausgang, 'WIEDERHOLUNG')
+    assert.equal(JSON.parse(wiederholung).ereignis_geschrieben, false)
+    assert.equal(JSON.parse(uebernahme).ausgang, 'VERARBEITET')
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_sperre'`), 'beendet')
+    assert.equal(JSON.parse(await verarbeiten('evt_sperre_alt', 'cus_sperre', 'sub_sperre')).abo_gueltig, false)
+  })
+
+  await t.test('Katalogmanipulation wird von Installation und Nachprüfung abgelehnt', async () => {
+    await sql(`CREATE TABLE stripe_ereignis_private.fremd (id integer)`)
+    await assert.rejects(() => datei('install.sql'), /Unerwartetes vorhandenes Objekt|Tabellenbestand/)
+    await assert.rejects(() => datei('nachpruefung.sql'), /Tabellenbestand|Unerwartetes/)
+    assert.equal(await sql(`SELECT to_regclass('stripe_ereignis_private.fremd') IS NOT NULL`), 't')
+    await sql(`DROP TABLE stripe_ereignis_private.fremd`)
+
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden ADD COLUMN extra text`)
+    await assert.rejects(() => datei('install.sql'), /Unerwartetes vorhandenes Objekt|kunden weicht ab/)
+    await assert.rejects(() => datei('nachpruefung.sql'), /Spalten von kunden/)
+    await sql(`ALTER TABLE stripe_ereignis_private.kunden DROP COLUMN extra`)
+
+    await sql(`ALTER TABLE stripe_ereignis_private.abos DROP CONSTRAINT abos_kunde_konto_fk`)
+    await assert.rejects(() => datei('install.sql'), /strukturelle Kontobindung|Unerwartetes vorhandenes Objekt/)
+    await assert.rejects(() => datei('nachpruefung.sql'), /Constraints weichen ab|Strukturelle Kontobindung/)
+    await sql(`ALTER TABLE stripe_ereignis_private.abos ADD CONSTRAINT abos_kunde_konto_fk FOREIGN KEY (kunde_ref, konto) REFERENCES stripe_ereignis_private.kunden (kunde_ref, konto)`)
+
+    await sql(`CREATE FUNCTION stripe_ereignis_private.fremd() RETURNS integer LANGUAGE sql AS 'SELECT 1'`)
+    await assert.rejects(() => datei('install.sql'), /Funktionsbestand|Unerwartetes vorhandenes Objekt/)
+    await assert.rejects(() => datei('nachpruefung.sql'), /Funktionsbestand/)
+    await sql(`DROP FUNCTION stripe_ereignis_private.fremd()`)
+
+    const kontoDef = await sql(`SELECT pg_get_functiondef('stripe_ereignis_private.konto_aktiv(uuid)'::regprocedure)`)
+    await sql(`CREATE OR REPLACE FUNCTION stripe_ereignis_private.konto_aktiv(_konto uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$ SELECT true $$`)
+    await assert.rejects(() => datei('install.sql'), /Funktionsdefinition|Unerwartetes vorhandenes Objekt/)
+    await assert.rejects(() => datei('nachpruefung.sql'), /Funktionsrumpf konto_aktiv/)
+    await sql(kontoDef)
+
+    await datei('install.sql')
+    await datei('nachpruefung.sql')
   })
 
   await t.test('Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau', async () => {
