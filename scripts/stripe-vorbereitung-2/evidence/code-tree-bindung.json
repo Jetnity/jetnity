@@ -1,21 +1,21 @@
 {
-  "parentHead": "0647b47ee9a18615ac049da8d795745eab434755",
-  "parentTree": "d45fe9a0b3858aeaab72483b23b860e41a259dc0",
-  "hinweis": "Die nativen L\u00e4ufe und Dateihashes binden den Code-Stand 0647b47ee9a18615ac049da8d795745eab434755 / Tree d45fe9a0b3858aeaab72483b23b860e41a259dc0. Der Exact-Head des Evidence-Nachtrags steht im PR.",
+  "parentHead": "e621b1cc75e09f199ce25f7e0eba939e7ef599ab",
+  "parentTree": "918503bae8bce2fe047a6ede3c1b726bf5410e02",
+  "hinweis": "Die nativen Läufe und Dateihashes binden den Code-Stand e621b1cc75e09f199ce25f7e0eba939e7ef599ab / Tree 918503bae8bce2fe047a6ede3c1b726bf5410e02. Der Exact-Head des Evidence-Nachtrags steht im PR.",
   "codeHashes": {
-    "lib/abo/stripe/persistenz/native.test.ts": "25b9e3626e850ea61949e42d87313f22c42df7b729061ad69038d39e830f3973",
+    "lib/abo/stripe/persistenz/native.test.ts": "047005065fa2acbed640bf657889f66b8b05180a0e9836142e09abc28f1e18ba",
     "lib/abo/stripe/persistenz/vertrag.test.ts": "a9c8b13640a421cb96ef04e92fbba7860b4cf947581f154331a1b59d63ee4cf5",
     "lib/abo/stripe/persistenz/vertrag.ts": "7172da897c08348b5b69d2530a030c0a4ffa89ad6b6b9d6f409221d24e454b1c",
     "lib/abo/stripe/persistenz/zustand.ts": "86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a",
-    "scripts/db/stripe-ereignisvertrag-1/README.md": "767b791a662e7382ce6cdae9ac84edea340a5e8e23649b77f005be4d567024ae",
+    "scripts/db/stripe-ereignisvertrag-1/README.md": "9352d19d93006bf9089ab30a2811e5d0d74debb8af661112a5d8eb464b08ba89",
     "scripts/db/stripe-ereignisvertrag-1/install.sql": "898946dd3ebb71dc76f33a262f860f437c7d0145a7b39cd47f26367f9c52ecb1",
-    "scripts/db/stripe-ereignisvertrag-1/katalog.sql": "70cd264b04af8b07a5adcf41276f7bfc44d93fd0305b0017d7cf6c15a22efe9e",
+    "scripts/db/stripe-ereignisvertrag-1/katalog.sql": "6b2189d4c8c9af8bd8934877d9a16c2386f233cc7679a96e34458db4944a728c",
     "scripts/db/stripe-ereignisvertrag-1/nachpruefung.sql": "2fde3545e3ec2683f85060a0c62db08003b13678c9f9e54687ec30f5b75d53a5",
-    "scripts/db/stripe-ereignisvertrag-1/rollback.sql": "7c3a99db9ae8e5168e0accc02651f74ff97565e2d4a2cef79d3bac3dda5b10a3",
-    "docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md": "e099b26f282ba1883825e1b50c1a711e45fd692fab1bba34562a0b23c1990424",
-    "scripts/stripe-vorbereitung-2/README.md": "da6d081ddb2fc0f9acf43f5374e4f7d191ffb4aa5e8e0bc1fbd2023de52f7a1c",
-    "scripts/stripe-vorbereitung-2/pruefen.mjs": "c205fb605eb5d4d8d0dee74db4e868d194252d58b3defd848bb708f80d517332"
+    "scripts/db/stripe-ereignisvertrag-1/rollback.sql": "21e559d4102377b92664c1da8c51be642314746025a44958655e24854762b40b",
+    "docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md": "553e8adeaa61a91ec8785642aa40777219ee5c02ef514bf2f83656d56af57800",
+    "scripts/stripe-vorbereitung-2/README.md": "28acaabe97a0c439e4c521636dafe8985d977b091ca1559ee21a1f25791f5272",
+    "scripts/stripe-vorbereitung-2/pruefen.mjs": "b7ff0de98137b13acfea3e6372300f9f035b9267070cf30c30d70565f8d2592f"
   },
-  "codeHead": "0647b47ee9a18615ac049da8d795745eab434755",
-  "codeTree": "d45fe9a0b3858aeaab72483b23b860e41a259dc0"
+  "codeHead": "e621b1cc75e09f199ce25f7e0eba939e7ef599ab",
+  "codeTree": "918503bae8bce2fe047a6ede3c1b726bf5410e02"
 }
