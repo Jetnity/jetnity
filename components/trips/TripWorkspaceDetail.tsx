@@ -34,12 +34,12 @@ const SUCHE: Record<Exclude<TripItemKind, 'note'>, { kategorie: Suchkategorie; t
 }
 
 /** Kopf und Angaben eines Eintrags: was es ist, wann es stattfindet, was es kostet. */
-export default function TripWorkspaceDetail({ reise, punkt }: { reise: Trip; punkt: TripItem }) {
+export default function TripWorkspaceDetail({ reise, punkt, sucheOffen = false }: { reise: Trip; punkt: TripItem; sucheOffen?: boolean }) {
   const tag = reise.days.find((kandidat) => kandidat.id === punkt.dayId) ?? null
   const preis = gespeicherterPreis(punkt)
   const fakten = eintragFakten(punkt, tag)
   return (
-    <section aria-label="Eintrag" data-workspace-detail="item" data-detail-domain={detailDomainFuerKind(punkt.kind) ?? undefined} data-detail-item={punkt.id} data-item-kind={punkt.kind} data-item-ungeplant={tag ? 'nein' : 'ja'} className="min-w-0">
+    <section aria-label="Eintrag" data-workspace-detail="item" data-detail-domain={detailDomainFuerKind(punkt.kind) ?? undefined} data-detail-item={punkt.id} data-detail-suche={sucheOffen ? 'ein' : 'aus'} data-item-kind={punkt.kind} data-item-ungeplant={tag ? 'nein' : 'ja'} className="min-w-0">
       <div className="flex min-w-0 items-start gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground"><EintragSymbol punkt={punkt} className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">

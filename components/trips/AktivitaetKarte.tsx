@@ -69,8 +69,9 @@ export default function AktivitaetKarte({
           <img src={bild} alt="" className="mb-4 aspect-[16/9] w-full rounded-control object-cover" />
         ) : null}
         <p className="text-meta text-muted-foreground">
-          {[option.provider === 'viator' ? 'Viator' : null, option.locationName].filter(Boolean).join(' · ') || 'Ort beim Anbieter prüfen'}
+          {option.locationName ? `Angebotsziel: ${option.locationName}` : 'Angebotsziel nicht eindeutig'}
         </p>
+        {option.provider === 'viator' ? <p className="text-meta text-muted-foreground">Viator</p> : null}
         <h3 className="mt-0.5 break-words text-subtitle text-foreground">{option.title}</h3>
         {fakten ? <p className="mt-1 break-words text-body text-muted-foreground">{fakten}</p> : null}
         {option.provider === 'viator' ? <p className="mt-1 text-meta text-muted-foreground">Der Treffpunkt ist nicht angegeben.</p> : null}
@@ -117,6 +118,7 @@ export default function AktivitaetKarte({
               Beim Anbieter ansehen
             </a>
           ) : null}
+          {verweis ? <p className="mt-2 text-meta text-muted-foreground">Gesponserter Hinweis. Keine bestätigte Provision.</p> : null}
         </div>
       </div>
     </article>

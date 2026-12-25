@@ -30,7 +30,7 @@ export function Wahlchip({ gewaehlt, className, children, ...rest }: Omit<Button
  * Reihe aus Chips. Ab `sm` bricht sie um; auf dem Handy bleibt sie eine Zeile zum Wischen, damit die Felder darunter
  * nicht aus dem Bild rutschen. Der gewählte Chip ist dort immer im sichtbaren Ausschnitt.
  */
-export function Wahlreihe({ label, className, children, ...rest }: { label: string; className?: string; children: ReactNode } & Record<`data-${string}`, string>) {
+export function Wahlreihe({ label, className, umbrechen = false, children, ...rest }: { label: string; className?: string; umbrechen?: boolean; children: ReactNode } & Record<`data-${string}`, string>) {
   const reihe = useRef<HTMLDivElement>(null)
   const zuletzt = useRef<HTMLElement | null>(null)
   // Nur eine neue Wahl rückt ins Bild. Sonst spränge die Reihe bei jeder Eingabe darunter zurück.
@@ -52,7 +52,9 @@ export function Wahlreihe({ label, className, children, ...rest }: { label: stri
       role="group"
       aria-label={label}
       className={cn(
-        'scrollbar-hide -mx-4 -my-1.5 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5 [&>button]:shrink-0 [&>button]:max-sm:whitespace-nowrap sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[&>button]:shrink',
+        umbrechen
+          ? 'flex min-w-0 flex-wrap gap-2 [&>button]:max-w-full [&>button]:whitespace-normal'
+          : 'scrollbar-hide -mx-4 -my-1.5 flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain px-4 py-1.5 [&>button]:shrink-0 [&>button]:max-sm:whitespace-nowrap sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[&>button]:shrink',
         className,
       )}
       {...rest}

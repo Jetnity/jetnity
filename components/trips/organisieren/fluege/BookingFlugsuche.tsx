@@ -71,8 +71,8 @@ export default function BookingFlugsuche({ reise, strecke, wahl, angaben, setAng
             { wert: 'economy', text: 'Economy' }, { wert: 'premium_economy', text: 'Premium Economy' },
             { wert: 'business', text: 'Business' }, { wert: 'first', text: 'First Class' },
           ]} />
-        <button className="org-go" type="submit">
-          Auf Booking.com suchen <ArrowUpRight aria-hidden="true" /><span className="sr-only">, neuer Tab</span>
+        <button className="org-go" type="submit" aria-label="Auf Booking.com suchen, neuer Tab">
+          Auf Booking.com suchen <ArrowUpRight aria-hidden="true" />
         </button>
       </Suchleiste>
       <div className="org-sub">

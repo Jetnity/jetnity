@@ -48,6 +48,7 @@ async function projektCss(): Promise<string> {
     'components/trips/organisieren/fluege/flugsuche.css',
     'components/trips/organisieren/suchleiste/suchleiste.css',
     'components/trips/reiseplan/etappen.css',
+    'styles/white-mint.css',
   ].map((pfad) => readFileSync(pfad, 'utf8')).join('\n')
   return `${ergebnis.css}\n${extra}`.replaceAll('</style', '<\\/style')
 }
@@ -188,7 +189,7 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
               return { schema: stil.colorScheme, hintergrund: stil.getPropertyValue('--workspace-bg').trim() }
             })
             assert.equal(darstellung?.schema, thema === 'dark' ? 'dark' : 'light', `${name} Darstellung`)
-            if (thema === 'dark') assert.equal(darstellung?.hintergrund, '#121921', `${name} dunkle Fläche`)
+            if (thema === 'dark') assert.equal(darstellung?.hintergrund, '#111514', `${name} dunkle Fläche`)
             const nav = page.locator('[data-workspace-mode-nav]:visible').first()
             await nav.getByRole('button', { name: 'Organisieren', exact: true }).click()
             await page.evaluate((label) => {

@@ -95,7 +95,7 @@ describe('Hotel-Suchbelegung', () => {
       assert.equal(vorlage.zimmer, null)
       assert.match(hotelGaesteText(vorlage.reisende, vorlage), /Belegung offen/)
       assert.doesNotMatch(hotelGaesteText(vorlage.reisende, vorlage), /Erwachsene/)
-      assert.equal(hotelBelegungText(vorlage), 'Bitte wählen')
+      assert.equal(hotelBelegungText(vorlage), 'Belegung offen')
       const offen = hotelBelegungPruefen(vorlage)
       assert.equal(offen.ok, false)
       if (offen.ok) continue
@@ -259,7 +259,7 @@ describe('Hotel-Suchbelegung', () => {
 
   test('unbekannt, ausdrückliche Null und positive Anzahl bleiben im Text, in der Prüfung und bei Stay22 getrennt', () => {
     const offen = { erwachsene: 2, kinder: null, zimmer: 1 }
-    assert.equal(hotelBelegungText(hotelBelegungZurueck()), 'Bitte wählen')
+    assert.equal(hotelBelegungText(hotelBelegungZurueck()), 'Belegung offen')
     assert.equal(hotelBelegungText(offen), 'Noch offen: Kinder')
     assert.equal(hotelBelegungText({ erwachsene: 2, kinder: null, zimmer: null }), 'Noch offen: Kinder, Zimmer')
     assert.deepEqual(hotelBelegungPruefen(offen), { ok: false, fehler: HOTEL_BELEGUNG_FEHLT }, 'offen ist nie eine Null')

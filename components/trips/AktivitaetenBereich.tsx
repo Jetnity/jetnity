@@ -439,7 +439,7 @@ export default function AktivitaetenBereich({
         })
       : { allgemein: [], jeKarte: {} }
   const tageDerEtappe = gewaehlt ? reise.days.filter((tag) => tag.stageId === gewaehlt.stageId) : []
-  const ort = gewaehlt ? gespeicherteEtappeAnzeigen(etappe ?? gewaehlt) : null
+  const ort = gewaehlt ? gespeicherteEtappeAnzeigen(gewaehlt) : null
   const zielSatz = gewaehlt ? ZIEL_SATZ[gewaehlt.status]?.(ort ?? 'dieses Ziel', Boolean(etappe?.placeId)) : 'Diese Reise hat noch kein Ziel.'
   // Weder eingebettete Anbieter noch die eigene Suche liefern etwas: ein Satz statt mehrerer leerer Blöcke.
   const nichtsVerfuegbar = organisieren && !widgetsErlaubt && zustand === 'unavailable'
@@ -465,7 +465,7 @@ export default function AktivitaetenBereich({
       data-aktivitaet-ziel-name={gewaehlt?.name ?? ''}
       data-aktivitaet-tag={wahl.tagFilter?.id ?? ''}
       data-aktivitaet-suche={sichtbar ? angezeigt.phase : 'verdeckt'}
-      className={organisieren ? 'min-w-0' : ORGANISIEREN_FLAECHE_KLASSE}
+      className={organisieren ? 'min-w-0 max-w-full' : `${ORGANISIEREN_FLAECHE_KLASSE} min-w-0 max-w-full`}
     >
       <Titel className="text-title text-foreground [overflow-wrap:anywhere]">
         {ort ? `Aktivitäten in ${ort}` : 'Aktivitäten'}

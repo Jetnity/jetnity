@@ -333,6 +333,9 @@ html:has(.sl-ausloeser:focus) {
   font-weight: 400;
 }
 .sl .sl-fertig {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   min-height: 48px;
   margin-top: 12px;
   border: 1px solid var(--org-feld-kante);
@@ -346,4 +349,19 @@ html:has(.sl-ausloeser:focus) {
   .sl .sl-fertig:hover {
     background: var(--org-gewaehlt);
   }
+}
+.org-actgrid article {
+  position: relative;
+}
+.org-actgrid article:has([data-merkherz]) :is(h3, h4) {
+  padding-right: 2.5rem;
+}
+.ov-card {
+  position: relative;
+}
+.ov [data-merkherz],
+.ov-card [data-merkherz] {
+  border: 1px solid var(--org-feld-kante);
+  background: var(--org-white);
+  color: var(--org-ink);
 }

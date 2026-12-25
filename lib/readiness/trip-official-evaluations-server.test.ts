@@ -413,6 +413,8 @@ describe('B01 authenticated page and account handoff', () => {
     for (const domain of ['activities', 'flights', 'hotels', 'mobility', 'rental-cars', 'readiness']) dependencies[`@/lib/${domain}/aktionen`] = {}
     for (const component of ['RegistryReiseUebernahme', 'AktivitaetenBereich', 'MobilitaetBereich', 'FlugSuche', 'HotelBereich', 'ReiseAenderung', 'Reisebegleiter']) dependencies[`@/components/trips/${component}`] = { default: () => null }
     dependencies['@/components/trips/TripWorkspace'] = { default: Workspace }
+    dependencies['@/components/trips/uebersicht/ReiseoptionenMenue'] = { default: () => null }
+    dependencies['@/lib/trips/reisetitel'] = { reiseTitelAnzeigen: (reise: { title?: string }) => reise.title ?? '' }
     dependencies['./OfficialTruthPilotForm'] = { default: () => null }
     dependencies['./useOfficialTruthPilot'] = { useOfficialTruthPilot: (_trip: unknown, evaluations: OfficialEvaluation[]) => ({ evaluations, invalidate() { invalidations += 1 } }) }
     dependencies['./useAcceptedStoreTrip'] = { useAcceptedStoreTrip: () => ({ engaged:false, evaluations:[], invalidate() {} }),

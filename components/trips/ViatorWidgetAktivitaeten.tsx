@@ -68,7 +68,7 @@ export default function ViatorWidgetAktivitaeten({
       className="min-w-0 py-5"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Titel className="text-subtitle text-foreground">Viator</Titel>
+        <Titel className="min-w-0 max-w-full text-subtitle text-foreground [overflow-wrap:anywhere]">Viator</Titel>
         {ausgeblendet && suchname ? (
           <button type="button" onClick={() => setAusgeblendet(false)} className={ORGANISIEREN_SEKUNDAER_KLASSE}>
             Erneut anzeigen

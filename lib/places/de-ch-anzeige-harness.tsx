@@ -10,7 +10,7 @@ import type { OrtAuswahl } from '@/lib/places/auswahl'
 import Reisekarte from '@/components/trips/Reisekarte'
 import VorschlagVorschau from '@/components/trips/VorschlagVorschau'
 import Hotelsuche from '@/components/trips/organisieren/Hotelsuche'
-import StreckenOhneSuche from '@/components/trips/organisieren/StreckenOhneSuche'
+import OmioVergleich from '@/components/trips/organisieren/omio/OmioVergleich'
 import Route from '@/components/trips/reiseplan/Route'
 import { planStrecken } from '@/lib/trips/reiseplan'
 import type { Reisevorschlag } from '@/lib/reisevorschlag/schema'
@@ -100,7 +100,12 @@ export function DeChAnzeigeHarness() {
         <Hotelsuche reise={reise} offen={offenInReise(reise, reise.ohneTag)} startId={reise.stages[0]?.id} />
       </section>
       <section data-flaeche="verbindungen">
-        <StreckenOhneSuche reise={reise} abschnitte={reiseAbschnitte(reise).map((s) => ({ ...s, offen: true }))} erneut={() => {}} />
+        <OmioVergleich
+          katalog={{ date: '', publisher: '', places: [] }}
+          abschnitte={reiseAbschnitte(reise).map((s) => ({ ...s, offen: true }))}
+          startIndex={0}
+          reise={reise}
+        />
       </section>
       <section data-flaeche="flug">
         <FlughafenSuche

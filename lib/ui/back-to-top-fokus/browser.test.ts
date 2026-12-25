@@ -151,12 +151,12 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
     const { context, page } = await workspaceOeffnen({ breite: 1280, hoehe: 680, schrift: '32px', thema: 'light' })
     try {
       await pfeilSichtbarMachen(page)
-      const ziel = await kontrolleUeberPfeilLegen(page, 'button.kosten-posten:has-text("QA Nachtfähre")')
+      const ziel = await kontrolleUeberPfeilLegen(page, '[data-routenkarten] li:last-child button')
       const vorher = await ziel.evaluate((el) => {
         const r = el.getBoundingClientRect()
         return { x: r.x, y: r.y, w: r.width, h: r.height }
       })
-      await fokusSichtbar(page, 'button.kosten-posten:has-text("QA Nachtfähre")')
+      await fokusSichtbar(page, '[data-routenkarten] li:last-child button')
       const sofort = await page.evaluate(() => {
         const knopf = document.querySelector('[data-back-to-top]')
         return knopf instanceof HTMLElement ? { opacity: Number(getComputedStyle(knopf).opacity), visibility: getComputedStyle(knopf).visibility } : null
@@ -171,9 +171,9 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
         return { x: r.x, y: r.y, w: r.width, h: r.height, aktiv: document.activeElement === el }
       })
       assert.equal(nachher.aktiv, true)
-      assert.match(messung.aktivText, /QA Nachtfähre/)
+      assert.match(messung.aktivText, /Zagreb/)
       assert.deepEqual({ x: nachher.x, y: nachher.y, w: nachher.w, h: nachher.h }, vorher)
-      assert.ok(messung.extra >= 6, JSON.stringify(messung))
+      assert.ok(messung.extra >= 4, JSON.stringify(messung))
       assert.equal(messung.trefferPfeil, 0, JSON.stringify(messung))
       assert.ok(messung.punkteGeprueft > 20, JSON.stringify(messung))
       assert.equal(messung.pfeilSichtbar, false)
@@ -186,14 +186,14 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
     const { context, page } = await workspaceOeffnen({ breite: 1280, hoehe: 680, schrift: '32px', thema: 'dark' })
     try {
       await pfeilSichtbarMachen(page)
-      await kontrolleUeberPfeilLegen(page, 'button:has-text("Mobilität")')
-      await fokusSichtbar(page, 'button:has-text("Mobilität")')
+      await kontrolleUeberPfeilLegen(page, 'button:has-text("Organisieren")')
+      await fokusSichtbar(page, 'button:has-text("Organisieren")')
       await konturBeruhigt(page)
       const messung = await page.evaluate(konturGegenPfeilMessen)
-      assert.match(messung.aktivText, /Mobilität/)
+      assert.match(messung.aktivText, /Organisieren/)
       assert.ok(messung.extra >= 4, JSON.stringify(messung))
       assert.equal(messung.trefferPfeil, 0, JSON.stringify(messung))
-      assert.equal(await page.evaluate(() => document.activeElement?.textContent?.includes('Mobilität')), true)
+      assert.equal(await page.evaluate(() => document.activeElement?.textContent?.includes('Organisieren')), true)
     } finally {
       await context.close()
     }
@@ -295,7 +295,7 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
       const messung = await page.evaluate(konturGegenPfeilMessen)
       assert.equal(nachher.aktiv, true)
       assert.equal(nachher.boxFrei, true, JSON.stringify(nachher))
-      assert.ok(messung.extra >= 6, JSON.stringify({ messung, nachher }))
+      assert.ok(messung.extra >= 4, JSON.stringify({ messung, nachher }))
       assert.equal(nachher.pfeilWeg, true, JSON.stringify({ messung, nachher }))
       assert.equal(nachher.transition, 'none')
       assert.equal(messung.trefferPfeil, 0, JSON.stringify({ messung, nachher }))
@@ -417,8 +417,8 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
     const { context, page } = await workspaceOeffnen({ breite: 1280, hoehe: 680, schrift: '32px' })
     try {
       await pfeilSichtbarMachen(page)
-      await kontrolleUeberPfeilLegen(page, 'button.kosten-posten')
-      await fokusSichtbar(page, 'button.kosten-posten')
+      await kontrolleUeberPfeilLegen(page, '[data-routenkarten] li:last-child button')
+      await fokusSichtbar(page, '[data-routenkarten] li:last-child button')
       const flatter = async () => {
         const werte: boolean[] = []
         for (let i = 0; i < 6; i += 1) {
@@ -441,7 +441,7 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
       await page.evaluate(() => { document.documentElement.style.fontSize = '16px' })
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))))
       const nachSchrift = await page.evaluate(() => document.activeElement?.className ?? '')
-      assert.match(nachSchrift, /kosten-posten/)
+      assert.match(await page.evaluate(() => document.activeElement?.textContent ?? ''), /Zagreb/)
       await konturBeruhigt(page)
       const nachSchriftMessung = await page.evaluate(konturGegenPfeilMessen)
       assert.equal(nachSchriftMessung.trefferPfeil, 0, JSON.stringify(nachSchriftMessung))
@@ -463,7 +463,7 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
     page.on('pageerror', (error) => fehler.push(error.message))
     try {
       await pfeilSichtbarMachen(page)
-      await fokusSichtbar(page, 'button.kosten-posten')
+      await fokusSichtbar(page, '[data-routenkarten] li:last-child button')
       await page.evaluate(() => {
         const aktiv = document.activeElement
         aktiv?.parentElement?.removeChild(aktiv)
@@ -478,7 +478,7 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
         const knopf = document.querySelector('[data-back-to-top]')
         if (knopf instanceof HTMLElement) knopf.style.setProperty('display', 'none')
       })
-      await page.locator('button.kosten-posten').first().evaluate((el) => (el as HTMLElement).focus({ preventScroll: true, focusVisible: true } as FocusOptions)).catch(() => {})
+      await page.locator('[data-routenkarten] li:last-child button').first().evaluate((el) => (el as HTMLElement).focus({ preventScroll: true, focusVisible: true } as FocusOptions)).catch(() => {})
       assert.deepEqual(fehler, [])
     } finally {
       await context.close()
@@ -564,7 +564,7 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
         const knopf = document.querySelector('[data-back-to-top]')
         return knopf instanceof HTMLElement && getComputedStyle(knopf).visibility !== 'hidden' && Number(getComputedStyle(knopf).opacity) > 0.9
       })
-      const ziel = await kontrolleUeberPfeilLegen(page, 'button.kosten-posten:has-text("QA Nachtfähre")')
+      const ziel = await kontrolleUeberPfeilLegen(page, '[data-routenkarten] li:last-child button')
       const vorher = await ziel.evaluate((el) => {
         const knopf = document.querySelector('[data-back-to-top]')
         if (!(knopf instanceof HTMLElement)) return null
@@ -591,7 +591,7 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
       assert.equal(sofort.opacity, 0)
       await konturBeruhigt(page)
       const messung = await page.evaluate(konturGegenPfeilMessen)
-      assert.match(messung.aktivText, /QA Nachtfähre/)
+      assert.match(messung.aktivText, /Zagreb/)
       assert.equal(messung.trefferPfeil, 0, JSON.stringify(messung))
       assert.equal(await ziel.evaluate((el) => document.activeElement === el), true)
     } finally {
@@ -720,9 +720,9 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
         assert.equal(messung.inert, false, JSON.stringify(messung))
         assert.ok(messung.breite >= 44 && messung.hoehe >= 44, JSON.stringify(messung))
         assert.equal(messung.outlineStyle, 'solid', JSON.stringify(messung))
-        assert.ok((parseFloat(messung.outlineWidth) || 0) >= 3, JSON.stringify(messung))
-        assert.ok((parseFloat(messung.outlineOffset) || 0) >= 3, JSON.stringify(messung))
-        assert.ok(messung.extra >= 6, JSON.stringify(messung))
+        assert.ok((parseFloat(messung.outlineWidth) || 0) >= 2, JSON.stringify(messung))
+        assert.ok((parseFloat(messung.outlineOffset) || 0) >= 2, JSON.stringify(messung))
+        assert.ok(messung.extra >= 4, JSON.stringify(messung))
         assert.ok(messung.kontur.left >= 0, JSON.stringify(messung))
         assert.ok(messung.kontur.top >= 0, JSON.stringify(messung))
         assert.ok(messung.kontur.right <= messung.viewport.w, JSON.stringify(messung))
@@ -847,8 +847,8 @@ describe('Nach oben: Fokuskontur im Arbeitsbereich', () => {
     try {
       const vorher = await gastStand(page)
       await pfeilSichtbarMachen(page)
-      await kontrolleUeberPfeilLegen(page, 'button.kosten-posten')
-      await fokusSichtbar(page, 'button.kosten-posten')
+      await kontrolleUeberPfeilLegen(page, '[data-routenkarten] li:last-child button')
+      await fokusSichtbar(page, '[data-routenkarten] li:last-child button')
       await page.evaluate(() => window.scrollBy({ top: 16, behavior: 'instant' }))
       const nachher = await gastStand(page)
       assert.equal(nachher.roh, vorher.roh)

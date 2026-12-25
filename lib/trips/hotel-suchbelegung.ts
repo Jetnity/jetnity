@@ -191,7 +191,7 @@ export function hotelBelegungText(belegung: HotelBelegungsfelder): string {
   const offen = [
     belegung.erwachsene === null ? 'Erwachsene' : null, belegung.kinder === null ? 'Kinder' : null, belegung.zimmer === null ? 'Zimmer' : null,
   ].filter(name => name !== null)
-  if (offen.length === 3) return 'Bitte wählen'
+  if (offen.length === 3) return 'Belegung offen'
   return offen.length > 0 ? `Noch offen: ${offen.join(', ')}` : `${hotelGaesteText(null, belegung)} · ${belegung.zimmer} Zimmer`
 }
 

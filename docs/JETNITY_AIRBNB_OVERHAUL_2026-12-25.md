@@ -32,15 +32,20 @@ Dieses Dokument hält Plan, Ergebnis und Restpunkte fest. Die Entscheidung steht
 
 ## Prüfung
 
-Lokal auf dem Feature-Branch, nach den letzten Korrekturen:
+CI auf Head `1c8f21431`: Repository verification 81 Fehlschläge, Typecheck/Lint/Build als Folgegatter rot. Die Korrektur stellt die verlorenen Verträge wieder her.
+
+Lokal nach der CI-Korrektur:
 
 - `tsc --noEmit`: PASS
 - `npm run lint`: 0 Fehler
 - `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`: PASS
 - Production-Build: PASS
-- Übersicht- und Workspace-Browsertests der berührten Dateien: erster Gesamtlauf 77 von 79, zwei Fälle danach einzeln grün, vollständiger Wiederholungslauf 79 von 79
-- Nach dem Merge von `main` `d92f63adf`: Routenhinweis-Browsertests 13 von 13, Workspace-Niveau 5 von 5
-- Weitere berührte Unit-Tests, darunter Reiseschritte, Organisieren, Pflichtkorrekturen, Reiseänderung, Begleiterkatalog, Reisegraph und Timeline: PASS
+- Zuvor rote Unit-Tests: 124/124
+- Organisieren-Bedienung: 6/6
+- Premium-C Organisieren: 8/8
+- Organisieren-Routing: 2/2
+- Routenhinweis-Browsertests: 13/13
+- Weitere zuvor rote Browserflächen, darunter Aktivitäten, de-CH-Anzeige, Viator, Merken, Route, Zeitzonen, Flugnummer, Preise und Nach-oben-Fokus: PASS
 
 `npm run test:core` lokal nicht als Gesamtgrün gewertet: native PostgreSQL-Nachweise fehlen in dieser Umgebung. Massgebend bleibt die Pflicht-CI.
 

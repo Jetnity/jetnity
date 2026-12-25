@@ -184,7 +184,7 @@ export default function DiscoverCarsMietwagen({ reise, satz }: { reise: Trip; sa
   }
   return <div data-discovercars-native="1" className="org-workspace grid min-w-0 gap-10 sm:gap-12">
     <Suchabschnitt titel="Mietwagen suchen" satz={satz}>
-      {etappen.length > 1 ? <Wahlreihe label="Aufenthalt" className="mb-3.5">
+      {etappen.length > 1 ? <Wahlreihe label="Aufenthalt" className="mb-3.5" umbrechen>
         {etappen.map(etappe => <Wahlchip key={etappe.id} gewaehlt={etappe.id === etappeId} onClick={() => aufenthaltWaehlen(etappe.id)}>{hotelEtappenName(reise, etappe)}</Wahlchip>)}
       </Wahlreihe> : null}
       <form className="org-form" aria-label="Mietwagen suchen und vergleichen" onSubmit={submit} onChangeCapture={invalidate}>
@@ -197,7 +197,7 @@ export default function DiscoverCarsMietwagen({ reise, satz }: { reise: Trip; sa
             setzen={(start, ende) => { invalidate(); setPickupDate(start); setDropoffDate(ende) }} />
           <Suchpopover name="fahrer" label="Fahrer und Zeiten" offen={angabenOffen} setOffen={setAngabenOffen} ungueltig={angabenFehlen}
             beschrieben={angabenFehlen ? `${id}-meldung` : undefined}
-            wert={age && residence ? `${age} Jahre, ${landName(residence, 'de')}` : 'Bitte ergänzen'}>
+            wert={age && residence ? `${age} Jahre, ${landName(residence, 'de')}` : age ? `${age} Jahre` : 'Alter offen'}>
             <div className="sl-felder">
               <label>Alter am Steuer<input type="number" inputMode="numeric" min={18} max={99} value={age} placeholder="18–99" onChange={e => setAge(e.target.value)} /></label>
               <label>Währung<select value={currency} onChange={e => setCurrency(e.target.value)}>{SEARCH_CURRENCIES.map(c => <option key={c}>{c}</option>)}</select></label>

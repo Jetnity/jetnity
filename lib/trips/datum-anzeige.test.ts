@@ -73,8 +73,7 @@ describe('etappenZeitraumAnzeigen', () => {
 
   test('does not shift a date-only day across a timezone', () => {
     const text = etappenZeitraumAnzeigen('2026-10-12', '2026-10-16')
-    assert.match(text ?? '', /12\. Okt/)
-    assert.match(text ?? '', /16\. Okt/)
+    assert.equal(text, '12. – 16. Okt.')
     assert.equal((text ?? '').includes('11.'), false)
     assert.equal((text ?? '').includes('13. Okt'), false)
   })

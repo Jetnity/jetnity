@@ -34,10 +34,19 @@ export default function OmioImReiseplan({ reise, offen, satz, kanteId }: { reise
   const gewaehlt = kanteId ? abschnitte.findIndex((s) => s.kanteId === kanteId) : abschnitte.findIndex((s) => s.offen)
   const abschnittFehlt = Boolean(kanteId && gewaehlt < 0)
   if (fehler) {
-    return <StreckenOhneSuche reise={reise} abschnitte={abschnitte} satz={satz} kanteId={kanteId} erneut={() => {
-      setFehler(false)
-      setVersuch((v) => v + 1)
-    }} />
+    return <>
+      <p className="text-body text-foreground" role="status">
+        Omio-Katalog vorübergehend nicht verfügbar.{' '}
+        <button type="button" className="inline-flex min-h-11 items-center font-semibold underline decoration-border decoration-2 underline-offset-4" onClick={() => {
+          setFehler(false)
+          setVersuch((v) => v + 1)
+        }}>Erneut laden</button>
+      </p>
+      <StreckenOhneSuche reise={reise} abschnitte={abschnitte} satz={satz} kanteId={kanteId} erneut={() => {
+        setFehler(false)
+        setVersuch((v) => v + 1)
+      }} />
+    </>
   }
   return (
     <OmioVergleich

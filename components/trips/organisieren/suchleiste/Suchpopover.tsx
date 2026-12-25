@@ -136,6 +136,20 @@ export function Auswahlreihe<T extends string>({ label, wert, optionen, setzen }
   )
 }
 
+/** Verbindungen kennen nur eine Kopfzahl, keine Altersgruppen. */
+export function ReisendePopover({ wert, setzen, offen, setOffen }: {
+  wert: number
+  setzen: (wert: number) => void
+  offen: boolean
+  setOffen: (offen: boolean) => void
+}) {
+  return (
+    <Suchpopover label="Reisende" wert={personenText(wert)} offen={offen} setOffen={setOffen}>
+      <Zaehler label="Reisende" hinweis="Bis zu 9 Personen" wert={wert} min={1} max={9} setzen={setzen} />
+    </Suchpopover>
+  )
+}
+
 export function personenText(anzahl: number) {
   return `${anzahl} ${anzahl === 1 ? 'Person' : 'Personen'}`
 }

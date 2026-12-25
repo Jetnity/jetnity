@@ -460,6 +460,7 @@ export default function PlanpunktEditor({
       {preisAktiv && <UnterkunftPreisFelder betrag={betrag} waehrung={waehrung}
         aendern={(feld, wert) => feld === 'betrag' ? setBetrag(wert) : setWaehrung(wert)}
         fehlerZeigen={preisfehler} disabled={laeuft} />}
+      {kind === 'transfer' && !zeitzonenAktiv ? <p className="text-body text-muted-foreground">Zeitzonen sind noch nicht hinterlegt. Eine Reisedauer ist deshalb nicht bestimmt.</p> : null}
       {zeitzonenAktiv && <EndpunktZeitzonenFelder departureTimeZone={departureTimeZone} arrivalTimeZone={arrivalTimeZone} disabled={laeuft}
         punkt={{ kind, startsOn: startsOn || null, startsAt: startsAt || null, endsOn: endsOn || null, endsAt: endsAt || null }}
         onChange={(next) => { setDepartureTimeZone(next.departureTimeZone); setArrivalTimeZone(next.arrivalTimeZone) }} />}

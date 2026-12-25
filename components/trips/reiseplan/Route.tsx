@@ -8,7 +8,7 @@ import { landName } from '@/lib/country/darstellung'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
 import { etappenZeitraumAnzeigen, tagKurz } from '@/lib/trips/datum-anzeige'
-import { aufenthaltText, eintraegeText, streckenTitel, tageText, type PlanStrecke } from '@/lib/trips/reiseplan'
+import { aufenthaltText, eintraegeText, streckenTitel, type PlanStrecke } from '@/lib/trips/reiseplan'
 import { ortKurz } from '@/lib/trips/reisetitel'
 import { lokalePlanzeit } from '@/lib/trips/trip-timeline-core-1'
 import type { RouteZeile } from '@/lib/trips/ux-u1c-route-design-alignment-1/route'
@@ -80,14 +80,13 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
             data-u1c-lauf={etappe.id}
             data-u1c-tage={tagIds.join(' ')}
             data-u1c-tag-ids={JSON.stringify(tagIds)}
-            data-timeline-tag={tagIds[0]}
             onClick={() => onHalt(etappe.id, tagIds[0])}
             className="et-stage group flex w-full min-w-0 overflow-hidden rounded-card border border-input bg-card text-left hover:border-foreground"
           >
             <StadtbildMiniatur className="et-thumb" ziel={etappe} />
             <span className="flex min-w-0 flex-1 items-center gap-3 p-4">
               <span className="grid min-w-0 flex-1 gap-0.5">
-                <strong className="text-subtitle text-foreground [overflow-wrap:anywhere]">{name}</strong>
+                <strong data-plan-lauf-name className="text-subtitle text-foreground [overflow-wrap:anywhere]">{name}</strong>
                 {land && land !== name ? <span className="text-meta text-muted-foreground">{land}</span> : null}
                 <span className="text-meta text-muted-foreground [overflow-wrap:anywhere]">{aufenthaltText(etappe, tage, besuche(etappe.id) > 1)}</span>
                 {unterkunft ? (
@@ -140,6 +139,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
                   strecke={strecke}
                   mehrdeutig={zeile.mehrdeutig}
                   onOeffnen={zeile.waehlbar && onEdge ? () => onEdge(zeile.kanteId, zeile.rueckTagId) : undefined}
+                  titel={zeile.titel}
                   attribute={{ 'data-u1c-kante': zeile.occurrenceKey, 'data-u1c-kante-id': zeile.kanteId, 'data-u1c-rueck-tag': zeile.rueckTagId, 'data-u1c-kante-gesperrt': zeile.mehrdeutig ? 'mehrdeutig' : !zeile.waehlbar ? 'nein' : undefined }}
                 />
               )
@@ -147,6 +147,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
             const etappe = etappen.find((kandidat) => kandidat.id === zeile.stageId)
             if (etappe) return haltZeile(zeile.schluessel, etappe, zeile.tagIds)
             const tage = reise.days.filter((tag) => zeile.tagIds.includes(tag.id))
+            const laufName = zeile.name
             const verteilen = zeile.lesart === 'zuordnung-offen' && ohneTage.length > 0 ? onVerteilen : undefined
             return (
               <Zeile key={zeile.schluessel} marke={<Punkt><CalendarRange className="h-4 w-4" aria-hidden="true" /></Punkt>}>
@@ -157,12 +158,11 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
                     data-u1c-lauf={zeile.tagIds[0]}
                     data-u1c-tage={zeile.tagIds.join(' ')}
                     data-u1c-tag-ids={JSON.stringify(zeile.tagIds)}
-                    data-timeline-tag={zeile.tagIds[0]}
                     onClick={() => onHalt('', zeile.tagIds[0])}
                     className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-3 rounded-control px-2 py-1.5 text-left hover:bg-muted"
                   >
                     <span className="min-w-0 flex-1">
-                      <strong className="block text-body font-semibold text-foreground">{zeile.lesart === 'reise-ohne-ziel' ? 'Unterwegs' : `${tageText(tage.length)} ohne Ziel`}</strong>
+                      <strong data-plan-lauf-name className="block text-body font-semibold text-foreground">{laufName}</strong>
                       <span className="block text-meta text-muted-foreground">{etappenZeitraumAnzeigen(tage[0]?.dayDate, tage.at(-1)?.dayDate) ?? 'Datum noch offen'}</span>
                     </span>
                     {verteilen ? null : <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -199,11 +199,12 @@ function Zeile({ marke, children }: { marke: ReactNode; children: ReactNode }) {
   )
 }
 
-function StreckenZeile({ strecke, mehrdeutig = false, onOeffnen, attribute }: {
+function StreckenZeile({ strecke, mehrdeutig = false, onOeffnen, attribute, titel }: {
   strecke: PlanStrecke
   mehrdeutig?: boolean
   onOeffnen?: () => void
   attribute?: Record<`data-${string}`, string | undefined>
+  titel?: string
 }) {
   const gebucht = !mehrdeutig && strecke.eintrag && leistungsstand(strecke.eintrag) === 'vom_nutzer_markiert'
   const belegt = strecke.belegt && !mehrdeutig
@@ -218,7 +219,7 @@ function StreckenZeile({ strecke, mehrdeutig = false, onOeffnen, attribute }: {
         className="et-leg -mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-control px-2 py-2 text-left hover:bg-muted disabled:hover:bg-transparent"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-body font-medium text-foreground [overflow-wrap:anywhere]">{streckenTitel({ ...strecke, belegt })}</span>
+          <span className="block text-body font-medium text-foreground [overflow-wrap:anywhere]">{titel ?? streckenTitel({ ...strecke, belegt })}</span>
           <span className="block text-meta text-muted-foreground [overflow-wrap:anywhere]">{mehrdeutig ? 'Diese Strecke kommt mehrfach vor' : streckenZeile(strecke)}</span>
         </span>
         {gebucht ? <Check className="h-4 w-4 shrink-0 text-status-ok" strokeWidth={2.5} aria-hidden="true" /> : null}

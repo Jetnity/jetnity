@@ -83,7 +83,7 @@ export default function Hotelsuche({ reise, offen, satz, startId, startOrt }: {
   return <>
     <Suchabschnitt titel="Unterkunft suchen" satz={satz}>
       {luecken.length > 1 ? (
-        <Wahlreihe label="Offene Nächte" className="mb-3.5" data-offene-naechte="">
+        <Wahlreihe label="Offene Nächte" className="mb-3.5" umbrechen data-offene-naechte="">
           {luecken.map((eintrag) => (
             <Wahlchip key={eintrag.id} gewaehlt={eintrag.id === schluessel} onClick={() => setAuswahl({ eingang, schluessel: eintrag.id, imFeld: false })}>{eintrag.text}</Wahlchip>
           ))}
@@ -214,7 +214,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
       setGeaendert(false)
       onSuche(result.suche, d.umgebung === 'etappe' ? ortName : umgebungName ?? result.suche.ort)
     }}>
-      <Suchleiste anzahlOrte={1} orte={
+      <Suchleiste zweizeilig anzahlOrte={1} orte={
         <Feld label="Reiseziel"><select ref={ortsfeld} name="ort" aria-invalid={fehlerfeld === 'ort'} aria-describedby={fehlerfeld === 'ort' ? `${id}-fehler` : undefined} value={stageId} onChange={e => waehlen(e.target.value)}>
           {etappen.map(s => <option key={s.id} value={s.id}>{etappenAuswahlName(reise, s)}</option>)}
           <option value={ANDERER_ORT}>Anderen Ort suchen</option>
@@ -252,7 +252,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
       {belegungHinweis || belegungAngefasst ? (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 text-body text-muted-foreground">
           {belegungHinweis ? <span id={`${id}-belegung`}>{belegungHinweis}</span> : null}
-          {belegungAngefasst ? <button type="button" className={TEXTKNOPF} onClick={() => gruppeAendern(hotelBelegungZurueck())}>Gäste zurücksetzen</button> : null}
+          {belegungAngefasst ? <button type="button" className={`${TEXTKNOPF} relative z-[3]`} onClick={() => { setGaesteOffen(false); gruppeAendern(hotelBelegungZurueck()) }}>Belegung zurücksetzen</button> : null}
         </p>
       ) : null}
 
@@ -265,12 +265,14 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
         <div role="group" aria-label="Suchfilter" className="org-filter grid min-w-0 gap-4 pb-2 pt-3">
+          <div className="stay22-location-fields grid min-w-0 gap-4">
           <label>Suchumgebung<select className={FELD} value={d.umgebung} onChange={e => ortAendern({ umgebung: e.target.value })}>
             <option value="etappe">Rund um {ortName}</option>
             {anker.map(a => <option key={a.key} value={a.key}>In der Nähe von {a.name}</option>)}
             <option value="text">Adresse oder Sehenswürdigkeit</option>
           </select></label>
           {d.umgebung === 'text' ? <label>Adresse oder Ort in {ortName}<input className={FELD} name="umgebungstext" aria-invalid={fehlerfeld === 'ort'} aria-describedby={fehlerfeld === 'ort' ? `${id}-fehler` : undefined} value={d.ortstext} required maxLength={160} placeholder="z. B. Bahnhof oder Strand" onChange={e => ortAendern({ ortstext: e.target.value })} /></label> : null}
+          </div>
           <label>Hotelsterne<select className={FELD} name="filter" value={d.filter.sterne} onChange={e => gruppeAendern({ filter: { ...d.filter, sterne: Number(e.target.value) } })}><option value="0">Alle Sterne</option>{[3, 4, 5].map(n => <option key={n} value={n}>{n === 5 ? '5 Sterne' : `Ab ${n} Sternen`}</option>)}</select></label>
           <label>Gästebewertung<select className={FELD} value={d.filter.bewertung} onChange={e => gruppeAendern({ filter: { ...d.filter, bewertung: Number(e.target.value) } })}><option value="0">Alle</option>{[7, 8, 9].map(n => <option key={n} value={n}>Ab {n}/10</option>)}</select></label>
           <label>Preisanzeige<select className={FELD} value={d.filter.preis} onChange={e => gruppeAendern({ filter: { ...d.filter, preis: e.target.value as Stay22Filter['preis'] } })}><option value="total">Gesamtpreis</option><option value="nightly">Pro Nacht</option></select></label>

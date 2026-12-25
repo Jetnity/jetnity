@@ -25,6 +25,7 @@ import Suchkalender from '../auswahl/Suchkalender'
 import SelbstEintragen from '../SelbstEintragen'
 import Suchabschnitt from '../Suchabschnitt'
 import Suchleiste from '../suchleiste/Suchleiste'
+import { personenText, ReisendePopover } from '../suchleiste/Suchpopover'
 import Fahrplan from './Fahrplan'
 import Ortswahl from './Ortswahl'
 import Streckenkarte from './Streckenkarte'
@@ -85,6 +86,10 @@ export default function OmioVergleich({
   )
   const bevorzugt = useMemo(() => new Set(strecken.flatMap((s) => [s.von.id, s.nach.id])), [strecken])
   const start = strecken[startIndex]
+  const anzahl = Math.max(1, Math.min(9, reise.travellers))
+  const [personen, setPersonen] = useState(anzahl),
+    [vergleichPersonen, setVergleichPersonen] = useState(anzahl),
+    [reisendeOffen, setReisendeOffen] = useState(false)
   const [von, setVon] = useState<Ort | null>(start?.von ?? null),
     [nach, setNach] = useState<Ort | null>(start?.nach ?? null)
   const [datum, setDatum] = useState(start?.datum ?? ''),
@@ -131,6 +136,7 @@ export default function OmioVergleich({
     setMeldung('')
   }
   function auswahl(s: Abschnitt) {
+    setVergleichPersonen(personen)
     setVon(s.von)
     setNach(s.nach)
     setDatum(s.datum)
@@ -140,13 +146,13 @@ export default function OmioVergleich({
     setMeldung('Verbindungen aktualisiert.')
   }
   const link = treffer ? partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum) : null
-  const geaendert = !!treffer && (!von || !nach || von.id !== treffer.von.id || nach.id !== treffer.nach.id || datum !== treffer.datum)
+  const geaendert = !!treffer && (!von || !nach || von.id !== treffer.von.id || nach.id !== treffer.nach.id || datum !== treffer.datum || personen !== vergleichPersonen)
   const gewaehlt = strecken.find((s) => s.von.id === von?.id && s.nach.id === nach?.id)
   const ende = (o: Ort | null) => (o ? { name: o.name, anzeige: ortName(o), placeId: o.placeId ?? null } : undefined)
   return <>
     <Suchabschnitt titel="Verbindung suchen" satz={abschnittFehlt ? 'Diese Strecke gibt es in deiner Reise nicht mehr. Wähle Start und Ziel neu.' : satz}>
       {strecken.length > 1 ? (
-        <Wahlreihe label="Strecken deiner Reise" className="ov-legs mb-3.5">
+        <Wahlreihe label="Strecken deiner Reise" className="ov-legs mb-3.5" umbrechen>
           {strecken.map((s) => (
             <Wahlchip key={s.kanteId} gewaehlt={s === gewaehlt} disabled={laedt} onClick={() => auswahl(s)}>
               <span>{s.text}{s.offen ? null : <span className="font-normal text-muted-foreground"> · geplant</span>}</span>
@@ -199,6 +205,8 @@ export default function OmioVergleich({
             <Suchkalender start={datum} ende="" startLabel="Reisedatum" endeLabel=""
               einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
               setzen={wert => { setDatum(wert); bearbeiten() }} />
+            <ReisendePopover wert={personen} offen={reisendeOffen} setOffen={setReisendeOffen}
+              setzen={(wert) => { setPersonen(wert); bearbeiten() }} />
             <button className="org-go" type="submit"><Search aria-hidden="true" /> Suchen</button>
           </Suchleiste>
         </fieldset>
@@ -213,6 +221,7 @@ export default function OmioVergleich({
           <div className="min-w-0">
             <h3 id={uid + '-titel'} className="text-title text-foreground">{ortName(treffer.von)} → {ortName(treffer.nach)}</h3>
             <p className="mt-1 text-body text-muted-foreground">{datumText(treffer.datum)}</p>
+            <p className="mt-1 text-body text-muted-foreground" data-vergleich-personen={vergleichPersonen}>Vergleich für {personenText(vergleichPersonen)}</p>
           </div>
           {ergebnisse.length > 1 ? (
             <label className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
@@ -241,9 +250,10 @@ export default function OmioVergleich({
                   url = partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum, row.mode),
                   gemerkt = merkliste[routekey] === row.mode
                 return (
-                  <li className="ov-card grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 p-4 sm:p-5 md:grid-cols-[2.75rem_minmax(0,1fr)_auto_auto] md:px-6" key={row.mode}>
+                  <li key={row.mode}>
+                  <article className="ov-card relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5 md:px-6">
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground"><Symbol className="h-5 w-5" aria-hidden="true" /></span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1 basis-40">
                       <h4 className="text-subtitle text-foreground">
                         {namen[row.mode]}<span className="font-normal text-muted-foreground"> · {row.preis === null ? 'Preis bei Omio' : `ab ${geld(row.preis)}`}</span>
                       </h4>
@@ -264,6 +274,7 @@ export default function OmioVergleich({
                         Bei Omio prüfen <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">: {namen[row.mode]}, neuer Tab</span>
                       </a>
                     ) : null}
+                  </article>
                   </li>
                 )
               })}

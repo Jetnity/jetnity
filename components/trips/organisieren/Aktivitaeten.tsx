@@ -16,6 +16,7 @@ import Suchleiste from './suchleiste/Suchleiste'
 export default function Aktivitaeten({ reise, satz, partner, startId }: { reise: Trip; satz?: string | null; partner?: ReactNode; startId?: string }) {
   const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
   const [id, setId] = useState(startId ?? etappen[0]?.id ?? '')
+  const [thema, setThema] = useState('')
   // Anbieterflächen laden erst nach einer Suche. Ein ausdrücklicher Einstieg (`startId`) ist eine.
   const [gesucht, setGesucht] = useState(Boolean(startId))
   const stage = etappen.find((s) => s.id === id)
@@ -28,7 +29,7 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
     )
   }
   const ort = gespeicherteEtappeAnzeigen(stage)
-  const ideen = etappenZiel(stage)?.aktivitaeten ?? []
+  const ideen = (etappenZiel(stage)?.aktivitaeten ?? []).filter((idee) => !thema || idee.thema === thema)
   return (
     <AktivitaetHerzen ziel={stage.name}>
       <Suchabschnitt titel="Aktivitäten entdecken" satz={satz}>
@@ -40,6 +41,14 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
               </select>
             </Feld>
           }>
+            <Feld label="Interesse">
+              <select value={thema} onChange={(e) => setThema(e.target.value)}>
+                <option value="">Alle Interessen</option>
+                {['Kultur', 'Natur', 'Wasser'].map((wert) => (
+                  <option key={wert}>{wert}</option>
+                ))}
+              </select>
+            </Feld>
             <button className="org-go" type="submit"><Search aria-hidden="true" /> Suchen</button>
           </Suchleiste>
         </form>
@@ -52,7 +61,7 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
               <article key={idee.name} className="relative flex min-w-0 flex-col rounded-card border border-border bg-card p-5">
                 {idee.tour ? <AktivitaetHerz url={idee.tour} titel={idee.name} hinweisAbstand="pb-3 pr-12" /> : null}
                 <h4 className={`text-subtitle text-foreground${idee.tour ? ' pr-12' : ''}`}>{idee.name}</h4>
-                <p className="mt-1 text-body text-muted-foreground">{idee.text}</p>
+                <p className={`mt-1 text-body text-muted-foreground${idee.tour ? ' pr-12' : ''}`}>{idee.text}</p>
                 {idee.tour ? (
                   <a href={idee.tour} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-2 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground">
                     Tour bei GetYourGuide <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span>

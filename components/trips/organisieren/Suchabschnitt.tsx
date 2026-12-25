@@ -10,7 +10,7 @@ export default function Suchabschnitt({ titel, satz, children }: { titel: string
   const id = useId()
   return (
     <section aria-labelledby={id} className="min-w-0">
-      <h3 id={id} className="text-title text-foreground">{titel}</h3>
+      <h2 id={id} className="text-title text-foreground">{titel}</h2>
       {satz ? <p className="mt-1 max-w-prose text-body text-muted-foreground" data-organisieren-stand="">{satz}</p> : null}
       <div className="org-karte mt-4 min-w-0 rounded-card border border-border bg-card p-4 sm:p-6">
         {children}

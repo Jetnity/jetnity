@@ -22,7 +22,7 @@ const SICHTBAR = 3
 function PreisText({ preis }: { preis: BestandEintrag['preis'] }) {
   if (preis.art === 'ohne') return null
   return preis.art === 'preis'
-    ? <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="text-body font-semibold text-foreground" />
+    ? <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="max-w-full whitespace-normal text-body font-semibold text-foreground" />
     : <span className="text-meta text-muted-foreground">Preis nicht lesbar</span>
 }
 
@@ -44,7 +44,7 @@ export default function OrganisierenBestand({
   return (
     <section aria-labelledby={`${id}-titel`} data-organisieren-bestand={kategorie} className="min-w-0">
       <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h3 id={`${id}-titel`} className="text-title text-foreground">In deiner Reise</h3>
+        <h3 id={`${id}-titel`} className="text-title text-foreground">Das hast du schon</h3>
         <p className="text-meta text-muted-foreground">{eintraege.length} {ZAHLWORT[kategorie][eintraege.length === 1 ? 0 : 1]}</p>
       </div>
       <div className="mt-4 overflow-hidden rounded-card border border-border bg-card">

@@ -1497,7 +1497,7 @@ export default function TripWorkspace({
         schliessen()
       }}
     >
-      {detailPunkt ? <TripWorkspaceDetail key={detailPunkt.id} reise={reise} punkt={detailPunkt} /> : null}
+      {detailPunkt ? <TripWorkspaceDetail key={detailPunkt.id} reise={reise} punkt={detailPunkt} sucheOffen={sucheSichtbar} /> : null}
       {flugBestandBereit && bestandPunkt ? (
         <FlaecheHuelle name="fluege" verborgen={!detailOffen || aktiveDomain !== 'fluege'} sichtbarKlasse="mt-4">
           <FlugBestand reise={reise} ohneTag={ungeplantePunkte} punktId={bestandPunkt} formularAnfrage={flugrouteFuer?.itemId === bestandPunkt ? flugrouteFuer.anfrage : undefined} onEntwurf={setDetailEntwurf} onFlugRouteManuell={onFlugRouteManuell} />
@@ -1529,16 +1529,26 @@ export default function TripWorkspace({
         {detailOffen && sucheSichtbar && (aktiveDomain === 'fluege' || aktiveDomain === 'unterkunft') ? (
           <TripComSuche reise={reise} art={aktiveDomain === 'fluege' ? 'flights' : 'hotels'} />
         ) : null}
-        {([
-          ['fluege', 'flugsuche', flugSucheBereit, flugsuche],
-          ['unterkunft', 'hotelsuche', hotelSucheBereit, hotelsuche],
-          ['aktivitaeten', 'aktivitaeten', aktivitaetenSucheBereit, aktivitaeten],
-          ['mobilitaet', 'mobilitaet', mobilitaetSucheBereit, mobilitaet],
-        ] as const).map(([domain, name, bereit, flaeche]) => bereit && flaeche ? (
-          <FlaecheHuelle key={name} name={name} verborgen={!detailOffen || aktiveDomain !== domain || !sucheSichtbar} sichtbarKlasse="min-w-0">
-            {flaeche}
+        {flugSucheBereit && flugsuche ? (
+          <FlaecheHuelle name="flugsuche" verborgen={!detailOffen || aktiveDomain !== 'fluege' || !sucheSichtbar} sichtbarKlasse="min-w-0">
+            {flugsuche}
           </FlaecheHuelle>
-        ) : null)}
+        ) : null}
+        {hotelSucheBereit && hotelsuche ? (
+          <FlaecheHuelle name="hotelsuche" verborgen={!detailOffen || aktiveDomain !== 'unterkunft' || !sucheSichtbar} sichtbarKlasse="min-w-0">
+            {hotelsuche}
+          </FlaecheHuelle>
+        ) : null}
+        {aktivitaetenSucheBereit && aktivitaeten ? (
+          <FlaecheHuelle name="aktivitaeten" verborgen={!detailOffen || aktiveDomain !== 'aktivitaeten' || !sucheSichtbar} sichtbarKlasse="min-w-0">
+            {aktivitaeten}
+          </FlaecheHuelle>
+        ) : null}
+        {mobilitaetSucheBereit && mobilitaet ? (
+          <FlaecheHuelle name="mobilitaet" verborgen={!detailOffen || aktiveDomain !== 'mobilitaet' || !sucheSichtbar} sichtbarKlasse="min-w-0">
+            {mobilitaet}
+          </FlaecheHuelle>
+        ) : null}
       </div>
     </div>
   )

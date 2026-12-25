@@ -12,5 +12,7 @@ export default function AktivitaetenWidgetFreigabe({ gesperrt, children }: { ges
   const erlaubt = useAktivitaetenWidgetFreigabe()
   // Unmounting disposes the provider frame and any pending render generation.
   if (erlaubt) return children
-  return <div data-activity-widget-blocked="">{gesperrt}</div>
+  return (
+    <div data-activity-widget-blocked="viator">{gesperrt}</div>
+  )
 }

@@ -54,6 +54,7 @@
 html[data-workspace-theme="dark"],
 .workspace-shell[data-workspace-theme="dark"],
 .at-visitor-preview[data-workspace-theme="dark"] {
+  color-scheme: dark;
   --white-mint-canvas: #111514;
   --white-mint-card: #1a1f1d;
   --white-mint-nav: #232927;

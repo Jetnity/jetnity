@@ -77,7 +77,7 @@ export default function TwelveGoTimetable({ reise }: { reise: Trip }) {
     <p className="mt-1 max-w-prose text-body text-muted-foreground">Du buchst und bezahlst bei 12Go. Bei einer Buchung kann Jetnity eine Provision erhalten.</p>
     {edges.length > 1 ? (
       <Wahlreihe label="Strecke auswählen" className="mt-2.5">
-        {edges.map((item) => <Wahlchip key={item.id} gewaehlt={item.id === edge.id} onClick={() => setSelected(item.id)}>{item.vonName} → {item.nachName}</Wahlchip>)}
+        {edges.map((item) => <Wahlchip key={item.id} gewaehlt={item.id === edge.id} className="jet-wahl jet-wahl-kante" onClick={() => setSelected(item.id)}>{item.vonName} → {item.nachName}</Wahlchip>)}
       </Wahlreihe>
     ) : null}
     <RoutePanel key={context} edge={edge} />

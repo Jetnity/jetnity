@@ -51,17 +51,17 @@ export default function FlugRoute({
         </p>
       ) : null}
       {!sichtbar.direkt && segmente.length > 0 ? (
-        <details className="group mt-1">
+        <details className="mt-2">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
             Verbindung im Detail<ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <ol className="mb-2 mt-1 grid gap-3" aria-label="Einzelne Flüge">
+          <ol className="mb-2 mt-1 grid gap-3" aria-label="Flugsegmente">
             {segmente.map((segment, index) => {
               const umstieg = verbindungNachSegment(umstiege, index)
               return (
                 <li key={`${segment.origin.airportCode}-${segment.destination.airportCode}-${index}`}>
                   <p className="text-body font-medium text-foreground">
-                    Flug {index + 1}: {punktLesbar(segment.origin)} → {punktLesbar(segment.destination)}
+                    Segment {index + 1}: {punktLesbar(segment.origin)} → {punktLesbar(segment.destination)}
                   </p>
                   <p className="text-meta text-muted-foreground">{segmentZeit(segment)}</p>
                   {flugnummerAnzeige(segmentFlugnummer(segment)) ? (

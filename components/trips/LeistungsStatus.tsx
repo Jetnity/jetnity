@@ -39,7 +39,7 @@ export function GespeicherterPreisstand({ punkt, provenance }: { punkt: Paramete
   return <span className="mt-1 block min-w-0 break-words text-meta text-muted-foreground [overflow-wrap:anywhere]" data-preisnachweis={hatNachweis ? nachweis!.herkunft.art : 'legacy'}>
     <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="text-body font-semibold text-foreground" />
     {' · '}{preis.quelle === 'nutzer' ? 'eigener Preis für den ganzen Aufenthalt' : 'gespeicherter Preis'}
-    {hatNachweis && nachweis ? <span className="block max-w-prose">{herkunftAnzeige(nachweis.herkunft)} · {zeitpunktAnzeige(nachweis)}</span> : null}
+    {hatNachweis && nachweis ? <span className="block max-w-prose">{herkunftAnzeige(nachweis.herkunft)} · {zeitpunktAnzeige(nachweis)}</span> : <PreisstandHinweis />}
   </span>
 }
 

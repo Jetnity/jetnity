@@ -40,7 +40,7 @@ test('die Hotelsuche zeigt eine Familie nicht als vier Erwachsene und trennt zwe
     party: undefined,
   }, 'bkk-1')
   assert.match(html, /Deine Reise ist für 4 Personen\./)
-  assert.match(html, /Bitte wählen/)
+  assert.match(html, /Belegung offen/)
   assert.doesNotMatch(html, /4 Erwachsene/)
   assert.match(html, /<option value="bkk-1" selected="">1\. Bangkok · /)
   assert.match(html, /<option value="bkk-2">2\. Bangkok<\/option>/, 'ohne belegte Daten kein erfundener Zeitraum')
@@ -53,6 +53,6 @@ test('eine Person wird ebenfalls nicht als nachgewiesener Erwachsener angezeigt'
   const nur = etappe({ id: 'solo', position: 1, name: 'Phuket', placeId: 'geonames:1151254' })
   const html = suche({ ...basis, travellers: 1, stages: [nur], days: [], ohneTag: [], party: undefined })
   assert.match(html, /Deine Reise ist für 1 Person\./)
-  assert.match(html, /Bitte wählen/)
+  assert.match(html, /Belegung offen/)
   assert.doesNotMatch(html, /1 Erwachsener/)
 })

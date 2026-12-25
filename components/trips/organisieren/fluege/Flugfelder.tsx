@@ -8,7 +8,7 @@ import type { Flugfelder as Felder } from './useFlugfelder'
 /** Welche Strecke der Reise gesucht wird. Weiterreisen stehen dabei, solange sie noch offen sind. */
 export function Streckenwahl({ strecken, gewaehlt, waehlen }: { strecken: readonly Flugstrecke[]; gewaehlt: string; waehlen: (id: string) => void }) {
   return (
-    <Wahlreihe label="Strecke" className="mb-3.5" data-flugstrecken="">
+    <Wahlreihe label="Strecke" className="mb-3.5" umbrechen data-flugstrecken="">
       {strecken.map((strecke) => (
         <Wahlchip key={strecke.id} gewaehlt={strecke.id === gewaehlt} onClick={() => waehlen(strecke.id)}>{strecke.text}</Wahlchip>
       ))}
