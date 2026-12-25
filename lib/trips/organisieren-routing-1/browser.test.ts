@@ -205,11 +205,22 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
             await pruefeFlaeche(page, name, 'kategorie')
             let lage = await zeileLage(page, fall.kategorie)
             // Liegt die erste Zeile nicht frei, auch unter dem klebenden Kopf, wird wie von Hand gescrollt.
-            if (lage.rect && (!lage.trifftZeile || !lage.imBild || lage.rect.bottom > lage.dock - 8)) {
-              await page.evaluate((oben) => {
-                const kopf = document.querySelector('.workspace-header')?.getBoundingClientRect().bottom ?? 0
+            // Messung und Scroll liegen in einem Schritt, damit ein späteres Layout die Zeile nicht überholt.
+            for (let versuch = 0; versuch < 3 && lage.rect && (!lage.trifftZeile || !lage.imBild || lage.rect.bottom > lage.dock - 8); versuch += 1) {
+              await page.evaluate((key) => {
+                const zeile = document.querySelector(`[data-organisieren-bestand="${key}"] button.org-bestand-zeile`)
+                if (!zeile) return
+                const kopfEl = document.querySelector('.workspace-header')
+                const kopfLage = kopfEl ? getComputedStyle(kopfEl).position : ''
+                // Ein mitlaufender Kopf ist auf kurzen Hotel-Seiten static und liegt dann über dem Bild.
+                // Seine negative Unterkante darf den Scroll nicht nach unten ziehen.
+                const kopf = kopfLage === 'sticky' || kopfLage === 'fixed'
+                  ? Math.max(0, kopfEl!.getBoundingClientRect().bottom)
+                  : 0
+                const oben = zeile.getBoundingClientRect().top
                 window.scrollTo({ top: Math.max(0, window.scrollY + oben - kopf - 12), behavior: 'instant' })
-              }, lage.rect.top)
+              }, fall.kategorie)
+              await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))))
               lage = await zeileLage(page, fall.kategorie)
             }
             assert.equal(lage.trifftZeile, true, `${name} erste Zeile nicht antippbar ${JSON.stringify(lage)}`)

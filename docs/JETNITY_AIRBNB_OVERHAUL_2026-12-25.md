@@ -32,20 +32,17 @@ Dieses Dokument hält Plan, Ergebnis und Restpunkte fest. Die Entscheidung steht
 
 ## Prüfung
 
-CI auf Head `1c8f21431`: 81 Fehlschläge. CI auf Head `827cf188e`: 11 Fehlschläge. Die Korrektur stellt die verlorenen Verträge wieder her, ohne den geschützten Kontingent-Hash zu ändern.
+CI auf Head `1c8f21431`: 81 Fehlschläge. CI auf Head `827cf188e`: 11 Fehlschläge. CI auf Head `17a56654c`: 5 Fehlschläge. Die Korrektur stellt die verlorenen Verträge wieder her, ohne den geschützten Kontingent-Hash zu ändern.
 
-Lokal nach der zweiten CI-Korrektur:
+Lokal nach der dritten CI-Korrektur:
 
-- `tsc --noEmit`: PASS
-- `npm run lint`: 0 Fehler
-- `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`: PASS
-- Production-Build: PASS
-- Zuvor rote Unit-Tests: 124/124
-- Organisieren-Bedienung: 6/6
-- Premium-C Organisieren: 8/8
-- Organisieren-Routing: 2/2
-- Routenhinweis-Browsertests: 13/13
-- Weitere zuvor rote Browserflächen, darunter Aktivitäten, de-CH-Anzeige, Viator, Merken, Route, Zeitzonen, Flugnummer, Preise und Nach-oben-Fokus: PASS
+- Einreise- und Ziel-Unit-Tests: PASS
+- Organisieren-Routing: 2/2, auch mit DejaVu Sans
+- Routenhinweise, Workspace-Browser und White-Mint: PASS, auch mit DejaVu Sans
+- Viator-Aktivitätssuche: PASS
+- Übersicht bei 320 px, 200 % Schrift und DejaVu: kein horizontaler Überlauf; «Reisehinweise des EDA» bricht an der Wortgrenze
+
+`tsc`, Lint, Hygiene-Checks und Production-Build wurden in diesem Korrekturschritt nicht erneut als Gesamtstand gewertet. Der vorherige Head hatte sie lokal bestanden.
 
 `npm run test:core` lokal nicht als Gesamtgrün gewertet: native PostgreSQL-Nachweise fehlen in dieser Umgebung. Massgebend bleibt die Pflicht-CI.
 

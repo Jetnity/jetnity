@@ -94,8 +94,8 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
                         </p>
                       ))}
                       {bereich.links.map((link) => (
-                        <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline underline-offset-4">
-                          {link.label}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /><span className="sr-only"> (öffnet in neuem Tab)</span>
+                        <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 max-w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-foreground underline underline-offset-4 break-words">
+                          {link.label}<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only"> (öffnet in neuem Tab)</span>
                         </a>
                       ))}
                     </dd>
@@ -111,8 +111,8 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
         <button type="button" onClick={onEinreise} className="inline-flex min-h-11 items-center rounded-full border border-input bg-card px-5 text-sm font-semibold text-foreground hover:bg-muted">
           Einreise prüfen
         </button>
-        <a href={REISEHINWEISE_EDA} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4">
-          Reisehinweise des EDA<ArrowUpRight className="h-4 w-4" aria-hidden="true" /><span className="sr-only"> (öffnet in neuem Tab)</span>
+        <a href={REISEHINWEISE_EDA} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 max-w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 break-words">
+          Reisehinweise des EDA<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only"> (öffnet in neuem Tab)</span>
         </a>
       </div>
     </section>
