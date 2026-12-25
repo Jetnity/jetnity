@@ -18,7 +18,7 @@ import {
 } from './identitaet'
 import {
   persistenzFehlerAusUnbekannt,
-  persistenzFehlerErzeugen,
+  persistenzFehlerNachSchreibport,
   type PersistenzFehler,
 } from './persistenzfehler'
 import type { DauerhaftAusgang, EreignisZeile, VerarbeitungsEingabe } from './speicher'
@@ -129,6 +129,10 @@ function persistenzAusFehler(fehler: unknown, phase: PersistenzFehler['phase']):
   return ausPersistenz(persistenzFehlerAusUnbekannt(fehler, phase))
 }
 
+function persistenzNachSchreiben(fehler: unknown): IntegrationsAusgang {
+  return ausPersistenz(persistenzFehlerNachSchreibport(fehler))
+}
+
 async function portLesen<T>(lesen: () => T | Promise<T>): Promise<{ ok: true; wert: T } | { ok: false; ausgang: IntegrationsAusgang }> {
   try {
     return { ok: true, wert: await lesen() }
@@ -156,12 +160,17 @@ async function dauerhaftSchreiben(
   ports: IntegrationsPorts,
   eingabe: Omit<VerarbeitungsEingabe, 'fingerabdruck'>,
 ): Promise<IntegrationsAusgang> {
+  let fingerabdruck: string
   try {
-    const fingerabdruck = await ports.fingerabdruckBilden(eingabe)
+    fingerabdruck = await ports.fingerabdruckBilden(eingabe)
+  } catch (fehler) {
+    return persistenzAusFehler(fehler, 'LESEN')
+  }
+  try {
     const dauerhaft = await ports.dauerhaftVerarbeiten({ ...eingabe, fingerabdruck })
     return erfolg(dauerhaft)
   } catch (fehler) {
-    return persistenzAusFehler(fehler, 'VOR_COMMIT')
+    return persistenzNachSchreiben(fehler)
   }
 }
 
@@ -211,18 +220,23 @@ export async function integrationLokalVerarbeiten(eingabe: {
       if (!bindungLesen.ok) return bindungLesen.ausgang
       if (!bindungLesen.wert) return fehlschlag('ZUORDNUNG')
     }
+    const fingerEingabe: FingerEingabe = {
+      ereignisId: identitaet.ereignisId,
+      ereignisTyp: identitaet.ereignisTyp,
+      kunde: verarbeitungsKunde(identitaet),
+      abo: verarbeitungsAbo(identitaet),
+      status: null,
+      gueltigAb: null,
+      gueltigBis: null,
+      anbieterStand: null,
+    }
+    let fingerabdruck: string
     try {
-      const fingerEingabe: FingerEingabe = {
-        ereignisId: identitaet.ereignisId,
-        ereignisTyp: identitaet.ereignisTyp,
-        kunde: verarbeitungsKunde(identitaet),
-        abo: verarbeitungsAbo(identitaet),
-        status: null,
-        gueltigAb: null,
-        gueltigBis: null,
-        anbieterStand: null,
-      }
-      const fingerabdruck = await eingabe.ports.fingerabdruckBilden(fingerEingabe)
+      fingerabdruck = await eingabe.ports.fingerabdruckBilden(fingerEingabe)
+    } catch (fehler) {
+      return persistenzAusFehler(fehler, 'LESEN')
+    }
+    try {
       const dauerhaft = await eingabe.ports.dauerhaftVerarbeiten({
         ...fingerEingabe,
         fingerabdruck,
@@ -232,7 +246,7 @@ export async function integrationLokalVerarbeiten(eingabe: {
       })
       return erfolg(dauerhaft)
     } catch (fehler) {
-      return persistenzAusFehler(fehler, 'VOR_COMMIT')
+      return persistenzNachSchreiben(fehler)
     }
   }
 
@@ -246,7 +260,7 @@ export async function integrationLokalVerarbeiten(eingabe: {
       status: null,
       gueltigAb: null,
       gueltigBis: null,
-      anbieterStand: identitaet.ereignisErstellt,
+      anbieterStand: null,
       jetztMs: eingabe.jetztMs,
       ereignisIdentitaet: gelesen.hash,
       identitaet,

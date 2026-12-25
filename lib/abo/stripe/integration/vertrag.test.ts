@@ -40,7 +40,7 @@ const GESCHUETZT = {
   'lib/abo/stripe/webhook.ts': 'f00e402b8cfe9763f3844683b339a783ea5745f1420cc9461c42ebb448d1d702',
   'lib/abo/stripe/webhook.test.ts': '10cfd795b3673177497da15cbf71556e31d350d7bde2f1c8ce610527b4d7acf0',
   'lib/abo/stripe/zustand.ts': '62d4c7ae12453f91e152ded2669f046f6f4938a1c21d74b749d69fcf5393b247',
-  'lib/abo/stripe/persistenz/native.test.ts': '1259fd47fdd814e50516ca114f2f26548786e42a5a4739cc2c0c315d06a901a7',
+  'lib/abo/stripe/persistenz/native.test.ts': '6eae55a51348d6ef7a1ad486c8bea1651309bdada7491e2b43c8a673719c60fd',
   'lib/abo/stripe/persistenz/vertrag.test.ts': 'a9c8b13640a421cb96ef04e92fbba7860b4cf947581f154331a1b59d63ee4cf5',
   'lib/abo/stripe/persistenz/vertrag.ts': '7172da897c08348b5b69d2530a030c0a4ffa89ad6b6b9d6f409221d24e454b1c',
   'lib/abo/stripe/persistenz/zustand.ts': '86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a',
@@ -50,8 +50,8 @@ const GESCHUETZT = {
   'package-lock.json': '67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c',
   '.env.example': 'd71260aa879b1879abcd2f2fbda1caced731720109e706609093c411eae22bd5',
   'docs/STRIPE_VORBEREITUNG_SLICE_1_2026-12-25.md': '882f1a5efef49db998dc6dd7973b2f4fceaa69fc20e5d81f2f9492444cd9df59',
-  'docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md': '64e81749120b2befe4dc80e055f982d1a6741407661ee3db6863e75d781a046c',
-  'scripts/db/stripe-ereignisvertrag-1/install.sql': '996d68d9b0a7a345e9b04d224bcce73e748c72d33c5af8a9b90532e21cf6950f',
+  'docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md': '397f768c494f12a02275ce429f9b8753acd5bbb0476c12e88a98ab6a61199c14',
+  'scripts/db/stripe-ereignisvertrag-1/install.sql': '3ed19c6a13c1b71ba4901cbbdcf02697b67114a4683ab63e0fa723e6a2432381',
 } as const
 
 test('Integration bleibt PREPARED_DISABLED ohne Netz, ohne ENV-Aktivierung und ohne Schreiben', () => {

@@ -275,11 +275,29 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     assert.equal(ignoriert.abo_gueltig, false)
     assert.equal(ignoriert.ereignis_geschrieben, true)
     assert.equal(ignoriert.abo_geaendert, false)
+    assert.equal(await sql(`SELECT anbieter_stand IS NULL AND status IS NULL FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_checkout'`), 't')
+    const checkoutWiederFinger = await fp('evt_checkout', 'checkout.session.completed', null, null, null, null, null, null)
+    const checkoutWieder = JSON.parse(await als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_checkout', 'checkout.session.completed', ${checkoutIdent.sql}, '${checkoutWiederFinger}', NULL, NULL, NULL, NULL)`))
+    assert.equal(checkoutWieder.ausgang, 'WIEDERHOLUNG')
+    const checkoutZeitIdent = await identitaetSql('evt_checkout', 'checkout.session.completed', null, null, { erstellt: '2026-06-01T00:00:01Z', statusRoh: null, cancel: null, cancelLage: 'FEHLEND', pauseLage: 'FEHLEND', pauseVerhaltenLage: 'FEHLEND', periodeAb: null, periodeAbLage: 'FEHLEND' })
+    await assert.rejects(
+      () => als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_checkout', 'checkout.session.completed', ${checkoutZeitIdent.sql}, '${checkoutWiederFinger}', NULL, NULL, NULL, NULL)`),
+      /Widersprüchliche Ereignisidentität|JT001/,
+    )
+    assert.equal(await sql(`SELECT anbieter_stand IS NULL FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_checkout'`), 't')
+    const fakeFinger = await fp('evt_checkout_fake', 'checkout.session.completed', null, null, null, null, null, '2026-06-01T00:00:00Z')
+    const fakeIdent = await identitaetSql('evt_checkout_fake', 'checkout.session.completed', null, null, { statusRoh: null, cancel: null, cancelLage: 'FEHLEND', pauseLage: 'FEHLEND', pauseVerhaltenLage: 'FEHLEND', periodeAb: null, periodeAbLage: 'FEHLEND' })
+    await assert.rejects(
+      () => als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_checkout_fake', 'checkout.session.completed', ${fakeIdent.sql}, '${fakeFinger}', NULL, NULL, NULL, '2026-06-01T00:00:00Z')`),
+      /JT003|Snapshot-Version/,
+    )
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_checkout_fake'`), '0')
     const unbekanntFinger = await fp('evt_unbekannt', 'charge.succeeded', null, null, null, null, null, null)
     const unbekanntIdent = await identitaetSql('evt_unbekannt', 'charge.succeeded', null, null, { statusRoh: 'succeeded' })
     const unbekannt = JSON.parse(await als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_unbekannt', 'charge.succeeded', ${unbekanntIdent.sql}, '${unbekanntFinger}', NULL, NULL, NULL, NULL)`))
     assert.equal(unbekannt.ausgang, 'IGNORIERT')
     assert.equal(unbekannt.abo_gueltig, false)
+    assert.equal(await sql(`SELECT anbieter_stand IS NULL AND status IS NULL FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_unbekannt'`), 't')
   })
 
   await t.test('verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig', async () => {

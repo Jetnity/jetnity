@@ -38,6 +38,8 @@ Wiederholung vergleicht die neu eingegangene Ereignisidentität. Der Verarbeitun
 - `JT002` fehlende oder fremde Zuordnung
 - `JT003` ungültige oder unvollständige Evidenz
 
+Ignorierte Ereignisse speichern die Erstellungszeit nur in der Identität. Ohne Snapshot-Übernahme bleibt `anbieter_stand` `NULL`. Eine vorgetäuschte Snapshot-Version wird mit `JT003` abgelehnt.
+
 ## Kontolöschung und Aufbewahrung
 
 Die kanonische Tabelle `abo_private.abos` bleibt beim bestehenden `ON DELETE CASCADE`. Dieses Paket legt keine produktive Lösch- oder Aufbewahrungsfrist fest und koppelt die neuen Tabellen nicht per Fremdschlüssel an `auth.users`, damit die bestehende Kontolöschung unverändert bleibt. Nach einer Kontolöschung bleibt die Verarbeitung fail-closed. Die spätere Aufbewahrung ist ein eigener Product-Owner- und Legal-Entscheid.

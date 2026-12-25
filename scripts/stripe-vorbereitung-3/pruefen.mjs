@@ -10,6 +10,7 @@ const evidence = join(wurzel, 'scripts/stripe-vorbereitung-3/evidence')
 mkdirSync(evidence, { recursive: true })
 mkdirSync(join(evidence, 'vorher-10072a34'), { recursive: true })
 mkdirSync(join(evidence, 'vorher-fce8c1be'), { recursive: true })
+mkdirSync(join(evidence, 'vorher-09c16bc3'), { recursive: true })
 
 const geschuetzt = [
   'lib/abo/abo-stand.ts',
@@ -149,7 +150,7 @@ const sammle = (ordner) => {
   for (const name of readdirSync(ordner).sort()) {
     const pfad = join(ordner, name)
     if (statSync(pfad).isDirectory()) {
-      if (name === 'vorher-10072a34' || name === 'vorher-fce8c1be') continue
+      if (name === 'vorher-10072a34' || name === 'vorher-fce8c1be' || name === 'vorher-09c16bc3') continue
       gefunden.push(...sammle(pfad))
     }
     else if (name !== 'SHA256SUMS') gefunden.push(relative(evidence, pfad))

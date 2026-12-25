@@ -25,8 +25,9 @@ import {
   IDENTITAET_SOLL_HASH_ABO,
 } from '@/lib/abo/stripe/integration/identitaet'
 import {
-  persistenzFehlerAusUnbekannt,
   persistenzFehlerErzeugen,
+  persistenzFehlerNachRollback,
+  persistenzFehlerNachSchreibport,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
@@ -146,8 +147,13 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
   }
   const sqlstateAusFehler = (fehler: unknown) => {
     const text = fehler instanceof Error ? `${fehler.message}\n${'stderr' in fehler ? String((fehler as { stderr?: string }).stderr ?? '') : ''}` : String(fehler)
-    const treffer = text.match(/SQLSTATE:\s*([A-Z0-9]{5})/)
-    return treffer?.[1] ?? (fehler && typeof fehler === 'object' && 'code' in fehler && typeof (fehler as { code: unknown }).code === 'string' ? (fehler as { code: string }).code : null)
+    const treffer = text.match(/SQLSTATE:\s*([A-Z0-9]{5})/) ?? text.match(/ERROR:\s+([A-Z0-9]{5}):/)
+    if (treffer?.[1]) return treffer[1]
+    if (fehler && typeof fehler === 'object' && 'code' in fehler && typeof (fehler as { code: unknown }).code === 'string') {
+      const code = (fehler as { code: string }).code
+      return /^[A-Z0-9]{5}$/.test(code) || code === 'ECONNRESET' ? code : null
+    }
+    return null
   }
 
   await sql(`
@@ -247,7 +253,20 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         }
       } catch (fehler) {
         const sqlstate = sqlstateAusFehler(fehler)
-        throw persistenzFehlerAusUnbekannt(sqlstate ? { code: sqlstate } : fehler, 'VOR_COMMIT')
+        const verbindungsfehler = !sqlstate || sqlstate === 'ECONNRESET' || sqlstate.startsWith('08') || sqlstate === '57P01' || sqlstate === '57P02' || sqlstate === '57P03'
+        if (verbindungsfehler) {
+          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+          sitzungNachFehler(sitzung, unbekannt)
+          throw unbekannt
+        }
+        try {
+          await sql('SELECT 1')
+        } catch {
+          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+          sitzungNachFehler(sitzung, unbekannt)
+          throw unbekannt
+        }
+        throw persistenzFehlerNachRollback({ code: sqlstate })
       }
     },
     sitzungWiederverwendenErlaubt: () => sitzungWiederverwendenErlaubt(sitzung),
@@ -530,6 +549,105 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
       () => als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_alt', 'customer.subscription.updated', '${'d'.repeat(64)}', 'cus_synthetisch_1', 'sub_synthetisch_1', 'aktiv', '2026-01-01T00:00:00Z', '2099-01-01T00:00:00Z', '2026-06-01T00:00:00Z')`),
       /does not exist|existiert nicht/,
     )
+  })
+
+  await t.test('R3: ignorierte Ereignisse ohne Snapshot-Version und belastbarer Transaktionsnachweis', async () => {
+    const ignoriert = await senden(stripeEreignis({ id: 'evt_nativ_r3_ignoriert', type: 'charge.succeeded' }))
+    assert.equal(ignoriert.ok && ignoriert.ausgang, 'IGNORIERT')
+    assert.equal(await sql(`SELECT anbieter_stand IS NULL FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r3_ignoriert'`), 't')
+    assert.equal(await sql(`SELECT ereignis_erstellt IS NOT NULL FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r3_ignoriert'`), 't')
+    const wieder = await senden(stripeEreignis({ id: 'evt_nativ_r3_ignoriert', type: 'charge.succeeded' }))
+    assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
+    const zeit = stripeEreignis({ id: 'evt_nativ_r3_ignoriert', type: 'charge.succeeded' })
+    zeit.created = Math.floor(TEST_JETZT_MS / 1000) + 33
+    const konflikt = await senden(zeit)
+    assert.equal(konflikt.ok, false)
+    if (!konflikt.ok) assert.equal(konflikt.grund, 'WIDERSPRUCH')
+
+    const fake = stripeEreignis({ id: 'evt_nativ_r3_fake', type: 'charge.succeeded' })
+    const fakeRoh = JSON.stringify(fake)
+    const gelesen = ereignisIdentitaetLesen(fakeRoh)
+    assert.equal(gelesen.ok, true)
+    if (!gelesen.ok) return
+    const fakeEingabe = {
+      ereignisId: gelesen.identitaet.ereignisId,
+      ereignisTyp: gelesen.identitaet.ereignisTyp,
+      kunde: 'cus_synthetisch_1',
+      abo: 'sub_synthetisch_1',
+      status: null,
+      gueltigAb: null,
+      gueltigBis: null,
+      anbieterStand: gelesen.identitaet.ereignisErstellt,
+      fingerabdruck: await finger({
+        ereignisId: gelesen.identitaet.ereignisId,
+        ereignisTyp: gelesen.identitaet.ereignisTyp,
+        kunde: 'cus_synthetisch_1',
+        abo: 'sub_synthetisch_1',
+        status: null,
+        gueltigAb: null,
+        gueltigBis: null,
+        anbieterStand: gelesen.identitaet.ereignisErstellt,
+      }),
+      jetztMs: TEST_JETZT_MS,
+      ereignisIdentitaet: gelesen.hash,
+      identitaet: gelesen.identitaet,
+    }
+    await assert.rejects(() => ports.dauerhaftVerarbeiten(fakeEingabe))
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r3_fake'`), '0')
+
+    const resetPorts = {
+      ...ports,
+      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
+        await ports.dauerhaftVerarbeiten(eingabe)
+        const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+        sitzungNachFehler(sitzung, unbekannt)
+        const fehler = new Error('read ECONNRESET') as Error & { code: string }
+        fehler.code = 'ECONNRESET'
+        throw fehler
+      },
+    }
+    snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:05:00.000Z')
+    const resetRoh = JSON.stringify(stripeEreignis({ id: 'evt_nativ_r3_reset' }))
+    const reset = await integrationLokalVerarbeiten({
+      rohkoerper: resetRoh,
+      signaturKopf: stripeSignaturKopf(resetRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: resetPorts,
+    })
+    snapshot = snapshotMitVersion()
+    assert.equal(reset.ok, false)
+    if (!reset.ok) {
+      assert.equal(reset.speicher, 'UNBEKANNT')
+      assert.equal(reset.geschrieben, null)
+      assert.equal(reset.wiederaufnahme, true)
+    }
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r3_reset'`), '1')
+    const gleicheSitzung = await integrationLokalVerarbeiten({
+      rohkoerper: resetRoh,
+      signaturKopf: stripeSignaturKopf(resetRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: resetPorts,
+    })
+    assert.equal(gleicheSitzung.ok, false)
+    if (!gleicheSitzung.ok) assert.equal(gleicheSitzung.speicher, 'UNBEKANNT')
+    sitzung = sitzungAnlegen()
+    const wiederaufnahme = await integrationLokalVerarbeiten({
+      rohkoerper: resetRoh,
+      signaturKopf: stripeSignaturKopf(resetRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports,
+    })
+    assert.equal(wiederaufnahme.ok && wiederaufnahme.ausgang, 'WIEDERHOLUNG')
+
+    const ohneRollback = persistenzFehlerNachSchreibport({ code: 'JT001' })
+    assert.equal(ohneRollback.code, 'UNBEKANNT')
+    const mitRollback = persistenzFehlerNachRollback({ code: 'JT001' })
+    assert.equal(mitRollback.code, 'WIDERSPRUCH')
+    const ohneSqlstate = persistenzFehlerNachSchreibport(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }))
+    assert.equal(ohneSqlstate.code, 'UNBEKANNT')
   })
 
   await t.test('Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters', async () => {

@@ -507,6 +507,11 @@ BEGIN
         'invoice.paid',
         'invoice.payment_failed'
       );
+    IF ignorieren AND (
+      _status IS NOT NULL OR _gueltig_ab IS NOT NULL OR _gueltig_bis IS NOT NULL OR _anbieter_stand IS NOT NULL
+    ) THEN
+      RAISE EXCEPTION 'Ignorierte Ereignisse tragen keine Snapshot-Version.' USING ERRCODE = 'JT003';
+    END IF;
 
     PERFORM pg_catalog.pg_advisory_xact_lock(
       pg_catalog.hashtext('stripe_ereignis_private.ereignisse'), pg_catalog.hashtext(_ereignis_id));

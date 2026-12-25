@@ -436,7 +436,7 @@ kunden|RI_FKey_noaction_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.abos$e
     RAISE EXCEPTION 'Katalog weicht ab: Funktionsrumpf stripe_identitaet_binden';
   END IF;
 
-  erwartet := '180c0f849a31da894b27441d19f6f437f6fbd102d88d3953fd1d42793e90801a';
+  erwartet := '363582c8c384c81d416368e3c0e573cbf5440f6526333026ad2da6c5f29fa0c6';
   SELECT encode(sha256(convert_to(pg_get_functiondef('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure), 'UTF8')), 'hex')
     INTO gelesen;
   IF gelesen IS DISTINCT FROM erwartet THEN

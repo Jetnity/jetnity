@@ -1,8 +1,8 @@
 # Stripe-Vorbereitung, Slice 3: abgesicherte serverseitige Integration
 
-Stand: 25. Dezember 2026. Auftrag: verbindlicher TL-Implementierungsauftrag R2 zu PR #1390, Update 14, mit begrenztem PO-Go. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
+Stand: 25. Dezember 2026. Auftrag: verbindlicher TL-Nacharbeitsauftrag R3 zu PR #1390, Update 14. Option D und der typisierte Persistenzfehler-Vertrag bleiben verbindlich. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
 
-Ausgangs-Exact-Head: `fce8c1beb445e660d438f73c36f4e07b841978f7`, Tree `e4ceb7572eaa06f4dba0bb30fbae222959e49edb`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-fce8c1be/`. Der ältere Stand bleibt unter `vorher-10072a34/`.
+Ausgangs-Exact-Head: `09c16bc38ecef55be2317eb70a967e29269e2807`, Tree `0e8ab3d2ece0cc32538746315c15f7c085c95311`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-09c16bc3/`. Die älteren Stände bleiben unter `vorher-fce8c1be/` und `vorher-10072a34/`.
 
 Basis: `main` `f7a7fdff8898c8856a791647a940e0ff7efb09ab`. PR #1387 bleibt unberührt.
 
@@ -54,6 +54,8 @@ Die kanonische Serialisierung ist längenpräfixierter UTF-8-Text. TypeScript un
 - Vor jeder Wiederholung wird die neu eingegangene Ereignisidentität gegen die dauerhaft gespeicherte Identität geprüft. Historische Verarbeitungseingaben ersetzen diese Identität nicht.
 - Dieselbe Kennung mit anderer Identität wird abgelehnt.
 - Die Erstellungszeit des Ereignisses und die Version des gelesenen Anbieter-Snapshots sind getrennt. Fehlt eine belastbare Snapshot-Version, bleibt die Erstverarbeitung geschlossen.
+- R3.1: Bei ignorierten Ereignissen bleibt `anbieterStand` `null`. Die Erstellungszeit liegt nur in der Ereignisidentität. Eine vorgetäuschte Snapshot-Version wird abgelehnt.
+- R3.2: Schreibport-Fehler ohne bestätigten Rollback bleiben `UNBEKANNT` mit `geschrieben: null`. Nur der transaktionsführende Adapter darf einen Rollback-Nachweis erzeugen. Fingerabdruckfehler vor dem Schreibport bleiben getrennt.
 - Ein älterer Snapshot-Versionsstand überschreibt keinen neueren.
 - Fehler vor dem Schreiben, nach der Abo-Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand.
 - Persistenzfehler sind typisiert. Regex- und Freitextklassifizierung entfallen.
@@ -74,15 +76,15 @@ Die kanonische Serialisierung ist längenpräfixierter UTF-8-Text. TypeScript un
 
 ## Hash-Pins
 
-Nur die durch R2 geänderten Slice-2-Dateien erhalten neue Pins. Unveränderte Schutzdateien behalten ihre bisherigen Werte.
+Nur die durch R3 geänderten Slice-2-Dateien erhalten neue Pins. Unveränderte Schutzdateien behalten ihre bisherigen Werte.
 
 | Datei | alt | neu | Begründung | Auftrag |
 |---|---|---|---|---|
-| `lib/abo/stripe/persistenz/native.test.ts` | `047005065fa2acbed640bf657889f66b8b05180a0e9836142e09abc28f1e18ba` | `1259fd47fdd814e50516ca114f2f26548786e42a5a4739cc2c0c315d06a901a7` | neue RPC-Signatur und R2-Gegenproben | R2 |
-| `docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md` | `553e8adeaa61a91ec8785642aa40777219ee5c02ef514bf2f83656d56af57800` | `64e81749120b2befe4dc80e055f982d1a6741407661ee3db6863e75d781a046c` | Identitätsvertrag und SQLSTATE | R2 |
-| `scripts/db/stripe-ereignisvertrag-1/install.sql` | `898946dd3ebb71dc76f33a262f860f437c7d0145a7b39cd47f26367f9c52ecb1` | `996d68d9b0a7a345e9b04d224bcce73e748c72d33c5af8a9b90532e21cf6950f` | Identitätsspalten und ersetzte RPC | R2 |
-| `lib/abo/stripe/persistenz/vertrag.ts` | `7172da897c08348b5b69d2530a030c0a4ffa89ad6b6b9d6f409221d24e454b1c` | unverändert | Live-Pfad bleibt PREPARED_DISABLED | R2 |
-| `lib/abo/stripe/persistenz/zustand.ts` | `86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a` | unverändert | keine Zustandsänderung | R2 |
+| `lib/abo/stripe/persistenz/native.test.ts` | `1259fd47fdd814e50516ca114f2f26548786e42a5a4739cc2c0c315d06a901a7` | `6eae55a51348d6ef7a1ad486c8bea1651309bdada7491e2b43c8a673719c60fd` | R3.1 Gegenproben für ignorierte Ereignisse | R3 |
+| `docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md` | `64e81749120b2befe4dc80e055f982d1a6741407661ee3db6863e75d781a046c` | `397f768c494f12a02275ce429f9b8753acd5bbb0476c12e88a98ab6a61199c14` | R3.1 Snapshot-Semantik | R3 |
+| `scripts/db/stripe-ereignisvertrag-1/install.sql` | `996d68d9b0a7a345e9b04d224bcce73e748c72d33c5af8a9b90532e21cf6950f` | `3ed19c6a13c1b71ba4901cbbdcf02697b67114a4683ab63e0fa723e6a2432381` | ignorierte Ereignisse ohne Snapshot-Version | R3 |
+| `lib/abo/stripe/persistenz/vertrag.ts` | `7172da897c08348b5b69d2530a030c0a4ffa89ad6b6b9d6f409221d24e454b1c` | unverändert | Live-Pfad bleibt PREPARED_DISABLED | R3 |
+| `lib/abo/stripe/persistenz/zustand.ts` | `86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a` | unverändert | keine Zustandsänderung | R3 |
 
 ## Prüfung
 
@@ -94,10 +96,10 @@ Evidence: `scripts/stripe-vorbereitung-3/evidence/`.
 
 ## Offene Punkte
 
-- Unabhängige R2-Exact-Head-TL-Nachabnahme.
+- Unabhängige R3-Exact-Head-TL-Nachabnahme.
 - Produktive Installation und Aktivierung nur nach eigenem PO-Go.
 - `trialing` bleibt Produktentscheid.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen R2-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.
+STOP zur unabhängigen R3-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.

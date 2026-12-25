@@ -9,8 +9,8 @@ import { identitaetGleich, identitaetHashBilden, type EreignisIdentitaet } from 
 import {
   persistenzFehlerErzeugen,
   sitzungAnlegen,
-  sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
+  transaktionAusfuehren,
   type PersistenzFehler,
   type SitzungLage,
 } from './persistenzfehler'
@@ -142,7 +142,7 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
   let antwortVerloren = optionen.antwortVerloren === true
   let sitzung: SitzungLage = sitzungAnlegen()
 
-  const mitSperre = async <T>(arbeit: () => T): Promise<T> => {
+  const mitSperre = async <T>(arbeit: () => T | Promise<T>): Promise<T> => {
     const vorher = kette
     let freigeben: () => void = () => undefined
     kette = new Promise<void>((resolve) => {
@@ -150,7 +150,7 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     })
     await vorher
     try {
-      return arbeit()
+      return await arbeit()
     } finally {
       freigeben()
     }
@@ -225,6 +225,9 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
       }
 
       if (eingabe.ereignisTyp && ignorieren(eingabe.ereignisTyp)) {
+        if (eingabe.status !== null || eingabe.gueltigAb !== null || eingabe.gueltigBis !== null || eingabe.anbieterStand !== null) {
+          werfen(persistenzFehlerErzeugen({ code: 'EVIDENZ', phase: 'VOR_COMMIT', sqlstate: 'JT003' }))
+        }
         if (optionen.fehlerImEreignisbuch) {
           werfen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }))
         }
@@ -234,12 +237,6 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
           konto: null,
           uebernahme: null,
         })
-        if (antwortVerloren) {
-          antwortVerloren = false
-          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-          sitzungNachFehler(sitzung, unbekannt)
-          throw unbekannt
-        }
         return {
           ok: true,
           ausgang: 'IGNORIERT',
@@ -282,12 +279,6 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
         konto: bindung.konto,
         uebernahme,
       })
-      if (antwortVerloren) {
-        antwortVerloren = false
-        const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-        sitzungNachFehler(sitzung, unbekannt)
-        throw unbekannt
-      }
       return {
         ok: true,
         ausgang: 'VERARBEITET',
@@ -329,7 +320,29 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     identitaetLesen,
     fingerabdruckBilden: fingerabdruckLokalBilden,
     dauerhaftVerarbeiten(eingabe) {
-      return mitSperre(() => verarbeitenJetzt(eingabe))
+      return mitSperre(async () => {
+        if (!sitzungWiederverwendenErlaubt(sitzung)) {
+          werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
+        }
+        const vorher = klonen(welt)
+        const ausgang = await transaktionAusfuehren({
+          sitzung,
+          beginnen: async () => undefined,
+          arbeiten: async () => verarbeitenJetzt(eingabe),
+          commitSenden: async () => {
+            if (antwortVerloren) {
+              antwortVerloren = false
+              throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+            }
+          },
+          zurueckrollen: async () => {
+            welt = vorher
+            return true
+          },
+        })
+        if (!ausgang.ok) throw ausgang.fehler
+        return ausgang.wert
+      })
     },
     ereignisLesen(id) {
       return welt.ereignisse.get(id) ?? null

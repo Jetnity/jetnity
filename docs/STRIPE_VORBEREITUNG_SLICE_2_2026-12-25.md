@@ -1,10 +1,10 @@
 # Stripe-Vorbereitung, Slice 2: dauerhafter Ereignis- und Zuordnungsvertrag
 
-Stand: 25. Dezember 2026. Auftrag: begrenzte R2-Vertragserweiterung zu PR #1390, Update 14, mit PO-Go für das weiterhin `UNAPPLIED` Paket. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
+Stand: 25. Dezember 2026. Auftrag: begrenzte R3-Nacharbeit zu PR #1390, Update 14. Die R2-Vertragserweiterung bleibt `UNAPPLIED`. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
 
-`DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` liegen ausserhalb des R2.4-Schreibkorridors und bleiben unverändert.
+`DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` liegen ausserhalb des R3.3-Schreibkorridors und bleiben unverändert.
 
-Geprüfter Ausgangsstand: Exact-Head `fce8c1beb445e660d438f73c36f4e07b841978f7`, Tree `e4ceb7572eaa06f4dba0bb30fbae222959e49edb`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-2/evidence/vorher-fce8c1be/`. Die älteren Stände bleiben unter `vorher-ee8d3afa/`, `vorher-144b65a0b/` und `vorher-64e1de1b4/`.
+Geprüfter Ausgangsstand: Exact-Head `09c16bc38ecef55be2317eb70a967e29269e2807`, Tree `0e8ab3d2ece0cc32538746315c15f7c085c95311`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-2/evidence/vorher-09c16bc3/`. Die älteren Stände bleiben unter `vorher-fce8c1be/`, `vorher-ee8d3afa/`, `vorher-144b65a0b/` und `vorher-64e1de1b4/`.
 
 ## S2-01 – Bestand
 
@@ -101,6 +101,7 @@ Unverändert aus Slice 1. `trialing` bleibt `unklar`. `abo_gueltig` ist die aktu
 | `VERARBEITET` / `WIDERSPRUCH` | neu | auf `unklar` gesetzt | ja | aktuell |
 | `WIEDERHOLUNG` | unverändert | unverändert | nein | aktuell |
 | `IGNORIERT` | neu, ohne Freigabe | unverändert | nein | nein |
+| `IGNORIERT` ohne Snapshot-Übernahme | `anbieter_stand` bleibt `NULL` | unverändert | nein | nein |
 | widersprüchliche Ereignisidentität | unverändert | unverändert | nein | nein |
 | unbekannte Evidenz | unverändert | unverändert | nein | nein |
 
@@ -111,6 +112,8 @@ Unverändert aus Slice 1. `trialing` bleibt `unklar`. `abo_gueltig` ist die aktu
 Die alte öffentliche Signatur `public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)` darf nicht mehr existieren. Es gibt keine neue öffentliche Funktion ausser der ersetzten RPC.
 
 Der Fingerabdruck bleibt die typisierte JSON-Darstellung der Verarbeitungseingaben. Die Ereignisidentität verwendet eine eigene längenpräfixierte Textserialisierung, damit TypeScript und PostgreSQL bytegenau denselben Hash bilden.
+
+R3.1: Die Ereigniserstellungszeit liegt ausschliesslich in der Identität. Ohne Snapshot-Übernahme bleiben `status`, `gueltig_ab`, `gueltig_bis` und `anbieter_stand` `NULL`. Ein ignoriertes Ereignis mit vorgetäuschter Snapshot-Version wird mit `JT003` abgelehnt.
 
 ## SQLSTATE
 
@@ -128,7 +131,7 @@ Kollisionsprüfung im gesamten Repository vor der Vergabe: keine Treffer für `J
 |---|---|---|---|---|
 | `public.stripe_identitaet_binden(uuid,text,text)` | `bbca8f4ac2c7598a8889dfdf3f1af71ba5cdf7d75d4679439b2396fee46c482e` | `bdec52a1dae5f14e316585aa72437a2c53be1fe3e4537076cd65fe17b12f6189` | Zuordnungsfehler verwenden `JT002` | R2 |
 | `public.stripe_ereignis_verarbeiten(...)` alte 9-arg-Signatur | `aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8` | entfernt | A5: alte Signatur vollständig ersetzt | R2 |
-| `public.stripe_ereignis_verarbeiten(...)` neue 28-arg-Signatur | — | `180c0f849a31da894b27441d19f6f437f6fbd102d88d3953fd1d42793e90801a` | Identität speichern, prüfen und Wiederholung ohne Snapshot | R2 |
+| `public.stripe_ereignis_verarbeiten(...)` neue 28-arg-Signatur | `180c0f849a31da894b27441d19f6f437f6fbd102d88d3953fd1d42793e90801a` | `363582c8c384c81d416368e3c0e573cbf5440f6526333026ad2da6c5f29fa0c6` | ignorierte Ereignisse ohne Snapshot-Version | R3 |
 | `stripe_ereignis_private.ereignis_identitaet_bilden(...)` | — | `0e3da17b2d52527660d1e0ed573237a0568968a4c5b35fd4377bd54f8a239fe9` | kanonische Identität, intern | R2 |
 | `stripe_ereignis_private.konto_aktiv(uuid)` | `bca7635df270d67c967bbd610b7f8504ee7f68f9470241614ed117b9f5b95262` | unverändert | keine fachliche Änderung | R2 |
 | `stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)` | `be9a756e682b294674704e026b56cf4906e3b5b25dfc6799f71171816a3c9338` | unverändert | keine fachliche Änderung | R2 |
@@ -166,15 +169,15 @@ Die bestehende Kontolöschung und das `ON DELETE CASCADE` von `abo_private.abos`
 node scripts/stripe-vorbereitung-2/pruefen.mjs
 ```
 
-Evidence: `scripts/stripe-vorbereitung-2/evidence/`. Die Nachweise des geprüften Ausgangsstands bleiben unter `vorher-fce8c1be/`, `vorher-ee8d3afa/`, `vorher-144b65a0b/` und `vorher-64e1de1b4/`.
+Evidence: `scripts/stripe-vorbereitung-2/evidence/`. Die Nachweise des geprüften Ausgangsstands bleiben unter `vorher-09c16bc3/`, `vorher-fce8c1be/`, `vorher-ee8d3afa/`, `vorher-144b65a0b/` und `vorher-64e1de1b4/`.
 
 ## Offene Punkte
 
-- Unabhängige R2-Exact-Head-TL-Nachabnahme.
+- Unabhängige R3-Exact-Head-TL-Nachabnahme.
 - Produktive Installation nur nach eigenem PO-Go und unabhängigem Readback.
 - `trialing` bleibt Produktentscheid.
 - Aufbewahrung und Kontolöschung der neuen Nachweiszeilen bleiben offen.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen R2-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.
+STOP zur unabhängigen R3-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.

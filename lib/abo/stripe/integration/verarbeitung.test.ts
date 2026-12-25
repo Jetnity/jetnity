@@ -23,7 +23,10 @@ import {
 import {
   persistenzFehlerAusUnbekannt,
   persistenzFehlerErzeugen,
+  persistenzFehlerNachRollback,
+  persistenzFehlerNachSchreibport,
   persistenzFehlerPruefen,
+  rollbackNachweisBestaetigen,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
@@ -475,8 +478,11 @@ describe('R2: Ereignisidentität und typisierte Persistenzfehler', () => {
     assert.equal(unbekannt.code, 'UNBEKANNT')
     assert.equal(unbekannt.geschrieben, null)
     const bekannt = persistenzFehlerAusUnbekannt({ code: 'JT001' }, 'VOR_COMMIT')
-    assert.equal(bekannt.code, 'WIDERSPRUCH')
-    assert.equal(bekannt.geschrieben, false)
+    assert.equal(bekannt.code, 'UNBEKANNT')
+    assert.equal(bekannt.geschrieben, null)
+    const mitRollback = persistenzFehlerNachRollback({ code: 'JT001' })
+    assert.equal(mitRollback.code, 'WIDERSPRUCH')
+    assert.equal(mitRollback.geschrieben, false)
   })
 
   test('COMMIT_GESENDET gilt vor dem Absenden; unklarer Abschluss belastet die Sitzung', async () => {
@@ -524,5 +530,184 @@ describe('R2: Ereignisidentität und typisierte Persistenzfehler', () => {
     const neu = await senden(verloren, stripeEreignis({ id: 'evt_sitzung' }))
     assert.equal(neu.ok && neu.ausgang, 'WIEDERHOLUNG')
     void persistenzFehlerErzeugen
+  })
+})
+
+describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
+  test('ignoriertes Ereignis speichert die Erstellungszeit nur in der Identität und keine Snapshot-Version', async () => {
+    const w = welt()
+    const ereignis = stripeEreignis({ id: 'evt_r3_ignoriert', type: 'charge.succeeded' })
+    const erst = await senden(w, ereignis)
+    assert.equal(erst.ok && erst.ausgang, 'IGNORIERT')
+    const zeile = w.speicher.ereignisLesen('evt_r3_ignoriert')
+    assert.ok(zeile)
+    assert.equal(zeile?.anbieterStand, null)
+    assert.equal(zeile?.status, null)
+    assert.equal(zeile?.identitaet.ereignisErstellt.length > 0, true)
+    assert.notEqual(zeile?.anbieterStand, zeile?.identitaet.ereignisErstellt)
+    const wieder = await senden(w, ereignis)
+    assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
+    assert.equal(w.speicher.ereignisLesen('evt_r3_ignoriert')?.anbieterStand, null)
+    const zeit = stripeEreignis({ id: 'evt_r3_ignoriert', type: 'charge.succeeded' })
+    zeit.created = Math.floor(TEST_JETZT_MS / 1000) + 21
+    const konflikt = await senden(w, zeit)
+    assert.equal(konflikt.ok, false)
+    if (!konflikt.ok) assert.equal(konflikt.grund, 'WIDERSPRUCH')
+    assert.equal(w.speicher.alleEreignisse().length, 1)
+    assert.equal(w.speicher.alleAbos().length, 0)
+  })
+
+  test('vorgetäuschte Snapshot-Version eines ignorierten Ereignisses wird abgelehnt', async () => {
+    const w = welt()
+    const ident = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ id: 'evt_r3_fake', type: 'charge.succeeded' })))
+    assert.equal(ident.ok, true)
+    if (!ident.ok) return
+    await assert.rejects(
+      () => w.speicher.dauerhaftVerarbeiten({
+        ereignisId: ident.identitaet.ereignisId,
+        ereignisTyp: ident.identitaet.ereignisTyp,
+        kunde: TEST_KUNDE,
+        abo: TEST_ABO,
+        status: null,
+        gueltigAb: null,
+        gueltigBis: null,
+        anbieterStand: ident.identitaet.ereignisErstellt,
+        fingerabdruck: fingerabdruckLokalBilden({
+          ereignisId: ident.identitaet.ereignisId,
+          ereignisTyp: ident.identitaet.ereignisTyp,
+          kunde: TEST_KUNDE,
+          abo: TEST_ABO,
+          status: null,
+          gueltigAb: null,
+          gueltigBis: null,
+          anbieterStand: ident.identitaet.ereignisErstellt,
+        }),
+        jetztMs: TEST_JETZT_MS,
+        ereignisIdentitaet: ident.hash,
+        identitaet: ident.identitaet,
+      }),
+      (fehler: unknown) => {
+        const geprueft = persistenzFehlerNachSchreibport(fehler)
+        assert.equal(geprueft.code, 'EVIDENZ')
+        return true
+      },
+    )
+    assert.equal(w.speicher.alleEreignisse().length, 0)
+  })
+
+  test('erfolgreicher Commit mit anschliessendem ECONNRESET bleibt UNBEKANNT', async () => {
+    const w = welt()
+    w.ports.dauerhaftVerarbeiten = async (eingabe) => {
+      await w.speicher.dauerhaftVerarbeiten(eingabe)
+      const fehler = new Error('read ECONNRESET') as Error & { code: string }
+      fehler.code = 'ECONNRESET'
+      throw fehler
+    }
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_reset' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNBEKANNT')
+      assert.equal(ausgang.geschrieben, null)
+      assert.equal(ausgang.wiederaufnahme, true)
+    }
+    assert.equal(w.speicher.ereignisLesen('evt_r3_reset')?.ausgang, 'VERARBEITET')
+  })
+
+  test('erfolgreicher Commit mit untypisiertem Fehlercode bleibt UNBEKANNT', async () => {
+    const w = welt()
+    w.ports.dauerhaftVerarbeiten = async (eingabe) => {
+      await w.speicher.dauerhaftVerarbeiten(eingabe)
+      throw { code: 'XX000' }
+    }
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_xx' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNBEKANNT')
+      assert.equal(ausgang.geschrieben, null)
+      assert.equal(ausgang.wiederaufnahme, true)
+    }
+  })
+
+  test('JT001, JT002 und JT003 ohne bestätigten Rollback bleiben UNBEKANNT', async () => {
+    for (const sqlstate of ['JT001', 'JT002', 'JT003'] as const) {
+      const w = welt()
+      w.ports.dauerhaftVerarbeiten = async () => {
+        throw { code: sqlstate }
+      }
+      const ausgang = await senden(w, stripeEreignis({ id: `evt_r3_${sqlstate}` }))
+      assert.equal(ausgang.ok, false)
+      if (!ausgang.ok) {
+        assert.equal(ausgang.grund, 'PERSISTENZ')
+        assert.equal(ausgang.speicher, 'UNBEKANNT')
+        assert.equal(ausgang.geschrieben, null)
+        assert.equal(ausgang.wiederaufnahme, true)
+      }
+      assert.equal(w.speicher.alleEreignisse().length, 0)
+    }
+  })
+
+  test('manipuliertes Fehlerobjekt mit vorgetäuschter Phase VOR_COMMIT bleibt UNBEKANNT', async () => {
+    const w = welt()
+    w.ports.dauerhaftVerarbeiten = async () => {
+      throw persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' })
+    }
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_fake_phase' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNBEKANNT')
+      assert.equal(ausgang.geschrieben, null)
+      assert.equal(ausgang.wiederaufnahme, true)
+    }
+    const ohneNachweis = persistenzFehlerNachSchreibport(
+      rollbackNachweisBestaetigen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' })),
+    )
+    assert.equal(ohneNachweis.code, 'ZUORDNUNG')
+    const kopie = persistenzFehlerNachSchreibport({
+      ...persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }),
+    })
+    assert.equal(kopie.code, 'UNBEKANNT')
+  })
+
+  test('nachweislich bestätigter Rollback bleibt UNVERAENDERT', async () => {
+    const w = welt({ fehlerVorher: true })
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_rollback' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNVERAENDERT')
+      assert.equal(ausgang.geschrieben, false)
+      assert.equal(ausgang.wiederaufnahme, false)
+    }
+    assert.equal(w.speicher.alleEreignisse().length, 0)
+  })
+
+  test('Fehler vor Übergabe an den Schreibport bleibt ohne Schreibversuch', async () => {
+    const w = welt()
+    w.ports.fingerabdruckBilden = () => {
+      throw new Error('Fingerabdruck nicht bildbar')
+    }
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_finger' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.grund, 'PERSISTENZ')
+      assert.equal(ausgang.speicher, 'UNVERAENDERT')
+      assert.equal(ausgang.geschrieben, false)
+    }
+    assert.equal(w.speicher.alleEreignisse().length, 0)
+  })
+
+  test('Wiederaufnahme nach unbekanntem Commit-Ergebnis und belastete Sitzung', async () => {
+    const w = welt({ antwortVerloren: true })
+    const verloren = await senden(w, stripeEreignis({ id: 'evt_r3_resume' }))
+    assert.equal(verloren.ok, false)
+    if (!verloren.ok) {
+      assert.equal(verloren.speicher, 'UNBEKANNT')
+      assert.equal(verloren.geschrieben, null)
+    }
+    const gleiche = await senden(w, stripeEreignis({ id: 'evt_r3_resume' }))
+    assert.equal(gleiche.ok, false)
+    if (!gleiche.ok) assert.equal(gleiche.speicher, 'UNBEKANNT')
+    w.speicher.sitzungNeu()
+    const wieder = await senden(w, stripeEreignis({ id: 'evt_r3_resume' }))
+    assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
   })
 })
