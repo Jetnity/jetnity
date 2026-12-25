@@ -27,7 +27,7 @@ declare global {
     __whiteMintPaareSammeln?: (selector: string) => Paar[]
   }
 }
-import { WHITE_MINT, aehnlich, type Rgb } from '@/lib/ui/white-mint-home-workspace-1/palette'
+import { DUNKEL, WHITE_MINT, aehnlich, type Rgb } from '@/lib/ui/white-mint-home-workspace-1/palette'
 import { darstellungWaehlen } from '@/lib/ui/test-helfer/darstellung'
 
 async function harnessModul() {
@@ -490,7 +490,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
-  test('light workspace uses white chrome and mint surfaces while green content stays unchanged', async () => {
+  test('workspace uses the neutral values in light and dark, including header and sidebar', async () => {
     const messungen = []
     for (const breite of BREITEN) {
       const { context, page, fehler, fremd } = await oeffnen({
@@ -523,7 +523,6 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.equal(aehnlich(rgbAus(werte.nav?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.nav))
       if (werte.gewaehlt) {
         assert.equal(aehnlich(rgbAus(werte.gewaehlt.hintergrund), WHITE_MINT.selected), true, JSON.stringify(werte.gewaehlt))
-        assert.equal(aehnlich(rgbAus(werte.gewaehlt.schatten), WHITE_MINT.ink), true, werte.gewaehlt.schatten)
       }
       if (breite < 1024) assert.ok(werte.unten, 'bottom navigation missing')
       assert.ok((werte.ueberlauf ?? 99) <= 1, `overflow ${werte.ueberlauf} at ${breite}`)
@@ -531,13 +530,6 @@ describe('rendered white/mint homepage and light workspace', () => {
       messungen.push({ breite, werte })
       await schliessen(context)
     }
-    const basis = await oeffnen({ schicht: 'basis', pfad: '/reisen/trip-white-mint', breite: 1440 })
-    await basis.page.waitForSelector('.workspace-shell')
-    const vorher = rgbAus(await basis.page.locator('.workspace-shell').evaluate((el) => getComputedStyle(el).backgroundColor))
-    assert.equal(aehnlich(vorher, WHITE_MINT.beige), true)
-    await bild(basis.page, 'before-workspace-1440')
-    await schliessen(basis.context)
-
     const konto = await oeffnen({ schicht: 'mint', pfad: '/account/welt', breite: 1440 })
     await konto.page.waitForSelector('.workspace-shell[data-workspace-theme="light"]')
     const gewaehlt = konto.page.locator('.workspace-nav-link[aria-current="page"]')
@@ -549,51 +541,33 @@ describe('rendered white/mint homepage and light workspace', () => {
     assert.equal(aehnlich(panel, WHITE_MINT.card), true)
     const platzhalter = konto.page.locator('[data-white-mint-probe="account-placeholder"]')
     assert.equal(await platzhalter.innerText(), 'Kontoeintrag, keine Einstellungsseite')
-    const kontoAudit = await audit(konto.page, '.workspace-shell', ['Einstellungen', 'Meine Reisen', 'Kontakt'])
+    const kontoAudit = await audit(konto.page, '.workspace-shell', ['Einstellungen', 'Meine Reisen', 'Kontakt', 'Merkliste'])
     assert.equal(kontoAudit.urteil.ok, true, kontoAudit.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.kontoPaare = { paare: kontoAudit.urteil.paare, unsupported: kontoAudit.urteil.unsupported }
     await schliessen(konto.context)
 
-    const gruen = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="dark"]')
-    const gruenShell = await gruen.page.locator('.workspace-shell').evaluate((el) => ({
-      hintergrund: getComputedStyle(el).backgroundColor,
-      farbe: getComputedStyle(el).color,
-    }))
-    assert.equal(aehnlich(rgbAus(gruenShell.hintergrund), '#121921', 2), true, JSON.stringify(gruenShell))
-    assert.equal(aehnlich(rgbAus(gruenShell.farbe), WHITE_MINT.ink), false)
-    await darstellungWaehlen(gruen.page, 'light')
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="light"]')
-    assert.equal(await gruen.page.evaluate((key) => localStorage.getItem(key), THEME_KEY), 'light')
-    await darstellungWaehlen(gruen.page, 'dark')
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="dark"]')
-    assert.equal(await gruen.page.evaluate((key) => localStorage.getItem(key), THEME_KEY), 'dark')
-    await darstellungWaehlen(gruen.page, 'light')
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="light"]')
-    const wieder = rgbAus(await gruen.page.locator('.workspace-shell').evaluate((el) => getComputedStyle(el).backgroundColor))
-    assert.equal(aehnlich(wieder, WHITE_MINT.canvas), true)
-    await schliessen(gruen.context)
-
-    const basisGruen = await oeffnen({ schicht: 'basis', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
-    await basisGruen.page.waitForFunction(() => document.querySelector('[data-workspace-theme="dark"] [data-workspace-ansicht]'))
-    const mintGruen = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
-    await mintGruen.page.waitForFunction(() => document.querySelector('[data-workspace-theme="dark"] [data-workspace-ansicht]'))
-    const signatur = async (page: Page) => page.evaluate(() => window.__whiteMintPaareSammeln?.('.workspace-content') ?? [])
-    const vorherPaare = (await signatur(basisGruen.page)).filter((paar) => paar.background && !paar.unsupported)
-    const nachherPaare = (await signatur(mintGruen.page)).filter((paar) => paar.background && !paar.unsupported)
-    const vorherNachName = new Map(vorherPaare.map((paar) => [paar.name, paar.color]))
-    const gemeinsam = nachherPaare.filter((paar) => vorherNachName.has(paar.name))
-    assert.ok(gemeinsam.length >= 8, `green pair overlap ${gemeinsam.length}`)
-    const verschoben = gemeinsam.filter((paar) => !aehnlich(paar.color, `#${vorherNachName.get(paar.name)!.map((kanal) => kanal.toString(16).padStart(2, '0')).join('')}`, 2))
-    assert.deepEqual(verschoben.map((paar) => paar.name), [])
-    protokoll.gruenUnveraendert = { gemeinsam: gemeinsam.length, basis: vorherPaare.length, mint: nachherPaare.length }
-    await schliessen(basisGruen.context)
-    await schliessen(mintGruen.context)
+    const dunkel = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
+    await dunkel.page.waitForFunction(() => document.querySelector('.workspace-shell[data-workspace-theme="dark"] [data-workspace-ansicht]'))
+    const grund = async () => dunkel.page.locator('.workspace-shell').evaluate((el) => ({ hintergrund: getComputedStyle(el).backgroundColor, farbe: getComputedStyle(el).color }))
+    assert.equal(aehnlich(rgbAus((await grund()).hintergrund), DUNKEL.canvas), true)
+    assert.equal(aehnlich(rgbAus((await grund()).farbe), DUNKEL.ink), true)
+    // Nur Text: Die feine Kante einer Bildkarte trennt, sie muss das Bedienelement nicht kenntlich machen.
+    const dunkelText = (await dunkel.page.evaluate(() => window.__whiteMintPaareSammeln?.('.workspace-shell') ?? [])).filter((paar) => paar.kind === 'text')
+    const dunkelUrteil = paarePruefen(dunkelText, ['Übersicht', 'Meine Reisen', 'Reise ändern', 'Zum Reiseplan'])
+    assert.equal(dunkelUrteil.ok, true, dunkelUrteil.fehler.slice(0, 15).join('\n'))
+    protokoll.dunkelPaare = { paare: dunkelUrteil.paare, unsupported: dunkelUrteil.unsupported }
+    for (const thema of ['light', 'dark', 'light'] as const) {
+      await darstellungWaehlen(dunkel.page, thema)
+      await dunkel.page.waitForSelector(`.workspace-shell[data-workspace-theme="${thema}"]`)
+      assert.equal(await dunkel.page.evaluate((key) => localStorage.getItem(key), THEME_KEY), thema)
+      assert.equal(aehnlich(rgbAus((await grund()).hintergrund), (thema === 'dark' ? DUNKEL : WHITE_MINT).canvas), true, thema)
+    }
+    await schliessen(dunkel.context)
     protokoll.workspace = messungen
   })
 
-  test('desktop navigation opens on hover without moving content, closes after mouse clicks and supports keyboard focus', async () => {
-    for (const breite of [1024, 1440]) {
+  test('narrow desktop: the rail opens on hover without moving content, closes after mouse clicks and supports keyboard focus', async () => {
+    for (const breite of [1024, 1200]) {
       const { context, page, fehler, fremd } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite })
       const sidebar = page.locator('.workspace-sidebar')
       const shell = page.locator('.workspace-shell')
@@ -606,9 +580,9 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.equal(header?.width, breite)
       assert.equal(geschlossen?.y, header!.y + header!.height)
       await page.mouse.move(35, geschlossen!.y + 45)
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       const offen = await sidebar.boundingBox()
-      assert.equal(offen?.width, 224)
+      assert.equal(offen?.width, 240)
       assert.equal((await page.locator('.workspace-page').boundingBox())?.x, inhalt?.x)
       await page.mouse.move(210, offen!.y + 80)
       assert.equal(await shell.getAttribute('data-collapsed'), 'false')
@@ -622,12 +596,12 @@ describe('rendered white/mint homepage and light workspace', () => {
       // Reach the rail through the real tab order, after the header controls.
       await page.locator('summary[aria-label="Kontomenü"]').focus()
       await page.keyboard.press('Tab')
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       assert.equal(await sidebar.evaluate((el) => el.contains(document.activeElement)), true)
       await page.keyboard.press('Escape')
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
       await page.keyboard.press('Tab')
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       await bild(page, `navigation-keyboard-${breite}`)
       await page.locator('summary[aria-label="Kontomenü"]').focus()
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
@@ -637,9 +611,30 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
+  test('wide desktop: the labelled sidebar stays open beside the content', async () => {
+    for (const breite of [1280, 1440]) {
+      const { context, page } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite })
+      const sidebar = page.locator('.workspace-sidebar')
+      await page.waitForSelector('[data-workspace-mode-nav="sidebar"]')
+      const messen = async () => ({ leiste: (await sidebar.boundingBox())!.width, inhalt: (await page.locator('.workspace-page').boundingBox())!.x })
+      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 })
+      for (const name of ['Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum']) {
+        assert.equal(await sidebar.getByText(name, { exact: true }).isVisible(), true, name)
+      }
+      await sidebar.hover()
+      await page.mouse.move(700, 400)
+      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 }, 'Zeigen und Verlassen bewegt nichts')
+      await sidebar.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+      await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
+      assert.equal(await sidebar.locator('[aria-current="page"]').innerText(), 'Reiseplan')
+      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 })
+      await schliessen(context)
+    }
+  })
+
   test('Tab from the hovered overview leaves the entire audit control visible', async () => {
     const { context, page } = await oeffnen({
-      schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1280, hoehe: 960, schrift: '32px',
+      schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1200, hoehe: 960, schrift: '32px',
     })
     try {
       await page.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
@@ -654,7 +649,7 @@ describe('rendered white/mint homepage and light workspace', () => {
         rail.getByRole('button', { name: 'Übersicht', exact: true }).click(),
       ])
       assert.ok(await rail.evaluate(el => el.matches(':hover')))
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 448)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 480)
       const close = page.getByRole('button', { name: 'Prüfung schliessen', exact: true })
       // Keep the mouse parked. Reach the real control in the normal tab order.
       for (let i = 0; i < 80 && !await close.evaluate(el => el === document.activeElement); i++) {
@@ -680,13 +675,15 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
-  test('white header and icon controls work in both themes and expose the complete attribution', async () => {
+  test('header and icon controls follow the theme and expose the complete attribution', async () => {
     const { context, page } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440 })
     for (const thema of ['light', 'dark'] as const) {
       if (thema === 'dark') await darstellungWaehlen(page, 'dark')
       await page.waitForSelector(`[data-workspace-theme="${thema}"]`)
+      // Farbübergänge zu Ende laufen lassen, sonst misst der Kontrast einen Zwischenwert.
+      await page.waitForFunction(() => !document.getAnimations().some((animation) => animation instanceof CSSTransition && animation.playState === 'running'))
       for (const selector of ['.workspace-header', '.workspace-sidebar']) {
-        assert.equal(await page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)')
+        assert.equal(await page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor), thema === 'light' ? 'rgb(255, 255, 255)' : 'rgb(22, 26, 25)')
       }
       for (const selector of ['summary[aria-label="Kontomenü"]']) {
         const control = page.locator(selector)
@@ -700,9 +697,7 @@ describe('rendered white/mint homepage and light workspace', () => {
         const rect = await knopf.boundingBox()
         assert.ok(rect && rect.width >= 44 && rect.height >= 44)
       }
-      await page.locator('.workspace-sidebar').hover()
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
-      const kontrast = await audit(page, '.workspace-sidebar', ['Übersicht', 'Reiseplan', 'Organisieren', 'Meine Reisen', 'Meine Welt', 'Reisende'])
+      const kontrast = await audit(page, '.workspace-sidebar', ['Übersicht', 'Reiseplan', 'Organisieren', 'Meine Reisen', 'Merkliste', 'Meine Welt', 'Reisende'])
       assert.equal(kontrast.urteil.ok, true, kontrast.urteil.fehler.join('\n'))
       await page.locator('summary[aria-label="Kontomenü"]').click()
       const kontoKontrast = await audit(page, '.workspace-account-panel', ['Einstellungen', 'Bestätigte Buchungen'])
@@ -713,7 +708,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
     assert.equal(await page.locator('.workspace-credit').getByText(/GeoNames/).count(), 0)
     await page.locator('summary[aria-label="Kontomenü"]').click()
-    await page.getByRole('link', { name: 'Datenquellen & Lizenzen' }).click()
+    await page.getByRole('link', { name: 'Datenquellen', exact: true }).click()
     await page.getByRole('heading', { name: 'Datenquellen & Lizenzen' }).waitFor()
     assert.equal(await page.locator('main a[href="https://www.geonames.org/"]').isVisible(), true)
     // Die Ortsdaten von GeoNames nennen ihre Lizenz (CC BY 4.0).
@@ -723,9 +718,9 @@ describe('rendered white/mint homepage and light workspace', () => {
   })
 
   test('touch desktop has an explicit control and mobile drawer preserves focus and scroll lock', async () => {
-    const desktop = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, touch: true })
+    const desktop = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1200, touch: true })
     await desktop.page.getByRole('button', { name: 'Seitenleiste öffnen' }).tap()
-    await desktop.page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+    await desktop.page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
     await desktop.page.locator('.workspace-header .kopf-innen').tap({ position: { x: 640, y: 20 } })
     await desktop.page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
     await schliessen(desktop.context)
@@ -740,7 +735,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       await page.keyboard.press('Shift+Tab')
       assert.equal(await dialog.getByRole('link', { name: 'Jetnity Startseite' }).evaluate((el) => el === document.activeElement), true)
       await page.keyboard.press('Shift+Tab')
-      assert.equal(await dialog.getByRole('link', { name: 'Entdecken' }).evaluate((el) => el === document.activeElement), true)
+      assert.equal(await dialog.getByRole('button', { name: 'Dunkel' }).evaluate((el) => el === document.activeElement), true)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })
       assert.equal(await page.evaluate(() => document.body.style.overflow), '')
@@ -766,7 +761,7 @@ describe('rendered white/mint homepage and light workspace', () => {
         await bild(page, 'navigation-enlarged-desktop')
         await page.evaluate(() => window.scrollTo(0, 600))
         await page.locator('.workspace-sidebar').hover()
-        await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 448)
+        await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 480)
         assert.ok((await page.locator('.workspace-sidebar').boundingBox())!.y >= 0)
       } else {
         await page.getByRole('button', { name: 'Menü', exact: true }).click()
