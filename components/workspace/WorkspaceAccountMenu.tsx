@@ -9,13 +9,7 @@ import useWorkspaceTheme from './useWorkspaceTheme'
 
 function DarstellungImMenue() {
   const { theme, setTheme } = useWorkspaceTheme()
-  return (
-    <DarstellungWahl
-      theme={theme}
-      onWahl={setTheme}
-      hinweis="Gilt für Planung, Reisen, Konto und die Einreiseprüfung. Andere öffentliche Seiten bleiben hell."
-    />
-  )
+  return <DarstellungWahl theme={theme} onWahl={setTheme} />
 }
 
 /**

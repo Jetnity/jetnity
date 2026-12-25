@@ -9,6 +9,7 @@
 import * as React from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 import { standAusSitzung, type Sitzungsstand } from '@/lib/auth/oeffentliche-navigation'
 import { genericCreateCtaFuerSitzung } from '@/lib/trips/create-entry'
@@ -21,6 +22,10 @@ type GastCreateLinkProps = {
   className?: string
   onClick?: () => void
   children?: React.ReactNode
+  /** Der Link fehlt auf der Seite, zu der er führen würde. «Reise fortsetzen» in der offenen Reise täte nichts. */
+  amZielVerbergen?: boolean
+  /** Inhalt, wenn der Link stattdessen die bestehende Gastreise öffnet. Ohne Angabe steht dort nur das Wort. */
+  fortsetzen?: React.ReactNode
 }
 
 function clientHolen() {
@@ -37,7 +42,10 @@ export default function GastCreateLink({
   className,
   onClick,
   children,
+  amZielVerbergen = false,
+  fortsetzen,
 }: GastCreateLinkProps) {
+  const pathname = usePathname()
   const [sitzung, setSitzung] = React.useState<Sitzungsstand>('unbekannt')
   const [href, setHref] = React.useState(createHref)
   const [label, setLabel] = React.useState(createLabel)
@@ -99,9 +107,11 @@ export default function GastCreateLink({
     }
   }, [createHref, createLabel, sitzung])
 
+  if (amZielVerbergen && href === pathname) return null
+
   return (
     <Link href={href as Route} className={className} onClick={onClick}>
-      {ersetzen ? label : (children ?? label)}
+      {ersetzen ? (fortsetzen ?? label) : (children ?? label)}
     </Link>
   )
 }

@@ -1,6 +1,6 @@
 // app/layout.tsx
 import '../styles/globals.css'
-/* Homepage and light-workspace presentation only. Green workspace, metadata and providers stay in their own files. */
+/* Hell und Dunkel für alle Seiten ausserhalb der Administration (DESIGN_SYSTEM.md 2.1). */
 import '../styles/white-mint.css'
 import '../styles/startseite.css'
 /* Bildnennung: das ⓘ am Bild, auf öffentlichen Seiten und im Arbeitsbereich dasselbe Bauteil. */
@@ -56,7 +56,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   colorScheme: 'light',
-  themeColor: '#F2F7F4',
+  themeColor: '#f7f8f6',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -66,9 +66,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script id="jetnity-workspace-theme" dangerouslySetInnerHTML={{ __html: WORKSPACE_THEME_BOOT }} />
         <meta name="impact-site-verification" {...{ value: '177c4d97-907d-430b-94d3-f56e271e2508' }} />
       </head>
-      {/* Die Dokumentflaeche bleibt das gemeinsame Token in globals.css.
-          styles/white-mint.css faerbt Ueberdehnen und Koernung nur, solange
-          die Startseite oder der helle Workspace sichtbar sind. */}
       <body className="min-h-screen text-foreground antialiased">
         <script id="jetnity-cmp-bootstrap" dangerouslySetInnerHTML={{ __html: CMP_BOOTSTRAP }} />
         <PrivacyBeeCmpBoundary />

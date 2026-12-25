@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Compass, Globe2, PanelLeftClose, PanelLeftOpen, Plus, Luggage, UsersRound, X } from 'lucide-react'
+import { ArrowRight, Compass, Globe2, Heart, PanelLeftClose, PanelLeftOpen, Plus, Luggage, UsersRound, X } from 'lucide-react'
 import GastCreateLink from '@/components/trips/GastCreateLink'
 import KopfLeiste from '@/components/layout/KopfLeiste'
 import SkipToContentLink from '@/components/layout/SkipToContentLink'
@@ -19,6 +19,7 @@ import './workspace-niveau.css'
 
 const PERSONAL = [
   { label: 'Meine Reisen', href: '/reisen', icon: Luggage },
+  { label: 'Merkliste', href: '/account/merkliste', icon: Heart },
   { label: 'Meine Welt', href: '/account/welt', icon: Globe2 },
   { label: 'Reisende', href: '/account/travellers', icon: UsersRound },
 ] as const
@@ -220,16 +221,10 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
             aria-controls="workspace-navigation" onClick={() => setTouchOpen((value) => !value)}>
             {touchOpen ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
           </button>
-          <section className="workspace-nav-group" aria-label="Reiseplanung">
-            <p className="workspace-kicker">Reiseplanung</p>
+          {/* Nur in einer geöffneten Reise: Die Bereiche kommen per Portal aus WorkspaceTripChrome. */}
+          <section className="workspace-nav-group workspace-trip-group" aria-label="Reiseplanung">
+            <p className="workspace-kicker">Diese Reise</p>
             <div ref={setNavigation} className="workspace-trip-navigation" />
-            <div className="workspace-no-trip">
-              <Link href="/reisen" className="workspace-open-trip"
-                onClick={pathname === '/reisen' ? closeNavigation : finishNavigation} aria-label="Reise auswählen">
-                <Luggage aria-hidden="true" /><span className="workspace-nav-label">Reise auswählen</span>
-              </Link>
-              <p className="workspace-nav-label">Öffne eine Reise, um deinen Plan zu bearbeiten.</p>
-            </div>
           </section>
           <section className="workspace-nav-group">
             <p className="workspace-kicker">Mein Bereich</p>
@@ -242,18 +237,19 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
               ))}
             </nav>
           </section>
-          <DarstellungWahl theme={theme} onWahl={setTheme} />
-          <div className="workspace-sidebar-end">
-            {/* In einer offenen Reise und als „Reise fortsetzen“ fehlt dieser Link auf schmalen Bildschirmen in der einzeiligen Kopfzeile. */}
-            <div className="workspace-drawer-extras">
-              <GastCreateLink createLabel="Reise planen" className="workspace-nav-link" onClick={finishNavigation}>
+          <section className="workspace-nav-group" aria-label="Neue Reise">
+            <nav aria-label="Neue Reise">
+              <GastCreateLink createLabel="Reise planen" className="workspace-nav-link" onClick={finishNavigation} amZielVerbergen
+                fortsetzen={<><ArrowRight aria-hidden="true" /><span className="workspace-nav-label">Reise fortsetzen</span></>}>
                 <Plus aria-hidden="true" /><span className="workspace-nav-label">Reise planen</span>
               </GastCreateLink>
-            </div>
-            <Link href="/entdecken" className="workspace-nav-link" aria-label="Entdecken" onClick={finishNavigation}>
-              <Compass aria-hidden="true" /><span className="workspace-nav-label">Entdecken</span>
-            </Link>
-            <p className="workspace-nav-label">Deine ganze Reise.<br />An einem Ort.</p>
+              <Link href="/entdecken" className="workspace-nav-link" aria-label="Entdecken" onClick={finishNavigation}>
+                <Compass aria-hidden="true" /><span className="workspace-nav-label">Entdecken</span>
+              </Link>
+            </nav>
+          </section>
+          <div className="workspace-sidebar-end">
+            <DarstellungWahl theme={theme} onWahl={setTheme} />
           </div>
         </aside>
         <div className="workspace-page" inert={mobileOpen}>

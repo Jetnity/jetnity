@@ -21,7 +21,8 @@ import { cn } from '@/lib/utils'
  *
  * Variante `oeffentlich`: Das Menü schaltet um und zeigt Menü und Schliessen.
  * Variante `arbeitsbereich`: Das Menü öffnet die Seitenleiste als Dialog.
- * Die weisse Kopfzeile ist in beiden Darstellungen gleich (Marken-Chrome).
+ * Die Kopfzeile folgt der gewählten Darstellung. Im Arbeitsbereich ist «Reise planen» eine
+ * Nebenaktion: Die Hauptaktion steht dort im Inhalt.
  */
 export type KopfVariante = 'oeffentlich' | 'arbeitsbereich'
 
@@ -96,7 +97,7 @@ export default function KopfLeiste({
         {mitte}
         <div className="kopf-rechts">
           {aktionen}
-          <GastCreateLink createLabel="Reise planen" className="kopf-planen workspace-button workspace-primary">
+          <GastCreateLink createLabel="Reise planen" amZielVerbergen className={cn('kopf-planen workspace-button', oeffentlich && 'workspace-primary')}>
             <Plus aria-hidden="true" />
             <span>Reise planen</span>
           </GastCreateLink>
