@@ -60,7 +60,7 @@ export default function TripWorkspaceKosten({ bild, onItem, onBudget }: {
       {leer ? <Leerstand bild={bild} /> : (
         <>
           <ul className="mt-3 grid gap-5">
-            {bild.summen.map((summe) => <Summe key={summe.waehrung} summe={summe} budget={bild.budget} />)}
+            {bild.summen.map((summe) => <Summe key={summe.waehrung} summe={summe} budget={bild.budget} vollstaendig={bild.vollstaendig} />)}
           </ul>
           {bild.budget && !bild.budget.vergleich ? (
             <p className="mt-3 text-meta text-muted-foreground" data-kosten-budget="unvergleichbar">
@@ -113,7 +113,7 @@ function Leerstand({ bild }: { bild: Kostenbild }) {
   )
 }
 
-function Summe({ summe, budget }: { summe: KostenSumme; budget: Kostenbild['budget'] }) {
+function Summe({ summe, budget, vollstaendig }: { summe: KostenSumme; budget: Kostenbild['budget']; vollstaendig: boolean }) {
   const vergleich = budget?.waehrung === summe.waehrung ? budget.vergleich : null
   const anteil = vergleich && budget && budget.betrag > 0 ? Math.min(100, Math.round((vergleich.geplant / budget.betrag) * 100)) : 100
   return (
@@ -131,11 +131,13 @@ function Summe({ summe, budget }: { summe: KostenSumme; budget: Kostenbild['budg
           </div>
           <p className="mt-2 flex min-w-0 flex-wrap justify-between gap-x-4 gap-y-0.5 text-meta text-muted-foreground">
             <span className="font-semibold text-foreground">
+              {/* Solange Preise fehlen, ist der Abstand zum Budget nur ein Zwischenstand. */}
+              {vollstaendig ? null : 'Bisher '}
               {vergleich.rest > 0
                 ? <><Preis betrag={vergleich.rest} waehrung={budget.waehrung} /> unter dem Budget</>
                 : vergleich.rest < 0
                   ? <><Preis betrag={-vergleich.rest} waehrung={budget.waehrung} /> über dem Budget</>
-                  : 'Genau im Budget'}
+                  : 'genau im Budget'}
             </span>
             <span>Budget <Preis betrag={budget.betrag} waehrung={budget.waehrung} /></span>
           </p>

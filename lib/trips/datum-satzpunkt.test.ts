@@ -169,13 +169,13 @@ function einstiegText(zeile: UebersichtZeile): string {
 describe('Meine Reisen: «Hier hast du zuletzt weitergeplant · …»', () => {
   test('Graz vom 27. bis 31. Dezember: genau ein Punkt hinter dem Zeitraum', () => {
     const satz = einstiegText(uebersichtszeile())
-    assert.equal(satz, 'Hier hast du zuletzt weitergeplant · 27. Dez. – 31. Dez. Öffne deinen Reiseplan und mache dort weiter.')
+    assert.equal(satz, 'Hier hast du zuletzt weitergeplant · 27. – 31. Dez. Öffne deinen Reiseplan und mache dort weiter.')
     assert.doesNotMatch(satz, /\.\./)
   })
 
   test('Jahreswechsel behält das Jahr und hat ebenfalls genau einen Punkt', () => {
     const satz = einstiegText(uebersichtszeile({ start_date: '2026-12-27', end_date: '2027-01-03' }))
-    assert.equal(satz, 'Hier hast du zuletzt weitergeplant · 27. Dez. 2026 – 03. Jan. 2027. Öffne deinen Reiseplan und mache dort weiter.')
+    assert.equal(satz, 'Hier hast du zuletzt weitergeplant · 27. Dez. 2026 – 3. Jan. 2027. Öffne deinen Reiseplan und mache dort weiter.')
   })
 
   test('ein Tag, nur Beginn und fehlende Daten bleiben ohne doppelten Punkt', () => {

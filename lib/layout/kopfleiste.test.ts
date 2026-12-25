@@ -30,6 +30,7 @@ function ohneVariante(html: string) {
     .replace(/ class="kopf (kopf-oeffentlich|workspace-header)/, ' class="kopf')
     .replace(/ kopf-menue-oeffentlich| workspace-menu-button/, '')
     .replace(/ workspace-header-brand/, '')
+    .replace(/ workspace-primary/, '')
     .replace(/<section class="workspace-nav-group" data-darstellung-wahl[\s\S]*?<\/section>/, '')
     .replace(/ data-mitte=""/, '')
 }
@@ -44,13 +45,18 @@ describe('KopfLeiste – ein Baustein für beide Kopfzeilen', () => {
       assert.match(html, /<button[^>]*aria-label="Menü"[^>]*aria-controls="ziel-menue"[^>]*class="kopf-menue /)
       assert.match(html, /<a aria-label="Jetnity Startseite" class="kopf-marke[^"]*" href="\/">/)
       assert.match(html, /src="\/brand\/jetnity-logo\.png"/)
-      assert.match(html, /<a class="kopf-planen workspace-button workspace-primary" href="\/planen">[\s\S]*?<span>Reise planen<\/span><\/a>/)
+      assert.match(html, /<a class="kopf-planen workspace-button[^"]*" href="\/planen">[\s\S]*?<span>Reise planen<\/span><\/a>/)
       assert.match(html, /<summary class="kopf-profil" aria-label="Kontomenü"/)
     }
   })
 
   test('ausser den Varianten-Merkmalen und der Darstellungswahl sind die Zeilen identisch', () => {
     assert.equal(ohneVariante(oeffentlich), ohneVariante(arbeitsbereich))
+  })
+
+  test('«Reise planen» ist öffentlich die Hauptaktion, im Arbeitsbereich steht sie im Inhalt', () => {
+    assert.match(oeffentlich, /class="kopf-planen workspace-button workspace-primary"/)
+    assert.match(arbeitsbereich, /class="kopf-planen workspace-button"/)
   })
 
   test('die Variante steht als Attribut und Klasse: öffentlich schaltet das Menü ab 48 rem aus, Arbeitsbereich ab 64 rem', () => {
@@ -95,13 +101,13 @@ describe('KopfLeiste – ein Baustein für beide Kopfzeilen', () => {
 })
 
 describe('KopfLeiste – Darstellungswahl im Menü', () => {
-  test('öffentlich: im Kontomenü, mit Hinweis, wo die Wahl gilt', () => {
+  test('öffentlich: im Kontomenü, ohne Einschränkung, weil die Wahl überall gilt', () => {
     const html = rendern('oeffentlich')
     assert.match(html, /<section class="workspace-nav-group" data-darstellung-wahl="true">/)
     assert.match(html, /<div role="group" aria-label="Darstellung"/)
     assert.match(html, /<span class="workspace-nav-label">Hell<\/span>/)
     assert.match(html, /<span class="workspace-nav-label">Dunkel<\/span>/)
-    assert.match(html, /Gilt für Planung, Reisen, Konto und die Einreiseprüfung\. Andere öffentliche Seiten bleiben hell\./)
+    assert.doesNotMatch(html, /Gilt für|bleiben hell/)
   })
 
   test('Arbeitsbereich: das Kontomenü dupliziert die Wahl nicht, sie bleibt in der Seitenleiste', () => {

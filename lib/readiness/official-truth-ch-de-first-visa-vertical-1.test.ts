@@ -18,7 +18,9 @@ import { requirementsProviderAus, type RequirementsProvider } from './provider'
 import { requirementsProviderNachZustand } from './zustand'
 import { officialChecklist } from './official-presentation'
 import { destinationEssentialsAbleiten } from '@/lib/trips/destination-essentials'
-import * as leereEinreise from '@/lib/trips/ux-u3b-country-empty-1/leere-einreise'
+import * as countryDarstellung from '@/lib/country/darstellung'
+import * as titelName from '@/lib/places/titel-name'
+import * as reisetitel from '@/lib/trips/reisetitel'
 import { beispielreise } from '@/lib/reiseaenderung/fixtures/reise'
 import { itineraryDirekt, itineraryEinTransit } from '@/lib/route/fixtures'
 import { OFFICIAL_REQUIREMENT_TYPES, type Trip, type TripTraveller } from '@/types/trips'
@@ -74,7 +76,10 @@ function assertUnknown(rows: OfficialEvaluation[]) {
 
 const DESTINATION_RENDER_ALLOW = {
   'react/jsx-runtime': () => createRequire(import.meta.url)('react/jsx-runtime'),
-  '@/lib/trips/ux-u3b-country-empty-1/leere-einreise': () => leereEinreise,
+  'lucide-react': () => createRequire(import.meta.url)('lucide-react'),
+  '@/lib/country/darstellung': () => countryDarstellung,
+  '@/lib/places/titel-name': () => titelName,
+  '@/lib/trips/reisetitel': () => reisetitel,
 } as const
 
 function destinationRenderModul(name: string) {
@@ -83,23 +88,24 @@ function destinationRenderModul(name: string) {
 }
 
 function renderDestination(t: Trip, rows: OfficialEvaluation[]) {
-  const file = resolve('components/trips/TripWorkspaceDestinationEssentials.tsx')
+  const file = resolve('components/trips/uebersicht/EinreiseUndZiele.tsx')
   const code = ts.transpileModule(readFileSync(file, 'utf8'), { fileName: file,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
-  const loaded = { exports: {} as { default: React.ComponentType<{ essentials: ReturnType<typeof destinationEssentialsAbleiten> }> } }
+  const loaded = { exports: {} as { default: React.ComponentType<{ essentials: ReturnType<typeof destinationEssentialsAbleiten>; zeilen: readonly never[]; onEinreise: () => void; onVorbereitung: () => void }> } }
   new Function('require', 'module', 'exports', code)((name: string) => destinationRenderModul(name), loaded, loaded.exports)
-  return renderToStaticMarkup(React.createElement(loaded.exports.default, { essentials: destinationEssentialsAbleiten({ reise: t, officialEvaluations: rows }) }))
+  return renderToStaticMarkup(React.createElement(loaded.exports.default, { essentials: destinationEssentialsAbleiten({ reise: t, officialEvaluations: rows }), zeilen: [], onEinreise() {}, onVorbereitung() {} }))
 }
 
-test('destination essentials render allowlist executes only jsx-runtime and the pure empty-entry helper', () => {
+test('destination essentials render allowlist executes only jsx-runtime, icons and pure name helpers', () => {
   assert.deepEqual(Object.keys(DESTINATION_RENDER_ALLOW), [
     'react/jsx-runtime',
-    '@/lib/trips/ux-u3b-country-empty-1/leere-einreise',
+    'lucide-react',
+    '@/lib/country/darstellung',
+    '@/lib/places/titel-name',
+    '@/lib/trips/reisetitel',
   ])
   assert.equal(typeof destinationRenderModul('react/jsx-runtime'), 'object')
-  const helperModul = destinationRenderModul('@/lib/trips/ux-u3b-country-empty-1/leere-einreise') as typeof leereEinreise
-  assert.equal(helperModul.u3bAnzeigeGruppen, leereEinreise.u3bAnzeigeGruppen)
-  assert.equal(helperModul.generischeLeereEinreiseSignatur, leereEinreise.generischeLeereEinreiseSignatur)
+  assert.equal((destinationRenderModul('@/lib/country/darstellung') as typeof countryDarstellung).landName, countryDarstellung.landName)
   for (const name of [
     'react',
     'react-dom',
@@ -109,8 +115,8 @@ test('destination essentials render allowlist executes only jsx-runtime and the 
     '@/lib/trips/destination-essentials',
     '@/lib/country/katalog',
     '@/lib/readiness/engine',
-    '@/lib/trips/ux-u3b-country-empty-1/leere-einreise.ts',
-    ' @/lib/trips/ux-u3b-country-empty-1/leere-einreise',
+    '@/lib/country/darstellung.ts',
+    ' @/lib/country/darstellung',
   ]) {
     assert.throws(() => destinationRenderModul(name), { message: name })
   }
@@ -217,7 +223,9 @@ test('actual account helper → canonical engine → existing checklist and rend
   const entries = officialChecklist({ evaluations: rows, party: t.party!, slots: [{ clientRef: 'synthetic-peer', label: 'Test traveller' }] }).flatMap(g => g.eintraege)
   assert.ok(entries.length > 0); assert.ok(entries.every(e => e.result === 'unknown' && e.aktionen.length === 0))
   const html = renderDestination(t, rows)
-  assert.match(html, /Deutschland/); assert.match(html, /nicht|Unbekannt|unbekannt/)
+  assert.match(html, /Deutschland/); assert.match(html, /Noch nicht bestätigt/)
+  assert.match(html, /data-einreise-stand="offen"/); assert.match(html, /Verbindlich ist die Auskunft der Behörde/)
+  assert.doesNotMatch(html, /Hinweise zu Deutschland/)
   assert.doesNotMatch(html, /Nicht erforderlich|visumfrei|visa-free|auswaertiges-amt|application|Alles bereit/)
   const preparation = renderToStaticMarkup(React.createElement(Reisevorbereitung, { reise: t, officialEvaluations: rows,
     offeneBereiche: new Set(['offizielle-anforderungen'] as const), onBereichOffen() {}, onZiel() {} }))
