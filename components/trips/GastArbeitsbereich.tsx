@@ -357,7 +357,7 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
           reise={reise}
           onUebernehmen={async (etappe, option: HotelOptionSichtbar, _zeitraum, dayId) => {
             const zeitraum = hotelZeitraumAusEtappe(reise, etappe)
-            if (!zeitraum) return 'Für diese Etappe fehlt ein belastbarer Zeitraum.'
+            if (!zeitraum) return 'Für dieses Ziel fehlt ein belastbarer Zeitraum.'
             const aufnahme = alsHotelMomentaufnahme(option, zeitraum)
             if (!aufnahme) return 'Diese Hoteloption ist unvollständig.'
             try {

@@ -145,7 +145,7 @@ async function geometrie(page: Page): Promise<Geometrie> {
     const nav = document.querySelector('[data-workspace-mode-nav]')
     const header = document.querySelector('[data-site-header]')
     const ansicht = document.querySelector('[data-workspace-ansicht]')
-    const plan = document.querySelector('[data-workspace-modus="plan"]')
+    const plan = document.querySelector('[data-trip-atlas]') ?? document.querySelector('[data-workspace-modus="plan"]')
     if (!(nav instanceof HTMLElement) || !(header instanceof HTMLElement)) {
       return { fehler: 'nav oder kopf fehlt' } as Geometrie
     }
@@ -360,7 +360,7 @@ describe('UX U1-A2 navigation geometry', { timeout: 180_000 }, () => {
       const laufZahl = await etappenKnoepfe.count()
       assert.equal(laufZahl, 5, viewport.name+' chronologische Abschnitte')
       await atlas.locator('[data-u1c-lauf][data-u1c-tage~="day-1"]').click()
-      await atlas.locator('.et-tabs').getByRole('button', {name:'Tagesplan'}).click()
+      await atlas.locator('.et-days [data-timeline-tag]').first().click()
       await atlas.getByText(/Synthetische Planzeile 100/).first().waitFor()
       const vorher = await geometrie(page)
       assert.equal(vorher.scrollHeight > viewport.height + 900, true, JSON.stringify(knapp(vorher)))
@@ -394,9 +394,9 @@ describe('UX U1-A2 navigation geometry', { timeout: 180_000 }, () => {
       await scrollZu(page, 0)
       const erreicht = new Set<string>()
       for (let index = 0; index < laufZahl; index += 1) {
-        await atlas.getByRole('button',{name:'Alle Etappen',exact:true}).click()
+        await atlas.getByRole('button',{name:'Ganze Route',exact:true}).click()
         await etappenKnoepfe.nth(index).click()
-        await atlas.locator('.et-tabs').getByRole('button',{name:'Tagesplan'}).click()
+        await atlas.locator('.et-days [data-timeline-tag]').first().click()
         const ids = await page.locator('[data-timeline-tag]').evaluateAll((knoten) => knoten.map((el) => el.getAttribute('data-timeline-tag') ?? ''))
         for (const id of ids) if (id) erreicht.add(id)
       }

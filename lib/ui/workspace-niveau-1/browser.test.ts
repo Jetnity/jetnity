@@ -34,7 +34,7 @@ const BROWSER_ARGS = ['--no-sandbox', '--disable-dev-shm-usage']
 const ANSICHTEN = [
   { name: 'uebersicht', suche: '', ueberschrift: 'Als Nächstes' },
   { name: 'plan', suche: '?ansicht=plan', ueberschrift: 'Deine Route' },
-  { name: 'plan-karte', suche: '?ansicht=plan', ueberschrift: 'Deine Route', klick: 'Karte' },
+  { name: 'plan-karte', suche: '?ansicht=plan', ueberschrift: 'Ziele', klick: 'Karte' },
   { name: 'fluege', suche: '?ansicht=organisieren&kategorie=fluege', ueberschrift: 'Flug suchen' },
   { name: 'unterkunft', suche: '?ansicht=organisieren&kategorie=unterkunft', ueberschrift: 'Unterkunft suchen' },
   { name: 'aktivitaeten', suche: '?ansicht=organisieren&kategorie=aktivitaeten', ueberschrift: 'Aktivitäten entdecken' },
@@ -50,7 +50,7 @@ const SUCHEN = [
   { key: 'unterkunft', tab: 'Unterkunft', fenster: 'Gäste und Zimmer' },
   { key: 'aktivitaeten', tab: 'Aktivitäten', fenster: null },
   { key: 'mietwagen', tab: 'Mietwagen', fenster: 'Fahrer und Zeiten' },
-  { key: 'verbindungen', tab: 'Verbindungen', fenster: 'Reisende' },
+  { key: 'verbindungen', tab: 'Verbindungen', fenster: null },
 ] as const
 
 const OMIO_REGISTER = {
@@ -419,7 +419,7 @@ describe('Workspace-Niveau im echten Browser', () => {
   })
 
   test('Flugsuche: Platzhalter vollständig sichtbar, Vorschlagsliste hängt am Feld und bleibt im Bild', async () => {
-    const platzhalterText = { anbieter: 'Stadt, Land oder Flughafen', ohne: 'Stadt oder Flughafen' }
+    const platzhalterText = { anbieter: 'Stadt oder Flughafen', ohne: 'Stadt oder Flughafen' }
     for (const schicht of ['anbieter', 'ohne'] as const) for (const thema of THEMEN) {
       for (const breite of BREITEN) {
         const { context, page } = await oeffnen(breite, thema, 844, schicht)

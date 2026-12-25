@@ -40,7 +40,7 @@ export default function DatenquellenPage() {
       <Rechtsabschnitt id="unsplash" titel="Fotos von Unsplash">
         <p>
           Unsplash ist die einzige Fotoquelle für Ortsbilder in Jetnity: auf der Startseite, bei den Reiseideen, im Kopf
-          einer Reise, bei den Etappen und in den Karten. Die Fotos stammen von{' '}
+          einer Reise, bei den Zielen und in den Karten. Die Fotos stammen von{' '}
           <a href="https://unsplash.com/?utm_source=jetnity&utm_medium=referral" className={RECHTSLINK}>Unsplash</a>.
           Die Fotografinnen und Fotografen stellen sie unter der{' '}
           <a href={UNSPLASH_LIZENZ_URL} className={RECHTSLINK}>Unsplash-Lizenz</a> zur Verfügung. Unsplash

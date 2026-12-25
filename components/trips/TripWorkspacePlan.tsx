@@ -302,11 +302,11 @@ export default function TripWorkspacePlan({
     if (vorgabe) eintragen(vorgabe, document.activeElement as HTMLElement | null)
   }
   const bearbeiten = (punkt: TripItem, ausloeser: HTMLElement) => {
-    if (punkt.kind === 'flight') return onPunktOeffnen?.(punkt.id, { flugroute: {} })
+    if (punkt.kind === 'flight' && onPunktOeffnen) return onPunktOeffnen(punkt.id, { flugroute: {} })
     editorTrigger.current = ausloeser
     oeffnen({ art: 'bearbeiten', punkt }, ort)
   }
-  const kannBearbeiten = (punkt: TripItem) => Boolean(onPunktBearbeiten) && (punkt.kind === 'flight' ? istManuellerFlug(punkt) && Boolean(onPunktOeffnen) : manuellBearbeitbar(punkt))
+  const kannBearbeiten = (punkt: TripItem) => Boolean(onPunktBearbeiten) && (punkt.kind === 'flight' ? istManuellerFlug(punkt) : manuellBearbeitbar(punkt))
 
   const fokusZurueck = (punktId: string | null) => {
     const fokusId = leben.editorFokus()
@@ -439,7 +439,8 @@ export default function TripWorkspacePlan({
   const zurRoute = () => {
     setZielOhneTage(null)
     setZielForm(null)
-    onZurRoute?.()
+    if (onZurRoute) onZurRoute()
+    else onTagWechseln('')
   }
   const zielHinzufuegen = quelle && onReiseGespeichert ? () => {
     setPosition(null)
@@ -520,7 +521,12 @@ export default function TripWorkspacePlan({
         {ueberblick && etappe ? (
             <Aufenthalt reise={reise} etappe={etappe} tagId={tag?.id ?? null} tage={tage} {...streckenUmAufenthalt(route.zeilen, strecken, etappe.id, tag?.id ?? null)}
               konflikte={konflikte} ohneTag={ohneTagListe(ohneTag.filter((punkt) => punkt.stageId === etappe.id), 'Noch ohne Tag')}
-              onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} onItem={onPunktOeffnen} onStrecke={streckeOeffnen} onUnterkunft={eintragen}
+              onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} onItem={(id) => {
+                const punkt = [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag].find((eintrag) => eintrag.id === id)
+                const ausloeser = document.querySelector<HTMLElement>(`[data-aufenthalt-bearbeiten="${CSS.escape(id)}"]`)
+                if (punkt && ausloeser && kannBearbeiten(punkt)) bearbeiten(punkt, ausloeser)
+                else onPunktOeffnen?.(id)
+              }} onStrecke={streckeOeffnen} onUnterkunft={eintragen}
               onSuche={onEtappensuche} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}
               aktion={tage.length > 0 ? <button type="button" data-plan-hinzufuegen onClick={(ereignis) => hinzufuegen(ereignis.currentTarget)} className={HAUPTKNOPF}><Plus className="h-4 w-4" aria-hidden="true" />Eintrag hinzufügen</button> : null} />
         ) : tag ? (
@@ -558,7 +564,7 @@ export default function TripWorkspacePlan({
   const planVerborgen = formularOffen || detailOffen
   return (
     <section ref={root} tabIndex={-1} aria-label="Reiseplan" data-tagesplan-modul="ein" data-plan-premium="4"
-      data-plan-chronologie={chronologie.gueltig ? 'tag-zuerst' : 'ungueltig'} className="col-span-full min-w-0 outline-none">
+      data-plan-chronologie={chronologie.gueltig ? 'tag-zuerst' : 'ungueltig'} className="col-span-full min-w-0 overflow-x-clip outline-none">
       <PlanRahmen reise={reise} route={route.zeilen} strecken={strecken} etappeId={etappe?.id ?? null} tagId={tag?.id} setzen={platzieren}
         verbindung={kanteWahl.art === 'eindeutig' ? kanteWahl.zeile : undefined} umschalten={ansicht === 'route' && !planVerborgen} onAuswahl={(id, tagDesLaufs) => { setZielForm(null); aufenthaltOeffnen(id, tagDesLaufs) }}
         onEdge={onKanteWaehlen} onSuche={onEtappensuche} onAbbrechen={() => setPlatzieren(false)} onPosition={(punkt) => { setPosition(punkt); setPlatzieren(false) }}>
@@ -585,6 +591,7 @@ export default function TripWorkspacePlan({
           ) : null}
           {meldung ? <p ref={meldungRef} role="alert" tabIndex={-1} data-plan-meldung className="mb-5 rounded-control border border-destructive px-4 py-3 text-body text-destructive">{meldung}</p> : null}
 
+          {formularOffen && ansicht !== 'route' ? rueckweg : null}
           <div hidden={planVerborgen} inert={planVerborgen}>{inhalt}</div>
           <div hidden={!detailOffen || formularOffen} inert={!detailOffen || formularOffen}>
             {onDetailSchliessen ? (

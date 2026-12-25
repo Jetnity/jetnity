@@ -101,7 +101,7 @@ export const BEFUNDE = [
   {
     schluessel: 'reise_ohne_etappen',
     rolle: 'offen',
-    text: 'Diese Reise hat noch keine Etappen.',
+    text: 'Diese Reise hat noch keine Ziele.',
     bezugsart: null,
   },
   {
@@ -145,43 +145,43 @@ export const BEFUNDE = [
   {
     schluessel: 'etappe_ohne_daten',
     rolle: 'offen',
-    text: 'Für diese Etappe fehlen noch Daten.',
+    text: 'Für dieses Ziel fehlen noch Daten.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'etappe_ohne_land',
     rolle: 'offen',
-    text: 'Für diese Etappe fehlt noch das Land.',
+    text: 'Für dieses Ziel fehlt noch das Land.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'etappe_ohne_namen',
     rolle: 'offen',
-    text: 'Diese Etappe hat noch keinen Namen.',
+    text: 'Dieses Ziel hat noch keinen Namen.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'etappe_daten_stehen',
     rolle: 'stand',
-    text: 'Die Daten dieser Etappe stehen.',
+    text: 'Die Daten dieses Ziels stehen.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'etappe_hoechstens_eine_nacht',
     rolle: 'offen',
-    text: 'Diese Etappe ist auf höchstens eine Nacht angelegt.',
+    text: 'Dieses Ziel ist auf höchstens eine Nacht angelegt.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'etappe_ab_einer_woche',
     rolle: 'stand',
-    text: 'Diese Etappe ist auf eine Woche oder länger angelegt.',
+    text: 'Dieses Ziel ist auf eine Woche oder länger angelegt.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'etappe_ausserhalb_zeitraum',
     rolle: 'offen',
-    text: 'Diese Etappe liegt ausserhalb des Reisezeitraums.',
+    text: 'Dieses Ziel liegt ausserhalb des Reisezeitraums.',
     bezugsart: 'etappe',
   },
 
@@ -246,7 +246,7 @@ export const BEFUNDE = [
   {
     schluessel: 'schritt_etappe_ergaenzen',
     rolle: 'schritt',
-    text: 'Eine erste Etappe in der Reiseplanung anlegen.',
+    text: 'Ein erstes Ziel in der Reiseplanung anlegen.',
     bezugsart: null,
   },
   {
@@ -258,31 +258,31 @@ export const BEFUNDE = [
   {
     schluessel: 'schritt_etappendaten_ergaenzen',
     rolle: 'schritt',
-    text: 'Die Daten dieser Etappe ergänzen.',
+    text: 'Die Daten dieses Ziels ergänzen.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'schritt_etappenland_ergaenzen',
     rolle: 'schritt',
-    text: 'Das Land dieser Etappe ergänzen.',
+    text: 'Das Land dieses Ziels ergänzen.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'schritt_etappe_benennen',
     rolle: 'schritt',
-    text: 'Dieser Etappe einen Namen geben.',
+    text: 'Diesem Ziel einen Namen geben.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'schritt_etappe_verlaengern',
     rolle: 'schritt',
-    text: 'Diese Etappe um einen oder mehrere Tage verlängern.',
+    text: 'Dieses Ziel um einen oder mehrere Tage verlängern.',
     bezugsart: 'etappe',
   },
   {
     schluessel: 'schritt_etappe_in_zeitraum_legen',
     rolle: 'schritt',
-    text: 'Diese Etappe in den Reisezeitraum legen.',
+    text: 'Dieses Ziel in den Reisezeitraum legen.',
     bezugsart: 'etappe',
   },
   {

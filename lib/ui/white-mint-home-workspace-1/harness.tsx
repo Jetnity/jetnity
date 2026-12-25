@@ -7,7 +7,7 @@ import GastArbeitsbereich from '@/components/trips/GastArbeitsbereich'
 import WorkspaceShell from '@/components/workspace/WorkspaceShell'
 import PublicChrome from '@/components/workspace/PublicChrome'
 import { paareSammeln } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
-import { gastreiseAnlegen, gastreiseLadenNach } from '@/lib/trips/gastspeicher'
+import { gastreiseAnlegen, gastreiseLadenNach, gastreiseSpeichern } from '@/lib/trips/gastspeicher'
 import type { Trip } from '@/types/trips'
 
 declare global {
@@ -26,7 +26,7 @@ function pfad() {
 function beispielreise(): Trip {
   const vorhanden = gastreiseLadenNach(REISE_ID)
   if (vorhanden) return vorhanden
-  return gastreiseAnlegen({
+  const reise = gastreiseAnlegen({
     clientRef: REISE_ID,
     title: 'Lissabon Beispiel',
     destination: 'Lissabon',
@@ -41,6 +41,11 @@ function beispielreise(): Trip {
     pace: 'balanced',
     interests: ['culture'],
     travelWish: null,
+  })
+  // Ohne Koordinaten zeigt der Reiseplan keine Karte. Die Beispielreise braucht den Umschalter.
+  return gastreiseSpeichern({
+    ...reise,
+    stages: reise.stages.map((etappe) => ({ ...etappe, latitude: 38.7223, longitude: -9.1393 })),
   })
 }
 

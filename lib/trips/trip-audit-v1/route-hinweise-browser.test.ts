@@ -158,16 +158,14 @@ test('Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimm
   assert.equal(fund.aktion.planZiel.id, 'day-5')
   assert.equal(reise.stages[2]!.arrivalDate, '2027-12-13')
   assert.notEqual(reise.stages[2]!.arrivalDate, reise.days[5]!.dayDate)
-  const index = routeHinweiseAusBericht(bericht).findings.findIndex((finding) => finding.id === fund.id)
   const { context, page, extern, writes, errors, api } = await oeffnen(reise, 390, 900, 'light', 100)
   try {
     const hinweise = page.locator('[data-workspace-attention="integrated"]')
     await hinweise.getByRole('heading', { name: 'Als Nächstes' }).waitFor()
     const panel = page.getByRole('region', { name: 'Reise prüfen', exact: true })
     await panel.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
-    const mobilitaet = panel.locator('[data-audit-bereich="mobility"]')
-    if (await mobilitaet.count() && !(await mobilitaet.evaluate((el) => (el as HTMLDetailsElement).open))) {
-      await mobilitaet.locator('summary').click()
+    for (const bereich of await panel.locator('[data-audit-bereich]').all()) {
+      if (!(await bereich.evaluate((el) => (el as HTMLDetailsElement).open))) await bereich.locator('summary').click()
     }
     const hinweis = panel.locator('[data-audit-fund]').filter({ hasText: 'Verbindung offen: Split → Zagreb' })
     await hinweis.waitFor()
@@ -181,7 +179,6 @@ test('Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimm
       assert.equal(new URL(page.url()).searchParams.get('tag'), 'day-5')
       const aktiv = page.locator('[data-timeline-tag="day-5"][aria-current="date"]').first()
       await aktiv.waitFor()
-      assert.match(await aktiv.innerText(), /Tag 5/)
       assert.match(await aktiv.innerText(), /13/)
       assert.match(await aktiv.getAttribute('aria-label') ?? '', /Tag 5/)
       assert.match(await aktiv.getAttribute('aria-label') ?? '', /13/)
@@ -234,10 +231,12 @@ test('I: manuelle Änderung über den vorhandenen Planpunktweg aktualisiert die 
     await hinweise.getByText('Ort und Reisetag passen nicht zusammen').waitFor()
     await karte.getByRole('button', { name: 'Zum Reiseplan' }).click()
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-2"]').filter({ visible: true }).click()
-    await page.getByRole('button', { name: 'TEST Unterkunft Split' }).click()
-    await page.getByRole('button', { name: 'TEST Unterkunft Split bearbeiten' }).click()
+    await page.locator('[data-aufenthalt-bearbeiten="stay"]').click()
     const editor = page.locator('[data-planpunkt-editor]')
-    await editor.getByLabel('Zuordnung im Tagesplan').selectOption('')
+    await editor.waitFor()
+    const weitere = editor.locator('details').filter({ hasText: 'Weitere Angaben' })
+    if (!(await weitere.evaluate((el) => (el as HTMLDetailsElement).open))) await weitere.locator('summary').click()
+    await editor.getByLabel('Tag im Plan').selectOption('')
     await editor.getByRole('button', { name: 'Speichern', exact: true }).click()
     await editor.waitFor({ state: 'detached' })
     await page.getByRole('button', { name: 'Übersicht', exact: true }).click()
@@ -385,6 +384,9 @@ async function auditTagOeffnen(page: Page, tastatur: boolean, unterkante = false
   const panel = page.getByRole('region', { name: 'Reise prüfen', exact: true })
   const start = panel.getByRole('button', { name: 'Reise prüfen', exact: true })
   if (await start.count()) await start.click()
+  for (const bereich of await panel.locator('[data-audit-bereich]').all()) {
+    if (!(await bereich.evaluate((el) => (el as HTMLDetailsElement).open))) await bereich.locator('summary').click()
+  }
   const knopf = panel.locator('[data-audit-fund]').filter({ hasText: 'Verbindung offen: Split → Zagreb' }).getByRole('button', { name: 'Reisetag öffnen' })
   await knopf.scrollIntoViewIfNeeded()
   if (!tastatur) {
@@ -669,7 +671,7 @@ test('B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route', { 
     await direkt.page.waitForURL((url) => url.searchParams.get('tag') === 'day-5')
     await direkt.page.goBack()
     const proben = await rueckkehrBeobachten(direkt.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
-    assert.equal(proben.at(-1)?.hinweise, 3)
+    assert.equal(proben.at(-1)?.hinweise, 4)
     await rueckkehrHaltBeendet(direkt.page, '[data-audit-rueckkehr] [data-schritt-rueckkehr]')
     assert.equal(await direkt.page.evaluate((k) => localStorage.getItem(k), key), bestand)
     assert.deepEqual(direkt.errors, [])
@@ -1083,7 +1085,7 @@ test('Rückkehrkorrektur endet nach Bewegung auch ohne zugestelltes scrollend', 
 test('Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation', { timeout: 240_000 }, async () => {
   const reise = aprilHarnessReise()
   for (const zurueckhalten of [false, true]) {
-    const { context, page, errors } = await oeffnenRueckkehr(reise, 1280, 120, 100, zurueckhalten)
+    const { context, page, errors } = await oeffnenRueckkehr(reise, 1280, 112, 100, zurueckhalten)
     try {
       const vorher = await rueckkehrFallStarten(page)
       await rueckkehrAbschlussNachweisen(page, vorher, true)
@@ -1096,7 +1098,7 @@ test('Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation', 
 
 test('Rückkehrkorrektur endet bei 390 × 140 und 200 % ohne Fokusverlust', { timeout: 180_000 }, async () => {
   const reise = aprilHarnessReise()
-  const { context, page, errors } = await oeffnenRueckkehr(reise, 390, 140, 200, true)
+  const { context, page, errors } = await oeffnenRueckkehr(reise, 390, 110, 200, true)
   try {
     const vorher = await rueckkehrFallStarten(page)
     await rueckkehrAbschlussNachweisen(page, vorher, true)

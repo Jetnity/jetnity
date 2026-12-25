@@ -16,12 +16,12 @@ declare global {
 }
 
 function buehne(teil: Partial<TripStage> & Pick<TripStage, 'id' | 'name' | 'position'>): TripStage {
-  return { countryCode: 'TH', arrivalDate: null, departureDate: null, latitude: null, longitude: null, placeId: null, ...teil }
+  return { countryCode: 'TH', arrivalDate: null, departureDate: null, latitude: 13.7563, longitude: 100.5018, placeId: null, ...teil }
 }
 
 function u1bReise(): Trip {
   const reise = n12Reise()
-  reise.stages = [...reise.stages, buehne({ id: 'stage-bkk-2', name: 'Bangkok', position: 3 })]
+  reise.stages = [...reise.stages.map((stage, index) => ({ ...stage, latitude: 13.7563 + index, longitude: 100.5018 + index })), buehne({ id: 'stage-bkk-2', name: 'Bangkok', position: 3 })]
   const letzter = reise.days[21]
   if (letzter) letzter.stageId = 'stage-bkk-2'
   const tag = reise.days[2]

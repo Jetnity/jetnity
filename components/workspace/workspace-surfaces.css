@@ -61,15 +61,17 @@
   border: 1px solid rgb(255 255 255 / .5); border-radius: 1.375rem; background: rgb(var(--reisekopf-verlauf) / .55);
   color: var(--reisekopf-text, #fff); font-size: .875rem; font-weight: 600; line-height: 1.25; text-align: left; cursor: pointer; list-style: none;
 }
-.workspace-content .reiseoptionen-knopf { padding-inline: .75rem; }
+.workspace-content .reiseoptionen { max-width: 100%; min-width: 0; }
+.workspace-content .reiseoptionen-knopf { padding-inline: .75rem; max-width: 100%; white-space: normal; }
 .reiseoptionen-knopf::-webkit-details-marker { display: none; }
 .workspace-content :is(.reise-aendern-knopf, .reiseoptionen-knopf):hover,
 .workspace-content .reise-aendern-knopf[aria-expanded="true"],
 .workspace-content .reiseoptionen[open] > .reiseoptionen-knopf { background: rgb(var(--reisekopf-verlauf) / .8); }
 .workspace-content :is(.reise-aendern-knopf, .reiseoptionen-knopf):focus-visible { outline: 3px solid #e8fa91; outline-offset: 2px; box-shadow: none; }
 .reiseoptionen { position: relative; }
+.reiseoptionen:not([open]) > .reiseoptionen-feld { display: none; }
 .reiseoptionen-feld {
-  position: absolute; right: 0; top: calc(100% + .5rem); z-index: 5; width: min(20rem, calc(100vw - 3rem)); padding: .5rem;
+  position: absolute; right: 0; top: calc(100% + .5rem); z-index: 5; width: min(20rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); padding: .5rem;
   border: 1px solid var(--workspace-edge); border-radius: 1rem; background: var(--workspace-panel); color: var(--workspace-ink); box-shadow: var(--white-mint-lift-3);
 }
 .workspace-content .reisekopf .reiseoptionen-feld :is(p, h2, h3) { color: inherit; text-shadow: none; }

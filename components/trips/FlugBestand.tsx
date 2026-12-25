@@ -587,13 +587,13 @@ export default function FlugBestand({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-kicker uppercase text-brand-600">Deine Flüge</p>
-          <h2 className="mt-1 text-title text-brand-800">
+          <p className="text-meta font-semibold text-muted-foreground">Deine Flüge</p>
+          <h2 className="mt-1 text-title text-foreground">
             Bestand und Status
           </h2>
-          <p className="mt-1 text-sm leading-6 text-ink-800">{abdeckung.zusammenfassung}</p>
+          <p className="mt-1 text-body text-muted-foreground">{abdeckung.zusammenfassung}</p>
         </div>
-        <Plane className="h-5 w-5 text-brand-600" aria-hidden="true" />
+        <Plane className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
       </div>
 
       {abdeckung.abschnitte.length === 0 && abdeckung.unzugeordnet.length === 0 ? (

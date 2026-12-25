@@ -50,7 +50,7 @@ export default function Strecke({ strecke, schluessel, onItem, onEintragen, onSu
 
 function Karte({ punkt, onItem }: { punkt: TripItem; onItem?: (id: string) => void }) {
   return (
-    <button type="button" data-strecke-eintrag={punkt.id} disabled={!onItem} onClick={() => onItem?.(punkt.id)} className="mt-5 flex w-full min-w-0 items-center gap-3 rounded-card border border-border bg-card p-4 text-left hover:border-input">
+    <button type="button" data-strecke-eintrag={punkt.id} disabled={!onItem} onClick={() => onItem?.(punkt.id)} className="mt-5 flex w-full min-w-0 items-center gap-3 rounded-card border border-input bg-card p-4 text-left hover:border-foreground">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground"><EintragSymbol punkt={punkt} className="h-4 w-4" /></span>
       <span className="min-w-0 flex-1">
         <strong className="block text-subtitle text-foreground [overflow-wrap:anywhere]">{punkt.title}</strong>

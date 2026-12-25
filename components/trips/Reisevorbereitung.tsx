@@ -221,7 +221,7 @@ export default function Reisevorbereitung({
         {reisendeLage === 'hinweis' ? <p data-mehrere-reisende="hinweis">{MEHRERE_REISENDE_HINWEIS}</p> : null}
         {reisendeLage === 'widerspruch' ? <p data-mehrere-reisende="unklar">{KOPFZAHL_WIDERSPRUCH}</p> : null}
         {summary.unknownCountryContext ? (
-          <p>Für mindestens eine Etappe ist der Länderkontext nicht vollständig bestimmbar.</p>
+          <p>Für mindestens ein Ziel ist das Land noch nicht eindeutig.</p>
         ) : null}
       </Hinweis>
 
@@ -798,7 +798,7 @@ function ReisendenKarte({
               <button
                 type="submit"
                 disabled={gesperrt}
-                className="wdp-control flex min-h-11 w-full items-center justify-center break-words rounded-full bg-primary px-4 text-center text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:opacity-60"
+                className="wdp-control wdp-primary flex min-h-11 w-full items-center justify-center break-words rounded-full bg-primary px-4 text-center text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground"
               >
                 Angaben speichern
               </button>

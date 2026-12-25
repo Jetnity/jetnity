@@ -260,7 +260,7 @@ test('der Reiseplan geht die kalendarischen Läufe und nicht die Etappenliste', 
   assert.match(readFileSync('components/trips/reiseplan/knoepfe.ts', 'utf8'), /min-h-11/)
 })
 
-test('Altbestand ohne Modus bleibt Ohne Etappe, ein Flug darin nicht', () => {
+test('Altbestand ohne Modus bleibt Ohne Ziel, ein Flug darin nicht', () => {
   const graph = n12Reise()
   delete graph.dayStageAssignmentMode
   graph.days[0].items = []

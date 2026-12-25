@@ -120,11 +120,11 @@ export default function UnterkunftBestand({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-kicker uppercase text-brand-600">Deine Unterkunft</p>
-          <h2 className="mt-1 text-title text-brand-800">
+          <p className="text-meta font-semibold text-muted-foreground">Deine Unterkunft</p>
+          <h2 className="mt-1 text-title text-foreground">
             Nächte-Abdeckung
           </h2>
-          <p className="mt-1 text-sm leading-6 text-ink-800">{kopf}</p>
+          <p className="mt-1 text-body text-muted-foreground">{kopf}</p>
           {uebergangsNaechte > 0 ? (
             <p className="mt-1 min-w-0 break-words text-sm leading-6 text-ink-800">
               {uebergangsNaechte === 1

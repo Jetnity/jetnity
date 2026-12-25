@@ -82,7 +82,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
             data-u1c-tag-ids={JSON.stringify(tagIds)}
             data-timeline-tag={tagIds[0]}
             onClick={() => onHalt(etappe.id, tagIds[0])}
-            className="et-stage group flex w-full min-w-0 overflow-hidden rounded-card border border-border bg-card text-left hover:border-input"
+            className="et-stage group flex w-full min-w-0 overflow-hidden rounded-card border border-input bg-card text-left hover:border-foreground"
           >
             <StadtbildMiniatur className="et-thumb" ziel={etappe} />
             <span className="flex min-w-0 flex-1 items-center gap-3 p-4">

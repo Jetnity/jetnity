@@ -60,21 +60,19 @@ const BREITEN = [320, 390, 768, 1440] as const
 const THEME_KEY = 'jetnity:workspace-theme:v1'
 const HUELLE = '[data-white-mint="home"]'
 const ANLEGEN = [
-  'Neuer Punkt',
-  'Ort oder Aktivität',
-  'Notiz, optional',
-  'Anfangsdatum, optional',
-  'Anfangszeit, optional',
-  'Enddatum, optional',
-  'Endzeit, optional',
+  'Neuer Eintrag',
+  'Titel',
+  'Tag im Plan',
+  'Beginn',
+  'Ende',
   'Speichern',
   'Abbrechen',
 ] as const
 const BEARBEITEN = [
-  'Punkt bearbeiten',
-  'Notiz, optional',
-  'Zuordnung im Tagesplan',
-  'Anfangsdatum, optional',
+  'Eintrag bearbeiten',
+  'Titel',
+  'Tag im Plan',
+  'Beginn',
   'Speichern',
 ] as const
 
@@ -597,7 +595,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
       await page.mouse.move(350, 300)
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
-      assert.equal(await page.locator('[role="tooltip"], .workspace-tooltip').count(), 0)
+      assert.equal(await page.locator('[role="tooltip"]:not(.leaflet-tooltip), .workspace-tooltip').count(), 0)
       await bild(page, `navigation-collapsed-${breite}`)
 
       // Reach the rail through the real tab order, after the header controls.
@@ -795,14 +793,15 @@ describe('rendered white/mint homepage and light workspace', () => {
     await planOeffnen(page)
     assert.match(page.url(), /ansicht=plan/)
     await page.locator('.et-stage').first().click()
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
-    await page.getByRole('button', { name: 'Punkt hinzufügen' }).first().click()
-    const anlegen = await audit(page, 'form[aria-label="Punkt hinzufügen"]', ANLEGEN)
+    await page.locator('.et-days [data-timeline-tag]').first().click()
+    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    const anlegen = await audit(page, 'form[aria-label="Neuer Eintrag"]', ANLEGEN)
     assert.equal(anlegen.urteil.ok, true, anlegen.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.anlegenPaare = { paare: anlegen.urteil.paare, unsupported: anlegen.urteil.unsupported }
-    await page.getByLabel('Ort oder Aktivität').fill('Mint Markt')
-    await page.getByLabel('Notiz, optional').fill('Weisse Karte')
-    const fokus = await page.getByLabel('Notiz, optional').evaluate((el) => {
+    await page.getByLabel('Titel').fill('Mint Markt')
+    await page.getByText('Weitere Angaben', { exact: true }).click()
+    await page.locator('[data-planpunkt-editor] textarea').fill('Weisse Karte')
+    const fokus = await page.locator('[data-planpunkt-editor] textarea').evaluate((el) => {
       el.focus()
       const stil = getComputedStyle(el)
       return { outline: stil.outlineColor, border: stil.borderColor, background: stil.backgroundColor, color: stil.color }
@@ -814,18 +813,22 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.getByRole('button', { name: 'Speichern' }).click()
     await page.getByText('Weisse Karte').waitFor()
     await page.reload({ waitUntil: 'networkidle' })
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
+    await planOeffnen(page)
+    if (!await page.locator('.et-days').isVisible()) await page.locator('.et-stage').first().click()
+    await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByText('Weisse Karte').waitFor()
+    await page.getByRole('button', { name: 'Mint Markt: Aktionen' }).click()
     await page.getByRole('button', { name: 'Mint Markt bearbeiten' }).click()
-    const bearbeiten = await audit(page, 'form[aria-label="Punkt bearbeiten: Mint Markt"]', BEARBEITEN)
+    const bearbeiten = await audit(page, 'form[aria-label="Eintrag bearbeiten: Mint Markt"]', BEARBEITEN)
     assert.equal(bearbeiten.urteil.ok, true, bearbeiten.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.bearbeitenPaare = { paare: bearbeiten.urteil.paare, unsupported: bearbeiten.urteil.unsupported }
-    await page.getByLabel('Notiz, optional').fill('Nach dem Neuladen')
+    await page.getByText('Weitere Angaben', { exact: true }).click()
+    await page.locator('[data-planpunkt-editor] textarea').fill('Nach dem Neuladen')
     await page.getByRole('button', { name: 'Speichern' }).click()
     await page.getByText('Nach dem Neuladen').waitFor()
     await page.reload({ waitUntil: 'networkidle' })
     await planOeffnen(page)
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
+    await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByText('Nach dem Neuladen').waitFor()
     const tagZwei = page.getByRole('button', { name: /Tag 2/ }).first()
     await tagZwei.click()
@@ -849,16 +852,18 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.goForward()
     await page.getByRole('heading', { name: 'Deine Route' }).waitFor()
     await page.goForward()
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
+    await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByText('Nach dem Neuladen').waitFor()
-    await page.getByRole('button', { name: 'Punkt hinzufügen' }).first().click()
-    const formular = page.getByRole('form', { name: 'Punkt hinzufügen' })
+    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    const formular = page.getByRole('form', { name: 'Neuer Eintrag' })
     await formular.locator('input').first().evaluate((el) => el.removeAttribute('required'))
     await formular.getByRole('button', { name: 'Speichern' }).click()
     const alarm = formular.getByRole('alert')
     await alarm.waitFor()
     const alarmFarbe = rgbAus(await alarm.evaluate((el) => getComputedStyle(el).color))
-    assert.equal(aehnlich(alarmFarbe, '#C12D32', 8), true, JSON.stringify(alarmFarbe))
+    assert.equal(aehnlich(alarmFarbe, '#A62B22', 8), true, JSON.stringify(alarmFarbe))
+    await formular.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+    await page.getByText('Nach dem Neuladen').waitFor()
     await page.evaluate(() => {
       const host = document.querySelector('[data-synthetic-guest]')
       const label = document.createElement('label')

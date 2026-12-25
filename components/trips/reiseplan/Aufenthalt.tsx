@@ -127,7 +127,7 @@ function EintragZeile({ zeile: { item, text, flugteil }, onItem }: { zeile: Zeil
   const gebucht = leistungsstand(item) === 'vom_nutzer_markiert'
   return (
     <li data-aufenthalt-item={item.id} data-aufenthalt-flugteil={flugteil}>
-      <button type="button" disabled={!onItem} onClick={() => onItem?.(item.id)} className="aufenthalt-titel flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-2 text-left hover:bg-muted/60 disabled:hover:bg-transparent">
+      <button type="button" data-aufenthalt-bearbeiten={item.id} data-aufenthalt-fokus={item.id} aria-label={`${item.title} bearbeiten`} disabled={!onItem} onClick={() => onItem?.(item.id)} className="aufenthalt-titel flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-2 text-left hover:bg-muted/60 disabled:hover:bg-transparent">
         <span className="min-w-0 flex-1">
           <span className="block text-body font-semibold text-foreground [overflow-wrap:anywhere]">{item.title}</span>
           {text ? <span className="block text-meta text-muted-foreground [overflow-wrap:anywhere]">{text}</span> : null}

@@ -107,6 +107,7 @@ export default function Organisieren({
       ? kopf.getBoundingClientRect().height : 0
     const oben = leiste.getBoundingClientRect().top + window.scrollY - kopfHoehe - 12
     if (oben < window.scrollY) window.scrollTo({ top: Math.max(0, oben), behavior: 'instant' })
+    document.querySelector(`[data-organisieren-suche="${tab}"] .sl`)?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   }, [tab, uid])
 
   function wechsle(k: Suchkategorie, tastatur = false) {

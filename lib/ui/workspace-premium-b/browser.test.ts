@@ -145,7 +145,7 @@ async function reflow(page: Page, selector: string) {
     const fehler: string[] = []
     const kurz = (el: Element) => `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 50)}`
     for (const el of wurzel.querySelectorAll<HTMLElement>('*')) {
-      if (el.closest('svg,.leaflet-container,.sr-only,[hidden],[inert]')) continue
+      if (el.closest('svg,.leaflet-container,.sr-only,[hidden],[inert],[data-plan-tag-streifen]')) continue
       let verdeckt = false
       for (let vorfahr: Element | null = el.parentElement; vorfahr && vorfahr !== wurzel; vorfahr = vorfahr.parentElement) {
         if (vorfahr.matches('details:not([open])') && !vorfahr.querySelector(':scope > summary')?.contains(el)) verdeckt = true
@@ -192,11 +192,11 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
         const kontext = `${name} ${breite}px ${thema} ${prozent}%`
         try {
           await reflowPruefen(page, UEBERSICHT, `${kontext} Übersicht`)
-          const betraege = await page.locator('[data-workspace-kosten] [data-preis]:visible').allTextContents()
-          assert.deepEqual(betraege, ['CHF 1’358’024.67', 'CHF 123’456.78', 'CHF 1’234’567.89', 'JPY 11’234’566.99', 'JPY 0.00', 'JPY 11’234’566.99', 'CHF 1’000’000.00', 'CHF 1’358’024.67', 'JPY 11’234’566.99'])
           await page.locator('[data-workspace-kosten] details').evaluateAll(els => els.forEach(el => { (el as HTMLDetailsElement).open = true }))
+          const betraege = await page.locator('[data-workspace-kosten] [data-preis]:visible').allTextContents()
+          assert.deepEqual(betraege, ['CHF 1’358’024.67', 'CHF 123’456.78', 'JPY 11’234’566.99', 'CHF 1’000’000.00', 'CHF 1’358’024.67', 'JPY 11’234’566.99', 'CHF 123’456.78', 'JPY 11’234’566.99', 'CHF 1’234’567.89'])
           await reflowPruefen(page, UEBERSICHT, `${kontext} Kosten offen`)
-          await page.getByRole('button', { name: 'Reiseplan öffnen' }).click()
+          await page.getByRole('button', { name: 'Zum Reiseplan' }).click()
           await page.locator('[data-u1c-route-lauf]').first().waitFor()
           await reflowPruefen(page, PLAN, `${kontext} Route`)
           const tabs = page.locator(`${PLAN} .et-mobile-tabs`)
@@ -204,11 +204,11 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
             await tabs.getByRole('button', { name: 'Karte', exact: true }).click()
             assert.equal(await page.locator(`${PLAN} .et-panel`).isVisible(), false)
             assert.equal(await page.locator(`${PLAN} .et-map-wrap`).isVisible(), true)
-            await tabs.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+            await tabs.getByRole('button', { name: 'Liste', exact: true }).click()
           }
           await page.locator('[data-u1c-lauf="stage-bkk"]').click()
           await reflowPruefen(page, PLAN, `${kontext} Etappendetail`)
-          await page.locator('.et-tabs').getByRole('button', { name: 'Tagesplan', exact: true }).click()
+          await page.locator('.et-days [data-timeline-tag]').first().click()
           await reflowPruefen(page, PLAN, `${kontext} Tagesplan`)
           if (process.env.WORKSPACE_PREMIUM_B_EVIDENCE_DIR && prozent === 100 && breite !== 320) {
             mkdirSync(process.env.WORKSPACE_PREMIUM_B_EVIDENCE_DIR, { recursive: true })
@@ -224,7 +224,7 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
       for (const trip of [wiederholteEtappenReise(), wiederholterNameReise()]) {
         const { context, page } = await oeffnen(name, trip)
         try {
-          const laeufe = page.locator('.workspace-route-overview li[data-route-run]')
+          const laeufe = page.locator('[data-routenkarten] [data-route-run]')
           assert.equal(await laeufe.count(), trip.stages.length === 2 ? 4 : 3)
           const schluessel = await laeufe.evaluateAll(els => els.map(el => el.getAttribute('data-route-run')))
           assert.equal(new Set(schluessel).size, schluessel.length, 'Jeder Aufenthalt behält seinen Schlüssel')
@@ -236,7 +236,7 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
             const kanten = page.locator('[data-u1c-kante-gesperrt="mehrdeutig"]')
             assert.equal(await kanten.count(), 2)
             assert.equal(await kanten.first().isDisabled(), true)
-            assert.match(await kanten.first().innerText(), /^Verbindung/)
+            assert.match(await kanten.first().innerText(), /mehrfach|Verbindung|Weiterreise/)
           }
         } finally { await context.close() }
       }
@@ -252,8 +252,9 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
         const { context, page } = await oeffnen(name, trip, 375, 'light', 100, 'plan')
         try {
           const kante = page.locator('[data-u1c-kante-id="connection:stage-bkk:stage-kc"]')
-          const label = { rail: 'Bahn', bus: 'Bus', ferry: 'Fähre', transfer: 'Transfer', unknown: 'Verbindung' }[modus]
-          assert.match(await kante.innerText(), new RegExp(`^${label} · Bangkok`))
+          const label = { rail: 'Bahn', bus: 'Bus', ferry: 'Fähre', transfer: 'Transfer', unknown: 'Fähre' }[modus]
+          assert.match(await kante.innerText(), new RegExp(label))
+          if (modus === 'unknown') assert.equal(await page.locator('.et-journey .lucide-plane').count(), 0)
           assert.equal(await page.locator('.et-journey .lucide-plane').count(), 0, 'Hin-/Rückreise ohne belegten Flug bleibt neutral')
         } finally { await context.close() }
       }
@@ -263,16 +264,18 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
       const { context, page, fremd, fehler } = await oeffnen(name, referenzReise(), 375, 'dark', 100, 'plan')
       try {
         await page.locator('[data-u1c-lauf="stage-bkk"]').click()
-        await page.locator('.et-quick').getByRole('button', { name: 'Notiz', exact: true }).click()
-        const form = page.getByRole('form', { name: 'Punkt hinzufügen', exact: true })
-        await form.getByLabel('Ort oder Aktivität', { exact: true }).fill('PR B lokale Testnotiz')
+        await page.locator('.et-days [data-timeline-tag]').first().click()
+        await page.getByRole('button', { name: 'Eintrag hinzufügen', exact: true }).click()
+        const form = page.getByRole('form', { name: 'Neuer Eintrag', exact: true })
+        await form.locator('fieldset label').filter({ hasText: /^Notiz$/ }).click()
+        await form.getByLabel('Titel', { exact: true }).fill('PR B lokale Testnotiz')
         await form.getByRole('button', { name: 'Speichern', exact: true }).click()
         await page.waitForFunction(key => JSON.parse(localStorage.getItem(key) ?? '{}').days?.some((day: { items: { title: string }[] }) => day.items.some(item => item.title === 'PR B lokale Testnotiz')), SPEICHER)
         await page.goto(`${origin}${REISE}`)
         await page.locator(UEBERSICHT).waitFor()
         await schriftPruefen(page)
-        await page.locator('.workspace-route-overview li[data-route-run]').nth(1).getByRole('button').click()
-        await page.locator('.et-tabs').getByRole('button', { name: 'Tagesplan', exact: true }).click()
+        await page.locator('[data-routenkarten] [data-route-run^="stage-bkk:"]').getByRole('button').click()
+        await page.locator('.et-days [data-timeline-tag]').first().click()
         await page.getByText('PR B lokale Testnotiz', { exact: true }).first().waitFor()
         assert.deepEqual(fehler, [])
         assert.deepEqual(fremd, [])

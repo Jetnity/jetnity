@@ -12,7 +12,7 @@ import type { Trip, TripDay, TripItem, TripStage } from '@/types/trips'
 
 export const REISETAG_OHNE_ZIEL = 'Reisetag mit geplantem Flug/Transfer'
 export const ZUORDNUNG_OFFEN = 'Noch keinem Ziel zugeordnet'
-export const OHNE_ETAPPE = 'Ohne Etappe'
+export const OHNE_ETAPPE = 'Ohne Ziel'
 
 const ISO_TAG = /^\d{4}-\d{2}-\d{2}$/
 

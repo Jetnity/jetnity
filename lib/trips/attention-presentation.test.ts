@@ -240,8 +240,12 @@ describe('Als Nächstes: Darstellung', () => {
     for (const text of [ganz, unklar]) assert.doesNotMatch(text, /<li|<button/)
   })
 
-  test('nach der Reise gibt es kein «Als Nächstes» mehr', () => {
-    assert.equal(html({ vergangen: true, fertig: [{ id: 'unterkunft', text: 'Unterkunft' }] }), '')
+  test('nach der Reise bleibt «Als Nächstes» ruhig und ohne Planungsschritte', () => {
+    const vorbei = html({ vergangen: true, fertig: [{ id: 'unterkunft', text: 'Unterkunft' }] })
+    assert.match(vorbei, /Als Nächstes/)
+    assert.match(vorbei, /Diese Reise liegt hinter dir/)
+    assert.doesNotMatch(vorbei, /data-reiseschritt=/)
+    assert.doesNotMatch(vorbei, /Schon geplant/)
   })
 
   test('opake Kennungen sind kein sichtbarer Text, gespeicherte Titel kein HTML', () => {

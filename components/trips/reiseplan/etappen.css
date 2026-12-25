@@ -3,8 +3,10 @@
 
 /* Die verfügbare Breite in rem entscheidet, ob die Karte daneben passt. Bei 200 % Schrift
    wechselt die Fläche dadurch von selbst in eine Spalte. */
-.et-atlas { container: reiseplan / inline-size; min-width: 0; overflow-wrap: anywhere; }
-.et-panel { min-width: 0; }
+.et-atlas { container: reiseplan / inline-size; min-width: 0; max-width: 100%; overflow-x: clip; overflow-wrap: anywhere; }
+.et-panel { min-width: 0; overflow-x: clip; }
+.et-panel [data-preis] { white-space: normal; overflow-wrap: anywhere; }
+.et-board, .et-map-wrap { min-width: 0; max-width: 100%; }
 .et-map-wrap { position: relative; min-width: 0; }
 .et-map { position: relative; isolation: isolate; height: 62svh; min-height: 20rem; overflow: hidden; border: 1px solid rgb(var(--border)); border-radius: 1.25rem; background: #b3d8dc; }
 .et-canvas { width: 100%; height: 100%; background: #b3d8dc; }
@@ -24,7 +26,7 @@
 }
 
 /* Route: eine Linie, darauf Start, Strecken und nummerierte Aufenthalte. */
-.et-zeile { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: .75rem; padding-block: .25rem; }
+.et-zeile { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: .75rem; min-width: 0; overflow-x: clip; padding-block: .25rem; }
 .et-zeile::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(1rem - 1px); width: 2px; background: rgb(var(--border)); }
 .et-zeile:first-child::before { top: 50%; }
 .et-zeile:last-child::before { bottom: 50%; }
@@ -32,7 +34,7 @@
 .et-marke { position: relative; display: flex; align-self: center; border-radius: 50%; box-shadow: 0 0 0 4px rgb(var(--background)); }
 .et-stage-zeile { position: relative; container: etappenzeile / inline-size; --et-thumb-b: 7rem; }
 
-.et-thumb { display: block; flex: 0 0 var(--et-thumb-b, 5rem); width: var(--et-thumb-b, 5rem); min-height: 6.5rem; background-size: cover; background-position: center; }
+.et-thumb { display: block; flex: 0 0 var(--et-thumb-b, 5rem); width: var(--et-thumb-b, 5rem); max-width: 100%; min-height: 6.5rem; overflow: hidden; background-size: cover; background-position: center; }
 .et-thumb.detail { width: 4.5rem; height: 4.5rem; min-height: 0; flex-basis: 4.5rem; border-radius: .875rem; }
 .et-kopfbild { position: relative; flex-shrink: 0; }
 /* Miniatur als Foto (`StadtbildMiniatur`): ein <img> im Rahmen der Miniatur, nie ein Hintergrundbild ohne Fehlerweg. */

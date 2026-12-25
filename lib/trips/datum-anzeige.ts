@@ -166,5 +166,8 @@ export function aenderungstextLesbar(wert: string): string {
     .replaceAll('Planpunkten', 'Einträgen')
     .replaceAll('Planpunkte', 'Einträge')
     .replaceAll('Planpunkt', 'Eintrag')
+    .replaceAll('ohne Etappe', 'ohne Ziel')
+    .replaceAll('Etappen', 'Ziele')
+    .replaceAll('Etappe', 'Ziel')
     .replaceAll('Eintrage', 'Einträge')
 }

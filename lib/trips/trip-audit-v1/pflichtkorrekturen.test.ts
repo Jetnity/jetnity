@@ -71,7 +71,8 @@ for (const variante of ['Endpunkt fehlt', 'Rückflugzeit fehlt', 'Segmentfolge o
     if (variante === 'Rückflugzeit fehlt') rueck.arrivalTime = null
     if (variante === 'Segmentfolge offen') legs[1]!.segments.push(structuredClone(rueck))
     assert.equal(flugbericht(r).coverage, 'partial')
-    assert.ok(audit(r).findings.some(f => f.domain === 'flights' && f.refs.itemIds?.includes('roundtrip') && /Flugteil 2/.test(f.title + f.detail)))
+    const erwartet = variante === 'Segmentfolge offen' ? /Teil 2/ : /Flugteil 2/
+    assert.ok(audit(r).findings.some(f => f.domain === 'flights' && f.refs.itemIds?.includes('roundtrip') && erwartet.test(f.title + f.detail)))
   })
 }
 test('F3 · Eine bestätigte Hin- und Rückroute zählt zwei ausgewählte Abschnitte', () => {

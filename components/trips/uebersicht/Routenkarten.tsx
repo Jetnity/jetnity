@@ -110,7 +110,7 @@ function Haltkarte({ halt, nummer, einzeln, ungeplant, onOeffnen }: {
         type="button"
         onClick={onOeffnen}
         className={cn(
-          'group flex h-full w-full min-w-0 overflow-hidden rounded-card border border-border bg-card text-left hover:border-input',
+          'group flex h-full w-full min-w-0 overflow-hidden rounded-card border border-input bg-card text-left hover:border-foreground',
           einzeln ? 'flex-col sm:flex-row' : 'flex-row sm:flex-col',
         )}
       >

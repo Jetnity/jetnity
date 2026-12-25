@@ -94,8 +94,8 @@ export default function TripWorkspaceKosten({ bild, onItem, onBudget }: {
 function Leerstand({ bild }: { bild: Kostenbild }) {
   const widerspruch = bild.ungueltig + bild.mehrdeutig > 0
   return (
-    <div className="mt-1">
-      <p className="text-body text-muted-foreground">
+    <div className="mt-1 min-w-0">
+      <p className="min-w-0 text-body text-muted-foreground [overflow-wrap:anywhere]">
         {widerspruch
           ? 'Die gespeicherten Beträge sind unvollständig oder widersprüchlich.'
           : bild.ohnePreis.length > 0

@@ -149,7 +149,7 @@ export default function PlanEintrag({ reise, punkt, zeit, tagesdatum, konflikte 
             {preis.art === 'preis' ? <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="text-body font-semibold text-foreground" /> : null}
           </span>
         ) : null}
-        {punkt.note ? <span className="mt-2 line-clamp-3 text-body leading-6 text-foreground [overflow-wrap:anywhere]">{punkt.note}</span> : null}
+        {punkt.note ? <span className="mt-2 block text-body leading-6 text-foreground [overflow-wrap:anywhere]">{punkt.note}</span> : null}
       </span>
     </>
   )

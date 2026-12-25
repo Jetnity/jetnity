@@ -16,6 +16,7 @@ export const KartensucheKontext = createContext<Suchnavigation | undefined>(unde
 type Aufruf = { reise: Trip; ort?: Reiseort; tag?: string; zurSuche?: Suchnavigation }
 const KartenKontext = createContext<((aufruf: Aufruf) => void) | null>(null)
 const symbole = { Abreise: PlaneLanding, Hotel: BedDouble, Besuch: Landmark, Flughafen: PlaneLanding, Etappe: MapPin }
+const ART_ANZEIGE = { Abreise: 'Abreise', Etappe: 'Ziel', Hotel: 'Hotel', Besuch: 'Besuch', Flughafen: 'Flughafen' } as const
 
 export function Kartenknopf({ reise, ort, tag, zurSuche, children }: Aufruf & { children?: ReactNode }) {
   const oeffnen = useContext(KartenKontext)
@@ -203,14 +204,14 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   const von = ersteKante && orte[ersteKante.von]
   const nach = ersteKante && orte[ersteKante.nach]
   const titel = plan?.verbindung
-    ? [plan.verbindung.vonId, plan.verbindung.nachId].map(id => plan.reise.stages.find(s => s.id === id)?.name ?? 'Etappe').join(' → ')
+    ? [plan.verbindung.vonId, plan.verbindung.nachId].map(id => plan.reise.stages.find(s => s.id === id)?.name ?? 'Ziel').join(' → ')
     : plan?.reise.stages.find(s => s.id === plan.etappe)?.name ?? 'Reisekarte'
   const ortsliste = <>
           <ol>{orte.map((o, i) => {
             if (plan && o.position && (o.art === 'Etappe' || o.art === 'Abreise')) return null
             const Icon = symbole[o.art]; return <li key={o.id}>
             <button type="button" aria-pressed={ortId === o.id} onClick={() => ortWaehlen(o.id)}>
-              <span className="rk-number">{i + 1}</span><span><strong>{o.name}</strong><small><Icon size={14} aria-hidden />{o.art}{o.detail ? ' · ' + o.detail : ''}{!o.position && ' · Standort offen'}</small></span>
+              <span className="rk-number">{i + 1}</span><span><strong>{o.name}</strong><small><Icon size={14} aria-hidden />{ART_ANZEIGE[o.art]}{o.detail ? ' · ' + o.detail : ''}{!o.position && ' · Standort offen'}</small></span>
             </button></li> })}</ol>
           {gewaehlt && !gewaehlt.position && <form className="rk-coords" key={gewaehlt.id} onSubmit={e => {
             e.preventDefault(); const data = new FormData(e.currentTarget)

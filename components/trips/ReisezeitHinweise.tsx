@@ -40,20 +40,20 @@ export default function ReisezeitHinweise({
               ? 'timing-check'
               : 'notice'
       }
-      className="rounded-2xl border border-line-200 bg-white px-4 py-4"
+      className="rounded-card border border-border bg-card px-4 py-4 sm:px-6"
     >
-      <p className="text-kicker uppercase text-brand-600">Reisezeit & Saison</p>
-      <h3 id="reise-zeit-titel" className="mt-1 text-base font-semibold tracking-[-0.02em] text-brand-800">
+      <p className="text-meta font-semibold text-muted-foreground">Reisezeit und Saison</p>
+      <h3 id="reise-zeit-titel" className="mt-1 text-subtitle text-foreground">
         Typischer saisonaler Kontext für diese Reise
       </h3>
-      <p className="mt-1 text-sm leading-6 text-ink-800">{seasonalZusammenfassungText(summary)}</p>
+      <p className="mt-1 text-body text-muted-foreground">{seasonalZusammenfassungText(summary)}</p>
       {summary.timingCheck > 0 ? (
-        <p className="mt-2 text-sm font-semibold text-brand-800">{SEASONAL_KLASSE_TEXT.timing_check}</p>
+        <p className="mt-2 text-sm font-semibold text-foreground">{SEASONAL_KLASSE_TEXT.timing_check}</p>
       ) : summary.timingNotice > 0 ? (
-        <p className="mt-2 text-sm font-semibold text-brand-800">{SEASONAL_KLASSE_TEXT.timing_notice}</p>
+        <p className="mt-2 text-sm font-semibold text-foreground">{SEASONAL_KLASSE_TEXT.timing_notice}</p>
       ) : null}
       {sichtbare[0]?.affectedRefs[0]?.label ? (
-        <p className="mt-1 text-sm leading-6 text-ink-800">Für: {sichtbare[0].affectedRefs[0].label}</p>
+        <p className="mt-1 text-body text-muted-foreground">Für: {sichtbare[0].affectedRefs[0].label}</p>
       ) : null}
 
       {sichtbare.length > 0 && (
@@ -63,7 +63,7 @@ export default function ReisezeitHinweise({
             aria-expanded={offen}
             aria-controls="reise-zeit-detail"
             onClick={() => setOffen((wert) => !wert)}
-            className="mt-3 inline-flex min-h-11 w-full items-center justify-between rounded-full border border-line-200 px-4 text-sm font-semibold text-brand-800 transition hover:border-line-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-between rounded-full border border-input px-4 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-foreground/15"
           >
             {offen ? 'Hinweise schliessen' : 'Hinweise ansehen'}
             <ChevronDown className={cn('h-4 w-4', offen && 'rotate-180')} aria-hidden="true" />
@@ -72,8 +72,8 @@ export default function ReisezeitHinweise({
             {sichtbare.map((eintrag) => (
               <HinweisKarte key={eintrag.factId} evaluation={eintrag} />
             ))}
-            <p className="text-xs leading-5 text-ink-800">
-              Das ist keine exakte Vorhersage. Jetnity ändert Datum, Ziel oder Etappe nicht automatisch.
+            <p className="text-meta text-muted-foreground">
+              Das ist keine exakte Vorhersage. Jetnity ändert Datum oder Ziel nicht automatisch.
             </p>
           </div>
         </>
@@ -90,34 +90,34 @@ function HinweisKarte({ evaluation }: { evaluation: SeasonalEvaluation }) {
   return (
     <article
       data-seasonal-class={evaluation.presentationClass}
-      className="rounded-2xl border border-line-200 bg-surface-25 px-3 py-3"
+      className="rounded-control bg-muted px-3 py-3"
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">
+      <p className="text-meta font-semibold text-muted-foreground">
         {SEASONAL_KLASSE_TEXT[evaluation.presentationClass]}
       </p>
-      <h4 className="mt-1 text-sm font-semibold text-brand-800">
+      <h4 className="mt-1 text-sm font-semibold text-foreground">
         {evaluation.evidence.headline ?? SEASONAL_KATEGORIE_TEXT[evaluation.category]}
       </h4>
       {betroffen ? (
-        <p className="mt-1 text-sm leading-6 text-ink-800">Für diese Region / diesen Zeitraum: {betroffen}</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">Für diese Region / diesen Zeitraum: {betroffen}</p>
       ) : (
-        <p className="mt-1 text-sm leading-6 text-ink-800">{evaluation.reason}</p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">{evaluation.reason}</p>
       )}
-      <p className="mt-1 text-xs leading-5 text-ink-800">
+      <p className="mt-1 text-meta text-muted-foreground">
         {SEASONAL_RELEVANZ_TEXT[evaluation.relevance]}. {evaluation.reason}
       </p>
-      <p className="mt-2 text-xs leading-5 text-ink-800">
+      <p className="mt-2 text-meta text-muted-foreground">
         Als Nächstes: {SEASONAL_AKTION_TEXT[evaluation.nextAction]}
       </p>
       <details className="mt-2">
-        <summary className="cursor-pointer text-xs font-semibold text-brand-800">Quelle, Referenzperiode und Aktualität</summary>
-        <p className="mt-1 text-xs leading-5 text-ink-800">
+        <summary className="cursor-pointer text-meta font-semibold text-foreground">Quelle, Referenzperiode und Aktualität</summary>
+        <p className="mt-1 text-meta text-muted-foreground">
           {evaluation.evidence.authority ?? 'Quelle nicht genannt'} · {SEASONAL_FRISCHE_TEXT[evaluation.freshness]}
           {evaluation.evidence.checkedAt ? ` · Stand ${evaluation.evidence.checkedAt.slice(0, 10)}` : ''}
         </p>
-        {referenz ? <p className="mt-1 text-xs leading-5 text-ink-800">{referenz}</p> : null}
+        {referenz ? <p className="mt-1 text-meta text-muted-foreground">{referenz}</p> : null}
         {evaluation.evidence.sourceUrl ? (
-          <p className="mt-1 break-all text-xs leading-5 text-ink-800">{evaluation.evidence.sourceUrl}</p>
+          <p className="mt-1 break-all text-meta text-muted-foreground">{evaluation.evidence.sourceUrl}</p>
         ) : null}
       </details>
     </article>
