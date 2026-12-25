@@ -36,17 +36,35 @@
 // nichts – er begrenzt. Ihn zu fälschen bringt niemandem mehr als ihn zu
 // löschen, und beides fängt das gemeinsame Tageskontingent der Gäste auf, das
 // kleiner ist als das gesamte.
+//
+// ---------------------------------------------------------------------------
+// Konto, Testkontingent und Abo
+// ---------------------------------------------------------------------------
+//
+// Vorbereitet und abgeschaltet (`JETNITY_KI_ABO`). Eingeschaltet entscheidet
+// `public.ki_anfrage_beanspruchen()` und bucht in derselben Transaktion die Schranke
+// oben. Bis dahin ändert sich hier nichts, auch nicht für Gäste. Stand und
+// Reihenfolge: docs/ABOSYSTEM_SLICE_1_2026-12-24.md.
 
 import 'server-only'
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 
+import {
+  KI_NICHT_VERFUEGBAR,
+  KONTO_ERFORDERLICH,
+  anfrageFingerabdruck,
+  kiAboZustand,
+  kiAblehnungLesen,
+  kiEntscheidungLesen,
+} from '@/lib/abo/ki-anfrage'
 import { problemAus } from '@/lib/api/datenbank-lesen'
 import { GAST_COOKIE_VERTRAG, istGueltigeGastkennung } from '@/lib/modell/gast-cookie'
 import type { Ergebnisklasse, Modellfunktion } from '@/lib/modell/konfiguration'
 import type { Modellname, Tokennutzung } from '@/lib/modell/preise'
 import { createServerActionClient } from '@/lib/supabase/server'
+import { konto } from '@/lib/trips/anlegen'
 import type { Database } from '@/types/supabase'
 
 export type Kontingentergebnis =
@@ -116,6 +134,23 @@ async function kontoId(): Promise<string | null> {
   return data.user.id
 }
 
+function ablehnung(error: { code: string; message: string }, status: number): Kontingentergebnis {
+  // `PT429` (neuer HTTP-429-Vertrag), altes `53400` und `22023` tragen
+  // Meldungen, die für Reisende geschrieben sind –
+  // erschöpftes Kontingent, fehlende Sitzungskennung, unbekanntes Modell.
+  // Alles andere ist ein Defekt oder ein Ausfall und bekommt den allgemeinen
+  // Satz; die Begründung der Datenbank gehört dann nicht in den Browser.
+  if (error.code === 'PT429' || error.code === '53400' || error.code === '22023' || error.code === 'P0001') {
+    return { ok: false, meldung: error.message }
+  }
+
+  const problem = problemAus({ data: null, error, status }, error)
+  return {
+    ok: false,
+    meldung: problem.status === 503 ? AUSGELASTET : NICHT_KONFIGURIERT,
+  }
+}
+
 /**
  * Bucht einen Aufruf, bevor er stattfindet.
  *
@@ -123,13 +158,35 @@ async function kontoId(): Promise<string | null> {
  * geliefert hat, darf ein bezahlter Aufruf geschehen. Ein Fehlschlag – auch ein
  * technischer – ist ein Nein. Fail closed heisst hier: Wer nicht zählen kann,
  * ruft nicht auf.
+ *
+ * `inhalt` beschreibt die Anfrage des Menschen. Mehrere Modellaufrufe derselben
+ * Anfrage tragen denselben Inhalt und zählen im Testkontingent einmal.
  */
 export async function kontingentBeanspruchen(
   funktion: Modellfunktion,
   modell: Modellname,
+  inhalt: readonly (string | number)[],
 ): Promise<Kontingentergebnis> {
+  const abo = kiAboZustand(process.env.JETNITY_KI_ABO)
+  if (abo === 'BLOCKIERT') return { ok: false, meldung: KI_NICHT_VERFUEGBAR }
+
   const dienst = modelldienst()
   if (!dienst) return { ok: false, meldung: NICHT_KONFIGURIERT }
+
+  if (abo === 'AKTIV') {
+    // `konto()` verlangt auch den zweiten Faktor, wo er Pflicht ist: Hier wird aus
+    // dem Kontingent eines Kontos bezahlt, nicht nur gezählt.
+    const { benutzerId } = await konto()
+    if (!benutzerId) return { ok: false, meldung: KONTO_ERFORDERLICH }
+
+    const { data, error, status } = await (dienst as SupabaseClient).rpc('ki_anfrage_beanspruchen', {
+      _funktion: funktion,
+      _modell: modell,
+      _konto: benutzerId,
+      _fingerabdruck: await anfrageFingerabdruck(inhalt),
+    })
+    return error ? ablehnung({ ...error, message: kiAblehnungLesen(error) }, status) : kiEntscheidungLesen(data)
+  }
 
   const { data, error, status } = await dienst.rpc('modell_kontingent_beanspruchen', {
     _funktion: funktion,
@@ -138,22 +195,7 @@ export async function kontingentBeanspruchen(
     _konto: (await kontoId()) ?? undefined,
   })
 
-  if (error) {
-    // `PT429` (neuer HTTP-429-Vertrag), altes `53400` und `22023` tragen
-    // Meldungen, die für Reisende geschrieben sind –
-    // erschöpftes Kontingent, fehlende Sitzungskennung, unbekanntes Modell.
-    // Alles andere ist ein Defekt oder ein Ausfall und bekommt den allgemeinen
-    // Satz; die Begründung der Datenbank gehört dann nicht in den Browser.
-    if (error.code === 'PT429' || error.code === '53400' || error.code === '22023' || error.code === 'P0001') {
-      return { ok: false, meldung: error.message }
-    }
-
-    const problem = problemAus({ data: null, error, status }, error)
-    return {
-      ok: false,
-      meldung: problem.status === 503 ? AUSGELASTET : NICHT_KONFIGURIERT,
-    }
-  }
+  if (error) return ablehnung(error, status)
 
   if (typeof data !== 'string' || !data) return { ok: false, meldung: AUSGELASTET }
 
