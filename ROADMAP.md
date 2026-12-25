@@ -2,7 +2,7 @@
 
 ## 25.12.2026 – Gesamt-Überarbeitung, Draft zur Abnahme
 
-PO-Direktauftrag vom 25.12.2026. Startseite, Workspace und öffentliche Seiten folgen zwei neutrale Darstellungen und genau einen Platz je Information (ADR-0281). Die vier Live-Mängel der Reiseübersicht sind behoben. Keine Datenbank-, Auth- oder Admin-Änderung, CHF 0. Unabhängige Abnahme steht aus. [Bericht](docs/JETNITY_AIRBNB_OVERHAUL_2026-12-25.md).
+PO-Direktauftrag vom 25.12.2026. Startseite, Workspace und öffentliche Seiten folgen zwei neutrale Darstellungen und genau einen Platz je Information (ADR-0281). Die vier Live-Mängel der Reiseübersicht sind behoben. `main` `5d2f89c8` ist per Merge enthalten. Keine Datenbank-, Auth- oder Admin-Änderung, CHF 0. Unabhängige Nachabnahme steht aus. [Bericht](docs/JETNITY_AIRBNB_OVERHAUL_2026-12-25.md) · [Parität](docs/JETNITY_AIRBNB_REGRESSIONSPARITAET_2026-12-25.md).
 
 ## 24.12.2026 – Professioneller Admin-Bereich, Slice 1, Draft zur Abnahme
 
