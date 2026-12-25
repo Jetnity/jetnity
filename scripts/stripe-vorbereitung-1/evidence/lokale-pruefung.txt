@@ -1,0 +1,24 @@
+Stripe-Vorbereitung Slice 1 – lokale Prüfung
+Datum: 2026-12-25
+Basis: cb24085712d470f7c3e2d1e00cd46c7d2af931d9
+Zustand: PREPARED_DISABLED
+
+PASS  node scripts/stripe-vorbereitung-1/pruefen.mjs
+      44/44 Tests: 28 neu unter lib/abo/stripe, 16 bestehende Abo-Anbindungstests
+PASS  npm run typecheck
+PASS  npm run lint  (0 errors)
+PASS  npm run check:dead
+PASS  npm run check:exports
+PASS  npm run check:deps
+PASS  npm run check:api-schutz
+PASS  npm run check:schema-bezug
+PASS  npm run check:operating-mode
+PASS  npm run build
+PASS  node --test scripts/official-truth-bg1-five-minute-integrity-alarm.test.mjs  (7/7)
+
+NOT_RUN  lib/abo/ki-kontingent-native.test.ts
+         Ursache: local_postgresql_not_available
+         Die Datei bleibt byte-identisch. Massgebend ist die Pflicht-CI.
+
+Keine externen Stripe- oder Modellanfragen in den lokalen Prüfungen.
+Keine neuen Dependencies. Keine öffentlichen Checkout-, Portal- oder Webhook-Routen.
