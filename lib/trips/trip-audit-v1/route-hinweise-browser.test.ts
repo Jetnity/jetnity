@@ -13,8 +13,18 @@ const origin = 'http://127.0.0.1:3487'
 const key = 'jetnity:reise:v3'
 const ziel = '/reisen/trip-white-mint?ansicht=uebersicht'
 const belege = process.env.ROUTE_FEASIBILITY_EVIDENCE_DIR
+// offsetHeight rundet ganzzahlig. 43,6 CSS-px würde allein als 44 durchgehen.
+// Die geometrische Höhe darf nur den nachgewiesenen Float-Fehler unterschreiten:
+// 44 - 43.999969482421875 = 2^-15 < 0,0001 CSS-px.
+const TIPPFLAECHE_MIN_CSS_PX = 44
+const TIPPFLAECHE_FLOAT_TOLERANZ_CSS_PX = 0.0001
 let browser: Browser
 let html: string
+
+function tippflaecheMindestens44(layoutHoehe: number, geometrischeHoehe: number) {
+  return layoutHoehe >= TIPPFLAECHE_MIN_CSS_PX
+    && geometrischeHoehe >= TIPPFLAECHE_MIN_CSS_PX - TIPPFLAECHE_FLOAT_TOLERANZ_CSS_PX
+}
 
 function konfliktReise() {
   const reise = aufenthaltFixture()
@@ -131,13 +141,16 @@ test('G/Sicht: mehr als drei Hinweise, Hell/Dunkel, 320/390/1280, 100/200 %, kei
       }
       for (const el of await hinweise.getByRole('button').all()) {
         const box = await el.boundingBox()
-        const offsetHeight = await el.evaluate((element) => {
+        const masse = await el.evaluate((element) => {
           if (!(element instanceof HTMLElement)) throw new Error('Hinweis-Schaltfläche ohne HTMLElement')
-          return element.offsetHeight
+          return { offsetHeight: element.offsetHeight, height: element.getBoundingClientRect().height }
         })
         // boundingBox.height folgt getBoundingClientRect und kann bei 44 CSS-px
         // durch unabhängige Rundung von top/bottom 43.99997 liefern.
-        assert.ok(box && box.width >= 44 && offsetHeight >= 44, 'Tippfläche ' + await el.innerText())
+        assert.ok(
+          box && box.width >= 44 && tippflaecheMindestens44(masse.offsetHeight, masse.height),
+          'Tippfläche ' + await el.innerText(),
+        )
       }
       const paare = await page.evaluate(() => window.__whiteMintPaareSammeln!('[data-route-hinweise]'))
       const werte = paare.filter((paar) => paar.kind === 'text' && paar.background).map((paar) => kontrast(paar.color, paar.background!))
@@ -438,7 +451,7 @@ async function auditTagOeffnen(page: Page, tastatur: boolean, unterkante = false
 }
 
 async function aufklappKnopfLage(page: Page) {
-  return page.evaluate(() => {
+  return page.evaluate(({ min, toleranz }) => {
     const knopf = document.activeElement
     if (!(knopf instanceof HTMLButtonElement) || !knopf.classList.contains('workspace-route-hinweise-weitere')) {
       return { aktiv: false as const }
@@ -473,20 +486,21 @@ async function aufklappKnopfLage(page: Page) {
       height: rect.height,
       offsetHeight: knopf.offsetHeight,
       // Sichtbarkeit bleibt die volle Viewport-/Kopfunterkanten-Prüfung.
-      // Die 44-CSS-px-Tippfläche kommt aus der Layout-Höhe: getBoundingClientRect
-      // rundet top und bottom unabhängig und kann 43.99997 liefern, obwohl
-      // offsetHeight und computed height 44 bleiben.
-      voll: oben >= kopfUnten && unten <= innerHeight && links >= 0 && rechts <= innerWidth && knopf.offsetHeight >= 44,
+      // Layout-Höhe und geometrische Höhe gemeinsam: offsetHeight allein
+      // rundet 43,6 auf 44. Die geometrische Höhe darf nur den
+      // nachgewiesenen Float-Fehler 2^-15 unterschreiten.
+      voll: oben >= kopfUnten && unten <= innerHeight && links >= 0 && rechts <= innerWidth
+        && knopf.offsetHeight >= min && rect.height >= min - toleranz,
       anzahl: document.querySelectorAll('[data-route-hinweis]').length,
       titel: [...document.querySelectorAll('[data-route-hinweis] strong')].map((el) => el.textContent ?? ''),
       y: window.scrollY,
       kopfUnten,
     }
-  })
+  }, { min: TIPPFLAECHE_MIN_CSS_PX, toleranz: TIPPFLAECHE_FLOAT_TOLERANZ_CSS_PX })
 }
 
 async function fokusScrollAbwarten(page: Page) {
-  await page.evaluate(() => new Promise<void>((resolve) => {
+  await page.evaluate(({ min, toleranz }) => new Promise<void>((resolve) => {
     let fertig = false
     let letzteY = window.scrollY
     let ruhig = 0
@@ -509,7 +523,8 @@ async function fokusScrollAbwarten(page: Page) {
         && rect.bottom + rand <= innerHeight
         && rect.left - rand >= 0
         && rect.right + rand <= innerWidth
-        && knopf.offsetHeight >= 44
+        && knopf.offsetHeight >= min
+        && rect.height >= min - toleranz
     }
     const pruefen = (rahmen: number) => {
       if (fertig) return
@@ -530,7 +545,7 @@ async function fokusScrollAbwarten(page: Page) {
       requestAnimationFrame(() => pruefen(rahmen + 1))
     }
     requestAnimationFrame(() => pruefen(0))
-  }))
+  }), { min: TIPPFLAECHE_MIN_CSS_PX, toleranz: TIPPFLAECHE_FLOAT_TOLERANZ_CSS_PX })
 }
 
 async function aufklappKnopfPerTabErreichen(page: Page) {
@@ -609,6 +624,71 @@ test('Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtb
         await context.close()
       }
     }
+  }
+})
+
+test('A03-R1: Tippfläche verlangt Layout- und geometrische Höhe, Float-Toleranz bleibt eng', { timeout: 180_000 }, async () => {
+  assert.equal(tippflaecheMindestens44(44, 44), true, '44 CSS-px')
+  assert.equal(tippflaecheMindestens44(44, 43.999969482421875), true, 'dokumentierter Float-Messwert bei Layout-Höhe 44')
+  assert.equal(tippflaecheMindestens44(44, 43.6), false, 'Layout-Höhe 43,6 CSS-px')
+  assert.equal(tippflaecheMindestens44(43, 43), false, 'Layout-Höhe 43 CSS-px')
+
+  const { context, page, errors } = await oeffnen(aprilHarnessReise(), 1280, 960, 'light', 100)
+  try {
+    const proben = await page.evaluate(() => {
+      const messen = (hoehe: string, top: number) => {
+        const knopf = document.createElement('button')
+        knopf.type = 'button'
+        knopf.textContent = 'probe'
+        knopf.style.cssText = `position:fixed;left:16px;top:${top}px;width:120px;height:${hoehe};min-height:0;padding:0;border:0;box-sizing:border-box;`
+        document.body.append(knopf)
+        const rect = knopf.getBoundingClientRect()
+        const gemessen = {
+          offsetHeight: knopf.offsetHeight,
+          height: rect.height,
+          computed: getComputedStyle(knopf).height,
+        }
+        knopf.remove()
+        return gemessen
+      }
+      return {
+        voll: messen('44px', 120),
+        floatLage: messen('44px', 494.4144592285156),
+        unter: messen('43.6px', 180),
+        klein: messen('43px', 240),
+      }
+    })
+    assert.equal(proben.voll.offsetHeight, 44)
+    assert.equal(tippflaecheMindestens44(proben.voll.offsetHeight, proben.voll.height), true, JSON.stringify(proben.voll))
+    assert.equal(proben.floatLage.offsetHeight, 44)
+    assert.equal(
+      tippflaecheMindestens44(proben.floatLage.offsetHeight, proben.floatLage.height),
+      true,
+      JSON.stringify(proben.floatLage),
+    )
+    assert.ok(proben.unter.height < 44 && proben.unter.height > 43.5, JSON.stringify(proben.unter))
+    assert.equal(proben.unter.offsetHeight, 44, '43,6 CSS-px rundet in offsetHeight auf 44')
+    assert.equal(tippflaecheMindestens44(proben.unter.offsetHeight, proben.unter.height), false, JSON.stringify(proben.unter))
+    assert.equal(proben.klein.offsetHeight, 43)
+    assert.equal(tippflaecheMindestens44(proben.klein.offsetHeight, proben.klein.height), false, JSON.stringify(proben.klein))
+
+    const vorher = await aufklappKnopfPerTabErreichen(page)
+    assert.equal(vorher.aktiv, true)
+    assert.equal(vorher.voll, true, JSON.stringify(vorher))
+    await page.evaluate(() => {
+      const knopf = document.activeElement
+      if (!(knopf instanceof HTMLElement)) throw new Error('Aufklappknopf ohne Fokus')
+      const kopf = document.querySelector('.workspace-header')
+      const kopfUnten = kopf instanceof HTMLElement ? Math.max(0, kopf.getBoundingClientRect().bottom) : 0
+      const delta = knopf.getBoundingClientRect().top - kopfUnten + 20
+      window.scrollTo({ top: Math.max(0, window.scrollY - delta), behavior: 'instant' })
+    })
+    const unsichtbar = await aufklappKnopfLage(page)
+    assert.equal(unsichtbar.aktiv, true)
+    assert.equal(unsichtbar.voll, false, `nicht vollständig sichtbarer Knopf ${JSON.stringify(unsichtbar)}`)
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
   }
 })
 

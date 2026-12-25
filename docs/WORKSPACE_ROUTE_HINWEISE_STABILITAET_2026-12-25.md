@@ -5,7 +5,7 @@ Auftrag: TL-Entwicklungsauftrag A, Jetnity Arbeitsplan Update 13
 Branch: `fix/workspace-route-hinweise-browser-stabilitaet-20261225`  
 Ausgangsbasis: `cb24085712d470f7c3e2d1e00cd46c7d2af931d9`  
 Main-CI #5316, Run 51704596210: SUCCESS  
-Status: Draft zur unabhängigen Exact-Head-TL-Abnahme. Kein Ready, kein Merge, kein Deploy.
+Status: Draft zur unabhängigen Exact-Head-TL-Nachabnahme nach A03-R1. Kein Ready, kein Merge, kein Deploy.
 
 `docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md` und `DECISIONS.md` bleiben unverändert, weil Auftrag A08 diese Dateien byte-identisch verlangt.
 
@@ -72,13 +72,33 @@ Zusätzliche Wartezeit nach dem Schliessen wäre keine fachliche Korrektur: die 
 Nur `lib/trips/trip-audit-v1/route-hinweise-browser.test.ts`.
 
 - Volle Sichtbarkeit bleibt: Oberkante unter dem Header, Unterkante im Viewport, linke und rechte Kante im Viewport.
-- Die 44-CSS-px-Tippfläche wird über `offsetHeight >= 44` geprüft.
-- `fokusScrollAbwarten()` verwendet dieselbe Layout-Höhe, damit der beobachtbare Abschlusszustand nicht an derselben Float-Rundung hängt.
-- Dieselbe Datei prüfte in «G/Sicht» die Tippfläche über `boundingBox().height >= 44`. Playwright `boundingBox` folgt `getBoundingClientRect`. Die Höhenprüfung dort nutzt ebenfalls `offsetHeight`. Die Breitenprüfung bleibt `boundingBox().width >= 44`.
+- Erster Messvertrag nach der Ursachenanalyse: 44-CSS-px-Tippfläche über `offsetHeight >= 44`, weil `getBoundingClientRect().height` den Float-Wert `43.999969482421875` liefern kann.
+- `fokusScrollAbwarten()` und G/Sicht verwendeten dieselbe Layout-Höhe. Die Breitenprüfung in G/Sicht bleibt `boundingBox().width >= 44`.
 - Playwright `Locator.evaluate` typisiert das Element als `HTMLElement | SVGElement`. `offsetHeight` existiert nur auf `HTMLElement`. G/Sicht prüft deshalb `instanceof HTMLElement`, bevor `offsetHeight` gelesen wird.
 - Assertion-JSON enthält jetzt `height`, `offsetHeight`, `links` und `rechts`.
 
 Nicht geändert: Produktkomponente, CSS, Timeouts, Retries, SKIPs, Sichtbarkeitskanten, Hinweisreihenfolge, 3/20-Zählung.
+
+## A03-R1 – Layout-Höhe und geometrische Höhe gemeinsam
+
+TL-Restauftrag nach Exact-Head `6f6e43a25a06a54b1129bba798dd28df37c989cf`: `offsetHeight >= 44` allein garantiert wegen ganzzahliger Rundung keine tatsächliche Mindesthöhe von 44 CSS-px. 43,6 CSS-px kann in `offsetHeight` auf 44 gerundet werden.
+
+Aktueller Messvertrag an allen drei Stellen (`aufklappKnopfLage().voll`, `fokusScrollAbwarten()`, G/Sicht):
+
+- Layout-Höhe `offsetHeight >= 44`
+- geometrische Höhe `getBoundingClientRect().height >= 44 - 0.0001`
+- Toleranz nur für den nachgewiesenen Float-Fehler `44 - 43.999969482421875 = 2^-15 < 0.0001` CSS-px
+- Sichtbarkeitskanten unverändert
+
+Gegenproben in derselben Datei, Test «A03-R1: Tippfläche verlangt Layout- und geometrische Höhe, Float-Toleranz bleibt eng»:
+
+| Fall | Erwartung |
+| --- | --- |
+| 44 CSS-px | PASS |
+| dokumentierter Float-Messwert 43.999969482421875 bei Layout-Höhe 44 | PASS |
+| tatsächliche Layout-Höhe 43,6 CSS-px | FAIL; Browserprobe: computed/rect unter 44, `offsetHeight` 44 |
+| tatsächliche Layout-Höhe 43 CSS-px | FAIL |
+| nicht vollständig sichtbarer Knopf | FAIL; `voll` bleibt false, Sichtbarkeitskanten unverändert |
 
 ## Erster Exact-Head und Typecheck
 
@@ -100,10 +120,12 @@ Playwright Chromium 140.0.7339.16 und Playwright WebKit 26.0. Originalviewport 1
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Gesamte Datei `route-hinweise-browser.test.ts` | 12/12 PASS; nach Typeguard erneut 12/12 PASS |
+| Gesamte Datei `route-hinweise-browser.test.ts` | 12/12 PASS; nach Typeguard erneut 12/12 PASS; nach A03-R1 13/13 PASS inkl. Gegenproben |
 | Typecheck nach HTMLElement-Guard | PASS |
 | G/Sicht nach HTMLElement-Guard | PASS |
-| Originaltest 20 unabhängige Chromium-Läufe | 20/20 PASS |
+| Originaltest 20 unabhängige Chromium-Läufe | 20/20 PASS; nach A03-R1 erneut 20/20 PASS |
+| Typecheck nach A03-R1 | PASS |
+| A03-R1-Gegenproben | PASS |
 | Chromium-Matrix inkl. 20 Light/Space-Stabilitätsläufe | PASS, nach dem Schliessen `height 44`, `offsetHeight 44`, `voll true` |
 | WebKit-Matrix inkl. 20 Light/Space-Stabilitätsläufe | PASS, 20/20; Lauf 9 hatte andere Scrolllage `y 980`, blieb vollständig sichtbar |
 
@@ -113,7 +135,7 @@ Kompakte Ansicht und 200 % Schrift: kein Produktfix an Darstellung oder Scroll. 
 
 Unverändert: `.github/workflows/ci.yml`, Hash-Pins, BG1, Official Truth, Auth/2FA/Admin/RLS, `proxy.ts`, `supabase/`, `.env.example`, Abo-/Stripe-Verträge, `DECISIONS.md`, `ROADMAP.md`, `docs/ACTIVE_WORK_STATUS.md`, Unsplash-Draft #1353.
 
-Auftrag B / Draft PR #1385, Head `c55540f0c5f9e3faef4299a121f3726a56535c8d`, ändert nur Stripe-/Abo-Dateien. Keine Dateiüberschneidung mit diesem Korridor.
+Auftrag B / Draft PR #1385, zuletzt beobachteter Head `ea3954649c6c41115c7c723fab2b809cb2b3c84c`, ändert nur Stripe-/Abo-Dateien. Keine Dateiüberschneidung mit diesem Korridor.
 
 Main blieb `cb24085712d470f7c3e2d1e00cd46c7d2af931d9`. Kein Main-Sync nötig.
 
@@ -123,4 +145,4 @@ Ablage ausserhalb des Produktbaums: `/opt/cursor/artifacts/route-hinweise-stabil
 
 ## STOP
 
-Draft-PR. Unabhängige Exact-Head-TL-Abnahme. Kein Ready. Kein Merge. Kein Deploy. CHF 0.
+Draft-PR. Unabhängige Exact-Head-TL-Nachabnahme nach A03-R1. Kein Ready. Kein Merge. Kein Deploy. CHF 0.
