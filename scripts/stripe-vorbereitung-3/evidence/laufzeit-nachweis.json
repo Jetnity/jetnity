@@ -49,16 +49,16 @@
   "codeHashes": {
     "lib/abo/stripe/integration/fingerabdruck.ts": "65ac328dc5fcaffc96884449bd762fb0c98513f51231ebd83d010c527abd55e4",
     "lib/abo/stripe/integration/identitaet.ts": "c347bd72a93dfc9aeeb53b630ecbe84f779ab55c11f5b0e82fa865909ecded93",
-    "lib/abo/stripe/integration/native.test.ts": "4f2ccb769cb5097394cf744ca99107cfe75d5bae36339fe0d205aa6d34eb692b",
-    "lib/abo/stripe/integration/persistenzfehler.ts": "cc597f92c97081a966012466cb45b399c107545c00096029892ead67047e9879",
+    "lib/abo/stripe/integration/native.test.ts": "aa74d0a6ea3ac8ebaac8bad2c1dcefd025661d50a8823105c6f6fa2802f97364",
+    "lib/abo/stripe/integration/persistenzfehler.ts": "7db0aece5f61f2ae04a7517d15017e587d612e8f42547a6007a3bf07f22f578a",
     "lib/abo/stripe/integration/speicher.ts": "c13a980280c290ef00d59bc59a42013edd072a1a8b5d810242db099263faad58",
-    "lib/abo/stripe/integration/verarbeitung.test.ts": "ad44db98fdd8f7d12c8dee836d9792ab5b75a006c12eb2130c3c7c871ea8b663",
+    "lib/abo/stripe/integration/verarbeitung.test.ts": "acbe72685cbbe84504aa883433391ab3c4bb10a0a2039ac3ee6a8fa89f042ca7",
     "lib/abo/stripe/integration/verarbeitung.ts": "a209c3c6dea37f0578a205336d1fe9a57b880140b46bca521ddc40d415f849fb",
     "lib/abo/stripe/integration/vertrag.test.ts": "3e27835f3126064eff417f9f72b03c69a4dd68f56be4aabfc8d87f3261ad9a7c",
     "lib/abo/stripe/integration/vertrag.ts": "5041551d42c1de45f105e4de41a8571b9fc36cb97644d9fe2127c910a52ebc5a",
     "lib/abo/stripe/integration/zustand.ts": "a5ae75dc2b8bd589aef63f5dbede950ad950f7ee434f331b0d13aad6a755baca",
-    "docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md": "3cd8b4119529cc08d7282a88acaab4820f6ccbdff2ae1b3f4cd6e3a05719b405",
-    "scripts/stripe-vorbereitung-3/README.md": "d2abfac0b3ebf53cb2ce7ae5f3ad1d40c17d51c9a9414a3b3930338d21d98c27",
-    "scripts/stripe-vorbereitung-3/pruefen.mjs": "efb075f9b3fbfdbfc2d79a9818e7a8baf7aacb8eb448adffb697d061ccd45338"
+    "docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md": "42ccd99b21f609175546afb0249f2bb2569389a58bdef457743401f86ee2fde5",
+    "scripts/stripe-vorbereitung-3/README.md": "49da59eb148e177460475474e71f538ade448e1fe9d6b24002bf04252c18c044",
+    "scripts/stripe-vorbereitung-3/pruefen.mjs": "c85c93d6ed5ba4ed367391422e9c68134d51bb50a869e1929ee6e24b80abf90b"
   }
 }

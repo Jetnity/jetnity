@@ -1,8 +1,8 @@
 # Stripe-Vorbereitung, Slice 3: abgesicherte serverseitige Integration
 
-Stand: 25. Dezember 2026. Auftrag: verbindlicher TL-Nacharbeitsauftrag R3 zu PR #1390, Update 14. Option D und der typisierte Persistenzfehler-Vertrag bleiben verbindlich. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
+Stand: 25. Dezember 2026. Auftrag: verbindlicher TL-Restauftrag R4 zu PR #1390, Update 14. Option D und der typisierte Persistenzfehler-Vertrag bleiben verbindlich. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
 
-Ausgangs-Exact-Head: `09c16bc38ecef55be2317eb70a967e29269e2807`, Tree `0e8ab3d2ece0cc32538746315c15f7c085c95311`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-09c16bc3/`. Die älteren Stände bleiben unter `vorher-fce8c1be/` und `vorher-10072a34/`.
+Ausgangs-Exact-Head: `4cfe38e9b168b45746736e4ec14e230d3a06c6f6`, Tree `181d420a93d0909bc33c53d3295d2c02c2aa45cc`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-4cfe38e9/`. Die älteren Stände bleiben unter `vorher-09c16bc3/`, `vorher-fce8c1be/` und `vorher-10072a34/`.
 
 Basis: `main` `f7a7fdff8898c8856a791647a940e0ff7efb09ab`. PR #1387 bleibt unberührt.
 
@@ -56,6 +56,7 @@ Die kanonische Serialisierung ist längenpräfixierter UTF-8-Text. TypeScript un
 - Die Erstellungszeit des Ereignisses und die Version des gelesenen Anbieter-Snapshots sind getrennt. Fehlt eine belastbare Snapshot-Version, bleibt die Erstverarbeitung geschlossen.
 - R3.1: Bei ignorierten Ereignissen bleibt `anbieterStand` `null`. Die Erstellungszeit liegt nur in der Ereignisidentität. Eine vorgetäuschte Snapshot-Version wird abgelehnt.
 - R3.2: Schreibport-Fehler ohne bestätigten Rollback bleiben `UNBEKANNT` mit `geschrieben: null`. Nur der transaktionsführende Adapter darf einen Rollback-Nachweis erzeugen. Fingerabdruckfehler vor dem Schreibport bleiben getrennt.
+- R4.1: Ein Rollback-Nachweis entsteht nur im tatsächlichen Transaktionsablauf. Er ist eingefroren, an den konkreten Vorgang gebunden und einmalig verbrauchbar. Frei aufrufbare Bestätigungsfunktionen ohne Transaktionsführung gibt es nicht.
 - Ein älterer Snapshot-Versionsstand überschreibt keinen neueren.
 - Fehler vor dem Schreiben, nach der Abo-Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand.
 - Persistenzfehler sind typisiert. Regex- und Freitextklassifizierung entfallen.
@@ -76,7 +77,7 @@ Die kanonische Serialisierung ist längenpräfixierter UTF-8-Text. TypeScript un
 
 ## Hash-Pins
 
-Nur die durch R3 geänderten Slice-2-Dateien erhalten neue Pins. Unveränderte Schutzdateien behalten ihre bisherigen Werte.
+R4 ändert keine Slice-2-Datei. Die R3-Pins der Slice-2-Dateien bleiben gültig. Unveränderte Schutzdateien behalten ihre bisherigen Werte.
 
 | Datei | alt | neu | Begründung | Auftrag |
 |---|---|---|---|---|
@@ -96,10 +97,10 @@ Evidence: `scripts/stripe-vorbereitung-3/evidence/`.
 
 ## Offene Punkte
 
-- Unabhängige R3-Exact-Head-TL-Nachabnahme.
+- Unabhängige R4-Exact-Head-TL-Nachabnahme.
 - Produktive Installation und Aktivierung nur nach eigenem PO-Go.
 - `trialing` bleibt Produktentscheid.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen R3-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.
+STOP zur unabhängigen R4-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.

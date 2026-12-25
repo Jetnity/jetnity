@@ -20,13 +20,12 @@ import {
   IDENTITAET_SOLL_HASH_ABO,
   IDENTITAET_SOLL_HASH_IGNORIERT,
 } from '@/lib/abo/stripe/integration/identitaet'
+import * as PersistenzFehlerModul from '@/lib/abo/stripe/integration/persistenzfehler'
 import {
   persistenzFehlerAusUnbekannt,
   persistenzFehlerErzeugen,
-  persistenzFehlerNachRollback,
   persistenzFehlerNachSchreibport,
   persistenzFehlerPruefen,
-  rollbackNachweisBestaetigen,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
@@ -480,9 +479,6 @@ describe('R2: Ereignisidentität und typisierte Persistenzfehler', () => {
     const bekannt = persistenzFehlerAusUnbekannt({ code: 'JT001' }, 'VOR_COMMIT')
     assert.equal(bekannt.code, 'UNBEKANNT')
     assert.equal(bekannt.geschrieben, null)
-    const mitRollback = persistenzFehlerNachRollback({ code: 'JT001' })
-    assert.equal(mitRollback.code, 'WIDERSPRUCH')
-    assert.equal(mitRollback.geschrieben, false)
   })
 
   test('COMMIT_GESENDET gilt vor dem Absenden; unklarer Abschluss belastet die Sitzung', async () => {
@@ -659,9 +655,9 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
       assert.equal(ausgang.wiederaufnahme, true)
     }
     const ohneNachweis = persistenzFehlerNachSchreibport(
-      rollbackNachweisBestaetigen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' })),
+      persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }),
     )
-    assert.equal(ohneNachweis.code, 'ZUORDNUNG')
+    assert.equal(ohneNachweis.code, 'UNBEKANNT')
     const kopie = persistenzFehlerNachSchreibport({
       ...persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }),
     })
@@ -709,5 +705,113 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
     w.speicher.sitzungNeu()
     const wieder = await senden(w, stripeEreignis({ id: 'evt_r3_resume' }))
     assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
+  })
+})
+
+function rollbackEingabe(id: string) {
+  const gelesen = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ id })))
+  if (!gelesen.ok) throw new Error('identitaet')
+  const fingerEingabe = {
+    ereignisId: gelesen.identitaet.ereignisId,
+    ereignisTyp: gelesen.identitaet.ereignisTyp,
+    kunde: TEST_KUNDE,
+    abo: TEST_ABO,
+    status: 'aktiv',
+    gueltigAb: '2026-12-01T00:00:00.000Z',
+    gueltigBis: '2027-01-01T00:00:00.000Z',
+    anbieterStand: TEST_ANBIETER_STAND,
+  }
+  return {
+    ...fingerEingabe,
+    fingerabdruck: fingerabdruckLokalBilden(fingerEingabe),
+    jetztMs: TEST_JETZT_MS,
+    ereignisIdentitaet: gelesen.hash,
+    identitaet: gelesen.identitaet,
+  }
+}
+
+describe('R4: Rollback-Nachweisautorität', () => {
+  test('keine frei aufrufbare Rollback-Bestätigung ohne aktive Transaktion', async () => {
+    assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
+    assert.equal('persistenzFehlerNachRollback' in PersistenzFehlerModul, false)
+    const ohneTransaktion = persistenzFehlerNachSchreibport(
+      persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
+    )
+    assert.equal(ohneTransaktion.code, 'UNBEKANNT')
+    assert.equal(ohneTransaktion.geschrieben, null)
+    const sitzung = sitzungAnlegen()
+    const ohneRollback = await transaktionAusfuehren({
+      sitzung,
+      beginnen: async () => undefined,
+      arbeiten: async () => {
+        throw persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' })
+      },
+      commitSenden: async () => undefined,
+      zurueckrollen: async () => false,
+    })
+    assert.equal(ohneRollback.ok, false)
+    if (!ohneRollback.ok) {
+      assert.equal(ohneRollback.fehler.code, 'UNBEKANNT')
+      assert.equal(persistenzFehlerNachSchreibport(ohneRollback.fehler).code, 'UNBEKANNT')
+    }
+  })
+
+  test('bestätigter Rollback ist unveränderlich und nur einmal verbrauchbar', async () => {
+    const w = welt({ fehlerVorher: true })
+    let gefangen: unknown
+    try {
+      await w.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r4_rollback'))
+    } catch (fehler) {
+      gefangen = fehler
+    }
+    assert.ok(gefangen && typeof gefangen === 'object')
+    assert.equal(Object.isFrozen(gefangen), true)
+    assert.throws(() => {
+      ;(gefangen as { code: string }).code = 'UNBEKANNT'
+    })
+    const kopie = persistenzFehlerNachSchreibport({ ...(gefangen as object) })
+    assert.equal(kopie.code, 'UNBEKANNT')
+    const erst = persistenzFehlerNachSchreibport(gefangen)
+    assert.equal(erst.code, 'UNVERAENDERT')
+    assert.equal(erst.geschrieben, false)
+    const wiederverwendet = persistenzFehlerNachSchreibport(gefangen)
+    assert.equal(wiederverwendet.code, 'UNBEKANNT')
+    assert.equal(wiederverwendet.geschrieben, null)
+  })
+
+  test('fremder Rollback-Nachweis nach erfolgreichem Commit bleibt UNBEKANNT', async () => {
+    const vorher = welt({ fehlerVorher: true })
+    let fremderNachweis: unknown
+    try {
+      await vorher.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r4_fremd_quelle'))
+    } catch (fehler) {
+      fremderNachweis = fehler
+    }
+    assert.ok(fremderNachweis)
+    const w = welt()
+    w.ports.dauerhaftVerarbeiten = async (eingabe) => {
+      await w.speicher.dauerhaftVerarbeiten(eingabe)
+      throw fremderNachweis
+    }
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r4_fremd' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNBEKANNT')
+      assert.equal(ausgang.geschrieben, null)
+      assert.equal(ausgang.wiederaufnahme, true)
+    }
+    assert.equal(w.speicher.ereignisLesen('evt_r4_fremd')?.ausgang, 'VERARBEITET')
+  })
+
+  test('tatsächlich bestätigter Rollback bleibt UNVERAENDERT', async () => {
+    const w = welt({ fehlerVorher: true })
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r4_rollback_ok' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNVERAENDERT')
+      assert.equal(ausgang.geschrieben, false)
+      assert.equal(ausgang.wiederaufnahme, false)
+    }
+    assert.equal(w.speicher.alleEreignisse().length, 0)
   })
 })

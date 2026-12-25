@@ -8,4 +8,4 @@ node scripts/stripe-vorbereitung-3/pruefen.mjs
 
 Der Live-Pfad bleibt `PREPARED_DISABLED`. Das SQL-Paket aus Slice 2 bleibt `UNAPPLIED`.
 
-Die Nachweise des Ausgangsstands `09c16bc3` liegen unter `evidence/vorher-09c16bc3/`. Die älteren Stände bleiben unter `evidence/vorher-fce8c1be/` und `evidence/vorher-10072a34/`.
+Die Nachweise des Ausgangsstands `4cfe38e9` liegen unter `evidence/vorher-4cfe38e9/`. Die älteren Stände bleiben unter `evidence/vorher-09c16bc3/`, `evidence/vorher-fce8c1be/` und `evidence/vorher-10072a34/`. Die historischen SHA256SUMS-Dateien bleiben unverändert. Relative Archivreferenzen sind in `evidence/ARCHIV_REFERENZEN.md` dokumentiert.

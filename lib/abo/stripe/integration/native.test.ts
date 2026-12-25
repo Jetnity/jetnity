@@ -24,13 +24,14 @@ import {
   identitaetSqlWerte,
   IDENTITAET_SOLL_HASH_ABO,
 } from '@/lib/abo/stripe/integration/identitaet'
+import * as PersistenzFehlerModul from '@/lib/abo/stripe/integration/persistenzfehler'
 import {
   persistenzFehlerErzeugen,
-  persistenzFehlerNachRollback,
   persistenzFehlerNachSchreibport,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
+  transaktionAusfuehren,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
 import type { VerarbeitungsEingabe } from '@/lib/abo/stripe/integration/speicher'
 
@@ -230,44 +231,49 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     anbieterStandLesen: async () => snapshot,
     fingerabdruckBilden: finger,
     dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
-      if (!sitzungWiederverwendenErlaubt(sitzung)) {
-        throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-      }
-      try {
-        const roh = await als('service_role', `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${identitaetSql(eingabe)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`)
-        const gelesen = JSON.parse(roh) as {
-          ok: true
-          ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
-          ereignis_geschrieben: boolean
-          abo_geaendert: boolean
-          abo_gueltig: boolean
-          uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
-        }
-        return {
-          ok: true as const,
-          ausgang: gelesen.ausgang,
-          ereignisGeschrieben: gelesen.ereignis_geschrieben,
-          aboGeaendert: gelesen.abo_geaendert,
-          aboGueltig: gelesen.abo_gueltig,
-          uebernahme: gelesen.uebernahme,
-        }
-      } catch (fehler) {
-        const sqlstate = sqlstateAusFehler(fehler)
-        const verbindungsfehler = !sqlstate || sqlstate === 'ECONNRESET' || sqlstate.startsWith('08') || sqlstate === '57P01' || sqlstate === '57P02' || sqlstate === '57P03'
-        if (verbindungsfehler) {
-          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-          sitzungNachFehler(sitzung, unbekannt)
-          throw unbekannt
-        }
-        try {
-          await sql('SELECT 1')
-        } catch {
-          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-          sitzungNachFehler(sitzung, unbekannt)
-          throw unbekannt
-        }
-        throw persistenzFehlerNachRollback({ code: sqlstate })
-      }
+      let letzterFehler: unknown
+      const ausgang = await transaktionAusfuehren({
+        sitzung,
+        beginnen: async () => undefined,
+        arbeiten: async () => {
+          try {
+            const roh = await als('service_role', `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${identitaetSql(eingabe)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`)
+            const gelesen = JSON.parse(roh) as {
+              ok: true
+              ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
+              ereignis_geschrieben: boolean
+              abo_geaendert: boolean
+              abo_gueltig: boolean
+              uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
+            }
+            return {
+              ok: true as const,
+              ausgang: gelesen.ausgang,
+              ereignisGeschrieben: gelesen.ereignis_geschrieben,
+              aboGeaendert: gelesen.abo_geaendert,
+              aboGueltig: gelesen.abo_gueltig,
+              uebernahme: gelesen.uebernahme,
+            }
+          } catch (fehler) {
+            letzterFehler = fehler
+            throw fehler
+          }
+        },
+        commitSenden: async () => undefined,
+        zurueckrollen: async () => {
+          const sqlstate = sqlstateAusFehler(letzterFehler)
+          const verbindungsfehler = !sqlstate || sqlstate === 'ECONNRESET' || sqlstate.startsWith('08') || sqlstate === '57P01' || sqlstate === '57P02' || sqlstate === '57P03'
+          if (verbindungsfehler) return false
+          try {
+            await sql('SELECT 1')
+            return true
+          } catch {
+            return false
+          }
+        },
+      })
+      if (!ausgang.ok) throw ausgang.fehler
+      return ausgang.wert
     },
     sitzungWiederverwendenErlaubt: () => sitzungWiederverwendenErlaubt(sitzung),
     sitzungNeu: () => { sitzung = sitzungAnlegen() },
@@ -644,10 +650,131 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
 
     const ohneRollback = persistenzFehlerNachSchreibport({ code: 'JT001' })
     assert.equal(ohneRollback.code, 'UNBEKANNT')
-    const mitRollback = persistenzFehlerNachRollback({ code: 'JT001' })
-    assert.equal(mitRollback.code, 'WIDERSPRUCH')
     const ohneSqlstate = persistenzFehlerNachSchreibport(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }))
     assert.equal(ohneSqlstate.code, 'UNBEKANNT')
+  })
+
+  await t.test('R4: Rollback-Nachweis nur nach tatsächlicher Transaktion', async () => {
+    assert.equal('rollbackNachweisBestaetigen' in PersistenzFehlerModul, false)
+    assert.equal('persistenzFehlerNachRollback' in PersistenzFehlerModul, false)
+    const ohneTransaktion = persistenzFehlerNachSchreibport(
+      persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
+    )
+    assert.equal(ohneTransaktion.code, 'UNBEKANNT')
+
+    const nachweisRoh = JSON.stringify(stripeEreignis({ id: 'evt_nativ_r4_nachweis' }))
+    const nachweisGelesen = ereignisIdentitaetLesen(nachweisRoh)
+    assert.equal(nachweisGelesen.ok, true)
+    if (!nachweisGelesen.ok) return
+    let rollbackFehler: unknown
+    try {
+      await ports.dauerhaftVerarbeiten({
+        ereignisId: nachweisGelesen.identitaet.ereignisId,
+        ereignisTyp: nachweisGelesen.identitaet.ereignisTyp,
+        kunde: 'cus_synthetisch_1',
+        abo: 'sub_synthetisch_1',
+        status: 'aktiv',
+        gueltigAb: '2026-01-01T00:00:00.000Z',
+        gueltigBis: '2026-06-01T00:00:00.000Z',
+        anbieterStand: TEST_ANBIETER_STAND,
+        fingerabdruck: 'kein-gueltiger-fingerabdruck',
+        jetztMs: TEST_JETZT_MS,
+        ereignisIdentitaet: nachweisGelesen.hash,
+        identitaet: nachweisGelesen.identitaet,
+      })
+    } catch (fehler) {
+      rollbackFehler = fehler
+    }
+    assert.ok(rollbackFehler && typeof rollbackFehler === 'object')
+    assert.equal(Object.isFrozen(rollbackFehler), true)
+    assert.throws(() => {
+      ;(rollbackFehler as { code: string }).code = 'UNBEKANNT'
+    })
+    const kopie = persistenzFehlerNachSchreibport({ ...(rollbackFehler as object) })
+    assert.equal(kopie.code, 'UNBEKANNT')
+    const bestaetigt = persistenzFehlerNachSchreibport(rollbackFehler)
+    assert.equal(bestaetigt.speicher, 'UNVERAENDERT')
+    assert.equal(bestaetigt.geschrieben, false)
+    const wiederverwendet = persistenzFehlerNachSchreibport(rollbackFehler)
+    assert.equal(wiederverwendet.code, 'UNBEKANNT')
+
+    const fremdQuelle = stripeEreignis({ id: 'evt_nativ_r4_fremd_quelle' })
+    const fremdRoh = JSON.stringify(fremdQuelle)
+    const fremdGelesen = ereignisIdentitaetLesen(fremdRoh)
+    assert.equal(fremdGelesen.ok, true)
+    if (!fremdGelesen.ok) return
+    let fremderNachweis: unknown
+    try {
+      await ports.dauerhaftVerarbeiten({
+        ereignisId: fremdGelesen.identitaet.ereignisId,
+        ereignisTyp: fremdGelesen.identitaet.ereignisTyp,
+        kunde: 'cus_synthetisch_1',
+        abo: 'sub_synthetisch_1',
+        status: 'aktiv',
+        gueltigAb: '2026-01-01T00:00:00.000Z',
+        gueltigBis: '2026-06-01T00:00:00.000Z',
+        anbieterStand: TEST_ANBIETER_STAND,
+        fingerabdruck: 'kein-gueltiger-fingerabdruck',
+        jetztMs: TEST_JETZT_MS,
+        ereignisIdentitaet: fremdGelesen.hash,
+        identitaet: fremdGelesen.identitaet,
+      })
+    } catch (fehler) {
+      fremderNachweis = fehler
+    }
+    assert.ok(fremderNachweis)
+    const commitPorts = {
+      ...ports,
+      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
+        await ports.dauerhaftVerarbeiten(eingabe)
+        throw fremderNachweis
+      },
+    }
+    snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:05:00.000Z')
+    const commitRoh = JSON.stringify(stripeEreignis({ id: 'evt_nativ_r4_fremd' }))
+    const commit = await integrationLokalVerarbeiten({
+      rohkoerper: commitRoh,
+      signaturKopf: stripeSignaturKopf(commitRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: commitPorts,
+    })
+    snapshot = snapshotMitVersion()
+    assert.equal(commit.ok, false)
+    if (!commit.ok) {
+      assert.equal(commit.speicher, 'UNBEKANNT')
+      assert.equal(commit.geschrieben, null)
+      assert.equal(commit.wiederaufnahme, true)
+    }
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r4_fremd'`), '1')
+
+    const rollbackRoh = JSON.stringify(stripeEreignis({ id: 'evt_nativ_r4_rollback' }))
+    const rollbackGelesen = ereignisIdentitaetLesen(rollbackRoh)
+    assert.equal(rollbackGelesen.ok, true)
+    if (!rollbackGelesen.ok) return
+    await assert.rejects(
+      () => ports.dauerhaftVerarbeiten({
+        ereignisId: rollbackGelesen.identitaet.ereignisId,
+        ereignisTyp: rollbackGelesen.identitaet.ereignisTyp,
+        kunde: 'cus_synthetisch_1',
+        abo: 'sub_synthetisch_1',
+        status: 'aktiv',
+        gueltigAb: '2026-01-01T00:00:00.000Z',
+        gueltigBis: '2026-06-01T00:00:00.000Z',
+        anbieterStand: TEST_ANBIETER_STAND,
+        fingerabdruck: 'kein-gueltiger-fingerabdruck',
+        jetztMs: TEST_JETZT_MS,
+        ereignisIdentitaet: rollbackGelesen.hash,
+        identitaet: rollbackGelesen.identitaet,
+      }),
+      (fehler: unknown) => {
+        const geprueft = persistenzFehlerNachSchreibport(fehler)
+        assert.equal(geprueft.speicher, 'UNVERAENDERT')
+        assert.equal(geprueft.geschrieben, false)
+        return true
+      },
+    )
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r4_rollback'`), '0')
   })
 
   await t.test('Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters', async () => {

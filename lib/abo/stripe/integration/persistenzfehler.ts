@@ -1,5 +1,6 @@
 // Typisierter Persistenzfehlervertrag. Freitext und Regex klassifizieren nichts.
-// UNVERAENDERT nach einem Schreibversuch gilt nur mit Rollback-Nachweis des Adapters.
+// UNVERAENDERT nach einem Schreibversuch gilt nur mit einmaligem, vorgangsgebundenem
+// Rollback-Nachweis des transaktionsführenden Adapters.
 
 export type SpeicherLage = 'UNVERAENDERT' | 'UNBEKANNT'
 export type PersistenzPhase = 'LESEN' | 'VOR_COMMIT' | 'COMMIT_GESENDET' | 'NACH_COMMIT'
@@ -23,10 +24,28 @@ const SQLSTATE_CODE: Record<string, PersistenzCode> = {
   JT003: 'EVIDENZ',
 }
 
-const rollbackNachweise = new WeakSet<object>()
+type NachweisEintrag = {
+  vorgang: symbol
+  verbraucht: boolean
+}
+
+const rollbackNachweise = new WeakMap<object, NachweisEintrag>()
+let aktuellerVorgang: symbol | null = null
+
+function einfrieren(fehler: PersistenzFehler): PersistenzFehler {
+  return Object.freeze({
+    name: 'PersistenzFehler',
+    code: fehler.code,
+    speicher: fehler.speicher,
+    wiederaufnahme: fehler.wiederaufnahme,
+    geschrieben: fehler.geschrieben,
+    sqlstate: fehler.sqlstate,
+    phase: fehler.phase,
+  })
+}
 
 function unbekannt(phase: PersistenzPhase, sqlstate: string | null = null): PersistenzFehler {
-  return {
+  return einfrieren({
     name: 'PersistenzFehler',
     code: 'UNBEKANNT',
     speicher: 'UNBEKANNT',
@@ -34,7 +53,7 @@ function unbekannt(phase: PersistenzPhase, sqlstate: string | null = null): Pers
     geschrieben: null,
     sqlstate,
     phase: PHASEN.has(phase) ? phase : 'COMMIT_GESENDET',
-  }
+  })
 }
 
 export function persistenzFehlerErzeugen(eingabe: {
@@ -43,7 +62,7 @@ export function persistenzFehlerErzeugen(eingabe: {
   sqlstate?: string | null
 }): PersistenzFehler {
   const speicher: SpeicherLage = eingabe.code === 'UNBEKANNT' ? 'UNBEKANNT' : 'UNVERAENDERT'
-  const fehler: PersistenzFehler = {
+  return persistenzFehlerPruefen({
     name: 'PersistenzFehler',
     code: eingabe.code,
     speicher,
@@ -51,8 +70,7 @@ export function persistenzFehlerErzeugen(eingabe: {
     geschrieben: eingabe.code === 'UNBEKANNT' ? null : false,
     sqlstate: eingabe.sqlstate ?? null,
     phase: eingabe.phase,
-  }
-  return persistenzFehlerPruefen(fehler)
+  })
 }
 
 export function persistenzFehlerPruefen(wert: unknown): PersistenzFehler {
@@ -75,7 +93,7 @@ export function persistenzFehlerPruefen(wert: unknown): PersistenzFehler {
   if (fehler.code !== 'UNBEKANNT' && fehler.phase !== 'LESEN' && fehler.phase !== 'VOR_COMMIT') {
     return unbekannt(fehler.phase, fehler.sqlstate)
   }
-  return {
+  return einfrieren({
     name: 'PersistenzFehler',
     code: fehler.code,
     speicher: fehler.speicher,
@@ -83,7 +101,7 @@ export function persistenzFehlerPruefen(wert: unknown): PersistenzFehler {
     geschrieben: fehler.geschrieben,
     sqlstate: fehler.sqlstate,
     phase: fehler.phase,
-  }
+  })
 }
 
 function sqlstateLesen(wert: unknown): string | null {
@@ -104,44 +122,55 @@ export function persistenzFehlerAusUnbekannt(wert: unknown, phase: PersistenzPha
   return unbekannt(phase, sqlstate)
 }
 
-export function rollbackNachweisBestaetigen(fehler: PersistenzFehler): PersistenzFehler {
+function nachweisAusstellen(fehler: PersistenzFehler, vorgang: symbol): PersistenzFehler {
   const geprueft = persistenzFehlerPruefen(fehler)
   if (geprueft.speicher !== 'UNVERAENDERT' || (geprueft.phase !== 'LESEN' && geprueft.phase !== 'VOR_COMMIT')) {
     return unbekannt(geprueft.phase, geprueft.sqlstate)
   }
-  rollbackNachweise.add(geprueft)
+  rollbackNachweise.set(geprueft, { vorgang, verbraucht: false })
+  aktuellerVorgang = vorgang
   return geprueft
 }
 
+function persistenzFehlerNachRollbackIntern(wert: unknown, vorgang: symbol): PersistenzFehler {
+  if (wert && typeof wert === 'object' && (wert as PersistenzFehler).name === 'PersistenzFehler') {
+    const geprueft = persistenzFehlerPruefen(wert)
+    if (geprueft.code === 'UNBEKANNT') return geprueft
+    return nachweisAusstellen(persistenzFehlerErzeugen({
+      code: geprueft.code,
+      phase: 'VOR_COMMIT',
+      sqlstate: geprueft.sqlstate,
+    }), vorgang)
+  }
+  const sqlstate = sqlstateLesen(wert)
+  const bekannt = sqlstate ? SQLSTATE_CODE[sqlstate] : undefined
+  if (bekannt) {
+    return nachweisAusstellen(persistenzFehlerErzeugen({ code: bekannt, phase: 'VOR_COMMIT', sqlstate }), vorgang)
+  }
+  return nachweisAusstellen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT', sqlstate }), vorgang)
+}
+
 export function persistenzFehlerNachSchreibport(wert: unknown): PersistenzFehler {
-  if (!wert || typeof wert !== 'object' || !rollbackNachweise.has(wert)) {
+  if (!wert || typeof wert !== 'object' || !Object.isFrozen(wert)) {
     const sqlstate = sqlstateLesen(wert)
     const phase = wert && typeof wert === 'object' && PHASEN.has((wert as PersistenzFehler).phase)
       ? (wert as PersistenzFehler).phase
       : 'COMMIT_GESENDET'
     return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
   }
+  const eintrag = rollbackNachweise.get(wert)
+  if (!eintrag || eintrag.verbraucht || aktuellerVorgang === null || eintrag.vorgang !== aktuellerVorgang) {
+    const sqlstate = sqlstateLesen(wert)
+    const phase = PHASEN.has((wert as PersistenzFehler).phase)
+      ? (wert as PersistenzFehler).phase
+      : 'COMMIT_GESENDET'
+    return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
+  }
   const geprueft = persistenzFehlerPruefen(wert)
   if (geprueft.speicher !== 'UNVERAENDERT') return unbekannt(geprueft.phase, geprueft.sqlstate)
+  eintrag.verbraucht = true
+  aktuellerVorgang = null
   return geprueft
-}
-
-export function persistenzFehlerNachRollback(wert: unknown): PersistenzFehler {
-  if (wert && typeof wert === 'object' && (wert as PersistenzFehler).name === 'PersistenzFehler') {
-    const geprueft = persistenzFehlerPruefen(wert)
-    if (geprueft.code === 'UNBEKANNT') return geprueft
-    return rollbackNachweisBestaetigen(persistenzFehlerErzeugen({
-      code: geprueft.code,
-      phase: 'VOR_COMMIT',
-      sqlstate: geprueft.sqlstate,
-    }))
-  }
-  const sqlstate = sqlstateLesen(wert)
-  const bekannt = sqlstate ? SQLSTATE_CODE[sqlstate] : undefined
-  if (bekannt) {
-    return rollbackNachweisBestaetigen(persistenzFehlerErzeugen({ code: bekannt, phase: 'VOR_COMMIT', sqlstate }))
-  }
-  return rollbackNachweisBestaetigen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT', sqlstate }))
 }
 
 export type SitzungLage = {
@@ -170,6 +199,8 @@ export async function transaktionAusfuehren<T>(eingabe: {
   if (!sitzungWiederverwendenErlaubt(eingabe.sitzung)) {
     return { ok: false, fehler: unbekannt('COMMIT_GESENDET') }
   }
+  const vorgang = Symbol('stripe-schreibvorgang')
+  aktuellerVorgang = vorgang
   let phase: PersistenzPhase = 'VOR_COMMIT'
   try {
     await eingabe.beginnen()
@@ -187,7 +218,7 @@ export async function transaktionAusfuehren<T>(eingabe: {
         zurueck = false
       }
       if (zurueck) {
-        const typisiert = persistenzFehlerNachRollback(fehler)
+        const typisiert = persistenzFehlerNachRollbackIntern(fehler, vorgang)
         sitzungNachFehler(eingabe.sitzung, typisiert)
         return { ok: false, fehler: typisiert }
       }
