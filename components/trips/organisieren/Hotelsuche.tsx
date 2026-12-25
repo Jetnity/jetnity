@@ -132,7 +132,13 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
   const reset = () => { setFehler(''); setFehlerfeld(null) }
   const ortAendern = (wert: Partial<Aufenthalt>) => { reset(); setGeaendert(true); merken(wert) }
   const gruppeAendern = (wert: Partial<Gruppe>) => { reset(); setGeaendert(true); gruppeMerken(wert) }
-  const belegungAendern = (wert: Partial<HotelBelegungsfelder>) => gruppeAendern(hotelBelegungSetzen(d, wert))
+  const belegung = useRef(d)
+  belegung.current = d
+  const belegungAendern = (wert: Partial<HotelBelegungsfelder>) => {
+    const next = hotelBelegungSetzen(belegung.current, wert)
+    belegung.current = { ...belegung.current, ...next }
+    gruppeAendern(next)
+  }
   const ortWaehlen = async (auswahl: OrtAuswahl | null) => {
     setAndererOrt(auswahl)
     ortAendern({ andererOrt: null, suchOrt: null })
