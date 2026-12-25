@@ -1,0 +1,156 @@
+TAP version 13
+# Subtest: Stripe-Ereignisvertrag nativ
+    # Subtest: ohne die kanonische Übernahme installiert sich nichts
+    ok 1 - ohne die kanonische Übernahme installiert sich nichts
+      ---
+      duration_ms: 14.172863
+      type: 'test'
+      ...
+    # Subtest: Erstverarbeitung, identische Wiederholung und widersprüchliche Ereignisidentität
+    ok 2 - Erstverarbeitung, identische Wiederholung und widersprüchliche Ereignisidentität
+      ---
+      duration_ms: 90.447627
+      type: 'test'
+      ...
+    # Subtest: fehlende oder fremde Zuordnung gibt nichts frei und ändert nichts
+    ok 3 - fehlende oder fremde Zuordnung gibt nichts frei und ändert nichts
+      ---
+      duration_ms: 77.035005
+      type: 'test'
+      ...
+    # Subtest: Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Berechtigung
+    ok 4 - Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Berechtigung
+      ---
+      duration_ms: 30.197666
+      type: 'test'
+      ...
+    # Subtest: verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig
+    ok 5 - verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig
+      ---
+      duration_ms: 74.443424
+      type: 'test'
+      ...
+    # Subtest: Wiederholung nach Kündigung liest die aktuelle Abo-Gültigkeit, nicht das historische Ergebnis
+    ok 6 - Wiederholung nach Kündigung liest die aktuelle Abo-Gültigkeit, nicht das historische Ergebnis
+      ---
+      duration_ms: 65.087099
+      type: 'test'
+      ...
+    # Subtest: Fehler vor der Übernahme, nach der Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand
+    ok 7 - Fehler vor der Übernahme, nach der Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand
+      ---
+      duration_ms: 125.900019
+      type: 'test'
+      ...
+    # Subtest: verlorene Commit-Antwort und Wiederaufnahme nach Prozessneustart bleiben idempotent
+    ok 8 - verlorene Commit-Antwort und Wiederaufnahme nach Prozessneustart bleiben idempotent
+      ---
+      duration_ms: 277.822839
+      type: 'test'
+      ...
+    # Subtest: unabhängige Konten bleiben getrennt; Kontolöschung erfindet keine Aufbewahrungsfrist
+    ok 9 - unabhängige Konten bleiben getrennt; Kontolöschung erfindet keine Aufbewahrungsfrist
+      ---
+      duration_ms: 113.58212
+      type: 'test'
+      ...
+    # Subtest: Besucher erreichen nichts, der Dienst nur die zwei Funktionen
+    ok 10 - Besucher erreichen nichts, der Dienst nur die zwei Funktionen
+      ---
+      duration_ms: 89.055308
+      type: 'test'
+      ...
+    # Subtest: die Nachprüfung bemerkt jede Lockerung
+    ok 11 - die Nachprüfung bemerkt jede Lockerung
+      ---
+      duration_ms: 194.440695
+      type: 'test'
+      ...
+    # Subtest: kanonische Berechtigungsregeln bleiben unverändert
+    ok 12 - kanonische Berechtigungsregeln bleiben unverändert
+      ---
+      duration_ms: 53.470886
+      type: 'test'
+      ...
+    # Subtest: unterschiedliche Ereignisse desselben Abonnements laufen nacheinander und behalten den neueren Stand
+    ok 13 - unterschiedliche Ereignisse desselben Abonnements laufen nacheinander und behalten den neueren Stand
+      ---
+      duration_ms: 60.556268
+      type: 'test'
+      ...
+    # Subtest: 200 Runden identischer Parallelzustellung
+    ok 14 - 200 Runden identischer Parallelzustellung
+      ---
+      duration_ms: 13359.531816
+      type: 'test'
+      ...
+    # Subtest: 30 Runden konkurrierender widersprüchlicher Zuordnung
+    ok 15 - 30 Runden konkurrierender widersprüchlicher Zuordnung
+      ---
+      duration_ms: 1776.309996
+      type: 'test'
+      ...
+    # Subtest: 30 unabhängige native Gesamttestläufe
+    ok 16 - 30 unabhängige native Gesamttestläufe
+      ---
+      duration_ms: 2038.276287
+      type: 'test'
+      ...
+    # Subtest: fremde kanonische Abo-Eigentümerschaft verhindert die Bindung und lässt den Speicher unverändert
+    ok 17 - fremde kanonische Abo-Eigentümerschaft verhindert die Bindung und lässt den Speicher unverändert
+      ---
+      duration_ms: 83.316248
+      type: 'test'
+      ...
+    # Subtest: strukturelle Kontobindung lehnt widersprüchliche Abo-Zeilen ab
+    ok 18 - strukturelle Kontobindung lehnt widersprüchliche Abo-Zeilen ab
+      ---
+      duration_ms: 37.928912
+      type: 'test'
+      ...
+    # Subtest: widersprüchliche Verarbeitungseingaben gelten nicht als identische Wiederholung
+    ok 19 - widersprüchliche Verarbeitungseingaben gelten nicht als identische Wiederholung
+      ---
+      duration_ms: 91.162448
+      type: 'test'
+      ...
+    # Subtest: unveränderter Anbieterstand schreibt das Ereignis und ändert den Abo-Stand nicht
+    ok 20 - unveränderter Anbieterstand schreibt das Ereignis und ändert den Abo-Stand nicht
+      ---
+      duration_ms: 55.098652
+      type: 'test'
+      ...
+    # Subtest: Wiederholung und konkurrierende kanonische Änderung teilen dieselbe Sperrautorität
+    ok 21 - Wiederholung und konkurrierende kanonische Änderung teilen dieselbe Sperrautorität
+      ---
+      duration_ms: 82.670188
+      type: 'test'
+      ...
+    # Subtest: Katalogmanipulation wird von Installation und Nachprüfung abgelehnt
+    ok 22 - Katalogmanipulation wird von Installation und Nachprüfung abgelehnt
+      ---
+      duration_ms: 204.375067
+      type: 'test'
+      ...
+    # Subtest: Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau
+    ok 23 - Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau
+      ---
+      duration_ms: 103.895612
+      type: 'test'
+      ...
+    1..23
+ok 1 - Stripe-Ereignisvertrag nativ
+  ---
+  duration_ms: 19882.97388
+  type: 'test'
+  ...
+# postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)
+1..1
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20072.02539

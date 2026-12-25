@@ -3,154 +3,160 @@ TAP version 13
     # Subtest: ohne die kanonische Übernahme installiert sich nichts
     ok 1 - ohne die kanonische Übernahme installiert sich nichts
       ---
-      duration_ms: 13.752621
+      duration_ms: 15.073476
       type: 'test'
       ...
     # Subtest: Erstverarbeitung, identische Wiederholung und widersprüchliche Ereignisidentität
     ok 2 - Erstverarbeitung, identische Wiederholung und widersprüchliche Ereignisidentität
       ---
-      duration_ms: 91.531191
+      duration_ms: 119.484066
       type: 'test'
       ...
     # Subtest: fehlende oder fremde Zuordnung gibt nichts frei und ändert nichts
     ok 3 - fehlende oder fremde Zuordnung gibt nichts frei und ändert nichts
       ---
-      duration_ms: 78.75123
+      duration_ms: 104.72443
       type: 'test'
       ...
     # Subtest: Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Berechtigung
     ok 4 - Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Berechtigung
       ---
-      duration_ms: 29.181018
+      duration_ms: 41.239435
       type: 'test'
       ...
     # Subtest: verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig
     ok 5 - verspätetes und widersprüchliches Anbieterereignis überschreibt keinen neueren Stand unzulässig
       ---
-      duration_ms: 75.384684
+      duration_ms: 100.922175
       type: 'test'
       ...
     # Subtest: Wiederholung nach Kündigung liest die aktuelle Abo-Gültigkeit, nicht das historische Ergebnis
     ok 6 - Wiederholung nach Kündigung liest die aktuelle Abo-Gültigkeit, nicht das historische Ergebnis
       ---
-      duration_ms: 62.542565
+      duration_ms: 73.608617
       type: 'test'
       ...
     # Subtest: Fehler vor der Übernahme, nach der Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand
     ok 7 - Fehler vor der Übernahme, nach der Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand
       ---
-      duration_ms: 122.187755
+      duration_ms: 136.359923
       type: 'test'
       ...
     # Subtest: verlorene Commit-Antwort und Wiederaufnahme nach Prozessneustart bleiben idempotent
     ok 8 - verlorene Commit-Antwort und Wiederaufnahme nach Prozessneustart bleiben idempotent
       ---
-      duration_ms: 281.035744
+      duration_ms: 295.31983
       type: 'test'
       ...
     # Subtest: unabhängige Konten bleiben getrennt; Kontolöschung erfindet keine Aufbewahrungsfrist
     ok 9 - unabhängige Konten bleiben getrennt; Kontolöschung erfindet keine Aufbewahrungsfrist
       ---
-      duration_ms: 121.383898
+      duration_ms: 133.917642
       type: 'test'
       ...
     # Subtest: Besucher erreichen nichts, der Dienst nur die zwei Funktionen
     ok 10 - Besucher erreichen nichts, der Dienst nur die zwei Funktionen
       ---
-      duration_ms: 101.341386
+      duration_ms: 97.512378
       type: 'test'
       ...
     # Subtest: die Nachprüfung bemerkt jede Lockerung
     ok 11 - die Nachprüfung bemerkt jede Lockerung
       ---
-      duration_ms: 220.900661
+      duration_ms: 420.778048
       type: 'test'
       ...
     # Subtest: kanonische Berechtigungsregeln bleiben unverändert
     ok 12 - kanonische Berechtigungsregeln bleiben unverändert
       ---
-      duration_ms: 63.415761
+      duration_ms: 63.880429
       type: 'test'
       ...
     # Subtest: unterschiedliche Ereignisse desselben Abonnements laufen nacheinander und behalten den neueren Stand
     ok 13 - unterschiedliche Ereignisse desselben Abonnements laufen nacheinander und behalten den neueren Stand
       ---
-      duration_ms: 70.801933
+      duration_ms: 72.29078
       type: 'test'
       ...
     # Subtest: 200 Runden identischer Parallelzustellung
     ok 14 - 200 Runden identischer Parallelzustellung
       ---
-      duration_ms: 14319.09943
+      duration_ms: 16562.941341
       type: 'test'
       ...
     # Subtest: 30 Runden konkurrierender widersprüchlicher Zuordnung
     ok 15 - 30 Runden konkurrierender widersprüchlicher Zuordnung
       ---
-      duration_ms: 1816.084952
+      duration_ms: 2079.509881
       type: 'test'
       ...
     # Subtest: 30 unabhängige native Gesamttestläufe
     ok 16 - 30 unabhängige native Gesamttestläufe
       ---
-      duration_ms: 2058.741787
+      duration_ms: 2299.864715
       type: 'test'
       ...
     # Subtest: fremde kanonische Abo-Eigentümerschaft verhindert die Bindung und lässt den Speicher unverändert
     ok 17 - fremde kanonische Abo-Eigentümerschaft verhindert die Bindung und lässt den Speicher unverändert
       ---
-      duration_ms: 83.321022
+      duration_ms: 96.417536
       type: 'test'
       ...
     # Subtest: strukturelle Kontobindung lehnt widersprüchliche Abo-Zeilen ab
     ok 18 - strukturelle Kontobindung lehnt widersprüchliche Abo-Zeilen ab
       ---
-      duration_ms: 37.171622
+      duration_ms: 43.438724
       type: 'test'
       ...
     # Subtest: widersprüchliche Verarbeitungseingaben gelten nicht als identische Wiederholung
     ok 19 - widersprüchliche Verarbeitungseingaben gelten nicht als identische Wiederholung
       ---
-      duration_ms: 90.208398
+      duration_ms: 104.846816
       type: 'test'
       ...
     # Subtest: unveränderter Anbieterstand schreibt das Ereignis und ändert den Abo-Stand nicht
     ok 20 - unveränderter Anbieterstand schreibt das Ereignis und ändert den Abo-Stand nicht
       ---
-      duration_ms: 52.704751
+      duration_ms: 60.800263
       type: 'test'
       ...
     # Subtest: Wiederholung und konkurrierende kanonische Änderung teilen dieselbe Sperrautorität
     ok 21 - Wiederholung und konkurrierende kanonische Änderung teilen dieselbe Sperrautorität
       ---
-      duration_ms: 85.364111
+      duration_ms: 85.19671
+      type: 'test'
+      ...
+    # Subtest: kanonischer Fingerabdruck unterscheidet NULL, Leere und Trennzeichen und normalisiert Zeit
+    ok 22 - kanonischer Fingerabdruck unterscheidet NULL, Leere und Trennzeichen und normalisiert Zeit
+      ---
+      duration_ms: 119.491981
       type: 'test'
       ...
     # Subtest: Katalogmanipulation wird von Installation und Nachprüfung abgelehnt
-    ok 22 - Katalogmanipulation wird von Installation und Nachprüfung abgelehnt
+    ok 23 - Katalogmanipulation wird von Installation und Nachprüfung abgelehnt
       ---
-      duration_ms: 201.896788
+      duration_ms: 592.509888
       type: 'test'
       ...
     # Subtest: Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau
-    ok 23 - Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau
+    ok 24 - Installationsidempotenz, unerwartete Abhängigkeit und defensiver Rückbau
       ---
-      duration_ms: 104.602071
+      duration_ms: 159.142081
       type: 'test'
       ...
-    1..23
+    1..24
 ok 1 - Stripe-Ereignisvertrag nativ
   ---
-  duration_ms: 20992.655302
+  duration_ms: 24735.842263
   type: 'test'
   ...
 # postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)
 1..1
-# tests 24
+# tests 25
 # suites 0
-# pass 24
+# pass 25
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 21200.617501
+# duration_ms 24945.393893

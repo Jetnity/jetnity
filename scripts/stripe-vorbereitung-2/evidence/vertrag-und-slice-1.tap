@@ -1,487 +1,487 @@
 TAP version 13
-# (node:229960) ExperimentalWarning: Module mocking is an experimental feature and might change at any time
+# (node:488303) ExperimentalWarning: Module mocking is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: PREPARED_DISABLED: Alles läuft wie vor dem Abo-System
     # Subtest: nur ausdrückliche Werte schalten
     ok 1 - nur ausdrückliche Werte schalten
       ---
-      duration_ms: 0.85718
+      duration_ms: 0.763524
       type: 'test'
       ...
     # Subtest: Konto und Gast buchen über den bisherigen Weg mit denselben Argumenten
     ok 2 - Konto und Gast buchen über den bisherigen Weg mit denselben Argumenten
       ---
-      duration_ms: 15.916919
+      duration_ms: 15.616285
       type: 'test'
       ...
     # Subtest: auch ein Gast ändert seine Reise wie bisher
     ok 3 - auch ein Gast ändert seine Reise wie bisher
       ---
-      duration_ms: 12.238437
+      duration_ms: 7.88492
       type: 'test'
       ...
     1..3
 ok 1 - PREPARED_DISABLED: Alles läuft wie vor dem Abo-System
   ---
-  duration_ms: 435.344938
+  duration_ms: 503.01885
   type: 'suite'
   ...
 # Subtest: Eingeschaltet: Konto, Testkontingent, Abo
     # Subtest: alle drei KI-Funktionen fragen die neue Stelle und nur sie
     ok 1 - alle drei KI-Funktionen fragen die neue Stelle und nur sie
       ---
-      duration_ms: 22.174578
+      duration_ms: 22.991149
       type: 'test'
       ...
     # Subtest: ein Gast bekommt den Hinweis auf das Konto, ohne Buchung und ohne Aufruf
     ok 2 - ein Gast bekommt den Hinweis auf das Konto, ohne Buchung und ohne Aufruf
       ---
-      duration_ms: 2.142517
+      duration_ms: 2.638715
       type: 'test'
       ...
     # Subtest: jedes Nein und jede unlesbare Antwort endet ohne Modellaufruf
     ok 3 - jedes Nein und jede unlesbare Antwort endet ohne Modellaufruf
       ---
-      duration_ms: 100.402406
+      duration_ms: 93.586926
       type: 'test'
       ...
     # Subtest: der zweite Modellaufruf derselben Anfrage trägt denselben Fingerabdruck, eine andere Anfrage nicht
     ok 4 - der zweite Modellaufruf derselben Anfrage trägt denselben Fingerabdruck, eine andere Anfrage nicht
       ---
-      duration_ms: 6.531421
+      duration_ms: 5.555805
       type: 'test'
       ...
     # Subtest: eine frühere Zusage trägt nicht weiter: ein Nein vor dem zweiten Modellaufruf beendet die Anfrage
     ok 5 - eine frühere Zusage trägt nicht weiter: ein Nein vor dem zweiten Modellaufruf beendet die Anfrage
       ---
-      duration_ms: 6.649201
+      duration_ms: 11.432794
       type: 'test'
       ...
     # Subtest: jede Entscheidung aus dem SQL-Paket hat in der Anwendung eine Antwort
     ok 6 - jede Entscheidung aus dem SQL-Paket hat in der Anwendung eine Antwort
       ---
-      duration_ms: 0.659811
+      duration_ms: 1.022811
       type: 'test'
       ...
     1..6
 ok 2 - Eingeschaltet: Konto, Testkontingent, Abo
   ---
-  duration_ms: 139.396099
+  duration_ms: 138.122756
   type: 'suite'
   ...
 # Subtest: ein unbekannter Schalterwert sperrt KI, statt sie am Kontingent vorbei zu öffnen
 ok 3 - ein unbekannter Schalterwert sperrt KI, statt sie am Kontingent vorbei zu öffnen
   ---
-  duration_ms: 1.782498
+  duration_ms: 2.604254
   type: 'test'
   ...
 # Subtest: Selbst planen bleibt kostenlos und hängt nicht am Abo
     # Subtest: manuelle Änderungen laufen, auch wenn jede KI-Anfrage abgelehnt würde
     ok 1 - manuelle Änderungen laufen, auch wenn jede KI-Anfrage abgelehnt würde
       ---
-      duration_ms: 12.263796
+      duration_ms: 9.892737
       type: 'test'
       ...
     # Subtest: die Prüfung hängt an genau einer Stelle, und nur die drei KI-Wege erreichen sie
     ok 2 - die Prüfung hängt an genau einer Stelle, und nur die drei KI-Wege erreichen sie
       ---
-      duration_ms: 149.532718
+      duration_ms: 152.536666
       type: 'test'
       ...
     1..2
 ok 4 - Selbst planen bleibt kostenlos und hängt nicht am Abo
   ---
-  duration_ms: 162.001887
+  duration_ms: 162.681605
   type: 'suite'
   ...
 # Subtest: der Abo-Vertrag nimmt keinen Betrag, keinen unbekannten Status und keinen verkehrten Zeitraum
 ok 5 - der Abo-Vertrag nimmt keinen Betrag, keinen unbekannten Status und keinen verkehrten Zeitraum
   ---
-  duration_ms: 1.47949
+  duration_ms: 1.56414
   type: 'test'
   ...
 # Subtest: was Reisende bei eingeschaltetem Schalter lesen, nennt Jetnity Pro und nie KI
 ok 6 - was Reisende bei eingeschaltetem Schalter lesen, nennt Jetnity Pro und nie KI
   ---
-  duration_ms: 57.584311
+  duration_ms: 54.596343
   type: 'test'
   ...
 # Subtest: der Hinweis am Planungsformular widerspricht dem Serverentscheid nicht
 ok 7 - der Hinweis am Planungsformular widerspricht dem Serverentscheid nicht
   ---
-  duration_ms: 0.450855
+  duration_ms: 0.472983
   type: 'test'
   ...
 # Subtest: eine Zusage gilt nur vollständig und ohne Unbekanntes
 ok 8 - eine Zusage gilt nur vollständig und ohne Unbekanntes
   ---
-  duration_ms: 0.192287
+  duration_ms: 0.248898
   type: 'test'
   ...
 # Subtest: B09.10: deaktivierter Adapter ohne Netz, ohne ENV-Aktivierung, ohne Schreiben
 ok 9 - B09.10: deaktivierter Adapter ohne Netz, ohne ENV-Aktivierung, ohne Schreiben
   ---
-  duration_ms: 1.469869
+  duration_ms: 1.985214
   type: 'test'
   ...
 # Subtest: kein aktiver Importpfad und keine öffentliche Checkout-, Portal- oder Webhook-Route
 ok 10 - kein aktiver Importpfad und keine öffentliche Checkout-, Portal- oder Webhook-Route
   ---
-  duration_ms: 137.639316
+  duration_ms: 155.036846
   type: 'test'
   ...
 # Subtest: bestehende Abo- und Kostenverträge bleiben byte-identisch
 ok 11 - bestehende Abo- und Kostenverträge bleiben byte-identisch
   ---
-  duration_ms: 3.011528
+  duration_ms: 0.791912
   type: 'test'
   ...
 # Subtest: keine kunden-sichtbare Bezeichnung KI in den neuen Stripe-Dateien
 ok 12 - keine kunden-sichtbare Bezeichnung KI in den neuen Stripe-Dateien
   ---
-  duration_ms: 5.680804
+  duration_ms: 6.296755
   type: 'test'
   ...
 # Subtest: B09.11: Preis und Tarif kommen nicht aus dem Browser
 ok 13 - B09.11: Preis und Tarif kommen nicht aus dem Browser
   ---
-  duration_ms: 2.543293
+  duration_ms: 2.605992
   type: 'test'
   ...
 # Subtest: Kontozuordnung nur aus serverseitiger Identität
 ok 14 - Kontozuordnung nur aus serverseitiger Identität
   ---
-  duration_ms: 0.168981
+  duration_ms: 0.165013
   type: 'test'
   ...
 # Subtest: keine unkontrollierten Weiterleitungsziele
 ok 15 - keine unkontrollierten Weiterleitungsziele
   ---
-  duration_ms: 0.307504
+  duration_ms: 0.228293
   type: 'test'
   ...
 # Subtest: Live-Checkout und Portal bleiben PREPARED_DISABLED und erzeugen keine Session
 ok 16 - Live-Checkout und Portal bleiben PREPARED_DISABLED und erzeugen keine Session
   ---
-  duration_ms: 0.200522
+  duration_ms: 0.169778
   type: 'test'
   ...
 # Subtest: Persistenz bleibt PREPARED_DISABLED ohne Netz und ohne Schreiben
 ok 17 - Persistenz bleibt PREPARED_DISABLED ohne Netz und ohne Schreiben
   ---
-  duration_ms: 1.213318
+  duration_ms: 1.441308
   type: 'test'
   ...
 # Subtest: kein Produktpfad importiert die Persistenz und das SQL-Paket bleibt unangewendet
 ok 18 - kein Produktpfad importiert die Persistenz und das SQL-Paket bleibt unangewendet
   ---
-  duration_ms: 58.828812
+  duration_ms: 63.56093
   type: 'test'
   ...
 # Subtest: B09.1 und B09.2: Zustandsübersetzung
     # Subtest: aktive und bestätigte Abos werden aktiv
     ok 1 - aktive und bestätigte Abos werden aktiv
       ---
-      duration_ms: 2.986327
+      duration_ms: 3.083597
       type: 'test'
       ...
     # Subtest: Kündigung zum Periodenende bleibt bis zum Ablauf berechtigt
     ok 2 - Kündigung zum Periodenende bleibt bis zum Ablauf berechtigt
       ---
-      duration_ms: 0.461494
+      duration_ms: 0.442078
       type: 'test'
       ...
     # Subtest: nach Ablauf des bezahlten Zeitraums ist das Abo beendet
     ok 3 - nach Ablauf des bezahlten Zeitraums ist das Abo beendet
       ---
-      duration_ms: 0.251653
+      duration_ms: 0.231553
       type: 'test'
       ...
     # Subtest: offene und fehlgeschlagene Zahlungen geben nichts frei
     ok 4 - offene und fehlgeschlagene Zahlungen geben nichts frei
       ---
-      duration_ms: 1.728628
+      duration_ms: 0.511206
       type: 'test'
       ...
     # Subtest: unvollständige, gekündigte und abgelaufene unvollständige Abos
     ok 5 - unvollständige, gekündigte und abgelaufene unvollständige Abos
       ---
-      duration_ms: 0.148433
+      duration_ms: 0.129791
       type: 'test'
       ...
     # Subtest: pausiert, Testphase und unbekannt bleiben unklar und unberechtigt
     ok 6 - pausiert, Testphase und unbekannt bleiben unklar und unberechtigt
       ---
-      duration_ms: 0.538409
+      duration_ms: 0.469787
       type: 'test'
       ...
     # Subtest: unvollständige Perioden erzeugen keinen Stand
     ok 7 - unvollständige Perioden erzeugen keinen Stand
       ---
-      duration_ms: 0.715584
+      duration_ms: 0.718433
       type: 'test'
       ...
     1..7
 ok 19 - B09.1 und B09.2: Zustandsübersetzung
   ---
-  duration_ms: 7.79394
+  duration_ms: 6.467337
   type: 'suite'
   ...
 # Subtest: B02-R1: Laufzeitprüfung externer Anbieterwerte
     # Subtest: ungültige, unvollständige und nicht verifizierbare Werte werden abgelehnt
     ok 1 - ungültige, unvollständige und nicht verifizierbare Werte werden abgelehnt
       ---
-      duration_ms: 0.352963
+      duration_ms: 0.355923
       type: 'test'
       ...
     # Subtest: trialing bleibt unklar und unberechtigt, auch an der Periodengrenze
     ok 2 - trialing bleibt unklar und unberechtigt, auch an der Periodengrenze
       ---
-      duration_ms: 0.342488
+      duration_ms: 0.344441
       type: 'test'
       ...
     1..2
 ok 20 - B02-R1: Laufzeitprüfung externer Anbieterwerte
   ---
-  duration_ms: 1.015159
+  duration_ms: 1.013223
   type: 'suite'
   ...
 # Subtest: B09.12: keine unberechtigte Freigabe
     # Subtest: nur aktiv und gekuendigt im Zeitraum berechtigen
     ok 1 - nur aktiv und gekuendigt im Zeitraum berechtigen
       ---
-      duration_ms: 0.22853
+      duration_ms: 0.227243
       type: 'test'
       ...
     # Subtest: eine Checkout-Rückkehrseite begründet keine Berechtigung
     ok 2 - eine Checkout-Rückkehrseite begründet keine Berechtigung
       ---
-      duration_ms: 0.077739
+      duration_ms: 0.081502
       type: 'test'
       ...
     1..2
 ok 21 - B09.12: keine unberechtigte Freigabe
   ---
-  duration_ms: 0.379913
+  duration_ms: 0.382585
   type: 'suite'
   ...
 # Subtest: B09.3: Herkunft
     # Subtest: fehlende oder ungültige Herkunft bestätigt nichts
     ok 1 - fehlende oder ungültige Herkunft bestätigt nichts
       ---
-      duration_ms: 1.771022
+      duration_ms: 1.696147
       type: 'test'
       ...
     1..1
 ok 22 - B09.3: Herkunft
   ---
-  duration_ms: 2.210402
+  duration_ms: 2.118913
   type: 'suite'
   ...
 # Subtest: B09.4 bis B09.9: Ereignisse, Zuordnung, Persistenz
     # Subtest: gültiges aktives Ereignis übernimmt den kanonischen Stand
     ok 1 - gültiges aktives Ereignis übernimmt den kanonischen Stand
       ---
-      duration_ms: 3.481041
+      duration_ms: 3.590222
       type: 'test'
       ...
     # Subtest: Mehrfachzustellung desselben Ereignisses schreibt nicht erneut
     ok 2 - Mehrfachzustellung desselben Ereignisses schreibt nicht erneut
       ---
-      duration_ms: 1.599642
+      duration_ms: 1.502825
       type: 'test'
       ...
     # Subtest: verspätete Ereignisse setzen keinen neueren Stand zurück
     ok 3 - verspätete Ereignisse setzen keinen neueren Stand zurück
       ---
-      duration_ms: 0.884568
+      duration_ms: 0.817998
       type: 'test'
       ...
     # Subtest: ungeordnete neuere Kündigung gilt, ältere aktive Meldung nicht
     ok 4 - ungeordnete neuere Kündigung gilt, ältere aktive Meldung nicht
       ---
-      duration_ms: 1.251065
+      duration_ms: 1.054984
       type: 'test'
       ...
     # Subtest: Konto und Abo bleiben konsistent, fremde Zuordnung schreibt nicht
     ok 5 - Konto und Abo bleiben konsistent, fremde Zuordnung schreibt nicht
       ---
-      duration_ms: 0.943553
+      duration_ms: 0.918279
       type: 'test'
       ...
     # Subtest: Kündigung, Ablauf und offene Zahlung folgen der Matrix
     ok 6 - Kündigung, Ablauf und offene Zahlung folgen der Matrix
       ---
-      duration_ms: 2.005828
+      duration_ms: 0.836496
       type: 'test'
       ...
     # Subtest: Persistenzfehler meldet keinen Erfolg und merkt das Ereignis nicht als erledigt
     ok 7 - Persistenzfehler meldet keinen Erfolg und merkt das Ereignis nicht als erledigt
       ---
-      duration_ms: 0.58824
+      duration_ms: 0.529495
       type: 'test'
       ...
     # Subtest: Checkout-Abschluss und unbekannte Ereignisse geben nichts frei
     ok 8 - Checkout-Abschluss und unbekannte Ereignisse geben nichts frei
       ---
-      duration_ms: 0.509397
+      duration_ms: 0.443741
       type: 'test'
       ...
     # Subtest: fehlende Anbieter-Evidenz gibt nichts frei
     ok 9 - fehlende Anbieter-Evidenz gibt nichts frei
       ---
-      duration_ms: 0.265327
+      duration_ms: 0.24924
       type: 'test'
       ...
     1..9
 ok 23 - B09.4 bis B09.9: Ereignisse, Zuordnung, Persistenz
   ---
-  duration_ms: 12.125735
+  duration_ms: 10.542716
   type: 'suite'
   ...
 # Subtest: B04-R1: Ereigniswiederholung und aktuelle Berechtigung
     # Subtest: Wiederholung nach Kündigung gibt die historische Freigabe nicht erneut
     ok 1 - Wiederholung nach Kündigung gibt die historische Freigabe nicht erneut
       ---
-      duration_ms: 0.882591
+      duration_ms: 2.499177
       type: 'test'
       ...
     # Subtest: Wiederholung nach Ablauf, Zahlungsstatus und unklarer Evidenz bleibt unberechtigt
     ok 2 - Wiederholung nach Ablauf, Zahlungsstatus und unklarer Evidenz bleibt unberechtigt
       ---
-      duration_ms: 0.944472
+      duration_ms: 0.823719
       type: 'test'
       ...
     1..2
 ok 24 - B04-R1: Ereigniswiederholung und aktuelle Berechtigung
   ---
-  duration_ms: 1.976581
+  duration_ms: 3.45647
   type: 'suite'
   ...
 # Subtest: B04-R2: konsistente Identitätsbindung
     # Subtest: Rechnung ohne Abonnementkennung und widersprüchliche Konten schreiben nicht
     ok 1 - Rechnung ohne Abonnementkennung und widersprüchliche Konten schreiben nicht
       ---
-      duration_ms: 0.432303
+      duration_ms: 0.348544
       type: 'test'
       ...
     # Subtest: gelesener Anbieterstand muss zur erwarteten Abo- und Kundenkennung passen
     ok 2 - gelesener Anbieterstand muss zur erwarteten Abo- und Kundenkennung passen
       ---
-      duration_ms: 0.465016
+      duration_ms: 0.420935
       type: 'test'
       ...
     1..2
 ok 25 - B04-R2: konsistente Identitätsbindung
   ---
-  duration_ms: 1.019703
+  duration_ms: 0.870723
   type: 'suite'
   ...
 # Subtest: B04-R2.1: vollständige Identitätsautorität
     # Subtest: unvollständige Konto-, Kunden- oder Abo-Zuordnung gibt nichts frei
     ok 1 - unvollständige Konto-, Kunden- oder Abo-Zuordnung gibt nichts frei
       ---
-      duration_ms: 0.436451
+      duration_ms: 0.532966
       type: 'test'
       ...
     # Subtest: Wiederholung prüft die Identitätsbindung erneut und gibt bei Widerspruch nichts frei
     ok 2 - Wiederholung prüft die Identitätsbindung erneut und gibt bei Widerspruch nichts frei
       ---
-      duration_ms: 0.383191
+      duration_ms: 0.369739
       type: 'test'
       ...
     # Subtest: Wiederholung bleibt mit dem kanonisch gespeicherten Kontoinhaber konsistent
     ok 3 - Wiederholung bleibt mit dem kanonisch gespeicherten Kontoinhaber konsistent
       ---
-      duration_ms: 0.329683
+      duration_ms: 0.304279
       type: 'test'
       ...
     # Subtest: abgelehnte Zuordnungsoperation ändert keine lokalen Zuordnungsdaten
     ok 4 - abgelehnte Zuordnungsoperation ändert keine lokalen Zuordnungsdaten
       ---
-      duration_ms: 0.215777
+      duration_ms: 0.176581
       type: 'test'
       ...
     1..4
 ok 26 - B04-R2.1: vollständige Identitätsautorität
   ---
-  duration_ms: 1.496179
+  duration_ms: 1.519099
   type: 'suite'
   ...
 # Subtest: B04-R3: Teilfehler und konkurrierende Ereignisse
     # Subtest: Abo geschrieben, Ereignisbuch fehlgeschlagen: kein Erfolg, sichere Wiederaufnahme
     ok 1 - Abo geschrieben, Ereignisbuch fehlgeschlagen: kein Erfolg, sichere Wiederaufnahme
       ---
-      duration_ms: 0.672004
+      duration_ms: 0.802298
       type: 'test'
       ...
     # Subtest: parallele Ereignisse desselben Abos erzeugen keine zweite Buchung und keinen veralteten Stand
     ok 2 - parallele Ereignisse desselben Abos erzeugen keine zweite Buchung und keinen veralteten Stand
       ---
-      duration_ms: 42.863753
+      duration_ms: 42.416185
       type: 'test'
       ...
     1..2
 ok 27 - B04-R3: Teilfehler und konkurrierende Ereignisse
   ---
-  duration_ms: 43.71752
+  duration_ms: 43.458264
   type: 'suite'
   ...
 # Subtest: B04-R3: wahrer lokaler Speicherstand nach Fehlschlag
     # Subtest: autorisierter Teilfehler meldet den bereits erreichten lokalen Stand
     ok 1 - autorisierter Teilfehler meldet den bereits erreichten lokalen Stand
       ---
-      duration_ms: 0.595086
+      duration_ms: 0.704999
       type: 'test'
       ...
     1..1
 ok 28 - B04-R3: wahrer lokaler Speicherstand nach Fehlschlag
   ---
-  duration_ms: 0.689142
+  duration_ms: 0.819365
   type: 'suite'
   ...
 # Subtest: B04-R3.1: autorisierte Speicherdiagnostik
     # Subtest: fehlende Herkunft oder Identität gibt keine kontobezogene Speicherinformation aus
     ok 1 - fehlende Herkunft oder Identität gibt keine kontobezogene Speicherinformation aus
       ---
-      duration_ms: 0.704242
+      duration_ms: 0.634894
       type: 'test'
       ...
     # Subtest: Erstverarbeitung prüft den kanonischen Kontoinhaber und gibt bei Widerspruch keine Speicherdiagnostik aus
     ok 2 - Erstverarbeitung prüft den kanonischen Kontoinhaber und gibt bei Widerspruch keine Speicherdiagnostik aus
       ---
-      duration_ms: 0.456459
+      duration_ms: 0.451719
       type: 'test'
       ...
     1..2
 ok 29 - B04-R3.1: autorisierte Speicherdiagnostik
   ---
-  duration_ms: 1.29235
+  duration_ms: 1.201687
   type: 'suite'
   ...
 # Subtest: B02-R1: ungültige Anbieterstände am Webhook
     # Subtest: ungültige Zeit- und Identitätsnachweise geben nichts frei
     ok 1 - ungültige Zeit- und Identitätsnachweise geben nichts frei
       ---
-      duration_ms: 0.223889
+      duration_ms: 0.265434
       type: 'test'
       ...
     # Subtest: unvollständige oder nicht verifizierbare Anbieterwerte geben nichts frei
     ok 2 - unvollständige oder nicht verifizierbare Anbieterwerte geben nichts frei
       ---
-      duration_ms: 0.83457
+      duration_ms: 0.782805
       type: 'test'
       ...
     1..2
 ok 30 - B02-R1: ungültige Anbieterstände am Webhook
   ---
-  duration_ms: 1.183369
+  duration_ms: 1.152008
   type: 'suite'
   ...
 # Subtest: Live-Webhook bleibt PREPARED_DISABLED
 ok 31 - Live-Webhook bleibt PREPARED_DISABLED
   ---
-  duration_ms: 0.307572
+  duration_ms: 0.401395
   type: 'test'
   ...
 1..31
@@ -492,4 +492,4 @@ ok 31 - Live-Webhook bleibt PREPARED_DISABLED
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 1121.000436
+# duration_ms 1195.42087

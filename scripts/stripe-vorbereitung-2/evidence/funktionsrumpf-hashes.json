@@ -9,6 +9,6 @@
     "public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)": "aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8",
     "stripe_ereignis_private.konto_aktiv(uuid)": "bca7635df270d67c967bbd610b7f8504ee7f68f9470241614ed117b9f5b95262",
     "stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)": "be9a756e682b294674704e026b56cf4906e3b5b25dfc6799f71171816a3c9338",
-    "stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)": "e0e0a0281eb6554e9777d9b4e17fb39f9610e43bc88a2b37b6486171e568f79d"
+    "stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)": "81dce27f5975aeaed9edd32e8897e7cdce8d5ceb82f2e3271d2501a8d3ec6a60"
   }
 }
