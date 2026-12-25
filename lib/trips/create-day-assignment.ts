@@ -45,7 +45,7 @@ export type TageszuordnungFehler = {
 const REIHENFOLGE =
   'Die bekannten Tage folgen nicht der Reihenfolge der Ziele. Bitte korrigiere die Zuordnung. Sie wird nicht automatisch verschoben.'
 const DOPPELT = 'Ein Tag ist doppelt zugeordnet.'
-const AUSSERHALB = 'Ein Zuordnungstag liegt außerhalb des Reisezeitraums.'
+const AUSSERHALB = 'Ein Zuordnungstag liegt ausserhalb des Reisezeitraums.'
 const FREMDE =
   'Die Tageszuordnung verweist auf ein Ziel, das in dieser Reise nicht vorkommt.'
 const NUR_MEHRERE = 'Eine Tagesverteilung ist nur bei mehreren Zielen möglich.'
