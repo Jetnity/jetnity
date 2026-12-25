@@ -100,7 +100,7 @@
 }
 @media (min-width: 48rem) {
   .kopf-oeffentlich .kopf-marke { padding-inline: .5rem; }
-  .kopf-oeffentlich .kopf-planen.workspace-primary { display: inline-flex; }
+  .kopf-oeffentlich .kopf-planen { display: inline-flex; }
 }
 @media (min-width: 64rem) {
   .workspace-header .kopf-innen { min-height: 4.5rem; padding: .5rem 1.5rem; gap: .75rem; }
@@ -144,6 +144,7 @@
   overflow-wrap: anywhere;
 }
 .workspace-account-panel p { font-size: .75rem; font-weight: 600; color: var(--workspace-muted); margin: .75rem .65rem .25rem; }
+.workspace-account-panel .workspace-kicker { padding-inline: 0; }
 .workspace-account-panel > ul :where(a, button) { display: flex; width: 100%; min-height: 44px; align-items: center; padding: .5rem .65rem; border-radius: .625rem; text-align: left; font-size: .9375rem; }
 .workspace-account-panel > ul :where(a, button):hover { background: var(--workspace-soft); }
 .workspace-account-panel > .workspace-session { margin-block: .25rem; padding-block: .25rem; border-block: 1px solid var(--workspace-edge); }

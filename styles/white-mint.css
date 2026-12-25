@@ -361,8 +361,8 @@ html:has(:is([data-white-mint="home"], .workspace-shell)) body::before {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-/* Die Wortmarke ist dunkel gezeichnet. Dunkel wird dasselbe Bild weiss gezeigt, wie im Fuss. */
-html[data-workspace-theme="dark"] :is([data-white-mint="home"], .workspace-shell) :is(.kopf-marke, .workspace-brand, .markenrahmen-marke) img,
+/* Die Wortmarke ist dunkel gezeichnet. Dunkel wird dasselbe Bild weiss gezeigt. */
+html[data-workspace-theme="dark"] :is([data-white-mint="home"], .workspace-shell) :is(.kopf-marke, .workspace-brand, .markenrahmen-marke, .fuss-marke) img,
 .workspace-shell[data-workspace-theme="dark"] :is(.kopf-marke, .workspace-brand) img {
   filter: brightness(0) invert(1);
 }
