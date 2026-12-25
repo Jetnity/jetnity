@@ -18,15 +18,14 @@ import { ThroughputErgebnis } from '@/components/readiness/OfficialTruthThroughp
 import type { EinreisePrueferVorbelegung } from '@/lib/readiness/einreise-pruefer-vorbelegung'
 import { closedVisitorView } from '@/lib/readiness/official-truth-throughput-b-ui/view'
 import { WORKSPACE_THEME_BOOT, WORKSPACE_THEME_KEY } from '@/lib/ui/workspace-theme-boot'
+import { projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 
 type PrueferProps = NonNullable<Parameters<typeof EinreiseLaenderpruefer>[0]>
 
 const chrome = readFileSync('components/workspace/PublicChrome.tsx', 'utf8')
 const flaechen = readFileSync('components/workspace/workspace-surfaces.css', 'utf8')
 const weissMint = readFileSync('styles/white-mint.css', 'utf8')
-const STILE = ['styles/globals.css', 'styles/white-mint.css', 'components/workspace/workspace-surfaces.css']
-  .map((datei) => readFileSync(datei, 'utf8')).join('\n')
-  .replace(/<\/(style|script)/gi, '<\\/$1')
+let STILE = ''
 
 function blockAb(quelle: string, kopf: string): string {
   const start = quelle.indexOf(kopf)
@@ -128,7 +127,8 @@ async function browserStarten() {
   }
 }
 
-test('/einreise und jede andere öffentliche Seite folgen Hell und Dunkel, samt Kopfzeile, vor der Hydration', async () => {
+test('/einreise und jede andere öffentliche Seite folgen Hell und Dunkel, samt Kopfzeile, vor der Hydration', { timeout: 120_000 }, async () => {
+  STILE = await projektCss()
   const browser = await browserStarten()
   try {
     // Ohne Übergänge, damit nach dem Umschalten sofort die Endwerte stehen.
@@ -145,7 +145,7 @@ test('/einreise und jede andere öffentliche Seite folgen Hell und Dunkel, samt 
         schema: getComputedStyle(document.documentElement).colorScheme,
         grund: stil('[data-white-mint="home"]').backgroundColor,
         feld: { farbe: feld.color, grund: feld.backgroundColor, kante: feld.borderTopColor },
-        karte: stil('#public-content .bg-white').backgroundColor,
+        karte: stil('#public-content .wde-form').backgroundColor,
         kopf: stil('[data-white-mint="home"] > header').backgroundColor,
         kopfSchrift: stil('[data-white-mint="home"] > header').color,
         andereKarte: stil('#andere-karte').backgroundColor,

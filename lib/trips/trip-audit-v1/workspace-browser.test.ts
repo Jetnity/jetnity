@@ -10,7 +10,7 @@ import { aufenthaltFixture } from '@/lib/trips/aufenthalt-fixture'
 const origin = 'http://127.0.0.1:3486'
 const key = 'jetnity:reise:v3'
 const ziel = '/reisen/trip-white-mint?ansicht=uebersicht'
-const reise = aufenthaltFixture()
+const reise = JSON.parse(JSON.stringify(aufenthaltFixture()).replaceAll('2026-12-', '2027-12-')) as ReturnType<typeof aufenthaltFixture>
 reise.days[1]!.items[0]!.stageId = reise.stages[2]!.id
 const belege = process.env.TRIP_AUDIT_EVIDENCE_DIR
 const browser = new Map<string, Browser>()
@@ -59,7 +59,7 @@ test('A19/A20: echter Gast-Workspace, beide Themes, Textgrösse, Fokus, Kontrast
       const trigger = panel.getByRole('button', { name:'Reise prüfen', exact:true })
       await trigger.waitFor()
       const bestand = await page.evaluate(k => localStorage.getItem(k),key)
-      assert.match(await karte.locator('[data-attention-priority="next"]').innerText(),/Ort und Tageszuordnung/)
+      assert.match(await karte.locator('[data-reiseschritt]').first().innerText(),/Ort und Reisetag/)
       const vor = api.length
       for (const font of [100,200]) {
         await page.evaluate(n => document.documentElement.style.setProperty('font-size', n+'%', 'important'),font)
@@ -68,7 +68,7 @@ test('A19/A20: echter Gast-Workspace, beide Themes, Textgrösse, Fokus, Kontrast
         assert.equal(await close.getAttribute('aria-expanded'),'true')
         assert.equal(await close.evaluate(e => e === document.activeElement),true)
         assert.ok(await close.evaluate(e => parseFloat(getComputedStyle(e).outlineWidth) >= 2))
-        await panel.getByText('Ort und Tageszuordnung passen nicht zusammen', { exact:true }).waitFor()
+        await panel.getByText('Ort und Reisetag passen nicht zusammen', { exact:true }).waitFor()
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),0,`${engine} ${width} ${theme} ${font}%`)
         for (const el of await panel.getByRole('button').all()) {
           const box = await el.boundingBox()
@@ -87,15 +87,15 @@ test('A19/A20: echter Gast-Workspace, beide Themes, Textgrösse, Fokus, Kontrast
         assert.equal(await trigger.getAttribute('aria-expanded'),'false')
       }
       assert.deepEqual(api.slice(vor), [], 'Prüfung ohne Datenabfragen')
-      await karte.locator('[data-attention-priority="next"]').click()
+      await karte.locator('[data-reiseschritt]').first().getByRole('button', { name:'Eintrag ansehen' }).click()
       await page.waitForURL(url => url.searchParams.get('punkt') === 'stay' || url.searchParams.get('item') === 'stay')
       await page.goBack()
-      const erster = karte.locator('[data-attention-priority="next"]')
+      const erster = karte.locator('[data-reiseschritt]').first().getByRole('button', { name:'Eintrag ansehen' })
       await erster.waitFor()
-      await page.waitForFunction(() => document.activeElement?.getAttribute('data-attention-priority') === 'next')
+      await page.waitForFunction(() => document.activeElement?.getAttribute('data-attention-punkt') != null)
       // Return to the specific finding, including the disclosure that contained it.
       await trigger.click()
-      const konflikt = panel.locator('[data-audit-fund]').filter({ hasText:'Ort und Tageszuordnung passen nicht zusammen' }).getByRole('button', { name:'Planpunkt ansehen' })
+      const konflikt = panel.locator('[data-audit-fund]').filter({ hasText:'Ort und Reisetag passen nicht zusammen' }).getByRole('button', { name:'Eintrag ansehen' })
       await konflikt.click()
       await page.waitForURL(url => url.searchParams.get('punkt') === 'stay' || url.searchParams.get('item') === 'stay')
       await page.goBack()

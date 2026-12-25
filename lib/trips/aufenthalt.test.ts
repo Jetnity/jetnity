@@ -40,7 +40,7 @@ test('Änderung, Reload, Gemerkt → eingeplant: gleiche ID, beide Ansichten akt
   const gemerkt = punktAendern(gelesen, a, { art: 'platzierung', dayId: null })
   assert.equal(planungsstand(gemerkt.ohneTag[0]!, gemerkt), 'Gemerkt · noch nicht eingeplant')
   const geplant = punktAendern(gemerkt, gemerkt.ohneTag[0]!, { art: 'platzierung', dayId: 'day-1' })
-  assert.equal(planungsstand(geplant.days[0]!.items[0]!, geplant), 'Eingeplant · nicht gebucht')
+  assert.equal(planungsstand(geplant.days[0]!.items[0]!, geplant), 'Eingeplant · noch nicht gebucht')
   assert.equal(kostenbild(geplant).posten.filter(p => p.id === ferry.id).length, 1)
 })
 
@@ -82,7 +82,7 @@ test('Mietwagenstationen werden keine Reiseabschnitte; geschützte Buchungen und
     const punkt = { ...original, ...extra }; r.days[0]!.items = [punkt]
     assert.throws(() => punktAendern(r, punkt, { art: 'inhalt', dayId: punkt.dayId, inhalt: { kind: punkt.kind, title: 'Änderung', note: null, startsAt: null } }))
   }
-  assert.match(planungsstand({ ...p, bookingStatus: 'booked', bookingSource: 'user' }, r), /extern nicht bestätigt/)
+  assert.equal(planungsstand({ ...p, bookingStatus: 'booked', bookingSource: 'user' }, r), 'Von dir als gebucht markiert')
 })
 
 test('Zeit-, Geld- und Feldgrenzen: unbekannt ist nicht Null, keine fremden Fakten oder heimlichen Speicherfelder', () => {
@@ -134,8 +134,8 @@ test('Zulässige Tagesverschiebung über eine Aufenthaltsgrenze bleibt sichtbar,
       assert.equal(sicht.teile.unternehmen.length, 0)
       const offen: AufenthaltEintrag | undefined = sicht.offen.find(e => e.item.id === punkt.id)
       assert.equal(offen?.item, punkt)
-      assert.match(offen!.hinweis!, /Gespeicherter Ort: Split/)
-      assert.match(offen!.hinweis!, /eingeplante Tag gehört zu Zagreb/)
+      assert.match(offen!.hinweis!, /Gehört zu Split/)
+      assert.match(offen!.hinweis!, /Zagreb/)
     }
     assert.equal(inventar(gelesen).items.filter(i => i.id === punkt.id).length, 1)
     assert.deepEqual(kostenbild(gelesen).summen, kostenbild(r).summen)
@@ -213,7 +213,7 @@ test('Nicht eindeutig belegbare Segmentfolge bleibt mit Hinweis offen, ohne erfu
   assert.equal(ab.offen.length, 1)
   assert.equal(ab.offen[0]!.item, original)
   assert.equal(ab.offen[0]!.flugteil, 0)
-  assert.match(ab.offen[0]!.hinweis!, /Reihenfolge.*Flugteil 1.*nicht eindeutig/)
+  assert.match(ab.offen[0]!.hinweis!, /Reihenfolge der Flüge in Teil 1 ist nicht eindeutig/)
   assert.deepEqual(ab.offen[0]!.zeit, { datum: null, uhrzeit: null })
   for (const ankunft of [false, true]) assert.deepEqual(abschnittsZeit(original, ankunft, 0), { datum: null, uhrzeit: null })
   const b = aufenthaltTeile(r, 'stage-b', 'day-2')

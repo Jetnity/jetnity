@@ -32,7 +32,7 @@ export function leistungsstandText(punkt: Pick<TripItem, 'kind' | 'bookingStatus
   return stand === 'unverbindliches_angebot' && ohneBuchung ? 'Geplant' : W3_STATUS_TEXT[stand]
 }
 
-export const W3_PREIS_UNBEKANNT = 'Preis beim Anbieter prüfen, er kann sich ändern'
+const W3_PREIS_UNBEKANNT = 'Preis beim Anbieter prüfen, er kann sich ändern'
 
 // The actual matching provider-search response supplies this timestamp.
 // It is the start of the search, not a live-price claim or guarantee.

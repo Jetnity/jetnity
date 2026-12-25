@@ -138,7 +138,7 @@ export function flugVorauswahl(reise: Trip, offen: OffenInReise): string {
 }
 
 /** Kennung einer offenen Lücke. Zwei Lücken im selben Aufenthalt bleiben unterscheidbar. */
-export function lueckenId(luecke: UnterkunftLuecke): string {
+function lueckenId(luecke: UnterkunftLuecke): string {
   return `${luecke.stageId ?? ''}:${luecke.start}`
 }
 

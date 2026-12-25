@@ -105,8 +105,8 @@ function manuell(teil: Partial<TripItem> & Pick<TripItem, 'id'>): TripItem {
 }
 
 const ZEITRAUM_UNKLAR = /Der Zeitraum fehlt oder ist unvollständig bzw\. ungültig/
-const UNVERBINDLICH = /Unverbindliches Angebot – nicht gebucht/
-const EIGENE_MARKIERUNG = /Von dir als gebucht markiert – nicht vom Anbieter bestätigt/
+const UNVERBINDLICH = /Noch nicht gebucht/
+const EIGENE_MARKIERUNG = /Von dir als gebucht markiert/
 const ANBIETER_ERFUNDEN = /Vom Anbieter bestätigte Buchung|(?<!nicht vom )Anbieter bestätigt|Providerbestätigung/
 
 function siegeltexte(markup: string): string[] {
@@ -333,8 +333,8 @@ describe('Unterkunftsabdeckung bleibt unbekannt und folgt der gespeicherten Buch
     assert.doesNotMatch(unklareZeile, falscheSpanne, fall.id)
     assert.match(unklareZeile, ZEITRAUM_UNKLAR, fall.id)
     assert.doesNotMatch(fall.title, /Gebucht/, fall.id)
-    assert.deepEqual(siegeltexte(unklareZeile), ['Von dir als gebucht markiert – nicht vom Anbieter bestätigt'], fall.id)
-    assert.deepEqual(siegeltexte(volleZeile), ['Unverbindliches Angebot – nicht gebucht'], fall.id)
+    assert.deepEqual(siegeltexte(unklareZeile), ['Von dir als gebucht markiert'], fall.id)
+    assert.deepEqual(siegeltexte(volleZeile), ['Noch nicht gebucht'], fall.id)
     assert.match(unklareZeile, /Buchung korrigieren/, fall.id)
     const ui = bedienung(trip)
     const zeileElement = elements(ui.render(), el => el.type === 'li').find(li => textOf(li).includes(fall.title))

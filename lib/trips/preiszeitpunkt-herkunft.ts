@@ -228,7 +228,7 @@ export function preisnachweisLesen(
   }
 }
 
-export function datumLesbar(wert: string): string {
+function datumLesbar(wert: string): string {
   const [jahr, monat, tag] = wert.split('-')
   return `${tag}.${monat}.${jahr}`
 }

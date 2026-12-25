@@ -3,10 +3,9 @@ import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import TripWorkspacePlan from '@/components/trips/TripWorkspacePlan'
-import TripTimelineZeitpruefung from '@/components/trips/TripTimelineZeitpruefung'
 import { beispielreise } from '@/lib/reiseaenderung/fixtures/reise'
 import { tripZeitpruefung, zeitereignissePruefen, type Zeitereignis, type Zeitgrenze } from '@/lib/trips/trip-timeline-temporal-review-1'
-import type { TripItem } from '@/types/trips'
+import type { Trip, TripItem } from '@/types/trips'
 
 // Synthetic mathematical qualification only. No provider, traveller or production admission proof.
 const date = '2026-10-06'

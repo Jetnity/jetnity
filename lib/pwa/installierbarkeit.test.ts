@@ -204,12 +204,12 @@ describe('PWA-1: installierbare, datensparsame App-Shell', () => {
 
     assert.equal(daten.name, 'Jetnity – Deine ganze Reise')
     assert.equal(daten.short_name, 'Jetnity')
-    assert.equal(daten.description, 'Persönliche Reiseplanung und Reisebegleitung an einem Ort.')
+    assert.equal(daten.description, 'Plane deine Reise an einem Ort: Route, Tage, Kosten und Einreise. Jetnity zeigt dir, was noch fehlt. Du entscheidest, was du beim Anbieter buchst.')
     assert.equal(daten.id, '/')
     assert.equal(daten.start_url, '/')
     assert.equal(daten.scope, '/')
     assert.equal(daten.display, 'standalone')
-    assert.equal(daten.background_color, '#f5f4ee')
+    assert.equal(daten.background_color, '#f7f8f6')
     assert.equal(daten.theme_color, '#153a33')
     assert.deepEqual(daten.icons, [
       { src: '/icons/jetnity-192.png', sizes: '192x192', type: 'image/png' },

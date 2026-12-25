@@ -45,13 +45,6 @@ export type WorkspaceRueckkehr = {
 
 const LEERE_DETAIL_AUSWAHL: WorkspaceDetailAuswahl = { art: 'keine' }
 
-export const DETAIL_SUCHE_BEZEICHNUNG: Record<DetailDomain, string> = {
-  fluege: 'Flug suchen',
-  unterkunft: 'Unterkunft suchen',
-  aktivitaeten: 'Aktivitäten suchen',
-  mobilitaet: 'Verbindungen prüfen',
-}
-
 export const DETAIL_LAGE_TEXT: Record<BereichLage, string> = {
   offen: 'Noch offen',
   teilweise: 'Nur teilweise geplant',

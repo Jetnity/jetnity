@@ -22,9 +22,6 @@ export const ORGANISIEREN_PRIMAR_KLASSE =
 export const ORGANISIEREN_SEKUNDAER_KLASSE =
   'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-input bg-card px-5 py-2 text-center text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-60 sm:w-auto'
 
-export const ORGANISIEREN_RUECKKEHR_KLASSE =
-  'inline-flex min-h-11 shrink-0 scroll-mt-32 items-center gap-1.5 self-start rounded-full px-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-
 /** Resting public-header contract, before the rendered header is measured. */
 export const ORGANISIEREN_RUECKKEHR_ABSTAND_FALLBACK =
   'calc(var(--jet-header-h) + env(safe-area-inset-top))'

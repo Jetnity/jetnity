@@ -225,7 +225,7 @@ describe('Hotel-Suchbelegung', () => {
     assert.deepEqual(gast, konto)
     assert.equal(gast.erwachsene, null)
     assert.equal(gast.anreise, '2027-03-12')
-    assert.match(hotelBelegungHinweis(12, hotelBelegungZurueck()), /bis zu neun Erwachsene/)
+    assert.match(hotelBelegungHinweis(12, hotelBelegungZurueck()) ?? '', /bis zu neun Erwachsene/)
   })
 
   test('Etappenwechsel behält eigene Eingaben und setzt nur den gewählten Teil zurück', () => {

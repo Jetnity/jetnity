@@ -24,7 +24,7 @@ function warnung(factId: string, stufe: 'critical_warning' | 'important_notice',
   return {
     factId, factKey: factId, category: 'flood', eventStatus: 'active', evidenceStatus: 'current', freshness: 'current', relevance: 'affected',
     spatialPrecision: 'unknown', presentationClass: stufe, sourceSeverity: null, advisoryClass: null, authorityClass: 'unknown',
-    affectedRefs: stageIds.map((id) => ({ kind: 'stage', id })), impact: [], reason: '', nextAction: 'observe', conflict: false, seasonalRejected: false,
+    affectedRefs: stageIds.map((id) => ({ kind: 'stage' as const, id, label: id })), impact: [], reason: '', nextAction: 'observe', conflict: false, seasonalRejected: false,
     evidence: { ...leereSafetyEvidence('test'), headline: titel, sourceUrl: quelle }, contextFingerprint: 'test', eventFingerprint: factId,
   }
 }

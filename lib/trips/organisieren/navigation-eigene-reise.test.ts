@@ -172,10 +172,10 @@ test('each category says once where prices and bookings come from, and never bla
 
 test('the way back names where the person came from; without an origin there is no button', () => {
   const reise = probe()
-  const zeichnen = (rueckkehr: { label: string; ausfuehren: () => void } | null) => renderToStaticMarkup(createElement(Organisieren, {
+  const zeichnen = (rueckkehr: { label: 'Zur Übersicht' | 'Zum Reiseplan'; ausfuehren: () => void } | null) => renderToStaticMarkup(createElement(Organisieren, {
     reise, tab: 'fluege', kategorieWaehlen: () => {}, onItem: () => {}, rueckkehr,
   }))
-  for (const label of ['Zur Übersicht', 'Zum Reiseplan']) {
+  for (const label of ['Zur Übersicht', 'Zum Reiseplan'] as const) {
     assert.match(zeichnen({ label, ausfuehren: () => {} }), new RegExp('data-organisieren-rueckkehr=""[^>]*>.*?</svg>' + label + '</button>'))
   }
   assert.doesNotMatch(zeichnen(null), /data-organisieren-rueckkehr|Zurück zu meinem Reiseplan/)

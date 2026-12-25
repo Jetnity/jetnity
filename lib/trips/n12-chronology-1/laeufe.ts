@@ -159,6 +159,13 @@ function laufAnlegen(
   }
 }
 
+/** Kurzer Untertitel eines Laufs. Die Route selbst nennt Ziel und Tage. */
+export function laufUntertitel(lauf: ChronologischerLauf): string {
+  if (lauf.lesart === 'reise-ohne-ziel') return 'Gespeicherter Flug oder Transfer. Die Zielzuordnung ist noch offen.'
+  if (!lauf.istNutzerziel) return 'Tage ohne festgelegten Aufenthalt'
+  return ''
+}
+
 /** Eine Fahrt vom Vortag, die an diesem Tag ankommt. Sie bleibt derselbe Eintrag und belegt keine Übernachtung. */
 export function reisehinweisText(hinweis: QuerMitternachtHinweis): string {
   const ankunft = hinweis.endsAt ? `um ${hinweis.endsAt}` : 'an diesem Tag'

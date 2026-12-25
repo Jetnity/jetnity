@@ -57,6 +57,6 @@ test('W3: existing workspace surfaces use shared display and never claim refresh
  assert.match(rental,/data\.result\.searchedAt/)
  assert.match(rental,/next\.delete\(data\.offer\.offer_id\)/)
  assert.match(rental,/suchzeit=\{preiszeiten\.get\(o\.offer_id\)\}/)
- assert.match(readFileSync('components/trips/organisieren/Organisieren.tsx','utf8'),/ExterneAngeboteHinweis/)
+ assert.match(readFileSync('components/trips/organisieren/Suchabschnitt.tsx','utf8'),/ExterneAngeboteHinweis/)
  assert.match(readFileSync('components/trips/ReiseAenderungBuchungshinweise.tsx','utf8'),/Preisstand unbekannt/)
 })

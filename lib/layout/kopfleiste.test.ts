@@ -133,7 +133,8 @@ describe('KopfLeiste – Grenzen des Bausteins', () => {
     assert.doesNotMatch(navbar, /<header/)
     assert.doesNotMatch(shell, /<header/)
     assert.doesNotMatch(navbar, /jetnity-logo\.png/)
-    assert.doesNotMatch(navbar + shell, /WorkspaceAccountMenu/)
+    assert.match(navbar, /KontoAngebot/)
+    assert.doesNotMatch(shell, /WorkspaceAccountMenu/)
   })
 
   test('Auth-Wege bleiben in der öffentlichen Leiste: Sitzung, Abmelden, Nachlesen', () => {

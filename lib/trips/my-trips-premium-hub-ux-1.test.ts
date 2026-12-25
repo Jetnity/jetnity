@@ -91,9 +91,10 @@ describe('Meine Reisen: Verträge der Bausteine', () => {
     assert.match(sammlung, /useGeraetekalendertag/)
     assert.match(sammlung, /kontoReisenSichten\(zeilen, '', heute\)/)
     assert.match(sammlung, /data-reisen-kalender="wartet"/)
-    for (const verboten of ['fetch(', 'reisenLaden', 'readiness', 'visa', 'provider', '0%', 'duffel', 'citizenship']) {
+    for (const verboten of ['fetch(', 'reisenLaden', 'readiness', 'visa', 'provider', 'duffel', 'citizenship']) {
       assert.equal(sammlung.toLowerCase().includes(verboten.toLowerCase()), false, verboten)
     }
+    assert.doesNotMatch(sammlung, /(?<!\d)0\s*%/)
   })
 
   test('die Zahl im Archivtitel steht nur, wenn alle Reisen der Ansicht geladen sind', () => {

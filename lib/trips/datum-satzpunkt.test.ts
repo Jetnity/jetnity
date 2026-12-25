@@ -50,8 +50,6 @@ const ZIFFERNENDE_SATZBILDUNGEN: Readonly<Record<string, string>> = {
   'components/admin/payments/PaymentsCenter.tsx::date.slice(5,7)': 'Achsenbeschriftung «TT.MM.» aus Ziffern, kein Monatsname',
   'components/trips/organisieren/omio/OmioVergleich.tsx::datumText(werte.stand)': 'datumText trägt das Jahr: «19. Dez. 2026»',
   'lib/account/world-map-ansicht.ts::NUR_TAG_FORMAT.format(start)': 'Tageszahl vor «.–», das Ende trägt das Jahr',
-  'lib/trips/n12-chronology-1/laeufe.ts::startDatum': 'datumMitWochentag trägt das Jahr: «Sa, 19. Dez. 2026»',
-  'lib/trips/ux-u1c-route-design-alignment-1/route.ts::sichtbar': 'Ein Tag ist «19. Dez. 2026» mit Jahr (etappenZeitraumAnzeigen)',
 }
 
 const DATUMSAUSDRUCK =
@@ -245,7 +243,8 @@ function grazAusZeilen(punkte: PunktZeile[], start = '2026-12-27', ende = '2026-
     id: ETAPPE_ID, position: 1, name: 'Graz', country_code: 'AT', arrival_date: start, departure_date: ende,
     latitude: '47.0707', longitude: '15.4395', place_id: 'place:graz', created_at: JETZT,
   }
-  const tage = [tag(1, start), tag(2, '2026-12-28'), tag(3, '2026-12-29'), tag(4, '2026-12-30'), tag(5, ende)]
+  const monat = start.slice(0, 8)
+  const tage = [tag(1, start), tag(2, `${monat}28`), tag(3, `${monat}29`), tag(4, `${monat}30`), tag(5, ende)]
   return reiseAus(reise, [etappe], tage, punkte) as Trip
 }
 
@@ -334,7 +333,12 @@ describe('Gespeicherte Reisen aus Datenbankzeilen: kein Textbildner setzt einen 
       const gruppen = textbildner(reise)
       const alle = Object.values(gruppen).flat()
       const markiert = alle.filter((text) => text.includes(MARKE))
-      assert.ok(markiert.length > 0, 'Der Test sieht Datumsetiketten; ohne sie wäre er leer')
+      const sichtbar = alle.filter((text) => /\d{1,2}\.\s/.test(text.replaceAll(MARKE, '')))
+      assert.ok(sichtbar.length > 0, 'Der Test sieht Datumsetiketten; ohne sie wäre er leer')
+      // März, Mai, Juni und Juli tragen in de-CH keinen Abkürzungspunkt.
+      if (sichtbar.some((text) => /\b(?:Jan|Feb|Apr|Aug|Sept|Okt|Nov|Dez)\./.test(text.replaceAll(MARKE, '')))) {
+        assert.ok(markiert.length > 0, 'Der Test sieht markierte Abkürzungspunkte; ohne sie wäre er leer')
+      }
       for (const [gruppe, texte] of Object.entries(gruppen)) {
         for (const text of texte) {
           assert.doesNotMatch(text, MARKIERT_DOPPELT, `${gruppe}: ${text}`)

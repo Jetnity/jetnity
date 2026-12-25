@@ -301,7 +301,7 @@ for (const name of browserNamen) for (const theme of ['light', 'dark']) test(`${
 })
 
 for (const name of browserNamen) test(`${name}: Original bearbeiten, Audit-Ziel wiederfinden und zwei Varianten nach Neuladen übernehmen`, { timeout: 120_000 }, async () => {
-  const reise = aufenthaltFixture()
+  const reise = JSON.parse(JSON.stringify(aufenthaltFixture()).replaceAll('2026-12-', '2027-12-')) as ReturnType<typeof aufenthaltFixture>
   const unterkunft = reise.days[1]!.items[0]!
   unterkunft.stageId = 'stage-c'
   unterkunft.bookingStatus = 'booked'
@@ -350,7 +350,7 @@ for (const name of browserNamen) test(`${name}: Original bearbeiten, Audit-Ziel 
     const uebersicht = origin + '/reisen/' + reise.id + '?ansicht=uebersicht'
     await page.goto(uebersicht)
     const weiter = page.getByRole('region', { name: 'Als Nächstes', exact: true })
-    assert.match(await weiter.locator('[data-attention-priority="next"]').innerText(), /Ort und Tageszuordnung/)
+    assert.match(await weiter.locator('[data-reiseschritt]').first().innerText(), /Ort und Reisetag/)
     const audit = page.getByRole('region', { name: 'Reise prüfen', exact: true })
     await audit.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
     const kosten = await audit.innerText()
@@ -358,7 +358,7 @@ for (const name of browserNamen) test(`${name}: Original bearbeiten, Audit-Ziel 
     assert.match(kosten, /EUR\s*0/)
     assert.match(kosten, /Preisstand unbekannt/)
     const preis = audit.locator('[data-audit-fund]').filter({ hasText: 'Für eine Leistung fehlt der Preis' })
-    const ziel = preis.getByRole('button', { name: 'Planpunkt ansehen' })
+    const ziel = preis.getByRole('button', { name: 'Eintrag ansehen' })
     await ziel.click()
     await page.waitForURL(url => [url.searchParams.get('punkt'), url.searchParams.get('item')].includes('ferry'))
     await page.goBack()

@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
 import type FlugBestand from '@/components/trips/FlugBestand'
+import { flugfeldHinweis } from '@/components/trips/FlugBestand'
 import { beispielreise } from '@/lib/reiseaenderung/fixtures/reise'
 import * as schema from '@/lib/trips/schema'
 import type { FlugSegmentManuell } from '@/lib/trips/schema'
@@ -33,17 +34,27 @@ type Props = {
   ref?: { current: unknown }; htmlFor?: string; 'aria-label'?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string
   start?: string; startId?: string; startLabel?: string; startFehler?: boolean; startBeschrieben?: string
   setzen?: (start: string, ende: string) => void
-  onClick?: () => void; onChange?: (event: { target: { value: string } }) => void
+  inputId?: string; ungueltig?: boolean; describedBy?: string
+  onClick?: () => void
+  onChange?: ((event: { target: { value: string } }) => void) | ((wahl: { iata: string } | null, text: string) => void)
   onSubmit?: (event: { preventDefault: () => void }) => Promise<void>
   onKeyDown?: (event: { key: string; preventDefault: () => void; stopPropagation: () => void }) => void
 }
 type Element = React.ReactElement<Props>
 const isCalendar = (el: Element) => typeof el.type === 'function' && el.type.name === 'Suchkalender'
-const isField = (el: Element) => el.type === 'input' || isCalendar(el)
-const fieldId = (el: Element) => isCalendar(el) ? el.props.startId : el.props.id
-const fieldValue = (el: Element) => isCalendar(el) ? el.props.start : el.props.value
-const fieldInvalid = (el: Element) => isCalendar(el) ? el.props.startFehler : el.props['aria-invalid']
-const fieldDescription = (el: Element) => isCalendar(el) ? el.props.startBeschrieben : el.props['aria-describedby']
+const isAirport = (el: Element) => typeof el.type === 'function' && el.type.name === 'FlughafenSuche'
+const isField = (el: Element) => el.type === 'input' || isCalendar(el) || isAirport(el)
+const fieldId = (el: Element) => isCalendar(el) ? el.props.startId : isAirport(el) ? el.props.inputId : el.props.id
+const fieldValue = (el: Element) => {
+  if (isCalendar(el)) return el.props.start
+  if (isAirport(el)) {
+    const wert = el.props.value as unknown
+    return wert && typeof wert === 'object' && 'iata' in wert ? String((wert as { iata: string }).iata) : ''
+  }
+  return el.props.value
+}
+const fieldInvalid = (el: Element) => isCalendar(el) ? el.props.startFehler : isAirport(el) ? el.props.ungueltig : el.props['aria-invalid']
+const fieldDescription = (el: Element) => isCalendar(el) ? el.props.startBeschrieben : isAirport(el) ? el.props.describedBy : el.props['aria-describedby']
 function elements(node: React.ReactNode, match: (el: Element) => boolean): Element[] {
   const found: Element[] = []
   React.Children.forEach(node, child => {
@@ -116,7 +127,8 @@ function editor(options: {
       // Match the real mixed host selector in DOM order. Calendar trigger
       // attributes are additionally checked through its actual SSR render below.
       const found = elements(el.props.children, candidate => selector === 'input'
-        ? candidate.type === 'input' : isField(candidate) && fieldInvalid(candidate) === true)[0]
+        ? candidate.type === 'input' || isAirport(candidate)
+        : isField(candidate) && fieldInvalid(candidate) === true)[0]
       return found ? { focus: () => focus(found) } : null
     },
   })
@@ -141,11 +153,12 @@ function editor(options: {
   const change = (index: number, field: typeof felder[number], value: string) => {
     const el = input(index, field); focus(el)
     if (isCalendar(el)) el.props.setzen!(value, '')
-    else el.props.onChange!({ target: { value } })
+    else if (isAirport(el)) (el.props.onChange as (wahl: null, text: string) => void)(null, value)
+    else (el.props.onChange as (event: { target: { value: string } }) => void)({ target: { value } })
     render()
   }
   const fill = (segments: FlugSegmentManuell[]) => {
-    while (fields().length < segments.length * 6) click('Segment hinzufügen')
+    while (fields().length < segments.length * 6) click('Umstieg hinzufügen')
     segments.forEach((segment, i) => felder.forEach(field => change(i, field, segment[field] ?? '')))
   }
   const submit = async () => {
@@ -179,7 +192,7 @@ describe('Manual flight validation recovery — actual issue paths, events and c
     assert.deepEqual(ui.calls, [])
     const result = schema.flugRouteManuellSchema.safeParse({ segments: [{ ...direkt, origin: '' }, ...vier.slice(1)] })
     assert.ok(!result.success)
-    assert.equal(ui.summary()!.props.children, schema.ersteMeldung(result.error))
+    assert.equal(ui.summary()!.props.children, flugfeldHinweis(schema.ersteMeldung(result.error)))
   })
 
   test('correction clears error immediately without focus theft, normalization or autosave', async () => {
@@ -187,8 +200,8 @@ describe('Manual flight validation recovery — actual issue paths, events and c
     const count = ui.focusHistory.length
     ui.change(0, 'origin', 'zrh')
     assert.deepEqual(ui.invalid(), []); assert.equal(ui.summary(), undefined)
-    assert.equal(ui.input(0, 'origin').props['aria-describedby'], undefined)
-    assert.equal(ui.input(0, 'origin').props.value, 'zrh')
+    assert.equal(fieldDescription(ui.input(0, 'origin')), undefined)
+    assert.equal(fieldValue(ui.input(0, 'origin')), 'zrh')
     assert.equal(ui.active(), 'flight-validation-0-origin'); assert.equal(ui.focusHistory.length, count + 1)
     assert.deepEqual(ui.calls, [])
     await ui.submit()
@@ -226,7 +239,7 @@ describe('Manual flight validation recovery — actual issue paths, events and c
       assert.ok(markup.includes(`aria-describedby="${fieldDescription(target)}"`))
       assert.match(markup, /data-invalid="true"/)
       assert.match(markup, /aria-haspopup="dialog"/)
-    } else assert.ok(ui.all().some(el => el.type === 'label' && el.props.htmlFor === fieldId(target)))
+    } else assert.ok(ui.all().some(el => el.type === 'label' && el.props.htmlFor === fieldId(target)) || isAirport(target))
     for (const valid of ui.fields().filter(el => !fieldInvalid(el))) assert.equal(fieldDescription(valid), undefined)
     assert.deepEqual(ui.calls, [])
   })
@@ -234,10 +247,10 @@ describe('Manual flight validation recovery — actual issue paths, events and c
   test('continuity points only to the schema-addressed origin; upstream correction recomputes it', async () => {
     const ui = editor(); ui.open(); ui.fill([direkt, { ...vier[1]!, origin: 'DXB' }]); await ui.submit()
     assert.deepEqual(ui.invalid(), ['flight-validation-1-origin']); assert.equal(ui.active(), 'flight-validation-1-origin')
-    assert.match(String(ui.summary()!.props.children), /vorherigen Segments/)
-    assert.equal(ui.input(1, 'origin').props.value, 'DXB'); assert.deepEqual(ui.calls, [])
+    assert.match(String(ui.summary()!.props.children), /vorherigen Flugs/)
+    assert.equal(fieldValue(ui.input(1, 'origin')), 'DXB'); assert.deepEqual(ui.calls, [])
     ui.change(0, 'destination', 'DXB')
-    assert.deepEqual(ui.invalid(), []); assert.equal(ui.input(1, 'origin').props.value, 'DXB')
+    assert.deepEqual(ui.invalid(), []); assert.equal(fieldValue(ui.input(1, 'origin')), 'DXB')
     assert.equal(ui.active(), 'flight-validation-0-destination'); assert.deepEqual(ui.calls, [])
   })
 
@@ -255,22 +268,22 @@ describe('Manual flight validation recovery — actual issue paths, events and c
     const ui = editor({ parse: () => result }); ui.open(); ui.fill([direkt]); await ui.submit()
     assert.deepEqual(ui.invalid(), []); assert.equal(ui.active(), 'flight-validation-fehler')
     assert.equal(ui.summary()!.props.role, 'alert'); assert.equal(ui.summary()!.props.tabIndex, -1)
-    assert.equal(ui.summary()!.props.children, schema.ersteMeldung(result.error))
+    assert.equal(ui.summary()!.props.children, flugfeldHinweis(schema.ersteMeldung(result.error)))
     assert.equal(ui.all().find(el => el.type === 'form')!.props['aria-describedby'], ui.summary()!.props.id)
     await ui.submit(); assert.equal(ui.active(), 'flight-validation-fehler'); assert.deepEqual(ui.calls, [])
   })
 
   test('add/remove maintains 1–4 bounds, updates shifted errors and never repairs continuity', async () => {
-    const ui = editor(); ui.open(); assert.equal(ui.button('Segment 1 entfernen').props.disabled, true)
-    ui.fill(vier); assert.equal(ui.button('Segment hinzufügen').props.disabled, true)
+    const ui = editor(); ui.open(); assert.equal(ui.all().some(el => el.props['aria-label'] === 'Flug 1 entfernen'), false)
+    ui.fill(vier); assert.equal(ui.button('Umstieg hinzufügen').props.disabled, true)
     ui.change(3, 'arrivalDate', ''); await ui.submit()
-    ui.click('Segment 2 entfernen'); await Promise.resolve()
-    assert.equal(ui.fields().length, 18); assert.equal(ui.active(), 'Segment hinzufügen')
+    ui.click('Flug 2 entfernen'); await Promise.resolve()
+    assert.equal(ui.fields().length, 18); assert.equal(ui.active(), 'Umstieg hinzufügen')
     assert.deepEqual(ui.invalid(), ['flight-validation-1-origin', 'flight-validation-2-arrivalDate'])
-    assert.equal(ui.input(1, 'origin').props.value, 'BKK')
-    ui.click('Segment hinzufügen'); assert.equal(ui.fields().length, 24)
+    assert.equal(fieldValue(ui.input(1, 'origin')), 'BKK')
+    ui.click('Umstieg hinzufügen'); assert.equal(ui.fields().length, 24)
     assert.ok(ui.invalid().includes('flight-validation-3-origin'))
-    assert.equal(ui.button('Segment hinzufügen').props.disabled, true)
+    assert.equal(ui.button('Umstieg hinzufügen').props.disabled, true)
     await ui.submit(); assert.equal(ui.active(), 'flight-validation-1-origin'); assert.deepEqual(ui.calls, [])
   })
 
@@ -280,7 +293,7 @@ describe('Manual flight validation recovery — actual issue paths, events and c
     ui.open(); ui.fill(vier)
     const first = ui.submit(); await ui.submit(); ui.escape()
     assert.deepEqual(ui.calls, [[ITEM, vier]]); assert.equal(ui.fields().length, 24)
-    assert.equal(ui.button('Segment hinzufügen').props.disabled, true)
+    assert.equal(ui.button('Umstieg hinzufügen').props.disabled, true)
     finish(null); await first
     assert.equal(ui.fields().length, 0); assert.equal(ui.active(), 'Flugroute ergänzen')
   })
