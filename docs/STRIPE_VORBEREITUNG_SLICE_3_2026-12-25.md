@@ -1,8 +1,8 @@
 # Stripe-Vorbereitung, Slice 3: abgesicherte serverseitige Integration
 
-Stand: 25. Dezember 2026. Auftrag: TL-Auftrag Stripe-Vorbereitung Slice 3, Update 14, Nacharbeit R1. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
+Stand: 25. Dezember 2026. Auftrag: verbindlicher TL-Implementierungsauftrag R2 zu PR #1390, Update 14, mit begrenztem PO-Go. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
 
-Ausgangs-Exact-Head der Nacharbeit: `10072a34bdbf7659d18a1ac4edf004d26d3008f9`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-10072a34/`.
+Ausgangs-Exact-Head: `fce8c1beb445e660d438f73c36f4e07b841978f7`, Tree `e4ceb7572eaa06f4dba0bb30fbae222959e49edb`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-fce8c1be/`. Der ältere Stand bleibt unter `vorher-10072a34/`.
 
 Basis: `main` `f7a7fdff8898c8856a791647a940e0ff7efb09ab`. PR #1387 bleibt unberührt.
 
@@ -13,20 +13,32 @@ Basis: `main` `f7a7fdff8898c8856a791647a940e0ff7efb09ab`. PR #1387 bleibt unber�
 | Abo-Stand | `lib/abo/abo-stand.ts`, `public.abo_stand_uebernehmen()` | Unverändert. Einzige kanonische Abo-Wahrheit. |
 | Produktberechtigung | `public.ki_anfrage_beanspruchen()` | Unverändert. Dieser Slice ruft sie nicht auf. |
 | Stripe Slice 1 | `lib/abo/stripe/`, `docs/STRIPE_VORBEREITUNG_SLICE_1_2026-12-25.md` | Unverändert. Signatur, Übersetzung und Live-Sperre. |
-| Stripe Slice 2 | `lib/abo/stripe/persistenz/`, `scripts/db/stripe-ereignisvertrag-1/` | Unverändert. Dauerhafter Ereignis- und Zuordnungsvertrag. |
+| Stripe Slice 2 | `lib/abo/stripe/persistenz/`, `scripts/db/stripe-ereignisvertrag-1/` | Eng begrenzte, weiterhin `UNAPPLIED` Vertragserweiterung gemäss R2. |
 
 ```
 signiertes Rohereignis
   -> Slice-1-Herkunftsprüfung
+  -> kanonische Ereignisidentität stripe-ereignis-identitaet-1
   -> bestätigte Bindung Konto ↔ Kunde ↔ Abo
   -> gelesener aktueller Anbieterstand mit eigener Snapshot-Version
   -> Slice-1-Übersetzung
-  -> dauerhafte Verarbeitung nach Slice-2-Vertrag
+  -> dauerhafte Verarbeitung nach dem erweiterten Slice-2-Vertrag
   -> aktuelle Abo-Gültigkeit
 Produktberechtigung bleibt getrennt und wird hier nicht erteilt.
 ```
 
 Der Live-Pfad in `lib/abo/stripe/integration/` bleibt `PREPARED_DISABLED`. Die isolierte Verarbeitung schreibt nur in übergebene Ports, nie in eine gehostete Datenbank.
+
+## R2.1 – Dauerhafte Ereignisidentität
+
+Dieselbe bestehende Ereigniszeile trägt die vom Snapshot getrennte Identität. Formatversion `stripe-ereignis-identitaet-1`.
+
+Mindestfelder: Kennung, Typ, Objektart, Kunde, Abo, Erstellungszeit, Rohstatus, Perioden, `cancel_at_period_end` und die relevanten `pause_collection`-Eigenschaften. Fehlender Schlüssel, JSON-`null`, ungültiger Wert und gültiger Wert bleiben unterscheidbar. Ungültige Identität wird abgelehnt. Mehrdeutige Periodenquellen und doppelte JSON-Schlüssel bleiben geschlossen. Identität und Verarbeitungsfingerabdruck bleiben getrennt.
+
+Die kanonische Serialisierung ist längenpräfixierter UTF-8-Text. TypeScript und PostgreSQL müssen bytegenau denselben SHA-256 bilden. Feste Sollwerte:
+
+- Abo-Ereignis `evt_synthetisch_1`: `d0d7350f6495f4e466e8ccbd1d36821cac4c0c6f32b43eada94357c06fcb0b8d`
+- ignoriertes Ereignis `evt_ignoriert`: `9b339580741e01644eb012c84aadc208d26b5628fd4c76d460e5bff2a4fd9566`
 
 ## S3.2 – Vertrauensgrenzen
 
@@ -36,24 +48,41 @@ Der Live-Pfad in `lib/abo/stripe/integration/` bleibt `PREPARED_DISABLED`. Die i
 - Antworten enthalten keine Geheimnisse, Zahlungsdaten oder Rohereignisse.
 - Keine öffentliche Webhook-Route. Kein Import aus `app/`, `components/` oder `proxy.ts`.
 
-## S3.3 – Transaktion
+## S3.3 / R2.2 / R2.3 – Transaktion und Persistenzfehler
 
-- Identische Wiederholung derselben Ereignisidentität bleibt idempotent und liest die aktuelle Abo-Gültigkeit, auch nach einer späteren Änderung des Anbieterstands.
-- Vor jeder Wiederholung wird der neu eingegangene Ereignisinhalt gegen die dauerhaft gespeicherte Identität geprüft. Historische Verarbeitungseingaben ersetzen diesen Inhalt nicht ungeprüft.
-- Dieselbe Kennung mit anderem Typ, anderem Kunden, anderem Abo oder anderem ignorierten Inhalt wird abgelehnt.
-- Die Erstellungszeit des Ereignisses und die Version des gelesenen Anbieter-Snapshots sind getrennt. Fehlt eine belastbare Snapshot-Version, bleibt die Verarbeitung geschlossen.
+- Identische Wiederholung derselben Ereignisidentität bleibt idempotent und liest die aktuelle Abo-Gültigkeit, auch nach einer späteren Änderung des Anbieterstands und auch wenn der Anbieter nicht erreichbar ist.
+- Vor jeder Wiederholung wird die neu eingegangene Ereignisidentität gegen die dauerhaft gespeicherte Identität geprüft. Historische Verarbeitungseingaben ersetzen diese Identität nicht.
+- Dieselbe Kennung mit anderer Identität wird abgelehnt.
+- Die Erstellungszeit des Ereignisses und die Version des gelesenen Anbieter-Snapshots sind getrennt. Fehlt eine belastbare Snapshot-Version, bleibt die Erstverarbeitung geschlossen.
 - Ein älterer Snapshot-Versionsstand überschreibt keinen neueren.
 - Fehler vor dem Schreiben, nach der Abo-Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand.
-- Eine verlorene Commit-Antwort gilt nicht als Erfolg und nicht als unveränderter Speicher. Die Wiederaufnahme liest den dauerhaften Stand.
-- Ereignisspeicherung, Abo-Stand und Produktberechtigung bleiben getrennt.
-- Die deaktivierten Live-Funktionen geben je Aufruf ein eigenes, eingefrorenes Sperrergebnis zurück.
+- Persistenzfehler sind typisiert. Regex- und Freitextklassifizierung entfallen.
+- `JT001` widersprüchliche Identität, `JT002` fehlende oder fremde Zuordnung, `JT003` ungültige oder unvollständige Evidenz. Die Kollisionsprüfung im Repository fand keine vorhandenen `JT00x`-Codes.
+- `UNVERAENDERT` gilt nur bei nachgewiesenem fehlendem Schreibversuch oder sicherem Rollback. Ein SQLSTATE allein beweist keinen Rollback.
+- `UNBEKANNT` ist der geschlossene Default. `geschrieben` ist dann `null`, nicht `false`.
+- Die Phase `COMMIT_GESENDET` gilt vor dem Absenden von `COMMIT`.
+- Nach unklarem Transaktionsabschluss wird dieselbe Sitzung nicht ungeprüft wiederverwendet.
+- Kombinationen aus Code, Speicherlage, Phase und Wiederaufnahme werden zur Laufzeit geprüft.
+- S3-R1.2 und S3-R1.4 bleiben erhalten: Wiederholung prüft den neu eingegangenen Inhalt; die Live-Sperre gibt je Aufruf ein eigenes eingefrorenes Ergebnis zurück.
 
 ## S3.4 / S3.5 – Deaktivierung und Schutz
 
 - Keine Stripe-Anfrage, keine Zahlung, kein Schlüssel, keine ENV-Aktivierung.
 - Keine neue Dependency. `package.json` unverändert.
-- Slice 1, Slice 2, Auth, RLS, BG1, Official Truth und Production-Konfiguration unverändert.
-- Das SQL-Paket bleibt unangewendet. Der native Nachweis verwendet nur einen lokalen Wegwerf-Cluster.
+- Slice 1, Auth, RLS, BG1, Official Truth und Production-Konfiguration unverändert.
+- Das SQL-Paket bleibt unangewendet. Der native Nachweis verwendet nur lokale Wegwerf-Cluster.
+
+## Hash-Pins
+
+Nur die durch R2 geänderten Slice-2-Dateien erhalten neue Pins. Unveränderte Schutzdateien behalten ihre bisherigen Werte.
+
+| Datei | alt | neu | Begründung | Auftrag |
+|---|---|---|---|---|
+| `lib/abo/stripe/persistenz/native.test.ts` | `047005065fa2acbed640bf657889f66b8b05180a0e9836142e09abc28f1e18ba` | `1259fd47fdd814e50516ca114f2f26548786e42a5a4739cc2c0c315d06a901a7` | neue RPC-Signatur und R2-Gegenproben | R2 |
+| `docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md` | `553e8adeaa61a91ec8785642aa40777219ee5c02ef514bf2f83656d56af57800` | `64e81749120b2befe4dc80e055f982d1a6741407661ee3db6863e75d781a046c` | Identitätsvertrag und SQLSTATE | R2 |
+| `scripts/db/stripe-ereignisvertrag-1/install.sql` | `898946dd3ebb71dc76f33a262f860f437c7d0145a7b39cd47f26367f9c52ecb1` | `996d68d9b0a7a345e9b04d224bcce73e748c72d33c5af8a9b90532e21cf6950f` | Identitätsspalten und ersetzte RPC | R2 |
+| `lib/abo/stripe/persistenz/vertrag.ts` | `7172da897c08348b5b69d2530a030c0a4ffa89ad6b6b9d6f409221d24e454b1c` | unverändert | Live-Pfad bleibt PREPARED_DISABLED | R2 |
+| `lib/abo/stripe/persistenz/zustand.ts` | `86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a` | unverändert | keine Zustandsänderung | R2 |
 
 ## Prüfung
 
@@ -65,11 +94,10 @@ Evidence: `scripts/stripe-vorbereitung-3/evidence/`.
 
 ## Offene Punkte
 
-- Unabhängige R1-Exact-Head-TL-Nachabnahme.
+- Unabhängige R2-Exact-Head-TL-Nachabnahme.
 - Produktive Installation und Aktivierung nur nach eigenem PO-Go.
 - `trialing` bleibt Produktentscheid.
-- Slice 2 speichert die Erstellungszeit eines verarbeiteten Abonnementereignisses nicht getrennt von der Snapshot-Version. Die Wiederholung prüft deshalb Kennung, Typ, Kunde und Abo aus dem neu eingegangenen Ereignis. Eine eigene Spalte dafür wäre eine Slice-2-Änderung und bleibt ausserhalb dieses Auftrags.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen R1-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.
+STOP zur unabhängigen R2-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.

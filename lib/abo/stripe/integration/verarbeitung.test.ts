@@ -15,6 +15,20 @@ import {
 } from '@/lib/abo/stripe/fixtures'
 import { stripeSignaturKopf } from '@/lib/abo/stripe/webhook'
 import { fingerabdruckLokalBilden } from '@/lib/abo/stripe/integration/fingerabdruck'
+import {
+  ereignisIdentitaetLesen,
+  IDENTITAET_SOLL_HASH_ABO,
+  IDENTITAET_SOLL_HASH_IGNORIERT,
+} from '@/lib/abo/stripe/integration/identitaet'
+import {
+  persistenzFehlerAusUnbekannt,
+  persistenzFehlerErzeugen,
+  persistenzFehlerPruefen,
+  sitzungAnlegen,
+  sitzungNachFehler,
+  sitzungWiederverwendenErlaubt,
+  transaktionAusfuehren,
+} from '@/lib/abo/stripe/integration/persistenzfehler'
 import { transaktionalenSpeicherAnlegen, type SpeicherOptionen } from '@/lib/abo/stripe/integration/speicher'
 import { integrationLokalVerarbeiten } from '@/lib/abo/stripe/integration/verarbeitung'
 
@@ -61,6 +75,8 @@ function welt(optionen: SpeicherOptionen & { snapshot?: Record<string, unknown> 
       anbieterStandLesen: async () => snapshot,
       fingerabdruckBilden: speicher.fingerabdruckBilden,
       dauerhaftVerarbeiten: speicher.dauerhaftVerarbeiten,
+      sitzungWiederverwendenErlaubt: speicher.sitzungWiederverwendenErlaubt,
+      sitzungNeu: speicher.sitzungNeu,
     },
   }
 }
@@ -309,6 +325,7 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
     }
     assert.equal(w.speicher.ereignisLesen('evt_commit')?.ausgang, 'VERARBEITET')
     assert.equal(w.speicher.aboLesen(TEST_ABO)?.status, 'aktiv')
+    w.speicher.sitzungNeu()
     const wieder = await senden(w, stripeEreignis({ id: 'evt_commit' }))
     assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
     assert.equal(wieder.ok && wieder.ereignisGeschrieben, false)
@@ -383,5 +400,129 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
       status: 'aktiv', gueltigAb: '2026-01-01T00:00:00.000Z', gueltigBis: '2099-01-01T00:00:00.000Z', anbieterStand: '2026-06-01T00:00:00.000Z',
     })
     assert.notEqual(leer, fehlt)
+  })
+})
+
+describe('R2: Ereignisidentität und typisierte Persistenzfehler', () => {
+  test('feste Identitätsvektoren und Hash-Sollwerte bleiben stabil', () => {
+    const abo = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis()))
+    const ignoriert = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ id: 'evt_ignoriert', type: 'charge.succeeded' })))
+    assert.equal(abo.ok && abo.hash, IDENTITAET_SOLL_HASH_ABO)
+    assert.equal(ignoriert.ok && ignoriert.hash, IDENTITAET_SOLL_HASH_IGNORIERT)
+  })
+
+  test('unterschiedliche ungültige Identitätswerte, fehlender Schlüssel und JSON-null bleiben getrennt', () => {
+    const ungueltigA = stripeEreignis({ object: stripeAboObjekt({ status: 1 }) })
+    const ungueltigB = stripeEreignis({ object: stripeAboObjekt({ status: 2 }) })
+    assert.equal(ereignisIdentitaetLesen(JSON.stringify(ungueltigA)).ok, false)
+    assert.equal(ereignisIdentitaetLesen(JSON.stringify(ungueltigB)).ok, false)
+    const fehlend = stripeAboObjekt()
+    delete (fehlend as { cancel_at_period_end?: unknown }).cancel_at_period_end
+    const fehlendLage = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ object: fehlend })))
+    const nullLage = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis({ object: stripeAboObjekt({ cancel_at_period_end: null }) })))
+    assert.equal(fehlendLage.ok && fehlendLage.identitaet.cancelAtPeriodEnd.lage, 'FEHLEND')
+    assert.equal(nullLage.ok && nullLage.identitaet.cancelAtPeriodEnd.lage, 'NULL')
+    assert.notEqual(fehlendLage.ok && fehlendLage.hash, nullLage.ok && nullLage.hash)
+  })
+
+  test('mehrdeutige Periodenquellen und doppelte JSON-Schlüssel werden abgelehnt', () => {
+    const mehrdeutig = stripeEreignis({
+      object: stripeAboObjekt({ period_start: 1_796_083_200, period_end: 1_798_761_600 }),
+    })
+    assert.equal(ereignisIdentitaetLesen(JSON.stringify(mehrdeutig)).ok, false)
+    const doppelt = '{"id":"evt_doppelt","type":"customer.subscription.updated","created":1765800000,"data":{"object":{"id":"sub_synthetisch_1","object":"subscription","customer":"cus_synthetisch_1","status":"active","status":"canceled","cancel_at_period_end":false,"pause_collection":null,"current_period_start":1796083200,"current_period_end":1798761600}}}'
+    assert.equal(ereignisIdentitaetLesen(doppelt).ok, false)
+  })
+
+  test('abweichendes cancel_at_period_end und pause_collection sind Widerspruch', async () => {
+    const w = welt()
+    assert.equal((await senden(w, stripeEreignis({ id: 'evt_cancel' }))).ok, true)
+    const cancel = await senden(w, stripeEreignis({ id: 'evt_cancel', object: stripeAboObjekt({ cancel_at_period_end: true }) }))
+    assert.equal(cancel.ok, false)
+    if (!cancel.ok) assert.equal(cancel.grund, 'WIDERSPRUCH')
+    const pause = await senden(w, stripeEreignis({
+      id: 'evt_cancel',
+      object: stripeAboObjekt({ pause_collection: { behavior: 'void', resumes_at: 1_798_761_600 } }),
+    }))
+    assert.equal(pause.ok, false)
+    if (!pause.ok) assert.equal(pause.grund, 'WIDERSPRUCH')
+  })
+
+  test('identische Wiederholung braucht keinen erreichbaren Anbieterstand', async () => {
+    const w = welt()
+    assert.equal((await senden(w, stripeEreignis({ id: 'evt_ohne_anbieter' }))).ok, true)
+    w.ports.anbieterStandLesen = async () => {
+      throw new Error('Anbieter nicht erreichbar')
+    }
+    const wieder = await senden(w, stripeEreignis({ id: 'evt_ohne_anbieter' }))
+    assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
+    assert.equal(wieder.ok && wieder.aboGueltig, true)
+  })
+
+  test('unbekannte und widersprüchliche typisierte Fehler bleiben geschlossen', () => {
+    const widerspruch = persistenzFehlerPruefen({
+      name: 'PersistenzFehler',
+      code: 'WIDERSPRUCH',
+      speicher: 'UNBEKANNT',
+      wiederaufnahme: true,
+      geschrieben: false,
+      sqlstate: 'JT001',
+      phase: 'VOR_COMMIT',
+    })
+    assert.equal(widerspruch.code, 'UNBEKANNT')
+    assert.equal(widerspruch.geschrieben, null)
+    const unbekannt = persistenzFehlerAusUnbekannt({ irgendwas: true }, 'COMMIT_GESENDET')
+    assert.equal(unbekannt.code, 'UNBEKANNT')
+    assert.equal(unbekannt.geschrieben, null)
+    const bekannt = persistenzFehlerAusUnbekannt({ code: 'JT001' }, 'VOR_COMMIT')
+    assert.equal(bekannt.code, 'WIDERSPRUCH')
+    assert.equal(bekannt.geschrieben, false)
+  })
+
+  test('COMMIT_GESENDET gilt vor dem Absenden; unklarer Abschluss belastet die Sitzung', async () => {
+    const sitzung = sitzungAnlegen()
+    const gesehen: string[] = []
+    const ausgang = await transaktionAusfuehren({
+      sitzung,
+      beginnen: async () => { gesehen.push('BEGIN') },
+      arbeiten: async () => 'ok',
+      commitSenden: async () => {
+        gesehen.push('COMMIT')
+        throw new Error('Verbindung weg')
+      },
+      zurueckrollen: async () => true,
+    })
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.fehler.phase, 'COMMIT_GESENDET')
+      assert.equal(ausgang.fehler.geschrieben, null)
+      sitzungNachFehler(sitzung, ausgang.fehler)
+    }
+    assert.deepEqual(gesehen, ['BEGIN', 'COMMIT'])
+    assert.equal(sitzungWiederverwendenErlaubt(sitzung), false)
+  })
+
+  test('nachweislich zurückgerollter Schreibversuch bleibt UNVERAENDERT', async () => {
+    const vorher = welt({ fehlerVorher: true })
+    const vor = await senden(vorher, stripeEreignis({ id: 'evt_rollback' }))
+    assert.equal(vor.ok, false)
+    if (!vor.ok) {
+      assert.equal(vor.speicher, 'UNVERAENDERT')
+      assert.equal(vor.geschrieben, false)
+    }
+    const verloren = welt({ antwortVerloren: true })
+    const commit = await senden(verloren, stripeEreignis({ id: 'evt_sitzung' }))
+    assert.equal(commit.ok, false)
+    if (!commit.ok) {
+      assert.equal(commit.speicher, 'UNBEKANNT')
+      assert.equal(commit.geschrieben, null)
+    }
+    const gleicheSitzung = await senden(verloren, stripeEreignis({ id: 'evt_sitzung' }))
+    assert.equal(gleicheSitzung.ok, false)
+    if (!gleicheSitzung.ok) assert.equal(gleicheSitzung.speicher, 'UNBEKANNT')
+    verloren.speicher.sitzungNeu()
+    const neu = await senden(verloren, stripeEreignis({ id: 'evt_sitzung' }))
+    assert.equal(neu.ok && neu.ausgang, 'WIEDERHOLUNG')
+    void persistenzFehlerErzeugen
   })
 })

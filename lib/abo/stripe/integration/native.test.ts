@@ -19,6 +19,19 @@ import {
 import { stripeSignaturKopf } from '@/lib/abo/stripe/webhook'
 import { integrationLokalVerarbeiten } from '@/lib/abo/stripe/integration/verarbeitung'
 import type { FingerEingabe } from '@/lib/abo/stripe/integration/fingerabdruck'
+import {
+  ereignisIdentitaetLesen,
+  identitaetSqlWerte,
+  IDENTITAET_SOLL_HASH_ABO,
+} from '@/lib/abo/stripe/integration/identitaet'
+import {
+  persistenzFehlerAusUnbekannt,
+  persistenzFehlerErzeugen,
+  sitzungAnlegen,
+  sitzungNachFehler,
+  sitzungWiederverwendenErlaubt,
+} from '@/lib/abo/stripe/integration/persistenzfehler'
+import type { VerarbeitungsEingabe } from '@/lib/abo/stripe/integration/speicher'
 
 const ausfuehren = promisify(execFile)
 const PAKET = join(process.cwd(), 'scripts/db/stripe-ereignisvertrag-1')
@@ -33,8 +46,21 @@ type Cluster = {
   stop: () => void
 }
 
+function lokaleBins() {
+  const wurzel = process.env.STRIPE_S3_PG_BIN ?? process.env.STRIPE_S2_PG_BIN
+  if (wurzel) {
+    return {
+      initdb: join(wurzel, 'initdb'),
+      pg_ctl: join(wurzel, 'pg_ctl'),
+      postgres: join(wurzel, 'postgres'),
+      psql: join(wurzel, 'psql'),
+    }
+  }
+  return findLocalPgBins()
+}
+
 function starten(): Cluster {
-  const bins = findLocalPgBins()
+  const bins = lokaleBins()
   if (!bins) throw new Error('local_postgresql_not_available')
   const root = mkdtempSync(join(tmpdir(), 'stripe-s3-'))
   const data = join(root, 'data')
@@ -77,7 +103,7 @@ function sqlZeit(wert: string | null) {
 }
 
 test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async (t) => {
-  const bins = findLocalPgBins()
+  const bins = lokaleBins()
   if (!bins) throw new Error('local_postgresql_not_available')
   const cluster = starten()
   t.after(() => cluster.stop())
@@ -90,7 +116,39 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
   const sql = (text: string) => lauf('-c', text)
   const datei = (name: string, paket = PAKET) => lauf('-f', join(paket, name))
   const als = (rolle: string, text: string) =>
-    lauf('-c', `SET ROLE ${rolle}; SET request.jwt.claims = '{"role":"${rolle}"}'`, '-c', text)
+    lauf('-v', 'VERBOSITY=verbose', '-c', `SET ROLE ${rolle}; SET request.jwt.claims = '{"role":"${rolle}"}'`, '-c', text)
+  const sqlBool = (wert: boolean | null) => (wert === null ? 'NULL' : wert ? 'TRUE' : 'FALSE')
+  const identitaetSql = (eingabe: VerarbeitungsEingabe) => {
+    const werte = identitaetSqlWerte(eingabe.identitaet)
+    return [
+      sqlText(eingabe.ereignisIdentitaet),
+      sqlText(werte.objektArt),
+      sqlText(werte.objektArtLage),
+      sqlText(werte.kunde),
+      sqlText(werte.kundeLage),
+      sqlText(werte.abo),
+      sqlText(werte.aboLage),
+      sqlZeit(werte.ereignisErstellt),
+      sqlText(werte.statusRoh),
+      sqlText(werte.statusRohLage),
+      sqlZeit(werte.periodeAb),
+      sqlText(werte.periodeAbLage),
+      sqlZeit(werte.periodeBis),
+      sqlText(werte.periodeBisLage),
+      sqlBool(werte.cancelAtPeriodEnd),
+      sqlText(werte.cancelAtPeriodEndLage),
+      sqlText(werte.pauseCollectionLage),
+      sqlText(werte.pauseVerhalten),
+      sqlText(werte.pauseVerhaltenLage),
+      sqlZeit(werte.pauseWiederaufnahme),
+      sqlText(werte.pauseWiederaufnahmeLage),
+    ].join(', ')
+  }
+  const sqlstateAusFehler = (fehler: unknown) => {
+    const text = fehler instanceof Error ? `${fehler.message}\n${'stderr' in fehler ? String((fehler as { stderr?: string }).stderr ?? '') : ''}` : String(fehler)
+    const treffer = text.match(/SQLSTATE:\s*([A-Z0-9]{5})/)
+    return treffer?.[1] ?? (fehler && typeof fehler === 'object' && 'code' in fehler && typeof (fehler as { code: unknown }).code === 'string' ? (fehler as { code: string }).code : null)
+  }
 
   await sql(`
     CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;
@@ -123,6 +181,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     return stand
   }
   let snapshot: unknown = snapshotMitVersion()
+  let sitzung = sitzungAnlegen()
   const ports = {
     identitaetLesen: async ({ kunde, abo }: { kunde: string; abo: string }) => {
       const zeile = await sql(`SELECT konto FROM stripe_ereignis_private.abos WHERE abo_ref = '${abo}' AND kunde_ref = '${kunde}'`)
@@ -139,33 +198,60 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         'gueltigBis', CASE WHEN gueltig_bis IS NULL THEN NULL ELSE to_char(gueltig_bis AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END,
         'anbieterStand', CASE WHEN anbieter_stand IS NULL THEN NULL ELSE to_char(anbieter_stand AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') END,
         'fingerabdruck', fingerabdruck,
+        'ereignisIdentitaet', ereignis_identitaet,
         'ausgang', ausgang,
         'konto', konto,
-        'uebernahme', uebernahme
+        'uebernahme', uebernahme,
+        'identitaet', json_build_object(
+          'format', identitaet_format,
+          'ereignisId', ereignis_id,
+          'ereignisTyp', ereignis_typ,
+          'objektArt', json_build_object('lage', objekt_art_lage, 'wert', objekt_art),
+          'kunde', json_build_object('lage', kunde_lage, 'wert', kunde_ref),
+          'abo', json_build_object('lage', abo_lage, 'wert', abo_ref),
+          'ereignisErstellt', to_char(ereignis_erstellt AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+          'statusRoh', json_build_object('lage', status_roh_lage, 'wert', status_roh),
+          'periodeAb', json_build_object('lage', periode_ab_lage, 'wert', CASE WHEN periode_ab_roh IS NULL THEN NULL ELSE to_char(periode_ab_roh AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END),
+          'periodeBis', json_build_object('lage', periode_bis_lage, 'wert', CASE WHEN periode_bis_roh IS NULL THEN NULL ELSE to_char(periode_bis_roh AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END),
+          'cancelAtPeriodEnd', json_build_object('lage', cancel_at_period_end_lage, 'wert', cancel_at_period_end),
+          'pauseCollection', json_build_object('lage', pause_collection_lage, 'wert', NULL),
+          'pauseVerhalten', json_build_object('lage', pause_verhalten_lage, 'wert', pause_verhalten),
+          'pauseWiederaufnahme', json_build_object('lage', pause_wiederaufnahme_lage, 'wert', CASE WHEN pause_wiederaufnahme IS NULL THEN NULL ELSE to_char(pause_wiederaufnahme AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END)
+        )
       ) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = '${id}'`)
       return zeile ? JSON.parse(zeile) : null
     },
     anbieterStandLesen: async () => snapshot,
     fingerabdruckBilden: finger,
-    dauerhaftVerarbeiten: async (eingabe: FingerEingabe & { fingerabdruck: string; jetztMs: number }) => {
-      const roh = await als('service_role', `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.kunde)}, ${sqlText(eingabe.abo)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`)
-      const gelesen = JSON.parse(roh) as {
-        ok: true
-        ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
-        ereignis_geschrieben: boolean
-        abo_geaendert: boolean
-        abo_gueltig: boolean
-        uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
+    dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
+      if (!sitzungWiederverwendenErlaubt(sitzung)) {
+        throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
       }
-      return {
-        ok: true as const,
-        ausgang: gelesen.ausgang,
-        ereignisGeschrieben: gelesen.ereignis_geschrieben,
-        aboGeaendert: gelesen.abo_geaendert,
-        aboGueltig: gelesen.abo_gueltig,
-        uebernahme: gelesen.uebernahme,
+      try {
+        const roh = await als('service_role', `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${identitaetSql(eingabe)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`)
+        const gelesen = JSON.parse(roh) as {
+          ok: true
+          ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
+          ereignis_geschrieben: boolean
+          abo_geaendert: boolean
+          abo_gueltig: boolean
+          uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
+        }
+        return {
+          ok: true as const,
+          ausgang: gelesen.ausgang,
+          ereignisGeschrieben: gelesen.ereignis_geschrieben,
+          aboGeaendert: gelesen.abo_geaendert,
+          aboGueltig: gelesen.abo_gueltig,
+          uebernahme: gelesen.uebernahme,
+        }
+      } catch (fehler) {
+        const sqlstate = sqlstateAusFehler(fehler)
+        throw persistenzFehlerAusUnbekannt(sqlstate ? { code: sqlstate } : fehler, 'VOR_COMMIT')
       }
     },
+    sitzungWiederverwendenErlaubt: () => sitzungWiederverwendenErlaubt(sitzung),
+    sitzungNeu: () => { sitzung = sitzungAnlegen() },
   }
 
   const senden = async (ereignis: ReturnType<typeof stripeEreignis>, extra: { kopf?: string; rohkoerper?: string } = {}) => {
@@ -369,11 +455,13 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     let verloren = true
     const commitPorts = {
       ...ports,
-      dauerhaftVerarbeiten: async (eingabe: FingerEingabe & { fingerabdruck: string; jetztMs: number }) => {
+      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
         const ausgang = await ports.dauerhaftVerarbeiten(eingabe)
         if (verloren) {
           verloren = false
-          throw new Error('Commit-Antwort verloren')
+          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+          sitzungNachFehler(sitzung, unbekannt)
+          throw unbekannt
         }
         return ausgang
       },
@@ -394,6 +482,16 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
       assert.equal(commit.wiederaufnahme, true)
       assert.equal(commit.speicher, 'UNBEKANNT')
     }
+    const gleicheSitzung = await integrationLokalVerarbeiten({
+      rohkoerper: commitRoh,
+      signaturKopf: stripeSignaturKopf(commitRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: commitPorts,
+    })
+    assert.equal(gleicheSitzung.ok, false)
+    if (!gleicheSitzung.ok) assert.equal(gleicheSitzung.speicher, 'UNBEKANNT')
+    sitzung = sitzungAnlegen()
     const wieder = await integrationLokalVerarbeiten({
       rohkoerper: commitRoh,
       signaturKopf: stripeSignaturKopf(commitRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
@@ -404,6 +502,34 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     snapshot = snapshotMitVersion()
     assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_commit'`), '1')
+  })
+
+  await t.test('R2: Hash-Parität, Wiederholung ohne Anbieter und manipulierte Identität', async () => {
+    const roh = JSON.stringify(stripeEreignis({ id: 'evt_nativ_1' }))
+    const gelesen = ereignisIdentitaetLesen(roh)
+    assert.equal(gelesen.ok, true)
+    if (!gelesen.ok) return
+    const werte = identitaetSqlWerte(gelesen.identitaet)
+    const pgHash = await sql(`SELECT stripe_ereignis_private.ereignis_identitaet_bilden(${sqlText(gelesen.identitaet.ereignisId)}, ${sqlText(gelesen.identitaet.ereignisTyp)}, ${sqlText(werte.objektArt)}, ${sqlText(werte.objektArtLage)}, ${sqlText(werte.kunde)}, ${sqlText(werte.kundeLage)}, ${sqlText(werte.abo)}, ${sqlText(werte.aboLage)}, ${sqlZeit(werte.ereignisErstellt)}, ${sqlText(werte.statusRoh)}, ${sqlText(werte.statusRohLage)}, ${sqlZeit(werte.periodeAb)}, ${sqlText(werte.periodeAbLage)}, ${sqlZeit(werte.periodeBis)}, ${sqlText(werte.periodeBisLage)}, ${sqlBool(werte.cancelAtPeriodEnd)}, ${sqlText(werte.cancelAtPeriodEndLage)}, ${sqlText(werte.pauseCollectionLage)}, ${sqlText(werte.pauseVerhalten)}, ${sqlText(werte.pauseVerhaltenLage)}, ${sqlZeit(werte.pauseWiederaufnahme)}, ${sqlText(werte.pauseWiederaufnahmeLage)})`)
+    assert.equal(pgHash, gelesen.hash)
+    assert.equal(await sql(`SELECT ereignis_identitaet FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_1'`), gelesen.hash)
+    const soll = ereignisIdentitaetLesen(JSON.stringify(stripeEreignis()))
+    assert.equal(soll.ok && soll.hash, IDENTITAET_SOLL_HASH_ABO)
+    snapshot = null
+    const wieder = await senden(stripeEreignis({ id: 'evt_nativ_1' }))
+    snapshot = snapshotMitVersion()
+    assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
+    await sql(`UPDATE stripe_ereignis_private.ereignisse SET ereignis_identitaet = '${'a'.repeat(64)}' WHERE ereignis_id = 'evt_nativ_1'`)
+    const hashKaputt = await senden(stripeEreignis({ id: 'evt_nativ_1' }))
+    assert.equal(hashKaputt.ok, false)
+    await sql(`UPDATE stripe_ereignis_private.ereignisse SET ereignis_identitaet = '${gelesen.hash}', status_roh = 'canceled' WHERE ereignis_id = 'evt_nativ_1'`)
+    const felderKaputt = await senden(stripeEreignis({ id: 'evt_nativ_1' }))
+    assert.equal(felderKaputt.ok, false)
+    await sql(`UPDATE stripe_ereignis_private.ereignisse SET status_roh = 'active' WHERE ereignis_id = 'evt_nativ_1'`)
+    await assert.rejects(
+      () => als('service_role', `SELECT public.stripe_ereignis_verarbeiten('evt_alt', 'customer.subscription.updated', '${'d'.repeat(64)}', 'cus_synthetisch_1', 'sub_synthetisch_1', 'aktiv', '2026-01-01T00:00:00Z', '2099-01-01T00:00:00Z', '2026-06-01T00:00:00Z')`),
+      /does not exist|existiert nicht/,
+    )
   })
 
   await t.test('Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters', async () => {

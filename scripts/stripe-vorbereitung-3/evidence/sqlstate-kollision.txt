@@ -1,0 +1,6 @@
+SQLSTATE-Kollisionsprüfung vor der R2-Vergabe, gesamtes Repository auf Ausgangs-Head fce8c1beb445e660d438f73c36f4e07b841978f7.
+
+Gesucht: JT001, JT002, JT003, JT00
+Ergebnis: keine Treffer.
+
+Die Integration klassifiziert Persistenzfehler nur über diese SQLSTATE-Werte und den typisierten Vertrag in persistenzfehler.ts. Regex- und Freitextklassifizierung entfallen.

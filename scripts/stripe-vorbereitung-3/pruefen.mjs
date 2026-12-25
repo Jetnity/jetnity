@@ -8,6 +8,8 @@ import { join, relative } from 'node:path'
 const wurzel = process.cwd()
 const evidence = join(wurzel, 'scripts/stripe-vorbereitung-3/evidence')
 mkdirSync(evidence, { recursive: true })
+mkdirSync(join(evidence, 'vorher-10072a34'), { recursive: true })
+mkdirSync(join(evidence, 'vorher-fce8c1be'), { recursive: true })
 
 const geschuetzt = [
   'lib/abo/abo-stand.ts',
@@ -90,22 +92,31 @@ if (vertrag.status !== 0) {
   process.exit(vertrag.status ?? 1)
 }
 
-const native = lauf([
+const nativeBefehl = [
   '--experimental-test-module-mocks',
   '--import', './scripts/server-only-test-register.mjs',
   '--import', 'tsx',
   '--test',
   'lib/abo/stripe/integration/native.test.ts',
-])
-writeFileSync(join(evidence, 'native-pg16.tap'), `${native.stdout}${native.stderr}`)
-if (native.status !== 0) {
-  console.error(native.stdout)
-  console.error(native.stderr)
-  process.exit(native.status ?? 1)
+]
+const native16 = lauf(nativeBefehl, { STRIPE_S3_PG_BIN: '/usr/lib/postgresql/16/bin' })
+writeFileSync(join(evidence, 'native-pg16.tap'), `${native16.stdout}${native16.stderr}`)
+if (native16.status !== 0) {
+  console.error(native16.stdout)
+  console.error(native16.stderr)
+  process.exit(native16.status ?? 1)
+}
+const native17 = lauf(nativeBefehl, { STRIPE_S3_PG_BIN: '/usr/lib/postgresql/17/bin' })
+writeFileSync(join(evidence, 'native-pg17.tap'), `${native17.stdout}${native17.stderr}`)
+if (native17.status !== 0) {
+  console.error(native17.stdout)
+  console.error(native17.stderr)
+  process.exit(native17.status ?? 1)
 }
 
-const pgVersion = `${native.stdout}${native.stderr}`.split('\n').find((zeile) => zeile.includes('PostgreSQL)'))?.replace(/^#\s*/, '') ?? ''
-writeFileSync(join(evidence, 'postgresql-version.txt'), `${pgVersion}\n`)
+const pg16Version = `${native16.stdout}${native16.stderr}`.split('\n').find((zeile) => zeile.includes('PostgreSQL) 16.'))?.replace(/^#\s*/, '') ?? ''
+const pg17Version = `${native17.stdout}${native17.stderr}`.split('\n').find((zeile) => zeile.includes('PostgreSQL) 17.'))?.replace(/^#\s*/, '') ?? ''
+writeFileSync(join(evidence, 'postgresql-version.txt'), `${pg16Version}\n${pg17Version}\n`)
 
 const kopf = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: wurzel, encoding: 'utf8' }).stdout.trim()
 writeFileSync(join(evidence, 'code-tree-bindung.json'), `${JSON.stringify({
@@ -121,7 +132,8 @@ const nachweis = {
   kosten: 'CHF 0',
   vertragUndSlices: 'PASS',
   native: 'PASS',
-  postgresql: pgVersion,
+  postgresql16: pg16Version,
+  postgresql17: pg17Version,
   netzwerk: 'in den Vertragstests gesperrt',
   envAktivierung: false,
   echteAnbieteranfragen: false,
@@ -136,7 +148,10 @@ const sammle = (ordner) => {
   const gefunden = []
   for (const name of readdirSync(ordner).sort()) {
     const pfad = join(ordner, name)
-    if (statSync(pfad).isDirectory()) gefunden.push(...sammle(pfad))
+    if (statSync(pfad).isDirectory()) {
+      if (name === 'vorher-10072a34' || name === 'vorher-fce8c1be') continue
+      gefunden.push(...sammle(pfad))
+    }
     else if (name !== 'SHA256SUMS') gefunden.push(relative(evidence, pfad))
   }
   return gefunden

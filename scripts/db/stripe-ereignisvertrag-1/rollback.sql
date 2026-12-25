@@ -11,6 +11,7 @@ DO $$
 BEGIN
   IF to_regnamespace('stripe_ereignis_private') IS NULL THEN
     IF to_regprocedure('public.stripe_identitaet_binden(uuid,text,text)') IS NOT NULL
+       OR to_regprocedure('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)') IS NOT NULL
        OR to_regprocedure('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)') IS NOT NULL THEN
       RAISE EXCEPTION 'Unerwartete Stripe-Funktion ohne Schema';
     END IF;
@@ -78,7 +79,8 @@ BEGIN
           'stripe_ereignis_verarbeiten',
           'konto_aktiv',
           'abo_aktuell_gueltig',
-          'fingerabdruck_bilden'
+          'fingerabdruck_bilden',
+          'ereignis_identitaet_bilden'
         )
     )
       AND p.proname NOT IN (
@@ -86,7 +88,8 @@ BEGIN
         'stripe_ereignis_verarbeiten',
         'konto_aktiv',
         'abo_aktuell_gueltig',
-        'fingerabdruck_bilden'
+        'fingerabdruck_bilden',
+        'ereignis_identitaet_bilden'
       )
   ) gefunden;
 
@@ -96,8 +99,10 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS public.stripe_ereignis_verarbeiten(text, text, text, text, text, text, text, text, text, timestamptz, text, text, timestamptz, text, timestamptz, text, boolean, text, text, text, text, timestamptz, text, text, text, timestamptz, timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS public.stripe_ereignis_verarbeiten(text, text, text, text, text, text, timestamptz, timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS public.stripe_identitaet_binden(uuid, text, text);
+DROP FUNCTION IF EXISTS stripe_ereignis_private.ereignis_identitaet_bilden(text, text, text, text, text, text, text, text, timestamptz, text, text, timestamptz, text, timestamptz, text, boolean, text, text, text, text, timestamptz, text);
 DROP FUNCTION IF EXISTS stripe_ereignis_private.fingerabdruck_bilden(text, text, text, text, text, timestamptz, timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS stripe_ereignis_private.abo_aktuell_gueltig(uuid, text);
 DROP FUNCTION IF EXISTS stripe_ereignis_private.konto_aktiv(uuid);

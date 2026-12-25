@@ -5,6 +5,21 @@
 import { aboStandSchema, type AboStand } from '../../abo-stand'
 import { aboBerechtigt, STRIPE_ANBIETER } from '../uebersetzung'
 import { fingerabdruckLokalBilden, type FingerEingabe } from './fingerabdruck'
+import { identitaetGleich, identitaetHashBilden, type EreignisIdentitaet } from './identitaet'
+import {
+  persistenzFehlerErzeugen,
+  sitzungAnlegen,
+  sitzungNachFehler,
+  sitzungWiederverwendenErlaubt,
+  type PersistenzFehler,
+  type SitzungLage,
+} from './persistenzfehler'
+export type VerarbeitungsEingabe = FingerEingabe & {
+  fingerabdruck: string
+  jetztMs: number
+  ereignisIdentitaet: string
+  identitaet: EreignisIdentitaet
+}
 
 export type Uebernahme = 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH'
 
@@ -19,16 +34,11 @@ export type DauerhaftAusgang = {
 
 export type EreignisZeile = FingerEingabe & {
   fingerabdruck: string
+  ereignisIdentitaet: string
+  identitaet: EreignisIdentitaet
   ausgang: 'VERARBEITET' | 'IGNORIERT'
   konto: string | null
   uebernahme: Uebernahme | null
-}
-
-class IntegrationsFehler extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'IntegrationsFehler'
-  }
 }
 
 export type SpeicherOptionen = {
@@ -62,7 +72,7 @@ function klonen(welt: Welt): Welt {
     kunden: new Map(welt.kunden),
     konten: new Map(welt.konten),
     abos: new Map([...welt.abos.entries()].map(([k, v]) => [k, { ...v }])),
-    ereignisse: new Map([...welt.ereignisse.entries()].map(([k, v]) => [k, { ...v }])),
+    ereignisse: new Map([...welt.ereignisse.entries()].map(([k, v]) => [k, { ...v, identitaet: { ...v.identitaet } }])),
     staende: new Map([...welt.staende.entries()].map(([k, v]) => [k, { ...v }])),
     aktiv: new Set(welt.aktiv),
   }
@@ -76,17 +86,23 @@ function aboGueltig(stand: AboStand | undefined, jetztMs: number): boolean {
   return stand ? aboBerechtigt(stand, jetztMs) : false
 }
 
+function werfen(fehler: PersistenzFehler): never {
+  throw fehler
+}
+
 function uebernehmen(welt: Welt, stand: AboStand, jetztMs: number): Uebernahme {
   const gelesen = aboStandSchema.parse(stand)
   if (Date.parse(gelesen.anbieterStand) > jetztMs + 5 * 60 * 1000) {
-    throw new IntegrationsFehler('Der Stand des Anbieters liegt in der Zukunft')
+    werfen(persistenzFehlerErzeugen({ code: 'EVIDENZ', phase: 'VOR_COMMIT', sqlstate: 'JT003' }))
   }
   const bisher = welt.staende.get(gelesen.anbieterRef)
   if (!bisher) {
     welt.staende.set(gelesen.anbieterRef, gelesen)
     return 'UEBERNOMMEN'
   }
-  if (bisher.konto !== gelesen.konto) throw new IntegrationsFehler('Dieses Abo gehört zu einem anderen Konto')
+  if (bisher.konto !== gelesen.konto) {
+    werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
+  }
   if (Date.parse(gelesen.anbieterStand) < Date.parse(bisher.anbieterStand)) return 'VERALTET'
   if (Date.parse(gelesen.anbieterStand) === Date.parse(bisher.anbieterStand)) {
     if (bisher.status === gelesen.status && bisher.gueltigAb === gelesen.gueltigAb && bisher.gueltigBis === gelesen.gueltigBis) {
@@ -104,11 +120,13 @@ export type TransaktionalerSpeicher = {
   identitaetBinden: (eingabe: { konto: string; kunde: string; abo: string }) => 'GEBUNDEN' | 'UNVERAENDERT'
   identitaetLesen: (eingabe: { kunde: string; abo: string }) => { konto: string } | null
   fingerabdruckBilden: (eingabe: FingerEingabe) => string
-  dauerhaftVerarbeiten: (eingabe: FingerEingabe & { fingerabdruck: string; jetztMs: number }) => Promise<DauerhaftAusgang>
+  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe) => Promise<DauerhaftAusgang>
   ereignisLesen: (id: string) => EreignisZeile | null
   aboLesen: (abo: string) => AboStand | null
   alleEreignisse: () => EreignisZeile[]
   alleAbos: () => AboStand[]
+  sitzungWiederverwendenErlaubt: () => boolean
+  sitzungNeu: () => void
 }
 
 export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}): TransaktionalerSpeicher {
@@ -122,6 +140,7 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
   }
   let kette = Promise.resolve()
   let antwortVerloren = optionen.antwortVerloren === true
+  let sitzung: SitzungLage = sitzungAnlegen()
 
   const mitSperre = async <T>(arbeit: () => T): Promise<T> => {
     const vorher = kette
@@ -146,38 +165,45 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     return { konto: bindung.konto }
   }
 
-  const verarbeitenJetzt = (eingabe: FingerEingabe & { fingerabdruck: string; jetztMs: number }): DauerhaftAusgang => {
-    if (optionen.fehlerVorher) throw new IntegrationsFehler('Persistenz vor dem Schreiben fehlgeschlagen')
+  const verarbeitenJetzt = (eingabe: VerarbeitungsEingabe): DauerhaftAusgang => {
+    if (!sitzungWiederverwendenErlaubt(sitzung)) {
+      werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
+    }
+    if (optionen.fehlerVorher) {
+      werfen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }))
+    }
+    if (identitaetHashBilden(eingabe.identitaet) !== eingabe.ereignisIdentitaet) {
+      werfen(persistenzFehlerErzeugen({ code: 'EVIDENZ', phase: 'VOR_COMMIT', sqlstate: 'JT003' }))
+    }
     const erwartet = fingerabdruckLokalBilden(eingabe)
     if (erwartet !== eingabe.fingerabdruck) {
-      throw new IntegrationsFehler('Fingerabdruck und Verarbeitungseingaben widersprechen sich')
+      werfen(persistenzFehlerErzeugen({ code: 'EVIDENZ', phase: 'VOR_COMMIT', sqlstate: 'JT003' }))
     }
     if (!eingabe.ereignisId || !eingabe.ereignisTyp) {
-      throw new IntegrationsFehler('Das Ereignis ist unvollständig.')
+      werfen(persistenzFehlerErzeugen({ code: 'EVIDENZ', phase: 'VOR_COMMIT', sqlstate: 'JT003' }))
     }
 
     const vorher = klonen(welt)
     try {
       const bekannt = welt.ereignisse.get(eingabe.ereignisId)
       if (bekannt) {
+        if (identitaetHashBilden(bekannt.identitaet) !== bekannt.ereignisIdentitaet) {
+          werfen(persistenzFehlerErzeugen({ code: 'EVIDENZ', phase: 'VOR_COMMIT', sqlstate: 'JT003' }))
+        }
         if (
-          bekannt.fingerabdruck !== eingabe.fingerabdruck
-          || bekannt.ereignisTyp !== eingabe.ereignisTyp
-          || bekannt.kunde !== eingabe.kunde
-          || bekannt.abo !== eingabe.abo
-          || bekannt.status !== eingabe.status
-          || bekannt.gueltigAb !== eingabe.gueltigAb
-          || bekannt.gueltigBis !== eingabe.gueltigBis
-          || bekannt.anbieterStand !== eingabe.anbieterStand
+          bekannt.ereignisIdentitaet !== eingabe.ereignisIdentitaet
+          || !identitaetGleich(bekannt.identitaet, eingabe.identitaet)
         ) {
-          throw new IntegrationsFehler('Widersprüchliche Ereignisidentität')
+          werfen(persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }))
         }
         if (bekannt.ausgang === 'VERARBEITET') {
-          if (!eingabe.kunde || !eingabe.abo) throw new IntegrationsFehler('Die Identitätsbindung ist unvollständig.')
+          if (!eingabe.kunde || !eingabe.abo) {
+            werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
+          }
           const bindung = identitaetLesen({ kunde: eingabe.kunde, abo: eingabe.abo })
           const stand = welt.staende.get(eingabe.abo)
           if (!bindung || !stand || stand.konto !== bindung.konto || bekannt.konto !== bindung.konto) {
-            throw new IntegrationsFehler('Die Identitätsbindung ist unvollständig.')
+            werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
           }
           return {
             ok: true,
@@ -199,7 +225,9 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
       }
 
       if (eingabe.ereignisTyp && ignorieren(eingabe.ereignisTyp)) {
-        if (optionen.fehlerImEreignisbuch) throw new IntegrationsFehler('Ereignisbuch fehlgeschlagen')
+        if (optionen.fehlerImEreignisbuch) {
+          werfen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }))
+        }
         welt.ereignisse.set(eingabe.ereignisId, {
           ...eingabe,
           ausgang: 'IGNORIERT',
@@ -208,7 +236,9 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
         })
         if (antwortVerloren) {
           antwortVerloren = false
-          throw new IntegrationsFehler('Commit-Antwort verloren')
+          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+          sitzungNachFehler(sitzung, unbekannt)
+          throw unbekannt
         }
         return {
           ok: true,
@@ -221,13 +251,13 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
       }
 
       if (!eingabe.kunde || !eingabe.abo || !eingabe.status || !eingabe.gueltigAb || !eingabe.gueltigBis || !eingabe.anbieterStand) {
-        throw new IntegrationsFehler('Unbekannte oder unvollständige Evidenz.')
+        werfen(persistenzFehlerErzeugen({ code: 'EVIDENZ', phase: 'VOR_COMMIT', sqlstate: 'JT003' }))
       }
       const bindung = identitaetLesen({ kunde: eingabe.kunde, abo: eingabe.abo })
-      if (!bindung) throw new IntegrationsFehler('Die Identitätsbindung ist unvollständig.')
+      if (!bindung) werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
       const kanonisch = welt.staende.get(eingabe.abo)
       if (kanonisch && kanonisch.konto !== bindung.konto) {
-        throw new IntegrationsFehler('Dieses Abo gehört zu einem anderen Konto')
+        werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
       }
 
       const stand: AboStand = {
@@ -240,8 +270,12 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
         anbieterStand: eingabe.anbieterStand,
       }
       const uebernahme = uebernehmen(welt, stand, eingabe.jetztMs)
-      if (optionen.fehlerNachAbo) throw new IntegrationsFehler('Persistenz nach der Übernahme fehlgeschlagen')
-      if (optionen.fehlerImEreignisbuch) throw new IntegrationsFehler('Ereignisbuch fehlgeschlagen')
+      if (optionen.fehlerNachAbo) {
+        werfen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }))
+      }
+      if (optionen.fehlerImEreignisbuch) {
+        werfen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }))
+      }
       welt.ereignisse.set(eingabe.ereignisId, {
         ...eingabe,
         ausgang: 'VERARBEITET',
@@ -250,7 +284,9 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
       })
       if (antwortVerloren) {
         antwortVerloren = false
-        throw new IntegrationsFehler('Commit-Antwort verloren')
+        const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+        sitzungNachFehler(sitzung, unbekannt)
+        throw unbekannt
       }
       return {
         ok: true,
@@ -261,7 +297,7 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
         uebernahme,
       }
     } catch (fehler) {
-      if (fehler instanceof IntegrationsFehler && fehler.message === 'Commit-Antwort verloren') {
+      if (fehler && typeof fehler === 'object' && 'code' in fehler && (fehler as PersistenzFehler).code === 'UNBEKANNT') {
         throw fehler
       }
       welt = vorher
@@ -274,17 +310,17 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
       welt.aktiv.add(konto)
     },
     identitaetBinden({ konto, kunde, abo }) {
-      if (!welt.aktiv.has(konto)) throw new IntegrationsFehler('Das Konto ist nicht bestätigt.')
+      if (!welt.aktiv.has(konto)) werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
       const bisherKunde = welt.kunden.get(kunde)
       const bisherKonto = welt.konten.get(konto)
       const bisherAbo = welt.abos.get(abo)
       const kanonisch = welt.staende.get(abo)
-      if (bisherKunde && bisherKunde !== konto) throw new IntegrationsFehler('Dieser Kunde gehört zu einem anderen Konto')
-      if (bisherKonto && bisherKonto !== kunde) throw new IntegrationsFehler('Dieses Konto ist bereits an einen anderen Kunden gebunden')
+      if (bisherKunde && bisherKunde !== konto) werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
+      if (bisherKonto && bisherKonto !== kunde) werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
       if (bisherAbo && (bisherAbo.konto !== konto || bisherAbo.kunde !== kunde)) {
-        throw new IntegrationsFehler('Dieses Abonnement gehört zu einer anderen Zuordnung')
+        werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
       }
-      if (kanonisch && kanonisch.konto !== konto) throw new IntegrationsFehler('Dieses Abo gehört zu einem anderen Konto')
+      if (kanonisch && kanonisch.konto !== konto) werfen(persistenzFehlerErzeugen({ code: 'ZUORDNUNG', phase: 'VOR_COMMIT', sqlstate: 'JT002' }))
       welt.kunden.set(kunde, konto)
       welt.konten.set(konto, kunde)
       welt.abos.set(abo, { kunde, konto })
@@ -306,6 +342,12 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     },
     alleAbos() {
       return [...welt.staende.values()]
+    },
+    sitzungWiederverwendenErlaubt() {
+      return sitzungWiederverwendenErlaubt(sitzung)
+    },
+    sitzungNeu() {
+      sitzung = sitzungAnlegen()
     },
   }
 }

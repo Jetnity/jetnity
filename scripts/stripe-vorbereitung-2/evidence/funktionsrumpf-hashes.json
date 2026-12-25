@@ -5,10 +5,11 @@
     "17.12"
   ],
   "funktionen": {
-    "public.stripe_identitaet_binden(uuid,text,text)": "bbca8f4ac2c7598a8889dfdf3f1af71ba5cdf7d75d4679439b2396fee46c482e",
-    "public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)": "aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8",
+    "public.stripe_identitaet_binden(uuid,text,text)": "bdec52a1dae5f14e316585aa72437a2c53be1fe3e4537076cd65fe17b12f6189",
+    "public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)": "180c0f849a31da894b27441d19f6f437f6fbd102d88d3953fd1d42793e90801a",
     "stripe_ereignis_private.konto_aktiv(uuid)": "bca7635df270d67c967bbd610b7f8504ee7f68f9470241614ed117b9f5b95262",
     "stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)": "be9a756e682b294674704e026b56cf4906e3b5b25dfc6799f71171816a3c9338",
-    "stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)": "81dce27f5975aeaed9edd32e8897e7cdce8d5ceb82f2e3271d2501a8d3ec6a60"
+    "stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)": "81dce27f5975aeaed9edd32e8897e7cdce8d5ceb82f2e3271d2501a8d3ec6a60",
+    "stripe_ereignis_private.ereignis_identitaet_bilden(text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text)": "0e3da17b2d52527660d1e0ed573237a0568968a4c5b35fd4377bd54f8a239fe9"
   }
 }
