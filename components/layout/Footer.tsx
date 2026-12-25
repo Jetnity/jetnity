@@ -1,42 +1,24 @@
+import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowUpRight, Mail } from 'lucide-react'
 
 import FooterSitzung from '@/components/layout/FooterSitzung'
+import { SEITENBREITE } from '@/lib/ui/seitenbreite'
 import { PrivacyBeeCmpPreferences } from '@/components/privacy/PrivacyBeeCmpPreferences'
 import GastCreateLink from '@/components/trips/GastCreateLink'
+import { cn } from '@/lib/utils'
 
-const productLinks = [
-  { label: 'Reise planen', href: '/planen' },
-  { label: 'Meine Reisen', href: '/reisen' },
-  { label: 'Entdecken', href: '/entdecken' },
-  { label: 'So funktioniert’s', href: '/#so-funktionierts' },
-  { label: 'Häufige Fragen', href: '/#fragen' },
-]
+const linkKlasse =
+  'inline-flex min-h-11 min-w-0 max-w-full items-center rounded-control text-sm text-muted-foreground hover:text-foreground'
 
-/**
- * Alle Links behalten eine bequeme Trefferhoehe, unabhängig vom Eingabegerät.
- * Die Listenabstände passen sich weiterhin an Maus und Touch an.
- */
-const footerListClass = 'mt-5 min-w-0 space-y-1 pointer-fine:mt-5 pointer-fine:space-y-3'
-const footerLinkClass =
-  'inline-flex min-h-11 min-w-0 max-w-full items-center text-sm text-white/70 transition hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/25'
-
+/** Fuss der öffentlichen Seiten. Jedes Ziel steht hier genau einmal; die Sitzung steht ruhig in der letzten Zeile. */
 export default function Footer() {
   return (
-    <footer
-      className="bg-brand-900 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]
-                 pr-[env(safe-area-inset-right)] text-white"
-    >
-      <div className="mx-auto max-w-7xl px-5 py-14 [overflow-wrap:anywhere] sm:px-8 sm:py-16">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)_minmax(0,0.6fr)]">
-          <div className="min-w-0 max-w-md">
-            <Link
-              href="/"
-              className="-mx-2 inline-flex min-h-11 min-w-0 max-w-full items-center px-3 py-1.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/25"
-              aria-label="Jetnity Startseite"
-            >
-              {/* Dasselbe offizielle PNG. Nur diese Footer-Darstellung wird reinweiß; Geometrie und Asset bleiben. */}
+    <footer className="border-t border-border bg-card pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-foreground">
+      <div className={`${SEITENBREITE} py-10 [overflow-wrap:anywhere] sm:py-12`}>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12">
+          <div className="min-w-0">
+            <Link href="/" className="fuss-marke -ml-5 inline-flex min-h-11 min-w-0 max-w-full items-center rounded-control px-2" aria-label="Jetnity Startseite">
               <Image
                 src="/brand/jetnity-logo.png"
                 alt=""
@@ -44,82 +26,55 @@ export default function Footer() {
                 height={128}
                 unoptimized
                 sizes="144px"
-                className="h-[48px] w-auto max-w-full object-contain brightness-0 invert"
+                className="h-[48px] w-auto max-w-full object-contain"
                 style={{ width: 'auto', height: '48px' }}
               />
             </Link>
-            <p className="mt-5 text-sm leading-6 text-white/65">
-              Deine ganze Reise – persönlich geplant, übersichtlich organisiert und intelligent begleitet.
-            </p>
-            <a
-              href="mailto:info@jetnity.ch"
-              className="-mx-2 mt-4 inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 px-2 text-sm font-semibold text-citrus-400 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/25"
-            >
-              <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0">info@jetnity.ch</span>
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </a>
+            <p className="mt-2 text-sm text-muted-foreground">Deine ganze Reise an einem Ort.</p>
           </div>
 
-          <div className="min-w-0">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45">Produkt</h2>
-            <ul className={footerListClass}>
-              {productLinks.map((link) => (
-                <li key={link.href}>
-                  {link.href === '/planen' ? (
-                    <GastCreateLink
-                      createHref={link.href}
-                      createLabel={link.label}
-                      className={footerLinkClass}
-                    />
-                  ) : (
-                    <Link href={link.href} className={footerLinkClass}>
-                      {link.label}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="min-w-0">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/45">Jetnity</h2>
-            <ul className={footerListClass}>
-              <li>
-                <Link href="/privacy" className={footerLinkClass}>
-                  Datenschutzerklärung
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className={footerLinkClass}>
-                  Nutzungsbedingungen / AGB
-                </Link>
-              </li>
-              <li>
-                <Link href="/impressum" className={footerLinkClass}>
-                  Impressum
-                </Link>
-              </li>
+          <div className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
+            <Spalte titel="Planen">
+              <li><GastCreateLink createHref="/planen" createLabel="Reise planen" className={linkKlasse} /></li>
+              <li><Link href="/reisen" className={linkKlasse}>Meine Reisen</Link></li>
+              <li><Link href="/entdecken" className={linkKlasse}>Entdecken</Link></li>
+              <li><Link href="/einreise" className={linkKlasse}>Einreise prüfen</Link></li>
+            </Spalte>
+            <Spalte titel="Rechtliches">
+              <li><Link href="/impressum" className={linkKlasse}>Impressum</Link></li>
+              <li><Link href="/privacy" className={linkKlasse}>Datenschutz</Link></li>
+              <li><Link href="/terms" className={linkKlasse}>AGB</Link></li>
+              <li><Link href="/datenquellen" className={linkKlasse}>Datenquellen</Link></li>
               <PrivacyBeeCmpPreferences appearance="footer" />
-              <FooterSitzung />
-            </ul>
+            </Spalte>
+            {/* Auf dem Telefon eine Zeile unter den beiden Spalten, damit keine halbe Reihe leer bleibt. */}
+            <Spalte titel="Hilfe" className="col-span-2 sm:col-span-1" listenKlasse="flex flex-wrap gap-x-6 sm:block">
+              <li><Link href="/#so-funktionierts" className={linkKlasse}>So funktioniert’s</Link></li>
+              <li><Link href="/#fragen" className={linkKlasse}>Häufige Fragen</Link></li>
+              <li><a href="mailto:info@jetnity.ch" className={linkKlasse}>info@jetnity.ch</a></li>
+            </Spalte>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/45 sm:flex-row">
-          <p className="min-w-0">© {new Date().getFullYear()} Jetnity. Alle Rechte vorbehalten.</p>
-          <p className="min-w-0">
-            Ortsdaten:{' '}
-            <a
-              href="https://www.geonames.org/"
-              className="inline-flex min-h-11 max-w-full items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/25"
-            >
-              GeoNames
-            </a>{' '}
-            (CC BY 4.0)
-          </p>
+        <div className="mt-8 flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-border pt-4 text-meta text-muted-foreground">
+          <p className="min-w-0">© {new Date().getFullYear()} Jetnity</p>
+          <ul className="flex min-w-0 flex-wrap items-center gap-x-6"><FooterSitzung /></ul>
         </div>
       </div>
     </footer>
+  )
+}
+
+function Spalte({ titel, className, listenKlasse, children }: {
+  titel: string
+  className?: string
+  listenKlasse?: string
+  children: ReactNode
+}) {
+  return (
+    <div className={cn('min-w-0', className)}>
+      <h2 className="text-sm font-semibold text-foreground">{titel}</h2>
+      <ul className={cn('mt-1 min-w-0', listenKlasse)}>{children}</ul>
+    </div>
   )
 }

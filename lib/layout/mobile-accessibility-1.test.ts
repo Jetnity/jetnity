@@ -52,12 +52,23 @@ describe('Mobile Accessibility 1 – oeffentliche Leiste', () => {
     assert.match(kopf, /<Menu className="h-5 w-5" aria-hidden="true" \/>/)
   })
 
-  test('kritische Mobile-Ziele bleiben mindestens 44 px und sichtbar fokussierbar', () => {
-    assert.match(navbar, /inline-flex min-h-11 items-center rounded-2xl/)
-    assert.match(navbar, /grid grid-cols-1 gap-2/)
+  test('Ziele im Telefonmenü sind mindestens 44 px hoch, stehen untereinander und behalten den gemeinsamen Fokusring', () => {
+    const menue = navbar.slice(navbar.indexOf('id={MOBILE_NAV_ID}'))
+    assert.equal((menue.match(/min-h-12/g) ?? []).length, 2, 'Links und Hauptaktion je 48 px')
+    assert.match(menue, /<ul className="grid gap-1">/)
     assert.equal(navbar.includes('grid-cols-2'), false)
-    assert.match(navbar, /FOKUS_RING/)
-    assert.match(navbar, /focus-visible:ring-4/)
+    assert.doesNotMatch(navbar, /outline-none|ring-/, 'der zweifarbige Ring kommt aus styles/white-mint.css')
+  })
+
+  test('das Telefonmenü nennt nur Ziele der Seite; Sitzung und Darstellung stehen einmal im Kontomenü', () => {
+    const menue = navbar.slice(navbar.indexOf('darunter={'), navbar.indexOf('/**\n * Ein sitzungsabhängiger Eintrag'))
+    const konto = navbar.slice(navbar.indexOf('kontomenue={'), navbar.indexOf('darunter={'))
+    assert.match(menue, /HAUPTNAVIGATION\.map/)
+    assert.match(menue, /<GastCreateLink/)
+    assert.doesNotMatch(menue, /Sitzungseintrag|DarstellungWahl|KONTO_LINKS/)
+    assert.match(konto, /Sitzungseintrag/)
+    assert.match(konto, /<DarstellungWahl theme=\{theme\} onWahl=\{setTheme\} \/>/)
+    assert.match(navbar, /addEventListener\('pointerdown', daneben\)/, 'ein Tipp daneben schliesst das Menü')
   })
 })
 
@@ -69,7 +80,6 @@ describe('Mobile Accessibility 1 – Footer, Nach oben, Formulare', () => {
     assert.equal(footer.includes('min-h-10'), false)
     assert.match(sitzung, /min-h-11/)
     assert.equal(sitzung.includes('min-h-10'), false)
-    assert.match(footer, /aria-hidden="true"/)
   })
 
   test('Nach-oben respektiert Reduced Motion und zeigt Fokus', () => {

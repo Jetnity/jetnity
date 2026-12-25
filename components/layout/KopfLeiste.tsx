@@ -17,12 +17,12 @@ import { cn } from '@/lib/utils'
  *
  * - `mitte`: Hauptnavigation, nur öffentlich (ab 48 rem sichtbar);
  * - `aktionen`: kontextabhängige Aktionen links von «Reise planen» (Arbeitsbereich: Portal-Ziel);
+ * - `kontomenue`: Inhalt des Kontomenüs; ohne Angabe der des Arbeitsbereichs;
  * - `darunter`: Fläche unterhalb der Zeile (öffentliches Menü für schmale Breiten).
  *
  * Variante `oeffentlich`: Das Menü schaltet um und zeigt Menü und Schliessen.
  * Variante `arbeitsbereich`: Das Menü öffnet die Seitenleiste als Dialog.
- * Die Kopfzeile folgt der gewählten Darstellung. Im Arbeitsbereich ist «Reise planen» eine
- * Nebenaktion: Die Hauptaktion steht dort im Inhalt.
+ * «Reise planen» ist überall eine Nebenaktion: Die eine Hauptaktion steht im Inhalt der Seite.
  */
 export type KopfVariante = 'oeffentlich' | 'arbeitsbereich'
 
@@ -38,6 +38,7 @@ type KopfLeisteProps = {
   menueRef?: Ref<HTMLButtonElement>
   mitte?: ReactNode
   aktionen?: ReactNode
+  kontomenue?: ReactNode
   darunter?: ReactNode
   className?: string
   innenClassName?: string
@@ -51,6 +52,7 @@ export default function KopfLeiste({
   menueRef,
   mitte,
   aktionen,
+  kontomenue,
   darunter,
   className,
   innenClassName,
@@ -97,11 +99,11 @@ export default function KopfLeiste({
         {mitte}
         <div className="kopf-rechts">
           {aktionen}
-          <GastCreateLink createLabel="Reise planen" amZielVerbergen className={cn('kopf-planen workspace-button', oeffentlich && 'workspace-primary')}>
+          <GastCreateLink createLabel="Reise planen" amZielVerbergen className="kopf-planen workspace-button">
             <Plus aria-hidden="true" />
             <span>Reise planen</span>
           </GastCreateLink>
-          <WorkspaceAccountMenu darstellung={oeffentlich} />
+          <WorkspaceAccountMenu>{kontomenue}</WorkspaceAccountMenu>
         </div>
       </div>
       {darunter}

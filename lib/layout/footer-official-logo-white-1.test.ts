@@ -1,7 +1,7 @@
 // lib/layout/footer-official-logo-white-1.test.ts
 //
-// Der dunkle Footer zeigt das bestehende offizielle PNG reinweiß.
-// Navbar und das kanonische Logo-Asset bleiben unverändert.
+// Der Fuss folgt der gewählten Darstellung wie die Kopfzeile: hell das offizielle PNG in seinen Farben,
+// dunkel dasselbe Bild weiss. Die Umfärbung steht nur in styles/white-mint.css, nie an der Komponente.
 // Die Icon-Familie ist seit dem offiziellen Signet ersetzt; dieser Pin
 // sperrt die neuen Bytes, nicht mehr den Platzhalter.
 
@@ -34,16 +34,25 @@ describe('Footer Official Logo White 1', () => {
   // PR A: Die Marke der öffentlichen Leiste steht im gemeinsamen Kopfbaustein (KopfLeiste), nicht mehr in PublicNavbar.
   const navbar = quelle('components/layout/KopfLeiste.tsx')
 
-  test('der Footer filtert das offizielle PNG reinweiß und ohne helle Fläche', () => {
-    assert.match(footer, /src="\/brand\/jetnity-logo\.png"/)
-    assert.match(footer, /brightness-0 invert/)
-    assert.match(footer, /aria-label="Jetnity Startseite"/)
-    assert.match(footer, /h-\[48px\] w-auto/)
-    assert.match(footer, /height: '48px'/)
-    assert.match(footer, /width: 'auto'/)
+  test('der Fuss zeigt das offizielle PNG ohne eigenen Filter und ohne helle Fläche', () => {
+    const link = markenlink(footer)
+    assert.match(link, /src="\/brand\/jetnity-logo\.png"/)
+    assert.match(link, /className="fuss-marke /)
+    assert.match(link, /h-\[48px\] w-auto/)
+    assert.match(link, /height: '48px'/)
+    assert.match(link, /width: 'auto'/)
     assert.equal(footer.includes('bg-white'), false)
-    assert.equal(footer.includes('rounded-xl bg-white'), false)
-    assert.equal(/hue-rotate|saturate-|sepia|grayscale|mix-blend/.test(footer), false)
+    assert.equal(/invert|brightness-|hue-rotate|saturate-|sepia|grayscale|mix-blend/.test(footer), false)
+  })
+
+  test('dunkel werden Kopf, Fuss und Rahmen mit derselben Regel weiss; hell bleibt die Marke farbig', () => {
+    const css = quelle('styles/white-mint.css')
+    const regel = /html\[data-workspace-theme="dark"\] :is\([^)]*\) :is\(([^)]*)\) img,[^{]*\{([^}]*)\}/.exec(css)
+    assert.ok(regel, 'eine Regel für die Wortmarke im Dunkeln')
+    for (const marke of ['.kopf-marke', '.workspace-brand', '.markenrahmen-marke', '.fuss-marke']) assert.ok(regel[1].includes(marke), marke)
+    assert.match(regel[2], /filter: brightness\(0\) invert\(1\)/)
+    assert.match(quelle('components/layout/Markenrahmen.tsx'), /className="markenrahmen-marke /)
+    assert.equal((css.match(/invert\(1\)/g) ?? []).length, 1)
   })
 
   test('die Navbar bleibt vollfarbig und ohne Filter', () => {

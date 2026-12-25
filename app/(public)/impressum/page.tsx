@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 
 import PrivacyBeeEinbettung from '@/components/legal/PrivacyBeeEinbettung'
+import { Rechtsseite } from '@/components/legal/Rechtsseite'
 import {
   PRIVACYBEE_KILL_SWITCH_ENV,
   privacyBeeEinbettungErlaubt,
@@ -26,11 +27,8 @@ export default async function ImpressumPage() {
   })
 
   return (
-    <main className="px-5 text-foreground sm:px-8">
-      <article className="mx-auto w-full max-w-prose py-12 text-body sm:py-16">
-        <p className="mb-1 text-kicker uppercase text-muted-foreground">Rechtliches</p>
-        <PrivacyBeeEinbettung flaeche="impressum" einbetten={einbetten} />
-      </article>
-    </main>
+    <Rechtsseite>
+      <PrivacyBeeEinbettung flaeche="impressum" einbetten={einbetten} />
+    </Rechtsseite>
   )
 }

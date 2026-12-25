@@ -41,12 +41,14 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useFormStatus } from 'react-dom'
-import { LogOut } from 'lucide-react'
 
 import { signOutAction } from '@/app/auth/sign-out'
 import GlobalesAbmeldenForm from '@/components/auth/GlobalesAbmeldenForm'
 import KopfLeiste from '@/components/layout/KopfLeiste'
 import GastCreateLink from '@/components/trips/GastCreateLink'
+import DarstellungWahl from '@/components/workspace/DarstellungWahl'
+import useWorkspaceTheme from '@/components/workspace/useWorkspaceTheme'
+import { KontoAngebot } from '@/components/workspace/WorkspaceAccountMenu'
 import {
   HAUPTNAVIGATION,
   sitzungseintraege,
@@ -58,18 +60,27 @@ import { createBrowserClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
 const MOBILE_NAV_ID = 'oeffentliche-mobile-navigation'
-const FOKUS_RING =
-  'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
+/** Nur mit Konto nutzbar. Ein Gast sieht stattdessen «Anmelden». */
+const KONTO_LINKS = [
+  { label: 'Merkliste', href: '/account/merkliste' },
+  { label: 'Bestätigte Buchungen', href: '/account/bookings' },
+  { label: 'Einstellungen', href: '/account/settings' },
+] as const
 
 export default function PublicNavbar() {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [sitzung, setSitzung] = React.useState<Sitzungsstand>('unbekannt')
   const menuKnopf = React.useRef<HTMLButtonElement>(null)
+  const kopf = React.useRef<HTMLElement>(null)
+  const { theme, setTheme } = useWorkspaceTheme()
 
-  React.useEffect(() => {
+  // Das Menü gehört zu seiner Seite: Nach einem Wechsel, auch mit «Zurück» im Browser, ist es zu.
+  const [menuePfad, setMenuePfad] = React.useState(pathname)
+  if (menuePfad !== pathname) {
+    setMenuePfad(pathname)
     setMobileOpen(false)
-  }, [pathname])
+  }
 
   // Ohne Supabase-Konfiguration – etwa in einer Vorschau ohne Umgebung – bleibt
   // der Stand `unbekannt`. Die Leiste behauptet dann nichts, statt die Seite mit
@@ -136,23 +147,34 @@ export default function PublicNavbar() {
       setMobileOpen(false)
       menuKnopf.current?.focus()
     }
+    const daneben = (ereignis: PointerEvent) => {
+      if (ereignis.target instanceof Node && !kopf.current?.contains(ereignis.target)) setMobileOpen(false)
+    }
     document.addEventListener('keydown', schliessen)
-    return () => document.removeEventListener('keydown', schliessen)
+    document.addEventListener('pointerdown', daneben)
+    return () => {
+      document.removeEventListener('keydown', schliessen)
+      document.removeEventListener('pointerdown', daneben)
+    }
   }, [mobileOpen])
 
   const eintraege = sitzungseintraege(sitzung)
+  const links = eintraege.filter((eintrag) => eintrag.art === 'link')
+  const vorgaenge = eintraege.filter((eintrag) => eintrag.art === 'aktion')
 
   return (
     <KopfLeiste
       variante="oeffentlich"
+      kopfRef={kopf}
       menue={{
         offen: mobileOpen,
         steuert: MOBILE_NAV_ID,
         onKlick: () => setMobileOpen((current) => !current),
       }}
       menueRef={menuKnopf}
-      className="sticky top-0 z-50 flex max-h-dvh flex-col border-b border-black/5 bg-surface-75/95 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] backdrop-blur-xl"
-      innenClassName="mx-auto flex min-h-[60px] w-full max-w-7xl flex-nowrap items-center justify-between gap-x-1 gap-y-2 px-2 py-1 sm:px-6 md:min-h-[72px] md:flex-wrap md:gap-x-3 md:py-2 lg:px-8"
+      className="sticky top-0 z-50 border-b border-border bg-card pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]"
+      // Die Ränder gleichen den Leerraum in Symbol und Wortmarke aus: Beide stehen optisch auf der Kante des Inhalts.
+      innenClassName="mx-auto flex min-h-[60px] w-full max-w-7xl flex-nowrap items-center justify-between gap-x-1 gap-y-2 py-1 pl-1.5 pr-2 sm:pl-3.5 sm:pr-4 md:min-h-[72px] md:flex-wrap md:gap-x-3 md:py-2 md:pl-1 lg:pl-3 lg:pr-6"
       mitte={
         <nav className="hidden min-w-0 flex-wrap items-center gap-1 md:flex" aria-label="Hauptnavigation">
           {HAUPTNAVIGATION.map((item) => (
@@ -160,14 +182,10 @@ export default function PublicNavbar() {
               key={item.href}
               href={item.href}
               aria-current={isActive(item.href) ? 'page' : undefined}
+              // Ab md sichtbar, auf Tablets also weiterhin per Finger bedient: volle Trefferhöhe.
               className={cn(
-                // Ab md sichtbar, auf Tablets also weiterhin per Finger bedient:
-                // volle Trefferhoehe bei Touch und Maus.
-                'inline-flex min-h-11 min-w-0 items-center whitespace-normal rounded-full px-4 py-2 text-sm font-medium transition',
-                FOKUS_RING,
-                isActive(item.href)
-                  ? 'bg-surface-100 text-brand-800'
-                  : 'text-ink-800 hover:bg-white hover:text-brand-800'
+                'inline-flex min-h-11 min-w-0 items-center whitespace-normal rounded-full px-4 py-2 text-sm font-medium',
+                isActive(item.href) ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
               {item.label}
@@ -175,53 +193,62 @@ export default function PublicNavbar() {
           ))}
         </nav>
       }
+      // Das Kontomenü trägt alles, was mit der Person zu tun hat; das Menü nur Ziele der Seite.
+      kontomenue={
+        <>
+          {sitzung === 'gast' ? <KontoAngebot /> : null}
+          {links.length > 0 ? (
+            <ul>
+              {links.map((eintrag) => (
+                <li key={eintrag.label}><Sitzungseintrag eintrag={eintrag} onNachlesen={sitzungLesen} /></li>
+              ))}
+              {sitzung === 'konto' ? KONTO_LINKS.map((link) => (
+                <li key={link.href}><Link href={link.href}>{link.label}</Link></li>
+              )) : null}
+            </ul>
+          ) : null}
+          <DarstellungWahl theme={theme} onWahl={setTheme} />
+          {vorgaenge.length > 0 ? (
+            <ul className="workspace-session">
+              {vorgaenge.map((eintrag) => (
+                <li key={eintrag.label}><Sitzungseintrag eintrag={eintrag} onNachlesen={sitzungLesen} /></li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      }
       darunter={
-          <nav
-            id={MOBILE_NAV_ID}
-            aria-label="Mobile Navigation"
-            hidden={!mobileOpen}
-            inert={!mobileOpen}
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto border-t border-black/5 bg-surface-75 px-5 py-4 [overflow-wrap:anywhere] md:hidden"
-          >
-            <div className="grid gap-1">
-              {HAUPTNAVIGATION.map((item) => (
+        <nav
+          id={MOBILE_NAV_ID}
+          aria-label="Mobile Navigation"
+          hidden={!mobileOpen}
+          inert={!mobileOpen}
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-100%)] overflow-y-auto border-b border-border bg-card px-4 pb-5 pt-2 shadow-raised [overflow-wrap:anywhere] md:hidden"
+        >
+          <ul className="grid gap-1">
+            {HAUPTNAVIGATION.map((item) => (
+              <li key={item.href}>
                 <Link
-                  key={item.href}
                   href={item.href}
                   aria-current={isActive(item.href) ? 'page' : undefined}
                   onClick={closeMobile}
                   className={cn(
-                    'inline-flex min-h-11 items-center rounded-2xl min-w-0 max-w-full px-4 text-sm font-semibold',
-                    FOKUS_RING,
-                    item.href === '/entdecken' && isActive(item.href)
-                      ? 'bg-surface-100 text-brand-800'
-                      : 'text-ink-900 hover:bg-white',
+                    'flex min-h-12 min-w-0 items-center rounded-control px-3 text-base font-medium text-foreground hover:bg-muted',
+                    isActive(item.href) && 'bg-muted',
                   )}
                 >
                   {item.label}
                 </Link>
-              ))}
-            </div>
-            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-line-200 pt-4">
-              {eintraege.map((eintrag) => (
-                <Sitzungseintrag
-                  key={eintrag.label}
-                  eintrag={eintrag}
-                  onFertig={closeMobile}
-                  onNachlesen={sitzungLesen}
-                />
-              ))}
-              <GastCreateLink
-                createHref="/planen"
-                createLabel="Reise planen"
-                onClick={closeMobile}
-                className={cn(
-                  'flex min-h-11 items-center justify-center rounded-full bg-brand-800 px-3 text-center text-sm font-semibold text-white',
-                  FOKUS_RING,
-                )}
-              />
-            </div>
-          </nav>
+              </li>
+            ))}
+          </ul>
+          <GastCreateLink
+            createHref="/planen"
+            createLabel="Reise planen"
+            onClick={closeMobile}
+            className="mt-3 flex min-h-12 items-center justify-center rounded-full bg-primary px-5 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          />
+        </nav>
       }
     />
   )
@@ -234,32 +261,14 @@ export default function PublicNavbar() {
  * die Sitzungscookies und leitet nur nach bestätigtem Erfolg auf die Startseite
  * – ein Abmelden im Browser allein liesse die Cookies des Servers stehen.
  */
-function Sitzungseintrag({
-  eintrag,
-  onFertig,
-  onNachlesen,
-}: {
+function Sitzungseintrag({ eintrag, onNachlesen }: {
   eintrag: Navigationseintrag
-  onFertig?: () => void
   onNachlesen: () => void
 }) {
-  if (eintrag.art === 'link') {
-    return (
-      <Link
-        href={eintrag.href}
-        onClick={onFertig}
-        className={cn(
-          'flex min-h-11 items-center justify-center rounded-full border border-line-200 bg-white px-3 text-center text-sm font-semibold text-brand-800',
-          FOKUS_RING,
-        )}
-      >
-        {eintrag.label}
-      </Link>
-    )
-  }
+  if (eintrag.art === 'link') return <Link href={eintrag.href}>{eintrag.label}</Link>
 
   return (
-    <GlobalesAbmeldenForm action={signOutAction} fehlerClassName="text-xs font-medium text-red-800">
+    <GlobalesAbmeldenForm action={signOutAction} fehlerClassName="px-3 text-xs font-medium">
       <AbmeldenKnopf label={eintrag.label} onNachlesen={onNachlesen} />
     </GlobalesAbmeldenForm>
   )
@@ -274,13 +283,7 @@ function Sitzungseintrag({
  * Abmelden im Browser die Cookies des Servers stehen liesse – die Leiste erfährt
  * davon aber nur, wenn sie danach selbst nachsieht.
  */
-function AbmeldenKnopf({
-  label,
-  onNachlesen,
-}: {
-  label: string
-  onNachlesen: () => void
-}) {
+function AbmeldenKnopf({ label, onNachlesen }: { label: string; onNachlesen: () => void }) {
   const { pending } = useFormStatus()
   const lief = React.useRef(false)
 
@@ -295,16 +298,5 @@ function AbmeldenKnopf({
     }
   }, [pending, onNachlesen])
 
-  return (
-    <button
-      type="submit"
-      className={cn(
-        'flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line-200 bg-white px-3 text-center text-sm font-semibold text-brand-800',
-        FOKUS_RING,
-      )}
-    >
-      <LogOut className="h-4 w-4" aria-hidden="true" />
-      {label}
-    </button>
-  )
+  return <button type="submit">{label}</button>
 }

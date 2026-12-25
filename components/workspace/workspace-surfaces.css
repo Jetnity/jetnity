@@ -78,10 +78,10 @@
 /* Bildnachweis: das ⓘ selbst steht in styles/bildnachweis.css. Hier nur die Ecke im Reisekopf. */
 .workspace-content .reisekopf .bildnachweis { position: absolute; right: .25rem; top: .25rem; }
 .workspace-content .bildnachweis-knopf:focus-visible { outline: 3px solid #e8fa91; outline-offset: -4px; border-radius: 50%; box-shadow: none; }
-.workspace-content .bildnachweis-feld :is(p, dt, dd) { margin: 0; color: #153a33; overflow-wrap: anywhere; }
-.workspace-content .bildnachweis-feld dt { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #3d5a52; }
-.workspace-content .bildnachweis-feld a { color: #0f302a; text-decoration: underline; text-underline-offset: 3px; }
-.workspace-content .bildnachweis-feld a:focus-visible { outline: 3px solid #153a33; outline-offset: 2px; }
+.workspace-content .bildnachweis-feld :is(p, dt, dd) { margin: 0; color: rgb(var(--foreground)); overflow-wrap: anywhere; }
+.workspace-content .bildnachweis-feld dt { font-size: .75rem; font-weight: 600; color: rgb(var(--muted-foreground)); }
+.workspace-content .bildnachweis-feld a { color: rgb(var(--foreground)); text-decoration: underline; text-underline-offset: 3px; }
+.workspace-content .bildnachweis-feld a:focus-visible { outline: 3px solid rgb(var(--ring)); outline-offset: 2px; }
 /* Bei schmaler Breite und grosser Schrift (Breite in em, nicht in px) hält der Text dem ⓘ oben eine eigene Zeile frei. */
 .reisekopf:has(> .bildnachweis) { container: reisekopf / inline-size; }
 @container reisekopf (max-width: 14em) { .reisekopf-zeile { padding-block-start: calc(44px + .25rem); } }

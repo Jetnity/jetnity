@@ -212,10 +212,11 @@ describe('Premium-Hub ändert keine Verträge', () => {
     assert.match(quelle('../../components/trips/KontoReiseArchivAktion.tsx'), /absolute right-2 top-2 z-10/)
   })
 
-  test('die Lage des ⓘ auf den übrigen Flächen bleibt unverändert', () => {
+  test('die Lage des ⓘ auf den übrigen Flächen', () => {
     assert.match(quelle('../../components/trips/organisieren/Stadtbild.tsx'), /ecke = 'oben-rechts'/)
     assert.match(quelle('../../components/trips/reiseplan/Etappenplan.tsx'), /ecke="miniatur"/)
-    assert.match(quelle('../../components/home/HomeHero.tsx'), /ecke="unten-rechts"/)
+    // Unten rechts läge die 44-px-Fläche bei 320 px auf dem Link «In eigenen Worten beschreiben».
+    assert.match(quelle('../../components/home/HomeHero.tsx'), /ecke="oben-rechts" richtung="unten"/)
     assert.match(quelle('../../components/home/HomeInspiration.tsx'), /ecke="oben-rechts"/)
     assert.match(quelle('../../components/inspiration/explorer-1/Inspirationskarte.tsx'), /ecke="oben-rechts"/)
   })

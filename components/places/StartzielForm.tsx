@@ -41,6 +41,10 @@ import { GRENZEN } from '@/lib/trips/schema'
 import { cn } from '@/lib/utils'
 
 const FELD_ID = 'travel-idea'
+const HAUPTKNOPF =
+  'inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-70'
+const NEBENKNOPF =
+  'inline-flex min-h-11 items-center justify-center rounded-full border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted'
 
 export type StartzielFormSichtProps = {
   vorkommen: RouteVorkommen[]
@@ -96,7 +100,7 @@ export function StartzielFormSicht({
       noValidate
       onSubmit={onAbsenden}
       aria-busy={intentLaedt || undefined}
-      className="mt-8 max-w-2xl rounded-[24px] border border-white/15 bg-white p-2 shadow-[0_22px_60px_rgba(0,0,0,0.22)] outline outline-0 outline-offset-4 outline-citrus-400/70 transition-[outline-width] duration-150 focus-within:outline-[3px]"
+      className="mt-6 w-full max-w-2xl rounded-panel border border-border bg-card p-2 text-foreground shadow-raised"
     >
       {vorkommen.length > 0 ? (
         <div className="px-2 pt-2">
@@ -122,11 +126,11 @@ export function StartzielFormSicht({
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div
               className={cn(
-                'relative flex min-w-0 flex-1 items-center gap-3 rounded-[18px] px-3 py-2',
-                meldung && 'bg-surface-50 ring-2 ring-danger-600/20',
+                'relative flex min-w-0 flex-1 items-center gap-1 rounded-full pl-4 pr-1',
+                meldung && 'bg-muted',
               )}
             >
-              <MapPin className="h-5 w-5 shrink-0 text-brand-600" aria-hidden="true" />
+              <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="relative z-40 min-w-0 flex-1">
                 <OrtSuche
                   key={sucheKey}
@@ -144,17 +148,17 @@ export function StartzielFormSicht({
                     intentPlatzhalter
                       ? intentPlatzhalter
                       : vorkommen.length === 0
-                        ? 'Wohin möchtest du reisen?'
+                        ? 'Wohin möchtest du?'
                         : 'Weiteres Ziel aus der Liste wählen'
                   }
-                  inputClassName="h-11 w-full min-w-0 flex-1 bg-transparent text-base text-brand-800 outline-none placeholder:text-ink-650"
+                  inputClassName="h-12 w-full min-w-0 flex-1 rounded-control bg-transparent px-2 text-base text-foreground placeholder:text-muted-foreground"
                 />
               </div>
             </div>
             <button
               type="submit"
               disabled={intentLaedt}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[18px] bg-citrus-400 px-5 text-sm font-semibold text-brand-800 transition hover:-translate-y-0.5 hover:bg-citrus-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-citrus-400/40 disabled:translate-y-0 disabled:opacity-70"
+              className={HAUPTKNOPF}
             >
               Reise planen
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -169,7 +173,7 @@ export function StartzielFormSicht({
                 ref={weiteresZielRef}
                 type="button"
                 onClick={onWeiteresZiel}
-                className="inline-flex min-h-11 items-center justify-center rounded-[18px] border border-line-200 bg-white px-4 text-sm font-semibold text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                className={NEBENKNOPF}
               >
                 Weiteres Ziel
               </button>
@@ -178,7 +182,7 @@ export function StartzielFormSicht({
           <button
             type="submit"
             disabled={intentLaedt}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-[18px] bg-citrus-400 px-5 text-sm font-semibold text-brand-800 transition hover:-translate-y-0.5 hover:bg-citrus-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-citrus-400/40 disabled:translate-y-0 disabled:opacity-70"
+            className={HAUPTKNOPF}
           >
             Reise planen
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -187,13 +191,13 @@ export function StartzielFormSicht({
       )}
 
       {intentStatus ? (
-        <p role="status" aria-live="polite" aria-atomic="true" className="px-4 pb-1 pt-2 text-sm text-ink-650">
+        <p role="status" aria-live="polite" aria-atomic="true" className="px-4 pb-1 pt-2 text-sm text-muted-foreground">
           {intentStatus}
         </p>
       ) : null}
 
       {intentLaedt ? (
-        <p className="px-4 pb-1 pt-1 text-sm text-ink-650">Die Angabe wird geprüft.</p>
+        <p className="px-4 pb-1 pt-1 text-sm text-muted-foreground">Die Angabe wird geprüft.</p>
       ) : null}
 
       {pending && sucheSichtbar ? (
@@ -202,7 +206,7 @@ export function StartzielFormSicht({
             <button
               type="button"
               onClick={onVerwerfen}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-200 bg-white px-3 text-sm font-semibold text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className={NEBENKNOPF}
             >
               Unbestätigten Text verwerfen
             </button>
@@ -211,7 +215,7 @@ export function StartzielFormSicht({
             <button
               type="button"
               onClick={onSchlangeAbbrechen}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-200 bg-white px-3 text-sm font-semibold text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className={NEBENKNOPF}
             >
               Erkannte Route verwerfen
             </button>
@@ -223,7 +227,7 @@ export function StartzielFormSicht({
         <p
           id={feldFehlerId(FELD_ID)}
           role="alert"
-          className="flex items-start gap-1.5 px-4 pb-2 pt-1 text-sm text-danger-600"
+          className="flex items-start gap-1.5 px-4 pb-2 pt-1 text-sm text-destructive"
         >
           {meldung}
         </p>

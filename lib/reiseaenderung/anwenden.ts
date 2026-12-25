@@ -601,7 +601,7 @@ export function operationenAnwenden(
       ok: false,
       fehler: {
         code: 'ungueltig',
-        meldung: 'Ein KI-Vorschlag darf bestehende Planpunkte nicht löschen. Der Vorschlag wurde nicht übernommen. Entferne einzelne Punkte bei Bedarf direkt im Reiseplan.',
+        meldung: 'Ein Vorschlag von Jetnity darf bestehende Einträge nicht löschen und wurde deshalb nicht übernommen. Einzelne Einträge entfernst du direkt im Reiseplan.',
       },
     }
   }

@@ -2,7 +2,7 @@
 //
 // Das offizielle Logo ersetzt nur die Marke in Leiste und Footer.
 // Sitzung, Navigation und das kanonische Asset bleiben unverändert.
-// Die Footer-Darstellung ist seit Footer Official Logo White 1 reinweiß und ohne Chip.
+// Hell steht die Marke überall in ihren Farben, dunkel weiss; die Regel dafür liegt in styles/white-mint.css.
 
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -63,12 +63,7 @@ describe('Offizielles Jetnity-Logo 1 – Marke', () => {
       assert.match(link, /unoptimized/)
       assert.match(link, /width: 'auto'/)
       assert.equal(link.includes('<img'), false)
-      if (name === 'Navbar') {
-        assert.equal(/invert|brightness-|hue-rotate|saturate-|sepia|grayscale|mix-blend/.test(link), false)
-      } else {
-        assert.match(link, /brightness-0 invert/)
-        assert.equal(/hue-rotate|saturate-|sepia|grayscale|mix-blend/.test(link), false)
-      }
+      assert.equal(/invert|brightness-|hue-rotate|saturate-|sepia|grayscale|mix-blend/.test(link), false)
       assert.equal(link.includes('rotate-45'), false)
       assert.equal(link.includes('bg-citrus-400'), false)
       assert.equal(link.includes('>Jetnity<'), false)
@@ -83,20 +78,16 @@ describe('Offizielles Jetnity-Logo 1 – Marke', () => {
     assert.equal(link.includes('md:h-[32px]'), false)
     assert.equal(link.includes('bg-white'), false)
     assert.match(leiste, /min-h-\[72px\]/)
-    assert.match(leiste, /FOKUS_RING/)
   })
 
-  test('der Footer zeigt das offizielle Wortzeichen reinweiß ohne helle Fläche', () => {
+  test('der Footer zeigt das offizielle Wortzeichen ohne helle Fläche und lädt es nicht vorrangig', () => {
     const link = markenlink(footer)
     assert.match(link, /h-\[48px\] w-auto/)
     assert.match(link, /height: '48px'/)
-    assert.match(link, /brightness-0 invert/)
     assert.equal(link.includes('bg-white'), false)
-    assert.equal(link.includes('rounded-xl'), false)
     assert.match(link, /min-h-11/)
     assert.match(link, /src="\/brand\/jetnity-logo\.png"/)
     assert.equal(link.includes('priority'), false)
-    assert.match(footer, /focus-visible:ring-white\/25/)
     assert.match(footer, /aria-label="Jetnity Startseite"/)
   })
 })

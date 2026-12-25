@@ -9,13 +9,13 @@ import type { ReactNode } from 'react'
  */
 export function Markenrahmen({ children }: { children: ReactNode }) {
   return (
-    <div data-white-mint="home" className="min-h-dvh bg-surface-75">
-      <header className="border-b border-black/5 bg-surface-75/95 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex min-h-[72px] w-full max-w-7xl items-center px-5 py-2 sm:px-8">
+    <div data-white-mint="home" className="min-h-dvh bg-background">
+      <header className="border-b border-border bg-card pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-[72px] w-full max-w-7xl items-center py-2 pl-0 pr-4 sm:pl-1 sm:pr-6 lg:pl-3 lg:pr-8">
           <Link
             href="/"
             aria-label="Jetnity Startseite"
-            className="-mx-2 inline-flex min-h-11 items-center rounded-control px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="markenrahmen-marke inline-flex min-h-11 items-center rounded-control px-2"
           >
             <Image
               src="/brand/jetnity-logo.png"

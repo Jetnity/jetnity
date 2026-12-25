@@ -37,20 +37,20 @@ export default function RouteZielListe({
           <li
             key={eintrag.key}
             className={cn(
-              'flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border px-3 py-2',
+              'flex min-w-0 flex-wrap items-center gap-2 rounded-control border px-3 py-2',
               wirdErsetzt
-                ? 'border-brand-600 bg-surface-50'
-                : 'border-line-200 bg-surface-0',
+                ? 'border-input bg-muted'
+                : 'border-border bg-card',
             )}
           >
-            <span className="min-w-0 flex-1 break-words text-sm font-semibold text-brand-800">
+            <span className="min-w-0 flex-1 break-words text-sm font-semibold text-foreground">
               <span className="sr-only">Ziel {stelle}: </span>
               {name}
               {eintrag.ort?.description && (
-                <span className="block font-normal leading-5 text-ink-700">{eintrag.ort.description}</span>
+                <span className="block font-normal leading-5 text-muted-foreground">{eintrag.ort.description}</span>
               )}
               {wirdErsetzt ? (
-                <span className="ml-2 font-normal text-ink-700">wird ersetzt</span>
+                <span className="ml-2 font-normal text-muted-foreground">wird ersetzt</span>
               ) : null}
             </span>
             <div className="flex flex-wrap items-center gap-1">
@@ -59,7 +59,7 @@ export default function RouteZielListe({
                 onClick={() => onVerschieben(eintrag.key, 'hoch')}
                 disabled={!routeKannVerschieben(vorkommen, eintrag.key, 'hoch')}
                 aria-label={`${name}, Ziel ${stelle}, nach oben`}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line-200 bg-white text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-input bg-card text-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
               >
                 <ChevronUp className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -68,7 +68,7 @@ export default function RouteZielListe({
                 onClick={() => onVerschieben(eintrag.key, 'runter')}
                 disabled={!routeKannVerschieben(vorkommen, eintrag.key, 'runter')}
                 aria-label={`${name}, Ziel ${stelle}, nach unten`}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line-200 bg-white text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-input bg-card text-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
               >
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -76,7 +76,7 @@ export default function RouteZielListe({
                 type="button"
                 onClick={() => onErsetzen(eintrag.key)}
                 aria-label={`${name}, Ziel ${stelle}, ersetzen`}
-                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line-200 bg-white px-3 text-sm font-semibold text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-input bg-card px-3 text-sm font-semibold text-foreground hover:bg-muted"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 Ersetzen
@@ -85,7 +85,7 @@ export default function RouteZielListe({
                 type="button"
                 onClick={() => onEntfernen(eintrag.key)}
                 aria-label={`${name}, Ziel ${stelle}, entfernen`}
-                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line-200 bg-white px-3 text-sm font-semibold text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-input bg-card px-3 text-sm font-semibold text-foreground hover:bg-muted"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
                 Entfernen
