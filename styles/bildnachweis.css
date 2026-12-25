@@ -40,7 +40,7 @@
 
 .bildnachweis-feld {
   position: absolute; right: 0; width: min(20rem, calc(100vw - 2rem)); padding: .75rem .875rem;
-  border-radius: .875rem; background: #fff; color: #153a33; border: 1px solid rgb(21 58 51 / .22);
+  border-radius: .875rem; background: rgb(var(--card)); color: rgb(var(--foreground)); border: 1px solid rgb(var(--border));
   box-shadow: 0 12px 40px rgb(15 48 42 / .28); font-size: .8125rem; line-height: 1.45; text-align: left; font-weight: 400;
   letter-spacing: normal; text-transform: none; text-shadow: none;
 }
@@ -49,11 +49,11 @@
 .bildnachweis-feld[hidden] { display: none; }
 .bildnachweis-feld dl { display: grid; gap: .375rem; margin: 0; }
 .bildnachweis-feld dl > div { display: grid; gap: .0625rem; }
-.bildnachweis-feld :is(p, dt, dd) { margin: 0; color: #153a33; overflow-wrap: anywhere; }
+.bildnachweis-feld :is(p, dt, dd) { margin: 0; color: rgb(var(--foreground)); overflow-wrap: anywhere; }
 .bildnachweis-unsplash { display: grid; gap: .375rem; }
-.bildnachweis-feld dt { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #3d5a52; }
-.bildnachweis-feld a { color: #0f302a; text-decoration: underline; text-underline-offset: 3px; }
-.bildnachweis-feld a:focus-visible { outline: 3px solid #153a33; outline-offset: 2px; }
+.bildnachweis-feld dt { font-size: .75rem; font-weight: 600; color: rgb(var(--muted-foreground)); }
+.bildnachweis-feld a { color: rgb(var(--foreground)); text-decoration: underline; text-underline-offset: 3px; }
+.bildnachweis-feld a:focus-visible { outline: 3px solid rgb(var(--ring)); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .bildnachweis-knopf svg { transition: background-color 160ms ease-out; }
