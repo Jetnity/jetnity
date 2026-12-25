@@ -1,7 +1,7 @@
 # SHA-256 der Evidence- und Slice-Dateien, ohne diese Summendatei selbst.
 # Bindung an den lokal geprüften Code unter lib/abo/stripe/.
-11f356ff545fc6534cf2bf7c791e66fa3d4c46aa5354229e78884193a19e31f4  docs/STRIPE_VORBEREITUNG_SLICE_1_2026-12-25.md
-ef73d419829a508a8ee5f4af74fa421132ce038b403680eb4a7271cef5169f00  lib/abo/stripe/adapter.test.ts
+8b54a918b91714fa82eb745bcbd4134763164b22ed151818be59b276d6576802  docs/STRIPE_VORBEREITUNG_SLICE_1_2026-12-25.md
+309e831685b8fc9a5f73705dfdf0474f77f6d8d603fde8f7f4d909d07ca46035  lib/abo/stripe/adapter.test.ts
 2f0deb3de99371e8f6cbb6e319df95c50c0256d89463e0f4e4d7df8d01332667  lib/abo/stripe/adapter.ts
 c17c64a69a1e3e33a40f6a7a6491d2ef3403f118d1a14321366e529cd9fa50eb  lib/abo/stripe/checkout.test.ts
 6f423e52c761c512b5ee0896c83cca1fae5f80e0ecf5941d4c57d5c313053643  lib/abo/stripe/checkout.ts
@@ -9,12 +9,12 @@ cc51cb2c182cecef16b212941508d069496548b3d7979c284d0959effdbf7297  lib/abo/stripe
 3e00fa2c2420366368b29799f617a29cc7c68a631c21789af7b711159d67b04b  lib/abo/stripe/speicher.ts
 db0dee057a5eab18ae16e37fff95d654f4e6776d1864603d4349bef636593690  lib/abo/stripe/uebersetzung.test.ts
 e238dce25e588fbbac569f4a3593c2de52f15eabfa0b1cc5250b8bf8b7a4e7d6  lib/abo/stripe/uebersetzung.ts
-ff6e2802f812265c0fe124455c033dc40ef481a03771c6cb067d18e90d279f28  lib/abo/stripe/webhook.test.ts
-cbb805752ad9d3efeb465543819859ab6bbe981f4445c2f209f6729c429d8bc7  lib/abo/stripe/webhook.ts
+a5189f421781b5bd7f46338a0ca7279280420cafbde1457c8f7abe011e47e158  lib/abo/stripe/webhook.test.ts
+0c56d0aa5e26342335f9b510a2d65a1133ed6dde978004b8b53a57166e7b772d  lib/abo/stripe/webhook.ts
 62d4c7ae12453f91e152ded2669f046f6f4938a1c21d74b749d69fcf5393b247  lib/abo/stripe/zustand.ts
 13b1c2dcc7f2cdc622e19c1c8e91ff5e923ee6ef4c207fbf19acb41ccdfa333e  scripts/stripe-vorbereitung-1/README.md
 6e4dc97b8e74d9a4e50008e275dd3343d2c3c500bcdaf1762aebb3a2ea7e7b37  scripts/stripe-vorbereitung-1/evidence/geschuetzte-hashes.json
-ac6b29b680a0a488752b9fa3419baa8e5ce39531ee3fdb09797532bff7945629  scripts/stripe-vorbereitung-1/evidence/laufzeit-nachweis.json
-6048d657e2669de70413c5acfed2ebe0fe7df8ec869fc2675fbd6b20c566decf  scripts/stripe-vorbereitung-1/evidence/lokale-pruefung.txt
-3b4e398ad3f2fab08542b4353e93f5bd3be12b25a9184421e120ccbf311e34f6  scripts/stripe-vorbereitung-1/evidence/stripe-und-abo-anbindung.tap
+709f9c7b57048c1d1a9e526a81c555df22dcfe4c33a250baf7e58dfd7040b624  scripts/stripe-vorbereitung-1/evidence/laufzeit-nachweis.json
+2004f9dc63221690e1b6630daf7a78aaf995a1b7172314aece1dbf229fc9cbb7  scripts/stripe-vorbereitung-1/evidence/lokale-pruefung.txt
+fe8924fa45655c69ea0856aa0c81b476b71dffc1cba51c45fc3126c00259b391  scripts/stripe-vorbereitung-1/evidence/stripe-und-abo-anbindung.tap
 704384738f6fe1b3734857bee0ebd1b9ea60a683285ada3447e643b9f045c649  scripts/stripe-vorbereitung-1/pruefen.mjs

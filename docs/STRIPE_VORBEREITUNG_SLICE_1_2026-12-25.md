@@ -1,6 +1,6 @@
 # Stripe-Vorbereitung, Slice 1: Jetnity Pro
 
-Stand: 25. Dezember 2026. Auftrag: TL-Entwicklungsauftrag B, Update 13, plus Restaufträge zu PR #1385. Zustand: **`PREPARED_DISABLED`**. Keine Stripe-Aktivierung, keine Live-Zahlung, keine Installation, CHF 0.
+Stand: 25. Dezember 2026. Auftrag: TL-Entwicklungsauftrag B, Update 13, plus Restaufträge zu PR #1385 einschliesslich B04-R3.1. Zustand: **`PREPARED_DISABLED`**. Keine Stripe-Aktivierung, keine Live-Zahlung, keine Installation, CHF 0.
 
 `DECISIONS.md`, `ROADMAP.md` und `docs/ACTIVE_WORK_STATUS.md` bleiben auf Anweisung unverändert. Die Entscheidungen dieses Slices stehen deshalb hier und müssen nach der Abnahme dort nachgetragen werden.
 
@@ -79,14 +79,14 @@ Isoliert geprüft, ohne öffentliche Route und ohne registrierten Stripe-Webhook
 5. Älterer `anbieterStand`: `VERALTET`, neuerer bestätigter Stand bleibt.
 6. Gleicher Zeitpunkt mit anderem Inhalt: `WIDERSPRUCH`, Status `unklar`.
 7. Eine positive Verarbeitung braucht die vollständige bestätigte Bindung Konto ↔ Kunde ↔ Abo. Fehlt eine Seite oder widersprechen sich die Seiten, gibt es keine Freigabe.
-8. Dieselbe Identitätsbindung gilt auch bei `WIEDERHOLUNG`.
+8. Dieselbe Identitätsbindung gilt auch bei `WIEDERHOLUNG`. Die bestätigte Identität muss zum kanonisch gespeicherten Kontoinhaber passen.
 9. Eine abgelehnte Zuordnungsoperation ändert keine der lokalen Zuordnungstabellen.
 10. Gelesener Anbieterstand muss zur erwarteten Abo- und Kundenkennung passen.
 11. Rechnung ohne Abonnementkennung wird nicht als Abo behandelt.
 12. Unbekanntes Ereignis: `IGNORIERT`, keine Freigabe.
-13. Fehlgeschlagene Verarbeitung bleibt `ok: false` und `berechtigt: false`. Zusätzlich meldet `speicher` den tatsächlich erreichten lokalen Stand: ob das Abo vorhanden ist, ob das Ereignis gemerkt wurde und ob der Speicher aktuell berechtigt. Ein späterer Fehlschlag darf einen bereits vorhandenen lokalen Stand nicht als leer ausgeben.
+13. Fehlgeschlagene Verarbeitung bleibt `ok: false` und `berechtigt: false`. Interne Speicherdiagnostik ist nur nach bestätigter Herkunft und vollständiger Identitätsautorität erlaubt. Dann meldet `speicher` den tatsächlich erreichten lokalen Stand. Ohne diese Autorisierung bleibt `speicher` ausdrücklich unbekannt (`bekannt: false`) und gibt keine kontobezogene Speicherinformation aus.
 14. Persistenzfehler vor der Abo-Übernahme: `geschrieben: false`, Ereignis nicht gemerkt.
-15. Abo übernommen, Ereignisbuch fehlgeschlagen: `geschrieben: true`, `wiederaufnahme: true`, `speicher.aboVorhanden: true`, `speicher.ereignisGemerk: false`. Die Wiederholung übernimmt denselben Stand idempotent (`UNVERAENDERT`) und merkt das Ereignis danach.
+15. Abo übernommen, Ereignisbuch fehlgeschlagen: `geschrieben: true`, `wiederaufnahme: true`, `speicher.bekannt: true`, `speicher.aboVorhanden: true`, `speicher.ereignisGemerk: false`. Die Wiederholung übernimmt denselben Stand idempotent (`UNVERAENDERT`) und merkt das Ereignis danach.
 16. Parallele Ereignisse desselben Abos laufen nur innerhalb desselben lokalen Prozesses hintereinander. Es entsteht keine zweite Buchung.
 
 `berechtigt` im erfolgreichen Webhook-Ausgang ist die aktuelle Berechtigung aus dem kanonischen Speicher. Kündigung, Ablauf, offene Zahlung und `unklar` bleiben auch bei Ereigniswiederholung unberechtigt.
@@ -125,7 +125,7 @@ node scripts/stripe-vorbereitung-1/pruefen.mjs
 
 Die bestehenden 46 Abo-Tests aus #1381 bleiben unverändert: 16 Anbindungstests plus 30 native Fälle. Die Anbindungstests laufen lokal mit. Die nativen Fälle brauchen PostgreSQL; lokal gilt `NOT_RUN` / `local_postgresql_not_available`. Massgebend ist die Pflicht-CI.
 
-Gegenproben zu den Restauflagen: Wiederholung nach Kündigung/Ablauf/Zahlungsstatus, unvollständige und widersprüchliche Identitätsbindung auch bei Wiederholung, atomare Zuordnungsschreibung, fremder Anbieterstand, Teilfehler mit wahrem Speicherstand, parallele Ereignisse, fehlende oder mehrdeutige Laufzeitwerte, `trialing`.
+Gegenproben zu den Restauflagen: Wiederholung nach Kündigung/Ablauf/Zahlungsstatus, unvollständige und widersprüchliche Identitätsbindung auch bei Wiederholung, atomare Zuordnungsschreibung, fremder Anbieterstand, Teilfehler mit wahrem Speicherstand, autorisierte Speicherdiagnostik, parallele Ereignisse, fehlende oder mehrdeutige Laufzeitwerte, `trialing`.
 
 Evidence und SHA-256: `scripts/stripe-vorbereitung-1/evidence/`. Die Summen binden die Evidence an den geprüften Code-Stand unter `lib/abo/stripe/`.
 

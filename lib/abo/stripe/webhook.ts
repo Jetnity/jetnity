@@ -113,11 +113,16 @@ export type WebhookPorts = {
   anbieterStandLesen: AnbieterStandLesen
 }
 
-export type SpeicherLage = {
-  aboVorhanden: boolean
-  ereignisGemerk: boolean
-  aktuellBerechtigt: boolean
-}
+export type SpeicherLage =
+  | {
+      bekannt: true
+      aboVorhanden: boolean
+      ereignisGemerk: boolean
+      aktuellBerechtigt: boolean
+    }
+  | {
+      bekannt: false
+    }
 
 export type WebhookAusgang =
   | {
@@ -140,8 +145,11 @@ function aktuelleBerechtigung(ports: WebhookPorts, anbieterRef: string | null, j
   return anbieterRef ? ports.speicher.aktuellBerechtigt(STRIPE_ANBIETER, anbieterRef, jetztMs) : false
 }
 
+const SPEICHER_UNBEKANNT: SpeicherLage = { bekannt: false }
+
 function speicherLage(ports: WebhookPorts, ereignisId: string, anbieterRef: string | null, jetztMs: number): SpeicherLage {
   return {
+    bekannt: true,
     aboVorhanden: Boolean(anbieterRef && ports.speicher.lesen(STRIPE_ANBIETER, anbieterRef)),
     ereignisGemerk: ports.ereignisse.gelesen(ereignisId) !== null,
     aktuellBerechtigt: aktuelleBerechtigung(ports, anbieterRef, jetztMs),
@@ -149,13 +157,10 @@ function speicherLage(ports: WebhookPorts, ereignisId: string, anbieterRef: stri
 }
 
 function fehlschlag(
-  ports: WebhookPorts,
-  ereignisId: string,
-  anbieterRef: string | null,
-  jetztMs: number,
   grund: 'PREPARED_DISABLED' | 'HERKUNFT' | 'EREIGNIS' | 'EVIDENZ' | 'ZUORDNUNG' | 'PERSISTENZ',
   geschrieben: boolean,
   wiederaufnahme: boolean,
+  speicher: SpeicherLage = SPEICHER_UNBEKANNT,
 ): WebhookAusgang {
   return {
     ok: false,
@@ -163,8 +168,20 @@ function fehlschlag(
     berechtigt: false,
     geschrieben,
     wiederaufnahme,
-    speicher: speicherLage(ports, ereignisId, anbieterRef, jetztMs),
+    speicher,
   }
+}
+
+function fehlschlagMitDiagnostik(
+  ports: WebhookPorts,
+  ereignisId: string,
+  anbieterRef: string,
+  jetztMs: number,
+  grund: 'EVIDENZ' | 'PERSISTENZ',
+  geschrieben: boolean,
+  wiederaufnahme: boolean,
+): WebhookAusgang {
+  return fehlschlag(grund, geschrieben, wiederaufnahme, speicherLage(ports, ereignisId, anbieterRef, jetztMs))
 }
 
 function identitaetAusEreignis(ereignis: StripeEreignis, zuordnung: Kontozuordnung): { konto: string; aboRef: string; kunde: string } | { fehler: 'ZUORDNUNG' } {
@@ -196,7 +213,10 @@ async function ereignisSchreiben(
     ports.ereignisse.schreiben(ergebnis)
     return null
   } catch {
-    return fehlschlag(ports, ergebnis.id, ergebnis.anbieterRef, jetztMs, 'PERSISTENZ', geschrieben, geschrieben)
+    if (ergebnis.anbieterRef) {
+      return fehlschlagMitDiagnostik(ports, ergebnis.id, ergebnis.anbieterRef, jetztMs, 'PERSISTENZ', geschrieben, geschrieben)
+    }
+    return fehlschlag('PERSISTENZ', geschrieben, geschrieben)
   }
 }
 
@@ -212,23 +232,18 @@ export async function webhookLokalVerarbeiten(eingabe: {
   anbieterStand: string
   ports: WebhookPorts
 }): Promise<WebhookAusgang> {
-  const ereignis = ereignisLesen(eingabe.rohkoerper)
-  const anbieterRef = ereignis
-    ? (text(ereignis.data.object.object) === 'subscription' ? text(ereignis.data.object.id) : text(ereignis.data.object.subscription))
-    : null
-  const ereignisId = ereignis?.id ?? ''
-
   if (!Number.isFinite(eingabe.jetztMs) || eingabe.jetztMs <= 0 || !Number.isFinite(Date.parse(eingabe.anbieterStand))) {
-    return fehlschlag(eingabe.ports, ereignisId, anbieterRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+    return fehlschlag('EVIDENZ', false, false)
   }
 
   const herkunft = stripeHerkunftPruefen(eingabe)
   if (!herkunft.ok) {
-    return fehlschlag(eingabe.ports, ereignisId, anbieterRef, eingabe.jetztMs, 'HERKUNFT', false, false)
+    return fehlschlag('HERKUNFT', false, false)
   }
 
+  const ereignis = ereignisLesen(eingabe.rohkoerper)
   if (!ereignis) {
-    return fehlschlag(eingabe.ports, ereignisId, anbieterRef, eingabe.jetztMs, 'EREIGNIS', false, false)
+    return fehlschlag('EREIGNIS', false, false)
   }
 
   const objekt = ereignis.data.object
@@ -249,7 +264,11 @@ async function verarbeitenUnterSperre(
     if (schon.ausgang === 'VERARBEITET') {
       const identitaet = identitaetAusEreignis(ereignis, eingabe.ports.zuordnung)
       if ('fehler' in identitaet || identitaet.aboRef !== schon.anbieterRef) {
-        return fehlschlag(eingabe.ports, ereignis.id, schon.anbieterRef, eingabe.jetztMs, 'ZUORDNUNG', false, false)
+        return fehlschlag('ZUORDNUNG', false, false)
+      }
+      const gespeichert = eingabe.ports.speicher.lesen(STRIPE_ANBIETER, identitaet.aboRef)
+      if (!gespeichert || gespeichert.konto !== identitaet.konto) {
+        return fehlschlag('ZUORDNUNG', false, false)
       }
     }
     return {
@@ -269,17 +288,17 @@ async function verarbeitenUnterSperre(
   }
 
   const identitaet = identitaetAusEreignis(ereignis, eingabe.ports.zuordnung)
-  if ('fehler' in identitaet) return fehlschlag(eingabe.ports, ereignis.id, text(ereignis.data.object.subscription) ?? text(ereignis.data.object.id), eingabe.jetztMs, 'ZUORDNUNG', false, false)
+  if ('fehler' in identitaet) return fehlschlag('ZUORDNUNG', false, false)
 
   let rohStand: unknown
   try {
     rohStand = await eingabe.ports.anbieterStandLesen(identitaet.aboRef)
   } catch {
-    return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
   }
   const snapshot = stripeAboStandLesen(rohStand)
   if (!snapshot || !snapshotBinden(snapshot, identitaet)) {
-    return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
   }
 
   const uebersetzt = stripeAboUebersetzen({
@@ -288,14 +307,14 @@ async function verarbeitenUnterSperre(
     anbieterStand: eingabe.anbieterStand,
     jetztMs: eingabe.jetztMs,
   })
-  if (!uebersetzt.ok) return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
+  if (!uebersetzt.ok) return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'EVIDENZ', false, false)
 
   let geschrieben = false
   try {
     const uebernahme = eingabe.ports.speicher.uebernehmen(uebersetzt.stand, eingabe.jetztMs)
     geschrieben = uebernahme !== 'VERALTET' && uebernahme !== 'UNVERAENDERT'
   } catch {
-    return fehlschlag(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'PERSISTENZ', false, false)
+    return fehlschlagMitDiagnostik(eingabe.ports, ereignis.id, identitaet.aboRef, eingabe.jetztMs, 'PERSISTENZ', false, false)
   }
 
   const fehler = await ereignisSchreiben(
@@ -325,6 +344,6 @@ export function stripeWebhookEmpfangen(_eingabe: unknown): WebhookAusgang {
     berechtigt: false,
     geschrieben: false,
     wiederaufnahme: false,
-    speicher: { aboVorhanden: false, ereignisGemerk: false, aktuellBerechtigt: false },
+    speicher: { bekannt: false },
   }
 }

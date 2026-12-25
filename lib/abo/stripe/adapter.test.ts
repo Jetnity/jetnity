@@ -51,7 +51,7 @@ test('B09.10: deaktivierter Adapter ohne Netz, ohne ENV-Aktivierung, ohne Schrei
   const liveWebhook = stripeWebhookEmpfangen({})
   assert.equal(liveWebhook.geschrieben, false)
   assert.equal(liveWebhook.ok, false)
-  if (!liveWebhook.ok) assert.equal(liveWebhook.speicher.aktuellBerechtigt, false)
+  if (!liveWebhook.ok) assert.deepEqual(liveWebhook.speicher, { bekannt: false })
   assert.equal(netz, 0)
 })
 

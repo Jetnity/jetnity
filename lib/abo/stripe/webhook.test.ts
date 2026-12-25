@@ -3,6 +3,7 @@ import { after, before, beforeEach, describe, test } from 'node:test'
 
 import { ereignisbuchAnlegen, kanonischenSpeicherAnlegen, kontozuordnungAnlegen, PersistenzFehler } from '@/lib/abo/stripe/speicher'
 import { stripeAboObjekt, stripeAboStand, stripeEreignis, TEST_ABO, TEST_ANBIETER_STAND, TEST_GEHEIMNIS, TEST_JETZT_MS, TEST_KONTO, TEST_KONTO_FREMD, TEST_KUNDE, TEST_PERIODE_START } from '@/lib/abo/stripe/fixtures'
+import { stripeAboUebersetzen } from '@/lib/abo/stripe/uebersetzung'
 import { stripeHerkunftPruefen, stripeSignaturKopf, stripeWebhookEmpfangen, webhookLokalVerarbeiten } from '@/lib/abo/stripe/webhook'
 
 const fetchVorher = globalThis.fetch
@@ -147,7 +148,7 @@ describe('B09.4 bis B09.9: Ereignisse, Zuordnung, Persistenz', () => {
       berechtigt: false,
       geschrieben: false,
       wiederaufnahme: false,
-      speicher: { aboVorhanden: false, ereignisGemerk: false, aktuellBerechtigt: false },
+      speicher: { bekannt: true, aboVorhanden: false, ereignisGemerk: false, aktuellBerechtigt: false },
     })
     assert.equal(w.ereignisse.gelesen('evt_fail'), null)
   })
@@ -313,7 +314,28 @@ describe('B04-R2.1: vollständige Identitätsautorität', () => {
     assert.equal(wiederholt.ok, false)
     assert.equal(!wiederholt.ok && wiederholt.grund, 'ZUORDNUNG')
     assert.equal(!wiederholt.ok && wiederholt.berechtigt, false)
+    assert.deepEqual(!wiederholt.ok && wiederholt.speicher, { bekannt: false })
     assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
+  })
+
+  test('Wiederholung bleibt mit dem kanonisch gespeicherten Kontoinhaber konsistent', async () => {
+    const w = welt()
+    const fremd = stripeAboUebersetzen({
+      meldung: stripeAboStand(),
+      konto: TEST_KONTO_FREMD,
+      anbieterStand: TEST_ANBIETER_STAND,
+      jetztMs: TEST_JETZT_MS,
+    })
+    assert.equal(fremd.ok, true)
+    if (!fremd.ok) return
+    w.speicher.uebernehmen(fremd.stand, TEST_JETZT_MS)
+    w.ereignisse.schreiben({ id: 'evt_replay_konto', ausgang: 'VERARBEITET', anbieterRef: TEST_ABO })
+    const wiederholt = await senden(w, stripeEreignis({ id: 'evt_replay_konto' }))
+    assert.equal(wiederholt.ok, false)
+    assert.equal(!wiederholt.ok && wiederholt.grund, 'ZUORDNUNG')
+    assert.equal(!wiederholt.ok && wiederholt.berechtigt, false)
+    assert.deepEqual(!wiederholt.ok && wiederholt.speicher, { bekannt: false })
+    assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.konto, TEST_KONTO_FREMD)
   })
 
   test('abgelehnte Zuordnungsoperation ändert keine lokalen Zuordnungsdaten', () => {
@@ -365,7 +387,7 @@ describe('B04-R3: Teilfehler und konkurrierende Ereignisse', () => {
       berechtigt: false,
       geschrieben: true,
       wiederaufnahme: true,
-      speicher: { aboVorhanden: true, ereignisGemerk: false, aktuellBerechtigt: true },
+      speicher: { bekannt: true, aboVorhanden: true, ereignisGemerk: false, aktuellBerechtigt: true },
     })
     assert.equal(speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
     assert.equal(intern.gelesen('evt_teil'), null)
@@ -407,26 +429,49 @@ describe('B04-R3: Teilfehler und konkurrierende Ereignisse', () => {
 })
 
 describe('B04-R3: wahrer lokaler Speicherstand nach Fehlschlag', () => {
-  test('späterer Fehlschlag meldet den bereits erreichten lokalen Stand', async () => {
+  test('autorisierter Teilfehler meldet den bereits erreichten lokalen Stand', async () => {
+    const w = welt({ snapshot: null })
+    assert.equal((await senden(w, stripeEreignis({ id: 'evt_vorher' }))).ok, false)
+    w.ports.anbieterStandLesen = async () => stripeAboStand()
+    assert.equal((await senden(w, stripeEreignis({ id: 'evt_ok' }))).ok, true)
+    w.ports.anbieterStandLesen = async () => null
+    const evidenz = await senden(w, stripeEreignis({ id: 'evt_evidenz' }))
+    assert.equal(evidenz.ok, false)
+    assert.equal(!evidenz.ok && evidenz.grund, 'EVIDENZ')
+    assert.equal(!evidenz.ok && evidenz.berechtigt, false)
+    assert.deepEqual(!evidenz.ok && evidenz.speicher, {
+      bekannt: true,
+      aboVorhanden: true,
+      ereignisGemerk: false,
+      aktuellBerechtigt: true,
+    })
+    assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
+  })
+})
+
+describe('B04-R3.1: autorisierte Speicherdiagnostik', () => {
+  test('fehlende Herkunft oder Identität gibt keine kontobezogene Speicherinformation aus', async () => {
     const w = welt()
     assert.equal((await senden(w, stripeEreignis({ id: 'evt_vorher' }))).ok, true)
+
     const herkunft = await senden(w, stripeEreignis({ id: 'evt_danach' }), { kopf: 't=1,v1=00' })
     assert.equal(herkunft.ok, false)
     assert.equal(!herkunft.ok && herkunft.grund, 'HERKUNFT')
     assert.equal(!herkunft.ok && herkunft.berechtigt, false)
-    assert.deepEqual(!herkunft.ok && herkunft.speicher, {
-      aboVorhanden: true,
-      ereignisGemerk: false,
-      aktuellBerechtigt: true,
-    })
+    assert.deepEqual(!herkunft.ok && herkunft.speicher, { bekannt: false })
+
     const zeit = await senden(w, stripeEreignis({ id: 'evt_zeit' }), { anbieterStand: 'kein-zeitpunkt' })
     assert.equal(zeit.ok, false)
     assert.equal(!zeit.ok && zeit.grund, 'EVIDENZ')
-    assert.deepEqual(!zeit.ok && zeit.speicher, {
-      aboVorhanden: true,
-      ereignisGemerk: false,
-      aktuellBerechtigt: true,
-    })
+    assert.deepEqual(!zeit.ok && zeit.speicher, { bekannt: false })
+
+    w.ports.zuordnung = kontozuordnungAnlegen()
+    const identitaet = await senden(w, stripeEreignis({ id: 'evt_ohne_id' }))
+    assert.equal(identitaet.ok, false)
+    assert.equal(!identitaet.ok && identitaet.grund, 'ZUORDNUNG')
+    assert.equal(!identitaet.ok && identitaet.berechtigt, false)
+    assert.deepEqual(!identitaet.ok && identitaet.speicher, { bekannt: false })
+
     assert.equal(w.speicher.lesen('stripe', TEST_ABO)?.status, 'aktiv')
     assert.equal(w.ereignisse.gelesen('evt_danach'), null)
   })
@@ -472,7 +517,7 @@ test('Live-Webhook bleibt PREPARED_DISABLED', () => {
     berechtigt: false,
     geschrieben: false,
     wiederaufnahme: false,
-    speicher: { aboVorhanden: false, ereignisGemerk: false, aktuellBerechtigt: false },
+    speicher: { bekannt: false },
   })
   assert.equal(netz, 0)
 })
