@@ -154,9 +154,12 @@ export default function TripWorkspacePlan({
   onAlleVerbindungen,
   onEtappensuche,
   eintragAnfrage = null,
+  onEintragGeoeffnet,
 }: {
   /** «Selbst eintragen» aus der Übersicht. Jede neue Nummer öffnet den Editor einmal. */
   eintragAnfrage?: { nummer: number; vorgabe: EintragVorgabe } | null
+  /** Die Anfrage ist übernommen. Ohne diese Meldung ginge der Editor beim nächsten Besuch des Reiseplans wieder auf. */
+  onEintragGeoeffnet?: () => void
   readinessItems?: readonly ReadinessViewItem[]
   onPreparation?: (ziel: PreparationZiel) => void
   onVerbindungAnlegen?: (values: MobilityManuellEingabe) => Promise<string | null>
@@ -236,6 +239,13 @@ export default function TripWorkspacePlan({
     loeschungAktuellRef.current = leben.loeschungAktuell
     fokusAktuellRef.current = leben.fokusAktuell
   }, [reise.id, leben.loeschungAktuell, leben.fokusAktuell])
+  const editorOeffnen = leben.oeffnen
+  React.useLayoutEffect(() => {
+    if (!erledigteAnfrage) return
+    editorTrigger.current = null
+    editorOeffnen()
+    onEintragGeoeffnet?.()
+  }, [erledigteAnfrage, editorOeffnen, onEintragGeoeffnet])
   React.useEffect(() => {
     if (!meldung || meldungOp.current == null || meldungFokus.current == null) return
     if (!loeschungAktuellRef.current(meldungOp.current)) return
@@ -311,10 +321,12 @@ export default function TripWorkspacePlan({
 
   const zurueck = (punktId: string | null) => {
     const fokusId = leben.editorFokus()
+    // Aus der Übersicht geöffnet gibt es hier keinen Auslöser. Dann führt der Fokus zum Reisetag des Eintrags.
+    const ausloeser = editorTrigger.current ?? root.current?.querySelector<HTMLElement>(`[data-timeline-tag="${CSS.escape(formularTag)}"]`) ?? null
     setFormularOffen(false)
     setVorgabe(undefined)
     setBearbeiten(undefined)
-    planFokusZurueck(root.current, editorTrigger.current, punktId, () => leben.fokusAktuell(fokusId))
+    planFokusZurueck(root.current, ausloeser, punktId, () => leben.fokusAktuell(fokusId))
   }
 
   const gespeichert = (punktId: string | null) => {

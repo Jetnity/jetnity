@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, type ComponentType } from 'react'
-import { ArrowRightLeft, BedDouble, CalendarRange, Check, IdCard, PartyPopper, Plane, Ticket, TriangleAlert } from 'lucide-react'
+import { useId, useState, type ComponentType } from 'react'
+import { ArrowRightLeft, BedDouble, CalendarRange, Check, CircleHelp, IdCard, PartyPopper, Plane, Ticket, TriangleAlert } from 'lucide-react'
 
 import type { Reiseschritt, Reiseschritte as Stand, SchrittAktion, SchrittSymbol } from '@/lib/trips/reiseschritte'
 import { cn } from '@/lib/utils'
@@ -35,46 +35,43 @@ export default function Reiseschritte({
   weitereBeimStart?: boolean
 }) {
   const [offen, setOffen] = useState(weitereBeimStart)
-  const { schritte, fertig, vergangen } = stand
+  const restId = useId()
+  const { schritte, fertig, vollstaendig, vergangen } = stand
   if (vergangen) return null
-  const sichtbar = offen ? schritte : schritte.slice(0, SICHTBAR)
-  const weitere = schritte.length - SICHTBAR
+  const rest = schritte.slice(SICHTBAR)
 
   return (
     <section aria-labelledby="als-naechstes-titel" data-workspace-attention="integrated" className="min-w-0">
       <h2 id="als-naechstes-titel" className="text-title text-foreground">Als Nächstes</h2>
       <p className="mt-1 text-body text-muted-foreground">
-        {schritte.length === 0 ? 'Dein Plan ist vollständig.' : 'Das bringt deine Reise jetzt weiter.'}
+        {schritte.length > 0 ? 'Das bringt deine Reise jetzt weiter.' : vollstaendig ? 'Dein Plan ist vollständig.' : 'Im Moment ist kein Schritt offen.'}
       </p>
 
       <div className="mt-4 overflow-hidden rounded-card border border-border bg-card">
-        {schritte.length === 0 ? (
-          <div className="flex items-start gap-4 p-5 sm:p-6">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-status-ok-soft text-status-ok">
-              <PartyPopper className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-subtitle text-foreground">Alles Wichtige ist geplant</h3>
-              <p className="mt-1 text-body text-muted-foreground">Prüfe vor der Abreise noch einmal deine Buchungen, Zeiten und Reisedokumente.</p>
-            </div>
-          </div>
-        ) : (
+        {schritte.length === 0 ? <OhneSchritt vollstaendig={vollstaendig} /> : (
           <ul className="divide-y divide-border">
-            {sichtbar.map((schritt, index) => (
+            {schritte.slice(0, SICHTBAR).map((schritt, index) => (
               <Schritt key={schritt.id} schritt={schritt} zuerst={index === 0} onSchritt={onSchritt} />
             ))}
           </ul>
         )}
 
-        {weitere > 0 ? (
-          <button
-            type="button"
-            aria-expanded={offen}
-            onClick={() => setOffen((bisher) => !bisher)}
-            className="flex min-h-12 w-full items-center justify-center border-t border-border px-5 py-2 text-sm font-semibold text-foreground hover:bg-muted"
-          >
-            {offen ? 'Weniger anzeigen' : weitere === 1 ? '1 weiteren Schritt anzeigen' : `${weitere} weitere Schritte anzeigen`}
-          </button>
+        {/* Der Knopf steht vor dem, was er öffnet: Er bleibt unter dem Finger, und Tab führt danach zu den neuen Schritten. */}
+        {rest.length > 0 ? (
+          <>
+            <button
+              type="button"
+              aria-expanded={offen}
+              aria-controls={restId}
+              onClick={() => setOffen((bisher) => !bisher)}
+              className="flex min-h-12 w-full items-center justify-center border-t border-border px-5 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+            >
+              {offen ? 'Weniger anzeigen' : rest.length === 1 ? '1 weiteren Schritt anzeigen' : `${rest.length} weitere Schritte anzeigen`}
+            </button>
+            <ul id={restId} hidden={!offen} className="divide-y divide-border border-t border-border">
+              {offen ? rest.map((schritt) => <Schritt key={schritt.id} schritt={schritt} zuerst={false} onSchritt={onSchritt} />) : null}
+            </ul>
+          </>
         ) : null}
 
         {fertig.length > 0 ? (
@@ -95,6 +92,29 @@ export default function Reiseschritte({
   )
 }
 
+/** Kein Schritt heisst nur dann «geplant», wenn sich der ganze Plan prüfen liess. */
+function OhneSchritt({ vollstaendig }: { vollstaendig: boolean }) {
+  const Symbol = vollstaendig ? PartyPopper : CircleHelp
+  return (
+    <div className="flex items-start gap-4 p-5 sm:p-6" data-reiseschritte-leer={vollstaendig ? 'vollstaendig' : 'unklar'}>
+      <span className={cn(
+        'flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
+        vollstaendig ? 'bg-status-ok-soft text-status-ok' : 'bg-muted text-foreground',
+      )}>
+        <Symbol className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-subtitle text-foreground">{vollstaendig ? 'Alles Wichtige ist geplant' : 'Ein Teil lässt sich noch nicht prüfen'}</h3>
+        <p className="mt-1 text-body text-muted-foreground">
+          {vollstaendig
+            ? 'Prüfe vor der Abreise noch einmal deine Buchungen, Zeiten und Reisedokumente.'
+            : 'Was noch unklar ist, steht weiter unten bei «Reise prüfen».'}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function Schritt({ schritt, zuerst, onSchritt }: { schritt: Reiseschritt; zuerst: boolean; onSchritt: SchrittWaehlen }) {
   const Symbol = SYMBOL[schritt.symbol]
   return (
@@ -111,8 +131,9 @@ function Schritt({ schritt, zuerst, onSchritt }: { schritt: Reiseschritt; zuerst
       </span>
       <div className="min-w-0 self-center">
         <h3 className="text-subtitle text-foreground [overflow-wrap:anywhere]">{schritt.titel}</h3>
-        {schritt.zeilen.map((zeile) => (
-          <p key={zeile} className="mt-0.5 text-body leading-6 text-muted-foreground [overflow-wrap:anywhere]">{zeile}</p>
+        {/* Ohne Daten kann dieselbe Strecke zweimal gleich heissen, etwa beim zweiten Besuch. */}
+        {schritt.zeilen.map((zeile, index) => (
+          <p key={index} className="mt-0.5 text-body leading-6 text-muted-foreground [overflow-wrap:anywhere]">{zeile}</p>
         ))}
       </div>
       {schritt.haupt || schritt.neben ? (

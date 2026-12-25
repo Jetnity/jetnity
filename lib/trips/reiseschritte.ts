@@ -4,24 +4,27 @@
 // einer direkten Handlung.
 //
 // Die Fachwahrheit bleibt, wo sie ist: Reiseprüfung (`tripAuditV1`), Hinweise
-// (`attentionAbleiten`), Verbindungsbedarf (`mobilitaetsAbdeckung`) und Nächte
-// (`unterkunftAbdeckung`). Dieses Modul fasst deren Ergebnisse nur nach dem
-// zusammen, was jemand als Nächstes tut. Sechs einzelne Befunde zu derselben
-// Reisestrecke werden damit zu einem Schritt; nichts davon wird neu bewertet.
+// (`attentionAbleiten`) und Nächte (`unterkunftAbdeckung`). Dieses Modul fasst
+// deren Ergebnisse nur nach dem zusammen, was jemand als Nächstes tut. Sechs
+// einzelne Befunde zu derselben Reisestrecke werden damit zu einem Schritt;
+// nichts davon wird neu bewertet.
 //
 // Was keinen eigenen Schritt hat (nicht prüfbar, noch unklar), steht im Bericht
 // «Reise prüfen» und nicht hier. Es wird nie als erledigt ausgegeben: `fertig`
-// zählt nur Bereiche, die die Ableitungen selbst als vollständig melden.
+// zählt nur Bereiche, die die Prüfung ohne offenen oder unklaren Rest meldet, und
+// `vollstaendig` ist die Reise erst, wenn das für jeden Bereich des Plans gilt.
 
 import { mobilitaetsAbdeckung, type Bewegungskante } from '@/lib/mobility/kanten'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { travellerSlots } from '@/lib/readiness/party'
 import { bereichStatus, ungeplantePunkteLesen } from '@/lib/trips/arbeitsbereich'
-import type { AttentionAbleitung, AttentionAktion } from '@/lib/trips/attention'
+import type { AttentionAbleitung, AttentionAktion, AttentionPunkt } from '@/lib/trips/attention'
+import { aufenthalte } from '@/lib/trips/aufenthalt'
 import { datumKurz } from '@/lib/trips/datum-anzeige'
+import { istManuellerFlug } from '@/lib/trips/flug-manuell'
 import { naechteHalboffen, unterkunftAbdeckung } from '@/lib/trips/naechte-abdeckung'
-import { orteAufzaehlen, ortKurz } from '@/lib/trips/reisetitel'
-import type { AuditFinding, TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
+import { orteAufzaehlen, streckenende, streckenName } from '@/lib/trips/reisetitel'
+import type { AuditDomain, AuditFinding, TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
 import type { Suchkategorie } from '@/lib/trips/workspace-mode'
 import type { Trip, TripItem, TripItemKind } from '@/types/trips'
 
@@ -29,6 +32,8 @@ import type { Trip, TripItem, TripItemKind } from '@/types/trips'
 export type EintragVorgabe = {
   kind: TripItemKind
   tagId: string
+  /** Enddatum, wenn es feststeht: Ende der offenen Nächte oder Ankunft am Abreisetag. Ohne lässt sich der Eintrag nicht zuordnen. */
+  bis?: string
   titel?: string
   von?: { name: string; placeId: string | null }
   nach?: { name: string; placeId: string | null }
@@ -61,21 +66,13 @@ export type FertigerBereich = { id: 'anreise' | 'weiterreise' | 'unterkunft' | '
 export type Reiseschritte = {
   schritte: Reiseschritt[]
   fertig: FertigerBereich[]
+  /** Kein Schritt offen und jeder Bereich des Plans geprüft. Sonst bleibt etwas unklar, auch ohne Schritt. */
+  vollstaendig: boolean
   /** Die Reise ist vorbei. Dann gibt es nichts mehr zu planen. */
   vergangen: boolean
 }
 
 const ZEILEN_MAX = 3
-
-/** Name eines Streckenendes, wie die Etappe überall sonst heisst: «Panama-Stadt», nicht «Panama City». */
-function endeName(reise: Trip, name: string, placeId: string | null): string {
-  const etappe = reise.stages.find((kandidat) => kandidat.name === name && (!placeId || !kandidat.placeId || kandidat.placeId === placeId))
-  return etappe ? gespeicherteEtappeAnzeigen(etappe) : ortKurz(name, placeId)
-}
-
-function streckenName(reise: Trip, kante: Bewegungskante): string {
-  return `${endeName(reise, kante.originName, kante.originPlaceId)} → ${endeName(reise, kante.destinationName, kante.destinationPlaceId)}`
-}
 
 function strecke(reise: Trip, kante: Bewegungskante): string {
   return `${streckenName(reise, kante)}${kante.date ? ` · ${datumKurz(kante.date)}` : ''}`
@@ -99,24 +96,77 @@ function eintragFuerStrecke(reise: Trip, kante: Bewegungskante, kind: 'flight' |
   if (!tagId) return null
   const von = { name: kante.originName, placeId: kante.originPlaceId }
   const nach = { name: kante.destinationName, placeId: kante.destinationPlaceId }
+  const amSelbenTag = kind === 'transfer' && reise.stages.some((etappe) => etappe.name === kante.originName && etappe.departureDate === kante.date)
   return {
     label: kind === 'flight' ? 'Flug ergänzen' : 'Verbindung eintragen',
-    ziel: { art: 'eintragen', vorgabe: { kind, tagId, titel: streckenName(reise, kante), von, nach } },
+    ziel: { art: 'eintragen', vorgabe: { kind, tagId, titel: streckenName(reise, kante), von, nach, ...(amSelbenTag && { bis: kante.date! }) } },
   }
 }
 
-/**
- * Offen ist eine Strecke, wenn die Verbindungsableitung sie offen nennt und die
- * Reiseprüfung dazu keinen möglichen, aber unvollständigen Eintrag gefunden hat.
- */
-function offeneStrecken(kanten: readonly Bewegungskante[], bericht: TripAuditReport): Bewegungskante[] {
-  const unklar = new Set(bericht.findings
-    .filter((fund) => fund.domain === 'mobility' && fund.state === 'unknown' && fund.refs.sectionId)
-    .map((fund) => fund.refs.sectionId))
-  return kanten.filter((kante) => kante.status === 'open' && !(kante.date && unklar.has(kante.id)))
+/** Der Bereich wurde geprüft. Abgebrochene und fehlgeschlagene Prüfungen sagen nichts aus. */
+function ausgewertet(bericht: TripAuditReport, domain: AuditDomain): boolean {
+  const stand = bericht.sections.find((bereich) => bereich.domain === domain)?.coverage
+  return stand !== undefined && stand !== 'not_run' && stand !== 'error'
 }
 
-/** Hinweise aus der Vorbereitung, die jetzt etwas ändern. «Noch nicht geprüft» gehört nicht dazu. */
+/** Ohne Rest geprüft: kein unklarer Teil, keine Berichtsgrenze, kein Fehler. */
+function ohneRest(bericht: TripAuditReport, ...bereiche: readonly AuditDomain[]): boolean {
+  return bericht.omittedFindings === 0
+    && bereiche.every((domain) => bericht.sections.some((bereich) => bereich.domain === domain && bereich.coverage === 'complete'))
+}
+
+/** Selbst eingetragene Flüge, denen die Route noch fehlt. Bis dahin haben sie kein Datum. */
+function fluegeOhneRoute(reise: Trip, ungeplant: readonly TripItem[]): TripItem[] {
+  return [...reise.days.flatMap((tag) => tag.items), ...ungeplant]
+    .filter((punkt) => istManuellerFlug(punkt) && !punkt.startsOn && !punkt.routeItinerary?.legs.length)
+}
+
+/**
+ * Offene Strecken, wie die Reiseprüfung sie nennt: An- und Rückreise als Kante, jeder
+ * Wechsel zwischen zwei Aufenthalten für sich, auch beim zweiten Besuch desselben Orts.
+ * `mobilitaetsAbdeckung` allein reicht dafür nicht: Sie kennt weder Flugteile noch
+ * Nachtfahrten, und ein einziger nicht zuordenbarer Transfer macht dort alles unklar.
+ * Sie springt nur ein, wenn die Prüfung diese Bereiche nicht auswerten konnte.
+ *
+ * Ein Flug ohne Route könnte für die Prüfung jede Strecke sein. Hier zählt der Reisetag, an
+ * dem er steht: Dort ist die Strecke begonnen, an allen anderen Tagen bleibt sie offen.
+ */
+function offeneStrecken(reise: Trip, kanten: readonly Bewegungskante[], bericht: TripAuditReport, ungeplant: readonly TripItem[]): Bewegungskante[] {
+  if (!ausgewertet(bericht, 'mobility') || !ausgewertet(bericht, 'stays')) return kanten.filter((kante) => kante.status === 'open')
+  const fluege = fluegeOhneRoute(reise, ungeplant)
+  const begonnen = (...tagIds: readonly (string | null)[]) => fluege.some((flug) => !flug.dayId || tagIds.includes(flug.dayId))
+  const nurOhneRoute = fluege.length > 0 && bericht.findings.every((fund) => fund.domain !== 'flights' || fund.state !== 'not_evaluable'
+    || fund.refs.itemIds?.every((id) => fluege.some((flug) => flug.id === id)))
+  const besuche = aufenthalte(reise)
+  const wechsel = bericht.findings.flatMap((fund) => {
+    if (fund.domain !== 'stays' || !('status' in fund.evidence) || fund.evidence.status !== 'weg') return []
+    const tagIds = fund.refs.dayIds ?? []
+    const [von, nach] = tagIds.map((id) => besuche.find((besuch) => besuch.dayIds.includes(id)))
+    const ankunft = reise.days.find((tag) => tag.id === tagIds[1])
+    if (!von || !nach || !ankunft) return []
+    const id = `connection:${von.stage.id}:${nach.stage.id}`
+    const offen = fund.state === 'known_gap'
+      || (nurOhneRoute && !begonnen(...tagIds) && kanten.some((kante) => kante.id === id && kante.status === 'open'))
+    if (!offen) return []
+    // Das Datum des Aufenthalts gilt nur für den einzigen Besuch. Ein zweiter hat seinen eigenen ersten Tag.
+    const einmalig = besuche.filter((besuch) => besuch.stage.id === nach.stage.id).length === 1
+    const kante: Bewegungskante = {
+      id, art: 'connection', status: 'open',
+      originName: von.stage.name, originPlaceId: von.stage.placeId,
+      destinationName: nach.stage.name, destinationPlaceId: nach.stage.placeId,
+      date: (einmalig ? nach.stage.arrivalDate : null) ?? ankunft.dayDate,
+      flightItem: null, mobilityItem: null, durationMinutes: null,
+    }
+    return [{ kante, tag: ankunft.dayIndex }]
+  }).sort((a, b) => a.tag - b.tag)
+  const einzeln = new Set(bericht.findings.flatMap((fund) => fund.domain === 'mobility' && fund.state === 'known_gap' && fund.refs.sectionId ? [fund.refs.sectionId] : []))
+  return [
+    ...kanten.filter((kante) => einzeln.has(kante.id) && !begonnen(tagAm(reise, kante.date))),
+    ...wechsel.map(({ kante }) => kante),
+  ].sort((a, b) => (a.date ?? '\uffff').localeCompare(b.date ?? '\uffff'))
+}
+
+/** Hinweise, die jetzt etwas ändern. «Noch nicht geprüft» gehört nicht dazu. */
 const HINWEIS_SIGNALE: Record<string, { label: string; dringend: boolean }> = {
   'safety.critical_warning': { label: 'Hinweis ansehen', dringend: true },
   'safety.important_notice': { label: 'Hinweis ansehen', dringend: true },
@@ -124,6 +174,36 @@ const HINWEIS_SIGNALE: Record<string, { label: string; dringend: boolean }> = {
   'seasonal.timing_notice': { label: 'Hinweis ansehen', dringend: false },
   'official.stale': { label: 'Erneut prüfen', dringend: false },
   'readiness.stale': { label: 'Erneut prüfen', dringend: false },
+  // Steht sonst als Widerspruch im Bericht. Fehlt er dort (Prüfung begrenzt oder abgebrochen), bleibt dieser Hinweis.
+  'item.date_mismatch': { label: 'Eintrag ansehen', dringend: true },
+}
+
+/** Persönliche Angaben, die eine amtliche Prüfung ausdrücklich verlangt. */
+const PERSOENLICHE_ANGABEN: ReadonlySet<string> = new Set(['nationality', 'residence', 'document_type', 'document_issuing_country', 'document_expiry'])
+
+/**
+ * Hinweise mit demselben Wortlaut sind ein Schritt: Eine veraltete amtliche Angabe betrifft
+ * leicht sechzig Einzelprüfungen. Der Bezug auf eine Person bleibt nur, wenn er für alle gilt.
+ */
+function hinweisSchritte(punkte: readonly AttentionPunkt[], ersetzt: ReadonlySet<string | undefined>): Reiseschritt[] {
+  const gruppen = new Map<string, AttentionPunkt[]>()
+  for (const punkt of punkte) {
+    if (!HINWEIS_SIGNALE[punkt.signal] || ersetzt.has(punkt.id)) continue
+    const schluessel = JSON.stringify([punkt.signal, punkt.titel])
+    gruppen.set(schluessel, [...(gruppen.get(schluessel) ?? []), punkt])
+  }
+  return [...gruppen.values()].map((gruppe) => {
+    const erster = gruppe[0]!
+    const { label, dringend } = HINWEIS_SIGNALE[erster.signal]!
+    // Sicherheit und Reisezeit nennen kein Ziel; beide stehen in der Vorbereitung.
+    let aktion: AttentionAktion | null = erster.aktion ?? (erster.ebene === 'item' ? null : { art: 'bereich', bereich: 'uebersicht' })
+    const person = aktion?.preparationZiel?.travellerClientRef
+    if (aktion?.preparationZiel && gruppe.some((punkt) => punkt.aktion?.preparationZiel?.travellerClientRef !== person)) {
+      aktion = { ...aktion, preparationZiel: { bereich: aktion.preparationZiel.bereich } }
+    }
+    return { id: erster.id, symbol: 'warnung', titel: erster.titel, zeilen: [], dringend, neben: null,
+      haupt: aktion ? { label, ziel: { art: 'oeffnen', aktion } } : null }
+  })
 }
 
 /** Widersprüche bei Preisen stehen in «Kosten» und werden hier nicht wiederholt. */
@@ -133,12 +213,13 @@ function istKonflikt(fund: AuditFinding): boolean {
 
 function konfliktSchritt(fund: AuditFinding): Reiseschritt {
   const namen = [...new Set(fund.items?.flatMap((item) => item.title ? [item.title] : []) ?? [])]
-  const zeit = fund.domain === 'time'
+  const aufenthalteUeberlappen = 'status' in fund.evidence && fund.evidence.status === 'stage_overlap'
   return {
-    id: fund.id, symbol: fund.domain === 'entry' ? 'dokument' : 'warnung', dringend: true, neben: null,
-    titel: zeit ? (fund.state === 'proven_conflict' ? 'Zwei Termine überschneiden sich' : 'Zwei Termine könnten sich überschneiden') : fund.title,
-    zeilen: zeit && namen.length > 0 ? [namen.join(' und ')] : [...(namen.length === 1 ? [namen[0]!] : []), fund.detail],
-    haupt: fund.aktion ? { label: fund.domain === 'entry' ? 'Dokument ansehen' : 'Eintrag ansehen', ziel: { art: 'oeffnen', aktion: fund.aktion } } : null,
+    id: fund.id, symbol: fund.domain === 'entry' ? 'dokument' : 'warnung', titel: fund.title, dringend: true, neben: null,
+    zeilen: fund.domain === 'time' && namen.length > 0 ? [namen.join(' und ')]
+      : [...(namen.length === 1 && !fund.detail.includes(namen[0]!) ? [namen[0]!] : []), fund.detail],
+    haupt: fund.aktion ? { label: fund.domain === 'entry' ? 'Dokument ansehen' : 'Eintrag ansehen', ziel: { art: 'oeffnen', aktion: fund.aktion } }
+      : aufenthalteUeberlappen ? { label: 'Tage verteilen', ziel: { art: 'reise-aendern', bereich: 'etappen' } } : null,
   }
 }
 
@@ -165,14 +246,7 @@ export function reiseschritteAbleiten({
   const namen = etappen.map((etappe) => gespeicherteEtappeAnzeigen(etappe))
 
   // 1. Warnungen und Widersprüche, einzeln und zuerst.
-  for (const punkt of attention.punkte) {
-    const hinweis = HINWEIS_SIGNALE[punkt.signal]
-    if (!hinweis) continue
-    schritte.push({
-      id: punkt.id, symbol: 'warnung', titel: punkt.titel, zeilen: [], dringend: hinweis.dringend, neben: null,
-      haupt: { label: hinweis.label, ziel: { art: 'oeffnen', aktion: punkt.aktion ?? { art: 'bereich', bereich: 'uebersicht' } } },
-    })
-  }
+  schritte.push(...hinweisSchritte(attention.punkte, new Set(bericht.findings.map((fund) => fund.ersetztHinweis))))
   schritte.push(...bericht.findings.filter(istKonflikt).map(konfliktSchritt))
   schritte.sort((a, b) => Number(b.dringend) - Number(a.dringend))
 
@@ -192,9 +266,29 @@ export function reiseschritteAbleiten({
     })
   }
 
+  // Begonnene Einträge ohne Route, Datum oder Ort. Erst damit lassen sich Strecken und Nächte zuordnen.
+  const inKonflikt = new Set(bericht.findings.filter(istKonflikt).flatMap((fund) => fund.refs.itemIds ?? []))
+  const angefangen = [
+    ...fluegeOhneRoute(reise, ungeplant).map((flug) => ({ id: flug.id, zeile: `${flug.title}: Flugroute fehlt` })),
+    ...bericht.findings.flatMap((fund) => {
+      const id = fund.refs.itemIds?.[0]
+      if (fund.domain !== 'lodging' || !id || !('status' in fund.evidence) || !fund.evidence.reasons?.includes('incomplete_stay')) return []
+      return [{ id, zeile: `${fund.items?.[0]?.title ?? 'Unterkunft'}: ${fund.evidence.status === 'unknown' ? 'Check-in oder Check-out fehlt' : 'Ort fehlt'}` }]
+    }),
+  ].filter(({ id }) => !inKonflikt.has(id))
+  if (angefangen.length > 0) {
+    schritte.push({
+      id: 'schritt:angaben', symbol: 'kalender', dringend: false, neben: null,
+      titel: angefangen.length === 1 ? '1 Eintrag vervollständigen' : `${angefangen.length} Einträge vervollständigen`,
+      zeilen: zeilenKuerzen(angefangen.map(({ zeile }) => zeile), 'weiterer', 'weitere'),
+      haupt: { label: 'Eintrag ansehen', ziel: { art: 'oeffnen', aktion: { art: 'bereich', bereich: 'uebersicht', planZiel: { art: 'item', id: angefangen[0]!.id } } } },
+    })
+  }
+
   // 3. Strecken: An- und Abreise als Flug, dazwischen als Verbindung.
-  const verbindungen = mobilitaetsAbdeckung(reise, ungeplant)
-  const offen = offeneStrecken(verbindungen.kanten, bericht).filter((kante) => !heute || !kante.date || kante.date >= heute)
+  const { kanten } = mobilitaetsAbdeckung(reise, ungeplant)
+  const alleOffenen = offeneStrecken(reise, kanten, bericht, ungeplant)
+  const offen = alleOffenen.filter((kante) => !heute || !kante.date || kante.date >= heute)
   const reiseweg = (kante: Bewegungskante) => kante.art !== 'connection'
   const anreise = offen.filter(reiseweg)
   if (anreise.length > 0) {
@@ -209,45 +303,55 @@ export function reiseschritteAbleiten({
   if (weiterreise.length > 0) {
     const erste = weiterreise[0]!
     const eintragen = eintragFuerStrecke(reise, erste, 'transfer')
-    const suchen: SchrittAktion = { label: eintragen ? 'Verbindungen suchen' : 'Verbindung planen', ziel: { art: 'suchen', kategorie: 'verbindungen', kanteId: erste.id } }
+    // Eine Rückkehr an denselben Ort steht nicht in der Folge der Aufenthalte. Die Suche beginnt dann ohne Vorauswahl.
+    const bekannt = kanten.some((kante) => kante.id === erste.id)
+    const suchen: SchrittAktion = { label: eintragen ? 'Verbindungen suchen' : 'Verbindung planen', ziel: { art: 'suchen', kategorie: 'verbindungen', ...(bekannt && { kanteId: erste.id }) } }
     schritte.push({
       id: 'schritt:weiterreise', symbol: 'verbindung',
-      titel: weiterreise.length === 1 ? `Weiterreise nach ${endeName(reise, erste.destinationName, erste.destinationPlaceId)} planen` : 'Weiterreise zwischen deinen Zielen planen',
+      titel: weiterreise.length === 1 ? `Weiterreise nach ${streckenende(reise, erste.destinationName, erste.destinationPlaceId)} planen` : 'Weiterreise zwischen deinen Zielen planen',
       zeilen: zeilenKuerzen(weiterreise.map((kante) => strecke(reise, kante)), 'weitere Strecke', 'weitere Strecken'), dringend: false,
       haupt: eintragen ?? suchen, neben: eintragen ? suchen : null,
     })
   }
-  if (verbindungen.bestimmbar && verbindungen.unzugeordnet.length === 0 && verbindungen.kanten.length > 0) {
-    const geplant = (liste: Bewegungskante[]) => liste.length > 0 && liste.every((kante) => kante.status !== 'open' && kante.status !== 'unknown')
-    if (geplant(verbindungen.kanten.filter(reiseweg))) fertig.push({ id: 'anreise', text: 'Hin- und Rückreise' })
-    if (geplant(verbindungen.kanten.filter((kante) => !reiseweg(kante)))) fertig.push({ id: 'weiterreise', text: 'Weiterreise' })
+  // Die Prüfung bewertet An- und Rückreise nur am ersten und letzten Aufenthalt mit Tagen.
+  const besuche = aufenthalte(reise).filter((besuch) => besuch.dayIds.length > 0)
+  const reisewege = kanten.filter(reiseweg)
+  const reisewegeGeprueft = reisewege.every((kante) => besuche.length === 0
+    || kante.id === `${kante.art}:${(kante.art === 'return' ? besuche.at(-1)! : besuche[0]!).stage.id}`)
+  if (ohneRest(bericht, 'mobility')) {
+    if (reisewege.length > 0 && reisewegeGeprueft && !alleOffenen.some(reiseweg)) {
+      fertig.push({ id: 'anreise', text: reisewege.length > 1 ? 'Hin- und Rückreise' : reisewege[0]!.art === 'outbound' ? 'Hinreise' : 'Rückreise' })
+    }
+    if (kanten.some((kante) => !reiseweg(kante)) && !alleOffenen.some((kante) => !reiseweg(kante))) fertig.push({ id: 'weiterreise', text: 'Weiterreise' })
   }
 
   // 4. Unterkunft. Fahrnächte zählen nicht; das hat die Reiseprüfung schon abgezogen.
   const naechte = unterkunftAbdeckung(reise, ungeplant)
-  const luecken = bericht.findings.flatMap((fund) => {
-    if (fund.domain !== 'lodging' || fund.state !== 'known_gap' || !('naechte' in fund.evidence)) return []
-    const start = heute && fund.evidence.start < heute ? heute : fund.evidence.start
-    const naechte = naechteHalboffen(start, fund.evidence.end).length
-    return naechte > 0 ? [{ ...fund.evidence, start, naechte }] : []
+  const alleLuecken = ausgewertet(bericht, 'lodging')
+    ? bericht.findings.flatMap((fund) => fund.domain === 'lodging' && fund.state === 'known_gap' && 'naechte' in fund.evidence ? [fund.evidence] : [])
+    : naechte.luecken.filter((luecke) => luecke.stageId)
+  const nochNaechte = (start: string, ende: string) => naechteHalboffen(heute && start < heute ? heute : start, ende).length
+  const luecken = alleLuecken.flatMap((luecke) => {
+    const offen = nochNaechte(luecke.start, luecke.end)
+    return offen > 0 ? [{ ...luecke, start: heute && luecke.start < heute ? heute : luecke.start, naechte: offen }] : []
   }).sort((a, b) => a.start.localeCompare(b.start))
-  const offeneNaechte = luecken.reduce((summe, luecke) => summe + luecke.naechte, 0)
-  const nochKeine = naechte.aufenthalte.length === 0
-  if (offeneNaechte > 0 || (nochKeine && !naechte.bekannt && (naechte.kalenderNaechte ?? 0) > 0)) {
+  // Ohne Aufteilung auf die Ziele stehen nur die Nächte der ganzen Reise fest.
+  const ohneAufteilung = naechte.aufenthalte.length === 0 && !naechte.bekannt && naechte.kalenderNaechte ? nochNaechte(reise.startDate!, reise.endDate!) : 0
+  const anzahl = luecken.reduce((summe, luecke) => summe + luecke.naechte, 0) || ohneAufteilung
+  if (anzahl > 0) {
     const erste = luecken.find((luecke) => luecke.stageId)
     const ortsnamen = [...new Set(luecken.flatMap((luecke) => luecke.stageName ? [luecke.stageName] : []))]
       .map((name) => gespeicherteEtappeAnzeigen(etappen.find((etappe) => etappe.name === name) ?? { name }))
-    const anzahl = offeneNaechte || naechte.kalenderNaechte!
     const tagId = erste ? tagAm(reise, erste.start, erste.stageId) : null
     schritte.push({
       id: 'schritt:unterkunft', symbol: 'unterkunft', titel: 'Unterkunft planen',
       zeilen: [`${anzahl === 1 ? '1 Nacht ist' : `${anzahl} Nächte sind`} noch offen${ortsnamen.length ? `: ${orteAufzaehlen(ortsnamen, 4)}` : ''}`],
       dringend: false,
       haupt: { label: 'Unterkunft suchen', ziel: { art: 'suchen', kategorie: 'unterkunft', ...((erste?.stageId ?? etappen[0]?.id) && { etappeId: erste?.stageId ?? etappen[0]!.id }) } },
-      neben: tagId ? { label: 'Selbst eintragen', ziel: { art: 'eintragen', vorgabe: { kind: 'stay', tagId } } } : null,
+      neben: tagId ? { label: 'Selbst eintragen', ziel: { art: 'eintragen', vorgabe: { kind: 'stay', tagId, bis: erste!.end } } } : null,
     })
-  } else if (naechte.bekannt && (naechte.naechteGesamt ?? 0) > 0 && naechte.naechteAbgedeckt === naechte.naechteGesamt) {
-    fertig.push({ id: 'unterkunft', text: naechte.naechteGesamt === 1 ? 'Unterkunft' : `Unterkunft für ${naechte.naechteGesamt} Nächte` })
+  } else if (alleLuecken.length === 0 && ohneRest(bericht, 'lodging') && naechte.naechteAbgedeckt) {
+    fertig.push({ id: 'unterkunft', text: naechte.naechteAbgedeckt === 1 ? 'Unterkunft' : `Unterkunft für ${naechte.naechteAbgedeckt} Nächte` })
   }
 
   // Einträge ohne Reisetag, zusammengefasst.
@@ -262,22 +366,29 @@ export function reiseschritteAbleiten({
     })
   }
 
-  // 5. Angaben der Reisenden für Einreise und Dokumente.
-  const ohneAngaben = travellerSlots(reise).filter((slot) => slot.applicable && slot.missingFacts.includes('nationality'))
-  const dokumentBefunde = bericht.findings.filter((fund) => fund.domain === 'entry' && fund.state === 'missing_data')
-  const personen = Math.max(ohneAngaben.length, dokumentBefunde.length)
-  if (reisendeBearbeitbar && personen > 0) {
-    const einzeln = personen === 1 ? (ohneAngaben[0]?.clientRef ?? dokumentBefunde[0]?.refs.travellerClientRef) : undefined
+  // 5. Angaben der Reisenden für Einreise und Dokumente, je Person einmal.
+  const ohneAngaben = travellerSlots(reise).filter((slot) => slot.applicable && slot.missingFacts.includes('nationality')).map((slot) => slot.clientRef)
+  const ohneDokument = bericht.findings.flatMap((fund) =>
+    fund.domain === 'entry' && fund.state === 'missing_data' && fund.refs.travellerClientRef ? [fund.refs.travellerClientRef] : [])
+  const verlangt = attention.punkte.flatMap((punkt) => {
+    const person = punkt.signal === 'official.insufficient_context' ? punkt.aktion?.preparationZiel?.travellerClientRef : undefined
+    return person && punkt.fehlenderKontext?.some((angabe) => PERSOENLICHE_ANGABEN.has(angabe)) ? [person] : []
+  })
+  const personen = new Set([...ohneAngaben, ...ohneDokument, ...verlangt])
+  const reisende = (anzahl: number) => anzahl === 1 ? '1 reisende Person' : `${anzahl} Reisende`
+  if (reisendeBearbeitbar && personen.size > 0) {
+    const einzeln = personen.size === 1 ? [...personen][0] : undefined
     schritte.push({
       id: 'schritt:dokumente', symbol: 'dokument', titel: 'Reisedokumente ergänzen',
       zeilen: [ohneAngaben.length > 0
-        ? `Für ${ohneAngaben.length === 1 ? '1 reisende Person' : `${ohneAngaben.length} Reisende`} fehlt noch die Staatsangehörigkeit.`
-        : `Für ${personen === 1 ? '1 reisende Person' : `${personen} Reisende`} fehlen noch Angaben zum Reisedokument.`],
+        ? `Für ${reisende(ohneAngaben.length)} fehlt noch die Staatsangehörigkeit.`
+        : `Für ${reisende(personen.size)} fehlen noch Angaben ${personen.size === ohneDokument.length ? 'zum Reisedokument' : 'zur Einreise'}.`],
       dringend: false, neben: null,
       haupt: { label: 'Angaben ergänzen', ziel: { art: 'oeffnen', aktion: { art: 'bereich', bereich: 'uebersicht',
         preparationZiel: { bereich: 'reisende-dokumente', ...(einzeln && { travellerClientRef: einzeln }) } } } },
     })
-  } else if (personen === 0 && (reise.party?.length ?? 0) > 0) {
+  }
+  if (personen.size === 0 && bericht.omittedFindings === 0 && ausgewertet(bericht, 'entry') && (reise.party?.length ?? 0) > 0) {
     fertig.push({ id: 'dokumente', text: 'Angaben der Reisenden' })
   }
 
@@ -286,14 +397,19 @@ export function reiseschritteAbleiten({
   if (aktivitaeten && aktivitaeten.anzahl > 0) {
     fertig.push({ id: 'aktivitaeten', text: aktivitaeten.anzahl === 1 ? '1 Aktivität' : `${aktivitaeten.anzahl} Aktivitäten` })
   } else if (etappen.length > 0) {
+    // Unterwegs beginnt ein neues Erlebnis heute, nicht am vergangenen ersten Tag.
+    const tage = [...reise.days].sort((a, b) => a.dayIndex - b.dayIndex)
+    const tag = tage.find((kandidat) => !heute || !kandidat.dayDate || kandidat.dayDate >= heute) ?? tage[0]
+    const etappe = etappen.find((kandidat) => kandidat.id === tag?.stageId) ?? etappen[0]!
     schritte.push({
       id: 'schritt:aktivitaeten', symbol: 'aktivitaet', titel: 'Erste Erlebnisse sammeln',
-      zeilen: [`Was möchtest du in ${orteAufzaehlen(namen, 3)} erleben?`], dringend: false,
-      haupt: { label: 'Aktivitäten entdecken', ziel: { art: 'suchen', kategorie: 'aktivitaeten', etappeId: etappen[0]!.id } },
-      neben: reise.days[0] ? { label: 'Selbst eintragen', ziel: { art: 'eintragen', vorgabe: { kind: 'activity', tagId: reise.days[0].id } } } : null,
+      zeilen: [`Was möchtest du in ${orteAufzaehlen([...new Set(namen)], 3)} erleben?`], dringend: false,
+      haupt: { label: 'Aktivitäten entdecken', ziel: { art: 'suchen', kategorie: 'aktivitaeten', etappeId: etappe.id } },
+      neben: tag ? { label: 'Selbst eintragen', ziel: { art: 'eintragen', vorgabe: { kind: 'activity', tagId: tag.id } } } : null,
     })
   }
 
   const vergangen = Boolean(heute && reise.endDate && reise.endDate < heute)
-  return { schritte: vergangen ? [] : schritte, fertig, vergangen }
+  const vollstaendig = schritte.length === 0 && personen.size === 0 && reisewegeGeprueft && ohneRest(bericht, 'lodging', 'mobility', 'stays')
+  return { schritte: vergangen ? [] : schritte, fertig, vollstaendig, vergangen }
 }

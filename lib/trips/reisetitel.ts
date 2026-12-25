@@ -5,6 +5,7 @@
 
 import { gespeicherteEtappeAnzeigen, titelFolgtDemErstenZiel } from '@/lib/places/titel-name'
 import type { ReiseOrtQuelle } from '@/lib/trips/reise-orte'
+import type { TripStage } from '@/types/trips'
 
 /** «Panama, Kolumbien und Peru» oder «Rom, Neapel, Bari und 2 weitere». */
 export function orteAufzaehlen(namen: readonly string[], sichtbar: number): string {
@@ -23,6 +24,19 @@ export function ortKurz(name: string, placeId: string | null): string {
   if (!placeId?.startsWith('airport:')) return gespeicherteEtappeAnzeigen({ name })
   const kurz = name.replace(/\s+(?:International\s+)?(?:Airport|Flughafen)$/i, '').trim()
   return kurz || name
+}
+
+type Strecke = { originName: string; originPlaceId: string | null; destinationName: string; destinationPlaceId: string | null }
+
+/** Name eines Streckenendes, wie der Aufenthalt überall sonst heisst: «Panama-Stadt», nicht «Panama City». */
+export function streckenende(reise: { stages: readonly TripStage[] }, name: string, placeId: string | null): string {
+  const etappe = reise.stages.find((kandidat) => kandidat.name === name && (!placeId || !kandidat.placeId || kandidat.placeId === placeId))
+  return etappe ? gespeicherteEtappeAnzeigen(etappe) : ortKurz(name, placeId)
+}
+
+/** «Zürich → Panama-Stadt», gleich in Übersicht, Reiseprüfung und Vorbelegung. */
+export function streckenName(reise: { stages: readonly TripStage[] }, strecke: Strecke): string {
+  return `${streckenende(reise, strecke.originName, strecke.originPlaceId)} → ${streckenende(reise, strecke.destinationName, strecke.destinationPlaceId)}`
 }
 
 /**
