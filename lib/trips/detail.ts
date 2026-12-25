@@ -37,9 +37,9 @@ export type WorkspaceDetailAuswahl =
       sucheOffen: boolean
     }
 
-/** Ein expliziter Parent-Vertrag für beide Detail-Rückkehrflächen. */
+/** Der Weg zurück an die Stelle, von der ein Detail geöffnet wurde. */
 export type WorkspaceRueckkehr = {
-  label: 'Zum Tagesplan' | 'Zur Route' | 'Zur Übersicht' | 'Zur Organisation' | 'Zur Vorbereitung'
+  label: 'Zum Reiseplan' | 'Zur Übersicht' | 'Zu «Organisieren»' | 'Zur Vorbereitung'
   ausfuehren: () => void
 }
 

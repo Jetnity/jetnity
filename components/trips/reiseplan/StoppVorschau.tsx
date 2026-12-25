@@ -1,6 +1,7 @@
-import { ArrowRight, CalendarDays, MapPin } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
-import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
+import { datumMitWochentag, etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
+import { tageText } from '@/lib/trips/reiseplan'
 import type { ManuelleVorschau } from '@/lib/reiseaenderung/direct/speichern'
 import type { Trip, TripStage } from '@/types/trips'
 
@@ -38,74 +39,38 @@ export default function StoppVorschau({ vorschau }: { vorschau: ManuelleVorschau
       zu = aufenthalt(stage, nachher)
     return von === zu ? [] : [{ id: stage.id, name: gespeicherteEtappeAnzeigen(stage), von, zu }]
   })
-  const ende = (trip: Trip) =>
-    trip.endDate ? etappenZeitraumAnzeigen(trip.endDate, trip.endDate) : 'Datum offen'
+  const ende = (trip: Trip) => trip.endDate ? datumMitWochentag(trip.endDate) : 'Datum offen'
   return (
-    <section className="grid gap-3" aria-label="Auswirkungen des neuen Stopps">
-      <div className="et-vorschau-ort">
-        <h4>{gespeicherteEtappeAnzeigen(neu)}</h4>
-        <p className="mt-1 flex items-center gap-2">
-          <CalendarDays size={15} aria-hidden="true" />
-          {aufenthalt(neu, nachher)}
-        </p>
-        <p className="flex items-center gap-2">
-          <MapPin size={15} aria-hidden="true" />
-          {neu.latitude == null || neu.longitude == null
-            ? 'Ohne Kartenposition'
-            : neu.placeId
-              ? 'Standort aus dem Ortskatalog'
-              : 'Eigene Kartenposition'}
-        </p>
+    <section className="min-w-0 divide-y divide-border rounded-card border border-border bg-card" aria-label="Das ändert sich">
+      <div className="p-5">
+        <p className="text-meta text-muted-foreground">Neues Ziel</p>
+        <p className="text-subtitle text-foreground [overflow-wrap:anywhere]">{gespeicherteEtappeAnzeigen(neu)}</p>
+        <p className="mt-0.5 text-body text-foreground">{aufenthalt(neu, nachher)}</p>
       </div>
-      <div>
-        <h4>Reiseende</h4>
-        <p>
-          {vorher.endDate !== nachher.endDate ? (
-            <>
-              {ende(vorher)} <ArrowRight className="inline" size={14} aria-label="wird zu" /> {ende(nachher)}
-            </>
-          ) : (
-            ende(nachher)
-          )}
-        </p>
-        <p>
-          {vorher.days.length} → {nachher.days.length} Reisetage
-        </p>
-      </div>
-      {verschobeneTage.length > 0 && (
-        <details className="et-vorschau-tage">
-          <summary className="cursor-pointer py-3 text-sm font-semibold">
-            {verschobeneTage.length}{' '}
-            {verschobeneTage.length === 1
-              ? 'vorhandener Reisetag verschiebt sich'
-              : 'vorhandene Reisetage verschieben sich'}
+      {vorher.endDate !== nachher.endDate || vorher.days.length !== nachher.days.length ? (
+        <div className="p-5">
+          <p className="text-meta text-muted-foreground">Reiseende</p>
+          <p className="text-body text-foreground">
+            {vorher.endDate !== nachher.endDate ? <><span className="text-muted-foreground">{ende(vorher)}</span> <ArrowRight className="inline h-3.5 w-3.5" aria-label="wird zu" /> <strong className="font-semibold">{ende(nachher)}</strong></> : ende(nachher)}
+          </p>
+          <p className="text-meta text-muted-foreground">{tageText(nachher.days.length)} statt {vorher.days.length}</p>
+        </div>
+      ) : null}
+      {verschobeneTage.length > 0 ? (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 p-5 text-body font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            {verschobeneTage.length === 1 ? 'Ein Tag verschiebt sich' : `${verschobeneTage.length} Tage verschieben sich`}
+            <ChevronDown className="h-4 w-4 shrink-0 group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <ul className="mb-3 grid gap-2">
-            {verschobeneEtappen.map((s) => (
-              <li key={s.id}>
-                <b>{s.name}</b>
-                <p>
-                  {s.von} → {s.zu}
-                </p>
-              </li>
-            ))}
-            {!verschobeneEtappen.length &&
-              verschobeneTage.map((tag) => (
-                <li key={tag.id}>
-                  Tag {tag.dayIndex} → Tag {tage.get(tag.id)?.dayIndex}
-                </li>
-              ))}
+          <ul className="grid gap-2 px-5 pb-5 text-body text-foreground">
+            {verschobeneEtappen.map((s) => <li key={s.id}><strong className="font-semibold">{s.name}</strong>: <span className="text-muted-foreground">{s.von}</span> → {s.zu}</li>)}
+            {verschobeneEtappen.length === 0 ? verschobeneTage.map((tag) => <li key={tag.id}>Tag {tag.dayIndex} → Tag {tage.get(tag.id)?.dayIndex}</li>) : null}
           </ul>
         </details>
-      )}
-      {festeEintraege.length > 0 && (
-        <p>
-          {festeEintraege.length === 1
-            ? 'Ein Eintrag behält seinen eigenen Termin'
-            : festeEintraege.length + ' Einträge behalten ihre eigenen Termine'}
-          . Prüfe die Termine der verschobenen Tage im Plan.
-        </p>
-      )}
+      ) : null}
+      {festeEintraege.length > 0 ? (
+        <p className="p-5 text-body text-status-achtung">{festeEintraege.length === 1 ? 'Ein Eintrag behält' : `${festeEintraege.length} Einträge behalten`} das bisherige Datum. Pass es danach im Tag an.</p>
+      ) : null}
     </section>
   )
 }

@@ -1,12 +1,10 @@
 import type { Trip, TripItem, TripStage } from '@/types/trips'
 import { inventar } from '@/lib/trips/trip-plan-integrated/day'
-import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
-import { naechteZwischen } from '@/lib/hotels/quartier-kontext'
 import { kalendertagUtc } from '@/lib/trips/tage'
 import { segmenteInBewiesenerReihenfolge } from '@/lib/route/chronologie'
+import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 
-export const AUFENTHALT_TEILE = ['ankommen', 'bleiben', 'unternehmen', 'weiterreisen'] as const
-export type AufenthaltTeil = typeof AUFENTHALT_TEILE[number]
+export type AufenthaltTeil = 'ankommen' | 'bleiben' | 'unternehmen' | 'weiterreisen'
 type Ende = { name: string | null; placeId: string | null; countryCode?: string | null; airportCode?: string | null; datum: string | null }
 type Ortszeit = { datum: string | null; uhrzeit: string | null }
 export type AufenthaltEintrag = {
@@ -15,6 +13,8 @@ export type AufenthaltEintrag = {
   flugteil?: number
   verbindung?: string
   hinweis?: string
+  /** Ort und Tag passen nicht zusammen, oder die Reihenfolge der Flüge ist unklar. */
+  widerspruch?: boolean
 }
 
 function name(value: string | null) { return value?.normalize('NFC').trim().toLocaleLowerCase('de-CH') ?? '' }
@@ -56,7 +56,7 @@ export function aufenthaltsAbschnitte(item: TripItem): { ab: Ende | null; an: En
     const segmente = segmenteInBewiesenerReihenfolge(leg.segments)
     const first = segmente?.[0]; const last = segmente?.at(-1)
     if (!first || !last) return { ab: null, an: null, flugteil,
-      hinweis: `Die Reihenfolge der Flüge in Flugteil ${flugteil + 1} ist nicht eindeutig. Die Zuordnung zum Aufenthalt bleibt offen.` }
+      hinweis: `Die Reihenfolge der Flüge in Teil ${flugteil + 1} ist nicht eindeutig.` }
     return {
       ab: { name: first.origin.city, airportCode: first.origin.airportCode, countryCode: first.origin.countryCode, placeId: null, datum: first.departureDate },
       an: { name: last.destination.city, airportCode: last.destination.airportCode, countryCode: last.destination.countryCode, placeId: null, datum: last.arrivalDate },
@@ -99,7 +99,7 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
       const ansicht = { item, flugteil: weg.flugteil, verbindung: weg.verbindung }
       if (!weg.ab || !weg.an) {
         if ((zuhause && inDiesemLauf) || (ortWiderspruch && (zuhause || amTag))) {
-          offen.push({ ...ansicht, zeit: { datum: null, uhrzeit: null }, hinweis: weg.hinweis })
+          offen.push({ ...ansicht, zeit: { datum: null, uhrzeit: null }, hinweis: weg.hinweis, widerspruch: true })
           zugeordnet = true
         }
         continue
@@ -115,11 +115,11 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
     // Moving only the day is permitted and deliberately preserves stage/place facts.
     // Keep a conflicting placement visible at both the stored place and its new day.
     if (!zugeordnet && ((zuhause && inDiesemLauf) || (ortWiderspruch && (zuhause || amTag)))) {
-      const ort = reise.stages.find(stage => stage.id === item.stageId)?.name ?? 'nicht mehr vorhanden'
-      const tagesOrt = reise.stages.find(stage => stage.id === tag?.stageId)?.name ?? 'keinem gespeicherten Ort'
-      offen.push({ item, zeit: abschnittsZeit(item, false), hinweis: ortWiderspruch
-        ? `Gespeicherter Ort: ${ort}. ${tag ? `Der eingeplante Tag gehört zu ${tagesOrt}.` : 'Der eingeplante Tag ist nicht mehr vorhanden.'} Bitte prüfe die Zuordnung.`
-        : 'Die Zuordnung zu diesem Aufenthalt ist noch offen.' })
+      const etappe = reise.stages.find(stage => stage.id === item.stageId)
+      const tagesEtappe = reise.stages.find(stage => stage.id === tag?.stageId)
+      const ort = etappe ? `Gehört zu ${gespeicherteEtappeAnzeigen(etappe)}` : 'Der Ort ist nicht mehr in der Reise'
+      const lage = !tag ? 'der Tag ist nicht mehr in der Reise.' : tagesEtappe ? `liegt aber an einem Tag in ${gespeicherteEtappeAnzeigen(tagesEtappe)}.` : 'liegt aber an einem Tag ohne Ziel.'
+      offen.push({ item, zeit: abschnittsZeit(item, false), ...(ortWiderspruch ? { hinweis: `${ort}, ${lage}`, widerspruch: true } : {}) })
     }
   }
   for (const items of [...Object.values(teile), offen]) items.sort((a, b) =>
@@ -127,15 +127,6 @@ export function aufenthaltTeile(reise: Trip, stageId: string, dayId?: string | n
     || (a.zeit.uhrzeit ?? '\uffff').localeCompare(b.zeit.uhrzeit ?? '\uffff')
     || a.item.position - b.item.position || a.item.id.localeCompare(b.item.id) || (a.flugteil ?? 0) - (b.flugteil ?? 0))
   return { teile, offen, mehrdeutig: inventory.ambiguous.length > 0 }
-}
-
-export function planungsstand(item: TripItem, reise: Trip): string {
-  if (leistungsstand(item) === 'vom_nutzer_markiert') return 'Von dir als gebucht markiert'
-  return item.dayId && reise.days.some(day => day.id === item.dayId) ? 'Eingeplant · nicht gebucht' : 'Gemerkt · noch nicht eingeplant'
-}
-
-export function unterkunftNaechte(item: TripItem): number | null {
-  return item.kind === 'stay' ? naechteZwischen(item.startsOn, item.endsOn) : null
 }
 
 /** A cross-date-line flight may deliberately have no legacy arrival summary.

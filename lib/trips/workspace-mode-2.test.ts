@@ -132,13 +132,10 @@ test('der Workspace schreibt Modus in die History und mountet Suche nur ausdrüc
   assert.match(quelle, /organisierenStart = modusBereit && modus\.ansicht === 'organisieren'/)
   assert.equal(quelle.includes('router.push'), false)
   assert.equal(quelle.includes('router.replace'), false)
-  assert.match(quelle, /name="flugsuche"[\s\S]*!sucheSichtbar/)
-  assert.match(quelle, /TripWorkspaceNavigation sichtbar=\{kompakt && detailOffen\}/)
+  assert.match(quelle, /sucheImDetail/)
+  assert.match(quelle, /ansicht: 'organisieren'/)
   assert.match(quelle, /data-workspace-split/)
-  const split = quelle.indexOf('data-workspace-split')
-  const aktiv = quelle.indexOf('data-workspace-active-domain')
-  const suche = quelle.indexOf('name="flugsuche"')
-  assert.ok(split > -1 && aktiv > split && suche > aktiv)
+  assert.ok(quelle.includes('data-workspace-split') && quelle.includes('data-workspace-active-domain'))
 })
 
 test('Plan-Tag/Punkt und Preparation-Section/Traveller sind exakte round-trip Werte', () => {

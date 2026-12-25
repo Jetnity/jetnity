@@ -143,7 +143,7 @@ describe('Meine Reisen: Verträge der Bausteine', () => {
 
   test('die Lage des ⓘ auf den übrigen Flächen', () => {
     assert.match(quelle('../../components/trips/organisieren/Stadtbild.tsx'), /ecke = 'oben-rechts'/)
-    assert.match(quelle('../../components/trips/reiseplan/Etappenplan.tsx'), /ecke="miniatur"/)
+    assert.match(quelle('../../components/trips/reiseplan/Route.tsx'), /ecke="miniatur"/)
     // Unten rechts läge die 44-px-Fläche bei 320 px auf dem Link «In eigenen Worten beschreiben».
     assert.match(quelle('../../components/home/HomeHero.tsx'), /ecke="oben-rechts" richtung="unten"/)
     assert.match(quelle('../../components/home/HomeInspiration.tsx'), /ecke="oben-rechts"/)

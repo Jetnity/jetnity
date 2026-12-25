@@ -132,7 +132,8 @@ test('P05 Belegter Anbieterpreis mit tatsächlichem Abrufzeitpunkt', () => {
     'components/trips/TripWorkspacePlan.tsx',
     'components/trips/TripWorkspaceUebersicht.tsx',
     'components/trips/UnterkunftBestand.tsx',
-    'components/trips/reiseplan/AufenthaltTeile.tsx',
+    'components/trips/reiseplan/Aufenthalt.tsx',
+    'components/trips/reiseplan/PlanEintrag.tsx',
   ]) {
     assert.doesNotMatch(readFileSync(datei, 'utf8'), /GespeicherterPreisstand[^>]*provenance=/)
   }

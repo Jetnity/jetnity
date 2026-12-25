@@ -3,27 +3,6 @@
 // Reine Darstellungshilfe für den Reiseplan.
 // Keine Reisewahrheit, keine URL-Regel, kein Provider, keine Sortierung.
 
-/** Ab dieser Breite ersetzt ein Raster den Telefonstreifen. */
-export const PLAN_TAG_TABLET_AB_PX = 768
-
-/** Ab dieser Breite hat das Raster höchstens sieben Tagesspalten. */
-export const PLAN_TAG_DESKTOP_AB_PX = 1024
-
-export const PLAN_TAG_SPALTEN_TABLET = 4
-export const PLAN_TAG_SPALTEN_DESKTOP = 7
-
-export type PlanTagSpalten = 'navigator' | typeof PLAN_TAG_SPALTEN_TABLET | typeof PLAN_TAG_SPALTEN_DESKTOP
-
-/**
- * Telefon: kein umbrechendes Tagesfeld, nur der kompakte Navigator.
- * Tablet: vier Spalten als Brücke. Desktop und breiter: höchstens sieben.
- */
-export function planTagSpalten(breite: number): PlanTagSpalten {
-  if (!Number.isFinite(breite) || breite < PLAN_TAG_TABLET_AB_PX) return 'navigator'
-  if (breite < PLAN_TAG_DESKTOP_AB_PX) return PLAN_TAG_SPALTEN_TABLET
-  return PLAN_TAG_SPALTEN_DESKTOP
-}
-
 export type PlanTagRef = {
   id: string
   dayIndex: number
@@ -86,38 +65,4 @@ export function tagStreifenZiel(eingabe: TagStreifenEingabe): number | null {
   const roh = eingabe.buttonOffset - (eingabe.clientWidth - eingabe.buttonWidth) / 2
   const max = Math.max(0, eingabe.scrollWidth - eingabe.clientWidth)
   return Math.min(max, Math.max(0, Math.round(roh)))
-}
-
-export type TagVertikalEingabe = {
-  top: number
-  bottom: number
-  kante: number
-  viewportHeight: number
-  luft?: number
-}
-
-/**
- * Scroll-Delta, damit der gewählte Tag nicht unter der klebenden Kante
- * und nicht unter dem unteren Rand liegt. `null`, wenn er schon frei liegt.
- * Ein zu hohes Element bleibt an der Oberkante ausgerichtet.
- */
-export function tagVertikalZiel(eingabe: TagVertikalEingabe): number | null {
-  const luft = eingabe.luft ?? 8
-  const oben = eingabe.kante + luft
-  const unten = eingabe.viewportHeight - luft
-  if (eingabe.top >= oben && eingabe.bottom <= unten) return null
-  if (eingabe.top < oben) return eingabe.top - oben
-  if (eingabe.bottom > unten) return eingabe.bottom - unten
-  return null
-}
-
-/**
- * Nur die Korrektur nach unten, wenn der Tag unter der klebenden Kante liegt.
- * Ein Tag weiter unten auf der Seite bleibt dort. Vor/Zurück soll den
- * Tageskontext nicht von der Arbeitsfläche wegschieben.
- */
-export function tagUnterKanteZiel(eingabe: TagVertikalEingabe): number | null {
-  const delta = tagVertikalZiel(eingabe)
-  if (delta == null || delta >= 0) return null
-  return delta
 }

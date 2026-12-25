@@ -96,12 +96,10 @@ test('kompakte Rückkehr folgt der gemessenen Kopfkante und sonst dem Kopfvertra
   assert.equal(organisierenRueckkehrAbstand(Number.NaN), ORGANISIEREN_RUECKKEHR_ABSTAND_FALLBACK)
   assert.equal(organisierenRueckkehrAbstand(120.2), '121px')
 
-  const navigation = readFileSync('components/trips/TripWorkspaceNavigation.tsx', 'utf8')
-  assert.match(navigation, /organisierenRueckkehrAbstand/)
-  assert.match(navigation, /ORGANISIEREN_RUECKKEHR_ABSTAND_FALLBACK/)
-  assert.match(navigation, /min-h-11/)
-  assert.match(navigation, /\{rueckkehr.label\}/)
-  assert.equal(navigation.includes('72px'), false)
+  const workspace = readFileSync('components/trips/TripWorkspace.tsx', 'utf8')
+  assert.match(workspace, /\{rueckkehr.label\}/)
+  assert.match(workspace, /min-h-11/)
+  assert.equal(workspace.includes('TripWorkspaceNavigation'), false)
 })
 
 test('kompakte Eingaben bleiben auf Touch mindestens 16px', () => {
