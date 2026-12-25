@@ -1,5 +1,11 @@
 # Jetnity – Active Work Status
 
+## 25.12.2026 — Gesamt-Überarbeitung auf ruhige Hell/Dunkel-Oberfläche, Draft
+
+PO-Direktauftrag vom 25.12.2026. Branch `cursor/jetnity-airbnb-overhaul-20261225-7fdb`, `main` `cb2408571` enthalten. ADR-0281. Startseite, öffentliche Seiten, Planen, Reisen, Konto, Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise und Reise ändern folgen zwei neutrale Darstellungen. Die vier Live-Mängel der Übersicht sind behoben: keine leeren Spalten, ein kurzer Pflichthinweis, offene Punkte nur unter «Als Nächstes», Länder einmal. Kunden-UI ohne «KI», Schweizer `ss`. Keine Änderung an CI-Workflow, Datenbank, RLS, Auth, 2FA oder Admin. CHF 0. Kein Ready, kein Merge, kein Deploy.
+
+Lokal PASS: Typecheck, Lint (0 Fehler), `check:*`, Production-Build. Übersicht-/Workspace-Browsertests: erster Gesamtlauf 77/79, danach einzeln und im Wiederholungslauf 79/79. `test:core` lokal nicht als Gesamtgrün gewertet (native PostgreSQL). Nächster Schritt: Draft-PR, dann STOP zur unabhängigen TL-Exact-Head-Abnahme. [Bericht](JETNITY_AIRBNB_OVERHAUL_2026-12-25.md).
+
 ## 24.12.2026 — BG1 V11, finaler evidenzgebundener Vertrag
 
 Draft, Branch `cursor/bg1-v11-final-contract-b15b`, `main` `03df816ee` per Merge enthalten (#1377 gemergt). Auftrag und unabhängige Abnahme: «Jetnity Hauptplan 112». Grundlage: [TL-Evidenzentscheid](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897).

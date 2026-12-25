@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 25.12.2026 – Gesamt-Überarbeitung, Draft zur Abnahme
+
+PO-Direktauftrag vom 25.12.2026. Startseite, Workspace und öffentliche Seiten folgen zwei neutrale Darstellungen und genau einen Platz je Information (ADR-0281). Die vier Live-Mängel der Reiseübersicht sind behoben. Keine Datenbank-, Auth- oder Admin-Änderung, CHF 0. Unabhängige Abnahme steht aus. [Bericht](docs/JETNITY_AIRBNB_OVERHAUL_2026-12-25.md).
+
 ## 24.12.2026 – Professioneller Admin-Bereich, Slice 1, Draft zur Abnahme
 
 Serverseitiger Rang- und Aktionsschutz, gruppierte Navigation, Betriebsübersicht mit fünf Wertzuständen und klarere Benutzerverwaltung (ADR-0280). Abo, Stripe und KI-Kontingent sind nicht enthalten. Vorgeschlagene Folgeaufträge: dauerhafte Audit-Einträge für Rollen- und Statusänderungen, Auswertung des Kontostatus bei der Anmeldung. [Bericht](docs/JETNITY_ADMIN_PROFESSIONAL_SLICE_1_2026-12-24.md).
