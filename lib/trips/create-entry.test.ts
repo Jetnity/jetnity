@@ -164,8 +164,10 @@ describe('TW6-TL-01 – Session-feste generische Create-CTAs', () => {
     assert.match(start, /GastCreateLink/)
     assert.match(notFound, /GastCreateLink/)
 
-    assert.match(link, /standAusSitzung/)
-    assert.match(link, /getSession/)
+    const sitzung = quelle('../../components/layout/useSitzungsstand.ts')
+    assert.match(link, /useSitzungsstand/)
+    assert.match(sitzung, /standAusSitzung/)
+    assert.match(sitzung, /getSession/)
     assert.match(link, /genericCreateCtaFuerSitzung/)
     assert.equal(link.includes('nurCreate'), false)
 
