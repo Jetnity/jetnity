@@ -474,7 +474,8 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
     const bedienung = alsMesswert(await page.evaluate(BEDIENUNG))
     assert.equal(bedienung.ok, true, JSON.stringify(bedienung))
     const detailsVorSuche = träger.detailAnzahl()
-    await bereich.getByRole('button', { name: 'Erneut suchen' }).click()
+    // Bei 32 px liegt der Knopf weit unter dem Bild. Chrome kann den Klick sonst neben den Knopf setzen.
+    await ruhigKlicken(bereich.getByRole('button', { name: 'Erneut suchen' }))
     await page.getByText('Keine Testangebote.').waitFor()
     assert.equal(await page.getByRole('heading', { name: 'Ausgewähltes Angebot' }).count(), 0)
     assert.equal(träger.detailAnzahl(), detailsVorSuche)

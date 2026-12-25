@@ -32,14 +32,14 @@ Dieses Dokument hält Plan, Ergebnis und Restpunkte fest. Die Entscheidung steht
 
 ## Prüfung
 
-CI auf Head `1c8f21431`: 81 Fehlschläge. CI auf Head `827cf188e`: 11 Fehlschläge. CI auf Head `17a56654c`: 5 Fehlschläge. Die Korrektur stellt die verlorenen Verträge wieder her, ohne den geschützten Kontingent-Hash zu ändern.
+CI auf Head `1c8f21431`: 81 Fehlschläge. CI auf Head `827cf188e`: 11 Fehlschläge. CI auf Head `17a56654c`: 5 Fehlschläge. CI auf Head `cee693fc2`: 1 Fehlschlag, die Viator-Aktivitätssuche. Die Korrektur stellt die verlorenen Verträge wieder her, ohne den geschützten Kontingent-Hash zu ändern.
 
-Lokal nach der dritten CI-Korrektur:
+Lokal nach der vierten CI-Korrektur:
 
 - Einreise- und Ziel-Unit-Tests: PASS
 - Organisieren-Routing: 2/2, auch mit DejaVu Sans
 - Routenhinweise, Workspace-Browser und White-Mint: PASS, auch mit DejaVu Sans
-- Viator-Aktivitätssuche: PASS
+- Viator-Harness: 5/5 in Chromium und 5/5 in Chrome
 - Übersicht bei 320 px, 200 % Schrift und DejaVu: kein horizontaler Überlauf; «Reisehinweise des EDA» bricht an der Wortgrenze
 
 `tsc`, Lint, Hygiene-Checks und Production-Build wurden in diesem Korrekturschritt nicht erneut als Gesamtstand gewertet. Der vorherige Head hatte sie lokal bestanden.
