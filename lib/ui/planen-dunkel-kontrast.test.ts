@@ -8,9 +8,8 @@ const weissMint = readFileSync('styles/white-mint.css', 'utf8')
 const datum = readFileSync('components/trips/organisieren/auswahl/suchauswahl.css', 'utf8')
 const organisieren = readFileSync('components/trips/organisieren/organisieren.css', 'utf8')
 
-// Dieselben Ein-Klassen-Regeln, die Tailwind für die drei Stellen erzeugt.
-// Sie stehen bewusst hinter den Produktdateien: die Dunkel-Korrektur muss sie
-// durch Spezifität schlagen, nicht durch die Dateireihenfolge.
+// Dieselben Ein-Klassen-Regeln, die Tailwind für die drei Stellen erzeugt. Sie stehen wie in der App in
+// globals.css, also vor der Themenzuordnung; die Reihenfolge der beiden Dateien prüft der erste Test.
 const utilities = `
 .bg-white { background-color: rgb(var(--jet-surface-0)); }
 .bg-surface-100 { background-color: rgb(var(--jet-surface-100)); }
@@ -20,26 +19,22 @@ const utilities = `
 .hover\\:text-brand-900:hover { color: rgb(var(--jet-brand-900)); }
 `
 
-const STILE = [
-  'styles/globals.css',
+const STILE = readFileSync('styles/globals.css', 'utf8') + utilities + [
   'styles/white-mint.css',
   'components/workspace/workspace-niveau.css',
   'components/workspace/workspace-surfaces.css',
   'components/trips/organisieren/organisieren.css',
   'components/trips/organisieren/auswahl/suchauswahl.css',
-].map((datei) => readFileSync(datei, 'utf8')).join('\n') + utilities
+].map((datei) => readFileSync(datei, 'utf8')).join('\n')
 
-test('die Dunkel-Korrektur auf /planen bleibt an den drei Stellen und ändert Hell nicht', () => {
-  assert.match(flaechen, /#planen-gruppe-route ~ \* \[role="listbox"\] > \[role="option"\]:is\(:hover, \[aria-selected="true"\]\)/)
-  assert.match(flaechen, /#planen-gruppe-route ~ \* button\.w-fit\.rounded-full:hover/)
-  assert.match(flaechen, /#planen-gruppe-zeitraum ~ \* \.reise-datum-trigger/)
-  const korrektur = flaechen.slice(flaechen.indexOf('/* /planen, «Schritt für Schritt»'))
-  assert.equal(korrektur.includes('data-workspace-modus'), false)
-  assert.equal(korrektur.includes('[data-public-theme="einreise"]'), false)
-  assert.equal(weissMint.includes('planen-gruppe'), false)
+test('/planen braucht keine eigenen dunklen Regeln: Formular und Kalender folgen den Themenwerten', () => {
+  assert.equal((flaechen + weissMint).includes('planen-gruppe'), false)
+  assert.equal((flaechen + weissMint).includes('data-public-theme'), false)
   assert.match(datum, /\.reise-datum-trigger strong \{\s*display: flex;/)
-  assert.match(datum, /color: var\(--org-ink, #1b2a26\);/)
   assert.match(organisieren, /\.org-field > span/)
+  const layout = readFileSync('app/layout.tsx', 'utf8')
+  const [utilitiesZuerst, thema] = [layout.indexOf('styles/globals.css'), layout.indexOf('styles/white-mint.css')]
+  assert.ok(utilitiesZuerst >= 0 && thema > utilitiesZuerst, 'Die Themenzuordnung muss nach den Utilities geladen werden')
 })
 
 function kontrast(farbe: string, grund: string): number {
@@ -175,47 +170,40 @@ async function proben(page: Page) {
   return { ...hover, fremdGrund, knopfHover }
 }
 
-test('Ortsvorschläge, Ziel-Knopf und Zeitraum bleiben im Dunkelmodus lesbar und im Hellmodus unverändert', async () => {
+function hell(farbe: string): boolean {
+  const kanal = farbe.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  assert.ok(kanal, farbe)
+  return Number(kanal[1]) + Number(kanal[2]) + Number(kanal[3]) > 382
+}
+
+test('Ortsvorschläge, Ziel-Knopf und Zeitraum bleiben in beiden Darstellungen lesbar', async () => {
   const browser = await browserStarten()
   try {
-    const dunkel = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-    await dunkel.addInitScript('globalThis.__name = (fn) => fn')
-    await zeigen(dunkel, seite(true), '/planen-dunkel')
-    const probe = await proben(dunkel)
-    assert.equal(probe.hoverGrund, 'rgb(42, 57, 69)')
-    assert.equal(probe.name, 'rgb(244, 247, 249)')
-    assert.equal(probe.unterzeile, 'rgb(202, 214, 222)')
-    assert.ok(kontrast(probe.name, probe.hoverGrund) >= 4.5)
-    assert.ok(kontrast(probe.unterzeile, probe.hoverGrund) >= 4.5)
-    assert.equal(probe.markiertGrund, 'rgb(42, 57, 69)')
-    assert.equal(probe.markiertName, 'rgb(244, 247, 249)')
-    assert.equal(probe.markiertUnterzeile, 'rgb(202, 214, 222)')
-    assert.ok(kontrast(probe.markiertName, probe.markiertGrund) >= 4.5)
-    assert.ok(kontrast(probe.markiertUnterzeile, probe.markiertGrund) >= 4.5)
-    assert.equal(probe.knopfHover.farbe, 'rgb(244, 247, 249)')
-    assert.ok(kontrast(probe.knopfHover.farbe, probe.knopfHover.grund) >= 4.5)
-    assert.equal(probe.label, 'rgb(202, 214, 222)')
-    assert.equal(probe.platzhalter, 'rgb(244, 247, 249)')
-    assert.equal(probe.rueckreise, 'rgb(244, 247, 249)')
-    assert.ok(kontrast(probe.label, probe.labelGrund) >= 4.5)
-    assert.ok(kontrast(probe.platzhalter, probe.platzhalterGrund) >= 4.5)
-    assert.equal(probe.fremdGrund, 'rgb(244, 247, 243)')
-    assert.equal(probe.fremdDatum, 'rgb(27, 42, 38)')
-    await dunkel.close()
-
-    const hell = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-    await hell.addInitScript('globalThis.__name = (fn) => fn')
-    await zeigen(hell, seite(false), '/planen-hell')
-    const licht = await proben(hell)
-    assert.equal(licht.hoverGrund, 'rgb(244, 247, 243)')
-    assert.equal(licht.name, 'rgb(27, 42, 38)')
-    assert.equal(licht.unterzeile, 'rgb(74, 95, 87)')
-    assert.equal(licht.markiertGrund, 'rgb(220, 235, 226)')
-    assert.equal(licht.knopfHover.farbe, 'rgb(27, 42, 38)')
-    assert.equal(licht.platzhalter, 'rgb(27, 42, 38)')
-    assert.equal(licht.label, 'rgb(27, 42, 38)')
-    assert.equal(await hell.evaluate(() => document.documentElement.getAttribute('data-workspace-theme')), null)
-    await hell.close()
+    for (const dunkel of [true, false]) {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+      await page.addInitScript('globalThis.__name = (fn) => fn')
+      await zeigen(page, seite(dunkel), dunkel ? '/planen-dunkel' : '/planen-hell')
+      const probe = await proben(page)
+      // Die Shell trägt noch «light»: Vor der Hydration entscheidet allein das Attribut auf html.
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-workspace-theme')), dunkel ? 'dark' : null)
+      for (const [name, farbe, grund] of [
+        ['Ortsvorschlag', probe.name, probe.hoverGrund],
+        ['Land des Vorschlags', probe.unterzeile, probe.hoverGrund],
+        ['gewählter Ort', probe.markiertName, probe.markiertGrund],
+        ['Land des gewählten Orts', probe.markiertUnterzeile, probe.markiertGrund],
+        ['weiteres Ziel', probe.knopf, probe.knopfGrund],
+        ['weiteres Ziel beim Zeigen', probe.knopfHover.farbe, probe.knopfHover.grund],
+        ['Datum: Beschriftung', probe.label, probe.labelGrund],
+        ['Datum: Platzhalter', probe.platzhalter, probe.platzhalterGrund],
+        ['Rückreise', probe.rueckreise, probe.platzhalterGrund],
+        ['Datum an anderer Stelle', probe.fremdDatum, probe.platzhalterGrund],
+      ] as const) {
+        assert.ok(kontrast(farbe, grund) >= 4.5, `${dunkel ? 'dunkel' : 'hell'} · ${name}: ${farbe} auf ${grund}`)
+        assert.equal(hell(grund), !dunkel, `${name}: Grund ${grund}`)
+      }
+      assert.equal(hell(probe.fremdGrund), !dunkel)
+      await page.close()
+    }
   } finally {
     await browser.close()
   }

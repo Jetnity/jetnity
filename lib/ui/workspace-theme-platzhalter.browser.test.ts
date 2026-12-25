@@ -47,13 +47,14 @@ function kontrast(farbe: string | null, grund: string | null): number {
 
 function dokument(theme: 'dark' | 'light' | 'green') {
   const markup = renderToStaticMarkup(createElement(GastReiseLeseWarte))
-  const css = STILE.map((datei) => readFileSync(datei, 'utf8')).join('\n')
-    .replace(/<\/(style|script)/gi, '<\\/$1')
+  // Wie in der App: Tailwind-Utilities stehen in globals.css, die Themenzuordnung folgt danach.
+  const [globals, ...thema] = STILE.map((datei) => readFileSync(datei, 'utf8').replace(/<\/(style|script)/gi, '<\\/$1'))
   const start = `localStorage.setItem(${JSON.stringify(WORKSPACE_THEME_KEY)}, ${JSON.stringify(theme)});`
-  return `<!doctype html><html lang="de"><head><script>${start}${WORKSPACE_THEME_BOOT}</script><style>${css}
+  return `<!doctype html><html lang="de"><head><script>${start}${WORKSPACE_THEME_BOOT}</script><style>${globals}
 .text-brand-800{color:rgb(21,58,51)}
 .text-ink-700{color:rgb(111,130,125)}
 .bg-white\\/70{background-color:rgb(255,255,255)}
+${thema.join('\n')}
 </style></head><body>
 <div class="workspace-shell" data-workspace-theme="light">
 <header class="workspace-header"><span class="workspace-default-title">Deine Reise</span></header>
@@ -119,9 +120,6 @@ test('dunkle Ladeplatzhalter sind vor der Hydration dunkel, helle bleiben hell',
   const markup = renderToStaticMarkup(createElement(GastReiseLeseWarte))
   assert.equal(markup.match(/data-gast-lese-platzhalter/g)?.length, 2)
   assert.equal(markup.includes('bg-white/70'), false)
-  const mint = readFileSync('styles/white-mint.css', 'utf8')
-  assert.match(mint, /\.workspace-shell\[data-workspace-theme="light"\] \.workspace-content :where\(\.text-brand-600/)
-  assert.match(mint, /\.workspace-shell\[data-workspace-theme="light"\] \.workspace-content :where\(\.text-ink-500/)
 
   const browser = await browserStarten()
   try {
@@ -166,8 +164,8 @@ test('dunkle Ladeplatzhalter sind vor der Hydration dunkel, helle bleiben hell',
     assert.equal(hellErste.shellAttr, 'light')
     const hellHaupt = hellErste.texte.find((eintrag) => eintrag.name === 'haupt')
     const hellNeben = hellErste.texte.find((eintrag) => eintrag.name === 'neben')
-    assert.equal(hellHaupt?.farbe, 'rgb(27, 42, 38)')
-    assert.equal(hellNeben?.farbe, 'rgb(74, 95, 87)')
+    assert.equal(hellHaupt?.farbe, 'rgb(26, 36, 33)')
+    assert.equal(hellNeben?.farbe, 'rgb(86, 98, 93)')
     for (const probe of hell) {
       assert.equal(probe.platzhalter.length, 2, JSON.stringify(probe))
       for (const farbe of probe.platzhalter) assert.ok((luminance(farbe) ?? 0) > 0.7, farbe)

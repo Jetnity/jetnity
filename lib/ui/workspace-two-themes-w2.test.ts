@@ -9,7 +9,7 @@ test('W2 owner choice exposes only Light and Dark and safely migrates old green 
   const shell = source('components/workspace/WorkspaceShell.tsx')
   const wahl = source('components/workspace/DarstellungWahl.tsx')
   const settings = source('components/account/ui-einstellungen-1/ArbeitsbereichDarstellung.tsx')
-  const css = source('components/workspace/workspace-surfaces.css')
+  const css = source('styles/white-mint.css')
   assert.match(theme, /WorkspaceTheme = 'light' \| 'dark'/)
   assert.match(theme, /raw === 'dark' \|\| raw === 'green' \? 'dark' : 'light'/)
   assert.match(theme, /localStorage\.setItem\(STORAGE_KEY, 'dark'\)/)
@@ -29,12 +29,9 @@ test('W2 owner choice exposes only Light and Dark and safely migrates old green 
   assert.doesNotMatch(settings, /id: 'green'/)
   assert.match(css, /data-workspace-theme="dark"/)
   assert.doesNotMatch(css, /data-workspace-theme="green"/)
-  assert.match(css, /--workspace-bg: #121921/)
-  assert.match(css, /\[data-hinweis="info"\]/)
-  assert.match(css, /\[data-hinweis="aufgabe"\]/)
-  assert.match(css, /\[data-status-siegel="gewaehlt"\]/)
-  assert.match(css, /background-color: #283742/)
-  assert.match(css, /background-color: #392e28/)
+  assert.match(css, /--white-mint-canvas: #111514/)
+  // Statusflächen gehören zu den Themenwerten, nicht zu eigenen dunklen Regeln.
+  for (const familie of ['ok', 'schaetzung', 'achtung', 'neutral']) assert.match(css, new RegExp(`--jet-status-${familie}-soft: \\d+ \\d+ \\d+;`))
 })
 
 test('W2 visitor dates are rendered from civil UTC in Swiss weekday format', async () => {
