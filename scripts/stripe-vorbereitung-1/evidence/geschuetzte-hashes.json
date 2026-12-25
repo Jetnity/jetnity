@@ -1,0 +1,11 @@
+{
+  "lib/abo/abo-stand.ts": "437f7d3a0017950f00d3967d4cff3a6b3939347d9460647b1e861e43814348a6",
+  "lib/abo/ki-anfrage.ts": "392dbe59e1f4fd14d62597da8202952388792c31b4e4d1f9a221e190251b2759",
+  "lib/abo/ki-anbindung.test.ts": "47dee681cf40c562e211ff363b7bd0333f542fc4cdb04f1039d29d761a90ab51",
+  "lib/abo/ki-kontingent-native.test.ts": "f30c75274de4bbb1bebb140648e15db3d9075052fdaa5878b7abd85e23aa3b67",
+  "lib/modell/kontingent.ts": "aad3e3505312afb9bd5467dc863927293d9b6b27ab8e60de16b840ff4b3ef870",
+  "scripts/db/abo-ki-kontingent-1/install.sql": "04ac799b69953fd9e4af48ebad23f234ace85643dfc4d75b43e9814ac601a056",
+  "package.json": "e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c",
+  "package-lock.json": "67e329a78971ef9191fc4fe0f56ff095b32014c50dc185c773342486a4bf910c",
+  ".env.example": "d71260aa879b1879abcd2f2fbda1caced731720109e706609093c411eae22bd5"
+}
