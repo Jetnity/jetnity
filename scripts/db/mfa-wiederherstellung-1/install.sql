@@ -68,6 +68,9 @@ $$;
 
 -- Ersetzt nur den Satz, den der Aufrufer gelesen hat (NULL: noch keiner). Von zwei
 -- gleichzeitigen Aufrufen bekommt so nur einer Codes, und die gelten.
+-- Erstanlage ohne vorheriges DELETE: Eine fehlende Zeile nimmt keine Sperre. Ein
+-- DELETE danach würde den inzwischen angelegten Satz des anderen Aufrufs entfernen
+-- und beide Erfolge zulassen. Ohne Zeile entscheidet der Primärschlüssel.
 CREATE OR REPLACE FUNCTION public.mfa_wiederherstellung_ersetzen(
   _user_id uuid,
   _erwartet uuid,
@@ -93,13 +96,16 @@ BEGIN
     RAISE EXCEPTION 'mfa_wiederherstellung_eingabe' USING ERRCODE = '22023';
   END IF;
 
-  -- Die Zeile des Kontos ist die Sperre für jede Änderung an seinem Satz. Gibt es
-  -- noch keine, entscheidet der Primärschlüssel beim Einfügen.
+  -- Die Zeile des Kontos ist die Sperre für jede Änderung an einem bestehenden Satz.
+  -- Gibt es noch keine, wird nicht gelöscht: Der Primärschlüssel lässt nur eine
+  -- Erstanlage zu. Der Verlierer verändert den gültigen Satz nicht.
   SELECT satz_id INTO alter_satz FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id FOR UPDATE;
   IF alter_satz IS DISTINCT FROM _erwartet THEN
     RETURN jsonb_build_object('ersetzt', false);
   END IF;
-  DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id;
+  IF alter_satz IS NOT NULL THEN
+    DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = _user_id;
+  END IF;
   INSERT INTO mfa_wiederherstellung_private.saetze
     (user_id, satz_id, salz, verfahren, erstellt_um, fenster_beginn)
     VALUES (_user_id, neuer_satz, _salz, _verfahren, jetzt, jetzt)

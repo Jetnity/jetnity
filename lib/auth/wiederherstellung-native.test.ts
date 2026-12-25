@@ -1,6 +1,6 @@
 // Echtes PostgreSQL im eigenen Wegwerf-Cluster. Nie gegen eine gehostete Datenbank.
 import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -266,6 +266,194 @@ test('MFA-Wiederherstellung nativ: Installation, Rechte, Einmal-Verbrauch, Sperr
     }
     assert.equal(await sql(`SELECT count(DISTINCT s.satz_id), count(*) FROM mfa_wiederherstellung_private.saetze s
       JOIN mfa_wiederherstellung_private.codes c USING (satz_id) WHERE s.user_id = '${A}'`), '1|10')
+  })
+
+  const hashesVon = async (satz: string) =>
+    (await sql(`SELECT hash FROM mfa_wiederherstellung_private.codes WHERE satz_id = '${satz}' ORDER BY hash`)).split('\n').filter(Boolean)
+  const standPaar = async (konto: string) => {
+    const stand = await rpc(`stand('${konto}')`)
+    return stand.vorhanden ? `${stand.satz_id}|${stand.offen}|${stand.gesamt}` : 'fehlt'
+  }
+  const wartenAufSperre = async () => {
+    const ende = Date.now() + 10_000
+    for (;;) {
+      if (await sql(`SELECT count(*) FROM pg_locks WHERE NOT granted`) !== '0') return
+      if (Date.now() > ende) throw new Error('keine_beobachtbare_sperre')
+      await new Promise((weiter) => setImmediate(weiter))
+    }
+  }
+  const oeffneSitzung = () => {
+    const kind = spawn(psql, [
+      '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-h', cluster.socket, '-p', String(cluster.port), '-U', cluster.user, '-d', cluster.database,
+    ], { stdio: ['pipe', 'pipe', 'pipe'] })
+    let puffer = ''
+    let fehler = ''
+    kind.stdout.setEncoding('utf8')
+    kind.stderr.setEncoding('utf8')
+    kind.stdout.on('data', (teil) => { puffer += teil })
+    kind.stderr.on('data', (teil) => { fehler += teil })
+    const lesenBis = async (marke: string) => {
+      for (;;) {
+        const stelle = puffer.indexOf(marke)
+        if (stelle >= 0) {
+          const gelesen = puffer.slice(0, stelle)
+          puffer = puffer.slice(stelle + marke.length)
+          return gelesen.trim()
+        }
+        if (kind.exitCode !== null) throw new Error(fehler || `sitzung_endete_vor_${marke}`)
+        await new Promise((weiter) => setImmediate(weiter))
+      }
+    }
+    return {
+      senden: (text: string) => { kind.stdin.write(`${text}\n`) },
+      lesenBis,
+      schliessen: async () => {
+        kind.stdin.end()
+        if (kind.exitCode === null) await new Promise((fertig) => kind.once('exit', fertig))
+      },
+    }
+  }
+  const ersetzenSql = (konto: string, erwartet: string | null, liste: string[]) =>
+    `SELECT public.mfa_wiederherstellung_ersetzen('${konto}', ${oder(erwartet)}, '${hex(16)}', 'scrypt-16384-8-1-32', ARRAY['${liste.join("','")}'])`
+
+  await t.test('konkurrierende Erstanlage: genau ein Erfolg, und nur dessen Codes gelten', async () => {
+    await sql(`DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = '${A}'`)
+    const listen = Array.from({ length: 4 }, () => Array.from({ length: 10 }, () => hex(32)))
+    const antworten = await Promise.all(listen.map((liste) => ersetzen(A, liste, null)))
+    const treffer = antworten.filter((antwort) => antwort.ersetzt)
+    assert.equal(treffer.length, 1)
+    assert.equal(antworten.filter((antwort) => antwort.ersetzt === false).length, 3)
+    const stand = await rpc(`stand('${A}')`)
+    assert.equal(stand.satz_id, treffer[0].satz_id)
+    assert.equal(stand.offen, 10)
+    assert.equal(stand.gesamt, 10)
+    assert.deepEqual(await hashesVon(treffer[0].satz_id), [...listen[antworten.indexOf(treffer[0])]].sort())
+    assert.equal(await sql(`SELECT count(*) FROM mfa_wiederherstellung_private.codes c
+      JOIN mfa_wiederherstellung_private.saetze s USING (satz_id) WHERE s.user_id = '${A}'`), '10')
+  })
+
+  await t.test('konkurrierende Ersetzung: genau ein Erfolg, der alte Satz gilt nicht mehr', async () => {
+    const alt = (await rpc(`stand('${A}')`)).satz_id as string
+    const listen = Array.from({ length: 4 }, () => Array.from({ length: 10 }, () => hex(32)))
+    const antworten = await Promise.all(listen.map((liste) => ersetzen(A, liste, alt)))
+    const treffer = antworten.filter((antwort) => antwort.ersetzt)
+    assert.equal(treffer.length, 1)
+    const stand = await rpc(`stand('${A}')`)
+    assert.equal(stand.satz_id, treffer[0].satz_id)
+    assert.notEqual(stand.satz_id, alt)
+    assert.deepEqual(await hashesVon(treffer[0].satz_id), [...listen[antworten.indexOf(treffer[0])]].sort())
+    assert.equal(await sql(`SELECT count(*) FROM mfa_wiederherstellung_private.codes WHERE satz_id = '${alt}'`), '0')
+  })
+
+  await t.test('eine veraltete erwartete Satzidentität ändert den gültigen Satz nicht', async () => {
+    const vorher = await standPaar(A)
+    const alt = (await rpc(`stand('${A}')`)).satz_id as string
+    const neu = await ersetzen(A, Array.from({ length: 10 }, () => hex(32)))
+    assert.equal(neu.ersetzt, true)
+    const hashesNeu = await hashesVon(neu.satz_id)
+    assert.deepEqual(await rpc(`ersetzen('${A}', '${alt}', '${hex(16)}', 'scrypt-16384-8-1-32', ARRAY['${Array.from({ length: 10 }, () => hex(32)).join("','")}'])`), { ersetzt: false })
+    assert.equal((await rpc(`stand('${A}')`)).satz_id, neu.satz_id)
+    assert.deepEqual(await hashesVon(neu.satz_id), hashesNeu)
+    assert.notEqual(await standPaar(A), vorher)
+  })
+
+  await t.test('Konfliktverlierer lassen den gültigen Satz unverändert', async () => {
+    const satz = (await rpc(`stand('${A}')`)).satz_id as string
+    const hashesVorher = await hashesVon(satz)
+    const antworten = await Promise.all(Array.from({ length: 4 }, () => ersetzen(A, Array.from({ length: 10 }, () => hex(32)), null)))
+    assert.equal(antworten.filter((antwort) => antwort.ersetzt).length, 0)
+    assert.equal((await rpc(`stand('${A}')`)).satz_id, satz)
+    assert.deepEqual(await hashesVon(satz), hashesVorher)
+  })
+
+  await t.test('Fehler und Transaktionsabbruch hinterlassen keinen Teilzustand', async () => {
+    const vorher = await standPaar(A)
+    const hashesVorher = await hashesVon((await rpc(`stand('${A}')`)).satz_id)
+    await assert.rejects(() => ersetzen(A, hashes.slice(0, 3), null))
+    assert.equal(await standPaar(A), vorher)
+    assert.deepEqual(await hashesVon((await rpc(`stand('${A}')`)).satz_id), hashesVorher)
+    const liste = Array.from({ length: 10 }, () => hex(32))
+    await lauf('-c', 'BEGIN', '-c', 'SET ROLE service_role', '-c', ersetzenSql(A, (await rpc(`stand('${A}')`)).satz_id, liste), '-c', 'ROLLBACK')
+    assert.equal(await standPaar(A), vorher)
+    assert.deepEqual(await hashesVon((await rpc(`stand('${A}')`)).satz_id), hashesVorher)
+    await sql(`DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = '${B}'`)
+    await lauf('-c', 'BEGIN', '-c', 'SET ROLE service_role', '-c', ersetzenSql(B, null, liste), '-c', 'ROLLBACK')
+    assert.deepEqual(await rpc(`stand('${B}')`), { vorhanden: false })
+    assert.equal(await sql(`SELECT count(*) FROM mfa_wiederherstellung_private.codes`), '10')
+  })
+
+  await t.test('unabhängige Konten legen gleichzeitig an, ohne einander zu sperren', async () => {
+    await sql(`DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id IN ('${A}', '${B}')`)
+    const listeA = Array.from({ length: 10 }, () => hex(32))
+    const listeB = Array.from({ length: 10 }, () => hex(32))
+    const [antwortA, antwortB] = await Promise.all([ersetzen(A, listeA, null), ersetzen(B, listeB, null)])
+    assert.equal(antwortA.ersetzt, true)
+    assert.equal(antwortB.ersetzt, true)
+    assert.notEqual(antwortA.satz_id, antwortB.satz_id)
+    assert.equal((await rpc(`stand('${A}')`)).satz_id, antwortA.satz_id)
+    assert.equal((await rpc(`stand('${B}')`)).satz_id, antwortB.satz_id)
+    assert.deepEqual(await hashesVon(antwortA.satz_id), [...listeA].sort())
+    assert.deepEqual(await hashesVon(antwortB.satz_id), [...listeB].sort())
+  })
+
+  await t.test('deterministische Erstanlage: der zweite Aufruf wartet auf den Primärschlüssel und verliert', async () => {
+    await sql(`DELETE FROM mfa_wiederherstellung_private.saetze WHERE user_id = '${A}'`)
+    const listeA = Array.from({ length: 10 }, () => hex(32))
+    const listeB = Array.from({ length: 10 }, () => hex(32))
+    const erste = oeffneSitzung()
+    const zweite = oeffneSitzung()
+    try {
+      erste.senden('BEGIN; SET ROLE service_role;')
+      erste.senden(`${ersetzenSql(A, null, listeA)};`)
+      erste.senden(`SELECT 'ERSTE_BEREIT';`)
+      const ersteAntwort = JSON.parse((await erste.lesenBis('ERSTE_BEREIT')).split('\n').filter(Boolean).at(-1) ?? '')
+      assert.equal(ersteAntwort.ersetzt, true)
+      zweite.senden('BEGIN; SET ROLE service_role;')
+      zweite.senden(`${ersetzenSql(A, null, listeB)};`)
+      zweite.senden(`SELECT 'ZWEITE_FERTIG';`)
+      await wartenAufSperre()
+      erste.senden('COMMIT;')
+      erste.senden(`SELECT 'ERSTE_COMMIT';`)
+      await erste.lesenBis('ERSTE_COMMIT')
+      const zweiteAntwort = JSON.parse((await zweite.lesenBis('ZWEITE_FERTIG')).split('\n').filter(Boolean).at(-1) ?? '')
+      zweite.senden('COMMIT;')
+      assert.deepEqual(zweiteAntwort, { ersetzt: false })
+      assert.equal((await rpc(`stand('${A}')`)).satz_id, ersteAntwort.satz_id)
+      assert.deepEqual(await hashesVon(ersteAntwort.satz_id), [...listeA].sort())
+    } finally {
+      await erste.schliessen()
+      await zweite.schliessen()
+    }
+  })
+
+  await t.test('deterministische Ersetzung: der zweite Aufruf wartet auf die Zeilensperre und verliert', async () => {
+    const alt = (await rpc(`stand('${A}')`)).satz_id as string
+    const listeA = Array.from({ length: 10 }, () => hex(32))
+    const listeB = Array.from({ length: 10 }, () => hex(32))
+    const erste = oeffneSitzung()
+    const zweite = oeffneSitzung()
+    try {
+      erste.senden('BEGIN; SET ROLE service_role;')
+      erste.senden(`${ersetzenSql(A, alt, listeA)};`)
+      erste.senden(`SELECT 'ERSTE_BEREIT';`)
+      const ersteAntwort = JSON.parse((await erste.lesenBis('ERSTE_BEREIT')).split('\n').filter(Boolean).at(-1) ?? '')
+      assert.equal(ersteAntwort.ersetzt, true)
+      zweite.senden('BEGIN; SET ROLE service_role;')
+      zweite.senden(`${ersetzenSql(A, alt, listeB)};`)
+      zweite.senden(`SELECT 'ZWEITE_FERTIG';`)
+      await wartenAufSperre()
+      erste.senden('COMMIT;')
+      erste.senden(`SELECT 'ERSTE_COMMIT';`)
+      await erste.lesenBis('ERSTE_COMMIT')
+      const zweiteAntwort = JSON.parse((await zweite.lesenBis('ZWEITE_FERTIG')).split('\n').filter(Boolean).at(-1) ?? '')
+      zweite.senden('COMMIT;')
+      assert.deepEqual(zweiteAntwort, { ersetzt: false })
+      assert.equal((await rpc(`stand('${A}')`)).satz_id, ersteAntwort.satz_id)
+      assert.deepEqual(await hashesVon(ersteAntwort.satz_id), [...listeA].sort())
+    } finally {
+      await erste.schliessen()
+      await zweite.schliessen()
+    }
   })
 
   await t.test('hängt etwas Fremdes daran, bricht der Rückbau ab und löscht nichts', async () => {
