@@ -6,6 +6,7 @@ import {
   stripeAboStand,
   stripeEreignis,
   TEST_ABO,
+  TEST_ANBIETER_STAND,
   TEST_GEHEIMNIS,
   TEST_JETZT_MS,
   TEST_KONTO,
@@ -35,14 +36,23 @@ beforeEach(() => {
   netz = 0
 })
 
-function welt(optionen: SpeicherOptionen & { snapshot?: ReturnType<typeof stripeAboStand> | Record<string, unknown> | null; binden?: boolean } = {}) {
+function snapshotMitVersion(
+  teile: Parameters<typeof stripeAboStand>[0] = {},
+  version: string | number | null = TEST_ANBIETER_STAND,
+) {
+  const stand = stripeAboStand(teile) as Record<string, unknown>
+  if (version !== null) stand.anbieterStand = version
+  return stand
+}
+
+function welt(optionen: SpeicherOptionen & { snapshot?: Record<string, unknown> | null; binden?: boolean } = {}) {
   const speicher = transaktionalenSpeicherAnlegen(optionen)
   speicher.kontoAktivieren(TEST_KONTO)
   speicher.kontoAktivieren(TEST_KONTO_FREMD)
   if (optionen.binden !== false) {
     speicher.identitaetBinden({ konto: TEST_KONTO, kunde: TEST_KUNDE, abo: TEST_ABO })
   }
-  const snapshot = optionen.snapshot === undefined ? stripeAboStand() : optionen.snapshot
+  const snapshot = optionen.snapshot === undefined ? snapshotMitVersion() : optionen.snapshot
   return {
     speicher,
     ports: {
@@ -101,7 +111,7 @@ describe('S3.2: Signatur und Vertrauensgrenzen', () => {
   })
 
   test('Ereignisinhalt ohne gelesenen Anbieterstand begründet keinen Stand', async () => {
-    const w = welt({ snapshot: stripeAboStand({ status: 'canceled' }) })
+    const w = welt({ snapshot: snapshotMitVersion({ status: 'canceled' }) })
     const ausgang = await senden(w, stripeEreignis({ object: stripeAboObjekt({ status: 'active' }) }))
     assert.equal(ausgang.ok, true)
     assert.equal(ausgang.ok && ausgang.aboGueltig, false)
@@ -136,7 +146,7 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
     const w = welt()
     const erst = await senden(w, stripeEreignis({ id: 'evt_wieder' }))
     assert.equal(erst.ok && erst.ausgang, 'VERARBEITET')
-    w.ports.anbieterStandLesen = async () => stripeAboStand({ status: 'canceled' })
+    w.ports.anbieterStandLesen = async () => snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:01:00.000Z')
     const spaeter = stripeEreignis({
       id: 'evt_ende',
       object: stripeAboObjekt({ status: 'canceled' }),
@@ -156,8 +166,7 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
     const w = welt()
     assert.equal((await senden(w, stripeEreignis({ id: 'evt_konflikt' }))).ok, true)
     const vorher = w.speicher.aboLesen(TEST_ABO)
-    const anderes = stripeEreignis({ id: 'evt_konflikt' })
-    anderes.created = Math.floor(TEST_JETZT_MS / 1000) + 30
+    const anderes = stripeEreignis({ id: 'evt_konflikt', object: stripeAboObjekt({ customer: 'cus_anders' }) })
     const konflikt = await senden(w, anderes)
     assert.equal(konflikt.ok, false)
     if (!konflikt.ok) assert.equal(konflikt.grund, 'WIDERSPRUCH')
@@ -165,19 +174,69 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
     assert.equal(w.speicher.ereignisLesen('evt_konflikt')?.status, 'aktiv')
   })
 
+  test('gleiche Kennung und gleicher Typ mit anderem Kunden oder anderem Abo bleiben Widerspruch', async () => {
+    const w = welt()
+    assert.equal((await senden(w, stripeEreignis({ id: 'evt_inhalt' }))).ok, true)
+    const andererKunde = await senden(w, stripeEreignis({ id: 'evt_inhalt', object: stripeAboObjekt({ customer: 'cus_fremd' }) }))
+    assert.equal(andererKunde.ok, false)
+    if (!andererKunde.ok) assert.equal(andererKunde.grund, 'WIDERSPRUCH')
+    const anderesAbo = await senden(w, stripeEreignis({ id: 'evt_inhalt', object: stripeAboObjekt({ id: 'sub_anders' }) }))
+    assert.equal(anderesAbo.ok, false)
+    if (!anderesAbo.ok) assert.equal(anderesAbo.grund, 'WIDERSPRUCH')
+    assert.equal(w.speicher.aboLesen(TEST_ABO)?.status, 'aktiv')
+  })
+
+  test('widersprüchliche Wiederholung eines ignorierten Ereignisses ändert nichts', async () => {
+    const w = welt()
+    const erst = await senden(w, stripeEreignis({ id: 'evt_ignoriert', type: 'charge.succeeded' }))
+    assert.equal(erst.ok && erst.ausgang, 'IGNORIERT')
+    const anders = stripeEreignis({ id: 'evt_ignoriert', type: 'charge.succeeded', object: stripeAboObjekt({ customer: 'cus_anders' }) })
+    const konflikt = await senden(w, anders)
+    assert.equal(konflikt.ok, false)
+    if (!konflikt.ok) assert.equal(konflikt.grund, 'WIDERSPRUCH')
+    const zeit = stripeEreignis({ id: 'evt_ignoriert', type: 'charge.succeeded' })
+    zeit.created = Math.floor(TEST_JETZT_MS / 1000) + 15
+    const zeitKonflikt = await senden(w, zeit)
+    assert.equal(zeitKonflikt.ok, false)
+    if (!zeitKonflikt.ok) assert.equal(zeitKonflikt.grund, 'WIDERSPRUCH')
+    assert.equal(w.speicher.alleEreignisse().length, 1)
+    assert.equal(w.speicher.alleAbos().length, 0)
+  })
+
   test('verspäteter Anbieterstand überschreibt keinen neueren Stand', async () => {
-    const w = welt({ snapshot: stripeAboStand({ status: 'canceled' }) })
+    const w = welt({ snapshot: snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:02:00.000Z') })
     const neu = stripeEreignis({ id: 'evt_neu' })
-    neu.created = Math.floor(TEST_JETZT_MS / 1000) + 120
+    neu.created = Math.floor(TEST_JETZT_MS / 1000) - 30
     assert.equal((await senden(w, neu)).ok, true)
     assert.equal(w.speicher.aboLesen(TEST_ABO)?.status, 'beendet')
-    w.ports.anbieterStandLesen = async () => stripeAboStand({ status: 'active' })
+    assert.equal(w.speicher.aboLesen(TEST_ABO)?.anbieterStand, '2026-12-15T12:02:00.000Z')
+    w.ports.anbieterStandLesen = async () => snapshotMitVersion({ status: 'active' }, '2026-12-15T12:00:00.000Z')
     const alt = stripeEreignis({ id: 'evt_alt' })
-    alt.created = Math.floor(TEST_JETZT_MS / 1000)
+    alt.created = Math.floor(TEST_JETZT_MS / 1000) + 90
     const spaet = await senden(w, alt)
     assert.equal(spaet.ok && spaet.uebernahme, 'VERALTET')
     assert.equal(spaet.ok && spaet.aboGeaendert, false)
     assert.equal(w.speicher.aboLesen(TEST_ABO)?.status, 'beendet')
+  })
+
+  test('fehlende Snapshot-Version und widersprüchliche Zeit bleiben geschlossen', async () => {
+    const ohne = welt({ snapshot: snapshotMitVersion({}, null) })
+    const fehlt = await senden(ohne, stripeEreignis({ id: 'evt_ohne_version' }))
+    assert.equal(fehlt.ok, false)
+    if (!fehlt.ok) assert.equal(fehlt.grund, 'EVIDENZ')
+    assert.equal(ohne.speicher.alleEreignisse().length, 0)
+
+    const ungueltig = welt({ snapshot: snapshotMitVersion({}, 'kein-zeitpunkt') })
+    const zeit = await senden(ungueltig, stripeEreignis({ id: 'evt_version_ungueltig' }))
+    assert.equal(zeit.ok, false)
+    if (!zeit.ok) assert.equal(zeit.grund, 'EVIDENZ')
+    assert.equal(ungueltig.speicher.alleAbos().length, 0)
+
+    const zukunft = welt({ snapshot: snapshotMitVersion({}, '2026-12-15T12:10:00.000Z') })
+    const spaeter = await senden(zukunft, stripeEreignis({ id: 'evt_version_zukunft' }))
+    assert.equal(spaeter.ok, false)
+    if (!spaeter.ok) assert.equal(spaeter.grund, 'EVIDENZ')
+    assert.equal(zukunft.speicher.alleEreignisse().length, 0)
   })
 
   test('konkurrierende identische Wiederholungen bleiben idempotent', async () => {
@@ -190,23 +249,51 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
     assert.equal(w.speicher.alleAbos().length, 1)
   })
 
+  test('konkurrierende widersprüchliche Ereignisse und Snapshots erzeugen keinen zweiten Stand', async () => {
+    const w = welt()
+    let n = 0
+    w.ports.anbieterStandLesen = async () => {
+      n += 1
+      return n === 1
+        ? snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:02:00.000Z')
+        : snapshotMitVersion({ status: 'active' }, '2026-12-15T12:00:00.000Z')
+    }
+    const a = stripeEreignis({ id: 'evt_konflikt_parallel' })
+    const b = stripeEreignis({ id: 'evt_konflikt_parallel', object: stripeAboObjekt({ customer: 'cus_anders' }) })
+    const antworten = await Promise.all([senden(w, a), senden(w, b)])
+    assert.equal(antworten.filter((ausgang) => ausgang.ok).length, 1)
+    assert.equal(antworten.filter((ausgang) => !ausgang.ok).length, 1)
+    assert.equal(w.speicher.alleEreignisse().length, 1)
+    assert.equal(w.speicher.alleAbos().length, 1)
+    const bekannt = w.speicher.ereignisLesen('evt_konflikt_parallel')
+    assert.ok(bekannt)
+    const nachlauf = await senden(w, bekannt?.kunde === 'cus_anders' ? a : b)
+    assert.equal(nachlauf.ok, false)
+    if (!nachlauf.ok) assert.equal(nachlauf.grund, 'WIDERSPRUCH')
+  })
+
   test('Fehler vor, während und nach der Persistenz hinterlassen keinen Teilzustand', async () => {
     const vorher = welt({ fehlerVorher: true })
     const vor = await senden(vorher, stripeEreignis({ id: 'evt_vor' }))
     assert.equal(vor.ok, false)
-    if (!vor.ok) assert.equal(vor.grund, 'PERSISTENZ')
+    if (!vor.ok) {
+      assert.equal(vor.grund, 'PERSISTENZ')
+      assert.equal(vor.speicher, 'UNVERAENDERT')
+    }
     assert.equal(vorher.speicher.alleEreignisse().length, 0)
     assert.equal(vorher.speicher.alleAbos().length, 0)
 
     const mitte = welt({ fehlerNachAbo: true })
     const nachAbo = await senden(mitte, stripeEreignis({ id: 'evt_mitte' }))
     assert.equal(nachAbo.ok, false)
+    if (!nachAbo.ok) assert.equal(nachAbo.speicher, 'UNVERAENDERT')
     assert.equal(mitte.speicher.alleEreignisse().length, 0)
     assert.equal(mitte.speicher.alleAbos().length, 0)
 
     const buch = welt({ fehlerImEreignisbuch: true })
     const nachBuch = await senden(buch, stripeEreignis({ id: 'evt_buch' }))
     assert.equal(nachBuch.ok, false)
+    if (!nachBuch.ok) assert.equal(nachBuch.speicher, 'UNVERAENDERT')
     assert.equal(buch.speicher.alleEreignisse().length, 0)
     assert.equal(buch.speicher.alleAbos().length, 0)
   })
@@ -218,6 +305,7 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
     if (!verloren.ok) {
       assert.equal(verloren.grund, 'PERSISTENZ')
       assert.equal(verloren.wiederaufnahme, true)
+      assert.equal(verloren.speicher, 'UNBEKANNT')
     }
     assert.equal(w.speicher.ereignisLesen('evt_commit')?.ausgang, 'VERARBEITET')
     assert.equal(w.speicher.aboLesen(TEST_ABO)?.status, 'aktiv')
@@ -226,6 +314,51 @@ describe('S3.3: Idempotenz, Widerspruch, Reihenfolge, Teilzustand', () => {
     assert.equal(wieder.ok && wieder.ereignisGeschrieben, false)
     assert.equal(w.speicher.alleEreignisse().length, 1)
     assert.equal(w.speicher.alleAbos().length, 1)
+  })
+
+  test('übergrosse Zeitwerte und fehlerhafte Portabfragen bleiben geschlossen', async () => {
+    const w = welt()
+    const riesig = stripeEreignis({ id: 'evt_zeit_riesig' })
+    riesig.created = 1e20
+    const roh = JSON.stringify(riesig)
+    const zeit = await integrationLokalVerarbeiten({
+      rohkoerper: roh,
+      signaturKopf: stripeSignaturKopf(roh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: w.ports,
+    })
+    assert.equal(zeit.ok, false)
+    if (!zeit.ok) {
+      assert.equal(zeit.grund, 'EREIGNIS')
+      assert.equal(zeit.speicher, 'UNVERAENDERT')
+    }
+    assert.equal(w.speicher.alleEreignisse().length, 0)
+
+    const ereignisFehler = welt()
+    ereignisFehler.ports.ereignisLesen = () => {
+      throw new Error('Ereignisbuch nicht lesbar')
+    }
+    const lesen = await senden(ereignisFehler, stripeEreignis({ id: 'evt_lesen' }))
+    assert.equal(lesen.ok, false)
+    if (!lesen.ok) {
+      assert.equal(lesen.grund, 'PERSISTENZ')
+      assert.equal(lesen.speicher, 'UNVERAENDERT')
+    }
+    assert.equal(ereignisFehler.speicher.alleEreignisse().length, 0)
+
+    const identitaetFehler = welt()
+    identitaetFehler.ports.identitaetLesen = () => {
+      throw new Error('Bindung nicht lesbar')
+    }
+    const bindung = await senden(identitaetFehler, stripeEreignis({ id: 'evt_bindung' }))
+    assert.equal(bindung.ok, false)
+    if (!bindung.ok) {
+      assert.equal(bindung.grund, 'PERSISTENZ')
+      assert.equal(bindung.produktberechtigt, false)
+    }
+    assert.equal(identitaetFehler.speicher.alleAbos().length, 0)
+    assert.equal(netz, 0)
   })
 
   test('Checkout-Rückkehr und unbekannte Ereignisse bleiben ohne Abo-Gültigkeit und ohne Produktberechtigung', async () => {

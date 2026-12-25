@@ -88,6 +88,20 @@ test('Integration bleibt PREPARED_DISABLED ohne Netz, ohne ENV-Aktivierung und o
     assert.equal(stripeIdentitaetDauerhaftBinden({}).geschrieben, false)
     assert.equal(stripeEreignisDauerhaftVerarbeiten({}).geschrieben, false)
     assert.equal(stripeEreignisbuchLesen({}).geschrieben, false)
+    const erst = stripeIntegrationEmpfangen({ id: 'evt_x' })
+    assert.equal(Object.isFrozen(erst), true)
+    assert.throws(() => {
+      ;(erst as { ok: boolean; grund: string }).ok = true
+      ;(erst as { ok: boolean; grund: string }).grund = 'MANIPULIERT'
+    })
+    const danach = stripeIntegrationEmpfangen({ id: 'evt_y' })
+    const binden = stripeIntegrationIdentitaetBinden({ konto: 'x' })
+    const lesen = stripeIntegrationEreignisLesen({ id: 'evt_z' })
+    assert.equal(danach.ok, false)
+    assert.equal(danach.grund, 'PREPARED_DISABLED')
+    assert.equal(binden.grund, 'PREPARED_DISABLED')
+    assert.equal(lesen.grund, 'PREPARED_DISABLED')
+    assert.notEqual(danach, erst)
     assert.equal(netz, 0)
   } finally {
     globalThis.fetch = fetchVorher

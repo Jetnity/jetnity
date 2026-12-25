@@ -9,8 +9,10 @@ import { promisify } from 'node:util'
 
 import { findLocalPgBins } from '@/scripts/db/official-truth-integrated-pilot-1/local-cluster'
 import {
+  stripeAboObjekt,
   stripeAboStand,
   stripeEreignis,
+  TEST_ANBIETER_STAND,
   TEST_GEHEIMNIS,
   TEST_JETZT_MS,
 } from '@/lib/abo/stripe/fixtures'
@@ -112,7 +114,15 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     `SELECT stripe_ereignis_private.fingerabdruck_bilden(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${sqlText(eingabe.kunde)}, ${sqlText(eingabe.abo)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`,
   )
 
-  let snapshot: unknown = stripeAboStand()
+  const snapshotMitVersion = (
+    teile: Parameters<typeof stripeAboStand>[0] = {},
+    version: string | null = TEST_ANBIETER_STAND,
+  ) => {
+    const stand = stripeAboStand(teile) as Record<string, unknown>
+    if (version !== null) stand.anbieterStand = version
+    return stand
+  }
+  let snapshot: unknown = snapshotMitVersion()
   const ports = {
     identitaetLesen: async ({ kunde, abo }: { kunde: string; abo: string }) => {
       const zeile = await sql(`SELECT konto FROM stripe_ereignis_private.abos WHERE abo_ref = '${abo}' AND kunde_ref = '${kunde}'`)
@@ -192,12 +202,20 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
   await t.test('identische Wiederholung und widersprüchliche Identität', async () => {
     const wieder = await senden(stripeEreignis({ id: 'evt_nativ_1' }))
     assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
-    const anderes = stripeEreignis({ id: 'evt_nativ_1' })
-    anderes.created = Math.floor(TEST_JETZT_MS / 1000) + 30
+    snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:01:00.000Z')
+    const ende = stripeEreignis({ id: 'evt_nativ_ende' })
+    ende.created = Math.floor(TEST_JETZT_MS / 1000) + 20
+    assert.equal((await senden(ende)).ok, true)
+    snapshot = snapshotMitVersion({ status: 'active' }, TEST_ANBIETER_STAND)
+    const nachStand = await senden(stripeEreignis({ id: 'evt_nativ_1' }))
+    assert.equal(nachStand.ok && nachStand.ausgang, 'WIEDERHOLUNG')
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`), 'beendet')
+    const anderes = stripeEreignis({ id: 'evt_nativ_1', object: stripeAboObjekt({ customer: 'cus_anders' }) })
     const konflikt = await senden(anderes)
     assert.equal(konflikt.ok, false)
     if (!konflikt.ok) assert.equal(konflikt.grund, 'WIDERSPRUCH')
-    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`), 'aktiv')
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`), 'beendet')
+    snapshot = snapshotMitVersion()
   })
 
   await t.test('fehlende Zuordnung und fremdes Konto bleiben ohne Teilzustand', async () => {
@@ -217,16 +235,175 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
   await t.test('Fehler im dauerhaften Ereignisbuch hinterlässt keinen Teilzustand', async () => {
     await sql(`CREATE OR REPLACE FUNCTION public.s3_block_ereignis() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'ereignisbuch blockiert'; END $$`)
     await sql(`CREATE TRIGGER block_ereignis BEFORE INSERT ON stripe_ereignis_private.ereignisse FOR EACH STATEMENT EXECUTE FUNCTION public.s3_block_ereignis()`)
-    snapshot = stripeAboStand({ status: 'canceled' })
+    const statusVorher = await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`)
+    snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:03:00.000Z')
     const fehlerEreignis = stripeEreignis({ id: 'evt_nativ_fehler' })
     fehlerEreignis.created = Math.floor(TEST_JETZT_MS / 1000) + 180
     const ausgang = await senden(fehlerEreignis)
     await sql(`DROP TRIGGER block_ereignis ON stripe_ereignis_private.ereignisse`)
-    snapshot = stripeAboStand()
+    snapshot = snapshotMitVersion()
     assert.equal(ausgang.ok, false)
     if (!ausgang.ok) assert.equal(ausgang.grund, 'PERSISTENZ')
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_fehler'`), '0')
-    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`), 'aktiv')
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`), statusVorher)
+  })
+
+  await t.test('ignorierte Widersprüche, fehlende Version und Portfehler bleiben geschlossen', async () => {
+    const ignoriert = await senden(stripeEreignis({ id: 'evt_nativ_ignoriert', type: 'charge.succeeded' }))
+    assert.equal(ignoriert.ok && ignoriert.ausgang, 'IGNORIERT')
+    const ignoriertKonflikt = await senden(stripeEreignis({
+      id: 'evt_nativ_ignoriert',
+      type: 'charge.succeeded',
+      object: stripeAboObjekt({ customer: 'cus_anders' }),
+    }))
+    assert.equal(ignoriertKonflikt.ok, false)
+    if (!ignoriertKonflikt.ok) assert.equal(ignoriertKonflikt.grund, 'WIDERSPRUCH')
+
+    snapshot = snapshotMitVersion({}, null)
+    const ohneVersion = await senden(stripeEreignis({ id: 'evt_nativ_ohne_version' }))
+    snapshot = snapshotMitVersion()
+    assert.equal(ohneVersion.ok, false)
+    if (!ohneVersion.ok) assert.equal(ohneVersion.grund, 'EVIDENZ')
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_ohne_version'`), '0')
+
+    snapshot = snapshotMitVersion({ status: 'active' }, '2026-12-15T11:00:00.000Z')
+    const spaet = stripeEreignis({ id: 'evt_nativ_spaet' })
+    spaet.created = Math.floor(TEST_JETZT_MS / 1000) + 240
+    const spaetAusgang = await senden(spaet)
+    snapshot = snapshotMitVersion()
+    assert.equal(spaetAusgang.ok && spaetAusgang.uebernahme, 'VERALTET')
+    assert.equal(await sql(`SELECT status FROM abo_private.abos WHERE anbieter_ref = 'sub_synthetisch_1'`), 'beendet')
+
+    const riesig = stripeEreignis({ id: 'evt_nativ_zeit' })
+    riesig.created = 1e20
+    const roh = JSON.stringify(riesig)
+    const zeit = await integrationLokalVerarbeiten({
+      rohkoerper: roh,
+      signaturKopf: stripeSignaturKopf(roh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports,
+    })
+    assert.equal(zeit.ok, false)
+    if (!zeit.ok) assert.equal(zeit.grund, 'EREIGNIS')
+
+    const lesenFehler = await integrationLokalVerarbeiten({
+      rohkoerper: JSON.stringify(stripeEreignis({ id: 'evt_nativ_lesen' })),
+      signaturKopf: stripeSignaturKopf(JSON.stringify(stripeEreignis({ id: 'evt_nativ_lesen' })), TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: {
+        ...ports,
+        ereignisLesen: async () => {
+          throw new Error('Ereignisbuch nicht lesbar')
+        },
+      },
+    })
+    assert.equal(lesenFehler.ok, false)
+    if (!lesenFehler.ok) assert.equal(lesenFehler.grund, 'PERSISTENZ')
+
+    const bindungFehler = await integrationLokalVerarbeiten({
+      rohkoerper: JSON.stringify(stripeEreignis({ id: 'evt_nativ_bindung' })),
+      signaturKopf: stripeSignaturKopf(JSON.stringify(stripeEreignis({ id: 'evt_nativ_bindung' })), TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: {
+        ...ports,
+        identitaetLesen: async () => {
+          throw new Error('Bindung nicht lesbar')
+        },
+      },
+    })
+    assert.equal(bindungFehler.ok, false)
+    if (!bindungFehler.ok) assert.equal(bindungFehler.grund, 'PERSISTENZ')
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id IN ('evt_nativ_lesen', 'evt_nativ_bindung', 'evt_nativ_zeit')`), '0')
+  })
+
+  await t.test('konkurrierender Widerspruch und verlorene Commit-Antwort bleiben ohne zweiten Stand', async () => {
+    let n = 0
+    const parallelPorts = {
+      ...ports,
+      anbieterStandLesen: async () => {
+        n += 1
+        return n === 1
+          ? snapshotMitVersion({ status: 'active' }, '2026-12-15T12:04:00.000Z')
+          : snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:05:00.000Z')
+      },
+    }
+    const a = stripeEreignis({ id: 'evt_nativ_parallel' })
+    const b = stripeEreignis({ id: 'evt_nativ_parallel', object: stripeAboObjekt({ id: 'sub_anders' }) })
+    const rohA = JSON.stringify(a)
+    const rohB = JSON.stringify(b)
+    const antworten = await Promise.all([
+      integrationLokalVerarbeiten({
+        rohkoerper: rohA,
+        signaturKopf: stripeSignaturKopf(rohA, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+        geheimnis: TEST_GEHEIMNIS,
+        jetztMs: TEST_JETZT_MS,
+        ports: parallelPorts,
+      }),
+      integrationLokalVerarbeiten({
+        rohkoerper: rohB,
+        signaturKopf: stripeSignaturKopf(rohB, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+        geheimnis: TEST_GEHEIMNIS,
+        jetztMs: TEST_JETZT_MS,
+        ports: parallelPorts,
+      }),
+    ])
+    assert.equal(antworten.filter((ausgang) => ausgang.ok).length, 1)
+    assert.equal(antworten.filter((ausgang) => !ausgang.ok).length, 1)
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_parallel'`), '1')
+    const gespeichertAbo = await sql(`SELECT abo_ref FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_parallel'`)
+    const nachlauf = gespeichertAbo === 'sub_anders' ? a : b
+    const nachlaufRoh = JSON.stringify(nachlauf)
+    const nachlaufAusgang = await integrationLokalVerarbeiten({
+      rohkoerper: nachlaufRoh,
+      signaturKopf: stripeSignaturKopf(nachlaufRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: parallelPorts,
+    })
+    assert.equal(nachlaufAusgang.ok, false)
+    if (!nachlaufAusgang.ok) assert.equal(nachlaufAusgang.grund, 'WIDERSPRUCH')
+
+    let verloren = true
+    const commitPorts = {
+      ...ports,
+      dauerhaftVerarbeiten: async (eingabe: FingerEingabe & { fingerabdruck: string; jetztMs: number }) => {
+        const ausgang = await ports.dauerhaftVerarbeiten(eingabe)
+        if (verloren) {
+          verloren = false
+          throw new Error('Commit-Antwort verloren')
+        }
+        return ausgang
+      },
+    }
+    snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:04:00.000Z')
+    const commitEreignis = stripeEreignis({ id: 'evt_nativ_commit' })
+    const commitRoh = JSON.stringify(commitEreignis)
+    const commit = await integrationLokalVerarbeiten({
+      rohkoerper: commitRoh,
+      signaturKopf: stripeSignaturKopf(commitRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: commitPorts,
+    })
+    assert.equal(commit.ok, false)
+    if (!commit.ok) {
+      assert.equal(commit.grund, 'PERSISTENZ')
+      assert.equal(commit.wiederaufnahme, true)
+      assert.equal(commit.speicher, 'UNBEKANNT')
+    }
+    const wieder = await integrationLokalVerarbeiten({
+      rohkoerper: commitRoh,
+      signaturKopf: stripeSignaturKopf(commitRoh, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports: commitPorts,
+    })
+    snapshot = snapshotMitVersion()
+    assert.equal(wieder.ok && wieder.ausgang, 'WIEDERHOLUNG')
+    assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_commit'`), '1')
   })
 
   await t.test('Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters', async () => {
