@@ -8,10 +8,12 @@ import { join, relative } from 'node:path'
 const wurzel = process.cwd()
 const evidence = join(wurzel, 'scripts/stripe-vorbereitung-2/evidence')
 const vorherAlt = join(evidence, 'vorher-64e1de1b4')
-const vorher = join(evidence, 'vorher-144b65a0b')
+const vorherMitte = join(evidence, 'vorher-144b65a0b')
+const vorher = join(evidence, 'vorher-ee8d3afa')
 mkdirSync(evidence, { recursive: true })
 mkdirSync(join(evidence, 'native-30'), { recursive: true })
 mkdirSync(vorherAlt, { recursive: true })
+mkdirSync(vorherMitte, { recursive: true })
 mkdirSync(vorher, { recursive: true })
 
 const geschuetzt = [
@@ -158,7 +160,7 @@ const nachweis = {
   envAktivierung: false,
   echteAnbieteranfragen: false,
   gehosteteDatenbank: false,
-  vorherigerHead: '144b65a0bb171bb6b355fde1f48c3b8295a825ec',
+  vorherigerHead: 'ee8d3afafe42cf731db439fd9d071c58d2e74d00',
   geschuetzteHashes: hashes,
   codeHashes,
 }
@@ -169,7 +171,7 @@ const sammle = (ordner) => {
   for (const name of readdirSync(ordner).sort()) {
     const pfad = join(ordner, name)
     if (statSync(pfad).isDirectory()) {
-      if (name === 'vorher-64e1de1b4' || name === 'vorher-144b65a0b') continue
+      if (name === 'vorher-64e1de1b4' || name === 'vorher-144b65a0b' || name === 'vorher-ee8d3afa') continue
       gefunden.push(...sammle(pfad))
     } else if (name !== 'SHA256SUMS') {
       gefunden.push(relative(evidence, pfad))

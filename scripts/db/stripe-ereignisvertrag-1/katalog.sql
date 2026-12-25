@@ -180,6 +180,26 @@ stripe_abos_kunde_idx|true|true|true|false|false|CREATE INDEX stripe_abos_kunde_
       RAISE EXCEPTION 'Katalog weicht ab: Tabellen-ACL von %', tabelle;
     END IF;
     IF EXISTS (
+      SELECT 1
+      FROM pg_attribute a
+      WHERE a.attrelid = ('stripe_ereignis_private.' || tabelle)::regclass
+        AND a.attnum > 0
+        AND NOT a.attisdropped
+        AND a.attacl IS NOT NULL
+    ) OR EXISTS (
+      SELECT 1
+      FROM pg_attribute a
+      JOIN pg_class c ON c.oid = a.attrelid
+      CROSS JOIN LATERAL aclexplode(a.attacl) x
+      WHERE a.attrelid = ('stripe_ereignis_private.' || tabelle)::regclass
+        AND a.attnum > 0
+        AND NOT a.attisdropped
+        AND a.attacl IS NOT NULL
+        AND x.grantee IS DISTINCT FROM c.relowner
+    ) THEN
+      RAISE EXCEPTION 'Katalog weicht ab: Spalten-ACL von %', tabelle;
+    END IF;
+    IF EXISTS (
       SELECT 1 FROM pg_class c
       WHERE c.oid = ('stripe_ereignis_private.' || tabelle)::regclass
         AND (NOT c.relrowsecurity OR c.relforcerowsecurity)
@@ -207,6 +227,23 @@ stripe_abos_kunde_idx|true|true|true|false|false|CREATE INDEX stripe_abos_kunde_
       AND NOT t.tgisinternal
   ) THEN
     RAISE EXCEPTION 'Katalog weicht ab: unerwarteter Trigger';
+  END IF;
+  SELECT string_agg(
+      c.relname || '|' || p.proname || '|' || t.tgenabled::text || '|' || coalesce(con.conname, '') || '|' || t.tgconstrrelid::regclass::text,
+      E'\n' ORDER BY c.relname, p.proname
+    )
+    INTO gelesen
+  FROM pg_trigger t
+  JOIN pg_class c ON c.oid = t.tgrelid
+  JOIN pg_proc p ON p.oid = t.tgfoid
+  LEFT JOIN pg_constraint con ON con.oid = t.tgconstraint
+  WHERE c.relnamespace = 'stripe_ereignis_private'::regnamespace
+    AND t.tgisinternal;
+  IF gelesen IS DISTINCT FROM $erwartet$abos|RI_FKey_check_ins|O|abos_kunde_konto_fk|stripe_ereignis_private.kunden
+abos|RI_FKey_check_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.kunden
+kunden|RI_FKey_noaction_del|O|abos_kunde_konto_fk|stripe_ereignis_private.abos
+kunden|RI_FKey_noaction_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.abos$erwartet$ THEN
+    RAISE EXCEPTION 'Katalog weicht ab: Integritätstrigger';
   END IF;
   IF EXISTS (
     SELECT 1

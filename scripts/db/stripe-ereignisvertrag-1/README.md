@@ -7,7 +7,7 @@ Voraussetzung: das unangewendete Paket `scripts/db/abo-ki-kontingent-1/` mit `pu
 | Datei | Zweck | Schreibt |
 |---|---|---|
 | `install.sql` | Schema `stripe_ereignis_private` mit drei Tabellen und zwei RPCs nur für `service_role`. Idempotent, eine Transaktion. Vorhandene abweichende Objekte werden über `katalog.sql` abgelehnt und nicht übernommen. Gibt nichts frei. | ja |
-| `katalog.sql` | Gemeinsamer Katalogvertrag für Installation, Nachprüfung und Rückbau. Prüft vollständige Definitionen, Defaults, Constraints, Indizes, Eigentümer, ACLs, RLS, Trigger und Funktionsrümpfe. | nein |
+| `katalog.sql` | Gemeinsamer Katalogvertrag für Installation, Nachprüfung und Rückbau. Prüft vollständige Definitionen, Defaults, Constraints, Indizes, Eigentümer, Tabellen- und Spalten-ACLs, RLS, interne Fremdschlüsseltrigger samt Aktivierungszustand und Funktionsrümpfe. | nein |
 | `nachpruefung.sql` | Führt denselben Katalogvertrag wie die Installation aus. | nein |
 | `rollback.sql` | Prüft zuerst die bestätigte Paketidentität. Nimmt genau diese Objekte zurück. Kein `CASCADE`. Bricht bei eingetragenen Zeilen, abweichendem Katalog oder unerwarteten Abhängigkeiten ab. Löscht keine kanonischen Abo-Daten. | ja |
 

@@ -8,8 +8,6 @@
 BEGIN;
 
 DO $$
-DECLARE
-  fremd text;
 BEGIN
   IF to_regnamespace('stripe_ereignis_private') IS NULL THEN
     IF to_regprocedure('public.stripe_identitaet_binden(uuid,text,text)') IS NOT NULL
@@ -18,7 +16,20 @@ BEGIN
     END IF;
     RETURN;
   END IF;
+END;
+$$;
 
+SELECT coalesce(to_regnamespace('stripe_ereignis_private') IS NOT NULL, false) AS stripe_s2_katalog
+\gset
+\if :stripe_s2_katalog
+\ir katalog.sql
+\endif
+
+DO $$
+BEGIN
+  IF to_regnamespace('stripe_ereignis_private') IS NULL THEN
+    RETURN;
+  END IF;
   IF to_regclass('stripe_ereignis_private.ereignisse') IS NOT NULL THEN
     LOCK TABLE stripe_ereignis_private.kunden, stripe_ereignis_private.abos, stripe_ereignis_private.ereignisse
       IN ACCESS EXCLUSIVE MODE;
@@ -30,12 +41,6 @@ BEGIN
   END IF;
 END;
 $$;
-
-SELECT coalesce(to_regnamespace('stripe_ereignis_private') IS NOT NULL, false) AS stripe_s2_katalog
-\gset
-\if :stripe_s2_katalog
-\ir katalog.sql
-\endif
 
 DO $$
 DECLARE

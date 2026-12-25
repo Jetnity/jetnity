@@ -351,6 +351,7 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
       await sql(kaputt)
       await assert.rejects(() => datei('install.sql'), /Katalog weicht ab/)
       await assert.rejects(() => datei('nachpruefung.sql'), /Katalog weicht ab/)
+      await assert.rejects(() => datei('rollback.sql'), /Katalog weicht ab/)
       await sql(heil)
       await datei('install.sql')
       await datei('nachpruefung.sql')
@@ -540,10 +541,12 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     assert.equal(await sql(`SELECT fingerabdruck FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_fp'`), gespeichert)
   })
 
-  await t.test('Katalogmanipulation wird von Installation und Nachprüfung abgelehnt', async () => {
+  await t.test('Katalogmanipulation wird von Installation, Nachprüfung und Rückbau abgelehnt', async () => {
     const ablehnen = async (muster: RegExp) => {
       await assert.rejects(() => datei('install.sql'), muster)
       await assert.rejects(() => datei('nachpruefung.sql'), muster)
+      await assert.rejects(() => datei('rollback.sql'), muster)
+      assert.equal(await sql(`SELECT to_regnamespace('stripe_ereignis_private') IS NOT NULL`), 't')
     }
 
     await sql(`CREATE TABLE stripe_ereignis_private.fremd (id integer)`)
@@ -596,6 +599,28 @@ test('Stripe-Ereignisvertrag nativ', async (t) => {
     await ablehnen(/Katalog weicht ab: Eigentümer von kunden/)
     await sql(`ALTER TABLE stripe_ereignis_private.kunden OWNER TO CURRENT_USER`)
     await sql(`DROP ROLE s2_fremd`)
+
+    await sql(`GRANT SELECT (kunde_ref) ON stripe_ereignis_private.kunden TO authenticated`)
+    await ablehnen(/Katalog weicht ab: Spalten-ACL von kunden/)
+    await sql(`REVOKE SELECT (kunde_ref) ON stripe_ereignis_private.kunden FROM authenticated`)
+
+    await sql(`CREATE ROLE s2_spalte NOLOGIN`)
+    await sql(`GRANT SELECT (konto) ON stripe_ereignis_private.abos TO s2_spalte`)
+    await ablehnen(/Katalog weicht ab: Spalten-ACL von abos/)
+    await sql(`REVOKE SELECT (konto) ON stripe_ereignis_private.abos FROM s2_spalte`)
+    await sql(`DROP ROLE s2_spalte`)
+
+    const fkTrigger = await sql(`
+      SELECT t.tgname
+      FROM pg_trigger t
+      JOIN pg_proc p ON p.oid = t.tgfoid
+      WHERE t.tgrelid = 'stripe_ereignis_private.abos'::regclass
+        AND t.tgisinternal
+        AND p.proname = 'RI_FKey_check_ins'
+    `)
+    await sql(`ALTER TABLE stripe_ereignis_private.abos DISABLE TRIGGER "${fkTrigger}"`)
+    await ablehnen(/Katalog weicht ab: Integritätstrigger/)
+    await sql(`ALTER TABLE stripe_ereignis_private.abos ENABLE TRIGGER "${fkTrigger}"`)
 
     const kontoDef = await sql(`SELECT pg_get_functiondef('stripe_ereignis_private.konto_aktiv(uuid)'::regprocedure)`)
     await sql(`CREATE OR REPLACE FUNCTION stripe_ereignis_private.konto_aktiv(_konto uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$ SELECT true $$`)
