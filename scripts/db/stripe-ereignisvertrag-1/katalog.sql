@@ -76,7 +76,7 @@ BEGIN
     SELECT array_agg(p.proname::text ORDER BY p.proname)
     FROM pg_proc p
     WHERE p.pronamespace = 'stripe_ereignis_private'::regnamespace
-  ) IS DISTINCT FROM ARRAY['abo_aktuell_gueltig', 'fingerabdruck_bilden', 'konto_aktiv'] THEN
+  ) IS DISTINCT FROM ARRAY['abo_aktuell_gueltig', 'ereignis_identitaet_bilden', 'fingerabdruck_bilden', 'konto_aktiv'] THEN
     RAISE EXCEPTION 'Katalog weicht ab: Funktionsbestand';
   END IF;
   IF (
@@ -120,7 +120,7 @@ BEGIN
   FROM pg_attribute a
   LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
   WHERE a.attrelid = 'stripe_ereignis_private.ereignisse'::regclass AND a.attnum > 0 AND NOT a.attisdropped;
-  IF gelesen IS DISTINCT FROM 'ereignis_id:text:true:,fingerabdruck:text:true:,ereignis_typ:text:true:,ausgang:text:true:,abo_ref:text:false:,kunde_ref:text:false:,konto:uuid:false:,uebernahme:text:false:,status:text:false:,gueltig_ab:timestamp with time zone:false:,gueltig_bis:timestamp with time zone:false:,anbieter_stand:timestamp with time zone:false:,verarbeitet_um:timestamp with time zone:true:now()' THEN
+  IF gelesen IS DISTINCT FROM 'ereignis_id:text:true:,fingerabdruck:text:true:,ereignis_typ:text:true:,ausgang:text:true:,abo_ref:text:false:,kunde_ref:text:false:,konto:uuid:false:,uebernahme:text:false:,status:text:false:,gueltig_ab:timestamp with time zone:false:,gueltig_bis:timestamp with time zone:false:,anbieter_stand:timestamp with time zone:false:,verarbeitet_um:timestamp with time zone:true:now(),ereignis_identitaet:text:true:,identitaet_format:text:true:,objekt_art:text:false:,objekt_art_lage:text:true:,kunde_lage:text:true:,abo_lage:text:true:,ereignis_erstellt:timestamp with time zone:true:,status_roh:text:false:,status_roh_lage:text:true:,periode_ab_roh:timestamp with time zone:false:,periode_ab_lage:text:true:,periode_bis_roh:timestamp with time zone:false:,periode_bis_lage:text:true:,cancel_at_period_end:boolean:false:,cancel_at_period_end_lage:text:true:,pause_collection_lage:text:true:,pause_verhalten:text:false:,pause_verhalten_lage:text:true:,pause_wiederaufnahme:timestamp with time zone:false:,pause_wiederaufnahme_lage:text:true:' THEN
     RAISE EXCEPTION 'Katalog weicht ab: Spalten von ereignisse';
   END IF;
 
@@ -133,12 +133,33 @@ stripe_ereignis_private.abos|abos_kunde_laenge|c|true|CHECK (((char_length(kunde
 stripe_ereignis_private.abos|abos_pkey|p|true|PRIMARY KEY (abo_ref)
 stripe_ereignis_private.abos|abos_ref_laenge|c|true|CHECK (((char_length(abo_ref) >= 1) AND (char_length(abo_ref) <= 200)))
 stripe_ereignis_private.ereignisse|ereignisse_abo_laenge|c|true|CHECK (((abo_ref IS NULL) OR ((char_length(abo_ref) >= 1) AND (char_length(abo_ref) <= 200))))
+stripe_ereignis_private.ereignisse|ereignisse_abo_lage|c|true|CHECK ((abo_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_abo_wert|c|true|CHECK (((abo_lage = 'GUELTIG'::text) = (abo_ref IS NOT NULL)))
 stripe_ereignis_private.ereignisse|ereignisse_ausgang|c|true|CHECK ((ausgang = ANY (ARRAY['VERARBEITET'::text, 'IGNORIERT'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_cancel_lage|c|true|CHECK ((cancel_at_period_end_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_cancel_wert|c|true|CHECK (((cancel_at_period_end_lage = 'GUELTIG'::text) = (cancel_at_period_end IS NOT NULL)))
 stripe_ereignis_private.ereignisse|ereignisse_fingerabdruck_form|c|true|CHECK ((fingerabdruck ~ '^[0-9a-f]{64}$'::text))
 stripe_ereignis_private.ereignisse|ereignisse_id_form|c|true|CHECK (((ereignis_id ~ '^evt_[A-Za-z0-9_]+$'::text) AND ((char_length(ereignis_id) >= 5) AND (char_length(ereignis_id) <= 200))))
+stripe_ereignis_private.ereignisse|ereignisse_identitaet_form|c|true|CHECK ((ereignis_identitaet ~ '^[0-9a-f]{64}$'::text))
+stripe_ereignis_private.ereignisse|ereignisse_identitaet_format|c|true|CHECK ((identitaet_format = 'stripe-ereignis-identitaet-1'::text))
 stripe_ereignis_private.ereignisse|ereignisse_kunde_laenge|c|true|CHECK (((kunde_ref IS NULL) OR ((char_length(kunde_ref) >= 1) AND (char_length(kunde_ref) <= 200))))
+stripe_ereignis_private.ereignisse|ereignisse_kunde_lage|c|true|CHECK ((kunde_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_kunde_wert|c|true|CHECK (((kunde_lage = 'GUELTIG'::text) = (kunde_ref IS NOT NULL)))
+stripe_ereignis_private.ereignisse|ereignisse_objekt_art_lage|c|true|CHECK ((objekt_art_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_objekt_art_wert|c|true|CHECK (((objekt_art_lage = 'GUELTIG'::text) = (objekt_art IS NOT NULL)))
+stripe_ereignis_private.ereignisse|ereignisse_pause_lage|c|true|CHECK ((pause_collection_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_pause_verhalten_lage|c|true|CHECK ((pause_verhalten_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_pause_verhalten_wert|c|true|CHECK (((pause_verhalten_lage = 'GUELTIG'::text) = (pause_verhalten IS NOT NULL)))
+stripe_ereignis_private.ereignisse|ereignisse_pause_wieder_lage|c|true|CHECK ((pause_wiederaufnahme_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_pause_wieder_wert|c|true|CHECK (((pause_wiederaufnahme_lage = 'GUELTIG'::text) = (pause_wiederaufnahme IS NOT NULL)))
+stripe_ereignis_private.ereignisse|ereignisse_periode_ab_lage|c|true|CHECK ((periode_ab_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_periode_ab_wert|c|true|CHECK (((periode_ab_lage = 'GUELTIG'::text) = (periode_ab_roh IS NOT NULL)))
+stripe_ereignis_private.ereignisse|ereignisse_periode_bis_lage|c|true|CHECK ((periode_bis_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_periode_bis_wert|c|true|CHECK (((periode_bis_lage = 'GUELTIG'::text) = (periode_bis_roh IS NOT NULL)))
 stripe_ereignis_private.ereignisse|ereignisse_pkey|p|true|PRIMARY KEY (ereignis_id)
 stripe_ereignis_private.ereignisse|ereignisse_status|c|true|CHECK (((status IS NULL) OR (status = ANY (ARRAY['aktiv'::text, 'gekuendigt'::text, 'zahlung_offen'::text, 'beendet'::text, 'unklar'::text]))))
+stripe_ereignis_private.ereignisse|ereignisse_status_roh_lage|c|true|CHECK ((status_roh_lage = ANY (ARRAY['FEHLEND'::text, 'NULL'::text, 'GUELTIG'::text])))
+stripe_ereignis_private.ereignisse|ereignisse_status_roh_wert|c|true|CHECK (((status_roh_lage = 'GUELTIG'::text) = (status_roh IS NOT NULL)))
 stripe_ereignis_private.ereignisse|ereignisse_typ_laenge|c|true|CHECK (((char_length(ereignis_typ) >= 1) AND (char_length(ereignis_typ) <= 200)))
 stripe_ereignis_private.ereignisse|ereignisse_uebernahme|c|true|CHECK (((uebernahme IS NULL) OR (uebernahme = ANY (ARRAY['UEBERNOMMEN'::text, 'UNVERAENDERT'::text, 'VERALTET'::text, 'WIDERSPRUCH'::text]))))
 stripe_ereignis_private.kunden|kunden_konto_eindeutig|u|true|UNIQUE (konto)
@@ -268,7 +289,7 @@ kunden|RI_FKey_noaction_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.abos$e
 
   FOREACH funktion IN ARRAY ARRAY[
     'public.stripe_identitaet_binden(uuid,text,text)',
-    'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)'
+    'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)'
   ] LOOP
     IF NOT EXISTS (
       SELECT 1 FROM pg_proc p
@@ -311,7 +332,8 @@ kunden|RI_FKey_noaction_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.abos$e
   FOREACH funktion IN ARRAY ARRAY[
     'stripe_ereignis_private.konto_aktiv(uuid)',
     'stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)',
-    'stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)'
+    'stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)',
+    'stripe_ereignis_private.ereignis_identitaet_bilden(text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text)'
   ] LOOP
     IF NOT EXISTS (
       SELECT 1 FROM pg_proc p
@@ -349,20 +371,24 @@ kunden|RI_FKey_noaction_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.abos$e
     SELECT 1 FROM pg_proc p
     WHERE p.oid = 'stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure
       AND p.provolatile IS DISTINCT FROM 'i'
+  ) OR EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = 'stripe_ereignis_private.ereignis_identitaet_bilden(text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text)'::regprocedure
+      AND p.provolatile IS DISTINCT FROM 'i'
   ) THEN
     RAISE EXCEPTION 'Katalog weicht ab: Funktionsvolatilität';
   END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_proc p
-    WHERE p.oid = 'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure
+    WHERE p.oid = 'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure
       AND pg_get_functiondef(p.oid) NOT LIKE '%public.abo_stand_uebernehmen%'
   ) THEN
     RAISE EXCEPTION 'Katalog weicht ab: Verarbeitung umgeht die kanonische Übernahme';
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_proc p
-    WHERE p.oid = 'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure
+    WHERE p.oid = 'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure
       AND (
         pg_get_functiondef(p.oid) LIKE '%ki_anfrage_beanspruchen%'
         OR pg_get_functiondef(p.oid) LIKE '%berechtigt%'
@@ -389,15 +415,29 @@ kunden|RI_FKey_noaction_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.abos$e
     RAISE EXCEPTION 'Katalog weicht ab: Fingerabdruckbildung ist nicht kanonisch';
   END IF;
 
-  erwartet := 'bbca8f4ac2c7598a8889dfdf3f1af71ba5cdf7d75d4679439b2396fee46c482e';
+  IF to_regprocedure('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)') IS NOT NULL THEN
+    RAISE EXCEPTION 'Katalog weicht ab: alte Schreibsignatur';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = 'stripe_ereignis_private.ereignis_identitaet_bilden(text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text)'::regprocedure
+      AND (
+        pg_get_functiondef(p.oid) NOT LIKE '%stripe-ereignis-identitaet-1%'
+        OR pg_get_functiondef(p.oid) LIKE '%concat_ws%'
+      )
+  ) THEN
+    RAISE EXCEPTION 'Katalog weicht ab: Identitätsbildung ist nicht kanonisch';
+  END IF;
+
+  erwartet := 'bdec52a1dae5f14e316585aa72437a2c53be1fe3e4537076cd65fe17b12f6189';
   SELECT encode(sha256(convert_to(pg_get_functiondef('public.stripe_identitaet_binden(uuid,text,text)'::regprocedure), 'UTF8')), 'hex')
     INTO gelesen;
   IF gelesen IS DISTINCT FROM erwartet THEN
     RAISE EXCEPTION 'Katalog weicht ab: Funktionsrumpf stripe_identitaet_binden';
   END IF;
 
-  erwartet := 'aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8';
-  SELECT encode(sha256(convert_to(pg_get_functiondef('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure), 'UTF8')), 'hex')
+  erwartet := '363582c8c384c81d416368e3c0e573cbf5440f6526333026ad2da6c5f29fa0c6';
+  SELECT encode(sha256(convert_to(pg_get_functiondef('public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)'::regprocedure), 'UTF8')), 'hex')
     INTO gelesen;
   IF gelesen IS DISTINCT FROM erwartet THEN
     RAISE EXCEPTION 'Katalog weicht ab: Funktionsrumpf stripe_ereignis_verarbeiten';
@@ -422,6 +462,13 @@ kunden|RI_FKey_noaction_upd|O|abos_kunde_konto_fk|stripe_ereignis_private.abos$e
     INTO gelesen;
   IF gelesen IS DISTINCT FROM erwartet THEN
     RAISE EXCEPTION 'Katalog weicht ab: Funktionsrumpf fingerabdruck_bilden';
+  END IF;
+
+  erwartet := '0e3da17b2d52527660d1e0ed573237a0568968a4c5b35fd4377bd54f8a239fe9';
+  SELECT encode(sha256(convert_to(pg_get_functiondef('stripe_ereignis_private.ereignis_identitaet_bilden(text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text)'::regprocedure), 'UTF8')), 'hex')
+    INTO gelesen;
+  IF gelesen IS DISTINCT FROM erwartet THEN
+    RAISE EXCEPTION 'Katalog weicht ab: Funktionsrumpf ereignis_identitaet_bilden';
   END IF;
 END;
 $$;

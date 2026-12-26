@@ -1,0 +1,1 @@
+Stripe-Vorbereitung 3: lokale Prüfung PASS, PREPARED_DISABLED, UNAPPLIED.

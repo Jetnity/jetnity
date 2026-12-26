@@ -1,0 +1,20 @@
+{
+  "parentHead": "fce8c1beb445e660d438f73c36f4e07b841978f7",
+  "parentTree": "e4ceb7572eaa06f4dba0bb30fbae222959e49edb",
+  "hinweis": "Die Evidence bindet den Code über die Dateihashes. Der Exact-Head-Tree entsteht mit dem Evidence-Commit.",
+  "codeHashes": {
+    "lib/abo/stripe/integration/fingerabdruck.ts": "65ac328dc5fcaffc96884449bd762fb0c98513f51231ebd83d010c527abd55e4",
+    "lib/abo/stripe/integration/identitaet.ts": "c347bd72a93dfc9aeeb53b630ecbe84f779ab55c11f5b0e82fa865909ecded93",
+    "lib/abo/stripe/integration/native.test.ts": "d93071ecb159554b35645d1b853602abb47fc713fe1dbac4dcb51dd6f9fe3cf0",
+    "lib/abo/stripe/integration/persistenzfehler.ts": "98647235a4ec93edad5d422f07a6bd94ab4f8a09c44f1fb9454b4b73a6ea4100",
+    "lib/abo/stripe/integration/speicher.ts": "eb982b63764a0649914e59fee648f0d4b0da6e827e0dfc2fba43ad3abdc3d701",
+    "lib/abo/stripe/integration/verarbeitung.test.ts": "a25516ab5c5a76c0bf1bbbe6c3eb402a4b1983ce132d38c1847eda195e16b012",
+    "lib/abo/stripe/integration/verarbeitung.ts": "f4277ea98812eb62728855a11aec2238032fc28b7eaa642f09c7a1dbb7b8945a",
+    "lib/abo/stripe/integration/vertrag.test.ts": "c7ab78db13978f41a21c5c85ad9bb29b2ab5619f7a02bbd43db368297612f0fc",
+    "lib/abo/stripe/integration/vertrag.ts": "5041551d42c1de45f105e4de41a8571b9fc36cb97644d9fe2127c910a52ebc5a",
+    "lib/abo/stripe/integration/zustand.ts": "a5ae75dc2b8bd589aef63f5dbede950ad950f7ee434f331b0d13aad6a755baca",
+    "docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md": "8f42a9fabcfa5900ece687aed2c24a3342207f6504c583518817aee0e176e19e",
+    "scripts/stripe-vorbereitung-3/README.md": "b7d8debbbcbe8fa861ac75f73b80dce857dba1b3bdbb2b8ae866b66804d44091",
+    "scripts/stripe-vorbereitung-3/pruefen.mjs": "fb95e888d073bbac0d6ee5aedae6528cc55c858b90553fb5f19e091b20301697"
+  }
+}

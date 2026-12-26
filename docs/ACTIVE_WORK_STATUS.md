@@ -1,5 +1,13 @@
 # Jetnity – Active Work Status
 
+## 25.12.2026 — Stripe-Vorbereitung Slice 3, abgesicherte serverseitige Integration
+
+Neuer Draft, Branch `cursor/stripe-vorbereitung-slice-3-f670`, Basis `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` nach Merge von PR #1387. Auftrag und unabhängige Exact-Head-Abnahme: «Jetnity Arbeitsplan Update 14». Zustand `PREPARED_DISABLED`, SQL `UNAPPLIED`, CHF 0. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.
+
+Verbunden sind der Slice-1-Eingangsvertrag und der Slice-2-Ereignisvertrag über `lib/abo/stripe/integration/`. Slice 1, Slice 2 und die kanonische Abo-/Kontingentlogik bleiben unverändert. Keine öffentliche Webhook-Route, keine Stripe-Schlüssel, keine gehostete Datenbank.
+
+Nächster Schritt: STOP zur unabhängigen TL-Exact-Head-Abnahme. Bericht: [docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md](STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md).
+
 ## 25.12.2026 — Gesamt-Überarbeitung auf ruhige Hell/Dunkel-Oberfläche, Draft
 
 PO-Direktauftrag vom 25.12.2026. Branch `cursor/jetnity-airbnb-overhaul-20261225-7fdb`, `main` `5d2f89c8` enthalten. ADR-0281. Startseite, öffentliche Seiten, Planen, Reisen, Konto, Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise und Reise ändern folgen zwei neutrale Darstellungen. Die vier Live-Mängel der Übersicht sind behoben: keine leeren Spalten, ein kurzer Pflichthinweis, offene Punkte nur unter «Als Nächstes», Länder einmal. Kunden-UI ohne «KI», Schweizer `ss`. Keine Änderung an CI-Workflow, Datenbank, RLS, Auth, 2FA oder Admin. CHF 0. Kein Ready, kein Merge, kein Deploy.
