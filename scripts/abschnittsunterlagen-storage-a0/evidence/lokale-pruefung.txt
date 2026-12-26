@@ -1,0 +1,8 @@
+Abschnittsunterlagen Storage A0
+Basis c9016ecb13e7fce73e254a50da6b67cff2f63bb1
+Head wird nach dem Commit im Draft-PR berichtet
+Vertragskonsistenz PASS
+Synthetische Modelle PASS
+Installation NEIN
+Aktivierung NEIN
+CHF 0
