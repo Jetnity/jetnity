@@ -1,10 +1,10 @@
 {
   "auftrag": "TW9-I1",
   "basisSha": "c9016ecb13e7fce73e254a50da6b67cff2f63bb1",
-  "headSha": "0c2d8f68c308023610e94b07cadd8492fc5f1ac0",
-  "treeSha": "8e00644a0fd614c760577ad48ccd813980fc7cc1",
-  "gestartetAm": "2026-12-26T03:37:35.811Z",
-  "beendetAm": "2026-12-26T03:37:36.050Z",
+  "headSha": "2974783ad1aebadf10fbcb48a2a09973fade7734",
+  "treeSha": "58c391f6a1fce7fbbb4d02c77bc48df10d117a92",
+  "gestartetAm": "2026-12-26T03:37:40.471Z",
+  "beendetAm": "2026-12-26T03:37:40.708Z",
   "netzaufrufe": 0,
   "wiederholbar": true,
   "gruppen": [
