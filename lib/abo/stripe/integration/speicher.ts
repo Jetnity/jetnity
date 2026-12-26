@@ -7,18 +7,172 @@ import { aboBerechtigt, STRIPE_ANBIETER } from '../uebersetzung'
 import { fingerabdruckLokalBilden, type FingerEingabe } from './fingerabdruck'
 import { identitaetGleich, identitaetHashBilden, type EreignisIdentitaet } from './identitaet'
 import {
-  adapterLaufBinden,
   persistenzFehlerErzeugen,
+  persistenzFehlerPruefen,
   schreibvorgangKontextAnlegen,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
+  type PersistenzCode,
   type PersistenzFehler,
+  type PersistenzPhase,
   type SchreibvorgangKontext,
   type SitzungLage,
 } from './persistenzfehler'
 
-const stripeSchreibadapterLauf = adapterLaufBinden('speicher')
+type KontextLage = 'OFFEN' | 'LAUFEND' | 'ROLLBACK_BEREIT' | 'NACHWEIS' | 'GESCHLOSSEN'
+
+type NachweisEintrag = {
+  kontext: SchreibvorgangKontext
+  verbraucht: boolean
+}
+
+const kontextLagen = new WeakMap<SchreibvorgangKontext, KontextLage>()
+const rollbackNachweise = new WeakMap<object, NachweisEintrag>()
+const SQLSTATE_CODE: Record<string, PersistenzCode> = {
+  JT001: 'WIDERSPRUCH',
+  JT002: 'ZUORDNUNG',
+  JT003: 'EVIDENZ',
+}
+
+function sqlstateLesen(wert: unknown): string | null {
+  if (!wert || typeof wert !== 'object' || !('code' in wert) || typeof (wert as { code: unknown }).code !== 'string') return null
+  return (wert as { code: string }).code
+}
+
+function unbekannt(phase: PersistenzPhase, sqlstate: string | null = null): PersistenzFehler {
+  return persistenzFehlerPruefen({
+    name: 'PersistenzFehler',
+    code: 'UNBEKANNT',
+    speicher: 'UNBEKANNT',
+    wiederaufnahme: true,
+    geschrieben: null,
+    sqlstate,
+    phase,
+  })
+}
+
+function kontextLage(kontext: SchreibvorgangKontext | null | undefined): KontextLage | null {
+  if (!kontext || typeof kontext !== 'object') return null
+  return kontextLagen.get(kontext) ?? null
+}
+
+function kontextSchliessen(kontext: SchreibvorgangKontext): void {
+  if (kontextLagen.has(kontext)) kontextLagen.set(kontext, 'GESCHLOSSEN')
+}
+
+function schreibvorgangBeginnen(kontext: SchreibvorgangKontext): boolean {
+  if (!kontext || typeof kontext !== 'object' || !Object.isFrozen(kontext)) return false
+  const lage = kontextLage(kontext)
+  if (lage === null) {
+    kontextLagen.set(kontext, 'LAUFEND')
+    return true
+  }
+  if (lage !== 'OFFEN') return false
+  kontextLagen.set(kontext, 'LAUFEND')
+  return true
+}
+
+function schreibvorgangNachCommitSchliessen(kontext: SchreibvorgangKontext): void {
+  kontextSchliessen(kontext)
+}
+
+function schreibvorgangRollbackBereitstellen(kontext: SchreibvorgangKontext): boolean {
+  if (kontextLage(kontext) !== 'LAUFEND') return false
+  kontextLagen.set(kontext, 'ROLLBACK_BEREIT')
+  return true
+}
+
+function schreibvorgangUnbekanntSchliessen(
+  kontext: SchreibvorgangKontext,
+  sitzung: SitzungLage,
+  phase: PersistenzPhase,
+  fehler: unknown,
+): PersistenzFehler {
+  const unbekanntFehler = unbekannt(phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, sqlstateLesen(fehler))
+  kontextSchliessen(kontext)
+  sitzungNachFehler(sitzung, unbekanntFehler)
+  return unbekanntFehler
+}
+
+function nachweisAusstellen(fehler: PersistenzFehler, kontext: SchreibvorgangKontext): PersistenzFehler {
+  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
+    return unbekannt(fehler.phase, fehler.sqlstate)
+  }
+  const geprueft = persistenzFehlerPruefen(fehler)
+  if (geprueft.speicher !== 'UNVERAENDERT' || (geprueft.phase !== 'LESEN' && geprueft.phase !== 'VOR_COMMIT')) {
+    kontextSchliessen(kontext)
+    return unbekannt(geprueft.phase, geprueft.sqlstate)
+  }
+  rollbackNachweise.set(geprueft, { kontext, verbraucht: false })
+  kontextLagen.set(kontext, 'NACHWEIS')
+  return geprueft
+}
+
+function persistenzFehlerNachBestaetigtemRollback(wert: unknown, kontext: SchreibvorgangKontext): PersistenzFehler {
+  if (wert && typeof wert === 'object' && (wert as PersistenzFehler).name === 'PersistenzFehler') {
+    const geprueft = persistenzFehlerPruefen(wert)
+    if (geprueft.code === 'UNBEKANNT') {
+      kontextSchliessen(kontext)
+      return geprueft
+    }
+    return nachweisAusstellen(persistenzFehlerErzeugen({
+      code: geprueft.code,
+      phase: 'VOR_COMMIT',
+      sqlstate: geprueft.sqlstate,
+    }), kontext)
+  }
+  const sqlstate = sqlstateLesen(wert)
+  const bekannt = sqlstate ? SQLSTATE_CODE[sqlstate] : undefined
+  if (bekannt) {
+    return nachweisAusstellen(persistenzFehlerErzeugen({ code: bekannt, phase: 'VOR_COMMIT', sqlstate }), kontext)
+  }
+  return nachweisAusstellen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT', sqlstate }), kontext)
+}
+
+function persistenzFehlerNachAdapterRollback(
+  wert: unknown,
+  kontext: SchreibvorgangKontext,
+): PersistenzFehler {
+  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
+    kontextSchliessen(kontext)
+    return unbekannt('COMMIT_GESENDET', sqlstateLesen(wert))
+  }
+  return persistenzFehlerNachBestaetigtemRollback(wert, kontext)
+}
+
+function schreibfehlerPruefen(
+  wert: unknown,
+  kontext?: SchreibvorgangKontext | null,
+): PersistenzFehler {
+  if (!wert || typeof wert !== 'object' || !Object.isFrozen(wert)) {
+    const sqlstate = sqlstateLesen(wert)
+    const phase = wert && typeof wert === 'object' && typeof (wert as PersistenzFehler).phase === 'string'
+      ? (wert as PersistenzFehler).phase
+      : 'COMMIT_GESENDET'
+    return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
+  }
+  const eintrag = rollbackNachweise.get(wert)
+  const lage = kontextLage(kontext)
+  if (
+    !eintrag
+    || eintrag.verbraucht
+    || !kontext
+    || eintrag.kontext !== kontext
+    || lage !== 'NACHWEIS'
+  ) {
+    const sqlstate = sqlstateLesen(wert)
+    const phase = typeof (wert as PersistenzFehler).phase === 'string'
+      ? (wert as PersistenzFehler).phase
+      : 'COMMIT_GESENDET'
+    return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
+  }
+  const geprueft = persistenzFehlerPruefen(wert)
+  if (geprueft.speicher !== 'UNVERAENDERT') return unbekannt(geprueft.phase, geprueft.sqlstate)
+  eintrag.verbraucht = true
+  kontextSchliessen(kontext)
+  return geprueft
+}
 export type VerarbeitungsEingabe = FingerEingabe & {
   fingerabdruck: string
   jetztMs: number
@@ -127,6 +281,7 @@ export type TransaktionalerSpeicher = {
   identitaetLesen: (eingabe: { kunde: string; abo: string }) => { konto: string } | null
   fingerabdruckBilden: (eingabe: FingerEingabe) => string
   dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => Promise<DauerhaftAusgang>
+  schreibfehlerPruefen: (wert: unknown, kontext?: SchreibvorgangKontext | null) => PersistenzFehler
   ereignisLesen: (id: string) => EreignisZeile | null
   aboLesen: (abo: string) => AboStand | null
   alleEreignisse: () => EreignisZeile[]
@@ -331,7 +486,7 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
           werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
         }
         const vorgang = kontext ?? schreibvorgangKontextAnlegen()
-        if (!sitzungWiederverwendenErlaubt(sitzung) || !stripeSchreibadapterLauf.beginnen(vorgang)) {
+        if (!sitzungWiederverwendenErlaubt(sitzung) || !schreibvorgangBeginnen(vorgang)) {
           werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
         }
         const vorher = klonen(welt)
@@ -345,19 +500,19 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
             throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
           }
           phase = 'NACH_COMMIT'
-          stripeSchreibadapterLauf.nachCommitSchliessen(vorgang)
+          schreibvorgangNachCommitSchliessen(vorgang)
           return wert
         } catch (fehler) {
           if (phase === 'VOR_COMMIT') {
             welt = vorher
-            if (!stripeSchreibadapterLauf.rollbackBereitstellen(vorgang)) {
-              werfen(stripeSchreibadapterLauf.unbekanntSchliessen(vorgang, sitzung, 'COMMIT_GESENDET', fehler))
+            if (!schreibvorgangRollbackBereitstellen(vorgang)) {
+              werfen(schreibvorgangUnbekanntSchliessen(vorgang, sitzung, 'COMMIT_GESENDET', fehler))
             }
-            const typisiert = stripeSchreibadapterLauf.nachRollback(fehler, vorgang)
+            const typisiert = persistenzFehlerNachAdapterRollback(fehler, vorgang)
             sitzungNachFehler(sitzung, typisiert)
             throw typisiert
           }
-          werfen(stripeSchreibadapterLauf.unbekanntSchliessen(vorgang, sitzung, phase, fehler))
+          werfen(schreibvorgangUnbekanntSchliessen(vorgang, sitzung, phase, fehler))
         }
       })
     },
@@ -373,6 +528,7 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     alleAbos() {
       return [...welt.staende.values()]
     },
+    schreibfehlerPruefen,
     sitzungWiederverwendenErlaubt() {
       return sitzungWiederverwendenErlaubt(sitzung)
     },

@@ -27,19 +27,19 @@ import {
 } from '@/lib/abo/stripe/integration/identitaet'
 import * as PersistenzFehlerModul from '@/lib/abo/stripe/integration/persistenzfehler'
 import {
-  adapterLaufBinden,
   persistenzFehlerErzeugen,
   persistenzFehlerNachSchreibport,
+  persistenzFehlerPruefen,
   schreibvorgangKontextAnlegen,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
+  type PersistenzCode,
   type PersistenzFehler,
+  type PersistenzPhase,
   type SchreibvorgangKontext,
   type SitzungLage,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
-
-const stripeSchreibadapterLauf = adapterLaufBinden('nativ')
 import type { VerarbeitungsEingabe } from '@/lib/abo/stripe/integration/speicher'
 
 const ausfuehren = promisify(execFile)
@@ -134,6 +134,160 @@ type PsqlSitzung = {
 
 const echteTransaktionskanaele = new WeakSet<NativerTransaktionskanal>()
 
+type KontextLage = 'OFFEN' | 'LAUFEND' | 'ROLLBACK_BEREIT' | 'NACHWEIS' | 'GESCHLOSSEN'
+
+type NachweisEintrag = {
+  kontext: SchreibvorgangKontext
+  verbraucht: boolean
+}
+
+const kontextLagen = new WeakMap<SchreibvorgangKontext, KontextLage>()
+const rollbackNachweise = new WeakMap<object, NachweisEintrag>()
+const SQLSTATE_CODE: Record<string, PersistenzCode> = {
+  JT001: 'WIDERSPRUCH',
+  JT002: 'ZUORDNUNG',
+  JT003: 'EVIDENZ',
+}
+
+function sqlstateLesen(wert: unknown): string | null {
+  if (!wert || typeof wert !== 'object' || !('code' in wert) || typeof (wert as { code: unknown }).code !== 'string') return null
+  return (wert as { code: string }).code
+}
+
+function unbekannt(phase: PersistenzPhase, sqlstate: string | null = null): PersistenzFehler {
+  return persistenzFehlerPruefen({
+    name: 'PersistenzFehler',
+    code: 'UNBEKANNT',
+    speicher: 'UNBEKANNT',
+    wiederaufnahme: true,
+    geschrieben: null,
+    sqlstate,
+    phase,
+  })
+}
+
+function kontextLage(kontext: SchreibvorgangKontext | null | undefined): KontextLage | null {
+  if (!kontext || typeof kontext !== 'object') return null
+  return kontextLagen.get(kontext) ?? null
+}
+
+function kontextSchliessen(kontext: SchreibvorgangKontext): void {
+  if (kontextLagen.has(kontext)) kontextLagen.set(kontext, 'GESCHLOSSEN')
+}
+
+function schreibvorgangBeginnen(kontext: SchreibvorgangKontext): boolean {
+  if (!kontext || typeof kontext !== 'object' || !Object.isFrozen(kontext)) return false
+  const lage = kontextLage(kontext)
+  if (lage === null) {
+    kontextLagen.set(kontext, 'LAUFEND')
+    return true
+  }
+  if (lage !== 'OFFEN') return false
+  kontextLagen.set(kontext, 'LAUFEND')
+  return true
+}
+
+function schreibvorgangNachCommitSchliessen(kontext: SchreibvorgangKontext): void {
+  kontextSchliessen(kontext)
+}
+
+function schreibvorgangRollbackBereitstellen(kontext: SchreibvorgangKontext): boolean {
+  if (kontextLage(kontext) !== 'LAUFEND') return false
+  kontextLagen.set(kontext, 'ROLLBACK_BEREIT')
+  return true
+}
+
+function schreibvorgangUnbekanntSchliessen(
+  kontext: SchreibvorgangKontext,
+  sitzung: SitzungLage,
+  phase: PersistenzPhase,
+  fehler: unknown,
+): PersistenzFehler {
+  const unbekanntFehler = unbekannt(phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, sqlstateLesen(fehler))
+  kontextSchliessen(kontext)
+  sitzungNachFehler(sitzung, unbekanntFehler)
+  return unbekanntFehler
+}
+
+function nachweisAusstellen(fehler: PersistenzFehler, kontext: SchreibvorgangKontext): PersistenzFehler {
+  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
+    return unbekannt(fehler.phase, fehler.sqlstate)
+  }
+  const geprueft = persistenzFehlerPruefen(fehler)
+  if (geprueft.speicher !== 'UNVERAENDERT' || (geprueft.phase !== 'LESEN' && geprueft.phase !== 'VOR_COMMIT')) {
+    kontextSchliessen(kontext)
+    return unbekannt(geprueft.phase, geprueft.sqlstate)
+  }
+  rollbackNachweise.set(geprueft, { kontext, verbraucht: false })
+  kontextLagen.set(kontext, 'NACHWEIS')
+  return geprueft
+}
+
+function persistenzFehlerNachBestaetigtemRollback(wert: unknown, kontext: SchreibvorgangKontext): PersistenzFehler {
+  if (wert && typeof wert === 'object' && (wert as PersistenzFehler).name === 'PersistenzFehler') {
+    const geprueft = persistenzFehlerPruefen(wert)
+    if (geprueft.code === 'UNBEKANNT') {
+      kontextSchliessen(kontext)
+      return geprueft
+    }
+    return nachweisAusstellen(persistenzFehlerErzeugen({
+      code: geprueft.code,
+      phase: 'VOR_COMMIT',
+      sqlstate: geprueft.sqlstate,
+    }), kontext)
+  }
+  const sqlstate = sqlstateLesen(wert)
+  const bekannt = sqlstate ? SQLSTATE_CODE[sqlstate] : undefined
+  if (bekannt) {
+    return nachweisAusstellen(persistenzFehlerErzeugen({ code: bekannt, phase: 'VOR_COMMIT', sqlstate }), kontext)
+  }
+  return nachweisAusstellen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT', sqlstate }), kontext)
+}
+
+function persistenzFehlerNachAdapterRollback(
+  wert: unknown,
+  kontext: SchreibvorgangKontext,
+): PersistenzFehler {
+  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
+    kontextSchliessen(kontext)
+    return unbekannt('COMMIT_GESENDET', sqlstateLesen(wert))
+  }
+  return persistenzFehlerNachBestaetigtemRollback(wert, kontext)
+}
+
+function nativerSchreibfehlerPruefen(
+  wert: unknown,
+  kontext?: SchreibvorgangKontext | null,
+): PersistenzFehler {
+  if (!wert || typeof wert !== 'object' || !Object.isFrozen(wert)) {
+    const sqlstate = sqlstateLesen(wert)
+    const phase = wert && typeof wert === 'object' && typeof (wert as PersistenzFehler).phase === 'string'
+      ? (wert as PersistenzFehler).phase
+      : 'COMMIT_GESENDET'
+    return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
+  }
+  const eintrag = rollbackNachweise.get(wert)
+  const lage = kontextLage(kontext)
+  if (
+    !eintrag
+    || eintrag.verbraucht
+    || !kontext
+    || eintrag.kontext !== kontext
+    || lage !== 'NACHWEIS'
+  ) {
+    const sqlstate = sqlstateLesen(wert)
+    const phase = typeof (wert as PersistenzFehler).phase === 'string'
+      ? (wert as PersistenzFehler).phase
+      : 'COMMIT_GESENDET'
+    return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
+  }
+  const geprueft = persistenzFehlerPruefen(wert)
+  if (geprueft.speicher !== 'UNVERAENDERT') return unbekannt(geprueft.phase, geprueft.sqlstate)
+  eintrag.verbraucht = true
+  kontextSchliessen(kontext)
+  return geprueft
+}
+
 async function nativerAdapterSchreiben<T>(eingabe: {
   kontext: SchreibvorgangKontext
   sitzung: SitzungLage
@@ -145,7 +299,7 @@ async function nativerAdapterSchreiben<T>(eingabe: {
   if (
     !echteTransaktionskanaele.has(eingabe.kanal)
     || !sitzungWiederverwendenErlaubt(eingabe.sitzung)
-    || !stripeSchreibadapterLauf.beginnen(eingabe.kontext)
+    || !schreibvorgangBeginnen(eingabe.kontext)
   ) {
     throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
   }
@@ -168,7 +322,7 @@ async function nativerAdapterSchreiben<T>(eingabe: {
       }
     }
     phase = 'NACH_COMMIT'
-    stripeSchreibadapterLauf.nachCommitSchliessen(eingabe.kontext)
+    schreibvorgangNachCommitSchliessen(eingabe.kontext)
     return wert
   } catch (fehler) {
     if (phase === 'VOR_COMMIT' && begonnenOk) {
@@ -179,13 +333,13 @@ async function nativerAdapterSchreiben<T>(eingabe: {
       } catch {
         zurueck = false
       }
-      if (zurueck && stripeSchreibadapterLauf.rollbackBereitstellen(eingabe.kontext)) {
-        const typisiert = stripeSchreibadapterLauf.nachRollback(fehler, eingabe.kontext)
+      if (zurueck && schreibvorgangRollbackBereitstellen(eingabe.kontext)) {
+        const typisiert = persistenzFehlerNachAdapterRollback(fehler, eingabe.kontext)
         sitzungNachFehler(eingabe.sitzung, typisiert)
         throw typisiert
       }
     }
-    throw stripeSchreibadapterLauf.unbekanntSchliessen(
+    throw schreibvorgangUnbekanntSchliessen(
       eingabe.kontext,
       eingabe.sitzung,
       phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase,
@@ -421,6 +575,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         },
       })
     },
+    schreibfehlerPruefen: nativerSchreibfehlerPruefen,
     sitzungWiederverwendenErlaubt: () => sitzungWiederverwendenErlaubt(sitzung),
     sitzungNeu: () => {
       sitzung = sitzungAnlegen()
@@ -846,12 +1001,12 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     assert.throws(() => {
       ;(rollbackFehler as { code: string }).code = 'UNBEKANNT'
     })
-    const kopie = persistenzFehlerNachSchreibport({ ...(rollbackFehler as object) }, nachweisKontext)
+    const kopie = nativerSchreibfehlerPruefen({ ...(rollbackFehler as object) }, nachweisKontext)
     assert.equal(kopie.code, 'UNBEKANNT')
-    const bestaetigt = persistenzFehlerNachSchreibport(rollbackFehler, nachweisKontext)
+    const bestaetigt = nativerSchreibfehlerPruefen(rollbackFehler, nachweisKontext)
     assert.equal(bestaetigt.speicher, 'UNVERAENDERT')
     assert.equal(bestaetigt.geschrieben, false)
-    const wiederverwendet = persistenzFehlerNachSchreibport(rollbackFehler, nachweisKontext)
+    const wiederverwendet = nativerSchreibfehlerPruefen(rollbackFehler, nachweisKontext)
     assert.equal(wiederverwendet.code, 'UNBEKANNT')
 
     const fremdQuelle = stripeEreignis({ id: 'evt_nativ_r4_fremd_quelle' })
@@ -926,7 +1081,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         identitaet: rollbackGelesen.identitaet,
       }, rollbackKontext),
       (fehler: unknown) => {
-        const geprueft = persistenzFehlerNachSchreibport(fehler, rollbackKontext)
+        const geprueft = nativerSchreibfehlerPruefen(fehler, rollbackKontext)
         assert.equal(geprueft.speicher, 'UNVERAENDERT')
         assert.equal(geprueft.geschrieben, false)
         return true
@@ -995,8 +1150,8 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     await Promise.all([aBereit.promise, bBereit.promise])
     frei.resolve()
     const [ausA, ausB] = await Promise.all([laufA, laufB])
-    assert.equal(persistenzFehlerNachSchreibport(ausA.fehler, ausA.kontext).speicher, 'UNVERAENDERT')
-    assert.equal(persistenzFehlerNachSchreibport(ausB.fehler, ausB.kontext).speicher, 'UNVERAENDERT')
+    assert.equal(nativerSchreibfehlerPruefen(ausA.fehler, ausA.kontext).speicher, 'UNVERAENDERT')
+    assert.equal(nativerSchreibfehlerPruefen(ausB.fehler, ausB.kontext).speicher, 'UNVERAENDERT')
 
     const g03A = deferred()
     const g03B = deferred()
@@ -1009,8 +1164,8 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     await Promise.all([g03A.promise, g03B.promise])
     g03Frei.resolve()
     const [ausC, ausD] = await Promise.all([laufC, laufD])
-    assert.equal(persistenzFehlerNachSchreibport(ausC.fehler, ausD.kontext).code, 'UNBEKANNT')
-    assert.equal(persistenzFehlerNachSchreibport(ausD.fehler, ausC.kontext).code, 'UNBEKANNT')
+    assert.equal(nativerSchreibfehlerPruefen(ausC.fehler, ausD.kontext).code, 'UNBEKANNT')
+    assert.equal(nativerSchreibfehlerPruefen(ausD.fehler, ausC.kontext).code, 'UNBEKANNT')
 
     snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:06:00.000Z')
     const commitKontext = schreibvorgangKontextAnlegen()
@@ -1046,7 +1201,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const sitzungE = psqlSitzungOeffnen(bins.psql, cluster)
     t.after(() => sitzungE.schliessen())
     const ausE = await rollbackNativ('evt_nativ_r5_g02_a', sitzungE)
-    const fremd = persistenzFehlerNachSchreibport(ausE.fehler, commitKontext)
+    const fremd = nativerSchreibfehlerPruefen(ausE.fehler, commitKontext)
     assert.equal(fremd.code, 'UNBEKANNT')
     assert.equal(fremd.geschrieben, null)
     assert.equal(fremd.wiederaufnahme, true)
@@ -1062,7 +1217,9 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     )
     assert.equal(g04.code, 'UNBEKANNT')
     assert.equal('stripeSchreibadapterLauf' in PersistenzFehlerModul, false)
-    const g04OhneRollback = stripeSchreibadapterLauf.nachRollback(
+    assert.equal('adapterLaufBinden' in PersistenzFehlerModul, false)
+    assert.equal('adapterAufrufErlaubt' in PersistenzFehlerModul, false)
+    const g04OhneRollback = nativerSchreibfehlerPruefen(
       persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }),
       g04Kontext,
     )
@@ -1081,7 +1238,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         },
       }),
       (fehler: unknown) => {
-        const geprueft = persistenzFehlerNachSchreibport(fehler, g04FakeKontext)
+        const geprueft = nativerSchreibfehlerPruefen(fehler, g04FakeKontext)
         assert.equal(geprueft.code, 'UNBEKANNT')
         assert.equal(geprueft.geschrieben, null)
         assert.equal(geprueft.wiederaufnahme, true)
@@ -1094,7 +1251,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     await assert.rejects(
       () => ports.dauerhaftVerarbeiten(g05Eingabe, g05Kontext),
       (fehler: unknown) => {
-        const geprueft = persistenzFehlerNachSchreibport(fehler, g05Kontext)
+        const geprueft = nativerSchreibfehlerPruefen(fehler, g05Kontext)
         assert.equal(geprueft.speicher, 'UNVERAENDERT')
         assert.equal(geprueft.geschrieben, false)
         return true
@@ -1136,7 +1293,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     } catch (fehler) {
       g06Fehler = fehler
     }
-    const g06 = persistenzFehlerNachSchreibport(g06Fehler, g06Kontext)
+    const g06 = nativerSchreibfehlerPruefen(g06Fehler, g06Kontext)
     assert.equal(g06.speicher, 'UNBEKANNT')
     assert.equal(g06.geschrieben, null)
     assert.equal(g06.wiederaufnahme, true)
@@ -1155,9 +1312,9 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     }
     assert.ok(g07Fehler && typeof g07Fehler === 'object')
     assert.equal(Object.isFrozen(g07Fehler), true)
-    assert.equal(persistenzFehlerNachSchreibport({ ...(g07Fehler as object) }, g07Kontext).code, 'UNBEKANNT')
-    assert.equal(persistenzFehlerNachSchreibport(g07Fehler, g07Kontext).speicher, 'UNVERAENDERT')
-    assert.equal(persistenzFehlerNachSchreibport(g07Fehler, g07Kontext).code, 'UNBEKANNT')
+    assert.equal(nativerSchreibfehlerPruefen({ ...(g07Fehler as object) }, g07Kontext).code, 'UNBEKANNT')
+    assert.equal(nativerSchreibfehlerPruefen(g07Fehler, g07Kontext).speicher, 'UNVERAENDERT')
+    assert.equal(nativerSchreibfehlerPruefen(g07Fehler, g07Kontext).code, 'UNBEKANNT')
   })
 
   await t.test('Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters', async () => {

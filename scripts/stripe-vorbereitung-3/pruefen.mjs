@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Lokale Prüfwerkbank. Kein Anbieteraufruf, keine gehostete Datenbank, keine ENV-Aktivierung.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 
 const wurzel = process.cwd()
@@ -13,6 +14,7 @@ mkdirSync(join(evidence, 'vorher-fce8c1be'), { recursive: true })
 mkdirSync(join(evidence, 'vorher-09c16bc3'), { recursive: true })
 mkdirSync(join(evidence, 'vorher-4cfe38e9'), { recursive: true })
 mkdirSync(join(evidence, 'vorher-8e45f1b4'), { recursive: true })
+mkdirSync(join(evidence, 'vorher-72771b42'), { recursive: true })
 
 const geschuetzt = [
   'lib/abo/abo-stand.ts',
@@ -67,6 +69,119 @@ const codeHashes = Object.fromEntries(neueDateien.map((datei) => [
   createHash('sha256').update(readFileSync(join(wurzel, datei))).digest('hex'),
 ]))
 writeFileSync(join(evidence, 'datei-hashes.json'), `${JSON.stringify(codeHashes, null, 2)}\n`)
+
+const persistenzQuelle = readFileSync(join(wurzel, 'lib/abo/stripe/integration/persistenzfehler.ts'), 'utf8')
+const speicherQuelle = readFileSync(join(wurzel, 'lib/abo/stripe/integration/speicher.ts'), 'utf8')
+const nativeQuelle = readFileSync(join(wurzel, 'lib/abo/stripe/integration/native.test.ts'), 'utf8')
+const verarbeitungQuelle = readFileSync(join(wurzel, 'lib/abo/stripe/integration/verarbeitung.ts'), 'utf8')
+const exportNamen = (quelle) => [...quelle.matchAll(/^export\s+(?:async\s+)?(?:function|const|type|class)\s+([A-Za-z0-9_]+)/gm)].map((treffer) => treffer[1])
+const persistenzExporte = exportNamen(persistenzQuelle)
+const speicherExporte = exportNamen(speicherQuelle)
+const verbotenePersistenz = [
+  'adapterLaufBinden',
+  'adapterAufrufErlaubt',
+  'rollbackNachweisBestaetigen',
+  'persistenzFehlerNachRollback',
+  'persistenzFehlerNachAdapterRollback',
+  'schreibvorgangBeginnen',
+  'schreibvorgangRollbackBereitstellen',
+  'nachweisAusstellen',
+]
+const modulgrenze = {
+  persistenzExporte,
+  speicherExporte,
+  persistenzOhneNachweiserzeugung: verbotenePersistenz.every((name) => !persistenzExporte.includes(name) && !persistenzQuelle.includes(`export function ${name}`) && !persistenzQuelle.includes(`export const ${name}`)),
+  keineStacktracePruefung: ![persistenzQuelle, speicherQuelle, nativeQuelle, verarbeitungQuelle].some((quelle) => quelle.includes('Error().stack')),
+  keineDateinamenAdapterentscheidung: ![persistenzQuelle, speicherQuelle, verarbeitungQuelle].some((quelle) => /speicher\.ts|native\.test\.ts/.test(quelle)),
+  speicherOhneAdapterLaufBinden: !speicherQuelle.includes('adapterLaufBinden(') && !speicherQuelle.includes('adapterAufrufErlaubt'),
+  nativOhneAdapterLaufBinden: !nativeQuelle.includes('adapterLaufBinden(') && !nativeQuelle.includes('adapterAufrufErlaubt('),
+}
+writeFileSync(join(evidence, 'modulgrenze.json'), `${JSON.stringify(modulgrenze, null, 2)}\n`)
+if (
+  !modulgrenze.persistenzOhneNachweiserzeugung
+  || !modulgrenze.keineStacktracePruefung
+  || !modulgrenze.keineDateinamenAdapterentscheidung
+  || !modulgrenze.speicherOhneAdapterLaufBinden
+  || !modulgrenze.nativOhneAdapterLaufBinden
+) {
+  console.error(modulgrenze)
+  process.exit(1)
+}
+
+const jsOrdner = mkdtempSync(join(tmpdir(), 'stripe-s3-r6-js-'))
+const jsBau = spawnSync(join(wurzel, 'node_modules/.bin/esbuild'), [
+  'lib/abo/stripe/integration/speicher.ts',
+  'lib/abo/stripe/integration/persistenzfehler.ts',
+  '--bundle',
+  '--platform=node',
+  '--format=esm',
+  `--outdir=${jsOrdner}`,
+  '--out-extension:.js=.js',
+], { cwd: wurzel, encoding: 'utf8' })
+if (jsBau.status !== 0) {
+  console.error(jsBau.stdout)
+  console.error(jsBau.stderr)
+  process.exit(jsBau.status ?? 1)
+}
+const jsSpeicher = readFileSync(join(jsOrdner, 'speicher.js'), 'utf8')
+const jsPersistenz = readFileSync(join(jsOrdner, 'persistenzfehler.js'), 'utf8')
+if (jsSpeicher.includes('Error().stack') || jsPersistenz.includes('Error().stack') || jsPersistenz.includes('adapterLaufBinden') || jsPersistenz.includes('adapterAufrufErlaubt') || /speicher\.ts|native\.test\.ts/.test(jsPersistenz)) {
+  console.error('kompilierter Build enthält noch Stacktrace- oder Dateinamenabhängigkeit')
+  process.exit(1)
+}
+writeFileSync(join(jsOrdner, 'lauf.mjs'), `
+import { transaktionalenSpeicherAnlegen } from './speicher.js'
+import { persistenzFehlerErzeugen, schreibvorgangKontextAnlegen } from './persistenzfehler.js'
+import { fingerabdruckLokalBilden } from './fingerabdruck.js'
+`)
+const jsLauf = spawnSync(process.execPath, ['--input-type=module', '-e', `
+import { pathToFileURL } from 'node:url'
+const wurzel = ${JSON.stringify(jsOrdner)}
+const speicherModul = await import(pathToFileURL(wurzel + '/speicher.js').href)
+const persistenz = await import(pathToFileURL(wurzel + '/persistenzfehler.js').href)
+if ('adapterLaufBinden' in persistenz || 'adapterAufrufErlaubt' in persistenz) {
+  throw new Error('mint_export_im_js_build')
+}
+const speicher = speicherModul.transaktionalenSpeicherAnlegen({ fehlerVorher: true })
+speicher.kontoAktivieren('11111111-1111-4111-8111-111111111111')
+speicher.identitaetBinden({ konto: '11111111-1111-4111-8111-111111111111', kunde: 'cus_synthetisch_1', abo: 'sub_synthetisch_1' })
+const kontext = persistenz.schreibvorgangKontextAnlegen()
+let gefangen
+try {
+  await speicher.dauerhaftVerarbeiten({
+    ereignisId: 'evt_r6_js',
+    ereignisTyp: 'customer.subscription.updated',
+    kunde: 'cus_synthetisch_1',
+    abo: 'sub_synthetisch_1',
+    status: 'aktiv',
+    gueltigAb: '2026-12-01T00:00:00.000Z',
+    gueltigBis: '2027-01-01T00:00:00.000Z',
+    anbieterStand: '2026-12-15T12:00:00.000Z',
+    fingerabdruck: 'x',
+    jetztMs: Date.parse('2026-12-15T12:00:00.000Z'),
+    ereignisIdentitaet: 'x',
+    identitaet: { format: 'stripe-ereignis-identitaet-1' },
+  }, kontext)
+} catch (fehler) {
+  gefangen = fehler
+}
+const nachweis = speicher.schreibfehlerPruefen(gefangen, kontext)
+if (nachweis.speicher !== 'UNVERAENDERT' || nachweis.geschrieben !== false) {
+  throw new Error('js_rollback_nicht_bestaetigt:' + JSON.stringify(nachweis))
+}
+const ohne = persistenz.persistenzFehlerNachSchreibport(gefangen, kontext)
+if (ohne.code !== 'UNBEKANNT' || ohne.geschrieben !== null) {
+  throw new Error('persistenz_modul_darf_nicht_verbrauchen')
+}
+console.log('JS_ADAPTER_PASS')
+`], { cwd: wurzel, encoding: 'utf8' })
+writeFileSync(join(evidence, 'js-build-nachweis.txt'), `${jsBau.stdout}${jsBau.stderr}${jsLauf.stdout}${jsLauf.stderr}`)
+rmSync(jsOrdner, { recursive: true, force: true })
+if (jsLauf.status !== 0 || !`${jsLauf.stdout}`.includes('JS_ADAPTER_PASS')) {
+  console.error(jsLauf.stdout)
+  console.error(jsLauf.stderr)
+  process.exit(jsLauf.status ?? 1)
+}
 
 const lauf = (args, extraEnv = {}) => spawnSync(process.execPath, args, {
   cwd: wurzel,
@@ -135,6 +250,8 @@ const nachweis = {
   kosten: 'CHF 0',
   vertragUndSlices: 'PASS',
   native: 'PASS',
+  modulgrenze: 'PASS',
+  jsBuild: 'PASS',
   postgresql16: pg16Version,
   postgresql17: pg17Version,
   netzwerk: 'in den Vertragstests gesperrt',
@@ -152,7 +269,7 @@ const sammle = (ordner) => {
   for (const name of readdirSync(ordner).sort()) {
     const pfad = join(ordner, name)
     if (statSync(pfad).isDirectory()) {
-      if (name === 'vorher-10072a34' || name === 'vorher-fce8c1be' || name === 'vorher-09c16bc3' || name === 'vorher-4cfe38e9' || name === 'vorher-8e45f1b4') continue
+      if (name === 'vorher-10072a34' || name === 'vorher-fce8c1be' || name === 'vorher-09c16bc3' || name === 'vorher-4cfe38e9' || name === 'vorher-8e45f1b4' || name === 'vorher-72771b42') continue
       gefunden.push(...sammle(pfad))
     }
     else if (name !== 'SHA256SUMS') gefunden.push(relative(evidence, pfad))

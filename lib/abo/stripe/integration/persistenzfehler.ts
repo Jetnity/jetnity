@@ -1,6 +1,7 @@
 // Typisierter Persistenzfehlervertrag. Freitext und Regex klassifizieren nichts.
 // UNVERAENDERT nach einem Schreibversuch gilt nur mit einmaligem, vorgangsgebundenem
 // Rollback-Nachweis des transaktionsführenden Adapters.
+// Dieses Modul erzeugt keine Rollback-Nachweise und bestätigt keine Transaktionsphasen.
 
 export type SpeicherLage = 'UNVERAENDERT' | 'UNBEKANNT'
 export type PersistenzPhase = 'LESEN' | 'VOR_COMMIT' | 'COMMIT_GESENDET' | 'NACH_COMMIT'
@@ -28,29 +29,8 @@ const SQLSTATE_CODE: Record<string, PersistenzCode> = {
   JT003: 'EVIDENZ',
 }
 
-type KontextLage = 'OFFEN' | 'LAUFEND' | 'ROLLBACK_BEREIT' | 'NACHWEIS' | 'GESCHLOSSEN'
-
-type NachweisEintrag = {
-  kontext: SchreibvorgangKontext
-  verbraucht: boolean
-}
-
-const kontextLagen = new WeakMap<SchreibvorgangKontext, KontextLage>()
-const rollbackNachweise = new WeakMap<object, NachweisEintrag>()
-
 export function schreibvorgangKontextAnlegen(): SchreibvorgangKontext {
-  const kontext = Object.freeze({ kennung: Symbol('stripe-schreibvorgang') })
-  kontextLagen.set(kontext, 'OFFEN')
-  return kontext
-}
-
-function kontextLage(kontext: SchreibvorgangKontext | null | undefined): KontextLage | null {
-  if (!kontext || typeof kontext !== 'object') return null
-  return kontextLagen.get(kontext) ?? null
-}
-
-function kontextSchliessen(kontext: SchreibvorgangKontext): void {
-  if (kontextLagen.has(kontext)) kontextLagen.set(kontext, 'GESCHLOSSEN')
+  return Object.freeze({ kennung: Symbol('stripe-schreibvorgang') })
 }
 
 function einfrieren(fehler: PersistenzFehler): PersistenzFehler {
@@ -143,100 +123,17 @@ export function persistenzFehlerAusUnbekannt(wert: unknown, phase: PersistenzPha
   return unbekannt(phase, sqlstate)
 }
 
-function schreibvorgangBeginnen(kontext: SchreibvorgangKontext): boolean {
-  if (kontextLage(kontext) !== 'OFFEN') return false
-  kontextLagen.set(kontext, 'LAUFEND')
-  return true
-}
-
-function schreibvorgangNachCommitSchliessen(kontext: SchreibvorgangKontext): void {
-  kontextSchliessen(kontext)
-}
-
-function schreibvorgangRollbackBereitstellen(kontext: SchreibvorgangKontext): boolean {
-  if (kontextLage(kontext) !== 'LAUFEND') return false
-  kontextLagen.set(kontext, 'ROLLBACK_BEREIT')
-  return true
-}
-
-function schreibvorgangUnbekanntSchliessen(
-  kontext: SchreibvorgangKontext,
-  sitzung: SitzungLage,
-  phase: PersistenzPhase,
-  fehler: unknown,
-): PersistenzFehler {
-  const unbekanntFehler = unbekannt(phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, sqlstateLesen(fehler))
-  kontextSchliessen(kontext)
-  sitzungNachFehler(sitzung, unbekanntFehler)
-  return unbekanntFehler
-}
-
-function nachweisAusstellen(fehler: PersistenzFehler, kontext: SchreibvorgangKontext): PersistenzFehler {
-  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
-    return unbekannt(fehler.phase, fehler.sqlstate)
-  }
-  const geprueft = persistenzFehlerPruefen(fehler)
-  if (geprueft.speicher !== 'UNVERAENDERT' || (geprueft.phase !== 'LESEN' && geprueft.phase !== 'VOR_COMMIT')) {
-    kontextSchliessen(kontext)
-    return unbekannt(geprueft.phase, geprueft.sqlstate)
-  }
-  rollbackNachweise.set(geprueft, { kontext, verbraucht: false })
-  kontextLagen.set(kontext, 'NACHWEIS')
-  return geprueft
-}
-
-function persistenzFehlerNachBestaetigtemRollback(wert: unknown, kontext: SchreibvorgangKontext): PersistenzFehler {
-  if (wert && typeof wert === 'object' && (wert as PersistenzFehler).name === 'PersistenzFehler') {
-    const geprueft = persistenzFehlerPruefen(wert)
-    if (geprueft.code === 'UNBEKANNT') {
-      kontextSchliessen(kontext)
-      return geprueft
-    }
-    return nachweisAusstellen(persistenzFehlerErzeugen({
-      code: geprueft.code,
-      phase: 'VOR_COMMIT',
-      sqlstate: geprueft.sqlstate,
-    }), kontext)
-  }
-  const sqlstate = sqlstateLesen(wert)
-  const bekannt = sqlstate ? SQLSTATE_CODE[sqlstate] : undefined
-  if (bekannt) {
-    return nachweisAusstellen(persistenzFehlerErzeugen({ code: bekannt, phase: 'VOR_COMMIT', sqlstate }), kontext)
-  }
-  return nachweisAusstellen(persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT', sqlstate }), kontext)
-}
-
+// Ohne Nachweisautorität dieses Moduls bleibt jeder Schreibport-Fehler geschlossen.
 export function persistenzFehlerNachSchreibport(
   wert: unknown,
   kontext?: SchreibvorgangKontext | null,
 ): PersistenzFehler {
-  if (!wert || typeof wert !== 'object' || !Object.isFrozen(wert)) {
-    const sqlstate = sqlstateLesen(wert)
-    const phase = wert && typeof wert === 'object' && PHASEN.has((wert as PersistenzFehler).phase)
-      ? (wert as PersistenzFehler).phase
-      : 'COMMIT_GESENDET'
-    return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
-  }
-  const eintrag = rollbackNachweise.get(wert)
-  const lage = kontextLage(kontext)
-  if (
-    !eintrag
-    || eintrag.verbraucht
-    || !kontext
-    || eintrag.kontext !== kontext
-    || lage !== 'NACHWEIS'
-  ) {
-    const sqlstate = sqlstateLesen(wert)
-    const phase = PHASEN.has((wert as PersistenzFehler).phase)
-      ? (wert as PersistenzFehler).phase
-      : 'COMMIT_GESENDET'
-    return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
-  }
-  const geprueft = persistenzFehlerPruefen(wert)
-  if (geprueft.speicher !== 'UNVERAENDERT') return unbekannt(geprueft.phase, geprueft.sqlstate)
-  eintrag.verbraucht = true
-  kontextSchliessen(kontext)
-  return geprueft
+  void kontext
+  const sqlstate = sqlstateLesen(wert)
+  const phase = wert && typeof wert === 'object' && PHASEN.has((wert as PersistenzFehler).phase)
+    ? (wert as PersistenzFehler).phase
+    : 'COMMIT_GESENDET'
+  return unbekannt(phase === 'LESEN' ? 'COMMIT_GESENDET' : phase, sqlstate)
 }
 
 export type SitzungLage = {
@@ -253,91 +150,4 @@ export function sitzungNachFehler(sitzung: SitzungLage, fehler: PersistenzFehler
 
 export function sitzungWiederverwendenErlaubt(sitzung: SitzungLage): boolean {
   return sitzung.belastet === false
-}
-
-function persistenzFehlerNachAdapterRollback(
-  wert: unknown,
-  kontext: SchreibvorgangKontext,
-): PersistenzFehler {
-  if (kontextLage(kontext) !== 'ROLLBACK_BEREIT') {
-    kontextSchliessen(kontext)
-    return unbekannt('COMMIT_GESENDET', sqlstateLesen(wert))
-  }
-  return persistenzFehlerNachBestaetigtemRollback(wert, kontext)
-}
-
-type AdapterArt = 'speicher' | 'nativ'
-
-export type SchreibadapterLauf = {
-  beginnen: (kontext: SchreibvorgangKontext) => boolean
-  nachCommitSchliessen: (kontext: SchreibvorgangKontext) => void
-  rollbackBereitstellen: (kontext: SchreibvorgangKontext) => boolean
-  unbekanntSchliessen: (
-    kontext: SchreibvorgangKontext,
-    sitzung: SitzungLage,
-    phase: PersistenzPhase,
-    fehler: unknown,
-  ) => PersistenzFehler
-  nachRollback: (wert: unknown, kontext: SchreibvorgangKontext) => PersistenzFehler
-}
-
-const gebundeneAdapterLaeufe = new Map<AdapterArt, SchreibadapterLauf>()
-
-function adapterAufrufErlaubt(): boolean {
-  const stack = new Error().stack ?? ''
-  return /[/\\]lib[/\\]abo[/\\]stripe[/\\]integration[/\\](?:speicher\.ts|native\.test\.ts)(?:$|[?:])/m.test(stack)
-}
-
-function adapterLaufBauen(): SchreibadapterLauf {
-  return Object.freeze({
-    beginnen(kontext: SchreibvorgangKontext): boolean {
-      if (!adapterAufrufErlaubt()) return false
-      return schreibvorgangBeginnen(kontext)
-    },
-    nachCommitSchliessen(kontext: SchreibvorgangKontext): void {
-      if (!adapterAufrufErlaubt()) {
-        kontextSchliessen(kontext)
-        return
-      }
-      schreibvorgangNachCommitSchliessen(kontext)
-    },
-    rollbackBereitstellen(kontext: SchreibvorgangKontext): boolean {
-      if (!adapterAufrufErlaubt()) return false
-      return schreibvorgangRollbackBereitstellen(kontext)
-    },
-    unbekanntSchliessen(
-      kontext: SchreibvorgangKontext,
-      sitzung: SitzungLage,
-      phase: PersistenzPhase,
-      fehler: unknown,
-    ): PersistenzFehler {
-      if (!adapterAufrufErlaubt()) {
-        kontextSchliessen(kontext)
-        return unbekannt(phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, sqlstateLesen(fehler))
-      }
-      return schreibvorgangUnbekanntSchliessen(kontext, sitzung, phase, fehler)
-    },
-    nachRollback(wert: unknown, kontext: SchreibvorgangKontext): PersistenzFehler {
-      if (!adapterAufrufErlaubt()) {
-        kontextSchliessen(kontext)
-        return unbekannt('COMMIT_GESENDET', sqlstateLesen(wert))
-      }
-      return persistenzFehlerNachAdapterRollback(wert, kontext)
-    },
-  })
-}
-
-// Nur speicher.ts und native.test.ts dürfen den Lauf binden. Ein fremder Aufrufer erhält keinen Lauf.
-export function adapterLaufBinden(art: AdapterArt): SchreibadapterLauf {
-  if (art !== 'speicher' && art !== 'nativ') {
-    throw new Error('adapter_lauf_nicht_autorisiert')
-  }
-  if (!adapterAufrufErlaubt()) {
-    throw new Error('adapter_lauf_nicht_autorisiert')
-  }
-  const vorhanden = gebundeneAdapterLaeufe.get(art)
-  if (vorhanden) return vorhanden
-  const lauf = adapterLaufBauen()
-  gebundeneAdapterLaeufe.set(art, lauf)
-  return lauf
 }

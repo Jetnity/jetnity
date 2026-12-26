@@ -46,6 +46,7 @@ export type IntegrationsPorts = {
   anbieterStandLesen: (aboRef: string) => Promise<unknown>
   fingerabdruckBilden: (eingabe: FingerEingabe) => string | Promise<string>
   dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => DauerhaftAusgang | Promise<DauerhaftAusgang>
+  schreibfehlerPruefen?: (wert: unknown, kontext?: SchreibvorgangKontext | null) => PersistenzFehler
   sitzungWiederverwendenErlaubt?: () => boolean
   sitzungNeu?: () => void
 }
@@ -131,7 +132,14 @@ function persistenzAusFehler(fehler: unknown, phase: PersistenzFehler['phase']):
   return ausPersistenz(persistenzFehlerAusUnbekannt(fehler, phase))
 }
 
-function persistenzNachSchreiben(fehler: unknown, kontext: SchreibvorgangKontext): IntegrationsAusgang {
+function persistenzNachSchreiben(
+  ports: IntegrationsPorts,
+  fehler: unknown,
+  kontext: SchreibvorgangKontext,
+): IntegrationsAusgang {
+  if (typeof ports.schreibfehlerPruefen === 'function') {
+    return ausPersistenz(ports.schreibfehlerPruefen(fehler, kontext))
+  }
   return ausPersistenz(persistenzFehlerNachSchreibport(fehler, kontext))
 }
 
@@ -173,7 +181,7 @@ async function dauerhaftSchreiben(
     const dauerhaft = await ports.dauerhaftVerarbeiten({ ...eingabe, fingerabdruck }, kontext)
     return erfolg(dauerhaft)
   } catch (fehler) {
-    return persistenzNachSchreiben(fehler, kontext)
+    return persistenzNachSchreiben(ports, fehler, kontext)
   }
 }
 
@@ -250,7 +258,7 @@ export async function integrationLokalVerarbeiten(eingabe: {
       }, kontext)
       return erfolg(dauerhaft)
     } catch (fehler) {
-      return persistenzNachSchreiben(fehler, kontext)
+      return persistenzNachSchreiben(eingabe.ports, fehler, kontext)
     }
   }
 
