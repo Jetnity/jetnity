@@ -59,10 +59,16 @@ export function anzeigenameSicher(roh) {
     : ohneSteuer
 }
 
+function speicherBestaetigt(eintrag) {
+  return eintrag.phase === 'bestaetigt'
+}
+
 function sichtbarerZustand(eintrag) {
-  if (eintrag.planpunktGeloescht) return 'planpunkt_geloescht_entscheid_offen'
-  if (eintrag.loeschenFehlgeschlagen) return 'loeschen_fehlgeschlagen'
-  if (eintrag.phase === 'bestaetigt') return 'gespeichert'
+  if (eintrag.planpunktGeloescht && speicherBestaetigt(eintrag) && !eintrag.loeschenFehlgeschlagen) {
+    return 'planpunkt_geloescht_entscheid_offen'
+  }
+  if (eintrag.loeschenFehlgeschlagen && speicherBestaetigt(eintrag)) return 'loeschen_fehlgeschlagen'
+  if (speicherBestaetigt(eintrag)) return 'gespeichert'
   if (eintrag.speichernFehlgeschlagen) return 'speichern_fehlgeschlagen'
   if (eintrag.phase === 'reserviert' || eintrag.phase === 'objekt_geschrieben' || eintrag.phase === 'loeschen_objekt') {
     return 'speichern_ausstehend'
@@ -110,6 +116,9 @@ export class SynthetischerSpeicher {
       contentSha256: eintrag.contentSha256,
       objektPfad: eintrag.objektPfad,
       phase: eintrag.phase,
+      speicherBestaetigt: speicherBestaetigt(eintrag),
+      planpunktGeloescht: eintrag.planpunktGeloescht,
+      bestandUngeklaert: Boolean(eintrag.bestandUngeklaert),
     }
   }
 
@@ -188,6 +197,7 @@ export class SynthetischerSpeicher {
       planpunktGeloescht: false,
       speichernFehlgeschlagen: false,
       loeschenFehlgeschlagen: false,
+      bestandUngeklaert: false,
     }
     this.metadaten.set(documentId, eintrag)
     this.nachClientRef.set(schluessel, documentId)
@@ -236,8 +246,7 @@ export class SynthetischerSpeicher {
     if (eintrag.ownerId !== input.ownerId) throw new Error('Fremde Eigentümeridentität.')
     if (eintrag.tripId !== input.tripId) throw new Error('Falsche Reise-ID.')
     if (eintrag.originalItemId !== input.originalItemId) throw new Error('Unbekannte Original-ID.')
-    const zustand = sichtbarerZustand(eintrag)
-    if (zustand !== 'gespeichert' && zustand !== 'loeschen_fehlgeschlagen' && zustand !== 'planpunkt_geloescht_entscheid_offen') {
+    if (!speicherBestaetigt(eintrag)) {
       throw new Error('Dokument ist nicht bestätigt gespeichert.')
     }
     const objekt = this.objekte.get(eintrag.objektPfad)
@@ -253,11 +262,12 @@ export class SynthetischerSpeicher {
     if (eintrag.ownerId !== input.ownerId || eintrag.tripId !== input.tripId || eintrag.originalItemId !== input.originalItemId) {
       throw new Error('Fremde Eigentümeridentität.')
     }
+    const vorherigePhase = eintrag.phase
     eintrag.phase = 'loeschen_objekt'
     if (this.adapterFehler === 'loeschen') {
       this.adapterFehler = null
-      eintrag.loeschenFehlgeschlagen = true
-      eintrag.phase = 'bestaetigt'
+      eintrag.phase = vorherigePhase
+      if (vorherigePhase === 'bestaetigt') eintrag.loeschenFehlgeschlagen = true
       this.#protokoll(eintrag, 'loeschen_fehlgeschlagen')
       throw new Error('Entfernen fehlgeschlagen.')
     }
@@ -340,10 +350,33 @@ export class SynthetischerSpeicher {
     this.audit.push({ aktion: 'konto_geloescht', ownerId })
   }
 
+  #bestandUngeklaertFuer(ownerId) {
+    return [...this.metadaten.values()].filter((eintrag) => (
+      eintrag.ownerId === ownerId
+      && speicherBestaetigt(eintrag)
+      && !this.objekte.has(eintrag.objektPfad)
+    ))
+  }
+
+  anzeige(ownerId, erwartetOwnerId) {
+    this.#eigentuemer(ownerId, erwartetOwnerId)
+    const ungeklaert = this.#bestandUngeklaertFuer(ownerId)
+    return {
+      vollstaendig: ungeklaert.length === 0,
+      ungeklaerteFaelle: ungeklaert.map((eintrag) => eintrag.documentId),
+      dokumente: [...this.metadaten.values()]
+        .filter((eintrag) => eintrag.ownerId === ownerId)
+        .map((eintrag) => this.#sicht(eintrag)),
+    }
+  }
+
   exportieren(ownerId, erwartetOwnerId) {
     this.#eigentuemer(ownerId, erwartetOwnerId)
+    if (this.#bestandUngeklaertFuer(ownerId).length) {
+      throw new Error('Export unvollständig: Referenz ohne Speicherobjekt.')
+    }
     const dokumente = [...this.metadaten.values()]
-      .filter((eintrag) => eintrag.ownerId === ownerId && eintrag.phase === 'bestaetigt')
+      .filter((eintrag) => eintrag.ownerId === ownerId && speicherBestaetigt(eintrag))
       .map((eintrag) => {
         const objekt = this.objekte.get(eintrag.objektPfad)
         if (!objekt) throw new Error('Export unvollständig: Referenz ohne Speicherobjekt.')
@@ -355,16 +388,21 @@ export class SynthetischerSpeicher {
     return {
       schema: 'jetnity.account-export.documents.a0-proposal',
       oeffentlicheUrl: null,
+      vollstaendig: true,
       dokumente,
     }
   }
 
   verwaisteFinden() {
     const ohneObjekt = []
+    const unbestaetigt = []
     const ohneMetadaten = []
     for (const eintrag of this.metadaten.values()) {
-      if (eintrag.phase === 'bestaetigt' && !this.objekte.has(eintrag.objektPfad)) {
+      if (speicherBestaetigt(eintrag) && !this.objekte.has(eintrag.objektPfad)) {
         ohneObjekt.push(eintrag.documentId)
+      }
+      if (eintrag.phase === 'reserviert' || eintrag.phase === 'objekt_geschrieben') {
+        unbestaetigt.push(eintrag.documentId)
       }
     }
     for (const pfad of this.objekte.keys()) {
@@ -372,7 +410,7 @@ export class SynthetischerSpeicher {
       const eintrag = this.metadaten.get(documentId)
       if (!eintrag || eintrag.objektPfad !== pfad) ohneMetadaten.push(pfad)
     }
-    return { ohneObjekt, ohneMetadaten }
+    return { ohneObjekt, unbestaetigt, ohneMetadaten }
   }
 
   verwaisteBereinigen() {
@@ -380,15 +418,15 @@ export class SynthetischerSpeicher {
     for (const documentId of fund.ohneObjekt) {
       const eintrag = this.metadaten.get(documentId)
       if (!eintrag) continue
-      eintrag.phase = 'reserviert'
-      eintrag.speichernFehlgeschlagen = true
-      this.#protokoll(eintrag, 'verwaiste_metadaten')
+      eintrag.bestandUngeklaert = true
+      this.#protokoll(eintrag, 'bestaetigter_bestand_ungeklaert')
     }
     for (const pfad of fund.ohneMetadaten) {
       this.objekte.delete(pfad)
       this.audit.push({ aktion: 'verwaistes_objekt_entfernt', objektPfad: pfad })
     }
     for (const eintrag of [...this.metadaten.values()]) {
+      if (speicherBestaetigt(eintrag)) continue
       if (eintrag.phase === 'reserviert' || eintrag.phase === 'objekt_geschrieben') {
         if (eintrag.phase === 'objekt_geschrieben') this.objekte.delete(eintrag.objektPfad)
         this.nachClientRef.delete(`${eintrag.ownerId}:${eintrag.tripId}:${eintrag.clientRef}`)

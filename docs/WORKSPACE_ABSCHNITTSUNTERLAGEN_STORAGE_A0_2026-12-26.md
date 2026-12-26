@@ -119,6 +119,10 @@ Interne Speicherphasen, nicht als neue Produktzustände:
 - `loeschen_objekt`: Löschung läuft, noch kein Erfolg
 - `entfernt`: Metadaten und Objekt bestätigt weg
 
+Der interne Speicherzustand und der fachliche Planpunktzustand bleiben getrennt. `planpunktGeloescht` ist ein eigenes Merkmal. Eine Planpunktlöschung setzt `planpunkt_geloescht_entscheid_offen` nur, wenn der Speicherzustand bereits `bestaetigt` war. Ein unbestätigter Vorgang bleibt `speichern_ausstehend` oder `speichern_fehlgeschlagen`. Öffnen und Export prüfen den tatsächlichen Speicherzustand, nicht den überlagerten Anzeigezustand.
+
+Ein fehlgeschlagener Löschvorgang stellt die vorherige Speicherphase wieder her. Nur ein zuvor bestätigtes Dokument wird `loeschen_fehlgeschlagen`. Ein unbestätigter Vorgang wird dadurch nicht bestätigt.
+
 Kein Erfolg ohne bestätigten kanonischen Zustand. Retry mit derselben `clientRef` und demselben Inhalt erzeugt keine zweite `documentId`. Abweichender Retry ist ein Konflikt.
 
 Retention-Vorschlag:
@@ -134,11 +138,11 @@ Retention-Vorschlag:
 | --- | --- | --- |
 | Reservierung ohne Objekt | Metadaten `speichern_ausstehend` / `speichern_fehlgeschlagen`, kein Objekt | kein Lesen, Retry oder Bereinigung |
 | Objekt ohne Bestätigung | Objekt vorhanden, Phase nicht `bestaetigt` | unsichtbar, Retry derselben `clientRef` oder Bereinigung |
-| Bestätigte Metadaten ohne Objekt | Referenz ohne Speicherobjekt | fail-closed, kein Export, Reparatur vor Anzeige |
+| Bestätigte Metadaten ohne Objekt | Referenz ohne Speicherobjekt | ungeklärter Bestandsfall; Metadaten und `documentId` bleiben; kein vollständiger Export und keine vollständige Anzeige |
 | Objekt ohne Metadaten | verwaister Pfad | Objekt entfernen |
 | Verlorene Antwort nach Bestätigung | Retry derselben `clientRef` | dieselbe `documentId` zurückgeben |
 
-Idempotenzschlüssel: `(ownerId, tripId, clientRef)`. Rollback unbestätigter Vorgänge entfernt Objekt und Reservierung. Bestätigte Unterlagen werden nicht durch Cleanup gelöscht.
+Idempotenzschlüssel: `(ownerId, tripId, clientRef)`. Die Bereinigung entfernt nur unbestätigte Reservierungen und verwaiste Objekte ohne Metadaten. Bestätigte Altbestände ohne Objekt werden nicht zu unbestätigten Uploads umgedeutet und nicht automatisch gelöscht.
 
 ## 8. Löschung, Reiselöschung, Export
 
@@ -224,7 +228,11 @@ Diese Kriterien gelten erst für eine spätere Installation. In A0 sind sie Prü
 
 Prüfung: `node scripts/abschnittsunterlagen-storage-a0/pruefen.mjs`
 
-Das Paket liest den bestehenden Vertrag, prüft Pin-Hashes, führt synthetische Fälle A01–A22 aus und schreibt Evidence nach `scripts/abschnittsunterlagen-storage-a0/evidence/` mit `SHA256SUMS`.
+Das Paket liest den bestehenden Vertrag, prüft Pin-Hashes, führt synthetische Fälle A01–A28 aus und schreibt Evidence nach `scripts/abschnittsunterlagen-storage-a0/evidence/` mit `SHA256SUMS`.
+
+A0-R1.1: A23 und A24. Bestätigte Referenzen ohne Objekt bleiben ungeklärte Bestandsfälle. Die Bereinigung entfernt nur unbestätigte Uploads.
+
+A0-R1.2: A25 bis A28. Planpunktlöschung und fehlgeschlagene Löschung verändern keinen unbestätigten Speicherzustand zu einem bestätigten Dokument. Die sechs Produktzustände aus #1370 bleiben unverändert.
 
 Produktive Storage-, RLS-, Bucket-, Export- und Kontolöschungsnachweise: **NOT_RUN**. Live-Kontingent: **BLOCKED**. Native Safari: **NOT_RUN**.
 

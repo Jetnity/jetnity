@@ -131,10 +131,46 @@ ok 22 - A22 Öffnen prüft Reise, Planpunkt und Eigentümer
   duration_ms: 0
   type: 'test'
   ...
-1..22
-# tests 22
+# Subtest: A23 Bestätigte Referenz ohne Objekt bleibt als ungeklärter Bestandsfall erhalten
+ok 23 - A23 Bestätigte Referenz ohne Objekt bleibt als ungeklärter Bestandsfall erhalten
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A24 Bereinigung entfernt nur unbestätigte Uploads, nicht bestätigte Altbestände
+ok 24 - A24 Bereinigung entfernt nur unbestätigte Uploads, nicht bestätigte Altbestände
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A25 Planpunktlöschung bestätigt keinen unbestätigten Speichervorgang
+ok 25 - A25 Planpunktlöschung bestätigt keinen unbestätigten Speichervorgang
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A26 Fehlgeschlagene Löschung verändert den vorherigen Bestätigungszustand nicht
+ok 26 - A26 Fehlgeschlagene Löschung verändert den vorherigen Bestätigungszustand nicht
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A27 Bestätigte Planpunktlöschung bleibt entscheid_offen und speicherseitig bestätigt
+ok 27 - A27 Bestätigte Planpunktlöschung bleibt entscheid_offen und speicherseitig bestätigt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A28 Sechs Produktzustände bleiben unverändert
+ok 28 - A28 Sechs Produktzustände bleiben unverändert
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+1..28
+# tests 28
 # suites 0
-# pass 22
+# pass 28
 # fail 0
 # cancelled 0
 # skipped 0

@@ -292,3 +292,118 @@ test('A22 Öffnen prüft Reise, Planpunkt und Eigentümer', () => {
     erwartetOwnerId: OWNER,
   }), /Falsche Reise-ID/)
 })
+
+test('A23 Bestätigte Referenz ohne Objekt bleibt als ungeklärter Bestandsfall erhalten', () => {
+  const speicher = speicherMitReise()
+  const dokument = speichern(speicher)
+  speicher.objekte.delete(dokument.objektPfad)
+  const fund = speicher.verwaisteFinden()
+  assert.deepEqual(fund.ohneObjekt, [dokument.documentId])
+  assert.equal(fund.unbestaetigt.length, 0)
+  speicher.verwaisteBereinigen()
+  const rest = speicher.bestand()
+  assert.equal(rest.length, 1)
+  assert.equal(rest[0].documentId, dokument.documentId)
+  assert.equal(rest[0].phase, 'bestaetigt')
+  assert.equal(rest[0].speicherBestaetigt, true)
+  assert.equal(rest[0].bestandUngeklaert, true)
+  assert.equal(speicher.anzeige(OWNER, OWNER).vollstaendig, false)
+  assert.deepEqual(speicher.anzeige(OWNER, OWNER).ungeklaerteFaelle, [dokument.documentId])
+  assert.throws(() => speicher.exportieren(OWNER, OWNER), /Export unvollständig/)
+  assert.throws(() => speicher.oeffnen({
+    documentId: dokument.documentId,
+    tripId: TRIP,
+    originalItemId: ITEM,
+    ownerId: OWNER,
+    erwartetOwnerId: OWNER,
+  }), /ohne Speicherobjekt/)
+})
+
+test('A24 Bereinigung entfernt nur unbestätigte Uploads, nicht bestätigte Altbestände', () => {
+  const speicher = speicherMitReise()
+  const bestaetigt = speichern(speicher, { clientRef: 'c-alt' })
+  speicher.adapterFehler = 'objekt_ohne_bestaetigung'
+  assert.throws(() => speichern(speicher, { clientRef: 'c-neu' }), /Speichern fehlgeschlagen/)
+  speicher.objekte.delete(bestaetigt.objektPfad)
+  speicher.verwaisteBereinigen()
+  const rest = speicher.bestand()
+  assert.equal(rest.length, 1)
+  assert.equal(rest[0].documentId, bestaetigt.documentId)
+  assert.equal(rest[0].clientRef, 'c-alt')
+  assert.equal(speicher.verwaisteFinden().unbestaetigt.length, 0)
+})
+
+test('A25 Planpunktlöschung bestätigt keinen unbestätigten Speichervorgang', () => {
+  const speicher = speicherMitReise()
+  speicher.adapterFehler = 'nach_reservierung'
+  assert.throws(() => speichern(speicher), /Speichern fehlgeschlagen/)
+  const vorher = speicher.bestand()[0]
+  assert.equal(vorher.speicherBestaetigt, false)
+  assert.equal(vorher.zustand, 'speichern_fehlgeschlagen')
+  const betroffen = speicher.planpunktGeloescht(TRIP, ITEM, OWNER, OWNER)
+  assert.equal(betroffen[0].documentId, vorher.documentId)
+  assert.equal(betroffen[0].phase, 'reserviert')
+  assert.equal(betroffen[0].speicherBestaetigt, false)
+  assert.equal(betroffen[0].planpunktGeloescht, true)
+  assert.equal(betroffen[0].zustand, 'speichern_fehlgeschlagen')
+  assert.notEqual(betroffen[0].zustand, 'planpunkt_geloescht_entscheid_offen')
+  assert.notEqual(betroffen[0].zustand, 'gespeichert')
+  assert.throws(() => speicher.oeffnen({
+    documentId: vorher.documentId,
+    tripId: TRIP,
+    originalItemId: ITEM,
+    ownerId: OWNER,
+    erwartetOwnerId: OWNER,
+  }), /nicht bestätigt gespeichert/)
+  assert.equal(speicher.exportieren(OWNER, OWNER).dokumente.length, 0)
+})
+
+test('A26 Fehlgeschlagene Löschung verändert den vorherigen Bestätigungszustand nicht', () => {
+  const speicher = speicherMitReise()
+  speicher.adapterFehler = 'nach_reservierung'
+  assert.throws(() => speichern(speicher, { clientRef: 'c-offen' }), /Speichern fehlgeschlagen/)
+  const offen = speicher.bestand()[0]
+  speicher.adapterFehler = 'loeschen'
+  assert.throws(() => speicher.entfernen({
+    documentId: offen.documentId,
+    tripId: TRIP,
+    originalItemId: ITEM,
+    ownerId: OWNER,
+    erwartetOwnerId: OWNER,
+  }), /Entfernen fehlgeschlagen/)
+  const nachher = speicher.bestand()[0]
+  assert.equal(nachher.phase, 'reserviert')
+  assert.equal(nachher.speicherBestaetigt, false)
+  assert.equal(nachher.zustand, 'speichern_fehlgeschlagen')
+  assert.notEqual(nachher.zustand, 'loeschen_fehlgeschlagen')
+  assert.notEqual(nachher.zustand, 'gespeichert')
+})
+
+test('A27 Bestätigte Planpunktlöschung bleibt entscheid_offen und speicherseitig bestätigt', () => {
+  const speicher = speicherMitReise()
+  const dokument = speichern(speicher)
+  const betroffen = speicher.planpunktGeloescht(TRIP, ITEM, OWNER, OWNER)
+  assert.equal(betroffen[0].zustand, 'planpunkt_geloescht_entscheid_offen')
+  assert.equal(betroffen[0].phase, 'bestaetigt')
+  assert.equal(betroffen[0].speicherBestaetigt, true)
+  const geoeffnet = speicher.oeffnen({
+    documentId: dokument.documentId,
+    tripId: TRIP,
+    originalItemId: ITEM,
+    ownerId: OWNER,
+    erwartetOwnerId: OWNER,
+  })
+  assert.equal(geoeffnet.dokument.speicherBestaetigt, true)
+  assert.equal(speicher.exportieren(OWNER, OWNER).dokumente.length, 1)
+})
+
+test('A28 Sechs Produktzustände bleiben unverändert', () => {
+  assert.deepEqual(veroeffentlichteZustaende(), [
+    'ausgewaehlt',
+    'speichern_ausstehend',
+    'speichern_fehlgeschlagen',
+    'gespeichert',
+    'loeschen_fehlgeschlagen',
+    'planpunkt_geloescht_entscheid_offen',
+  ])
+})

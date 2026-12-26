@@ -8,6 +8,7 @@
   "basisSha": "c9016ecb13e7fce73e254a50da6b67cff2f63bb1",
   "corridorGeprueft": true,
   "tests": "PASS",
+  "a0r1": "PASS",
   "vertragskonsistenz": "PASS",
   "liveStorage": "NOT_RUN",
   "liveKontingent": "BLOCKED",
