@@ -1,0 +1,79 @@
+TW9-I1 2026-12-26T03:37:40.708Z
+Basis c9016ecb13e7fce73e254a50da6b67cff2f63bb1
+Head 2974783ad1aebadf10fbcb48a2a09973fade7734
+Tree 58c391f6a1fce7fbbb4d02c77bc48df10d117a92
+Netzaufrufe 0
+Wiederholbar true
+Gesamtlauf PASS
+PASS 45 FAIL 0 BLOCKED 6
+PASS TW9-01 Gast-Einstieg
+PASS TW9-02 Öffnen/Reload
+PASS TW9-03 Übersicht/Navigation
+PASS TW9-04 Etappen/Tage/Originale
+PASS TW9-05 Aufenthalte/Abschnitte
+PASS TW9-06 Kosten/Buchung
+PASS TW9-07 Trip Audit V2
+PASS TW9-08 Nächste Aktionen
+PASS TW9-09 Direkte Bearbeitung
+PASS TW9-10 What-if
+PASS TW9-11 Übernahme/Retry/Rücknahme
+PASS TW9-12 Gast/Konto
+PASS S01-01 Gastreise anlegen erzeugt genau einen Graphen mit Formular-Kennung
+PASS S01-02 Zweite Gastreise wird abgelehnt
+PASS S01-03 Create-Gate ohne beobachteten Speicher bleibt geschlossen
+BLOCKED S01-B1 Browser-/Geräte-Create-Sicht
+PASS S02-01 Reload erhält Original-IDs und Buchungsfelder
+PASS S02-02 Ungültiger Speicher ist kein leerer Bestand
+BLOCKED S02-B1 Safari-Speicherbeleg
+PASS S03-01 Routenhinweise sind eine Projektion desselben Auditberichts
+PASS S03-02 Kosten im Audit stammen aus demselben Kostenbild
+BLOCKED S03-B1 Gehostete Workspace-Navigation
+PASS S04-01 Original-IDs bleiben über Audit, Kosten und Schritte erhalten
+PASS S04-02 Tagesverschiebung behält die Original-ID
+PASS S04-03 Widersprüchliche Doppelidentität bleibt unvollständig
+PASS S05-01 Nachtfähre und Aufenthalt bleiben fachlich getrennt
+PASS S05-02 Fehlende Verbindung Split → Zagreb bleibt offen
+PASS S05-03 Produktvertrag kennt weiter nur vier Mobilitätsmodi
+PASS S05-04 Überlappende Unterkünfte behalten beide Originale
+PASS S05-05 Same-Day-Etappe lässt die Nachtzuordnung unbekannt, ohne Lücken zu erfinden
+PASS S05-06 Mit vollständigen Etappenintervallen wird die verkürzte Split-Nacht sichtbar
+PASS S06-01 Unbekannter Preis ist nicht Null
+PASS S06-02 Währungen werden nicht umgerechnet
+PASS S06-03 Gleiche Original-ID zählt einmal; Widerspruch zählt nicht
+PASS S06-04 Audit-Kostenbefund folgt dem Kostenbild
+PASS S06-05 Nutzermarkierung bleibt user; Commercial-Live bleibt verboten
+BLOCKED S06-B1 TW8 Commercial Surfaces
+PASS S07-01 Leerer Plan erhält keine Machbarkeitsgarantie
+PASS S07-02 Auswertbare zeitliche Überschneidung erscheint im Audit
+PASS S07-06 Fehlender Zeitkontext bleibt ausdrücklich nicht auswertbar
+PASS S07-03 Sieben Auditbereiche und keine erfundene Einreise
+PASS S07-04 Unvollständiger Betrag bleibt sichtbar offen
+PASS S08-01 Fehlende Nacht wird zum nächsten Unterkunftsschritt
+PASS S08-02 Offene Verbindung wird zum Weiterreise-Schritt
+PASS S08-03 Kostenbefunde werden unter «Als Nächstes» nicht wiederholt
+PASS S08-04 Ort-/Tag-Widerspruch steht als dringender erster Schritt
+PASS S08-05 Nächste Schritte sind wiederholbar
+PASS S08-06 Unbekannte Nachtzuordnung erzeugt keinen erfundenen Unterkunftsschritt
+PASS S09-01 Vorschau verändert die Originalreise nicht
+PASS S09-02 Dauer unter einem Tag wird abgelehnt
+PASS S09-03 Titeländerung erhält geschützte Buchungsfelder und Original-IDs
+PASS S10-01 What-if lässt die Originalreise unverändert
+PASS S10-02 What-if ist mit demselben Seed wiederholbar
+PASS S10-03 Ungültige What-if-Kombination wird abgewiesen
+PASS S10-04 What-if erfindet keine Preise
+PASS S11-01 Rücknahme stellt die Originalbedeutung wieder her
+PASS S11-02 Veraltete Revision verhindert die Rücknahme
+PASS S11-03 Abgelaufene Rücknahmefrist schreibt nicht
+BLOCKED S11-B1 Physisches Gerät Rücknahme
+PASS S12-01 Gastspeicher bleibt die einzige Offline-Authority
+PASS S12-02 Gast und Konto nutzen denselben What-if-Bericht
+BLOCKED S12-B1 Angemeldeter Konto-Schreibweg bis DB-Readback
+PASS S07-05 Rundflug bleibt ein Original mit Route-Hinweisen aus dem Audit
+PREPARED_DISABLED #1348
+PREPARED_DISABLED #1360
+PREPARED_DISABLED #1361
+PREPARED_DISABLED #1362
+PREPARED_DISABLED #1364
+PREPARED_DISABLED #1365
+PREPARED_DISABLED #1370
+TW8 BLOCKED

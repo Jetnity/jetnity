@@ -1,0 +1,160 @@
+[
+  {
+    "id": "TW9-01",
+    "name": "Gast-Einstieg",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S01-01",
+      "S01-02",
+      "S01-03",
+      "S01-B1"
+    ],
+    "hinweis": "Intelligence offline geprüft. UI-/Geräte-/Konto-Live-Nachweise bleiben BLOCKED."
+  },
+  {
+    "id": "TW9-02",
+    "name": "Öffnen/Reload",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S02-01",
+      "S02-02",
+      "S02-B1"
+    ],
+    "hinweis": "Intelligence offline geprüft. UI-/Geräte-/Konto-Live-Nachweise bleiben BLOCKED."
+  },
+  {
+    "id": "TW9-03",
+    "name": "Übersicht/Navigation",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S03-01",
+      "S03-02",
+      "S03-B1"
+    ],
+    "hinweis": "Intelligence offline geprüft. UI-/Geräte-/Konto-Live-Nachweise bleiben BLOCKED."
+  },
+  {
+    "id": "TW9-04",
+    "name": "Etappen/Tage/Originale",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S04-01",
+      "S04-02",
+      "S04-03"
+    ],
+    "hinweis": "Intelligence offline geprüft."
+  },
+  {
+    "id": "TW9-05",
+    "name": "Aufenthalte/Abschnitte",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S05-01",
+      "S05-02",
+      "S05-03",
+      "S05-04",
+      "S05-05",
+      "S05-06"
+    ],
+    "hinweis": "Intelligence offline geprüft."
+  },
+  {
+    "id": "TW9-06",
+    "name": "Kosten/Buchung",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S06-01",
+      "S06-02",
+      "S06-03",
+      "S06-04",
+      "S06-05"
+    ],
+    "hinweis": "Intelligence offline geprüft."
+  },
+  {
+    "id": "TW9-07",
+    "name": "Trip Audit V2",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S07-01",
+      "S07-02",
+      "S07-06",
+      "S07-03",
+      "S07-04",
+      "S07-05"
+    ],
+    "hinweis": "Intelligence offline geprüft."
+  },
+  {
+    "id": "TW9-08",
+    "name": "Nächste Aktionen",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S08-01",
+      "S08-02",
+      "S08-03",
+      "S08-04",
+      "S08-05",
+      "S08-06"
+    ],
+    "hinweis": "Intelligence offline geprüft."
+  },
+  {
+    "id": "TW9-09",
+    "name": "Direkte Bearbeitung",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S09-01",
+      "S09-02",
+      "S09-03"
+    ],
+    "hinweis": "Intelligence offline geprüft."
+  },
+  {
+    "id": "TW9-10",
+    "name": "What-if",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S10-01",
+      "S10-02",
+      "S10-03",
+      "S10-04"
+    ],
+    "hinweis": "Intelligence offline geprüft."
+  },
+  {
+    "id": "TW9-11",
+    "name": "Übernahme/Retry/Rücknahme",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S11-01",
+      "S11-02",
+      "S11-03",
+      "S11-B1"
+    ],
+    "hinweis": "Intelligence offline geprüft. UI-/Geräte-/Konto-Live-Nachweise bleiben BLOCKED."
+  },
+  {
+    "id": "TW9-12",
+    "name": "Gast/Konto",
+    "status": "PASS",
+    "intelligence": "PASS",
+    "szenarien": [
+      "S12-01",
+      "S12-02",
+      "S12-B1"
+    ],
+    "hinweis": "Intelligence offline geprüft. UI-/Geräte-/Konto-Live-Nachweise bleiben BLOCKED."
+  }
+]
