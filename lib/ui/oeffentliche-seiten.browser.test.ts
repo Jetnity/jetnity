@@ -139,7 +139,7 @@ describe('Öffentliche Seiten in Hell und Dunkel', () => {
           if (ueberlauf > 0) gruende.push(`${lage}: Überlauf ${ueberlauf}`)
           if (h1 !== 1) gruende.push(`${lage}: ${h1} × h1`)
           ebenen.forEach((ebene, index) => { if (index > 0 && ebene > ebenen[index - 1]! + 1) gruende.push(`${lage}: Überschrift springt auf h${ebene}`) })
-          assert.equal(grund, thema === 'dark' ? 'rgb(17, 21, 20)' : 'rgb(247, 248, 246)', lage)
+          assert.equal(grund, thema === 'dark' ? 'rgb(17, 21, 20)' : 'rgb(242, 247, 244)', lage)
         }
         const ueberlauf = await page.evaluate(() => {
           document.documentElement.style.fontSize = '32px'
