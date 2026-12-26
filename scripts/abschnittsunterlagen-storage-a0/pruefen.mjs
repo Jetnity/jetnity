@@ -88,7 +88,10 @@ const lauf = spawnSync(process.execPath, ['--test', 'scripts/abschnittsunterlage
   cwd: wurzel,
   encoding: 'utf8',
 })
-writeFileSync(join(evidence, 'modell.tap'), `${lauf.stdout}${lauf.stderr}`)
+const tapStabil = `${lauf.stdout}${lauf.stderr}`
+  .replace(/duration_ms: [0-9.]+/g, 'duration_ms: 0')
+  .replace(/# duration_ms [0-9.]+/g, '# duration_ms 0')
+writeFileSync(join(evidence, 'modell.tap'), tapStabil)
 if (lauf.status !== 0) {
   process.stderr.write(lauf.stdout)
   process.stderr.write(lauf.stderr)
@@ -103,7 +106,7 @@ const nachweis = {
   echteBenutzerdokumente: false,
   kostenChf: 0,
   basisSha: BASIS_SHA,
-  corridor,
+  corridorGeprueft: true,
   tests: 'PASS',
   vertragskonsistenz: 'PASS',
   liveStorage: 'NOT_RUN',

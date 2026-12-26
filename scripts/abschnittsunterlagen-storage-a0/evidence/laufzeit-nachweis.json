@@ -6,15 +6,7 @@
   "echteBenutzerdokumente": false,
   "kostenChf": 0,
   "basisSha": "c9016ecb13e7fce73e254a50da6b67cff2f63bb1",
-  "corridor": [
-    "docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_STORAGE_A0_2026-12-26.md",
-    "scripts/abschnittsunterlagen-storage-a0/README.md",
-    "scripts/abschnittsunterlagen-storage-a0/kostenmodell.mjs",
-    "scripts/abschnittsunterlagen-storage-a0/modell.mjs",
-    "scripts/abschnittsunterlagen-storage-a0/modell.test.mjs",
-    "scripts/abschnittsunterlagen-storage-a0/pruefen.mjs",
-    "scripts/abschnittsunterlagen-storage-a0/vertrag.mjs"
-  ],
+  "corridorGeprueft": true,
   "tests": "PASS",
   "vertragskonsistenz": "PASS",
   "liveStorage": "NOT_RUN",

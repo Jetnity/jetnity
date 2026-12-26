@@ -2,133 +2,133 @@ TAP version 13
 # Subtest: A01 Vertragskonsistenz mit dem bestehenden Abschnittsunterlagen-Pin
 ok 1 - A01 Vertragskonsistenz mit dem bestehenden Abschnittsunterlagen-Pin
   ---
-  duration_ms: 14.556262
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A02 Dokument bindet an Reise, Eigentümer und Originalplanpunkt
 ok 2 - A02 Dokument bindet an Reise, Eigentümer und Originalplanpunkt
   ---
-  duration_ms: 0.810098
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A03 Unbekannte Original-ID und fremder Eigentümer werden abgewiesen
 ok 3 - A03 Unbekannte Original-ID und fremder Eigentümer werden abgewiesen
   ---
-  duration_ms: 0.427107
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A04 MIME und Signatur müssen übereinstimmen
 ok 4 - A04 MIME und Signatur müssen übereinstimmen
   ---
-  duration_ms: 0.206402
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A05 Zwei-Phasen-Speichern ohne Erfolgsmeldung bei Teilfehler
 ok 5 - A05 Zwei-Phasen-Speichern ohne Erfolgsmeldung bei Teilfehler
   ---
-  duration_ms: 0.191602
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A06 Unbestätigtes Objekt bleibt unsichtbar und wird bereinigt
 ok 6 - A06 Unbestätigtes Objekt bleibt unsichtbar und wird bereinigt
   ---
-  duration_ms: 0.369425
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A07 Retry mit derselben clientRef erzeugt keine zweite Dokument-ID
 ok 7 - A07 Retry mit derselben clientRef erzeugt keine zweite Dokument-ID
   ---
-  duration_ms: 0.281572
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A08 Retry nach verlorener Bestätigung schliesst denselben Auftrag ab
 ok 8 - A08 Retry nach verlorener Bestätigung schliesst denselben Auftrag ab
   ---
-  duration_ms: 0.261857
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A09 Retry-Konflikt bei abweichendem Inhalt
 ok 9 - A09 Retry-Konflikt bei abweichendem Inhalt
   ---
-  duration_ms: 0.394459
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A10 Verwaistes Objekt ohne Metadaten wird erkannt und entfernt
 ok 10 - A10 Verwaistes Objekt ohne Metadaten wird erkannt und entfernt
   ---
-  duration_ms: 0.339126
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A11 Löschfehler bestätigt keine Löschung
 ok 11 - A11 Löschfehler bestätigt keine Löschung
   ---
-  duration_ms: 0.305891
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A12 Bestätigtes Entfernen löscht Metadaten und Objekt
 ok 12 - A12 Bestätigtes Entfernen löscht Metadaten und Objekt
   ---
-  duration_ms: 0.119345
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A13 Planpunktlöschung setzt entscheid_offen ohne stilles Löschen
 ok 13 - A13 Planpunktlöschung setzt entscheid_offen ohne stilles Löschen
   ---
-  duration_ms: 0.260272
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A14 Reiselöschung entfernt Objekte vor der Abschlussmeldung
 ok 14 - A14 Reiselöschung entfernt Objekte vor der Abschlussmeldung
   ---
-  duration_ms: 0.284103
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A15 Kontolöschung erreicht alle Eigentümerobjekte
 ok 15 - A15 Kontolöschung erreicht alle Eigentümerobjekte
   ---
-  duration_ms: 0.199947
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A16 Export ist eigentümergebunden und ohne öffentliche URL
 ok 16 - A16 Export ist eigentümergebunden und ohne öffentliche URL
   ---
-  duration_ms: 0.184451
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A17 Gastspeichern und unsichere Übernahme bleiben fail-closed
 ok 17 - A17 Gastspeichern und unsichere Übernahme bleiben fail-closed
   ---
-  duration_ms: 0.163165
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A18 Übernahme mit stabiler Zuordnung erhält documentId
 ok 18 - A18 Übernahme mit stabiler Zuordnung erhält documentId
   ---
-  duration_ms: 0.073332
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A19 Übernahme ohne Mapping eines Dokuments bleibt gesperrt
 ok 19 - A19 Übernahme ohne Mapping eines Dokuments bleibt gesperrt
   ---
-  duration_ms: 0.077179
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A20 Kostenmodell bleibt CHF 0 und ohne Live-Kontingent
 ok 20 - A20 Kostenmodell bleibt CHF 0 und ohne Live-Kontingent
   ---
-  duration_ms: 0.101216
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A21 Audit enthält keine Dokumentinhalte
 ok 21 - A21 Audit enthält keine Dokumentinhalte
   ---
-  duration_ms: 0.084978
+  duration_ms: 0
   type: 'test'
   ...
 # Subtest: A22 Öffnen prüft Reise, Planpunkt und Eigentümer
 ok 22 - A22 Öffnen prüft Reise, Planpunkt und Eigentümer
   ---
-  duration_ms: 0.100795
+  duration_ms: 0
   type: 'test'
   ...
 1..22
@@ -139,4 +139,4 @@ ok 22 - A22 Öffnen prüft Reise, Planpunkt und Eigentümer
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 93.986592
+# duration_ms 0
