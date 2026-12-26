@@ -1,14 +1,17 @@
 # PO-HOME Evidence-Archiv R1–R3
 
-Die historischen Originalnachweise liegen vollständig in `archiv-r1-r2-r3.zip`.
+Die historischen Originalnachweise wurden in R4 vollständig in `archiv-r1-r2-r3.zip` archiviert.
 Nach bestätigter Integrität (`unzip -t` und interne `SHA256SUMS`) sind die PNG-Duplikate aus dem Dateibaum entfernt.
+
+PO-HOME-R5 entfernt das ZIP aus dem aktuellen Repository-Dateibaum. Archividentität, Zuordnung und SHA-256 bleiben hier dokumentiert. Die Git-Historie ist unverändert; kein Force-Push.
 
 | Feld | Wert |
 | --- | --- |
-| Archiv | `scripts/po-home-r1/evidence/archiv-r1-r2-r3.zip` |
+| Archiv | `scripts/po-home-r1/evidence/archiv-r1-r2-r3.zip` (nicht mehr im aktuellen Dateibaum) |
 | Archiv-SHA-256 | `3165dce90c4924572398303a7b583610104924b5b3eec9750317a417e5ba062e` |
 | Interne SHA256SUMS | `8f115275131418155bec435cfdf6ee83d22d3ab35e1d695101b4f355ce328270` |
-| `unzip -t` | OK, keine Fehler |
+| `unzip -t` | OK, keine Fehler, bestätigt vor der R4-Bereinigung |
+| R5-Stand | ZIP aus dem aktuellen Dateibaum entfernt |
 
 ## Zuordnung
 

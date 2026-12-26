@@ -1,6 +1,6 @@
 {
-  "stand": "2026-12-26T19:11:33.797Z",
-  "auftrag": "PO-HOME-R4",
+  "stand": "2026-12-26T20:02:57.665Z",
+  "auftrag": "PO-HOME-R5",
   "basis": "http://127.0.0.1:3002",
   "referenz": "cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac",
   "faq": 4,
@@ -21,14 +21,70 @@
       "sichtbar": "Plan angepasst\nDein Plan passt wieder zusammen.\n\nJetnity aktualisiert die Zeiten und ordnet den Tag neu. Nötige Buchungsänderungen legt es dir zur Entscheidung vor.\n\nAnkunft\n\nNeue Ankunftszeit im Plan\n\nAlle folgenden Wege berücksichtigen di"
     }
   ],
+  "hoehen": [
+    {
+      "breite": 1440,
+      "referenz": 544,
+      "r4": 660.6875,
+      "r5": 544,
+      "ziel": 544,
+      "deltaZuZiel": 0,
+      "deltaZuR4": -116.69
+    },
+    {
+      "breite": 1024,
+      "referenz": 544,
+      "r4": 660.6875,
+      "r5": 544,
+      "ziel": 544,
+      "deltaZuZiel": 0,
+      "deltaZuR4": -116.69
+    },
+    {
+      "breite": 390,
+      "referenz": 592.5,
+      "r4": 803.09375,
+      "r5": 592.46875,
+      "ziel": 593,
+      "deltaZuZiel": -0.53,
+      "deltaZuR4": -210.63
+    },
+    {
+      "breite": 320,
+      "referenz": 628.859375,
+      "r4": 900.640625,
+      "r5": 664.390625,
+      "ziel": 629,
+      "deltaZuZiel": 35.39,
+      "deltaZuR4": -236.25
+    }
+  ],
+  "abweichungen": [
+    {
+      "thema": "light",
+      "breite": 320,
+      "gemessen": 664.390625,
+      "ziel": 629,
+      "deltaPx": 35.39,
+      "grund": "Wiederhergestellter Hero-Inhalt, Headline-Umbruch und drei Zusagen bleiben bei 320 px höher als die kompakte Referenz. Kein Abschneiden, keine ausgeblendeten Elemente."
+    },
+    {
+      "thema": "dark",
+      "breite": 320,
+      "gemessen": 664.390625,
+      "ziel": 629,
+      "deltaPx": 35.39,
+      "grund": "Wiederhergestellter Hero-Inhalt, Headline-Umbruch und drei Zusagen bleiben bei 320 px höher als die kompakte Referenz. Kein Abschneiden, keine ausgeblendeten Elemente."
+    }
+  ],
   "laeufe": [
     {
       "thema": "light",
       "breite": 1440,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 1462.421875,
-      "ctaUnten": 1097.421875,
+      "heroHoehe": 1088,
+      "ctaUnten": 973.328125,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -68,8 +124,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 660.6875,
-      "ctaUnten": 504.6875,
+      "heroHoehe": 544,
+      "ctaUnten": 451.625,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -109,8 +165,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 660.6875,
-      "ctaUnten": 504.6875,
+      "heroHoehe": 544,
+      "ctaUnten": 451.625,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -139,8 +195,8 @@
       "breite": 390,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 2165.109375,
-      "ctaUnten": 1437.859375,
+      "heroHoehe": 1879.546875,
+      "ctaUnten": 1229.109375,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -156,7 +212,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 239.625,
+        "breite": 243.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
@@ -180,8 +236,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 803.09375,
-      "ctaUnten": 610.09375,
+      "heroHoehe": 592.46875,
+      "ctaUnten": 452.28125,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -197,7 +253,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 286,
+        "breite": 306,
         "hoehe": 48,
         "zeilen": 1,
         "sichtbar": true,
@@ -210,8 +266,8 @@
       "breite": 320,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 2721.921875,
-      "ctaUnten": 1778.734375,
+      "heroHoehe": 2359.171875,
+      "ctaUnten": 1506.546875,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -227,7 +283,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 169.625,
+        "breite": 173.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
@@ -251,8 +307,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 900.640625,
-      "ctaUnten": 664.453125,
+      "heroHoehe": 664.390625,
+      "ctaUnten": 507.453125,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -268,7 +324,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 216,
+        "breite": 236,
         "hoehe": 48,
         "zeilen": 1,
         "sichtbar": true,
@@ -281,8 +337,8 @@
       "breite": 1440,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 1462.421875,
-      "ctaUnten": 1097.421875,
+      "heroHoehe": 1088,
+      "ctaUnten": 973.328125,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -322,8 +378,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 660.6875,
-      "ctaUnten": 504.6875,
+      "heroHoehe": 544,
+      "ctaUnten": 451.625,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -363,8 +419,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 660.6875,
-      "ctaUnten": 504.6875,
+      "heroHoehe": 544,
+      "ctaUnten": 451.625,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -393,8 +449,8 @@
       "breite": 390,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 2165.109375,
-      "ctaUnten": 1437.859375,
+      "heroHoehe": 1879.546875,
+      "ctaUnten": 1229.109375,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -410,7 +466,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 239.625,
+        "breite": 243.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
@@ -434,8 +490,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 803.09375,
-      "ctaUnten": 610.09375,
+      "heroHoehe": 592.46875,
+      "ctaUnten": 452.28125,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -451,7 +507,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 286,
+        "breite": 306,
         "hoehe": 48,
         "zeilen": 1,
         "sichtbar": true,
@@ -464,8 +520,8 @@
       "breite": 320,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 2721.921875,
-      "ctaUnten": 1778.734375,
+      "heroHoehe": 2359.171875,
+      "ctaUnten": 1506.546875,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -481,7 +537,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 169.625,
+        "breite": 173.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
@@ -505,8 +561,8 @@
         true
       ],
       "overflow": 0,
-      "heroHoehe": 900.640625,
-      "ctaUnten": 664.453125,
+      "heroHoehe": 664.390625,
+      "ctaUnten": 507.453125,
       "header": true,
       "footer": true,
       "beispiel": true,
@@ -522,7 +578,7 @@
       "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 216,
+        "breite": 236,
         "hoehe": 48,
         "zeilen": 1,
         "sichtbar": true,

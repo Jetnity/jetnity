@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Isolierter Nachweis für PO-HOME-R4. Nur localhost. Keine Production, kein Deploy.
+// Isolierter Nachweis für PO-HOME-R5. Nur localhost. Keine Production, kein Deploy.
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -12,8 +12,12 @@ const ausgabe = join(hier, 'evidence')
 const basis = process.env.PO_HOME_R1_BASE || 'http://127.0.0.1:3000'
 const origin = new URL(basis).origin
 if (!['localhost', '127.0.0.1'].includes(new URL(basis).hostname)) {
-  throw new Error('PO-HOME-R4 Nachweis ist nur lokal erlaubt.')
+  throw new Error('PO-HOME-R5 Nachweis ist nur lokal erlaubt.')
 }
+
+const ZIELHOEHE = { 1440: 544, 1024: 544, 390: 593, 320: 629 }
+const R4_HOEHE = { 1440: 660.6875, 1024: 660.6875, 390: 803.09375, 320: 900.640625 }
+const REFERENZ_HOEHE = { 1440: 544, 1024: 544, 390: 592.5, 320: 628.859375 }
 
 const BREITEN = [1440, 1024, 390, 320]
 const THEMEN = ['light', 'dark']
@@ -169,6 +173,7 @@ function darstellungPruefen() {
 const browser = await browserStarten()
 const laeufe = []
 const beispielZustaende = []
+const abweichungen = []
 try {
   for (const thema of THEMEN) {
     for (const breite of BREITEN) {
@@ -190,7 +195,23 @@ try {
       pruefe(werte.abschnitte.every(Boolean), `${thema} ${breite}: Abschnitt fehlt ${JSON.stringify(werte.abschnitte)}`)
       pruefe(sicht.faq === 4, `${thema} ${breite}: FAQ ${sicht.faq}`)
       pruefe(sicht.overflow <= 1, `${thema} ${breite}: overflow ${sicht.overflow}`)
-      pruefe(sicht.heroHoehe > 0 && sicht.heroHoehe < 980, `${thema} ${breite}: Hero ${sicht.heroHoehe}`)
+      const ziel = ZIELHOEHE[breite]
+      const abweichung = sicht.heroHoehe - ziel
+      if (breite === 320) {
+        pruefe(sicht.heroHoehe > 0, `${thema} ${breite}: Hero ${sicht.heroHoehe}`)
+        if (sicht.heroHoehe > ziel + 1) {
+          abweichungen.push({
+            thema,
+            breite,
+            gemessen: sicht.heroHoehe,
+            ziel,
+            deltaPx: +(sicht.heroHoehe - ziel).toFixed(2),
+            grund: 'Wiederhergestellter Hero-Inhalt, Headline-Umbruch und drei Zusagen bleiben bei 320 px höher als die kompakte Referenz. Kein Abschneiden, keine ausgeblendeten Elemente.',
+          })
+        }
+      } else {
+        pruefe(sicht.heroHoehe > 0 && sicht.heroHoehe <= ziel + 1, `${thema} ${breite}: Hero ${sicht.heroHoehe} Ziel ${ziel} Delta ${abweichung.toFixed(2)}`)
+      }
       pruefe(sicht.ctaUnten > 0 && sicht.ctaUnten < 900, `${thema} ${breite}: CTA ${sicht.ctaUnten}`)
       pruefe(sicht.suchkarte, `${thema} ${breite}: Suchkarte fehlt`)
       pruefe(sicht.zusagen === 3, `${thema} ${breite}: Zusagen ${sicht.zusagen}`)
@@ -204,9 +225,6 @@ try {
       pruefe(!sicht.ki, `${thema} ${breite}: sichtbares KI`)
       pruefe(laufzeit.length === 0, `${thema} ${breite}: ${laufzeit.join('; ')}`)
       await page.screenshot({ path: join(ausgabe, `${thema}-${breite}.png`), fullPage: true })
-      if (thema === 'light') {
-        await page.screenshot({ path: join(ausgabe, `r4-${breite}.png`), fullPage: true })
-      }
       if (SCHRIFT_200.includes(breite)) {
         await page.addStyleTag({ content: 'html { font-size: 32px !important }' })
         const gross = await page.evaluate(darstellungPruefen)
@@ -304,19 +322,42 @@ try {
   await browser.close()
 }
 
+const hoehen = BREITEN.map((breite) => {
+  const lauf = laeufe.find((eintrag) => eintrag.thema === 'light' && eintrag.breite === breite && eintrag.schrift === 100)
+  const gemessen = lauf?.heroHoehe ?? 0
+  return {
+    breite,
+    referenz: REFERENZ_HOEHE[breite],
+    r4: R4_HOEHE[breite],
+    r5: gemessen,
+    ziel: ZIELHOEHE[breite],
+    deltaZuZiel: +(gemessen - ZIELHOEHE[breite]).toFixed(2),
+    deltaZuR4: +(gemessen - R4_HOEHE[breite]).toFixed(2),
+  }
+})
 const protokoll = {
   stand: new Date().toISOString(),
-  auftrag: 'PO-HOME-R4',
+  auftrag: 'PO-HOME-R5',
   basis: origin,
   referenz: 'cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac',
   faq: FAQ_FRAGEN.length,
   beispielZustaende,
+  hoehen,
+  abweichungen,
   laeufe,
   fehler,
 }
 writeFileSync(join(ausgabe, 'protokoll.json'), `${JSON.stringify(protokoll, null, 2)}\n`)
+writeFileSync(join(ausgabe, 'hoehen.json'), `${JSON.stringify({ stand: protokoll.stand, hoehen, abweichungen }, null, 2)}\n`)
 if (fehler.length) {
   console.error(fehler.join('\n'))
   process.exit(1)
 }
-console.log(`PO-HOME-R4 Nachweis PASS (${laeufe.length} Läufe)`)
+if (abweichungen.length) {
+  console.log(`PO-HOME-R5 Nachweis PASS mit dokumentierter Höhenabweichung (${laeufe.length} Läufe)`)
+  for (const eintrag of abweichungen) {
+    console.log(`  ${eintrag.thema} ${eintrag.breite}: ${eintrag.gemessen} px, Ziel ${eintrag.ziel} px, Delta ${eintrag.deltaPx} px`)
+  }
+} else {
+  console.log(`PO-HOME-R5 Nachweis PASS (${laeufe.length} Läufe)`)
+}

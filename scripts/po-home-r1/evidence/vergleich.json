@@ -1,5 +1,5 @@
 {
-  "stand": "2026-12-26T19:12:34.736Z",
+  "stand": "2026-12-26T20:03:14.718Z",
   "referenz": "cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac",
   "aktuell": "http://127.0.0.1:3002",
   "referenzBasis": "http://127.0.0.1:3001",
@@ -7,22 +7,22 @@
     {
       "breite": 1440,
       "alt": "/agent/repos/jetnity/scripts/po-home-r1/evidence/ref-1440.png",
-      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/r4-1440.png"
+      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/light-1440.png"
     },
     {
       "breite": 1024,
       "alt": "/agent/repos/jetnity/scripts/po-home-r1/evidence/ref-1024.png",
-      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/r4-1024.png"
+      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/light-1024.png"
     },
     {
       "breite": 390,
       "alt": "/agent/repos/jetnity/scripts/po-home-r1/evidence/ref-390.png",
-      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/r4-390.png"
+      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/light-390.png"
     },
     {
       "breite": 320,
       "alt": "/agent/repos/jetnity/scripts/po-home-r1/evidence/ref-320.png",
-      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/r4-320.png"
+      "neu": "/agent/repos/jetnity/scripts/po-home-r1/evidence/light-320.png"
     }
   ]
 }
