@@ -1,0 +1,9928 @@
+{
+  "wiederholungen": 40,
+  "mitVerlust": 1,
+  "laeufe": [
+    {
+      "n": 1,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 2,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 3,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 4,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 5,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 6,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 7,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 8,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 9,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 10,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 11,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 12,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 13,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 14,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 15,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 16,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 17,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 18,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 19,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 20,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 21,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 22,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 23,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 24,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 25,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 26,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 27,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "1",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "1",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "1",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "1",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "1",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "1",
+          "2"
+        ],
+        "klicks": 1,
+        "downs": 1,
+        "ups": 1,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "1",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "1",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "1",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "1",
+          "2"
+        ],
+        "klicks": 1,
+        "downs": 1,
+        "ups": 1,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "1",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "1",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": [
+        "playwright-kinder-plus: Zähler [\"3\",\"1\",\"2\"] statt Feld 1=2, Klicks=1",
+        "playwright-kinder-plus: 1 Klickereignisse statt 2",
+        "suche-nach-plus [\"3\",\"1\",\"2\"]"
+      ]
+    },
+    {
+      "n": 28,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 29,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 30,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 31,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 32,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 33,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 34,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 35,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 36,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 37,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 38,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 39,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    },
+    {
+      "n": 40,
+      "playwrightErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "playwrightKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "blindKinderPlus": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "2",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "2",
+          "2"
+        ],
+        "klicks": 2,
+        "downs": 2,
+        "ups": 2,
+        "ziele": [
+          "Erwachsene hinzufügen",
+          "Zimmer hinzufügen",
+          "Kinder auf 0 setzen",
+          "Erwachsene hinzufügen",
+          "Erwachsene hinzufügen",
+          "Kinder hinzufügen",
+          "Kinder hinzufügen",
+          "Zimmer hinzufügen"
+        ],
+        "erwartet": [
+          "3",
+          "2",
+          "2"
+        ]
+      },
+      "blindKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "nativeErwachsene": {
+        "vorher": [
+          "1",
+          "0",
+          "1"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "1"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "1"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "1"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "1"
+        ]
+      },
+      "nativeKinderMinus": {
+        "vorher": [
+          "3",
+          "2",
+          "2"
+        ],
+        "nachJedem": [
+          [
+            "3",
+            "0",
+            "2"
+          ]
+        ],
+        "sofortNachSerie": [
+          "3",
+          "0",
+          "2"
+        ],
+        "nachBild": [
+          "3",
+          "0",
+          "2"
+        ],
+        "klicks": 2,
+        "erwartet": [
+          "3",
+          "0",
+          "2"
+        ]
+      },
+      "sucheNachPlaywright": [
+        "3",
+        "2",
+        "2"
+      ],
+      "sucheNachMinus": [
+        "3",
+        "0",
+        "2"
+      ],
+      "verloren": []
+    }
+  ]
+}
