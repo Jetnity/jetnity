@@ -5,6 +5,7 @@
 .hs-hero {
   /* Auf schmalen Bildschirmen bleibt über dem Text ein Streifen nur mit Bild. */
   --hs-hero-streifen: clamp(6.5rem, 30vw, 10rem);
+  container: hs-hero / inline-size;
   position: relative;
   z-index: 10;
   isolation: isolate;
@@ -122,6 +123,455 @@
   /* Die Sonne des Motivs steht im freien Teil des Bildes. */
   .hs-hero .jet-motiv {
     --motiv-sonne-x: 82%;
+  }
+}
+
+/* Beispielreise und Produktfenster richten sich nach der eigenen Breite, nicht nach dem Viewport.
+   Sonst schaltet das verschachtelte Raster zu früh auf zwei Spalten und der Betrag bricht in den Ziffern. */
+.hs-produktfenster {
+  container: hs-produktfenster / inline-size;
+  min-width: 0;
+}
+
+.hs-beispiel {
+  container: hs-beispiel / inline-size;
+  min-width: 0;
+}
+
+.hs-beispiel-schritte {
+  container: hs-beispiel-schritte / inline-size;
+  min-width: 0;
+}
+
+.hs-beispiel-kosten {
+  container: hs-beispiel-kosten / inline-size;
+  min-width: 0;
+}
+
+.hs-produktfenster-raster {
+  display: grid;
+  align-items: start;
+  gap: 2rem;
+}
+
+.hs-produktfenster-text {
+  min-width: 0;
+}
+
+.hs-beispiel-raster,
+.hs-beispiel-seite {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.hs-beispiel-karte-inhalt,
+.hs-beispiel-kosten {
+  padding: 1.25rem;
+}
+
+.hs-beispiel-schritte-titel {
+  padding: 1.25rem 1.25rem 0;
+}
+
+.hs-beispiel-schritt {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.hs-beispiel-schritt-symbol,
+.hs-beispiel-haltnummer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background-color: rgb(var(--muted));
+  color: rgb(var(--foreground));
+}
+
+.hs-beispiel-schritt-symbol {
+  width: 44px;
+  height: 44px;
+}
+
+.hs-beispiel-schritt-symbol > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.hs-beispiel-haltnummer {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hs-beispiel-geplant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  border-top: 1px solid rgb(var(--border));
+  background-color: rgb(var(--muted) / 0.6);
+  padding: 0.875rem 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.hs-beispiel-kosten-raster {
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.hs-beispiel-gesamt {
+  max-width: 100%;
+}
+
+.hs-beispiel-kostenzeile {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.hs-beispiel [data-preis],
+.hs-produktfenster [data-preis] {
+  white-space: nowrap;
+}
+
+@container hs-beispiel (min-width: 36rem) {
+  .hs-beispiel-karte-inhalt,
+  .hs-beispiel-kosten {
+    padding: 1.5rem;
+  }
+
+  .hs-beispiel-raster,
+  .hs-beispiel-seite {
+    gap: 1.5rem;
+  }
+}
+
+@container hs-beispiel-schritte (min-width: 36rem) {
+  .hs-beispiel-schritte-titel {
+    padding: 1.5rem 1.5rem 0;
+  }
+
+  .hs-beispiel-schritt,
+  .hs-beispiel-geplant {
+    padding-inline: 1.5rem;
+  }
+}
+
+@container hs-beispiel (min-width: 32rem) {
+  .hs-beispiel-raster {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+@container hs-beispiel-kosten (min-width: 36rem) {
+  .hs-beispiel-kosten-raster {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .hs-beispiel-gesamt {
+    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+  }
+}
+
+@container hs-produktfenster (min-width: 56rem) {
+  .hs-produktfenster-raster {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 3.5rem;
+  }
+
+  .hs-produktfenster-text {
+    padding-top: 1.5rem;
+  }
+
+  .hs-produktfenster-pfeil {
+    transform: rotate(-90deg);
+  }
+}
+
+@container hs-beispiel-schritte (max-width: 14rem) {
+  .hs-beispiel-schritt {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .hs-beispiel-schritt > span.min-w-0 {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@container hs-beispiel (max-width: 17.5rem) {
+  .hs-beispiel ol[aria-label="Route"] > li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .hs-beispiel-karte-inhalt,
+  .hs-beispiel-kosten {
+    padding: 0.75rem;
+  }
+
+  .hs-beispiel-schritte-titel {
+    padding: 0.75rem 0.75rem 0;
+  }
+
+  .hs-beispiel-schritt,
+  .hs-beispiel-geplant {
+    padding-inline: 0.75rem;
+  }
+
+  .hs-beispiel-gesamt {
+    font-size: 1.05rem;
+    line-height: 1.2;
+  }
+
+  #beispiel-reise {
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+}
+
+/* 200 % Schrift: Inhalt behält Platz. Die kompakte Hero-Proportion bei 100 % bleibt unberührt,
+   weil diese Regeln erst greifen, wenn die verfügbare Breite in rem klein wird. */
+.hs-hero form {
+  container: hs-hero-form / inline-size;
+  max-width: 100%;
+}
+
+.hs-hero form button[type="submit"] {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-wrap: break-word;
+}
+
+@container hs-hero-form (max-width: 12rem) {
+  .hs-hero form > div:has(button[type="submit"]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hs-hero form button[type="submit"] {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .hs-hero form .pl-4 > svg {
+    display: none;
+  }
+
+  .hs-hero form .pl-4 {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+
+  /* Bei 200 % Schrift ist das Feld sonst schmaler als der Platzhalter. */
+  .hs-hero form {
+    padding: 0.25rem;
+  }
+
+  .hs-hero form input {
+    font-size: min(1rem, 8.6cqi);
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+  }
+}
+
+@container hs-hero (max-width: 17.5rem) {
+  .hs-hero-inhalt {
+    padding-inline: 0.7rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .hs-hero-inhalt h1 {
+    font-size: clamp(1.15rem, 11cqi, 1.45rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    hyphens: manual;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .hs-hero-satz {
+    font-size: 0.9rem;
+  }
+
+  .hs-hero form {
+    padding: 0.4rem;
+  }
+
+  .hs-hero form svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .hs-hero form .pl-4 {
+    padding-left: 0.5rem;
+  }
+}
+
+/* Silbentrennung und anywhere-Umbruch zerlegen bei 200 % Schrift ganze Wörter.
+   Knöpfe bleiben wortweise; lange Beträge bleiben über die Preisregel unumbrochen. */
+[data-white-mint="home"] main :is(h1, h2, h3, p, li, dt, dd, span, summary) {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+[data-white-mint="home"] main :is(a, button) {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+[data-white-mint="home"] main {
+  container: hs-start / inline-size;
+}
+
+section[aria-labelledby="abschluss-titel"] {
+  container: hs-abschluss / inline-size;
+}
+
+@container hs-abschluss (max-width: 28rem) {
+  section[aria-labelledby="abschluss-titel"] > div {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  section[aria-labelledby="abschluss-titel"] a {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* Karten und Werkzeugraster messen die eigene Breite. Bei 200 % Schrift werden
+   Spalten sonst zu schmal und lange Überschriften zerfallen in der Wortmitte. */
+.hs-karte,
+section[aria-labelledby="werkzeuge-titel"] {
+  container: hs-karte / inline-size;
+}
+
+@container hs-karte (max-width: 17.5rem) {
+  [data-white-mint="home"] .hs-karte {
+    padding: 0.45rem;
+  }
+
+  [data-white-mint="home"] .hs-karte :is(h2, h3) {
+    font-size: clamp(1rem, 9.2cqi, 1.4rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* Ein Container kann sein eigenes Raster nicht per Container-Query ändern.
+   Das Unterschiedsraster ist der Vorfahr und schaltet die engen Spalten um. */
+#warum-jetnity {
+  container: hs-unterschied / inline-size;
+}
+
+@container hs-unterschied (max-width: 44rem) {
+  [data-white-mint="home"] #warum-jetnity > div.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-white-mint="home"] #warum-jetnity > div.grid > * {
+    grid-column: 1 / -1;
+  }
+
+  [data-white-mint="home"] section[aria-labelledby="werkzeuge-titel"],
+  [data-white-mint="home"] #warum-jetnity article.hs-karte {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 16 rem greift bei 200 % Schrift auf 320/390, nicht bei 100 % auf denselben Breiten. */
+@container hs-start (max-width: 16rem) {
+  [data-white-mint="home"] main > section {
+    padding-inline: 0.25rem;
+  }
+
+  [data-white-mint="home"] .hs-hero-inhalt {
+    padding-inline: 0.7rem;
+  }
+
+  [data-white-mint="home"] main h2 {
+    font-size: clamp(1rem, 9.8cqi, 1.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  [data-white-mint="home"] .hs-schalen,
+  [data-white-mint="home"] .hs-karte,
+  [data-white-mint="home"] #entdecken li a > div:last-child,
+  [data-white-mint="home"] #fragen summary,
+  [data-white-mint="home"] #fragen details > div,
+  section[aria-labelledby="abschluss-titel"] > div {
+    padding-inline: 0.45rem;
+  }
+
+  [data-white-mint="home"] #fragen summary {
+    gap: 0.5rem;
+  }
+
+  [data-white-mint="home"] #entdecken ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-white-mint="home"] #entdecken a[href="/entdecken"] {
+    max-width: 100%;
+    margin-inline: 0;
+    white-space: normal;
+  }
+
+  [data-white-mint="home"] #entdecken h3,
+  [data-white-mint="home"] #entdecken p {
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+
+  [data-white-mint="home"] .tracking-\[0\.12em\],
+  [data-white-mint="home"] .tracking-\[0\.18em\] {
+    letter-spacing: 0.04em;
+  }
+
+  [data-white-mint="home"] #so-funktionierts li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.5rem 0.65rem;
+  }
+
+  [data-white-mint="home"] #so-funktionierts h3,
+  [data-white-mint="home"] #entdecken h3 {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  [data-white-mint="home"] .hs-schritt {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  section[aria-labelledby="abschluss-titel"] a {
+    padding-inline: 0.75rem;
   }
 }
 

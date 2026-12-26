@@ -268,6 +268,33 @@ describe('Beispielreise auf der Startseite', () => {
     }
     assert.doesNotMatch(text(html), /gebucht|bestätigt|verfügbar|ab CHF|20\d\d/i)
   })
+
+  test('Kostenbeträge bleiben unumbrochen und das Raster folgt der Behälterbreite', () => {
+    const beispiel = quelle('../../components/home/HomeReiseBeispiel.tsx')
+    const fenster = quelle('../../components/home/HomeProduktfenster.tsx')
+    const css = quelle('../../styles/startseite.css')
+    assert.equal(beispiel.includes('whitespace-normal'), false)
+    assert.match(html, /data-preis/)
+    assert.match(html, /hs-beispiel/)
+    assert.match(fenster, /hs-produktfenster/)
+    assert.doesNotMatch(fenster, /lg:grid-cols-\[minmax\(0,0\.8fr\)_minmax\(0,1\.2fr\)\]/)
+    assert.doesNotMatch(beispiel, /sm:grid-cols-2/)
+    assert.match(css, /container:\s*hs-beispiel\s*\/\s*inline-size/)
+    assert.match(css, /container:\s*hs-beispiel-kosten\s*\/\s*inline-size/)
+    assert.match(css, /container:\s*hs-produktfenster\s*\/\s*inline-size/)
+    assert.match(css, /\.hs-beispiel \[data-preis\][\s\S]*white-space:\s*nowrap/)
+    assert.match(css, /@container hs-hero-form \(max-width: 12rem\)/)
+    assert.match(css, /font-size:\s*min\(1rem,\s*8\.6cqi\)/)
+    assert.match(css, /@container hs-hero \(max-width: 17\.5rem\)/)
+    assert.match(css, /@container hs-abschluss \(max-width: 28rem\)[\s\S]*flex-wrap:\s*nowrap/)
+    assert.match(css, /@container hs-start \(max-width: 16rem\)/)
+    assert.match(css, /container:\s*hs-karte\s*\/\s*inline-size/)
+    assert.match(css, /@container hs-karte \(max-width: 17\.5rem\)/)
+    assert.match(css, /@container hs-beispiel-schritte \(max-width: 14rem\)[\s\S]*align-items:\s*stretch/)
+    assert.match(css, /@container hs-unterschied \(max-width: 44rem\)[\s\S]*werkzeuge-titel/)
+    assert.match(css, /#entdecken a\[href="\/entdecken"\][\s\S]*max-width:\s*100%/)
+    assert.match(css, /hyphens:\s*manual/)
+  })
 })
 
 describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', () => {
