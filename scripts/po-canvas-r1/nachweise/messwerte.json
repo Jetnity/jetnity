@@ -2,7 +2,7 @@
   "basis": "http://127.0.0.1:3471",
   "sollHell": "rgb(242, 247, 244)",
   "sollDunkel": "rgb(17, 21, 20)",
-  "zeit": "2026-12-26T19:47:40.894Z",
+  "zeit": "2026-12-26T20:15:12.656Z",
   "ansichten": [
     {
       "thema": "light",
@@ -615,7 +615,7 @@
       "html": "rgb(17, 21, 20)",
       "huelle": "rgb(17, 21, 20)",
       "header": "rgb(22, 26, 25)",
-      "karte": "rgb(26, 31, 29)",
+      "karte": null,
       "canvasToken": "#111514",
       "themaToken": "17 21 20"
     },

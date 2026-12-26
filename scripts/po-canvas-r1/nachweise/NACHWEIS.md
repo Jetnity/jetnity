@@ -1,19 +1,31 @@
 # PO-CANVAS-R1 Nachweisprotokoll
 
 Stand: 26.12.2026  
-Basis: `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` (`main`)  
+Basis: `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` (`main` zum Slice-Start)  
 Branch: `feat/po-canvas-r1-20261226`  
 Server: `next build` + `next start` auf `http://127.0.0.1:3471` mit `JETNITY_UI_AUDIT=1`
 
-## Token
+## Token und gekoppelte Flächen
 
 - `--white-mint-canvas`: `#f2f7f4`
 - `--thema-canvas`: `242 247 244`
 - Palette `WHITE_MINT.canvas`: `#F2F7F4`
+- Root-Fehlerseite `grund`: `#f2f7f4`
+- SSR-Themenfarbe `app/layout.tsx`: `#f2f7f4`
+- PWA `background_color`: `#f2f7f4`
+- PWA `theme_color`: `#153a33` unverändert
+- Browserleiste: Hell `#f2f7f4`, Dunkel `#111514`
 - Dunkelmodus unverändert: `#111514` / `17 21 20`
 
 `node scripts/po-canvas-r1/token-pruefung.mjs`: PASS  
 Kontrast auf neuem Grund: Tinte 14,71; Nebentext 5,87; Steuerrahmen 3,40.
+
+Gerenderte Startseite nach Production-Build:
+
+- SSR `theme-color`: `#f2f7f4`
+- nach Hydration Hell: `#f2f7f4`
+- nach Hydration Dunkel: `#111514`
+- `/manifest.webmanifest`: `background_color` `#f2f7f4`, `theme_color` `#153a33`
 
 ## Gerenderter Hintergrund
 
@@ -36,15 +48,15 @@ Seitenwechsel Start → Meine Reisen/Reise und Übersicht → Organisieren behal
 - `typecheck`: PASS
 - `build`: PASS
 - `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`: PASS
+- `lib/ui/fehlerseite-stil.test.ts`: PASS, Testdatei unverändert
+- `lib/pwa/installierbarkeit.test.ts`: PASS
 - `lib/ui/white-mint-home-workspace-1/palette.test.ts`: PASS
 - `lib/ui/white-mint-home-workspace-1/browser.test.ts`: 15/15 PASS
 - `lib/ui/auswahlfeld-kontrast.test.ts`: PASS
 - `lib/trips/ux-u1c-route-design-alignment-1/workspace-browser.test.ts`: PASS
 
-## Offener CI-Punkt ausserhalb des Dateikorridors
+## DESIGN_SYSTEM.md und `lib/home/beispielreise.ts`
 
-`lib/ui/fehlerseite-stil.test.ts` verlangt, dass `lib/ui/fehlerseite-stil.ts` denselben hellen Grund trägt wie `styles/white-mint.css`. Ist: `#f7f8f6`, Soll nach Tokenwechsel: `#f2f7f4`. Die Datei liegt nicht im erlaubten Korridor und wurde nicht geändert.
-
-Weitere fest verdrahtete Altwerte, ebenfalls ausserhalb des Korridors und ohne aktuellen Testbruch gegen CSS: `app/layout.tsx` (`themeColor`), `app/manifest.ts`, `components/workspace/useWorkspaceTheme.ts` (Browserleiste), `lib/pwa/installierbarkeit.test.ts`.
+Die optionale Bereinigung der Referenz auf `lib/home/beispielreise.ts` wurde nicht vorgenommen. Auf diesem Branch existiert die Datei noch und wird von der Startseite, `components/home/HomeReiseBeispiel.tsx` und `lib/seo/final-homepage.test.ts` verwendet. PR #1396 ist nicht gemerged.
 
 Kein Ready, kein Merge, kein Deploy, keine DB-Änderung, CHF 0.

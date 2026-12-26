@@ -9,6 +9,11 @@ const wurzel = process.cwd()
 const css = readFileSync(join(wurzel, 'styles/white-mint.css'), 'utf8')
 const palette = readFileSync(join(wurzel, 'lib/ui/white-mint-home-workspace-1/palette.ts'), 'utf8')
 const design = readFileSync(join(wurzel, 'DESIGN_SYSTEM.md'), 'utf8')
+const fehlerseite = readFileSync(join(wurzel, 'lib/ui/fehlerseite-stil.ts'), 'utf8')
+const layout = readFileSync(join(wurzel, 'app/layout.tsx'), 'utf8')
+const manifest = readFileSync(join(wurzel, 'app/manifest.ts'), 'utf8')
+const browserleiste = readFileSync(join(wurzel, 'components/workspace/useWorkspaceTheme.ts'), 'utf8')
+const pwaTest = readFileSync(join(wurzel, 'lib/pwa/installierbarkeit.test.ts'), 'utf8')
 
 const HEX = '#f2f7f4'
 const RGB = [242, 247, 244]
@@ -70,6 +75,27 @@ else ok('alter Canvas-Wert ist nicht mehr in white-mint.css')
 
 if (!design.includes('`#F2F7F4`') || !design.includes('242, 247, 244')) fail('DESIGN_SYSTEM.md dokumentiert den PO-Entscheid nicht')
 else ok('DESIGN_SYSTEM.md dokumentiert #F2F7F4 / 242 247 244')
+
+if (!fehlerseite.includes("grund: '#f2f7f4'")) fail('Fehlerseite trägt nicht grund #f2f7f4')
+else ok('Fehlerseite grund #f2f7f4')
+if (!fehlerseite.includes("grund: '#111514'")) fail('dunkle Fehlerseite verändert')
+else ok('Fehlerseite dunkel #111514')
+
+if (!layout.includes("themeColor: '#f2f7f4'")) fail('layout themeColor ist nicht #f2f7f4')
+else ok('layout themeColor #f2f7f4')
+
+if (!manifest.includes("background_color: '#f2f7f4'")) fail('Manifest background_color ist nicht #f2f7f4')
+else ok('Manifest background_color #f2f7f4')
+if (!manifest.includes("theme_color: '#153a33'")) fail('Manifest theme_color verändert')
+else ok('Manifest theme_color #153a33 unverändert')
+
+if (!browserleiste.includes("light: '#f2f7f4', dark: '#111514'")) fail('Browserleiste ist nicht auf #f2f7f4 / #111514')
+else ok('Browserleiste #f2f7f4 / #111514')
+
+if (!pwaTest.includes("daten.background_color, '#f2f7f4'")) fail('PWA-Test erwartet nicht #f2f7f4')
+else ok('PWA-Test erwartet #f2f7f4')
+if (!pwaTest.includes("daten.theme_color, '#153a33'")) fail('PWA-Test theme_color verändert')
+else ok('PWA-Test theme_color #153a33')
 
 const unveraendert = [
   ['--white-mint-card: #ffffff;', hellBlock],

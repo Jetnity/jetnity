@@ -8,6 +8,8 @@ Heller Kunden-Seitengrund `#F2F7F4` (`RGB 242, 247, 244`).
 node scripts/po-canvas-r1/token-pruefung.mjs
 ```
 
+Die Prüfung hält `--white-mint-canvas`, `--thema-canvas`, die Palette, die Root-Fehlerseite, die SSR-Themenfarbe, den PWA-Hintergrund und die Browserleiste auf `#F2F7F4`. PWA `theme_color` bleibt `#153a33`. Dunkelmodus bleibt `#111514`.
+
 ## Gerenderter Hintergrund
 
 Gegen einen lokalen Next-Server:
