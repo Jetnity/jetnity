@@ -1,8 +1,8 @@
 # Stripe-Vorbereitung, Slice 3: abgesicherte serverseitige Integration
 
-Stand: 26. Dezember 2026. Auftrag: verbindlicher TL-Nacharbeitsauftrag R6 zu PR #1390, Update 14. Option D und der typisierte Persistenzfehler-Vertrag bleiben verbindlich. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
+Stand: 26. Dezember 2026. Auftrag: verbindlicher TL-Minimalauftrag R7 zu PR #1390, Update 14. Option D und der typisierte Persistenzfehler-Vertrag bleiben verbindlich. Zustand: **`PREPARED_DISABLED`**. SQL-Paket: **`UNAPPLIED`**. CHF 0.
 
-Ausgangs-Exact-Head: `72771b422c2c6aa68dc12134f6d6372e85f91bb7`, Tree `2877793741a7b2cfeba55bfc1a87015fc3128418`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-72771b42/`. Die älteren Stände bleiben unter `vorher-8e45f1b4/`, `vorher-4cfe38e9/`, `vorher-09c16bc3/`, `vorher-fce8c1be/` und `vorher-10072a34/`.
+Ausgangs-Exact-Head: `2d47fe7e21f4b16b81fba33d8f114cc098168a82`, Tree `1dc64f80bdb15b1270d67e780581b3e18d00eb9f`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-2d47fe7e/`. Die älteren Stände bleiben unter `vorher-72771b42/`, `vorher-8e45f1b4/`, `vorher-4cfe38e9/`, `vorher-09c16bc3/`, `vorher-fce8c1be/` und `vorher-10072a34/`.
 
 Basis: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` nach Merge von PR #1387. Dieser Slice ändert keine Dateien aus PR #1387.
 
@@ -59,6 +59,7 @@ Die kanonische Serialisierung ist längenpräfixierter UTF-8-Text. TypeScript un
 - R4.1: Ein Rollback-Nachweis entsteht nur im tatsächlichen Transaktionsablauf. Er ist eingefroren, an den konkreten Vorgang gebunden und einmalig verbrauchbar. Frei aufrufbare Bestätigungsfunktionen ohne Transaktionsführung gibt es nicht.
 - R5.1: Jeder Schreibport-Aufruf trägt einen eigenen expliziten Aufrufkontext. Nachweiserzeugung und Nachweisverbrauch gehören demselben Kontext. Eine modulglobale Vorgangsvariable gibt es nicht.
 - R5.2 / R6.1: `transaktionAusfuehren()`, `speicherSchreibvorgangAusfuehren()`, `nativerSchreibvorgangAusfuehren()`, `adapterLaufBinden()` und jede dateinamen- oder stacktrace-basierte Adapterprüfung sind entfernt. Die Nachweisautorität liegt in privaten WeakMaps des jeweiligen transaktionsführenden Adapters. `persistenzfehler.ts` erzeugt keine Rollback-Nachweise und bestätigt keine Transaktionsphasen. Callback-Rückgaben und ein frei gebundener Lebenszyklus erzeugen keinen Nachweis. Der Speicheradapter stellt den Nachweis erst nach tatsächlichem Zurücksetzen aus. Der native Adapter bestätigt `ROLLBACK` auf demselben persistenten Kanal. Ein fingierter Kanal und ein nachgelagertes `SELECT 1` sind kein Rollback-Nachweis.
+- R7.1: Der übergeordnete Integrationsvertrag bindet Schreiboperation und abschliessende Persistenzbewertung an denselben `Schreibadapter`. `IntegrationsPorts` führt keine getrennten Schnittstellenfunktionen `dauerhaftVerarbeiten` und `schreibfehlerPruefen` mehr. Vertrauensbereich: Die lokale Integrationsschnittstelle vertraut nur diesem zusammengehörigen Adapter. Die private Nachweisautorität der Adapter bleibt unverändert. Fehlt der zusammengehörige Adapter oder bleibt der Transaktionsausgang unbestätigt, gilt `UNBEKANNT` mit `geschrieben: null` und `wiederaufnahme: true`.
 - Ein älterer Snapshot-Versionsstand überschreibt keinen neueren.
 - Fehler vor dem Schreiben, nach der Abo-Übernahme und im Ereignisbuch hinterlassen keinen Teilzustand.
 - Persistenzfehler sind typisiert. Regex- und Freitextklassifizierung entfallen.
@@ -99,10 +100,10 @@ Evidence: `scripts/stripe-vorbereitung-3/evidence/`.
 
 ## Offene Punkte
 
-- Unabhängige R6-Exact-Head-TL-Nachabnahme.
+- Unabhängige R7-Exact-Head-TL-Nachabnahme.
 - Produktive Installation und Aktivierung nur nach eigenem PO-Go.
 - `trialing` bleibt Produktentscheid.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen R6-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.
+STOP zur unabhängigen R7-Exact-Head-TL-Nachabnahme durch Jetnity Arbeitsplan Update 14. Kein Ready, kein Merge, kein Deploy, keine Installation, keine Aktivierung.

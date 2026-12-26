@@ -15,6 +15,7 @@ mkdirSync(join(evidence, 'vorher-09c16bc3'), { recursive: true })
 mkdirSync(join(evidence, 'vorher-4cfe38e9'), { recursive: true })
 mkdirSync(join(evidence, 'vorher-8e45f1b4'), { recursive: true })
 mkdirSync(join(evidence, 'vorher-72771b42'), { recursive: true })
+mkdirSync(join(evidence, 'vorher-2d47fe7e'), { recursive: true })
 
 const geschuetzt = [
   'lib/abo/abo-stand.ts',
@@ -95,6 +96,16 @@ const modulgrenze = {
   keineDateinamenAdapterentscheidung: ![persistenzQuelle, speicherQuelle, verarbeitungQuelle].some((quelle) => /speicher\.ts|native\.test\.ts/.test(quelle)),
   speicherOhneAdapterLaufBinden: !speicherQuelle.includes('adapterLaufBinden(') && !speicherQuelle.includes('adapterAufrufErlaubt'),
   nativOhneAdapterLaufBinden: !nativeQuelle.includes('adapterLaufBinden(') && !nativeQuelle.includes('adapterAufrufErlaubt('),
+  zusammengehoerigerSchreibadapter: verarbeitungQuelle.includes('export type Schreibadapter')
+    && verarbeitungQuelle.includes('schreibadapter: Schreibadapter')
+    && speicherQuelle.includes('schreibadapter:')
+    && nativeQuelle.includes('schreibadapter:'),
+  integrationsPortsOhneGetrennteSchreibfunktionen: (() => {
+    const ports = verarbeitungQuelle.split('export type IntegrationsPorts')[1]?.split('export type IntegrationsAusgang')[0] ?? ''
+    return ports.includes('schreibadapter: Schreibadapter')
+      && !ports.includes('dauerhaftVerarbeiten:')
+      && !ports.includes('schreibfehlerPruefen')
+  })(),
 }
 writeFileSync(join(evidence, 'modulgrenze.json'), `${JSON.stringify(modulgrenze, null, 2)}\n`)
 if (
@@ -103,15 +114,18 @@ if (
   || !modulgrenze.keineDateinamenAdapterentscheidung
   || !modulgrenze.speicherOhneAdapterLaufBinden
   || !modulgrenze.nativOhneAdapterLaufBinden
+  || !modulgrenze.zusammengehoerigerSchreibadapter
+  || !modulgrenze.integrationsPortsOhneGetrennteSchreibfunktionen
 ) {
   console.error(modulgrenze)
   process.exit(1)
 }
 
-const jsOrdner = mkdtempSync(join(tmpdir(), 'stripe-s3-r6-js-'))
+const jsOrdner = mkdtempSync(join(tmpdir(), 'stripe-s3-r7-js-'))
 const jsBau = spawnSync(join(wurzel, 'node_modules/.bin/esbuild'), [
   'lib/abo/stripe/integration/speicher.ts',
   'lib/abo/stripe/integration/persistenzfehler.ts',
+  'lib/abo/stripe/integration/verarbeitung.ts',
   '--bundle',
   '--platform=node',
   '--format=esm',
@@ -125,8 +139,13 @@ if (jsBau.status !== 0) {
 }
 const jsSpeicher = readFileSync(join(jsOrdner, 'speicher.js'), 'utf8')
 const jsPersistenz = readFileSync(join(jsOrdner, 'persistenzfehler.js'), 'utf8')
-if (jsSpeicher.includes('Error().stack') || jsPersistenz.includes('Error().stack') || jsPersistenz.includes('adapterLaufBinden') || jsPersistenz.includes('adapterAufrufErlaubt') || /speicher\.ts|native\.test\.ts/.test(jsPersistenz)) {
+const jsVerarbeitung = readFileSync(join(jsOrdner, 'verarbeitung.js'), 'utf8')
+if (jsSpeicher.includes('Error().stack') || jsPersistenz.includes('Error().stack') || jsVerarbeitung.includes('Error().stack') || jsPersistenz.includes('adapterLaufBinden') || jsPersistenz.includes('adapterAufrufErlaubt') || /speicher\.ts|native\.test\.ts/.test(jsPersistenz)) {
   console.error('kompilierter Build enthält noch Stacktrace- oder Dateinamenabhängigkeit')
+  process.exit(1)
+}
+if (!jsVerarbeitung.includes('schreibadapter') || jsVerarbeitung.includes('schreibfehlerPruefen?:')) {
+  console.error('kompilierter Integrationsvertrag bindet Schreiben und Bewertung nicht zusammen')
   process.exit(1)
 }
 writeFileSync(join(jsOrdner, 'lauf.mjs'), `
@@ -172,6 +191,57 @@ if (nachweis.speicher !== 'UNVERAENDERT' || nachweis.geschrieben !== false) {
 const ohne = persistenz.persistenzFehlerNachSchreibport(gefangen, kontext)
 if (ohne.code !== 'UNBEKANNT' || ohne.geschrieben !== null) {
   throw new Error('persistenz_modul_darf_nicht_verbrauchen')
+}
+const verarbeitung = await import(pathToFileURL(wurzel + '/verarbeitung.js').href)
+const { createHmac } = await import('node:crypto')
+if (typeof speicher.schreibadapter?.dauerhaftVerarbeiten !== 'function' || typeof speicher.schreibadapter?.schreibfehlerPruefen !== 'function') {
+  throw new Error('js_schreibadapter_unvollstaendig')
+}
+const jetztMs = Date.parse('2026-12-15T12:00:00.000Z')
+const geheimnis = 'whsec_synthetisch_nur_fuer_lokale_pruefung'
+const ereignis = {
+  id: 'evt_r7_js',
+  object: 'event',
+  type: 'customer.subscription.updated',
+  created: Math.floor(jetztMs / 1000),
+  data: { object: { id: 'sub_synthetisch_1', object: 'subscription', customer: 'cus_synthetisch_1', status: 'active', cancel_at_period_end: false, pause_collection: null, current_period_start: 1796083200, current_period_end: 1798761600 } },
+}
+const rohkoerper = JSON.stringify(ereignis)
+const zeitstempel = Math.floor(jetztMs / 1000)
+const signaturKopf = 't=' + zeitstempel + ',v1=' + createHmac('sha256', geheimnis).update(zeitstempel + '.' + rohkoerper).digest('hex')
+const rollbackSpeicher = speicherModul.transaktionalenSpeicherAnlegen({ fehlerVorher: true })
+rollbackSpeicher.kontoAktivieren('11111111-1111-4111-8111-111111111111')
+rollbackSpeicher.identitaetBinden({ konto: '11111111-1111-4111-8111-111111111111', kunde: 'cus_synthetisch_1', abo: 'sub_synthetisch_1' })
+const rollbackAusgang = await verarbeitung.integrationLokalVerarbeiten({
+  rohkoerper,
+  signaturKopf,
+  geheimnis,
+  jetztMs,
+  ports: {
+    identitaetLesen: rollbackSpeicher.identitaetLesen,
+    ereignisLesen: rollbackSpeicher.ereignisLesen,
+    anbieterStandLesen: async () => ({ id: 'sub_synthetisch_1', customer: 'cus_synthetisch_1', status: 'active', cancelAtPeriodEnd: false, pauseCollection: false, currentPeriodStart: 1796083200, currentPeriodEnd: 1798761600, anbieterStand: '2026-12-15T12:00:00.000Z' }),
+    fingerabdruckBilden: rollbackSpeicher.fingerabdruckBilden,
+    schreibadapter: rollbackSpeicher.schreibadapter,
+  },
+})
+if (rollbackAusgang.ok !== false || rollbackAusgang.speicher !== 'UNVERAENDERT' || rollbackAusgang.geschrieben !== false) {
+  throw new Error('js_zusammengehoeriger_adapter_rollback:' + JSON.stringify(rollbackAusgang))
+}
+const ohneAdapter = await verarbeitung.integrationLokalVerarbeiten({
+  rohkoerper,
+  signaturKopf,
+  geheimnis,
+  jetztMs,
+  ports: {
+    identitaetLesen: rollbackSpeicher.identitaetLesen,
+    ereignisLesen: rollbackSpeicher.ereignisLesen,
+    anbieterStandLesen: async () => ({ id: 'sub_synthetisch_1', customer: 'cus_synthetisch_1', status: 'active', cancelAtPeriodEnd: false, pauseCollection: false, currentPeriodStart: 1796083200, currentPeriodEnd: 1798761600, anbieterStand: '2026-12-15T12:00:00.000Z' }),
+    fingerabdruckBilden: rollbackSpeicher.fingerabdruckBilden,
+  },
+})
+if (ohneAdapter.ok !== false || ohneAdapter.speicher !== 'UNBEKANNT' || ohneAdapter.geschrieben !== null || ohneAdapter.wiederaufnahme !== true) {
+  throw new Error('js_ohne_adapter_nicht_geschlossen:' + JSON.stringify(ohneAdapter))
 }
 console.log('JS_ADAPTER_PASS')
 `], { cwd: wurzel, encoding: 'utf8' })
@@ -269,7 +339,7 @@ const sammle = (ordner) => {
   for (const name of readdirSync(ordner).sort()) {
     const pfad = join(ordner, name)
     if (statSync(pfad).isDirectory()) {
-      if (name === 'vorher-10072a34' || name === 'vorher-fce8c1be' || name === 'vorher-09c16bc3' || name === 'vorher-4cfe38e9' || name === 'vorher-8e45f1b4' || name === 'vorher-72771b42') continue
+      if (name === 'vorher-10072a34' || name === 'vorher-fce8c1be' || name === 'vorher-09c16bc3' || name === 'vorher-4cfe38e9' || name === 'vorher-8e45f1b4' || name === 'vorher-72771b42' || name === 'vorher-2d47fe7e') continue
       gefunden.push(...sammle(pfad))
     }
     else if (name !== 'SHA256SUMS') gefunden.push(relative(evidence, pfad))

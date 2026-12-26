@@ -29,7 +29,7 @@ import {
   schreibvorgangKontextAnlegen,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
 import { transaktionalenSpeicherAnlegen, type SpeicherOptionen } from '@/lib/abo/stripe/integration/speicher'
-import { integrationLokalVerarbeiten } from '@/lib/abo/stripe/integration/verarbeitung'
+import { integrationLokalVerarbeiten, type IntegrationsPorts, type Schreibadapter } from '@/lib/abo/stripe/integration/verarbeitung'
 
 const fetchVorher = globalThis.fetch
 let netz = 0
@@ -73,8 +73,7 @@ function welt(optionen: SpeicherOptionen & { snapshot?: Record<string, unknown> 
       ereignisLesen: speicher.ereignisLesen,
       anbieterStandLesen: async () => snapshot,
       fingerabdruckBilden: speicher.fingerabdruckBilden,
-      dauerhaftVerarbeiten: speicher.dauerhaftVerarbeiten,
-      schreibfehlerPruefen: speicher.schreibfehlerPruefen,
+      schreibadapter: speicher.schreibadapter,
       sitzungWiederverwendenErlaubt: speicher.sitzungWiederverwendenErlaubt,
       sitzungNeu: speicher.sitzungNeu,
     },
@@ -582,11 +581,14 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
 
   test('erfolgreicher Commit mit anschliessendem ECONNRESET bleibt UNBEKANNT', async () => {
     const w = welt()
-    w.ports.dauerhaftVerarbeiten = async (eingabe, kontext) => {
-      await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
-      const fehler = new Error('read ECONNRESET') as Error & { code: string }
-      fehler.code = 'ECONNRESET'
-      throw fehler
+    w.ports.schreibadapter = {
+      ...w.ports.schreibadapter,
+      dauerhaftVerarbeiten: async (eingabe, kontext) => {
+        await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
+        const fehler = new Error('read ECONNRESET') as Error & { code: string }
+        fehler.code = 'ECONNRESET'
+        throw fehler
+      },
     }
     const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_reset' }))
     assert.equal(ausgang.ok, false)
@@ -600,9 +602,12 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
 
   test('erfolgreicher Commit mit untypisiertem Fehlercode bleibt UNBEKANNT', async () => {
     const w = welt()
-    w.ports.dauerhaftVerarbeiten = async (eingabe, kontext) => {
-      await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
-      throw { code: 'XX000' }
+    w.ports.schreibadapter = {
+      ...w.ports.schreibadapter,
+      dauerhaftVerarbeiten: async (eingabe, kontext) => {
+        await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
+        throw { code: 'XX000' }
+      },
     }
     const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_xx' }))
     assert.equal(ausgang.ok, false)
@@ -616,8 +621,11 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
   test('JT001, JT002 und JT003 ohne bestätigten Rollback bleiben UNBEKANNT', async () => {
     for (const sqlstate of ['JT001', 'JT002', 'JT003'] as const) {
       const w = welt()
-      w.ports.dauerhaftVerarbeiten = async () => {
-        throw { code: sqlstate }
+      w.ports.schreibadapter = {
+        ...w.ports.schreibadapter,
+        dauerhaftVerarbeiten: async () => {
+          throw { code: sqlstate }
+        },
       }
       const ausgang = await senden(w, stripeEreignis({ id: `evt_r3_${sqlstate}` }))
       assert.equal(ausgang.ok, false)
@@ -633,8 +641,11 @@ describe('R3: Ereigniszeit, Snapshot-Version und Transaktionsnachweis', () => {
 
   test('manipuliertes Fehlerobjekt mit vorgetäuschter Phase VOR_COMMIT bleibt UNBEKANNT', async () => {
     const w = welt()
-    w.ports.dauerhaftVerarbeiten = async () => {
-      throw persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' })
+    w.ports.schreibadapter = {
+      ...w.ports.schreibadapter,
+      dauerhaftVerarbeiten: async () => {
+        throw persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' })
+      },
     }
     const ausgang = await senden(w, stripeEreignis({ id: 'evt_r3_fake_phase' }))
     assert.equal(ausgang.ok, false)
@@ -780,9 +791,12 @@ describe('R4: Rollback-Nachweisautorität', () => {
     }
     assert.ok(fremderNachweis)
     const w = welt()
-    w.ports.dauerhaftVerarbeiten = async (eingabe, kontext) => {
-      await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
-      throw fremderNachweis
+    w.ports.schreibadapter = {
+      ...w.ports.schreibadapter,
+      dauerhaftVerarbeiten: async (eingabe, kontext) => {
+        await w.speicher.dauerhaftVerarbeiten(eingabe, kontext)
+        throw fremderNachweis
+      },
     }
     const ausgang = await senden(w, stripeEreignis({ id: 'evt_r4_fremd' }))
     assert.equal(ausgang.ok, false)
@@ -1028,6 +1042,85 @@ describe('R6: gekapselte Nachweisautorität ohne Stacktrace', () => {
     if (!ausgang.ok) {
       assert.equal(ausgang.speicher, 'UNVERAENDERT')
       assert.equal(ausgang.geschrieben, false)
+    }
+  })
+})
+
+describe('R7: zusammengehörige Adapterverantwortung', () => {
+  test('Integrationsvertrag bindet Schreiben und Persistenzbewertung an denselben Adapter', async () => {
+    const vertrag: Schreibadapter = welt().speicher.schreibadapter
+    assert.equal(typeof vertrag.dauerhaftVerarbeiten, 'function')
+    assert.equal(typeof vertrag.schreibfehlerPruefen, 'function')
+    const ports: IntegrationsPorts = welt().ports
+    assert.equal('dauerhaftVerarbeiten' in ports, false)
+    assert.equal('schreibfehlerPruefen' in ports, false)
+    assert.equal(typeof ports.schreibadapter.dauerhaftVerarbeiten, 'function')
+    assert.equal(typeof ports.schreibadapter.schreibfehlerPruefen, 'function')
+    const quelle = await import('node:fs').then((fs) => fs.readFileSync('lib/abo/stripe/integration/verarbeitung.ts', 'utf8'))
+    assert.equal(quelle.includes('schreibadapter: Schreibadapter'), true)
+    assert.equal(/dauerhaftVerarbeiten: \(eingabe: VerarbeitungsEingabe/.test(quelle.split('export type IntegrationsPorts')[1]?.split('export type IntegrationsAusgang')[0] ?? ''), false)
+    assert.equal(quelle.includes('schreibfehlerPruefen?:'), false)
+  })
+
+  test('fehlender zusammengehöriger Adapter bleibt UNBEKANNT', async () => {
+    const w = welt()
+    const ports = {
+      ...w.ports,
+      schreibadapter: undefined,
+    } as unknown as IntegrationsPorts
+    const rohkoerper = JSON.stringify(stripeEreignis({ id: 'evt_r7_ohne_adapter' }))
+    const ausgang = await integrationLokalVerarbeiten({
+      rohkoerper,
+      signaturKopf: stripeSignaturKopf(rohkoerper, TEST_GEHEIMNIS, Math.floor(TEST_JETZT_MS / 1000)),
+      geheimnis: TEST_GEHEIMNIS,
+      jetztMs: TEST_JETZT_MS,
+      ports,
+    })
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.grund, 'PERSISTENZ')
+      assert.equal(ausgang.speicher, 'UNBEKANNT')
+      assert.equal(ausgang.geschrieben, null)
+      assert.equal(ausgang.wiederaufnahme, true)
+    }
+    assert.equal(w.speicher.alleEreignisse().length, 0)
+  })
+
+  test('bestätigter Rollback bleibt über den zusammengehörigen Adapter UNVERAENDERT', async () => {
+    const w = welt({ fehlerVorher: true })
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r7_rollback' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNVERAENDERT')
+      assert.equal(ausgang.geschrieben, false)
+      assert.equal(ausgang.wiederaufnahme, false)
+    }
+    assert.equal(w.speicher.alleEreignisse().length, 0)
+  })
+
+  test('fremder Nachweis über einen anderen Adapter bleibt UNBEKANNT', async () => {
+    const quelle = welt({ fehlerVorher: true })
+    const kontext = schreibvorgangKontextAnlegen()
+    let fremderNachweis: unknown
+    try {
+      await quelle.speicher.dauerhaftVerarbeiten(rollbackEingabe('evt_r7_fremd_quelle'), kontext)
+    } catch (fehler) {
+      fremderNachweis = fehler
+    }
+    const w = welt()
+    w.ports.schreibadapter = {
+      dauerhaftVerarbeiten: async (eingabe, vorgang) => {
+        await w.speicher.dauerhaftVerarbeiten(eingabe, vorgang)
+        throw fremderNachweis
+      },
+      schreibfehlerPruefen: w.speicher.schreibfehlerPruefen,
+    }
+    const ausgang = await senden(w, stripeEreignis({ id: 'evt_r7_fremd' }))
+    assert.equal(ausgang.ok, false)
+    if (!ausgang.ok) {
+      assert.equal(ausgang.speicher, 'UNBEKANNT')
+      assert.equal(ausgang.geschrieben, null)
+      assert.equal(ausgang.wiederaufnahme, true)
     }
   })
 })

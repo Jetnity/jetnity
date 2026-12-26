@@ -2,6 +2,9 @@
 // UNVERAENDERT nach einem Schreibversuch gilt nur mit einmaligem, vorgangsgebundenem
 // Rollback-Nachweis des transaktionsführenden Adapters.
 // Dieses Modul erzeugt keine Rollback-Nachweise und bestätigt keine Transaktionsphasen.
+// Vertrauensbereich: Die lokale Integrationsschnittstelle bewertet Schreibfehler
+// nur über den zusammengehörigen Schreibadapter. Ohne diese Adapterverantwortung
+// bleibt persistenzFehlerNachSchreibport geschlossen bei UNBEKANNT.
 
 export type SpeicherLage = 'UNVERAENDERT' | 'UNBEKANNT'
 export type PersistenzPhase = 'LESEN' | 'VOR_COMMIT' | 'COMMIT_GESENDET' | 'NACH_COMMIT'

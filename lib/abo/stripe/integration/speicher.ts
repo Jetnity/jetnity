@@ -275,13 +275,21 @@ function uebernehmen(welt: Welt, stand: AboStand, jetztMs: number): Uebernahme {
   return 'UEBERNOMMEN'
 }
 
+// Schreiboperation und abschliessende Persistenzbewertung gehören diesem Adapter.
+// Die Nachweisautorität bleibt in den privaten WeakMaps dieses Moduls.
+export type TransaktionalerSchreibadapter = {
+  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => Promise<DauerhaftAusgang>
+  schreibfehlerPruefen: (wert: unknown, kontext?: SchreibvorgangKontext | null) => PersistenzFehler
+}
+
 export type TransaktionalerSpeicher = {
   kontoAktivieren: (konto: string) => void
   identitaetBinden: (eingabe: { konto: string; kunde: string; abo: string }) => 'GEBUNDEN' | 'UNVERAENDERT'
   identitaetLesen: (eingabe: { kunde: string; abo: string }) => { konto: string } | null
   fingerabdruckBilden: (eingabe: FingerEingabe) => string
-  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => Promise<DauerhaftAusgang>
-  schreibfehlerPruefen: (wert: unknown, kontext?: SchreibvorgangKontext | null) => PersistenzFehler
+  dauerhaftVerarbeiten: TransaktionalerSchreibadapter['dauerhaftVerarbeiten']
+  schreibfehlerPruefen: TransaktionalerSchreibadapter['schreibfehlerPruefen']
+  schreibadapter: TransaktionalerSchreibadapter
   ereignisLesen: (id: string) => EreignisZeile | null
   aboLesen: (abo: string) => AboStand | null
   alleEreignisse: () => EreignisZeile[]
@@ -457,6 +465,43 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     }
   }
 
+  const dauerhaftVerarbeiten = (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
+    return mitSperre(async () => {
+      if (!sitzungWiederverwendenErlaubt(sitzung)) {
+        werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
+      }
+      const vorgang = kontext ?? schreibvorgangKontextAnlegen()
+      if (!sitzungWiederverwendenErlaubt(sitzung) || !schreibvorgangBeginnen(vorgang)) {
+        werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
+      }
+      const vorher = klonen(welt)
+      let phase: PersistenzFehler['phase'] = 'VOR_COMMIT'
+      try {
+        if (optionen.nachBeginn) await optionen.nachBeginn()
+        const wert = verarbeitenJetzt(eingabe)
+        phase = 'COMMIT_GESENDET'
+        if (antwortVerloren) {
+          antwortVerloren = false
+          throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+        }
+        phase = 'NACH_COMMIT'
+        schreibvorgangNachCommitSchliessen(vorgang)
+        return wert
+      } catch (fehler) {
+        if (phase === 'VOR_COMMIT') {
+          welt = vorher
+          if (!schreibvorgangRollbackBereitstellen(vorgang)) {
+            werfen(schreibvorgangUnbekanntSchliessen(vorgang, sitzung, 'COMMIT_GESENDET', fehler))
+          }
+          const typisiert = persistenzFehlerNachAdapterRollback(fehler, vorgang)
+          sitzungNachFehler(sitzung, typisiert)
+          throw typisiert
+        }
+        werfen(schreibvorgangUnbekanntSchliessen(vorgang, sitzung, phase, fehler))
+      }
+    })
+  }
+
   return {
     kontoAktivieren(konto) {
       welt.aktiv.add(konto)
@@ -480,42 +525,7 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
     },
     identitaetLesen,
     fingerabdruckBilden: fingerabdruckLokalBilden,
-    dauerhaftVerarbeiten(eingabe, kontext) {
-      return mitSperre(async () => {
-        if (!sitzungWiederverwendenErlaubt(sitzung)) {
-          werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
-        }
-        const vorgang = kontext ?? schreibvorgangKontextAnlegen()
-        if (!sitzungWiederverwendenErlaubt(sitzung) || !schreibvorgangBeginnen(vorgang)) {
-          werfen(persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' }))
-        }
-        const vorher = klonen(welt)
-        let phase: PersistenzFehler['phase'] = 'VOR_COMMIT'
-        try {
-          if (optionen.nachBeginn) await optionen.nachBeginn()
-          const wert = verarbeitenJetzt(eingabe)
-          phase = 'COMMIT_GESENDET'
-          if (antwortVerloren) {
-            antwortVerloren = false
-            throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-          }
-          phase = 'NACH_COMMIT'
-          schreibvorgangNachCommitSchliessen(vorgang)
-          return wert
-        } catch (fehler) {
-          if (phase === 'VOR_COMMIT') {
-            welt = vorher
-            if (!schreibvorgangRollbackBereitstellen(vorgang)) {
-              werfen(schreibvorgangUnbekanntSchliessen(vorgang, sitzung, 'COMMIT_GESENDET', fehler))
-            }
-            const typisiert = persistenzFehlerNachAdapterRollback(fehler, vorgang)
-            sitzungNachFehler(sitzung, typisiert)
-            throw typisiert
-          }
-          werfen(schreibvorgangUnbekanntSchliessen(vorgang, sitzung, phase, fehler))
-        }
-      })
-    },
+    dauerhaftVerarbeiten,
     ereignisLesen(id) {
       return welt.ereignisse.get(id) ?? null
     },
@@ -529,6 +539,10 @@ export function transaktionalenSpeicherAnlegen(optionen: SpeicherOptionen = {}):
       return [...welt.staende.values()]
     },
     schreibfehlerPruefen,
+    schreibadapter: {
+      dauerhaftVerarbeiten,
+      schreibfehlerPruefen,
+    },
     sitzungWiederverwendenErlaubt() {
       return sitzungWiederverwendenErlaubt(sitzung)
     },

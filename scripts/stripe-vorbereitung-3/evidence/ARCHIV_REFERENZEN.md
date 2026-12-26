@@ -2,9 +2,13 @@
 
 Historische Evidence-Dateien bleiben inhaltlich unverändert.
 
+## `vorher-2d47fe7e/`
+
+Unverändertes R6-Exact-Head-Paket von `2d47fe7e21f4b16b81fba33d8f114cc098168a82`. Die Top-Level-Evidence dieses Slices beschreibt den R7-Stand.
+
 ## `vorher-72771b42/`
 
-Unverändertes R5-Exact-Head-Paket von `72771b422c2c6aa68dc12134f6d6372e85f91bb7`. Die Top-Level-Evidence dieses Slices beschreibt den R6-Stand.
+Unverändertes R5-Exact-Head-Paket von `72771b422c2c6aa68dc12134f6d6372e85f91bb7`.
 
 ## `vorher-fce8c1be/SHA256SUMS`
 

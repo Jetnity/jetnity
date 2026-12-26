@@ -523,59 +523,61 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     },
     anbieterStandLesen: async () => snapshot,
     fingerabdruckBilden: finger,
-    dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
-      const vorgang = kontext ?? schreibvorgangKontextAnlegen()
-      return nativerAdapterSchreiben({
-        kontext: vorgang,
-        sitzung,
-        kanal: schreibSitzung.kanal,
-        schreiben: async () => {
-          const rolle = await schreibSitzung.kanal.befehl(`SET ROLE service_role; SET request.jwt.claims = '{"role":"service_role"}'`)
-          if (!rolle.ok) {
-            const fehler = new Error(rolle.text) as Error & { code: string | null }
-            fehler.code = rolle.sqlstate
-            throw fehler
-          }
-          const geschrieben = await schreibSitzung.kanal.befehl(
-            `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${identitaetSql(eingabe)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`,
-          )
-          if (!geschrieben.ok) {
-            const fehler = new Error(geschrieben.text) as Error & { code: string | null }
-            fehler.code = geschrieben.sqlstate
-            throw fehler
-          }
-          const gelesen = JSON.parse(geschrieben.text) as {
-            ok: true
-            ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
-            ereignis_geschrieben: boolean
-            abo_geaendert: boolean
-            abo_gueltig: boolean
-            uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
-          }
-          return {
-            ok: true as const,
-            ausgang: gelesen.ausgang,
-            ereignisGeschrieben: gelesen.ereignis_geschrieben,
-            aboGeaendert: gelesen.abo_geaendert,
-            aboGueltig: gelesen.abo_gueltig,
-            uebernahme: gelesen.uebernahme,
-          }
-        },
-        commitSenden: async () => {
-          const commit = await schreibSitzung.kanal.befehl('COMMIT')
-          if (!commit.ok) {
-            const fehler = new Error(commit.text) as Error & { code: string | null }
-            fehler.code = commit.sqlstate
-            throw fehler
-          }
-          if (antwortVerloren) {
-            antwortVerloren = false
-            throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-          }
-        },
-      })
+    schreibadapter: {
+      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
+        const vorgang = kontext ?? schreibvorgangKontextAnlegen()
+        return nativerAdapterSchreiben({
+          kontext: vorgang,
+          sitzung,
+          kanal: schreibSitzung.kanal,
+          schreiben: async () => {
+            const rolle = await schreibSitzung.kanal.befehl(`SET ROLE service_role; SET request.jwt.claims = '{"role":"service_role"}'`)
+            if (!rolle.ok) {
+              const fehler = new Error(rolle.text) as Error & { code: string | null }
+              fehler.code = rolle.sqlstate
+              throw fehler
+            }
+            const geschrieben = await schreibSitzung.kanal.befehl(
+              `SELECT public.stripe_ereignis_verarbeiten(${sqlText(eingabe.ereignisId)}, ${sqlText(eingabe.ereignisTyp)}, ${identitaetSql(eingabe)}, ${sqlText(eingabe.fingerabdruck)}, ${sqlText(eingabe.status)}, ${sqlZeit(eingabe.gueltigAb)}, ${sqlZeit(eingabe.gueltigBis)}, ${sqlZeit(eingabe.anbieterStand)})`,
+            )
+            if (!geschrieben.ok) {
+              const fehler = new Error(geschrieben.text) as Error & { code: string | null }
+              fehler.code = geschrieben.sqlstate
+              throw fehler
+            }
+            const gelesen = JSON.parse(geschrieben.text) as {
+              ok: true
+              ausgang: 'VERARBEITET' | 'IGNORIERT' | 'WIEDERHOLUNG'
+              ereignis_geschrieben: boolean
+              abo_geaendert: boolean
+              abo_gueltig: boolean
+              uebernahme: 'UEBERNOMMEN' | 'UNVERAENDERT' | 'VERALTET' | 'WIDERSPRUCH' | null
+            }
+            return {
+              ok: true as const,
+              ausgang: gelesen.ausgang,
+              ereignisGeschrieben: gelesen.ereignis_geschrieben,
+              aboGeaendert: gelesen.abo_geaendert,
+              aboGueltig: gelesen.abo_gueltig,
+              uebernahme: gelesen.uebernahme,
+            }
+          },
+          commitSenden: async () => {
+            const commit = await schreibSitzung.kanal.befehl('COMMIT')
+            if (!commit.ok) {
+              const fehler = new Error(commit.text) as Error & { code: string | null }
+              fehler.code = commit.sqlstate
+              throw fehler
+            }
+            if (antwortVerloren) {
+              antwortVerloren = false
+              throw persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+            }
+          },
+        })
+      },
+      schreibfehlerPruefen: nativerSchreibfehlerPruefen,
     },
-    schreibfehlerPruefen: nativerSchreibfehlerPruefen,
     sitzungWiederverwendenErlaubt: () => sitzungWiederverwendenErlaubt(sitzung),
     sitzungNeu: () => {
       sitzung = sitzungAnlegen()
@@ -785,15 +787,18 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     let verloren = true
     const commitPorts = {
       ...ports,
-      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
-        const ausgang = await ports.dauerhaftVerarbeiten(eingabe)
-        if (verloren) {
-          verloren = false
-          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-          sitzungNachFehler(sitzung, unbekannt)
-          throw unbekannt
-        }
-        return ausgang
+      schreibadapter: {
+        ...ports.schreibadapter,
+        dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
+          const ausgang = await ports.schreibadapter.dauerhaftVerarbeiten(eingabe)
+          if (verloren) {
+            verloren = false
+            const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+            sitzungNachFehler(sitzung, unbekannt)
+            throw unbekannt
+          }
+          return ausgang
+        },
       },
     }
     snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:04:00.000Z')
@@ -904,18 +909,21 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
       identitaet: gelesen.identitaet,
     }
     const fakeKontext = schreibvorgangKontextAnlegen()
-    await assert.rejects(() => ports.dauerhaftVerarbeiten(fakeEingabe, fakeKontext))
+    await assert.rejects(() => ports.schreibadapter.dauerhaftVerarbeiten(fakeEingabe, fakeKontext))
     assert.equal(await sql(`SELECT count(*) FROM stripe_ereignis_private.ereignisse WHERE ereignis_id = 'evt_nativ_r3_fake'`), '0')
 
     const resetPorts = {
       ...ports,
-      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
-        await ports.dauerhaftVerarbeiten(eingabe)
-        const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
-        sitzungNachFehler(sitzung, unbekannt)
-        const fehler = new Error('read ECONNRESET') as Error & { code: string }
-        fehler.code = 'ECONNRESET'
-        throw fehler
+      schreibadapter: {
+        ...ports.schreibadapter,
+        dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe) => {
+          await ports.schreibadapter.dauerhaftVerarbeiten(eingabe)
+          const unbekannt = persistenzFehlerErzeugen({ code: 'UNBEKANNT', phase: 'COMMIT_GESENDET' })
+          sitzungNachFehler(sitzung, unbekannt)
+          const fehler = new Error('read ECONNRESET') as Error & { code: string }
+          fehler.code = 'ECONNRESET'
+          throw fehler
+        },
       },
     }
     snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:05:00.000Z')
@@ -979,7 +987,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const nachweisKontext = schreibvorgangKontextAnlegen()
     let rollbackFehler: unknown
     try {
-      await ports.dauerhaftVerarbeiten({
+      await ports.schreibadapter.dauerhaftVerarbeiten({
         ereignisId: nachweisGelesen.identitaet.ereignisId,
         ereignisTyp: nachweisGelesen.identitaet.ereignisTyp,
         kunde: 'cus_synthetisch_1',
@@ -1017,7 +1025,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const fremdKontext = schreibvorgangKontextAnlegen()
     let fremderNachweis: unknown
     try {
-      await ports.dauerhaftVerarbeiten({
+      await ports.schreibadapter.dauerhaftVerarbeiten({
         ereignisId: fremdGelesen.identitaet.ereignisId,
         ereignisTyp: fremdGelesen.identitaet.ereignisTyp,
         kunde: 'cus_synthetisch_1',
@@ -1037,9 +1045,12 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     assert.ok(fremderNachweis)
     const commitPorts = {
       ...ports,
-      dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
-        await ports.dauerhaftVerarbeiten(eingabe, kontext)
-        throw fremderNachweis
+      schreibadapter: {
+        ...ports.schreibadapter,
+        dauerhaftVerarbeiten: async (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => {
+          await ports.schreibadapter.dauerhaftVerarbeiten(eingabe, kontext)
+          throw fremderNachweis
+        },
       },
     }
     snapshot = snapshotMitVersion({ status: 'canceled' }, '2026-12-15T12:05:00.000Z')
@@ -1066,7 +1077,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     if (!rollbackGelesen.ok) return
     const rollbackKontext = schreibvorgangKontextAnlegen()
     await assert.rejects(
-      () => ports.dauerhaftVerarbeiten({
+      () => ports.schreibadapter.dauerhaftVerarbeiten({
         ereignisId: rollbackGelesen.identitaet.ereignisId,
         ereignisTyp: rollbackGelesen.identitaet.ereignisTyp,
         kunde: 'cus_synthetisch_1',
@@ -1197,7 +1208,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
         identitaet: gelesen.identitaet,
       } satisfies VerarbeitungsEingabe
     })()
-    await ports.dauerhaftVerarbeiten(commitEingabe, commitKontext)
+    await ports.schreibadapter.dauerhaftVerarbeiten(commitEingabe, commitKontext)
     const sitzungE = psqlSitzungOeffnen(bins.psql, cluster)
     t.after(() => sitzungE.schliessen())
     const ausE = await rollbackNativ('evt_nativ_r5_g02_a', sitzungE)
@@ -1249,7 +1260,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const g05Kontext = schreibvorgangKontextAnlegen()
     const g05Eingabe = await fingerFalsch('evt_nativ_r5_g05')
     await assert.rejects(
-      () => ports.dauerhaftVerarbeiten(g05Eingabe, g05Kontext),
+      () => ports.schreibadapter.dauerhaftVerarbeiten(g05Eingabe, g05Kontext),
       (fehler: unknown) => {
         const geprueft = nativerSchreibfehlerPruefen(fehler, g05Kontext)
         assert.equal(geprueft.speicher, 'UNVERAENDERT')
@@ -1289,7 +1300,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const g06Kontext = schreibvorgangKontextAnlegen()
     let g06Fehler: unknown
     try {
-      await ports.dauerhaftVerarbeiten(g06Eingabe, g06Kontext)
+      await ports.schreibadapter.dauerhaftVerarbeiten(g06Eingabe, g06Kontext)
     } catch (fehler) {
       g06Fehler = fehler
     }
@@ -1306,7 +1317,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
     const g07Kontext = schreibvorgangKontextAnlegen()
     let g07Fehler: unknown
     try {
-      await ports.dauerhaftVerarbeiten(await fingerFalsch('evt_nativ_r5_g07'), g07Kontext)
+      await ports.schreibadapter.dauerhaftVerarbeiten(await fingerFalsch('evt_nativ_r5_g07'), g07Kontext)
     } catch (fehler) {
       g07Fehler = fehler
     }

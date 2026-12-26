@@ -40,13 +40,23 @@ type SpeicherLage = 'UNVERAENDERT' | 'UNBEKANNT'
 
 export type { VerarbeitungsEingabe }
 
+// Vertrauensbereich der lokalen Integrationsschnittstelle:
+// Schreiboperation und abschliessende Persistenzbewertung gehören demselben
+// transaktionsführenden Adapter. Die Nachweisautorität bleibt privat im Adapter.
+// Getrennte Schreib- und Prüffunktionen verschiedener Adapter sind kein Vertrag.
+// Fehlt der zusammengehörige Adapter, bleibt jeder Schreibausgang UNBEKANNT
+// mit geschrieben: null und wiederaufnahme: true.
+export type Schreibadapter = {
+  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext: SchreibvorgangKontext) => DauerhaftAusgang | Promise<DauerhaftAusgang>
+  schreibfehlerPruefen: (wert: unknown, kontext: SchreibvorgangKontext) => PersistenzFehler
+}
+
 export type IntegrationsPorts = {
   identitaetLesen: (eingabe: { kunde: string; abo: string }) => { konto: string } | null | Promise<{ konto: string } | null>
   ereignisLesen: (id: string) => EreignisZeile | null | Promise<EreignisZeile | null>
   anbieterStandLesen: (aboRef: string) => Promise<unknown>
   fingerabdruckBilden: (eingabe: FingerEingabe) => string | Promise<string>
-  dauerhaftVerarbeiten: (eingabe: VerarbeitungsEingabe, kontext?: SchreibvorgangKontext) => DauerhaftAusgang | Promise<DauerhaftAusgang>
-  schreibfehlerPruefen?: (wert: unknown, kontext?: SchreibvorgangKontext | null) => PersistenzFehler
+  schreibadapter: Schreibadapter
   sitzungWiederverwendenErlaubt?: () => boolean
   sitzungNeu?: () => void
 }
@@ -132,13 +142,22 @@ function persistenzAusFehler(fehler: unknown, phase: PersistenzFehler['phase']):
   return ausPersistenz(persistenzFehlerAusUnbekannt(fehler, phase))
 }
 
+function schreibadapterVollstaendig(ports: IntegrationsPorts): boolean {
+  const adapter = ports.schreibadapter
+  return Boolean(
+    adapter
+    && typeof adapter.dauerhaftVerarbeiten === 'function'
+    && typeof adapter.schreibfehlerPruefen === 'function',
+  )
+}
+
 function persistenzNachSchreiben(
   ports: IntegrationsPorts,
   fehler: unknown,
   kontext: SchreibvorgangKontext,
 ): IntegrationsAusgang {
-  if (typeof ports.schreibfehlerPruefen === 'function') {
-    return ausPersistenz(ports.schreibfehlerPruefen(fehler, kontext))
+  if (schreibadapterVollstaendig(ports)) {
+    return ausPersistenz(ports.schreibadapter.schreibfehlerPruefen(fehler, kontext))
   }
   return ausPersistenz(persistenzFehlerNachSchreibport(fehler, kontext))
 }
@@ -177,8 +196,11 @@ async function dauerhaftSchreiben(
     return persistenzAusFehler(fehler, 'LESEN')
   }
   const kontext = schreibvorgangKontextAnlegen()
+  if (!schreibadapterVollstaendig(ports)) {
+    return persistenzNachSchreiben(ports, persistenzFehlerNachSchreibport(null, kontext), kontext)
+  }
   try {
-    const dauerhaft = await ports.dauerhaftVerarbeiten({ ...eingabe, fingerabdruck }, kontext)
+    const dauerhaft = await ports.schreibadapter.dauerhaftVerarbeiten({ ...eingabe, fingerabdruck }, kontext)
     return erfolg(dauerhaft)
   } catch (fehler) {
     return persistenzNachSchreiben(ports, fehler, kontext)
@@ -248,8 +270,11 @@ export async function integrationLokalVerarbeiten(eingabe: {
       return persistenzAusFehler(fehler, 'LESEN')
     }
     const kontext = schreibvorgangKontextAnlegen()
+    if (!schreibadapterVollstaendig(eingabe.ports)) {
+      return persistenzNachSchreiben(eingabe.ports, persistenzFehlerNachSchreibport(null, kontext), kontext)
+    }
     try {
-      const dauerhaft = await eingabe.ports.dauerhaftVerarbeiten({
+      const dauerhaft = await eingabe.ports.schreibadapter.dauerhaftVerarbeiten({
         ...fingerEingabe,
         fingerabdruck,
         jetztMs: eingabe.jetztMs,
