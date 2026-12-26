@@ -21,6 +21,7 @@
     "DauerhaftAusgang",
     "EreignisZeile",
     "SpeicherOptionen",
+    "TransaktionalerSchreibadapter",
     "TransaktionalerSpeicher",
     "transaktionalenSpeicherAnlegen"
   ],
@@ -28,5 +29,7 @@
   "keineStacktracePruefung": true,
   "keineDateinamenAdapterentscheidung": true,
   "speicherOhneAdapterLaufBinden": true,
-  "nativOhneAdapterLaufBinden": true
+  "nativOhneAdapterLaufBinden": true,
+  "zusammengehoerigerSchreibadapter": true,
+  "integrationsPortsOhneGetrennteSchreibfunktionen": true
 }
