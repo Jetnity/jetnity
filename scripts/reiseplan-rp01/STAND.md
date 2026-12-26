@@ -10,7 +10,7 @@ Stand: 26.12.2026. Draft auf `feat/reiseplan-rp01-bestand-20261226`. Ausgangsbas
 
 ## Dateikorridor
 
-Geändert bzw. neu: `TripWorkspacePlan.tsx`, `PlanRahmen.tsx`, `etappen.css`, `InDeinerReise.tsx`, `Organisieren.tsx`, `OrganisierenBestand.tsx`, betroffene Regressionstests, dieser Nachweis.
+Geändert bzw. neu: `TripWorkspacePlan.tsx`, `PlanRahmen.tsx`, `etappen.css`, `InDeinerReise.tsx`, `Organisieren.tsx`, `OrganisierenBestand.tsx`, betroffene Regressionstests einschliesslich `lib/trips/trip-timeline-core-1.test.ts`, dieser Nachweis.
 
 Nicht geändert: `docs/ACTIVE_WORK_STATUS.md`, Design-Tokens, CI, Startseite, `components/workspace/**`, Planen, Reise-Übersicht, Konto.
 
