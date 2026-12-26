@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Side-by-side Vergleich alte Referenz cfab7861 gegen PO-HOME-R3. Nur localhost.
+// Side-by-side Vergleich alte Referenz cfab7861 gegen PO-HOME-R4. Nur localhost.
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -9,11 +9,11 @@ import { chromium } from 'playwright'
 
 const hier = dirname(fileURLToPath(import.meta.url))
 const ausgabe = join(hier, 'evidence')
-const aktuell = process.env.PO_HOME_R3_BASE || 'http://127.0.0.1:3000'
-const referenz = process.env.PO_HOME_R3_REF || 'http://127.0.0.1:3001'
+const aktuell = process.env.PO_HOME_R4_BASE || process.env.PO_HOME_R3_BASE || 'http://127.0.0.1:3000'
+const referenz = process.env.PO_HOME_R4_REF || process.env.PO_HOME_R3_REF || 'http://127.0.0.1:3001'
 for (const basis of [aktuell, referenz]) {
   if (!['localhost', '127.0.0.1'].includes(new URL(basis).hostname)) {
-    throw new Error('PO-HOME-R3 Vergleich ist nur lokal erlaubt.')
+    throw new Error('PO-HOME-R4 Vergleich ist nur lokal erlaubt.')
   }
 }
 
@@ -42,7 +42,7 @@ const paare = []
 try {
   for (const breite of BREITEN) {
     const alt = join(ausgabe, `ref-${breite}.png`)
-    const neu = join(ausgabe, `r3-${breite}.png`)
+    const neu = join(ausgabe, `r4-${breite}.png`)
     await aufnahme(seite, `${new URL(referenz).origin}/`, breite, alt)
     await aufnahme(seite, `${new URL(aktuell).origin}/`, breite, neu)
     const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Vergleich ${breite}</title>
@@ -54,10 +54,10 @@ try {
         figcaption { padding: 8px; background: #222; }
         img { display: block; width: 100%; height: auto; }
       </style></head><body>
-      <h1>PO-HOME-R3 Vergleich bei ${breite}px · links cfab7861 · rechts R3</h1>
+      <h1>PO-HOME-R4 Vergleich bei ${breite}px · links cfab7861 · rechts R4</h1>
       <div class="paar">
         <figure><figcaption>Alte Referenz cfab7861</figcaption><img src="ref-${breite}.png" alt="Alte Referenz ${breite}"></figure>
-        <figure><figcaption>PO-HOME-R3</figcaption><img src="r3-${breite}.png" alt="R3 ${breite}"></figure>
+        <figure><figcaption>PO-HOME-R4</figcaption><img src="r4-${breite}.png" alt="R4 ${breite}"></figure>
       </div></body></html>`
     const htmlPfad = join(ausgabe, `vergleich-${breite}.html`)
     writeFileSync(htmlPfad, html)
@@ -77,4 +77,4 @@ writeFileSync(join(ausgabe, 'vergleich.json'), `${JSON.stringify({
   referenzBasis: referenz,
   paare,
 }, null, 2)}\n`)
-console.log(`PO-HOME-R3 Vergleich ${paare.length} Breiten`)
+console.log(`PO-HOME-R4 Vergleich ${paare.length} Breiten`)

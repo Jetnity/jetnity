@@ -11,13 +11,16 @@ import { HomeProduktfenster } from '@/components/home/HomeProduktfenster'
 import { HomeReiseBeispiel } from '@/components/home/HomeReiseBeispiel'
 import { HomeUnterschied } from '@/components/home/HomeUnterschied'
 import { HomeVertrauen } from '@/components/home/HomeVertrauen'
-import { BEISPIEL_ZIEL_ID, BEISPIELREISE, beispielansicht } from '@/lib/home/beispielreise'
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
 import { zielHref } from '@/lib/places/auswahl'
 import {
   FINAL_HOMEPAGE_DEFINITION,
   FINAL_HOMEPAGE_DESCRIPTION,
   FINAL_HOMEPAGE_H1,
+  HOMEPAGE_HERO_BESCHREIBUNG,
+  HOMEPAGE_HERO_EYEBROW,
+  HOMEPAGE_HERO_HINWEIS,
+  HOMEPAGE_HERO_ZUSAGEN,
   HOMEPAGE_FAQ,
   HOMEPAGE_PRODUKTFENSTER,
   HOMEPAGE_SCHRITTE,
@@ -98,6 +101,10 @@ const SEO_AUSSAGEN = [
 ]
 
 const SICHTBARE_AUSSAGEN = [
+  HOMEPAGE_HERO_EYEBROW,
+  HOMEPAGE_HERO_BESCHREIBUNG,
+  HOMEPAGE_HERO_HINWEIS,
+  ...texte(HOMEPAGE_HERO_ZUSAGEN),
   ...texte(HOMEPAGE_UEBERSCHRIFTEN),
   ...texte(HOMEPAGE_PRODUKTFENSTER),
   ...texte(HOMEPAGE_WERKZEUGE),
@@ -146,23 +153,23 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
     }
   })
 
-  test('Hero, Metadaten und JSON-LD sagen dasselbe', () => {
+  test('Metadaten und JSON-LD bleiben beim sachlichen SEO-Stand', () => {
     assert.equal(FINAL_HOMEPAGE_H1, 'Deine ganze Reise. Intelligent an einem Ort.')
     assert.equal(MARKEN_VORSCHAU.satz, FINAL_HOMEPAGE_H1, 'der Satz steht so im Vorschaubild')
-    assert.match(quelle('../../components/home/HomeHero.tsx'), /\{FINAL_HOMEPAGE_DEFINITION\}/)
     assert.equal(metadaten.description, FINAL_HOMEPAGE_DESCRIPTION)
     assert.equal(metadaten.openGraph.description, FINAL_HOMEPAGE_DESCRIPTION)
     assert.equal(metadaten.twitter.description, FINAL_HOMEPAGE_DESCRIPTION)
     assert.ok(FINAL_HOMEPAGE_DESCRIPTION.length <= 160)
     for (const wort of ['intelligente Reiseplattform', 'Route', 'Reisetage', 'Unterkünfte', 'Kosten', 'Einreise', 'noch fehlt']) {
       assert.ok(FINAL_HOMEPAGE_DESCRIPTION.includes(wort), `Beschreibung: ${wort}`)
-      assert.ok(FINAL_HOMEPAGE_DEFINITION.includes(wort), `Hero: ${wort}`)
+      assert.ok(FINAL_HOMEPAGE_DEFINITION.includes(wort), `SEO: ${wort}`)
     }
     assert.match(FINAL_HOMEPAGE_DEFINITION, /sieh, was für deine Reise noch fehlt/)
     assert.doesNotMatch(FINAL_HOMEPAGE_DEFINITION, /erkenne/)
+    assert.doesNotMatch(quelle('../../components/home/HomeHero.tsx'), /FINAL_HOMEPAGE_DEFINITION/)
   })
 
-  test('SEO, Hero und JSON-LD bleiben beim aktuellen fachlichen Stand', () => {
+  test('SEO und JSON-LD bleiben beim aktuellen fachlichen Stand', () => {
     for (const satz of SEO_AUSSAGEN) {
       assert.doesNotMatch(satz, /automatisch|erinner|benachrichtig|Echtzeit|live\b|rund um die Uhr/i, satz)
       assert.doesNotMatch(satz, /erkennt|Verspätung|Ausfall|passt (?:deinen|den) (?:Reise)?plan|plant .* um\b/i, satz)
@@ -174,7 +181,32 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
   })
 })
 
-describe('PO-HOME-R3 – sichtbarer Inhalt folgt dem alten Quellstand', () => {
+describe('PO-HOME-R4 – sichtbarer PO-Inhaltsvertrag', () => {
+  test('der Hero zeigt den alten sichtbaren Inhalt aus cfab7861', () => {
+    assert.equal(HOMEPAGE_HERO_EYEBROW, 'Eine Reise. Ein Zusammenhang.')
+    assert.equal(
+      HOMEPAGE_HERO_BESCHREIBUNG,
+      'Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.',
+    )
+    assert.equal(HOMEPAGE_HERO_HINWEIS, 'Ohne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.')
+    assert.deepEqual([...HOMEPAGE_HERO_ZUSAGEN], [
+      'Flug, Unterkunft und Tage in einem Plan',
+      'Einreise für jede reisende Person im Blick',
+      'Buchungen bestätigst du selbst',
+    ])
+    assert.notEqual(HOMEPAGE_HERO_BESCHREIBUNG, FINAL_HOMEPAGE_DEFINITION)
+    const hero = quelle('../../components/home/HomeHero.tsx')
+    assert.match(hero, /HOMEPAGE_HERO_EYEBROW/)
+    assert.match(hero, /HOMEPAGE_HERO_BESCHREIBUNG/)
+    assert.match(hero, /HOMEPAGE_HERO_HINWEIS/)
+    assert.match(hero, /HOMEPAGE_HERO_ZUSAGEN/)
+    assert.match(hero, /hs-suchkarte/)
+    assert.match(hero, /GastCreateLink/)
+    assert.match(hero, /SEITENBREITE/)
+    assert.match(quelle('../../styles/startseite.css'), /#DFF47A/)
+    assert.match(quelle('../../styles/startseite.css'), /\.hs-suchkarte \{/)
+  })
+
   test('die ursprünglichen vier FAQ und Überschriften sind wiederhergestellt', () => {
     assert.equal(HOMEPAGE_FAQ.length, 4)
     assert.deepEqual(HOMEPAGE_FAQ.map((eintrag) => eintrag.frage), [
@@ -219,10 +251,8 @@ describe('Interaktive Lissabon-Beispielreise', () => {
     assert.match(beispiel, /Never reads or writes a real trip/)
   })
 
-  test('die R1-Übersicht bleibt ungenutzt, die alte Präsentation liest keine echte Reise', () => {
-    assert.equal(BEISPIEL_ZIEL_ID.length > 0, true)
-    assert.equal(BEISPIELREISE.title, 'Lissabon')
-    assert.equal(beispielansicht().halte.length > 0, true)
+  test('die alte Präsentation liest keine echte Reise', () => {
+    assert.equal(existsSync(join(hier, '../../lib/home/beispielreise.ts')), false)
     assert.doesNotMatch(quelle('../../app/(public)/page.tsx'), /beispielreise/)
     assert.doesNotMatch(quelle('../../components/home/HomeReiseBeispiel.tsx'), /beispielreise|BEISPIELREISE/)
     assert.doesNotMatch(quelle('../../components/home/HomeProduktfenster.tsx'), /beispielreise|BEISPIELREISE/)
@@ -251,6 +281,7 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
     assert.match(seite, /homepageMeta\.title/)
     assert.match(quelle('../../components/home/HomeHero.tsx'), /FINAL_HOMEPAGE_H1/)
     assert.match(quelle('../../components/home/HomeHero.tsx'), /<StartzielForm \/>/)
+    assert.match(quelle('../../components/home/HomeHero.tsx'), /HOMEPAGE_HERO_BESCHREIBUNG/)
     assert.equal(seite.includes('index: true'), false)
     assert.equal(seite.includes('genericCreateHrefFuerGast'), false)
     assert.equal(seite.includes('genericCreateCtaFuerSitzung'), false)

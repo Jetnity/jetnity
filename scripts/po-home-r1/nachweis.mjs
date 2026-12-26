@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Isolierter Nachweis für PO-HOME-R3. Nur localhost. Keine Production, kein Deploy.
+// Isolierter Nachweis für PO-HOME-R4. Nur localhost. Keine Production, kein Deploy.
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -12,7 +12,7 @@ const ausgabe = join(hier, 'evidence')
 const basis = process.env.PO_HOME_R1_BASE || 'http://127.0.0.1:3000'
 const origin = new URL(basis).origin
 if (!['localhost', '127.0.0.1'].includes(new URL(basis).hostname)) {
-  throw new Error('PO-HOME-R3 Nachweis ist nur lokal erlaubt.')
+  throw new Error('PO-HOME-R4 Nachweis ist nur lokal erlaubt.')
 }
 
 const BREITEN = [1440, 1024, 390, 320]
@@ -52,8 +52,17 @@ const ssr = await fetch(`${origin}/`).then(async (res) => {
   return res.text()
 })
 for (const text of [
+  'Eine Reise. Ein Zusammenhang.',
   'Deine ganze Reise.',
   'Intelligent an einem Ort.',
+  'Sie verbindet deine Wünsche mit einer durchdachten Reise',
+  'prüft Verbindungen und persönliche Einreiseanforderungen',
+  'begleitet dich bei Veränderungen unterwegs.',
+  'Ohne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.',
+  'Flug, Unterkunft und Tage in einem Plan',
+  'Einreise für jede reisende Person im Blick',
+  'Buchungen bestätigst du selbst',
+  'Reise planen',
   'Dein Flug ändert sich. Jetnity denkt die Reise weiter.',
   'Dein Ankunftstag in Lissabon',
   'Dein Plan',
@@ -83,7 +92,8 @@ if (jsonLd) {
   const graph = JSON.parse(jsonLd.replace(/\\u003c/g, '<'))
   const beschreibungen = (graph['@graph'] ?? []).map((knoten) => knoten.description)
   pruefe(beschreibungen.every((satz) => satz?.includes('intelligente Reiseplattform')), 'JSON-LD Definition weicht ab')
-  pruefe(beschreibungen.every((satz) => satz?.includes('sieh, was für deine Reise noch fehlt')), 'JSON-LD Hero-Satz weicht ab')
+  pruefe(beschreibungen.every((satz) => satz?.includes('sieh, was für deine Reise noch fehlt')), 'JSON-LD SEO-Satz weicht ab')
+  pruefe(beschreibungen.every((satz) => !satz?.includes('begleitet dich bei Veränderungen unterwegs')), 'JSON-LD übernimmt den sichtbaren Hero-Satz')
 }
 
 async function browserStarten() {
@@ -144,6 +154,10 @@ function darstellungPruefen() {
     mini: document.querySelectorAll('.hs-flaeche').length,
     karten: document.querySelectorAll('.hs-karte').length,
     citrus: Boolean(document.querySelector('section[aria-labelledby="abschluss-titel"] .bg-citrus-400, section[aria-labelledby="abschluss-titel"] a')),
+    heroCitrus: cta ? getComputedStyle(cta).backgroundColor : '',
+    suchkarte: Boolean(document.querySelector('.hs-suchkarte')),
+    zusagen: document.querySelectorAll('.hs-chip').length,
+    eyebrow: document.querySelector('.hs-hero-eyebrow')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
     abschlussDunkel: Boolean(document.querySelector('.hs-schalen-dunkel')),
     ki: /\bKI\b/.test(document.body.innerText),
     faq: document.querySelectorAll('main details').length,
@@ -176,8 +190,12 @@ try {
       pruefe(werte.abschnitte.every(Boolean), `${thema} ${breite}: Abschnitt fehlt ${JSON.stringify(werte.abschnitte)}`)
       pruefe(sicht.faq === 4, `${thema} ${breite}: FAQ ${sicht.faq}`)
       pruefe(sicht.overflow <= 1, `${thema} ${breite}: overflow ${sicht.overflow}`)
-      pruefe(sicht.heroHoehe > 0 && sicht.heroHoehe < 780, `${thema} ${breite}: Hero ${sicht.heroHoehe}`)
+      pruefe(sicht.heroHoehe > 0 && sicht.heroHoehe < 980, `${thema} ${breite}: Hero ${sicht.heroHoehe}`)
       pruefe(sicht.ctaUnten > 0 && sicht.ctaUnten < 900, `${thema} ${breite}: CTA ${sicht.ctaUnten}`)
+      pruefe(sicht.suchkarte, `${thema} ${breite}: Suchkarte fehlt`)
+      pruefe(sicht.zusagen === 3, `${thema} ${breite}: Zusagen ${sicht.zusagen}`)
+      pruefe(/eine reise\. ein zusammenhang\./i.test(sicht.eyebrow), `${thema} ${breite}: Eyebrow ${sicht.eyebrow}`)
+      pruefe(sicht.heroCitrus === 'rgb(223, 244, 122)', `${thema} ${breite}: Hero-Knopf ${sicht.heroCitrus}`)
       pruefe(sicht.header && sicht.footer, `${thema} ${breite}: Header/Footer`)
       pruefe(sicht.beispiel, `${thema} ${breite}: Beispiel fehlt`)
       pruefe(sicht.mini >= 3, `${thema} ${breite}: Mini-UI ${sicht.mini}`)
@@ -187,7 +205,7 @@ try {
       pruefe(laufzeit.length === 0, `${thema} ${breite}: ${laufzeit.join('; ')}`)
       await page.screenshot({ path: join(ausgabe, `${thema}-${breite}.png`), fullPage: true })
       if (thema === 'light') {
-        await page.screenshot({ path: join(ausgabe, `r3-${breite}.png`), fullPage: true })
+        await page.screenshot({ path: join(ausgabe, `r4-${breite}.png`), fullPage: true })
       }
       if (SCHRIFT_200.includes(breite)) {
         await page.addStyleTag({ content: 'html { font-size: 32px !important }' })
@@ -288,7 +306,7 @@ try {
 
 const protokoll = {
   stand: new Date().toISOString(),
-  auftrag: 'PO-HOME-R3',
+  auftrag: 'PO-HOME-R4',
   basis: origin,
   referenz: 'cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac',
   faq: FAQ_FRAGEN.length,
@@ -301,4 +319,4 @@ if (fehler.length) {
   console.error(fehler.join('\n'))
   process.exit(1)
 }
-console.log(`PO-HOME-R3 Nachweis PASS (${laeufe.length} Läufe)`)
+console.log(`PO-HOME-R4 Nachweis PASS (${laeufe.length} Läufe)`)

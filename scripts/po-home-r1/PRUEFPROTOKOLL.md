@@ -1,41 +1,38 @@
-# PO-HOME-R3 Prüfprotokoll
+# PO-HOME-R4 Prüfprotokoll
 
-Stand: 26.12.2026. Branch `feat/po-home-r1-20261226`. Ausgangsbasis `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`. R2-Head `4ac0584af13789976d21eb249f9db1618fa9fbdf`. Alte Referenz `cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac`.
+Stand: 26.12.2026. Branch `feat/po-home-r1-20261226`. Ausgangsbasis `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`. R3-Head `92b6c8d06be465c88b80cd2412b417fdbd863955`. Alte Referenz `cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac`.
 
 ## Umsetzung
 
-R3.1: Die acht genannten Komponenten sind byte-gleich aus `cfab7861` übernommen. `HomeFragen.tsx` ist entfernt, weil die alte FAQ wieder in `HomeVertrauen.tsx` liegt. `HomeHero.tsx` ist unverändert.
+R4.1: Der sichtbare Hero-Inhalt folgt `cfab7861`: Eyebrow, Headline, alter Beschreibungstext, Suchkartenoptik, Zitrus-Planungsbutton `#DFF47A` nur im Startseiten-Hero, Hinweiszeile und drei Zusagen. Die kompakte Bannergrösse aus #1387, die R2-Regeln für 200 % Schrift, die Gastreise-Fortsetzung und `StartzielForm.tsx` bleiben.
 
-R3.2: `app/(public)/page.tsx` folgt dem alten Seitenkörper. `styles/startseite.css` behält den kompakten Hero und die R2-Hero-Regeln für 200 % Schrift und übernimmt die alten Inhaltsregeln.
+R4.2: Geändert sind nur `components/home/HomeHero.tsx`, Hero-Regeln in `styles/startseite.css`, sichtbare Hero-Konstanten in `lib/seo/final-homepage.ts`, der Vertragstest, `lib/home/beispielreise.ts` und `scripts/po-home-r1/**`.
 
-R3.3: Die sichtbaren Konstanten in `lib/seo/final-homepage.ts` folgen dem alten Stand, inklusive der ursprünglichen vier FAQ. Hero-Beschreibung, Metadaten und JSON-LD bleiben der aktuelle fachliche Stand.
-
-Die R1-Evidence liegt unter `evidence/archiv-09adbe81/`. Die R2-Evidence liegt unter `evidence/archiv-r2-4ac0584af/`. Beide Archive stimmen mit ihren `SHA256SUMS`.
+Guardian: Die historischen PNG-Nachweise von R1, R2 und R3 liegen in `evidence/archiv-r1-r2-r3.zip`. Archiv-SHA-256 `3165dce90c4924572398303a7b583610104924b5b3eec9750317a417e5ba062e`. `unzip -t` und interne `SHA256SUMS` sind bestätigt. `lib/home/beispielreise.ts` hatte ausserhalb des künstlichen R3-Tests keine Verwendung mehr und ist entfernt. SEO-Aussagen und sichtbarer PO-Inhalt sind getrennte Verträge.
 
 ## Abweichungen vom alten Quellcode
 
-1. Header, kompakter Hero und Footer bleiben der Stand aus #1387. `HomeHero.tsx` ist nicht der alte grosse Hero.
-2. Hero-Beschreibung, Metadaten, JSON-LD und Manifest bleiben der aktuelle fachliche Stand. Die alten SEO-Sätze aus `cfab7861` sind nicht wiederhergestellt.
-3. Die R2-Hero-Regeln für 200 % Schrift bleiben, damit der kompakte Hero bei grosser Schrift bedienbar bleibt.
-4. Dunkle Darstellung: `.hs-flaeche` und `.hs-knoten` nutzen im alten CSS feste helle Flächen. `styles/startseite.css` setzt dafür dunkle Startseitenregeln, sonst bleiben helle Flächen in der dunklen Darstellung stehen.
-5. 200 % Schrift: der alte Abschlussknopf verwendete `overflow-wrap:anywhere` und `min-w-0`. Die Startseite hält Wortumbruch und eine nutzbare Knopffläche. Bei 320 px und 390 px ist der Knopf 168 px hoch und dreizeilig, ohne Überlauf.
-6. `lib/home/beispielreise.ts` bleibt im Baum, weil die Datei ausserhalb des Schreibkorridors liegt. Die Startseite verwendet sie nicht mehr. Der Vertragstest hält die Datei erreichbar.
-7. `lib/ui/oeffentliche-seiten.browser.test.ts` erwartete noch die R1-Überschrift «So sieht deine Reise in Jetnity aus». Ohne die ersetzte Startseiten-Erwartung wäre die Pflicht-CI rot. Kontrast-, Overflow- und Gliederungsprüfungen sind unverändert.
-8. Der Footer behält den Link «Häufige Fragen» auf `/#fragen`. Die alte FAQ-Überschrift lautet «Gut zu wissen, bevor es losgeht.»
-9. `docs/ACTIVE_WORK_STATUS.md` und `DESIGN_SYSTEM.md` sind unverändert, weil der Schreibkorridor sie nicht enthält.
+1. Header, kompakte Hero-Proportion und Footer bleiben der Stand aus #1387. Der alte grosse Hero mit `lg:min-h-[640px]` ist nicht wiederhergestellt.
+2. `StartzielForm.tsx` bleibt die aktuelle Planungstechnik. Die alte Suchkartenoptik entsteht über `.hs-suchkarte` und den Hero-Kontext.
+3. Der Zitrus-Planungsbutton gilt nur im Startseiten-Hero. Globale Primärbuttons bleiben unverändert.
+4. Die Gastreise-Fortsetzung «In eigenen Worten beschreiben» / «Deine Reise fortsetzen» bleibt zusätzlich zur alten Hinweiszeile.
+5. Das ⓘ bleibt oben rechts, weil `lib/trips/my-trips-premium-hub-ux-1.test.ts` diese Lage festhält.
+6. SEO-Metadaten, JSON-LD und Manifest bleiben der aktuelle fachliche Stand. Der sichtbare Hero-Satz ist nicht mehr wortgleich mit der Entity-Beschreibung.
+7. Die R2-Hero-Regeln für 200 % Schrift bleiben.
+8. `DESIGN_SYSTEM.md` erwähnt `lib/home/beispielreise.ts` weiter. Die Datei liegt ausserhalb des Schreibkorridors.
+9. `docs/ACTIVE_WORK_STATUS.md` bleibt unverändert, weil parallele Aufträge dieselbe Datei schreiben und der Schreibkorridor sie nicht enthält.
 
 Die wiederhergestellten sichtbaren Texte enthalten Aussagen zu Funktionen, die noch nicht vollständig verfügbar sind. Das ist für den Draft freigegeben und keine technische Bestätigung und keine Production-Freigabe.
 
 ## Prüfungen lokal
 
-- `lib/seo/final-homepage.test.ts`: 16/16 PASS
-- `lib/ui/white-mint-home-workspace-1/browser.test.ts`: 15/15 PASS, inklusive 200 % Schrift bei 320 und 1440
-- `lib/ui/oeffentliche-seiten.browser.test.ts`: 15/15 PASS
+- `lib/seo/final-homepage.test.ts`: 17/17 PASS
+- `lib/ui/white-mint-home-workspace-1/browser.test.ts` und `lib/ui/oeffentliche-seiten.browser.test.ts`: 30/30 PASS, inklusive Hero-Kontrast, dunkle Flächen, CTA im ersten Bildschirm und 200 % Schrift
 - `scripts/po-home-r1/nachweis.mjs` gegen Production `http://127.0.0.1:3002`: PASS, 14 Läufe
-- Drei Zustände der Beispielreise: Dein Plan, Flugänderung, Jetnity passt an
-- Vergleich alt/R3 bei 1440, 1024, 390 und 320 px
+- Hero-Knopf gemessen `rgb(223, 244, 122)` / `#DFF47A` in Hell und Dunkel
+- Planungseinstieg: Lissabon aus der Liste gewählt, Weiterleitung `/planen?zielId=geonames%3A2267057`
+- Vergleich alt/R4 bei 1440, 1024, 390 und 320 px
 - TypeScript: PASS
 - Lint: 0 Fehler, 227 bestehende Warnungen
 - `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`: PASS
-- Production-Build (`NODE_OPTIONS=--max-old-space-size=6144 npm run build`): PASS
-- `docs/ACTIVE_WORK_STATUS.md` ist unverändert, weil parallele Aufträge dieselbe Datei schreiben und der Schreibkorridor sie nicht enthält.
+- Production-Build: PASS

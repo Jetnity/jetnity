@@ -1,17 +1,32 @@
 // Sichtbarer Startseiteninhalt und dieselbe Beschreibung für Suchmaschinen (Metadaten, JSON-LD).
 //
-// PO-HOME-R3: Die sichtbaren Texte der wiederhergestellten Abschnitte folgen dem alten
-// Quellstand cfab7861. Hero-Beschreibung, Metadaten und JSON-LD bleiben der aktuelle
-// fachliche Stand. Die Freigabe zum Indexieren liegt weiterhin am globalen Launch-Gate.
+// PO-HOME-R4: Sichtbarer Hero- und Abschnittsinhalt folgt dem alten Quellstand cfab7861.
+// Metadaten und JSON-LD bleiben der aktuelle fachliche SEO-Stand. Die Freigabe zum
+// Indexieren liegt weiterhin am globalen Launch-Gate.
 import { kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
 import { TEILENBILD } from '@/lib/seo/startseitenbild'
 import { MARKEN_VORSCHAU } from '@/lib/seo/vorschaubild-herkunft'
 
 export const FINAL_HOMEPAGE_H1 = 'Deine ganze Reise. Intelligent an einem Ort.'
 
-/** Steht im Hero und wortgleich in der Entity-Beschreibung. */
+/** Sachliche Entity-Beschreibung für Metadaten und JSON-LD. Nicht der sichtbare Hero-Satz. */
 export const FINAL_HOMEPAGE_DEFINITION =
   'Jetnity ist deine intelligente Reiseplattform. Plane Routen, Reisetage, Unterkünfte und Kosten an einem Ort, bereite deine persönliche Einreise vor und sieh, was für deine Reise noch fehlt.'
+
+/** Sichtbarer Hero-Inhalt aus cfab7861. Getrennt vom SEO-Vertrag. */
+export const HOMEPAGE_HERO_EYEBROW = 'Eine Reise. Ein Zusammenhang.'
+
+export const HOMEPAGE_HERO_BESCHREIBUNG =
+  'Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.'
+
+export const HOMEPAGE_HERO_HINWEIS =
+  'Ohne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.'
+
+export const HOMEPAGE_HERO_ZUSAGEN = [
+  'Flug, Unterkunft und Tage in einem Plan',
+  'Einreise für jede reisende Person im Blick',
+  'Buchungen bestätigst du selbst',
+] as const
 
 export const FINAL_HOMEPAGE_DESCRIPTION =
   'Jetnity ist deine intelligente Reiseplattform: Route, Reisetage, Unterkünfte, Kosten und Einreise an einem Ort. Du siehst, was noch fehlt.'
