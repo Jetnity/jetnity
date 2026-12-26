@@ -58,9 +58,24 @@ Typecheck: der erste Lauf `npm run typecheck` endete in dieser VM mit Node-Heap-
 Implementierungscommit: `049041797aaa037715f673cc84fbd713af3617c8`  
 Tree dieses Commits: `07eb53e548bff8b4ad83661dfdcb89e55ac618a8`
 
-Der Review-Head kann durch diesen Dokumentationseintrag um einen Commit vorrücken. Der dann gültige Exact-Head-SHA und Tree-SHA stehen im PR-Body. Die eigene Commit-SHA kann nicht in demselben Commit stehen, ohne den Head zu verschieben.
+Exact-Head mit abgeschlossener CI: `3f0c52f8c62788bae076261c874672517b6eab64`  
+Tree: `577704bc40b5257d196b53ff66f6ec568e076d3a`  
+CI-Lauf: [52020893424](https://github.com/Jetnity/jetnity/actions/runs/52020893424), Versuch 1, Head `3f0c52f8c62788bae076261c874672517b6eab64`.
 
-`main` `7fc51b35` trägt weiter den bekannten TW9-Flake in `route-hinweise-browser.test.ts`. PR #1402 `TW9-FLAKE-F1-R1` läuft parallel. Ein Exact-Head-CI-Lauf dieses Drafts kann deshalb an jenem fremden Fall scheitern. Das CI-Ergebnis wird nach der Exact-Head-Ausführung im PR-Body nachgetragen.
+Ergebnis: **14/14 Checks SUCCESS**, 0 FAIL. Darunter Repository verification, Typecheck, Lint & Build, Auth-Konfiguration und Vercel.
+
+In Repository verification, Job [160844760643](https://github.com/Jetnity/jetnity/actions/runs/52020893424/job/160844760643):
+
+- Typecheck, Lint, Production-Build: SUCCESS
+- Core: 12332 Tests, 12330 PASS, 0 FAIL, 2 SKIP
+- `lib/trips/organisieren/bedienung.browser.test.ts`: 7/7 PASS
+- «Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse»: PASS
+- «Unterkunft zählt zwei rasche native Klicks ohne Zwischenstand»: PASS
+- Flug- und Verbindungsfälle: PASS
+
+Der bekannte TW9-Flake in `route-hinweise-browser.test.ts` ist in diesem Lauf nicht aufgetreten.
+
+Dieser Dokumentationseintrag rückt den Review-Head um einen Commit vor. Der danach gültige Exact-Head-SHA, Tree-SHA und das zugehörige CI-Ergebnis stehen im PR-Body. Die eigene Commit-SHA kann nicht in demselben Commit stehen, ohne den Head zu verschieben.
 
 ## Unverändert gelassen
 
@@ -70,4 +85,4 @@ Der Review-Head kann durch diesen Dokumentationseintrag um einen Commit vorrück
 
 ## STOP
 
-F1 lokal nachgewiesen. Draft only. Nächster Schritt: unabhängige Technical-Lead-Exact-Head-Abnahme. Kein Ready, kein Merge.
+F1 lokal und auf Exact-Head `3f0c52f8c` in der CI nachgewiesen. Draft only. Nächster Schritt: unabhängige Technical-Lead-Exact-Head-Abnahme. Kein Ready, kein Merge.
