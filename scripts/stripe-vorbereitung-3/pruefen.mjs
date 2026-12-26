@@ -141,7 +141,7 @@ const nachweis = {
   envAktivierung: false,
   echteAnbieteranfragen: false,
   gehosteteDatenbank: false,
-  basisMain: 'f7a7fdff8898c8856a791647a940e0ff7efb09ab',
+  basisMain: 'c9016ecb13e7fce73e254a50da6b67cff2f63bb1',
   geschuetzteHashes: hashes,
   codeHashes,
 }

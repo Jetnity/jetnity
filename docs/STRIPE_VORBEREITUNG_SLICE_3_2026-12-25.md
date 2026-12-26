@@ -4,7 +4,7 @@ Stand: 25. Dezember 2026. Auftrag: verbindlicher TL-Nacharbeitsauftrag R5 zu PR 
 
 Ausgangs-Exact-Head: `8e45f1b4a466f2d333cb6e18c59d32f8b0147c58`, Tree `d53dea940df80cda577e5bb016bced58785d3129`. Die damaligen Nachweise liegen unter `scripts/stripe-vorbereitung-3/evidence/vorher-8e45f1b4/`. Die älteren Stände bleiben unter `vorher-4cfe38e9/`, `vorher-09c16bc3/`, `vorher-fce8c1be/` und `vorher-10072a34/`.
 
-Basis: `main` `f7a7fdff8898c8856a791647a940e0ff7efb09ab`. PR #1387 bleibt unberührt.
+Basis: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` nach Merge von PR #1387. Dieser Slice ändert keine Dateien aus PR #1387.
 
 ## S3.1 – Bestand und Verbindung
 
