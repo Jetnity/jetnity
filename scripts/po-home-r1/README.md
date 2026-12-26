@@ -1,23 +1,23 @@
-# PO-HOME-R1/R2 – Startseiteninhalt und Darstellung
+# PO-HOME-R3 – alte Startseite aus dem Quellstand wiederherstellen
 
 Nachweise für den Draft-Slice `feat/po-home-r1-20261226`.
 
 Ausgangsbasis: `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` (`main`).
-Vorzustand der entfernten Abschnitte: `f7a7fdff`.
+R2-Head vor R3: `4ac0584af13789976d21eb249f9db1618fa9fbdf`.
+Alte Referenz: `cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac`.
 
-R1 hat die Abschnitte zwischen Header und Footer wiederhergestellt. R2 korrigiert zwei Darstellungsfehler:
+R3 stellt die alten Abschnitte zwischen dem neuen Header, dem kompakten Hero und dem neuen Footer aus dem exakten alten Quellcode wieder her. Header, Hero und Footer aus #1387 bleiben. SEO-Metadaten, JSON-LD, Manifest und die aktuelle Hero-Beschreibung bleiben.
 
-- Kostenbeträge der Beispielreise bleiben unumbrochen; das Raster folgt der Behälterbreite.
-- Bei 200 % Schrift bleiben Planungsbutton, Beispielreise und Startseiteninhalt lesbar und bedienbar. Die kompakte Hero-Proportion bei 100 % bleibt.
-
-Die R1-Originalnachweise des Head `09adbe816c84b627ad58992e325de865ed0517b2` liegen unter `evidence/archiv-09adbe81/`.
+Die R1-Originalnachweise liegen unter `evidence/archiv-09adbe81/`.
+Die R2-Originalnachweise liegen unter `evidence/archiv-r2-4ac0584af/`.
 
 ## Lauf
 
-Gegen einen lokalen Next-Server:
+Gegen einen lokalen Production-Server, damit die interaktive Beispielreise hydriert:
 
 ```bash
-PO_HOME_R1_BASE=http://127.0.0.1:3000 node scripts/po-home-r1/nachweis.mjs
+PO_HOME_R1_BASE=http://127.0.0.1:3002 node scripts/po-home-r1/nachweis.mjs
+PO_HOME_R3_BASE=http://127.0.0.1:3002 PO_HOME_R3_REF=http://127.0.0.1:3001 node scripts/po-home-r1/vergleich.mjs
 ```
 
-Der Lauf prüft SSR, 11 FAQ, JSON-LD, kein «KI», Hero-Kompaktheit, Planungseinstieg, unumbrochene Beispielpreise, Hell/Dunkel, 1440/1024/390/320 und 200 % Schrift bei 1440/390/320. Screenshots und `protokoll.json` liegen unter `scripts/po-home-r1/evidence/`.
+Der Lauf prüft SSR, 4 FAQ, JSON-LD, kein «KI», Hero-Kompaktheit, Planungseinstieg, die drei Zustände der Lissabon-Beispielreise, Hell/Dunkel, 1440/1024/390/320 und 200 % Schrift bei 1440/390/320. Der Vergleich legt alte Referenz und R3 bei derselben Breite nebeneinander.

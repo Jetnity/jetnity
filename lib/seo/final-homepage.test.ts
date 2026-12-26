@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,22 +7,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { fileURLToPath } from 'node:url'
 
 import { HomeBegleitung } from '@/components/home/HomeBegleitung'
-import { HomeFragen } from '@/components/home/HomeFragen'
 import { HomeProduktfenster } from '@/components/home/HomeProduktfenster'
 import { HomeReiseBeispiel } from '@/components/home/HomeReiseBeispiel'
 import { HomeUnterschied } from '@/components/home/HomeUnterschied'
 import { HomeVertrauen } from '@/components/home/HomeVertrauen'
-import { BEISPIELREISE, beispielansicht } from '@/lib/home/beispielreise'
+import { BEISPIEL_ZIEL_ID, BEISPIELREISE, beispielansicht } from '@/lib/home/beispielreise'
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
 import { zielHref } from '@/lib/places/auswahl'
 import {
   FINAL_HOMEPAGE_DEFINITION,
   FINAL_HOMEPAGE_DESCRIPTION,
   FINAL_HOMEPAGE_H1,
-  HOMEPAGE_ABSCHLUSS,
-  HOMEPAGE_BEISPIEL,
   HOMEPAGE_FAQ,
-  HOMEPAGE_INSPIRATION,
   HOMEPAGE_PRODUKTFENSTER,
   HOMEPAGE_SCHRITTE,
   HOMEPAGE_UEBERSCHRIFTEN,
@@ -36,8 +32,6 @@ import {
 import { KANONISCHE_PUBLIC_ORIGIN, kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
 import { TEILENBILD } from '@/lib/seo/startseitenbild'
 import { MARKEN_VORSCHAU } from '@/lib/seo/vorschaubild-herkunft'
-import { kostenbild } from '@/lib/trips/kostenbild'
-import { unterkunftAbdeckung } from '@/lib/trips/naechte-abdeckung'
 
 const hier = dirname(fileURLToPath(import.meta.url))
 
@@ -70,7 +64,12 @@ function quelle(relativ: string) {
   return readFileSync(join(hier, relativ), 'utf8')
 }
 
-const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
+function texte(wert: unknown): string[] {
+  if (typeof wert === 'string') return [wert]
+  if (Array.isArray(wert)) return wert.flatMap(texte)
+  if (wert && typeof wert === 'object') return Object.values(wert).flatMap(texte)
+  return []
+}
 
 const VERBOTENE_SCHLUESSEL = [
   'sameAs',
@@ -86,26 +85,26 @@ const VERBOTENE_SCHLUESSEL = [
 const metadaten = finalHomepageMetadaten(kanonischeUrl('/'))
 const jsonLd = finalHomepageJsonLd({ url: kanonischeUrl('/') })
 
-/** Alles, was die Startseite sagt: sichtbare Texte, Metadaten und strukturierte Daten. */
-const ALLE_AUSSAGEN = [
+const SEO_AUSSAGEN = [
   FINAL_HOMEPAGE_H1,
   FINAL_HOMEPAGE_DEFINITION,
-  ...Object.values(HOMEPAGE_BEISPIEL),
-  ...Object.values(HOMEPAGE_UEBERSCHRIFTEN),
-  ...Object.values(HOMEPAGE_PRODUKTFENSTER),
-  ...HOMEPAGE_WERKZEUGE.flatMap((punkt) => [punkt.titel, punkt.text]),
-  ...HOMEPAGE_SCHRITTE.flatMap((punkt) => [punkt.titel, punkt.text]),
-  ...HOMEPAGE_UNTERSCHIEDE.flatMap((punkt) => [punkt.thema, punkt.titel, punkt.text, punkt.beispiel, punkt.ergebnis, punkt.link?.label ?? '']),
-  ...HOMEPAGE_VERTRAUEN.flatMap((punkt) => [punkt.titel, punkt.text]),
-  ...Object.values(HOMEPAGE_INSPIRATION),
-  ...HOMEPAGE_FAQ.flatMap((eintrag) => [eintrag.frage, eintrag.antwort]),
-  ...Object.values(HOMEPAGE_ABSCHLUSS),
+  FINAL_HOMEPAGE_DESCRIPTION,
   metadaten.title,
   metadaten.description,
   metadaten.openGraph.title,
   metadaten.openGraph.description,
   metadaten.twitter.description,
   ...jsonLd['@graph'].map((knoten) => knoten.description),
+]
+
+const SICHTBARE_AUSSAGEN = [
+  ...texte(HOMEPAGE_UEBERSCHRIFTEN),
+  ...texte(HOMEPAGE_PRODUKTFENSTER),
+  ...texte(HOMEPAGE_WERKZEUGE),
+  ...texte(HOMEPAGE_SCHRITTE),
+  ...texte(HOMEPAGE_UNTERSCHIEDE),
+  ...texte(HOMEPAGE_VERTRAUEN),
+  ...texte(HOMEPAGE_FAQ),
 ]
 
 describe('final homepage product 1 – Wahrheit und Entity', () => {
@@ -162,138 +161,83 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
     assert.match(FINAL_HOMEPAGE_DEFINITION, /sieh, was für deine Reise noch fehlt/)
     assert.doesNotMatch(FINAL_HOMEPAGE_DEFINITION, /erkenne/)
   })
-})
 
-describe('Startseite verspricht nur, was Jetnity kann', () => {
-  test('keine Überwachung, keine Erinnerung, keine Automatik und kein Preisvergleich, auch nicht in Metadaten oder JSON-LD', () => {
-    for (const satz of ALLE_AUSSAGEN) {
+  test('SEO, Hero und JSON-LD bleiben beim aktuellen fachlichen Stand', () => {
+    for (const satz of SEO_AUSSAGEN) {
       assert.doesNotMatch(satz, /automatisch|erinner|benachrichtig|Echtzeit|live\b|rund um die Uhr/i, satz)
       assert.doesNotMatch(satz, /erkennt|Verspätung|Ausfall|passt (?:deinen|den) (?:Reise)?plan|plant .* um\b/i, satz)
       assert.doesNotMatch(satz, /vergleicht|Preisvergleich|günstigst|beste[nrs]? (?:Preis|Wahl|Verbindung)|Gesamtkosten|Schätzung/i, satz)
       assert.doesNotMatch(satz, /denkt (?:mit|voraus|weiter)|begleitet|Reisebegleiter|unterwegs/i, satz)
-      assert.doesNotMatch(satz.replace('überwacht keine Flüge', ''), /überwach/i, `nur verneint: ${satz}`)
-    }
-  })
-
-  test('die Frage nach der Flugänderung nennt die Grenze und den eigenen Weg', () => {
-    const antwort = HOMEPAGE_FAQ.find((eintrag) => eintrag.frage.includes('Flug ändert'))?.antwort ?? ''
-    assert.match(antwort, /Jetnity überwacht keine Flüge/)
-    assert.match(antwort, /Fluggesellschaft/)
-    assert.match(antwort, /Trägst du die neue Zeit ein/)
-  })
-
-  test('Buchung, Kosten, Konto und Einreise sind ohne Umschweife beantwortet', () => {
-    const antwort = (stelle: string) => HOMEPAGE_FAQ.find((eintrag) => eintrag.frage.includes(stelle))?.antwort ?? ''
-    assert.match(antwort('Bucht Jetnity'), /^Nein\./)
-    assert.match(antwort('Bucht Jetnity'), /ersetzt keine Bestätigung des Anbieters/)
-    assert.match(antwort('kostet'), /zurzeit kostenlos/)
-    assert.match(antwort('kostet'), /beim Anbieter/)
-    assert.match(antwort('Konto'), /nur auf diesem Gerät/)
-    assert.match(antwort('verbindlich'), /^Nein\./)
-    assert.match(antwort('verbindlich'), /zuständigen Behörde/)
-  })
-
-  test('die geforderten Fragen nennen Planung, Einreise, Pass, Zwischenstopp, Quelle und Änderung', () => {
-    assert.equal(HOMEPAGE_FAQ.length, 11)
-    const fragen: readonly string[] = HOMEPAGE_FAQ.map((eintrag) => eintrag.frage)
-    for (const frage of [
-      'Was ist Jetnity?',
-      'Wie plane ich eine Reise mit Jetnity?',
-      'Was muss ich bei der Einreise beachten?',
-      'Welche Rolle spielen Reisepass und Zwischenstopps?',
-      'Woher stammen die Einreiseinformationen?',
-      'Bucht Jetnity für mich?',
-      'Was kostet Jetnity?',
-      'Brauche ich ein Konto?',
-      'Was passiert bei Änderungen meiner Reise?',
-    ]) assert.ok(fragen.includes(frage), frage)
-    const antwort = (stelle: string) => HOMEPAGE_FAQ.find((eintrag) => eintrag.frage.includes(stelle))?.antwort ?? ''
-    assert.match(antwort('Einreise beachten'), /Staatsangehörigkeit/)
-    assert.match(antwort('Einreise beachten'), /bleibt offen/)
-    assert.match(antwort('Einreise beachten'), /Aufenthaltsbewilligung/)
-    assert.match(antwort('Zwischenstopps'), /je Pass/)
-    assert.match(antwort('Zwischenstopps'), /Transitbestimmungen/)
-    assert.match(antwort('Einreiseinformationen'), /amtlichen Quellen/)
-    assert.match(antwort('Einreiseinformationen'), /keine Einreisezusage/)
-    assert.match(antwort('Änderungen meiner Reise'), /bis du die Änderung übernimmst/)
-    assert.match(HOMEPAGE_UNTERSCHIEDE.find((punkt) => punkt.thema.includes('Einreise'))?.text ?? '', /Reisendem und Pass/)
-  })
-
-  test('kein internes Vokabular, keine KI-Werbung und Schweizer Schreibweise', () => {
-    for (const satz of ALLE_AUSSAGEN) {
-      assert.doesNotMatch(satz, /\bKI\b|künstliche Intelligenz|Provision|Affiliate|Wie finanziert/i, satz)
-      assert.doesNotMatch(satz, /In Vorbereitung|Kommt später|Heute nutzbar|synthetisch|Etappe|Planpunkt/, satz)
-      assert.doesNotMatch(satz, /ß|!| – |„|“/, satz)
+      assert.doesNotMatch(satz, /überwach/i, satz)
+      assert.doesNotMatch(satz, /\bKI\b|künstliche Intelligenz/i, satz)
     }
   })
 })
 
-describe('Beispielreise auf der Startseite', () => {
-  const html = renderToStaticMarkup(createElement(HomeReiseBeispiel))
-  const ansicht = beispielansicht()
-
-  test('ist als Beispiel mit frei gewählten Beträgen gekennzeichnet und trägt keine Bedienelemente', () => {
-    assert.match(HOMEPAGE_BEISPIEL.text, /Beispielreise mit frei gewählten Beträgen/)
-    assert.ok(html.includes(HOMEPAGE_BEISPIEL.text))
-    assert.doesNotMatch(html, /<button|<a\b|<input/)
-  })
-
-  test('zeigt genau, was die Übersicht aus dieser Reise ableitet', () => {
-    const offen = unterkunftAbdeckung(BEISPIELREISE, BEISPIELREISE.ohneTag)
-    assert.equal(offen.naechteAbgedeckt, 4)
-    assert.deepEqual(ansicht.schritte.map((schritt) => schritt.titel), [
-      'Weiterreise nach Amsterdam planen', 'Unterkunft planen', 'Reisedokumente ergänzen',
+describe('PO-HOME-R3 – sichtbarer Inhalt folgt dem alten Quellstand', () => {
+  test('die ursprünglichen vier FAQ und Überschriften sind wiederhergestellt', () => {
+    assert.equal(HOMEPAGE_FAQ.length, 4)
+    assert.deepEqual(HOMEPAGE_FAQ.map((eintrag) => eintrag.frage), [
+      'Was ist Jetnity?',
+      'Wie berücksichtigt Jetnity meine Einreiseanforderungen?',
+      'Was passiert bei einer Flugänderung oder einem Ausfall?',
+      'Welche Entscheidungen trifft Jetnity automatisch?',
     ])
-    assert.deepEqual(ansicht.schritte[1]!.zeilen, ['4 Nächte sind noch offen: Amsterdam'])
-    for (const schritt of ansicht.schritte) {
-      assert.ok(html.includes(schritt.titel), schritt.titel)
-      for (const zeile of schritt.zeilen) assert.ok(text(html).includes(zeile), zeile)
+    assert.equal(HOMEPAGE_UEBERSCHRIFTEN.produktfenster, 'Dein Flug ändert sich. Jetnity denkt die Reise weiter.')
+    assert.equal(HOMEPAGE_UEBERSCHRIFTEN.begleitung, 'Du beschreibst deine Wünsche. Jetnity bringt alles zusammen.')
+    assert.equal(HOMEPAGE_UEBERSCHRIFTEN.unterschied, 'Jetnity sieht, was zusammengehört.')
+    assert.equal(HOMEPAGE_UEBERSCHRIFTEN.inspiration, 'Wohin es dich zieht, ist persönlich.')
+    assert.equal(HOMEPAGE_UEBERSCHRIFTEN.abschluss, 'Freu dich auf deine Reise. Jetnity denkt mit.')
+    assert.match(HOMEPAGE_FAQ[2]!.antwort, /aktualisiert deinen Reiseplan automatisch/)
+    assert.match(HOMEPAGE_UNTERSCHIEDE.find((punkt) => punkt.thema.includes('Einreise'))?.text ?? '', /mehreren Pässen/)
+  })
+
+  test('sichtbare UI verwendet weiterhin nicht das Wort KI', () => {
+    for (const satz of SICHTBARE_AUSSAGEN) {
+      assert.doesNotMatch(satz, /\bKI\b|künstliche Intelligenz/i, satz)
     }
-    assert.deepEqual(ansicht.halte.map((halt) => halt.unterkunft), ['Pension in der Alfama', null])
   })
+})
 
-  test('die Kosten sind die Summe der Einträge, verglichen mit dem Budget', () => {
-    const bild = kostenbild(BEISPIELREISE)
-    assert.equal(ansicht.kosten.gesamt, bild.summen[0]!.gesamt)
-    assert.equal(ansicht.kosten.arten.reduce((summe, zeile) => summe + zeile.betrag, 0), ansicht.kosten.gesamt)
-    assert.equal(ansicht.kosten.gesamt + ansicht.kosten.rest, ansicht.kosten.budget)
-    assert.match(text(html), /unter dem Budget/)
-  })
+describe('Interaktive Lissabon-Beispielreise', () => {
+  const html = renderToStaticMarkup(createElement(HomeReiseBeispiel, { beispiel: HOMEPAGE_PRODUKTFENSTER }))
 
-  test('nennt weder Anbieter noch Buchung und hängt nicht am heutigen Datum', () => {
-    for (const punkt of BEISPIELREISE.days.flatMap((tag) => tag.items)) {
-      assert.equal(punkt.provider, null, punkt.id)
-      assert.equal(punkt.bookingUrl, null, punkt.id)
-      assert.equal(punkt.bookingStatus, 'unconfirmed', punkt.id)
-    }
-    assert.doesNotMatch(text(html), /gebucht|bestätigt|verfügbar|ab CHF|20\d\d/i)
-  })
-
-  test('Kostenbeträge bleiben unumbrochen und das Raster folgt der Behälterbreite', () => {
+  test('ist eine isolierte Präsentation mit drei Zuständen', () => {
+    assert.deepEqual(HOMEPAGE_PRODUKTFENSTER.schritte.map((schritt) => schritt.name), [
+      'Dein Plan', 'Flugänderung', 'Jetnity passt an',
+    ])
+    assert.match(html, /Dein Ankunftstag in Lissabon/)
+    assert.match(html, /Dein Plan/)
+    assert.match(html, /Flugänderung/)
+    assert.match(html, /Jetnity passt an/)
+    assert.match(html, /aria-pressed="true"/)
+    assert.match(html, /Alles beginnt mit deiner Vorfreude/)
     const beispiel = quelle('../../components/home/HomeReiseBeispiel.tsx')
+    assert.match(beispiel, /'use client'/)
+    assert.match(beispiel, /useState/)
+    assert.doesNotMatch(beispiel, /fetch\(|supabase|gastreise|bookingUrl|provider/)
+    assert.match(beispiel, /Never reads or writes a real trip/)
+  })
+
+  test('die R1-Übersicht bleibt ungenutzt, die alte Präsentation liest keine echte Reise', () => {
+    assert.equal(BEISPIEL_ZIEL_ID.length > 0, true)
+    assert.equal(BEISPIELREISE.title, 'Lissabon')
+    assert.equal(beispielansicht().halte.length > 0, true)
+    assert.doesNotMatch(quelle('../../app/(public)/page.tsx'), /beispielreise/)
+    assert.doesNotMatch(quelle('../../components/home/HomeReiseBeispiel.tsx'), /beispielreise|BEISPIELREISE/)
+    assert.doesNotMatch(quelle('../../components/home/HomeProduktfenster.tsx'), /beispielreise|BEISPIELREISE/)
+  })
+
+  test('das Produktfenster bindet die alte Beispielreise ohne Foto-Prop', () => {
     const fenster = quelle('../../components/home/HomeProduktfenster.tsx')
-    const css = quelle('../../styles/startseite.css')
-    assert.equal(beispiel.includes('whitespace-normal'), false)
-    assert.match(html, /data-preis/)
-    assert.match(html, /hs-beispiel/)
-    assert.match(fenster, /hs-produktfenster/)
-    assert.doesNotMatch(fenster, /lg:grid-cols-\[minmax\(0,0\.8fr\)_minmax\(0,1\.2fr\)\]/)
-    assert.doesNotMatch(beispiel, /sm:grid-cols-2/)
-    assert.match(css, /container:\s*hs-beispiel\s*\/\s*inline-size/)
-    assert.match(css, /container:\s*hs-beispiel-kosten\s*\/\s*inline-size/)
-    assert.match(css, /container:\s*hs-produktfenster\s*\/\s*inline-size/)
-    assert.match(css, /\.hs-beispiel \[data-preis\][\s\S]*white-space:\s*nowrap/)
-    assert.match(css, /@container hs-hero-form \(max-width: 12rem\)/)
-    assert.match(css, /font-size:\s*min\(1rem,\s*8\.6cqi\)/)
-    assert.match(css, /@container hs-hero \(max-width: 17\.5rem\)/)
-    assert.match(css, /@container hs-abschluss \(max-width: 28rem\)[\s\S]*flex-wrap:\s*nowrap/)
-    assert.match(css, /@container hs-start \(max-width: 16rem\)/)
-    assert.match(css, /container:\s*hs-karte\s*\/\s*inline-size/)
-    assert.match(css, /@container hs-karte \(max-width: 17\.5rem\)/)
-    assert.match(css, /@container hs-beispiel-schritte \(max-width: 14rem\)[\s\S]*align-items:\s*stretch/)
-    assert.match(css, /@container hs-unterschied \(max-width: 44rem\)[\s\S]*werkzeuge-titel/)
-    assert.match(css, /#entdecken a\[href="\/entdecken"\][\s\S]*max-width:\s*100%/)
-    assert.match(css, /hyphens:\s*manual/)
+    const produkt = renderToStaticMarkup(createElement(HomeProduktfenster))
+    assert.match(fenster, /HomeReiseBeispiel beispiel=\{HOMEPAGE_PRODUKTFENSTER\}/)
+    assert.doesNotMatch(fenster, /foto/)
+    assert.match(produkt, /Dein Flug ändert sich. Jetnity denkt die Reise weiter./)
+    assert.match(produkt, /id="reisebeispiel"/)
+    assert.match(produkt, /hs-schalen/)
+    assert.doesNotMatch(produkt, /So sieht deine Reise in Jetnity aus/)
+    assert.doesNotMatch(produkt, /Amsterdam/)
   })
 })
 
@@ -314,17 +258,24 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
     assert.equal(seite.includes('sameAs'), false)
   })
 
-  test('ein Raster für alle Abschnitte: jede Fläche der Startseite steht auf derselben Seitenbreite', () => {
-    const dateien = ['HomeHero', 'HomeProduktfenster', 'HomeUnterschied', 'HomeBegleitung', 'HomeInspiration', 'HomeVertrauen'].map((name) => quelle(`../../components/home/${name}.tsx`))
-    for (const datei of [...dateien, quelle('../../app/(public)/page.tsx')]) {
-      assert.match(datei, /className=\{(?:SEITENBREITE|`\$\{SEITENBREITE\})/)
-    }
-    assert.match(quelle('../../app/(public)/page.tsx'), /HomeProduktfenster/)
-    assert.match(quelle('../../app/(public)/page.tsx'), /HomeUnterschied/)
-    assert.match(quelle('../../app/(public)/page.tsx'), /HomeBegleitung/)
-    assert.match(quelle('../../app/(public)/page.tsx'), /HomeVertrauen/)
+  test('wiederhergestellte Abschnitte und der unveränderte Hero stehen auf der Startseite', () => {
+    const seite = quelle('../../app/(public)/page.tsx')
+    assert.match(seite, /HomeHero/)
+    assert.match(seite, /HomeProduktfenster \/>/)
+    assert.match(seite, /HomeUnterschied/)
+    assert.match(seite, /HomeBegleitung/)
+    assert.match(seite, /HomeInspiration/)
+    assert.match(seite, /HomeVertrauen/)
+    assert.match(seite, /hs-schalen-dunkel/)
+    assert.match(seite, /bg-citrus-400/)
+    assert.match(seite, /HOMEPAGE_UEBERSCHRIFTEN\.abschluss/)
     assert.match(quelle('../../components/home/HomeUnterschied.tsx'), /HomeMiniUi|MiniRoute/)
     assert.match(quelle('../../components/home/HomeHero.tsx'), /hs-hero/)
+    assert.match(quelle('../../components/home/HomeHero.tsx'), /SEITENBREITE/)
+    assert.match(quelle('../../styles/startseite.css'), /--hs-hero-streifen/)
+    assert.match(quelle('../../styles/startseite.css'), /@container hs-hero-form \(max-width: 12rem\)/)
+    assert.match(quelle('../../styles/startseite.css'), /\.hs-karte \{/)
+    assert.match(quelle('../../styles/startseite.css'), /\.hs-schalen \{/)
   })
 
   test('Inspirationsziele behalten Place-ID, Reihenfolge und Handoff', () => {
@@ -344,7 +295,7 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
   })
 
   test('FAQ ist ohne JavaScript lesbar, alte Links behalten ihr Ziel', () => {
-    const fragen = renderToStaticMarkup(createElement(HomeFragen))
+    const fragen = renderToStaticMarkup(createElement(HomeVertrauen))
     assert.equal((fragen.match(/<details/g) ?? []).length, HOMEPAGE_FAQ.length)
     assert.equal((fragen.match(/<summary/g) ?? []).length, HOMEPAGE_FAQ.length)
     for (const eintrag of HOMEPAGE_FAQ) {
@@ -352,24 +303,19 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
       assert.ok(fragen.includes(eintrag.antwort), eintrag.frage)
     }
     assert.match(fragen, /id="fragen"/)
-    assert.match(fragen, /id="pro"/, 'ältere Links zu Jetnity Pro führen zur Frage nach den Kosten')
-    const code = quelle('../../components/home/HomeFragen.tsx')
+    assert.match(fragen, /id="pro"/, 'ältere Links zu Jetnity Pro führen zum Fragenblock')
+    assert.match(fragen, /Gut zu wissen, bevor es losgeht/)
+    const code = quelle('../../components/home/HomeVertrauen.tsx')
     assert.equal(code.includes("'use client'"), false)
     assert.equal(code.includes('dangerouslySetInnerHTML'), false)
     assert.match(renderToStaticMarkup(createElement(HomeBegleitung)), /id="so-funktionierts"/)
     assert.match(quelle('../../components/home/HomeInspiration.tsx'), /id="entdecken"/)
-    const produkt = renderToStaticMarkup(createElement(HomeProduktfenster))
-    assert.match(produkt, /So sieht deine Reise in Jetnity aus/)
-    assert.match(produkt, /article[^>]*bg-card/)
     assert.match(renderToStaticMarkup(createElement(HomeUnterschied)), /id="warum-jetnity"/)
-    assert.match(renderToStaticMarkup(createElement(HomeVertrauen)), /id="fragen"/)
+    assert.equal(existsSync(join(hier, '../../components/home/HomeFragen.tsx')), false)
   })
 
-  test('der Einreise-Check und die Datenquellen sind von der Startseite aus erreichbar', () => {
-    assert.match(renderToStaticMarkup(createElement(HomeUnterschied)), /<a[^>]*href="\/einreise"/)
-    const fragen = renderToStaticMarkup(createElement(HomeFragen))
-    assert.match(fragen, /<a[^>]*href="\/einreise"/)
-    assert.match(fragen, /<a[^>]*href="\/datenquellen"/)
+  test('Datenschutz bleibt von der Startseite aus erreichbar', () => {
+    assert.match(renderToStaticMarkup(createElement(HomeVertrauen)), /<a[^>]*href="\/privacy"/)
   })
 
   test('Der Hero zeigt kein eigenes Bild mehr; die Marken-Linkvorschau existiert mit echten Abmessungen; Sitemap erfindet kein Aktualisierungsdatum', () => {

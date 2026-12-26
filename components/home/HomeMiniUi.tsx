@@ -51,7 +51,7 @@ export function MiniPass() {
         <span className="hs-pass-zeilen"><i /><i /><i /></span>
         <span className="hs-pass-abzeichen">
           <Check />
-          Amtliche Quelle
+          Offizielle Quelle
         </span>
       </div>
       <div className="hs-pass">
@@ -59,7 +59,7 @@ export function MiniPass() {
         <span className="hs-pass-zeilen"><i /><i /><i /></span>
         <span className="hs-pass-abzeichen">
           <Clock3 />
-          Offen
+          Frist
         </span>
       </div>
     </div>
@@ -67,8 +67,8 @@ export function MiniPass() {
 }
 
 const KOSTEN_ZEILEN = [
-  { name: 'Flug', teile: [38, 14, 18, 30] },
-  { name: 'Aufenthalt', teile: [34, 18, 12, 36] },
+  { name: 'Option A', beste: false, teile: [38, 14, 18, 30] },
+  { name: 'Option B', beste: true, teile: [34, 18, 12, 36] },
 ] as const
 
 const KOSTEN_LEGENDE = [
@@ -82,7 +82,7 @@ export function MiniKosten() {
   return (
     <div className="hs-flaeche" aria-hidden="true">
       {KOSTEN_ZEILEN.map((zeile) => (
-        <div key={zeile.name} className="hs-balken-zeile">
+        <div key={zeile.name} className={`hs-balken-zeile ${zeile.beste ? 'hs-balken-beste' : ''}`}>
           <span className="hs-balken">
             {zeile.teile.map((teil, index) => (
               <i key={index} style={{ width: `${teil}%` }} />

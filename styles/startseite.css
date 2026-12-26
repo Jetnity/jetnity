@@ -126,230 +126,6 @@
   }
 }
 
-/* Beispielreise und Produktfenster richten sich nach der eigenen Breite, nicht nach dem Viewport.
-   Sonst schaltet das verschachtelte Raster zu früh auf zwei Spalten und der Betrag bricht in den Ziffern. */
-.hs-produktfenster {
-  container: hs-produktfenster / inline-size;
-  min-width: 0;
-}
-
-.hs-beispiel {
-  container: hs-beispiel / inline-size;
-  min-width: 0;
-}
-
-.hs-beispiel-schritte {
-  container: hs-beispiel-schritte / inline-size;
-  min-width: 0;
-}
-
-.hs-beispiel-kosten {
-  container: hs-beispiel-kosten / inline-size;
-  min-width: 0;
-}
-
-.hs-produktfenster-raster {
-  display: grid;
-  align-items: start;
-  gap: 2rem;
-}
-
-.hs-produktfenster-text {
-  min-width: 0;
-}
-
-.hs-beispiel-raster,
-.hs-beispiel-seite {
-  display: grid;
-  min-width: 0;
-  gap: 1rem;
-}
-
-.hs-beispiel-karte-inhalt,
-.hs-beispiel-kosten {
-  padding: 1.25rem;
-}
-
-.hs-beispiel-schritte-titel {
-  padding: 1.25rem 1.25rem 0;
-}
-
-.hs-beispiel-schritt {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-}
-
-.hs-beispiel-schritt-symbol,
-.hs-beispiel-haltnummer {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background-color: rgb(var(--muted));
-  color: rgb(var(--foreground));
-}
-
-.hs-beispiel-schritt-symbol {
-  width: 44px;
-  height: 44px;
-}
-
-.hs-beispiel-schritt-symbol > svg {
-  width: 20px;
-  height: 20px;
-}
-
-.hs-beispiel-haltnummer {
-  width: 28px;
-  height: 28px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.hs-beispiel-geplant {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  border-top: 1px solid rgb(var(--border));
-  background-color: rgb(var(--muted) / 0.6);
-  padding: 0.875rem 1.25rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-.hs-beispiel-kosten-raster {
-  display: grid;
-  min-width: 0;
-  gap: 1.25rem;
-  margin-top: 0.5rem;
-}
-
-.hs-beispiel-gesamt {
-  max-width: 100%;
-}
-
-.hs-beispiel-kostenzeile {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-}
-
-.hs-beispiel [data-preis],
-.hs-produktfenster [data-preis] {
-  white-space: nowrap;
-}
-
-@container hs-beispiel (min-width: 36rem) {
-  .hs-beispiel-karte-inhalt,
-  .hs-beispiel-kosten {
-    padding: 1.5rem;
-  }
-
-  .hs-beispiel-raster,
-  .hs-beispiel-seite {
-    gap: 1.5rem;
-  }
-}
-
-@container hs-beispiel-schritte (min-width: 36rem) {
-  .hs-beispiel-schritte-titel {
-    padding: 1.5rem 1.5rem 0;
-  }
-
-  .hs-beispiel-schritt,
-  .hs-beispiel-geplant {
-    padding-inline: 1.5rem;
-  }
-}
-
-@container hs-beispiel (min-width: 32rem) {
-  .hs-beispiel-raster {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  }
-}
-
-@container hs-beispiel-kosten (min-width: 36rem) {
-  .hs-beispiel-kosten-raster {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 2rem;
-  }
-
-  .hs-beispiel-gesamt {
-    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
-    line-height: 1.08;
-    letter-spacing: -0.035em;
-    font-weight: 700;
-  }
-}
-
-@container hs-produktfenster (min-width: 56rem) {
-  .hs-produktfenster-raster {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 3.5rem;
-  }
-
-  .hs-produktfenster-text {
-    padding-top: 1.5rem;
-  }
-
-  .hs-produktfenster-pfeil {
-    transform: rotate(-90deg);
-  }
-}
-
-@container hs-beispiel-schritte (max-width: 14rem) {
-  .hs-beispiel-schritt {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-  }
-
-  .hs-beispiel-schritt > span.min-w-0 {
-    width: 100%;
-    max-width: 100%;
-  }
-}
-
-@container hs-beispiel (max-width: 17.5rem) {
-  .hs-beispiel ol[aria-label="Route"] > li {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-
-  .hs-beispiel-karte-inhalt,
-  .hs-beispiel-kosten {
-    padding: 0.75rem;
-  }
-
-  .hs-beispiel-schritte-titel {
-    padding: 0.75rem 0.75rem 0;
-  }
-
-  .hs-beispiel-schritt,
-  .hs-beispiel-geplant {
-    padding-inline: 0.75rem;
-  }
-
-  .hs-beispiel-gesamt {
-    font-size: 1.05rem;
-    line-height: 1.2;
-  }
-
-  #beispiel-reise {
-    font-size: 1.05rem;
-    line-height: 1.25;
-  }
-}
-
 /* 200 % Schrift: Inhalt behält Platz. Die kompakte Hero-Proportion bei 100 % bleibt unberührt,
    weil diese Regeln erst greifen, wenn die verfügbare Breite in rem klein wird. */
 .hs-hero form {
@@ -430,163 +206,24 @@
   }
 }
 
-/* Silbentrennung und anywhere-Umbruch zerlegen bei 200 % Schrift ganze Wörter.
-   Knöpfe bleiben wortweise; lange Beträge bleiben über die Preisregel unumbrochen. */
-[data-white-mint="home"] main :is(h1, h2, h3, p, li, dt, dd, span, summary) {
-  overflow-wrap: break-word;
-  hyphens: manual;
-}
+/* Wiederhergestellte Startseitenflächen aus cfab7861. Hero-Regeln oben bleiben der kompakte Stand aus #1387. */
 
-[data-white-mint="home"] main :is(a, button) {
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: manual;
-}
-
-[data-white-mint="home"] main {
-  container: hs-start / inline-size;
-}
-
-section[aria-labelledby="abschluss-titel"] {
-  container: hs-abschluss / inline-size;
-}
-
-@container hs-abschluss (max-width: 28rem) {
-  section[aria-labelledby="abschluss-titel"] > div {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-  }
-
-  section[aria-labelledby="abschluss-titel"] a {
-    width: 100%;
-    max-width: 100%;
-  }
-}
-
-/* Karten und Werkzeugraster messen die eigene Breite. Bei 200 % Schrift werden
-   Spalten sonst zu schmal und lange Überschriften zerfallen in der Wortmitte. */
-.hs-karte,
-section[aria-labelledby="werkzeuge-titel"] {
-  container: hs-karte / inline-size;
-}
-
-@container hs-karte (max-width: 17.5rem) {
-  [data-white-mint="home"] .hs-karte {
-    padding: 0.45rem;
-  }
-
-  [data-white-mint="home"] .hs-karte :is(h2, h3) {
-    font-size: clamp(1rem, 9.2cqi, 1.4rem);
-    line-height: 1.2;
-    letter-spacing: -0.03em;
-  }
-}
-
-/* Ein Container kann sein eigenes Raster nicht per Container-Query ändern.
-   Das Unterschiedsraster ist der Vorfahr und schaltet die engen Spalten um. */
-#warum-jetnity {
-  container: hs-unterschied / inline-size;
-}
-
-@container hs-unterschied (max-width: 44rem) {
-  [data-white-mint="home"] #warum-jetnity > div.grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  [data-white-mint="home"] #warum-jetnity > div.grid > * {
-    grid-column: 1 / -1;
-  }
-
-  [data-white-mint="home"] section[aria-labelledby="werkzeuge-titel"],
-  [data-white-mint="home"] #warum-jetnity article.hs-karte {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* 16 rem greift bei 200 % Schrift auf 320/390, nicht bei 100 % auf denselben Breiten. */
-@container hs-start (max-width: 16rem) {
-  [data-white-mint="home"] main > section {
-    padding-inline: 0.25rem;
-  }
-
-  [data-white-mint="home"] .hs-hero-inhalt {
-    padding-inline: 0.7rem;
-  }
-
-  [data-white-mint="home"] main h2 {
-    font-size: clamp(1rem, 9.8cqi, 1.5rem);
-    line-height: 1.15;
-    letter-spacing: -0.03em;
-  }
-
-  [data-white-mint="home"] .hs-schalen,
-  [data-white-mint="home"] .hs-karte,
-  [data-white-mint="home"] #entdecken li a > div:last-child,
-  [data-white-mint="home"] #fragen summary,
-  [data-white-mint="home"] #fragen details > div,
-  section[aria-labelledby="abschluss-titel"] > div {
-    padding-inline: 0.45rem;
-  }
-
-  [data-white-mint="home"] #fragen summary {
-    gap: 0.5rem;
-  }
-
-  [data-white-mint="home"] #entdecken ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  [data-white-mint="home"] #entdecken a[href="/entdecken"] {
-    max-width: 100%;
-    margin-inline: 0;
-    white-space: normal;
-  }
-
-  [data-white-mint="home"] #entdecken h3,
-  [data-white-mint="home"] #entdecken p {
-    overflow-wrap: break-word;
-    hyphens: manual;
-  }
-
-  [data-white-mint="home"] .tracking-\[0\.12em\],
-  [data-white-mint="home"] .tracking-\[0\.18em\] {
-    letter-spacing: 0.04em;
-  }
-
-  [data-white-mint="home"] #so-funktionierts li {
-    grid-template-columns: 2rem minmax(0, 1fr);
-    gap: 0.5rem 0.65rem;
-  }
-
-  [data-white-mint="home"] #so-funktionierts h3,
-  [data-white-mint="home"] #entdecken h3 {
-    font-size: 1rem;
-    line-height: 1.25;
-  }
-
-  [data-white-mint="home"] .hs-schritt {
-    width: 2rem;
-    height: 2rem;
-  }
-
-  section[aria-labelledby="abschluss-titel"] a {
-    padding-inline: 0.75rem;
-  }
-}
-
-/* ---------- Wiederhergestellte Abschnitte ---------- */
+/* Startseite: Lichtkanten, Tiefe, Glas und Mini-Oberflächen.
+   Nur Darstellung. Farben kommen aus den bestehenden Marken- und Weiss-Mint-Tokens
+   (styles/globals.css, styles/white-mint.css). Klassennamen enthalten bewusst kein
+   «shadow-»: white-mint.css setzt jede Klasse mit diesem Bestandteil auf die flachste
+   Schattenstufe zurück.
+   Bewegung: nur transform und opacity, höchstens 250 ms, nur ohne reduzierte Bewegung. */
 
 [data-white-mint="home"] {
-  --hs-kante: 1px solid var(--white-mint-edge);
-  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.55);
-  --hs-tiefe-1: var(--white-mint-lift-2);
-  --hs-tiefe-2: var(--white-mint-lift-3);
+  --hs-kante: 1px solid rgb(var(--jet-line-200) / 0.9);
+  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --hs-tiefe-1: 0 1px 2px rgb(var(--jet-brand-900) / 0.04), 0 14px 30px -18px rgb(var(--jet-brand-900) / 0.2);
+  --hs-tiefe-2: 0 2px 6px rgb(var(--jet-brand-900) / 0.06), 0 28px 48px -26px rgb(var(--jet-brand-900) / 0.32);
+  --hs-glas-kante: 1px solid rgb(255 255 255 / 0.22);
 }
 
-html[data-workspace-theme="dark"] [data-white-mint="home"] {
-  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.08);
-}
+/* ---------- Karten und Bento ---------- */
 
 .hs-karte {
   position: relative;
@@ -594,7 +231,6 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   border: var(--hs-kante);
   border-radius: 28px;
   background-color: var(--white-mint-card);
-  color: var(--white-mint-ink);
   box-shadow: var(--hs-licht), var(--hs-tiefe-1);
 }
 
@@ -619,7 +255,7 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   padding: 16px;
   border: var(--hs-kante);
   border-radius: 20px;
-  background-color: var(--white-mint-card);
+  background-color: rgb(255 255 255 / 0.72);
   box-shadow: var(--hs-licht);
 }
 
@@ -627,10 +263,12 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   border-color: rgb(255 255 255 / 0.14);
   background-color: rgb(255 255 255 / 0.07);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 .hs-karte-mint .hs-flaeche {
-  background-color: var(--white-mint-card);
+  background-color: rgb(255 255 255 / 0.66);
 }
 
 @media (min-width: 768px) {
@@ -656,6 +294,7 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   }
 }
 
+/* Tiefe beim Darüberfahren: die stärkere Stufe liegt als eigene Ebene bereit und wird nur eingeblendet. */
 .hs-karte::after {
   content: '';
   position: absolute;
@@ -665,6 +304,8 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Routen-Linie */
 
 .hs-zeile {
   display: grid;
@@ -687,7 +328,7 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
-  color: var(--white-mint-muted);
+  color: rgb(var(--jet-brand-800) / 0.8);
 }
 
 .hs-flaeche-karte {
@@ -704,8 +345,8 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   justify-content: center;
   border: 1px solid rgb(var(--jet-brand-600) / 0.3);
   border-radius: 999px;
-  background-color: var(--white-mint-card);
-  color: var(--white-mint-ink);
+  background-color: #fff;
+  color: rgb(var(--jet-brand-800));
 }
 
 .hs-karte-dunkel .hs-knoten {
@@ -753,6 +394,8 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   background-color: rgb(var(--jet-status-achtung-soft));
   color: rgb(var(--jet-status-achtung));
 }
+
+/* Pass-Prüfung */
 
 .hs-pass {
   display: flex;
@@ -825,6 +468,8 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   color: rgb(var(--jet-citrus-400));
 }
 
+/* Preis-Vergleich */
+
 .hs-balken-zeile {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -861,6 +506,10 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   background-color: rgb(var(--jet-citrus-400));
 }
 
+.hs-balken-beste .hs-balken {
+  box-shadow: 0 0 0 2px rgb(var(--jet-brand-800));
+}
+
 .hs-legende {
   display: flex;
   flex-wrap: wrap;
@@ -870,12 +519,7 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   list-style: none;
   font-size: 11px;
   line-height: 1.3;
-  color: var(--white-mint-muted);
-}
-
-.hs-karte-dunkel .hs-legende,
-.hs-karte-dunkel .hs-etikett {
-  color: rgb(255 255 255 / 0.82);
+  color: rgb(var(--jet-brand-800) / 0.78);
 }
 
 .hs-legende > li {
@@ -891,6 +535,8 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   border-radius: 999px;
   background-color: var(--hs-punkt);
 }
+
+/* Werkzeug-Kette */
 
 .hs-kette {
   position: relative;
@@ -928,9 +574,22 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   background-image: linear-gradient(180deg, rgb(var(--jet-citrus-400) / 0.7), rgb(var(--jet-citrus-400) / 0.15));
 }
 
+/* ---------- Weitere Flächen ---------- */
+
 .hs-schalen {
   border: var(--hs-kante);
   box-shadow: var(--hs-licht), var(--hs-tiefe-1);
+}
+
+.hs-schalen-dunkel {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background-image: radial-gradient(70% 90% at 100% 0%, rgb(var(--jet-brand-600) / 0.5), transparent 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), var(--hs-tiefe-2);
+}
+
+.hs-kopf {
+  background-image: radial-gradient(60% 140% at 100% 0%, rgb(var(--jet-brand-600) / 0.5), transparent 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 .hs-schritt {
@@ -946,6 +605,17 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
   font-weight: 600;
   box-shadow: 0 0 0 4px var(--white-mint-canvas), 0 0 0 5px rgb(var(--jet-citrus-400));
 }
+
+.hs-bild-rand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  pointer-events: none;
+}
+
+/* ---------- Bewegung: leicht, nur transform und opacity, höchstens 250 ms ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
   .hs-karte,
@@ -974,5 +644,44 @@ html[data-workspace-theme="dark"] [data-white-mint="home"] {
 
   .hs-karte:hover .hs-marke {
     transform: scale(1.08);
+  }
+}
+
+/* PO-HOME-R3 Abweichungen vom alten Quellstand, nur Startseite:
+   1. Dunkle Darstellung: die alten Mini-Flächen und Knoten nutzen feste helle Flächen.
+      white-mint.css bildet Tailwind-Weiss ab, nicht diese eigenen Regeln.
+   2. 200 % Schrift: der alte Abschlussknopf bricht mit overflow-wrap:anywhere zeichenweise. */
+html[data-workspace-theme="dark"] [data-white-mint="home"] .hs-flaeche,
+html[data-workspace-theme="dark"] [data-white-mint="home"] .hs-karte-mint .hs-flaeche {
+  background-color: rgb(var(--jet-brand-900) / 0.35);
+  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+html[data-workspace-theme="dark"] [data-white-mint="home"] .hs-knoten {
+  background-color: var(--white-mint-card);
+  color: var(--white-mint-ink);
+}
+
+html[data-workspace-theme="dark"] [data-white-mint="home"] {
+  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+section[aria-labelledby="abschluss-titel"] {
+  container: hs-abschluss / inline-size;
+}
+
+section[aria-labelledby="abschluss-titel"] a {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+}
+
+section[aria-labelledby="abschluss-titel"] a > span {
+  min-width: min-content;
+}
+
+@container hs-abschluss (max-width: 28rem) {
+  section[aria-labelledby="abschluss-titel"] a {
+    width: 100%;
   }
 }

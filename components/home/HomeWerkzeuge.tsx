@@ -4,7 +4,7 @@ import { HOMEPAGE_UEBERSCHRIFTEN, HOMEPAGE_WERKZEUGE } from '@/lib/seo/final-hom
 
 const SYMBOLE = [Route, Plane, Bed, Compass, TrainFront]
 
-/** Vierte Karte des Rasters in «Was in deiner Reise zusammengehört»; eigener Abschnitt mit eigener H2. */
+/** Vierte Karte des Raster in «Jetnity sieht, was zusammengehört»; eigener Abschnitt mit eigener H2. */
 export function HomeWerkzeuge() {
   return (
     <section
@@ -12,12 +12,12 @@ export function HomeWerkzeuge() {
       aria-labelledby="werkzeuge-titel"
     >
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-600">Alles in einer Reise</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-600">Alles verbunden</p>
         <h2 id="werkzeuge-titel" className="mt-3 text-3xl font-semibold leading-[1.1] tracking-[-0.045em] text-balance sm:text-4xl">
           {HOMEPAGE_UEBERSCHRIFTEN.werkzeuge}
         </h2>
         <p className="mt-4 max-w-prose text-base leading-7 text-ink-800">
-          Flug, Unterkunft und Wege gehören zu denselben Reisetagen. Du suchst aus dem Plan heraus und buchst beim Anbieter.
+          Ein Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.
         </p>
       </div>
       <ul className="hs-kette mt-6 md:mt-0">

@@ -1,7 +1,26 @@
 {
-  "stand": "2026-12-26T18:14:36.894Z",
-  "basis": "http://127.0.0.1:3000",
-  "faq": 11,
+  "stand": "2026-12-26T18:46:37.140Z",
+  "auftrag": "PO-HOME-R3",
+  "basis": "http://127.0.0.1:3002",
+  "referenz": "cfab7861c0a9aa4a2f102cadcfedf9c593dc47ac",
+  "faq": 4,
+  "beispielZustaende": [
+    {
+      "name": "Dein Plan",
+      "titel": "Alles beginnt mit deiner Vorfreude.",
+      "sichtbar": "Ursprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWe"
+    },
+    {
+      "name": "Flugänderung",
+      "titel": "Fünf Stunden später. Mehr als eine neue Flugzeit.",
+      "sichtbar": "Flug verspätet\nFünf Stunden später. Mehr als eine neue Flugzeit.\n\nJetnity erkennt die Verspätung und prüft, was sie für den restlichen Tag bedeutet.\n\nAnkunft\n\nDein Flug landet später\n\nDie neue Ankunftszeit wird berücksichtigt.\n\nTransfer\n\nDi"
+    },
+    {
+      "name": "Jetnity passt an",
+      "titel": "Dein Plan passt wieder zusammen.",
+      "sichtbar": "Plan angepasst\nDein Plan passt wieder zusammen.\n\nJetnity aktualisiert die Zeiten und ordnet den Tag neu. Nötige Buchungsänderungen legt es dir zur Entscheidung vor.\n\nAnkunft\n\nNeue Ankunftszeit im Plan\n\nAlle folgenden Wege berücksichtigen di"
+    }
+  ],
   "laeufe": [
     {
       "thema": "light",
@@ -14,45 +33,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 60,
-          "schrift": 43.76
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 36,
-          "schrift": 26
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 321.84375,
@@ -61,23 +46,6 @@
         "sichtbar": true,
         "schrift": 28
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 547.390625,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 461.046875,
-          "hoehe": 48
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 579.34375,
-          "hoehe": 48
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -92,6 +60,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "overflow": 0,
@@ -101,45 +70,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 33,
-          "schrift": 24
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 160.921875,
@@ -148,23 +83,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 273.703125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 230.53125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 290,
-          "hoehe": 24
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -179,6 +97,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "overflow": 0,
@@ -188,45 +107,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 32,
-          "schrift": 23.552
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 160.921875,
@@ -235,23 +120,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 205.078125,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 205.078125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 205.078125,
-          "hoehe": 24
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -259,76 +127,25 @@
       "breite": 390,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 1339.40625,
-      "ctaUnten": 1240.609375,
+      "heroHoehe": 1453.59375,
+      "ctaUnten": 1312.796875,
       "header": true,
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 46,
-          "schrift": 33.6
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 36,
-          "schrift": 26
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 301.625,
+        "breite": 253.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
         "schrift": 28
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 324,
-          "hoehe": 96
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 324,
-          "hoehe": 48
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 324,
-          "hoehe": 96
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -336,6 +153,7 @@
       "breite": 390,
       "schrift": 100,
       "abschnitte": [
+        true,
         true,
         true,
         true,
@@ -352,45 +170,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 27,
-          "schrift": 20.065
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 300,
@@ -399,23 +183,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 256,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 230.53125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 256,
-          "hoehe": 24
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -423,76 +190,25 @@
       "breite": 320,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 1495.59375,
-      "ctaUnten": 1312.796875,
+      "heroHoehe": 1672.34375,
+      "ctaUnten": 1489.546875,
       "header": true,
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 46,
-          "schrift": 33.6
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 36,
-          "schrift": 26
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 231.625,
+        "breite": 183.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
         "schrift": 28
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 254,
-          "hoehe": 144
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 254,
-          "hoehe": 96
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 254,
-          "hoehe": 96
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -500,6 +216,7 @@
       "breite": 320,
       "schrift": 100,
       "abschnitte": [
+        true,
         true,
         true,
         true,
@@ -516,45 +233,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 27,
-          "schrift": 20
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 230,
@@ -563,23 +246,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 186,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 186,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 186,
-          "hoehe": 48
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -593,45 +259,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 60,
-          "schrift": 43.76
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 36,
-          "schrift": 26
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 321.84375,
@@ -640,23 +272,6 @@
         "sichtbar": true,
         "schrift": 28
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 547.390625,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 461.046875,
-          "hoehe": 48
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 579.34375,
-          "hoehe": 48
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -671,6 +286,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "overflow": 0,
@@ -680,45 +296,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 33,
-          "schrift": 24
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 160.921875,
@@ -727,23 +309,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 273.703125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 230.53125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 290,
-          "hoehe": 24
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -758,6 +323,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "overflow": 0,
@@ -767,45 +333,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 32,
-          "schrift": 23.552
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 160.921875,
@@ -814,23 +346,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 205.078125,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 205.078125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 205.078125,
-          "hoehe": 24
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -838,76 +353,25 @@
       "breite": 390,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 1339.40625,
-      "ctaUnten": 1240.609375,
+      "heroHoehe": 1453.59375,
+      "ctaUnten": 1312.796875,
       "header": true,
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 46,
-          "schrift": 33.6
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 36,
-          "schrift": 26
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 301.625,
+        "breite": 253.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
         "schrift": 28
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 324,
-          "hoehe": 96
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 324,
-          "hoehe": 48
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 324,
-          "hoehe": 96
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -915,6 +379,7 @@
       "breite": 390,
       "schrift": 100,
       "abschnitte": [
+        true,
         true,
         true,
         true,
@@ -931,45 +396,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 27,
-          "schrift": 20.065
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 300,
@@ -978,23 +409,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 256,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 230.53125,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 256,
-          "hoehe": 24
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -1002,76 +416,25 @@
       "breite": 320,
       "schrift": 200,
       "overflow": 0,
-      "heroHoehe": 1495.59375,
-      "ctaUnten": 1312.796875,
+      "heroHoehe": 1672.34375,
+      "ctaUnten": 1489.546875,
       "header": true,
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 46,
-          "schrift": 33.6
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 36,
-          "schrift": 26
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 41,
-          "schrift": 30
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
-        "breite": 231.625,
+        "breite": 183.625,
         "hoehe": 96,
         "zeilen": 2,
         "sichtbar": true,
         "schrift": 28
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 254,
-          "hoehe": 144
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 254,
-          "hoehe": 96
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 254,
-          "hoehe": 96
-        }
-      ],
       "abgeschnitten": []
     },
     {
@@ -1079,6 +442,7 @@
       "breite": 320,
       "schrift": 100,
       "abschnitte": [
+        true,
         true,
         true,
         true,
@@ -1095,45 +459,11 @@
       "footer": true,
       "beispiel": true,
       "mini": 3,
+      "karten": 4,
+      "citrus": true,
+      "abschlussDunkel": true,
       "ki": false,
-      "faq": 11,
-      "preise": [
-        {
-          "text": "CHF 1’250.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 27,
-          "schrift": 20
-        },
-        {
-          "text": "CHF 1’350.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 18,
-          "schrift": 13
-        },
-        {
-          "text": "CHF 640.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 520.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        },
-        {
-          "text": "CHF 90.00",
-          "nowrap": true,
-          "zeilen": 1,
-          "hoehe": 20,
-          "schrift": 15
-        }
-      ],
+      "faq": 4,
       "knopf": {
         "text": "Reise planen",
         "breite": 230,
@@ -1142,23 +472,6 @@
         "sichtbar": true,
         "schrift": 14
       },
-      "schritte": [
-        {
-          "titel": "Weiterreise nach Amsterdam planen",
-          "breite": 186,
-          "hoehe": 48
-        },
-        {
-          "titel": "Unterkunft planen",
-          "breite": 186,
-          "hoehe": 24
-        },
-        {
-          "titel": "Reisedokumente ergänzen",
-          "breite": 186,
-          "hoehe": 48
-        }
-      ],
       "abgeschnitten": []
     }
   ],
