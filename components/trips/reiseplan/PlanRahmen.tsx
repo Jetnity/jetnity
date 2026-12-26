@@ -53,7 +53,7 @@ export default function PlanRahmen({ reise, route, strecken, etappeId, tagId, ve
         </div>
       ) : null}
       <div className="et-board" data-karte={karte || undefined} data-zeigt={zeigt}>
-        <div className="et-panel">{children}</div>
+        <div className="et-panel" data-plan-rahmen="">{children}</div>
         {karte ? (
           <div className="et-map-wrap">
             <PlanKartenplatz reise={reise} route={route} etappe={etappeId ?? undefined} tag={tagId} verbindung={verbindung} setzen={setzen}

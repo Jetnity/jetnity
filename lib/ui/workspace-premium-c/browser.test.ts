@@ -136,7 +136,7 @@ async function oeffnen(name: typeof MOTOREN[number], breite = 375, thema = 'ligh
   await page.goto(`${origin}${REISE}?ansicht=organisieren&kategorie=${kategorie}`)
   await page.locator(ROOT).waitFor()
   assert.equal(await page.evaluate(prozent => {
-    const title = document.querySelector('[data-workspace-modus="organisieren"] h3')!
+    const title = document.querySelector('[data-workspace-modus="organisieren"] h2, [data-workspace-modus="organisieren"] h3')!
     const range = document.createRange(); range.selectNodeContents(title)
     return document.fonts.check('16px PremiumReferenz') && range.getBoundingClientRect().width > 0
       && parseFloat(getComputedStyle(document.documentElement).fontSize) === 16 * prozent / 100
@@ -234,7 +234,7 @@ async function reflow(page: Page, kontext: string) {
 async function kontrastPruefen(page: Page) {
   const paare: Paar[] = await page.evaluate(root => window.__whiteMintPaareSammeln?.(root) ?? [], ROOT)
   const aktion = (await page.locator(`${ROOT} .org-go:visible`).first().innerText()).trim()
-  const urteil = paarePruefen(paare, ['Das hast du schon', aktion])
+  const urteil = paarePruefen(paare, [aktion])
   assert.equal(urteil.ok, true, urteil.fehler.join('\n'))
   // Für C auch grosse Texte mindestens 4,5:1; Foto-/Gradientenbelege sind
   // keine rechnerischen Farbpaare und werden nicht als solche behauptet.
@@ -321,17 +321,26 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
     test(`${name}: konkrete Einträge, vollständiger Bestand und erhaltene Suchwerte`, async () => {
       const { context, page, fremd, fehler, api } = await oeffnen(name)
       try {
-        for (const [key, label, id] of KATEGORIEN) {
+        for (const [key, label] of KATEGORIEN) {
           await page.getByRole('tab', { name: label, exact: true }).click()
+          await sucheSteht(page, key)
+          assert.equal(await page.locator('[data-organisieren-bestand]').count(), 0, `${key}: Bestand bleibt nicht in Organisieren`)
+          assert.equal(await page.getByText('Das hast du schon').count(), 0)
+        }
+        await page.locator('[data-workspace-mode-nav]:visible').first().getByRole('button', { name: 'Reiseplan', exact: true }).click()
+        await page.locator('[data-in-deiner-reise]').waitFor()
+        const klapp = page.locator('[data-in-deiner-reise-klapp]')
+        if (await klapp.getAttribute('aria-expanded') !== 'true') await klapp.click()
+        for (const [key, , id] of KATEGORIEN) {
           const zeile = page.locator(`[data-organisieren-bestand="${key}"] .org-bestand-zeile`).first()
           await zeile.tap()
           await page.waitForURL(url => url.searchParams.get('punkt') === id)
           assert.equal(new URL(page.url()).searchParams.get('ansicht'), 'plan')
-          await page.goBack(); await page.locator(ROOT).waitFor()
+          await page.goBack(); await page.locator('[data-in-deiner-reise]').waitFor()
+          if (await klapp.getAttribute('aria-expanded') !== 'true') await klapp.click()
         }
         // Erlaubt ist nur Jetnitys eigenes Ortsregister für Verbindungen, ohne Suchangaben.
         assert.deepEqual(api.filter(url => /\/api\/(mobility|flights|hotels|activities|rental)/.test(url) && url !== '/api/mobility/omio'), [], 'Bestand und Kategoriennavigation starten keine Anbietersuche')
-        await page.getByRole('tab', { name: 'Unterkunft', exact: true }).click()
         const bestand = page.locator('[data-organisieren-bestand="unterkunft"]')
         assert.equal(await bestand.locator('.org-bestand-zeile').count(), 3)
         await bestand.getByRole('button', { name: 'Alle 4 anzeigen' }).click()
@@ -339,6 +348,9 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         assert.deepEqual(await bestand.locator('[data-preis]').allTextContents(), ['CHF 1’234’567.89', 'CHF 0.00', 'JPY 15’800.00'])
         assert.equal(await bestand.locator('[data-w3-leistungsstand="vom_nutzer_markiert"]').count(), 1)
         await bestand.getByRole('button', { name: 'Weniger anzeigen' }).click()
+        await page.locator('[data-workspace-mode-nav]:visible').first().getByRole('button', { name: 'Organisieren', exact: true }).click()
+        await page.locator(ROOT).waitFor()
+        await page.getByRole('tab', { name: 'Unterkunft', exact: true }).click()
         await sucheSteht(page, 'unterkunft')
         await page.locator('.stay22-mehr > summary').click()
         await page.locator('.stay22-search [name="waehrung"]').selectOption('EUR')
@@ -554,6 +566,7 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         for (const [key, label] of KATEGORIEN) {
           await page.getByRole('tab', { name: label, exact: true }).click()
           assert.equal(await page.locator(`[data-organisieren-bestand="${key}"]`).count(), 0)
+          assert.equal(await page.locator('[data-in-deiner-reise]').count(), 0)
           assert.match(await page.locator(`[data-organisieren-suche="${key}"]`).innerText(), /Noch kein|noch offen/)
           await reflow(page, `${name}-leer-${key}`)
         }
