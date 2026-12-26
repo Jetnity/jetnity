@@ -3,79 +3,79 @@ TAP version 13
     # Subtest: gültige Signatur verbindet Eingang und dauerhaften Vertrag
     ok 1 - gültige Signatur verbindet Eingang und dauerhaften Vertrag
       ---
-      duration_ms: 84.859356
+      duration_ms: 117.053474
       type: 'test'
       ...
     # Subtest: ungültige Signatur und manipuliertes Ereignis schreiben nichts
     ok 2 - ungültige Signatur und manipuliertes Ereignis schreiben nichts
       ---
-      duration_ms: 6.78612
+      duration_ms: 8.203192
       type: 'test'
       ...
     # Subtest: identische Wiederholung und widersprüchliche Identität
     ok 3 - identische Wiederholung und widersprüchliche Identität
       ---
-      duration_ms: 202.977519
+      duration_ms: 242.843644
       type: 'test'
       ...
     # Subtest: fehlende Zuordnung und fremdes Konto bleiben ohne Teilzustand
     ok 4 - fehlende Zuordnung und fremdes Konto bleiben ohne Teilzustand
       ---
-      duration_ms: 25.550003
+      duration_ms: 37.622884
       type: 'test'
       ...
     # Subtest: Fehler im dauerhaften Ereignisbuch hinterlässt keinen Teilzustand
     ok 5 - Fehler im dauerhaften Ereignisbuch hinterlässt keinen Teilzustand
       ---
-      duration_ms: 100.086267
+      duration_ms: 118.458892
       type: 'test'
       ...
     # Subtest: ignorierte Widersprüche, fehlende Version und Portfehler bleiben geschlossen
     ok 6 - ignorierte Widersprüche, fehlende Version und Portfehler bleiben geschlossen
       ---
-      duration_ms: 167.475739
+      duration_ms: 206.88511
       type: 'test'
       ...
     # Subtest: konkurrierender Widerspruch und verlorene Commit-Antwort bleiben ohne zweiten Stand
     ok 7 - konkurrierender Widerspruch und verlorene Commit-Antwort bleiben ohne zweiten Stand
       ---
-      duration_ms: 209.60419
+      duration_ms: 242.652695
       type: 'test'
       ...
     # Subtest: R2: Hash-Parität, Wiederholung ohne Anbieter und manipulierte Identität
     ok 8 - R2: Hash-Parität, Wiederholung ohne Anbieter und manipulierte Identität
       ---
-      duration_ms: 110.99027
+      duration_ms: 148.488206
       type: 'test'
       ...
     # Subtest: R3: ignorierte Ereignisse ohne Snapshot-Version und belastbarer Transaktionsnachweis
     ok 9 - R3: ignorierte Ereignisse ohne Snapshot-Version und belastbarer Transaktionsnachweis
       ---
-      duration_ms: 305.819651
+      duration_ms: 365.392717
       type: 'test'
       ...
     # Subtest: R4: Rollback-Nachweis nur nach tatsächlicher Transaktion
     ok 10 - R4: Rollback-Nachweis nur nach tatsächlicher Transaktion
       ---
-      duration_ms: 195.410947
+      duration_ms: 209.048441
       type: 'test'
       ...
     # Subtest: R5: native Vorgangsbindung, Kanalrollback und G01–G07
     ok 11 - R5: native Vorgangsbindung, Kanalrollback und G01–G07
       ---
-      duration_ms: 296.051487
+      duration_ms: 326.060779
       type: 'test'
       ...
     # Subtest: Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters
     ok 12 - Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters
       ---
-      duration_ms: 7.218078
+      duration_ms: 16.384559
       type: 'test'
       ...
     1..12
 ok 1 - Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag
   ---
-  duration_ms: 2498.173802
+  duration_ms: 2900.987553
   type: 'test'
   ...
 # postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)
@@ -87,4 +87,4 @@ ok 1 - Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2698.589862
+# duration_ms 3148.070194

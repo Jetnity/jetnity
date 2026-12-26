@@ -1,19 +1,19 @@
 {
-  "parentHead": "8e45f1b4a466f2d333cb6e18c59d32f8b0147c58",
-  "parentTree": "d53dea940df80cda577e5bb016bced58785d3129",
+  "parentHead": "955d4d2a04736a91c4f5a0b9a5ba165f7ccf97ed",
+  "parentTree": "870e1ed13a535298a83a3b90ac4df5d34176dd86",
   "hinweis": "Die Evidence bindet den Code über die Dateihashes. Der Exact-Head-Tree entsteht mit dem Evidence-Commit.",
   "codeHashes": {
     "lib/abo/stripe/integration/fingerabdruck.ts": "65ac328dc5fcaffc96884449bd762fb0c98513f51231ebd83d010c527abd55e4",
     "lib/abo/stripe/integration/identitaet.ts": "c347bd72a93dfc9aeeb53b630ecbe84f779ab55c11f5b0e82fa865909ecded93",
-    "lib/abo/stripe/integration/native.test.ts": "e868c943edeeab48735b6fd3f68dcfa5bb0836c20e3874b278bb52ea91daeef6",
-    "lib/abo/stripe/integration/persistenzfehler.ts": "9f489db040f2f9b7027a4c181a76bc1478ffe08c741b12a88afc8fb85e0fcb84",
-    "lib/abo/stripe/integration/speicher.ts": "e9232395c65a15202d35c55b33284dd560d36c810b0d028a7b7f9c6426533291",
-    "lib/abo/stripe/integration/verarbeitung.test.ts": "987f4d0a4cbf82b9ba4d7da549250f911acfa5b18e9fd2799afeb843fe6cd5cd",
+    "lib/abo/stripe/integration/native.test.ts": "9f0ada04be6e4a4d777c67de74a52a9a23d59ed25d8bb36a2aa1b48dae462c7b",
+    "lib/abo/stripe/integration/persistenzfehler.ts": "e2eceeff59ba755f06091e5a39877de9b7515acf42fc193137c80140dab98b1d",
+    "lib/abo/stripe/integration/speicher.ts": "c50ab963740f315b6103d866f02a94d9911bd12c0bd2c15639f477f5cdd14a42",
+    "lib/abo/stripe/integration/verarbeitung.test.ts": "ef8924049ba9c3cc0644a013f74bc2e19717dab065664a4cdcfac3278cfb8765",
     "lib/abo/stripe/integration/verarbeitung.ts": "910ecf381ec7bb48f13c9c7a6ce698b64941e162ddeca03be2782b8195e09bac",
     "lib/abo/stripe/integration/vertrag.test.ts": "3e27835f3126064eff417f9f72b03c69a4dd68f56be4aabfc8d87f3261ad9a7c",
     "lib/abo/stripe/integration/vertrag.ts": "5041551d42c1de45f105e4de41a8571b9fc36cb97644d9fe2127c910a52ebc5a",
     "lib/abo/stripe/integration/zustand.ts": "a5ae75dc2b8bd589aef63f5dbede950ad950f7ee434f331b0d13aad6a755baca",
-    "docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md": "303593ee8e973a5d24c993f83693950a492e2402b97b9576ff51b5352822a01c",
+    "docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md": "9dbc00826ab4f41e283c7db66779ddc2acbd86be022bc9ef62266a9cff8e409f",
     "scripts/stripe-vorbereitung-3/README.md": "60019f6181919a2e41383a04501d556baed7426e1372a7b15bf03a4a2d406495",
     "scripts/stripe-vorbereitung-3/pruefen.mjs": "b947231fef41e857466de5e47e94dc2de5c99e4ebb38a90277b841b28b0b253a"
   }
