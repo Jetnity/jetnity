@@ -1,0 +1,24 @@
+{
+  "basisSha": "c9016ecb13e7fce73e254a50da6b67cff2f63bb1",
+  "headSha": "c9016ecb13e7fce73e254a50da6b67cff2f63bb1",
+  "treeSha": "7c7019d9f466992f87208a01b3ea61a409d28784",
+  "quellen": {
+    "lib/trips/trip-audit-v1/audit.ts": "74de1020cbdff4bc0fdb29ce71bc2c9b9c38f517c4c23cb94b9ef73236720509",
+    "lib/trips/trip-audit-v1/route-hinweise.ts": "67c1ea4889df4b2f21322a7048f51ac0386da2e38fa977722c56840d13145246",
+    "lib/trips/trip-audit-v1/workspace-befunde.ts": "c135ec85b7d828342d14bd0d932e57d48bc2b933ec4508c7a33c02cdca74d15b",
+    "lib/trips/kostenbild.ts": "c803b405cf41fad8522c29657fffe5b4f2c03711c9cf9aa87e4b44d082ffbf8b",
+    "lib/trips/planpunkt-preis.ts": "fd6f599ef388c1277829e9e4256cc39c701de865b6cce220d288ae7dc375e78b",
+    "lib/trips/reiseschritte.ts": "b718eee36877a6e682c1cd498082ffdee1bd6aba41de5f91f12a766002d844c8",
+    "lib/trips/attention.ts": "c7429dcd64b3f7d3435367380f02f18b6ac167024ae5950716d98a0b39e8a430",
+    "lib/trips/aufenthalt.ts": "036ca2fff6e1bad3435340b165c7f21702e2f85cfb32991b096615b87ed00727",
+    "lib/trips/trip-timeline-temporal-review-1.ts": "07ea701f7373b77c927fc7c3ce5ea42618d47b84a4401ef0cb7fe942d7d61246",
+    "lib/trips/gastspeicher.ts": "56c758049b6a94cf6b91d081866901319828e39067b0e00eb8f1400db21b9dab",
+    "lib/trips/create-entry.ts": "faef4de36afc237943558426a01e140d47a9c2aec945a04ce9e5e5df2749f708",
+    "lib/trips/buchung.ts": "dd30eaebe32a2b1da88ba5ab98a8584fd3446ebf1bfe415a1dd2892573ea5328",
+    "lib/reiseaenderung/direct/speichern.ts": "85c8d8fcd8113ce4a2dd61250ecd21fad05ecbfc868a8986f05ca69d407b1ac4",
+    "lib/reiseaenderung/direct/rueckgaengig.ts": "c728a2669a7c21000e9e498ef2b18ee0129429cc49fd49e2e1f00e8767eeecd0",
+    "lib/reiseaenderung/simulation/variante.ts": "8bfaa2c8bfe70c95e4d4bda6b6fa58dcb4964a573de8e23e44ca2d4e4164fb2e",
+    "lib/commercial-provenance/pruefen.ts": "c2f2c32019fc45a0ff8ba9412d1f9c05f560d5b42284a788a8e2d9bc1861a227",
+    "types/trips.ts": "cdf7a10fa6060cc732e923c7e7239dafe58f26e1e79cd057e62ea14ebefcf3d4"
+  }
+}

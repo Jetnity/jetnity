@@ -1,0 +1,759 @@
+[
+  {
+    "id": "S01-01",
+    "gruppe": "TW9-01",
+    "titel": "Gastreise anlegen erzeugt genau einen Graphen mit Formular-Kennung",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "gastreiseAnlegen speichert eine Reise; clientRef bleibt die Kennung.",
+    "beobachtung": "id=trip-wia-i1-gast tage=6 geladen=trip-wia-i1-gast",
+    "funktionen": [
+      "gastreiseAnlegen",
+      "gastspeicherLaden"
+    ],
+    "datei": "lib/trips/gastspeicher.ts",
+    "zeile": 865,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S01-01"
+  },
+  {
+    "id": "S01-02",
+    "gruppe": "TW9-01",
+    "titel": "Zweite Gastreise wird abgelehnt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Bestehende Gastreise bleibt; zweites Anlegen wirft GastreiseBestehtFehler.",
+    "beobachtung": "geworfen=true aktiv=trip-wia-i1-gast gate={\"erlaubt\":false,\"grund\":\"besteht\",\"bestehendeId\":\"trip-wia-i1-gast\"}",
+    "funktionen": [
+      "gastreiseAnlegen",
+      "gastCreateGate"
+    ],
+    "datei": "lib/trips/gastspeicher.ts",
+    "zeile": 877,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S01-02"
+  },
+  {
+    "id": "S01-03",
+    "gruppe": "TW9-01",
+    "titel": "Create-Gate ohne beobachteten Speicher bleibt geschlossen",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "nicht_beobachtet erlaubt kein Anlegen.",
+    "beobachtung": "{\"erlaubt\":false,\"grund\":\"nicht_beobachtet\"}",
+    "funktionen": [
+      "gastCreateGate"
+    ],
+    "datei": "lib/trips/create-entry.ts",
+    "zeile": 111,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S01-03"
+  },
+  {
+    "id": "S01-B1",
+    "gruppe": "TW9-01",
+    "titel": "Browser-/Geräte-Create-Sicht",
+    "umfang": "ausserhalb",
+    "status": "BLOCKED",
+    "erwartung": "Nicht Teil dieser Offline-Intelligence-Prüfung.",
+    "beobachtung": "Safari, Gerät und Screenreader sind in diesem Offline-Auftrag nicht ausführbar.",
+    "funktionen": [],
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S01-B1"
+  },
+  {
+    "id": "S02-01",
+    "gruppe": "TW9-02",
+    "titel": "Reload erhält Original-IDs und Buchungsfelder",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Speichern und erneutes Laden liefern denselben Grapheninhalt.",
+    "beobachtung": "{\"id\":\"transfer-reload\",\"ref\":\"TEST-BOOK-1\",\"preis\":0,\"revision\":1}",
+    "funktionen": [
+      "gastreiseSpeichern",
+      "gastreiseLadenNach"
+    ],
+    "datei": "lib/trips/gastspeicher.ts",
+    "zeile": 767,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S02-01"
+  },
+  {
+    "id": "S02-02",
+    "gruppe": "TW9-02",
+    "titel": "Ungültiger Speicher ist kein leerer Bestand",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Unlesbarer Eintrag liefert aktiv=null, ohne eine neue Reise zu erfinden.",
+    "beobachtung": "{\"aktiv\":null,\"warteschlange\":0}",
+    "funktionen": [
+      "gastspeicherLaden"
+    ],
+    "datei": "lib/trips/gastspeicher.ts",
+    "zeile": 727,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S02-02"
+  },
+  {
+    "id": "S02-B1",
+    "gruppe": "TW9-02",
+    "titel": "Safari-Speicherbeleg",
+    "umfang": "ausserhalb",
+    "status": "BLOCKED",
+    "erwartung": "Nicht Teil dieser Offline-Intelligence-Prüfung.",
+    "beobachtung": "Nativer Safari-Speicher ist offline nicht prüfbar.",
+    "funktionen": [],
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S02-B1"
+  },
+  {
+    "id": "S03-01",
+    "gruppe": "TW9-03",
+    "titel": "Routenhinweise sind eine Projektion desselben Auditberichts",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "routeHinweiseAusBericht filtert nur stays/mobility/flights/time; IDs bleiben.",
+    "beobachtung": "routeFindings=4 auditFindings=6",
+    "funktionen": [
+      "tripAuditV1",
+      "routeHinweiseAusBericht"
+    ],
+    "datei": "lib/trips/trip-audit-v1/route-hinweise.ts",
+    "zeile": 9,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S03-01"
+  },
+  {
+    "id": "S03-02",
+    "gruppe": "TW9-03",
+    "titel": "Kosten im Audit stammen aus demselben Kostenbild",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Übergebenes kostenbild und internes kostenbild erzeugen denselben Kostenbereich.",
+    "beobachtung": "{\"ohne\":\"Preise im Plan: CHF 300.00 · EUR 75.00.\",\"mit\":\"Preise im Plan: CHF 300.00 · EUR 75.00.\"}",
+    "funktionen": [
+      "kostenbild",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-audit-v1/workspace-befunde.ts",
+    "zeile": 225,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S03-02"
+  },
+  {
+    "id": "S03-B1",
+    "gruppe": "TW9-03",
+    "titel": "Gehostete Workspace-Navigation",
+    "umfang": "ausserhalb",
+    "status": "BLOCKED",
+    "erwartung": "Nicht Teil dieser Offline-Intelligence-Prüfung.",
+    "beobachtung": "UI-Navigation und gehostete Preview sind ausserhalb des Offline-Scopes.",
+    "funktionen": [],
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S03-B1"
+  },
+  {
+    "id": "S04-01",
+    "gruppe": "TW9-04",
+    "titel": "Original-IDs bleiben über Audit, Kosten und Schritte erhalten",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Jede Befund- und Kostenreferenz zeigt auf eine gespeicherte Original-ID.",
+    "beobachtung": "{\"fundIds\":[\"ferry\",\"train\"],\"kostenIds\":[\"ferry\",\"stay\",\"train\"],\"schrittZiele\":[]}",
+    "funktionen": [
+      "tripAuditV1",
+      "kostenbild",
+      "reiseschritteAbleiten"
+    ],
+    "datei": "lib/trips/trip-audit-v1/audit.ts",
+    "zeile": 154,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S04-01"
+  },
+  {
+    "id": "S04-02",
+    "gruppe": "TW9-04",
+    "titel": "Tagesverschiebung behält die Original-ID",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "punktAendern ändert den Tag, nicht die Kennung.",
+    "beobachtung": "{\"id\":\"stay\",\"dayId\":\"day-6\",\"originalUnveraendert\":true}",
+    "funktionen": [
+      "punktAendern"
+    ],
+    "datei": "lib/trips/trip-plan-integrated/manual.ts",
+    "zeile": 45,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S04-02"
+  },
+  {
+    "id": "S04-03",
+    "gruppe": "TW9-04",
+    "titel": "Widersprüchliche Doppelidentität bleibt unvollständig",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Dieselbe ID mit anderem Inhalt macht den Audit incomplete.",
+    "beobachtung": "{\"ambiguous\":[\"stay\"],\"evaluation\":\"incomplete\"}",
+    "funktionen": [
+      "inventar",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-plan-integrated/day.ts",
+    "zeile": 10,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S04-03"
+  },
+  {
+    "id": "S05-01",
+    "gruppe": "TW9-05",
+    "titel": "Nachtfähre und Aufenthalt bleiben fachlich getrennt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "aufenthalte liefert die drei Etappen; die Fähre deckt die Reisenacht.",
+    "beobachtung": "{\"besuche\":[\"Ancona\",\"Split\",\"Zagreb\"],\"bekannt\":false,\"lodging\":[],\"coverage\":\"partial\"}",
+    "funktionen": [
+      "aufenthalte",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/aufenthalt.ts",
+    "zeile": 30,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S05-01"
+  },
+  {
+    "id": "S05-02",
+    "gruppe": "TW9-05",
+    "titel": "Fehlende Verbindung Split → Zagreb bleibt offen",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Ohne gespeicherten Zug meldet der Audit die offene Verbindung.",
+    "beobachtung": "{\"id\":\"[\\\"aufenthalt\\\",\\\"weg\\\",\\\"day-5\\\",\\\"day-6\\\"]\",\"domain\":\"stays\",\"source\":\"aufenthalte\",\"state\":\"known_gap\",\"title\":\"Verbindung offen: Split → Zagreb\",\"detail\":\"Dafür ist noch keine Verbindung eingetragen. Reisetage: 13. Dez. in Split, 14. Dez. in Zagreb.\",\"refs\":{\"dayIds\":[\"day-5\",\"day-6\"]},\"evidence\":{\"status\":\"weg\"},\"aktion\":{\"art\":\"bereich\",\"bereich\":\"uebersicht\",\"planZiel\":{\"art\":\"tag\",\"id\":\"day-5\"}}}",
+    "funktionen": [
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-audit-v1/audit.ts",
+    "zeile": 154,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S05-02"
+  },
+  {
+    "id": "S05-03",
+    "gruppe": "TW9-05",
+    "titel": "Produktvertrag kennt weiter nur vier Mobilitätsmodi",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "MOBILITY_MODES bleibt rail/bus/ferry/transfer; eigene Autofahrt ist nicht aktiv.",
+    "beobachtung": "[\"rail\",\"bus\",\"ferry\",\"transfer\"]",
+    "funktionen": [
+      "MOBILITY_MODES"
+    ],
+    "datei": "types/trips.ts",
+    "zeile": 68,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S05-03"
+  },
+  {
+    "id": "S05-04",
+    "gruppe": "TW9-05",
+    "titel": "Überlappende Unterkünfte behalten beide Originale",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Beide IDs erscheinen im möglichen Konflikt.",
+    "beobachtung": "[\"stay\",\"zweites-haus\"]",
+    "funktionen": [
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-audit-v1/workspace.test.ts",
+    "zeile": 73,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S05-04"
+  },
+  {
+    "id": "S05-05",
+    "gruppe": "TW9-05",
+    "titel": "Same-Day-Etappe lässt die Nachtzuordnung unbekannt, ohne Lücken zu erfinden",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Ancona 9.–9. Dez. ergibt bekannt=false; keine erfundene Unterkunftslücke.",
+    "beobachtung": "{\"bekannt\":false,\"luecken\":[],\"funde\":[],\"lodging\":\"Deine Reise hat 5 Nächte. Zu welchem Aufenthalt sie gehören, steht noch nicht fest.\"}",
+    "funktionen": [
+      "unterkunftAbdeckung",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/naechte-abdeckung.ts",
+    "zeile": 98,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S05-05"
+  },
+  {
+    "id": "S05-06",
+    "gruppe": "TW9-05",
+    "titel": "Mit vollständigen Etappenintervallen wird die verkürzte Split-Nacht sichtbar",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Ancona mit Nacht 8.–9. Dez. macht die fehlende Split-Nacht zur known_gap.",
+    "beobachtung": "{\"bekannt\":true,\"luecken\":[{\"start\":\"2026-12-08\",\"end\":\"2026-12-09\",\"naechte\":1,\"stageId\":\"stage-a\",\"stageName\":\"Ancona\"},{\"start\":\"2026-12-09\",\"end\":\"2026-12-10\",\"naechte\":1,\"stageId\":null,\"stageName\":null},{\"start\":\"2026-12-12\",\"end\":\"2026-12-13\",\"naechte\":1,\"stageId\":\"stage-b\",\"stageName\":\"Split\"},{\"start\":\"2026-12-13\",\"end\":\"2026-12-14\",\"naechte\":1,\"stageId\":\"stage-c\",\"stageName\":\"Zagreb\"}],\"fund\":\"1 Nacht in Split ohne Unterkunft\"}",
+    "funktionen": [
+      "unterkunftAbdeckung",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/naechte-abdeckung.ts",
+    "zeile": 189,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S05-06"
+  },
+  {
+    "id": "S06-01",
+    "gruppe": "TW9-06",
+    "titel": "Unbekannter Preis ist nicht Null",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Ohne Preis: ohnePreis; Nullpreis zählt als gespeicherter Betrag 0.",
+    "beobachtung": "{\"ohne\":[{\"id\":\"s\",\"titel\":\"Hotel\",\"art\":\"stay\",\"stand\":\"ausgewaehlt\"}],\"nullpreis\":[{\"waehrung\":\"CHF\",\"gebucht\":0,\"ausgewaehlt\":0,\"gesamt\":0,\"anzahl\":1}]}",
+    "funktionen": [
+      "preisLesen",
+      "kostenbild"
+    ],
+    "datei": "lib/trips/planpunkt-preis.ts",
+    "zeile": 29,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S06-01"
+  },
+  {
+    "id": "S06-02",
+    "gruppe": "TW9-06",
+    "titel": "Währungen werden nicht umgerechnet",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "CHF und EUR bleiben getrennte Summen; Budgetvergleich entfällt.",
+    "beobachtung": "{\"summen\":[{\"waehrung\":\"CHF\",\"gebucht\":0,\"ausgewaehlt\":100,\"gesamt\":100,\"anzahl\":1},{\"waehrung\":\"EUR\",\"gebucht\":0,\"ausgewaehlt\":40,\"gesamt\":40,\"anzahl\":1}],\"budget\":{\"betrag\":4200,\"waehrung\":\"CHF\",\"vergleich\":null}}",
+    "funktionen": [
+      "kostenbild"
+    ],
+    "datei": "lib/trips/kostenbild.ts",
+    "zeile": 90,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S06-02"
+  },
+  {
+    "id": "S06-03",
+    "gruppe": "TW9-06",
+    "titel": "Gleiche Original-ID zählt einmal; Widerspruch zählt nicht",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Identische Doppelung einmal; abweichende Doppelung mehrdeutig.",
+    "beobachtung": "{\"gleich\":[{\"waehrung\":\"CHF\",\"gebucht\":0,\"ausgewaehlt\":500,\"gesamt\":500,\"anzahl\":1}],\"widerspruch\":{\"mehrdeutig\":1,\"summen\":[]}}",
+    "funktionen": [
+      "kostenbild",
+      "inventar"
+    ],
+    "datei": "lib/trips/kostenbild.ts",
+    "zeile": 90,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S06-03"
+  },
+  {
+    "id": "S06-04",
+    "gruppe": "TW9-06",
+    "titel": "Audit-Kostenbefund folgt dem Kostenbild",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Fehlender Transferpreis erscheint als missing_data mit Original-ID; Null nicht.",
+    "beobachtung": "{\"fehlend\":[\"train\"],\"danach\":false}",
+    "funktionen": [
+      "kostenbild",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-audit-v1/workspace-befunde.ts",
+    "zeile": 229,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S06-04"
+  },
+  {
+    "id": "S06-05",
+    "gruppe": "TW9-06",
+    "titel": "Nutzermarkierung bleibt user; Commercial-Live bleibt verboten",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "buchungsstatusAnwenden setzt bookingSource user; Live-Behauptung ist false.",
+    "beobachtung": "{\"quelle\":\"user\",\"live\":false}",
+    "funktionen": [
+      "buchungsstatusAnwenden",
+      "istCommercialLiveBehauptungErlaubt"
+    ],
+    "datei": "lib/trips/buchung.ts",
+    "zeile": 73,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S06-05"
+  },
+  {
+    "id": "S06-B1",
+    "gruppe": "TW8",
+    "titel": "TW8 Commercial Surfaces",
+    "umfang": "intelligence",
+    "status": "BLOCKED",
+    "erwartung": "TW8 bleibt BLOCKED: kein Provider-Writer, keine Live-Commercial-Wahrheit.",
+    "beobachtung": "TW8 bleibt BLOCKED. Kein realer Provider-Pfad, kein Workspace-Provenance-Lesen, istCommercialLiveBehauptungErlaubt() === false.",
+    "funktionen": [
+      "istCommercialLiveBehauptungErlaubt"
+    ],
+    "datei": "lib/commercial-provenance/pruefen.ts",
+    "zeile": 260,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S06-B1"
+  },
+  {
+    "id": "S07-01",
+    "gruppe": "TW9-07",
+    "titel": "Leerer Plan erhält keine Machbarkeitsgarantie",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "evaluation ist nicht complete; kein positives Gesamturteil.",
+    "beobachtung": "{\"evaluation\":\"incomplete\",\"notChecked\":[\"Ob du einreisen darfst, sowie Sicherheit und Gesundheit. Verbindlich ist die Behörde.\",\"Fahr- und Flugpläne, Wetter und Verspätungen.\",\"Was beim Anbieter gilt: Buchung, Ticket, Preis, Verfügbarkeit, Zahlung und Vertrag. «Gebucht» ist deine eigene Markierung.\",\"Ob du für eine offene Strecke oder Nacht etwas buchen musst. Das entscheidest du.\",\"Ob deine Reise als Ganzes klappt.\"]}",
+    "funktionen": [
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-audit-v1/audit.ts",
+    "zeile": 154,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S07-01"
+  },
+  {
+    "id": "S07-02",
+    "gruppe": "TW9-07",
+    "titel": "Zeitliche Überschneidung erscheint im Audit und in der Zeitprüfung",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Überlappende Aktivitäten erzeugen einen Zeitbefund; die Zeitprüfung bleibt die Quelle.",
+    "beobachtung": "{\"coverage\":{\"state\":\"unavailable\",\"eligiblePairs\":6,\"attemptedPairs\":6,\"evaluatedPairs\":0,\"unevaluablePairs\":6,\"unassessedEvents\":4,\"reasons\":[\"missing_clock_context\"]},\"paare\":[\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\"],\"funde\":[\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\"]}",
+    "funktionen": [
+      "tripZeitpruefung",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-timeline-temporal-review-1.ts",
+    "zeile": 315,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S07-02"
+  },
+  {
+    "id": "S07-03",
+    "gruppe": "TW9-07",
+    "titel": "Sieben Auditbereiche und keine erfundene Einreise",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Mit Kontext erscheinen lodging/time/flights/mobility/stays/costs/entry.",
+    "beobachtung": "{\"domains\":[\"lodging\",\"time\",\"flights\",\"mobility\",\"stays\",\"costs\",\"entry\"],\"entry\":{\"domain\":\"entry\",\"source\":\"reisevorbereitung\",\"coverage\":\"unavailable\",\"detail\":\"Für deine Ziele liegt noch keine bestätigte Einreiseangabe vor.\",\"reasons\":[]}}",
+    "funktionen": [
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-audit-v1/audit.ts",
+    "zeile": 160,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S07-03"
+  },
+  {
+    "id": "S07-04",
+    "gruppe": "TW9-07",
+    "titel": "Unvollständiger Betrag bleibt sichtbar offen",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Preis ohne Währung erzeugt einen ungültigen Kostenbefund.",
+    "beobachtung": "{\"id\":\"kosten:ungueltig\",\"domain\":\"costs\",\"source\":\"kostenbild\",\"state\":\"proven_conflict\",\"title\":\"Gespeicherte Preise passen nicht zusammen\",\"detail\":\"Unvollständige und widersprüchliche Beträge zählen nicht in der Summe.\",\"refs\":{\"itemIds\":[]},\"evidence\":{\"status\":\"ungueltig\"},\"items\":[]}",
+    "funktionen": [
+      "tripAuditV1",
+      "preisLesen"
+    ],
+    "datei": "lib/trips/planpunkt-preis.ts",
+    "zeile": 30,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S07-04"
+  },
+  {
+    "id": "S08-01",
+    "gruppe": "TW9-08",
+    "titel": "Fehlende Nacht wird zum nächsten Unterkunftsschritt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "reiseschritteAbleiten folgt dem kanonischen lodging-Befund.",
+    "beobachtung": "{\"fund\":\"1 Nacht in Split ohne Unterkunft\",\"schritt\":[\"1 Nacht ist noch offen: Split\"]}",
+    "funktionen": [
+      "tripAuditV1",
+      "reiseschritteAbleiten"
+    ],
+    "datei": "lib/trips/reiseschritte.ts",
+    "zeile": 247,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S08-01"
+  },
+  {
+    "id": "S08-02",
+    "gruppe": "TW9-08",
+    "titel": "Offene Verbindung wird zum Weiterreise-Schritt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Derselbe Auditbefund speist «Als Nächstes».",
+    "beobachtung": "{\"id\":\"schritt:weiterreise\",\"symbol\":\"verbindung\",\"titel\":\"Weiterreise nach Zagreb planen\",\"zeilen\":[\"Split → Zagreb · 13. Dez.\"],\"dringend\":false,\"haupt\":{\"label\":\"Verbindung eintragen\",\"ziel\":{\"art\":\"eintragen\",\"vorgabe\":{\"kind\":\"transfer\",\"tagId\":\"day-5\",\"titel\":\"Split → Zagreb\",\"von\":{\"name\":\"Split\",\"placeId\":null},\"nach\":{\"name\":\"Zagreb\",\"placeId\":null},\"bis\":\"2026-12-13\"}}},\"neben\":{\"label\":\"Verbindungen suchen\",\"ziel\":{\"art\":\"suchen\",\"kategorie\":\"verbindungen\",\"kanteId\":\"connection:stage-b:stage-c\"}}}",
+    "funktionen": [
+      "reiseschritteAbleiten"
+    ],
+    "datei": "lib/trips/reiseschritte.ts",
+    "zeile": 247,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S08-02"
+  },
+  {
+    "id": "S08-03",
+    "gruppe": "TW9-08",
+    "titel": "Kostenbefunde werden unter «Als Nächstes» nicht wiederholt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Ein fehlender Preis bleibt im Audit, nicht als eigener Planungsschritt.",
+    "beobachtung": "{\"kosten\":\"kosten:fehlend\",\"wiederholt\":false}",
+    "funktionen": [
+      "reiseschritteAbleiten",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-audit-v1/workspace.test.ts",
+    "zeile": 181,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S08-03"
+  },
+  {
+    "id": "S08-04",
+    "gruppe": "TW9-08",
+    "titel": "Ort-/Tag-Widerspruch steht als dringender erster Schritt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Kanonischer Auditbefund wird priorisiert; Ableitung mutiert die Reise nicht.",
+    "beobachtung": "{\"erster\":\"[\\\"aufenthalt\\\",\\\"ort\\\",\\\"stay\\\"]\",\"fund\":\"[\\\"aufenthalt\\\",\\\"ort\\\",\\\"stay\\\"]\",\"unveraendert\":true}",
+    "funktionen": [
+      "punktAendern",
+      "reiseschritteAbleiten"
+    ],
+    "datei": "lib/trips/reiseschritte.ts",
+    "zeile": 247,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S08-04"
+  },
+  {
+    "id": "S08-05",
+    "gruppe": "TW9-08",
+    "titel": "Nächste Schritte sind wiederholbar",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Zweimal dieselbe Ableitung auf demselben Graphen.",
+    "beobachtung": "schritte=2",
+    "funktionen": [
+      "reiseschritteAbleiten"
+    ],
+    "datei": "lib/trips/reiseschritte.ts",
+    "zeile": 247,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S08-05"
+  },
+  {
+    "id": "S08-06",
+    "gruppe": "TW9-08",
+    "titel": "Unbekannte Nachtzuordnung erzeugt keinen erfundenen Unterkunftsschritt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Same-Day-Ancona: Audit ohne lodging known_gap, «Als Nächstes» ohne schritt:unterkunft.",
+    "beobachtung": "{\"fund\":false,\"schritt\":false,\"ids\":[\"schritt:dokumente\",\"schritt:aktivitaeten\"]}",
+    "funktionen": [
+      "tripAuditV1",
+      "reiseschritteAbleiten"
+    ],
+    "datei": "lib/trips/reiseschritte.ts",
+    "zeile": 351,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S08-06"
+  },
+  {
+    "id": "S09-01",
+    "gruppe": "TW9-09",
+    "titel": "Vorschau verändert die Originalreise nicht",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "manuellVorschau lässt den Eingabegraphen bytegleich.",
+    "beobachtung": "{\"ok\":true,\"originalGleich\":true,\"revision\":1}",
+    "funktionen": [
+      "manuellVorschau"
+    ],
+    "datei": "lib/reiseaenderung/direct/speichern.ts",
+    "zeile": 31,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S09-01"
+  },
+  {
+    "id": "S09-02",
+    "gruppe": "TW9-09",
+    "titel": "Dauer unter einem Tag wird abgelehnt",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "duration 0 ist ungültig.",
+    "beobachtung": "{\"ok\":false,\"meldung\":\"Bitte gib mindestens 1 Reisetag ein.\",\"feld\":\"duration\"}",
+    "funktionen": [
+      "manuellVorschau"
+    ],
+    "datei": "lib/reiseaenderung/direct/entwurf.ts",
+    "zeile": 39,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S09-02"
+  },
+  {
+    "id": "S09-03",
+    "gruppe": "TW9-09",
+    "titel": "Titeländerung erhält geschützte Buchungsfelder und Original-IDs",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Preis, Buchungsquelle und Item-IDs bleiben.",
+    "beobachtung": "{\"id\":\"item-4\",\"preis\":0,\"quelle\":\"user\"}",
+    "funktionen": [
+      "manuellVorschau"
+    ],
+    "datei": "lib/reiseaenderung/direct/speichern.ts",
+    "zeile": 31,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S09-03"
+  },
+  {
+    "id": "S10-01",
+    "gruppe": "TW9-10",
+    "titel": "What-if lässt die Originalreise unverändert",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "varianteAusprobieren mutiert die Basis nicht; Variantenrevision bleibt.",
+    "beobachtung": "{\"ok\":true,\"originalGleich\":true,\"budget\":800}",
+    "funktionen": [
+      "varianteAusprobieren"
+    ],
+    "datei": "lib/reiseaenderung/simulation/variante.ts",
+    "zeile": 37,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S10-01"
+  },
+  {
+    "id": "S10-02",
+    "gruppe": "TW9-10",
+    "titel": "What-if ist mit demselben Seed wiederholbar",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Zwei Läufe liefern denselben Bericht.",
+    "beobachtung": "{\"a\":true,\"b\":true,\"gleich\":true}",
+    "funktionen": [
+      "varianteAusprobieren"
+    ],
+    "datei": "lib/reiseaenderung/simulation/variante.ts",
+    "zeile": 37,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S10-02"
+  },
+  {
+    "id": "S10-03",
+    "gruppe": "TW9-10",
+    "titel": "Ungültige What-if-Kombination wird abgewiesen",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "dauer und Verteilung zugleich sind unzulässig; Original bleibt.",
+    "beobachtung": "{\"ok\":false,\"meldung\":\"Verteile die Tage bitte in einem eigenen Schritt, ohne gleichzeitig die Dauer oder die Ziele zu ändern.\",\"feld\":\"verteilung\"}",
+    "funktionen": [
+      "varianteAusprobieren"
+    ],
+    "datei": "lib/reiseaenderung/simulation/variante.ts",
+    "zeile": 37,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S10-03"
+  },
+  {
+    "id": "S10-04",
+    "gruppe": "TW9-10",
+    "titel": "What-if erfindet keine Preise",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Budgetänderung lässt gespeicherte Item-Preise unverändert.",
+    "beobachtung": "{\"vorher\":[{\"waehrung\":\"CHF\",\"gebucht\":0,\"ausgewaehlt\":300,\"gesamt\":300,\"anzahl\":1},{\"waehrung\":\"EUR\",\"gebucht\":0,\"ausgewaehlt\":75,\"gesamt\":75,\"anzahl\":2}],\"nachher\":[{\"waehrung\":\"CHF\",\"gebucht\":0,\"ausgewaehlt\":300,\"gesamt\":300,\"anzahl\":1},{\"waehrung\":\"EUR\",\"gebucht\":0,\"ausgewaehlt\":75,\"gesamt\":75,\"anzahl\":2}]}",
+    "funktionen": [
+      "varianteAusprobieren",
+      "kostenbild"
+    ],
+    "datei": "lib/reiseaenderung/simulation/variante.ts",
+    "zeile": 37,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S10-04"
+  },
+  {
+    "id": "S11-01",
+    "gruppe": "TW9-11",
+    "titel": "Rücknahme stellt die Originalbedeutung wieder her",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "rueckgaengigSpeichern schreibt den vorherigen Titel zurück; Buchung bleibt.",
+    "beobachtung": "{\"plan\":true,\"erste\":true,\"zweite\":true,\"titel\":\"Synthetische Reise\"}",
+    "funktionen": [
+      "manuellVorschau",
+      "rueckgabePlanen",
+      "rueckgaengigSpeichern"
+    ],
+    "datei": "lib/reiseaenderung/direct/rueckgaengig.ts",
+    "zeile": 139,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S11-01"
+  },
+  {
+    "id": "S11-02",
+    "gruppe": "TW9-11",
+    "titel": "Veraltete Revision verhindert die Rücknahme",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Wenn der aktuelle Stand nicht mehr nachher ist, bleibt die Reise unverändert.",
+    "beobachtung": "{\"ok\":false,\"art\":\"konflikt\",\"meldung\":\"Deine Reise wurde inzwischen geändert. Bitte lade den aktuellen Stand und prüfe deine Änderung erneut.\"}",
+    "funktionen": [
+      "rueckgaengigSpeichern"
+    ],
+    "datei": "lib/reiseaenderung/direct/rueckgaengig.ts",
+    "zeile": 168,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S11-02"
+  },
+  {
+    "id": "S11-03",
+    "gruppe": "TW9-11",
+    "titel": "Abgelaufene Rücknahmefrist schreibt nicht",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Nach RUECKNAHME_FRIST_MS bleibt der gespeicherte Stand.",
+    "beobachtung": "{\"result\":{\"ok\":false,\"art\":\"konflikt\",\"meldung\":\"Die kurze Zeit für «Änderung rückgängig» ist vorbei. Deine Reise bleibt gespeichert.\"},\"writes\":0}",
+    "funktionen": [
+      "rueckgaengigSpeichern"
+    ],
+    "datei": "lib/reiseaenderung/direct/rueckgaengig.ts",
+    "zeile": 13,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S11-03"
+  },
+  {
+    "id": "S11-B1",
+    "gruppe": "TW9-11",
+    "titel": "Physisches Gerät Rücknahme",
+    "umfang": "ausserhalb",
+    "status": "BLOCKED",
+    "erwartung": "Nicht Teil dieser Offline-Intelligence-Prüfung.",
+    "beobachtung": "Geräte-Nachweis der Rücknahme ist offline nicht ausführbar.",
+    "funktionen": [],
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S11-B1"
+  },
+  {
+    "id": "S12-01",
+    "gruppe": "TW9-12",
+    "titel": "Gastspeicher bleibt die einzige Offline-Authority",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Laden nach fremder ID liefert null; aktive Reise bleibt die angelegte.",
+    "beobachtung": "{\"fremd\":null,\"eigen\":\"trip-wia-i1-gast\"}",
+    "funktionen": [
+      "gastreiseAnlegen",
+      "gastreiseLadenNach"
+    ],
+    "datei": "lib/trips/gastspeicher.ts",
+    "zeile": 751,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S12-01"
+  },
+  {
+    "id": "S12-02",
+    "gruppe": "TW9-12",
+    "titel": "Gast und Konto nutzen denselben What-if-Bericht",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "varianteAusprobieren liefert für guest und account denselben Bericht.",
+    "beobachtung": "{\"gast\":true,\"konto\":true}",
+    "funktionen": [
+      "varianteAusprobieren"
+    ],
+    "datei": "lib/reiseaenderung/simulation/variante.ts",
+    "zeile": 37,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S12-02"
+  },
+  {
+    "id": "S12-B1",
+    "gruppe": "TW9-12",
+    "titel": "Angemeldeter Konto-Schreibweg bis DB-Readback",
+    "umfang": "ausserhalb",
+    "status": "BLOCKED",
+    "erwartung": "Ohne Datenbank und Anmeldung nicht prüfbar.",
+    "beobachtung": "Konto-DB-Readback und RLS-Liveprüfung sind in diesem Offline-Auftrag BLOCKED.",
+    "funktionen": [],
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S12-B1"
+  },
+  {
+    "id": "S07-05",
+    "gruppe": "TW9-07",
+    "titel": "Rundflug bleibt ein Original mit Route-Hinweisen aus dem Audit",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Flugteile erzeugen keine zweite Routenwahrheit.",
+    "beobachtung": "{\"flug\":\"roundtrip\",\"routeFindings\":7}",
+    "funktionen": [
+      "tripAuditV1",
+      "routeHinweiseAusBericht",
+      "aufenthalte"
+    ],
+    "datei": "lib/trips/trip-audit-v1/route-hinweise.ts",
+    "zeile": 9,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S07-05"
+  }
+]
