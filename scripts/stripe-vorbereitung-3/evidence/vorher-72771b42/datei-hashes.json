@@ -1,0 +1,15 @@
+{
+  "lib/abo/stripe/integration/fingerabdruck.ts": "65ac328dc5fcaffc96884449bd762fb0c98513f51231ebd83d010c527abd55e4",
+  "lib/abo/stripe/integration/identitaet.ts": "c347bd72a93dfc9aeeb53b630ecbe84f779ab55c11f5b0e82fa865909ecded93",
+  "lib/abo/stripe/integration/native.test.ts": "5cb207db76ef44c1ff88fdb67e967320fc98433638234e1ae619c82cf3880c93",
+  "lib/abo/stripe/integration/persistenzfehler.ts": "de02a0046ad5cf415f5f92df2dbe6f178e8b6ea29dc4f56068bb8a692ca812c1",
+  "lib/abo/stripe/integration/speicher.ts": "55781e0d7c58cf56997d6ef8f46d1c6b6c22153a1c308da1367290ee8759cdc0",
+  "lib/abo/stripe/integration/verarbeitung.test.ts": "0ea15be30187457721eb059e63967e2526c385fc53fee949ac6b3c2e9654ce74",
+  "lib/abo/stripe/integration/verarbeitung.ts": "910ecf381ec7bb48f13c9c7a6ce698b64941e162ddeca03be2782b8195e09bac",
+  "lib/abo/stripe/integration/vertrag.test.ts": "3e27835f3126064eff417f9f72b03c69a4dd68f56be4aabfc8d87f3261ad9a7c",
+  "lib/abo/stripe/integration/vertrag.ts": "5041551d42c1de45f105e4de41a8571b9fc36cb97644d9fe2127c910a52ebc5a",
+  "lib/abo/stripe/integration/zustand.ts": "a5ae75dc2b8bd589aef63f5dbede950ad950f7ee434f331b0d13aad6a755baca",
+  "docs/STRIPE_VORBEREITUNG_SLICE_3_2026-12-25.md": "01e4d40eb2dae28844c813a2bb95d129d281b3b7a9c33e40495846e8a2d9f5ce",
+  "scripts/stripe-vorbereitung-3/README.md": "60019f6181919a2e41383a04501d556baed7426e1372a7b15bf03a4a2d406495",
+  "scripts/stripe-vorbereitung-3/pruefen.mjs": "44342517e7904fd4bc764335bec78f040d1bca0c3af7dbb64d1e9aa36f1b87c5"
+}

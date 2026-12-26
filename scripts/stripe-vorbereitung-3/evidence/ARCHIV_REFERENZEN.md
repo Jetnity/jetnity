@@ -2,6 +2,10 @@
 
 Historische Evidence-Dateien bleiben inhaltlich unverändert.
 
+## `vorher-72771b42/`
+
+Unverändertes R5-Exact-Head-Paket von `72771b422c2c6aa68dc12134f6d6372e85f91bb7`. Die Top-Level-Evidence dieses Slices beschreibt den R6-Stand.
+
 ## `vorher-fce8c1be/SHA256SUMS`
 
 Das historische Manifest enthält 16 Hash-Zeilen. Acht davon nennen relative Pfade `vorher-10072a34/...`. Diese Pfade sind relativ zu `vorher-fce8c1be/SHA256SUMS` gemeint, lagen aber ursprünglich nur als Geschwisterordner `evidence/vorher-10072a34/`.
