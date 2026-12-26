@@ -55,7 +55,10 @@ Typecheck: der erste Lauf `npm run typecheck` endete in dieser VM mit Node-Heap-
 
 ## Exact-Head und CI
 
-Exact-Head-SHA und Tree-SHA stehen nach dem letzten Commit im PR-Body. Die eigene Commit-SHA kann nicht in demselben Commit stehen, ohne den Head zu verschieben.
+Implementierungscommit: `049041797aaa037715f673cc84fbd713af3617c8`  
+Tree dieses Commits: `07eb53e548bff8b4ad83661dfdcb89e55ac618a8`
+
+Der Review-Head kann durch diesen Dokumentationseintrag um einen Commit vorrücken. Der dann gültige Exact-Head-SHA und Tree-SHA stehen im PR-Body. Die eigene Commit-SHA kann nicht in demselben Commit stehen, ohne den Head zu verschieben.
 
 `main` `7fc51b35` trägt weiter den bekannten TW9-Flake in `route-hinweise-browser.test.ts`. PR #1402 `TW9-FLAKE-F1-R1` läuft parallel. Ein Exact-Head-CI-Lauf dieses Drafts kann deshalb an jenem fremden Fall scheitern. Das CI-Ergebnis wird nach der Exact-Head-Ausführung im PR-Body nachgetragen.
 
