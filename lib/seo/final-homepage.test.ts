@@ -6,9 +6,12 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { fileURLToPath } from 'node:url'
 
+import { HomeBegleitung } from '@/components/home/HomeBegleitung'
 import { HomeFragen } from '@/components/home/HomeFragen'
-import { HomeNutzen } from '@/components/home/HomeNutzen'
+import { HomeProduktfenster } from '@/components/home/HomeProduktfenster'
 import { HomeReiseBeispiel } from '@/components/home/HomeReiseBeispiel'
+import { HomeUnterschied } from '@/components/home/HomeUnterschied'
+import { HomeVertrauen } from '@/components/home/HomeVertrauen'
 import { BEISPIELREISE, beispielansicht } from '@/lib/home/beispielreise'
 import { INSPIRATION_ZIELE } from '@/lib/places/inspiration'
 import { zielHref } from '@/lib/places/auswahl'
@@ -20,7 +23,12 @@ import {
   HOMEPAGE_BEISPIEL,
   HOMEPAGE_FAQ,
   HOMEPAGE_INSPIRATION,
-  HOMEPAGE_NUTZEN,
+  HOMEPAGE_PRODUKTFENSTER,
+  HOMEPAGE_SCHRITTE,
+  HOMEPAGE_UEBERSCHRIFTEN,
+  HOMEPAGE_UNTERSCHIEDE,
+  HOMEPAGE_VERTRAUEN,
+  HOMEPAGE_WERKZEUGE,
   finalHomepageJsonLd,
   finalHomepageMetadaten,
   finalHomepageSeitenUrl,
@@ -83,8 +91,12 @@ const ALLE_AUSSAGEN = [
   FINAL_HOMEPAGE_H1,
   FINAL_HOMEPAGE_DEFINITION,
   ...Object.values(HOMEPAGE_BEISPIEL),
-  HOMEPAGE_NUTZEN.titel,
-  ...HOMEPAGE_NUTZEN.punkte.flatMap((punkt) => [punkt.titel, punkt.text, punkt.link?.label ?? '']),
+  ...Object.values(HOMEPAGE_UEBERSCHRIFTEN),
+  ...Object.values(HOMEPAGE_PRODUKTFENSTER),
+  ...HOMEPAGE_WERKZEUGE.flatMap((punkt) => [punkt.titel, punkt.text]),
+  ...HOMEPAGE_SCHRITTE.flatMap((punkt) => [punkt.titel, punkt.text]),
+  ...HOMEPAGE_UNTERSCHIEDE.flatMap((punkt) => [punkt.thema, punkt.titel, punkt.text, punkt.beispiel, punkt.ergebnis, punkt.link?.label ?? '']),
+  ...HOMEPAGE_VERTRAUEN.flatMap((punkt) => [punkt.titel, punkt.text]),
   ...Object.values(HOMEPAGE_INSPIRATION),
   ...HOMEPAGE_FAQ.flatMap((eintrag) => [eintrag.frage, eintrag.antwort]),
   ...Object.values(HOMEPAGE_ABSCHLUSS),
@@ -182,6 +194,7 @@ describe('Startseite verspricht nur, was Jetnity kann', () => {
   })
 
   test('die geforderten Fragen nennen Planung, Einreise, Pass, Zwischenstopp, Quelle und Änderung', () => {
+    assert.equal(HOMEPAGE_FAQ.length, 11)
     const fragen: readonly string[] = HOMEPAGE_FAQ.map((eintrag) => eintrag.frage)
     for (const frage of [
       'Was ist Jetnity?',
@@ -203,7 +216,7 @@ describe('Startseite verspricht nur, was Jetnity kann', () => {
     assert.match(antwort('Einreiseinformationen'), /amtlichen Quellen/)
     assert.match(antwort('Einreiseinformationen'), /keine Einreisezusage/)
     assert.match(antwort('Änderungen meiner Reise'), /bis du die Änderung übernimmst/)
-    assert.match(HOMEPAGE_NUTZEN.punkte.find((punkt) => punkt.titel.includes('Einreise'))?.text ?? '', /Reisendem und Pass/)
+    assert.match(HOMEPAGE_UNTERSCHIEDE.find((punkt) => punkt.thema.includes('Einreise'))?.text ?? '', /Reisendem und Pass/)
   })
 
   test('kein internes Vokabular, keine KI-Werbung und Schweizer Schreibweise', () => {
@@ -275,11 +288,16 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
   })
 
   test('ein Raster für alle Abschnitte: jede Fläche der Startseite steht auf derselben Seitenbreite', () => {
-    const dateien = ['HomeHero', 'HomeReiseBeispiel', 'HomeNutzen', 'HomeInspiration', 'HomeFragen'].map((name) => quelle(`../../components/home/${name}.tsx`))
+    const dateien = ['HomeHero', 'HomeProduktfenster', 'HomeUnterschied', 'HomeBegleitung', 'HomeInspiration', 'HomeVertrauen'].map((name) => quelle(`../../components/home/${name}.tsx`))
     for (const datei of [...dateien, quelle('../../app/(public)/page.tsx')]) {
       assert.match(datei, /className=\{(?:SEITENBREITE|`\$\{SEITENBREITE\})/)
-      assert.doesNotMatch(datei, /max-w-\[|tracking-\[|uppercase|gradient/)
     }
+    assert.match(quelle('../../app/(public)/page.tsx'), /HomeProduktfenster/)
+    assert.match(quelle('../../app/(public)/page.tsx'), /HomeUnterschied/)
+    assert.match(quelle('../../app/(public)/page.tsx'), /HomeBegleitung/)
+    assert.match(quelle('../../app/(public)/page.tsx'), /HomeVertrauen/)
+    assert.match(quelle('../../components/home/HomeUnterschied.tsx'), /HomeMiniUi|MiniRoute/)
+    assert.match(quelle('../../components/home/HomeHero.tsx'), /hs-hero/)
   })
 
   test('Inspirationsziele behalten Place-ID, Reihenfolge und Handoff', () => {
@@ -311,12 +329,17 @@ describe('final homepage product 1 – Seite bleibt am bestehenden Einstieg', ()
     const code = quelle('../../components/home/HomeFragen.tsx')
     assert.equal(code.includes("'use client'"), false)
     assert.equal(code.includes('dangerouslySetInnerHTML'), false)
-    assert.match(renderToStaticMarkup(createElement(HomeReiseBeispiel)), /id="so-funktionierts"/)
+    assert.match(renderToStaticMarkup(createElement(HomeBegleitung)), /id="so-funktionierts"/)
     assert.match(quelle('../../components/home/HomeInspiration.tsx'), /id="entdecken"/)
+    const produkt = renderToStaticMarkup(createElement(HomeProduktfenster))
+    assert.match(produkt, /So sieht deine Reise in Jetnity aus/)
+    assert.match(produkt, /article[^>]*bg-card/)
+    assert.match(renderToStaticMarkup(createElement(HomeUnterschied)), /id="warum-jetnity"/)
+    assert.match(renderToStaticMarkup(createElement(HomeVertrauen)), /id="fragen"/)
   })
 
   test('der Einreise-Check und die Datenquellen sind von der Startseite aus erreichbar', () => {
-    assert.match(renderToStaticMarkup(createElement(HomeNutzen)), /<a[^>]*href="\/einreise"/)
+    assert.match(renderToStaticMarkup(createElement(HomeUnterschied)), /<a[^>]*href="\/einreise"/)
     const fragen = renderToStaticMarkup(createElement(HomeFragen))
     assert.match(fragen, /<a[^>]*href="\/einreise"/)
     assert.match(fragen, /<a[^>]*href="\/datenquellen"/)

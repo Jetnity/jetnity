@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
 
-import { HomeFragen } from '@/components/home/HomeFragen'
+import { HomeBegleitung } from '@/components/home/HomeBegleitung'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeInspiration } from '@/components/home/HomeInspiration'
-import { HomeNutzen } from '@/components/home/HomeNutzen'
-import { HomeReiseBeispiel } from '@/components/home/HomeReiseBeispiel'
+import { HomeProduktfenster } from '@/components/home/HomeProduktfenster'
+import { HomeUnterschied } from '@/components/home/HomeUnterschied'
+import { HomeVertrauen } from '@/components/home/HomeVertrauen'
 import { SEITENBREITE } from '@/lib/ui/seitenbreite'
 import GastCreateLink from '@/components/trips/GastCreateLink'
 import { BEISPIEL_ZIEL_ID } from '@/lib/home/beispielreise'
@@ -63,10 +64,11 @@ export default async function HomePage() {
   return (
     <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-16 pb-16 sm:gap-24 sm:pb-24">
       <HomeHero foto={fotos.get('hero') ?? null} />
-      <HomeReiseBeispiel foto={fotos.get('beispiel') ?? null} />
-      <HomeNutzen />
+      <HomeProduktfenster foto={fotos.get('beispiel') ?? null} />
+      <HomeUnterschied />
+      <HomeBegleitung />
       <HomeInspiration ziele={inspirationsziele} status={inspiration.status} />
-      <HomeFragen />
+      <HomeVertrauen />
       <section aria-labelledby="abschluss-titel" className={SEITENBREITE}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-card border border-border bg-card p-6 sm:p-8">
           <div className="min-w-0">

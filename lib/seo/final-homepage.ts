@@ -23,34 +23,66 @@ export const HOMEPAGE_BEISPIEL = {
   text: 'Was steht, was es kostet, was noch fehlt. Eine Beispielreise mit frei gewählten Beträgen.',
 } as const
 
-export type HomepageNutzen = {
-  titel: string
-  text: string
-  link?: { label: string; href: '/einreise' | '/datenquellen' }
-}
+export const HOMEPAGE_UEBERSCHRIFTEN = {
+  werkzeuge: 'Eine Reise statt getrennter Listen.',
+  produktfenster: 'So sieht deine Reise in Jetnity aus',
+  begleitung: 'Du nennst dein Ziel. Jetnity hält den Plan zusammen.',
+  unterschied: 'Was in deiner Reise zusammengehört.',
+  vertrauen: 'Deine Reise. Deine Entscheidungen.',
+} as const
 
-export const HOMEPAGE_NUTZEN: { titel: string; punkte: readonly HomepageNutzen[] } = {
-  titel: 'Was Jetnity dir abnimmt',
-  punkte: [
-    {
-      titel: 'Beginnen, wie es dir passt',
-      text: 'Beschreibe deine Reise in eigenen Worten oder wähle Ziel und Daten Schritt für Schritt. Gespeichert wird erst, wenn du zustimmst.',
-    },
-    {
-      titel: 'Suchen aus dem Plan heraus',
-      text: 'Flüge, Unterkünfte, Verbindungen und Aktivitäten suchst du mit den Orten und Daten deiner Reise. Gebucht wird beim Anbieter.',
-    },
-    {
-      titel: 'Ändern ohne Verlust',
-      text: 'Zwei Tage länger oder ein Ziel weniger: Du siehst zuerst, was sich ändert. Dein Plan bleibt, bis du die Änderung übernimmst.',
-    },
-    {
-      titel: 'Einreise mit Quelle und Stand',
-      text: 'Du prüfst die Einreise je Reisendem und Pass, mit Staatsangehörigkeit und Ziel. Bestätigt ist nur, was eine amtliche Quelle trägt. Transit und andere offene Anforderungen bleiben sichtbar, solange sie nicht bestätigt sind.',
-      link: { label: 'Einreise prüfen', href: '/einreise' },
-    },
-  ],
-}
+export const HOMEPAGE_PRODUKTFENSTER = {
+  kicker: 'Die Übersicht deiner Reise',
+  text: 'Route, offene Schritte und Kosten stehen in derselben Ansicht. Was noch fehlt, bleibt sichtbar.',
+  hinweis: 'Gebucht wird beim Anbieter. In Jetnity markierst du selbst, was du als gebucht einträgst.',
+} as const
+
+export const HOMEPAGE_WERKZEUGE = [
+  { titel: 'Reiseplan', text: 'Route, Reisetage und offene Punkte in derselben Reise.' },
+  { titel: 'Flüge', text: 'Suche mit den Orten und Daten deiner Reise. Gebucht wird beim Anbieter.' },
+  { titel: 'Unterkunft', text: 'Nächte und Lage gehören zum selben Plan.' },
+  { titel: 'Erlebnisse', text: 'Aktivitäten trägst du in die Reisetage ein.' },
+  { titel: 'Mobilität', text: 'Verbindungen zwischen den Stationen bleiben im Plan sichtbar.' },
+] as const
+
+export const HOMEPAGE_SCHRITTE = [
+  { titel: 'Ziel oder Idee nennen', text: 'Wähle ein Ziel oder beschreibe die Reise in eigenen Worten. Gespeichert wird erst, wenn du zustimmst.' },
+  { titel: 'Plan ergänzen', text: 'Reisetage, Unterkünfte und weitere Einträge gehören zu derselben Reise. Du siehst, was noch fehlt.' },
+  { titel: 'Selbst entscheiden', text: 'Suchen öffnest du aus dem Plan. Eine Buchung schliesst du beim Anbieter ab und trägst sie danach selbst ein.' },
+] as const
+
+export const HOMEPAGE_UNTERSCHIEDE = [
+  {
+    thema: 'Reiseübersicht',
+    titel: 'Route, Tage und offene Punkte an einem Ort.',
+    text: 'Du siehst, welche Stationen stehen, welche Nächte noch offen sind und welche Einträge als Nächstes fehlen. Die Übersicht folgt denselben Regeln wie deine echte Reise.',
+    beispiel: 'Eine Nacht in Amsterdam ist noch ohne Unterkunft?',
+    ergebnis: 'Der offene Punkt bleibt sichtbar, bis du ihn selbst ergänzt.',
+    link: undefined,
+  },
+  {
+    thema: 'Persönliche Einreisevorbereitung',
+    titel: 'Gut vorbereitet. Mit deinem Reisepass.',
+    text: 'Du prüfst die Einreise je Reisendem und Pass, mit Staatsangehörigkeit und Ziel. Bestätigt ist nur, was eine amtliche Quelle trägt. Transit und andere offene Anforderungen bleiben sichtbar, solange sie nicht bestätigt sind.',
+    beispiel: 'Welche Angaben gelten für diesen Pass und diese Route?',
+    ergebnis: 'Du siehst Quelle und Stand. Was nicht bestätigt ist, bleibt offen.',
+    link: { label: 'Einreise prüfen', href: '/einreise' as const },
+  },
+  {
+    thema: 'Kosten der Reise',
+    titel: 'Was die Einträge ergeben, neben deinem Budget.',
+    text: 'Die Summe kommt aus den Beträgen in deinem Plan. Du siehst, welche Arten dazugehören und wie viel vom Budget noch frei ist. Gebucht und bezahlt wird beim Anbieter.',
+    beispiel: 'Was steht schon im Plan, und was fehlt noch?',
+    ergebnis: 'Kosten und offene Punkte bleiben in derselben Reise sichtbar.',
+    link: undefined,
+  },
+] as const
+
+export const HOMEPAGE_VERTRAUEN = [
+  { titel: 'Du entscheidest', text: 'Wichtige Entscheidungen und Buchungen bleiben bei dir. Jetnity zeigt den Plan, du übernimmst die Änderung.' },
+  { titel: 'Deine Reise bleibt privat', text: 'Persönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.' },
+  { titel: 'Ohne Konto starten', text: 'Ohne Konto liegt deine Reise nur auf diesem Gerät. Mit einem Konto hast du sie auf allen Geräten.' },
+] as const
 
 export const HOMEPAGE_INSPIRATION = {
   titel: 'Noch kein Ziel?',

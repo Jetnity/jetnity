@@ -5,9 +5,9 @@ import { SEITENBREITE } from '@/lib/ui/seitenbreite'
 import { HOMEPAGE_FAQ } from '@/lib/seo/final-homepage'
 
 /** Ohne JavaScript lesbar. `#pro` bleibt für ältere Links bestehen und führt zur Frage nach den Kosten. */
-export function HomeFragen() {
-  return (
-    <section id="fragen" aria-labelledby="fragen-titel" className={SEITENBREITE}>
+export function HomeFragen({ eingebettet = false }: { eingebettet?: boolean }) {
+  const inhalt = (
+    <>
       <h2 id="fragen-titel" className="text-title text-foreground">Häufige Fragen</h2>
       <div id="pro" className="mt-6 divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
         {HOMEPAGE_FAQ.map((eintrag) => (
@@ -31,6 +31,14 @@ export function HomeFragen() {
           </details>
         ))}
       </div>
+    </>
+  )
+  if (eingebettet) {
+    return <div id="fragen" aria-labelledby="fragen-titel">{inhalt}</div>
+  }
+  return (
+    <section id="fragen" aria-labelledby="fragen-titel" className={SEITENBREITE}>
+      {inhalt}
     </section>
   )
 }

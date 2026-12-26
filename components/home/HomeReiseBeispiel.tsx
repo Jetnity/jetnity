@@ -23,14 +23,18 @@ const SYMBOL: Record<SchrittSymbol, ComponentType<{ className?: string }>> = {
  * Die Reiseübersicht im Kleinen: Route, offene Schritte und Kosten einer Beispielreise. Reine Anzeige ohne Knöpfe;
  * was hier steht, leiten dieselben Regeln ab wie in einer echten Reise (`lib/home/beispielreise.ts`).
  */
-export function HomeReiseBeispiel({ foto = null }: { foto?: UnsplashFoto | null }) {
+export function HomeReiseBeispiel({ foto = null, eingebettet = false }: { foto?: UnsplashFoto | null; eingebettet?: boolean }) {
   const reise = beispielansicht()
-  return (
-    <section id="so-funktionierts" aria-labelledby="beispiel-titel" className={SEITENBREITE}>
-      <h2 id="beispiel-titel" className="text-title text-foreground">{HOMEPAGE_BEISPIEL.titel}</h2>
-      <p className="mt-1 text-body text-muted-foreground">{HOMEPAGE_BEISPIEL.text}</p>
+  const inhalt = (
+    <>
+      {eingebettet ? null : (
+        <>
+          <h2 id="beispiel-titel" className="text-title text-foreground">{HOMEPAGE_BEISPIEL.titel}</h2>
+          <p className="mt-1 text-body text-muted-foreground">{HOMEPAGE_BEISPIEL.text}</p>
+        </>
+      )}
 
-      <div className="mt-6 grid min-w-0 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
+      <div className={`${eingebettet ? '' : 'mt-6 '}grid min-w-0 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6`}>
         <article aria-labelledby="beispiel-reise" className="flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-card">
           <Ortsbildgruppe>
             <div data-motiv="1" className="relative min-h-44 flex-1 sm:min-h-56">
@@ -110,6 +114,14 @@ export function HomeReiseBeispiel({ foto = null }: { foto?: UnsplashFoto | null 
           </article>
         </div>
       </div>
+    </>
+  )
+  if (eingebettet) {
+    return <div id="reisebeispiel" className="min-w-0 scroll-mt-28">{inhalt}</div>
+  }
+  return (
+    <section id="reisebeispiel" aria-labelledby="beispiel-titel" className={SEITENBREITE}>
+      {inhalt}
     </section>
   )
 }
