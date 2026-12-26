@@ -244,14 +244,17 @@
     margin-top: 0.5rem;
   }
 
-  /* Der Text ist in rem breit und endet bei 46 rem. Der Verlauf reicht bis dahin und gibt danach das Bild frei. */
+  /* Der wiederhergestellte Headline-Satz ist in rem breit. Mit schmaler Systemschrift endet er um 43 rem,
+     mit breiterer Fallback-Schrift um 49 rem. Bis 50 rem bleibt der Verlauf dunkel genug für 4,5 : 1
+     und gibt danach das Bild frei. Der letzte Stopp bleibt 63 rem. */
   .hs-hero-verlauf {
     background-image: linear-gradient(
       90deg,
       rgb(var(--jet-brand-900) / 0.9) 0,
       rgb(var(--jet-brand-900) / 0.84) 36rem,
-      rgb(var(--jet-brand-900) / 0.66) 47rem,
-      rgb(var(--jet-brand-900) / 0.12) 57rem,
+      rgb(var(--jet-brand-900) / 0.72) 47rem,
+      rgb(var(--jet-brand-900) / 0.66) 50rem,
+      rgb(var(--jet-brand-900) / 0.12) 58rem,
       rgb(var(--jet-brand-900) / 0) 63rem
     );
   }
