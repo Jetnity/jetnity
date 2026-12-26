@@ -6,7 +6,7 @@ TAP version 13
 # Subtest: Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
 ok 1 - Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
   ---
-  duration_ms: 49064.045166
+  duration_ms: 46988.63876
   type: 'test'
   ...
 1..1
@@ -17,6 +17,6 @@ ok 1 - Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 52884.507086
+# duration_ms 50756.693279
 
 --- stderr ---

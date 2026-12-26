@@ -6,79 +6,79 @@ TAP version 13
 # Subtest: H/J: Routekarte und Auditbericht unterscheiden Rückkehr, Speicher bleibt unverändert
 ok 1 - H/J: Routekarte und Auditbericht unterscheiden Rückkehr, Speicher bleibt unverändert
   ---
-  duration_ms: 26770.499466
+  duration_ms: 24682.029327
   type: 'test'
   ...
 # Subtest: G/Sicht: mehr als drei Hinweise, Hell/Dunkel, 320/390/1280, 100/200 %, kein Überlauf
 ok 2 - G/Sicht: mehr als drei Hinweise, Hell/Dunkel, 320/390/1280, 100/200 %, kein Überlauf
   ---
-  duration_ms: 62651.207384
+  duration_ms: 63602.245045
   type: 'test'
   ...
 # Subtest: Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimmen überein
 ok 3 - Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimmen überein
   ---
-  duration_ms: 7724.016561
+  duration_ms: 9477.738754
   type: 'test'
   ...
 # Subtest: I: manuelle Änderung über den vorhandenen Planpunktweg aktualisiert die Routekarte
 ok 4 - I: manuelle Änderung über den vorhandenen Planpunktweg aktualisiert die Routekarte
   ---
-  duration_ms: 5715.233012
+  duration_ms: 4962.203124
   type: 'test'
   ...
 # Subtest: Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar
 ok 5 - Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar
   ---
-  duration_ms: 15001.199771
+  duration_ms: 13889.735354
   type: 'test'
   ...
 # Subtest: A03-R1: Tippfläche verlangt Layout- und geometrische Höhe, Float-Toleranz bleibt eng
 ok 6 - A03-R1: Tippfläche verlangt Layout- und geometrische Höhe, Float-Toleranz bleibt eng
   ---
-  duration_ms: 4962.446579
+  duration_ms: 4624.714879
   type: 'test'
   ...
 # Subtest: B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route
 ok 7 - B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route
   ---
-  duration_ms: 44020.831904
+  duration_ms: 41350.71801
   type: 'test'
   ...
 # Subtest: Rückkehrkorrektur endet auch ohne Scrollbewegung und ohne scrollend
 ok 8 - Rückkehrkorrektur endet auch ohne Scrollbewegung und ohne scrollend
   ---
-  duration_ms: 6253.938993
+  duration_ms: 4729.561071
   type: 'test'
   ...
 # Subtest: Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück
 ok 9 - Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück
   ---
-  duration_ms: 32821.878359
+  duration_ms: 26266.49678
   type: 'test'
   ...
 # Subtest: Rückkehrkorrektur endet nach Bewegung auch ohne zugestelltes scrollend
 ok 10 - Rückkehrkorrektur endet nach Bewegung auch ohne zugestelltes scrollend
   ---
-  duration_ms: 14800.494002
+  duration_ms: 14703.472777
   type: 'test'
   ...
 # Subtest: Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
 ok 11 - Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
   ---
-  duration_ms: 26700.529094
+  duration_ms: 27121.198325
   type: 'test'
   ...
 # Subtest: Rückkehrkorrektur endet bei 390 × 140 und 200 % ohne Fokusverlust
 ok 12 - Rückkehrkorrektur endet bei 390 × 140 und 200 % ohne Fokusverlust
   ---
-  duration_ms: 14313.436913
+  duration_ms: 13269.331044
   type: 'test'
   ...
 # Subtest: Rückkehrkorrektur bleibt bei zugestelltem scrollend die Positivkontrolle
 ok 13 - Rückkehrkorrektur bleibt bei zugestelltem scrollend die Positivkontrolle
   ---
-  duration_ms: 13783.894748
+  duration_ms: 14210.155742
   type: 'test'
   ...
 1..13
@@ -89,4 +89,4 @@ ok 13 - Rückkehrkorrektur bleibt bei zugestelltem scrollend die Positivkontroll
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 278776.15392
+# duration_ms 266446.107509

@@ -3,26 +3,29 @@
     "halten": false,
     "holdRaf": 0,
     "holdRafRoh": 0,
+    "korrekturErfasst": 5,
+    "instrumentierung": {
+      "stellen": 4,
+      "marke": "__tw9Korrektur"
+    },
     "pending": [],
     "beimStart": {
       "halten": true,
       "holdRaf": 1,
       "holdRafRoh": 3,
+      "korrekturErfasst": 1,
       "pending": [
         {
-          "id": 108,
-          "art": "korrektur",
-          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+          "id": 115,
+          "art": "korrektur"
         },
         {
-          "id": 109,
-          "art": "sonst",
-          "quelle": "() => {\n        rahmen = 0;\n        setDialogOffen(modalOffen());\n      }"
+          "id": 116,
+          "art": "fremd"
         },
         {
-          "id": 110,
-          "art": "fremd",
-          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+          "id": 117,
+          "art": "fremd"
         }
       ],
       "y": 2433
@@ -30,22 +33,16 @@
     "beimEnde": {
       "halten": false,
       "holdRaf": 0,
-      "holdRafRoh": 3,
+      "holdRafRoh": 2,
+      "korrekturErfasst": 5,
       "pending": [
         {
-          "id": 123,
-          "art": "fremd",
-          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+          "id": 127,
+          "art": "fremd"
         },
         {
-          "id": 124,
-          "art": "fremd",
-          "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
-        },
-        {
-          "id": 125,
-          "art": "sonst",
-          "quelle": "() => {\n          if (aborted)\n            return;\n          try {\n            const success = predicate();\n            if (success) {\n              fulfill(success);\n              return;\n            }\n            if (typeof polling !== \"n"
+          "id": 128,
+          "art": "fremd"
         }
       ],
       "y": 2433
@@ -56,31 +53,33 @@
     "halten": false,
     "holdRaf": 0,
     "holdRafRoh": 0,
+    "korrekturErfasst": 5,
+    "instrumentierung": {
+      "stellen": 4,
+      "marke": "__tw9Korrektur"
+    },
     "pending": [],
     "beimStart": {
       "halten": true,
       "holdRaf": 1,
       "holdRafRoh": 4,
+      "korrekturErfasst": 1,
       "pending": [
         {
-          "id": 109,
-          "art": "korrektur",
-          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+          "id": 116,
+          "art": "korrektur"
         },
         {
-          "id": 110,
-          "art": "sonst",
-          "quelle": "() => {\n        rahmen = 0;\n        setDialogOffen(modalOffen());\n      }"
+          "id": 117,
+          "art": "fremd"
         },
         {
-          "id": 111,
-          "art": "fremd",
-          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+          "id": 118,
+          "art": "fremd"
         },
         {
-          "id": 112,
-          "art": "fremd",
-          "quelle": "function schritt() {\n        const aktiv = document.activeElement;\n        if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n          window.requestAnimationFrame(schritt);\n        }\n      }"
+          "id": 119,
+          "art": "fremd"
         }
       ],
       "y": 2433
@@ -89,21 +88,19 @@
       "halten": false,
       "holdRaf": 0,
       "holdRafRoh": 3,
+      "korrekturErfasst": 5,
       "pending": [
         {
-          "id": 127,
-          "art": "fremd",
-          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+          "id": 131,
+          "art": "fremd"
         },
         {
-          "id": 128,
-          "art": "fremd",
-          "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
+          "id": 132,
+          "art": "fremd"
         },
         {
-          "id": 129,
-          "art": "fremd",
-          "quelle": "function schritt() {\n        const aktiv = document.activeElement;\n        if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n          window.requestAnimationFrame(schritt);\n        }\n      }"
+          "id": 133,
+          "art": "fremd"
         }
       ],
       "y": 2433
@@ -114,26 +111,29 @@
     "halten": false,
     "holdRaf": 0,
     "holdRafRoh": 0,
+    "korrekturErfasst": 9,
+    "instrumentierung": {
+      "stellen": 4,
+      "marke": "__tw9Korrektur"
+    },
     "pending": [],
     "beimStart": {
       "halten": true,
       "holdRaf": 1,
       "holdRafRoh": 3,
+      "korrekturErfasst": 1,
       "pending": [
         {
-          "id": 111,
-          "art": "korrektur",
-          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+          "id": 119,
+          "art": "korrektur"
         },
         {
-          "id": 112,
-          "art": "sonst",
-          "quelle": "() => {\n        rahmen = 0;\n        setDialogOffen(modalOffen());\n      }"
+          "id": 120,
+          "art": "fremd"
         },
         {
-          "id": 113,
-          "art": "fremd",
-          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+          "id": 121,
+          "art": "fremd"
         }
       ],
       "y": 2433
@@ -141,27 +141,28 @@
     "beimEnde": {
       "halten": false,
       "holdRaf": 2,
-      "holdRafRoh": 4,
+      "holdRafRoh": 5,
+      "korrekturErfasst": 9,
       "pending": [
         {
-          "id": 128,
-          "art": "fremd",
-          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+          "id": 134,
+          "art": "fremd"
         },
         {
-          "id": 129,
-          "art": "fremd",
-          "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
+          "id": 135,
+          "art": "fremd"
         },
         {
-          "id": 130,
-          "art": "korrektur",
-          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+          "id": 136,
+          "art": "korrektur"
         },
         {
-          "id": 131,
-          "art": "korrektur",
-          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+          "id": 137,
+          "art": "korrektur"
+        },
+        {
+          "id": 138,
+          "art": "fremd"
         }
       ],
       "y": 2433
@@ -169,6 +170,7 @@
     "y": 2433
   },
   "pruefung": {
+    "instrumentierungGueltig": true,
     "laufendErkannt": true,
     "nachEndeNull": true,
     "fremdBeimStart": true,

@@ -1,13 +1,9 @@
-lint_full: exit 0, 0 errors, 227 warnings (pre-existing; changed files not listed)
-lint_changed: npx eslint lib/trips/trip-audit-v1/route-hinweise-browser.test.ts scripts/tw9-route-hinweise-flake-f1/wiederholen.mjs scripts/tw9-route-hinweise-flake-f1/gegenprobe.ts -> exit 0
-typecheck: first two attempts OOM at default ~2GB heap; NODE_OPTIONS=--max-old-space-size=8192 npm run typecheck -> exit 0
-check:dead: PASS verwaist 0
-check:exports: PASS
-check:deps: PASS
-check:api-schutz: PASS
-check:schema-bezug: PASS
+lint: exit 0, 0 errors, 227 warnings
+typecheck: NODE_OPTIONS=--max-old-space-size=8192 npm run typecheck -> exit 0
+check:dead/exports/deps/api-schutz/schema-bezug: PASS
 build: NODE_OPTIONS=--max-old-space-size=8192 npm run build -> exit 0
 volle-datei: 13/13 PASS
 isoliert: 20/20 PASS
 parallel4: 8/8 PASS
 gegenprobe: PASS
+messfehler-probe: PASS

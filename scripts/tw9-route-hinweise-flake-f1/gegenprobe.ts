@@ -1,33 +1,36 @@
 /**
- * TW9-FLAKE-F1 Gegenprobe:
+ * TW9-FLAKE-F1-R1 Gegenprobe mit derselben Messimplementierung wie der Browsertest.
  * 1. Unabhängige Frames während des Haltemarkers werden nicht als holdRaf gezählt.
  * 2. Eine noch laufende Rückkehrkorrektur bleibt holdRaf > 0.
- * 3. Bleibt ein Korrekturframe nach Hold-Ende offen, ist holdRaf !== 0 und die Assertion würde fehlschlagen.
+ * 3. Bleibt ein Korrekturframe nach Hold-Ende offen, ist holdRaf !== 0.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
+import { rueckkehrMessInitSkript, tw9KorrekturInstrumentierung } from './instrumentierung'
 
 const origin = 'http://127.0.0.1:3487'
 const key = 'jetnity:reise:v3'
 const ziel = '/reisen/trip-white-mint?ansicht=uebersicht'
 const outDir = process.env.TW9_FLAKE_OUT || join(process.cwd(), 'scripts/tw9-route-hinweise-flake-f1/evidence')
 
-type ProbeStand = {
-  holdRaf: number[]
-  holdRafRoh: number[]
-  pending: Record<string, { art: string; quelle: string }>
-  beimStart: null | Snapshot
-  beimEnde: null | Snapshot
-}
-
 type Snapshot = {
   halten: boolean
   holdRaf: number
   holdRafRoh: number
-  pending: Array<{ id: number; art: string; quelle: string }>
+  korrekturErfasst: number
+  pending: Array<{ id: number; art: string }>
   y: number
+}
+
+type ProbeStand = {
+  holdRaf: number[]
+  holdRafRoh: number[]
+  korrekturErfasst: number
+  pending: Record<string, { art: string }>
+  beimStart: null | Snapshot
+  beimEnde: null | Snapshot
 }
 
 function aprilHarnessReise() {
@@ -37,7 +40,7 @@ function aprilHarnessReise() {
 }
 
 async function starten() {
-  const [css, js] = await Promise.all([projektCss(), bundeln(false)])
+  const [css, js] = await Promise.all([projektCss(), bundeln(false, undefined, [tw9KorrekturInstrumentierung()])])
   const html = dokument(css, 'var __name=(fn)=>fn;' + js)
   try {
     return { html, browser: await chromium.launch() }
@@ -67,92 +70,13 @@ async function oeffnen(browser: Browser, html: string, optionen: { korrekturCanc
     return route.fulfill({ contentType: 'text/html', body: html })
   })
   await context.addInitScript({
-    content: `(() => {
-      const reise = ${JSON.stringify(reise)};
-      const key = ${JSON.stringify(key)};
-      const korrekturCancelUnterbinden = ${optionen.korrekturCancelUnterbinden ? 'true' : 'false'};
-      const fremdframeInjizieren = ${optionen.fremdframeInjizieren ? 'true' : 'false'};
-      localStorage.setItem(key, JSON.stringify(reise));
-      localStorage.setItem('jetnity:workspace-theme:v1', 'dark');
-      const stand = { holdRaf: [], holdRafRoh: [], pending: {}, beimStart: null, beimEnde: null };
-      window.__rueckkehrStand = stand;
-      const origRaf = window.requestAnimationFrame.bind(window);
-      const origCancel = window.cancelAnimationFrame.bind(window);
-      const rahmenQuelle = (cb) => {
-        try { return Function.prototype.toString.call(cb); } catch { return ''; }
-      };
-      const istUnabhaengigerFrame = (cb) => {
-        const quelle = rahmenQuelle(cb);
-        return quelle.includes('fokusIstFremd')
-          || quelle.includes('animationLaeuft')
-          || quelle.includes('konturFolgen');
-      };
-      const istKorrekturFrame = (cb) => {
-        if (typeof cb !== 'function' || istUnabhaengigerFrame(cb)) return false;
-        const quelle = rahmenQuelle(cb);
-        if (quelle.includes('lageFertig') && quelle.includes('gleiten')) return true;
-        if (quelle.includes('lageFertig') && quelle.includes('if (!aktiv) return')) return true;
-        return false;
-      };
-      const artVon = (cb) => istKorrekturFrame(cb) ? 'korrektur' : (istUnabhaengigerFrame(cb) ? 'fremd' : 'sonst');
-      const snapshot = () => ({
-        halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
-        holdRaf: stand.holdRaf.length,
-        holdRafRoh: stand.holdRafRoh.length,
-        pending: stand.holdRafRoh.map((id) => ({ id, ...(stand.pending[id] || { art: 'unbekannt', quelle: '' }) })),
-        y: window.scrollY,
-      });
-      const unabhaengig = function schritt() {
-        const aktiv = document.activeElement;
-        if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {
-          window.requestAnimationFrame(schritt);
-        }
-      };
-      function fokusIstFremd(aktiv) { return Boolean(aktiv); }
-      function animationLaeuft(aktiv) { return Boolean(aktiv); }
-      window.requestAnimationFrame = (cb) => {
-        const halten = Boolean(document.querySelector('[data-rueckkehr-sicht-halten]'));
-        const id = origRaf((t) => {
-          stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
-          stand.holdRafRoh = stand.holdRafRoh.filter((wert) => wert !== id);
-          delete stand.pending[id];
-          cb(t);
-        });
-        if (halten) {
-          stand.holdRafRoh.push(id);
-          stand.pending[id] = { art: artVon(cb), quelle: rahmenQuelle(cb).slice(0, 240) };
-          if (istKorrekturFrame(cb)) stand.holdRaf.push(id);
-        }
-        return id;
-      };
-      window.cancelAnimationFrame = (id) => {
-        const pending = stand.pending[id];
-        if (korrekturCancelUnterbinden && pending && pending.art === 'korrektur') return;
-        stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
-        stand.holdRafRoh = stand.holdRafRoh.filter((wert) => wert !== id);
-        delete stand.pending[id];
-        return origCancel(id);
-      };
-      const origSet = Element.prototype.setAttribute;
-      const origRemoveAttr = Element.prototype.removeAttribute;
-      Element.prototype.setAttribute = function(name, value) {
-        const ergebnis = origSet.call(this, name, value);
-        if (name === 'data-rueckkehr-sicht-halten' && !stand.beimStart) {
-          queueMicrotask(() => {
-            if (stand.beimStart) return;
-            if (fremdframeInjizieren) window.requestAnimationFrame(unabhaengig);
-            stand.beimStart = snapshot();
-          });
-        }
-        return ergebnis;
-      };
-      Element.prototype.removeAttribute = function(name) {
-        const vorher = name === 'data-rueckkehr-sicht-halten' && this.hasAttribute(name);
-        const ergebnis = origRemoveAttr.call(this, name);
-        if (vorher && stand.beimStart && !stand.beimEnde) stand.beimEnde = snapshot();
-        return ergebnis;
-      };
-    })();`,
+    content: rueckkehrMessInitSkript({
+      reiseJson: JSON.stringify(reise),
+      key,
+      korrekturCancelUnterbinden: optionen.korrekturCancelUnterbinden,
+      fremdframeInjizieren: optionen.fremdframeInjizieren,
+      gegenprobe: true,
+    }),
   })
   const page = await context.newPage()
   await page.goto(origin + ziel)
@@ -177,11 +101,14 @@ async function standLesen(page: Page) {
   return page.evaluate(() => {
     const stand = (window as Window & { __rueckkehrStand?: ProbeStand }).__rueckkehrStand
     if (!stand) throw new Error('Rückkehrstand fehlt')
+    const instrumentierung = (window as Window & { __tw9KorrekturInstrumentierung?: { stellen: number } }).__tw9KorrekturInstrumentierung ?? null
     return {
       halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
       holdRaf: stand.holdRaf.length,
       holdRafRoh: stand.holdRafRoh.length,
-      pending: stand.holdRafRoh.map((id) => ({ id, ...(stand.pending[id] ?? stand.pending[String(id)] ?? { art: 'unbekannt', quelle: '' }) })),
+      korrekturErfasst: stand.korrekturErfasst,
+      instrumentierung,
+      pending: stand.holdRafRoh.map((id) => ({ id, ...(stand.pending[id] ?? stand.pending[String(id)] ?? { art: 'unbekannt' }) })),
       beimStart: stand.beimStart,
       beimEnde: stand.beimEnde,
       y: window.scrollY,
@@ -214,7 +141,12 @@ async function main() {
     const unabhaengig = await fall(browser, html, { fremdframeInjizieren: true })
     const ohneCancel = await fall(browser, html, { korrekturCancelUnterbinden: true })
 
-    const laufendErkannt = Boolean(laufend.beimStart && laufend.beimStart.halten && laufend.beimStart.holdRaf > 0)
+    const instrumentierungGueltig = Boolean(
+      laufend.instrumentierung?.stellen === 4
+      && unabhaengig.instrumentierung?.stellen === 4
+      && ohneCancel.instrumentierung?.stellen === 4,
+    )
+    const laufendErkannt = Boolean(laufend.beimStart && laufend.beimStart.halten && laufend.beimStart.holdRaf > 0 && laufend.korrekturErfasst > 0)
     const nachEndeNull = Boolean(laufend.beimEnde && laufend.beimEnde.halten === false && laufend.beimEnde.holdRaf === 0)
     const fremdBeimStart = Boolean(
       unabhaengig.beimStart
@@ -234,6 +166,7 @@ async function main() {
       unabhaengig,
       ohneCancel,
       pruefung: {
+        instrumentierungGueltig,
         laufendErkannt,
         nachEndeNull,
         fremdBeimStart,
@@ -244,7 +177,7 @@ async function main() {
     }
     writeFileSync(join(outDir, 'gegenprobe.json'), JSON.stringify(bericht, null, 2) + '\n')
     console.log(JSON.stringify(bericht.pruefung, null, 2))
-    if (!laufendErkannt || !nachEndeNull || !fremdBeimStart || !fremdAusgeblendet || !ohneCancelBleibt || !assertionWuerdeFehlschlagen) {
+    if (!instrumentierungGueltig || !laufendErkannt || !nachEndeNull || !fremdBeimStart || !fremdAusgeblendet || !ohneCancelBleibt || !assertionWuerdeFehlschlagen) {
       throw new Error('Gegenprobe fehlgeschlagen: ' + JSON.stringify(bericht, null, 2))
     }
   } finally {
