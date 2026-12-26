@@ -1,169 +1,330 @@
 {
-  "pg16": {
-    "version": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
-    "major": 16,
-    "schritte": [
-      {
-        "id": 2,
-        "name": "abgebrochene_transaktion",
-        "originaldatei_unveraendert": true,
-        "kanal_ersetzte_nur_das_abschliessende_commit_durch_rollback_im_speicher": true,
-        "katalog_gleich_k0": true,
-        "status": "PASS"
-      },
-      {
-        "id": 1,
-        "name": "ordnungsgemasse_installation",
-        "originaldatei_als_eine_transaktion": true,
-        "statement_splitting": false,
-        "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
-        "katalog_sha256": "ef68a3434e04b29e0a14a335ac0c3aa7ca56260a5cb16a39870b711093a09567",
-        "status": "PASS"
-      },
-      {
-        "id": 3,
-        "name": "unbestaetigter_transaktionsausgang",
-        "client_ausgang": "signal:SIGKILL",
-        "voreilige_erfolgsmeldung": false,
-        "fehlende_commit_bestaetigung_als_rollback_interpretiert": false,
-        "unabhaengiger_readback": {
-          "schema": false,
-          "funktionen": 0,
-          "tabellen": 0,
-          "klasse": "K0"
-        },
-        "status": "PASS"
-      },
-      {
-        "id": 4,
-        "name": "timeout_oder_verbindungsunterbrechung",
-        "fehler": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-pz6RDB/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
-        "unabhaengiger_readback": {
-          "schema": false,
-          "funktionen": 0,
-          "tabellen": 0,
-          "klasse": "K0"
-        },
-        "status": "PASS"
-      },
-      {
-        "id": 5,
-        "name": "unklarer_oder_abweichender_katalog",
-        "entscheidung": "STOP",
-        "auto_retry": false,
-        "nachpruefung": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-pz6RDB/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/",
-        "status": "PASS"
-      },
-      {
-        "id": "5b",
-        "name": "kein_auto_retry_nach_stop",
-        "auto_retry": false,
-        "stand": {
-          "schema": true,
-          "funktionen": 10,
-          "tabellen": 3,
-          "klasse": "K1"
-        },
-        "hinweis": "Abweichender Katalog bleibt STOP. Der folgende Rückbau ist ein eigener, unabhängiger Schritt und keine Wiederholung der Installation.",
-        "status": "PASS"
-      },
-      {
-        "id": 6,
-        "name": "ordnungsgemasser_rueckbau",
-        "k4_gleich_k0": false,
-        "residual": {
-          "auth.users.has_triggers": {
-            "k0": false,
-            "k4": true
-          }
-        },
-        "status": "FAIL"
-      }
-    ],
-    "auto_retry": false
+  "klassifikation": "vollstaendiger normalisierter Katalogvergleich gegen K0/K1",
+  "kontrollfluss": {
+    "install_aufrufe_gesamt": 32,
+    "protokoll_eintraege": 132,
+    "install_aufrufe_im_protokoll": 32
   },
-  "pg17": {
-    "version": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
-    "major": 17,
-    "schritte": [
-      {
-        "id": 2,
-        "name": "abgebrochene_transaktion",
-        "originaldatei_unveraendert": true,
-        "kanal_ersetzte_nur_das_abschliessende_commit_durch_rollback_im_speicher": true,
-        "katalog_gleich_k0": true,
-        "status": "PASS"
-      },
-      {
-        "id": 1,
-        "name": "ordnungsgemasse_installation",
-        "originaldatei_als_eine_transaktion": true,
-        "statement_splitting": false,
-        "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
-        "katalog_sha256": "bc6e9a9b8fedc62be8cb688ab32f0117916e8270c5432962dfadda2cf31378bb",
-        "status": "PASS"
-      },
-      {
-        "id": 3,
-        "name": "unbestaetigter_transaktionsausgang",
-        "client_ausgang": "signal:SIGKILL",
-        "voreilige_erfolgsmeldung": false,
-        "fehlende_commit_bestaetigung_als_rollback_interpretiert": false,
-        "unabhaengiger_readback": {
-          "schema": false,
-          "funktionen": 0,
-          "tabellen": 0,
-          "klasse": "K0"
+  "laeufe": [
+    {
+      "version": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+      "major": 16,
+      "konstellation": "A",
+      "schritte": [
+        {
+          "id": 2,
+          "name": "abgebrochene_transaktion",
+          "originaldatei_unveraendert": true,
+          "vollstaendiger_katalog_readback": true,
+          "klasse": "K0",
+          "katalog_sha256": "7293efcc1ef73726f2e1ee9e72ea2de77f5075dc8999844c7e892bbe097f7db9",
+          "status": "PASS"
         },
-        "status": "PASS"
-      },
-      {
-        "id": 4,
-        "name": "timeout_oder_verbindungsunterbrechung",
-        "fehler": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-KZk8S4/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
-        "unabhaengiger_readback": {
-          "schema": false,
-          "funktionen": 0,
-          "tabellen": 0,
-          "klasse": "K0"
+        {
+          "id": 1,
+          "name": "ordnungsgemasse_installation",
+          "originaldatei_als_eine_transaktion": true,
+          "statement_splitting": false,
+          "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
+          "klasse": "K1",
+          "katalog_sha256": "ef68a3434e04b29e0a14a335ac0c3aa7ca56260a5cb16a39870b711093a09567",
+          "status": "PASS"
         },
-        "status": "PASS"
-      },
-      {
-        "id": 5,
-        "name": "unklarer_oder_abweichender_katalog",
-        "entscheidung": "STOP",
-        "auto_retry": false,
-        "nachpruefung": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-KZk8S4/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/pgSQL function inli",
-        "status": "PASS"
-      },
-      {
-        "id": "5b",
-        "name": "kein_auto_retry_nach_stop",
-        "auto_retry": false,
-        "stand": {
-          "schema": true,
-          "funktionen": 10,
-          "tabellen": 3,
-          "klasse": "K1"
+        {
+          "id": 3,
+          "name": "unbestaetigter_transaktionsausgang",
+          "client_ausgang": "signal:SIGKILL",
+          "commit_bestaetigung": false,
+          "klassifikation_vor_readback": "UNBESTAETIGT",
+          "als_rollback_interpretiert": false,
+          "als_erfolg_interpretiert": false,
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "0e1dddad84fc9688268bdd0ba6cc767cbbd0ae4aac444e0b0c6dce3320db55dc",
+            "klasse": "K0"
+          },
+          "install_aufrufe_vorher": 10,
+          "install_aufrufe_nach_client": 11,
+          "install_aufrufe_nach_readback": 11,
+          "status": "PASS"
         },
-        "hinweis": "Abweichender Katalog bleibt STOP. Der folgende Rückbau ist ein eigener, unabhängiger Schritt und keine Wiederholung der Installation.",
-        "status": "PASS"
-      },
-      {
-        "id": 6,
-        "name": "ordnungsgemasser_rueckbau",
-        "k4_gleich_k0": false,
-        "residual": {
-          "auth.users.has_triggers": {
-            "k0": false,
-            "k4": true
-          }
+        {
+          "id": 4,
+          "name": "timeout_oder_verbindungsunterbrechung",
+          "fehler": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-evpRMG/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "0e1dddad84fc9688268bdd0ba6cc767cbbd0ae4aac444e0b0c6dce3320db55dc",
+            "klasse": "K0"
+          },
+          "status": "PASS"
         },
-        "status": "FAIL"
-      }
-    ],
-    "auto_retry": false
-  },
-  "auto_retry": false
+        {
+          "id": 5,
+          "name": "unklarer_oder_abweichender_katalog",
+          "entscheidung": "STOP",
+          "klasse": "ABWEICHEND",
+          "katalog_sha256": "ba67f3e866fcf44a71feb7cb6d26a54da13852faa7f40de254383227a42fd2b4",
+          "nachpruefung": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-evpRMG/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/",
+          "install_aufrufe_vorher": 13,
+          "install_aufrufe_nachher": 13,
+          "auto_retry_ausgefuehrt": false,
+          "status": "PASS"
+        },
+        {
+          "id": 6,
+          "name": "ordnungsgemasser_rueckbau",
+          "klasse_gegen_urspruengliches_k0": "ABWEICHEND",
+          "klasse_gegen_katalog_nach_erstem_rueckbau": "K0",
+          "k4_gleich_k0": false,
+          "funktioneller_rueckbau": true,
+          "residual": {
+            "auth.users.has_triggers": {
+              "k0": false,
+              "k4": true
+            },
+            "delta_sektionen": [
+              "relations"
+            ]
+          },
+          "status": "PASS"
+        }
+      ],
+      "install_aufrufe_gesamt": 14
+    },
+    {
+      "version": "postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+      "major": 16,
+      "konstellation": "B",
+      "schritte": [
+        {
+          "id": 2,
+          "name": "abgebrochene_transaktion",
+          "originaldatei_unveraendert": true,
+          "vollstaendiger_katalog_readback": true,
+          "klasse": "K0",
+          "katalog_sha256": "f8bc9385ee26cb74607b55613f5179f67bdbcc2ed51c68924dba3f6875b7590f",
+          "status": "PASS"
+        },
+        {
+          "id": 1,
+          "name": "ordnungsgemasse_installation",
+          "originaldatei_als_eine_transaktion": true,
+          "statement_splitting": false,
+          "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
+          "klasse": "K1",
+          "katalog_sha256": "306ed933a20021cadbd3ae117cf982f75203bcb02ba6dc4815c1063a9c912c20",
+          "status": "PASS"
+        },
+        {
+          "id": 3,
+          "name": "unbestaetigter_transaktionsausgang",
+          "client_ausgang": "signal:SIGKILL",
+          "commit_bestaetigung": false,
+          "klassifikation_vor_readback": "UNBESTAETIGT",
+          "als_rollback_interpretiert": false,
+          "als_erfolg_interpretiert": false,
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "f8bc9385ee26cb74607b55613f5179f67bdbcc2ed51c68924dba3f6875b7590f",
+            "klasse": "K0"
+          },
+          "install_aufrufe_vorher": 16,
+          "install_aufrufe_nach_client": 17,
+          "install_aufrufe_nach_readback": 17,
+          "status": "PASS"
+        },
+        {
+          "id": 4,
+          "name": "timeout_oder_verbindungsunterbrechung",
+          "fehler": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-xDr2yZ/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "f8bc9385ee26cb74607b55613f5179f67bdbcc2ed51c68924dba3f6875b7590f",
+            "klasse": "K0"
+          },
+          "status": "PASS"
+        },
+        {
+          "id": 5,
+          "name": "unklarer_oder_abweichender_katalog",
+          "entscheidung": "STOP",
+          "klasse": "ABWEICHEND",
+          "katalog_sha256": "7ffa18be19891774f841495b1b231f3e24d7179e21626d3ba5397df88b976479",
+          "nachpruefung": "Command failed: /agent/repos/postgresql-toolchain/install/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-xDr2yZ/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/",
+          "install_aufrufe_vorher": 19,
+          "install_aufrufe_nachher": 19,
+          "auto_retry_ausgefuehrt": false,
+          "status": "PASS"
+        },
+        {
+          "id": 6,
+          "name": "ordnungsgemasser_rueckbau",
+          "klasse_gegen_urspruengliches_k0": "K0",
+          "klasse_gegen_katalog_nach_erstem_rueckbau": "K0",
+          "k4_gleich_k0": true,
+          "funktioneller_rueckbau": true,
+          "residual": null,
+          "status": "PASS"
+        }
+      ],
+      "install_aufrufe_gesamt": 20
+    },
+    {
+      "version": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+      "major": 17,
+      "konstellation": "A",
+      "schritte": [
+        {
+          "id": 2,
+          "name": "abgebrochene_transaktion",
+          "originaldatei_unveraendert": true,
+          "vollstaendiger_katalog_readback": true,
+          "klasse": "K0",
+          "katalog_sha256": "7c8c8898de52157af7251845c9d3829e0706e9899586a4b8e639ca32e735e612",
+          "status": "PASS"
+        },
+        {
+          "id": 1,
+          "name": "ordnungsgemasse_installation",
+          "originaldatei_als_eine_transaktion": true,
+          "statement_splitting": false,
+          "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
+          "klasse": "K1",
+          "katalog_sha256": "bc6e9a9b8fedc62be8cb688ab32f0117916e8270c5432962dfadda2cf31378bb",
+          "status": "PASS"
+        },
+        {
+          "id": 3,
+          "name": "unbestaetigter_transaktionsausgang",
+          "client_ausgang": "signal:SIGKILL",
+          "commit_bestaetigung": false,
+          "klassifikation_vor_readback": "UNBESTAETIGT",
+          "als_rollback_interpretiert": false,
+          "als_erfolg_interpretiert": false,
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "90f81b3d689bb83da4e0ebd157637a4ccd67ef573feae05cba2037ed18a8edb4",
+            "klasse": "K0"
+          },
+          "install_aufrufe_vorher": 22,
+          "install_aufrufe_nach_client": 23,
+          "install_aufrufe_nach_readback": 23,
+          "status": "PASS"
+        },
+        {
+          "id": 4,
+          "name": "timeout_oder_verbindungsunterbrechung",
+          "fehler": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-vLElDk/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "90f81b3d689bb83da4e0ebd157637a4ccd67ef573feae05cba2037ed18a8edb4",
+            "klasse": "K0"
+          },
+          "status": "PASS"
+        },
+        {
+          "id": 5,
+          "name": "unklarer_oder_abweichender_katalog",
+          "entscheidung": "STOP",
+          "klasse": "ABWEICHEND",
+          "katalog_sha256": "d2e976935c6eaad598d3f3d26a44d9dc83657315a670e62048c998dee3468e05",
+          "nachpruefung": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-vLElDk/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/pgSQL function inli",
+          "install_aufrufe_vorher": 25,
+          "install_aufrufe_nachher": 25,
+          "auto_retry_ausgefuehrt": false,
+          "status": "PASS"
+        },
+        {
+          "id": 6,
+          "name": "ordnungsgemasser_rueckbau",
+          "klasse_gegen_urspruengliches_k0": "ABWEICHEND",
+          "klasse_gegen_katalog_nach_erstem_rueckbau": "K0",
+          "k4_gleich_k0": false,
+          "funktioneller_rueckbau": true,
+          "residual": {
+            "auth.users.has_triggers": {
+              "k0": false,
+              "k4": true
+            },
+            "delta_sektionen": [
+              "relations"
+            ]
+          },
+          "status": "PASS"
+        }
+      ],
+      "install_aufrufe_gesamt": 26
+    },
+    {
+      "version": "postgres (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1)",
+      "major": 17,
+      "konstellation": "B",
+      "schritte": [
+        {
+          "id": 2,
+          "name": "abgebrochene_transaktion",
+          "originaldatei_unveraendert": true,
+          "vollstaendiger_katalog_readback": true,
+          "klasse": "K0",
+          "katalog_sha256": "4eb20ca3d80dd31b412d52dc6337d94e2d7073954eab781920a6a86afb1ff341",
+          "status": "PASS"
+        },
+        {
+          "id": 1,
+          "name": "ordnungsgemasse_installation",
+          "originaldatei_als_eine_transaktion": true,
+          "statement_splitting": false,
+          "nachpruefung": "mfa-wiederherstellung-1: Form und Rechte stimmen",
+          "klasse": "K1",
+          "katalog_sha256": "79789244f3937313862c7dc332e0ee31ec886aceacbc0715afa9e5f5c82d2528",
+          "status": "PASS"
+        },
+        {
+          "id": 3,
+          "name": "unbestaetigter_transaktionsausgang",
+          "client_ausgang": "signal:SIGKILL",
+          "commit_bestaetigung": false,
+          "klassifikation_vor_readback": "UNBESTAETIGT",
+          "als_rollback_interpretiert": false,
+          "als_erfolg_interpretiert": false,
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "4eb20ca3d80dd31b412d52dc6337d94e2d7073954eab781920a6a86afb1ff341",
+            "klasse": "K0"
+          },
+          "install_aufrufe_vorher": 28,
+          "install_aufrufe_nach_client": 29,
+          "install_aufrufe_nach_readback": 29,
+          "status": "PASS"
+        },
+        {
+          "id": 4,
+          "name": "timeout_oder_verbindungsunterbrechung",
+          "fehler": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-1gCgOw/socket -p 5432 -U ot_pilot_owner -d postgres -c SET statement_timeout = '1ms' -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql:25: ERROR:  canceling statement due to statement timeout\n",
+          "unabhaengiger_vollkatalog_readback": {
+            "sha256": "4eb20ca3d80dd31b412d52dc6337d94e2d7073954eab781920a6a86afb1ff341",
+            "klasse": "K0"
+          },
+          "status": "PASS"
+        },
+        {
+          "id": 5,
+          "name": "unklarer_oder_abweichender_katalog",
+          "entscheidung": "STOP",
+          "klasse": "ABWEICHEND",
+          "katalog_sha256": "29205173aedce6ad639902c9489382583bf81f30e67f4d2404ddfddaf22f7d69",
+          "nachpruefung": "Command failed: /usr/lib/postgresql/17/bin/psql -X -qAt -v ON_ERROR_STOP=1 -h /tmp/ot-pilot-1-1gCgOw/socket -p 5432 -U ot_pilot_owner -d postgres -f /agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql\npsql:/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql:31: ERROR:  mfa-wiederherstellung-1 weicht ab: codes: fremdes Recht\nCONTEXT:  PL/pgSQL function inli",
+          "install_aufrufe_vorher": 31,
+          "install_aufrufe_nachher": 31,
+          "auto_retry_ausgefuehrt": false,
+          "status": "PASS"
+        },
+        {
+          "id": 6,
+          "name": "ordnungsgemasser_rueckbau",
+          "klasse_gegen_urspruengliches_k0": "K0",
+          "klasse_gegen_katalog_nach_erstem_rueckbau": "K0",
+          "k4_gleich_k0": true,
+          "funktioneller_rueckbau": true,
+          "residual": null,
+          "status": "PASS"
+        }
+      ],
+      "install_aufrufe_gesamt": 32
+    }
+  ]
 }

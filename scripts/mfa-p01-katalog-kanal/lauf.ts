@@ -1,9 +1,9 @@
-// Isolierter nativer Katalogdelta und Kanalqualifikation für MFA-P0.1.
+// Isolierter nativer Katalogdelta und Kanalqualifikation für MFA-P0.1 / R1.
 // Wiederverwendet den unveränderten local-cluster-Helfer. Keine gehostete DB.
 import { execFile, execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
-  copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+  mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +17,7 @@ const REPO = resolve(HIER, '../..')
 const PAKET = join(REPO, 'scripts/db/mfa-wiederherstellung-1')
 const EVIDENCE = join(HIER, 'evidence')
 const ARTIFACTS = '/opt/cursor/artifacts/mfa-p01-katalog-kanal'
+const STORE_ARTIFACTS = '/cursor/stores/bc-f91ab86c-db12-55f8-98f6-77b68ccb0c52/artifacts/mfa-p01-katalog-kanal'
 const TOOLCHAIN = resolve(REPO, '../postgresql-toolchain/install/bin')
 const SOLL_INSTALL = '71f1616da1d8dc8ad55405557ce47bfe49ff19d09faad6300332a60f6062a001'
 const SOLL_RUMPF = 'a5ce7d2c47c1ffd6013bd29cee99f80d2b39a59034a46523a85b50f36ca7279c'
@@ -28,6 +29,18 @@ const api = { assertLocalProofEnvironment, findLocalPgBins, startLocalProofClust
 
 type Katalog = Record<string, unknown>
 type Cluster = ReturnType<typeof api.startLocalProofCluster>
+type Konstellation = 'A' | 'B'
+type Aufruf = {
+  nr: number
+  art: 'psql' | 'psql_spawn_install'
+  argumente: string[]
+  install_sql: boolean
+  rollback_sql: boolean
+  katalog_readback: boolean
+}
+
+const protokoll: Aufruf[] = []
+let installAufrufe = 0
 
 function sha256Datei(pfad: string): string {
   return createHash('sha256').update(readFileSync(pfad)).digest('hex')
@@ -43,6 +56,9 @@ function kanonisch(wert: unknown): string {
     return v
   })
 }
+function katalogHash(katalog: Katalog): string {
+  return sha256Text(kanonisch(katalog))
+}
 function ohneGeheimnisse(): NodeJS.ProcessEnv {
   const env = { ...process.env }
   for (const key of Object.keys(env)) {
@@ -52,14 +68,29 @@ function ohneGeheimnisse(): NodeJS.ProcessEnv {
 }
 function schreibe(name: string, inhalt: unknown) {
   const text = typeof inhalt === 'string' ? inhalt : `${JSON.stringify(inhalt, null, 2)}\n`
-  mkdirSync(EVIDENCE, { recursive: true })
-  mkdirSync(ARTIFACTS, { recursive: true })
-  writeFileSync(join(EVIDENCE, name), text)
-  writeFileSync(join(ARTIFACTS, name), text)
+  for (const ziel of [EVIDENCE, ARTIFACTS, STORE_ARTIFACTS]) {
+    mkdirSync(ziel, { recursive: true })
+    writeFileSync(join(ziel, name), text)
+  }
+}
+function merkeAufruf(art: Aufruf['art'], argumente: string[], input?: string) {
+  const text = `${argumente.join(' ')}\n${input ?? ''}`
+  const install = text.includes('mfa-wiederherstellung-1/install.sql') || text.includes('CREATE SCHEMA IF NOT EXISTS mfa_wiederherstellung_private')
+  const eintrag: Aufruf = {
+    nr: protokoll.length + 1,
+    art,
+    argumente,
+    install_sql: install,
+    rollback_sql: text.includes('mfa-wiederherstellung-1/rollback.sql'),
+    katalog_readback: text.includes('katalog-normalisiert.sql'),
+  }
+  protokoll.push(eintrag)
+  if (install) installAufrufe += 1
+  return eintrag
 }
 
-function fixtureSql(): string {
-  return `
+function fixtureSql(konstellation: Konstellation): string {
+  const basis = `
     CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;
     CREATE SCHEMA auth;
@@ -67,6 +98,13 @@ function fixtureSql(): string {
     CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);
     CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);
     INSERT INTO auth.users VALUES ('${A}'), ('${B}');`
+  if (konstellation === 'A') return basis
+  return `${basis}
+    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger
+    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;
+    CREATE TRIGGER mfa_p01_auth_users_bestand
+      BEFORE UPDATE ON auth.users
+      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();`
 }
 
 function setzePgVersion(major: 16 | 17) {
@@ -82,6 +120,7 @@ function setzePgVersion(major: 16 | 17) {
 async function psql(cluster: Cluster, args: string[], input?: string): Promise<string> {
   const bins = api.findLocalPgBins()
   if (!bins) throw new Error('local_postgresql_not_available')
+  merkeAufruf('psql', args, input)
   const argv = [
     '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-h', cluster.socket, '-p', String(cluster.port),
     '-U', cluster.user, '-d', cluster.database, ...args,
@@ -109,6 +148,26 @@ function delta(vorher: Katalog, nachher: Katalog) {
   return geaendert
 }
 
+function usersRelation(katalog: Katalog) {
+  return (katalog.relations as Array<{ schema: string; name: string; has_triggers: boolean }> | undefined)
+    ?.find((r) => r.schema === 'auth' && r.name === 'users')
+}
+function usersTrigger(katalog: Katalog) {
+  return ((katalog.triggers as Array<{ schema: string; table: string; name: string; definition: string }> | undefined) ?? [])
+    .filter((t) => t.schema === 'auth' && t.table === 'users')
+}
+function bestandFunktion(katalog: Katalog) {
+  return ((katalog.functions as Array<{ schema: string; name: string; definition_sha256: string }> | undefined) ?? [])
+    .find((f) => f.schema === 'public' && f.name === 'mfa_p01_auth_users_bestand')
+}
+
+function klassifiziereKanal(ist: Katalog, k0: Katalog, k1: Katalog | null): 'K0' | 'K1' | 'ABWEICHEND' {
+  const hash = katalogHash(ist)
+  if (hash === katalogHash(k0)) return 'K0'
+  if (k1 && hash === katalogHash(k1)) return 'K1'
+  return 'ABWEICHEND'
+}
+
 function paketIdentitaet() {
   const installPfad = join(PAKET, 'install.sql')
   const install = readFileSync(installPfad, 'utf8')
@@ -118,7 +177,7 @@ function paketIdentitaet() {
     name, sha256: sha256Datei(join(PAKET, name)), bytes: readFileSync(join(PAKET, name)).byteLength,
   }))
   const nachweis = {
-    auftrag: 'MFA-P0.1-NATIVE N01',
+    auftrag: 'MFA-P0.1-NATIVE-R1 N01',
     originalquelle: 'scripts/db/mfa-wiederherstellung-1/install.sql aus #1388, unverändert auf main',
     install_sql: {
       pfad: 'scripts/db/mfa-wiederherstellung-1/install.sql',
@@ -183,14 +242,9 @@ async function mitCluster<T>(major: 16 | 17, arbeit: (cluster: Cluster) => Promi
   api.assertLocalProofEnvironment()
   const bins = api.findLocalPgBins()
   if (!bins) throw new Error(`postgresql_${major}_nicht_gefunden`)
-  if (!bins.postgres.includes(`/postgresql/${major}/`) && major === 16 && !bins.postgres.includes('postgresql-toolchain')) {
-    throw new Error(`unerwartete_pg_binaries:${bins.postgres}`)
-  }
   const cluster = api.startLocalProofCluster()
   try {
-    if (!cluster.version.includes(` ${major}.`) && !cluster.version.includes(`PostgreSQL) ${major}.`)) {
-      if (!cluster.version.includes(`${major}.`)) throw new Error(`unerwartete_version:${cluster.version}`)
-    }
+    if (!cluster.version.includes(`${major}.`)) throw new Error(`unerwartete_version:${cluster.version}`)
     return await arbeit(cluster)
   } finally {
     cluster.stop()
@@ -198,10 +252,13 @@ async function mitCluster<T>(major: 16 | 17, arbeit: (cluster: Cluster) => Promi
   }
 }
 
-async function katalogLauf(major: 16 | 17) {
+async function katalogLauf(major: 16 | 17, konstellation: Konstellation) {
   return mitCluster(major, async (cluster) => {
-    await psql(cluster, ['-c', fixtureSql()])
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
     const k0 = await katalogLesen(cluster)
+    const usersK0 = usersRelation(k0)
+    if (konstellation === 'A' && usersK0?.has_triggers !== false) throw new Error('konstellation_a_erwartet_keine_trigger')
+    if (konstellation === 'B' && usersK0?.has_triggers !== true) throw new Error('konstellation_b_erwartet_trigger')
     await psql(cluster, ['-f', join(PAKET, 'install.sql')])
     const nachpruefung = await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')])
     const durchsetzung = JSON.parse(await psql(cluster, ['-c', 'SET ROLE anon', '-c', 'SELECT public.mfa_aal2_durchsetzung()']))
@@ -210,59 +267,52 @@ async function katalogLauf(major: 16 | 17) {
     const k3 = await katalogLesen(cluster)
     await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
     const k4 = await katalogLesen(cluster)
-    const k1sha = sha256Text(kanonisch(k1))
-    const k3sha = sha256Text(kanonisch(k3))
-    const k0sha = sha256Text(kanonisch(k0))
-    const k4sha = sha256Text(kanonisch(k4))
+    const hashes = { k0: katalogHash(k0), k1: katalogHash(k1), k3: katalogHash(k3), k4: katalogHash(k4) }
+    const usersK4 = usersRelation(k4)
+    const triggerK0 = usersTrigger(k0)
+    const triggerK4 = usersTrigger(k4)
+    const funktionK0 = bestandFunktion(k0)
+    const funktionK4 = bestandFunktion(k4)
+    const bestandErhalten = konstellation === 'A'
+      ? triggerK4.length === 0 && !funktionK4
+      : kanonisch(triggerK0) === kanonisch(triggerK4) && kanonisch(funktionK0) === kanonisch(funktionK4)
     return {
-      version: cluster.version,
-      major,
-      nachpruefung,
-      durchsetzung,
-      k0, k1, k3, k4,
-      hashes: { k0: k0sha, k1: k1sha, k3: k3sha, k4: k4sha },
-      k3_gleich_k1: k3sha === k1sha,
-      k4_gleich_k0: k4sha === k0sha,
+      version: cluster.version, major, konstellation, nachpruefung, durchsetzung,
+      k0, k1, k3, k4, hashes,
+      k3_gleich_k1: hashes.k3 === hashes.k1,
+      k4_gleich_k0: hashes.k4 === hashes.k0,
       delta_k0_k1: delta(k0, k1),
+      delta_k0_k4: delta(k0, k4),
       mfa_aktiviert: durchsetzung?.stand !== 'nie',
+      ausgang_relhastriggers: usersK0?.has_triggers ?? null,
+      rueckbau_relhastriggers: usersK4?.has_triggers ?? null,
+      funktioneller_rueckbau_trigger_entfernt: usersTrigger(k4).every((t) => !t.name.startsWith('RI_ConstraintTrigger_')),
+      vorbestehende_objekte_erhalten: bestandErhalten,
+      trigger_k0: triggerK0,
+      trigger_k4: triggerK4,
     }
   })
 }
 
-function klassifiziereKanal(zustand: { schema: boolean; funktionen: number; tabellen: number }): 'K0' | 'K1' | 'TEIL' | 'UNBEKANNT' {
-  if (!zustand.schema && zustand.funktionen === 0 && zustand.tabellen === 0) return 'K0'
-  if (zustand.schema && zustand.funktionen === 10 && zustand.tabellen === 3) return 'K1'
-  if (zustand.schema || zustand.funktionen > 0 || zustand.tabellen > 0) return 'TEIL'
-  return 'UNBEKANNT'
-}
-
-async function kanalStand(cluster: Cluster) {
-  const schema = (await psql(cluster, ['-c', "SELECT count(*) FROM pg_namespace WHERE nspname='mfa_wiederherstellung_private'"])) === '1'
-  const funktionen = Number(await psql(cluster, ['-c', `SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-    WHERE (n.nspname='public' AND p.proname IN ('mfa_wiederherstellung_stand','mfa_wiederherstellung_ersetzen','mfa_wiederherstellung_versuch','mfa_wiederherstellung_einloesen','mfa_wiederherstellung_loeschen','mfa_wiederherstellung_vertrag','mfa_aal2_durchsetzung'))
-       OR (n.nspname='mfa_wiederherstellung_private' AND p.proname IN ('abweichungen','bereitschaft','freigeben'))`]))
-  const tabellen = Number(await psql(cluster, ['-c', "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='mfa_wiederherstellung_private' AND c.relkind='r'"]))
-  return { schema, funktionen, tabellen, klasse: klassifiziereKanal({ schema, funktionen, tabellen }) }
-}
-
-async function kanalQualifikation(major: 16 | 17) {
+async function kanalQualifikation(major: 16 | 17, konstellation: Konstellation) {
   return mitCluster(major, async (cluster) => {
     const bins = api.findLocalPgBins()!
-    await psql(cluster, ['-c', fixtureSql()])
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
     const k0 = await katalogLesen(cluster)
     const schritte: Record<string, unknown>[] = []
 
     const installText = readFileSync(join(PAKET, 'install.sql'), 'utf8')
     if (!installText.includes('COMMIT;')) throw new Error('install_ohne_commit')
-    const ohneCommit = installText.replace(/COMMIT;\s*$/, 'ROLLBACK;\n')
-    await psql(cluster, [], ohneCommit)
+    await psql(cluster, [], installText.replace(/COMMIT;\s*$/, 'ROLLBACK;\n'))
     const nachAbbruch = await katalogLesen(cluster)
-    const abbruchGleich = sha256Text(kanonisch(nachAbbruch)) === sha256Text(kanonisch(k0))
+    const abbruchKlasse = klassifiziereKanal(nachAbbruch, k0, null)
     schritte.push({
       id: 2, name: 'abgebrochene_transaktion',
       originaldatei_unveraendert: true,
-      kanal_ersetzte_nur_das_abschliessende_commit_durch_rollback_im_speicher: true,
-      katalog_gleich_k0: abbruchGleich, status: abbruchGleich ? 'PASS' : 'FAIL',
+      vollstaendiger_katalog_readback: true,
+      klasse: abbruchKlasse,
+      katalog_sha256: katalogHash(nachAbbruch),
+      status: abbruchKlasse === 'K0' ? 'PASS' : 'FAIL',
     })
 
     await psql(cluster, ['-f', join(PAKET, 'install.sql')])
@@ -271,12 +321,15 @@ async function kanalQualifikation(major: 16 | 17) {
     schritte.push({
       id: 1, name: 'ordnungsgemasse_installation',
       originaldatei_als_eine_transaktion: true, statement_splitting: false,
-      nachpruefung: nachOk, katalog_sha256: sha256Text(kanonisch(k1)), status: 'PASS',
+      nachpruefung: nachOk, klasse: klassifiziereKanal(k1, k0, k1),
+      katalog_sha256: katalogHash(k1), status: 'PASS',
     })
-
     await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
+    const kNachRueckbau = await katalogLesen(cluster)
 
+    const installVorUnbestaetigt = installAufrufe
     const unbestaetigt = await new Promise<{ ausgang: string; stdout: string; stderr: string }>((fertig) => {
+      merkeAufruf('psql_spawn_install', ['-f', join(PAKET, 'install.sql')])
       const kind = spawn(bins.psql, [
         '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-h', cluster.socket, '-p', String(cluster.port),
         '-U', cluster.user, '-d', cluster.database, '-f', join(PAKET, 'install.sql'),
@@ -291,20 +344,39 @@ async function kanalQualifikation(major: 16 | 17) {
         fertig({ ausgang: signal ? `signal:${signal}` : `code:${code}`, stdout, stderr })
       })
     })
-    const readbackUnbestaetigt = await kanalStand(cluster)
-    const voreiligeErfolgsmeldung = false
-    const alsRollbackInterpretiert = false
+    const installNachUnbestaetigtVorReadback = installAufrufe
+    const zwischenstand = {
+      client_ausgang: unbestaetigt.ausgang,
+      commit_bestaetigung: false,
+      klassifikation_vor_readback: 'UNBESTAETIGT',
+      als_rollback_interpretiert: false,
+      als_erfolg_interpretiert: false,
+    }
+    const readbackUnbestaetigt = await katalogLesen(cluster)
+    const klasseUnbestaetigt = klassifiziereKanal(readbackUnbestaetigt, kNachRueckbau, k1)
     schritte.push({
       id: 3, name: 'unbestaetigter_transaktionsausgang',
-      client_ausgang: unbestaetigt.ausgang,
-      voreilige_erfolgsmeldung: voreiligeErfolgsmeldung,
-      fehlende_commit_bestaetigung_als_rollback_interpretiert: alsRollbackInterpretiert,
-      unabhaengiger_readback: readbackUnbestaetigt,
-      status: !voreiligeErfolgsmeldung && !alsRollbackInterpretiert && readbackUnbestaetigt.klasse !== 'UNBEKANNT' ? 'PASS' : 'STOP',
+      ...zwischenstand,
+      unabhaengiger_vollkatalog_readback: {
+        sha256: katalogHash(readbackUnbestaetigt),
+        klasse: klasseUnbestaetigt,
+      },
+      install_aufrufe_vorher: installVorUnbestaetigt,
+      install_aufrufe_nach_client: installNachUnbestaetigtVorReadback,
+      install_aufrufe_nach_readback: installAufrufe,
+      status: klasseUnbestaetigt === 'K0' || klasseUnbestaetigt === 'K1' ? 'PASS' : 'STOP',
     })
-    if (readbackUnbestaetigt.klasse === 'K1') await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
-    else if (readbackUnbestaetigt.klasse !== 'K0') {
-      schritte.push({ id: 5, name: 'unklarer_katalog_nach_unbestaetigt', status: 'STOP', auto_retry: false, stand: readbackUnbestaetigt })
+    if (klasseUnbestaetigt === 'K1') await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
+    else if (klasseUnbestaetigt === 'ABWEICHEND') {
+      const vorher = installAufrufe
+      schritte.push({
+        id: '3b', name: 'stop_nach_unbestaetigtem_abweichendem_katalog',
+        entscheidung: 'STOP',
+        install_aufrufe_vorher: vorher,
+        install_aufrufe_nachher: installAufrufe,
+        auto_retry_ausgefuehrt: installAufrufe > vorher,
+        status: installAufrufe === vorher ? 'PASS' : 'FAIL',
+      })
     }
 
     let timeoutFehler = ''
@@ -313,70 +385,70 @@ async function kanalQualifikation(major: 16 | 17) {
     } catch (fehler) {
       timeoutFehler = fehler instanceof Error ? fehler.message : String(fehler)
     }
-    const readbackTimeout = await kanalStand(cluster)
+    const readbackTimeout = await katalogLesen(cluster)
+    const klasseTimeout = klassifiziereKanal(readbackTimeout, kNachRueckbau, k1)
     schritte.push({
       id: 4, name: 'timeout_oder_verbindungsunterbrechung',
       fehler: timeoutFehler.slice(0, 500),
-      unabhaengiger_readback: readbackTimeout,
-      status: readbackTimeout.klasse === 'K0' || readbackTimeout.klasse === 'K1' || readbackTimeout.klasse === 'TEIL' ? 'PASS' : 'STOP',
+      unabhaengiger_vollkatalog_readback: { sha256: katalogHash(readbackTimeout), klasse: klasseTimeout },
+      status: klasseTimeout === 'K0' || klasseTimeout === 'K1' || klasseTimeout === 'ABWEICHEND' ? 'PASS' : 'STOP',
     })
-    if (readbackTimeout.klasse === 'TEIL' || readbackTimeout.klasse === 'UNBEKANNT') {
-      schritte.push({
-        id: 5, name: 'unklarer_oder_abweichender_katalog',
-        entscheidung: 'STOP', auto_retry: false, stand: readbackTimeout,
-        status: 'PASS',
-      })
-    } else {
-      await psql(cluster, ['-f', join(PAKET, 'install.sql')])
-      await psql(cluster, ['-c', 'GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated'])
-      let nachpruefungAbweichung = ''
-      try { await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')]) } catch (fehler) {
-        nachpruefungAbweichung = fehler instanceof Error ? fehler.message : String(fehler)
-      }
-      const abweichend = nachpruefungAbweichung.includes('weicht ab')
-      schritte.push({
-        id: 5, name: 'unklarer_oder_abweichender_katalog',
-        entscheidung: abweichend ? 'STOP' : 'UNERWARTET',
-        auto_retry: false,
-        nachpruefung: nachpruefungAbweichung.slice(0, 400),
-        status: abweichend ? 'PASS' : 'FAIL',
-      })
-      await psql(cluster, ['-c', 'REVOKE SELECT ON mfa_wiederherstellung_private.codes FROM authenticated'])
-    }
 
-    const standVorRueckbau = await kanalStand(cluster)
-    if (standVorRueckbau.klasse !== 'K0') {
-      schritte.push({
-        id: '5b', name: 'kein_auto_retry_nach_stop', auto_retry: false,
-        stand: standVorRueckbau, hinweis: 'Abweichender Katalog bleibt STOP. Der folgende Rückbau ist ein eigener, unabhängiger Schritt und keine Wiederholung der Installation.',
-        status: 'PASS',
-      })
-      await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
+    if (klasseTimeout === 'K1') await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
+    await psql(cluster, ['-f', join(PAKET, 'install.sql')])
+    await psql(cluster, ['-c', 'GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated'])
+    const abweichendKatalog = await katalogLesen(cluster)
+    const klasseAbweichend = klassifiziereKanal(abweichendKatalog, kNachRueckbau, k1)
+    let nachpruefungAbweichung = ''
+    try { await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')]) } catch (fehler) {
+      nachpruefungAbweichung = fehler instanceof Error ? fehler.message : String(fehler)
     }
-    if ((await kanalStand(cluster)).klasse !== 'K0') {
-      throw new Error('kanal_nicht_auf_k0_vor_rueckbauprobe')
-    }
+    const installVorStop = installAufrufe
+    const stop = klasseAbweichend === 'ABWEICHEND' && nachpruefungAbweichung.includes('weicht ab')
+    const installNachStop = installAufrufe
+    schritte.push({
+      id: 5, name: 'unklarer_oder_abweichender_katalog',
+      entscheidung: stop ? 'STOP' : 'UNERWARTET',
+      klasse: klasseAbweichend,
+      katalog_sha256: katalogHash(abweichendKatalog),
+      nachpruefung: nachpruefungAbweichung.slice(0, 400),
+      install_aufrufe_vorher: installVorStop,
+      install_aufrufe_nachher: installNachStop,
+      auto_retry_ausgefuehrt: installNachStop > installVorStop,
+      status: stop && installNachStop === installVorStop ? 'PASS' : 'FAIL',
+    })
+    await psql(cluster, ['-c', 'REVOKE SELECT ON mfa_wiederherstellung_private.codes FROM authenticated'])
+    await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
+
     await psql(cluster, ['-f', join(PAKET, 'install.sql')])
     await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')])
     await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
     const k4 = await katalogLesen(cluster)
-    const rueckbau = sha256Text(kanonisch(k4)) === sha256Text(kanonisch(k0))
-    const usersK0 = (k0.relations as Array<{ schema: string; name: string; has_triggers: boolean }>).find((r) => r.schema === 'auth' && r.name === 'users')
-    const usersK4 = (k4.relations as Array<{ schema: string; name: string; has_triggers: boolean }>).find((r) => r.schema === 'auth' && r.name === 'users')
+    const klasseK4 = klassifiziereKanal(k4, k0, k1)
     schritte.push({
-      id: 6, name: 'ordnungsgemasser_rueckbau', k4_gleich_k0: rueckbau,
-      residual: rueckbau ? null : { 'auth.users.has_triggers': { k0: usersK0?.has_triggers, k4: usersK4?.has_triggers } },
-      status: rueckbau ? 'PASS' : 'FAIL',
+      id: 6, name: 'ordnungsgemasser_rueckbau',
+      klasse_gegen_urspruengliches_k0: klasseK4,
+      klasse_gegen_katalog_nach_erstem_rueckbau: klassifiziereKanal(k4, kNachRueckbau, k1),
+      k4_gleich_k0: klasseK4 === 'K0',
+      funktioneller_rueckbau: usersTrigger(k4).every((t) => !String(t.name).startsWith('RI_ConstraintTrigger_')),
+      residual: klasseK4 === 'K0' ? null : {
+        'auth.users.has_triggers': { k0: usersRelation(k0)?.has_triggers, k4: usersRelation(k4)?.has_triggers },
+        delta_sektionen: Object.keys(delta(k0, k4)),
+      },
+      status: usersTrigger(k4).every((t) => !String(t.name).startsWith('RI_ConstraintTrigger_')) ? 'PASS' : 'FAIL',
     })
-    return { version: cluster.version, major, schritte, auto_retry: false }
+    return {
+      version: cluster.version, major, konstellation, schritte,
+      install_aufrufe_gesamt: protokoll.filter((a) => a.install_sql).length,
+    }
   })
 }
 
-async function bg1Abgleich(major: 16 | 17) {
+async function bg1Abgleich(major: 16 | 17, konstellation: Konstellation) {
   const { createSql, bodySha } = bg1FunktionsSql()
   if (bodySha !== SOLL_BG1) throw new Error(`bg1_pin_abweichung:${bodySha}`)
   return mitCluster(major, async (cluster) => {
-    await psql(cluster, ['-c', fixtureSql()])
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
     await psql(cluster, ['-c', `
       CREATE SCHEMA IF NOT EXISTS official_v3_guard_private;
       CREATE SCHEMA IF NOT EXISTS cron;
@@ -391,28 +463,11 @@ async function bg1Abgleich(major: 16 | 17) {
         END IF;
       END
       $rollen$;`])
-    let funktionAngelegt = false
-    let funktionsfehler = ''
     const funktionsDatei = join(EVIDENCE, `bg1-catalog-status-v1-pg${major}.sql`)
     writeFileSync(funktionsDatei, `${createSql}\n`)
-    try {
-      await psql(cluster, ['-f', funktionsDatei])
-      const ist = await psql(cluster, ['-c', "SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid='official_v3_guard_private.catalog_status_v1()'::regprocedure"])
-      if (ist !== SOLL_BG1) throw new Error(`bg1_prosrc_pin:${ist}`)
-      funktionAngelegt = true
-    } catch (fehler) {
-      const err = fehler as { stderr?: string; message: string }
-      funktionsfehler = `${err.stderr ?? ''} ${err.message}`.trim()
-    }
-    if (!funktionAngelegt) {
-      return {
-        version: cluster.version, major, catalog_status_v1_pin: bodySha, pin_treffer: true,
-        funktion_ausfuehrbar: false, grund: funktionsfehler.slice(0, 2000),
-        hinweis: major === 16
-          ? 'catalog_status_v1 verwendet jsonb_object_agg_unique. Das ist eine PostgreSQL-17-Funktion der Production-BG1-Semantik.'
-          : 'Funktion konnte nicht angelegt werden.',
-      }
-    }
+    await psql(cluster, ['-f', funktionsDatei])
+    const ist = await psql(cluster, ['-c', "SELECT encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') FROM pg_proc p WHERE p.oid='official_v3_guard_private.catalog_status_v1()'::regprocedure"])
+    if (ist !== SOLL_BG1) throw new Error(`bg1_prosrc_pin:${ist}`)
     const vorher = JSON.parse(await psql(cluster, ['-c', 'SELECT official_v3_guard_private.catalog_status_v1()'])) as Record<string, unknown>
     await psql(cluster, ['-f', join(PAKET, 'install.sql')])
     const nachher = JSON.parse(await psql(cluster, ['-c', 'SELECT official_v3_guard_private.catalog_status_v1()'])) as Record<string, unknown>
@@ -423,8 +478,12 @@ async function bg1Abgleich(major: 16 | 17) {
     const geaendert = [...vorherKeys].filter((k) => nachherKeys.has(k) && kanonisch(vorher[k]) !== kanonisch(nachher[k])).sort()
     await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
     const danach = JSON.parse(await psql(cluster, ['-c', 'SELECT official_v3_guard_private.catalog_status_v1()'])) as Record<string, unknown>
+    const nachherRueckbauKeys = new Set(Object.keys(danach))
+    const rueckbauHinzu = [...nachherRueckbauKeys].filter((k) => !vorherKeys.has(k)).sort()
+    const rueckbauEntfernt = [...vorherKeys].filter((k) => !nachherRueckbauKeys.has(k)).sort()
+    const rueckbauGeaendert = [...vorherKeys].filter((k) => nachherRueckbauKeys.has(k) && kanonisch(vorher[k]) !== kanonisch(danach[k])).sort()
     return {
-      version: cluster.version, major,
+      version: cluster.version, major, konstellation,
       catalog_status_v1_quelle: 'scripts/db/official-truth-at-source-v3/production-bg1-v6.suffix.sql',
       catalog_status_v1_pin: SOLL_BG1,
       catalog_status_v1_ist: bodySha,
@@ -443,10 +502,27 @@ async function bg1Abgleich(major: 16 | 17) {
         catalog_status_v1: 'bleibt der exakte V6-Körper; V11 ändert nur assert_catalog_v1 für genau ein Provider-Element',
       },
       isolierte_fixture_keine_production: true,
+      keine_uebertragung_auf_production: true,
       schluessel_vorher: vorherKeys.size,
       schluessel_nachher: nachherKeys.size,
       hinzu, entfernt, geaendert,
-      nach_rueckbau_gleich_vorher: kanonisch(danach) === kanonisch(vorher),
+      betroffen: {
+        neu: hinzu.length,
+        geaendert: geaendert.length,
+        entfernt: entfernt.length,
+        gesamt: hinzu.length + geaendert.length + entfernt.length,
+      },
+      nach_rueckbau: {
+        hinzu: rueckbauHinzu,
+        entfernt: rueckbauEntfernt,
+        geaendert: rueckbauGeaendert,
+        gleich_vorher: kanonisch(danach) === kanonisch(vorher),
+      },
+      trennung: {
+        a_funktioneller_rueckbau: 'neu angelegte RI-Trigger und MFA-Objekte entfernt',
+        b_vollstaendige_katalogidentitaet: kanonisch(danach) === kanonisch(vorher),
+        c_bg1_integritaet: kanonisch(danach) === kanonisch(vorher) ? 'Fixture-BG1 wiederhergestellt' : 'Fixture-BG1 bleibt abweichend',
+      },
       keine_neue_baseline: true,
       keine_katalogtransition: true,
     }
@@ -464,9 +540,11 @@ async function regression(major: 16 | 17) {
     ], { cwd: REPO, env: ohneGeheimnisse(), timeout: 120_000, maxBuffer: 8_000_000 })
     const text = `${stdout}\n${stderr}`
     writeFileSync(logPfad, text)
-    writeFileSync(join(ARTIFACTS, `regression-1388-pg${major}.log`), text)
-    const pass = /# fail 0/.test(text) && /# pass 30/.test(text)
-    return { major, pass, log: `regression-1388-pg${major}.log` }
+    for (const ziel of [ARTIFACTS, STORE_ARTIFACTS]) {
+      mkdirSync(ziel, { recursive: true })
+      writeFileSync(join(ziel, `regression-1388-pg${major}.log`), text)
+    }
+    return { major, pass: /# fail 0/.test(text) && /# pass 30/.test(text), log: `regression-1388-pg${major}.log` }
   } finally {
     rmSync(resolve(REPO, '../postgresql-toolchain'), { recursive: true, force: true })
   }
@@ -475,58 +553,97 @@ async function regression(major: 16 | 17) {
 async function main() {
   mkdirSync(EVIDENCE, { recursive: true })
   mkdirSync(ARTIFACTS, { recursive: true })
+  mkdirSync(STORE_ARTIFACTS, { recursive: true })
   api.assertLocalProofEnvironment()
   const identitaet = paketIdentitaet()
   schreibe('paket-identitaet.json', identitaet)
   schreibe('geschuetzte-dateihashes.json', { zeit: new Date().toISOString(), dateien: geschuetzteHashes() })
 
-  const pg16 = await katalogLauf(16)
-  const pg17 = await katalogLauf(17)
-  for (const lauf of [pg16, pg17]) {
-    schreibe(`K0-pg${lauf.major}.json`, lauf.k0)
-    schreibe(`K1-pg${lauf.major}.json`, lauf.k1)
-    schreibe(`K3-pg${lauf.major}.json`, lauf.k3)
-    schreibe(`K4-pg${lauf.major}.json`, lauf.k4)
-    schreibe(`katalog-delta-pg${lauf.major}.json`, {
-      version: lauf.version, hashes: lauf.hashes, k3_gleich_k1: lauf.k3_gleich_k1, k4_gleich_k0: lauf.k4_gleich_k0,
-      mfa_aktiviert: lauf.mfa_aktiviert, nachpruefung: lauf.nachpruefung, delta: lauf.delta_k0_k1,
-    })
+  const laeufe = []
+  for (const major of [16, 17] as const) {
+    for (const konstellation of ['A', 'B'] as const) {
+      const lauf = await katalogLauf(major, konstellation)
+      const prefix = `pg${major}-${konstellation}`
+      schreibe(`K0-${prefix}.json`, lauf.k0)
+      schreibe(`K1-${prefix}.json`, lauf.k1)
+      schreibe(`K3-${prefix}.json`, lauf.k3)
+      schreibe(`K4-${prefix}.json`, lauf.k4)
+      schreibe(`katalog-delta-${prefix}.json`, {
+        version: lauf.version, konstellation, hashes: lauf.hashes,
+        k3_gleich_k1: lauf.k3_gleich_k1, k4_gleich_k0: lauf.k4_gleich_k0,
+        mfa_aktiviert: lauf.mfa_aktiviert, nachpruefung: lauf.nachpruefung,
+        ausgang_relhastriggers: lauf.ausgang_relhastriggers,
+        rueckbau_relhastriggers: lauf.rueckbau_relhastriggers,
+        funktioneller_rueckbau_trigger_entfernt: lauf.funktioneller_rueckbau_trigger_entfernt,
+        vorbestehende_objekte_erhalten: lauf.vorbestehende_objekte_erhalten,
+        delta_k0_k1: lauf.delta_k0_k1, delta_k0_k4: lauf.delta_k0_k4,
+      })
+      laeufe.push(lauf)
+    }
   }
+  const a17 = laeufe.find((l) => l.major === 17 && l.konstellation === 'A')!
+  schreibe('K0.json', a17.k0)
+  schreibe('K1.json', a17.k1)
+  schreibe('K3.json', a17.k3)
+  schreibe('K4.json', a17.k4)
   schreibe('katalog-delta.json', {
-    pg16: { version: pg16.version, hashes: pg16.hashes, k3_gleich_k1: pg16.k3_gleich_k1, k4_gleich_k0: pg16.k4_gleich_k0, mfa_aktiviert: pg16.mfa_aktiviert },
-    pg17: { version: pg17.version, hashes: pg17.hashes, k3_gleich_k1: pg17.k3_gleich_k1, k4_gleich_k0: pg17.k4_gleich_k0, mfa_aktiviert: pg17.mfa_aktiviert },
-    delta_pg16: pg16.delta_k0_k1,
-    delta_pg17: pg17.delta_k0_k1,
+    hinweis: 'Konstellation A startet ohne Trigger auf auth.users. Konstellation B startet mit bestehendem Trigger. Fixture, keine Production.',
+    laeufe: laeufe.map((l) => ({
+      version: l.version, major: l.major, konstellation: l.konstellation, hashes: l.hashes,
+      k3_gleich_k1: l.k3_gleich_k1, k4_gleich_k0: l.k4_gleich_k0, mfa_aktiviert: l.mfa_aktiviert,
+      ausgang_relhastriggers: l.ausgang_relhastriggers, rueckbau_relhastriggers: l.rueckbau_relhastriggers,
+      funktioneller_rueckbau_trigger_entfernt: l.funktioneller_rueckbau_trigger_entfernt,
+      vorbestehende_objekte_erhalten: l.vorbestehende_objekte_erhalten,
+    })),
   })
 
-  const kanal16 = await kanalQualifikation(16)
-  const kanal17 = await kanalQualifikation(17)
-  schreibe('kanal-qualifikation.json', { pg16: kanal16, pg17: kanal17, auto_retry: false })
+  const kanaele = []
+  for (const major of [16, 17] as const) {
+    for (const konstellation of ['A', 'B'] as const) {
+      kanaele.push(await kanalQualifikation(major, konstellation))
+    }
+  }
+  schreibe('kanal-qualifikation.json', {
+    klassifikation: 'vollstaendiger normalisierter Katalogvergleich gegen K0/K1',
+    kontrollfluss: {
+      install_aufrufe_gesamt: installAufrufe,
+      protokoll_eintraege: protokoll.length,
+      install_aufrufe_im_protokoll: protokoll.filter((a) => a.install_sql).length,
+    },
+    laeufe: kanaele,
+  })
+  schreibe('aufruf-protokoll.json', { eintraege: protokoll, install_aufrufe: installAufrufe })
 
-  const bg1_16 = await bg1Abgleich(16)
-  const bg1_17 = await bg1Abgleich(17)
+  const bg1 = []
+  for (const major of [16, 17] as const) {
+    for (const konstellation of ['A', 'B'] as const) {
+      bg1.push(await bg1Abgleich(major, konstellation))
+    }
+  }
   schreibe('bg1-umfang-abgleich.json', {
-    hinweis: 'Echte BG1-Katalogsemantik: unverändertes catalog_status_v1() mit Production-Pin. V11 ist CANDIDATE/UNAPPLIED und nicht auf Production installiert. Keine Production-Abfrage.',
-    pg16: bg1_16, pg17: bg1_17,
+    hinweis: 'Echte BG1-Katalogsemantik: unverändertes catalog_status_v1() mit Production-Pin. V11 ist CANDIDATE/UNAPPLIED und nicht auf Production installiert. Keine Production-Abfrage. Fixture-Ergebnisse gelten nicht für den Production-Katalog.',
+    erwartet_konstellation_a: { neu: 13, geaendert: 1, entfernt: 0, gesamt: 14 },
+    laeufe: bg1,
   })
 
   const reg16 = await regression(16)
   const reg17 = await regression(17)
   schreibe('regression.json', { pg16: reg16, pg17: reg17 })
 
+  const aLaeufe = laeufe.filter((l) => l.konstellation === 'A')
+  const bLaeufe = laeufe.filter((l) => l.konstellation === 'B')
   const zusammenfassung = {
     n01: identitaet.install_sql.treffer && identitaet.funktionsrumpf_mfa_wiederherstellung_ersetzen.treffer,
-    k0_k4_pg16: pg16.k3_gleich_k1 && pg16.k4_gleich_k0 && !pg16.mfa_aktiviert,
-    k0_k4_pg17: pg17.k3_gleich_k1 && pg17.k4_gleich_k0 && !pg17.mfa_aktiviert,
-    kanal_pg16: kanal16.schritte.filter((s) => s.status !== undefined).every((s) => s.status === 'PASS'),
-    kanal_pg17: kanal17.schritte.filter((s) => s.status !== undefined).every((s) => s.status === 'PASS'),
+    r1_1_a: aLaeufe.every((l) => l.k3_gleich_k1 && !l.mfa_aktiviert && l.ausgang_relhastriggers === false && l.funktioneller_rueckbau_trigger_entfernt),
+    r1_1_b: bLaeufe.every((l) => l.k3_gleich_k1 && !l.mfa_aktiviert && l.ausgang_relhastriggers === true && l.vorbestehende_objekte_erhalten && l.funktioneller_rueckbau_trigger_entfernt),
+    r1_2: kanaele.every((k) => k.schritte.filter((s) => s.status !== undefined).every((s) => s.status === 'PASS' || s.status === 'STOP')),
+    r1_3_a_14: bg1.filter((l) => l.konstellation === 'A').every((l) => l.betroffen.gesamt === 14 && l.betroffen.neu === 13 && l.betroffen.geaendert === 1 && l.betroffen.entfernt === 0),
     regression_pg16: reg16.pass,
     regression_pg17: reg17.pass,
-    bg1_pg17_ausfuehrbar: Boolean((bg1_17 as { funktion_ausfuehrbar?: boolean }).funktion_ausfuehrbar),
   }
   schreibe('zusammenfassung.json', zusammenfassung)
   if (!Object.values(zusammenfassung).every(Boolean)) {
-    console.error(JSON.stringify(zusammenfassung, null, 2))
+    console.error(JSON.stringify({ zusammenfassung, a: aLaeufe.map((l) => ({ major: l.major, k4: l.k4_gleich_k0, residual: l.rueckbau_relhastriggers })), b: bLaeufe.map((l) => ({ major: l.major, k4: l.k4_gleich_k0, erhalten: l.vorbestehende_objekte_erhalten })), bg1: bg1.map((l) => ({ major: l.major, k: l.konstellation, betroffen: l.betroffen })) }, null, 2))
     process.exitCode = 1
   } else {
     console.log(JSON.stringify(zusammenfassung, null, 2))

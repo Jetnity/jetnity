@@ -1,5 +1,5 @@
 {
-  "auftrag": "MFA-P0.1-NATIVE N01",
+  "auftrag": "MFA-P0.1-NATIVE-R1 N01",
   "originalquelle": "scripts/db/mfa-wiederherstellung-1/install.sql aus #1388, unverändert auf main",
   "install_sql": {
     "pfad": "scripts/db/mfa-wiederherstellung-1/install.sql",

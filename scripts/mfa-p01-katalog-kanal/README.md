@@ -4,6 +4,13 @@ Isolierter nativer Nachweis. Keine gehostete Datenbank, keine Production-Zugangs
 
 Das SQL-Paket `scripts/db/mfa-wiederherstellung-1/` und der native Test `lib/auth/wiederherstellung-native.test.ts` bleiben unverändert. Dieser Ordner startet denselben Wegwerf-Cluster über `scripts/db/official-truth-integrated-pilot-1/local-cluster.ts`.
 
+R1 prüft zwei Ausgangskonstellationen auf PostgreSQL 16 und 17:
+
+- A: `auth.users` ohne Trigger (`relhastriggers=false`)
+- B: `auth.users` mit bestehendem Trigger (`relhastriggers=true`)
+
+Die Kanalqualifikation vergleicht den vollständigen normalisierten Katalog. Unbestätigte Ausgänge bleiben unbestätigt, bis ein unabhängiger Vollkatalog-Readback vorliegt. STOP und fehlendes Auto-Retry werden über das Aufrufprotokoll gezählt.
+
 ```bash
 env -u SUPABASE_ACCESS_TOKEN -u SUPABASE_PROJECT_REF \
   -u NEXT_PUBLIC_SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_ANON_KEY \
@@ -11,4 +18,4 @@ env -u SUPABASE_ACCESS_TOKEN -u SUPABASE_PROJECT_REF \
   scripts/mfa-p01-katalog-kanal/lauf.ts
 ```
 
-Ausgabe: `scripts/mfa-p01-katalog-kanal/evidence/` und `/opt/cursor/artifacts/mfa-p01-katalog-kanal/`.
+Ausgabe: `scripts/mfa-p01-katalog-kanal/evidence/`. Der Stand `28b9eabc` liegt unter `evidence/archiv-28b9eabc/`.
