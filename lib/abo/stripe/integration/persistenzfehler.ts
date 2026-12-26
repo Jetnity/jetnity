@@ -266,11 +266,78 @@ function persistenzFehlerNachAdapterRollback(
   return persistenzFehlerNachBestaetigtemRollback(wert, kontext)
 }
 
-// Nur die transaktionsführenden Adapter in speicher.ts und native.test.ts verwenden diesen Lauf.
-export const stripeSchreibadapterLauf = Object.freeze({
-  beginnen: schreibvorgangBeginnen,
-  nachCommitSchliessen: schreibvorgangNachCommitSchliessen,
-  rollbackBereitstellen: schreibvorgangRollbackBereitstellen,
-  unbekanntSchliessen: schreibvorgangUnbekanntSchliessen,
-  nachRollback: persistenzFehlerNachAdapterRollback,
-})
+type AdapterArt = 'speicher' | 'nativ'
+
+export type SchreibadapterLauf = {
+  beginnen: (kontext: SchreibvorgangKontext) => boolean
+  nachCommitSchliessen: (kontext: SchreibvorgangKontext) => void
+  rollbackBereitstellen: (kontext: SchreibvorgangKontext) => boolean
+  unbekanntSchliessen: (
+    kontext: SchreibvorgangKontext,
+    sitzung: SitzungLage,
+    phase: PersistenzPhase,
+    fehler: unknown,
+  ) => PersistenzFehler
+  nachRollback: (wert: unknown, kontext: SchreibvorgangKontext) => PersistenzFehler
+}
+
+const gebundeneAdapterLaeufe = new Map<AdapterArt, SchreibadapterLauf>()
+
+function adapterAufrufErlaubt(): boolean {
+  const stack = new Error().stack ?? ''
+  return /[/\\]lib[/\\]abo[/\\]stripe[/\\]integration[/\\](?:speicher\.ts|native\.test\.ts)(?:$|[?:])/m.test(stack)
+}
+
+function adapterLaufBauen(): SchreibadapterLauf {
+  return Object.freeze({
+    beginnen(kontext: SchreibvorgangKontext): boolean {
+      if (!adapterAufrufErlaubt()) return false
+      return schreibvorgangBeginnen(kontext)
+    },
+    nachCommitSchliessen(kontext: SchreibvorgangKontext): void {
+      if (!adapterAufrufErlaubt()) {
+        kontextSchliessen(kontext)
+        return
+      }
+      schreibvorgangNachCommitSchliessen(kontext)
+    },
+    rollbackBereitstellen(kontext: SchreibvorgangKontext): boolean {
+      if (!adapterAufrufErlaubt()) return false
+      return schreibvorgangRollbackBereitstellen(kontext)
+    },
+    unbekanntSchliessen(
+      kontext: SchreibvorgangKontext,
+      sitzung: SitzungLage,
+      phase: PersistenzPhase,
+      fehler: unknown,
+    ): PersistenzFehler {
+      if (!adapterAufrufErlaubt()) {
+        kontextSchliessen(kontext)
+        return unbekannt(phase === 'VOR_COMMIT' ? 'COMMIT_GESENDET' : phase, sqlstateLesen(fehler))
+      }
+      return schreibvorgangUnbekanntSchliessen(kontext, sitzung, phase, fehler)
+    },
+    nachRollback(wert: unknown, kontext: SchreibvorgangKontext): PersistenzFehler {
+      if (!adapterAufrufErlaubt()) {
+        kontextSchliessen(kontext)
+        return unbekannt('COMMIT_GESENDET', sqlstateLesen(wert))
+      }
+      return persistenzFehlerNachAdapterRollback(wert, kontext)
+    },
+  })
+}
+
+// Nur speicher.ts und native.test.ts dürfen den Lauf binden. Ein fremder Aufrufer erhält keinen Lauf.
+export function adapterLaufBinden(art: AdapterArt): SchreibadapterLauf {
+  if (art !== 'speicher' && art !== 'nativ') {
+    throw new Error('adapter_lauf_nicht_autorisiert')
+  }
+  if (!adapterAufrufErlaubt()) {
+    throw new Error('adapter_lauf_nicht_autorisiert')
+  }
+  const vorhanden = gebundeneAdapterLaeufe.get(art)
+  if (vorhanden) return vorhanden
+  const lauf = adapterLaufBauen()
+  gebundeneAdapterLaeufe.set(art, lauf)
+  return lauf
+}

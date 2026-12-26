@@ -27,7 +27,6 @@ import {
   persistenzFehlerNachSchreibport,
   persistenzFehlerPruefen,
   schreibvorgangKontextAnlegen,
-  stripeSchreibadapterLauf,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
 import { transaktionalenSpeicherAnlegen, type SpeicherOptionen } from '@/lib/abo/stripe/integration/speicher'
 import { integrationLokalVerarbeiten } from '@/lib/abo/stripe/integration/verarbeitung'
@@ -734,12 +733,15 @@ describe('R4: Rollback-Nachweisautorität', () => {
     assert.equal(ohneTransaktion.code, 'UNBEKANNT')
     assert.equal(ohneTransaktion.geschrieben, null)
     const kontext = schreibvorgangKontextAnlegen()
-    const ohneRollback = stripeSchreibadapterLauf.nachRollback(
+    assert.equal('stripeSchreibadapterLauf' in PersistenzFehlerModul, false)
+    assert.equal('adapterLaufBinden' in PersistenzFehlerModul, true)
+    assert.throws(() => PersistenzFehlerModul.adapterLaufBinden('speicher'), /adapter_lauf_nicht_autorisiert/)
+    const ohneRollback = persistenzFehlerNachSchreibport(
       persistenzFehlerErzeugen({ code: 'WIDERSPRUCH', phase: 'VOR_COMMIT', sqlstate: 'JT001' }),
       kontext,
     )
     assert.equal(ohneRollback.code, 'UNBEKANNT')
-    assert.equal(persistenzFehlerNachSchreibport(ohneRollback, kontext).code, 'UNBEKANNT')
+    assert.equal(ohneRollback.geschrieben, null)
   })
 
   test('bestätigter Rollback ist unveränderlich und nur einmal verbrauchbar', async () => {
@@ -936,13 +938,14 @@ describe('R5: nebenläufige Vorgangsbindung und Nachweisautorität', () => {
     assert.equal(ohneAutoritaet.wiederaufnahme, true)
     assert.equal('persistenzFehlerNachAdapterRollback' in PersistenzFehlerModul, false)
     assert.equal('schreibvorgangRollbackBereitstellen' in PersistenzFehlerModul, false)
-    const ohneLauf = stripeSchreibadapterLauf.nachRollback(fingiert, schreibvorgangKontextAnlegen())
-    assert.equal(ohneLauf.code, 'UNBEKANNT')
-    const nurBeginn = schreibvorgangKontextAnlegen()
-    assert.equal(stripeSchreibadapterLauf.beginnen(nurBeginn), true)
-    const ohneBereitenRollback = stripeSchreibadapterLauf.nachRollback(fingiert, nurBeginn)
-    assert.equal(ohneBereitenRollback.code, 'UNBEKANNT')
-    assert.equal(ohneBereitenRollback.geschrieben, null)
+    assert.equal('stripeSchreibadapterLauf' in PersistenzFehlerModul, false)
+    assert.throws(() => PersistenzFehlerModul.adapterLaufBinden('speicher'), /adapter_lauf_nicht_autorisiert/)
+    assert.throws(() => PersistenzFehlerModul.adapterLaufBinden('nativ'), /adapter_lauf_nicht_autorisiert/)
+    const mintKontext = schreibvorgangKontextAnlegen()
+    const fingierterNachweis = persistenzFehlerNachSchreibport(fingiert, mintKontext)
+    assert.equal(fingierterNachweis.code, 'UNBEKANNT')
+    assert.equal(fingierterNachweis.geschrieben, null)
+    assert.equal(fingierterNachweis.wiederaufnahme, true)
   })
 
   test('G05: tatsächlich bestätigter eigener Rollback bleibt UNVERAENDERT', async () => {

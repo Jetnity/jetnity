@@ -7,9 +7,9 @@ import { aboBerechtigt, STRIPE_ANBIETER } from '../uebersetzung'
 import { fingerabdruckLokalBilden, type FingerEingabe } from './fingerabdruck'
 import { identitaetGleich, identitaetHashBilden, type EreignisIdentitaet } from './identitaet'
 import {
+  adapterLaufBinden,
   persistenzFehlerErzeugen,
   schreibvorgangKontextAnlegen,
-  stripeSchreibadapterLauf,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
@@ -17,6 +17,8 @@ import {
   type SchreibvorgangKontext,
   type SitzungLage,
 } from './persistenzfehler'
+
+const stripeSchreibadapterLauf = adapterLaufBinden('speicher')
 export type VerarbeitungsEingabe = FingerEingabe & {
   fingerabdruck: string
   jetztMs: number

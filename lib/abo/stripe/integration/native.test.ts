@@ -27,10 +27,10 @@ import {
 } from '@/lib/abo/stripe/integration/identitaet'
 import * as PersistenzFehlerModul from '@/lib/abo/stripe/integration/persistenzfehler'
 import {
+  adapterLaufBinden,
   persistenzFehlerErzeugen,
   persistenzFehlerNachSchreibport,
   schreibvorgangKontextAnlegen,
-  stripeSchreibadapterLauf,
   sitzungAnlegen,
   sitzungNachFehler,
   sitzungWiederverwendenErlaubt,
@@ -38,6 +38,8 @@ import {
   type SchreibvorgangKontext,
   type SitzungLage,
 } from '@/lib/abo/stripe/integration/persistenzfehler'
+
+const stripeSchreibadapterLauf = adapterLaufBinden('nativ')
 import type { VerarbeitungsEingabe } from '@/lib/abo/stripe/integration/speicher'
 
 const ausfuehren = promisify(execFile)
@@ -1059,6 +1061,7 @@ test('Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag', async 
       g04Kontext,
     )
     assert.equal(g04.code, 'UNBEKANNT')
+    assert.equal('stripeSchreibadapterLauf' in PersistenzFehlerModul, false)
     const g04OhneRollback = stripeSchreibadapterLauf.nachRollback(
       persistenzFehlerErzeugen({ code: 'UNVERAENDERT', phase: 'VOR_COMMIT' }),
       g04Kontext,
