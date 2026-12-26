@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: A01 Vertragskonsistenz mit dem bestehenden Abschnittsunterlagen-Pin
+ok 1 - A01 Vertragskonsistenz mit dem bestehenden Abschnittsunterlagen-Pin
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A02 Dokument bindet an Reise, Eigentümer und Originalplanpunkt
+ok 2 - A02 Dokument bindet an Reise, Eigentümer und Originalplanpunkt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A03 Unbekannte Original-ID und fremder Eigentümer werden abgewiesen
+ok 3 - A03 Unbekannte Original-ID und fremder Eigentümer werden abgewiesen
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A04 MIME und Signatur müssen übereinstimmen
+ok 4 - A04 MIME und Signatur müssen übereinstimmen
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A05 Zwei-Phasen-Speichern ohne Erfolgsmeldung bei Teilfehler
+ok 5 - A05 Zwei-Phasen-Speichern ohne Erfolgsmeldung bei Teilfehler
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A06 Unbestätigtes Objekt bleibt unsichtbar und wird bereinigt
+ok 6 - A06 Unbestätigtes Objekt bleibt unsichtbar und wird bereinigt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A07 Retry mit derselben clientRef erzeugt keine zweite Dokument-ID
+ok 7 - A07 Retry mit derselben clientRef erzeugt keine zweite Dokument-ID
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A08 Retry nach verlorener Bestätigung schliesst denselben Auftrag ab
+ok 8 - A08 Retry nach verlorener Bestätigung schliesst denselben Auftrag ab
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A09 Retry-Konflikt bei abweichendem Inhalt
+ok 9 - A09 Retry-Konflikt bei abweichendem Inhalt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A10 Verwaistes Objekt ohne Metadaten wird erkannt und entfernt
+ok 10 - A10 Verwaistes Objekt ohne Metadaten wird erkannt und entfernt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A11 Löschfehler bestätigt keine Löschung
+ok 11 - A11 Löschfehler bestätigt keine Löschung
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A12 Bestätigtes Entfernen löscht Metadaten und Objekt
+ok 12 - A12 Bestätigtes Entfernen löscht Metadaten und Objekt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A13 Planpunktlöschung setzt entscheid_offen ohne stilles Löschen
+ok 13 - A13 Planpunktlöschung setzt entscheid_offen ohne stilles Löschen
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A14 Reiselöschung entfernt Objekte vor der Abschlussmeldung
+ok 14 - A14 Reiselöschung entfernt Objekte vor der Abschlussmeldung
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A15 Kontolöschung erreicht alle Eigentümerobjekte
+ok 15 - A15 Kontolöschung erreicht alle Eigentümerobjekte
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A16 Export ist eigentümergebunden und ohne öffentliche URL
+ok 16 - A16 Export ist eigentümergebunden und ohne öffentliche URL
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A17 Gastspeichern und unsichere Übernahme bleiben fail-closed
+ok 17 - A17 Gastspeichern und unsichere Übernahme bleiben fail-closed
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A18 Übernahme mit stabiler Zuordnung erhält documentId
+ok 18 - A18 Übernahme mit stabiler Zuordnung erhält documentId
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A19 Übernahme ohne Mapping eines Dokuments bleibt gesperrt
+ok 19 - A19 Übernahme ohne Mapping eines Dokuments bleibt gesperrt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A20 Kostenmodell bleibt CHF 0 und ohne Live-Kontingent
+ok 20 - A20 Kostenmodell bleibt CHF 0 und ohne Live-Kontingent
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A21 Audit enthält keine Dokumentinhalte
+ok 21 - A21 Audit enthält keine Dokumentinhalte
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A22 Öffnen prüft Reise, Planpunkt und Eigentümer
+ok 22 - A22 Öffnen prüft Reise, Planpunkt und Eigentümer
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A23 Bestätigte Referenz ohne Objekt bleibt als ungeklärter Bestandsfall erhalten
+ok 23 - A23 Bestätigte Referenz ohne Objekt bleibt als ungeklärter Bestandsfall erhalten
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A24 Bereinigung entfernt nur unbestätigte Uploads, nicht bestätigte Altbestände
+ok 24 - A24 Bereinigung entfernt nur unbestätigte Uploads, nicht bestätigte Altbestände
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A25 Planpunktlöschung bestätigt keinen unbestätigten Speichervorgang
+ok 25 - A25 Planpunktlöschung bestätigt keinen unbestätigten Speichervorgang
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A26 Fehlgeschlagene Löschung verändert den vorherigen Bestätigungszustand nicht
+ok 26 - A26 Fehlgeschlagene Löschung verändert den vorherigen Bestätigungszustand nicht
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A27 Bestätigte Planpunktlöschung bleibt entscheid_offen und speicherseitig bestätigt
+ok 27 - A27 Bestätigte Planpunktlöschung bleibt entscheid_offen und speicherseitig bestätigt
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+# Subtest: A28 Sechs Produktzustände bleiben unverändert
+ok 28 - A28 Sechs Produktzustände bleiben unverändert
+  ---
+  duration_ms: 0
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 0

@@ -1,0 +1,30 @@
+{
+  "zustand": "ARCHITECTURE_PREPARATION_ONLY",
+  "installation": false,
+  "aktivierung": false,
+  "externeAufrufe": false,
+  "echteBenutzerdokumente": false,
+  "kostenChf": 0,
+  "basisSha": "c9016ecb13e7fce73e254a50da6b67cff2f63bb1",
+  "corridorGeprueft": true,
+  "tests": "PASS",
+  "a0r1": "PASS",
+  "vertragskonsistenz": "PASS",
+  "liveStorage": "NOT_RUN",
+  "liveKontingent": "BLOCKED",
+  "geschuetzteHashes": {
+    "lib/trips/abschnittsunterlagen.ts": "160f4a62e1b2d9de250ee3af7ca3d1f16397b34ff07338ae2351f941f62e348c",
+    "lib/trips/abschnittsunterlagen.test.ts": "3a32bbd183fb1488c0cd51001a4cc2953cf5976ef9160641e8c572e7f8efa3e3",
+    "lib/trips/abschnittsunterlagen-b01-b05.test.ts": "6b196ed40c16312063556fcaaaa9bd755a4c05e515e0fe6a6ea1eb7361098959",
+    "docs/WORKSPACE_ABSCHNITTSUNTERLAGEN_2026-12-23.md": "f86f1e9ecc2a08926dca6c0982d035b9a265d316de056cbe9f62c79def0224ae",
+    "docs/DATENBANK.md": "5310ff22afc3d818f281da658d2f491f183a894af3e6a6952c0aca1b5f964c6f",
+    "lib/trips/abbildung.ts": "c90987a1699bcae1a6e400ff76bdbb22f34d84afaf10f450a11945c3735b2509",
+    "lib/account/datenexport.ts": "9e02991840edfd09fedc54d71e1268b0396df509772de74f113195a3abd2756d",
+    "types/trips.ts": "cdf7a10fa6060cc732e923c7e7239dafe58f26e1e79cd057e62ea14ebefcf3d4",
+    "supabase/migrations/20260829140000_trip_item_commercial_provenance.sql": "e85ded3f0fdbdc5a97bca8af796fa4ce9b0283cb27d06f83ab26f0cd16f11404",
+    "docs/ACTIVE_WORK_STATUS.md": "26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000",
+    "DECISIONS.md": "07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56",
+    "package.json": "e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c",
+    ".github/workflows/ci.yml": "3980d4c113f47f59af27085b41348529a7a5ddbd41037ea2adf16ef0685841ce"
+  }
+}
