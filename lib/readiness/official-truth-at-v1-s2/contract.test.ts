@@ -85,6 +85,20 @@ function closedAnswer(decision: ReturnType<typeof evaluateAtV1S2DisabledGate>) {
   assert.equal(atV1S2CustomerPublicationAllowed(), false)
 }
 
+const ALLOWED_ISOLATED_S2_CONSUMERS = Object.freeze([
+  'lib/readiness/official-truth-at-v1-s3/request-boundary.ts',
+  'lib/readiness/official-truth-at-v1-s3/public-response.ts',
+] as const)
+
+function repoRelative(absolute: string): string {
+  const prefix = REPO.endsWith('/') ? REPO : `${REPO}/`
+  return absolute.startsWith(prefix) ? absolute.slice(prefix.length) : absolute
+}
+
+function isAllowedIsolatedS2Consumer(relative: string): boolean {
+  return (ALLOWED_ISOLATED_S2_CONSUMERS as readonly string[]).includes(relative)
+}
+
 function productionConsumers(): string[] {
   const roots = ['app', 'components', 'lib', 'hooks']
   const hits: string[] = []
@@ -105,7 +119,7 @@ function productionConsumers(): string[] {
         || body.includes('evaluateAtV1S2DisabledGate')
         || body.includes('parseAtV1S2RequestEnvelope')
         || body.includes('evaluateAtV1S2ScopeInput')) {
-        hits.push(path)
+        hits.push(repoRelative(path))
       }
     }
   }
@@ -113,7 +127,14 @@ function productionConsumers(): string[] {
     const dir = join(REPO, root)
     if (existsSync(dir)) walk(dir)
   }
-  return hits
+  return hits.sort()
+}
+
+function classifyS2Consumers(hits: readonly string[]) {
+  return {
+    allowed: hits.filter(path => isAllowedIsolatedS2Consumer(path)).sort(),
+    unauthorized: hits.filter(path => !isAllowedIsolatedS2Consumer(path)).sort(),
+  }
 }
 
 function sourceHasRuntimeIo(relative: string): boolean {
@@ -454,7 +475,32 @@ test('16 productive import path stays at zero and protected identities stay unch
   assert.doesNotMatch(route, /official-truth-at-v1-s2/)
   assert.doesNotMatch(page, /official-truth-at-v1-s2/)
   assert.doesNotMatch(decoder, /official-truth-at-v1-s2/)
-  assert.deepEqual(productionConsumers(), [])
+  const classified = classifyS2Consumers(productionConsumers())
+  assert.deepEqual(classified.allowed, [...ALLOWED_ISOLATED_S2_CONSUMERS].sort())
+  assert.deepEqual(classified.unauthorized, [])
+  for (const relative of ALLOWED_ISOLATED_S2_CONSUMERS) {
+    const body = readFileSync(join(REPO, relative), 'utf8')
+    assert.equal(
+      body.includes('official-truth-at-v1-s2')
+        || body.includes('evaluateAtV1S2DisabledGate')
+        || body.includes('parseAtV1S2RequestEnvelope')
+        || body.includes('evaluateAtV1S2ScopeInput'),
+      true,
+      relative,
+    )
+  }
+  const synthetic = classifyS2Consumers([
+    ...ALLOWED_ISOLATED_S2_CONSUMERS,
+    'lib/readiness/official-truth-at-v1-s3/contract.test.ts',
+    'lib/readiness/official-truth-at-v1-s3/extra-consumer.ts',
+    'app/api/readiness/at-visa/route.ts',
+  ])
+  assert.deepEqual(synthetic.allowed, [...ALLOWED_ISOLATED_S2_CONSUMERS].sort())
+  assert.deepEqual(synthetic.unauthorized, [
+    'app/api/readiness/at-visa/route.ts',
+    'lib/readiness/official-truth-at-v1-s3/contract.test.ts',
+    'lib/readiness/official-truth-at-v1-s3/extra-consumer.ts',
+  ])
   const s2 = [
     'lib/readiness/official-truth-at-v1-s2/scope-input.ts',
     'lib/readiness/official-truth-at-v1-s2/request-envelope.ts',

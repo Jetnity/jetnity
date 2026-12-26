@@ -241,7 +241,8 @@ async function readBoundedBody(
 
 function decodeUtf8(bytes: Uint8Array): string | null {
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    // Keep a leading U+FEFF so the accepted S2 envelope can still reject BOM.
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
   } catch {
     return null
   }

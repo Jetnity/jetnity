@@ -52,7 +52,7 @@ const PROTECTED_BLOBS = Object.freeze({
   'lib/readiness/official-truth-at-v1-s2/scope-input.ts': '8612747c797ed4e143627b49810fb6a9e374a876',
   'lib/readiness/official-truth-at-v1-s2/request-envelope.ts': '256c1bc9d585086aeefc708faab87cab55e04a46',
   'lib/readiness/official-truth-at-v1-s2/disabled-gate.ts': '6b08278fc64402fe4f3b890e43491be2f586c16f',
-  'lib/readiness/official-truth-at-v1-s2/contract.test.ts': 'f5044ba82b4135719b85e83b64952fe0b5756be4',
+  'lib/readiness/official-truth-at-v1-s2/contract.test.ts': 'd3e4158933143d146ae56fd9f441a5f1f0688dee',
   'docs/OFFICIAL_TRUTH_AT_V1_S2_HANDOFF_2026-12-26.md': '9ad7a8534a7770a10a36d1dee22c8038deb7a57c',
 })
 
@@ -290,6 +290,27 @@ test('5 duplicate keys, invalid JSON and invalid UTF-8 are rejected', async () =
   assertNeutralPublic(utf8)
 })
 
+test('5b leading UTF-8 BOM stays rejected by unchanged S2 raw JSON semantics', async () => {
+  const bomBody = new Uint8Array(3 + bytesOf(RAW).byteLength)
+  bomBody.set([0xef, 0xbb, 0xbf], 0)
+  bomBody.set(bytesOf(RAW), 3)
+  const decoded = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bomBody)
+  assert.equal(decoded.charCodeAt(0), 0xfeff)
+  const stripped = new TextDecoder('utf-8', { fatal: true }).decode(bomBody)
+  assert.equal(stripped.charCodeAt(0) === 0xfeff, false)
+
+  const decision = await evaluateAtV1S3RequestBoundary(postRequest({
+    body: streamOf([bomBody]),
+  }), SERVER)
+  assert.equal(decision.status, 'rejected')
+  assert.equal(decision.scopeAdmitted, false)
+  assert.equal(decision.reason, 'invalid_json')
+  assertNeutralPublic(decision)
+
+  const boundary = readFileSync(join(REPO, 'lib/readiness/official-truth-at-v1-s3/request-boundary.ts'), 'utf8')
+  assert.match(boundary, /ignoreBOM:\s*true/)
+})
+
 test('6 invalid scope and missing confirmations stay rejected', async () => {
   const cases = [
     { ...SCOPE, destinationCountryCode: 'DE', confirmations: { ...SCOPE.confirmations, destination: { confirmed: true, value: 'DE' } } },
@@ -428,4 +449,59 @@ test('10 S3 reuses S2, stays offline, and has no productive import path', async 
   const route = readFileSync(join(REPO, 'app/api/readiness/at-visa/route.ts'), 'utf8')
   assert.doesNotMatch(route, /official-truth-at-v1-s3/)
   assert.deepEqual(productionConsumers(), [])
+})
+
+test('11 R1 consumer allowlist stays exact and unauthorized S2 consumers still fail', () => {
+  const allowed = [
+    'lib/readiness/official-truth-at-v1-s3/request-boundary.ts',
+    'lib/readiness/official-truth-at-v1-s3/public-response.ts',
+  ]
+  const s2Test = readFileSync(join(REPO, 'lib/readiness/official-truth-at-v1-s2/contract.test.ts'), 'utf8')
+  for (const relative of allowed) {
+    assert.match(s2Test, new RegExp(relative.replaceAll('/', '\\/')))
+    const body = readFileSync(join(REPO, relative), 'utf8')
+    assert.equal(body.includes('official-truth-at-v1-s2'), true, relative)
+  }
+  assert.doesNotMatch(s2Test, /path\.includes\(`\$\{join\('lib', 'readiness', 'official-truth-at-v1-s3'\)\}`\)/)
+  assert.match(s2Test, /classified\.unauthorized/)
+  assert.match(s2Test, /extra-consumer\.ts/)
+
+  const hits: string[] = []
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      const stat = statSync(path)
+      if (stat.isDirectory()) {
+        if (name === 'node_modules' || name.startsWith('.')) continue
+        walk(path)
+        continue
+      }
+      if (!/\.(ts|tsx|js|jsx|mjs|cjs)$/.test(name)) continue
+      if (/\.test\.(ts|tsx|js|mjs)$/.test(name)) continue
+      if (path.includes(`${join('lib', 'readiness', 'official-truth-at-v1-s2')}`)) continue
+      const body = readFileSync(path, 'utf8')
+      if (body.includes('official-truth-at-v1-s2')
+        || body.includes('evaluateAtV1S2DisabledGate')
+        || body.includes('parseAtV1S2RequestEnvelope')
+        || body.includes('evaluateAtV1S2ScopeInput')) {
+        hits.push(path.slice(REPO.length))
+      }
+    }
+  }
+  for (const root of ['app', 'components', 'lib', 'hooks']) {
+    const dir = join(REPO, root)
+    if (existsSync(dir)) walk(dir)
+  }
+  hits.sort()
+  assert.deepEqual(hits, [...allowed].sort())
+
+  const unauthorized = [
+    ...hits,
+    'lib/readiness/official-truth-at-v1-s3/extra-consumer.ts',
+    'app/api/readiness/at-visa/route.ts',
+  ].filter(path => !allowed.includes(path))
+  assert.deepEqual(unauthorized.sort(), [
+    'app/api/readiness/at-visa/route.ts',
+    'lib/readiness/official-truth-at-v1-s3/extra-consumer.ts',
+  ])
 })
