@@ -1,0 +1,10 @@
+date=2026-12-26T04:37:18Z
+cwd=/agent/repos/jetnity
+head=c9016ecb13e7fce73e254a50da6b67cff2f63bb1
+tree=7c7019d9f466992f87208a01b3ea61a409d28784
+branch=diagnose/tw9-route-hinweise-flake-d0-20261226
+node=v22.24.0
+chrome=Google Chrome 148.0.7778.96 
+playwright=Version 1.55.0
+chromium.launch 140.0.7339.16
+uname=Linux cursor 6.12.120+ #1 SMP PREEMPT_DYNAMIC Wed Dec 23 00:59:52 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux

@@ -1,0 +1,60 @@
+{
+  "kanal": "chromium",
+  "version": "140.0.7339.16",
+  "laeufeJeKombi": 2,
+  "hoehen": [
+    120,
+    112
+  ],
+  "gesamt": 8,
+  "originalHoldRafFail": 0,
+  "timeout": 0,
+  "oszillation1px": 0,
+  "holdRafWerte": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "haltEndeMs": [
+    23,
+    25,
+    206,
+    191,
+    28,
+    27,
+    182,
+    189
+  ],
+  "band": [
+    47,
+    39
+  ],
+  "knopfHoehe": [
+    62
+  ],
+  "wechsel": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "maxDelta": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

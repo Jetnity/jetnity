@@ -1,0 +1,1612 @@
+{
+  "zusammenfassung": {
+    "kanal": "chromium",
+    "version": "140.0.7339.16",
+    "laeufeJeKombi": 2,
+    "hoehen": [
+      120,
+      112
+    ],
+    "gesamt": 8,
+    "originalHoldRafFail": 0,
+    "timeout": 0,
+    "oszillation1px": 0,
+    "holdRafWerte": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "haltEndeMs": [
+      23,
+      25,
+      206,
+      191,
+      28,
+      27,
+      182,
+      189
+    ],
+    "band": [
+      47,
+      39
+    ],
+    "knopfHoehe": [
+      62
+    ],
+    "wechsel": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "maxDelta": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "faelle": [
+    {
+      "nr": 1,
+      "height": 120,
+      "zurueckhalten": false,
+      "dauerMs": 2191,
+      "timeout": false,
+      "haltEndeMs": 23,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 1,
+        "holdRafIds": [
+          33
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 12,
+        "rafCancels": 5,
+        "rafFires": 126,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3482.5,
+            "art": "request",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3499.2000000001863,
+            "art": "fire",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3499.399999999907,
+            "art": "request",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3515.899999999907,
+            "art": "fire",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3516,
+            "art": "request",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3532.5,
+            "art": "fire",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3532.5,
+            "art": "request",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3549.100000000093,
+            "art": "fire",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3549.2000000001863,
+            "art": "request",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3565.7999999998137,
+            "art": "fire",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3565.899999999907,
+            "art": "request",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3582.5,
+            "art": "fire",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    },
+    {
+      "nr": 2,
+      "height": 120,
+      "zurueckhalten": false,
+      "dauerMs": 2132,
+      "timeout": false,
+      "haltEndeMs": 25,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 1,
+        "holdRafIds": [
+          33
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 12,
+        "rafCancels": 5,
+        "rafFires": 126,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3260.2999999998137,
+            "art": "request",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3276.7999999998137,
+            "art": "fire",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3276.899999999907,
+            "art": "request",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3293.600000000093,
+            "art": "fire",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3293.600000000093,
+            "art": "request",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3310.1999999997206,
+            "art": "fire",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3310.2999999998137,
+            "art": "request",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3326.899999999907,
+            "art": "fire",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3326.899999999907,
+            "art": "request",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3343.600000000093,
+            "art": "fire",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3343.6999999997206,
+            "art": "request",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3360.1999999997206,
+            "art": "fire",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    },
+    {
+      "nr": 1,
+      "height": 120,
+      "zurueckhalten": true,
+      "dauerMs": 2286,
+      "timeout": false,
+      "haltEndeMs": 206,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 3,
+        "holdRafIds": [
+          29,
+          30,
+          31
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 32,
+        "rafCancels": 14,
+        "rafFires": 148,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3432.2000000001863,
+            "art": "request",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3448.8000000002794,
+            "art": "fire",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3448.9000000003725,
+            "art": "request",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3465.4000000003725,
+            "art": "fire",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3465.5,
+            "art": "request",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3482,
+            "art": "fire",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3482.100000000093,
+            "art": "request",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3498.8000000002794,
+            "art": "fire",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3498.9000000003725,
+            "art": "request",
+            "id": 153,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3515.4000000003725,
+            "art": "fire",
+            "id": 153,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3515.5,
+            "art": "request",
+            "id": 154,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3532.100000000093,
+            "art": "fire",
+            "id": 154,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    },
+    {
+      "nr": 2,
+      "height": 120,
+      "zurueckhalten": true,
+      "dauerMs": 2307,
+      "timeout": false,
+      "haltEndeMs": 191,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 1,
+        "holdRafIds": [
+          32
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 46.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 120,
+        "band": 47,
+        "y": 3526,
+        "innerHeight": 120,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 31,
+        "rafCancels": 14,
+        "rafFires": 147,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2303,
+          3534,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3562.600000000093,
+            "art": "request",
+            "id": 148,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3579.2000000001863,
+            "art": "fire",
+            "id": 148,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3579.3000000002794,
+            "art": "request",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3595.8000000002794,
+            "art": "fire",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3595.9000000003725,
+            "art": "request",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3612.5,
+            "art": "fire",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3612.5,
+            "art": "request",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3629.100000000093,
+            "art": "fire",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3629.2000000001863,
+            "art": "request",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3645.8000000002794,
+            "art": "fire",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3645.9000000003725,
+            "art": "request",
+            "id": 153,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3662.5,
+            "art": "fire",
+            "id": 153,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    },
+    {
+      "nr": 1,
+      "height": 112,
+      "zurueckhalten": false,
+      "dauerMs": 2097,
+      "timeout": false,
+      "haltEndeMs": 28,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 1,
+        "holdRafIds": [
+          33
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 12,
+        "rafCancels": 5,
+        "rafFires": 126,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3363.5,
+            "art": "request",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3380,
+            "art": "fire",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3380.100000000093,
+            "art": "request",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3396.7000000001863,
+            "art": "fire",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3396.8000000002794,
+            "art": "request",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3413.4000000003725,
+            "art": "fire",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3413.600000000093,
+            "art": "request",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3430.100000000093,
+            "art": "fire",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3430.2000000001863,
+            "art": "request",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3446.7000000001863,
+            "art": "fire",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3446.8000000002794,
+            "art": "request",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3463.3000000002794,
+            "art": "fire",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    },
+    {
+      "nr": 2,
+      "height": 112,
+      "zurueckhalten": false,
+      "dauerMs": 2092,
+      "timeout": false,
+      "haltEndeMs": 27,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 3,
+        "holdRafIds": [
+          30,
+          31,
+          32
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 12,
+        "rafCancels": 5,
+        "rafFires": 126,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3270.8000000002794,
+            "art": "request",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3287.7000000001863,
+            "art": "fire",
+            "id": 129,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3287.8000000002794,
+            "art": "request",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3304.100000000093,
+            "art": "fire",
+            "id": 130,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3304.3000000002794,
+            "art": "request",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3320.8000000002794,
+            "art": "fire",
+            "id": 131,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3320.899999999907,
+            "art": "request",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3337.5,
+            "art": "fire",
+            "id": 132,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3337.5,
+            "art": "request",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3354,
+            "art": "fire",
+            "id": 133,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3354.100000000093,
+            "art": "request",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3370.8000000002794,
+            "art": "fire",
+            "id": 134,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    },
+    {
+      "nr": 1,
+      "height": 112,
+      "zurueckhalten": true,
+      "dauerMs": 2290,
+      "timeout": false,
+      "haltEndeMs": 182,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 1,
+        "holdRafIds": [
+          34
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 30,
+        "rafCancels": 14,
+        "rafFires": 146,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3491.100000000093,
+            "art": "request",
+            "id": 147,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3507.7000000001863,
+            "art": "fire",
+            "id": 147,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3507.7000000001863,
+            "art": "request",
+            "id": 148,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3524.4000000003725,
+            "art": "fire",
+            "id": 148,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3524.5,
+            "art": "request",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3541,
+            "art": "fire",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3541.100000000093,
+            "art": "request",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3557.7000000001863,
+            "art": "fire",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3557.7000000001863,
+            "art": "request",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3574.3000000002794,
+            "art": "fire",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3574.5,
+            "art": "request",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3591,
+            "art": "fire",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    },
+    {
+      "nr": 2,
+      "height": 112,
+      "zurueckhalten": true,
+      "dauerMs": 2254,
+      "timeout": false,
+      "haltEndeMs": 189,
+      "vorherY": 202,
+      "nachRueckkehr": {
+        "halten": true,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 1,
+        "holdRafIds": [
+          32
+        ],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "nachHalt": {
+        "halten": false,
+        "aktiv": true,
+        "top": 73.0625,
+        "bottom": 135.0625,
+        "hoehe": 62,
+        "sichtbar": 38.9375,
+        "voll": false,
+        "oben": 73,
+        "unten": 112,
+        "band": 39,
+        "y": 3526,
+        "innerHeight": 112,
+        "holdRaf": 0,
+        "holdRafIds": [],
+        "baender": [
+          {
+            "tag": "header",
+            "position": "sticky",
+            "top": 0,
+            "bottom": 73,
+            "height": 73
+          }
+        ]
+      },
+      "spaeter": {
+        "y": 3526,
+        "wechsel": 0,
+        "maxDelta": 0,
+        "ys": [
+          3526
+        ],
+        "halten": false,
+        "holdRaf": 0,
+        "leftover": [],
+        "rafRequestsWhileHold": 31,
+        "rafCancels": 14,
+        "rafFires": 147,
+        "scrollEvents": 6,
+        "scrollendEvents": 5,
+        "scrollYs": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528,
+          3526
+        ],
+        "uniqueScrollY": [
+          2307,
+          3538,
+          202,
+          3526,
+          3528
+        ],
+        "letzteRaf": [
+          {
+            "t": 3428.5,
+            "art": "request",
+            "id": 148,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3445.100000000093,
+            "art": "fire",
+            "id": 148,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3445.2000000001863,
+            "art": "request",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3461.7999999998137,
+            "art": "fire",
+            "id": 149,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3461.7999999998137,
+            "art": "request",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3478.2999999998137,
+            "art": "fire",
+            "id": 150,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3478.399999999907,
+            "art": "request",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3495,
+            "art": "fire",
+            "id": 151,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3495.100000000093,
+            "art": "request",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3511.7999999998137,
+            "art": "fire",
+            "id": 152,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          },
+          {
+            "t": 3511.7999999998137,
+            "art": "request",
+            "id": 153,
+            "halten": false,
+            "y": 3526,
+            "stack": "Error\n    at window.requestAnimationFrame (<anonymous>:15:24)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:358)\n    at <anonymous>:19:11"
+          },
+          {
+            "t": 3528.399999999907,
+            "art": "fire",
+            "id": 153,
+            "halten": false,
+            "y": 3526,
+            "stack": ""
+          }
+        ]
+      },
+      "originalFail": false,
+      "oszillation1px": false,
+      "errors": []
+    }
+  ]
+}

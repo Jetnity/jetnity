@@ -1,0 +1,85 @@
+2026-12-26T02:34:48.3895124Z   ...
+2026-12-26T02:34:48.3895921Z # Subtest: Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimmen überein
+2026-12-26T02:34:48.3897021Z ok 4629 - Tageshinweis: angekündigter Reisetag, URL, Auswahl und Überschrift stimmen überein
+2026-12-26T02:34:48.3897678Z   ---
+2026-12-26T02:34:48.3898051Z   duration_ms: 3187.505099
+2026-12-26T02:34:48.3898748Z   type: 'test'
+2026-12-26T02:34:48.3899128Z   ...
+2026-12-26T02:34:48.3900175Z # Subtest: I: manuelle Änderung über den vorhandenen Planpunktweg aktualisiert die Routekarte
+2026-12-26T02:34:48.3901290Z ok 4630 - I: manuelle Änderung über den vorhandenen Planpunktweg aktualisiert die Routekarte
+2026-12-26T02:34:48.3901924Z   ---
+2026-12-26T02:34:48.3902314Z   duration_ms: 2327.972992
+2026-12-26T02:34:48.3902709Z   type: 'test'
+2026-12-26T02:34:48.3903056Z   ...
+2026-12-26T02:34:48.3918622Z # Subtest: Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar
+2026-12-26T02:34:48.3919732Z ok 4631 - Aufklappknopf der Routenhinweise bleibt nach Öffnen und Schliessen sichtbar
+2026-12-26T02:34:48.3920539Z   ---
+2026-12-26T02:34:48.3920918Z   duration_ms: 7682.689123
+2026-12-26T02:34:48.3921321Z   type: 'test'
+2026-12-26T02:34:48.3921661Z   ...
+2026-12-26T02:34:48.3922499Z # Subtest: A03-R1: Tippfläche verlangt Layout- und geometrische Höhe, Float-Toleranz bleibt eng
+2026-12-26T02:34:48.3923756Z ok 4632 - A03-R1: Tippfläche verlangt Layout- und geometrische Höhe, Float-Toleranz bleibt eng
+2026-12-26T02:34:48.3924946Z   ---
+2026-12-26T02:34:48.3925401Z   duration_ms: 2092.575802
+2026-12-26T02:34:48.3925894Z   type: 'test'
+2026-12-26T02:34:48.3926327Z   ...
+2026-12-26T02:34:48.3927158Z # Subtest: B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route
+2026-12-26T02:34:48.3928416Z ok 4633 - B1/B2: Audit-Rückkehr bleibt sichtbar, auch nach aufgeklappter Route
+2026-12-26T02:34:48.3929234Z   ---
+2026-12-26T02:34:48.3929700Z   duration_ms: 22866.688387
+2026-12-26T02:34:48.3930291Z   type: 'test'
+2026-12-26T02:34:48.3930722Z   ...
+2026-12-26T02:34:50.8948673Z # Subtest: Rückkehrkorrektur endet auch ohne Scrollbewegung und ohne scrollend
+2026-12-26T02:34:50.8950363Z ok 4634 - Rückkehrkorrektur endet auch ohne Scrollbewegung und ohne scrollend
+2026-12-26T02:34:50.8951453Z   ---
+2026-12-26T02:34:50.8951865Z   duration_ms: 2521.453757
+2026-12-26T02:34:50.8952310Z   type: 'test'
+2026-12-26T02:34:50.8952711Z   ...
+2026-12-26T02:35:04.5293089Z # Subtest: Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück
+2026-12-26T02:35:04.5363836Z ok 4635 - Rückkehrkorrektur endet selbst und zieht nach Abbruch nicht zurück
+2026-12-26T02:35:04.5401489Z   ---
+2026-12-26T02:35:04.5455514Z   duration_ms: 13630.967561
+2026-12-26T02:35:04.5515188Z   type: 'test'
+2026-12-26T02:35:04.5515625Z   ...
+2026-12-26T02:35:15.4004535Z # Subtest: Rückkehrkorrektur endet nach Bewegung auch ohne zugestelltes scrollend
+2026-12-26T02:35:15.4026364Z ok 4636 - Rückkehrkorrektur endet nach Bewegung auch ohne zugestelltes scrollend
+2026-12-26T02:35:15.4027872Z   ---
+2026-12-26T02:35:15.4029926Z   duration_ms: 10872.659468
+2026-12-26T02:35:15.4030579Z   type: 'test'
+2026-12-26T02:35:15.4030969Z   ...
+2026-12-26T02:35:18.2779076Z # Subtest: Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
+2026-12-26T02:35:18.2793552Z not ok 4637 - Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
+2026-12-26T02:35:18.2832947Z   ---
+2026-12-26T02:35:18.2857709Z   duration_ms: 2877.003248
+2026-12-26T02:35:18.2858608Z   type: 'test'
+2026-12-26T02:35:18.2859518Z   location: '/home/runner/work/jetnity/jetnity/lib/trips/trip-audit-v1/route-hinweise-browser.test.ts:79:6139'
+2026-12-26T02:35:18.2860553Z   failureType: 'testCodeFailure'
+2026-12-26T02:35:18.2861589Z   error: |-
+2026-12-26T02:35:18.2864907Z     Expected values to be strictly equal:
+2026-12-26T02:35:18.2865454Z     
+2026-12-26T02:35:18.2865828Z     1 !== 0
+2026-12-26T02:35:18.2866618Z     
+2026-12-26T02:35:18.2867020Z   code: 'ERR_ASSERTION'
+2026-12-26T02:35:18.2867487Z   name: 'AssertionError'
+2026-12-26T02:35:18.2867967Z   expected: 0
+2026-12-26T02:35:18.2868419Z   actual: 1
+2026-12-26T02:35:18.2868825Z   operator: 'strictEqual'
+2026-12-26T02:35:18.2869281Z   stack: |-
+2026-12-26T02:35:18.2870343Z     rueckkehrAbschlussNachweisen (/home/runner/work/jetnity/jetnity/lib/trips/trip-audit-v1/route-hinweise-browser.test.ts:1090:10)
+2026-12-26T02:35:18.2871857Z     async TestContext.<anonymous> (/home/runner/work/jetnity/jetnity/lib/trips/trip-audit-v1/route-hinweise-browser.test.ts:1194:7)
+2026-12-26T02:35:18.2872916Z     async Test.run (node:internal/test_runner/test:1054:7)
+2026-12-26T02:35:18.2873702Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+2026-12-26T02:35:18.2874344Z   ...
+2026-12-26T02:35:29.6102039Z # Subtest: Rückkehrkorrektur endet bei 390 × 140 und 200 % ohne Fokusverlust
+2026-12-26T02:35:29.6126753Z ok 4638 - Rückkehrkorrektur endet bei 390 × 140 und 200 % ohne Fokusverlust
+2026-12-26T02:35:29.6127660Z   ---
+2026-12-26T02:35:29.6128124Z   duration_ms: 11332.32184
+2026-12-26T02:35:29.6128563Z   type: 'test'
+2026-12-26T02:35:29.6128949Z   ...
+2026-12-26T02:35:40.7228207Z # Subtest: Rückkehrkorrektur bleibt bei zugestelltem scrollend die Positivkontrolle
+2026-12-26T02:35:40.7232937Z ok 4639 - Rückkehrkorrektur bleibt bei zugestelltem scrollend die Positivkontrolle
+2026-12-26T02:35:40.7291273Z   ---
+2026-12-26T02:35:40.7310442Z   duration_ms: 11112.466907
+2026-12-26T02:35:40.7411070Z   type: 'test'
+2026-12-26T02:35:40.7417181Z   ...
+2026-12-26T02:35:40.9944538Z # Subtest: A: eine offene Verbindung zwischen zwei Aufenthalten ist genau ein Schritt mit Strecke, Datum und Vorgabe

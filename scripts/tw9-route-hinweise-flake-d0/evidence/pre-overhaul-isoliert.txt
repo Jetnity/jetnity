@@ -1,0 +1,37 @@
+pre-overhaul-isoliert lauf 1/10 PASS 30016ms
+pre-overhaul-isoliert lauf 2/10 PASS 29562ms
+pre-overhaul-isoliert lauf 3/10 PASS 29444ms
+pre-overhaul-isoliert lauf 4/10 PASS 29265ms
+pre-overhaul-isoliert lauf 5/10 PASS 29599ms
+pre-overhaul-isoliert lauf 6/10 PASS 29499ms
+pre-overhaul-isoliert lauf 7/10 PASS 30083ms
+pre-overhaul-isoliert lauf 8/10 PASS 29844ms
+pre-overhaul-isoliert lauf 9/10 PASS 29288ms
+pre-overhaul-isoliert lauf 10/10 PASS 30337ms
+{
+  "label": "pre-overhaul-isoliert",
+  "begonnen": "2026-12-26T04:51:31.348Z",
+  "beendet": "2026-12-26T04:56:28.293Z",
+  "cwd": "/tmp/jetnity-pre-overhaul",
+  "testDatei": "lib/trips/trip-audit-v1/route-hinweise-browser.test.ts",
+  "muster": "Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation",
+  "laeufe": 10,
+  "parallel": 1,
+  "pass": 10,
+  "fail": 0,
+  "fehlerrate": "0/10",
+  "dauerMs": [
+    30016,
+    29562,
+    29444,
+    29265,
+    29599,
+    29499,
+    30083,
+    29844,
+    29288,
+    30337
+  ],
+  "fails": []
+}
+EXIT:0

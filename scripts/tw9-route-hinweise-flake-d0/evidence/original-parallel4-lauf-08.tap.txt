@@ -1,0 +1,22 @@
+TAP version 13
+# Browserslist: browsers data (caniuse-lite) is 15 months old. Please run:
+#   npx update-browserslist-db@latest
+#   Why you should do it regularly: https://github.com/browserslist/update-db\#readme
+# warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+# Subtest: Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
+ok 1 - Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation
+  ---
+  duration_ms: 29757.808656
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31196.565177
+
+--- stderr ---

@@ -1,0 +1,48 @@
+original-parallel4 lauf 1/8 FAIL 16706ms actual=1 expected=0
+original-parallel4 lauf 5/8 FAIL 12722ms actual=1 expected=0
+original-parallel4 lauf 2/8 PASS 35080ms
+original-parallel4 lauf 3/8 PASS 35269ms
+original-parallel4 lauf 4/8 PASS 35450ms
+original-parallel4 lauf 6/8 PASS 31113ms
+original-parallel4 lauf 7/8 PASS 31310ms
+original-parallel4 lauf 8/8 PASS 31238ms
+{
+  "label": "original-parallel4",
+  "begonnen": "2026-12-26T05:02:54.180Z",
+  "beendet": "2026-12-26T05:04:00.692Z",
+  "cwd": "/agent/repos/jetnity",
+  "testDatei": "lib/trips/trip-audit-v1/route-hinweise-browser.test.ts",
+  "muster": "Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation",
+  "laeufe": 8,
+  "parallel": 4,
+  "pass": 6,
+  "fail": 2,
+  "fehlerrate": "2/8",
+  "dauerMs": [
+    16706,
+    35080,
+    35269,
+    35450,
+    12722,
+    31113,
+    31310,
+    31238
+  ],
+  "fails": [
+    {
+      "nr": 1,
+      "code": 1,
+      "dauerMs": 16706,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 5,
+      "code": 1,
+      "dauerMs": 12722,
+      "actual": 1,
+      "expected": 0
+    }
+  ]
+}
+EXIT:1
