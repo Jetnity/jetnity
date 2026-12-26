@@ -1,0 +1,179 @@
+{
+  "laufend": {
+    "halten": false,
+    "holdRaf": 0,
+    "holdRafRoh": 0,
+    "pending": [],
+    "beimStart": {
+      "halten": true,
+      "holdRaf": 1,
+      "holdRafRoh": 3,
+      "pending": [
+        {
+          "id": 108,
+          "art": "korrektur",
+          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+        },
+        {
+          "id": 109,
+          "art": "sonst",
+          "quelle": "() => {\n        rahmen = 0;\n        setDialogOffen(modalOffen());\n      }"
+        },
+        {
+          "id": 110,
+          "art": "fremd",
+          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+        }
+      ],
+      "y": 2433
+    },
+    "beimEnde": {
+      "halten": false,
+      "holdRaf": 0,
+      "holdRafRoh": 3,
+      "pending": [
+        {
+          "id": 123,
+          "art": "fremd",
+          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+        },
+        {
+          "id": 124,
+          "art": "fremd",
+          "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
+        },
+        {
+          "id": 125,
+          "art": "sonst",
+          "quelle": "() => {\n          if (aborted)\n            return;\n          try {\n            const success = predicate();\n            if (success) {\n              fulfill(success);\n              return;\n            }\n            if (typeof polling !== \"n"
+        }
+      ],
+      "y": 2433
+    },
+    "y": 2433
+  },
+  "unabhaengig": {
+    "halten": false,
+    "holdRaf": 0,
+    "holdRafRoh": 0,
+    "pending": [],
+    "beimStart": {
+      "halten": true,
+      "holdRaf": 1,
+      "holdRafRoh": 4,
+      "pending": [
+        {
+          "id": 109,
+          "art": "korrektur",
+          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+        },
+        {
+          "id": 110,
+          "art": "sonst",
+          "quelle": "() => {\n        rahmen = 0;\n        setDialogOffen(modalOffen());\n      }"
+        },
+        {
+          "id": 111,
+          "art": "fremd",
+          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+        },
+        {
+          "id": 112,
+          "art": "fremd",
+          "quelle": "function schritt() {\n        const aktiv = document.activeElement;\n        if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n          window.requestAnimationFrame(schritt);\n        }\n      }"
+        }
+      ],
+      "y": 2433
+    },
+    "beimEnde": {
+      "halten": false,
+      "holdRaf": 0,
+      "holdRafRoh": 3,
+      "pending": [
+        {
+          "id": 127,
+          "art": "fremd",
+          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+        },
+        {
+          "id": 128,
+          "art": "fremd",
+          "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
+        },
+        {
+          "id": 129,
+          "art": "fremd",
+          "quelle": "function schritt() {\n        const aktiv = document.activeElement;\n        if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n          window.requestAnimationFrame(schritt);\n        }\n      }"
+        }
+      ],
+      "y": 2433
+    },
+    "y": 2433
+  },
+  "ohneCancel": {
+    "halten": false,
+    "holdRaf": 0,
+    "holdRafRoh": 0,
+    "pending": [],
+    "beimStart": {
+      "halten": true,
+      "holdRaf": 1,
+      "holdRafRoh": 3,
+      "pending": [
+        {
+          "id": 111,
+          "art": "korrektur",
+          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+        },
+        {
+          "id": 112,
+          "art": "sonst",
+          "quelle": "() => {\n        rahmen = 0;\n        setDialogOffen(modalOffen());\n      }"
+        },
+        {
+          "id": 113,
+          "art": "fremd",
+          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+        }
+      ],
+      "y": 2433
+    },
+    "beimEnde": {
+      "halten": false,
+      "holdRaf": 2,
+      "holdRafRoh": 4,
+      "pending": [
+        {
+          "id": 128,
+          "art": "fremd",
+          "quelle": "() => {\n        rahmen = 0;\n        const knopfEl = knopf.current;\n        const imBereich = Boolean(knopfEl?.closest(\".workspace-page\"));\n        if (!imBereich) {\n          setFokusKollision(false);\n          return;\n        }\n        con"
+        },
+        {
+          "id": 129,
+          "art": "fremd",
+          "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
+        },
+        {
+          "id": 130,
+          "art": "korrektur",
+          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+        },
+        {
+          "id": 131,
+          "art": "korrektur",
+          "quelle": "() => {\n        if (!aktiv) return;\n        if (verlassen()) {\n          beenden();\n          return;\n        }\n        sicherheit2();\n        if (!aktiv) return;\n        merken2();\n        zeigen();\n        if (!gleiten() && lageFertig() &"
+        }
+      ],
+      "y": 2433
+    },
+    "y": 2433
+  },
+  "pruefung": {
+    "laufendErkannt": true,
+    "nachEndeNull": true,
+    "fremdBeimStart": true,
+    "fremdAusgeblendet": true,
+    "ohneCancelBleibt": true,
+    "assertionWuerdeFehlschlagen": true
+  }
+}

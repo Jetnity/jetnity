@@ -972,6 +972,25 @@ async function oeffnenRueckkehr(reise: ReturnType<typeof aprilHarnessReise>, wid
       const offen = new Set();
       const origRaf = window.requestAnimationFrame.bind(window);
       const origCancel = window.cancelAnimationFrame.bind(window);
+      // holdRaf zählt nur Frames der Rückkehrkorrektur. Unabhängige Frames,
+      // etwa BackToTop.konturFolgen, dürfen während des Haltemarkers laufen,
+      // ohne als offene Korrektur zu gelten. Die Assertion bleibt holdRaf === 0.
+      const rahmenQuelle = (cb) => {
+        try { return Function.prototype.toString.call(cb); } catch { return ''; }
+      };
+      const istUnabhaengigerFrame = (cb) => {
+        const quelle = rahmenQuelle(cb);
+        return quelle.includes('fokusIstFremd')
+          || quelle.includes('animationLaeuft')
+          || quelle.includes('konturFolgen');
+      };
+      const istKorrekturFrame = (cb) => {
+        if (typeof cb !== 'function' || istUnabhaengigerFrame(cb)) return false;
+        const quelle = rahmenQuelle(cb);
+        if (quelle.includes('lageFertig') && quelle.includes('gleiten')) return true;
+        if (quelle.includes('lageFertig') && quelle.includes('if (!aktiv) return')) return true;
+        return false;
+      };
       window.requestAnimationFrame = (cb) => {
         const halten = Boolean(document.querySelector('[data-rueckkehr-sicht-halten]'));
         const id = origRaf((t) => {
@@ -980,7 +999,7 @@ async function oeffnenRueckkehr(reise: ReturnType<typeof aprilHarnessReise>, wid
           cb(t);
         });
         offen.add(id);
-        if (halten) stand.holdRaf.push(id);
+        if (halten && istKorrekturFrame(cb)) stand.holdRaf.push(id);
         return id;
       };
       window.cancelAnimationFrame = (id) => {

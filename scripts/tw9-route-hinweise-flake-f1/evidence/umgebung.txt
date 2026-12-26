@@ -1,0 +1,7 @@
+date=2026-12-26T20:12:19Z
+node=v22.24.0
+npm=10.9.7
+head=7dc3279fc2476d8f7c03f60fc3eac7406bdf8815
+branch=fix/tw9-route-hinweise-flake-f1-20261226
+chromium=140.0.7339.16
+Google Chrome 148.0.7778.96 
