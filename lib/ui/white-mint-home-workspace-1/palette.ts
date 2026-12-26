@@ -1,15 +1,26 @@
-/** Approved white/mint pairs for the homepage and the light workspace. */
-
+/** Neutrale Werte der hellen Darstellung (`styles/white-mint.css`). `beige` darf nicht zurückkommen. */
 export const WHITE_MINT = {
-  canvas: '#F2F7F4',
-  card: '#FDFEFD',
-  navigation: '#E9F1EC',
-  ink: '#1B2A26',
-  selected: '#DCEBE2',
-  edge: '#D3E0D8',
-  muted: '#4A5F57',
-  control: '#46665B',
+  canvas: '#F7F8F6',
+  card: '#FFFFFF',
+  navigation: '#F0F2EF',
+  ink: '#1A2421',
+  selected: '#E6ECE7',
+  edge: '#E2E6E1',
+  muted: '#56625D',
+  control: '#7C8883',
   beige: '#F5F4EE',
+} as const
+
+/** Dieselben Rollen in der dunklen Darstellung. */
+export const DUNKEL = {
+  canvas: '#111514',
+  card: '#1A1F1D',
+  navigation: '#232927',
+  ink: '#F1F4F2',
+  selected: '#2C3431',
+  edge: '#343D3A',
+  muted: '#B3BCB7',
+  control: '#84918B',
 } as const
 
 export type Rgb = readonly [number, number, number]

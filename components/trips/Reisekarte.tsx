@@ -1,105 +1,90 @@
 // components/trips/Reisekarte.tsx
 //
-// Eine Reise in der Liste „Meine Reisen".
+// Eine Reise in «Meine Reisen»: Bild oder Motiv, darunter Titel, Zeitraum, Weg und
+// Stand. Gastreise und Reise im Konto benutzen dieselbe Karte. Es gibt genau einen
+// Link, und er spannt sich über die ganze Karte; das ⓘ des Fotos und die Optionen
+// liegen als Geschwister darüber, nie darin.
 //
-// Server-Komponente ohne Zustand: Die Karte stellt dar. Gastreise und Reise im
-// Konto benutzen dieselbe – der Unterschied ist ein Abzeichen, keine zweite
-// Ansicht. Der Link steht im Titel und spannt sich über die ganze Karte; das ⓘ
-// des Fotos und die Archivaktion der Schale liegen darüber, nie darin.
-//
-// Titel, Orte und Abzeichen stehen auf dem Foto, in beiden Themen gleich: weisse
-// Schrift auf einem Verlauf, der mit dem Text mitwächst. So hängt der Kontrast
-// nicht vom Bild ab, und bei grosser Schrift wächst das Bild statt der Text heraus.
-// Das Bildfeld braucht dafür `w-full`: Ohne feste Breite rechnet WebKit aus der gewachsenen
-// Höhe über 16:10 eine Breite und schiebt Text, Menü und ⓘ aus der Karte.
+// Der Stand auf dem Bild braucht den Kalendertag des Geräts. Solange `heute` fehlt,
+// steht dort nichts, statt etwas zu behaupten.
 
+import type { ReactNode } from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { ArrowRight, CalendarDays, CloudOff, ListChecks, Users } from 'lucide-react'
 
-import { STATUS_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
 import Reisefoto from '@/components/trips/organisieren/Reisefoto'
 import { StadtbildNachweis } from '@/components/trips/organisieren/Stadtbild'
 import { reisezeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
-import { reiseOrte } from '@/lib/trips/reise-orte'
+import { reiseStand } from '@/lib/trips/my-trips-premium-hub-ux-1'
+import { reiseWeg } from '@/lib/trips/reise-orte'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import { motivVariante } from '@/lib/ui/motiv-variante'
 import { cn } from '@/lib/utils'
-import type { TripSource, TripSummary } from '@/types/trips'
-
-const ABZEICHEN =
-  'inline-flex min-w-0 items-center gap-1.5 rounded-2xl bg-[rgb(9_26_22/0.78)] px-2.5 py-1 text-xs font-semibold text-white ring-1 ring-inset ring-white/25'
+import type { TripSummary } from '@/types/trips'
 
 export default function Reisekarte({
   reise,
-  href,
-  quelle,
-  schale = false,
-  ueberschrift = 'h2',
+  heute,
+  breit = false,
+  knopf,
+  optionen,
 }: {
   reise: TripSummary
-  href: Route
-  quelle: TripSource
-  schale?: boolean
-  ueberschrift?: 'h2' | 'h3'
+  heute: string | null
+  /** Eine einzelne Reise nimmt die ganze Breite: Bild links, Text rechts. */
+  breit?: boolean
+  /** Beschriftung der Hauptaktion. Dann trägt der Knopf den Link und nicht der Titel. */
+  knopf?: string
+  /** Aktionen zur Reise, über dem Bild oben rechts. */
+  optionen?: ReactNode
 }) {
-  const Titel = ueberschrift
-  const ziel = reise.stages[0]
-  const zeitraum = reisezeitraumAnzeigen(reise.startDate, reise.endDate)
+  const titel = reiseTitelAnzeigen(reise)
+  const href = `/reisen/${reise.id}` as Route
+  const ziel = [...reise.stages].sort((a, b) => a.position - b.position)[0]
+  const stand = reiseStand(reise, heute)
+  const weg = reiseWeg(reise, titel)
+  const eintraege = reise.itemCount === 0 ? 'noch nichts geplant' : `${reise.itemCount} ${reise.itemCount === 1 ? 'Eintrag' : 'Einträge'} im Plan`
 
   return (
-    <div
+    <article
       data-motiv={motivVariante(reise.id)}
+      data-reisekarte={breit ? 'breit' : 'hoch'}
       className={cn(
-        'reisekarte-bild group relative flex h-full min-w-0 flex-col rounded-[26px] bg-white',
-        !schale && 'border border-line-200 shadow-[0_12px_40px_rgba(15,46,42,0.06)]',
+        'reisekarte relative flex h-full min-w-0 flex-col rounded-card border border-border bg-card hover:border-input',
+        breit && 'sm:flex-row',
       )}
     >
-      <div className="relative flex aspect-[16/10] w-full grow flex-col justify-between">
-        <span className="absolute inset-0 overflow-hidden rounded-t-[25px] bg-surface-100 [&>img]:h-full [&>img]:w-full [&>img]:object-cover motion-safe:[&>img]:transition-transform motion-safe:[&>img]:duration-500 motion-safe:group-hover:[&>img]:scale-[1.04]">
-          <Reisefoto ziel={ziel} breite={720} hoehe={450} />
+      <div data-reisekarte-bild="" className={cn('relative min-h-[7rem] w-full shrink-0', breit ? 'aspect-[16/9] sm:aspect-auto sm:min-h-72 sm:w-1/2' : 'aspect-[16/10]')}>
+        <span className={cn(
+          'absolute inset-0 overflow-hidden rounded-t-[1.1875rem] bg-muted [&>img]:h-full [&>img]:w-full [&>img]:object-cover',
+          breit && 'sm:rounded-l-[1.1875rem] sm:rounded-tr-none',
+        )}>
+          <Reisefoto ziel={ziel} breite={breit ? 960 : 720} hoehe={breit ? 600 : 450} groesse={breit ? 'gross' : 'klein'} />
         </span>
-        <div className={cn('relative flex flex-wrap items-start gap-1.5 p-3', schale && 'reisekarte-abzeichen pr-16')}>
-          <span className={ABZEICHEN}>{STATUS_BEZEICHNUNG[reise.status]}</span>
-          <span className={ABZEICHEN}>
-            <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            {zeitraum ?? 'Zeitraum noch offen'}
-          </span>
-          {quelle === 'guest' ? (
-            <span className={ABZEICHEN}>
-              <CloudOff aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              Nur auf diesem Gerät
-            </span>
-          ) : null}
-        </div>
-        <div className="reisekarte-text relative bg-[linear-gradient(to_top,rgb(9_26_22/0.86)_0,rgb(9_26_22/0.62)_calc(100%-3.5rem),transparent_100%)] px-4 pb-4 pr-14 pt-14 text-white sm:px-5 sm:pr-14">
-          <Titel className="hyphens-auto break-words text-xl font-semibold leading-tight tracking-[-0.03em] text-white sm:text-2xl">
-            <Link
-              href={href}
-              className="outline-none after:absolute after:inset-0 after:z-[1]"
-              data-reisekarte-link
-            >
-              {reise.title}
-            </Link>
-          </Titel>
-          <p className="mt-1 hyphens-auto break-words text-sm leading-5 text-white">{reiseOrte(reise)}</p>
-        </div>
-        <StadtbildNachweis ziel={ziel} ecke="unten-rechts" richtung="oben" />
+        {stand ? (
+          <span className="absolute left-3 top-3 max-w-[calc(100%-4.5rem)] rounded-full bg-card px-3 py-1 text-xs font-semibold text-foreground shadow-card">{stand}</span>
+        ) : null}
+        <StadtbildNachweis ziel={ziel} ecke="unten-rechts" richtung="oben" groesse={breit ? 'gross' : 'klein'} />
       </div>
-      <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
-        <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-sm leading-5 text-ink-800">
-          <span className="flex min-w-0 items-center gap-2">
-            <Users aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
-            {reise.travellers} {reise.travellers === 1 ? 'Person' : 'Personen'}
-          </span>
-          <span className="flex min-w-0 items-center gap-2">
-            <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
-            {reise.dayCount} {reise.dayCount === 1 ? 'Tag' : 'Tage'}{reise.itemCount > 0 ? ` · ${reise.itemCount} ${reise.itemCount === 1 ? 'Planpunkt' : 'Planpunkte'}` : ''}
-          </span>
-        </div>
-        <span aria-hidden="true" className="reisekarte-pfeil grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-100 text-brand-800 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5">
-          <ArrowRight className="h-4 w-4" />
-        </span>
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-0.5 p-4 sm:p-5', breit && 'justify-center sm:p-8')}>
+        <h3 className={cn('min-w-0 text-foreground [overflow-wrap:anywhere]', breit ? 'text-title' : 'text-subtitle')}>
+          {knopf ? titel : <Link href={href} data-reisekarte-link className="after:absolute after:inset-0 after:z-[1] after:rounded-card">{titel}</Link>}
+        </h3>
+        <p className="text-meta text-muted-foreground">{reisezeitraumAnzeigen(reise.startDate, reise.endDate) ?? 'Zeitraum noch offen'}</p>
+        {weg ? <p className="text-meta text-muted-foreground [overflow-wrap:anywhere]">{weg}</p> : null}
+        <p className="text-meta text-muted-foreground">{reise.travellers} {reise.travellers === 1 ? 'Person' : 'Personen'} · {eintraege}</p>
+        {knopf ? (
+          <Link
+            href={href}
+            data-reisekarte-link
+            data-gast-fokus="weiter"
+            className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground after:absolute after:inset-0 after:z-[1] after:rounded-card hover:bg-primary/90 sm:w-fit"
+          >
+            {knopf}
+          </Link>
+        ) : null}
       </div>
-    </div>
+      {optionen}
+    </article>
   )
 }

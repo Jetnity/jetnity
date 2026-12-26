@@ -29,8 +29,10 @@ export default async function RegisterPage({
   if (ziel) redirect(ziel)
 
   return (
-    <main className="min-h-[70dvh] container mx-auto px-4 py-10 flex items-center justify-center">
-      <RegisterForm next={params.next ?? null} oauth={oauthFreigabeLesen()} />
+    <main className="flex min-h-[70dvh] items-center justify-center px-4 py-10 sm:py-16">
+      <div className="w-full max-w-md rounded-card border border-border bg-card p-6 sm:p-8">
+        <RegisterForm next={params.next ?? null} oauth={oauthFreigabeLesen()} />
+      </div>
     </main>
   )
 }

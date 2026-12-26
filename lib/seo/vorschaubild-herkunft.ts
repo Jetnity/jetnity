@@ -3,7 +3,7 @@
 // Das ist die einzige Bilddatei, die von der Bildquelle für Ortsbilder getrennt bleibt: Ortsbilder in der Oberfläche
 // sind ausschliesslich Unsplash-Fotos oder das neutrale Jetnity-Motiv. Das Vorschaubild erscheint nirgends im Produkt,
 // sondern nur in der Linkvorschau beim Teilen. Es ist die vorhandene Wortmarke auf dem vorhandenen Markengrund,
-// kein Foto, keine KI-Illustration und kein Bild eines Ortes.
+// kein Foto, keine künstlich erzeugte Illustration und kein Bild eines Ortes.
 //
 // Ersetzt am 29.11.2026 (PO-Entscheid) das abgeleitete Vorschaubild `hero-bali-og.jpg` und sein Original
 // `hero-bali.png`. Beide bleiben über die Git-Historie wiederherstellbar. Nichts hier ist erfunden: die Wortmarke ist
@@ -17,7 +17,7 @@ export const MARKEN_VORSCHAU = {
   datei: VORSCHAUBILD_DATEI,
   bildtitel: 'Jetnity. Deine ganze Reise.',
   bildbeschreibung:
-    'Wortmarke von Jetnity auf tiefgrünem Grund, mit dem Satz der Startseite. Kein Foto, keine KI-Illustration und kein Bild eines Ortes.',
+    'Wortmarke von Jetnity auf tiefgrünem Grund, mit dem Satz der Startseite. Kein Foto, keine künstlich erzeugte Illustration und kein Bild eines Ortes.',
   urheber: 'Jetnity',
   sha256: '89f75b9aef3eef1f1f499319e2e808521baae204aa24b4f568ae8f75b08793ac',
   bytes: 53919,

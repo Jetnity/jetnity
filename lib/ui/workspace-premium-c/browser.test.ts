@@ -553,8 +553,8 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       try {
         for (const [key, label] of KATEGORIEN) {
           await page.getByRole('tab', { name: label, exact: true }).click()
-          assert.equal(await page.locator(`[data-organisieren-bestand="${key}"] .org-bestand-zeile`).count(), 0)
-          assert.match(await page.locator(`[data-organisieren-bestand="${key}"]`).innerText(), /Noch kein/)
+          assert.equal(await page.locator(`[data-organisieren-bestand="${key}"]`).count(), 0)
+          assert.match(await page.locator(`[data-organisieren-suche="${key}"]`).innerText(), /Noch kein|noch offen/)
           await reflow(page, `${name}-leer-${key}`)
         }
         await context.route('**/api/mobility/omio', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }))

@@ -30,7 +30,7 @@ const require = createRequire(import.meta.url)
 const JETZT = '2026-10-24T00:00:00.000Z'
 // Calendar-only UI revision from 2026-11-13; historical completion evidence stays unchanged.
 const VERBINDUNG_KALENDER_HASH = '1257552f40bb21002c9b23d432ce656d1c3b814299256dc890d658c6fc6c5f2d'
-const MIETWAGEN_GESPEICHERT = 'Der Mietwagen ist als Nutzerangabe gespeichert – nicht als Providerbestätigung.'
+const MIETWAGEN_GESPEICHERT = 'Dein Mietwagen steht jetzt in deinem Reiseplan.'
 const MIETWAGEN_ABGELEHNT = 'Der Mietwagen konnte nicht gespeichert werden. Deine Eingabe bleibt erhalten.'
 
 function punkt(teil: Partial<TripItem> & Pick<TripItem, 'id' | 'kind' | 'title'>): TripItem {
@@ -362,8 +362,8 @@ describe('mounted inventory booking actions through the real components', () => 
     const html = renderToStaticMarkup(React.createElement(Stay, { reise: trip, onBuchungsstatus: async () => null }))
     assert.match(html, /Als gebucht markieren/)
     assert.match(html, /Buchung korrigieren/)
-    assert.match(html, /Unverbindliches Angebot – nicht gebucht/)
-    assert.match(html, /Von dir als gebucht markiert – nicht vom Anbieter bestätigt/)
+    assert.match(html, /Noch nicht gebucht/)
+    assert.match(html, /Von dir als gebucht markiert/)
     assert.doesNotMatch(html, /Providerbestätigung|Vom Anbieter bestätigte Buchung|(?<!nicht vom )Anbieter bestätigt/)
     assert.match(html, /aria-busy="false"/)
   })

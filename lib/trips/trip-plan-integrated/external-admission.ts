@@ -50,7 +50,7 @@ export function contextConsumer(policies: readonly ContextPolicy[] = LIVE_CONTEX
       }
       const expected=v.kind==='weather'?['temperatureC','precipitationMm','windMetersPerSecond']:v.kind==='hours'?['open']:v.kind==='routing'?['durationMinutes']:['confirmed']
       if (!v.value || expected.some(key=>!Object.hasOwn(v.value!,key)) || Object.keys(v.value).some(key=>!expected.includes(key))) return output('error','Quellwerte unvollständig oder fachfremd.')
-      results.push({kind:query.kind,state:'current',reason:v.kind==='weather'?'Allgemeiner Wetterhinweis; keine Aktivitätsentscheidung.':'Ausschließlich für den benannten Quellenkontext.',
+      results.push({kind:query.kind,state:'current',reason:v.kind==='weather'?'Allgemeiner Wetterhinweis; keine Aktivitätsentscheidung.':'Ausschliesslich für den benannten Quellenkontext.',
         sourceRef:v.sourceRef,observedAt:v.observedAt,retrievedAt:v.retrievedAt,validUntil:v.validUntil,value:v.value})
     }
     if (results.some(r=>r.state!==results[0].state || JSON.stringify(r.value)!==JSON.stringify(results[0].value))) return output('conflict','Quellen widersprechen sich.')

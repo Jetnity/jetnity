@@ -1,693 +1,114 @@
-.et-atlas {
-  color: var(--wn-text, #173b32);
-  min-width: 0;
-}
-.et-primary,
-.et-secondary,
-.et-back,
-.et-row,
-.et-number,
-.et-mobile-tabs button,
-.et-map-note,
-.et-icon {
-  display: flex;
-  align-items: center;
-}
-.et-board {
-  display: grid;
-  grid-template-columns: minmax(0, 0.87fr) minmax(0, 1.13fr);
-  align-items: start;
-  gap: clamp(0.8rem, 1.5vw, 1.5rem);
-  margin-top: 1.1rem;
-}
-.et-panel,
-.et-map {
-  border: 1px solid var(--wn-kante, #d9e4dd);
-  border-radius: 22px;
-  background: var(--wn-flaeche, #fff);
-  overflow: hidden;
-  min-width: 0;
-}
-.et-panel {
-  padding: clamp(1rem, 1.8vw, 1.85rem);
-}
-.et-panel h2,
-.et-panel h3,
-.et-panel h4 {
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.18;
-}
-.et-panel h2 {
-  font-size: clamp(1.45rem, 2.3vw, 2rem);
-}
-.et-panel h3 {
-  font-size: 1.2rem;
-  margin-block: 0.85rem 0.4rem;
-}
-.et-panel h4 {
-  font-size: 1.12rem;
-}
-.et-panel p,
-.et-panel small {
-  font-size: 0.88rem;
-  color: var(--wn-text-ruhig, #526b61);
-  line-height: 1.5;
-}
-.et-row {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-.et-primary,
-.et-secondary,
-.et-back,
-.et-icon {
-  gap: 0.44rem;
-  min-height: 44px;
-  font-size: 0.85rem;
-  font-weight: 650;
-}
-.et-primary,
-.et-secondary {
-  padding: 0.55rem 0.9rem;
-  border-radius: 999px;
-}
-.et-primary {
-  color: var(--wn-aktion-schrift, #fff);
-  background: var(--wn-aktion, #173f35);
-}
-.et-secondary,
-.et-icon {
-  border: 1px solid var(--wn-kante, #d1dfd7);
-  color: var(--wn-text, rgb(var(--jet-brand-800)));
-  background: var(--wn-flaeche, #fff);
-}
-.et-secondary {
-  width: fit-content;
-  margin: 0.75rem 0 0.35rem;
-}
-.et-icon {
-  border-radius: 50%;
-  width: 44px;
-  justify-content: center;
-}
-.et-atlas button:focus-visible,
-.et-atlas input:focus-visible,
-.et-atlas select:focus-visible {
-  outline: 3px solid var(--wn-fokus, #71968a);
-  outline-offset: 2px;
-}
-.et-stages {
-  display: grid;
-  gap: 0;
-  margin-top: 1rem;
-}
-.et-stage,
-.et-leg,
-.et-entry {
-  display: flex;
-  gap: 0.7rem;
-  align-items: center;
-  width: 100%;
-  text-align: left;
-  min-width: 0;
-}
-.et-stage {
-  position: relative;
-  padding: 0.75rem 0.55rem 0.75rem 0;
-  border-bottom: 1px solid var(--wn-kante, #d9e4dd);
-  min-height: 68px;
-}
-.et-stage:hover,
-.et-leg:hover:enabled,
-.et-entry:hover {
-  background: var(--wn-flaeche-ruhig, #eff7f1);
-}
-.et-number {
-  justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--wn-aktion, #164537);
-  color: var(--wn-aktion-schrift, white);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.et-number.transit {
-  background: var(--wn-gewaehlt, #e4eee6);
-  color: var(--wn-text, #214739);
-}
-.et-thumb {
-  display: block;
-  flex: 0 0 52px;
-  width: 52px;
-  height: 48px;
-  border-radius: 10px;
-  background-size: cover;
-  background-position: center;
-}
-.et-tiletext,
-.et-entry > span {
-  flex: 1;
-  min-width: 0;
-}
-.et-tiletext b,
-.et-entry b {
-  font-size: 1.03rem;
-  display: block;
-  overflow-wrap: anywhere;
-}
-.et-tiletext small,
-.et-entry small {
-  display: block;
-  line-height: 1.4;
-  font-size: 0.76rem;
-}
-.et-leg {
-  margin: 0.1rem 0;
-  min-height: 42px;
-  padding-left: 0.35rem;
-  gap: 0.55rem;
-  font-size: 0.78rem;
-  color: var(--wn-text-ruhig, rgb(var(--jet-ink-700)));
-  font-weight: 550;
-}
-.et-leg svg:last-child {
-  margin-left: auto;
-  margin-right: 0.65rem;
-}
-.et-back {
-  margin-bottom: 0.6rem;
-  color: var(--wn-text, rgb(var(--jet-brand-700)));
-}
-.et-detail-title {
-  position: relative;
-  display: flex;
-  gap: 0.8rem;
-  align-items: center;
-  /* Platz für das ⓘ der Bildnennung (44 px) am Zeilenende, damit der Titel nie darunter läuft. */
-  padding-inline-end: 2.75rem;
-}
-.et-thumb.detail {
-  width: 76px;
-  height: 72px;
-  flex-basis: 76px;
-}
-.et-tabs,
-.et-mobile-tabs,
-.et-days,
-.et-quick {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-}
-.et-tabs {
-  border-bottom: 1px solid var(--wn-kante, rgb(var(--jet-line-200)));
-  gap: 1rem;
-  margin: 1rem 0;
-}
-.et-tabs button {
-  min-height: 44px;
-  padding: 0 0.45rem;
-  border-bottom: 3px solid transparent;
-  font-weight: 600;
-}
-.et-tabs button[aria-pressed='true'] {
-  border-bottom-color: currentColor;
-}
-.et-days {
-  margin: 0.4rem 0 1.2rem;
-}
-.et-days button {
-  min-height: 44px;
-  border: 1px solid var(--wn-kante, rgb(var(--jet-line-200)));
-  border-radius: 10px;
-  padding: 0.3rem 0.55rem;
-  font-size: 0.85rem;
-}
-.et-days small {
-  display: block;
-  font-size: 0.75rem;
-}
-.et-days [aria-pressed='true'],
-.et-mobile-tabs [aria-pressed='true'],
-.et-map-tools [aria-pressed='true'] {
-  background: var(--wn-aktion, #173e35);
-  color: var(--wn-aktion-schrift, white);
-}
-.et-days [aria-pressed='true'] small {
-  color: var(--wn-aktion-schrift, white);
-}
-.et-quick {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.45rem;
-}
-.et-quick button,
-.et-entry {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 44px;
-  border: 1px solid var(--wn-kante, rgb(var(--jet-line-200)));
-  padding: 0.55rem 0.65rem;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 0.85rem;
-}
-.et-quick button svg:last-child {
-  margin-left: auto;
-}
-.et-entry {
-  margin-bottom: 0.5rem;
-  font-weight: 400;
-}
-.et-stop-form fieldset,
-.et-stop-form label {
-  display: grid;
-  gap: 0.45rem;
-}
-.et-stop-form fieldset {
-  gap: 0.8rem;
-  margin: 0.8rem 0;
-}
-.et-stop-form label {
-  font-weight: 600;
-  font-size: 0.83rem;
-}
-.et-stop-form input,
-.et-stop-form select {
-  min-width: 0;
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--wn-kante, rgb(var(--jet-line-300)));
-  background: var(--wn-flaeche, #fff);
-  padding: 0.5rem 0.65rem;
-  border-radius: 9px;
-  font-size: 1rem;
-}
-.et-inputs {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 0.6rem;
-}
-.et-map-wrap {
-  position: sticky;
-  top: 6rem;
-  min-width: 0;
-}
-.et-map {
-  position: relative;
-  isolation: isolate;
-  background: #b3d8dc;
-}
-.et-canvas {
-  width: 100%;
-  height: clamp(26rem, 60vh, 46rem);
-  background: #b3d8dc;
-}
-.et-canvas.picking,
-.et-canvas.picking .leaflet-interactive {
-  cursor: crosshair;
-}
-/* Leaflet sets .leaflet-marker-icon to display: block at equal specificity; load order must not decide. */
-.leaflet-marker-icon.et-pin {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 2px solid white;
-  background: #17483a;
-  color: white;
-  font-weight: 750;
-  font-size: 0.87rem;
-  line-height: 1;
-  box-shadow: 0 1px 5px #183e3250;
-}
-.et-pin.active {
-  background: #d6ee80;
-  color: #133e32;
-}
-.et-map-tools,
-.et-map-note,
-.et-cancel-pick {
-  position: absolute;
-  z-index: 500;
-  border: 1px solid #cadbd1;
-  background: #fff;
-  color: #15382d;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px #173e3320;
-}
-/* Werkzeugleiste, Hinweis und «Auswahl abbrechen» liegen als helle Fläche auf der hellen Karte, auch im dunklen Thema.
-   Die Aktions- und Fokuswerte des dunklen Themas (Lime, mintfarbener Ring) gelten dort nicht: Lime auf Weiss hat 1,2 : 1,
-   der mintfarbene Ring 1,4 : 1. Die Werte der hellen Fläche stehen deshalb an der Fläche selbst. */
-.et-map-tools,
-.et-map-note,
-.et-cancel-pick {
-  --wn-aktion: #153a33;
-  --wn-aktion-schrift: #fdfefd;
-}
-.workspace-content :is(.et-map-tools, .et-cancel-pick, .et-canvas .leaflet-control) :is(a, button):focus-visible,
-.workspace-content .et-canvas .et-pin:focus-visible {
-  outline: 3px solid #153a33;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px #fdfefd;
-}
-/* Die Karte selbst nimmt den Tastaturfokus: ein 3-px-Umriss im Inneren statt des 1-px-Umrisses von Leaflet. */
-.workspace-content .et-canvas:focus-visible {
-  outline: 3px solid #153a33;
-  outline-offset: -3px;
-}
-.et-map-tools {
-  top: 0.8rem;
-  left: 0.75rem;
-  display: flex;
-  align-items: center;
-  padding: 3px;
-  gap: 2px;
-}
-.et-map-tools button {
-  min-height: 44px;
-  min-width: 44px;
-  font-size: 0.8rem;
-  padding: 0.35rem 0.65rem;
-  border-radius: 9px;
-  font-weight: 650;
-}
-@media (pointer: fine) and (min-width: 640px) {
-  .et-map-tools button {
-    min-height: 40px;
-    min-width: 40px;
-  }
-}
-.et-canvas .leaflet-control-zoom a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
-  font-size: 1.25rem;
-}
-/* Pins stay 31 px; on touch an invisible ring widens the hit area to 45 px. */
-@media (pointer: coarse) {
-  .et-pin::before {
-    content: '';
-    position: absolute;
-    inset: -7px;
-    border-radius: 50%;
-  }
-}
-.et-map-note {
-  left: 0.72rem;
-  bottom: 1.6rem;
-  max-width: 72%;
-  padding: 0.45rem 0.65rem;
-  gap: 0.4rem;
-  font-size: 0.78rem;
-  pointer-events: none;
-}
-.et-cancel-pick {
-  right: 0.8rem;
-  top: 4rem;
-  padding: 0.5rem 0.7rem;
-  min-height: 44px;
-  z-index: 501;
-}
-.et-canvas .leaflet-control-attribution {
-  font-size: 0.75rem;
-}
-.et-mobile-tabs {
-  display: none;
-}
-@media (max-width: 840px) {
-  .et-board {
-    display: block;
-    margin-top: 0.6rem;
-  }
-  .et-mobile-tabs {
-    display: flex;
-    padding: 0.25rem;
-    border: 1px solid var(--wn-kante, rgb(var(--jet-line-200)));
-    border-radius: 13px;
-    margin-top: 0.7rem;
-    background: var(--wn-flaeche, #fff);
-  }
-  .et-mobile-tabs button {
-    justify-content: center;
-    min-height: 44px;
-    gap: 0.5rem;
-    border-radius: 10px;
-    flex: 1;
-    font-weight: 650;
-  }
-  .et-board.mode-plan .et-map-wrap,
-  .et-board.mode-karte .et-panel {
-    display: none;
-  }
-  .et-map-wrap {
-    position: relative;
-    top: auto;
-  }
-  .et-canvas {
-    height: 58svh;
-    min-height: 20rem;
-  }
-  .et-panel {
-    border-radius: 16px;
-  }
-}
-@media (max-width: 410px) {
-  .et-inputs {
-    grid-template-columns: 1fr;
-  }
-  .et-thumb {
-    flex-basis: 42px;
-    height: 42px;
-  }
-  .et-stage {
-    gap: 0.45rem;
-  }
-}
-.et-stages {
-  position: relative;
-}
-.et-stages:before {
-  content: '';
-  position: absolute;
-  top: 1rem;
-  bottom: 1rem;
-  left: 14px;
-  width: 2px;
-  background: var(--wn-kante, #dae4db);
-}
-.et-stage {
-  border-bottom: 0;
-  background: transparent;
-  padding: 0.2rem 0;
-  gap: 0.7rem;
-}
-.et-stage:hover {
-  background: transparent;
-}
-.et-number {
-  position: relative;
-  flex-shrink: 0;
-  box-shadow: 0 0 0 3px var(--wn-flaeche, #fff);
-}
-.et-stage-surface {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  flex: 1;
-  gap: 0.7rem;
-  padding: 0.38rem 0.58rem 0.38rem 0.38rem;
-  border: 1px solid var(--wn-kante, #dae4db);
-  border-radius: 13px;
-}
-.et-stage:hover .et-stage-surface {
-  background: var(--wn-flaeche-ruhig, #eff7f1);
-  border-color: var(--wn-feld-kante, #618679);
-}
-.et-thumb {
-  height: 62px;
-  flex-basis: 74px;
-}
-.et-tiletext b {
-  font-size: 1.1rem;
-}
-.et-tiletext small + small {
-  margin-top: 0.24rem;
-}
-.et-end {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  font-size: 0.8125rem;
-  padding-block: 0.25rem;
-}
-.et-end > svg {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  padding: 6px;
-  background: var(--wn-flaeche-ruhig, #eff7f1);
-}
-.et-end span {
-  color: var(--wn-text-ruhig, rgb(var(--jet-ink-700)));
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.et-end b {
-  color: var(--wn-text, rgb(var(--jet-brand-800)));
-  margin-right: 0.15rem;
-}
-.et-leg {
-  padding-left: 2.5rem;
-  min-height: 44px;
-}
-@media (pointer: fine) {
-  .et-leg {
-    min-height: 34px;
-  }
-}
-.et-leg.et-journey {
-  font-size: 0.75rem;
-  min-height: 31px;
-}
-.et-map-country {
-  display: block;
-  width: max-content;
-  color: #35574a;
-  font: 650 0.75rem system-ui;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  text-shadow: 0 1px 3px #fffd;
-}
-.et-map-note {
-  bottom: 2rem;
-}
-@media (max-width: 480px) {
-  .et-thumb {
-    height: 52px;
-    flex-basis: 54px;
-  }
-  .et-tiletext b {
-    font-size: 1rem;
-  }
-  .et-stage {
-    gap: 0.45rem;
-  }
-}
-.et-coord-fields summary {
-  min-height: 44px;
-  align-content: center;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.et-coord-fields[open] {
-  padding-bottom: 0.6rem;
-}
-.et-angebote {
-  display: flex;
-  gap: .5rem;
-  flex-wrap: wrap;
-  margin-block: 1rem;
-}
-.et-angebote button {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  padding: .5rem .7rem;
-  min-height: 44px;
-  border: 1px solid var(--wn-kante, #bfd1c8);
-  border-radius: .75rem;
-  background: transparent;
-  color: inherit;
-  font-weight: 600;
-  font-size: .85rem;
-}
-.et-angebote button:hover {
-  background: var(--wn-gewaehlt, #e3efe9);
-}
-/* Eigene Klassen statt Tailwind-Flächen: Die Etappenkarte bleibt auch im grünen
-   Workspace hell, die Farb-Umschaltung des Themas greift nur Tailwind-Klassen. */
-.et-vorschau-ort {
-  border: 1px solid var(--wn-kante, rgb(var(--jet-line-200)));
-  border-radius: 0.75rem;
-  background: var(--wn-flaeche-ruhig, rgb(var(--jet-surface-50)));
-  padding: 0.75rem;
-}
-.et-vorschau-tage {
-  border: 1px solid var(--wn-kante, rgb(var(--jet-line-200)));
-  border-radius: 0.5rem;
-  padding: 0 0.75rem;
+/* Reiseplan: Route, Zeitachse des Tages und Karte. Farben kommen aus den Theme-Kanälen;
+   nur die helle Naturkarte behält in beiden Themes ihre eigenen Werte. */
+
+/* Die verfügbare Breite in rem entscheidet, ob die Karte daneben passt. Bei 200 % Schrift
+   wechselt die Fläche dadurch von selbst in eine Spalte. */
+.et-atlas { container: reiseplan / inline-size; min-width: 0; max-width: 100%; overflow-x: clip; overflow-wrap: anywhere; }
+.et-panel { min-width: 0; overflow-x: clip; }
+.et-panel [data-preis] { white-space: normal; overflow-wrap: anywhere; }
+.et-board, .et-map-wrap { min-width: 0; max-width: 100%; }
+.et-map-wrap { position: relative; min-width: 0; }
+.et-map { position: relative; isolation: isolate; height: 62svh; min-height: 20rem; overflow: hidden; border: 1px solid rgb(var(--border)); border-radius: 1.25rem; background: #b3d8dc; }
+.et-canvas { width: 100%; height: 100%; background: #b3d8dc; }
+.et-mobile-tabs { display: flex; gap: .25rem; margin-bottom: 1.25rem; padding: .25rem; border: 1px solid rgb(var(--border)); border-radius: 999px; background: rgb(var(--card)); }
+.et-mobile-tabs button { display: flex; flex: 1; align-items: center; justify-content: center; gap: .5rem; min-width: 0; min-height: 44px; padding-inline: .75rem; border-radius: 999px; color: rgb(var(--foreground)); font-size: .875rem; font-weight: 600; }
+.et-mobile-tabs button[aria-pressed='true'] { background: rgb(var(--primary)); color: rgb(var(--primary-foreground)); }
+.et-board:not([data-zeigt='karte']) > .et-map-wrap,
+.et-board[data-zeigt='karte'] > .et-panel { display: none; }
+
+@container reiseplan (min-width: 56rem) {
+  .et-mobile-tabs { display: none; }
+  .et-board[data-karte] { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); column-gap: 2.5rem; }
+  .et-board[data-karte] > .et-panel,
+  .et-board[data-karte] > .et-map-wrap { display: block; }
+  /* Gleich hoch wie die Liste, bei langen Listen klebend und nie höher als das Fenster. */
+  .et-map { position: sticky; top: 6rem; height: min(100%, calc(100svh - 8rem)); min-height: min(28rem, calc(100svh - 8rem)); }
 }
 
+/* Route: eine Linie, darauf Start, Strecken und nummerierte Aufenthalte. */
+.et-zeile { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: .75rem; min-width: 0; overflow-x: clip; padding-block: .25rem; }
+.et-zeile::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(1rem - 1px); width: 2px; background: rgb(var(--border)); }
+.et-zeile:first-child::before { top: 50%; }
+.et-zeile:last-child::before { bottom: 50%; }
+.et-zeile:only-child::before { display: none; }
+.et-marke { position: relative; display: flex; align-self: center; border-radius: 50%; box-shadow: 0 0 0 4px rgb(var(--background)); }
+.et-stage-zeile { position: relative; container: etappenzeile / inline-size; --et-thumb-b: 7rem; }
+
+.et-thumb { display: block; flex: 0 0 var(--et-thumb-b, 5rem); width: var(--et-thumb-b, 5rem); max-width: 100%; min-height: 6.5rem; overflow: hidden; background-size: cover; background-position: center; }
+.et-thumb.detail { width: 4.5rem; height: 4.5rem; min-height: 0; flex-basis: 4.5rem; border-radius: .875rem; }
+.et-kopfbild { position: relative; flex-shrink: 0; }
 /* Miniatur als Foto (`StadtbildMiniatur`): ein <img> im Rahmen der Miniatur, nie ein Hintergrundbild ohne Fehlerweg. */
-.et-thumb[data-miniatur-foto] {
-  overflow: hidden;
-}
-.et-thumb[data-miniatur-foto] img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Das ⓘ zur Miniatur einer Etappenkachel. Die Kachel ist ein Knopf, das ⓘ liegt als Geschwister in der Zeile darüber und
-   sitzt an der oberen rechten Ecke der Miniatur (die Masse der Miniatur stehen als Variablen, damit Foto und ⓘ gleich
-   gross rechnen). Die Hülle deckt die Zeile und nimmt keine Eingaben an; nur Knopf und Feld tun es. */
-.et-stage-zeile {
-  position: relative;
-  --et-thumb-b: 74px;
-  --et-thumb-h: 62px;
-  --et-thumb-links: calc(28px + 0.7rem + 1px + 0.38rem);
-}
-@media (max-width: 480px) {
-  .et-stage-zeile {
-    --et-thumb-b: 54px;
-    --et-thumb-h: 52px;
-    --et-thumb-links: calc(28px + 0.45rem + 1px + 0.38rem);
-  }
-}
-.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] {
-  inset: 0;
-  pointer-events: none;
-}
-.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-knopf {
-  position: absolute;
-  pointer-events: auto;
-  left: calc(var(--et-thumb-links) + var(--et-thumb-b) - 44px + 4px);
-  top: calc(50% - var(--et-thumb-h) / 2 - 4px);
-}
-.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-feld {
-  left: 0.25rem;
-  right: 0.25rem;
-  width: auto;
-  pointer-events: auto;
+.et-thumb[data-miniatur-foto] { position: relative; overflow: hidden; }
+.et-thumb[data-miniatur-foto] img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Die Kachel ist ein Knopf, das ⓘ liegt als Geschwister darüber an der oberen rechten Ecke der Miniatur.
+   Die Hülle deckt die Zeile und nimmt keine Eingaben an; nur Knopf und Feld tun es. */
+.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] { inset: 0; pointer-events: none; }
+.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-knopf { position: absolute; top: 0; left: calc(var(--et-thumb-b) - 44px); pointer-events: auto; }
+.et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-feld { left: .25rem; right: .25rem; width: auto; pointer-events: auto; }
+@container etappenzeile (max-width: 22rem) { .et-stage .et-thumb { width: 5rem; flex-basis: 5rem; } .et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-knopf { left: calc(5rem - 44px); } }
+@container etappenzeile (max-width: 15rem) {
+  .et-stage { flex-direction: column; }
+  .et-stage .et-thumb { width: 100%; min-height: 5rem; flex-basis: 5rem; }
+  .et-stage-zeile > .bildnachweis[data-ecke='miniatur'] > .bildnachweis-knopf { left: auto; right: 0; }
 }
 
-/* Same canonical item in both arrival and departure views. */
-.aufenthalt-teile { display: grid; min-width: 0; gap: 1rem; margin-block: 1rem; }
-.aufenthalt-teil { min-width: 0; padding: 1rem; border: 1px solid var(--wn-kante); border-radius: 1rem; background: var(--wn-flaeche); color: var(--wn-text); overflow-wrap: anywhere; }
-.aufenthalt-teil h3 { display: flex; align-items: center; gap: .65rem; margin: 0 0 .75rem; font-size: 1.125rem; }
-.aufenthalt-teil h3 svg { flex-shrink: 0; }
-.aufenthalt-teil ul { list-style: none; margin: 0; padding: 0; }
-.aufenthalt-teil p { max-width: 65ch; font-size: .875rem; line-height: 1.6; margin-block: .4rem; }
-.aufenthalt-eintrag { min-width: 0; padding-block: .75rem; border-top: 1px solid var(--wn-kante); }
-.aufenthalt-titel, .aufenthalt-aktion { min-width: 44px; min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; color: inherit; }
-.aufenthalt-titel { font-size: 1rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
-.aufenthalt-aktion { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .5rem .8rem; border: 1px solid var(--wn-kante); border-radius: .75rem; font-weight: 600; }
-.aufenthalt-aktion svg { flex-shrink: 0; }
-.aufenthalt-titel:focus, .aufenthalt-aktion:focus { outline: 3px solid currentColor; outline-offset: 3px; }
+/* Tag: Uhrzeit links, Linie mit Punkt, Eintrag rechts. Schmal steht die Uhrzeit über dem Eintrag. */
+.et-achse { min-width: 0; }
+.et-achse-zeile { position: relative; display: grid; grid-template-columns: 3.25rem 1rem minmax(0, 1fr); column-gap: .75rem; padding-block: .375rem; }
+.et-achse-zeit { padding-top: 1.35rem; text-align: right; }
+.et-achse-punkt { position: relative; }
+.et-achse-punkt::before { content: ''; position: absolute; top: -.375rem; bottom: -.375rem; left: calc(50% - 1px); width: 2px; background: rgb(var(--border)); }
+.et-achse-zeile:first-child .et-achse-punkt::before { top: 1.75rem; }
+.et-achse-zeile:last-child .et-achse-punkt::before { bottom: auto; height: 2.125rem; }
+.et-achse-zeile:only-child .et-achse-punkt::before { display: none; }
+.et-achse-punkt::after { content: ''; position: absolute; top: 1.5rem; left: 50%; width: .625rem; height: .625rem; border-radius: 50%; background: rgb(var(--primary)); box-shadow: 0 0 0 4px rgb(var(--background)); transform: translateX(-50%); }
+.et-achse[data-ohne-zeit] .et-achse-zeile { grid-template-columns: minmax(0, 1fr); }
+.et-achse[data-ohne-zeit] .et-achse-punkt { display: none; }
+.et-achse[data-ohne-zeit] .et-achse-zeit { padding: 0 0 .25rem; text-align: left; }
+.et-achse[data-ohne-zeit] .et-achse-zeit:not(:has(time)) { padding: 0; }
+@container reiseplan (max-width: 30rem) {
+  .et-achse-zeile { grid-template-columns: .75rem minmax(0, 1fr); }
+  .et-achse-zeit { grid-column: 2; padding: 0 0 .25rem; text-align: left; }
+  .et-achse-punkt { grid-column: 1; grid-row: 1 / span 2; }
+  .et-achse-punkt::after { top: .45rem; }
+  .et-achse-zeile > :last-child { grid-column: 2; }
+  .et-achse-zeile:first-child .et-achse-punkt::before { top: .75rem; }
+  .et-achse-zeile:last-child .et-achse-punkt::before { height: 1.125rem; }
+  .et-achse[data-ohne-zeit] :is(.et-achse-zeit, .et-achse-zeile > :last-child) { grid-column: 1; }
+}
+.et-days { scrollbar-width: none; }
+.et-days::-webkit-scrollbar { display: none; }
+
+/* Karte. Leaflet setzt .leaflet-marker-icon mit gleicher Spezifität auf display: block. */
+.et-canvas.picking,
+.et-canvas.picking .leaflet-interactive { cursor: crosshair; }
+.leaflet-marker-icon.et-pin { display: grid; place-items: center; border: 2px solid white; border-radius: 50%; background: #17483a; color: white; font-size: .875rem; font-weight: 700; line-height: 1; box-shadow: 0 1px 5px #183e3250; }
+.et-pin.active { background: #d6ee80; color: #133e32; }
+.et-pin.et-pin-endpoint { border-color: #174b39; background: #dcf08b; color: #123b2e; box-shadow: 0 0 0 2px white, 0 3px 9px #123c3452; }
+/* Auf Touchgeräten erweitert ein unsichtbarer Ring die Trefferfläche der Pins auf 45 px. */
+@media (pointer: coarse) { .et-pin::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; } }
+/* Bedienflächen liegen in beiden Themes hell auf der hellen Karte. */
+.et-map-tools,
+.et-map-note { position: absolute; z-index: 500; border: 1px solid #cadbd1; border-radius: .875rem; background: #fff; color: #15382d; box-shadow: 0 2px 12px #173e3320; }
+.et-map-tools { top: .75rem; left: .75rem; display: flex; gap: 2px; padding: 3px; }
+.et-map-tools button { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: .35rem .75rem; border-radius: .625rem; font-size: .8125rem; font-weight: 600; }
+.et-map-tools [aria-pressed='true'] { background: #153a33; color: #fdfefd; }
+.et-map-note { left: .75rem; right: 4.5rem; bottom: 2rem; width: fit-content; max-width: 26rem; padding: .5rem .75rem; font-size: .8125rem; line-height: 1.4; pointer-events: none; }
+.et-map-note button { pointer-events: auto; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.et-map-note :is(strong, span:not(:empty)) { display: block; overflow-wrap: anywhere; }
+.workspace-content :is(.et-map-tools, .et-map-note, .et-canvas .leaflet-control) :is(a, button):focus-visible,
+.workspace-content .et-canvas .et-pin:focus-visible { outline: 3px solid #153a33; outline-offset: 2px; box-shadow: 0 0 0 5px #fdfefd; }
+/* Die Karte selbst nimmt den Tastaturfokus: ein Umriss im Inneren statt des 1-px-Umrisses von Leaflet. */
+.workspace-content .et-canvas:focus-visible { outline: 3px solid #153a33; outline-offset: -3px; }
+.et-canvas .leaflet-control-zoom a { width: 44px; height: 44px; font-size: 1.25rem; line-height: 44px; }
+.et-canvas .leaflet-control-attribution { font-size: .75rem; }
+.et-map-country { display: block; width: max-content; color: #35574a; font: 650 .75rem system-ui; letter-spacing: .15em; text-transform: uppercase; text-shadow: 0 1px 3px #fffd; transform: translate(-50%, -50%); pointer-events: none; }
 
 /* Safari's native compact select ignores min-height. Keep the native menu and
    semantics, with an explicit field surface and a colour-adaptive chevron. */
-[data-planpunkt-editor] select { appearance: none; padding-inline-end: 2.25rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 1.1rem) 50%, calc(100% - .8rem) 50%; background-size: .3rem .3rem; background-repeat: no-repeat; }
-
-/* The calendar value has its own colour; use the workspace token inside this editor. */
-[data-planpunkt-editor] .reise-datum-trigger strong { color: var(--wn-text); }
+.plan-auswahl { appearance: none; padding-inline-end: 2.25rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 1.1rem) 50%, calc(100% - .8rem) 50%; background-size: .3rem .3rem; background-repeat: no-repeat; }
+/* Datumsfeld im Formular: Beschriftung über dem Feld wie bei allen anderen Eingaben. */
+:is([data-planpunkt-editor], [data-flug-editor], [data-aufenthalt-editor]) .reise-datum-trigger { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: stretch; gap: .375rem; align-content: start; min-height: 0; padding: 0; border: 0; border-radius: .875rem; background: none; color: rgb(var(--foreground)); }
+:is([data-planpunkt-editor], [data-flug-editor], [data-aufenthalt-editor]) .reise-datum-trigger > span { color: rgb(var(--foreground)); font-size: .875rem; font-weight: 600; line-height: 1.25rem; }
+:is([data-planpunkt-editor], [data-flug-editor], [data-aufenthalt-editor]) .reise-datum-trigger strong { min-height: 3rem; padding-inline: .875rem; border: 1px solid rgb(var(--input)); border-radius: .875rem; background: rgb(var(--card)); color: rgb(var(--foreground)); font-weight: 400; white-space: normal; }
+:is([data-planpunkt-editor], [data-flug-editor], [data-aufenthalt-editor]) .reise-datum-trigger[data-invalid='true'] strong { border-color: rgb(var(--destructive)); }

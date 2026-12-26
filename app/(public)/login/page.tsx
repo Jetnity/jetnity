@@ -33,8 +33,10 @@ export default async function LoginPage({
   if (ziel) redirect(ziel)
 
   return (
-    <main className="min-h-[70dvh] container mx-auto px-4 py-10 flex items-center justify-center">
-      <LoginForm next={params.next ?? null} oauth={oauthFreigabeLesen()} sprache={sprache} passkeysServerAktiviert={passkeysServerAktiviertLesen()} wiederherstellungAktiv={await wiederherstellungAnbieten(process.env)} />
+    <main className="flex min-h-[70dvh] items-center justify-center px-4 py-10 sm:py-16">
+      <div className="w-full max-w-md rounded-card border border-border bg-card p-6 sm:p-8">
+        <LoginForm next={params.next ?? null} oauth={oauthFreigabeLesen()} sprache={sprache} passkeysServerAktiviert={passkeysServerAktiviertLesen()} wiederherstellungAktiv={await wiederherstellungAnbieten(process.env)} />
+      </div>
     </main>
   )
 }

@@ -17,5 +17,5 @@ test('B04: normale und gebuchte Planpunkte entfallender Tage bleiben ohne Tagesz
     assert(zeilen.some(row => row.id === p.id && row.text.includes(p.title)))
   }
   const text = readFileSync('components/trips/ReiseAenderungManuell.tsx','utf8')
-  assert(text.includes('Ihre Planpunkte bleiben ohne Tageszuordnung erhalten.'))
+  assert(text.includes('Ihre Einträge bleiben ohne Tageszuordnung erhalten.'))
 })

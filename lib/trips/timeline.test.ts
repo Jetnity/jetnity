@@ -281,6 +281,6 @@ describe('TW-3 Timeline-Ableitung', () => {
     )
     assert.equal(sicht.etappen.at(-1)?.stageId, null)
     assert.equal(sicht.etappen.at(-1)?.istNutzerziel, false)
-    assert.equal(sicht.etappen.at(-1)?.name, 'Ohne Etappe')
+    assert.equal(sicht.etappen.at(-1)?.name, 'Ohne Ziel')
   })
 })

@@ -1,9 +1,10 @@
 'use client'
 
-import { LeistungsStatus, PreisstandHinweis } from '@/components/trips/LeistungsStatus'
+import { PreisstandHinweis } from '@/components/trips/LeistungsStatus'
 
 import { useEffect, useRef, useState } from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
+import { ORGANISIEREN_EINGABE_KLASSE, ORGANISIEREN_PRIMAR_KLASSE, ORGANISIEREN_SEKUNDAER_KLASSE } from '@/lib/trips/organize-premium-experience-6'
 
 import {
   VIATOR_SEARCH_CURRENCIES,
@@ -240,42 +241,41 @@ function ViatorPruefungLauf({
   }
 
   return (
-    <section aria-label="Viator-Prüfung" aria-busy={prueft} className="mt-4 min-w-0 max-w-full [overflow-wrap:anywhere] rounded-2xl border border-line-200 bg-white p-[12px]">
-      <h3 className="text-base font-semibold text-brand-800">Ausgewähltes Angebot</h3>
-      <LeistungsStatus stand="unverbindliches_angebot" />
-      <p className="mt-1 text-sm leading-6 text-ink-800">{meldung}</p>
+    <section aria-label="Viator-Prüfung" aria-busy={prueft} className="org-workspace min-w-0 max-w-full rounded-card border border-border bg-card p-4 text-body text-foreground [overflow-wrap:anywhere] sm:p-6">
+      <h3 className="text-subtitle text-foreground">{detail?.title || 'Ausgewähltes Angebot'}</h3>
+      <p className="mt-1 text-muted-foreground">{meldung}</p>
       {bild ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={bild} alt="" className="mt-3 h-40 w-full rounded-xl object-cover" />
+        <img src={bild} alt="" className="mt-4 aspect-[16/9] w-full rounded-control object-cover" />
       ) : null}
-      {detail?.description ? <p className="mt-3 break-words text-sm leading-6 text-ink-800">{detail.description}</p> : null}
-      {plan ? <p className="mt-3 text-sm text-ink-800">Kalenderhinweis, keine aktuelle Verfügbarkeit.</p> : null}
+      {detail?.description ? <p className="mt-4 max-w-prose break-words">{detail.description}</p> : null}
+      {plan ? <p className="mt-3 text-meta text-muted-foreground">Kalenderhinweis, keine aktuelle Verfügbarkeit.</p> : null}
       {!laedt && (!detail || !plan) ? (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-line-200 px-4 text-sm font-semibold text-brand-800"
+          className={`${ORGANISIEREN_SEKUNDAER_KLASSE} mt-4`}
         >
           Erneut laden
         </button>
       ) : null}
-      {standard ? <p className="mt-3 text-sm text-ink-800">Dieses Angebot hat keine Zusatzoption.</p> : null}
+      {standard ? <p className="mt-3 text-meta text-muted-foreground">Dieses Angebot hat keine Zusatzoption.</p> : null}
       {unaufgeloest && optionen.length > 0 ? (
-        <p className="mt-3 text-sm leading-6 text-ink-800">
+        <p className="mt-3 max-w-prose">
           Einige Optionen haben keine eindeutige Bezeichnung und werden nicht geprüft.
         </p>
       ) : null}
       {pruefungGesperrt ? (
-        <p className="mt-3 text-sm leading-6 text-ink-800">
+        <p className="mt-3 max-w-prose">
           Die Optionen sind nicht eindeutig benannt. Eine Prüfung wird nicht als erfolgreich angezeigt.
         </p>
       ) : null}
-      <div className="mt-4 grid min-w-0 max-w-full grid-cols-1 gap-3">
+      <div className="mt-5 grid min-w-0 max-w-full grid-cols-1 gap-4 sm:grid-cols-2">
         <Suchkalender start={datum} ende="" startLabel="Datum" endeLabel="" einzeln
           min={heuteIso()} max="9999-12-31" minTage={0} kontext="Dein Erlebnis"
           setzen={wert => { setDatum(wert); setStartzeit(''); verwerfen() }} />
         {optionen.length > 0 ? (
-          <label className="grid min-w-0 gap-1 text-sm text-ink-800">
+          <label className="grid min-w-0 content-start gap-1.5 text-sm font-semibold text-foreground">
             Option
             <select
               value={gewaehlteOption}
@@ -284,7 +284,7 @@ function ViatorPruefungLauf({
                 setStartzeit('')
                 verwerfen()
               }}
-              className="min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 px-3"
+              className={ORGANISIEREN_EINGABE_KLASSE}
             >
               {optionen.length === 1 ? null : <option value="">Bitte wählen</option>}
               {optionen.map((eintrag) => (
@@ -296,7 +296,7 @@ function ViatorPruefungLauf({
           </label>
         ) : null}
         {zeiten.length > 0 ? (
-          <label className="grid min-w-0 gap-1 text-sm text-ink-800">
+          <label className="grid min-w-0 content-start gap-1.5 text-sm font-semibold text-foreground">
             Startzeit
             <select
               value={gewaehlteZeit}
@@ -304,7 +304,7 @@ function ViatorPruefungLauf({
                 setStartzeit(event.target.value)
                 verwerfen()
               }}
-              className="min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 px-3"
+              className={ORGANISIEREN_EINGABE_KLASSE}
             >
               {zeiten.length === 1 ? null : <option value="">Bitte wählen</option>}
               {zeiten.map((zeit) => (
@@ -316,9 +316,9 @@ function ViatorPruefungLauf({
           </label>
         ) : null}
         {reiseWaehrung ? (
-          <p className="text-sm text-ink-800">Angefragte Anzeigewährung: {reiseWaehrung}. Das ist keine Checkout-Zusage.</p>
+          <p className="text-meta text-muted-foreground sm:col-span-2">Angefragte Anzeigewährung: {reiseWaehrung}. Viator kann in einer anderen Währung abrechnen.</p>
         ) : (
-          <label className="grid min-w-0 gap-1 text-sm text-ink-800">
+          <label className="grid min-w-0 content-start gap-1.5 text-sm font-semibold text-foreground">
             Anzeigewährung
             <select
               value={waehrung ?? ''}
@@ -326,7 +326,7 @@ function ViatorPruefungLauf({
                 setWaehrungsWahl(event.target.value)
                 verwerfen()
               }}
-              className="min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 px-3"
+              className={ORGANISIEREN_EINGABE_KLASSE}
             >
               <option value="">Bitte wählen</option>
               {VIATOR_SEARCH_CURRENCIES.map((code) => (
@@ -338,7 +338,7 @@ function ViatorPruefungLauf({
           </label>
         )}
         {(detail?.ageBands ?? []).map((band) => (
-          <label key={band.ageBand} className="grid min-w-0 gap-1 text-sm text-ink-800">
+          <label key={band.ageBand} className="grid min-w-0 content-start gap-1.5 text-sm font-semibold text-foreground">
             {ALTER[band.ageBand]} ({band.startAge}–{band.endAge})
             <input
               inputMode="numeric"
@@ -349,7 +349,7 @@ function ViatorPruefungLauf({
                 setMix((stand) => ({ ...stand, [band.ageBand]: Number.isInteger(zahl) ? zahl : 0 }))
                 verwerfen()
               }}
-              className="min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 px-3"
+              className={ORGANISIEREN_EINGABE_KLASSE}
             />
           </label>
         ))}
@@ -358,28 +358,28 @@ function ViatorPruefungLauf({
             type="button"
             onClick={pruefen}
             disabled={prueft}
-            className="flex min-h-11 w-full min-w-0 max-w-full items-center justify-center whitespace-normal rounded-full bg-brand-800 px-[8px] py-2 text-center text-sm font-semibold leading-tight text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:opacity-60"
+            className={`${ORGANISIEREN_PRIMAR_KLASSE} min-w-0 max-w-full sm:col-span-2 sm:justify-self-start`}
           >
-            <span className="block w-full min-w-0 max-w-full whitespace-normal [overflow-wrap:anywhere]">Verfügbarkeit prüfen</span>
+            Verfügbarkeit prüfen
           </button>
         )}
       </div>
-      <p role="status" className="mt-3 text-sm leading-6 text-ink-800">
+      <p role="status" className="mt-4 empty:mt-0">
         {prueft ? 'Prüfung läuft.' : quoteMeldung}
       </p>
       {quote?.price && waehrung ? (
-        <p className="mt-2 text-sm text-ink-800">
-          {quote.price.currency} {quote.price.amount}. Keine Checkout-Zusage.
-          {quote.price.currency !== waehrung ? ` Nicht als ${waehrung} übernommen.` : ''}
+        <p className="mt-2">
+          <strong className="font-semibold">{quote.price.currency} {quote.price.amount}</strong>
+          {quote.price.currency !== waehrung ? `, nicht in ${waehrung} umgerechnet` : ''}. Endgültig ist der Preis bei Viator.
           <PreisstandHinweis />
         </p>
       ) : null}
       {link ? (
-        <a href={link} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-brand-800 underline">
+        <a href={link} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground">
           Bei Viator ansehen
         </a>
       ) : (
-        <p className="mt-4 text-sm text-ink-700">Kein geprüfter Link.</p>
+        <p className="mt-4 text-meta text-muted-foreground">Für dieses Angebot gibt es gerade keinen geprüften Link.</p>
       )}
     </section>
   )

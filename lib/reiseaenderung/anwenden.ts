@@ -351,7 +351,7 @@ function dauerAendern(reise: Reisegraph, op: Modelloperation, kennung: KennungFn
 }
 
 function etappeEntfernen(reise: Reisegraph, op: Modelloperation) {
-  const etappe = etappeSuchen(reise, op.etappeId, 'Diese Etappe gehört nicht zur Reise.')
+  const etappe = etappeSuchen(reise, op.etappeId, 'Dieses Ziel gehört nicht zur Reise.')
   if (reise.stages.length <= 1) {
     throw new ApplyError('ungueltig', 'Die letzte Etappe einer Reise lässt sich nicht entfernen.')
   }
@@ -396,7 +396,7 @@ function etappeHinzufuegen(reise: Reisegraph, op: Modelloperation, kennung: Kenn
 }
 
 function etappeDauer(reise: Reisegraph, op: Modelloperation, kennung: KennungFn) {
-  const etappe = etappeSuchen(reise, op.etappeId, 'Diese Etappe gehört nicht zur Reise.')
+  const etappe = etappeSuchen(reise, op.etappeId, 'Dieses Ziel gehört nicht zur Reise.')
   const delta = op.tageDelta
   if (!delta) return
   const tage = tageDerEtappe(reise, etappe.id)
@@ -432,12 +432,12 @@ function tagHinzufuegen(reise: Reisegraph, op: Modelloperation, kennung: Kennung
     nachIndex = davor.dayIndex
     stageId = stageId ?? davor.stageId
   } else if (op.etappeId) {
-    const etappe = etappeSuchen(reise, op.etappeId, 'Diese Etappe gehört nicht zur Reise.')
+    const etappe = etappeSuchen(reise, op.etappeId, 'Dieses Ziel gehört nicht zur Reise.')
     const letzte = tageDerEtappe(reise, etappe.id).at(-1)
     nachIndex = letzte?.dayIndex ?? reise.days.length
     stageId = etappe.id
   }
-  if (stageId) etappeSuchen(reise, stageId, 'Diese Etappe gehört nicht zur Reise.')
+  if (stageId) etappeSuchen(reise, stageId, 'Dieses Ziel gehört nicht zur Reise.')
   const rueckIndex = rueckreisetag(reise)?.dayIndex ?? null
   if (vorRueckreiseVerlaengern(reise, nachIndex, 1, stageId, kennung)) {
     if (op.titel && rueckIndex !== null) {
@@ -601,7 +601,7 @@ export function operationenAnwenden(
       ok: false,
       fehler: {
         code: 'ungueltig',
-        meldung: 'Ein KI-Vorschlag darf bestehende Planpunkte nicht löschen. Der Vorschlag wurde nicht übernommen. Entferne einzelne Punkte bei Bedarf direkt im Reiseplan.',
+        meldung: 'Ein Vorschlag von Jetnity darf bestehende Einträge nicht löschen und wurde deshalb nicht übernommen. Einzelne Einträge entfernst du direkt im Reiseplan.',
       },
     }
   }

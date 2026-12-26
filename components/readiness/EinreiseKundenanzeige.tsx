@@ -36,30 +36,30 @@ function Ampel({ art, text }: { art: EinreiseAmpel; text: string }) {
 function ThemaZeile({ thema }: { thema: EinreiseThema }) {
   return (
     <li
-      className="wde-thema min-w-0 rounded-2xl border border-line-200 bg-white px-3 py-3"
+      className="wde-thema min-w-0 rounded-card border border-border bg-card px-3 py-3"
       data-official-requirement-type={thema.requirementType ?? undefined}
       data-official-freshness={thema.freshness ?? undefined}
       data-official-status={thema.status ?? undefined}
       data-official-result={thema.result ?? undefined}
     >
-      <p className="wde-thema-titel break-words text-sm font-semibold text-brand-800">{thema.label}</p>
-      <p className="wde-thema-text mt-1 break-words text-sm leading-6 text-ink-900">{thema.text}</p>
-      {thema.bedingung ? <p className="wde-thema-zusatz mt-1 break-words text-xs leading-5 text-ink-800">Wenn: {thema.bedingung}</p> : null}
+      <p className="wde-thema-titel break-words text-sm font-semibold text-foreground">{thema.label}</p>
+      <p className="wde-thema-text mt-1 break-words text-sm leading-6 text-foreground">{thema.text}</p>
+      {thema.bedingung ? <p className="wde-thema-zusatz mt-1 break-words text-xs leading-5 text-muted-foreground">Wenn: {thema.bedingung}</p> : null}
       {thema.timingTexte.map((text) => (
-        <p key={text} className="wde-thema-zusatz mt-1 break-words text-xs leading-5 text-ink-800">{text}</p>
+        <p key={text} className="wde-thema-zusatz mt-1 break-words text-xs leading-5 text-muted-foreground">{text}</p>
       ))}
       {thema.href && thema.hrefLabel ? (
         <a
           href={thema.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="wde-thema-link mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+          className="wde-thema-link mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
         >
           {thema.hrefLabel}
         </a>
       ) : null}
       {thema.quelle ? (
-        <p className="wde-quelle mt-2 break-words text-xs leading-5 text-ink-700">
+        <p className="wde-quelle mt-2 break-words text-xs leading-5 text-muted-foreground">
           {thema.quelleHref ? (
             <a href={thema.quelleHref} target="_blank" rel="noopener noreferrer" className="wde-quellenlink underline underline-offset-4">
               {thema.quelle}
@@ -75,13 +75,13 @@ function ThemaZeile({ thema }: { thema: EinreiseThema }) {
 function PaarKarte({ paar }: { paar: EinreisePaar }) {
   return (
     <article
-      className="wde-karte min-w-0 rounded-2xl border border-line-200 bg-surface-25 px-3 py-3"
+      className="wde-karte min-w-0 rounded-card border border-border bg-muted px-3 py-3"
       data-einreise-land={paar.landCode || 'ohne'}
       data-einreise-ampel={paar.ampel}
       aria-label={`${paar.reisende}, ${paar.land}`}
     >
-      <h5 className="wde-karten-titel break-words text-sm font-semibold text-brand-800">{paar.reisende}</h5>
-      <p className="wde-karten-meta mt-0.5 break-words text-xs leading-5 text-ink-800">
+      <h5 className="wde-karten-titel break-words text-sm font-semibold text-foreground">{paar.reisende}</h5>
+      <p className="wde-karten-meta mt-0.5 break-words text-xs leading-5 text-muted-foreground">
         Pass: {paar.dokument} · Ziel: {paar.land}
       </p>
       <div className="wde-statuszeile mt-3">
@@ -97,15 +97,15 @@ function LandKarte({ karte }: { karte: EinreiseLandKarte }) {
   const erste = karte.paare[0]!
   return (
     <article
-      className="wde-karte min-w-0 rounded-2xl border border-line-200 bg-surface-25 px-3 py-3"
+      className="wde-karte min-w-0 rounded-card border border-border bg-muted px-3 py-3"
       data-einreise-land={karte.landCode || 'ohne'}
       data-einreise-ampel={karte.ampel}
       data-einreise-eintraege={karte.paare.length}
       data-einreise-einheitlich={karte.einheitlich ? 'ja' : 'nein'}
       aria-label={karte.land}
     >
-      <h5 className="wde-karten-titel break-words text-sm font-semibold text-brand-800">{karte.land}</h5>
-      <p className="wde-karten-meta mt-0.5 break-words text-xs leading-5 text-ink-800">
+      <h5 className="wde-karten-titel break-words text-sm font-semibold text-foreground">{karte.land}</h5>
+      <p className="wde-karten-meta mt-0.5 break-words text-xs leading-5 text-muted-foreground">
         {einzeln
           ? `${einzeln.reisende} · Pass: ${einzeln.dokument}`
           : karte.einheitlich
@@ -117,16 +117,16 @@ function LandKarte({ karte }: { karte: EinreiseLandKarte }) {
       </div>
       {karte.einheitlich ? <PaarInhalt paar={erste} /> : null}
       {einzeln ? null : (
-        <details open={!karte.einheitlich} className="wde-personendetails mt-3 rounded-2xl border border-line-200 bg-white" data-einreise-je-person>
-          <summary className="wde-details-titel flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
+        <details open={!karte.einheitlich} className="wde-personendetails mt-3 rounded-card border border-border bg-card" data-einreise-je-person>
+          <summary className="wde-details-titel flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
             Je Person und Pass ({karte.paare.length})
             <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
           </summary>
-          <ul className="wde-personendetails-liste grid gap-2 border-t border-line-200 px-3 py-3">
+          <ul className="wde-personendetails-liste grid gap-2 border-t border-border px-3 py-3">
             {karte.paare.map((paar) => (
               <li key={paar.id} className="min-w-0" data-einreise-person-ampel={paar.ampel}>
-                <p className="break-words text-sm font-semibold text-brand-800">{paar.reisende}</p>
-                <p className="break-words text-xs leading-5 text-ink-800">Pass: {paar.dokument}</p>
+                <p className="break-words text-sm font-semibold text-foreground">{paar.reisende}</p>
+                <p className="break-words text-xs leading-5 text-muted-foreground">Pass: {paar.dokument}</p>
                 {karte.einheitlich ? null : (
                   <>
                     <div className="mt-2">
@@ -152,7 +152,7 @@ function PaarInhalt({ paar }: { paar: EinreisePaar }) {
           href={paar.antragHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="wde-antragslink mt-3 inline-flex min-h-11 items-center rounded-full bg-brand-800 px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+          className="wde-antragslink mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
         >
           {paar.antragLabel}
         </a>
@@ -163,19 +163,19 @@ function PaarInhalt({ paar }: { paar: EinreisePaar }) {
         </ul>
       ) : null}
       {paar.ungeprueft.length > 0 ? (
-        <details className="wde-weitere mt-3 rounded-2xl border border-line-200 bg-white">
-          <summary className="wde-details-titel flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
+        <details className="wde-weitere mt-3 rounded-card border border-border bg-card">
+          <summary className="wde-details-titel flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 [&::-webkit-details-marker]:hidden">
             {EINREISE_WEITERE_THEMEN}
             <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
           </summary>
-          <div className="wde-weitere-inhalt border-t border-line-200 px-3 py-3">
-            <p className="max-w-prose text-sm leading-6 text-ink-900">
+          <div className="wde-weitere-inhalt border-t border-border px-3 py-3">
+            <p className="max-w-prose text-sm leading-6 text-foreground">
               {paar.platzhalter ? `${EINREISE_PLATZHALTER}. ` : ''}
               Für diese Themen liegt derzeit keine geprüfte Angabe vor.
             </p>
             <ul className="wde-ungeprueft mt-2 flex flex-wrap gap-2">
               {paar.ungeprueft.map((name) => (
-                <li key={name} className="rounded-full bg-surface-50 px-3 py-1 text-xs leading-5 text-ink-800">{name}</li>
+                <li key={name} className="rounded-full bg-muted px-3 py-1 text-xs leading-5 text-muted-foreground">{name}</li>
               ))}
             </ul>
           </div>
@@ -199,7 +199,7 @@ export default function EinreiseKundenanzeige({
   const todos = anzeige.paare.flatMap((paar) => paar.todos.map((todo) => ({ paar, todo })))
   return (
     <div className="wde-anzeige grid min-w-0 gap-3" data-einreise-kundenanzeige="ein">
-      {satzZeigen ? <p className="wde-zusammenfassung break-words text-sm leading-6 text-ink-900">{anzeige.satz}</p> : null}
+      {satzZeigen ? <p className="wde-zusammenfassung break-words text-sm leading-6 text-foreground">{anzeige.satz}</p> : null}
       {todos.length > 0 ? (
         <ul className="wde-aufgaben grid gap-2">
           {todos.map(({ paar, todo }) => (
@@ -232,7 +232,7 @@ export default function EinreiseKundenanzeige({
           ? einreiseNachLand(anzeige).map((karte) => <LandKarte key={karte.id} karte={karte} />)
           : anzeige.paare.map((paar) => <PaarKarte key={paar.id} paar={paar} />)}
       </div>
-      <p className="wde-stand max-w-prose break-words text-xs leading-5 text-ink-800">{anzeige.standSatz}</p>
+      <p className="wde-stand max-w-prose break-words text-xs leading-5 text-muted-foreground">{anzeige.standSatz}</p>
     </div>
   )
 }

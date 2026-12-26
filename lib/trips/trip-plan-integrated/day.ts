@@ -2,7 +2,7 @@ import { preisLesen } from '../planpunkt-preis'
 import type { Trip, TripItem } from '@/types/trips'
 import type { ReadinessViewItem } from '@/lib/readiness/domain'
 import type { PreparationZiel } from '@/lib/readiness/preparation-premium-experience-5'
-import { leistungsstand, W3_STATUS_TEXT } from '@/lib/trips/angebot-buchung-anzeige'
+import { leistungsstandText } from '@/lib/trips/angebot-buchung-anzeige'
 import { allePlanpunkte } from './manual'
 
 const cmp = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
@@ -38,7 +38,7 @@ export function gespeicherteKosten(reise: Trip, dayId: string | null) {
     ambiguous: inventory.ambiguous, complete: missing === 0 && invalid === 0 && inventory.ambiguous.length === 0 }
 }
 export function buchungstext(item: TripItem): string {
-  return item.kind === 'note' ? 'Geplant' : W3_STATUS_TEXT[leistungsstand(item)]
+  return leistungsstandText(item)
 }
 export function vorbereitungenFuerPunkt(itemId: string, tasks: readonly ReadinessViewItem[]) {
   const unique = new Map<string, { id: string; title: string; ziel: PreparationZiel; userStatus: string; currentness: string }>()

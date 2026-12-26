@@ -1,120 +1,44 @@
-/* Flugsuche. Felder, Knöpfe und Karten teilen die Masse aus organisieren.css
-   (Feldhöhe, Radien, Kanten); hier stehen nur die Anordnung und die Eigenheiten der Flüge. */
-.flug-workspace {
-  color: var(--org-ink, #1b2a26);
-}
-.flug-search .org-formtop {
-  align-items: center;
-  margin-bottom: 20px;
-}
-.flug-error {
-  background: color-mix(in srgb, var(--org-fehler) 10%, var(--org-white));
-  border: 1px solid var(--org-fehler);
-  border-radius: var(--org-r-control);
-  padding: 12px 16px;
-  color: var(--org-fehler);
-  font-size: 0.9375rem;
-  margin-top: 16px;
-}
-.flug-result-anchor {
-  scroll-margin-top: 115px;
-  outline: none;
-}
+/* Flugangebote im Anbieterrahmen: Höhe und Vollbild. Alles andere steht in den Komponenten. */
 .flug-results {
   position: relative;
   inset: auto;
   width: 100%;
   max-width: none;
   max-height: none;
-  padding: 0;
-  color: inherit;
-  margin: 32px 0 0;
-  background: var(--org-white);
-  border: 1px solid var(--org-line);
-  border-radius: var(--org-r-card);
-  box-shadow: var(--org-tiefe);
-  overflow: hidden;
-}
-.flug-results-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px;
-}
-.flug-eyebrow {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 700;
-  font-size: 0.75rem;
-  color: var(--org-muted);
-  margin: 0 0 6px;
-}
-.flug-results-head h2 {
-  font-size: 1.5rem;
-  letter-spacing: -0.03em;
   margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgb(var(--border));
+  border-radius: 1.25rem;
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
 }
-.flug-results-head p:last-child {
-  margin: 8px 0 0;
-  color: var(--org-muted);
-  font-size: 0.8125rem;
-}
-.flug-route-divider {
-  color: var(--org-muted);
-  margin: 0 8px;
-}
-.flug-result-actions {
-  display: flex;
-  gap: 8px;
-}
-.flug-result-actions button {
-  height: 44px;
-  width: 44px;
-  border: 1px solid var(--org-feld-kante);
-  border-radius: var(--org-r-control);
-  display: grid;
-  place-items: center;
-  background: var(--org-white);
-  color: var(--org-ink);
+.flug-frame-rahmen {
+  position: relative;
 }
 .flug-frame {
   display: block;
   width: 100%;
   height: clamp(650px, 78svh, 950px);
   border: 0;
-  background: var(--org-bg);
-}
-.flug-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 24px;
-  background: var(--org-gewaehlt);
-  font-size: 0.9375rem;
+  background: rgb(var(--background));
 }
 .flug-results.flug-expanded {
   position: fixed;
   inset: 0;
-  margin: auto;
+  display: flex;
+  flex-direction: column;
   width: calc(100vw - 24px);
   height: calc(100dvh - 24px);
   max-height: none;
-  border-radius: var(--org-r-card);
-  display: flex;
-  flex-direction: column;
+  margin: auto;
   overflow: auto;
-  background: var(--org-white);
-}
-.flug-frame-rahmen {
-  position: relative;
 }
 .flug-results.flug-expanded .flug-frame-rahmen {
-  flex: 1;
-  min-height: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-height: 0;
 }
 .flug-results.flug-expanded .flug-frame-host {
   flex: 1;
@@ -124,175 +48,18 @@
   height: 100%;
   min-height: 350px;
 }
-.flug-changed {
-  margin-top: 24px;
-  padding: 12px 16px;
-  border: 1px solid var(--org-line);
-  border-radius: var(--org-r-control);
-  background: var(--org-gewaehlt);
-  color: var(--org-ink);
-  font-size: 0.9375rem;
-}
-.flug-start {
-  padding: 40px 20px 28px;
-  text-align: center;
-  max-width: 680px;
-  margin: 0 auto;
-}
-.flug-start-icon {
-  margin: 0 auto 16px;
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: var(--org-r-card);
-  background: var(--org-gewaehlt);
-  color: var(--org-ink);
-}
-.flug-start h3 {
-  font-size: 1.375rem;
-  letter-spacing: -0.04em;
-  margin: 0 0 8px;
-}
-.flug-start p {
-  font-size: 0.9375rem;
-  line-height: 1.65;
-  color: var(--org-muted);
-  margin: 0 auto;
-  max-width: 510px;
-}
-.flug-benefits {
-  display: flex;
-  gap: 8px 20px;
-  justify-content: center;
-  flex-wrap: wrap;
-  font-size: 0.8125rem;
-  color: var(--org-muted);
-  margin-top: 24px;
-}
-.flug-benefits span {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
 .flug-results::backdrop {
-  background: rgb(16 31 27 / 0.7);
+  background: rgb(0 0 0 / 0.6);
 }
 @media (max-width: 700px) {
-  .flug-results-head {
-    flex-wrap: wrap;
-    padding: 16px;
-  }
-  .flug-results-head h2 {
-    font-size: 1.1875rem;
-  }
-  .flug-route-divider {
-    margin: 0 4px;
-  }
-  .flug-result-actions {
-    margin-left: auto;
-  }
-  .flug-results {
-    margin-top: 24px;
-  }
   .flug-frame {
     height: 75svh;
     min-height: 580px;
   }
-  .flug-start h3 {
-    font-size: 1.25rem;
-  }
-  .flug-start {
-    padding: 32px 8px;
-  }
-  .flug-result-anchor {
-    scroll-margin-top: 95px;
-  }
   .flug-results.flug-expanded {
     width: 100%;
     height: 100dvh;
+    border: 0;
     border-radius: 0;
-  }
-}
-
-/* Entdecken */
-.flug-discovery {
-  padding: 24px 0;
-}
-.flug-discovery h2 {
-  color: var(--org-ink);
-  font-size: clamp(1.4rem, 2.5vw, 2rem);
-  font-weight: 650;
-  margin: 0 0 8px;
-}
-.flug-discovery > p {
-  max-width: 75ch;
-  line-height: 1.6;
-  margin: 0 0 20px;
-}
-.flug-discovery-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-.flug-discovery-card {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--org-line);
-  border-radius: var(--org-r-card);
-  background: var(--org-white);
-}
-.flug-discovery-card h3 {
-  margin: 0;
-  padding: 16px 20px 8px;
-  font-weight: 600;
-}
-.flug-discovery-frame:empty {
-  display: none;
-}
-.flug-discovery-frame .flug-frame {
-  width: 100%;
-  height: 340px;
-  min-height: 0;
-  border: 0;
-  display: block;
-}
-.flug-discovery-status {
-  padding: 16px;
-  font-size: 0.9375rem;
-}
-.flug-discovery-status button {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
-  text-decoration: underline;
-}
-.flug-discovery-select {
-  display: flex;
-  width: calc(100% - 2rem);
-  margin: 8px 16px 16px;
-  min-height: 48px;
-  padding: 12px;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--org-gewaehlt);
-  color: var(--org-ink);
-  font-weight: 600;
-}
-@media (hover: hover) {
-  .flug-discovery-select:hover {
-    background: var(--org-line);
-  }
-}
-.flug-discovery .flug-discovery-note {
-  font-size: 0.875rem;
-  margin-top: 16px;
-}
-@media (max-width: 760px) {
-  .flug-discovery-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

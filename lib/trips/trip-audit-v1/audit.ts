@@ -7,6 +7,8 @@ import { tripZeitpruefung, type Zeitpruefung } from '@/lib/trips/trip-timeline-t
 import { AUDIT_LIMITS, boundedSnapshot, lodgingBudget, snapshotProblem } from './limits'
 import { istGebucht } from '@/lib/trips/buchung'
 import { datumKurz, mitSatzpunkt } from '@/lib/trips/datum-anzeige'
+import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
+import { streckenName } from '@/lib/trips/reisetitel'
 import type { Trip, TripItem } from '@/types/trips'
 
 import type { AttentionAktion } from '@/lib/trips/attention'
@@ -65,36 +67,48 @@ const DOMAINS: readonly [AuditDomain, Source][] = [
   ['lodging', 'unterkunftAbdeckung'], ['time', 'tripZeitpruefung'],
   ['flights', 'flugAbdeckung'], ['mobility', 'mobilitaetsAbdeckung'],
 ]
+/** Die Grenzen der Prüfung, einmal am Ende des Berichts. In den Texten der Bereiche stehen sie nicht. */
 const NOT_CHECKED = [
-  'Einreise, Visa, offizielle Anforderungen, Sicherheit und Gesundheit',
-  'Wetter, externe Fahr- und Flugpläne, Pünktlichkeit und tatsächliche Durchführung',
-  'Anbieter, Preise, Verfügbarkeit und tatsächliche Buchungs- oder Ticketbestätigung',
-  'Zahlungen und Vertragsbedingungen',
+  'Einreise, Visa, Sicherheit und Gesundheit. Verbindlich ist die Behörde.',
+  'Fahr- und Flugpläne, Wetter und Verspätungen.',
+  'Was beim Anbieter gilt: Buchung, Ticket, Preis, Verfügbarkeit, Zahlung und Vertrag. «Gebucht» ist deine eigene Markierung.',
+  'Ob du für eine offene Strecke oder Nacht etwas buchen musst. Das entscheidest du.',
+  'Ob deine Reise als Ganzes klappt.',
 ] as const
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
-const OFFEN_HINWEIS = 'Offene Abschnitte sind keine Aufforderung zu einer Buchung; die passende Reiseart bleibt deine Entscheidung.'
 const naechte = (anzahl: number | null) => `${anzahl ?? 'unbekannt viele'} ${anzahl === 1 ? 'Nacht' : 'Nächte'}`
 
-function abschnitte(selected: number, booked: number): string {
-  if (selected === 0 && booked === 0) return 'Noch kein Abschnitt ausgewählt oder von dir als gebucht markiert.'
-  return `${selected} ${selected === 1 ? 'Abschnitt' : 'Abschnitte'} ausgewählt; ${booked} von dir als gebucht markiert.`
+/** «davon 2 von dir als gebucht markiert». Ohne Markierung steht auch das da, sonst klingt «geplant» nach mehr. */
+function markiert(gesamt: number, gebucht: number): string {
+  if (gebucht === 0) return gesamt === 1 ? 'noch nicht als gebucht markiert' : 'noch nichts als gebucht markiert'
+  return gebucht === gesamt ? 'von dir als gebucht markiert' : `davon ${gebucht} von dir als gebucht markiert`
+}
+
+function strecken(ausgewaehlt: number, gebucht: number): string {
+  const geplant = ausgewaehlt + gebucht
+  if (geplant === 0) return 'Noch keine Strecke geplant.'
+  return `${geplant} ${geplant === 1 ? 'Strecke' : 'Strecken'} geplant, ${markiert(geplant, gebucht)}.`
+}
+
+/** «21 Nächte, 11 mit Unterkunft im Plan, davon 6 von dir als gebucht markiert.» */
+function nachtbilanz(gesamt: number | null, ausgewaehlt: number | null, gebucht: number | null): string {
+  const belegt = (ausgewaehlt ?? 0) + (gebucht ?? 0)
+  if (belegt === 0) return `${naechte(gesamt)}, noch ohne Unterkunft im Plan.`
+  return `${naechte(gesamt)}, ${belegt === gesamt ? (belegt === 1 ? '' : 'alle ') : `${belegt} `}mit Unterkunft im Plan, ${markiert(belegt, gebucht ?? 0)}.`
 }
 
 /** Wording only; the counts are the canonical coverage of `tripZeitpruefung`. */
 function zeitDetail(coverage: Zeitpruefung['coverage']): string {
-  const schluss = 'Kein Gesamturteil über die Reise.'
-  if (coverage.eligiblePairs === null) return `Die gespeicherten Zeiten konnten nicht ausgewertet werden. ${schluss}`
+  if (coverage.eligiblePairs === null) return 'Die gespeicherten Zeiten konnten nicht geprüft werden.'
   if (coverage.state === 'not_run' && coverage.eligiblePairs === 0 && coverage.unassessedEvents === 0) {
-    return `Noch nichts zu vergleichen: Im Plan stehen keine zwei Planpunkte mit festen Zeiten. ${schluss}`
+    return 'Noch nichts zu vergleichen: In deinem Plan stehen keine zwei Einträge mit festen Zeiten.'
   }
-  const teile = [coverage.evaluatedPairs === 0
-    ? 'Noch kein Zeitvergleich bewertet'
-    : `${coverage.evaluatedPairs} ${coverage.evaluatedPairs === 1 ? 'Zeitvergleich' : 'Zeitvergleiche'} zwischen Planpunkten bewertet`]
-  if (coverage.unevaluablePairs !== 0) teile.push(`${coverage.unevaluablePairs ?? 'unbekannt viele'} nicht bewertbar`)
-  if (coverage.unassessedEvents !== 0) {
-    teile.push(`${coverage.unassessedEvents ?? 'unbekannt viele'} ${coverage.unassessedEvents === 1 ? 'Zeitangabe' : 'Zeitangaben'} nicht einbezogen`)
-  }
-  return `${teile.join('; ')}. ${schluss}`
+  const anzahl = (wert: number | null, einzahl: string, mehrzahl: string) => wert === 1 ? `1 ${einzahl}` : `${wert ?? 'Unbekannt viele'} ${mehrzahl}`
+  return [
+    coverage.evaluatedPairs === 0 ? 'Noch kein Zeitvergleich möglich.' : anzahl(coverage.evaluatedPairs, 'Zeitvergleich ist geprüft.', 'Zeitvergleiche sind geprüft.'),
+    coverage.unevaluablePairs === 0 ? '' : anzahl(coverage.unevaluablePairs, 'Vergleich ist nicht prüfbar, weil Angaben fehlen.', 'Vergleiche sind nicht prüfbar, weil Angaben fehlen.'),
+    coverage.unassessedEvents === 0 ? '' : anzahl(coverage.unassessedEvents, 'Zeitangabe ist nicht einbezogen.', 'Zeitangaben sind nicht einbezogen.'),
+  ].filter(Boolean).join(' ')
 }
 const id = (domain: AuditDomain, key: unknown) => JSON.stringify(['trip-audit/v1', domain, key])
 
@@ -124,12 +138,12 @@ export function temporalFinding(pair: Pair, days: string[]): AuditFinding | null
   if (pair.state === 'no_proven_conflict') return null
   return {
     id: id('time', pair.eventIds), domain: 'time', state: pair.state,
-    title: pair.state === 'proven_conflict' ? 'Belegter Konflikt im gespeicherten Plan'
-      : pair.state === 'possible_conflict' ? 'Möglicher zeitlicher Konflikt' : 'Zeitlicher Vergleich nicht bewertbar',
+    title: pair.state === 'proven_conflict' ? 'Zwei Termine überschneiden sich'
+      : pair.state === 'possible_conflict' ? 'Zwei Termine könnten sich überschneiden' : 'Zeiten lassen sich nicht vergleichen',
     detail: pair.state === 'possible_conflict'
-      ? 'Die gespeicherten Zeiten können sich überschneiden. Ein möglicher Konflikt ist nicht bewiesen.'
-      : pair.state === 'proven_conflict' ? 'Die kanonische Zeitprüfung belegt eine Überschneidung dieser Planpunkte.'
-        : 'Die gespeicherten Angaben reichen für diesen Vergleich nicht aus.',
+      ? 'Nach den gespeicherten Zeiten könnten sie sich überschneiden. Sicher ist das nicht.'
+      : pair.state === 'proven_conflict' ? 'Nach den gespeicherten Zeiten überschneiden sich diese Einträge.'
+        : 'Dafür reichen die gespeicherten Angaben nicht aus.',
     source: 'tripZeitpruefung', refs: { itemIds: [...pair.itemIds], dayIds: days }, evidence: pair,
   }
 }
@@ -147,7 +161,7 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
   function unavailable(reason: string): TripAuditReport {
     report.limitReasons.push(reason)
     report.sections = domains.map(([domain, source]) => ({ domain, source, coverage: 'not_run',
-      detail: 'Dieser Reisebestand konnte nicht vollständig ausgewertet werden.', reasons: [reason] }))
+      detail: 'Dieser Bereich konnte nicht geprüft werden.', reasons: [reason] }))
     return report
   }
   let view: Trip
@@ -198,7 +212,7 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
   function section(domain: AuditDomain, source: Source, run: () => Omit<AuditSection, 'domain' | 'source'>) {
     try { report.sections.push({ domain, source, ...run() }) }
     catch {
-      report.sections.push({ domain, source, coverage: 'error', detail: 'Dieser Bereich konnte nicht ausgewertet werden.', reasons: ['evaluation_error'] })
+      report.sections.push({ domain, source, coverage: 'error', detail: 'Dieser Bereich konnte nicht geprüft werden.', reasons: ['evaluation_error'] })
     }
   }
 
@@ -206,7 +220,7 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
     const budget = lodgingBudget(view)
     if (budget) {
       report.limitReasons.push(budget)
-      return { coverage: 'not_run', detail: 'Der Umfang der Unterkunftszeiträume überschreitet die Auswertungsgrenze.', reasons: [budget] }
+      return { coverage: 'not_run', detail: 'Deine Unterkünfte umfassen mehr Nächte, als sich prüfen lassen.', reasons: [budget] }
     }
     const result = unterkunftAbdeckung(view, view.ohneTag)
     const unknown = result.aufenthalte.filter(stay => stay.status === 'unknown'
@@ -220,8 +234,8 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
       source: 'unterkunftAbdeckung', refs: {}, evidence: { status: 'stage_overlap' } })
     for (const stay of [...unknown].sort((a, b) => compare(a.item.id, b.item.id))) add({
       id: id('lodging', ['stay', stay.item.id]), domain: 'lodging', state: 'unknown', source: 'unterkunftAbdeckung',
-      title: 'Unterkunftszeitraum oder Zuordnung unbekannt',
-      detail: 'Dieser Aufenthalt lässt keine vollständige Aussage über fehlende Unterkunftsnächte zu.',
+      title: 'Zeitraum oder Ort der Unterkunft fehlt',
+      detail: 'Deshalb lässt sich nicht sagen, welche Nächte noch offen sind.',
       refs: { itemIds: [stay.item.id], ...(stay.item.stageId ? { stageId: stay.item.stageId } : {}) },
       evidence: { status: stay.status, reasons: ['incomplete_stay'] },
     })
@@ -235,7 +249,7 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
       for (const stay of stays) {
         if (vorher && stay.start! < vorher.end!) add({ id: id('lodging', ['overlap', vorher.item.id, stay.item.id]),
           domain: 'lodging', state: 'possible_conflict', source: 'unterkunftAbdeckung',
-          title: 'Zwei Unterkünfte überschneiden sich', detail: 'Beide Aufenthalte enthalten dieselbe Nacht. Prüfe, ob das für deine Reise so geplant ist.',
+          title: 'Zwei Unterkünfte überschneiden sich', detail: 'Beide sind für dieselbe Nacht eingetragen. Prüfe, ob das so geplant ist.',
           refs: { itemIds: [vorher.item.id, stay.item.id] }, evidence: { status: 'overlap' } })
         if (!vorher || stay.end! > vorher.end!) vorher = stay
       }
@@ -244,24 +258,28 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
     const uebergangsNaechte = luecken.filter(uebergang).reduce((summe, gap) => summe + gap.naechte, 0)
     const zuordnungUnbekannt = view.stages.length > 1 && !result.bekannt
     const unterwegs = result.luecken.reduce((n, g) => n + g.naechte, 0) - luecken.reduce((n, g) => n + g.naechte, 0)
-    const nachtHinweis = unterwegs ? ` ${naechte(unterwegs)} mit gespeicherter Verbindung über Nacht.` : ''
+    const nachtHinweis = unterwegs ? ` ${naechte(unterwegs)} mit einer Verbindung über Nacht.` : ''
     const aussenHinweis = result.ausserhalb.length === 0
       ? ''
-      : ` ${result.ausserhalb.length} ${result.ausserhalb.length === 1 ? 'Etappenzeitraum liegt' : 'Etappenzeiträume liegen'} ausserhalb der Reise und ${result.ausserhalb.length === 1 ? 'zählt' : 'zählen'} nicht als zusätzliche Reisenächte.`
+      : ` ${result.ausserhalb.length} ${result.ausserhalb.length === 1 ? 'Zeitraum liegt' : 'Zeiträume liegen'} ausserhalb der Reisedaten und ${result.ausserhalb.length === 1 ? 'zählt' : 'zählen'} nicht mit.`
+    const imOrt = (gap: UnterkunftLuecke) => {
+      const etappe = view.stages.find(stage => stage.id === gap.stageId)
+      return etappe ? ` in ${gespeicherteEtappeAnzeigen(etappe)}` : ''
+    }
     if (safeGaps) for (const gap of luecken) {
       if (uebergang(gap)) {
         add({
           id: id('lodging', ['transition', gap.start, gap.end]), domain: 'lodging', state: 'unknown',
-          title: 'Übergangsnacht ohne Unterkunftszuordnung',
-          detail: `${datumKurz(gap.start)} bis ${datumKurz(gap.end)} · ${naechte(gap.naechte)} ausserhalb der Etappen. Daraus folgt keine Hotelpflicht und keine Buchung.`,
+          title: 'Nacht zwischen zwei Aufenthalten',
+          detail: `${datumKurz(gap.start)} bis ${mitSatzpunkt(datumKurz(gap.end))} Dafür steht weder ein Ort noch eine Unterkunft im Plan.`,
           source: 'unterkunftAbdeckung', refs: {}, evidence: { ...gap },
         })
         continue
       }
       add({
         id: id('lodging', [gap.stageId, gap.start, gap.end]), domain: 'lodging', state: 'known_gap',
-        title: 'Geplante Unterkunftsnacht fehlt',
-        detail: `${gap.stageName ?? 'Reise'}: ${datumKurz(gap.start)} bis ${datumKurz(gap.end)} · ${gap.naechte} ${gap.naechte === 1 ? 'Nacht' : 'Nächte'} ohne zugeordnete Unterkunft im Plan.`,
+        title: `${naechte(gap.naechte)}${imOrt(gap)} ohne Unterkunft`,
+        detail: `${datumKurz(gap.start)} bis ${mitSatzpunkt(datumKurz(gap.end))}`,
         source: 'unterkunftAbdeckung', refs: { ...(gap.stageId ? { stageId: gap.stageId } : {}), ...(kontext ? { dayIds: passenderTag(gap.start, gap.stageId) } : {}) }, evidence: { ...gap },
       })
     }
@@ -269,13 +287,11 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
     return {
       ...(lodgingComplete && result.luecken.length > 0 ? { ersetztHinweis: 'coverage:unterkunft' } : {}),
       coverage: lodgingComplete ? 'complete' : result.bekannt || zuordnungUnbekannt ? 'partial' : 'unavailable',
-      detail: lodgingComplete
-        ? `${result.naechteGesamt} ${result.naechteGesamt === 1 ? 'geplante Nacht' : 'geplante Nächte'}; ${result.naechteAusgewaehlt} mit ausgewählter Unterkunft; ${result.naechteGebucht} von dir als gebucht markiert. Keine externe Buchungsbestätigung geprüft.${aussenHinweis}${nachtHinweis}`
-        : safeGaps && uebergangsNaechte > 0
-          ? `${naechte(result.naechteGesamt)} im Reisekalender; ${uebergangsNaechte} davon Übergang ohne Unterkunftszuordnung und ohne angenommene Hotelpflicht; ${result.naechteAusgewaehlt} mit ausgewählter Unterkunft; ${result.naechteGebucht} von dir als gebucht markiert. Keine externe Buchungsbestätigung geprüft.${aussenHinweis}${nachtHinweis}`
-          : zuordnungUnbekannt && result.kalenderNaechte !== null
-            ? `${naechte(result.kalenderNaechte)} ${result.kalenderNaechte === 1 ? 'steht' : 'stehen'} im Reisekalender. Zu welcher Etappe sie gehören, steht noch nicht fest. Daraus folgt keine Hotelpflicht.`
-            : 'Unterkunftsstand teilweise oder unbekannt. Fehlende Zeiträume oder Zuordnungen erlauben keine vollständige Nachtbilanz.',
+      detail: safeGaps && (lodgingComplete || uebergangsNaechte > 0)
+        ? `${nachtbilanz(result.naechteGesamt, result.naechteAusgewaehlt, result.naechteGebucht)}${uebergangsNaechte > 0 ? ` ${naechte(uebergangsNaechte)} zwischen zwei Aufenthalten.` : ''}${aussenHinweis}${nachtHinweis}`
+        : zuordnungUnbekannt && result.kalenderNaechte !== null
+          ? `Deine Reise hat ${naechte(result.kalenderNaechte)}. Zu welchem Aufenthalt sie gehören, steht noch nicht fest.`
+          : 'Zeiträume oder Orte fehlen noch. Deshalb lassen sich die Nächte nicht vollständig prüfen.',
       reasons: lodgingComplete ? [] : ['incomplete_lodging'],
     }
   })
@@ -305,7 +321,6 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
     let unknown = !determinable || unassigned.length > 0 || besuche.unknown
     let { selected, booked } = besuche
     let groundCount = 0
-    let offen = 0
     for (const connection of [...connections].sort((a, b) => compare(a.id, b.id))) {
       const raw = connectionFindingState(connection.status, determinable && unassigned.length === 0, connection.date)
       const adjustment: F05FlightGapAdjustment = raw === 'known_gap' && domain === 'flights' && adjustFlightGap
@@ -316,20 +331,19 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
       booked += Number(connection.status === 'booked')
       if (!state) continue
       if (state === 'unknown') unknown = true
-      const place = `${connection.originName} → ${connection.destinationName} · ${connection.date ? datumKurz(connection.date) : 'Datum unbekannt'}`
+      const place = `${streckenName(view, connection)} · ${connection.date ? datumKurz(connection.date) : 'Datum offen'}`
       if (adjustment.kind === 'ground') {
         groundCount += 1
         add({ id: id(domain, connection.id), domain, state, source,
-          title: 'Bodenverbindung geplant, Flugbedarf nicht belegt',
-          detail: `${mitSatzpunkt(place)} Im Plan ist eine Bodenverbindung für diesen Abschnitt gespeichert. Ob ein Flug nötig ist, ist nicht belegt. ${adjustment.userMarkedBooked ? 'Die Bodenverbindung ist von dir als gebucht markiert. ' : 'Die Bodenverbindung ist ausgewählt, nicht als gebucht markiert. '}Das ist keine Anbieterbestätigung.`,
+          title: 'Verbindung ohne Flug geplant',
+          detail: `${mitSatzpunkt(place)} Dafür steht eine Verbindung ohne Flug im Plan, ${markiert(1, adjustment.userMarkedBooked ? 1 : 0)}. Ob du dafür einen Flug brauchst, ist offen.`,
           refs: { sectionId: connection.id, itemIds: [adjustment.itemId] },
           evidence: { status: 'open', date: connection.date, reasons: [adjustment.userMarkedBooked ? 'ground_user_marked_booked' : 'ground_selected', 'flight_necessity_unknown'] } })
         continue
       }
-      offen += 1
       add({ id: id(domain, connection.id), domain, state, source,
-        title: state === 'unknown' ? 'Verbindung nicht vollständig bewertbar'
-          : domain === 'flights' ? 'Kein Flug für diesen Abschnitt im Plan' : 'Keine Verbindung für diesen Abschnitt im Plan',
+        title: state === 'unknown' ? 'Strecke noch unklar'
+          : domain === 'flights' ? 'Für diese Strecke steht kein Flug im Plan' : 'Für diese Strecke steht noch nichts im Plan',
         detail: mitSatzpunkt(place),
         refs: { sectionId: connection.id, ...(kontext && connection.date
           ? { dayIds: passenderTag(connection.date) } : {}) },
@@ -338,16 +352,16 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
           : { status: connection.status, date: connection.date } })
     }
     if (unassigned.length) add({ id: id(domain, 'unassigned'), domain, state: 'unknown', source,
-      title: 'Planpunkte nicht eindeutig zugeordnet', detail: `${unassigned.length} gespeicherte Planpunkte lassen sich keinem Abschnitt eindeutig zuordnen.`,
+      title: 'Einträge ohne klare Strecke', detail: `${unassigned.length === 1 ? '1 Eintrag lässt' : `${unassigned.length} Einträge lassen`} sich keiner Strecke eindeutig zuordnen.`,
       refs: { itemIds: unassigned.map(item => item.id).sort(compare) }, evidence: { status: 'unassigned' } })
-    const groundSentence = groundCount > 0
-      ? `${groundCount} ${groundCount === 1 ? 'Abschnitt hat eine gespeicherte Bodenverbindung' : 'Abschnitte haben eine gespeicherte Bodenverbindung'}; ein Flugbedarf ist daraus nicht belegt. `
-      : ''
     const zaehlung = domain === 'mobility' && unknown && !selected && !booked && (unassigned.length || besuche.unknown)
-      ? 'Wie viele Abschnitte ausgewählt oder als gebucht markiert sind, ist noch offen.'
-      : abschnitte(selected, booked)
+      ? 'Wie viele Strecken geplant sind, ist noch offen.'
+      : domain === 'flights' && !selected && !booked ? 'Noch kein Flug geplant.' : strecken(selected, booked)
     return { coverage: !determinable ? 'unavailable' : unknown ? 'partial' : 'complete',
-      detail: `${zaehlung} ${groundSentence}${unknown ? 'Die Zuordnung ist nicht vollständig bewertbar. ' : ''}${offen > 0 ? `${OFFEN_HINWEIS} ` : ''}Keine externe Bestätigung geprüft.`,
+      detail: [zaehlung,
+        groundCount > 0 ? `Für ${groundCount === 1 ? '1 Strecke' : `${groundCount} Strecken`} steht eine Verbindung ohne Flug im Plan.` : '',
+        !determinable ? 'Abreiseort oder Ziele fehlen noch. Deshalb lassen sich die Strecken nicht prüfen.'
+          : unknown ? 'Nicht jede Strecke lässt sich eindeutig zuordnen.' : ''].filter(Boolean).join(' '),
       reasons: unknown ? ['incomplete_connections'] : [] }
   }
   section('flights', 'flugAbdeckung', () => {
@@ -416,7 +430,7 @@ export function tripAuditV1(reise: Trip, ohneTag?: readonly TripItem[], kontext?
     return connections('mobility', 'mobilitaetsAbdeckung', result.bestimmbar, result.kanten, result.unzugeordnet)
   })
   if (kontext && belege) {
-    report.notChecked = ['Rechtliche Beurteilung der Einreise, Sicherheit und Gesundheit', ...NOT_CHECKED.slice(1)]
+    report.notChecked = ['Ob du einreisen darfst, sowie Sicherheit und Gesundheit. Verbindlich ist die Behörde.', ...NOT_CHECKED.slice(1)]
     section('stays', 'aufenthalte', () => aufenthaltePruefen(view, items, belege, add))
     section('costs', 'kostenbild', () => kostenPruefen(view, kontext, add))
     section('entry', 'reisevorbereitung', () => reisendePruefen(view, kontext, add))

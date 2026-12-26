@@ -128,18 +128,18 @@ test('F05: selected rail on one canonical stage edge removes only that false fli
   const report = tripAuditV1(input)
   const covered = flightFinding(report, 'connection:stage-1:stage-2')
   assert.equal(covered?.state, 'unknown')
-  assert.equal(covered?.title, 'Bodenverbindung geplant, Flugbedarf nicht belegt')
-  assert.match(covered?.detail ?? '', /ausgewählt, nicht als gebucht markiert/)
+  assert.equal(covered?.title, 'Verbindung ohne Flug geplant')
+  assert.match(covered?.detail ?? '', /im Plan, noch nicht als gebucht markiert\. Ob du dafür einen Flug brauchst, ist offen\./)
   assert.doesNotMatch(covered?.detail ?? '', /Anbieterbestätigung ist erfolgt|bestätigt gebucht|Kein Flug/)
   assert.deepEqual(covered?.evidence, { status: 'open', date: '2026-09-15', reasons: ['ground_selected', 'flight_necessity_unknown'] })
-  assert.equal(flightFinding(report, 'outbound:stage-1')?.title, 'Kein Flug für diesen Abschnitt im Plan')
-  assert.equal(flightFinding(report, 'return:stage-2')?.title, 'Kein Flug für diesen Abschnitt im Plan')
+  assert.equal(flightFinding(report, 'outbound:stage-1')?.title, 'Für diese Strecke steht kein Flug im Plan')
+  assert.equal(flightFinding(report, 'return:stage-2')?.title, 'Für diese Strecke steht kein Flug im Plan')
   const flights = report.sections.find((section) => section.domain === 'flights')!
   const mobility = report.sections.find((section) => section.domain === 'mobility')!
   assert.equal(flights.coverage, 'partial')
-  assert.match(flights.detail, /Noch kein Abschnitt ausgewählt oder von dir als gebucht markiert/)
-  assert.match(flights.detail, /1 Abschnitt hat eine gespeicherte Bodenverbindung/)
-  assert.match(mobility.detail, /1 Abschnitt ausgewählt; 0 von dir als gebucht markiert/)
+  assert.match(flights.detail, /Noch kein Flug geplant\./)
+  assert.match(flights.detail, /Für 1 Strecke steht eine Verbindung ohne Flug im Plan\./)
+  assert.match(mobility.detail, /1 Strecke geplant, noch nicht als gebucht markiert/)
   assert.equal(report.findings.some((finding) => finding.domain === 'mobility' && finding.refs.sectionId === 'connection:stage-1:stage-2'), false)
   assert.deepEqual(
     tripAuditV1(bare).findings.filter((finding) => finding.domain === 'lodging'),
@@ -149,9 +149,9 @@ test('F05: selected rail on one canonical stage edge removes only that false fli
   assert.deepEqual(report, tripAuditV1(input, input.ohneTag))
   assert.deepEqual(input, before)
   const html = renderToStaticMarkup(createElement(TripAuditFinding, { finding: covered! }))
-  assert.match(html, /Unbekannt/)
+  assert.match(html, /Unklar/)
   assert.match(html, /Zug Florenz–Rom/)
-  assert.doesNotMatch(html, /Planungslücke|Kein Flug/)
+  assert.doesNotMatch(html, /Noch offen|kein Flug/i)
 })
 
 test('F05: user-marked booked rail stays a user mark and does not book the flight section', () => {
@@ -161,8 +161,8 @@ test('F05: user-marked booked rail stays a user mark and does not book the fligh
   const covered = flightFinding(report, 'connection:stage-1:stage-2')
   assert.match(covered?.detail ?? '', /von dir als gebucht markiert/)
   assert.deepEqual(covered?.evidence, { status: 'open', date: '2026-09-15', reasons: ['ground_user_marked_booked', 'flight_necessity_unknown'] })
-  assert.match(report.sections.find((section) => section.domain === 'flights')!.detail, /Noch kein Abschnitt ausgewählt oder von dir als gebucht markiert/)
-  assert.match(report.sections.find((section) => section.domain === 'mobility')!.detail, /0 Abschnitte ausgewählt; 1 von dir als gebucht markiert/)
+  assert.match(report.sections.find((section) => section.domain === 'flights')!.detail, /Noch kein Flug geplant\./)
+  assert.match(report.sections.find((section) => section.domain === 'mobility')!.detail, /1 Strecke geplant, von dir als gebucht markiert/)
 })
 
 test('F05: name, alias, direction, mode, stage, date and duplicate evidence fail closed', () => {
@@ -170,7 +170,7 @@ test('F05: name, alias, direction, mode, stage, date and duplicate evidence fail
   assert.equal(mobilitaetsAbdeckung(named).kanten.find((row) => row.id === 'connection:stage-1:stage-2')?.status, 'selected')
   const namedFinding = flightFinding(tripAuditV1(named), 'connection:stage-1:stage-2')
   assert.equal(namedFinding?.state, 'unknown')
-  assert.notEqual(namedFinding?.title, 'Bodenverbindung geplant, Flugbedarf nicht belegt')
+  assert.notEqual(namedFinding?.title, 'Verbindung ohne Flug geplant')
   assert.deepEqual(namedFinding?.evidence, { status: 'open', date: '2026-09-15', reasons: ['flight_obligation_not_established'] })
 
   const sameName = threeCity([punkt('rail-1', {
@@ -182,7 +182,7 @@ test('F05: name, alias, direction, mode, stage, date and duplicate evidence fail
   sameName.stages[1].placeId = 'place:paris-us'
   sameName.stages[1].countryCode = 'US'
   const sameNameFinding = flightFinding(tripAuditV1(sameName), 'connection:stage-1:stage-2')
-  assert.equal(sameNameFinding?.title, 'Verbindung nicht vollständig bewertbar')
+  assert.equal(sameNameFinding?.title, 'Strecke noch unklar')
   assert.equal(sameNameFinding?.state, 'unknown')
 
   for (const changes of [
@@ -195,7 +195,7 @@ test('F05: name, alias, direction, mode, stage, date and duplicate evidence fail
   ] as const) {
     const report = tripAuditV1(threeCity([punkt('rail-1', changes)]))
     const finding = flightFinding(report, 'connection:stage-1:stage-2')
-    assert.notEqual(finding?.title, 'Bodenverbindung geplant, Flugbedarf nicht belegt', JSON.stringify(changes))
+    assert.notEqual(finding?.title, 'Verbindung ohne Flug geplant', JSON.stringify(changes))
     assert.notEqual(finding?.state, 'known_gap', JSON.stringify(changes))
   }
 
@@ -206,7 +206,7 @@ test('F05: name, alias, direction, mode, stage, date and duplicate evidence fail
 
   const duplicate = tripAuditV1(threeCity([punkt('rail-1'), punkt('rail-2', { title: 'Zweiter Zug' })]))
   assert.equal(duplicate.findings.some((finding) => finding.domain === 'flights' && finding.state === 'known_gap'), false)
-  assert.equal(duplicate.findings.some((finding) => finding.title.startsWith('Bodenverbindung geplant')), false)
+  assert.equal(duplicate.findings.some((finding) => finding.title.startsWith('Verbindung ohne Flug')), false)
 
   const undated = threeCity()
   undated.stages[1].arrivalDate = null
@@ -246,7 +246,7 @@ test('F05: repeated directed pair, projection order, country and an overnight st
 
   const abroad = threeCity([punkt('rail-1')])
   abroad.stages[1].countryCode = 'FR'
-  assert.equal(flightFinding(tripAuditV1(abroad), 'connection:stage-1:stage-2')?.title, 'Bodenverbindung geplant, Flugbedarf nicht belegt')
+  assert.equal(flightFinding(tripAuditV1(abroad), 'connection:stage-1:stage-2')?.title, 'Verbindung ohne Flug geplant')
   const countriesOnly = threeCity()
   countriesOnly.stages[1].countryCode = 'FR'
   assert.equal(flightFinding(tripAuditV1(countriesOnly), 'connection:stage-1:stage-2')?.state, 'known_gap')
@@ -264,7 +264,7 @@ test('F05: a conflicting or genuinely selected flight stays flight evidence', ()
     punkt('rail-1'),
     punkt('flight-1', { kind: 'flight', title: 'Unbewiesener Flug', mobilityMode: null, mobilityEvidence: null, originPlaceId: null, destinationPlaceId: null, originName: null, destinationName: null, stageId: 'stage-1' }),
   ]))
-  assert.equal(conflict.findings.some((finding) => finding.title.startsWith('Bodenverbindung geplant')), false)
+  assert.equal(conflict.findings.some((finding) => finding.title.startsWith('Verbindung ohne Flug')), false)
   assert.equal(conflict.findings.some((finding) => finding.domain === 'flights' && finding.state === 'known_gap'), false)
   assert.equal(conflict.sections.find((section) => section.domain === 'flights')?.coverage, 'partial')
 
@@ -288,14 +288,14 @@ test('F05: a conflicting or genuinely selected flight stays flight evidence', ()
   const selected = tripAuditV1(stored)
   assert.equal(selected.evaluation === 'incomplete', false)
   assert.equal(flugAbdeckung(stored).abschnitte.find((row) => row.id === 'outbound:stage-1')?.status, 'selected')
-  assert.match(selected.sections.find((section) => section.domain === 'flights')!.detail, /1 Abschnitt ausgewählt; 0 von dir als gebucht markiert/)
-  assert.equal(selected.findings.some((finding) => finding.domain === 'flights' && (finding.title.startsWith('Bodenverbindung geplant') || finding.refs.sectionId === 'outbound:stage-1')), false)
+  assert.match(selected.sections.find((section) => section.domain === 'flights')!.detail, /1 Strecke geplant, noch nicht als gebucht markiert/)
+  assert.equal(selected.findings.some((finding) => finding.domain === 'flights' && (finding.title.startsWith('Verbindung ohne Flug') || finding.refs.sectionId === 'outbound:stage-1')), false)
   stored.days[0].items[0].bookingStatus = 'booked'
   stored.days[0].items[0].bookingSource = 'user'
   stored.days[0].items[0].bookingConfirmedAt = '2026-09-01T08:00:00.000Z'
   const booked = tripAuditV1(stored)
-  assert.match(booked.sections.find((section) => section.domain === 'flights')!.detail, /0 Abschnitte ausgewählt; 1 von dir als gebucht markiert/)
-  assert.equal(booked.findings.some((finding) => finding.title.startsWith('Bodenverbindung geplant')), false)
+  assert.match(booked.sections.find((section) => section.domain === 'flights')!.detail, /1 Strecke geplant, von dir als gebucht markiert/)
+  assert.equal(booked.findings.some((finding) => finding.title.startsWith('Verbindung ohne Flug')), false)
 })
 
 test('F05: guest override and account storage use the same rail proof and do not mutate the trip', () => {
@@ -305,7 +305,7 @@ test('F05: guest override and account storage use the same rail proof and do not
   const viaOverride = tripAuditV1(base, selected)
   const viaStored = tripAuditV1({ ...base, ohneTag: selected })
   assert.deepEqual(viaOverride, viaStored)
-  assert.equal(flightFinding(viaOverride, 'connection:stage-1:stage-2')?.title, 'Bodenverbindung geplant, Flugbedarf nicht belegt')
+  assert.equal(flightFinding(viaOverride, 'connection:stage-1:stage-2')?.title, 'Verbindung ohne Flug geplant')
   assert.equal(flightFinding(tripAuditV1(base), 'connection:stage-1:stage-2')?.state, 'known_gap')
   assert.deepEqual({ base, selected }, before)
 })

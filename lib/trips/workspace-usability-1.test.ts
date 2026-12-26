@@ -13,8 +13,7 @@ describe('VUX-2 stage-date display', () => {
     const sichtbar = etappenZeitraumAnzeigen('2026-10-12', '2026-10-16')
     assert.equal(sichtbar?.includes('2026-10-12'), false)
     assert.equal(sichtbar?.includes('2026-10-16'), false)
-    assert.match(sichtbar ?? '', /12\. Okt/)
-    assert.match(sichtbar ?? '', /16\. Okt/)
+    assert.equal(sichtbar, '12. – 16. Okt.')
   })
 
   test('cross-year range keeps both years', () => {

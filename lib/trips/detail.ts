@@ -9,7 +9,7 @@
 // Domain-Ableitungen gelesen. Guest und Account nutzen dieselbe Logik.
 
 import { mobilitaetsAbdeckung } from '@/lib/mobility/kanten'
-import { leistungsstand, W3_STATUS_TEXT } from '@/lib/trips/angebot-buchung-anzeige'
+import { leistungsstand, leistungsstandText } from '@/lib/trips/angebot-buchung-anzeige'
 import { planpunktWann } from '@/lib/trips/datum-anzeige'
 import { gespeicherterPreis, kostenStand, type GespeicherterPreis, type KostenStand } from '@/lib/trips/kostenbild'
 import {
@@ -37,20 +37,13 @@ export type WorkspaceDetailAuswahl =
       sucheOffen: boolean
     }
 
-/** Ein expliziter Parent-Vertrag für beide Detail-Rückkehrflächen. */
+/** Der Weg zurück an die Stelle, von der ein Detail geöffnet wurde. */
 export type WorkspaceRueckkehr = {
-  label: 'Zum Tagesplan' | 'Zur Route' | 'Zur Übersicht' | 'Zur Organisation' | 'Zur Vorbereitung'
+  label: 'Zum Reiseplan' | 'Zur Route' | 'Zur Übersicht' | 'Zu «Organisieren»' | 'Zur Vorbereitung' | 'Zur Einreise'
   ausfuehren: () => void
 }
 
 const LEERE_DETAIL_AUSWAHL: WorkspaceDetailAuswahl = { art: 'keine' }
-
-export const DETAIL_SUCHE_BEZEICHNUNG: Record<DetailDomain, string> = {
-  fluege: 'Flug suchen',
-  unterkunft: 'Unterkunft suchen',
-  aktivitaeten: 'Aktivitäten suchen',
-  mobilitaet: 'Verbindungen prüfen',
-}
 
 export const DETAIL_LAGE_TEXT: Record<BereichLage, string> = {
   offen: 'Noch offen',
@@ -308,7 +301,7 @@ export function itemDetailAbleiten(
     startsOn: punkt.startsOn,
     endsOn: punkt.endsOn,
     bookingStatus: punkt.bookingStatus,
-    bookingStatusText: punkt.kind === 'note' ? 'Geplant' : W3_STATUS_TEXT[leistungsstand(punkt)],
+    bookingStatusText: leistungsstandText(punkt),
     priceAmount: punkt.priceAmount,
     priceCurrency: punkt.priceCurrency,
     stand: punkt.kind === 'note' ? null : kostenStand(punkt),

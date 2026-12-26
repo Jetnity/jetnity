@@ -19,14 +19,14 @@ export default function Aenderungsfortschritt({ laufzeitMs }: Aenderungsfortschr
 
   return (
     <div
-      className="rounded-2xl border border-line-200 bg-surface-25 px-4 py-4 sm:px-5"
+      className="rounded-card border border-border bg-muted px-4 py-4 sm:px-5"
       aria-live="polite"
       aria-busy="true"
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-800">
+      <p className="text-xs font-semibold text-foreground">
         Jetnity arbeitet an deiner Änderung
       </p>
-      <p className="mt-2 text-sm font-medium leading-6 text-brand-900">
+      <p className="mt-2 text-sm font-medium leading-6 text-foreground">
         {AENDERUNGSPHASEN[aktuell].text}
       </p>
       <ol className="mt-4 grid gap-2">
@@ -38,17 +38,17 @@ export default function Aenderungsfortschritt({ laufzeitMs }: Aenderungsfortschr
                 aria-hidden="true"
                 className={cn(
                   'mt-1.5 h-2 w-2 shrink-0 rounded-full',
-                  zustand === 'jetzt' && 'bg-citrus-400',
-                  zustand === 'erledigt' && 'bg-brand-600',
-                  zustand === 'offen' && 'bg-line-300',
+                  zustand === 'jetzt' && 'bg-primary',
+                  zustand === 'erledigt' && 'bg-status-ok',
+                  zustand === 'offen' && 'bg-border',
                 )}
               />
               <span
                 className={cn(
                   'text-sm leading-6',
-                  zustand === 'jetzt' && 'font-medium text-brand-900',
-                  zustand === 'erledigt' && 'text-ink-800',
-                  zustand === 'offen' && 'text-ink-700',
+                  zustand === 'jetzt' && 'font-medium text-foreground',
+                  zustand === 'erledigt' && 'text-muted-foreground',
+                  zustand === 'offen' && 'text-muted-foreground',
                 )}
               >
                 {phase.text.replace(/ …$/, '')}

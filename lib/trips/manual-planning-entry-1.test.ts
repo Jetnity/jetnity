@@ -71,22 +71,22 @@ describe('Manual Planning Entry 1 – Zielansteuerung', () => {
 })
 
 describe('Manual Planning Entry 1 – Composition', () => {
-  test('Zeiger und Ziel liegen innerhalb des Create-Gates, Idee bleibt zuerst', () => {
+  test('Wegwahl, Formular und Jetnity Pro liegen innerhalb des Create-Gates, «Selbst planen» zuerst', () => {
     const page = quelle('../../app/(public)/planen/page.tsx')
     const gate = page.indexOf('<PlanenCreateGate')
     const zeiger = page.indexOf('<PlanenManuellZeiger')
-    const idee = page.indexOf('<Reiseidee')
     const ziel = page.indexOf('<PlanenManuellZiel>')
     const planner = page.indexOf('{formular}', ziel)
+    const idee = page.indexOf('<Reiseidee')
     assert.match(page, /const formular = \(\s*<TripPlanner/)
     const gateEnde = page.lastIndexOf('</PlanenCreateGate>')
 
     assert.ok(gate >= 0)
     assert.ok(zeiger > gate)
-    assert.ok(idee > zeiger)
-    assert.ok(ziel > idee)
+    assert.ok(ziel > zeiger)
     assert.ok(planner > ziel)
-    assert.ok(gateEnde > planner)
+    assert.ok(idee > planner)
+    assert.ok(gateEnde > idee)
     assert.match(page, /await einstiegSitzungLesen\(\)/)
     assert.match(page, /planenVorbelegung/)
     assert.match(page, /planenRobots/)
@@ -102,6 +102,5 @@ describe('Manual Planning Entry 1 – Composition', () => {
     assert.equal(helfer.includes('onSubmit'), false)
     assert.equal(helfer.includes('localStorage'), false)
     assert.match(helfer, /scrollVerhalten/)
-    assert.match(helfer, /href=\{`#\$\{PLANEN_MANUELL_ZIEL_ID\}`\}/)
   })
 })

@@ -1,14 +1,16 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import type { Trip } from '@/types/trips'
+import type { OffenInReise } from '@/lib/trips/organisieren/offen'
 import { reiseAbschnitte } from '@/lib/providers/omio/reise'
 import type { Register } from '@/lib/providers/omio/katalog'
+import StreckenOhneSuche from '../StreckenOhneSuche'
 import OmioVergleich from './OmioVergleich'
-import Verbindungen from '../Verbindungen'
 
 const LEERES_REGISTER: Register = { date: '', publisher: '', places: [] }
 
-export default function OmioImReiseplan({ reise, etappen, kanteId }: { reise: Trip; etappen: React.ReactNode; kanteId?: string }) {
+/** Verbindungen zwischen den Zielen. Ohne Ortskatalog gibt es keine Suchmaske, sondern die offenen Strecken zum Eintragen. */
+export default function OmioImReiseplan({ reise, offen, satz, kanteId }: { reise: Trip; offen: OffenInReise; satz?: string | null; kanteId?: string }) {
   const [register, setRegister] = useState<Register | null>(null),
     [fehler, setFehler] = useState(false),
     [versuch, setVersuch] = useState(0)
@@ -25,43 +27,38 @@ export default function OmioImReiseplan({ reise, etappen, kanteId }: { reise: Tr
       })
     return () => request.abort()
   }, [versuch])
-  const abschnitte = useMemo(() => reiseAbschnitte(reise), [reise])
-  const startIndex = kanteId ? abschnitte.findIndex(s => s.kanteId === kanteId) : 0
-  const start = abschnitte[startIndex]
-  const fehlt = Boolean(kanteId && !start)
-  if (fehler)
-    return (
-      <>
-        <p className="ov-hint" role="status">
-          Omio-Katalog vorübergehend nicht verfügbar.{' '}
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 pointer-fine:min-h-6"
-            onClick={() => {
-              setFehler(false)
-              setVersuch((v) => v + 1)
-            }}
-          >
-            Erneut laden
-          </button>
-        </p>
-        <Verbindungen reise={reise} etappen={etappen} start={start} abschnittFehlt={fehlt} />
-      </>
-    )
-  return (
-    <>
-      {fehlt && <p className="ov-hint" role="status">Dieser Reiseabschnitt hat sich geändert. Wähle Start und Ziel erneut.</p>}
-      <OmioVergleich
-        key={reise.id + (register ? '' : ':laedt')}
-        laedt={!register}
-        sofort={Boolean(register && kanteId)}
-        startIndex={startIndex}
-        katalog={register ?? LEERES_REGISTER}
-        abschnitte={abschnitte}
-        kontext={reise.id}
-        reisende={reise.travellers}
-        waehrung={reise.currency}
-      />
+  const abschnitte = useMemo(() => {
+    const offeneIds = new Set(offen.strecken.map((kante) => kante.id))
+    return reiseAbschnitte(reise).map((abschnitt) => ({ ...abschnitt, offen: offeneIds.has(abschnitt.kanteId) }))
+  }, [reise, offen])
+  const gewaehlt = kanteId ? abschnitte.findIndex((s) => s.kanteId === kanteId) : abschnitte.findIndex((s) => s.offen)
+  const abschnittFehlt = Boolean(kanteId && gewaehlt < 0)
+  if (fehler) {
+    return <>
+      <p className="text-body text-foreground" role="status">
+        Omio-Katalog vorübergehend nicht verfügbar.{' '}
+        <button type="button" className="inline-flex min-h-11 items-center font-semibold underline decoration-border decoration-2 underline-offset-4" onClick={() => {
+          setFehler(false)
+          setVersuch((v) => v + 1)
+        }}>Erneut laden</button>
+      </p>
+      <StreckenOhneSuche reise={reise} abschnitte={abschnitte} satz={satz} kanteId={kanteId} erneut={() => {
+        setFehler(false)
+        setVersuch((v) => v + 1)
+      }} />
     </>
+  }
+  return (
+    <OmioVergleich
+      key={reise.id + (register ? '' : ':laedt')}
+      laedt={!register}
+      sofort={Boolean(register && kanteId)}
+      startIndex={abschnittFehlt ? -1 : Math.max(0, gewaehlt)}
+      abschnittFehlt={abschnittFehlt}
+      katalog={register ?? LEERES_REGISTER}
+      abschnitte={abschnitte}
+      reise={reise}
+      satz={satz}
+    />
   )
 }

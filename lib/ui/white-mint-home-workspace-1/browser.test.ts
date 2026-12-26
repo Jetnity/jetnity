@@ -21,13 +21,14 @@ import { usePathname } from '@/lib/ui/white-mint-home-workspace-1/navigation'
 import Image from '@/lib/ui/white-mint-home-workspace-1/image'
 import Link from '@/lib/ui/white-mint-home-workspace-1/link'
 import { paarePruefen, type Paar } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
+import { HOMEPAGE_FAQ } from '@/lib/seo/final-homepage'
 
 declare global {
   interface Window {
     __whiteMintPaareSammeln?: (selector: string) => Paar[]
   }
 }
-import { WHITE_MINT, aehnlich, type Rgb } from '@/lib/ui/white-mint-home-workspace-1/palette'
+import { DUNKEL, WHITE_MINT, aehnlich, type Rgb } from '@/lib/ui/white-mint-home-workspace-1/palette'
 import { darstellungWaehlen } from '@/lib/ui/test-helfer/darstellung'
 
 async function harnessModul() {
@@ -58,23 +59,21 @@ test('local shims stay on the fixture import path', () => {
 
 const BREITEN = [320, 390, 768, 1440] as const
 const THEME_KEY = 'jetnity:workspace-theme:v1'
-const START_H1 = 'Deine ganze Reise. Intelligent an einem Ort.'
+const HUELLE = '[data-white-mint="home"]'
 const ANLEGEN = [
-  'Neuer Punkt',
-  'Ort oder Aktivität',
-  'Notiz, optional',
-  'Anfangsdatum, optional',
-  'Anfangszeit, optional',
-  'Enddatum, optional',
-  'Endzeit, optional',
+  'Neuer Eintrag',
+  'Titel',
+  'Tag im Plan',
+  'Beginn',
+  'Ende',
   'Speichern',
   'Abbrechen',
 ] as const
 const BEARBEITEN = [
-  'Punkt bearbeiten',
-  'Notiz, optional',
-  'Zuordnung im Tagesplan',
-  'Anfangsdatum, optional',
+  'Eintrag bearbeiten',
+  'Titel',
+  'Tag im Plan',
+  'Beginn',
   'Speichern',
 ] as const
 
@@ -248,6 +247,11 @@ async function audit(page: Page, selector: string, erforderlich: readonly string
   return { paare, urteil: paarePruefen(paare, erforderlich) }
 }
 
+/** Was bei einem Überlauf über den rechten Rand ragt. */
+async function ausreisser(page: Page) {
+  return page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map((el) => ({ tag: el.tagName, klasse: el.getAttribute('class'), text: el.textContent?.slice(0, 80), elternText: el.parentElement?.textContent?.slice(0, 80), recht: el.getBoundingClientRect().right })))
+}
+
 async function ansicht(page: Page) {
   await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]'))
   return page.locator('[data-workspace-ansicht]').getAttribute('data-workspace-ansicht')
@@ -311,7 +315,7 @@ describe('rendered white/mint homepage and light workspace', () => {
   test('the unscoped homepage still exposes the old beige canvas', async () => {
     const { context, page, fehler, fremd } = await oeffnen({ schicht: 'basis', pfad: '/', breite: 1440 })
     await page.waitForSelector('#start-titel')
-    const hintergrund = rgbAus(await page.locator('main').evaluate((el) => getComputedStyle(el).backgroundColor))
+    const hintergrund = rgbAus(await page.locator(HUELLE).evaluate((el) => getComputedStyle(el).backgroundColor))
     assert.equal(fehler.length, 0, fehler.join('\n'))
     assert.deepEqual(fremd, [])
     assert.equal(aehnlich(hintergrund, WHITE_MINT.beige, 2), true)
@@ -319,7 +323,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     await schliessen(context)
   })
 
-  test('homepage mint canvas, navigation, cards and footer stay legible', async () => {
+  test('homepage canvas, navigation, cards and footer stay legible', async () => {
     const messungen = []
     for (const breite of BREITEN) {
       const { context, page, fehler, fremd } = await oeffnen({ schicht: 'mint', pfad: '/', breite })
@@ -335,9 +339,9 @@ describe('rendered white/mint homepage and light workspace', () => {
         const korn = getComputedStyle(document.body, '::before').opacity
         return {
           html: getComputedStyle(document.documentElement).backgroundColor,
-          main: lesen('main[data-white-mint="home"]'),
+          grund: lesen('[data-white-mint="home"]'),
           header: lesen('[data-white-mint="home"] > header'),
-          karte: lesen('[data-white-mint="home"] .bg-white'),
+          karte: lesen('[data-white-mint="home"] article.bg-card'),
           fuss: lesen('[data-white-mint="home"] footer'),
           ueberschrift: lesen('#start-titel'),
           korn,
@@ -346,18 +350,21 @@ describe('rendered white/mint homepage and light workspace', () => {
       })
       assert.equal(fehler.length, 0, fehler.join('\n'))
       assert.deepEqual(fremd, [])
-      assert.equal(aehnlich(rgbAus(werte.main?.hintergrund), WHITE_MINT.canvas), true, JSON.stringify(werte.main))
+      assert.equal(aehnlich(rgbAus(werte.grund?.hintergrund), WHITE_MINT.canvas), true, JSON.stringify(werte.grund))
       assert.equal(aehnlich(rgbAus(werte.header?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.header))
       assert.equal(aehnlich(rgbAus(werte.karte?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.karte))
+      assert.equal(aehnlich(rgbAus(werte.fuss?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.fuss))
       assert.equal(aehnlich(rgbAus(werte.ueberschrift?.farbe), '#FFFFFF'), true)
       assert.ok((werte.ueberlauf ?? 99) <= 1, `overflow ${werte.ueberlauf} at ${breite}`)
       assert.equal(werte.korn, '0')
       if (breite === 390 || breite === 1440) {
-        const ergebnis = await audit(page, '[data-white-mint="home"]', [
-          START_H1,
+        const ergebnis = await audit(page, HUELLE, [
+          'Deine ganze Reise.',
+          'Intelligent an einem Ort.',
           'Reise planen',
           'info@jetnity.ch',
-          'Jetnity sieht, was zusammengehört.',
+          'So sieht deine Reise in Jetnity aus',
+          'Meine Reise planen',
         ])
         assert.equal(ergebnis.urteil.ok, true, ergebnis.urteil.fehler.slice(0, 15).join('\n'))
         protokoll[`homepagePaare${breite}`] = {
@@ -383,7 +390,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       const bounds = await cta.boundingBox()
       assert.ok(bounds && bounds.height >= 44 && bounds.y + bounds.height < 900, `first-screen CTA at ${breite}`)
       assert.equal(await page.locator('main h1').count(), 1)
-      assert.equal(await page.locator('main details').count(), 4)
+      assert.equal(await page.locator('main details').count(), HOMEPAGE_FAQ.length)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       assert.ok(overflow <= 1, `${breite}: ${overflow}`)
       await input.focus()
@@ -395,11 +402,11 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.ok(fokus.breite >= 2 && fokus.art === 'solid', `visible input focus at ${breite}: ${JSON.stringify(fokus)}`)
       await bild(page, `final-homepage-${breite}`)
       await bild(page, `final-homepage-${breite}-full`)
-      const faq = page.locator('summary').filter({ hasText: 'Welche Entscheidungen trifft Jetnity automatisch?' })
+      const faq = page.locator('summary').filter({ hasText: 'Was passiert, wenn sich mein Flug ändert?' })
       await faq.focus()
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), true)
-      assert.equal(await page.getByText(/Ein angepasster Planeintrag allein ist noch keine Buchung oder Umbuchung/).isVisible(), true)
+      assert.equal(await page.getByText(/Jetnity überwacht keine Flüge/).isVisible(), true)
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), false)
       // Measure the closed control after its actual finite chevron transition.
@@ -425,8 +432,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           await page.evaluate((font) => { document.body.style.fontFamily = font }, familie!)
           const gross = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
           await bild(page, `final-homepage-${breite}-200-${schrift}-full`)
-          const ausreisser = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => el.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map((el) => ({ tag: el.tagName, klasse: el.getAttribute('class'), text: el.textContent?.slice(0, 80), elternText: el.parentElement?.textContent?.slice(0, 80), recht: el.getBoundingClientRect().right })))
-          assert.ok(gross <= 1, `200% ${schrift} at ${breite}: ${gross}; ${JSON.stringify(ausreisser)}`)
+          assert.ok(gross <= 1, `200% ${schrift} at ${breite}: ${gross}; ${JSON.stringify(await ausreisser(page))}`)
           const geometrie = await page.evaluate(() => [...document.querySelectorAll('main a, main button, main summary')].flatMap((el) => {
             const box = el.getBoundingClientRect()
             if (!box.width || !box.height) return []
@@ -479,7 +485,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           height: box.height,
         }
       })
-      assert.ok(werte.overflow <= 1, `returning guest overflow at ${breite}: ${werte.overflow}`)
+      assert.ok(werte.overflow <= 1, `returning guest overflow at ${breite}: ${werte.overflow}; ${JSON.stringify(await ausreisser(page))}`)
       assert.equal(werte.textFits, true, `returning guest label fits at ${breite}`)
       assert.ok(werte.height >= 44)
       await cta.screenshot({ path: join(ausgabe, `homepage-guest-cta-${breite}-200-wide.png`) })
@@ -490,7 +496,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
-  test('light workspace uses white chrome and mint surfaces while green content stays unchanged', async () => {
+  test('workspace uses the neutral values in light and dark, including header and sidebar', async () => {
     const messungen = []
     for (const breite of BREITEN) {
       const { context, page, fehler, fremd } = await oeffnen({
@@ -523,7 +529,6 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.equal(aehnlich(rgbAus(werte.nav?.hintergrund), WHITE_MINT.card), true, JSON.stringify(werte.nav))
       if (werte.gewaehlt) {
         assert.equal(aehnlich(rgbAus(werte.gewaehlt.hintergrund), WHITE_MINT.selected), true, JSON.stringify(werte.gewaehlt))
-        assert.equal(aehnlich(rgbAus(werte.gewaehlt.schatten), WHITE_MINT.ink), true, werte.gewaehlt.schatten)
       }
       if (breite < 1024) assert.ok(werte.unten, 'bottom navigation missing')
       assert.ok((werte.ueberlauf ?? 99) <= 1, `overflow ${werte.ueberlauf} at ${breite}`)
@@ -531,13 +536,6 @@ describe('rendered white/mint homepage and light workspace', () => {
       messungen.push({ breite, werte })
       await schliessen(context)
     }
-    const basis = await oeffnen({ schicht: 'basis', pfad: '/reisen/trip-white-mint', breite: 1440 })
-    await basis.page.waitForSelector('.workspace-shell')
-    const vorher = rgbAus(await basis.page.locator('.workspace-shell').evaluate((el) => getComputedStyle(el).backgroundColor))
-    assert.equal(aehnlich(vorher, WHITE_MINT.beige), true)
-    await bild(basis.page, 'before-workspace-1440')
-    await schliessen(basis.context)
-
     const konto = await oeffnen({ schicht: 'mint', pfad: '/account/welt', breite: 1440 })
     await konto.page.waitForSelector('.workspace-shell[data-workspace-theme="light"]')
     const gewaehlt = konto.page.locator('.workspace-nav-link[aria-current="page"]')
@@ -549,51 +547,33 @@ describe('rendered white/mint homepage and light workspace', () => {
     assert.equal(aehnlich(panel, WHITE_MINT.card), true)
     const platzhalter = konto.page.locator('[data-white-mint-probe="account-placeholder"]')
     assert.equal(await platzhalter.innerText(), 'Kontoeintrag, keine Einstellungsseite')
-    const kontoAudit = await audit(konto.page, '.workspace-shell', ['Einstellungen', 'Meine Reisen', 'Kontakt'])
+    const kontoAudit = await audit(konto.page, '.workspace-shell', ['Einstellungen', 'Meine Reisen', 'Kontakt', 'Merkliste'])
     assert.equal(kontoAudit.urteil.ok, true, kontoAudit.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.kontoPaare = { paare: kontoAudit.urteil.paare, unsupported: kontoAudit.urteil.unsupported }
     await schliessen(konto.context)
 
-    const gruen = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="dark"]')
-    const gruenShell = await gruen.page.locator('.workspace-shell').evaluate((el) => ({
-      hintergrund: getComputedStyle(el).backgroundColor,
-      farbe: getComputedStyle(el).color,
-    }))
-    assert.equal(aehnlich(rgbAus(gruenShell.hintergrund), '#121921', 2), true, JSON.stringify(gruenShell))
-    assert.equal(aehnlich(rgbAus(gruenShell.farbe), WHITE_MINT.ink), false)
-    await darstellungWaehlen(gruen.page, 'light')
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="light"]')
-    assert.equal(await gruen.page.evaluate((key) => localStorage.getItem(key), THEME_KEY), 'light')
-    await darstellungWaehlen(gruen.page, 'dark')
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="dark"]')
-    assert.equal(await gruen.page.evaluate((key) => localStorage.getItem(key), THEME_KEY), 'dark')
-    await darstellungWaehlen(gruen.page, 'light')
-    await gruen.page.waitForSelector('.workspace-shell[data-workspace-theme="light"]')
-    const wieder = rgbAus(await gruen.page.locator('.workspace-shell').evaluate((el) => getComputedStyle(el).backgroundColor))
-    assert.equal(aehnlich(wieder, WHITE_MINT.canvas), true)
-    await schliessen(gruen.context)
-
-    const basisGruen = await oeffnen({ schicht: 'basis', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
-    await basisGruen.page.waitForFunction(() => document.querySelector('[data-workspace-theme="dark"] [data-workspace-ansicht]'))
-    const mintGruen = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
-    await mintGruen.page.waitForFunction(() => document.querySelector('[data-workspace-theme="dark"] [data-workspace-ansicht]'))
-    const signatur = async (page: Page) => page.evaluate(() => window.__whiteMintPaareSammeln?.('.workspace-content') ?? [])
-    const vorherPaare = (await signatur(basisGruen.page)).filter((paar) => paar.background && !paar.unsupported)
-    const nachherPaare = (await signatur(mintGruen.page)).filter((paar) => paar.background && !paar.unsupported)
-    const vorherNachName = new Map(vorherPaare.map((paar) => [paar.name, paar.color]))
-    const gemeinsam = nachherPaare.filter((paar) => vorherNachName.has(paar.name))
-    assert.ok(gemeinsam.length >= 8, `green pair overlap ${gemeinsam.length}`)
-    const verschoben = gemeinsam.filter((paar) => !aehnlich(paar.color, `#${vorherNachName.get(paar.name)!.map((kanal) => kanal.toString(16).padStart(2, '0')).join('')}`, 2))
-    assert.deepEqual(verschoben.map((paar) => paar.name), [])
-    protokoll.gruenUnveraendert = { gemeinsam: gemeinsam.length, basis: vorherPaare.length, mint: nachherPaare.length }
-    await schliessen(basisGruen.context)
-    await schliessen(mintGruen.context)
+    const dunkel = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
+    await dunkel.page.waitForFunction(() => document.querySelector('.workspace-shell[data-workspace-theme="dark"] [data-workspace-ansicht]'))
+    const grund = async () => dunkel.page.locator('.workspace-shell').evaluate((el) => ({ hintergrund: getComputedStyle(el).backgroundColor, farbe: getComputedStyle(el).color }))
+    assert.equal(aehnlich(rgbAus((await grund()).hintergrund), DUNKEL.canvas), true)
+    assert.equal(aehnlich(rgbAus((await grund()).farbe), DUNKEL.ink), true)
+    // Nur Text: Die feine Kante einer Bildkarte trennt, sie muss das Bedienelement nicht kenntlich machen.
+    const dunkelText = (await dunkel.page.evaluate(() => window.__whiteMintPaareSammeln?.('.workspace-shell') ?? [])).filter((paar) => paar.kind === 'text')
+    const dunkelUrteil = paarePruefen(dunkelText, ['Übersicht', 'Meine Reisen', 'Reise ändern', 'Zum Reiseplan'])
+    assert.equal(dunkelUrteil.ok, true, dunkelUrteil.fehler.slice(0, 15).join('\n'))
+    protokoll.dunkelPaare = { paare: dunkelUrteil.paare, unsupported: dunkelUrteil.unsupported }
+    for (const thema of ['light', 'dark', 'light'] as const) {
+      await darstellungWaehlen(dunkel.page, thema)
+      await dunkel.page.waitForSelector(`.workspace-shell[data-workspace-theme="${thema}"]`)
+      assert.equal(await dunkel.page.evaluate((key) => localStorage.getItem(key), THEME_KEY), thema)
+      assert.equal(aehnlich(rgbAus((await grund()).hintergrund), (thema === 'dark' ? DUNKEL : WHITE_MINT).canvas), true, thema)
+    }
+    await schliessen(dunkel.context)
     protokoll.workspace = messungen
   })
 
-  test('desktop navigation opens on hover without moving content, closes after mouse clicks and supports keyboard focus', async () => {
-    for (const breite of [1024, 1440]) {
+  test('narrow desktop: the rail opens on hover without moving content, closes after mouse clicks and supports keyboard focus', async () => {
+    for (const breite of [1024, 1200]) {
       const { context, page, fehler, fremd } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite })
       const sidebar = page.locator('.workspace-sidebar')
       const shell = page.locator('.workspace-shell')
@@ -606,9 +586,9 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.equal(header?.width, breite)
       assert.equal(geschlossen?.y, header!.y + header!.height)
       await page.mouse.move(35, geschlossen!.y + 45)
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       const offen = await sidebar.boundingBox()
-      assert.equal(offen?.width, 224)
+      assert.equal(offen?.width, 240)
       assert.equal((await page.locator('.workspace-page').boundingBox())?.x, inhalt?.x)
       await page.mouse.move(210, offen!.y + 80)
       assert.equal(await shell.getAttribute('data-collapsed'), 'false')
@@ -616,18 +596,18 @@ describe('rendered white/mint homepage and light workspace', () => {
       await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
       await page.mouse.move(350, 300)
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
-      assert.equal(await page.locator('[role="tooltip"], .workspace-tooltip').count(), 0)
+      assert.equal(await page.locator('[role="tooltip"]:not(.leaflet-tooltip), .workspace-tooltip').count(), 0)
       await bild(page, `navigation-collapsed-${breite}`)
 
       // Reach the rail through the real tab order, after the header controls.
       await page.locator('summary[aria-label="Kontomenü"]').focus()
       await page.keyboard.press('Tab')
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       assert.equal(await sidebar.evaluate((el) => el.contains(document.activeElement)), true)
       await page.keyboard.press('Escape')
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
       await page.keyboard.press('Tab')
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       await bild(page, `navigation-keyboard-${breite}`)
       await page.locator('summary[aria-label="Kontomenü"]').focus()
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
@@ -637,9 +617,30 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
+  test('wide desktop: the labelled sidebar stays open beside the content', async () => {
+    for (const breite of [1280, 1440]) {
+      const { context, page } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite })
+      const sidebar = page.locator('.workspace-sidebar')
+      await page.waitForSelector('[data-workspace-mode-nav="sidebar"]')
+      const messen = async () => ({ leiste: (await sidebar.boundingBox())!.width, inhalt: (await page.locator('.workspace-page').boundingBox())!.x })
+      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 })
+      for (const name of ['Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum']) {
+        assert.equal(await sidebar.getByText(name, { exact: true }).isVisible(), true, name)
+      }
+      await sidebar.hover()
+      await page.mouse.move(700, 400)
+      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 }, 'Zeigen und Verlassen bewegt nichts')
+      await sidebar.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+      await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
+      assert.equal(await sidebar.locator('[aria-current="page"]').innerText(), 'Reiseplan')
+      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 })
+      await schliessen(context)
+    }
+  })
+
   test('Tab from the hovered overview leaves the entire audit control visible', async () => {
     const { context, page } = await oeffnen({
-      schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1280, hoehe: 960, schrift: '32px',
+      schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1200, hoehe: 960, schrift: '32px',
     })
     try {
       await page.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
@@ -654,7 +655,7 @@ describe('rendered white/mint homepage and light workspace', () => {
         rail.getByRole('button', { name: 'Übersicht', exact: true }).click(),
       ])
       assert.ok(await rail.evaluate(el => el.matches(':hover')))
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 448)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 480)
       const close = page.getByRole('button', { name: 'Prüfung schliessen', exact: true })
       // Keep the mouse parked. Reach the real control in the normal tab order.
       for (let i = 0; i < 80 && !await close.evaluate(el => el === document.activeElement); i++) {
@@ -680,13 +681,15 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
-  test('white header and icon controls work in both themes and expose the complete attribution', async () => {
+  test('header and icon controls follow the theme and expose the complete attribution', async () => {
     const { context, page } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440 })
     for (const thema of ['light', 'dark'] as const) {
       if (thema === 'dark') await darstellungWaehlen(page, 'dark')
       await page.waitForSelector(`[data-workspace-theme="${thema}"]`)
+      // Farbübergänge zu Ende laufen lassen, sonst misst der Kontrast einen Zwischenwert.
+      await page.waitForFunction(() => !document.getAnimations().some((animation) => animation instanceof CSSTransition && animation.playState === 'running'))
       for (const selector of ['.workspace-header', '.workspace-sidebar']) {
-        assert.equal(await page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)')
+        assert.equal(await page.locator(selector).evaluate((el) => getComputedStyle(el).backgroundColor), thema === 'light' ? 'rgb(255, 255, 255)' : 'rgb(22, 26, 25)')
       }
       for (const selector of ['summary[aria-label="Kontomenü"]']) {
         const control = page.locator(selector)
@@ -700,9 +703,7 @@ describe('rendered white/mint homepage and light workspace', () => {
         const rect = await knopf.boundingBox()
         assert.ok(rect && rect.width >= 44 && rect.height >= 44)
       }
-      await page.locator('.workspace-sidebar').hover()
-      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
-      const kontrast = await audit(page, '.workspace-sidebar', ['Übersicht', 'Reiseplan', 'Organisieren', 'Meine Reisen', 'Meine Welt', 'Reisende'])
+      const kontrast = await audit(page, '.workspace-sidebar', ['Übersicht', 'Reiseplan', 'Organisieren', 'Meine Reisen', 'Merkliste', 'Meine Welt', 'Reisende'])
       assert.equal(kontrast.urteil.ok, true, kontrast.urteil.fehler.join('\n'))
       await page.locator('summary[aria-label="Kontomenü"]').click()
       const kontoKontrast = await audit(page, '.workspace-account-panel', ['Einstellungen', 'Bestätigte Buchungen'])
@@ -713,7 +714,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
     assert.equal(await page.locator('.workspace-credit').getByText(/GeoNames/).count(), 0)
     await page.locator('summary[aria-label="Kontomenü"]').click()
-    await page.getByRole('link', { name: 'Datenquellen & Lizenzen' }).click()
+    await page.getByRole('link', { name: 'Datenquellen', exact: true }).click()
     await page.getByRole('heading', { name: 'Datenquellen & Lizenzen' }).waitFor()
     assert.equal(await page.locator('main a[href="https://www.geonames.org/"]').isVisible(), true)
     // Die Ortsdaten von GeoNames nennen ihre Lizenz (CC BY 4.0).
@@ -723,9 +724,9 @@ describe('rendered white/mint homepage and light workspace', () => {
   })
 
   test('touch desktop has an explicit control and mobile drawer preserves focus and scroll lock', async () => {
-    const desktop = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, touch: true })
+    const desktop = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1200, touch: true })
     await desktop.page.getByRole('button', { name: 'Seitenleiste öffnen' }).tap()
-    await desktop.page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 224)
+    await desktop.page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
     await desktop.page.locator('.workspace-header .kopf-innen').tap({ position: { x: 640, y: 20 } })
     await desktop.page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
     await schliessen(desktop.context)
@@ -740,7 +741,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       await page.keyboard.press('Shift+Tab')
       assert.equal(await dialog.getByRole('link', { name: 'Jetnity Startseite' }).evaluate((el) => el === document.activeElement), true)
       await page.keyboard.press('Shift+Tab')
-      assert.equal(await dialog.getByRole('link', { name: 'Entdecken' }).evaluate((el) => el === document.activeElement), true)
+      assert.equal(await dialog.getByRole('button', { name: 'Dunkel' }).evaluate((el) => el === document.activeElement), true)
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })
       assert.equal(await page.evaluate(() => document.body.style.overflow), '')
@@ -766,7 +767,7 @@ describe('rendered white/mint homepage and light workspace', () => {
         await bild(page, 'navigation-enlarged-desktop')
         await page.evaluate(() => window.scrollTo(0, 600))
         await page.locator('.workspace-sidebar').hover()
-        await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 448)
+        await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 480)
         assert.ok((await page.locator('.workspace-sidebar').boundingBox())!.y >= 0)
       } else {
         await page.getByRole('button', { name: 'Menü', exact: true }).click()
@@ -793,14 +794,15 @@ describe('rendered white/mint homepage and light workspace', () => {
     await planOeffnen(page)
     assert.match(page.url(), /ansicht=plan/)
     await page.locator('.et-stage').first().click()
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
-    await page.getByRole('button', { name: 'Punkt hinzufügen' }).first().click()
-    const anlegen = await audit(page, 'form[aria-label="Punkt hinzufügen"]', ANLEGEN)
+    await page.locator('.et-days [data-timeline-tag]').first().click()
+    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    const anlegen = await audit(page, 'form[aria-label="Neuer Eintrag"]', ANLEGEN)
     assert.equal(anlegen.urteil.ok, true, anlegen.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.anlegenPaare = { paare: anlegen.urteil.paare, unsupported: anlegen.urteil.unsupported }
-    await page.getByLabel('Ort oder Aktivität').fill('Mint Markt')
-    await page.getByLabel('Notiz, optional').fill('Weisse Karte')
-    const fokus = await page.getByLabel('Notiz, optional').evaluate((el) => {
+    await page.getByLabel('Titel').fill('Mint Markt')
+    await page.getByText('Weitere Angaben', { exact: true }).click()
+    await page.locator('[data-planpunkt-editor] textarea').fill('Weisse Karte')
+    const fokus = await page.locator('[data-planpunkt-editor] textarea').evaluate((el) => {
       el.focus()
       const stil = getComputedStyle(el)
       return { outline: stil.outlineColor, border: stil.borderColor, background: stil.backgroundColor, color: stil.color }
@@ -812,18 +814,22 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.getByRole('button', { name: 'Speichern' }).click()
     await page.getByText('Weisse Karte').waitFor()
     await page.reload({ waitUntil: 'networkidle' })
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
+    await planOeffnen(page)
+    if (!await page.locator('.et-days').isVisible()) await page.locator('.et-stage').first().click()
+    await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByText('Weisse Karte').waitFor()
+    await page.getByRole('button', { name: 'Mint Markt: Aktionen' }).click()
     await page.getByRole('button', { name: 'Mint Markt bearbeiten' }).click()
-    const bearbeiten = await audit(page, 'form[aria-label="Punkt bearbeiten: Mint Markt"]', BEARBEITEN)
+    const bearbeiten = await audit(page, 'form[aria-label="Eintrag bearbeiten: Mint Markt"]', BEARBEITEN)
     assert.equal(bearbeiten.urteil.ok, true, bearbeiten.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.bearbeitenPaare = { paare: bearbeiten.urteil.paare, unsupported: bearbeiten.urteil.unsupported }
-    await page.getByLabel('Notiz, optional').fill('Nach dem Neuladen')
+    await page.getByText('Weitere Angaben', { exact: true }).click()
+    await page.locator('[data-planpunkt-editor] textarea').fill('Nach dem Neuladen')
     await page.getByRole('button', { name: 'Speichern' }).click()
     await page.getByText('Nach dem Neuladen').waitFor()
     await page.reload({ waitUntil: 'networkidle' })
     await planOeffnen(page)
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
+    await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByText('Nach dem Neuladen').waitFor()
     const tagZwei = page.getByRole('button', { name: /Tag 2/ }).first()
     await tagZwei.click()
@@ -847,16 +853,18 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.goForward()
     await page.getByRole('heading', { name: 'Deine Route' }).waitFor()
     await page.goForward()
-    await page.getByRole('button', { name: 'Tagesplan', exact: true }).click()
+    await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByText('Nach dem Neuladen').waitFor()
-    await page.getByRole('button', { name: 'Punkt hinzufügen' }).first().click()
-    const formular = page.getByRole('form', { name: 'Punkt hinzufügen' })
+    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    const formular = page.getByRole('form', { name: 'Neuer Eintrag' })
     await formular.locator('input').first().evaluate((el) => el.removeAttribute('required'))
     await formular.getByRole('button', { name: 'Speichern' }).click()
     const alarm = formular.getByRole('alert')
     await alarm.waitFor()
     const alarmFarbe = rgbAus(await alarm.evaluate((el) => getComputedStyle(el).color))
-    assert.equal(aehnlich(alarmFarbe, '#C12D32', 8), true, JSON.stringify(alarmFarbe))
+    assert.equal(aehnlich(alarmFarbe, '#A62B22', 8), true, JSON.stringify(alarmFarbe))
+    await formular.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+    await page.getByText('Nach dem Neuladen').waitFor()
     await page.evaluate(() => {
       const host = document.querySelector('[data-synthetic-guest]')
       const label = document.createElement('label')

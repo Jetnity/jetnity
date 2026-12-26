@@ -1,19 +1,20 @@
 import type { Metadata } from 'next'
 import { ArrowRight } from 'lucide-react'
 
-import { HomeBegleitung } from '@/components/home/HomeBegleitung'
+import { HomeFragen } from '@/components/home/HomeFragen'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeInspiration } from '@/components/home/HomeInspiration'
-import { HomeProduktfenster } from '@/components/home/HomeProduktfenster'
-import { HomeUnterschied } from '@/components/home/HomeUnterschied'
-import { HomeVertrauen } from '@/components/home/HomeVertrauen'
+import { HomeNutzen } from '@/components/home/HomeNutzen'
+import { HomeReiseBeispiel } from '@/components/home/HomeReiseBeispiel'
+import { SEITENBREITE } from '@/lib/ui/seitenbreite'
 import GastCreateLink from '@/components/trips/GastCreateLink'
+import { BEISPIEL_ZIEL_ID } from '@/lib/home/beispielreise'
 import { publicInspiration } from '@/lib/inspiration/cms-public-server'
 import { zielHref } from '@/lib/places/auswahl'
 import {
   finalHomepageJsonLd,
   finalHomepageMetadaten,
-  HOMEPAGE_UEBERSCHRIFTEN,
+  HOMEPAGE_ABSCHLUSS,
 } from '@/lib/seo/final-homepage'
 import { kanonischeUrl } from '@/lib/seo/oeffentlicher-origin'
 import { HERO_ZIEL_ID, TEILENBILD } from '@/lib/seo/startseitenbild'
@@ -47,40 +48,35 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const inspiration = await publicInspiration()
-  // Unsplash-Fotos für Hero (zweites geeignetes Foto von Bali, damit es nicht dasselbe wie die Karte ist) und Karten.
-  // Ohne Zugang (Production) bleibt die Seite statisch und zeigt still das neutrale Jetnity-Motiv.
+  // Unsplash-Fotos für Hero, Beispiel und Karten; Hero und Beispiel nehmen ein zweites Foto ihres Ortes, damit keines
+  // doppelt erscheint. Ohne Zugang (Production) bleibt die Seite statisch und zeigt still das neutrale Jetnity-Motiv.
   const fotos = await seitenfotos([
     { schluessel: 'hero', place: HERO_ZIEL_ID, nr: 1 },
+    { schluessel: 'beispiel', place: BEISPIEL_ZIEL_ID, nr: 1 },
     ...inspiration.ziele.map((ziel) => ({ schluessel: ziel.zielId, place: ziel.zielId })),
   ])
   const inspirationsziele = inspiration.ziele.map((ziel) => ({
-    name: ziel.name, country: ziel.country,
+    name: ziel.name, country: ziel.country, idea: ziel.idea,
     href: zielHref({ id: ziel.zielId, name: ziel.name }, ziel.idea) ?? '/planen',
     foto: fotos.get(ziel.zielId) ?? null,
   }))
   return (
-    <main data-white-mint="home" className="break-words bg-surface-75 pb-[env(safe-area-inset-bottom)] text-brand-800 [&_.sr-only]:whitespace-normal">
+    <main className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-16 pb-16 sm:gap-24 sm:pb-24">
       <HomeHero foto={fotos.get('hero') ?? null} />
-      <HomeProduktfenster />
-      <HomeUnterschied />
-      <HomeBegleitung />
+      <HomeReiseBeispiel foto={fotos.get('beispiel') ?? null} />
+      <HomeNutzen />
       <HomeInspiration ziele={inspirationsziele} status={inspiration.status} />
-      <HomeVertrauen />
-      <section className="px-3 pb-16 pt-4 sm:px-5 sm:pb-24 sm:pt-8" aria-labelledby="abschluss-titel">
-        <div className="hs-schalen-dunkel mx-auto max-w-[1450px] rounded-[28px] bg-brand-800 px-5 py-10 text-white sm:rounded-[36px] sm:px-12 sm:py-14">
-          <h2
-            id="abschluss-titel"
-            className="max-w-3xl text-3xl font-semibold tracking-[-0.045em] text-balance sm:text-5xl"
-          >
-            {HOMEPAGE_UEBERSCHRIFTEN.abschluss}
-          </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-ink-300">
-            Von deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.
-          </p>
+      <HomeFragen />
+      <section aria-labelledby="abschluss-titel" className={SEITENBREITE}>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-card border border-border bg-card p-6 sm:p-8">
+          <div className="min-w-0">
+            <h2 id="abschluss-titel" className="text-title text-foreground">{HOMEPAGE_ABSCHLUSS.titel}</h2>
+            <p className="mt-1 text-body text-muted-foreground">{HOMEPAGE_ABSCHLUSS.text}</p>
+          </div>
           <GastCreateLink
             createHref="/planen"
             createLabel="Meine Reise planen"
-            className="mt-6 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full bg-citrus-400 px-6 py-3 text-sm font-semibold text-brand-800 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
+            className="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90"
           >
             <span className="min-w-0">Meine Reise planen</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />

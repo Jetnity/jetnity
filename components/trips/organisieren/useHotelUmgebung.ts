@@ -24,7 +24,7 @@ export default function useHotelUmgebung(anker?: HotelPlanOrt) {
         setGeladen({ identitaet, ort: ort ? { name: ort.name, adresse: [ort.name, ort.region, ort.country].filter(Boolean).join(', '), latitude: ort.lat, longitude: ort.lon } : null,
           fehler: result.ok ? '' : result.meldung })
       }).catch(() => {
-        if (aktuell) setGeladen({ identitaet, ort: null, fehler: 'Dieser Reiseort konnte nicht geladen werden. Wähle die Etappe oder einen anderen Ort.' })
+        if (aktuell) setGeladen({ identitaet, ort: null, fehler: 'Dieser Reiseort konnte nicht geladen werden. Wähle das Ziel oder einen anderen Ort.' })
       })
     return () => { aktuell = false }
   }, [identitaet, placeId, bekanntePosition])

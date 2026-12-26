@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
 
-import './multi-stop-create-day-allocation-1/allocation.css'
+import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
+import { FeldFehler } from '@/components/ui/feld'
 
 export type TageszuordnungZiel = {
   key: string
@@ -26,8 +26,6 @@ type TripStageDayAllocationProps = {
   zugeordnet: number
   ohneZiel: number
   reisetage: number
-  /** Ein zu langer Zeitraum wird nicht als gekürzte Reise ausgesprochen. */
-  zeitraumZuLang?: boolean
   fehler?: string
   hinweis?: string
   disabled?: boolean
@@ -49,6 +47,10 @@ function anspruchVon(
   )
 }
 
+/**
+ * Tage je Ziel, freiwillig. Das Formular zeigt den Block erst, wenn mehrere Ziele und der
+ * Zeitraum feststehen; dieselbe Verteilung geht später auch in der Reise.
+ */
 export default function TripStageDayAllocation({
   ziele,
   startDate,
@@ -58,7 +60,6 @@ export default function TripStageDayAllocation({
   zugeordnet,
   ohneZiel,
   reisetage,
-  zeitraumZuLang,
   fehler,
   hinweis,
   disabled,
@@ -67,97 +68,68 @@ export default function TripStageDayAllocation({
   onZuruecksetzen,
 }: TripStageDayAllocationProps) {
   const schalter = React.useRef<HTMLInputElement>(null)
-  const zeitraumBereit = Boolean(startDate && endDate && startDate <= endDate)
 
   return (
-    <section aria-labelledby="planen-gruppe-tage" className="tageszuordnung" data-zuordnung-root="">
-      <h3
-        id="planen-gruppe-tage"
-        className="min-w-0 max-w-full break-words border-b border-line-200 pb-2 text-base font-semibold tracking-[-0.02em] text-brand-900"
-      >
-        Wie lange bleibst du wo?
-      </h3>
-      <p className="max-w-full break-words text-sm leading-6 text-ink-800">
-        Optional. Mit Tagen je Ziel zeigt Jetnity, was pro Ziel noch fehlt, etwa die Unterkunft.
-        Ohne sie bleiben die Tage vorerst ohne Ziel. Es wird nichts gebucht und keine Flugzeit
-        festgelegt.
-      </p>
-      {!zeitraumBereit ? (
-        <p className="max-w-full break-words text-sm leading-6 text-ink-700">
-          Sobald Abreise und Rückreise feststehen, kannst du hier die Tage auf deine Ziele verteilen.
-        </p>
-      ) : (
+    <div role="group" aria-labelledby="planen-gruppe-tage" data-zuordnung-root="" className="grid min-w-0 gap-4 rounded-control bg-muted p-4">
+      <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3">
+        <input
+          ref={schalter}
+          id="zuordnung-aktiv"
+          type="checkbox"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+          checked={aktiv}
+          disabled={disabled}
+          aria-describedby="zuordnung-stand"
+          onChange={(ereignis) => onAktiv(ereignis.target.checked)}
+        />
+        <span className="min-w-0">
+          <span id="planen-gruppe-tage" className="block text-sm font-medium text-foreground">Tage schon auf die Ziele verteilen</span>
+          <span id="zuordnung-stand" className="mt-0.5 block text-meta text-muted-foreground" aria-live="polite">
+            {aktiv
+              ? ohneZiel === 0 && zugeordnet > 0
+                ? 'Alle Tage haben ein Ziel.'
+                : `${zugeordnet} von ${reisetage} ${reisetage === 1 ? 'Tag' : 'Tagen'} verteilt.`
+              : 'Freiwillig. Das geht auch später in deiner Reise.'}
+          </span>
+        </span>
+      </label>
+      {aktiv ? (
         <>
-          <label className="flex min-h-11 min-w-0 max-w-full items-start gap-3 break-words text-sm font-medium text-brand-800">
-            <input
-              ref={schalter}
-              id="zuordnung-aktiv"
-              type="checkbox"
-              className="mt-1 h-5 w-5 shrink-0 accent-brand-800"
-              checked={aktiv}
-              disabled={disabled}
-              aria-describedby="zuordnung-stand"
-              onChange={(ereignis) => onAktiv(ereignis.target.checked)}
-            />
-            <span className="min-w-0 flex-1">Tage jetzt auf die Ziele verteilen</span>
-          </label>
-          <p id="zuordnung-stand" className="max-w-full break-words text-sm leading-6 text-ink-800" aria-live="polite">
-            {zeitraumZuLang
-              ? 'Dieser Zeitraum ist länger als erlaubt. Die Tage werden nicht gekürzt und nicht gespeichert.'
-              : aktiv
-                ? `${zugeordnet} ${zugeordnet === 1 ? 'Tag' : 'Tage'} zugeordnet, ${ohneZiel} ohne Ziel. Die Reise bleibt ${reisetage} ${reisetage === 1 ? 'Tag' : 'Tage'}.`
-                : `Noch nicht verteilt. Die Reise hat ${reisetage} ${reisetage === 1 ? 'Tag' : 'Tage'}.`}
-          </p>
-          {aktiv ? (
-            <div className="tageszuordnung-liste">
-              {ziele.map((ziel) => {
-                const anspruch = anspruchVon(ansprueche, ziel.key)
-                const vonId = `zuordnung-${ziel.key}-von`
-                const bisId = `zuordnung-${ziel.key}-bis`
-                return (
-                  <fieldset key={ziel.key} className="min-w-0 max-w-full" data-zuordnung-ziel={ziel.key}>
-                    <legend className="sr-only">
-                      {ziel.position}. {ziel.label}
-                    </legend>
-                    <div className="tageszuordnung-zeile">
-                    <p className="tageszuordnung-ziel text-sm font-semibold text-brand-900">
-                      {ziel.position}. {ziel.label}
-                    </p>
-                    <Suchkalender start={anspruch.startDate} ende={anspruch.endDate} startLabel="Von" endeLabel="Bis"
-                      startId={vonId} endeId={bisId} min={startDate} max={endDate} minTage={0} disabled={disabled}
-                      kontext={ziel.label} titel="Tage deiner Etappe wählen" optional
-                      startFehler={Boolean(fehler)} endeFehler={Boolean(fehler)}
-                      startBeschrieben={fehler ? 'zuordnung-fehler' : undefined} endeBeschrieben={fehler ? 'zuordnung-fehler' : undefined}
-                      setzen={(von, bis) => onAnspruch(ziel.key, { startDate: von, endDate: bis })} />
+          <ol className="grid min-w-0 gap-4">
+            {ziele.map((ziel) => {
+              const anspruch = anspruchVon(ansprueche, ziel.key)
+              return (
+                <li key={ziel.key} className="min-w-0" data-zuordnung-ziel={ziel.key}>
+                  <fieldset className="min-w-0">
+                    <legend className="text-sm font-semibold text-foreground">{ziel.position}. {ziel.label}</legend>
+                    <div className="mt-2 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
+                      <Suchkalender start={anspruch.startDate} ende={anspruch.endDate} startLabel="Von" endeLabel="Bis"
+                        startId={`zuordnung-${ziel.key}-von`} endeId={`zuordnung-${ziel.key}-bis`} min={startDate} max={endDate} minTage={0} disabled={disabled}
+                        kontext={ziel.label} titel="Tage an diesem Ziel wählen" optional
+                        startFehler={Boolean(fehler)} endeFehler={Boolean(fehler)}
+                        startBeschrieben={fehler ? 'zuordnung-fehler' : undefined} endeBeschrieben={fehler ? 'zuordnung-fehler' : undefined}
+                        setzen={(von, bis) => onAnspruch(ziel.key, { startDate: von, endDate: bis })} />
                     </div>
                   </fieldset>
-                )
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  onZuruecksetzen()
-                  schalter.current?.focus()
-                }}
-                disabled={disabled}
-                className="inline-flex min-h-11 w-fit max-w-full items-center justify-center break-words rounded-full border border-line-200 bg-white px-5 text-sm font-semibold text-brand-800 transition hover:border-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:opacity-50"
-              >
-                Zuordnung zurücksetzen
-              </button>
-            </div>
-          ) : null}
+                </li>
+              )
+            })}
+          </ol>
+          <button
+            type="button"
+            onClick={() => {
+              onZuruecksetzen()
+              schalter.current?.focus()
+            }}
+            disabled={disabled}
+            className="inline-flex min-h-11 w-fit max-w-full items-center rounded-full text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 disabled:pointer-events-none disabled:opacity-50"
+          >
+            Verteilung zurücksetzen
+          </button>
         </>
-      )}
-      {hinweis ? (
-        <p className="max-w-full break-words text-sm leading-6 text-ink-800" role="status">
-          {hinweis}
-        </p>
       ) : null}
-      {fehler ? (
-        <p id="zuordnung-fehler" className="max-w-full break-words text-sm font-medium leading-6 text-red-700" role="alert">
-          {fehler}
-        </p>
-      ) : null}
-    </section>
+      {hinweis ? <p className="text-sm leading-6 text-foreground" role="status">{hinweis}</p> : null}
+      {fehler ? <FeldFehler id="zuordnung-fehler">{fehler}</FeldFehler> : null}
+    </div>
   )
 }

@@ -6,9 +6,9 @@ import DiscoverCarsSuche from '@/components/trips/DiscoverCarsSuche'
 
 test('ohne Anbieter-CMP-Freigabe bietet die Mietwagensuche nur sichere Alternativen', () => {
   const markup = renderToStaticMarkup(createElement(DiscoverCarsSuche))
-  assert.match(markup, /optionale externe Suchformular ist noch nicht freigegeben/)
-  assert.match(markup, /nicht geladen und erhält dadurch keine Verbindungsdaten/)
-  assert.match(markup, /Direkt bei DiscoverCars suchen/)
+  assert.match(markup, /Das Suchformular ist hier noch nicht freigegeben/)
+  assert.match(markup, /Es wird nicht geladen, und DiscoverCars erhält dadurch keine Daten/)
+  assert.match(markup, /Datenschutz von DiscoverCars/)
   assert.doesNotMatch(markup, /<iframe|>Suchformular laden</)
   assert.doesNotMatch(markup, /data-discovercars-zustand="sichtbar"/)
 })

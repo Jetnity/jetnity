@@ -49,16 +49,12 @@ import {
   type GygRenderer,
 } from '@/lib/activities/getyourguide/widget'
 import { ortBestaetigen } from '@/lib/places/aktionen'
-import { cn } from '@/lib/utils'
+import { ORGANISIEREN_PRIMAR_KLASSE, ORGANISIEREN_SEKUNDAER_KLASSE } from '@/lib/trips/organize-premium-experience-6'
 import type { Ort } from '@/lib/places/domain'
 import type { Trip } from '@/types/trips'
 import { Ladeflaeche } from '@/components/ui/ladeplatzhalter'
 
-const AKTION =
-  'inline-block min-h-11 w-full min-w-0 max-w-full whitespace-normal rounded-full px-4 py-2 text-center text-sm font-semibold leading-6 [overflow-wrap:anywhere] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 sm:w-auto'
-const PRIMAR = 'bg-brand-800 text-white hover:bg-brand-900 disabled:pointer-events-none disabled:opacity-60'
-const SEKUNDAER = 'border border-line-200 bg-white text-brand-800 hover:border-line-500'
-const TEXT = 'min-w-0 max-w-prose break-words text-sm leading-6 text-ink-800 [overflow-wrap:anywhere]'
+const TEXTKNOPF = 'min-h-11 text-sm font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground'
 
 type Props = {
   reise: Trip
@@ -69,6 +65,7 @@ type Props = {
   orte?: ReadonlyMap<string, Ort | null> | null
   /** Nur eine sichtbare Fläche darf laden. */
   sichtbar?: boolean
+  ebene?: 'h3' | 'h4'
 }
 
 type Betrieb = {
@@ -135,6 +132,7 @@ function Flaeche({
   etappeId,
   orte = undefined,
   sichtbar = true,
+  ebene: Titel = 'h3',
 }: Props & { naht: GetYourGuideNaht }) {
   const zielModus = etappeId !== undefined
   const [ausgeblendet, setAusgeblendet] = useActivityWidgetAusgeblendet('getyourguide')
@@ -142,7 +140,6 @@ function Flaeche({
   const ohneTage = reise.days.length === 0
   const [umfangState, setUmfangState] = React.useState<'tag' | 'land'>(ohneTage ? 'land' : 'tag')
   const [landWahl, setLandWahl] = React.useState<string | null>(null)
-  const [hinweisOffen, setHinweisOffen] = React.useState(false)
   const [ortVersuch, setOrtVersuch] = React.useState(0)
   const umfang = ohneTage ? 'land' : umfangState
   const bestaetigen: GygKanonBestaetigen | null =
@@ -426,6 +423,22 @@ function Flaeche({
     buchSichtbar && buchSichtbar.stand.phase === 'fehler' && plan.art === 'ort_ausstehend' && plan.schluessel.endsWith(':fehler'),
   )
 
+  const zustandsSatz = bestaetigungFehler ? buchSichtbar?.stand.fehler
+    : plan.art === 'geschlossen' ? 'GetYourGuide ist hier gerade nicht verfügbar.'
+      : plan.art === 'tag_ungueltig' ? 'Dieser Tag gehört nicht zu deiner Reise. Bitte wähle einen anderen.'
+        : plan.art === 'etappe_fehlt' ? 'Dieser Tag hat noch kein Ziel. Wähle zuerst eines, dann erscheinen hier Angebote.'
+          : plan.art === 'ort_unbestaetigt' ? 'Dieses Ziel ist noch nicht eindeutig. Wähle es unter «Reise ändern» aus den Ortsvorschlägen.'
+            : plan.art === 'ort_widerspruch' ? 'Die Ortsangaben zu diesem Ziel passen nicht zusammen. Deshalb gibt es hier keine Angebote.'
+              : plan.art === 'kein_tagesziel' ? `${satz ?? 'Dieses Ziel'} ist ein Land, kein Ort für einen einzelnen Tag.`
+                : plan.art === 'land_auswahl' ? 'Wähle ein Land, für das du Ideen sehen möchtest.'
+                  : plan.art === 'nicht_unterstuetzt' ? `Für ${satz ?? 'dieses Ziel'} gibt es hier keine Angebote. Bei GetYourGuide selbst kann es trotzdem welche geben.`
+                    : plan.art === 'ort_ausstehend' ? 'Dein Ziel wird geprüft …'
+                      : angepasst.phase === 'laeuft' ? 'GetYourGuide wird geladen …'
+                        : angepasst.phase === 'fehler' ? angepasst.fehler
+                          : zielModus && ausgeblendet ? 'Du hast GetYourGuide ausgeblendet.'
+                            : null
+  const wartet = angepasst.phase === 'laeuft' || (plan.art === 'ort_ausstehend' && !bestaetigungFehler)
+
   return (
     <section
       aria-label="GetYourGuide"
@@ -435,142 +448,13 @@ function Flaeche({
       data-gyg-instanz={instanz}
       data-gyg-auto={zielModus ? 'ja' : 'nein'}
       data-gyg-ausgeblendet={ausgeblendet ? 'ja' : 'nein'}
-      className="mt-6 min-w-0 border-t border-line-200 pt-5"
+      className="min-w-0 py-5"
     >
-      <p className="text-kicker uppercase text-brand-600">Anbieter</p>
-      <h3 className="mt-1 min-w-0 max-w-full text-lg font-semibold leading-tight tracking-[-0.03em] text-brand-800 [overflow-wrap:anywhere]">
-        GetYourGuide
-      </h3>
-
-      <div className="mt-3 min-w-0" aria-live="polite">
-        {plan.art === 'geschlossen' ? (
-          <p className={TEXT}>
-            Bildangebote von GetYourGuide sind in Jetnity noch nicht eingerichtet. Jetnity lädt dafür keine Inhalte.
-          </p>
-        ) : null}
-        {plan.art === 'tag_ungueltig' ? (
-          <p className={TEXT}>Dieser Tag gehört nicht zu dieser Reise. GetYourGuide verwendet nicht ersatzweise einen anderen Tag.</p>
-        ) : null}
-        {plan.art === 'etappe_fehlt' ? (
-          <p className={TEXT}>Dieser Tag ist keinem Ziel zugeordnet. Ohne bestätigtes Ziel lädt GetYourGuide nichts.</p>
-        ) : null}
-        {plan.art === 'ort_unbestaetigt' ? (
-          <p className={TEXT}>Das Ziel ist nicht bestätigt. Ein Name, ein Land aus der Liste oder der erste Eintrag ersetzt diese Bestätigung nicht.</p>
-        ) : null}
-        {plan.art === 'ort_widerspruch' ? (
-          <p className={TEXT}>Die bestätigten Ortsangaben passen nicht zusammen. GetYourGuide erhält deshalb kein Ziel.</p>
-        ) : null}
-        {plan.art === 'kein_tagesziel' ? (
-          <p className={TEXT}>
-            {satz ? `${satz} ist ein Land, kein Ort an einem Reisetag.` : 'Dieses Ziel ist ein Land, kein Ort an einem Reisetag.'}{' '}
-            Ideen dafür sind keine Zusage, dass ein bestimmter Tag passt.
-          </p>
-        ) : null}
-        {plan.art === 'land_auswahl' ? (
-          <p className={TEXT}>Wähle ein bestätigtes Land. Jetnity nimmt nicht das erste und macht aus einem Land keine Stadt.</p>
-        ) : null}
-        {plan.art === 'nicht_unterstuetzt' ? (
-          <p className={TEXT}>
-            {satz
-              ? `Für ${satz} liegt noch keine geprüfte Zuordnung vor.`
-              : 'Für dieses Ziel liegt noch keine geprüfte Zuordnung vor.'}{' '}
-            Das sagt nichts darüber aus, ob es Angebote gibt.
-          </p>
-        ) : null}
-        {plan.art === 'ort_ausstehend' && !bestaetigungFehler ? (
-          <p aria-busy="true" className={TEXT}>Das Ziel wird bestätigt. GetYourGuide lädt dabei noch nichts.</p>
-        ) : null}
-        {bestaetigungFehler ? <p className={TEXT}>{buchSichtbar?.stand.fehler}</p> : null}
-        {plan.art === 'bereit' && angepasst.phase === 'ruhend' ? (
-          <p className={TEXT}>
-            {zielModus
-              ? plan.zielArt === 'land'
-                ? `Ideen für ${plan.name ?? 'dieses Land'}. Das ist das Land, kein bestimmter Ort und kein Reisetag. GetYourGuide und der Integration Analyzer werden dafür geladen.`
-                : `Für ${satz ?? 'dieses Ziel'} zeigt GetYourGuide eigene Inhalte. Dabei werden der Integration Analyzer und eine Verbindung zu GetYourGuide geladen.`
-              : plan.zielArt === 'land'
-                ? `Ideen für ${plan.name ?? 'dieses Land'}. Das ist das Land, kein bestimmter Ort und kein Reisetag.`
-                : `Für ${satz ?? 'dieses Ziel'} kann GetYourGuide eigene Inhalte zeigen. Jetnity lädt sie erst auf Wunsch.`}
-          </p>
-        ) : null}
-        {angepasst.phase === 'laeuft' ? (
-          <p aria-busy="true" className={TEXT}>GetYourGuide wird geladen.</p>
-        ) : null}
-        {angepasst.phase === 'fehler' ? <p className={TEXT}>{angepasst.fehler}</p> : null}
-        {angepasst.phase === 'anzeige' ? (
-          <p className={TEXT}>
-            Angebote und Buchung bei GetYourGuide.
-          </p>
-        ) : null}
-      </div>
-
-      {laender.length > 0 ? (
-        <fieldset className="mt-4 min-w-0">
-          <legend className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-600">Bestätigtes Land</legend>
-          <div className="mt-2 grid gap-2">
-            {laender.map((land) => (
-              <label
-                key={land.countryCode}
-                className="flex min-h-11 min-w-0 items-center gap-3 rounded-2xl border border-line-200 bg-white px-3 text-sm text-ink-900"
-              >
-                <input
-                  type="radio"
-                  name={`gyg-land-${instanz}`}
-                  value={land.countryCode}
-                  checked={landWahl === land.countryCode}
-                  onChange={() => setLandWahl(land.countryCode)}
-                  className="h-4 w-4 shrink-0 accent-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
-                />
-                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{land.name}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
-
-      <div className="mt-4 flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
-        {plan.art === 'geschlossen' ? (
-          <button
-            type="button"
-            aria-expanded={hinweisOffen}
-            onClick={() => setHinweisOffen((offen) => !offen)}
-            className={cn(AKTION, SEKUNDAER)}
-          >
-            Was fehlt hier?
-          </button>
-        ) : null}
-        {!zielModus && plan.art === 'kein_tagesziel' ? (
-          <button type="button" onClick={() => setUmfangState('land')} className={cn(AKTION, SEKUNDAER)}>
-            Ideen für dieses Land
-          </button>
-        ) : null}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <Titel className="min-w-0 max-w-full text-subtitle text-foreground [overflow-wrap:anywhere]">GetYourGuide</Titel>
         {zielModus && ausgeblendet && plan.art === 'bereit' ? (
-          <button type="button" onClick={() => setAusgeblendet(false)} className={cn(AKTION, PRIMAR)}>
+          <button type="button" onClick={() => setAusgeblendet(false)} className={ORGANISIEREN_SEKUNDAER_KLASSE}>
             Erneut anzeigen
-          </button>
-        ) : null}
-        {bestaetigungFehler ? (
-          <button type="button" onClick={() => setOrtVersuch((wert) => wert + 1)} className={cn(AKTION, PRIMAR)}>
-            Ziel erneut bestätigen
-          </button>
-        ) : null}
-        {ladenSichtbar ? (
-          <button
-            type="button"
-            onClick={() => anzeigen()}
-            aria-describedby={`${instanz}-hinweis`}
-            className={cn(AKTION, PRIMAR)}
-          >
-            {angepasst.phase === 'fehler' ? 'Erneut versuchen' : angepasst.phase === 'anzeige' ? 'Erneut laden' : 'Bei GetYourGuide anzeigen'}
-          </button>
-        ) : null}
-        {angepasst.phase === 'anzeige' && anzahl === GYG_ANZAHL_STANDARD ? (
-          <button type="button" onClick={() => anzeigen(GYG_ANZAHL_ERWEITERT)} className={cn(AKTION, SEKUNDAER)}>
-            Mehr Aktivitäten anzeigen
-          </button>
-        ) : null}
-        {angepasst.phase === 'anzeige' && anzahl === GYG_ANZAHL_ERWEITERT ? (
-          <button type="button" onClick={() => anzeigen(GYG_ANZAHL_STANDARD)} className={cn(AKTION, SEKUNDAER)}>
-            Weniger anzeigen
           </button>
         ) : null}
         {entfernenSichtbar ? (
@@ -580,13 +464,56 @@ function Flaeche({
               if (zielModus) setAusgeblendet(true)
               entfernen()
             }}
-            className={cn(AKTION, SEKUNDAER)}
+            className={TEXTKNOPF}
           >
             {zielModus ? 'Ausblenden' : 'Entfernen'}
           </button>
         ) : null}
+      </div>
+
+      <div className="min-w-0 text-body text-muted-foreground" aria-live="polite">
+        {zustandsSatz ? <p aria-busy={wartet || undefined} className="mt-1 max-w-prose">{zustandsSatz}</p> : null}
+      </div>
+
+      {laender.length > 0 ? (
+        <fieldset className="mt-4 min-w-0">
+          <legend className="text-sm font-semibold text-foreground">Land</legend>
+          <div className="mt-2 grid gap-2">
+            {laender.map((land) => (
+              <label key={land.countryCode} className="flex min-h-11 min-w-0 items-center gap-3 rounded-control bg-muted px-4 text-body text-foreground">
+                <input
+                  type="radio"
+                  name={`gyg-land-${instanz}`}
+                  value={land.countryCode}
+                  checked={landWahl === land.countryCode}
+                  onChange={() => setLandWahl(land.countryCode)}
+                  className="h-4 w-4 shrink-0 accent-primary"
+                />
+                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{land.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
+      <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2 empty:hidden [&:not(:empty)]:mt-4">
+        {!zielModus && plan.art === 'kein_tagesziel' ? (
+          <button type="button" onClick={() => setUmfangState('land')} className={ORGANISIEREN_SEKUNDAER_KLASSE}>
+            Ideen für dieses Land
+          </button>
+        ) : null}
+        {bestaetigungFehler ? (
+          <button type="button" onClick={() => setOrtVersuch((wert) => wert + 1)} className={ORGANISIEREN_SEKUNDAER_KLASSE}>
+            Ziel erneut bestätigen
+          </button>
+        ) : null}
+        {ladenSichtbar && !(zielModus && angepasst.phase === 'anzeige') ? (
+          <button type="button" onClick={() => anzeigen()} aria-describedby={`${instanz}-hinweis`} className={zielModus ? ORGANISIEREN_SEKUNDAER_KLASSE : ORGANISIEREN_PRIMAR_KLASSE}>
+            {angepasst.phase === 'fehler' ? 'Erneut versuchen' : angepasst.phase === 'anzeige' ? 'Erneut laden' : 'Bei GetYourGuide anzeigen'}
+          </button>
+        ) : null}
         {!zielModus && !ohneTage && umfang === 'tag' && plan.art !== 'kein_tagesziel' ? (
-          <button type="button" onClick={() => setUmfangState('land')} className={cn(AKTION, SEKUNDAER)}>
+          <button type="button" onClick={() => setUmfangState('land')} className={ORGANISIEREN_SEKUNDAER_KLASSE}>
             Ideen für ein bestätigtes Land
           </button>
         ) : null}
@@ -597,53 +524,38 @@ function Flaeche({
               setUmfangState('tag')
               setLandWahl(null)
             }}
-            className={cn(AKTION, SEKUNDAER)}
+            className={ORGANISIEREN_SEKUNDAER_KLASSE}
           >
             Zurück zum Reisetag
           </button>
         ) : null}
       </div>
 
-      {plan.art === 'geschlossen' && hinweisOffen ? (
-        <p className={cn(TEXT, 'mt-3 rounded-2xl bg-surface-25 px-4 py-3')}>
-          Eine geprüfte Einbindung, die Erlaubnis zum Laden und die Einrichtung bei GetYourGuide fehlen. Jetnity startet deshalb keine Anfrage.
-        </p>
-      ) : null}
-      {(zielModus && plan.art === 'bereit') || ladenSichtbar || entfernenSichtbar ? (
-        <p id={`${instanz}-hinweis`} className={cn(TEXT, 'mt-3')}>
-          {ladenSichtbar || (zielModus && plan.art === 'bereit')
-            ? 'Beim Anzeigen werden Inhalte von GetYourGuide und der Integration Analyzer geladen. Der Analyzer dient GetYourGuide zur Auswertung der Einbindung und ihrer Nutzung. Dabei wird eine Verbindung zu GetYourGuide hergestellt. '
-            : null}
-          <a
-            href={GYG_DATENSCHUTZ_HREF}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-brand-800 underline decoration-brand-800/30 underline-offset-4"
-          >
-            Datenschutz von GetYourGuide
-          </a>
-          {'. '}
-          Ein Angebotsklick kann zunächst eine Ergebnisliste bei GetYourGuide öffnen. Dort wählst du dein Angebot aus.
-          {zielModus
-            ? ' Ausblenden beendet die weitere Einbindung, bis sie erneut angezeigt wird. Bereits gesendete Anfragen werden dadurch nicht gelöscht.'
-            : entfernenSichtbar
-              ? ' Entfernen beendet die weitere Einbindung. Bereits gesendete Anfragen werden dadurch nicht gelöscht.'
-              : ' Entfernen beendet die weitere Einbindung und löscht keine bereits gesendeten Anfragen.'}
-        </p>
-      ) : null}
-
-      {angepasst.phase === 'laeuft' ? <Ladeflaeche className="mt-4 h-48 rounded-card" /> : null}
+      {angepasst.phase === 'laeuft' ? <Ladeflaeche className="mt-4 h-48 rounded-control" /> : null}
       <div
         ref={hostRef}
         data-gyg-montage={montageSichtbar ? 'sichtbar' : 'leer'}
         hidden={!montageSichtbar}
         className="mt-4 min-w-0"
       />
+      {angepasst.phase === 'anzeige' ? (
+        <button type="button" onClick={() => anzeigen(anzahl === GYG_ANZAHL_STANDARD ? GYG_ANZAHL_ERWEITERT : GYG_ANZAHL_STANDARD)} className={`${ORGANISIEREN_SEKUNDAER_KLASSE} mt-4`}>
+          {anzahl === GYG_ANZAHL_STANDARD ? 'Mehr Aktivitäten anzeigen' : 'Weniger anzeigen'}
+        </button>
+      ) : null}
+      {(zielModus && plan.art === 'bereit') || ladenSichtbar || entfernenSichtbar ? (
+        <p id={`${instanz}-hinweis`} className="mt-3 max-w-prose text-meta text-muted-foreground">
+          GetYourGuide lädt diese Angebote direkt und wertet dabei die Nutzung der Einbindung aus. Auch die Buchung läuft dort.{' '}
+          <a href={GYG_DATENSCHUTZ_HREF} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
+            Datenschutz von GetYourGuide
+          </a>
+        </p>
+      ) : null}
     </section>
   )
 }
 
-export default function GetYourGuideAktivitaeten({ reise, angeforderteTagId, etappeId, orte, sichtbar }: Props) {
+export default function GetYourGuideAktivitaeten({ reise, angeforderteTagId, etappeId, orte, sichtbar, ebene }: Props) {
   return (
     <Flaeche
       reise={reise}
@@ -651,6 +563,7 @@ export default function GetYourGuideAktivitaeten({ reise, angeforderteTagId, eta
       etappeId={etappeId}
       orte={orte}
       sichtbar={sichtbar}
+      ebene={ebene}
       naht={anwendungsNaht()}
     />
   )

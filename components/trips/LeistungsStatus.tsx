@@ -1,44 +1,52 @@
-import { StatusSiegel } from '@/components/ui/status-siegel'
 import { Preis } from '@/components/ui/preis'
-import { gespeicherterPreis } from '@/lib/trips/kostenbild'
-import { W3_STATUS_TEXT, W3_PREIS_HINWEIS, W3_PREIS_UNBEKANNT, preisstandText, type AktuellerLeistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
+import { StatusSiegel } from '@/components/ui/status-siegel'
 import type { CommercialProvenance } from '@/lib/commercial-provenance/domain'
+import { gespeicherterPreis } from '@/lib/trips/kostenbild'
+import { W3_STATUS_ERKLAERUNG, W3_STATUS_TEXT, leistungsstand, leistungsstandText, preisstandText, suchzeitText, type AktuellerLeistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
 import { herkunftAnzeige, preisnachweisLesen, zeitpunktAnzeige, type PlanpunktMitPreisnachweis } from '@/lib/trips/preiszeitpunkt-herkunft'
+import type { TripItem } from '@/types/trips'
 
-export function LeistungsStatus({ stand }: { stand: AktuellerLeistungsstand }) {
-  return <span data-w3-leistungsstand={stand} className="inline-flex min-w-0 max-w-full">
-    <StatusSiegel ton={stand === 'vom_nutzer_markiert' ? 'gebucht' : 'gewaehlt'} className="min-w-0 whitespace-normal break-words text-left">{W3_STATUS_TEXT[stand]}</StatusSiegel>
+/** Buchungsstand als Siegel. Die Erklärung zur eigenen Markierung steht im Tooltip und für Screenreader. */
+export function LeistungsStatus({ stand, text = W3_STATUS_TEXT[stand] }: { stand: AktuellerLeistungsstand; text?: string }) {
+  const erklaerung = W3_STATUS_ERKLAERUNG[stand]
+  return <span data-w3-leistungsstand={stand} title={erklaerung} className="inline-flex min-w-0 max-w-full">
+    <StatusSiegel ton={stand === 'vom_nutzer_markiert' ? 'gebucht' : 'gewaehlt'} className="min-w-0 whitespace-normal break-words text-left">{text}</StatusSiegel>
+    {erklaerung ? <span className="sr-only"> {erklaerung}</span> : null}
   </span>
 }
 
+/** Buchungsstand eines Eintrags im Plan. Eigene Aktivitäten und Notizen heissen «Geplant», weil es nichts zu buchen gibt. */
+export function PlanpunktStatus({ punkt }: { punkt: TripItem }) {
+  return <LeistungsStatus stand={leistungsstand(punkt)} text={leistungsstandText(punkt)} />
+}
+
+/** Preisstand eines Angebots: Zeitpunkt der Suche, sonst der Verweis auf den Anbieter. Nie ein erfundener Stand. */
 export function PreisstandHinweis({ suchzeit }: { suchzeit?: number | null }) {
-  const text = preisstandText(suchzeit)
-  return <span data-w3-preisstand={text === W3_PREIS_UNBEKANNT ? 'unbekannt' : 'suche'} className="block min-w-0 max-w-prose break-words text-meta text-muted-foreground [overflow-wrap:anywhere]">
-    {text}. {W3_PREIS_HINWEIS}
+  return <span data-w3-preisstand={suchzeitText(suchzeit) ? 'suche' : 'unbekannt'} className="block min-w-0 max-w-prose break-words text-meta text-muted-foreground [overflow-wrap:anywhere]">
+    {preisstandText(suchzeit)}
   </span>
 }
 
+/** Gespeicherter Preis eines Eintrags. Ohne Preis steht hier nichts: Eine fehlende Angabe braucht keinen Hinweis. */
 export function GespeicherterPreisstand({ punkt, provenance }: { punkt: Parameters<typeof gespeicherterPreis>[0] & Partial<PlanpunktMitPreisnachweis>; provenance?: CommercialProvenance | null }) {
   const preis = gespeicherterPreis(punkt)
   // Product display has no authorized trip-item provenance readback yet.
   // A caller-supplied object is not a trusted plan-point binding.
   void provenance
-  const nachweis = preis.art === 'preis' ? preisnachweisLesen(punkt as Partial<PlanpunktMitPreisnachweis>) : null
-  const felderVorhanden = Object.hasOwn(punkt, 'priceOrigin') || Object.hasOwn(punkt, 'priceAsOf')
-  const hatNachweis = Boolean(nachweis && felderVorhanden)
-  return <span className="mt-1 block min-w-0 break-words" data-preisnachweis={hatNachweis ? nachweis!.herkunft.art : 'legacy'}>
-    {preis.art === 'preis' ? <span className="block text-meta text-foreground">{preis.quelle === 'nutzer' ? 'Eigener Gesamtpreis für diesen Aufenthalt' : 'Gespeicherter Betrag'}: <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="font-semibold" /></span> : null}
-    {hatNachweis && nachweis ? <>
-      <span className="block min-w-0 max-w-prose break-words text-meta text-muted-foreground [overflow-wrap:anywhere]">{herkunftAnzeige(nachweis.herkunft)}</span>
-      <span className="block min-w-0 max-w-prose break-words text-meta text-muted-foreground [overflow-wrap:anywhere]">{zeitpunktAnzeige(nachweis)}. {W3_PREIS_HINWEIS}</span>
-    </> : <PreisstandHinweis />}
+  if (preis.art !== 'preis') return null
+  const nachweis = preisnachweisLesen(punkt as Partial<PlanpunktMitPreisnachweis>)
+  const hatNachweis = Boolean(nachweis && (Object.hasOwn(punkt, 'priceOrigin') || Object.hasOwn(punkt, 'priceAsOf')))
+  return <span className="mt-1 block min-w-0 break-words text-meta text-muted-foreground [overflow-wrap:anywhere]" data-preisnachweis={hatNachweis ? nachweis!.herkunft.art : 'legacy'}>
+    <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="text-body font-semibold text-foreground" />
+    {' · '}{preis.quelle === 'nutzer' ? 'eigener Preis für den ganzen Aufenthalt' : 'gespeicherter Preis'}
+    {hatNachweis && nachweis ? <span className="block max-w-prose">{herkunftAnzeige(nachweis.herkunft)} · {zeitpunktAnzeige(nachweis)}</span> : <PreisstandHinweis />}
   </span>
 }
 
-export function ExterneAngeboteHinweis() {
-  return <div className="my-2 grid min-w-0 gap-1 rounded-control border border-border bg-card p-3 text-meta text-card-foreground">
-    <LeistungsStatus stand="unverbindliches_angebot" />
-    <p className="max-w-prose break-words">Preise und Verfügbarkeit in externen Suchansichten stammen vom jeweiligen Anbieter. Jetnity kann den Preisstand einzelner Angebote hier nicht belegen. Eine Suche, Auswahl oder Weiterleitung ist keine Buchungsbestätigung.</p>
-    <PreisstandHinweis />
-  </div>
+/** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. `provision`: Die Links sind Partnerlinks. */
+export function ExterneAngeboteHinweis({ provision = false }: { provision?: boolean }) {
+  return <p data-externe-angebote="" className="max-w-prose text-meta text-muted-foreground">
+    Preise und Verfügbarkeit kommen vom jeweiligen Anbieter. Gebucht ist erst, was dir der Anbieter bestätigt.
+    {provision ? ' Bei einer Buchung kann Jetnity eine Provision erhalten.' : null}
+  </p>
 }

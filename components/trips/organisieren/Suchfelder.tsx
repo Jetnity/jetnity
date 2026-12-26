@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Loader2, Search } from 'lucide-react'
 
 export function Feld({ label, children }: { label: string; children: ReactNode }) {
@@ -18,36 +18,4 @@ export function SucheKnopf({ busy = false }: { busy?: boolean }) {
       {busy ? <Loader2 className="animate-spin" /> : <Search />} {busy ? 'Sucht …' : 'Suchen'}
     </button>
   )
-}
-
-/** Cancels in-flight requests on input or trip changes, including late successful replies. */
-export function useSuchanfrage<T>() {
-  const ref = useRef<AbortController | null>(null)
-  const [daten, setDaten] = useState<T | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [fehler, setFehler] = useState('')
-  useEffect(() => () => ref.current?.abort(), [])
-  function reset() {
-    ref.current?.abort()
-    ref.current = null
-    setDaten(null)
-    setBusy(false)
-    setFehler('')
-  }
-  async function suchen(laden: (signal: AbortSignal) => Promise<T>) {
-    reset()
-    const controller = new AbortController()
-    ref.current = controller
-    setBusy(true)
-    try {
-      const wert = await laden(controller.signal)
-      if (!controller.signal.aborted) setDaten(wert)
-    } catch (error) {
-      if (!controller.signal.aborted)
-        setFehler(error instanceof Error ? error.message : 'Die Suche ist gerade nicht erreichbar.')
-    } finally {
-      if (!controller.signal.aborted) setBusy(false)
-    }
-  }
-  return { daten, busy, fehler, setFehler, reset, suchen }
 }

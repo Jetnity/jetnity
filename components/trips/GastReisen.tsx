@@ -5,7 +5,7 @@
 // „Meine Reisen" ohne Konto.
 //
 // Ein Gast hat genau eine aktive Reise. Diese Liste zeigt sie – und, falls das
-// Gerät noch Entwürfe aus der Fassung vor Phase 1.5 trägt, deren Anzahl. Die
+// Gerät noch Entwürfe aus der Fassung vor Phase 1.5 trägt, auch diese. Die
 // Entwürfe sind nicht bearbeitbar, aber sie sind auch nicht verloren: Der
 // nächste Login übernimmt sie vollständig ins Konto
 // (`lib/trips/gastspeicher.ts`).
@@ -15,14 +15,10 @@
 // Eine gültige Übernahme darf weiterhin schreiben.
 
 import * as React from 'react'
-import type { Route } from 'next'
-import Link from 'next/link'
-import { Plus } from 'lucide-react'
 
-import { gastReisenPrimaerCta } from '@/lib/trips/gast-reisen-cta'
+import { useGeraetekalendertag } from '@/components/account/account-home-export-1/useGeraetekalendertag'
 import {
   gastListeBeobachten,
-  gastListeDarfErstellen,
   type GastListeLesung,
 } from '@/components/trips/gast-reise-lesezustand'
 import {
@@ -31,18 +27,17 @@ import {
   GastReiseWarteschlange,
   useGastLeseFokus,
 } from '@/components/trips/GastReiseLesefehler'
-import { tripAlsUebersicht } from '@/lib/trips/reise-orte'
+import GeraeteHinweis from '@/components/trips/GeraeteHinweis'
 import Reisekarte from '@/components/trips/Reisekarte'
-import { Ortsmotiv } from '@/components/ui/Ortsmotiv'
-import { Leerzustand } from '@/components/ui/leerzustand'
-
-const primaerKlasse =
-  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-center text-sm font-semibold text-primary-foreground transition hover:-translate-y-0.5 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto'
+import ReisenLeer from '@/components/trips/ReisenLeer'
+import { gastReisenPrimaerCta } from '@/lib/trips/gast-reisen-cta'
+import { tripAlsUebersicht } from '@/lib/trips/reise-orte'
 
 export default function GastReisen({ nurLokal = false }: { nurLokal?: boolean }) {
   const [lese, setLese] = React.useState<GastListeLesung>({ art: 'nicht_beobachtet' })
   const [pruefung, setPruefung] = React.useState(0)
   const fokusVormerken = useGastLeseFokus(lese.art !== 'nicht_beobachtet')
+  const heute = useGeraetekalendertag()
 
   React.useEffect(() => {
     let lebend = true
@@ -81,55 +76,29 @@ export default function GastReisen({ nurLokal = false }: { nurLokal?: boolean })
     )
   }
 
-  const aktiv = lese.art === 'gueltig' ? lese.reise : null
-  const warteschlange = lese.art === 'fehlend' ? [] : lese.warteschlange
-  const primaer = gastReisenPrimaerCta(aktiv)
-  const erstellen = gastListeDarfErstellen(lese)
-
-  if (lese.art === 'fehlend') {
+  if (lese.art === 'fehlend' || lese.art === 'nur_warteschlange') {
     return (
-      <Leerzustand
-        data-gast-leseart="fehlend"
-        bild={
-          <div className="relative h-44 overflow-hidden rounded-t-[27px] sm:h-64">
-            <Ortsmotiv />
-          </div>
-        }
-        titel={nurLokal ? 'Auf diesem Gerät ist noch keine Reise gespeichert.' : 'Deine erste Reise beginnt hier.'}
-        aktion={
-          <Link href={primaer.href as Route} data-gast-fokus="weiter" className={primaerKlasse}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {nurLokal ? 'Manuell planen' : primaer.label}
-          </Link>
-        }
-      >
-        {nurLokal ? 'Du kannst das Planungsformular öffnen und deine Reise vorbereiten.' :
-          'Erstelle kostenlos einen privaten Entwurf. Er bleibt zunächst auf diesem Gerät gespeichert und wandert bei einer Anmeldung in dein Konto.'}
-      </Leerzustand>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
+        <ReisenLeer data-gast-leseart={lese.art}>
+          {nurLokal
+            ? 'Speichern ist gerade nicht möglich. Das Formular kannst du dir schon ansehen.'
+            : 'Kostenlos und ohne Konto. Wähle ein Ziel und deine Daten, alles Weitere ergänzt du danach.'}
+        </ReisenLeer>
+        {lese.art === 'nur_warteschlange' ? <GastReiseWarteschlange reisen={lese.warteschlange} /> : null}
+      </div>
     )
   }
 
   return (
-    <div data-gast-leseart={lese.art} className="min-w-0 max-w-full space-y-6">
-      {erstellen ? (
-        <Link href={primaer.href as Route} data-gast-fokus="weiter" className={primaerKlasse}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {primaer.label}
-        </Link>
-      ) : null}
-      {aktiv ? (
-        <div className="space-y-4">
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
-            <Link href={primaer.href as Route} data-gast-fokus="weiter" className={primaerKlasse}>
-              {primaer.label}
-            </Link>
-          </div>
-          <div className="sm:max-w-xl">
-            <Reisekarte reise={tripAlsUebersicht(aktiv)} href={`/reisen/${aktiv.id}` as Route} quelle="guest" />
-          </div>
+    <div data-gast-leseart="gueltig" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10">
+      <div className="min-w-0">
+        <h2 className="sr-only">Deine Reise</h2>
+        <div>
+          <Reisekarte reise={tripAlsUebersicht(lese.reise)} heute={heute} breit knopf={gastReisenPrimaerCta(lese.reise).label} />
         </div>
-      ) : null}
-      <GastReiseWarteschlange reisen={warteschlange} />
+        {nurLokal ? null : <GeraeteHinweis className="mt-4" />}
+      </div>
+      <GastReiseWarteschlange reisen={lese.warteschlange} />
     </div>
   )
 }

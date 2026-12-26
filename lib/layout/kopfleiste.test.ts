@@ -3,7 +3,7 @@
 // Premium-Redesign PR A (A1): Öffentliche Seiten und Arbeitsbereich teilen EINEN Kopfbaustein
 // (components/layout/KopfLeiste.tsx). Der Test rendert den echten Baustein serverseitig in beiden
 // Varianten und prüft, dass Marke, Menüknopf, «Reise planen» und Kontomenü identisch entstehen,
-// dass Slots ihren Platz bekommen und dass die Darstellungswahl im öffentlichen Kontomenü steht.
+// dass Slots ihren Platz bekommen und dass öffentliche Seiten ihr Kontomenü selbst füllen.
 // Er ersetzt keinen Browser-Test: Sichtbarkeit und Masse messen scripts/premium-redesign-a/*.
 
 import assert from 'node:assert/strict'
@@ -30,7 +30,6 @@ function ohneVariante(html: string) {
     .replace(/ class="kopf (kopf-oeffentlich|workspace-header)/, ' class="kopf')
     .replace(/ kopf-menue-oeffentlich| workspace-menu-button/, '')
     .replace(/ workspace-header-brand/, '')
-    .replace(/<section class="workspace-nav-group" data-darstellung-wahl[\s\S]*?<\/section>/, '')
     .replace(/ data-mitte=""/, '')
 }
 
@@ -44,12 +43,13 @@ describe('KopfLeiste – ein Baustein für beide Kopfzeilen', () => {
       assert.match(html, /<button[^>]*aria-label="Menü"[^>]*aria-controls="ziel-menue"[^>]*class="kopf-menue /)
       assert.match(html, /<a aria-label="Jetnity Startseite" class="kopf-marke[^"]*" href="\/">/)
       assert.match(html, /src="\/brand\/jetnity-logo\.png"/)
-      assert.match(html, /<a class="kopf-planen workspace-button workspace-primary" href="\/planen">[\s\S]*?<span>Reise planen<\/span><\/a>/)
+      assert.match(html, /<a class="kopf-planen workspace-button" href="\/planen">[\s\S]*?<span>Reise planen<\/span><\/a>/)
+      assert.doesNotMatch(html, /workspace-primary/, 'die eine Hauptaktion steht im Inhalt der Seite, nicht im Kopf')
       assert.match(html, /<summary class="kopf-profil" aria-label="Kontomenü"/)
     }
   })
 
-  test('ausser den Varianten-Merkmalen und der Darstellungswahl sind die Zeilen identisch', () => {
+  test('ausser den Varianten-Merkmalen sind die Zeilen identisch', () => {
     assert.equal(ohneVariante(oeffentlich), ohneVariante(arbeitsbereich))
   })
 
@@ -94,20 +94,27 @@ describe('KopfLeiste – ein Baustein für beide Kopfzeilen', () => {
   })
 })
 
-describe('KopfLeiste – Darstellungswahl im Menü', () => {
-  test('öffentlich: im Kontomenü, mit Hinweis, wo die Wahl gilt', () => {
-    const html = rendern('oeffentlich')
-    assert.match(html, /<section class="workspace-nav-group" data-darstellung-wahl="true">/)
-    assert.match(html, /<div role="group" aria-label="Darstellung"/)
-    assert.match(html, /<span class="workspace-nav-label">Hell<\/span>/)
-    assert.match(html, /<span class="workspace-nav-label">Dunkel<\/span>/)
-    assert.match(html, /Gilt für Planung, Reisen, Konto und die Einreiseprüfung\. Andere öffentliche Seiten bleiben hell\./)
-  })
+describe('KopfLeiste – Kontomenü', () => {
+  const navbar = readFileSync('components/layout/PublicNavbar.tsx', 'utf8')
 
-  test('Arbeitsbereich: das Kontomenü dupliziert die Wahl nicht, sie bleibt in der Seitenleiste', () => {
-    assert.doesNotMatch(rendern('arbeitsbereich'), /data-darstellung-wahl/)
+  test('ohne Angabe steht der Inhalt des Arbeitsbereichs im Menü, mit Rechtlichem, weil es dort keinen Fuss gibt', () => {
+    const html = rendern('arbeitsbereich')
+    assert.match(html, /<a href="\/account\/settings">Einstellungen<\/a>/)
+    assert.match(html, /<a href="\/impressum">Impressum<\/a>/)
+    assert.doesNotMatch(html, /data-darstellung-wahl/)
     const shell = readFileSync('components/workspace/WorkspaceShell.tsx', 'utf8')
     assert.match(shell, /<DarstellungWahl theme=\{theme\} onWahl=\{setTheme\} \/>/)
+  })
+
+  test('öffentliche Seiten füllen es selbst: Sitzung und Darstellung, nichts aus dem Fuss', () => {
+    const html = rendern('oeffentlich', { kontomenue: createElement('div', { id: 'slot-konto' }, 'K') })
+    assert.match(html, /<div class="workspace-account-panel"><div id="slot-konto">K<\/div><\/div>/)
+    assert.doesNotMatch(html, /Impressum|Datenquellen|Kontakt/)
+    const slot = navbar.slice(navbar.indexOf('kontomenue={'), navbar.indexOf('darunter={'))
+    assert.ok(slot.indexOf('links.map') < slot.indexOf('<DarstellungWahl'), 'zuerst die Person, dann die Darstellung')
+    assert.ok(slot.indexOf('<DarstellungWahl') < slot.indexOf('vorgaenge.map'), 'Abmelden zuletzt')
+    assert.match(navbar, /sitzung === 'konto' \? KONTO_LINKS/, 'Kontoziele nur mit Konto, damit ein Gast nicht in der Anmeldung landet')
+    assert.match(slot, /sitzung === 'gast' \? <KontoAngebot \/>/, 'Gäste sehen dasselbe Angebot wie im Arbeitsbereich')
   })
 })
 
@@ -126,7 +133,8 @@ describe('KopfLeiste – Grenzen des Bausteins', () => {
     assert.doesNotMatch(navbar, /<header/)
     assert.doesNotMatch(shell, /<header/)
     assert.doesNotMatch(navbar, /jetnity-logo\.png/)
-    assert.doesNotMatch(navbar + shell, /WorkspaceAccountMenu/)
+    assert.match(navbar, /KontoAngebot/)
+    assert.doesNotMatch(shell, /WorkspaceAccountMenu/)
   })
 
   test('Auth-Wege bleiben in der öffentlichen Leiste: Sitzung, Abmelden, Nachlesen', () => {

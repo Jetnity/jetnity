@@ -25,7 +25,7 @@ import { reisenSammlungAusParametern } from '@/lib/trips/reisen-sammlung-daten'
 import AccountNavigation from '@/components/account/AccountNavigation'
 import GastReisen from '@/components/trips/GastReisen'
 import GastreiseBruecke from '@/components/trips/GastreiseBruecke'
-import MyTripsCollection from '@/components/trips/MyTripsCollection'
+import KontoReisenAnsicht from '@/components/trips/KontoReisenAnsicht'
 import { Seitenkopf } from '@/components/ui/seitenkopf'
 
 export const metadata: Metadata = {
@@ -53,25 +53,26 @@ export default async function ReisenSeite({
       {angemeldet ? <AccountNavigation /> : null}
       <main className={MEINE_REISEN_HAUPT}>
         <div className={MEINE_REISEN_INNEN}>
-          <Seitenkopf titel="Meine Reisen" className="mb-6">
-            {angemeldet
-              ? 'In deinem Konto gespeichert und auf allen deinen Geräten sichtbar.'
-              : sitzung === 'gast' ? 'Ohne Konto bleibt deine Reise in diesem Browser. Mit einem Konto siehst du sie auf allen Geräten.' : undefined}
-          </Seitenkopf>
-
-          {sitzung === 'unbekannt' ? (
-            <EinstiegHinweis titel="Deine Sitzung konnte nicht geprüft werden.">
-              Bitte versuche es erneut, um deine Reisen anzuzeigen.
-            </EinstiegHinweis>
-          ) : angemeldet ? <KontoReisen parameter={parameter} /> : (
-            <div className="grid min-w-0 gap-6">
-              {sitzung === 'konfiguration_fehlt' && (
-                <EinstiegHinweis titel="Reisen auf diesem Gerät">
-                  Hier siehst du deine lokal gespeicherten Reisen. Kontoreisen sind derzeit nicht verfügbar.
-                </EinstiegHinweis>
-              )}
-              <GastReisen nurLokal={sitzung === 'konfiguration_fehlt'} />
-            </div>
+          {angemeldet ? <KontoReisen parameter={parameter} /> : (
+            <>
+              <Seitenkopf titel="Meine Reisen" className="mb-8" />
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+                {sitzung === 'unbekannt' ? (
+                  <EinstiegHinweis titel="Deine Reisen lassen sich gerade nicht öffnen">
+                    Deine Anmeldung konnte nicht geprüft werden. Bitte versuche es noch einmal.
+                  </EinstiegHinweis>
+                ) : (
+                  <>
+                    {sitzung === 'konfiguration_fehlt' && (
+                      <EinstiegHinweis titel="Reisen in deinem Konto sind gerade nicht erreichbar">
+                        Hier siehst du, was auf diesem Gerät gespeichert ist.
+                      </EinstiegHinweis>
+                    )}
+                    <GastReisen nurLokal={sitzung === 'konfiguration_fehlt'} />
+                  </>
+                )}
+              </div>
+            </>
           )}
         </div>
       </main>
@@ -80,31 +81,12 @@ export default async function ReisenSeite({
 }
 
 async function KontoReisen({ parameter }: { parameter: SammlungSuchparameter }) {
+  // Ein Fehler darf nicht wie eine leere Liste aussehen: `ergebnis.problem` geht als eigener Zustand mit.
+  // „Du hast noch keine Reise" nach einem Datenbankausfall sähe aus wie Datenverlust.
   const ergebnis = await reisenSammlungAusParametern(parameter)
-  const problem = ergebnis.problem
-  const fehlerTitel = 'Deine Reisen konnten nicht geladen werden.'
-  const leerTitel = 'Noch keine Reise in deinem Konto.'
-  let fehlerHinweis = ''
-
-  // Ein Fehler darf nicht wie eine leere Liste aussehen: „Du hast noch keine
-  // Reise" nach einem Datenbankausfall ist die falsche Auskunft mit den
-  // grössten Folgen – sie sieht aus wie Datenverlust.
-  if (problem) {
-    fehlerHinweis =
-      problem.status === 503
-        ? 'Die Datenbank war gerade nicht erreichbar. Bitte versuche diese Ansicht erneut.'
-        : 'Das ist ein Fehler auf unserer Seite, nicht in deinen Daten. Bitte versuche diese Ansicht erneut.'
-  }
-
   return (
-    <>
+    <KontoReisenAnsicht ergebnis={ergebnis}>
       <GastreiseBruecke />
-      <MyTripsCollection
-        ergebnis={ergebnis}
-        fehlerTitel={fehlerTitel}
-        leerTitel={leerTitel}
-        fehlerHinweis={fehlerHinweis}
-      />
-    </>
+    </KontoReisenAnsicht>
   )
 }

@@ -1,227 +1,91 @@
 'use client'
 
-import { useId, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Search } from 'lucide-react'
-import FlughafenSuche from '@/components/airports/FlughafenSuche'
-import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
+import { FlughafenKartenknopf } from '@/components/trips/reisekarte/Reisekarte'
 import { heutigesDatum } from '@/lib/account/naechste-reise'
-import { tageUtc } from '@/lib/activities/zeit'
-import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
-import { vorgeschlagenerFlughafen } from '@/lib/trips/organisieren/katalog'
-import { useFlughafenVorschlag } from './useFlughafenVorschlag'
-import FlughafenHinweise from './FlughafenHinweise'
-import {
-  flugVergleichUrl,
-  type FlugVergleichEingabe,
-} from '@/lib/providers/travelpayouts/suche'
+import { flugVergleichUrl, type FlugVergleichEingabe } from '@/lib/providers/travelpayouts/suche'
+import { datumMitJahr } from '@/lib/trips/datum-anzeige'
+import type { Flugstrecke } from '@/lib/trips/organisieren/offen'
+import { datumVerschieben } from '@/lib/trips/suchkalender'
 import type { Trip } from '@/types/trips'
 import Suchkalender from '../auswahl/Suchkalender'
-import Suchauswahl from '../auswahl/Suchauswahl'
 import Suchleiste from '../suchleiste/Suchleiste'
 import Fluggaeste, { type FluggaesteWert } from './Fluggaeste'
-import FlugzieleEntdecken from './FlugzieleEntdecken'
-import Flugergebnisse, { type FlugSuchauftrag } from './Flugergebnisse'
+import { AndererRueckort, Flughafenhinweise, Flugorte } from './Flugfelder'
+import type { FlugSuchauftrag } from './Flugergebnisse'
+import { useFlugfelder, type Flughafenwahl } from './useFlugfelder'
 
-import { FlughafenKartenknopf } from '@/components/trips/reisekarte/Reisekarte'
+export type VergleichAngaben = { personen: FluggaesteWert; kabine: FlugVergleichEingabe['kabine'] }
 
-function FlughafenFeld({
-  label,
-  wert,
-  setzen,
-  hinweisId,
-}: {
-  label: string
-  wert: FlughafenAuswahl | null
-  setzen: (v: FlughafenAuswahl | null) => void
-  hinweisId?: string
-}) {
-  const id = useId()
-  return (
-    <div className="org-field">
-      <label htmlFor={id}>{label}</label>
-      <FlughafenSuche
-        inputId={id}
-        value={wert}
-        onChange={setzen}
-        placeholder="Stadt, Land oder Flughafen"
-        inputClassName="org-air-input"
-        describedBy={hinweisId}
-      />
-    </div>
-  )
-}
-const datumText = (d: string) =>
-  new Intl.DateTimeFormat('de-CH', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(d + 'T12:00:00Z'))
-
-export default function Flugvergleich({
-  reise,
-  origin,
-}: {
+/** Flugsuche mit eigenem Anbieterrahmen: Die Angebote erscheinen unter dem Formular. */
+export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, setAngaben, onSuche, aktuelleUrl }: {
   reise: Trip
   origin: string
+  strecke: Flugstrecke
+  wahl: Flughafenwahl
+  angaben: VergleichAngaben
+  setAngaben: (angaben: VergleichAngaben) => void
+  onSuche: (auftrag: FlugSuchauftrag) => void
+  /** Adresse der gezeigten Angebote; `null`, solange es keine gibt. */
+  aktuelleUrl: string | null
 }) {
-  const erste = reise.stages[0],
-    letzte = reise.stages.at(-1)
-  const [von, setVon, vonHinweis] = useFlughafenVorschlag(
-    vorgeschlagenerFlughafen(reise.originPlaceId, reise.origin),
-    { placeId: reise.originPlaceId, name: reise.origin },
-  )
-  const [nach, setNach, nachHinweis] = useFlughafenVorschlag(
-    vorgeschlagenerFlughafen(erste?.placeId ?? null, erste?.name ?? null, erste),
-    { placeId: erste?.placeId, name: erste ? gespeicherteEtappeAnzeigen(erste) : null },
-  )
-  const [zurueck, setZurueck, zurueckHinweis] = useFlughafenVorschlag(
-    vorgeschlagenerFlughafen(letzte?.placeId ?? null, letzte?.name ?? null, letzte),
-    { placeId: letzte?.placeId, name: letzte ? gespeicherteEtappeAnzeigen(letzte) : null },
-  )
-  const hinweisBasis = useId()
-  const [art, setArt] = useState<FlugVergleichEingabe['art']>(
-    !reise.endDate
-      ? 'einfach'
-      : erste &&
-          letzte &&
-          (erste.placeId ?? erste.name) !== (letzte.placeId ?? letzte.name)
-        ? 'gabel'
-        : 'retour',
-  )
-  const [hin, setHin] = useState(reise.startDate ?? '')
-  const [rueck, setRueck] = useState(reise.endDate ?? '')
-  const [gaeste, setGaeste] = useState<FluggaesteWert>({
-    erwachsene: Math.max(1, reise.travellers),
-    kinder: 0,
-    babys: 0,
-  })
-  const [kabine, setKabine] =
-    useState<FlugVergleichEingabe['kabine']>('economy')
   const [fehler, setFehler] = useState('')
-  const [suche, setSuche] = useState<FlugSuchauftrag | null>(null)
-  const [suchlauf, setSuchlauf] = useState(0)
-  const ergebnis = useRef<HTMLDivElement>(null)
+  const zuruecksetzen = () => setFehler('')
+  const felder = useFlugfelder(strecke, wahl, zuruecksetzen)
   const heute = heutigesDatum()
-  const heuteUtc = tageUtc(heute)
-  const max = heuteUtc === null
-    ? undefined
-    : new Date(heuteUtc + 330 * 86400000).toISOString().slice(0, 10)
-  const summe = gaeste.erwachsene + gaeste.kinder + gaeste.babys
-  const aktuell = flugVergleichUrl(
-    {
-      art,
-      von: von?.iata,
-      nach: nach?.iata,
-      rueckflugAb: zurueck?.iata,
-      hin,
-      rueck,
-      ...gaeste,
-      kabine,
-    },
-    origin,
-    heute,
-  )
-  const geaendert = suche && ('fehler' in aktuell || aktuell.url !== suche.url)
+  const { personen, kabine } = angaben
+  const summe = personen.erwachsene + personen.kinder + personen.babys
+  const aktuell = flugVergleichUrl({
+    art: felder.art,
+    von: felder.von?.iata,
+    nach: felder.nach?.iata,
+    rueckflugAb: felder.rueckflugAb?.iata,
+    hin: felder.hin,
+    rueck: felder.rueck,
+    ...personen,
+    kabine,
+  }, origin, heute)
+  const geaendert = aktuelleUrl !== null && ('fehler' in aktuell || aktuell.url !== aktuelleUrl)
   return (
-    <div className="flug-workspace">
-      <form
-        className="org-form flug-search"
-        onChange={() => setFehler('')}
-        onSubmit={(event) => {
-          event.preventDefault()
-          if ('fehler' in aktuell) {
-            setFehler(aktuell.fehler)
-            return
-          }
-          setFehler('')
-          setSuchlauf((lauf) => lauf + 1)
-          setSuche({
-            url: aktuell.url,
-            hin: `${von?.iata} → ${nach?.iata}`,
-            rueck:
-              art === 'einfach'
-                ? null
-                : `${art === 'gabel' ? zurueck?.iata : nach?.iata} → ${von?.iata}`,
-            zeitraum:
-              datumText(hin) +
-              (art === 'einfach' ? '' : ' – ' + datumText(rueck)),
-            gaeste: `${summe} ${summe === 1 ? 'Person' : 'Personen'}`,
-            kabine: kabine === 'business' ? 'Business' : 'Economy',
-          })
-          requestAnimationFrame(() => {
-            ergebnis.current?.scrollIntoView({
-              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                ? 'instant'
-                : 'smooth',
-              block: 'start',
-            })
-            ergebnis.current?.focus({ preventScroll: true })
-          })
-        }}
+    <form
+      className="org-form"
+      onChange={zuruecksetzen}
+      onSubmit={(event) => {
+        event.preventDefault()
+        if ('fehler' in aktuell) {
+          setFehler(aktuell.fehler)
+          return
+        }
+        setFehler('')
+        onSuche({
+          url: aktuell.url,
+          hin: `${felder.von?.iata} → ${felder.nach?.iata}`,
+          rueck: felder.art === 'einfach' ? null : `${felder.art === 'gabel' ? felder.rueckflugAb?.iata : felder.nach?.iata} → ${felder.von?.iata}`,
+          zeitraum: [datumMitJahr(felder.hin), felder.art === 'einfach' ? null : datumMitJahr(felder.rueck)].filter(Boolean).join(' – '),
+          gaeste: `${summe} ${summe === 1 ? 'Person' : 'Personen'}`,
+          kabine: kabine === 'business' ? 'Business' : 'Economy',
+        })
+      }}
+    >
+      <Suchleiste
+        anzahlOrte={felder.art === 'gabel' ? 3 : 2}
+        tausch={{ label: 'Abflug und Ziel tauschen', onClick: felder.tauschen }}
+        orte={<Flugorte felder={felder} />}
       >
-        <div className="org-formtop">
-          <h2>Flüge vergleichen</h2>
-          <Suchauswahl label="Reiseart" wert={art} setzen={v => { setArt(v); setFehler('') }} optionen={[
-            { wert: 'retour', text: 'Hin- und Rückflug' },
-            { wert: 'einfach', text: 'Nur Hinflug' },
-            { wert: 'gabel', text: 'Gabelflug' },
-          ]} />
-        </div>
-        <Suchleiste
-          anzahlOrte={art === 'gabel' ? 3 : 2}
-          tausch={{ label: 'Abflug und Ziel tauschen', onClick: () => { setVon(nach); setNach(von) } }}
-          orte={<>
-            <FlughafenFeld label="Von" wert={von} setzen={setVon} hinweisId={vonHinweis ? `${hinweisBasis}-von` : undefined} />
-            <FlughafenFeld label="Nach" wert={nach} setzen={setNach} hinweisId={nachHinweis ? `${hinweisBasis}-nach` : undefined} />
-            {art === 'gabel' ? (
-              <FlughafenFeld label="Rückflug ab" wert={zurueck} setzen={setZurueck} hinweisId={zurueckHinweis ? `${hinweisBasis}-zurueck` : undefined} />
-            ) : null}
-          </>}
-        >
-          <Suchkalender start={hin} ende={rueck} startLabel="Hinflug" endeLabel="Rückflug"
-            min={heute} max={max ?? heute} minTage={0} einzeln={art === 'einfach'}
-            setzen={(start, ende) => { setHin(start); setRueck(ende); setFehler('') }} />
-          <Fluggaeste wert={gaeste} setzen={v => { setGaeste(v); setFehler('') }}
-            kabine={kabine} setKabine={v => { setKabine(v); setFehler('') }}
-            kabinen={[{ wert: 'economy', text: 'Economy' }, { wert: 'business', text: 'Business' }]} />
-          <button className="org-go" type="submit">
-            <Search size={20} aria-hidden="true" /> Flüge suchen
-          </button>
-        </Suchleiste>
-        {art === 'gabel' ? (
-          <p className="org-note sl-notiz">
-            Gabelflug: Hinflug an einen Ort, Rückflug von einem anderen zurück nach {von?.name || 'deinem Abflughafen'}.
-          </p>
-        ) : null}
-        <FlughafenHinweise hinweise={[
-          { id: `${hinweisBasis}-von`, feld: 'Von', text: vonHinweis },
-          { id: `${hinweisBasis}-nach`, feld: 'Nach', text: nachHinweis },
-          { id: `${hinweisBasis}-zurueck`, feld: 'Rückflug ab', text: art === 'gabel' ? zurueckHinweis : null },
-        ]} />
-        <FlughafenKartenknopf reise={reise} iata={nach?.iata} />
-        {fehler && (
-          <p className="flug-error" role="alert">
-            {fehler}
-          </p>
-        )}
-      </form>
-      <div ref={ergebnis} className="flug-result-anchor" tabIndex={-1}>
-        {geaendert && (
-          <div className="flug-changed" role="status">
-            Deine Suchdaten wurden geändert. Starte „Flüge suchen“, um die
-            Angebote zu aktualisieren.
-          </div>
-        )}
-        {suche ? (
-          <Flugergebnisse key={`${suche.url}:${suchlauf}`} suche={suche} />
-        ) : (
-          <FlugzieleEntdecken origin={origin} onWaehlen={(ziel) => {
-            setNach(ziel)
-            setFehler('')
-          }} />
-        )}
-      </div>
-    </div>
+        <Suchkalender start={felder.hin} ende={felder.rueck} startLabel={felder.art === 'einfach' ? 'Flugdatum' : 'Hinflug'} endeLabel="Rückflug"
+          min={heute} max={datumVerschieben(heute, 330)} minTage={0} einzeln={felder.art === 'einfach'}
+          setzen={felder.termineSetzen} />
+        <Fluggaeste wert={personen} setzen={(v) => { setAngaben({ ...angaben, personen: v }); zuruecksetzen() }}
+          kabine={kabine} setKabine={(v) => { setAngaben({ ...angaben, kabine: v }); zuruecksetzen() }}
+          kabinen={[{ wert: 'economy', text: 'Economy' }, { wert: 'business', text: 'Business' }]} />
+        <button className="org-go" type="submit"><Search aria-hidden="true" /> {aktuelleUrl ? 'Aktualisieren' : 'Suchen'}</button>
+      </Suchleiste>
+      {felder.andererRueckort !== null ? <div className="org-sub"><AndererRueckort felder={felder} /></div> : null}
+      <Flughafenhinweise felder={felder} />
+      <FlughafenKartenknopf reise={reise} iata={felder.nach?.iata} />
+      {geaendert ? <p role="status" className="mt-4 text-body text-foreground">Du hast die Suche geändert. Mit «Aktualisieren» lädst du passende Angebote.</p> : null}
+      {fehler && <p role="alert">{fehler}</p>}
+    </form>
   )
 }

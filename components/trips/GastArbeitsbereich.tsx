@@ -17,7 +17,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CloudOff, MapPin, Trash2 } from 'lucide-react'
+import { Luggage } from 'lucide-react'
 
 import type { ActivityOptionSichtbar } from '@/lib/activities/client-sicht'
 import { alsActivityMomentaufnahme } from '@/lib/activities/uebernahme'
@@ -26,6 +26,7 @@ import type { HotelOptionSichtbar } from '@/lib/hotels/client-sicht'
 import { hotelZeitraumAusEtappe } from '@/lib/hotels/reisegraph'
 import { alsHotelMomentaufnahme } from '@/lib/hotels/uebernahme'
 import GastCreateLink from '@/components/trips/GastCreateLink'
+import GeraeteHinweis from '@/components/trips/GeraeteHinweis'
 import {
   GastReiseAndere,
   GastReiseLesefehler,
@@ -60,6 +61,9 @@ import FlugSuche from '@/components/trips/FlugSuche'
 import HotelBereich from '@/components/trips/HotelBereich'
 import ReiseAenderung from '@/components/trips/ReiseAenderung'
 import TripWorkspace from '@/components/trips/TripWorkspace'
+import ReiseoptionenMenue from '@/components/trips/uebersicht/ReiseoptionenMenue'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
+import { Statuskarte, statusAktionHaupt, statusAktionNeben, statusFussLink } from '@/components/ui/statuskarte'
 import type { Trip } from '@/types/trips'
 
 // Der Schreibstand hängt an der Setter-Identität, nicht an einem Hook.
@@ -156,12 +160,6 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
    * die Liste ihn gleich wieder – und niemand wüsste, warum.
    */
   const verwerfen = () => {
-    const sicher = window.confirm(
-      `„${reise?.title ?? 'Dieser Entwurf'}" wird von diesem Gerät entfernt. ` +
-        'Ohne Konto lässt er sich nicht wiederherstellen.',
-    )
-    if (!sicher) return
-
     try {
       gastreiseEntfernen()
     } catch (fehler) {
@@ -184,7 +182,7 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
 
   if (lese.art === 'andere_reise') {
     return (
-      <div className="mx-auto min-w-0 max-w-2xl px-4 py-16 sm:px-6">
+      <div className="min-w-0 px-4 py-14 sm:px-6 sm:py-20">
         <GastReiseAndere id={lese.id} titelText={lese.titel} />
       </div>
     )
@@ -192,36 +190,23 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
 
   if (lese.art === 'fehlend') {
     return (
-      <div
-        data-gast-leseart="fehlend"
-        className="mx-auto min-w-0 max-w-2xl px-4 py-20 text-center sm:px-6"
-      >
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-100 text-brand-600">
-          <MapPin className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <h1 className="mt-5 min-w-0 max-w-full break-words text-3xl font-semibold tracking-[-0.04em] text-brand-800 [overflow-wrap:anywhere]">
-          Diese Reise ist auf diesem Gerät nicht verfügbar.
-        </h1>
-        <p className="mt-3 break-words text-sm leading-6 text-ink-700 [overflow-wrap:anywhere]">
-          Ohne Konto liegt ein Reiseentwurf nur im Browser, in dem er entstanden ist. Melde dich an, um
-          deine Reisen auf jedem Gerät zu sehen.
-        </p>
-        <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Link
-            href="/reisen"
-            data-gast-fokus="weiter"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-line-300 bg-white px-5 text-center text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 sm:w-auto"
-          >
-            Meine Reisen
-          </Link>
-          {gastArbeitsbereichDarfErstellen(lese) ? (
-            <GastCreateLink
-              createHref="/planen"
-              createLabel="Reise erstellen"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-brand-800 px-5 text-center text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 sm:w-auto"
-            />
-          ) : null}
-        </div>
+      <div className="min-w-0 px-4 py-14 sm:px-6 sm:py-20">
+        <Statuskarte
+          data-gast-leseart="fehlend"
+          symbol={Luggage}
+          titel="Diese Reise liegt nicht auf diesem Gerät"
+          aktionen={
+            <>
+              {gastArbeitsbereichDarfErstellen(lese) ? (
+                <GastCreateLink createHref="/planen" createLabel="Reise planen" className={statusAktionHaupt} />
+              ) : null}
+              <Link href="/login" className={statusAktionNeben}>Anmelden</Link>
+            </>
+          }
+          fuss={<Link href="/reisen" data-gast-fokus="weiter" className={statusFussLink}>Meine Reisen</Link>}
+        >
+          <p>Ohne Konto ist eine Reise nur dort, wo sie entstanden ist. Mit deinem Konto siehst du deine Reisen überall.</p>
+        </Statuskarte>
       </div>
     )
   }
@@ -233,11 +218,10 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
     lese.art === 'belegt_ohne_kennung'
   ) {
     return (
-      <div className="mx-auto min-w-0 max-w-2xl px-4 py-16 sm:px-6">
+      <div className="min-w-0 px-4 py-14 sm:px-6 sm:py-20">
         <GastReiseLesefehler
           art={lese.art}
-          ebene="h1"
-          listenLink
+          alsSeite
           onPruefen={erneut}
           warteschlange={lese.art === 'ungueltig' ? lese.warteschlange : []}
         />
@@ -373,7 +357,7 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
           reise={reise}
           onUebernehmen={async (etappe, option: HotelOptionSichtbar, _zeitraum, dayId) => {
             const zeitraum = hotelZeitraumAusEtappe(reise, etappe)
-            if (!zeitraum) return 'Für diese Etappe fehlt ein belastbarer Zeitraum.'
+            if (!zeitraum) return 'Für dieses Ziel fehlt ein belastbarer Zeitraum.'
             const aufnahme = alsHotelMomentaufnahme(option, zeitraum)
             if (!aufnahme) return 'Diese Hoteloption ist unvollständig.'
             try {
@@ -445,43 +429,27 @@ export default function GastArbeitsbereich({ tripId }: { tripId: string }) {
       }
       ohneTag={reise.ohneTag}
       reiseoptionen={
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={verwerfen}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-2 text-left text-sm font-medium text-white/70 transition hover:text-white"
-          >
-            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Entwurf verwerfen
-          </button>
-        </div>
+        <ReiseoptionenMenue
+          reise={reise}
+          loeschen={{
+            label: 'Reise löschen',
+            frage: `«${reiseTitelAnzeigen(reise)}» löschen?`,
+            folge: 'Die Reise liegt nur auf diesem Gerät. Ohne Konto lässt sie sich nicht wiederherstellen.',
+            ausfuehren: verwerfen,
+          }}
+        />
       }
       kopfzeile={
         speicherfehler ? (
           <p
             role="alert"
-            className="rounded-2xl bg-white/10 px-4 py-2.5 text-xs leading-5 text-white"
+            className="rounded-control bg-card px-4 py-2.5 text-meta text-destructive"
           >
             {speicherfehler}
           </p>
         ) : null
       }
-      hinweis={
-        <p data-gast-hinweis className="mt-3 flex items-start gap-2 text-meta text-muted-foreground">
-          <CloudOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Nur in diesem Browser gespeichert.{' '}
-            <Link href="/register" className="font-semibold text-foreground underline underline-offset-2">
-              Konto erstellen
-            </Link>{' '}
-            oder{' '}
-            <Link href="/login" className="font-semibold text-foreground underline underline-offset-2">
-              anmelden
-            </Link>
-            {' '}– deine Reise wird übernommen und ist dann auf allen Geräten da.
-          </span>
-        </p>
-      }
+      hinweis={<GeraeteHinweis className="mt-4" />}
     />
     </div>
   )

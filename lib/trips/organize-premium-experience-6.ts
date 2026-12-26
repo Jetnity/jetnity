@@ -5,22 +5,22 @@
 // wording is already on screen.
 
 export const ORGANISIEREN_FLAECHE_KLASSE =
-  'min-w-0 rounded-[24px] border border-line-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,46,42,0.04)] sm:p-5'
+  'min-w-0 rounded-card border border-border bg-card p-4 sm:p-6'
 
 export const ORGANISIEREN_FELDGRUPPE_KLASSE =
-  'min-w-0 rounded-2xl border border-line-200 bg-surface-25 px-3 pb-3 pt-1'
+  'min-w-0 rounded-control bg-muted px-4 pb-4 pt-2'
 
 export const ORGANISIEREN_EINGABE_KLASSE =
-  'h-11 min-h-11 w-full rounded-xl border border-line-200 bg-white px-3 text-base text-ink-900 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10 pointer-fine:text-sm'
+  'h-11 min-h-11 w-full min-w-0 rounded-control border border-input bg-card px-3 text-base font-normal text-foreground pointer-fine:text-sm'
 
 export const ORGANISIEREN_TEXTAREA_KLASSE =
-  'min-h-11 w-full rounded-xl border border-line-200 bg-white px-3 py-2 text-base text-ink-900 outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10 pointer-fine:text-sm'
+  'min-h-11 w-full min-w-0 rounded-control border border-input bg-card px-3 py-2 text-base font-normal text-foreground pointer-fine:text-sm'
 
 export const ORGANISIEREN_PRIMAR_KLASSE =
-  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-800 px-5 text-sm font-semibold text-white transition hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:pointer-events-none disabled:opacity-60 sm:w-auto'
+  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-2 text-center text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60 sm:w-auto'
 
-export const ORGANISIEREN_RUECKKEHR_KLASSE =
-  'inline-flex min-h-11 shrink-0 scroll-mt-32 items-center gap-1.5 self-start rounded-full px-2 text-xs font-medium text-ink-700 transition hover:bg-surface-50 hover:text-brand-800 focus:outline-none focus:ring-4 focus:ring-brand-600/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
+export const ORGANISIEREN_SEKUNDAER_KLASSE =
+  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-input bg-card px-5 py-2 text-center text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-60 sm:w-auto'
 
 /** Resting public-header contract, before the rendered header is measured. */
 export const ORGANISIEREN_RUECKKEHR_ABSTAND_FALLBACK =

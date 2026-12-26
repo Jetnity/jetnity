@@ -269,7 +269,7 @@ describe('Etappenprojektion', () => {
     const ziel = ableitung.ziele[0]
     assert.equal(ziel?.name, null)
     assert.equal(ziel?.countryLabel, null)
-    assert.equal(ziel?.zeitraumText, '01. Jan. – 08. Jan.')
+    assert.equal(ziel?.zeitraumText, '1. Jan. – 8. Jan.')
     assert.equal('visited' in (ziel ?? {}), false)
   })
 })
@@ -731,7 +731,7 @@ describe('Leerstand und Suche', () => {
   test('führt keinen DB-, Provider-, Service-Worker- oder Indexing-Scope ein', () => {
             const dateien = [
               'lib/trips/destination-essentials.ts',
-              'components/trips/TripWorkspaceDestinationEssentials.tsx',
+              'components/trips/uebersicht/EinreiseUndZiele.tsx',
             ]
     for (const datei of dateien) {
       const inhalt = readFileSync(resolve(datei), 'utf8')
@@ -743,19 +743,20 @@ describe('Leerstand und Suche', () => {
     }
   })
 
-  test('Quellen und Details bleibt natives details/summary mit Jetnity-Touch-Target', () => {
-    const quelle = readFileSync(resolve('components/trips/TripWorkspaceDestinationEssentials.tsx'), 'utf8')
-    const summary = quelle.match(/<summary\b([^>]*)>[\s\S]*?Quellen und Details[\s\S]*?<\/summary>/)
-    assert.ok(summary, 'Quellen und Details muss ein natives summary sein')
+  test('Hinweise je Land bleiben natives details/summary mit Jetnity-Touch-Target', () => {
+    const quelle = readFileSync(resolve('components/trips/uebersicht/EinreiseUndZiele.tsx'), 'utf8')
+    const summary = quelle.match(/<summary\b([^>]*)>[\s\S]*?Hinweise zu[\s\S]*?<\/summary>/)
+    assert.ok(summary, 'Hinweise zu einem Land müssen ein natives summary sein')
     const className = summary[1].match(/className="([^"]+)"/)
-    assert.ok(className, 'Quellen und Details braucht eine className')
+    assert.ok(className, 'Die Zusammenfassung braucht eine className')
     assert.match(quelle, /<details\b/)
     assert.match(className[1], /\bflex\b/)
     assert.match(className[1], /\bmin-h-11\b/)
     assert.match(className[1], /\blist-none\b/)
     assert.match(className[1], /\bitems-center\b/)
-    assert.match(className[1], /focus-visible:outline-none/)
-    assert.match(className[1], /focus-visible:ring-4/)
+    // Der Fokusrahmen kommt für alle Bedienelemente aus dem Theme.
+    assert.doesNotMatch(className[1], /outline-none/)
+    assert.match(readFileSync(resolve('styles/white-mint.css'), 'utf8'), /\.workspace-shell :where\(a, button, summary, input, select, textarea, \[tabindex\]\):focus-visible/)
     assert.doesNotMatch(summary[0], /\brole=/)
   })
 })

@@ -62,7 +62,7 @@ describe('Die Prüfung gegen den Vorschlag', () => {
 
   test('die Korrektur nennt die Verstösse und keine Preise', () => {
     const text = korrekturtext('7 Tage Thailand', [
-      { art: 'tage', meldung: 'Die Reise sollte 7 Tage haben, der Entwurf hat 5.' },
+      { art: 'tage', meldung: 'Die Reise sollte 7 Tage haben, der Vorschlag hat 5.' },
     ])
     assert.match(text, /Korrektur, einmalig/)
     assert.match(text, /7 Tage/)
@@ -72,7 +72,7 @@ describe('Die Prüfung gegen den Vorschlag', () => {
   test('eine lange Beschreibung bleibt in der Eingabegrenze', () => {
     const lang = '7 Tage Thailand. '.repeat(200)
     const text = korrekturtext(lang, [
-      { art: 'tage', meldung: 'Die Reise sollte 7 Tage haben, der Entwurf hat 5.' },
+      { art: 'tage', meldung: 'Die Reise sollte 7 Tage haben, der Vorschlag hat 5.' },
     ])
     assert.ok(text.length <= VORSCHLAG_GRENZEN.freitextMaximum)
     assert.match(text, /Korrektur, einmalig/)

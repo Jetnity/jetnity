@@ -16,13 +16,13 @@ import {
 
 describe('etappenZeitraumAnzeigen', () => {
   test('localizes a same-year range without inventing a year', () => {
-    assert.equal(etappenZeitraumAnzeigen('2026-10-12', '2026-10-16'), '12. Okt. – 16. Okt.')
+    assert.equal(etappenZeitraumAnzeigen('2026-10-12', '2026-10-16'), '12. – 16. Okt.')
   })
 
   test('keeps the year on a cross-year range', () => {
     assert.equal(
       etappenZeitraumAnzeigen('2026-12-28', '2027-01-03'),
-      '28. Dez. 2026 – 03. Jan. 2027',
+      '28. Dez. 2026 – 3. Jan. 2027',
     )
   })
 
@@ -58,7 +58,7 @@ describe('etappenZeitraumAnzeigen', () => {
 
   test('a valid leap day remains visible', () => {
     assert.equal(etappenZeitraumAnzeigen('2024-02-29', null), 'Ankunft 29. Feb. 2024')
-    assert.equal(etappenZeitraumAnzeigen('2024-02-29', '2024-03-01'), '29. Feb. – 01. März')
+    assert.equal(etappenZeitraumAnzeigen('2024-02-29', '2024-03-01'), '29. Feb. – 1. März')
   })
 
   test('one valid endpoint with one impossible day keeps only the valid side', () => {
@@ -73,8 +73,7 @@ describe('etappenZeitraumAnzeigen', () => {
 
   test('does not shift a date-only day across a timezone', () => {
     const text = etappenZeitraumAnzeigen('2026-10-12', '2026-10-16')
-    assert.match(text ?? '', /12\. Okt/)
-    assert.match(text ?? '', /16\. Okt/)
+    assert.equal(text, '12. – 16. Okt.')
     assert.equal((text ?? '').includes('11.'), false)
     assert.equal((text ?? '').includes('13. Okt'), false)
   })
@@ -111,7 +110,7 @@ describe('Satzpunkt nach Datumsetiketten (Work-Endtest 27.11.2026, «19. Dez..»
     assert.equal(datumKurz('2026-12-19'), '19. Dez.')
     assert.equal(datumMitJahr('2026-12-19'), '19. Dez. 2026')
     assert.equal(datumMitWochentag('2026-12-19'), 'Sa, 19. Dez. 2026')
-    assert.equal(etappenZeitraumAnzeigen('2026-12-19', '2026-12-26'), '19. Dez. – 26. Dez.')
+    assert.equal(etappenZeitraumAnzeigen('2026-12-19', '2026-12-26'), '19. – 26. Dez.')
   })
 
   test('am Satzende steht genau ein Punkt: der Abkürzungspunkt ist der Satzpunkt', () => {
@@ -157,7 +156,7 @@ describe('Satzpunkt nach Datumsetiketten (Work-Endtest 27.11.2026, «19. Dez..»
 
   test('Jahreswechsel und Zeitzone: gleicher Kalendertag, kein Punktfehler im Zeitraum', () => {
     const wechsel = etappenZeitraumAnzeigen('2026-12-19', '2027-01-03') ?? ''
-    assert.equal(wechsel, '19. Dez. 2026 – 03. Jan. 2027')
+    assert.equal(wechsel, '19. Dez. 2026 – 3. Jan. 2027')
     assert.doesNotMatch(wechsel, DOPPELPUNKT)
     assert.equal(datumKurz('2026-12-31'), '31. Dez.')
     assert.equal(datumKurz('2027-01-01'), '1. Jan.')

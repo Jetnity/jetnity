@@ -67,6 +67,6 @@ describe('Workspace-Übersicht behauptet kein erfundenes Tempo', () => {
     assert.match(datei, /Grunddaten, Zeitraum und Etappen/)
     assert.equal(datei.includes('Zeitraum, Etappen oder Tempo'), false)
     assert.match(datei, /workspacePraeferenzSicht/)
-    assert.match(datei, /Reisewunsch/)
+    assert.match(datei, /praeferenzen\.reisewunsch/)
   })
 })

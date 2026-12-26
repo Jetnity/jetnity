@@ -5,7 +5,7 @@
 // Kein Unsplash-Aufruf, kein gehostetes Supabase, kein Tunnel. Playwright misst die echten Komponenten.
 
 import { createServer } from 'node:http'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +15,7 @@ import { chromium, webkit } from 'playwright'
 const hier = dirname(fileURLToPath(import.meta.url))
 const repo = join(hier, '../..')
 const aus = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : '/tmp/reisekarte-ecken'
-const chrome = process.env.CHROME_PFAD ?? '/opt/google/chrome/chrome'
+const chrome = process.env.CHROME_PFAD ?? (existsSync('/opt/google/chrome/chrome') ? '/opt/google/chrome/chrome' : '/usr/bin/google-chrome')
 const nur = process.argv.includes('--browser') ? process.argv[process.argv.indexOf('--browser') + 1] : ''
 mkdirSync(aus, { recursive: true })
 
@@ -172,7 +172,7 @@ async function messen(seite, name) {
     const knopf = document.querySelector('.bildnachweis-knopf')
     const menue = document.querySelector('[data-reisen-menue]')
     const summary = menue?.querySelector('summary')
-    const bild = karte?.querySelector('.reisekarte-bild')
+    const bild = karte?.querySelector('[data-reisekarte-bild]')
     if (!karte || !knopf || !menue || !summary || !bild) return { fehlt: true }
     const kk = kasten(knopf)
     const sk = kasten(summary)
@@ -213,13 +213,13 @@ async function kartePrüfen(seite, name, titel) {
   const werte = await seite.evaluate(() => {
     const karte = document.querySelector('article')
     const k = karte.getBoundingClientRect()
-    const feld = karte.querySelector('.reisekarte-bild').firstElementChild.getBoundingClientRect()
+    const feld = karte.querySelector('[data-reisekarte-bild]').firstElementChild.getBoundingClientRect()
     const hindernisse = [...karte.querySelectorAll('.bildnachweis-knopf, [data-reisen-menue] summary')].map((el) => el.getBoundingClientRect())
-    const gang = document.createTreeWalker(karte.querySelector('.reisekarte-bild'), NodeFilter.SHOW_TEXT)
+    const gang = document.createTreeWalker(karte, NodeFilter.SHOW_TEXT)
     const draussen = []
     const verdeckt = []
     for (let knoten = gang.nextNode(); knoten; knoten = gang.nextNode()) {
-      if (!knoten.textContent.trim() || knoten.parentElement.closest('[hidden], .bildnachweis')) continue
+      if (!knoten.textContent.trim() || knoten.parentElement.closest('[hidden], .bildnachweis, details:not([open])')) continue
       const bereich = document.createRange()
       bereich.selectNodeContents(knoten)
       for (const z of bereich.getClientRects()) {
@@ -241,12 +241,14 @@ async function kartePrüfen(seite, name, titel) {
   vermerk(`${name} Bildfeld nicht breiter als die Karte, kein Überlauf`, werte.breiter <= 0.5 && werte.überlauf <= 0, `${werte.breiter} / ${werte.überlauf}`)
   vermerk(`${name} Name und Ziel des Links`, (await seite.getByRole('link', { name: titel, exact: true }).count()) === 1 && werte.ziel === '/reisen/reise-ecken', werte.ziel)
   vermerk(`${name} Thema der Arbeitsfläche`, name.includes('dunkel') === (Number(werte.grund.match(/\d+/)[0]) < 128), werte.grund)
-  await seite.locator('body').press('Tab')
-  await seite.waitForTimeout(300)
-  const fokus = await seite.evaluate(() => {
-    const stil = getComputedStyle(document.querySelector('.reisekarte-bild'))
-    return { link: document.activeElement?.hasAttribute('data-reisekarte-link'), rahmen: stil.outlineStyle === 'solid' && parseFloat(stil.outlineWidth) >= 2 }
-  })
+  let fokus = { link: false, rahmen: false }
+  for (let schritt = 0; schritt < 6 && !fokus.link; schritt += 1) {
+    await seite.keyboard.press('Tab')
+    fokus = await seite.evaluate(() => {
+      const stil = getComputedStyle(document.querySelector('[data-reisekarte]'))
+      return { link: document.activeElement?.hasAttribute('data-reisekarte-link') === true, rahmen: stil.outlineStyle === 'solid' && parseFloat(stil.outlineWidth) >= 2 }
+    })
+  }
   vermerk(`${name} Tabulator erreicht den Link mit sichtbarem Rahmen`, fokus.link === true && fokus.rahmen)
 }
 
@@ -306,6 +308,16 @@ async function feldPrüfen(seite, name) {
 async function menuePrüfen(seite, name) {
   await seite.locator('[data-reisen-menue] summary').click()
   await seite.locator('[data-reisen-aktion]').waitFor({ state: 'visible' })
+  await seite.waitForFunction(() => {
+    const aktion = document.querySelector('[data-reisen-aktion]')
+    const knopf = document.querySelector('.bildnachweis-knopf')
+    if (!aktion || !knopf) return false
+    const a = aktion.getBoundingClientRect()
+    const k = knopf.getBoundingClientRect()
+    const x = Math.min(a.right, k.right) - Math.max(a.left, k.left)
+    const y = Math.min(a.bottom, k.bottom) - Math.max(a.top, k.top)
+    return !(x > 0.5 && y > 0.5)
+  })
   const werte = await seite.evaluate(() => {
     const aktion = document.querySelector('[data-reisen-aktion]')
     const knopf = document.querySelector('.bildnachweis-knopf')

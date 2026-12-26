@@ -24,9 +24,10 @@ test('W2 #1299: user-marked booking is NOT provider-confirmed, regardless of the
   const row = rows[0]!
   assert.equal(row.id, 'item-4')
   assert.equal(row.status, 'vom_nutzer_markiert')
-  assert.match(row.label, /Von dir als gebucht markiert/)
-  assert.match(row.label, /nicht vom Anbieter bestätigt/)
+  assert.equal(row.label, 'Von dir als gebucht markiert')
+  assert.doesNotMatch(row.label, /bestätigte Buchung|Anbieter bestätigt/)
   assert.match(row.handlung, /Prüfe deine eigene Buchungsbestätigung/)
+  assert.match(row.handlung, /Jetnity besitzt keine Anbieterbestätigung/)
   assert.match(row.handlung, /kontaktiere den Anbieter/)
   assert.equal(row.link, null)
   assert.match(row.preisHinweis, /Zuletzt gespeicherter Betrag: 0 CHF/)
@@ -52,7 +53,7 @@ test('W2 #1299: saved commercial offer never becomes a confirmed booking', () =>
   assert.equal(rows.length, 2)
   const row = rows.find(r => r.id === offer.id)!
   assert.equal(row.status, 'unverbindliches_angebot')
-  assert.equal(row.label, 'Unverbindliches Angebot – nicht gebucht')
+  assert.equal(row.label, 'Noch nicht gebucht')
   assert.match(row.handlung, /Preis und Verfügbarkeit erneut direkt beim Anbieter/)
   assert.equal(row.link, 'https://www.viator.com/tours/activity?aid=jetnity')
   assert.doesNotMatch(row.label, /bestätigte Buchung/)

@@ -109,7 +109,7 @@ function etappen(vorschlag: Reisevorschlag, orte?: KanonischeOrte): Omit<TripSta
  * Ohne passende Etappe bleibt der Tag unassigned. Kein stiller Fallback auf
  * die erste Stage.
  */
-function etappenpositionFuerTag(vorschlag: Reisevorschlag, nummer: number): number | null {
+export function etappenpositionFuerTag(vorschlag: Reisevorschlag, nummer: number): number | null {
   const stelle = vorschlag.etappen.findIndex(
     (etappe) => nummer >= etappe.vonTag && nummer <= etappe.bisTag,
   )

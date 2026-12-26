@@ -1,7 +1,7 @@
 'use client'
 import * as React from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
-import { useWorkspaceEditSurface } from './TripWorkspaceEditSurface'
+import { useWorkspaceEditSurface, type AenderungBereich } from './TripWorkspaceEditSurface'
 import { workspaceEditFocus } from '@/lib/trips/workspace-edit-focus'
 import ReiseVariantenVergleich from './ReiseVariantenVergleich'
 import { simulierbar, varianteAusprobieren, type VariantenVergleich } from '@/lib/reiseaenderung/simulation/variante'
@@ -22,8 +22,8 @@ import { GRENZEN } from '@/lib/trips/schema'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { TRIP_PACES, TRIP_INTERESTS, type Trip, type TripSource } from '@/types/trips'
 
-const input = 'w-full min-w-0 rounded-xl border border-line-200 bg-white px-3 py-3 text-base text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-60'
-const button = 'min-h-12 rounded-full border border-line-200 px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50'
+const input = 'w-full min-w-0 rounded-xl border border-border bg-card px-3 py-3 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-60'
+const button = 'min-h-12 rounded-full border border-border px-5 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50'
 const probeSeed = '00000000-0000-4000-8000-000000000000'
 type Props = { simulation?: boolean; reise: Trip; quelle: TripSource; onGespeichert: (trip?: Trip) => void; onSperre: (busy: boolean) => void; onNeu: () => void }
 export default function ReiseAenderungManuell(props: Props) {
@@ -41,7 +41,7 @@ export function ReiseAenderungPruefbericht({ bericht, vorschau }: { bericht: Var
 
 function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre, onNeu }: Props) {
   const surface = useWorkspaceEditSurface()
-  const [gruppe, setGruppe] = React.useState<'grunddaten' | 'zeitraum' | 'etappen'>('grunddaten')
+  const [gruppe, setGruppe] = React.useState<AenderungBereich>(surface?.bereich ?? 'grunddaten')
   const [basis] = React.useState(reise)
   const ohneZiel = basis.days.filter(d => !d.stageId).length
   const [form, setForm] = React.useState(() => ({
@@ -58,7 +58,7 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
     stages: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length), remove: false })),
     verteilung: reise.stages.map(s => ({ id: s.id, days: String(reise.days.filter(d => d.stageId === s.id).length) })),
   }))
-  const [dauerArt, setDauerArt] = React.useState<'gesamt' | 'etappen' | 'verteilen'>('gesamt')
+  const [dauerArt, setDauerArt] = React.useState<'gesamt' | 'etappen' | 'verteilen'>(surface?.bereich === 'etappen' && reise.stages.length > 0 ? 'verteilen' : 'gesamt')
   const [vorschau, setVorschau] = React.useState<ManuelleVorschau | null>(null)
   const [bericht, setBericht] = React.useState<VariantenVergleich | null>(null)
   const seedRef = React.useRef<string | null>(null)
@@ -186,28 +186,28 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
     } catch { if (validGeneration(own)) { setMeldung(UNGEWISS); setUngewiss(true) } }
     finally { flight.current = false; if (alive.current) setPending(false) }
   }
-  if (erfolg) return <div ref={root} className="mt-5 grid gap-4 rounded-3xl bg-white p-5 sm:p-7">
-    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-brand-900 outline-none sm:text-xl">{wiederhergestellt ? 'Änderung rückgängig gemacht' : 'Änderung gespeichert und bestätigt'}</h2>
+  if (erfolg) return <div ref={root} className="mt-5 grid gap-4 rounded-card bg-card p-5 sm:p-7">
+    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-foreground outline-none sm:text-xl">{wiederhergestellt ? 'Änderung rückgängig gemacht' : 'Änderung gespeichert und bestätigt'}</h2>
     <p role="status">„{erfolg.title}“ wurde erneut aus {quelle === 'guest' ? 'diesem Browserspeicher' : 'deinem Konto'} gelesen. Der Arbeitsbereich zeigt den bestätigten Stand mit {erfolg.days.length} {erfolg.days.length === 1 ? 'Tag' : 'Tagen'}.</p>
     {undoKontext && <ReiseAenderungRuecknahme
       vorher={undoKontext.vorher} nachher={undoKontext.nachher} quelle={quelle}
       onBeschaeftigt={setPending}
       onGespeichert={graph => { setErfolg(graph); setWiederhergestellt(true); onGespeichert(graph) }}
     />}
-    <div className="flex flex-wrap gap-3">{surface && <button type="button" className={`${button} bg-brand-800 text-white`} onClick={surface.close}>Zur gespeicherten Reise</button>}<button type="button" className={button} onClick={onNeu}>Weitere Änderung vorbereiten</button></div>
+    <div className="flex flex-wrap gap-3">{surface && <button type="button" className={`${button} bg-primary text-primary-foreground`} onClick={surface.close}>Zur gespeicherten Reise</button>}<button type="button" className={button} onClick={onNeu}>Weitere Änderung vorbereiten</button></div>
   </div>
-  return <div ref={root} data-aenderung-sperre={pending || ungewiss ? 'true' : 'false'} className="mt-5 min-w-0 [overflow-wrap:anywhere] rounded-3xl border border-line-200 bg-white p-[16px] sm:p-5 [&_p]:max-w-prose">
-    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-brand-900 outline-none sm:text-xl">{vorschau ? 'Auswirkungen prüfen' : simulation ? 'Änderung ausprobieren' : 'Reise direkt bearbeiten'}</h2>
+  return <div ref={root} data-aenderung-sperre={pending || ungewiss ? 'true' : 'false'} className="mt-5 min-w-0 [overflow-wrap:anywhere] rounded-card border border-border bg-card p-4 sm:p-5 [&_p]:max-w-prose">
+    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-foreground outline-none sm:text-xl">{vorschau ? 'Auswirkungen prüfen' : simulation ? 'Änderung ausprobieren' : 'Reise direkt bearbeiten'}</h2>
     <p className="mt-2 text-sm leading-6">{vorschau ? 'Noch nicht gespeichert. Prüfe alle Auswirkungen, bevor du bestätigst.' : simulation ? 'Probiere Änderungen an deinem Reiseplan aus. Deine Reise bleibt bis zur ausdrücklichen Übernahme gespeichert, wie sie ist.' : 'Wähle einen Bereich. Du kannst mehrere Bereiche vor der Vorschau ändern.'}</p>
-    {stale && <p role="alert" className="mt-4 text-red-700">Die Reise hat sich inzwischen geändert. Deine Eingaben bleiben sichtbar; diese Vorschau kann nicht mehr übernommen werden. <button className={button} disabled={pending} onClick={onNeu}>Aktuellen Stand laden und neu beginnen</button></p>}
+    {stale && <p role="alert" className="mt-4 text-destructive">Die Reise hat sich inzwischen geändert. Deine Eingaben bleiben sichtbar; diese Vorschau kann nicht mehr übernommen werden. <button className={button} disabled={pending} onClick={onNeu}>Aktuellen Stand laden und neu beginnen</button></p>}
     {pending && <p role="status" className="mt-4">{vorschau ? 'Speicherung wird geprüft …' : 'Vorschau wird vorbereitet …'}</p>}
-    {meldung && <p ref={alert} tabIndex={-1} role="alert" className="mt-4 text-red-700 [overflow-wrap:anywhere]">{meldung}</p>}
+    {meldung && <p ref={alert} tabIndex={-1} role="alert" className="mt-4 text-destructive [overflow-wrap:anywhere]">{meldung}</p>}
     {vorschau ? <div className="mt-5 grid gap-5">
       <ReiseAenderungPruefbericht bericht={bericht} vorschau={vorschau} />
       {(() => {
         const hinweis = ruecknahmeHinweisVorUebernahme(vorschau.vorher, vorschau.nachher, quelle, vorschau.anfrage.seed)
         return hinweis
-          ? <p role="status" data-ruecknahme-einschraenkung="" className="rounded-2xl border border-line-200 bg-surface-25 p-4 text-sm leading-6">{hinweis}</p>
+          ? <p role="status" data-ruecknahme-einschraenkung="" className="rounded-card border border-border bg-muted p-4 text-sm leading-6">{hinweis}</p>
           : null
       })()}
       <div className="flex flex-wrap gap-3">
@@ -215,15 +215,15 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
         {simulation && !ungewiss && <><button type="button" className={button} disabled={pending || stale} onClick={onNeu}>Variante zurücksetzen</button>
           <button type="button" className={button} disabled={pending} onClick={surface?.close ?? onNeu}>Verwerfen</button></>}
         {ungewiss && <button className={button} disabled={pending || stale} onClick={() => void save(true)}>Ergebnis erneut prüfen</button>}
-        <button className={`${button} bg-brand-800 text-white`} disabled={pending || stale || (simulation && (!bericht || bericht.begrenzt))} onClick={() => void save()}>{ungewiss ? 'Dieselbe Änderung erneut übernehmen' : simulation ? 'Änderungen übernehmen' : 'Änderung ausdrücklich übernehmen'}</button>
+        <button className={`${button} bg-primary text-primary-foreground`} disabled={pending || stale || (simulation && (!bericht || bericht.begrenzt))} onClick={() => void save()}>{ungewiss ? 'Dieselbe Änderung erneut übernehmen' : simulation ? 'Änderungen übernehmen' : 'Änderung ausdrücklich übernehmen'}</button>
       </div>
     </div> : <form aria-label="Reise direkt bearbeiten" aria-busy={pending} onSubmit={preview} noValidate className="mt-5 grid min-w-0 gap-5">
       <fieldset disabled={pending || stale} className="grid min-w-0 gap-5">
         <legend className="sr-only">Reisedaten bearbeiten</legend>
         <div aria-label="Bearbeitungsbereiche" className="grid min-w-0 grid-cols-3 gap-2">
-          {(['grunddaten', 'zeitraum', 'etappen'] as const).map((value, index) => <button key={value} type="button" aria-label={`${index + 1}. ${value === 'grunddaten' ? 'Grunddaten' : value === 'zeitraum' ? 'Zeitraum' : 'Etappen'}`} aria-current={gruppe === value ? 'step' : undefined} aria-controls={`edit-group-${value}`} onClick={() => selectGroup(value)} className={`min-h-11 min-w-0 rounded-2xl border px-1 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50 ${gruppe === value ? 'border-transparent bg-primary text-primary-foreground' : 'border-line-200 bg-surface-25 text-brand-800'}`}><span aria-hidden="true" className="block text-xs opacity-80">{index + 1}</span>{value === 'grunddaten' ? 'Grunddaten' : value === 'zeitraum' ? 'Zeitraum' : 'Etappen'}</button>)}
+          {(['grunddaten', 'zeitraum', 'etappen'] as const).map((value, index) => <button key={value} type="button" aria-label={`${index + 1}. ${value === 'grunddaten' ? 'Grunddaten' : value === 'zeitraum' ? 'Zeitraum' : 'Ziele'}`} aria-current={gruppe === value ? 'step' : undefined} aria-controls={`edit-group-${value}`} onClick={() => selectGroup(value)} className={`min-h-11 min-w-0 rounded-card border px-1 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50 ${gruppe === value ? 'border-transparent bg-primary text-primary-foreground' : 'border-border bg-muted text-foreground'}`}><span aria-hidden="true" className="block text-xs opacity-80">{index + 1}</span>{value === 'grunddaten' ? 'Grunddaten' : value === 'zeitraum' ? 'Zeitraum' : 'Ziele'}</button>)}
         </div>
-        <h3 ref={groupHeading} tabIndex={-1} className="text-base font-semibold text-brand-900 outline-none">{gruppe === 'grunddaten' ? 'Grunddaten' : gruppe === 'zeitraum' ? 'Zeitraum' : 'Vorhandene Etappen'}</h3>
+        <h3 ref={groupHeading} tabIndex={-1} className="text-base font-semibold text-foreground outline-none">{gruppe === 'grunddaten' ? 'Grunddaten' : gruppe === 'zeitraum' ? 'Zeitraum' : 'Deine Ziele'}</h3>
         <div id="edit-group-grunddaten" hidden={gruppe !== 'grunddaten'} inert={gruppe !== 'grunddaten'} className={gruppe === 'grunddaten' ? 'grid min-w-0 gap-5' : undefined}>
         <label className="grid min-w-0 grid-cols-1 gap-2">Reisetitel<input data-aenderung-start className={input} value={form.title} maxLength={GRENZEN.titel} aria-invalid={invalid('title')} aria-describedby={invalid('title') ? errorId : undefined} onChange={e => update({ ...form, title: e.target.value })} /></label>
         <div className="grid min-w-0 items-start gap-5 sm:grid-cols-2">
@@ -231,12 +231,12 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
           <label className="grid min-w-0 grid-cols-1 gap-2">Abreiseort<input className={input} value={form.origin} maxLength={GRENZEN.ort} aria-invalid={invalid('origin')} aria-describedby={invalid('origin') ? errorId : undefined} onChange={e => update({ ...form, origin: e.target.value })} /><span className="text-xs leading-5">Freitext für den Abreiseort. Ein gesetzter Ort kann hier ersetzt, nicht geleert werden. Eine Katalogzuordnung entfällt bei manueller Änderung.</span></label>
         </div>
         <div className="grid min-w-0 items-start gap-5 sm:grid-cols-2">
-          <label className="grid min-w-0 grid-cols-1 gap-2">Währung<select className={input} value={form.currency} aria-invalid={invalid('currency')} aria-describedby={invalid('currency') ? errorId : 'currency-hinweis'} onChange={e => update({ ...form, currency: e.target.value })}>{manuelleWaehrungsOptionen(basis.currency).map(code => <option key={code} value={code}>{code}</option>)}</select><span id="currency-hinweis" className="text-xs leading-5">Budgetwährung der Reise (CHF, EUR, USD oder GBP). Vorhandene Planpunktpreise und ihre Währungen werden nicht umgerechnet. Bei bestehendem Budgetziel muss der Betrag unter der neuen Währung ausdrücklich bestätigt werden.</span></label>
+          <label className="grid min-w-0 grid-cols-1 gap-2">Währung<select className={input} value={form.currency} aria-invalid={invalid('currency')} aria-describedby={invalid('currency') ? errorId : 'currency-hinweis'} onChange={e => update({ ...form, currency: e.target.value })}>{manuelleWaehrungsOptionen(basis.currency).map(code => <option key={code} value={code}>{code}</option>)}</select><span id="currency-hinweis" className="text-xs leading-5">Budgetwährung der Reise (CHF, EUR, USD oder GBP). Vorhandene Preise deiner Einträge und ihre Währungen werden nicht umgerechnet. Bei bestehendem Budgetziel muss der Betrag unter der neuen Währung ausdrücklich bestätigt werden.</span></label>
           <label className="grid min-w-0 grid-cols-1 gap-2">Budgetziel ({form.currency || basis.currency})<input className={input} type="number" min="0" max="1000000" step="0.01" value={form.budgetAmount} aria-invalid={invalid('budgetAmount')} aria-describedby={invalid('budgetAmount') ? errorId : undefined} onChange={e => update({ ...form, budgetAmount: e.target.value })} /><span className="text-xs leading-5">Dein Zielbetrag in der gewählten Währung; kein gebuchter Gesamtpreis und keine Umrechnung. Ein gesetztes Budget kann hier ersetzt, nicht geleert werden.</span></label>
         </div>
         <label className="grid min-w-0 grid-cols-1 gap-2">Reisetempo<select className={input} value={form.pace} onChange={e => update({ ...form, pace: e.target.value as Trip['pace'] })}>{TRIP_PACES.map(p => <option key={p} value={p}>{TEMPO_BEZEICHNUNG[p].titel}</option>)}</select></label>
-        <details open={invalid('travelWish') || invalid('interests') || undefined} className="min-w-0 rounded-xl border border-line-200 p-3"><summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:ring-2 focus-visible:ring-brand-600">Interessen und Reisewunsch</summary><div className="mt-3 grid min-w-0 gap-5">
-        <fieldset><legend className="mb-2">Interessen</legend><div className="flex flex-wrap gap-2">{TRIP_INTERESTS.map(i => <label key={i} className="flex min-h-11 items-center gap-2 rounded-xl border border-line-200 px-3"><input type="checkbox" checked={form.interests.includes(i)} onChange={e => update({ ...form, interests: e.target.checked ? [...form.interests, i] : form.interests.filter(v => v !== i) })} />{INTERESSE_BEZEICHNUNG[i]}</label>)}</div></fieldset>
+        <details open={invalid('travelWish') || invalid('interests') || undefined} className="min-w-0 rounded-xl border border-border p-3"><summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:ring-2 focus-visible:ring-brand-600">Interessen und Reisewunsch</summary><div className="mt-3 grid min-w-0 gap-5">
+        <fieldset><legend className="mb-2">Interessen</legend><div className="flex flex-wrap gap-2">{TRIP_INTERESTS.map(i => <label key={i} className="flex min-h-11 items-center gap-2 rounded-xl border border-border px-3"><input type="checkbox" checked={form.interests.includes(i)} onChange={e => update({ ...form, interests: e.target.checked ? [...form.interests, i] : form.interests.filter(v => v !== i) })} />{INTERESSE_BEZEICHNUNG[i]}</label>)}</div></fieldset>
         <label className="grid min-w-0 grid-cols-1 gap-2">Reisewunsch<textarea className={input} rows={3} maxLength={GRENZEN.reisewunsch} value={form.travelWish} aria-invalid={invalid('travelWish')} aria-describedby={invalid('travelWish') ? errorId : undefined} onChange={e => update({ ...form, travelWish: e.target.value })} /><span className="text-xs">Ein vorhandener Reisewunsch kann hier durch einen nichtleeren Text ersetzt werden.</span></label>
         </div></details>
         </div>
@@ -246,30 +246,30 @@ function Aenderungsformular({ simulation, reise, quelle, onGespeichert, onSperre
           startFehler={invalid('startDate')} startBeschrieben={invalid('startDate') ? errorId : undefined}
           kontext="Deine Reise" setzen={wert => update({ ...form, startDate: wert })} />
           <p className="text-xs">Kalenderdatum. Geschützte Buchungstermine bleiben fest. Ein gesetztes Datum kann hier nicht geleert werden.</p></div>
-        <label className="grid min-w-0 grid-cols-1 gap-2">Dauer bearbeiten<select className={input} value={dauerArt} onChange={e => { generation.current++; setDauerArt(e.target.value as typeof dauerArt); setVersucht(false) }}><option value="gesamt">Gesamtdauer</option><option value="etappen">Dauer der bestehenden Etappen</option>{basis.stages.length > 0 && <option value="verteilen">Tage auf Ziele verteilen (Dauer bleibt)</option>}</select></label>
-        {dauerArt === 'gesamt' ? <label className="grid min-w-0 grid-cols-1 gap-2">Gesamtdauer in Tagen<input type="number" min="1" max={GRENZEN.reisetageJeReise} className={input} value={form.duration} aria-invalid={invalid('duration')} aria-describedby={invalid('duration') ? errorId : undefined} onChange={e => update({ ...form, duration: e.target.value })} /><span className="text-xs leading-5">Verlängern fügt am Ende Tage hinzu. Beim Verkürzen entfallen die letzten Reisetage. Ihre Planpunkte bleiben ohne Tageszuordnung erhalten. Höchstens 30 Tage Unterschied je Änderung.</span></label>
-          : <p className="text-sm leading-6">{dauerArt === 'verteilen' ? `Die Reise bleibt ${basis.days.length} ${basis.days.length === 1 ? 'Tag' : 'Tage'}. Wie viele davon du an welchem Ziel bist, legst du bei den Etappen fest.` : 'Die Dauer wird über die Etappen bestimmt.'} <button type="button" className={button} onClick={() => selectGroup('etappen')}>Etappen bearbeiten</button></p>}
+        <label className="grid min-w-0 grid-cols-1 gap-2">Dauer bearbeiten<select className={input} value={dauerArt} onChange={e => { generation.current++; setDauerArt(e.target.value as typeof dauerArt); setVersucht(false) }}><option value="gesamt">Gesamtdauer</option><option value="etappen">Dauer der bestehenden Ziele</option>{basis.stages.length > 0 && <option value="verteilen">Tage auf Ziele verteilen (Dauer bleibt)</option>}</select></label>
+        {dauerArt === 'gesamt' ? <label className="grid min-w-0 grid-cols-1 gap-2">Gesamtdauer in Tagen<input type="number" min="1" max={GRENZEN.reisetageJeReise} className={input} value={form.duration} aria-invalid={invalid('duration')} aria-describedby={invalid('duration') ? errorId : undefined} onChange={e => update({ ...form, duration: e.target.value })} /><span className="text-xs leading-5">Verlängern fügt am Ende Tage hinzu. Beim Verkürzen entfallen die letzten Reisetage. Ihre Einträge bleiben ohne Tageszuordnung erhalten. Höchstens 30 Tage Unterschied je Änderung.</span></label>
+          : <p className="text-sm leading-6">{dauerArt === 'verteilen' ? `Die Reise bleibt ${basis.days.length} ${basis.days.length === 1 ? 'Tag' : 'Tage'}. Wie viele davon du an welchem Ziel bist, legst du bei den Zielen fest.` : 'Die Dauer wird über die Ziele bestimmt.'} <button type="button" className={button} onClick={() => selectGroup('etappen')}>Ziele bearbeiten</button></p>}
         </div>
         <div id="edit-group-etappen" hidden={gruppe !== 'etappen'} inert={gruppe !== 'etappen'} className={gruppe === 'etappen' ? 'grid min-w-0 gap-5' : undefined}>
-          <p className="text-sm leading-6">Verteile die vorhandenen Tage auf deine Ziele, ändere die Dauer einzelner Etappen oder entferne eine Etappe. Geschützte Buchungen bleiben erhalten. Die Vorschau zeigt alle Folgen.</p>
+          <p className="text-sm leading-6">Verteile die vorhandenen Tage auf deine Ziele, ändere die Dauer einzelner Ziele oder entferne ein Ziel. Geschützte Buchungen bleiben erhalten. Die Vorschau zeigt alle Folgen.</p>
           {ohneZiel > 0 && <p className="text-sm leading-6">{ohneZiel === 1 ? '1 Reisetag ist' : `${ohneZiel} Reisetage sind`} noch keinem Ziel zugeordnet. {basis.stages.length > 0 ? `Mit «Tage auf Ziele verteilen» ordnest du ${ohneZiel === 1 ? 'ihn' : 'sie'} zu, ohne dass die Reise länger wird.` : `${ohneZiel === 1 ? 'Er bleibt' : 'Sie bleiben'} bestehen und ${ohneZiel === 1 ? 'zählt' : 'zählen'} zur Gesamtdauer.`}</p>}
-          <fieldset className="grid min-w-0 gap-2"><legend className="mb-1 font-semibold">Was möchtest du an den Etappen ändern?</legend>
-            {([['gesamt', 'Nichts an den Etappen ändern', null],
+          <fieldset className="grid min-w-0 gap-2"><legend className="mb-1 font-semibold">Was möchtest du an den Zielen ändern?</legend>
+            {([['gesamt', 'Nichts an den Zielen ändern', null],
               ...(basis.stages.length > 0 ? [['verteilen', 'Tage auf Ziele verteilen', `Die Reise bleibt ${basis.days.length} ${basis.days.length === 1 ? 'Tag' : 'Tage'}. Du legst fest, wie viele davon du an jedem Ziel bist.`] as const] : []),
-              ['etappen', 'Dauer über Etappen bearbeiten', 'Die Reise wird dabei länger oder kürzer. Du kannst auch eine Etappe entfernen.']] as const).map(([wert, titel, hilfe]) =>
+              ['etappen', 'Dauer der Ziele bearbeiten', 'Die Reise wird dabei länger oder kürzer. Du kannst auch ein Ziel entfernen.']] as const).map(([wert, titel, hilfe]) =>
               <div key={wert} className="grid min-w-0 gap-1"><label className="flex min-h-11 items-center gap-3"><input type="radio" name="etappen-art" value={wert} checked={dauerArt === wert} aria-describedby={hilfe ? `etappen-art-${wert}` : undefined} onChange={() => { generation.current++; setDauerArt(wert); setVorschau(null); setMeldung(''); setVersucht(false) }} />{titel}</label>{hilfe && <p id={`etappen-art-${wert}`} className="pl-8 text-xs leading-5">{hilfe}</p>}</div>)}
           </fieldset>
-          {dauerArt === 'verteilen' && <fieldset className="grid min-w-0 gap-3 rounded-2xl border border-line-200 p-4"><legend className="max-w-full px-1 font-semibold">Tage auf Ziele verteilen</legend>
-            <p className="text-sm leading-6">Die Tage werden in der Reihenfolge deiner Ziele vergeben. Tage, die du keinem Ziel gibst, bleiben am Ende ohne Ziel. Es entstehen keine neuen Tage, und Planpunkte bleiben an ihrem Tag.</p>
+          {dauerArt === 'verteilen' && <fieldset className="grid min-w-0 gap-3 rounded-card border border-border p-4"><legend className="max-w-full px-1 font-semibold">Tage auf Ziele verteilen</legend>
+            <p className="text-sm leading-6">Die Tage werden in der Reihenfolge deiner Ziele vergeben. Tage, die du keinem Ziel gibst, bleiben am Ende ohne Ziel. Es entstehen keine neuen Tage, und Einträge bleiben an ihrem Tag.</p>
             {basis.stages.map(s => { const d = form.verteilung.find(v => v.id === s.id)!; const b = bereich(s.id); return <div key={s.id} className="grid min-w-0 gap-1"><label className="grid min-w-0 grid-cols-1 gap-2">Tage für Ziel {s.position}: {gespeicherteEtappeAnzeigen(s)}<input className={input} type="number" inputMode="numeric" min="0" max={basis.days.length} value={d.days} aria-invalid={invalid('verteilung')} aria-describedby={invalid('verteilung') ? errorId : `verteilung-${s.id}`} onChange={e => update({ ...form, verteilung: form.verteilung.map(v => v.id === s.id ? { ...v, days: e.target.value } : v) })} /></label><p id={`verteilung-${s.id}`} className="text-xs leading-5">{b ?? 'Keine Tage'}</p></div> })}
-            <p role="status" aria-live="polite" className="text-sm font-semibold text-brand-900">Verteilt: {verteiltSumme} von {basis.days.length} {basis.days.length === 1 ? 'Tag' : 'Tagen'}{verteiltSumme < basis.days.length ? ` · ${basis.days.length - verteiltSumme} ohne Ziel (${bereich(null) ?? ''})` : ''}</p>
+            <p role="status" aria-live="polite" className="text-sm font-semibold text-foreground">Verteilt: {verteiltSumme} von {basis.days.length} {basis.days.length === 1 ? 'Tag' : 'Tagen'}{verteiltSumme < basis.days.length ? ` · ${basis.days.length - verteiltSumme} ohne Ziel (${bereich(null) ?? ''})` : ''}</p>
           </fieldset>}
-          {dauerArt !== 'verteilen' && <fieldset disabled={dauerArt !== 'etappen'} className="grid min-w-0 gap-3"><legend className="sr-only">Etappendauer und Entfernung</legend><p>Ergebnis der Etappen: {Number.isFinite(total) ? total : '—'} {total === 1 ? 'Tag' : 'Tage'} insgesamt.</p>{basis.stages.map(s => { const d = form.stages.find(v => v.id === s.id)!; return <fieldset key={s.id} className="grid min-w-0 gap-3 rounded-2xl border border-line-200 p-4"><legend className="max-w-full px-1 font-semibold [overflow-wrap:anywhere]">Etappe {s.position}: {gespeicherteEtappeAnzeigen(s)}</legend><p className="text-sm">Bisher {etappenZeitraumAnzeigen(s.arrivalDate, s.departureDate) ?? 'Zeitraum offen'}</p><label className="grid min-w-0 grid-cols-1 gap-2">Tage für Etappe {s.position}<input className={input} type="number" min="1" max={GRENZEN.reisetageJeReise} disabled={d.remove} value={d.days} aria-invalid={invalid('stages')} aria-describedby={invalid('stages') ? errorId : undefined} onChange={e => update({ ...form, stages: form.stages.map(v => v.id === s.id ? { ...v, days: e.target.value } : v) })} /></label><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={d.remove} onChange={e => update({ ...form, stages: form.stages.map(v => v.id === s.id ? { ...v, remove: e.target.checked } : v) })} />Etappe {s.position} entfernen</label></fieldset> })}</fieldset>}
+          {dauerArt !== 'verteilen' && <fieldset disabled={dauerArt !== 'etappen'} className="grid min-w-0 gap-3"><legend className="sr-only">Dauer und Entfernung der Ziele</legend><p>Ergebnis der Ziele: {Number.isFinite(total) ? total : '—'} {total === 1 ? 'Tag' : 'Tage'} insgesamt.</p>{basis.stages.map(s => { const d = form.stages.find(v => v.id === s.id)!; return <fieldset key={s.id} className="grid min-w-0 gap-3 rounded-card border border-border p-4"><legend className="max-w-full px-1 font-semibold [overflow-wrap:anywhere]">Ziel {s.position}: {gespeicherteEtappeAnzeigen(s)}</legend><p className="text-sm">Bisher {etappenZeitraumAnzeigen(s.arrivalDate, s.departureDate) ?? 'Zeitraum offen'}</p><label className="grid min-w-0 grid-cols-1 gap-2">Tage für Ziel {s.position}<input className={input} type="number" min="1" max={GRENZEN.reisetageJeReise} disabled={d.remove} value={d.days} aria-invalid={invalid('stages')} aria-describedby={invalid('stages') ? errorId : undefined} onChange={e => update({ ...form, stages: form.stages.map(v => v.id === s.id ? { ...v, days: e.target.value } : v) })} /></label><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={d.remove} onChange={e => update({ ...form, stages: form.stages.map(v => v.id === s.id ? { ...v, remove: e.target.checked } : v) })} />Ziel {s.position} entfernen</label></fieldset> })}</fieldset>}
         </div>
       </fieldset>
-      {versucht && !validation.ok && <p id={errorId} tabIndex={-1} role="alert" className="text-red-700">{validation.meldung}</p>}
-      <p role="status" className="text-sm text-ink-900">{Object.keys(eingabe).some(k => k !== 'stages' && k !== 'duration' && k !== 'verteilung') || (dauerArt === 'etappen' ? !!eingabe.stages?.length : dauerArt === 'verteilen' ? verteilungGeaendert : 'duration' in eingabe) ? 'Entwurf · noch nicht gespeichert' : 'Bisher keine Eingaben geändert'}</p>
-      <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={pending} onClick={onNeu}>{simulation ? 'Variante zurücksetzen' : 'Eingaben verwerfen'}</button>{simulation && <button type="button" className={button} disabled={pending} onClick={surface?.close ?? onNeu}>Verwerfen</button>}<button type="submit" className={`${button} bg-brand-800 text-white`} disabled={pending || stale}>Auswirkungen ansehen</button></div>
+      {versucht && !validation.ok && <p id={errorId} tabIndex={-1} role="alert" className="text-destructive">{validation.meldung}</p>}
+      <p role="status" className="text-sm text-foreground">{Object.keys(eingabe).some(k => k !== 'stages' && k !== 'duration' && k !== 'verteilung') || (dauerArt === 'etappen' ? !!eingabe.stages?.length : dauerArt === 'verteilen' ? verteilungGeaendert : 'duration' in eingabe) ? 'Entwurf · noch nicht gespeichert' : 'Bisher keine Eingaben geändert'}</p>
+      <div className="flex flex-wrap gap-3"><button type="button" className={button} disabled={pending} onClick={onNeu}>{simulation ? 'Variante zurücksetzen' : 'Eingaben verwerfen'}</button>{simulation && <button type="button" className={button} disabled={pending} onClick={surface?.close ?? onNeu}>Verwerfen</button>}<button type="submit" className={`${button} bg-primary text-primary-foreground`} disabled={pending || stale}>Auswirkungen ansehen</button></div>
     </form>}
   </div>
 }

@@ -66,42 +66,37 @@ function block(quelle: string, kopf: string): string {
   return quelle.slice(start, quelle.indexOf('}', start))
 }
 
-test('Auswahlfeld hell: Farbpaare der Klasse .jet-wahl erreichen 4,5 : 1 und die Kontur 3 : 1', () => {
-  const hell = block(weissMint, '[data-white-mint="home"],\n.workspace-shell[data-workspace-theme="light"] {')
-  const karte = kanaele(wertAus(hell, '--card'))
-  const gedaempft = kanaele(wertAus(hell, '--muted'))
-  const text = kanaele(wertAus(hell, '--muted-foreground'))
-  const primaer = semantisch(globals, '--primary')
-  const primaerText = semantisch(globals, '--primary-foreground')
-  const kante = hex(wertAus(weissMint, '--white-mint-control'))
-  assert.ok(kontrast(text, karte) >= 4.5, 'ungewählt auf Karte')
-  assert.ok(kontrast(text, gedaempft) >= 4.5, 'ungewählt beim Zeigen')
-  assert.ok(kontrast(primaerText, primaer) >= 4.5, 'gewählt')
-  assert.ok(kontrast(primaer, karte) >= 3, 'gewählte Fläche gegen Karte (nicht nur Farbe)')
-  assert.ok(kontrast(kante, karte) >= 3, 'Kontur gegen Karte')
-  assert.match(hell, /--steuerkante: var\(--white-mint-control\)/)
-})
+/** Die semantischen Kanäle stehen je Darstellung einmal als `--thema-…` und fliessen in `--card`, `--primary` usw. */
+const THEMEN = [
+  ['hell', block(weissMint, ':root,\n.at-visitor-preview[data-workspace-theme="light"] {')],
+  ['dunkel', block(weissMint, 'html[data-workspace-theme="dark"],\n.workspace-shell[data-workspace-theme="dark"],')],
+] as const
 
-test('Auswahlfeld dunkel: Farbpaare und Kontur erreichen die Grenzen auf Panel, Grund und Weich', () => {
-  const dunkel = block(flaechen, 'html[data-workspace-theme="dark"] .workspace-shell,')
-  const panel = hex(wertAus(dunkel, '--workspace-panel'))
-  const grund = hex(wertAus(dunkel, '--workspace-bg'))
-  const weich = hex(wertAus(dunkel, '--workspace-soft'))
-  const karte = kanaele(wertAus(dunkel, '--card'))
-  const gedaempft = kanaele(wertAus(dunkel, '--muted'))
-  const text = kanaele(wertAus(dunkel, '--muted-foreground'))
-  const primaer = kanaele(wertAus(dunkel, '--primary'))
-  const primaerText = kanaele(wertAus(dunkel, '--primary-foreground'))
-  const kante = hex(wertAus(dunkel, '--workspace-control'))
-  assert.ok(kontrast(text, karte) >= 4.5, 'ungewählt auf Karte')
-  assert.ok(kontrast(text, gedaempft) >= 4.5, 'ungewählt beim Zeigen')
-  assert.ok(kontrast(primaerText, primaer) >= 4.5, 'gewählt')
-  assert.ok(kontrast(primaer, panel) >= 3, 'gewählte Fläche gegen Panel (nicht nur Farbe)')
-  for (const [name, flaeche] of [['Panel', panel], ['Grund', grund], ['Weich', weich]] as const) {
-    assert.ok(kontrast(kante, flaeche) >= 3, `Kontur gegen ${name}`)
+for (const [name, werte] of THEMEN) {
+  test(`Auswahlfeld ${name}: Farbpaare der Klasse .jet-wahl erreichen 4,5 : 1 und die Kontur 3 : 1`, () => {
+    const karte = semantisch(werte, '--thema-card')
+    const grund = semantisch(werte, '--thema-canvas')
+    const gedaempft = semantisch(werte, '--thema-soft')
+    const text = semantisch(werte, '--thema-muted')
+    const primaer = semantisch(werte, '--thema-primary')
+    const primaerText = semantisch(werte, '--thema-primary-ink')
+    const kante = hex(wertAus(werte, '--white-mint-control'))
+    assert.ok(kontrast(text, karte) >= 4.5, 'ungewählt auf Karte')
+    assert.ok(kontrast(text, gedaempft) >= 4.5, 'ungewählt beim Zeigen')
+    assert.ok(kontrast(primaerText, primaer) >= 4.5, 'gewählt')
+    assert.ok(kontrast(primaer, karte) >= 3, 'gewählte Fläche gegen Karte (nicht nur Farbe)')
+    for (const [ort, flaeche] of [['Karte', karte], ['Grund', grund], ['Weich', gedaempft]] as const) {
+      assert.ok(kontrast(kante, flaeche) >= 3, `Kontur gegen ${ort}`)
+    }
+    assert.deepEqual(semantisch(werte, '--thema-control'), [...kante], 'Eingabekontur nimmt die Steuerkante')
+  })
+}
+
+test('Beide Darstellungen teilen eine Zuordnung: semantische Namen zeigen auf die Themenwerte', () => {
+  for (const [ziel, quelle] of [['--card', '--thema-card'], ['--muted', '--thema-soft'], ['--muted-foreground', '--thema-muted'], ['--primary', '--thema-primary'], ['--primary-foreground', '--thema-primary-ink'], ['--input', '--thema-control']]) {
+    assert.ok(weissMint.includes(`${ziel}: var(${quelle});`), `${ziel} ← ${quelle}`)
   }
-  assert.deepEqual(kanaele(wertAus(dunkel, '--input')), [...kante], 'Eingabekontur nimmt die Steuerkante')
-  assert.match(dunkel, /--steuerkante: var\(--workspace-control\)/)
+  assert.match(weissMint, /--steuerkante: var\(--white-mint-control\)/)
 })
 
 test('Zentrale Klasse .jet-wahl: semantisches Paar je Zustand, Häkchen, Kontrastmodus, keine Paletten-Utilities', () => {
@@ -150,20 +145,19 @@ test('Die Auswahlfelder von Meine Reisen, Einreise, Karte und 12Go nutzen die ze
   assert.match(sammlung, /min-h-11/, 'Mindestgrösse 44 px bleibt')
 })
 
-test('Fokus: zweifarbiger Ring in der hellen Shell, Reisekopf-Regeln gewinnen gegen die allgemeine Regel', () => {
-  assert.match(weissMint, /\.workspace-shell\[data-workspace-theme="light"\] :where\(a, button, summary, input, select, textarea\):focus-visible \{\s*outline: 3px solid var\(--white-mint-ink\);\s*outline-offset: 3px;\s*box-shadow: 0 0 0 6px var\(--white-mint-focus-halo\);/)
+test('Fokus: zweifarbiger Ring in beiden Darstellungen, Reisekopf-Regeln gewinnen gegen die allgemeine Regel', () => {
+  assert.match(weissMint, /\[data-white-mint="home"\] :focus-visible,\n\.workspace-shell :where\(a, button, summary, input, select, textarea, \[tabindex\]\):focus-visible \{\s*outline: 2px solid var\(--white-mint-ink\);\s*outline-offset: 2px;\s*box-shadow: 0 0 0 4px var\(--white-mint-focus-halo\);/)
   assert.match(flaechen, /\.workspace-content \.bildnachweis-knopf:focus-visible \{[^}]*outline: 3px solid #e8fa91/)
   assert.doesNotMatch(flaechen, /^\.bildnachweis-knopf:focus-visible/m)
 })
 
-test('Schriftgrösse und Hydration: Kopfzeile über dem Reisekopf, Ring der Navigation, dunkle Tinte auf Limette vor der Hydration', () => {
+test('Hydration: das Attribut auf html genügt, die dunklen Werte hängen nicht an der Shell', () => {
   const kopfzeile = lesen('components/workspace/workspace.css')
   assert.match(kopfzeile, /\.workspace-header\[data-flow="true"\] \{ position: relative; \}/)
   assert.doesNotMatch(kopfzeile, /\.workspace-header\[data-flow="true"\] \{ position: static; \}/)
-  assert.match(flaechen, /:where\(\[data-workspace-theme="dark"\]\) :where\(\.workspace-nav-link, \.workspace-open-trip\):focus-visible \{\s*outline-offset: 1px;/)
-  const spiegel = /html\[data-workspace-theme="dark"\] \.workspace-shell\[data-workspace-theme="light"\] \.workspace-content :is\(\.bg-citrus-400, \.bg-citrus-400\\\/55\)(?:,|\s*\{)/
-  assert.match(flaechen, spiegel)
-  const textRegel = flaechen.indexOf('.workspace-content :is(.text-brand-600, .text-brand-700')
-  const limette = flaechen.search(spiegel)
-  assert.ok(textRegel >= 0 && limette > textRegel, 'Die Limetten-Regel muss nach der Text-Spiegelung stehen, damit sie bei gleichem Gewicht gewinnt')
+  assert.match(weissMint, /^html\[data-workspace-theme="dark"\],\n\.workspace-shell\[data-workspace-theme="dark"\],/m)
+  // Keine zweite Regelliste: Ausserhalb der Werte gibt es keine Farbregel nur für Dunkel.
+  for (const datei of ['components/workspace/workspace.css', 'components/workspace/workspace-surfaces.css', 'components/workspace/workspace-niveau.css']) {
+    assert.doesNotMatch(lesen(datei), /data-workspace-theme="dark"[^{]*\{[^}]*(?:color|background)[^:]*:\s*(?:#|rgb)/, datei)
+  }
 })

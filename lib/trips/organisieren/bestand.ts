@@ -1,9 +1,10 @@
 // lib/trips/organisieren/bestand.ts
 //
-// «Das hast du schon» in Organisieren: die Planpunkte einer Kategorie, die
+// «In deiner Reise» in Organisieren: die Planpunkte einer Kategorie, die
 // schon in der Reise stehen. Stand und Preis kommen aus denselben Regeln wie
 // das Kostenbild, damit beide Stellen nie verschieden urteilen.
 
+import { leistungsstandText } from '@/lib/trips/angebot-buchung-anzeige'
 import { planpunktWann } from '@/lib/trips/datum-anzeige'
 import { gespeicherterPreis, kostenStand, type GespeicherterPreis, type KostenStand } from '@/lib/trips/kostenbild'
 import { inventar } from '@/lib/trips/trip-plan-integrated/day'
@@ -22,6 +23,8 @@ export type BestandEintrag = {
   id: string
   titel: string
   stand: KostenStand
+  /** Derselbe Wortlaut wie im Reiseplan: «Von dir als gebucht markiert», «Noch nicht gebucht» oder «Geplant». */
+  standText: string
   preis: GespeicherterPreis
   /** Lesbarer Zeitpunkt, etwa «10. Feb. · 13:05» oder «10.–13. Feb.»; `null`, wenn kein Datum gespeichert ist. */
   wann: string | null
@@ -53,6 +56,7 @@ export function organisierenBestand(
       id: punkt.id,
       titel: punkt.title,
       stand: kostenStand(punkt),
+      standText: leistungsstandText(punkt),
       preis: gespeicherterPreis(punkt),
       wann: planpunktWann(punkt, datum),
     }))

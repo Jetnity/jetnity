@@ -68,7 +68,10 @@ export function BildnachweisKnopf({
   useLayoutEffect(() => {
     const feld = feldRef.current
     const huelle = huelleRef.current
-    if (!offen || !feld || !huelle) return
+    if (!offen || !feld || !huelle) {
+      if (feld) feld.style.transform = ''
+      return
+    }
     const h = huelle.getBoundingClientRect()
     setGewendet(
       feldRichtungWaehlen(richtung, {
@@ -78,7 +81,16 @@ export function BildnachweisKnopf({
         fensterHoehe: window.innerHeight,
       }),
     )
-  }, [offen, richtung])
+    // Auf der Reisekarte darf das Feld das Optionsmenü nicht verdecken.
+    const menue = huelle.closest('.reisekarte')?.querySelector('[data-reisen-menue] summary')
+    feld.style.transform = ''
+    if (menue instanceof HTMLElement) {
+      const feldKasten = feld.getBoundingClientRect()
+      const menueKasten = menue.getBoundingClientRect()
+      const deckt = feldKasten.top < menueKasten.bottom + 4 && feldKasten.bottom > menueKasten.top && feldKasten.left < menueKasten.right && feldKasten.right > menueKasten.left
+      if (deckt) feld.style.transform = `translateY(${Math.ceil(menueKasten.bottom + 4 - feldKasten.top)}px)`
+    }
+  }, [offen, richtung, gewendet])
 
   useEffect(() => {
     if (!offen) return

@@ -24,7 +24,7 @@ function passHinweis(pass: string, personen: EinreisePrueferVorbelegung['persone
   return namen ? `Gehört zu: ${namen}` : 'Bei keiner reisenden Person dieser Reise hinterlegt.'
 }
 
-const sekundär = 'wde-aktion-sekundaer inline-flex min-h-11 items-center justify-center rounded-full border border-line-200 px-4 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
+const sekundär = 'wde-aktion-sekundaer inline-flex min-h-11 items-center justify-center rounded-full border border-input px-4 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
 /**
  * Öffentlicher Länderprüfer. Nur die freigegebene CH→DE-Abfrage geht an den bestehenden Controller.
@@ -98,32 +98,29 @@ export default function EinreiseLaenderpruefer({
   }
 
   return (
-    <section className="wde-pruefer mx-auto grid w-full min-w-0 max-w-3xl gap-6 text-brand-800" aria-labelledby={`${id}-titel`}>
+    <section className="wde-pruefer mx-auto grid w-full min-w-0 max-w-3xl gap-6 text-foreground" aria-labelledby={`${id}-titel`}>
       <header className="wde-intro grid gap-2">
         {eingebettet ? (
           <h2 id={`${id}-titel`} className="wde-titel text-title">
             Einreise und Visum prüfen
           </h2>
         ) : (
-          <>
-            <p className="text-kicker uppercase text-brand-600">Einreise & Visum</p>
-            <h1 id={`${id}-titel`} className="text-display [overflow-wrap:anywhere]">
-              Einreise und Visum prüfen
-            </h1>
-          </>
+          <h1 id={`${id}-titel`} className="text-display [overflow-wrap:anywhere]">
+            Einreise und Visum prüfen
+          </h1>
         )}
-        <p className="wde-einleitung max-w-prose text-body text-ink-900">
+        <p className="wde-einleitung max-w-prose text-body text-muted-foreground">
           {vorausgefuellt
             ? 'Zielland und Pässe sind aus deiner Reise vorausgefüllt. Prüfe sie und tippe auf «Einreise anzeigen». Die Auskunft erscheint für jeden Pass getrennt.'
             : 'Wähle das Zielland und den Pass. Die Auskunft erscheint hier, für jeden Pass getrennt.'}
         </p>
       </header>
-      <form onSubmit={senden} noValidate className="wde-form grid gap-5 rounded-3xl border border-line-200 bg-white px-4 py-5 sm:px-6">
+      <form onSubmit={senden} noValidate className="wde-form grid gap-5 rounded-card border border-border bg-card px-4 py-5 sm:px-6">
         <div className="wde-ziel grid gap-3">
           <LandFeld id={`${id}-ziel`} label="Zielland" value={ziel} optional={false} searchable onChange={(land) => zuruecksetzen(() => setZiel(land))} />
           {vorbelegung && vorbelegung.ziele.length > 1 ? (
             <div role="group" aria-label="Länder dieser Reise" className="wde-reiseziele flex flex-wrap items-center gap-2" data-einreise-reiseziele>
-              <span className="text-xs leading-5 text-ink-800">Länder dieser Reise:</span>
+              <span className="text-xs leading-5 text-muted-foreground">Länder dieser Reise:</span>
               {vorbelegung.ziele.map((code) => (
                 <button
                   key={code}
@@ -141,7 +138,7 @@ export default function EinreiseLaenderpruefer({
         <fieldset className="wde-paesse grid gap-3">
           <legend className="wde-legende mb-2 text-base font-semibold">Pass / Staatsangehörigkeit</legend>
           {vorbelegung && vorbelegung.personen.length > 1 ? (
-            <p className="text-xs leading-5 text-ink-800">
+            <p className="text-xs leading-5 text-muted-foreground">
               Ein Eintrag je Pass. Unter jedem Pass steht, wem er gehört. Wer zwei Pässe hat, steht bei beiden.
             </p>
           ) : null}
@@ -174,12 +171,12 @@ export default function EinreiseLaenderpruefer({
             </button>
           ) : null}
           {vorbelegung && vorbelegung.personen.length > 0 ? (
-            <div className="wde-vorbelegung grid gap-2 rounded-2xl bg-surface-25 px-3 py-3 text-xs leading-5 text-ink-800" data-einreise-vorbelegung>
-              <p className="text-sm font-semibold text-brand-800">Pässe der Reisenden aus dieser Reise</p>
+            <div className="wde-vorbelegung grid gap-2 rounded-card bg-muted px-3 py-3 text-xs leading-5 text-muted-foreground" data-einreise-vorbelegung>
+              <p className="text-sm font-semibold text-foreground">Pässe der Reisenden aus dieser Reise</p>
               <ul className="wde-personen grid gap-1">
                 {vorbelegung.personen.map((person) => (
                   <li key={person.clientRef} className="break-words" data-einreise-vorbelegung-person={person.paesse.length > 0 ? 'angegeben' : 'offen'}>
-                    <span className="font-semibold text-brand-800">{person.label}:</span> {person.text}
+                    <span className="font-semibold text-foreground">{person.label}:</span> {person.text}
                   </li>
                 ))}
               </ul>
@@ -204,25 +201,25 @@ export default function EinreiseLaenderpruefer({
         <button
           type="submit"
           disabled={!bereit || stand.phase === 'loading'}
-          className="wde-submit min-h-11 rounded-full border border-transparent bg-brand-800 px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:cursor-not-allowed disabled:border-dashed disabled:border-muted-foreground disabled:bg-muted disabled:text-muted-foreground"
+          className="wde-submit min-h-11 rounded-full border border-transparent bg-primary px-5 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 disabled:cursor-not-allowed disabled:border-dashed disabled:border-muted-foreground disabled:bg-muted disabled:text-muted-foreground"
         >
           {stand.phase === 'loading' ? 'Angaben werden geladen' : 'Einreise anzeigen'}
         </button>
       </form>
-      {stand.phase === 'error' ? <p role="alert" className="wde-fehler max-w-prose text-sm leading-6 text-ink-900">{stand.message}</p> : null}
+      {stand.phase === 'error' ? <p role="alert" className="wde-fehler max-w-prose text-sm leading-6 text-foreground">{stand.message}</p> : null}
       {sicht ? (
         <div className="wde-ergebnis grid gap-3">
           <h2 ref={ergebnisTitel} tabIndex={-1} className="wde-ergebnis-titel text-title outline-none">
             Einreise nach {sicht.zielLabel}
           </h2>
           {sicht.synthetisch ? (
-            <p className="wde-testhinweis rounded-xl border border-line-200 bg-citrus-300 px-3 py-3 text-sm font-semibold text-brand-900">
+            <p className="wde-testhinweis rounded-xl border border-border bg-status-achtung-soft px-3 py-3 text-sm font-semibold text-status-achtung">
               Synthetische Testdaten · Keine echte Einreiseauskunft
             </p>
           ) : null}
-          {sicht.hinweis ? <p role="status" className="wde-ergebnis-hinweis max-w-prose text-sm leading-6 text-ink-900">{sicht.hinweis}</p> : null}
+          {sicht.hinweis ? <p role="status" className="wde-ergebnis-hinweis max-w-prose text-sm leading-6 text-foreground">{sicht.hinweis}</p> : null}
           {sicht.zielCode === 'AT' && !atVisitorPreview && !atApprovedCopy ? (
-            <div className="wde-geschlossen rounded-3xl border border-line-200 px-4 py-4" data-throughput-separated="closed">
+            <div className="wde-geschlossen rounded-card border border-border px-4 py-4" data-throughput-separated="closed">
               <ThroughputErgebnis surface="public" view={closedVisitorView(sicht.citizenshipCodes)} />
             </div>
           ) : (atVisitorPreview && sicht.zielCode === 'AT') || (atApprovedCopy && sicht.zielCode === 'AT') ? (

@@ -1,6 +1,6 @@
 'use client'
 
-const feld = 'min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line-200 bg-white px-3 py-2 text-base focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/10'
+const feld = 'min-h-11 w-full min-w-0 max-w-full rounded-control border border-input bg-card px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-foreground/15'
 
 export default function NutzerpreisFelder({
   betrag,
@@ -14,10 +14,10 @@ export default function NutzerpreisFelder({
   onChange: (next: { priceAmount: number | null; priceCurrency: string | null }) => void
 }) {
   return <fieldset disabled={disabled} className="grid min-w-0 gap-3" data-weitere-nutzerpreis>
-    <legend className="mb-1 font-semibold">Eigener Gesamtpreis</legend>
-    <p className="text-sm">Nutzerangabe für diesen Planpunkt. Keine Anbieterbestätigung und keine Aufteilung auf Personen oder Flugsegmente.</p>
+    <legend className="mb-1 font-semibold text-foreground">Eigener Gesamtpreis</legend>
+    <p className="text-sm text-muted-foreground">Nutzerangabe für diesen Eintrag. Keine Anbieterbestätigung und keine Aufteilung auf Personen oder Flugsegmente.</p>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-      <label className="grid min-w-0 gap-1 text-sm">Betrag, optional
+      <label className="grid min-w-0 gap-1 text-sm text-foreground">Betrag, optional
         <input
           className={feld}
           type="number"
@@ -32,7 +32,7 @@ export default function NutzerpreisFelder({
           })}
         />
       </label>
-      <label className="grid min-w-0 gap-1 text-sm">Originalwährung
+      <label className="grid min-w-0 gap-1 text-sm text-foreground">Originalwährung
         <input
           className={feld}
           placeholder="z. B. CHF oder EUR"
@@ -45,6 +45,6 @@ export default function NutzerpreisFelder({
         />
       </label>
     </div>
-    <p className="text-sm">Ohne Betrag bleibt der Preis offen. 0 bedeutet kostenlos.</p>
+    <p className="text-sm text-muted-foreground">Ohne Betrag bleibt der Preis offen. 0 bedeutet kostenlos.</p>
   </fieldset>
 }

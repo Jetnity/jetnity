@@ -9,11 +9,11 @@
 import * as React from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
-import { standAusSitzung, type Sitzungsstand } from '@/lib/auth/oeffentliche-navigation'
+import useSitzungsstand from '@/components/layout/useSitzungsstand'
 import { genericCreateCtaFuerSitzung } from '@/lib/trips/create-entry'
 import { GASTSPEICHER_AKTUALISIERT, SCHLUESSEL, gastspeicherLaden } from '@/lib/trips/gastspeicher'
-import { createBrowserClient } from '@/lib/supabase/client'
 
 type GastCreateLinkProps = {
   createHref?: string
@@ -21,14 +21,10 @@ type GastCreateLinkProps = {
   className?: string
   onClick?: () => void
   children?: React.ReactNode
-}
-
-function clientHolen() {
-  try {
-    return createBrowserClient()
-  } catch {
-    return null
-  }
+  /** Der Link fehlt auf der Seite, zu der er führen würde. «Reise fortsetzen» in der offenen Reise täte nichts. */
+  amZielVerbergen?: boolean
+  /** Inhalt, wenn der Link stattdessen die bestehende Gastreise öffnet. Ohne Angabe steht dort nur das Wort. */
+  fortsetzen?: React.ReactNode
 }
 
 export default function GastCreateLink({
@@ -37,8 +33,11 @@ export default function GastCreateLink({
   className,
   onClick,
   children,
+  amZielVerbergen = false,
+  fortsetzen,
 }: GastCreateLinkProps) {
-  const [sitzung, setSitzung] = React.useState<Sitzungsstand>('unbekannt')
+  const pathname = usePathname()
+  const sitzung = useSitzungsstand()
   const [href, setHref] = React.useState(createHref)
   const [label, setLabel] = React.useState(createLabel)
   const [ersetzen, setErsetzen] = React.useState(false)
@@ -49,21 +48,6 @@ export default function GastCreateLink({
     return () => {
       lebt.current = false
     }
-  }, [])
-
-  React.useEffect(() => {
-    const client = clientHolen()
-    if (!client) return
-
-    void client.auth.getSession().then(({ data }) => {
-      if (lebt.current) setSitzung(standAusSitzung(Boolean(data.session)))
-    })
-
-    const { data: beobachter } = client.auth.onAuthStateChange((_ereignis, aktuelleSitzung) => {
-      if (lebt.current) setSitzung(standAusSitzung(Boolean(aktuelleSitzung)))
-    })
-
-    return () => beobachter.subscription.unsubscribe()
   }, [])
 
   React.useEffect(() => {
@@ -99,9 +83,11 @@ export default function GastCreateLink({
     }
   }, [createHref, createLabel, sitzung])
 
+  if (amZielVerbergen && href === pathname) return null
+
   return (
     <Link href={href as Route} className={className} onClick={onClick}>
-      {ersetzen ? label : (children ?? label)}
+      {ersetzen ? (fortsetzen ?? label) : (children ?? label)}
     </Link>
   )
 }

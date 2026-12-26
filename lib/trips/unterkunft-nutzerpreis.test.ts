@@ -144,7 +144,7 @@ test('Datumsvariante, Audit und Change Impact erhalten die Herkunft und den offe
     assert.ok(v.ok)
     for (const seite of [v.bericht.vorher, v.bericht.nachher]) {
       assert.match(seite.audit.sections.find(s => s.domain === 'costs')!.detail, /300/)
-      assert.match(seite.audit.sections.find(s => s.domain === 'costs')!.detail, /Preisstand unbekannt/)
+      assert.ok(seite.audit.notChecked.some(grenze => /beim Anbieter gilt:.*Preis/.test(grenze)), 'der Preisstand bleibt offen')
       assert.equal(seite.kosten.posten.find(p => p.id === item.id)?.quelle, 'nutzer')
     }
     assert.deepEqual(v.bericht.preisdifferenzen, [])

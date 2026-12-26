@@ -308,7 +308,7 @@ AP-4 ergänzt den gespeicherten Lifecycle `trips.status = archived` um einen ein
 | --- | --- | --- |
 | Domain | `lib/account/reise-archiv.ts` | Archivfilter getrennt von AP-3-Datumsgruppen; Restore-Provenienz fail-closed |
 | Schreibweg | `lib/trips/archiv-aktionen.ts` | `reiseArchivLebenszyklus`; `konto()` / `auth.getUser()`; Anon-Key; Owner-RLS; Optimistic Guard gegen Status plus gelesenes `updated_at` |
-| `/reisen` | `KontoReisenGruppen` + `KontoReiseEintrag` | Aktiv/Kommend/Vergangen/Ohne Datum ohne archivierte Reisen; eigener Abschnitt **Archiv** |
+| `/reisen` | `KontoReisenAnsicht` + `MyTripsCollection` | laufende, kommende und undatierte Reisen als Karten, vergangene als Zeilen, archivierte im zugeklappten Abschnitt **Archiv**; Rückmeldung zur Archivaktion über der Liste |
 | Übersicht | `lib/account/naechste-reise.ts` | archivierte Reise bleibt kein Fortsetzen |
 | Provenienz | `trips.metadata.account_archive.previous_status` | namespaced Begleitinformation; keine Migration |
 
@@ -393,7 +393,7 @@ Freitext → Eingabeprüfung → Modellzustand → Routing (Terra/Sol)
 | Systemregeln | `lib/reisevorschlag/regeln.ts` | der einzige Prompt, den Jetnity schreibt |
 | Routing | `lib/reisevorschlag/routing.ts` | Terra Standard, Sol bei Komplexität, Luna nie automatisch |
 | Vorgaben | `lib/reisevorschlag/vorgaben.ts` | harte Constraints, höchstens eine Korrektur |
-| Fortschritt | `lib/reisevorschlag/fortschritt.ts` | zeitgesteuerte Phasen ohne erfundene Prozente |
+| Warten | `components/trips/Planungsfortschritt.tsx` | sagt nur, dass es läuft und wie lange es meist dauert; keine Schritte, keine Prozente |
 | Normalisierung | `lib/reisevorschlag/normalisierung.ts` | Steuerzeichen und Preisangaben aus Modelltext |
 | Ablauf | `lib/reisevorschlag/erzeugen.ts` | die Kette oben, mit Ports statt Verbindungen |
 | Abbildung | `lib/reisevorschlag/abbildung.ts` | Vorschlag → `Trip` (Gast) bzw. `ReiseNutzlast` (Konto) |

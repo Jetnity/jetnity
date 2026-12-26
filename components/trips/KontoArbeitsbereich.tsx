@@ -20,7 +20,6 @@ import OfficialTruthPilotForm from './OfficialTruthPilotForm'
 import { useOfficialTruthPilot } from './useOfficialTruthPilot'
 import { useAcceptedStoreTrip,useOfficialTruthReadOwnership } from './useAcceptedStoreTrip'
 import { useRouter } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
 
 import { activityInReiseUebernehmen } from '@/lib/activities/aktionen'
 import type { ActivityOptionSichtbar } from '@/lib/activities/client-sicht'
@@ -48,6 +47,8 @@ import HotelBereich from '@/components/trips/HotelBereich'
 import ReiseAenderung from '@/components/trips/ReiseAenderung'
 import Reisebegleiter from '@/components/trips/Reisebegleiter'
 import TripWorkspace from '@/components/trips/TripWorkspace'
+import ReiseoptionenMenue from '@/components/trips/uebersicht/ReiseoptionenMenue'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import type { Trip, TripItem } from '@/types/trips'
 
 /** Per-mounted-workspace response order; called only by event handlers, never while rendering. */
@@ -111,10 +112,6 @@ export default function KontoArbeitsbereich({
 
   const loeschen = async () => {
     if (loescht) return
-    const sicher = window.confirm(
-      `„${reise.title}" wird mit allen Tagen und Planpunkten gelöscht. Das lässt sich nicht rückgängig machen.`,
-    )
-    if (!sicher) return
 
     invalidate()
     setLoeschmeldung('')
@@ -355,23 +352,22 @@ export default function KontoArbeitsbereich({
       }
       hinweis={
         loeschmeldung ? (
-          <p role="alert" className="mt-5 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className="mt-5 rounded-control bg-status-achtung-soft px-4 py-3 text-body text-foreground">
             {loeschmeldung}
           </p>
         ) : null
       }
       reiseoptionen={
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={loeschen}
-            disabled={loescht}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-2 text-left text-sm font-medium text-white/70 transition hover:text-white disabled:pointer-events-none disabled:opacity-50"
-          >
-            <Trash2 className="h-4 w-4 shrink-0" />
-            {loescht ? 'Reise wird gelöscht …' : 'Reise löschen'}
-          </button>
-        </div>
+        <ReiseoptionenMenue
+          reise={reise}
+          loeschen={{
+            label: 'Reise löschen',
+            frage: `«${reiseTitelAnzeigen(reise)}» löschen?`,
+            folge: 'Alle Tage und Einträge werden gelöscht. Das lässt sich nicht rückgängig machen.',
+            laeuft: loescht,
+            ausfuehren: () => void loeschen(),
+          }}
+        />
       }
     />
     </div>

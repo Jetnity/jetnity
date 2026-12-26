@@ -20,8 +20,7 @@ function Flaeche() {
       <TripWorkspacePlan
         reise={reise}
         ohneTag={reise.ohneTag}
-        aktiverTag={tag}
-        kompakt={false}
+        kanonischerTagId={tag}
         onTagWechseln={setTag}
         onPunktAnlegen={async () => null}
         onPunktBearbeiten={editorTest ? async () => null : undefined}

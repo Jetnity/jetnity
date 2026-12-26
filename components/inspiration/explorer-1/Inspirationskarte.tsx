@@ -1,47 +1,40 @@
-'use client'
-
 import { ArrowRight } from 'lucide-react'
+
 import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
 import { THEMEN, type EntdeckenZiel } from '@/lib/inspiration/explorer-1/katalog'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 import { motivVariante } from '@/lib/ui/motiv-variante'
 
+/**
+ * Eine Reiseidee. Die ganze Karte führt in die Planung; das Bild liegt ab `sm` rechts, damit sein ⓘ in beiden
+ * Anordnungen in der oberen rechten Ecke über dem Link bleibt.
+ */
 export default function Inspirationskarte({ ziel, zuerst, foto = null }: { ziel: EntdeckenZiel; zuerst: boolean; foto?: UnsplashFoto | null }) {
+  const themen = ziel.themen.map((id) => THEMEN.find((thema) => thema.id === id)?.label).filter(Boolean).join(', ')
   return (
     <Ortsbildgruppe>
-    <div className="relative h-full min-w-0">
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-panel border border-border bg-card shadow-card">
-      <div data-motiv={motivVariante(ziel.name)} className="relative aspect-[16/10] bg-muted">
-        <Ortsbild foto={foto} eager={zuerst} className="object-cover" />
-      </div>
-      <div className="flex flex-1 flex-col p-5 sm:p-7">
-        <p className="text-meta text-muted-foreground">{ziel.country}</p>
-        <h3 className="mt-1 text-3xl font-semibold tracking-[-0.035em] text-foreground">{ziel.name}</h3>
-        <ul aria-label="Redaktionelle Themen" className="mt-3 flex flex-wrap gap-2">
-          {ziel.themen.map((id) => <li key={id} className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">{THEMEN.find((thema) => thema.id === id)?.label}</li>)}
-        </ul>
-        <p className="mt-4 text-body text-muted-foreground">{ziel.beschreibung}</p>
-        <details className="mt-4 rounded-card border border-border p-1">
-          <summary className="min-h-11 cursor-pointer rounded-control px-3 py-3 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-            Reiseidee für {ziel.name}
-          </summary>
-          <div className="px-3 pb-3 text-body text-muted-foreground">
-            <p>{ziel.idea}</p>
-            <p className="mt-2">Ein Vorschlag zum Anpassen. Dauer und Aktivitäten sind Ideen; deine Daten und Wünsche legst du in der Planung fest.</p>
+      <div className="relative h-full min-w-0">
+        <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-card border border-border bg-card hover:border-input sm:flex-row-reverse">
+          <div data-motiv={motivVariante(ziel.name)} className="relative aspect-[16/9] shrink-0 bg-muted sm:aspect-auto sm:w-2/5">
+            <Ortsbild foto={foto} eager={zuerst} className="object-cover" />
           </div>
-        </details>
-        <div className="mt-auto pt-5">
-          {ziel.href ? (
-            <a href={ziel.href} className="flex min-h-11 items-center justify-between gap-3 rounded-control bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
-              Reise mit diesem Ziel planen<span className="sr-only">: {ziel.name}</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </a>
-          ) : <p role="status" className="text-meta text-muted-foreground">Dieses Ziel kann gerade nicht an die Planung übergeben werden.</p>}
-        </div>
+          <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
+            <h3 className="text-title text-foreground [overflow-wrap:anywhere]">{ziel.name}</h3>
+            <p className="mt-0.5 text-meta text-muted-foreground">{[ziel.country, themen].filter(Boolean).join(' · ')}</p>
+            <p className="mt-3 text-body font-medium text-foreground">{ziel.idea}</p>
+            <p className="mt-2 text-body text-muted-foreground">{ziel.beschreibung}</p>
+            <div className="mt-auto pt-5">
+              {ziel.href ? (
+                <a href={ziel.href} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-input bg-card px-5 text-sm font-semibold text-foreground after:absolute after:inset-0 hover:bg-muted">
+                  Mit dieser Idee planen<span className="sr-only">: {ziel.name}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </a>
+              ) : <p role="status" className="text-meta text-muted-foreground">Dieses Ziel kann gerade nicht an die Planung übergeben werden.</p>}
+            </div>
+          </div>
+        </article>
+        <OrtsbildNachweis foto={foto} ecke="oben-rechts" richtung="unten" />
       </div>
-    </article>
-    <OrtsbildNachweis foto={foto} ecke="oben-rechts" richtung="unten" />
-    </div>
     </Ortsbildgruppe>
   )
 }

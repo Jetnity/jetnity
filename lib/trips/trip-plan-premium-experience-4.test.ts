@@ -3,16 +3,9 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import {
-  PLAN_TAG_DESKTOP_AB_PX,
-  PLAN_TAG_SPALTEN_DESKTOP,
-  PLAN_TAG_SPALTEN_TABLET,
-  PLAN_TAG_TABLET_AB_PX,
   planTagNavigator,
-  planTagSpalten,
   planTageFolgen,
   tagStreifenZiel,
-  tagUnterKanteZiel,
-  tagVertikalZiel,
   type PlanTagRef,
 } from '@/lib/trips/trip-plan-premium-experience-4'
 
@@ -22,21 +15,6 @@ function tage(anzahl: number): PlanTagRef[] {
     dayIndex: index + 1,
   }))
 }
-
-test('lange Reisen bleiben ein Navigator oder ein begrenztes Raster', () => {
-  assert.equal(PLAN_TAG_TABLET_AB_PX, 768)
-  assert.equal(PLAN_TAG_DESKTOP_AB_PX, 1024)
-  assert.equal(planTagSpalten(360), 'navigator')
-  assert.equal(planTagSpalten(390), 'navigator')
-  assert.equal(planTagSpalten(PLAN_TAG_TABLET_AB_PX - 1), 'navigator')
-  assert.equal(planTagSpalten(PLAN_TAG_TABLET_AB_PX), PLAN_TAG_SPALTEN_TABLET)
-  assert.equal(planTagSpalten(PLAN_TAG_DESKTOP_AB_PX - 1), PLAN_TAG_SPALTEN_TABLET)
-  assert.equal(planTagSpalten(PLAN_TAG_DESKTOP_AB_PX), PLAN_TAG_SPALTEN_DESKTOP)
-  assert.equal(planTagSpalten(1440), PLAN_TAG_SPALTEN_DESKTOP)
-  assert.equal(planTagSpalten(1920), PLAN_TAG_SPALTEN_DESKTOP)
-  assert.equal(planTagSpalten(2560), PLAN_TAG_SPALTEN_DESKTOP)
-  assert.equal(PLAN_TAG_SPALTEN_DESKTOP <= 7, true)
-})
 
 test('Tag X von Y folgt der Timeline und erfindet keinen Sprung', () => {
   for (const anzahl of [1, 7, 14, 21, 30, 32]) {
@@ -111,72 +89,31 @@ test('der gewählte Tag bleibt im Streifen, ohne die Seite zu schieben', () => {
   )
 })
 
-test('der gewählte Tag rutscht unter der klebenden Kante frei', () => {
-  assert.equal(
-    tagVertikalZiel({ top: 120, bottom: 164, kante: 88, viewportHeight: 800 }),
-    null,
-  )
-  assert.equal(tagVertikalZiel({ top: 40, bottom: 84, kante: 88, viewportHeight: 800 }), 40 - 96)
-  assert.equal(tagVertikalZiel({ top: 760, bottom: 820, kante: 88, viewportHeight: 800 }), 28)
-  assert.equal(tagVertikalZiel({ top: 20, bottom: 900, kante: 88, viewportHeight: 800 }), 20 - 96)
-  assert.equal(tagUnterKanteZiel({ top: 40, bottom: 84, kante: 88, viewportHeight: 800 }), 40 - 96)
-  assert.equal(tagUnterKanteZiel({ top: 760, bottom: 820, kante: 88, viewportHeight: 800 }), null)
-  assert.equal(tagUnterKanteZiel({ top: 120, bottom: 164, kante: 88, viewportHeight: 800 }), null)
-})
-
-test('der Reiseplan bleibt Darstellung und behält die bestehenden Verträge', () => {
-  const plan = readFileSync('components/trips/TripWorkspacePlan.tsx', 'utf8')
-  assert.match(plan, /timelineAbleiten\(reise, ohneTag, aktiverTag\)/)
-  assert.match(plan, /onTagWechseln/)
-  assert.equal(plan.includes('ersterTagDerEtappe'), false)
-  assert.match(plan, /onTagWechseln\(navigator\.vorherId\)/)
-  assert.match(plan, /onTagWechseln\(navigator\.naechsterId\)/)
+test('der Reiseplan bleibt Darstellung: keine eigene Sortierung, kein Abruf, eine Aktion zum Hinzufügen', () => {
+  const lesen = (datei: string) => readFileSync(`components/trips/${datei}`, 'utf8')
+  const plan = lesen('TripWorkspacePlan.tsx')
+  assert.match(plan, /data-tagesplan-modul="ein" data-plan-premium="4"/)
+  assert.match(plan, /planTagNavigator\(planTageFolgen\(chronologie\.laeufe\), tag\.id\)/)
+  assert.match(plan, /tagesTimelineAbleiten\(tag\.items\)/)
   assert.match(plan, /<PlanpunktEditor/)
-  assert.match(readFileSync('components/trips/PlanpunktEditor.tsx', 'utf8'), /planpunktFormularSchema/)
-  assert.match(plan, /Punkt hinzufügen/)
-  const routeQuelle = readFileSync('components/trips/TripWorkspaceRoute.tsx', 'utf8')
-  assert.match(routeQuelle, /aria-current=\{gewaehlt \? 'date' : undefined\}/)
-  assert.match(routeQuelle, /data-timeline-tag=\{eintrag\.id\}/)
-  assert.match(routeQuelle, /data-timeline-etappe=/)
-  assert.match(routeQuelle, /flex-wrap/)
-  assert.equal(routeQuelle.includes('overflow-x-auto'), false)
-  assert.equal(routeQuelle.includes('data-plan-tag-streifen'), false)
-  assert.match(plan, /data-tagesplan-modul="ein"/)
-  assert.match(plan, /data-plan-premium="4"/)
-  assert.match(plan, /data-plan-navigator="schritt"/)
-  assert.match(plan, /data-plan-tag-datum/)
-  assert.match(plan, /whitespace-nowrap text-sm font-semibold text-brand-800/)
-  assert.equal(plan.includes('w-max shrink-0 snap-start'), false)
-  assert.equal(plan.includes('data-plan-tag-streifen'), false)
-  assert.equal(plan.includes('data-plan-raster'), false)
-  assert.match(plan, /data-plan-tag-kontext/)
-  assert.match(plan, /data-plan-leer/)
-  assert.match(plan, /data-plan-timeline/)
-  assert.match(plan, /data-plan-zeit/)
-  assert.equal(plan.includes('md:hidden'), false)
-  assert.equal(plan.includes('hidden md:grid md:grid-cols-4 lg:grid-cols-7'), false)
-  assert.match(plan, /Vorheriger Tag/)
-  assert.match(plan, /Nächster Tag/)
-  assert.match(plan, /min-h-11 min-w-11/)
-  assert.match(plan, /text-base/)
-  assert.match(plan, /<GespeicherterPreisstand punkt=\{punkt\} \/>/)
-  assert.equal(plan.includes('zum Auswahlzeitpunkt'), false)
-  const preisQuelle = readFileSync('components/trips/LeistungsStatus.tsx', 'utf8')
-  const gespeichert = preisQuelle.slice(
-    preisQuelle.indexOf('export function GespeicherterPreisstand'),
-    preisQuelle.indexOf('export function ExterneAngeboteHinweis'),
-  )
-  assert.match(gespeichert, /<PreisstandHinweis \/>/)
-  assert.equal(gespeichert.includes('suchzeit'), false)
-  assert.equal(gespeichert.includes('zum Auswahlzeitpunkt'), false)
-  assert.equal(preisQuelle.includes('zum Auswahlzeitpunkt'), false)
-  assert.match(readFileSync('lib/trips/angebot-buchung-anzeige.ts', 'utf8'), /export const W3_PREIS_UNBEKANNT = 'Preisstand unbekannt'/)
-  assert.match(plan, /motion-reduce:transition-none/)
-  assert.equal(plan.includes('tagStreifenZiel'), false)
-  assert.match(plan, /tagUnterKanteZiel/)
   assert.equal(plan.includes('.sort('), false)
   assert.equal(plan.includes('fetch('), false)
-  assert.equal(plan.includes('Dieser Tag gehört dir.'), false)
-  assert.equal(plan.includes('grid-cols-8'), false)
-  assert.equal(plan.includes('pointer-fine:text-sm'), false)
+  assert.match(lesen('PlanpunktEditor.tsx'), /planpunktFormularSchema/)
+  const tag = lesen('reiseplan/Tagesansicht.tsx')
+  assert.match(tag, /navigator\.vorherId && onTag\(navigator\.vorherId\)/)
+  assert.match(tag, /navigator\.naechsterId && onTag\(navigator\.naechsterId\)/)
+  assert.equal(tag.split('data-plan-hinzufuegen').length - 1, 1)
+  // Der Streifen hält den gewählten Tag sichtbar, ohne die Seite zu bewegen.
+  const leiste = lesen('reiseplan/Tagesleiste.tsx')
+  assert.match(leiste, /tagStreifenZiel\(/)
+  assert.match(leiste, /aria-current=\{aktiv \? 'date' : undefined\}/)
+  assert.equal(leiste.includes('window.scroll'), false)
+})
+
+test('ohne Preis steht kein Preis; ein Preisstand wird nie behauptet', () => {
+  const eintrag = readFileSync('components/trips/reiseplan/PlanEintrag.tsx', 'utf8')
+  assert.match(eintrag, /preis\.art === 'preis' \? <Preis betrag=\{preis\.betrag\} waehrung=\{preis\.waehrung\}/)
+  for (const datei of ['components/trips/reiseplan/PlanEintrag.tsx', 'components/trips/TripWorkspaceDetail.tsx', 'components/trips/LeistungsStatus.tsx']) {
+    assert.equal(readFileSync(datei, 'utf8').includes('zum Auswahlzeitpunkt'), false, datei)
+  }
 })

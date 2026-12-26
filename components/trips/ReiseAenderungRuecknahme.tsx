@@ -6,7 +6,7 @@ import { gastManuellRueckgaengig } from '@/lib/reiseaenderung/direct/gast'
 import { rueckgabePlanen, RUECKNAHME_FRIST_MS } from '@/lib/reiseaenderung/direct/rueckgaengig'
 import type { Trip, TripSource } from '@/types/trips'
 
-const taste = 'min-h-11 rounded-full border border-line-300 px-4 py-2 text-sm font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50'
+const taste = 'min-h-11 rounded-full border border-input px-4 py-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50'
 
 /**
  * Short-lived, explicit second action after a confirmed trip edit.
@@ -79,23 +79,23 @@ export default function ReiseAenderungRuecknahme({ vorher, nachher, quelle, onGe
     }
   }
 
-  return <section aria-label="Letzte Änderung rückgängig machen" data-w2-ruecknahme="" className="mt-4 grid gap-3 rounded-2xl border border-line-200 bg-surface-25 p-4">
-    {fertig ? <p role="status" className="font-semibold text-brand-800">Änderung rückgängig gemacht. Deine Reise wurde erneut gelesen und gespeichert.</p>
+  return <section aria-label="Letzte Änderung rückgängig machen" data-w2-ruecknahme="" className="mt-4 grid gap-3 rounded-card border border-border bg-muted p-4">
+    {fertig ? <p role="status" className="font-semibold text-foreground">Änderung rückgängig gemacht. Deine Reise wurde erneut gelesen und gespeichert.</p>
       : !moeglich.ok ? <p className="text-sm leading-6">{moeglich.meldung}</p>
       : !fristOffen && !ungewiss ? <p className="text-sm leading-6">Das kurze Zeitfenster für «Änderung rückgängig» ist vorbei. Deine Reise bleibt gespeichert.</p>
       : <>
         <p className="text-sm leading-6">Du kannst die letzte Änderung kurz nach dem Speichern zurücknehmen. Bereits gebuchte Leistungen oder Buchungen bei Anbietern werden nicht geändert.</p>
         {!bestaetigen && !ungewiss && <div><button type="button" className={taste} disabled={pending} onClick={() => setBestaetigen(true)}>Änderung rückgängig</button></div>}
-        {bestaetigen && !ungewiss && <div className="grid gap-3 rounded-xl border border-line-300 bg-white p-3">
+        {bestaetigen && !ungewiss && <div className="grid gap-3 rounded-xl border border-input bg-card p-3">
           <p className="text-sm font-medium">Möchtest du die letzte Änderung deiner Reise wirklich rückgängig machen? Externe Buchungen bleiben unverändert.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={taste + ' bg-brand-800 text-white'} disabled={pending} onClick={() => void ausfuehren()}>Ja, Änderung rückgängig machen</button>
+            <button type="button" className={taste + ' bg-primary text-primary-foreground'} disabled={pending} onClick={() => void ausfuehren()}>Ja, Änderung rückgängig machen</button>
             <button type="button" className={taste} disabled={pending} onClick={() => setBestaetigen(false)}>Abbrechen</button>
           </div>
         </div>}
         {ungewiss && <button type="button" className={taste} disabled={pending} onClick={() => void ausfuehren(true)}>Ergebnis erneut prüfen</button>}
       </>}
     {pending && <p role="status">Rücknahme wird geprüft …</p>}
-    {meldung && <p role="alert" tabIndex={-1} data-w2-ruecknahme-meldung="" className="text-sm text-red-700">{meldung}</p>}
+    {meldung && <p role="alert" tabIndex={-1} data-w2-ruecknahme-meldung="" className="text-sm text-destructive">{meldung}</p>}
   </section>
 }

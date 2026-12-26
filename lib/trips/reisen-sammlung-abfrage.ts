@@ -273,15 +273,16 @@ export function kanonischeAdresse(suche: { getAll(name: string): string[] }): st
   return sammlungHref(anfrage)
 }
 
-const AUSWAHL_NAME: Record<ArchivAuswahl, string> = {
-  alle: 'Alle',
-  offen: 'Offen',
-  archiv: 'Archiv',
+const ANSICHT_NAME: Record<ArchivAuswahl, { allein: string; suche: string }> = {
+  alle: { allein: 'Alle Reisen', suche: 'allen Reisen' },
+  offen: { allein: 'Offene Reisen', suche: 'offenen Reisen' },
+  archiv: { allein: 'Archivierte Reisen', suche: 'archivierten Reisen' },
 }
 
+/** Die Ansicht in Worten, für die Statuszeile: «Suche nach «beta» in offenen Reisen, weitere Seite». */
 export function ansichtPhrase(teile: { q: string; archiv: ArchivAuswahl; fortsetzung: boolean }): string {
-  const wahl = AUSWAHL_NAME[teile.archiv]
-  const kern = teile.q ? `die Suche „${teile.q}“ in ${wahl}` : `ohne Suche in ${wahl}`
+  const name = ANSICHT_NAME[teile.archiv]
+  const kern = teile.q ? `Suche nach «${teile.q}» in ${name.suche}` : name.allein
   return teile.fortsetzung ? `${kern}, weitere Seite` : kern
 }
 

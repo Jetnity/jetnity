@@ -26,7 +26,6 @@ const ZUSTAENDE = new Set<MeineReisenHubAuditZustand>([
   'fehler',
   'grenze',
   'sammlung',
-  'sammlung-leer',
 ])
 
 export default async function MeineReisenAuditSeite({

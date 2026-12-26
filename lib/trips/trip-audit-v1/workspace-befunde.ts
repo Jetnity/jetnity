@@ -7,6 +7,7 @@ import { officialFehlendeAngabenText } from '@/lib/readiness/bezeichnungen'
 import { travellerSlots } from '@/lib/readiness/party'
 import { travellerFehlendeKernfakten } from '@/lib/readiness/traveller-kontext'
 import type { EinreiseUebersichtZeile } from '@/lib/readiness/einreise-kundenanzeige'
+import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { datumVerschieben, kalendertagUtc } from '@/lib/trips/tage'
 import type { Bewegungskante } from '@/lib/mobility/kanten'
 import type { Trip, TripItem } from '@/types/trips'
@@ -117,10 +118,10 @@ export function kantenBeleg(reise: Trip, kante: Bewegungskante, weg: Belege['weg
 export function flugteilePruefen(reise: Trip, items: TripItem[], belege: Belege, melden: Melden): Ergebnis {
   const fluege = items.filter(item => item.kind === 'flight')
   if (!fluege.length) {
-    const detail = 'Kein Flug eingetragen. Die Verkehrsmittelwahl ist offen.'
+    const title = 'Kein Flug eingetragen', detail = 'Womit du reist, ist noch offen.'
     melden({ id: 'flights:no_stored_flight', domain: 'flights', source: 'flugAbdeckung', state: 'unknown',
-      title: 'Kein Flug eingetragen', detail, refs: {}, ersetztHinweis: 'coverage:fluege', evidence: { status: 'no_stored_flight' } })
-    return { coverage: 'unavailable', detail, reasons: [] }
+      title, detail, refs: {}, ersetztHinweis: 'coverage:fluege', evidence: { status: 'no_stored_flight' } })
+    return { coverage: 'unavailable', detail: `${title}. ${detail}`, reasons: [] }
   }
   let unklar = false
   let umstieg = false
@@ -132,7 +133,7 @@ export function flugteilePruefen(reise: Trip, items: TripItem[], belege: Belege,
       title, detail, refs: { itemIds: [item.id] }, evidence: { status: 'incomplete_leg' } })
   }
   for (const item of fluege) {
-    if (!item.routeItinerary?.legs.length) offenerTeil(item, null, 'Flugroute fehlt', 'Für diesen Eintrag ist kein Flugteil gespeichert.')
+    if (!item.routeItinerary?.legs.length) offenerTeil(item, null, 'Flugroute fehlt', 'Für diesen Flug ist noch keine Route eingetragen.')
   }
   const istHeimatflughafen = (iata: string | null | undefined) => !!iata && reise.originPlaceId === `airport:${iata}`
   for (const { item, teil, ab, an } of belege.wege) {
@@ -150,15 +151,15 @@ export function flugteilePruefen(reise: Trip, items: TripItem[], belege: Belege,
         s.origin.airportCode && s.destination.airportCode && kalendertagUtc(s.departureDate) !== null &&
         kalendertagUtc(s.arrivalDate) !== null && uhrzeit(s.departureTime) && uhrzeit(s.arrivalTime))) continue
     offenerTeil(item, teil.flugteil, `Flugteil ${teil.flugteil + 1} nicht vollständig prüfbar`,
-      'Für diesen Flugteil fehlen eindeutige Endpunkte oder lokale Datums- und Zeitangaben.')
+      'Start, Ziel, Datum oder Uhrzeit sind nicht eindeutig.')
   }
-  const wechsel = datumswechsel === 1 ? '1 Flugsegment mit lokalem Datumswechsel' : `${datumswechsel} Flugsegmente mit lokalem Datumswechsel`
-  const anzahlText = fluege.length === 1 ? '1 gespeicherter Flugeintrag' : `${fluege.length} gespeicherte Flugeinträge`
+  const spaeter = datumswechsel === 1 ? '1 Teilflug kommt' : `${datumswechsel} Teilflüge kommen`
   return { coverage: unklar || umstieg ? 'partial' : 'complete',
-    detail: `${anzahlText}. Hin- und Rückflug werden nach ihren Flugteilen betrachtet.`
-      + (unklar ? ' Mindestens eine Flugroute ist nicht vollständig prüfbar.' : '')
-      + (datumswechsel ? ` ${mitSatzpunkt(wechsel)} Eine Übernachtung an Bord ist damit nicht belegt.` : '')
-      + (umstieg ? ' Die tatsächliche Umsteigezeit ist mit den gespeicherten lokalen Zeiten nicht zuverlässig prüfbar.' : ''),
+    detail: `${fluege.length === 1 ? '1 Flug' : `${fluege.length} Flüge`} im Plan.`
+      + (fluege.some(item => (item.routeItinerary?.legs.length ?? 0) > 1) ? ' Hin- und Rückflug zählen je für sich.' : '')
+      + (unklar ? ' Mindestens eine Flugroute lässt sich nicht vollständig prüfen.' : '')
+      + (datumswechsel ? ` ${spaeter} an einem späteren Datum an. Ob du dabei an Bord übernachtest, ist offen.` : '')
+      + (umstieg ? ' Ob die Umsteigezeit reicht, lässt sich mit Ortszeiten nicht sicher sagen.' : ''),
     reasons: unklar ? ['unassigned_flight'] : [] }
 }
 
@@ -171,45 +172,54 @@ export function aufenthaltePruefen(reise: Trip, items: TripItem[], belege: Beleg
     melden({ id: JSON.stringify(['aufenthalt', ...key]), domain: 'stays', source: 'aufenthalte', state, title, detail, refs, ersetztHinweis,
       evidence: { status: key[0]! } })
   }
+  const ort = (id: string | null | undefined) => {
+    const etappe = reise.stages.find(s => s.id === id)
+    return etappe ? gespeicherteEtappeAnzeigen(etappe) : null
+  }
+  const tagName = (tag: { dayIndex: number; dayDate: string | null }) => tag.dayDate ? datumKurz(tag.dayDate) : `Tag ${tag.dayIndex}`
   for (const tag of reise.days) {
     if (reise.stages.length && (!tag.stageId || !etappen.has(tag.stageId))) fund(['tag', tag.id], 'missing_data',
-      'Der Aufenthalt für diesen Tag ist offen', 'Im Reiseplan ist diesem Tag kein vorhandener Aufenthalt zugeordnet.', { dayIds: [tag.id] })
+      'Tag ohne Aufenthalt', `Tag ${tag.dayIndex}${tag.dayDate ? ` · ${datumKurz(tag.dayDate)}` : ''}: Wo du an diesem Tag bist, steht noch nicht fest.`, { dayIds: [tag.id] })
   }
   for (const item of items) {
     const tag = item.dayId ? tage.get(item.dayId) : undefined
     const refs = { itemIds: [item.id], dayIds: tag ? [tag.id] : [] }
     const termin = tag && geschuetzteTerminabweichung(item, tag.dayDate)
     if (item.stageId && (!etappen.has(item.stageId) || (tag?.stageId && tag.stageId !== item.stageId))) {
-      fund(['ort', item.id], 'proven_conflict', 'Ort und Tageszuordnung passen nicht zusammen',
-        ['Der gespeicherte Ort dieses Eintrags stimmt mit seiner aktuellen Zuordnung im Reiseplan nicht überein.', termin].filter(Boolean).join(' '), refs, termin ? `item.date_mismatch:${item.id}` : undefined)
+      const eintragOrt = ort(item.stageId), tagOrt = ort(tag?.stageId)
+      fund(['ort', item.id], 'proven_conflict', 'Ort und Reisetag passen nicht zusammen',
+        [!eintragOrt ? 'Der Ort dieses Eintrags gehört nicht mehr zur Reise.'
+          : tagOrt ? `Der Eintrag gehört zu ${eintragOrt}, sein Reisetag zu ${tagOrt}.` : `Der Eintrag gehört zu ${eintragOrt}, sein Reisetag nicht.`,
+        termin && mitSatzpunkt(termin)].filter(Boolean).join(' '), refs, termin ? `item.date_mismatch:${item.id}` : undefined)
     } else if (termin) {
       fund(['termin', item.id], 'proven_conflict', 'Gespeicherter Termin weicht vom Reisetag ab', termin, refs, `item.date_mismatch:${item.id}`)
     } else if (!tag && !item.stageId && item.kind !== 'note' && item.kind !== 'flight' && item.kind !== 'transfer' && item.kind !== 'stay') {
-      fund(['zuordnung', item.id], 'missing_data', 'Die Zuordnung dieses Eintrags ist offen',
-        'Du kannst den Eintrag einem Reisetag zuordnen oder ihn für später gemerkt lassen.', refs)
+      fund(['zuordnung', item.id], 'missing_data', 'Eintrag ohne Reisetag',
+        'Ordne ihn einem Reisetag zu oder lass ihn für später gemerkt.', refs)
     }
     if (item.kind === 'stay' && item.startsOn && item.endsOn && item.endsOn <= item.startsOn) {
-      fund(['unterkunftsdaten', item.id], 'proven_conflict', 'Unterkunftstermine prüfen',
-        'Das gespeicherte Check-out liegt am oder vor dem Check-in.', refs)
+      fund(['unterkunftsdaten', item.id], 'proven_conflict', 'Check-in und Check-out passen nicht zusammen',
+        'Der Check-out liegt am Tag des Check-ins oder davor.', refs)
     }
     if ((item.startsOn && reise.startDate && item.startsOn < reise.startDate)
       || (item.endsOn && reise.endDate && item.endsOn > reise.endDate)
       || (item.startsOn && reise.endDate && item.startsOn > reise.endDate)
       || (item.endsOn && reise.startDate && item.endsOn < reise.startDate)) {
       fund(['grenzen', item.id], 'proven_conflict', 'Der Eintrag liegt ausserhalb der Reisedaten',
-        'Mindestens ein gespeichertes Datum liegt vor der Abreise oder nach dem Reiseende.', refs)
+        'Mindestens ein Datum liegt vor der Abreise oder nach dem Reiseende.', refs)
     }
   }
   for (const { von, nach, abTag, anTag, weg, unklar } of belege.uebergaenge) {
     if (weg) continue
-    const route = `${von.stage.name} → ${nach.stage.name}`
+    const abOrt = gespeicherteEtappeAnzeigen(von.stage), anOrt = gespeicherteEtappeAnzeigen(nach.stage)
+    // Beide Reisetage, ohne daraus Abfahrt oder Ankunft abzuleiten. So bleiben auch wiederholte Orte unterscheidbar.
     fund(['weg', abTag.id, anTag.id], unklar ? 'not_evaluable' : 'known_gap',
-      unklar ? `Verbindung noch nicht zuordenbar: ${route}` : `Verbindung offen: ${route}`,
-      `Zwischen diesen Aufenthalten ist ${unklar ? 'keine eindeutige Verbindung zugeordnet' : 'noch keine Verbindung eingetragen'}. ${mitSatzpunkt(anTag.dayDate ? datumKurz(anTag.dayDate) : 'Datum offen')}`,
+      `${unklar ? 'Verbindung unklar' : 'Verbindung offen'}: ${abOrt} → ${anOrt}`,
+      `${unklar ? 'Dazu lässt sich kein Eintrag eindeutig zuordnen' : 'Dafür ist noch keine Verbindung eingetragen'}. Reisetage: ${tagName(abTag)} in ${abOrt}, ${tagName(anTag)} in ${anOrt}.`,
       { dayIds: [abTag.id, anTag.id] })
   }
   return { coverage: !belege.besuche.length ? 'unavailable' : teilweise ? 'partial' : 'complete',
-    detail: belege.besuche.length ? 'Geprüft sind die gespeicherten Orte und Tageszuordnungen. Ein freier Tag braucht keine Aktivität.' : 'Noch keine Aufenthalte im Plan.', reasons: [] }
+    detail: belege.besuche.length ? 'Verglichen werden Orte, Reisetage und Verbindungen. Ein freier Tag braucht keine Aktivität.' : 'Noch keine Aufenthalte im Plan.', reasons: [] }
 }
 
 export function kostenPruefen(reise: Trip, kontext: AuditKontext, melden: Melden): Ergebnis {
@@ -219,23 +229,22 @@ export function kostenPruefen(reise: Trip, kontext: AuditKontext, melden: Melden
   if (bild.ohnePreis.length) {
     const anzahl = bild.ohnePreis.length
     const bearbeitbar = bild.ohnePreis.find(p => p.art === 'transfer' || p.art === 'rental_car')
-    fund('fehlend', 'missing_data', anzahl === 1 ? 'Für eine Leistung fehlt der Preis' : `Für ${anzahl} Leistungen fehlt der Preis`,
-      'Diese Leistungen sind in den Summen nicht enthalten.' + (bild.ohnePreis.some(p => ['flight', 'stay', 'activity'].includes(p.art))
-        ? ' Eigene Preise für Flüge, Unterkünfte und Aktivitäten sind noch nicht erfassbar.' : ''),
+    fund('fehlend', 'missing_data', anzahl === 1 ? 'Für 1 Eintrag fehlt der Preis' : `Für ${anzahl} Einträge fehlt der Preis`,
+      `${anzahl === 1 ? 'Er fehlt' : 'Sie fehlen'} in der Summe.` + (bild.ohnePreis.some(p => ['flight', 'stay', 'activity'].includes(p.art))
+        ? ' Eigene Preise für Flüge, Unterkünfte und Aktivitäten kannst du noch nicht eintragen.' : ''),
       bild.ohnePreis.map(p => p.id), bearbeitbar
         ? { art: 'bereich', bereich: 'uebersicht', planZiel: { art: 'item', id: bearbeitbar.id } }
         : undefined)
   }
-  if (bild.ungueltig || bild.mehrdeutig) fund('ungueltig', 'proven_conflict', 'Gespeicherte Kosten sind widersprüchlich',
-    'Ungültige Beträge und mehrdeutige Einträge sind von der Kostensumme ausgenommen.')
-  if (bild.budget?.vergleich && bild.budget.vergleich.rest < 0) fund('budget', 'known_gap', 'Die gespeicherten Preise übersteigen dein Budget',
-    `Bereits erfasste Beträge liegen ${betragLesbar(-bild.budget.vergleich.rest, bild.budget.waehrung)} über dem Reisebudget.`)
+  if (bild.ungueltig || bild.mehrdeutig) fund('ungueltig', 'proven_conflict', 'Gespeicherte Preise passen nicht zusammen',
+    'Unvollständige und widersprüchliche Beträge zählen nicht in der Summe.')
+  if (bild.budget?.vergleich && bild.budget.vergleich.rest < 0) fund('budget', 'known_gap', 'Die gespeicherten Preise liegen über deinem Budget',
+    `Die Summe liegt ${betragLesbar(-bild.budget.vergleich.rest, bild.budget.waehrung)} darüber.`)
   const summen = bild.summen.map(s => betragLesbar(s.gesamt, s.waehrung)).join(' · ')
   return { coverage: !bild.vollstaendig ? 'partial' : bild.posten.length ? 'complete' : 'unavailable',
-    detail: (summen ? `Gespeicherte Beträge: ${summen}.` : 'Noch keine auswertbaren Beträge.') +
-      (bild.posten.some(p => p.quelle === 'nutzer') ? ' Eigene Unterkunftspreise gelten für den gesamten Aufenthalt.' : '') +
-      (bild.budget && !bild.budget.vergleich ? ' Ein Vergleich mit dem Budget ist derzeit nicht möglich.' : '') +
-      ' Preisstand unbekannt. Eigene Buchungsmarkierungen bestätigen keine Buchung beim Anbieter.', reasons: [] }
+    detail: (summen ? `Preise im Plan: ${summen}.` : 'Noch kein gültiger Preis im Plan.') +
+      (bild.posten.some(p => p.quelle === 'nutzer') ? ' Eigene Unterkunftspreise gelten für den ganzen Aufenthalt.' : '') +
+      (bild.budget && !bild.budget.vergleich ? ' Mit deinem Budget lässt sich das noch nicht vergleichen.' : ''), reasons: [] }
 }
 
 export function reisendePruefen(reise: Trip, kontext: AuditKontext, melden: Melden): Ergebnis {
@@ -260,6 +269,7 @@ export function reisendePruefen(reise: Trip, kontext: AuditKontext, melden: Meld
   const zeilen = kontext.einreise ?? []
   return { coverage: !zeilen.length || zeilen.every(z => z.ampel === 'neutral') ? 'unavailable'
     : fehlt || zeilen.some(z => z.ampel === 'neutral') ? 'partial' : 'complete',
-    detail: zeilen.length ? zeilen.map(z => `${z.land}: ${z.ampelText}`).join(' · ') : 'Amtliche Einreisehinweise sind derzeit nicht prüfbar.',
+    detail: zeilen.length && !zeilen.every(z => z.ampel === 'neutral') ? zeilen.map(z => `${z.land}: ${z.ampelText}`).join(' · ')
+      : 'Für deine Ziele liegt noch keine bestätigte Einreiseangabe vor.',
     reasons: [] }
 }

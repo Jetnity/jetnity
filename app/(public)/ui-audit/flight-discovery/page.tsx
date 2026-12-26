@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
-import Flugvergleich from '@/components/trips/organisieren/fluege/Flugvergleich'
+import Flugsuche from '@/components/trips/organisieren/Flugsuche'
 import { uiAuditSeiteAktiv } from '@/lib/ui-audit/freigabe'
+import { offenInReise } from '@/lib/trips/organisieren/offen'
 import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
 import '@/components/trips/organisieren/organisieren.css'
 import '@/components/trips/organisieren/auswahl/suchauswahl.css'
@@ -20,6 +21,6 @@ export default function FlightDiscoveryPreview() {
   reise.stages = [{ ...reise.stages[0], name: 'Wien', placeId: 'airport:VIE', countryCode: 'AT' }]
   return <main className="org-workspace" style={{ padding: 'clamp(1rem, 4vw, 4rem)', maxWidth: 1440, margin: 'auto' }}>
     <p style={{ marginBottom: '1rem' }}>Jetnity · Lokale Vorschau · Österreich, 14.–20. Dezember · 2 Reisende</p>
-    <Flugvergleich reise={reise} origin={process.env.NEXT_PUBLIC_TRAVELPAYOUTS_FRAME_ORIGIN ?? ''} />
+    <Flugsuche reise={reise} offen={offenInReise(reise, reise.ohneTag)} />
   </main>
 }

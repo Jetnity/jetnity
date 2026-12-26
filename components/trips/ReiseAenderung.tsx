@@ -133,22 +133,22 @@ function FreitextAenderung({ reise, quelle, onGespeichert, onSperre }: ReiseAend
     <div data-aenderung-sperre={laeuft ? 'true' : 'false'} className="mt-6 grid gap-6">
       <form
         onSubmit={erzeugen}
-        className="rounded-3xl border border-line-200 bg-white p-[16px] sm:p-5"
+        className="rounded-card border border-border bg-card p-4 sm:p-5"
       >
-        <span className="inline-flex items-center gap-2 rounded-full bg-surface-100 px-3 py-1 text-xs font-semibold text-brand-800">
-          <Sparkles className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />
+        <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+          <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           Änderung in eigenen Worten
         </span>
 
-        <h2 className="mt-4 text-lg font-semibold text-brand-900 sm:text-xl">
+        <h2 className="mt-4 text-lg font-semibold text-foreground sm:text-xl">
           Was möchtest du an deiner Reise ändern?
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-900">
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground">
           Beschreibe den Wunsch. Jetnity zeigt dir zuerst, was sich ändern würde – gespeichert wird
           erst, wenn du übernimmst.
         </p>
 
-        <label className="mt-6 grid min-w-0 gap-2 text-sm font-medium text-brand-800">
+        <label className="mt-6 grid min-w-0 gap-2 text-sm font-medium text-foreground">
           Dein Änderungswunsch
           <textarea
             disabled={laeuft || undoBusy}
@@ -157,7 +157,7 @@ function FreitextAenderung({ reise, quelle, onGespeichert, onSperre }: ReiseAend
             rows={3}
             maxLength={AENDERUNG_GRENZEN.freitextMaximum}
             placeholder={BEISPIELE[0].text}
-            className="w-full min-w-0 resize-y rounded-2xl border border-line-200 bg-surface-0 px-4 py-3 text-base leading-6 outline-none transition placeholder:text-ink-600 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10"
+            className="w-full min-w-0 resize-y rounded-control border border-input bg-card px-4 py-3 text-base leading-6 outline-none transition placeholder:text-muted-foreground focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10"
           />
         </label>
 
@@ -168,7 +168,7 @@ function FreitextAenderung({ reise, quelle, onGespeichert, onSperre }: ReiseAend
               key={beispiel.kurz}
               type="button"
               onClick={() => { setFreitext(beispiel.text); setVorschau(null); setUndoKontext(null) }}
-              className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line-200 px-4 text-left text-xs font-medium text-ink-900 transition hover:border-line-500"
+              className="inline-flex min-h-11 max-w-full items-center rounded-full border border-border px-4 text-left text-xs font-medium text-foreground transition hover:border-input"
             >
               <span className="truncate">{beispiel.kurz}</span>
             </button>
@@ -184,28 +184,28 @@ function FreitextAenderung({ reise, quelle, onGespeichert, onSperre }: ReiseAend
         {meldung && !vorschau && (
           <div
             role="alert"
-            className="mt-5 rounded-2xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
+            className="mt-5 rounded-card bg-status-achtung-soft px-4 py-3 text-sm leading-6 text-destructive"
           >
             {meldung}
           </div>
         )}
 
-        <div className="mt-6 flex flex-col-reverse items-stretch justify-between gap-4 border-t border-line-200 pt-6 sm:flex-row sm:items-center">
-          <p className="min-w-0 text-xs leading-5 text-ink-700">
+        <div className="mt-6 flex flex-col-reverse items-stretch justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
+          <p className="min-w-0 text-xs leading-5 text-muted-foreground">
             Preise, Anbieter und Buchungslinks bleiben unangetastet.
           </p>
           <button
             type="submit"
             disabled={laeuft || undoBusy}
-            className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-brand-800 px-6 text-sm font-semibold text-white transition hover:bg-brand-900 disabled:pointer-events-none disabled:opacity-60"
+            className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-white transition hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60"
           >
             {plant ? 'Änderung entsteht …' : 'Änderung vorschlagen'}
           </button>
         </div>
       </form>
 
-      {undoKontext && <div className="rounded-2xl bg-white p-4">
-        <p role="status" className="font-semibold text-brand-800">Die letzte Änderung wurde gespeichert und bestätigt.</p>
+      {undoKontext && <div className="rounded-card bg-card p-4">
+        <p role="status" className="font-semibold text-foreground">Die letzte Änderung wurde gespeichert und bestätigt.</p>
         <ReiseAenderungRuecknahme
           vorher={undoKontext.vorher} nachher={undoKontext.nachher} quelle={quelle}
           onBeschaeftigt={setUndoBusy} onGespeichert={onGespeichert}
@@ -217,7 +217,7 @@ function FreitextAenderung({ reise, quelle, onGespeichert, onSperre }: ReiseAend
           {meldung && (
             <div
               role="alert"
-              className="rounded-2xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
+              className="rounded-card bg-status-achtung-soft px-4 py-3 text-sm leading-6 text-destructive"
             >
               {meldung}
             </div>
@@ -238,7 +238,7 @@ function FreitextAenderung({ reise, quelle, onGespeichert, onSperre }: ReiseAend
   )
 }
 
-const MODUS_KNOPF = 'min-h-11 min-w-0 rounded-full px-4 py-2 text-sm font-semibold transition hover:bg-surface-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+const MODUS_KNOPF = 'min-h-11 min-w-0 rounded-full px-4 py-2 text-sm font-semibold transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground'
 
 export default function ReiseAenderung(props: ReiseAenderungProps) {
   return <AenderungsSitzung key={`${props.quelle}:${props.reise.id}`} {...props} />
@@ -250,7 +250,7 @@ function AenderungsSitzung(props: ReiseAenderungProps) {
   const [sperre, setSperre] = React.useState(false)
   React.useLayoutEffect(() => { surface?.setBusy(sperre); return () => surface?.setBusy(false) }, [sperre, surface])
   return <section aria-label="Reise ändern" data-aenderung-sperre={sperre ? 'true' : 'false'}>
-    <div role="group" className="flex flex-wrap gap-1 rounded-card border border-line-200 bg-white p-1 sm:inline-flex" aria-label="Bearbeitungsart">
+    <div role="group" className="flex flex-wrap gap-1 rounded-card border border-border bg-card p-1 sm:inline-flex" aria-label="Bearbeitungsart">
       <button data-aenderung-start type="button" disabled={sperre} aria-pressed={modus === 'direkt'} className={MODUS_KNOPF} onClick={() => setModus('direkt')}>Direkt bearbeiten</button>
       <button type="button" disabled={sperre} aria-pressed={modus === 'simulation'} className={MODUS_KNOPF} onClick={() => setModus('simulation')}>Änderung ausprobieren</button>
       <button type="button" disabled={sperre} aria-pressed={modus === 'text'} className={MODUS_KNOPF} onClick={() => setModus('text')}>In eigenen Worten</button>
