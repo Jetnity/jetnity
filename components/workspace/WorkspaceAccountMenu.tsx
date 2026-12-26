@@ -1,28 +1,16 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
 import { CircleUserRound } from 'lucide-react'
 import FooterSitzung from '@/components/layout/FooterSitzung'
-import DarstellungWahl from './DarstellungWahl'
-import useWorkspaceTheme from './useWorkspaceTheme'
-
-function DarstellungImMenue() {
-  const { theme, setTheme } = useWorkspaceTheme()
-  return (
-    <DarstellungWahl
-      theme={theme}
-      onWahl={setTheme}
-      hinweis="Gilt für Planung, Reisen, Konto und die Einreiseprüfung. Andere öffentliche Seiten bleiben hell."
-    />
-  )
-}
+import useSitzungsstand from '@/components/layout/useSitzungsstand'
 
 /**
- * Kontomenü der gemeinsamen Kopfzeile. Auf öffentlichen Seiten gibt es keine Seitenleiste, in der die
- * Darstellung wohnt; dort steht die Wahl hier (`darstellung`). Im Arbeitsbereich bleibt sie in der Seitenleiste.
+ * Kontomenü der gemeinsamen Kopfzeile. Ohne `children` zeigt es den Inhalt des Arbeitsbereichs. Öffentliche Seiten
+ * geben ihren eigenen Inhalt mit: Sitzung und Darstellung; Rechtliches und Kontakt stehen dort im Fuss.
  */
-export default function WorkspaceAccountMenu({ darstellung = false }: { darstellung?: boolean }) {
+export default function WorkspaceAccountMenu({ children }: { children?: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -41,23 +29,41 @@ export default function WorkspaceAccountMenu({ darstellung = false }: { darstell
       <div className="workspace-account-panel" onClick={(e) => {
         if ((e.target as HTMLElement).closest('a')) ref.current?.removeAttribute('open')
       }}>
-        <p>Konto &amp; Einstellungen</p>
-        <ul>
-          <li><Link href="/account/merkliste">Meine Merkliste</Link></li>
-          <li><Link href="/account/settings">Einstellungen</Link></li>
-          <li><Link href="/account/bookings">Bestätigte Buchungen</Link></li>
-        </ul>
-        {darstellung && <DarstellungImMenue />}
-        <p>Jetnity</p>
-        <ul>
-          <li><a href="mailto:info@jetnity.ch">Kontakt</a></li>
-          <li><Link href="/privacy">Datenschutzerklärung</Link></li>
-          <li><Link href="/terms">Nutzungsbedingungen / AGB</Link></li>
-          <li><Link href="/impressum">Impressum</Link></li>
-          <li><Link href="/datenquellen">Datenquellen &amp; Lizenzen</Link></li>
-        </ul>
-        <ul className="workspace-session"><FooterSitzung workspace /></ul>
+        {children ?? <Arbeitsbereichsmenue />}
       </div>
     </details>
+  )
+}
+
+/** Was ein Konto bringt: für Gäste an der Stelle, an der sonst die Kontoziele stehen. */
+export function KontoAngebot() {
+  return (
+    <div className="workspace-account-gast">
+      <p>Mit einem Konto sind deine Reisen auf allen Geräten da.</p>
+      <Link href="/register" className="workspace-button workspace-primary">Konto erstellen</Link>
+    </div>
+  )
+}
+
+function Arbeitsbereichsmenue() {
+  const gast = useSitzungsstand() === 'gast'
+  return (
+    <>
+      {gast ? <KontoAngebot /> : (
+        <ul aria-label="Konto">
+          <li><Link href="/account/merkliste">Merkliste</Link></li>
+          <li><Link href="/account/bookings">Bestätigte Buchungen</Link></li>
+          <li><Link href="/account/settings">Einstellungen</Link></li>
+        </ul>
+      )}
+      <ul className="workspace-session"><FooterSitzung workspace /></ul>
+      <ul aria-label="Jetnity" className="workspace-account-klein">
+        <li><a href="mailto:info@jetnity.ch">Kontakt</a></li>
+        <li><Link href="/privacy">Datenschutz</Link></li>
+        <li><Link href="/terms">AGB</Link></li>
+        <li><Link href="/impressum">Impressum</Link></li>
+        <li><Link href="/datenquellen">Datenquellen</Link></li>
+      </ul>
+    </>
   )
 }

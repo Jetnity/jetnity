@@ -15,8 +15,7 @@ import {
 } from '@/lib/auth/oeffentliche-navigation'
 import { createBrowserClient } from '@/lib/supabase/client'
 
-const footerLinkClass =
-  'inline-flex min-h-11 items-center text-sm text-white/70 transition hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/25 pointer-fine:min-h-6'
+const footerLinkClass = 'inline-flex min-h-11 items-center rounded-control text-sm text-muted-foreground hover:text-foreground'
 
 export default function FooterSitzung({ workspace = false }: { workspace?: boolean }) {
   const pathname = usePathname()
@@ -92,7 +91,7 @@ function FooterSitzungseintrag({
   return (
     <GlobalesAbmeldenForm
       action={signOutAction}
-      fehlerClassName={workspace ? 'max-w-[16rem] text-xs text-danger-600' : 'max-w-[16rem] text-xs text-red-200'}
+      fehlerClassName="max-w-[16rem] text-xs"
     >
       <FooterAbmelden label={eintrag.label} onNachlesen={onNachlesen} workspace={workspace} />
     </GlobalesAbmeldenForm>

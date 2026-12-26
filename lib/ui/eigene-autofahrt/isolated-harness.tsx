@@ -11,6 +11,7 @@ function Isolated() {
     <main style={{ padding: 16 }}>
       <h1>Isolierte eigene Autofahrt</h1>
       <ReisedatenFelder
+        teil="haupt"
         kind="transfer"
         value={value}
         onChange={setValue}

@@ -31,11 +31,6 @@ function Flaeche() {
         <TripWorkspacePlan
           reise={reise}
           ohneTag={[]}
-          aktiverTag={tag || reise.days[0]?.id || ''}
-          kompakt={!neben}
-          steuerung="gemessen"
-          anordnung={neben ? 'neben' : 'schmal'}
-          routeBetont={!neben && tag === ''}
           kanonischerTagId={tag || null}
           onTagWechseln={setTag}
           onPunktAnlegen={async () => null}

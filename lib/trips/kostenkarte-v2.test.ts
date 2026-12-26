@@ -31,13 +31,10 @@ test('unvollständige Preise stehen bei Summe und Budget, ohne unqualifiziertes 
     n12Punkt({ id: 'f', kind: 'flight', title: 'Flug', priceAmount: 420.5, priceCurrency: 'CHF' }),
     n12Punkt({ id: 's', kind: 'stay', title: 'Hotel' }),
   ], { budgetAmount: 1500 }))
-  assert.match(text, /Erfasste Kosten/)
   assert.match(text, /CHF 420\.50/)
-  assert.match(text, /1 Punkt ohne Preis, nicht mitgerechnet/)
-  assert.match(text, /Rechnerischer Unterschied zwischen Budget und erfassten Kosten/)
-  assert.match(text, /CHF 1\u2019079\.50/)
-  assert.match(text, /unter dem Budget/)
-  assert.match(text, /nicht enthalten/)
+  assert.match(text, /Bisher [\s\S]*CHF 1\u2019079\.50[\s\S]* unter dem Budget/)
+  assert.match(text, /Nicht enthalten: 1 Eintrag ohne Preis\./)
+  assert.match(text, /keine Live-Preise/)
   assert.doesNotMatch(text, /Noch .* frei/)
   assert.doesNotMatch(text, /Geplant ca\./)
 })
@@ -50,8 +47,7 @@ test('gültige Null, fehlender Preis und ungültiger Preis bleiben verschieden',
     n12Punkt({ id: 'm', kind: 'note', title: 'Notiz ohne Preis' }),
   ]))
   assert.match(text, /CHF 0\.00/)
-  assert.match(text, /1 Punkt ohne Preis, nicht mitgerechnet/)
-  assert.match(text, /1 Preis ist unvollständig oder widersprüchlich gespeichert/)
+  assert.match(text, /Nicht enthalten: 1 Eintrag ohne Preis und 1 widersprüchlicher Betrag\./)
   assert.doesNotMatch(text, /Notiz ohne Preis/)
   const bild = kostenbild(reiseMit([
     n12Punkt({ id: 'n', kind: 'activity', title: 'Nulltour', priceAmount: 0, priceCurrency: 'CHF' }),
@@ -67,14 +63,15 @@ test('leere Reise, fehlende Preise und nur ungültige Angaben bleiben unterschei
   const leer = html(reiseMit([]))
   const fehlend = html(reiseMit([n12Punkt({ id: 's', kind: 'stay', title: 'Hotel' })]))
   const ungueltig = html(reiseMit([n12Punkt({ id: 'u', kind: 'activity', title: 'Kaputt', priceAmount: 10, priceCurrency: null })]))
-  assert.match(leer, /Noch keine erfassten Kosten/)
+  assert.match(leer, /Preise aus deinem Plan werden hier zusammengezählt/)
   assert.match(leer, /data-kosten-lage="leer"/)
-  assert.match(fehlend, /Noch keine erfassten Kosten/)
-  assert.match(fehlend, /1 Punkt ohne Preis, nicht mitgerechnet/)
+  assert.match(fehlend, /In deinem Plan steht noch kein Preis/)
+  assert.match(fehlend, /Nicht enthalten: 1 Eintrag ohne Preis\./)
   assert.match(fehlend, /data-kosten-lage="fehlend"/)
-  assert.match(ungueltig, /Keine gültigen erfassten Kosten/)
+  assert.match(ungueltig, /unvollständig oder widersprüchlich/)
   assert.match(ungueltig, /data-kosten-lage="ungueltig"/)
-  assert.doesNotMatch(leer, /ohne Preis, nicht mitgerechnet/)
+  assert.doesNotMatch(leer, /ohne Preis|Nicht enthalten/)
+  for (const text of [leer, fehlend, ungueltig]) assert.doesNotMatch(text, /CHF 0/)
 })
 
 test('CHF und EUR bleiben getrennt und verhindern den Budgetvergleich', () => {
@@ -84,8 +81,8 @@ test('CHF und EUR bleiben getrennt und verhindern den Budgetvergleich', () => {
   ], { budgetAmount: 800 }))
   assert.match(text, /CHF 188\.40/)
   assert.match(text, /EUR 377\.10/)
-  assert.match(text, /Nicht verglichen/)
-  assert.doesNotMatch(text, /Rechnerischer Unterschied/)
+  assert.match(text, /Beträge in anderen Währungen rechnet Jetnity nicht um/)
+  assert.doesNotMatch(text, /unter dem Budget|über dem Budget/)
   assert.doesNotMatch(text, /Noch .* frei/)
 })
 
@@ -95,10 +92,9 @@ test('Aufschlüsselung nennt vorhandene Arten und trifft die Währungssumme', ()
     n12Punkt({ id: 'a', kind: 'activity', title: 'Tour', priceAmount: 0.2, priceCurrency: 'CHF' }),
     n12Punkt({ id: 'e', kind: 'activity', title: 'EUR-Tour', priceAmount: 4.09, priceCurrency: 'EUR' }),
   ]))
-  assert.match(text, /Aufschlüsselung nach Art/)
-  assert.match(text, /Flug · CHF/)
-  assert.match(text, /Aktivität · CHF/)
-  assert.match(text, /Aktivität · EUR/)
+  assert.match(text, /data-kosten-arten/)
+  assert.equal(text.match(/<dt[^>]*>Flug<\/dt>/g)?.length, 1)
+  assert.equal(text.match(/<dt[^>]*>Aktivität<\/dt>/g)?.length, 2)
   assert.match(text, /CHF 10\.30/)
   assert.match(text, /CHF 10\.10/)
   assert.match(text, /CHF 0\.20/)

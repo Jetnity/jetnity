@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ChevronDown, Minus, Plus } from 'lucide-react'
+import { Wahlchip } from '@/components/ui/wahlchip'
 import { useSuchbereichAktiv } from '../SuchbereichKontext'
 
 /**
@@ -92,9 +93,26 @@ export function Zaehler({ label, hinweis, wert, min, max, setzen }: {
   max: number
   setzen: (wert: number) => void
 }) {
+  const aktuell = useRef(wert)
+  useLayoutEffect(() => { aktuell.current = wert }, [wert])
   const nullWaehlbar = wert === null && min === 0
   const weniger = nullWaehlbar || (wert !== null && wert > min)
   const mehr = wert === null || wert < max
+  // Zwei rasche Klicks dürfen nicht denselben alten Stand lesen. Sonst zählt der zweite Klick nicht.
+  const schritt = (richtung: 1 | -1) => {
+    const jetzt = aktuell.current
+    if (richtung < 0) {
+      if (!(jetzt === null && min === 0) && !(jetzt !== null && jetzt > min)) return
+      const next = jetzt === null ? 0 : jetzt - 1
+      aktuell.current = next
+      setzen(next)
+      return
+    }
+    if (!(jetzt === null || jetzt < max)) return
+    const next = jetzt === null ? Math.max(1, min) : jetzt + 1
+    aktuell.current = next
+    setzen(next)
+  }
   return (
     <div className="sl-zaehler" role="group" aria-label={label}>
       <div>
@@ -104,12 +122,12 @@ export function Zaehler({ label, hinweis, wert, min, max, setzen }: {
       {/* aria-disabled statt disabled: An der Grenze behält die Taste den Tastaturfokus. */}
       <div className="sl-zaehler-tasten">
         <button type="button" aria-label={nullWaehlbar ? `${label} auf 0 setzen` : `${label} verringern`} aria-disabled={!weniger}
-          onClick={() => { if (weniger) setzen(wert === null ? 0 : wert - 1) }}>
+          onClick={() => schritt(-1)}>
           <Minus size={16} aria-hidden="true" />
         </button>
         <output aria-live="polite" aria-label={label}>{wert ?? '–'}</output>
         <button type="button" aria-label={`${label} hinzufügen`} aria-disabled={!mehr}
-          onClick={() => { if (mehr) setzen(wert === null ? Math.max(1, min) : wert + 1) }}>
+          onClick={() => schritt(1)}>
           <Plus size={16} aria-hidden="true" />
         </button>
       </div>
@@ -128,10 +146,7 @@ export function Auswahlreihe<T extends string>({ label, wert, optionen, setzen }
       <b aria-hidden="true">{label}</b>
       <div>
         {optionen.map(option => (
-          <button key={option.wert} type="button" className="jet-wahl jet-wahl-kante" aria-pressed={wert === option.wert}
-            onClick={() => setzen(option.wert)}>
-            {option.text}
-          </button>
+          <Wahlchip key={option.wert} gewaehlt={wert === option.wert} onClick={() => setzen(option.wert)}>{option.text}</Wahlchip>
         ))}
       </div>
     </div>

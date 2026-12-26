@@ -440,7 +440,8 @@ type Props = {
   onSpeichern?: (id: string, segments: FlugSegmentManuell[]) => Promise<string | null>
   children?: React.ReactNode; type?: string; value?: string; id?: string; htmlFor?: string; role?: string; disabled?: boolean; 'aria-label'?: string
   start?: string; startLabel?: string; startId?: string; setzen?: (start: string, ende: string) => void
-  onClick?: () => void; onChange?: (event: { target: { value: string } }) => void
+  inputId?: string; ungueltig?: boolean; describedBy?: string
+  onClick?: () => void; onChange?: ((event: { target: { value: string } }) => void) | ((wahl: { iata: string } | null, text: string) => void)
   onSubmit?: (event: { preventDefault: () => void }) => Promise<void>
 }
 function elements(node: React.ReactNode, match: (el: React.ReactElement<Props>) => boolean): React.ReactElement<Props>[] {
@@ -473,16 +474,26 @@ function editor(item = flug(), outcome: string | null | Error | (() => Promise<s
   const render = () => { index = 0; refIndex = 0; return (child.type as (props: Props) => React.ReactNode)({ ...child.props, onSpeichern: save }) }
   const buttons = () => elements(render(), el => el.type === 'button')
   const open = () => buttons()[0]!.props.onClick!()
-  const fields = () => elements(render(), el => el.type === 'input' || (typeof el.type === 'function' && el.type.name === 'Suchkalender'))
-  const values = () => fields().map(field => field.props.start ?? field.props.value)
+  const istKalender = (el: React.ReactElement<Props>) => typeof el.type === 'function' && el.type.name === 'Suchkalender'
+  const istFlughafen = (el: React.ReactElement<Props>) => typeof el.type === 'function' && el.type.name === 'FlughafenSuche'
+  const fields = () => elements(render(), el => el.type === 'input' || istKalender(el) || istFlughafen(el))
+  const values = () => fields().map(field => {
+    if (istKalender(field)) return field.props.start
+    if (istFlughafen(field)) {
+      const wert = field.props.value as unknown
+      return wert && typeof wert === 'object' && 'iata' in wert ? String((wert as { iata: string }).iata) : ''
+    }
+    return field.props.value
+  })
   const submit = () => elements(render(), el => el.type === 'form')[0]!.props.onSubmit!({ preventDefault() {} })
   const fill = (data: FlugSegmentManuell[], append = true) => {
-    if (append) for (let i = fields().length / 6; i < data.length; i++) buttons().find(b => b.props.children === 'Segment hinzufügen')!.props.onClick!()
+    if (append) for (let i = fields().length / 6; i < data.length; i++) buttons().find(b => b.props.children === 'Umstieg hinzufügen')!.props.onClick!()
     data.flatMap(segment => [segment.origin, segment.destination, segment.departureDate, segment.departureTime ?? '', segment.arrivalDate, segment.arrivalTime ?? ''])
       .forEach((value, i) => {
         const field = fields()[i]!
         if (field.props.setzen) field.props.setzen(value, '')
-        else field.props.onChange!({ target: { value } })
+        else if (istFlughafen(field)) (field.props.onChange as (wahl: null, text: string) => void)(null, value)
+        else (field.props.onChange as (event: { target: { value: string } }) => void)({ target: { value } })
       })
   }
   return { render, open, fields, values, submit, fill, calls, buttons }
@@ -513,8 +524,8 @@ describe('Flight editor: actual render and event paths', () => {
     assert.deepEqual(empty.values(), Array(6).fill(''))
     const ui = editor(flug(manuelleFlugRouteBauen(segments)!)); ui.open()
     assert.deepEqual(ui.values(), segments.flatMap(s => [s.origin, s.destination, s.departureDate, s.departureTime, s.arrivalDate, s.arrivalTime]))
-    assert.deepEqual(elements(ui.render(), el => el.type === 'label').map(l => l.props.htmlFor), ui.fields().filter(i => i.type === 'input').map(i => i.props.id))
-    assert.deepEqual(ui.fields().map(i => i.props.setzen ? 'calendar' : i.props.type), ['text', 'text', 'calendar', 'time', 'calendar', 'time', 'text', 'text', 'calendar', 'time', 'calendar', 'time'])
+    assert.deepEqual(elements(ui.render(), el => el.type === 'label').map(l => l.props.htmlFor), ui.fields().filter(i => i.type === 'input' || (typeof i.type === 'function' && i.type.name === 'FlughafenSuche')).map(i => i.props.id ?? i.props.inputId))
+    assert.deepEqual(ui.fields().map(i => i.props.setzen ? 'calendar' : typeof i.type === 'function' && i.type.name === 'FlughafenSuche' ? 'airport' : i.props.type), ['airport', 'airport', 'calendar', 'time', 'calendar', 'time', 'airport', 'airport', 'calendar', 'time', 'calendar', 'time'])
     for (const field of ui.fields().filter(i => i.props.setzen)) {
       const markup = renderToStaticMarkup(field)
       assert.ok(markup.includes(`id="${field.props.startId}"`))
@@ -525,9 +536,9 @@ describe('Flight editor: actual render and event paths', () => {
   })
   test('explicit add/remove; 1–4 bound; removing middle does not silently repair continuity', async () => {
     const ui = editor(); ui.open(); ui.fill(segments)
-    for (let i = 0; i < 5; i++) ui.buttons().find(b => b.props.children === 'Segment hinzufügen')!.props.onClick!()
-    assert.equal(ui.fields().length, 24); assert.equal(ui.buttons().find(b => b.props.children === 'Segment hinzufügen')!.props.disabled, true)
-    ui.buttons().find(b => b.props['aria-label'] === 'Segment 2 entfernen')!.props.onClick!()
+    for (let i = 0; i < 5; i++) ui.buttons().find(b => b.props.children === 'Umstieg hinzufügen')!.props.onClick!()
+    assert.equal(ui.fields().length, 24); assert.equal(ui.buttons().find(b => b.props.children === 'Umstieg hinzufügen')!.props.disabled, true)
+    ui.buttons().find(b => b.props['aria-label'] === 'Flug 2 entfernen')!.props.onClick!()
     assert.equal(ui.fields().length, 18); await ui.submit(); assert.deepEqual(ui.calls, [])
   })
   test('invalid submit no callback; no autosave; exact normalized payload; success closes', async () => {
@@ -541,7 +552,7 @@ describe('Flight editor: actual render and event paths', () => {
   test('failure keeps input; thrown details sanitized; cancel writes nothing', async () => {
     for (const outcome of ['Airport unbekannt.', new Error('secret transport')]) {
       const ui = editor(flug(), outcome); ui.open(); ui.fill(segments); await ui.submit()
-      assert.equal(ui.fields().length, 12); assert.equal(ui.fields()[0]!.props.value, 'ZRH')
+      assert.equal(ui.fields().length, 12); assert.equal(ui.values()[0], 'ZRH')
       assert.doesNotMatch(String(elements(ui.render(), el => el.props.role === 'alert')[0]!.props.children), /secret/)
       ui.buttons().at(-1)!.props.onClick!(); assert.equal(ui.fields().length, 0); assert.equal(ui.calls.length, 1)
     }

@@ -47,8 +47,8 @@ async function projektCss(): Promise<string> {
     'components/trips/organisieren/hotelsuche.css',
     'components/trips/organisieren/fluege/flugsuche.css',
     'components/trips/organisieren/suchleiste/suchleiste.css',
-    'components/trips/workspace-premium-c.css',
     'components/trips/reiseplan/etappen.css',
+    'styles/white-mint.css',
   ].map((pfad) => readFileSync(pfad, 'utf8')).join('\n')
   return `${ergebnis.css}\n${extra}`.replaceAll('</style', '<\\/style')
 }
@@ -189,7 +189,7 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
               return { schema: stil.colorScheme, hintergrund: stil.getPropertyValue('--workspace-bg').trim() }
             })
             assert.equal(darstellung?.schema, thema === 'dark' ? 'dark' : 'light', `${name} Darstellung`)
-            if (thema === 'dark') assert.equal(darstellung?.hintergrund, '#121921', `${name} dunkle Fläche`)
+            if (thema === 'dark') assert.equal(darstellung?.hintergrund, '#111514', `${name} dunkle Fläche`)
             const nav = page.locator('[data-workspace-mode-nav]:visible').first()
             await nav.getByRole('button', { name: 'Organisieren', exact: true }).click()
             await page.evaluate((label) => {
@@ -204,11 +204,23 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
             await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))))
             await pruefeFlaeche(page, name, 'kategorie')
             let lage = await zeileLage(page, fall.kategorie)
-            // Die Zeile folgt auf die Suche. Liegt sie nicht frei im Bild, wird wie von Hand gescrollt.
-            if (lage.rect && (!lage.imBild || lage.rect.bottom > lage.dock - 8)) {
-              await page.evaluate((oben) => {
-                window.scrollTo({ top: window.scrollY + oben - 80, behavior: 'instant' })
-              }, lage.rect.top)
+            // Liegt die erste Zeile nicht frei, auch unter dem klebenden Kopf, wird wie von Hand gescrollt.
+            // Messung und Scroll liegen in einem Schritt, damit ein späteres Layout die Zeile nicht überholt.
+            for (let versuch = 0; versuch < 3 && lage.rect && (!lage.trifftZeile || !lage.imBild || lage.rect.bottom > lage.dock - 8); versuch += 1) {
+              await page.evaluate((key) => {
+                const zeile = document.querySelector(`[data-organisieren-bestand="${key}"] button.org-bestand-zeile`)
+                if (!zeile) return
+                const kopfEl = document.querySelector('.workspace-header')
+                const kopfLage = kopfEl ? getComputedStyle(kopfEl).position : ''
+                // Ein mitlaufender Kopf ist auf kurzen Hotel-Seiten static und liegt dann über dem Bild.
+                // Seine negative Unterkante darf den Scroll nicht nach unten ziehen.
+                const kopf = kopfLage === 'sticky' || kopfLage === 'fixed'
+                  ? Math.max(0, kopfEl!.getBoundingClientRect().bottom)
+                  : 0
+                const oben = zeile.getBoundingClientRect().top
+                window.scrollTo({ top: Math.max(0, window.scrollY + oben - kopf - 12), behavior: 'instant' })
+              }, fall.kategorie)
+              await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))))
               lage = await zeileLage(page, fall.kategorie)
             }
             assert.equal(lage.trifftZeile, true, `${name} erste Zeile nicht antippbar ${JSON.stringify(lage)}`)

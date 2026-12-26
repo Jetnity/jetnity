@@ -1,60 +1,46 @@
-import { Check } from 'lucide-react'
+import { Fragment } from 'react'
+import { ArrowRight } from 'lucide-react'
 
 import { Ortsbild, OrtsbildNachweis, Ortsbildgruppe } from '@/components/inspiration/Ortsbild'
+import { SEITENBREITE } from '@/lib/ui/seitenbreite'
 import StartzielForm from '@/components/places/StartzielForm'
+import GastCreateLink from '@/components/trips/GastCreateLink'
 import { FINAL_HOMEPAGE_DEFINITION, FINAL_HOMEPAGE_H1 } from '@/lib/seo/final-homepage'
 import type { UnsplashFoto } from '@/lib/travel-images/foto'
 
-const ZUSAGEN = ['Flug, Unterkunft und Tage in einem Plan', 'Einreise für jede reisende Person im Blick', 'Buchungen bestätigst du selbst']
-
 /**
- * Das Bild des Heroes ist ein Unsplash-Foto (Preview/Development mit Zugang, sonst nie) oder, still und ohne sichtbares
- * Abzeichen, das neutrale Jetnity-Motiv. Die Nennung steht nur im ⓘ unten rechts im Foto.
+ * Ein Versprechen, ein Feld, ein Knopf. Das Bild ist ein Unsplash-Foto (nur mit Zugang) oder still das neutrale
+ * Jetnity-Motiv; die Nennung steht nur im ⓘ. Wer schon eine Reise auf diesem Gerät hat, kommt über den Link zurück.
  */
 export function HomeHero({ foto = null }: { foto?: UnsplashFoto | null }) {
   return (
-    <section className="px-3 pt-3 sm:px-5 sm:pt-5" aria-labelledby="start-titel">
+    <section aria-labelledby="start-titel" className={`${SEITENBREITE} pt-3 sm:pt-5`}>
       <Ortsbildgruppe>
-      <div className="hs-hero mx-auto max-w-[1450px]">
-        <div className="hs-hero-bild">
-          <Ortsbild
-            foto={foto}
-            groesse="gross"
-            prioritaet
-            className="object-cover object-[70%_50%] lg:object-center"
-          />
-        </div>
-        <div className="hs-hero-verlauf" aria-hidden="true" />
-        <div className="hs-hero-inhalt min-w-0 px-5 pb-14 sm:px-10 sm:pb-16 lg:min-h-[640px] lg:px-16 lg:pb-24">
-          <div className="hs-hero-text max-w-[52rem]">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-citrus-400">
-              Eine Reise. Ein Zusammenhang.
-            </p>
-            <h1
-              id="start-titel"
-              className="mt-4 hyphens-manual text-[min(2.125rem,9.2vw)] font-semibold leading-[1.06] tracking-[-0.045em] text-balance text-white [overflow-wrap:normal] sm:text-5xl lg:text-[3.75rem]"
-            >
-              {FINAL_HOMEPAGE_H1}
-            </h1>
-            <p className="mt-4 max-w-xl text-[0.9375rem] leading-6 text-white/90 sm:mt-5 sm:text-base sm:leading-7">{FINAL_HOMEPAGE_DEFINITION}</p>
-            <div className="hs-suchkarte">
-              <StartzielForm />
-            </div>
-            <p className="mt-3 text-sm leading-6 text-white/90 sm:mt-4">Ohne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.</p>
-            <ul className="hs-chips">
-              {ZUSAGEN.map((text) => (
-                <li key={text} className="hs-chip">
-                  <span className="hs-chip-haken">
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                  {text}
-                </li>
-              ))}
-            </ul>
+        <div className="hs-hero">
+          <div className="hs-hero-bild">
+            <Ortsbild foto={foto} groesse="gross" prioritaet className="object-cover object-[70%_50%] lg:object-center" />
           </div>
+          <div className="hs-hero-verlauf" aria-hidden="true" />
+          <div className="hs-hero-inhalt">
+            <h1 id="start-titel" className="hyphens-auto text-display [overflow-wrap:break-word] lg:text-[3.5rem]">
+              {FINAL_HOMEPAGE_H1.split(/(?<=\.) /).map((satz) => <Fragment key={satz}><span className="block">{satz}</span> </Fragment>)}
+            </h1>
+            <p className="hs-hero-satz">{FINAL_HOMEPAGE_DEFINITION}</p>
+            <StartzielForm />
+            <p className="hs-hero-neben">
+              <span>Ohne Konto starten.</span>
+              <GastCreateLink
+                createHref="/planen"
+                createLabel="In eigenen Worten beschreiben"
+                className="hs-hero-link"
+                fortsetzen={<>Deine Reise fortsetzen <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" /></>}
+              >
+                In eigenen Worten beschreiben <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </GastCreateLink>
+            </p>
+          </div>
+          <OrtsbildNachweis foto={foto} ecke="oben-rechts" richtung="unten" />
         </div>
-        <OrtsbildNachweis foto={foto} ecke="unten-rechts" richtung="oben" />
-      </div>
       </Ortsbildgruppe>
     </section>
   )

@@ -87,7 +87,7 @@ describe('FlugRoute: stored direct-flight local schedule readback', () => {
     const anzeige = routeAnzeigeAusFacts(direkt())!
     const html = renderToStaticMarkup(createElement(FlugRoute, { anzeige }))
     assert.equal(html,
-      '<div class="min-w-0"><p class="text-base font-semibold tracking-[-0.02em] text-brand-800 break-words"><span class="sr-only">Route </span>Zürich ZRH → Bangkok BKK</p><p class="mt-1 text-sm leading-6 text-ink-800">Direktflug</p></div>')
+      '<div class="min-w-0"><p class="text-body font-semibold text-foreground break-words"><span class="sr-only">Route </span>Zürich ZRH → Bangkok BKK</p><p class="mt-1 text-meta text-muted-foreground">Direktflug</p></div>')
     assert.equal(renderToStaticMarkup(createElement(FlugRoute, {
       anzeige, facts: { ...direkt(), segments: [] },
     })), html)

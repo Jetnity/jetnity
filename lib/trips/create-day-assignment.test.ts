@@ -246,7 +246,7 @@ describe('Erstzuordnung vorhandener Kalendertage', () => {
       ...ZEITRAUM,
     })
     assert.deepEqual(entfernt.claims.map((anspruch) => anspruch.occurrenceKey), ['bangkok'])
-    assert.match(entfernt.hinweis ?? '', /entferntes Ziel/)
+    assert.match(entfernt.hinweis ?? '', /Tage des entfernten Ziels/)
   })
 
   test('366 Kalendertage bleiben vollständig, 367 werden nicht gekürzt', () => {

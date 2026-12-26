@@ -104,7 +104,7 @@ describe('Flugnummer Browser', { concurrency: 1 }, () => {
       await page.locator('[id$="-flightNumber-fehler"]').waitFor()
       await page.locator('[data-flugnummer-feld] input').nth(1).fill('EK 372')
       await page.getByRole('button', { name: 'Speichern' }).click()
-      await page.getByText('Flugroute gespeichert.').waitFor()
+      await page.getByText('Flugroute gespeichert.', { exact: true }).waitFor()
       await page.getByText('Verbindung im Detail').click()
       await page.getByText('Flugnummer EK 88').waitFor()
       await page.getByText('Flugnummer EK 372').waitFor()

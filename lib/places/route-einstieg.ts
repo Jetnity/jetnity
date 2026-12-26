@@ -16,15 +16,15 @@ export const ROUTE_EINTRAG_MAX = 64
 
 export const ROUTE_EINSTIEG_MELDUNG = {
   konflikt:
-    'Diese Routenangabe vermischt einzelne und mehrere Ziele. Bitte starte die Auswahl neu.',
-  leer: 'Diese Routenangabe enthält kein bestätigtes Reiseziel.',
-  zuGross: 'Diese Routenangabe ist zu umfangreich.',
+    'Dieser Link enthält widersprüchliche Ziele.',
+  leer: 'Dieser Link enthält kein Reiseziel.',
+  zuGross: 'Dieser Link enthält zu viele Angaben.',
   zuViele: `Höchstens ${GRENZEN.etappenJeReise} Reiseziele sind möglich.`,
   ungueltig: ORT_MELDUNG.zielUnbekannt,
   unvollstaendig:
-    'Mindestens ein Reiseziel dieser Route konnte nicht bestätigt werden. Es wurde keine Teilroute übernommen.',
+    'Mindestens ein Reiseziel dieser Route ist nicht bekannt. Deshalb wurde keines übernommen.',
   ausfall:
-    'Die Reiseziele konnten gerade nicht bestätigt werden. Es wurde keine Teilroute übernommen.',
+    'Die Reiseziele lassen sich gerade nicht prüfen. Deshalb wurde keines übernommen.',
   pending:
     'Bitte wähle das Ziel aus der Liste oder verwirf den unbestätigten Text.',
   fehlt: ORT_MELDUNG.zielFehlt,

@@ -81,7 +81,7 @@ export function mobilityZugehoerigkeitPruefen(
     return { ok: false, meldung: 'Dieser Tag gehört nicht zur Reise.' }
   }
   if (stageId && !reise.stages.some((etappe) => etappe.id === stageId)) {
-    return { ok: false, meldung: 'Diese Etappe gehört nicht zur Reise.' }
+    return { ok: false, meldung: 'Dieses Ziel gehört nicht zur Reise.' }
   }
   return { ok: true }
 }

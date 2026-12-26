@@ -106,8 +106,8 @@ describe('Nächte und Hotelzeitraum', () => {
     assert.equal(gast.naechteGebucht, 2)
     assert.deepEqual(tripAuditV1(graph).sections[0], tripAuditV1(graph, graph.ohneTag).sections[0])
     assert.equal(tripAuditV1(graph).sections[0].coverage, 'partial')
-    assert.match(tripAuditV1(graph).sections[0].detail, /11 Nächte im Reisekalender/)
-    assert.match(tripAuditV1(graph).sections[0].detail, /2 davon Übergang/)
+    assert.match(tripAuditV1(graph).sections[0].detail, /^11 Nächte, 2 mit Unterkunft im Plan, von dir als gebucht markiert\./)
+    assert.match(tripAuditV1(graph).sections[0].detail, /2 Nächte zwischen zwei Aufenthalten\./)
   })
 
   test('Bestand zeigt Übergangsnächte und behält die gebuchte Unterkunft', () => {
@@ -131,8 +131,7 @@ describe('Nächte und Hotelzeitraum', () => {
     const guard = source.indexOf('if (!checkIn || !checkOut)')
     const fetchAt = source.indexOf("fetch('/api/hotels/search'")
     assert.ok(guard !== -1 && fetchAt !== -1 && guard < fetchAt)
-    assert.match(source, /break-words/)
-    assert.doesNotMatch(source, /whitespace-nowrap/)
+    assert.doesNotMatch(source, /whitespace-nowrap|truncate/)
   })
 
   test('12 Tage ohne Etappendaten nennen keine Übergangsnacht und keine Hotelsuche', () => {
@@ -149,9 +148,8 @@ describe('Nächte und Hotelzeitraum', () => {
     assert.deepEqual(gast.luecken, [])
     const audit = tripAuditV1(graph).sections[0]
     assert.equal(audit.coverage, 'partial')
-    assert.match(audit.detail, /11 Nächte stehen im Reisekalender/)
-    assert.doesNotMatch(audit.detail, /Übergang/)
-    assert.equal(tripAuditV1(graph).findings.some((fund) => fund.domain === 'lodging' && /Übergang|Hotelpflicht fehlt|Geplante Unterkunftsnacht/.test(fund.title)), false)
+    assert.match(audit.detail, /^Deine Reise hat 11 Nächte\. Zu welchem Aufenthalt sie gehören, steht noch nicht fest\.$/)
+    assert.equal(tripAuditV1(graph).findings.some((fund) => fund.domain === 'lodging' && /zwischen zwei Aufenthalten|ohne Unterkunft/.test(fund.title)), false)
     const bestand = renderToStaticMarkup(createElement(UnterkunftBestand, { reise: graph }))
     assert.match(bestand, /11 Nächte im Reisekalender/)
     assert.match(bestand, /Nächte sind noch keinem Reiseziel zugeordnet/)
@@ -179,7 +177,7 @@ describe('Nächte und Hotelzeitraum', () => {
     assert.match(bestand, /Nächte sind noch keinem Reiseziel zugeordnet/)
     const audit = tripAuditV1(graph)
     assert.equal(audit.sections[0].coverage, 'partial')
-    assert.doesNotMatch(audit.sections[0].detail, /Übergang/)
+    assert.doesNotMatch(audit.sections[0].detail, /zwischen zwei Aufenthalten/)
     assert.equal(audit.findings.some((fund) => fund.domain === 'lodging' && fund.state === 'known_gap'), false)
   })
 

@@ -1,7 +1,14 @@
+import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
+import { ortKurz } from '@/lib/trips/reisetitel'
 import type { Trip } from '@/types/trips'
 import { normal, tag, type Abschnitt, type Ort } from './katalog'
 
 export type ReiseAbschnitt = Abschnitt & { kanteId: string; ausTagesplan?: boolean }
+
+/** Ein Streckenende, wie es überall in der Reise heisst: «Panama-Stadt». Suche und Partnerlink benutzen weiter `name`. */
+export function abschnittOrt(ort: Pick<Ort, 'name' | 'country' | 'placeId'>): string {
+  return ort.country ? gespeicherteEtappeAnzeigen({ name: ort.name, countryCode: ort.country }) : ortKurz(ort.name, ort.placeId ?? null)
+}
 
 function wechselImTagesplan(reise: Trip) {
   const tage = [...(reise.days ?? [])].sort((a, b) => a.dayIndex - b.dayIndex)

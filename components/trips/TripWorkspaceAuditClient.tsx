@@ -148,6 +148,7 @@ export default function TripWorkspaceAuditClient() {
           <Reisebegleiter reise={reise} anfangsAuskunft={daten.begleiterAuskunft ?? null} />
         ) : null
       }
+      sucheImDetail
       flugsuche={daten.mitSuche ? <FlugSuche reise={reise} tagId={reise.days[0]?.id ?? null} onUebernehmen={async () => null} /> : null}
       hotelsuche={daten.mitSuche ? <HotelBereich reise={reise} /> : null}
       aktivitaetensuche={daten.mitSuche ? <AktivitaetenBereich reise={reise} /> : null}

@@ -31,16 +31,15 @@ const THEME_KEY = 'jetnity:workspace-theme:v1'
 const REISE = '/reisen/trip-white-mint'
 const BROWSER_ARGS = ['--no-sandbox', '--disable-dev-shm-usage']
 
-const ORGANISIEREN = 'Zurück zu meinem Reiseplan'
 const ANSICHTEN = [
-  { name: 'uebersicht', suche: '', ueberschrift: 'Was deine Reise jetzt weiterbringt' },
+  { name: 'uebersicht', suche: '', ueberschrift: 'Als Nächstes' },
   { name: 'plan', suche: '?ansicht=plan', ueberschrift: 'Deine Route' },
-  { name: 'plan-karte', suche: '?ansicht=plan', ueberschrift: 'Deine Route', klick: 'Karte' },
-  { name: 'fluege', suche: '?ansicht=organisieren&kategorie=fluege', ueberschrift: ORGANISIEREN },
-  { name: 'unterkunft', suche: '?ansicht=organisieren&kategorie=unterkunft', ueberschrift: ORGANISIEREN },
-  { name: 'aktivitaeten', suche: '?ansicht=organisieren&kategorie=aktivitaeten', ueberschrift: ORGANISIEREN },
-  { name: 'mietwagen', suche: '?ansicht=organisieren&kategorie=mietwagen', ueberschrift: ORGANISIEREN },
-  { name: 'verbindungen', suche: '?ansicht=organisieren&kategorie=verbindungen', ueberschrift: ORGANISIEREN },
+  { name: 'plan-karte', suche: '?ansicht=plan', ueberschrift: 'Ziele', klick: 'Karte' },
+  { name: 'fluege', suche: '?ansicht=organisieren&kategorie=fluege', ueberschrift: 'Flug suchen' },
+  { name: 'unterkunft', suche: '?ansicht=organisieren&kategorie=unterkunft', ueberschrift: 'Unterkunft suchen' },
+  { name: 'aktivitaeten', suche: '?ansicht=organisieren&kategorie=aktivitaeten', ueberschrift: 'Aktivitäten entdecken' },
+  { name: 'mietwagen', suche: '?ansicht=organisieren&kategorie=mietwagen', ueberschrift: 'Mietwagen suchen' },
+  { name: 'verbindungen', suche: '?ansicht=organisieren&kategorie=verbindungen', ueberschrift: 'Verbindung suchen' },
   { name: 'vorbereitung', suche: '?ansicht=vorbereitung', ueberschrift: 'Was diese Reise offiziell und persönlich braucht' },
   { name: 'einreise', suche: '?ansicht=einreise', ueberschrift: 'Einreise und Visum prüfen' },
 ] as const
@@ -51,7 +50,7 @@ const SUCHEN = [
   { key: 'unterkunft', tab: 'Unterkunft', fenster: 'Gäste und Zimmer' },
   { key: 'aktivitaeten', tab: 'Aktivitäten', fenster: null },
   { key: 'mietwagen', tab: 'Mietwagen', fenster: 'Fahrer und Zeiten' },
-  { key: 'verbindungen', tab: 'Verbindungen', fenster: 'Reisende' },
+  { key: 'verbindungen', tab: 'Verbindungen', fenster: null },
 ] as const
 
 const OMIO_REGISTER = {
@@ -420,7 +419,7 @@ describe('Workspace-Niveau im echten Browser', () => {
   })
 
   test('Flugsuche: Platzhalter vollständig sichtbar, Vorschlagsliste hängt am Feld und bleibt im Bild', async () => {
-    const platzhalterText = { anbieter: 'Stadt, Land oder Flughafen', ohne: 'Stadt oder Flughafen' }
+    const platzhalterText = { anbieter: 'Stadt oder Flughafen', ohne: 'Stadt oder Flughafen' }
     for (const schicht of ['anbieter', 'ohne'] as const) for (const thema of THEMEN) {
       for (const breite of BREITEN) {
         const { context, page } = await oeffnen(breite, thema, 844, schicht)

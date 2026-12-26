@@ -1,167 +1,174 @@
 'use client'
 
-import type { RefObject } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { CalendarArrowDown, PenLine, Search, Trash2 } from 'lucide-react'
 
-import { ARBEITSBEREICH_BEZEICHNUNG } from '@/lib/trips/arbeitsbereich'
-import { Preis } from '@/components/ui/preis'
-import { LeistungsStatus, PreisstandHinweis } from '@/components/trips/LeistungsStatus'
-import { ART_BEZEICHNUNG } from '@/lib/trips/bezeichnungen'
+import { PlanpunktStatus } from '@/components/trips/LeistungsStatus'
+import { LoeschFrage, EintragSymbol, TagWaehlen } from '@/components/trips/reiseplan/PlanEintrag'
+import { LOESCHKNOPF, NEBENKNOPF, TEXTKNOPF } from '@/components/trips/reiseplan/knoepfe'
 import {
-  DETAIL_LAGE_TEXT,
-  DETAIL_SUCHE_BEZEICHNUNG,
-  gapEyebrowText,
-  gapNebenzeile,
-  type GapDetailAbleitung,
-  type ItemDetailAbleitung,
-  type WorkspaceDetailAuswahl,
-  type WorkspaceRueckkehr,
-} from '@/lib/trips/detail'
-import { ORGANISIEREN_FLAECHE_KLASSE, ORGANISIEREN_RUECKKEHR_KLASSE, detailStatusfolge } from '@/lib/trips/organize-premium-experience-6'
-import { cn } from '@/lib/utils'
+  BUCHUNG_BEDEUTUNG,
+  BUCHUNG_WIRD_GESPEICHERT,
+  bookingZeiger,
+  bookingZeigerMerken,
+  createBookingMemory,
+  startBookingAction,
+} from '@/components/trips/useBookingActionLifecycle'
+import { Preis } from '@/components/ui/preis'
+import { leistungsstand } from '@/lib/trips/angebot-buchung-anzeige'
+import { kannBuchungMarkieren } from '@/lib/trips/buchung'
+import { detailDomainFuerKind, itemTrust } from '@/lib/trips/detail'
+import { gespeicherterPreis } from '@/lib/trips/kostenbild'
+import { eintragArt, eintragFakten } from '@/lib/trips/reiseplan'
+import { manuellBearbeitbar } from '@/lib/trips/trip-plan-integrated/manual'
+import type { Suchkategorie } from '@/lib/trips/workspace-mode'
+import type { Trip, TripItem, TripItemKind } from '@/types/trips'
 
-export default function TripWorkspaceDetail({
-  auswahl,
-  gap,
-  item,
-  kompakt,
-  rueckkehr,
-  onSuche,
-  fokusRef,
-}: {
-  auswahl: WorkspaceDetailAuswahl
-  gap: GapDetailAbleitung | null
-  item: ItemDetailAbleitung | null
-  kompakt: boolean
-  rueckkehr: WorkspaceRueckkehr
-  onSuche: (vonTastatur?: boolean) => void
-  fokusRef: RefObject<HTMLButtonElement | null>
-}) {
-  const offen = auswahl.art !== 'keine'
-  const sucheOffen = offen && auswahl.sucheOffen
-  const sucheAnbietbar = gap?.sucheAnbietbar || item?.sucheAnbietbar
-  const sucheDomain = gap?.domain ?? item?.domain
-  const titel =
-    auswahl.art === 'item'
-      ? (item?.title ?? 'Punkt')
-      : gap
-        ? ARBEITSBEREICH_BEZEICHNUNG[gap.domain]
-        : 'Detail'
-  const folge = gap
-    ? detailStatusfolge({
-        eyebrow: gapEyebrowText(gap),
-        text: gap.text,
-        nebenzeile: gapNebenzeile(gap),
-        naechsterSchritt: gap.naechsterSchritt,
-        lageInDerLeiste: kompakt ? null : DETAIL_LAGE_TEXT[gap.lage],
-      })
-    : null
-  const eyebrow = item ? ART_BEZEICHNUNG[item.kind] : folge?.eyebrow
-  const mobilitaetKopf = auswahl.art !== 'item' && gap?.domain === 'mobilitaet'
+/** Solange nichts gebucht ist, führt ein Weg zu den Angeboten unter «Organisieren». */
+const SUCHE: Record<Exclude<TripItemKind, 'note'>, { kategorie: Suchkategorie; text: string }> = {
+  flight: { kategorie: 'fluege', text: 'Flüge vergleichen' },
+  stay: { kategorie: 'unterkunft', text: 'Unterkünfte vergleichen' },
+  activity: { kategorie: 'aktivitaeten', text: 'Aktivitäten entdecken' },
+  transfer: { kategorie: 'verbindungen', text: 'Verbindungen suchen' },
+  rental_car: { kategorie: 'mietwagen', text: 'Mietwagen vergleichen' },
+}
 
+/** Kopf und Angaben eines Eintrags: was es ist, wann es stattfindet, was es kostet. */
+export default function TripWorkspaceDetail({ reise, punkt, sucheOffen = false }: { reise: Trip; punkt: TripItem; sucheOffen?: boolean }) {
+  const tag = reise.days.find((kandidat) => kandidat.id === punkt.dayId) ?? null
+  const preis = gespeicherterPreis(punkt)
+  const fakten = eintragFakten(punkt, tag)
   return (
-    <section
-      aria-label="Reisedetail"
-      data-workspace-detail={auswahl.art}
-      data-detail-domain={gap?.domain ?? item?.domain ?? undefined}
-      data-detail-item={item?.itemId}
-      data-detail-suche={sucheOffen ? 'ein' : 'aus'}
-      data-gap-lage={gap?.lage}
-      data-gap-pflicht={gap ? (gap.istPflichtLuecke ? 'ja' : 'nein') : undefined}
-      data-item-kind={item?.kind}
-      data-item-ungeplant={item ? (item.ungeplant ? 'ja' : 'nein') : undefined}
-      data-organisieren-flaeche="status"
-      className={cn(ORGANISIEREN_FLAECHE_KLASSE, 'mt-4')}
-    >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0">
-          {eyebrow ? (
-            <p className="text-kicker uppercase text-brand-600">{eyebrow}</p>
-          ) : null}
-          <h2
-            className={cn(
-              'text-title text-brand-800 break-words hyphens-auto',
-              eyebrow && 'mt-1',
-            )}
-          >
-            {titel}
-          </h2>
+    <section aria-label="Eintrag" data-workspace-detail="item" data-detail-domain={detailDomainFuerKind(punkt.kind) ?? undefined} data-detail-item={punkt.id} data-detail-suche={sucheOffen ? 'ein' : 'aus'} data-item-kind={punkt.kind} data-item-ungeplant={tag ? 'nein' : 'ja'} className="min-w-0">
+      <div className="flex min-w-0 items-start gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground"><EintragSymbol punkt={punkt} className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-meta text-muted-foreground">{eintragArt(punkt)}</p>
+          <h2 className="text-title text-foreground [overflow-wrap:anywhere]">{punkt.title}</h2>
+          {punkt.kind === 'note' ? null : <p className="mt-2"><PlanpunktStatus punkt={punkt} /></p>}
         </div>
-        {!kompakt ? (
-          <button ref={fokusRef} type="button" onClick={rueckkehr.ausfuehren} className={ORGANISIEREN_RUECKKEHR_KLASSE}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            {rueckkehr.label}
-          </button>
-        ) : null}
       </div>
 
-      {mobilitaetKopf ? <details className="mt-1 text-sm text-ink-800"><summary className="min-h-11 cursor-pointer py-3 font-medium">Stand deiner Verbindungen</summary><div className="grid gap-2 pb-2">{folge?.zustand ? <p>{folge.zustand}</p> : null}{folge?.hinweis ? <p>{folge.hinweis}</p> : null}</div></details> : null}
+      {fakten.length > 0 || preis.art !== 'ohne' || punkt.note ? (
+        <dl className="mt-6 min-w-0 divide-y divide-border rounded-card border border-border bg-card">
+          {fakten.map(({ name, wert }) => <Fakt key={name} name={name}>{wert}</Fakt>)}
+          {preis.art === 'preis' ? (
+            <Fakt name="Preis">
+              <Preis betrag={preis.betrag} waehrung={preis.waehrung} className="font-semibold" />
+              {(punkt.routeItinerary?.legs.length ?? 0) > 1 ? <span className="block text-meta text-muted-foreground">für alle Flüge dieses Eintrags zusammen</span> : null}
+              {preis.quelle === 'nutzer' ? <span className="block text-meta text-muted-foreground">dein eigener Preis für den ganzen Aufenthalt</span> : null}
+            </Fakt>
+          ) : preis.art === 'ungueltig' ? <Fakt name="Preis">Nicht lesbar</Fakt> : null}
+          {punkt.note ? <Fakt name={punkt.kind === 'note' ? 'Text' : 'Notiz'}><span className="whitespace-pre-line">{punkt.note}</span></Fakt> : null}
+        </dl>
+      ) : null}
+      {itemTrust(punkt) === 'herkunft-vorhanden' ? <p className="mt-3 text-meta text-muted-foreground">Angaben des Anbieters vom Zeitpunkt, als du den Eintrag gespeichert hast.</p> : null}
+    </section>
+  )
+}
 
-      {!mobilitaetKopf && folge && (folge.zustand || folge.hinweis) ? (
-        <div className="mt-3 grid min-w-0 gap-2" data-organisieren-zustand>
-          {folge.zustand ? <p className="text-sm leading-6 text-ink-800 break-words hyphens-auto">{folge.zustand}</p> : null}
-          {folge.hinweis ? <p className="text-xs leading-5 text-ink-700">{folge.hinweis}</p> : null}
+/** Was sich mit dem Eintrag tun lässt. Rückfragen klappen direkt unter den Knöpfen auf. */
+export function EintragAktionen({ reise, punkt, sucheOffen, onSuche, onBuchungsstatus, onBearbeiten, onVerschieben, onLoeschen }: {
+  reise: Trip
+  punkt: TripItem
+  sucheOffen: boolean
+  onSuche: (kategorie: Suchkategorie, vonTastatur: boolean) => void
+  onBuchungsstatus?: (itemId: string, gebucht: boolean) => Promise<string | null>
+  onBearbeiten?: (punkt: TripItem, ausloeser: HTMLElement) => void
+  onVerschieben?: (punkt: TripItem, tagId: string) => Promise<string | null>
+  onLoeschen: (punkt: TripItem) => void
+}) {
+  const [feld, setFeld] = useState<'verschieben' | 'loeschen' | null>(null)
+  const verschiebenKnopf = useRef<HTMLButtonElement>(null)
+  const loeschenKnopf = useRef<HTMLButtonElement>(null)
+  const eingeplant = reise.days.some((tag) => tag.id === punkt.dayId)
+  const gebucht = leistungsstand(punkt) === 'vom_nutzer_markiert'
+  const suche = punkt.kind === 'note' ? null : SUCHE[punkt.kind]
+  const zurueck = () => {
+    const knopf = feld === 'verschieben' ? verschiebenKnopf : loeschenKnopf
+    setFeld(null)
+    knopf.current?.focus()
+  }
+
+  return (
+    <div className="min-w-0" onKeyDown={(ereignis) => {
+      if (ereignis.key !== 'Escape' || !feld) return
+      ereignis.preventDefault()
+      ereignis.stopPropagation()
+      zurueck()
+    }}>
+      <div className="mt-6 flex min-w-0 flex-wrap items-center gap-2">
+        {onBearbeiten && punkt.kind !== 'flight' && manuellBearbeitbar(punkt) ? <button type="button" data-detail-bearbeiten onClick={(ereignis) => onBearbeiten(punkt, ereignis.currentTarget)} className={NEBENKNOPF}><PenLine className="h-4 w-4" aria-hidden="true" />Bearbeiten</button> : null}
+        {onVerschieben && reise.days.length > (eingeplant ? 1 : 0) ? <button ref={verschiebenKnopf} type="button" aria-expanded={feld === 'verschieben'} onClick={() => setFeld((bisher) => bisher === 'verschieben' ? null : 'verschieben')} className={NEBENKNOPF}><CalendarArrowDown className="h-4 w-4" aria-hidden="true" />{eingeplant ? 'Verschieben' : 'Einplanen'}</button> : null}
+        <button ref={loeschenKnopf} type="button" aria-expanded={feld === 'loeschen'} onClick={() => setFeld((bisher) => bisher === 'loeschen' ? null : 'loeschen')} className={LOESCHKNOPF}><Trash2 className="h-4 w-4" aria-hidden="true" />Löschen</button>
+      </div>
+      {feld ? (
+        <div className="mt-3 min-w-0 rounded-card border border-border bg-card p-4 sm:p-5">
+          {feld === 'loeschen' ? <LoeschFrage punkt={punkt} onLoeschen={() => onLoeschen(punkt)} onBehalten={zurueck} /> : (
+            <TagWaehlen reise={reise} punkt={punkt} onAbbrechen={zurueck} onVerschieben={async (tagId) => {
+              const fehler = await onVerschieben!(punkt, tagId)
+              if (!fehler) setFeld(null)
+              return fehler
+            }} />
+          )}
         </div>
       ) : null}
 
-      {item ? (
-        <div className="mt-3 grid min-w-0 gap-2" data-organisieren-zustand>
-          {item.stand || item.wann ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-              {item.stand ? (
-                <LeistungsStatus stand={item.stand === 'gebucht' ? 'vom_nutzer_markiert' : 'unverbindliches_angebot'} />
-              ) : null}
-              {item.wann ? <p className="text-meta text-ink-800">{item.wann}</p> : null}
-            </div>
-          ) : null}
-          {item.ungeplant ? (
-            <p className="text-sm leading-6 text-ink-800">Noch nicht eingeplant. Es wird kein Tag oder keine Etappe erfunden.</p>
-          ) : null}
-        </div>
+      {onBuchungsstatus && kannBuchungMarkieren(punkt) ? <Buchung key={punkt.id} punkt={punkt} gebucht={gebucht} onBuchungsstatus={onBuchungsstatus} /> : null}
+      {suche && !gebucht && !sucheOffen ? (
+        <button type="button" data-detail-suche onClick={(ereignis) => onSuche(suche.kategorie, ereignis.detail === 0)} className={`${TEXTKNOPF} mt-4`}><Search className="h-4 w-4" aria-hidden="true" />{suche.text}</button>
       ) : null}
+    </div>
+  )
+}
 
-      {(!mobilitaetKopf && folge?.naechstes) || (sucheAnbietbar && sucheDomain && !sucheOffen) ? (
-        <div className="mt-4 grid min-w-0 gap-3" data-organisieren-aktion>
-          {folge?.naechstes ? (
-            <p className="text-sm leading-6 text-ink-800 break-words hyphens-auto">{folge.naechstes}</p>
-          ) : null}
-          {sucheAnbietbar && sucheDomain && !sucheOffen ? (
-            <button
-              type="button"
-              onClick={(ereignis) => onSuche(ereignis.detail === 0)}
-              className={cn(
-                'inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15 sm:w-auto sm:justify-self-start',
-                item
-                  ? 'border border-line-300 text-brand-800 hover:bg-surface-50'
-                  : 'bg-brand-800 text-white hover:bg-brand-900',
-              )}
-            >
-              {DETAIL_SUCHE_BEZEICHNUNG[sucheDomain]}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+function Fakt({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <div className="grid min-w-0 gap-x-6 gap-y-0.5 px-4 py-3.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:px-5">
+      <dt className="text-meta text-muted-foreground sm:pt-0.5">{name}</dt>
+      <dd className="min-w-0 text-body text-foreground [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  )
+}
 
-      {item ? (
-        <div className="mt-4 grid min-w-0 gap-2" data-organisieren-bestand>
-          {item.note ? <p className="text-sm leading-6 text-ink-800 break-words hyphens-auto">{item.note}</p> : null}
-          {item.preis.art === 'preis' ? (
-            <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              <Preis betrag={item.preis.betrag} waehrung={item.preis.waehrung} className="text-subtitle text-brand-800" />
-              <span className="text-meta text-ink-700">Gespeicherter Betrag</span>
-            </p>
-          ) : item.stand ? (
-            <p className="text-meta text-ink-700">
-              {item.preis.art === 'ungueltig' ? 'Gespeicherter Preis nicht lesbar' : 'Ohne gespeicherten Preis'}
-            </p>
-          ) : null}
-          {item.stand && <PreisstandHinweis />}
-          <p className="text-meta text-ink-700 break-words hyphens-auto">{item.trustText}</p>
-          {item.buchungsHinweis ? (
-            <p className="text-meta text-ink-700 break-words hyphens-auto">{item.buchungsHinweis}</p>
-          ) : null}
+function Buchung({ punkt, gebucht, onBuchungsstatus }: {
+  punkt: TripItem
+  gebucht: boolean
+  onBuchungsstatus: (itemId: string, gebucht: boolean) => Promise<string | null>
+}) {
+  const [memory] = useState(createBookingMemory)
+  const [laeuft, setLaeuft] = useState(false)
+  const [meldung, setMeldung] = useState('')
+  const lebt = useRef(true)
+  useEffect(() => {
+    lebt.current = true
+    return () => { lebt.current = false }
+  }, [])
+  // Gebuchte Angaben sind geschützt. Bei eigenen Einträgen genügt es, die Markierung aufzuheben.
+  const geschuetzt = gebucht && !manuellBearbeitbar(punkt) && manuellBearbeitbar({ ...punkt, bookingStatus: 'unconfirmed' })
+  return (
+    <section aria-label="Buchung" aria-busy={laeuft} className="mt-6 min-w-0 rounded-card border border-border bg-card p-4 sm:p-5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-56">
+          <h3 className="text-subtitle text-foreground">{gebucht ? 'Als gebucht markiert' : 'Schon gebucht?'}</h3>
+          <p className="mt-0.5 text-meta text-muted-foreground">{BUCHUNG_BEDEUTUNG}{geschuetzt ? ' Zum Bearbeiten hebst du sie zuerst auf.' : ''}</p>
         </div>
-      ) : null}
+        <button
+          type="button"
+          aria-disabled={laeuft}
+          onPointerDown={bookingZeigerMerken}
+          onClick={(ereignis) => startBookingAction(memory, onBuchungsstatus, punkt.id, !gebucht, ereignis.currentTarget, (offen, naechste) => {
+            if (!lebt.current) return
+            setLaeuft(offen !== null)
+            setMeldung(naechste)
+          }, bookingZeiger(ereignis))}
+          className={NEBENKNOPF}
+        >
+          {laeuft ? 'Wird gespeichert …' : gebucht ? 'Markierung aufheben' : 'Als gebucht markieren'}
+        </button>
+      </div>
+      <p role="status" className="sr-only">{laeuft ? BUCHUNG_WIRD_GESPEICHERT : ''}</p>
+      {meldung ? <p role="alert" className="mt-3 text-body text-destructive">{meldung}</p> : null}
     </section>
   )
 }

@@ -1,27 +1,8 @@
 'use client'
-import { useMemo, useState, useEffect, useId, useSyncExternalStore } from 'react'
-import {
-  ArrowDownUp,
-  ArrowUpRight,
-  BusFront,
-  CalendarDays,
-  Clock3,
-  Info,
-  Map,
-  Plane,
-  Route,
-  Search,
-  Ship,
-  TrainFront,
-} from 'lucide-react'
-import Ortswahl from './Ortswahl'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { ArrowUpRight, BusFront, ChevronRight, Plane, Search, Ship, TrainFront } from 'lucide-react'
 import Merkherz from '@/components/saved-offers/Merkherz'
-import Suchkalender from '../auswahl/Suchkalender'
-import Suchleiste from '../suchleiste/Suchleiste'
-import { ReisendePopover } from '../suchleiste/Suchpopover'
-import Streckenkarte from './Streckenkarte'
-import WeitereVerbindungen from './WeitereVerbindungen'
-import { useStreckenwerte } from './Streckenwerte'
+import { Wahlchip, Wahlreihe } from '@/components/ui/wahlchip'
 import {
   ausEtappe,
   datumText,
@@ -37,16 +18,23 @@ import {
   type Modus,
   type Ort,
 } from '@/lib/providers/omio/katalog'
+import { abschnittOrt, type ReiseAbschnitt } from '@/lib/providers/omio/reise'
+import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
+import type { Trip } from '@/types/trips'
+import Suchkalender from '../auswahl/Suchkalender'
+import SelbstEintragen from '../SelbstEintragen'
+import Suchabschnitt from '../Suchabschnitt'
+import Suchleiste from '../suchleiste/Suchleiste'
+import { personenText, ReisendePopover } from '../suchleiste/Suchpopover'
+import Fahrplan from './Fahrplan'
+import Ortswahl from './Ortswahl'
+import Streckenkarte from './Streckenkarte'
+import { useStreckenwerte } from './Streckenwerte'
 
 const icons = { train: TrainFront, bus: BusFront, flight: Plane, ferry: Ship }
-const schmal = () => window.matchMedia('(max-width:780px)').matches
-function beobachteBreite(notify: () => void) {
-  const q = window.matchMedia('(max-width:780px)')
-  q.addEventListener('change', notify)
-  return () => q.removeEventListener('change', notify)
-}
 const merkenKey = 'jetnity:verbindungen:v1:'
 const none: Record<string, Modus> = {}
+const PARTNERKNOPF = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-input bg-card px-5 py-2 text-center text-sm font-semibold text-foreground transition-colors hover:bg-muted'
 function leseMerkliste(id: string): Record<string, Modus> {
   try {
     const saved = JSON.parse(localStorage.getItem(merkenKey + id) ?? '{}')
@@ -58,46 +46,47 @@ function leseMerkliste(id: string): Record<string, Modus> {
 export default function OmioVergleich({
   katalog,
   abschnitte,
-  startIndex = 0,
-  kontext,
-  reisende,
-  waehrung,
+  startIndex,
+  abschnittFehlt = false,
+  reise,
+  satz,
   sofort = false,
   laedt = false,
 }: {
   katalog: Register
-  startIndex?: number
-  abschnitte: (Abschnitt & { ausTagesplan?: boolean })[]
-  kontext: string
-  reisende: number
-  waehrung: string
+  /** Strecke, mit der die Suche beginnt; −1, wenn die verlangte nicht mehr in der Reise steht. */
+  startIndex: number
+  abschnittFehlt?: boolean
+  abschnitte: readonly (ReiseAbschnitt & { offen: boolean })[]
+  reise: Trip
+  satz?: string | null
   /** Ein ausdrücklich gewählter Reiseabschnitt zeigt seinen Vergleich ohne weiteren Klick. */
   sofort?: boolean
   /** Der Ortskatalog fehlt noch: Die Suchleiste steht schon, nimmt aber noch keine Eingaben an. */
   laedt?: boolean
 }) {
-  const uid = useId(),
-    mobil = useSyncExternalStore(beobachteBreite, schmal, () => false)
-  const etappen = useMemo(
-    () =>
-      abschnitte.map((s) => ({
-        ...s,
-        von: ausEtappe(katalog.places, s.von),
-        nach: ausEtappe(katalog.places, s.nach),
-      })),
+  const uid = useId()
+  const strecken = useMemo(
+    () => abschnitte.map((s) => ({
+      ...s,
+      von: ausEtappe(katalog.places, s.von),
+      nach: ausEtappe(katalog.places, s.nach),
+      text: `${abschnittOrt(s.von)} → ${abschnittOrt(s.nach)}`,
+    })),
     [abschnitte, katalog],
   )
-  const orte = useMemo(
-    () => [
-      ...new globalThis.Map(
-        [...katalog.places, ...etappen.flatMap((s) => [s.von, s.nach])].map((o) => [o.id, o] as const),
-      ).values(),
-    ],
-    [katalog, etappen],
+  const reiseNamen = useMemo(
+    () => new Map(abschnitte.flatMap((s) => [s.von, s.nach]).map((o) => [ausEtappe(katalog.places, o).id, abschnittOrt(o)] as const)),
+    [abschnitte, katalog],
   )
-  const bevorzugt = useMemo(() => new Set(etappen.flatMap((s) => [s.von.id, s.nach.id])), [etappen])
-  const start = etappen[startIndex]
-  const anzahl = Math.max(1, Math.min(9, reisende))
+  const ortName = useCallback((o: Ort) => reiseNamen.get(o.id) ?? o.name, [reiseNamen])
+  const orte = useMemo(
+    () => [...new Map([...katalog.places, ...strecken.flatMap((s) => [s.von, s.nach])].map((o) => [o.id, o] as const)).values()],
+    [katalog, strecken],
+  )
+  const bevorzugt = useMemo(() => new Set(strecken.flatMap((s) => [s.von.id, s.nach.id])), [strecken])
+  const start = strecken[startIndex]
+  const anzahl = Math.max(1, Math.min(9, reise.travellers))
   const [personen, setPersonen] = useState(anzahl),
     [vergleichPersonen, setVergleichPersonen] = useState(anzahl),
     [reisendeOffen, setReisendeOffen] = useState(false)
@@ -108,16 +97,16 @@ export default function OmioVergleich({
   const [version, neu] = useState(0),
     [sort, setSort] = useState('auswahl'),
     [fehler, setFehler] = useState(''),
-    [mobileKarte, setMobileKarte] = useState(false)
-  const [merkliste, setMerkliste] = useState(() => leseMerkliste(kontext)),
+    [karte, setKarte] = useState(false)
+  const [merkliste, setMerkliste] = useState(() => leseMerkliste(reise.id)),
     [meldung, setMeldung] = useState('')
   useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (e.key === merkenKey + kontext) setMerkliste(leseMerkliste(kontext))
+      if (e.key === merkenKey + reise.id) setMerkliste(leseMerkliste(reise.id))
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
-  }, [kontext])
+  }, [reise.id])
   const werte = useStreckenwerte(treffer, katalog.date)
   const ergebnisse = [...werte.options]
   if (sort === 'preis') ergebnisse.sort((a, b) => (a.preis ?? Infinity) - (b.preis ?? Infinity))
@@ -126,17 +115,17 @@ export default function OmioVergleich({
   const mindestpreis = preise.length > 1 ? Math.min(...preise) : null
   const routekey = treffer ? treffer.von.id + '/' + treffer.nach.id + '/' + treffer.datum : ''
   function merken(mode: Modus) {
-    const zuletzt = leseMerkliste(kontext)
+    const zuletzt = leseMerkliste(reise.id)
     const neu = { ...(zuletzt === none ? merkliste : zuletzt) }
     if (neu[routekey] === mode) {
       delete neu[routekey]
       setMeldung('Nicht mehr gemerkt.')
     } else {
       neu[routekey] = mode
-      setMeldung(namen[mode] + ' für diese Etappe auf diesem Gerät gemerkt.')
+      setMeldung(namen[mode] + ' für diese Strecke auf diesem Gerät gemerkt.')
     }
     try {
-      localStorage.setItem(merkenKey + kontext, JSON.stringify(neu))
+      localStorage.setItem(merkenKey + reise.id, JSON.stringify(neu))
     } catch {
       setMeldung('Nur für diese Sitzung gemerkt: Der Speicher dieses Geräts ist nicht verfügbar.')
     }
@@ -147,29 +136,33 @@ export default function OmioVergleich({
     setMeldung('')
   }
   function auswahl(s: Abschnitt) {
-    const d = s.datum
     setVergleichPersonen(personen)
     setVon(s.von)
     setNach(s.nach)
-    setDatum(d)
-    setTreffer({ ...s, datum: d })
+    setDatum(s.datum)
+    setTreffer({ von: s.von, nach: s.nach, datum: s.datum })
     neu((i) => i + 1)
     setFehler('')
-    setMeldung('Streckenvergleich aktualisiert.')
+    setMeldung('Verbindungen aktualisiert.')
   }
   const link = treffer ? partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum) : null
-  const offen =
-    !!treffer &&
-    (!von ||
-      !nach ||
-      von.id !== treffer.von.id ||
-      nach.id !== treffer.nach.id ||
-      datum !== treffer.datum ||
-      personen !== vergleichPersonen)
-  return (
-    <section className="ov" aria-label="Verbindungen vergleichen">
+  const geaendert = !!treffer && (!von || !nach || von.id !== treffer.von.id || nach.id !== treffer.nach.id || datum !== treffer.datum || personen !== vergleichPersonen)
+  const gewaehlt = strecken.find((s) => s.von.id === von?.id && s.nach.id === nach?.id)
+  const ende = (o: Ort | null) => (o ? { name: o.name, anzeige: ortName(o), placeId: o.placeId ?? null } : undefined)
+  return <>
+    <Suchabschnitt titel="Verbindung suchen" satz={abschnittFehlt ? 'Diese Strecke gibt es in deiner Reise nicht mehr. Wähle Start und Ziel neu.' : satz}>
+      {strecken.length > 1 ? (
+        <Wahlreihe label="Strecken deiner Reise" className="ov-legs mb-3.5" umbrechen>
+          {strecken.map((s) => (
+            <Wahlchip key={s.kanteId} gewaehlt={s === gewaehlt} disabled={laedt} onClick={() => auswahl(s)}>
+              <span>{s.text}{s.offen ? null : <span className="font-normal text-muted-foreground"> · geplant</span>}</span>
+            </Wahlchip>
+          ))}
+        </Wahlreihe>
+      ) : null}
       <form
-        className="ov-search"
+        className="org-form ov-search"
+        aria-label="Verbindungen vergleichen"
         onSubmit={(e) => {
           e.preventDefault()
           if (!von || !nach) {
@@ -187,11 +180,8 @@ export default function OmioVergleich({
           auswahl({ von, nach, datum })
         }}
       >
-        <div className="ov-formhead">
-          <h2>Verbindung suchen</h2>
-        </div>
-        <fieldset disabled={laedt} className="ov-felder">
-          <legend className="ov-sr">Suchangaben</legend>
+        <fieldset disabled={laedt} className="contents">
+          <legend className="sr-only">Suchangaben</legend>
           <Suchleiste
             anzahlOrte={2}
             tausch={{
@@ -205,28 +195,10 @@ export default function OmioVergleich({
             }}
             orte={
               <>
-                <Ortswahl
-                  key={'von' + version}
-                  titel="Von"
-                  orte={orte}
-                  wert={von}
-                  bevorzugt={bevorzugt}
-                  setzen={(o) => {
-                    bearbeiten()
-                    setVon(o)
-                  }}
-                />
-                <Ortswahl
-                  key={'nach' + version}
-                  titel="Nach"
-                  orte={orte}
-                  wert={nach}
-                  bevorzugt={bevorzugt}
-                  setzen={(o) => {
-                    bearbeiten()
-                    setNach(o)
-                  }}
-                />
+                <Ortswahl key={'von' + version} titel="Von" orte={orte} anzeige={ortName} wert={von} bevorzugt={bevorzugt}
+                  setzen={(o) => { bearbeiten(); setVon(o) }} />
+                <Ortswahl key={'nach' + version} titel="Nach" orte={orte} anzeige={ortName} wert={nach} bevorzugt={bevorzugt}
+                  setzen={(o) => { bearbeiten(); setNach(o) }} />
               </>
             }
           >
@@ -234,210 +206,107 @@ export default function OmioVergleich({
               einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
               setzen={wert => { setDatum(wert); bearbeiten() }} />
             <ReisendePopover wert={personen} offen={reisendeOffen} setOffen={setReisendeOffen}
-              setzen={wert => { setPersonen(wert); bearbeiten() }} />
-            <button className="org-go" type="submit">
-              <Search size={18} aria-hidden="true" />
-              Vergleichen
-            </button>
+              setzen={(wert) => { setPersonen(wert); bearbeiten() }} />
+            <button className="org-go" type="submit"><Search aria-hidden="true" /> Suchen</button>
           </Suchleiste>
         </fieldset>
-        {laedt && <p className="ov-hint" role="status">Streckenkatalog wird geladen …</p>}
-        {datum && etappen.some(s => s.ausTagesplan && s.datum === datum && s.von.id === von?.id && s.nach.id === nach?.id) &&
-          <p className="ov-hint">Datum aus deinem Tagesplan vorgeschlagen.</p>}
-        {!laedt && etappen.length > 0 && (
-          <div className="ov-legs" aria-label="Reiseetappen">
-            <span>Reiseetappen</span>
-            {etappen.map((s, i) => (
-              <button
-                key={i}
-                aria-pressed={
-                  !!treffer && treffer.von.id === s.von.id && treffer.nach.id === s.nach.id && !offen
-                }
-                type="button"
-                onClick={() => auswahl(s)}
-              >
-                {s.von.name} → {s.nach.name}
-              </button>
-            ))}
-          </div>
-        )}
-        {fehler && (
-          <p className="ov-warning" role="alert">
-            {fehler}
-          </p>
-        )}
+        {laedt ? <p className="mt-4 text-body text-muted-foreground" role="status">Ortskatalog wird geladen …</p> : null}
+        {gewaehlt?.ausTagesplan && gewaehlt.datum === datum ? <p className="mt-4 text-body text-muted-foreground">Das Datum kommt aus deinem Reiseplan.</p> : null}
+        {fehler ? <p role="alert">{fehler}</p> : null}
       </form>
-      {treffer && (
-        <div className="ov-results">
-          <div className="ov-resultshead">
-            <div>
-              <p className="ov-date-line">
-                <CalendarDays size={14} />
-                {datumText(treffer.datum)}
-              </p>
-              <h2>
-                {treffer.von.name}
-                <span aria-label="nach"> → </span>
-                {treffer.nach.name}
-              </h2>
-            </div>
-            <label className="ov-sort">
-              <ArrowDownUp size={15} />
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                aria-label="Verkehrsmittel sortieren"
-                disabled={!ergebnisse.length}
-              >
+    </Suchabschnitt>
+    {treffer ? (
+      <section aria-labelledby={uid + '-titel'} className="ov min-w-0">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <h3 id={uid + '-titel'} className="text-title text-foreground">{ortName(treffer.von)} → {ortName(treffer.nach)}</h3>
+            <p className="mt-1 text-body text-muted-foreground">{datumText(treffer.datum)}</p>
+            <p className="mt-1 text-body text-muted-foreground" data-vergleich-personen={vergleichPersonen}>Vergleich für {personenText(vergleichPersonen)}</p>
+          </div>
+          {ergebnisse.length > 1 ? (
+            <label className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+              Sortieren
+              <select value={sort} onChange={(e) => setSort(e.target.value)} className="min-h-11 min-w-0 rounded-control border border-input bg-card px-3 text-base font-normal text-foreground">
                 <option value="auswahl">Übersicht</option>
                 <option value="preis">Niedrigster Preis</option>
                 <option value="dauer">Kürzeste Dauer</option>
               </select>
             </label>
-          </div>
-          {offen && (
-            <p className="ov-warning" role="status">
-              Suchfelder geändert. Mit «Vergleichen» aktualisierst du die Ergebnisse.
+          ) : null}
+        </div>
+        {geaendert ? <p className="mt-3 text-body text-foreground" role="status">Du hast die Suche geändert. Mit «Suchen» lädst du passende Verbindungen.</p> : null}
+        <div className="ov-list mt-4 overflow-hidden rounded-card border border-border bg-card">
+          {werte.laedt ? <p className="p-4 text-body text-muted-foreground sm:px-6" role="status">Verbindungen werden geladen …</p> : null}
+          {werte.fehler ? (
+            <p className="p-4 text-body text-foreground sm:px-6" role="alert">
+              Omio ist gerade nicht erreichbar.{' '}
+              <button type="button" className="min-h-11 font-semibold underline decoration-border decoration-2 underline-offset-4" onClick={werte.wiederholen}>Erneut versuchen</button>
             </p>
-          )}
-          <button
-            type="button"
-            className="ov-mobilemap"
-            aria-expanded={mobileKarte}
-            aria-controls={uid + '-map'}
-            onClick={() => setMobileKarte(!mobileKarte)}
-          >
-            <Map size={16} />
-            {mobileKarte ? 'Karte ausblenden' : 'Karte anzeigen'}
-          </button>
-          <div className={'ov-layout' + (mobileKarte ? ' ov-showmap' : '')}>
-            <div className="ov-list">
-              {werte.laedt && (
-                <p className="ov-hint" role="status">
-                  Vergleichswerte werden geladen …
-                </p>
-              )}
-              {werte.fehler && (
-                <p className="ov-warning" role="alert">
-                  Die Omio-Werte sind gerade nicht erreichbar.{' '}
-                  <button type="button" className="underline" onClick={werte.wiederholen}>
-                    Erneut versuchen
-                  </button>
-                </p>
-              )}
+          ) : null}
+          {ergebnisse.length > 0 ? (
+            <ul className="divide-y divide-border">
               {ergebnisse.map((row) => {
                 const Symbol = icons[row.mode],
                   url = partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum, row.mode),
                   gemerkt = merkliste[routekey] === row.mode
                 return (
-                  <article className="ov-card" key={row.mode}>
-                    <div className="ov-cardtop">
-                      <div className="ov-mode">
-                        <span className="ov-icon">
-                          <Symbol />
-                        </span>
-                        <h3>{namen[row.mode]}</h3>
-                        {row.preis !== null && row.preis === mindestpreis && (
-                          <span className="ov-cheap">Niedrigster Katalogpreis</span>
-                        )}
-                      </div>
-                      <Merkherz
-                        titel={`${namen[row.mode]} für diese Etappe`}
-                        gemerkt={gemerkt}
-                        disabled={offen}
-                        hinweis={gemerkt ? 'Auf diesem Gerät gemerkt' : 'Auf diesem Gerät merken'}
-                        onClick={() => merken(row.mode)}
-                      />
+                  <li key={row.mode}>
+                  <article className="ov-card relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5 md:px-6">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground"><Symbol className="h-5 w-5" aria-hidden="true" /></span>
+                    <div className="min-w-0 flex-1 basis-40">
+                      <h4 className="text-subtitle text-foreground">
+                        {namen[row.mode]}<span className="font-normal text-muted-foreground"> · {row.preis === null ? 'Preis bei Omio' : `ab ${geld(row.preis)}`}</span>
+                      </h4>
+                      <p className="mt-0.5 text-body text-muted-foreground">
+                        {row.minuten === null ? 'Dauer bei Omio' : `Schnellste Verbindung ${dauer(row.minuten)}`}
+                        {row.preis !== null && row.preis === mindestpreis ? ' · niedrigster Richtwert' : ''}
+                      </p>
                     </div>
-                    <div className="ov-facts">
-                      <div>
-                        <small>Katalogpreis ab</small>
-                        <b>{row.preis === null ? 'Preis offen' : geld(row.preis)}</b>
-                      </div>
-                      <div>
-                        <small>{row.mode === 'flight' ? 'Kürzeste Flugzeit' : 'Kürzeste Fahrzeit'}</small>
-                        <strong>
-                          <Clock3 size={15} />
-                          {row.minuten === null ? 'Dauer offen' : dauer(row.minuten)}
-                        </strong>
-                      </div>
-                      {url && !offen && (
-                        <a
-                          className="ov-offerlink"
-                          href={url}
-                          rel="sponsored noopener noreferrer"
-                          target="_blank"
-                        >
-                          Bei Omio prüfen
-                          <ArrowUpRight size={15} />
-                        </a>
-                      )}
-                    </div>
+                    <Merkherz
+                      titel={`${namen[row.mode]} für diese Strecke`}
+                      gemerkt={gemerkt}
+                      disabled={geaendert}
+                      hinweis={gemerkt ? 'Auf diesem Gerät gemerkt' : 'Auf diesem Gerät merken'}
+                      onClick={() => merken(row.mode)}
+                    />
+                    {url && !geaendert ? (
+                      <a className={`${PARTNERKNOPF} ov-offerlink col-span-full md:col-span-1`} href={url} rel="sponsored noopener noreferrer" target="_blank">
+                        Bei Omio prüfen <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">: {namen[row.mode]}, neuer Tab</span>
+                      </a>
+                    ) : null}
                   </article>
+                  </li>
                 )
               })}
-              {!werte.laedt && !werte.fehler && !ergebnisse.length && (
-                <article className="ov-empty">
-                  <span className="ov-icon">
-                    <Route />
-                  </span>
-                  <h3>Strecke bei Omio prüfen</h3>
-                  <p>
-                    Für diese Richtung enthält der Schweizer Katalog keine Vergleichswerte. Omio prüft die
-                    verfügbaren Verbindungen für deinen Reisetag.
-                  </p>
-                  {link && !offen && (
-                    <a
-                      className="ov-offerlink"
-                      href={link}
-                      rel="sponsored noopener noreferrer"
-                      target="_blank"
-                    >
-                      Suche bei Omio öffnen
-                      <ArrowUpRight size={15} />
-                    </a>
-                  )}
-                </article>
-              )}
-              {!link && (
-                <p className="ov-warning">
-                  Wähle einen Reisetag und bestätige mit «Vergleichen», um die Abfahrten bei Omio zu prüfen.
-                </p>
-              )}
-              <p className="ov-disclosure">
-                <Info size={15} />
-                <span>
-                  Das Herz merkt ein Verkehrsmittel auf diesem Gerät, nicht in deinem Konto.{' '}
-                  Omio-Katalog · {datumText(werte.stand)}. Preis und kürzeste Dauer sind getrennte
-                  Streckenwerte. Abfahrtszeiten, Verfügbarkeit und Preis für deine Reisegruppe zeigt Omio. Bei
-                  einer vermittelten Buchung kann Jetnity eine Provision erhalten.
-                </span>
-              </p>
-              {!offen && (
-                <WeitereVerbindungen
-                  key={routekey + '/' + vergleichPersonen}
-                  abschnitt={treffer}
-                  personen={vergleichPersonen}
-                  waehrung={waehrung}
-                />
-              )}
+            </ul>
+          ) : null}
+          {!werte.laedt && !werte.fehler && !ergebnisse.length ? (
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4 p-4 sm:p-5 md:px-6">
+              <p className="max-w-prose min-w-0 flex-1 basis-72 text-body text-foreground">Für diese Strecke hat Omio keine Richtwerte. Verbindungen für deinen Reisetag siehst du direkt dort.</p>
+              {link && !geaendert ? (
+                <a className={`${PARTNERKNOPF} ov-offerlink w-full sm:w-auto`} href={link} rel="sponsored noopener noreferrer" target="_blank">
+                  Bei Omio suchen <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span>
+                </a>
+              ) : null}
             </div>
-            <div id={uid + '-map'} className="ov-mapcol">
-              {(!mobil || mobileKarte) && (
-                <Streckenkarte
-                  key={treffer.von.id + '/' + treffer.nach.id}
-                  von={treffer.von}
-                  nach={treffer.nach}
-                />
-              )}
-            </div>
-          </div>
+          ) : null}
         </div>
-      )}
-      {!treffer && !laedt && <p className="ov-hint">Wähle Start und Ziel, um Verbindungen zu vergleichen.</p>}
-      <span className="ov-sr" role="status">
-        {meldung}
-      </span>
-    </section>
-  )
+        {!link && !geaendert ? <p className="mt-3 text-body text-foreground">Wähle einen Reisetag und danach «Suchen», um die Abfahrten bei Omio zu sehen.</p> : null}
+        {ergebnisse.length > 0 ? <p className="mt-3 text-meta text-muted-foreground">Richtwerte aus dem Omio-Katalog vom {datumText(werte.stand)}. Preis und Dauer können von verschiedenen Verbindungen stammen. Abfahrten, Plätze und den Preis für alle Reisenden zeigt Omio.</p> : null}
+        <div className="mt-2 grid min-w-0 gap-1">
+          <button type="button" aria-expanded={karte} aria-controls={uid + '-map'} onClick={() => setKarte(!karte)}
+            className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-foreground">
+            {karte ? 'Karte ausblenden' : 'Karte anzeigen'}
+            <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none${karte ? ' rotate-90' : ''}`} aria-hidden="true" />
+          </button>
+          <div id={uid + '-map'}>
+            {karte ? <Streckenkarte key={treffer.von.id + '/' + treffer.nach.id} von={treffer.von} nach={treffer.nach} anzeige={ortName} /> : null}
+          </div>
+          {!geaendert ? <Fahrplan key={routekey} von={treffer.von} nach={treffer.nach} /> : null}
+        </div>
+      </section>
+    ) : null}
+    <SelbstEintragen kategorie="verbindungen" vorgabe={eintragVorgabe(reise, 'verbindungen', { datum, von: ende(von), nach: ende(nach) })} />
+    <span className="sr-only" role="status">{meldung}</span>
+  </>
 }

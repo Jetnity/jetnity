@@ -1,18 +1,20 @@
 'use client'
 
 import * as React from 'react'
-import { ChevronDown } from 'lucide-react'
-import type { Trip, TripSource } from '@/types/trips'
-import { WORKSPACE_ANSICHT_LABEL, type WorkspaceAnsicht } from '@/lib/trips/workspace-mode'
-import { datumKurz } from '@/lib/trips/datum-anzeige'
-import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
+import { X } from 'lucide-react'
+import type { Trip } from '@/types/trips'
+import { reisezeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 
-const EditContext = React.createContext<{ close: () => void; setBusy: (value: boolean) => void } | null>(null)
+/** Teil von «Reise ändern», mit dem die Fläche beginnt. */
+export type AenderungBereich = 'grunddaten' | 'zeitraum' | 'etappen'
+
+const EditContext = React.createContext<{ close: () => void; setBusy: (value: boolean) => void; bereich?: AenderungBereich } | null>(null)
 export const useWorkspaceEditSurface = () => React.useContext(EditContext)
 
 /** Native modality owns focus/inertness. The saved Workspace and its scroll stay mounted. */
-export default function TripWorkspaceEditSurface({ reise, quelle, ansicht, onClose, children }: {
-  reise: Trip; quelle: TripSource; ansicht: WorkspaceAnsicht; onClose: () => void; children: React.ReactNode
+export default function TripWorkspaceEditSurface({ reise, bereich, onClose, children }: {
+  reise: Trip; bereich?: AenderungBereich; onClose: () => void; children: React.ReactNode
 }) {
   const dialog = React.useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = React.useState(false)
@@ -20,7 +22,7 @@ export default function TripWorkspaceEditSurface({ reise, quelle, ansicht, onClo
   const backRef = React.useRef<() => void>(() => {})
   React.useLayoutEffect(() => { closeRef.current = onClose }, [onClose])
   const close = React.useCallback(() => backRef.current(), [])
-  const context = React.useMemo(() => ({ close, setBusy }), [close])
+  const context = React.useMemo(() => ({ close, setBusy, bereich }), [close, bereich])
   const titleId = React.useId(), contextId = React.useId()
 
   React.useLayoutEffect(() => {
@@ -70,27 +72,27 @@ export default function TripWorkspaceEditSurface({ reise, quelle, ansicht, onClo
     }
   }, [])
 
+  const kontext = [
+    reisezeitraumAnzeigen(reise.startDate, reise.endDate) ?? 'Zeitraum noch offen',
+    `${reise.days.length} ${reise.days.length === 1 ? 'Tag' : 'Tage'}`,
+    `${reise.stages.length} ${reise.stages.length === 1 ? 'Ziel' : 'Ziele'}`,
+  ].join(' · ')
+
   return <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={contextId}
     onCancel={event => { event.preventDefault(); close() }}
-    className="fixed inset-0 m-auto max-h-[100dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-surface-75 p-0 text-ink-950 backdrop:bg-brand-900/40 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-line-200"
+    className="fixed inset-0 m-auto max-h-[100dvh] w-full max-w-none overflow-y-auto overscroll-contain bg-card p-0 text-foreground backdrop:bg-black/50 sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-2rem)] sm:max-w-3xl sm:rounded-hero sm:border sm:border-border"
     style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
     <EditContext.Provider value={context}>
-      <div className="min-w-0 p-[16px] [overflow-wrap:anywhere] sm:p-5">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-          <h2 id={titleId} data-edit-surface-title tabIndex={-1} className="text-title font-semibold text-brand-900 outline-none">Reise ändern</h2>
-          <button type="button" disabled={busy} onClick={close} className="min-h-11 max-w-full rounded-full border border-line-300 bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 transition hover:border-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:opacity-50">Zurück zum Workspace</button>
+      <header className="sticky top-0 z-10 flex min-w-0 items-start justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:px-8 sm:py-5">
+        <div className="min-w-0">
+          <h2 id={titleId} data-edit-surface-title tabIndex={-1} className="text-title text-foreground outline-none">Reise ändern</h2>
+          <p id={contextId} className="mt-0.5 text-meta text-muted-foreground [overflow-wrap:anywhere]">{reiseTitelAnzeigen(reise)} · {kontext}</p>
         </div>
-        <div className="mt-4 grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.7fr)]">
-          <aside id={contextId} aria-label="Gespeicherter Reisekontext" className="min-w-0 rounded-2xl bg-surface-100 p-4">
-            <p className="text-meta font-semibold text-brand-700">{WORKSPACE_ANSICHT_LABEL[ansicht]} · {quelle === 'guest' ? 'Gastreise' : 'Kontoreise'}</p>
-            <p className="mt-1.5 font-semibold text-brand-900">{reise.title}</p>
-            <p className="mt-1.5 text-sm leading-6 text-ink-900">{datumKurz(reise.startDate) || 'Beginn offen'} – {datumKurz(reise.endDate) || 'Ende offen'} · {reise.days.length} {reise.days.length === 1 ? 'Tag' : 'Tage'} · {reise.stages.length} {reise.stages.length === 1 ? 'Etappe' : 'Etappen'}</p>
-            <p className="mt-1 text-meta text-ink-800">Gespeicherter Stand</p>
-            <details className="group mt-2"><summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-semibold text-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 [&::-webkit-details-marker]:hidden">Reiseziele ansehen<ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" /></summary><ol className="grid gap-1.5 pb-1 text-sm text-ink-900">{reise.stages.map(stage => <li key={stage.id}>{stage.position}. {gespeicherteEtappeAnzeigen(stage)}</li>)}</ol></details>
-          </aside>
-          <div className="min-w-0">{children}</div>
-        </div>
-      </div>
+        <button type="button" disabled={busy} onClick={close} aria-label="Zurück zur Reise" className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted disabled:opacity-50">
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
+      </header>
+      <div className="min-w-0 px-4 py-5 [overflow-wrap:anywhere] sm:px-8 sm:py-6">{children}</div>
     </EditContext.Provider>
   </dialog>
 }

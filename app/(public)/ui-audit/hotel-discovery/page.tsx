@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import Hotelsuche from '@/components/trips/organisieren/Hotelsuche'
 import { uiAuditSeiteAktiv } from '@/lib/ui-audit/freigabe'
+import { offenInReise } from '@/lib/trips/organisieren/offen'
 import { referenzReise } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
 import '@/components/trips/organisieren/organisieren.css'
 import '@/components/trips/organisieren/auswahl/suchauswahl.css'
@@ -51,8 +52,7 @@ export default function HotelDiscoveryPreview() {
       <p style={{ marginBottom: '1rem' }}>
         Jetnity · interne Dev-Vorschau · Bangkok, 14.–20. Dezember · 2 Reisende
       </p>
-      <Hotelsuche reise={reise} start={reise.stages[0]} auswahlVersion={0}
-        etappen={<span>Bangkok · 6 Nächte · nur synthetische Daten</span>} />
+      <Hotelsuche reise={reise} offen={offenInReise(reise, reise.ohneTag)} satz="Nur synthetische Daten." />
     </main>
   )
 }

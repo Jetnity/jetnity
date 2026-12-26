@@ -1,18 +1,20 @@
 'use client'
 
 import { useId, useRef, useState } from 'react'
-import { MapPin, X } from 'lucide-react'
+import { ChevronDown, MapPin } from 'lucide-react'
 import type { Trip, TripSource } from '@/types/trips'
 import { GRENZEN } from '@/lib/trips/schema'
 import OrtSuche from '@/components/places/OrtSuche'
 import type { OrtAuswahl } from '@/lib/places/auswahl'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import StoppVorschau from './StoppVorschau'
+import { AUSWAHL, EINGABE, FELD, HAUPTKNOPF, NEBENKNOPF } from './knoepfe'
 import { AENDERUNG_GRENZEN } from '@/lib/reiseaenderung/schema'
 import { gastManuellSpeichern } from '@/lib/reiseaenderung/direct/gast'
 import { manuellVorschau, type ManuelleVorschau } from '@/lib/reiseaenderung/direct/speichern'
 import { manuelleAenderungVorschau, manuelleAenderungUebernehmen } from '@/lib/reiseaenderung/aktionen'
 
+/** Ein weiteres Ziel in die Route einfügen: Angaben, Vorschau, übernehmen. */
 export default function StoppForm({
   trip,
   quelle,
@@ -60,7 +62,7 @@ export default function StoppForm({
         !Number.isFinite(pin.lng) ||
         Math.abs(pin.lng) > 180)
     ) {
-      setStatus('Gib einen Breitengrad von −90 bis 90 und einen Längengrad von −180 bis 180 ein.')
+      setStatus('Der Breitengrad liegt zwischen −90 und 90, der Längengrad zwischen −180 und 180.')
       return
     }
     lock.current = true
@@ -73,7 +75,7 @@ export default function StoppForm({
           neuerStopp: ort ? { ...rahmen, ortId: ort.id } : { ...rahmen, name: name.trim(), position: pin },
         }
         if (!ort && (!name.trim() || name.trim().length > GRENZEN.ort)) {
-          setStatus('Gib einen Ortsnamen mit höchstens ' + GRENZEN.ort + ' Zeichen ein.')
+          setStatus(name.trim() ? `Der Ortsname darf höchstens ${GRENZEN.ort} Zeichen haben.` : 'Gib an, wohin du reist.')
           return
         }
         const seed = crypto.randomUUID()
@@ -105,49 +107,33 @@ export default function StoppForm({
       setUngewiss(!!preview)
       setStatus(
         preview
-          ? 'Die Speicherung ist noch nicht bestätigt. Bitte prüfe denselben Stopp erneut.'
-          : 'Die Vorschau ist gerade nicht erreichbar.',
+          ? 'Wir wissen noch nicht, ob das Ziel gespeichert ist. Prüfe es bitte noch einmal.'
+          : 'Die Vorschau lädt gerade nicht. Versuch es gleich noch einmal.',
       )
     } finally {
       lock.current = false
       setBusy(false)
     }
   }
+  const gesperrt = busy || stale
   return (
-    <form className="et-stop-form" onSubmit={submit}>
-      <div className="et-row">
-        <h3>Stopp hinzufügen</h3>
-        <button
-          type="button"
-          className="et-icon"
-          aria-label="Schliessen"
-          disabled={busy || ungewiss}
-          onClick={onClose}
-        >
-          <X size={18} />
-        </button>
+    <form data-ziel-form onSubmit={submit} className="grid min-w-0 gap-5" onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && !busy && !ungewiss) { e.preventDefault(); onClose() } }}>
+      <div>
+        <h2 className="text-title text-foreground">{preview ? 'Das ändert sich' : 'Ziel hinzufügen'}</h2>
+        {preview ? null : <p className="mt-1 text-body text-muted-foreground">Die Tage danach rücken nach hinten. Du siehst zuerst eine Vorschau.</p>}
       </div>
-      {preview ? (
-        <>
-          <StoppVorschau vorschau={preview} />
-          {!ungewiss && (
-            <button type="button" className="et-secondary" disabled={busy} onClick={() => setPreview(null)}>
-              Angaben ändern
-            </button>
-          )}
-        </>
-      ) : (
-        <fieldset disabled={busy || stale}>
-          <div>
-            <label htmlFor={ortFeld}>Ortsname</label>
+      {preview ? <StoppVorschau vorschau={preview} /> : (
+        <fieldset disabled={gesperrt} className="grid min-w-0 gap-4 rounded-card border border-border bg-card p-5 sm:p-6">
+          <div className={FELD}>
+            <label htmlFor={ortFeld}>Wohin?</label>
             <OrtSuche
               inputId={ortFeld}
               rolle="ziel"
               variante="field"
               value={ort}
               initialText={name}
-              placeholder="Stadt, Insel oder eigener Stopp"
-              disabled={busy || stale}
+              placeholder="Stadt, Insel oder Region"
+              disabled={gesperrt}
               onChange={(wahl, text) => {
                 setName(text)
                 setOrt(wahl)
@@ -159,109 +145,56 @@ export default function StoppForm({
               }}
             />
           </div>
-          <div className="et-inputs">
-            <label>
-              Einfügen nach
-              <select value={after} onChange={(e) => setAfter(e.target.value)}>
-                <option value="">Am Ende der Route</option>
-                {[...basis.stages]
-                  .sort((a, b) => a.position - b.position)
-                  .map((s) => (
-                    <option value={s.id} key={s.id}>
-                      {gespeicherteEtappeAnzeigen(s)}
-                    </option>
-                  ))}
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <label className={FELD}>
+              Nach welchem Ziel?
+              <select value={after} onChange={(e) => setAfter(e.target.value)} className={AUSWAHL}>
+                <option value="">Am Ende der Reise</option>
+                {[...basis.stages].sort((a, b) => a.position - b.position).map((s) => <option value={s.id} key={s.id}>{gespeicherteEtappeAnzeigen(s)}</option>)}
               </select>
             </label>
-            <label>
-              Aufenthalt in Tagen
-              <input
-                type="number"
-                min={1}
-                max={AENDERUNG_GRENZEN.neueEtappenTage}
-                required
-                value={tage}
-                onChange={(e) => setTage(e.target.value)}
-              />
+            <label className={FELD}>
+              Wie viele Tage?
+              <input type="number" inputMode="numeric" min={1} max={AENDERUNG_GRENZEN.neueEtappenTage} required value={tage} onChange={(e) => setTage(e.target.value)} className={EINGABE} />
             </label>
           </div>
-          {ort ? (
-            <small className="flex items-center gap-1">
-              <MapPin size={15} /> Standort aus dem Ortskatalog
-            </small>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="et-secondary"
-                onClick={() => {
-                  setCoordsText(null)
-                  onKarte()
-                }}
-              >
-                <MapPin size={16} />
-                {position ? 'Kartenposition ändern' : 'Position auf Karte setzen'}
-              </button>
-              <details className="et-coord-fields">
-                <summary>Koordinaten eingeben</summary>
-                <div className="et-inputs">
-                  <label>
+          {ort || !name.trim() ? null : (
+            <details className="group min-w-0" open={Boolean(position || coordsText) || undefined}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                Position auf der Karte, optional
+                <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-2 grid min-w-0 gap-4">
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
+                  <button type="button" className={NEBENKNOPF} onClick={() => { setCoordsText(null); onKarte() }}><MapPin className="h-4 w-4" aria-hidden="true" />{position ? 'Neu setzen' : 'Auf der Karte setzen'}</button>
+                  {position ? <span className="text-meta text-muted-foreground">Gesetzt bei {position.lat.toFixed(2)}°, {position.lng.toFixed(2)}°</span> : null}
+                </div>
+                <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                  <label className={FELD}>
                     Breitengrad
-                    <input
-                      inputMode="decimal"
-                      placeholder="z. B. 14,35"
-                      value={coordsText?.lat ?? position?.lat ?? ''}
-                      onChange={(e) => {
-                        setCoordsText({
-                          lat: e.target.value,
-                          lng: coordsText?.lng ?? String(position?.lng ?? ''),
-                        })
-                        onPosition(null)
-                      }}
-                    />
+                    <input inputMode="decimal" placeholder="z. B. 14,35" value={coordsText?.lat ?? position?.lat ?? ''} className={EINGABE}
+                      onChange={(e) => { setCoordsText({ lat: e.target.value, lng: coordsText?.lng ?? String(position?.lng ?? '') }); onPosition(null) }} />
                   </label>
-                  <label>
+                  <label className={FELD}>
                     Längengrad
-                    <input
-                      inputMode="decimal"
-                      placeholder="z. B. 100,57"
-                      value={coordsText?.lng ?? position?.lng ?? ''}
-                      onChange={(e) => {
-                        setCoordsText({
-                          lng: e.target.value,
-                          lat: coordsText?.lat ?? String(position?.lat ?? ''),
-                        })
-                        onPosition(null)
-                      }}
-                    />
+                    <input inputMode="decimal" placeholder="z. B. 100,57" value={coordsText?.lng ?? position?.lng ?? ''} className={EINGABE}
+                      onChange={(e) => { setCoordsText({ lng: e.target.value, lat: coordsText?.lat ?? String(position?.lat ?? '') }); onPosition(null) }} />
                   </label>
                 </div>
-              </details>
-              {position && (
-                <small>
-                  {position.lat.toFixed(4)}°, {position.lng.toFixed(4)}°
-                </small>
-              )}
-            </>
+              </div>
+            </details>
           )}
         </fieldset>
       )}
-      {(status || stale) && (
-        <p role="alert">
-          {stale
-            ? 'Deine Reise hat sich geändert. Öffne die Erfassung mit dem aktuellen Reiseplan erneut.'
-            : status}
-        </p>
-      )}
-      <button type="submit" className="et-primary" disabled={busy || stale}>
-        {busy
-          ? 'Wird geprüft …'
-          : ungewiss
-            ? 'Speicherung prüfen'
-            : preview
-              ? 'Stopp speichern'
-              : 'Änderung ansehen'}
-      </button>
+      {status || stale ? (
+        <p role="alert" className="text-body text-destructive">{stale ? 'Deine Reise hat sich inzwischen geändert. Öffne «Ziel hinzufügen» bitte noch einmal.' : status}</p>
+      ) : null}
+      <div className="flex min-w-0 flex-wrap gap-2">
+        <button type="submit" className={HAUPTKNOPF} disabled={gesperrt}>{busy ? 'Einen Moment …' : ungewiss ? 'Nochmals prüfen' : preview ? 'Übernehmen' : 'Vorschau ansehen'}</button>
+        {ungewiss ? null : preview
+          ? <button type="button" className={NEBENKNOPF} disabled={busy} onClick={() => setPreview(null)}>Angaben ändern</button>
+          : <button type="button" className={NEBENKNOPF} disabled={busy} onClick={onClose}>Abbrechen</button>}
+      </div>
     </form>
   )
 }

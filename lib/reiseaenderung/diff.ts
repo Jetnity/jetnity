@@ -159,7 +159,7 @@ export function reiseDiff(vorher: Reisegraph, nachher: Reisegraph): DiffEintrag[
   if (vorher.currency !== nachher.currency) {
     eintraege.push({
       art: 'stammdaten',
-      text: `Budgetwährung: ${vorher.currency} → ${nachher.currency} (keine Umrechnung; Planpunktpreise und ihre Währungen bleiben unverändert)`,
+      text: `Budgetwährung: ${vorher.currency} → ${nachher.currency} (keine Umrechnung; Preise der Einträge und ihre Währungen bleiben unverändert)`,
     })
   }
   if (vorher.budgetAmount !== nachher.budgetAmount) {

@@ -3,97 +3,42 @@
 // Darstellung für Meine Reisen. Die Gruppenmitgliedschaft bleibt in
 // `reise-lage` / `reise-archiv`. Hier entsteht keine zweite Wahrheit.
 
-export const MEINE_REISEN_GRUPPEN = [
-  { key: 'aktiv', titel: 'Aktiv', leer: 'Keine aktive Reise.' },
-  { key: 'kommend', titel: 'Kommend', leer: 'Keine kommende Reise.' },
-  { key: 'vergangen', titel: 'Vergangen', leer: 'Keine vergangene Reise.' },
-  { key: 'ohneDatum', titel: 'Ohne Datum', leer: 'Keine Reise ohne Datum.' },
-] as const
+import type { ReiseGruppen } from '@/lib/account/reise-lage'
+import { reisephaseAbleiten } from '@/lib/trips/reisephase'
+import type { TripSummary } from '@/types/trips'
 
-export type MeineReisenGruppenKey = (typeof MEINE_REISEN_GRUPPEN)[number]['key']
-
-export type ReiseGruppenZaehlung = Record<MeineReisenGruppenKey, number>
-
-export type HubLeiste = {
-  key: MeineReisenGruppenKey
-  titel: string
-  leer: string
-  anzahl: number
-  sichtbar: boolean
-  karten: boolean
-  schwerpunkt: boolean
-}
-
-export const MEINE_REISEN_HAUPT = 'bg-surface-75 px-4 py-8 sm:px-6 sm:py-10'
+export const MEINE_REISEN_HAUPT = 'px-4 py-8 sm:px-6 sm:py-10'
 export const MEINE_REISEN_INNEN = 'mx-auto min-w-0 max-w-6xl'
-export const MEINE_REISEN_NEU =
-  'inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/30 sm:w-auto'
-export const MEINE_REISEN_SUCHE =
-  'min-h-11 w-full rounded-full border border-line-200 bg-white py-2 pl-10 pr-4 text-base text-ink-900 outline-none placeholder:text-ink-600 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10'
 
-export function zaehlungAus(gruppen: {
-  aktiv: readonly unknown[]
-  kommend: readonly unknown[]
-  vergangen: readonly unknown[]
-  ohneDatum: readonly unknown[]
-}): ReiseGruppenZaehlung {
-  return {
-    aktiv: gruppen.aktiv.length,
-    kommend: gruppen.kommend.length,
-    vergangen: gruppen.vergangen.length,
-    ohneDatum: gruppen.ohneDatum.length,
-  }
+export type KartenLage = 'aktiv' | 'kommend' | 'ohneDatum' | 'vergangen' | 'archiv'
+
+/** Bis zu so vielen Reisen findet man alles auf einen Blick; erst danach helfen Suche und Auswahl. */
+const REISEN_OHNE_SUCHE = 4
+
+/** Reisen, die noch zählen, in der Reihenfolge, in der sie anstehen: unterwegs, als Nächstes, noch ohne Datum. */
+export function anstehendeReisen(gruppen: ReiseGruppen): { reise: TripSummary; lage: KartenLage }[] {
+  return [
+    ...gruppen.aktiv.map((reise) => ({ reise, lage: 'aktiv' as const })),
+    ...gruppen.kommend.map((reise) => ({ reise, lage: 'kommend' as const })),
+    ...gruppen.ohneDatum.map((reise) => ({ reise, lage: 'ohneDatum' as const })),
+  ]
 }
 
-export function hubDarstellung(zaehlung: ReiseGruppenZaehlung, sucheAktiv: boolean) {
-  const schwerpunkt = !sucheAktiv && zaehlung.aktiv === 0 && zaehlung.kommend > 0
-  const leiste: HubLeiste[] = MEINE_REISEN_GRUPPEN.map((gruppe) => {
-    const anzahl = zaehlung[gruppe.key]
-    return {
-      key: gruppe.key,
-      titel: gruppe.titel,
-      leer: gruppe.leer,
-      anzahl,
-      sichtbar: !sucheAktiv || anzahl > 0,
-      karten: anzahl > 0,
-      schwerpunkt: schwerpunkt && gruppe.key === 'kommend',
-    }
-  })
-  const leertext = sucheAktiv
-    ? ''
-    : leiste
-        .filter((eintrag) => eintrag.anzahl === 0)
-        .map((eintrag) => eintrag.leer)
-        .join(' ')
-  return { leiste, leertext }
+/** «Noch 21 Tage bis zur Abreise» oder «Tag 3 von 7», derselbe Satz wie im Reisekopf. Sonst nichts. */
+export function reiseStand(reise: Pick<TripSummary, 'startDate' | 'endDate'>, heute: string | null): string | null {
+  const phase = reisephaseAbleiten({ startDate: reise.startDate, endDate: reise.endDate, stages: [], days: [] }, heute)
+  return phase.art === 'vorher' || phase.art === 'laeuft' ? phase.kopfzeile : null
 }
 
-export function trefferText(anzahl: number) {
-  if (anzahl === 1) return '1 Treffer in den geladenen Reisen.'
-  return `${anzahl} Treffer in den geladenen Reisen.`
+export function sucheHilft(eingabe: { reisen: number; hatWeiter: boolean; q: string; archiv: string; cursor: string | null }): boolean {
+  return eingabe.reisen > REISEN_OHNE_SUCHE || eingabe.hatWeiter || eingabe.q !== '' || eingabe.archiv !== 'alle' || eingabe.cursor !== null
 }
 
-/** Zwei Karten teilen sich die Zeile; sonst haben alle Karten der Seite dieselbe Grösse, auch eine einzelne. */
+/** Bis vier Karten eine Reihe ohne Loch; eine einzelne Karte nimmt die ganze Breite. Danach ein gewöhnliches Raster. */
 export function kartenRasterKlasse(anzahl: number) {
-  if (anzahl === 2) return 'grid grid-cols-1 gap-5 sm:grid-cols-2'
-  return 'grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3'
+  if (anzahl === 1) return 'grid gap-4'
+  if (anzahl === 2) return 'grid gap-4 sm:grid-cols-2 sm:gap-6'
+  if (anzahl === 3) return 'grid gap-4 sm:grid-cols-3 sm:gap-6'
+  if (anzahl === 4) return 'grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4'
+  return 'grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3'
 }
-
-export function leistenKlasse(eintrag: Pick<HubLeiste, 'anzahl' | 'schwerpunkt' | 'key'>) {
-  const basis =
-    'inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border px-3 text-sm'
-  if (eintrag.schwerpunkt) return `${basis} border-brand-800 bg-brand-800 font-semibold text-white`
-  if (eintrag.anzahl > 0 && eintrag.key === 'aktiv') {
-    return `${basis} border-brand-700 bg-surface-100 font-semibold text-brand-800`
-  }
-  if (eintrag.anzahl > 0) return `${basis} border-line-300 bg-white font-semibold text-brand-800`
-  return `${basis} border-line-200 bg-surface-75 font-medium text-ink-700`
-}
-
-export function abschnittTitelKlasse(schwerpunkt: boolean) {
-  return schwerpunkt
-    ? 'text-2xl font-semibold tracking-[-0.03em] text-brand-800'
-    : 'text-xl font-semibold tracking-[-0.03em] text-brand-800'
-}
-
-export type KartenLage = 'aktiv' | 'kommend' | 'vergangen' | 'ohneDatum' | 'archiv'

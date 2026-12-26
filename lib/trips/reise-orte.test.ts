@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { reiseOrte, tripAlsUebersicht, tripItemCount } from '@/lib/trips/reise-orte'
+import { reiseOrte, reiseWeg, tripAlsUebersicht, tripItemCount } from '@/lib/trips/reise-orte'
 import type { Trip, TripItem, TripStage } from '@/types/trips'
 
 const hier = dirname(fileURLToPath(import.meta.url))
@@ -262,5 +262,29 @@ describe('Gast- und Konto-Abbildung', () => {
     const hilfe = quelle('reisen-uebersicht.ts')
     assert.match(hilfe, /stageCount: stages\.length/)
     assert.equal(hilfe.includes('stageCount: anzahl('), false)
+  })
+})
+
+describe('reiseWeg ergänzt den Titel, statt ihn zu wiederholen', () => {
+  const stages = [{ name: 'Lisbon', countryCode: 'PT', position: 2 }, { name: 'Porto', countryCode: 'PT', position: 1 }]
+
+  test('nennt der Titel nicht jedes Ziel, steht der ganze Weg in Reihenfolge da', () => {
+    assert.equal(reiseWeg({ origin: 'Zürich', stages }, 'Portugal im Mai'), 'Zürich → Porto → Lissabon')
+    assert.equal(reiseWeg({ origin: null, stages }, 'Portugal im Mai'), 'Porto → Lissabon')
+  })
+
+  test('nennt der Titel alle Ziele, bleibt nur der Abreiseort', () => {
+    assert.equal(reiseWeg({ origin: 'Zürich', stages }, 'Porto und Lissabon'), 'ab Zürich')
+    assert.equal(reiseWeg({ origin: '  ', stages }, 'Porto und Lissabon'), null)
+  })
+
+  test('ein Flughafen heisst wie seine Stadt, ein Ort ohne Zusatz bleibt, wie er ist', () => {
+    assert.equal(reiseWeg({ origin: 'Zürich Airport', stages }, 'Porto und Lissabon'), 'ab Zürich')
+    assert.equal(reiseWeg({ origin: 'Bern', stages }, 'Porto und Lissabon'), 'ab Bern')
+  })
+
+  test('ohne Ziel wird keines erfunden', () => {
+    assert.equal(reiseWeg({ origin: 'Zürich', stages: [] }, 'Irgendwohin'), 'Ziel noch offen · ab Zürich')
+    assert.equal(reiseWeg({ origin: null, stages: [] }, 'Irgendwohin'), 'Ziel noch offen')
   })
 })

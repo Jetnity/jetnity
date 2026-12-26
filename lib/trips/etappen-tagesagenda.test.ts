@@ -5,8 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import EtappenTage from '@/components/trips/reiseplan/EtappenTage'
 import { beispielreise } from '@/lib/reiseaenderung/fixtures/reise'
-import { etappenAgenda, offenerEtappentag, tagesKonflikte } from '@/lib/trips/etappen-tagesagenda'
-import { tripZeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
+import { etappenAgenda } from '@/lib/trips/etappen-tagesagenda'
 import type { TripDay, TripItem } from '@/types/trips'
 
 function tag(index: number, dayDate: string | null, items: TripItem[] = []): TripDay {
@@ -37,23 +36,13 @@ test('Kalendertage bleiben bei Jahreswechsel, doppeltem Datum und Datumsgrenze s
   assert.deepEqual(original, vorher)
 })
 
-test('ein leerer Tag kann gezielt geöffnet werden; vergangene und ungültige Daten fallen heraus', () => {
-  const tage = etappenAgenda([
-    tag(1, '2026-12-31'), tag(2, '2027-01-01', [punkt('Notiz')]), tag(3, '2027-01-02'),
-    tag(4, '2027-02-30'), tag(5, null),
-  ])
-  assert.equal(offenerEtappentag(tage, '2027-01-01')?.id, 'tag-3')
-  assert.equal(offenerEtappentag(tage, '2027-03-01')?.id, 'tag-5')
-  assert.equal(offenerEtappentag(tage.slice(0, 3), '2027-03-01'), undefined)
-})
-
-test('die Vorschau enthält gebundene Uhrzeiten und einen flexiblen Punkt, ohne alle anderen Einträge zu verlieren', () => {
+test('die Vorschau zeigt drei Einträge nach Uhrzeit, danach die ohne; der Rest bleibt gezählt', () => {
   const tage = etappenAgenda([tag(1, '2027-01-01', [
-    punkt('Museumsbesuch', { startsAt: '10:30' }), punkt('Frühstück', { startsAt: '07:00' }), punkt('Spaziergang'),
+    punkt('Museumsbesuch', { startsAt: '10:30' }), punkt('Einkauf'), punkt('Frühstück', { startsAt: '07:00' }), punkt('Spaziergang', { position: 99 }),
   ])])
-  assert.equal(tage[0].anzahl, 3)
+  assert.equal(tage[0].anzahl, 4)
   assert.deepEqual(tage[0].vorschau.map((e) => [e.punkt.title, e.label]), [
-    ['Frühstück', '07:00'], ['Spaziergang', 'Ohne Uhrzeit'],
+    ['Frühstück', '07:00'], ['Museumsbesuch', '10:30'], ['Einkauf', 'Ohne Uhrzeit'],
   ])
 })
 
@@ -83,28 +72,20 @@ test('Flug über die Datumsgrenze zeigt den gespeicherten lokalen Abflug des ers
   assert.match(etappenAgenda([tag(1, '2027-01-01', [flug])])[0].vorschau[0].label, /2.*2027.*00:30/)
 })
 
-test('gleiche lokale Uhrzeiten belegen keinen Konflikt; nur ein explizit vergleichbarer Kontext erhält einen Hinweis', () => {
-  const make = (id: string, airport: string) => punkt(id, {
-    kind: 'transfer', mobilityEvidence: 'user', originPlaceId: airport, destinationPlaceId: airport,
-    startsAt: '10:00', endsOn: '2027-01-01', endsAt: '11:00',
-  })
-  const graph = (items: TripItem[]) => ({ ...beispielreise(), days: [tag(1, '2027-01-01', items)], ohneTag: [] })
-  const getrennt = graph([make('Transfer eins', 'airport:ZRH'), make('Transfer zwei', 'airport:NRT')])
-  assert.equal(tagesKonflikte(getrennt.days, tripZeitpruefung(getrennt)).size, 0)
-  const gemeinsam = graph([make('Transfer eins', 'airport:ZRH'), make('Transfer zwei', 'airport:ZRH')])
-  assert.deepEqual(tagesKonflikte(gemeinsam.days, tripZeitpruefung(gemeinsam)).get('tag-1'), {
-    ids: ['Transfer eins', 'Transfer zwei'], sicher: false, minuten: null,
-  })
-  const hotel = graph([make('Transfer eins', 'airport:ZRH'), { ...make('Hotel', 'airport:ZRH'), kind: 'stay' }])
-  assert.equal(tagesKonflikte(hotel.days, tripZeitpruefung(hotel)).size, 0)
-})
-
-test('die Agenda hat auch bei langen Aufenthalten für jeden Tag einen echten Button; ohne zugewiesene Tage bleibt sie leer', () => {
-  const reise = beispielreise()
-  const render = (days: TripDay[]) => renderToStaticMarkup(createElement(EtappenTage, { days, reise, onDay: () => {} }))
-  const lang = render(Array.from({ length: 9 }, (_, i) => tag(i + 1, null)))
+test('die Agenda hat auch bei langen Aufenthalten für jeden Tag einen echten Button; ohne Tage führt sie zum Verteilen', () => {
+  const render = (days: TripDay[], konflikte = new Map()) => renderToStaticMarkup(createElement(EtappenTage, { days, konflikte, onDay: () => {}, onVerteilen: () => {} }))
+  const lang = render(Array.from({ length: 12 }, (_, i) => tag(i + 1, null)))
   assert.match(lang, /<details/)
   assert.match(lang, /5 weitere Tage/)
-  assert.equal((lang.match(/class="et-agenda-tag"/g) ?? []).length, 9)
-  assert.match(render([]), /noch kein Reisetag zugeordnet/)
+  assert.equal((lang.match(/data-aufenthalt-tag="/g) ?? []).length, 12)
+  assert.match(render([]), /noch keine Reisetage zugeteilt/)
+  assert.match(render([]), /<button[^>]*>Tage verteilen<\/button>/)
+})
+
+test('ein Tag mit einer Überschneidung ist schon in der Agenda erkennbar', () => {
+  const tage = [tag(1, '2027-01-01', [punkt('Museum', { startsAt: '10:00', endsAt: '12:00' })]), tag(2, '2027-01-02', [punkt('Markt')])]
+  const html = renderToStaticMarkup(createElement(EtappenTage, { days: tage, onDay: () => {},
+    konflikte: new Map([['Museum', [{ andereId: 'x', titel: 'Führung', sicher: true, minuten: 30 }]]]) }))
+  assert.equal(html.split('Zeiten überschneiden sich').length - 1, 1)
+  assert.ok(html.indexOf('Zeiten überschneiden sich') < html.indexOf('data-aufenthalt-tag="tag-2"'))
 })

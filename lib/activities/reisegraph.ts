@@ -32,9 +32,9 @@ export type ActivityReisegraphErgebnis =
 
 const MELDUNG: Record<ActivityReisegraphFehlerArt, string> = {
   'reise-fremd': 'Diese Reise wurde nicht gefunden.',
-  'etappe-fremd': 'Diese Etappe gehört nicht zur Reise.',
+  'etappe-fremd': 'Dieses Ziel gehört nicht zur Reise.',
   'tag-fremd': 'Dieser Tag gehört nicht zur Reise.',
-  'tag-etappe': 'Dieser Tag gehört nicht zu dieser Etappe.',
+  'tag-etappe': 'Dieser Tag gehört nicht zu diesem Ziel.',
   'tag-datum': 'Dieser Tag hat kein belastbares Datum für eine zeitgebundene Aktivität.',
   'timeslot-tag': 'Der Termin dieser Aktivität passt nicht zum gewählten Reisetag.',
 }

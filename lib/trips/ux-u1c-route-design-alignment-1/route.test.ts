@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { landDarstellung } from '@/lib/country/darstellung'
-import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { reiseLesen } from '@/lib/trips/schema'
 import {
   artenReise,
@@ -11,14 +9,11 @@ import {
   wiederholteEtappenReise,
   wiederholterNameReise,
 } from '@/lib/trips/ux-u1c-route-design-alignment-1/fixture'
+import { planStrecken, streckenTitel } from '@/lib/trips/reiseplan'
 import {
-  KANTE_ZUORDNUNG_UNKLAR,
   backToTopEntscheidung,
   backToTopInlineAbstand,
-  geplanteTageText,
   kanteAufloesen,
-  kanteDauerText,
-  kantePlanText,
   routeModell,
   type RouteKanteZeile,
   type RouteLaufZeile,
@@ -48,57 +43,8 @@ test('die Referenzroute zeigt fünf Läufe und zwei interne Nachbarn', () => {
   assert.equal(JSON.stringify(modell).includes('Hinreise'), false)
   assert.equal(JSON.stringify(modell).includes('Rückreise'), false)
   assert.equal(JSON.stringify(modell).includes('outbound:'), false)
-  const bangkok = laeufe()[1]
-  assert.equal(bangkok?.land, landDarstellung('TH').name)
-  assert.equal(bangkok?.land?.includes('🇹🇭'), false)
-  assert.match(bangkok?.geplanteTage ?? '', /^Geplante Tage: /)
-  assert.equal(bangkok?.geplanteTage?.includes('nicht durchgehend'), false)
-  assert.equal(bangkok?.gespeicherterZeitraum, null)
-  assert.match(laeufe()[0]?.untertitel ?? '', /ohne festgelegten Aufenthalt/)
-  assert.match(laeufe()[0]?.geplanteTage ?? '', /^Kalenderdaten: /)
-})
-
-test('eine Lücke im Kalender wird nicht zu einer durchgehenden Spanne', () => {
-  const reise = referenzReise()
-  const tag = reise.days.find((eintrag) => eintrag.id === 'day-4')
-  assert.ok(tag)
-  tag.dayDate = '2026-11-20'
-  const text = laeufe(reise)[1]?.geplanteTage ?? ''
-  assert.match(text, /nicht durchgehend/)
-  assert.equal(text.includes('16. Nov. – 22. Nov.') || text.includes('16.–22.'), false)
-  const luecke = geplanteTageText([
-    { dayDate: '2026-11-16' },
-    { dayDate: '2026-11-17' },
-    { dayDate: '2026-11-19' },
-  ], 'aufenthalt')
-  assert.match(luecke ?? '', /nicht durchgehend/)
-  assert.equal((luecke ?? '').includes('16. Nov. 2026 – 19. Nov. 2026'), false)
-})
-
-test('fehlende, ungültige und doppelte Daten bleiben sichtbar', () => {
-  const text = geplanteTageText([
-    { dayDate: '2026-11-16' },
-    { dayDate: '2026-11-16' },
-    { dayDate: null },
-    { dayDate: '2026-02-31' },
-    { dayDate: 'kein-datum' },
-  ], 'aufenthalt')
-  assert.match(text ?? '', /Geplante Tage: /)
-  assert.match(text ?? '', /3 Tage ohne gültiges Datum/)
-  assert.match(text ?? '', /mehrfach/)
-  assert.equal(geplanteTageText([{ dayDate: null }], 'aufenthalt'), 'Geplante Tage: Datum nicht festgelegt')
-})
-
-test('gespeicherte Etappendaten bleiben von den geplanten Tagen getrennt', () => {
-  const reise = referenzReise()
-  const stage = reise.stages[0]
-  assert.ok(stage)
-  stage.arrivalDate = '2026-11-16'
-  stage.departureDate = '2026-11-22'
-  const bangkok = laeufe(reise)[1]
-  assert.equal(bangkok?.gespeicherterZeitraum, `Gespeicherter Etappenzeitraum: ${etappenZeitraumAnzeigen('2026-11-16', '2026-11-22')}`)
-  assert.match(bangkok?.geplanteTage ?? '', /^Geplante Tage: /)
-  assert.equal(bangkok?.geplanteTage?.includes('Übernacht'), false)
+  assert.deepEqual(laeufe().map((zeile) => zeile.lesart), ['zuordnung-offen', 'ziel', 'ziel', 'ziel', 'zuordnung-offen'])
+  assert.deepEqual(laeufe().flatMap((zeile) => zeile.tagIds), referenzReise().days.map((tag) => tag.id))
 })
 
 test('dieselbe Verbindungskennung an zwei Grenzen ist nicht wählbar', () => {
@@ -140,19 +86,6 @@ test('ein unzugeordneter Tag zwischen zwei Zielen verhindert die Abkürzung', ()
   assert.equal(titel.includes('Ko Chang → Phuket'), true)
 })
 
-test('unbekannte und leere Länder bleiben unbekannt', () => {
-  const reise = referenzReise()
-  const bangkok = reise.stages[0]
-  const phuket = reise.stages[2]
-  assert.ok(bangkok && phuket)
-  bangkok.countryCode = null
-  phuket.countryCode = 'ZZ'
-  const ziele = laeufe(reise).filter((zeile) => zeile.lesart === 'ziel')
-  assert.equal(ziele[0]?.land, 'Land noch nicht zugeordnet')
-  assert.equal(ziele[2]?.land, landDarstellung('ZZ').label)
-  assert.equal(ziele[2]?.land?.includes('🇹🇭'), false)
-})
-
 test('eine unbekannte oder entfernte Kante ersetzt keinen Aufenthalt', () => {
   const zeilen = routeModell(referenzReise()).zeilen
   assert.equal(kanteAufloesen(zeilen, null).art, 'keine')
@@ -161,57 +94,38 @@ test('eine unbekannte oder entfernte Kante ersetzt keinen Aufenthalt', () => {
   assert.equal(kanteAufloesen(zeilen, 'connection:weg:weg').art, 'nicht-verfuegbar')
 })
 
-test('Nutzerbuchung und Ortszeit werden nicht zur Anbieter- oder Reisedauer', () => {
+/** Dieselben Strecken, wie sie der Reiseplan beschriftet. */
+function strecke(reise = referenzReise(), kanteId = 'connection:stage-bkk:stage-kc') {
+  return planStrecken(reise).find((eintrag) => eintrag.kante.id === kanteId)!
+}
+
+test('eine eigene Buchung belegt die Strecke, aber keine Dauer', () => {
   const reise = referenzReise()
   const koChang = reise.stages[1]
   const tag = reise.days.find((eintrag) => eintrag.id === 'day-9')
   assert.ok(koChang && tag)
   koChang.arrivalDate = '2026-11-23'
   tag.items = [transferPunkt({ id: 'ferry-1', dayId: tag.id, stageId: 'stage-kc' })]
-  const kante = kanten(reise).find((zeile) => zeile.kanteId === 'connection:stage-bkk:stage-kc')
-  assert.ok(kante)
-  assert.match(kante.datumText, /Gespeichertes Ankunftsdatum des Ziels/)
-  assert.match(kante.datumText, /kein nachgewiesenes Reisedatum/i)
-  assert.equal(kante.datumText.includes('Zieleappe'), false)
-  assert.equal(kante.datumText.includes('Kante'), false)
-  // Local departure/arrival clocks have no endpoint zones. They no longer
-  // become a synthetic minute count, even with a warning on that count.
-  assert.equal(kante.dauerText, 'Dauer nicht gespeichert.')
-  assert.doesNotMatch(kante.dauerText, /\d+\s*Minuten/)
-  assert.match(kante.planText, /als gebucht markiert/)
-  assert.match(kante.planText, /Keine Anbieterbestätigung/)
-  assert.equal(kanteDauerText({ durationMinutes: null }), 'Dauer nicht gespeichert.')
-  assert.match(kantePlanText({ status: 'open', mobilityItem: null }), /Noch keine gespeicherte Verbindung/)
-  assert.equal(kantePlanText({ status: 'unknown', mobilityItem: null }), KANTE_ZUORDNUNG_UNKLAR)
+  assert.equal(strecke(reise).stand, 'eingetragen')
+  assert.equal(strecke(reise).eintrag?.id, 'ferry-1')
+  // Local departure/arrival clocks have no endpoint zones. They never become a minute count.
+  assert.equal(strecke(reise).kante.durationMinutes, null)
 })
 
-test('ohne Datum und mehrere Kandidaten bleiben unklar statt leer', () => {
-  const ohneDatum = kanten().find((zeile) => zeile.kanteId === 'connection:stage-bkk:stage-kc')
-  assert.ok(ohneDatum)
-  assert.match(ohneDatum.planText, /unklar/)
-  assert.equal(ohneDatum.planText.includes('Noch keine gespeicherte Verbindung'), false)
+test('ohne Datum und bei mehreren Kandidaten bleibt die Strecke unklar statt geraten', () => {
   const reise = referenzReise()
   const koChang = reise.stages[1]
   const tag = reise.days.find((eintrag) => eintrag.id === 'day-9')
   assert.ok(koChang && tag)
+  const flug = transferPunkt({ id: 'flight-unklar', dayId: tag.id, stageId: 'stage-kc', kind: 'flight', title: 'Gleicher Tag', originName: null, destinationName: null, startsAt: '08:00', endsAt: '09:00' })
+  tag.items = [flug]
+  assert.equal(strecke(reise).datum, null)
+  assert.equal(strecke(reise).stand, 'unklar')
   koChang.arrivalDate = '2026-11-23'
-  tag.items = [
-    transferPunkt({ id: 'ferry-unklar', dayId: tag.id, stageId: 'stage-kc' }),
-    transferPunkt({
-      id: 'flight-unklar',
-      dayId: tag.id,
-      stageId: 'stage-kc',
-      kind: 'flight',
-      title: 'Gleicher Tag',
-      startsAt: '08:00',
-      endsAt: '09:00',
-    }),
-  ]
-  const unklar = kanten(reise).find((zeile) => zeile.kanteId === 'connection:stage-bkk:stage-kc')
-  assert.ok(unklar)
-  assert.match(unklar.planText, /unklar/)
-  assert.equal(unklar.planText.includes('Fähre'), false)
-  assert.equal(unklar.planText.includes('Noch keine gespeicherte Verbindung'), false)
+  tag.items = [flug, { ...flug, id: 'flight-zwei' }]
+  assert.equal(strecke(reise).stand, 'unklar')
+  assert.equal(strecke(reise).eintrag, null)
+  assert.equal(streckenTitel(strecke(reise)), 'Weiterreise nach Ko Chang', 'kein geratenes Verkehrsmittel')
 })
 
 test('die Prüfentwürfe bleiben gültige Reisen', () => {

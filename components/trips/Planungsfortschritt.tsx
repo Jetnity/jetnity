@@ -1,63 +1,16 @@
-'use client'
-
-// components/trips/Planungsfortschritt.tsx
-//
-// Was jemand sieht, während ein Vorschlag entsteht.
-//
-// Die Sätze kommen aus `lib/reisevorschlag/fortschritt.ts` und wechseln nach
-// verstrichener Zeit – nicht nach einem erfundenen Prozentwert und nicht nach
-// Providerdaten, die es in dieser Phase nicht gibt.
-
-import { PLANUNGSPHASEN, phasenindex } from '@/lib/reisevorschlag/fortschritt'
-import { cn } from '@/lib/utils'
-
-type PlanungsfortschrittProps = {
-  laufzeitMs: number
-}
-
-export default function Planungsfortschritt({ laufzeitMs }: PlanungsfortschrittProps) {
-  const aktuell = phasenindex(laufzeitMs)
-
+/**
+ * Was jemand sieht, während ein Vorschlag entsteht. Der Browser kennt den Stand auf dem Server nicht:
+ * Es gibt deshalb keine Schritte und keine Prozente, nur dass es läuft und wie lange es meist dauert
+ * (gemessen bis 90 Sekunden, `MODELL_GRENZEN` in lib/modell/konfiguration.ts).
+ */
+export default function Planungsfortschritt() {
   return (
-    <div
-      className="rounded-2xl border border-line-200 bg-surface-25 px-4 py-4 sm:px-5"
-      aria-live="polite"
-      aria-busy="true"
-    >
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-800">
-        Jetnity arbeitet an deiner Reise
+    <div role="status" aria-busy="true" className="flex items-start gap-3 rounded-control bg-muted px-4 py-3 text-sm leading-6">
+      <span aria-hidden="true" className="mt-[0.4375rem] h-2.5 w-2.5 shrink-0 rounded-full bg-primary motion-safe:animate-pulse" />
+      <p className="min-w-0 text-muted-foreground">
+        <span className="block font-medium text-foreground">Dein Vorschlag entsteht</span>
+        Das dauert meist weniger als zwei Minuten. Lass die Seite so lange offen.
       </p>
-      <p className="mt-2 text-sm font-medium leading-6 text-brand-900">
-        {PLANUNGSPHASEN[aktuell].text}
-      </p>
-      <ol className="mt-4 grid gap-2">
-        {PLANUNGSPHASEN.map((phase, stelle) => {
-          const zustand = stelle < aktuell ? 'erledigt' : stelle === aktuell ? 'jetzt' : 'offen'
-          return (
-            <li key={phase.abMs} className="flex items-start gap-3">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'mt-1.5 h-2 w-2 shrink-0 rounded-full',
-                  zustand === 'jetzt' && 'bg-citrus-400',
-                  zustand === 'erledigt' && 'bg-brand-600',
-                  zustand === 'offen' && 'bg-line-300',
-                )}
-              />
-              <span
-                className={cn(
-                  'text-sm leading-6',
-                  zustand === 'jetzt' && 'font-medium text-brand-900',
-                  zustand === 'erledigt' && 'text-ink-800',
-                  zustand === 'offen' && 'text-ink-700',
-                )}
-              >
-                {phase.text.replace(/ …$/, '')}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
     </div>
   )
 }

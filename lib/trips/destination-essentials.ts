@@ -132,7 +132,7 @@ export type DestinationEssentialsAbleitung = {
 }
 
 const KURZES_DATUM = new Intl.DateTimeFormat('de-CH', {
-  day: '2-digit',
+  day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
 })

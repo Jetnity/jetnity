@@ -86,14 +86,8 @@ export type Werkzeuge = {
   heute: string
 }
 
-const GESPERRT: Record<string, string> = {
-  abgeschaltet:
-    'Die intelligente Planung ist noch nicht freigegeben. Deine Reise planst du stattdessen unter «Schritt für Schritt».',
-  'kein-schluessel':
-    'Die intelligente Planung ist noch nicht freigegeben. Deine Reise planst du stattdessen unter «Schritt für Schritt».',
-  'unbekanntes-modell':
-    'Die intelligente Planung ist nicht richtig konfiguriert und wurde deshalb nicht ausgeführt. Deine Reise planst du stattdessen unter «Schritt für Schritt».',
-}
+/** Für Reisende ist es derselbe Zustand, egal warum der Weg zu ist. Die Klasse im Ergebnis bleibt genau. */
+const NICHT_VERFUEGBAR = 'Jetnity Pro ist gerade nicht möglich. Du kannst deine Reise wie gewohnt selbst planen.'
 
 /**
  * Was ein Fehlschlag auf dem Bildschirm bedeutet.
@@ -105,20 +99,18 @@ const GESPERRT: Record<string, string> = {
 const MELDUNGEN: Record<Ergebnisklasse, string> = {
   erfolg: '',
   zeitueberschreitung:
-    'Der Vorschlag hat zu lange gedauert und wurde abgebrochen. Bitte versuche es noch einmal – gern mit einer etwas kürzeren Beschreibung.',
+    'Der Vorschlag hat zu lange gedauert und wurde abgebrochen. Bitte versuche es noch einmal, am besten mit einer kürzeren Beschreibung.',
   netz: 'Der Vorschlag konnte nicht erstellt werden, weil die Verbindung abgebrochen ist. Bitte versuche es in einem Moment erneut.',
-  'anbieter-4xx':
-    'Die intelligente Planung ist gerade nicht verfügbar. Deine Reise planst du stattdessen unter «Schritt für Schritt».',
-  'anbieter-5xx':
-    'Die intelligente Planung ist gerade überlastet. Bitte versuche es in einigen Minuten erneut.',
+  'anbieter-4xx': NICHT_VERFUEGBAR,
+  'anbieter-5xx': 'Jetnity Pro ist gerade überlastet. Bitte versuche es in einigen Minuten erneut.',
   verweigert:
     'Aus dieser Beschreibung liess sich keine Reise erstellen. Beschreibe bitte, wohin es gehen soll, wie lange und mit wie vielen Personen.',
   abgeschnitten:
     'Der Vorschlag ist zu lang geworden und blieb unvollständig. Bitte beschreibe eine kürzere Reise oder weniger Ziele.',
   'ungueltige-antwort':
-    'Der Vorschlag war nicht verwertbar. Bitte versuche es noch einmal oder plane die Reise unter «Schritt für Schritt».',
+    'Der Vorschlag war nicht brauchbar. Bitte versuche es noch einmal oder plane die Reise selbst.',
   schema:
-    'Der Vorschlag passte nicht zu einer Jetnity-Reise und wurde verworfen. Bitte versuche es noch einmal oder plane die Reise unter «Schritt für Schritt».',
+    'Der Vorschlag passte nicht zu einer Reise und wurde verworfen. Bitte versuche es noch einmal oder plane die Reise selbst.',
 }
 
 /** Liest die Modellantwort. `null`, wenn schon `JSON.parse` scheitert. */
@@ -227,7 +219,7 @@ export async function reisevorschlagErzeugen(
     return {
       ok: false,
       klasse: 'gesperrt',
-      meldung: GESPERRT[werkzeuge.zustand.grund] ?? GESPERRT.abgeschaltet,
+      meldung: NICHT_VERFUEGBAR,
     }
   }
 

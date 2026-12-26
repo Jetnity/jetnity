@@ -164,8 +164,10 @@ describe('TW6-TL-01 – Session-feste generische Create-CTAs', () => {
     assert.match(start, /GastCreateLink/)
     assert.match(notFound, /GastCreateLink/)
 
-    assert.match(link, /standAusSitzung/)
-    assert.match(link, /getSession/)
+    const sitzung = quelle('../../components/layout/useSitzungsstand.ts')
+    assert.match(link, /useSitzungsstand/)
+    assert.match(sitzung, /standAusSitzung/)
+    assert.match(sitzung, /getSession/)
     assert.match(link, /genericCreateCtaFuerSitzung/)
     assert.equal(link.includes('nurCreate'), false)
 
@@ -424,7 +426,6 @@ describe('TW6-A Create-Entry – kein dritter Persistenzpfad', () => {
 
     assert.match(planner, /Weiteres Ziel hinzufügen/)
     assert.match(planner, /weitereDestinationPlaceIds/)
-    assert.match(planner, /Wie lange du wo bleibst, kannst du festlegen, sobald Abreise und Rückreise feststehen/)
     assert.equal(planner.includes('onDrag'), false)
     assert.equal(planner.includes('draggable'), false)
     assert.equal(planner.includes('vorschlagErzeugen'), false)
@@ -459,8 +460,11 @@ describe('TW6-A Create-Entry – kein dritter Persistenzpfad', () => {
   test('PlanenCreateGate liest den Titel ohne Loader-Migration', () => {
     const datei = quelle('../../components/trips/PlanenCreateGate.tsx')
     assert.equal(datei.includes('gastspeicherLaden'), false)
-    assert.match(datei, /overflow-wrap:anywhere/)
+    assert.match(datei, /<Statuskarte/)
+    assert.match(quelle('../../components/ui/statuskarte.tsx'), /overflow-wrap:anywhere/)
     assert.match(datei, /gastCreateBelegungLesen/)
+    // Eine Reise aus einer früheren Fassung bekommt ihre Adresse erst unter «Meine Reisen»; «Erneut prüfen» allein wäre eine Sackgasse.
+    assert.match(datei, /sicht\.art === 'besteht' \? `\/reisen\/\$\{sicht\.bestehendeId\}` : '\/reisen'/)
   })
 
   test('PlanenCreateGate zeigt vor der Beobachtung kein Create-Formular', () => {
@@ -594,11 +598,11 @@ describe('Guest active draft preservation – create gate', () => {
     assert.equal(ohneKennung.titel, 'Ohne Id')
     assert.equal('bestehendeId' in ohneKennung, false)
     assert.equal(/verloren|wiederherstell|kein Entwurf/i.test(ohneKennung.neben), false)
-    assert.equal(ohneKennung.neben.includes('Fortsetzen-Link'), true)
+    assert.match(ohneKennung.neben, /Öffne sie zuerst unter «Meine Reisen»\./)
   })
 })
 
-describe('Text aus «In eigenen Worten» landet beim Wechsel unter «Wünsche»', () => {
+describe('Text aus «Jetnity Pro» landet beim Wechsel unter «Wünsche»', () => {
   const idee = 'Zwei Erwachsene und ein Kind (8), Schweizer und deutsche Pässe, Lissabon, Porto und Marrakesch, wenig Hotelwechsel.'
 
   test('leeres Feld übernimmt den Text unverändert und ungekürzt', () => {

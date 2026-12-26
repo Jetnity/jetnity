@@ -85,6 +85,7 @@ Diese Punkte haben keine eigene URL. Sie werden in Etappe 8 einzeln geöffnet, g
 
 - [x] `app/not-found.tsx` (404 ausserhalb der öffentlichen Gruppe, jetzt mit Kopf- und Fusszeile) – Etappe 5
 - [x] `app/(public)/not-found.tsx` (404) – Etappe 5
+- [x] `app/(public)/reisen/[tripId]/not-found.tsx` (Kennung ohne Reise in diesem Konto; ob es sie gibt, bleibt offen) – Gesamtüberarbeitung 25.12.2026
 - [x] `app/(public)/error.tsx` – Etappe 5
 - [x] `app/account/error.tsx` – Etappe 5
 - [x] `app/global-error.tsx` – App-Router-Global-Error-Boundary

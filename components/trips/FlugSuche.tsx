@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import Suchkalender from '@/components/trips/organisieren/auswahl/Suchkalender'
-import { AlertCircle, Loader2, Plane, Search } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 
 import FlughafenSuche from '@/components/airports/FlughafenSuche'
 import type { FlugOptionSichtbar, FlugSucheAntwort } from '@/lib/flights/client-sicht'
@@ -19,6 +19,7 @@ import {
   type FlughafenAuswahl,
 } from '@/lib/airports/auswahl'
 import FlugKarte from '@/components/trips/FlugKarte'
+import { ExterneAngeboteHinweis } from '@/components/trips/LeistungsStatus'
 import OrganisierenFeldgruppe from '@/components/trips/OrganisierenFeldgruppe'
 import { ARBEITSFELD_SPALTEN_KLASSE } from '@/lib/trips/cross-device-interaction-1'
 import {
@@ -26,7 +27,7 @@ import {
   ORGANISIEREN_FLAECHE_KLASSE,
   ORGANISIEREN_PRIMAR_KLASSE,
 } from '@/lib/trips/organize-premium-experience-6'
-import { cn } from '@/lib/utils'
+import { Wahlchip } from '@/components/ui/wahlchip'
 import type { Trip } from '@/types/trips'
 
 type Filter = 'all' | 'jetnity' | 'cheapest' | 'fastest'
@@ -154,23 +155,14 @@ export default function FlugSuche({
     <section
       aria-label="Flugoptionen"
       data-organisieren-flaeche="suche"
-      className={cn(ORGANISIEREN_FLAECHE_KLASSE, 'relative overflow-hidden')}
+      className={`org-workspace ${ORGANISIEREN_FLAECHE_KLASSE}`}
     >
-      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-citrus-400" />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-kicker uppercase text-brand-600">Flüge</p>
-          <h2 className="mt-1 text-title text-brand-800">
-            Verbindungen für diese Reise
-          </h2>
-        </div>
-        <Plane className="h-5 w-5 text-brand-600" aria-hidden="true" />
-      </div>
+      <h2 className="text-title text-foreground">Flug suchen</h2>
 
       <form onSubmit={suchen} className="mt-5 grid gap-3">
         <OrganisierenFeldgruppe titel="Route">
           <div className={ARBEITSFELD_SPALTEN_KLASSE}>
-            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-ink-900">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Von
               <FlughafenSuche
                 value={herkunft}
@@ -184,7 +176,7 @@ export default function FlugSuche({
                 inputClassName={ORGANISIEREN_EINGABE_KLASSE}
               />
             </label>
-            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-ink-900">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Nach
               <FlughafenSuche
                 value={ziel}
@@ -202,7 +194,7 @@ export default function FlugSuche({
         </OrganisierenFeldgruppe>
 
         <OrganisierenFeldgruppe titel="Zeitraum">
-          <label className="mb-3 flex min-h-11 items-center gap-2 text-sm text-brand-800">
+          <label className="org-check mb-2">
             <input type="checkbox" checked={mitRueck} onChange={e => { setMitRueck(e.target.checked); if (!e.target.checked) setRueck('') }} /> Mit Rückflug
           </label>
           <div className={ARBEITSFELD_SPALTEN_KLASSE}>
@@ -214,7 +206,7 @@ export default function FlugSuche({
 
         <OrganisierenFeldgruppe titel="Optionen">
           <div className={ARBEITSFELD_SPALTEN_KLASSE}>
-            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-ink-900">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Kabine
               <select
                 value={kabine}
@@ -228,7 +220,7 @@ export default function FlugSuche({
                 ))}
               </select>
             </label>
-            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-ink-900">
+            <label className="grid min-w-0 gap-1.5 text-sm font-semibold text-foreground">
               Zwischenlandungen
               <select
                 value={stopps}
@@ -244,7 +236,7 @@ export default function FlugSuche({
         </OrganisierenFeldgruppe>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs leading-5 text-ink-700">
+          <p className="text-meta text-muted-foreground">
             {reise.travellers} {reise.travellers === 1 ? 'Person' : 'Personen'} · {reise.currency}
           </p>
           <button type="submit" disabled={laeuft} className={ORGANISIEREN_PRIMAR_KLASSE}>
@@ -255,17 +247,15 @@ export default function FlugSuche({
       </form>
 
       {laeuft && (
-        <p aria-busy="true" className="mt-5 rounded-2xl bg-surface-25 px-4 py-3 text-sm text-ink-800">
-          Wir suchen passende Verbindungen. Das kann einen Moment dauern.
+        <p aria-busy="true" className="mt-5 text-body text-muted-foreground">
+          Flüge werden gesucht. Das kann einen Moment dauern.
         </p>
       )}
 
       {antwort && (
         <div className="mt-6">
           {antwort.status === 'partial' && (
-            <p className="mb-3 rounded-2xl border border-status-schaetzung-line bg-status-schaetzung-soft px-4 py-3 text-sm leading-6 text-status-schaetzung">
-              {antwort.message}
-            </p>
+            <p className="mb-4 text-body text-foreground">{antwort.message}</p>
           )}
 
           {(antwort.status === 'unavailable' ||
@@ -273,24 +263,19 @@ export default function FlugSuche({
             antwort.status === 'error' ||
             antwort.status === 'invalid' ||
             antwort.status === 'rate_limited') && (
-            <p
-              role="status"
-              className="flex items-start gap-3 rounded-2xl bg-surface-25 px-4 py-3 text-sm leading-6 text-ink-800"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-              {antwort.message}
-            </p>
+            <p role="status" className="max-w-prose text-body text-foreground">{antwort.message}</p>
           )}
 
           {antwort.status === 'empty' && (
-            <p className="rounded-2xl bg-surface-25 px-4 py-6 text-center text-sm leading-6 text-ink-800">
+            <p className="max-w-prose text-body text-foreground">
               {antwort.message} Passe Datum, Flughafen oder Stopps an und suche erneut.
             </p>
           )}
 
           {sichtbar.length > 0 && (
             <>
-              <div className="flex flex-wrap gap-2">
+              <ExterneAngeboteHinweis />
+              <div role="group" aria-label="Angebote filtern" className="mt-4 flex flex-wrap gap-2">
                 {(
                   [
                     ['all', 'Alle'],
@@ -299,22 +284,10 @@ export default function FlugSuche({
                     ['fastest', 'Schnellste'],
                   ] as const
                 ).map(([wert, label]) => (
-                  <button
-                    key={wert}
-                    type="button"
-                    onClick={() => setFilter(wert)}
-                    className={cn(
-                      'inline-flex min-h-11 items-center rounded-full border px-3.5 text-sm font-medium',
-                      filter === wert
-                        ? 'border-brand-800 bg-brand-800 text-white'
-                        : 'border-line-200 bg-white text-ink-900',
-                    )}
-                  >
-                    {label}
-                  </button>
+                  <Wahlchip key={wert} gewaehlt={filter === wert} onClick={() => setFilter(wert)}>{label}</Wahlchip>
                 ))}
               </div>
-              <ol className="mt-4 grid gap-3">
+              <ol className="mt-4 grid gap-4">
                 {sichtbar.map((option) => (
                   <li key={option.id}>
                     <FlugKarte
@@ -329,12 +302,12 @@ export default function FlugSuche({
             </>
           )}
 
-          <p className="mt-4 text-xs leading-5 text-ink-700">{antwort.coverageNote || FLUG_ABDECKUNGSHINWEIS}</p>
+          {sichtbar.length > 0 || antwort.status === 'partial' ? <p className="mt-4 max-w-prose text-meta text-muted-foreground">{antwort.coverageNote || FLUG_ABDECKUNGSHINWEIS}</p> : null}
         </div>
       )}
 
       {meldung && (
-        <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-body text-destructive">
           {meldung}
         </p>
       )}

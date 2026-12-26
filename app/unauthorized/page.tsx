@@ -5,6 +5,7 @@ import { ShieldX, TriangleAlert } from 'lucide-react'
 
 import { signOutAction } from '@/app/auth/sign-out'
 import GlobalesAbmeldenForm from '@/components/auth/GlobalesAbmeldenForm'
+import { SEITENBREITE } from '@/lib/ui/seitenbreite'
 import { Statuskarte, statusAktionHaupt, statusAktionNeben } from '@/components/ui/statuskarte'
 import PublicChrome from '@/components/workspace/PublicChrome'
 import { leseOptionalRequestParam, type PageRequestParam } from '@/lib/next/request-api'
@@ -32,11 +33,10 @@ export default async function UnauthorizedPage({
 
   return (
     <PublicChrome>
-      <main className="min-h-[70dvh] px-4 py-14 sm:px-6 sm:py-20">
+      <main className={`${SEITENBREITE} py-12 sm:py-20`}>
         <Statuskarte
           symbol={pruefungFehlgeschlagen ? TriangleAlert : ShieldX}
           ton={pruefungFehlgeschlagen ? 'fehler' : 'ruhig'}
-          kicker="Administration"
           titel={pruefungFehlgeschlagen ? 'Prüfung nicht möglich' : 'Kein Zugriff'}
           aktionen={
             <>

@@ -8,7 +8,6 @@ import {
   HOTEL_BELEGUNG_UNGUELTIG,
   HOTEL_HINWEIS_ALTER,
   HOTEL_HINWEIS_BEIDES,
-  HOTEL_HINWEIS_SUCHE,
   HOTEL_HINWEIS_ZIMMER,
   hotelAnbieterHinweis,
   hotelBelegungHinweis,
@@ -16,6 +15,7 @@ import {
   hotelBelegungSetzen,
   hotelBelegungText,
   hotelBelegungZurueck,
+  etappenAuswahlName,
   hotelEtappenEntwurf,
   hotelEtappenMerken,
   hotelEtappenName,
@@ -23,6 +23,7 @@ import {
   hotelKopfzahl,
   hotelSuchtermine,
   hotelSuchvorlage,
+  hotelTerminHinweis,
 } from './hotel-suchbelegung'
 
 const heute = '2027-02-01'
@@ -94,6 +95,7 @@ describe('Hotel-Suchbelegung', () => {
       assert.equal(vorlage.zimmer, null)
       assert.match(hotelGaesteText(vorlage.reisende, vorlage), /Belegung offen/)
       assert.doesNotMatch(hotelGaesteText(vorlage.reisende, vorlage), /Erwachsene/)
+      assert.equal(hotelBelegungText(vorlage), 'Belegung offen')
       const offen = hotelBelegungPruefen(vorlage)
       assert.equal(offen.ok, false)
       if (offen.ok) continue
@@ -106,7 +108,7 @@ describe('Hotel-Suchbelegung', () => {
   test('eine gesetzte Belegung bleibt explizit und erfindet kein Kinderalter', () => {
     const zwei = hotelBelegungPruefen({ erwachsene: 2, kinder: 0, zimmer: 1 })
     assert.deepEqual(zwei, { ok: true, erwachsene: 2, kinder: 0, zimmer: 1, anbieterHinweis: null })
-    assert.equal(hotelBelegungHinweis(2, { erwachsene: 2, kinder: 0, zimmer: 1 }), HOTEL_HINWEIS_SUCHE)
+    assert.equal(hotelBelegungHinweis(2, { erwachsene: 2, kinder: 0, zimmer: 1 }), null, 'nichts zu tun, kein Satz')
     const familie = hotelBelegungPruefen({ erwachsene: 2, kinder: 2, zimmer: 1 })
     assert.ok(familie.ok)
     if (!familie.ok) return
@@ -124,22 +126,30 @@ describe('Hotel-Suchbelegung', () => {
 
   test('abweichende Teilgruppe zeigt nur einen Hinweis und bewahrt Anbieterhinweise', () => {
     const teilgruppe = { erwachsene: 2, kinder: 1, zimmer: 1 }
-    const message = hotelBelegungHinweis(4, teilgruppe)
-    assert.match(message, /Reisegruppe umfasst 4 Personen/)
-    assert.match(message, /Hotelsuche 3 Personen/)
-    assert.match(message, /nur ein Teil deiner Reisegruppe/)
-    assert.match(message, /Bitte prüfe die Belegung/)
-    assert.match(message, /Kinderalter.*beim Anbieter bestätigen/)
+    assert.equal(hotelBelegungHinweis(4, teilgruppe), `Deine Reise ist für 4 Personen, diese Suche für 3 Personen. ${HOTEL_HINWEIS_ALTER}`)
     assert.equal(hotelBelegungPruefen(teilgruppe).ok, true, 'eine mögliche Teilgruppenbuchung bleibt erlaubt')
-    const ohneKind = hotelBelegungHinweis(4, { erwachsene: 2, kinder: 0, zimmer: 1 })
-    assert.match(ohneKind, /Hotelsuche 2 Personen/)
-    assert.match(ohneKind, /Diese Belegung gilt nur für die Suche/)
-    const komplett = hotelBelegungHinweis(4, { erwachsene: 2, kinder: 2, zimmer: 2 })
-    assert.doesNotMatch(komplett, /nur ein Teil deiner Reisegruppe/)
-    assert.match(komplett, /Kinderalter und die Aufteilung/)
-    assert.equal(hotelBelegungHinweis(1, { erwachsene: 1, kinder: 0, zimmer: 1 }), HOTEL_HINWEIS_SUCHE)
+    assert.equal(hotelBelegungHinweis(4, { erwachsene: 2, kinder: 0, zimmer: 1 }), 'Deine Reise ist für 4 Personen, diese Suche für 2 Personen.')
+    assert.equal(hotelBelegungHinweis(4, { erwachsene: 2, kinder: 2, zimmer: 2 }), HOTEL_HINWEIS_BEIDES)
+    assert.equal(hotelBelegungHinweis(1, { erwachsene: 1, kinder: 0, zimmer: 1 }), null)
     assert.equal(hotelBelegungHinweis(null, teilgruppe), HOTEL_HINWEIS_ALTER)
-    assert.match(hotelBelegungHinweis(4, { erwachsene: 2, kinder: null, zimmer: 1 }), /Alter und Zimmer sind nicht belegt/)
+    const unvollstaendig = hotelBelegungHinweis(4, { erwachsene: 2, kinder: null, zimmer: 1 })
+    assert.equal(unvollstaendig, 'Deine Reise ist für 4 Personen. Wähle, wie viele davon Erwachsene und Kinder sind und wie viele Zimmer ihr braucht.')
+    assert.match(hotelBelegungHinweis(12, hotelBelegungZurueck()) ?? '', /bis zu neun Erwachsene/)
+  })
+
+  test('übernommene Reisedaten brauchen keinen Satz, fehlende und widersprüchliche schon', () => {
+    assert.equal(hotelTerminHinweis('etappe'), null)
+    assert.equal(hotelTerminHinweis('einzelreise'), null)
+    assert.match(hotelTerminHinweis('unvollstaendig') ?? '', /fehlt noch die An- oder Abreise/)
+    assert.match(hotelTerminHinweis('ungueltig') ?? '', /passen nicht zum Reisezeitraum/)
+    assert.match(hotelTerminHinweis('offen') ?? '', /Wähle An- und Abreise/)
+  })
+
+  test('das Auswahlfeld nennt den Zeitraum nur bei mehrfach besuchten Orten', () => {
+    const trip = reise({ stages: [bangkok, bangkokWieder, etappe({ id: 'hkt', position: 3, name: 'Phuket', placeId: 'geonames:1151254', arrivalDate: '2027-03-06', departureDate: '2027-03-12' })] })
+    assert.equal(etappenAuswahlName(trip, trip.stages[2]!), 'Phuket')
+    assert.match(etappenAuswahlName(trip, bangkok), /^1\. Bangkok · /)
+    assert.match(etappenAuswahlName(trip, bangkokWieder), /^2\. Bangkok · /)
   })
 
   test('mehr Zimmer als Erwachsene werden begrenzt und ungültige Zahlen bleiben draussen', () => {
@@ -215,7 +225,7 @@ describe('Hotel-Suchbelegung', () => {
     assert.deepEqual(gast, konto)
     assert.equal(gast.erwachsene, null)
     assert.equal(gast.anreise, '2027-03-12')
-    assert.match(hotelBelegungHinweis(12, hotelBelegungZurueck()), /bis zu neun Erwachsene/)
+    assert.match(hotelBelegungHinweis(12, hotelBelegungZurueck()) ?? '', /bis zu neun Erwachsene/)
   })
 
   test('Etappenwechsel behält eigene Eingaben und setzt nur den gewählten Teil zurück', () => {

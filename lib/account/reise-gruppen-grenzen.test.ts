@@ -25,13 +25,14 @@ const VERBOTENE_IMPORTS = [
 ]
 
 describe('AP-3 Meine Reisen bleibt ableitend', () => {
-  test('teilt Error und Empty auf der Server-Seite', () => {
+  test('die Seite reicht das Ergebnis samt Fehler weiter und macht daraus nie eine leere Liste', () => {
     const seite = readFileSync(join(hier, '../../app/(public)/reisen/page.tsx'), 'utf8')
-    assert.equal(seite.includes('Deine Reisen konnten nicht geladen werden.'), true)
-    assert.equal(seite.includes('Noch keine Reise in deinem Konto.'), true)
-    assert.equal(seite.includes('MyTripsCollection'), true)
+    assert.equal(seite.includes('KontoReisenAnsicht'), true)
     assert.equal(seite.includes('GastReisen'), true)
-    assert.match(seite, /if \(problem\)/)
+    assert.match(seite, /const ergebnis = await reisenSammlungAusParametern\(parameter\)/)
+    assert.match(seite, /<KontoReisenAnsicht ergebnis=\{ergebnis\}>/)
+    const ansicht = readFileSync(join(hier, '../../components/trips/KontoReisenAnsicht.tsx'), 'utf8')
+    assert.match(ansicht, /!ergebnis\.ungueltig && !ergebnis\.problem && ergebnis\.zeilen\.length === 0/)
   })
 
   test('date-only-Lage schreibt keinen archived-Status', () => {
@@ -45,15 +46,15 @@ describe('AP-3 Meine Reisen bleibt ableitend', () => {
   })
 
   test('AP-4 filtert archived in den Gruppen, schreibt den Status aber nicht lokal', () => {
-    const gruppen = readFileSync(join(hier, '../../components/trips/KontoReisenGruppen.tsx'), 'utf8')
+    const gruppen = readFileSync(join(hier, '../../components/trips/MyTripsCollection.tsx'), 'utf8')
     assert.equal(gruppen.includes('kontoReisenSichten'), true)
-    assert.equal(gruppen.includes('reisen-gruppe-archiv'), true)
+    assert.equal(gruppen.includes('sammlung-archiv'), true)
     assert.equal(gruppen.includes("status = 'archived'"), false)
     assert.equal(gruppen.includes('.update('), false)
   })
 
   test('lädt keinen Workspace und setzt kein Citizenship-Default', () => {
-    const gruppen = readFileSync(join(hier, '../../components/trips/KontoReisenGruppen.tsx'), 'utf8')
+    const gruppen = readFileSync(join(hier, '../../components/trips/MyTripsCollection.tsx'), 'utf8')
     const seite = readFileSync(join(hier, '../../app/(public)/reisen/page.tsx'), 'utf8')
     for (const verboten of VERBOTENE_IMPORTS) {
       assert.equal(gruppen.includes(verboten), false, `unerlaubter Bezug in Gruppen: ${verboten}`)
@@ -61,22 +62,20 @@ describe('AP-3 Meine Reisen bleibt ableitend', () => {
     }
   })
 
-  test('nennt die 200-Grenze ehrlich', () => {
+  test('die übrigen Kontoansichten laden höchstens 200 Reisen, die Liste blättert', () => {
     assert.equal(REISEN_LISTE_GRENZE, 200)
     const daten = readFileSync(join(hier, '../../lib/trips/daten.ts'), 'utf8')
-    const gruppen = readFileSync(join(hier, '../../components/trips/KontoReisenGruppen.tsx'), 'utf8')
+    const sammlung = readFileSync(join(hier, '../../components/trips/MyTripsCollection.tsx'), 'utf8')
     assert.equal(daten.includes('REISEN_LISTE_GRENZE'), true)
-    assert.equal(gruppen.includes('REISEN_LISTE_GRENZE'), true)
-    assert.equal(gruppen.includes('Höchstens die'), true)
-    assert.equal(gruppen.includes('geladen und'), true)
-    assert.equal(gruppen.includes('Suche, Gruppen und Archiv gelten nur für diese geladene Auswahl'), true)
-    assert.equal(gruppen.includes('Weitere Reisen sind gespeichert'), false)
-    assert.equal(gruppen.includes('erscheinen hier aber noch nicht'), false)
+    assert.match(sammlung, /data-sammlung-weiter/)
+    assert.match(sammlung, /data-sammlung-anfang/)
   })
 
   test('klassifiziert erst am Geräte-Kalendertag', () => {
-    const gruppen = readFileSync(join(hier, '../../components/trips/KontoReisenGruppen.tsx'), 'utf8')
-    assert.equal(gruppen.includes('heutigesDatum'), true)
-    assert.equal(gruppen.includes("useState<string | null>(null)"), true)
+    const sammlung = readFileSync(join(hier, '../../components/trips/MyTripsCollection.tsx'), 'utf8')
+    const kalender = readFileSync(join(hier, '../../components/account/account-home-export-1/useGeraetekalendertag.ts'), 'utf8')
+    assert.match(sammlung, /const sicht = heute && gelesen \? kontoReisenSichten/)
+    assert.equal(kalender.includes('heutigesDatum'), true)
+    assert.equal(kalender.includes('useState<string | null>(null)'), true)
   })
 })

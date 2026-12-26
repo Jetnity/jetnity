@@ -10,8 +10,12 @@ const CHANGED = 'jetnity:workspace-theme-change'
 export type WorkspaceTheme = 'light' | 'dark'
 const serverTheme = (): WorkspaceTheme => 'light'
 
+/** Farbe der Browserleiste auf dem Telefon: dieselbe wie der Seitengrund (styles/white-mint.css). */
+const BROWSERLEISTE: Record<WorkspaceTheme, string> = { light: '#f7f8f6', dark: '#111514' }
+
 function dokumentThema(next: WorkspaceTheme) {
   if (typeof document === 'undefined') return
+  document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', BROWSERLEISTE[next])
   if (next === 'dark') document.documentElement.setAttribute('data-workspace-theme', 'dark')
   else document.documentElement.removeAttribute('data-workspace-theme')
 }

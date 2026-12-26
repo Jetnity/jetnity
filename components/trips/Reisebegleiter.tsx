@@ -56,12 +56,12 @@ type ReisebegleiterProps = {
 const BEISPIELE = [
   { kurz: 'Was ist noch offen?', text: 'Was ist bei dieser Reise noch offen?' },
   { kurz: 'Reisedokumente', text: 'Was sollte ich bei den Reisedokumenten für diese Reise prüfen?' },
-  { kurz: 'Reisezeit', text: 'Passt der Zeitraum zu den Etappen dieser Reise?' },
-  { kurz: 'Etappen', text: 'Ist die Aufteilung der Etappen sinnvoll?' },
+  { kurz: 'Reisezeit', text: 'Passt der Zeitraum zu den Zielen dieser Reise?' },
+  { kurz: 'Ziele', text: 'Ist die Aufteilung der Ziele sinnvoll?' },
 ]
 
 const ART_TITEL: Record<Begleiterauskunft['bezuege'][number]['art'], string> = {
-  etappe: 'Etappe',
+  etappe: 'Ziel',
   reisende: 'Reisende',
   official: 'Offizielle Anforderung',
   safety: 'Sicherheitslage',
@@ -126,23 +126,23 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
     <div className="mt-6 grid gap-6">
       <form
         onSubmit={fragen}
-        className="rounded-3xl border border-line-200 bg-white p-5 sm:p-7"
+        className="rounded-card border border-border bg-card p-5 sm:p-6"
       >
-        <span className="inline-flex items-center gap-2 rounded-full bg-surface-100 px-3 py-1 text-xs font-semibold text-brand-800">
-          <Compass className="h-3.5 w-3.5 text-brand-600" aria-hidden="true" />
+        <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-meta font-semibold text-foreground">
+          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
           Generierter Vorschlag
         </span>
 
-        <h2 className="mt-4 text-title text-brand-900">
+        <h2 className="mt-4 text-title text-foreground">
           Frag den Reisebegleiter
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-900">
+        <p className="mt-2 max-w-2xl text-body text-muted-foreground">
           Er kennt genau diese Reise und wählt dazu passende Jetnity-Aussagen aus – als
           Vorschlag, keine amtliche Auskunft, keine Anbieterauskunft, keine Preise. Deine Reise
           wird dadurch nicht geändert.
         </p>
 
-        <label htmlFor="reisebegleiter-frage" className="mt-6 block text-sm font-medium text-brand-800">
+        <label htmlFor="reisebegleiter-frage" className="mt-6 block text-sm font-medium text-foreground">
           Deine Frage zu dieser Reise
         </label>
         <textarea
@@ -153,7 +153,7 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
           rows={3}
           maxLength={BEGLEITER_GRENZEN.frageMaximum}
           placeholder={BEISPIELE[0].text}
-          className="mt-2 w-full min-w-0 resize-y rounded-2xl border border-line-200 bg-surface-0 px-4 py-3 text-base leading-6 outline-none transition placeholder:text-ink-600 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/10"
+          className="mt-2 w-full min-w-0 resize-y rounded-control border border-input bg-background px-4 py-3 text-base leading-6 text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-foreground/15"
         />
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -163,7 +163,7 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
               type="button"
               disabled={laeuft}
               onClick={() => setFrage(beispiel.text)}
-              className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line-200 px-4 text-left text-xs font-medium text-ink-900 transition hover:border-line-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className="inline-flex min-h-11 max-w-full items-center rounded-full border border-input px-4 text-left text-sm font-medium text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-foreground/15"
             >
               <span className="truncate">{beispiel.kurz}</span>
             </button>
@@ -179,20 +179,20 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
         {meldung && (
           <div
             role="alert"
-            className="mt-5 rounded-2xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
+            className="mt-5 rounded-control border border-destructive px-4 py-3 text-sm leading-6 text-destructive"
           >
             {meldung}
           </div>
         )}
 
-        <div className="mt-6 flex flex-col-reverse items-stretch justify-between gap-4 border-t border-line-200 pt-6 sm:flex-row sm:items-center">
-          <p className="min-w-0 text-xs leading-5 text-ink-700">
+        <div className="mt-6 flex flex-col-reverse items-stretch justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
+          <p className="min-w-0 text-meta text-muted-foreground">
             Der Reisebegleiter ändert, speichert und bucht nichts.
           </p>
           <button
             type="submit"
             disabled={laeuft}
-            className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-brand-800 px-6 text-sm font-semibold text-white transition hover:bg-brand-900 disabled:pointer-events-none disabled:opacity-60"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-60"
           >
             {laeuft ? 'Auskunft wird zusammengestellt …' : 'Frage stellen'}
           </button>
@@ -202,35 +202,35 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
       {auskunft && (
         <section
           aria-labelledby="reisebegleiter-auskunft-titel"
-          className="rounded-3xl border border-line-200 bg-surface-0 p-5 sm:p-7 [&_li]:max-w-prose [&_p]:max-w-prose"
+          className="rounded-card border border-border bg-card p-5 sm:p-6 [&_li]:max-w-prose [&_p]:max-w-prose"
         >
-          <p className="text-kicker uppercase text-brand-600">
+          <p className="text-meta font-semibold text-muted-foreground">
             Generierter Vorschlag
           </p>
           <h3
             id="reisebegleiter-auskunft-titel"
-            className="mt-1 text-lg font-semibold tracking-[-0.02em] text-brand-800"
+            className="mt-1 text-subtitle text-foreground"
           >
             Auskunft des Reisebegleiters
           </h3>
 
-          <p className="mt-3 text-sm leading-6 text-ink-900">
+          <p className="mt-3 text-body text-muted-foreground">
             Der Reisebegleiter hat zu dieser Frage aus dem Stand deiner Reise ausgewählt. Die Sätze
             unten schreibt Jetnity.
           </p>
 
           {stand.length > 0 && (
-            <div className="mt-5 rounded-2xl border border-line-200 bg-white px-4 py-4">
-              <p className="text-sm font-semibold text-brand-800">Was dazu feststeht</p>
+            <div className="mt-5 rounded-control bg-muted px-4 py-4">
+              <p className="text-sm font-semibold text-foreground">Was dazu feststeht</p>
               <ul className="mt-2 grid gap-2">
                 {stand.map((eintrag) => (
                   <li key={`${eintrag.schluessel}-${eintrag.ref ?? '-'}`} className="grid gap-0.5">
                     {eintrag.titel && (
-                      <span className="text-sm font-medium leading-6 text-brand-900">
+                      <span className="text-sm font-medium leading-6 text-foreground">
                         {eintrag.titel}
                       </span>
                     )}
-                    <span className="text-sm leading-6 text-ink-800">{eintrag.text}</span>
+                    <span className="text-sm leading-6 text-muted-foreground">{eintrag.text}</span>
                   </li>
                 ))}
               </ul>
@@ -238,20 +238,20 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
           )}
 
           {offen.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-line-200 bg-white px-4 py-4">
-              <p className="flex items-center gap-2 text-sm font-semibold text-brand-800">
-                <AlertTriangle className="h-4 w-4 text-brand-600" aria-hidden="true" />
+            <div className="mt-4 rounded-control bg-muted px-4 py-4">
+              <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                 Was dafür noch offen ist
               </p>
               <ul className="mt-2 grid gap-2">
                 {offen.map((eintrag) => (
                   <li key={`${eintrag.schluessel}-${eintrag.ref ?? '-'}`} className="grid gap-0.5">
                     {eintrag.titel && (
-                      <span className="text-sm font-medium leading-6 text-brand-900">
+                      <span className="text-sm font-medium leading-6 text-foreground">
                         {eintrag.titel}
                       </span>
                     )}
-                    <span className="text-sm leading-6 text-ink-800">{eintrag.text}</span>
+                    <span className="text-sm leading-6 text-muted-foreground">{eintrag.text}</span>
                   </li>
                 ))}
               </ul>
@@ -259,40 +259,40 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
           )}
 
           {schritte.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-line-200 bg-white px-4 py-4">
-              <p className="text-sm font-semibold text-brand-800">Mögliche nächste Schritte</p>
+            <div className="mt-4 rounded-control bg-muted px-4 py-4">
+              <p className="text-sm font-semibold text-foreground">Mögliche nächste Schritte</p>
               <ul className="mt-2 grid gap-2">
                 {schritte.map((eintrag) => (
                   <li key={`${eintrag.schluessel}-${eintrag.ref ?? '-'}`} className="grid gap-0.5">
                     {eintrag.titel && (
-                      <span className="text-sm font-medium leading-6 text-brand-900">
+                      <span className="text-sm font-medium leading-6 text-foreground">
                         {eintrag.titel}
                       </span>
                     )}
-                    <span className="text-sm leading-6 text-ink-800">{eintrag.text}</span>
+                    <span className="text-sm leading-6 text-muted-foreground">{eintrag.text}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-xs leading-5 text-ink-700">
+              <p className="mt-3 text-meta text-muted-foreground">
                 Vorschläge. Jetnity führt davon nichts selbst aus.
               </p>
             </div>
           )}
 
           {auskunft.amtlicheHinweise.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-line-200 bg-white px-4 py-4">
-              <p className="text-sm font-semibold text-brand-800">Amtliche Lage laut Jetnity</p>
+            <div className="mt-4 rounded-control bg-muted px-4 py-4">
+              <p className="text-sm font-semibold text-foreground">Amtliche Lage laut Jetnity</p>
               <ul className="mt-2 grid gap-2">
                 {auskunft.amtlicheHinweise.map((hinweis) => (
                   <li key={`${hinweis.ref}-${hinweis.aussage}`} className="grid gap-0.5">
-                    <span className="text-sm font-medium leading-6 text-brand-900">
+                    <span className="text-sm font-medium leading-6 text-foreground">
                       {hinweis.titel}
                     </span>
-                    <span className="text-sm leading-6 text-ink-800">{hinweis.text}</span>
+                    <span className="text-sm leading-6 text-muted-foreground">{hinweis.text}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-xs leading-5 text-ink-700">
+              <p className="mt-3 text-meta text-muted-foreground">
                 Diese Sätze schreibt Jetnity. Der Reisebegleiter hat nur ausgewählt, welche Lage er
                 anspricht.
               </p>
@@ -300,26 +300,26 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
           )}
 
           {auskunft.bezuege.length > 0 && (
-            <div className="mt-4 rounded-2xl border border-line-200 bg-white px-4 py-4">
-              <p className="text-sm font-semibold text-brand-800">Jetnity-Stand dazu</p>
+            <div className="mt-4 rounded-control bg-muted px-4 py-4">
+              <p className="text-sm font-semibold text-foreground">Jetnity-Stand dazu</p>
               <ul className="mt-2 grid gap-2">
                 {auskunft.bezuege.map((bezug) => (
                   <li key={bezug.ref} className="grid gap-0.5">
-                    <span className="text-xs font-medium uppercase tracking-[0.12em] text-ink-600">
+                    <span className="text-meta font-medium text-muted-foreground">
                       {ART_TITEL[bezug.art]}
                     </span>
-                    <span className="text-sm font-medium leading-6 text-brand-900">
+                    <span className="text-sm font-medium leading-6 text-foreground">
                       {bezug.titel}
                     </span>
                     <span
                       className={cn(
                         'text-sm leading-6',
-                        bezug.belegt ? 'text-ink-800' : 'text-ink-700',
+                        bezug.belegt ? 'text-foreground' : 'text-muted-foreground',
                       )}
                     >
                       {lageLesbar(bezug.lage)}
                       {bezug.belegt ? null : (
-                        <span className="ml-1 whitespace-nowrap text-xs font-medium text-brand-700">
+                        <span className="ml-1 whitespace-nowrap text-meta font-medium text-muted-foreground">
                           · nicht geprüft
                         </span>
                       )}
@@ -327,16 +327,16 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-700">
-                <CircleHelp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" aria-hidden="true" />
-                Diese Zeilen kommen aus Jetnity, nicht aus der Auskunft. „Nicht geprüft“ heisst
-                nicht „nicht erforderlich“.
+              <p className="mt-3 flex items-start gap-2 text-meta text-muted-foreground">
+                <CircleHelp className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                Diese Zeilen kommen aus Jetnity, nicht aus der Auskunft. «Nicht geprüft» heisst
+                nicht «nicht erforderlich».
               </p>
             </div>
           )}
 
-          <div className="mt-5 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-line-200 pt-5 sm:flex-row sm:items-center">
-            <p className="min-w-0 text-xs leading-5 text-ink-700">
+          <div className="mt-5 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-border pt-5 sm:flex-row sm:items-center">
+            <p className="min-w-0 text-meta text-muted-foreground">
               Generierter Vorschlag vom Reisebegleiter. Nicht amtlich, nicht vom Anbieter bestätigt.
             </p>
             <button
@@ -345,7 +345,7 @@ export default function Reisebegleiter({ reise, anfangsAuskunft }: Reisebegleite
                 setAuskunft(null)
                 setMeldung('')
               }}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-line-300 px-5 text-sm font-semibold text-brand-800 transition hover:border-line-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-input px-5 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-foreground/15"
             >
               Auskunft schliessen
             </button>

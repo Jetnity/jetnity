@@ -1,5 +1,5 @@
-/* Suchleiste aller fünf Kategorien von Organisieren (DESIGN_SYSTEM.md 6.15).
-   Die Felder stehen direkt in der Formularkarte. Die Anordnung folgt der verfügbaren
+/* Suchleiste aller Kategorien von Organisieren (DESIGN_SYSTEM.md 6.15).
+   Die Felder stehen direkt in der Suchkarte. Die Anordnung folgt der verfügbaren
    Breite in rem und berücksichtigt damit auch grosse Schrift. Kein overflow auf der
    Leiste: Vorschlagslisten und das Popover hängen an ihrem Feld. */
 .sl-rahmen {
@@ -34,8 +34,6 @@
 .sl .org-go {
   width: 100%;
   min-width: 0;
-  background: var(--org-aktion);
-  color: var(--org-aktion-schrift);
 }
 @container suchleiste (max-width: 15rem) {
   .sl .sl-rest {
@@ -54,7 +52,7 @@
   height: 44px;
   border: 1px solid var(--org-feld-kante);
   border-radius: 50%;
-  background: var(--org-feld-grund);
+  background: var(--org-white);
   color: var(--org-ink);
   transform: translateY(-50%);
 }
@@ -92,8 +90,8 @@
   }
   .sl .sl-rest > .reise-datum-trigger {
     flex: 1 1 8.75rem;
-    min-width: min-content;
     width: auto;
+    min-width: min-content;
   }
   .sl-rest > :is(.sl-popover, .org-field:not(.reise-datum-trigger)) {
     flex: 1.8 1 9rem;
@@ -119,8 +117,12 @@
     padding-right: 28px;
   }
   .sl-orte:has(> .sl-tausch) > :nth-child(2) {
-    padding-left: 32px;
     padding-right: var(--org-feld-px);
+    padding-left: 32px;
+  }
+  /* Nur ein Ort und die Suche: beides in einer Zeile. */
+  .sl:has(> .sl-rest > .org-go:only-child) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
@@ -138,65 +140,25 @@
   .sl:not([data-zweizeilig]) > .sl-rest {
     flex: 2.2 1 0;
   }
+  .sl:not([data-zweizeilig]) > .sl-rest:has(> .org-go:only-child) {
+    flex: none;
+  }
+  /* Zwei Orte und nur ein Datum: Die Orte bekommen den Platz. */
+  .sl:not([data-zweizeilig]):not(:has(.sl-popover)) > .sl-orte[data-orte='2'] {
+    flex-grow: 3;
+  }
 }
 
 @media (hover: hover) {
   .sl :is(.org-field, .org-station, .ov-place):hover {
     border-color: var(--org-ink);
-    box-shadow: 0 0 0 1px var(--org-ink);
   }
   .sl .sl-tausch:hover {
     background: var(--org-gewaehlt);
   }
   .sl .org-go:hover:not(:disabled) {
-    filter: brightness(1.08);
+    background: rgb(var(--primary) / 0.9);
   }
-}
-
-/* Ortsfeld einer Mietstation: Liste und Meldung hängen am ganzen Feld. */
-.sl .org-station > .relative {
-  position: static;
-}
-.sl .org-station [role='listbox'] {
-  top: calc(100% + 6px);
-  right: 0;
-  left: 0;
-  width: auto;
-  margin: 0;
-  border-radius: var(--org-r-control);
-  box-shadow: var(--org-schwebe);
-}
-.sl .org-station label {
-  margin: 0;
-}
-.sl .org-station input {
-  background-color: transparent;
-}
-.sl .org-station p {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.sl .org-station > [data-offen]:not(:has([role='listbox'])) > p {
-  top: calc(100% + 6px);
-  right: 0;
-  left: 0;
-  z-index: 20;
-  width: auto;
-  height: auto;
-  padding: 12px 14px;
-  overflow: visible;
-  clip-path: none;
-  border: 1px solid var(--org-line);
-  border-radius: var(--org-r-control);
-  background: var(--org-white);
-  color: var(--org-ink);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  box-shadow: var(--org-schwebe);
 }
 
 /* Popover für Personen, Zimmer, Klasse und Fahrerangaben */
@@ -219,7 +181,7 @@
   gap: 8px;
   min-width: 0;
   font-size: 1rem;
-  font-weight: 620;
+  font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -286,7 +248,7 @@ html:has(.sl-ausloeser:focus) {
 .sl-reihe > b {
   display: block;
   font-size: 1rem;
-  font-weight: 620;
+  font-weight: 600;
   line-height: 1.35;
 }
 .sl-zaehler small {
@@ -303,7 +265,7 @@ html:has(.sl-ausloeser:focus) {
   height: 44px;
   border: 1px solid var(--org-feld-kante);
   border-radius: 50%;
-  background: var(--org-feld-grund);
+  background: var(--org-white);
   color: var(--org-ink);
 }
 .sl .sl-zaehler-tasten > button[aria-disabled='true'] {
@@ -316,7 +278,7 @@ html:has(.sl-ausloeser:focus) {
   flex: none;
   min-width: 2ch;
   font-size: 1.0625rem;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -342,12 +304,6 @@ html:has(.sl-ausloeser:focus) {
   padding: 0;
   border: 0;
 }
-.sl-reihe .jet-wahl {
-  min-height: 44px;
-  padding: 0 14px;
-  font-size: 0.875rem;
-  font-weight: 620;
-}
 .sl-felder {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
@@ -356,17 +312,13 @@ html:has(.sl-ausloeser:focus) {
 }
 .sl-felder > label {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   font-size: 0.875rem;
-  font-weight: 620;
+  font-weight: 600;
 }
 .sl-felder > div {
   grid-column: 1 / -1;
-}
-.sl-felder > div > span {
-  color: var(--org-ink);
-  font-weight: 620;
 }
 .sl .sl-felder :is(input, select) {
   width: 100%;
@@ -375,98 +327,40 @@ html:has(.sl-ausloeser:focus) {
   padding: 8px 12px;
   border: 1px solid var(--org-feld-kante);
   border-radius: var(--org-r-control);
-  background-color: var(--org-feld-grund);
+  background-color: var(--org-white);
   color: var(--org-ink);
   font-size: 1rem;
+  font-weight: 400;
 }
 .sl .sl-fertig {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   min-height: 48px;
   margin-top: 12px;
+  border: 1px solid var(--org-feld-kante);
   border-radius: 999px;
-  background: var(--org-aktion);
-  color: var(--org-aktion-schrift);
-  font-size: 1rem;
-  font-weight: 650;
-}
-.sl-notiz {
-  margin-top: 12px;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-
-/* Handy: Titel und Reiseart in einer Zeile. Die Auswahl zeigt ihren Wert, die Beschriftung bleibt für Screenreader. */
-@media (max-width: 640px) {
-  .org-formtop .reise-auswahl {
-    position: relative;
-    flex: 0 1 auto;
-  }
-  .org-formtop .reise-auswahl > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .org-formtop .reise-auswahl-trigger {
-    width: auto;
-    margin-top: 0;
-  }
-}
-
-/* Die Angaben von Verbindungen sperrt ein fieldset, solange der Ortskatalog lädt. */
-.ov-felder {
-  display: contents;
-}
-
-/* Aufbau der Kategorie: Suche, Ergebnisse, Hinweis, gespeicherter Bestand */
-.org-bestand-sprung {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  min-height: 44px;
-  margin-bottom: 4px;
-  font-size: 0.875rem;
-  font-weight: 650;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.org-bestand-anker {
-  margin-top: 24px;
-  scroll-margin-block-start: calc(var(--jet-header-h, 5rem) + 12px);
-}
-.org-bestand-anker:focus {
-  outline: none;
-}
-.org-anbieterhinweis {
-  max-width: 70ch;
-  margin-top: 20px;
-  color: var(--org-muted);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-.org-angebote-hinweis {
-  margin-top: 24px;
-}
-.org-angebote-hinweis > p {
-  max-width: 70ch;
-  margin-top: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-}
-.org-angebote-hinweis a {
+  background: var(--org-white);
   color: var(--org-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .sl .sl-fertig:hover {
+    background: var(--org-gewaehlt);
+  }
 }
 .org-actgrid article {
   position: relative;
 }
-.org-actgrid article:has([data-merkherz]) h3 {
+.org-actgrid article:has([data-merkherz]) :is(h3, h4) {
   padding-right: 2.5rem;
 }
-.ov [data-merkherz] {
+.ov-card {
+  position: relative;
+}
+.ov [data-merkherz],
+.ov-card [data-merkherz] {
   border: 1px solid var(--org-feld-kante);
   background: var(--org-white);
   color: var(--org-ink);

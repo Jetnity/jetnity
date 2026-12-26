@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
 import AktivitaetenBereich from '@/components/trips/AktivitaetenBereich'
+import Flugsuche from '@/components/trips/organisieren/Flugsuche'
 import Hotelsuche from '@/components/trips/organisieren/Hotelsuche'
-import Flugvergleich from '@/components/trips/organisieren/fluege/Flugvergleich'
 import { flugWidgetOrigin } from '@/lib/providers/travelpayouts/suche'
+import { offenInReise } from '@/lib/trips/organisieren/offen'
 import type { Trip, TripStage } from '@/types/trips'
 
 export const metadata = { title: 'Paris · Kartenvorschau', robots: { index: false, follow: false } }
@@ -32,7 +33,7 @@ export default async function KartenSuche({ params, bereich }: {
   const origin = flugWidgetOrigin(process.env.NEXT_PUBLIC_TRAVELPAYOUTS_FRAME_ORIGIN)
   const flugReise: Trip = { ...reise, stages: [{ ...stadt, name: 'Paris Charles de Gaulle', placeId: 'airport:CDG', latitude: null, longitude: null }] }
   return <ParisKartenSuche reise={reise} start={bereich}
-    fluege={origin ? <Flugvergleich reise={flugReise} origin={origin} /> : <p>Der Flugvergleich ist gerade nicht verfügbar.</p>}
-    unterkunft={<Hotelsuche reise={reise} start={stadt} auswahlVersion={0} etappen={<p>Paris, Frankreich</p>} />}
+    fluege={origin ? <Flugsuche reise={flugReise} offen={offenInReise(flugReise, [])} origin={origin} /> : <p>Der Flugvergleich ist gerade nicht verfügbar.</p>}
+    unterkunft={<Hotelsuche reise={reise} offen={offenInReise(reise, [])} />}
     aktivitaeten={<AktivitaetenBereich reise={reise} organisierenEtappe={stadt.id} />} />
 }

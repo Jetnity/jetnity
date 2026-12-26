@@ -23,6 +23,7 @@ import { unterkunftAbdeckung } from '@/lib/trips/naechte-abdeckung'
 import { gleicherEditorKontext } from '@/lib/trips/manual-journey-editor-completion-1'
 import { ORGANISIEREN_FLAECHE_KLASSE } from '@/lib/trips/organize-premium-experience-6'
 import { ersteMeldung, unterkunftZeitraumSchema } from '@/lib/trips/schema'
+import { manuellBearbeitbar } from '@/lib/trips/manuelle-reisedaten'
 import { istManuelleUnterkunft } from '@/lib/trips/unterkunft-manuell'
 import type { Trip, TripItem } from '@/types/trips'
 
@@ -31,11 +32,14 @@ type ZeitraumSpeichern = (itemId: string, startsOn: string, endsOn: string) => P
 export default function UnterkunftBestand({
   reise,
   ohneTag = [],
+  punktId,
   onBuchungsstatus,
   onUnterkunftZeitraum,
 }: {
   reise: Trip
   ohneTag?: readonly TripItem[]
+  /** Nur diese Unterkunft, als Teil ihres Details. */
+  punktId?: string
   onBuchungsstatus?: (itemId: string, gebucht: boolean) => Promise<string | null>
   onUnterkunftZeitraum?: ZeitraumSpeichern
 }) {
@@ -74,6 +78,18 @@ export default function UnterkunftBestand({
     }, zeiger)
   }
 
+  if (punktId) {
+    const unterkunft = abdeckung.aufenthalte.find((aufenthalt) => aufenthalt.item.id === punktId)?.item
+    // Eigene, nicht gebuchte Unterkünfte ändert der Editor samt Zeitraum. Hier bleibt der Weg für gebuchte.
+    if (!unterkunft || !onUnterkunftZeitraum || !istManuelleUnterkunft(unterkunft) || manuellBearbeitbar(unterkunft)) return null
+    return (
+      <section aria-label="Zeitraum" onClickCapture={editorBeruehrt} onChangeCapture={editorBeruehrt} onKeyDownCapture={editorBeruehrt}
+        className="min-w-0 rounded-card border border-border bg-card p-4 sm:p-5">
+        <UnterkunftZeitraum key={`${reise.id}:${unterkunft.id}`} reiseId={reise.id} item={unterkunft} onSpeichern={onUnterkunftZeitraum} oberflaeche={aufenthaltBesitz} />
+      </section>
+    )
+  }
+
   const uebergangsNaechte = abdeckung.bekannt
     ? abdeckung.luecken
       .filter((luecke) => luecke.stageId == null && reise.stages.length > 0)
@@ -104,11 +120,11 @@ export default function UnterkunftBestand({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-kicker uppercase text-brand-600">Deine Unterkunft</p>
-          <h2 className="mt-1 text-title text-brand-800">
+          <p className="text-meta font-semibold text-muted-foreground">Deine Unterkunft</p>
+          <h2 className="mt-1 text-title text-foreground">
             Nächte-Abdeckung
           </h2>
-          <p className="mt-1 text-sm leading-6 text-ink-800">{kopf}</p>
+          <p className="mt-1 text-body text-muted-foreground">{kopf}</p>
           {uebergangsNaechte > 0 ? (
             <p className="mt-1 min-w-0 break-words text-sm leading-6 text-ink-800">
               {uebergangsNaechte === 1

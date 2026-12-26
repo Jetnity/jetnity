@@ -248,13 +248,14 @@ describe('Seite «Datenquellen & Lizenzen»: eine Bildquelle', () => {
     assert.doesNotMatch(html, /Wikimedia|Wikidata|CC BY-SA|CC BY 3\.0|Kája Kinová|Bildnachweise<|Textdatei|Reisefotografien|ki-illustrationen/)
   })
 
-  test('das Vorschaubild beim Teilen ist die Wortmarke auf Markengrund, kein Foto und keine KI-Illustration', () => {
+  test('das Vorschaubild beim Teilen ist die Wortmarke auf Markengrund, kein Foto und keine künstlich erzeugte Illustration', () => {
     const abschnitt = /<section id="linkvorschau"[\s\S]*?<\/section>/.exec(html)?.[0] ?? ''
     assert.ok(abschnitt, 'Abschnitt mit id="linkvorschau"')
     assert.ok(abschnitt.includes(MARKEN_VORSCHAU.satz))
     assert.ok(abschnitt.includes(MARKEN_VORSCHAU.sha256))
     assert.match(abschnitt, /kein Foto/)
-    assert.match(abschnitt, /keine KI-Illustration/)
+    assert.match(abschnitt, /keine künstlich erzeugte Illustration/)
+    assert.doesNotMatch(html, /\bKI\b/, 'das Kürzel steht nirgends in kundensichtbarem Text')
     assert.match(abschnitt, /kein Bild eines Ortes/)
     assert.match(abschnitt, /erscheint nirgends in der Oberfläche/)
     assert.doesNotMatch(abschnitt, /OpenAI|KI-generiert|hero-bali|C2PA|Creative-Commons/)
@@ -336,7 +337,7 @@ describe('Vorschaubild für die Linkvorschau: Wortmarke auf Markengrund, kein Or
     const text = readFileSync(join(WURZEL, 'public', TEILENBILD.pfad)).toString('latin1')
     assert.doesNotMatch(text, /c2pa|jumb|Exif|http:\/\/ns\.adobe\.com|Bali|Unsplash|KI-Illustration/i)
     assert.match(MARKEN_VORSCHAU.bildbeschreibung, /Kein Foto/)
-    assert.match(MARKEN_VORSCHAU.bildbeschreibung, /keine KI-Illustration/)
+    assert.match(MARKEN_VORSCHAU.bildbeschreibung, /keine künstlich erzeugte Illustration/)
     assert.equal(MARKEN_VORSCHAU.urheber, 'Jetnity')
     assert.match(TEILENBILD.alt, /kein Foto eines Ortes/)
     assert.doesNotMatch(TEILENBILD.alt, /KI-Illustration|Bali/)

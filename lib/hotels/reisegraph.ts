@@ -36,11 +36,11 @@ export type HotelReisegraphErgebnis =
 
 const MELDUNG: Record<HotelReisegraphFehlerArt, string> = {
   'reise-fremd': 'Diese Reise wurde nicht gefunden.',
-  'etappe-fremd': 'Diese Etappe gehört nicht zur Reise.',
+  'etappe-fremd': 'Dieses Ziel gehört nicht zur Reise.',
   'tag-fremd': 'Dieser Tag gehört nicht zur Reise.',
-  'tag-etappe': 'Dieser Tag gehört nicht zu dieser Etappe.',
-  'tag-zeitraum': 'Dieser Tag passt nicht zum Check-in dieser Etappe.',
-  'zeitraum-unvollstaendig': 'Für diese Etappe fehlt ein belastbarer Zeitraum.',
+  'tag-etappe': 'Dieser Tag gehört nicht zu diesem Ziel.',
+  'tag-zeitraum': 'Dieser Tag passt nicht zum Check-in dieses Ziels.',
+  'zeitraum-unvollstaendig': 'Für dieses Ziel fehlt ein belastbarer Zeitraum.',
 }
 
 function fehler(art: HotelReisegraphFehlerArt): HotelReisegraphErgebnis {

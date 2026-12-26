@@ -105,10 +105,10 @@ export function manuellerEntwurf(vorher: Trip, roh: unknown, kennung: KennungFn,
     for (const block of verteilt.bloecke) ops.push(operation('tage_zuordnen', block))
   }
   const stages = v.stages ?? []
-  if (new Set(stages.map(s => s.id)).size !== stages.length) return fehler('Eine Etappe wurde mehrfach angegeben.', 'stages')
-  if (stages.some(s => !vorher.stages.some(t => t.id === s.id))) return fehler('Eine gewählte Etappe gehört nicht mehr zu dieser Reise.', 'stages')
+  if (new Set(stages.map(s => s.id)).size !== stages.length) return fehler('Ein Ziel wurde mehrfach angegeben.', 'stages')
+  if (stages.some(s => !vorher.stages.some(t => t.id === s.id))) return fehler('Ein gewähltes Ziel gehört nicht mehr zu dieser Reise.', 'stages')
   if (stages.filter(s => 'remove' in s).length >= vorher.stages.length && stages.length)
-    return fehler('Die letzte Etappe lässt sich nicht entfernen.', 'stages')
+    return fehler('Das letzte Ziel lässt sich nicht entfernen.', 'stages')
   let total = vorher.days.length
   // Order comes from the actual graph, never a same-named city or client ordering.
   for (const stage of vorher.stages) {
@@ -120,16 +120,16 @@ export function manuellerEntwurf(vorher: Trip, roh: unknown, kennung: KennungFn,
       ops.push(operation('etappe_entfernen', { etappeId: stage.id }))
     } else {
       const delta = change.days - days
-      if (Math.abs(delta) > AENDERUNG_GRENZEN.tageDelta) return fehler('Eine Etappe kann je Änderung um höchstens 30 Tage verlängert oder verkürzt werden.', 'stages')
+      if (Math.abs(delta) > AENDERUNG_GRENZEN.tageDelta) return fehler('Ein Ziel kann je Änderung um höchstens 30 Tage verlängert oder verkürzt werden.', 'stages')
       if (delta) { total += delta; ops.push(operation('etappe_dauer', { etappeId: stage.id, tageDelta: delta })) }
     }
   }
   if (v.neuerStopp) {
     const stopp = v.neuerStopp
     if (vorher.stages.length >= GRENZEN.etappenJeReise || total + stopp.tage > GRENZEN.reisetageJeReise)
-      return fehler('Die neue Etappe überschreitet die maximale Reiselänge.', 'neuerStopp')
+      return fehler('Das neue Ziel überschreitet die maximale Reiselänge.', 'neuerStopp')
     if (stopp.nachEtappeId && !vorher.stages.some(s => s.id === stopp.nachEtappeId))
-      return fehler('Die gewählte vorherige Etappe gehört nicht mehr zur Reise.', 'neuerStopp')
+      return fehler('Das gewählte vorherige Ziel gehört nicht mehr zur Reise.', 'neuerStopp')
     const felder = { tage: stopp.tage, nachEtappeId: stopp.nachEtappeId }
     if ('ortId' in stopp) {
       if (!bestaetigterOrt || bestaetigterOrt.id !== stopp.ortId || !ortPasstZurRolle(bestaetigterOrt, 'ziel'))
@@ -142,7 +142,7 @@ export function manuellerEntwurf(vorher: Trip, roh: unknown, kennung: KennungFn,
   }
   const struktur = !!v.neuerStopp || ops.some(op => op.art === 'etappe_dauer' || op.art === 'etappe_entfernen')
   if (struktur && v.duration !== undefined && v.duration !== total)
-    return fehler(`Die Etappen ergeben ${total} ${total === 1 ? 'Tag' : 'Tage'}. Bitte Gesamtdauer und Etappen auf denselben Wert bringen.`, 'duration')
+    return fehler(`Die Ziele ergeben ${total} ${total === 1 ? 'Tag' : 'Tage'}. Bitte Gesamtdauer und Ziele auf denselben Wert bringen.`, 'duration')
   if (!struktur && v.duration !== undefined && v.duration !== vorher.days.length) {
     const delta = v.duration - vorher.days.length
     if (Math.abs(delta) > AENDERUNG_GRENZEN.tageDelta) return fehler('Die Gesamtdauer kann je Änderung um höchstens 30 Tage verlängert oder verkürzt werden.', 'duration')

@@ -11,23 +11,17 @@ import { modusAusQuery, modusFuerReise, modusUrl } from '@/lib/trips/workspace-m
 import { itemAuswahl, sucheIstOffen } from '@/lib/trips/detail'
 import type { Trip, TripItem } from '@/types/trips'
 
-const SUCHTITEL = {
-  fluege: 'Flüge suchen',
-  unterkunft: 'Unterkünfte suchen',
-  aktivitaeten: 'Aktivitäten suchen',
-  mietwagen: 'Mietwagen suchen',
-  verbindungen: 'Verbindungen suchen',
-} as const
+type Kategorie = 'fluege' | 'unterkunft' | 'aktivitaeten' | 'mietwagen' | 'verbindungen'
 
-/** Die Suche steht sofort da: kein Schalter, nichts versteckt, und vor dem gespeicherten Bestand. */
-function sucheSofortSichtbar(html: string, kategorie: keyof typeof SUCHTITEL) {
-  assert.match(html, new RegExp('<section aria-label="' + SUCHTITEL[kategorie] + '" data-organisieren-angebote="' + kategorie + '"'))
-  const suche = html.match(new RegExp('<div[^>]*data-organisieren-suche="' + kategorie + '"[^>]*>'))?.[0]
-  assert.ok(suche, kategorie + ': Suchfläche fehlt')
-  assert.doesNotMatch(suche, /hidden|inert/)
-  assert.doesNotMatch(html, /data-organisieren-suche-toggle|Angebotssuche schliessen/)
-  assert.doesNotMatch(html, /Angebot selbst merken|org-manuell/, kategorie + ': untere Merkbox')
-  assert.ok(html.indexOf('data-organisieren-suche="') < html.indexOf('data-organisieren-bestand="'), kategorie + ': Suche steht nicht zuerst')
+/** Die Suche steht sofort da: kein Schalter, nichts versteckt. Was schon geplant ist, steht davor. */
+function sucheSofortSichtbar(html: string, kategorie: Kategorie) {
+  const panel = html.match(new RegExp('<div[^>]*role="tabpanel"[^>]*data-suchbereich="' + kategorie + '"[^>]*>'))?.[0]
+  assert.ok(panel, kategorie + ': Bereich fehlt')
+  assert.doesNotMatch(panel, /hidden|inert/)
+  assert.match(html, new RegExp('<div[^>]*data-organisieren-suche="' + kategorie + '"[^>]*>'))
+  assert.equal(html.split('data-organisieren-suche="').length - 1, 1, 'genau eine Kategorie')
+  const bestand = html.indexOf('data-organisieren-bestand="')
+  if (bestand >= 0) assert.ok(bestand < html.indexOf('data-organisieren-suche="'), kategorie + ': Geplantes steht nicht zuerst')
 }
 
 const KATEGORIEN = [
@@ -58,7 +52,7 @@ function probe(): Trip {
   return reise
 }
 
-test('five Organisieren categories show their search at once and this trip inventory, no legacy generic search', () => {
+test('five Organisieren categories show this trip inventory first and their search at once, no legacy generic search', () => {
   const reise = probe()
   const before = structuredClone(reise)
   for (const [kategorie, , titel] of KATEGORIEN) {
@@ -72,7 +66,8 @@ test('five Organisieren categories show their search at once and this trip inven
     assert.match(html, new RegExp('data-organisieren-bestand="' + kategorie + '"'))
     sucheSofortSichtbar(html, kategorie)
     assert.match(html, new RegExp('data-suchbereich="' + kategorie + '"'))
-    assert.match(html, /class="org-bestand-zeile"/)
+    assert.match(html, /class="org-bestand-zeile /)
+    assert.equal(html.split('org-bestand-zeile ').length - 1, eintraege.length)
     assert.ok(html.includes(eintraege[0]!.titel), kategorie + ': saved row title missing')
     assert.match(html, new RegExp(titel))
     assert.doesNotMatch(html, /Der passende Flug für deine Reise|Flüge mit KAYAK entdecken|KAYAK-Testdaten/)
@@ -106,18 +101,20 @@ test('every saved row opens its original item inside the same trip, never a gene
   assert.match(page, /ansicht: 'plan' as const, bereich: null, itemId/)
 })
 
-test('no-inventory category has a clear same-trip empty state below its visible search', () => {
+test('a category without inventory says so in one sentence instead of an empty card', () => {
   const reise = probe()
   for (const tag of reise.days) tag.items = []
   for (const [kategorie] of KATEGORIEN) {
     const html = renderToStaticMarkup(createElement(Organisieren, {
       reise, tab: kategorie, kategorieWaehlen: () => {}, onItem: () => {},
     }))
-    assert.match(html, /Noch keine|Noch kein/)
-    assert.match(html, new RegExp('data-organisieren-bestand="' + kategorie + '"'))
+    assert.doesNotMatch(html, /data-organisieren-bestand/)
     sucheSofortSichtbar(html, kategorie)
-    assert.doesNotMatch(html, /org-bestand-sprung/)
     assert.doesNotMatch(html, /Der passende Flug für deine Reise|KAYAK-Testdaten/)
+    // Die Verbindungssuche lädt erst im Browser und zeigt ihren Satz dort.
+    if (kategorie === 'verbindungen') continue
+    const stand = html.match(/data-organisieren-stand="">([^<]+)</)?.[1] ?? ''
+    assert.match(stand, /Noch kein|noch offen/, kategorie)
   }
 })
 
@@ -127,41 +124,22 @@ test('presentation gates use neutral #1264 tokens and do not branch on the devic
   assert.match(code, /kategorieSprung\.current = !tastatur/)
   assert.doesNotMatch(code, /ManualOffer|sucheOffen/)
   assert.doesNotMatch(code, /userAgent|navigator\.platform|window\.innerWidth/)
-  assert.match(css, /@media \(max-width: 700px\)/)
+  assert.match(css, /@container org-reiter \(max-width: 40rem\)/, 'die Reiter folgen ihrer Breite in rem, nicht dem Gerät')
 
-  // Hell und Dunkel kommen seit #1313 zentral aus workspace-niveau.css: beide Themes definieren
-  // dieselben `--wn-*`-Tokens genau einmal, `.org-workspace` erbt sie und setzt keine eigenen
-  // Farben je Theme. Ein drittes Theme (zum Beispiel Grün) gibt es nicht.
-  const niveau = readFileSync('components/workspace/workspace-niveau.css', 'utf8')
-  const flaechen = readFileSync('components/workspace/workspace-surfaces.css', 'utf8')
-  const namenIn = (block: string) => [...block.matchAll(/(--wn-[a-z-]+)\s*:/g)].map((treffer) => treffer[1]!)
-  const themaTokens = (thema: 'light' | 'dark') => {
-    const block = niveau.match(new RegExp(`\\.workspace-shell\\[data-workspace-theme="${thema}"\\]\\s*\\{([^}]*)\\}`))?.[1]
-    assert.ok(block, `workspace-niveau.css definiert keine ${thema}-Tokens`)
-    const namen = namenIn(block)
-    assert.equal(new Set(namen).size, namen.length, `${thema}: ein --wn-Token ist doppelt definiert`)
-    return namen.sort()
-  }
-  const hell = themaTokens('light')
-  const dunkel = themaTokens('dark')
-  assert.ok(hell.length >= 12, 'zu wenige neutrale Tokens im hellen Theme')
-  assert.deepEqual(dunkel, hell, 'Hell und Dunkel müssen dieselben --wn-Tokens definieren')
-  assert.deepEqual(
-    [...new Set([...niveau.matchAll(/data-workspace-theme="([^"]+)"/g)].map((treffer) => treffer[1]))].sort(),
-    ['dark', 'light'],
-  )
-  const basis = namenIn(niveau.match(/\.workspace-shell\s*\{([^}]*)\}/)?.[1] ?? '')
+  // Hell und Dunkel kommen aus den semantischen Tokens in styles/white-mint.css. `.org-workspace` benennt sie nur um
+  // und setzt keine eigene Farbe je Theme. Ein drittes Theme (zum Beispiel Grün) gibt es nicht.
+  const themen = readFileSync('styles/white-mint.css', 'utf8')
+  const grundfarben = [...themen.matchAll(/^ {2}(--thema-[a-z-]+): /gm)].map((treffer) => treffer[1]!)
+  const jeThema = new Map<string, number>()
+  for (const name of grundfarben) jeThema.set(name, (jeThema.get(name) ?? 0) + 1)
+  assert.ok(jeThema.size >= 12, 'zu wenige neutrale Grundfarben')
+  assert.deepEqual([...jeThema.values()].filter((anzahl) => anzahl !== 2), [], 'Hell und Dunkel definieren dieselben Grundfarben genau einmal')
   const orgBlock = css.match(/\.org-workspace\s*\{([^}]*)\}/)?.[1]
   assert.ok(orgBlock, 'organisieren.css: .org-workspace fehlt')
-  const verwendet = [...orgBlock.matchAll(/var\((--wn-[a-z-]+)/g)].map((treffer) => treffer[1]!)
-  assert.ok(verwendet.length >= 8, '.org-workspace erbt die neutralen Tokens nicht')
-  for (const name of verwendet) assert.ok([...hell, ...basis].includes(name), `${name} ist in Hell und Dunkel nicht definiert`)
-  for (const name of ['--org-ink', '--org-muted', '--org-line', '--org-bg', '--org-white']) {
-    assert.match(orgBlock, new RegExp(`${name}:\\s*var\\(--workspace-`), `${name} folgt nicht dem Workspace-Theme`)
-  }
-  for (const name of ['--workspace-bg', '--workspace-panel', '--workspace-soft', '--workspace-ink', '--workspace-muted', '--workspace-edge']) {
-    assert.match(flaechen, new RegExp(`${name}:`), `${name} fehlt im dunklen Workspace`)
-  }
+  const verwendet = [...orgBlock.matchAll(/rgb\(var\((--[a-z-]+)\)\)/g)].map((treffer) => treffer[1]!)
+  assert.ok(verwendet.length >= 8, '.org-workspace nutzt die semantischen Tokens nicht')
+  for (const name of verwendet) assert.match(themen, new RegExp(`${name}: var\\(--thema-`), `${name} folgt nicht dem Theme`)
+  assert.doesNotMatch(css, /data-workspace-theme|#[0-9a-f]{3,8}\b/i, 'keine eigene Farbe und kein Theme-Zweig in organisieren.css')
   // Actual geometry, contrast and Safari taps at 320/390/1280 in light/dark
   // are browser acceptance gates, never claimed as proven by a source test.
 })
@@ -181,11 +159,36 @@ test('an explicit stage preselects that search and loads its partner area; plain
   assert.doesNotMatch(aktivitaeten(), /data-partner-probe/)
 })
 
-test('embedded provider results say honestly that single offers cannot get a heart here', () => {
+test('each category says once where prices and bookings come from, and never blames a missing heart', () => {
   const reise = probe()
   for (const [kategorie] of KATEGORIEN) {
     const html = renderToStaticMarkup(createElement(Organisieren, { reise, tab: kategorie, kategorieWaehlen: () => {}, onItem: () => {} }))
-    const eingebettet = ['fluege', 'unterkunft', 'aktivitaeten'].includes(kategorie)
-    assert.equal(/lassen sich hier nicht mit einem Herz merken/.test(html), eingebettet, kategorie)
+    const erwartet = kategorie === 'verbindungen' ? 0 : 1
+    assert.equal(html.split('data-externe-angebote').length - 1, erwartet, kategorie)
+    assert.equal(/Bei einer Buchung kann Jetnity eine Provision erhalten/.test(html), erwartet === 1, kategorie)
+    assert.doesNotMatch(html, /Herz/, kategorie)
+  }
+})
+
+test('the way back names where the person came from; without an origin there is no button', () => {
+  const reise = probe()
+  const zeichnen = (rueckkehr: { label: 'Zur Übersicht' | 'Zum Reiseplan'; ausfuehren: () => void } | null) => renderToStaticMarkup(createElement(Organisieren, {
+    reise, tab: 'fluege', kategorieWaehlen: () => {}, onItem: () => {}, rueckkehr,
+  }))
+  for (const label of ['Zur Übersicht', 'Zum Reiseplan'] as const) {
+    assert.match(zeichnen({ label, ausfuehren: () => {} }), new RegExp('data-organisieren-rueckkehr=""[^>]*>.*?</svg>' + label + '</button>'))
+  }
+  assert.doesNotMatch(zeichnen(null), /data-organisieren-rueckkehr|Zurück zu meinem Reiseplan/)
+})
+
+test('own entry is offered in every category and opens the matching kind', () => {
+  const reise = probe()
+  for (const [kategorie] of KATEGORIEN) {
+    if (kategorie === 'verbindungen') continue
+    const zeichnen = (onEintragen?: () => void) => renderToStaticMarkup(createElement(Organisieren, {
+      reise, tab: kategorie, kategorieWaehlen: () => {}, onItem: () => {}, onEintragen,
+    }))
+    assert.match(zeichnen(() => {}), new RegExp('data-selbst-eintragen="' + kategorie + '"'))
+    assert.doesNotMatch(zeichnen(), /data-selbst-eintragen/, 'ohne Reiseplan kein toter Knopf')
   }
 })

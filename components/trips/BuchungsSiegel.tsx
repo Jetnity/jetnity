@@ -1,8 +1,8 @@
 'use client'
 
 import { StatusSiegel, type StatusSiegelTon } from '@/components/ui/status-siegel'
-import { LeistungsStatus } from '@/components/trips/LeistungsStatus'
-import { leistungsstand, W3_STATUS_TEXT } from '@/lib/trips/angebot-buchung-anzeige'
+import { LeistungsStatus, PlanpunktStatus } from '@/components/trips/LeistungsStatus'
+import { W3_STATUS_TEXT } from '@/lib/trips/angebot-buchung-anzeige'
 import type { TripItem } from '@/types/trips'
 import type { BewegungsStatus } from '@/lib/mobility/kanten'
 import type { FlugAbschnittStatus } from '@/lib/trips/flug-abdeckung'
@@ -27,7 +27,7 @@ const TON: Record<Status, StatusSiegelTon> = {
 
 export default function BuchungsSiegel({ status, punkt }: { status: Status; punkt?: TripItem | null }) {
   if (status === 'booked' || status === 'selected') {
-    return <LeistungsStatus stand={punkt ? leistungsstand(punkt) : 'unverbindliches_angebot'} />
+    return punkt ? <PlanpunktStatus punkt={punkt} /> : <LeistungsStatus stand="unverbindliches_angebot" />
   }
   return <StatusSiegel ton={TON[status]}>{TEXT[status]}</StatusSiegel>
 }

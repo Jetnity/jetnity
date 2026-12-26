@@ -5,7 +5,7 @@ import { begruessungName } from '@/lib/account/begruessung'
 import { createServerComponentClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = {
-  title: 'Dein Jetnity',
+  title: 'Dein Konto',
   description: 'Deine Reise fortsetzen, eine neue Reise beginnen und dein Konto verwalten.',
   robots: { index: false, follow: false },
 }

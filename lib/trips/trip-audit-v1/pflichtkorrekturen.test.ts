@@ -2,16 +2,20 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import TripWorkspaceJetztWichtig from '@/components/trips/TripWorkspaceJetztWichtig'
+import EinreiseUndZiele from '@/components/trips/uebersicht/EinreiseUndZiele'
+import Reiseschritte from '@/components/trips/uebersicht/Reiseschritte'
 import { aufenthaltFixture, aufenthaltFlugFixture } from '@/lib/trips/aufenthalt-fixture'
 import { officialLeer } from '@/lib/readiness/official'
 import { credentialOptionsAus } from '@/lib/readiness/traveller-kontext'
 import { attentionAbleiten, type AttentionPunkt } from '@/lib/trips/attention'
+import { destinationEssentialsAbleiten } from '@/lib/trips/destination-essentials'
+import { reiseschritteAbleiten } from '@/lib/trips/reiseschritte'
 import type { Trip, TripTraveller } from '@/types/trips'
 import { tripAuditV1 } from './audit'
-import { naechsteSchritte } from './naechste-schritte'
 
 const audit = (r: Trip) => tripAuditV1(r, r.ohneTag, { reisendeBearbeitbar: true })
+const schritteAus = (r: Trip, attention = attentionAbleiten({ reise: r }), bericht = audit(r)) =>
+  reiseschritteAbleiten({ reise: r, bericht, attention, reisendeBearbeitbar: true, heute: '2026-12-08' })
 const flugbericht = (r: Trip) => audit(r).sections.find(s => s.domain === 'flights')!
 const mobilitaet = (r: Trip) => audit(r).sections.find(s => s.domain === 'mobility')!
 function nachtOffen(r: Trip) {
@@ -67,23 +71,24 @@ for (const variante of ['Endpunkt fehlt', 'Rückflugzeit fehlt', 'Segmentfolge o
     if (variante === 'Rückflugzeit fehlt') rueck.arrivalTime = null
     if (variante === 'Segmentfolge offen') legs[1]!.segments.push(structuredClone(rueck))
     assert.equal(flugbericht(r).coverage, 'partial')
-    assert.ok(audit(r).findings.some(f => f.domain === 'flights' && f.refs.itemIds?.includes('roundtrip') && /Flugteil 2/.test(f.title + f.detail)))
+    const erwartet = variante === 'Segmentfolge offen' ? /Teil 2/ : /Flugteil 2/
+    assert.ok(audit(r).findings.some(f => f.domain === 'flights' && f.refs.itemIds?.includes('roundtrip') && erwartet.test(f.title + f.detail)))
   })
 }
 test('F3 · Eine bestätigte Hin- und Rückroute zählt zwei ausgewählte Abschnitte', () => {
-  assert.match(mobilitaet(direkteFlugteile().r).detail, /2 Abschnitte ausgewählt/)
+  assert.match(mobilitaet(direkteFlugteile().r).detail, /2 Strecken geplant, noch nichts als gebucht markiert/)
 })
 test('F3 · Nachtfähre ausgewählt und Zug als gebucht markiert zählen je einmal', () => {
   const r = aufenthaltFixture()
   Object.assign(r.days[4]!.items[0]!, { bookingStatus: 'booked', bookingSource: 'user' })
-  assert.match(mobilitaet(r).detail, /1 Abschnitt ausgewählt; 1 von dir als gebucht markiert/)
+  assert.match(mobilitaet(r).detail, /2 Strecken geplant, davon 1 von dir als gebucht markiert/)
 })
 test('F3 · Zwei gleich passende Züge lassen den Übergang und beide Originale offen', () => {
   const r = aufenthaltFixture(), zug = r.days[4]!.items[0]!
   r.days[4]!.items.push({ ...zug, id: 'zug-alternativ', bookingStatus: 'booked', bookingSource: 'user' })
   const bericht = audit(r)
   assert.ok(bericht.findings.some(f => f.state === 'not_evaluable' && /Split → Zagreb/.test(f.title)))
-  assert.match(mobilitaet(r).detail, /1 Abschnitt ausgewählt; 0 von dir als gebucht markiert/)
+  assert.match(mobilitaet(r).detail, /1 Strecke geplant, noch nicht als gebucht markiert/)
   assert.ok(bericht.findings.some(f => f.domain === 'mobility' && ['train', 'zug-alternativ'].every(id => f.refs.itemIds?.includes(id))))
 })
 // Separate controls for the persisted values 0 (direct) and null (unknown).
@@ -106,7 +111,7 @@ for (const [fall, daten] of [
     const r = aufenthaltFixture()
     Object.assign(r.days[4]!.items[0]!, daten)
     assert.ok(audit(r).findings.some(f => f.domain === 'stays' && f.state === 'not_evaluable' && /Split → Zagreb/.test(f.title)))
-    assert.match(mobilitaet(r).detail, /1 Abschnitt ausgewählt; 0 von dir als gebucht markiert/)
+    assert.match(mobilitaet(r).detail, /1 Strecke geplant, noch nicht als gebucht markiert/)
   })
 }
 
@@ -127,7 +132,11 @@ function flugAbHeimat() {
 }
 
 test('F3 Nachreview · Ergänzende Hin- und Rückkante binden beide lokalen Grenzdaten', () => {
-  assert.match(mobilitaet(flugAbHeimat().r).detail, /2 Abschnitte ausgewählt/)
+  const { r } = flugAbHeimat()
+  assert.match(mobilitaet(r).detail, /2 Strecken geplant/)
+  // Derselbe Nachweis erledigt die An- und Rückreise unter «Als Nächstes».
+  assert.ok(!schritteAus(r).schritte.some(s => s.id === 'schritt:anreise'))
+  assert.ok(schritteAus(r).fertig.some(f => f.id === 'anreise' && f.text === 'Hin- und Rückreise'))
 })
 
 for (const fall of ['Abfahrt fehlt', 'Ankunft fehlt', 'Ankunft nach Reiseende', 'falsches Land', 'falscher Flughafen'] as const) {
@@ -140,7 +149,10 @@ for (const fall of ['Abfahrt fehlt', 'Ankunft fehlt', 'Ankunft nach Reiseende', 
     if (fall === 'falscher Flughafen') r.stages[0]!.placeId = 'airport:DMK'
     const bericht = audit(r)
     assert.ok(bericht.findings.some(f => f.domain === 'mobility' && f.refs.sectionId === 'return:stage-b' && f.state === 'unknown'))
-    assert.doesNotMatch(mobilitaet(r).detail, /2 Abschnitte ausgewählt/)
+    assert.doesNotMatch(mobilitaet(r).detail, /2 Strecken geplant/)
+    // Unklar ist weder ein Schritt noch erledigt.
+    assert.ok(!schritteAus(r).schritte.some(s => s.id === 'schritt:anreise'))
+    assert.ok(!schritteAus(r).fertig.some(f => f.id === 'anreise'))
   })
 }
 test('F3 Nachreview · Ergänzende Zugkante benötigt auch das Ankunftsdatum', () => {
@@ -150,24 +162,29 @@ test('F3 Nachreview · Ergänzende Zugkante benötigt auch das Ankunftsdatum', (
   Object.assign(zug, { dayId: 'day-5', stageId: 'stage-b', originName: 'Bangkok',
     destinationName: 'Zürich', destinationPlaceId: r.originPlaceId, endsOn: r.endDate })
   r.days[4]!.items = [zug]
-  assert.match(mobilitaet(r).detail, /1 Abschnitt ausgewählt/)
+  assert.match(mobilitaet(r).detail, /1 Strecke geplant/)
   zug.endsOn = null
   assert.ok(audit(r).findings.some(f => f.refs.sectionId === 'return:stage-b' && f.domain === 'mobility' && f.state === 'unknown'))
-  assert.match(mobilitaet(r).detail, /Wie viele Abschnitte .* noch offen/)
+  assert.match(mobilitaet(r).detail, /Wie viele Strecken geplant sind, ist noch offen/)
 })
 test('F4 · Unabhängige Reisedaten, Zielland und personenspezifische Dokumentlücken bleiben sichtbar', () => {
   const r = aufenthaltFixture()
   r.startDate = r.endDate = null
-  const vorher = attentionAbleiten({ reise: r })
-  const punkte = naechsteSchritte(vorher, audit(r), r, '2026-12-08').punkte
-  const kontext = punkte.find(p => p.id === 'official:insufficient_context')
-  assert.ok(kontext)
-  assert.match(kontext.titel, /Reisedaten/)
-  assert.match(kontext.titel, /Reiseland/)
-  assert.equal(kontext.aktion, null, 'Reisedaten und Reiseland sind im Dokumenteditor nicht änderbar')
+  const attention = attentionAbleiten({ reise: r })
+  const kontext = attention.punkte.find(p => p.id === 'official:insufficient_context')
+  assert.deepEqual(new Set(kontext?.fehlenderKontext), new Set(['nationality', 'destination_country', 'travel_dates']))
+  const { schritte } = schritteAus(r, attention)
+  assert.deepEqual(schritte.find(s => s.id === 'schritt:zeitraum')?.haupt?.ziel, { art: 'reise-aendern', bereich: 'zeitraum' },
+    'Reisedaten sind im Dokumenteditor nicht änderbar')
+  const dokumente = schritte.find(s => s.id === 'schritt:dokumente')!
+  assert.deepEqual(dokumente.zeilen, ['Für 2 Reisende fehlt noch die Staatsangehörigkeit.'])
+  assert.deepEqual(dokumente.haupt?.ziel, { art: 'oeffnen', aktion: { art: 'bereich', bereich: 'uebersicht', preparationZiel: { bereich: 'reisende-dokumente' } } })
   for (const person of ['traveller:1', 'traveller:2']) {
-    assert.ok(punkte.some(p => p.signal === 'audit.entry' && p.aktion?.preparationZiel?.travellerClientRef === person))
+    assert.ok(audit(r).findings.some(f => f.domain === 'entry' && f.aktion?.preparationZiel?.travellerClientRef === person), person)
   }
+  // Das fehlende Reiseland steht dort, wo die Länder stehen.
+  const einreise = renderToStaticMarkup(createElement(EinreiseUndZiele, { essentials: destinationEssentialsAbleiten({ reise: r }), zeilen: [], onEinreise: () => {}, onVorbereitung: () => {} }))
+  assert.match(einreise, /Sobald ein Ziel mit Land feststeht/)
 })
 test('F4 · Der ablaufende Pass von Person 1 ersetzt den fehlenden Prüfkontext von Person 2 nicht', () => {
   const r = aufenthaltFixture()
@@ -179,16 +196,22 @@ test('F4 · Der ablaufende Pass von Person 1 ersetzt den fehlenden Prüfkontext 
     documents: [{ ...zeit, id: `d${n}`, clientRef: `d${n}`, documentType: 'passport',
       citizenshipClientRef: `c${n}`, issuingCountryCode: 'CH', expiresOn: n === 1 ? '2026-12-10' : '2030-12-10' }],
   }))
+  assert.ok(schritteAus(r).fertig.some(f => f.id === 'dokumente'), 'ohne verlangte Angabe sind die Dokumente vollständig')
   const person = r.party[1]!
   const hinweis = officialLeer({ travellerClientRef: person.clientRef, credentialOptionRef: credentialOptionsAus(person)[0]!.optionRef,
     destinationCountryCode: 'HR', requirementType: 'visa', contextFingerprint: 'test', status: 'insufficient_context',
     missingFacts: ['residence'], freshness: 'current' })
-  const vorher = attentionAbleiten({ reise: r, officialEvaluations: [hinweis] })
-  const punkte = naechsteSchritte(vorher, audit(r), r, '2026-12-08').punkte
-  assert.ok(punkte.some(p => p.signal === 'audit.entry' && p.aktion?.preparationZiel?.travellerClientRef === 'traveller:1'))
-  const separat = punkte.find(p => p.signal === 'official.insufficient_context' && p.aktion?.preparationZiel?.travellerClientRef === 'traveller:2')
-  assert.ok(separat)
-  assert.match(separat.titel, /Reisende 2.*Wohnsitz/)
+  const { schritte, fertig } = schritteAus(r, attentionAbleiten({ reise: r, officialEvaluations: [hinweis] }))
+  const ablauf = schritte[0]!
+  assert.match(ablauf.titel, /Dokument läuft vor Reiseende ab · Reisende 1/)
+  assert.equal(ablauf.dringend, true)
+  assert.ok(ablauf.haupt?.ziel.art === 'oeffnen')
+  assert.equal(ablauf.haupt.ziel.aktion.preparationZiel?.travellerClientRef, 'traveller:1')
+  const separat = schritte.find(s => s.id === 'schritt:dokumente')!
+  assert.deepEqual(separat.zeilen, ['Für 1 reisende Person fehlen noch Angaben zur Einreise.'])
+  assert.ok(separat.haupt?.ziel.art === 'oeffnen')
+  assert.equal(separat.haupt.ziel.aktion.preparationZiel?.travellerClientRef, 'traveller:2')
+  assert.ok(!fertig.some(f => f.id === 'dokumente'), 'verlangte Angaben sind nicht erledigt')
 })
 test('F4 · Nur die belegte Terminabweichung desselben Eintrags wird ersetzt', () => {
   const r = aufenthaltFixture()
@@ -197,13 +220,20 @@ test('F4 · Nur die belegte Terminabweichung desselben Eintrags wird ersetzt', (
   const id = 'item.date_mismatch:stay'
   assert.ok(vorher.punkte.some(p => p.id === id))
   const bericht = audit(r)
-  assert.ok(!naechsteSchritte(vorher, bericht, r, '2026-12-08').punkte.some(p => p.id === id))
+  const mitBericht = schritteAus(r, vorher, bericht).schritte
+  assert.ok(!mitBericht.some(s => s.id === id))
+  assert.deepEqual(mitBericht.filter(s => s.dringend).map(s => s.titel), ['Gespeicherter Termin weicht vom Reisetag ab'])
   const begrenzt = { ...bericht, limitReasons: ['output_limit'], omittedFindings: 1,
     findings: bericht.findings.filter(f => !f.refs.itemIds?.includes('stay')) }
-  assert.ok(naechsteSchritte(vorher, begrenzt, r, '2026-12-08').punkte.some(p => p.id === id))
+  const ohneBefund = schritteAus(r, vorher, begrenzt)
+  assert.ok(ohneBefund.schritte.some(s => s.id === id && s.dringend))
+  assert.ok(!ohneBefund.fertig.some(f => f.id === 'dokumente' || f.id === 'unterkunft' || f.id === 'anreise' || f.id === 'weiterreise'))
 })
-test('F4 · Bei abgebrochener Prüfung bleiben die belegten Ausgangshinweise erhalten', () => {
+test('F4 · Bei abgebrochener Prüfung bleiben belegte Lücken und Hinweise erhalten, nichts gilt als erledigt', () => {
   const r = aufenthaltFixture()
+  r.startDate = r.stages[0]!.arrivalDate = '2026-12-08'
+  r.days[0]!.items = []
+  r.days[4]!.items = []
   const stay = r.days[1]!.items[0]!
   stay.startsOn = '2026-12-11'
   const original = attentionAbleiten({ reise: r })
@@ -211,22 +241,28 @@ test('F4 · Bei abgebrochener Prüfung bleiben die belegten Ausgangshinweise erh
   defekt.ohneTag.push({ ...stay, dayId: null })
   const bericht = audit(defekt)
   assert.equal(bericht.evaluation, 'incomplete')
-  const punkte = naechsteSchritte(original, bericht, r, '2026-12-08').punkte
-  for (const p of original.punkte) assert.ok(punkte.some(erhalten => erhalten.id === p.id), p.signal)
+  assert.deepEqual(bericht.findings, [])
+  const { schritte, fertig, vollstaendig } = schritteAus(r, original, bericht)
+  assert.equal(schritte[0]!.id, 'item.date_mismatch:stay')
+  assert.deepEqual(schritte.find(s => s.id === 'schritt:anreise')?.zeilen, ['Zürich → Ancona · 8. Dez.', 'Zagreb → Zürich · 14. Dez.'])
+  assert.deepEqual(schritte.find(s => s.id === 'schritt:weiterreise')?.zeilen, ['Ancona → Split · 10. Dez.', 'Split → Zagreb · 13. Dez.'])
+  assert.deepEqual(schritte.find(s => s.id === 'schritt:unterkunft')?.zeilen, ['3 Nächte sind noch offen: Ancona, Split und Zagreb'])
+  assert.deepEqual(fertig, [])
+  assert.equal(vollstaendig, false)
 })
-test('F4 · Kritische Sicherheitswarnung bleibt vor den eingeklappten Hinweisen neben drei echten Empfehlungen sichtbar', () => {
+test('F4 · Kritische Sicherheitswarnung steht zuerst und bleibt vor den eingeklappten Schritten sichtbar', () => {
   const r = aufenthaltFixture()
-  r.days[4]!.items[0]!.priceAmount = null
-  r.days[4]!.items[0]!.priceCurrency = null
-  const original = attentionAbleiten({ reise: r })
+  r.days[1]!.items[0]!.stageId = r.stages[2]!.id
+  r.days[4]!.items = []
+  const attention = attentionAbleiten({ reise: r })
   const warnung: AttentionPunkt = { id:'kritisch', signal:'safety.critical_warning', schwere:'blockierend', lage:'warning',
     ebene:'reise', titel:'Kritische Testwarnung', aktion:null }
-  original.punkte.push(warnung)
-  const attention = naechsteSchritte(original, audit(r), r, '2026-12-08')
-  const html = renderToStaticMarkup(createElement(TripWorkspaceJetztWichtig, { attention, integriert:true, onAktion:() => {} }))
-  const [sichtbar, zugeklappt] = html.split('<details')
-  assert.match(sichtbar!, /Kritische Testwarnung/)
-  assert.doesNotMatch(zugeklappt ?? '', /Kritische Testwarnung/)
-  assert.equal((sichtbar!.match(/data-schritt-rueckkehr=/g) ?? []).length, 3)
-  assert.doesNotMatch(sichtbar!, /<button[^>]*data-attention-punkt="kritisch"/)
+  attention.punkte = [warnung, ...attention.punkte]
+  const stand = schritteAus(r, attention)
+  assert.ok(stand.schritte.length > 4)
+  const html = renderToStaticMarkup(createElement(Reiseschritte, { stand, onSchritt: () => {} }))
+  assert.match(html, /1 weiteren Schritt anzeigen/)
+  const [erster] = [...html.matchAll(/<li data-reiseschritt="([^"]+)"/g)]
+  assert.equal(erster![1], 'kritisch')
+  assert.match(html.slice(0, html.indexOf('aria-expanded')), /Kritische Testwarnung/)
 })

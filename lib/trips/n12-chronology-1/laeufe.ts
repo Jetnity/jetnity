@@ -6,13 +6,13 @@
 // Graphen nicht um.
 
 import { dayStageAssignmentModeLesenDb } from '@/lib/trips/day-stage-assignment'
-import { datumMitWochentag } from '@/lib/trips/datum-anzeige'
+import { mitSatzpunkt, tagKurz } from '@/lib/trips/datum-anzeige'
 import { lokalePlanzeit } from '@/lib/trips/trip-timeline-core-1'
 import type { Trip, TripDay, TripItem, TripStage } from '@/types/trips'
 
 export const REISETAG_OHNE_ZIEL = 'Reisetag mit geplantem Flug/Transfer'
 export const ZUORDNUNG_OFFEN = 'Noch keinem Ziel zugeordnet'
-export const OHNE_ETAPPE = 'Ohne Etappe'
+export const OHNE_ETAPPE = 'Ohne Ziel'
 
 const ISO_TAG = /^\d{4}-\d{2}-\d{2}$/
 
@@ -159,27 +159,18 @@ function laufAnlegen(
   }
 }
 
+/** Kurzer Untertitel eines Laufs. Die Route selbst nennt Ziel und Tage. */
 export function laufUntertitel(lauf: ChronologischerLauf): string {
-  if (lauf.lesart === 'reise-ohne-ziel') {
-    return 'Gespeicherter Flug oder Transfer. Die Zielzuordnung ist noch offen.'
-  }
+  if (lauf.lesart === 'reise-ohne-ziel') return 'Gespeicherter Flug oder Transfer. Die Zielzuordnung ist noch offen.'
   if (!lauf.istNutzerziel) return 'Tage ohne festgelegten Aufenthalt'
   return ''
 }
 
+/** Eine Fahrt vom Vortag, die an diesem Tag ankommt. Sie bleibt derselbe Eintrag und belegt keine Übernachtung. */
 export function reisehinweisText(hinweis: QuerMitternachtHinweis): string {
-  // Formatting is visitor-only; stored chronology retains the exact source days.
-  const startDatum = datumMitWochentag(hinweis.startsOn) ?? 'Datum noch offen'
-  const endDatum = datumMitWochentag(hinweis.endsOn) ?? 'Datum noch offen'
-  const startZeit = hinweis.startsAt ? ` ${hinweis.startsAt}` : ''
-  const endZeit = hinweis.endsAt ? ` ${hinweis.endsAt}` : ''
-  const zeit = hinweis.startsAt || hinweis.endsAt ? 'Ortszeit ohne Zeitzone.' : 'Uhrzeit nicht gespeichert.'
-  if (hinweis.rolle === 'spanne') {
-    const art = hinweis.kind === 'flight' ? 'Flug' : 'Transfer'
-    return `Gespeicherter ${art} «${hinweis.titel}»: ${startDatum}${startZeit} bis ${endDatum}${endZeit}. ${zeit} Keine Übernachtung abgeleitet.`
-  }
-  const art = hinweis.kind === 'flight' ? 'Flugs' : 'Transfers'
-  return `Fortsetzung desselben gespeicherten ${art} «${hinweis.titel}» vom ${startDatum}. Ankunft laut Plan am ${endDatum}${endZeit}. Es ist derselbe Reiseeintrag. Keine zweite Buchung und keine Übernachtung.`
+  const ankunft = hinweis.endsAt ? `um ${hinweis.endsAt}` : 'an diesem Tag'
+  const start = `${hinweis.kind === 'flight' ? 'Abflug' : 'Abfahrt'} am ${tagKurz(hinweis.startsOn) ?? 'Vortag'}`
+  return mitSatzpunkt(`«${hinweis.titel}» kommt ${ankunft} an, ${start}${hinweis.startsAt ? ` um ${hinweis.startsAt}` : ''}`)
 }
 
 /**

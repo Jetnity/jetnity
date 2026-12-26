@@ -33,14 +33,6 @@ export type Arbeitsbereich = (typeof ARBEITSBEREICHE)[number]
 
 export const STANDARD_ARBEITSBEREICH: Arbeitsbereich = 'uebersicht'
 
-export const ARBEITSBEREICH_BEZEICHNUNG: Record<Arbeitsbereich, string> = {
-  uebersicht: 'Übersicht',
-  fluege: 'Flüge',
-  unterkunft: 'Unterkunft',
-  aktivitaeten: 'Aktivitäten',
-  mobilitaet: 'Mobilität',
-}
-
 /** Unterhalb dieser Breite gilt die kompakte Mobile-/Tablet-Ansicht. */
 export const ARBEITSBEREICH_DESKTOP_AB_PX = 1024
 

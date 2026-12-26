@@ -1,7 +1,5 @@
 'use client'
 
-import { ExterneAngeboteHinweis } from '@/components/trips/LeistungsStatus'
-
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSuchbereichAktiv } from '../SuchbereichKontext'
 import {
@@ -14,6 +12,8 @@ import {
   type FlugRahmenPhase,
 } from '@/lib/providers/travelpayouts/rahmen'
 import { Ladeflaeche } from '@/components/ui/ladeplatzhalter'
+
+const KNOPF = 'grid h-11 w-11 place-items-center rounded-full border border-input bg-card text-foreground transition-colors hover:bg-muted'
 
 export interface FlugSuchauftrag {
   url: string
@@ -88,58 +88,37 @@ export default function Flugergebnisse({ suche }: { suche: FlugSuchauftrag }) {
         vergroessern(false)
       }}
     >
-      <header className="flug-results-head">
-        <div>
-          <p className="flug-eyebrow">Dein Flugvergleich</p>
-          <h2>
-            {suche.hin}
-            {suche.rueck && (
-              <>
-                <span className="flug-route-divider"> / </span>
-                {suche.rueck}
-              </>
-            )}
-          </h2>
-          <p>
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-4 border-b border-border p-4 sm:px-6 sm:py-5">
+        <div className="min-w-0">
+          <h3 className="text-title text-foreground">
+            {suche.hin}{suche.rueck ? <span className="text-muted-foreground"> · </span> : null}{suche.rueck}
+          </h3>
+          <p className="mt-1 text-body text-muted-foreground">
             {suche.zeitraum} · {suche.gaeste} · {suche.kabine} · CHF
           </p>
         </div>
-        <div className="flug-result-actions">
-          <button
-            type="button"
-            aria-label="Flugangebote erneut laden"
-            title="Erneut laden"
-            onClick={() => setVersuch((v) => v + 1)}
-          >
-            <RotateCcw size={19} />
+        <div className="flex gap-2">
+          <button type="button" className={KNOPF} aria-label="Flugangebote erneut laden" title="Erneut laden" onClick={() => setVersuch((v) => v + 1)}>
+            <RotateCcw size={19} aria-hidden="true" />
           </button>
           <button
             ref={groesseButton}
             type="button"
-            aria-label={
-              gross
-                ? 'Vergrösserte Flugangebote schliessen'
-                : 'Flugangebote vergrössern'
-            }
+            className={KNOPF}
+            aria-label={gross ? 'Vergrösserte Flugangebote schliessen' : 'Flugangebote vergrössern'}
             title={gross ? 'Verkleinern' : 'Vergrössern'}
             onClick={() => vergroessern(!gross)}
           >
-            {gross ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+            {gross ? <Minimize2 size={19} aria-hidden="true" /> : <Maximize2 size={19} aria-hidden="true" />}
           </button>
         </div>
       </header>
-      <ExterneAngeboteHinweis />
       {phase !== 'bereit' && (
-        <div className="flug-status" role="status">
-          {phase === 'laedt' && (
-            'Flugsuche wird geöffnet …'
-          )}
-          {phase === 'langsam' &&
-            'Das Laden dauert länger. Du kannst die Suche erneut laden.'}
-          {phase === 'fehler' &&
-            'Die Flugsuche konnte nicht geöffnet werden. Bitte versuche es erneut.'}
-          {phase === 'datenschutz' &&
-            'Die Flugsuche ist durch deine Datenschutzeinstellungen deaktiviert. Passe sie an und lade die Suche erneut.'}
+        <div className="p-4 text-body text-foreground sm:px-6" role="status">
+          {phase === 'laedt' && 'Flugsuche wird geöffnet …'}
+          {phase === 'langsam' && 'Das Laden dauert länger. Du kannst die Suche erneut laden.'}
+          {phase === 'fehler' && 'Die Flugsuche konnte nicht geöffnet werden. Bitte versuche es erneut.'}
+          {phase === 'datenschutz' && 'Die Flugsuche ist durch deine Datenschutzeinstellungen deaktiviert. Passe sie an und lade die Suche erneut.'}
         </div>
       )}
       <div className="flug-frame-rahmen">

@@ -51,10 +51,9 @@ export type GastCreateGate =
   | { erlaubt: false; grund: 'nicht_beobachtet' }
 
 export const GAST_CREATE_ERHALTUNG_TEXTE = {
-  wartetHaupt: 'Der Browserspeicher wird geprüft.',
-  wartetNeben: 'Ob auf diesem Gerät ein Entwurf liegt, ist noch nicht bekannt.',
-  ungueltigHaupt: 'Dieser Entwurf ist nicht lesbar.',
-  unlesbarHaupt: 'Der Browserspeicher ist nicht lesbar.',
+  wartetHaupt: 'Jetnity sieht nach, ob auf diesem Gerät schon eine Reise liegt.',
+  ungueltigHaupt: 'Diese Reise lässt sich nicht öffnen',
+  unlesbarHaupt: 'Der Speicher ist nicht lesbar',
   erneut: 'Erneut prüfen',
 } as const
 
@@ -131,8 +130,7 @@ export function gastCreateGateMeldung(gate: Extract<GastCreateGate, { erlaubt: f
   if (gate.grund === 'ungueltig') return new GastreiseUnbrauchbarFehler().message
   if (gate.grund === 'speicher_unlesbar') return new GastspeicherUnlesbarFehler().message
   return (
-    'Ob ein Entwurf vorhanden ist, konnte noch nicht geprüft werden. Es kann deshalb gerade ' +
-    'keine neue Reise angelegt werden.'
+    'Es ist noch nicht klar, ob auf diesem Gerät schon eine Reise liegt. Bitte versuche es gleich noch einmal.'
   )
 }
 
@@ -305,8 +303,8 @@ export function genericCreateCtaFuerSitzung(eingabe: {
 
 /** Homepage-/Planen-Vorbelegung: nur wirklich vorhandene Felder. */
 /**
- * Text aus «In eigenen Worten» für das Feld «Wünsche» beim Wechsel zu
- * «Schritt für Schritt». Nur in ein leeres Feld oder über den zuletzt
+ * Text aus «Jetnity Pro» für das Feld «Wünsche» beim Wechsel zu
+ * «Selbst planen». Nur in ein leeres Feld oder über den zuletzt
  * übernommenen, unveränderten Text; Eigenes der Person bleibt stehen.
  * Ziele, Daten und Reisende werden daraus nicht abgeleitet.
  */

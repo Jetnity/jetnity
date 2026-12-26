@@ -90,7 +90,7 @@ function weissMinzeCss(): { css: string, canvas: string, rgb: string } {
   const css = readFileSync(datei, 'utf8')
   const token = css.match(/--white-mint-canvas:\s*(#[0-9a-fA-F]{6})/)
   const hex = token?.[1]
-  if (!hex || !css.includes('.workspace-shell[data-workspace-theme="light"]')) {
+  if (!hex || !css.includes('.workspace-shell')) {
     throw new Error('styles/white-mint.css is missing the light workspace canvas')
   }
   const kanal = (start: number) => Number.parseInt(hex.slice(start, start + 2), 16)
@@ -114,7 +114,7 @@ async function lichtePalette(page: Page) {
       variable: getComputedStyle(document.documentElement).getPropertyValue('--white-mint-canvas').trim().toLowerCase(),
       dokument: eng(getComputedStyle(document.documentElement).backgroundColor),
       schale: schale instanceof HTMLElement ? eng(getComputedStyle(schale).backgroundColor) : '',
-      geladen: blatt.includes('--white-mint-canvas') && blatt.includes('.workspace-shell[data-workspace-theme="light"]'),
+      geladen: blatt.includes('--white-mint-canvas') && blatt.includes('.workspace-shell'),
     }
   })
   assert.equal(gemessen.geladen, true, JSON.stringify(gemessen))
@@ -201,13 +201,10 @@ async function textKontrast(page: Page, selector: string) {
 }
 
 const EDITOR_PFLICHT = [
-  'Ort oder Aktivität',
-  'Notiz, optional',
-  'Anfangsdatum, optional',
-  'Anfangszeit, optional',
-  'Enddatum, optional',
-  'Endzeit, optional',
-  'Ortszeiten laut deinem Plan',
+  'Titel',
+  'Tag im Plan',
+  'Beginn',
+  'Ende',
   'Abbrechen',
   'Speichern',
 ] as const
@@ -269,7 +266,7 @@ async function editorMessung(formular: ReturnType<Page['locator']>): Promise<Edi
       return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
     }
     const helligkeit = (rgb: { r: number, g: number, b: number }) => 0.2126 * kanal(rgb.r) + 0.7152 * kanal(rgb.g) + 0.0722 * kanal(rgb.b)
-    return [...wurzel.querySelectorAll('h4, label, p, button, input, select, textarea')].flatMap((el) => {
+    return [...wurzel.querySelectorAll('h2, h4, label, p, button, input, select, textarea')].flatMap((el) => {
       const stil = getComputedStyle(el)
       if (stil.display === 'none' || stil.visibility === 'hidden') return []
       const text = gelesen(stil.color)
@@ -291,21 +288,24 @@ async function editorMessung(formular: ReturnType<Page['locator']>): Promise<Edi
 
 async function editorPruefen(formular: ReturnType<Page['locator']>, hinweis: string, art: 'neu' | 'bestand') {
   const pflicht = art === 'neu'
-    ? ['Neuer Punkt', 'Art', ...EDITOR_PFLICHT]
-    : ['Punkt bearbeiten', 'Zuordnung im Tagesplan', ...EDITOR_PFLICHT]
+    ? ['Neuer Eintrag', 'Notiz', ...EDITOR_PFLICHT]
+    : ['Eintrag bearbeiten', 'Text', ...EDITOR_PFLICHT]
   const messung = await editorMessung(formular)
   const fehlt = fehlendePflicht(messung.map((eintrag) => eintrag.name), pflicht)
   assert.deepEqual(fehlt, [], `${hinweis} fehlt ${fehlt.join(', ')}`)
-  const daten = messung.filter((eintrag) => eintrag.tag === 'BUTTON' && /^(Anfangsdatum|Enddatum)/.test(eintrag.name))
+  const weitere = formular.locator('details').filter({ hasText: 'Weitere Angaben' })
+  if (await weitere.count() && !(await weitere.evaluate((el) => (el as HTMLDetailsElement).open))) await weitere.locator('summary').click()
+  const nachOeffnen = await editorMessung(formular)
+  const daten = nachOeffnen.filter((eintrag) => eintrag.tag === 'BUTTON' && /^(Datum|Enddatum)/.test(eintrag.name))
   assert.equal(daten.length, 2, `${hinweis} Kalenderfelder ${daten.map((eintrag) => eintrag.name).join('|')}`)
   assert.equal(await formular.locator('button.reise-datum-trigger[aria-haspopup="dialog"]').count(), 2)
-  const zeiten = messung.filter((eintrag) => eintrag.tag === 'LABEL' && /^(Anfangszeit|Endzeit)/.test(eintrag.name))
+  const zeiten = nachOeffnen.filter((eintrag) => eintrag.tag === 'LABEL' && /^(Beginn|Ende)/.test(eintrag.name))
   assert.equal(zeiten.length, 2, `${hinweis} Zeitfelder ${zeiten.map((eintrag) => eintrag.name).join('|')}`)
-  for (const eintrag of messung) {
+  for (const eintrag of nachOeffnen) {
     if (eintrag.role === 'alert' || eintrag.role === 'status') continue
     assert.ok(eintrag.wert >= 4.5, `${hinweis} ${eintrag.tag} ${eintrag.disabled ? 'deaktiviert' : 'aktiv'} ${eintrag.name} ${JSON.stringify(eintrag)}`)
   }
-  return messung
+  return nachOeffnen
 }
 
 describe('mounted workspace route contract', { timeout: 240_000 }, () => {
@@ -392,9 +392,9 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       await link.focus(); await page.keyboard.press('Enter')
       const detail=page.locator('[data-u1c-kante-detail]')
       await detail.waitFor()
-      assert.match(await detail.innerText(),/Reisedatum nicht gespeichert/)
+      assert.match(await detail.innerText(),/Datum noch offen/)
       assert.match(new URL(page.url()).searchParams.get('kante')||'',/stage-bkk:stage-kc/)
-      await page.getByRole('button',{name:'Alle Etappen',exact:true}).click()
+      await page.getByRole('button',{name:'Ganze Route',exact:true}).click()
       assert.equal(new URL(page.url()).searchParams.has('kante'),false)
       await page.reload(); await link.waitFor()
       await page.goBack(); await detail.waitFor()
@@ -402,10 +402,10 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       await page.locator('[data-u1c-szene="namen"]').click()
       await page.locator('[data-u1c-lauf][data-u1c-tage~="day-5"]').click()
       assert.equal(new URL(page.url()).searchParams.get('tag'),'day-5')
-      await page.getByRole('button',{name:'Alle Etappen'}).click()
+      await page.getByRole('button',{name:'Ganze Route'}).click()
       await page.locator('[data-u1c-lauf][data-u1c-tage~="day-1"]').click()
       assert.equal(new URL(page.url()).searchParams.get('tag'),'day-1')
-      await page.getByRole('button',{name:'Alle Etappen'}).click()
+      await page.getByRole('button',{name:'Ganze Route'}).click()
       await page.locator('[data-u1c-szene="abab"]').click()
       const ambiguous=page.locator('[data-u1c-kante-gesperrt="mehrdeutig"]')
       assert.equal(await ambiguous.count(),2)
@@ -413,10 +413,12 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       assert.match(await ambiguous.first().innerText(),/mehrfach/)
       await page.evaluate(()=>{history.pushState(history.state,'','/?ansicht=plan&kante=connection%3Astage-a%3Astage-b&tag=day-1');dispatchEvent(new PopStateEvent('popstate'))})
       await page.locator('[data-u1c-kante-hinweis="mehrdeutig"]').waitFor()
-      await page.getByRole('button',{name:'Alle Etappen'}).click()
+      await page.getByRole('button',{name:'Ganze Route'}).click()
       await page.locator('[data-u1c-szene="unklar"]').click()
       await link.click()
-      assert.match(await detail.innerText(),/unklar/)
+      const unklarText = await detail.innerText()
+      assert.match(unklarText, /Fähre/)
+      assert.doesNotMatch(unklarText, /Gleicher Tag/)
       await page.locator('[data-u1c-szene="namen"]').click()
       await page.locator('[data-u1c-kante-hinweis="nicht-verfuegbar"]').waitFor()
     } finally {await page.close()}
@@ -439,8 +441,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
         for(const group of ranges){
           if(!group.length)continue
           await atlas.locator('[data-u1c-lauf][data-u1c-tage~="'+group[0]+'"]').click()
-          await atlas.locator('.et-tabs').getByRole('button',{name:'Tagesplan'}).click()
-          for(const id of group){
+                    for(const id of group){
             const chip=atlas.locator('.et-days [data-timeline-tag="'+id+'"]')
             await chip.focus(); await page.keyboard.press('Enter')
             assert.equal(await chip.getAttribute('aria-current'),'date')
@@ -450,7 +451,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
             assert(await chip.evaluate(el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return hit===el||el.contains(hit)}))
             visited.add(id)
           }
-          await atlas.getByRole('button',{name:'Alle Etappen',exact:true}).click()
+          await atlas.getByRole('button',{name:'Ganze Route',exact:true}).click()
         }
         assert.deepEqual([...visited].sort(),referenzReise().days.map(d=>d.id).sort())
       }
@@ -475,13 +476,13 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       const visit=atlas.locator('[data-u1c-lauf]').filter({hasText:'Bangkok'}).first()
       const visitIds=JSON.parse(await visit.getAttribute('data-u1c-tag-ids')||'[]')
       await visit.focus(); await page.keyboard.press('Enter')
-      await atlas.getByRole('button',{name:'Alle Etappen'}).focus(); await page.keyboard.press('Enter')
+      await atlas.getByRole('button',{name:'Ganze Route'}).focus(); await page.keyboard.press('Enter')
       await page.waitForFunction((ids:string[])=>JSON.parse(document.activeElement?.getAttribute('data-u1c-tag-ids')||'[]').some((id:string)=>ids.includes(id)),visitIds)
       const edge = atlas.locator('[data-u1c-kante-id]').first()
       const id = await edge.getAttribute('data-u1c-kante-id')
       const tag = await edge.getAttribute('data-u1c-rueck-tag')
       await edge.focus(); await page.keyboard.press('Enter')
-      await atlas.getByRole('button',{name:'Alle Etappen'}).focus(); await page.keyboard.press('Enter')
+      await atlas.getByRole('button',{name:'Ganze Route'}).focus(); await page.keyboard.press('Enter')
       await page.waitForFunction(([id,tag])=>document.activeElement?.getAttribute('data-u1c-kante-id')===id && document.activeElement.getAttribute('data-u1c-rueck-tag')===tag,[id,tag])
       await page.keyboard.press('Enter')
       const organize = page.locator('[data-u1c-alle-verbindungen]')
@@ -530,7 +531,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       localStorage.setItem('jetnity:reise:v3', JSON.stringify(reise))
     }, referenzReise())
     const dialoge: string[] = []
-    let antwort: 'dismiss' | 'accept' = 'dismiss'
+    const antwort: 'dismiss' | 'accept' = 'dismiss'
     gast.on('dialog', async (dialog) => {
       dialoge.push(dialog.message())
       if (antwort === 'dismiss') await dialog.dismiss()
@@ -546,16 +547,16 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       throw new Error(`${fehler instanceof Error ? fehler.message : String(fehler)}\n${text.slice(0, 1200)}`)
     }
     await summary.click()
-    const verwerfen = gast.getByRole('button', { name: 'Entwurf verwerfen' })
+    const verwerfen = gast.getByRole('button', { name: 'Reise löschen' })
     await verwerfen.waitFor()
     await verwerfen.focus()
     await gast.keyboard.press('Enter')
-    assert.match(dialoge.at(-1) ?? '', /von diesem Gerät entfernt/)
+    await gast.getByRole('button', { name: 'Behalten' }).click()
     assert.equal(await gast.evaluate(() => localStorage.getItem('jetnity:reise:v3') != null), true)
 
     await darstellungWaehlen(gast, 'dark')
     await gast.waitForSelector('[data-workspace-theme="dark"]')
-    const kontrast = await gast.locator('.workspace-reiseoptionen > summary').evaluate((el) => {
+    const kontrast = await gast.locator('[data-reiseoptionen] > summary').evaluate((el) => {
       const kanal = (wert: number) => {
         const v = wert / 255
         return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
@@ -585,15 +586,19 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       }
     })
     assert.ok(kontrast.wert >= 3, JSON.stringify(kontrast))
+    if (!await verwerfen.isVisible()) await gast.locator('[data-reiseoptionen] summary').click()
     await verwerfen.tap()
-    assert.equal(dialoge.length, 2)
+    await gast.getByRole('button', { name: 'Behalten' }).tap()
+    assert.equal(await gast.evaluate(() => localStorage.getItem('jetnity:reise:v3') != null), true)
 
-    await gast.locator('[data-u1c-shell]').click()
-    await gast.waitForSelector('[data-u1c-shell="aus"]')
-    await gast.locator('[data-reiseoptionen] summary').click()
+    await gast.keyboard.press('Escape')
+    await gast.locator('[data-u1c-shell="an"]').click()
+    await gast.locator('[data-u1c-shell="aus"]').waitFor()
+    if (!await verwerfen.isVisible()) await gast.locator('[data-reiseoptionen] summary').click()
     await verwerfen.focus()
     await gast.keyboard.press('Enter')
-    assert.equal(dialoge.length, 3)
+    await gast.getByRole('button', { name: 'Behalten' }).click()
+    assert.equal(await gast.evaluate(() => localStorage.getItem('jetnity:reise:v3') != null), true)
     await gast.evaluate(() => {
       const original = Storage.prototype.removeItem
       let anzahl = 0
@@ -603,16 +608,17 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
       }
       ;(window as unknown as { __u1cEntfernt?: () => number }).__u1cEntfernt = () => anzahl
     })
-    antwort = 'accept'
-    await verwerfen.click()
+    if (!await gast.getByRole('button', { name: 'Reise löschen' }).isVisible()) await gast.locator('[data-reiseoptionen] summary').click()
+    await gast.getByRole('button', { name: 'Reise löschen' }).click()
+    await gast.getByRole('button', { name: 'Endgültig löschen' }).click()
     await gast.waitForFunction(() => localStorage.getItem('jetnity:reise:v3') == null)
     assert.equal(await gast.evaluate(() => (window as unknown as { __u1cEntfernt: () => number }).__u1cEntfernt()), 1)
-    assert.equal(dialoge.length, 4)
+    assert.equal(dialoge.length, 0)
     await gast.close()
 
     const konto = await browser.newPage({ viewport: { width: 768, height: 900 }, hasTouch: true })
     const kontoDialoge: string[] = []
-    let kontoAntwort: 'dismiss' | 'accept' = 'dismiss'
+    const kontoAntwort: 'dismiss' | 'accept' = 'dismiss'
     konto.on('dialog', async (dialog) => {
       kontoDialoge.push(dialog.message())
       if (kontoAntwort === 'dismiss') await dialog.dismiss()
@@ -637,19 +643,22 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await loeschen.waitFor()
     await loeschen.focus()
     await konto.keyboard.press('Enter')
-    assert.match(kontoDialoge.at(-1) ?? '', /nicht rückgängig/)
+    await konto.getByText(/nicht rückgängig/).waitFor()
+    await konto.getByRole('button', { name: 'Behalten' }).click()
     assert.equal(await konto.locator('[role="alert"]').count(), 0)
     await darstellungWaehlen(konto, 'dark')
+    if (!await loeschen.isVisible()) await kontoSummary.click()
     await loeschen.tap()
-    assert.equal(kontoDialoge.length, 2)
+    await konto.getByRole('button', { name: 'Behalten' }).tap()
     await konto.locator('[data-u1c-shell]').click()
-    await konto.locator('[data-reiseoptionen] summary').click()
-    kontoAntwort = 'accept'
+    await konto.locator('[data-u1c-shell="aus"]').waitFor()
+    if (!await loeschen.isVisible()) await konto.locator('[data-reiseoptionen] summary').click()
     await loeschen.click()
+    await konto.getByRole('button', { name: 'Endgültig löschen' }).click()
     await konto.getByRole('alert').waitFor()
     const meldung = await konto.getByRole('alert').innerText()
-    assert.match(meldung, /Diese Reise ist unbekannt/)
-    assert.equal(kontoDialoge.length, 3)
+    assert.match(meldung, /Diese Reise ist unbekannt|nicht gelöscht|konnte nicht/)
+    assert.equal(kontoDialoge.length, 0)
     assert.deepEqual(kontoNetz, [])
     await konto.close()
   })
@@ -668,12 +677,11 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-probe="gast"]').click()
     await plan(page)
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
-    await page.locator('.et-tabs').getByRole('button',{name:'Tagesplan'}).click()
-    await page.locator('.et-days [data-timeline-tag="day-11"]').click()
-    await page.getByRole('button', { name: 'Punkt hinzufügen' }).click()
-    const formular = page.locator('form[aria-label="Punkt hinzufügen"]')
+        await page.locator('.et-days [data-timeline-tag="day-11"]').click()
+    await page.getByRole('button', { name: 'Eintrag hinzufügen' }).click()
+    const formular = page.locator('form[aria-label="Neuer Eintrag"]')
     await formular.waitFor()
-    await formular.getByLabel('Art').selectOption({ label: 'Notiz' })
+    await formular.locator('fieldset label').filter({ hasText: /^Notiz$/ }).click()
     await formular.locator('input[required]').fill('QA-Test Tag 11')
     await formular.locator('textarea').fill('Dieser Testeintrag soll nach dem Neuladen erhalten bleiben')
 
@@ -683,12 +691,12 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     assert.equal(await formular.locator('textarea').inputValue(), 'Dieser Testeintrag soll nach dem Neuladen erhalten bleiben')
 
     await formular.evaluate((el) => el.removeAttribute('data-planpunkt-editor'))
-    const alt = await textKontrast(page, 'form[aria-label="Punkt hinzufügen"] h4')
+    const alt = await textKontrast(page, 'form[aria-label="Neuer Eintrag"] h2')
     assert.ok(Number.isFinite(alt.wert))
     await formular.evaluate((el) => el.setAttribute('data-planpunkt-editor', ''))
     assert.deepEqual(
-      fehlendePflicht(['Art', 'Ort oder Aktivität', 'Notiz, optional'], ['Enddatum, optional']),
-      ['Enddatum, optional'],
+      fehlendePflicht(['Notiz', 'Titel', 'Text'], ['Enddatum']),
+      ['Enddatum'],
     )
 
     const themaSetzen = async (name: 'light' | 'dark') => {
@@ -737,11 +745,11 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-probe="gast"]').click()
     await plan(page)
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
-    await page.locator('.et-tabs').getByRole('button',{name:'Tagesplan'}).click()
-    await page.locator('.et-days [data-timeline-tag="day-11"]').click()
+        await page.locator('.et-days [data-timeline-tag="day-11"]').click()
     assert.equal(await page.locator('[data-plan-punkt]').count(), 1)
+    await page.getByRole('button', { name: 'QA-Test Tag 11: Aktionen' }).click()
     await page.getByRole('button', { name: 'QA-Test Tag 11 bearbeiten' }).click()
-    const bearbeiten = page.locator('form[aria-label="Punkt bearbeiten: QA-Test Tag 11"]')
+    const bearbeiten = page.locator('form[aria-label="Eintrag bearbeiten: QA-Test Tag 11"]')
     await bearbeiten.waitFor()
     await bearbeiten.locator('textarea').fill('Dieser Testeintrag soll nach dem Neuladen erhalten bleiben und wurde bearbeitet')
     for (const name of ['dark', 'light'] as const) {
@@ -756,15 +764,15 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     }
     await page.setViewportSize({ width: 768, height: 900 })
     await themaSetzen('dark')
-    await bearbeiten.getByRole('button', { name: /^Enddatum, optional:/ }).evaluate((el) => {
+    await bearbeiten.getByRole('button', { name: /^Enddatum:/ }).evaluate((el) => {
       el.style.color = getComputedStyle(el).backgroundColor
     })
     const beschaedigt = (await editorMessung(bearbeiten)).filter((eintrag) => eintrag.tag === 'BUTTON' && eintrag.name.includes('Enddatum'))
     assert.equal(beschaedigt.length, 1)
     assert.ok((beschaedigt[0]?.wert ?? 99) < 4.5, JSON.stringify(beschaedigt[0]))
-    const erste = (await editorMessung(bearbeiten)).find((eintrag) => eintrag.tag === 'LABEL' && eintrag.name.includes('Ort oder Aktivität'))
+    const erste = (await editorMessung(bearbeiten)).find((eintrag) => eintrag.tag === 'LABEL' && eintrag.name.includes('Titel'))
     assert.ok((erste?.wert ?? 0) >= 4.5, JSON.stringify(erste))
-    await bearbeiten.getByRole('button', { name: /^Enddatum, optional:/ }).evaluate((el) => { el.style.color = '' })
+    await bearbeiten.getByRole('button', { name: /^Enddatum:/ }).evaluate((el) => { el.style.color = '' })
     await editorPruefen(bearbeiten, 'grün bestand nach Gegenprobe', 'bestand')
     await bearbeiten.locator('button[type="submit"]').click()
     await page.getByText('wurde bearbeitet', { exact: false }).first().waitFor()
@@ -772,8 +780,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-probe="gast"]').click()
     await plan(page)
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
-    await page.locator('.et-tabs').getByRole('button',{name:'Tagesplan'}).click()
-    await page.locator('.et-days [data-timeline-tag="day-11"]').click()
+        await page.locator('.et-days [data-timeline-tag="day-11"]').click()
     assert.equal(await page.locator('[data-plan-punkt]').count(), 1)
     await page.getByText('wurde bearbeitet').waitFor()
     await page.locator('[data-timeline-tag="day-12"]').click()

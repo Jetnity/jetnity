@@ -1,5 +1,11 @@
 # Jetnity – Active Work Status
 
+## 25.12.2026 — Gesamt-Überarbeitung auf ruhige Hell/Dunkel-Oberfläche, Draft
+
+PO-Direktauftrag vom 25.12.2026. Branch `cursor/jetnity-airbnb-overhaul-20261225-7fdb`, `main` `5d2f89c8` enthalten. ADR-0281. Startseite, öffentliche Seiten, Planen, Reisen, Konto, Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise und Reise ändern folgen zwei neutrale Darstellungen. Die vier Live-Mängel der Übersicht sind behoben: keine leeren Spalten, ein kurzer Pflichthinweis, offene Punkte nur unter «Als Nächstes», Länder einmal. Kunden-UI ohne «KI», Schweizer `ss`. Keine Änderung an CI-Workflow, Datenbank, RLS, Auth, 2FA oder Admin. CHF 0. Kein Ready, kein Merge, kein Deploy.
+
+Head `83e9fdd03` hatte CI #5340 mit 12/12 Pflichtjobs, 13/13 Check-Runs, Vercel SUCCESS und BG1 Offline 7/7. Der TL-Entscheid R3 war CHANGES REQUIRED. Die Startseite nennt Jetnity wieder als intelligente Reiseplattform. Hero und JSON-LD tragen denselben Satz. Die H1 bleibt «Deine ganze Reise. Intelligent an einem Ort.» FAQ und Nutzen nennen Einreise, Pass, Zwischenstopp, Quelle und offene Angaben, ohne Behördenzusage. `/einreise` und `/datenquellen` bleiben verlinkt. Die angemeldete Kontoansicht ist weiter nicht nachgewiesen. Nächster Schritt: Pflicht-CI auf dem neuen Head, dann STOP zur unabhängigen TL-Nachabnahme. [Parität](JETNITY_AIRBNB_REGRESSIONSPARITAET_2026-12-25.md).
+
 ## 24.12.2026 — BG1 V11, finaler evidenzgebundener Vertrag
 
 Draft, Branch `cursor/bg1-v11-final-contract-b15b`, `main` `03df816ee` per Merge enthalten (#1377 gemergt). Auftrag und unabhängige Abnahme: «Jetnity Hauptplan 112». Grundlage: [TL-Evidenzentscheid](https://github.com/Jetnity/jetnity/issues/1319#issuecomment-8036410897).

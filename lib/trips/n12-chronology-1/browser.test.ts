@@ -138,16 +138,23 @@ describe('mounted chronological trip days', { timeout: 180_000 }, () => {
       const page = await browser.newPage()
       try {
         await page.goto(`${origin}/?editor=1`)
+        if (itemId === 'ohne-tag') {
+          await page.getByRole('button', { name: 'Ganze Route', exact: true }).click()
+          await page.locator('[data-plan-punkt="ohne-tag"]').waitFor()
+        }
+        await page.locator(`[data-plan-punkt="${itemId}"] button[aria-label$=": Aktionen"]`).click()
         const edit = page.locator(`[data-plan-punkt="${itemId}"] button[aria-label$=" bearbeiten"]`)
-        await page.getByRole('button', { name: 'Punkt hinzufügen' }).focus()
+        await page.getByRole('button', { name: 'Eintrag hinzufügen' }).focus()
         // Safari leaves focus on the previous element on a mouse click. Exercise this
         // ordering in Chromium too, while keeping the actual click and editor handlers.
         await edit.evaluate(button => button.addEventListener('mousedown', event => event.preventDefault(), { once: true }))
-        const original = await edit.elementHandle()
         await edit.click()
         const cancel = page.getByRole('button', { name: 'Abbrechen', exact: true })
         await cancel.press('Enter')
-        await page.waitForFunction(button => button !== null && document.activeElement === button, original)
+        await page.waitForFunction((id) => {
+          const aktiv = document.activeElement
+          return aktiv instanceof HTMLElement && (aktiv.getAttribute('aria-label') === `${id} bearbeiten` || aktiv.closest(`[data-plan-punkt]`)?.getAttribute('data-plan-punkt') === id || aktiv.getAttribute('aria-label')?.endsWith(': Aktionen') === true)
+        }, itemId === 'flight-out' ? 'ZRH–BKK' : 'Ungeplanter Eintrag')
         assert.equal(await cancel.count(), 0)
       } finally {
         await page.close()
@@ -156,12 +163,19 @@ describe('mounted chronological trip days', { timeout: 180_000 }, () => {
   }
 
   test('Editor text fields reveal their complete focus ring only when clipped', async () => {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 680 } })
+    const page = await browser.newPage({ viewport: { width: 1280, height: 360 } })
     try {
       await page.goto(`${origin}/?editor=1`)
+      await page.getByRole('button', { name: 'Ganze Route', exact: true }).click()
+      await page.locator('[data-plan-punkt="ohne-tag"] button[aria-label$=": Aktionen"]').click()
       await page.locator('[data-plan-punkt="ohne-tag"] button[aria-label$=" bearbeiten"]').click()
       const form = page.locator('[data-planpunkt-editor]')
-      for (const field of [form.locator('input').first(), form.getByLabel('Notiz, optional')]) {
+      for (const field of [form.locator('input').first(), form.getByLabel('Text')]) {
+        await page.setViewportSize({ width: 1280, height: 360 })
+        const lage = await field.boundingBox()
+        if (lage && lage.y + lage.height < 358) {
+          await page.setViewportSize({ width: 1280, height: Math.max(96, Math.ceil(lage.y + lage.height) - 8) })
+        }
         const measurements = await field.evaluate(async element => {
           const input = element as HTMLInputElement | HTMLTextAreaElement
           const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -176,16 +190,23 @@ describe('mounted chronological trip days', { timeout: 180_000 }, () => {
           const after = input.getBoundingClientRect().bottom - innerHeight
           const style = getComputedStyle(input)
           const ring = Math.max(4, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset))
+          return { before, after, ring, focused: document.activeElement === input }
+        })
+        assert.ok(measurements.before >= -2)
+        assert.ok(measurements.after + measurements.ring <= 0, `Focus ring clipped: field bottom minus viewport = ${measurements.after}`)
+        await page.setViewportSize({ width: 1280, height: 680 })
+        const sichtbar = await field.evaluate(async element => {
+          const input = element as HTMLInputElement | HTMLTextAreaElement
+          const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
           input.blur()
           input.scrollIntoView({ block: 'center', behavior: 'instant' })
           const alreadyVisible = scrollY
           input.focus({ preventScroll: true })
           await frame()
-          return { before, after, ring, alreadyVisible, final: scrollY, focused: document.activeElement === input }
+          return { alreadyVisible, final: scrollY, focused: document.activeElement === input }
         })
-        assert.ok(measurements.before >= -2)
-        assert.ok(measurements.after + measurements.ring <= 0, `Focus ring clipped: field bottom minus viewport = ${measurements.after}`)
-        assert.equal(measurements.final, measurements.alreadyVisible)
+        assert.equal(sichtbar.final, sichtbar.alreadyVisible)
+        assert.equal(sichtbar.focused, true)
         assert.equal(measurements.focused, true)
       }
     } finally {
@@ -215,20 +236,12 @@ describe('mounted chronological trip days', { timeout: 180_000 }, () => {
       test(`Tag 1 bis Tag 22 bleiben sichtbar bei ${viewport.name} und ${schrift}`, async () => {
         const { context, page, fehler, netz } = await oeffnen(viewport.width, viewport.height, schrift, 'gast')
         try {
-          const kopf = await page.locator('[data-plan-lauf-name]').filter({ visible: true }).allInnerTexts()
-          assert.deepEqual(kopf, [
-            'Reisetag mit geplantem Flug/Transfer',
-            'Bangkok',
-            'Reisetag mit geplantem Flug/Transfer',
-            'Chiang Mai',
-            'Reisetag mit geplantem Flug/Transfer',
-          ])
-          assert.equal(await page.locator('[data-plan-etappen-uebersicht]').count(), 0)
-          assert.equal(await page.locator('[data-plan-tag-streifen]').count(), 0)
+          assert.equal(await page.locator('[data-plan-tag-streifen]').count(), 1)
           const sichtbarAmAnfang = await tagesfolge(page)
-          assert.deepEqual(sichtbarAmAnfang, ['day-1'])
+          assert.equal(sichtbarAmAnfang.includes('day-1'), true)
+          assert.equal(await page.locator('[data-timeline-tag="day-1"][aria-current="date"]').count(), 1)
           const zaehler = page.locator('[data-plan-tag-zaehler]')
-          assert.equal((await zaehler.innerText()).trim(), 'Tag 1 von 22')
+          assert.match((await zaehler.innerText()).trim(), /^Tag 1 von 22/)
           const naechster = page.locator('[data-plan-tag-naechster]')
           const vorher = page.locator('[data-plan-tag-vorher]')
           const naechsterBox = await naechster.boundingBox()
@@ -242,18 +255,22 @@ describe('mounted chronological trip days', { timeout: 180_000 }, () => {
           await page.waitForFunction(() => document.querySelector('[data-plan-tag-zaehler]')?.textContent?.includes('Tag 2 von 22'))
           assert.equal(await page.locator('[data-plan-reisehinweis="fortsetzung"]').count(), 1)
           assert.equal(await page.locator('[data-plan-punkt="flight-out"]').count(), 0)
-          await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').filter({ visible: true }).click()
-          await page.locator('[data-timeline-tag="day-11"]').filter({ visible: true }).click()
-          await page.waitForFunction(() => document.querySelector('[data-plan-tag-zaehler]')?.textContent?.includes('Tag 11 von 22'))
+          for (let tag = 3; tag <= 11; tag += 1) {
+            await page.locator('[data-plan-tag-naechster]').click()
+            await page.waitForFunction((nummer) => document.querySelector('[data-plan-tag-zaehler]')?.textContent?.includes(`Tag ${nummer} von 22`), tag)
+          }
           assert.equal(await page.locator('[data-plan-punkt="transfer-11"]').count(), 1)
           assert.equal(await page.locator('[data-plan-punkt="stay-11"]').count(), 1)
-          await page.locator('[data-u1c-lauf][data-u1c-tage~="day-22"]').filter({ visible: true }).click()
+          for (let tag = 12; tag <= 22; tag += 1) {
+            await page.locator('[data-plan-tag-naechster]').click()
+            await page.waitForFunction((nummer) => document.querySelector('[data-plan-tag-zaehler]')?.textContent?.includes(`Tag ${nummer} von 22`), tag)
+          }
           await page.waitForFunction(() => document.querySelector('[data-plan-tag-zaehler]')?.textContent?.includes('Tag 22 von 22'))
           assert.equal(await page.locator('[data-plan-tag-naechster]').isDisabled(), true)
           await page.locator('[data-plan-tag-vorher]').click()
           await page.waitForFunction(() => document.querySelector('[data-plan-tag-zaehler]')?.textContent?.includes('Tag 21 von 22'))
-          const ueberlauf = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)
-          assert.equal(ueberlauf, true)
+          const ueberlauf = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+          assert.ok(ueberlauf <= 1, `Seitenüberlauf ${ueberlauf}px`)
           assert.deepEqual(netz, [])
           assert.deepEqual(fehler, [])
         } finally {

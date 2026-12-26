@@ -16,7 +16,8 @@ import { credentialOptionsAus } from '@/lib/readiness/traveller-kontext'
 import { itineraryDirekt, itineraryEinTransit, TEST_FLUGHAFEN_REFS } from '@/lib/route/fixtures'
 import { flughafenPunkt } from '@/lib/route/referenz'
 import { attentionAbleiten } from '@/lib/trips/attention'
-import { attentionGruppieren } from '@/lib/trips/attention-presentation'
+import { reiseschritteAbleiten } from '@/lib/trips/reiseschritte'
+import { tripAuditV1 } from '@/lib/trips/trip-audit-v1/audit'
 import { OFFICIAL_REQUIREMENT_TYPES, type OfficialRequirementType, type Trip, type TripItem, type TripTraveller } from '@/types/trips'
 
 const JETZT = '2026-08-21T00:00:00.000Z'
@@ -420,7 +421,12 @@ describe('Attention-Flood: kanonische Punkte bleiben vollständig', () => {
     }
   }
 
-  test('64 Official-Einzelpunkte bleiben unverändert in vier exakten Traveller-Zielgruppen', () => {
+  function schritteVon(eingabe: ReturnType<typeof floodEingabe>, attention: ReturnType<typeof attentionAbleiten>) {
+    const bericht = tripAuditV1(eingabe.reise, eingabe.reise.ohneTag, { reisendeBearbeitbar: true })
+    return reiseschritteAbleiten({ reise: eingabe.reise, bericht, attention, reisendeBearbeitbar: true })
+  }
+
+  test('64 Official-Einzelpunkte bleiben einzeln und unverändert; «nicht verfügbar» wird kein Schritt', () => {
     const eingabe = floodEingabe()
     const eingabeVorher = structuredClone(eingabe)
     const attention = attentionAbleiten(eingabe)
@@ -434,22 +440,32 @@ describe('Attention-Flood: kanonische Punkte bleiben vollständig', () => {
     Object.freeze(attention.weitere)
     Object.freeze(attention)
 
-    const gruppen = attentionGruppieren(attention.punkte)
     assert.equal(attention.punkte.length, 64)
     assert.equal(attention.sichtbar.length, 3)
     assert.equal(attention.weitere.length, 61)
     assert.equal(attention.punkte.every((punkt) => punkt.signal === 'official.unavailable'), true)
-    assert.equal(gruppen.length, 4)
-    assert.deepEqual(gruppen.map((gruppe) => gruppe.anzahl), [16, 16, 16, 16])
-    const mitglieder = gruppen.flatMap((gruppe) => gruppe.mitglieder)
-    assert.equal(new Set(mitglieder.map((punkt) => punkt.id)).size, 64)
-    assert.deepEqual(mitglieder.map((punkt) => punkt.id), vorher.punkte.map((punkt) => punkt.id))
-    assert.equal(gruppen[0]!.punkt, attention.punkte[0])
-    for (const [index, mitglied] of mitglieder.entries()) {
-      assert.equal(mitglied, attention.punkte[index])
-    }
+    assert.equal(new Set(attention.punkte.map((punkt) => punkt.id)).size, 64)
+
+    const { schritte, fertig } = schritteVon(eingabe, attention)
+    assert.equal(schritte.some((schritt) => attention.punkte.some((punkt) => punkt.id === schritt.id)), false)
+    assert.doesNotMatch(JSON.stringify([schritte, fertig]), /verfügbar|Einreisehinweise/)
     assert.deepEqual(attention, vorher)
     assert.deepEqual(eingabe, eingabeVorher)
+  })
+
+  test('dieselben 64 Einzelprüfungen sind veraltet genau ein Schritt, ohne eine einzelne Person zu nennen', () => {
+    const eingabe = floodEingabe()
+    eingabe.officialEvaluations = eingabe.officialEvaluations.map((eintrag): OfficialEvaluation => ({ ...eintrag, status: 'current', freshness: 'stale' }))
+    const attention = attentionAbleiten(eingabe)
+    const veraltet = attention.punkte.filter((punkt) => punkt.signal === 'official.stale')
+    assert.equal(veraltet.length, 64)
+    assert.equal(new Set(veraltet.map((punkt) => punkt.aktion?.preparationZiel?.travellerClientRef)).size, 4)
+
+    const treffer = schritteVon(eingabe, attention).schritte.filter((schritt) => schritt.titel === 'Offizielle Anforderungen erneut prüfen')
+    assert.equal(treffer.length, 1)
+    assert.equal(treffer[0]!.id, veraltet[0]!.id)
+    assert.deepEqual(treffer[0]!.haupt, { label: 'Erneut prüfen', ziel: { art: 'oeffnen',
+      aktion: { art: 'bereich', bereich: 'uebersicht', preparationZiel: { bereich: 'offizielle-anforderungen' } } } })
   })
 
   test('Blocker und konkrete Flug-/Unterkunftslücken bleiben vor 64 allgemeinen Hinweisen', () => {
@@ -459,15 +475,14 @@ describe('Attention-Flood: kanonische Punkte bleiben vollständig', () => {
       reise: reise({ travellers: eingabe.reise.travellers, party: eingabe.reise.party }),
       safetyEvaluations: [safetyWarnung('critical_warning', 'flood-blocker')],
     })
-    const gruppen = attentionGruppieren(attention.punkte)
-    const signale = gruppen.map((gruppe) => gruppe.punkt.signal)
+    const signale = attention.punkte.map((punkt) => punkt.signal)
     assert.equal(signale[0], 'safety.critical_warning')
     for (const signal of ['coverage.fluege', 'coverage.unterkunft']) {
       assert.ok(signale.indexOf(signal) > 0)
       assert.ok(signale.indexOf(signal) < signale.indexOf('official.unavailable'))
     }
-    assert.deepEqual(gruppen.filter((gruppe) => gruppe.punkt.signal === 'official.unavailable').map((gruppe) => gruppe.anzahl), [16, 16, 16, 16])
-    assert.deepEqual(gruppen.map((gruppe) => attention.punkte.indexOf(gruppe.punkt)), [0, 1, 2, 3, 19, 35, 51])
+    assert.equal(signale.filter((signal) => signal === 'official.unavailable').length, 64)
+    assert.equal(schritteVon(eingabe, attention).schritte[0]!.id, attention.punkte[0]!.id)
   })
 })
 

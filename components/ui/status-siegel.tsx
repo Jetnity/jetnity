@@ -5,23 +5,22 @@ import { cn } from '@/lib/utils'
 /**
  * Statussiegel fuer Reiseteile (DESIGN_SYSTEM.md 6.4).
  *
- * Der Zustand steht immer als Wort im Siegel; Form und Symbol unterscheiden ihn
- * zusaetzlich, Farbe allein nie. „Gebucht“ ist die einzige volle Flaeche, damit
- * eine bestaetigte Buchung auf einen Blick von einer blossen Auswahl abweicht.
+ * Der Zustand steht immer als Wort im Siegel; das Symbol unterscheidet ihn
+ * zusaetzlich, Farbe allein nie. Nur „gebucht“ traegt eine Statusfarbe, alles
+ * andere bleibt ruhig, damit eine Liste nicht aus lauter Warnungen besteht.
  *
  * - `gebucht`: von dir als gebucht markiert
- * - `gewaehlt`: ausgewaehlt, aber noch nicht gebucht (gestrichelt, sandfarben:
- *   der gespeicherte Preis ist eine Schaetzung, keine Bestaetigung)
+ * - `gewaehlt`: im Plan, noch nicht gebucht
  * - `offen`: noch nichts gewaehlt
  * - `hinweis`: nicht vollstaendig bestimmbar oder anders abgedeckt
  */
 export type StatusSiegelTon = 'gebucht' | 'gewaehlt' | 'offen' | 'hinweis'
 
 const TON: Record<StatusSiegelTon, string> = {
-  gebucht: 'border-transparent bg-brand-800 text-white',
-  gewaehlt: 'border-dashed border-status-schaetzung-line bg-status-schaetzung-soft text-status-schaetzung',
-  offen: 'border-line-300 bg-white text-ink-800',
-  hinweis: 'border-transparent bg-status-neutral-soft text-status-neutral',
+  gebucht: 'border-transparent bg-status-ok-soft text-status-ok',
+  gewaehlt: 'border-transparent bg-muted text-muted-foreground',
+  offen: 'border-border bg-card text-foreground',
+  hinweis: 'border-transparent bg-muted text-muted-foreground',
 }
 
 const SYMBOL = {
@@ -45,7 +44,7 @@ export function StatusSiegel({
     <span
       data-status-siegel={ton}
       className={cn(
-        'inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-meta font-semibold [overflow-wrap:anywhere]',
+        'inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full border px-2.5 text-meta font-semibold [overflow-wrap:anywhere]',
         TON[ton],
         className,
       )}

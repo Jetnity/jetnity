@@ -83,7 +83,7 @@ export function timelineAbleiten(
     const mode = dayStageAssignmentModeLesenDb(reise.dayStageAssignmentMode)
     etappen.push({
       stageId: null,
-      name: mode === 'legacy_fallback' ? 'Ohne Etappe' : 'Noch keinem Ziel zugeordnet',
+      name: mode === 'legacy_fallback' ? 'Ohne Ziel' : 'Noch keinem Ziel zugeordnet',
       countryCode: null,
       arrivalDate: null,
       departureDate: null,
