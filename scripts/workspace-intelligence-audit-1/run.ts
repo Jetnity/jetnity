@@ -89,6 +89,16 @@ async function main() {
   })
 
   const intelligence = erster.szenarien.filter((s) => s.umfang === 'intelligence' && s.gruppe !== 'TW8')
+  const ausserhalbBlocked = erster.szenarien.filter((s) => s.umfang === 'ausserhalb' && s.status === 'BLOCKED')
+  const unerwarteteBlocked = erster.szenarien.filter((s) => s.status === 'BLOCKED' && s.umfang !== 'ausserhalb' && s.gruppe !== 'TW8')
+  const fachlicheFails = erster.szenarien.filter((s) => s.status === 'FAIL')
+  const gesamtlauf: Pruefstatus = fachlicheFails.length > 0 || pakete.some((p) => p.status === 'FAIL') || !wiederholbar || netzaufrufe > 0
+    ? 'FAIL'
+    : unerwarteteBlocked.length > 0 || intelligence.some((s) => s.status === 'BLOCKED')
+      ? 'BLOCKED'
+      : ausserhalbBlocked.length === 5 && erster.szenarien.some((s) => s.id === 'S06-B1' && s.status === 'BLOCKED')
+        ? 'PASS'
+        : 'BLOCKED'
   const bericht: Laufbericht = {
     auftrag: 'TW9-I1',
     basisSha: BASIS,
@@ -103,6 +113,7 @@ async function main() {
     befunde: erster.befunde,
     pakete,
     tw8: 'BLOCKED',
+    gesamtlauf,
     zusammenfassung: {
       pass: erster.szenarien.filter((s) => s.status === 'PASS').length,
       fail: erster.szenarien.filter((s) => s.status === 'FAIL').length,
@@ -134,6 +145,7 @@ async function main() {
     `Tree ${bericht.treeSha}`,
     `Netzaufrufe ${netzaufrufe}`,
     `Wiederholbar ${wiederholbar}`,
+    `Gesamtlauf ${gesamtlauf}`,
     `PASS ${bericht.zusammenfassung.pass} FAIL ${bericht.zusammenfassung.fail} BLOCKED ${bericht.zusammenfassung.blocked}`,
     ...gruppen.map((g) => `${g.status} ${g.id} ${g.name}`),
     ...erster.szenarien.map((s) => `${s.status} ${s.id} ${s.titel}`),
@@ -150,7 +162,8 @@ async function main() {
   writeFileSync(join(EVIDENCE, 'SHA256SUMS'), sums)
 
   process.stdout.write(log)
-  if (!wiederholbar || netzaufrufe > 0 || pakete.some((p) => p.status === 'FAIL')) process.exitCode = 1
+  if (gesamtlauf === 'FAIL') process.exitCode = 1
+  else if (gesamtlauf === 'BLOCKED') process.exitCode = 2
 }
 
 main().catch((fehler) => {

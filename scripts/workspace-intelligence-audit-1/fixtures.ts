@@ -76,6 +76,7 @@ export function gastEingabe(teil: Partial<CreateTripInput> = {}): CreateTripInpu
   }
 }
 
+/** Überlappende Aktivitäten ohne Uhrkontext: ausdrücklich nicht auswertbar. */
 export function zeitkonfliktReise(): Trip {
   const reise = nachtfaehre()
   const tag = reise.days[1]!
@@ -104,6 +105,33 @@ export function zeitkonfliktReise(): Trip {
       endsAt: '13:00',
     }),
   ]
+  return reise
+}
+
+/** Gleicher kanonischer Flughafen liefert den Uhrkontext für eine auswertbare Überschneidung. */
+export function zeitkonfliktAuswertbar(): Trip {
+  const reise = direkteReise()
+  const tag = reise.days[0]!
+  const transfer = (id: string, title: string, startsAt: string, endsAt: string) => n12Punkt({
+    id,
+    kind: 'transfer',
+    title,
+    dayId: tag.id,
+    stageId: tag.stageId,
+    startsOn: tag.dayDate,
+    startsAt,
+    endsOn: tag.dayDate,
+    endsAt,
+    mobilityMode: 'transfer',
+    mobilityEvidence: 'user',
+    originPlaceId: 'airport:ZRH',
+    destinationPlaceId: 'airport:ZRH',
+    originName: 'Zürich',
+    destinationName: 'Zürich',
+  })
+  reise.days = reise.days.map((eintrag) => eintrag.id === tag.id
+    ? { ...eintrag, items: [transfer('xfer-a', 'WORK TEST Transfer A', '10:00', '11:00'), transfer('xfer-b', 'WORK TEST Transfer B', '10:30', '11:30')] }
+    : { ...eintrag, items: [] })
   return reise
 }
 

@@ -9,6 +9,7 @@ import { MOBILITY_MODES } from '@/types/trips'
 import {
   GastreiseBestehtFehler,
   SCHLUESSEL,
+  aktiveGastreiseVorpruefen,
   gastspeicherLaden,
   gastreiseAnlegen,
   gastreiseLadenNach,
@@ -40,6 +41,7 @@ import {
   nachtfaehreMitAnconaNacht,
   rundflug,
   splitAufenthalt,
+  zeitkonfliktAuswertbar,
   zeitkonfliktReise,
 } from './fixtures'
 import { speicherStellen } from './speicher'
@@ -200,15 +202,21 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
       id: 'S02-02',
       gruppe: 'TW9-02',
       titel: 'Ungültiger Speicher ist kein leerer Bestand',
-      erwartung: 'Unlesbarer Eintrag liefert aktiv=null, ohne eine neue Reise zu erfinden.',
-      funktionen: ['gastspeicherLaden'],
+      erwartung: 'Leerer Bestand ist fehlend; unlesbarer Eintrag ist ungueltig. Beide liefern aktiv=null, bleiben aber unterscheidbar.',
+      funktionen: ['aktiveGastreiseVorpruefen', 'gastspeicherLaden'],
       datei: 'lib/trips/gastspeicher.ts',
       zeile: 727,
       lauf: () => {
         speicher.leeren()
+        const leerVor = aktiveGastreiseVorpruefen()
+        const leerStand = gastspeicherLaden()
         speicher.setzen(SCHLUESSEL.aktiv, '{kein JSON')
-        const stand = gastspeicherLaden()
-        return { ok: stand.aktiv === null, beobachtung: json({ aktiv: stand.aktiv, warteschlange: stand.warteschlange.length }) }
+        const ungueltigVor = aktiveGastreiseVorpruefen()
+        const ungueltigStand = gastspeicherLaden()
+        const ok = leerVor.art === 'fehlend' && leerStand.aktiv === null
+          && ungueltigVor.art === 'ungueltig' && ungueltigStand.aktiv === null
+          && leerVor.art !== ungueltigVor.art
+        return { ok, beobachtung: json({ leer: leerVor, ungueltig: ungueltigVor, leerAktiv: leerStand.aktiv, ungueltigAktiv: ungueltigStand.aktiv }) }
       },
     },
     {
@@ -224,7 +232,7 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
       id: 'S03-01',
       gruppe: 'TW9-03',
       titel: 'Routenhinweise sind eine Projektion desselben Auditberichts',
-      erwartung: 'routeHinweiseAusBericht filtert nur stays/mobility/flights/time; IDs bleiben.',
+      erwartung: 'routeHinweiseAusBericht liefert genau die vier Routenbereiche und dieselben Finding-IDs wie der Audit.',
       funktionen: ['tripAuditV1', 'routeHinweiseAusBericht'],
       datei: 'lib/trips/trip-audit-v1/route-hinweise.ts',
       zeile: 9,
@@ -232,11 +240,15 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
         const reise = nachtfaehre()
         const bericht = tripAuditV1(reise, reise.ohneTag, { reisendeBearbeitbar: true })
         const route = routeHinweiseAusBericht(bericht)
-        const erlaubt = new Set(['stays', 'mobility', 'flights', 'time'])
+        const erwartetFindings = bericht.findings.filter((fund) => ['stays', 'mobility', 'flights', 'time'].includes(fund.domain))
+        const erwartetSections = bericht.sections.filter((section) => ['stays', 'mobility', 'flights', 'time'].includes(section.domain))
         const ok = route.bericht === bericht
-          && route.findings.every((fund) => erlaubt.has(fund.domain) && bericht.findings.some((original) => original.id === fund.id))
-          && route.sections.every((section) => erlaubt.has(section.domain))
-        return { ok, beobachtung: `routeFindings=${route.findings.length} auditFindings=${bericht.findings.length}` }
+          && route.fehlendeBereiche.length === 0
+          && json(route.findings.map((fund) => fund.id)) === json(erwartetFindings.map((fund) => fund.id))
+          && json(route.sections.map((section) => section.domain)) === json(erwartetSections.map((section) => section.domain))
+          && erwartetFindings.length > 0
+          && erwartetSections.length === 4
+        return { ok, beobachtung: json({ routeFindings: route.findings.map((f) => f.id), erwartetFindings: erwartetFindings.map((f) => f.id), sections: route.sections.map((s) => s.domain), fehlendeBereiche: route.fehlendeBereiche }) }
       },
     },
     {
@@ -270,26 +282,31 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
       id: 'S04-01',
       gruppe: 'TW9-04',
       titel: 'Original-IDs bleiben über Audit, Kosten und Schritte erhalten',
-      erwartung: 'Jede Befund- und Kostenreferenz zeigt auf eine gespeicherte Original-ID.',
+      erwartung: 'Befund-, Kosten- und nichtleere Schrittziele zeigen auf gespeicherte Original-, Tages- oder Etappen-IDs.',
       funktionen: ['tripAuditV1', 'kostenbild', 'reiseschritteAbleiten'],
       datei: 'lib/trips/trip-audit-v1/audit.ts',
       zeile: 154,
       lauf: () => {
-        const reise = nachtfaehre()
+        const reise = splitAufenthalt()
+        reise.days[0]!.items[0]!.endsOn = '2026-12-12'
         const ids = new Set(alleIds(reise))
         const { bericht, schritte } = schritteVon(reise)
         const bild = kostenbild(reise)
         const fundIds = bericht.findings.flatMap((fund) => fund.refs.itemIds ?? [])
         const kostenIds = [...bild.posten, ...bild.ohnePreis].map((posten) => posten.id)
-        const schrittZiele = schritte.schritte.flatMap((schritt) => {
-          const ziel = schritt.haupt?.ziel
-          if (ziel?.art === 'eintragen') return [ziel.vorgabe.tagId]
-          if (ziel?.art === 'oeffnen' && ziel.aktion.planZiel) return [ziel.aktion.planZiel.id]
+        const zieleVon = (ziel: NonNullable<(typeof schritte.schritte)[number]['haupt']>['ziel'] | undefined) => {
+          if (!ziel) return []
+          if (ziel.art === 'eintragen') return [ziel.vorgabe.tagId]
+          if (ziel.art === 'oeffnen' && ziel.aktion.planZiel) return [ziel.aktion.planZiel.id]
+          if (ziel.art === 'suchen') return [ziel.etappeId, ziel.kanteId].filter((id): id is string => !!id)
           return []
-        })
+        }
+        const schrittZiele = schritte.schritte.flatMap((schritt) => [...zieleVon(schritt.haupt?.ziel), ...zieleVon(schritt.neben?.ziel)])
         const tagIds = new Set(reise.days.map((tag) => tag.id))
+        const stageIds = new Set(reise.stages.map((stage) => stage.id))
         const ok = fundIds.every((id) => ids.has(id)) && kostenIds.every((id) => ids.has(id))
-          && schrittZiele.every((id) => ids.has(id) || tagIds.has(id))
+          && schrittZiele.length > 0
+          && schrittZiele.every((id) => ids.has(id) || tagIds.has(id) || stageIds.has(id))
         return { ok, beobachtung: json({ fundIds, kostenIds, schrittZiele }) }
       },
     },
@@ -297,17 +314,20 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
       id: 'S04-02',
       gruppe: 'TW9-04',
       titel: 'Tagesverschiebung behält die Original-ID',
-      erwartung: 'punktAendern ändert den Tag, nicht die Kennung.',
+      erwartung: 'punktAendern verschiebt das Original nach day-6; der Eingabegraph bleibt unverändert.',
       funktionen: ['punktAendern'],
       datei: 'lib/trips/trip-plan-integrated/manual.ts',
       zeile: 45,
       lauf: () => {
         const reise = nachtfaehre()
+        const original = json(reise)
         const stay = reise.days[1]!.items[0]!
         const nachher = punktAendern(reise, stay, { art: 'platzierung', dayId: 'day-6' })
-        const verschoben = [...nachher.days.flatMap((tag) => tag.items), ...nachher.ohneTag].find((punkt) => punkt.id === stay.id)
-        const ok = verschoben?.id === 'stay' && stay.id === 'stay' && json(reise.days[1]!.items[0]) === json(stay)
-        return { ok, beobachtung: json({ id: verschoben?.id, dayId: verschoben?.dayId, originalUnveraendert: json(reise.days[1]!.items[0]) === json(stay) }) }
+        const verschoben = nachher.days.find((tag) => tag.id === 'day-6')?.items.find((punkt) => punkt.id === stay.id)
+        const nochAmUrsprung = nachher.days[1]!.items.some((punkt) => punkt.id === stay.id)
+        const ok = verschoben?.id === 'stay' && verschoben.dayId === 'day-6' && !nochAmUrsprung
+          && json(reise) === original && stay.dayId === 'day-2'
+        return { ok, beobachtung: json({ id: verschoben?.id, dayId: verschoben?.dayId, nochAmUrsprung, originalUnveraendert: json(reise) === original }) }
       },
     },
     {
@@ -572,20 +592,43 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
     {
       id: 'S07-02',
       gruppe: 'TW9-07',
-      titel: 'Zeitliche Überschneidung erscheint im Audit und in der Zeitprüfung',
-      erwartung: 'Überlappende Aktivitäten erzeugen einen Zeitbefund; die Zeitprüfung bleibt die Quelle.',
+      titel: 'Auswertbare zeitliche Überschneidung erscheint im Audit',
+      erwartung: 'Gemeinsamer Flughafenkontext ergibt evaluatedPairs > 0 und denselben kanonischen Zeitbefund.',
       funktionen: ['tripZeitpruefung', 'tripAuditV1'],
       datei: 'lib/trips/trip-timeline-temporal-review-1.ts',
       zeile: 315,
+      lauf: () => {
+        const reise = zeitkonfliktAuswertbar()
+        const zeit = tripZeitpruefung(reise)
+        const bericht = tripAuditV1(reise, reise.ohneTag, { reisendeBearbeitbar: true })
+        const konflikt = zeit.pairs.find((paar) => paar.state === 'possible_conflict' || paar.state === 'proven_conflict')
+        const fund = bericht.findings.find((eintrag) => eintrag.domain === 'time' && (eintrag.state === 'possible_conflict' || eintrag.state === 'proven_conflict'))
+        const ok = zeit.coverage.evaluatedPairs > 0 && !!konflikt && !!fund
+          && fund.source === 'tripZeitpruefung'
+          && json([...(fund.refs.itemIds ?? [])].sort()) === json([...konflikt.itemIds].sort())
+        return { ok, beobachtung: json({ coverage: zeit.coverage, paar: konflikt ?? null, fund: fund ? { state: fund.state, itemIds: fund.refs.itemIds } : null }) }
+      },
+    },
+    {
+      id: 'S07-06',
+      gruppe: 'TW9-07',
+      titel: 'Fehlender Zeitkontext bleibt ausdrücklich nicht auswertbar',
+      erwartung: 'Ohne Uhrkontext: missing_clock_context, evaluatedPairs 0, kein erfundener Konflikt.',
+      funktionen: ['tripZeitpruefung', 'tripAuditV1'],
+      datei: 'lib/trips/trip-timeline-temporal-review-1.ts',
+      zeile: 288,
       lauf: () => {
         const reise = zeitkonfliktReise()
         const zeit = tripZeitpruefung(reise)
         const bericht = tripAuditV1(reise, reise.ohneTag, { reisendeBearbeitbar: true })
         const zeitfunde = bericht.findings.filter((fund) => fund.domain === 'time')
-        const paare = zeit.pairs.filter((paar) => paar.state === 'proven_conflict' || paar.state === 'possible_conflict' || paar.state === 'not_evaluable')
-        const ok = zeitfunde.length > 0 && paare.length > 0
-          && zeitfunde.every((fund) => fund.source === 'tripZeitpruefung')
-        return { ok, beobachtung: json({ coverage: zeit.coverage, paare: paare.map((p) => p.state), funde: zeitfunde.map((f) => f.state) }) }
+        const ok = zeit.coverage.evaluatedPairs === 0
+          && zeit.coverage.reasons.includes('missing_clock_context')
+          && zeit.pairs.length > 0
+          && zeit.pairs.every((paar) => paar.state === 'not_evaluable')
+          && zeitfunde.length > 0
+          && zeitfunde.every((fund) => fund.state === 'not_evaluable' && fund.source === 'tripZeitpruefung')
+        return { ok, beobachtung: json({ coverage: zeit.coverage, paare: zeit.pairs.map((p) => p.state), funde: zeitfunde.map((f) => f.state) }) }
       },
     },
     {
@@ -885,7 +928,7 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
       id: 'S11-02',
       gruppe: 'TW9-11',
       titel: 'Veraltete Revision verhindert die Rücknahme',
-      erwartung: 'Wenn der aktuelle Stand nicht mehr nachher ist, bleibt die Reise unverändert.',
+      erwartung: 'Wenn der aktuelle Stand nicht mehr nachher ist, gibt es einen Konflikt und keinen Schreibvorgang.',
       funktionen: ['rueckgaengigSpeichern'],
       datei: 'lib/reiseaenderung/direct/rueckgaengig.ts',
       zeile: 168,
@@ -900,13 +943,17 @@ export async function alleSzenarien(): Promise<{ szenarien: SzenarioErgebnis[]; 
           updatedAt: '2026-12-26T10:01:00.000Z',
         }
         const fremd = { ...nachher, revision: nachher.revision + 1, lastMutationId: 'andere-mutation', title: 'Fremd' }
+        let writes = 0
         const result = await rueckgaengigSpeichern({ vorher, nachher, seed: UNDO_SEED }, {
           quelle: 'guest',
           jetzt: () => Date.parse(nachher.updatedAt) + 5_000,
           lesen: async () => fremd,
-          schreiben: async () => ({ konflikt: false }),
+          schreiben: async () => {
+            writes += 1
+            return { konflikt: false }
+          },
         })
-        return { ok: result.ok === false && result.art === 'konflikt', beobachtung: json(result) }
+        return { ok: result.ok === false && result.art === 'konflikt' && writes === 0 && fremd.title === 'Fremd', beobachtung: json({ result, writes, titel: fremd.title }) }
       },
     },
     {

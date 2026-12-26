@@ -2,6 +2,7 @@
 
 Stand: 26.12.2026  
 Auftrag: verbindlicher TL-Auftrag A aus «Jetnity Arbeitsplan Update 14» – TW9-I1 Workspace-Intelligence-Audit  
+Nacharbeit: CHANGES REQUIRED I1-R1 auf PR #1392  
 Art: Offline-Prüfung der bestehenden intelligenten Reiseplanung. Keine Produktkorrektur. Kein Ready, kein Merge, kein Deploy.  
 Ausgangsbasis: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
 Branch: `feat/workspace-intelligence-audit-i1-20261226`  
@@ -24,28 +25,25 @@ node --import ./scripts/server-only-test-register.mjs --import tsx scripts/works
 Evidence: `scripts/workspace-intelligence-audit-1/evidence/` mit `SHA256SUMS`.  
 Kanonische Quellenhashes: `scripts/workspace-intelligence-audit-1/evidence/pins.json`.
 
-Geprüfte kanonische Funktionen, unter anderem:
+Der Runner unterscheidet drei Gesamtergebnisse:
 
-- `tripAuditV1`, `routeHinweiseAusBericht`, `tripZeitpruefung`
-- `kostenbild`, `preisLesen`, `inventar`
-- `reiseschritteAbleiten`, `attentionAbleiten`
-- `aufenthalte`, `unterkunftAbdeckung`
-- `gastreiseAnlegen`, `gastreiseSpeichern`, `gastspeicherLaden`
-- `manuellVorschau`, `varianteAusprobieren`, `rueckgaengigSpeichern`
-- `buchungsstatusAnwenden`, `istCommercialLiveBehauptungErlaubt`
+1. **PASS** – kein fachliches `FAIL`; die vorgesehenen sechs `BLOCKED`-Fälle ausserhalb des Offline-Scopes bzw. TW8 bleiben zulässig.
+2. **FAIL** – Prüfungen liefen, aber mindestens ein fachlicher Befund ist `FAIL`. Das gilt nicht als erfolgreicher Intelligence-Gesamtnachweis. Exit-Code 1.
+3. **BLOCKED** – Prüfungen konnten wegen fehlender Voraussetzungen nicht vollständig bewertet werden. Exit-Code 2.
 
 ## 3. Ergebnisübersicht
 
+Zahlen stammen aus dem erneuten Offline-Lauf nach I1-R1.
+
 | Aussage | Status |
 | --- | --- |
-| Intelligence-Szenarien | 44 PASS, 0 FAIL |
+| Gesamtlauf | **PASS** |
+| Intelligence-Szenarien | 45 PASS, 0 FAIL |
 | Ausserhalb / TW8 | 6 BLOCKED |
 | Produktbefunde mit Korrekturauftrag | keine |
 | TW9-Gesamtfreigabe | nicht erteilt |
 | TW8 | **BLOCKED** |
 | Sieben Vorbereitungspakete | **PREPARED_DISABLED** |
-
-Gruppenstatus gilt für den Offline-Intelligence-Scope. UI-, Geräte- und Konto-Live-Nachweise bleiben getrennt BLOCKED.
 
 | Gruppe | Name | Intelligence | Ausserhalb |
 | --- | --- | --- | --- |
@@ -62,43 +60,32 @@ Gruppenstatus gilt für den Offline-Intelligence-Scope. UI-, Geräte- und Konto-
 | TW9-11 | Übernahme/Retry/Rücknahme | **PASS** | Physisches Gerät **BLOCKED** |
 | TW9-12 | Gast/Konto | **PASS** | Konto-DB-Readback **BLOCKED** |
 
-## 4. Fachlicher Prüfumfang
+## 4. I1-R1 Korrekturen
 
-### 4.1 Reiseplan, Reiseaudit und Routenlogik
+### I1-R1.1 Zeitliche Machbarkeit
 
-`routeHinweiseAusBericht` filtert denselben `tripAuditV1`-Bericht auf stays/mobility/flights/time. Finding-IDs bleiben die des Audits. Das Kostenbild im Audit entspricht `kostenbild`. S03-01, S03-02, S07-05: **PASS**.
+- **S07-02:** Zwei Transfers mit gemeinsamem Flughafen `airport:ZRH` und überlappenden Zeiten. `tripZeitpruefung` liefert `evaluatedPairs: 1` und `possible_conflict`. `tripAuditV1` meldet denselben Zeitbefund mit denselben Original-IDs.
+- **S07-06:** Der bisherige Fall ohne Uhrkontext bleibt getrennt. `missing_clock_context`, `evaluatedPairs: 0`, alle Paare `not_evaluable`.
 
-### 4.2 Zeitliche Machbarkeit
+### I1-R1.2 Aussagekraft
 
-Überlappende Aktivitäten erzeugen einen Zeitbefund aus `tripZeitpruefung`. Ein leerer Plan erhält keine Machbarkeitsgarantie. S07-01, S07-02: **PASS**.
+- **S02-02:** Leerer Speicher ist `fehlend`, ungültiger Speicher ist `ungueltig`. Beide haben `aktiv=null`, sind aber unterscheidbar.
+- **S03-01:** Die Routenprojektion enthält genau die vier Bereiche und dieselben Finding-IDs wie der Audit; `fehlendeBereiche` ist leer.
+- **S04-01:** Nächste Aktionen liefern nichtleere Zielreferenzen auf Etappe und Tag.
+- **S04-02:** Das Original liegt nach der Verschiebung auf `day-6` und nicht mehr am Ursprungstag; der Eingabegraph bleibt unverändert.
+- **S11-02:** Veraltete Revision ergibt Konflikt, `writes: 0`, der fremde Stand bleibt unverändert.
 
-Same-Day-Etappe Ancona (`arrivalDate === departureDate`) lässt `unterkunftAbdeckung.bekannt === false`. Audit und «Als Nächstes» erfinden dann keine Unterkunftslücke. Mit vollständigem Ancona-Intervall wird eine verkürzte Split-Nacht wieder zur `known_gap`. S05-05, S05-06, S08-06: **PASS**. Das ist die dokumentierte Fail-closed-Regel in `lib/trips/naechte-abdeckung.ts` Zeilen 96–98 und 212–222, kein neu festgestellter Runtime-Defekt.
+### I1-R1.3 Gesamtlaufstatus
 
-### 4.3 Kosten
+`run.ts` schreibt `gesamtlauf` und setzt den Exit-Code aus PASS / FAIL / BLOCKED. Fachliche `FAIL`-Ergebnisse gehen nicht mehr als Erfolg durch.
 
-Unbekannter Preis bleibt `ohnePreis`. Null ist ein gespeicherter Betrag. CHF und EUR werden nicht umgerechnet. Gleiche Original-ID zählt einmal; widersprüchliche Doppelung bleibt mehrdeutig. S06-01 bis S06-05: **PASS**.
+## 5. Fachlicher Prüfumfang
 
-### 4.4 Nächste Schritte
+Reiseplan, Audit und Routenlogik bleiben eine Projektion derselben Quelle. Kostenwahrheit, unbekannte Preise, getrennte Währungen, What-if-Isolation und das Verbot erfundener Einreiseaussagen bleiben unverändert akzeptiert.
 
-Fehlende Nacht, offene Verbindung und Ort-/Tag-Widerspruch folgen den kanonischen Auditbefunden. Kostenbefunde werden unter «Als Nächstes» nicht wiederholt. Die Ableitung ist wiederholbar und mutiert die Reise nicht. S08-01 bis S08-06: **PASS**.
+Same-Day-Etappe Ancona lässt die Nachtzuordnung fail-closed unbekannt. Das ist die dokumentierte Regel in `lib/trips/naechte-abdeckung.ts`, kein neu festgestellter Runtime-Defekt.
 
-### 4.5 What-if
-
-`varianteAusprobieren` lässt die Originalreise unverändert, erfindet keine Preise und ist mit demselben Seed wiederholbar. Ungültige Kombinationen werden abgewiesen. S10-01 bis S10-04: **PASS**.
-
-### 4.6 Revisionen, Undo, Wiederholbarkeit
-
-Rücknahme stellt die Originalbedeutung wieder her und ist idempotent. Veraltete Revision und abgelaufene Frist schreiben nicht. Der Gesamtlauf war wiederholbar. S11-01 bis S11-03: **PASS**.
-
-### 4.7 Original-IDs, Buchungsreferenzen, Quellen
-
-Reload erhält Transfer-ID, `connectionRef`, Nullpreis und `bookingSource: user`. `connectionRef` bleibt am Transfer; das Schema streift das Feld bei anderen Arten (`lib/trips/schema.ts` Zeile 239). Titelvorschau erhält geschützte Buchungsfelder. S02-01, S04-01, S09-03: **PASS**.
-
-### 4.8 Zuordnung zu den zwölf TW9-Gruppen
-
-Jede Intelligence-Prüfung ist genau einer Gruppe TW9-01 bis TW9-12 zugeordnet. Die Matrix steht in Abschnitt 3 und in `evidence/gruppen.json`.
-
-## 5. Szenarien
+## 6. Szenarien
 
 Vollständige Beobachtungen: `scripts/workspace-intelligence-audit-1/evidence/szenarien.json`.
 
@@ -134,6 +121,7 @@ Vollständige Beobachtungen: `scripts/workspace-intelligence-audit-1/evidence/sz
 | S07-03 | TW9-07 | PASS |
 | S07-04 | TW9-07 | PASS |
 | S07-05 | TW9-07 | PASS |
+| S07-06 | TW9-07 | PASS |
 | S08-01 | TW9-08 | PASS |
 | S08-02 | TW9-08 | PASS |
 | S08-03 | TW9-08 | PASS |
@@ -155,16 +143,11 @@ Vollständige Beobachtungen: `scripts/workspace-intelligence-audit-1/evidence/sz
 | S12-02 | TW9-12 | PASS |
 | S12-B1 | TW9-12 | BLOCKED |
 
-## 6. Produktbefunde
+## 7. Produktbefunde
 
 Keine. `evidence/befunde.json` ist leer.
 
-Zwei erste FAIL-Läufe waren Fixture-Fehler dieses Audits, keine Produktdefekte:
-
-- Reload prüfte `connectionRef` an einer Unterkunft. Das Schema behält die Referenz nur am Transfer.
-- Die Unterkunftslücke wurde auf der Nachtfähre-Reise mit Same-Day-Ancona erwartet. Dort bleibt die Nachtzuordnung unbekannt.
-
-## 7. Vorbereitungspakete und TW8
+## 8. Vorbereitungspakete und TW8
 
 | Paket | Status |
 | --- | --- |
@@ -177,29 +160,12 @@ Zwei erste FAIL-Läufe waren Fixture-Fehler dieses Audits, keine Produktdefekte:
 | `#1370` Abschnittsunterlagen | PREPARED_DISABLED |
 | TW8 Commercial Surfaces | **BLOCKED** |
 
-Produkt-Shells übergeben die Vertragssymbole nicht. `istCommercialLiveBehauptungErlaubt()` bleibt `false`. `MOBILITY_MODES` bleibt `rail`, `bus`, `ferry`, `transfer`.
+## 9. Schreibkorridor
 
-## 8. Schreibkorridor
-
-Nur neue Dateien:
+Nur:
 
 - `scripts/workspace-intelligence-audit-1/**`
 - `docs/WORKSPACE_INTELLIGENCE_AUDIT_I1_2026-12-26.md`
-
-Unverändert: `app/`, `components/`, `lib/`, bestehende Workspace-Produktlogik, `docs/ACTIVE_WORK_STATUS.md`, zentrale Arbeitsplan-/Statusdateien, CI-Workflows, Dependencies, PR #1387, PR #1390.
-
-## 9. Lokale Checks auf diesem Branch
-
-| Prüfung | Ergebnis |
-| --- | --- |
-| Intelligence-Audit | 44 PASS, 0 FAIL, 6 BLOCKED; wiederholbar; 0 Netzaufrufe |
-| `SHA256SUMS` | OK |
-| `typecheck` | PASS |
-| `lint` | 0 Fehler, bestehende Warnungen unverändert |
-| `check:dead` / `exports` / `deps` / `api-schutz` / `schema-bezug` / `operating-mode` | PASS |
-| Production-Build | PASS |
-| BG1 Offline | 7/7 PASS |
-| `test:core` lokal | 11905 PASS, 58 FAIL, 20 cancelled, 10 SKIP. Die FAIL-Fälle sind native PostgreSQL-Nachweise ohne lokale Engine, GitHub-Read-Umgebung und ein Browser-Timeout in `workspace-browser.test.ts`. Dieser Slice ändert keine dieser Dateien. Massgebend ist die Pflicht-CI auf dem Exact-Head. |
 
 ## 10. STOP
 

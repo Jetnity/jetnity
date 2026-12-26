@@ -64,6 +64,7 @@ export type Laufbericht = {
   befunde: Produktbefund[]
   pakete: { id: string; status: 'PREPARED_DISABLED' | 'FAIL'; nachweis: string }[]
   tw8: 'BLOCKED'
+  gesamtlauf: Pruefstatus
   zusammenfassung: {
     pass: number
     fail: number

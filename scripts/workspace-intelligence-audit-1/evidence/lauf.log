@@ -1,10 +1,11 @@
-TW9-I1 2026-12-26T02:53:09.925Z
+TW9-I1 2026-12-26T03:37:36.050Z
 Basis c9016ecb13e7fce73e254a50da6b67cff2f63bb1
-Head 56cee489075b0cf370f67cfddcd98c78ed2052c9
-Tree b73b4f66dfedf094795a4980f936fb6c31d85d12
+Head 0c2d8f68c308023610e94b07cadd8492fc5f1ac0
+Tree 8e00644a0fd614c760577ad48ccd813980fc7cc1
 Netzaufrufe 0
 Wiederholbar true
-PASS 44 FAIL 0 BLOCKED 6
+Gesamtlauf PASS
+PASS 45 FAIL 0 BLOCKED 6
 PASS TW9-01 Gast-Einstieg
 PASS TW9-02 Öffnen/Reload
 PASS TW9-03 Übersicht/Navigation
@@ -43,7 +44,8 @@ PASS S06-04 Audit-Kostenbefund folgt dem Kostenbild
 PASS S06-05 Nutzermarkierung bleibt user; Commercial-Live bleibt verboten
 BLOCKED S06-B1 TW8 Commercial Surfaces
 PASS S07-01 Leerer Plan erhält keine Machbarkeitsgarantie
-PASS S07-02 Zeitliche Überschneidung erscheint im Audit und in der Zeitprüfung
+PASS S07-02 Auswertbare zeitliche Überschneidung erscheint im Audit
+PASS S07-06 Fehlender Zeitkontext bleibt ausdrücklich nicht auswertbar
 PASS S07-03 Sieben Auditbereiche und keine erfundene Einreise
 PASS S07-04 Unvollständiger Betrag bleibt sichtbar offen
 PASS S08-01 Fehlende Nacht wird zum nächsten Unterkunftsschritt

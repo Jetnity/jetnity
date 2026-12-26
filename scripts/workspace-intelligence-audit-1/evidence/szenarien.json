@@ -79,9 +79,10 @@
     "titel": "Ungültiger Speicher ist kein leerer Bestand",
     "umfang": "intelligence",
     "status": "PASS",
-    "erwartung": "Unlesbarer Eintrag liefert aktiv=null, ohne eine neue Reise zu erfinden.",
-    "beobachtung": "{\"aktiv\":null,\"warteschlange\":0}",
+    "erwartung": "Leerer Bestand ist fehlend; unlesbarer Eintrag ist ungueltig. Beide liefern aktiv=null, bleiben aber unterscheidbar.",
+    "beobachtung": "{\"leer\":{\"art\":\"fehlend\"},\"ungueltig\":{\"art\":\"ungueltig\"},\"leerAktiv\":null,\"ungueltigAktiv\":null}",
     "funktionen": [
+      "aktiveGastreiseVorpruefen",
       "gastspeicherLaden"
     ],
     "datei": "lib/trips/gastspeicher.ts",
@@ -105,8 +106,8 @@
     "titel": "Routenhinweise sind eine Projektion desselben Auditberichts",
     "umfang": "intelligence",
     "status": "PASS",
-    "erwartung": "routeHinweiseAusBericht filtert nur stays/mobility/flights/time; IDs bleiben.",
-    "beobachtung": "routeFindings=4 auditFindings=6",
+    "erwartung": "routeHinweiseAusBericht liefert genau die vier Routenbereiche und dieselben Finding-IDs wie der Audit.",
+    "beobachtung": "{\"routeFindings\":[\"flights:no_stored_flight\",\"[\\\"trip-audit/v1\\\",\\\"mobility\\\",\\\"outbound:stage-a\\\"]\",\"[\\\"trip-audit/v1\\\",\\\"mobility\\\",\\\"return:stage-c\\\"]\",\"[\\\"trip-audit/v1\\\",\\\"time\\\",[\\\"[\\\\\\\"trip-white-mint\\\\\\\",\\\\\\\"ferry\\\\\\\"]\\\",\\\"[\\\\\\\"trip-white-mint\\\\\\\",\\\\\\\"train\\\\\\\"]\\\"]]\"],\"erwartetFindings\":[\"flights:no_stored_flight\",\"[\\\"trip-audit/v1\\\",\\\"mobility\\\",\\\"outbound:stage-a\\\"]\",\"[\\\"trip-audit/v1\\\",\\\"mobility\\\",\\\"return:stage-c\\\"]\",\"[\\\"trip-audit/v1\\\",\\\"time\\\",[\\\"[\\\\\\\"trip-white-mint\\\\\\\",\\\\\\\"ferry\\\\\\\"]\\\",\\\"[\\\\\\\"trip-white-mint\\\\\\\",\\\\\\\"train\\\\\\\"]\\\"]]\"],\"sections\":[\"time\",\"flights\",\"mobility\",\"stays\"],\"fehlendeBereiche\":[]}",
     "funktionen": [
       "tripAuditV1",
       "routeHinweiseAusBericht"
@@ -148,8 +149,8 @@
     "titel": "Original-IDs bleiben über Audit, Kosten und Schritte erhalten",
     "umfang": "intelligence",
     "status": "PASS",
-    "erwartung": "Jede Befund- und Kostenreferenz zeigt auf eine gespeicherte Original-ID.",
-    "beobachtung": "{\"fundIds\":[\"ferry\",\"train\"],\"kostenIds\":[\"ferry\",\"stay\",\"train\"],\"schrittZiele\":[]}",
+    "erwartung": "Befund-, Kosten- und nichtleere Schrittziele zeigen auf gespeicherte Original-, Tages- oder Etappen-IDs.",
+    "beobachtung": "{\"fundIds\":[],\"kostenIds\":[\"stay\"],\"schrittZiele\":[\"stage-b\",\"day-4\",\"stage-b\",\"day-2\"]}",
     "funktionen": [
       "tripAuditV1",
       "kostenbild",
@@ -165,8 +166,8 @@
     "titel": "Tagesverschiebung behält die Original-ID",
     "umfang": "intelligence",
     "status": "PASS",
-    "erwartung": "punktAendern ändert den Tag, nicht die Kennung.",
-    "beobachtung": "{\"id\":\"stay\",\"dayId\":\"day-6\",\"originalUnveraendert\":true}",
+    "erwartung": "punktAendern verschiebt das Original nach day-6; der Eingabegraph bleibt unverändert.",
+    "beobachtung": "{\"id\":\"stay\",\"dayId\":\"day-6\",\"nochAmUrsprung\":false,\"originalUnveraendert\":true}",
     "funktionen": [
       "punktAendern"
     ],
@@ -395,11 +396,11 @@
   {
     "id": "S07-02",
     "gruppe": "TW9-07",
-    "titel": "Zeitliche Überschneidung erscheint im Audit und in der Zeitprüfung",
+    "titel": "Auswertbare zeitliche Überschneidung erscheint im Audit",
     "umfang": "intelligence",
     "status": "PASS",
-    "erwartung": "Überlappende Aktivitäten erzeugen einen Zeitbefund; die Zeitprüfung bleibt die Quelle.",
-    "beobachtung": "{\"coverage\":{\"state\":\"unavailable\",\"eligiblePairs\":6,\"attemptedPairs\":6,\"evaluatedPairs\":0,\"unevaluablePairs\":6,\"unassessedEvents\":4,\"reasons\":[\"missing_clock_context\"]},\"paare\":[\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\"],\"funde\":[\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\"]}",
+    "erwartung": "Gemeinsamer Flughafenkontext ergibt evaluatedPairs > 0 und denselben kanonischen Zeitbefund.",
+    "beobachtung": "{\"coverage\":{\"state\":\"partial\",\"eligiblePairs\":1,\"attemptedPairs\":1,\"evaluatedPairs\":1,\"unevaluablePairs\":0,\"unassessedEvents\":2,\"reasons\":[\"missing_timezone\"]},\"paar\":{\"eventIds\":[\"[\\\"trip-direct-fixture\\\",\\\"xfer-a\\\"]\",\"[\\\"trip-direct-fixture\\\",\\\"xfer-b\\\"]\"],\"itemIds\":[\"xfer-a\",\"xfer-b\"],\"state\":\"possible_conflict\",\"comparisonBasis\":\"civil_only\",\"ruleId\":\"saved-plan-overlap/v1\",\"claimScope\":\"saved_plan\",\"basisRefs\":[\"[\\\"trip-direct-fixture\\\",\\\"xfer-a\\\"]:end\",\"[\\\"trip-direct-fixture\\\",\\\"xfer-a\\\"]:start\",\"[\\\"trip-direct-fixture\\\",\\\"xfer-b\\\"]:end\",\"[\\\"trip-direct-fixture\\\",\\\"xfer-b\\\"]:start\"],\"reasons\":[\"missing_timezone\"],\"overlapMinutes\":null},\"fund\":{\"state\":\"possible_conflict\",\"itemIds\":[\"xfer-a\",\"xfer-b\"]}}",
     "funktionen": [
       "tripZeitpruefung",
       "tripAuditV1"
@@ -407,6 +408,22 @@
     "datei": "lib/trips/trip-timeline-temporal-review-1.ts",
     "zeile": 315,
     "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S07-02"
+  },
+  {
+    "id": "S07-06",
+    "gruppe": "TW9-07",
+    "titel": "Fehlender Zeitkontext bleibt ausdrücklich nicht auswertbar",
+    "umfang": "intelligence",
+    "status": "PASS",
+    "erwartung": "Ohne Uhrkontext: missing_clock_context, evaluatedPairs 0, kein erfundener Konflikt.",
+    "beobachtung": "{\"coverage\":{\"state\":\"unavailable\",\"eligiblePairs\":6,\"attemptedPairs\":6,\"evaluatedPairs\":0,\"unevaluablePairs\":6,\"unassessedEvents\":4,\"reasons\":[\"missing_clock_context\"]},\"paare\":[\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\"],\"funde\":[\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\",\"not_evaluable\"]}",
+    "funktionen": [
+      "tripZeitpruefung",
+      "tripAuditV1"
+    ],
+    "datei": "lib/trips/trip-timeline-temporal-review-1.ts",
+    "zeile": 288,
+    "reproduktion": "node --import ./scripts/server-only-test-register.mjs --import tsx scripts/workspace-intelligence-audit-1/run.ts  # S07-06"
   },
   {
     "id": "S07-03",
@@ -662,8 +679,8 @@
     "titel": "Veraltete Revision verhindert die Rücknahme",
     "umfang": "intelligence",
     "status": "PASS",
-    "erwartung": "Wenn der aktuelle Stand nicht mehr nachher ist, bleibt die Reise unverändert.",
-    "beobachtung": "{\"ok\":false,\"art\":\"konflikt\",\"meldung\":\"Deine Reise wurde inzwischen geändert. Bitte lade den aktuellen Stand und prüfe deine Änderung erneut.\"}",
+    "erwartung": "Wenn der aktuelle Stand nicht mehr nachher ist, gibt es einen Konflikt und keinen Schreibvorgang.",
+    "beobachtung": "{\"result\":{\"ok\":false,\"art\":\"konflikt\",\"meldung\":\"Deine Reise wurde inzwischen geändert. Bitte lade den aktuellen Stand und prüfe deine Änderung erneut.\"},\"writes\":0,\"titel\":\"Fremd\"}",
     "funktionen": [
       "rueckgaengigSpeichern"
     ],
