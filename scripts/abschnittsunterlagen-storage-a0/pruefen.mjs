@@ -74,7 +74,7 @@ if (kopf.status !== 0 || basis.status !== 0) {
   throw new Error('Basis-SHA konnte nicht gelesen werden.')
 }
 
-const corridor = corridorPruefen()
+corridorPruefen()
 const vertrag = vertragKonsistenzPruefen(wurzel)
 const geschuetzt = hashesSchreiben()
 writeFileSync(join(evidence, 'vertrag-konsistenz.json'), `${JSON.stringify({
