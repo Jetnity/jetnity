@@ -9,7 +9,7 @@ R1 prüft zwei Ausgangskonstellationen auf PostgreSQL 16 und 17:
 - A: `auth.users` ohne Trigger (`relhastriggers=false`)
 - B: `auth.users` mit bestehendem Trigger (`relhastriggers=true`)
 
-Die Kanalqualifikation vergleicht den vollständigen normalisierten Katalog. Unbestätigte Ausgänge bleiben unbestätigt, bis ein unabhängiger Vollkatalog-Readback vorliegt. STOP und fehlendes Auto-Retry werden über das Aufrufprotokoll gezählt.
+R2 trennt die Kanalqualifikation in eigene Prüfvorgänge. Ein nicht bestätigter oder abweichender Katalog setzt `STOP`, sperrt weitere `install.sql`-Aufrufe und beendet genau diesen Vorgang. Der ordnungsgemässe Rückbau läuft danach in einem neuen Cluster. Das Aufrufprotokoll reicht bis zum tatsächlichen Vorgangsende.
 
 ```bash
 env -u SUPABASE_ACCESS_TOKEN -u SUPABASE_PROJECT_REF \
@@ -18,4 +18,4 @@ env -u SUPABASE_ACCESS_TOKEN -u SUPABASE_PROJECT_REF \
   scripts/mfa-p01-katalog-kanal/lauf.ts
 ```
 
-Ausgabe: `scripts/mfa-p01-katalog-kanal/evidence/`. Der Stand `28b9eabc` liegt unter `evidence/archiv-28b9eabc/`.
+Ausgabe: `scripts/mfa-p01-katalog-kanal/evidence/`. Der Stand `28b9eabc` liegt unter `evidence/archiv-28b9eabc/`. Der R1-Stand `1dd37953` liegt unter `evidence/archiv-1dd37953/`.

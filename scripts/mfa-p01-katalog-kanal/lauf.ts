@@ -1,4 +1,4 @@
-// Isolierter nativer Katalogdelta und Kanalqualifikation für MFA-P0.1 / R1.
+// Isolierter nativer Katalogdelta und Kanalqualifikation für MFA-P0.1 / R2.
 // Wiederverwendet den unveränderten local-cluster-Helfer. Keine gehostete DB.
 import { execFile, execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -32,7 +32,8 @@ type Cluster = ReturnType<typeof api.startLocalProofCluster>
 type Konstellation = 'A' | 'B'
 type Aufruf = {
   nr: number
-  art: 'psql' | 'psql_spawn_install'
+  art: 'psql' | 'psql_spawn_install' | 'stop' | 'sperre_probe' | 'vorgang_ende'
+  vorgang: string
   argumente: string[]
   install_sql: boolean
   rollback_sql: boolean
@@ -41,6 +42,8 @@ type Aufruf = {
 
 const protokoll: Aufruf[] = []
 let installAufrufe = 0
+let aktuellerVorgang = 'vorbereiten'
+let aktiveSperre: string | null = null
 
 function sha256Datei(pfad: string): string {
   return createHash('sha256').update(readFileSync(pfad)).digest('hex')
@@ -79,6 +82,7 @@ function merkeAufruf(art: Aufruf['art'], argumente: string[], input?: string) {
   const eintrag: Aufruf = {
     nr: protokoll.length + 1,
     art,
+    vorgang: aktuellerVorgang,
     argumente,
     install_sql: install,
     rollback_sql: text.includes('mfa-wiederherstellung-1/rollback.sql'),
@@ -117,9 +121,52 @@ function setzePgVersion(major: 16 | 17) {
   }
 }
 
+function setzeStop(grund: string) {
+  aktiveSperre = grund
+  protokoll.push({
+    nr: protokoll.length + 1,
+    art: 'stop',
+    vorgang: aktuellerVorgang,
+    argumente: [grund],
+    install_sql: false,
+    rollback_sql: false,
+    katalog_readback: false,
+  })
+}
+function beendeVorgang() {
+  protokoll.push({
+    nr: protokoll.length + 1,
+    art: 'vorgang_ende',
+    vorgang: aktuellerVorgang,
+    argumente: [],
+    install_sql: false,
+    rollback_sql: false,
+    katalog_readback: false,
+  })
+  aktiveSperre = null
+}
+function installNachStop(vorgang: string, stopNr: number) {
+  const ende = protokoll.find((e) => e.vorgang === vorgang && e.art === 'vorgang_ende' && e.nr > stopNr)
+  const spaeter = protokoll.filter((e) => e.vorgang === vorgang && e.nr > stopNr && (!ende || e.nr <= ende.nr) && e.install_sql)
+  return { vorgang_ende_nr: ende?.nr ?? null, install_aufrufe_nach_stop: spaeter.length, install_nummern: spaeter.map((e) => e.nr) }
+}
+
 async function psql(cluster: Cluster, args: string[], input?: string): Promise<string> {
   const bins = api.findLocalPgBins()
   if (!bins) throw new Error('local_postgresql_not_available')
+  const text = `${args.join(' ')}\n${input ?? ''}`
+  if (aktiveSperre && (text.includes('mfa-wiederherstellung-1/install.sql') || text.includes('CREATE SCHEMA IF NOT EXISTS mfa_wiederherstellung_private'))) {
+    protokoll.push({
+      nr: protokoll.length + 1,
+      art: 'sperre_probe',
+      vorgang: aktuellerVorgang,
+      argumente: ['abgelehnt', aktiveSperre],
+      install_sql: false,
+      rollback_sql: false,
+      katalog_readback: false,
+    })
+    throw new Error(`stop_sperre:${aktiveSperre}`)
+  }
   merkeAufruf('psql', args, input)
   const argv = [
     '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-h', cluster.socket, '-p', String(cluster.port),
@@ -295,153 +342,221 @@ async function katalogLauf(major: 16 | 17, konstellation: Konstellation) {
 }
 
 async function kanalQualifikation(major: 16 | 17, konstellation: Konstellation) {
-  return mitCluster(major, async (cluster) => {
-    const bins = api.findLocalPgBins()!
+  const vorgaenge: Record<string, unknown>[] = []
+
+  const abbruch = await mitCluster(major, async (cluster) => {
+    aktuellerVorgang = `pg${major}-${konstellation}-abbruch`
+    aktiveSperre = null
     await psql(cluster, ['-c', fixtureSql(konstellation)])
     const k0 = await katalogLesen(cluster)
-    const schritte: Record<string, unknown>[] = []
-
     const installText = readFileSync(join(PAKET, 'install.sql'), 'utf8')
     if (!installText.includes('COMMIT;')) throw new Error('install_ohne_commit')
     await psql(cluster, [], installText.replace(/COMMIT;\s*$/, 'ROLLBACK;\n'))
     const nachAbbruch = await katalogLesen(cluster)
-    const abbruchKlasse = klassifiziereKanal(nachAbbruch, k0, null)
-    schritte.push({
-      id: 2, name: 'abgebrochene_transaktion',
-      originaldatei_unveraendert: true,
-      vollstaendiger_katalog_readback: true,
-      klasse: abbruchKlasse,
-      katalog_sha256: katalogHash(nachAbbruch),
-      status: abbruchKlasse === 'K0' ? 'PASS' : 'FAIL',
-    })
+    const klasse = klassifiziereKanal(nachAbbruch, k0, null)
+    beendeVorgang()
+    return {
+      vorgang: aktuellerVorgang, id: 2, name: 'abgebrochene_transaktion',
+      klasse, katalog_sha256: katalogHash(nachAbbruch),
+      status: klasse === 'K0' ? 'PASS' : 'FAIL',
+    }
+  })
+  vorgaenge.push(abbruch)
 
+  const installation = await mitCluster(major, async (cluster) => {
+    aktuellerVorgang = `pg${major}-${konstellation}-installation`
+    aktiveSperre = null
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
+    const k0 = await katalogLesen(cluster)
     await psql(cluster, ['-f', join(PAKET, 'install.sql')])
     const nachOk = await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')])
     const k1 = await katalogLesen(cluster)
-    schritte.push({
-      id: 1, name: 'ordnungsgemasse_installation',
+    const klasse = klassifiziereKanal(k1, k0, k1)
+    beendeVorgang()
+    return {
+      vorgang: `pg${major}-${konstellation}-installation`, id: 1, name: 'ordnungsgemasse_installation',
       originaldatei_als_eine_transaktion: true, statement_splitting: false,
-      nachpruefung: nachOk, klasse: klassifiziereKanal(k1, k0, k1),
-      katalog_sha256: katalogHash(k1), status: 'PASS',
-    })
-    await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
-    const kNachRueckbau = await katalogLesen(cluster)
+      nachpruefung: nachOk, klasse, katalog_sha256: katalogHash(k1),
+      status: klasse === 'K1' && /stimmen/.test(nachOk) ? 'PASS' : 'FAIL',
+    }
+  })
+  vorgaenge.push(installation)
 
-    const installVorUnbestaetigt = installAufrufe
-    const unbestaetigt = await new Promise<{ ausgang: string; stdout: string; stderr: string }>((fertig) => {
+  const unbestaetigt = await mitCluster(major, async (cluster) => {
+    aktuellerVorgang = `pg${major}-${konstellation}-unbestaetigt`
+    aktiveSperre = null
+    const bins = api.findLocalPgBins()!
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
+    const k0 = await katalogLesen(cluster)
+    const client = await new Promise<{ ausgang: string }>((fertig) => {
+      if (aktiveSperre) throw new Error(`stop_sperre:${aktiveSperre}`)
       merkeAufruf('psql_spawn_install', ['-f', join(PAKET, 'install.sql')])
       const kind = spawn(bins.psql, [
         '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-h', cluster.socket, '-p', String(cluster.port),
         '-U', cluster.user, '-d', cluster.database, '-f', join(PAKET, 'install.sql'),
       ], { env: ohneGeheimnisse(), stdio: ['ignore', 'pipe', 'pipe'] })
-      let stdout = ''
-      let stderr = ''
-      kind.stdout.setEncoding('utf8'); kind.stderr.setEncoding('utf8')
-      kind.stdout.on('data', (t) => { stdout += t })
-      kind.stderr.on('data', (t) => { stderr += t })
       setTimeout(() => { if (kind.exitCode === null) kind.kill('SIGKILL') }, 5)
-      kind.on('exit', (code, signal) => {
-        fertig({ ausgang: signal ? `signal:${signal}` : `code:${code}`, stdout, stderr })
-      })
+      kind.on('exit', (code, signal) => fertig({ ausgang: signal ? `signal:${signal}` : `code:${code}` }))
     })
-    const installNachUnbestaetigtVorReadback = installAufrufe
-    const zwischenstand = {
-      client_ausgang: unbestaetigt.ausgang,
+    const vorReadback = {
+      client_ausgang: client.ausgang,
       commit_bestaetigung: false,
       klassifikation_vor_readback: 'UNBESTAETIGT',
       als_rollback_interpretiert: false,
       als_erfolg_interpretiert: false,
     }
-    const readbackUnbestaetigt = await katalogLesen(cluster)
-    const klasseUnbestaetigt = klassifiziereKanal(readbackUnbestaetigt, kNachRueckbau, k1)
-    schritte.push({
-      id: 3, name: 'unbestaetigter_transaktionsausgang',
-      ...zwischenstand,
-      unabhaengiger_vollkatalog_readback: {
-        sha256: katalogHash(readbackUnbestaetigt),
-        klasse: klasseUnbestaetigt,
-      },
-      install_aufrufe_vorher: installVorUnbestaetigt,
-      install_aufrufe_nach_client: installNachUnbestaetigtVorReadback,
-      install_aufrufe_nach_readback: installAufrufe,
-      status: klasseUnbestaetigt === 'K0' || klasseUnbestaetigt === 'K1' ? 'PASS' : 'STOP',
-    })
-    if (klasseUnbestaetigt === 'K1') await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
-    else if (klasseUnbestaetigt === 'ABWEICHEND') {
-      const vorher = installAufrufe
-      schritte.push({
-        id: '3b', name: 'stop_nach_unbestaetigtem_abweichendem_katalog',
+    const readback = await katalogLesen(cluster)
+    const hash = katalogHash(readback)
+    const klasse = hash === katalogHash(k0) ? 'K0' : hash === String(installation.katalog_sha256) ? 'K1' : 'ABWEICHEND'
+    if (klasse === 'ABWEICHEND') {
+      setzeStop('unbestaetigter_abweichender_katalog')
+      const stopNr = protokoll.at(-1)!.nr
+      let sperreGriff = false
+      try {
+        await psql(cluster, ['-f', join(PAKET, 'install.sql')])
+      } catch (fehler) {
+        sperreGriff = String(fehler).includes('stop_sperre:')
+      }
+      beendeVorgang()
+      const nachweis = installNachStop(`pg${major}-${konstellation}-unbestaetigt`, stopNr)
+      return {
+        vorgang: `pg${major}-${konstellation}-unbestaetigt`, id: 3, name: 'unbestaetigter_transaktionsausgang',
+        ...vorReadback,
+        unabhaengiger_vollkatalog_readback: { sha256: katalogHash(readback), klasse },
         entscheidung: 'STOP',
-        install_aufrufe_vorher: vorher,
-        install_aufrufe_nachher: installAufrufe,
-        auto_retry_ausgefuehrt: installAufrufe > vorher,
-        status: installAufrufe === vorher ? 'PASS' : 'FAIL',
-      })
+        vorgang_beendet: true,
+        sperre_verhindert_weiteren_install: sperreGriff,
+        ...nachweis,
+        status: nachweis.install_aufrufe_nach_stop === 0 && sperreGriff ? 'PASS' : 'FAIL',
+      }
     }
+    beendeVorgang()
+    return {
+      vorgang: `pg${major}-${konstellation}-unbestaetigt`, id: 3, name: 'unbestaetigter_transaktionsausgang',
+      ...vorReadback,
+      unabhaengiger_vollkatalog_readback: { sha256: katalogHash(readback), klasse },
+      entscheidung: klasse === 'K0' || klasse === 'K1' ? `READBACK_${klasse}` : 'UNERWARTET',
+      vorgang_beendet: true,
+      status: klasse === 'K0' || klasse === 'K1' ? 'PASS' : 'FAIL',
+    }
+  })
+  vorgaenge.push(unbestaetigt)
 
-    let timeoutFehler = ''
+  const timeout = await mitCluster(major, async (cluster) => {
+    aktuellerVorgang = `pg${major}-${konstellation}-timeout`
+    aktiveSperre = null
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
+    const k0 = await katalogLesen(cluster)
+    let fehler = ''
     try {
       await psql(cluster, ['-c', "SET statement_timeout = '1ms'", '-f', join(PAKET, 'install.sql')])
-    } catch (fehler) {
-      timeoutFehler = fehler instanceof Error ? fehler.message : String(fehler)
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : String(e)
     }
-    const readbackTimeout = await katalogLesen(cluster)
-    const klasseTimeout = klassifiziereKanal(readbackTimeout, kNachRueckbau, k1)
-    schritte.push({
-      id: 4, name: 'timeout_oder_verbindungsunterbrechung',
-      fehler: timeoutFehler.slice(0, 500),
-      unabhaengiger_vollkatalog_readback: { sha256: katalogHash(readbackTimeout), klasse: klasseTimeout },
-      status: klasseTimeout === 'K0' || klasseTimeout === 'K1' || klasseTimeout === 'ABWEICHEND' ? 'PASS' : 'STOP',
-    })
+    const readback = await katalogLesen(cluster)
+    const hash = katalogHash(readback)
+    const klasse = hash === katalogHash(k0) ? 'K0' : hash === String(installation.katalog_sha256) ? 'K1' : 'ABWEICHEND'
+    if (klasse === 'ABWEICHEND') {
+      setzeStop('timeout_abweichender_katalog')
+      const stopNr = protokoll.at(-1)!.nr
+      let sperreGriff = false
+      try { await psql(cluster, ['-f', join(PAKET, 'install.sql')]) } catch (e) {
+        sperreGriff = String(e).includes('stop_sperre:')
+      }
+      beendeVorgang()
+      const nachweis = installNachStop(`pg${major}-${konstellation}-timeout`, stopNr)
+      return {
+        vorgang: `pg${major}-${konstellation}-timeout`, id: 4, name: 'timeout_oder_verbindungsunterbrechung',
+        fehler: fehler.slice(0, 500),
+        unabhaengiger_vollkatalog_readback: { sha256: katalogHash(readback), klasse },
+        entscheidung: 'STOP', vorgang_beendet: true, sperre_verhindert_weiteren_install: sperreGriff,
+        ...nachweis,
+        status: nachweis.install_aufrufe_nach_stop === 0 && sperreGriff ? 'PASS' : 'FAIL',
+      }
+    }
+    beendeVorgang()
+    return {
+      vorgang: `pg${major}-${konstellation}-timeout`, id: 4, name: 'timeout_oder_verbindungsunterbrechung',
+      fehler: fehler.slice(0, 500),
+      unabhaengiger_vollkatalog_readback: { sha256: katalogHash(readback), klasse },
+      entscheidung: `READBACK_${klasse}`, vorgang_beendet: true,
+      status: fehler.includes('statement timeout') && (klasse === 'K0' || klasse === 'K1') ? 'PASS' : 'FAIL',
+    }
+  })
+  vorgaenge.push(timeout)
 
-    if (klasseTimeout === 'K1') await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
+  const abweichend = await mitCluster(major, async (cluster) => {
+    aktuellerVorgang = `pg${major}-${konstellation}-abweichend`
+    aktiveSperre = null
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
+    const k0 = await katalogLesen(cluster)
     await psql(cluster, ['-f', join(PAKET, 'install.sql')])
+    const k1 = await katalogLesen(cluster)
     await psql(cluster, ['-c', 'GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated'])
-    const abweichendKatalog = await katalogLesen(cluster)
-    const klasseAbweichend = klassifiziereKanal(abweichendKatalog, kNachRueckbau, k1)
-    let nachpruefungAbweichung = ''
-    try { await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')]) } catch (fehler) {
-      nachpruefungAbweichung = fehler instanceof Error ? fehler.message : String(fehler)
+    const ist = await katalogLesen(cluster)
+    const klasse = klassifiziereKanal(ist, k0, k1)
+    let nachpruefung = ''
+    try { await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')]) } catch (e) {
+      nachpruefung = e instanceof Error ? e.message : String(e)
     }
-    const installVorStop = installAufrufe
-    const stop = klasseAbweichend === 'ABWEICHEND' && nachpruefungAbweichung.includes('weicht ab')
-    const installNachStop = installAufrufe
-    schritte.push({
-      id: 5, name: 'unklarer_oder_abweichender_katalog',
-      entscheidung: stop ? 'STOP' : 'UNERWARTET',
-      klasse: klasseAbweichend,
-      katalog_sha256: katalogHash(abweichendKatalog),
-      nachpruefung: nachpruefungAbweichung.slice(0, 400),
-      install_aufrufe_vorher: installVorStop,
-      install_aufrufe_nachher: installNachStop,
-      auto_retry_ausgefuehrt: installNachStop > installVorStop,
-      status: stop && installNachStop === installVorStop ? 'PASS' : 'FAIL',
-    })
-    await psql(cluster, ['-c', 'REVOKE SELECT ON mfa_wiederherstellung_private.codes FROM authenticated'])
-    await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
+    if (klasse !== 'ABWEICHEND' || !nachpruefung.includes('weicht ab')) {
+      beendeVorgang()
+      return {
+        vorgang: `pg${major}-${konstellation}-abweichend`, id: 5, name: 'unklarer_oder_abweichender_katalog',
+        entscheidung: 'UNERWARTET', klasse, status: 'FAIL',
+      }
+    }
+    setzeStop('abweichender_katalog')
+    const stopNr = protokoll.at(-1)!.nr
+    let sperreGriff = false
+    try { await psql(cluster, ['-f', join(PAKET, 'install.sql')]) } catch (e) {
+      sperreGriff = String(e).includes('stop_sperre:')
+    }
+    beendeVorgang()
+    const nachweis = installNachStop(`pg${major}-${konstellation}-abweichend`, stopNr)
+    return {
+      vorgang: `pg${major}-${konstellation}-abweichend`, id: 5, name: 'unklarer_oder_abweichender_katalog',
+      entscheidung: 'STOP', klasse, katalog_sha256: katalogHash(ist),
+      nachpruefung: nachpruefung.slice(0, 400),
+      vorgang_beendet: true,
+      sperre_verhindert_weiteren_install: sperreGriff,
+      ...nachweis,
+      status: nachweis.install_aufrufe_nach_stop === 0 && nachweis.vorgang_ende_nr !== null && sperreGriff ? 'PASS' : 'FAIL',
+    }
+  })
+  vorgaenge.push(abweichend)
 
+  const rueckbau = await mitCluster(major, async (cluster) => {
+    aktuellerVorgang = `pg${major}-${konstellation}-rueckbau`
+    aktiveSperre = null
+    await psql(cluster, ['-c', fixtureSql(konstellation)])
+    const k0 = await katalogLesen(cluster)
     await psql(cluster, ['-f', join(PAKET, 'install.sql')])
     await psql(cluster, ['-f', join(PAKET, 'nachpruefung.sql')])
+    const k1 = await katalogLesen(cluster)
     await psql(cluster, ['-f', join(PAKET, 'rollback.sql')])
     const k4 = await katalogLesen(cluster)
-    const klasseK4 = klassifiziereKanal(k4, k0, k1)
-    schritte.push({
-      id: 6, name: 'ordnungsgemasser_rueckbau',
-      klasse_gegen_urspruengliches_k0: klasseK4,
-      klasse_gegen_katalog_nach_erstem_rueckbau: klassifiziereKanal(k4, kNachRueckbau, k1),
-      k4_gleich_k0: klasseK4 === 'K0',
+    const klasse = klassifiziereKanal(k4, k0, k1)
+    beendeVorgang()
+    return {
+      vorgang: `pg${major}-${konstellation}-rueckbau`, id: 6, name: 'ordnungsgemasser_rueckbau',
+      eigener_kontext: true,
+      klasse_gegen_k0: klasse,
+      k4_gleich_k0: klasse === 'K0',
       funktioneller_rueckbau: usersTrigger(k4).every((t) => !String(t.name).startsWith('RI_ConstraintTrigger_')),
-      residual: klasseK4 === 'K0' ? null : {
+      residual: klasse === 'K0' ? null : {
         'auth.users.has_triggers': { k0: usersRelation(k0)?.has_triggers, k4: usersRelation(k4)?.has_triggers },
         delta_sektionen: Object.keys(delta(k0, k4)),
       },
       status: usersTrigger(k4).every((t) => !String(t.name).startsWith('RI_ConstraintTrigger_')) ? 'PASS' : 'FAIL',
-    })
-    return {
-      version: cluster.version, major, konstellation, schritte,
-      install_aufrufe_gesamt: protokoll.filter((a) => a.install_sql).length,
     }
   })
+  vorgaenge.push(rueckbau)
+
+  return {
+    version: `postgresql-${major}`, major, konstellation, vorgaenge,
+    schritte: vorgaenge,
+  }
 }
 
 async function bg1Abgleich(major: 16 | 17, konstellation: Konstellation) {
@@ -606,9 +721,12 @@ async function main() {
   schreibe('kanal-qualifikation.json', {
     klassifikation: 'vollstaendiger normalisierter Katalogvergleich gegen K0/K1',
     kontrollfluss: {
+      getrennte_vorgaenge: true,
+      stop_beendet_vorgang: true,
       install_aufrufe_gesamt: installAufrufe,
       protokoll_eintraege: protokoll.length,
       install_aufrufe_im_protokoll: protokoll.filter((a) => a.install_sql).length,
+      stop_eintraege: protokoll.filter((a) => a.art === 'stop').length,
     },
     laeufe: kanaele,
   })
@@ -632,12 +750,25 @@ async function main() {
 
   const aLaeufe = laeufe.filter((l) => l.konstellation === 'A')
   const bLaeufe = laeufe.filter((l) => l.konstellation === 'B')
+  const stopVorgaenge = kanaele.flatMap((k) => k.vorgaenge.filter((v) => v.entscheidung === 'STOP'))
   const zusammenfassung = {
     n01: identitaet.install_sql.treffer && identitaet.funktionsrumpf_mfa_wiederherstellung_ersetzen.treffer,
-    r1_1_a: aLaeufe.every((l) => l.k3_gleich_k1 && !l.mfa_aktiviert && l.ausgang_relhastriggers === false && l.funktioneller_rueckbau_trigger_entfernt),
-    r1_1_b: bLaeufe.every((l) => l.k3_gleich_k1 && !l.mfa_aktiviert && l.ausgang_relhastriggers === true && l.vorbestehende_objekte_erhalten && l.funktioneller_rueckbau_trigger_entfernt),
-    r1_2: kanaele.every((k) => k.schritte.filter((s) => s.status !== undefined).every((s) => s.status === 'PASS' || s.status === 'STOP')),
-    r1_3_a_14: bg1.filter((l) => l.konstellation === 'A').every((l) => l.betroffen.gesamt === 14 && l.betroffen.neu === 13 && l.betroffen.geaendert === 1 && l.betroffen.entfernt === 0),
+    r1_1_a: aLaeufe.length === 2 && aLaeufe.every((l) => l.k3_gleich_k1 && !l.k4_gleich_k0 && !l.mfa_aktiviert && l.ausgang_relhastriggers === false && l.funktioneller_rueckbau_trigger_entfernt),
+    r1_1_b: bLaeufe.length === 2 && bLaeufe.every((l) => l.k3_gleich_k1 && l.k4_gleich_k0 && !l.mfa_aktiviert && l.ausgang_relhastriggers === true && l.vorbestehende_objekte_erhalten && l.funktioneller_rueckbau_trigger_entfernt),
+    r1_2: kanaele.every((k) => k.vorgaenge.every((v) => v.status === 'PASS'))
+      && stopVorgaenge.every((v) => v.vorgang_beendet === true && v.install_aufrufe_nach_stop === 0 && v.sperre_verhindert_weiteren_install === true)
+      && kanaele.every((k) => k.vorgaenge.some((v) => v.id === 6 && v.eigener_kontext === true)),
+    r1_3_a_14: bg1.filter((l) => l.konstellation === 'A').length === 2 && bg1.filter((l) => l.konstellation === 'A').every((l) => l.betroffen.gesamt === 14 && l.betroffen.neu === 13 && l.betroffen.geaendert === 1 && l.betroffen.entfernt === 0),
+    r1_3_b: bg1.filter((l) => l.konstellation === 'B').length === 2 && bg1.filter((l) => l.konstellation === 'B').every((l) => l.betroffen.neu === 13 && l.betroffen.geaendert === 0 && l.betroffen.entfernt === 0 && l.nach_rueckbau.gleich_vorher === true),
+    r2_stop: kanaele.every((k) => k.vorgaenge.some((v) => v.id === 5 && v.entscheidung === 'STOP' && v.vorgang_beendet === true && v.install_aufrufe_nach_stop === 0))
+      && protokoll.filter((e) => e.art === 'stop').every((stop) => {
+        const ende = protokoll.find((e) => e.vorgang === stop.vorgang && e.art === 'vorgang_ende' && e.nr > stop.nr)
+        if (!ende) return false
+        const danach = protokoll.filter((e) => e.vorgang === stop.vorgang && e.nr > stop.nr)
+        return danach.some((e) => e.art === 'sperre_probe')
+          && danach.every((e) => e.nr > ende.nr || !e.install_sql)
+          && !protokoll.some((e) => e.vorgang === stop.vorgang && e.nr > ende.nr)
+      }),
     regression_pg16: reg16.pass,
     regression_pg17: reg17.pass,
   }

@@ -3,6 +3,7 @@
     {
       "nr": 1,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
@@ -14,6 +15,7 @@
     {
       "nr": 2,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -25,6 +27,7 @@
     {
       "nr": 3,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -36,6 +39,7 @@
     {
       "nr": 4,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -47,6 +51,7 @@
     {
       "nr": 5,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "SET ROLE anon",
@@ -60,6 +65,7 @@
     {
       "nr": 6,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -71,6 +77,7 @@
     {
       "nr": 7,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -82,6 +89,7 @@
     {
       "nr": 8,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -93,6 +101,7 @@
     {
       "nr": 9,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
@@ -104,6 +113,7 @@
     {
       "nr": 10,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -115,6 +125,7 @@
     {
       "nr": 11,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
@@ -126,6 +137,7 @@
     {
       "nr": 12,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -137,6 +149,7 @@
     {
       "nr": 13,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -148,6 +161,7 @@
     {
       "nr": 14,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -159,6 +173,7 @@
     {
       "nr": 15,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "SET ROLE anon",
@@ -172,6 +187,7 @@
     {
       "nr": 16,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -183,6 +199,7 @@
     {
       "nr": 17,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -194,6 +211,7 @@
     {
       "nr": 18,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -205,6 +223,7 @@
     {
       "nr": 19,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
@@ -216,6 +235,7 @@
     {
       "nr": 20,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -227,6 +247,7 @@
     {
       "nr": 21,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
@@ -238,6 +259,7 @@
     {
       "nr": 22,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -249,6 +271,7 @@
     {
       "nr": 23,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -260,6 +283,7 @@
     {
       "nr": 24,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -271,6 +295,7 @@
     {
       "nr": 25,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "SET ROLE anon",
@@ -284,6 +309,7 @@
     {
       "nr": 26,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -295,6 +321,7 @@
     {
       "nr": 27,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -306,6 +333,7 @@
     {
       "nr": 28,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -317,6 +345,7 @@
     {
       "nr": 29,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
@@ -328,6 +357,7 @@
     {
       "nr": 30,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -339,6 +369,7 @@
     {
       "nr": 31,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
@@ -350,6 +381,7 @@
     {
       "nr": 32,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -361,6 +393,7 @@
     {
       "nr": 33,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -372,6 +405,7 @@
     {
       "nr": 34,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -383,6 +417,7 @@
     {
       "nr": 35,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-c",
         "SET ROLE anon",
@@ -396,6 +431,7 @@
     {
       "nr": 36,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -407,6 +443,7 @@
     {
       "nr": 37,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -418,6 +455,7 @@
     {
       "nr": 38,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -429,6 +467,7 @@
     {
       "nr": 39,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
@@ -440,6 +479,7 @@
     {
       "nr": 40,
       "art": "psql",
+      "vorgang": "vorbereiten",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -451,6 +491,7 @@
     {
       "nr": 41,
       "art": "psql",
+      "vorgang": "pg16-A-abbruch",
       "argumente": [
         "-c",
         "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
@@ -462,6 +503,7 @@
     {
       "nr": 42,
       "art": "psql",
+      "vorgang": "pg16-A-abbruch",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -473,6 +515,7 @@
     {
       "nr": 43,
       "art": "psql",
+      "vorgang": "pg16-A-abbruch",
       "argumente": [],
       "install_sql": true,
       "rollback_sql": false,
@@ -481,6 +524,7 @@
     {
       "nr": 44,
       "art": "psql",
+      "vorgang": "pg16-A-abbruch",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -491,21 +535,20 @@
     },
     {
       "nr": 45,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
-      "install_sql": true,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-A-abbruch",
+      "argumente": [],
+      "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 46,
       "art": "psql",
+      "vorgang": "pg16-A-installation",
       "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
       ],
       "install_sql": false,
       "rollback_sql": false,
@@ -514,6 +557,7 @@
     {
       "nr": 47,
       "art": "psql",
+      "vorgang": "pg16-A-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -525,39 +569,31 @@
     {
       "nr": 48,
       "art": "psql",
+      "vorgang": "pg16-A-installation",
       "argumente": [
         "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
       ],
-      "install_sql": false,
-      "rollback_sql": true,
+      "install_sql": true,
+      "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 49,
       "art": "psql",
+      "vorgang": "pg16-A-installation",
       "argumente": [
         "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
       ],
       "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 50,
-      "art": "psql_spawn_install",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
-      "install_sql": true,
       "rollback_sql": false,
       "katalog_readback": false
     },
     {
-      "nr": 51,
+      "nr": 50,
       "art": "psql",
+      "vorgang": "pg16-A-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -567,21 +603,30 @@
       "katalog_readback": true
     },
     {
+      "nr": 51,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-A-installation",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
       "nr": 52,
       "art": "psql",
+      "vorgang": "pg16-A-unbestaetigt",
       "argumente": [
         "-c",
-        "SET statement_timeout = '1ms'",
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
       ],
-      "install_sql": true,
+      "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 53,
       "art": "psql",
+      "vorgang": "pg16-A-unbestaetigt",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -592,7 +637,8 @@
     },
     {
       "nr": 54,
-      "art": "psql",
+      "art": "psql_spawn_install",
+      "vorgang": "pg16-A-unbestaetigt",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -604,17 +650,7 @@
     {
       "nr": 55,
       "art": "psql",
-      "argumente": [
-        "-c",
-        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 56,
-      "art": "psql",
+      "vorgang": "pg16-A-unbestaetigt",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -624,11 +660,21 @@
       "katalog_readback": true
     },
     {
+      "nr": 56,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-A-unbestaetigt",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
       "nr": 57,
       "art": "psql",
+      "vorgang": "pg16-A-timeout",
       "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
       ],
       "install_sql": false,
       "rollback_sql": false,
@@ -637,190 +683,19 @@
     {
       "nr": 58,
       "art": "psql",
+      "vorgang": "pg16-A-timeout",
       "argumente": [
-        "-c",
-        "REVOKE SELECT ON mfa_wiederherstellung_private.codes FROM authenticated"
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
       ],
       "install_sql": false,
       "rollback_sql": false,
-      "katalog_readback": false
+      "katalog_readback": true
     },
     {
       "nr": 59,
       "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": true,
-      "katalog_readback": false
-    },
-    {
-      "nr": 60,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
-      "install_sql": true,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 61,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 62,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": true,
-      "katalog_readback": false
-    },
-    {
-      "nr": 63,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 64,
-      "art": "psql",
-      "argumente": [
-        "-c",
-        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 65,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 66,
-      "art": "psql",
-      "argumente": [],
-      "install_sql": true,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 67,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 68,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
-      "install_sql": true,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 69,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 70,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 71,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": true,
-      "katalog_readback": false
-    },
-    {
-      "nr": 72,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 73,
-      "art": "psql_spawn_install",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
-      "install_sql": true,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 74,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 75,
-      "art": "psql",
+      "vorgang": "pg16-A-timeout",
       "argumente": [
         "-c",
         "SET statement_timeout = '1ms'",
@@ -832,8 +707,194 @@
       "katalog_readback": false
     },
     {
+      "nr": 60,
+      "art": "psql",
+      "vorgang": "pg16-A-timeout",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 61,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-A-timeout",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 62,
+      "art": "psql",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 63,
+      "art": "psql",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 64,
+      "art": "psql",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 65,
+      "art": "psql",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 66,
+      "art": "psql",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "-c",
+        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 67,
+      "art": "psql",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 68,
+      "art": "psql",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 69,
+      "art": "stop",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "abweichender_katalog"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 70,
+      "art": "sperre_probe",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [
+        "abgelehnt",
+        "abweichender_katalog"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 71,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-A-abweichend",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 72,
+      "art": "psql",
+      "vorgang": "pg16-A-rueckbau",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 73,
+      "art": "psql",
+      "vorgang": "pg16-A-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 74,
+      "art": "psql",
+      "vorgang": "pg16-A-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 75,
+      "art": "psql",
+      "vorgang": "pg16-A-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
       "nr": 76,
       "art": "psql",
+      "vorgang": "pg16-A-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -845,28 +906,19 @@
     {
       "nr": 77,
       "art": "psql",
+      "vorgang": "pg16-A-rueckbau",
       "argumente": [
         "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
       ],
-      "install_sql": true,
-      "rollback_sql": false,
+      "install_sql": false,
+      "rollback_sql": true,
       "katalog_readback": false
     },
     {
       "nr": 78,
       "art": "psql",
-      "argumente": [
-        "-c",
-        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 79,
-      "art": "psql",
+      "vorgang": "pg16-A-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -876,11 +928,21 @@
       "katalog_readback": true
     },
     {
+      "nr": 79,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-A-rueckbau",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
       "nr": 80,
       "art": "psql",
+      "vorgang": "pg16-B-abbruch",
       "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
       ],
       "install_sql": false,
       "rollback_sql": false,
@@ -889,43 +951,41 @@
     {
       "nr": 81,
       "art": "psql",
+      "vorgang": "pg16-B-abbruch",
       "argumente": [
-        "-c",
-        "REVOKE SELECT ON mfa_wiederherstellung_private.codes FROM authenticated"
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
       ],
       "install_sql": false,
       "rollback_sql": false,
-      "katalog_readback": false
+      "katalog_readback": true
     },
     {
       "nr": 82,
       "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": true,
-      "katalog_readback": false
-    },
-    {
-      "nr": 83,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
+      "vorgang": "pg16-B-abbruch",
+      "argumente": [],
       "install_sql": true,
       "rollback_sql": false,
       "katalog_readback": false
     },
     {
-      "nr": 84,
+      "nr": 83,
       "art": "psql",
+      "vorgang": "pg16-B-abbruch",
       "argumente": [
         "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
       ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 84,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-B-abbruch",
+      "argumente": [],
       "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": false
@@ -933,17 +993,19 @@
     {
       "nr": 85,
       "art": "psql",
+      "vorgang": "pg16-B-installation",
       "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
       ],
       "install_sql": false,
-      "rollback_sql": true,
+      "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 86,
       "art": "psql",
+      "vorgang": "pg16-B-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -955,47 +1017,7 @@
     {
       "nr": 87,
       "art": "psql",
-      "argumente": [
-        "-c",
-        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 88,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 89,
-      "art": "psql",
-      "argumente": [],
-      "install_sql": true,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 90,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 91,
-      "art": "psql",
+      "vorgang": "pg16-B-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -1005,8 +1027,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 92,
+      "nr": 88,
       "art": "psql",
+      "vorgang": "pg16-B-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -1016,8 +1039,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 93,
+      "nr": 89,
       "art": "psql",
+      "vorgang": "pg16-B-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1027,19 +1051,30 @@
       "katalog_readback": true
     },
     {
-      "nr": 94,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
-      ],
+      "nr": 90,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-B-installation",
+      "argumente": [],
       "install_sql": false,
-      "rollback_sql": true,
+      "rollback_sql": false,
       "katalog_readback": false
     },
     {
-      "nr": 95,
+      "nr": 91,
       "art": "psql",
+      "vorgang": "pg16-B-unbestaetigt",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 92,
+      "art": "psql",
+      "vorgang": "pg16-B-unbestaetigt",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1049,8 +1084,9 @@
       "katalog_readback": true
     },
     {
-      "nr": 96,
+      "nr": 93,
       "art": "psql_spawn_install",
+      "vorgang": "pg16-B-unbestaetigt",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -1060,8 +1096,42 @@
       "katalog_readback": false
     },
     {
+      "nr": 94,
+      "art": "psql",
+      "vorgang": "pg16-B-unbestaetigt",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 95,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-B-unbestaetigt",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 96,
+      "art": "psql",
+      "vorgang": "pg16-B-timeout",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
       "nr": 97,
       "art": "psql",
+      "vorgang": "pg16-B-timeout",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1073,6 +1143,7 @@
     {
       "nr": 98,
       "art": "psql",
+      "vorgang": "pg16-B-timeout",
       "argumente": [
         "-c",
         "SET statement_timeout = '1ms'",
@@ -1086,6 +1157,7 @@
     {
       "nr": 99,
       "art": "psql",
+      "vorgang": "pg16-B-timeout",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1096,21 +1168,20 @@
     },
     {
       "nr": 100,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
-      "install_sql": true,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-B-timeout",
+      "argumente": [],
+      "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 101,
       "art": "psql",
+      "vorgang": "pg16-B-abweichend",
       "argumente": [
         "-c",
-        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
       ],
       "install_sql": false,
       "rollback_sql": false,
@@ -1119,6 +1190,7 @@
     {
       "nr": 102,
       "art": "psql",
+      "vorgang": "pg16-B-abweichend",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1130,39 +1202,7 @@
     {
       "nr": 103,
       "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 104,
-      "art": "psql",
-      "argumente": [
-        "-c",
-        "REVOKE SELECT ON mfa_wiederherstellung_private.codes FROM authenticated"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 105,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": true,
-      "katalog_readback": false
-    },
-    {
-      "nr": 106,
-      "art": "psql",
+      "vorgang": "pg16-B-abweichend",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -1172,8 +1212,45 @@
       "katalog_readback": false
     },
     {
+      "nr": 104,
+      "art": "psql",
+      "vorgang": "pg16-B-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 105,
+      "art": "psql",
+      "vorgang": "pg16-B-abweichend",
+      "argumente": [
+        "-c",
+        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 106,
+      "art": "psql",
+      "vorgang": "pg16-B-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
       "nr": 107,
       "art": "psql",
+      "vorgang": "pg16-B-abweichend",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -1184,29 +1261,40 @@
     },
     {
       "nr": 108,
-      "art": "psql",
+      "art": "stop",
+      "vorgang": "pg16-B-abweichend",
       "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
+        "abweichender_katalog"
       ],
       "install_sql": false,
-      "rollback_sql": true,
+      "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 109,
-      "art": "psql",
+      "art": "sperre_probe",
+      "vorgang": "pg16-B-abweichend",
       "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+        "abgelehnt",
+        "abweichender_katalog"
       ],
       "install_sql": false,
       "rollback_sql": false,
-      "katalog_readback": true
+      "katalog_readback": false
     },
     {
       "nr": 110,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-B-abweichend",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 111,
       "art": "psql",
+      "vorgang": "pg16-B-rueckbau",
       "argumente": [
         "-c",
         "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
@@ -1216,8 +1304,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 111,
+      "nr": 112,
       "art": "psql",
+      "vorgang": "pg16-B-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1225,29 +1314,11 @@
       "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": true
-    },
-    {
-      "nr": 112,
-      "art": "psql",
-      "argumente": [],
-      "install_sql": true,
-      "rollback_sql": false,
-      "katalog_readback": false
     },
     {
       "nr": 113,
       "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": true
-    },
-    {
-      "nr": 114,
-      "art": "psql",
+      "vorgang": "pg16-B-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -1257,8 +1328,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 115,
+      "nr": 114,
       "art": "psql",
+      "vorgang": "pg16-B-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -1268,8 +1340,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 116,
+      "nr": 115,
       "art": "psql",
+      "vorgang": "pg16-B-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1279,8 +1352,9 @@
       "katalog_readback": true
     },
     {
-      "nr": 117,
+      "nr": 116,
       "art": "psql",
+      "vorgang": "pg16-B-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
@@ -1290,8 +1364,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 118,
+      "nr": 117,
       "art": "psql",
+      "vorgang": "pg16-B-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1301,19 +1376,30 @@
       "katalog_readback": true
     },
     {
+      "nr": 118,
+      "art": "vorgang_ende",
+      "vorgang": "pg16-B-rueckbau",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
       "nr": 119,
-      "art": "psql_spawn_install",
+      "art": "psql",
+      "vorgang": "pg17-A-abbruch",
       "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
       ],
-      "install_sql": true,
+      "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 120,
       "art": "psql",
+      "vorgang": "pg17-A-abbruch",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1325,12 +1411,8 @@
     {
       "nr": 121,
       "art": "psql",
-      "argumente": [
-        "-c",
-        "SET statement_timeout = '1ms'",
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
+      "vorgang": "pg17-A-abbruch",
+      "argumente": [],
       "install_sql": true,
       "rollback_sql": false,
       "katalog_readback": false
@@ -1338,6 +1420,7 @@
     {
       "nr": 122,
       "art": "psql",
+      "vorgang": "pg17-A-abbruch",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1348,21 +1431,20 @@
     },
     {
       "nr": 123,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
-      ],
-      "install_sql": true,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-A-abbruch",
+      "argumente": [],
+      "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": false
     },
     {
       "nr": 124,
       "art": "psql",
+      "vorgang": "pg17-A-installation",
       "argumente": [
         "-c",
-        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
       ],
       "install_sql": false,
       "rollback_sql": false,
@@ -1371,6 +1453,7 @@
     {
       "nr": 125,
       "art": "psql",
+      "vorgang": "pg17-A-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1382,39 +1465,7 @@
     {
       "nr": 126,
       "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 127,
-      "art": "psql",
-      "argumente": [
-        "-c",
-        "REVOKE SELECT ON mfa_wiederherstellung_private.codes FROM authenticated"
-      ],
-      "install_sql": false,
-      "rollback_sql": false,
-      "katalog_readback": false
-    },
-    {
-      "nr": 128,
-      "art": "psql",
-      "argumente": [
-        "-f",
-        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
-      ],
-      "install_sql": false,
-      "rollback_sql": true,
-      "katalog_readback": false
-    },
-    {
-      "nr": 129,
-      "art": "psql",
+      "vorgang": "pg17-A-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
@@ -1424,8 +1475,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 130,
+      "nr": 127,
       "art": "psql",
+      "vorgang": "pg17-A-installation",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
@@ -1435,8 +1487,322 @@
       "katalog_readback": false
     },
     {
+      "nr": 128,
+      "art": "psql",
+      "vorgang": "pg17-A-installation",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 129,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-A-installation",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 130,
+      "art": "psql",
+      "vorgang": "pg17-A-unbestaetigt",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
       "nr": 131,
       "art": "psql",
+      "vorgang": "pg17-A-unbestaetigt",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 132,
+      "art": "psql_spawn_install",
+      "vorgang": "pg17-A-unbestaetigt",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 133,
+      "art": "psql",
+      "vorgang": "pg17-A-unbestaetigt",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 134,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-A-unbestaetigt",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 135,
+      "art": "psql",
+      "vorgang": "pg17-A-timeout",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 136,
+      "art": "psql",
+      "vorgang": "pg17-A-timeout",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 137,
+      "art": "psql",
+      "vorgang": "pg17-A-timeout",
+      "argumente": [
+        "-c",
+        "SET statement_timeout = '1ms'",
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 138,
+      "art": "psql",
+      "vorgang": "pg17-A-timeout",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 139,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-A-timeout",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 140,
+      "art": "psql",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 141,
+      "art": "psql",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 142,
+      "art": "psql",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 143,
+      "art": "psql",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 144,
+      "art": "psql",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "-c",
+        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 145,
+      "art": "psql",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 146,
+      "art": "psql",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 147,
+      "art": "stop",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "abweichender_katalog"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 148,
+      "art": "sperre_probe",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [
+        "abgelehnt",
+        "abweichender_katalog"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 149,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-A-abweichend",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 150,
+      "art": "psql",
+      "vorgang": "pg17-A-rueckbau",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 151,
+      "art": "psql",
+      "vorgang": "pg17-A-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 152,
+      "art": "psql",
+      "vorgang": "pg17-A-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 153,
+      "art": "psql",
+      "vorgang": "pg17-A-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 154,
+      "art": "psql",
+      "vorgang": "pg17-A-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 155,
+      "art": "psql",
+      "vorgang": "pg17-A-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
@@ -1446,8 +1812,9 @@
       "katalog_readback": false
     },
     {
-      "nr": 132,
+      "nr": 156,
       "art": "psql",
+      "vorgang": "pg17-A-rueckbau",
       "argumente": [
         "-f",
         "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
@@ -1455,6 +1822,463 @@
       "install_sql": false,
       "rollback_sql": false,
       "katalog_readback": true
+    },
+    {
+      "nr": 157,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-A-rueckbau",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 158,
+      "art": "psql",
+      "vorgang": "pg17-B-abbruch",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 159,
+      "art": "psql",
+      "vorgang": "pg17-B-abbruch",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 160,
+      "art": "psql",
+      "vorgang": "pg17-B-abbruch",
+      "argumente": [],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 161,
+      "art": "psql",
+      "vorgang": "pg17-B-abbruch",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 162,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-B-abbruch",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 163,
+      "art": "psql",
+      "vorgang": "pg17-B-installation",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 164,
+      "art": "psql",
+      "vorgang": "pg17-B-installation",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 165,
+      "art": "psql",
+      "vorgang": "pg17-B-installation",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 166,
+      "art": "psql",
+      "vorgang": "pg17-B-installation",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 167,
+      "art": "psql",
+      "vorgang": "pg17-B-installation",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 168,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-B-installation",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 169,
+      "art": "psql",
+      "vorgang": "pg17-B-unbestaetigt",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 170,
+      "art": "psql",
+      "vorgang": "pg17-B-unbestaetigt",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 171,
+      "art": "psql_spawn_install",
+      "vorgang": "pg17-B-unbestaetigt",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 172,
+      "art": "psql",
+      "vorgang": "pg17-B-unbestaetigt",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 173,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-B-unbestaetigt",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 174,
+      "art": "psql",
+      "vorgang": "pg17-B-timeout",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 175,
+      "art": "psql",
+      "vorgang": "pg17-B-timeout",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 176,
+      "art": "psql",
+      "vorgang": "pg17-B-timeout",
+      "argumente": [
+        "-c",
+        "SET statement_timeout = '1ms'",
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 177,
+      "art": "psql",
+      "vorgang": "pg17-B-timeout",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 178,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-B-timeout",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 179,
+      "art": "psql",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 180,
+      "art": "psql",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 181,
+      "art": "psql",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 182,
+      "art": "psql",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 183,
+      "art": "psql",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "-c",
+        "GRANT SELECT ON mfa_wiederherstellung_private.codes TO authenticated"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 184,
+      "art": "psql",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 185,
+      "art": "psql",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 186,
+      "art": "stop",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "abweichender_katalog"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 187,
+      "art": "sperre_probe",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [
+        "abgelehnt",
+        "abweichender_katalog"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 188,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-B-abweichend",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 189,
+      "art": "psql",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [
+        "-c",
+        "\n    CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;\n    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role;\n    CREATE SCHEMA auth;\n    CREATE TABLE auth.users (id uuid PRIMARY KEY);\n    CREATE TABLE auth.mfa_factors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, status text NOT NULL, created_at timestamptz NOT NULL);\n    CREATE TABLE auth.sessions (user_id uuid NOT NULL, aal text);\n    INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');\n    CREATE FUNCTION public.mfa_p01_auth_users_bestand() RETURNS trigger\n    LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$;\n    CREATE TRIGGER mfa_p01_auth_users_bestand\n      BEFORE UPDATE ON auth.users\n      FOR EACH ROW EXECUTE FUNCTION public.mfa_p01_auth_users_bestand();"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 190,
+      "art": "psql",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 191,
+      "art": "psql",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/install.sql"
+      ],
+      "install_sql": true,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 192,
+      "art": "psql",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/nachpruefung.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
+    },
+    {
+      "nr": 193,
+      "art": "psql",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 194,
+      "art": "psql",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/db/mfa-wiederherstellung-1/rollback.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": true,
+      "katalog_readback": false
+    },
+    {
+      "nr": 195,
+      "art": "psql",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [
+        "-f",
+        "/agent/repos/jetnity/scripts/mfa-p01-katalog-kanal/katalog-normalisiert.sql"
+      ],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": true
+    },
+    {
+      "nr": 196,
+      "art": "vorgang_ende",
+      "vorgang": "pg17-B-rueckbau",
+      "argumente": [],
+      "install_sql": false,
+      "rollback_sql": false,
+      "katalog_readback": false
     }
   ],
   "install_aufrufe": 32

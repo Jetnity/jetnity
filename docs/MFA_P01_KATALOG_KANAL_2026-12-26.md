@@ -1,10 +1,10 @@
 # MFA-P0.1-NATIVE – Katalogdelta und Kanalqualifikation
 
 Stand: 26. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 14», MFA-P0.1-NATIVE und Folgeauftrag **MFA-P0.1-NATIVE-R1**  
+Auftrag: «Jetnity Arbeitsplan Update 14», MFA-P0.1-NATIVE, Folgeauftrag **MFA-P0.1-NATIVE-R1** und **MFA-P0.1-NATIVE-R2**  
 Branch: `diagnose/mfa-p01-katalog-kanal-20261226`  
 Basis: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
-Vorgänger-Head: `28b9eabcba0487feda6d38cd174b9c0ea970c86c` (archiviert unter `scripts/mfa-p01-katalog-kanal/evidence/archiv-28b9eabc/`)  
+Vorgänger-Heads: `28b9eabcba0487feda6d38cd174b9c0ea970c86c` (`evidence/archiv-28b9eabc/`), R1 `1dd37953f409c034e49d252d6aac9a170466078c` (`evidence/archiv-1dd37953/`)  
 Status: **STOP zur unabhängigen Exact-Head-TL-Abnahme.** Kein Ready, kein Merge, kein Deploy, keine Installation, keine MFA-Aktivierung. CHF 0.
 
 Das SQL-Paket bleibt **UNAPPLIED**. `rollback.sql` und alle anderen Dateien unter `scripts/db/mfa-wiederherstellung-1/` sind unverändert. Es gab keine Production- und keine gehostete Datenbankabfrage. `docs/ACTIVE_WORK_STATUS.md` bleibt unverändert.
@@ -16,7 +16,8 @@ Das SQL-Paket bleibt **UNAPPLIED**. `rollback.sql` und alle anderen Dateien unte
 | N01 Paketidentität | PASS. `install.sql` `71f1616d…a001`, Funktionsrumpf `a5ce7d2c…279c` |
 | R1.1 Konstellation A | PG 16 und 17: K3 = K1. Funktioneller Rückbau entfernt die RI-Trigger. **K4 ≠ K0** wegen `auth.users.relhastriggers` |
 | R1.1 Konstellation B | PG 16 und 17: bestehender Trigger und Funktion bleiben erhalten. **K4 = K0** |
-| R1.2 Kanal | Vollkatalogvergleich. Unbestätigter Ausgang bleibt `UNBESTAETIGT` bis zum Readback. STOP ohne neuen `install.sql`-Aufruf, gezählt im Protokoll |
+| R1.2 Kanal | Vollkatalogvergleich. Unbestätigter Ausgang bleibt `UNBESTAETIGT` bis zum Readback |
+| R2 Kontrollfluss | STOP sperrt den Vorgang und beendet ihn. Rückbau läuft in einem eigenen Cluster. Protokoll bis Vorgangsende ohne weiteren `install.sql`-Aufruf |
 | R1.3 BG1 | Konstellation A: **14** betroffene Fixture-Schlüssel (13 neu, 1 geändert, 0 entfernt). Konstellation B: 13 neu, 0 geändert. V11 bleibt `CANDIDATE / UNAPPLIED` |
 | N04 Regression #1388 | 30/30 PASS auf 16.16 und 17.12 |
 
@@ -50,9 +51,24 @@ Eine abgebrochene Installation ohne COMMIT setzt das Flag in A nicht.
 
 Unbestätigter Ausgang nach SIGKILL: vor dem Readback `UNBESTAETIGT`, keine Erfolgsmeldung, keine Rollback-Deutung. Erst der unabhängige Vollkatalog-Readback klassifiziert.
 
-Abweichender Katalog nach `GRANT SELECT`: Entscheidung `STOP`. Das Aufrufprotokoll zeigt denselben `install.sql`-Zähler vor und nach dem STOP. Es folgt kein weiterer Installationsaufruf.
+## R2 – Verbindlicher STOP und getrennte Prüfvorgänge
 
-Nachweis: `kanal-qualifikation.json`, `aufruf-protokoll.json`.
+Jeder Kanalvorgang startet einen eigenen Wegwerf-Cluster:
+
+1. abgebrochene Transaktion
+2. ordnungsgemässe Installation
+3. unbestätigter Ausgang nach SIGKILL
+4. Timeout
+5. abweichender Katalog
+6. ordnungsgemässer Rückbau
+
+Vorgang 5 setzt nach dem Vollkatalog-Readback `ABWEICHEND` die Entscheidung `STOP`. `setzeStop()` sperrt danach jeden weiteren `install.sql`-Aufruf. Eine anschliessende Probe wird vor dem Start von `psql` abgelehnt und als `sperre_probe` protokolliert, nicht als Installationsaufruf. Danach folgt `vorgang_ende`. In allen vier Läufen (PG16/PG17, A/B) stehen zwischen `STOP` und `vorgang_ende` nur `sperre_probe` und `vorgang_ende`. `install_aufrufe_nach_stop` ist 0. Nach dem Vorgangsende gibt es in demselben Vorgang keinen weiteren Protokolleintrag.
+
+Der ordnungsgemässe Rückbau ist Vorgang 6 in einem neuen Cluster, nicht die Fortsetzung des gesperrten Vorgangs. Konstellation A bleibt `K4 ≠ K0`, Konstellation B bleibt `K4 = K0`.
+
+`zusammenfassung.json` prüft zusätzlich `K3 = K1`, die Katalogidentitäten beider Konstellationen und die BG1-Ergebnisse auf PG 16 und PG 17: A 13 neu / 1 geändert / 0 entfernt = 14, B 13 neu und Rückbau identisch.
+
+Nachweis: `kanal-qualifikation.json`, `aufruf-protokoll.json`, `zusammenfassung.json`.
 
 ## R1.3 – BG1-Vertragsparität
 
@@ -85,4 +101,6 @@ Geschützte Dateien bytegleich zu `main`.
 
 Der Rest `auth.users.relhastriggers` tritt in der Fixture nur auf, wenn `auth.users` vorher keine Trigger hatte. Ob Production `auth.users` bereits Trigger trägt, ist hier nicht geprüft. Eine Paketänderung bleibt ein eigener Entscheid und ist in diesem Auftrag ausgeschlossen.
 
-Nächster Schritt: STOP zur unabhängigen Exact-Head-TL-Abnahme.
+R1.1, R1.3 und die Regression bleiben erhalten. `katalog-normalisiert.sql` ist unverändert.
+
+Nächster Schritt: STOP zur unabhängigen Exact-Head-TL-Abnahme von R2.
