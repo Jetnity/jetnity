@@ -1,0 +1,13 @@
+  1188	test('Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation', { timeout: 240_000 }, async () => {
+  1189	  const reise = aprilHarnessReise()
+  1190	  for (const zurueckhalten of [false, true]) {
+  1191	    const { context, page, errors } = await oeffnenRueckkehr(reise, 1280, 112, 100, zurueckhalten)
+  1192	    try {
+  1193	      const vorher = await rueckkehrFallStarten(page)
+  1194	      await rueckkehrAbschlussNachweisen(page, vorher, true)
+  1195	      assert.deepEqual(errors, [])
+  1196	    } finally {
+  1197	      await context.close()
+  1198	    }
+  1199	  }
+  1200	})

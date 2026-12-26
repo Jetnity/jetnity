@@ -1,0 +1,1065 @@
+{
+  "zusammenfassung": {
+    "laeufe": 12,
+    "pass": 11,
+    "fail": 1,
+    "fails": [
+      {
+        "nr": 1,
+        "fail": true,
+        "iterationen": [
+          {
+            "zurueckhalten": false,
+            "dauer": 3,
+            "vorher": {
+              "y": 194,
+              "listener": {
+                "scroll": 2,
+                "scrollend": 0,
+                "wheel": 0,
+                "touchstart": 1,
+                "pointerdown": 1,
+                "keydown": 0
+              }
+            },
+            "lage": {
+              "halten": false,
+              "aktiv": true,
+              "gleicheIdentitaet": true,
+              "top": 72.703125,
+              "hoehe": 44,
+              "sichtbar": 39.296875,
+              "voll": false,
+              "oben": 73,
+              "unten": 112,
+              "band": 39,
+              "y": 2433,
+              "holdRaf": 1,
+              "pending": [
+                {
+                  "id": 104,
+                  "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
+                }
+              ],
+              "listener": {
+                "scroll": 2,
+                "scrollend": 0,
+                "wheel": 0,
+                "touchstart": 1,
+                "pointerdown": 1,
+                "keydown": 0
+              }
+            },
+            "nachFrame": {
+              "holdRaf": 0,
+              "y": 2433
+            },
+            "fail": true
+          }
+        ]
+      }
+    ]
+  },
+  "laeufeDaten": [
+    {
+      "nr": 1,
+      "fail": true,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 3,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 1,
+            "pending": [
+              {
+                "id": 104,
+                "quelle": "() => {\n          folgen2 = 0;\n          lesen3();\n          const aktiv = document.activeElement;\n          if (aktiv instanceof HTMLElement && fokusIstFremd(aktiv) && animationLaeuft(aktiv)) {\n            folgen2 = window.requestAnimation"
+              }
+            ],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": {
+            "holdRaf": 0,
+            "y": 2433
+          },
+          "fail": true
+        }
+      ]
+    },
+    {
+      "nr": 2,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 31,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 202,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 3,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 28,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 197,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 4,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 32,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 199,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 5,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 31,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 195,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 6,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 23,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 179,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 7,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 25,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 202,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 8,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 32,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 194,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 9,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 23,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 189,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 10,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 32,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 196,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 11,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 30,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 198,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    },
+    {
+      "nr": 12,
+      "fail": false,
+      "iterationen": [
+        {
+          "zurueckhalten": false,
+          "dauer": 36,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        },
+        {
+          "zurueckhalten": true,
+          "dauer": 186,
+          "vorher": {
+            "y": 194,
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "lage": {
+            "halten": false,
+            "aktiv": true,
+            "gleicheIdentitaet": true,
+            "top": 72.703125,
+            "hoehe": 44,
+            "sichtbar": 39.296875,
+            "voll": false,
+            "oben": 73,
+            "unten": 112,
+            "band": 39,
+            "y": 2433,
+            "holdRaf": 0,
+            "pending": [],
+            "listener": {
+              "scroll": 2,
+              "scrollend": 0,
+              "wheel": 0,
+              "touchstart": 1,
+              "pointerdown": 1,
+              "keydown": 0
+            }
+          },
+          "nachFrame": null,
+          "fail": false
+        }
+      ]
+    }
+  ]
+}

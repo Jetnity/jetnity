@@ -1,0 +1,49 @@
+Browserslist: browsers data (caniuse-lite) is 15 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+ok zurueckhalten=false #1 halt=28ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #2 halt=36ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #3 halt=37ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #4 halt=20ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #5 halt=39ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #6 halt=30ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #7 halt=39ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #8 halt=33ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #9 halt=33ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #10 halt=27ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #11 halt=35ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #12 halt=38ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #13 halt=37ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #14 halt=35ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #15 halt=37ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=false #16 halt=37ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #1 halt=202ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #2 halt=200ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #3 halt=202ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #4 halt=200ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #5 halt=187ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #6 halt=200ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #7 halt=203ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #8 halt=201ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #9 halt=204ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #10 halt=196ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #11 halt=187ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #12 halt=188ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #13 halt=198ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #14 halt=197ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #15 halt=191ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+ok zurueckhalten=true #16 halt=190ms sofort=0 frame1=0 frame2=0 ms50=0 y=2433->2433
+{
+  "version": "140.0.7339.16",
+  "height": 112,
+  "laeufeJeFall": 16,
+  "gesamt": 32,
+  "sofortHoldRafNichtNull": 0,
+  "nachEinemFrameNoch": 0,
+  "nach50msNoch": 0,
+  "yWechselNachHalt": 0,
+  "beispiele": []
+}
+EXIT:0

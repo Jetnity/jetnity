@@ -1,0 +1,1007 @@
+{
+  "zusammenfassung": {
+    "version": "140.0.7339.16",
+    "height": 112,
+    "laeufeJeFall": 16,
+    "gesamt": 32,
+    "sofortHoldRafNichtNull": 0,
+    "nachEinemFrameNoch": 0,
+    "nach50msNoch": 0,
+    "yWechselNachHalt": 0,
+    "beispiele": []
+  },
+  "faelle": [
+    {
+      "nr": 1,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 28,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 2,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 36,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 3,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 37,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 4,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 20,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 5,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 39,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 6,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 30,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 7,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 39,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 8,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 33,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 9,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 33,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 10,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 27,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 11,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 35,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 12,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 38,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 13,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 37,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 14,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 35,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 15,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 37,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 16,
+      "height": 112,
+      "zurueckhalten": false,
+      "haltEndeMs": 37,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 1,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 202,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 2,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 200,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 3,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 202,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 4,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 200,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 5,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 187,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 6,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 200,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 7,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 203,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 8,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 201,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 9,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 204,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 10,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 196,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 11,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 187,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 12,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 188,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 13,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 198,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 14,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 197,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 15,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 191,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    },
+    {
+      "nr": 16,
+      "height": 112,
+      "zurueckhalten": true,
+      "haltEndeMs": 190,
+      "sofort": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "pending": [],
+        "y": 2433,
+        "listenerScroll": 2,
+        "listenerScrollend": 0
+      },
+      "nachEinemFrame": {
+        "halten": false,
+        "holdRaf": 0,
+        "ids": [],
+        "y": 2433
+      },
+      "nachZweiFrames": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      },
+      "nach50ms": {
+        "halten": false,
+        "holdRaf": 0,
+        "y": 2433
+      }
+    }
+  ]
+}

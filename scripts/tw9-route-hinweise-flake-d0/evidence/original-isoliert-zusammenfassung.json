@@ -1,0 +1,114 @@
+{
+  "label": "original-isoliert",
+  "begonnen": "2026-12-26T04:43:04.299Z",
+  "beendet": "2026-12-26T04:49:43.221Z",
+  "cwd": "/agent/repos/jetnity",
+  "testDatei": "lib/trips/trip-audit-v1/route-hinweise-browser.test.ts",
+  "muster": "Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation",
+  "laeufe": 20,
+  "parallel": 1,
+  "pass": 9,
+  "fail": 11,
+  "fehlerrate": "11/20",
+  "dauerMs": [
+    29944,
+    11984,
+    30147,
+    11776,
+    29345,
+    12062,
+    12208,
+    12562,
+    12473,
+    12045,
+    12078,
+    29657,
+    29070,
+    11359,
+    11516,
+    29654,
+    30282,
+    29601,
+    29984,
+    11166
+  ],
+  "fails": [
+    {
+      "nr": 2,
+      "code": 1,
+      "dauerMs": 11984,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 4,
+      "code": 1,
+      "dauerMs": 11776,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 6,
+      "code": 1,
+      "dauerMs": 12062,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 7,
+      "code": 1,
+      "dauerMs": 12208,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 8,
+      "code": 1,
+      "dauerMs": 12562,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 9,
+      "code": 1,
+      "dauerMs": 12473,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 10,
+      "code": 1,
+      "dauerMs": 12045,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 11,
+      "code": 1,
+      "dauerMs": 12078,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 14,
+      "code": 1,
+      "dauerMs": 11359,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 15,
+      "code": 1,
+      "dauerMs": 11516,
+      "actual": 1,
+      "expected": 0
+    },
+    {
+      "nr": 20,
+      "code": 1,
+      "dauerMs": 11166,
+      "actual": 1,
+      "expected": 0
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+  1030	async function rueckkehrAbschlussNachweisen(page: Page, vorher: { y: number; listener: RueckkehrListener }, geometrie: boolean) {
+  1031	  const knopf = page.locator('[data-audit-rueckkehr] [data-schritt-rueckkehr]')
+  1032	  await knopf.waitFor()
+  1033	  const begonnen = Date.now()
+  1034	  await page.waitForFunction(() => !document.querySelector('[data-rueckkehr-sicht-halten]'), undefined, { timeout: 3000 })
+  1035	  const dauer = Date.now() - begonnen
+  1036	  assert.equal(dauer < 3000, true, 'Rückkehrkorrektur endet vor dem Sicherheitsabbruch')
+  1037	  const lage = await knopf.evaluate((element) => {
+  1038	    const rect = element.getBoundingClientRect()
+  1039	    const sichtbar = Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0))
+  1040	    const kandidaten = [
+  1041	      document.querySelector('header'),
+  1042	      ...document.querySelectorAll('[data-workspace-mode-nav]'),
+  1043	      document.querySelector('nav[aria-label="Reise"]'),
+  1044	    ]
+  1045	    let oben = 0
+  1046	    let unten = innerHeight
+  1047	    for (const el of kandidaten) {
+  1048	      if (!(el instanceof HTMLElement)) continue
+  1049	      const stil = getComputedStyle(el)
+  1050	      if (stil.position !== 'sticky' && stil.position !== 'fixed') continue
+  1051	      if (stil.display === 'none' || stil.visibility === 'hidden') continue
+  1052	      const band = el.getBoundingClientRect()
+  1053	      if (band.height <= 0 || band.width <= 0) continue
+  1054	      if (band.bottom > 0 && band.top < innerHeight * 0.5) oben = Math.max(oben, band.bottom)
+  1055	      if (band.top >= innerHeight * 0.5) unten = Math.min(unten, band.top)
+  1056	    }
+  1057	    const stand = (window as Window & { __rueckkehrStand?: RueckkehrStand }).__rueckkehrStand
+  1058	    if (!stand) throw new Error('Rückkehrstand fehlt')
+  1059	    return {
+  1060	      halten: Boolean(document.querySelector('[data-rueckkehr-sicht-halten]')),
+  1061	      aktiv: document.activeElement === element,
+  1062	      gleicheIdentitaet: (window as Window & { __rueckkehrKnopf?: Element }).__rueckkehrKnopf === element,
+  1063	      top: rect.top,
+  1064	      bottom: rect.bottom,
+  1065	      hoehe: rect.height,
+  1066	      sichtbar,
+  1067	      voll: sichtbar === rect.height && rect.top >= 0 && rect.bottom <= innerHeight,
+  1068	      oben,
+  1069	      unten,
+  1070	      band: unten - oben,
+  1071	      y: window.scrollY,
+  1072	      smooth: getComputedStyle(document.documentElement).scrollBehavior,
+  1073	      onscrollend: 'onscrollend' in window,
+  1074	      holdRaf: stand.holdRaf.length,
+  1075	      listener: {
+  1076	        scroll: stand.scrollAdd - stand.scrollRemove,
+  1077	        scrollend: stand.scrollendAdd - stand.scrollendRemove,
+  1078	        wheel: stand.wheelAdd - stand.wheelRemove,
+  1079	        touchstart: stand.touchAdd - stand.touchRemove,
+  1080	        pointerdown: stand.pointerAdd - stand.pointerRemove,
+  1081	        keydown: stand.keyAdd - stand.keyRemove,
+  1082	      },
+  1083	    }
+  1084	  })
+  1085	  assert.equal(lage.halten, false)
+  1086	  assert.equal(lage.aktiv, true)
+  1087	  assert.equal(lage.gleicheIdentitaet, true)
+  1088	  assert.equal(lage.smooth, 'smooth')
+  1089	  assert.equal(lage.onscrollend, true)
+  1090	  assert.equal(lage.holdRaf, 0)

@@ -1,0 +1,20 @@
+   971	      window.__rueckkehrStand = stand;
+   972	      const offen = new Set();
+   973	      const origRaf = window.requestAnimationFrame.bind(window);
+   974	      const origCancel = window.cancelAnimationFrame.bind(window);
+   975	      window.requestAnimationFrame = (cb) => {
+   976	        const halten = Boolean(document.querySelector('[data-rueckkehr-sicht-halten]'));
+   977	        const id = origRaf((t) => {
+   978	          offen.delete(id);
+   979	          stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
+   980	          cb(t);
+   981	        });
+   982	        offen.add(id);
+   983	        if (halten) stand.holdRaf.push(id);
+   984	        return id;
+   985	      };
+   986	      window.cancelAnimationFrame = (id) => {
+   987	        offen.delete(id);
+   988	        stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
+   989	        return origCancel(id);
+   990	      };

@@ -1,0 +1,274 @@
+Browserslist: browsers data (caniuse-lite) is 15 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
+ok h=112 holdScrollend=false #1 halt=26ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #2 halt=23ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #3 halt=33ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #4 halt=21ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #5 halt=37ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #6 halt=21ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #7 halt=27ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #8 halt=36ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #9 halt=29ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #10 halt=37ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #11 halt=31ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=false #12 halt=27ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #1 halt=201ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #2 halt=198ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #3 halt=196ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #4 halt=198ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #5 halt=198ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #6 halt=200ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #7 halt=193ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #8 halt=197ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #9 halt=199ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #10 halt=188ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #11 halt=194ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=112 holdScrollend=true #12 halt=193ms holdRaf=0 band=39 hoehe=44 y=2433 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #1 halt=30ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #2 halt=47ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #3 halt=49ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #4 halt=49ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #5 halt=41ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #6 halt=53ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #7 halt=33ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #8 halt=51ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #9 halt=46ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #10 halt=48ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #11 halt=49ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=false #12 halt=37ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #1 halt=207ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #2 halt=208ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #3 halt=205ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #4 halt=219ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #5 halt=218ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #6 halt=212ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #7 halt=212ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #8 halt=215ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #9 halt=220ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #10 halt=214ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #11 halt=214ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+ok h=120 holdScrollend=true #12 halt=209ms holdRaf=0 band=47 hoehe=44 y=2432 wechsel=0 maxDelta=0
+{
+  "kanal": "chromium",
+  "version": "140.0.7339.16",
+  "laeufeJeKombi": 12,
+  "hoehen": [
+    112,
+    120
+  ],
+  "gesamt": 48,
+  "originalHoldRafFail": 0,
+  "timeout": 0,
+  "oszillation1px": 0,
+  "holdRafWerte": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "haltEndeMs": [
+    26,
+    23,
+    33,
+    21,
+    37,
+    21,
+    27,
+    36,
+    29,
+    37,
+    31,
+    27,
+    201,
+    198,
+    196,
+    198,
+    198,
+    200,
+    193,
+    197,
+    199,
+    188,
+    194,
+    193,
+    30,
+    47,
+    49,
+    49,
+    41,
+    53,
+    33,
+    51,
+    46,
+    48,
+    49,
+    37,
+    207,
+    208,
+    205,
+    219,
+    218,
+    212,
+    212,
+    215,
+    220,
+    214,
+    214,
+    209
+  ],
+  "band": [
+    39,
+    47
+  ],
+  "knopfHoehe": [
+    44
+  ],
+  "wechsel": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "maxDelta": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}
+EXIT:0
