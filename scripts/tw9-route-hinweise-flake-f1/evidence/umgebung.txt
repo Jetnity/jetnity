@@ -1,0 +1,6 @@
+date=2026-12-26T22:23:53Z
+node=v22.24.0
+head=4fc61bf86546a7524f91952edb2641323c86ac7b
+branch=fix/tw9-route-hinweise-flake-f1-20261226
+base=7dc3279fc2476d8f7c03f60fc3eac7406bdf8815
+main_ci_5387=not_green_no_sync

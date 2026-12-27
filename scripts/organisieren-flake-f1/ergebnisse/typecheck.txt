@@ -1,0 +1,4 @@
+typecheck_first_exit=134
+typecheck_first_note=Node-Defaultheap OOM in dieser VM, kein Typfehler
+typecheck_retry=NODE_OPTIONS=--max-old-space-size=4096 npm run typecheck
+typecheck_retry_exit=0

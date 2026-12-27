@@ -1,0 +1,14 @@
+{
+  "errors": [
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig",
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig",
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig",
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig",
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig",
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig",
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig",
+    "Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig"
+  ],
+  "evaluateFehler": "page.evaluate: Error: Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig\n    at instrumentierungPruefen (<anonymous>:26:15)\n    at window.requestAnimationFrame (<anonymous>:45:7)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:47)\n    at new Promise (<anonymous>)\n    at eval (eval at evaluate (:291:30), <anonymous>:1:5)\n    at UtilityScript.evaluate (<anonymous>:293:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)",
+  "treffer": true
+}

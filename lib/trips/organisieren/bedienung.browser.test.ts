@@ -149,6 +149,30 @@ const taste = (fenster: Locator, name: string) => fenster.getByRole('button', { 
 /** Auch an der Grenze: `aria-disabled` hält Playwright sonst vom Klicken ab, einen Menschen nicht. */
 const druecken = async (fenster: Locator, name: string, mal = 1) => { for (let i = 0; i < mal; i += 1) await taste(fenster, name).click({ force: true }) }
 const stand = (fenster: Locator) => fenster.locator('output').allInnerTexts()
+const UNTERKUNFT_ZAEHLER = ['Erwachsene', 'Kinder', 'Zimmer'] as const
+
+/**
+ * Nur die regulären Unterkunft-Klickfolgen: normale Playwright-Aktionsprüfung, danach den
+ * exakten Output-Zwischenstand. `druecken()` bleibt für Grenzprüfungen unverändert.
+ */
+async function zaehlenSynchron(fenster: Locator, name: string, erwartet: readonly (readonly [string, string, string])[]) {
+  for (const zwischen of erwartet) {
+    await taste(fenster, name).click()
+    const outputs = fenster.locator('output')
+    for (const [i, wert] of zwischen.entries()) {
+      await outputs.nth(i).filter({ hasText: new RegExp(`^${wert}$`) }).waitFor()
+      assert.equal(await fenster.getByRole('group', { name: UNTERKUNFT_ZAEHLER[i], exact: true }).locator('output').innerText(), wert)
+    }
+    assert.deepEqual(await stand(fenster), [...zwischen])
+  }
+}
+
+/** #1387: zwei angekommene Klicks dürfen nicht denselben alten Stand lesen. Keine Zwischenstandswartezeit. */
+async function raschKlicken(fenster: Locator, name: string, mal: number) {
+  await taste(fenster, name).evaluate((el, n) => {
+    for (let i = 0; i < n; i += 1) (el as HTMLButtonElement).click()
+  }, mal)
+}
 
 describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () => {
   for (const name of MOTOREN) {
@@ -312,12 +336,12 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         assert.deepEqual(await gesucht(), ['1', '0', '1'])
 
         await ausloeser.click()
-        await druecken(fenster, 'Erwachsene hinzufügen', 2)
-        await druecken(fenster, 'Kinder hinzufügen', 2)
+        await zaehlenSynchron(fenster, 'Erwachsene hinzufügen', [['2', '0', '1'], ['3', '0', '1']])
+        await zaehlenSynchron(fenster, 'Kinder hinzufügen', [['3', '1', '1'], ['3', '2', '1']])
         await taste(fenster, 'Zimmer hinzufügen').click()
         assert.deepEqual(await gesucht(), ['3', '2', '2'])
         await ausloeser.click()
-        await druecken(fenster, 'Kinder verringern', 2)
+        await zaehlenSynchron(fenster, 'Kinder verringern', [['3', '1', '2'], ['3', '0', '2']])
         assert.deepEqual(await gesucht(), ['3', '0', '2'], 'Zurück auf null bleibt eine ausdrückliche Null')
 
         // Grenzen: höchstens 9 Erwachsene, 8 Kinder und ein Zimmer je Erwachsenen bis 8.
@@ -339,6 +363,28 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         await ausloeser.click()
         assert.deepEqual(await stand(fenster), ['–', '–', '–'], 'Zurücksetzen macht die Belegung wieder offen')
         assert.ok(abgefangen.every(url => url.origin === 'https://www.stay22.com'), String(abgefangen))
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    })
+
+    test(`${name}: Unterkunft zählt zwei rasche native Klicks ohne Zwischenstand`, async () => {
+      const { context, page, fehler } = await oeffnen(name)
+      try {
+        await reiter(page, 'unterkunft')
+        const suche = suchbereich(page, 'unterkunft'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
+        await ausloeser.click()
+        await taste(fenster, 'Erwachsene hinzufügen').click()
+        await taste(fenster, 'Zimmer hinzufügen').click()
+        await taste(fenster, 'Kinder auf 0 setzen').click()
+        assert.deepEqual(await stand(fenster), ['1', '0', '1'])
+        await raschKlicken(fenster, 'Erwachsene hinzufügen', 2)
+        await raschKlicken(fenster, 'Kinder hinzufügen', 2)
+        await fenster.locator('output').nth(0).filter({ hasText: /^3$/ }).waitFor()
+        await fenster.locator('output').nth(1).filter({ hasText: /^2$/ }).waitFor()
+        assert.deepEqual(await stand(fenster), ['3', '2', '1'], 'Zwei rasche native Klicks zählen beide Schritte')
+        await raschKlicken(fenster, 'Kinder verringern', 2)
+        await fenster.locator('output').nth(1).filter({ hasText: /^0$/ }).waitFor()
+        assert.deepEqual(await stand(fenster), ['3', '0', '1'], 'Rasche native Minus-Klicks zählen beide Schritte')
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
     })
