@@ -2,9 +2,11 @@
 
 Stand: 27. Dezember 2026  
 Auftrag: «Jetnity Arbeitsplan Update 14»  
+Sync: RP-02-P1-SYNC-1  
 Zustand: `PREPARED_DISABLED`  
 Branch: `feat/workspace-rp02-p1-20261227`  
-Basis: `5b212d7024a0ef0bb5f33de6af9d23daa61d62ca`  
+Ausgangsbasis: `5b212d7024a0ef0bb5f33de6af9d23daa61d62ca`  
+Zielbasis: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
 
@@ -75,25 +77,50 @@ Kein produktiver Pfad unter `app/`, `components/`, `hooks/`, `lib/` ausserhalb d
 
 `TripWorkspacePlan.tsx`, `Tagesleiste.tsx` und `etappen.css` bleiben unverändert.
 
-## Geschützte Hashes
+## RP-02-P1-SYNC-1
 
-Algorithmus: `git hash-object` auf der Basis `5b212d7024a0ef0bb5f33de6af9d23daa61d62ca`. Dieselben Werte prüft `scripts/workspace-rp02-p1/geschuetzte-hashes.json`.
+Regulärer Merge von `main` `5fac559aa4b5518e31669dc6235618b06bfac33a` in denselben Draft-PR. Kein Rebase, kein Force-Push. Ausgangs-Head `52880931048274c45a610db716a60a3e42d7952e`.
+
+Die vier TypeScript-Dateien unter `lib/trips/rp02-tagesnavigation-1/` bleiben byte-identisch:
 
 | Datei | Blob |
 | --- | --- |
-| `components/trips/TripWorkspacePlan.tsx` | `3adcab45eed3c6ffba406c20bfb077232289c647` |
+| `fixture.ts` | `b6238d1fc9fe5641792dcd10c543d5b71604e0aa` |
+| `modell.test.ts` | `f89f11ccb6fdd48977ee069324dc2aa5746732c3` |
+| `modell.ts` | `b1b418c1325850b7ee033bd84450ada8f13c892c` |
+| `zustand.ts` | `68db8adc98cef34d200ef65ab0fee7f78d27c079` |
+
+Wiederverwendete Verträge sind auf der neuen Basis unverändert: `chronologischeLaeufe`, `planTageFolgen`, `etappenAgenda` und `types/trips.ts`. `TripWorkspacePlan.tsx` liest weiter `chronologischeLaeufe(reise)` und `planTageFolgen(chronologie.laeufe)`. Es gibt keine fachliche Abweichung für das isolierte Lesemodell.
+
+Vorgelagerte Main-Änderung an geschützten Dateien, ausschliesslich aus RP-01 / WORKSPACE-A-D (`8b64bddfd`, Merge `#1407`):
+
+| Datei | Alter Blob | Neuer Blob | Grund |
+| --- | --- | --- | --- |
+| `components/trips/TripWorkspacePlan.tsx` | `3adcab45eed3c6ffba406c20bfb077232289c647` | `86eec155716d64c3b94d38ba6b19e721f2a8e6b8` | RP-01 blendet den Bestand «In deiner Reise» über dem Planinhalt ein. Chronologie und Tagesfolge bleiben. |
+| `components/trips/reiseplan/PlanRahmen.tsx` | `1b1dced38de7bfa21caea6507dc09cce24397e3a` | `6b6903f8436bfb51d58e8c28fbd8403c9a5c941b` | RP-01 setzt `data-plan-rahmen` am Planpanel. |
+| `components/trips/reiseplan/etappen.css` | `929fedb267e363a0083038410c82caa16f323d34` | `d6b65dbfb59360402012205a5f0c9d8a787bfe05` | RP-01 gibt dem Planpanel Rahmen, Radius und Kartenhintergrund; Marken-Schatten folgen `--card`. |
+
+Die übrigen 14 geschützten Dateien behalten denselben Blob.
+
+## Geschützte Hashes
+
+Algorithmus: `git hash-object` auf der Zielbasis `5fac559aa4b5518e31669dc6235618b06bfac33a`. Dieselben Werte prüft `scripts/workspace-rp02-p1/geschuetzte-hashes.json`.
+
+| Datei | Blob |
+| --- | --- |
+| `components/trips/TripWorkspacePlan.tsx` | `86eec155716d64c3b94d38ba6b19e721f2a8e6b8` |
 | `components/trips/reiseplan/Aufenthalt.tsx` | `57429e436ed296f8732af5e92a137d53131754b7` |
 | `components/trips/reiseplan/Etappenkarte.tsx` | `cce01d1ff9a97eb4c9b267be673b602ab56e528b` |
 | `components/trips/reiseplan/EtappenTage.tsx` | `2cee9512eb669111ee7826522424baabdc3295bd` |
 | `components/trips/reiseplan/PlanEintrag.tsx` | `7bdf1454a4a15b3025f3554415851e66791197e8` |
-| `components/trips/reiseplan/PlanRahmen.tsx` | `1b1dced38de7bfa21caea6507dc09cce24397e3a` |
+| `components/trips/reiseplan/PlanRahmen.tsx` | `6b6903f8436bfb51d58e8c28fbd8403c9a5c941b` |
 | `components/trips/reiseplan/Route.tsx` | `1bdd2a8ce1b71094be2779e48b5f2810ff395e08` |
 | `components/trips/reiseplan/StoppForm.tsx` | `27086b849a52728f1bc74c1dffa8cb24b2913ac2` |
 | `components/trips/reiseplan/StoppVorschau.tsx` | `47e12c29da20baeee313e9f077cf6e10a352a280` |
 | `components/trips/reiseplan/Strecke.tsx` | `135d2950cbdfbba297025168704822b8ea885545` |
 | `components/trips/reiseplan/Tagesansicht.tsx` | `c081ae6483d3bc7a4a4e3ae6cf60c2f5f62288bf` |
 | `components/trips/reiseplan/Tagesleiste.tsx` | `1b407aa75d193b55540d4a28d87b7e2c310583e4` |
-| `components/trips/reiseplan/etappen.css` | `929fedb267e363a0083038410c82caa16f323d34` |
+| `components/trips/reiseplan/etappen.css` | `d6b65dbfb59360402012205a5f0c9d8a787bfe05` |
 | `components/trips/reiseplan/knoepfe.ts` | `ff7250ac5081113fb3a4979ba8c8de214520725f` |
 | `lib/trips/etappen-tagesagenda.ts` | `bc0de4050cea0fcb54de1995f0f8afdbbee1e834` |
 | `lib/trips/n12-chronology-1/laeufe.ts` | `789c61cfff345c7c351c50248b64032ce2414dbd` |
@@ -120,6 +147,17 @@ Lokale `test:core`-Abweichungen, die auf derselben Basis `5b212d70` ohne diesen 
 
 Diese lokalen Abweichungen gehören nicht zu RP-02-P1. Der massgebende Gesamtlauf bleibt die GitHub-CI auf dem Exact-Head.
 
+## Revalidierung nach RP-02-P1-SYNC-1
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `modell.test.ts` | 8/8 PASS |
+| 17 geschützte Hashes gegen `5fac559aa4b5518e31669dc6235618b06bfac33a` | 17/17 PASS |
+| produktive Verbraucher | 0 |
+| Slice-Dateien gegenüber `main` | genau 7, 0 Bestandsdateien geändert |
+| TypeScript unter `lib/trips/rp02-tagesnavigation-1/` | byte-identisch |
+| `scripts/workspace-rp02-p1/pruefen.mjs` | PASS, `PREPARED_DISABLED` |
+
 `docs/ACTIVE_WORK_STATUS.md`, `package.json`, CI-Workflow und bestehende ProduktDateien wurden nicht geändert.
 
 ## Nicht-Ziele
@@ -132,4 +170,4 @@ Diese lokalen Abweichungen gehören nicht zu RP-02-P1. Der massgebende Gesamtlau
 
 ## Nächster Schritt
 
-STOP zur unabhängigen Exact-Head-Abnahme durch «Jetnity Arbeitsplan Update 14».
+STOP zur unabhängigen Exact-Head-Abnahme von RP-02-P1-SYNC-1 durch «Jetnity Arbeitsplan Update 14».
