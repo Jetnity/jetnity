@@ -1,0 +1,365 @@
+{
+  "basis": "1fd7803ca547f86f4025fe38d3e5808938a61878",
+  "altbasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "originMain": "1fd7803ca547f86f4025fe38d3e5808938a61878",
+  "mergeCommit": "306d4cda13cd50c55ff4d0a8d5a8de9bcaf6ca62",
+  "ausgangsHead": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2",
+  "bestehendeDateien": 11643,
+  "unveraendert": 11643,
+  "geschuetzt": [
+    {
+      "pfad": "lib/saved-offers/actions.ts",
+      "blob": "3436f7f85a7f8f5cd57919a10d8abb304fc1a83c"
+    },
+    {
+      "pfad": "lib/saved-offers/contract.ts",
+      "blob": "e08d4217440b24b8637adb0b176813d72f217854"
+    },
+    {
+      "pfad": "lib/saved-offers/reference.ts",
+      "blob": "8fb09967802db173dfab382cf06e2ba06301f418"
+    },
+    {
+      "pfad": "lib/saved-offers/aktivitaet.ts",
+      "blob": "5738b2095c37236d82c53a2e418995e515a603e1"
+    },
+    {
+      "pfad": "lib/saved-offers/evidence.ts",
+      "blob": "133b0a3025f29b26b42e8c31371529c6225d436f"
+    },
+    {
+      "pfad": "lib/saved-offers/plan.ts",
+      "blob": "a85dc12101a2c99c058e4ec04a92388ec50c2217"
+    },
+    {
+      "pfad": "lib/saved-offers/plan-actions.ts",
+      "blob": "6d80aaf6ac33ee3e1cfaec7aa2df5767e2dd2c41"
+    },
+    {
+      "pfad": "components/saved-offers/RentalHeart.tsx",
+      "blob": "ab80c7e5c8278f7ede966354a81b079320b00fb3"
+    },
+    {
+      "pfad": "components/saved-offers/RentalHearts.tsx",
+      "blob": "fc623c83de89544cd602e718e62d6b96b4cfc133"
+    },
+    {
+      "pfad": "components/saved-offers/AktivitaetHerzen.tsx",
+      "blob": "99bfdd43cf10462384d1ce289a08cdd507b34ea5"
+    },
+    {
+      "pfad": "components/saved-offers/Merkherz.tsx",
+      "blob": "cad246b9307b9ff79ca987c0c4c73c6eb79119ff"
+    },
+    {
+      "pfad": "components/saved-offers/MerklisteSeite.tsx",
+      "blob": "5ddbd8642e9f733f3ce8ce7ce93ccf04c6ea8a99"
+    },
+    {
+      "pfad": "components/saved-offers/SavedOffers.tsx",
+      "blob": "ea4c81dc269fda7d7b78aafc216828303e456b86"
+    },
+    {
+      "pfad": "components/saved-offers/ManualOffer.tsx",
+      "blob": "4bad82d63213b5424f7a2d8070770ffadf8e0a96"
+    },
+    {
+      "pfad": "components/trips/organisieren/Organisieren.tsx",
+      "blob": "2d9d31600477f2809292aff18291666ef5336d2e"
+    },
+    {
+      "pfad": "components/trips/organisieren/OrganisierenBestand.tsx",
+      "blob": "06566761adf89d6528e559e3c62c4d7c296b8919"
+    },
+    {
+      "pfad": "components/trips/organisieren/Aktivitaeten.tsx",
+      "blob": "b576448b509aca1e0c50ff9ba938b2a8c31133f5"
+    },
+    {
+      "pfad": "components/trips/organisieren/Hotelsuche.tsx",
+      "blob": "f8db0cb4071889baad408e503314736fe524d5df"
+    },
+    {
+      "pfad": "components/trips/organisieren/Stay22Ergebnisse.tsx",
+      "blob": "dd21f89dcc1c50ffbf9957c1dfa07a4f5203acda"
+    },
+    {
+      "pfad": "components/trips/organisieren/Flugsuche.tsx",
+      "blob": "4b7845721414377aebdb55fdac4691db7acf4b4d"
+    },
+    {
+      "pfad": "components/trips/organisieren/fluege/Flugergebnisse.tsx",
+      "blob": "4ce293461d642a9db89ee6dd60713f5c0d15f4b2"
+    },
+    {
+      "pfad": "components/trips/organisieren/omio/OmioVergleich.tsx",
+      "blob": "27da167f7e79dc30d57f69a26a0b1ec205598da5"
+    },
+    {
+      "pfad": "components/trips/organisieren/omio/Fahrplan.tsx",
+      "blob": "f276fcb297191bce30ee9044816c26c5535a38db"
+    },
+    {
+      "pfad": "components/trips/rental/DiscoverCarsMietwagen.tsx",
+      "blob": "a903ceff2a2eff4aebdb19ca23dec75e50c8b919"
+    },
+    {
+      "pfad": "components/trips/AktivitaetKarte.tsx",
+      "blob": "148ae82be0a6dc1cf1c54ceb69cea06b82b7e820"
+    },
+    {
+      "pfad": "components/trips/TwelveGoTimetable.tsx",
+      "blob": "6c41db2f7be2da48f70862b6ecf5a1affe5014f6"
+    },
+    {
+      "pfad": "supabase/migrations/20261113173644_saved_offers.sql",
+      "blob": "667766f5455ff2460f4eb56f04c7a62c84ca9e05"
+    },
+    {
+      "pfad": "docs/ACTIVE_WORK_STATUS.md",
+      "blob": "90bb112f8006faf5285d51b9fcfeb2183556beb8"
+    },
+    {
+      "pfad": "DECISIONS.md",
+      "blob": "1f01051e43b26e035d785fc8472d0435235b35f6"
+    },
+    {
+      "pfad": "DESIGN_SYSTEM.md",
+      "blob": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190"
+    }
+  ],
+  "deltas": [
+    {
+      "pfad": "lib/saved-offers/actions.ts",
+      "alt": "3436f7f85a7f8f5cd57919a10d8abb304fc1a83c",
+      "neu": "3436f7f85a7f8f5cd57919a10d8abb304fc1a83c",
+      "unveraendert": true
+    },
+    {
+      "pfad": "lib/saved-offers/contract.ts",
+      "alt": "e08d4217440b24b8637adb0b176813d72f217854",
+      "neu": "e08d4217440b24b8637adb0b176813d72f217854",
+      "unveraendert": true
+    },
+    {
+      "pfad": "lib/saved-offers/reference.ts",
+      "alt": "8fb09967802db173dfab382cf06e2ba06301f418",
+      "neu": "8fb09967802db173dfab382cf06e2ba06301f418",
+      "unveraendert": true
+    },
+    {
+      "pfad": "lib/saved-offers/aktivitaet.ts",
+      "alt": "5738b2095c37236d82c53a2e418995e515a603e1",
+      "neu": "5738b2095c37236d82c53a2e418995e515a603e1",
+      "unveraendert": true
+    },
+    {
+      "pfad": "lib/saved-offers/evidence.ts",
+      "alt": "133b0a3025f29b26b42e8c31371529c6225d436f",
+      "neu": "133b0a3025f29b26b42e8c31371529c6225d436f",
+      "unveraendert": true
+    },
+    {
+      "pfad": "lib/saved-offers/plan.ts",
+      "alt": "a85dc12101a2c99c058e4ec04a92388ec50c2217",
+      "neu": "a85dc12101a2c99c058e4ec04a92388ec50c2217",
+      "unveraendert": true
+    },
+    {
+      "pfad": "lib/saved-offers/plan-actions.ts",
+      "alt": "6d80aaf6ac33ee3e1cfaec7aa2df5767e2dd2c41",
+      "neu": "6d80aaf6ac33ee3e1cfaec7aa2df5767e2dd2c41",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/saved-offers/RentalHeart.tsx",
+      "alt": "ab80c7e5c8278f7ede966354a81b079320b00fb3",
+      "neu": "ab80c7e5c8278f7ede966354a81b079320b00fb3",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/saved-offers/RentalHearts.tsx",
+      "alt": "fc623c83de89544cd602e718e62d6b96b4cfc133",
+      "neu": "fc623c83de89544cd602e718e62d6b96b4cfc133",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/saved-offers/AktivitaetHerzen.tsx",
+      "alt": "99bfdd43cf10462384d1ce289a08cdd507b34ea5",
+      "neu": "99bfdd43cf10462384d1ce289a08cdd507b34ea5",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/saved-offers/Merkherz.tsx",
+      "alt": "cad246b9307b9ff79ca987c0c4c73c6eb79119ff",
+      "neu": "cad246b9307b9ff79ca987c0c4c73c6eb79119ff",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/saved-offers/MerklisteSeite.tsx",
+      "alt": "5ddbd8642e9f733f3ce8ce7ce93ccf04c6ea8a99",
+      "neu": "5ddbd8642e9f733f3ce8ce7ce93ccf04c6ea8a99",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/saved-offers/SavedOffers.tsx",
+      "alt": "ea4c81dc269fda7d7b78aafc216828303e456b86",
+      "neu": "ea4c81dc269fda7d7b78aafc216828303e456b86",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/saved-offers/ManualOffer.tsx",
+      "alt": "4bad82d63213b5424f7a2d8070770ffadf8e0a96",
+      "neu": "4bad82d63213b5424f7a2d8070770ffadf8e0a96",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/Organisieren.tsx",
+      "alt": "2d9d31600477f2809292aff18291666ef5336d2e",
+      "neu": "2d9d31600477f2809292aff18291666ef5336d2e",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/OrganisierenBestand.tsx",
+      "alt": "06566761adf89d6528e559e3c62c4d7c296b8919",
+      "neu": "06566761adf89d6528e559e3c62c4d7c296b8919",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/Aktivitaeten.tsx",
+      "alt": "b576448b509aca1e0c50ff9ba938b2a8c31133f5",
+      "neu": "b576448b509aca1e0c50ff9ba938b2a8c31133f5",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/Hotelsuche.tsx",
+      "alt": "f8db0cb4071889baad408e503314736fe524d5df",
+      "neu": "f8db0cb4071889baad408e503314736fe524d5df",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/Stay22Ergebnisse.tsx",
+      "alt": "dd21f89dcc1c50ffbf9957c1dfa07a4f5203acda",
+      "neu": "dd21f89dcc1c50ffbf9957c1dfa07a4f5203acda",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/Flugsuche.tsx",
+      "alt": "4b7845721414377aebdb55fdac4691db7acf4b4d",
+      "neu": "4b7845721414377aebdb55fdac4691db7acf4b4d",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/fluege/Flugergebnisse.tsx",
+      "alt": "4ce293461d642a9db89ee6dd60713f5c0d15f4b2",
+      "neu": "4ce293461d642a9db89ee6dd60713f5c0d15f4b2",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/omio/OmioVergleich.tsx",
+      "alt": "27da167f7e79dc30d57f69a26a0b1ec205598da5",
+      "neu": "27da167f7e79dc30d57f69a26a0b1ec205598da5",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/organisieren/omio/Fahrplan.tsx",
+      "alt": "f276fcb297191bce30ee9044816c26c5535a38db",
+      "neu": "f276fcb297191bce30ee9044816c26c5535a38db",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/rental/DiscoverCarsMietwagen.tsx",
+      "alt": "a903ceff2a2eff4aebdb19ca23dec75e50c8b919",
+      "neu": "a903ceff2a2eff4aebdb19ca23dec75e50c8b919",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/AktivitaetKarte.tsx",
+      "alt": "148ae82be0a6dc1cf1c54ceb69cea06b82b7e820",
+      "neu": "148ae82be0a6dc1cf1c54ceb69cea06b82b7e820",
+      "unveraendert": true
+    },
+    {
+      "pfad": "components/trips/TwelveGoTimetable.tsx",
+      "alt": "6c41db2f7be2da48f70862b6ecf5a1affe5014f6",
+      "neu": "6c41db2f7be2da48f70862b6ecf5a1affe5014f6",
+      "unveraendert": true
+    },
+    {
+      "pfad": "supabase/migrations/20261113173644_saved_offers.sql",
+      "alt": "667766f5455ff2460f4eb56f04c7a62c84ca9e05",
+      "neu": "667766f5455ff2460f4eb56f04c7a62c84ca9e05",
+      "unveraendert": true
+    },
+    {
+      "pfad": "docs/ACTIVE_WORK_STATUS.md",
+      "alt": "90bb112f8006faf5285d51b9fcfeb2183556beb8",
+      "neu": "90bb112f8006faf5285d51b9fcfeb2183556beb8",
+      "unveraendert": true
+    },
+    {
+      "pfad": "DECISIONS.md",
+      "alt": "1f01051e43b26e035d785fc8472d0435235b35f6",
+      "neu": "1f01051e43b26e035d785fc8472d0435235b35f6",
+      "unveraendert": true
+    },
+    {
+      "pfad": "DESIGN_SYSTEM.md",
+      "alt": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190",
+      "neu": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190",
+      "unveraendert": true
+    }
+  ],
+  "historischeEvidence": [
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/inventar.json",
+      "blob": "70f0520e9467b328cdd986fe0e3410be328af612",
+      "quelle": "4845ac6350a53a06f2b33485d98d08ccbb605b7c"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/hashes.json",
+      "blob": "dc42682cea898ce30426e6f9391a65180d1f953f",
+      "quelle": "4845ac6350a53a06f2b33485d98d08ccbb605b7c"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/hashes-geschuetzt.txt",
+      "blob": "21cd0dd3d7e610de676fc26f40581f22ad005345",
+      "quelle": "4845ac6350a53a06f2b33485d98d08ccbb605b7c"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/korridor.json",
+      "blob": "977f75fe0141359f78045bed2e0ac73f497ae8d7",
+      "quelle": "4845ac6350a53a06f2b33485d98d08ccbb605b7c"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/pruefen.mjs",
+      "blob": "0125c201479eba4b3cc94122f07ae58373d1959f",
+      "quelle": "4845ac6350a53a06f2b33485d98d08ccbb605b7c"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/inventar.json",
+      "blob": "9d0009edaac5356546748be05d1398f50425e40d",
+      "quelle": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes.json",
+      "blob": "f5fa7c6560446c87039a14cf151cc8f4d9f13ad9",
+      "quelle": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes-geschuetzt.txt",
+      "blob": "10abfd5eb6c571bc1496b6a626ece81371d893c9",
+      "quelle": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hash-deltas.txt",
+      "blob": "0405b5e7e369739635ff6b3d9e1cfda5a6715991",
+      "quelle": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2"
+    },
+    {
+      "pfad": "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/korridor.json",
+      "blob": "0da81ab05333f4cb9b4f9fd518ffa7994053d6ab",
+      "quelle": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2"
+    }
+  ]
+}
