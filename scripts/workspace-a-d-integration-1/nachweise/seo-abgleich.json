@@ -2,6 +2,8 @@
   "auftrag": "WORKSPACE-A-D-SEO-R1",
   "branch": "integration/workspace-a-d-20261227",
   "ausgangsHead": "f9f699d0592b634235a8f2e0387f396622eabc64",
+  "seoStandHead": "c165c457c5661d0a2ad809a255f9d69e7bdd90c9",
+  "seoStandTree": "9b9a9a1e2928b173de1391aa7c9497e719409240",
   "basisMain": "53d85c310e9aa9962a3f952c152534ecbf196100",
   "geaenderteDateien": [
     {
@@ -106,5 +108,5 @@
       "ergebnis": "PASS"
     }
   },
-  "hinweis": "Fruehere A-D-Integrationsnachweise bleiben unveraendert. Der Exact-Head dieses Commits steht im Draft-PR #1407."
+  "hinweis": "Fruehere A-D-Integrationsnachweise bleiben unveraendert. seoStandHead ist der Commit der drei SEO-Dateien. Der Draft-PR-Exact-Head ist der Branch-Tip nach diesem SHA-Nachzug."
 }
