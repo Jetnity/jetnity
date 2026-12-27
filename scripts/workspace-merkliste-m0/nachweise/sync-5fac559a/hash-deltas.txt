@@ -1,0 +1,90 @@
+UNCHANGED  lib/saved-offers/actions.ts
+  alt 3436f7f85a7f8f5cd57919a10d8abb304fc1a83c
+  neu 3436f7f85a7f8f5cd57919a10d8abb304fc1a83c
+UNCHANGED  lib/saved-offers/contract.ts
+  alt e08d4217440b24b8637adb0b176813d72f217854
+  neu e08d4217440b24b8637adb0b176813d72f217854
+UNCHANGED  lib/saved-offers/reference.ts
+  alt 8fb09967802db173dfab382cf06e2ba06301f418
+  neu 8fb09967802db173dfab382cf06e2ba06301f418
+UNCHANGED  lib/saved-offers/aktivitaet.ts
+  alt 5738b2095c37236d82c53a2e418995e515a603e1
+  neu 5738b2095c37236d82c53a2e418995e515a603e1
+UNCHANGED  lib/saved-offers/evidence.ts
+  alt 133b0a3025f29b26b42e8c31371529c6225d436f
+  neu 133b0a3025f29b26b42e8c31371529c6225d436f
+UNCHANGED  lib/saved-offers/plan.ts
+  alt a85dc12101a2c99c058e4ec04a92388ec50c2217
+  neu a85dc12101a2c99c058e4ec04a92388ec50c2217
+UNCHANGED  lib/saved-offers/plan-actions.ts
+  alt 6d80aaf6ac33ee3e1cfaec7aa2df5767e2dd2c41
+  neu 6d80aaf6ac33ee3e1cfaec7aa2df5767e2dd2c41
+UNCHANGED  components/saved-offers/RentalHeart.tsx
+  alt ab80c7e5c8278f7ede966354a81b079320b00fb3
+  neu ab80c7e5c8278f7ede966354a81b079320b00fb3
+UNCHANGED  components/saved-offers/RentalHearts.tsx
+  alt fc623c83de89544cd602e718e62d6b96b4cfc133
+  neu fc623c83de89544cd602e718e62d6b96b4cfc133
+UNCHANGED  components/saved-offers/AktivitaetHerzen.tsx
+  alt 99bfdd43cf10462384d1ce289a08cdd507b34ea5
+  neu 99bfdd43cf10462384d1ce289a08cdd507b34ea5
+UNCHANGED  components/saved-offers/Merkherz.tsx
+  alt cad246b9307b9ff79ca987c0c4c73c6eb79119ff
+  neu cad246b9307b9ff79ca987c0c4c73c6eb79119ff
+UNCHANGED  components/saved-offers/MerklisteSeite.tsx
+  alt 5ddbd8642e9f733f3ce8ce7ce93ccf04c6ea8a99
+  neu 5ddbd8642e9f733f3ce8ce7ce93ccf04c6ea8a99
+UNCHANGED  components/saved-offers/SavedOffers.tsx
+  alt ea4c81dc269fda7d7b78aafc216828303e456b86
+  neu ea4c81dc269fda7d7b78aafc216828303e456b86
+UNCHANGED  components/saved-offers/ManualOffer.tsx
+  alt 4bad82d63213b5424f7a2d8070770ffadf8e0a96
+  neu 4bad82d63213b5424f7a2d8070770ffadf8e0a96
+CHANGED  components/trips/organisieren/Organisieren.tsx
+  alt 84f875a4d85c345694d8630d8157d5f3544d08b7
+  neu 2d9d31600477f2809292aff18291666ef5336d2e
+CHANGED  components/trips/organisieren/OrganisierenBestand.tsx
+  alt 065bcba3653f5bd8568c3fff5b2d20f64f7fdb72
+  neu 06566761adf89d6528e559e3c62c4d7c296b8919
+UNCHANGED  components/trips/organisieren/Aktivitaeten.tsx
+  alt b576448b509aca1e0c50ff9ba938b2a8c31133f5
+  neu b576448b509aca1e0c50ff9ba938b2a8c31133f5
+UNCHANGED  components/trips/organisieren/Hotelsuche.tsx
+  alt f8db0cb4071889baad408e503314736fe524d5df
+  neu f8db0cb4071889baad408e503314736fe524d5df
+UNCHANGED  components/trips/organisieren/Stay22Ergebnisse.tsx
+  alt dd21f89dcc1c50ffbf9957c1dfa07a4f5203acda
+  neu dd21f89dcc1c50ffbf9957c1dfa07a4f5203acda
+UNCHANGED  components/trips/organisieren/Flugsuche.tsx
+  alt 4b7845721414377aebdb55fdac4691db7acf4b4d
+  neu 4b7845721414377aebdb55fdac4691db7acf4b4d
+UNCHANGED  components/trips/organisieren/fluege/Flugergebnisse.tsx
+  alt 4ce293461d642a9db89ee6dd60713f5c0d15f4b2
+  neu 4ce293461d642a9db89ee6dd60713f5c0d15f4b2
+UNCHANGED  components/trips/organisieren/omio/OmioVergleich.tsx
+  alt 27da167f7e79dc30d57f69a26a0b1ec205598da5
+  neu 27da167f7e79dc30d57f69a26a0b1ec205598da5
+UNCHANGED  components/trips/organisieren/omio/Fahrplan.tsx
+  alt f276fcb297191bce30ee9044816c26c5535a38db
+  neu f276fcb297191bce30ee9044816c26c5535a38db
+UNCHANGED  components/trips/rental/DiscoverCarsMietwagen.tsx
+  alt a903ceff2a2eff4aebdb19ca23dec75e50c8b919
+  neu a903ceff2a2eff4aebdb19ca23dec75e50c8b919
+UNCHANGED  components/trips/AktivitaetKarte.tsx
+  alt 148ae82be0a6dc1cf1c54ceb69cea06b82b7e820
+  neu 148ae82be0a6dc1cf1c54ceb69cea06b82b7e820
+UNCHANGED  components/trips/TwelveGoTimetable.tsx
+  alt 6c41db2f7be2da48f70862b6ecf5a1affe5014f6
+  neu 6c41db2f7be2da48f70862b6ecf5a1affe5014f6
+UNCHANGED  supabase/migrations/20261113173644_saved_offers.sql
+  alt 667766f5455ff2460f4eb56f04c7a62c84ca9e05
+  neu 667766f5455ff2460f4eb56f04c7a62c84ca9e05
+UNCHANGED  docs/ACTIVE_WORK_STATUS.md
+  alt 90bb112f8006faf5285d51b9fcfeb2183556beb8
+  neu 90bb112f8006faf5285d51b9fcfeb2183556beb8
+UNCHANGED  DECISIONS.md
+  alt 1f01051e43b26e035d785fc8472d0435235b35f6
+  neu 1f01051e43b26e035d785fc8472d0435235b35f6
+CHANGED  DESIGN_SYSTEM.md
+  alt 0b22a046dd175b6567c5497ad58844f0ce4b6fea
+  neu 7b15d0c40f0adce086300b9f5fb1eaba49ba5190
