@@ -172,9 +172,9 @@
     },
     {
       "path": "docs/official-truth-product-v3/HOSTED_DURABLE_JOBS_MANIFEST_V1.json",
-      "blob": "bce9b805a2d9a6474526859c1ca46889090cb47e",
-      "bytes": 658626,
-      "sha256": "88729076b578d63bbbc7521b33391b6fda67b2a292d0aa7ddadbb16d7baad15a"
+      "blob": "331ca6a10384ebb0b77fb7137c324689101bb683",
+      "bytes": 687814,
+      "sha256": "4389bbd21128d7b9623d4d416f3076dfd056c86de04159754fbd5dee2f590b2f"
     },
     {
       "path": "docs/official-truth-product-v3/HOSTED_INTAKE_STORE_MANIFEST_V1.json",
@@ -190,9 +190,9 @@
     },
     {
       "path": "docs/official-truth-product-v3/HOSTED_RESULT_STORE_MANIFEST_V1.json",
-      "blob": "7cd97385f2187588f105bbff4366d27d69954c71",
+      "blob": "fb41c52bdb46bacebabacad21d22d43e69e2ad9b",
       "bytes": 53083,
-      "sha256": "f65a6c088a02afed09308661ee329317af564ef5da8214612f41e537d52173e4"
+      "sha256": "20b9a8cd6af5a3cf9580cc5dbb927d1dffc63610292c4fe9b23aa6a671b6cb1f"
     },
     {
       "path": "docs/official-truth-product-v3/HUMAN_METHOD_TRANSPORT_MANIFEST_V1.json",
