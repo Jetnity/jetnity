@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// RP-02-D0-SYNC-1: Hash-Pins gegen die neue Zielbasis.
-// Historische Evidence unter scripts/workspace-rp02-d0/*.json bleibt unverändert.
+// RP-02-D0-SYNC-2: Hash-Pins gegen die neue Zielbasis.
+// Historische Evidence inklusive nachweise/sync-5fac559a bleibt unverändert.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -8,16 +8,17 @@ import { fileURLToPath } from 'node:url'
 
 const wurzel = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const HISTORISCH = 'e14cdfabc550455be0147c3cf0ac73938a8a38d3'
-const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
-const AUSGANGS_HEAD = '7a347a7ebc3e8a0728433356a721a1cbe67fcad4'
-const AUSGABE = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-5fac559a')
+const VORIGE_BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const BASIS = '033f8d486eaf504e934c73394c66f58e3994295d'
+const AUSGANGS_HEAD = 'd7e0f1d47401b3be40128e23b353f4bc46a39be4'
+const AUSGABE = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-033f8d48')
 const KORRIDOR = [
   /^docs\/WORKSPACE_RP02_D0_2026-12-27\.md$/,
   /^scripts\/workspace-rp02-d0\/hashes\.mjs$/,
   /^scripts\/workspace-rp02-d0\/inventar\.mjs$/,
   /^scripts\/workspace-rp02-d0\/nachweis\.mjs$/,
   /^scripts\/workspace-rp02-d0\/beispiel\.mjs$/,
-  /^scripts\/workspace-rp02-d0\/nachweise\/sync-5fac559a\//,
+  /^scripts\/workspace-rp02-d0\/nachweise\/sync-033f8d48\//,
 ]
 const HISTORISCH_UNVERAENDERT = [
   'scripts/workspace-rp02-d0/README.md',
@@ -25,6 +26,10 @@ const HISTORISCH_UNVERAENDERT = [
   'scripts/workspace-rp02-d0/bericht.json',
   'scripts/workspace-rp02-d0/hashes.json',
   'scripts/workspace-rp02-d0/inventar.json',
+  'scripts/workspace-rp02-d0/nachweise/sync-5fac559a/beispiel-rundreise.json',
+  'scripts/workspace-rp02-d0/nachweise/sync-5fac559a/bericht.json',
+  'scripts/workspace-rp02-d0/nachweise/sync-5fac559a/hashes.json',
+  'scripts/workspace-rp02-d0/nachweise/sync-5fac559a/inventar.json',
 ]
 const GESCHUETZT = [
   'types/trips.ts',
@@ -78,6 +83,7 @@ const arbeitsbaumBlob = (pfad) => {
 
 const kopf = git('rev-parse', 'HEAD')
 if (git('rev-parse', BASIS) !== BASIS) throw new Error(`Zielbasis ${BASIS} ist nicht auflösbar.`)
+if (git('rev-parse', VORIGE_BASIS) !== VORIGE_BASIS) throw new Error(`Vorige Basis ${VORIGE_BASIS} ist nicht auflösbar.`)
 if (git('rev-parse', HISTORISCH) !== HISTORISCH) throw new Error(`Historische Basis ${HISTORISCH} ist nicht auflösbar.`)
 try {
   execFileSync('git', ['merge-base', '--is-ancestor', BASIS, 'HEAD'], { cwd: wurzel })
@@ -87,13 +93,16 @@ try {
 
 const hashes = Object.fromEntries(GESCHUETZT.map((pfad) => {
   const historisch = blob(HISTORISCH, pfad)
+  const vorigeBasis = blob(VORIGE_BASIS, pfad)
   const basis = blob(BASIS, pfad)
   const arbeitsbaum = arbeitsbaumBlob(pfad)
   return [pfad, {
     historisch,
+    vorigeBasis,
     basis,
     arbeitsbaum,
     gleichBasis: basis === arbeitsbaum,
+    deltaGegenVorigeBasis: vorigeBasis === basis ? 'unveraendert' : vorigeBasis === null ? 'neu-auf-main' : 'geaendert-auf-main',
     deltaGegenHistorisch: historisch === basis ? 'unveraendert' : historisch === null ? 'neu-auf-main' : 'geaendert-auf-main',
   }]
 }))
@@ -115,14 +124,15 @@ const ausserhalb = [...gegenAusgangsHead, ...untracked].filter((pfad) => {
 })
 
 const bericht = {
-  nachweis: 'workspace-rp02-d0-sync-hashes',
+  nachweis: 'workspace-rp02-d0-sync-2-hashes',
   historischeBasis: HISTORISCH,
+  vorigeBasis: VORIGE_BASIS,
   zielbasis: BASIS,
   ausgangsHead: AUSGANGS_HEAD,
   kopf,
   geschuetzt: hashes,
   historischeEvidence: historisch,
-  hashDeltas: Object.fromEntries(Object.entries(hashes).filter(([, wert]) => wert.deltaGegenHistorisch !== 'unveraendert').map(([pfad, wert]) => [pfad, wert])),
+  hashDeltas: Object.fromEntries(Object.entries(hashes).filter(([, wert]) => wert.deltaGegenVorigeBasis !== 'unveraendert').map(([pfad, wert]) => [pfad, wert])),
   abweichendeGeschuetzteHashes: abweichend,
   historischeEvidenceVeraendert: historischeAbweichung,
   ausserhalbKorridor: ausserhalb,

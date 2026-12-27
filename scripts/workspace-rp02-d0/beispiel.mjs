@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Synthetisches Beispiel einer mehrtägigen Rundreise.
-// SYNC-1: nur getrennte Evidence-Ausgabe. Die historische Datei bleibt unverändert.
+// SYNC-2: nur getrennte Evidence-Ausgabe. Historische Dateien bleiben unverändert.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const wurzel = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const historisch = resolve(wurzel, 'scripts/workspace-rp02-d0/beispiel-rundreise.json')
-const ausgabeDir = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-5fac559a')
+const ausgabeDir = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-033f8d48')
 const ziel = resolve(ausgabeDir, 'beispiel-rundreise.json')
 
 const beispiel = {

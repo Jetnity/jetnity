@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// RP-02-D0-SYNC-1: Inventar auf der Zielbasis main 5fac559a.
-// Historische inventar.json bleibt unverändert. Neue Ausgabe nur unter nachweise/sync-5fac559a/.
+// RP-02-D0-SYNC-2: Inventar auf der Zielbasis main 033f8d48.
+// Historische Evidence bleibt unverändert. Neue Ausgabe nur unter nachweise/sync-033f8d48/.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const wurzel = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const BASIS = '033f8d486eaf504e934c73394c66f58e3994295d'
 const HISTORISCH = 'e14cdfabc550455be0147c3cf0ac73938a8a38d3'
-const AUSGABE = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-5fac559a')
+const AUSGABE = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-033f8d48')
 const lesen = (pfad) => readFileSync(resolve(wurzel, pfad), 'utf8')
 const git = (...args) => {
   try {
@@ -141,7 +141,7 @@ if (!rp01.mainBestand.inDeinerReiseAufMain) fehlendeUi.push('inDeinerReiseAufMai
 if (rp01.historischeLesereferenz.inDeinerReiseDamalsAufAlterMain) fehlendeUi.push('historischeMainOhneInDeinerReise')
 
 const inventar = {
-  nachweis: 'workspace-rp02-d0-sync-inventar',
+  nachweis: 'workspace-rp02-d0-sync-2-inventar',
   historischeBasis: HISTORISCH,
   zielbasis: BASIS,
   kopf: git('rev-parse', 'HEAD'),

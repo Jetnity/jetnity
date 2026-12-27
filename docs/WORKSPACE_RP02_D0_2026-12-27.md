@@ -1,15 +1,16 @@
 # RP-02-D0 — Architekturvorbereitung Reiseplan
 
-Stand: 27.12.2026, nachgeführt durch RP-02-D0-SYNC-1  
-Auftrag: verbindlicher TL-Auftrag Arbeitsplan Update 14, Auftrag F, RP-02-D0, danach RP-02-D0-SYNC-1  
+Stand: 27.12.2026, nachgeführt durch RP-02-D0-SYNC-2  
+Auftrag: verbindlicher TL-Auftrag Arbeitsplan Update 14, Auftrag F, RP-02-D0, danach SYNC-1 und SYNC-2  
 Historische Basis der Erstdiagnose: `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3`, Head `7a347a7ebc3e8a0728433356a721a1cbe67fcad4`  
-Zielbasis der Nachführung: `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Vorige Sync-Basis: `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`, Head `d7e0f1d47401b3be40128e23b353f4bc46a39be4`  
+Zielbasis der Nachführung: `main` `033f8d486eaf504e934c73394c66f58e3994295d`  
 Branch: `diagnose/workspace-rp02-d0-20261227`  
-Schreibkorridor SYNC-1: dieses Dokument, `scripts/workspace-rp02-d0/hashes.mjs`, `inventar.mjs`, `nachweis.mjs`, `beispiel.mjs` nur zur getrennten Evidence-Ausgabe, `scripts/workspace-rp02-d0/nachweise/sync-5fac559a/**`  
-Unverändert: geschützte Originaldateien, historische Evidence unter ihrem Ausgangs-Head, kein RP-02-P2, keine Migration, keine Provider, CHF 0  
+Schreibkorridor SYNC-2: dieses Dokument, `scripts/workspace-rp02-d0/hashes.mjs`, `inventar.mjs`, `nachweis.mjs`, `beispiel.mjs` nur zur getrennten Evidence-Ausgabe, `scripts/workspace-rp02-d0/nachweise/sync-033f8d48/**`  
+Unverändert: geschützte Originaldateien, historische Evidence inklusive `nachweise/sync-5fac559a/**`, kein RP-02-P2, keine Migration, keine Provider, CHF 0  
 Kein Ready, kein Merge, kein Deploy.
 
-Die Abschnitte 2 bis 14 beschreiben den historischen Ist-Stand auf `e14cdfabc`. Abschnitt 15 führt denselben Befund auf den tatsächlichen Main-Stand `5fac559a` nach.
+Die Abschnitte 2 bis 14 beschreiben den historischen Ist-Stand auf `e14cdfabc`. Abschnitt 15 führt denselben Befund auf `5fac559a` nach. Abschnitt 16 führt ihn auf `033f8d48` nach. Der fachliche Diagnoseinhalt bleibt unverändert.
 
 Kundennahe Texte in einem späteren Produktslice verwenden Schweizer `ss` und niemals das Label «KI». Wo ein Produktname nötig ist, gilt «Jetnity Pro».
 
@@ -369,3 +370,39 @@ node scripts/workspace-rp02-d0/nachweis.mjs
 ```
 
 STOP zur unabhängigen TL-Abnahme von RP-02-D0-SYNC-1. Der PR bleibt Draft.
+
+## 16. RP-02-D0-SYNC-2 — Nachführung auf `main` `033f8d48`
+
+Reguläre Merge-Synchronisation, kein Rebase, kein Force-Push. Ausgangs-Head `d7e0f1d47401b3be40128e23b353f4bc46a39be4`. `origin/main` stand vor dem Merge genau auf `033f8d486eaf504e934c73394c66f58e3994295d`. Post-Merge-Main-CI #5438, Run `52123837047`, war laut Auftrag 12/12 SUCCESS.
+
+Vorgelagerte Main-Änderung seit `5fac559a`: Merge #1413 Stay22-Audit. Betroffen sind `docs/WORKSPACE_STAY22_AUDIT_R1_2026-12-27.md`, `scripts/stay22-browser.mjs` und `scripts/workspace-stay22-audit-r1/**`. Kein Reiseplan, keine der 31 geschützten Dateien.
+
+### 16.1 Historische Evidence
+
+Bytegleich zum Ausgangs-Head `d7e0f1d4`:
+
+| Datei | Blob |
+| --- | --- |
+| `scripts/workspace-rp02-d0/README.md` | `8441f0abf8b73d7a59c66083580793a3e513eb04` |
+| `scripts/workspace-rp02-d0/beispiel-rundreise.json` | `8e31068121e2e3bbd791d4507cef9a0cfd48ff38` |
+| `scripts/workspace-rp02-d0/bericht.json` | `7fa0de8f3034cd9648d529429b73c21930f43b54` |
+| `scripts/workspace-rp02-d0/hashes.json` | `d046e412fc186815c1bd16e5b00972e59c4262bc` |
+| `scripts/workspace-rp02-d0/inventar.json` | `35c0f54695ef287dc4600f8901096faab1aa2399` |
+| `scripts/workspace-rp02-d0/nachweise/sync-5fac559a/beispiel-rundreise.json` | `8e31068121e2e3bbd791d4507cef9a0cfd48ff38` |
+| `scripts/workspace-rp02-d0/nachweise/sync-5fac559a/bericht.json` | `ee2271964bde2140b155d9fdfe5ed551332a91c7` |
+| `scripts/workspace-rp02-d0/nachweise/sync-5fac559a/hashes.json` | `407fb6adb35ec390b3da180b6627d0c59c82264d` |
+| `scripts/workspace-rp02-d0/nachweise/sync-5fac559a/inventar.json` | `794ec79df80613c7e3a3a2ac85a82bfb152d1719` |
+
+Neue Evidence liegt nur unter `scripts/workspace-rp02-d0/nachweise/sync-033f8d48/`.
+
+### 16.2 Hash-Deltas der 31 geschützten Blobs
+
+Alle 31 geschützten Blobs sind zwischen `5fac559a` und `033f8d48` unverändert. Es gibt kein Hash-Delta. RP-01 «In deiner Reise» bleibt Blob `a9f75c2b7faababe9b7389cc8382bf80f75a98b6`. Reisegraph, Agenda, Tagesnavigation, Sidebar-Lesart aus Abschnitt 15 und das synthetische Beispiel bleiben fachlich unverändert.
+
+### 16.3 Nächster Schritt
+
+```bash
+node scripts/workspace-rp02-d0/nachweis.mjs
+```
+
+STOP zur unabhängigen TL-Abnahme von RP-02-D0-SYNC-2. Der PR bleibt Draft.
