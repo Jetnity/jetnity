@@ -68,7 +68,11 @@ for (const pfad of [...geaendert, ...untracked]) {
 
 const bestehende = geaendert.filter((pfad) => {
   try {
-    git(['cat-file', '-e', `${BASIS}:${pfad}`])
+    execFileSync('git', ['cat-file', '-e', `${BASIS}:${pfad}`], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
     return true
   } catch {
     return false
