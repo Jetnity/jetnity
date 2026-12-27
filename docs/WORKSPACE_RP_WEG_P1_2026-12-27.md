@@ -4,19 +4,21 @@ Stand: 27. Dezember 2026
 Auftrag: «Jetnity Arbeitsplan Update 14», Folgeauftrag nach `DIAGNOSE-TL-PASS` auf PR #1412  
 Nacharbeit: **RP-WEG-P1-R2** nach `CHANGES REQUIRED – P1-R2`  
 Sync: **RP-WEG-P1-R2-SYNC-1** auf Main `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Finaler Sync: Main `03a3e2041fad0e10acfab0e9f4fcb818c382394d` nach Merge von #1412  
+Nacharbeit: **RP-WEG-P1-MERGE-R1**  
 Zustand: `PREPARED_DISABLED`  
 Branch: `feat/workspace-rp-weg-p1-20261227`  
-Basis: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
-Vorherige Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
-Ausgangs-Head R2: `5c55d00fa18b4958c92f553c0e0792556887c6bf`  
+Basis: `03a3e2041fad0e10acfab0e9f4fcb818c382394d`  
+Vorherige Basis: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Ausgangs-Head SYNC-1: `ca03de49d84b6c31b98a88e3b5faba0d20eddebe`  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
 
 `docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md` und `DECISIONS.md` bleiben gegenüber der neuen Basis unverändert. `DESIGN_SYSTEM.md` wurde auf Main durch PO-CANVAS-R1 geändert und nur als Hash-Pin nachgeführt. Dieser Bericht ist der Live-Handoff dieses Slices.
 
-PR #1412 bleibt eingefroren. Es gibt keine Imports aus `scripts/workspace-rp-weg-d0`, aus #1407 oder aus #1411. Main enthält inzwischen #1407; P1 liest diese Integration nicht.
+Es gibt keine Imports aus `scripts/workspace-rp-weg-d0`, aus #1407 oder aus #1411. Main enthält inzwischen #1407 und #1412; P1 liest diese Integrationen nicht.
 
-`lib/trips/rp-weg-1/modell.ts`, `modell.test.ts`, `fixture.ts` und `zustand.ts` bleiben byte-identisch zum R2-Head.
+`lib/trips/rp-weg-1/modell.ts`, `fixture.ts` und `zustand.ts` bleiben byte-identisch zum R2-Head. `modell.test.ts` trennt die dauerhafte Regression von der historischen Exact-Head-Prüfung.
 
 P1-R1.3 bleibt PASS. Die grundlegende Architektur wurde nicht umgebaut.
 
@@ -92,7 +94,7 @@ Regeln:
 ## Fixtures und Nachweise
 
 `lib/trips/rp-weg-1/fixture.ts` enthält die 17 D0/R1-Szenarien, die G01–G08-Fälle und die R2-Gegenproben.  
-`lib/trips/rp-weg-1/modell.test.ts` prüft die bisherigen 29 Tests plus R2-1 bis R2-4.  
+`lib/trips/rp-weg-1/modell.test.ts` prüft die bisherigen 33 Tests plus MERGE-R1-1 bis MERGE-R1-3.  
 `scripts/workspace-rp-weg-p1/nachweis.json` hält den Szenarienstand fest.
 
 ## Nicht-Verwendung
@@ -101,6 +103,31 @@ Kein produktiver Pfad unter Root-Dateien, `app/`, `components/`, `hooks/`, `lib/
 
 - `lib/trips/rp-weg-1/modell.test.ts`
 - `node scripts/workspace-rp-weg-p1/pruefen.mjs`
+
+## MERGE-R1
+
+Die historische Exact-Head-Korridorprüfung und die dauerhaft laufende Regressionsprüfung sind getrennt.
+
+Dauerhaft, Standard der regulären Testsuite und von G08:
+
+```
+node scripts/workspace-rp-weg-p1/pruefen.mjs
+```
+
+Prüft Isolation, positive Import-Erlaubnisliste, Modellvertrag und `PREPARED_DISABLED`. Spätere unabhängige Produktänderungen werden nicht pauschal abgelehnt.
+
+Historisch, nur für die konkrete PR-Abnahme:
+
+```
+node scripts/workspace-rp-weg-p1/pruefen.mjs --historisch
+```
+
+Prüft genau die acht P1-Dateien, 0 Bestandsänderungen und 25/25 Hash-Pins gegen die Basis `03a3e2041fad0e10acfab0e9f4fcb818c382394d`.
+
+Gegenproben:
+
+- MERGE-R1-2 legt vorübergehend eine unabhängige zulässige Datei an. Die Dauerprüfung und der Modellvertrag bleiben PASS.
+- MERGE-R1-3 legt dieselbe unzulässige Extra-Datei an. Die historische Prüfung schlägt fehl.
 
 ## SYNC-1
 
@@ -115,9 +142,15 @@ Von 25 geschützten Dateien sind 23 Hash-Pins unverändert. Zwei Pins folgen vor
 
 Die kanonischen Lesemodule `planStrecken()`, `chronologischeLaeufe()`, `etappenAgenda()`, `lokalePlanzeit` und `routeFactsFuerPunkt()` sind byte-gleich zur alten Basis. Es gibt keine fachliche Abweichung des Weg-Lesemodells.
 
+## Finaler Main-Sync
+
+Regulärer Merge von Main `03a3e2041fad0e10acfab0e9f4fcb818c382394d` in den Feature-Branch. Kein Rebase, kein Force-Push.
+
+Alle 25 geschützten Hash-Pins bleiben unverändert. Nur die Hash-Basis wird von `5fac559aa4b5518e31669dc6235618b06bfac33a` auf `03a3e2041fad0e10acfab0e9f4fcb818c382394d` nachgeführt, weil Main nach dem Merge von #1412 keine der geschützten Dateien geändert hat.
+
 ## Geschützte Hashes
 
-Algorithmen: `git hash-object` und SHA-256 auf der Basis `5fac559aa4b5518e31669dc6235618b06bfac33a`. Dieselben Werte prüft `scripts/workspace-rp-weg-p1/geschuetzte-hashes.json`.
+Algorithmen: `git hash-object` und SHA-256 auf der Basis `03a3e2041fad0e10acfab0e9f4fcb818c382394d`. Dieselben Werte prüft `scripts/workspace-rp-weg-p1/geschuetzte-hashes.json` im historischen Lauf.
 
 ## Nicht-Ziele
 

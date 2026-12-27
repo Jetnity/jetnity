@@ -2,15 +2,15 @@
 /**
  * RP-WEG-P1 Prüfskript.
  *
- * Weist nach:
- * - Zustand PREPARED_DISABLED
- * - kein produktiver Verbraucher importiert lib/trips/rp-weg-1
- * - geschützte Bestandsdateien behalten Blob- und SHA-256-Hashes
- * - gegenüber der Basis sind genau die acht P1-Dateien vorhanden
- * - 0 bestehende Dateien geändert
- * - P1-Code folgt einer positiven Import-Erlaubnisliste
+ * Zwei getrennte Läufe:
+ * - Dauerhaft (Standard): Isolation, erlaubte Importe, Modellvertrag, PREPARED_DISABLED.
+ *   Spätere unabhängige Produktänderungen werden nicht pauschal abgelehnt.
+ * - Historisch (`--historisch`): Exact-Head-Korridor mit genau acht P1-Dateien
+ *   und Hash-Pins gegen die festgehaltene Basis.
  *
- * Aufruf: node scripts/workspace-rp-weg-p1/pruefen.mjs
+ * Aufruf:
+ *   node scripts/workspace-rp-weg-p1/pruefen.mjs
+ *   node scripts/workspace-rp-weg-p1/pruefen.mjs --historisch
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -19,7 +19,8 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const BASIS = '03a3e2041fad0e10acfab0e9f4fcb818c382394d'
+const HISTORISCH = process.argv.includes('--historisch')
 const ERLAUBT = [
   'lib/trips/rp-weg-1/modell.ts',
   'lib/trips/rp-weg-1/modell.test.ts',
@@ -127,31 +128,43 @@ function importeAus(text) {
 }
 
 const fehler = []
+let bestehende = []
+let neuePfade = []
+let verbraucher = []
 
-if (hashes.basis !== BASIS) fehler.push(`Hashbasis ${hashes.basis} weicht von ${BASIS} ab.`)
+if (HISTORISCH) {
+  if (hashes.basis !== BASIS) fehler.push(`Hashbasis ${hashes.basis} weicht von ${BASIS} ab.`)
 
-for (const [pfad, erwartet] of Object.entries(hashes.dateien)) {
-  const blob = git(['hash-object', pfad])
-  const digest = sha256(pfad)
-  if (blob !== erwartet.blob) fehler.push(`Blob geändert: ${pfad} ${blob} != ${erwartet.blob}`)
-  if (digest !== erwartet.sha256) fehler.push(`SHA-256 geändert: ${pfad} ${digest} != ${erwartet.sha256}`)
-}
+  for (const [pfad, erwartet] of Object.entries(hashes.dateien)) {
+    const blob = git(['hash-object', pfad])
+    const digest = sha256(pfad)
+    if (blob !== erwartet.blob) fehler.push(`Blob geändert: ${pfad} ${blob} != ${erwartet.blob}`)
+    if (digest !== erwartet.sha256) fehler.push(`SHA-256 geändert: ${pfad} ${digest} != ${erwartet.sha256}`)
+  }
 
-const geaendert = git(['diff', '--name-only', BASIS]).split('\n').filter(Boolean)
-const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean)
-const neuePfade = [...new Set([...geaendert, ...untracked])]
-for (const pfad of neuePfade) {
-  if (!erlaubt(pfad)) fehler.push(`Unerlaubter Pfad gegenüber der Basis: ${pfad}`)
-}
-for (const pfad of ERLAUBT) {
-  if (!neuePfade.includes(pfad) && !geaendert.includes(pfad)) {
+  const geaendert = git(['diff', '--name-only', BASIS]).split('\n').filter(Boolean)
+  const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean)
+  neuePfade = [...new Set([...geaendert, ...untracked])]
+  for (const pfad of neuePfade) {
+    if (!erlaubt(pfad)) fehler.push(`Unerlaubter Pfad gegenüber der Basis: ${pfad}`)
+  }
+  bestehende = geaendert.filter((pfad) => {
     try {
-      readFileSync(join(ROOT, pfad))
+      execFileSync('git', ['cat-file', '-e', `${BASIS}:${pfad}`], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      return true
     } catch {
-      fehler.push(`Erwartete P1-Datei fehlt: ${pfad}`)
+      return false
     }
+  })
+  if (bestehende.length > 0) {
+    fehler.push(`Bestehende Dateien geändert: ${bestehende.join(', ')}`)
   }
 }
+
 const fehlend = ERLAUBT.filter((pfad) => {
   try {
     return !statSync(join(ROOT, pfad)).isFile()
@@ -161,27 +174,10 @@ const fehlend = ERLAUBT.filter((pfad) => {
 })
 if (fehlend.length > 0) fehler.push(`P1-Dateien fehlen: ${fehlend.join(', ')}`)
 
-const bestehende = geaendert.filter((pfad) => {
-  try {
-    execFileSync('git', ['cat-file', '-e', `${BASIS}:${pfad}`], {
-      cwd: ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    return true
-  } catch {
-    return false
-  }
-})
-if (bestehende.length > 0) {
-  fehler.push(`Bestehende Dateien geändert: ${bestehende.join(', ')}`)
-}
-
 const scanDateien = [
   ...rootCodedateien(),
   ...PRODUKTIV.flatMap((start) => alleCodedateien(join(ROOT, start))),
 ]
-const verbraucher = []
 for (const datei of scanDateien) {
   const rel = relative(ROOT, datei)
   if (ERLAUBT.includes(rel)) continue
@@ -224,19 +220,24 @@ if (/zeitstand === 'gesichert'|return 'gesichert'/.test(modell)) {
   fehler.push('Modell vergibt eine positive zeitliche Freigabe.')
 }
 
+console.log(`Modus: ${HISTORISCH ? 'historisch' : 'dauerhaft'}`)
 console.log(`Basis: ${BASIS}`)
 console.log(`HEAD:  ${git(['rev-parse', 'HEAD'])}`)
-console.log(`Geschützte Hashes: ${Object.keys(hashes.dateien).length}`)
+console.log(`Geschützte Hashes: ${HISTORISCH ? Object.keys(hashes.dateien).length : 'nur historisch'}`)
 console.log(`Erlaubte P1-Dateien: ${ERLAUBT.length}`)
 console.log(`Gescannte Produktivwurzeln: ${PRODUKTIV.join(', ')}`)
 console.log(`Produktive Verbraucher: ${verbraucher.length}`)
-console.log(`Geänderte Bestandsdateien: ${bestehende.length}`)
+console.log(`Geänderte Bestandsdateien: ${HISTORISCH ? bestehende.length : 'nur historisch'}`)
 console.log(`Positive Import-Erlaubnis: ${P1_CODE.length} Dateien`)
-console.log(`Neue Pfade: ${neuePfade.filter(erlaubt).join(', ') || 'keine'}`)
+if (HISTORISCH) {
+  console.log(`Neue Pfade: ${neuePfade.filter(erlaubt).join(', ') || 'keine'}`)
+}
 
 if (fehler.length > 0) {
   for (const eintrag of fehler) console.error(`FEHLER  ${eintrag}`)
   process.exitCode = 1
+} else if (HISTORISCH) {
+  console.log('RP-WEG-P1 historische Prüfung bestanden: PREPARED_DISABLED, keine Bestandsänderung, keine produktiven Verbraucher.')
 } else {
-  console.log('RP-WEG-P1 Prüfung bestanden: PREPARED_DISABLED, keine Bestandsänderung, keine produktiven Verbraucher.')
+  console.log('RP-WEG-P1 Dauerprüfung bestanden: PREPARED_DISABLED, erlaubte Importe, keine produktiven Verbraucher.')
 }

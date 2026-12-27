@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import test from 'node:test'
 
@@ -498,7 +498,8 @@ test('G08 Schreibkorridor und Isolation bleiben auf genau acht Dateien begrenzt'
   const ausgabe = execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs'], {
     encoding: 'utf8',
   })
-  assert.match(ausgabe, /RP-WEG-P1 Prüfung bestanden/)
+  assert.match(ausgabe, /RP-WEG-P1 Dauerprüfung bestanden/)
+  assert.match(ausgabe, /Modus: dauerhaft/)
   assert.match(ausgabe, /Produktive Verbraucher: 0/)
   const erlaubt = [
     'lib/trips/rp-weg-1/modell.ts',
@@ -517,6 +518,7 @@ test('G08 Schreibkorridor und Isolation bleiben auf genau acht Dateien begrenzt'
   assert.equal(pruefung.includes("'widgets'"), true)
   assert.equal(pruefung.includes("'supabase'"), true)
   assert.equal(pruefung.includes('IMPORT_ERLAUBT'), true)
+  assert.equal(pruefung.includes('--historisch'), true)
 })
 
 test('R2-1 vergleichbare lokale Uhrzeiten bleiben ohne Clock-Kontext ungesichert', () => {
@@ -568,5 +570,50 @@ test('R2-4 widersprüchliche Kantenreferenz gibt keine abgeleiteten Etappen-IDs 
     const plan = strecken.find((strecke) => strecke.kante.id === kandidat.kanteId)
     assert.equal(kandidat.belegt, plan?.belegt ?? null)
     assert.equal(kandidat.buchungStatus, plan?.eintrag?.bookingStatus ?? null)
+  }
+})
+
+test('MERGE-R1-1 historische Exact-Head-Prüfung bleibt für die PR-Abnahme erhalten', () => {
+  const ausgabe = execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs', '--historisch'], {
+    encoding: 'utf8',
+  })
+  assert.match(ausgabe, /RP-WEG-P1 historische Prüfung bestanden/)
+  assert.match(ausgabe, /Modus: historisch/)
+  assert.match(ausgabe, /Geschützte Hashes: 25/)
+  assert.match(ausgabe, /Geänderte Bestandsdateien: 0/)
+  assert.match(ausgabe, /Produktive Verbraucher: 0/)
+})
+
+test('MERGE-R1-2 unabhängige spätere Änderung blockiert die dauerhafte Modellregression nicht', () => {
+  const probe = 'lib/trips/rp-weg-merge-r1-gegenprobe.ts'
+  writeFileSync(probe, 'export const MERGE_R1_GEGENPROBE = true\n')
+  try {
+    const dauerhaft = execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs'], {
+      encoding: 'utf8',
+    })
+    assert.match(dauerhaft, /RP-WEG-P1 Dauerprüfung bestanden/)
+    const modell = wegKandidatenLesen(zweiStoppsBekannteOrte())
+    assert.equal(modell.zustand, RP_WEG_1_ZUSTAND)
+    assert.equal(modell.chronologieGueltig, true)
+    if (!modell.chronologieGueltig) return
+    const kandidaten = [...modell.tage.flatMap((tag) => tag.kandidaten), ...modell.aufenthalte]
+    assert.equal(kandidaten.every((kandidat) => kandidat.zeitlichGesichert === false), true)
+    assert.equal(kandidaten.every((kandidat) => kandidat.dauerMinuten === null && kandidat.distanzMeter === null), true)
+  } finally {
+    unlinkSync(probe)
+  }
+})
+
+test('MERGE-R1-3 historische Prüfung erkennt unzulässige Änderungen weiterhin', () => {
+  const probe = 'lib/trips/rp-weg-merge-r1-gegenprobe.ts'
+  writeFileSync(probe, 'export const MERGE_R1_GEGENPROBE = true\n')
+  try {
+    assert.throws(() => {
+      execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs', '--historisch'], {
+        encoding: 'utf8',
+      })
+    })
+  } finally {
+    unlinkSync(probe)
   }
 })
