@@ -1,0 +1,25 @@
+=== STAY22-AUDIT-R1 BEFORE: original scripts/stay22-browser.mjs on unchanged main ===
+HEAD=53d85c310e9aa9962a3f952c152534ecbf196100
+TREE=81e2ba5f2d99540c15d2c540e083a871f7e0135a
+SCRIPT_BLOB=dd1e1c1ea280bda1cbbd82f49f9ddc476ff9905f
+SCRIPT_SHA256=cfbdf3db0dde63f8d65fb713264fca9fedc35c35a48d0a83c8b5d82d07cf8b57
+HOTELSUCHE_BLOB=f8db0cb4071889baad408e503314736fe524d5df
+HOTELSUCHE_SHA256=d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61
+DATE=2026-12-27T08:54:11Z
+NODE=v22.24.0
+PLAYWRIGHT=Version 1.55.0
+
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.selectOption: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('form.stay22-search').getByRole('combobox', { name: 'Hotelsterne', exact: true })
+
+    at /agent/repos/jetnity/scripts/stay22-browser.mjs:50:78 {
+  name: 'TimeoutError'
+}
+
+Node.js v22.24.0
+EXIT=1
