@@ -3,12 +3,15 @@
 Stand: 27. Dezember 2026  
 Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag H, Priorität 2, Architekturdiagnose  
 Nacharbeit: **RP-WEG-D0-R1**  
-Sync: **RP-WEG-D0-R1-SYNC-1**  
+Sync: **RP-WEG-D0-R1-SYNC-1**, danach **RP-WEG-D0-R1-SYNC-2**  
 Branch: `diagnose/workspace-rp-weg-d0-20261227`  
 Ursprüngliche Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
-Zielbasis nach Sync: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Zielbasis SYNC-1: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Zielbasis SYNC-2: `9aa5f894b583d9a563189fe3ea1d6626505b28fa`  
 Ausgangs-Head vor R1: `ef6103e217b42dbb78008a8eeaea9434f5731c01`  
-Ausgangs-Head vor Sync: `60b9a3729d792021bf7a2b44a48279a760ebb17d`  
+Ausgangs-Head vor SYNC-1: `60b9a3729d792021bf7a2b44a48279a760ebb17d`  
+Ausgangs-Head vor SYNC-2: `48fe8c7bbe1db8662fe42950f1dcb6cd8782e7d3`  
+Merge-Commit SYNC-2: `6eca98f6a30ea2f07e4ebb5317aa162ab0bae7e5`  
 Zustand: **DIAGNOSE_ONLY**  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
@@ -44,6 +47,14 @@ SYNC-1 ändert nach dem Merge nur:
 - `scripts/workspace-rp-weg-d0/nachweis-lauf.json`
 
 Diagnose-, Fixture- und Gegenprobenlogik bleiben unverändert.
+
+SYNC-2 ändert nach dem Merge nur die Nachweisbasis:
+
+- `docs/WORKSPACE_RP_WEG_D0_2026-12-27.md`
+- `scripts/workspace-rp-weg-d0/geschuetzte-hashes.json`
+- `scripts/workspace-rp-weg-d0/pruefen.mjs`
+
+`nachweis-lauf.json` blieb byte-gleich. `diagnose.ts`, `fixture.ts`, `gegenproben.ts`, `typen.ts`, `laufen.ts` und `inventar.ts` bleiben byte-identisch.
 
 ## Ist-Inventar
 
@@ -83,7 +94,7 @@ R1 verwendet genau diese öffentliche Agenda-Vorschau. Es entsteht keine zweite 
 
 ### 6. Abgrenzung zu RP-02-P1 und RP-02-P2
 
-RP-02-P1 (#1411, nicht auf dieser Basis) ist ein lesendes Tagesvorschau-Modell: Chronologie, `planTageFolgen()`, Lookup der kanonischen Tage, `etappenAgenda()`. Es erzeugt keine Weg-Verbinder.
+RP-02-P1 (#1411) ist seit Main `9aa5f894b583d9a563189fe3ea1d6626505b28fa` ein lesendes Tagesvorschau-Modell unter `lib/trips/rp02-tagesnavigation-1/`: Chronologie, `planTageFolgen()`, Lookup der kanonischen Tage, `etappenAgenda()`. Es erzeugt keine Weg-Verbinder. Die D0-Diagnose importiert dieses Modul nicht. `inventar.ts` bleibt byte-identisch und trägt deshalb weiter den historischen Satz «RP-02-P1 liegt nicht auf dieser Basis»; die fachliche Abgrenzung bleibt: RP-WEG-D0 erzeugt keine zweite Tagesliste.
 
 RP-02-P2 wäre die spätere UI-Aktivierung dieser Tagesnavigation. RP-WEG darf diese Tagesliste nicht ersetzen und keine zweite Navigation bauen.
 
@@ -184,9 +195,38 @@ Vorgelagerte Main-Änderungen an geschützten Dateien:
 
 Die übrigen 23 geschützten Blobs sind gegenüber der alten Basis unverändert.
 
+## Main-Sync auf `9aa5f894b583d9a563189fe3ea1d6626505b28fa`
+
+Regulärer Merge von `origin/main` `9aa5f894b583d9a563189fe3ea1d6626505b28fa`, kein Rebase, kein Force-Push. `main` stand zum Sync genau auf der Zielbasis. Main-CI #5444 / Run `52156345849` auf dieser Basis war 12/12 SUCCESS.
+
+Merge-Commit: `6eca98f6a30ea2f07e4ebb5317aa162ab0bae7e5`  
+Eltern: `48fe8c7bbe1db8662fe42950f1dcb6cd8782e7d3` und `9aa5f894b583d9a563189fe3ea1d6626505b28fa`
+
+Keine fachliche Abweichung der Weg-Diagnose: alle 25 geschützten Blobs sind gegenüber SYNC-1 unverändert. `planStrecken`, `mobilitaetsAbdeckung`, `etappenAgenda`, Kartenprojektion und `TripItem` bleiben byte-gleich. RP-02-P1 liegt jetzt auf der Basis, ändert aber keines der 25 Schutzmodule und legt keine Weg-Verbinder an.
+
+Hash-Deltas geschützter Dateien: **keine**. 25/25 Pins bleiben.
+
+Vorgelagerte Main-Dateien seit `5fac559aa`, ohne Änderung der 25 Schutzhashes: MERKLISTE-M0, RP-02-D0, RP-02-P1, Stay22-Audit-R1.
+
+## Lesende Prüfung: blockiert #1412 spätere unabhängige PRs?
+
+Bei #1414 liegt das G08-Problem darin, dass `lib/trips/rp-weg-1/modell.test.ts` `scripts/workspace-rp-weg-p1/pruefen.mjs` aufruft. `test:core` lädt `lib/**/*.test.ts`. `pruefen.mjs` vergleicht `git diff --name-only` gegen eine eingefrorene Basis und erlaubt nur die acht P1-Dateien. Nach einem Merge von #1414 würde deshalb jeder spätere unabhängige PR, der irgendeine andere Datei ändert, in der Pflicht-CI an G08 scheitern.
+
+#1412 hat dieses Muster nicht:
+
+- Es gibt keine Datei `*.test.ts` in diesem Slice.
+- `scripts/official-truth-v3-test-selection.mjs` lädt `lib/**/*.test.ts` plus eine feste Skriptliste; `scripts/workspace-rp-weg-d0/**` steht dort nicht.
+- `.github/workflows/ci.yml` und `package.json` rufen `laufen.ts` und `pruefen.mjs` nicht auf.
+- `check:dead` und `check:exports` beobachten `scripts/` nicht.
+- `tsconfig.json` nimmt `scripts/workspace-rp-weg-d0` nicht in `include` auf.
+
+`pruefen.mjs` selbst würde nach einem Merge auf `main` bei späteren unabhängigen Diffs lokal fehlschlagen, weil es denselben eingefrorenen Korridor prüft. Das ist ein manuelles Nachweisskript, kein regulärer CI-Test. Ein Merge von #1412 würde spätere unabhängige PRs über die Pflicht-CI deshalb nicht blockieren.
+
+Diese Prüfung ändert nichts. G08 von #1414 bleibt ein eigenes, offenes Risiko jenes PRs.
+
 ## Geschützte Hashes
 
-Algorithmus `git hash-object` auf Basis `5fac559aa4b5518e31669dc6235618b06bfac33a`. Dieselben Werte prüft `scripts/workspace-rp-weg-d0/geschuetzte-hashes.json`.
+Algorithmus `git hash-object` auf Basis `9aa5f894b583d9a563189fe3ea1d6626505b28fa`. Dieselben Werte prüft `scripts/workspace-rp-weg-d0/geschuetzte-hashes.json`. Die Blob-Werte sind gegenüber SYNC-1 unverändert.
 
 | Datei | Blob |
 | --- | --- |
@@ -218,4 +258,4 @@ Algorithmus `git hash-object` auf Basis `5fac559aa4b5518e31669dc6235618b06bfac33
 
 ## STOP
 
-Kein Ready, kein Merge, kein Deploy. Nächster Schritt: unabhängige SYNC-1-Abnahme durch den Technical Lead.
+Kein Ready, kein Merge, kein Deploy. Nächster Schritt: unabhängige SYNC-2-Abnahme durch den Technical Lead.

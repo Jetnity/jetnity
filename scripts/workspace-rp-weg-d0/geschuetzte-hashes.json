@@ -1,6 +1,6 @@
 {
-  "basis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
-  "vorherigeBasis": "53d85c310e9aa9962a3f952c152534ecbf196100",
+  "basis": "9aa5f894b583d9a563189fe3ea1d6626505b28fa",
+  "vorherigeBasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
   "algorithmus": "git-hash-object",
   "dateien": {
     "lib/trips/reiseplan.ts": "b9dde92d3a06f297f39c19431f5d1295afe147a6",

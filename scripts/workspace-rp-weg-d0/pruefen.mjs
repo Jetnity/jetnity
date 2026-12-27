@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const BASIS = '9aa5f894b583d9a563189fe3ea1d6626505b28fa'
 const ERLAUBT = [
   /^scripts\/workspace-rp-weg-d0\//,
   /^docs\/WORKSPACE_RP_WEG_D0_2026-12-27\.md$/,
