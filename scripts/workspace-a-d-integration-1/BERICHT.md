@@ -25,7 +25,7 @@ Merge-Kette ohne Produktkorrektur:
 3. `84a75868bf78958f43b880266eb951a8103b50be` Parents `647dbaac` + `7f8f5ef2`
 4. `db421aadab64fbe369ca005c464a55e70b1890f2` Tree `e13d0e58f047202ff89279b76176b0ece3bf92e7` Parents `84a75868` + `65f92235`
 
-Der Evidence-Commit ergänzt nur `scripts/workspace-a-d-integration-1/**`. Der Exact-Head nach diesem Commit steht im Draft-PR.
+Der erste Evidence-Commit ist `72409e129fbeb700d547eb1a606084e8a6d8a07d` und ergänzt nur `scripts/workspace-a-d-integration-1/**`. Der Exact-Head des Draft-PR ist der Branch-Tip nach dem abschliessenden Berichtsnachzug und steht in der PR-Beschreibung.
 
 ## Dateikorridor und Blob-Parität
 
