@@ -1,0 +1,181 @@
+{
+  "laufend": {
+    "halten": false,
+    "holdRaf": 0,
+    "holdRafRoh": 0,
+    "korrekturErfasst": 5,
+    "instrumentierung": {
+      "stellen": 4,
+      "marke": "__tw9Korrektur"
+    },
+    "pending": [],
+    "beimStart": {
+      "halten": true,
+      "holdRaf": 1,
+      "holdRafRoh": 3,
+      "korrekturErfasst": 1,
+      "pending": [
+        {
+          "id": 115,
+          "art": "korrektur"
+        },
+        {
+          "id": 116,
+          "art": "fremd"
+        },
+        {
+          "id": 117,
+          "art": "fremd"
+        }
+      ],
+      "y": 2433
+    },
+    "beimEnde": {
+      "halten": false,
+      "holdRaf": 0,
+      "holdRafRoh": 2,
+      "korrekturErfasst": 5,
+      "pending": [
+        {
+          "id": 127,
+          "art": "fremd"
+        },
+        {
+          "id": 128,
+          "art": "fremd"
+        }
+      ],
+      "y": 2433
+    },
+    "y": 2433
+  },
+  "unabhaengig": {
+    "halten": false,
+    "holdRaf": 0,
+    "holdRafRoh": 0,
+    "korrekturErfasst": 5,
+    "instrumentierung": {
+      "stellen": 4,
+      "marke": "__tw9Korrektur"
+    },
+    "pending": [],
+    "beimStart": {
+      "halten": true,
+      "holdRaf": 1,
+      "holdRafRoh": 4,
+      "korrekturErfasst": 1,
+      "pending": [
+        {
+          "id": 116,
+          "art": "korrektur"
+        },
+        {
+          "id": 117,
+          "art": "fremd"
+        },
+        {
+          "id": 118,
+          "art": "fremd"
+        },
+        {
+          "id": 119,
+          "art": "fremd"
+        }
+      ],
+      "y": 2433
+    },
+    "beimEnde": {
+      "halten": false,
+      "holdRaf": 0,
+      "holdRafRoh": 3,
+      "korrekturErfasst": 5,
+      "pending": [
+        {
+          "id": 131,
+          "art": "fremd"
+        },
+        {
+          "id": 132,
+          "art": "fremd"
+        },
+        {
+          "id": 133,
+          "art": "fremd"
+        }
+      ],
+      "y": 2433
+    },
+    "y": 2433
+  },
+  "ohneCancel": {
+    "halten": false,
+    "holdRaf": 0,
+    "holdRafRoh": 0,
+    "korrekturErfasst": 9,
+    "instrumentierung": {
+      "stellen": 4,
+      "marke": "__tw9Korrektur"
+    },
+    "pending": [],
+    "beimStart": {
+      "halten": true,
+      "holdRaf": 1,
+      "holdRafRoh": 3,
+      "korrekturErfasst": 1,
+      "pending": [
+        {
+          "id": 119,
+          "art": "korrektur"
+        },
+        {
+          "id": 120,
+          "art": "fremd"
+        },
+        {
+          "id": 121,
+          "art": "fremd"
+        }
+      ],
+      "y": 2433
+    },
+    "beimEnde": {
+      "halten": false,
+      "holdRaf": 2,
+      "holdRafRoh": 5,
+      "korrekturErfasst": 9,
+      "pending": [
+        {
+          "id": 134,
+          "art": "fremd"
+        },
+        {
+          "id": 135,
+          "art": "fremd"
+        },
+        {
+          "id": 136,
+          "art": "korrektur"
+        },
+        {
+          "id": 137,
+          "art": "korrektur"
+        },
+        {
+          "id": 138,
+          "art": "fremd"
+        }
+      ],
+      "y": 2433
+    },
+    "y": 2433
+  },
+  "pruefung": {
+    "instrumentierungGueltig": true,
+    "laufendErkannt": true,
+    "nachEndeNull": true,
+    "fremdBeimStart": true,
+    "fremdAusgeblendet": true,
+    "ohneCancelBleibt": true,
+    "assertionWuerdeFehlschlagen": true
+  }
+}
