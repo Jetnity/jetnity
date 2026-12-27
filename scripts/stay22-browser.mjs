@@ -23,6 +23,23 @@ const target = `${base}/reisen/${trip.id}?ansicht=organisieren&kategorie=unterku
 const storageKey = 'jetnity:reise:v3'
 const original = JSON.stringify(trip)
 
+async function lokalAbschotten(page, calls) {
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (lokal(url)) {
+      if (url.pathname === '/api/search/places') {
+        return route.fulfill({ contentType: 'application/json', body: '[]' })
+      }
+      return route.continue()
+    }
+    if (url.hostname === 'www.stay22.com') {
+      calls.push(url)
+      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html lang="de"><meta charset="utf-8"><title>Kontrollierter Rahmen</title><body style="margin:0"><p style="margin:70px 12px">Keine Testangebote</p><button style="position:fixed;top:10px;right:10px;min-height:44px" onclick="this.textContent=\'Filter geöffnet\'">Filter prüfen</button><button style="position:fixed;bottom:10px;right:10px;min-height:44px" onclick="this.textContent=\'Karte geöffnet\'">Karte prüfen</button></body></html>' })
+    }
+    return route.abort()
+  })
+}
+
 async function filterOeffnen(search) {
   const details = search.locator('details.stay22-mehr')
   await details.waitFor()
@@ -143,20 +160,7 @@ for (const [engine, options, label] of [
     const page = await context.newPage()
     page.setDefaultTimeout(15000)
     const calls = []
-    await page.route('**/*', route => {
-      const url = new URL(route.request().url())
-      if (lokal(url)) {
-        if (url.pathname === '/api/search/places') {
-          return route.fulfill({ contentType: 'application/json', body: '[]' })
-        }
-        return route.continue()
-      }
-      if (url.hostname === 'www.stay22.com') {
-        calls.push(url)
-        return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html lang="de"><meta charset="utf-8"><title>Kontrollierter Rahmen</title><body style="margin:0"><p style="margin:70px 12px">Keine Testangebote</p><button style="position:fixed;top:10px;right:10px;min-height:44px" onclick="this.textContent=\'Filter geöffnet\'">Filter prüfen</button><button style="position:fixed;bottom:10px;right:10px;min-height:44px" onclick="this.textContent=\'Karte geöffnet\'">Karte prüfen</button></body></html>' })
-      }
-      return route.abort()
-    })
+    await lokalAbschotten(page, calls)
     await page.goto(target, { waitUntil: 'domcontentloaded' })
     const search = page.locator('form.stay22-search')
     await search.waitFor()
@@ -279,6 +283,8 @@ for (const [engine, options, label] of [
     await search.waitFor()
     await search.getByRole('button', { name: 'Filter zurücksetzen', exact: true }).click()
     const beforeFirstSearch = calls.length
+    assert.equal(beforeFirstSearch, 0, 'no provider request before the first valid search')
+    assert.equal(calls.length, 0, 'provider call count stays zero until the first valid search')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
     await neuerAufruf(beforeFirstSearch, { checkin: date(10), checkout: date(14), children: '1', adults: '2', rooms: '2', aid: 'jetnity', priceper: 'total' }, 'first search')
@@ -426,16 +432,16 @@ for (const [engine, options, label] of [
       const viewCall = await neuerAufruf(beforeView, { viewmode: mode }, `view ${mode}`)
       for (const key of ['checkin','checkout','lat','lng','poi','minstarrating','minguestrating']) assert.equal(viewCall.searchParams.get(key), near.searchParams.get(key))
     }
+    const beforeTextSearch = calls.length
     await search.getByRole('combobox', { name: 'Suchumgebung', exact: true }).selectOption('text')
     await search.getByLabel('Adresse oder Ort in Bangkok', { exact: true }).fill('Hauptbahnhof')
-    const beforeTextSearch = calls.length
     assert.equal(calls.length, beforeTextSearch, 'text environment change stays local until search')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
     await neuerAufruf(beforeTextSearch, { address: /^Hauptbahnhof, Bangkok/, lat: null }, 'text environment search')
+    const beforePoiOff = calls.length
     await search.getByLabel('Reiseorte auf der Karte zeigen', { exact: true }).scrollIntoViewIfNeeded()
     await search.getByLabel('Reiseorte auf der Karte zeigen', { exact: true }).uncheck()
-    const beforePoiOff = calls.length
     assert.equal(calls.length, beforePoiOff, 'POI toggle stays local until search')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
@@ -537,6 +543,8 @@ if (!process.env.STAY22_BROWSER_CASE || process.env.STAY22_GEGENPROBE === '1') {
       localStorage.setItem(storageKey, original)
     }, { storageKey, original, flag: 'jetnity:stay22-fixture-init' })
     const page = await context.newPage()
+    const calls = []
+    await lokalAbschotten(page, calls)
     await page.goto(target, { waitUntil: 'domcontentloaded' })
     await page.locator('form.stay22-search').waitFor()
     assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), original, 'Gegenprobe: fixture initialized once')
