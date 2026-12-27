@@ -173,9 +173,18 @@ function diagnoseCatalogSnapshotDiff(beforeText: string, afterText: string, labe
       continue
     }
     if (catalogRows(beforeValue).length !== beforeValue.length || catalogRows(afterValue).length !== afterValue.length) assignmentComplete = false
-    const beforeIndex = catalogIndexRows(section, catalogRows(beforeValue), beforeMaps)
-    const afterIndex = catalogIndexRows(section, catalogRows(afterValue), afterMaps)
+    const beforeRows = catalogRows(beforeValue), afterRows = catalogRows(afterValue)
+    const beforeIndex = catalogIndexRows(section, beforeRows, beforeMaps)
+    const afterIndex = catalogIndexRows(section, afterRows, afterMaps)
     if (beforeIndex.duplicate || afterIndex.duplicate) assignmentComplete = false
+    const beforeOrder = beforeRows.map(row => catalogRowMatchKey(section, row, beforeMaps))
+    const afterOrder = afterRows.map(row => catalogRowMatchKey(section, row, afterMaps))
+    const beforeShared = beforeOrder.filter(key => afterIndex.indexed.has(key))
+    const afterShared = afterOrder.filter(key => beforeIndex.indexed.has(key))
+    if (beforeShared.length === afterShared.length && beforeShared.some((key, index) => key !== afterShared[index])) {
+      assignmentComplete = false
+      items.push({ section: safeCatalogIdentity(section), catalog, id: safeCatalogIdentity(section), change: 'unassigned', class: 'unassigned' })
+    }
     const keys = [...new Set([...beforeIndex.indexed.keys(), ...afterIndex.indexed.keys()])].sort()
     for (const matchKey of keys) {
       const left = beforeIndex.indexed.get(matchKey), right = afterIndex.indexed.get(matchKey)
@@ -185,7 +194,13 @@ function diagnoseCatalogSnapshotDiff(beforeText: string, afterText: string, labe
       const fields = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()
       const id = catalogRowIdentity(section, left, beforeMaps)
       for (const field of fields) {
-        if (JSON.stringify(left[field] ?? null) === JSON.stringify(right[field] ?? null)) continue
+        const leftHas = Object.hasOwn(left, field), rightHas = Object.hasOwn(right, field)
+        if (leftHas !== rightHas || (leftHas && rightHas && ((left[field] === null) !== (right[field] === null)))) {
+          assignmentComplete = false
+          items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'unassigned', field: safeCatalogIdentity(field), class: 'unassigned' })
+          continue
+        }
+        if (!leftHas || JSON.stringify(left[field]) === JSON.stringify(right[field])) continue
         const fieldClass = catalogFieldClass(section, field)
         if (fieldClass === 'statistic_or_autovacuum') {
           const beforeValueText = catalogStatisticValue(left[field]), afterValueText = catalogStatisticValue(right[field])
@@ -355,6 +370,24 @@ function runM04N11D2CatalogDiffCounterproofs(): void {
   try {
     assert.throws(() => assertM04N11CatalogSnapshotEqual(statisticAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
   } finally { process.stderr.write = throwingWrite }
+  const reorderedAfter = syntheticCatalogSnapshot(snapshot => {
+    const rows = catalogRows(snapshot.relations)
+    snapshot.relations = [rows[1], rows[0]]
+    catalogRows(snapshot.relations)[1]!.relpages = 4
+  })
+  assert.throws(() => assertM04N11CatalogSnapshotEqual(reorderedAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
+  const reorderedReport = diagnoseCatalogSnapshotDiff(identical, reorderedAfter, 'R2-order')
+  assert.ok(reorderedReport); assert.equal(reorderedReport!.assignmentComplete, false)
+  assert.notEqual(reorderedReport!.classification, 'statistic_or_autovacuum')
+  const nullGapAfter = syntheticCatalogSnapshot(snapshot => {
+    const row = catalogRows(snapshot.relations)[0]!
+    row.relpages = 4
+    row.relacl = null
+  })
+  assert.throws(() => assertM04N11CatalogSnapshotEqual(nullGapAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
+  const nullGapReport = diagnoseCatalogSnapshotDiff(identical, nullGapAfter, 'R2-null')
+  assert.ok(nullGapReport); assert.equal(nullGapReport!.assignmentComplete, false)
+  assert.notEqual(nullGapReport!.classification, 'statistic_or_autovacuum')
 }
 function unchangedPredecessors(beforeText: string, afterText: string) {
   const before = JSON.parse(beforeText), after = JSON.parse(afterText)
