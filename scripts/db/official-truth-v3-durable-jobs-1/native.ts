@@ -59,6 +59,230 @@ const catalogSQL = `SELECT jsonb_build_object(
  'defaults',(SELECT jsonb_agg(to_jsonb(d) ORDER BY d.oid) FROM pg_catalog.pg_default_acl d))::text AS snapshot`
 const schemaParameter = pgText('{' + schemaNames.join(',') + '}')
 async function catalog(owner: LocalPgConnection) { const rows = await owner.query(catalogSQL, [schemaParameter]); assert.ok(rows[0]?.snapshot); return rows[0]!.snapshot! }
+// Diagnostic-only catalog snapshot difference report. Never filters, retries or
+// weakens the strict string equality assertions that still fail closed.
+const CATALOG_DIFF_SELF_CHECK = process.argv.includes('--m04-n11-d2-catalog-diff-self-check')
+const CATALOG_DIFF_MAX_ITEMS = 20
+const CATALOG_DIFF_MAX_VALUE_CHARS = 80
+const CATALOG_DIFF_MAX_CONTEXT_CHARS = 48
+const CATALOG_DIFF_MAX_REPORT_CHARS = 8192
+const CATALOG_STATISTIC_FIELDS = new Set(['relpages', 'reltuples', 'relallvisible', 'relfrozenxid', 'relminmxid'])
+const CATALOG_SECTION_ORDER = ['schemas', 'relations', 'columns', 'constraints', 'indexes', 'functions', 'triggers', 'policies', 'dependencies', 'roles', 'memberships', 'defaults'] as const
+const CATALOG_SECTION_RELATIONS: Record<(typeof CATALOG_SECTION_ORDER)[number], string> = {
+  schemas: 'pg_namespace', relations: 'pg_class', columns: 'pg_attribute', constraints: 'pg_constraint',
+  indexes: 'pg_index', functions: 'pg_proc', triggers: 'pg_trigger', policies: 'pg_policy',
+  dependencies: 'pg_depend', roles: 'pg_roles', memberships: 'pg_auth_members', defaults: 'pg_default_acl',
+}
+type CatalogRow = Record<string, unknown>
+type CatalogSnapshot = Record<string, unknown>
+type CatalogDiffItem = {
+  section: string; catalog: string; id: string; change: 'added' | 'removed' | 'changed'
+  field?: string; class: 'statistic_or_autovacuum' | 'structural'; before?: string; after?: string
+}
+type CatalogDiffReport = {
+  schema: 'jetnity.m04.catalog-diff.v1'; label: string; equal: false
+  classification: 'statistic_or_autovacuum' | 'structural' | 'mixed' | 'unstructured_string_mismatch'
+  sections: string[]; total: number; reported: number; omitted: number; truncated: boolean
+  items: CatalogDiffItem[]
+  fallback?: { firstDiffIndex: number; beforeLength: number; afterLength: number; beforeContext: string; afterContext: string }
+}
+function boundCatalogText(value: unknown, limit = CATALOG_DIFF_MAX_VALUE_CHARS): string {
+  let text: string
+  try { text = typeof value === 'string' ? value : JSON.stringify(value) ?? String(value) } catch { text = String(value) }
+  if (/postgres(?:ql)?:\/\//i.test(text) || /(?:password|passwd|secret|pwd)\s*=/i.test(text)) return '[redacted]'
+  return text.length > limit ? text.slice(0, Math.max(0, limit - 1)) + '…' : text
+}
+function catalogRows(value: unknown): CatalogRow[] {
+  return Array.isArray(value) ? value.filter((row): row is CatalogRow => !!row && typeof row === 'object' && !Array.isArray(row)) : []
+}
+function catalogLookupMaps(snapshot: CatalogSnapshot) {
+  const schemas = new Map<string, string>(), relations = new Map<string, string>()
+  for (const row of catalogRows(snapshot.schemas)) if (row.oid != null && typeof row.nspname === 'string') schemas.set(String(row.oid), row.nspname)
+  for (const row of catalogRows(snapshot.relations)) if (row.oid != null && typeof row.relname === 'string') {
+    const nsp = schemas.get(String(row.relnamespace)); relations.set(String(row.oid), (nsp ? nsp + '.' : '') + row.relname)
+  }
+  return { schemas, relations }
+}
+function catalogRowIdentity(section: string, row: CatalogRow, maps: ReturnType<typeof catalogLookupMaps>): string {
+  if (section === 'schemas') return String(row.nspname ?? row.oid ?? '?')
+  if (section === 'relations') return maps.relations.get(String(row.oid)) ?? String(row.relname ?? row.oid ?? '?')
+  if (section === 'columns') return (maps.relations.get(String(row.attrelid)) ?? String(row.attrelid ?? '?')) + '.' + String(row.attname ?? row.attnum ?? '?')
+  if (section === 'constraints') return String(row.conname ?? row.oid ?? '?')
+  if (section === 'indexes') return maps.relations.get(String(row.indexrelid)) ?? String(row.indexrelid ?? '?')
+  if (section === 'functions') {
+    const nsp = maps.schemas.get(String(row.pronamespace)); return (nsp ? nsp + '.' : '') + String(row.proname ?? row.oid ?? '?')
+  }
+  if (section === 'triggers') return (maps.relations.get(String(row.tgrelid)) ?? String(row.tgrelid ?? '?')) + '.' + String(row.tgname ?? row.oid ?? '?')
+  if (section === 'policies') return (maps.relations.get(String(row.polrelid)) ?? String(row.polrelid ?? '?')) + '.' + String(row.polname ?? row.oid ?? '?')
+  if (section === 'dependencies') return [row.classid, row.objid, row.objsubid, row.refclassid, row.refobjid, row.refobjsubid, row.deptype].map(value => String(value ?? '')).join(':')
+  if (section === 'roles') return String(row.rolname ?? row.oid ?? '?')
+  if (section === 'memberships') return [row.roleid, row.member, row.grantor].map(value => String(value ?? '')).join(':')
+  if (section === 'defaults') return String(row.oid ?? '?')
+  return String(row.oid ?? '?')
+}
+function catalogRowMatchKey(section: string, row: CatalogRow, maps: ReturnType<typeof catalogLookupMaps>): string {
+  if (section === 'columns') return String(row.attrelid ?? '') + ':' + String(row.attnum ?? '')
+  if (section === 'indexes') return String(row.indexrelid ?? catalogRowIdentity(section, row, maps))
+  if (section === 'dependencies' || section === 'memberships') return catalogRowIdentity(section, row, maps)
+  return row.oid != null ? 'oid:' + String(row.oid) : catalogRowIdentity(section, row, maps)
+}
+function catalogFieldClass(section: string, field: string): CatalogDiffItem['class'] {
+  return section === 'relations' && CATALOG_STATISTIC_FIELDS.has(field) ? 'statistic_or_autovacuum' : 'structural'
+}
+function catalogFallbackDiff(before: string, after: string, label: string): CatalogDiffReport {
+  const limit = Math.min(before.length, after.length); let index = 0
+  while (index < limit && before[index] === after[index]) index++
+  const start = Math.max(0, index - 24)
+  return {
+    schema: 'jetnity.m04.catalog-diff.v1', label, equal: false, classification: 'unstructured_string_mismatch',
+    sections: [], total: 1, reported: 1, omitted: 0, truncated: false, items: [],
+    fallback: {
+      firstDiffIndex: index, beforeLength: before.length, afterLength: after.length,
+      beforeContext: boundCatalogText(before.slice(start, index + CATALOG_DIFF_MAX_CONTEXT_CHARS), CATALOG_DIFF_MAX_CONTEXT_CHARS),
+      afterContext: boundCatalogText(after.slice(start, index + CATALOG_DIFF_MAX_CONTEXT_CHARS), CATALOG_DIFF_MAX_CONTEXT_CHARS),
+    },
+  }
+}
+function diagnoseCatalogSnapshotDiff(beforeText: string, afterText: string, label: string): CatalogDiffReport | null {
+  if (beforeText === afterText) return null
+  let before: CatalogSnapshot, after: CatalogSnapshot
+  try {
+    const parsedBefore = JSON.parse(beforeText), parsedAfter = JSON.parse(afterText)
+    if (!parsedBefore || !parsedAfter || typeof parsedBefore !== 'object' || typeof parsedAfter !== 'object' || Array.isArray(parsedBefore) || Array.isArray(parsedAfter)) {
+      return catalogFallbackDiff(beforeText, afterText, label)
+    }
+    before = parsedBefore as CatalogSnapshot; after = parsedAfter as CatalogSnapshot
+  } catch { return catalogFallbackDiff(beforeText, afterText, label) }
+  const beforeMaps = catalogLookupMaps(before), afterMaps = catalogLookupMaps(after)
+  const items: CatalogDiffItem[] = []
+  const sections = [...new Set([...CATALOG_SECTION_ORDER, ...Object.keys(before), ...Object.keys(after)])]
+  for (const section of sections) {
+    const catalog = (CATALOG_SECTION_RELATIONS as Record<string, string>)[section] ?? section
+    const beforeRows = catalogRows(before[section]), afterRows = catalogRows(after[section])
+    if (!Array.isArray(before[section]) && !Array.isArray(after[section]) && before[section] !== after[section]
+      && JSON.stringify(before[section] ?? null) !== JSON.stringify(after[section] ?? null)) {
+      items.push({ section, catalog, id: section, change: 'changed', field: section, class: 'structural',
+        before: boundCatalogText(before[section]), after: boundCatalogText(after[section]) })
+      continue
+    }
+    const beforeByKey = new Map(beforeRows.map(row => [catalogRowMatchKey(section, row, beforeMaps), row]))
+    const afterByKey = new Map(afterRows.map(row => [catalogRowMatchKey(section, row, afterMaps), row]))
+    const keys = [...new Set([...beforeByKey.keys(), ...afterByKey.keys()])].sort()
+    for (const matchKey of keys) {
+      const left = beforeByKey.get(matchKey), right = afterByKey.get(matchKey)
+      if (!left && right) { items.push({ section, catalog, id: boundCatalogText(catalogRowIdentity(section, right, afterMaps), 120), change: 'added', class: 'structural' }); continue }
+      if (left && !right) { items.push({ section, catalog, id: boundCatalogText(catalogRowIdentity(section, left, beforeMaps), 120), change: 'removed', class: 'structural' }); continue }
+      if (!left || !right) continue
+      const fields = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()
+      const id = boundCatalogText(catalogRowIdentity(section, left, beforeMaps), 120)
+      for (const field of fields) {
+        if (JSON.stringify(left[field] ?? null) === JSON.stringify(right[field] ?? null)) continue
+        items.push({ section, catalog, id, change: 'changed', field, class: catalogFieldClass(section, field),
+          before: boundCatalogText(left[field]), after: boundCatalogText(right[field]) })
+      }
+    }
+  }
+  if (items.length === 0) return catalogFallbackDiff(beforeText, afterText, label)
+  const statistic = items.some(item => item.class === 'statistic_or_autovacuum')
+  const structural = items.some(item => item.class === 'structural')
+  const reported = items.slice(0, CATALOG_DIFF_MAX_ITEMS)
+  return {
+    schema: 'jetnity.m04.catalog-diff.v1', label, equal: false,
+    classification: statistic && structural ? 'mixed' : statistic ? 'statistic_or_autovacuum' : 'structural',
+    sections: [...new Set(items.map(item => item.catalog))], total: items.length, reported: reported.length,
+    omitted: items.length - reported.length, truncated: items.length > reported.length, items: reported,
+  }
+}
+function formatCatalogSnapshotDiffReport(beforeText: string, afterText: string, label: string): string | null {
+  const report = diagnoseCatalogSnapshotDiff(beforeText, afterText, label)
+  if (!report) return null
+  let text = 'M04_CATALOG_DIFF ' + JSON.stringify(report)
+  while (text.length > CATALOG_DIFF_MAX_REPORT_CHARS && report.items.length > 0) {
+    report.items.pop(); report.reported = report.items.length; report.omitted = report.total - report.reported; report.truncated = true
+    text = 'M04_CATALOG_DIFF ' + JSON.stringify(report)
+  }
+  return text.length > CATALOG_DIFF_MAX_REPORT_CHARS ? text.slice(0, CATALOG_DIFF_MAX_REPORT_CHARS - 1) + '…' : text
+}
+function reportCatalogSnapshotDiffIfUnequal(beforeText: string, afterText: string, label: string): void {
+  const report = formatCatalogSnapshotDiffReport(beforeText, afterText, label)
+  if (report) process.stderr.write(report + '\n')
+}
+function syntheticCatalogSnapshot(mutate?: (snapshot: CatalogSnapshot) => void): string {
+  const snapshot: CatalogSnapshot = {
+    schemas: [{ oid: 11, nspname: 'official_v3_jobs_private' }],
+    relations: [
+      { oid: 21, relname: 'subjects_v1', relnamespace: 11, relkind: 'r', relpages: 0, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1' },
+      { oid: 22, relname: 'slots_v1', relnamespace: 11, relkind: 'r', relpages: 1, reltuples: 2, relallvisible: 1, relfrozenxid: '100', relminmxid: '1' },
+    ],
+    columns: [{ attrelid: 21, attnum: 1, attname: 'job_key' }],
+    constraints: [{ oid: 31, conname: 'subjects_v1_pkey', conrelid: 21 }],
+    indexes: [{ indexrelid: 41, indrelid: 21 }],
+    functions: [{ oid: 51, proname: 'immutable_v1', pronamespace: 11, prosrc: 'BEGIN END' }],
+    triggers: [{ oid: 61, tgname: 'subjects_immutable', tgrelid: 21 }],
+    policies: [{ oid: 71, polname: 'subjects_owner', polrelid: 21, polcmd: '*' }],
+    dependencies: [], roles: [{ oid: 81, rolname: 'ot_v3_jobs_caller' }], memberships: [], defaults: [],
+  }
+  mutate?.(snapshot)
+  return JSON.stringify(snapshot)
+}
+function runM04N11D2CatalogDiffSelfCheck(): void {
+  const identical = syntheticCatalogSnapshot()
+  assert.equal(identical, identical)
+  assert.equal(formatCatalogSnapshotDiffReport(identical, identical, 'A'), null)
+  const captured: string[] = []
+  const originalWrite = process.stderr.write.bind(process.stderr)
+  process.stderr.write = ((chunk: string | Uint8Array) => { captured.push(String(chunk)); return true }) as typeof process.stderr.write
+  try { reportCatalogSnapshotDiffIfUnequal(identical, identical, 'A') } finally { process.stderr.write = originalWrite }
+  assert.equal(captured.length, 0)
+  const statisticAfter = syntheticCatalogSnapshot(snapshot => {
+    const row = catalogRows(snapshot.relations)[0]!
+    row.relpages = 4; row.reltuples = 18; row.relallvisible = 3
+  })
+  assert.throws(() => assert.equal(statisticAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
+  const statisticReport = diagnoseCatalogSnapshotDiff(identical, statisticAfter, 'B')
+  assert.ok(statisticReport); assert.equal(statisticReport!.classification, 'statistic_or_autovacuum')
+  assert.deepEqual(statisticReport!.items.map(item => item.field).sort(), ['relallvisible', 'relpages', 'reltuples'])
+  assert.ok(statisticReport!.items.every(item => item.catalog === 'pg_class' && item.id === 'official_v3_jobs_private.subjects_v1' && item.class === 'statistic_or_autovacuum'))
+  assert.equal(statisticReport!.items.find(item => item.field === 'relpages')?.before, '0')
+  assert.equal(statisticReport!.items.find(item => item.field === 'relpages')?.after, '4')
+  const statisticText = formatCatalogSnapshotDiffReport(identical, statisticAfter, 'B')
+  assert.ok(statisticText && statisticText.includes('relpages') && statisticText.includes('subjects_v1') && !statisticText.includes(identical))
+  const structuralAfter = syntheticCatalogSnapshot(snapshot => {
+    snapshot.relations = catalogRows(snapshot.relations).filter(row => row.relname !== 'slots_v1')
+    snapshot.policies = [...catalogRows(snapshot.policies), { oid: 72, polname: 'slots_extra', polrelid: 21, polcmd: 'r' }]
+    catalogRows(snapshot.functions)[0]!.prosrc = 'BEGIN RETURN; END'
+  })
+  assert.throws(() => assert.equal(structuralAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
+  const structuralReport = diagnoseCatalogSnapshotDiff(identical, structuralAfter, 'C')
+  assert.ok(structuralReport); assert.equal(structuralReport!.classification, 'structural')
+  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_class' && item.change === 'removed' && item.id.includes('slots_v1')))
+  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_policy' && item.change === 'added' && item.id.includes('slots_extra')))
+  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_proc' && item.field === 'prosrc' && item.class === 'structural'))
+  const manyBefore = syntheticCatalogSnapshot(snapshot => {
+    snapshot.relations = Array.from({ length: 40 }, (_, index) => ({
+      oid: 100 + index, relname: 'rel_' + index, relnamespace: 11, relkind: 'r', relpages: 0, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1',
+    }))
+  })
+  const manyAfter = syntheticCatalogSnapshot(snapshot => {
+    snapshot.relations = Array.from({ length: 40 }, (_, index) => ({
+      oid: 100 + index, relname: 'rel_' + index, relnamespace: 11, relkind: 'r', relpages: index + 1, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1',
+    }))
+  })
+  assert.throws(() => assert.equal(manyAfter, manyBefore), (error: unknown) => error instanceof assert.AssertionError)
+  const manyReport = diagnoseCatalogSnapshotDiff(manyBefore, manyAfter, 'D')
+  const manyText = formatCatalogSnapshotDiffReport(manyBefore, manyAfter, 'D')
+  assert.ok(manyReport && manyText)
+  assert.equal(manyReport!.reported, CATALOG_DIFF_MAX_ITEMS); assert.ok(manyReport!.omitted >= 20); assert.equal(manyReport!.truncated, true)
+  assert.ok(manyText!.length <= CATALOG_DIFF_MAX_REPORT_CHARS)
+  assert.ok(!manyText!.includes(manyBefore) && !manyText!.includes(manyAfter))
+  const fallback = diagnoseCatalogSnapshotDiff('catalog-before-aaa', 'catalog-before-bbb', 'fallback')
+  assert.ok(fallback); assert.equal(fallback!.classification, 'unstructured_string_mismatch'); assert.ok(fallback!.fallback)
+  process.stdout.write('M04_N11_D2_SELF_CHECK ' + JSON.stringify({
+    A: 'PASS', B: statisticReport!.classification, C: structuralReport!.classification,
+    D: { reported: manyReport!.reported, omitted: manyReport!.omitted, bytes: manyText!.length },
+  }) + '\n')
+  process.stdout.write(statisticText + '\n' + formatCatalogSnapshotDiffReport(identical, structuralAfter, 'C') + '\n' + manyText + '\n')
+}
 function unchangedPredecessors(beforeText: string, afterText: string) {
   const before = JSON.parse(beforeText), after = JSON.parse(afterText)
   for (const name of ['schemas', 'relations', 'columns', 'constraints', 'indexes', 'functions', 'triggers', 'policies', 'roles', 'dependencies']) {
@@ -451,7 +675,7 @@ function nativeFailure(error: unknown, depth = 0): Readonly<{ kind: string; code
   return { kind: 'fixture', code: 'unclassified_failure' }
 }
 
-test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original uncertainty and terminal ownership', { timeout: 300000, concurrency: 2 }, async t => {
+if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original uncertainty and terminal ownership', { timeout: 300000, concurrency: 2 }, async t => {
   const effectAbort = new AbortController(), parent = AbortSignal.any([t.signal, effectAbort.signal])
   const lifetime = new OwnedTestLifetime(parent), started = performance.now(), children = new Set<ChildProcess>()
   const timer = setTimeout(() => effectAbort.abort(Error('M04 240s effect budget exceeded')), 240000)
@@ -1239,7 +1463,9 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
       } finally {
         await f.owner.query('ALTER FUNCTION official_v3_intake_private.m04_r13_binding_drift(jsonb) RENAME TO binding_valid_v1')
       }
-      assert.equal(await catalog(f.owner), catalogBeforeRename, 'disposable predecessor rename restores the exact full catalog without grants')
+      const catalogAfterRename = await catalog(f.owner)
+      reportCatalogSnapshotDiffIfUnequal(catalogBeforeRename, catalogAfterRename, 'M04-R13')
+      assert.equal(catalogAfterRename, catalogBeforeRename, 'disposable predecessor rename restores the exact full catalog without grants')
       assert.deepEqual(await fixed(runtime, empty, null, 'probe'), { status: 'absent' }, 'restricted runtime succeeds again after exact restoration')
       await assert.rejects(fixed(runtime, empty, null), code('P7601'))
       await assert.rejects(runtime.query(M04_FIXED_SQL, text([m04Canonical({ ...empty, phase: 'authorized' }), binding.methodId, binding.revision,
@@ -2013,7 +2239,9 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
       await f.owner.query('CREATE CONSTRAINT TRIGGER m04_deferred_drift AFTER INSERT ON official_v3_jobs_private.subjects_v1 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION official_v3_jobs_private.immutable_v1()')
       try { await assert.rejects(fixed(runtime, requested, await currentEpoch()), code('P7603')); assert.deepEqual(await f.state(b.identity.jobKey), before) }
       finally { await f.owner.query('DROP TRIGGER m04_deferred_drift ON official_v3_jobs_private.subjects_v1') }
-      assert.equal(await catalog(f.owner), catalogBefore)
+      const afterRollback = await catalog(f.owner)
+      reportCatalogSnapshotDiffIfUnequal(catalogBefore, afterRollback, 'M04-N11')
+      assert.equal(afterRollback, catalogBefore)
     })
     await proof('N13', 'legacy raw aliases remain in actual S1 unchanged but never become M04 preparation', async () => {
       const input = m04Fixture('native-alias-original', { context: contextFor(46) })
@@ -2170,7 +2398,9 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
     await proof('N15', 'nonempty real command/unknown/prepared/success/failure history forbids rollback', async () => {
       const snapshot = await catalog(f.owner)
       await refusal(f.owner, rollback, 'P7606')
-      assert.equal(await catalog(f.owner), snapshot)
+      const afterRollback = await catalog(f.owner)
+      reportCatalogSnapshotDiffIfUnequal(snapshot, afterRollback, 'M04-N15')
+      assert.equal(afterRollback, snapshot)
       assert.ok(Number((await f.owner.query('SELECT count(*)::text AS n FROM official_v3_jobs_private.execution_starts_v1'))[0]!.n) >= 64)
     })
     await assertNativeEmpty(native, method)
@@ -2200,9 +2430,16 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
       for (const [inject, restore] of cases) {
         await pristine.owner.query(inject)
         const before = await catalog(pristine.owner)
-        try { await refusal(pristine.owner, candidate, 'P7601'); assert.equal(await catalog(pristine.owner), before, inject) }
+        try {
+          await refusal(pristine.owner, candidate, 'P7601')
+          const afterRefusal = await catalog(pristine.owner)
+          reportCatalogSnapshotDiffIfUnequal(before, afterRefusal, 'M04-N14')
+          assert.equal(afterRefusal, before, inject)
+        }
         finally { await pristine.owner.query(restore) }
-        assert.equal(await catalog(pristine.owner), baseline, 'controlled injection restored exact pre-state')
+        const restored = await catalog(pristine.owner)
+        reportCatalogSnapshotDiffIfUnequal(baseline, restored, 'M04-N14')
+        assert.equal(restored, baseline, 'controlled injection restored exact pre-state')
       }
       const identity = 'official_v3_intake_private.exact_keys_v1(jsonb,text[])'
       const original = (await pristine.owner.query('SELECT oid::text,prosrc,prolang::text FROM pg_catalog.pg_proc WHERE oid=$1::regprocedure', text([identity])))[0]!
@@ -2212,10 +2449,17 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
         if (field === 'prosrc') await pristine.owner.query('UPDATE pg_catalog.pg_proc SET prosrc=$2 WHERE oid=$1::oid', text([original.oid!, original.prosrc! + '\n-- controlled drift']))
         else await pristine.owner.query("UPDATE pg_catalog.pg_proc SET prolang=(SELECT oid FROM pg_catalog.pg_language WHERE lanname='internal') WHERE oid=$1::oid", text([original.oid!]))
         const before = await catalog(pristine.owner)
-        try { await refusal(pristine.owner, candidate, 'P7601'); assert.equal(await catalog(pristine.owner), before, field) }
+        try {
+          await refusal(pristine.owner, candidate, 'P7601')
+          const afterRefusal = await catalog(pristine.owner)
+          reportCatalogSnapshotDiffIfUnequal(before, afterRefusal, 'M04-N14')
+          assert.equal(afterRefusal, before, field)
+        }
         finally { await pristine.owner.query('UPDATE pg_catalog.pg_proc SET prosrc=$2,prolang=$3::oid WHERE oid=$1::oid', text([original.oid!, original.prosrc!, original.prolang!])) }
       }
-      assert.equal(await catalog(pristine.owner), baseline)
+      const restoredBaseline = await catalog(pristine.owner)
+      reportCatalogSnapshotDiffIfUnequal(baseline, restoredBaseline, 'M04-N14')
+      assert.equal(restoredBaseline, baseline)
     })
     const shadows = "CREATE TEMP TABLE pg_roles(rolname text); CREATE TEMP TABLE pg_namespace(oid integer,nspname text); CREATE TYPE pg_temp.jsonb AS ENUM('shadow');"
     const dropShadows = 'DROP TABLE pg_temp.pg_roles; DROP TABLE pg_temp.pg_namespace; DROP TYPE pg_temp.jsonb;'
@@ -2243,7 +2487,9 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
       for (const source of [s1Rollback, ma1Rollback]) {
         const before = await catalog(pristine.owner)
         await refusal(pristine.owner, source, '2BP01')
-        assert.equal(await catalog(pristine.owner), before, 'exact unchanged catalog, actual dependency error only')
+        const afterRefusal = await catalog(pristine.owner)
+        reportCatalogSnapshotDiffIfUnequal(before, afterRefusal, 'M04-N14')
+        assert.equal(afterRefusal, before, 'exact unchanged catalog, actual dependency error only')
       }
       const graph = await pristine.owner.query(`SELECT p.proname,count(*)::text AS n FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_proc p ON p.oid=d.objid
         JOIN pg_catalog.pg_proc target ON target.oid=d.refobjid WHERE d.classid='pg_catalog.pg_proc'::regclass AND d.refclassid='pg_catalog.pg_proc'::regclass
@@ -2316,3 +2562,4 @@ test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original
     if (primaryFailurePresent || errors.length) throw new AggregateError([...(primaryFailurePresent ? [primary] : []), ...errors], 'M04 native proof or terminal cleanup failed')
   }
 })
+else runM04N11D2CatalogDiffSelfCheck()
