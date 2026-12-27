@@ -140,7 +140,12 @@ npm run lint
 
 NODE_OPTIONS=--max-old-space-size=8192 npm run build
 → PASS
+
+npm run check:exports
+→ PASS nach Internalisierung von `AT_V1_S4_RULE_VERSION_MIN` und `AT_V1_S4_RULE_VERSION_MAX`
 ```
+
+CI auf Head `a564e6447a099f9abd29f2632dc0fb16e6e539ce` scheiterte an `check:exports`: die beiden Regelversionsgrenzen waren exportiert, aber ohne Aufrufer. Sie bleiben intern. Keine Bestandsdatei wurde dafür geändert.
 
 ## Schutzgrenzen
 

@@ -9,8 +9,8 @@ export const AT_V1_S4_SEMANTIC_SCOPE =
   'CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY' as const
 export const AT_V1_S4_MAX_AGE_SECONDS = 3600 as const
 export const AT_V1_S4_MAX_AGE_MS = 3_600_000 as const
-export const AT_V1_S4_RULE_VERSION_MIN = 1 as const
-export const AT_V1_S4_RULE_VERSION_MAX = 2_147_483_646 as const
+const AT_V1_S4_RULE_VERSION_MIN = 1 as const
+const AT_V1_S4_RULE_VERSION_MAX = 2_147_483_646 as const
 
 export const AT_V1_S4_SOURCE_URLS = Object.freeze([
   'https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/start.html',
