@@ -48,7 +48,7 @@ function seite(pfad: string, inhalt: ReactNode): string {
 }
 
 const SEITEN: Record<string, { pfad: string; inhalt: () => ReactNode | Promise<ReactNode>; erwartet: string[] }> = {
-  start: { pfad: '/', inhalt: () => HomePage(), erwartet: ['Deine ganze Reise.', 'So sieht deine Reise in Jetnity aus', 'Häufige Fragen', 'Meine Reise planen'] },
+  start: { pfad: '/', inhalt: () => HomePage(), erwartet: ['Deine ganze Reise.', 'Dein Flug ändert sich. Jetnity denkt die Reise weiter.', 'Häufige Fragen', 'Meine Reise planen'] },
   entdecken: { pfad: '/entdecken', inhalt: () => EntdeckenSeite({}), erwartet: ['Wohin soll es gehen?', 'Mit dieser Idee planen', 'Alle Themen'] },
   einreise: { pfad: '/einreise', inhalt: () => createElement(EinreisePage), erwartet: ['Einreise und Visum prüfen', 'Zielland'] },
   impressum: { pfad: '/impressum', inhalt: () => rechtstext('impressum'), erwartet: ['Impressum'] },

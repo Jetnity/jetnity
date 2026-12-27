@@ -315,7 +315,7 @@ describe('rendered white/mint homepage and light workspace', () => {
   test('the unscoped homepage still exposes the old beige canvas', async () => {
     const { context, page, fehler, fremd } = await oeffnen({ schicht: 'basis', pfad: '/', breite: 1440 })
     await page.waitForSelector('#start-titel')
-    const hintergrund = rgbAus(await page.locator(HUELLE).evaluate((el) => getComputedStyle(el).backgroundColor))
+    const hintergrund = rgbAus(await page.locator('div[data-white-mint="home"]').evaluate((el) => getComputedStyle(el).backgroundColor))
     assert.equal(fehler.length, 0, fehler.join('\n'))
     assert.deepEqual(fremd, [])
     assert.equal(aehnlich(hintergrund, WHITE_MINT.beige, 2), true)
@@ -341,7 +341,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           html: getComputedStyle(document.documentElement).backgroundColor,
           grund: lesen('[data-white-mint="home"]'),
           header: lesen('[data-white-mint="home"] > header'),
-          karte: lesen('[data-white-mint="home"] article.bg-card'),
+          karte: lesen('[data-white-mint="home"] #reisebeispiel'),
           fuss: lesen('[data-white-mint="home"] footer'),
           ueberschrift: lesen('#start-titel'),
           korn,
@@ -363,7 +363,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           'Intelligent an einem Ort.',
           'Reise planen',
           'info@jetnity.ch',
-          'So sieht deine Reise in Jetnity aus',
+          'Dein Flug ändert sich. Jetnity denkt die Reise weiter.',
           'Meine Reise planen',
         ])
         assert.equal(ergebnis.urteil.ok, true, ergebnis.urteil.fehler.slice(0, 15).join('\n'))
@@ -402,11 +402,11 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.ok(fokus.breite >= 2 && fokus.art === 'solid', `visible input focus at ${breite}: ${JSON.stringify(fokus)}`)
       await bild(page, `final-homepage-${breite}`)
       await bild(page, `final-homepage-${breite}-full`)
-      const faq = page.locator('summary').filter({ hasText: 'Was passiert, wenn sich mein Flug ändert?' })
+      const faq = page.locator('summary').filter({ hasText: 'Was passiert bei einer Flugänderung oder einem Ausfall?' })
       await faq.focus()
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), true)
-      assert.equal(await page.getByText(/Jetnity überwacht keine Flüge/).isVisible(), true)
+      assert.equal(await page.getByText(/aktualisiert deinen Reiseplan automatisch/).isVisible(), true)
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), false)
       // Measure the closed control after its actual finite chevron transition.
