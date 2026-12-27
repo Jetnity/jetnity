@@ -1,0 +1,9 @@
+lint: exit 0, 0 errors, 227 warnings
+typecheck: NODE_OPTIONS=--max-old-space-size=8192 npm run typecheck -> exit 0
+check:dead/exports/deps/api-schutz/schema-bezug: PASS
+build: NODE_OPTIONS=--max-old-space-size=8192 npm run build -> exit 0
+volle-datei: 13/13 PASS
+isoliert: 20/20 PASS
+parallel4: 8/8 PASS
+gegenprobe: PASS
+messfehler-probe: PASS

@@ -1,0 +1,56 @@
+isoliert lauf 1/20 PASS 52984ms
+isoliert lauf 2/20 PASS 56161ms
+isoliert lauf 3/20 PASS 55333ms
+isoliert lauf 4/20 PASS 50502ms
+isoliert lauf 5/20 PASS 54951ms
+isoliert lauf 6/20 PASS 52391ms
+isoliert lauf 7/20 PASS 50843ms
+isoliert lauf 8/20 PASS 55017ms
+isoliert lauf 9/20 PASS 58690ms
+isoliert lauf 10/20 PASS 56459ms
+isoliert lauf 11/20 PASS 56783ms
+isoliert lauf 12/20 PASS 52746ms
+isoliert lauf 13/20 PASS 55079ms
+isoliert lauf 14/20 PASS 55812ms
+isoliert lauf 15/20 PASS 54494ms
+isoliert lauf 16/20 PASS 55632ms
+isoliert lauf 17/20 PASS 56338ms
+isoliert lauf 18/20 PASS 51107ms
+isoliert lauf 19/20 PASS 52868ms
+isoliert lauf 20/20 PASS 59199ms
+{
+  "label": "isoliert",
+  "begonnen": "2026-12-26T21:54:11.853Z",
+  "beendet": "2026-12-26T22:12:25.309Z",
+  "cwd": "/agent/repos/jetnity",
+  "testDatei": "lib/trips/trip-audit-v1/route-hinweise-browser.test.ts",
+  "muster": "Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation",
+  "laeufe": 20,
+  "parallel": 1,
+  "pass": 20,
+  "fail": 0,
+  "fehlerrate": "0/20",
+  "dauerMs": [
+    52984,
+    56161,
+    55333,
+    50502,
+    54951,
+    52391,
+    50843,
+    55017,
+    58690,
+    56459,
+    56783,
+    52746,
+    55079,
+    55812,
+    54494,
+    55632,
+    56338,
+    51107,
+    52868,
+    59199
+  ],
+  "fails": []
+}
