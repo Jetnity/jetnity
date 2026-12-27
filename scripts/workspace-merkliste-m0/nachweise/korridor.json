@@ -1,0 +1,17 @@
+{
+  "basis": "e14cdfabc550455be0147c3cf0ac73938a8a38d3",
+  "head": "e14cdfabc550455be0147c3cf0ac73938a8a38d3",
+  "dateien": [
+    "docs/WORKSPACE_MERKLISTE_M0_2026-12-27.md",
+    "scripts/workspace-merkliste-m0/hashes.mjs",
+    "scripts/workspace-merkliste-m0/inventar.mjs",
+    "scripts/workspace-merkliste-m0/korridor.mjs",
+    "scripts/workspace-merkliste-m0/nachweise/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/korridor.json",
+    "scripts/workspace-merkliste-m0/pruefen.mjs"
+  ],
+  "fremd": [],
+  "ok": true
+}
