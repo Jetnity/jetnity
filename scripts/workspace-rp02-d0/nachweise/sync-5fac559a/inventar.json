@@ -1,0 +1,147 @@
+{
+  "nachweis": "workspace-rp02-d0-sync-inventar",
+  "historischeBasis": "e14cdfabc550455be0147c3cf0ac73938a8a38d3",
+  "zielbasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "kopf": "ff52f664196988527a876e817c93f2ac776a746e",
+  "dateien": {
+    "typen": "types/trips.ts",
+    "reiseplan": "lib/trips/reiseplan.ts",
+    "aufenthalt": "lib/trips/aufenthalt.ts",
+    "agenda": "lib/trips/etappen-tagesagenda.ts",
+    "navigator": "lib/trips/trip-plan-premium-experience-4.ts",
+    "timeline": "lib/trips/trip-timeline-core-1.ts",
+    "chronologie": "lib/trips/n12-chronology-1/laeufe.ts",
+    "manuell": "lib/trips/manuelle-reisedaten.ts",
+    "buchung": "lib/trips/buchung.ts",
+    "punktAendern": "lib/trips/trip-plan-integrated/manual.ts",
+    "karte": "lib/maps/trip-map.ts",
+    "kanten": "lib/mobility/kanten.ts",
+    "plan": "components/trips/TripWorkspacePlan.tsx",
+    "tagesleiste": "components/trips/reiseplan/Tagesleiste.tsx",
+    "tagesansicht": "components/trips/reiseplan/Tagesansicht.tsx",
+    "aufenthaltUi": "components/trips/reiseplan/Aufenthalt.tsx",
+    "etappenTage": "components/trips/reiseplan/EtappenTage.tsx",
+    "route": "components/trips/reiseplan/Route.tsx",
+    "strecke": "components/trips/reiseplan/Strecke.tsx",
+    "planEintrag": "components/trips/reiseplan/PlanEintrag.tsx",
+    "rahmen": "components/trips/reiseplan/PlanRahmen.tsx",
+    "css": "components/trips/reiseplan/etappen.css",
+    "inDeinerReise": "components/trips/reiseplan/InDeinerReise.tsx",
+    "organisieren": "components/trips/organisieren/Organisieren.tsx",
+    "shell": "components/workspace/WorkspaceShell.tsx",
+    "shellCss": "components/workspace/workspace.css",
+    "schema": "supabase/migrations/20260817120000_reiseschema.sql"
+  },
+  "symbole": {
+    "TripItem": true,
+    "TripDay": true,
+    "TripStageKoordinaten": true,
+    "TripItemOhneKoordinaten": true,
+    "planStrecken": true,
+    "verschiebeAenderung": true,
+    "tageNachAufenthalt": true,
+    "aufenthalte": true,
+    "etappenAgenda": true,
+    "planTagNavigator": true,
+    "tagStreifenZiel": true,
+    "tagesTimelineAbleiten": true,
+    "chronologischeLaeufe": true,
+    "manuellBearbeitbar": true,
+    "istGebucht": true,
+    "punktAendern": true,
+    "tripMapStops": true
+  },
+  "ui": {
+    "tagesleisteOhneStoppVorschau": true,
+    "tagesleisteNurPunkt": true,
+    "tagesansichtHinzufuegen": true,
+    "hinzufuegenDefaultActivity": true,
+    "etappenTageVorschau": true,
+    "keinDragAndDrop": true,
+    "verschiebenPerSelect": true,
+    "karteNurEtappen": true,
+    "schemaStagesKoordinaten": true,
+    "schemaItemsOhneKoordinaten": true,
+    "sidebarAb64rem": true,
+    "sidebarInhaltAufSchiene": true,
+    "planKarteAb56rem": true,
+    "planSchmal30rem": true,
+    "planRahmenKante": true,
+    "inDeinerReiseImPlan": true,
+    "inDeinerReiseBestand": true,
+    "organisierenOhneBestand": true
+  },
+  "tests": [
+    {
+      "pfad": "lib/trips/reiseplan.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/etappen-tagesagenda.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/trip-plan-premium-experience-4.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/trip-timeline-core-1.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/n12-chronology-1/laeufe.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/aufenthalt.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/buchung.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/maps/runtime.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/ux-u1b-route-detail-1/browser.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/ux-u1c-route-design-alignment-1/workspace-browser.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/n12-chronology-1/browser.test.ts",
+      "vorhanden": true
+    },
+    {
+      "pfad": "lib/trips/reiseplan-rp01.test.ts",
+      "vorhanden": true
+    }
+  ],
+  "rp01": {
+    "historischeLesereferenz": {
+      "pr": 1407,
+      "branch": "integration/workspace-a-d-20261227",
+      "erwartet": "1829e74eddb8b9528f9539aec567a73205223869",
+      "kopf": "1829e74eddb8b9528f9539aec567a73205223869",
+      "erreichbar": true,
+      "damalsNurLesend": true,
+      "inDeinerReiseDamalsAufAlterMain": false
+    },
+    "mainBestand": {
+      "zielbasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+      "inDeinerReiseAufMain": true,
+      "blob": "a9f75c2b7faababe9b7389cc8382bf80f75a98b6",
+      "rp01Test": true,
+      "rp01Stand": "# RP-01 Planrahmen und Bestandsintegration"
+    }
+  },
+  "luecken": {
+    "symbole": [],
+    "ui": [],
+    "tests": []
+  }
+}

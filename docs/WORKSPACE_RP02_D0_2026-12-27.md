@@ -1,14 +1,15 @@
 # RP-02-D0 — Architekturvorbereitung Reiseplan
 
-Stand: 27.12.2026  
-Auftrag: verbindlicher TL-Auftrag Arbeitsplan Update 14, Auftrag F, RP-02-D0, Priorität 2, PO-Punkt 9  
-Basis: `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3`  
+Stand: 27.12.2026, nachgeführt durch RP-02-D0-SYNC-1  
+Auftrag: verbindlicher TL-Auftrag Arbeitsplan Update 14, Auftrag F, RP-02-D0, danach RP-02-D0-SYNC-1  
+Historische Basis der Erstdiagnose: `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3`, Head `7a347a7ebc3e8a0728433356a721a1cbe67fcad4`  
+Zielbasis der Nachführung: `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`  
 Branch: `diagnose/workspace-rp02-d0-20261227`  
-Schreibkorridor: dieses Dokument und `scripts/workspace-rp02-d0/**`  
-Unverändert: 0 Bestandsdateien, kein Produktcode, keine Migration, keine Provider, keine Google-Routes, CHF 0  
+Schreibkorridor SYNC-1: dieses Dokument, `scripts/workspace-rp02-d0/hashes.mjs`, `inventar.mjs`, `nachweis.mjs`, `beispiel.mjs` nur zur getrennten Evidence-Ausgabe, `scripts/workspace-rp02-d0/nachweise/sync-5fac559a/**`  
+Unverändert: geschützte Originaldateien, historische Evidence unter ihrem Ausgangs-Head, kein RP-02-P2, keine Migration, keine Provider, CHF 0  
 Kein Ready, kein Merge, kein Deploy.
 
-PR #1407 (`integration/workspace-a-d-20261227`, Exact-Head `1829e74eddb8b9528f9539aec567a73205223869`) wurde nur lesend herangezogen. Dieser Diagnosebranch merged #1407 nicht.
+Die Abschnitte 2 bis 14 beschreiben den historischen Ist-Stand auf `e14cdfabc`. Abschnitt 15 führt denselben Befund auf den tatsächlichen Main-Stand `5fac559a` nach.
 
 Kundennahe Texte in einem späteren Produktslice verwenden Schweizer `ss` und niemals das Label «KI». Wo ein Produktname nötig ist, gilt «Jetnity Pro».
 
@@ -299,6 +300,72 @@ Vollständige Liste: `scripts/workspace-rp02-d0/hashes.json`.
 
 `docs/ACTIVE_WORK_STATUS.md` bleibt in diesem Diagnosekorridor unverändert. Der Stand dieses Auftrags steht in diesem Dokument.
 
-## 14. Nächster Schritt
+## 14. Nächster Schritt der Erstdiagnose
 
 STOP zur unabhängigen TL-Abnahme von RP-02-D0. RP-02 als Produktslice startet erst nach dieser Abnahme und einem eigenen versionierten Auftrag. #1407 bleibt unberührt.
+
+## 15. RP-02-D0-SYNC-1 — Nachführung auf `main` `5fac559a`
+
+Reguläre Merge-Synchronisation, kein Rebase, kein Force-Push. `origin/main` stand vor dem Merge genau auf `5fac559aa4b5518e31669dc6235618b06bfac33a`. Main-CI #5431 auf diesem Head war laut Auftrag 12/12 SUCCESS.
+
+Historische Evidence der Erstdiagnose bleibt bytegleich zum Ausgangs-Head `7a347a7ebc3e8a0728433356a721a1cbe67fcad4`:
+
+| Datei | Blob auf `7a347a7e` |
+| --- | --- |
+| `scripts/workspace-rp02-d0/README.md` | `8441f0abf8b73d7a59c66083580793a3e513eb04` |
+| `scripts/workspace-rp02-d0/beispiel-rundreise.json` | `8e31068121e2e3bbd791d4507cef9a0cfd48ff38` |
+| `scripts/workspace-rp02-d0/bericht.json` | `7fa0de8f3034cd9648d529429b73c21930f43b54` |
+| `scripts/workspace-rp02-d0/hashes.json` | `d046e412fc186815c1bd16e5b00972e59c4262bc` |
+| `scripts/workspace-rp02-d0/inventar.json` | `35c0f54695ef287dc4600f8901096faab1aa2399` |
+
+Neue Evidence liegt nur unter `scripts/workspace-rp02-d0/nachweise/sync-5fac559a/`.
+
+### 15.1 Vorgelagerte Main-Änderungen seit `e14cdfabc`
+
+| Merge auf `main` | Grund |
+| --- | --- |
+| #1406 `5b212d702` | AT-V1-S4-D1 V4-Readback-Vertrag. Kein Reiseplan. |
+| #1410 `53d85c310` | M04-N11-D2 Katalog-Diff. Kein Reiseplan. |
+| #1407 `5fac559aa` | WORKSPACE-A-D: PO-HOME-R5, PO-NAV-PLANEN-R1, RP-01, PO-CANVAS-R1, danach SEO-R1 auf dem Integrationsstand. |
+
+Dieser Diagnosebranch hat #1407 nicht selbst gemerged. #1407 ist über `main` in den Branch gekommen.
+
+### 15.2 RP-01 jetzt auf `main`
+
+`components/trips/reiseplan/InDeinerReise.tsx` fehlt auf der historischen Basis `e14cdfabc` und existiert auf `5fac559a`, Blob `a9f75c2b7faababe9b7389cc8382bf80f75a98b6`. `TripWorkspacePlan.tsx` bindet `<InDeinerReise />` vor dem Planinhalt ein. Organisieren zeigt den Bestand nicht mehr. Der Block bleibt eine Bestandsgruppierung über `organisierenBestand`, keine zweite Tagesliste.
+
+Die frühere Aussage in 2.5 gilt nur für den historischen Head `7a347a7e` und die damalige Lesereferenz #1407 `1829e74ed`. Der tatsächliche Main-Bestand ist davon getrennt.
+
+### 15.3 Hash-Pins alt und neu
+
+Unverändert zwischen `e14cdfabc` und `5fac559a`: Reisegraph, Agenda, Tagesnavigator, `Tagesleiste.tsx`, `Tagesansicht.tsx`, `Aufenthalt.tsx`, `EtappenTage.tsx`, `Route.tsx`, `Strecke.tsx`, `PlanEintrag.tsx`, `types/trips.ts`, Buchungs- und Schreibpfade.
+
+| Datei | Alt `e14cdfabc` | Neu `5fac559a` | Grund |
+| --- | --- | --- | --- |
+| `components/trips/TripWorkspacePlan.tsx` | `3adcab45eed3c6ffba406c20bfb077232289c647` | `86eec155716d64c3b94d38ba6b19e721f2a8e6b8` | RP-01 bindet «In deiner Reise» ein |
+| `components/trips/reiseplan/PlanRahmen.tsx` | `1b1dced38de7bfa21caea6507dc09cce24397e3a` | `6b6903f8436bfb51d58e8c28fbd8403c9a5c941b` | RP-01 setzt `data-plan-rahmen` |
+| `components/trips/reiseplan/etappen.css` | `929fedb267e363a0083038410c82caa16f323d34` | `d6b65dbfb59360402012205a5f0c9d8a787bfe05` | RP-01 Planrahmen; Container `56rem` / `30rem` bleiben |
+| `components/trips/reiseplan/InDeinerReise.tsx` | fehlend | `a9f75c2b7faababe9b7389cc8382bf80f75a98b6` | RP-01 neu auf `main` |
+| `components/trips/organisieren/Organisieren.tsx` | `84f875a4d85c345694d8630d8157d5f3544d08b7` | `2d9d31600477f2809292aff18291666ef5336d2e` | RP-01 entfernt den Bestand aus Organisieren |
+| `components/workspace/WorkspaceShell.tsx` | `54641f08843744361a8fd3417dac6d83b444e7e9` | `e2f4c30b273ae816e600402c922197077bc6ca32` | PO-NAV: Leiste bleibt nach Klick zu |
+| `components/workspace/workspace.css` | `798ec74d7a5e9ffe71146a93d0d6ddedafb0a27a` | `34b1e02215c360596da34b7173d4f0612904b580` | PO-NAV: Inhalt bleibt auf Schienenbreite |
+
+### 15.4 Erneut geprüfte Verträge
+
+Kanonischer Reisegraph, `etappenAgenda`, `planTagNavigator`, `tagStreifenZiel`, `Tagesleiste` ohne Stopp-Vorschau und der Select-Verschiebepfad sind unverändert. `TripItem` hat weiter keine Koordinaten.
+
+Die Sidebar-Lesart aus 2.3 und 5.3 galt für `e14cdfabc`: ab `80rem` offene Sidebar `15rem`. Auf `5fac559a` bleibt der Hauptinhalt ab `64rem` auf der Schiene `4.5rem`. Die aufgeklappte Leiste liegt über dem Inhalt, statt die Planfläche dauerhaft zu verschmälern. Der Architekturentscheid bleibt: der Tagesstreifen sitzt in `.et-panel`, nicht in der Sidebar. RP-02 muss die neue Schienenbreite messen, nicht die historische 15-rem-Annahme.
+
+Das synthetische Beispiel ist fachlich unverändert. `beispiel.mjs` schreibt nur die getrennte Sync-Kopie und vergleicht sie mit der historischen JSON-Datei.
+
+### 15.5 Folge für RP-02
+
+RP-02 darf «In deiner Reise» jetzt als vorhandenen Main-Bestand voraussetzen, darf ihn aber nicht mit der Tagesvorschau verschmelzen. Keine Umsetzung von RP-02-P2 in diesem Auftrag.
+
+### 15.6 Nächster Schritt
+
+```bash
+node scripts/workspace-rp02-d0/nachweis.mjs
+```
+
+STOP zur unabhängigen TL-Abnahme von RP-02-D0-SYNC-1. Der PR bleibt Draft.

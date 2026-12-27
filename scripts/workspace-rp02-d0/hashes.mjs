@@ -1,13 +1,31 @@
 #!/usr/bin/env node
-// Nachweis: 0 Bestandsdateien gegenüber dem Exact-Head geändert.
+// RP-02-D0-SYNC-1: Hash-Pins gegen die neue Zielbasis.
+// Historische Evidence unter scripts/workspace-rp02-d0/*.json bleibt unverändert.
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const wurzel = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const BASIS = 'e14cdfabc550455be0147c3cf0ac73938a8a38d3'
-const KORRIDOR = [/^docs\/WORKSPACE_RP02_D0_2026-12-27\.md$/, /^scripts\/workspace-rp02-d0\//]
+const HISTORISCH = 'e14cdfabc550455be0147c3cf0ac73938a8a38d3'
+const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const AUSGANGS_HEAD = '7a347a7ebc3e8a0728433356a721a1cbe67fcad4'
+const AUSGABE = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-5fac559a')
+const KORRIDOR = [
+  /^docs\/WORKSPACE_RP02_D0_2026-12-27\.md$/,
+  /^scripts\/workspace-rp02-d0\/hashes\.mjs$/,
+  /^scripts\/workspace-rp02-d0\/inventar\.mjs$/,
+  /^scripts\/workspace-rp02-d0\/nachweis\.mjs$/,
+  /^scripts\/workspace-rp02-d0\/beispiel\.mjs$/,
+  /^scripts\/workspace-rp02-d0\/nachweise\/sync-5fac559a\//,
+]
+const HISTORISCH_UNVERAENDERT = [
+  'scripts/workspace-rp02-d0/README.md',
+  'scripts/workspace-rp02-d0/beispiel-rundreise.json',
+  'scripts/workspace-rp02-d0/bericht.json',
+  'scripts/workspace-rp02-d0/hashes.json',
+  'scripts/workspace-rp02-d0/inventar.json',
+]
 const GESCHUETZT = [
   'types/trips.ts',
   'lib/trips/reiseplan.ts',
@@ -32,6 +50,8 @@ const GESCHUETZT = [
   'components/trips/reiseplan/PlanEintrag.tsx',
   'components/trips/reiseplan/PlanRahmen.tsx',
   'components/trips/reiseplan/etappen.css',
+  'components/trips/reiseplan/InDeinerReise.tsx',
+  'components/trips/organisieren/Organisieren.tsx',
   'components/workspace/WorkspaceShell.tsx',
   'components/workspace/workspace.css',
   'docs/ACTIVE_WORK_STATUS.md',
@@ -41,36 +61,83 @@ const GESCHUETZT = [
 ]
 
 const git = (...args) => execFileSync('git', args, { cwd: wurzel, encoding: 'utf8' }).trim()
-
-const kopf = git('rev-parse', 'HEAD')
-const basis = git('rev-parse', BASIS)
-if (basis !== BASIS) throw new Error(`Basis ${BASIS} ist nicht auflösbar.`)
-
-const geaendert = git('diff', '--name-only', BASIS).split('\n').filter(Boolean)
-const untracked = git('ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean)
-const ausserhalb = [...geaendert, ...untracked].filter((pfad) => !KORRIDOR.some((regel) => regel.test(pfad)))
-
-const hashes = Object.fromEntries(GESCHUETZT.map((pfad) => {
-  const erwartet = git('rev-parse', `${BASIS}:${pfad}`)
-  const aktuell = git('hash-object', pfad)
-  return [pfad, { basis: erwartet, arbeitsbaum: aktuell, gleich: erwartet === aktuell }]
-}))
-
-const abweichend = Object.entries(hashes).filter(([, wert]) => !wert.gleich).map(([pfad]) => pfad)
-const bericht = {
-  nachweis: 'workspace-rp02-d0-hashes',
-  basis: BASIS,
-  kopf,
-  geschuetzt: hashes,
-  geaenderteBestandsdateien: geaendert.filter((pfad) => !KORRIDOR.some((regel) => regel.test(pfad))),
-  ausserhalbKorridor: ausserhalb,
-  abweichendeGeschuetzteHashes: abweichend,
-  nullBestandsdateienGeaendert: ausserhalb.length === 0 && abweichend.length === 0,
+const blob = (rev, pfad) => {
+  try {
+    return execFileSync('git', ['rev-parse', `${rev}:${pfad}`], { cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return null
+  }
+}
+const arbeitsbaumBlob = (pfad) => {
+  try {
+    return execFileSync('git', ['hash-object', pfad], { cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return null
+  }
 }
 
-writeFileSync(resolve(wurzel, 'scripts/workspace-rp02-d0/hashes.json'), `${JSON.stringify(bericht, null, 2)}\n`)
-if (!bericht.nullBestandsdateienGeaendert) {
+const kopf = git('rev-parse', 'HEAD')
+if (git('rev-parse', BASIS) !== BASIS) throw new Error(`Zielbasis ${BASIS} ist nicht auflösbar.`)
+if (git('rev-parse', HISTORISCH) !== HISTORISCH) throw new Error(`Historische Basis ${HISTORISCH} ist nicht auflösbar.`)
+try {
+  execFileSync('git', ['merge-base', '--is-ancestor', BASIS, 'HEAD'], { cwd: wurzel })
+} catch {
+  throw new Error(`HEAD enthält die Zielbasis ${BASIS} nicht.`)
+}
+
+const hashes = Object.fromEntries(GESCHUETZT.map((pfad) => {
+  const historisch = blob(HISTORISCH, pfad)
+  const basis = blob(BASIS, pfad)
+  const arbeitsbaum = arbeitsbaumBlob(pfad)
+  return [pfad, {
+    historisch,
+    basis,
+    arbeitsbaum,
+    gleichBasis: basis === arbeitsbaum,
+    deltaGegenHistorisch: historisch === basis ? 'unveraendert' : historisch === null ? 'neu-auf-main' : 'geaendert-auf-main',
+  }]
+}))
+
+const historisch = Object.fromEntries(HISTORISCH_UNVERAENDERT.map((pfad) => {
+  const erwartet = blob(AUSGANGS_HEAD, pfad)
+  const aktuell = arbeitsbaumBlob(pfad)
+  return [pfad, { ausgangsHead: erwartet, arbeitsbaum: aktuell, gleich: erwartet === aktuell }]
+}))
+
+const abweichend = Object.entries(hashes).filter(([, wert]) => !wert.gleichBasis).map(([pfad]) => pfad)
+const historischeAbweichung = Object.entries(historisch).filter(([, wert]) => !wert.gleich).map(([pfad]) => pfad)
+const untracked = git('ls-files', '--others', '--exclude-standard').split('\n').filter(Boolean)
+const gegenAusgangsHead = git('diff', '--name-only', AUSGANGS_HEAD).split('\n').filter(Boolean)
+const ausserhalb = [...gegenAusgangsHead, ...untracked].filter((pfad) => {
+  if (KORRIDOR.some((regel) => regel.test(pfad))) return false
+  // Main-Sync bringt Main-Dateien; dieser Auftrag darf sie nicht zusätzlich ändern.
+  return blob(BASIS, pfad) !== arbeitsbaumBlob(pfad)
+})
+
+const bericht = {
+  nachweis: 'workspace-rp02-d0-sync-hashes',
+  historischeBasis: HISTORISCH,
+  zielbasis: BASIS,
+  ausgangsHead: AUSGANGS_HEAD,
+  kopf,
+  geschuetzt: hashes,
+  historischeEvidence: historisch,
+  hashDeltas: Object.fromEntries(Object.entries(hashes).filter(([, wert]) => wert.deltaGegenHistorisch !== 'unveraendert').map(([pfad, wert]) => [pfad, wert])),
+  abweichendeGeschuetzteHashes: abweichend,
+  historischeEvidenceVeraendert: historischeAbweichung,
+  ausserhalbKorridor: ausserhalb,
+  nullBestandsdateienDurchDiesenAuftragGeaendert: ausserhalb.length === 0 && abweichend.length === 0 && historischeAbweichung.length === 0,
+}
+
+mkdirSync(AUSGABE, { recursive: true })
+writeFileSync(resolve(AUSGABE, 'hashes.json'), `${JSON.stringify(bericht, null, 2)}\n`)
+if (!bericht.nullBestandsdateienDurchDiesenAuftragGeaendert) {
   console.error(JSON.stringify(bericht, null, 2))
   process.exit(1)
 }
-console.log(JSON.stringify({ nachweis: bericht.nachweis, nullBestandsdateienGeaendert: true, geschuetzt: GESCHUETZT.length }, null, 2))
+console.log(JSON.stringify({
+  nachweis: bericht.nachweis,
+  zielbasis: BASIS,
+  deltas: Object.keys(bericht.hashDeltas).length,
+  historischeEvidenceUnveraendert: true,
+}, null, 2))

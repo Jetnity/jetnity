@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Synthetisches Beispiel einer mehrtägigen Rundreise.
-// Keine Datenbank, keine Koordinatenwerte, keine Provider, CHF 0.
-import { writeFileSync } from 'node:fs'
+// SYNC-1: nur getrennte Evidence-Ausgabe. Die historische Datei bleibt unverändert.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const wurzel = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const ziel = resolve(wurzel, 'scripts/workspace-rp02-d0/beispiel-rundreise.json')
+const historisch = resolve(wurzel, 'scripts/workspace-rp02-d0/beispiel-rundreise.json')
+const ausgabeDir = resolve(wurzel, 'scripts/workspace-rp02-d0/nachweise/sync-5fac559a')
+const ziel = resolve(ausgabeDir, 'beispiel-rundreise.json')
 
 const beispiel = {
   kennzeichnung: 'SYNTHETISCHES BEISPIEL — keine echte Reise, keine Persistenz, keine Koordinatenmutation',
@@ -88,5 +90,18 @@ if (koordinaten) {
   throw new Error('Das synthetische Beispiel darf keine Koordinatenwerte tragen.')
 }
 
-writeFileSync(ziel, `${JSON.stringify(beispiel, null, 2)}\n`)
-console.log(JSON.stringify({ beispiel: ziel, tage: beispiel.reise.days.length, etappen: beispiel.reise.stages.length, koordinaten: 'alle null' }, null, 2))
+const historischInhalt = readFileSync(historisch, 'utf8')
+const neuInhalt = `${JSON.stringify(beispiel, null, 2)}\n`
+if (historischInhalt !== neuInhalt) {
+  throw new Error('Das synthetische Beispiel weicht fachlich von der historischen Evidence ab.')
+}
+
+mkdirSync(ausgabeDir, { recursive: true })
+writeFileSync(ziel, neuInhalt)
+console.log(JSON.stringify({
+  beispiel: ziel,
+  historischeDateiUnveraendert: historisch,
+  tage: beispiel.reise.days.length,
+  etappen: beispiel.reise.stages.length,
+  koordinaten: 'alle null',
+}, null, 2))
