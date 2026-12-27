@@ -1,10 +1,12 @@
 # AT-V1-S4-D1 – Isolierter V4-Readback-Vertrag, PREPARED_DISABLED
 
 Stand: 27.12.2026  
-Status: **DRAFT / PREPARED_DISABLED / RESEARCH_ONLY / CHF 0**  
-Auftrag: «Jetnity Hauptplan 112», AT-V1-S4-D1.  
+Status: **DRAFT / PREPARED_DISABLED / RESEARCH_ONLY / CHF 0 / R1**  
+Auftrag: «Jetnity Hauptplan 112», AT-V1-S4-D1 und Nacharbeit AT-V1-S4-D1-R1.  
 Basis: `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3`.  
-Branch: `cursor/at-v1-s4-d1-v4-readback-contract-eb46`.
+Vorheriger Head: `eb5448deb1c310f98bb12f53c4248a6283121e24`.  
+Branch: `cursor/at-v1-s4-d1-v4-readback-contract-eb46`.  
+PR: #1406 bleibt Draft.
 
 Kein Ready, kein Merge, kein Deploy, keine Aktivierung, keine Production-Abfrage, keine DB-, Auth-, RLS- oder ENV-Änderung. Official Truth bleibt RESEARCH_ONLY.
 
@@ -16,13 +18,13 @@ Die öffentliche Antwort bleibt in jedem Fall die neutrale Nichtverfügbarkeit. 
 
 ## Schreibkorridor
 
-Neu und isoliert, ohne Änderung einer Bestandsdatei:
+Nur diese drei Dateien, ohne Änderung einer Bestandsdatei:
 
 - `lib/readiness/official-truth-at-v1-s4/v4-readback-contract.ts`
 - `lib/readiness/official-truth-at-v1-s4/contract.test.ts`
 - dieses Handoff
 
-Unverändert bleiben V1–V4-Bestand, S1–S3, die produktive API-Route, `at-visitor-display.ts`, `APPROVED_COPY`, Besucherflags, SQL, BG1, CI, `package.json`, Lockfile und `docs/ACTIVE_WORK_STATUS.md`. Der TL-Auftrag verbietet Bestandsänderungen in diesem Slice ausdrücklich.
+Unverändert bleiben V1–V4-Bestand, S1–S3, die produktive API-Route, `at-visitor-display.ts`, `APPROVED_COPY`, Besucherflags, SQL, BG1, CI, `package.json`, Lockfile und `docs/ACTIVE_WORK_STATUS.md`. Der TL-Auftrag verbietet Bestandsänderungen in diesem Slice ausdrücklich. Es gibt keinen neuen JSON-Parser und keine neue Dependency.
 
 ## Quellen aus dem vorhandenen V4-Paket
 
@@ -56,7 +58,7 @@ Nur ein einfaches Objekt mit genau diesen 13 Schlüsseln wird angenommen. Fehlen
 | `visaEffect` | exakt `'not_required'` |
 | `visaMode` | exakt `'visa_exempt'` |
 | `semanticScope` | exakt `CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY` |
-| `ruleVersion` | ganze Zahl von 1 bis 2147483646 |
+| `ruleVersion` | ganze Zahl von 1 bis 2147483646, Grenzen inklusive |
 | `sourceCheckedAt` | kanonisches UTC `YYYY-MM-DDTHH:MM:SS.sssZ` |
 | `verifiedAt` | kanonisches UTC `YYYY-MM-DDTHH:MM:SS.sssZ` |
 | `expiresAt` | kanonisches UTC `YYYY-MM-DDTHH:MM:SS.sssZ` |
@@ -67,6 +69,20 @@ Die drei URLs:
 1. `https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/start.html`
 2. `https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/visumpflichtige_laender/start.html`
 3. `https://www.bmeia.gv.at/oeb-bern/reise-nach-oesterreich/einreise-und-aufenthalt/wie-stelle-ich-einen-antrag/`
+
+## R1-F1 – Eingabeidentität
+
+Der Decoder nimmt nur eindeutige JSON-kompatible Dateneigenschaften an.
+
+- Eigene Schlüssel werden mit `Reflect.ownKeys()` gelesen, Descriptoren mit `Object.getOwnPropertyDescriptor()`.
+- Unbekannte eigene Eigenschaften, einschliesslich nicht-aufzählbarer Schlüssel und Symbol-Schlüssel, werden abgelehnt.
+- Accessor-, Getter- und Setter-Eigenschaften auf gewöhnlichen Eingabeobjekten werden abgelehnt.
+- Nicht-aufzählbare Pflichtfelder werden abgelehnt.
+- Die zulässigen Werte werden genau einmal aus den geprüften Data-Property-Descriptors übernommen. Die weitere Prüfung und der eingefrorene interne Nachweis verwenden nur diese einmalig erfasste Datenbasis.
+- `sourceUrls` wird ebenso einmal aus den Array-Descriptoren übernommen.
+- `trustedServerTime` ist nur ein Uhrzeitparameter. Daraus entsteht keine Quellenautorität, keine Publikationsberechtigung und keine bestätigte Production-Charge.
+
+Diese Prüfung gilt für gewöhnliche Objekte mit den genannten Descriptor-Eigenschaften. Sie behauptet nicht, sämtliche manipulierten JavaScript-Laufzeitobjekte erkennen zu können, insbesondere nicht beliebige Proxies.
 
 ## Zeitvertrag
 
@@ -104,7 +120,7 @@ Ablehnung:
 
 ## Pflichtprüfungen
 
-`contract.test.ts` deckt die 12 TL-Fälle:
+`contract.test.ts` deckt die 12 TL-Fälle und die bisherigen Zusatzfälle:
 
 1. Vollständig gültiger synthetischer V4-Readback ergibt einen internen Vertragsnachweis.
 2. V3 statt V4 wird abgelehnt.
@@ -118,14 +134,21 @@ Ablehnung:
 10. Fehlende vertrauenswürdige Serverzeit wird abgelehnt.
 11. Öffentliche Auskunft oder produktiver Import bleiben unmöglich.
 12. Alle 28 bisherigen S1–S3-Schutz-Pins bleiben unverändert.
+13. Widersprüchliche und fehlende Identitäten bleiben abgelehnt.
 
-Zusätzlich prüft der Vertrag widersprüchliche und fehlende Identitäten.
+R1 ergänzt:
 
-## Lokale Prüfergebnisse
+14. Nicht-aufzählbare eigene Properties, Symbol-Properties sowie Getter/Setter werden abgelehnt.
+15. Nach der Prüfung bleibt der eingefrorene Nachweis unverändert, auch wenn das Originalobjekt danach mutiert wird.
+16. `ruleVersion` an `min` und `max` inklusive wird angenommen, `min - 1` und `max + 1` werden abgelehnt.
+17. Fehlende, doppelte, zusätzliche, vertauschte und abweichende Quellen-URLs werden abgelehnt.
+18. Eine Faktgültigkeit innerhalb von 3'600 Sekunden wird abgelehnt, wenn `expiresAt` die Quellenfrist überschreitet.
+
+## Lokale Prüfergebnisse nach R1
 
 ```text
 node --import ./scripts/server-only-test-register.mjs --import tsx --test lib/readiness/official-truth-at-v1-s4/contract.test.ts
-→ 13/13 PASS (12 Pflichtfälle plus Identitätsprüfung)
+→ 18/18 PASS (13 bisherige Fälle plus fünf R1-Gegenproben)
 
 node --import ./scripts/server-only-test-register.mjs --import tsx --test lib/readiness/official-truth-at-v1-s1/contract.test.ts lib/readiness/official-truth-at-v1-s1/browser.test.ts lib/readiness/official-truth-at-v1-s2/contract.test.ts lib/readiness/official-truth-at-v1-s3/contract.test.ts
 → 42/42 PASS
@@ -142,10 +165,10 @@ NODE_OPTIONS=--max-old-space-size=8192 npm run build
 → PASS
 
 npm run check:exports
-→ PASS nach Internalisierung von `AT_V1_S4_RULE_VERSION_MIN` und `AT_V1_S4_RULE_VERSION_MAX`
+→ PASS
 ```
 
-CI auf Head `a564e6447a099f9abd29f2632dc0fb16e6e539ce` scheiterte an `check:exports`: die beiden Regelversionsgrenzen waren exportiert, aber ohne Aufrufer. Sie bleiben intern. Keine Bestandsdatei wurde dafür geändert.
+CI auf Head `a564e6447a099f9abd29f2632dc0fb16e6e539ce` scheiterte an `check:exports`: die beiden Regelversionsgrenzen waren exportiert, aber ohne Aufrufer. Sie sind jetzt exportiert und werden von `contract.test.ts` für die Grenzwertprüfung verwendet.
 
 ## Schutzgrenzen
 
@@ -161,4 +184,4 @@ Die 28 Schutz-Pins sind die Vereinigung der bisherigen S1-, S2- und S3-Pinlisten
 
 `PREPARED_DISABLED`. Kein Produktivpfad, keine Verdrahtung der bestehenden API-Route, keine Aktivierung, keine öffentliche positive Antwort. Der bestehende Web-Decoder bleibt bei V3. Runtime-Durchsetzung von Zweck und Dauer, `APPROVED_COPY`, V1-Publikationssperre und Besucherflag bleiben eigene Aktivierungsvoraussetzungen.
 
-Nächster Schritt: Pflicht-CI auf dem Draft-Head, danach STOP zur unabhängigen Exact-Head-TL-Abnahme. Kein Ready, kein Merge.
+Nächster Schritt: Pflicht-CI auf dem neuen Draft-Head, danach STOP zur unabhängigen Exact-Head-TL-Abnahme. Kein Ready, kein Merge.

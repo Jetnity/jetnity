@@ -2,6 +2,9 @@
 // Judges only the syntactic and temporal fitness of a synthetic V4 readback.
 // A successful decode is an internal contract proof. It never claims source
 // authority, publication rights or a confirmed production batch.
+// Input admission inspects own keys and property descriptors once. That check
+// covers ordinary objects with accessors, hidden keys or symbols. It does not
+// claim to recognise every manipulated runtime object, including arbitrary Proxies.
 
 export const AT_V1_S4_STATUS = 'PREPARED_DISABLED' as const
 export const AT_V1_S4_SOURCE_AUTHORITY_VERSION = 4 as const
@@ -9,8 +12,8 @@ export const AT_V1_S4_SEMANTIC_SCOPE =
   'CH_AT_VALID_SWISS_PASSPORT_DIRECT_ENTRY_TOURIST_UP_TO_THREE_MONTHS_VISA_ONLY' as const
 export const AT_V1_S4_MAX_AGE_SECONDS = 3600 as const
 export const AT_V1_S4_MAX_AGE_MS = 3_600_000 as const
-const AT_V1_S4_RULE_VERSION_MIN = 1 as const
-const AT_V1_S4_RULE_VERSION_MAX = 2_147_483_646 as const
+export const AT_V1_S4_RULE_VERSION_MIN = 1 as const
+export const AT_V1_S4_RULE_VERSION_MAX = 2_147_483_646 as const
 
 export const AT_V1_S4_SOURCE_URLS = Object.freeze([
   'https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/start.html',
@@ -41,6 +44,8 @@ export const AT_V1_S4_UNAVAILABLE = Object.freeze({
 })
 
 const UTC_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+const ACCEPTED_KEY_SET = new Set<string>(AT_V1_S4_ACCEPTED_KEYS)
+const SOURCE_URL_INDEX_KEYS = Object.freeze(['0', '1', '2'] as const)
 
 export type AtV1S4RejectReason =
   | 'missing_trusted_server_time'
@@ -48,6 +53,7 @@ export type AtV1S4RejectReason =
   | 'invalid_readback'
   | 'missing_field'
   | 'unknown_field'
+  | 'non_data_property'
   | 'invalid_type'
   | 'authority_version_mismatch'
   | 'semantic_scope_mismatch'
@@ -103,6 +109,22 @@ export type AtV1S4ContractDecision = Readonly<{
   networkCalls: 0
 }>
 
+type CapturedReadback = Readonly<{
+  status: unknown
+  sourceAuthorityVersion: unknown
+  citizenshipCountryCode: unknown
+  destinationCountryCode: unknown
+  documentType: unknown
+  visaEffect: unknown
+  visaMode: unknown
+  semanticScope: unknown
+  ruleVersion: unknown
+  sourceCheckedAt: unknown
+  verifiedAt: unknown
+  expiresAt: unknown
+  sourceUrls: unknown
+}>
+
 function closed(reason: AtV1S4RejectReason): AtV1S4ContractDecision {
   return Object.freeze({
     status: 'rejected',
@@ -149,14 +171,80 @@ function proven(
   })
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
+function isPlainRecord(value: unknown): value is Record<PropertyKey, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const proto = Object.getPrototypeOf(value)
   return proto === Object.prototype || proto === null
 }
 
-function hasOwn(record: Record<string, unknown>, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(record, key)
+function isDataDescriptor(
+  descriptor: PropertyDescriptor | undefined,
+): descriptor is PropertyDescriptor & { value: unknown } {
+  return descriptor !== undefined
+    && descriptor.get === undefined
+    && descriptor.set === undefined
+    && Object.prototype.hasOwnProperty.call(descriptor, 'value')
+}
+
+function captureEnumerableDataValue(
+  target: object,
+  key: PropertyKey,
+): { ok: true; value: unknown } | { ok: false; reason: AtV1S4RejectReason } {
+  const descriptor = Object.getOwnPropertyDescriptor(target, key)
+  if (!descriptor) return { ok: false, reason: 'missing_field' }
+  if (!isDataDescriptor(descriptor) || descriptor.enumerable !== true) {
+    return { ok: false, reason: 'non_data_property' }
+  }
+  return { ok: true, value: descriptor.value }
+}
+
+function captureExactDataRecord(
+  value: unknown,
+  allowedKeys: readonly string[],
+): { ok: true; snapshot: Record<string, unknown> } | { ok: false; reason: AtV1S4RejectReason } {
+  if (!isPlainRecord(value)) return { ok: false, reason: 'invalid_readback' }
+  const ownKeys = Reflect.ownKeys(value)
+  const allowed = new Set(allowedKeys)
+  for (const key of ownKeys) {
+    if (typeof key !== 'string' || !allowed.has(key)) {
+      return { ok: false, reason: 'unknown_field' }
+    }
+  }
+  if (ownKeys.length !== allowedKeys.length) return { ok: false, reason: 'missing_field' }
+
+  const snapshot: Record<string, unknown> = {}
+  for (const key of allowedKeys) {
+    const captured = captureEnumerableDataValue(value, key)
+    if (!captured.ok) return captured
+    snapshot[key] = captured.value
+  }
+  return { ok: true, snapshot }
+}
+
+function captureSourceUrls(
+  value: unknown,
+): { ok: true; urls: readonly [unknown, unknown, unknown] } | { ok: false; reason: AtV1S4RejectReason } {
+  if (!Array.isArray(value)) return { ok: false, reason: 'source_url_mismatch' }
+  const ownKeys = Reflect.ownKeys(value)
+  for (const key of ownKeys) {
+    if (typeof key !== 'string') return { ok: false, reason: 'source_url_mismatch' }
+    if (key !== 'length' && !(SOURCE_URL_INDEX_KEYS as readonly string[]).includes(key)) {
+      return { ok: false, reason: 'source_url_mismatch' }
+    }
+  }
+
+  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, 'length')
+  if (!isDataDescriptor(lengthDescriptor) || lengthDescriptor.value !== 3) {
+    return { ok: false, reason: 'source_url_mismatch' }
+  }
+
+  const urls: unknown[] = []
+  for (const key of SOURCE_URL_INDEX_KEYS) {
+    const captured = captureEnumerableDataValue(value, key)
+    if (!captured.ok) return { ok: false, reason: 'source_url_mismatch' }
+    urls.push(captured.value)
+  }
+  return { ok: true, urls: [urls[0], urls[1], urls[2]] }
 }
 
 function canonicalUtcMs(value: unknown): number | null {
@@ -170,38 +258,33 @@ function canonicalUtcMs(value: unknown): number | null {
 function trustedServerTimeMs(server: unknown): number | AtV1S4RejectReason {
   if (server === undefined || server === null) return 'missing_trusted_server_time'
   if (!isPlainRecord(server)) return 'invalid_trusted_server_time'
-  if (!hasOwn(server, 'trustedServerTime')) return 'missing_trusted_server_time'
-  const value = server.trustedServerTime
+
+  const ownKeys = Reflect.ownKeys(server)
+  if (!ownKeys.includes('trustedServerTime')) return 'missing_trusted_server_time'
+  for (const key of ownKeys) {
+    if (key !== 'trustedServerTime') return 'invalid_trusted_server_time'
+  }
+
+  const captured = captureEnumerableDataValue(server, 'trustedServerTime')
+  if (!captured.ok) {
+    return captured.reason === 'missing_field'
+      ? 'missing_trusted_server_time'
+      : 'invalid_trusted_server_time'
+  }
+  const value = captured.value
   if (value === undefined || value === null) return 'missing_trusted_server_time'
   if (value instanceof Date) {
-    const ms = value.getTime()
+    const ms = Date.prototype.getTime.call(value)
     return Number.isFinite(ms) ? ms : 'invalid_trusted_server_time'
   }
   const parsed = canonicalUtcMs(value)
   return parsed === null ? 'invalid_trusted_server_time' : parsed
 }
 
-function exactKeys(record: Record<string, unknown>): AtV1S4RejectReason | null {
-  const actual = Object.keys(record)
-  for (const key of AT_V1_S4_ACCEPTED_KEYS) {
-    if (!hasOwn(record, key)) return 'missing_field'
-  }
-  for (const key of actual) {
-    if (!(AT_V1_S4_ACCEPTED_KEYS as readonly string[]).includes(key)) return 'unknown_field'
-  }
-  if (actual.length !== AT_V1_S4_ACCEPTED_KEYS.length) return 'unknown_field'
-  return null
-}
-
-function exactSourceUrls(value: unknown): value is typeof AT_V1_S4_SOURCE_URLS {
-  if (!Array.isArray(value) || value.length !== AT_V1_S4_SOURCE_URLS.length) return false
-  return AT_V1_S4_SOURCE_URLS.every((url, index) => value[index] === url)
-}
-
-function identityReason(record: Record<string, unknown>): AtV1S4RejectReason | null {
-  const citizenship = record.citizenshipCountryCode
-  const destination = record.destinationCountryCode
-  const documentType = record.documentType
+function identityReason(snapshot: CapturedReadback): AtV1S4RejectReason | null {
+  const citizenship = snapshot.citizenshipCountryCode
+  const destination = snapshot.destinationCountryCode
+  const documentType = snapshot.documentType
   if (typeof citizenship !== 'string' || citizenship.length === 0
     || typeof destination !== 'string' || destination.length === 0
     || typeof documentType !== 'string' || documentType.length === 0) {
@@ -217,6 +300,32 @@ function identityReason(record: Record<string, unknown>): AtV1S4RejectReason | n
   return 'identity_mismatch'
 }
 
+function capturedReadback(value: unknown): CapturedReadback | AtV1S4RejectReason {
+  const captured = captureExactDataRecord(value, AT_V1_S4_ACCEPTED_KEYS)
+  if (!captured.ok) return captured.reason
+  const snapshot = captured.snapshot
+  for (const key of AT_V1_S4_ACCEPTED_KEYS) {
+    if (!ACCEPTED_KEY_SET.has(key) || !Object.prototype.hasOwnProperty.call(snapshot, key)) {
+      return 'missing_field'
+    }
+  }
+  return Object.freeze({
+    status: snapshot.status,
+    sourceAuthorityVersion: snapshot.sourceAuthorityVersion,
+    citizenshipCountryCode: snapshot.citizenshipCountryCode,
+    destinationCountryCode: snapshot.destinationCountryCode,
+    documentType: snapshot.documentType,
+    visaEffect: snapshot.visaEffect,
+    visaMode: snapshot.visaMode,
+    semanticScope: snapshot.semanticScope,
+    ruleVersion: snapshot.ruleVersion,
+    sourceCheckedAt: snapshot.sourceCheckedAt,
+    verifiedAt: snapshot.verifiedAt,
+    expiresAt: snapshot.expiresAt,
+    sourceUrls: snapshot.sourceUrls,
+  })
+}
+
 /** Fail-closed isolated V4 readback admission. Never publishes or claims authority. */
 export function decodeAtV1S4V4Readback(
   readback: unknown,
@@ -226,39 +335,45 @@ export function decodeAtV1S4V4Readback(
     const now = trustedServerTimeMs(server)
     if (typeof now !== 'number') return closed(now)
 
-    if (!isPlainRecord(readback)) return closed('invalid_readback')
-    const keys = exactKeys(readback)
-    if (keys) return closed(keys)
+    const snapshot = capturedReadback(readback)
+    if (typeof snapshot === 'string') return closed(snapshot)
 
-    if (readback.status !== 'accepted') return closed('invalid_type')
-    if (typeof readback.sourceAuthorityVersion !== 'number'
-      || !Number.isInteger(readback.sourceAuthorityVersion)) {
+    if (snapshot.status !== 'accepted') return closed('invalid_type')
+    if (typeof snapshot.sourceAuthorityVersion !== 'number'
+      || !Number.isInteger(snapshot.sourceAuthorityVersion)) {
       return closed('invalid_type')
     }
-    if (readback.sourceAuthorityVersion !== AT_V1_S4_SOURCE_AUTHORITY_VERSION) {
+    if (snapshot.sourceAuthorityVersion !== AT_V1_S4_SOURCE_AUTHORITY_VERSION) {
       return closed('authority_version_mismatch')
     }
-    if (typeof readback.semanticScope !== 'string') return closed('invalid_type')
-    if (readback.semanticScope !== AT_V1_S4_SEMANTIC_SCOPE) {
+    if (typeof snapshot.semanticScope !== 'string') return closed('invalid_type')
+    if (snapshot.semanticScope !== AT_V1_S4_SEMANTIC_SCOPE) {
       return closed('semantic_scope_mismatch')
     }
 
-    const identity = identityReason(readback)
+    const identity = identityReason(snapshot)
     if (identity) return closed(identity)
-    if (readback.visaEffect !== 'not_required' || readback.visaMode !== 'visa_exempt') {
+    if (snapshot.visaEffect !== 'not_required' || snapshot.visaMode !== 'visa_exempt') {
       return closed('invalid_type')
     }
-    if (typeof readback.ruleVersion !== 'number'
-      || !Number.isInteger(readback.ruleVersion)
-      || readback.ruleVersion < AT_V1_S4_RULE_VERSION_MIN
-      || readback.ruleVersion > AT_V1_S4_RULE_VERSION_MAX) {
+    if (typeof snapshot.ruleVersion !== 'number'
+      || !Number.isInteger(snapshot.ruleVersion)
+      || snapshot.ruleVersion < AT_V1_S4_RULE_VERSION_MIN
+      || snapshot.ruleVersion > AT_V1_S4_RULE_VERSION_MAX) {
       return closed('invalid_type')
     }
-    if (!exactSourceUrls(readback.sourceUrls)) return closed('source_url_mismatch')
 
-    const sourceCheckedAt = canonicalUtcMs(readback.sourceCheckedAt)
-    const verifiedAt = canonicalUtcMs(readback.verifiedAt)
-    const expiresAt = canonicalUtcMs(readback.expiresAt)
+    const capturedUrls = captureSourceUrls(snapshot.sourceUrls)
+    if (!capturedUrls.ok) return closed(capturedUrls.reason)
+    if (capturedUrls.urls[0] !== AT_V1_S4_SOURCE_URLS[0]
+      || capturedUrls.urls[1] !== AT_V1_S4_SOURCE_URLS[1]
+      || capturedUrls.urls[2] !== AT_V1_S4_SOURCE_URLS[2]) {
+      return closed('source_url_mismatch')
+    }
+
+    const sourceCheckedAt = canonicalUtcMs(snapshot.sourceCheckedAt)
+    const verifiedAt = canonicalUtcMs(snapshot.verifiedAt)
+    const expiresAt = canonicalUtcMs(snapshot.expiresAt)
     if (sourceCheckedAt === null || verifiedAt === null || expiresAt === null) {
       return closed('invalid_timestamp')
     }
@@ -289,10 +404,10 @@ export function decodeAtV1S4V4Readback(
       visaEffect: 'not_required',
       visaMode: 'visa_exempt',
       semanticScope: AT_V1_S4_SEMANTIC_SCOPE,
-      ruleVersion: readback.ruleVersion,
-      sourceCheckedAt: readback.sourceCheckedAt as string,
-      verifiedAt: readback.verifiedAt as string,
-      expiresAt: readback.expiresAt as string,
+      ruleVersion: snapshot.ruleVersion,
+      sourceCheckedAt: snapshot.sourceCheckedAt as string,
+      verifiedAt: snapshot.verifiedAt as string,
+      expiresAt: snapshot.expiresAt as string,
       sourceUrls: AT_V1_S4_SOURCE_URLS,
     })
     return proven(

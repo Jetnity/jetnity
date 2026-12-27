@@ -8,6 +8,8 @@ import {
   AT_V1_S4_ACCEPTED_KEYS,
   AT_V1_S4_MAX_AGE_MS,
   AT_V1_S4_MAX_AGE_SECONDS,
+  AT_V1_S4_RULE_VERSION_MAX,
+  AT_V1_S4_RULE_VERSION_MIN,
   AT_V1_S4_SEMANTIC_SCOPE,
   AT_V1_S4_SOURCE_AUTHORITY_VERSION,
   AT_V1_S4_SOURCE_URLS,
@@ -363,4 +365,137 @@ test('identity contradictions and missing identities stay rejected', () => {
   const missingIdentity = validReadback()
   delete (missingIdentity as { citizenshipCountryCode?: string }).citizenshipCountryCode
   assertClosed(decodeAtV1S4V4Readback(missingIdentity, SERVER), 'missing_field')
+})
+
+test('R1 extended own-property admission rejects hidden, symbol and accessor fields', () => {
+  const hidden = validReadback()
+  Object.defineProperty(hidden, 'hiddenAuthority', {
+    value: true,
+    enumerable: false,
+    configurable: true,
+  })
+  assertClosed(decodeAtV1S4V4Readback(hidden, SERVER), 'unknown_field')
+
+  const symbolKeyed = validReadback()
+  Object.defineProperty(symbolKeyed, Symbol('sourceAuthority'), {
+    value: true,
+    enumerable: true,
+    configurable: true,
+  })
+  assertClosed(decodeAtV1S4V4Readback(symbolKeyed, SERVER), 'unknown_field')
+
+  const getter = validReadback()
+  Object.defineProperty(getter, 'ruleVersion', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      return 83
+    },
+  })
+  assertClosed(decodeAtV1S4V4Readback(getter, SERVER), 'non_data_property')
+
+  const setter = validReadback()
+  Object.defineProperty(setter, 'semanticScope', {
+    enumerable: true,
+    configurable: true,
+    set(_value: unknown) {
+      void _value
+    },
+  })
+  assertClosed(decodeAtV1S4V4Readback(setter, SERVER), 'non_data_property')
+
+  const hiddenRequired = validReadback()
+  Object.defineProperty(hiddenRequired, 'status', {
+    value: 'accepted',
+    enumerable: false,
+    configurable: true,
+  })
+  assertClosed(decodeAtV1S4V4Readback(hiddenRequired, SERVER), 'non_data_property')
+
+  const serverGetter = {}
+  Object.defineProperty(serverGetter, 'trustedServerTime', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      return FRESH_NOW
+    },
+  })
+  assertClosed(decodeAtV1S4V4Readback(validReadback(), serverGetter), 'invalid_trusted_server_time')
+})
+
+test('R1 captured data stays frozen after the original input is mutated', () => {
+  const input = validReadback() as Record<string, unknown>
+  const urls = input.sourceUrls as string[]
+  const decision = decodeAtV1S4V4Readback(input, SERVER)
+  assert.equal(decision.status, 'internal_contract_proof')
+  assert.ok(decision.proof)
+  input.ruleVersion = 1
+  input.semanticScope = 'changed'
+  input.status = 'unavailable'
+  urls[0] = 'https://example.invalid/changed'
+  assert.equal(decision.proof.decoded.ruleVersion, 83)
+  assert.equal(decision.proof.decoded.semanticScope, AT_V1_S4_SEMANTIC_SCOPE)
+  assert.equal(decision.proof.decoded.status, 'accepted')
+  assert.deepEqual(decision.proof.decoded.sourceUrls, AT_V1_S4_SOURCE_URLS)
+  assert.equal(Object.isFrozen(decision.proof.decoded), true)
+  assert.equal(decision.sourceAuthorityClaimed, false)
+  assert.equal(decision.publicationAllowed, false)
+})
+
+test('R1 ruleVersion accepts inclusive bounds and rejects the adjacent values', () => {
+  for (const ruleVersion of [AT_V1_S4_RULE_VERSION_MIN, AT_V1_S4_RULE_VERSION_MAX]) {
+    const decision = decodeAtV1S4V4Readback(validReadback({ ruleVersion }), SERVER)
+    assert.equal(decision.status, 'internal_contract_proof')
+    assert.ok(decision.proof)
+    assert.equal(decision.proof.decoded.ruleVersion, ruleVersion)
+    assert.equal(decision.publicationAllowed, false)
+  }
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({ ruleVersion: AT_V1_S4_RULE_VERSION_MIN - 1 }), SERVER),
+    'invalid_type',
+  )
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({ ruleVersion: AT_V1_S4_RULE_VERSION_MAX + 1 }), SERVER),
+    'invalid_type',
+  )
+})
+
+test('R1 source URLs reject missing, duplicate, extra, swapped and divergent entries', () => {
+  const [entry, visa, bern] = AT_V1_S4_SOURCE_URLS
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({ sourceUrls: [entry, visa] }), SERVER),
+    'source_url_mismatch',
+  )
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({ sourceUrls: [entry, entry, bern] }), SERVER),
+    'source_url_mismatch',
+  )
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({
+      sourceUrls: [entry, visa, bern, 'https://www.bmi.gv.at/'],
+    }), SERVER),
+    'source_url_mismatch',
+  )
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({ sourceUrls: [visa, entry, bern] }), SERVER),
+    'source_url_mismatch',
+  )
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({
+      sourceUrls: [entry, visa, 'https://www.bmi.gv.at/202/fremdenpolizei_und_grenzkontrolle/start.html'],
+    }), SERVER),
+    'source_url_mismatch',
+  )
+})
+
+test('R1 fact expiry past the source deadline is rejected even within 3600 seconds of verification', () => {
+  const verifiedAt = isoFrom(SOURCE_CHECKED_AT, 120_000)
+  const expiresAt = isoFrom(verifiedAt, AT_V1_S4_MAX_AGE_MS)
+  const factValidityMs = Date.parse(expiresAt) - Date.parse(verifiedAt)
+  assert.equal(factValidityMs, AT_V1_S4_MAX_AGE_MS)
+  assert.equal(Date.parse(expiresAt) > Date.parse(SOURCE_CHECKED_AT) + AT_V1_S4_MAX_AGE_MS, true)
+  assertClosed(
+    decodeAtV1S4V4Readback(validReadback({ verifiedAt, expiresAt }), SERVER),
+    'fact_validity_exceeded',
+  )
 })
