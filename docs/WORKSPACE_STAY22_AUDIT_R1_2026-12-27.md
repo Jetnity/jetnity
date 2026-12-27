@@ -251,3 +251,43 @@ Frischer Production-Build aus Code-Head `f6783b696271ac5b62d6413e276489c32c73271
 | Gegenprobe Fixture | PASS | 890 ms |
 
 Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/r4/`. Die 10 geschützten Hashes bleiben unverändert.
+
+## 10. SYNC-1 — Merge auf Main `5fac559aa4b5518e31669dc6235618b06bfac33a`
+
+Auftrag: STAY22-AUDIT-SYNC-1 nach inhaltlichem R4-PASS auf `9dda1e0a01acd9a011a3de4f332c8bc262d6282b`.  
+Regulärer Merge von `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`, kein Rebase, kein Force-Push.  
+R4-Testlogik unverändert: `scripts/stay22-browser.mjs` SHA-256 `3fb9d4cf9f0ef4191071ae6fd09cf934f322fabada61f058dc45b8b4eedc0073`.  
+`matrix.mjs` unverändert, aufgerufen mit `--out scripts/workspace-stay22-audit-r1/nachweise/sync-5fac559a`.  
+R1–R4-Nachweise unverändert.
+
+### Vorgelagerte Main-Änderung
+
+`main` wanderte von `53d85c310e9aa9962a3f952c152534ecbf196100` auf `5fac559aa4b5518e31669dc6235618b06bfac33a` durch Merge von PR #1407 (`integration/workspace-a-d-20261227`).  
+Von den 10 geschützten Dateien änderte sich nur `DESIGN_SYSTEM.md`. Grund: PO-CANVAS-R1 setzt den hellen Seitengrund von `#F7F8F6` auf `#F2F7F4` und dokumentiert `--white-mint-canvas` / `--thema-canvas`. Die übrigen neun geschützten Dateien sind bitgleich mit dem alten und dem neuen Main.
+
+| Datei | Pin bis R4 / altes Main | Pin nach Sync / neues Main | Grund |
+| --- | --- | --- | --- |
+| `components/trips/organisieren/Hotelsuche.tsx` | `d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61` | unverändert | keine Main-Änderung |
+| `components/trips/organisieren/Stay22Ergebnisse.tsx` | `faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17` | unverändert | keine Main-Änderung |
+| `components/trips/organisieren/auswahl/Suchkalender.tsx` | `b96717b807470fd2ce7268c07031fcb9ccc96e0b60a8d1bc7efe4c7925aae2f7` | unverändert | keine Main-Änderung |
+| `components/trips/organisieren/suchleiste/Suchpopover.tsx` | `0da766a8aa20f77b8ef57d5b7ec1aa03de99961cc62d6af9e09ee45671570a90` | unverändert | keine Main-Änderung |
+| `components/trips/reiseplan/Aufenthalt.tsx` | `11accdc9d93c3070a501ceb39a61be35e2cb0580fad1ebddff5462c7c53c287b` | unverändert | keine Main-Änderung |
+| `lib/providers/stay22/suche.ts` | `29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21` | unverändert | keine Main-Änderung |
+| `docs/ACTIVE_WORK_STATUS.md` | `26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000` | unverändert | keine Main-Änderung |
+| `ROADMAP.md` | `f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b` | unverändert | keine Main-Änderung |
+| `DESIGN_SYSTEM.md` | `82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40` | `82055a9e87f1762b6eb1dd071a0aa622debd25dab8dd89cc11c3df5a739d96e2` | vorgelagerte #1407 / PO-CANVAS-R1 |
+| `DECISIONS.md` | `07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56` | unverändert | keine Main-Änderung |
+
+### Sync-Matrix
+
+Frischer Production-Build aus Merge-Head `5c60db0efef5d8f2297bfba9a6ea0d83b02b8a79`, Tree `110f1f45b883f28467b0fd4931577034bce28f89`, Build `CfSLlfBVMx18o4xC2h5ZV`, bediente Build-ID `CfSLlfBVMx18o4xC2h5ZV`, Skript-SHA-256 `3fb9d4cf9f0ef4191071ae6fd09cf934f322fabada61f058dc45b8b4eedc0073`.
+
+| Fall | Ergebnis | Dauer |
+| --- | --- | --- |
+| Desktop Chromium | PASS | 23837 ms |
+| Mobile Chromium | PASS | 23764 ms |
+| iPhone WebKit | PASS | 22255 ms |
+| Small mobile Chromium, 320 px | PASS | 23313 ms |
+| Gegenprobe Fixture | PASS | 1053 ms |
+
+Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/sync-5fac559a/`.

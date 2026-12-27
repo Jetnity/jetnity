@@ -1,0 +1,15 @@
+{
+  "protectedCount": 10,
+  "hashes": {
+    "components/trips/organisieren/Hotelsuche.tsx": "d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61",
+    "components/trips/organisieren/Stay22Ergebnisse.tsx": "faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17",
+    "components/trips/organisieren/auswahl/Suchkalender.tsx": "b96717b807470fd2ce7268c07031fcb9ccc96e0b60a8d1bc7efe4c7925aae2f7",
+    "components/trips/organisieren/suchleiste/Suchpopover.tsx": "0da766a8aa20f77b8ef57d5b7ec1aa03de99961cc62d6af9e09ee45671570a90",
+    "components/trips/reiseplan/Aufenthalt.tsx": "11accdc9d93c3070a501ceb39a61be35e2cb0580fad1ebddff5462c7c53c287b",
+    "lib/providers/stay22/suche.ts": "29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21",
+    "docs/ACTIVE_WORK_STATUS.md": "26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000",
+    "ROADMAP.md": "f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b",
+    "DESIGN_SYSTEM.md": "82055a9e87f1762b6eb1dd071a0aa622debd25dab8dd89cc11c3df5a739d96e2",
+    "DECISIONS.md": "07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56"
+  }
+}
