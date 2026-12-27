@@ -1,0 +1,501 @@
+// RP-WEG-P1 – isoliertes, rein lesendes Weg-Verbinder-Modell.
+//
+// Liest ausschliesslich den bestehenden Reisegraphen über
+// `chronologischeLaeufe()`, `etappenAgenda()` und `planStrecken()`.
+// Ein Weg-Kandidat ist keine bestätigte Route, keine Buchung und keine
+// Verkehrsmittelentscheidung. Es entstehen keine Routen, Distanzen oder Zeiten.
+//
+// Das Modell schreibt den Graphen nicht, kopiert keine Planpunkte und
+// erfindet keine Ersatzidentitäten.
+
+import { etappenAgenda } from '@/lib/trips/etappen-tagesagenda'
+import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
+import { planStrecken, type StreckenStand } from '@/lib/trips/reiseplan'
+import type { Trip, TripDay, TripItem, TripItemBookingStatus, TripStage } from '@/types/trips'
+
+import { RP_WEG_1_ZUSTAND } from '@/lib/trips/rp-weg-1/zustand'
+
+export const AGENDA_VORSCHAU_GRENZE =
+  'etappenAgenda liefert höchstens drei Vorschauzeilen. Bei mehr als drei Einträgen bleibt der vollständige Wegverlauf offen. Es entsteht kein eigener Ersatzsortierer.'
+
+export type OrtQuelle =
+  | 'item.originPlaceId'
+  | 'item.destinationPlaceId'
+  | 'stage.placeId'
+  | 'trip.originPlaceId'
+  | 'name'
+  | 'fehlt'
+
+export type OrtLesart = {
+  name: string | null
+  placeId: string | null
+  quelle: OrtQuelle
+}
+
+export type Ortsstand = 'moeglich' | 'ort_fehlt' | 'mehrdeutig' | 'unklar' | 'gleicher_ort'
+
+export type Zeitstand =
+  | 'gesichert'
+  | 'chronologie_ungueltig'
+  | 'zeit_ungeklaert'
+  | 'reihenfolge_offen'
+  | 'ohne_tagesbezug'
+
+export type WegKandidat = {
+  id: string
+  art: 'tagesstopp' | 'aufenthalt'
+  tagId: string | null
+  vonEintragId: string | null
+  nachEintragId: string | null
+  vonEtappeId: string | null
+  nachEtappeId: string | null
+  vonPlaceId: string | null
+  nachPlaceId: string | null
+  kanteId: string | null
+  kantenreferenzGueltig: boolean
+  von: OrtLesart
+  nach: OrtLesart
+  ortsstand: Ortsstand
+  zuordnungStand: StreckenStand | null
+  buchungStatus: TripItemBookingStatus | null
+  originalEintragId: string | null
+  zeitstand: Zeitstand
+  zeitlichGesichert: boolean
+  dauerMinuten: null
+  distanzMeter: null
+  hinweis: string
+}
+
+export type TagesWeg = {
+  tagId: string
+  dayIndex: number
+  leer: boolean
+  agendaAnzahl: number
+  vorschauEintragIds: string[]
+  agendaLabels: string[]
+  datumUngueltig: boolean
+  reihenfolgeQuelle: 'etappenAgenda.vorschau'
+  reihenfolgeVollstaendig: boolean
+  wegverlaufOffen: boolean
+  architekturgrenze: string | null
+  kandidaten: WegKandidat[]
+}
+
+export type WegModell =
+  | {
+      zustand: typeof RP_WEG_1_ZUSTAND
+      reiseId: string
+      chronologieGueltig: true
+      tage: TagesWeg[]
+      aufenthalte: WegKandidat[]
+      originalEintragIds: string[]
+    }
+  | {
+      zustand: typeof RP_WEG_1_ZUSTAND
+      reiseId: string
+      chronologieGueltig: false
+      grund: 'tageskennung' | 'tagesindex'
+      tage: []
+      aufenthalte: WegKandidat[]
+      originalEintragIds: string[]
+    }
+
+type AgendaTag = ReturnType<typeof etappenAgenda>[number]
+type AgendaEintrag = AgendaTag['vorschau'][number]
+
+function allePunkte(reise: Trip): TripItem[] {
+  return [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]
+}
+
+function leerOrt(): OrtLesart {
+  return { name: null, placeId: null, quelle: 'fehlt' }
+}
+
+function ortAus(
+  name: string | null | undefined,
+  placeId: string | null | undefined,
+  quelle: OrtQuelle,
+): OrtLesart {
+  const sauber = name?.trim() || null
+  if (placeId) return { name: sauber, placeId, quelle }
+  if (sauber) return { name: sauber, placeId: null, quelle: 'name' }
+  return leerOrt()
+}
+
+function nameSchluessel(name: string | null): string {
+  return name?.trim().toLocaleLowerCase('de-CH') ?? ''
+}
+
+function istMobilitaet(punkt: TripItem): boolean {
+  return punkt.kind === 'transfer' || punkt.kind === 'flight' || punkt.kind === 'rental_car'
+}
+
+/** Startort. Kein Ersatz durch das Ziel. */
+export function startOrt(punkt: TripItem): OrtLesart {
+  if (!istMobilitaet(punkt)) return leerOrt()
+  return ortAus(punkt.originName, punkt.originPlaceId, punkt.originPlaceId ? 'item.originPlaceId' : 'name')
+}
+
+/** Zielort. Kein Ersatz durch den Start. */
+export function zielOrt(punkt: TripItem): OrtLesart {
+  if (!istMobilitaet(punkt)) return leerOrt()
+  return ortAus(
+    punkt.destinationName,
+    punkt.destinationPlaceId,
+    punkt.destinationPlaceId ? 'item.destinationPlaceId' : 'name',
+  )
+}
+
+function gleichnamigOhneEindeutigeId(reise: Trip, name: string | null): boolean {
+  const schluessel = nameSchluessel(name)
+  if (!schluessel) return false
+  const stages = reise.stages.filter((stage) => nameSchluessel(stage.name) === schluessel)
+  if (stages.length > 1 && stages.some((stage) => !stage.placeId)) return true
+  if (nameSchluessel(reise.origin) === schluessel && !reise.originPlaceId && stages.length > 0) return true
+  return false
+}
+
+function ortsurteil(reise: Trip, von: OrtLesart, nach: OrtLesart): { ortsstand: Ortsstand; hinweis: string } {
+  if (von.quelle === 'fehlt' || nach.quelle === 'fehlt') {
+    return {
+      ortsstand: 'ort_fehlt',
+      hinweis: 'Mindestens ein richtungsbezogener Endpunkt fehlt. Es wird kein anderer Endpunkt eingesetzt.',
+    }
+  }
+  if (gleichnamigOhneEindeutigeId(reise, von.name) || gleichnamigOhneEindeutigeId(reise, nach.name)) {
+    return {
+      ortsstand: 'mehrdeutig',
+      hinweis: 'Gleichnamige Orte ohne eindeutige Place-ID bleiben ungeklärt.',
+    }
+  }
+  if (von.placeId && nach.placeId) {
+    if (von.placeId === nach.placeId) {
+      return {
+        ortsstand: 'gleicher_ort',
+        hinweis: 'Beide Enden nennen dieselbe Place-ID. Ein Weg dazwischen ist nicht belegt.',
+      }
+    }
+    return {
+      ortsstand: 'moeglich',
+      hinweis: 'Zwei verschiedene belegte Place-IDs können einen möglichen Weg-Kandidaten begründen. Das ist keine Route.',
+    }
+  }
+  if (von.name && nach.name && nameSchluessel(von.name) === nameSchluessel(nach.name) && (!von.placeId || !nach.placeId)) {
+    return {
+      ortsstand: 'mehrdeutig',
+      hinweis: 'Gleicher Name ohne beidseitige Place-ID bleibt unbelegt.',
+    }
+  }
+  return {
+    ortsstand: 'unklar',
+    hinweis: 'Ohne Place-ID bleibt die Zuordnung unklar. Namen allein belegen keinen Ort.',
+  }
+}
+
+function eindeutigeEtappe(reise: Trip, stageId: string | null): TripStage | null {
+  if (!stageId) return null
+  const treffer = reise.stages.filter((stage) => stage.id === stageId)
+  return treffer.length === 1 ? treffer[0]! : null
+}
+
+function kanteLesen(kanteId: string): {
+  art: 'outbound' | 'connection' | 'return'
+  vonRoh: string | null
+  nachRoh: string | null
+} | null {
+  if (kanteId.startsWith('outbound:')) {
+    const nach = kanteId.slice('outbound:'.length)
+    return nach ? { art: 'outbound', vonRoh: null, nachRoh: nach } : null
+  }
+  if (kanteId.startsWith('return:')) {
+    const von = kanteId.slice('return:'.length)
+    return von ? { art: 'return', vonRoh: von, nachRoh: null } : null
+  }
+  if (kanteId.startsWith('connection:')) {
+    const rest = kanteId.slice('connection:'.length)
+    const trenner = rest.indexOf(':')
+    if (trenner < 1 || trenner === rest.length - 1) return null
+    return { art: 'connection', vonRoh: rest.slice(0, trenner), nachRoh: rest.slice(trenner + 1) }
+  }
+  return null
+}
+
+function agendaZeitUngeklaert(eintrag: AgendaEintrag, datumUngueltig: boolean): boolean {
+  if (datumUngueltig) return true
+  if (eintrag.label === 'Zeit prüfen') return true
+  if (!eintrag.uhrzeit) return true
+  return false
+}
+
+function zeitFuerPaar(
+  chronologieGueltig: boolean,
+  links: AgendaEintrag,
+  rechts: AgendaEintrag,
+  datumUngueltig: boolean,
+): Zeitstand {
+  if (!chronologieGueltig) return 'chronologie_ungueltig'
+  if (agendaZeitUngeklaert(links, datumUngueltig) || agendaZeitUngeklaert(rechts, datumUngueltig)) {
+    return 'zeit_ungeklaert'
+  }
+  return 'gesichert'
+}
+
+function leererKandidat(
+  teil: Pick<
+    WegKandidat,
+    | 'id'
+    | 'art'
+    | 'tagId'
+    | 'vonEintragId'
+    | 'nachEintragId'
+    | 'vonEtappeId'
+    | 'nachEtappeId'
+    | 'von'
+    | 'nach'
+    | 'ortsstand'
+    | 'zeitstand'
+    | 'hinweis'
+  > &
+    Partial<
+      Pick<
+        WegKandidat,
+        | 'kanteId'
+        | 'kantenreferenzGueltig'
+        | 'zuordnungStand'
+        | 'buchungStatus'
+        | 'originalEintragId'
+      >
+    >,
+): WegKandidat {
+  return {
+    vonPlaceId: teil.von.placeId,
+    nachPlaceId: teil.nach.placeId,
+    kanteId: null,
+    kantenreferenzGueltig: false,
+    zuordnungStand: null,
+    buchungStatus: null,
+    originalEintragId: null,
+    zeitlichGesichert: teil.zeitstand === 'gesichert',
+    dauerMinuten: null,
+    distanzMeter: null,
+    ...teil,
+  }
+}
+
+function tageskandidaten(
+  reise: Trip,
+  tagId: string,
+  eintraege: readonly AgendaEintrag[],
+  datumUngueltig: boolean,
+): WegKandidat[] {
+  const kandidaten: WegKandidat[] = []
+  for (let index = 0; index < eintraege.length - 1; index += 1) {
+    const links = eintraege[index]!
+    const rechts = eintraege[index + 1]!
+    const von = zielOrt(links.punkt)
+    const nach = startOrt(rechts.punkt)
+    const urteil = ortsurteil(reise, von, nach)
+    const zeitstand = zeitFuerPaar(true, links, rechts, datumUngueltig)
+    const vonEtappe = eindeutigeEtappe(reise, links.punkt.stageId)
+    const nachEtappe = eindeutigeEtappe(reise, rechts.punkt.stageId)
+    kandidaten.push(leererKandidat({
+      id: `tag:${tagId}:${links.punkt.id}->${rechts.punkt.id}`,
+      art: 'tagesstopp',
+      tagId,
+      vonEintragId: links.punkt.id,
+      nachEintragId: rechts.punkt.id,
+      vonEtappeId: vonEtappe?.id ?? null,
+      nachEtappeId: nachEtappe?.id ?? null,
+      von,
+      nach,
+      ortsstand: urteil.ortsstand,
+      zeitstand,
+      hinweis: urteil.hinweis,
+    }))
+  }
+  return kandidaten
+}
+
+function tagesweg(
+  reise: Trip,
+  tag: TripDay,
+  agendaTag: AgendaTag,
+): TagesWeg {
+  const vollstaendig = agendaTag.anzahl <= 3 && agendaTag.vorschau.length === agendaTag.anzahl
+  const folge = agendaTag.vorschau
+  return {
+    tagId: tag.id,
+    dayIndex: tag.dayIndex,
+    leer: agendaTag.anzahl === 0,
+    agendaAnzahl: agendaTag.anzahl,
+    vorschauEintragIds: folge.map((eintrag) => eintrag.punkt.id),
+    agendaLabels: folge.map((eintrag) => eintrag.label),
+    datumUngueltig: agendaTag.datumUngueltig,
+    reihenfolgeQuelle: 'etappenAgenda.vorschau',
+    reihenfolgeVollstaendig: vollstaendig,
+    wegverlaufOffen: !vollstaendig,
+    architekturgrenze: vollstaendig ? null : AGENDA_VORSCHAU_GRENZE,
+    kandidaten: !vollstaendig || agendaTag.anzahl < 2
+      ? []
+      : tageskandidaten(reise, tag.id, folge, agendaTag.datumUngueltig),
+  }
+}
+
+function aufenthaltskandidaten(reise: Trip, chronologieGueltig: boolean): WegKandidat[] {
+  const vorhanden = planStrecken(reise).map((strecke) => {
+    const gelesen = kanteLesen(strecke.kante.id)
+    const vonEtappe = gelesen?.art === 'outbound' ? null : eindeutigeEtappe(reise, gelesen?.vonRoh ?? null)
+    const nachEtappe = gelesen?.art === 'return' ? null : eindeutigeEtappe(reise, gelesen?.nachRoh ?? null)
+    const originGueltig = gelesen?.art === 'outbound' || gelesen?.art === 'return'
+      ? Boolean(reise.origin?.trim() || reise.originPlaceId)
+      : true
+    const vonReferenzOk = gelesen?.art === 'outbound' ? originGueltig : Boolean(vonEtappe)
+    const nachReferenzOk = gelesen?.art === 'return' ? originGueltig : Boolean(nachEtappe)
+    const kantenreferenzGueltig = Boolean(gelesen && vonReferenzOk && nachReferenzOk)
+
+    const von = ortAus(
+      strecke.kante.originName,
+      strecke.kante.originPlaceId,
+      strecke.kante.originPlaceId
+        ? (gelesen?.art === 'outbound' ? 'trip.originPlaceId' : 'stage.placeId')
+        : 'name',
+    )
+    const nach = ortAus(
+      strecke.kante.destinationName,
+      strecke.kante.destinationPlaceId,
+      strecke.kante.destinationPlaceId
+        ? (gelesen?.art === 'return' ? 'trip.originPlaceId' : 'stage.placeId')
+        : 'name',
+    )
+    const urteil = ortsurteil(reise, von, nach)
+    const original = strecke.eintrag
+    const zeitstand: Zeitstand = !chronologieGueltig
+      ? 'chronologie_ungueltig'
+      : strecke.datum
+        ? 'ohne_tagesbezug'
+        : 'zeit_ungeklaert'
+
+    let hinweis = urteil.hinweis
+    if (!gelesen) {
+      hinweis = 'Die Kantenkennung ist nicht eindeutig lesbar. Es wird keine Ersatzidentität erfunden.'
+    } else if (!kantenreferenzGueltig) {
+      hinweis = 'Die aus der Kantenkennung gelesene Etappenreferenz fehlt in den kanonischen Etappen. Es wird keine Ersatzidentität erfunden.'
+    } else if (strecke.stand === 'eingetragen') {
+      hinweis = `${urteil.hinweis} Die vorhandene Zuordnung bleibt ${strecke.stand} und ist von der Ortsdiagnose getrennt.`
+    } else if (strecke.stand === 'offen' || strecke.stand === 'unklar') {
+      hinweis = `${urteil.hinweis} Die vorhandene Strecke bleibt ${strecke.stand}.`
+    }
+
+    return leererKandidat({
+      id: `aufenthalt:${strecke.kante.id}`,
+      art: 'aufenthalt',
+      tagId: null,
+      vonEintragId: original?.id ?? null,
+      nachEintragId: original?.id ?? null,
+      vonEtappeId: vonEtappe?.id ?? null,
+      nachEtappeId: nachEtappe?.id ?? null,
+      kanteId: strecke.kante.id,
+      kantenreferenzGueltig,
+      von,
+      nach,
+      ortsstand: kantenreferenzGueltig ? urteil.ortsstand : 'unklar',
+      zuordnungStand: strecke.stand,
+      buchungStatus: original?.bookingStatus ?? null,
+      originalEintragId: original?.id ?? null,
+      zeitstand,
+      hinweis,
+    })
+  })
+
+  return [...vorhanden, ...gleichnamigeAufenthaltsluecken(reise, chronologieGueltig)]
+}
+
+function gleichnamigeAufenthaltsluecken(reise: Trip, chronologieGueltig: boolean): WegKandidat[] {
+  const etappen = [...reise.stages].sort((links, rechts) => links.position - rechts.position || links.id.localeCompare(rechts.id))
+  const luecken: WegKandidat[] = []
+  for (let index = 1; index < etappen.length; index += 1) {
+    const von = etappen[index - 1]!
+    const nach = etappen[index]!
+    if (!eindeutigeEtappe(reise, von.id) || !eindeutigeEtappe(reise, nach.id)) continue
+    if (nameSchluessel(von.name) === '' || nameSchluessel(von.name) !== nameSchluessel(nach.name)) continue
+    if (von.placeId && nach.placeId) continue
+    luecken.push(leererKandidat({
+      id: `aufenthalt:gleichnamig:${von.id}:${nach.id}`,
+      art: 'aufenthalt',
+      tagId: null,
+      vonEintragId: null,
+      nachEintragId: null,
+      vonEtappeId: von.id,
+      nachEtappeId: nach.id,
+      von: ortAus(von.name, von.placeId, von.placeId ? 'stage.placeId' : 'name'),
+      nach: ortAus(nach.name, nach.placeId, nach.placeId ? 'stage.placeId' : 'name'),
+      ortsstand: 'mehrdeutig',
+      zeitstand: chronologieGueltig ? 'ohne_tagesbezug' : 'chronologie_ungueltig',
+      hinweis: 'Zwei gleichnamige Aufenthalte ohne unterscheidbare Place-IDs. Die bestehende Kantenbildung kann die Strecke überspringen. Es gibt keine unbelegte Zuordnung.',
+    }))
+  }
+  return luecken
+}
+
+/**
+ * Liest mögliche Weg-Kandidaten aus dem bestehenden Reisegraphen.
+ * Ungültige Chronologie bleibt sichtbar und erzeugt keine zeitlich gesicherte Verbindung.
+ */
+export function wegKandidatenLesen(reise: Trip): WegModell {
+  const vorher = JSON.stringify(reise)
+  const chronologie = chronologischeLaeufe(reise)
+  const originalEintragIds = allePunkte(reise).map((punkt) => punkt.id)
+
+  if (!chronologie.gueltig) {
+    const modell: WegModell = {
+      zustand: RP_WEG_1_ZUSTAND,
+      reiseId: reise.id,
+      chronologieGueltig: false,
+      grund: chronologie.grund,
+      tage: [],
+      aufenthalte: aufenthaltskandidaten(reise, false),
+      originalEintragIds,
+    }
+    if (JSON.stringify(reise) !== vorher) {
+      throw new Error('Das Weg-Modell hat den Reisegraphen verändert.')
+    }
+    return modell
+  }
+
+  const agenda = etappenAgenda(reise.days)
+  const tage: TagesWeg[] = []
+  for (const agendaTag of agenda) {
+    const kanonisch = reise.days.find((eintrag) => eintrag.id === agendaTag.id)
+    if (!kanonisch) {
+      tage.push({
+        tagId: agendaTag.id,
+        dayIndex: agendaTag.index,
+        leer: agendaTag.anzahl === 0,
+        agendaAnzahl: agendaTag.anzahl,
+        vorschauEintragIds: agendaTag.vorschau.map((eintrag) => eintrag.punkt.id),
+        agendaLabels: agendaTag.vorschau.map((eintrag) => eintrag.label),
+        datumUngueltig: agendaTag.datumUngueltig,
+        reihenfolgeQuelle: 'etappenAgenda.vorschau',
+        reihenfolgeVollstaendig: false,
+        wegverlaufOffen: true,
+        architekturgrenze: 'Der Agenda-Tag hat keine kanonische Entsprechung in reise.days.',
+        kandidaten: [],
+      })
+      continue
+    }
+    tage.push(tagesweg(reise, kanonisch, agendaTag))
+  }
+
+  const modell: WegModell = {
+    zustand: RP_WEG_1_ZUSTAND,
+    reiseId: reise.id,
+    chronologieGueltig: true,
+    tage,
+    aufenthalte: aufenthaltskandidaten(reise, true),
+    originalEintragIds,
+  }
+  if (JSON.stringify(reise) !== vorher) {
+    throw new Error('Das Weg-Modell hat den Reisegraphen verändert.')
+  }
+  return modell
+}

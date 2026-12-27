@@ -1,0 +1,109 @@
+{
+  "basis": "53d85c310e9aa9962a3f952c152534ecbf196100",
+  "algorithmus": {
+    "blob": "git-hash-object",
+    "sha256": "sha256"
+  },
+  "dateien": {
+    "lib/trips/reiseplan.ts": {
+      "blob": "b9dde92d3a06f297f39c19431f5d1295afe147a6",
+      "sha256": "ea78dc2101f086356e43705f87f5287d63f9d52537e28d258397a46472a2c8fd"
+    },
+    "lib/mobility/kanten.ts": {
+      "blob": "7d34a1d0b90932129b5b8f693a45d796c15a99d4",
+      "sha256": "061aa50a99fcb95b219ac55a26554f881e6ede0ecd81c43c10bd173752320654"
+    },
+    "lib/trips/etappen-tagesagenda.ts": {
+      "blob": "bc0de4050cea0fcb54de1995f0f8afdbbee1e834",
+      "sha256": "e5d5e4f3c02fab10348bc2b82d97b2c69b4d7e2e7bc16cb3748234591a925720"
+    },
+    "lib/trips/n12-chronology-1/laeufe.ts": {
+      "blob": "789c61cfff345c7c351c50248b64032ce2414dbd",
+      "sha256": "4c9f26d4a1e03f42c2fb738341469b609c17351fb9b35ecb02147f2a7fa565a4"
+    },
+    "lib/trips/trip-plan-premium-experience-4.ts": {
+      "blob": "612b69c55392869ec6db13f7c2bb1ed782cc11db",
+      "sha256": "61ef30a4c132086b57aee69ec84d85e35b06adb97fd9a11e5409d3bf557dddbc"
+    },
+    "lib/trips/ux-u1c-route-design-alignment-1/route.ts": {
+      "blob": "304bb4a13e3c4035eb6a0f34e33e92bc3fa3d3f9",
+      "sha256": "a8fab964d45930362b4235064eca73f5074162741be1c7b4f6eb8ef71f5c76ba"
+    },
+    "lib/trips/endpunkt-zeitzonen.ts": {
+      "blob": "62b4ebb66f3649523e499cc7fc26c0bf265ece75",
+      "sha256": "eddae3497180d67b0f604bb634315811a4fe50dde0bcb60d2d45b9b8019c8945"
+    },
+    "lib/maps/reisekarte.ts": {
+      "blob": "40bd91f4dbbd5964138a8c0e6ff9189a39e0d062",
+      "sha256": "ba6989850d68f98a88c06c240be28b0639887896cdd40a5e993a745b05df55a5"
+    },
+    "lib/maps/trip-map.ts": {
+      "blob": "cbabbda99b8b54efdc059df0cc39d19999cf483c",
+      "sha256": "7007bb22c2429d420c7461b6af0a3532cb70197b0d36d1c0ae4f9caad6af5c65"
+    },
+    "lib/maps/planstrecken.ts": {
+      "blob": "019c6abd297bd5bde7eeedfb9edcc3fac0a052ff",
+      "sha256": "319b6c1ad3f35e54d58abaf3d12305cddd0df53c6b455ae5a5dcfd4a3d5171a0"
+    },
+    "lib/maps/etappen-kartenauswahl.ts": {
+      "blob": "9591856d7e9e5372cb824130a2a6d8a0b21bc65b",
+      "sha256": "cef2e9ed126cc9a6fbfcae9aa1b4b24225388754ae9988d2d4b00a54a02cf4d5"
+    },
+    "lib/maps/routes-kostenvertrag.ts": {
+      "blob": "e17319967e7e7ff704500ba7a572d9aa796ad336",
+      "sha256": "9f0c32e0183994b43f6fe4039aa4f021e50210686160b39696f125dcad53591b"
+    },
+    "types/trips.ts": {
+      "blob": "15b8506a5c005bb7a5afcc466bc26881e3083d6d",
+      "sha256": "cdf7a10fa6060cc732e923c7e7239dafe58f26e1e79cd057e62ea14ebefcf3d4"
+    },
+    "components/trips/TripWorkspacePlan.tsx": {
+      "blob": "3adcab45eed3c6ffba406c20bfb077232289c647",
+      "sha256": "7b414269b95e6c8e3c027b6ca3030c63639bce55ccdb2e53713774d3218de4c5"
+    },
+    "components/trips/reiseplan/Strecke.tsx": {
+      "blob": "135d2950cbdfbba297025168704822b8ea885545",
+      "sha256": "0d6e9b524b8d02252025e348819d13908856d5c97f17ee7b4b1c6e127fb4d026"
+    },
+    "components/trips/reiseplan/Route.tsx": {
+      "blob": "1bdd2a8ce1b71094be2779e48b5f2810ff395e08",
+      "sha256": "7685aee70932d90c703a127bde35cad44d4c1115ebf5899222730c4d8e3b932f"
+    },
+    "components/trips/reiseplan/Tagesansicht.tsx": {
+      "blob": "c081ae6483d3bc7a4a4e3ae6cf60c2f5f62288bf",
+      "sha256": "5a4930dc669980c6b18df00d13825d5bacdacb83efeac7ef4588181f5c075afd"
+    },
+    "components/trips/reiseplan/EtappenTage.tsx": {
+      "blob": "2cee9512eb669111ee7826522424baabdc3295bd",
+      "sha256": "9dc88ab35cb6cc1722b4e16990e39b36cfc23d5e44ebb8c759295610abc212f8"
+    },
+    "components/trips/organisieren/omio/Streckenkarte.tsx": {
+      "blob": "91ed3d547a1b1ee2b079f2a0877ec2f97d70c8b4",
+      "sha256": "d7e49bdf1d1d94cdce5eae82d184171de0b104975922fa74d9922bd998f9d1d5"
+    },
+    "docs/ACTIVE_WORK_STATUS.md": {
+      "blob": "90bb112f8006faf5285d51b9fcfeb2183556beb8",
+      "sha256": "26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000"
+    },
+    "ROADMAP.md": {
+      "blob": "aa27be6b455c98f11460f2d85e93d53ee2254585",
+      "sha256": "f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b"
+    },
+    "DESIGN_SYSTEM.md": {
+      "blob": "0b22a046dd175b6567c5497ad58844f0ce4b6fea",
+      "sha256": "82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40"
+    },
+    "DECISIONS.md": {
+      "blob": "1f01051e43b26e035d785fc8472d0435235b35f6",
+      "sha256": "07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56"
+    },
+    "package.json": {
+      "blob": "e90bafaf7f7e99ba241527bde40584973c0467c9",
+      "sha256": "e8da1825fe3a3fb7fef1c79085c255209e3e2b4c2c7a97ab59ca33fa1c2f303c"
+    },
+    ".github/workflows/ci.yml": {
+      "blob": "dedd9922cfdc0f42955f82a2ecc43adae9d21591",
+      "sha256": "3980d4c113f47f59af27085b41348529a7a5ddbd41037ea2adf16ef0685841ce"
+    }
+  }
+}

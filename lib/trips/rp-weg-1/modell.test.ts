@@ -1,0 +1,387 @@
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import test from 'node:test'
+
+import { etappenAgenda } from '@/lib/trips/etappen-tagesagenda'
+import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
+import { planStrecken } from '@/lib/trips/reiseplan'
+import {
+  AGENDA_VORSCHAU_GRENZE,
+  startOrt,
+  wegKandidatenLesen,
+  zielOrt,
+} from '@/lib/trips/rp-weg-1/modell'
+import {
+  allePunkte,
+  bestaetigteBuchung,
+  fehlendeWegezeit,
+  fehlenderAbfahrtsort,
+  fehlenderAnkunftsort,
+  fehlenderOrt,
+  gebuchtOhneOrtsidentitaet,
+  gleichnamigeOrte,
+  leererReisetag,
+  mehrAlsDreiEintraege,
+  nachtflug,
+  nachtzug,
+  nurEndzeit,
+  offeneUndMehrdeutigeStrecke,
+  strukturierterFlug,
+  ungueltigeChronologie,
+  ungueltigeZeitOderDatum,
+  wiederholterAufenthalt,
+  zweiStoppsBekannteOrte,
+} from '@/lib/trips/rp-weg-1/fixture'
+import { RP_WEG_1_ZUSTAND } from '@/lib/trips/rp-weg-1/zustand'
+import type { Trip } from '@/types/trips'
+
+const PRODUKTIVE_WURZELN = ['app', 'components', 'hooks', 'lib', 'types']
+const EIGENES_MODUL = 'lib/trips/rp-weg-1/'
+const CODE = /\.(?:[cm]?[jt]sx?)$/
+
+function alleCodedateien(dir: string, acc: string[] = []): string[] {
+  let eintraege
+  try {
+    eintraege = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return acc
+  }
+  for (const eintrag of eintraege) {
+    if (eintrag.name === 'node_modules' || eintrag.name.startsWith('.')) continue
+    const pfad = join(dir, eintrag.name)
+    if (eintrag.isDirectory()) alleCodedateien(pfad, acc)
+    else if (CODE.test(eintrag.name) && statSync(pfad).isFile()) acc.push(pfad)
+  }
+  return acc
+}
+
+function originalAnzahl(reise: Trip, id: string): number {
+  return allePunkte(reise).filter((punkt) => punkt.id === id).length
+}
+
+function graphUnveraendert(reise: Trip, vorher: Trip): void {
+  assert.deepEqual(reise, vorher)
+  assert.equal(JSON.stringify(reise), JSON.stringify(vorher))
+}
+
+test('D0-1 zwei Stopps mit bekannten Orten ergeben mögliche Kandidaten ohne Route', () => {
+  const reise = zweiStoppsBekannteOrte()
+  const vorher = structuredClone(reise)
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.zustand, RP_WEG_1_ZUSTAND)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-bekannt-1')
+  const tageskandidat = tag?.kandidaten[0]
+  const aufenthalt = modell.aufenthalte.find((kandidat) => kandidat.kanteId === 'connection:stage-basel:stage-bern')
+  assert.equal(tag?.reihenfolgeVollstaendig, true)
+  assert.equal(tag?.kandidaten.length, 1)
+  assert.equal(tageskandidat?.id, 'tag:day-bekannt-1:stop-tram-museum->stop-tram-park')
+  assert.equal(tageskandidat?.ortsstand, 'moeglich')
+  assert.equal(tageskandidat?.vonEintragId, 'stop-tram-museum')
+  assert.equal(tageskandidat?.nachEintragId, 'stop-tram-park')
+  assert.equal(tageskandidat?.vonPlaceId, 'place-kunstmuseum')
+  assert.equal(tageskandidat?.nachPlaceId, 'place-museumscafe')
+  assert.equal(tageskandidat?.dauerMinuten, null)
+  assert.equal(tageskandidat?.distanzMeter, null)
+  assert.equal(aufenthalt?.vonEtappeId, 'stage-basel')
+  assert.equal(aufenthalt?.nachEtappeId, 'stage-bern')
+  assert.equal(aufenthalt?.vonPlaceId, 'place-basel')
+  assert.equal(aufenthalt?.nachPlaceId, 'place-bern')
+  assert.equal(aufenthalt?.ortsstand, 'moeglich')
+  assert.equal(aufenthalt?.zuordnungStand, 'eingetragen')
+  assert.equal(aufenthalt?.originalEintragId, 'stop-bahn-bern')
+  assert.equal(aufenthalt?.kantenreferenzGueltig, true)
+  graphUnveraendert(reise, vorher)
+})
+
+test('D0-2 fehlender Ort eines Planpunkts erfindet keine Position', () => {
+  const reise = fehlenderOrt()
+  const vorher = structuredClone(reise)
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-fehlend-1')
+  const kandidat = tag?.kandidaten[0]
+  assert.equal(tag?.kandidaten.length, 1)
+  assert.equal(kandidat?.ortsstand, 'ort_fehlt')
+  assert.equal(kandidat?.von.quelle, 'fehlt')
+  assert.equal(kandidat?.nach.quelle, 'fehlt')
+  assert.equal(kandidat?.vonPlaceId, null)
+  assert.equal(kandidat?.nachPlaceId, null)
+  graphUnveraendert(reise, vorher)
+})
+
+test('D0-3 leerer Reisetag erzeugt keine künstliche Verbindung', () => {
+  const modell = wegKandidatenLesen(leererReisetag())
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const leer = modell.tage.find((tag) => tag.tagId === 'day-leer-2')
+  assert.equal(leer?.leer, true)
+  assert.equal(leer?.agendaAnzahl, 0)
+  assert.equal(leer?.vorschauEintragIds.length, 0)
+  assert.equal(leer?.kandidaten.length, 0)
+  assert.equal(leer?.reihenfolgeVollstaendig, true)
+})
+
+test('D0-4 zwei gleichnamige Orte ohne Place-ID bleiben mehrdeutig', () => {
+  const reise = gleichnamigeOrte()
+  const modell = wegKandidatenLesen(reise)
+  const strecken = planStrecken(reise)
+  const luecke = modell.aufenthalte.find((kandidat) => kandidat.id === 'aufenthalt:gleichnamig:stage-springfield-a:stage-springfield-b')
+  assert.equal(reise.stages.every((stage) => stage.placeId === null), true)
+  assert.equal(strecken.length, 0)
+  assert.equal(luecke?.ortsstand, 'mehrdeutig')
+  assert.equal(luecke?.vonEtappeId, 'stage-springfield-a')
+  assert.equal(luecke?.nachEtappeId, 'stage-springfield-b')
+  assert.equal(luecke?.kanteId, null)
+  assert.equal(luecke?.originalEintragId, null)
+})
+
+test('D0-5 Nachtzug und Nachtflug bleiben ein Originaleintrag', () => {
+  for (const [reise, itemId] of [[nachtzug(), 'stop-nachtzug'], [nachtflug(), 'stop-nachtflug']] as const) {
+    const vorher = structuredClone(reise)
+    const modell = wegKandidatenLesen(reise)
+    const chronologie = chronologischeLaeufe(reise)
+    assert.equal(modell.chronologieGueltig, true)
+    if (!modell.chronologieGueltig) return
+    const ankunft = modell.tage.find((tag) => tag.tagId === 'day-nacht-2')
+    const hinweise = chronologie.gueltig
+      ? chronologie.hinweise.filter((eintrag) => eintrag.itemId === itemId && eintrag.rolle === 'fortsetzung')
+      : []
+    assert.equal(originalAnzahl(reise, itemId), 1)
+    assert.equal(ankunft?.vorschauEintragIds.includes(itemId), false)
+    assert.equal(ankunft?.leer, true)
+    assert.equal(hinweise.length, 1)
+    assert.equal(modell.originalEintragIds.filter((id) => id === itemId).length, 1)
+    graphUnveraendert(reise, vorher)
+  }
+})
+
+test('D0-6 bestätigte Buchung bleibt vollständig unverändert', () => {
+  const reise = bestaetigteBuchung()
+  const vorher = structuredClone(reise)
+  const modell = wegKandidatenLesen(reise)
+  const punkt = allePunkte(reise).find((eintrag) => eintrag.id === 'stop-hotel-gebucht')
+  assert.equal(modell.zustand, 'PREPARED_DISABLED')
+  assert.equal(punkt?.bookingStatus, 'booked')
+  assert.equal(punkt?.bookingSource, 'user')
+  assert.equal(punkt?.priceAmount, 640)
+  assert.equal(punkt?.priceCurrency, 'CHF')
+  assert.equal(punkt?.startsAt, '15:00')
+  assert.equal(punkt?.endsAt, '10:00')
+  graphUnveraendert(reise, vorher)
+})
+
+test('D0-7 offene oder unklare Strecken bleiben ehrlich und von der Ortsdiagnose getrennt', () => {
+  const reise = offeneUndMehrdeutigeStrecke()
+  const strecken = planStrecken(reise)
+  const modell = wegKandidatenLesen(reise)
+  const planStand = strecken.map((strecke) => strecke.stand)
+  const zuordnung = modell.aufenthalte.filter((kandidat) => kandidat.kanteId).map((kandidat) => kandidat.zuordnungStand)
+  assert.equal(strecken.length, 3)
+  assert.deepEqual(planStand, ['unklar', 'unklar', 'offen'])
+  assert.deepEqual(zuordnung, ['unklar', 'unklar', 'offen'])
+  assert.equal(modell.aufenthalte.filter((kandidat) => kandidat.kanteId).length, 3)
+  assert.equal(modell.aufenthalte.every((kandidat) => kandidat.dauerMinuten === null), true)
+})
+
+test('D0-8 fehlende Wegezeit bleibt ohne geschätzte Dauer oder Distanz', () => {
+  const reise = fehlendeWegezeit()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const kandidaten = [...modell.tage.flatMap((tag) => tag.kandidaten), ...modell.aufenthalte]
+  assert.equal(kandidaten.length >= 4, true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.dauerMinuten === null && kandidat.distanzMeter === null), true)
+})
+
+test('R1-1 fehlender Ankunftsort wird nicht durch den Start ersetzt', () => {
+  const reise = fehlenderAnkunftsort()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-r1-1')
+  const kandidat = tag?.kandidaten[0]
+  const erster = allePunkte(reise).find((punkt) => punkt.id === 'stop-ohne-ziel')
+  assert.equal(startOrt(erster!).placeId, 'place-hotel-rhein')
+  assert.equal(zielOrt(erster!).quelle, 'fehlt')
+  assert.equal(kandidat?.ortsstand, 'ort_fehlt')
+  assert.equal(kandidat?.von.quelle, 'fehlt')
+  assert.equal(kandidat?.vonPlaceId, null)
+  assert.equal(kandidat?.nachPlaceId, 'place-museumscafe')
+})
+
+test('R1-2 fehlender Abfahrtsort wird nicht durch das Ziel ersetzt', () => {
+  const reise = fehlenderAbfahrtsort()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-r1-1')
+  const kandidat = tag?.kandidaten[0]
+  const zweiter = allePunkte(reise).find((punkt) => punkt.id === 'stop-ohne-start')
+  assert.equal(startOrt(zweiter!).quelle, 'fehlt')
+  assert.equal(zielOrt(zweiter!).placeId, 'place-park-rhein')
+  assert.equal(kandidat?.ortsstand, 'ort_fehlt')
+  assert.equal(kandidat?.vonPlaceId, 'place-kunstmuseum')
+  assert.equal(kandidat?.nach.quelle, 'fehlt')
+  assert.equal(kandidat?.nachPlaceId, null)
+})
+
+test('R1-3 strukturierter Flug folgt der Agenda-Abflugzeit', () => {
+  const reise = strukturierterFlug()
+  const agenda = etappenAgenda(reise.days).find((tag) => tag.id === 'day-flug-1')
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-flug-1')
+  const flugLabel = agenda?.vorschau.find((eintrag) => eintrag.punkt.id === 'stop-strukturflug')?.label ?? ''
+  assert.deepEqual(agenda?.vorschau.map((eintrag) => eintrag.punkt.id), ['stop-frueh', 'stop-strukturflug'])
+  assert.deepEqual(tag?.vorschauEintragIds, ['stop-frueh', 'stop-strukturflug'])
+  assert.match(flugLabel, /2.*2027.*00:30/)
+  assert.equal(tag?.agendaLabels.some((label) => label.includes('12:34')), false)
+})
+
+test('R1-4 Eintrag mit ausschliesslicher Endzeit folgt der Agenda-Folge', () => {
+  const reise = nurEndzeit()
+  const agenda = etappenAgenda(reise.days).find((tag) => tag.id === 'day-endzeit-1')
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-endzeit-1')
+  assert.deepEqual(agenda?.vorschau.map((eintrag) => eintrag.punkt.id), ['stop-mit-start', 'stop-nur-ende'])
+  assert.deepEqual(tag?.vorschauEintragIds, ['stop-mit-start', 'stop-nur-ende'])
+  assert.equal(tag?.agendaLabels[0], '10:00')
+  assert.equal(tag?.agendaLabels[1], 'Bis 17:00')
+})
+
+test('R1-5 ungültige Zeit- oder Datumsangabe täuscht keine zeitlich gesicherte Verbindung vor', () => {
+  const reise = ungueltigeZeitOderDatum()
+  const agenda = etappenAgenda(reise.days).find((tag) => tag.id === 'day-ungueltig-1')
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-ungueltig-1')
+  assert.equal(agenda?.datumUngueltig, true)
+  assert.equal(tag?.datumUngueltig, true)
+  assert.equal(tag?.vorschauEintragIds.includes('stop-ungueltige-zeit'), true)
+  assert.equal(tag?.agendaLabels.includes('Zeit prüfen'), true)
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
+})
+
+test('R1-6 mehr als drei Einträge lassen den vollständigen Wegverlauf offen', () => {
+  const reise = mehrAlsDreiEintraege()
+  const agenda = etappenAgenda(reise.days).find((tag) => tag.id === 'day-vier-1')
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-vier-1')
+  assert.equal(agenda?.anzahl, 4)
+  assert.equal(agenda?.vorschau.length, 3)
+  assert.deepEqual(tag?.vorschauEintragIds, ['stop-vier-1', 'stop-vier-2', 'stop-vier-3'])
+  assert.equal(tag?.reihenfolgeVollstaendig, false)
+  assert.equal(tag?.wegverlaufOffen, true)
+  assert.equal(tag?.architekturgrenze, AGENDA_VORSCHAU_GRENZE)
+  assert.equal(tag?.kandidaten.length, 0)
+})
+
+test('R1-7 wiederholter Aufenthalt mit derselben Place-ID bleibt über Etappen-IDs getrennt', () => {
+  const reise = wiederholterAufenthalt()
+  const modell = wegKandidatenLesen(reise)
+  const baselEins = modell.aufenthalte.find((kandidat) => kandidat.kanteId === 'connection:stage-basel-1:stage-bern')
+  const baselZwei = modell.aufenthalte.find((kandidat) => kandidat.kanteId === 'connection:stage-bern:stage-basel-2')
+  const gleichePlaceIds = reise.stages.filter((stage) => stage.placeId === 'place-basel')
+  assert.equal(gleichePlaceIds.length, 2)
+  assert.equal(baselEins?.vonEtappeId, 'stage-basel-1')
+  assert.equal(baselEins?.nachEtappeId, 'stage-bern')
+  assert.equal(baselZwei?.vonEtappeId, 'stage-bern')
+  assert.equal(baselZwei?.nachEtappeId, 'stage-basel-2')
+  assert.equal(baselEins?.vonPlaceId, 'place-basel')
+  assert.equal(baselZwei?.nachPlaceId, 'place-basel')
+  assert.notEqual(baselEins?.vonEtappeId, baselZwei?.nachEtappeId)
+  assert.notEqual(baselEins?.vonEtappeId, 'place-basel')
+})
+
+test('R1-8 Springfield bleibt ohne kanonische Kante und ohne unbelegte Zuordnung', () => {
+  const reise = gleichnamigeOrte()
+  const strecken = planStrecken(reise)
+  const modell = wegKandidatenLesen(reise)
+  const luecke = modell.aufenthalte.find((kandidat) => kandidat.vonEtappeId === 'stage-springfield-a' && kandidat.nachEtappeId === 'stage-springfield-b')
+  assert.equal(strecken.length, 0)
+  assert.equal(strecken.some((strecke) => strecke.kante.id === 'connection:stage-springfield-a:stage-springfield-b'), false)
+  assert.equal(luecke?.ortsstand, 'mehrdeutig')
+  assert.equal(luecke?.kanteId, null)
+  assert.equal(luecke?.von.name, 'Springfield')
+  assert.equal(luecke?.nach.name, 'Springfield')
+  assert.equal(luecke?.vonPlaceId, null)
+  assert.equal(luecke?.nachPlaceId, null)
+})
+
+test('R1-9 structuredClone belegt die vollständige Unverändertheit des Reisegraphen', () => {
+  const reise = bestaetigteBuchung()
+  const vorher = structuredClone(reise)
+  const modell = wegKandidatenLesen(reise)
+  graphUnveraendert(reise, vorher)
+  assert.equal(modell.originalEintragIds.includes('stop-hotel-gebucht'), true)
+  assert.equal(allePunkte(reise)[0]?.bookingStatus, 'booked')
+  assert.equal(allePunkte(vorher)[0]?.bookingStatus, 'booked')
+})
+
+test('ungültige Chronologie erzeugt keine Tagesfolge und keine zeitlich gesicherte Verbindung', () => {
+  const reise = ungueltigeChronologie()
+  const vorher = structuredClone(reise)
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, false)
+  if (modell.chronologieGueltig) return
+  assert.equal(modell.grund, 'tageskennung')
+  assert.deepEqual(modell.tage, [])
+  assert.equal(modell.aufenthalte.every((kandidat) => kandidat.zeitlichGesichert === false), true)
+  assert.equal(modell.aufenthalte.every((kandidat) => kandidat.zeitstand === 'chronologie_ungueltig'), true)
+  graphUnveraendert(reise, vorher)
+})
+
+test('Buchungsstatus bleibt von der Ortsdiagnose getrennt', () => {
+  const reise = gebuchtOhneOrtsidentitaet()
+  const vorher = structuredClone(reise)
+  const modell = wegKandidatenLesen(reise)
+  const aufenthalt = modell.aufenthalte.find((kandidat) => kandidat.kanteId === 'connection:stage-basel:stage-bern')
+  const punkt = allePunkte(reise).find((eintrag) => eintrag.id === 'stop-bahn-ohne-ort')
+  assert.equal(punkt?.bookingStatus, 'booked')
+  assert.equal(aufenthalt?.buchungStatus, 'booked')
+  assert.equal(aufenthalt?.zuordnungStand, 'eingetragen')
+  assert.equal(aufenthalt?.ortsstand, 'unklar')
+  assert.equal(aufenthalt?.vonPlaceId, null)
+  assert.equal(aufenthalt?.nachPlaceId, null)
+  graphUnveraendert(reise, vorher)
+})
+
+test('Kantenkennungen werden gegen kanonische Etappen validiert und erfinden keine Ersatz-IDs', () => {
+  const reise = zweiStoppsBekannteOrte()
+  const modell = wegKandidatenLesen(reise)
+  const stageIds = new Set(reise.stages.map((stage) => stage.id))
+  for (const kandidat of modell.aufenthalte) {
+    if (kandidat.vonEtappeId) assert.equal(stageIds.has(kandidat.vonEtappeId), true)
+    if (kandidat.nachEtappeId) assert.equal(stageIds.has(kandidat.nachEtappeId), true)
+    assert.notEqual(kandidat.vonEtappeId, 'trip-origin')
+    assert.notEqual(kandidat.nachEtappeId, 'trip-origin')
+    if (kandidat.kanteId) assert.equal(kandidat.kantenreferenzGueltig, true)
+  }
+})
+
+test('kein produktiver Verbraucher importiert das vorbereitete Modul', () => {
+  const wurzel = process.cwd()
+  const treffer: string[] = []
+  for (const start of PRODUKTIVE_WURZELN) {
+    for (const datei of alleCodedateien(join(wurzel, start))) {
+      const rel = relative(wurzel, datei)
+      if (rel.startsWith(EIGENES_MODUL)) continue
+      const text = readFileSync(datei, 'utf8')
+      if (text.includes('rp-weg-1') || text.includes('wegKandidatenLesen')) treffer.push(rel)
+    }
+  }
+  assert.deepEqual(treffer, [])
+  const plan = readFileSync('components/trips/TripWorkspacePlan.tsx', 'utf8')
+  assert.equal(plan.includes('rp-weg-1'), false)
+})

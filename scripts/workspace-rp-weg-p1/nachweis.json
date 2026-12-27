@@ -1,0 +1,38 @@
+{
+  "auftrag": "RP-WEG-P1",
+  "stand": "2026-12-27",
+  "basis": "53d85c310e9aa9962a3f952c152534ecbf196100",
+  "zustand": "PREPARED_DISABLED",
+  "quelle": "lib/trips/rp-weg-1/modell.test.ts",
+  "szenarien": [
+    { "id": "D0-1", "name": "Zwei Stopps mit bekannten Orten", "bestanden": true },
+    { "id": "D0-2", "name": "Fehlender Ort eines Planpunkts", "bestanden": true },
+    { "id": "D0-3", "name": "Leerer Reisetag", "bestanden": true },
+    { "id": "D0-4", "name": "Zwei gleichnamige Orte", "bestanden": true },
+    { "id": "D0-5", "name": "Nachtzug oder Nachtflug ohne Duplikat", "bestanden": true },
+    { "id": "D0-6", "name": "Bestätigte Buchung unverändert", "bestanden": true },
+    { "id": "D0-7", "name": "Offene oder mehrdeutige Strecke", "bestanden": true },
+    { "id": "D0-8", "name": "Fehlende Wegezeit ohne Dauer oder Distanz", "bestanden": true },
+    { "id": "R1-1", "name": "Fehlender Ankunftsort bei bekanntem Abfahrtsort", "bestanden": true },
+    { "id": "R1-2", "name": "Fehlender Abfahrtsort bei bekanntem Ankunftsort", "bestanden": true },
+    { "id": "R1-3", "name": "Strukturierter Flug mit eigener Abflugzeit", "bestanden": true },
+    { "id": "R1-4", "name": "Eintrag mit ausschliesslicher Endzeit", "bestanden": true },
+    { "id": "R1-5", "name": "Ungültige Zeit- oder Datumsangabe", "bestanden": true },
+    { "id": "R1-6", "name": "Tagesfolge mit mehr als drei Einträgen", "bestanden": true },
+    { "id": "R1-7", "name": "Wiederholter Aufenthalt mit derselben Place-ID", "bestanden": true },
+    { "id": "R1-8", "name": "Springfield ohne kanonische Kante", "bestanden": true },
+    { "id": "R1-9", "name": "structuredClone-Unverändertheit des Reisegraphen", "bestanden": true }
+  ],
+  "p1Auflagen": [
+    { "id": "P1-1", "name": "Mehr als drei Agenda-Einträge lassen den Wegverlauf offen", "bestanden": true },
+    { "id": "P1-2", "name": "Ungültige Chronologie oder Zeit erzeugt keine zeitlich gesicherte Verbindung", "bestanden": true },
+    { "id": "P1-3", "name": "Kantenreferenzen gegen kanonische Etappen validiert", "bestanden": true },
+    { "id": "P1-4", "name": "Buchungsstatus getrennt von der Ortsdiagnose", "bestanden": true },
+    { "id": "P1-5", "name": "Gleiche Place-ID führt Aufenthalte nicht zusammen", "bestanden": true }
+  ],
+  "zusammenfassung": {
+    "d0r1": "17/17",
+    "p1": "5/5",
+    "tests": "21/21 PASS"
+  }
+}
