@@ -1,0 +1,229 @@
+{
+  "detailsOpenInitially": false,
+  "hotelsterneDom": 1,
+  "occupancyText": "Gäste und Zimmer\nBelegung offen",
+  "anreiseAria": "Anreise: 06.01.2027",
+  "anreiseTag": "BUTTON",
+  "stay22CallsBeforeSearch": 0,
+  "blockedExternal": [],
+  "beforeOpen": [
+    {
+      "name": "form.stay22-search",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Hotelsterne combobox",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Hotelsterne in DOM including hidden",
+      "count": 1,
+      "visible": 0
+    },
+    {
+      "name": "Gästebewertung combobox",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Lage und Filter summary",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "details.stay22-mehr",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Anreise label exact",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Anreise button",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Abreise label exact",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Aufenthalt wählen",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Gäste button",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Suchen",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Aktualisieren",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Reiseziel combobox",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Alle Reiseziele ansehen",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": ".org-stages",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Filter zurücksetzen",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Reisedaten übernehmen",
+      "count": 0,
+      "visible": 0
+    }
+  ],
+  "afterOpen": [
+    {
+      "name": "Hotelsterne combobox",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Gästebewertung combobox",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Preisanzeige combobox",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Suchumgebung combobox",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Währung combobox",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Reiseorte auf der Karte zeigen",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Filter zurücksetzen",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Ort in Bangkok",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Adresse oder Ort in Bangkok",
+      "count": 0,
+      "visible": 0
+    }
+  ],
+  "occupancy": {
+    "dialog": {
+      "name": "Gäste dialog",
+      "count": 1,
+      "visible": 1
+    },
+    "kinderCombo": {
+      "name": "Kinder combobox",
+      "count": 0,
+      "visible": 0
+    },
+    "zimmerCombo": {
+      "name": "Zimmer combobox",
+      "count": 0,
+      "visible": 0
+    },
+    "kinderGroup": {
+      "name": "Kinder group",
+      "count": 1,
+      "visible": 1
+    },
+    "zimmerGroup": {
+      "name": "Zimmer group",
+      "count": 1,
+      "visible": 1
+    },
+    "erwachseneGroup": {
+      "name": "Erwachsene group",
+      "count": 1,
+      "visible": 1
+    },
+    "kinderOutput": "–",
+    "zimmerOutput": "–",
+    "erwachseneOutput": "–"
+  },
+  "calendar": {
+    "dialog": {
+      "name": "Kalenderdialog",
+      "count": 1,
+      "visible": 1
+    },
+    "anreiseFillable": "TimeoutError: locator.evaluate: Timeout 8000ms exceeded.\nCall log:\n  - waiting for locator('form.stay22-search').getByLabel('Anreise', { exact: true })\n"
+  },
+  "plan": [
+    {
+      "name": ".et-tabs",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Übersicht button",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Überblick button",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Unterkunft nahe einem Reiseort",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Unterkünfte nahe",
+      "count": 0,
+      "visible": 0
+    },
+    {
+      "name": "Unterkünfte nahe after Überblick",
+      "count": 1,
+      "visible": 1
+    },
+    {
+      "name": "Unterkunft nahe einem Reiseort after Überblick",
+      "count": 0,
+      "visible": 0
+    }
+  ],
+  "localStorageUnchanged": true
+}

@@ -5,10 +5,14 @@ import { chromium, webkit, devices } from 'playwright'
 // real inventory, filters and partner handoff are verified separately.
 const base = new URL(process.argv[2] || 'http://127.0.0.1:3970').origin
 if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('Use a local test server')
+const lokal = url => ['127.0.0.1', 'localhost'].includes(url.hostname)
 const date = days => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)
+const kurz = d => new Intl.DateTimeFormat('de-CH', {
+  day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC',
+}).format(new Date(d + 'T12:00:00Z'))
 const trip = {
   id: 'trip-stay22-browser', clientRef: 'trip-stay22-browser', title: 'Hotelprüfung', origin: 'Zürich', originPlaceId: null,
-  startDate: date(10), endDate: date(14), travellers: 2, currency: 'CHF', budgetAmount: null,
+  startDate: date(10), endDate: date(18), travellers: 2, currency: 'CHF', budgetAmount: null,
   status: 'draft', pace: 'calm', interests: [], travelWish: null, revision: 1, lastMutationId: null,
   stages: [{ id: 'bkk', position: 1, name: 'Bangkok', placeId: 'geonames:1609350', countryCode: 'TH', arrivalDate: date(10), departureDate: date(14), latitude: 13.75, longitude: 100.52 }],
   days: [{ id: 'day1', stageId: 'bkk', dayIndex: 1, dayDate: date(10), title: null, items: [] }],
@@ -19,6 +23,105 @@ const target = `${base}/reisen/${trip.id}?ansicht=organisieren&kategorie=unterku
 const storageKey = 'jetnity:reise:v3'
 const original = JSON.stringify(trip)
 
+async function filterOeffnen(search) {
+  const details = search.locator('details.stay22-mehr')
+  await details.waitFor()
+  if (!(await details.evaluate(el => el.open))) await details.locator(':scope > summary').click()
+  const filter = search.getByRole('group', { name: 'Suchfilter' })
+  await filter.waitFor()
+  for (const name of ['Suchumgebung', 'Hotelsterne', 'Gästebewertung', 'Preisanzeige', 'Währung']) {
+    await filter.getByRole('combobox', { name, exact: true }).waitFor()
+    assert.equal(await filter.getByRole('combobox', { name, exact: true }).isVisible(), true, `${name} is visible after opening Lage und Filter`)
+  }
+  return filter
+}
+
+async function kalenderDialog(page, search, name) {
+  await search.locator(`button[name=${name}]`).click()
+  const dialog = page.locator('dialog.reise-kalender')
+  await dialog.waitFor()
+  return dialog
+}
+
+async function kalendertagWaehlen(dialog, iso) {
+  for (let i = 0; i < 6; i++) {
+    const tag = dialog.locator(`[data-datum="${iso}"]`)
+    if (await tag.count() && await tag.isVisible()) {
+      assert.equal(await tag.isDisabled(), false, `calendar day ${iso} is selectable`)
+      await tag.click()
+      return
+    }
+    const next = dialog.getByRole('button', { name: 'Nächster Monat', exact: true })
+    if (await next.isDisabled()) break
+    await next.click()
+  }
+  throw new Error(`Kalendertag ${iso} nicht gefunden`)
+}
+
+async function datumIso(search, name) {
+  const label = await search.locator(`button[name=${name}]`).getAttribute('aria-label')
+  const aktuell = label?.replace(name === 'anreise' ? /^Anreise: / : /^Abreise: /, '')
+  if (!aktuell || aktuell === 'Datum wählen') return ''
+  const [tag, monat, jahr] = aktuell.split('.')
+  return `${jahr}-${monat}-${tag}`
+}
+
+async function datumSetzen(page, search, name, iso) {
+  const andere = await datumIso(search, name === 'anreise' ? 'abreise' : 'anreise')
+  const dialog = await kalenderDialog(page, search, name)
+  await kalendertagWaehlen(dialog, iso)
+  if (name === 'anreise' && andere && andere > iso) await kalendertagWaehlen(dialog, andere)
+  await dialog.getByRole('button', { name: 'Übernehmen', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+}
+
+async function zeitraumSetzen(page, search, anreise, abreise) {
+  const dialog = await kalenderDialog(page, search, 'anreise')
+  await kalendertagWaehlen(dialog, anreise)
+  await kalendertagWaehlen(dialog, abreise)
+  await dialog.getByRole('button', { name: 'Übernehmen', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+}
+
+async function datumLesen(search, name) {
+  return search.locator(`button[name=${name}]`).getAttribute('aria-label')
+}
+
+async function belegungOeffnen(search) {
+  const dialog = search.getByRole('dialog', { name: 'Gäste und Zimmer' })
+  if (!(await dialog.count())) await search.locator('button[name=gaeste]').click()
+  await dialog.waitFor()
+  return dialog
+}
+
+async function zaehlerSetzen(dialog, label, target) {
+  const group = dialog.getByRole('group', { name: label, exact: true })
+  for (let i = 0; i < 12; i++) {
+    const now = await group.locator('output').innerText()
+    if (now === String(target)) return
+    if (now === '–' && target === 0) {
+      await group.getByRole('button', { name: `${label} auf 0 setzen` }).click()
+      continue
+    }
+    const n = now === '–' ? 0 : Number(now)
+    if (n < target) await group.getByRole('button', { name: `${label} hinzufügen` }).click()
+    else await group.getByRole('button', { name: `${label} verringern` }).click()
+  }
+  throw new Error(`${label} reached no ${target}`)
+}
+
+async function belegungSetzen(search, { erwachsene, kinder, zimmer }) {
+  const dialog = await belegungOeffnen(search)
+  await zaehlerSetzen(dialog, 'Erwachsene', erwachsene)
+  await zaehlerSetzen(dialog, 'Kinder', kinder)
+  await zaehlerSetzen(dialog, 'Zimmer', zimmer)
+  assert.equal(await dialog.getByRole('group', { name: 'Erwachsene' }).locator('output').innerText(), String(erwachsene))
+  assert.equal(await dialog.getByRole('group', { name: 'Kinder' }).locator('output').innerText(), String(kinder))
+  assert.equal(await dialog.getByRole('group', { name: 'Zimmer' }).locator('output').innerText(), String(zimmer))
+  await dialog.getByRole('button', { name: 'Übernehmen', exact: true }).click()
+  await dialog.waitFor({ state: 'hidden' })
+}
+
 for (const [engine, options, label] of [
   [chromium, { viewport: { width: 1440, height: 1000 } }, 'Desktop Chromium'],
   [chromium, devices['iPhone 13'], 'Mobile Chromium'],
@@ -28,51 +131,77 @@ for (const [engine, options, label] of [
   if (process.env.STAY22_BROWSER_CASE && process.env.STAY22_BROWSER_CASE !== label) continue
   const browser = await engine.launch()
   try {
-    const context = await browser.newContext({ ...options, locale: 'de-CH' })
+    const context = await browser.newContext({ ...options, locale: 'de-CH', ignoreHTTPSErrors: true })
     await context.addInitScript(({ storageKey, original }) => localStorage.setItem(storageKey, original), { storageKey, original })
     const page = await context.newPage()
     page.setDefaultTimeout(15000)
     const calls = []
-    await page.route('https://www.stay22.com/**', route => {
-      calls.push(new URL(route.request().url()))
-      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html lang="de"><meta charset="utf-8"><title>Kontrollierter Rahmen</title><body style="margin:0"><p style="margin:70px 12px">Keine Testangebote</p><button style="position:fixed;top:10px;right:10px;min-height:44px" onclick="this.textContent=\'Filter geöffnet\'">Filter prüfen</button><button style="position:fixed;bottom:10px;right:10px;min-height:44px" onclick="this.textContent=\'Karte geöffnet\'">Karte prüfen</button></body></html>' })
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url())
+      if (lokal(url)) {
+        if (url.pathname === '/api/search/places') {
+          return route.fulfill({ contentType: 'application/json', body: '[]' })
+        }
+        return route.continue()
+      }
+      if (url.hostname === 'www.stay22.com') {
+        calls.push(url)
+        return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html lang="de"><meta charset="utf-8"><title>Kontrollierter Rahmen</title><body style="margin:0"><p style="margin:70px 12px">Keine Testangebote</p><button style="position:fixed;top:10px;right:10px;min-height:44px" onclick="this.textContent=\'Filter geöffnet\'">Filter prüfen</button><button style="position:fixed;bottom:10px;right:10px;min-height:44px" onclick="this.textContent=\'Karte geöffnet\'">Karte prüfen</button></body></html>' })
+      }
+      return route.abort()
     })
-    await page.route('**/api/search/places?**', route => route.fulfill({ contentType: 'application/json', body: '[]' }))
     await page.goto(target, { waitUntil: 'domcontentloaded' })
     const search = page.locator('form.stay22-search')
     await search.waitFor()
-    const submit = search.getByRole('button', { name: 'Suchen', exact: true })
+    const submit = search.locator('button[type=submit]')
     const frame = page.locator('iframe.stay22-frame')
     const absent = async () => { assert.equal(await frame.count(), 0) }
+    const sucheGeaendert = async () => {
+      await search.getByRole('status').filter({ hasText: 'Du hast die Suche geändert. Mit «Aktualisieren» lädst du passende Angebote.' }).waitFor()
+      assert.equal(await frame.count(), 1, 'changed search keeps the previous result until Aktualisieren')
+    }
     assert.equal(calls.length, 0, 'no provider request before explicit search')
     await search.screenshot({ path: `/tmp/stay22-form-${label.replaceAll(' ', '-')}.png` })
-    const stagebar = page.getByRole('group', { name: 'Aufenthalt wählen' })
-    await search.getByRole('combobox', { name: 'Hotelsterne', exact: true }).selectOption('4')
-    await search.getByRole('combobox', { name: 'Gästebewertung', exact: true }).selectOption('8')
-    await search.getByLabel('Anreise', { exact: true }).fill(date(11))
-    await stagebar.getByRole('button', { name: /Ko Chang/ }).click()
-    assert.equal(await search.getByLabel('Anreise', { exact: true }).inputValue(), date(14))
-    assert.equal(await search.getByRole('combobox', { name: 'Hotelsterne', exact: true }).inputValue(), '0')
-    await stagebar.getByRole('button', { name: /Bangkok/ }).click()
-    assert.equal(await search.getByLabel('Anreise', { exact: true }).inputValue(), date(11))
+    const ziel = search.getByRole('combobox', { name: 'Reiseziel', exact: true })
+    assert.equal(await search.locator('details.stay22-mehr').evaluate(el => el.open), false, 'Lage und Filter starts collapsed')
+    assert.equal(await search.getByRole('combobox', { name: 'Hotelsterne', exact: true }).count(), 0, 'Hotelsterne stays hidden until Lage und Filter opens')
+    const filter = await filterOeffnen(search)
+    await filter.getByRole('combobox', { name: 'Hotelsterne', exact: true }).selectOption('4')
+    await filter.getByRole('combobox', { name: 'Gästebewertung', exact: true }).selectOption('8')
+    await datumSetzen(page, search, 'anreise', date(11))
+    await ziel.selectOption('far')
+    await search.waitFor()
+    assert.equal(await datumLesen(search, 'anreise'), `Anreise: ${kurz(date(14))}`)
+    await filterOeffnen(search)
+    assert.equal(await search.getByRole('combobox', { name: 'Hotelsterne', exact: true }).inputValue(), '4', 'filters stay with the trip search, not the previous stage draft')
+    await ziel.selectOption('bkk')
+    await search.waitFor()
+    assert.equal(await datumLesen(search, 'anreise'), `Anreise: ${kurz(date(11))}`)
+    await filterOeffnen(search)
     assert.equal(await search.getByRole('combobox', { name: 'Hotelsterne', exact: true }).inputValue(), '4')
     await search.getByRole('button', { name: 'Reisedaten übernehmen', exact: true }).click()
     await search.getByRole('button', { name: 'Filter zurücksetzen', exact: true }).click()
     assert.equal(calls.length, 0)
-    await stagebar.getByRole('button', { name: /Ko Chang/ }).click()
-    await page.getByText('Alle Reiseziele ansehen', { exact: true }).click()
-    await page.locator('.org-stages').getByRole('button', { name: /Bangkok/ }).click()
-    assert.equal(await search.getByRole('combobox', { name: 'Reiseziel', exact: true }).inputValue(), 'bkk', 'external card selection can return to initial stage')
-    await search.getByLabel('Abreise', { exact: true }).fill(date(10))
+    await ziel.selectOption('far')
+    await ziel.selectOption('bkk')
+    assert.equal(await ziel.inputValue(), 'bkk', 'destination selection can return to initial stage')
+    const checkoutDialog = await kalenderDialog(page, search, 'abreise')
+    for (let i = 0; i < 6; i++) {
+      const kandidat = checkoutDialog.locator(`[data-datum="${date(10)}"]`)
+      if (await kandidat.count() && await kandidat.isVisible()) break
+      await checkoutDialog.getByRole('button', { name: 'Nächster Monat', exact: true }).click()
+    }
+    const sameDay = checkoutDialog.locator(`[data-datum="${date(10)}"]`)
+    await sameDay.waitFor()
+    assert.equal(await sameDay.isDisabled(), true, 'checkout on arrival day is not selectable')
+    await checkoutDialog.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+    await checkoutDialog.waitFor({ state: 'hidden' })
     await submit.click()
     await search.getByRole('alert').waitFor()
-    assert.equal(await search.getByLabel('Abreise', { exact: true }).getAttribute('aria-invalid'), 'true')
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('name')), 'abreise')
+    assert.match(await search.getByRole('alert').innerText(), /Erwachsene, Kinder und Zimmer/)
     await absent()
-    await search.getByLabel('Abreise', { exact: true }).fill(date(14))
-    await search.getByRole('button', { name: /Gäste/ }).click()
-    await search.getByRole('combobox', { name: 'Kinder', exact: true }).selectOption('1')
-    await search.getByRole('combobox', { name: 'Zimmer', exact: true }).selectOption('2')
+    assert.equal(calls.length, 0, 'incomplete occupancy does not call the provider')
+    await belegungSetzen(search, { erwachsene: 2, kinder: 1, zimmer: 2 })
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
     assert.equal(calls.length, 1)
@@ -135,7 +264,7 @@ for (const [engine, options, label] of [
     await page.keyboard.press('Escape')
     await page.getByRole('region', { name: 'Hotelkarte und Ergebnisliste' }).waitFor()
     await page.waitForFunction(() => {
-      const button = document.querySelector('.stay22-viewactions button[title="Vergrössern"]')
+      const button = document.querySelector('.stay22-panel button[title="Vergrössern"]')
       const frame = document.querySelector('iframe.stay22-frame')
       if (!button || !frame) return false
       const control = button.getBoundingClientRect()
@@ -148,32 +277,38 @@ for (const [engine, options, label] of [
     await submit.click()
     await page.waitForFunction(() => document.querySelector('[data-stay22-phase="rahmen"]'))
     assert.equal(calls.length, 2, 'same search opens a new provider frame')
-    await search.getByLabel('Anreise', { exact: true }).fill(date(11))
-    await absent()
+    const beforeDateChange = calls.length
+    await datumSetzen(page, search, 'anreise', date(11))
+    await sucheGeaendert()
+    assert.equal(calls.length, beforeDateChange, 'date change does not call the provider before Aktualisieren')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-    await page.getByRole('button', { name: 'Ausblenden', exact: true }).click()
+    await page.getByRole('button', { name: 'Angebote ausblenden', exact: true }).click()
     await absent()
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
     await page.getByRole('tab', { name: 'Flüge', exact: true }).click()
-    await absent()
+    assert.equal(await frame.isVisible(), false, 'hotel frame stays hidden on the flights tab')
+    assert.equal(await page.locator('[data-suchbereich=unterkunft]').evaluate(el => el.hidden && el.inert), true)
     await page.getByRole('tab', { name: 'Unterkunft', exact: true }).click()
-    await absent()
-    await search.getByRole('combobox', { name: 'Reiseziel', exact: true }).selectOption('anderer-ort')
-    await search.getByLabel('Anreise', { exact: true }).fill(date(10))
-    await search.getByLabel('Abreise', { exact: true }).fill(date(14))
+    await search.waitFor()
+    assert.equal(await frame.isVisible(), true, 'returning to Unterkunft restores the previous result')
+    await ziel.selectOption('anderer-ort')
+    await zeitraumSetzen(page, search, date(10), date(14))
     await search.getByLabel('Stadt, Insel oder Region').fill('unbestätigter Ort')
     await submit.click()
     await search.getByRole('alert').waitFor()
     assert.equal(await search.getByLabel('Stadt, Insel oder Region').getAttribute('aria-invalid'), 'true')
     await absent()
-    await search.getByRole('combobox', { name: 'Reiseziel', exact: true }).selectOption('bkk')
+    await ziel.selectOption('bkk')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
     // Documented filters, plan POIs and view switching use the same search.
+    await filterOeffnen(search)
+    const beforeFilterChange = calls.length
     await search.getByRole('combobox', { name: 'Hotelsterne', exact: true }).selectOption('4')
-    await absent()
+    await sucheGeaendert()
+    assert.equal(calls.length, beforeFilterChange, 'filter change does not call the provider before Aktualisieren')
     await search.getByRole('combobox', { name: 'Gästebewertung', exact: true }).selectOption('8')
     await search.getByRole('combobox', { name: 'Preisanzeige', exact: true }).selectOption('nightly')
     await search.getByRole('combobox', { name: 'Suchumgebung', exact: true }).selectOption('etappe:near')
@@ -182,7 +317,8 @@ for (const [engine, options, label] of [
     const near = calls.at(-1)
     assert.equal(near.searchParams.get('lat'), '13.7466')
     assert.equal(near.searchParams.get('minstarrating'), '4')
-    assert.equal(near.searchParams.get('minguestrating'), '8')
+    // UI keeps the traveller-facing 8/10 score; the maps embed uses the five-point scale.
+    assert.equal(near.searchParams.get('minguestrating'), '4')
     assert.equal(near.searchParams.get('priceper'), 'nightly')
     assert.ok(JSON.parse(near.searchParams.get('poi')).length >= 2)
     assert.equal(near.href.includes(trip.id), false)
@@ -195,11 +331,12 @@ for (const [engine, options, label] of [
       for (const key of ['checkin','checkout','lat','lng','poi','minstarrating','minguestrating']) assert.equal(calls.at(-1).searchParams.get(key), near.searchParams.get(key))
     }
     await search.getByRole('combobox', { name: 'Suchumgebung', exact: true }).selectOption('text')
-    await search.getByLabel('Ort in Bangkok', { exact: true }).fill('Hauptbahnhof')
+    await search.getByLabel('Adresse oder Ort in Bangkok', { exact: true }).fill('Hauptbahnhof')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
     assert.match(calls.at(-1).searchParams.get('address'), /^Hauptbahnhof, Bangkok/)
     assert.equal(calls.at(-1).searchParams.has('lat'), false, 'explicit text is geocoded by supplier, no invented coordinates')
+    await search.getByLabel('Reiseorte auf der Karte zeigen', { exact: true }).scrollIntoViewIfNeeded()
     await search.getByLabel('Reiseorte auf der Karte zeigen', { exact: true }).uncheck()
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
@@ -207,17 +344,19 @@ for (const [engine, options, label] of [
     // Actual itinerary entry and browser back use the context, no provider request on navigation.
     const beforeNav = calls.length
     await page.goto(`${base}/reisen/${trip.id}?ansicht=plan&tag=day1`, { waitUntil: 'domcontentloaded' })
-    await page.locator('.et-tabs').getByRole('button', { name: 'Übersicht', exact: true }).click()
-    await page.getByRole('combobox', { name: 'Unterkunft nahe einem Reiseort', exact: true }).selectOption('etappe:near')
+    await page.getByRole('button', { name: 'Überblick', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Unterkünfte nahe', exact: true }).selectOption('etappe:near')
     await search.waitFor()
+    await filterOeffnen(search)
     assert.equal(await search.getByRole('combobox', { name: 'Suchumgebung', exact: true }).inputValue(), 'etappe:near')
-    assert.equal(await search.getByLabel('Anreise', { exact: true }).inputValue(), date(10))
+    assert.equal(await datumLesen(search, 'anreise'), `Anreise: ${kurz(date(10))}`)
     assert.equal(calls.length, beforeNav)
     await page.goBack()
-    await page.locator('.et-tabs').getByRole('button', { name: 'Übersicht', exact: true }).click()
-    await page.getByRole('combobox', { name: 'Unterkunft nahe einem Reiseort', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Überblick', exact: true }).click()
+    await page.getByRole('combobox', { name: 'Unterkünfte nahe', exact: true }).waitFor()
     await page.goForward()
     await search.waitFor()
+    await belegungSetzen(search, { erwachsene: 2, kinder: 1, zimmer: 2 })
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
     if (label === 'Desktop Chromium') {
@@ -233,17 +372,16 @@ for (const [engine, options, label] of [
         if (hold) await gate
         return route.fulfill({ contentType: 'text/x-component', body: '0:' + JSON.stringify({ a: { ok: true, wert: { id: 'geonames:2988507', name: 'Paris', region: 'Île-de-France', country: 'Frankreich', lat: 48.8534, lon: 2.3488, typ: 'city' } }, f: null }) + '\n' })
       })
-      await search.getByRole('combobox', { name: 'Reiseziel', exact: true }).selectOption('anderer-ort')
+      await ziel.selectOption('anderer-ort')
       await search.getByLabel('Stadt, Insel oder Region').fill('Paris')
       await page.getByRole('option', { name: /Paris/ }).click()
       await requested
       assert.equal(await submit.isDisabled(), true)
-      await stagebar.getByRole('button', { name: /Bangkok/ }).click()
+      await ziel.selectOption('bkk')
       hold = false; release()
-      await search.getByRole('combobox', { name: 'Reiseziel', exact: true }).selectOption('anderer-ort')
+      await ziel.selectOption('anderer-ort')
       assert.equal(await search.getByLabel('Stadt, Insel oder Region').inputValue(), '', 'unfinished selection is not retained')
-      await search.getByLabel('Anreise', { exact: true }).fill(date(10))
-      await search.getByLabel('Abreise', { exact: true }).fill(date(14))
+      await zeitraumSetzen(page, search, date(10), date(14))
       await search.getByLabel('Stadt, Insel oder Region').fill('Paris')
       await page.getByRole('option', { name: /Paris/ }).click()
       await page.waitForFunction(() => !document.querySelector('form.stay22-search button[type=submit]').disabled)
@@ -252,8 +390,8 @@ for (const [engine, options, label] of [
       assert.equal(calls.at(-1).searchParams.get('lat'), '48.8534')
       assert.equal(calls.at(-1).searchParams.get('lng'), '2.3488')
       assert.match(calls.at(-1).searchParams.get('address'), /^Paris, Île-de-France, Frankreich$/)
-      await stagebar.getByRole('button', { name: /Bangkok/ }).click()
-      await search.getByRole('combobox', { name: 'Reiseziel', exact: true }).selectOption('anderer-ort')
+      await ziel.selectOption('bkk')
+      await ziel.selectOption('anderer-ort')
       assert.equal(await search.getByLabel('Stadt, Insel oder Region').inputValue(), 'Paris', 'confirmed selection is retained')
       await submit.click()
       await page.locator('[data-stay22-phase="rahmen"]').waitFor()

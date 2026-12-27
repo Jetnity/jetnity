@@ -1,0 +1,97 @@
+# WORKSPACE-STAY22-AUDIT-R1 — Stay22-Browsernachweis aktualisieren
+
+Stand: 27.12.2026  
+Auftrag: verbindlicher TL-Auftrag G aus «Jetnity Arbeitsplan Update 14»  
+Art: Testpflege. Kein Produktauftrag.  
+Basis: `main` `53d85c310e9aa9962a3f952c152534ecbf196100`  
+Branch: `fix/workspace-stay22-audit-r1-20261227`  
+Schreibkorridor: `scripts/stay22-browser.mjs`, `scripts/workspace-stay22-audit-r1/**`, dieses Dokument  
+Unverändert: Produktcode, Pflicht-CI-Tests, `docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md`, `DECISIONS.md`  
+Kein Ready, kein Merge, kein Deploy, CHF 0. Keine echte Stay22-Abfrage, keine Production-/Dev-Datenbank.
+
+## 1. Reproduktion auf unverändertem Main
+
+Umgebung: Node `v22.24.0`, Playwright `1.55.0`, lokaler Production-Build von `53d85c31…` auf `http://127.0.0.1:3970`.  
+Zugangsdaten: nur Platzhalter `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9`.  
+Originalskript-Blob `dd1e1c1ea280bda1cbbd82f49f9ddc476ff9905f`, SHA-256 `cfbdf3db0dde63f8d65fb713264fca9fedc35c35a48d0a83c8b5d82d07cf8b57`.
+
+`STAY22_BROWSER_CASE='Desktop Chromium' node scripts/stay22-browser.mjs http://127.0.0.1:3970` endete mit Exit 1:
+
+```
+locator.selectOption: Timeout 15000ms exceeded.
+waiting for locator('form.stay22-search').getByRole('combobox', { name: 'Hotelsterne', exact: true })
+```
+
+Protokoll: `scripts/workspace-stay22-audit-r1/nachweise/vorher-original-desktop-chromium.log`.
+
+## 2. Veraltete Testbedienung, kein Produktfehler
+
+Die aktuelle Oberfläche gruppiert Lage und Filter unter dem zugeklappten Block «Lage und Filter». «Hotelsterne» liegt im DOM, ist vor dem Öffnen aber nicht bedienbar. Nach regulärem Öffnen sind Suchumgebung, Hotelsterne, Gästebewertung, Preisanzeige und Währung sichtbar. Das ist eine veraltete Testbedienung.
+
+Einzeln nachgewiesen, ohne pauschale Neufassung:
+
+| Historische Annahme | Aktuelle Oberfläche | Einordnung |
+| --- | --- | --- |
+| `Hotelsterne` / `Gästebewertung` direkt im Formular | erst nach «Lage und Filter» | veraltete Bedienung |
+| `Anreise`/`Abreise` als `fill()`-Felder | Kalenderknöpfe `Anreise: TT.MM.JJJJ` | veraltete Bedienung |
+| Etappenleiste «Aufenthalt wählen», «Alle Reiseziele ansehen», `.org-stages` | Reiseziel-Auswahl | veraltete Bedienung |
+| Kinder/Zimmer als Combobox, Vorbelegung 2 Erwachsene | Zähler, Belegung bleibt offen | veraltete Bedienung |
+| Suche ohne Belegung prüft zuerst das Abreisedatum | zuerst «Bitte wähle Erwachsene, Kinder und Zimmer.» | aktuelle Produktregel |
+| Abreise = Anreise per Feld setzen | Kalendertag ist gesperrt | aktuelle Kalenderregel |
+| `Suchen` bleibt nach der ersten Suche | danach «Aktualisieren» | veraltete Bedienung |
+| Datums-/Filteränderung entfernt den Rahmen sofort | Hinweis «Du hast die Suche geändert…», Rahmen bleibt bis «Aktualisieren» | aktuelle UX, kein Anbieteraufruf |
+| Reiterwechsel entfernt den Hotelrahmen aus dem DOM | Unterkunftsbereich bleibt `hidden`/`inert` | aktuelle UX |
+| «Ausblenden» | zugänglicher Name «Angebote ausblenden» | veraltete Bedienung |
+| `.stay22-viewactions button[title="Vergrössern"]` | `button[title="Vergrössern"]` in `.stay22-panel` | veraltete Bedienung |
+| Plan: `.et-tabs` «Übersicht», «Unterkunft nahe einem Reiseort» | «Überblick», «Unterkünfte nahe» | veraltete Bedienung |
+| «Ort in Bangkok» | «Adresse oder Ort in Bangkok» | veraltete Bedienung |
+| `minguestrating=8` | Oberfläche weiter 8/10, Embed sendet 4 auf der Fünf-Punkte-Skala | dokumentierte Abbildung in `lib/providers/stay22/suche.ts` |
+| Ko-Chang-Zeitraum 14.–18. Tag bei Reiseende am 14. Tag | Zeitraum ausserhalb des Reisekalenders bleibt offen | Fixture an den bestehenden Datumsvertrag angepasst |
+| Filter je Etappe auf 0 zurück | Filter und Belegung gelten für die ganze Suche | aktuelle Produktregel |
+| HTTP-Lauf in Playwright-WebKit | Build sendet `upgrade-insecure-requests`; WebKit lädt Loopback nur über lokalen TLS-Vorsatz | bekannte Prüfumgebung, kein Produktfehler |
+
+Es wurde kein Produktfehler festgestellt. Produktcode blieb unverändert.
+
+## 3. Korrektur
+
+Nur die Testbedienung in `scripts/stay22-browser.mjs` wurde angepasst:
+
+1. «Lage und Filter» wird regulär geöffnet; die danach sichtbaren Filter werden geprüft.
+2. Daten, Belegung und Reiseziel nutzen die aktuellen Bedienelemente.
+3. Fachliche Zusicherungen bleiben: keine Anbieteranfrage vor ausdrücklicher Suche, Suchparameter, Zählerparität 2 Erwachsene / 1 Kind / 2 Zimmer, POI-/Ansichtsparität, unveränderte Gastreise, kontrollierte lokale Anbieterantwort.
+4. Nach History-Navigation wird die Belegung erneut gesetzt, weil sie nicht aus `travellers` abgeleitet wird.
+5. Fremde Netzziele ausser der lokal simulierten Stay22-Antwort werden im Test abgebrochen.
+
+Keine Assertion wurde entfernt, um einen Produktfehler zu verdecken. Die ungültige Abreise ist über den Kalender nicht mehr setzbar; der Test prüft die Sperre und weiterhin, dass unvollständige Belegung und unbestätigter Ort keinen Anbieteraufruf auslösen.
+
+## 4. Nachher-Matrix
+
+Gleicher Production-Build, Chromium über HTTP, WebKit über lokalen TLS-Vorsatz `https://127.0.0.1:3971`.
+
+| Fall | Ergebnis | Dauer |
+| --- | --- | --- |
+| Desktop Chromium | PASS | 20694 ms |
+| Mobile Chromium | PASS | 19206 ms |
+| iPhone WebKit | PASS | 16803 ms |
+| Small mobile Chromium, 320 px | PASS | 21778 ms |
+
+Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/`.
+
+## 5. Geschützte Hashes
+
+Vorher = `main` `53d85c31…`. Nachher unverändert, ausser dem Testskript.
+
+| Datei | SHA-256 vorher | SHA-256 nachher |
+| --- | --- | --- |
+| `scripts/stay22-browser.mjs` | `cfbdf3db0dde63f8d65fb713264fca9fedc35c35a48d0a83c8b5d82d07cf8b57` | `a50d6dc417b50602748c720c8b5a095b9d7e6cc418a0260ae96098693365ac19` |
+| `components/trips/organisieren/Hotelsuche.tsx` | `d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61` | unverändert |
+| `components/trips/organisieren/Stay22Ergebnisse.tsx` | `faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17` | unverändert |
+| `lib/providers/stay22/suche.ts` | `29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21` | unverändert |
+| `docs/ACTIVE_WORK_STATUS.md` | `26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000` | unverändert |
+| `ROADMAP.md` | `f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b` | unverändert |
+| `DESIGN_SYSTEM.md` | `82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40` | unverändert |
+| `DECISIONS.md` | `07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56` | unverändert |
+
+## 6. Grenzen
+
+Playwright-WebKit ist nicht natives Safari. Der TLS-Vorsatz ändert den Build nicht. Es gab keine echte Stay22-Inventarprüfung und keine Buchung.
