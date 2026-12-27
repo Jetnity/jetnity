@@ -130,7 +130,7 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
     assert.deepEqual(jsonLd['@graph'].map((knoten) => knoten['@type']), ['Organization', 'WebSite', 'SoftwareApplication'])
     for (const knoten of jsonLd['@graph']) {
       assert.equal(knoten.url, kanonischeUrl('/'))
-      assert.equal(knoten.description, FINAL_HOMEPAGE_DEFINITION)
+      assert.equal(knoten.description, HOMEPAGE_HERO_BESCHREIBUNG)
       assert.equal(knoten.name, 'Jetnity')
     }
     assert.equal(jsonLd['@graph'][1].inLanguage, 'de')
@@ -156,25 +156,32 @@ describe('final homepage product 1 – Wahrheit und Entity', () => {
   test('Metadaten und JSON-LD bleiben beim sachlichen SEO-Stand', () => {
     assert.equal(FINAL_HOMEPAGE_H1, 'Deine ganze Reise. Intelligent an einem Ort.')
     assert.equal(MARKEN_VORSCHAU.satz, FINAL_HOMEPAGE_H1, 'der Satz steht so im Vorschaubild')
+    assert.equal(FINAL_HOMEPAGE_DEFINITION, HOMEPAGE_HERO_BESCHREIBUNG)
+    assert.equal(
+      FINAL_HOMEPAGE_DESCRIPTION,
+      'Jetnity ist deine intelligente Reiseplattform. Sie prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.',
+    )
     assert.equal(metadaten.description, FINAL_HOMEPAGE_DESCRIPTION)
     assert.equal(metadaten.openGraph.description, FINAL_HOMEPAGE_DESCRIPTION)
     assert.equal(metadaten.twitter.description, FINAL_HOMEPAGE_DESCRIPTION)
+    assert.equal(FINAL_HOMEPAGE_DESCRIPTION.length, 155)
     assert.ok(FINAL_HOMEPAGE_DESCRIPTION.length <= 160)
-    for (const wort of ['intelligente Reiseplattform', 'Route', 'Reisetage', 'Unterkünfte', 'Kosten', 'Einreise', 'noch fehlt']) {
+    for (const wort of ['intelligente Reiseplattform', 'prüft Verbindungen', 'persönliche Einreiseanforderungen', 'begleitet dich bei Veränderungen unterwegs']) {
       assert.ok(FINAL_HOMEPAGE_DESCRIPTION.includes(wort), `Beschreibung: ${wort}`)
       assert.ok(FINAL_HOMEPAGE_DEFINITION.includes(wort), `SEO: ${wort}`)
     }
-    assert.match(FINAL_HOMEPAGE_DEFINITION, /sieh, was für deine Reise noch fehlt/)
     assert.doesNotMatch(FINAL_HOMEPAGE_DEFINITION, /erkenne/)
     assert.doesNotMatch(quelle('../../components/home/HomeHero.tsx'), /FINAL_HOMEPAGE_DEFINITION/)
   })
 
   test('SEO und JSON-LD bleiben beim aktuellen fachlichen Stand', () => {
+    const freigegebenerBegleitsatz = 'begleitet dich bei Veränderungen unterwegs'
     for (const satz of SEO_AUSSAGEN) {
+      const ohneAusnahme = satz.replaceAll(freigegebenerBegleitsatz, '')
       assert.doesNotMatch(satz, /automatisch|erinner|benachrichtig|Echtzeit|live\b|rund um die Uhr/i, satz)
       assert.doesNotMatch(satz, /erkennt|Verspätung|Ausfall|passt (?:deinen|den) (?:Reise)?plan|plant .* um\b/i, satz)
       assert.doesNotMatch(satz, /vergleicht|Preisvergleich|günstigst|beste[nrs]? (?:Preis|Wahl|Verbindung)|Gesamtkosten|Schätzung/i, satz)
-      assert.doesNotMatch(satz, /denkt (?:mit|voraus|weiter)|begleitet|Reisebegleiter|unterwegs/i, satz)
+      assert.doesNotMatch(ohneAusnahme, /denkt (?:mit|voraus|weiter)|begleitet|Reisebegleiter|unterwegs/i, satz)
       assert.doesNotMatch(satz, /überwach/i, satz)
       assert.doesNotMatch(satz, /\bKI\b|künstliche Intelligenz/i, satz)
     }
@@ -194,7 +201,7 @@ describe('PO-HOME-R4 – sichtbarer PO-Inhaltsvertrag', () => {
       'Einreise für jede reisende Person im Blick',
       'Buchungen bestätigst du selbst',
     ])
-    assert.notEqual(HOMEPAGE_HERO_BESCHREIBUNG, FINAL_HOMEPAGE_DEFINITION)
+    assert.equal(HOMEPAGE_HERO_BESCHREIBUNG, FINAL_HOMEPAGE_DEFINITION)
     const hero = quelle('../../components/home/HomeHero.tsx')
     assert.match(hero, /HOMEPAGE_HERO_EYEBROW/)
     assert.match(hero, /HOMEPAGE_HERO_BESCHREIBUNG/)

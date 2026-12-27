@@ -96,8 +96,8 @@ if (jsonLd) {
   const graph = JSON.parse(jsonLd.replace(/\\u003c/g, '<'))
   const beschreibungen = (graph['@graph'] ?? []).map((knoten) => knoten.description)
   pruefe(beschreibungen.every((satz) => satz?.includes('intelligente Reiseplattform')), 'JSON-LD Definition weicht ab')
-  pruefe(beschreibungen.every((satz) => satz?.includes('sieh, was für deine Reise noch fehlt')), 'JSON-LD SEO-Satz weicht ab')
-  pruefe(beschreibungen.every((satz) => !satz?.includes('begleitet dich bei Veränderungen unterwegs')), 'JSON-LD übernimmt den sichtbaren Hero-Satz')
+  pruefe(beschreibungen.every((satz) => satz === 'Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.'), 'JSON-LD Hero-Satz weicht ab')
+  pruefe(beschreibungen.every((satz) => satz?.includes('begleitet dich bei Veränderungen unterwegs')), 'JSON-LD fehlt der freigegebene Begleit-Satz')
 }
 
 async function browserStarten() {

@@ -1,0 +1,110 @@
+{
+  "auftrag": "WORKSPACE-A-D-SEO-R1",
+  "branch": "integration/workspace-a-d-20261227",
+  "ausgangsHead": "f9f699d0592b634235a8f2e0387f396622eabc64",
+  "basisMain": "53d85c310e9aa9962a3f952c152534ecbf196100",
+  "geaenderteDateien": [
+    {
+      "pfad": "lib/seo/final-homepage.ts",
+      "blob": "61342baaa9a6088519f2ea710c8e1feb14ad5a58",
+      "plus": 8,
+      "minus": 8
+    },
+    {
+      "pfad": "lib/seo/final-homepage.test.ts",
+      "blob": "b6b65243409cae3406ae4015e1fdd5873f454ef5",
+      "plus": 12,
+      "minus": 5
+    },
+    {
+      "pfad": "scripts/po-home-r1/nachweis.mjs",
+      "blob": "b1166534043ca1bef1b4c1fc9483bd1bd10c3a9b",
+      "plus": 2,
+      "minus": 2,
+      "hinweis": "nur Zeilen 99-100"
+    }
+  ],
+  "unveraenderteFruehereNachweise": [
+    "scripts/workspace-a-d-integration-1/nachweise/blob-paritaet.json",
+    "scripts/workspace-a-d-integration-1/nachweise/browser-matrix.json",
+    "scripts/workspace-a-d-integration-1/nachweise/canvas-messwerte.json",
+    "scripts/workspace-a-d-integration-1/nachweise/planen-abnahme.json",
+    "scripts/workspace-a-d-integration-1/nachweise/stay22-smoke.json"
+  ],
+  "texte": {
+    "HOMEPAGE_HERO_BESCHREIBUNG": "Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+    "FINAL_HOMEPAGE_DEFINITION": "Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+    "FINAL_HOMEPAGE_DESCRIPTION": "Jetnity ist deine intelligente Reiseplattform. Sie prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+    "descriptionLaenge": 155
+  },
+  "ssr": {
+    "basis": "http://127.0.0.1:3481",
+    "build": "next build + next start, lokaler Production-Build",
+    "homeStatus": 200,
+    "sichtbarerHeroUnveraendert": true,
+    "robotsMeta": "noindex, nofollow",
+    "canonical": "https://jetnity.com",
+    "metaDescription": "Jetnity ist deine intelligente Reiseplattform. Sie prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+    "openGraphDescription": "Jetnity ist deine intelligente Reiseplattform. Sie prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+    "twitterDescription": "Jetnity ist deine intelligente Reiseplattform. Sie prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+    "manifestDescription": "Jetnity ist deine intelligente Reiseplattform. Sie prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+    "jsonLd": {
+      "Organization": "Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+      "WebSite": "Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.",
+      "SoftwareApplication": "Jetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs."
+    },
+    "jsonLdIds": [
+      "https://jetnity.com/#organization",
+      "https://jetnity.com/#website",
+      "https://jetnity.com/#application"
+    ],
+    "logo": "https://jetnity.com/brand/jetnity-logo.png",
+    "vorschaubild": "https://jetnity.com/images/jetnity-og.jpg",
+    "robotsTxt": "User-Agent: *\nDisallow: /\n",
+    "sitemapXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n</urlset>\n"
+  },
+  "pruefungen": {
+    "SEO01": {
+      "titel": "Sichtbarer Hero unveraendert, FINAL_HOMEPAGE_DEFINITION === HOMEPAGE_HERO_BESCHREIBUNG",
+      "ergebnis": "PASS"
+    },
+    "SEO02": {
+      "titel": "Meta/OG/Twitter/Manifest-Description identisch, 155 Zeichen",
+      "ergebnis": "PASS"
+    },
+    "SEO03": {
+      "titel": "Alle drei JSON-LD-Entities im server-gerenderten HTML identisch zum Hero-Text",
+      "ergebnis": "PASS"
+    },
+    "SEO04": {
+      "titel": "Kanonische Domain, IDs, Logo, Vorschaubild und Origin unveraendert",
+      "ergebnis": "PASS"
+    },
+    "SEO05": {
+      "titel": "Restliche Wahrheitspruefungen aktiv, Ausnahme nur fuer den freigegebenen Begleit-Satz",
+      "ergebnis": "PASS"
+    },
+    "SEO06": {
+      "titel": "Pre-Launch-Gates noindex/nofollow, robots.txt deny-all, leere Sitemap",
+      "ergebnis": "PASS"
+    },
+    "SEO07": {
+      "titel": "Kein Diff in Hero, Canvas, Navigation oder Reiseplan",
+      "ergebnis": "PASS"
+    },
+    "SEO08": {
+      "titel": "SEO-, PWA- und Homepage-Tests PASS",
+      "ergebnis": "PASS",
+      "details": "final-homepage/index-grenze/metadata/origin/robots  sowie PWA 74/74; oeffentliche-seiten und white-mint 30/30"
+    },
+    "SEO09": {
+      "titel": "Schreibkorridor nur die drei Quell-/Testdateien plus diese Nachweisdatei",
+      "ergebnis": "PASS"
+    },
+    "SEO10": {
+      "titel": "Echter SSR-HTML-Nachweis aus lokalem Production-Build unter unveraenderten Pre-Launch-Gates",
+      "ergebnis": "PASS"
+    }
+  },
+  "hinweis": "Fruehere A-D-Integrationsnachweise bleiben unveraendert. Der Exact-Head dieses Commits steht im Draft-PR #1407."
+}
