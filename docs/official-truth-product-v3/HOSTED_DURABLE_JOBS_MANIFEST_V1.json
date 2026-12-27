@@ -283,9 +283,9 @@
     },
     {
       "path": "scripts/db/official-truth-v3-durable-jobs-1/native.ts",
-      "blob": "625a0bbd2be8cf56311992e8ef09292885a3133f",
-      "bytes": 199707,
-      "sha256": "a61b94e98691ecf6212f2e9cadfada3d470927c319f0ef9a6ed008f63ec658ea",
+      "blob": "bafff065a4175d18d767810689a1ade3d2e8b2dd",
+      "bytes": 221267,
+      "sha256": "a9d348cc9ee382426b4efcd1a45a3c54db81f37b03094f7e92dbdbc6a393e657",
       "ref": "ee6801e99e86144e60dbe86d72576f9ad7c3e9bb"
     },
     {

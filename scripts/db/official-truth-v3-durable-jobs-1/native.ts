@@ -60,12 +60,9 @@ const catalogSQL = `SELECT jsonb_build_object(
 const schemaParameter = pgText('{' + schemaNames.join(',') + '}')
 async function catalog(owner: LocalPgConnection) { const rows = await owner.query(catalogSQL, [schemaParameter]); assert.ok(rows[0]?.snapshot); return rows[0]!.snapshot! }
 // Diagnostic-only catalog snapshot difference report. Never filters, retries or
-// weakens the strict string equality assertions that still fail closed.
-const CATALOG_DIFF_SELF_CHECK = process.argv.includes('--m04-n11-d2-catalog-diff-self-check')
+// weakens the strict string equality condition that still fails closed.
 const CATALOG_DIFF_MAX_ITEMS = 20
-const CATALOG_DIFF_MAX_VALUE_CHARS = 80
-const CATALOG_DIFF_MAX_CONTEXT_CHARS = 48
-const CATALOG_DIFF_MAX_REPORT_CHARS = 8192
+const CATALOG_DIFF_MAX_REPORT_BYTES = 8192
 const CATALOG_STATISTIC_FIELDS = new Set(['relpages', 'reltuples', 'relallvisible', 'relfrozenxid', 'relminmxid'])
 const CATALOG_SECTION_ORDER = ['schemas', 'relations', 'columns', 'constraints', 'indexes', 'functions', 'triggers', 'policies', 'dependencies', 'roles', 'memberships', 'defaults'] as const
 const CATALOG_SECTION_RELATIONS: Record<(typeof CATALOG_SECTION_ORDER)[number], string> = {
@@ -76,21 +73,25 @@ const CATALOG_SECTION_RELATIONS: Record<(typeof CATALOG_SECTION_ORDER)[number], 
 type CatalogRow = Record<string, unknown>
 type CatalogSnapshot = Record<string, unknown>
 type CatalogDiffItem = {
-  section: string; catalog: string; id: string; change: 'added' | 'removed' | 'changed'
-  field?: string; class: 'statistic_or_autovacuum' | 'structural'; before?: string; after?: string
+  section: string; catalog: string; id: string; change: 'added' | 'removed' | 'changed' | 'unassigned'
+  field?: string; class: 'statistic_or_autovacuum' | 'structural' | 'unassigned'; before?: string; after?: string
 }
 type CatalogDiffReport = {
   schema: 'jetnity.m04.catalog-diff.v1'; label: string; equal: false
   classification: 'statistic_or_autovacuum' | 'structural' | 'mixed' | 'unstructured_string_mismatch'
-  sections: string[]; total: number; reported: number; omitted: number; truncated: boolean
+  assignmentComplete: boolean; sections: string[]; total: number; reported: number; omitted: number; truncated: boolean
   items: CatalogDiffItem[]
-  fallback?: { firstDiffIndex: number; beforeLength: number; afterLength: number; beforeContext: string; afterContext: string }
+  fallback?: { firstDiffIndex: number; beforeLength: number; afterLength: number }
 }
-function boundCatalogText(value: unknown, limit = CATALOG_DIFF_MAX_VALUE_CHARS): string {
-  let text: string
-  try { text = typeof value === 'string' ? value : JSON.stringify(value) ?? String(value) } catch { text = String(value) }
-  if (/postgres(?:ql)?:\/\//i.test(text) || /(?:password|passwd|secret|pwd)\s*=/i.test(text)) return '[redacted]'
-  return text.length > limit ? text.slice(0, Math.max(0, limit - 1)) + '…' : text
+function catalogUtf8Bytes(text: string): number { return Buffer.byteLength(text, 'utf8') }
+function safeCatalogIdentity(value: string): string {
+  const cleaned = value.replace(/[^A-Za-z0-9_.:-]/g, '?')
+  return cleaned.length > 120 ? cleaned.slice(0, 119) + '?' : cleaned || '?'
+}
+function catalogStatisticValue(value: unknown): string | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (typeof value === 'string' && /^-?[0-9]+(?:\.[0-9]+)?$/.test(value) && value.length <= 32) return value
+  return undefined
 }
 function catalogRows(value: unknown): CatalogRow[] {
   return Array.isArray(value) ? value.filter((row): row is CatalogRow => !!row && typeof row === 'object' && !Array.isArray(row)) : []
@@ -104,21 +105,21 @@ function catalogLookupMaps(snapshot: CatalogSnapshot) {
   return { schemas, relations }
 }
 function catalogRowIdentity(section: string, row: CatalogRow, maps: ReturnType<typeof catalogLookupMaps>): string {
-  if (section === 'schemas') return String(row.nspname ?? row.oid ?? '?')
-  if (section === 'relations') return maps.relations.get(String(row.oid)) ?? String(row.relname ?? row.oid ?? '?')
-  if (section === 'columns') return (maps.relations.get(String(row.attrelid)) ?? String(row.attrelid ?? '?')) + '.' + String(row.attname ?? row.attnum ?? '?')
-  if (section === 'constraints') return String(row.conname ?? row.oid ?? '?')
-  if (section === 'indexes') return maps.relations.get(String(row.indexrelid)) ?? String(row.indexrelid ?? '?')
+  if (section === 'schemas') return safeCatalogIdentity(String(row.nspname ?? row.oid ?? '?'))
+  if (section === 'relations') return safeCatalogIdentity(maps.relations.get(String(row.oid)) ?? String(row.relname ?? row.oid ?? '?'))
+  if (section === 'columns') return safeCatalogIdentity((maps.relations.get(String(row.attrelid)) ?? String(row.attrelid ?? '?')) + '.' + String(row.attname ?? row.attnum ?? '?'))
+  if (section === 'constraints') return safeCatalogIdentity(String(row.conname ?? row.oid ?? '?'))
+  if (section === 'indexes') return safeCatalogIdentity(maps.relations.get(String(row.indexrelid)) ?? String(row.indexrelid ?? '?'))
   if (section === 'functions') {
-    const nsp = maps.schemas.get(String(row.pronamespace)); return (nsp ? nsp + '.' : '') + String(row.proname ?? row.oid ?? '?')
+    const nsp = maps.schemas.get(String(row.pronamespace)); return safeCatalogIdentity((nsp ? nsp + '.' : '') + String(row.proname ?? row.oid ?? '?'))
   }
-  if (section === 'triggers') return (maps.relations.get(String(row.tgrelid)) ?? String(row.tgrelid ?? '?')) + '.' + String(row.tgname ?? row.oid ?? '?')
-  if (section === 'policies') return (maps.relations.get(String(row.polrelid)) ?? String(row.polrelid ?? '?')) + '.' + String(row.polname ?? row.oid ?? '?')
-  if (section === 'dependencies') return [row.classid, row.objid, row.objsubid, row.refclassid, row.refobjid, row.refobjsubid, row.deptype].map(value => String(value ?? '')).join(':')
-  if (section === 'roles') return String(row.rolname ?? row.oid ?? '?')
-  if (section === 'memberships') return [row.roleid, row.member, row.grantor].map(value => String(value ?? '')).join(':')
-  if (section === 'defaults') return String(row.oid ?? '?')
-  return String(row.oid ?? '?')
+  if (section === 'triggers') return safeCatalogIdentity((maps.relations.get(String(row.tgrelid)) ?? String(row.tgrelid ?? '?')) + '.' + String(row.tgname ?? row.oid ?? '?'))
+  if (section === 'policies') return safeCatalogIdentity((maps.relations.get(String(row.polrelid)) ?? String(row.polrelid ?? '?')) + '.' + String(row.polname ?? row.oid ?? '?'))
+  if (section === 'dependencies') return safeCatalogIdentity([row.classid, row.objid, row.objsubid, row.refclassid, row.refobjid, row.refobjsubid, row.deptype].map(value => String(value ?? '')).join(':'))
+  if (section === 'roles') return safeCatalogIdentity(String(row.rolname ?? row.oid ?? '?'))
+  if (section === 'memberships') return safeCatalogIdentity([row.roleid, row.member, row.grantor].map(value => String(value ?? '')).join(':'))
+  if (section === 'defaults') return safeCatalogIdentity(String(row.oid ?? '?'))
+  return safeCatalogIdentity(String(row.oid ?? '?'))
 }
 function catalogRowMatchKey(section: string, row: CatalogRow, maps: ReturnType<typeof catalogLookupMaps>): string {
   if (section === 'columns') return String(row.attrelid ?? '') + ':' + String(row.attnum ?? '')
@@ -132,16 +133,20 @@ function catalogFieldClass(section: string, field: string): CatalogDiffItem['cla
 function catalogFallbackDiff(before: string, after: string, label: string): CatalogDiffReport {
   const limit = Math.min(before.length, after.length); let index = 0
   while (index < limit && before[index] === after[index]) index++
-  const start = Math.max(0, index - 24)
   return {
     schema: 'jetnity.m04.catalog-diff.v1', label, equal: false, classification: 'unstructured_string_mismatch',
-    sections: [], total: 1, reported: 1, omitted: 0, truncated: false, items: [],
-    fallback: {
-      firstDiffIndex: index, beforeLength: before.length, afterLength: after.length,
-      beforeContext: boundCatalogText(before.slice(start, index + CATALOG_DIFF_MAX_CONTEXT_CHARS), CATALOG_DIFF_MAX_CONTEXT_CHARS),
-      afterContext: boundCatalogText(after.slice(start, index + CATALOG_DIFF_MAX_CONTEXT_CHARS), CATALOG_DIFF_MAX_CONTEXT_CHARS),
-    },
+    assignmentComplete: false, sections: [], total: 1, reported: 0, omitted: 1, truncated: false, items: [],
+    fallback: { firstDiffIndex: index, beforeLength: before.length, afterLength: after.length },
   }
+}
+function catalogIndexRows(section: string, rows: CatalogRow[], maps: ReturnType<typeof catalogLookupMaps>) {
+  const indexed = new Map<string, CatalogRow>(); let duplicate = false
+  for (const row of rows) {
+    const key = catalogRowMatchKey(section, row, maps)
+    if (indexed.has(key)) duplicate = true
+    else indexed.set(key, row)
+  }
+  return { indexed, duplicate }
 }
 function diagnoseCatalogSnapshotDiff(beforeText: string, afterText: string, label: string): CatalogDiffReport | null {
   if (beforeText === afterText) return null
@@ -155,40 +160,57 @@ function diagnoseCatalogSnapshotDiff(beforeText: string, afterText: string, labe
   } catch { return catalogFallbackDiff(beforeText, afterText, label) }
   const beforeMaps = catalogLookupMaps(before), afterMaps = catalogLookupMaps(after)
   const items: CatalogDiffItem[] = []
+  let assignmentComplete = true
   const sections = [...new Set([...CATALOG_SECTION_ORDER, ...Object.keys(before), ...Object.keys(after)])]
   for (const section of sections) {
-    const catalog = (CATALOG_SECTION_RELATIONS as Record<string, string>)[section] ?? section
-    const beforeRows = catalogRows(before[section]), afterRows = catalogRows(after[section])
-    if (!Array.isArray(before[section]) && !Array.isArray(after[section]) && before[section] !== after[section]
-      && JSON.stringify(before[section] ?? null) !== JSON.stringify(after[section] ?? null)) {
-      items.push({ section, catalog, id: section, change: 'changed', field: section, class: 'structural',
-        before: boundCatalogText(before[section]), after: boundCatalogText(after[section]) })
+    const catalog = safeCatalogIdentity((CATALOG_SECTION_RELATIONS as Record<string, string>)[section] ?? section)
+    const beforeValue = before[section], afterValue = after[section]
+    if (!Array.isArray(beforeValue) || !Array.isArray(afterValue)) {
+      if (JSON.stringify(beforeValue ?? null) !== JSON.stringify(afterValue ?? null)) {
+        assignmentComplete = false
+        items.push({ section: safeCatalogIdentity(section), catalog, id: safeCatalogIdentity(section), change: 'unassigned', class: 'unassigned' })
+      }
       continue
     }
-    const beforeByKey = new Map(beforeRows.map(row => [catalogRowMatchKey(section, row, beforeMaps), row]))
-    const afterByKey = new Map(afterRows.map(row => [catalogRowMatchKey(section, row, afterMaps), row]))
-    const keys = [...new Set([...beforeByKey.keys(), ...afterByKey.keys()])].sort()
+    if (catalogRows(beforeValue).length !== beforeValue.length || catalogRows(afterValue).length !== afterValue.length) assignmentComplete = false
+    const beforeIndex = catalogIndexRows(section, catalogRows(beforeValue), beforeMaps)
+    const afterIndex = catalogIndexRows(section, catalogRows(afterValue), afterMaps)
+    if (beforeIndex.duplicate || afterIndex.duplicate) assignmentComplete = false
+    const keys = [...new Set([...beforeIndex.indexed.keys(), ...afterIndex.indexed.keys()])].sort()
     for (const matchKey of keys) {
-      const left = beforeByKey.get(matchKey), right = afterByKey.get(matchKey)
-      if (!left && right) { items.push({ section, catalog, id: boundCatalogText(catalogRowIdentity(section, right, afterMaps), 120), change: 'added', class: 'structural' }); continue }
-      if (left && !right) { items.push({ section, catalog, id: boundCatalogText(catalogRowIdentity(section, left, beforeMaps), 120), change: 'removed', class: 'structural' }); continue }
+      const left = beforeIndex.indexed.get(matchKey), right = afterIndex.indexed.get(matchKey)
+      if (!left && right) { items.push({ section: safeCatalogIdentity(section), catalog, id: catalogRowIdentity(section, right, afterMaps), change: 'added', class: 'structural' }); continue }
+      if (left && !right) { items.push({ section: safeCatalogIdentity(section), catalog, id: catalogRowIdentity(section, left, beforeMaps), change: 'removed', class: 'structural' }); continue }
       if (!left || !right) continue
       const fields = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()
-      const id = boundCatalogText(catalogRowIdentity(section, left, beforeMaps), 120)
+      const id = catalogRowIdentity(section, left, beforeMaps)
       for (const field of fields) {
         if (JSON.stringify(left[field] ?? null) === JSON.stringify(right[field] ?? null)) continue
-        items.push({ section, catalog, id, change: 'changed', field, class: catalogFieldClass(section, field),
-          before: boundCatalogText(left[field]), after: boundCatalogText(right[field]) })
+        const fieldClass = catalogFieldClass(section, field)
+        if (fieldClass === 'statistic_or_autovacuum') {
+          const beforeValueText = catalogStatisticValue(left[field]), afterValueText = catalogStatisticValue(right[field])
+          if (beforeValueText === undefined || afterValueText === undefined) {
+            assignmentComplete = false
+            items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'unassigned', field: safeCatalogIdentity(field), class: 'unassigned' })
+          } else {
+            items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'changed', field: safeCatalogIdentity(field),
+              class: 'statistic_or_autovacuum', before: beforeValueText, after: afterValueText })
+          }
+        } else {
+          items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'changed', field: safeCatalogIdentity(field), class: 'structural' })
+        }
       }
     }
   }
   if (items.length === 0) return catalogFallbackDiff(beforeText, afterText, label)
   const statistic = items.some(item => item.class === 'statistic_or_autovacuum')
   const structural = items.some(item => item.class === 'structural')
+  const unassigned = items.some(item => item.class === 'unassigned') || !assignmentComplete
   const reported = items.slice(0, CATALOG_DIFF_MAX_ITEMS)
+  const classification = unassigned ? (statistic || structural ? 'mixed' : 'unstructured_string_mismatch')
+    : statistic && structural ? 'mixed' : statistic ? 'statistic_or_autovacuum' : 'structural'
   return {
-    schema: 'jetnity.m04.catalog-diff.v1', label, equal: false,
-    classification: statistic && structural ? 'mixed' : statistic ? 'statistic_or_autovacuum' : 'structural',
+    schema: 'jetnity.m04.catalog-diff.v1', label, equal: false, classification, assignmentComplete: !unassigned,
     sections: [...new Set(items.map(item => item.catalog))], total: items.length, reported: reported.length,
     omitted: items.length - reported.length, truncated: items.length > reported.length, items: reported,
   }
@@ -196,16 +218,38 @@ function diagnoseCatalogSnapshotDiff(beforeText: string, afterText: string, labe
 function formatCatalogSnapshotDiffReport(beforeText: string, afterText: string, label: string): string | null {
   const report = diagnoseCatalogSnapshotDiff(beforeText, afterText, label)
   if (!report) return null
-  let text = 'M04_CATALOG_DIFF ' + JSON.stringify(report)
-  while (text.length > CATALOG_DIFF_MAX_REPORT_CHARS && report.items.length > 0) {
+  const prefix = 'M04_CATALOG_DIFF '
+  let text = prefix + JSON.stringify(report)
+  while (catalogUtf8Bytes(text) > CATALOG_DIFF_MAX_REPORT_BYTES && report.items.length > 0) {
     report.items.pop(); report.reported = report.items.length; report.omitted = report.total - report.reported; report.truncated = true
-    text = 'M04_CATALOG_DIFF ' + JSON.stringify(report)
+    text = prefix + JSON.stringify(report)
   }
-  return text.length > CATALOG_DIFF_MAX_REPORT_CHARS ? text.slice(0, CATALOG_DIFF_MAX_REPORT_CHARS - 1) + '…' : text
+  if (catalogUtf8Bytes(text) > CATALOG_DIFF_MAX_REPORT_BYTES) {
+    text = prefix + JSON.stringify({
+      schema: 'jetnity.m04.catalog-diff.v1', label, equal: false, classification: 'unstructured_string_mismatch',
+      assignmentComplete: false, sections: [], total: report.total, reported: 0, omitted: report.total, truncated: true, items: [],
+      fallback: report.fallback ?? { firstDiffIndex: 0, beforeLength: beforeText.length, afterLength: afterText.length },
+    } satisfies CatalogDiffReport)
+  }
+  return text
 }
 function reportCatalogSnapshotDiffIfUnequal(beforeText: string, afterText: string, label: string): void {
   const report = formatCatalogSnapshotDiffReport(beforeText, afterText, label)
   if (report) process.stderr.write(report + '\n')
+}
+function assertM04N11CatalogSnapshotEqual(afterRollback: string, before: string): void {
+  if (afterRollback !== before) {
+    try { reportCatalogSnapshotDiffIfUnequal(before, afterRollback, 'M04-N11') }
+    catch {
+      try {
+        process.stderr.write('M04_CATALOG_DIFF ' + JSON.stringify({
+          schema: 'jetnity.m04.catalog-diff.v1', label: 'M04-N11', equal: false,
+          classification: 'unstructured_string_mismatch', assignmentComplete: false, diagnosticError: true,
+        }) + '\n')
+      } catch { /* diagnostic failure must not replace the original catalog comparison */ }
+    }
+  }
+  assert.equal(afterRollback === before, true, 'M04-N11 catalog snapshot mismatch')
 }
 function syntheticCatalogSnapshot(mutate?: (snapshot: CatalogSnapshot) => void): string {
   const snapshot: CatalogSnapshot = {
@@ -217,7 +261,7 @@ function syntheticCatalogSnapshot(mutate?: (snapshot: CatalogSnapshot) => void):
     columns: [{ attrelid: 21, attnum: 1, attname: 'job_key' }],
     constraints: [{ oid: 31, conname: 'subjects_v1_pkey', conrelid: 21 }],
     indexes: [{ indexrelid: 41, indrelid: 21 }],
-    functions: [{ oid: 51, proname: 'immutable_v1', pronamespace: 11, prosrc: 'BEGIN END' }],
+    functions: [{ oid: 51, proname: 'immutable_v1', pronamespace: 11, prosrc: 'BEGIN END', proconfig: 'search_path=pg_catalog' }],
     triggers: [{ oid: 61, tgname: 'subjects_immutable', tgrelid: 21 }],
     policies: [{ oid: 71, polname: 'subjects_owner', polrelid: 21, polcmd: '*' }],
     dependencies: [], roles: [{ oid: 81, rolname: 'ot_v3_jobs_caller' }], memberships: [], defaults: [],
@@ -225,9 +269,13 @@ function syntheticCatalogSnapshot(mutate?: (snapshot: CatalogSnapshot) => void):
   mutate?.(snapshot)
   return JSON.stringify(snapshot)
 }
-function runM04N11D2CatalogDiffSelfCheck(): void {
+function catalogDiffPayload(text: string): CatalogDiffReport {
+  assert.ok(text.startsWith('M04_CATALOG_DIFF '))
+  return JSON.parse(text.slice('M04_CATALOG_DIFF '.length)) as CatalogDiffReport
+}
+function runM04N11D2CatalogDiffCounterproofs(): void {
   const identical = syntheticCatalogSnapshot()
-  assert.equal(identical, identical)
+  assertM04N11CatalogSnapshotEqual(identical, identical)
   assert.equal(formatCatalogSnapshotDiffReport(identical, identical, 'A'), null)
   const captured: string[] = []
   const originalWrite = process.stderr.write.bind(process.stderr)
@@ -238,9 +286,9 @@ function runM04N11D2CatalogDiffSelfCheck(): void {
     const row = catalogRows(snapshot.relations)[0]!
     row.relpages = 4; row.reltuples = 18; row.relallvisible = 3
   })
-  assert.throws(() => assert.equal(statisticAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
+  assert.throws(() => assertM04N11CatalogSnapshotEqual(statisticAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
   const statisticReport = diagnoseCatalogSnapshotDiff(identical, statisticAfter, 'B')
-  assert.ok(statisticReport); assert.equal(statisticReport!.classification, 'statistic_or_autovacuum')
+  assert.ok(statisticReport); assert.equal(statisticReport!.classification, 'statistic_or_autovacuum'); assert.equal(statisticReport!.assignmentComplete, true)
   assert.deepEqual(statisticReport!.items.map(item => item.field).sort(), ['relallvisible', 'relpages', 'reltuples'])
   assert.ok(statisticReport!.items.every(item => item.catalog === 'pg_class' && item.id === 'official_v3_jobs_private.subjects_v1' && item.class === 'statistic_or_autovacuum'))
   assert.equal(statisticReport!.items.find(item => item.field === 'relpages')?.before, '0')
@@ -250,14 +298,24 @@ function runM04N11D2CatalogDiffSelfCheck(): void {
   const structuralAfter = syntheticCatalogSnapshot(snapshot => {
     snapshot.relations = catalogRows(snapshot.relations).filter(row => row.relname !== 'slots_v1')
     snapshot.policies = [...catalogRows(snapshot.policies), { oid: 72, polname: 'slots_extra', polrelid: 21, polcmd: 'r' }]
-    catalogRows(snapshot.functions)[0]!.prosrc = 'BEGIN RETURN; END'
+    catalogRows(snapshot.functions)[0]!.prosrc = 'BEGIN RETURN SECRET_BODY; END'
+    catalogRows(snapshot.functions)[0]!.proconfig = 'search_path=public'
   })
-  assert.throws(() => assert.equal(structuralAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
+  let structuralError: unknown
+  try { assertM04N11CatalogSnapshotEqual(structuralAfter, identical) } catch (error) { structuralError = error }
+  assert.ok(structuralError instanceof assert.AssertionError)
+  assert.equal(String(structuralError).includes('SECRET_BODY'), false)
+  assert.equal(String(structuralError).includes(identical), false)
   const structuralReport = diagnoseCatalogSnapshotDiff(identical, structuralAfter, 'C')
-  assert.ok(structuralReport); assert.equal(structuralReport!.classification, 'structural')
+  const structuralText = formatCatalogSnapshotDiffReport(identical, structuralAfter, 'C')
+  assert.ok(structuralReport && structuralText); assert.equal(structuralReport!.classification, 'structural')
   assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_class' && item.change === 'removed' && item.id.includes('slots_v1')))
   assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_policy' && item.change === 'added' && item.id.includes('slots_extra')))
-  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_proc' && item.field === 'prosrc' && item.class === 'structural'))
+  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_proc' && item.field === 'prosrc' && item.class === 'structural' && item.before === undefined && item.after === undefined))
+  assert.equal(structuralText.includes('SECRET_BODY'), false)
+  assert.equal(structuralText.includes('BEGIN END'), false)
+  assert.equal(structuralText.includes('search_path=public'), false)
+  assert.equal(structuralText.includes(identical), false)
   const manyBefore = syntheticCatalogSnapshot(snapshot => {
     snapshot.relations = Array.from({ length: 40 }, (_, index) => ({
       oid: 100 + index, relname: 'rel_' + index, relnamespace: 11, relkind: 'r', relpages: 0, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1',
@@ -268,20 +326,35 @@ function runM04N11D2CatalogDiffSelfCheck(): void {
       oid: 100 + index, relname: 'rel_' + index, relnamespace: 11, relkind: 'r', relpages: index + 1, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1',
     }))
   })
-  assert.throws(() => assert.equal(manyAfter, manyBefore), (error: unknown) => error instanceof assert.AssertionError)
+  assert.throws(() => assertM04N11CatalogSnapshotEqual(manyAfter, manyBefore), (error: unknown) => error instanceof assert.AssertionError)
   const manyReport = diagnoseCatalogSnapshotDiff(manyBefore, manyAfter, 'D')
   const manyText = formatCatalogSnapshotDiffReport(manyBefore, manyAfter, 'D')
   assert.ok(manyReport && manyText)
   assert.equal(manyReport!.reported, CATALOG_DIFF_MAX_ITEMS); assert.ok(manyReport!.omitted >= 20); assert.equal(manyReport!.truncated, true)
-  assert.ok(manyText!.length <= CATALOG_DIFF_MAX_REPORT_CHARS)
+  assert.ok(catalogUtf8Bytes(manyText!) <= CATALOG_DIFF_MAX_REPORT_BYTES)
+  assert.doesNotThrow(() => catalogDiffPayload(manyText!))
   assert.ok(!manyText!.includes(manyBefore) && !manyText!.includes(manyAfter))
   const fallback = diagnoseCatalogSnapshotDiff('catalog-before-aaa', 'catalog-before-bbb', 'fallback')
-  assert.ok(fallback); assert.equal(fallback!.classification, 'unstructured_string_mismatch'); assert.ok(fallback!.fallback)
-  process.stdout.write('M04_N11_D2_SELF_CHECK ' + JSON.stringify({
-    A: 'PASS', B: statisticReport!.classification, C: structuralReport!.classification,
-    D: { reported: manyReport!.reported, omitted: manyReport!.omitted, bytes: manyText!.length },
-  }) + '\n')
-  process.stdout.write(statisticText + '\n' + formatCatalogSnapshotDiffReport(identical, structuralAfter, 'C') + '\n' + manyText + '\n')
+  const fallbackText = formatCatalogSnapshotDiffReport('catalog-before-aaa', 'catalog-before-bbb', 'fallback')
+  assert.ok(fallback && fallbackText); assert.equal(fallback!.classification, 'unstructured_string_mismatch'); assert.ok(fallback!.fallback)
+  assert.equal(fallback!.fallback!.beforeLength, 'catalog-before-aaa'.length)
+  assert.equal('beforeContext' in (fallback!.fallback ?? {}), false)
+  assert.equal(fallbackText.includes('catalog-before-aaa'), false)
+  const unknownAfter = syntheticCatalogSnapshot(snapshot => {
+    const row = catalogRows(snapshot.relations)[0]!
+    row.relpages = 4; row.relkind = 'v'
+  })
+  const unknownReport = diagnoseCatalogSnapshotDiff(identical, unknownAfter, 'unknown')
+  assert.ok(unknownReport); assert.notEqual(unknownReport!.classification, 'statistic_or_autovacuum')
+  const opaqueAfter = identical.replace('"relpages":0', '"relpages":0 ')
+  assert.notEqual(opaqueAfter, identical)
+  const opaqueReport = diagnoseCatalogSnapshotDiff(identical, opaqueAfter, 'opaque')
+  assert.ok(opaqueReport); assert.notEqual(opaqueReport!.classification, 'statistic_or_autovacuum')
+  const throwingWrite = process.stderr.write.bind(process.stderr)
+  process.stderr.write = (() => { throw new Error('diagnostic write failed') }) as typeof process.stderr.write
+  try {
+    assert.throws(() => assertM04N11CatalogSnapshotEqual(statisticAfter, identical), (error: unknown) => error instanceof assert.AssertionError)
+  } finally { process.stderr.write = throwingWrite }
 }
 function unchangedPredecessors(beforeText: string, afterText: string) {
   const before = JSON.parse(beforeText), after = JSON.parse(afterText)
@@ -675,7 +748,11 @@ function nativeFailure(error: unknown, depth = 0): Readonly<{ kind: string; code
   return { kind: 'fixture', code: 'unclassified_failure' }
 }
 
-if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original uncertainty and terminal ownership', { timeout: 300000, concurrency: 2 }, async t => {
+test('M04-N11-D2 catalog snapshot diagnostic counterproofs', { timeout: 10000 }, () => {
+  runM04N11D2CatalogDiffCounterproofs()
+})
+
+test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original uncertainty and terminal ownership', { timeout: 300000, concurrency: 2 }, async t => {
   const effectAbort = new AbortController(), parent = AbortSignal.any([t.signal, effectAbort.signal])
   const lifetime = new OwnedTestLifetime(parent), started = performance.now(), children = new Set<ChildProcess>()
   const timer = setTimeout(() => effectAbort.abort(Error('M04 240s effect budget exceeded')), 240000)
@@ -1463,9 +1540,7 @@ if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, f
       } finally {
         await f.owner.query('ALTER FUNCTION official_v3_intake_private.m04_r13_binding_drift(jsonb) RENAME TO binding_valid_v1')
       }
-      const catalogAfterRename = await catalog(f.owner)
-      reportCatalogSnapshotDiffIfUnequal(catalogBeforeRename, catalogAfterRename, 'M04-R13')
-      assert.equal(catalogAfterRename, catalogBeforeRename, 'disposable predecessor rename restores the exact full catalog without grants')
+      assert.equal(await catalog(f.owner), catalogBeforeRename, 'disposable predecessor rename restores the exact full catalog without grants')
       assert.deepEqual(await fixed(runtime, empty, null, 'probe'), { status: 'absent' }, 'restricted runtime succeeds again after exact restoration')
       await assert.rejects(fixed(runtime, empty, null), code('P7601'))
       await assert.rejects(runtime.query(M04_FIXED_SQL, text([m04Canonical({ ...empty, phase: 'authorized' }), binding.methodId, binding.revision,
@@ -2240,8 +2315,7 @@ if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, f
       try { await assert.rejects(fixed(runtime, requested, await currentEpoch()), code('P7603')); assert.deepEqual(await f.state(b.identity.jobKey), before) }
       finally { await f.owner.query('DROP TRIGGER m04_deferred_drift ON official_v3_jobs_private.subjects_v1') }
       const afterRollback = await catalog(f.owner)
-      reportCatalogSnapshotDiffIfUnequal(catalogBefore, afterRollback, 'M04-N11')
-      assert.equal(afterRollback, catalogBefore)
+      assertM04N11CatalogSnapshotEqual(afterRollback, catalogBefore)
     })
     await proof('N13', 'legacy raw aliases remain in actual S1 unchanged but never become M04 preparation', async () => {
       const input = m04Fixture('native-alias-original', { context: contextFor(46) })
@@ -2398,9 +2472,7 @@ if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, f
     await proof('N15', 'nonempty real command/unknown/prepared/success/failure history forbids rollback', async () => {
       const snapshot = await catalog(f.owner)
       await refusal(f.owner, rollback, 'P7606')
-      const afterRollback = await catalog(f.owner)
-      reportCatalogSnapshotDiffIfUnequal(snapshot, afterRollback, 'M04-N15')
-      assert.equal(afterRollback, snapshot)
+      assert.equal(await catalog(f.owner), snapshot)
       assert.ok(Number((await f.owner.query('SELECT count(*)::text AS n FROM official_v3_jobs_private.execution_starts_v1'))[0]!.n) >= 64)
     })
     await assertNativeEmpty(native, method)
@@ -2430,16 +2502,9 @@ if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, f
       for (const [inject, restore] of cases) {
         await pristine.owner.query(inject)
         const before = await catalog(pristine.owner)
-        try {
-          await refusal(pristine.owner, candidate, 'P7601')
-          const afterRefusal = await catalog(pristine.owner)
-          reportCatalogSnapshotDiffIfUnequal(before, afterRefusal, 'M04-N14')
-          assert.equal(afterRefusal, before, inject)
-        }
+        try { await refusal(pristine.owner, candidate, 'P7601'); assert.equal(await catalog(pristine.owner), before, inject) }
         finally { await pristine.owner.query(restore) }
-        const restored = await catalog(pristine.owner)
-        reportCatalogSnapshotDiffIfUnequal(baseline, restored, 'M04-N14')
-        assert.equal(restored, baseline, 'controlled injection restored exact pre-state')
+        assert.equal(await catalog(pristine.owner), baseline, 'controlled injection restored exact pre-state')
       }
       const identity = 'official_v3_intake_private.exact_keys_v1(jsonb,text[])'
       const original = (await pristine.owner.query('SELECT oid::text,prosrc,prolang::text FROM pg_catalog.pg_proc WHERE oid=$1::regprocedure', text([identity])))[0]!
@@ -2449,17 +2514,10 @@ if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, f
         if (field === 'prosrc') await pristine.owner.query('UPDATE pg_catalog.pg_proc SET prosrc=$2 WHERE oid=$1::oid', text([original.oid!, original.prosrc! + '\n-- controlled drift']))
         else await pristine.owner.query("UPDATE pg_catalog.pg_proc SET prolang=(SELECT oid FROM pg_catalog.pg_language WHERE lanname='internal') WHERE oid=$1::oid", text([original.oid!]))
         const before = await catalog(pristine.owner)
-        try {
-          await refusal(pristine.owner, candidate, 'P7601')
-          const afterRefusal = await catalog(pristine.owner)
-          reportCatalogSnapshotDiffIfUnequal(before, afterRefusal, 'M04-N14')
-          assert.equal(afterRefusal, before, field)
-        }
+        try { await refusal(pristine.owner, candidate, 'P7601'); assert.equal(await catalog(pristine.owner), before, field) }
         finally { await pristine.owner.query('UPDATE pg_catalog.pg_proc SET prosrc=$2,prolang=$3::oid WHERE oid=$1::oid', text([original.oid!, original.prosrc!, original.prolang!])) }
       }
-      const restoredBaseline = await catalog(pristine.owner)
-      reportCatalogSnapshotDiffIfUnequal(baseline, restoredBaseline, 'M04-N14')
-      assert.equal(restoredBaseline, baseline)
+      assert.equal(await catalog(pristine.owner), baseline)
     })
     const shadows = "CREATE TEMP TABLE pg_roles(rolname text); CREATE TEMP TABLE pg_namespace(oid integer,nspname text); CREATE TYPE pg_temp.jsonb AS ENUM('shadow');"
     const dropShadows = 'DROP TABLE pg_temp.pg_roles; DROP TABLE pg_temp.pg_namespace; DROP TYPE pg_temp.jsonb;'
@@ -2487,9 +2545,7 @@ if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, f
       for (const source of [s1Rollback, ma1Rollback]) {
         const before = await catalog(pristine.owner)
         await refusal(pristine.owner, source, '2BP01')
-        const afterRefusal = await catalog(pristine.owner)
-        reportCatalogSnapshotDiffIfUnequal(before, afterRefusal, 'M04-N14')
-        assert.equal(afterRefusal, before, 'exact unchanged catalog, actual dependency error only')
+        assert.equal(await catalog(pristine.owner), before, 'exact unchanged catalog, actual dependency error only')
       }
       const graph = await pristine.owner.query(`SELECT p.proname,count(*)::text AS n FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_proc p ON p.oid=d.objid
         JOIN pg_catalog.pg_proc target ON target.oid=d.refobjid WHERE d.classid='pg_catalog.pg_proc'::regclass AND d.refclassid='pg_catalog.pg_proc'::regclass
@@ -2562,4 +2618,3 @@ if (!CATALOG_DIFF_SELF_CHECK) test('M04 mandatory native: finite durable jobs, f
     if (primaryFailurePresent || errors.length) throw new AggregateError([...(primaryFailurePresent ? [primary] : []), ...errors], 'M04 native proof or terminal cleanup failed')
   }
 })
-else runM04N11D2CatalogDiffSelfCheck()
