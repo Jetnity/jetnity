@@ -196,19 +196,28 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
               const knopf = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((el) => (el.textContent ?? '').includes(label))
               knopf?.click()
             }, fall.tab)
-            const bestand = page.locator(`[data-organisieren-bestand="${fall.kategorie}"]`)
-            await bestand.waitFor()
+            assert.equal(await page.locator('[data-organisieren-bestand]').count(), 0, `${name} Bestand noch in Organisieren`)
+            assert.equal(await page.getByText('Das hast du schon').count(), 0, `${name} alter Bestandstitel`)
             assert.equal(await page.locator('[data-organisieren-suche-toggle]').count(), 0, `${name} Suche hinter einem Schalter`)
             // Der Harness ersetzt next/dynamic durch eine leere Hülle; Verbindungen prüft workspace-niveau-1.
             if (fall.kategorie !== 'verbindungen') await page.locator(`[data-organisieren-suche="${fall.kategorie}"] .sl`).waitFor({ state: 'visible' })
             await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))))
             await pruefeFlaeche(page, name, 'kategorie')
-            let lage = await zeileLage(page, fall.kategorie)
-            // Liegt die erste Zeile nicht frei, auch unter dem klebenden Kopf, wird wie von Hand gescrollt.
+            await nav.getByRole('button', { name: 'Reiseplan', exact: true }).click()
+            await page.locator('[data-in-deiner-reise]').waitFor()
+            const klapp = page.locator('[data-in-deiner-reise-klapp]')
+            if (await klapp.getAttribute('aria-expanded') !== 'true') await klapp.click()
+            const bestand = page.locator(`[data-organisieren-bestand="${fall.kategorie}"]`)
+            await bestand.waitFor()
+            const zeile = bestand.locator('button.org-bestand-zeile').filter({ hasText: fall.titel }).first()
+            await zeile.waitFor()
+            let lage = await zeileLage(page, fall.kategorie, fall.titel)
+            // Liegt die Zeile nicht frei, auch unter dem klebenden Kopf, wird wie von Hand gescrollt.
             // Messung und Scroll liegen in einem Schritt, damit ein späteres Layout die Zeile nicht überholt.
             for (let versuch = 0; versuch < 3 && lage.rect && (!lage.trifftZeile || !lage.imBild || lage.rect.bottom > lage.dock - 8); versuch += 1) {
-              await page.evaluate((key) => {
-                const zeile = document.querySelector(`[data-organisieren-bestand="${key}"] button.org-bestand-zeile`)
+              await page.evaluate(({ key, titel }) => {
+                const zeilen = [...document.querySelectorAll(`[data-organisieren-bestand="${key}"] button.org-bestand-zeile`)]
+                const zeile = zeilen.find((eintrag) => (eintrag.textContent ?? '').includes(titel))
                 if (!zeile) return
                 const kopfEl = document.querySelector('.workspace-header')
                 const kopfLage = kopfEl ? getComputedStyle(kopfEl).position : ''
@@ -219,11 +228,11 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
                   : 0
                 const oben = zeile.getBoundingClientRect().top
                 window.scrollTo({ top: Math.max(0, window.scrollY + oben - kopf - 12), behavior: 'instant' })
-              }, fall.kategorie)
+              }, { key: fall.kategorie, titel: fall.titel })
               await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))))
-              lage = await zeileLage(page, fall.kategorie)
+              lage = await zeileLage(page, fall.kategorie, fall.titel)
             }
-            assert.equal(lage.trifftZeile, true, `${name} erste Zeile nicht antippbar ${JSON.stringify(lage)}`)
+            assert.equal(lage.trifftZeile, true, `${name} Zeile nicht antippbar ${JSON.stringify(lage)}`)
             if (lage.fest && lage.rect) {
               const hoehe = lage.rect.bottom - lage.rect.top
               if (hoehe <= lage.dock - 8) {
@@ -261,9 +270,9 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
             })
             assert.equal(fokusVerborgen, false, `${name} Fokus`)
             await page.goBack()
-            await page.waitForFunction(() => new URL(location.href).searchParams.get('ansicht') === 'organisieren')
+            await page.waitForFunction(() => new URL(location.href).searchParams.get('ansicht') === 'plan' && !new URL(location.href).searchParams.has('punkt'))
             assert.equal(await page.locator('[data-reise-revision]').getAttribute('data-reise-revision'), '1', `${name} nach Zurück`)
-            await bestand.waitFor()
+            await page.locator('[data-in-deiner-reise]').waitFor()
             await pruefeFlaeche(page, name, 'zurueck')
             belege.push({ name, planUrl, zurueck: page.url(), kayak: false, ueberlauf: false })
           } finally {
@@ -280,16 +289,13 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
     await einstieg.close()
   })
 
-  test('bei 375 px führt der Sprung zum Bestand auf eine freie erste Zeile und manuelles Scrollen springt nicht zurück', async () => {
+  test('bei 375 px steht die Suche in Organisieren direkt nach der Kategorienavigation', async () => {
     const page = await browser.newPage({
       viewport: { width: 375, height: 635 },
       hasTouch: true,
       colorScheme: 'light',
     })
     page.setDefaultTimeout(20_000)
-    const rahmen = () => page.evaluate(() => new Promise((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))))
-    }))
     const tab = (label: string) => page.evaluate((name) => {
       const knopf = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((el) => (el.textContent ?? '').includes(name))
       knopf?.click()
@@ -299,47 +305,29 @@ describe('Organisieren-Routing, gespeicherter Eintrag', { timeout: 300_000 }, ()
       await page.locator('[data-organisieren-routing]').waitFor()
       await page.locator('[data-workspace-mode-nav]:visible').first().getByRole('button', { name: 'Organisieren', exact: true }).click()
       await tab('Unterkunft')
-      await page.locator('[data-organisieren-bestand="unterkunft"]').waitFor()
+      await page.locator('[data-organisieren-suche="unterkunft"] .sl').waitFor({ state: 'visible' })
       await tab('Flüge')
-      await page.locator('[data-organisieren-bestand="fluege"]').waitFor()
-      await page.locator('[data-suchbereich="fluege"] .org-bestand-sprung').tap()
-      // Die Seite scrollt weich; geprüft wird die Lage, nachdem sie steht.
-      await page.waitForFunction(() => {
-        const w = window as typeof window & { letzteLage?: number, ruhig?: number }
-        w.ruhig = w.letzteLage === window.scrollY ? (w.ruhig ?? 0) + 1 : 0
-        w.letzteLage = window.scrollY
-        return w.ruhig > 12
-      }, undefined, { polling: 'raf' })
-      assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('org-bestand-anker')), true, 'Fokus folgt dem Sprung')
-      const lage = await zeileLage(page, 'fluege')
-      assert.equal(lage.fest, true, `Leiste nicht fest ${JSON.stringify(lage)}`)
-      assert.equal(lage.trifftZeile, true, `erste Zeile nicht frei ${JSON.stringify(lage)}`)
-      assert.ok(lage.rect && lage.rect.bottom <= lage.dock - 7, `Zeile ragt in die Leiste ${JSON.stringify(lage)}`)
-      const unten = await page.evaluate(() => {
-        window.scrollTo({ top: window.scrollY + 160, behavior: 'instant' })
-        return window.scrollY
+      await page.locator('[data-organisieren-suche="fluege"] .sl').waitFor({ state: 'visible' })
+      assert.equal(await page.locator('[data-organisieren-bestand]').count(), 0)
+      assert.equal(await page.locator('.org-bestand-sprung').count(), 0)
+      assert.equal(await page.getByText('Das hast du schon').count(), 0)
+      const lage = await page.evaluate(() => {
+        const reiter = document.querySelector('[role="tablist"]')
+        const suche = document.querySelector('[data-organisieren-suche="fluege"]')
+        if (!reiter || !suche) return null
+        return { reiterUnten: reiter.getBoundingClientRect().bottom, sucheOben: suche.getBoundingClientRect().top }
       })
-      assert.ok(unten > lage.scrollY + 40, `kein Spielraum nach unten ${unten} von ${lage.scrollY}`)
-      await rahmen()
-      const nachUnten = await page.evaluate(() => window.scrollY)
-      assert.ok(Math.abs(nachUnten - unten) <= 1, `Scroll sprang von ${unten} auf ${nachUnten}`)
-      const oben = await page.evaluate(() => {
-        window.scrollTo({ top: Math.max(0, window.scrollY - 100), behavior: 'instant' })
-        return window.scrollY
-      })
-      assert.ok(oben < nachUnten - 40, `kein Spielraum nach oben ${oben} von ${nachUnten}`)
-      await rahmen()
-      const nachOben = await page.evaluate(() => window.scrollY)
-      assert.ok(Math.abs(nachOben - oben) <= 1, `Scroll sprang von ${oben} auf ${nachOben}`)
+      assert.ok(lage && lage.sucheOben >= lage.reiterUnten - 1, `Suche steht nicht direkt nach den Reitern ${JSON.stringify(lage)}`)
     } finally {
       await page.close()
     }
   })
 })
 
-async function zeileLage(page: Page, kategorie: string) {
-  return page.evaluate((key) => {
-    const zeile = document.querySelector(`[data-organisieren-bestand="${key}"] button.org-bestand-zeile`)
+async function zeileLage(page: Page, kategorie: string, titel?: string) {
+  return page.evaluate(({ key, titel }) => {
+    const zeilen = [...document.querySelectorAll(`[data-organisieren-bestand="${key}"] button.org-bestand-zeile`)]
+    const zeile = titel ? zeilen.find((eintrag) => (eintrag.textContent ?? '').includes(titel)) : zeilen[0]
     if (!zeile) return { fehlt: true, trifftZeile: false, fest: false, x: 0, y: 0, scrollY: window.scrollY, rect: null, dock: window.innerHeight }
     const rect = zeile.getBoundingClientRect()
     const fest = [...document.querySelectorAll('.workspace-bottom-nav, .workspace-cost-bar')].filter((el) => {
@@ -371,7 +359,7 @@ async function zeileLage(page: Page, kategorie: string) {
       kette,
       scrollY: window.scrollY,
     }
-  }, kategorie)
+  }, { key: kategorie, titel })
 }
 
 async function pruefeFlaeche(page: Page, name: string, schritt: string) {

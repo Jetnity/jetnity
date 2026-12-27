@@ -119,9 +119,9 @@
     },
     {
       "path": "docs/official-truth-product-v3/HOSTED_DURABLE_JOBS_MANIFEST_V1.json",
-      "blob": "18e14667f9470ab138d721d9cb02cb81457362ab",
-      "bytes": 658626,
-      "sha256": "72cdd375452722fc82d15f913d5664c3a28bc3d47c6f0ff7843889010c78e9e4"
+      "blob": "331ca6a10384ebb0b77fb7137c324689101bb683",
+      "bytes": 687814,
+      "sha256": "4389bbd21128d7b9623d4d416f3076dfd056c86de04159754fbd5dee2f590b2f"
     },
     {
       "path": "docs/official-truth-product-v3/HOSTED_DURABLE_JOBS_RECOVERY_V1.md",
