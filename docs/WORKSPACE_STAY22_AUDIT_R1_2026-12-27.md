@@ -220,3 +220,34 @@ Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/r3/`. Die 10 geschützten
 ### R3 CI-Hinweis
 
 Exact-Head `b7be21174b7fd9bf62383a5a186d84655aeedd68`, CI-Lauf `52097950317`: Vercel SUCCESS. `Repository verification` scheiterte an einem Test ausserhalb des R3-Korridors: `lib/ui/white-mint-home-workspace-1/browser.test.ts`, «workspace uses the neutral values in light and dark», Kontrast «Reise planen» 3.09 und «Hell» 1.70. R3 ändert weder diese Testdatei noch Produktcode. Derselbe Test lief lokal auf diesem Stand PASS. `Typecheck, Lint & Build` fiel nur, weil die Core-Familie nicht grün war. Dieser Hinweis löst den Exact-Head-Lauf erneut aus.
+
+## 9. R4 — Exact-Head-Nacharbeit
+
+Auftrag: STAY22-AUDIT-R4 nach CHANGES REQUIRED auf `c37365ae321b759ac8f73e6b48f338ea81dcf112`.  
+R3.2, R3.3, R3.4 und die unveränderte R1/R2-Evidence bleiben PASS. Verbleibender Befund: R3.1.  
+`scripts/workspace-stay22-audit-r1/matrix.mjs` bleibt unverändert und wurde mit `--out scripts/workspace-stay22-audit-r1/nachweise/r4` aufgerufen.  
+R1-, R2- und R3-Nachweise bleiben unverändert.
+
+### R4.1 Zähler vor Textsuche und POI-Wechsel
+
+Der Aufrufzähler wird vor dem Wechsel zur Textsuche und vor der Texteingabe gelesen. Ebenso vor dem Ausschalten der POIs. Nach diesen Änderungen und unmittelbar vor dem ausdrücklichen Suchaufruf bleibt der Zähler unverändert. Danach gilt genau ein neuer kontrollierter Aufruf mit den erwarteten Parametern.
+
+Vor der ersten gültigen Suche verlangt der Test weiterhin exakt null Anbieteraufrufe.
+
+### R4.2 Gegenprobe mit lokaler Netzwerkabschottung
+
+Die Fixture-Negativgegenprobe verwendet dieselbe lokale Netzwerkabschottung wie die vier regulären Browserprofile: lokale Anfragen laufen weiter, Stay22 wird kontrolliert abgefangen, alle übrigen Hosts werden abgebrochen.
+
+### R4.3 Gebundene Browsermatrix
+
+Frischer Production-Build aus Code-Head `f6783b696271ac5b62d6413e276489c32c73271a`, Tree `43a8f6087bd6dc1ba93a8dfb5953330b6e47c9d1`, Build `yXFRrKQwmIPtQGRrN5DhP`, bediente Build-ID `yXFRrKQwmIPtQGRrN5DhP`, Skript-SHA-256 `3fb9d4cf9f0ef4191071ae6fd09cf934f322fabada61f058dc45b8b4eedc0073`, Fixture `trip-stay22-browser`.
+
+| Fall | Ergebnis | Dauer |
+| --- | --- | --- |
+| Desktop Chromium | PASS | 22526 ms |
+| Mobile Chromium | PASS | 23210 ms |
+| iPhone WebKit | PASS | 21323 ms |
+| Small mobile Chromium, 320 px | PASS | 22763 ms |
+| Gegenprobe Fixture | PASS | 890 ms |
+
+Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/r4/`. Die 10 geschützten Hashes bleiben unverändert.
