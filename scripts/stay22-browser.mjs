@@ -134,10 +134,12 @@ for (const [engine, options, label] of [
   const browser = await engine.launch()
   try {
     const context = await browser.newContext({ ...options, locale: 'de-CH', ignoreHTTPSErrors: true })
-    await context.addInitScript(({ storageKey, original }) => {
+    await context.addInitScript(({ storageKey, original, flag }) => {
       if (window !== window.top) return
-      if (!localStorage.getItem(storageKey)) localStorage.setItem(storageKey, original)
-    }, { storageKey, original })
+      if (sessionStorage.getItem(flag) === '1') return
+      sessionStorage.setItem(flag, '1')
+      localStorage.setItem(storageKey, original)
+    }, { storageKey, original, flag: 'jetnity:stay22-fixture-init' })
     const page = await context.newPage()
     page.setDefaultTimeout(15000)
     const calls = []
@@ -167,6 +169,16 @@ for (const [engine, options, label] of [
     }
     const graphUnveraendert = async schritt => {
       assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), original, `guest trip unchanged after ${schritt}`)
+    }
+    const neuerAufruf = async (before, erwartet, name) => {
+      assert.equal(calls.length, before + 1, `${name}: exactly one new provider call`)
+      const call = calls[before]
+      for (const [key, value] of Object.entries(erwartet)) {
+        if (value === null) assert.equal(call.searchParams.has(key), false, `${name}: ${key} absent`)
+        else if (value instanceof RegExp) assert.match(call.searchParams.get(key) ?? '', value, `${name}: ${key}`)
+        else assert.equal(call.searchParams.get(key), value, `${name}: ${key}`)
+      }
+      return call
     }
     const fehlerfuehrung = async (feld, name) => {
       const alert = search.getByRole('alert')
@@ -258,14 +270,19 @@ for (const [engine, options, label] of [
     await ziel.selectOption('far')
     await search.waitFor()
     assert.equal(await datumLesen(search, 'anreise'), `Anreise: ${kurz(date(15))}`, 'Ko Chang keeps its own date draft')
+    assert.equal(await datumLesen(search, 'abreise'), `Abreise: ${kurz(date(18))}`)
+    assert.match(await search.locator('button[name=gaeste]').innerText(), /2 Erwachsene, 1 Kind · 2 Zimmer/)
+    await filterOeffnen(search)
+    assert.equal(await search.getByRole('combobox', { name: 'Hotelsterne', exact: true }).inputValue(), '4')
+    assert.equal(await search.getByRole('combobox', { name: 'Gästebewertung', exact: true }).inputValue(), '8')
     await ziel.selectOption('bkk')
     await search.waitFor()
     await search.getByRole('button', { name: 'Filter zurücksetzen', exact: true }).click()
+    const beforeFirstSearch = calls.length
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-    assert.equal(calls.length, 1)
+    await neuerAufruf(beforeFirstSearch, { checkin: date(10), checkout: date(14), children: '1', adults: '2', rooms: '2', aid: 'jetnity', priceper: 'total' }, 'first search')
     assert.match(await submit.innerText(), /Aktualisieren/)
-    for (const [key, value] of Object.entries({ checkin: date(10), checkout: date(14), children: '1', adults: '2', rooms: '2', aid: 'jetnity', priceper: 'total' })) assert.equal(calls[0].searchParams.get(key), value)
     assert.match(await frame.getAttribute('sandbox'), /allow-popups-to-escape-sandbox/)
     const content = page.frameLocator('iframe.stay22-frame')
     await content.getByRole('button', { name: 'Filter prüfen', exact: true }).waitFor()
@@ -334,9 +351,10 @@ for (const [engine, options, label] of [
     assert.equal(await frame.getAttribute('data-stay22-test'), 'same-frame')
     assert.equal(calls.length, beforeExpand, 'enlargement and close preserve supplier frame')
     assert.equal(await page.getByRole('button', { name: 'Vergrössern', exact: true }).evaluate(el => el === document.activeElement), true)
+    const beforeSameSearch = calls.length
     await submit.click()
     await page.waitForFunction(() => document.querySelector('[data-stay22-phase="rahmen"]'))
-    assert.equal(calls.length, 2, 'same search opens a new provider frame')
+    await neuerAufruf(beforeSameSearch, { checkin: date(10), checkout: date(14), adults: '2', children: '1', rooms: '2' }, 'same search')
     const beforeDateChange = calls.length
     await datumSetzen(page, search, 'anreise', date(11))
     await sucheGeaendert()
@@ -351,8 +369,10 @@ for (const [engine, options, label] of [
     assert.equal(calls.at(-1).searchParams.get('rooms'), '2')
     await page.getByRole('button', { name: 'Angebote ausblenden', exact: true }).click()
     await absent()
+    const beforeReshow = calls.length
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
+    await neuerAufruf(beforeReshow, { checkin: date(11), checkout: date(14), adults: '2', children: '1', rooms: '2' }, 'search after hide')
     const beforeTab = calls.length
     await page.getByRole('tab', { name: 'Flüge', exact: true }).click()
     assert.equal(await frame.isVisible(), false, 'hotel frame stays hidden on the flights tab')
@@ -372,8 +392,11 @@ for (const [engine, options, label] of [
     await absent()
     assert.equal(calls.length, beforeUnconfirmed, 'unconfirmed destination does not call the provider')
     await ziel.selectOption('bkk')
+    await search.waitFor()
+    const beforeBkkSearch = calls.length
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
+    await neuerAufruf(beforeBkkSearch, { checkin: date(11), checkout: date(14), adults: '2', children: '1', rooms: '2' }, 'search after unconfirmed destination')
     // Documented filters, plan POIs and view switching use the same search.
     await filterOeffnen(search)
     const beforeFilterChange = calls.length
@@ -383,9 +406,10 @@ for (const [engine, options, label] of [
     await search.getByRole('combobox', { name: 'Gästebewertung', exact: true }).selectOption('8')
     await search.getByRole('combobox', { name: 'Preisanzeige', exact: true }).selectOption('nightly')
     await search.getByRole('combobox', { name: 'Suchumgebung', exact: true }).selectOption('etappe:near')
+    assert.equal(calls.length, beforeFilterChange, 'all filter changes stay local until Aktualisieren')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-    const near = calls.at(-1)
+    const near = await neuerAufruf(beforeFilterChange, { lat: '13.7466', minstarrating: '4', minguestrating: '4', priceper: 'nightly' }, 'filter refresh')
     assert.equal(near.searchParams.get('lat'), '13.7466')
     assert.equal(near.searchParams.get('minstarrating'), '4')
     // UI keeps the traveller-facing 8/10 score; the maps embed uses the five-point scale.
@@ -395,23 +419,27 @@ for (const [engine, options, label] of [
     assert.equal(near.href.includes(trip.id), false)
     const views = page.getByRole('group', { name: 'Ergebnisansicht' })
     for (const [name, mode] of [['Karte', 'map'], ['Liste', 'listview'], ['Karte & Liste', 'all']]) {
+      const beforeView = calls.length
       await views.getByRole('button', { name, exact: true }).click()
       await page.waitForFunction(mode => new URL(document.querySelector('iframe.stay22-frame').src).searchParams.get('viewmode') === mode, mode)
       await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-      assert.equal(calls.at(-1).searchParams.get('viewmode'), mode)
-      for (const key of ['checkin','checkout','lat','lng','poi','minstarrating','minguestrating']) assert.equal(calls.at(-1).searchParams.get(key), near.searchParams.get(key))
+      const viewCall = await neuerAufruf(beforeView, { viewmode: mode }, `view ${mode}`)
+      for (const key of ['checkin','checkout','lat','lng','poi','minstarrating','minguestrating']) assert.equal(viewCall.searchParams.get(key), near.searchParams.get(key))
     }
     await search.getByRole('combobox', { name: 'Suchumgebung', exact: true }).selectOption('text')
     await search.getByLabel('Adresse oder Ort in Bangkok', { exact: true }).fill('Hauptbahnhof')
+    const beforeTextSearch = calls.length
+    assert.equal(calls.length, beforeTextSearch, 'text environment change stays local until search')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-    assert.match(calls.at(-1).searchParams.get('address'), /^Hauptbahnhof, Bangkok/)
-    assert.equal(calls.at(-1).searchParams.has('lat'), false, 'explicit text is geocoded by supplier, no invented coordinates')
+    await neuerAufruf(beforeTextSearch, { address: /^Hauptbahnhof, Bangkok/, lat: null }, 'text environment search')
     await search.getByLabel('Reiseorte auf der Karte zeigen', { exact: true }).scrollIntoViewIfNeeded()
     await search.getByLabel('Reiseorte auf der Karte zeigen', { exact: true }).uncheck()
+    const beforePoiOff = calls.length
+    assert.equal(calls.length, beforePoiOff, 'POI toggle stays local until search')
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-    assert.equal(calls.at(-1).searchParams.has('poi'), false)
+    await neuerAufruf(beforePoiOff, { poi: null }, 'search without plan POIs')
     // Actual itinerary entry and browser back use the context, no provider request on navigation.
     const beforeNav = calls.length
     await graphUnveraendert('search before plan navigation')
@@ -439,10 +467,7 @@ for (const [engine, options, label] of [
     await belegungSetzen(search, { erwachsene: 2, kinder: 1, zimmer: 2 })
     await submit.click()
     await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-    assert.equal(calls.length, beforeForward + 1, 'explicit search after history restore calls the provider once')
-    assert.equal(calls.at(-1).searchParams.get('adults'), '2')
-    assert.equal(calls.at(-1).searchParams.get('children'), '1')
-    assert.equal(calls.at(-1).searchParams.get('rooms'), '2')
+    await neuerAufruf(beforeForward, { adults: '2', children: '1', rooms: '2', checkin: date(10), checkout: date(14) }, 'history restore search')
     if (label === 'Desktop Chromium') {
       // Controlled first-party response: exercise a delayed confirmation, not a real city lookup.
       await page.route('**/api/search/places?**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify([{ id: 'geonames:2988507', label: 'Paris', description: 'Frankreich', typ: 'city' }]) }))
@@ -469,16 +494,17 @@ for (const [engine, options, label] of [
       await search.getByLabel('Stadt, Insel oder Region').fill('Paris')
       await page.getByRole('option', { name: /Paris/ }).click()
       await page.waitForFunction(() => !document.querySelector('form.stay22-search button[type=submit]').disabled)
+      const beforeParis = calls.length
       await submit.click()
       await page.locator('[data-stay22-phase="rahmen"]').waitFor()
-      assert.equal(calls.at(-1).searchParams.get('lat'), '48.8534')
-      assert.equal(calls.at(-1).searchParams.get('lng'), '2.3488')
-      assert.match(calls.at(-1).searchParams.get('address'), /^Paris, Île-de-France, Frankreich$/)
+      await neuerAufruf(beforeParis, { lat: '48.8534', lng: '2.3488', address: /^Paris, Île-de-France, Frankreich$/ }, 'confirmed Paris search')
       await ziel.selectOption('bkk')
       await ziel.selectOption('anderer-ort')
       assert.equal(await search.getByLabel('Stadt, Insel oder Region').inputValue(), 'Paris', 'confirmed selection is retained')
+      const beforeParisAgain = calls.length
       await submit.click()
       await page.locator('[data-stay22-phase="rahmen"]').waitFor()
+      await neuerAufruf(beforeParisAgain, { lat: '48.8534', lng: '2.3488' }, 'retained Paris search')
     }
     const beforeRefusal = calls.length
     await page.evaluate(() => {
@@ -497,5 +523,35 @@ for (const [engine, options, label] of [
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
     await graphUnveraendert('end of case')
     console.log(`${label}: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed${label === 'Desktop Chromium' ? '; delayed city confirmation and recovery passed' : ''}`)
+  } finally { await browser.close() }
+}
+
+if (!process.env.STAY22_BROWSER_CASE || process.env.STAY22_GEGENPROBE === '1') {
+  const browser = await chromium.launch()
+  try {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-CH', ignoreHTTPSErrors: true })
+    await context.addInitScript(({ storageKey, original, flag }) => {
+      if (window !== window.top) return
+      if (sessionStorage.getItem(flag) === '1') return
+      sessionStorage.setItem(flag, '1')
+      localStorage.setItem(storageKey, original)
+    }, { storageKey, original, flag: 'jetnity:stay22-fixture-init' })
+    const page = await context.newPage()
+    await page.goto(target, { waitUntil: 'domcontentloaded' })
+    await page.locator('form.stay22-search').waitFor()
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), original, 'Gegenprobe: fixture initialized once')
+    await page.evaluate(key => localStorage.removeItem(key), storageKey)
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), storageKey), null, 'Gegenprobe: fixture deleted')
+    await page.goto(target, { waitUntil: 'domcontentloaded' })
+    const restored = await page.evaluate(key => localStorage.getItem(key), storageKey)
+    assert.equal(restored, null, 'Gegenprobe: deleted fixture is not restored on later navigation')
+    let erkannt = false
+    try {
+      assert.equal(restored, original, 'guest trip unchanged after deleted fixture navigation')
+    } catch (error) {
+      erkannt = error instanceof assert.AssertionError
+    }
+    assert.equal(erkannt, true, 'Gegenprobe: integrity check detects the missing graph')
+    console.log('Gegenprobe: deleted fixture not restored; integrity check detected the missing graph')
   } finally { await browser.close() }
 }
