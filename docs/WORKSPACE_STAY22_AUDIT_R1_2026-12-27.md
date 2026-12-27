@@ -95,3 +95,84 @@ Vorher = `main` `53d85c31…`. Nachher unverändert, ausser dem Testskript.
 ## 6. Grenzen
 
 Playwright-WebKit ist nicht natives Safari. Der TLS-Vorsatz ändert den Build nicht. Es gab keine echte Stay22-Inventarprüfung und keine Buchung.
+
+## 7. R2 — Exact-Head-Nacharbeit
+
+Auftrag: STAY22-AUDIT-R2 nach CHANGES REQUIRED auf `740186e966a3e404ab19855ec3dd339010d498ef`.  
+Weiterhin nur Testpflege. `minguestrating=4` und Reiseende `date(18)` bleiben, wie vom TL akzeptiert.  
+R1-Nachweise archiviert unter `scripts/workspace-stay22-audit-r1/nachweise/r1/`.
+
+### R2.1 Validierung und Fehlerfokus
+
+- Unvollständige Belegung: Alert «Bitte wähle Erwachsene, Kinder und Zimmer.», Gäste-Auslöser `data-invalid=true`, `aria-describedby` auf die Fehlermeldung, Tastaturfokus auf `button[name=gaeste]`, kein Anbieteraufruf.
+- Vollständige Belegung, unvollständiger Zeitraum (Wat Pho ohne Daten): Alert zur An-/Abreise, Anreise `data-invalid=true`, `aria-describedby` auf die Fehlermeldung, Fokus auf `button[name=anreise]`, kein Anbieteraufruf.
+- Die Oberfläche setzt `data-invalid` und `aria-describedby`, nicht `aria-invalid`. Das ist die aktuelle zugängliche Fehlerführung.
+
+### R2.2 Anbieteraufrufe und Ergebnisaktualisierung
+
+- Vor der ersten Suche steht «Suchen», danach «Aktualisieren».
+- Nach Datumsänderung und ausdrücklichem Aktualisieren: Aufrufzähler +1 und neue Parameter `checkin=date(11)`, `checkout=date(14)`, `adults=2`, `children=1`, `rooms=2`.
+- Flüge → Unterkunft: Aufrufzahl unverändert.
+- Unbestätigtes Reiseziel: direkte Zählerprüfung, kein neuer Aufruf.
+- Browser-Zurück und -Vorwärts: getrennte Zählervergleiche, kein Anbieteraufruf.
+- Nach History-Wiederherstellung prüft die ausdrückliche Suche die Belegungsparameter.
+
+### R2.3 Unverändertheit des Reisegraphen
+
+`addInitScript()` schreibt die Gastreise nur, wenn `localStorage` noch leer ist. Der Graph wird nach erstem Laden, Plan-Navigation, Handoff, Zurück, Vorwärts und am Fallende gegen den einmal gesetzten Sollzustand gelesen. Es gibt keine Wiederherstellung während der Prüfung.
+
+### R2.4 Reiseweite Filter und Belegung
+
+Nach gesetzter Belegung 2/1/2, 4 Sternen und Bewertung 8 bleiben diese Werte beim Wechsel Bangkok ↔ Ko Chang gleich. Die Datumsentwürfe bleiben getrennt: Ko Chang behält `date(15)`/`date(18)`, Bangkok behält `date(10)`/`date(14)`.
+
+### 17 historische Änderungen und Nachweise
+
+| Nr | Historische Änderung | Nachweis im Test |
+| --- | --- | --- |
+| 1 | Hotelsterne/Gästebewertung hinter «Lage und Filter» | Start zugeklappt; nach Öffnen sichtbar |
+| 2 | Kalender statt `fill()` | `datumSetzen` / `zeitraumSetzen`, Aria-Label `TT.MM.JJJJ` |
+| 3 | Reiseziel statt Etappenleiste | `selectOption('far'|'bkk'|'near')` |
+| 4 | Zähler statt Kinder/Zimmer-Combobox | `belegungSetzen(2,1,2)` |
+| 5 | Belegung vor Datumsprüfung | R2.1 Occupancy-Alert, Fokus, Zähler 0 |
+| 6 | Kalender sperrt Abreise = Anreise | Same-Day-Taste `disabled` |
+| 7 | «Suchen» wird «Aktualisieren» | R2.2 Beschriftungsprüfung |
+| 8 | Änderungshinweis statt sofortigem Rahmenabbau | `sucheGeaendert`, Zähler unverändert bis Aktualisieren |
+| 9 | Reiterwechsel lässt Rahmen `hidden`/`inert` | Sichtbarkeit plus R2.2 Zähler |
+| 10 | «Angebote ausblenden» | Klick auf den aktuellen Namen |
+| 11 | Vergrössern in `.stay22-panel` | Fokus- und Sichtprüfung nach Schliessen |
+| 12 | «Überblick» / «Unterkünfte nahe» | Plan-Handoff |
+| 13 | «Adresse oder Ort in Bangkok» | Textsuche Hauptbahnhof |
+| 14 | `minguestrating=4` | TL akzeptiert; Assertion bleibt |
+| 15 | Reiseende `date(18)` | TL akzeptiert; Ko-Chang-Zeitraum gültig |
+| 16 | Filter/Belegung reiseweit | R2.4 |
+| 17 | WebKit über TLS-Vorsatz | Matrixfall iPhone WebKit |
+
+### R2-Matrix
+
+Gleicher Production-Build `pnOLFqeWY-XYRNq5xFnkR`, Skript-SHA-256 `fbaf9bd4b12ff168f932626b18b452b34aa2fb41bdf6a22e30ea95270f77e6e6`.
+
+| Fall | Ergebnis | Dauer |
+| --- | --- | --- |
+| Desktop Chromium | PASS | 23251 ms |
+| Mobile Chromium | PASS | 23696 ms |
+| iPhone WebKit | PASS | 21714 ms |
+| Small mobile Chromium, 320 px | PASS | 23398 ms |
+
+Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/r2/`.
+
+### 10 geschützte Hashes
+
+Vorher = nachher = `main` `53d85c31…`:
+
+| Datei | SHA-256 |
+| --- | --- |
+| `components/trips/organisieren/Hotelsuche.tsx` | `d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61` |
+| `components/trips/organisieren/Stay22Ergebnisse.tsx` | `faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17` |
+| `components/trips/organisieren/auswahl/Suchkalender.tsx` | `b96717b807470fd2ce7268c07031fcb9ccc96e0b60a8d1bc7efe4c7925aae2f7` |
+| `components/trips/organisieren/suchleiste/Suchpopover.tsx` | `0da766a8aa20f77b8ef57d5b7ec1aa03de99961cc62d6af9e09ee45671570a90` |
+| `components/trips/reiseplan/Aufenthalt.tsx` | `11accdc9d93c3070a501ceb39a61be35e2cb0580fad1ebddff5462c7c53c287b` |
+| `lib/providers/stay22/suche.ts` | `29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21` |
+| `docs/ACTIVE_WORK_STATUS.md` | `26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000` |
+| `ROADMAP.md` | `f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b` |
+| `DESIGN_SYSTEM.md` | `82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40` |
+| `DECISIONS.md` | `07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56` |

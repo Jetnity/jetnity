@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 const files = [
-  'scripts/stay22-browser.mjs',
   'components/trips/organisieren/Hotelsuche.tsx',
   'components/trips/organisieren/Stay22Ergebnisse.tsx',
   'components/trips/organisieren/auswahl/Suchkalender.tsx',
@@ -16,11 +15,11 @@ const files = [
   'DECISIONS.md',
 ]
 
-const out = process.argv[2] || 'scripts/workspace-stay22-audit-r1/nachweise/hashes.json'
+const out = process.argv[2] || 'scripts/workspace-stay22-audit-r1/nachweise/r2/hashes.json'
 const hashes = Object.fromEntries(files.map(file => {
   const bytes = readFileSync(file)
   return [file, { sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length }]
 }))
 mkdirSync(dirname(out), { recursive: true })
-writeFileSync(out, JSON.stringify({ generatedAt: new Date().toISOString(), hashes }, null, 2) + '\n')
+writeFileSync(out, JSON.stringify({ generatedAt: new Date().toISOString(), protectedCount: files.length, hashes }, null, 2) + '\n')
 console.log(JSON.stringify(hashes, null, 2))

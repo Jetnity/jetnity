@@ -1,7 +1,10 @@
-# WORKSPACE-STAY22-AUDIT-R1
+# WORKSPACE-STAY22-AUDIT-R1 / R2
 
 Aktualisiert den historischen Browsernachweis `scripts/stay22-browser.mjs`.
 Produktcode bleibt unverändert. Keine echte Stay22-Abfrage.
+
+R1-Nachweise liegen unverändert unter `nachweise/r1/`.
+R2-Nachweise entstehen unter `nachweise/r2/`.
 
 ## Voraussetzungen
 
@@ -13,8 +16,6 @@ Produktcode bleibt unverändert. Keine echte Stay22-Abfrage.
 ## Lauf
 
 ```bash
-# Matrix gegen HTTP (Chromium) bzw. HTTPS-Vorsatz (WebKit)
 node scripts/workspace-stay22-audit-r1/matrix.mjs --http http://127.0.0.1:3970 --https https://127.0.0.1:3971
+node scripts/workspace-stay22-audit-r1/hashes.mjs
 ```
-
-Hashes der geschützten Dateien: `node scripts/workspace-stay22-audit-r1/hashes.mjs`.
