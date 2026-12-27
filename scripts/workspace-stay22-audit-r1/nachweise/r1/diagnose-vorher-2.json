@@ -1,0 +1,119 @@
+{
+  "reisezielOptions": [
+    {
+      "value": "bkk",
+      "text": "Bangkok"
+    },
+    {
+      "value": "near",
+      "text": "Wat Pho"
+    },
+    {
+      "value": "far",
+      "text": "Ko Chang"
+    },
+    {
+      "value": "anderer-ort",
+      "text": "Anderen Ort suchen"
+    }
+  ],
+  "searchWithoutOccupancy": {
+    "alert": "Bitte wähle Erwachsene, Kinder und Zimmer.",
+    "frames": 0,
+    "calls": 0,
+    "dialogOpen": 1
+  },
+  "occupancyAfter": {
+    "e": "2",
+    "k": "1",
+    "z": "2"
+  },
+  "umgebungOptions": [
+    {
+      "value": "etappe",
+      "text": "Rund um Bangkok"
+    },
+    {
+      "value": "etappe:near",
+      "text": "In der Nähe von Wat Pho"
+    },
+    {
+      "value": "text",
+      "text": "Adresse oder Sehenswürdigkeit"
+    }
+  ],
+  "filterResetVisibleAfterStars": true,
+  "afterSwitchKoChang": {
+    "detailsOpenAfterSwitch": true,
+    "stars": "4",
+    "anreise": "Anreise: Datum wählen",
+    "expectedAnreise": "Anreise: 10.01.2027",
+    "occupancy": "Gäste und Zimmer\n2 Erwachsene, 1 Kind · 2 Zimmer"
+  },
+  "afterReturnBangkok": {
+    "stars": "4",
+    "anreise": "Anreise: 06.01.2027"
+  },
+  "calendarHasTarget": 1,
+  "afterCustomAnreise": {
+    "anreise": "Anreise: 07.01.2027",
+    "abreise": "Abreise: 10.01.2027",
+    "reisedaten": 1
+  },
+  "invalidCheckout": {
+    "sameDayVisible": 1,
+    "sameDayDisabled": true
+  },
+  "afterSearch": {
+    "calls": 1,
+    "first": {
+      "aid": "jetnity",
+      "campaign": "jetnity-unterkunft",
+      "address": "Bangkok, Thailand",
+      "hotelsapi": "booking",
+      "checkin": "2027-01-07",
+      "checkout": "2027-01-10",
+      "adults": "2",
+      "children": "1",
+      "rooms": "2",
+      "currency": "CHF",
+      "ljs": "de",
+      "unitsystem": "metric",
+      "priceper": "total",
+      "maincolor": "153a33",
+      "fontcolor": "ffffff",
+      "hotelscolor": "153a33",
+      "hotelsfontcolor": "ffffff",
+      "mapstyle": "streets",
+      "viewmode": "all",
+      "listviewexpand": "true",
+      "limit": "60",
+      "zoom": "12",
+      "hidesearchbar": "true",
+      "hidecheckinout": "true",
+      "hideguestpicker": "true",
+      "hidecurrency": "true",
+      "hidemodeswitcher": "true",
+      "hidebrandlogo": "true",
+      "hideenlargemap": "true",
+      "minstarrating": "4",
+      "poi": "[{\"lat\":13.75,\"lng\":100.52,\"name\":\"Bangkok\",\"size\":2},{\"lat\":13.7466,\"lng\":100.4933,\"name\":\"Reisestopp 2\",\"size\":2}]",
+      "poibgcolor": "ddf27a",
+      "lat": "13.75",
+      "lng": "100.52"
+    },
+    "submitText": "Aktualisieren",
+    "hideExactAusblenden": 0,
+    "hideAngebote": 1,
+    "enlarge": 1,
+    "enlargeTitle": 1
+  },
+  "ratingParams": {
+    "minguestrating": "4",
+    "minstarrating": "4",
+    "children": "1",
+    "adults": "2",
+    "rooms": "2"
+  },
+  "storageUnchanged": true
+}

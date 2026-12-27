@@ -1,0 +1,75 @@
+{
+  "bindung": {
+    "startedAt": "2026-12-27T12:21:42.547Z",
+    "head": "f6783b696271ac5b62d6413e276489c32c73271a",
+    "tree": "43a8f6087bd6dc1ba93a8dfb5953330b6e47c9d1",
+    "buildId": "yXFRrKQwmIPtQGRrN5DhP",
+    "servedBuildId": "yXFRrKQwmIPtQGRrN5DhP",
+    "servedManifestStatus": 200,
+    "scriptSha256": "3fb9d4cf9f0ef4191071ae6fd09cf934f322fabada61f058dc45b8b4eedc0073",
+    "fixture": {
+      "id": "trip-stay22-browser",
+      "storageKey": "jetnity:reise:v3",
+      "endDateOffsetDays": 18,
+      "stages": [
+        "bkk",
+        "near",
+        "far"
+      ]
+    },
+    "http": "http://127.0.0.1:3970",
+    "https": "https://127.0.0.1:3971",
+    "protectedHashes": {
+      "components/trips/organisieren/Hotelsuche.tsx": "d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61",
+      "components/trips/organisieren/Stay22Ergebnisse.tsx": "faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17",
+      "components/trips/organisieren/auswahl/Suchkalender.tsx": "b96717b807470fd2ce7268c07031fcb9ccc96e0b60a8d1bc7efe4c7925aae2f7",
+      "components/trips/organisieren/suchleiste/Suchpopover.tsx": "0da766a8aa20f77b8ef57d5b7ec1aa03de99961cc62d6af9e09ee45671570a90",
+      "components/trips/reiseplan/Aufenthalt.tsx": "11accdc9d93c3070a501ceb39a61be35e2cb0580fad1ebddff5462c7c53c287b",
+      "lib/providers/stay22/suche.ts": "29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21",
+      "docs/ACTIVE_WORK_STATUS.md": "26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000",
+      "ROADMAP.md": "f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b",
+      "DESIGN_SYSTEM.md": "82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40",
+      "DECISIONS.md": "07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56"
+    }
+  },
+  "results": [
+    {
+      "label": "Desktop Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 22526,
+      "stdout": "Desktop Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed; delayed city confirmation and recovery passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "Mobile Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 23210,
+      "stdout": "Mobile Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "iPhone WebKit",
+      "base": "https://127.0.0.1:3971",
+      "status": "PASS",
+      "ms": 21323,
+      "stdout": "iPhone WebKit: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "Small mobile Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 22763,
+      "stdout": "Small mobile Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    }
+  ],
+  "gegenprobe": {
+    "status": "PASS",
+    "ms": 890,
+    "stdout": "Gegenprobe: deleted fixture not restored; integrity check detected the missing graph\n",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "ms": 985,
+  "stdout": "Gegenprobe: deleted fixture not restored; integrity check detected the missing graph\n",
+  "stderr": ""
+}

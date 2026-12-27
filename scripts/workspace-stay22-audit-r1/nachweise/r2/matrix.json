@@ -1,0 +1,53 @@
+{
+  "bindung": {
+    "head": "d6455c676f6a486661987f5565220a13c2d10895",
+    "tree": "d0a29f4b59ea1ba15b3b0e43afd844668f6f9553",
+    "buildId": "pnOLFqeWY-XYRNq5xFnkR",
+    "scriptSha256": "fbaf9bd4b12ff168f932626b18b452b34aa2fb41bdf6a22e30ea95270f77e6e6",
+    "fixture": {
+      "id": "trip-stay22-browser",
+      "endDateOffsetDays": 18,
+      "stages": [
+        "bkk",
+        "near",
+        "far"
+      ]
+    },
+    "http": "http://127.0.0.1:3970",
+    "https": "https://127.0.0.1:3971"
+  },
+  "results": [
+    {
+      "label": "Desktop Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 23931,
+      "stdout": "Desktop Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed; delayed city confirmation and recovery passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "Mobile Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 24178,
+      "stdout": "Mobile Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "iPhone WebKit",
+      "base": "https://127.0.0.1:3971",
+      "status": "PASS",
+      "ms": 21495,
+      "stdout": "iPhone WebKit: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "Small mobile Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 23983,
+      "stdout": "Small mobile Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    }
+  ]
+}
