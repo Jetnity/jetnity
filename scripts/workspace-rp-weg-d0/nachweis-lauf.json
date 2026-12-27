@@ -45,51 +45,122 @@
   "gegenproben": [
     {
       "nummer": 1,
+      "gruppe": "D0",
       "name": "Zwei Stopps mit bekannten Orten",
       "bestanden": true,
-      "beobachtung": "Tageskandidat eindeutig place-kunstmuseum→place-museumscafe; Aufenthalt eingetragen."
+      "beobachtung": "Tageskandidat eindeutig place-kunstmuseum→place-museumscafe; Kante connection:stage-basel:stage-bern stage-basel→stage-bern eingetragen."
     },
     {
       "nummer": 2,
+      "gruppe": "D0",
       "name": "Fehlender Ort eines Planpunkts",
       "bestanden": true,
-      "beobachtung": "Stand ort_fehlt; Kartenhotel/Besuch ohne Position=true."
+      "beobachtung": "Stand ort_fehlt; Kartenpunkte=2; ohne Position=true."
     },
     {
       "nummer": 3,
+      "gruppe": "D0",
       "name": "Leerer Reisetag",
       "bestanden": true,
-      "beobachtung": "leer=true, Stopps=0, Kandidaten=0."
+      "beobachtung": "leer=true, Anzahl=0, Stopps=0, Kandidaten=0."
     },
     {
       "nummer": 4,
+      "gruppe": "D0",
       "name": "Zwei gleichnamige Orte",
       "bestanden": true,
-      "beobachtung": "Diagnose mehrdeutig=true; bestehende Kante Springfield→Springfield übersprungen=true; Kanten=keine."
+      "beobachtung": "Springfield-Kanten=0; kanonische Kanten=0; Lücke mehrdeutig stage-springfield-a→stage-springfield-b."
     },
     {
       "nummer": 5,
+      "gruppe": "D0",
       "name": "Nachtzug oder Nachtflug",
       "bestanden": true,
       "beobachtung": "Zug: Originale=1; Ankunftstag enthält Original=false; Fortsetzungshinweise=1. Flug: Originale=1; Ankunftstag enthält Original=false; Fortsetzungshinweise=1."
     },
     {
       "nummer": 6,
+      "gruppe": "D0",
       "name": "Bestätigte Buchung",
       "bestanden": true,
-      "beobachtung": "Buchung unverändert=true; Status=booked; Preis=640."
+      "beobachtung": "Graph unverändert=true; Status=booked; Preis=640."
     },
     {
       "nummer": 7,
+      "gruppe": "D0",
       "name": "Offene oder mehrdeutige Strecke",
       "bestanden": true,
       "beobachtung": "planStrecken=unklar,unklar,offen; Diagnose=unklar,unklar,offen."
     },
     {
       "nummer": 8,
+      "gruppe": "D0",
       "name": "Fehlende Wegezeit",
       "bestanden": true,
-      "beobachtung": "Kandidaten=4, alle dauerMinuten=null=true; Kantendauer leer=true."
+      "beobachtung": "Kandidaten=4, alle dauerMinuten=null=true; Transfers=3."
+    },
+    {
+      "nummer": 1,
+      "gruppe": "R1",
+      "name": "Fehlender Ankunftsort bei bekanntem Abfahrtsort",
+      "bestanden": true,
+      "beobachtung": "Zielquelle=fehlt; Start bleibt place-hotel-rhein; Kandidat ort_fehlt von=null."
+    },
+    {
+      "nummer": 2,
+      "gruppe": "R1",
+      "name": "Fehlender Abfahrtsort bei bekanntem Ankunftsort",
+      "bestanden": true,
+      "beobachtung": "Startquelle=fehlt; Ziel des zweiten bleibt place-park-rhein; Kandidat ort_fehlt nach=null."
+    },
+    {
+      "nummer": 3,
+      "gruppe": "R1",
+      "name": "Strukturierter Flug mit eigener Abflugzeit",
+      "bestanden": true,
+      "beobachtung": "Agenda=stop-frueh,stop-strukturflug; Fluglabel=2. Jan. 2027 · 00:30."
+    },
+    {
+      "nummer": 4,
+      "gruppe": "R1",
+      "name": "Eintrag mit ausschliesslicher Endzeit",
+      "bestanden": true,
+      "beobachtung": "Folge=stop-mit-start,stop-nur-ende; Labels=10:00 | Bis 17:00."
+    },
+    {
+      "nummer": 5,
+      "gruppe": "R1",
+      "name": "Ungültige Zeit- oder Datumsangabe",
+      "bestanden": true,
+      "beobachtung": "datumUngueltig=true; Label=Zeit prüfen."
+    },
+    {
+      "nummer": 6,
+      "gruppe": "R1",
+      "name": "Tagesfolge mit mehr als drei Einträgen",
+      "bestanden": true,
+      "beobachtung": "Anzahl=4; Vorschau=stop-vier-1,stop-vier-2,stop-vier-3; vollständig=false; Kandidaten=0."
+    },
+    {
+      "nummer": 7,
+      "gruppe": "R1",
+      "name": "Wiederholter Aufenthalt mit derselben Place-ID",
+      "bestanden": true,
+      "beobachtung": "Etappen=stage-basel-1,stage-basel-2; Kanten stage-basel-1→stage-bern und stage-bern→stage-basel-2."
+    },
+    {
+      "nummer": 8,
+      "gruppe": "R1",
+      "name": "Exakter Springfield-Befund einschliesslich fehlender kanonischer Kante",
+      "bestanden": true,
+      "beobachtung": "bestimmbar=true; Kanten=0; planStrecken=0; fehlende connection-Kante=true; Lücke=mehrdeutig."
+    },
+    {
+      "nummer": 9,
+      "gruppe": "R1",
+      "name": "Vollständige Unverändertheit des Reisegraphen bei bestätigter Buchung",
+      "bestanden": true,
+      "beobachtung": "Graph unverändert=true; Buchung=booked."
     }
   ],
   "diagnosen": {
@@ -102,12 +173,30 @@
           "tagId": "day-bekannt-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 2,
+          "vorschauIds": [
+            "stop-tram-museum",
+            "stop-tram-park"
+          ],
+          "agendaLabels": [
+            "09:00 – 09:20",
+            "12:00 – 12:15"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-tram-museum",
             "stop-tram-park"
           ],
           "kandidaten": [
             {
+              "vonEtappeId": "stage-basel",
+              "nachEtappeId": "stage-basel",
+              "kanteId": null,
+              "originalEintragId": null,
+              "dauerMinuten": null,
               "id": "tag:day-bekannt-1:stop-tram-museum->stop-tram-park",
               "art": "tagesstopp",
               "tagId": "day-bekannt-1",
@@ -128,8 +217,6 @@
                 "longitude": null
               },
               "stand": "eindeutig",
-              "dauerMinuten": null,
-              "originalEintragId": null,
               "hinweis": "Beide Enden tragen verschiedene Place-IDs. Das ist ein Verbindungskandidat, keine Route."
             }
           ]
@@ -138,6 +225,17 @@
           "tagId": "day-bekannt-2",
           "dayIndex": 2,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-bahn-bern"
+          ],
+          "agendaLabels": [
+            "08:10 – 09:05"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-bahn-bern"
           ],
@@ -147,17 +245,29 @@
           "tagId": "day-bekannt-3",
           "dayIndex": 3,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-basel",
+          "kanteId": "outbound:stage-basel",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-basel",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zrh",
-          "nachStoppId": "place-basel",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-basel",
           "von": {
             "name": "Zürich",
             "placeId": "place-zrh",
@@ -173,16 +283,19 @@
             "longitude": null
           },
           "stand": "unklar",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
         },
         {
+          "vonEtappeId": "stage-basel",
+          "nachEtappeId": "stage-bern",
+          "kanteId": "connection:stage-basel:stage-bern",
+          "originalEintragId": "stop-bahn-bern",
+          "dauerMinuten": null,
           "id": "aufenthalt:connection:stage-basel:stage-bern",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-basel",
-          "nachStoppId": "place-bern",
+          "vonStoppId": "stage-basel",
+          "nachStoppId": "stage-bern",
           "von": {
             "name": "Basel",
             "placeId": "place-basel",
@@ -198,16 +311,19 @@
             "longitude": null
           },
           "stand": "eingetragen",
-          "dauerMinuten": null,
-          "originalEintragId": "stop-bahn-bern",
           "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
         },
         {
+          "vonEtappeId": "stage-bern",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-bern",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-bern",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-bern",
-          "nachStoppId": "place-zrh",
+          "vonStoppId": "stage-bern",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Bern",
             "placeId": "place-bern",
@@ -223,8 +339,6 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         }
       ],
@@ -244,12 +358,30 @@
           "tagId": "day-fehlend-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 2,
+          "vorschauIds": [
+            "stop-besichtigung",
+            "stop-hotel"
+          ],
+          "agendaLabels": [
+            "14:00",
+            "Ohne Uhrzeit"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-besichtigung",
             "stop-hotel"
           ],
           "kandidaten": [
             {
+              "vonEtappeId": "stage-luzern",
+              "nachEtappeId": "stage-luzern",
+              "kanteId": null,
+              "originalEintragId": null,
+              "dauerMinuten": null,
               "id": "tag:day-fehlend-1:stop-besichtigung->stop-hotel",
               "art": "tagesstopp",
               "tagId": "day-fehlend-1",
@@ -270,9 +402,7 @@
                 "longitude": null
               },
               "stand": "ort_fehlt",
-              "dauerMinuten": null,
-              "originalEintragId": null,
-              "hinweis": "Mindestens ein Stopp hat keinen belegten Ort. Es wird keine Position ergänzt."
+              "hinweis": "Mindestens ein richtungsbezogener Endpunkt fehlt. Es wird kein anderer Endpunkt eingesetzt."
             }
           ]
         },
@@ -280,17 +410,29 @@
           "tagId": "day-fehlend-2",
           "dayIndex": 2,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-luzern",
+          "kanteId": "outbound:stage-luzern",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-luzern",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zrh",
-          "nachStoppId": "place-luzern",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-luzern",
           "von": {
             "name": "Zürich",
             "placeId": "place-zrh",
@@ -306,16 +448,19 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         },
         {
+          "vonEtappeId": "stage-luzern",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-luzern",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-luzern",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-luzern",
-          "nachStoppId": "place-zrh",
+          "vonStoppId": "stage-luzern",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Luzern",
             "placeId": "place-luzern",
@@ -331,8 +476,6 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         }
       ],
@@ -354,6 +497,17 @@
           "tagId": "day-leer-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-anreise-genf"
+          ],
+          "agendaLabels": [
+            "Ohne Uhrzeit"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-anreise-genf"
           ],
@@ -363,6 +517,13 @@
           "tagId": "day-leer-2",
           "dayIndex": 2,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         },
@@ -370,6 +531,17 @@
           "tagId": "day-leer-3",
           "dayIndex": 3,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-rueck-genf"
+          ],
+          "agendaLabels": [
+            "Ohne Uhrzeit"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-rueck-genf"
           ],
@@ -378,11 +550,16 @@
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-genf",
+          "kanteId": "outbound:stage-genf",
+          "originalEintragId": "stop-anreise-genf",
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-genf",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zrh",
-          "nachStoppId": "place-genf",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-genf",
           "von": {
             "name": "Zürich",
             "placeId": "place-zrh",
@@ -398,16 +575,19 @@
             "longitude": null
           },
           "stand": "eingetragen",
-          "dauerMinuten": null,
-          "originalEintragId": "stop-anreise-genf",
           "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
         },
         {
+          "vonEtappeId": "stage-genf",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-genf",
+          "originalEintragId": "stop-rueck-genf",
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-genf",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-genf",
-          "nachStoppId": "place-zrh",
+          "vonStoppId": "stage-genf",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Genf",
             "placeId": "place-genf",
@@ -423,8 +603,6 @@
             "longitude": null
           },
           "stand": "eingetragen",
-          "dauerMinuten": null,
-          "originalEintragId": "stop-rueck-genf",
           "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
         }
       ],
@@ -443,6 +621,17 @@
           "tagId": "day-gleich-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-springfield-a"
+          ],
+          "agendaLabels": [
+            "Ohne Uhrzeit"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-springfield-a"
           ],
@@ -452,6 +641,17 @@
           "tagId": "day-gleich-2",
           "dayIndex": 2,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-fahrt-springfield"
+          ],
+          "agendaLabels": [
+            "Ohne Uhrzeit"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-fahrt-springfield"
           ],
@@ -461,12 +661,24 @@
           "tagId": "day-gleich-3",
           "dayIndex": 3,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": "stage-springfield-a",
+          "nachEtappeId": "stage-springfield-b",
+          "kanteId": null,
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:gleichnamig:stage-springfield-a:stage-springfield-b",
           "art": "aufenthalt",
           "tagId": null,
@@ -487,8 +699,6 @@
             "longitude": null
           },
           "stand": "mehrdeutig",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Zwei gleichnamige Aufenthalte ohne unterscheidbare Place-IDs. Die bestehende Kantenbildung kann die Strecke überspringen. Es gibt keine unbelegte Zuordnung."
         }
       ],
@@ -509,6 +719,17 @@
           "tagId": "day-nacht-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-nachtzug"
+          ],
+          "agendaLabels": [
+            "23:10 – 2. Sept. 2027 · 06:05"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-nachtzug"
           ],
@@ -518,6 +739,13 @@
           "tagId": "day-nacht-2",
           "dayIndex": 2,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         },
@@ -525,17 +753,29 @@
           "tagId": "day-nacht-3",
           "dayIndex": 3,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-wien",
+          "kanteId": "outbound:stage-wien",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-wien",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zrh",
-          "nachStoppId": "place-wien",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-wien",
           "von": {
             "name": "Zürich",
             "placeId": "place-zrh",
@@ -551,16 +791,19 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         },
         {
+          "vonEtappeId": "stage-wien",
+          "nachEtappeId": "stage-graz",
+          "kanteId": "connection:stage-wien:stage-graz",
+          "originalEintragId": "stop-nachtzug",
+          "dauerMinuten": null,
           "id": "aufenthalt:connection:stage-wien:stage-graz",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-wien",
-          "nachStoppId": "place-graz",
+          "vonStoppId": "stage-wien",
+          "nachStoppId": "stage-graz",
           "von": {
             "name": "Wien",
             "placeId": "place-wien",
@@ -576,16 +819,19 @@
             "longitude": null
           },
           "stand": "eingetragen",
-          "dauerMinuten": null,
-          "originalEintragId": "stop-nachtzug",
           "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
         },
         {
+          "vonEtappeId": "stage-graz",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-graz",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-graz",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-graz",
-          "nachStoppId": "place-zrh",
+          "vonStoppId": "stage-graz",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Graz",
             "placeId": "place-graz",
@@ -601,8 +847,6 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         }
       ],
@@ -620,6 +864,17 @@
           "tagId": "day-nacht-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-nachtflug"
+          ],
+          "agendaLabels": [
+            "22:40 – 2. Sept. 2027 · 23:35"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-nachtflug"
           ],
@@ -629,6 +884,13 @@
           "tagId": "day-nacht-2",
           "dayIndex": 2,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         },
@@ -636,17 +898,29 @@
           "tagId": "day-nacht-3",
           "dayIndex": 3,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-wien",
+          "kanteId": "outbound:stage-wien",
+          "originalEintragId": "stop-nachtflug",
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-wien",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zrh",
-          "nachStoppId": "place-wien",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-wien",
           "von": {
             "name": "Zürich",
             "placeId": "place-zrh",
@@ -662,16 +936,19 @@
             "longitude": null
           },
           "stand": "eingetragen",
-          "dauerMinuten": null,
-          "originalEintragId": "stop-nachtflug",
           "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
         },
         {
+          "vonEtappeId": "stage-wien",
+          "nachEtappeId": "stage-graz",
+          "kanteId": "connection:stage-wien:stage-graz",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:connection:stage-wien:stage-graz",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-wien",
-          "nachStoppId": "place-graz",
+          "vonStoppId": "stage-wien",
+          "nachStoppId": "stage-graz",
           "von": {
             "name": "Wien",
             "placeId": "place-wien",
@@ -687,16 +964,19 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         },
         {
+          "vonEtappeId": "stage-graz",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-graz",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-graz",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-graz",
-          "nachStoppId": "place-zrh",
+          "vonStoppId": "stage-graz",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Graz",
             "placeId": "place-graz",
@@ -712,8 +992,6 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         }
       ],
@@ -731,6 +1009,17 @@
           "tagId": "day-buchung-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-hotel-gebucht"
+          ],
+          "agendaLabels": [
+            "15:00 – 3. Okt. 2027 · 10:00"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-hotel-gebucht"
           ],
@@ -740,6 +1029,13 @@
           "tagId": "day-buchung-2",
           "dayIndex": 2,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         },
@@ -747,17 +1043,29 @@
           "tagId": "day-buchung-3",
           "dayIndex": 3,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-zermatt",
+          "kanteId": "outbound:stage-zermatt",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-zermatt",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zrh",
-          "nachStoppId": "place-zermatt",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-zermatt",
           "von": {
             "name": "Zürich",
             "placeId": "place-zrh",
@@ -773,16 +1081,19 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         },
         {
+          "vonEtappeId": "stage-zermatt",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-zermatt",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-zermatt",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zermatt",
-          "nachStoppId": "place-zrh",
+          "vonStoppId": "stage-zermatt",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Zermatt",
             "placeId": "place-zermatt",
@@ -798,8 +1109,6 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         }
       ],
@@ -819,6 +1128,17 @@
           "tagId": "day-offen-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-fahrt-unklar"
+          ],
+          "agendaLabels": [
+            "Ohne Uhrzeit"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-fahrt-unklar"
           ],
@@ -828,6 +1148,13 @@
           "tagId": "day-offen-2",
           "dayIndex": 2,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         },
@@ -835,6 +1162,13 @@
           "tagId": "day-offen-3",
           "dayIndex": 3,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         },
@@ -842,17 +1176,29 @@
           "tagId": "day-offen-4",
           "dayIndex": 4,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-ancona",
+          "kanteId": "outbound:stage-ancona",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-ancona",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "Rom",
-          "nachStoppId": "place-ancona",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-ancona",
           "von": {
             "name": "Rom",
             "placeId": null,
@@ -868,16 +1214,19 @@
             "longitude": null
           },
           "stand": "unklar",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
         },
         {
+          "vonEtappeId": "stage-ancona",
+          "nachEtappeId": "stage-split",
+          "kanteId": "connection:stage-ancona:stage-split",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:connection:stage-ancona:stage-split",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-ancona",
-          "nachStoppId": "place-split",
+          "vonStoppId": "stage-ancona",
+          "nachStoppId": "stage-split",
           "von": {
             "name": "Ancona",
             "placeId": "place-ancona",
@@ -893,16 +1242,19 @@
             "longitude": null
           },
           "stand": "unklar",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
         },
         {
+          "vonEtappeId": "stage-split",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-split",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-split",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-split",
-          "nachStoppId": "Rom",
+          "vonStoppId": "stage-split",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Split",
             "placeId": "place-split",
@@ -918,8 +1270,6 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         }
       ],
@@ -937,12 +1287,30 @@
           "tagId": "day-bekannt-1",
           "dayIndex": 1,
           "leer": false,
+          "agendaAnzahl": 2,
+          "vorschauIds": [
+            "stop-tram-museum",
+            "stop-tram-park"
+          ],
+          "agendaLabels": [
+            "09:00 – 09:20",
+            "12:00 – 12:15"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-tram-museum",
             "stop-tram-park"
           ],
           "kandidaten": [
             {
+              "vonEtappeId": "stage-basel",
+              "nachEtappeId": "stage-basel",
+              "kanteId": null,
+              "originalEintragId": null,
+              "dauerMinuten": null,
               "id": "tag:day-bekannt-1:stop-tram-museum->stop-tram-park",
               "art": "tagesstopp",
               "tagId": "day-bekannt-1",
@@ -963,8 +1331,6 @@
                 "longitude": null
               },
               "stand": "eindeutig",
-              "dauerMinuten": null,
-              "originalEintragId": null,
               "hinweis": "Beide Enden tragen verschiedene Place-IDs. Das ist ein Verbindungskandidat, keine Route."
             }
           ]
@@ -973,6 +1339,17 @@
           "tagId": "day-bekannt-2",
           "dayIndex": 2,
           "leer": false,
+          "agendaAnzahl": 1,
+          "vorschauIds": [
+            "stop-bahn-bern"
+          ],
+          "agendaLabels": [
+            "08:10 – 09:05"
+          ],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [
             "stop-bahn-bern"
           ],
@@ -982,17 +1359,29 @@
           "tagId": "day-bekannt-3",
           "dayIndex": 3,
           "leer": true,
+          "agendaAnzahl": 0,
+          "vorschauIds": [],
+          "agendaLabels": [],
+          "datumUngueltig": false,
+          "reihenfolgeQuelle": "etappenAgenda.vorschau",
+          "reihenfolgeVollstaendig": true,
+          "architekturgrenze": null,
           "stoppIds": [],
           "kandidaten": []
         }
       ],
       "aufenthaltskandidaten": [
         {
+          "vonEtappeId": null,
+          "nachEtappeId": "stage-basel",
+          "kanteId": "outbound:stage-basel",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:outbound:stage-basel",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-zrh",
-          "nachStoppId": "place-basel",
+          "vonStoppId": "trip-origin",
+          "nachStoppId": "stage-basel",
           "von": {
             "name": "Zürich",
             "placeId": "place-zrh",
@@ -1008,16 +1397,19 @@
             "longitude": null
           },
           "stand": "unklar",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
         },
         {
+          "vonEtappeId": "stage-basel",
+          "nachEtappeId": "stage-bern",
+          "kanteId": "connection:stage-basel:stage-bern",
+          "originalEintragId": "stop-bahn-bern",
+          "dauerMinuten": null,
           "id": "aufenthalt:connection:stage-basel:stage-bern",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-basel",
-          "nachStoppId": "place-bern",
+          "vonStoppId": "stage-basel",
+          "nachStoppId": "stage-bern",
           "von": {
             "name": "Basel",
             "placeId": "place-basel",
@@ -1033,16 +1425,19 @@
             "longitude": null
           },
           "stand": "eingetragen",
-          "dauerMinuten": null,
-          "originalEintragId": "stop-bahn-bern",
           "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
         },
         {
+          "vonEtappeId": "stage-bern",
+          "nachEtappeId": null,
+          "kanteId": "return:stage-bern",
+          "originalEintragId": null,
+          "dauerMinuten": null,
           "id": "aufenthalt:return:stage-bern",
           "art": "aufenthalt",
           "tagId": null,
-          "vonStoppId": "place-bern",
-          "nachStoppId": "place-zrh",
+          "vonStoppId": "stage-bern",
+          "nachStoppId": "trip-origin",
           "von": {
             "name": "Bern",
             "placeId": "place-bern",
@@ -1058,8 +1453,6 @@
             "longitude": null
           },
           "stand": "offen",
-          "dauerMinuten": null,
-          "originalEintragId": null,
           "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
         }
       ],

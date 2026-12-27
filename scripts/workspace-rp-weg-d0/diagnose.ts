@@ -1,8 +1,8 @@
 // RP-WEG-D0 – lesende Diagnose über den bestehenden Reisegraphen.
 //
-// Wiederverwendet Chronologie, Agenda, Strecken und Kartenprojektion.
-// Erfindet keine Position, keine Wegezeit und keine zweite Eintragskopie.
-// Schreibt den Graphen nicht.
+// Wiederverwendet Chronologie, etappenAgenda, Strecken und Kartenprojektion.
+// Erfindet keine Position, keine Wegezeit, keine zweite Tagesreihenfolge
+// und keine zweite Eintragskopie. Schreibt den Graphen nicht.
 
 import { mobilitaetsAbdeckung } from '@/lib/mobility/kanten'
 import { reiseKarteninhalt } from '@/lib/maps/reisekarte'
@@ -10,8 +10,7 @@ import { etappenAgenda } from '@/lib/trips/etappen-tagesagenda'
 import { dauerFuerPunkt } from '@/lib/trips/endpunkt-zeitzonen'
 import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
 import { planStrecken } from '@/lib/trips/reiseplan'
-import { lokalePlanzeit } from '@/lib/trips/trip-timeline-core-1'
-import type { Trip, TripItem } from '@/types/trips'
+import type { Trip, TripDay, TripItem } from '@/types/trips'
 
 import {
   allePunkte,
@@ -22,6 +21,9 @@ import {
   type TagesDiagnose,
   type WegKandidat,
 } from './typen'
+
+export const AGENDA_VORSCHAU_GRENZE =
+  'etappenAgenda liefert höchstens drei Vorschauzeilen. Die vollständige Tagesreihenfolge ist über den öffentlichen Vertrag nicht eindeutig verfügbar.'
 
 function leerOrt(): OrtLesart {
   return { name: null, placeId: null, quelle: 'fehlt', latitude: null, longitude: null }
@@ -42,7 +44,7 @@ function nameSchluessel(name: string | null): string {
   return name?.trim().toLocaleLowerCase('de-CH') ?? ''
 }
 
-/** Stopp-Ort eines Planpunkts. Item-Koordinaten gibt es nicht. */
+/** Abfahrts- bzw. Startort. Kein Ersatz durch das Ziel. */
 export function startOrt(punkt: TripItem): OrtLesart {
   if (punkt.kind === 'transfer' || punkt.kind === 'flight' || punkt.kind === 'rental_car') {
     return ortAus(punkt.originName, punkt.originPlaceId, punkt.originPlaceId ? 'item.originPlaceId' : 'name')
@@ -50,6 +52,7 @@ export function startOrt(punkt: TripItem): OrtLesart {
   return leerOrt()
 }
 
+/** Ankunfts- bzw. Zielort. Kein Ersatz durch den Start. */
 export function zielOrt(punkt: TripItem): OrtLesart {
   if (punkt.kind === 'transfer' || punkt.kind === 'flight' || punkt.kind === 'rental_car') {
     return ortAus(
@@ -72,7 +75,7 @@ function gleichnamigOhneId(reise: Trip, name: string | null): boolean {
 
 function standFuerPaar(reise: Trip, von: OrtLesart, nach: OrtLesart): { stand: KandidatStand; hinweis: string } {
   if (von.quelle === 'fehlt' || nach.quelle === 'fehlt') {
-    return { stand: 'ort_fehlt', hinweis: 'Mindestens ein Stopp hat keinen belegten Ort. Es wird keine Position ergänzt.' }
+    return { stand: 'ort_fehlt', hinweis: 'Mindestens ein richtungsbezogener Endpunkt fehlt. Es wird kein anderer Endpunkt eingesetzt.' }
   }
   if (gleichnamigOhneId(reise, von.name) || gleichnamigOhneId(reise, nach.name)) {
     return { stand: 'mehrdeutig', hinweis: 'Gleichnamige Orte ohne Place-ID werden nicht zugeordnet.' }
@@ -89,17 +92,18 @@ function standFuerPaar(reise: Trip, von: OrtLesart, nach: OrtLesart): { stand: K
   return { stand: 'unklar', hinweis: 'Ohne Place-ID bleibt die Zuordnung unklar. Namen allein belegen keinen Ort.' }
 }
 
-/** Dieselbe Sortierung wie `etappenAgenda`, aber für alle Einträge, nicht nur die Vorschau. */
-export function tagesstoppFolge(items: readonly TripItem[], tagesdatum: string | null): TripItem[] {
-  return [...items].sort((links, rechts) => {
-    const linksZeit = lokalePlanzeit(links.startsAt)
-    const rechtsZeit = lokalePlanzeit(rechts.startsAt)
-    return Number(!linksZeit) - Number(!rechtsZeit)
-      || (links.startsOn ?? tagesdatum ?? '').localeCompare(rechts.startsOn ?? tagesdatum ?? '')
-      || (linksZeit ?? '').localeCompare(rechtsZeit ?? '')
-      || links.position - rechts.position
-      || links.id.localeCompare(rechts.id)
-  })
+function leererKandidat(
+  teil: Pick<WegKandidat, 'id' | 'art' | 'tagId' | 'vonStoppId' | 'nachStoppId' | 'von' | 'nach' | 'stand' | 'hinweis'> &
+    Partial<Pick<WegKandidat, 'vonEtappeId' | 'nachEtappeId' | 'kanteId' | 'originalEintragId'>>,
+): WegKandidat {
+  return {
+    vonEtappeId: null,
+    nachEtappeId: null,
+    kanteId: null,
+    originalEintragId: null,
+    dauerMinuten: null,
+    ...teil,
+  }
 }
 
 function tageskandidaten(reise: Trip, tagId: string, items: readonly TripItem[]): WegKandidat[] {
@@ -107,24 +111,49 @@ function tageskandidaten(reise: Trip, tagId: string, items: readonly TripItem[])
   for (let index = 0; index < items.length - 1; index += 1) {
     const links = items[index]!
     const rechts = items[index + 1]!
-    const von = zielOrt(links).quelle === 'fehlt' ? startOrt(links) : zielOrt(links)
-    const nach = startOrt(rechts).quelle === 'fehlt' ? zielOrt(rechts) : startOrt(rechts)
+    const von = zielOrt(links)
+    const nach = startOrt(rechts)
     const urteil = standFuerPaar(reise, von, nach)
-    kandidaten.push({
+    kandidaten.push(leererKandidat({
       id: `tag:${tagId}:${links.id}->${rechts.id}`,
       art: 'tagesstopp',
       tagId,
       vonStoppId: links.id,
       nachStoppId: rechts.id,
+      vonEtappeId: links.stageId,
+      nachEtappeId: rechts.stageId,
       von,
       nach,
       stand: urteil.stand,
-      dauerMinuten: null,
-      originalEintragId: null,
       hinweis: urteil.hinweis,
-    })
+    }))
   }
   return kandidaten
+}
+
+function kantenStoppIds(kanteId: string): { vonStoppId: string; nachStoppId: string; vonEtappeId: string | null; nachEtappeId: string | null } | null {
+  if (kanteId.startsWith('outbound:')) {
+    const nach = kanteId.slice('outbound:'.length)
+    return nach ? { vonStoppId: 'trip-origin', nachStoppId: nach, vonEtappeId: null, nachEtappeId: nach } : null
+  }
+  if (kanteId.startsWith('return:')) {
+    const von = kanteId.slice('return:'.length)
+    return von ? { vonStoppId: von, nachStoppId: 'trip-origin', vonEtappeId: von, nachEtappeId: null } : null
+  }
+  if (kanteId.startsWith('connection:')) {
+    const rest = kanteId.slice('connection:'.length)
+    const trenner = rest.indexOf(':')
+    if (trenner < 1 || trenner === rest.length - 1) return null
+    const von = rest.slice(0, trenner)
+    const nach = rest.slice(trenner + 1)
+    return { vonStoppId: von, nachStoppId: nach, vonEtappeId: von, nachEtappeId: nach }
+  }
+  return null
+}
+
+function eindeutigeEtappeNachId(reise: Trip, stageId: string | null): string | null {
+  if (!stageId) return null
+  return reise.stages.filter((stage) => stage.id === stageId).length === 1 ? stageId : null
 }
 
 function gleichnamigeAufenthaltsluecken(reise: Trip): WegKandidat[] {
@@ -136,43 +165,45 @@ function gleichnamigeAufenthaltsluecken(reise: Trip): WegKandidat[] {
     if (nameSchluessel(von.name) === '' || nameSchluessel(von.name) !== nameSchluessel(nach.name)) continue
     if (von.placeId && nach.placeId && von.placeId !== nach.placeId) continue
     if (von.placeId && nach.placeId && von.placeId === nach.placeId) continue
-    luecken.push({
+    luecken.push(leererKandidat({
       id: `aufenthalt:gleichnamig:${von.id}:${nach.id}`,
       art: 'aufenthalt',
       tagId: null,
       vonStoppId: von.id,
       nachStoppId: nach.id,
+      vonEtappeId: von.id,
+      nachEtappeId: nach.id,
       von: ortAus(von.name, von.placeId, von.placeId ? 'stage.placeId' : 'name'),
       nach: ortAus(nach.name, nach.placeId, nach.placeId ? 'stage.placeId' : 'name'),
       stand: 'mehrdeutig',
-      dauerMinuten: null,
-      originalEintragId: null,
       hinweis: 'Zwei gleichnamige Aufenthalte ohne unterscheidbare Place-IDs. Die bestehende Kantenbildung kann die Strecke überspringen. Es gibt keine unbelegte Zuordnung.',
-    })
+    }))
   }
   return luecken
 }
 
 function aufenthaltskandidaten(reise: Trip): WegKandidat[] {
   const vorhanden = planStrecken(reise).map((strecke) => {
-    const vonStage = reise.stages.find((stage) => stage.placeId && stage.placeId === strecke.kante.originPlaceId)
-      ?? reise.stages.find((stage) => stage.name === strecke.kante.originName)
-    const nachStage = reise.stages.find((stage) => stage.placeId && stage.placeId === strecke.kante.destinationPlaceId)
-      ?? reise.stages.find((stage) => stage.name === strecke.kante.destinationName)
+    const ids = kantenStoppIds(strecke.kante.id)
+    const vonEtappeId = eindeutigeEtappeNachId(reise, ids?.vonEtappeId ?? null)
+    const nachEtappeId = eindeutigeEtappeNachId(reise, ids?.nachEtappeId ?? null)
     const von = ortAus(
       strecke.kante.originName,
       strecke.kante.originPlaceId,
-      strecke.kante.originPlaceId ? (vonStage ? 'stage.placeId' : 'trip.originPlaceId') : 'name',
+      strecke.kante.originPlaceId ? (vonEtappeId ? 'stage.placeId' : 'trip.originPlaceId') : 'name',
     )
     const nach = ortAus(
       strecke.kante.destinationName,
       strecke.kante.destinationPlaceId,
-      strecke.kante.destinationPlaceId ? (nachStage ? 'stage.placeId' : 'trip.originPlaceId') : 'name',
+      strecke.kante.destinationPlaceId ? (nachEtappeId ? 'stage.placeId' : 'trip.originPlaceId') : 'name',
     )
     const namensurteil = standFuerPaar(reise, von, nach)
     let stand: KandidatStand = strecke.stand
     let hinweis = `Bestehende Planstrecke ${strecke.art} bleibt ${strecke.stand}.`
-    if (namensurteil.stand === 'mehrdeutig') {
+    if (!ids) {
+      stand = 'unklar'
+      hinweis = 'Die Kantenkennung ist nicht eindeutig lesbar. Es wird keine Stoppidentität behauptet.'
+    } else if (namensurteil.stand === 'mehrdeutig') {
       stand = 'mehrdeutig'
       hinweis = namensurteil.hinweis
     } else if (strecke.stand === 'offen') {
@@ -182,21 +213,42 @@ function aufenthaltskandidaten(reise: Trip): WegKandidat[] {
     } else if (strecke.stand === 'eingetragen') {
       hinweis = 'Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht.'
     }
-    return {
+    return leererKandidat({
       id: `aufenthalt:${strecke.kante.id}`,
-      art: 'aufenthalt' as const,
+      art: 'aufenthalt',
       tagId: null,
-      vonStoppId: strecke.kante.originPlaceId ?? strecke.kante.originName,
-      nachStoppId: strecke.kante.destinationPlaceId ?? strecke.kante.destinationName,
+      vonStoppId: ids?.vonStoppId ?? `unklar:${strecke.kante.id}:von`,
+      nachStoppId: ids?.nachStoppId ?? `unklar:${strecke.kante.id}:nach`,
+      vonEtappeId,
+      nachEtappeId,
+      kanteId: strecke.kante.id,
       von,
       nach,
       stand,
-      dauerMinuten: null,
       originalEintragId: strecke.eintrag?.id ?? null,
       hinweis,
-    }
+    })
   })
   return [...vorhanden, ...gleichnamigeAufenthaltsluecken(reise)]
+}
+
+function tagesdiagnose(reise: Trip, tag: TripDay, agendaTag: ReturnType<typeof etappenAgenda>[number]): TagesDiagnose {
+  const vollstaendig = agendaTag.anzahl <= 3 && agendaTag.vorschau.length === agendaTag.anzahl
+  const folge = agendaTag.vorschau.map((eintrag) => eintrag.punkt)
+  return {
+    tagId: tag.id,
+    dayIndex: tag.dayIndex,
+    leer: agendaTag.anzahl === 0,
+    agendaAnzahl: agendaTag.anzahl,
+    vorschauIds: folge.map((punkt) => punkt.id),
+    agendaLabels: agendaTag.vorschau.map((eintrag) => eintrag.label),
+    datumUngueltig: agendaTag.datumUngueltig,
+    reihenfolgeQuelle: 'etappenAgenda.vorschau',
+    reihenfolgeVollstaendig: vollstaendig,
+    architekturgrenze: vollstaendig ? null : AGENDA_VORSCHAU_GRENZE,
+    stoppIds: folge.map((punkt) => punkt.id),
+    kandidaten: !vollstaendig || agendaTag.anzahl < 2 ? [] : tageskandidaten(reise, tag.id, folge),
+  }
 }
 
 export function wegDiagnoseLesen(reise: Trip): ReiseDiagnose {
@@ -205,16 +257,25 @@ export function wegDiagnoseLesen(reise: Trip): ReiseDiagnose {
   const agenda = etappenAgenda(reise.days)
   const karten = reiseKarteninhalt(reise)
   const originalEintragIds = allePunkte(reise).map((punkt) => punkt.id)
-  const tagesdiagnosen: TagesDiagnose[] = agenda.map((tag) => {
-    const kanonisch = reise.days.find((eintrag) => eintrag.id === tag.id)
-    const folge = tagesstoppFolge(kanonisch?.items ?? [], tag.iso)
-    return {
-      tagId: tag.id,
-      dayIndex: tag.index,
-      leer: tag.anzahl === 0,
-      stoppIds: folge.map((punkt) => punkt.id),
-      kandidaten: tag.anzahl < 2 ? [] : tageskandidaten(reise, tag.id, folge),
+  const tagesdiagnosen: TagesDiagnose[] = agenda.map((agendaTag) => {
+    const kanonisch = reise.days.find((eintrag) => eintrag.id === agendaTag.id)
+    if (!kanonisch) {
+      return {
+        tagId: agendaTag.id,
+        dayIndex: agendaTag.index,
+        leer: agendaTag.anzahl === 0,
+        agendaAnzahl: agendaTag.anzahl,
+        vorschauIds: agendaTag.vorschau.map((eintrag) => eintrag.punkt.id),
+        agendaLabels: agendaTag.vorschau.map((eintrag) => eintrag.label),
+        datumUngueltig: agendaTag.datumUngueltig,
+        reihenfolgeQuelle: 'etappenAgenda.vorschau',
+        reihenfolgeVollstaendig: false,
+        architekturgrenze: 'Der Agenda-Tag hat keine kanonische Entsprechung in reise.days.',
+        stoppIds: [],
+        kandidaten: [],
+      }
     }
+    return tagesdiagnose(reise, kanonisch, agendaTag)
   })
 
   const diagnose: ReiseDiagnose = {

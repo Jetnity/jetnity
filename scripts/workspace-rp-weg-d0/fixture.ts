@@ -618,3 +618,357 @@ export function offeneUndMehrdeutigeStrecke(): Trip {
 export function fehlendeWegezeit(): Trip {
   return zweiStoppsBekannteOrte()
 }
+
+function zweiTransfersAmTag(
+  id: string,
+  erster: Partial<TripItem> & Pick<TripItem, 'id' | 'title'>,
+  zweiter: Partial<TripItem> & Pick<TripItem, 'id' | 'title'>,
+): Trip {
+  return basisreise({
+    id,
+    title: `TEST ${id}`,
+    stages: [
+      etappe({
+        id: 'stage-r1',
+        name: 'Basel',
+        position: 1,
+        arrivalDate: '2027-05-10',
+        departureDate: '2027-05-11',
+        placeId: 'place-basel',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-r1-1',
+        dayIndex: 1,
+        dayDate: '2027-05-10',
+        stageId: 'stage-r1',
+        items: [
+          wegPunkt({
+            kind: 'transfer',
+            dayId: 'day-r1-1',
+            stageId: 'stage-r1',
+            position: 1,
+            startsOn: '2027-05-10',
+            startsAt: '09:00',
+            mobilityMode: 'transfer',
+            mobilityEvidence: 'user',
+            ...erster,
+          }),
+          wegPunkt({
+            kind: 'transfer',
+            dayId: 'day-r1-1',
+            stageId: 'stage-r1',
+            position: 2,
+            startsOn: '2027-05-10',
+            startsAt: '11:00',
+            mobilityMode: 'transfer',
+            mobilityEvidence: 'user',
+            ...zweiter,
+          }),
+        ],
+      }),
+      tag({
+        id: 'day-r1-2',
+        dayIndex: 2,
+        dayDate: '2027-05-11',
+        stageId: 'stage-r1',
+      }),
+    ],
+  })
+}
+
+/** Abfahrt bekannt, Ankunft fehlt. */
+export function fehlenderAnkunftsort(): Trip {
+  return zweiTransfersAmTag(
+    'trip-weg-ohne-ankunft',
+    {
+      id: 'stop-ohne-ziel',
+      title: 'Fahrt mit Start ohne Ziel',
+      originName: 'Hotel Rhein',
+      originPlaceId: 'place-hotel-rhein',
+      destinationName: null,
+      destinationPlaceId: null,
+    },
+    {
+      id: 'stop-nach-luecke',
+      title: 'Weiterfahrt Museum–Park',
+      originName: 'Museumscafé',
+      originPlaceId: 'place-museumscafe',
+      destinationName: 'Park am Rhein',
+      destinationPlaceId: 'place-park-rhein',
+    },
+  )
+}
+
+/** Ankunft bekannt, Abfahrt fehlt. */
+export function fehlenderAbfahrtsort(): Trip {
+  return zweiTransfersAmTag(
+    'trip-weg-ohne-abfahrt',
+    {
+      id: 'stop-mit-ziel',
+      title: 'Fahrt Hotel–Museum',
+      originName: 'Hotel Rhein',
+      originPlaceId: 'place-hotel-rhein',
+      destinationName: 'Kunstmuseum',
+      destinationPlaceId: 'place-kunstmuseum',
+    },
+    {
+      id: 'stop-ohne-start',
+      title: 'Fahrt ohne Start mit Ziel',
+      originName: null,
+      originPlaceId: null,
+      destinationName: 'Park am Rhein',
+      destinationPlaceId: 'place-park-rhein',
+    },
+  )
+}
+
+/** Strukturierter Flug, dessen Agenda-Zeit aus dem ersten Segment kommt. */
+export function strukturierterFlug(): Trip {
+  return basisreise({
+    id: 'trip-weg-strukturflug',
+    title: 'TEST strukturierter Flug',
+    stages: [
+      etappe({
+        id: 'stage-flug',
+        name: 'Los Angeles',
+        position: 1,
+        arrivalDate: '2027-01-01',
+        departureDate: '2027-01-02',
+        placeId: 'place-lax',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-flug-1',
+        dayIndex: 1,
+        dayDate: '2027-01-01',
+        stageId: 'stage-flug',
+        items: [
+          wegPunkt({
+            id: 'stop-frueh',
+            kind: 'activity',
+            title: 'Früher Termin',
+            dayId: 'day-flug-1',
+            stageId: 'stage-flug',
+            position: 1,
+            startsOn: '2027-01-01',
+            startsAt: '10:00',
+          }),
+          wegPunkt({
+            id: 'stop-strukturflug',
+            kind: 'flight',
+            title: 'NRT–LAX',
+            dayId: 'day-flug-1',
+            stageId: 'stage-flug',
+            position: 2,
+            startsOn: '2027-01-01',
+            startsAt: '12:34',
+            originName: 'Tokio',
+            destinationName: 'Los Angeles',
+            originPlaceId: 'place-nrt',
+            destinationPlaceId: 'place-lax',
+            routeItinerary: {
+              v: 1,
+              type: 'flight_route_itinerary',
+              legs: [{
+                segments: [{
+                  origin: { airportCode: 'NRT', city: 'Tokio', countryCode: 'JP', country: 'Japan' },
+                  destination: { airportCode: 'LAX', city: 'Los Angeles', countryCode: 'US', country: 'USA' },
+                  departureDate: '2027-01-02',
+                  departureTime: '00:30',
+                  arrivalDate: '2027-01-01',
+                  arrivalTime: '18:30',
+                }],
+              }],
+            },
+          }),
+        ],
+      }),
+      tag({
+        id: 'day-flug-2',
+        dayIndex: 2,
+        dayDate: '2027-01-02',
+        stageId: 'stage-flug',
+      }),
+    ],
+  })
+}
+
+/** Eintrag nur mit Endzeit. */
+export function nurEndzeit(): Trip {
+  return basisreise({
+    id: 'trip-weg-endzeit',
+    title: 'TEST nur Endzeit',
+    stages: [
+      etappe({
+        id: 'stage-endzeit',
+        name: 'Bern',
+        position: 1,
+        arrivalDate: '2027-01-01',
+        departureDate: '2027-01-02',
+        placeId: 'place-bern',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-endzeit-1',
+        dayIndex: 1,
+        dayDate: '2027-01-01',
+        stageId: 'stage-endzeit',
+        items: [
+          wegPunkt({
+            id: 'stop-nur-ende',
+            kind: 'activity',
+            title: 'Nur Ende',
+            dayId: 'day-endzeit-1',
+            stageId: 'stage-endzeit',
+            position: 1,
+            startsOn: '2027-01-01',
+            endsAt: '17:00',
+          }),
+          wegPunkt({
+            id: 'stop-mit-start',
+            kind: 'activity',
+            title: 'Mit Start',
+            dayId: 'day-endzeit-1',
+            stageId: 'stage-endzeit',
+            position: 2,
+            startsOn: '2027-01-01',
+            startsAt: '10:00',
+          }),
+        ],
+      }),
+      tag({
+        id: 'day-endzeit-2',
+        dayIndex: 2,
+        dayDate: '2027-01-02',
+        stageId: 'stage-endzeit',
+      }),
+    ],
+  })
+}
+
+/** Ungültige Uhrzeit und ungültiges Datum. */
+export function ungueltigeZeitOderDatum(): Trip {
+  return basisreise({
+    id: 'trip-weg-ungueltig',
+    title: 'TEST ungültige Angabe',
+    stages: [
+      etappe({
+        id: 'stage-ungueltig',
+        name: 'Genf',
+        position: 1,
+        arrivalDate: '2027-02-01',
+        departureDate: '2027-02-02',
+        placeId: 'place-genf',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-ungueltig-1',
+        dayIndex: 1,
+        dayDate: '2027-02-29',
+        stageId: 'stage-ungueltig',
+        items: [
+          wegPunkt({
+            id: 'stop-ungueltige-zeit',
+            kind: 'activity',
+            title: 'Ungültige Zeit',
+            dayId: 'day-ungueltig-1',
+            stageId: 'stage-ungueltig',
+            startsOn: '2027-02-01',
+            startsAt: '25:17',
+          }),
+        ],
+      }),
+      tag({
+        id: 'day-ungueltig-2',
+        dayIndex: 2,
+        dayDate: '2027-02-02',
+        stageId: 'stage-ungueltig',
+      }),
+    ],
+  })
+}
+
+/** Mehr als drei Einträge an einem Tag. */
+export function mehrAlsDreiEintraege(): Trip {
+  return basisreise({
+    id: 'trip-weg-vier',
+    title: 'TEST vier Einträge',
+    stages: [
+      etappe({
+        id: 'stage-vier',
+        name: 'Luzern',
+        position: 1,
+        arrivalDate: '2027-03-01',
+        departureDate: '2027-03-02',
+        placeId: 'place-luzern',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-vier-1',
+        dayIndex: 1,
+        dayDate: '2027-03-01',
+        stageId: 'stage-vier',
+        items: [
+          wegPunkt({ id: 'stop-vier-1', kind: 'activity', title: 'Eins', dayId: 'day-vier-1', stageId: 'stage-vier', position: 1, startsOn: '2027-03-01', startsAt: '08:00' }),
+          wegPunkt({ id: 'stop-vier-2', kind: 'activity', title: 'Zwei', dayId: 'day-vier-1', stageId: 'stage-vier', position: 2, startsOn: '2027-03-01', startsAt: '10:00' }),
+          wegPunkt({ id: 'stop-vier-3', kind: 'activity', title: 'Drei', dayId: 'day-vier-1', stageId: 'stage-vier', position: 3, startsOn: '2027-03-01', startsAt: '12:00' }),
+          wegPunkt({ id: 'stop-vier-4', kind: 'activity', title: 'Vier', dayId: 'day-vier-1', stageId: 'stage-vier', position: 4, startsOn: '2027-03-01', startsAt: '15:00' }),
+        ],
+      }),
+      tag({
+        id: 'day-vier-2',
+        dayIndex: 2,
+        dayDate: '2027-03-02',
+        stageId: 'stage-vier',
+      }),
+    ],
+  })
+}
+
+/** Zwei Aufenthalte mit derselben Place-ID, aber verschiedenen Etappen-IDs. */
+export function wiederholterAufenthalt(): Trip {
+  return basisreise({
+    id: 'trip-weg-wiederholt',
+    title: 'TEST wiederholter Aufenthalt',
+    origin: 'Zürich',
+    originPlaceId: 'place-zrh',
+    stages: [
+      etappe({
+        id: 'stage-basel-1',
+        name: 'Basel',
+        position: 1,
+        arrivalDate: '2027-04-01',
+        departureDate: '2027-04-02',
+        placeId: 'place-basel',
+      }),
+      etappe({
+        id: 'stage-bern',
+        name: 'Bern',
+        position: 2,
+        arrivalDate: '2027-04-02',
+        departureDate: '2027-04-03',
+        placeId: 'place-bern',
+      }),
+      etappe({
+        id: 'stage-basel-2',
+        name: 'Basel',
+        position: 3,
+        arrivalDate: '2027-04-03',
+        departureDate: '2027-04-04',
+        placeId: 'place-basel',
+      }),
+    ],
+    days: [
+      tag({ id: 'day-wdh-1', dayIndex: 1, dayDate: '2027-04-01', stageId: 'stage-basel-1' }),
+      tag({ id: 'day-wdh-2', dayIndex: 2, dayDate: '2027-04-02', stageId: 'stage-bern' }),
+      tag({ id: 'day-wdh-3', dayIndex: 3, dayDate: '2027-04-03', stageId: 'stage-basel-2' }),
+      tag({ id: 'day-wdh-4', dayIndex: 4, dayDate: '2027-04-04', stageId: 'stage-basel-2' }),
+    ],
+  })
+}

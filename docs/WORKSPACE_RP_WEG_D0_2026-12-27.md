@@ -2,8 +2,10 @@
 
 Stand: 27. Dezember 2026  
 Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag H, Priorität 2, Architekturdiagnose  
+Nacharbeit: **RP-WEG-D0-R1**  
 Branch: `diagnose/workspace-rp-weg-d0-20261227`  
 Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
+Ausgangs-Head vor R1: `ef6103e217b42dbb78008a8eeaea9434f5731c01`  
 Zustand: **DIAGNOSE_ONLY**  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
@@ -20,12 +22,16 @@ Unterkunft → Weg noch nicht bestimmt → Route ansehen → Besichtigung → Ve
 
 ## Schreibkorridor
 
-Nur neue Dateien:
+D0 legte nur neue Dateien an. R1 ändert ausschliesslich:
 
-- `scripts/workspace-rp-weg-d0/**`
+- `scripts/workspace-rp-weg-d0/diagnose.ts`
+- `scripts/workspace-rp-weg-d0/fixture.ts`
+- `scripts/workspace-rp-weg-d0/gegenproben.ts`
+- `scripts/workspace-rp-weg-d0/typen.ts`
+- `scripts/workspace-rp-weg-d0/nachweis-lauf.json`
 - dieses Dokument
 
-0 bestehende Dateien geändert. Nachweis: `node scripts/workspace-rp-weg-d0/pruefen.mjs`.
+0 Bestandsdateien von `main` geändert. Nachweis: `node scripts/workspace-rp-weg-d0/pruefen.mjs`.
 
 ## Ist-Inventar
 
@@ -49,9 +55,9 @@ Das ist Routenprüfung zwischen Aufenthalten, keine Tagesnavigation und kein Weg
 
 ### 4. Tagesagenda und kanonische Eintragsreihenfolge
 
-`chronologischeLaeufe()` liefert die Tagesfolge. `etappenAgenda()` sortiert Einträge nach Uhrzeit, Datum, `position` und `id` und zeigt höchstens drei Vorschauzeilen. `Tagesansicht.tsx` nutzt `planTagNavigator()` für den Wechsel zum vorherigen oder nächsten Tag. Nachtfahrten bleiben ein Originaleintrag; der Ankunftstag erhält nur einen Fortsetzungshinweis.
+`chronologischeLaeufe()` liefert die Tagesfolge. `etappenAgenda()` sortiert Einträge und zeigt höchstens drei Vorschauzeilen. Die Sortierung nutzt die Agenda-Zeitangabe: strukturierter Flug mit erster tatsächlicher Abflugzeit, Eintrag mit ausschliesslicher Endzeit, ungültige Zeit oder ungültiges Datum als «Zeit prüfen». `Tagesansicht.tsx` nutzt `planTagNavigator()` für den Wechsel zum vorherigen oder nächsten Tag. Nachtfahrten bleiben ein Originaleintrag; der Ankunftstag erhält nur einen Fortsetzungshinweis.
 
-Diese Reihenfolge ist die richtige Grundlage für spätere Stopp-Paare. Die Agenda selbst verbindet die Stopps nicht.
+R1 verwendet genau diese öffentliche Agenda-Vorschau. Es entsteht keine zweite vermeintlich kanonische Tagesreihenfolge. Bei mehr als drei Einträgen weist die Diagnose die Architekturgrenze aus und bildet keine vollständige Stoppfolge. Die Agenda selbst verbindet die Stopps nicht.
 
 ### 5. Karten- und externe Kartenlinks
 
@@ -99,20 +105,41 @@ Kann später «Route ansehen» tragen, ersetzt aber keine ehrliche Lückenkennze
 
 **Empfehlung:** Variante B, gespeist aus A. C bleibt gesperrt. D bleibt optional und später.
 
+## R1-Korrekturen
+
+**D0-R1.1** `tageskandidaten()` nimmt für den vorhergehenden Eintrag nur dessen Zielort und für den nachfolgenden nur dessen Startort. Fehlt der richtungsbezogene Endpunkt, bleibt der Stand `ort_fehlt`. Der jeweils andere Endpunkt wird nicht eingesetzt.
+
+**D0-R1.2** Die Tagesfolge kommt aus `etappenAgenda().vorschau`. Strukturierter Flug, reine Endzeit und ungültige Angaben folgen dem Agenda-Vertrag. Bei mehr als drei Einträgen ist `reihenfolgeVollstaendig` falsch, die Architekturgrenze steht im Diagnosetext, und es entstehen keine Stopp-Paare aus einer nachgebauten Vollfolge.
+
+**D0-R1.3** `vonStoppId` / `nachStoppId` sind Eintrags- oder Etappenkennungen. Place-IDs bleiben in `von.placeId` / `nach.placeId`. `kanteId` erhält die bestehende Kantenreferenz. Wiederholte Aufenthalte mit derselben Place-ID bleiben über `stage-basel-1` und `stage-basel-2` unterscheidbar.
+
+**D0-R1.4** PASS verlangt konkrete Objekte. Eine leere Trefferliste allein reicht nicht. Die fehlende Springfield-Kante ist eine eigene PASS-Bedingung.
+
+`laufen.ts` bleibt unverändert, weil R1 diese Datei nicht im Schreibkorridor hat. Der Lauf führt trotzdem alle 17 Proben aus `alleGegenproben()` aus. Die Schlusszeile «8/8» stammt vom unveränderten Skript und zählt die R1-Fälle nicht mit.
+
 ## Pflicht-Gegenproben
 
 Aufruf: `node --import tsx scripts/workspace-rp-weg-d0/laufen.ts`
 
 | Nr. | Gegenprobe | Ergebnis |
 | --- | --- | --- |
-| 1 | Zwei Stopps mit bekannten Orten → eindeutige Verbindungskandidaten | PASS. Tageskandidat `place-kunstmuseum`→`place-museumscafe` eindeutig. Aufenthalt Basel→Bern eingetragen. |
-| 2 | Fehlender Ort eines Planpunkts → keine erfundene Position | PASS. Stand `ort_fehlt`. Hotel/Besuch auf der Karte ohne Position. |
-| 3 | Leerer Reisetag → keine künstliche Verbindung | PASS. `day-leer-2` ohne Stopps und ohne Kandidaten. |
-| 4 | Zwei gleichnamige Orte → keine unbelegte Zuordnung | PASS. Diagnose `mehrdeutig`. Bestehende Kante Springfield→Springfield fehlt, weil `kanten.ts` die Namen gleichsetzt. |
-| 5 | Nachtzug oder Nachtflug → keine Duplizierung des Originaleintrags | PASS. Original genau einmal. Ankunftstag nur Fortsetzungshinweis. |
-| 6 | Bestätigte Buchung → vollständig unverändert | PASS. Status `booked`, Preis 640, Zeiten und Bestätigung unverändert. |
-| 7 | Offene oder mehrdeutige Strecke → ehrliche Kennzeichnung | PASS. `planStrecken` und Diagnose: `unklar`, `unklar`, `offen`. |
-| 8 | Fehlende Wegezeit → keine geschätzte Dauer ohne Grundlage | PASS. Alle Diagnose-Kandidaten `dauerMinuten: null`. Kantendauer leer. Transferdauer ohne Zeitzonen offen. |
+| D0-1 | Zwei Stopps mit bekannten Orten → eindeutige Verbindungskandidaten | PASS. Tageskandidat `stop-tram-museum`→`stop-tram-park`, Orte `place-kunstmuseum`→`place-museumscafe`. Kante `connection:stage-basel:stage-bern` eingetragen, Stopps `stage-basel`→`stage-bern`. |
+| D0-2 | Fehlender Ort eines Planpunkts → keine erfundene Position | PASS. Genau ein Kandidat `ort_fehlt`. Zwei Kartenpunkte Hotel/Besuch ohne Position. |
+| D0-3 | Leerer Reisetag → keine künstliche Verbindung | PASS. `day-leer-2` mit Anzahl 0, ohne Stopps und ohne Kandidaten. |
+| D0-4 | Zwei gleichnamige Orte → keine unbelegte Zuordnung | PASS. `mobilitaetsAbdeckung` liefert 0 Kanten. Lücke `stage-springfield-a`→`stage-springfield-b` ist `mehrdeutig`. |
+| D0-5 | Nachtzug oder Nachtflug → keine Duplizierung des Originaleintrags | PASS. Original genau einmal. Ankunftstag leer, nur ein Fortsetzungshinweis. |
+| D0-6 | Bestätigte Buchung → vollständig unverändert | PASS. Gesamter Graph unverändert. Status `booked`, Preis 640 CHF, Zeiten und Bestätigung unverändert. |
+| D0-7 | Offene oder mehrdeutige Strecke → ehrliche Kennzeichnung | PASS. Genau drei Strecken: `unklar`, `unklar`, `offen`. |
+| D0-8 | Fehlende Wegezeit → keine geschätzte Dauer ohne Grundlage | PASS. Genau vier Kandidaten, alle `dauerMinuten: null`. Drei Transfers ohne berechnete Dauer. |
+| R1-1 | Fehlender Ankunftsort bei bekanntem Abfahrtsort | PASS. Start `place-hotel-rhein` bleibt. Kandidat `ort_fehlt`, `von` leer, kein Ersatz durch den Start. |
+| R1-2 | Fehlender Abfahrtsort bei bekanntem Ankunftsort | PASS. Ziel `place-park-rhein` bleibt. Kandidat `ort_fehlt`, `nach` leer, kein Ersatz durch das Ziel. |
+| R1-3 | Strukturierter Flug mit eigener Abflugzeit | PASS. Agenda-Label `2. Jan. 2027 · 00:30`, nicht `12:34`. Folge `stop-frueh`, `stop-strukturflug`. |
+| R1-4 | Eintrag mit ausschliesslicher Endzeit | PASS. Folge `stop-mit-start`, `stop-nur-ende`. Labels `10:00` und `Bis 17:00`. |
+| R1-5 | Ungültige Zeit- oder Datumsangabe | PASS. `datumUngueltig=true`, Label `Zeit prüfen`. |
+| R1-6 | Tagesfolge mit mehr als drei Einträgen | PASS. Anzahl 4, Vorschau drei IDs, `reihenfolgeVollstaendig=false`, Architekturgrenze gesetzt, 0 Kandidaten. |
+| R1-7 | Wiederholter Aufenthalt mit derselben Place-ID | PASS. Etappen `stage-basel-1` und `stage-basel-2` bleiben getrennt. Kanten nutzen diese Etappen-IDs, nicht `place-basel`. |
+| R1-8 | Exakter Springfield-Befund einschliesslich fehlender kanonischer Kante | PASS. `bestimmbar=true`, 0 Kanten, 0 `planStrecken`, `connection:stage-springfield-a:stage-springfield-b` fehlt, Diagnose-Lücke `mehrdeutig`. |
+| R1-9 | Vollständige Unverändertheit des Reisegraphen bei bestätigter Buchung | PASS. `structuredClone`-Vergleich gleich, Buchung `booked`. |
 
 Rohdaten: `scripts/workspace-rp-weg-d0/nachweis-lauf.json`.
 
@@ -164,4 +191,4 @@ Algorithmus `git hash-object` auf Basis `53d85c310e9aa9962a3f952c152534ecbf19610
 
 ## STOP
 
-Kein Ready, kein Merge, kein Deploy. Nächster Schritt: unabhängige Exact-Head-Abnahme durch den Technical Lead.
+Kein Ready, kein Merge, kein Deploy. Nächster Schritt: unabhängige R1-Nachabnahme durch den Technical Lead.

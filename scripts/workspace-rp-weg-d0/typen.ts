@@ -34,8 +34,13 @@ export type WegKandidat = {
   id: string
   art: 'tagesstopp' | 'aufenthalt'
   tagId: string | null
+  /** Kanonische Eintrags- oder Etappenkennung. Keine Place-ID. */
   vonStoppId: string
   nachStoppId: string
+  vonEtappeId: string | null
+  nachEtappeId: string | null
+  /** Bestehende Kantenkennung, sonst `null`. */
+  kanteId: string | null
   von: OrtLesart
   nach: OrtLesart
   stand: KandidatStand
@@ -49,6 +54,13 @@ export type TagesDiagnose = {
   tagId: string
   dayIndex: number
   leer: boolean
+  agendaAnzahl: number
+  vorschauIds: string[]
+  agendaLabels: string[]
+  datumUngueltig: boolean
+  reihenfolgeQuelle: 'etappenAgenda.vorschau'
+  reihenfolgeVollstaendig: boolean
+  architekturgrenze: string | null
   stoppIds: string[]
   kandidaten: WegKandidat[]
 }
@@ -70,7 +82,8 @@ export type FixtureReise = {
 }
 
 export type GegenprobeErgebnis = {
-  nummer: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+  nummer: number
+  gruppe: 'D0' | 'R1'
   name: string
   bestanden: boolean
   beobachtung: string
