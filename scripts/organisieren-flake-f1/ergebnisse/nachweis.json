@@ -1,0 +1,90 @@
+{
+  "fehlgeschlagen": 0,
+  "laeufe": [
+    {
+      "name": "datei",
+      "status": 0,
+      "ms": 98550,
+      "fehlgeschlagen": false,
+      "zusammenfassung": [
+        "ok 1 - Organisieren: Bedienung der fünf Suchen",
+        "# tests 7",
+        "# pass 7",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 98514.330814"
+      ],
+      "ausschnitt": []
+    },
+    {
+      "name": "1387",
+      "status": 0,
+      "ms": 10879,
+      "fehlgeschlagen": false,
+      "zusammenfassung": [
+        "ok 1 - Organisieren: Bedienung der fünf Suchen",
+        "# tests 1",
+        "# pass 1",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 10843.526585"
+      ],
+      "ausschnitt": []
+    },
+    {
+      "name": "grenzen-unterkunft",
+      "status": 0,
+      "ms": 18849,
+      "fehlgeschlagen": false,
+      "zusammenfassung": [
+        "ok 1 - Organisieren: Bedienung der fünf Suchen",
+        "# tests 1",
+        "# pass 1",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 18815.588271"
+      ],
+      "ausschnitt": []
+    },
+    {
+      "name": "grenzen-flug",
+      "status": 0,
+      "ms": 15157,
+      "fehlgeschlagen": false,
+      "zusammenfassung": [
+        "ok 1 - Organisieren: Bedienung der fünf Suchen",
+        "# tests 1",
+        "# pass 1",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 15124.108777"
+      ],
+      "ausschnitt": []
+    },
+    {
+      "name": "grenzen-verbindung",
+      "status": 0,
+      "ms": 13445,
+      "fehlgeschlagen": false,
+      "zusammenfassung": [
+        "ok 1 - Organisieren: Bedienung der fünf Suchen",
+        "# tests 1",
+        "# pass 1",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 13411.230505"
+      ],
+      "ausschnitt": []
+    }
+  ]
+}
