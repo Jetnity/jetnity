@@ -153,10 +153,12 @@ Gleicher Production-Build `pnOLFqeWY-XYRNq5xFnkR`, Skript-SHA-256 `fbaf9bd4b12ff
 
 | Fall | Ergebnis | Dauer |
 | --- | --- | --- |
-| Desktop Chromium | PASS | 23251 ms |
-| Mobile Chromium | PASS | 23696 ms |
-| iPhone WebKit | PASS | 21714 ms |
-| Small mobile Chromium, 320 px | PASS | 23398 ms |
+| Desktop Chromium | PASS | 23931 ms |
+| Mobile Chromium | PASS | 24178 ms |
+| iPhone WebKit | PASS | 21495 ms |
+| Small mobile Chromium, 320 px | PASS | 23983 ms |
+
+Die Matrix ist an Head `d6455c676f6a486661987f5565220a13c2d10895`, Tree `d0a29f4b59ea1ba15b3b0e43afd844668f6f9553`, Build `pnOLFqeWY-XYRNq5xFnkR` und Skript-SHA-256 `fbaf9bd4b12ff168f932626b18b452b34aa2fb41bdf6a22e30ea95270f77e6e6` gebunden.
 
 Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/r2/`.
 
