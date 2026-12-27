@@ -81,16 +81,22 @@ if (!skipBuild) {
 const buildId = readFileSync('.next/BUILD_ID', 'utf8').trim()
 const server = spawn('npx', ['next', 'start', '--hostname', '127.0.0.1', '--port', String(httpPort)], {
   env: isolatedEnv,
-  stdio: ['ignore', 'pipe', 'pipe'],
+  detached: true,
+  stdio: 'ignore',
 })
 let tls = null
+const stop = child => {
+  if (!child?.pid) return
+  try { process.kill(-child.pid, 'SIGTERM') } catch { try { child.kill('SIGTERM') } catch {} }
+}
 try {
   await waitFor(`http://127.0.0.1:${httpPort}/reisen`)
   const served = await fetchText(`http://127.0.0.1:${httpPort}/_next/static/${buildId}/_buildManifest.js`)
   if (served.status !== 200) throw new Error(`served build ${buildId} not found`)
   const certDir = arg('--cert-dir', '/tmp/stay22-audit-r1/tls')
   tls = spawn(process.execPath, ['scripts/premium-redesign-a/tls-proxy.mjs', String(httpsPort), String(httpPort), certDir], {
-    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
+    stdio: 'ignore',
   })
   await waitFor(`https://127.0.0.1:${httpsPort}/reisen`)
   const bindung = {
@@ -154,6 +160,6 @@ try {
   writeFileSync(`${outDir}/matrix.json`, JSON.stringify({ bindung, results, gegenprobe }, null, 2) + '\n')
   writeFileSync(`${outDir}/hashes.json`, JSON.stringify({ protectedCount: protectedFiles.length, hashes: bindung.protectedHashes }, null, 2) + '\n')
 } finally {
-  server.kill('SIGTERM')
-  tls?.kill('SIGTERM')
+  stop(server)
+  stop(tls)
 }
