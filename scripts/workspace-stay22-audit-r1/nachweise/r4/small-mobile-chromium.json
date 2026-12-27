@@ -1,0 +1,13 @@
+{
+  "label": "Small mobile Chromium",
+  "base": "http://127.0.0.1:3970",
+  "status": "PASS",
+  "ms": 22763,
+  "stdout": "Small mobile Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+  "stderr": "",
+  "bindung": {
+    "head": "f6783b696271ac5b62d6413e276489c32c73271a",
+    "buildId": "yXFRrKQwmIPtQGRrN5DhP",
+    "scriptSha256": "3fb9d4cf9f0ef4191071ae6fd09cf934f322fabada61f058dc45b8b4eedc0073"
+  }
+}

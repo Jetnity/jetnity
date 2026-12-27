@@ -1,0 +1,200 @@
+
+> jetnity@1.0.0 prebuild
+> npm run check:setup
+
+
+> jetnity@1.0.0 check:setup
+> tsx check-jetnity-setup.ts
+
+
+🚀 Jetnity Setup-Check (Mega Pro)
+
+• Root: /agent/repos/jetnity
+
+🔎 Dateien – müssen existieren
+✅ tsconfig.json gefunden
+✅ lib/supabase/client.ts gefunden
+✅ lib/supabase/server.ts gefunden
+✅ types/supabase.ts gefunden
+
+🧹 Verbotene/alte Imports
+✅ Import-Scan abgeschlossen
+
+⚙️  tsconfig.json
+✅ baseUrl ist "."
+✅ Pfadalias @/* korrekt
+✅ strict ist aktiv
+✅ moduleResolution "bundler" ok
+
+📦 package.json – Versionen
+✅ next 16.5.2
+✅ @supabase/ssr ^0.6.1
+
+🖼️ next.config.* – Images
+✅ next.config.js: images{} gefunden
+✅ next.config.js: images.remotePatterns ok
+
+🔐 .env / .env.local – Schlüssel
+⚠️  Keine .env/.local gefunden
+
+------------------------------------------------
+⚠️  Warnings: 1
+------------------------------------------------
+
+
+> jetnity@1.0.0 build
+> next build
+
+▲ Next.js 16.5.2 (Turbopack)
+✓ Running next.config.js took 18ms
+- Experiments (use with caution):
+  · optimizePackageImports
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 12.8s
+  Running TypeScript ...
+  Finished TypeScript in 57s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/33) ...
+  Generating static pages using 3 workers (8/33) 
+  Generating static pages using 3 workers (16/33) 
+  Generating static pages using 3 workers (24/33) 
+✓ Generating static pages using 3 workers (33/33) in 498ms
+  Finalizing page optimization ...
+
+Route (app)                                       Revalidate  Expire
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /account
+├ ƒ /account/bookings
+├ ƒ /account/merkliste
+├ ƒ /account/security
+├ ƒ /account/settings
+├ ƒ /account/travellers
+├ ƒ /account/ui-audit/w2-angebot
+├ ƒ /account/welt
+├ ƒ /admin
+├ ƒ /admin/analytics
+├ ƒ /admin/content
+├ ƒ /admin/content/editor
+├ ƒ /admin/localization
+├ ○ /admin/login
+├ ƒ /admin/marketing
+├ ƒ /admin/mfa
+├ ƒ /admin/official-truth/at-50-method
+├ ƒ /admin/official-truth/at-method
+├ ƒ /admin/official-truth/at-source-v3
+├ ƒ /admin/official-truth/guard
+├ ƒ /admin/official-truth/import
+├ ƒ /admin/official-truth/method
+├ ƒ /admin/payments
+├ ƒ /admin/provider-ops
+├ ƒ /admin/security
+├ ƒ /admin/settings
+├ ƒ /admin/system-health
+├ ƒ /admin/users
+├ ƒ /api/account/export
+├ ƒ /api/activities/search
+├ ƒ /api/activities/viator/check
+├ ƒ /api/activities/viator/detail
+├ ƒ /api/activities/viator/schedule
+├ ƒ /api/admin/content/cms
+├ ƒ /api/admin/marketing/drafts/apply
+├ ƒ /api/admin/marketing/drafts/confirm
+├ ƒ /api/admin/marketing/drafts/read
+├ ƒ /api/admin/official-truth/at-source-v3
+├ ƒ /api/admin/official-truth/method
+├ ƒ /api/admin/payments/breakdown
+├ ƒ /api/admin/payments/list
+├ ƒ /api/admin/payments/refund
+├ ƒ /api/admin/payments/refunds
+├ ƒ /api/admin/payments/summary
+├ ƒ /api/admin/payments/webhooks
+├ ƒ /api/admin/provider-ops
+├ ƒ /api/admin/security/block
+├ ƒ /api/admin/security/events
+├ ƒ /api/admin/security/list
+├ ƒ /api/admin/security/summary
+├ ƒ /api/admin/security/unblock
+├ ƒ /api/admin/system-health
+├ ƒ /api/auth/wiederherstellungscodes
+├ ƒ /api/auth/wiederherstellungscodes/einloesen
+├ ƒ /api/cms/inspiration
+├ ƒ /api/flights/search
+├ ƒ /api/hotels/search
+├ ƒ /api/internal/readiness/ch-de-dev-refresh
+├ ƒ /api/internal/readiness/ch-de-owner-guard
+├ ƒ /api/internal/readiness/ch-de-owner-import
+├ ƒ /api/internal/readiness/ch-de-prod-refresh
+├ ƒ /api/internal/readiness/ch-de-visa-tick
+├ ƒ /api/kayak/preview
+├ ƒ /api/mobility/omio
+├ ƒ /api/mobility/search
+├ ƒ /api/mobility/twelve-go-timetable
+├ ƒ /api/readiness/accepted-store
+├ ƒ /api/readiness/at-visa
+├ ƒ /api/readiness/ch-de-application
+├ ƒ /api/readiness/ch-de-visa
+├ ƒ /api/readiness/requirements
+├ ƒ /api/reisekarte/weg
+├ ƒ /api/reisewetter
+├ ƒ /api/rental-cars/discovercars
+├ ƒ /api/rental-cars/search
+├ ƒ /api/safety/evaluate
+├ ƒ /api/search/airports
+├ ƒ /api/search/places
+├ ƒ /api/seasonal/evaluate
+├ ƒ /api/travel-images
+├ ƒ /api/travel-images/verwendet
+├ ○ /apple-icon.png
+├ ○ /auth/callback
+├ ○ /auth/update-password
+├ ƒ /auth/zwei-faktor
+├ ○ /datenquellen
+├ ○ /einreise
+├ ƒ /einreise/betrieb
+├ ƒ /embed/getyourguide
+├ ƒ /embed/trip-map
+├ ƒ /embed/viator
+├ ƒ /entdecken
+├ ○ /icon.png
+├ ƒ /impressum
+├ ○ /konto-geloescht
+├ ƒ /login
+├ ○ /manifest.webmanifest
+├ ƒ /planen
+├ ƒ /privacy
+├ ƒ /register
+├ ƒ /reisen
+├ ƒ /reisen/[tripId]
+├ ƒ /reisen/[tripId]/kartenvorschau
+├ ƒ /reisen/[tripId]/kartenvorschau/aktivitaeten
+├ ƒ /reisen/[tripId]/kartenvorschau/fluege
+├ ƒ /reisen/[tripId]/kartenvorschau/unterkunft
+├ ○ /robots.txt
+├ ○ /sitemap.xml                                          1h      1y
+├ ○ /terms
+├ ƒ /ui-audit/account
+├ ƒ /ui-audit/account-settings-security
+├ ƒ /ui-audit/account-travellers
+├ ƒ /ui-audit/activities
+├ ƒ /ui-audit/admin-provider-ops
+├ ƒ /ui-audit/admin-system-health
+├ ƒ /ui-audit/flight-discovery
+├ ƒ /ui-audit/hotel-discovery
+├ ƒ /ui-audit/meine-reisen
+├ ƒ /ui-audit/runtime
+├ ƒ /ui-audit/trip-workspace
+└ ƒ /unauthorized
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+Browserslist: browsers data (caniuse-lite) is 15 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+warn - The `min-*` and `max-*` variants are not supported with a `screens` configuration containing objects.
