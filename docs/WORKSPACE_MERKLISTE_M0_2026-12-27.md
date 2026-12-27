@@ -1,12 +1,13 @@
 # MERKLISTE-M0 – Bestands- und Architekturanalyse
 
-Stand: 27.12.2026  
-Auftrag: Verbindlicher TL-Auftrag «Arbeitsplan Update 14», Auftrag E, Priorität 1, PO-Punkt 6  
-Basis: `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3`  
+Stand: 27.12.2026, Sync auf `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Auftrag: Verbindlicher TL-Auftrag «Arbeitsplan Update 14», Auftrag E MERKLISTE-M0, danach MERKLISTE-M0-SYNC-1  
+Ausgangsbasis M0: `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3`  
+Zielbasis SYNC-1: `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`  
 Branch: `diagnose/workspace-merkliste-m0-20261227`  
-Schreibkorridor: dieses Dokument und `scripts/workspace-merkliste-m0/**`  
-Referenz, nur gelesen: PR #1407, Branch `integration/workspace-a-d-20261227`, Exact-Head `1829e74eddb8b9528f9539aec567a73205223869`  
-Kein Ready, kein Merge, kein Production-Deploy, CHF 0. Keine Produktimplementierung, keine Provider-Aufrufe, keine neuen Abhängigkeiten.
+Schreibkorridor SYNC-1: dieses Dokument, `scripts/workspace-merkliste-m0/hashes.mjs`, `inventar.mjs`, `korridor.mjs` und `scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/**`  
+Historische Evidence unter `scripts/workspace-merkliste-m0/nachweise/*.json` und `pruefen.mjs` bleibt unverändert.  
+Kein Ready, kein Merge, kein Production-Deploy, CHF 0. Keine Produktimplementierung, keine Provider-Aufrufe, keine neuen Abhängigkeiten. MERKLISTE-M1 bleibt HOLD.
 
 `docs/ACTIVE_WORK_STATUS.md` bleibt unverändert, weil der Schreibkorridor 0 Bestandsdateien erlaubt. Dieser Bericht ist der persistierte Arbeitsstand dieses Diagnoseblocks.
 
@@ -16,11 +17,11 @@ Eine einheitliche Merkliste über alle Organisieren-Kategorien ist heute nur dor
 
 ## 2. Ausgangslage und Methode
 
-Geprüft wurde der Arbeitsbaum auf Exact-Head `e14cdfabc550455be0147c3cf0ac73938a8a38d3`. Jede Aussage unten nennt Datei, Symbol und Zeile. Das Inventarskript `scripts/workspace-merkliste-m0/inventar.mjs` bestätigt 37 Pflichtnadeln. PR #1407 wurde mit `git fetch` und `git diff`/`git show` gelesen und nicht gemergt.
+M0 prüfte den Arbeitsbaum auf Exact-Head `e14cdfabc550455be0147c3cf0ac73938a8a38d3`. SYNC-1 bestätigt dasselbe Inventar auf der neuen Organisieren-Oberfläche von `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`. Jede Aussage unten nennt Datei, Symbol und Zeile. Das Inventarskript bestätigt die Pflichtnadeln erneut. Die historischen 37 Nadeln aus M0 bleiben in `nachweise/inventar.json`.
 
-Organisieren hat fünf Reiter, nicht sechs: Flüge, Unterkunft, Aktivitäten, Mietwagen, Verbindungen (`components/trips/organisieren/Organisieren.tsx` Zeilen 30–36 und 189–202). 12Go ist kein eigener Reiter. Der 12Go-Fahrplan erscheint in Verbindungen unter der Omio-Strecke (`components/trips/organisieren/omio/Fahrplan.tsx` Zeilen 8–28, eingebunden in `OmioVergleich.tsx` Zeile 305).
+Organisieren hat fünf Reiter, nicht sechs: Flüge, Unterkunft, Aktivitäten, Mietwagen, Verbindungen (`components/trips/organisieren/Organisieren.tsx` Zeilen 29–35 und 173–186). 12Go ist kein eigener Reiter. Der 12Go-Fahrplan erscheint in Verbindungen unter der Omio-Strecke (`components/trips/organisieren/omio/Fahrplan.tsx` Zeilen 8–28, eingebunden in `OmioVergleich.tsx` Zeile 305).
 
-Auf #1407 ändern sich in diesem Bestand nur `Organisieren.tsx` und `OrganisierenBestand.tsx`: Der Block «Das hast du schon» wandert aus Organisieren in den Reiseplan. Die sechs Anbieterpfade, die Herz-Komponenten und `saved_offers` sind auf #1407 unverändert. Die Merkliste-Diagnose gilt deshalb für `main` und für den gelesenen #1407-Stand gleich.
+Auf der Zielbasis ändern sich in diesem Bestand `Organisieren.tsx` und `OrganisierenBestand.tsx`: Der Block «Das hast du schon» steht nicht mehr in Organisieren, sondern kompakt im Reiseplan (`components/trips/reiseplan/InDeinerReise.tsx`). Die sechs Anbieterpfade, die Herz-Komponenten und `saved_offers` sind unverändert. `DESIGN_SYSTEM.md` ändert nur den hellen Seitengrund, nicht Abschnitt 6.15 zum Merken.
 
 Verbindliche Produktgrenze aus ADR-0277 (`DECISIONS.md` Zeilen 7189–7205): Gemerkt wird mit `Merkherz` auf der Karte. Ein Herz neben eingebetteten Flug-, Hotel- und Aktivitätslisten, das nur die Suche merkt, wurde verworfen, weil es ein konkretes Angebot vortäuscht. Einzelne Angebote in Travelpayouts, Stay22, Viator und GetYourGuide liegen in fremden Rahmen und können dort kein Jetnity-Herz tragen.
 
@@ -30,7 +31,7 @@ Verbindliche Produktgrenze aus ADR-0277 (`DECISIONS.md` Zeilen 7189–7205): Gem
 
 | Gegenstand | Beleg |
 | --- | --- |
-| Einstieg in Organisieren | `Organisieren.tsx` Zeile 202: `DiscoverCarsMietwagen` |
+| Einstieg in Organisieren | `Organisieren.tsx` Zeile 186: `DiscoverCarsMietwagen` |
 | Eigene Angebotskarten | `components/trips/rental/DiscoverCarsMietwagen.tsx` Zeilen 235–239: `OfferCard` plus `RentalHeart` |
 | Angebotskennung | `lib/providers/discovercars/search/contract.ts` Zeile 76: `offer_id`; Zeile 95: `url.web` nur DiscoverCars-Offer-Pfad |
 | Herz | `components/saved-offers/RentalHeart.tsx` Zeilen 20–30: merken und entfernen |
@@ -246,13 +247,20 @@ Nur nach einem neuen versionierten Auftrag:
 
 Nicht in M1: Stay22-Rahmen, Travelpayouts-Rahmen, Viator-Widget, GetYourGuide-Widget, DiscoverCars-Widget, Production, neue Anbieteraufrufe ausser dem bestehenden `saveRentalOffer`.
 
-### 7.3 Reihenfolge
+### 7.3 PO-GO und HOLD für M1
 
-1. PO-Entscheid: Bleiben Verbindungen gerätebezogen, oder kommen Omio-Modus und 12Go-Fahrplanhinweis als gekennzeichnete Referenz ins Konto?
-2. PO-Entscheid: Darf eine Suche gemerkt werden, wenn die Beschriftung «Suche» sagt und kein Angebot vortäuscht?
-3. Erst danach M1 für den freigegebenen Teil.
+Sasa hat die offenen Produktfragen mit PO-GO entschieden. M0-SYNC-1 dokumentiert den Entscheid. MERKLISTE-M1 bleibt HOLD bis zu einem separaten Implementierungsauftrag.
 
-Ohne Entscheid 1 bleibt M1 auf der Kontoliste: Leertext und Kategorien müssen Verbindungen nicht so darstellen, als lägen sie schon im Konto.
+1. Omio-Verbindungen und 12Go-Fahrplanhinweise gehören in die persönliche Konto-Merkliste.
+2. Unterkunfts-Suchen und Flug-Suchen dürfen ausdrücklich gemerkt werden.
+3. Gemerkte Suchen müssen von Einzelangeboten unterscheidbar sein.
+4. Fahrplanhinweise sind keine bestätigten Reservierungen.
+5. Drittanbieter-Widgets bleiben unverändert. Kein Eingriff in Stay22, Travelpayouts, Viator oder GetYourGuide.
+6. Keine erfundenen Angebotsdaten, Preise oder Buchungsbestätigungen.
+
+Konkrete Angebote bleiben von allgemeinen Suchkontexten getrennt. Ein Mietwagen mit `offer_id`, eine Aktivität mit Produktadresse und ein manuell erfasstes konkretes Angebot sind Einzelangebote. Eine Stay22- oder Flugsuche ist eine Suche. Ein Omio-Modus und ein 12Go-Fahrplanhinweis sind Verbindungshinweise, keine Abfahrt und keine Reservierung.
+
+ADR-0277 bleibt die Grenze gegen ein Herz, das eine Suche als konkretes Angebot vortäuscht. Der PO-GO erlaubt das Merken einer Suche nur mit sichtbarer Suchbeschriftung.
 
 ### 7.4 Risiken
 
@@ -260,7 +268,7 @@ Ohne Entscheid 1 bleibt M1 auf der Kontoliste: Leertext und Kategorien müssen V
 - 12Go- und Omio-Karten als konkrete Abfahrt zu merken erzeugt eine falsche Buchungsnähe
 - Gastübernahme ohne eigenen Vertrag verliert lokale Omio-Einträge oder schreibt sie dem falschen Konto zu
 - `saveRentalOffer` bleibt ein Provider-Aufruf; andere Kategorien haben diesen Aufruf nicht
-- #1407 verschiebt den Organisieren-Bestand, ändert die Merkliste aber nicht; M1 muss den dann gültigen `main` neu lesen
+- Der Organisieren-Bestand steht nach dem Sync im Reiseplan; die Merkliste-Pfade bleiben gleich. M1 muss den dann gültigen `main` neu lesen
 
 ### 7.5 Abnahme für M1
 
@@ -276,16 +284,12 @@ Ohne Entscheid 1 bleibt M1 auf der Kontoliste: Leertext und Kategorien müssen V
 
 ## 8. Was M0 nicht entscheidet
 
-M0 ändert keinen Produktcode. M0 führt keine Migration aus. M0 merged #1407 nicht. Die Such-merken-Alternative ist ein Konzept für den Fall, dass kein konkretes Angebot vorliegt. Ihre Einführung braucht eine neue PO-Entscheidung, weil ADR-0277 das vortäuschende Such-Herz verworfen hat.
+M0 ändert keinen Produktcode. M0 führt keine Migration aus. Der PO-GO aus SYNC-1 ist dokumentiert, aber nicht umgesetzt. MERKLISTE-M1 bleibt HOLD.
 
-## 9. Nachweise dieses Branches
+## 9. Nachweise M0 auf der Ausgangsbasis
 
 Skripte: `scripts/workspace-merkliste-m0/pruefen.mjs`.  
-Ausgaben: `scripts/workspace-merkliste-m0/nachweise/`.
-
-Die Hash-Prüfung vergleicht jede auf `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3` verfolgte Datei mit dem Arbeitsbaum. Abweichungen ausserhalb des Schreibkorridors lassen das Skript fehlschlagen.
-
-Lokal auf diesem Arbeitsbaum, vor dem Commit:
+Ausgaben: `scripts/workspace-merkliste-m0/nachweise/`. Diese Dateien bleiben der historische M0-Stand auf `e14cdfabc`.
 
 | Lauf | Ergebnis |
 | --- | --- |
@@ -295,6 +299,55 @@ Lokal auf diesem Arbeitsbaum, vor dem Commit:
 | `npm run lint` | 0 Fehler, 227 bestehende Warnungen |
 | `npm run build` | PASS |
 
-Der massgebende CI-Stand steht im Draft-PR.
+## 10. SYNC-1 auf `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`
 
-STOP zur unabhängigen TL-Abnahme durch «Arbeitsplan Update 14».
+Reguläre Merge-Synchronisation, kein Rebase, kein Force-Push. Main-CI #5431 auf dieser Zielbasis war 12/12 SUCCESS. `origin/main` stand beim Start von SYNC-1 auf genau diesem SHA.
+
+### 10.1 Vorgelagerte Main-Änderungen seit `e14cdfabc`
+
+| Merge auf `main` | Grund |
+| --- | --- |
+| #1406 `5b212d702` | Official Truth AT-V1-S4-D1 Readback-Vertrag. Keine Merkliste-Datei. |
+| #1410 `53d85c310` | M04-N11-D2 Katalog-Diff und Hosted-Pins. Keine Merkliste-Datei. |
+| #1407 `5fac559aa` | WORKSPACE-A-D: Startseite, Navigation/Planen, Reiseplan-Bestand, heller Canvas. Organisieren verliert den Bestandsblock; die sechs Suchpfade bleiben. |
+
+### 10.2 Hash-Pins alt und neu
+
+Unverändert bleiben alle Herz-, Vertrags- und Anbieterdateien der sechs Pfade. Geändert sind nur die Organisieren-Hülle und der Canvas-Token:
+
+| Datei | Blob `e14cdfabc` | Blob `5fac559aa` | Grund |
+| --- | --- | --- | --- |
+| `components/trips/organisieren/Organisieren.tsx` | `84f875a4d85c345694d8630d8157d5f3544d08b7` | `2d9d31600477f2809292aff18291666ef5336d2e` | Bestand wandert in den Reiseplan |
+| `components/trips/organisieren/OrganisierenBestand.tsx` | `065bcba3653f5bd8568c3fff5b2d20f64f7fdb72` | `06566761adf89d6528e559e3c62c4d7c296b8919` | optionale Reiseplan-Überschrift |
+| `DESIGN_SYSTEM.md` | `0b22a046dd175b6567c5497ad58844f0ce4b6fea` | `7b15d0c40f0adce086300b9f5fb1eaba49ba5190` | heller Seitengrund `#F2F7F4`; Abschnitt 6.15 Merken unverändert |
+
+Die vollständige Pin-Liste steht in `scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hash-deltas.txt`.
+
+### 10.3 Sechs Pfade auf der neuen Oberfläche
+
+Erneut bestätigt, ohne fachliche Abweichung:
+
+1. Mietwagen: eigene DiscoverCars-Karten und Konto-Herz, Blob unverändert.
+2. Aktivitäten / Viator: eigene Karten und Ideen-Herz; Widgets ohne Herz, Blobs unverändert.
+3. Unterkunft / Stay22: weiter nur Suchkontext im iFrame, Blob unverändert.
+4. Flüge: weiter iFrame oder Booking.com-Linkout, Blobs unverändert.
+5. Omio: eigene Richtwertkarten, Merken weiter nur `localStorage`, Blob unverändert.
+6. 12Go: Fahrplan-Karten ohne Herz, Blob unverändert.
+
+Die Einstiege liegen jetzt in `Organisieren.tsx` Zeilen 173–186, weil der Bestandsblock fehlt. Die Komponenten selbst sind dieselben.
+
+### 10.4 Nachweise SYNC-1
+
+Skripte schreiben nur nach `scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/`. Die Hash-Prüfung vergleicht jede auf `main` `5fac559aa` verfolgte Datei mit dem Arbeitsbaum.
+
+Lokal auf dem Sync-Arbeitsbaum:
+
+| Lauf | Ergebnis |
+| --- | --- |
+| Inventar / Hashes / Korridor | 43/43 Nadeln, 11555 Bestandsdateien unverändert, historische Evidence unverändert |
+| `npm run check:exports` | PASS, 2435 Dateien, 0 unbegründete Exporte |
+| `npm run typecheck` | PASS |
+| `npm run lint` | 0 Fehler, 228 bestehende Warnungen |
+| `npm run build` | PASS |
+
+STOP zur unabhängigen TL-Abnahme durch «Arbeitsplan Update 14». MERKLISTE-M1 bleibt HOLD.

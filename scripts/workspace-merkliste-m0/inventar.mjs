@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /**
- * MERKLISTE-M0: repository inventory of the six Organisieren paths and the
- * existing merkliste contracts. Reads files only. No provider calls.
+ * MERKLISTE-M0 / SYNC-1: repository inventory of the six Organisieren paths.
+ * Reads files only. Writes only to nachweise/sync-5fac559a/. Historical
+ * evidence under nachweise/*.json stays unchanged.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const OUT = join(dirname(fileURLToPath(import.meta.url)), 'nachweise')
+const OUT = join(dirname(fileURLToPath(import.meta.url)), 'nachweise/sync-5fac559a')
+const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const ALTBASIS = 'e14cdfabc550455be0147c3cf0ac73938a8a38d3'
 
 function lesen(rel) {
   return readFileSync(join(ROOT, rel), 'utf8')
@@ -35,10 +38,15 @@ const pruefungen = [
   muss('components/trips/organisieren/Organisieren.tsx', "key: 'aktivitaeten'"),
   muss('components/trips/organisieren/Organisieren.tsx', "key: 'mietwagen'"),
   muss('components/trips/organisieren/Organisieren.tsx', "key: 'verbindungen'"),
+  muss('components/trips/organisieren/Organisieren.tsx', '<Flugsuche'),
+  muss('components/trips/organisieren/Organisieren.tsx', '<Hotelsuche'),
+  muss('components/trips/organisieren/Organisieren.tsx', '<Aktivitaeten'),
+  muss('components/trips/organisieren/Organisieren.tsx', '<OmioImReiseplan'),
+  muss('components/trips/organisieren/Organisieren.tsx', '<DiscoverCarsMietwagen'),
   muss('components/trips/rental/DiscoverCarsMietwagen.tsx', 'RentalHeart'),
   muss('components/saved-offers/RentalHeart.tsx', 'saveRentalOffer'),
   muss('lib/saved-offers/actions.ts', 'export async function saveRentalOffer'),
-  muss('lib/saved-offers/actions.ts', "createRentalSearch(key).detail"),
+  muss('lib/saved-offers/actions.ts', 'createRentalSearch(key).detail'),
   muss('lib/providers/discovercars/search/contract.ts', 'offer_id:'),
   muss('components/trips/organisieren/Aktivitaeten.tsx', 'AktivitaetHerz'),
   muss('components/trips/AktivitaetKarte.tsx', 'AktivitaetHerz'),
@@ -67,13 +75,20 @@ const pruefungen = [
   muss('components/saved-offers/ManualOffer.tsx', 'Der Link führt nicht nur zu einer allgemeinen Suche.'),
   muss('DECISIONS.md', 'ADR-0277'),
   muss('DECISIONS.md', 'Ein Herz neben den eingebetteten Flug-, Hotel- und Aktivitätslisten'),
+  muss('DESIGN_SYSTEM.md', 'Aktivitäten und Mietwagen liegen im Konto, Verbindungen auf dem Gerät'),
 ]
 
 const inventar = {
-  auftrag: 'MERKLISTE-M0',
-  basis: 'e14cdfabc550455be0147c3cf0ac73938a8a38d3',
+  auftrag: 'MERKLISTE-M0-SYNC-1',
+  basis: BASIS,
+  altbasis: ALTBASIS,
   referenzPr1407: '1829e74eddb8b9528f9539aec567a73205223869',
   pruefungen,
+  organisierenOberflaeche: {
+    bestandInOrganisieren: false,
+    suchpfadeUnveraendert: true,
+    hinweis: 'RP-01 verschiebt den Bestand in den Reiseplan. Die sechs Suchpfade bleiben dieselben Komponenten.',
+  },
   pfade: {
     mietwagen: {
       eigeneAngebotsobjekte: true,
