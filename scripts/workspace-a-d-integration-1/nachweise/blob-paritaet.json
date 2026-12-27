@@ -1,0 +1,800 @@
+{
+  "zeit": "2026-12-27T04:17:31.333Z",
+  "main": "e14cdfabc550455be0147c3cf0ac73938a8a38d3",
+  "head": "72409e129fbeb700d547eb1a606084e8a6d8a07d",
+  "tree": "70e87b96a1ede7025b66b9f89e3ca672c8458fb8",
+  "uniqueDateien": 97,
+  "sliceBlobsUnveraendert": 95,
+  "zusammengefuehrteTestdateien": 2,
+  "abweichungen": [],
+  "extraGegenMain": [],
+  "fehlendGegenMain": [],
+  "nachweis": [
+    {
+      "pfad": "app/(public)/page.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "e17d2949811f297144d1e9f6ebba2c00e7a10a74",
+      "integration": "e17d2949811f297144d1e9f6ebba2c00e7a10a74",
+      "ok": true
+    },
+    {
+      "pfad": "app/layout.tsx",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "67ed77b5c14112e43c9c81f17ec83a11b8209e20",
+      "integration": "67ed77b5c14112e43c9c81f17ec83a11b8209e20",
+      "ok": true
+    },
+    {
+      "pfad": "app/manifest.ts",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "c51588e62e329b8dbc882a9f94520d8e7115a139",
+      "integration": "c51588e62e329b8dbc882a9f94520d8e7115a139",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeBegleitung.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "4f9b3142f3c5e003c393b4d138ac1ccf0d37c71c",
+      "integration": "4f9b3142f3c5e003c393b4d138ac1ccf0d37c71c",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeFragen.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "DELETED",
+      "integration": "DELETED",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeHero.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "627009cde41a4257af3ee31c45fefb923ccd1b1d",
+      "integration": "627009cde41a4257af3ee31c45fefb923ccd1b1d",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeInspiration.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "94fbd6552d0ca65383a53b7f1a7086d522611385",
+      "integration": "94fbd6552d0ca65383a53b7f1a7086d522611385",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeMiniUi.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "955bf062870fa54cd8c9a18a9c340d8c0c14e6f9",
+      "integration": "955bf062870fa54cd8c9a18a9c340d8c0c14e6f9",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeNutzen.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "DELETED",
+      "integration": "DELETED",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeProduktfenster.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "f8008d272d2227afc252d048f35de7ba742e55ab",
+      "integration": "f8008d272d2227afc252d048f35de7ba742e55ab",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeReiseBeispiel.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "f8f3f8f238ffc0baa83386bb700314981376d553",
+      "integration": "f8f3f8f238ffc0baa83386bb700314981376d553",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeUnterschied.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "92655a965cd1bebb06b82757499db5a46538fb93",
+      "integration": "92655a965cd1bebb06b82757499db5a46538fb93",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeVertrauen.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "248ebf11c2dbd651d5b9298eec4cf2c632a9af6b",
+      "integration": "248ebf11c2dbd651d5b9298eec4cf2c632a9af6b",
+      "ok": true
+    },
+    {
+      "pfad": "components/home/HomeWerkzeuge.tsx",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "fd1584a6f9137ee1dfc620e24acf66d02e7a704d",
+      "integration": "fd1584a6f9137ee1dfc620e24acf66d02e7a704d",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/organisieren/Organisieren.tsx",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "2d9d31600477f2809292aff18291666ef5336d2e",
+      "integration": "2d9d31600477f2809292aff18291666ef5336d2e",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/organisieren/OrganisierenBestand.tsx",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "06566761adf89d6528e559e3c62c4d7c296b8919",
+      "integration": "06566761adf89d6528e559e3c62c4d7c296b8919",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/planen/planen.css",
+      "art": "slice-blob",
+      "slice": "B",
+      "erwartet": "d7c83c219f70fed32147473ad08057c1924bf6f5",
+      "integration": "d7c83c219f70fed32147473ad08057c1924bf6f5",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/reiseplan/etappen.css",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "d6b65dbfb59360402012205a5f0c9d8a787bfe05",
+      "integration": "d6b65dbfb59360402012205a5f0c9d8a787bfe05",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/reiseplan/InDeinerReise.tsx",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "a9f75c2b7faababe9b7389cc8382bf80f75a98b6",
+      "integration": "a9f75c2b7faababe9b7389cc8382bf80f75a98b6",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/reiseplan/PlanRahmen.tsx",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "6b6903f8436bfb51d58e8c28fbd8403c9a5c941b",
+      "integration": "6b6903f8436bfb51d58e8c28fbd8403c9a5c941b",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/TripPlanner.tsx",
+      "art": "slice-blob",
+      "slice": "B",
+      "erwartet": "b7e650cc73153f5e5256c7e59093b918f30f8644",
+      "integration": "b7e650cc73153f5e5256c7e59093b918f30f8644",
+      "ok": true
+    },
+    {
+      "pfad": "components/trips/TripWorkspacePlan.tsx",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
+      "integration": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
+      "ok": true
+    },
+    {
+      "pfad": "components/workspace/useWorkspaceTheme.ts",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "3ca2dddaf78b828f985d3684f2b6e29b7cf7ae75",
+      "integration": "3ca2dddaf78b828f985d3684f2b6e29b7cf7ae75",
+      "ok": true
+    },
+    {
+      "pfad": "components/workspace/workspace.css",
+      "art": "slice-blob",
+      "slice": "B",
+      "erwartet": "34b1e02215c360596da34b7173d4f0612904b580",
+      "integration": "34b1e02215c360596da34b7173d4f0612904b580",
+      "ok": true
+    },
+    {
+      "pfad": "components/workspace/WorkspaceShell.tsx",
+      "art": "slice-blob",
+      "slice": "B",
+      "erwartet": "e2f4c30b273ae816e600402c922197077bc6ca32",
+      "integration": "e2f4c30b273ae816e600402c922197077bc6ca32",
+      "ok": true
+    },
+    {
+      "pfad": "DESIGN_SYSTEM.md",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190",
+      "integration": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190",
+      "ok": true
+    },
+    {
+      "pfad": "lib/home/beispielreise.ts",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "DELETED",
+      "integration": "DELETED",
+      "ok": true
+    },
+    {
+      "pfad": "lib/providers/viator/activities/browser.test.ts",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "b7466416bc155840fc4ed21beb651ce95218d3a7",
+      "integration": "b7466416bc155840fc4ed21beb651ce95218d3a7",
+      "ok": true
+    },
+    {
+      "pfad": "lib/pwa/installierbarkeit.test.ts",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "03b103825e37c7d82a83974e9f6670daef6ae8a3",
+      "integration": "03b103825e37c7d82a83974e9f6670daef6ae8a3",
+      "ok": true
+    },
+    {
+      "pfad": "lib/seo/final-homepage.test.ts",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "017064992f19763f581aba30da06e1765b78fe10",
+      "integration": "017064992f19763f581aba30da06e1765b78fe10",
+      "ok": true
+    },
+    {
+      "pfad": "lib/seo/final-homepage.ts",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "7edb46f270b090a19af4665b8484e777d9240bdc",
+      "integration": "7edb46f270b090a19af4665b8484e777d9240bdc",
+      "ok": true
+    },
+    {
+      "pfad": "lib/trips/organisieren-routing-1/browser.test.ts",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "c51bcc8436610251e21b497eeb2afaecc3f7265e",
+      "integration": "c51bcc8436610251e21b497eeb2afaecc3f7265e",
+      "ok": true
+    },
+    {
+      "pfad": "lib/trips/organisieren/navigation-eigene-reise.test.ts",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "5a390478c21998152b90e4b1ab9ab067a869a064",
+      "integration": "5a390478c21998152b90e4b1ab9ab067a869a064",
+      "ok": true
+    },
+    {
+      "pfad": "lib/trips/reiseplan-rp01.test.ts",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "f21321d7fa0addf8ec43936c53fbc56e5f990bd4",
+      "integration": "f21321d7fa0addf8ec43936c53fbc56e5f990bd4",
+      "ok": true
+    },
+    {
+      "pfad": "lib/trips/trip-timeline-core-1.test.ts",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "c9b85e44641e87f296628ce7cb52792a43fca23a",
+      "integration": "c9b85e44641e87f296628ce7cb52792a43fca23a",
+      "ok": true
+    },
+    {
+      "pfad": "lib/ui/fehlerseite-stil.ts",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "ce76364ef5f46c156d6b39b63575ad19d8da7022",
+      "integration": "ce76364ef5f46c156d6b39b63575ad19d8da7022",
+      "ok": true
+    },
+    {
+      "pfad": "lib/ui/oeffentliche-seiten.browser.test.ts",
+      "art": "zusammengefuehrte-testdatei",
+      "slices": [
+        "A",
+        "D"
+      ],
+      "integration": "305193d391ba7149c55518c2b536e7be9d66d96f",
+      "sliceBlobs": {
+        "A": "50029366a64c3429ec02880364affcc94c6bdc0d",
+        "D": "cc9ec6b2c34acb0ce9b249faba8c6495132eafc9"
+      }
+    },
+    {
+      "pfad": "lib/ui/white-mint-home-workspace-1/browser.test.ts",
+      "art": "zusammengefuehrte-testdatei",
+      "slices": [
+        "A",
+        "B"
+      ],
+      "integration": "dff9ed26c8b78c6aa15a58584b31a25c22bf4a9c",
+      "sliceBlobs": {
+        "A": "1f58d8b7de653edaeeab2b1efc7faaba7dc522de",
+        "B": "08238c1062cf70fcbcffa1954cc4fdc643049822"
+      }
+    },
+    {
+      "pfad": "lib/ui/white-mint-home-workspace-1/palette.ts",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "f1d5c410e01f9c277b0e2a5e87a19a9c2b656b7e",
+      "integration": "f1d5c410e01f9c277b0e2a5e87a19a9c2b656b7e",
+      "ok": true
+    },
+    {
+      "pfad": "lib/ui/workspace-premium-c/browser.test.ts",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "ca8eb758ee2cfa99e2527a601629e08bd328d6d4",
+      "integration": "ca8eb758ee2cfa99e2527a601629e08bd328d6d4",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/organisieren-eigene-reise-browser-audit.mjs",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "256daae9ac9a69b1d8525c84f27c0932c2b5af22",
+      "integration": "256daae9ac9a69b1d8525c84f27c0932c2b5af22",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-canvas-r1/nachweis.mjs",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "f31d4314e8f4232f1c244066b1148afc1be27ddc",
+      "integration": "f31d4314e8f4232f1c244066b1148afc1be27ddc",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-canvas-r1/nachweise/messwerte.json",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "a5cb3bbfb3c9dff36870502bd4ce225667ba4b6c",
+      "integration": "a5cb3bbfb3c9dff36870502bd4ce225667ba4b6c",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-canvas-r1/nachweise/NACHWEIS.md",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "af871c49cd9809d68517f5ab6efb7fbfe86d0e18",
+      "integration": "af871c49cd9809d68517f5ab6efb7fbfe86d0e18",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-canvas-r1/README.md",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "2606f9d4025f09e17dff2974fe9e11314b04ff29",
+      "integration": "2606f9d4025f09e17dff2974fe9e11314b04ff29",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-canvas-r1/token-pruefung.mjs",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "535fec645a05215ba00f51738e2170da670d3203",
+      "integration": "535fec645a05215ba00f51738e2170da670d3203",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/archiv-09adbe81/protokoll.json",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "1afde682e9089f1f34b18dd95c661d6d59e36756",
+      "integration": "1afde682e9089f1f34b18dd95c661d6d59e36756",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/archiv-09adbe81/README.md",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "5ea1993ffd31a163c32458f072577a2ac4613574",
+      "integration": "5ea1993ffd31a163c32458f072577a2ac4613574",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/archiv-09adbe81/SHA256SUMS",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "91b599c0e4f2fa0ef683f417148ca184e628c56a",
+      "integration": "91b599c0e4f2fa0ef683f417148ca184e628c56a",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/archiv-r2-4ac0584af/protokoll.json",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "1a172cec87cb4a1d14103b1b93e0c52ec79f42fd",
+      "integration": "1a172cec87cb4a1d14103b1b93e0c52ec79f42fd",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/archiv-r2-4ac0584af/SHA256SUMS",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "6f22f0cfa2bc4f59b7014a108798debffbab594a",
+      "integration": "6f22f0cfa2bc4f59b7014a108798debffbab594a",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/ARCHIV.md",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "fee682a355699d9998cd6a207ff4f337e6f5215f",
+      "integration": "fee682a355699d9998cd6a207ff4f337e6f5215f",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/beispiel-1-dein-plan.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "63823a03a7482853029aeca9097cf28170d358fb",
+      "integration": "63823a03a7482853029aeca9097cf28170d358fb",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/beispiel-2-fluganderung.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "07fa01d2f409c10cfce4c48df946dbec73a1354a",
+      "integration": "07fa01d2f409c10cfce4c48df946dbec73a1354a",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/beispiel-3-jetnity-passt-an.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "bf34921fa44ee5980acb42c5e9db2fa33d5beebb",
+      "integration": "bf34921fa44ee5980acb42c5e9db2fa33d5beebb",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/dark-1024.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "0bec5954bb7daf7b125e9116c02efe2bb56bcd22",
+      "integration": "0bec5954bb7daf7b125e9116c02efe2bb56bcd22",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/dark-1440-200.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "560c7c5656034c0496ea46995350fbc300e4edbf",
+      "integration": "560c7c5656034c0496ea46995350fbc300e4edbf",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/dark-1440.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "d0352a546e5fb46d666d84708e053d81f1c791bf",
+      "integration": "d0352a546e5fb46d666d84708e053d81f1c791bf",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/dark-320-200.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "c518dcf4f56af59e573f198937e45fa3357fef05",
+      "integration": "c518dcf4f56af59e573f198937e45fa3357fef05",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/dark-320.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "182de01142fc09b6520234b249badaa74e75a927",
+      "integration": "182de01142fc09b6520234b249badaa74e75a927",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/dark-390-200.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "f20d37544d12746bdb9183536b3c220865026408",
+      "integration": "f20d37544d12746bdb9183536b3c220865026408",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/dark-390.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "2bf3376cc07be3b1f19a6d09d28d1027bfc8af3d",
+      "integration": "2bf3376cc07be3b1f19a6d09d28d1027bfc8af3d",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/hoehen.json",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "2ac32affa113fc47836d31692b0dc836e3c25467",
+      "integration": "2ac32affa113fc47836d31692b0dc836e3c25467",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/light-1024.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "62e86ef785ad7a8e71a39cb1af50a2f7768b731c",
+      "integration": "62e86ef785ad7a8e71a39cb1af50a2f7768b731c",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/light-1440-200.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "1d670bfc62c6f487e93418aa6eaf2dd07e26339e",
+      "integration": "1d670bfc62c6f487e93418aa6eaf2dd07e26339e",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/light-1440.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "ebff0ecc93fe306f708b063fbfd1ca70b43bc1b5",
+      "integration": "ebff0ecc93fe306f708b063fbfd1ca70b43bc1b5",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/light-320-200.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "648ffecb0db25cbcc48e94ef60b4bb05622b0c8a",
+      "integration": "648ffecb0db25cbcc48e94ef60b4bb05622b0c8a",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/light-320.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "4934ecdaf3fc81724ab28df7f4b3ac6835561fbf",
+      "integration": "4934ecdaf3fc81724ab28df7f4b3ac6835561fbf",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/light-390-200.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "be8aeeb5fe3ea750fcf9293d7002f0471bc8c61f",
+      "integration": "be8aeeb5fe3ea750fcf9293d7002f0471bc8c61f",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/light-390.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "2c2eac9b97680a42990387b62beab27eba4821c2",
+      "integration": "2c2eac9b97680a42990387b62beab27eba4821c2",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/planen-einstieg-390.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "2e0ddf977aa744ba6a6d92536534ece6c890e350",
+      "integration": "2e0ddf977aa744ba6a6d92536534ece6c890e350",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/protokoll.json",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "f93400a699dd95237220b777fbd9bd8590ab62cd",
+      "integration": "f93400a699dd95237220b777fbd9bd8590ab62cd",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/ref-1024.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "5ecb0ac957cd071a538f0013af23baad09c9df02",
+      "integration": "5ecb0ac957cd071a538f0013af23baad09c9df02",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/ref-1440.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "8ec9c731674d77e750450e5b74a6b61993933b5e",
+      "integration": "8ec9c731674d77e750450e5b74a6b61993933b5e",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/ref-320.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "95310b91ec4f99dc1d73561be6e880eb01b03640",
+      "integration": "95310b91ec4f99dc1d73561be6e880eb01b03640",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/ref-390.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "c3ae7e34c69c256dd101efcd46657a96f8a153f3",
+      "integration": "c3ae7e34c69c256dd101efcd46657a96f8a153f3",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/SHA256SUMS",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "cccaf834414b762b29fe73328468f32ad8e7e5dc",
+      "integration": "cccaf834414b762b29fe73328468f32ad8e7e5dc",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-1024.html",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "dca81dd6e0045acb7244642ff08854a565ff8cf5",
+      "integration": "dca81dd6e0045acb7244642ff08854a565ff8cf5",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-1024.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "d59ef3544257de997273ed1f87985b092b69d421",
+      "integration": "d59ef3544257de997273ed1f87985b092b69d421",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-1440.html",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "28c7dd7d0252620938d054592537d99187777898",
+      "integration": "28c7dd7d0252620938d054592537d99187777898",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-1440.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "d329ddb825d2e47cb4c24ecfbbdd1d5b4447954f",
+      "integration": "d329ddb825d2e47cb4c24ecfbbdd1d5b4447954f",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-320.html",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "dcccad6e9338d79fdba45156c902d4539ea0f700",
+      "integration": "dcccad6e9338d79fdba45156c902d4539ea0f700",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-320.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "54c72c89586b9412ad9664c23dbaca5f16a86e05",
+      "integration": "54c72c89586b9412ad9664c23dbaca5f16a86e05",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-390.html",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "b7b4f68bf5ab825a65584fbda2fb179478065eb2",
+      "integration": "b7b4f68bf5ab825a65584fbda2fb179478065eb2",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich-390.png",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "cc1c6412524c0e1869c9257cfaa3639278daf0eb",
+      "integration": "cc1c6412524c0e1869c9257cfaa3639278daf0eb",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/evidence/vergleich.json",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "03dff44d29762e2285ef994c936d144e2612be57",
+      "integration": "03dff44d29762e2285ef994c936d144e2612be57",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/nachweis.mjs",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "84c8c701ca9db40e7e529debd29474a1c9bf10d3",
+      "integration": "84c8c701ca9db40e7e529debd29474a1c9bf10d3",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/PRUEFPROTOKOLL.md",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "487aea115c670a95352538bad16314749eb01365",
+      "integration": "487aea115c670a95352538bad16314749eb01365",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/README.md",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "4616fc805cf7c34b6ca631fc8bb044347e9da8e3",
+      "integration": "4616fc805cf7c34b6ca631fc8bb044347e9da8e3",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-home-r1/vergleich.mjs",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "9de2453f607964793c617d41e5b6573ab0fd8032",
+      "integration": "9de2453f607964793c617d41e5b6573ab0fd8032",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-nav-planen-r1/abnahme.mjs",
+      "art": "slice-blob",
+      "slice": "B",
+      "erwartet": "7a43fcdd6940b0ae3930f44fb5053e8b932c1eed",
+      "integration": "7a43fcdd6940b0ae3930f44fb5053e8b932c1eed",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-nav-planen-r1/bericht.json",
+      "art": "slice-blob",
+      "slice": "B",
+      "erwartet": "2ea973cfb89bb53128edcfe0f7fe28b121139a7a",
+      "integration": "2ea973cfb89bb53128edcfe0f7fe28b121139a7a",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/po-nav-planen-r1/README.md",
+      "art": "slice-blob",
+      "slice": "B",
+      "erwartet": "b8c8f35eae8ae906cb31fbbd2eb95fd6048761a8",
+      "integration": "b8c8f35eae8ae906cb31fbbd2eb95fd6048761a8",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/reiseplan-rp01/nachweis.mjs",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "d5800cc874014a4e2c6d2d50be23bb208d871b44",
+      "integration": "d5800cc874014a4e2c6d2d50be23bb208d871b44",
+      "ok": true
+    },
+    {
+      "pfad": "scripts/reiseplan-rp01/STAND.md",
+      "art": "slice-blob",
+      "slice": "C",
+      "erwartet": "7b756ea844ae183d69c5daefa42dfe3a7e8f16ec",
+      "integration": "7b756ea844ae183d69c5daefa42dfe3a7e8f16ec",
+      "ok": true
+    },
+    {
+      "pfad": "styles/startseite.css",
+      "art": "slice-blob",
+      "slice": "A",
+      "erwartet": "cb5d6034a12d343956aa743b78dd4432cca4b07a",
+      "integration": "cb5d6034a12d343956aa743b78dd4432cca4b07a",
+      "ok": true
+    },
+    {
+      "pfad": "styles/white-mint.css",
+      "art": "slice-blob",
+      "slice": "D",
+      "erwartet": "80ef307bdfa86431f0ca30dbd08a62435c30340f",
+      "integration": "80ef307bdfa86431f0ca30dbd08a62435c30340f",
+      "ok": true
+    }
+  ]
+}
