@@ -5,6 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import Organisieren from '@/components/trips/organisieren/Organisieren'
+import InDeinerReise from '@/components/trips/reiseplan/InDeinerReise'
 import { organisierenBestand } from '@/lib/trips/organisieren/bestand'
 import { n12Punkt, n12Reise } from '@/lib/trips/n12-chronology-1/fixture'
 import { modusAusQuery, modusFuerReise, modusUrl } from '@/lib/trips/workspace-mode'
@@ -13,15 +14,14 @@ import type { Trip, TripItem } from '@/types/trips'
 
 type Kategorie = 'fluege' | 'unterkunft' | 'aktivitaeten' | 'mietwagen' | 'verbindungen'
 
-/** Die Suche steht sofort da: kein Schalter, nichts versteckt. Was schon geplant ist, steht davor. */
+/** Die Suche steht sofort da: kein Schalter, nichts versteckt, kein Bestand davor. */
 function sucheSofortSichtbar(html: string, kategorie: Kategorie) {
   const panel = html.match(new RegExp('<div[^>]*role="tabpanel"[^>]*data-suchbereich="' + kategorie + '"[^>]*>'))?.[0]
   assert.ok(panel, kategorie + ': Bereich fehlt')
   assert.doesNotMatch(panel, /hidden|inert/)
   assert.match(html, new RegExp('<div[^>]*data-organisieren-suche="' + kategorie + '"[^>]*>'))
   assert.equal(html.split('data-organisieren-suche="').length - 1, 1, 'genau eine Kategorie')
-  const bestand = html.indexOf('data-organisieren-bestand="')
-  if (bestand >= 0) assert.ok(bestand < html.indexOf('data-organisieren-suche="'), kategorie + ': Geplantes steht nicht zuerst')
+  assert.doesNotMatch(html, /data-organisieren-bestand|Das hast du schon|org-bestand-sprung|Einträge in deiner Reise|Eintrag in deiner Reise/)
 }
 
 const KATEGORIEN = [
@@ -52,7 +52,7 @@ function probe(): Trip {
   return reise
 }
 
-test('five Organisieren categories show this trip inventory first and their search at once, no legacy generic search', () => {
+test('five Organisieren categories show their search at once, without inventory, no legacy generic search', () => {
   const reise = probe()
   const before = structuredClone(reise)
   for (const [kategorie, , titel] of KATEGORIEN) {
@@ -63,13 +63,9 @@ test('five Organisieren categories show this trip inventory first and their sear
       reise, tab: kategorie, kategorieWaehlen: () => {}, ohneTag: reise.ohneTag,
       onItem: () => {},
     }))
-    assert.match(html, new RegExp('data-organisieren-bestand="' + kategorie + '"'))
     sucheSofortSichtbar(html, kategorie)
     assert.match(html, new RegExp('data-suchbereich="' + kategorie + '"'))
-    assert.match(html, /class="org-bestand-zeile /)
-    assert.equal(html.split('org-bestand-zeile ').length - 1, eintraege.length)
-    assert.ok(html.includes(eintraege[0]!.titel), kategorie + ': saved row title missing')
-    assert.match(html, new RegExp(titel))
+    assert.doesNotMatch(html, /class="org-bestand-zeile /)
     assert.doesNotMatch(html, /Der passende Flug für deine Reise|Flüge mit KAYAK entdecken|KAYAK-Testdaten/)
     assert.doesNotMatch(html, /href="(?:\/fluege|\/hotels|\/mietwagen|\/aktivitaeten|\/suche)/)
   }
@@ -95,10 +91,37 @@ test('every saved row opens its original item inside the same trip, never a gene
     }
   }
   const inventar = readFileSync('components/trips/organisieren/OrganisierenBestand.tsx', 'utf8')
+  const plan = readFileSync('components/trips/reiseplan/InDeinerReise.tsx', 'utf8')
   const page = readFileSync('components/trips/TripWorkspace.tsx', 'utf8')
+  const planFlaeche = readFileSync('components/trips/TripWorkspacePlan.tsx', 'utf8')
   assert.match(inventar, /onClick=\{\(\) => onItem\(eintrag\.id\)\}/)
-  assert.match(page, /onItem=\{oeffneItem\}/)
+  assert.match(plan, /organisierenBestand/)
+  assert.match(planFlaeche, /<InDeinerReise reise=\{reise\} ohneTag=\{ohneTag\} onItem=\{onPunktOeffnen\} \/>/)
+  assert.match(page, /onPunktOeffnen=\{oeffneItem\}/)
   assert.match(page, /ansicht: 'plan' as const, bereich: null, itemId/)
+})
+
+test('the compact plan inventory groups saved items and stays closed until opened', () => {
+  const reise = probe()
+  const before = structuredClone(reise)
+  const html = renderToStaticMarkup(createElement(InDeinerReise, {
+    reise, ohneTag: reise.ohneTag, onItem: () => {},
+  }))
+  assert.match(html, /data-in-deiner-reise/)
+  assert.match(html, /In deiner Reise/)
+  assert.match(html, /aria-expanded="false"/)
+  for (const [kategorie, , titel] of KATEGORIEN) {
+    const eintraege = organisierenBestand(reise, reise.ohneTag, kategorie)
+    assert.match(html, new RegExp('data-organisieren-bestand="' + kategorie + '"'))
+    assert.ok(html.includes(eintraege[0]!.titel), kategorie + ': saved row title missing')
+    assert.match(html, new RegExp(titel))
+  }
+  assert.equal(html.split('org-bestand-zeile ').length - 1, 7)
+  assert.doesNotMatch(html, /Das hast du schon|KI/)
+  assert.deepEqual(reise, before, 'reading the plan inventory cannot mutate trip contents')
+  const leer = probe()
+  for (const tag of leer.days) tag.items = []
+  assert.equal(renderToStaticMarkup(createElement(InDeinerReise, { reise: leer, ohneTag: leer.ohneTag })), '')
 })
 
 test('a category without inventory says so in one sentence instead of an empty card', () => {
@@ -108,7 +131,7 @@ test('a category without inventory says so in one sentence instead of an empty c
     const html = renderToStaticMarkup(createElement(Organisieren, {
       reise, tab: kategorie, kategorieWaehlen: () => {}, onItem: () => {},
     }))
-    assert.doesNotMatch(html, /data-organisieren-bestand/)
+    assert.doesNotMatch(html, /data-organisieren-bestand|data-in-deiner-reise/)
     sucheSofortSichtbar(html, kategorie)
     assert.doesNotMatch(html, /Der passende Flug für deine Reise|KAYAK-Testdaten/)
     // Die Verbindungssuche lädt erst im Browser und zeigt ihren Satz dort.
