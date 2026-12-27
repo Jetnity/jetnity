@@ -1,0 +1,59 @@
+{
+  "stand": "2026-12-26T20:37:28.640Z",
+  "hoehen": [
+    {
+      "breite": 1440,
+      "referenz": 544,
+      "r4": 660.6875,
+      "r5": 544,
+      "ziel": 544,
+      "deltaZuZiel": 0,
+      "deltaZuR4": -116.69
+    },
+    {
+      "breite": 1024,
+      "referenz": 544,
+      "r4": 660.6875,
+      "r5": 544,
+      "ziel": 544,
+      "deltaZuZiel": 0,
+      "deltaZuR4": -116.69
+    },
+    {
+      "breite": 390,
+      "referenz": 592.5,
+      "r4": 803.09375,
+      "r5": 592.46875,
+      "ziel": 593,
+      "deltaZuZiel": -0.53,
+      "deltaZuR4": -210.63
+    },
+    {
+      "breite": 320,
+      "referenz": 628.859375,
+      "r4": 900.640625,
+      "r5": 664.390625,
+      "ziel": 629,
+      "deltaZuZiel": 35.39,
+      "deltaZuR4": -236.25
+    }
+  ],
+  "abweichungen": [
+    {
+      "thema": "light",
+      "breite": 320,
+      "gemessen": 664.390625,
+      "ziel": 629,
+      "deltaPx": 35.39,
+      "grund": "Wiederhergestellter Hero-Inhalt, Headline-Umbruch und drei Zusagen bleiben bei 320 px höher als die kompakte Referenz. Kein Abschneiden, keine ausgeblendeten Elemente."
+    },
+    {
+      "thema": "dark",
+      "breite": 320,
+      "gemessen": 664.390625,
+      "ziel": 629,
+      "deltaPx": 35.39,
+      "grund": "Wiederhergestellter Hero-Inhalt, Headline-Umbruch und drei Zusagen bleiben bei 320 px höher als die kompakte Referenz. Kein Abschneiden, keine ausgeblendeten Elemente."
+    }
+  ]
+}

@@ -13,7 +13,7 @@
 
 :root,
 .at-visitor-preview[data-workspace-theme="light"] {
-  --white-mint-canvas: #f7f8f6;
+  --white-mint-canvas: #f2f7f4;
   --white-mint-card: #ffffff;
   --white-mint-nav: #f0f2ef;
   --white-mint-selected: #e6ece7;
@@ -37,7 +37,7 @@
   --white-mint-lift-3: 0 2px 6px rgb(26 36 33 / 0.06), 0 20px 44px -20px rgb(26 36 33 / 0.26);
 
   /* Dieselben Werte als RGB-Kanäle für die semantischen Tailwind-Namen. */
-  --thema-canvas: 247 248 246;
+  --thema-canvas: 242 247 244;
   --thema-card: 255 255 255;
   --thema-soft: 240 242 239;
   --thema-ink: 26 36 33;
