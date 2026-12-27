@@ -1,0 +1,36 @@
+{
+  "results": [
+    {
+      "label": "Desktop Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 20694,
+      "stdout": "Desktop Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed; delayed city confirmation and recovery passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "Mobile Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 19206,
+      "stdout": "Mobile Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "iPhone WebKit",
+      "base": "https://127.0.0.1:3971",
+      "status": "PASS",
+      "ms": 16803,
+      "stdout": "iPhone WebKit: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    },
+    {
+      "label": "Small mobile Chromium",
+      "base": "http://127.0.0.1:3970",
+      "status": "PASS",
+      "ms": 21778,
+      "stdout": "Small mobile Chromium: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+      "stderr": ""
+    }
+  ]
+}

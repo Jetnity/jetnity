@@ -1,0 +1,75 @@
+{
+  "nachweis": "workspace-rp02-d0-sync-2",
+  "diagnose": true,
+  "produktimplementierung": false,
+  "rp02P2": false,
+  "providerAufrufe": false,
+  "datenmigration": false,
+  "chf": 0,
+  "zielbasis": "033f8d486eaf504e934c73394c66f58e3994295d",
+  "vorigeBasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "hashes": true,
+  "inventarLuecken": {
+    "symbole": [],
+    "ui": [],
+    "tests": []
+  },
+  "rp01Main": {
+    "zielbasis": "033f8d486eaf504e934c73394c66f58e3994295d",
+    "inDeinerReiseAufMain": true,
+    "blob": "a9f75c2b7faababe9b7389cc8382bf80f75a98b6",
+    "rp01Test": true,
+    "rp01Stand": "# RP-01 Planrahmen und Bestandsintegration"
+  },
+  "hashDeltas": {},
+  "geschuetzteBlobs": 31,
+  "historischeEvidence": {
+    "scripts/workspace-rp02-d0/README.md": {
+      "erwartet": "8441f0abf8b73d7a59c66083580793a3e513eb04",
+      "aktuell": "8441f0abf8b73d7a59c66083580793a3e513eb04",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/beispiel-rundreise.json": {
+      "erwartet": "8e31068121e2e3bbd791d4507cef9a0cfd48ff38",
+      "aktuell": "8e31068121e2e3bbd791d4507cef9a0cfd48ff38",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/bericht.json": {
+      "erwartet": "7fa0de8f3034cd9648d529429b73c21930f43b54",
+      "aktuell": "7fa0de8f3034cd9648d529429b73c21930f43b54",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/hashes.json": {
+      "erwartet": "d046e412fc186815c1bd16e5b00972e59c4262bc",
+      "aktuell": "d046e412fc186815c1bd16e5b00972e59c4262bc",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/inventar.json": {
+      "erwartet": "35c0f54695ef287dc4600f8901096faab1aa2399",
+      "aktuell": "35c0f54695ef287dc4600f8901096faab1aa2399",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/nachweise/sync-5fac559a/beispiel-rundreise.json": {
+      "erwartet": "8e31068121e2e3bbd791d4507cef9a0cfd48ff38",
+      "aktuell": "8e31068121e2e3bbd791d4507cef9a0cfd48ff38",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/nachweise/sync-5fac559a/bericht.json": {
+      "erwartet": "ee2271964bde2140b155d9fdfe5ed551332a91c7",
+      "aktuell": "ee2271964bde2140b155d9fdfe5ed551332a91c7",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/nachweise/sync-5fac559a/hashes.json": {
+      "erwartet": "407fb6adb35ec390b3da180b6627d0c59c82264d",
+      "aktuell": "407fb6adb35ec390b3da180b6627d0c59c82264d",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/nachweise/sync-5fac559a/inventar.json": {
+      "erwartet": "794ec79df80613c7e3a3a2ac85a82bfb152d1719",
+      "aktuell": "794ec79df80613c7e3a3a2ac85a82bfb152d1719",
+      "gleich": true
+    }
+  },
+  "beispielTage": 7,
+  "beispielFachlichUnveraendert": true
+}

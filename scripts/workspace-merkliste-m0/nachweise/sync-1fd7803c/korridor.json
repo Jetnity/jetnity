@@ -1,0 +1,41 @@
+{
+  "basis": "1fd7803ca547f86f4025fe38d3e5808938a61878",
+  "originMain": "1fd7803ca547f86f4025fe38d3e5808938a61878",
+  "ausgangsHead": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2",
+  "mergeCommit": "306d4cda13cd50c55ff4d0a8d5a8de9bcaf6ca62",
+  "gegenMain": [
+    "docs/WORKSPACE_MERKLISTE_M0_2026-12-27.md",
+    "scripts/workspace-merkliste-m0/hashes.mjs",
+    "scripts/workspace-merkliste-m0/inventar.mjs",
+    "scripts/workspace-merkliste-m0/korridor.mjs",
+    "scripts/workspace-merkliste-m0/nachweise/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/korridor.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/hash-deltas.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/korridor.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hash-deltas.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/korridor.json",
+    "scripts/workspace-merkliste-m0/pruefen.mjs"
+  ],
+  "fremdGegenMain": [],
+  "seitMerge": [
+    "docs/WORKSPACE_MERKLISTE_M0_2026-12-27.md",
+    "scripts/workspace-merkliste-m0/hashes.mjs",
+    "scripts/workspace-merkliste-m0/inventar.mjs",
+    "scripts/workspace-merkliste-m0/korridor.mjs",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/hash-deltas.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/korridor.json"
+  ],
+  "fremdSeitMerge": [],
+  "ok": true
+}
