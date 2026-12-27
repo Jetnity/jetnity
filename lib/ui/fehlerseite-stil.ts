@@ -5,7 +5,7 @@
 // `fehlerseite-stil.test.ts` hält sie gleich.
 
 export const FEHLERSEITE_FARBEN = {
-  light: { grund: '#f7f8f6', karte: '#ffffff', flaeche: '#f0f2ef', tinte: '#1a2421', leise: '#56625d', rand: '#e2e6e1', kontur: '#7c8883', haupt: 'rgb(21 58 51)', hauptTinte: 'rgb(255 255 255)' },
+  light: { grund: '#f2f7f4', karte: '#ffffff', flaeche: '#f0f2ef', tinte: '#1a2421', leise: '#56625d', rand: '#e2e6e1', kontur: '#7c8883', haupt: 'rgb(21 58 51)', hauptTinte: 'rgb(255 255 255)' },
   dark: { grund: '#111514', karte: '#1a1f1d', flaeche: '#232927', tinte: '#f1f4f2', leise: '#b3bcb7', rand: '#343d3a', kontur: '#84918b', haupt: 'rgb(172 231 205)', hauptTinte: 'rgb(15 32 27)' },
 } as const
 

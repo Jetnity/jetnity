@@ -12,6 +12,7 @@ import { ArrowLeft, Check, Plus } from 'lucide-react'
 import PlanpunktEditor from '@/components/trips/PlanpunktEditor'
 import { planFokusZurueck, usePlanEditorLifecycle } from '@/components/trips/usePlanEditorLifecycle'
 import Aufenthalt from '@/components/trips/reiseplan/Aufenthalt'
+import InDeinerReise from '@/components/trips/reiseplan/InDeinerReise'
 import PlanEintrag, { FlughafenWechsel } from '@/components/trips/reiseplan/PlanEintrag'
 import PlanRahmen from '@/components/trips/reiseplan/PlanRahmen'
 import Route from '@/components/trips/reiseplan/Route'
@@ -592,7 +593,10 @@ export default function TripWorkspacePlan({
           {meldung ? <p ref={meldungRef} role="alert" tabIndex={-1} data-plan-meldung className="mb-5 rounded-control border border-destructive px-4 py-3 text-body text-destructive">{meldung}</p> : null}
 
           {formularOffen && ansicht !== 'route' ? rueckweg : null}
-          <div hidden={planVerborgen} inert={planVerborgen}>{inhalt}</div>
+          <div hidden={planVerborgen} inert={planVerborgen}>
+            <InDeinerReise reise={reise} ohneTag={ohneTag} onItem={onPunktOeffnen} />
+            {inhalt}
+          </div>
           <div hidden={!detailOffen || formularOffen} inert={!detailOffen || formularOffen}>
             {onDetailSchliessen ? (
               <button ref={detailFokusRef} type="button" data-detail-rueckkehr onClick={onDetailSchliessen} className={RUECKWEG}>

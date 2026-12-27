@@ -2,7 +2,7 @@
 
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowDown, ArrowLeft, BedDouble, CarFront, Plane, Route, Ticket } from 'lucide-react'
+import { ArrowLeft, BedDouble, CarFront, Plane, Route, Ticket } from 'lucide-react'
 
 import DiscoverCarsMietwagen from '@/components/trips/rental/DiscoverCarsMietwagen'
 import { Ladeplatzhalter } from '@/components/ui/ladeplatzhalter'
@@ -18,7 +18,6 @@ import type { Trip, TripItem } from '@/types/trips'
 import Aktivitaeten from './Aktivitaeten'
 import Flugsuche from './Flugsuche'
 import Hotelsuche from './Hotelsuche'
-import OrganisierenBestand from './OrganisierenBestand'
 import { EintragenKontext } from './OrganisierenKontext'
 import { SuchbereichKontext } from './SuchbereichKontext'
 
@@ -36,8 +35,8 @@ const TABS = [
 ] as const satisfies readonly { key: Suchkategorie; label: string; icon: typeof Plane }[]
 
 /**
- * Organisieren (DESIGN_SYSTEM.md 6.15). Jede Kategorie liest sich gleich: was schon in der Reise steht, dann die
- * Suche für das, was noch fehlt, dann die Angebote und zuletzt der Weg, etwas selbst einzutragen.
+ * Organisieren. Jede Kategorie beginnt mit der Suche; der gespeicherte Bestand steht kompakt im Reiseplan.
+ * Danach folgen die Angebote und zuletzt der Weg, etwas selbst einzutragen.
  */
 export default function Organisieren({
   reise,
@@ -49,7 +48,6 @@ export default function Organisieren({
   kanteId,
   rueckkehr,
   ohneTag,
-  onItem,
   onEintragen,
 }: {
   reise: Trip
@@ -171,20 +169,6 @@ export default function Organisieren({
               <div id={uid + '-panel-' + t.key} role="tabpanel" aria-labelledby={uid + '-' + t.key}
                 hidden={tab !== t.key} inert={tab !== t.key} data-suchbereich={t.key}>
                 <div className="grid min-w-0 gap-6 pt-4 sm:gap-8 sm:pt-5">
-                  {bestand[t.key].length > 0 ? (
-                    <>
-                      <div id={uid + '-bestand-' + t.key} className="org-bestand-anker" tabIndex={-1}>
-                        <OrganisierenBestand kategorie={t.key} eintraege={bestand[t.key]} onItem={onItem} />
-                      </div>
-                      <button type="button" className="org-bestand-sprung inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground" onClick={() => {
-                        const ziel = document.getElementById(uid + '-bestand-' + t.key)
-                        ziel?.focus({ preventScroll: true })
-                        ziel?.scrollIntoView({ block: 'start' })
-                      }}>
-                        {bestand[t.key].length} {bestand[t.key].length === 1 ? 'Eintrag' : 'Einträge'} in deiner Reise <ArrowDown size={16} aria-hidden="true" />
-                      </button>
-                    </>
-                  ) : null}
                   <div data-organisieren-suche={t.key} className="grid min-w-0 gap-10 sm:gap-12">
                     {t.key === 'fluege' && <Flugsuche reise={reise} offen={offen} satz={satz} />}
                     {t.key === 'unterkunft' && (

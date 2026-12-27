@@ -4,7 +4,10 @@
 /* Die verfügbare Breite in rem entscheidet, ob die Karte daneben passt. Bei 200 % Schrift
    wechselt die Fläche dadurch von selbst in eine Spalte. */
 .et-atlas { container: reiseplan / inline-size; min-width: 0; max-width: 100%; overflow-x: clip; overflow-wrap: anywhere; }
-.et-panel { min-width: 0; overflow-x: clip; }
+/* Dieselbe Kante und derselbe Radius wie die Reisekarte daneben. */
+.et-panel { min-width: 0; overflow-x: clip; padding: 0; border: 1px solid rgb(var(--border)); border-radius: 1.25rem; background: rgb(var(--card)); }
+/* Innenabstand erst ab einer breiten Planfläche, damit 320 px / 200 % die Tageszeilen nicht abschneidet. */
+@container reiseplan (min-width: 40.01rem) { .et-panel { padding: .75rem; } }
 .et-panel [data-preis] { white-space: normal; overflow-wrap: anywhere; }
 .et-board, .et-map-wrap { min-width: 0; max-width: 100%; }
 .et-map-wrap { position: relative; min-width: 0; }
@@ -31,7 +34,7 @@
 .et-zeile:first-child::before { top: 50%; }
 .et-zeile:last-child::before { bottom: 50%; }
 .et-zeile:only-child::before { display: none; }
-.et-marke { position: relative; display: flex; align-self: center; border-radius: 50%; box-shadow: 0 0 0 4px rgb(var(--background)); }
+.et-marke { position: relative; display: flex; align-self: center; border-radius: 50%; box-shadow: 0 0 0 4px rgb(var(--card)); }
 .et-stage-zeile { position: relative; container: etappenzeile / inline-size; --et-thumb-b: 7rem; }
 
 .et-thumb { display: block; flex: 0 0 var(--et-thumb-b, 5rem); width: var(--et-thumb-b, 5rem); max-width: 100%; min-height: 6.5rem; overflow: hidden; background-size: cover; background-position: center; }
@@ -61,7 +64,7 @@
 .et-achse-zeile:first-child .et-achse-punkt::before { top: 1.75rem; }
 .et-achse-zeile:last-child .et-achse-punkt::before { bottom: auto; height: 2.125rem; }
 .et-achse-zeile:only-child .et-achse-punkt::before { display: none; }
-.et-achse-punkt::after { content: ''; position: absolute; top: 1.5rem; left: 50%; width: .625rem; height: .625rem; border-radius: 50%; background: rgb(var(--primary)); box-shadow: 0 0 0 4px rgb(var(--background)); transform: translateX(-50%); }
+.et-achse-punkt::after { content: ''; position: absolute; top: 1.5rem; left: 50%; width: .625rem; height: .625rem; border-radius: 50%; background: rgb(var(--primary)); box-shadow: 0 0 0 4px rgb(var(--card)); transform: translateX(-50%); }
 .et-achse[data-ohne-zeit] .et-achse-zeile { grid-template-columns: minmax(0, 1fr); }
 .et-achse[data-ohne-zeit] .et-achse-punkt { display: none; }
 .et-achse[data-ohne-zeit] .et-achse-zeit { padding: 0 0 .25rem; text-align: left; }

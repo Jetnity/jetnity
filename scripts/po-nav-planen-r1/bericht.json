@@ -1,0 +1,94 @@
+{
+  "basis": "http://localhost:3001",
+  "ok": true,
+  "fehler": [],
+  "messungen": {
+    "start-1440": {
+      "collapsed": "true",
+      "sidebarWidth": 72,
+      "pageX": 72,
+      "meinBorderTop": "0px",
+      "wohinBorderTop": "0px",
+      "statusClass": "sr-only",
+      "statusPrevOfWohin": null,
+      "formHeight": 596.640625,
+      "kiSichtbar": false,
+      "jetnityPro": true
+    },
+    "hover-1440": {
+      "collapsed": "false",
+      "sidebarWidth": 240,
+      "pageX": 72,
+      "meinBorderTop": "0px",
+      "wohinBorderTop": "0px",
+      "statusClass": "sr-only",
+      "statusPrevOfWohin": null,
+      "formHeight": 596.640625,
+      "kiSichtbar": false,
+      "jetnityPro": true
+    },
+    "leave-1440": {
+      "collapsed": "true",
+      "sidebarWidth": 72,
+      "pageX": 72,
+      "meinBorderTop": "0px",
+      "wohinBorderTop": "0px",
+      "statusClass": "sr-only",
+      "statusPrevOfWohin": null,
+      "formHeight": 596.640625,
+      "kiSichtbar": false,
+      "jetnityPro": true
+    },
+    "start-1920": {
+      "collapsed": "true",
+      "sidebarWidth": 72,
+      "pageX": 72,
+      "meinBorderTop": "0px",
+      "wohinBorderTop": "0px",
+      "statusClass": "sr-only",
+      "statusPrevOfWohin": null,
+      "formHeight": 596.640625,
+      "kiSichtbar": false,
+      "jetnityPro": true
+    },
+    "hover-1920": {
+      "collapsed": "false",
+      "sidebarWidth": 240,
+      "pageX": 72,
+      "meinBorderTop": "0px",
+      "wohinBorderTop": "0px",
+      "statusClass": "sr-only",
+      "statusPrevOfWohin": null,
+      "formHeight": 596.640625,
+      "kiSichtbar": false,
+      "jetnityPro": true
+    },
+    "leave-1920": {
+      "collapsed": "true",
+      "sidebarWidth": 72,
+      "pageX": 72,
+      "meinBorderTop": "0px",
+      "wohinBorderTop": "0px",
+      "statusClass": "sr-only",
+      "statusPrevOfWohin": null,
+      "formHeight": 596.640625,
+      "kiSichtbar": false,
+      "jetnityPro": true
+    },
+    "touch-1440-start": {
+      "collapsed": "true",
+      "sidebarWidth": 72,
+      "pageX": 72,
+      "meinBorderTop": "0px",
+      "wohinBorderTop": "0px",
+      "statusClass": "sr-only",
+      "statusPrevOfWohin": null,
+      "formHeight": 596.640625,
+      "kiSichtbar": false,
+      "jetnityPro": true
+    },
+    "reiseErstellt": {
+      "url": "http://localhost:3001/reisen/trip-bbc4fc52-10bd-45c4-b7e2-e41c8c9b5ffa"
+    }
+  }
+}
