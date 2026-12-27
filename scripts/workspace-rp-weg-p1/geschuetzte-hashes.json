@@ -1,5 +1,5 @@
 {
-  "basis": "53d85c310e9aa9962a3f952c152534ecbf196100",
+  "basis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
   "algorithmus": {
     "blob": "git-hash-object",
     "sha256": "sha256"
@@ -58,8 +58,8 @@
       "sha256": "cdf7a10fa6060cc732e923c7e7239dafe58f26e1e79cd057e62ea14ebefcf3d4"
     },
     "components/trips/TripWorkspacePlan.tsx": {
-      "blob": "3adcab45eed3c6ffba406c20bfb077232289c647",
-      "sha256": "7b414269b95e6c8e3c027b6ca3030c63639bce55ccdb2e53713774d3218de4c5"
+      "blob": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
+      "sha256": "4bbe8b85da49098e8edbdbbf35a13ea2603c8698079d3716eda9ac80c14d0053"
     },
     "components/trips/reiseplan/Strecke.tsx": {
       "blob": "135d2950cbdfbba297025168704822b8ea885545",
@@ -90,8 +90,8 @@
       "sha256": "f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b"
     },
     "DESIGN_SYSTEM.md": {
-      "blob": "0b22a046dd175b6567c5497ad58844f0ce4b6fea",
-      "sha256": "82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40"
+      "blob": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190",
+      "sha256": "82055a9e87f1762b6eb1dd071a0aa622debd25dab8dd89cc11c3df5a739d96e2"
     },
     "DECISIONS.md": {
       "blob": "1f01051e43b26e035d785fc8472d0435235b35f6",

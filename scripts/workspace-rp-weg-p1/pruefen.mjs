@@ -19,7 +19,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const BASIS = '53d85c310e9aa9962a3f952c152534ecbf196100'
+const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
 const ERLAUBT = [
   'lib/trips/rp-weg-1/modell.ts',
   'lib/trips/rp-weg-1/modell.test.ts',

@@ -3,18 +3,20 @@
 Stand: 27. Dezember 2026  
 Auftrag: «Jetnity Arbeitsplan Update 14», Folgeauftrag nach `DIAGNOSE-TL-PASS` auf PR #1412  
 Nacharbeit: **RP-WEG-P1-R2** nach `CHANGES REQUIRED – P1-R2`  
+Sync: **RP-WEG-P1-R2-SYNC-1** auf Main `5fac559aa4b5518e31669dc6235618b06bfac33a`  
 Zustand: `PREPARED_DISABLED`  
 Branch: `feat/workspace-rp-weg-p1-20261227`  
-Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
-Ausgangs-Head R1: `41cf7738b6d84108698a57e0f07591e6d0d5b779`  
+Basis: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Vorherige Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
+Ausgangs-Head R2: `5c55d00fa18b4958c92f553c0e0792556887c6bf`  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
 
-`docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md` und `DECISIONS.md` bleiben unverändert, weil der Schreibkorridor nur die acht P1-Dateien zulässt. Dieser Bericht ist der Live-Handoff dieses Slices.
+`docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md` und `DECISIONS.md` bleiben gegenüber der neuen Basis unverändert. `DESIGN_SYSTEM.md` wurde auf Main durch PO-CANVAS-R1 geändert und nur als Hash-Pin nachgeführt. Dieser Bericht ist der Live-Handoff dieses Slices.
 
-PR #1412 bleibt eingefroren. Es gibt keine Imports aus `scripts/workspace-rp-weg-d0`, aus #1407 oder aus #1411.
+PR #1412 bleibt eingefroren. Es gibt keine Imports aus `scripts/workspace-rp-weg-d0`, aus #1407 oder aus #1411. Main enthält inzwischen #1407; P1 liest diese Integration nicht.
 
-`lib/trips/rp-weg-1/zustand.ts` und `scripts/workspace-rp-weg-p1/geschuetzte-hashes.json` bleiben byte-identisch.
+`lib/trips/rp-weg-1/modell.ts`, `modell.test.ts`, `fixture.ts` und `zustand.ts` bleiben byte-identisch zum R2-Head.
 
 P1-R1.3 bleibt PASS. Die grundlegende Architektur wurde nicht umgebaut.
 
@@ -100,9 +102,22 @@ Kein produktiver Pfad unter Root-Dateien, `app/`, `components/`, `hooks/`, `lib/
 - `lib/trips/rp-weg-1/modell.test.ts`
 - `node scripts/workspace-rp-weg-p1/pruefen.mjs`
 
+## SYNC-1
+
+Regulärer Merge von Main `5fac559aa4b5518e31669dc6235618b06bfac33a` in den Feature-Branch. Kein Rebase, kein Force-Push.
+
+Von 25 geschützten Dateien sind 23 Hash-Pins unverändert. Zwei Pins folgen vorgelagerten Main-Änderungen; P1 hat diese Originaldateien nicht angefasst:
+
+| Datei | Alter Blob | Neuer Blob | Grund |
+| --- | --- | --- | --- |
+| `components/trips/TripWorkspacePlan.tsx` | `3adcab45eed3c6ffba406c20bfb077232289c647` | `86eec155716d64c3b94d38ba6b19e721f2a8e6b8` | RP-01 zeigt den Bestand «In deiner Reise». Kein Import von `rp-weg-1`. |
+| `DESIGN_SYSTEM.md` | `0b22a046dd175b6567c5497ad58844f0ce4b6fea` | `7b15d0c40f0adce086300b9f5fb1eaba49ba5190` | PO-CANVAS-R1 setzt den hellen Seitengrund auf `#F2F7F4`. |
+
+Die kanonischen Lesemodule `planStrecken()`, `chronologischeLaeufe()`, `etappenAgenda()`, `lokalePlanzeit` und `routeFactsFuerPunkt()` sind byte-gleich zur alten Basis. Es gibt keine fachliche Abweichung des Weg-Lesemodells.
+
 ## Geschützte Hashes
 
-Algorithmen: `git hash-object` und SHA-256 auf der Basis `53d85c310e9aa9962a3f952c152534ecbf196100`. Dieselben Werte prüft die unveränderte Datei `scripts/workspace-rp-weg-p1/geschuetzte-hashes.json`.
+Algorithmen: `git hash-object` und SHA-256 auf der Basis `5fac559aa4b5518e31669dc6235618b06bfac33a`. Dieselben Werte prüft `scripts/workspace-rp-weg-p1/geschuetzte-hashes.json`.
 
 ## Nicht-Ziele
 
