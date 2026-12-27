@@ -1,0 +1,1074 @@
+{
+  "zustand": "DIAGNOSE_ONLY",
+  "inventar": [
+    {
+      "feld": "1 Streckenmodell",
+      "datei": "lib/trips/reiseplan.ts",
+      "beobachtung": "planStrecken liefert 3 Aufenthaltsstrecken. Standwerte: eingetragen | offen | unklar. Keine Tagesstopp-Wege."
+    },
+    {
+      "feld": "2 Mobilitätskanten",
+      "datei": "lib/mobility/kanten.ts",
+      "beobachtung": "mobilitaetsAbdeckung bildet Origin→Etappe→Rückkehr. durationMinutes bleibt immer null. Namensgleichheit ohne Place-ID gilt als selber Ort."
+    },
+    {
+      "feld": "3 Routendarstellung",
+      "datei": "lib/trips/ux-u1c-route-design-alignment-1/route.ts",
+      "beobachtung": "routeModell gültig=true, Zeilen=3. Darstellung folgt Läufen und connection-Kanten, nicht Tagesstopps."
+    },
+    {
+      "feld": "4 Tagesagenda",
+      "datei": "lib/trips/etappen-tagesagenda.ts",
+      "beobachtung": "etappenAgenda sortiert nach Uhrzeit, Datum, position, id. Vorschau höchstens 3. Tag 1 Einträge=2."
+    },
+    {
+      "feld": "5 Kartenverträge",
+      "datei": "lib/maps/reisekarte.ts",
+      "beobachtung": "Hotel/Besuch-Positionen fehlen: true. Stage-Pins: 2. ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN=false."
+    },
+    {
+      "feld": "5 externer Kartenlink",
+      "datei": "components/trips/organisieren/omio/Streckenkarte.tsx",
+      "beobachtung": "Omio-Streckenkarte baut einen Google-Maps-dir-Link. Die Diagnose öffnet ihn nicht."
+    },
+    {
+      "feld": "TripItem ohne Koordinaten",
+      "datei": "types/trips.ts",
+      "beobachtung": "TripItem-Schlüssel ohne latitude/longitude. Beispiel-kind=transfer. Stage trägt latitude/longitude."
+    },
+    {
+      "feld": "6 RP-02 Abgrenzung",
+      "datei": "lib/trips/trip-plan-premium-experience-4.ts",
+      "beobachtung": "Tagesnavigation bleibt planTageFolgen/planTagNavigator. RP-02-P1 liegt nicht auf dieser Basis. RP-WEG-D0 erzeugt keine zweite Tagesliste."
+    }
+  ],
+  "gegenproben": [
+    {
+      "nummer": 1,
+      "name": "Zwei Stopps mit bekannten Orten",
+      "bestanden": true,
+      "beobachtung": "Tageskandidat eindeutig place-kunstmuseum→place-museumscafe; Aufenthalt eingetragen."
+    },
+    {
+      "nummer": 2,
+      "name": "Fehlender Ort eines Planpunkts",
+      "bestanden": true,
+      "beobachtung": "Stand ort_fehlt; Kartenhotel/Besuch ohne Position=true."
+    },
+    {
+      "nummer": 3,
+      "name": "Leerer Reisetag",
+      "bestanden": true,
+      "beobachtung": "leer=true, Stopps=0, Kandidaten=0."
+    },
+    {
+      "nummer": 4,
+      "name": "Zwei gleichnamige Orte",
+      "bestanden": true,
+      "beobachtung": "Diagnose mehrdeutig=true; bestehende Kante Springfield→Springfield übersprungen=true; Kanten=keine."
+    },
+    {
+      "nummer": 5,
+      "name": "Nachtzug oder Nachtflug",
+      "bestanden": true,
+      "beobachtung": "Zug: Originale=1; Ankunftstag enthält Original=false; Fortsetzungshinweise=1. Flug: Originale=1; Ankunftstag enthält Original=false; Fortsetzungshinweise=1."
+    },
+    {
+      "nummer": 6,
+      "name": "Bestätigte Buchung",
+      "bestanden": true,
+      "beobachtung": "Buchung unverändert=true; Status=booked; Preis=640."
+    },
+    {
+      "nummer": 7,
+      "name": "Offene oder mehrdeutige Strecke",
+      "bestanden": true,
+      "beobachtung": "planStrecken=unklar,unklar,offen; Diagnose=unklar,unklar,offen."
+    },
+    {
+      "nummer": 8,
+      "name": "Fehlende Wegezeit",
+      "bestanden": true,
+      "beobachtung": "Kandidaten=4, alle dauerMinuten=null=true; Kantendauer leer=true."
+    }
+  ],
+  "diagnosen": {
+    "bekannt": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-bekannt",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-bekannt-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-tram-museum",
+            "stop-tram-park"
+          ],
+          "kandidaten": [
+            {
+              "id": "tag:day-bekannt-1:stop-tram-museum->stop-tram-park",
+              "art": "tagesstopp",
+              "tagId": "day-bekannt-1",
+              "vonStoppId": "stop-tram-museum",
+              "nachStoppId": "stop-tram-park",
+              "von": {
+                "name": "Kunstmuseum",
+                "placeId": "place-kunstmuseum",
+                "quelle": "item.destinationPlaceId",
+                "latitude": null,
+                "longitude": null
+              },
+              "nach": {
+                "name": "Museumscafé",
+                "placeId": "place-museumscafe",
+                "quelle": "item.originPlaceId",
+                "latitude": null,
+                "longitude": null
+              },
+              "stand": "eindeutig",
+              "dauerMinuten": null,
+              "originalEintragId": null,
+              "hinweis": "Beide Enden tragen verschiedene Place-IDs. Das ist ein Verbindungskandidat, keine Route."
+            }
+          ]
+        },
+        {
+          "tagId": "day-bekannt-2",
+          "dayIndex": 2,
+          "leer": false,
+          "stoppIds": [
+            "stop-bahn-bern"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-bekannt-3",
+          "dayIndex": 3,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-basel",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zrh",
+          "nachStoppId": "place-basel",
+          "von": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Basel",
+            "placeId": "place-basel",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "unklar",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
+        },
+        {
+          "id": "aufenthalt:connection:stage-basel:stage-bern",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-basel",
+          "nachStoppId": "place-bern",
+          "von": {
+            "name": "Basel",
+            "placeId": "place-basel",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Bern",
+            "placeId": "place-bern",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "eingetragen",
+          "dauerMinuten": null,
+          "originalEintragId": "stop-bahn-bern",
+          "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
+        },
+        {
+          "id": "aufenthalt:return:stage-bern",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-bern",
+          "nachStoppId": "place-zrh",
+          "von": {
+            "name": "Bern",
+            "placeId": "place-bern",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-tram-museum",
+        "stop-tram-park",
+        "stop-bahn-bern"
+      ],
+      "kartenHotelBesuchOhnePosition": []
+    },
+    "fehlenderOrt": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-fehlender-ort",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-fehlend-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-besichtigung",
+            "stop-hotel"
+          ],
+          "kandidaten": [
+            {
+              "id": "tag:day-fehlend-1:stop-besichtigung->stop-hotel",
+              "art": "tagesstopp",
+              "tagId": "day-fehlend-1",
+              "vonStoppId": "stop-besichtigung",
+              "nachStoppId": "stop-hotel",
+              "von": {
+                "name": null,
+                "placeId": null,
+                "quelle": "fehlt",
+                "latitude": null,
+                "longitude": null
+              },
+              "nach": {
+                "name": null,
+                "placeId": null,
+                "quelle": "fehlt",
+                "latitude": null,
+                "longitude": null
+              },
+              "stand": "ort_fehlt",
+              "dauerMinuten": null,
+              "originalEintragId": null,
+              "hinweis": "Mindestens ein Stopp hat keinen belegten Ort. Es wird keine Position ergänzt."
+            }
+          ]
+        },
+        {
+          "tagId": "day-fehlend-2",
+          "dayIndex": 2,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-luzern",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zrh",
+          "nachStoppId": "place-luzern",
+          "von": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Luzern",
+            "placeId": "place-luzern",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        },
+        {
+          "id": "aufenthalt:return:stage-luzern",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-luzern",
+          "nachStoppId": "place-zrh",
+          "von": {
+            "name": "Luzern",
+            "placeId": "place-luzern",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-hotel",
+        "stop-besichtigung"
+      ],
+      "kartenHotelBesuchOhnePosition": [
+        "ort-stop-hotel",
+        "ort-stop-besichtigung"
+      ]
+    },
+    "leer": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-leer",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-leer-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-anreise-genf"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-leer-2",
+          "dayIndex": 2,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-leer-3",
+          "dayIndex": 3,
+          "leer": false,
+          "stoppIds": [
+            "stop-rueck-genf"
+          ],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-genf",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zrh",
+          "nachStoppId": "place-genf",
+          "von": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Genf",
+            "placeId": "place-genf",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "eingetragen",
+          "dauerMinuten": null,
+          "originalEintragId": "stop-anreise-genf",
+          "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
+        },
+        {
+          "id": "aufenthalt:return:stage-genf",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-genf",
+          "nachStoppId": "place-zrh",
+          "von": {
+            "name": "Genf",
+            "placeId": "place-genf",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "eingetragen",
+          "dauerMinuten": null,
+          "originalEintragId": "stop-rueck-genf",
+          "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-anreise-genf",
+        "stop-rueck-genf"
+      ],
+      "kartenHotelBesuchOhnePosition": []
+    },
+    "gleichnamig": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-gleichnamig",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-gleich-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-springfield-a"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-gleich-2",
+          "dayIndex": 2,
+          "leer": false,
+          "stoppIds": [
+            "stop-fahrt-springfield"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-gleich-3",
+          "dayIndex": 3,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:gleichnamig:stage-springfield-a:stage-springfield-b",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "stage-springfield-a",
+          "nachStoppId": "stage-springfield-b",
+          "von": {
+            "name": "Springfield",
+            "placeId": null,
+            "quelle": "name",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Springfield",
+            "placeId": null,
+            "quelle": "name",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "mehrdeutig",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Zwei gleichnamige Aufenthalte ohne unterscheidbare Place-IDs. Die bestehende Kantenbildung kann die Strecke überspringen. Es gibt keine unbelegte Zuordnung."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-springfield-a",
+        "stop-fahrt-springfield"
+      ],
+      "kartenHotelBesuchOhnePosition": [
+        "ort-stop-springfield-a"
+      ]
+    },
+    "nachtzug": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-nachtzug",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-nacht-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-nachtzug"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-nacht-2",
+          "dayIndex": 2,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-nacht-3",
+          "dayIndex": 3,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-wien",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zrh",
+          "nachStoppId": "place-wien",
+          "von": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Wien",
+            "placeId": "place-wien",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        },
+        {
+          "id": "aufenthalt:connection:stage-wien:stage-graz",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-wien",
+          "nachStoppId": "place-graz",
+          "von": {
+            "name": "Wien",
+            "placeId": "place-wien",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Graz",
+            "placeId": "place-graz",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "eingetragen",
+          "dauerMinuten": null,
+          "originalEintragId": "stop-nachtzug",
+          "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
+        },
+        {
+          "id": "aufenthalt:return:stage-graz",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-graz",
+          "nachStoppId": "place-zrh",
+          "von": {
+            "name": "Graz",
+            "placeId": "place-graz",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-nachtzug"
+      ],
+      "kartenHotelBesuchOhnePosition": []
+    },
+    "nachtflug": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-nachtflug",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-nacht-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-nachtflug"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-nacht-2",
+          "dayIndex": 2,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-nacht-3",
+          "dayIndex": 3,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-wien",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zrh",
+          "nachStoppId": "place-wien",
+          "von": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Wien",
+            "placeId": "place-wien",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "eingetragen",
+          "dauerMinuten": null,
+          "originalEintragId": "stop-nachtflug",
+          "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
+        },
+        {
+          "id": "aufenthalt:connection:stage-wien:stage-graz",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-wien",
+          "nachStoppId": "place-graz",
+          "von": {
+            "name": "Wien",
+            "placeId": "place-wien",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Graz",
+            "placeId": "place-graz",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        },
+        {
+          "id": "aufenthalt:return:stage-graz",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-graz",
+          "nachStoppId": "place-zrh",
+          "von": {
+            "name": "Graz",
+            "placeId": "place-graz",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-nachtflug"
+      ],
+      "kartenHotelBesuchOhnePosition": []
+    },
+    "buchung": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-buchung",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-buchung-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-hotel-gebucht"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-buchung-2",
+          "dayIndex": 2,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-buchung-3",
+          "dayIndex": 3,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-zermatt",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zrh",
+          "nachStoppId": "place-zermatt",
+          "von": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zermatt",
+            "placeId": "place-zermatt",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        },
+        {
+          "id": "aufenthalt:return:stage-zermatt",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zermatt",
+          "nachStoppId": "place-zrh",
+          "von": {
+            "name": "Zermatt",
+            "placeId": "place-zermatt",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-hotel-gebucht"
+      ],
+      "kartenHotelBesuchOhnePosition": [
+        "ort-stop-hotel-gebucht"
+      ]
+    },
+    "offen": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-offen",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-offen-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-fahrt-unklar"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-offen-2",
+          "dayIndex": 2,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-offen-3",
+          "dayIndex": 3,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-offen-4",
+          "dayIndex": 4,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-ancona",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "Rom",
+          "nachStoppId": "place-ancona",
+          "von": {
+            "name": "Rom",
+            "placeId": null,
+            "quelle": "name",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Ancona",
+            "placeId": "place-ancona",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "unklar",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
+        },
+        {
+          "id": "aufenthalt:connection:stage-ancona:stage-split",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-ancona",
+          "nachStoppId": "place-split",
+          "von": {
+            "name": "Ancona",
+            "placeId": "place-ancona",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Split",
+            "placeId": "place-split",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "unklar",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
+        },
+        {
+          "id": "aufenthalt:return:stage-split",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-split",
+          "nachStoppId": "Rom",
+          "von": {
+            "name": "Split",
+            "placeId": "place-split",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Rom",
+            "placeId": null,
+            "quelle": "name",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-fahrt-unklar"
+      ],
+      "kartenHotelBesuchOhnePosition": []
+    },
+    "wegezeit": {
+      "zustand": "DIAGNOSE_ONLY",
+      "reiseId": "trip-weg-bekannt",
+      "chronologieGueltig": true,
+      "tagesdiagnosen": [
+        {
+          "tagId": "day-bekannt-1",
+          "dayIndex": 1,
+          "leer": false,
+          "stoppIds": [
+            "stop-tram-museum",
+            "stop-tram-park"
+          ],
+          "kandidaten": [
+            {
+              "id": "tag:day-bekannt-1:stop-tram-museum->stop-tram-park",
+              "art": "tagesstopp",
+              "tagId": "day-bekannt-1",
+              "vonStoppId": "stop-tram-museum",
+              "nachStoppId": "stop-tram-park",
+              "von": {
+                "name": "Kunstmuseum",
+                "placeId": "place-kunstmuseum",
+                "quelle": "item.destinationPlaceId",
+                "latitude": null,
+                "longitude": null
+              },
+              "nach": {
+                "name": "Museumscafé",
+                "placeId": "place-museumscafe",
+                "quelle": "item.originPlaceId",
+                "latitude": null,
+                "longitude": null
+              },
+              "stand": "eindeutig",
+              "dauerMinuten": null,
+              "originalEintragId": null,
+              "hinweis": "Beide Enden tragen verschiedene Place-IDs. Das ist ein Verbindungskandidat, keine Route."
+            }
+          ]
+        },
+        {
+          "tagId": "day-bekannt-2",
+          "dayIndex": 2,
+          "leer": false,
+          "stoppIds": [
+            "stop-bahn-bern"
+          ],
+          "kandidaten": []
+        },
+        {
+          "tagId": "day-bekannt-3",
+          "dayIndex": 3,
+          "leer": true,
+          "stoppIds": [],
+          "kandidaten": []
+        }
+      ],
+      "aufenthaltskandidaten": [
+        {
+          "id": "aufenthalt:outbound:stage-basel",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-zrh",
+          "nachStoppId": "place-basel",
+          "von": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Basel",
+            "placeId": "place-basel",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "unklar",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Die vorhandene Strecke ist noch nicht eindeutig zugeordnet."
+        },
+        {
+          "id": "aufenthalt:connection:stage-basel:stage-bern",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-basel",
+          "nachStoppId": "place-bern",
+          "von": {
+            "name": "Basel",
+            "placeId": "place-basel",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Bern",
+            "placeId": "place-bern",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "eingetragen",
+          "dauerMinuten": null,
+          "originalEintragId": "stop-bahn-bern",
+          "hinweis": "Die vorhandene Strecke ist eingetragen. Die Diagnose ändert den Originaleintrag nicht."
+        },
+        {
+          "id": "aufenthalt:return:stage-bern",
+          "art": "aufenthalt",
+          "tagId": null,
+          "vonStoppId": "place-bern",
+          "nachStoppId": "place-zrh",
+          "von": {
+            "name": "Bern",
+            "placeId": "place-bern",
+            "quelle": "stage.placeId",
+            "latitude": null,
+            "longitude": null
+          },
+          "nach": {
+            "name": "Zürich",
+            "placeId": "place-zrh",
+            "quelle": "trip.originPlaceId",
+            "latitude": null,
+            "longitude": null
+          },
+          "stand": "offen",
+          "dauerMinuten": null,
+          "originalEintragId": null,
+          "hinweis": "Für diese Strecke zwischen Aufenthalten ist noch nichts eingetragen."
+        }
+      ],
+      "originalEintragIds": [
+        "stop-tram-museum",
+        "stop-tram-park",
+        "stop-bahn-bern"
+      ],
+      "kartenHotelBesuchOhnePosition": []
+    }
+  }
+}

@@ -1,0 +1,167 @@
+# RP-WEG-D0 – Weg-Verbinder zwischen Reisestopps
+
+Stand: 27. Dezember 2026  
+Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag H, Priorität 2, Architekturdiagnose  
+Branch: `diagnose/workspace-rp-weg-d0-20261227`  
+Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
+Zustand: **DIAGNOSE_ONLY**  
+Kosten: CHF 0  
+Ready/Merge/Deploy: nein
+
+`docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md`, `DESIGN_SYSTEM.md` und `DECISIONS.md` bleiben unverändert, weil der Schreibkorridor nur neue Dateien zulässt. Dieser Bericht ist der Live-Handoff dieses Slices.
+
+Keine Google Routes API, kein Geocoding, keine Provider-Abfrage, kein Öffnen externer Kartenlinks. Keine Schemaänderung, keine produktive UI, keine Übernahme von Code aus #1407 oder #1411.
+
+## Ziel
+
+Klären, welche vorhandene Architektur spätere Weg-Verbinder zwischen Reisestopps tragen kann und wo Daten fehlen. Illustrative Zielrichtung, noch ohne Produktimplementierung:
+
+Unterkunft → Weg noch nicht bestimmt → Route ansehen → Besichtigung → Verbindung offen → Weiterreise.
+
+## Schreibkorridor
+
+Nur neue Dateien:
+
+- `scripts/workspace-rp-weg-d0/**`
+- dieses Dokument
+
+0 bestehende Dateien geändert. Nachweis: `node scripts/workspace-rp-weg-d0/pruefen.mjs`.
+
+## Ist-Inventar
+
+### 1. Streckenmodell `lib/trips/reiseplan.ts`
+
+`planStrecken()` liest `mobilitaetsAbdeckung()` und legt `PlanStrecke` zwischen Origin und Aufenthalten. Stand: `eingetragen` | `offen` | `unklar`. `streckenTitel()` rät kein Verkehrsmittel. `streckeVorgabe()` belegt nur bekannte Start-, Ziel- und Tagesangaben.
+
+Wiederverwendbar für Wege **zwischen Aufenthalten**. Nicht vorhanden: Verbinder zwischen Unterkunft, Besichtigung und anderen Stopps **innerhalb eines Tages**.
+
+### 2. Mobilitätskanten `lib/mobility/kanten.ts`
+
+Kanten entstehen aus Origin, Etappen in kanonischer `position` und vorhandenen Flug-/Transferpunkten. `durationMinutes` bleibt `null`. Es gibt keine angenommenen Wegezeiten zwischen Hotel, Bahnhof oder Besichtigung.
+
+Wichtige Grenze: `selberOrt()` vergleicht Place-IDs nur, wenn beide Seiten eine ID tragen. Sonst gilt Namensgleichheit. Zwei Aufenthalte namens «Springfield» ohne Place-ID erzeugen deshalb **keine** Verbindungskante. Die Strecke verschwindet, statt ehrlich als mehrdeutig zu erscheinen.
+
+### 3. Routen- und Streckendarstellung
+
+`routeModell()` in `lib/trips/ux-u1c-route-design-alignment-1/route.ts` reiht Läufe und `connection`-Kanten. `components/trips/reiseplan/Route.tsx` und `Strecke.tsx` zeigen Hinreise, Aufenthalt, Weiterreise, Rückreise. Offene Strecken bleiben «Noch offen», unklare «Noch nicht zugeordnet».
+
+Das ist Routenprüfung zwischen Aufenthalten, keine Tagesnavigation und kein Weg zwischen zwei Tagesstopps.
+
+### 4. Tagesagenda und kanonische Eintragsreihenfolge
+
+`chronologischeLaeufe()` liefert die Tagesfolge. `etappenAgenda()` sortiert Einträge nach Uhrzeit, Datum, `position` und `id` und zeigt höchstens drei Vorschauzeilen. `Tagesansicht.tsx` nutzt `planTagNavigator()` für den Wechsel zum vorherigen oder nächsten Tag. Nachtfahrten bleiben ein Originaleintrag; der Ankunftstag erhält nur einen Fortsetzungshinweis.
+
+Diese Reihenfolge ist die richtige Grundlage für spätere Stopp-Paare. Die Agenda selbst verbindet die Stopps nicht.
+
+### 5. Karten- und externe Kartenlinks
+
+- `TripStage` darf `latitude`/`longitude` tragen. `tripMapStops()` setzt fehlende oder ungültige Paare auf `null`.
+- `TripItem` hat **keine** eigenen Koordinaten. Diese Diagnose nimmt das nicht an.
+- `reiseKarteninhalt()` setzt Hotel- und Besuchsorte echter Reisen auf `position: null`. Nur das Paris-Beispiel trägt feste Demo-Koordinaten.
+- `wegauswahl()` wählt nur Pins **mit** Position. Ohne Item-Koordinaten gibt es keine ehrliche Hotel→Besichtigung-Auswahl.
+- `POST /api/reisekarte/weg` existiert, aber `ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN = false`. Dieser Slice ruft die Route nicht auf.
+- `components/trips/organisieren/omio/Streckenkarte.tsx` baut `https://www.google.com/maps/dir/`. Ein kostenfreier externer Kartenlink bleibt eine spätere Möglichkeit und braucht einen eigenen TL-Auftrag. Dieser Slice öffnet den Link nicht.
+- `etappenVerbindung()` kann zwischen zwei Stage-Pins eine Luftlinie rechnen. Das ist keine Wegezeit.
+
+### 6. Abgrenzung zu RP-02-P1 und RP-02-P2
+
+RP-02-P1 (#1411, nicht auf dieser Basis) ist ein lesendes Tagesvorschau-Modell: Chronologie, `planTageFolgen()`, Lookup der kanonischen Tage, `etappenAgenda()`. Es erzeugt keine Weg-Verbinder.
+
+RP-02-P2 wäre die spätere UI-Aktivierung dieser Tagesnavigation. RP-WEG darf diese Tagesliste nicht ersetzen und keine zweite Navigation bauen.
+
+RP-WEG-D0 bleibt die Architekturdiagnose der Verbinder. RP-WEG-P1 wäre ein späterer isolierter Lesemodell-Slice, kein UI-Slice.
+
+Vorhandene Routenprüfung beantwortet: Welche Strecke verbindet zwei Aufenthalte, und ist sie offen, unklar oder eingetragen?  
+Tagesnavigation beantwortet: Welcher Reisetag ist aktiv, und welche Einträge stehen dort?  
+Weg-Verbinder müssten später beantworten: Welche Lücke liegt zwischen zwei vorhandenen Stopps desselben Tages oder zwischen zwei Aufenthalten, ohne Route oder Dauer zu erfinden?
+
+## Datenlücken
+
+1. Tagesstopps vom Typ Unterkunft oder Aktivität haben keine Place-ID und keine Koordinaten.
+2. Der Titel eines Planpunkts ist keine Ortsidentität.
+3. Stage-Koordinaten beschreiben den Aufenthalt, nicht Hotel oder Museum.
+4. Ohne belegte Endpunktzeitzonen bleibt `dauerFuerPunkt()` offen. Kanten tragen keine Dauer.
+5. Gleichnamige Orte ohne Place-ID sind in `kanten.ts` nicht als Mehrdeutigkeit sichtbar.
+
+## Architekturvarianten
+
+**A. Nur bestehende Aufenthaltsstrecken erweitern.**  
+Geringer Aufwand, deckt Weiterreise ab. Tagesstopps bleiben unsichtbar. Empfehlung: wiederverwenden, nicht allein verwenden.
+
+**B. Isoliertes Lesemodell für Stopp-Paare.**  
+Liest Chronologie, Agenda-Reihenfolge, `planStrecken()` und vorhandene Place-IDs. Kennzeichnet `ort_fehlt`, `mehrdeutig`, `offen`, `unklar`. Keine Route, keine Dauer, keine UI. Empfehlung für RP-WEG-P1.
+
+**C. Sofortige Routing- oder Geocoding-Anbindung.**  
+Würde Kosten-, Provider- und Wahrheitsgates kreuzen. Der Kostenvertrag der Routes-API ist geschlossen. Nicht empfohlen.
+
+**D. Nur externer Kartenlink.**  
+Kann später «Route ansehen» tragen, ersetzt aber keine ehrliche Lückenkennzeichnung im Plan. Separater TL-Auftrag.
+
+**Empfehlung:** Variante B, gespeist aus A. C bleibt gesperrt. D bleibt optional und später.
+
+## Pflicht-Gegenproben
+
+Aufruf: `node --import tsx scripts/workspace-rp-weg-d0/laufen.ts`
+
+| Nr. | Gegenprobe | Ergebnis |
+| --- | --- | --- |
+| 1 | Zwei Stopps mit bekannten Orten → eindeutige Verbindungskandidaten | PASS. Tageskandidat `place-kunstmuseum`→`place-museumscafe` eindeutig. Aufenthalt Basel→Bern eingetragen. |
+| 2 | Fehlender Ort eines Planpunkts → keine erfundene Position | PASS. Stand `ort_fehlt`. Hotel/Besuch auf der Karte ohne Position. |
+| 3 | Leerer Reisetag → keine künstliche Verbindung | PASS. `day-leer-2` ohne Stopps und ohne Kandidaten. |
+| 4 | Zwei gleichnamige Orte → keine unbelegte Zuordnung | PASS. Diagnose `mehrdeutig`. Bestehende Kante Springfield→Springfield fehlt, weil `kanten.ts` die Namen gleichsetzt. |
+| 5 | Nachtzug oder Nachtflug → keine Duplizierung des Originaleintrags | PASS. Original genau einmal. Ankunftstag nur Fortsetzungshinweis. |
+| 6 | Bestätigte Buchung → vollständig unverändert | PASS. Status `booked`, Preis 640, Zeiten und Bestätigung unverändert. |
+| 7 | Offene oder mehrdeutige Strecke → ehrliche Kennzeichnung | PASS. `planStrecken` und Diagnose: `unklar`, `unklar`, `offen`. |
+| 8 | Fehlende Wegezeit → keine geschätzte Dauer ohne Grundlage | PASS. Alle Diagnose-Kandidaten `dauerMinuten: null`. Kantendauer leer. Transferdauer ohne Zeitzonen offen. |
+
+Rohdaten: `scripts/workspace-rp-weg-d0/nachweis-lauf.json`.
+
+## Vorschlag RP-WEG-P1
+
+Kleiner späterer Implementierungsslice, eigener TL-Auftrag:
+
+- nur neue Dateien, Zustand `PREPARED_DISABLED`
+- Lesemodell für Stopp-Paare aus Chronologie, vollständiger Agenda-Reihenfolge und `planStrecken()`
+- Verbindungskandidat nur bei zwei verschiedenen Place-IDs
+- fehlender Ort, leerer Tag, gleichnamige Orte, Nachtfahrt, Buchung und fehlende Dauer wie in den Gegenproben
+- keine UI, keine Routes API, kein Geocoding, keine Schemaänderung
+- externer Kartenlink nicht in P1
+- RP-02-Tagesnavigation unangetastet
+
+Nicht in P1: Koordinaten an `TripItem`, produktive Anzeige, Routing, Übernahme aus #1407/#1411.
+
+## Geschützte Hashes
+
+Algorithmus `git hash-object` auf Basis `53d85c310e9aa9962a3f952c152534ecbf196100`. Dieselben Werte prüft `scripts/workspace-rp-weg-d0/geschuetzte-hashes.json`.
+
+| Datei | Blob |
+| --- | --- |
+| `lib/trips/reiseplan.ts` | `b9dde92d3a06f297f39c19431f5d1295afe147a6` |
+| `lib/mobility/kanten.ts` | `7d34a1d0b90932129b5b8f693a45d796c15a99d4` |
+| `lib/trips/etappen-tagesagenda.ts` | `bc0de4050cea0fcb54de1995f0f8afdbbee1e834` |
+| `lib/trips/n12-chronology-1/laeufe.ts` | `789c61cfff345c7c351c50248b64032ce2414dbd` |
+| `lib/trips/trip-plan-premium-experience-4.ts` | `612b69c55392869ec6db13f7c2bb1ed782cc11db` |
+| `lib/trips/ux-u1c-route-design-alignment-1/route.ts` | `304bb4a13e3c4035eb6a0f34e33e92bc3fa3d3f9` |
+| `lib/trips/endpunkt-zeitzonen.ts` | `62b4ebb66f3649523e499cc7fc26c0bf265ece75` |
+| `lib/maps/reisekarte.ts` | `40bd91f4dbbd5964138a8c0e6ff9189a39e0d062` |
+| `lib/maps/trip-map.ts` | `cbabbda99b8b54efdc059df0cc39d19999cf483c` |
+| `lib/maps/planstrecken.ts` | `019c6abd297bd5bde7eeedfb9edcc3fac0a052ff` |
+| `lib/maps/etappen-kartenauswahl.ts` | `9591856d7e9e5372cb824130a2a6d8a0b21bc65b` |
+| `lib/maps/routes-kostenvertrag.ts` | `e17319967e7e7ff704500ba7a572d9aa796ad336` |
+| `types/trips.ts` | `15b8506a5c005bb7a5afcc466bc26881e3083d6d` |
+| `components/trips/TripWorkspacePlan.tsx` | `3adcab45eed3c6ffba406c20bfb077232289c647` |
+| `components/trips/reiseplan/Strecke.tsx` | `135d2950cbdfbba297025168704822b8ea885545` |
+| `components/trips/reiseplan/Route.tsx` | `1bdd2a8ce1b71094be2779e48b5f2810ff395e08` |
+| `components/trips/reiseplan/Tagesansicht.tsx` | `c081ae6483d3bc7a4a4e3ae6cf60c2f5f62288bf` |
+| `components/trips/reiseplan/EtappenTage.tsx` | `2cee9512eb669111ee7826522424baabdc3295bd` |
+| `components/trips/organisieren/omio/Streckenkarte.tsx` | `91ed3d547a1b1ee2b079f2a0877ec2f97d70c8b4` |
+| `docs/ACTIVE_WORK_STATUS.md` | `90bb112f8006faf5285d51b9fcfeb2183556beb8` |
+| `ROADMAP.md` | `aa27be6b455c98f11460f2d85e93d53ee2254585` |
+| `DESIGN_SYSTEM.md` | `0b22a046dd175b6567c5497ad58844f0ce4b6fea` |
+| `DECISIONS.md` | `1f01051e43b26e035d785fc8472d0435235b35f6` |
+| `package.json` | `e90bafaf7f7e99ba241527bde40584973c0467c9` |
+| `.github/workflows/ci.yml` | `dedd9922cfdc0f42955f82a2ecc43adae9d21591` |
+
+## STOP
+
+Kein Ready, kein Merge, kein Deploy. Nächster Schritt: unabhängige Exact-Head-Abnahme durch den Technical Lead.
