@@ -2,11 +2,12 @@
 
 Stand: 27. Dezember 2026  
 Auftrag: «Jetnity Arbeitsplan Update 14»  
-Sync: RP-02-P1-SYNC-1  
+Sync: RP-02-P1-SYNC-2  
 Zustand: `PREPARED_DISABLED`  
 Branch: `feat/workspace-rp02-p1-20261227`  
-Ausgangsbasis: `5b212d7024a0ef0bb5f33de6af9d23daa61d62ca`  
-Zielbasis: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Ursprungsbasis: `5b212d7024a0ef0bb5f33de6af9d23daa61d62ca`  
+SYNC-1-Basis: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Zielbasis: `5bfda5ac98d17b87f1190ec4ebab86099496fc16`  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
 
@@ -102,9 +103,17 @@ Vorgelagerte Main-Änderung an geschützten Dateien, ausschliesslich aus RP-01 /
 
 Die übrigen 14 geschützten Dateien behalten denselben Blob.
 
+## RP-02-P1-SYNC-2
+
+Regulärer Merge von `main` `5bfda5ac98d17b87f1190ec4ebab86099496fc16` in denselben Draft-PR. Kein Rebase, kein Squash, kein Force-Push. Ausgangs-Head `c319983a7499c644767bd137b389415686a104e2`. Vorgelagert auf `main`: `#1408` RP-02-D0, `#1413` Stay22-Audit, `#1409` MERKLISTE-M0. Post-Merge-Main-CI `#5442` / `52144172607` Attempt `#2` war 12/12 SUCCESS.
+
+Die vier TypeScript-Dateien bleiben byte-identisch zu den SYNC-1-Blobs. Die 17 geschützten Hashes sind gegenüber `5fac559aa4b5518e31669dc6235618b06bfac33a` unverändert. Hash-Deltas: keine. Die kanonischen Verträge `chronologischeLaeufe`, `planTageFolgen`, `etappenAgenda` und `types/trips.ts` (`15b8506a5c005bb7a5afcc466bc26881e3083d6d`) bleiben unverändert. Keine fachliche Abweichung.
+
+Die historische SYNC-1-Evidence bleibt in diesem Dokument erhalten.
+
 ## Geschützte Hashes
 
-Algorithmus: `git hash-object` auf der Zielbasis `5fac559aa4b5518e31669dc6235618b06bfac33a`. Dieselben Werte prüft `scripts/workspace-rp02-p1/geschuetzte-hashes.json`.
+Algorithmus: `git hash-object` auf der Zielbasis `5bfda5ac98d17b87f1190ec4ebab86099496fc16`. Dieselben Werte prüft `scripts/workspace-rp02-p1/geschuetzte-hashes.json`. Die Blob-Werte sind identisch mit der SYNC-1-Basis.
 
 | Datei | Blob |
 | --- | --- |
@@ -158,6 +167,18 @@ Diese lokalen Abweichungen gehören nicht zu RP-02-P1. Der massgebende Gesamtlau
 | TypeScript unter `lib/trips/rp02-tagesnavigation-1/` | byte-identisch |
 | `scripts/workspace-rp02-p1/pruefen.mjs` | PASS, `PREPARED_DISABLED` |
 
+## Revalidierung nach RP-02-P1-SYNC-2
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `modell.test.ts` | 8/8 PASS |
+| 17 geschützte Hashes gegen `5bfda5ac98d17b87f1190ec4ebab86099496fc16` | 17/17 PASS, keine Hash-Deltas |
+| kanonische Verträge | unverändert |
+| produktive Verbraucher | 0 |
+| Slice-Dateien gegenüber `main` | genau 7, 0 Bestandsdateien geändert |
+| TypeScript unter `lib/trips/rp02-tagesnavigation-1/` | byte-identisch |
+| `scripts/workspace-rp02-p1/pruefen.mjs` | PASS, `PREPARED_DISABLED` |
+
 `docs/ACTIVE_WORK_STATUS.md`, `package.json`, CI-Workflow und bestehende ProduktDateien wurden nicht geändert.
 
 ## Nicht-Ziele
@@ -170,4 +191,4 @@ Diese lokalen Abweichungen gehören nicht zu RP-02-P1. Der massgebende Gesamtlau
 
 ## Nächster Schritt
 
-STOP zur unabhängigen Exact-Head-Abnahme von RP-02-P1-SYNC-1 durch «Jetnity Arbeitsplan Update 14».
+STOP zur unabhängigen Exact-Head-Nachabnahme von RP-02-P1-SYNC-2 durch «Jetnity Arbeitsplan Update 14».

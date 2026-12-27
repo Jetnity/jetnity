@@ -15,7 +15,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const BASIS = '5bfda5ac98d17b87f1190ec4ebab86099496fc16'
 const EIGENES_MODUL = 'lib/trips/rp02-tagesnavigation-1/'
 const ERLAUBT = [
   /^lib\/trips\/rp02-tagesnavigation-1\//,

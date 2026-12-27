@@ -1,6 +1,7 @@
 {
-  "basis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
-  "vorherigeBasis": "5b212d7024a0ef0bb5f33de6af9d23daa61d62ca",
+  "basis": "5bfda5ac98d17b87f1190ec4ebab86099496fc16",
+  "vorherigeBasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "ursprungsbasis": "5b212d7024a0ef0bb5f33de6af9d23daa61d62ca",
   "algorithmus": "git-hash-object",
   "dateien": {
     "components/trips/TripWorkspacePlan.tsx": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
