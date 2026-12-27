@@ -216,3 +216,7 @@ Gebunden an Code-Head `fe644657a0961f1cb027445bb74900b761ef2bd7`, Tree `a8c4239e
 | Gegenprobe Fixture | PASS | 985 ms |
 
 Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/r3/`. Die 10 geschützten Hashes bleiben unverändert.
+
+### R3 CI-Hinweis
+
+Exact-Head `b7be21174b7fd9bf62383a5a186d84655aeedd68`, CI-Lauf `52097950317`: Vercel SUCCESS. `Repository verification` scheiterte an einem Test ausserhalb des R3-Korridors: `lib/ui/white-mint-home-workspace-1/browser.test.ts`, «workspace uses the neutral values in light and dark», Kontrast «Reise planen» 3.09 und «Hell» 1.70. R3 ändert weder diese Testdatei noch Produktcode. Derselbe Test lief lokal auf diesem Stand PASS. `Typecheck, Lint & Build` fiel nur, weil die Core-Familie nicht grün war. Dieser Hinweis löst den Exact-Head-Lauf erneut aus.
