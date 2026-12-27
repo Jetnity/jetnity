@@ -6,6 +6,7 @@ Nacharbeit: **RP-WEG-P1-R2** nach `CHANGES REQUIRED – P1-R2`
 Sync: **RP-WEG-P1-R2-SYNC-1** auf Main `5fac559aa4b5518e31669dc6235618b06bfac33a`  
 Finaler Sync: Main `03a3e2041fad0e10acfab0e9f4fcb818c382394d` nach Merge von #1412  
 Nacharbeit: **RP-WEG-P1-MERGE-R1**  
+Korrektur: **RP-WEG-P1-MERGE-R2**  
 Zustand: `PREPARED_DISABLED`  
 Branch: `feat/workspace-rp-weg-p1-20261227`  
 Basis: `03a3e2041fad0e10acfab0e9f4fcb818c382394d`  
@@ -94,7 +95,7 @@ Regeln:
 ## Fixtures und Nachweise
 
 `lib/trips/rp-weg-1/fixture.ts` enthält die 17 D0/R1-Szenarien, die G01–G08-Fälle und die R2-Gegenproben.  
-`lib/trips/rp-weg-1/modell.test.ts` prüft die bisherigen 33 Tests plus MERGE-R1-1 bis MERGE-R1-3.  
+`lib/trips/rp-weg-1/modell.test.ts` prüft die bisherigen 33 Tests plus MERGE-R1-1 bis MERGE-R1-3 und MERGE-R2-1.  
 `scripts/workspace-rp-weg-p1/nachweis.json` hält den Szenarienstand fest.
 
 ## Nicht-Verwendung
@@ -128,6 +129,29 @@ Gegenproben:
 
 - MERGE-R1-2 legt vorübergehend eine unabhängige zulässige Datei an. Die Dauerprüfung und der Modellvertrag bleiben PASS.
 - MERGE-R1-3 legt dieselbe unzulässige Extra-Datei an. Die historische Prüfung schlägt fehl.
+
+## MERGE-R2
+
+Kein regulärer Test in `modell.test.ts` / `test:core` verlangt mehr den Erfolg von `--historisch` gegen den aktuellen Repository-Checkout. Die historische Prüfung bleibt separat ausführbar:
+
+```
+node scripts/workspace-rp-weg-p1/pruefen.mjs --historisch
+node scripts/workspace-rp-weg-p1/pruefen.mjs --historisch --root <isolierter-checkout>
+```
+
+`--root` prüft einen isolierten Checkout, ohne die historische Strenge für den echten Checkout zu schwächen.
+
+Alle Gegenproben mit zusätzlichen Dateien oder geänderten Bestandsdateien laufen in einem isolierten temporären Git-Checkout unter `os.tmpdir()`. Der eigentliche Arbeitsbaum wird dafür nicht beschrieben.
+
+Pflichtnachweise:
+
+- M01: reguläre Modelltests auf dem korrigierten Head
+- M02: reguläre Modelltests mit zusätzlicher unabhängiger Datei in isoliertem Checkout
+- M03: reguläre Modelltests mit Änderung einer unabhängigen Bestandsdatei in isoliertem Checkout
+- M04: separate historische Prüfung des sauberen Exact-Heads
+- M05: historische Prüfung mit zusätzlicher unerlaubter Datei in isoliertem Checkout, FAIL mit Pfadnachweis
+- M06: 25/25 Hashes und unveränderte `modell.ts`, `fixture.ts`, `zustand.ts`, `geschuetzte-hashes.json`
+- M07: regulärer Push, Exact-Head eingefroren, CI nicht abwarten
 
 ## SYNC-1
 

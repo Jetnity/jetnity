@@ -1,9 +1,9 @@
 {
-  "auftrag": "RP-WEG-P1-MERGE-R1",
+  "auftrag": "RP-WEG-P1-MERGE-R2",
   "stand": "2026-12-27",
   "basis": "03a3e2041fad0e10acfab0e9f4fcb818c382394d",
   "vorherigeBasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
-  "ausgangsHead": "ca03de49d84b6c31b98a88e3b5faba0d20eddebe",
+  "ausgangsHead": "72f4967340771b195e2175e00c3d287f535c9cab",
   "zustand": "PREPARED_DISABLED",
   "quelle": "lib/trips/rp-weg-1/modell.test.ts",
   "szenarien": [
@@ -80,9 +80,18 @@
     "grund": "Main 03a3e204 nach Merge von #1412 ändert keine der 25 geschützten Dateien. Nur die Hash-Basis wird nachgeführt."
   },
   "mergeR1": [
-    { "id": "MERGE-R1-1", "name": "Historische Exact-Head-Prüfung bleibt für die PR-Abnahme erhalten", "bestanden": true },
+    { "id": "MERGE-R1-1", "name": "Reguläre Tests verlangen keine historische Exact-Head-Prüfung des Arbeitsbaums", "bestanden": true },
     { "id": "MERGE-R1-2", "name": "Unabhängige spätere Änderung blockiert die dauerhafte Modellregression nicht", "bestanden": true },
     { "id": "MERGE-R1-3", "name": "Historische Prüfung erkennt unzulässige Änderungen weiterhin", "bestanden": true }
+  ],
+  "mergeR2": [
+    { "id": "M01", "name": "Reguläre Modelltests auf korrigiertem Head", "bestanden": true },
+    { "id": "M02", "name": "Reguläre Modelltests mit zusätzlicher unabhängiger Datei in isoliertem Checkout", "bestanden": true },
+    { "id": "M03", "name": "Reguläre Modelltests mit Änderung einer unabhängigen Bestandsdatei in isoliertem Checkout", "bestanden": true },
+    { "id": "M04", "name": "Separate historische Prüfung des sauberen Exact-Heads", "bestanden": true },
+    { "id": "M05", "name": "Historische Prüfung mit zusätzlicher unerlaubter Datei in isoliertem Checkout", "bestanden": true },
+    { "id": "M06", "name": "Geschützte Hashes und unveränderte vier Dateien", "bestanden": true },
+    { "id": "MERGE-R2-1", "name": "Unabhängige Bestandsänderung blockiert die dauerhafte Modellregression nicht", "bestanden": true }
   ],
   "zusammenfassung": {
     "d0r1": "17/17",
@@ -90,8 +99,9 @@
     "p1r1": "8/8",
     "p1r2": "4/4",
     "mergeR1": "3/3",
-    "bisherigeTests": "33/33 PASS",
-    "tests": "36/36 PASS",
+    "mergeR2": "7/7",
+    "bisherigeTests": "36/36 PASS",
+    "tests": "37/37 PASS",
     "hashes": "25/25"
   }
 }

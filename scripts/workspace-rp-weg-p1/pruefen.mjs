@@ -11,14 +11,25 @@
  * Aufruf:
  *   node scripts/workspace-rp-weg-p1/pruefen.mjs
  *   node scripts/workspace-rp-weg-p1/pruefen.mjs --historisch
+ *   node scripts/workspace-rp-weg-p1/pruefen.mjs --root <isolierter-checkout>
+ *   node scripts/workspace-rp-weg-p1/pruefen.mjs --historisch --root <isolierter-checkout>
+ *
+ * `--root` ändert nur den geprüften Checkout. Die historische Strenge bleibt gleich.
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+function argWert(name) {
+  const stelle = process.argv.indexOf(name)
+  if (stelle < 0) return null
+  const wert = process.argv[stelle + 1]
+  return wert && !wert.startsWith('--') ? wert : null
+}
+
+const ROOT = resolve(argWert('--root') ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..'))
 const BASIS = '03a3e2041fad0e10acfab0e9f4fcb818c382394d'
 const HISTORISCH = process.argv.includes('--historisch')
 const ERLAUBT = [
@@ -66,6 +77,7 @@ const IMPORT_ERLAUBT = {
     'node:assert/strict',
     'node:child_process',
     'node:fs',
+    'node:os',
     'node:path',
     'node:test',
     '@/lib/trips/etappen-tagesagenda',

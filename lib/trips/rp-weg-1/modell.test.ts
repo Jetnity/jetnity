@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import test from 'node:test'
 
@@ -573,25 +574,69 @@ test('R2-4 widersprüchliche Kantenreferenz gibt keine abgeleiteten Etappen-IDs 
   }
 })
 
-test('MERGE-R1-1 historische Exact-Head-Prüfung bleibt für die PR-Abnahme erhalten', () => {
-  const ausgabe = execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs', '--historisch'], {
+const P1_DATEIEN = [
+  'lib/trips/rp-weg-1/modell.ts',
+  'lib/trips/rp-weg-1/modell.test.ts',
+  'lib/trips/rp-weg-1/fixture.ts',
+  'lib/trips/rp-weg-1/zustand.ts',
+  'scripts/workspace-rp-weg-p1/pruefen.mjs',
+  'scripts/workspace-rp-weg-p1/geschuetzte-hashes.json',
+  'scripts/workspace-rp-weg-p1/nachweis.json',
+  'docs/WORKSPACE_RP_WEG_P1_2026-12-27.md',
+]
+
+function isolierterCheckout(mitNodeModules = false): string {
+  const ziel = mkdtempSync(join(tmpdir(), 'rp-weg-p1-'))
+  execFileSync('git', ['clone', '--local', '--no-hardlinks', process.cwd(), ziel], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  for (const pfad of P1_DATEIEN) {
+    cpSync(join(process.cwd(), pfad), join(ziel, pfad))
+  }
+  if (mitNodeModules) {
+    symlinkSync(join(process.cwd(), 'node_modules'), join(ziel, 'node_modules'))
+  }
+  return ziel
+}
+
+function pruefenIn(wurzel: string, historisch = false): { status: number; ausgabe: string } {
+  try {
+    const ausgabe = execFileSync(
+      'node',
+      historisch
+        ? ['scripts/workspace-rp-weg-p1/pruefen.mjs', '--historisch', '--root', wurzel]
+        : ['scripts/workspace-rp-weg-p1/pruefen.mjs', '--root', wurzel],
+      { encoding: 'utf8', cwd: wurzel },
+    )
+    return { status: 0, ausgabe }
+  } catch (fehler) {
+    const ausnahme = fehler as { status?: number; stdout?: string; stderr?: string }
+    return {
+      status: ausnahme.status ?? 1,
+      ausgabe: `${ausnahme.stdout ?? ''}${ausnahme.stderr ?? ''}`,
+    }
+  }
+}
+
+test('MERGE-R1-1 reguläre Tests verlangen keine historische Exact-Head-Prüfung des Arbeitsbaums', () => {
+  const pruefung = readFileSync('scripts/workspace-rp-weg-p1/pruefen.mjs', 'utf8')
+  assert.equal(pruefung.includes('--historisch'), true)
+  assert.equal(pruefung.includes('--root'), true)
+  const dauerhaft = execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs'], {
     encoding: 'utf8',
   })
-  assert.match(ausgabe, /RP-WEG-P1 historische Prüfung bestanden/)
-  assert.match(ausgabe, /Modus: historisch/)
-  assert.match(ausgabe, /Geschützte Hashes: 25/)
-  assert.match(ausgabe, /Geänderte Bestandsdateien: 0/)
-  assert.match(ausgabe, /Produktive Verbraucher: 0/)
+  assert.match(dauerhaft, /RP-WEG-P1 Dauerprüfung bestanden/)
+  assert.match(dauerhaft, /Modus: dauerhaft/)
 })
 
 test('MERGE-R1-2 unabhängige spätere Änderung blockiert die dauerhafte Modellregression nicht', () => {
-  const probe = 'lib/trips/rp-weg-merge-r1-gegenprobe.ts'
-  writeFileSync(probe, 'export const MERGE_R1_GEGENPROBE = true\n')
+  const wurzel = isolierterCheckout()
   try {
-    const dauerhaft = execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs'], {
-      encoding: 'utf8',
-    })
-    assert.match(dauerhaft, /RP-WEG-P1 Dauerprüfung bestanden/)
+    writeFileSync(join(wurzel, 'lib/trips/rp-weg-merge-r1-gegenprobe.ts'), 'export const MERGE_R1_GEGENPROBE = true\n')
+    const dauerhaft = pruefenIn(wurzel)
+    assert.equal(dauerhaft.status, 0)
+    assert.match(dauerhaft.ausgabe, /RP-WEG-P1 Dauerprüfung bestanden/)
     const modell = wegKandidatenLesen(zweiStoppsBekannteOrte())
     assert.equal(modell.zustand, RP_WEG_1_ZUSTAND)
     assert.equal(modell.chronologieGueltig, true)
@@ -600,20 +645,32 @@ test('MERGE-R1-2 unabhängige spätere Änderung blockiert die dauerhafte Modell
     assert.equal(kandidaten.every((kandidat) => kandidat.zeitlichGesichert === false), true)
     assert.equal(kandidaten.every((kandidat) => kandidat.dauerMinuten === null && kandidat.distanzMeter === null), true)
   } finally {
-    unlinkSync(probe)
+    rmSync(wurzel, { recursive: true, force: true })
   }
 })
 
 test('MERGE-R1-3 historische Prüfung erkennt unzulässige Änderungen weiterhin', () => {
+  const wurzel = isolierterCheckout()
   const probe = 'lib/trips/rp-weg-merge-r1-gegenprobe.ts'
-  writeFileSync(probe, 'export const MERGE_R1_GEGENPROBE = true\n')
   try {
-    assert.throws(() => {
-      execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs', '--historisch'], {
-        encoding: 'utf8',
-      })
-    })
+    writeFileSync(join(wurzel, probe), 'export const MERGE_R1_GEGENPROBE = true\n')
+    const historisch = pruefenIn(wurzel, true)
+    assert.notEqual(historisch.status, 0)
+    assert.match(historisch.ausgabe, new RegExp(`Unerlaubter Pfad gegenüber der Basis: ${probe}`))
   } finally {
-    unlinkSync(probe)
+    rmSync(wurzel, { recursive: true, force: true })
+  }
+})
+
+test('MERGE-R2-1 unabhängige Bestandsänderung blockiert die dauerhafte Modellregression nicht', () => {
+  const wurzel = isolierterCheckout()
+  try {
+    const pfad = join(wurzel, 'docs/ACTIVE_WORK_STATUS.md')
+    writeFileSync(pfad, `${readFileSync(pfad, 'utf8')}\n`)
+    const dauerhaft = pruefenIn(wurzel)
+    assert.equal(dauerhaft.status, 0)
+    assert.match(dauerhaft.ausgabe, /RP-WEG-P1 Dauerprüfung bestanden/)
+  } finally {
+    rmSync(wurzel, { recursive: true, force: true })
   }
 })
