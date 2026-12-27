@@ -3,9 +3,12 @@
 Stand: 27. Dezember 2026  
 Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag H, Priorität 2, Architekturdiagnose  
 Nacharbeit: **RP-WEG-D0-R1**  
+Sync: **RP-WEG-D0-R1-SYNC-1**  
 Branch: `diagnose/workspace-rp-weg-d0-20261227`  
-Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
+Ursprüngliche Basis: `53d85c310e9aa9962a3f952c152534ecbf196100`  
+Zielbasis nach Sync: `5fac559aa4b5518e31669dc6235618b06bfac33a`  
 Ausgangs-Head vor R1: `ef6103e217b42dbb78008a8eeaea9434f5731c01`  
+Ausgangs-Head vor Sync: `60b9a3729d792021bf7a2b44a48279a760ebb17d`  
 Zustand: **DIAGNOSE_ONLY**  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
@@ -32,6 +35,15 @@ D0 legte nur neue Dateien an. R1 ändert ausschliesslich:
 - dieses Dokument
 
 0 Bestandsdateien von `main` geändert. Nachweis: `node scripts/workspace-rp-weg-d0/pruefen.mjs`.
+
+SYNC-1 ändert nach dem Merge nur:
+
+- `docs/WORKSPACE_RP_WEG_D0_2026-12-27.md`
+- `scripts/workspace-rp-weg-d0/geschuetzte-hashes.json`
+- `scripts/workspace-rp-weg-d0/pruefen.mjs`
+- `scripts/workspace-rp-weg-d0/nachweis-lauf.json`
+
+Diagnose-, Fixture- und Gegenprobenlogik bleiben unverändert.
 
 ## Ist-Inventar
 
@@ -157,9 +169,24 @@ Kleiner späterer Implementierungsslice, eigener TL-Auftrag:
 
 Nicht in P1: Koordinaten an `TripItem`, produktive Anzeige, Routing, Übernahme aus #1407/#1411.
 
+## Main-Sync auf `5fac559aa4b5518e31669dc6235618b06bfac33a`
+
+Regulärer Merge von `origin/main`, kein Rebase, kein Force-Push. `main` stand zum Sync genau auf der Zielbasis. Main-CI #5431 auf dieser Basis war 12/12 SUCCESS.
+
+Keine fachliche Abweichung der Weg-Diagnose: `planStrecken`, `mobilitaetsAbdeckung`, `etappenAgenda`, Kartenprojektion und `TripItem` sind unverändert. `TripWorkspacePlan.tsx` bindet weiter `planStrecken()`. Der neue Block `InDeinerReise` listet vorhandenen Bestand und legt keine Weg-Verbinder an.
+
+Vorgelagerte Main-Änderungen an geschützten Dateien:
+
+| Datei | Alter Blob | Neuer Blob | Grund |
+| --- | --- | --- | --- |
+| `components/trips/TripWorkspacePlan.tsx` | `3adcab45eed3c6ffba406c20bfb077232289c647` | `86eec155716d64c3b94d38ba6b19e721f2a8e6b8` | RP-01 / #1407: Block «In deiner Reise» im Reiseplan. `planStrecken()` bleibt. |
+| `DESIGN_SYSTEM.md` | `0b22a046dd175b6567c5497ad58844f0ce4b6fea` | `7b15d0c40f0adce086300b9f5fb1eaba49ba5190` | PO-CANVAS-R1 / #1407: heller Seitengrund `#F2F7F4`. Keine Weg- oder Ortslogik. |
+
+Die übrigen 23 geschützten Blobs sind gegenüber der alten Basis unverändert.
+
 ## Geschützte Hashes
 
-Algorithmus `git hash-object` auf Basis `53d85c310e9aa9962a3f952c152534ecbf196100`. Dieselben Werte prüft `scripts/workspace-rp-weg-d0/geschuetzte-hashes.json`.
+Algorithmus `git hash-object` auf Basis `5fac559aa4b5518e31669dc6235618b06bfac33a`. Dieselben Werte prüft `scripts/workspace-rp-weg-d0/geschuetzte-hashes.json`.
 
 | Datei | Blob |
 | --- | --- |
@@ -176,7 +203,7 @@ Algorithmus `git hash-object` auf Basis `53d85c310e9aa9962a3f952c152534ecbf19610
 | `lib/maps/etappen-kartenauswahl.ts` | `9591856d7e9e5372cb824130a2a6d8a0b21bc65b` |
 | `lib/maps/routes-kostenvertrag.ts` | `e17319967e7e7ff704500ba7a572d9aa796ad336` |
 | `types/trips.ts` | `15b8506a5c005bb7a5afcc466bc26881e3083d6d` |
-| `components/trips/TripWorkspacePlan.tsx` | `3adcab45eed3c6ffba406c20bfb077232289c647` |
+| `components/trips/TripWorkspacePlan.tsx` | `86eec155716d64c3b94d38ba6b19e721f2a8e6b8` |
 | `components/trips/reiseplan/Strecke.tsx` | `135d2950cbdfbba297025168704822b8ea885545` |
 | `components/trips/reiseplan/Route.tsx` | `1bdd2a8ce1b71094be2779e48b5f2810ff395e08` |
 | `components/trips/reiseplan/Tagesansicht.tsx` | `c081ae6483d3bc7a4a4e3ae6cf60c2f5f62288bf` |
@@ -184,11 +211,11 @@ Algorithmus `git hash-object` auf Basis `53d85c310e9aa9962a3f952c152534ecbf19610
 | `components/trips/organisieren/omio/Streckenkarte.tsx` | `91ed3d547a1b1ee2b079f2a0877ec2f97d70c8b4` |
 | `docs/ACTIVE_WORK_STATUS.md` | `90bb112f8006faf5285d51b9fcfeb2183556beb8` |
 | `ROADMAP.md` | `aa27be6b455c98f11460f2d85e93d53ee2254585` |
-| `DESIGN_SYSTEM.md` | `0b22a046dd175b6567c5497ad58844f0ce4b6fea` |
+| `DESIGN_SYSTEM.md` | `7b15d0c40f0adce086300b9f5fb1eaba49ba5190` |
 | `DECISIONS.md` | `1f01051e43b26e035d785fc8472d0435235b35f6` |
 | `package.json` | `e90bafaf7f7e99ba241527bde40584973c0467c9` |
 | `.github/workflows/ci.yml` | `dedd9922cfdc0f42955f82a2ecc43adae9d21591` |
 
 ## STOP
 
-Kein Ready, kein Merge, kein Deploy. Nächster Schritt: unabhängige R1-Nachabnahme durch den Technical Lead.
+Kein Ready, kein Merge, kein Deploy. Nächster Schritt: unabhängige SYNC-1-Abnahme durch den Technical Lead.
