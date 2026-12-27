@@ -6,7 +6,7 @@
  * - Zustand PREPARED_DISABLED
  * - kein produktiver Verbraucher importiert lib/trips/rp-weg-1
  * - geschützte Bestandsdateien behalten Blob- und SHA-256-Hashes
- * - gegenüber der Basis sind nur die erlaubten neuen Pfade hinzugekommen
+ * - gegenüber der Basis sind genau die acht P1-Dateien vorhanden
  * - 0 bestehende Dateien geändert
  * - keine Imports aus #1412, #1407 oder #1411
  *
@@ -20,19 +20,33 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BASIS = '53d85c310e9aa9962a3f952c152534ecbf196100'
-const EIGENES_MODUL = 'lib/trips/rp-weg-1/'
 const ERLAUBT = [
-  /^lib\/trips\/rp-weg-1\//,
-  /^scripts\/workspace-rp-weg-p1\//,
-  /^docs\/WORKSPACE_RP_WEG_P1_2026-12-27\.md$/,
+  'lib/trips/rp-weg-1/modell.ts',
+  'lib/trips/rp-weg-1/modell.test.ts',
+  'lib/trips/rp-weg-1/fixture.ts',
+  'lib/trips/rp-weg-1/zustand.ts',
+  'scripts/workspace-rp-weg-p1/pruefen.mjs',
+  'scripts/workspace-rp-weg-p1/geschuetzte-hashes.json',
+  'scripts/workspace-rp-weg-p1/nachweis.json',
+  'docs/WORKSPACE_RP_WEG_P1_2026-12-27.md',
 ]
-const PRODUKTIV = ['app', 'components', 'hooks', 'lib', 'types', 'config', 'utils']
+const P1_CODE = [
+  'lib/trips/rp-weg-1/modell.ts',
+  'lib/trips/rp-weg-1/modell.test.ts',
+  'lib/trips/rp-weg-1/fixture.ts',
+  'lib/trips/rp-weg-1/zustand.ts',
+  'scripts/workspace-rp-weg-p1/pruefen.mjs',
+]
+const PRODUKTIV = ['app', 'components', 'hooks', 'lib', 'types', 'config', 'utils', 'styles']
 const CODE = /\.(?:[cm]?[jt]sx?)$/
 const VERBOTENE_IMPORTE = [
   'workspace-rp-weg-d0',
   'rp02-tagesnavigation-1',
   'workspace-rp02-p1',
   'workspace-a-d-integration-1',
+  'diagnose/workspace-rp-weg-d0',
+  'feat/workspace-rp02-p1',
+  'integration/workspace-a-d',
 ]
 
 const hashes = JSON.parse(readFileSync(join(ROOT, 'scripts/workspace-rp-weg-p1/geschuetzte-hashes.json'), 'utf8'))
@@ -61,8 +75,14 @@ function alleCodedateien(dir, acc = []) {
   return acc
 }
 
+function rootCodedateien() {
+  return readdirSync(ROOT, { withFileTypes: true })
+    .filter((eintrag) => eintrag.isFile() && CODE.test(eintrag.name))
+    .map((eintrag) => join(ROOT, eintrag.name))
+}
+
 function erlaubt(pfad) {
-  return ERLAUBT.some((muster) => muster.test(pfad))
+  return ERLAUBT.includes(pfad)
 }
 
 const fehler = []
@@ -78,9 +98,27 @@ for (const [pfad, erwartet] of Object.entries(hashes.dateien)) {
 
 const geaendert = git(['diff', '--name-only', BASIS]).split('\n').filter(Boolean)
 const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean)
-for (const pfad of [...geaendert, ...untracked]) {
+const neuePfade = [...new Set([...geaendert, ...untracked])]
+for (const pfad of neuePfade) {
   if (!erlaubt(pfad)) fehler.push(`Unerlaubter Pfad gegenüber der Basis: ${pfad}`)
 }
+for (const pfad of ERLAUBT) {
+  if (!neuePfade.includes(pfad) && !geaendert.includes(pfad)) {
+    try {
+      readFileSync(join(ROOT, pfad))
+    } catch {
+      fehler.push(`Erwartete P1-Datei fehlt: ${pfad}`)
+    }
+  }
+}
+const fehlend = ERLAUBT.filter((pfad) => {
+  try {
+    return !statSync(join(ROOT, pfad)).isFile()
+  } catch {
+    return true
+  }
+})
+if (fehlend.length > 0) fehler.push(`P1-Dateien fehlen: ${fehlend.join(', ')}`)
 
 const bestehende = geaendert.filter((pfad) => {
   try {
@@ -98,23 +136,36 @@ if (bestehende.length > 0) {
   fehler.push(`Bestehende Dateien geändert: ${bestehende.join(', ')}`)
 }
 
+const scanDateien = [
+  ...rootCodedateien(),
+  ...PRODUKTIV.flatMap((start) => alleCodedateien(join(ROOT, start))),
+]
 const verbraucher = []
-const verbotene = []
-for (const start of PRODUKTIV) {
-  for (const datei of alleCodedateien(join(ROOT, start))) {
-    const rel = relative(ROOT, datei)
-    const text = readFileSync(datei, 'utf8')
-    if (!rel.startsWith(EIGENES_MODUL) && (text.includes('rp-weg-1') || /\bwegKandidatenLesen\b/.test(text))) {
-      verbraucher.push(rel)
-    }
-    if (rel.startsWith(EIGENES_MODUL) || rel.startsWith('scripts/workspace-rp-weg-p1/')) {
-      for (const verboten of VERBOTENE_IMPORTE) {
-        if (text.includes(verboten)) verbotene.push(`${rel} -> ${verboten}`)
-      }
-    }
+for (const datei of scanDateien) {
+  const rel = relative(ROOT, datei)
+  if (ERLAUBT.includes(rel)) continue
+  const text = readFileSync(datei, 'utf8')
+  if (text.includes('rp-weg-1') || /\bwegKandidatenLesen\b/.test(text)) {
+    verbraucher.push(rel)
   }
 }
 if (verbraucher.length > 0) fehler.push(`Produktive Verbraucher: ${verbraucher.join(', ')}`)
+
+const verbotene = []
+for (const rel of P1_CODE) {
+  const text = readFileSync(join(ROOT, rel), 'utf8')
+  const importe = [...text.matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((treffer) => treffer[1])
+  for (const ziel of importe) {
+    if (VERBOTENE_IMPORTE.some((verboten) => ziel.includes(verboten))) {
+      verbotene.push(`${rel} importiert ${ziel}`)
+    }
+  }
+  if (rel !== 'scripts/workspace-rp-weg-p1/pruefen.mjs') {
+    for (const verboten of VERBOTENE_IMPORTE) {
+      if (text.includes(verboten)) verbotene.push(`${rel} -> ${verboten}`)
+    }
+  }
+}
 if (verbotene.length > 0) fehler.push(`Verbotene Imports: ${verbotene.join(', ')}`)
 
 const zustand = readFileSync(join(ROOT, 'lib/trips/rp-weg-1/zustand.ts'), 'utf8')
@@ -133,9 +184,10 @@ if (/google\.com\/maps|geocod|routes\.googleapis|ROUTES_WEG/i.test(modell)) {
 console.log(`Basis: ${BASIS}`)
 console.log(`HEAD:  ${git(['rev-parse', 'HEAD'])}`)
 console.log(`Geschützte Hashes: ${Object.keys(hashes.dateien).length}`)
+console.log(`Erlaubte P1-Dateien: ${ERLAUBT.length}`)
 console.log(`Produktive Verbraucher: ${verbraucher.length}`)
 console.log(`Geänderte Bestandsdateien: ${bestehende.length}`)
-console.log(`Neue Pfade: ${[...new Set([...geaendert, ...untracked])].filter(erlaubt).join(', ') || 'keine'}`)
+console.log(`Neue Pfade: ${neuePfade.filter(erlaubt).join(', ') || 'keine'}`)
 
 if (fehler.length > 0) {
   for (const eintrag of fehler) console.error(`FEHLER  ${eintrag}`)

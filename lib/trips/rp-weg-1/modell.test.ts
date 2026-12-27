@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import test from 'node:test'
@@ -14,20 +15,27 @@ import {
 } from '@/lib/trips/rp-weg-1/modell'
 import {
   allePunkte,
+  abweichendeDatumsfolge,
   bestaetigteBuchung,
+  fehlendeEndzeitBeimVorgaenger,
   fehlendeWegezeit,
   fehlenderAbfahrtsort,
   fehlenderAnkunftsort,
   fehlenderOrt,
+  fehlendesTagesdatum,
+  flugNurUeberDatum,
   gebuchtOhneOrtsidentitaet,
   gleichnamigeOrte,
   leererReisetag,
   mehrAlsDreiEintraege,
+  mehrdeutigeKantenkennung,
   nachtflug,
   nachtzug,
   nurEndzeit,
+  nurEndzeitBeimNachfolger,
   offeneUndMehrdeutigeStrecke,
   strukturierterFlug,
+  ueberlappendeZeiten,
   ungueltigeChronologie,
   ungueltigeZeitOderDatum,
   wiederholterAufenthalt,
@@ -384,4 +392,109 @@ test('kein produktiver Verbraucher importiert das vorbereitete Modul', () => {
   assert.deepEqual(treffer, [])
   const plan = readFileSync('components/trips/TripWorkspacePlan.tsx', 'utf8')
   assert.equal(plan.includes('rp-weg-1'), false)
+})
+
+test('G01 nur Endzeit beim nachfolgenden Eintrag bleibt zeitlich ungesichert', () => {
+  const reise = nurEndzeitBeimNachfolger()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-zeit-1')
+  assert.equal(tag?.agendaLabels.some((label) => label.startsWith('Bis ')), true)
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
+})
+
+test('G02 fehlendes Tagesdatum erzeugt keine unbelegte zeitliche Sicherheit', () => {
+  const reise = fehlendesTagesdatum()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-zeit-1')
+  assert.equal(reise.days[0]?.dayDate, null)
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
+})
+
+test('G03 fehlende Endzeit des vorhergehenden Eintrags lässt die Zeit offen', () => {
+  const reise = fehlendeEndzeitBeimVorgaenger()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-zeit-1')
+  assert.equal(allePunkte(reise).find((punkt) => punkt.id === 'stop-g03-vor')?.endsAt, null)
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
+})
+
+test('G04 überlappende Einträge erzeugen keine falsche zeitliche Sicherheit', () => {
+  const reise = ueberlappendeZeiten()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-zeit-1')
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
+  assert.equal(tag?.kandidaten[0]?.dauerMinuten, null)
+  assert.equal(tag?.kandidaten[0]?.distanzMeter, null)
+})
+
+test('G05 mehrdeutige Kantenidentität bleibt unklar', () => {
+  const reise = mehrdeutigeKantenkennung()
+  const strecken = planStrecken(reise)
+  const modell = wegKandidatenLesen(reise)
+  const doppelte = strecken.filter((strecke) => strecke.kante.id === 'connection:a:b:c')
+  const kandidaten = modell.aufenthalte.filter((kandidat) => kandidat.kanteId === 'connection:a:b:c')
+  assert.equal(doppelte.length >= 1, true)
+  assert.equal(kandidaten.length >= 1, true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.ortsstand === 'unklar'), true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.kantenreferenzGueltig === false), true)
+})
+
+test('G06 nur datumsbezogen zugeordneter Flug bleibt unbelegt', () => {
+  const reise = flugNurUeberDatum()
+  const strecken = planStrecken(reise)
+  const modell = wegKandidatenLesen(reise)
+  const plan = strecken.find((strecke) => strecke.eintrag?.id === 'stop-g06-flug')
+  const kandidat = modell.aufenthalte.find((eintrag) => eintrag.originalEintragId === 'stop-g06-flug')
+  assert.equal(plan?.belegt, false)
+  assert.equal(kandidat?.belegt, false)
+  assert.equal(kandidat?.buchungStatus, 'booked')
+  assert.notEqual(kandidat?.belegt, true)
+})
+
+test('G07 abweichende Datumsfolge behält die kanonische Chronologie', () => {
+  const reise = abweichendeDatumsfolge()
+  const chronologie = chronologischeLaeufe(reise)
+  const agenda = etappenAgenda(reise.days)
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(chronologie.gueltig, true)
+  if (!chronologie.gueltig) return
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const kanonisch = chronologie.laeufe.flatMap((lauf) => lauf.tage).map((tag) => tag.id)
+  assert.deepEqual(kanonisch, ['day-g07-index-1', 'day-g07-index-2'])
+  assert.deepEqual(agenda.map((tag) => tag.id), ['day-g07-index-2', 'day-g07-index-1'])
+  assert.deepEqual(modell.tage.map((tag) => tag.tagId), kanonisch)
+})
+
+test('G08 Schreibkorridor und Isolation bleiben auf genau acht Dateien begrenzt', () => {
+  const ausgabe = execFileSync('node', ['scripts/workspace-rp-weg-p1/pruefen.mjs'], {
+    encoding: 'utf8',
+  })
+  assert.match(ausgabe, /RP-WEG-P1 Prüfung bestanden/)
+  assert.match(ausgabe, /Produktive Verbraucher: 0/)
+  const erlaubt = [
+    'lib/trips/rp-weg-1/modell.ts',
+    'lib/trips/rp-weg-1/modell.test.ts',
+    'lib/trips/rp-weg-1/fixture.ts',
+    'lib/trips/rp-weg-1/zustand.ts',
+    'scripts/workspace-rp-weg-p1/pruefen.mjs',
+    'scripts/workspace-rp-weg-p1/geschuetzte-hashes.json',
+    'scripts/workspace-rp-weg-p1/nachweis.json',
+    'docs/WORKSPACE_RP_WEG_P1_2026-12-27.md',
+  ]
+  const pruefung = readFileSync('scripts/workspace-rp-weg-p1/pruefen.mjs', 'utf8')
+  for (const pfad of erlaubt) assert.equal(pruefung.includes(`'${pfad}'`), true)
+  assert.equal(pruefung.includes('/^lib\\/trips\\/rp-weg-1\\//'), false)
 })

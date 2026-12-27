@@ -1066,6 +1066,291 @@ export function gebuchtOhneOrtsidentitaet(): Trip {
   })
 }
 
+function zweiMobilitaetenAmTag(
+  id: string,
+  dayDate: string | null,
+  erster: Partial<TripItem> & Pick<TripItem, 'id' | 'title'>,
+  zweiter: Partial<TripItem> & Pick<TripItem, 'id' | 'title'>,
+): Trip {
+  return basisreise({
+    id,
+    title: `TEST ${id}`,
+    stages: [
+      etappe({
+        id: 'stage-zeit',
+        name: 'Basel',
+        position: 1,
+        arrivalDate: dayDate,
+        departureDate: dayDate,
+        placeId: 'place-basel',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-zeit-1',
+        dayIndex: 1,
+        dayDate,
+        stageId: 'stage-zeit',
+        items: [
+          wegPunkt({
+            kind: 'transfer',
+            dayId: 'day-zeit-1',
+            stageId: 'stage-zeit',
+            position: 1,
+            mobilityMode: 'transfer',
+            mobilityEvidence: 'user',
+            originName: 'Hotel Rhein',
+            destinationName: 'Kunstmuseum',
+            originPlaceId: 'place-hotel-rhein',
+            destinationPlaceId: 'place-kunstmuseum',
+            ...erster,
+          }),
+          wegPunkt({
+            kind: 'transfer',
+            dayId: 'day-zeit-1',
+            stageId: 'stage-zeit',
+            position: 2,
+            mobilityMode: 'transfer',
+            mobilityEvidence: 'user',
+            originName: 'Museumscafé',
+            destinationName: 'Park am Rhein',
+            originPlaceId: 'place-museumscafe',
+            destinationPlaceId: 'place-park-rhein',
+            ...zweiter,
+          }),
+        ],
+      }),
+    ],
+  })
+}
+
+/** G01: nachfolgender Eintrag nur mit Endzeit. */
+export function nurEndzeitBeimNachfolger(): Trip {
+  return zweiMobilitaetenAmTag(
+    'trip-p1-g01',
+    '2027-05-20',
+    {
+      id: 'stop-g01-vor',
+      title: 'Fahrt mit Start und Ende',
+      startsOn: '2027-05-20',
+      startsAt: '09:00',
+      endsOn: '2027-05-20',
+      endsAt: '09:20',
+    },
+    {
+      id: 'stop-g01-nach',
+      title: 'Nur Ende',
+      startsOn: '2027-05-20',
+      startsAt: null,
+      endsOn: '2027-05-20',
+      endsAt: '17:00',
+    },
+  )
+}
+
+/** G02: fehlendes Tagesdatum. */
+export function fehlendesTagesdatum(): Trip {
+  return zweiMobilitaetenAmTag(
+    'trip-p1-g02',
+    null,
+    {
+      id: 'stop-g02-vor',
+      title: 'Fahrt ohne Tagesdatum',
+      startsOn: '2027-05-21',
+      startsAt: '09:00',
+      endsOn: '2027-05-21',
+      endsAt: '09:20',
+    },
+    {
+      id: 'stop-g02-nach',
+      title: 'Weiterfahrt ohne Tagesdatum',
+      startsOn: '2027-05-21',
+      startsAt: '12:00',
+      endsOn: '2027-05-21',
+      endsAt: '12:15',
+    },
+  )
+}
+
+/** G03: vorhergehender Eintrag ohne Endzeit. */
+export function fehlendeEndzeitBeimVorgaenger(): Trip {
+  return zweiMobilitaetenAmTag(
+    'trip-p1-g03',
+    '2027-05-22',
+    {
+      id: 'stop-g03-vor',
+      title: 'Fahrt ohne Endzeit',
+      startsOn: '2027-05-22',
+      startsAt: '09:00',
+      endsOn: '2027-05-22',
+      endsAt: null,
+    },
+    {
+      id: 'stop-g03-nach',
+      title: 'Weiterfahrt mit Start',
+      startsOn: '2027-05-22',
+      startsAt: '12:00',
+      endsOn: '2027-05-22',
+      endsAt: '12:15',
+    },
+  )
+}
+
+/** G04: überlappende lokale Uhrzeiten. */
+export function ueberlappendeZeiten(): Trip {
+  return zweiMobilitaetenAmTag(
+    'trip-p1-g04',
+    '2027-05-23',
+    {
+      id: 'stop-g04-vor',
+      title: 'Lange Fahrt',
+      startsOn: '2027-05-23',
+      startsAt: '09:00',
+      endsOn: '2027-05-23',
+      endsAt: '12:00',
+    },
+    {
+      id: 'stop-g04-nach',
+      title: 'Überlappende Weiterfahrt',
+      startsOn: '2027-05-23',
+      startsAt: '11:00',
+      endsOn: '2027-05-23',
+      endsAt: '11:20',
+    },
+  )
+}
+
+/** G05: Etappenkennungen mit Doppelpunkt machen `connection:a:b:c` mehrdeutig. */
+export function mehrdeutigeKantenkennung(): Trip {
+  return basisreise({
+    id: 'trip-p1-g05-kennung',
+    title: 'TEST mehrdeutige Kantenkennung',
+    origin: 'Zürich',
+    originPlaceId: 'place-zrh',
+    stages: [
+      etappe({
+        id: 'a:b',
+        name: 'Ort A',
+        position: 1,
+        arrivalDate: '2027-08-10',
+        departureDate: '2027-08-11',
+        placeId: 'place-a',
+      }),
+      etappe({
+        id: 'c',
+        name: 'Ort C',
+        position: 2,
+        arrivalDate: '2027-08-11',
+        departureDate: '2027-08-12',
+        placeId: 'place-c',
+      }),
+      etappe({
+        id: 'a',
+        name: 'Ort A2',
+        position: 3,
+        arrivalDate: '2027-08-12',
+        departureDate: '2027-08-13',
+        placeId: 'place-a2',
+      }),
+      etappe({
+        id: 'b:c',
+        name: 'Ort BC',
+        position: 4,
+        arrivalDate: '2027-08-13',
+        departureDate: '2027-08-14',
+        placeId: 'place-bc',
+      }),
+    ],
+    days: [
+      tag({ id: 'day-g05-1', dayIndex: 1, dayDate: '2027-08-10', stageId: 'a:b' }),
+      tag({ id: 'day-g05-2', dayIndex: 2, dayDate: '2027-08-11', stageId: 'c' }),
+      tag({ id: 'day-g05-3', dayIndex: 3, dayDate: '2027-08-12', stageId: 'a' }),
+      tag({ id: 'day-g05-4', dayIndex: 4, dayDate: '2027-08-13', stageId: 'b:c' }),
+      tag({ id: 'day-g05-5', dayIndex: 5, dayDate: '2027-08-14', stageId: 'b:c' }),
+    ],
+  })
+}
+
+/** G06: Flug ohne Routenbeleg, nur über das Datum zugeordnet. */
+export function flugNurUeberDatum(): Trip {
+  return basisreise({
+    id: 'trip-p1-g06',
+    title: 'TEST Flug nur Datum',
+    origin: 'Zürich',
+    originPlaceId: 'place-zrh',
+    stages: [
+      etappe({
+        id: 'stage-genf',
+        name: 'Genf',
+        position: 1,
+        arrivalDate: '2027-07-01',
+        departureDate: '2027-07-02',
+        placeId: 'place-genf',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-g06-1',
+        dayIndex: 1,
+        dayDate: '2027-07-01',
+        stageId: 'stage-genf',
+        items: [
+          wegPunkt({
+            id: 'stop-g06-flug',
+            kind: 'flight',
+            title: 'Flug ohne Route',
+            dayId: 'day-g06-1',
+            stageId: 'stage-genf',
+            startsOn: '2027-07-01',
+            startsAt: '08:00',
+            bookingStatus: 'booked',
+            bookingSource: 'user',
+            bookingConfirmedAt: JETZT,
+          }),
+        ],
+      }),
+      tag({
+        id: 'day-g06-2',
+        dayIndex: 2,
+        dayDate: '2027-07-02',
+        stageId: 'stage-genf',
+      }),
+    ],
+  })
+}
+
+/** G07: Tagesindex und Kalenderdatum laufen auseinander. */
+export function abweichendeDatumsfolge(): Trip {
+  return basisreise({
+    id: 'trip-p1-g07',
+    title: 'TEST abweichende Datumsfolge',
+    stages: [
+      etappe({
+        id: 'stage-g07',
+        name: 'Bern',
+        position: 1,
+        arrivalDate: '2027-05-01',
+        departureDate: '2027-05-03',
+        placeId: 'place-bern',
+      }),
+    ],
+    days: [
+      tag({
+        id: 'day-g07-index-1',
+        dayIndex: 1,
+        dayDate: '2027-05-03',
+        stageId: 'stage-g07',
+      }),
+      tag({
+        id: 'day-g07-index-2',
+        dayIndex: 2,
+        dayDate: '2027-05-01',
+        stageId: 'stage-g07',
+      }),
+    ],
+  })
+}
+
 export function allePunkte(reise: Trip): TripItem[] {
   return [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]
 }
