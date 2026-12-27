@@ -1,0 +1,1434 @@
+{
+  "zeit": "2026-12-27T04:15:50.647Z",
+  "basis": "http://127.0.0.1:3477",
+  "webkitBasis": "https://127.0.0.1:3478",
+  "ok": true,
+  "fehler": [],
+  "hinweise": [
+    {
+      "art": "PO-HOLD Hero 320",
+      "motor": "chromium",
+      "thema": "light",
+      "gemessen": 664.390625,
+      "ziel": 629,
+      "deltaPx": 35.39
+    },
+    {
+      "art": "PO-HOLD Hero 320",
+      "motor": "chromium",
+      "thema": "dark",
+      "gemessen": 664.390625,
+      "ziel": 629,
+      "deltaPx": 35.39
+    },
+    {
+      "art": "PO-HOLD Hero 320",
+      "motor": "webkit",
+      "thema": "light",
+      "gemessen": 660,
+      "ziel": 629,
+      "deltaPx": 31
+    },
+    {
+      "art": "PO-HOLD Hero 320",
+      "motor": "webkit",
+      "thema": "dark",
+      "gemessen": 660,
+      "ziel": 629,
+      "deltaPx": 31
+    }
+  ],
+  "providerAufrufe": [],
+  "messungen": [
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 1440,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 1440,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 1440,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 1024,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 1024,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 1024,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 390,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 592.46875,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 390,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 390,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 320,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 664.390625,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 320,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 320,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 1440,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 1088,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 390,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 1879.546875,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "light",
+      "breite": 320,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 2359.171875,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "sidebar-1920",
+      "motor": "chromium",
+      "thema": "light",
+      "start": {
+        "sidebar": 72,
+        "x": 72
+      },
+      "hover": {
+        "sidebar": 240,
+        "x": 72
+      }
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "chromium",
+      "thema": "light",
+      "pfad": "/einreise",
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "chromium",
+      "thema": "light",
+      "pfad": "/entdecken",
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "chromium",
+      "thema": "light",
+      "pfad": "/login",
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)"
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 1440,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 1440,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 1440,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 1024,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 1024,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 1024,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 390,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 592.46875,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 390,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 390,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 320,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 664.390625,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "planen",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 320,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 320,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 1440,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 1088,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 390,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 1879.546875,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "startseite",
+      "motor": "chromium",
+      "thema": "dark",
+      "breite": 320,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 2359.171875,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\n\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\n\nWohin möchtest du reisen?\nReise planen\n\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\n\nIn eigenen Worten beschreiben\n\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\n\nEIN BEGLEITER, DER VORAUSDENKT\n\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\n\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\n\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\n\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\n\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n2\nFlugänderung\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\n\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\n\nVormittag\n\nAnkunft in Lissabon\n\nDeine Reise beginnt am Flughafen.\n\nMittag\n\nTransfer und Hotel\n\nWeiter zur Unterkunft, Zeit zum Ankommen.\n\nNachmittag\n\nDie Altstadt entdecken\n\nDer erste Spaziergang durch Lissabon.\n\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\n\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\n\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\n\nJetnity sieht, was zusammengehört.\n\nREISEPRÜFUNG\n\nEine Route, die wirklich funktioniert.\n\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\n\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\n\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\n\nPERSÖNLICHE EINREISEVORBEREITUNG\n\nGut vorbereitet. Mit deinem Reisepass.\n\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\n\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\n\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\n\nGESAMTKOSTEN UND ALTERNATIVEN\n\nDie bessere Wahl für die ganze Reise.\n\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\n\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\n\nALLES VERBUNDEN\n\nEine Reise statt fünf getrennte Tools.\n\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\n\nReiseplan\n\nEine Route, in der alles zusammenpasst.\n\nFlüge\n\nVerbindungen mit Blick auf die weitere Reise.\n\nUnterkunft\n\nDie passende Lage für deine Pläne.\n\nErlebnisse\n\nEntdeckungen in deinem Tempo.\n\nMobilität\n\nPassende Wege von Station zu Station.\n\nIN DREI SCHRITTEN\n\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\n\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n\n2\nPassenden Vorschlag erhalten\n\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n\n3\nBegleitet reisen\n\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\n\nINSPIRATION\n\nWohin es dich zieht, ist persönlich.\n\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\n\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\n\nMIT GUTEM GEFÜHL REISEN\n\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\n\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\n\nDeine Reise bleibt privat\n\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\n\nEinfach beginnen\n\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\n\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\n\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\n\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\n\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n\n© 2026 Jetnity\n\nAnmelden"
+    },
+    {
+      "art": "sidebar-1920",
+      "motor": "chromium",
+      "thema": "dark",
+      "start": {
+        "sidebar": 72,
+        "x": 72
+      },
+      "hover": {
+        "sidebar": 240,
+        "x": 72
+      }
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "chromium",
+      "thema": "dark",
+      "pfad": "/einreise",
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "chromium",
+      "thema": "dark",
+      "pfad": "/entdecken",
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "chromium",
+      "thema": "dark",
+      "pfad": "/login",
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)"
+    },
+    {
+      "art": "touch-sidebar",
+      "motor": "chromium",
+      "ok": true
+    },
+    {
+      "art": "planen-erstellen",
+      "url": "http://127.0.0.1:3477/reisen/trip-f7073cee-c2b2-43d8-b77a-f8838870cf7b"
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 1440,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 1440,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 1440,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 1024,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 1024,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 1024,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 390,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 589.59375,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 390,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 390,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 320,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 660,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 320,
+      "canvas": "rgb(242, 247, 244)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 320,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 1440,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 390,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 709.59375,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "light",
+      "breite": 320,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)",
+      "header": "rgb(255, 255, 255)",
+      "footer": "rgb(255, 255, 255)",
+      "karte": "rgb(255, 255, 255)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 780,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "sidebar-1920",
+      "motor": "webkit",
+      "thema": "light",
+      "start": {
+        "sidebar": 72,
+        "x": 72
+      },
+      "hover": {
+        "sidebar": 240,
+        "x": 72
+      }
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "webkit",
+      "thema": "light",
+      "pfad": "/einreise",
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "webkit",
+      "thema": "light",
+      "pfad": "/entdecken",
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "webkit",
+      "thema": "light",
+      "pfad": "/login",
+      "overflow": 0,
+      "canvas": "rgb(242, 247, 244)"
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 1440,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 1440,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 1440,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 1024,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 1024,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 72,
+      "inhaltX": 72,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 1024,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 390,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 589.59375,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 390,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 390,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 320,
+      "schrift": 100,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 660,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "planen",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 320,
+      "canvas": "rgb(17, 21, 20)",
+      "overflow": 0,
+      "sidebar": 0,
+      "inhaltX": 0,
+      "collapsed": "true",
+      "trenn": {
+        "wohin": "0px",
+        "mein": "0px"
+      }
+    },
+    {
+      "art": "reiseplan-organisieren",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 320,
+      "rahmen": {
+        "panel": {
+          "border": "1px",
+          "radius": "20px"
+        },
+        "karte": {
+          "border": "1px",
+          "radius": "20px"
+        }
+      },
+      "gruppen": [
+        "fluege",
+        "unterkunft",
+        "aktivitaeten",
+        "mietwagen",
+        "verbindungen"
+      ],
+      "overflowPlan": 0,
+      "overflowOrg": 0
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 1440,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 544,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\nEntdecken\nMeine Reisen\nSo funktioniert’s\nReise planen\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 390,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 709.59375,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "startseite",
+      "motor": "webkit",
+      "thema": "dark",
+      "breite": 320,
+      "schrift": 200,
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)",
+      "header": "rgb(22, 26, 25)",
+      "footer": "rgb(26, 31, 29)",
+      "karte": "rgb(22, 26, 25)",
+      "headerDa": true,
+      "footerDa": true,
+      "heroHoehe": 780,
+      "citrus": "rgb(223, 244, 122)",
+      "sidebar": null,
+      "inhaltX": null,
+      "collapsed": null,
+      "titel": "Deine ganze Reise. Intelligent an einem Ort.",
+      "text": "Zum Inhalt\n\n\nEINE REISE. EIN ZUSAMMENHANG.\n\nDeine ganze Reise.\nIntelligent an einem Ort.\nJetnity ist deine intelligente Reiseplattform. Sie verbindet deine Wünsche mit einer durchdachten Reise, prüft Verbindungen und persönliche Einreiseanforderungen und begleitet dich bei Veränderungen unterwegs.\nWohin möchtest du reisen?\n\nReise planen\nOhne Konto starten. Du siehst deinen Entwurf, bevor etwas gespeichert wird.\nIn eigenen Worten beschreiben\nFlug, Unterkunft und Tage in einem Plan\nEinreise für jede reisende Person im Blick\nBuchungen bestätigst du selbst\nEIN BEGLEITER, DER VORAUSDENKT\nDein Flug ändert sich. Jetnity denkt die Reise weiter.\nJetnity erkennt Flugänderungen und Ausfälle, prüft die Folgen für deine weiteren Reiseabschnitte und passt deinen Reiseplan automatisch an.\nDu erfährst, was betroffen ist, welche Alternative zu dir passt und was als Nächstes wichtig ist.\nEine Änderung. Die ganze Reise im Blick.\nSpiele das Beispiel durch\nDeine Reise im Zusammenhang\nBeispielreise\nDein Ankunftstag in Lissabon\nZürich → Lissabon · 2 Reisende\n\n1\nDein Plan\n\n2\nFlugänderung\n\n3\nJetnity passt an\nUrsprünglicher Plan\nAlles beginnt mit deiner Vorfreude.\nAnkommen, einchecken und die Stadt entdecken. Alle Teile gehören zu derselben Reise.\nVormittag\nAnkunft in Lissabon\nDeine Reise beginnt am Flughafen.\nMittag\nTransfer und Hotel\nWeiter zur Unterkunft, Zeit zum Ankommen.\nNachmittag\nDie Altstadt entdecken\nDer erste Spaziergang durch Lissabon.\nAlles an einem Ort: Anreise, Unterkunft und dein erster Tag.\n\nFlugänderung ansehen\nDein Plan bleibt aktuell. Neue Buchungen, kostenpflichtige Umbuchungen und Stornierungen bestätigst du selbst.\nFÜR DIE DETAILS, DIE DEN UNTERSCHIED MACHEN\nJetnity sieht, was zusammengehört.\nREISEPRÜFUNG\nEine Route, die wirklich funktioniert.\nJetnity prüft Verbindungen, Wegezeiten und Übernachtungen gemeinsam. Zu knappe Umstiege, fehlende Nächte und Lücken werden früh sichtbar – mit passenden Lösungen.\n\nDie Fähre fährt zu früh nach deiner Landung?\nJetnity berücksichtigt den Weg vom Flughafen zum Hafen und findet eine sinnvollere Verbindung.\nFlug\nFähre\nNacht\nLücke\nLösung\nOffizielle Quelle\nFrist\nPERSÖNLICHE EINREISEVORBEREITUNG\nGut vorbereitet. Mit deinem Reisepass.\nRoute, Transitländer, Staatsangehörigkeiten und Reisedokumente bestimmen, was du brauchst. Jetnity berücksichtigt jede mitreisende Person – auch mit mehreren Pässen.\n\nWelche Dokumente brauchst du für diese Route?\nDu siehst Anforderungen mit offizieller Quelle, Informationsstand und Fristen. Jetnity erinnert dich, wenn du handeln musst.\nOption A\nOption B\nFlug\nGepäck\nTransfer\nÜbernachtung\nGESAMTKOSTEN UND ALTERNATIVEN\nDie bessere Wahl für die ganze Reise.\nJetnity vergleicht Preis, Reisezeit und Komfort zusammen. Gepäck, Transfers und zusätzliche Übernachtungen fliessen ein. Bestätigte Preise und Schätzungen bleiben erkennbar.\n\nWas wäre, wenn du eine Nacht länger bleibst?\nJetnity zeigt dir die Folgen für Kosten und Verbindungen. Dein bisheriger Plan bleibt erhalten, bis du die Änderung übernimmst.\nALLES VERBUNDEN\nEine Reise statt fünf getrennte Tools.\nEin Flug bestimmt deine Ankunft. Die Lage deines Hotels beeinflusst deine Wege. Jetnity stimmt die Teile aufeinander ab.\nReiseplan\nEine Route, in der alles zusammenpasst.\nFlüge\nVerbindungen mit Blick auf die weitere Reise.\nUnterkunft\nDie passende Lage für deine Pläne.\nErlebnisse\nEntdeckungen in deinem Tempo.\nMobilität\nPassende Wege von Station zu Station.\nIN DREI SCHRITTEN\nDu beschreibst deine Wünsche. Jetnity bringt alles zusammen.\n1\nWünsche nennen\nEin festes Ziel oder eine erste Idee: Beschreibe, was dir wichtig ist, wann du reisen möchtest und welches Budget du hast.\n2\nPassenden Vorschlag erhalten\nJetnity verbindet Route, Aufenthalte und Erlebnisse und erklärt, warum die Empfehlungen zu dir passen.\n3\nBegleitet reisen\nJetnity behält Vorbereitung und Veränderungen im Blick und zeigt dir den nächsten wichtigen Schritt.\nINSPIRATION\nWohin es dich zieht, ist persönlich.\nDeine Reise sollte es auch sein. Jetnity berücksichtigt deine Interessen, dein Tempo und die Menschen, mit denen du reist.\nIndonesien\nBali\nPortugal\nLissabon\nSchweiz\nZermatt\nNiederlande\nAmsterdam\nMehr Reiseideen\nMIT GUTEM GEFÜHL REISEN\nDeine Reise. Deine Entscheidungen.\nDu entscheidest\nJetnity denkt voraus. Wichtige Entscheidungen und Buchungen bleiben bei dir.\nDeine Reise bleibt privat\nPersönliche Reisepläne und Reisedokumente sind kein öffentlicher Inhalt.\nEinfach beginnen\nStarte ohne Konto. Mit einem Konto bleiben deine Reisen und Vorlieben für später verfügbar.\nMehr zum Datenschutz\nGut zu wissen, bevor es losgeht.\nWas ist Jetnity?\nWie berücksichtigt Jetnity meine Einreiseanforderungen?\nWas passiert bei einer Flugänderung oder einem Ausfall?\nWelche Entscheidungen trifft Jetnity automatisch?\nFreu dich auf deine Reise. Jetnity denkt mit.\nVon deiner ersten Idee bis zu Änderungen unterwegs. Jetnity bringt die passenden Möglichkeiten zusammen.\nMeine Reise planen\n\nDeine ganze Reise an einem Ort.\nPlanen\nReise planen\nMeine Reisen\nEntdecken\nEinreise prüfen\nRechtliches\nImpressum\nDatenschutz\nAGB\nDatenquellen\nHilfe\nSo funktioniert’s\nHäufige Fragen\ninfo@jetnity.ch\n© 2026 Jetnity\nAnmelden\n"
+    },
+    {
+      "art": "sidebar-1920",
+      "motor": "webkit",
+      "thema": "dark",
+      "start": {
+        "sidebar": 72,
+        "x": 72
+      },
+      "hover": {
+        "sidebar": 240,
+        "x": 72
+      }
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "webkit",
+      "thema": "dark",
+      "pfad": "/einreise",
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "webkit",
+      "thema": "dark",
+      "pfad": "/entdecken",
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)"
+    },
+    {
+      "art": "oeffentlich",
+      "motor": "webkit",
+      "thema": "dark",
+      "pfad": "/login",
+      "overflow": 0,
+      "canvas": "rgb(17, 21, 20)"
+    },
+    {
+      "art": "touch-sidebar",
+      "motor": "webkit",
+      "ok": true
+    }
+  ]
+}

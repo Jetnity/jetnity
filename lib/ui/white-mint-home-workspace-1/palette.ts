@@ -1,6 +1,6 @@
 /** Neutrale Werte der hellen Darstellung (`styles/white-mint.css`). `beige` darf nicht zurückkommen. */
 export const WHITE_MINT = {
-  canvas: '#F7F8F6',
+  canvas: '#F2F7F4',
   card: '#FFFFFF',
   navigation: '#F0F2EF',
   ink: '#1A2421',
