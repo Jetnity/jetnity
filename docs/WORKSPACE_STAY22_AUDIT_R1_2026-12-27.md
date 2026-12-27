@@ -178,3 +178,41 @@ Vorher = nachher = `main` `53d85c31…`:
 | `ROADMAP.md` | `f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b` |
 | `DESIGN_SYSTEM.md` | `82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40` |
 | `DECISIONS.md` | `07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56` |
+
+## 8. R3 — Exact-Head-Nacharbeit
+
+Auftrag: STAY22-AUDIT-R3 nach CHANGES REQUIRED auf `ce6815736e96f385ba7364d27920de3646cc8ea1`.  
+Weiterhin nur Testpflege. R2.1 bleibt PASS. `minguestrating=4` und Reiseende `date(18)` bleiben.  
+R1- und R2-Nachweise bleiben unverändert unter `nachweise/r1/` und `nachweise/r2/`.
+
+### R3.1 Eindeutige Suchaufrufprüfung
+
+Unmittelbar vor jeder gültigen Suche oder Aktualisierung wird der Aufrufzähler gelesen. Danach gilt `calls.length === before + 1`, und die Parameter genau dieses neuen Aufrufs `calls[before]` werden geprüft. Das gilt für die erste Suche, dieselbe Suche, die Suche nach «Angebote ausblenden», die Datumsaktualisierung, die Suche nach unbestätigtem Ziel, die Filteraktualisierung, die Textsuche, die Suche ohne POIs, die History-Wiederherstellung und die Desktop-Paris-Suchen.
+
+Nach allen Filteränderungen (Sterne, Bewertung, Preisanzeige, Suchumgebung) und vor «Aktualisieren» bleibt der Zähler unverändert. Blockierte Suchen, Reiterwechsel, Einwilligung und History behalten ihre bisherigen Zählervergleiche.
+
+### R3.2 Einmalige Fixture-Initialisierung
+
+Die Gastreise wird über ein Session-Flag genau einmal pro frischem Testkontext geschrieben. Spätere Dokumentnavigationen schreiben die Fixture nicht erneut, auch wenn `localStorage` geleert wurde. Die vorhandenen Graphvergleiche bleiben.
+
+Isolierte Gegenprobe mit derselben synthetischen Fixture: Graph setzen, Eintrag löschen, erneut navigieren. Der Eintrag bleibt leer. Die Integritätsprüfung erkennt den fehlenden Graphen. Nachweis: `nachweise/r3/gegenprobe.json`.
+
+### R3.3 Rückkehr nach Ko Chang
+
+Beim abschliessenden Wechsel zurück zu Ko Chang prüft der Test Anreise `date(15)`, Abreise `date(18)`, Belegung 2 Erwachsene / 1 Kind / 2 Zimmer, 4 Sterne und Bewertung 8.
+
+### R3.4 Gebundene Browsermatrix
+
+Die R3-Matrix baut den lokalen Production-Stand aus dem eingefrorenen Code-Head neu, startet den Server und prüft die bediente Build-ID über `/_next/static/<BUILD_ID>/_buildManifest.js`.
+
+Gebunden an Code-Head `fe644657a0961f1cb027445bb74900b761ef2bd7`, Tree `a8c4239e75e4d8ccd8b6cd36ecbed307752d4767`, Build `m5-lNqWe890ZcC_TTlmPo`, bediente Build-ID `m5-lNqWe890ZcC_TTlmPo`, Skript-SHA-256 `cf9bccc9dc36dd7b80a9d4d5a3c87ceaecc315d48344a8e3f29cc212d403030c`, Fixture `trip-stay22-browser`.
+
+| Fall | Ergebnis | Dauer |
+| --- | --- | --- |
+| Desktop Chromium | PASS | 24261 ms |
+| Mobile Chromium | PASS | 24188 ms |
+| iPhone WebKit | PASS | 22850 ms |
+| Small mobile Chromium, 320 px | PASS | 24207 ms |
+| Gegenprobe Fixture | PASS | 985 ms |
+
+Rohdaten: `scripts/workspace-stay22-audit-r1/nachweise/r3/`. Die 10 geschützten Hashes bleiben unverändert.
