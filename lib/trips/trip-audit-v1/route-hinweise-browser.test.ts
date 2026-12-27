@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { chromium, type Browser, type Page } from 'playwright'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
+import { rueckkehrMessInitSkript, tw9KorrekturInstrumentierung } from '@/scripts/tw9-route-hinweise-flake-f1/instrumentierung'
 import { kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 import { aufenthaltFixture } from '@/lib/trips/aufenthalt-fixture'
 import { tripAuditV1 } from './audit'
@@ -52,7 +53,7 @@ function tippflaecheReise() {
 }
 
 before(async () => {
-  const [css, js] = await Promise.all([projektCss(), bundeln(false)])
+  const [css, js] = await Promise.all([projektCss(), bundeln(false, undefined, [tw9KorrekturInstrumentierung()])])
   html = dokument(css, 'var __name=(fn)=>fn;' + js)
   try {
     browser = await chromium.launch()
@@ -935,6 +936,7 @@ type RueckkehrStand = {
   keyAdd: number
   keyRemove: number
   holdRaf: number[]
+  korrekturErfasst: number
 }
 
 async function oeffnenRueckkehr(reise: ReturnType<typeof aprilHarnessReise>, width: number, height: number, font: number, scrollendZurueckhalten: boolean) {
@@ -956,59 +958,11 @@ async function oeffnenRueckkehr(reise: ReturnType<typeof aprilHarnessReise>, wid
     return route.fulfill({ contentType: 'text/html', body: html })
   })
   await context.addInitScript({
-    content: `(() => {
-      const reise = ${JSON.stringify(reise)};
-      const key = ${JSON.stringify(key)};
-      const zurueckhalten = ${scrollendZurueckhalten ? 'true' : 'false'};
-      localStorage.setItem(key, JSON.stringify(reise));
-      localStorage.setItem('jetnity:workspace-theme:v1', 'dark');
-      const stand = {
-        scrollAdd: 0, scrollRemove: 0, scrollendAdd: 0, scrollendRemove: 0,
-        wheelAdd: 0, wheelRemove: 0, touchAdd: 0, touchRemove: 0,
-        pointerAdd: 0, pointerRemove: 0, keyAdd: 0, keyRemove: 0,
-        holdRaf: []
-      };
-      window.__rueckkehrStand = stand;
-      const offen = new Set();
-      const origRaf = window.requestAnimationFrame.bind(window);
-      const origCancel = window.cancelAnimationFrame.bind(window);
-      window.requestAnimationFrame = (cb) => {
-        const halten = Boolean(document.querySelector('[data-rueckkehr-sicht-halten]'));
-        const id = origRaf((t) => {
-          offen.delete(id);
-          stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
-          cb(t);
-        });
-        offen.add(id);
-        if (halten) stand.holdRaf.push(id);
-        return id;
-      };
-      window.cancelAnimationFrame = (id) => {
-        offen.delete(id);
-        stand.holdRaf = stand.holdRaf.filter((wert) => wert !== id);
-        return origCancel(id);
-      };
-      const origAdd = window.addEventListener.bind(window);
-      const origRemove = window.removeEventListener.bind(window);
-      const zaehlen = (type, delta) => {
-        const plus = delta > 0;
-        if (type === 'scroll') stand[plus ? 'scrollAdd' : 'scrollRemove'] += 1;
-        if (type === 'scrollend') stand[plus ? 'scrollendAdd' : 'scrollendRemove'] += 1;
-        if (type === 'wheel') stand[plus ? 'wheelAdd' : 'wheelRemove'] += 1;
-        if (type === 'touchstart') stand[plus ? 'touchAdd' : 'touchRemove'] += 1;
-        if (type === 'pointerdown') stand[plus ? 'pointerAdd' : 'pointerRemove'] += 1;
-        if (type === 'keydown') stand[plus ? 'keyAdd' : 'keyRemove'] += 1;
-      };
-      window.addEventListener = (type, listener, options) => {
-        zaehlen(type, 1);
-        if (zurueckhalten && type === 'scrollend') return;
-        return origAdd(type, listener, options);
-      };
-      window.removeEventListener = (type, listener, options) => {
-        zaehlen(type, -1);
-        return origRemove(type, listener, options);
-      };
-    })();`,
+    content: rueckkehrMessInitSkript({
+      reiseJson: JSON.stringify(reise),
+      key,
+      scrollendZurueckhalten,
+    }),
   })
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
@@ -1072,6 +1026,8 @@ async function rueckkehrAbschlussNachweisen(page: Page, vorher: { y: number; lis
       smooth: getComputedStyle(document.documentElement).scrollBehavior,
       onscrollend: 'onscrollend' in window,
       holdRaf: stand.holdRaf.length,
+      korrekturErfasst: stand.korrekturErfasst,
+      instrumentierung: (window as Window & { __tw9KorrekturInstrumentierung?: { stellen: number } }).__tw9KorrekturInstrumentierung ?? null,
       listener: {
         scroll: stand.scrollAdd - stand.scrollRemove,
         scrollend: stand.scrollendAdd - stand.scrollendRemove,
@@ -1087,6 +1043,10 @@ async function rueckkehrAbschlussNachweisen(page: Page, vorher: { y: number; lis
   assert.equal(lage.gleicheIdentitaet, true)
   assert.equal(lage.smooth, 'smooth')
   assert.equal(lage.onscrollend, true)
+  if (!lage.instrumentierung || lage.instrumentierung.stellen !== 4) {
+    assert.fail('Messfehler: Rückkehrkorrektur-Instrumentierung fehlt oder ist ungültig')
+  }
+  assert.equal(lage.korrekturErfasst > 0, true, 'Messfehler: keine Rückkehrkorrektur-Frames erfasst')
   assert.equal(lage.holdRaf, 0)
   assert.deepEqual(lage.listener, vorher.listener)
   assert.equal(lage.y !== vorher.y, true)
@@ -1125,6 +1085,7 @@ async function rueckkehrAbschlussNachweisen(page: Page, vorher: { y: number; lis
       vorher: y,
       wechsel,
       holdRaf: stand?.holdRaf.length ?? -1,
+      korrekturErfasst: stand?.korrekturErfasst ?? -1,
       listener: stand ? {
         scroll: stand.scrollAdd - stand.scrollRemove,
         scrollend: stand.scrollendAdd - stand.scrollendRemove,
@@ -1140,6 +1101,7 @@ async function rueckkehrAbschlussNachweisen(page: Page, vorher: { y: number; lis
   assert.equal(spaeter.gleicheIdentitaet, true)
   assert.equal(spaeter.y, spaeter.vorher)
   assert.equal(spaeter.wechsel, 0)
+  assert.equal(spaeter.korrekturErfasst > 0, true, 'Messfehler: keine Rückkehrkorrektur-Frames erfasst')
   assert.equal(spaeter.holdRaf, 0)
   assert.deepEqual(spaeter.listener, vorher.listener)
 }

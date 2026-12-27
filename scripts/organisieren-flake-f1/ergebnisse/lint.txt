@@ -1,0 +1,4 @@
+lint_exit=0
+lint_errors=0
+lint_warnings=227
+command=npm run lint

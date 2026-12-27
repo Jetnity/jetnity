@@ -1,0 +1,4 @@
+build_exit=0
+command=NODE_OPTIONS=--max-old-space-size=4096 npm run build
+compiled=yes
+static_pages=33/33

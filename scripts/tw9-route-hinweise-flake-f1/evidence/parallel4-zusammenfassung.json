@@ -1,0 +1,24 @@
+{
+  "label": "parallel4",
+  "begonnen": "2026-12-26T22:12:34.686Z",
+  "beendet": "2026-12-26T22:15:33.011Z",
+  "cwd": "/agent/repos/jetnity",
+  "testDatei": "lib/trips/trip-audit-v1/route-hinweise-browser.test.ts",
+  "muster": "Rückkehrkorrektur endet bei zu kleinem Sichtband ohne 1-px-Oszillation",
+  "laeufe": 8,
+  "parallel": 4,
+  "pass": 8,
+  "fail": 0,
+  "fehlerrate": "0/8",
+  "dauerMs": [
+    89250,
+    91480,
+    93471,
+    95188,
+    79403,
+    83544,
+    82344,
+    83115
+  ],
+  "fails": []
+}
