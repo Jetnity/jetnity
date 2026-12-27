@@ -212,7 +212,7 @@ describe('PWA-1: installierbare, datensparsame App-Shell', () => {
     assert.equal(daten.start_url, '/')
     assert.equal(daten.scope, '/')
     assert.equal(daten.display, 'standalone')
-    assert.equal(daten.background_color, '#f7f8f6')
+    assert.equal(daten.background_color, '#f2f7f4')
     assert.equal(daten.theme_color, '#153a33')
     assert.deepEqual(daten.icons, [
       { src: '/icons/jetnity-192.png', sizes: '192x192', type: 'image/png' },

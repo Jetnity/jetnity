@@ -222,7 +222,7 @@ Alle Seiten ausserhalb der Administration folgen der gewählten Darstellung. `st
 
 | Rolle | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- |
-| Grund | `#F7F8F6` | `#111514` | Seitengrund |
+| Grund | `#F2F7F4` | `#111514` | Seitengrund |
 | Karte | `#FFFFFF` | `#1A1F1D` | aufliegende Fläche |
 | Ruhige Fläche | `#F0F2EF` | `#232927` | innere Flächen, Zeilen, Zeigen |
 | Auswahl | `#E6ECE7` | `#2C3431` | aktive und gewählte Fläche |
@@ -231,6 +231,8 @@ Alle Seiten ausserhalb der Administration folgen der gewählten Darstellung. `st
 | Nebentext | `#56625D` | `#B3BCB7` | Hilfstext, mindestens 5,3:1 |
 | Steuerrahmen | `#7C8883` | `#84918B` | Rahmen von Feldern und Knöpfen, mindestens 3:1 |
 | Hauptaktion | `brand-800` auf Weiss | Mint `#ACE7CD` mit dunkler Schrift | ein gefüllter Knopf je Ansicht |
+
+PO-CANVAS-R1 (26.12.2026): Der helle Seitengrund ist `#F2F7F4` (`RGB 242, 247, 244`). `--white-mint-canvas` und `--thema-canvas` tragen dieselbe Farbidentität. Dunkelmodus, Karten, Header, Footer, Sidebar, Statusfarben und der Admin-Bereich bleiben unverändert.
 
 Grün ist Akzent (Hauptaktion, Häkchen, Marke), kein Farbthema. Kopfzeile, Seitenleiste und untere Leiste folgen der Darstellung (`--white-mint-chrome`). Farbe steht in Komponenten nur als semantische Klasse (`bg-card`, `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`, `border-input`, `bg-primary`).
 

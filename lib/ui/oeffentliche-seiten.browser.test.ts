@@ -48,7 +48,7 @@ function seite(pfad: string, inhalt: ReactNode): string {
 }
 
 const SEITEN: Record<string, { pfad: string; inhalt: () => ReactNode | Promise<ReactNode>; erwartet: string[] }> = {
-  start: { pfad: '/', inhalt: () => HomePage(), erwartet: ['Deine ganze Reise.', 'So sieht deine Reise in Jetnity aus', 'Häufige Fragen', 'Meine Reise planen'] },
+  start: { pfad: '/', inhalt: () => HomePage(), erwartet: ['Deine ganze Reise.', 'Dein Flug ändert sich. Jetnity denkt die Reise weiter.', 'Häufige Fragen', 'Meine Reise planen'] },
   entdecken: { pfad: '/entdecken', inhalt: () => EntdeckenSeite({}), erwartet: ['Wohin soll es gehen?', 'Mit dieser Idee planen', 'Alle Themen'] },
   einreise: { pfad: '/einreise', inhalt: () => createElement(EinreisePage), erwartet: ['Einreise und Visum prüfen', 'Zielland'] },
   impressum: { pfad: '/impressum', inhalt: () => rechtstext('impressum'), erwartet: ['Impressum'] },
@@ -139,7 +139,7 @@ describe('Öffentliche Seiten in Hell und Dunkel', () => {
           if (ueberlauf > 0) gruende.push(`${lage}: Überlauf ${ueberlauf}`)
           if (h1 !== 1) gruende.push(`${lage}: ${h1} × h1`)
           ebenen.forEach((ebene, index) => { if (index > 0 && ebene > ebenen[index - 1]! + 1) gruende.push(`${lage}: Überschrift springt auf h${ebene}`) })
-          assert.equal(grund, thema === 'dark' ? 'rgb(17, 21, 20)' : 'rgb(247, 248, 246)', lage)
+          assert.equal(grund, thema === 'dark' ? 'rgb(17, 21, 20)' : 'rgb(242, 247, 244)', lage)
         }
         const ueberlauf = await page.evaluate(() => {
           document.documentElement.style.fontSize = '32px'
