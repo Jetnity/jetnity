@@ -1,8 +1,8 @@
 {
-  "auftrag": "RP-WEG-P1-R1",
+  "auftrag": "RP-WEG-P1-R2",
   "stand": "2026-12-27",
   "basis": "53d85c310e9aa9962a3f952c152534ecbf196100",
-  "ausgangsHead": "78e3be9d6e4da28d078ef262bbcf5e04d4291469",
+  "ausgangsHead": "41cf7738b6d84108698a57e0f07591e6d0d5b779",
   "zustand": "PREPARED_DISABLED",
   "quelle": "lib/trips/rp-weg-1/modell.test.ts",
   "szenarien": [
@@ -41,10 +41,18 @@
     { "id": "G07", "name": "Kanonische Tagesfolge aus chronologischeLaeufe", "bestanden": true },
     { "id": "G08", "name": "Schreibkorridor und Isolation auf genau acht Dateien", "bestanden": true }
   ],
+  "p1r2": [
+    { "id": "R2-1", "name": "Vergleichbare lokale Uhrzeiten bleiben ohne Clock-Kontext ungesichert", "bestanden": true },
+    { "id": "R2-2", "name": "Fehlendes Endpunktdatum wird nicht durch das Tagesdatum ersetzt", "bestanden": true },
+    { "id": "R2-3", "name": "Strukturierter Flug ohne gemeinsamen Zeitbezug bleibt offen", "bestanden": true },
+    { "id": "R2-4", "name": "Widersprüchliche Kantenreferenz ohne abgeleitete Etappen-IDs", "bestanden": true }
+  ],
   "zusammenfassung": {
     "d0r1": "17/17",
     "p1": "5/5",
     "p1r1": "8/8",
-    "tests": "29/29 PASS"
+    "p1r2": "4/4",
+    "bisherigeTests": "29/29 PASS",
+    "tests": "33/33 PASS"
   }
 }

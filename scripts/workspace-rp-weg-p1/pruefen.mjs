@@ -8,7 +8,7 @@
  * - geschützte Bestandsdateien behalten Blob- und SHA-256-Hashes
  * - gegenüber der Basis sind genau die acht P1-Dateien vorhanden
  * - 0 bestehende Dateien geändert
- * - keine Imports aus #1412, #1407 oder #1411
+ * - P1-Code folgt einer positiven Import-Erlaubnisliste
  *
  * Aufruf: node scripts/workspace-rp-weg-p1/pruefen.mjs
  */
@@ -37,17 +37,54 @@ const P1_CODE = [
   'lib/trips/rp-weg-1/zustand.ts',
   'scripts/workspace-rp-weg-p1/pruefen.mjs',
 ]
-const PRODUKTIV = ['app', 'components', 'hooks', 'lib', 'types', 'config', 'utils', 'styles']
-const CODE = /\.(?:[cm]?[jt]sx?)$/
-const VERBOTENE_IMPORTE = [
-  'workspace-rp-weg-d0',
-  'rp02-tagesnavigation-1',
-  'workspace-rp02-p1',
-  'workspace-a-d-integration-1',
-  'diagnose/workspace-rp-weg-d0',
-  'feat/workspace-rp02-p1',
-  'integration/workspace-a-d',
+const PRODUKTIV = [
+  'app',
+  'components',
+  'hooks',
+  'lib',
+  'types',
+  'config',
+  'utils',
+  'styles',
+  'apps',
+  'widgets',
+  'supabase',
 ]
+const CODE = /\.(?:[cm]?[jt]sx?)$/
+const IMPORT_ERLAUBT = {
+  'lib/trips/rp-weg-1/modell.ts': [
+    '@/lib/route/ableitung',
+    '@/lib/trips/etappen-tagesagenda',
+    '@/lib/trips/n12-chronology-1/laeufe',
+    '@/lib/trips/reiseplan',
+    '@/lib/trips/trip-timeline-core-1',
+    '@/types/trips',
+    '@/lib/trips/rp-weg-1/zustand',
+  ],
+  'lib/trips/rp-weg-1/modell.test.ts': [
+    'node:assert/strict',
+    'node:child_process',
+    'node:fs',
+    'node:path',
+    'node:test',
+    '@/lib/trips/etappen-tagesagenda',
+    '@/lib/trips/n12-chronology-1/laeufe',
+    '@/lib/trips/reiseplan',
+    '@/lib/trips/rp-weg-1/modell',
+    '@/lib/trips/rp-weg-1/fixture',
+    '@/lib/trips/rp-weg-1/zustand',
+    '@/types/trips',
+  ],
+  'lib/trips/rp-weg-1/fixture.ts': ['@/types/trips'],
+  'lib/trips/rp-weg-1/zustand.ts': [],
+  'scripts/workspace-rp-weg-p1/pruefen.mjs': [
+    'node:child_process',
+    'node:crypto',
+    'node:fs',
+    'node:path',
+    'node:url',
+  ],
+}
 
 const hashes = JSON.parse(readFileSync(join(ROOT, 'scripts/workspace-rp-weg-p1/geschuetzte-hashes.json'), 'utf8'))
 
@@ -83,6 +120,10 @@ function rootCodedateien() {
 
 function erlaubt(pfad) {
   return ERLAUBT.includes(pfad)
+}
+
+function importeAus(text) {
+  return [...text.matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((treffer) => treffer[1])
 }
 
 const fehler = []
@@ -151,22 +192,21 @@ for (const datei of scanDateien) {
 }
 if (verbraucher.length > 0) fehler.push(`Produktive Verbraucher: ${verbraucher.join(', ')}`)
 
-const verbotene = []
+const unerlaubteImporte = []
 for (const rel of P1_CODE) {
-  const text = readFileSync(join(ROOT, rel), 'utf8')
-  const importe = [...text.matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((treffer) => treffer[1])
-  for (const ziel of importe) {
-    if (VERBOTENE_IMPORTE.some((verboten) => ziel.includes(verboten))) {
-      verbotene.push(`${rel} importiert ${ziel}`)
-    }
+  const erlaubtFuerDatei = IMPORT_ERLAUBT[rel]
+  if (!erlaubtFuerDatei) {
+    unerlaubteImporte.push(`${rel} hat keine Import-Erlaubnisliste`)
+    continue
   }
-  if (rel !== 'scripts/workspace-rp-weg-p1/pruefen.mjs') {
-    for (const verboten of VERBOTENE_IMPORTE) {
-      if (text.includes(verboten)) verbotene.push(`${rel} -> ${verboten}`)
+  const text = readFileSync(join(ROOT, rel), 'utf8')
+  for (const ziel of importeAus(text)) {
+    if (!erlaubtFuerDatei.includes(ziel)) {
+      unerlaubteImporte.push(`${rel} importiert ${ziel}`)
     }
   }
 }
-if (verbotene.length > 0) fehler.push(`Verbotene Imports: ${verbotene.join(', ')}`)
+if (unerlaubteImporte.length > 0) fehler.push(`Importe ausserhalb der Erlaubnisliste: ${unerlaubteImporte.join(', ')}`)
 
 const zustand = readFileSync(join(ROOT, 'lib/trips/rp-weg-1/zustand.ts'), 'utf8')
 if (!zustand.includes("RP_WEG_1_ZUSTAND = 'PREPARED_DISABLED'")) {
@@ -174,19 +214,24 @@ if (!zustand.includes("RP_WEG_1_ZUSTAND = 'PREPARED_DISABLED'")) {
 }
 
 const modell = readFileSync(join(ROOT, 'lib/trips/rp-weg-1/modell.ts'), 'utf8')
-for (const name of ['etappenAgenda', 'chronologischeLaeufe', 'planStrecken']) {
+for (const name of ['etappenAgenda', 'chronologischeLaeufe', 'planStrecken', 'routeFactsFuerPunkt']) {
   if (!modell.includes(name)) fehler.push(`Modell liest ${name} nicht.`)
 }
 if (/google\.com\/maps|geocod|routes\.googleapis|ROUTES_WEG/i.test(modell)) {
   fehler.push('Modell enthält Routing- oder Geocoding-Bezug.')
+}
+if (/zeitstand === 'gesichert'|return 'gesichert'/.test(modell)) {
+  fehler.push('Modell vergibt eine positive zeitliche Freigabe.')
 }
 
 console.log(`Basis: ${BASIS}`)
 console.log(`HEAD:  ${git(['rev-parse', 'HEAD'])}`)
 console.log(`Geschützte Hashes: ${Object.keys(hashes.dateien).length}`)
 console.log(`Erlaubte P1-Dateien: ${ERLAUBT.length}`)
+console.log(`Gescannte Produktivwurzeln: ${PRODUKTIV.join(', ')}`)
 console.log(`Produktive Verbraucher: ${verbraucher.length}`)
 console.log(`Geänderte Bestandsdateien: ${bestehende.length}`)
+console.log(`Positive Import-Erlaubnis: ${P1_CODE.length} Dateien`)
 console.log(`Neue Pfade: ${neuePfade.filter(erlaubt).join(', ') || 'keine'}`)
 
 if (fehler.length > 0) {

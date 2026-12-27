@@ -8,6 +8,7 @@
 // Das Modell schreibt den Graphen nicht, kopiert keine Planpunkte und
 // erfindet keine Ersatzidentitäten.
 
+import { routeFactsFuerPunkt } from '@/lib/route/ableitung'
 import { etappenAgenda } from '@/lib/trips/etappen-tagesagenda'
 import { chronologischeLaeufe } from '@/lib/trips/n12-chronology-1/laeufe'
 import { planStrecken, type PlanStrecke, type StreckenStand } from '@/lib/trips/reiseplan'
@@ -60,6 +61,11 @@ export type WegKandidat = {
   zuordnungStand: StreckenStand | null
   /** `PlanStrecke.belegt`. Eine nur datumsbezogene Zuordnung bleibt `false`. */
   belegt: boolean | null
+  /**
+   * Abgeleitete Zuordnung. Nur wahr, wenn die Kantenreferenz gültig und die
+   * Quelle belegt ist. Ungültige Referenzen behaupten keine belegte Zuordnung.
+   */
+  zuordnungBelegt: boolean | null
   buchungStatus: TripItemBookingStatus | null
   originalEintragId: string | null
   zeitstand: Zeitstand
@@ -206,16 +212,17 @@ function isoTag(wert: string | null | undefined): string | null {
 }
 
 function strukturierteSegmente(punkt: TripItem) {
-  if (punkt.kind !== 'flight' || !punkt.routeItinerary || punkt.routeItinerary.type !== 'flight_route_itinerary') {
-    return null
-  }
-  return punkt.routeItinerary.legs.flatMap((leg) => leg.segments)
+  if (punkt.kind !== 'flight' || !punkt.routeItinerary) return null
+  const facts = routeFactsFuerPunkt(punkt)
+  if (facts.quelle !== 'flight_itinerary' || facts.segments.length === 0) return null
+  return facts.segments
 }
 
 /** Belegte Startzeit. Eine reine Endzeit ist keine Startzeit. */
 function startzeit(punkt: TripItem): { tag: string | null; uhrzeit: string | null } {
-  const segmente = strukturierteSegmente(punkt)
-  if (segmente && segmente.length > 0) {
+  if (punkt.kind === 'flight' && punkt.routeItinerary) {
+    const segmente = strukturierteSegmente(punkt)
+    if (!segmente) return { tag: null, uhrzeit: null }
     const erstes = segmente[0]!
     return { tag: isoTag(erstes.departureDate), uhrzeit: lokalePlanzeit(erstes.departureTime) }
   }
@@ -224,8 +231,9 @@ function startzeit(punkt: TripItem): { tag: string | null; uhrzeit: string | nul
 
 /** Belegte Endzeit des vorhergehenden Eintrags. Eine Startzeit ersetzt sie nicht. */
 function endzeit(punkt: TripItem): { tag: string | null; uhrzeit: string | null } {
-  const segmente = strukturierteSegmente(punkt)
-  if (segmente && segmente.length > 0) {
+  if (punkt.kind === 'flight' && punkt.routeItinerary) {
+    const segmente = strukturierteSegmente(punkt)
+    if (!segmente) return { tag: null, uhrzeit: null }
     const letztes = segmente[segmente.length - 1]!
     return { tag: isoTag(letztes.arrivalDate), uhrzeit: lokalePlanzeit(letztes.arrivalTime) }
   }
@@ -245,24 +253,33 @@ function zeitFuerPaar(
 
   const ende = endzeit(links.punkt)
   const start = startzeit(rechts.punkt)
+  // Fehlende Endpunktdaten werden nicht durch das Tagesdatum ersetzt.
+  if (!ende.tag || !start.tag) return 'zeit_ungeklaert'
   if (!ende.uhrzeit || !start.uhrzeit) return 'zeit_ungeklaert'
-
-  const endeTag = ende.tag ?? tagesdatum
-  const startTag = start.tag ?? tagesdatum
-  if (!isoTag(endeTag) || !isoTag(startTag)) return 'zeit_ungeklaert'
-  if (endeTag > startTag) return 'zeit_ungeklaert'
-  if (endeTag === startTag && ende.uhrzeit > start.uhrzeit) return 'zeit_ungeklaert'
-  return 'gesichert'
+  if (ende.tag > start.tag) return 'zeit_ungeklaert'
+  if (ende.tag === start.tag && ende.uhrzeit > start.uhrzeit) return 'zeit_ungeklaert'
+  // Lokale Uhrzeiten haben keinen Zeitzonen- oder Clock-Kontext.
+  // P1 vergibt deshalb keine positive zeitliche Freigabe.
+  return 'zeit_ungeklaert'
 }
 
-function ortGleich(
-  name: string | null | undefined,
+type Ortsreferenz = 'bestaetigt' | 'offen' | 'widerspruch'
+
+/**
+ * Place-IDs entscheiden. Einseitig fehlende oder widersprüchliche IDs werden
+ * nicht durch Namensgleichheit bestätigt. Beidseitig fehlende IDs bleiben offen.
+ */
+function ortsreferenz(
   placeId: string | null | undefined,
-  zielName: string | null | undefined,
   zielPlaceId: string | null | undefined,
-): boolean {
-  if (placeId && zielPlaceId) return placeId === zielPlaceId
-  return nameSchluessel(name ?? null) !== '' && nameSchluessel(name ?? null) === nameSchluessel(zielName ?? null)
+): Ortsreferenz {
+  if (placeId && zielPlaceId) return placeId === zielPlaceId ? 'bestaetigt' : 'widerspruch'
+  if (placeId || zielPlaceId) return 'widerspruch'
+  return 'offen'
+}
+
+function endpunkteOhneWiderspruch(links: Ortsreferenz, rechts: Ortsreferenz): boolean {
+  return links !== 'widerspruch' && rechts !== 'widerspruch'
 }
 
 function kanteGegenKanon(
@@ -278,17 +295,27 @@ function kanteGegenKanon(
     const treffer = reise.stages.filter((stage) => kante.id === `outbound:${stage.id}`)
     if (treffer.length !== 1) return { vonEtappeId: null, nachEtappeId: null, gueltig: false }
     const stage = treffer[0]!
-    const originOk = ortGleich(reise.origin, reise.originPlaceId, kante.originName, kante.originPlaceId)
-    const zielOk = ortGleich(stage.name, stage.placeId, kante.destinationName, kante.destinationPlaceId)
-    return { vonEtappeId: null, nachEtappeId: stage.id, gueltig: originOk && zielOk }
+    const originStand = ortsreferenz(reise.originPlaceId, kante.originPlaceId)
+    const zielStand = ortsreferenz(stage.placeId, kante.destinationPlaceId)
+    const gueltig = endpunkteOhneWiderspruch(originStand, zielStand)
+    return {
+      vonEtappeId: null,
+      nachEtappeId: gueltig ? stage.id : null,
+      gueltig,
+    }
   }
   if (kante.art === 'return') {
     const treffer = reise.stages.filter((stage) => kante.id === `return:${stage.id}`)
     if (treffer.length !== 1) return { vonEtappeId: null, nachEtappeId: null, gueltig: false }
     const stage = treffer[0]!
-    const startOk = ortGleich(stage.name, stage.placeId, kante.originName, kante.originPlaceId)
-    const zielOk = ortGleich(reise.origin, reise.originPlaceId, kante.destinationName, kante.destinationPlaceId)
-    return { vonEtappeId: stage.id, nachEtappeId: null, gueltig: startOk && zielOk }
+    const startStand = ortsreferenz(stage.placeId, kante.originPlaceId)
+    const zielStand = ortsreferenz(reise.originPlaceId, kante.destinationPlaceId)
+    const gueltig = endpunkteOhneWiderspruch(startStand, zielStand)
+    return {
+      vonEtappeId: gueltig ? stage.id : null,
+      nachEtappeId: null,
+      gueltig,
+    }
   }
   if (kante.art === 'connection') {
     const paare: Array<{ von: TripStage; nach: TripStage }> = []
@@ -302,9 +329,14 @@ function kanteGegenKanon(
     if (!eindeutigeEtappe(reise, von.id) || !eindeutigeEtappe(reise, nach.id)) {
       return { vonEtappeId: null, nachEtappeId: null, gueltig: false }
     }
-    const startOk = ortGleich(von.name, von.placeId, kante.originName, kante.originPlaceId)
-    const zielOk = ortGleich(nach.name, nach.placeId, kante.destinationName, kante.destinationPlaceId)
-    return { vonEtappeId: von.id, nachEtappeId: nach.id, gueltig: startOk && zielOk }
+    const startStand = ortsreferenz(von.placeId, kante.originPlaceId)
+    const zielStand = ortsreferenz(nach.placeId, kante.destinationPlaceId)
+    const gueltig = endpunkteOhneWiderspruch(startStand, zielStand)
+    return {
+      vonEtappeId: gueltig ? von.id : null,
+      nachEtappeId: gueltig ? nach.id : null,
+      gueltig,
+    }
   }
   return { vonEtappeId: null, nachEtappeId: null, gueltig: false }
 }
@@ -332,6 +364,7 @@ function leererKandidat(
         | 'kantenreferenzGueltig'
         | 'zuordnungStand'
         | 'belegt'
+        | 'zuordnungBelegt'
         | 'buchungStatus'
         | 'originalEintragId'
       >
@@ -344,9 +377,10 @@ function leererKandidat(
     kantenreferenzGueltig: false,
     zuordnungStand: null,
     belegt: null,
+    zuordnungBelegt: null,
     buchungStatus: null,
     originalEintragId: null,
-    zeitlichGesichert: teil.zeitstand === 'gesichert',
+    zeitlichGesichert: false,
     dauerMinuten: null,
     distanzMeter: null,
     ...teil,
@@ -464,6 +498,7 @@ function aufenthaltskandidaten(reise: Trip, chronologieGueltig: boolean): WegKan
       ortsstand: referenz.gueltig ? urteil.ortsstand : 'unklar',
       zuordnungStand: strecke.stand,
       belegt: strecke.belegt,
+      zuordnungBelegt: referenz.gueltig ? strecke.belegt : false,
       buchungStatus: original?.bookingStatus ?? null,
       originalEintragId: original?.id ?? null,
       zeitstand,

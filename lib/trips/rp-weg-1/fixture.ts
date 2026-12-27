@@ -1351,6 +1351,97 @@ export function abweichendeDatumsfolge(): Trip {
   })
 }
 
+/** R2-2: Endpunktdaten fehlen und dürfen nicht durch das Tagesdatum ersetzt werden. */
+export function fehlendesEndpunktdatum(): Trip {
+  return zweiMobilitaetenAmTag(
+    'trip-p1-r2-endpunktdatum',
+    '2027-05-24',
+    {
+      id: 'stop-r2-vor',
+      title: 'Fahrt ohne Enddatum',
+      startsOn: '2027-05-24',
+      startsAt: '09:00',
+      endsOn: null,
+      endsAt: '09:20',
+    },
+    {
+      id: 'stop-r2-nach',
+      title: 'Weiterfahrt ohne Startdatum',
+      startsOn: null,
+      startsAt: '12:00',
+      endsOn: '2027-05-24',
+      endsAt: '12:15',
+    },
+  )
+}
+
+/** R2-4: doppelte Etappenkennung macht die Kantenreferenz widersprüchlich. */
+export function widerspruechlicheKantenidentitaet(): Trip {
+  return basisreise({
+    id: 'trip-p1-r2-kante',
+    title: 'TEST widersprüchliche Kantenidentität',
+    origin: 'Zürich',
+    originPlaceId: 'place-zrh',
+    stages: [
+      etappe({
+        id: 'stage-dup',
+        name: 'Basel',
+        position: 1,
+        arrivalDate: '2027-09-01',
+        departureDate: '2027-09-02',
+        placeId: 'place-basel',
+      }),
+      etappe({
+        id: 'stage-dup',
+        name: 'Basel Kopie',
+        position: 2,
+        arrivalDate: '2027-09-02',
+        departureDate: '2027-09-03',
+        placeId: 'place-basel-kopie',
+      }),
+      etappe({
+        id: 'stage-bern',
+        name: 'Bern',
+        position: 3,
+        arrivalDate: '2027-09-03',
+        departureDate: '2027-09-04',
+        placeId: 'place-bern',
+      }),
+    ],
+    days: [
+      tag({ id: 'day-r2-1', dayIndex: 1, dayDate: '2027-09-01', stageId: 'stage-dup' }),
+      tag({ id: 'day-r2-2', dayIndex: 2, dayDate: '2027-09-02', stageId: 'stage-dup' }),
+      tag({
+        id: 'day-r2-3',
+        dayIndex: 3,
+        dayDate: '2027-09-03',
+        stageId: 'stage-bern',
+        items: [
+          wegPunkt({
+            id: 'stop-r2-bahn',
+            kind: 'transfer',
+            title: 'Bahn mit Buchung',
+            dayId: 'day-r2-3',
+            stageId: 'stage-bern',
+            startsOn: '2027-09-03',
+            startsAt: '08:10',
+            originName: 'Basel Kopie',
+            destinationName: 'Bern',
+            originPlaceId: 'place-basel-kopie',
+            destinationPlaceId: 'place-bern',
+            mobilityMode: 'rail',
+            mobilityEvidence: 'user',
+            bookingStatus: 'booked',
+            bookingSource: 'user',
+            bookingConfirmedAt: JETZT,
+          }),
+        ],
+      }),
+      tag({ id: 'day-r2-4', dayIndex: 4, dayDate: '2027-09-04', stageId: 'stage-bern' }),
+    ],
+  })
+}
+
 export function allePunkte(reise: Trip): TripItem[] {
   return [...reise.days.flatMap((tag) => tag.items), ...reise.ohneTag]
 }

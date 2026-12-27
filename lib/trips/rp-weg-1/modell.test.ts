@@ -22,6 +22,7 @@ import {
   fehlenderAbfahrtsort,
   fehlenderAnkunftsort,
   fehlenderOrt,
+  fehlendesEndpunktdatum,
   fehlendesTagesdatum,
   flugNurUeberDatum,
   gebuchtOhneOrtsidentitaet,
@@ -39,12 +40,13 @@ import {
   ungueltigeChronologie,
   ungueltigeZeitOderDatum,
   wiederholterAufenthalt,
+  widerspruechlicheKantenidentitaet,
   zweiStoppsBekannteOrte,
 } from '@/lib/trips/rp-weg-1/fixture'
 import { RP_WEG_1_ZUSTAND } from '@/lib/trips/rp-weg-1/zustand'
 import type { Trip } from '@/types/trips'
 
-const PRODUKTIVE_WURZELN = ['app', 'components', 'hooks', 'lib', 'types']
+const PRODUKTIVE_WURZELN = ['app', 'components', 'hooks', 'lib', 'types', 'config', 'utils', 'styles', 'apps', 'widgets', 'supabase']
 const EIGENES_MODUL = 'lib/trips/rp-weg-1/'
 const CODE = /\.(?:[cm]?[jt]sx?)$/
 
@@ -93,6 +95,8 @@ test('D0-1 zwei Stopps mit bekannten Orten ergeben mögliche Kandidaten ohne Rou
   assert.equal(tageskandidat?.nachPlaceId, 'place-museumscafe')
   assert.equal(tageskandidat?.dauerMinuten, null)
   assert.equal(tageskandidat?.distanzMeter, null)
+  assert.equal(tageskandidat?.zeitlichGesichert, false)
+  assert.equal(tageskandidat?.zeitstand, 'zeit_ungeklaert')
   assert.equal(aufenthalt?.vonEtappeId, 'stage-basel')
   assert.equal(aufenthalt?.nachEtappeId, 'stage-bern')
   assert.equal(aufenthalt?.vonPlaceId, 'place-basel')
@@ -101,6 +105,7 @@ test('D0-1 zwei Stopps mit bekannten Orten ergeben mögliche Kandidaten ohne Rou
   assert.equal(aufenthalt?.zuordnungStand, 'eingetragen')
   assert.equal(aufenthalt?.originalEintragId, 'stop-bahn-bern')
   assert.equal(aufenthalt?.kantenreferenzGueltig, true)
+  assert.equal(aufenthalt?.zuordnungBelegt, aufenthalt?.belegt)
   graphUnveraendert(reise, vorher)
 })
 
@@ -249,6 +254,8 @@ test('R1-3 strukturierter Flug folgt der Agenda-Abflugzeit', () => {
   assert.deepEqual(tag?.vorschauEintragIds, ['stop-frueh', 'stop-strukturflug'])
   assert.match(flugLabel, /2.*2027.*00:30/)
   assert.equal(tag?.agendaLabels.some((label) => label.includes('12:34')), false)
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
 })
 
 test('R1-4 Eintrag mit ausschliesslicher Endzeit folgt der Agenda-Folge', () => {
@@ -362,6 +369,7 @@ test('Buchungsstatus bleibt von der Ortsdiagnose getrennt', () => {
   assert.equal(aufenthalt?.ortsstand, 'unklar')
   assert.equal(aufenthalt?.vonPlaceId, null)
   assert.equal(aufenthalt?.nachPlaceId, null)
+  assert.equal(aufenthalt?.kantenreferenzGueltig, true)
   graphUnveraendert(reise, vorher)
 })
 
@@ -388,6 +396,11 @@ test('kein produktiver Verbraucher importiert das vorbereitete Modul', () => {
       const text = readFileSync(datei, 'utf8')
       if (text.includes('rp-weg-1') || text.includes('wegKandidatenLesen')) treffer.push(rel)
     }
+  }
+  for (const eintrag of readdirSync(wurzel, { withFileTypes: true })) {
+    if (!eintrag.isFile() || !CODE.test(eintrag.name)) continue
+    const text = readFileSync(join(wurzel, eintrag.name), 'utf8')
+    if (text.includes('rp-weg-1') || text.includes('wegKandidatenLesen')) treffer.push(eintrag.name)
   }
   assert.deepEqual(treffer, [])
   const plan = readFileSync('components/trips/TripWorkspacePlan.tsx', 'utf8')
@@ -449,6 +462,8 @@ test('G05 mehrdeutige Kantenidentität bleibt unklar', () => {
   assert.equal(kandidaten.length >= 1, true)
   assert.equal(kandidaten.every((kandidat) => kandidat.ortsstand === 'unklar'), true)
   assert.equal(kandidaten.every((kandidat) => kandidat.kantenreferenzGueltig === false), true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.vonEtappeId === null && kandidat.nachEtappeId === null), true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.zuordnungBelegt !== true), true)
 })
 
 test('G06 nur datumsbezogen zugeordneter Flug bleibt unbelegt', () => {
@@ -461,6 +476,7 @@ test('G06 nur datumsbezogen zugeordneter Flug bleibt unbelegt', () => {
   assert.equal(kandidat?.belegt, false)
   assert.equal(kandidat?.buchungStatus, 'booked')
   assert.notEqual(kandidat?.belegt, true)
+  assert.equal(kandidat?.zuordnungBelegt, false)
 })
 
 test('G07 abweichende Datumsfolge behält die kanonische Chronologie', () => {
@@ -497,4 +513,60 @@ test('G08 Schreibkorridor und Isolation bleiben auf genau acht Dateien begrenzt'
   const pruefung = readFileSync('scripts/workspace-rp-weg-p1/pruefen.mjs', 'utf8')
   for (const pfad of erlaubt) assert.equal(pruefung.includes(`'${pfad}'`), true)
   assert.equal(pruefung.includes('/^lib\\/trips\\/rp-weg-1\\//'), false)
+  assert.equal(pruefung.includes("'apps'"), true)
+  assert.equal(pruefung.includes("'widgets'"), true)
+  assert.equal(pruefung.includes("'supabase'"), true)
+  assert.equal(pruefung.includes('IMPORT_ERLAUBT'), true)
+})
+
+test('R2-1 vergleichbare lokale Uhrzeiten bleiben ohne Clock-Kontext ungesichert', () => {
+  const reise = zweiStoppsBekannteOrte()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const kandidaten = [...modell.tage.flatMap((tag) => tag.kandidaten), ...modell.aufenthalte]
+  assert.equal(kandidaten.length >= 1, true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.zeitlichGesichert === false), true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.zeitstand !== 'gesichert'), true)
+  assert.equal(kandidaten.every((kandidat) => kandidat.dauerMinuten === null && kandidat.distanzMeter === null), true)
+})
+
+test('R2-2 fehlendes Endpunktdatum wird nicht durch das Tagesdatum ersetzt', () => {
+  const reise = fehlendesEndpunktdatum()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-zeit-1')
+  assert.equal(reise.days[0]?.dayDate, '2027-05-24')
+  assert.equal(allePunkte(reise).find((punkt) => punkt.id === 'stop-r2-vor')?.endsOn, null)
+  assert.equal(allePunkte(reise).find((punkt) => punkt.id === 'stop-r2-nach')?.startsOn, null)
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
+})
+
+test('R2-3 strukturierter Flug ohne gemeinsamen Zeitbezug bleibt offen', () => {
+  const reise = strukturierterFlug()
+  const modell = wegKandidatenLesen(reise)
+  assert.equal(modell.chronologieGueltig, true)
+  if (!modell.chronologieGueltig) return
+  const tag = modell.tage.find((eintrag) => eintrag.tagId === 'day-flug-1')
+  assert.equal(tag?.kandidaten[0]?.zeitlichGesichert, false)
+  assert.equal(tag?.kandidaten[0]?.zeitstand, 'zeit_ungeklaert')
+  assert.equal(tag?.kandidaten[0]?.dauerMinuten, null)
+})
+
+test('R2-4 widersprüchliche Kantenreferenz gibt keine abgeleiteten Etappen-IDs aus', () => {
+  const reise = widerspruechlicheKantenidentitaet()
+  const strecken = planStrecken(reise)
+  const modell = wegKandidatenLesen(reise)
+  const ungueltig = modell.aufenthalte.filter((kandidat) => kandidat.kanteId && !kandidat.kantenreferenzGueltig)
+  assert.equal(strecken.length >= 1, true)
+  assert.equal(ungueltig.length >= 1, true)
+  assert.equal(ungueltig.every((kandidat) => kandidat.vonEtappeId === null && kandidat.nachEtappeId === null), true)
+  assert.equal(ungueltig.every((kandidat) => kandidat.zuordnungBelegt !== true), true)
+  for (const kandidat of ungueltig) {
+    const plan = strecken.find((strecke) => strecke.kante.id === kandidat.kanteId)
+    assert.equal(kandidat.belegt, plan?.belegt ?? null)
+    assert.equal(kandidat.buchungStatus, plan?.eintrag?.bookingStatus ?? null)
+  }
 })
