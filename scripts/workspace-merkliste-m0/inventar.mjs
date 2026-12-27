@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 /**
- * MERKLISTE-M0 / SYNC-1: repository inventory of the six Organisieren paths.
- * Reads files only. Writes only to nachweise/sync-5fac559a/. Historical
- * evidence under nachweise/*.json stays unchanged.
+ * MERKLISTE-M0-SYNC-2: repository inventory of the six Organisieren paths.
+ * Reads files only. Writes only to nachweise/sync-1fd7803c/.
+ * Historical evidence under nachweise/ and nachweise/sync-5fac559a/ stays unchanged.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const OUT = join(dirname(fileURLToPath(import.meta.url)), 'nachweise/sync-5fac559a')
-const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
-const ALTBASIS = 'e14cdfabc550455be0147c3cf0ac73938a8a38d3'
+const OUT = join(dirname(fileURLToPath(import.meta.url)), 'nachweise/sync-1fd7803c')
+const BASIS = '1fd7803ca547f86f4025fe38d3e5808938a61878'
+const ALTBASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const AUSGANGS_HEAD = '01f2469c80c3d469e5069d76563c1d5e12ecd1b2'
+const MERGE_COMMIT = '306d4cda13cd50c55ff4d0a8d5a8de9bcaf6ca62'
 
 function lesen(rel) {
   return readFileSync(join(ROOT, rel), 'utf8')
@@ -79,15 +81,16 @@ const pruefungen = [
 ]
 
 const inventar = {
-  auftrag: 'MERKLISTE-M0-SYNC-1',
+  auftrag: 'MERKLISTE-M0-SYNC-2',
   basis: BASIS,
   altbasis: ALTBASIS,
-  referenzPr1407: '1829e74eddb8b9528f9539aec567a73205223869',
+  ausgangsHead: AUSGANGS_HEAD,
+  mergeCommit: MERGE_COMMIT,
   pruefungen,
   organisierenOberflaeche: {
     bestandInOrganisieren: false,
     suchpfadeUnveraendert: true,
-    hinweis: 'RP-01 verschiebt den Bestand in den Reiseplan. Die sechs Suchpfade bleiben dieselben Komponenten.',
+    hinweis: 'Die sechs Suchpfade bleiben dieselben Komponenten. #1413 ändert nur den Stay22-Browsernachweis, nicht Stay22Ergebnisse.',
   },
   pfade: {
     mietwagen: {

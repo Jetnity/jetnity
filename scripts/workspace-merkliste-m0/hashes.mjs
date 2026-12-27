@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * MERKLISTE-M0-SYNC-1: prove that no tracked file from the new main changed.
- * Writes only to nachweise/sync-5fac559a/. Historical hashes stay unchanged.
+ * MERKLISTE-M0-SYNC-2: prove that no tracked file from the new main changed.
+ * Writes only to nachweise/sync-1fd7803c/. Historical hashes stay unchanged.
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -10,10 +10,12 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const OUT = join(dirname(fileURLToPath(import.meta.url)), 'nachweise/sync-5fac559a')
-const BASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
-const ALTBASIS = 'e14cdfabc550455be0147c3cf0ac73938a8a38d3'
-const HISTORISCH = '4845ac6350a53a06f2b33485d98d08ccbb605b7c'
+const OUT = join(dirname(fileURLToPath(import.meta.url)), 'nachweise/sync-1fd7803c')
+const BASIS = '1fd7803ca547f86f4025fe38d3e5808938a61878'
+const ALTBASIS = '5fac559aa4b5518e31669dc6235618b06bfac33a'
+const HISTORISCH_M0 = '4845ac6350a53a06f2b33485d98d08ccbb605b7c'
+const HISTORISCH_SYNC1 = '01f2469c80c3d469e5069d76563c1d5e12ecd1b2'
+const MERGE_COMMIT = '306d4cda13cd50c55ff4d0a8d5a8de9bcaf6ca62'
 
 function git(args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
@@ -27,6 +29,11 @@ function blobVon(rev, pfad) {
   }
 }
 
+function arbeitsBlob(pfad) {
+  const inhalt = readFileSync(join(ROOT, pfad))
+  return createHash('sha1').update(`blob ${inhalt.length}\0`).update(inhalt).digest('hex')
+}
+
 const originMain = git(['rev-parse', 'origin/main'])
 if (originMain !== BASIS) {
   throw new Error(`origin/main ist ${originMain}, erwartet ${BASIS}`)
@@ -38,9 +45,7 @@ for (const pfad of bestand) {
   const blobMain = git(['rev-parse', `${BASIS}:${pfad}`])
   const abs = join(ROOT, pfad)
   if (!existsSync(abs)) throw new Error(`Bestandsdatei fehlt im Arbeitsbaum: ${pfad}`)
-  const inhalt = readFileSync(abs)
-  const blobArbeit = createHash('sha1').update(`blob ${inhalt.length}\0`).update(inhalt).digest('hex')
-  if (blobArbeit !== blobMain) throw new Error(`Bestandsdatei verändert: ${pfad}`)
+  if (arbeitsBlob(pfad) !== blobMain) throw new Error(`Bestandsdatei verändert: ${pfad}`)
   hashes.push({ pfad, blob: blobMain })
 }
 
@@ -77,6 +82,8 @@ const geschuetzt = [
   'DESIGN_SYSTEM.md',
 ]
 
+if (geschuetzt.length !== 30) throw new Error(`Erwartet 30 Hash-Pins, gefunden ${geschuetzt.length}`)
+
 const deltas = geschuetzt.map((pfad) => {
   const alt = blobVon(ALTBASIS, pfad)
   const neu = blobVon(BASIS, pfad)
@@ -84,25 +91,38 @@ const deltas = geschuetzt.map((pfad) => {
   return { pfad, alt, neu, unveraendert: alt === neu }
 })
 
+function pruefeHistorie(rev, pfade) {
+  return pfade.map((pfad) => {
+    const erwartet = blobVon(rev, pfad)
+    if (!erwartet) throw new Error(`Historische Evidence fehlt auf ${rev}: ${pfad}`)
+    if (arbeitsBlob(pfad) !== erwartet) throw new Error(`Historische Evidence verändert: ${pfad}`)
+    return { pfad, blob: erwartet, quelle: rev }
+  })
+}
+
 const historisch = [
-  'scripts/workspace-merkliste-m0/nachweise/inventar.json',
-  'scripts/workspace-merkliste-m0/nachweise/hashes.json',
-  'scripts/workspace-merkliste-m0/nachweise/hashes-geschuetzt.txt',
-  'scripts/workspace-merkliste-m0/nachweise/korridor.json',
-  'scripts/workspace-merkliste-m0/pruefen.mjs',
-].map((pfad) => {
-  const erwartet = blobVon(HISTORISCH, pfad)
-  const abs = join(ROOT, pfad)
-  const inhalt = readFileSync(abs)
-  const aktuell = createHash('sha1').update(`blob ${inhalt.length}\0`).update(inhalt).digest('hex')
-  if (aktuell !== erwartet) throw new Error(`Historische Evidence verändert: ${pfad}`)
-  return { pfad, blob: erwartet }
-})
+  ...pruefeHistorie(HISTORISCH_M0, [
+    'scripts/workspace-merkliste-m0/nachweise/inventar.json',
+    'scripts/workspace-merkliste-m0/nachweise/hashes.json',
+    'scripts/workspace-merkliste-m0/nachweise/hashes-geschuetzt.txt',
+    'scripts/workspace-merkliste-m0/nachweise/korridor.json',
+    'scripts/workspace-merkliste-m0/pruefen.mjs',
+  ]),
+  ...pruefeHistorie(HISTORISCH_SYNC1, [
+    'scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/inventar.json',
+    'scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes.json',
+    'scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes-geschuetzt.txt',
+    'scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hash-deltas.txt',
+    'scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/korridor.json',
+  ]),
+]
 
 const nachweis = {
   basis: BASIS,
   altbasis: ALTBASIS,
   originMain,
+  mergeCommit: MERGE_COMMIT,
+  ausgangsHead: HISTORISCH_SYNC1,
   bestehendeDateien: bestand.length,
   unveraendert: hashes.length,
   geschuetzt: deltas.map(({ pfad, neu }) => ({ pfad, blob: neu })),

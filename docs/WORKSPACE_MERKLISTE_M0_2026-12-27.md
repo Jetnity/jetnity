@@ -1,12 +1,15 @@
 # MERKLISTE-M0 – Bestands- und Architekturanalyse
 
-Stand: 27.12.2026, Sync auf `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`  
-Auftrag: Verbindlicher TL-Auftrag «Arbeitsplan Update 14», Auftrag E MERKLISTE-M0, danach MERKLISTE-M0-SYNC-1  
+Stand: 27.12.2026, Sync auf `main` `1fd7803ca547f86f4025fe38d3e5808938a61878`  
+Auftrag: Verbindlicher TL-Auftrag «Arbeitsplan Update 14», MERKLISTE-M0, SYNC-1 und SYNC-2  
 Ausgangsbasis M0: `main` `e14cdfabc550455be0147c3cf0ac73938a8a38d3`  
 Zielbasis SYNC-1: `main` `5fac559aa4b5518e31669dc6235618b06bfac33a`  
+Zielbasis SYNC-2: `main` `1fd7803ca547f86f4025fe38d3e5808938a61878`  
+Ausgangs-Head SYNC-2: `01f2469c80c3d469e5069d76563c1d5e12ecd1b2`  
+Merge-Commit SYNC-2: `306d4cda13cd50c55ff4d0a8d5a8de9bcaf6ca62`  
 Branch: `diagnose/workspace-merkliste-m0-20261227`  
-Schreibkorridor SYNC-1: dieses Dokument, `scripts/workspace-merkliste-m0/hashes.mjs`, `inventar.mjs`, `korridor.mjs` und `scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/**`  
-Historische Evidence unter `scripts/workspace-merkliste-m0/nachweise/*.json` und `pruefen.mjs` bleibt unverändert.  
+Schreibkorridor SYNC-2: dieses Dokument, `scripts/workspace-merkliste-m0/hashes.mjs`, `inventar.mjs`, `korridor.mjs` und `scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/**`  
+Historische Evidence unter `nachweise/*.json`, `nachweise/sync-5fac559a/**` und `pruefen.mjs` bleibt unverändert.  
 Kein Ready, kein Merge, kein Production-Deploy, CHF 0. Keine Produktimplementierung, keine Provider-Aufrufe, keine neuen Abhängigkeiten. MERKLISTE-M1 bleibt HOLD.
 
 `docs/ACTIVE_WORK_STATUS.md` bleibt unverändert, weil der Schreibkorridor 0 Bestandsdateien erlaubt. Dieser Bericht ist der persistierte Arbeitsstand dieses Diagnoseblocks.
@@ -350,4 +353,48 @@ Lokal auf dem Sync-Arbeitsbaum:
 | `npm run lint` | 0 Fehler, 228 bestehende Warnungen |
 | `npm run build` | PASS |
 
-STOP zur unabhängigen TL-Abnahme durch «Arbeitsplan Update 14». MERKLISTE-M1 bleibt HOLD.
+## 11. SYNC-2 auf `main` `1fd7803ca547f86f4025fe38d3e5808938a61878`
+
+Reguläre Merge-Synchronisation, kein Rebase, kein Squash, kein Force-Push. Ausgangs-Head `01f2469c80c3d469e5069d76563c1d5e12ecd1b2`. Merge-Commit `306d4cda13cd50c55ff4d0a8d5a8de9bcaf6ca62` mit Parents `01f2469c80c3d469e5069d76563c1d5e12ecd1b2` und `1fd7803ca547f86f4025fe38d3e5808938a61878`. Post-Merge-Main-CI #5440, Run `52134964877`, 12/12 SUCCESS. `origin/main` stand beim Start von SYNC-2 auf genau der Zielbasis.
+
+### 11.1 Vorgelagerte Main-Änderungen seit `5fac559aa`
+
+| Merge auf `main` | Grund |
+| --- | --- |
+| #1413 `033f8d486` | Stay22-Browsernachweis R1. Produktcode unverändert. `scripts/stay22-browser.mjs` Blob `dd1e1c1ea280bda1cbbd82f49f9ddc476ff9905f` → `306df540c971ff8dbd69d4977b92f673b688fcf6`. `Stay22Ergebnisse.tsx` und `lib/providers/stay22/suche.ts` unverändert. |
+| #1408 `1fd7803ca` | RP-02-D0 Reiseplan-Diagnose. Nur Diagnosedokumente und `scripts/workspace-rp02-d0/**`. Keine Merkliste-Datei. |
+
+Kein geschützter Hash-Pin ändert sich gegenüber `5fac559aa`. Deshalb gibt es kein fachliches Hash-Delta an den 30 Pins. Die vorgelagerten Merges erklären die neuen Dateien auf `main`, nicht eine Änderung der sechs Angebots- oder Suchpfade.
+
+### 11.2 Hash-Pins
+
+Alle 30 Pins aus SYNC-1 bleiben byteidentisch. Die Liste steht in `scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/hash-deltas.txt`. Jeder Eintrag ist `UNCHANGED`.
+
+### 11.3 Sechs Pfade und PO-GO
+
+Erneut bestätigt, ohne fachliche Abweichung:
+
+1. Mietwagen: eigene DiscoverCars-Karten und Konto-Herz.
+2. Aktivitäten / Viator: eigene Karten und Ideen-Herz; Widgets ohne Herz.
+3. Unterkunft / Stay22: weiter nur Suchkontext im iFrame.
+4. Flüge: weiter iFrame oder Booking.com-Linkout.
+5. Omio: eigene Richtwertkarten, Merken weiter nur `localStorage`.
+6. 12Go: Fahrplan-Karten ohne Herz.
+
+Sasas PO-GO aus Abschnitt 7.3 bleibt unverändert. Konkrete Angebote bleiben von Suchkontexten getrennt. MERKLISTE-M1 bleibt HOLD.
+
+### 11.4 Nachweise SYNC-2
+
+Skripte schreiben nur nach `scripts/workspace-merkliste-m0/nachweise/sync-1fd7803c/`. Die Hash-Prüfung vergleicht jede auf `main` `1fd7803c` verfolgte Datei mit dem Arbeitsbaum. Das Sync-Delta ist an die festen SHAs `01f2469c8`, `306d4cda1` und `1fd7803ca` gebunden.
+
+Lokal auf dem Sync-Arbeitsbaum:
+
+| Lauf | Ergebnis |
+| --- | --- |
+| Inventar / Hashes / Korridor | 43/43 Nadeln, 30/30 Pins unverändert, 11643 Bestandsdateien unverändert, historische Evidence unverändert |
+| `npm run check:exports` | PASS, 2435 Dateien, 0 unbegründete Exporte |
+| `npm run typecheck` | PASS |
+| `npm run lint` | 0 Fehler, 228 bestehende Warnungen |
+| `npm run build` | PASS |
+
+STOP zur unabhängigen TL-Nachabnahme durch «Arbeitsplan Update 14». MERKLISTE-M1 bleibt HOLD.
