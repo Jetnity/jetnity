@@ -25,7 +25,6 @@ const alle = [...new Set([...gegenMain, ...untracked])]
 const fremd = alle.filter((p) => !erlaubt(p))
 const nachweis = {
   basis: BASIS,
-  head: git(['rev-parse', 'HEAD']),
   dateien: alle.sort(),
   fremd,
   ok: fremd.length === 0,

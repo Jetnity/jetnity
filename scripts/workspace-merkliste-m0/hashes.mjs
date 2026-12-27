@@ -25,7 +25,6 @@ function erlaubt(pfad) {
   return pfad === KORRIDOR[0] || pfad.startsWith(KORRIDOR[1])
 }
 
-const kopf = git(['rev-parse', 'HEAD'])
 const originMain = git(['rev-parse', 'origin/main'])
 if (originMain !== BASIS) {
   throw new Error(`origin/main ist ${originMain}, erwartet ${BASIS}`)
@@ -85,7 +84,6 @@ const geschuetzt = [
 const nachweis = {
   basis: BASIS,
   originMain,
-  head: kopf,
   bestehendeDateien: bestand.length,
   unveraendert: hashes.length,
   geschuetzt: geschuetzt.map((pfad) => {

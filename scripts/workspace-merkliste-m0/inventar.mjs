@@ -73,7 +73,6 @@ const inventar = {
   auftrag: 'MERKLISTE-M0',
   basis: 'e14cdfabc550455be0147c3cf0ac73938a8a38d3',
   referenzPr1407: '1829e74eddb8b9528f9539aec567a73205223869',
-  erzeugtAm: new Date().toISOString(),
   pruefungen,
   pfade: {
     mietwagen: {
