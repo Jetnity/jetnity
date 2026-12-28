@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * Browser-Abnahme RP-02-P2: Chromium und WebKit, Hell/Dunkel,
+ * 320/390/1024/1440, 200 % Schrift. Schreibt nur nach /tmp bzw. Evidence-Dir.
+ */
+import { createRequire } from 'node:module'
+import { createServer } from 'node:http'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import * as esbuild from 'esbuild'
+import { chromium, webkit } from 'playwright'
+
+const ROOT = process.cwd()
+const AUSGABE = process.env.RP02_P2_EVIDENCE_DIR || join(tmpdir(), 'rp02-p2-abnahme')
+mkdirSync(AUSGABE, { recursive: true })
+
+async function projektCss() {
+  const verlangen = createRequire(import.meta.url)
+  const postcss = verlangen('postcss')
+  const nesting = verlangen('tailwindcss/nesting')
+  const tailwindcss = verlangen('tailwindcss')
+  const autoprefixer = verlangen('autoprefixer')
+  const from = join(ROOT, 'styles/globals.css')
+  const config = verlangen(join(ROOT, 'tailwind.config.js'))
+  const ergebnis = await postcss([nesting(), tailwindcss(config), autoprefixer()]).process(readFileSync(from, 'utf8'), { from })
+  return `${ergebnis.css.replaceAll('</style', '<\\/style')}\n${readFileSync(join(ROOT, 'components/trips/reiseplan/etappen.css'), 'utf8')}`
+}
+
+async function bundeln() {
+  const gebaut = await esbuild.build({
+    absWorkingDir: ROOT,
+    entryPoints: ['lib/trips/rp02-p2/harness.tsx'],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    platform: 'browser',
+    jsx: 'automatic',
+    outfile: join(mkdtempSync(join(tmpdir(), 'rp02-p2-abnahme-')), 'harness.js'),
+    define: { 'process.env.NODE_ENV': '"production"' },
+    banner: { js: 'var __name=(target)=>target;globalThis.process=globalThis.process||{env:{NODE_ENV:"production"}};globalThis.global=globalThis;' },
+    plugins: [{
+      name: 'isolated-itinerary-server-actions',
+      setup(build) {
+        const files = {
+          '@/lib/reiseaenderung/aktionen': [
+            'manuelleAenderungVorschau', 'manuelleAenderungUebernehmen', 'manuelleAenderungRueckgaengig', 'aenderungErzeugen',
+            'aenderungErzeugenGast', 'aenderungOrteAufloesen', 'aenderungUebernehmen',
+          ],
+          '@/lib/places/aktionen': ['ortBestaetigen', 'reiseorteBestaetigen'],
+          '@/lib/saved-offers/actions': ['savedOffersList', 'savedRentalOfferStates', 'saveManualOffer', 'saveRentalOffer', 'removeSavedOffer'],
+          '@/lib/saved-offers/plan-actions': ['savedOfferTrips', 'savedOfferDays', 'savedOfferToPlan'],
+        }
+        build.onResolve({ filter: /^@\/lib\/((reiseaenderung|places)\/aktionen|saved-offers\/(actions|plan-actions))$/ }, (args) => ({
+          path: args.path, namespace: 'itinerary-server-action',
+        }))
+        build.onLoad({ filter: /.*/, namespace: 'itinerary-server-action' }, (args) => ({
+          contents: files[args.path].map((name) => `export async function ${name}() { throw new Error("Unexpected server action: ${name}") }`).join('\n'),
+          loader: 'js',
+        }))
+      },
+    }, {
+      name: 'rp02-p2-shims',
+      setup(build) {
+        build.onResolve({ filter: /^server-only$/ }, () => ({ path: 'server-only', namespace: 'rp02-leer' }))
+        build.onResolve({ filter: /^next\// }, (args) => ({ path: args.path, namespace: 'rp02-leer' }))
+        build.onResolve({ filter: /^@\// }, (args) => build.resolve(join(ROOT, args.path.slice(2)), { resolveDir: ROOT, kind: args.kind }))
+        build.onLoad({ filter: /.*/, namespace: 'rp02-leer' }, () => ({
+          contents: 'export default function(){return null};export const useRouter=()=>({push(){},replace(){}});export const usePathname=()=>"/";export const useSearchParams=()=>new URLSearchParams();',
+          loader: 'js',
+        }))
+      },
+    }],
+  })
+  const js = gebaut.outputFiles[0]?.text
+  if (!js) throw new Error('Harness leer')
+  return js
+}
+
+const BREITEN = [
+  { name: '320', width: 320, height: 568 },
+  { name: '390', width: 390, height: 844 },
+  { name: '1024', width: 1024, height: 900 },
+  { name: '1440', width: 1440, height: 900 },
+]
+const THEMEN = ['light', 'dark']
+const SCHRIFTEN = ['16', '32']
+const MOTOREN = [
+  { name: 'chromium', starten: () => chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] }) },
+  { name: 'webkit', starten: () => webkit.launch({ headless: true }) },
+]
+
+const css = await projektCss()
+const js = await bundeln()
+const dokument = `<!doctype html><html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><style>${css}</style></head><body><div id="root"></div><script>${js}</script></body></html>`
+const server = createServer((_req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+  res.end(dokument)
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+const origin = `http://127.0.0.1:${server.address().port}`
+
+const zeilen = []
+let fehl = 0
+
+for (const motor of MOTOREN) {
+  const browser = await motor.starten()
+  try {
+    for (const thema of THEMEN) {
+      for (const breite of BREITEN) {
+        for (const schrift of SCHRIFTEN) {
+          const page = await browser.newPage({ viewport: { width: breite.width, height: breite.height } })
+          const name = `${motor.name}-${thema}-${breite.name}-${schrift}`
+          try {
+            await page.goto(`${origin}/?thema=${thema}&schrift=${schrift}`, { waitUntil: 'networkidle' })
+            await page.waitForSelector('[data-rp02-route-tage] [data-timeline-tag]')
+            const tage = await page.locator('[data-rp02-route-tage] [data-timeline-tag]').count()
+            const leer = await page.locator('[data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]').innerText()
+            const rest = await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere]').innerText()
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)
+            const rp01 = await page.locator('[data-in-deiner-reise]').count()
+            const chip = page.locator('[data-timeline-tag="rp02-day-3"]')
+            await chip.focus()
+            const fokus = await chip.evaluate((el) => el === document.activeElement)
+            await chip.click()
+            await page.waitForSelector('[data-timeline-tag="rp02-day-3"][aria-current="date"]')
+            const aktuell = await page.locator('[aria-current="date"]').count()
+            const aufenthalt = await page.locator('[data-plan-tag-streifen] [data-timeline-tag]').count()
+            const ok = tage === 8 && leer === 'Noch frei' && /2 weitere/.test(rest) && overflow && rp01 === 1 && fokus && aktuell === 1 && aufenthalt === 3
+            if (!ok) fehl += 1
+            if (breite.name === '390' && schrift === '16') {
+              await page.screenshot({ path: join(AUSGABE, `${name}.png`), fullPage: false })
+            }
+            zeilen.push({ name, ok, tage, leer, rest, overflow, rp01, fokus, aktuell, aufenthalt })
+            console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`)
+          } catch (fehler) {
+            fehl += 1
+            zeilen.push({ name, ok: false, fehler: fehler instanceof Error ? fehler.message : String(fehler) })
+            console.log(`FAIL  ${name}  ${fehler instanceof Error ? fehler.message : fehler}`)
+          } finally {
+            await page.close()
+          }
+        }
+      }
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
+writeFileSync(join(AUSGABE, 'matrix.json'), JSON.stringify({ fehl, zeilen }, null, 2))
+console.log(`Matrix: ${zeilen.length - fehl}/${zeilen.length} PASS`)
+console.log(`Evidence: ${AUSGABE}`)
+if (fehl > 0) process.exitCode = 1
