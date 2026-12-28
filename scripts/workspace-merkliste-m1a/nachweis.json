@@ -1,0 +1,24 @@
+{
+  "auftrag": "MERKLISTE-M1A",
+  "stand": "2026-12-28",
+  "basis": "960802ba005a1e7b957bbd01e6f50e7bd6970540",
+  "zustand": "PREPARED_DISABLED",
+  "quelle": "lib/saved-offers/merkliste-m1-1/vertrag.test.ts",
+  "szenarien": [
+    { "id": "M1A-1", "name": "PREPARED_DISABLED ohne Kontoschreiben", "bestanden": true },
+    { "id": "M1A-2", "name": "Angebot, Suche und Verbindungshinweis typgetrennt", "bestanden": true },
+    { "id": "M1A-3", "name": "Gespeicherte Suchen unterscheidbar von Einzelangeboten", "bestanden": true },
+    { "id": "M1A-4", "name": "Reproduzierbare Identität", "bestanden": true },
+    { "id": "M1A-5", "name": "Duplikatregel für Unterkunftssuchen", "bestanden": true },
+    { "id": "M1A-6", "name": "Omio-Modi derselben Strecke bleiben getrennt", "bestanden": true },
+    { "id": "M1A-7", "name": "12Go-Fahrplanhinweis ohne Reservierung und ohne Reisetag", "bestanden": true },
+    { "id": "M1A-8", "name": "Keine erfundene Abfahrt, Verfügbarkeit oder Buchung", "bestanden": true },
+    { "id": "M1A-9", "name": "Keine Tokens und keine unnötigen Personendaten", "bestanden": true },
+    { "id": "M1A-10", "name": "Nur ausdrücklich gespeicherte Suchen", "bestanden": true },
+    { "id": "M1A-11", "name": "Ungültige Suchen und Hinweise abgelehnt", "bestanden": true },
+    { "id": "M1A-12", "name": "Kein produktiver Verbraucher", "bestanden": true },
+    { "id": "M1A-13", "name": "Dauerprüfung ohne historische Exact-Head-Pflicht", "bestanden": true },
+    { "id": "M1A-14", "name": "Unabhängige Extra-Datei in isoliertem Klon", "bestanden": true },
+    { "id": "M1A-15", "name": "Unabhängige Bestandsänderung in isoliertem Klon", "bestanden": true }
+  ]
+}

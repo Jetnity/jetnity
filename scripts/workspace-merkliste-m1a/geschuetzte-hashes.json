@@ -1,0 +1,105 @@
+{
+  "basis": "960802ba005a1e7b957bbd01e6f50e7bd6970540",
+  "dateien": {
+    "lib/saved-offers/actions.ts": {
+      "blob": "3436f7f85a7f8f5cd57919a10d8abb304fc1a83c",
+      "sha256": "ce951fe645364d425205921962950e115e5933673710a7d78d929b4c7733f5ff"
+    },
+    "lib/saved-offers/aktivitaet.ts": {
+      "blob": "5738b2095c37236d82c53a2e418995e515a603e1",
+      "sha256": "c10d768ac42d7010bbec39ef2e61c74540a2c919d0fe0c257e0f14be00cce918"
+    },
+    "lib/saved-offers/contract.ts": {
+      "blob": "e08d4217440b24b8637adb0b176813d72f217854",
+      "sha256": "066146106c6ab47385c6bfea7f2964bdca69a7f760c144f51707afaae16c3b8d"
+    },
+    "lib/saved-offers/evidence.ts": {
+      "blob": "133b0a3025f29b26b42e8c31371529c6225d436f",
+      "sha256": "eacf88a9733cefc70d6ec682b84f0d57804cb00644acba5a97331bdc8b3d3942"
+    },
+    "lib/saved-offers/plan-actions.ts": {
+      "blob": "6d80aaf6ac33ee3e1cfaec7aa2df5767e2dd2c41",
+      "sha256": "b0425c2293d12f69c45c317ae3c7bc62c366d00176ad47a24586469c1e8a063a"
+    },
+    "lib/saved-offers/plan.ts": {
+      "blob": "a85dc12101a2c99c058e4ec04a92388ec50c2217",
+      "sha256": "7c29cb7528961e6e96e3e3e71f3108645706e411108712ea4362ba0e9e813c88"
+    },
+    "lib/saved-offers/reference.ts": {
+      "blob": "8fb09967802db173dfab382cf06e2ba06301f418",
+      "sha256": "32ea4c39719e25cc513cb28aa6ac8b5e8bd6bdf6b4bf4f636fa440041fb01a02"
+    },
+    "components/saved-offers/AktivitaetHerzen.tsx": {
+      "blob": "99bfdd43cf10462384d1ce289a08cdd507b34ea5",
+      "sha256": "663cd00ccc71cf7ae206c6347ff6f92a5e3d222a710bc457a7ed71e9cf65a9cd"
+    },
+    "components/saved-offers/ManualOffer.tsx": {
+      "blob": "4bad82d63213b5424f7a2d8070770ffadf8e0a96",
+      "sha256": "caf803d0db78b41579c52bf7c12ccbcd329d4dd64ef385aa667d1d5bc3469277"
+    },
+    "components/saved-offers/Merkherz.tsx": {
+      "blob": "cad246b9307b9ff79ca987c0c4c73c6eb79119ff",
+      "sha256": "a1b942002280ec6d2edbc5dece104ad95fa3320dd15ea15af77417f44a83e705"
+    },
+    "components/saved-offers/MerklisteSeite.tsx": {
+      "blob": "5ddbd8642e9f733f3ce8ce7ce93ccf04c6ea8a99",
+      "sha256": "ea5f005f8841e4df9f86f06d6ddd9bfdfd7a7ad519b84581b81d75282fc4e3ea"
+    },
+    "components/saved-offers/RentalHeart.tsx": {
+      "blob": "ab80c7e5c8278f7ede966354a81b079320b00fb3",
+      "sha256": "d1358294aa0e07f0bb0151a5c198d9033a9a82a446d35871f521edf3ddf56458"
+    },
+    "components/saved-offers/RentalHearts.tsx": {
+      "blob": "fc623c83de89544cd602e718e62d6b96b4cfc133",
+      "sha256": "035283f8cebe8c58fe34425fd867057ec09285abd33c246504bf8e251d901d3d"
+    },
+    "components/saved-offers/SavedOffers.tsx": {
+      "blob": "ea4c81dc269fda7d7b78aafc216828303e456b86",
+      "sha256": "ecf2ed65590673a093fb2b968953ec578de3647c070bce68c58ff4c8cfa7f54d"
+    },
+    "components/trips/organisieren/Hotelsuche.tsx": {
+      "blob": "f8db0cb4071889baad408e503314736fe524d5df",
+      "sha256": "d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61"
+    },
+    "components/trips/organisieren/Stay22Ergebnisse.tsx": {
+      "blob": "dd21f89dcc1c50ffbf9957c1dfa07a4f5203acda",
+      "sha256": "faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17"
+    },
+    "lib/providers/stay22/suche.ts": {
+      "blob": "64a819942ce52a715690447234c99e860cb90198",
+      "sha256": "29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21"
+    },
+    "lib/providers/travelpayouts/suche.ts": {
+      "blob": "e5b970503ad296d244774f4c7ad5da3ea18f99de",
+      "sha256": "498d7d1c83dec060a2f6beacf46fb263f244922888c9e166bc278866325c88ef"
+    },
+    "components/trips/organisieren/Flugsuche.tsx": {
+      "blob": "4b7845721414377aebdb55fdac4691db7acf4b4d",
+      "sha256": "73e0c1316fc40ed159d43753402706f31a5604a1fc42b80a476bb45fcd0361aa"
+    },
+    "components/trips/organisieren/fluege/Flugergebnisse.tsx": {
+      "blob": "4ce293461d642a9db89ee6dd60713f5c0d15f4b2",
+      "sha256": "d9d4defd47202e9f78fcd3edefc41466d72fdf79fde3808624031706eb62e7a7"
+    },
+    "components/trips/organisieren/omio/OmioVergleich.tsx": {
+      "blob": "27da167f7e79dc30d57f69a26a0b1ec205598da5",
+      "sha256": "6896fa8f7f060649e38ae6bbcd434b54fd6441931dabab900d5602cbc578a3f6"
+    },
+    "lib/providers/omio/katalog.ts": {
+      "blob": "5a390be1d0a43d8cae5f782d6998a54f7b6df1ec",
+      "sha256": "3b7baa653d1958858df2e2bd8f595bade94981768099f9d1402957d603b26c0c"
+    },
+    "components/trips/TwelveGoTimetable.tsx": {
+      "blob": "6c41db2f7be2da48f70862b6ecf5a1affe5014f6",
+      "sha256": "e708b158e29bcdaf96e73ddadb4d059403a4e44af4ee8fa4cc3187ae26558834"
+    },
+    "lib/providers/twelve-go/timetable/schema.ts": {
+      "blob": "e7a503fc7f452f84e97c61800b8f6d49ab5ee733",
+      "sha256": "1f500c4cf5a2f487cc1122da58d8f8f174e8c490bf20789d381bf6658022a48c"
+    },
+    "supabase/migrations/20261113173644_saved_offers.sql": {
+      "blob": "667766f5455ff2460f4eb56f04c7a62c84ca9e05",
+      "sha256": "280df6e68260d28604963fa196427128a23519bc6d5fb74b0cd9c5e4bdbc6b7d"
+    }
+  }
+}
