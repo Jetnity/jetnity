@@ -81,6 +81,26 @@
 }
 .et-days { scrollbar-width: none; }
 .et-days::-webkit-scrollbar { display: none; }
+/* Stopp-Vorschau bleibt im Chip. Lange Titel kürzen, statt die Seite aufzuziehen. */
+.et-day-chip { min-width: 7.25rem; max-width: 11.5rem; min-height: 44px; padding-block: .4rem; border-color: rgb(var(--foreground) / 0.55); }
+.et-day-chip:hover { border-color: rgb(var(--foreground) / 0.8); }
+.et-day-chip:focus-visible { outline: 3px solid rgb(var(--foreground)); outline-offset: 2px; }
+.et-day-chip[aria-current='date'] { border-color: transparent; }
+.et-day-vorschau { display: grid; gap: .1rem; margin-top: .3rem; min-width: 0; width: 100%; }
+.et-day-vorschau-zeile,
+.et-day-leer,
+.et-day-rest { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; line-height: 1.3; }
+.et-day-leer,
+.et-day-rest { color: rgb(var(--foreground)); }
+.et-day-chip[aria-current='date'] .et-day-leer,
+.et-day-chip[aria-current='date'] .et-day-rest { color: inherit; }
+.et-day-rest-schmal { display: none; }
+@container reiseplan (max-width: 30rem) {
+  .et-day-chip { min-width: 6.5rem; max-width: 9.25rem; }
+  .et-day-vorschau-extra { display: none; }
+  .et-day-rest-breit { display: none; }
+  .et-day-rest-schmal { display: block; }
+}
 
 /* Karte. Leaflet setzt .leaflet-marker-icon mit gleicher Spezifität auf display: block. */
 .et-canvas.picking,

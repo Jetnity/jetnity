@@ -34,7 +34,7 @@ function alleCodedateien(dir: string, acc: string[] = []): string[] {
   return acc
 }
 
-test('bleibt PREPARED_DISABLED und liest die Rundreise 체ber planTageFolgen-IDs', () => {
+test('bleibt UI_INTEGRATION_CANDIDATE und liest die Rundreise 체ber planTageFolgen-IDs', () => {
   const reise = rp02Rundreise()
   const vorher = structuredClone(reise)
   const sicht = tagesvorschauLesen(reise)
@@ -125,7 +125,7 @@ test('best채tigte Buchungen, Preise, Zeiten und manuelle Eingaben bleiben unver�
 test('ung체ltige Chronologie bleibt gemeldet und erzeugt keine Reihenfolge', () => {
   const kennung = tagesvorschauLesen(rp02UngueltigeTageskennung())
   assert.deepEqual(kennung, {
-    zustand: 'PREPARED_DISABLED',
+    zustand: 'UI_INTEGRATION_CANDIDATE',
     chronologieGueltig: false,
     grund: 'tageskennung',
     tage: [],
@@ -133,7 +133,7 @@ test('ung체ltige Chronologie bleibt gemeldet und erzeugt keine Reihenfolge', () 
 
   const index = tagesvorschauLesen(rp02UngueltigerTagesindex())
   assert.deepEqual(index, {
-    zustand: 'PREPARED_DISABLED',
+    zustand: 'UI_INTEGRATION_CANDIDATE',
     chronologieGueltig: false,
     grund: 'tagesindex',
     tage: [],
@@ -153,20 +153,26 @@ test('eine umgekehrte Quellliste 채ndert weder Identit채t noch Chronologiefolge'
   assert.equal(sicht.tage[0]?.kanonisch, reise.days.find((tag) => tag.id === 'rp02-day-1'))
 })
 
-test('kein produktiver Verbraucher importiert das vorbereitete Modul', () => {
+const ERLAUBTE_VERBRAUCHER = new Set([
+  'components/trips/TripWorkspacePlan.tsx',
+  'components/trips/reiseplan/Tagesleiste.tsx',
+])
+
+test('nur der ausdr체cklich erlaubte UI-Verbraucher liest das Tagesmodell', () => {
   const wurzel = process.cwd()
   const treffer: string[] = []
   for (const start of PRODUKTIVE_WURZELN) {
     for (const datei of alleCodedateien(join(wurzel, start))) {
       const rel = relative(wurzel, datei)
-      if (rel.startsWith(EIGENES_MODUL)) continue
+      if (rel.startsWith(EIGENES_MODUL) || rel.startsWith('lib/trips/rp02-p2/')) continue
       const text = readFileSync(datei, 'utf8')
       if (text.includes('rp02-tagesnavigation-1') || text.includes('tagesvorschauLesen')) treffer.push(rel)
     }
   }
-  assert.deepEqual(treffer, [])
+  assert.deepEqual(treffer.sort(), [...ERLAUBTE_VERBRAUCHER].sort())
   const plan = readFileSync('components/trips/TripWorkspacePlan.tsx', 'utf8')
   const leiste = readFileSync('components/trips/reiseplan/Tagesleiste.tsx', 'utf8')
-  assert.equal(plan.includes('rp02-tagesnavigation-1'), false)
-  assert.equal(leiste.includes('rp02-tagesnavigation-1'), false)
+  assert.equal(plan.includes('tagesvorschauLesen'), true)
+  assert.equal(leiste.includes('tagesvorschauLesen'), true)
+  assert.equal(RP02_TAGESNAVIGATION_ZUSTAND, 'UI_INTEGRATION_CANDIDATE')
 })

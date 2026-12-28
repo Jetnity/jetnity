@@ -48,6 +48,7 @@ import type { PlanpunktFormular } from '@/lib/trips/schema'
 import { gespeicherteKosten, vorbereitungenFuerPunkt } from '@/lib/trips/trip-plan-integrated/day'
 import { manuellBearbeitbar, type PlanAenderung } from '@/lib/trips/trip-plan-integrated/manual'
 import { tripMovements } from '@/lib/trips/trip-plan-integrated/movements'
+import { tagesvorschauLesen } from '@/lib/trips/rp02-tagesnavigation-1/modell'
 import { planTagNavigator, planTageFolgen } from '@/lib/trips/trip-plan-premium-experience-4'
 import { lokalePlanzeit, tagesTimelineAbleiten } from '@/lib/trips/trip-timeline-core-1'
 import { tripZeitpruefung } from '@/lib/trips/trip-timeline-temporal-review-1'
@@ -248,6 +249,10 @@ export default function TripWorkspacePlan({
   }, [])
 
   const chronologie = React.useMemo(() => chronologischeLaeufe(reise), [reise])
+  const tagesvorschau = React.useMemo(() => tagesvorschauLesen(reise), [reise])
+  const routeTage: readonly TripDay[] = tagesvorschau.chronologieGueltig
+    ? tagesvorschau.tage.map((eintrag) => eintrag.kanonisch)
+    : reise.days
   const route = React.useMemo(() => routeModell(reise), [reise])
   const strecken = React.useMemo(() => planStrecken(reise, ohneTag), [reise, ohneTag])
   const konflikte = React.useMemo(() => ueberschneidungenJeEintrag(
@@ -514,7 +519,7 @@ export default function TripWorkspacePlan({
       </div>
       {tage.length > 0 ? (
         <div className="mt-5">
-          <Tagesleiste tage={tage} gewaehlt={ueberblick ? null : tag?.id ?? null} onUeberblick={etappe ? () => setUeberblickTag(tag?.id ?? null) : undefined}
+          <Tagesleiste reise={reise} tage={tage} gewaehlt={ueberblick ? null : tag?.id ?? null} onUeberblick={etappe ? () => setUeberblickTag(tag?.id ?? null) : undefined}
             onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} />
         </div>
       ) : null}
@@ -544,21 +549,28 @@ export default function TripWorkspacePlan({
       </div>
     </>
   ) : (
-    <Route reise={reise} route={route.zeilen} strecken={strecken} onHalt={aufenthaltOeffnen} onStrecke={streckeOeffnen} onEdge={onKanteWaehlen}
-      onEintrag={() => hinzufuegen()} onZiel={zielHinzufuegen} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}>
-      {reise.days.length === 0 ? (
-        <div tabIndex={-1} data-plan-keine-tage className="mt-8 flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-card border border-dashed border-input p-5 sm:p-6">
-          <p className="min-w-0 text-body text-muted-foreground">Leg deinen Reisezeitraum fest. Danach planst du hier jeden Tag.</p>
-          {onAendern ? <button type="button" onClick={() => onAendern('zeitraum')} className={NEBENKNOPF}>Zeitraum festlegen</button> : null}
-        </div>
-      ) : !route.gueltig ? (
-        <div className="mt-8">
-          <p data-plan-chronologie-hinweis className="text-body text-muted-foreground">Einige Reisetage haben dieselbe Nummer. Du kannst jeden Tag einzeln öffnen.</p>
-          <div className="mt-3"><Tagesleiste tage={reise.days} gewaehlt={null} onTag={onTagWechseln} /></div>
+    <>
+      {reise.days.length > 0 && route.gueltig ? (
+        <div className="mb-5" data-rp02-route-tage>
+          <Tagesleiste reise={reise} tage={routeTage} gewaehlt={null} onTag={onTagWechseln} />
         </div>
       ) : null}
-      {ohneTagListe(ohneTag, 'Noch nicht eingeplant')}
-    </Route>
+      <Route reise={reise} route={route.zeilen} strecken={strecken} onHalt={aufenthaltOeffnen} onStrecke={streckeOeffnen} onEdge={onKanteWaehlen}
+        onEintrag={() => hinzufuegen()} onZiel={zielHinzufuegen} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}>
+        {reise.days.length === 0 ? (
+          <div tabIndex={-1} data-plan-keine-tage className="mt-8 flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-card border border-dashed border-input p-5 sm:p-6">
+            <p className="min-w-0 text-body text-muted-foreground">Leg deinen Reisezeitraum fest. Danach planst du hier jeden Tag.</p>
+            {onAendern ? <button type="button" onClick={() => onAendern('zeitraum')} className={NEBENKNOPF}>Zeitraum festlegen</button> : null}
+          </div>
+        ) : !route.gueltig ? (
+          <div className="mt-8">
+            <p data-plan-chronologie-hinweis className="text-body text-muted-foreground">Einige Reisetage haben dieselbe Nummer. Du kannst jeden Tag einzeln öffnen.</p>
+            <div className="mt-3"><Tagesleiste reise={reise} tage={reise.days} gewaehlt={null} onTag={onTagWechseln} /></div>
+          </div>
+        ) : null}
+        {ohneTagListe(ohneTag, 'Noch nicht eingeplant')}
+      </Route>
+    </>
   )
 
   const formularOffen = editorSichtbar || zielForm !== null
