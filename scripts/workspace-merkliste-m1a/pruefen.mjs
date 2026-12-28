@@ -27,7 +27,7 @@ function argWert(name) {
 }
 
 const ROOT = resolve(argWert('--root') ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..'))
-const BASIS = '960802ba005a1e7b957bbd01e6f50e7bd6970540'
+const BASIS = '5fcda9250def68e5a564f7a0d7e50504d60576ec'
 const HISTORISCH = process.argv.includes('--historisch')
 const ERLAUBT = [
   'lib/saved-offers/merkliste-m1-1/vertrag.ts',

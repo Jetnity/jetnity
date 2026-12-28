@@ -1,14 +1,16 @@
 {
-  "auftrag": "MERKLISTE-M1A-R3",
+  "auftrag": "MERKLISTE-M1A-SYNC-1",
   "stand": "2026-12-28",
-  "basis": "960802ba005a1e7b957bbd01e6f50e7bd6970540",
-  "vorherigerHead": "c8842ce1e8812fbb63abbf27c8cf3f81f11dea77",
+  "basis": "5fcda9250def68e5a564f7a0d7e50504d60576ec",
+  "vorherigeBasis": "960802ba005a1e7b957bbd01e6f50e7bd6970540",
+  "vorherigerHead": "12118ced286fdeaa3b72344d34d710460321f5ba",
   "zustand": "PREPARED_DISABLED",
   "quelle": "lib/saved-offers/merkliste-m1-1/vertrag.test.ts",
   "szenarien": [
     { "id": "R301", "name": "Omio-Eintrag und Katalogkontext getrennt", "bestanden": true },
     { "id": "R302", "name": "Fehlender oder uneindeutiger Referenzkontext abgelehnt", "bestanden": true },
     { "id": "R303", "name": "Normalisierter OmioHinweis erneut validierbar", "bestanden": true },
-    { "id": "R304", "name": "Bisherige 32 Vertragstests erhalten", "bestanden": true }
+    { "id": "R304", "name": "Bisherige 32 Vertragstests erhalten", "bestanden": true },
+    { "id": "SYNC-1", "name": "Main-Sync per Merge-Commit auf 5fcda9250", "bestanden": true }
   ]
 }

@@ -1,13 +1,14 @@
 # MERKLISTE-M1A – Isolierter Such- und Verbindungshinweis-Vertrag
 
 Stand: 28. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 14», MERKLISTE-M1A, R1, R2 und R3  
+Auftrag: «Jetnity Arbeitsplan Update 14», MERKLISTE-M1A, R1, R2, R3 und SYNC-1  
 Zustand: `PREPARED_DISABLED`  
 Branch: `cursor/workspace-merkliste-m1a-4507`  
 PR: #1416  
-Basis: `960802ba005a1e7b957bbd01e6f50e7bd6970540` (Merge von PR #1414)  
-Vorheriger Head: `c8842ce1e8812fbb63abbf27c8cf3f81f11dea77`  
-Post-Merge Main-CI laut Auftrag: #5449 / Run `52190255420`, 12/12 SUCCESS  
+Basis: `5fcda9250def68e5a564f7a0d7e50504d60576ec` (Merge von PR #1415)  
+Vorherige Basis: `960802ba005a1e7b957bbd01e6f50e7bd6970540`  
+Vorheriger Head: `12118ced286fdeaa3b72344d34d710460321f5ba`  
+Post-Merge Main-CI laut Auftrag: #5460 / Run `52216859974`, 12/12 SUCCESS  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
 
@@ -125,6 +126,13 @@ Gegenproben mit zusätzlichen Dateien oder geänderten Bestandsdateien laufen nu
 
 - R3: Omio-Merkeintrag und Katalog-Referenzkontext sind getrennte Parameter. `merkEintragPruefen`, `merkenVorbereiten` und `listeAufnehmen` nehmen optional `MerkKontext` mit `omioRegister.places`. Der normalisierte `OmioHinweis` enthält den Katalog nicht und kann mit demselben Kontext erneut geprüft werden.
 
+## SYNC-1
+
+- Regulärer Main-Sync per Merge-Commit von `5fcda9250def68e5a564f7a0d7e50504d60576ec` auf den R3-Head `12118ced286fdeaa3b72344d34d710460321f5ba`. Kein Rebase, kein Force-Push.
+- Die vier TypeScript-Dateien `vertrag.ts`, `vertrag.test.ts`, `fixture.ts` und `zustand.ts` bleiben byte-identisch zum abgenommenen R3-Head.
+- Nachgeführt werden nur die historische Basisbindung in `pruefen.mjs` und `geschuetzte-hashes.json`, dieses Sync-Protokoll und der Sync-Nachweis. Die 25 geschützten Hash-Pins bleiben unverändert.
+- R3 bleibt fachlich unverändert: getrennter Omio-Katalogkontext, `PREPARED_DISABLED`, keine Kontopersistenz.
+
 ## Offene Punkte
 
 - Kontopersistenz der vier Merkarten bleibt ein späterer Slice und kann ein Schema-/RLS-Gate berühren.
@@ -133,4 +141,4 @@ Gegenproben mit zusätzlichen Dateien oder geänderten Bestandsdateien laufen nu
 
 ## Nächster Schritt
 
-STOP zur erneuten unabhängigen Exact-Head-Abnahme durch «Jetnity Arbeitsplan Update 14».
+STOP zur SHA-gebundenen TL-Nachabnahme nach MERKLISTE-M1A-SYNC-1 durch «Jetnity Arbeitsplan Update 14».
