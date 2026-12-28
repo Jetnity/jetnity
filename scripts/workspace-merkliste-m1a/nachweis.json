@@ -1,19 +1,14 @@
 {
-  "auftrag": "MERKLISTE-M1A-R2",
+  "auftrag": "MERKLISTE-M1A-R3",
   "stand": "2026-12-28",
   "basis": "960802ba005a1e7b957bbd01e6f50e7bd6970540",
-  "vorherigerHead": "5046b5caa41380b80b1cb84b34af43fe4cc419c9",
+  "vorherigerHead": "c8842ce1e8812fbb63abbf27c8cf3f81f11dea77",
   "zustand": "PREPARED_DISABLED",
   "quelle": "lib/saved-offers/merkliste-m1-1/vertrag.test.ts",
   "szenarien": [
-    { "id": "R201", "name": "Dauerprüfung und reguläre Tests", "bestanden": true },
-    { "id": "R202", "name": "Dauerprüfung trotz Pin-Änderung im isolierten Checkout", "bestanden": true },
-    { "id": "R203", "name": "Historische Prüfung erkennt Pin-Änderung", "bestanden": true },
-    { "id": "R204", "name": "Booking.com-Suchparameter vollständig", "bestanden": true },
-    { "id": "R205", "name": "Travelpayouts bleibt eigener Suchweg", "bestanden": true },
-    { "id": "R206", "name": "Stay22-Suchumgebung erhalten", "bestanden": true },
-    { "id": "R207", "name": "Omio-Katalogzuordnung eindeutig", "bestanden": true },
-    { "id": "R208", "name": "DiscoverCars und Streckenhinweise getrennt", "bestanden": true },
-    { "id": "R209", "name": "Bisherige 23 Prüfziele erhalten", "bestanden": true }
+    { "id": "R301", "name": "Omio-Eintrag und Katalogkontext getrennt", "bestanden": true },
+    { "id": "R302", "name": "Fehlender oder uneindeutiger Referenzkontext abgelehnt", "bestanden": true },
+    { "id": "R303", "name": "Normalisierter OmioHinweis erneut validierbar", "bestanden": true },
+    { "id": "R304", "name": "Bisherige 32 Vertragstests erhalten", "bestanden": true }
   ]
 }

@@ -151,6 +151,10 @@ export type MerkAufnahme =
   | { ok: true; liste: MerkEintrag[]; aufgenommen: boolean; identitaet: string; bestehend: MerkEintrag | null }
   | { ok: false; grund: string }
 
+export type MerkKontext = {
+  omioRegister: { places: readonly OmioOrt[] }
+}
+
 const VERBOTENE_SCHLUESSEL =
   /^(access_?token|refresh_?token|api_?key|authorization|password|secret|token|email|e_mail|telefon|phone|vorname|nachname|name|passnummer|passport|mrz|geburtsdatum|adresse_person)$/i
 
@@ -231,9 +235,7 @@ function verboteneFelder(wert: unknown, pfad = ''): string | null {
   if (!istObjekt(wert)) return null
   for (const [schluessel, inhalt] of Object.entries(wert)) {
     const stelle = pfad ? `${pfad}.${schluessel}` : schluessel
-    if (VERBOTENE_SCHLUESSEL.test(schluessel) && !(schluessel === 'name' && pfad.includes('katalogOrte'))) {
-      return `Unzulässiges Feld: ${stelle}`
-    }
+    if (VERBOTENE_SCHLUESSEL.test(schluessel)) return `Unzulässiges Feld: ${stelle}`
     if (ERFUNDENE_WAHRHEIT.test(schluessel)) return `Erfundene oder ungeprüfte Angabe: ${stelle}`
     const fund = verboteneFelder(inhalt, stelle)
     if (fund) return fund
@@ -630,7 +632,13 @@ function omioKatalogOrt(orte: unknown, id: string, name: string): OmioOrt | null
   return treffer[0]!
 }
 
-function omioLesen(roh: Record<string, unknown>): MerkPruefung {
+function omioLesen(roh: Record<string, unknown>, kontext?: MerkKontext): MerkPruefung {
+  if (roh.katalogOrte !== undefined || roh.omioRegister !== undefined) {
+    return { ok: false, grund: 'Der Omio-Katalog gehört nicht in den Merkeintrag.' }
+  }
+  if (!kontext || !Array.isArray(kontext.omioRegister?.places)) {
+    return { ok: false, grund: 'Omio-Hinweise brauchen einen getrennten Katalog-Referenzkontext.' }
+  }
   const vonId = text(roh.vonId, 80)
   const nachId = text(roh.nachId, 80)
   const von = text(roh.von, 80)
@@ -640,8 +648,8 @@ function omioLesen(roh: Record<string, unknown>): MerkPruefung {
   }
   if (!von || !nach) return { ok: false, grund: 'Bitte wähle Abfahrts- und Ankunftsort.' }
   if (vonId === nachId) return { ok: false, grund: 'Abfahrt und Ankunft müssen verschieden sein.' }
-  const vonOrt = omioKatalogOrt(roh.katalogOrte, vonId, von)
-  const nachOrt = omioKatalogOrt(roh.katalogOrte, nachId, nach)
+  const vonOrt = omioKatalogOrt(kontext.omioRegister.places, vonId, von)
+  const nachOrt = omioKatalogOrt(kontext.omioRegister.places, nachId, nach)
   if (!vonOrt || !nachOrt) {
     return { ok: false, grund: 'Omio-Ort und Katalog-ID müssen eindeutig zusammengehören.' }
   }
@@ -704,19 +712,19 @@ function fertig(eintrag: MerkEintrag): MerkPruefung {
   }
 }
 
-export function merkEintragPruefen(roh: unknown): MerkPruefung {
+export function merkEintragPruefen(roh: unknown, kontext?: MerkKontext): MerkPruefung {
   if (!istObjekt(roh)) return { ok: false, grund: 'Der Merkeintrag ist unvollständig.' }
   const verboten = verboteneFelder(roh)
   if (verboten) return { ok: false, grund: verboten }
   if (roh.familie === 'konkretes_angebot') return konkreteAngebotLesen(roh)
   if (roh.familie === 'suche' && roh.art === 'unterkunftssuche') return unterkunftssucheLesen(roh)
   if (roh.familie === 'suche' && roh.art === 'flugsuche') return flugsucheLesen(roh)
-  if (roh.familie === 'verbindungshinweis' && roh.art === 'omio') return omioLesen(roh)
+  if (roh.familie === 'verbindungshinweis' && roh.art === 'omio') return omioLesen(roh, kontext)
   if (roh.familie === 'verbindungshinweis' && roh.art === 'twelve_go') return twelveGoLesen(roh)
   return { ok: false, grund: 'Unbekannte Merkart. Angebot, Suche und Verbindungshinweis bleiben getrennt.' }
 }
 
-export function merkenVorbereiten(eingabe: unknown): MerkPruefung {
+export function merkenVorbereiten(eingabe: unknown, kontext?: MerkKontext): MerkPruefung {
   if (!istObjekt(eingabe)) return { ok: false, grund: 'Nur ein ausdrücklich gespeicherter Eintrag ist zulässig.' }
   const verboten = verboteneFelder(eingabe)
   if (verboten) return { ok: false, grund: verboten }
@@ -726,11 +734,11 @@ export function merkenVorbereiten(eingabe: unknown): MerkPruefung {
   if (eingabe.quelle === 'widget_ansicht' || eingabe.quelle === 'iframe') {
     return { ok: false, grund: 'Das blosse Anzeigen eines Anbieterrahmens merkt keine Suche.' }
   }
-  return merkEintragPruefen(eingabe.eintrag)
+  return merkEintragPruefen(eingabe.eintrag, kontext)
 }
 
-export function listeAufnehmen(liste: readonly MerkEintrag[], eingabe: unknown): MerkAufnahme {
-  const geprueft = merkenVorbereiten(eingabe)
+export function listeAufnehmen(liste: readonly MerkEintrag[], eingabe: unknown, kontext?: MerkKontext): MerkAufnahme {
+  const geprueft = merkenVorbereiten(eingabe, kontext)
   if (!geprueft.ok) return geprueft
   const bestehend = liste.find((eintrag) => istDuplikat(eintrag, geprueft.eintrag)) ?? null
   if (bestehend) {

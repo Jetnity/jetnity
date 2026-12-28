@@ -231,14 +231,17 @@ if (!vertrag.includes('offerReference(')) {
 if (!vertrag.includes('timetableAnfrageSchema')) {
   fehler.push('Vertrag verwendet den geprüften 12Go-Ortszuordnungsvertrag nicht.')
 }
-if (!vertrag.includes('merkenVorbereiten(eingabe)')) {
+if (!vertrag.includes('merkenVorbereiten(eingabe, kontext)')) {
   fehler.push('Listenaufnahme ist nicht an den ausdrücklichen Merkentscheid gebunden.')
 }
 if (!vertrag.includes("suchweg !== 'booking'") && !vertrag.includes("suchweg: 'booking'")) {
   fehler.push('Vertrag trennt Booking.com und Travelpayouts nicht.')
 }
-if (!vertrag.includes('katalogOrte')) {
-  fehler.push('Vertrag bindet Omio-Orte nicht an den Katalog.')
+if (!vertrag.includes('omioRegister')) {
+  fehler.push('Vertrag bindet Omio-Orte nicht an den getrennten Katalog-Referenzkontext.')
+}
+if (vertrag.includes('omioKatalogOrt(roh.katalogOrte')) {
+  fehler.push('Vertrag liest den Omio-Katalog aus dem Merkeintrag.')
 }
 if (/supabase|saved_offers/.test(vertrag) && /insert|upsert|from\('saved_offers'\)/.test(vertrag)) {
   fehler.push('Vertrag enthält eine Kontoschreibfunktion.')

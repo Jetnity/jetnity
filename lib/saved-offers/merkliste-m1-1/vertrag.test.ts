@@ -18,6 +18,7 @@ import {
   konkretesHotel,
   omioBus,
   omioKatalogOrte,
+  omioRegister,
   omioStreckeAlsAngebot,
   omioZug,
   omioZuerichUs,
@@ -40,6 +41,7 @@ import {
   merkenVorbereiten,
   merklisteM1aZustand,
   merkWahrheit,
+  type MerkKontext,
 } from '@/lib/saved-offers/merkliste-m1-1/vertrag'
 import { MERKLISTE_M1A_ZUSTAND } from '@/lib/saved-offers/merkliste-m1-1/zustand'
 import { offerReference } from '@/lib/saved-offers/reference'
@@ -74,8 +76,17 @@ function alleCodedateien(dir: string, acc: string[] = []): string[] {
   return acc
 }
 
+const omioKontext: MerkKontext = { omioRegister }
+
+function kontextFuer(roh: unknown): MerkKontext | undefined {
+  if (!roh || typeof roh !== 'object') return undefined
+  const obj = roh as { art?: unknown; eintrag?: { art?: unknown } }
+  if (obj.art === 'omio' || obj.eintrag?.art === 'omio') return omioKontext
+  return undefined
+}
+
 function geprueft(roh: unknown) {
-  const ergebnis = merkEintragPruefen(roh)
+  const ergebnis = merkEintragPruefen(roh, kontextFuer(roh))
   if (!ergebnis.ok) {
     assert.fail(ergebnis.grund)
   }
@@ -83,7 +94,7 @@ function geprueft(roh: unknown) {
 }
 
 function merken(liste: readonly ReturnType<typeof geprueft>['eintrag'][], eintrag: unknown) {
-  return listeAufnehmen(liste, ausdruecklich(eintrag))
+  return listeAufnehmen(liste, ausdruecklich(eintrag), kontextFuer(eintrag))
 }
 
 function isolierterCheckout(mitNodeModules = false): string {
@@ -262,7 +273,7 @@ test('M1A-11 ungültige Suchen und Hinweise bleiben abgelehnt', () => {
   assert.equal(merkEintragPruefen({ ...unterkunftssucheZuerich, abreise: unterkunftssucheZuerich.anreise }).ok, false)
   assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, nach: 'ZRH' }).ok, false)
   assert.equal(merkEintragPruefen({ ...flugsucheEinfach, rueck: '2027-06-03' }).ok, false)
-  assert.equal(merkEintragPruefen({ ...omioZug, nachId: omioZug.vonId }).ok, false)
+  assert.equal(merkEintragPruefen({ ...omioZug, nachId: omioZug.vonId }, omioKontext).ok, false)
   assert.equal(merkEintragPruefen({ ...twelveGoZug, land: 'DE' }).ok, false)
   assert.equal(merkEintragPruefen({ familie: 'suche', art: 'mietwagensuche' }).ok, false)
 })
@@ -326,7 +337,7 @@ test('M1A-15 unabhängige Bestandsänderung blockiert die dauerhafte Regression 
 test('R01 keine Listenaufnahme ohne ausdrücklichen Merkentscheid', () => {
   assert.equal(merkEintragPruefen(unterkunftssucheZuerich).ok, true)
   assert.equal(listeAufnehmen([], unterkunftssucheZuerich).ok, false)
-  assert.equal(listeAufnehmen([], { ausdruecklich: false, eintrag: omioZug }).ok, false)
+  assert.equal(listeAufnehmen([], { ausdruecklich: false, eintrag: omioZug }, omioKontext).ok, false)
   assert.equal(listeAufnehmen([], { eintrag: twelveGoZug }).ok, false)
   const aufgenommen = merken([], unterkunftssucheZuerich)
   assert.equal(aufgenommen.ok, true)
@@ -536,11 +547,10 @@ test('R207 eindeutige Omio-Zuordnungen gelten; fehlende oder widersprüchliche w
   assert.equal(hinweis.eintrag.vonId, '373297')
   assert.equal(hinweis.eintrag.von, 'Zürich')
   assert.equal(omioKatalogOrte.length, 3)
-  assert.equal(merkEintragPruefen({ ...omioZug, katalogOrte: undefined }).ok, false)
-  assert.equal(merkEintragPruefen({ ...omioZug, von: 'Mailand' }).ok, false)
-  assert.equal(merkEintragPruefen({
-    ...omioZug,
-    katalogOrte: [...omioZug.katalogOrte, { id: '373297', name: 'Zürich', country: 'CH', lat: 47.38, lng: 8.54 }],
+  assert.equal(merkEintragPruefen(omioZug).ok, false)
+  assert.equal(merkEintragPruefen({ ...omioZug, von: 'Mailand' }, omioKontext).ok, false)
+  assert.equal(merkEintragPruefen(omioZug, {
+    omioRegister: { places: [...omioKatalogOrte, { id: '373297', name: 'Zürich', country: 'CH', lat: 47.38, lng: 8.54 }] },
   }).ok, false)
 })
 
@@ -560,6 +570,46 @@ test('R208 DiscoverCars bleibt Mietwagenreferenz; Such- und Streckenseiten sind 
   assert.equal(merkEintragPruefen(twelveGoStreckeAlsAngebot).ok, false)
   assert.equal(geprueft(omioZug).eintrag.familie, 'verbindungshinweis')
   assert.equal(geprueft(twelveGoZug).eintrag.familie, 'verbindungshinweis')
+})
+
+test('R301 Omio-Eintrag und Katalog-Referenzkontext sind getrennte Parameter', () => {
+  assert.equal('katalogOrte' in omioZug, false)
+  assert.equal(merkEintragPruefen(omioZug, omioKontext).ok, true)
+  assert.equal(merkEintragPruefen({ ...omioZug, katalogOrte: omioKatalogOrte }, omioKontext).ok, false)
+  const vorbereitet = merkenVorbereiten(ausdruecklich(omioZug), omioKontext)
+  assert.equal(vorbereitet.ok, true)
+  const aufgenommen = listeAufnehmen([], ausdruecklich(omioZug), omioKontext)
+  assert.equal(aufgenommen.ok, true)
+})
+
+test('R302 fehlender oder uneindeutiger Omio-Referenzkontext bleibt abgelehnt', () => {
+  assert.equal(merkEintragPruefen(omioZug).ok, false)
+  assert.equal(merkenVorbereiten(ausdruecklich(omioZug)).ok, false)
+  assert.equal(listeAufnehmen([], ausdruecklich(omioZug)).ok, false)
+  assert.equal(merkEintragPruefen(omioZug, { omioRegister: { places: [] } }).ok, false)
+})
+
+test('R303 normalisierter OmioHinweis bleibt mit demselben Referenzkontext erneut gültig', () => {
+  const erste = merkEintragPruefen(omioZug, omioKontext)
+  assert.equal(erste.ok, true)
+  if (!erste.ok) return
+  assert.equal('katalogOrte' in erste.eintrag, false)
+  const zweite = merkEintragPruefen(erste.eintrag, omioKontext)
+  assert.equal(zweite.ok, true)
+  if (!zweite.ok) return
+  assert.equal(zweite.identitaet, erste.identitaet)
+  assert.equal(merkIdentitaet(zweite.eintrag), erste.identitaet)
+})
+
+test('R304 alle bisherigen 32 Vertragstests und saved-offers-Ziele bleiben benannt', () => {
+  const namen = [
+    'M1A-1', 'M1A-2', 'M1A-3', 'M1A-4', 'M1A-5', 'M1A-6', 'M1A-7', 'M1A-8', 'M1A-9', 'M1A-10',
+    'M1A-11', 'M1A-12', 'M1A-13', 'M1A-14', 'M1A-15',
+    'R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08',
+    'R201', 'R202', 'R203', 'R204', 'R205', 'R206', 'R207', 'R208', 'R209',
+  ]
+  const quelle = readFileSync('lib/saved-offers/merkliste-m1-1/vertrag.test.ts', 'utf8')
+  for (const name of namen) assert.equal(quelle.includes(`test('${name} `), true)
 })
 
 test('R209 alle bisherigen 23 Prüfziele bleiben erhalten', () => {

@@ -1,12 +1,12 @@
 # MERKLISTE-M1A – Isolierter Such- und Verbindungshinweis-Vertrag
 
 Stand: 28. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 14», MERKLISTE-M1A, R1 und R2  
+Auftrag: «Jetnity Arbeitsplan Update 14», MERKLISTE-M1A, R1, R2 und R3  
 Zustand: `PREPARED_DISABLED`  
 Branch: `cursor/workspace-merkliste-m1a-4507`  
 PR: #1416  
 Basis: `960802ba005a1e7b957bbd01e6f50e7bd6970540` (Merge von PR #1414)  
-Vorheriger Head: `5046b5caa41380b80b1cb84b34af43fe4cc419c9`  
+Vorheriger Head: `c8842ce1e8812fbb63abbf27c8cf3f81f11dea77`  
 Post-Merge Main-CI laut Auftrag: #5449 / Run `52190255420`, 12/12 SUCCESS  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
@@ -120,6 +120,10 @@ Gegenproben mit zusätzlichen Dateien oder geänderten Bestandsdateien laufen nu
 - R2.1: Historische Blob- und SHA-256-Pins laufen nur mit `--historisch`. Reguläre Tests verlangen keine Pin-Identität gegen den echten Checkout.
 - R2.2: Booking.com- und Travelpayouts-Parameter sowie die Stay22-Suchumgebung bleiben vollständig. Abgelaufene Suchdaten werden nicht automatisch verändert.
 - R2.3: Omio-Orte werden lesend an den Katalog gebunden. DiscoverCars gilt nur für Mietwagen. Omio- und 12Go-Streckenseiten sind keine Einzelangebote.
+
+## R3
+
+- R3: Omio-Merkeintrag und Katalog-Referenzkontext sind getrennte Parameter. `merkEintragPruefen`, `merkenVorbereiten` und `listeAufnehmen` nehmen optional `MerkKontext` mit `omioRegister.places`. Der normalisierte `OmioHinweis` enthält den Katalog nicht und kann mit demselben Kontext erneut geprüft werden.
 
 ## Offene Punkte
 

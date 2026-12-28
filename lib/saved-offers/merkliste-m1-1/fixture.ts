@@ -133,7 +133,12 @@ export const omioZug = {
   nach: 'Mailand',
   datum: '2027-05-20',
   modus: 'train',
-  katalogOrte: omioKatalogOrte,
+} as const
+
+export const omioRegister = {
+  date: '2026-11-09',
+  publisher: '8110171',
+  places: omioKatalogOrte,
 } as const
 
 export const omioBus = {
