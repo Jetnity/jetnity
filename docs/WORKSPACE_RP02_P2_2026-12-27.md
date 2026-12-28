@@ -85,6 +85,24 @@ Volle Browser-Matrix:
 node scripts/workspace-rp02-p2/abnahme.mjs
 ```
 
+## Lokale Verifikation vor dem Draft
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `modell.test.ts` + `vertrag.test.ts` | 17/17 bzw. danach zusammen mit Browser 23/23 PASS |
+| `lib/trips/rp02-p2/browser.test.ts` | 6/6 PASS, Chromium und WebKit |
+| Browser-Matrix `abnahme.mjs` | 32/32 PASS: Chromium/WebKit, Hell/Dunkel, 320/390/1024/1440, 16/32 px Schrift |
+| `pruefen.mjs` dauerhaft / historisch | PASS / PASS |
+| `gegenprobe.mjs` | 3/3 PASS, nur isolierte Klone |
+| Typecheck | PASS |
+| Lint | 0 Fehler, bestehende Warnungen unverändert |
+| `check:dead` / `check:exports` / `check:deps` | PASS |
+| n12-, U1-A2-, U1-C-Workspace-, Agenda- und Reiseplan-Tests | PASS |
+| U1-B- und U1-C-Route-Browser | FAIL, siehe offene Punkte ausserhalb des Korridors |
+| Android/TalkBack | NOT_RUN, kein Blocker |
+| Production-Build | NOT_RUN in diesem lokalen Lauf; massgebend bleibt die Pflicht-CI |
+| natives Safari / echtes Gerät | NOT_RUN |
+
 ## Nicht-Ziele
 
 - kein Drag-and-drop
