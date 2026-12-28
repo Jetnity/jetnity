@@ -1,9 +1,5 @@
 # Jetnity – Active Work Status
 
-## 28.12.2026 — PLACES-P1-R3 Safety-only, Draft PR #1394
-
-Gleicher Draft [#1394](https://github.com/Jetnity/jetnity/pull/1394), Branch `cursor/diagnose-places-suche-p1-20261226-cd87`. Auftrag: «Jetnity Arbeitsplan Update 15», `PLACES-P1-R3`. Nur Runner-Sicherheit: `0700` für Verzeichnisse und Socket-Datei, isolierte libpq-Zugangsdatenpfade, Ablehnung mehrdeutiger Pfadzeichen vor jeder Seitenwirkung. Keine neue Messmatrix, keine 1'728 Parallelmessungen, keine Produkt-/SQL-/Indexänderung, keine hosted DB. Historische P1-/R1-/R2-Evidence unverändert. Safety 10/10 PASS, Socket-Datei `0700`. Kein Main-Sync, kein Ready, kein Merge. Nächster Schritt: Pflicht-CI auf dem neuen Head, dann STOP zur TL-Nachabnahme. [Bericht](PLACES_SUCHE_P1_2026-12-26.md).
-
 ## 25.12.2026 — Gesamt-Überarbeitung auf ruhige Hell/Dunkel-Oberfläche, Draft
 
 PO-Direktauftrag vom 25.12.2026. Branch `cursor/jetnity-airbnb-overhaul-20261225-7fdb`, `main` `5d2f89c8` enthalten. ADR-0281. Startseite, öffentliche Seiten, Planen, Reisen, Konto, Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise und Reise ändern folgen zwei neutrale Darstellungen. Die vier Live-Mängel der Übersicht sind behoben: keine leeren Spalten, ein kurzer Pflichthinweis, offene Punkte nur unter «Als Nächstes», Länder einmal. Kunden-UI ohne «KI», Schweizer `ss`. Keine Änderung an CI-Workflow, Datenbank, RLS, Auth, 2FA oder Admin. CHF 0. Kein Ready, kein Merge, kein Deploy.

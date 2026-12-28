@@ -367,3 +367,5 @@ Der Cloud-Artefakt-Mount unter `/opt/cursor/artifacts` erlaubt kein `chmod 0700`
 - `SHA256SUMS`
 
 Keine neue Benchmark-Datei. PLACES-P2 bleibt HOLD.
+
+`docs/ACTIVE_WORK_STATUS.md` bleibt auf diesem isolierten Branch unverändert, weil Official-Truth-Schutzpins den Blob `90bb112f8006faf5285d51b9fcfeb2183556beb8` verlangen. Der R3-Stand steht in diesem Bericht.
