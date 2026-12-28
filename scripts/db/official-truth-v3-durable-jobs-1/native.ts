@@ -540,6 +540,21 @@ async function makeFixture(lifetime: OwnedTestLifetime, allocate: () => LocalPro
   }
   const { connection: owner } = await connect(), { connection: observer } = await connect()
   phase('fixture_config')
+  try {
+    // Disposable M04 cluster only: autovacuum off before application fixtures.
+    // ALTER SYSTEM cannot run inside a transaction. Reload and bounded SHOW
+    // readback use this existing owner connection. Failure stops the cluster.
+    await owner.query('ALTER SYSTEM SET autovacuum = off')
+    const reloaded = (await owner.query('SELECT pg_reload_conf() AS reloaded'))[0]?.reloaded
+    assert.ok(reloaded === 't' || reloaded === 'true', 'M04 pg_reload_conf must return true')
+    await until(lifetime, async () => (await owner.query('SHOW autovacuum'))[0]?.autovacuum === 'off'
+      && (await owner.query('SHOW track_counts'))[0]?.track_counts === 'on',
+      'M04 disposable cluster autovacuum/track_counts readback', 3000)
+  } catch (error) {
+    for (const connection of [...all]) { try { connection.close() } catch { /* cluster stop still required */ } }
+    try { cluster.stop() } catch { /* outer lifetime dispose still reports cleanup */ }
+    throw error
+  }
   await owner.query('SET search_path=pg_catalog,pg_temp')
   await observer.query("SET statement_timeout='1500'; SET lock_timeout='1500'")
   phase('auth_fixture')
