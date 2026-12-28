@@ -1,0 +1,32 @@
+{
+  "persistenzExporte": [
+    "SpeicherLage",
+    "PersistenzPhase",
+    "PersistenzCode",
+    "PersistenzFehler",
+    "SchreibvorgangKontext",
+    "schreibvorgangKontextAnlegen",
+    "persistenzFehlerErzeugen",
+    "persistenzFehlerPruefen",
+    "persistenzFehlerAusUnbekannt",
+    "persistenzFehlerNachSchreibport",
+    "SitzungLage",
+    "sitzungAnlegen",
+    "sitzungNachFehler",
+    "sitzungWiederverwendenErlaubt"
+  ],
+  "speicherExporte": [
+    "VerarbeitungsEingabe",
+    "Uebernahme",
+    "DauerhaftAusgang",
+    "EreignisZeile",
+    "SpeicherOptionen",
+    "TransaktionalerSpeicher",
+    "transaktionalenSpeicherAnlegen"
+  ],
+  "persistenzOhneNachweiserzeugung": true,
+  "keineStacktracePruefung": true,
+  "keineDateinamenAdapterentscheidung": true,
+  "speicherOhneAdapterLaufBinden": true,
+  "nativOhneAdapterLaufBinden": true
+}

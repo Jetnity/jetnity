@@ -1,0 +1,14 @@
+{
+  "lib/abo/stripe/persistenz/native.test.ts": "1259fd47fdd814e50516ca114f2f26548786e42a5a4739cc2c0c315d06a901a7",
+  "lib/abo/stripe/persistenz/vertrag.test.ts": "a9c8b13640a421cb96ef04e92fbba7860b4cf947581f154331a1b59d63ee4cf5",
+  "lib/abo/stripe/persistenz/vertrag.ts": "7172da897c08348b5b69d2530a030c0a4ffa89ad6b6b9d6f409221d24e454b1c",
+  "lib/abo/stripe/persistenz/zustand.ts": "86d916969d95baaec3105d318ef3980eaa200bdc07618d1e8d3aaef9a68f1f0a",
+  "scripts/db/stripe-ereignisvertrag-1/README.md": "276a725e49b88f26dc373e47145fb874575af3dc053b0e29224f963a01184c77",
+  "scripts/db/stripe-ereignisvertrag-1/install.sql": "996d68d9b0a7a345e9b04d224bcce73e748c72d33c5af8a9b90532e21cf6950f",
+  "scripts/db/stripe-ereignisvertrag-1/katalog.sql": "797a40a6350fd4818f14b3c9c3960d076408052b85bfbe29c99cd5149a4789d5",
+  "scripts/db/stripe-ereignisvertrag-1/nachpruefung.sql": "2fde3545e3ec2683f85060a0c62db08003b13678c9f9e54687ec30f5b75d53a5",
+  "scripts/db/stripe-ereignisvertrag-1/rollback.sql": "241515947aa60d2bd516c2efdc4ac939c11a2c48a85659a0c6f373e2d8fa0da4",
+  "docs/STRIPE_VORBEREITUNG_SLICE_2_2026-12-25.md": "64e81749120b2befe4dc80e055f982d1a6741407661ee3db6863e75d781a046c",
+  "scripts/stripe-vorbereitung-2/README.md": "ea90ebaa43b1da2d50446915dd49b47fd5325172e9f62f0200382885c1d37d2d",
+  "scripts/stripe-vorbereitung-2/pruefen.mjs": "8677d08bd3cc64ecbdb215a5f59768598de8d19e8061f940eb44a0194da85482"
+}
