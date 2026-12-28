@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""PLACES-P1: isolierte lokale Diagnose der Ortssuche.
+"""PLACES-P1-R1: gehärtete lokale Diagnose und kontrollierter A/B-Nachweis.
 
-Startet einen eigenen PostgreSQL-Cluster, lädt synthetische Daten,
-misst Baseline und Varianten. Keine hosted DB, keine Production-Daten.
+Startet ausschliesslich einen neuen Wegwerf-Cluster. Keine hosted DB.
 """
 from __future__ import annotations
 
@@ -11,19 +10,18 @@ import csv
 import hashlib
 import json
 import os
-import shutil
 import statistics
 import subprocess
 import sys
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
 PG_BIN = Path("/usr/lib/postgresql/16/bin")
-PORT = 55432
-HOST = "127.0.0.1"
 DB = "places_p1"
+HOST_ART = "unix"
 
 sys.path.insert(0, str(HIER))
 from query_forms import (  # noqa: E402
@@ -34,20 +32,39 @@ from query_forms import (  # noqa: E402
     suchklassen,
     variant_materialized_sql,
 )
+from safety import (  # noqa: E402
+    SafetyError,
+    arbeits_und_artefaktverzeichnisse_pruefen,
+    cluster_identitaet_pruefen,
+    cluster_stoppen_nur_eigen,
+    freier_lokaler_port,
+    isolierte_pg_umgebung,
+    neues_verzeichnis,
+    owner_marker_schreiben,
+    postmaster_pid_lesen,
+)
+
+PLANNER_SHOWS = (
+    "server_version",
+    "shared_buffers",
+    "work_mem",
+    "maintenance_work_mem",
+    "effective_cache_size",
+    "random_page_cost",
+    "seq_page_cost",
+    "cpu_tuple_cost",
+    "default_statistics_target",
+    "enable_seqscan",
+    "enable_indexscan",
+    "enable_bitmapscan",
+    "max_parallel_workers_per_gather",
+    "max_parallel_workers",
+    "jit",
+)
 
 
 def lauf(cmd: list[str], env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, env=env, check=check, text=True, capture_output=True)
-
-
-def pg_env(pgdata: Path) -> dict[str, str]:
-    env = os.environ.copy()
-    env["PGHOST"] = HOST
-    env["PGPORT"] = str(PORT)
-    env["PGDATABASE"] = DB
-    env["PGUSER"] = os.environ.get("USER", "ubuntu")
-    env["PGDATA"] = str(pgdata)
-    return env
 
 
 def psql(env: dict[str, str], sql: str, db: str | None = None, tuples: bool = False) -> str:
@@ -57,52 +74,19 @@ def psql(env: dict[str, str], sql: str, db: str | None = None, tuples: bool = Fa
     if db:
         cmd.extend(["-d", db])
     cmd.extend(["-c", sql])
-    ergebnis = lauf(cmd, env=env)
-    return ergebnis.stdout
+    return lauf(cmd, env=env).stdout
 
 
 def psql_file(env: dict[str, str], pfad: Path) -> None:
     lauf([str(PG_BIN / "psql"), "-v", "ON_ERROR_STOP=1", "-X", "-q", "-d", DB, "-f", str(pfad)], env=env)
 
 
-def cluster_starten(pgdata: Path, log: Path) -> None:
-    if pgdata.exists():
-        lauf([str(PG_BIN / "pg_ctl"), "-D", str(pgdata), "-m", "fast", "stop"], check=False)
-        shutil.rmtree(pgdata)
-    pgdata.parent.mkdir(parents=True, exist_ok=True)
-    lauf([
-        str(PG_BIN / "initdb"),
-        "-D", str(pgdata),
-        "--locale=C.UTF-8",
-        "--encoding=UTF8",
-        "--auth=trust",
-        "--username", os.environ.get("USER", "ubuntu"),
-    ])
-    conf = pgdata / "postgresql.conf"
-    with conf.open("a", encoding="utf-8") as fh:
-        fh.write(
-            "\n# PLACES-P1 isolierte Diagnose\n"
-            f"port = {PORT}\n"
-            "listen_addresses = '127.0.0.1'\n"
-            f"unix_socket_directories = '{pgdata.parent}'\n"
-            "shared_buffers = 256MB\n"
-            "work_mem = 16MB\n"
-            "maintenance_work_mem = 256MB\n"
-            "effective_cache_size = 1GB\n"
-            "max_connections = 40\n"
-            "autovacuum = off\n"
-            "fsync = off\n"
-            "full_page_writes = off\n"
-            "synchronous_commit = off\n"
-            "statement_timeout = 0\n"
-        )
-    start = lauf([str(PG_BIN / "pg_ctl"), "-D", str(pgdata), "-l", str(log), "-w", "start"], check=False)
-    if start.returncode != 0:
-        raise RuntimeError(f"pg_ctl start failed:\n{start.stderr}\n{log.read_text(encoding='utf-8') if log.exists() else ''}")
-
-
-def cluster_stoppen(pgdata: Path) -> None:
-    lauf([str(PG_BIN / "pg_ctl"), "-D", str(pgdata), "-m", "fast", "stop"], check=False)
+def sha256_datei(pfad: Path) -> str:
+    h = hashlib.sha256()
+    with pfad.open("rb") as fh:
+        for block in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def percentile(werte: list[float], p: float) -> float:
@@ -130,44 +114,50 @@ def kennzahlen(werte: list[float]) -> dict[str, float]:
     }
 
 
+def sql_form(form: str, art: str, q: str) -> str:
+    if form == "baseline":
+        return baseline_sql(art, q)
+    if form == "materialized":
+        return variant_materialized_sql(art, q)
+    raise ValueError(form)
+
+
+def query_zeilen(env: dict[str, str], sql: str) -> list[str]:
+    out = psql(env, sql, tuples=True)
+    return [zeile for zeile in out.splitlines() if zeile]
+
+
 def query_ids(env: dict[str, str], sql: str) -> list[str]:
-    # Unterabfrage behält ORDER BY/LIMIT der Originalform.
     out = psql(env, f"SELECT id FROM ({sql}) AS q", tuples=True)
     return [zeile for zeile in out.splitlines() if zeile]
 
 
-def zeit_query(env: dict[str, str], sql: str) -> float:
+def zeit_und_zeilen(env: dict[str, str], sql: str) -> tuple[float, int]:
     start = time.perf_counter()
-    psql(env, sql, tuples=True)
-    return (time.perf_counter() - start) * 1000.0
+    zeilen = query_zeilen(env, sql)
+    return (time.perf_counter() - start) * 1000.0, len(zeilen)
 
 
 def explain(env: dict[str, str], sql: str) -> str:
     return psql(env, f"EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) {sql}")
 
 
-def plan_kurz(plan: str) -> dict[str, str | float | None]:
+def plan_kurz(plan: str) -> dict[str, str | float | bool | None]:
     dauer = None
     planzeit = None
-    knoten = None
     index = None
     for zeile in plan.splitlines():
         if zeile.startswith("Execution Time:"):
             dauer = float(zeile.split(":")[1].replace("ms", "").strip())
         elif zeile.startswith("Planning Time:"):
             planzeit = float(zeile.split(":")[1].replace("ms", "").strip())
-        elif knoten is None and ("Seq Scan" in zeile or "Index Scan" in zeile or "Bitmap" in zeile or "Sort" in zeile):
-            knoten = zeile.strip()
         if index is None and "Index Scan using " in zeile:
             index = zeile.split("Index Scan using ", 1)[1].split()[0]
         if index is None and "Bitmap Index Scan on " in zeile:
             index = zeile.split("Bitmap Index Scan on ", 1)[1].split()[0]
-        if index is None and "Index Only Scan using " in zeile:
-            index = zeile.split("Index Only Scan using ", 1)[1].split()[0]
     return {
         "execution_ms": dauer,
         "planning_ms": planzeit,
-        "first_scan_node": knoten,
         "index": index,
         "uses_population_idx": "places_population_id_idx" in plan,
         "uses_name_trgm": "places_name_trgm" in plan,
@@ -176,24 +166,71 @@ def plan_kurz(plan: str) -> dict[str, str | float | None]:
     }
 
 
-def messen_serie(env: dict[str, str], sql: str, n: int, warmup: int) -> list[float]:
-    for _ in range(warmup):
-        zeit_query(env, sql)
-    return [zeit_query(env, sql) for _ in range(n)]
-
-
-def messen_parallel(env: dict[str, str], sql: str, clients: int, runden: int) -> list[float]:
-    werte: list[float] = []
-
-    def einmal() -> float:
-        return zeit_query(env, sql)
-
-    for _ in range(runden):
-        with ThreadPoolExecutor(max_workers=clients) as pool:
-            futs = [pool.submit(einmal) for _ in range(clients)]
-            for fut in as_completed(futs):
-                werte.append(fut.result())
+def planner_lesen(env: dict[str, str]) -> dict[str, str]:
+    werte = {}
+    for name in PLANNER_SHOWS:
+        werte[name] = psql(env, f"SHOW {name}", tuples=True).strip()
     return werte
+
+
+def statistik_lesen(env: dict[str, str]) -> list[dict]:
+    sql = """
+    SELECT json_agg(json_build_object(
+      'attname', attname,
+      'attstattarget', attstattarget
+    ) ORDER BY attname)
+    FROM pg_attribute
+    WHERE attrelid = 'public.places'::regclass
+      AND attname IN ('name', 'keywords', 'population')
+      AND NOT attisdropped;
+    """
+    return json.loads(psql(env, sql, tuples=True).strip())
+
+
+def cluster_starten(pgdata: Path, sock: Path, log: Path, port: int, run_id: str, user: str) -> int:
+    if pgdata.exists():
+        raise SafetyError(f"pgdata existiert bereits und wird nicht angefasst: {pgdata}")
+    lauf([
+        str(PG_BIN / "initdb"),
+        "-D", str(pgdata),
+        "--locale=C.UTF-8",
+        "--encoding=UTF8",
+        "--auth=trust",
+        "--username", user,
+    ])
+    with (pgdata / "postgresql.conf").open("a", encoding="utf-8") as fh:
+        fh.write(
+            "\n# PLACES-P1-R1 isolierte Diagnose\n"
+            f"port = {port}\n"
+            "listen_addresses = ''\n"
+            f"unix_socket_directories = '{sock}'\n"
+            "shared_buffers = 256MB\n"
+            "work_mem = 16MB\n"
+            "maintenance_work_mem = 256MB\n"
+            "effective_cache_size = 1GB\n"
+            "max_connections = 40\n"
+            "autovacuum = off\n"
+            "fsync = off\n"
+            "full_page_writes = off\n"
+            "synchronous_commit = off\n"
+            "statement_timeout = 0\n"
+        )
+    start = lauf([str(PG_BIN / "pg_ctl"), "-D", str(pgdata), "-l", str(log), "-w", "start"], check=False)
+    if start.returncode != 0:
+        raise RuntimeError(f"pg_ctl start failed:\n{start.stderr}\n{log.read_text(encoding='utf-8') if log.exists() else ''}")
+    pid = postmaster_pid_lesen(pgdata)
+    owner_marker_schreiben(
+        pgdata,
+        {
+            "run_id": run_id,
+            "pid": pid,
+            "port": port,
+            "socket_dir": str(sock),
+            "pgdata": str(pgdata),
+        },
+    )
+    cluster_identitaet_pruefen(pgdata, run_id, erwartete_pid=pid, port=port)
+    return pid
 
 
 def katalog_lesen(env: dict[str, str]) -> dict:
@@ -219,238 +256,262 @@ def katalog_lesen(env: dict[str, str]) -> dict:
     return json.loads(psql(env, sql, tuples=True).strip())
 
 
-def index_nutzung(env: dict[str, str]) -> list[dict]:
-    sql = """
-    SELECT json_agg(json_build_object(
-      'index', indexrelname,
-      'idx_scan', idx_scan,
-      'idx_tup_read', idx_tup_read,
-      'idx_tup_fetch', idx_tup_fetch
-    ) ORDER BY indexrelname)
-    FROM pg_stat_user_indexes
-    WHERE relname = 'places';
-    """
-    roh = psql(env, sql, tuples=True).strip()
-    return json.loads(roh) if roh else []
-
-
-def sha256_datei(pfad: Path) -> str:
-    h = hashlib.sha256()
-    with pfad.open("rb") as fh:
-        for block in iter(lambda: fh.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
-def timeout_probe(env: dict[str, str], sql: str) -> dict:
-    start = time.perf_counter()
-    try:
-        psql(env, f"SET statement_timeout = '3s'; {sql}")
-        return {"timeout": False, "ms": round((time.perf_counter() - start) * 1000.0, 3), "sqlstate": None}
-    except subprocess.CalledProcessError as exc:
-        text = (exc.stderr or "") + (exc.stdout or "")
-        return {
-            "timeout": "57014" in text or "statement timeout" in text,
-            "ms": round((time.perf_counter() - start) * 1000.0, 3),
-            "sqlstate": "57014" if "57014" in text or "statement timeout" in text else "error",
-            "stderr": text[-500:],
-        }
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--workdir", default="/tmp/places-suche-p1")
-    parser.add_argument("--artifacts", default="/opt/cursor/artifacts/places-suche-p1")
-    parser.add_argument("--serial-n", type=int, default=15)
-    parser.add_argument("--warmup", type=int, default=3)
-    parser.add_argument("--parallel-rounds", type=int, default=4)
-    args = parser.parse_args()
-
-    selbstcheck()
-    assert ort_namensfilter("Thailand") and 'name.ilike."Thailand%"' in ort_namensfilter("Thailand")
-
-    work = Path(args.workdir)
-    artifacts = Path(args.artifacts)
-    artifacts.mkdir(parents=True, exist_ok=True)
-    (artifacts / "explain").mkdir(exist_ok=True)
-    (artifacts / "logs").mkdir(exist_ok=True)
-    pgdata = work / "pgdata"
-    log = artifacts / "logs" / "postgres.log"
-    csv_pfad = work / "places_synth.csv"
-
-    meta = {
-        "auftrag": "PLACES-P1",
-        "postgres": lauf([str(PG_BIN / "postgres"), "--version"]).stdout.strip(),
-        "seed": 20261226,
-        "serial_n": args.serial_n,
-        "warmup": args.warmup,
-        "parallel_rounds": args.parallel_rounds,
-        "host": HOST,
-        "port": PORT,
-        "hinweis": "Nur lokaler isolierter Cluster. Keine hosted DB.",
+def safety_env_nachweis(env: dict[str, str], sock: Path, port: int) -> dict:
+    nachweis = {
+        "PGHOST": env.get("PGHOST"),
+        "PGPORT": env.get("PGPORT"),
+        "PGUSER": env.get("PGUSER"),
+        "PGDATABASE": env.get("PGDATABASE"),
+        "inherited_cleared": True,
+        "socket_dir": str(sock),
+        "port": port,
+        "host_art": HOST_ART,
     }
-    (artifacts / "run-meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-
-    cluster_starten(pgdata, log)
-    env = pg_env(pgdata)
-    try:
-        psql(env, f"CREATE DATABASE {DB}", db="postgres")
-        psql_file(env, HIER / "schema.sql")
-        lauf([sys.executable, str(HIER / "generate_catalog.py"), "--out", str(csv_pfad)])
-        psql(
-            env,
-            "\\copy public.places (id, source, source_id, name, typ, country, country_code, region, lat, lon, iata, keywords, updated_at, population, feature_code) "
-            f"FROM '{csv_pfad}' WITH (FORMAT csv, HEADER true, NULL '')",
-        )
-
-        katalog_ohne_analyze = katalog_lesen(env)
-        (artifacts / "catalog-before-analyze.json").write_text(
-            json.dumps(katalog_ohne_analyze, indent=2) + "\n", encoding="utf-8"
-        )
-
-        # Phase A: ohne ANALYZE (Planner ohne belastbare Statistik)
-        phase_ohne = messen_phase(env, artifacts, "ohne_analyze", args, explain_speichern=True)
-
-        psql(env, "ANALYZE public.places")
-        katalog = katalog_lesen(env)
-        (artifacts / "catalog-after-analyze.json").write_text(json.dumps(katalog, indent=2) + "\n", encoding="utf-8")
-
-        phase_analyze = messen_phase(env, artifacts, "nach_analyze", args, explain_speichern=True)
-
-        # Statistik-Target erhöhen, nur lokal in der Diagnose-DB
-        psql(
-            env,
-            "ALTER TABLE public.places ALTER COLUMN name SET STATISTICS 1000;"
-            "ALTER TABLE public.places ALTER COLUMN keywords SET STATISTICS 1000;"
-            "ALTER TABLE public.places ALTER COLUMN population SET STATISTICS 1000;"
-            "ANALYZE public.places;",
-        )
-        phase_stats = messen_phase(env, artifacts, "stats_1000", args, explain_speichern=False)
-
-        # Query-Form-Variante: MATERIALIZED CTE, gleiche Resultate
-        phase_mat = messen_phase(
-            env, artifacts, "materialized", args, explain_speichern=True, sql_fn=variant_materialized_sql
-        )
-
-        aequivalenz = pruefe_aequivalenz(env, artifacts)
-        timeouts = timeout_proben(env, artifacts)
-        parallel_timeout = timeout_parallel(env, artifacts)
-        nutzung = index_nutzung(env)
-        (artifacts / "index-usage-after-workload.json").write_text(json.dumps(nutzung, indent=2) + "\n", encoding="utf-8")
-
-        zusammenfassung = {
-            "meta": meta,
-            "catalog": katalog,
-            "ohne_analyze": phase_ohne,
-            "nach_analyze": phase_analyze,
-            "stats_1000": phase_stats,
-            "materialized": phase_mat,
-            "equivalence": aequivalenz,
-            "timeout_probe_3s": timeouts,
-            "timeout_parallel_3s": parallel_timeout,
-            "index_usage": nutzung,
-        }
-        (artifacts / "summary.json").write_text(json.dumps(zusammenfassung, indent=2) + "\n", encoding="utf-8")
-        schreibe_tabellen(artifacts, zusammenfassung)
-        schreibe_sha256(artifacts)
-        print(json.dumps({"ok": True, "rows": katalog["rows"], "artifacts": str(artifacts)}, indent=2))
-    finally:
-        cluster_stoppen(pgdata)
+    for name in ("PGPASSWORD", "PGPASSFILE", "PGSERVICE", "DATABASE_URL", "PGDATA"):
+        if name in env:
+            nachweis["inherited_cleared"] = False
+            nachweis[name] = env[name]
+    return nachweis
 
 
-def sql_fuer(phase: str, art: str, q: str, sql_fn) -> str:
-    if sql_fn is not None:
-        return sql_fn(art, q)
-    return baseline_sql(art, q)
+def raw_schreiben(pfad: Path, satz: dict) -> None:
+    with pfad.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(satz, ensure_ascii=False) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
 
 
-def messen_phase(env, artifacts: Path, phase: str, args, explain_speichern: bool, sql_fn=None) -> dict:
-    zeilen = []
-    roh_pfad = artifacts / f"latency-{phase}.csv"
-    with roh_pfad.open("w", newline="", encoding="utf-8") as fh:
+def messen_ab_phase(
+    env: dict[str, str],
+    artifacts: Path,
+    phase: str,
+    run_id: str,
+    serial_n: int,
+    warmup: int,
+    parallel_rounds: int,
+    pgdata: Path,
+    erwartete_pid: int,
+    port: int,
+) -> dict:
+    cluster_identitaet_pruefen(pgdata, run_id, erwartete_pid=erwartete_pid, port=port)
+    raw_pfad = artifacts / "raw-measurements.jsonl"
+    explain_dir = artifacts / "explain" / phase
+    results_dir = artifacts / "results" / phase
+    explain_dir.mkdir(parents=True, exist_ok=True)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    aggregat = []
+    serial_csv = artifacts / f"latency-{phase}.csv"
+    with serial_csv.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
-        writer.writerow(["phase", "klasse", "q", "art", "modus", "clients", "p50_ms", "p95_ms", "max_ms", "n"])
+        writer.writerow([
+            "phase", "klasse", "q", "art", "form", "modus", "clients",
+            "p50_ms", "p95_ms", "max_ms", "n",
+        ])
         for fall in suchklassen():
             for art in messarten():
                 try:
-                    sql = sql_fuer(phase, art, fall["q"], sql_fn)
+                    sqls = {form: sql_form(form, art, fall["q"]) for form in ("baseline", "materialized")}
                 except ValueError:
                     continue
-                serial = messen_serie(env, sql, args.serial_n, args.warmup)
-                k = kennzahlen(serial)
-                writer.writerow([phase, fall["klasse"], fall["q"], art, "serial", 1, k["p50_ms"], k["p95_ms"], k["max_ms"], k["n"]])
+                for form, sql in sqls.items():
+                    for i in range(warmup):
+                        zeit_und_zeilen(env, sql)
+                        raw_schreiben(raw_pfad, {
+                            "run_id": run_id,
+                            "phase": phase,
+                            "klasse": fall["klasse"],
+                            "q": fall["q"],
+                            "art": art,
+                            "form": form,
+                            "modus": "warmup",
+                            "clients": 1,
+                            "client_id": 0,
+                            "seq": i,
+                            "latency_ms": None,
+                            "row_count": None,
+                            "recorded": False,
+                        })
+                serien = {"baseline": [], "materialized": []}
+                zeilen_n = {"baseline": None, "materialized": None}
+                for i in range(serial_n):
+                    reihenfolge = ("baseline", "materialized") if i % 2 == 0 else ("materialized", "baseline")
+                    for form in reihenfolge:
+                        ms, n_rows = zeit_und_zeilen(env, sqls[form])
+                        serien[form].append(ms)
+                        zeilen_n[form] = n_rows
+                        raw_schreiben(raw_pfad, {
+                            "run_id": run_id,
+                            "phase": phase,
+                            "klasse": fall["klasse"],
+                            "q": fall["q"],
+                            "art": art,
+                            "form": form,
+                            "modus": "serial",
+                            "clients": 1,
+                            "client_id": 0,
+                            "seq": i,
+                            "order": list(reihenfolge),
+                            "latency_ms": round(ms, 3),
+                            "row_count": n_rows,
+                            "recorded": True,
+                        })
                 eintrag = {
                     "klasse": fall["klasse"],
                     "q": fall["q"],
                     "art": art,
-                    "serial": k,
-                    "parallel": {},
+                    "forms": {},
                 }
-                if explain_speichern:
-                    plan = explain(env, sql)
-                    plan_pfad = artifacts / "explain" / f"{phase}__{art}__{fall['q']}.txt"
-                    plan_pfad.write_text(sql + "\n\n" + plan, encoding="utf-8")
-                    eintrag["plan"] = plan_kurz(plan)
-                # Parallel nur für die teuren/kurzen Fälle und die Keyword-/Namensarten
+                for form in ("baseline", "materialized"):
+                    k = kennzahlen(serien[form])
+                    writer.writerow([
+                        phase, fall["klasse"], fall["q"], art, form, "serial", 1,
+                        k["p50_ms"], k["p95_ms"], k["max_ms"], k["n"],
+                    ])
+                    plan = explain(env, sqls[form])
+                    (explain_dir / f"{form}__{art}__{fall['q']}.txt").write_text(
+                        sqls[form] + "\n\n" + plan, encoding="utf-8"
+                    )
+                    ids = query_ids(env, sqls[form])
+                    (results_dir / f"{form}__{art}__{fall['q']}.json").write_text(
+                        json.dumps({"ids": ids, "row_count": len(ids)}, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
+                    eintrag["forms"][form] = {
+                        "serial": k,
+                        "row_count": zeilen_n[form],
+                        "plan": plan_kurz(plan),
+                        "parallel": {},
+                    }
+                    print(
+                        f"{phase} {form} {art} {fall['q']}: serial p50={k['p50_ms']} p95={k['p95_ms']} max={k['max_ms']}",
+                        flush=True,
+                    )
                 if fall["klasse"] in {"sehr_kurz", "kurz", "nicht_treffend", "selten"} and art in {"name", "schluessel", "exakt"}:
                     for clients in (4, 8):
-                        parallel = messen_parallel(env, sql, clients, args.parallel_rounds)
-                        pk = kennzahlen(parallel)
-                        writer.writerow([phase, fall["klasse"], fall["q"], art, "parallel", clients, pk["p50_ms"], pk["p95_ms"], pk["max_ms"], pk["n"]])
-                        eintrag["parallel"][str(clients)] = pk
-                zeilen.append(eintrag)
-                print(
-                    f"{phase} {art} {fall['q']}: serial p50={k['p50_ms']} p95={k['p95_ms']} max={k['max_ms']}",
-                    flush=True,
-                )
-    return {"rows": zeilen}
+                        for form in ("baseline", "materialized"):
+                            werte = []
+                            for runde in range(parallel_rounds):
+                                def einmal(client_id: int, form=form, sql=sqls[form]) -> tuple[int, float, int]:
+                                    ms, n_rows = zeit_und_zeilen(env, sql)
+                                    return client_id, ms, n_rows
+
+                                with ThreadPoolExecutor(max_workers=clients) as pool:
+                                    futs = [pool.submit(einmal, cid) for cid in range(clients)]
+                                    for fut in as_completed(futs):
+                                        cid, ms, n_rows = fut.result()
+                                        werte.append(ms)
+                                        raw_schreiben(raw_pfad, {
+                                            "run_id": run_id,
+                                            "phase": phase,
+                                            "klasse": fall["klasse"],
+                                            "q": fall["q"],
+                                            "art": art,
+                                            "form": form,
+                                            "modus": "parallel",
+                                            "clients": clients,
+                                            "client_id": cid,
+                                            "seq": runde,
+                                            "latency_ms": round(ms, 3),
+                                            "row_count": n_rows,
+                                            "recorded": True,
+                                        })
+                            pk = kennzahlen(werte)
+                            writer.writerow([
+                                phase, fall["klasse"], fall["q"], art, form, "parallel", clients,
+                                pk["p50_ms"], pk["p95_ms"], pk["max_ms"], pk["n"],
+                            ])
+                            eintrag["forms"][form]["parallel"][str(clients)] = pk
+                aggregat.append(eintrag)
+    return {"rows": aggregat}
 
 
-def pruefe_aequivalenz(env, artifacts: Path) -> dict:
+def aequivalenz_aus_dateien(artifacts: Path, phase: str) -> dict:
+    results_dir = artifacts / "results" / phase
     abweichungen = []
+    paare = []
     geprueft = 0
     for fall in suchklassen():
         for art in messarten():
-            try:
-                a = baseline_sql(art, fall["q"])
-                b = variant_materialized_sql(art, fall["q"])
-            except ValueError:
+            base = results_dir / f"baseline__{art}__{fall['q']}.json"
+            mat = results_dir / f"materialized__{art}__{fall['q']}.json"
+            if not base.exists() or not mat.exists():
                 continue
-            ids_a = query_ids(env, a)
-            ids_b = query_ids(env, b)
+            ids_a = json.loads(base.read_text(encoding="utf-8"))["ids"]
+            ids_b = json.loads(mat.read_text(encoding="utf-8"))["ids"]
             geprueft += 1
-            if ids_a != ids_b:
-                abweichungen.append({
-                    "q": fall["q"],
-                    "art": art,
-                    "baseline": ids_a,
-                    "materialized": ids_b,
-                })
-    bericht = {"checked": geprueft, "mismatches": abweichungen, "equivalent": not abweichungen}
-    (artifacts / "equivalence.json").write_text(json.dumps(bericht, indent=2) + "\n", encoding="utf-8")
-    return bericht
-
-
-def timeout_parallel(env, artifacts: Path) -> dict:
-    """8 parallele Baseline-Suchen unter 3s statement_timeout, analog Tipp-Burst."""
-    sql = baseline_sql("name", "zü")
-    clients = 8
-
-    def einmal() -> dict:
-        return timeout_probe(env, sql)
-
-    with ThreadPoolExecutor(max_workers=clients) as pool:
-        werte = [fut.result() for fut in as_completed([pool.submit(einmal) for _ in range(clients)])]
+            gleich = ids_a == ids_b
+            paare.append({
+                "q": fall["q"],
+                "art": art,
+                "equal": gleich,
+                "baseline_n": len(ids_a),
+                "materialized_n": len(ids_b),
+            })
+            if not gleich:
+                abweichungen.append({"q": fall["q"], "art": art, "baseline": ids_a, "materialized": ids_b})
     bericht = {
-        "q": "zü",
-        "art": "name",
-        "clients": clients,
-        "timeouts": sum(1 for w in werte if w.get("timeout")),
-        "runs": werte,
-        "latency": kennzahlen([w["ms"] for w in werte]),
+        "phase": phase,
+        "checked": geprueft,
+        "mismatches": abweichungen,
+        "equivalent": not abweichungen,
+        "pairs": paare,
     }
-    (artifacts / "timeout-parallel-3s.json").write_text(json.dumps(bericht, indent=2) + "\n", encoding="utf-8")
+    (artifacts / f"equivalence-{phase}.json").write_text(json.dumps(bericht, indent=2) + "\n", encoding="utf-8")
     return bericht
+
+
+def p95_vergleiche(phase_block: dict) -> dict:
+    schneller = langsamer = gleich = 0
+    details = []
+    for row in phase_block["rows"]:
+        a = row["forms"]["baseline"]["serial"]["p95_ms"]
+        b = row["forms"]["materialized"]["serial"]["p95_ms"]
+        if b < a:
+            schneller += 1
+            richtung = "materialized_schneller"
+        elif b > a:
+            langsamer += 1
+            richtung = "materialized_langsamer"
+        else:
+            gleich += 1
+            richtung = "gleich"
+        details.append({
+            "q": row["q"],
+            "art": row["art"],
+            "baseline_p95_ms": a,
+            "materialized_p95_ms": b,
+            "richtung": richtung,
+        })
+    return {
+        "n": len(details),
+        "materialized_schneller": schneller,
+        "materialized_langsamer": langsamer,
+        "gleich": gleich,
+        "details": details,
+    }
+
+
+def land_p95_spannen(phase_block: dict) -> dict:
+    werte = {
+        "baseline": [],
+        "materialized": [],
+    }
+    for row in phase_block["rows"]:
+        if row["art"] != "land":
+            continue
+        werte["baseline"].append(row["forms"]["baseline"]["serial"]["p95_ms"])
+        werte["materialized"].append(row["forms"]["materialized"]["serial"]["p95_ms"])
+    def spanne(xs: list[float]) -> dict:
+        return {"min": min(xs), "max": max(xs), "n": len(xs)} if xs else {}
+    return {"baseline": spanne(werte["baseline"]), "materialized": spanne(werte["materialized"])}
+
+
+def skript_hashes() -> dict[str, str]:
+    hashes = {}
+    for pfad in sorted(HIER.iterdir()):
+        if pfad.is_file():
+            hashes[pfad.name] = sha256_datei(pfad)
+    return hashes
 
 
 def schreibe_sha256(artifacts: Path) -> None:
@@ -458,39 +519,206 @@ def schreibe_sha256(artifacts: Path) -> None:
     for pfad in sorted(p for p in artifacts.rglob("*") if p.is_file() and p.name != "SHA256SUMS"):
         rel = pfad.relative_to(artifacts).as_posix()
         zeilen.append(f"{sha256_datei(pfad)}  {rel}")
-    (artifacts / "SHA256SUMS").write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+    ziel = artifacts / "SHA256SUMS"
+    ziel.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+    with ziel.open("a", encoding="utf-8") as fh:
+        fh.flush()
+        os.fsync(fh.fileno())
 
 
-def timeout_proben(env, artifacts: Path) -> list[dict]:
-    proben = []
-    for q, art in (("zü", "schluessel"), ("ja", "schluessel"), ("abcxyz", "name"), ("züt", "schluessel"), ("ja", "name")):
-        sql = baseline_sql(art, q)
-        ergebnis = timeout_probe(env, sql)
-        ergebnis.update({"q": q, "art": art, "form": "baseline"})
-        proben.append(ergebnis)
-        sql_m = variant_materialized_sql(art, q)
-        ergebnis_m = timeout_probe(env, sql_m)
-        ergebnis_m.update({"q": q, "art": art, "form": "materialized"})
-        proben.append(ergebnis_m)
-    (artifacts / "timeout-probe-3s.json").write_text(json.dumps(proben, indent=2) + "\n", encoding="utf-8")
-    # statement_timeout zurücksetzen
-    return proben
+def safety_check_only(args: argparse.Namespace) -> int:
+    work = Path(args.workdir)
+    artifacts = Path(args.artifacts)
+    arbeits_und_artefaktverzeichnisse_pruefen(work, artifacts)
+    neues_verzeichnis(work)
+    neues_verzeichnis(artifacts)
+    sock = work / "sock"
+    neues_verzeichnis(sock)
+    port = freier_lokaler_port()
+    env = isolierte_pg_umgebung(sock, port, os.environ.get("USER", "ubuntu"), DB)
+    nachweis = safety_env_nachweis(env, sock, port)
+    (artifacts / "safety-env.json").write_text(json.dumps(nachweis, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"ok": True, "mode": "safety-check-only", "workdir": str(work), "artifacts": str(artifacts)}))
+    return 0
 
 
-def schreibe_tabellen(artifacts: Path, zusammenfassung: dict) -> None:
-    pfad = artifacts / "summary-serial.csv"
-    with pfad.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(["phase", "klasse", "q", "art", "p50_ms", "p95_ms", "max_ms", "index", "uses_population_idx", "uses_name_trgm", "uses_keywords_trgm"])
-        for phase in ("ohne_analyze", "nach_analyze", "stats_1000", "materialized"):
-            for row in zusammenfassung[phase]["rows"]:
-                plan = row.get("plan") or {}
-                writer.writerow([
-                    phase, row["klasse"], row["q"], row["art"],
-                    row["serial"]["p50_ms"], row["serial"]["p95_ms"], row["serial"]["max_ms"],
-                    plan.get("index"), plan.get("uses_population_idx"), plan.get("uses_name_trgm"), plan.get("uses_keywords_trgm"),
-                ])
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workdir", required=True)
+    parser.add_argument("--artifacts", required=True)
+    parser.add_argument("--serial-n", type=int, default=15)
+    parser.add_argument("--warmup", type=int, default=3)
+    parser.add_argument("--parallel-rounds", type=int, default=4)
+    parser.add_argument("--safety-check-only", action="store_true")
+    args = parser.parse_args()
+
+    try:
+        if args.safety_check_only:
+            return safety_check_only(args)
+        code = voller_lauf(args)
+        artifacts = Path(args.artifacts)
+        # Prüfsummen erst nach Cluster-Stopp und geschlossenen Logs.
+        if artifacts.is_dir() and (artifacts / "cluster-stop.json").is_file():
+            schreibe_sha256(artifacts)
+        return code
+    except SafetyError as exc:
+        print(f"SAFETY ABORT: {exc}", file=sys.stderr)
+        return 2
+
+
+def voller_lauf(args: argparse.Namespace) -> int:
+    selbstcheck()
+    assert ort_namensfilter("Thailand") and 'name.ilike."Thailand%"' in ort_namensfilter("Thailand")
+
+    work = Path(args.workdir)
+    artifacts = Path(args.artifacts)
+    arbeits_und_artefaktverzeichnisse_pruefen(work, artifacts)
+    neues_verzeichnis(work)
+    neues_verzeichnis(artifacts)
+    (artifacts / "explain").mkdir()
+    (artifacts / "results").mkdir()
+    (artifacts / "logs").mkdir()
+
+    run_id = f"p1r1-{uuid.uuid4().hex}"
+    user = os.environ.get("USER", "ubuntu")
+    pgdata = work / "pgdata"
+    sock = work / "sock"
+    neues_verzeichnis(sock)
+    port = freier_lokaler_port()
+    log = artifacts / "logs" / "postgres.log"
+    csv_pfad = work / "places_synth.csv"
+    env = isolierte_pg_umgebung(sock, port, user, DB)
+    nachweis = safety_env_nachweis(env, sock, port)
+    (artifacts / "safety-env.json").write_text(json.dumps(nachweis, indent=2) + "\n", encoding="utf-8")
+
+    meta = {
+        "auftrag": "PLACES-P1-R1",
+        "run_id": run_id,
+        "postgres_bin": lauf([str(PG_BIN / "postgres"), "--version"]).stdout.strip(),
+        "seed": 20261226,
+        "serial_n": args.serial_n,
+        "warmup": args.warmup,
+        "parallel_rounds": args.parallel_rounds,
+        "port": port,
+        "socket_dir": str(sock),
+        "pgdata": str(pgdata),
+        "workdir": str(work),
+        "artifacts": str(artifacts),
+        "script_sha256": skript_hashes(),
+        "phase_order": [
+            "load_without_analyze",
+            "analyze_default_ab",
+            "statistics_1000_ab",
+            "reset_default_statistics_ab",
+        ],
+        "ab_order": "ABBA: gerade seq baseline dann materialized, ungerade umgekehrt",
+        "hinweis": "Nur lokaler Wegwerf-Cluster. Keine hosted DB.",
+    }
+    (artifacts / "run-meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+
+    pid = None
+    cluster_gestoppt = False
+    try:
+        pid = cluster_starten(pgdata, sock, log, port, run_id, user)
+        cluster_identitaet_pruefen(pgdata, run_id, erwartete_pid=pid, port=port)
+        admin_env = isolierte_pg_umgebung(sock, port, user, "postgres")
+        psql(admin_env, f"CREATE DATABASE {DB}", db="postgres")
+        psql_file(env, HIER / "schema.sql")
+        lauf([sys.executable, str(HIER / "generate_catalog.py"), "--out", str(csv_pfad)])
+        katalog_hash = sha256_datei(csv_pfad)
+        (artifacts / "catalog.sha256").write_text(f"{katalog_hash}  places_synth.csv\n", encoding="utf-8")
+        (artifacts / "places_synth.csv").write_bytes(csv_pfad.read_bytes())
+        psql(
+            env,
+            "\\copy public.places (id, source, source_id, name, typ, country, country_code, region, lat, lon, iata, keywords, updated_at, population, feature_code) "
+            f"FROM '{csv_pfad}' WITH (FORMAT csv, HEADER true, NULL '')",
+        )
+        katalog_ohne = katalog_lesen(env)
+        (artifacts / "catalog-before-analyze.json").write_text(json.dumps(katalog_ohne, indent=2) + "\n", encoding="utf-8")
+
+        psql(env, "ANALYZE public.places")
+        planner_default = planner_lesen(env)
+        stats_default = statistik_lesen(env)
+        (artifacts / "planner-analyze-default.json").write_text(
+            json.dumps({"planner": planner_default, "column_statistics": stats_default}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        katalog = katalog_lesen(env)
+        (artifacts / "catalog-after-analyze.json").write_text(json.dumps(katalog, indent=2) + "\n", encoding="utf-8")
+
+        phase_analyze = messen_ab_phase(
+            env, artifacts, "analyze_default_ab", run_id, args.serial_n, args.warmup, args.parallel_rounds, pgdata, pid, port
+        )
+        eq_analyze = aequivalenz_aus_dateien(artifacts, "analyze_default_ab")
+
+        psql(
+            env,
+            "ALTER TABLE public.places ALTER COLUMN name SET STATISTICS 1000;"
+            "ALTER TABLE public.places ALTER COLUMN keywords SET STATISTICS 1000;"
+            "ALTER TABLE public.places ALTER COLUMN population SET STATISTICS 1000;"
+            "ANALYZE public.places;",
+        )
+        (artifacts / "planner-stats-1000.json").write_text(
+            json.dumps({"planner": planner_lesen(env), "column_statistics": statistik_lesen(env)}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        phase_stats = messen_ab_phase(
+            env, artifacts, "statistics_1000_ab", run_id, args.serial_n, args.warmup, args.parallel_rounds, pgdata, pid, port
+        )
+        eq_stats = aequivalenz_aus_dateien(artifacts, "statistics_1000_ab")
+
+        psql(
+            env,
+            "ALTER TABLE public.places ALTER COLUMN name SET STATISTICS -1;"
+            "ALTER TABLE public.places ALTER COLUMN keywords SET STATISTICS -1;"
+            "ALTER TABLE public.places ALTER COLUMN population SET STATISTICS -1;"
+            "ANALYZE public.places;",
+        )
+        (artifacts / "planner-analyze-reset.json").write_text(
+            json.dumps({"planner": planner_lesen(env), "column_statistics": statistik_lesen(env)}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        phase_reset = messen_ab_phase(
+            env, artifacts, "analyze_reset_ab", run_id, args.serial_n, args.warmup, args.parallel_rounds, pgdata, pid, port
+        )
+        eq_reset = aequivalenz_aus_dateien(artifacts, "analyze_reset_ab")
+
+        zusammenfassung = {
+            "meta": meta,
+            "catalog_sha256": katalog_hash,
+            "catalog": katalog,
+            "analyze_default_ab": phase_analyze,
+            "statistics_1000_ab": phase_stats,
+            "analyze_reset_ab": phase_reset,
+            "equivalence": {
+                "analyze_default_ab": eq_analyze,
+                "statistics_1000_ab": eq_stats,
+                "analyze_reset_ab": eq_reset,
+            },
+            "p95_compare": {
+                "analyze_default_ab": p95_vergleiche(phase_analyze),
+                "statistics_1000_ab": p95_vergleiche(phase_stats),
+                "analyze_reset_ab": p95_vergleiche(phase_reset),
+            },
+            "land_p95": {
+                "analyze_default_ab": land_p95_spannen(phase_analyze),
+                "statistics_1000_ab": land_p95_spannen(phase_stats),
+                "analyze_reset_ab": land_p95_spannen(phase_reset),
+            },
+        }
+        (artifacts / "summary.json").write_text(json.dumps(zusammenfassung, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({"ok": True, "run_id": run_id, "rows": katalog["rows"], "artifacts": str(artifacts)}, indent=2))
+        return 0
+    finally:
+        if pid is not None and not cluster_gestoppt:
+            cluster_stoppen_nur_eigen(pgdata, run_id, pid, port)
+            cluster_gestoppt = True
+            (artifacts / "cluster-stop.json").write_text(
+                json.dumps({"run_id": run_id, "pid": pid, "stopped": True, "postmaster_pid_present": (pgdata / "postmaster.pid").exists()}, indent=2)
+                + "\n",
+                encoding="utf-8",
+            )
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

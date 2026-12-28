@@ -1,36 +1,42 @@
 # PLACES-P1 – Isolierte Diagnose der `places`-Statement-Timeouts
 
-Stand: 26. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 14», PLACES-P1  
-Basis: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
+Stand Erstlauf: 26. Dezember 2026  
+Stand R1: 28. Dezember 2026  
+Auftrag Erstlauf: «Jetnity Arbeitsplan Update 14», PLACES-P1  
+Auftrag R1: «Jetnity Arbeitsplan Update 15», PLACES-P1-R1  
+Basis Erstlauf: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
+Historischer Diagnose-Head: `a9ac2177263dc8b920449de904af12809153f952`  
 Art: rein isolierte lokale Diagnose. Keine Produkt-, Index-, Migrations- oder Production-Änderung.  
 CHF 0. Keine hosted Dev-/Prod-Datenbank. Keine Production-Daten.
 
-Dieser Bericht stoppt vor jeder Produkt- oder Indexkorrektur.
+Dieser Bericht stoppt vor jeder Produkt- oder Indexkorrektur. PLACES-P2 bleibt HOLD.
+
+Die Abschnitte 3–9 beschreiben den historischen Lauf `a9ac2177`. Die R1-Nacharbeit steht in den Abschnitten 13–17. Die beiden Läufe haben unterschiedliche Statistik- und Reihenfolgebedingungen und dürfen nicht zu einer Zahl vermischt werden.
 
 ## 1. Kernergebnis
 
-Die wiederkehrenden Timeouts passen zu einem reproduzierbaren Planner-Muster der bestehenden Ortssuche:
+Die lokale Ursachenanalyse bleibt: Der Planner kann bei kurzen und umlautgefalteten Suchen `places_population_id_idx` wählen und bei weniger als 40 Treffern fast den ganzen Katalog prüfen.
 
-1. Die App fragt `public.places` mit `ILIKE` auf `name` bzw. `keywords`, filtert die Rolle und sortiert `ORDER BY population DESC NULLS LAST, id ASC LIMIT 40`.
-2. Bei kurzen und umlautgefalteten Begriffen (`zü`, `zür`, `züri`, `züt`, `Zürich`) wählt der Planner oft `places_population_id_idx` und prüft die `ILIKE`-Filter erst auf dem Heap.
-3. Wenn weniger als 40 Zeilen passen, läuft dieser Scan über praktisch die ganze Tabelle. Lokal: **299981 von 300000** Zeilen verworfen, **~129700** Shared-Buffer-Hits, `Rows Removed by Filter: 299981`.
-4. Nach dem Messlauf las `places_population_id_idx` **588000000** Indextupel bei **2833** Scans, also **~207554 Tupel/Scan**. PLACES-P0 hatte **~201758 Tupel/Aufruf**. Das ist dasselbe Lastbild.
-5. `ANALYZE` allein behebt das Muster nicht. Ein höheres Statistikziel (`1000`) behebt es ebenfalls nicht und verschlechterte einzelne Parallelmessungen.
-6. Eine semantisch gleiche Query-Form (`WITH hits AS MATERIALIZED (…)`) verhinderte den Populationsscan und senkte die schlechteste serielle Namenssuche `Zürich` von **P50 904 ms / P95 1169 ms / Max 1312 ms** auf **307 / 332 / 336 ms**. Die 56 geprüften Ergebnislisten blieben id-gleich.
-7. Parallelität verstärkt denselben Scan: 8 Clients, Baseline nach `ANALYZE`, Namenssuche `züri` **P50 1272 ms / P95 1450 ms / Max 1519 ms**. Der lokale 3-s-`statement_timeout` wurde in dieser VM nicht erreicht. Die Production-Timeouts von ~3006–3109 ms bleiben damit als gleiche Planform unter härterer Host-/Cache-/Parallel-Last plausibel, sind hier aber nicht als `57014` nachgestellt.
+R1 bestätigt dasselbe Planmuster unter kontrolliertem A/B:
 
-**Hauptursache:** Index-/Planner-Wahl des Populations-Sortierindexes plus Selektivität kurzer und gefalteter `ILIKE`-Muster, nicht ein fehlender Trigram-Index und nicht fehlende `ANALYZE`-Statistik allein.
+- Default-`ANALYZE`, Namenssuche `zü`: Baseline Parallel-Index-Scan auf `places_population_id_idx`, 378.937 ms, 130671 Buffer-Hits. `MATERIALIZED`: Parallel Seq Scan, 194.057 ms, 6422 Buffer-Hits.
+- Default-`ANALYZE`, Namenssuche `Zürich`: Baseline 842.556 ms Populationsscan, `MATERIALIZED` 298.914 ms Seq-Scan. Beide 9 Treffer.
+- Ergebnisäquivalenz R1: 56/56 je Statistikphase, dreimal, 0 Abweichungen.
+
+`MATERIALIZED` ist **kein** pauschaler Ersatz. Unter Default-`ANALYZE` waren von 56 seriellen P95-Vergleichen 30 schneller und 26 langsamer. Unter Statistikziel 1000: 28 schneller, 28 langsamer. Nach Rücksetzen auf Default: 34 schneller, 22 langsamer. Gezählt sind Messwertänderungen, keine Signifikanztests.
+
+Nicht bewiesen ist, dass derselbe Plan die Production-Timeouts verursacht. Dafür fehlt der gesondert freizugebende Production-Nachweis. PLACES-P2 bleibt HOLD.
 
 ## 2. Grenzen
 
-- Nur neue Dateien unter `scripts/places-suche-p1/**` und dieses Dokument.
-- `docs/ACTIVE_WORK_STATUS.md` und andere Statusdateien bleiben unverändert, weil der Auftrag den Dateikorridor darauf beschränkt.
-- Synthetischer Katalog, Seed `20261226`, 300000 Zeilen. Keine GeoNames-/Production-Kopie.
-- Lokaler Heap **50 MB**, Gesamtrelation **129 MB**. PLACES-P0 nannte Production **~226.5 MiB**. Die Planform ist vergleichbar, die absoluten Millisekunden sind es nicht 1:1.
-- Gemessen wurde die rekonstruierte SQL-Form, nicht PostgREST selbst und nicht die Next.js-Route.
-- Client-Latenzen enthalten den `psql`-Prozessstart. `EXPLAIN (ANALYZE, BUFFERS)` liegt nur für die lokale Diagnose-DB vor.
-- STOP: keine Empfehlung wird in diesem Slice umgesetzt.
+- Schreibkorridor: `docs/PLACES_SUCHE_P1_2026-12-26.md` und `scripts/places-suche-p1/**`.
+- `docs/ACTIVE_WORK_STATUS.md` bleibt unverändert.
+- Synthetischer Katalog, Seed `20261226`, 300000 Zeilen. Keine Production-Kopie.
+- Historische Evidence von `a9ac2177` bleibt unverändert. R1 schreibt nur neue Verzeichnisse.
+- Gemessen wurde die rekonstruierte SQL-Form, nicht PostgREST und nicht die Next.js-Route.
+- Client-Latenzen enthalten den `psql`-Prozessstart.
+- Kein Zugriff auf Hosted Dev oder Production.
+- Keine Synchronisierung auf aktuelles `main`.
 
 ## 3. Nachbau aus dem Repository
 
@@ -42,254 +48,205 @@ Gelesen auf `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`:
 | `supabase/migrations/20260820120000_places_referenz.sql` | Tabelle `places`, GIN `places_name_trgm` / `places_keywords_trgm`, `places_typ_idx` |
 | `supabase/migrations/20261101202029_places_search_quality_metadata.sql` | `population`, `feature_code`, `places_country_typ_idx`, `places_population_id_idx` |
 | `app/api/search/places/route.ts` | `.or(filter).order('population', desc, nulls last).order('id').limit(...)` |
-| `lib/places/suche.ts` | `ortNamensfilter`, `ortExaktfilter`, `ortSchluesselfilter`, `ortLandAliasExaktfilter`, Umlautvarianten |
+| `lib/places/suche.ts` | Namens-, Exact-, Keyword- und Länderfilter, Umlautvarianten |
 | `lib/places/suche-lauf.ts` | parallele Arten `name` + `exakt`, danach `land` / `schluessel` |
-| `lib/airports/normalisieren.ts` | `sucheVarianten`: Rohform, klein, diakritikfrei, Umlautexpansion |
+| `lib/airports/normalisieren.ts` | `sucheVarianten` |
 
-Sieben gültige Indexe, analog P0: PK, Unique `(source, source_id)`, zwei Trigram-GIN, `typ`, `(country_code, typ)`, `(population DESC NULLS LAST, id)`.
+Sieben Indexe: PK, Unique `(source, source_id)`, zwei Trigram-GIN, `typ`, `(country_code, typ)`, `(population DESC NULLS LAST, id)`.
 
-Echte Namenssuche für `zü` nach Umlautfaltung:
+`zü` erzeugt die Varianten `zü`, `zu`, `zue`. `Zürich` erzeugt `Zürich`, `zürich`, `zurich`, `zuerich`. `ORT_ABFRAGE = 40`. Rolle `ziel`: `typ <> 'airport'`.
 
-```sql
-SELECT id, source, source_id, name, typ, country, country_code, region,
-       lat, lon, iata, keywords, population, feature_code
-FROM public.places
-WHERE typ <> 'airport'
-  AND (
-    name ILIKE 'zü%' OR name ILIKE '% zü%'
-    OR name ILIKE 'zu%' OR name ILIKE '% zu%'
-    OR name ILIKE 'zue%' OR name ILIKE '% zue%'
-    OR iata = 'ZUE'
-  )
-ORDER BY population DESC NULLS LAST, id ASC
-LIMIT 40;
-```
+## 4. Historische Methodik `a9ac2177`
 
-`zü` erzeugt die Varianten `zü`, `zu`, `zue`. `Zürich` erzeugt `Zürich`, `zürich`, `zurich`, `zuerich`. Genau diese kurzen ASCII-Präfixe machen den Populationsscan attraktiv und gleichzeitig unfähig, nach 40 Treffern früh zu stoppen, wenn insgesamt weniger als 40 Zeilen passen.
+1. PostgreSQL 16.16, Port 55432, Arbeitsverzeichnis `/tmp/places-suche-p1`.
+2. 300000 synthetische Zeilen, `autovacuum = off`.
+3. 3 Warmups, 15 serielle Läufe, parallel 4 und 8 für kurze Klassen.
+4. Phasen nacheinander: ohne `ANALYZE`; nach `ANALYZE`; `SET STATISTICS 1000`; danach `MATERIALIZED` ohne Rücksetzen der Statistik.
+5. Genau diese letzte Reihenfolge vermischt Query-Form und Statistikziel. R1 korrigiert das.
 
-Keyword-Nachzug für `zü`:
-
-```sql
-keywords ILIKE '%zü%' OR keywords ILIKE '%zu%' OR keywords ILIKE '%zue%'
-```
-
-`ORT_ABFRAGE = 40`. Rolle `ziel`: `typ <> 'airport'`.
-
-## 4. Methodik
-
-1. Eigener PostgreSQL-16.16-Cluster auf `127.0.0.1:55432`, Datenverzeichnis unter `/tmp/places-suche-p1`, `pg_trgm` 1.6.
-2. Schema aus den Migrationen, ohne übrige App-Tabellen.
-3. Deterministischer Katalog: 250 Länder, 13344 Regionen, 100822 Städte, 175037 Inseln, 10547 Flughäfen. Gepflanzt u. a. `Zürich`, `Japan`, `Yokohama`, `Jakarta`, Umlaute, Keyword-Aliase.
-4. `autovacuum = off`, damit die Phase ohne `ANALYZE` messbar bleibt.
-5. Je Suchklasse und Abfrageart: 3 Warmups, 15 serielle Läufe, daraus P50/P95/Max. Für kurze, seltene und nicht treffende Begriffe zusätzlich 4 und 8 parallele Clients, 4 Runden.
-6. `EXPLAIN (ANALYZE, BUFFERS)` nur lokal.
-7. Phasen: ohne `ANALYZE`; nach `ANALYZE`; nach `SET STATISTICS 1000` auf `name`/`keywords`/`population` plus `ANALYZE`; Query-Form `MATERIALIZED`.
-8. Äquivalenz: dieselben 56 Filter, Vergleich der zurückgegebenen `id`-Listen inklusive Reihenfolge.
-9. 3-s-`statement_timeout`-Probe seriell und mit 8 Clients.
-
-Reproduktion:
-
-```bash
-python3 scripts/places-suche-p1/run_diagnosis.py \
-  --workdir /tmp/places-suche-p1 \
-  --artifacts /opt/cursor/artifacts/places-suche-p1
-```
-
-Rohdaten: `/opt/cursor/artifacts/places-suche-p1/` inklusive `SHA256SUMS`.
-
-Suchklassen:
-
-| Klasse | Begriffe |
-| --- | --- |
-| sehr kurz | `ja`, `zü` |
-| kurz | `zür`, `züri`, `japa`, `züt` |
-| mittel/selektiv | `japan`, `zurich` |
-| lang/selektiv | `yokohama` |
-| Umlaute | `zürich`, `Zürich` |
-| selten | `qxv` |
-| nicht treffend | `abcxyz`, `zzzxq` |
-
-Abfragearten: `name`, `exakt`, `schluessel`, `land`.
+Historische Rohaggregate: `/opt/cursor/artifacts/places-suche-p1/`. Dieser Bestand wurde in R1 nicht überschrieben.
 
 ## 5. Katalog und Indexe lokal
 
-| Merkmal | Wert |
+Beide Läufe: 300000 Zeilen, Heap 52559872 Bytes, Gesamt 134782976 Bytes, `pg_trgm` 1.6. R1-Katalog-SHA-256: `464f762fb495d6444a3d7b21d2dc40f1140a8c40addd21c2ecf2e9206f7eb5ea`.
+
+## 6. Historische Ausführungspläne `a9ac2177`
+
+`nach_analyze`, Namenssuche `zü`: Parallel Index Scan `places_population_id_idx`, 334.621 ms, 130735 Buffer-Hits, 29 Treffer.
+
+`nach_analyze`, Namenssuche `Zürich`: Index Scan `places_population_id_idx`, 904.664 ms, 299991 Zeilen verworfen, 9 Treffer.
+
+`materialized` nach vorherigem Statistikziel 1000, Namenssuche `zü`: Parallel Seq Scan, 197.098 ms, 6422 Buffer-Hits. Diese `MATERIALIZED`-Zahlen des Erstlaufs sind **nicht** der kontrollierte A/B-Vergleich.
+
+## 7. Historische Messwerte `a9ac2177`
+
+Die folgenden Zahlen gehören nur zum Erstlauf. Der Vergleich 1169 ms gegen 332 ms für `Zürich` vermischt Default-Statistik der Baseline mit Statistikziel 1000 der `MATERIALIZED`-Phase.
+
+### 7.1 Historische serielle Namenssuche
+
+| Klasse / Begriff | ohne ANALYZE P50/P95/Max | nach ANALYZE | Stats 1000 | MATERIALIZED nach Stats 1000 |
+| --- | --- | --- | --- | --- |
+| `zü` | 646 / 760 / 865 | 345 / 366 / 379 | 374 / 417 / 431 | 208 / 245 / 260 |
+| `ja` | 280 / 334 / 347 | 11 / 12 / 12 | 14 / 17 / 17 | 13 / 15 / 16 |
+| `Zürich` | 284 / 312 / 315 | 904 / 1169 / 1312 | 481 / 531 / 535 | 307 / 332 / 336 |
+
+### 7.2 Historische Länderabfragen, unabhängig nachgerechnet durch den TL
+
+| Phase | P95-Spannweite |
 | --- | --- |
-| Zeilen | 300000 |
-| Heap | 52559872 Bytes (~50 MB) |
-| Gesamt | 134782976 Bytes (~129 MB) |
-| `places_name_trgm` | 16146432 Bytes |
-| `places_keywords_trgm` | 19931136 Bytes |
-| `places_population_id_idx` | 17227776 Bytes |
-| `pg_trgm` | 1.6 |
+| ohne ANALYZE | 8.8–19.6 ms |
+| nach ANALYZE | 10.9–29.6 ms |
+| Statistikziel 1000 | 24.9–123.9 ms |
+| MATERIALIZED nach Stats 1000 | 26.0–84.2 ms |
 
-Zusammensetzung entspricht dem dokumentierten Katalogschnitt vom 1. November 2026 plus Flughäfen, nicht dem Production-Bytevolumen.
+Die frühere Aussage, Länderabfragen seien in allen Phasen bei etwa 9–30 ms geblieben, ist falsch und gilt nicht mehr.
 
-## 6. Ausführungspläne
+Historische 56 P95-Vergleiche des TL: `MATERIALIZED` gegen ANALYZE-Baseline 17 schneller / 39 langsamer; gegen dieselbe Statistikstufe 1000 37 schneller / 19 langsamer.
 
-### 6.1 Teurer Populationsscan
+## 8. Historische Ursachentrennung `a9ac2177`
 
-`nach_analyze`, Namenssuche `zü`:
+Hauptbild unverändert: Populationsindex plus geringe Selektivität kurzer Muster. Statistik und Parallelität verstärken. Fehlender Trigram-Index ist nicht die Ursache.
 
-- `Parallel Index Scan using places_population_id_idx`
-- `Rows Removed by Filter: 99990` je Worker, 3 Loops
-- `Buffers: shared hit=130735`
-- `Execution Time: 334.621 ms`
-- nur 29 Treffer, Limit 40 nicht füllbar
+## 9. Historische Äquivalenz `a9ac2177`
 
-`nach_analyze`, Namenssuche `Zürich`:
-
-- `Index Scan using places_population_id_idx`
-- `Rows Removed by Filter: 299991`
-- `Buffers: shared hit=129692`
-- `Execution Time: 904.664 ms`
-- 9 Treffer
-
-`ohne_analyze`, Namenssuche `zür`: derselbe Scan, 622 ms, 299981 Zeilen verworfen.
-
-Das ist die lokale Entsprechung der P0-Beobachtung: viele Indextupel je Aufruf des Populationsindexes.
-
-### 6.2 Günstiger Trigram-Plan
-
-`nach_analyze`, Namenssuche `ja`:
-
-- `Bitmap Index Scan on places_name_trgm`
-- 19 Treffer
-- `Execution Time: 3.476 ms`
-
-`nach_analyze`, Keyword `japa` und `zürich`: Trigram-Bitmap, wenige Millisekunden.
-
-Lange, selektive oder klar nicht treffende Begriffe (`japan`, `yokohama`, `abcxyz`) bleiben im Trigram-Plan und unter ~20 ms seriell.
-
-### 6.3 MATERIALIZED-Variante
-
-`materialized`, Namenssuche `zü`:
-
-- `Parallel Seq Scan`, kein Populationsindex
-- `Buffers: shared hit=6422` statt ~130000
-- `Execution Time: 197.098 ms`
-- dieselben 29 Treffer
-
-Der Seq-Scan ist billiger als der Populations-Heap-Walk, bleibt aber teurer als ein brauchbarer Trigram-Plan. Für 2-Zeichen-`ILIKE` kann `pg_trgm` oft keine stabilen Trigramme bilden; `zu%`/`zur%` sind zusätzlich wenig selektiv.
-
-## 7. Messwerte
-
-Alle Werte in Millisekunden, Client-Seite. Phase **nach `ANALYZE`** ist die realistische Baseline, weil Production-Statistiken vorhanden sein sollten. «Ohne ANALYZE» zeigt den Statistik-Effekt nach einem frischen Load.
-
-### 7.1 Schlechteste serielle Namenssuche je Klasse, Baseline nach ANALYZE vs. Varianten
-
-| Klasse / Begriff | ohne ANALYZE P50/P95/Max | nach ANALYZE P50/P95/Max | Stats 1000 P50/P95/Max | MATERIALIZED P50/P95/Max |
-| --- | --- | --- | --- | --- |
-| sehr kurz `zü` | 646 / 760 / 865 | 345 / 366 / 379 | 374 / 417 / 431 | 208 / 245 / 260 |
-| sehr kurz `ja` | 280 / 334 / 347 | 11 / 12 / 12 | 14 / 17 / 17 | 13 / 15 / 16 |
-| kurz `zür` | 656 / 764 / 813 | 347 / 366 / 369 | 370 / 419 / 447 | 211 / 235 / 240 |
-| kurz `züri` | 650 / 737 / 766 | 342 / 363 / 364 | 351 / 361 / 365 | 218 / 233 / 240 |
-| kurz `züt` | 645 / 679 / 686 | 343 / 388 / 416 | 333 / 356 / 372 | 218 / 243 / 248 |
-| kurz `japa` | 274 / 308 / 330 | 12 / 14 / 14 | 14 / 16 / 17 | 14 / 15 / 15 |
-| mittel `japan` | 13 / 16 / 17 | 14 / 16 / 18 | 14 / 15 / 16 | 15 / 20 / 20 |
-| lang `yokohama` | 15 / 18 / 21 | 17 / 22 / 22 | 17 / 18 / 18 | 16 / 18 / 22 |
-| Umlaut `zürich` | 210 / 238 / 286 | 353 / 381 / 392 | 345 / 381 / 383 | 220 / 227 / 229 |
-| Umlaut `Zürich` | 284 / 312 / 315 | 904 / 1169 / 1312 | 481 / 531 / 535 | 307 / 332 / 336 |
-| selten `qxv` | 289 / 351 / 377 | 98 / 117 / 120 | 94 / 110 / 119 | 87 / 96 / 97 |
-| nicht treffend `abcxyz` | 12 / 13 / 13 | 14 / 18 / 19 | 17 / 19 / 19 | 15 / 15 / 16 |
-
-`ANALYZE` macht `ja` und `japa` schnell, weil der Planner dann den Trigram-Index nimmt. `zü`/`zür`/`Zürich` bleiben teuer. `Zürich` wurde nach `ANALYZE` sogar langsamer als ohne Statistik, weil der Plan auf den Populationsscan kippte (EXPLAIN 905 ms).
-
-### 7.2 Klassenüberblick seriell, alle vier Abfragearten, nach ANALYZE
-
-| Klasse | Median der P50 | schlechteste P95 | schlechtestes Max | schlechtester Fall |
-| --- | --- | --- | --- | --- |
-| sehr kurz | 74 | 366 | 379 | `name`/`zü` |
-| kurz | 16 | 388 | 416 | `name`/`züt` |
-| mittel/selektiv | 13 | 18 | 21 | `name`/`zurich` |
-| lang/selektiv | 14 | 23 | 23 | `exakt`/`yokohama` |
-| Umlaute | 24 | 1169 | 1312 | `name`/`Zürich` |
-| selten | 54 | 119 | 123 | `exakt`/`qxv` |
-| nicht treffend | 12 | 18 | 19 | `name`/`abcxyz` |
-
-Die Länder-Nachzüge blieben in allen Phasen bei etwa 9–30 ms. Der Timeout-Pfad ist die Namens-/Exact-Suche mit Populationssortierung, nicht der Länderfilter.
-
-### 7.3 Parallel, 8 Clients, Namenssuche nach ANALYZE
-
-| Begriff | P50 | P95 | Max |
-| --- | --- | --- | --- |
-| `ja` | 21 | 27 | 29 |
-| `zü` | 1203 | 1368 | 1432 |
-| `zür` | 1178 | 1386 | 1408 |
-| `züri` | 1272 | 1450 | 1519 |
-| `züt` | 1252 | 1404 | 1413 |
-| `japa` | 26 | 30 | 32 |
-| `qxv` | 399 | 484 | 503 |
-| `abcxyz` | 27 | 37 | 41 |
-
-4 Clients, `zü` Name: P50 598 / P95 844 / Max 910.
-
-`MATERIALIZED`, 8 Clients, `zü` Name: P50 1007 / P95 1196 / Max 1212. Besser als Baseline, unter Last aber weiter klar über 1 s, weil der Seq-Scan bleibt.
-
-Stats 1000, 8 Clients, `zü` Name: P50 1485 / P95 1839 / Max 1972. Schlechter als die Default-Statistik.
-
-Eine App-Suche startet `name` und `exakt` parallel. Schon ein Tastendruck kann zwei teure Populationsscans erzeugen. Tippen von `zü` → `zür` → `züri` erzeugt überlappende Bursts.
-
-### 7.4 Timeout-Probe 3 s
-
-Seriell, nach dem Messlauf: keine `57014`. 8 parallele Baseline-Namenssuchen `zü`: 0 Timeouts, P50 1281 / P95 1494 / Max 1536 ms.
-
-Lokal also **kein** nachgestellter 3-s-Abbruch. Die Planform und die ~207k Tupel/Scan stimmen mit P0 überein. Die Production-Dauer von ~3.0–3.1 s ist mit grösserer Relation, kälterem Cache, RLS/PostgREST und überlappenden Tipp-Bursts vereinbar, hier aber nicht als Timeout-Ereignis bewiesen.
-
-## 8. Ursachen trennen
-
-| Faktor | Befund | Gewicht |
-| --- | --- | --- |
-| Index / Planner | `ORDER BY population … LIMIT 40` lässt den Planner `places_population_id_idx` wählen. Bei &lt;40 Treffern voller Heap-Walk, ~130k Buffer-Hits statt ~6k beim Seq-Scan. | Hauptursache |
-| Selektivität | 2 Zeichen und gefaltete Präfixe `zu%`/`zur%` sind wenig selektiv; Exact/Keyword mit `%zu%` ebenso. Trigram-GIN greift dann oft nicht. | Hauptverstärker |
-| Query-Form der App | Umlautfaltung ist fachlich gewollt, erzeugt aber genau die kurzen ASCII-Muster. `LIMIT 40` plus Populationssortierung ist die bestehende Sortierlogik der Kandidatenmenge. | Auslöser der Planwahl |
-| Statistik | Ohne `ANALYZE` sind fast alle kurzen Scans teuer, auch `ja`. Nach `ANALYZE` wird `ja` billig, `zü`/`Zürich` nicht. Stats 1000 hilft nicht zuverlässig. | Teilursache nach Load/Import, nicht die Restursache |
-| Parallelität | 8 Clients vervielfachen die Latenz der teuren Scans auf ~1.2–1.5 s lokal, Stats 1000 bis ~2.0 s. Erklärt Timeout-Nähe unter Tipp-Last, erzeugt den Scan aber nicht allein. | Verstärker |
-| Fehlender Trigram-Index | Die GIN-Indexe sind vorhanden und werden bei `ja`, `japa`, `japan`, `zürich`-Keywords genutzt. | nicht die Ursache |
-
-## 9. Ergebnis-Äquivalenz
-
-56 Paare Baseline vs. `MATERIALIZED`: **0 Abweichungen**. Gleiche `id`-Menge und gleiche Reihenfolge `population DESC NULLS LAST, id ASC`.
-
-Die Variante ändert die Kandidatenmenge und die Sortierung nicht. Sie ändert nur, dass zuerst gefiltert und danach sortiert wird.
-
-Nicht geprüft als Produktänderung: andere Ranking-Logik in `orteOrdnen`, andere Limits, andere Rollenfilter.
+56 Paare, 0 Abweichungen, berichtet als Bericht. Die vollständigen Ergebnislisten fehlten. R1 speichert sie.
 
 ## 10. Minimaler Folgeauftrag
 
-Kein Produktfix in diesem Slice.
+Kein Produktfix. PLACES-P2 bleibt HOLD, bis ein gesondert freigegebener Production-Nachweis vorliegt.
 
-Empfohlener nächster Auftrag, erst nach TL-Entscheid:
+## 11. Historische Artefakte `a9ac2177`
 
-**PLACES-P2 – Read-only Planbestätigung und ein begrenzter Query-Form-Kandidat**
-
-1. Nur mit eigener Freigabe: read-only `EXPLAIN` der rekonstruierten `zü`/`Zürich`-SQL auf der betroffenen Umgebung. Kein Write, kein `ANALYZE` dort ohne Gate.
-2. Falls derselbe Populationsscan sichtbar ist: ein eigener Produkt-Slice nur für die Query-Form, z. B. Filter materialisieren oder den Planner daran hindern, den Populationsindex als Suchzugriff zu nehmen. Ergebnis-Äquivalenz und unveränderte Sortierung `population DESC NULLS LAST, id` sind Pflicht.
-3. Separat prüfen, nicht stillschweigend mischen: ob die Umlautfaltung für 2-Zeichen-Eingaben die kurzen ASCII-Präfixe `zu`/`zur` schon in der Datenbank braucht, oder ob die Datenbank nur die Originalform suchen und die Faltung im Ranking bleiben kann. Das wäre eine Suchsemantik-Frage und braucht einen eigenen Entscheid.
-4. `statement_timeout` nicht als erste Massnahme erhöhen.
-5. Kein neuer Index und keine Production-Migration in P2, solange die Query-Form den Scan erklärt.
-6. Nach Katalogimport `ANALYZE public.places` als Betriebscheck vormerken; das allein schliesst P1 nicht.
-
-P1 selbst bleibt: Diagnose abgeschlossen, Korrektur nicht begonnen.
-
-## 11. Artefakte
-
-Pfad: `/opt/cursor/artifacts/places-suche-p1/`
-
-- `summary.json`, `summary-serial.csv`
-- `latency-ohne_analyze.csv`, `latency-nach_analyze.csv`, `latency-stats_1000.csv`, `latency-materialized.csv`
-- `explain/*.txt`
-- `equivalence.json`
-- `timeout-probe-3s.json`, `timeout-parallel-3s.json`
-- `catalog-before-analyze.json`, `catalog-after-analyze.json`
-- `index-usage-after-workload.json`
-- `logs/run-diagnosis.txt`, `logs/postgres.log`
-- `SHA256SUMS`
+`/opt/cursor/artifacts/places-suche-p1/` – unverändert erhalten.
 
 ## 12. Offene Punkte
 
 - Production-`EXPLAIN` fehlt, absichtlich.
-- Lokale 3-s-Timeouts traten nicht auf.
-- PostgREST-/RLS-Overhead ist nicht gemessen.
-- Synthetische Byte-Grösse liegt unter dem P0-Productionwert.
-- Nächster Schritt: TL-Review dieses Drafts. Kein Ready, kein Merge, keine Produktkorrektur.
+- Production-Verursachung bleibt unbewiesen.
+- Nächster Schritt nach R1: unabhängige TL-Nachabnahme. Kein Ready, kein Merge.
+
+## 13. P1-R1.3 Runner-Sicherheit
+
+Vor dem R1-Benchmark:
+
+- Neue, zuvor nicht vorhandene Arbeits- und Artefaktverzeichnisse. Existiert ein Ziel, bricht der Runner ab.
+- Kein `shutil.rmtree`, kein Überschreiben vorhandener Artefakte.
+- Eigener Unix-Socket, eigener Port, `listen_addresses = ''`.
+- Geerbte `PG*`- und `DATABASE_URL`-Variablen werden entfernt.
+- Owner-Marker mit `run_id`, PID und Port. Gestoppt wird nur dieser Cluster.
+- Negativtests: `scripts/places-suche-p1/test_runner_safety.py`.
+
+Safety-Lauf vor dem Benchmark: 5/5 PASS. Protokoll: `logs/test-runner-safety.log` im R1-Archiv.
+
+R1-Lauf `p1r1-ae6d3264aa764245b22174c4ee089276`, Socket `/tmp/places-suche-p1-r1-20261228/sock`, Port `51289`, PID `34708`. Nach Stop keine `postmaster.pid`.
+
+## 14. P1-R1.1 Kontrollierter A/B-Vergleich
+
+Phasenreihenfolge:
+
+1. Load ohne `ANALYZE` nur für den Katalog-Readback.
+2. `ANALYZE` mit Default-Statistik (`attstattarget = -1`, `default_statistics_target = 100`).
+3. A/B beider SQL-Formen unter genau dieser Statistik.
+4. `SET STATISTICS 1000` auf `name`, `keywords`, `population` plus `ANALYZE`.
+5. A/B beider Formen unter Statistikziel 1000.
+6. `SET STATISTICS -1` und erneut `ANALYZE`.
+7. A/B beider Formen nach dem Rücksetzen.
+
+Innerhalb jeder A/B-Phase, je Abfrage:
+
+- Warmup beider Formen.
+- 15 serielle Paare in ABBA-Reihenfolge: gerade Messung zuerst Baseline, ungerade zuerst `MATERIALIZED`.
+- Danach `EXPLAIN (ANALYZE, BUFFERS)` beider Formen.
+- Danach Speichern beider Ergebnislisten.
+- Parallel 4 und 8 nur für kurze, seltene und nicht treffende Klassen, weiterhin unter derselben Statistikstufe.
+
+Planner im R1-Lauf: PostgreSQL 16.16, `shared_buffers=256MB`, `work_mem=16MB`, `random_page_cost=4`, `enable_seqscan/indexscan/bitmapscan=on`, `max_parallel_workers_per_gather=2`.
+
+### 14.1 Default-ANALYZE, serielle Namenssuche P50/P95/Max
+
+| Begriff | Baseline | MATERIALIZED | Baseline-Plan | MATERIALIZED-Plan |
+| --- | --- | --- | --- | --- |
+| `ja` | 15.019 / 22.173 / 24.123 | 16.434 / 21.024 / 21.147 | kein Populationsindex | kein Populationsindex |
+| `zü` | 345.008 / 397.230 / 469.375 | 205.097 / 237.654 / 238.118 | Populationsindex | Seq Scan |
+| `zür` | 348.269 / 406.619 / 407.618 | 208.631 / 239.202 / 244.192 | Populationsindex | Seq Scan |
+| `Zürich` | 855.647 / 876.183 / 910.764 | 300.201 / 320.321 / 325.203 | Populationsindex | Seq Scan |
+
+Unter derselben Default-Statistik bleibt `Zürich` in der Baseline teuer (P95 876.183 ms). `MATERIALIZED` liegt bei P95 320.321 ms. Das ist der kontrollierte Vergleich, nicht 1169 gegen 332.
+
+### 14.2 Statistikziel 1000, gleiche A/B-Ordnung
+
+| Begriff | Baseline | MATERIALIZED |
+| --- | --- | --- |
+| `zü` | 344.663 / 409.545 / 411.219 | 210.889 / 240.004 / 240.349 |
+| `Zürich` | 448.319 / 492.783 / 498.977 | 289.044 / 343.803 / 347.254 |
+
+Statistikziel 1000 senkt die Baseline-`Zürich`-P95 gegenüber Default-`ANALYZE`, beseitigt den Populationsscan aber nicht. Beide Formen wurden unter 1000 gemessen.
+
+### 14.3 Nach Rücksetzen auf Default-Statistik
+
+| Begriff | Baseline | MATERIALIZED |
+| --- | --- | --- |
+| `zü` | 357.534 / 465.654 / 518.213 | 234.366 / 339.230 / 369.996 |
+| `Zürich` | 856.704 / 898.083 / 967.349 | 282.023 / 353.740 / 362.836 |
+
+Das Rücksetzen stellt `attstattarget = -1` wieder her. Die teure Baseline für `Zürich` kehrt zurück.
+
+### 14.4 Parallel 8 Clients, Namenssuche, Default-ANALYZE
+
+| Begriff | Baseline P50/P95/Max | MATERIALIZED P50/P95/Max |
+| --- | --- | --- |
+| `zü` | 1246.460 / 1391.036 / 1401.761 | 1080.953 / 1215.877 / 1240.396 |
+| `züri` | 1305.735 / 1476.362 / 1768.011 | 1127.746 / 1266.174 / 1269.917 |
+| `ja` | 30.790 / 38.400 / 38.981 | 23.612 / 32.672 / 34.093 |
+
+## 15. P1-R1.2 Korrigierte Länder- und P95-Aussagen
+
+R1, serielle P95-Spannweite der 14 Länderabfragen:
+
+| Phase | Baseline | MATERIALIZED |
+| --- | --- | --- |
+| Default-ANALYZE | 16.940–33.691 ms | 16.936–33.625 ms |
+| Statistikziel 1000 | 27.429–132.573 ms | 27.116–136.628 ms |
+| nach Rücksetzen | 15.432–34.467 ms | 14.597–32.803 ms |
+
+Länderabfragen bleiben nicht in jeder Phase bei 9–30 ms. Unter Statistikziel 1000 liegen einzelne P95 über 100 ms.
+
+Serielle P95-Vergleiche, 56 Paare, Messwertänderung:
+
+| Phase | MATERIALIZED schneller | MATERIALIZED langsamer | gleich |
+| --- | --- | --- | --- |
+| Default-ANALYZE | 30 | 26 | 0 |
+| Statistikziel 1000 | 28 | 28 | 0 |
+| nach Rücksetzen | 34 | 22 | 0 |
+
+`MATERIALIZED` hilft vor allem den teuren Populationsscans kurzer Namenssuchen. Viele bereits schnelle Abfragen werden nicht besser und einzelne werden langsamer. Die Variante ist kein pauschaler Ersatz.
+
+## 16. P1-R1.4 Evidence-Bindung
+
+R1-Lauf `p1r1-ae6d3264aa764245b22174c4ee089276`:
+
+- `raw-measurements.jsonl`: 13824 Zeilen, davon 12816 aufgezeichnete Messungen mit `run_id`, Phase, Form, Modus, Client, Latenz und Zeilenzahl.
+- Unabhängige Neuberechnung aller 336 seriellen P95 aus den Rohwerten: 0 Abweichungen.
+- Ergebnislisten unter `results/<phase>/` für beide Formen, 56 Paare je Phase, Reihenfolge `population DESC NULLS LAST, id`.
+- EXPLAIN beider Formen unter derselben Statistikstufe.
+- Skript-SHA-256 in `run-meta.json`.
+- Katalog-SHA-256 `464f762fb495d6444a3d7b21d2dc40f1140a8c40addd21c2ecf2e9206f7eb5ea`.
+- Planner-`SHOW` in `planner-*.json`.
+- `SHA256SUMS` erst nach Cluster-Stopp und nach Schliessen der Logs geschrieben. `sha256sum -c SHA256SUMS`: 695/695.
+
+Paket: `/opt/cursor/artifacts/pr1394_places_p1_r1_evidence.zip`.
+
+## 17. R1-Artefakte
+
+Arbeitslauf: `/opt/cursor/artifacts/places-suche-p1-r1-20261228/`
+
+- `raw-measurements.jsonl`
+- `latency-analyze_default_ab.csv`, `latency-statistics_1000_ab.csv`, `latency-analyze_reset_ab.csv`
+- `explain/<phase>/`
+- `results/<phase>/`
+- `equivalence-*.json`
+- `planner-*.json`
+- `run-meta.json`, `safety-env.json`, `cluster-stop.json`
+- `catalog.sha256`, `places_synth.csv`
+- `logs/test-runner-safety.log`, `logs/run-diagnosis.txt`
+- `SHA256SUMS`
