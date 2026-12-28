@@ -125,6 +125,14 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
       hover(event)
       setKeyboardOpen(false)
     }
+    // Nach einem Mausklick bleibt die Leiste zu, bis sich der Zeiger bewegt.
+    // Sonst liegt die aufgeklappte Leiste über dem Inhalt daneben, etwa «Ganze Route».
+    const klick = (event: MouseEvent) => {
+      if (!mouseHover.matches || event.button !== 0) return
+      mouseParked = true
+      lastMouse = { x: event.screenX, y: event.screenY }
+      setHovered(false)
+    }
     const focus = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) setKeyboardOpen(true)
     }
@@ -153,6 +161,7 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
     sidebar.addEventListener('pointermove', hover)
     sidebar.addEventListener('pointerleave', leave)
     sidebar.addEventListener('pointerdown', pointer)
+    sidebar.addEventListener('click', klick)
     sidebar.addEventListener('focusin', focus)
     sidebar.addEventListener('focusout', blur)
     sidebar.addEventListener('keydown', key)
@@ -162,6 +171,7 @@ export default function WorkspaceShell({ children, contentId = 'workspace-conten
       sidebar.removeEventListener('pointermove', hover)
       sidebar.removeEventListener('pointerleave', leave)
       sidebar.removeEventListener('pointerdown', pointer)
+      sidebar.removeEventListener('click', klick)
       sidebar.removeEventListener('focusin', focus)
       sidebar.removeEventListener('focusout', blur)
       sidebar.removeEventListener('keydown', key)

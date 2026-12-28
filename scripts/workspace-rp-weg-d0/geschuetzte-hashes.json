@@ -1,0 +1,32 @@
+{
+  "basis": "9aa5f894b583d9a563189fe3ea1d6626505b28fa",
+  "vorherigeBasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "algorithmus": "git-hash-object",
+  "dateien": {
+    "lib/trips/reiseplan.ts": "b9dde92d3a06f297f39c19431f5d1295afe147a6",
+    "lib/mobility/kanten.ts": "7d34a1d0b90932129b5b8f693a45d796c15a99d4",
+    "lib/trips/etappen-tagesagenda.ts": "bc0de4050cea0fcb54de1995f0f8afdbbee1e834",
+    "lib/trips/n12-chronology-1/laeufe.ts": "789c61cfff345c7c351c50248b64032ce2414dbd",
+    "lib/trips/trip-plan-premium-experience-4.ts": "612b69c55392869ec6db13f7c2bb1ed782cc11db",
+    "lib/trips/ux-u1c-route-design-alignment-1/route.ts": "304bb4a13e3c4035eb6a0f34e33e92bc3fa3d3f9",
+    "lib/trips/endpunkt-zeitzonen.ts": "62b4ebb66f3649523e499cc7fc26c0bf265ece75",
+    "lib/maps/reisekarte.ts": "40bd91f4dbbd5964138a8c0e6ff9189a39e0d062",
+    "lib/maps/trip-map.ts": "cbabbda99b8b54efdc059df0cc39d19999cf483c",
+    "lib/maps/planstrecken.ts": "019c6abd297bd5bde7eeedfb9edcc3fac0a052ff",
+    "lib/maps/etappen-kartenauswahl.ts": "9591856d7e9e5372cb824130a2a6d8a0b21bc65b",
+    "lib/maps/routes-kostenvertrag.ts": "e17319967e7e7ff704500ba7a572d9aa796ad336",
+    "types/trips.ts": "15b8506a5c005bb7a5afcc466bc26881e3083d6d",
+    "components/trips/TripWorkspacePlan.tsx": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
+    "components/trips/reiseplan/Strecke.tsx": "135d2950cbdfbba297025168704822b8ea885545",
+    "components/trips/reiseplan/Route.tsx": "1bdd2a8ce1b71094be2779e48b5f2810ff395e08",
+    "components/trips/reiseplan/Tagesansicht.tsx": "c081ae6483d3bc7a4a4e3ae6cf60c2f5f62288bf",
+    "components/trips/reiseplan/EtappenTage.tsx": "2cee9512eb669111ee7826522424baabdc3295bd",
+    "components/trips/organisieren/omio/Streckenkarte.tsx": "91ed3d547a1b1ee2b079f2a0877ec2f97d70c8b4",
+    "docs/ACTIVE_WORK_STATUS.md": "90bb112f8006faf5285d51b9fcfeb2183556beb8",
+    "ROADMAP.md": "aa27be6b455c98f11460f2d85e93d53ee2254585",
+    "DESIGN_SYSTEM.md": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190",
+    "DECISIONS.md": "1f01051e43b26e035d785fc8472d0435235b35f6",
+    "package.json": "e90bafaf7f7e99ba241527bde40584973c0467c9",
+    ".github/workflows/ci.yml": "dedd9922cfdc0f42955f82a2ecc43adae9d21591"
+  }
+}

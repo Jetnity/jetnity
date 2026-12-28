@@ -9,8 +9,7 @@
 
 /* ---- Seitenleiste ------------------------------------------------------------
    Schmal: Dialog hinter dem Menüknopf. Ab 64 rem eine Symbolleiste, die sich beim
-   Zeigen oder per Tastatur öffnet. Ab 80 rem steht sie offen: Symbol und Wort
-   zusammen, damit niemand Symbole raten muss. */
+   Zeigen oder per Tastatur öffnet. Der Hauptinhalt bleibt auf der Symbolbreite. */
 .workspace-sidebar {
   display: none; position: fixed; inset: 0 auto 0 0; z-index: 50;
   width: var(--workspace-side-width); padding: 1.25rem .75rem;
@@ -192,24 +191,29 @@
   .workspace-menu-button, .workspace-mobile-close, .workspace-mobile-navigation { display: none; }
   .workspace-kicker { white-space: nowrap; }
   .workspace-nav-group + .workspace-nav-group { border-top: 1px solid var(--workspace-edge); padding-top: 1.25rem; }
+  /* Die Reisegruppe bleibt im Baum, ist ausserhalb einer Reise aber unsichtbar.
+     Der Folgestrich über «Mein Bereich» hätte dann keinen sichtbaren Vorgänger. */
+  .workspace-trip-group:has(> .workspace-trip-navigation:empty) + .workspace-nav-group {
+    border-top: 0; padding-top: 0;
+  }
   .workspace-shell:has(.workspace-header[data-flow="true"]) .workspace-sidebar {
     position: sticky; bottom: auto; float: left; height: 100dvh; margin-right: calc(-1 * var(--workspace-side-width));
   }
-}
-@media (min-width: 64rem) and (max-width: 79.999rem) {
-  .workspace-shell[data-collapsed="true"] .workspace-sidebar { width: var(--workspace-rail-width); }
+  .workspace-shell[data-collapsed="true"]:has(.workspace-header[data-flow="true"]) .workspace-sidebar {
+    margin-right: calc(-1 * var(--workspace-rail-width));
+  }
+  .workspace-shell[data-collapsed="true"] .workspace-sidebar { width: var(--workspace-rail-width); padding-inline: .5rem; }
   /* Expose the full focus ring on the first frame after tabbing into the page. */
   .workspace-shell[data-collapsed="true"]:has(.workspace-page :focus-visible) .workspace-sidebar { transition: none; }
   .workspace-shell[data-collapsed="false"] .workspace-sidebar:not([role="dialog"]) { box-shadow: var(--white-mint-lift-3); }
   .workspace-shell[data-collapsed="true"] .workspace-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .workspace-shell[data-collapsed="true"] .workspace-kicker { visibility: hidden; }
   .workspace-shell[data-collapsed="true"] .workspace-nav-link { justify-content: center; padding-inline: .5rem; }
-  .workspace-shell[data-collapsed="true"] .workspace-darstellung { grid-template-columns: minmax(0, 1fr); }
+  /* Eine Spalte, auch aufgeklappt: Sonst springen Hell/Dunkel beim Öffnen und ein Klick trifft die andere Wahl. */
+  .workspace-darstellung { grid-template-columns: minmax(0, 1fr); }
+  .workspace-shell[data-collapsed="true"] .workspace-darstellung { padding: .125rem; }
 }
-@media (min-width: 80rem) {
-  .workspace-page { margin-left: var(--workspace-side-width); }
-}
-@media (min-width: 64rem) and (max-width: 79.999rem) and (hover: none), (min-width: 64rem) and (max-width: 79.999rem) and (pointer: coarse) {
+@media (min-width: 64rem) and (hover: none), (min-width: 64rem) and (pointer: coarse) {
   .workspace-touch-toggle { display: inline-flex; align-self: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {

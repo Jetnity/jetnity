@@ -11,7 +11,7 @@ export type WorkspaceTheme = 'light' | 'dark'
 const serverTheme = (): WorkspaceTheme => 'light'
 
 /** Farbe der Browserleiste auf dem Telefon: dieselbe wie der Seitengrund (styles/white-mint.css). */
-const BROWSERLEISTE: Record<WorkspaceTheme, string> = { light: '#f7f8f6', dark: '#111514' }
+const BROWSERLEISTE: Record<WorkspaceTheme, string> = { light: '#f2f7f4', dark: '#111514' }
 
 function dokumentThema(next: WorkspaceTheme) {
   if (typeof document === 'undefined') return

@@ -1,0 +1,39 @@
+{
+  "jetztChf": 0,
+  "ressourcenbuchung": false,
+  "liveKontingent": "BLOCKED",
+  "livePreis": "BLOCKED",
+  "szenarien": [
+    {
+      "name": "klein",
+      "dateienJeReise": 4,
+      "mittlereGroesseMiB": 0.4,
+      "reisen": 100,
+      "speicherbedarfMiB": 160
+    },
+    {
+      "name": "mittel",
+      "dateienJeReise": 12,
+      "mittlereGroesseMiB": 1,
+      "reisen": 1000,
+      "speicherbedarfMiB": 12000
+    },
+    {
+      "name": "hoch",
+      "dateienJeReise": 20,
+      "mittlereGroesseMiB": 4,
+      "reisen": 1000,
+      "speicherbedarfMiB": 80000
+    }
+  ],
+  "vorgeschlageneGrenzen": {
+    "maxDateigroesseBytes": 10485760,
+    "maxDokumenteJePlanpunkt": 20,
+    "maxAnzeigename": 180,
+    "maxDokumenteJeReiseVorschlag": 80,
+    "maxBytesJeKontoVorschlag": 262144000,
+    "verwaisteReservierungStundenVorschlag": 24,
+    "entscheidOffenTageVorschlag": 30
+  },
+  "hinweis": "Szenarien sind Rechenbeispiele, keine Kontingent- oder Preisbehauptung."
+}

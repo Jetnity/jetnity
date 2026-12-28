@@ -1,0 +1,45 @@
+{
+  "basis": "53d85c310e9aa9962a3f952c152534ecbf196100",
+  "hashes": {
+    "scripts/stay22-browser.mjs": {
+      "sha256": "cfbdf3db0dde63f8d65fb713264fca9fedc35c35a48d0a83c8b5d82d07cf8b57",
+      "bytes": 20501,
+      "blob": "dd1e1c1ea280bda1cbbd82f49f9ddc476ff9905f"
+    },
+    "components/trips/organisieren/Hotelsuche.tsx": {
+      "sha256": "d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61",
+      "bytes": 20083,
+      "blob": "f8db0cb4071889baad408e503314736fe524d5df"
+    },
+    "components/trips/organisieren/Stay22Ergebnisse.tsx": {
+      "sha256": "faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17",
+      "bytes": 6852,
+      "blob": "dd21f89dcc1c50ffbf9957c1dfa07a4f5203acda"
+    },
+    "lib/providers/stay22/suche.ts": {
+      "sha256": "29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21",
+      "bytes": 6242,
+      "blob": "64a819942ce52a715690447234c99e860cb90198"
+    },
+    "docs/ACTIVE_WORK_STATUS.md": {
+      "sha256": "26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000",
+      "bytes": 499994,
+      "blob": "90bb112f8006faf5285d51b9fcfeb2183556beb8"
+    },
+    "ROADMAP.md": {
+      "sha256": "f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b",
+      "bytes": 86656,
+      "blob": "aa27be6b455c98f11460f2d85e93d53ee2254585"
+    },
+    "DESIGN_SYSTEM.md": {
+      "sha256": "82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40",
+      "bytes": 99698,
+      "blob": "0b22a046dd175b6567c5497ad58844f0ce4b6fea"
+    },
+    "DECISIONS.md": {
+      "sha256": "07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56",
+      "bytes": 866010,
+      "blob": "1f01051e43b26e035d785fc8472d0435235b35f6"
+    }
+  }
+}

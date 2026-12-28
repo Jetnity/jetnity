@@ -283,10 +283,10 @@
     },
     {
       "path": "scripts/db/official-truth-v3-durable-jobs-1/native.ts",
-      "blob": "625a0bbd2be8cf56311992e8ef09292885a3133f",
-      "bytes": 199707,
-      "sha256": "a61b94e98691ecf6212f2e9cadfada3d470927c319f0ef9a6ed008f63ec658ea",
-      "ref": "ee6801e99e86144e60dbe86d72576f9ad7c3e9bb"
+      "blob": "09e41be18fedeae90affeb460f88b89790dd589c",
+      "bytes": 224541,
+      "sha256": "49e42b4fbb3adb6feb5a5bc1c965328b54447e4dc49d7a1075d03ff0d66cd9a9",
+      "ref": "8b0743b99056d03aa534a4a9b6eb638014f08e54"
     },
     {
       "path": "scripts/db/official-truth-v3-durable-jobs-1/process-worker.ts",
@@ -1836,9 +1836,9 @@
     {
       "originalPath": "scripts/db/official-truth-v3-durable-jobs-1/native.ts",
       "candidatePath": "scripts/db/official-truth-v3-hosted-durable-jobs-1/native.ts",
-      "originalBytes": 199707,
+      "originalBytes": 224541,
       "candidateBytes": 242154,
-      "originalSha256": "a61b94e98691ecf6212f2e9cadfada3d470927c319f0ef9a6ed008f63ec658ea",
+      "originalSha256": "49e42b4fbb3adb6feb5a5bc1c965328b54447e4dc49d7a1075d03ff0d66cd9a9",
       "candidateSha256": "9496998d4f0dd957bd7abd174bcb4a4194ab273184349c0102d5fcc831866405",
       "retained": [
         {
@@ -1892,266 +1892,294 @@
         },
         {
           "originalStart": 7071,
-          "originalEnd": 7841,
+          "originalEnd": 7130,
           "candidateStart": 7519,
-          "candidateEnd": 8289,
-          "sha256": "64379e4059748565f3a059c1552db932891e253dc8f1c084491ab5e615501f92"
+          "candidateEnd": 7578,
+          "sha256": "3be9548249070ac4e9f0d4a1d2a1f1a8c694884278bb7612e9f90e4737c9f0e1"
         },
         {
-          "originalStart": 7892,
-          "originalEnd": 7893,
+          "originalStart": 30787,
+          "originalEnd": 31498,
+          "candidateStart": 7578,
+          "candidateEnd": 8289,
+          "sha256": "b4fe282ad8c1710bd7dfc8c775934759b916906d9628e4f553c50b1a933db057"
+        },
+        {
+          "originalStart": 31549,
+          "originalEnd": 31550,
           "candidateStart": 8388,
           "candidateEnd": 8389,
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
         },
         {
-          "originalStart": 7950,
-          "originalEnd": 9170,
+          "originalStart": 31607,
+          "originalEnd": 32827,
           "candidateStart": 9704,
           "candidateEnd": 10924,
           "sha256": "89e0d3524e2c5aa1d197cfb397a824985386b671ac9cce0d452c08692d249c32"
         },
         {
-          "originalStart": 9224,
-          "originalEnd": 9376,
+          "originalStart": 32881,
+          "originalEnd": 33033,
           "candidateStart": 11032,
           "candidateEnd": 11184,
           "sha256": "a6098a4bb399cf6f58d21d47ae00d49eea398c4d15e78c830bf397f004dc312a"
         },
         {
-          "originalStart": 9409,
-          "originalEnd": 10849,
+          "originalStart": 33066,
+          "originalEnd": 34506,
           "candidateStart": 11217,
           "candidateEnd": 12657,
           "sha256": "1de9c2506182c545623d8172b207668280d2770ba1d0fd08739c28bc5b975e83"
         },
         {
-          "originalStart": 10913,
-          "originalEnd": 11075,
+          "originalStart": 34570,
+          "originalEnd": 34732,
           "candidateStart": 12823,
           "candidateEnd": 12985,
           "sha256": "102bc1fac08b8e16090b24b891a87d542e3b6e1ba3bd476e7bed3e03fd9ae54b"
         },
         {
-          "originalStart": 11123,
-          "originalEnd": 11208,
+          "originalStart": 34780,
+          "originalEnd": 34865,
           "candidateStart": 13011,
           "candidateEnd": 13096,
           "sha256": "e0f094f25cc06d86a71f0c521d56e23d3082f22b8ad730b9d414d77a553174f4"
         },
         {
-          "originalStart": 11263,
-          "originalEnd": 11641,
+          "originalStart": 34920,
+          "originalEnd": 35298,
           "candidateStart": 13184,
           "candidateEnd": 13562,
           "sha256": "c448072884025394c08f8ff7d8060d983319e4ff16ca1f0e0f7041b1e778095e"
         },
         {
-          "originalStart": 11641,
-          "originalEnd": 11798,
+          "originalStart": 35298,
+          "originalEnd": 35455,
           "candidateStart": 13647,
           "candidateEnd": 13804,
           "sha256": "a282f9e11a6d9a4ebba7d51d2081c0afdc89fb5672dd7026945a050db460a5a4"
         },
         {
-          "originalStart": 11917,
-          "originalEnd": 16669,
+          "originalStart": 35574,
+          "originalEnd": 40326,
           "candidateStart": 13947,
           "candidateEnd": 18699,
           "sha256": "6072474e83bbb675b7be989ebda8c5483dc7987a7ca15840c3d1477206a75fc4"
         },
         {
-          "originalStart": 16724,
-          "originalEnd": 19222,
+          "originalStart": 40381,
+          "originalEnd": 42879,
           "candidateStart": 18762,
           "candidateEnd": 21260,
           "sha256": "584cb35faf09cec8e77fb7899a539df7259b7ffe821b414312718e2200fde6d4"
         },
         {
-          "originalStart": 19222,
-          "originalEnd": 20558,
+          "originalStart": 42879,
+          "originalEnd": 44079,
           "candidateStart": 37882,
-          "candidateEnd": 39218,
-          "sha256": "f5046f05dd75ee9f37d94e968d56e04be4e3159228e561b5f33e7ea07498906d"
+          "candidateEnd": 39082,
+          "sha256": "b7585e4e64fa66d385aaf70a293d1a5a57fbd6053ee02da6b2643e109ff270fe"
         },
         {
-          "originalStart": 20976,
-          "originalEnd": 21060,
+          "originalStart": 45061,
+          "originalEnd": 45197,
+          "candidateStart": 39082,
+          "candidateEnd": 39218,
+          "sha256": "3f01af4ae5e5301eb60abb34465b2f58b018273d21a78d61387f027a571cb5a8"
+        },
+        {
+          "originalStart": 45615,
+          "originalEnd": 45699,
           "candidateStart": 44674,
           "candidateEnd": 44758,
           "sha256": "bbef9d0b13731480feceaaaba1f8b88515907f95b563fd27ddb6065c4ccdb975"
         },
         {
-          "originalStart": 21129,
-          "originalEnd": 22855,
+          "originalStart": 45768,
+          "originalEnd": 47494,
           "candidateStart": 44831,
           "candidateEnd": 46557,
           "sha256": "81c8a96a463335abd70af213ad4edf4854686466aa6c51b0df10720f2f7bbf39"
         },
         {
-          "originalStart": 23320,
-          "originalEnd": 24282,
+          "originalStart": 47959,
+          "originalEnd": 48921,
           "candidateStart": 47641,
           "candidateEnd": 48603,
           "sha256": "82019232ebca8b5af61c5c378382e26172c550519fe7dab03ae5503d1c445ae3"
         },
         {
-          "originalStart": 24403,
-          "originalEnd": 28617,
+          "originalStart": 49042,
+          "originalEnd": 53256,
           "candidateStart": 48807,
           "candidateEnd": 53021,
           "sha256": "02b9ecf8068906fdff679366361020d8666826958d467e7a6268c3ab906169c7"
         },
         {
-          "originalStart": 28664,
-          "originalEnd": 38086,
+          "originalStart": 53303,
+          "originalEnd": 62725,
           "candidateStart": 53102,
           "candidateEnd": 62524,
           "sha256": "ecd1defcaef0b5b64b65c3c6367127aaa1f97dfa3c2b3e574259d5d2ea53deba"
         },
         {
-          "originalStart": 38186,
-          "originalEnd": 38445,
+          "originalStart": 62825,
+          "originalEnd": 63083,
           "candidateStart": 65641,
-          "candidateEnd": 65900,
-          "sha256": "be562857dfa2d93f7ea84f348750aef64760625d289c8b260751aed730690cbf"
+          "candidateEnd": 65899,
+          "sha256": "13ea56d501aee66ca9622d6e04495706df213dbc6c915bd469f889ad38cd6dd8"
         },
         {
-          "originalStart": 38612,
-          "originalEnd": 51547,
+          "originalStart": 63216,
+          "originalEnd": 63217,
+          "candidateStart": 65899,
+          "candidateEnd": 65900,
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+        },
+        {
+          "originalStart": 63384,
+          "originalEnd": 76319,
           "candidateStart": 65981,
           "candidateEnd": 78916,
           "sha256": "8f82545815c484ac0ca1a32fade5d344c8a7a5c81044d8646b964b0ea95bf5c0"
         },
         {
-          "originalStart": 51620,
-          "originalEnd": 51655,
+          "originalStart": 76392,
+          "originalEnd": 76427,
           "candidateStart": 79018,
           "candidateEnd": 79053,
           "sha256": "19cee590feea3b9574bdbcbc9e489cb37bb6b21f8b94fee6689e479d1069aee3"
         },
         {
-          "originalStart": 51655,
-          "originalEnd": 53543,
+          "originalStart": 76427,
+          "originalEnd": 78315,
           "candidateStart": 79161,
           "candidateEnd": 81049,
           "sha256": "b575a9e1b9a640b4f1c749115ec0f12f07107d4fddbf97022174610f8e020a2d"
         },
         {
-          "originalStart": 53653,
-          "originalEnd": 53946,
+          "originalStart": 78425,
+          "originalEnd": 78718,
           "candidateStart": 81159,
           "candidateEnd": 81452,
           "sha256": "db83c6ac59a4ea79b2377dcbf9345af2ef914c2a948b9132b43e6bbbea0427de"
         },
         {
-          "originalStart": 54010,
-          "originalEnd": 54322,
+          "originalStart": 78782,
+          "originalEnd": 79094,
           "candidateStart": 81524,
           "candidateEnd": 81836,
           "sha256": "621cdec098a474db96af9764abae206cc56c49c6a5009cb8f892c8ebd1b92b4f"
         },
         {
-          "originalStart": 54359,
-          "originalEnd": 54872,
+          "originalStart": 79131,
+          "originalEnd": 79644,
           "candidateStart": 81967,
           "candidateEnd": 82480,
           "sha256": "f8d80719fa125fc16ef60bd56a4c093611582fd2739296d2103af7bc84853eca"
         },
         {
-          "originalStart": 54975,
-          "originalEnd": 55034,
+          "originalStart": 79747,
+          "originalEnd": 79806,
           "candidateStart": 82879,
           "candidateEnd": 82938,
           "sha256": "d006e2b087514fe45cb1ce6d97d21de5b7341f17a14e6675a0e11ccb97773ccc"
         },
         {
-          "originalStart": 55364,
-          "originalEnd": 98190,
+          "originalStart": 80136,
+          "originalEnd": 122962,
           "candidateStart": 92549,
           "candidateEnd": 135375,
           "sha256": "a578c96a39b33c6bff1222b152bf4355bdcd2f2731d9372d0e5281506b668da3"
         },
         {
-          "originalStart": 98377,
-          "originalEnd": 186008,
+          "originalStart": 123149,
+          "originalEnd": 195578,
           "candidateStart": 135578,
-          "candidateEnd": 223209,
-          "sha256": "2bb32fef913a51a4a7969cef1ef749e856ba2c83c889557b3b9f0966e49c3d00"
+          "candidateEnd": 208007,
+          "sha256": "993865895c89893c1aa24eea115c06d329291c14b2619dbb26eaf121fde77c99"
         },
         {
-          "originalStart": 186055,
-          "originalEnd": 186056,
+          "originalStart": 195698,
+          "originalEnd": 210842,
+          "candidateStart": 208065,
+          "candidateEnd": 223209,
+          "sha256": "53291450e68fdaf43fe3acc26fa1aae1452c7bb4b6e3ffd42219b11a0052c8cb"
+        },
+        {
+          "originalStart": 210889,
+          "originalEnd": 210890,
           "candidateStart": 223504,
           "candidateEnd": 223505,
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
         },
         {
-          "originalStart": 186109,
-          "originalEnd": 187269,
+          "originalStart": 210943,
+          "originalEnd": 212103,
           "candidateStart": 225227,
           "candidateEnd": 226387,
           "sha256": "00ba0eb030480013a512d2f1b3b0a246aa977bcdbc844f02621f0d3d41b9cca4"
         },
         {
-          "originalStart": 188866,
-          "originalEnd": 189774,
+          "originalStart": 213700,
+          "originalEnd": 214608,
           "candidateStart": 228181,
           "candidateEnd": 229089,
           "sha256": "d95d848add4fd86271ad7f78771719c915f1990bacfac416692bd9c4041a96c4"
         },
         {
-          "originalStart": 189891,
-          "originalEnd": 190554,
+          "originalStart": 214725,
+          "originalEnd": 215388,
           "candidateStart": 229210,
           "candidateEnd": 229873,
           "sha256": "f15e7190ad6708f65a3d9ed8d775261e204215b1e81c83545d8c6b3d1252ecea"
         },
         {
-          "originalStart": 191671,
-          "originalEnd": 192205,
+          "originalStart": 216505,
+          "originalEnd": 217039,
           "candidateStart": 231746,
           "candidateEnd": 232280,
           "sha256": "69df49b747e1bc81827a802039125e6eddb689dcc154351d340809d20ba4ab49"
         },
         {
-          "originalStart": 193003,
-          "originalEnd": 193594,
+          "originalStart": 217837,
+          "originalEnd": 218428,
           "candidateStart": 234122,
           "candidateEnd": 234713,
           "sha256": "3397ba33ec1882332911d98f601914392bc6f7749931e1dc26ed5e5329f62cdf"
         },
         {
-          "originalStart": 193729,
-          "originalEnd": 193872,
+          "originalStart": 218563,
+          "originalEnd": 218706,
           "candidateStart": 234891,
           "candidateEnd": 235034,
           "sha256": "cbb705ad31bbddfec557e733e956ebc5dd07a93df34aaf5f81f27d3814612fa7"
         },
         {
-          "originalStart": 194964,
-          "originalEnd": 195092,
+          "originalStart": 219798,
+          "originalEnd": 219926,
           "candidateStart": 236684,
           "candidateEnd": 236812,
           "sha256": "86c57d3acd42522da7e9c999f6aa8a4562816cab4b63037c0daee392eab035ee"
         },
         {
-          "originalStart": 196761,
-          "originalEnd": 198371,
+          "originalStart": 221595,
+          "originalEnd": 223205,
           "candidateStart": 239163,
           "candidateEnd": 240773,
           "sha256": "7a5a2160121156e0acd23525c8bccab9c141dd211ec43f64ad4e7421a6473106"
         },
         {
-          "originalStart": 198456,
-          "originalEnd": 199703,
+          "originalStart": 223290,
+          "originalEnd": 224537,
           "candidateStart": 240904,
           "candidateEnd": 242151,
           "sha256": "33e78863dd1c02ed43d222411807bbd4ca4ca04b8ecd8a78d8870aa1020bd284"
         },
         {
-          "originalStart": 199706,
-          "originalEnd": 199707,
+          "originalStart": 224540,
+          "originalEnd": 224541,
           "candidateStart": 242153,
           "candidateEnd": 242154,
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
@@ -2272,541 +2300,601 @@
         },
         {
           "start": 7071,
-          "end": 7841,
+          "end": 7130,
           "kind": "retained",
-          "sha256": "64379e4059748565f3a059c1552db932891e253dc8f1c084491ab5e615501f92",
+          "sha256": "3be9548249070ac4e9f0d4a1d2a1f1a8c694884278bb7612e9f90e4737c9f0e1",
           "candidateStart": 7519,
+          "candidateEnd": 7578
+        },
+        {
+          "start": 7130,
+          "end": 30787,
+          "kind": "replaced",
+          "sha256": "63d00a081a728e79faeaa69c8c3a3050fbf8aea618151c963d94730df0168cc6",
+          "originalText": "// Diagnostic-only catalog snapshot difference report. Never filters, retries or\n// weakens the strict string equality condition that still fails closed.\nconst CATALOG_DIFF_MAX_ITEMS = 20\nconst CATALOG_DIFF_MAX_REPORT_BYTES = 8192\nconst CATALOG_STATISTIC_FIELDS = new Set(['relpages', 'reltuples', 'relallvisible', 'relfrozenxid', 'relminmxid'])\nconst CATALOG_SECTION_ORDER = ['schemas', 'relations', 'columns', 'constraints', 'indexes', 'functions', 'triggers', 'policies', 'dependencies', 'roles', 'memberships', 'defaults'] as const\nconst CATALOG_SECTION_RELATIONS: Record<(typeof CATALOG_SECTION_ORDER)[number], string> = {\n  schemas: 'pg_namespace', relations: 'pg_class', columns: 'pg_attribute', constraints: 'pg_constraint',\n  indexes: 'pg_index', functions: 'pg_proc', triggers: 'pg_trigger', policies: 'pg_policy',\n  dependencies: 'pg_depend', roles: 'pg_roles', memberships: 'pg_auth_members', defaults: 'pg_default_acl',\n}\ntype CatalogRow = Record<string, unknown>\ntype CatalogSnapshot = Record<string, unknown>\ntype CatalogDiffItem = {\n  section: string; catalog: string; id: string; change: 'added' | 'removed' | 'changed' | 'unassigned'\n  field?: string; class: 'statistic_or_autovacuum' | 'structural' | 'unassigned'; before?: string; after?: string\n}\ntype CatalogDiffReport = {\n  schema: 'jetnity.m04.catalog-diff.v1'; label: string; equal: false\n  classification: 'statistic_or_autovacuum' | 'structural' | 'mixed' | 'unstructured_string_mismatch'\n  assignmentComplete: boolean; sections: string[]; total: number; reported: number; omitted: number; truncated: boolean\n  items: CatalogDiffItem[]\n  fallback?: { firstDiffIndex: number; beforeLength: number; afterLength: number }\n}\nfunction catalogUtf8Bytes(text: string): number { return Buffer.byteLength(text, 'utf8') }\nfunction safeCatalogIdentity(value: string): string {\n  const cleaned = value.replace(/[^A-Za-z0-9_.:-]/g, '?')\n  return cleaned.length > 120 ? cleaned.slice(0, 119) + '?' : cleaned || '?'\n}\nfunction catalogStatisticValue(value: unknown): string | undefined {\n  if (typeof value === 'number' && Number.isFinite(value)) return String(value)\n  if (typeof value === 'string' && /^-?[0-9]+(?:\\.[0-9]+)?$/.test(value) && value.length <= 32) return value\n  return undefined\n}\nfunction catalogRows(value: unknown): CatalogRow[] {\n  return Array.isArray(value) ? value.filter((row): row is CatalogRow => !!row && typeof row === 'object' && !Array.isArray(row)) : []\n}\nfunction catalogLookupMaps(snapshot: CatalogSnapshot) {\n  const schemas = new Map<string, string>(), relations = new Map<string, string>()\n  for (const row of catalogRows(snapshot.schemas)) if (row.oid != null && typeof row.nspname === 'string') schemas.set(String(row.oid), row.nspname)\n  for (const row of catalogRows(snapshot.relations)) if (row.oid != null && typeof row.relname === 'string') {\n    const nsp = schemas.get(String(row.relnamespace)); relations.set(String(row.oid), (nsp ? nsp + '.' : '') + row.relname)\n  }\n  return { schemas, relations }\n}\nfunction catalogRowIdentity(section: string, row: CatalogRow, maps: ReturnType<typeof catalogLookupMaps>): string {\n  if (section === 'schemas') return safeCatalogIdentity(String(row.nspname ?? row.oid ?? '?'))\n  if (section === 'relations') return safeCatalogIdentity(maps.relations.get(String(row.oid)) ?? String(row.relname ?? row.oid ?? '?'))\n  if (section === 'columns') return safeCatalogIdentity((maps.relations.get(String(row.attrelid)) ?? String(row.attrelid ?? '?')) + '.' + String(row.attname ?? row.attnum ?? '?'))\n  if (section === 'constraints') return safeCatalogIdentity(String(row.conname ?? row.oid ?? '?'))\n  if (section === 'indexes') return safeCatalogIdentity(maps.relations.get(String(row.indexrelid)) ?? String(row.indexrelid ?? '?'))\n  if (section === 'functions') {\n    const nsp = maps.schemas.get(String(row.pronamespace)); return safeCatalogIdentity((nsp ? nsp + '.' : '') + String(row.proname ?? row.oid ?? '?'))\n  }\n  if (section === 'triggers') return safeCatalogIdentity((maps.relations.get(String(row.tgrelid)) ?? String(row.tgrelid ?? '?')) + '.' + String(row.tgname ?? row.oid ?? '?'))\n  if (section === 'policies') return safeCatalogIdentity((maps.relations.get(String(row.polrelid)) ?? String(row.polrelid ?? '?')) + '.' + String(row.polname ?? row.oid ?? '?'))\n  if (section === 'dependencies') return safeCatalogIdentity([row.classid, row.objid, row.objsubid, row.refclassid, row.refobjid, row.refobjsubid, row.deptype].map(value => String(value ?? '')).join(':'))\n  if (section === 'roles') return safeCatalogIdentity(String(row.rolname ?? row.oid ?? '?'))\n  if (section === 'memberships') return safeCatalogIdentity([row.roleid, row.member, row.grantor].map(value => String(value ?? '')).join(':'))\n  if (section === 'defaults') return safeCatalogIdentity(String(row.oid ?? '?'))\n  return safeCatalogIdentity(String(row.oid ?? '?'))\n}\nfunction catalogRowMatchKey(section: string, row: CatalogRow, maps: ReturnType<typeof catalogLookupMaps>): string {\n  if (section === 'columns') return String(row.attrelid ?? '') + ':' + String(row.attnum ?? '')\n  if (section === 'indexes') return String(row.indexrelid ?? catalogRowIdentity(section, row, maps))\n  if (section === 'dependencies' || section === 'memberships') return catalogRowIdentity(section, row, maps)\n  return row.oid != null ? 'oid:' + String(row.oid) : catalogRowIdentity(section, row, maps)\n}\nfunction catalogFieldClass(section: string, field: string): CatalogDiffItem['class'] {\n  return section === 'relations' && CATALOG_STATISTIC_FIELDS.has(field) ? 'statistic_or_autovacuum' : 'structural'\n}\nfunction catalogFallbackDiff(before: string, after: string, label: string): CatalogDiffReport {\n  const limit = Math.min(before.length, after.length); let index = 0\n  while (index < limit && before[index] === after[index]) index++\n  return {\n    schema: 'jetnity.m04.catalog-diff.v1', label, equal: false, classification: 'unstructured_string_mismatch',\n    assignmentComplete: false, sections: [], total: 1, reported: 0, omitted: 1, truncated: false, items: [],\n    fallback: { firstDiffIndex: index, beforeLength: before.length, afterLength: after.length },\n  }\n}\nfunction catalogIndexRows(section: string, rows: CatalogRow[], maps: ReturnType<typeof catalogLookupMaps>) {\n  const indexed = new Map<string, CatalogRow>(); let duplicate = false\n  for (const row of rows) {\n    const key = catalogRowMatchKey(section, row, maps)\n    if (indexed.has(key)) duplicate = true\n    else indexed.set(key, row)\n  }\n  return { indexed, duplicate }\n}\nfunction diagnoseCatalogSnapshotDiff(beforeText: string, afterText: string, label: string): CatalogDiffReport | null {\n  if (beforeText === afterText) return null\n  let before: CatalogSnapshot, after: CatalogSnapshot\n  try {\n    const parsedBefore = JSON.parse(beforeText), parsedAfter = JSON.parse(afterText)\n    if (!parsedBefore || !parsedAfter || typeof parsedBefore !== 'object' || typeof parsedAfter !== 'object' || Array.isArray(parsedBefore) || Array.isArray(parsedAfter)) {\n      return catalogFallbackDiff(beforeText, afterText, label)\n    }\n    before = parsedBefore as CatalogSnapshot; after = parsedAfter as CatalogSnapshot\n  } catch { return catalogFallbackDiff(beforeText, afterText, label) }\n  const beforeMaps = catalogLookupMaps(before), afterMaps = catalogLookupMaps(after)\n  const items: CatalogDiffItem[] = []\n  let assignmentComplete = true\n  const sections = [...new Set([...CATALOG_SECTION_ORDER, ...Object.keys(before), ...Object.keys(after)])]\n  for (const section of sections) {\n    const catalog = safeCatalogIdentity((CATALOG_SECTION_RELATIONS as Record<string, string>)[section] ?? section)\n    const beforeValue = before[section], afterValue = after[section]\n    if (!Array.isArray(beforeValue) || !Array.isArray(afterValue)) {\n      if (JSON.stringify(beforeValue ?? null) !== JSON.stringify(afterValue ?? null)) {\n        assignmentComplete = false\n        items.push({ section: safeCatalogIdentity(section), catalog, id: safeCatalogIdentity(section), change: 'unassigned', class: 'unassigned' })\n      }\n      continue\n    }\n    if (catalogRows(beforeValue).length !== beforeValue.length || catalogRows(afterValue).length !== afterValue.length) assignmentComplete = false\n    const beforeRows = catalogRows(beforeValue), afterRows = catalogRows(afterValue)\n    const beforeIndex = catalogIndexRows(section, beforeRows, beforeMaps)\n    const afterIndex = catalogIndexRows(section, afterRows, afterMaps)\n    if (beforeIndex.duplicate || afterIndex.duplicate) assignmentComplete = false\n    const beforeOrder = beforeRows.map(row => catalogRowMatchKey(section, row, beforeMaps))\n    const afterOrder = afterRows.map(row => catalogRowMatchKey(section, row, afterMaps))\n    const beforeShared = beforeOrder.filter(key => afterIndex.indexed.has(key))\n    const afterShared = afterOrder.filter(key => beforeIndex.indexed.has(key))\n    if (beforeShared.length === afterShared.length && beforeShared.some((key, index) => key !== afterShared[index])) {\n      assignmentComplete = false\n      items.push({ section: safeCatalogIdentity(section), catalog, id: safeCatalogIdentity(section), change: 'unassigned', class: 'unassigned' })\n    }\n    const keys = [...new Set([...beforeIndex.indexed.keys(), ...afterIndex.indexed.keys()])].sort()\n    for (const matchKey of keys) {\n      const left = beforeIndex.indexed.get(matchKey), right = afterIndex.indexed.get(matchKey)\n      if (!left && right) { items.push({ section: safeCatalogIdentity(section), catalog, id: catalogRowIdentity(section, right, afterMaps), change: 'added', class: 'structural' }); continue }\n      if (left && !right) { items.push({ section: safeCatalogIdentity(section), catalog, id: catalogRowIdentity(section, left, beforeMaps), change: 'removed', class: 'structural' }); continue }\n      if (!left || !right) continue\n      const fields = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()\n      const id = catalogRowIdentity(section, left, beforeMaps)\n      for (const field of fields) {\n        const leftHas = Object.hasOwn(left, field), rightHas = Object.hasOwn(right, field)\n        if (leftHas !== rightHas || (leftHas && rightHas && ((left[field] === null) !== (right[field] === null)))) {\n          assignmentComplete = false\n          items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'unassigned', field: safeCatalogIdentity(field), class: 'unassigned' })\n          continue\n        }\n        if (!leftHas || JSON.stringify(left[field]) === JSON.stringify(right[field])) continue\n        const fieldClass = catalogFieldClass(section, field)\n        if (fieldClass === 'statistic_or_autovacuum') {\n          const beforeValueText = catalogStatisticValue(left[field]), afterValueText = catalogStatisticValue(right[field])\n          if (beforeValueText === undefined || afterValueText === undefined) {\n            assignmentComplete = false\n            items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'unassigned', field: safeCatalogIdentity(field), class: 'unassigned' })\n          } else {\n            items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'changed', field: safeCatalogIdentity(field),\n              class: 'statistic_or_autovacuum', before: beforeValueText, after: afterValueText })\n          }\n        } else {\n          items.push({ section: safeCatalogIdentity(section), catalog, id, change: 'changed', field: safeCatalogIdentity(field), class: 'structural' })\n        }\n      }\n    }\n  }\n  if (items.length === 0) return catalogFallbackDiff(beforeText, afterText, label)\n  const statistic = items.some(item => item.class === 'statistic_or_autovacuum')\n  const structural = items.some(item => item.class === 'structural')\n  const unassigned = items.some(item => item.class === 'unassigned') || !assignmentComplete\n  const reported = items.slice(0, CATALOG_DIFF_MAX_ITEMS)\n  const classification = unassigned ? (statistic || structural ? 'mixed' : 'unstructured_string_mismatch')\n    : statistic && structural ? 'mixed' : statistic ? 'statistic_or_autovacuum' : 'structural'\n  return {\n    schema: 'jetnity.m04.catalog-diff.v1', label, equal: false, classification, assignmentComplete: !unassigned,\n    sections: [...new Set(items.map(item => item.catalog))], total: items.length, reported: reported.length,\n    omitted: items.length - reported.length, truncated: items.length > reported.length, items: reported,\n  }\n}\nfunction formatCatalogSnapshotDiffReport(beforeText: string, afterText: string, label: string): string | null {\n  const report = diagnoseCatalogSnapshotDiff(beforeText, afterText, label)\n  if (!report) return null\n  const prefix = 'M04_CATALOG_DIFF '\n  let text = prefix + JSON.stringify(report)\n  while (catalogUtf8Bytes(text) > CATALOG_DIFF_MAX_REPORT_BYTES && report.items.length > 0) {\n    report.items.pop(); report.reported = report.items.length; report.omitted = report.total - report.reported; report.truncated = true\n    text = prefix + JSON.stringify(report)\n  }\n  if (catalogUtf8Bytes(text) > CATALOG_DIFF_MAX_REPORT_BYTES) {\n    text = prefix + JSON.stringify({\n      schema: 'jetnity.m04.catalog-diff.v1', label, equal: false, classification: 'unstructured_string_mismatch',\n      assignmentComplete: false, sections: [], total: report.total, reported: 0, omitted: report.total, truncated: true, items: [],\n      fallback: report.fallback ?? { firstDiffIndex: 0, beforeLength: beforeText.length, afterLength: afterText.length },\n    } satisfies CatalogDiffReport)\n  }\n  return text\n}\nfunction reportCatalogSnapshotDiffIfUnequal(beforeText: string, afterText: string, label: string): void {\n  const report = formatCatalogSnapshotDiffReport(beforeText, afterText, label)\n  if (report) process.stderr.write(report + '\\n')\n}\nfunction assertM04N11CatalogSnapshotEqual(afterRollback: string, before: string): void {\n  if (afterRollback !== before) {\n    try { reportCatalogSnapshotDiffIfUnequal(before, afterRollback, 'M04-N11') }\n    catch {\n      try {\n        process.stderr.write('M04_CATALOG_DIFF ' + JSON.stringify({\n          schema: 'jetnity.m04.catalog-diff.v1', label: 'M04-N11', equal: false,\n          classification: 'unstructured_string_mismatch', assignmentComplete: false, diagnosticError: true,\n        }) + '\\n')\n      } catch { /* diagnostic failure must not replace the original catalog comparison */ }\n    }\n  }\n  assert.equal(afterRollback === before, true, 'M04-N11 catalog snapshot mismatch')\n}\nfunction syntheticCatalogSnapshot(mutate?: (snapshot: CatalogSnapshot) => void): string {\n  const snapshot: CatalogSnapshot = {\n    schemas: [{ oid: 11, nspname: 'official_v3_jobs_private' }],\n    relations: [\n      { oid: 21, relname: 'subjects_v1', relnamespace: 11, relkind: 'r', relpages: 0, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1' },\n      { oid: 22, relname: 'slots_v1', relnamespace: 11, relkind: 'r', relpages: 1, reltuples: 2, relallvisible: 1, relfrozenxid: '100', relminmxid: '1' },\n    ],\n    columns: [{ attrelid: 21, attnum: 1, attname: 'job_key' }],\n    constraints: [{ oid: 31, conname: 'subjects_v1_pkey', conrelid: 21 }],\n    indexes: [{ indexrelid: 41, indrelid: 21 }],\n    functions: [{ oid: 51, proname: 'immutable_v1', pronamespace: 11, prosrc: 'BEGIN END', proconfig: 'search_path=pg_catalog' }],\n    triggers: [{ oid: 61, tgname: 'subjects_immutable', tgrelid: 21 }],\n    policies: [{ oid: 71, polname: 'subjects_owner', polrelid: 21, polcmd: '*' }],\n    dependencies: [], roles: [{ oid: 81, rolname: 'ot_v3_jobs_caller' }], memberships: [], defaults: [],\n  }\n  mutate?.(snapshot)\n  return JSON.stringify(snapshot)\n}\nfunction catalogDiffPayload(text: string): CatalogDiffReport {\n  assert.ok(text.startsWith('M04_CATALOG_DIFF '))\n  return JSON.parse(text.slice('M04_CATALOG_DIFF '.length)) as CatalogDiffReport\n}\nfunction runM04N11D2CatalogDiffCounterproofs(): void {\n  const identical = syntheticCatalogSnapshot()\n  assertM04N11CatalogSnapshotEqual(identical, identical)\n  assert.equal(formatCatalogSnapshotDiffReport(identical, identical, 'A'), null)\n  const captured: string[] = []\n  const originalWrite = process.stderr.write.bind(process.stderr)\n  process.stderr.write = ((chunk: string | Uint8Array) => { captured.push(String(chunk)); return true }) as typeof process.stderr.write\n  try { reportCatalogSnapshotDiffIfUnequal(identical, identical, 'A') } finally { process.stderr.write = originalWrite }\n  assert.equal(captured.length, 0)\n  const statisticAfter = syntheticCatalogSnapshot(snapshot => {\n    const row = catalogRows(snapshot.relations)[0]!\n    row.relpages = 4; row.reltuples = 18; row.relallvisible = 3\n  })\n  assert.throws(() => assertM04N11CatalogSnapshotEqual(statisticAfter, identical), (error: unknown) => error instanceof assert.AssertionError)\n  const statisticReport = diagnoseCatalogSnapshotDiff(identical, statisticAfter, 'B')\n  assert.ok(statisticReport); assert.equal(statisticReport!.classification, 'statistic_or_autovacuum'); assert.equal(statisticReport!.assignmentComplete, true)\n  assert.deepEqual(statisticReport!.items.map(item => item.field).sort(), ['relallvisible', 'relpages', 'reltuples'])\n  assert.ok(statisticReport!.items.every(item => item.catalog === 'pg_class' && item.id === 'official_v3_jobs_private.subjects_v1' && item.class === 'statistic_or_autovacuum'))\n  assert.equal(statisticReport!.items.find(item => item.field === 'relpages')?.before, '0')\n  assert.equal(statisticReport!.items.find(item => item.field === 'relpages')?.after, '4')\n  const statisticText = formatCatalogSnapshotDiffReport(identical, statisticAfter, 'B')\n  assert.ok(statisticText && statisticText.includes('relpages') && statisticText.includes('subjects_v1') && !statisticText.includes(identical))\n  const structuralAfter = syntheticCatalogSnapshot(snapshot => {\n    snapshot.relations = catalogRows(snapshot.relations).filter(row => row.relname !== 'slots_v1')\n    snapshot.policies = [...catalogRows(snapshot.policies), { oid: 72, polname: 'slots_extra', polrelid: 21, polcmd: 'r' }]\n    catalogRows(snapshot.functions)[0]!.prosrc = 'BEGIN RETURN SECRET_BODY; END'\n    catalogRows(snapshot.functions)[0]!.proconfig = 'search_path=public'\n  })\n  let structuralError: unknown\n  try { assertM04N11CatalogSnapshotEqual(structuralAfter, identical) } catch (error) { structuralError = error }\n  assert.ok(structuralError instanceof assert.AssertionError)\n  assert.equal(String(structuralError).includes('SECRET_BODY'), false)\n  assert.equal(String(structuralError).includes(identical), false)\n  const structuralReport = diagnoseCatalogSnapshotDiff(identical, structuralAfter, 'C')\n  const structuralText = formatCatalogSnapshotDiffReport(identical, structuralAfter, 'C')\n  assert.ok(structuralReport && structuralText); assert.equal(structuralReport!.classification, 'structural')\n  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_class' && item.change === 'removed' && item.id.includes('slots_v1')))\n  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_policy' && item.change === 'added' && item.id.includes('slots_extra')))\n  assert.ok(structuralReport!.items.some(item => item.catalog === 'pg_proc' && item.field === 'prosrc' && item.class === 'structural' && item.before === undefined && item.after === undefined))\n  assert.equal(structuralText.includes('SECRET_BODY'), false)\n  assert.equal(structuralText.includes('BEGIN END'), false)\n  assert.equal(structuralText.includes('search_path=public'), false)\n  assert.equal(structuralText.includes(identical), false)\n  const manyBefore = syntheticCatalogSnapshot(snapshot => {\n    snapshot.relations = Array.from({ length: 40 }, (_, index) => ({\n      oid: 100 + index, relname: 'rel_' + index, relnamespace: 11, relkind: 'r', relpages: 0, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1',\n    }))\n  })\n  const manyAfter = syntheticCatalogSnapshot(snapshot => {\n    snapshot.relations = Array.from({ length: 40 }, (_, index) => ({\n      oid: 100 + index, relname: 'rel_' + index, relnamespace: 11, relkind: 'r', relpages: index + 1, reltuples: 0, relallvisible: 0, relfrozenxid: '100', relminmxid: '1',\n    }))\n  })\n  assert.throws(() => assertM04N11CatalogSnapshotEqual(manyAfter, manyBefore), (error: unknown) => error instanceof assert.AssertionError)\n  const manyReport = diagnoseCatalogSnapshotDiff(manyBefore, manyAfter, 'D')\n  const manyText = formatCatalogSnapshotDiffReport(manyBefore, manyAfter, 'D')\n  assert.ok(manyReport && manyText)\n  assert.equal(manyReport!.reported, CATALOG_DIFF_MAX_ITEMS); assert.ok(manyReport!.omitted >= 20); assert.equal(manyReport!.truncated, true)\n  assert.ok(catalogUtf8Bytes(manyText!) <= CATALOG_DIFF_MAX_REPORT_BYTES)\n  assert.doesNotThrow(() => catalogDiffPayload(manyText!))\n  assert.ok(!manyText!.includes(manyBefore) && !manyText!.includes(manyAfter))\n  const fallback = diagnoseCatalogSnapshotDiff('catalog-before-aaa', 'catalog-before-bbb', 'fallback')\n  const fallbackText = formatCatalogSnapshotDiffReport('catalog-before-aaa', 'catalog-before-bbb', 'fallback')\n  assert.ok(fallback && fallbackText); assert.equal(fallback!.classification, 'unstructured_string_mismatch'); assert.ok(fallback!.fallback)\n  assert.equal(fallback!.fallback!.beforeLength, 'catalog-before-aaa'.length)\n  assert.equal('beforeContext' in (fallback!.fallback ?? {}), false)\n  assert.equal(fallbackText.includes('catalog-before-aaa'), false)\n  const unknownAfter = syntheticCatalogSnapshot(snapshot => {\n    const row = catalogRows(snapshot.relations)[0]!\n    row.relpages = 4; row.relkind = 'v'\n  })\n  const unknownReport = diagnoseCatalogSnapshotDiff(identical, unknownAfter, 'unknown')\n  assert.ok(unknownReport); assert.notEqual(unknownReport!.classification, 'statistic_or_autovacuum')\n  const opaqueAfter = identical.replace('\"relpages\":0', '\"relpages\":0 ')\n  assert.notEqual(opaqueAfter, identical)\n  const opaqueReport = diagnoseCatalogSnapshotDiff(identical, opaqueAfter, 'opaque')\n  assert.ok(opaqueReport); assert.notEqual(opaqueReport!.classification, 'statistic_or_autovacuum')\n  const throwingWrite = process.stderr.write.bind(process.stderr)\n  process.stderr.write = (() => { throw new Error('diagnostic write failed') }) as typeof process.stderr.write\n  try {\n    assert.throws(() => assertM04N11CatalogSnapshotEqual(statisticAfter, identical), (error: unknown) => error instanceof assert.AssertionError)\n  } finally { process.stderr.write = throwingWrite }\n  const reorderedAfter = syntheticCatalogSnapshot(snapshot => {\n    const rows = catalogRows(snapshot.relations)\n    snapshot.relations = [rows[1], rows[0]]\n    catalogRows(snapshot.relations)[1]!.relpages = 4\n  })\n  assert.throws(() => assertM04N11CatalogSnapshotEqual(reorderedAfter, identical), (error: unknown) => error instanceof assert.AssertionError)\n  const reorderedReport = diagnoseCatalogSnapshotDiff(identical, reorderedAfter, 'R2-order')\n  assert.ok(reorderedReport); assert.equal(reorderedReport!.assignmentComplete, false)\n  assert.notEqual(reorderedReport!.classification, 'statistic_or_autovacuum')\n  const nullGapAfter = syntheticCatalogSnapshot(snapshot => {\n    const row = catalogRows(snapshot.relations)[0]!\n    row.relpages = 4\n    row.relacl = null\n  })\n  assert.throws(() => assertM04N11CatalogSnapshotEqual(nullGapAfter, identical), (error: unknown) => error instanceof assert.AssertionError)\n  const nullGapReport = diagnoseCatalogSnapshotDiff(identical, nullGapAfter, 'R2-null')\n  assert.ok(nullGapReport); assert.equal(nullGapReport!.assignmentComplete, false)\n  assert.notEqual(nullGapReport!.classification, 'statistic_or_autovacuum')\n}\n"
+        },
+        {
+          "start": 30787,
+          "end": 31498,
+          "kind": "retained",
+          "sha256": "b4fe282ad8c1710bd7dfc8c775934759b916906d9628e4f553c50b1a933db057",
+          "candidateStart": 7578,
           "candidateEnd": 8289
         },
         {
-          "start": 7841,
-          "end": 7892,
+          "start": 31498,
+          "end": 31549,
           "kind": "replaced",
           "sha256": "9b9a6f03536d12c06cc4c9dee39d9c361bcd811568c122dc10e632b7ffa3a49e",
           "originalText": "  assert.deepEqual(after.defaults, before.defaults)"
         },
         {
-          "start": 7892,
-          "end": 7893,
+          "start": 31549,
+          "end": 31550,
           "kind": "retained",
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
           "candidateStart": 8388,
           "candidateEnd": 8389
         },
         {
-          "start": 7893,
-          "end": 7950,
+          "start": 31550,
+          "end": 31607,
           "kind": "replaced",
           "sha256": "9c8aa7ab40dfee60d812695b028a1a3407733c4e67a813fdc388a31b3889f88c",
           "originalText": "  assert.deepEqual(after.memberships, before.memberships)"
         },
         {
-          "start": 7950,
-          "end": 9170,
+          "start": 31607,
+          "end": 32827,
           "kind": "retained",
           "sha256": "89e0d3524e2c5aa1d197cfb397a824985386b671ac9cce0d452c08692d249c32",
           "candidateStart": 9704,
           "candidateEnd": 10924
         },
         {
-          "start": 9170,
-          "end": 9224,
+          "start": 32827,
+          "end": 32881,
           "kind": "replaced",
           "sha256": "4a050ed1fe854e077ea0be3288791f5db17a1fdc7af74cf154b0081b0f2dfb31",
           "originalText": "'ma1_require_v1(text,integer,text,text,integer):void']"
         },
         {
-          "start": 9224,
-          "end": 9376,
+          "start": 32881,
+          "end": 33033,
           "kind": "retained",
           "sha256": "a6098a4bb399cf6f58d21d47ae00d49eea398c4d15e78c830bf397f004dc312a",
           "candidateStart": 11032,
           "candidateEnd": 11184
         },
         {
-          "start": 9376,
-          "end": 9409,
+          "start": 33033,
+          "end": 33066,
           "kind": "replaced",
           "sha256": "cfef3a6b0e58fcc2df1947a9954f440dd383733d1321666ae231a1cb36d8c46b",
           "originalText": "assert.equal(expected.length, 29)"
         },
         {
-          "start": 9409,
-          "end": 10849,
+          "start": 33066,
+          "end": 34506,
           "kind": "retained",
           "sha256": "1de9c2506182c545623d8172b207668280d2770ba1d0fd08739c28bc5b975e83",
           "candidateStart": 11217,
           "candidateEnd": 12657
         },
         {
-          "start": 10849,
-          "end": 10913,
+          "start": 34506,
+          "end": 34570,
           "kind": "replaced",
           "sha256": "1d09042b4f7f488a617a429a52246c71c91753490caedcd10244ceb03af480e2",
           "originalText": "    const expectedOwner = s1 ? 'ot_v3_intake_owner' : 'postgres'"
         },
         {
-          "start": 10913,
-          "end": 11075,
+          "start": 34570,
+          "end": 34732,
           "kind": "retained",
           "sha256": "102bc1fac08b8e16090b24b891a87d542e3b6e1ba3bd476e7bed3e03fd9ae54b",
           "candidateStart": 12823,
           "candidateEnd": 12985
         },
         {
-          "start": 11075,
-          "end": 11123,
+          "start": 34732,
+          "end": 34780,
           "kind": "replaced",
           "sha256": "3a6817ccae1296aeb9b93a1e4755c8cf78bfcbe428a42aa8e98ef087b583e91a",
           "originalText": "String(s1 || name === 'ma1_require_v1' || isApi)"
         },
         {
-          "start": 11123,
-          "end": 11208,
+          "start": 34780,
+          "end": 34865,
           "kind": "retained",
           "sha256": "e0f094f25cc06d86a71f0c521d56e23d3082f22b8ad730b9d414d77a553174f4",
           "candidateStart": 13011,
           "candidateEnd": 13096
         },
         {
-          "start": 11208,
-          "end": 11263,
+          "start": 34865,
+          "end": 34920,
           "kind": "replaced",
           "sha256": "5cafdc44e4d1d559533b0a992cfcacc35e8a47675b7a71734f7c43dd18a0a97a",
           "originalText": "|| name === 's1_shape_v1' || name === 'transition_v1' ?"
         },
         {
-          "start": 11263,
-          "end": 11641,
+          "start": 34920,
+          "end": 35298,
           "kind": "retained",
           "sha256": "c448072884025394c08f8ff7d8060d983319e4ff16ca1f0e0f7041b1e778095e",
           "candidateStart": 13184,
           "candidateEnd": 13562
         },
         {
-          "start": 11641,
-          "end": 11798,
+          "start": 35298,
+          "end": 35455,
           "kind": "retained",
           "sha256": "a282f9e11a6d9a4ebba7d51d2081c0afdc89fb5672dd7026945a050db460a5a4",
           "candidateStart": 13647,
           "candidateEnd": 13804
         },
         {
-          "start": 11798,
-          "end": 11917,
+          "start": 35455,
+          "end": 35574,
           "kind": "replaced",
           "sha256": "641e890f292660fe9ffe87de35a275493cc40ad517b9d74e23b4850c81668f40",
           "originalText": "    const grantees = s1 ? ['ot_v3_intake_owner', 'postgres'] : isApi ? ['ot_v3_jobs_caller', 'postgres'] : ['postgres']"
         },
         {
-          "start": 11917,
-          "end": 16669,
+          "start": 35574,
+          "end": 40326,
           "kind": "retained",
           "sha256": "6072474e83bbb675b7be989ebda8c5483dc7987a7ca15840c3d1477206a75fc4",
           "candidateStart": 13947,
           "candidateEnd": 18699
         },
         {
-          "start": 16669,
-          "end": 16724,
+          "start": 40326,
+          "end": 40381,
           "kind": "replaced",
           "sha256": "5058620c847def9d9337fe4b2b2555dcbe87ade080d7f8f4d6679c109c93bba2",
           "originalText": "(p.polroles=ARRAY['postgres'::pg_catalog.regrole::oid])"
         },
         {
-          "start": 16724,
-          "end": 19222,
+          "start": 40381,
+          "end": 42879,
           "kind": "retained",
           "sha256": "584cb35faf09cec8e77fb7899a539df7259b7ffe821b414312718e2200fde6d4",
           "candidateStart": 18762,
           "candidateEnd": 21260
         },
         {
-          "start": 19222,
-          "end": 20558,
+          "start": 42879,
+          "end": 44079,
           "kind": "retained",
-          "sha256": "f5046f05dd75ee9f37d94e968d56e04be4e3159228e561b5f33e7ea07498906d",
+          "sha256": "b7585e4e64fa66d385aaf70a293d1a5a57fbd6053ee02da6b2643e109ff270fe",
           "candidateStart": 37882,
+          "candidateEnd": 39082
+        },
+        {
+          "start": 44079,
+          "end": 45061,
+          "kind": "replaced",
+          "sha256": "fb028518fcf2f5b40baa1c3f16654f681ed3cc14cb9480ec96bfb02768ad50ab",
+          "originalText": "try {\n    // Disposable M04 cluster only: autovacuum off before application fixtures.\n    // ALTER SYSTEM cannot run inside a transaction. Reload and bounded SHOW\n    // readback use this existing owner connection. Failure stops the cluster.\n    await owner.query('ALTER SYSTEM SET autovacuum = off')\n    const reloaded = (await owner.query('SELECT pg_reload_conf() AS reloaded'))[0]?.reloaded\n    assert.ok(reloaded === 't' || reloaded === 'true', 'M04 pg_reload_conf must return true')\n    await until(lifetime, async () => (await owner.query('SHOW autovacuum'))[0]?.autovacuum === 'off'\n      && (await owner.query('SHOW track_counts'))[0]?.track_counts === 'on',\n      'M04 disposable cluster autovacuum/track_counts readback', 3000)\n  } catch (error) {\n    for (const connection of [...all]) { try { connection.close() } catch { /* cluster stop still required */ } }\n    try { cluster.stop() } catch { /* outer lifetime dispose still reports cleanup */ }\n    throw error\n  }\n  "
+        },
+        {
+          "start": 45061,
+          "end": 45197,
+          "kind": "retained",
+          "sha256": "3f01af4ae5e5301eb60abb34465b2f58b018273d21a78d61387f027a571cb5a8",
+          "candidateStart": 39082,
           "candidateEnd": 39218
         },
         {
-          "start": 20558,
-          "end": 20976,
+          "start": 45197,
+          "end": 45615,
           "kind": "replaced",
           "sha256": "d338901ed13cbf5a1540919a4aed733279953c07f0ba48115d84b5cede939e47",
           "originalText": "  phase('auth_fixture')\n  await installMa1AuthFixture(owner)\n  phase('fixture_markers')\n  await owner.query(\"SELECT set_config('jetnity.ma1_fixture','jetnity-ma1-disposable-native-v1',false) AS ma1_fixture,set_config('jetnity.s1_owned_fixture','s1_disposable_native_test_v1',false) AS s1_fixture\")\n  phase('method_candidate'); await owner.query(ma1Candidate)\n  phase('intake_candidate'); await owner.query(s1Candidate)"
         },
         {
-          "start": 20976,
-          "end": 21060,
+          "start": 45615,
+          "end": 45699,
           "kind": "retained",
           "sha256": "bbef9d0b13731480feceaaaba1f8b88515907f95b563fd27ddb6065c4ccdb975",
           "candidateStart": 44674,
           "candidateEnd": 44758
         },
         {
-          "start": 21060,
-          "end": 21129,
+          "start": 45699,
+          "end": 45768,
           "kind": "replaced",
           "sha256": "9da7021ebc37e0a1db7bf6b15df1acbf436828f3029fd71f3691537011599996",
           "originalText": "if (install) { phase('jobs_candidate'); await owner.query(candidate);"
         },
         {
-          "start": 21129,
-          "end": 22855,
+          "start": 45768,
+          "end": 47494,
           "kind": "retained",
           "sha256": "81c8a96a463335abd70af213ad4edf4854686466aa6c51b0df10720f2f7bbf39",
           "candidateStart": 44831,
           "candidateEnd": 46557
         },
         {
-          "start": 22855,
-          "end": 23320,
+          "start": 47494,
+          "end": 47959,
           "kind": "replaced",
           "sha256": "dc3e54c6627615c8aa81f23f1d91ac7494b1e4b9e33b4435de7a5f6eb3054c47",
           "originalText": "  async function grantRunners() {\n    await owner.query(`CREATE ROLE ${M04_TEST_LOGIN.jobs} LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;\n      CREATE ROLE ${M04_TEST_LOGIN.intake} LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;\n      GRANT ot_v3_jobs_caller TO ${M04_TEST_LOGIN.jobs}; GRANT ot_v3_intake_caller TO ${M04_TEST_LOGIN.intake}; GRANT ot_v3_method_reader TO ${MA1_AUTH.readerLogin};`)\n  }\n"
         },
         {
-          "start": 23320,
-          "end": 24282,
+          "start": 47959,
+          "end": 48921,
           "kind": "retained",
           "sha256": "82019232ebca8b5af61c5c378382e26172c550519fe7dab03ae5503d1c445ae3",
           "candidateStart": 47641,
           "candidateEnd": 48603
         },
         {
-          "start": 24282,
-          "end": 24403,
+          "start": 48921,
+          "end": 49042,
           "kind": "replaced",
           "sha256": "eedabd2b4d574f0df8415f94c9593a81982c7ad24373ed7b524e8e5b623b9676",
           "originalText": "return { cluster, owner, observer, human, connect, head, approveCurrent, revoke, grantRunners, state, predecessorCatalog,"
         },
         {
-          "start": 24403,
-          "end": 28617,
+          "start": 49042,
+          "end": 53256,
           "kind": "retained",
           "sha256": "02b9ecf8068906fdff679366361020d8666826958d467e7a6268c3ab906169c7",
           "candidateStart": 48807,
           "candidateEnd": 53021
         },
         {
-          "start": 28617,
-          "end": 28664,
+          "start": 53256,
+          "end": 53303,
           "kind": "replaced",
           "sha256": "14ebb79ec1328b06c7519d6de1e5edb92edafa3a642e0f6607bdba50177519e7",
           "originalText": "new URL('./process-worker.ts', import.meta.url)"
         },
         {
-          "start": 28664,
-          "end": 38086,
+          "start": 53303,
+          "end": 62725,
           "kind": "retained",
           "sha256": "ecd1defcaef0b5b64b65c3c6367127aaa1f97dfa3c2b3e574259d5d2ea53deba",
           "candidateStart": 53102,
           "candidateEnd": 62524
         },
         {
-          "start": 38086,
-          "end": 38186,
+          "start": 62725,
+          "end": 62825,
           "kind": "replaced",
           "sha256": "0a4550cef6239d4b38ef82a4039e8a1b1574b0c3172e76cc409c061a11653c6d",
           "originalText": "  if (error instanceof assert.AssertionError) return { kind: 'assertion', code: 'assertion_failed' }"
         },
         {
-          "start": 38186,
-          "end": 38445,
+          "start": 62825,
+          "end": 63083,
           "kind": "retained",
-          "sha256": "be562857dfa2d93f7ea84f348750aef64760625d289c8b260751aed730690cbf",
+          "sha256": "13ea56d501aee66ca9622d6e04495706df213dbc6c915bd469f889ad38cd6dd8",
           "candidateStart": 65641,
+          "candidateEnd": 65899
+        },
+        {
+          "start": 63083,
+          "end": 63216,
+          "kind": "replaced",
+          "sha256": "4d99eb8346fe3e9f1e1eec582ee25bb74d60752402aaae32f8b8d4decc9b620a",
+          "originalText": "\ntest('M04-N11-D2 catalog snapshot diagnostic counterproofs', { timeout: 10000 }, () => {\n  runM04N11D2CatalogDiffCounterproofs()\n})\n"
+        },
+        {
+          "start": 63216,
+          "end": 63217,
+          "kind": "retained",
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "candidateStart": 65899,
           "candidateEnd": 65900
         },
         {
-          "start": 38445,
-          "end": 38612,
+          "start": 63217,
+          "end": 63384,
           "kind": "replaced",
           "sha256": "6d3c001c69c49827f2f0eea78c23c588e785157ec71560ae64fbd2dd5fb8b18c",
           "originalText": "test('M04 mandatory native: finite durable jobs, full S1/MA1 authority, original uncertainty and terminal ownership', { timeout: 300000, concurrency: 2 }, async t => {"
         },
         {
-          "start": 38612,
-          "end": 51547,
+          "start": 63384,
+          "end": 76319,
           "kind": "retained",
           "sha256": "8f82545815c484ac0ca1a32fade5d344c8a7a5c81044d8646b964b0ea95bf5c0",
           "candidateStart": 65981,
           "candidateEnd": 78916
         },
         {
-          "start": 51547,
-          "end": 51620,
+          "start": 76319,
+          "end": 76392,
           "kind": "replaced",
           "sha256": "7ccf2c1b5369f1d9d6cacc79a7f444567b00a994460b93541d10ccd846c0d4c9",
           "originalText": "    const f = await makeFixture(lifetime, allocate, true, true, setPhase)"
         },
         {
-          "start": 51620,
-          "end": 51655,
+          "start": 76392,
+          "end": 76427,
           "kind": "retained",
           "sha256": "19cee590feea3b9574bdbcbc9e489cb37bb6b21f8b94fee6689e479d1069aee3",
           "candidateStart": 79018,
           "candidateEnd": 79053
         },
         {
-          "start": 51655,
-          "end": 53543,
+          "start": 76427,
+          "end": 78315,
           "kind": "retained",
           "sha256": "b575a9e1b9a640b4f1c749115ec0f12f07107d4fddbf97022174610f8e020a2d",
           "candidateStart": 79161,
           "candidateEnd": 81049
         },
         {
-          "start": 53543,
-          "end": 53653,
+          "start": 78315,
+          "end": 78425,
           "kind": "replaced",
           "sha256": "8b2c286f2ce3b4eb3a46b593601be60c94f3b36c4c5e943f0d21f31d37136c20",
           "originalText": "assert.deepEqual(objects, [{ functions: '29', tables: '7', guards: '14', policies: '7', free_slots: '1024' }])"
         },
         {
-          "start": 53653,
-          "end": 53946,
+          "start": 78425,
+          "end": 78718,
           "kind": "retained",
           "sha256": "db83c6ac59a4ea79b2377dcbf9345af2ef914c2a948b9132b43e6bbbea0427de",
           "candidateStart": 81159,
           "candidateEnd": 81452
         },
         {
-          "start": 53946,
-          "end": 54010,
+          "start": 78718,
+          "end": 78782,
           "kind": "replaced",
           "sha256": "520a8a342ca2c2e33c8f2bc672ed475a206c9777365925c8eb8c31cd71cc3d1d",
           "originalText": "r.rls === 'true' && r.force === 'true' && r.owner === 'postgres'"
         },
         {
-          "start": 54010,
-          "end": 54322,
+          "start": 78782,
+          "end": 79094,
           "kind": "retained",
           "sha256": "621cdec098a474db96af9764abae206cc56c49c6a5009cb8f892c8ebd1b92b4f",
           "candidateStart": 81524,
           "candidateEnd": 81836
         },
         {
-          "start": 54322,
-          "end": 54359,
+          "start": 79094,
+          "end": 79131,
           "kind": "replaced",
           "sha256": "2aa7a52ad47deb963c6fcedb9aaea97a44fbd33d2221008b9aa3c52abae26407",
           "originalText": "'{\"search_path=pg_catalog, pg_temp\"}'"
         },
         {
-          "start": 54359,
-          "end": 54872,
+          "start": 79131,
+          "end": 79644,
           "kind": "retained",
           "sha256": "f8d80719fa125fc16ef60bd56a4c093611582fd2739296d2103af7bc84853eca",
           "candidateStart": 81967,
           "candidateEnd": 82480
         },
         {
-          "start": 54872,
-          "end": 54975,
+          "start": 79644,
+          "end": 79747,
           "kind": "replaced",
           "sha256": "df44250ae1423e61881e054621a2a0a84cd64ecdb6e6e17fd160e7c052e3a23d",
           "originalText": "\"SELECT official_v3_intake_api.read_v1('{}','x',1)\", 'SET ROLE postgres', 'SET ROLE ot_v3_intake_owner'"
         },
         {
-          "start": 54975,
-          "end": 55034,
+          "start": 79747,
+          "end": 79806,
           "kind": "retained",
           "sha256": "d006e2b087514fe45cb1ce6d97d21de5b7341f17a14e6675a0e11ccb97773ccc",
           "candidateStart": 82879,
           "candidateEnd": 82938
         },
         {
-          "start": 55034,
-          "end": 55364,
+          "start": 79806,
+          "end": 80136,
           "kind": "replaced",
           "sha256": "88e3e9c99833ce401a4b3d0225d3f802af2bb079918d74765c798c0a51b70a8e",
           "originalText": "      const oldRole = await f.owner.query(\"SELECT count(*)::text AS n FROM pg_catalog.pg_auth_members WHERE roleid IN ('postgres'::regrole,'ot_v3_intake_owner'::regrole) OR member='ot_v3_jobs_caller'::regrole\")\n      assert.equal(oldRole[0]?.n, '0')\n      await f.owner.query('SELECT official_v3_jobs_private.assert_catalog_v1()')"
         },
         {
-          "start": 55364,
-          "end": 98190,
+          "start": 80136,
+          "end": 122962,
           "kind": "retained",
           "sha256": "a578c96a39b33c6bff1222b152bf4355bdcd2f2731d9372d0e5281506b668da3",
           "candidateStart": 92549,
           "candidateEnd": 135375
         },
         {
-          "start": 98190,
-          "end": 98377,
+          "start": 122962,
+          "end": 123149,
           "kind": "replaced",
           "sha256": "5d09b9450b2716019a63a899a37e4be1392bfd8a52bc97489e7000377b20f096",
           "originalText": "has_schema_privilege('postgres','official_v3_intake_private','USAGE')::text AS owner_private,\n        has_schema_privilege('postgres','official_v3_intake_api','USAGE')::text AS owner_api,"
         },
         {
-          "start": 98377,
-          "end": 186008,
+          "start": 123149,
+          "end": 195578,
           "kind": "retained",
-          "sha256": "2bb32fef913a51a4a7969cef1ef749e856ba2c83c889557b3b9f0966e49c3d00",
+          "sha256": "993865895c89893c1aa24eea115c06d329291c14b2619dbb26eaf121fde77c99",
           "candidateStart": 135578,
+          "candidateEnd": 208007
+        },
+        {
+          "start": 195578,
+          "end": 195698,
+          "kind": "replaced",
+          "sha256": "1ad34f85cfdf129ee2b7d92a54c100e3d977565d4ec117766dd3c6b112acddef",
+          "originalText": "      const afterRollback = await catalog(f.owner)\n      assertM04N11CatalogSnapshotEqual(afterRollback, catalogBefore)\n"
+        },
+        {
+          "start": 195698,
+          "end": 210842,
+          "kind": "retained",
+          "sha256": "53291450e68fdaf43fe3acc26fa1aae1452c7bb4b6e3ffd42219b11a0052c8cb",
+          "candidateStart": 208065,
           "candidateEnd": 223209
         },
         {
-          "start": 186008,
-          "end": 186055,
+          "start": 210842,
+          "end": 210889,
           "kind": "replaced",
           "sha256": "9727ff6744d6102291535afd6e45c424c820ba7a4c6ae81e3effed0f85024223",
           "originalText": "      await refusal(f.owner, rollback, 'P7606')"
         },
         {
-          "start": 186055,
-          "end": 186056,
+          "start": 210889,
+          "end": 210890,
           "kind": "retained",
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
           "candidateStart": 223504,
           "candidateEnd": 223505
         },
         {
-          "start": 186056,
-          "end": 186109,
+          "start": 210890,
+          "end": 210943,
           "kind": "replaced",
           "sha256": "a48052a1955f7f9dc0d0df1a24fd55fe39bff3cb9a270e3d9699da8983ede40e",
           "originalText": "      assert.equal(await catalog(f.owner), snapshot)\n"
         },
         {
-          "start": 186109,
-          "end": 187269,
+          "start": 210943,
+          "end": 212103,
           "kind": "retained",
           "sha256": "00ba0eb030480013a512d2f1b3b0a246aa977bcdbc844f02621f0d3d41b9cca4",
           "candidateStart": 225227,
           "candidateEnd": 226387
         },
         {
-          "start": 187269,
-          "end": 188866,
+          "start": 212103,
+          "end": 213700,
           "kind": "replaced",
           "sha256": "19bce2e2ce098eb771db4d1d143e5bc268e57ad9fe8b45657d9f2c737b651ad7",
           "originalText": "      const cases: readonly [string, string][] = [\n        ['ALTER DEFAULT PRIVILEGES GRANT SELECT ON TABLES TO PUBLIC', 'ALTER DEFAULT PRIVILEGES REVOKE SELECT ON TABLES FROM PUBLIC'],\n        ['ALTER DEFAULT PRIVILEGES GRANT USAGE ON SCHEMAS TO PUBLIC', 'ALTER DEFAULT PRIVILEGES REVOKE USAGE ON SCHEMAS FROM PUBLIC'],\n        ['ALTER DEFAULT PRIVILEGES GRANT USAGE ON TYPES TO authenticated', 'ALTER DEFAULT PRIVILEGES REVOKE USAGE ON TYPES FROM authenticated'],\n        ['GRANT ot_v3_intake_owner TO authenticated', 'REVOKE ot_v3_intake_owner FROM authenticated'],\n        ['GRANT authenticated TO ot_v3_intake_owner', 'REVOKE authenticated FROM ot_v3_intake_owner'],\n        ['ALTER ROLE postgres CREATEROLE', 'ALTER ROLE postgres NOCREATEROLE'],\n        [\"ALTER FUNCTION official_v3_intake_api.read_v1(jsonb,text,integer) OWNER TO authenticated\", \"ALTER FUNCTION official_v3_intake_api.read_v1(jsonb,text,integer) OWNER TO ot_v3_intake_owner\"],\n        ['GRANT EXECUTE ON FUNCTION official_v3_intake_api.read_v1(jsonb,text,integer) TO PUBLIC', 'REVOKE EXECUTE ON FUNCTION official_v3_intake_api.read_v1(jsonb,text,integer) FROM PUBLIC'],\n      ]\n      for (const [inject, restore] of cases) {\n        await pristine.owner.query(inject)\n        const before = await catalog(pristine.owner)\n        try { await refusal(pristine.owner, candidate, 'P7601'); assert.equal(await catalog(pristine.owner), before, inject) }\n        finally { await pristine.owner.query(restore) }\n        assert.equal(await catalog(pristine.owner), baseline, 'controlled injection restored exact pre-state')\n      }\n"
         },
         {
-          "start": 188866,
-          "end": 189774,
+          "start": 213700,
+          "end": 214608,
           "kind": "retained",
           "sha256": "d95d848add4fd86271ad7f78771719c915f1990bacfac416692bd9c4041a96c4",
           "candidateStart": 228181,
           "candidateEnd": 229089
         },
         {
-          "start": 189774,
-          "end": 189891,
+          "start": 214608,
+          "end": 214725,
           "kind": "replaced",
           "sha256": "d7c03bf7bde3994a2a11e2316d353cec427660c1bd96c3ec70ee3ce11efbda79",
           "originalText": "try { await refusal(pristine.owner, candidate, 'P7601'); assert.equal(await catalog(pristine.owner), before, field) }"
         },
         {
-          "start": 189891,
-          "end": 190554,
+          "start": 214725,
+          "end": 215388,
           "kind": "retained",
           "sha256": "f15e7190ad6708f65a3d9ed8d775261e204215b1e81c83545d8c6b3d1252ecea",
           "candidateStart": 229210,
           "candidateEnd": 229873
         },
         {
-          "start": 190554,
-          "end": 191671,
+          "start": 215388,
+          "end": 216505,
           "kind": "replaced",
           "sha256": "25ebf0d3c0c1cfb55201e3f0b619115d78db64d6f946e27ee6018b9263e5ef90",
           "originalText": "      await pristine.owner.query(shadows)\n      await pristine.owner.query('SET search_path=pg_temp,public')\n      await pristine.owner.query(candidate)\n      const funcs = await pristine.owner.query(\"SELECT count(*)::text AS n FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('official_v3_jobs_private','official_v3_jobs_api') AND p.proconfig=ARRAY['search_path=pg_catalog, pg_temp']\")\n      assert.equal(funcs[0]?.n, '29')\n      const probe = await fixed(pristine.owner, { operation: 'queue_read', body: { jobKey: 'research-job:v3:' + '0'.repeat(64), continuation: null } }, null, 'probe')\n      assert.deepEqual(probe, { status: 'absent' })\n      const type = await pristine.owner.query(\"SELECT prorettype::text AS type FROM pg_catalog.pg_proc WHERE oid='official_v3_jobs_api.execute_v1(text,text,integer,text,text,integer,integer,text)'::pg_catalog.regprocedure\")\n      assert.equal(type[0]?.type, '3802', 'actual pg_catalog jsonb return type')\n      await pristine.owner.query(dropShadows)\n      await pristine.owner.query('SET search_path=pg_catalog,pg_temp')"
         },
         {
-          "start": 191671,
-          "end": 192205,
+          "start": 216505,
+          "end": 217039,
           "kind": "retained",
           "sha256": "69df49b747e1bc81827a802039125e6eddb689dcc154351d340809d20ba4ab49",
           "candidateStart": 231746,
           "candidateEnd": 232280
         },
         {
-          "start": 192205,
-          "end": 193003,
+          "start": 217039,
+          "end": 217837,
           "kind": "replaced",
           "sha256": "9b5446c8137779cc4431758ec83a328be0f27d8d3153a7ce00e961b6eedce0ee",
           "originalText": "      // Explicitly remove only the known fixture reader grant; P7506/P7507\n      // would be the wrong failure and are never accepted as dependency proof.\n      await pristine.owner.query(`GRANT ot_v3_method_reader TO ${MA1_AUTH.readerLogin}; REVOKE ot_v3_method_reader FROM ${MA1_AUTH.readerLogin}`)\n      assert.equal((await pristine.owner.query(\"SELECT count(*)::text AS n FROM pg_catalog.pg_auth_members WHERE roleid='ot_v3_method_reader'::regrole OR member='ot_v3_method_reader'::regrole\"))[0]?.n, '0')\n      for (const source of [s1Rollback, ma1Rollback]) {\n        const before = await catalog(pristine.owner)\n        await refusal(pristine.owner, source, '2BP01')\n        assert.equal(await catalog(pristine.owner), before, 'exact unchanged catalog, actual dependency error only')\n      }\n"
         },
         {
-          "start": 193003,
-          "end": 193594,
+          "start": 217837,
+          "end": 218428,
           "kind": "retained",
           "sha256": "3397ba33ec1882332911d98f601914392bc6f7749931e1dc26ed5e5329f62cdf",
           "candidateStart": 234122,
           "candidateEnd": 234713
         },
         {
-          "start": 193594,
-          "end": 193729,
+          "start": 218428,
+          "end": 218563,
           "kind": "replaced",
           "sha256": "a140cd81790b8286464733bccf19f00a508ba078d64bf61c9178fe879e27d20a",
           "originalText": "assert.deepEqual(graph, [{ proname: 'ma1_require_v1', n: '1' }, { proname: 's1_read_v1', n: '1' }, { proname: 's1_shape_v1', n: '5' }])"
         },
         {
-          "start": 193729,
-          "end": 193872,
+          "start": 218563,
+          "end": 218706,
           "kind": "retained",
           "sha256": "cbb705ad31bbddfec557e733e956ebc5dd07a93df34aaf5f81f27d3814612fa7",
           "candidateStart": 234891,
           "candidateEnd": 235034
         },
         {
-          "start": 193872,
-          "end": 194964,
+          "start": 218706,
+          "end": 219798,
           "kind": "replaced",
           "sha256": "80d4089354e7b66da5a038aee4d4ef2479bc865a67232ec926974542f7ce9814",
           "originalText": "      const priorDefaults = await pristine.owner.query('SELECT * FROM pg_catalog.pg_default_acl ORDER BY oid')\n      await pristine.owner.query(shadows)\n      await pristine.owner.query('SET search_path=pg_temp,public')\n      await pristine.owner.query(rollback)\n      assert.equal((await pristine.owner.query(\"SELECT count(*)::text AS n FROM pg_catalog.pg_namespace WHERE nspname IN ('official_v3_jobs_private','official_v3_jobs_api')\"))[0]?.n, '0')\n      assert.equal((await pristine.owner.query(\"SELECT count(*)::text AS n FROM pg_catalog.pg_roles WHERE rolname='ot_v3_jobs_caller'\"))[0]?.n, '0')\n      assert.deepEqual(await pristine.owner.query('SELECT * FROM pg_catalog.pg_default_acl ORDER BY oid'), priorDefaults)\n      await pristine.owner.query(dropShadows)\n      await pristine.owner.query('SET search_path=pg_catalog,pg_temp')\n      await pristine.owner.query(s1Rollback); await pristine.owner.query(ma1Rollback)\n      assert.equal((await pristine.owner.query(\"SELECT count(*)::text AS n FROM pg_catalog.pg_namespace WHERE nspname=ANY($1::text[])\", [schemaParameter]))[0]?.n, '0')"
         },
         {
-          "start": 194964,
-          "end": 195092,
+          "start": 219798,
+          "end": 219926,
           "kind": "retained",
           "sha256": "86c57d3acd42522da7e9c999f6aa8a4562816cab4b63037c0daee392eab035ee",
           "candidateStart": 236684,
           "candidateEnd": 236812
         },
         {
-          "start": 195092,
-          "end": 196761,
+          "start": 219926,
+          "end": 221595,
           "kind": "replaced",
           "sha256": "9ea5c59d5ab3781a3d5e2a49222715802fc8fbae3a8a6a32b888ae747a2cc485",
           "originalText": "      // Reuse the same owned pristine cluster after demonstrated empty teardown.\n      await pristine.owner.query(ma1Candidate); await pristine.owner.query(s1Candidate); await pristine.owner.query(candidate)\n      assert.equal(result(await pristine.human.query(stageSQL, text([ma1Operation(++op), binding.methodId, binding.revision, binding.methodDigest, binding.packageDigest, null]))).status, 'recorded')\n      await pristine.approveCurrent()\n      const input = m04Fixture('native-late-rollback', { context: contextFor(50) })\n      const command = await commandRequest({ action: 'enqueue', kind: 'rule_research', input: input.ruleInput }, null)\n      const writer = await pristine.connect(), destroyer = await pristine.connect()\n      await writer.connection.query('BEGIN; LOCK TABLE official_v3_jobs_private.slots_v1 IN ROW EXCLUSIVE MODE')\n      const waiting = observe(lifetime.track(destroyer.connection.query(rollback)))\n      await blocked(pristine, lifetime, destroyer.identity, writer.identity, 'official_v3_jobs_private.slots_v1', () => !waiting.terminal())\n      assert.equal((await fixed(writer.connection, command, Number((await pristine.head())!.epoch))).status, 'committed')\n      await writer.connection.query('COMMIT')\n      assert.ok(code('P7606')((await waiting.joined).error)); await destroyer.connection.query('ROLLBACK')\n      const state = JSON.parse((await pristine.state(input.identity.jobKey))[0]!.state!)\n      assert.equal(state.commands.length, 1); assert.equal(state.subjects.length, 1)\n      await pristine.owner.query('SELECT official_v3_jobs_private.assert_catalog_v1()')\n      writer.connection.close(); destroyer.connection.close()"
         },
         {
-          "start": 196761,
-          "end": 198371,
+          "start": 221595,
+          "end": 223205,
           "kind": "retained",
           "sha256": "7a5a2160121156e0acd23525c8bccab9c141dd211ec43f64ad4e7421a6473106",
           "candidateStart": 239163,
           "candidateEnd": 240773
         },
         {
-          "start": 198371,
-          "end": 198456,
+          "start": 223205,
+          "end": 223290,
           "kind": "replaced",
           "sha256": "eea78e8799ca41357e3755d802a85164d7d76fb864a02efd40ff04dafd54c3e3",
           "originalText": "t.diagnostic('M04_NATIVE_RECEIPT ' + JSON.stringify({ schema: 'jetnity.m04.native.v1'"
         },
         {
-          "start": 198456,
-          "end": 199703,
+          "start": 223290,
+          "end": 224537,
           "kind": "retained",
           "sha256": "33e78863dd1c02ed43d222411807bbd4ca4ca04b8ecd8a78d8870aa1020bd284",
           "candidateStart": 240904,
           "candidateEnd": 242151
         },
         {
-          "start": 199703,
-          "end": 199706,
+          "start": 224537,
+          "end": 224540,
           "kind": "replaced",
           "sha256": "b371f0a4aca4092dabb87da6899ab7278773100dd9785d996afd8b807eb33be0",
           "originalText": "\n})"
         },
         {
-          "start": 199706,
-          "end": 199707,
+          "start": 224540,
+          "end": 224541,
           "kind": "retained",
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
           "candidateStart": 242153,
@@ -2928,11 +3016,19 @@
         },
         {
           "start": 7519,
+          "end": 7578,
+          "kind": "retained",
+          "sha256": "3be9548249070ac4e9f0d4a1d2a1f1a8c694884278bb7612e9f90e4737c9f0e1",
+          "originalStart": 7071,
+          "originalEnd": 7130
+        },
+        {
+          "start": 7578,
           "end": 8289,
           "kind": "retained",
-          "sha256": "64379e4059748565f3a059c1552db932891e253dc8f1c084491ab5e615501f92",
-          "originalStart": 7071,
-          "originalEnd": 7841
+          "sha256": "b4fe282ad8c1710bd7dfc8c775934759b916906d9628e4f553c50b1a933db057",
+          "originalStart": 30787,
+          "originalEnd": 31498
         },
         {
           "start": 8289,
@@ -2946,8 +3042,8 @@
           "end": 8389,
           "kind": "retained",
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "originalStart": 7892,
-          "originalEnd": 7893
+          "originalStart": 31549,
+          "originalEnd": 31550
         },
         {
           "start": 8389,
@@ -2961,8 +3057,8 @@
           "end": 10924,
           "kind": "retained",
           "sha256": "89e0d3524e2c5aa1d197cfb397a824985386b671ac9cce0d452c08692d249c32",
-          "originalStart": 7950,
-          "originalEnd": 9170
+          "originalStart": 31607,
+          "originalEnd": 32827
         },
         {
           "start": 10924,
@@ -2976,8 +3072,8 @@
           "end": 11184,
           "kind": "retained",
           "sha256": "a6098a4bb399cf6f58d21d47ae00d49eea398c4d15e78c830bf397f004dc312a",
-          "originalStart": 9224,
-          "originalEnd": 9376
+          "originalStart": 32881,
+          "originalEnd": 33033
         },
         {
           "start": 11184,
@@ -2991,8 +3087,8 @@
           "end": 12657,
           "kind": "retained",
           "sha256": "1de9c2506182c545623d8172b207668280d2770ba1d0fd08739c28bc5b975e83",
-          "originalStart": 9409,
-          "originalEnd": 10849
+          "originalStart": 33066,
+          "originalEnd": 34506
         },
         {
           "start": 12657,
@@ -3006,8 +3102,8 @@
           "end": 12985,
           "kind": "retained",
           "sha256": "102bc1fac08b8e16090b24b891a87d542e3b6e1ba3bd476e7bed3e03fd9ae54b",
-          "originalStart": 10913,
-          "originalEnd": 11075
+          "originalStart": 34570,
+          "originalEnd": 34732
         },
         {
           "start": 12985,
@@ -3021,8 +3117,8 @@
           "end": 13096,
           "kind": "retained",
           "sha256": "e0f094f25cc06d86a71f0c521d56e23d3082f22b8ad730b9d414d77a553174f4",
-          "originalStart": 11123,
-          "originalEnd": 11208
+          "originalStart": 34780,
+          "originalEnd": 34865
         },
         {
           "start": 13096,
@@ -3036,8 +3132,8 @@
           "end": 13562,
           "kind": "retained",
           "sha256": "c448072884025394c08f8ff7d8060d983319e4ff16ca1f0e0f7041b1e778095e",
-          "originalStart": 11263,
-          "originalEnd": 11641
+          "originalStart": 34920,
+          "originalEnd": 35298
         },
         {
           "start": 13562,
@@ -3051,8 +3147,8 @@
           "end": 13804,
           "kind": "retained",
           "sha256": "a282f9e11a6d9a4ebba7d51d2081c0afdc89fb5672dd7026945a050db460a5a4",
-          "originalStart": 11641,
-          "originalEnd": 11798
+          "originalStart": 35298,
+          "originalEnd": 35455
         },
         {
           "start": 13804,
@@ -3066,8 +3162,8 @@
           "end": 18699,
           "kind": "retained",
           "sha256": "6072474e83bbb675b7be989ebda8c5483dc7987a7ca15840c3d1477206a75fc4",
-          "originalStart": 11917,
-          "originalEnd": 16669
+          "originalStart": 35574,
+          "originalEnd": 40326
         },
         {
           "start": 18699,
@@ -3081,8 +3177,8 @@
           "end": 21260,
           "kind": "retained",
           "sha256": "584cb35faf09cec8e77fb7899a539df7259b7ffe821b414312718e2200fde6d4",
-          "originalStart": 16724,
-          "originalEnd": 19222
+          "originalStart": 40381,
+          "originalEnd": 42879
         },
         {
           "start": 21260,
@@ -3093,11 +3189,19 @@
         },
         {
           "start": 37882,
+          "end": 39082,
+          "kind": "retained",
+          "sha256": "b7585e4e64fa66d385aaf70a293d1a5a57fbd6053ee02da6b2643e109ff270fe",
+          "originalStart": 42879,
+          "originalEnd": 44079
+        },
+        {
+          "start": 39082,
           "end": 39218,
           "kind": "retained",
-          "sha256": "f5046f05dd75ee9f37d94e968d56e04be4e3159228e561b5f33e7ea07498906d",
-          "originalStart": 19222,
-          "originalEnd": 20558
+          "sha256": "3f01af4ae5e5301eb60abb34465b2f58b018273d21a78d61387f027a571cb5a8",
+          "originalStart": 45061,
+          "originalEnd": 45197
         },
         {
           "start": 39218,
@@ -3111,8 +3215,8 @@
           "end": 44758,
           "kind": "retained",
           "sha256": "bbef9d0b13731480feceaaaba1f8b88515907f95b563fd27ddb6065c4ccdb975",
-          "originalStart": 20976,
-          "originalEnd": 21060
+          "originalStart": 45615,
+          "originalEnd": 45699
         },
         {
           "start": 44758,
@@ -3126,8 +3230,8 @@
           "end": 46557,
           "kind": "retained",
           "sha256": "81c8a96a463335abd70af213ad4edf4854686466aa6c51b0df10720f2f7bbf39",
-          "originalStart": 21129,
-          "originalEnd": 22855
+          "originalStart": 45768,
+          "originalEnd": 47494
         },
         {
           "start": 46557,
@@ -3141,8 +3245,8 @@
           "end": 48603,
           "kind": "retained",
           "sha256": "82019232ebca8b5af61c5c378382e26172c550519fe7dab03ae5503d1c445ae3",
-          "originalStart": 23320,
-          "originalEnd": 24282
+          "originalStart": 47959,
+          "originalEnd": 48921
         },
         {
           "start": 48603,
@@ -3156,8 +3260,8 @@
           "end": 53021,
           "kind": "retained",
           "sha256": "02b9ecf8068906fdff679366361020d8666826958d467e7a6268c3ab906169c7",
-          "originalStart": 24403,
-          "originalEnd": 28617
+          "originalStart": 49042,
+          "originalEnd": 53256
         },
         {
           "start": 53021,
@@ -3171,8 +3275,8 @@
           "end": 62524,
           "kind": "retained",
           "sha256": "ecd1defcaef0b5b64b65c3c6367127aaa1f97dfa3c2b3e574259d5d2ea53deba",
-          "originalStart": 28664,
-          "originalEnd": 38086
+          "originalStart": 53303,
+          "originalEnd": 62725
         },
         {
           "start": 62524,
@@ -3183,11 +3287,19 @@
         },
         {
           "start": 65641,
+          "end": 65899,
+          "kind": "retained",
+          "sha256": "13ea56d501aee66ca9622d6e04495706df213dbc6c915bd469f889ad38cd6dd8",
+          "originalStart": 62825,
+          "originalEnd": 63083
+        },
+        {
+          "start": 65899,
           "end": 65900,
           "kind": "retained",
-          "sha256": "be562857dfa2d93f7ea84f348750aef64760625d289c8b260751aed730690cbf",
-          "originalStart": 38186,
-          "originalEnd": 38445
+          "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "originalStart": 63216,
+          "originalEnd": 63217
         },
         {
           "start": 65900,
@@ -3201,8 +3313,8 @@
           "end": 78916,
           "kind": "retained",
           "sha256": "8f82545815c484ac0ca1a32fade5d344c8a7a5c81044d8646b964b0ea95bf5c0",
-          "originalStart": 38612,
-          "originalEnd": 51547
+          "originalStart": 63384,
+          "originalEnd": 76319
         },
         {
           "start": 78916,
@@ -3216,8 +3328,8 @@
           "end": 79053,
           "kind": "retained",
           "sha256": "19cee590feea3b9574bdbcbc9e489cb37bb6b21f8b94fee6689e479d1069aee3",
-          "originalStart": 51620,
-          "originalEnd": 51655
+          "originalStart": 76392,
+          "originalEnd": 76427
         },
         {
           "start": 79053,
@@ -3231,8 +3343,8 @@
           "end": 81049,
           "kind": "retained",
           "sha256": "b575a9e1b9a640b4f1c749115ec0f12f07107d4fddbf97022174610f8e020a2d",
-          "originalStart": 51655,
-          "originalEnd": 53543
+          "originalStart": 76427,
+          "originalEnd": 78315
         },
         {
           "start": 81049,
@@ -3246,8 +3358,8 @@
           "end": 81452,
           "kind": "retained",
           "sha256": "db83c6ac59a4ea79b2377dcbf9345af2ef914c2a948b9132b43e6bbbea0427de",
-          "originalStart": 53653,
-          "originalEnd": 53946
+          "originalStart": 78425,
+          "originalEnd": 78718
         },
         {
           "start": 81452,
@@ -3261,8 +3373,8 @@
           "end": 81836,
           "kind": "retained",
           "sha256": "621cdec098a474db96af9764abae206cc56c49c6a5009cb8f892c8ebd1b92b4f",
-          "originalStart": 54010,
-          "originalEnd": 54322
+          "originalStart": 78782,
+          "originalEnd": 79094
         },
         {
           "start": 81836,
@@ -3276,8 +3388,8 @@
           "end": 82480,
           "kind": "retained",
           "sha256": "f8d80719fa125fc16ef60bd56a4c093611582fd2739296d2103af7bc84853eca",
-          "originalStart": 54359,
-          "originalEnd": 54872
+          "originalStart": 79131,
+          "originalEnd": 79644
         },
         {
           "start": 82480,
@@ -3291,8 +3403,8 @@
           "end": 82938,
           "kind": "retained",
           "sha256": "d006e2b087514fe45cb1ce6d97d21de5b7341f17a14e6675a0e11ccb97773ccc",
-          "originalStart": 54975,
-          "originalEnd": 55034
+          "originalStart": 79747,
+          "originalEnd": 79806
         },
         {
           "start": 82938,
@@ -3306,8 +3418,8 @@
           "end": 135375,
           "kind": "retained",
           "sha256": "a578c96a39b33c6bff1222b152bf4355bdcd2f2731d9372d0e5281506b668da3",
-          "originalStart": 55364,
-          "originalEnd": 98190
+          "originalStart": 80136,
+          "originalEnd": 122962
         },
         {
           "start": 135375,
@@ -3318,11 +3430,26 @@
         },
         {
           "start": 135578,
+          "end": 208007,
+          "kind": "retained",
+          "sha256": "993865895c89893c1aa24eea115c06d329291c14b2619dbb26eaf121fde77c99",
+          "originalStart": 123149,
+          "originalEnd": 195578
+        },
+        {
+          "start": 208007,
+          "end": 208065,
+          "kind": "new",
+          "sha256": "f170d4164072f3d3db9ba6f5658d0b851213bc36f8389f808d792e8132a0b2c1",
+          "sourceBlob": "0eea69053b2802b433211126bd8d9f1641a4d41c"
+        },
+        {
+          "start": 208065,
           "end": 223209,
           "kind": "retained",
-          "sha256": "2bb32fef913a51a4a7969cef1ef749e856ba2c83c889557b3b9f0966e49c3d00",
-          "originalStart": 98377,
-          "originalEnd": 186008
+          "sha256": "53291450e68fdaf43fe3acc26fa1aae1452c7bb4b6e3ffd42219b11a0052c8cb",
+          "originalStart": 195698,
+          "originalEnd": 210842
         },
         {
           "start": 223209,
@@ -3336,8 +3463,8 @@
           "end": 223505,
           "kind": "retained",
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "originalStart": 186055,
-          "originalEnd": 186056
+          "originalStart": 210889,
+          "originalEnd": 210890
         },
         {
           "start": 223505,
@@ -3351,8 +3478,8 @@
           "end": 226387,
           "kind": "retained",
           "sha256": "00ba0eb030480013a512d2f1b3b0a246aa977bcdbc844f02621f0d3d41b9cca4",
-          "originalStart": 186109,
-          "originalEnd": 187269
+          "originalStart": 210943,
+          "originalEnd": 212103
         },
         {
           "start": 226387,
@@ -3366,8 +3493,8 @@
           "end": 229089,
           "kind": "retained",
           "sha256": "d95d848add4fd86271ad7f78771719c915f1990bacfac416692bd9c4041a96c4",
-          "originalStart": 188866,
-          "originalEnd": 189774
+          "originalStart": 213700,
+          "originalEnd": 214608
         },
         {
           "start": 229089,
@@ -3381,8 +3508,8 @@
           "end": 229873,
           "kind": "retained",
           "sha256": "f15e7190ad6708f65a3d9ed8d775261e204215b1e81c83545d8c6b3d1252ecea",
-          "originalStart": 189891,
-          "originalEnd": 190554
+          "originalStart": 214725,
+          "originalEnd": 215388
         },
         {
           "start": 229873,
@@ -3396,8 +3523,8 @@
           "end": 232280,
           "kind": "retained",
           "sha256": "69df49b747e1bc81827a802039125e6eddb689dcc154351d340809d20ba4ab49",
-          "originalStart": 191671,
-          "originalEnd": 192205
+          "originalStart": 216505,
+          "originalEnd": 217039
         },
         {
           "start": 232280,
@@ -3411,8 +3538,8 @@
           "end": 234713,
           "kind": "retained",
           "sha256": "3397ba33ec1882332911d98f601914392bc6f7749931e1dc26ed5e5329f62cdf",
-          "originalStart": 193003,
-          "originalEnd": 193594
+          "originalStart": 217837,
+          "originalEnd": 218428
         },
         {
           "start": 234713,
@@ -3426,8 +3553,8 @@
           "end": 235034,
           "kind": "retained",
           "sha256": "cbb705ad31bbddfec557e733e956ebc5dd07a93df34aaf5f81f27d3814612fa7",
-          "originalStart": 193729,
-          "originalEnd": 193872
+          "originalStart": 218563,
+          "originalEnd": 218706
         },
         {
           "start": 235034,
@@ -3441,8 +3568,8 @@
           "end": 236812,
           "kind": "retained",
           "sha256": "86c57d3acd42522da7e9c999f6aa8a4562816cab4b63037c0daee392eab035ee",
-          "originalStart": 194964,
-          "originalEnd": 195092
+          "originalStart": 219798,
+          "originalEnd": 219926
         },
         {
           "start": 236812,
@@ -3456,8 +3583,8 @@
           "end": 240773,
           "kind": "retained",
           "sha256": "7a5a2160121156e0acd23525c8bccab9c141dd211ec43f64ad4e7421a6473106",
-          "originalStart": 196761,
-          "originalEnd": 198371
+          "originalStart": 221595,
+          "originalEnd": 223205
         },
         {
           "start": 240773,
@@ -3471,8 +3598,8 @@
           "end": 242151,
           "kind": "retained",
           "sha256": "33e78863dd1c02ed43d222411807bbd4ca4ca04b8ecd8a78d8870aa1020bd284",
-          "originalStart": 198456,
-          "originalEnd": 199703
+          "originalStart": 223290,
+          "originalEnd": 224537
         },
         {
           "start": 242151,
@@ -3486,8 +3613,8 @@
           "end": 242154,
           "kind": "retained",
           "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "originalStart": 199706,
-          "originalEnd": 199707
+          "originalStart": 224540,
+          "originalEnd": 224541
         }
       ],
       "editAnnotations": [
@@ -3511,6 +3638,24 @@
           "parentBlob": "bbbf78b45b8e1670cb7f3dda3688285e05f9fe6a",
           "candidateBlob": "ff1639160c9e5db664a4edbbee8880a948d7c70e",
           "task": "https://github.com/Jetnity/jetnity/pull/1196#issuecomment-6842283013"
+        },
+        {
+          "reason": "Controlled M04-N11-D2 successor of the active native preservation mapping; previously retained identical byte sections stay retained, and only the diagnostic insertion, assignment-gap counterproofs and N11 assertion edit are split or reclassified.",
+          "predecessorBaseCommit": "5b212d7024a0ef0bb5f33de6af9d23daa61d62ca",
+          "predecessorManifestBlob": "18e14667f9470ab138d721d9cb02cb81457362ab",
+          "predecessorOriginalSha256": "a61b94e98691ecf6212f2e9cadfada3d470927c319f0ef9a6ed008f63ec658ea",
+          "originalCommit": "c69c741642259d9f35df5435fc344a73aeaf326d",
+          "originalBlob": "10992598fccec16043b2fdc150562f78dbea00bc",
+          "candidateBlob": "0eea69053b2802b433211126bd8d9f1641a4d41c"
+        },
+        {
+          "reason": "Controlled M04-N11-S1-R1 successor of the active native preservation mapping; previously retained identical byte sections stay retained, and only the disposable-cluster autovacuum fixture_config insertion is split or reclassified.",
+          "predecessorBaseCommit": "02f5b569d7862dc5b6cdfce925b30e2be36a220e",
+          "predecessorManifestBlob": "331ca6a10384ebb0b77fb7137c324689101bb683",
+          "predecessorOriginalSha256": "8498c16acca82156885668f686361762f1c8b99870dc929629f2f9f45a7ef421",
+          "candidateBlob": "0eea69053b2802b433211126bd8d9f1641a4d41c",
+          "originalCommit": "8b0743b99056d03aa534a4a9b6eb638014f08e54",
+          "originalBlob": "09e41be18fedeae90affeb460f88b89790dd589c"
         }
       ],
       "inverseVerifiedBy": "Pure in-memory UTF-8 byte reconstruction and complete nonoverlapping partitions in both directions; no project/parser/compiler/SQL/native/test execution.",
@@ -3523,6 +3668,20 @@
           "candidateBlob": "ff1639160c9e5db664a4edbbee8880a948d7c70e",
           "task": "https://github.com/Jetnity/jetnity/pull/1196#issuecomment-6842283013"
         }
+      },
+      "historicalPredecessor": {
+        "baseCommit": "02f5b569d7862dc5b6cdfce925b30e2be36a220e",
+        "manifestBlob": "331ca6a10384ebb0b77fb7137c324689101bb683",
+        "originalPath": "scripts/db/official-truth-v3-durable-jobs-1/native.ts",
+        "candidatePath": "scripts/db/official-truth-v3-hosted-durable-jobs-1/native.ts",
+        "originalBytes": 223559,
+        "candidateBytes": 242154,
+        "originalSha256": "8498c16acca82156885668f686361762f1c8b99870dc929629f2f9f45a7ef421",
+        "candidateSha256": "9496998d4f0dd957bd7abd174bcb4a4194ab273184349c0102d5fcc831866405",
+        "retainedCount": 48,
+        "originalInverseCount": 93,
+        "candidateInverseCount": 94,
+        "note": "Previous active mapping remains historically bound to the immutable base commit and predecessor manifest blob; this object is the controlled successor and does not rewrite historicalV1, originalR41, preservation[0] or preservation[1]."
       }
     }
   ],

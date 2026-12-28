@@ -1,0 +1,90 @@
+TAP version 13
+# Subtest: Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag
+    # Subtest: gültige Signatur verbindet Eingang und dauerhaften Vertrag
+    ok 1 - gültige Signatur verbindet Eingang und dauerhaften Vertrag
+      ---
+      duration_ms: 85.696196
+      type: 'test'
+      ...
+    # Subtest: ungültige Signatur und manipuliertes Ereignis schreiben nichts
+    ok 2 - ungültige Signatur und manipuliertes Ereignis schreiben nichts
+      ---
+      duration_ms: 6.926718
+      type: 'test'
+      ...
+    # Subtest: identische Wiederholung und widersprüchliche Identität
+    ok 3 - identische Wiederholung und widersprüchliche Identität
+      ---
+      duration_ms: 198.826005
+      type: 'test'
+      ...
+    # Subtest: fehlende Zuordnung und fremdes Konto bleiben ohne Teilzustand
+    ok 4 - fehlende Zuordnung und fremdes Konto bleiben ohne Teilzustand
+      ---
+      duration_ms: 24.378869
+      type: 'test'
+      ...
+    # Subtest: Fehler im dauerhaften Ereignisbuch hinterlässt keinen Teilzustand
+    ok 5 - Fehler im dauerhaften Ereignisbuch hinterlässt keinen Teilzustand
+      ---
+      duration_ms: 96.79835
+      type: 'test'
+      ...
+    # Subtest: ignorierte Widersprüche, fehlende Version und Portfehler bleiben geschlossen
+    ok 6 - ignorierte Widersprüche, fehlende Version und Portfehler bleiben geschlossen
+      ---
+      duration_ms: 158.247765
+      type: 'test'
+      ...
+    # Subtest: konkurrierender Widerspruch und verlorene Commit-Antwort bleiben ohne zweiten Stand
+    ok 7 - konkurrierender Widerspruch und verlorene Commit-Antwort bleiben ohne zweiten Stand
+      ---
+      duration_ms: 204.841476
+      type: 'test'
+      ...
+    # Subtest: R2: Hash-Parität, Wiederholung ohne Anbieter und manipulierte Identität
+    ok 8 - R2: Hash-Parität, Wiederholung ohne Anbieter und manipulierte Identität
+      ---
+      duration_ms: 110.90545
+      type: 'test'
+      ...
+    # Subtest: R3: ignorierte Ereignisse ohne Snapshot-Version und belastbarer Transaktionsnachweis
+    ok 9 - R3: ignorierte Ereignisse ohne Snapshot-Version und belastbarer Transaktionsnachweis
+      ---
+      duration_ms: 305.5523
+      type: 'test'
+      ...
+    # Subtest: R4: Rollback-Nachweis nur nach tatsächlicher Transaktion
+    ok 10 - R4: Rollback-Nachweis nur nach tatsächlicher Transaktion
+      ---
+      duration_ms: 195.394777
+      type: 'test'
+      ...
+    # Subtest: R5: native Vorgangsbindung, Kanalrollback und G01–G07
+    ok 11 - R5: native Vorgangsbindung, Kanalrollback und G01–G07
+      ---
+      duration_ms: 297.437069
+      type: 'test'
+      ...
+    # Subtest: Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters
+    ok 12 - Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters
+      ---
+      duration_ms: 7.320549
+      type: 'test'
+      ...
+    1..12
+ok 1 - Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag
+  ---
+  duration_ms: 2461.64336
+  type: 'test'
+  ...
+# postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+1..1
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2701.152095

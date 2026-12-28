@@ -1,0 +1,358 @@
+{
+  "auftrag": "MERKLISTE-M0-SYNC-2",
+  "basis": "1fd7803ca547f86f4025fe38d3e5808938a61878",
+  "altbasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "ausgangsHead": "01f2469c80c3d469e5069d76563c1d5e12ecd1b2",
+  "mergeCommit": "306d4cda13cd50c55ff4d0a8d5a8de9bcaf6ca62",
+  "pruefungen": [
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "key: 'fluege'",
+      "zeilen": [
+        30
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "key: 'unterkunft'",
+      "zeilen": [
+        31
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "key: 'aktivitaeten'",
+      "zeilen": [
+        32
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "key: 'mietwagen'",
+      "zeilen": [
+        33
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "key: 'verbindungen'",
+      "zeilen": [
+        34
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "<Flugsuche",
+      "zeilen": [
+        173
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "<Hotelsuche",
+      "zeilen": [
+        175
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "<Aktivitaeten",
+      "zeilen": [
+        184
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "<OmioImReiseplan",
+      "zeilen": [
+        185
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Organisieren.tsx",
+      "nadel": "<DiscoverCarsMietwagen",
+      "zeilen": [
+        186
+      ]
+    },
+    {
+      "datei": "components/trips/rental/DiscoverCarsMietwagen.tsx",
+      "nadel": "RentalHeart",
+      "zeilen": [
+        27,
+        28,
+        235,
+        237,
+        239
+      ]
+    },
+    {
+      "datei": "components/saved-offers/RentalHeart.tsx",
+      "nadel": "saveRentalOffer",
+      "zeilen": [
+        5,
+        27
+      ]
+    },
+    {
+      "datei": "lib/saved-offers/actions.ts",
+      "nadel": "export async function saveRentalOffer",
+      "zeilen": [
+        69
+      ]
+    },
+    {
+      "datei": "lib/saved-offers/actions.ts",
+      "nadel": "createRentalSearch(key).detail",
+      "zeilen": [
+        77
+      ]
+    },
+    {
+      "datei": "lib/providers/discovercars/search/contract.ts",
+      "nadel": "offer_id:",
+      "zeilen": [
+        76
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Aktivitaeten.tsx",
+      "nadel": "AktivitaetHerz",
+      "zeilen": [
+        5,
+        34,
+        62,
+        79
+      ]
+    },
+    {
+      "datei": "components/trips/AktivitaetKarte.tsx",
+      "nadel": "AktivitaetHerz",
+      "zeilen": [
+        16,
+        65
+      ]
+    },
+    {
+      "datei": "components/trips/AktivitaetenBereich.tsx",
+      "nadel": "ViatorWidgetAktivitaeten",
+      "zeilen": [
+        47,
+        504
+      ]
+    },
+    {
+      "datei": "components/trips/AktivitaetenBereich.tsx",
+      "nadel": "GetYourGuideAktivitaeten",
+      "zeilen": [
+        44,
+        510
+      ]
+    },
+    {
+      "datei": "components/trips/ViatorWidgetAktivitaeten.tsx",
+      "nadel": "Kein natives API-Angebot",
+      "zeilen": [
+        6
+      ]
+    },
+    {
+      "datei": "lib/saved-offers/aktivitaet.ts",
+      "nadel": "Das Herz merkt nur und entfernt nie",
+      "zeilen": [
+        6
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/Stay22Ergebnisse.tsx",
+      "nadel": "stay22Rahmen",
+      "zeilen": [
+        6,
+        42
+      ]
+    },
+    {
+      "datei": "lib/providers/stay22/suche.ts",
+      "nadel": "https://www.stay22.com/embed/gm",
+      "zeilen": [
+        82
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/fluege/Flugergebnisse.tsx",
+      "nadel": "flugRahmen",
+      "zeilen": [
+        11,
+        41
+      ]
+    },
+    {
+      "datei": "lib/providers/travelpayouts/suche.ts",
+      "nadel": "url.searchParams.set('flightSearch'",
+      "zeilen": [
+        107
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/fluege/BookingFlugsuche.tsx",
+      "nadel": "BOOKING_FLUG_PARTNERLINK",
+      "zeilen": [
+        7,
+        45
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/omio/OmioVergleich.tsx",
+      "nadel": "const merkenKey = 'jetnity:verbindungen:v1:'",
+      "zeilen": [
+        35
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/omio/OmioVergleich.tsx",
+      "nadel": "localStorage.setItem",
+      "zeilen": [
+        128
+      ]
+    },
+    {
+      "datei": "lib/providers/omio/katalog.ts",
+      "nadel": "export function partnerlink",
+      "zeilen": [
+        81
+      ]
+    },
+    {
+      "datei": "components/trips/organisieren/omio/Fahrplan.tsx",
+      "nadel": "TimetableDetails",
+      "zeilen": [
+        4,
+        28
+      ]
+    },
+    {
+      "datei": "components/trips/TwelveGoTimetable.tsx",
+      "nadel": "Bei 12Go prüfen",
+      "zeilen": [
+        30
+      ]
+    },
+    {
+      "datei": "lib/providers/twelve-go/timetable/schema.ts",
+      "nadel": "export function timetableLink",
+      "zeilen": [
+        46
+      ]
+    },
+    {
+      "datei": "lib/saved-offers/contract.ts",
+      "nadel": "export function safeOfferUrl",
+      "zeilen": [
+        8
+      ]
+    },
+    {
+      "datei": "lib/saved-offers/contract.ts",
+      "nadel": "searchresults",
+      "zeilen": [
+        14
+      ]
+    },
+    {
+      "datei": "supabase/migrations/20261113173644_saved_offers.sql",
+      "nadel": "create table public.saved_offers",
+      "zeilen": [
+        2
+      ]
+    },
+    {
+      "datei": "supabase/migrations/20261113173644_saved_offers.sql",
+      "nadel": "source in ('manual', 'discovercars')",
+      "zeilen": [
+        17
+      ]
+    },
+    {
+      "datei": "lib/saved-offers/evidence.ts",
+      "nadel": "Aktueller Preis und Verfügbarkeit nicht geprüft",
+      "zeilen": [
+        22
+      ]
+    },
+    {
+      "datei": "lib/trips/gastspeicher.ts",
+      "nadel": "const SCHLUESSEL_AKTIV = 'jetnity:reise:v3'",
+      "zeilen": [
+        98
+      ]
+    },
+    {
+      "datei": "lib/trips/aktionen.ts",
+      "nadel": "export async function gastreiseUebernehmen",
+      "zeilen": [
+        200
+      ]
+    },
+    {
+      "datei": "components/saved-offers/ManualOffer.tsx",
+      "nadel": "Der Link führt nicht nur zu einer allgemeinen Suche.",
+      "zeilen": [
+        47
+      ]
+    },
+    {
+      "datei": "DECISIONS.md",
+      "nadel": "ADR-0277",
+      "zeilen": [
+        6362,
+        7189
+      ]
+    },
+    {
+      "datei": "DECISIONS.md",
+      "nadel": "Ein Herz neben den eingebetteten Flug-, Hotel- und Aktivitätslisten",
+      "zeilen": [
+        7197
+      ]
+    },
+    {
+      "datei": "DESIGN_SYSTEM.md",
+      "nadel": "Aktivitäten und Mietwagen liegen im Konto, Verbindungen auf dem Gerät",
+      "zeilen": [
+        465
+      ]
+    }
+  ],
+  "organisierenOberflaeche": {
+    "bestandInOrganisieren": false,
+    "suchpfadeUnveraendert": true,
+    "hinweis": "Die sechs Suchpfade bleiben dieselben Komponenten. #1413 ändert nur den Stay22-Browsernachweis, nicht Stay22Ergebnisse."
+  },
+  "pfade": {
+    "mietwagen": {
+      "eigeneAngebotsobjekte": true,
+      "herz": "Konto, umschaltbar, DiscoverCars offer_id",
+      "iframeNurBeiAusfall": true
+    },
+    "aktivitaeten": {
+      "eigeneAngebotsobjekte": "Viator-Karten und Ideen mit Tour-Link; Widgets ohne Herz",
+      "herz": "Konto, merkt nur, entfernt nicht"
+    },
+    "unterkunft": {
+      "eigeneAngebotsobjekte": false,
+      "inhalt": "Stay22-iFrame; Suchkontext liegt in Stay22Suche"
+    },
+    "fluege": {
+      "eigeneAngebotsobjekte": false,
+      "inhalt": "Travelpayouts-iFrame oder Booking.com-Linkout; Suchparameter in FlugSuchauftrag"
+    },
+    "omio": {
+      "eigeneAngebotsobjekte": "Katalog-Richtwerte je Modus, keine konkrete Abfahrt",
+      "herz": "nur localStorage je Reise, ein Modus je Strecke"
+    },
+    "zwoelfGo": {
+      "eigeneAngebotsobjekte": "Fahrplan-Karten je Verkehrsmittel, allgemeiner Streckenfahrplan",
+      "herz": false
+    }
+  }
+}

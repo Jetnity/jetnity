@@ -1,0 +1,34 @@
+{
+  "basis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "originMain": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "gegenMain": [
+    "docs/WORKSPACE_MERKLISTE_M0_2026-12-27.md",
+    "scripts/workspace-merkliste-m0/hashes.mjs",
+    "scripts/workspace-merkliste-m0/inventar.mjs",
+    "scripts/workspace-merkliste-m0/korridor.mjs",
+    "scripts/workspace-merkliste-m0/nachweise/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/korridor.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hash-deltas.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/korridor.json",
+    "scripts/workspace-merkliste-m0/pruefen.mjs"
+  ],
+  "fremdGegenMain": [],
+  "seitMerge": [
+    "docs/WORKSPACE_MERKLISTE_M0_2026-12-27.md",
+    "scripts/workspace-merkliste-m0/hashes.mjs",
+    "scripts/workspace-merkliste-m0/inventar.mjs",
+    "scripts/workspace-merkliste-m0/korridor.mjs",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hash-deltas.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes-geschuetzt.txt",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/hashes.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/inventar.json",
+    "scripts/workspace-merkliste-m0/nachweise/sync-5fac559a/korridor.json"
+  ],
+  "fremdSeitMerge": [],
+  "ok": true
+}

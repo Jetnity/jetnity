@@ -1,0 +1,66 @@
+TAP version 13
+# Subtest: Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag
+    # Subtest: gültige Signatur verbindet Eingang und dauerhaften Vertrag
+    ok 1 - gültige Signatur verbindet Eingang und dauerhaften Vertrag
+      ---
+      duration_ms: 63.914331
+      type: 'test'
+      ...
+    # Subtest: ungültige Signatur und manipuliertes Ereignis schreiben nichts
+    ok 2 - ungültige Signatur und manipuliertes Ereignis schreiben nichts
+      ---
+      duration_ms: 7.730717
+      type: 'test'
+      ...
+    # Subtest: identische Wiederholung und widersprüchliche Identität
+    ok 3 - identische Wiederholung und widersprüchliche Identität
+      ---
+      duration_ms: 109.915137
+      type: 'test'
+      ...
+    # Subtest: fehlende Zuordnung und fremdes Konto bleiben ohne Teilzustand
+    ok 4 - fehlende Zuordnung und fremdes Konto bleiben ohne Teilzustand
+      ---
+      duration_ms: 29.122507
+      type: 'test'
+      ...
+    # Subtest: Fehler im dauerhaften Ereignisbuch hinterlässt keinen Teilzustand
+    ok 5 - Fehler im dauerhaften Ereignisbuch hinterlässt keinen Teilzustand
+      ---
+      duration_ms: 79.049995
+      type: 'test'
+      ...
+    # Subtest: ignorierte Widersprüche, fehlende Version und Portfehler bleiben geschlossen
+    ok 6 - ignorierte Widersprüche, fehlende Version und Portfehler bleiben geschlossen
+      ---
+      duration_ms: 112.534012
+      type: 'test'
+      ...
+    # Subtest: konkurrierender Widerspruch und verlorene Commit-Antwort bleiben ohne zweiten Stand
+    ok 7 - konkurrierender Widerspruch und verlorene Commit-Antwort bleiben ohne zweiten Stand
+      ---
+      duration_ms: 119.858765
+      type: 'test'
+      ...
+    # Subtest: Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters
+    ok 8 - Paket bleibt unangewendet ausserhalb dieses Wegwerf-Clusters
+      ---
+      duration_ms: 7.70024
+      type: 'test'
+      ...
+    1..8
+ok 1 - Stripe-Integration nativ gegen den unangewendeten Ereignisvertrag
+  ---
+  duration_ms: 1352.594128
+  type: 'test'
+  ...
+# postgres (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1566.746586

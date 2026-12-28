@@ -1,0 +1,192 @@
+{
+  "stand": "2026-12-26T16:55:43.779Z",
+  "basis": "http://127.0.0.1:3000",
+  "faq": 11,
+  "laeufe": [
+    {
+      "thema": "light",
+      "breite": 1440,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 544,
+      "ctaUnten": 482.25,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    },
+    {
+      "thema": "light",
+      "breite": 1024,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 544,
+      "ctaUnten": 482.25,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    },
+    {
+      "thema": "light",
+      "breite": 390,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 592.5,
+      "ctaUnten": 559.5,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    },
+    {
+      "thema": "light",
+      "breite": 320,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 628.859375,
+      "ctaUnten": 595.859375,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    },
+    {
+      "thema": "dark",
+      "breite": 1440,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 544,
+      "ctaUnten": 482.25,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    },
+    {
+      "thema": "dark",
+      "breite": 1024,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 544,
+      "ctaUnten": 482.25,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    },
+    {
+      "thema": "dark",
+      "breite": 390,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 592.5,
+      "ctaUnten": 559.5,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    },
+    {
+      "thema": "dark",
+      "breite": 320,
+      "abschnitte": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "faq": 11,
+      "overflow": 0,
+      "heroHoehe": 628.859375,
+      "ctaUnten": 595.859375,
+      "header": true,
+      "footer": true,
+      "beispiel": true,
+      "mini": 3,
+      "ki": false
+    }
+  ],
+  "fehler": []
+}

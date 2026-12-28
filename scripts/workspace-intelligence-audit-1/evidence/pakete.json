@@ -1,0 +1,37 @@
+[
+  {
+    "id": "#1348",
+    "status": "PREPARED_DISABLED",
+    "nachweis": "lib/trips/unterkunft-nutzerpreis.ts exportiert vorbereiteterPreisvertrag; Produkt-Shells übergeben den Vertrag nicht (PlanpunktEditor=true, FlugBestand=true)."
+  },
+  {
+    "id": "#1360",
+    "status": "PREPARED_DISABLED",
+    "nachweis": "lib/trips/eigene-autofahrt.ts exportiert vorbereiteterAutofahrtvertrag; Produkt-Shells übergeben den Vertrag nicht (PlanpunktEditor=true, FlugBestand=true)."
+  },
+  {
+    "id": "#1361",
+    "status": "PREPARED_DISABLED",
+    "nachweis": "lib/trips/endpunkt-zeitzonen.ts exportiert vorbereiteterEndpunktzeitzonenvertrag; Produkt-Shells übergeben den Vertrag nicht (PlanpunktEditor=true, FlugBestand=true)."
+  },
+  {
+    "id": "#1362",
+    "status": "PREPARED_DISABLED",
+    "nachweis": "lib/trips/flugnummer-segment.ts exportiert vorbereiteterFlugnummernvertrag; Produkt-Shells übergeben den Vertrag nicht (PlanpunktEditor=true, FlugBestand=true)."
+  },
+  {
+    "id": "#1364",
+    "status": "PREPARED_DISABLED",
+    "nachweis": "lib/trips/preiszeitpunkt-herkunft.ts exportiert vorbereiteterPreiszeitpunktvertrag; Produkt-Shells übergeben den Vertrag nicht (PlanpunktEditor=true, FlugBestand=true)."
+  },
+  {
+    "id": "#1365",
+    "status": "PREPARED_DISABLED",
+    "nachweis": "lib/trips/weitere-nutzerpreise.ts exportiert vorbereiteterWeitereNutzerpreiseVertrag; Produkt-Shells übergeben den Vertrag nicht (PlanpunktEditor=true, FlugBestand=true)."
+  },
+  {
+    "id": "#1370",
+    "status": "PREPARED_DISABLED",
+    "nachweis": "lib/trips/abschnittsunterlagen.ts exportiert vorbereiteterAbschnittsunterlagenVertrag; Produkt-Shells übergeben den Vertrag nicht (PlanpunktEditor=true, FlugBestand=true)."
+  }
+]

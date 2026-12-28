@@ -129,11 +129,11 @@ function Planungsgruppe({
   children: React.ReactNode
 }) {
   return (
-    <section aria-labelledby={id} className="grid min-w-0 max-w-full gap-4 p-5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-6 sm:p-6">
+    <section aria-labelledby={id} className="grid min-w-0 max-w-full gap-4 p-5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-5 sm:px-5 sm:py-4">
       <h2 id={id} className="min-w-0 text-subtitle text-foreground">
         {titel}
       </h2>
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5">{children}</div>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">{children}</div>
     </section>
   )
 }
@@ -695,12 +695,15 @@ export default function TripPlanner({
       noValidate
       aria-busy={laeuft}
       onSubmit={absenden}
-      className="planen-formular min-w-0 max-w-full divide-y divide-border rounded-card border border-border bg-card"
+      className="planen-formular min-w-0 max-w-full rounded-card border border-border bg-card"
     >
-      <p role="status" data-wunsch-aus-idee={wunschAusIdeeHinweis ? 'true' : undefined} className={wunschAusIdeeHinweis ? 'p-5 text-body text-foreground sm:px-6' : 'sr-only'}>
+      {/* Der Live-Bereich bleibt im Formular. `sr-only` darf kein Kind von `divide-y` sein,
+          sonst zeichnet die Abschnittstrennung einen Strich über «Wohin geht es?». */}
+      <p role="status" data-wunsch-aus-idee={wunschAusIdeeHinweis ? 'true' : undefined} className={wunschAusIdeeHinweis ? 'border-b border-border p-5 text-body text-foreground sm:px-5 sm:py-4' : 'sr-only'}>
         {wunschAusIdeeHinweis}
       </p>
 
+      <div className="divide-y divide-border">
       <Planungsgruppe id="planen-gruppe-route" titel="Wohin geht es?">
         <Feld
           id="feld-ziel"
@@ -940,12 +943,12 @@ export default function TripPlanner({
       </Planungsgruppe>
 
       <details open={mehrOffen} onToggle={(ereignis) => setMehrOffen(ereignis.currentTarget.open)} className="group min-w-0">
-        <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-card p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+        <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-card p-5 sm:px-5 sm:py-4 [&::-webkit-details-marker]:hidden">
           <h2 id="planen-gruppe-wuensche" className="text-subtitle text-foreground">Budget und Wünsche</h2>
           <ChevronDown className="row-span-2 h-5 w-5 text-muted-foreground group-open:rotate-180 motion-safe:transition-transform" aria-hidden="true" />
           <span className="text-meta text-muted-foreground [overflow-wrap:anywhere]">{mehrStand || 'Freiwillig'}</span>
         </summary>
-        <div role="group" aria-labelledby="planen-gruppe-wuensche" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 px-5 pb-5 sm:pb-6 sm:pl-[12.5rem] sm:pr-6">
+        <div role="group" aria-labelledby="planen-gruppe-wuensche" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 px-5 pb-5 sm:pb-4 sm:pl-[12.5rem] sm:pr-5">
           <Feld id="feld-budget" label="Budget für die ganze Reise in CHF" fehler={feldfehler.budget} optional>
             <input
               id="feld-budget"
@@ -1010,7 +1013,7 @@ export default function TripPlanner({
         </div>
       </details>
 
-      <div className="grid min-w-0 gap-4 p-5 sm:p-6">
+      <div className="grid min-w-0 gap-4 p-5 sm:px-5 sm:py-4">
         <FormularZusammenfassung
           sichtbar={Object.keys(feldfehler).length > 0}
           text={FORMULAR_ZUSAMMENFASSUNG}
@@ -1045,6 +1048,7 @@ export default function TripPlanner({
             {!laeuft && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
+      </div>
       </div>
     </form>
   )

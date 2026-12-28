@@ -1,0 +1,23 @@
+{
+  "nachweis": "workspace-rp02-d0",
+  "diagnose": true,
+  "produktimplementierung": false,
+  "providerAufrufe": false,
+  "datenmigration": false,
+  "chf": 0,
+  "hashes": true,
+  "inventarLuecken": {
+    "symbole": [],
+    "ui": [],
+    "tests": []
+  },
+  "rp01Referenz": {
+    "erwartet": "1829e74eddb8b9528f9539aec567a73205223869",
+    "kopf": "1829e74eddb8b9528f9539aec567a73205223869",
+    "erreichbar": true,
+    "inDeinerReiseAufMain": false,
+    "inDeinerReiseAuf1407": true,
+    "rp01Stand": "# RP-01 Planrahmen und Bestandsintegration"
+  },
+  "beispielTage": 7
+}
