@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { leistungsstand, W3_STATUS_TEXT, preisstandText, suchzeitText } from './angebot-buchung-anzeige'
-import { LeistungsStatus, GespeicherterPreisstand, PreisstandHinweis } from '@/components/trips/LeistungsStatus'
+import { LeistungsStatus, GespeicherterPreisstand, PreisstandHinweis, ExterneAngeboteHinweis, ORGANISIEREN_HINWEIS } from '@/components/trips/LeistungsStatus'
 import { kostenStand } from '@/lib/trips/kostenbild'
 import { fixture } from '@/scripts/direct-trip-editing-1/fixture'
 import type { TripItem } from '@/types/trips'
@@ -59,4 +59,33 @@ test('W3: existing workspace surfaces use shared display and never claim refresh
  assert.match(rental,/suchzeit=\{preiszeiten\.get\(o\.offer_id\)\}/)
  assert.match(readFileSync('components/trips/organisieren/Suchabschnitt.tsx','utf8'),/ExterneAngeboteHinweis/)
  assert.match(readFileSync('components/trips/ReiseAenderungBuchungshinweise.tsx','utf8'),/Preisstand unbekannt/)
+})
+
+test('ORGANISIEREN-HINWEISE-5: compact notice sits outside the search card; default notice stays unchanged', () => {
+ const abschnitt = readFileSync('components/trips/organisieren/Suchabschnitt.tsx','utf8')
+ assert.match(abschnitt, /<ExterneAngeboteHinweis kompakt \/>/)
+ assert.doesNotMatch(abschnitt, /border-t border-border/)
+ assert.match(abschnitt, /<\/div>\s*<ExterneAngeboteHinweis kompakt \/>/)
+ const standard = renderToStaticMarkup(createElement(ExterneAngeboteHinweis, { provision: true }))
+ assert.match(standard, /Preise und Verfügbarkeit kommen vom jeweiligen Anbieter/)
+ assert.match(standard, /Bei einer Buchung kann Jetnity eine Provision erhalten/)
+ assert.doesNotMatch(standard, /Buchung erst mit Anbieterbestätigung/)
+ const kompakt = renderToStaticMarkup(createElement(ExterneAngeboteHinweis, { kompakt: true }))
+ assert.match(kompakt, new RegExp(ORGANISIEREN_HINWEIS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+ assert.doesNotMatch(kompakt, /border-t|border |bg-card|rounded-/)
+ assert.equal(ORGANISIEREN_HINWEIS, 'Preise und Verfügbarkeit beim Anbieter. Buchung erst mit Anbieterbestätigung. Jetnity kann eine Provision erhalten.')
+})
+
+test('FLUG-INLINE-P1: flight results stay in document flow without dialog, fullscreen or overlay', () => {
+ const ergebnisse = readFileSync('components/trips/organisieren/fluege/Flugergebnisse.tsx','utf8')
+ const css = readFileSync('components/trips/organisieren/fluege/flugsuche.css','utf8')
+ const suche = readFileSync('components/trips/organisieren/Flugsuche.tsx','utf8')
+ assert.match(ergebnisse, /<section/)
+ assert.match(ergebnisse, /flugRahmen/)
+ assert.match(ergebnisse, /Erneut laden/)
+ assert.doesNotMatch(ergebnisse, /<dialog|showModal|\.show\(|flug-expanded|Maximize2|Minimize2|aria-modal|backdrop/)
+ assert.doesNotMatch(css, /flug-expanded|::backdrop|position:\s*fixed|border-radius|border:\s*1px/)
+ assert.match(css, /\.flug-results/)
+ assert.match(suche, /<Flugergebnisse/)
+ assert.doesNotMatch(suche, /showModal|<dialog/)
 })

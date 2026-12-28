@@ -1,65 +1,33 @@
-/* Flugangebote im Anbieterrahmen: Höhe und Vollbild. Alles andere steht in den Komponenten. */
+/* Flugangebote im Seitenfluss unter der Suche. Höhe des Anbieterrahmens; alles andere steht in den Komponenten. */
 .flug-results {
-  position: relative;
-  inset: auto;
   width: 100%;
-  max-width: none;
-  max-height: none;
+  max-width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border: 1px solid rgb(var(--border));
-  border-radius: 1.25rem;
-  background: rgb(var(--card));
+  overflow-x: clip;
   color: rgb(var(--foreground));
 }
 .flug-frame-rahmen {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.flug-frame-host {
+  min-width: 0;
+  max-width: 100%;
 }
 .flug-frame {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: clamp(650px, 78svh, 950px);
   border: 0;
   background: rgb(var(--background));
-}
-.flug-results.flug-expanded {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  width: calc(100vw - 24px);
-  height: calc(100dvh - 24px);
-  max-height: none;
-  margin: auto;
-  overflow: auto;
-}
-.flug-results.flug-expanded .flug-frame-rahmen {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-.flug-results.flug-expanded .flug-frame-host {
-  flex: 1;
-  min-height: 0;
-}
-.flug-results.flug-expanded .flug-frame {
-  height: 100%;
-  min-height: 350px;
-}
-.flug-results::backdrop {
-  background: rgb(0 0 0 / 0.6);
 }
 @media (max-width: 700px) {
   .flug-frame {
     height: 75svh;
     min-height: 580px;
-  }
-  .flug-results.flug-expanded {
-    width: 100%;
-    height: 100dvh;
-    border: 0;
-    border-radius: 0;
   }
 }
