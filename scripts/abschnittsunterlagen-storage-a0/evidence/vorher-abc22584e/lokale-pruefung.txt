@@ -1,0 +1,11 @@
+Abschnittsunterlagen Storage A0
+A0-Ausgangsbasis c9016ecb13e7fce73e254a50da6b67cff2f63bb1
+Sync-Zielbasis d26f40edd14abfd99707fed3926c7b1e76eb94be
+Head wird nach dem Commit im Draft-PR berichtet
+Vertragskonsistenz PASS
+Synthetische Modelle A01-A30 PASS
+A0-R1.1 und A0-R1.2 PASS
+A0-R2.1 und A0-R2.2 PASS
+Installation NEIN
+Aktivierung NEIN
+CHF 0
