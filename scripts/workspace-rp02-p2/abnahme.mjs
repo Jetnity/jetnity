@@ -126,10 +126,11 @@ for (const motor of MOTOREN) {
                 const a = hell(vorne), b = hell(hinten)
                 return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
               }
-              const rgb = (wert) => {
-                const treffer = wert.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
-                return treffer ? [Number(treffer[1]), Number(treffer[2]), Number(treffer[3])] : null
+              const farbe = (wert) => {
+                const treffer = wert.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/)
+                return treffer ? { rgb: [Number(treffer[1]), Number(treffer[2]), Number(treffer[3])], a: treffer[4] == null ? 1 : Number(treffer[4]) } : null
               }
+              const ueber = (vorne, hinten) => vorne.rgb.map((wert, index) => Math.round(wert * vorne.a + hinten.rgb[index] * (1 - vorne.a)))
               const tage = [...document.querySelectorAll('[data-rp02-route-tage] [data-timeline-tag]')]
               const leer = document.querySelector('[data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]')
               const fuenf = document.querySelector('[data-timeline-tag="rp02-day-5"]')
@@ -140,12 +141,12 @@ for (const motor of MOTOREN) {
               const probe = document.querySelector('[data-timeline-tag="rp02-day-1"] [data-plan-tag-stopp], [data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]')
               const chip = document.querySelector('[data-timeline-tag="rp02-day-1"]')
               const schrift = probe ? parseFloat(getComputedStyle(probe).fontSize) : 0
-              const textFarbe = probe ? rgb(getComputedStyle(probe).color) : null
+              const textFarbe = probe ? farbe(getComputedStyle(probe).color) : null
               const chipStil = chip ? getComputedStyle(chip) : null
-              const rahmen = chipStil ? rgb(chipStil.borderTopColor) : null
-              const flaeche = chipStil ? rgb(chipStil.backgroundColor) : null
-              const textKontrast = textFarbe && flaeche ? kontrast(textFarbe, flaeche) : 0
-              const rahmenKontrast = rahmen && flaeche ? kontrast(rahmen, flaeche) : 0
+              const rahmen = chipStil ? farbe(chipStil.borderTopColor) : null
+              const flaeche = chipStil ? farbe(chipStil.backgroundColor) : null
+              const textKontrast = textFarbe && flaeche ? kontrast(ueber(textFarbe, flaeche), flaeche.rgb) : 0
+              const rahmenKontrast = rahmen && flaeche ? kontrast(ueber(rahmen, flaeche), flaeche.rgb) : 0
               const box = chip?.getBoundingClientRect()
               return {
                 tage: tage.length,

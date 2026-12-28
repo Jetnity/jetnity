@@ -104,10 +104,10 @@ Historischer Korridor: genau 15 Dateien. Die 12 Hash-Pins bleiben unverändert.
 | R102 U1-B und U1-C Browser | PASS |
 | R103 unverändertes Workspace-Niveau | PASS |
 | R104 Restanzahl 0/1/2/3/5 breit und schmal | PASS |
-| R105 Schrift >= 12 px, Text >= 4,5:1, Rahmen >= 3:1 | PASS, Matrix mass 12 px bzw. 24 px bei 200 %, Kontrast 12,10:1 |
+| R105 Schrift >= 12 px, Text >= 4,5:1, Rahmen >= 3:1 | PASS, Matrix mass 12 px bzw. 24 px bei 200 %, Text 12,10:1, Rahmen 3,24:1 |
 | R106 Chromium/WebKit-Matrix | 32/32 PASS, sichtbare Stopps, Rest, Schrift und Kontrast gemessen |
 | R107 Tastatur, Touch, Fokus, Scroll, Tageswechsel | PASS |
-| R108 historischer 15-Dateien-Korridor, 12 Hashes, Gegenproben | nach Commit auszuführen |
+| R108 historischer 15-Dateien-Korridor, 12 Hashes, Gegenproben | PASS |
 | R109 Graph und Buchungen unverändert durch Navigation | PASS |
 | Android/TalkBack | NOT_RUN |
 | Playwright-WebKit | kein natives Safari |
