@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const A0_AUSGANGSBASIS_SHA = 'c9016ecb13e7fce73e254a50da6b67cff2f63bb1'
-export const BASIS_SHA = 'd26f40edd14abfd99707fed3926c7b1e76eb94be'
-export const SYNC_AUSGANGS_HEAD = 'c77e27d31fe26243488c14ef6c4ae01a66568169'
+export const BASIS_SHA = '945ebc84948eae116a6559cbda091bb3bb6a0179'
+export const SYNC_AUSGANGS_HEAD = 'abc22584eccebcc6af6bd73c3fd06e9f239e57cf'
+export const SYNC1_BASIS_SHA = 'd26f40edd14abfd99707fed3926c7b1e76eb94be'
 export const PR_1370_MERGE = '3d156aaf07d013b3caec6369059bf1e23e7cb5a1'
 
 export const GESCHUETZTE_DATEIEN = [

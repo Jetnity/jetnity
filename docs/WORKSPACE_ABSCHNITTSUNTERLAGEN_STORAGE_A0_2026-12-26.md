@@ -50,6 +50,23 @@ A0-R2.2: Eine Wiederholung bei bestätigter Referenz ohne Speicherobjekt bleibt 
 
 Historische Evidence von `c77e27d31` bleibt unverändert. Die Evidence von `988014ed9` liegt unverändert unter `scripts/abschnittsunterlagen-storage-a0/evidence/vorher-988014ed9/`.
 
+## 1c. STORAGE-A0-SYNC-2
+
+Reguläre Merge-Synchronisation nach A0-R2-Gesamt-TL-PASS. Kein Rebase, kein Force-Push.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Ausgangs-Head | `abc22584eccebcc6af6bd73c3fd06e9f239e57cf` |
+| Ausgangs-Tree | `defef1896de720449a8612d50974ba6e2f30268c` |
+| Zielbasis `main` | `945ebc84948eae116a6559cbda091bb3bb6a0179` |
+| Merge-Konflikte | keine |
+| Übernommene Main-Dateien | genau die 4 Official-Truth-Dateien aus PR #1417, inhaltlich unverändert |
+| Geschützte A0-Pins | 13/13 unverändert gegen `945ebc849` |
+| A0-R1 / A0-R2 | unverändert erhalten |
+| Historische Evidence | `vorher-c77e27d31/` und `vorher-988014ed9/` unverändert; R2-Evidence unter `vorher-abc22584e/` |
+
+Die vier übernommenen Dateien sind `docs/official-truth-product-v3/HOSTED_DEV_PACKAGE_MANIFEST_V1.json`, `docs/official-truth-product-v3/HOSTED_DURABLE_JOBS_MANIFEST_V1.json`, `docs/official-truth-product-v3/HOSTED_RESULT_STORE_MANIFEST_V1.json` und `scripts/db/official-truth-v3-durable-jobs-1/native.ts`. A0 ändert ihren Inhalt nicht.
+
 ## 2. Kanonischer Vertrag, an den A0 anknüpft
 
 Eine Unterlage bleibt ein vom Nutzer bereitgestelltes Dokument. Sie ist keine Buchungsbestätigung, keine Preiswahrheit und keine Official-Truth-Aussage. Keine OCR, keine KI-Auswertung, keine Extraktion personenbezogener Informationen.

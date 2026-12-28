@@ -1,7 +1,14 @@
 {
   "a0AusgangsbasisSha": "c9016ecb13e7fce73e254a50da6b67cff2f63bb1",
-  "syncZielbasisSha": "d26f40edd14abfd99707fed3926c7b1e76eb94be",
-  "syncAusgangsHead": "c77e27d31fe26243488c14ef6c4ae01a66568169",
+  "syncZielbasisSha": "945ebc84948eae116a6559cbda091bb3bb6a0179",
+  "syncAusgangsHead": "abc22584eccebcc6af6bd73c3fd06e9f239e57cf",
+  "sync1BasisSha": "d26f40edd14abfd99707fed3926c7b1e76eb94be",
+  "officialTruthDateienUnveraendert": [
+    "docs/official-truth-product-v3/HOSTED_DEV_PACKAGE_MANIFEST_V1.json",
+    "docs/official-truth-product-v3/HOSTED_DURABLE_JOBS_MANIFEST_V1.json",
+    "docs/official-truth-product-v3/HOSTED_RESULT_STORE_MANIFEST_V1.json",
+    "scripts/db/official-truth-v3-durable-jobs-1/native.ts"
+  ],
   "geschuetzteDateienUnveraendert": true,
   "geschuetzteHashes": {
     "lib/trips/abschnittsunterlagen.ts": "160f4a62e1b2d9de250ee3af7ca3d1f16397b34ff07338ae2351f941f62e348c",
