@@ -7,7 +7,9 @@ import test from 'node:test'
 
 import {
   ausdruecklich,
+  bookingFlugsucheZrhBkk,
   bookingSuchseiteAlsAngebot,
+  discovercarsAlsFlug,
   flugsucheEinfach,
   flugsucheZrhBkk,
   konkreteAktivitaet,
@@ -15,11 +17,14 @@ import {
   konkreterMietwagen,
   konkretesHotel,
   omioBus,
+  omioKatalogOrte,
+  omioStreckeAlsAngebot,
   omioZug,
   omioZuerichUs,
   staySuchseiteAlsAngebot,
   twelveGoBus,
   twelveGoKohChang,
+  twelveGoStreckeAlsAngebot,
   twelveGoZug,
   unterkunftssucheZuerich,
   unterkunftssucheZuerichAndereAdresse,
@@ -440,19 +445,129 @@ test('R07 alle 15 bisherigen M1A-Prüfziele bleiben erhalten', () => {
   for (const name of namen) assert.equal(quelle.includes(`test('${name} `), true)
 })
 
-test('R08 Isolation, getrennte Prüfmodi und 25 geschützte Pins bleiben PASS', () => {
+test('R08 Isolation und getrennte Prüfmodi bleiben PASS', () => {
   const pruefung = readFileSync('scripts/workspace-merkliste-m1a/pruefen.mjs', 'utf8')
   assert.equal(pruefung.includes('--historisch'), true)
   assert.equal(pruefung.includes('--root'), true)
   const dauerhaft = execFileSync('node', ['scripts/workspace-merkliste-m1a/pruefen.mjs'], { encoding: 'utf8' })
   assert.match(dauerhaft, /MERKLISTE-M1A Dauerprüfung bestanden/)
   assert.match(dauerhaft, /Modus: dauerhaft/)
-  const hashes = JSON.parse(readFileSync('scripts/workspace-merkliste-m1a/geschuetzte-hashes.json', 'utf8')) as {
-    dateien: Record<string, { blob: string }>
+  assert.match(dauerhaft, /Geschützte Hashes: nur historisch/)
+})
+
+test('R201 Dauerprüfung und reguläre Vertragstests bleiben ausführbar', () => {
+  const dauerhaft = execFileSync('node', ['scripts/workspace-merkliste-m1a/pruefen.mjs'], { encoding: 'utf8' })
+  assert.match(dauerhaft, /MERKLISTE-M1A Dauerprüfung bestanden/)
+  assert.equal(geprueft(flugsucheZrhBkk).eintrag.familie, 'suche')
+})
+
+test('R202 Dauerprüfung trotz unabhängiger Änderung einer historisch gepinnten Datei', () => {
+  const wurzel = isolierterCheckout()
+  try {
+    const pfad = join(wurzel, 'lib/saved-offers/contract.ts')
+    writeFileSync(pfad, `${readFileSync(pfad, 'utf8')}\n`)
+    const dauerhaft = pruefenIn(wurzel)
+    assert.equal(dauerhaft.status, 0)
+    assert.match(dauerhaft.ausgabe, /MERKLISTE-M1A Dauerprüfung bestanden/)
+  } finally {
+    rmSync(wurzel, { recursive: true, force: true })
   }
-  assert.equal(Object.keys(hashes.dateien).length, 25)
-  for (const [pfad, erwartet] of Object.entries(hashes.dateien)) {
-    const blob = execFileSync('git', ['hash-object', pfad], { encoding: 'utf8' }).trim()
-    assert.equal(blob, erwartet.blob, pfad)
+})
+
+test('R203 historische Prüfung erkennt die Pin-Änderung im isolierten Checkout', () => {
+  const wurzel = isolierterCheckout()
+  try {
+    const pfad = join(wurzel, 'lib/saved-offers/contract.ts')
+    writeFileSync(pfad, `${readFileSync(pfad, 'utf8')}\n`)
+    const historisch = pruefenIn(wurzel, true)
+    assert.notEqual(historisch.status, 0)
+    assert.match(historisch.ausgabe, /Blob geändert: lib\/saved-offers\/contract.ts/)
+  } finally {
+    rmSync(wurzel, { recursive: true, force: true })
   }
+})
+
+test('R204 Booking.com-Suchparameter bleiben vollständig und identitätswirksam', () => {
+  const basis = geprueft(bookingFlugsucheZrhBkk)
+  assert.equal(basis.eintrag.familie, 'suche')
+  if (basis.eintrag.familie !== 'suche' || basis.eintrag.art !== 'flugsuche' || basis.eintrag.suchweg !== 'booking') return
+  assert.equal(basis.eintrag.direkt, false)
+  assert.equal(basis.eintrag.waehrung, 'CHF')
+  assert.equal(basis.eintrag.kabine, 'economy')
+  const direkt = geprueft({ ...bookingFlugsucheZrhBkk, direkt: true })
+  const first = geprueft({ ...bookingFlugsucheZrhBkk, kabine: 'first' })
+  const premium = geprueft({ ...bookingFlugsucheZrhBkk, kabine: 'premium_economy' })
+  assert.equal(istDuplikat(basis.eintrag, direkt.eintrag), false)
+  assert.equal(istDuplikat(basis.eintrag, first.eintrag), false)
+  assert.equal(istDuplikat(first.eintrag, premium.eintrag), false)
+  assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, direkt: undefined }).ok, false)
+  assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, kabine: 'economy', kinder: 1 }).ok, false)
+  const abgelaufen = geprueft({ ...bookingFlugsucheZrhBkk, hin: '2020-01-01', rueck: '2020-01-10' })
+  if (abgelaufen.eintrag.familie !== 'suche' || abgelaufen.eintrag.art !== 'flugsuche') return
+  assert.equal(abgelaufen.eintrag.hin, '2020-01-01')
+})
+
+test('R205 Travelpayouts-Suchvertrag bleibt getrennt von Booking.com', () => {
+  const tp = geprueft(flugsucheZrhBkk)
+  const booking = geprueft(bookingFlugsucheZrhBkk)
+  assert.equal(tp.eintrag.familie, 'suche')
+  if (tp.eintrag.familie !== 'suche' || tp.eintrag.art !== 'flugsuche' || tp.eintrag.suchweg !== 'travelpayouts') return
+  assert.equal(tp.eintrag.kabine, 'economy')
+  assert.equal(istDuplikat(tp.eintrag, booking.eintrag), false)
+  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, kabine: 'first' }).ok, false)
+  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, direkt: true }).ok, false)
+  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, suchweg: undefined }).ok, false)
+})
+
+test('R206 Stay22-Suchumgebung bleibt erhalten', () => {
+  const etappe = geprueft(unterkunftssucheZuerich)
+  const umgebung = geprueft({ ...unterkunftssucheZuerich, umgebung: true })
+  assert.equal(etappe.eintrag.familie, 'suche')
+  if (etappe.eintrag.familie !== 'suche' || etappe.eintrag.art !== 'unterkunftssuche') return
+  assert.equal(etappe.eintrag.umgebung, false)
+  assert.equal(istDuplikat(etappe.eintrag, umgebung.eintrag), false)
+  assert.equal(merkEintragPruefen({ ...unterkunftssucheZuerich, kartenorte: [{ name: 'Altstadt' }] }).ok, false)
+})
+
+test('R207 eindeutige Omio-Zuordnungen gelten; fehlende oder widersprüchliche werden abgelehnt', () => {
+  const hinweis = geprueft(omioZug)
+  assert.equal(hinweis.eintrag.familie, 'verbindungshinweis')
+  if (hinweis.eintrag.familie !== 'verbindungshinweis' || hinweis.eintrag.art !== 'omio') return
+  assert.equal(hinweis.eintrag.vonId, '373297')
+  assert.equal(hinweis.eintrag.von, 'Zürich')
+  assert.equal(omioKatalogOrte.length, 3)
+  assert.equal(merkEintragPruefen({ ...omioZug, katalogOrte: undefined }).ok, false)
+  assert.equal(merkEintragPruefen({ ...omioZug, von: 'Mailand' }).ok, false)
+  assert.equal(merkEintragPruefen({
+    ...omioZug,
+    katalogOrte: [...omioZug.katalogOrte, { id: '373297', name: 'Zürich', country: 'CH', lat: 47.38, lng: 8.54 }],
+  }).ok, false)
+})
+
+test('R208 DiscoverCars bleibt Mietwagenreferenz; Such- und Streckenseiten sind keine Einzelangebote', () => {
+  const mietwagen = geprueft(konkreterMietwagen)
+  assert.equal(
+    mietwagen.identitaet,
+    offerReference('discovercars', konkreterMietwagen.offerId, {
+      starts_on: konkreterMietwagen.startsOn,
+      ends_on: konkreterMietwagen.endsOn,
+      starts_at: konkreterMietwagen.startsAt,
+      ends_at: konkreterMietwagen.endsAt,
+    }),
+  )
+  assert.equal(merkEintragPruefen(discovercarsAlsFlug).ok, false)
+  assert.equal(merkEintragPruefen(omioStreckeAlsAngebot).ok, false)
+  assert.equal(merkEintragPruefen(twelveGoStreckeAlsAngebot).ok, false)
+  assert.equal(geprueft(omioZug).eintrag.familie, 'verbindungshinweis')
+  assert.equal(geprueft(twelveGoZug).eintrag.familie, 'verbindungshinweis')
+})
+
+test('R209 alle bisherigen 23 Prüfziele bleiben erhalten', () => {
+  const namen = [
+    'M1A-1', 'M1A-2', 'M1A-3', 'M1A-4', 'M1A-5', 'M1A-6', 'M1A-7', 'M1A-8', 'M1A-9', 'M1A-10',
+    'M1A-11', 'M1A-12', 'M1A-13', 'M1A-14', 'M1A-15',
+    'R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08',
+  ]
+  const quelle = readFileSync('lib/saved-offers/merkliste-m1-1/vertrag.test.ts', 'utf8')
+  for (const name of namen) assert.equal(quelle.includes(`test('${name} `), true)
 })

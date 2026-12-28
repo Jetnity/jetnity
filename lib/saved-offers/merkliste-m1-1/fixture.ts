@@ -66,6 +66,7 @@ export const unterkunftssucheZuerich = {
   preisdarstellung: 'total',
   latitude: 47.3769,
   longitude: 8.5417,
+  umgebung: false,
 } as const
 
 export const unterkunftssucheZuerichOhneKoordinaten = {
@@ -79,9 +80,16 @@ export const unterkunftssucheZuerichAndereAdresse = {
   adresse: 'Zürich Flughafen, Schweiz',
 } as const
 
+export const omioKatalogOrte = [
+  { id: '373297', name: 'Zürich', country: 'CH', lat: 47.38, lng: 8.54 },
+  { id: '388252', name: 'Mailand', country: 'IT', lat: 45.46, lng: 9.19 },
+  { id: '999001', name: 'Zürich', country: 'US', lat: 41.0, lng: -81.0 },
+] as const
+
 export const flugsucheZrhBkk = {
   familie: 'suche',
   art: 'flugsuche',
+  suchweg: 'travelpayouts',
   flugArt: 'retour',
   von: 'ZRH',
   nach: 'BKK',
@@ -94,6 +102,22 @@ export const flugsucheZrhBkk = {
   kabine: 'economy',
 } as const
 
+export const bookingFlugsucheZrhBkk = {
+  familie: 'suche',
+  art: 'flugsuche',
+  suchweg: 'booking',
+  flugArt: 'retour',
+  von: 'ZRH',
+  nach: 'BKK',
+  rueckflugAb: null,
+  hin: '2027-05-20',
+  rueck: '2027-06-03',
+  gaeste: 2,
+  kabine: 'economy',
+  direkt: false,
+  waehrung: 'CHF',
+} as const
+
 export const flugsucheEinfach = {
   ...flugsucheZrhBkk,
   flugArt: 'einfach',
@@ -103,12 +127,13 @@ export const flugsucheEinfach = {
 export const omioZug = {
   familie: 'verbindungshinweis',
   art: 'omio',
-  vonId: 'zurich-ch',
-  nachId: 'milan-it',
+  vonId: '373297',
+  nachId: '388252',
   von: 'Zürich',
   nach: 'Mailand',
   datum: '2027-05-20',
   modus: 'train',
+  katalogOrte: omioKatalogOrte,
 } as const
 
 export const omioBus = {
@@ -118,7 +143,7 @@ export const omioBus = {
 
 export const omioZuerichUs = {
   ...omioZug,
-  vonId: 'zurich-us',
+  vonId: '999001',
   von: 'Zürich',
 } as const
 
@@ -157,6 +182,25 @@ export const staySuchseiteAlsAngebot = {
 export const bookingSuchseiteAlsAngebot = {
   ...konkretesHotel,
   url: 'https://www.booking.com/searchresults.html?ss=Paris',
+} as const
+
+export const omioStreckeAlsAngebot = {
+  ...konkretesHotel,
+  kategorie: 'transfer',
+  titel: 'Omio Zürich–Mailand',
+  url: 'https://www.omio.com/links/626fa8a9-f982-43d0-ace9-9a13f6b14612',
+} as const
+
+export const twelveGoStreckeAlsAngebot = {
+  ...konkretesHotel,
+  kategorie: 'transfer',
+  titel: '12Go Bangkok–Phuket',
+  url: 'https://12go.asia/de/train/bangkok/phuket?z=17323861&curr=CHF',
+} as const
+
+export const discovercarsAlsFlug = {
+  ...konkreterMietwagen,
+  kategorie: 'flight',
 } as const
 
 export function ausdruecklich(eintrag: unknown) {

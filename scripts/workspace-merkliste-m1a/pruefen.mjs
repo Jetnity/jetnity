@@ -67,6 +67,8 @@ const IMPORT_ERLAUBT = {
     '@/lib/saved-offers/merkliste-m1-1/zustand',
     '@/lib/saved-offers/reference',
     '@/lib/providers/twelve-go/timetable/schema',
+    '@/lib/providers/omio/katalog',
+    '@/lib/flights/domain',
   ],
   'lib/saved-offers/merkliste-m1-1/vertrag.test.ts': [
     'node:assert/strict',
@@ -231,6 +233,12 @@ if (!vertrag.includes('timetableAnfrageSchema')) {
 }
 if (!vertrag.includes('merkenVorbereiten(eingabe)')) {
   fehler.push('Listenaufnahme ist nicht an den ausdrücklichen Merkentscheid gebunden.')
+}
+if (!vertrag.includes("suchweg !== 'booking'") && !vertrag.includes("suchweg: 'booking'")) {
+  fehler.push('Vertrag trennt Booking.com und Travelpayouts nicht.')
+}
+if (!vertrag.includes('katalogOrte')) {
+  fehler.push('Vertrag bindet Omio-Orte nicht an den Katalog.')
 }
 if (/supabase|saved_offers/.test(vertrag) && /insert|upsert|from\('saved_offers'\)/.test(vertrag)) {
   fehler.push('Vertrag enthält eine Kontoschreibfunktion.')

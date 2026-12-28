@@ -11,10 +11,12 @@
 
 import { createHash } from 'node:crypto'
 
+import { FLUG_KABINEN, type FlugKabine as BookingKabine } from '@/lib/flights/domain'
+import { normal, type Ort as OmioOrt } from '@/lib/providers/omio/katalog'
+import { timetableAnfrageSchema, timetableLink } from '@/lib/providers/twelve-go/timetable/schema'
 import { offerInput, safeOfferUrl } from '@/lib/saved-offers/contract'
 import { MERKLISTE_M1A_ZUSTAND } from '@/lib/saved-offers/merkliste-m1-1/zustand'
 import { offerReference } from '@/lib/saved-offers/reference'
-import { timetableAnfrageSchema } from '@/lib/providers/twelve-go/timetable/schema'
 
 const STAY_WAEHRUNGEN = ['CHF', 'EUR', 'USD', 'GBP', 'CAD', 'AUD'] as const
 const FLUG_ARTEN = ['einfach', 'retour', 'gabel'] as const
@@ -29,7 +31,9 @@ export type AngebotsKategorie = (typeof ANGEBOTS_KATEGORIEN)[number]
 export type AngebotsQuelle = (typeof ANGEBOTS_QUELLEN)[number]
 export type StayWaehrung = (typeof STAY_WAEHRUNGEN)[number]
 export type FlugArt = (typeof FLUG_ARTEN)[number]
-export type FlugKabine = 'economy' | 'business'
+export type FlugSuchweg = 'booking' | 'travelpayouts'
+export type FlugKabine = BookingKabine
+export type TravelpayoutsKabine = 'economy' | 'business'
 export type OmioModus = (typeof OMIO_MODI)[number]
 export type TwelveGoModus = 'train' | 'bus' | 'avia' | 'van' | 'ferry' | 'charter'
 export type TwelveGoLand = 'TH' | 'MY' | 'KH' | 'VN' | 'SG'
@@ -73,11 +77,13 @@ export type Unterkunftssuche = {
   preisdarstellung: StayPreisfilter
   latitude: number | null
   longitude: number | null
+  umgebung: boolean
 }
 
-export type Flugsuche = {
+export type TravelpayoutsFlugsuche = {
   familie: 'suche'
   art: 'flugsuche'
+  suchweg: 'travelpayouts'
   flugArt: FlugArt
   von: string
   nach: string
@@ -87,8 +93,26 @@ export type Flugsuche = {
   erwachsene: number
   kinder: number
   babys: number
-  kabine: FlugKabine
+  kabine: TravelpayoutsKabine
 }
+
+export type BookingFlugsuche = {
+  familie: 'suche'
+  art: 'flugsuche'
+  suchweg: 'booking'
+  flugArt: FlugArt
+  von: string
+  nach: string
+  rueckflugAb: string | null
+  hin: string
+  rueck: string | null
+  gaeste: number
+  kabine: FlugKabine
+  direkt: boolean
+  waehrung: string
+}
+
+export type Flugsuche = TravelpayoutsFlugsuche | BookingFlugsuche
 
 export type OmioHinweis = {
   familie: 'verbindungshinweis'
@@ -184,7 +208,12 @@ function konkreteAngebotsUrl(wert: unknown): string | null {
   const url = safeOfferUrl(wert)
   if (!url) return null
   try {
-    if (/\/embed(\.|\/|$)/i.test(new URL(url).pathname)) return null
+    const parsed = new URL(url)
+    if (/\/embed(\.|\/|$)/i.test(parsed.pathname)) return null
+    if (parsed.hostname === 'flights.booking.com' || parsed.hostname.endsWith('.booking.com') && /\/flights(\/|$)/i.test(parsed.pathname)) return null
+    if (parsed.hostname === 'omio.sjv.io' || parsed.hostname === 'www.omio.com' || parsed.hostname === 'omio.com') return null
+    if (timetableLink(url)) return null
+    if (parsed.hostname === '12go.asia') return null
   } catch {
     return null
   }
@@ -202,7 +231,9 @@ function verboteneFelder(wert: unknown, pfad = ''): string | null {
   if (!istObjekt(wert)) return null
   for (const [schluessel, inhalt] of Object.entries(wert)) {
     const stelle = pfad ? `${pfad}.${schluessel}` : schluessel
-    if (VERBOTENE_SCHLUESSEL.test(schluessel)) return `Unzulässiges Feld: ${stelle}`
+    if (VERBOTENE_SCHLUESSEL.test(schluessel) && !(schluessel === 'name' && pfad.includes('katalogOrte'))) {
+      return `Unzulässiges Feld: ${stelle}`
+    }
     if (ERFUNDENE_WAHRHEIT.test(schluessel)) return `Erfundene oder ungeprüfte Angabe: ${stelle}`
     const fund = verboteneFelder(inhalt, stelle)
     if (fund) return fund
@@ -289,12 +320,14 @@ function identitaetsTeile(eintrag: MerkEintrag): unknown[] {
       eintrag.sterne,
       eintrag.bewertung,
       eintrag.preisdarstellung,
+      eintrag.umgebung,
     ]
   }
-  if (eintrag.familie === 'suche' && eintrag.art === 'flugsuche') {
+  if (eintrag.familie === 'suche' && eintrag.art === 'flugsuche' && eintrag.suchweg === 'travelpayouts') {
     return [
       'suche',
       'flugsuche',
+      'travelpayouts',
       eintrag.flugArt,
       eintrag.von,
       eintrag.nach,
@@ -305,6 +338,23 @@ function identitaetsTeile(eintrag: MerkEintrag): unknown[] {
       eintrag.kinder,
       eintrag.babys,
       eintrag.kabine,
+    ]
+  }
+  if (eintrag.familie === 'suche' && eintrag.art === 'flugsuche' && eintrag.suchweg === 'booking') {
+    return [
+      'suche',
+      'flugsuche',
+      'booking',
+      eintrag.flugArt,
+      eintrag.von,
+      eintrag.nach,
+      eintrag.rueckflugAb,
+      eintrag.hin,
+      eintrag.rueck,
+      eintrag.gaeste,
+      eintrag.kabine,
+      eintrag.direkt,
+      eintrag.waehrung,
     ]
   }
   if (eintrag.familie === 'verbindungshinweis' && eintrag.art === 'omio') {
@@ -369,6 +419,9 @@ function konkreteAngebotLesen(roh: Record<string, unknown>): MerkPruefung {
   })
   if (!parsed.success) return { ok: false, grund: parsed.error.issues[0]?.message ?? 'Das konkrete Angebot ist ungültig.' }
   const offerId = source === 'discovercars' ? text(roh.offerId, 300) : null
+  if (source === 'discovercars' && kategorie !== 'rental_car') {
+    return { ok: false, grund: 'DiscoverCars gilt nur für Mietwagen.' }
+  }
   if (source === 'discovercars' && !offerId) return { ok: false, grund: 'DiscoverCars-Angebote brauchen die bestehende Angebotskennung.' }
   if (source === 'manual' && roh.offerId !== undefined && roh.offerId !== null) {
     return { ok: false, grund: 'Manuelle Angebote verwenden die bestehende URL-Referenz.' }
@@ -424,6 +477,12 @@ function unterkunftssucheLesen(roh: Record<string, unknown>): MerkPruefung {
   const longitude = optionaleKoordinate(roh.longitude, 180)
   if (latitude === undefined || longitude === undefined) return { ok: false, grund: 'Ungültige Suchkoordinaten.' }
   if ((latitude === null) !== (longitude === null)) return { ok: false, grund: 'Suchkoordinaten müssen vollständig sein.' }
+  if (roh.umgebung !== undefined && typeof roh.umgebung !== 'boolean') {
+    return { ok: false, grund: 'Die Stay22-Suchumgebung muss ausdrücklich gesetzt sein.' }
+  }
+  if (roh.kartenorte !== undefined || roh.reise !== undefined || roh.trip !== undefined) {
+    return { ok: false, grund: 'Karten-POIs und der Reisegraph gehören nicht in die gespeicherte Unterkunftssuche.' }
+  }
   const eintrag: Unterkunftssuche = {
     familie: 'suche',
     art: 'unterkunftssuche',
@@ -440,11 +499,14 @@ function unterkunftssucheLesen(roh: Record<string, unknown>): MerkPruefung {
     preisdarstellung,
     latitude,
     longitude,
+    umgebung: roh.umgebung === true,
   }
   return fertig(eintrag)
 }
 
-function flugsucheLesen(roh: Record<string, unknown>): MerkPruefung {
+function flugGrunddaten(roh: Record<string, unknown>):
+  | { ok: true; flugArt: FlugArt; von: string; nach: string; rueckflugAb: string | null; hin: string; rueck: string | null }
+  | { ok: false; grund: string } {
   const flugArt = roh.flugArt
   if (typeof flugArt !== 'string' || !(FLUG_ARTEN as readonly string[]).includes(flugArt)) {
     return { ok: false, grund: 'Bitte wähle eine gültige Flugart.' }
@@ -469,37 +531,103 @@ function flugsucheLesen(roh: Record<string, unknown>): MerkPruefung {
   } else if (!datumGueltig(rueck) || rueck < roh.hin) {
     return { ok: false, grund: 'Bitte wähle gültige Flugtermine. Der Rückflug darf nicht vor dem Hinflug liegen.' }
   }
-  const erwachsene = ganzzahl(roh.erwachsene)
-  const kinder = ganzzahl(roh.kinder)
-  const babys = ganzzahl(roh.babys)
-  if (
-    erwachsene === null ||
-    kinder === null ||
-    babys === null ||
-    erwachsene < 1 ||
-    kinder < 0 ||
-    babys < 0 ||
-    erwachsene + kinder + babys > 9 ||
-    babys > erwachsene
-  ) {
-    return { ok: false, grund: 'Wähle bis zu 9 Reisende und höchstens ein Baby pro Erwachsenen.' }
-  }
-  if (roh.kabine !== 'economy' && roh.kabine !== 'business') return { ok: false, grund: 'Bitte wähle Economy oder Business.' }
-  const eintrag: Flugsuche = {
-    familie: 'suche',
-    art: 'flugsuche',
+  return {
+    ok: true,
     flugArt: flugArt as FlugArt,
     von,
     nach,
     rueckflugAb: flugArt === 'gabel' ? (rueckflugAb as string) : null,
     hin: roh.hin,
     rueck: flugArt === 'einfach' ? null : (rueck as string),
-    erwachsene,
-    kinder,
-    babys,
-    kabine: roh.kabine,
+  }
+}
+
+function flugsucheLesen(roh: Record<string, unknown>): MerkPruefung {
+  if (roh.suchweg !== 'booking' && roh.suchweg !== 'travelpayouts') {
+    return { ok: false, grund: 'Bitte unterscheide Booking.com und Travelpayouts als Suchweg.' }
+  }
+  const grund = flugGrunddaten(roh)
+  if (!grund.ok) return grund
+  if (roh.suchweg === 'travelpayouts') {
+    if (roh.direkt !== undefined || roh.waehrung !== undefined || roh.gaeste !== undefined) {
+      return { ok: false, grund: 'Travelpayouts unterstützt Direktflugfilter, Währung und Booking-Gästezahl nicht.' }
+    }
+    const erwachsene = ganzzahl(roh.erwachsene)
+    const kinder = ganzzahl(roh.kinder)
+    const babys = ganzzahl(roh.babys)
+    if (
+      erwachsene === null ||
+      kinder === null ||
+      babys === null ||
+      erwachsene < 1 ||
+      kinder < 0 ||
+      babys < 0 ||
+      erwachsene + kinder + babys > 9 ||
+      babys > erwachsene
+    ) {
+      return { ok: false, grund: 'Wähle bis zu 9 Reisende und höchstens ein Baby pro Erwachsenen.' }
+    }
+    if (roh.kabine !== 'economy' && roh.kabine !== 'business') {
+      return { ok: false, grund: 'Travelpayouts unterstützt nur Economy oder Business.' }
+    }
+    const eintrag: TravelpayoutsFlugsuche = {
+      familie: 'suche',
+      art: 'flugsuche',
+      suchweg: 'travelpayouts',
+      flugArt: grund.flugArt,
+      von: grund.von,
+      nach: grund.nach,
+      rueckflugAb: grund.rueckflugAb,
+      hin: grund.hin,
+      rueck: grund.rueck,
+      erwachsene,
+      kinder,
+      babys,
+      kabine: roh.kabine,
+    }
+    return fertig(eintrag)
+  }
+  if (roh.erwachsene !== undefined || roh.kinder !== undefined || roh.babys !== undefined) {
+    return { ok: false, grund: 'Booking.com speichert die vorhandene Gästezahl, keine Travelpayouts-Aufteilung.' }
+  }
+  const gaeste = ganzzahl(roh.gaeste)
+  if (gaeste === null || gaeste < 1 || gaeste > 9) {
+    return { ok: false, grund: 'Bitte wähle zwischen einem und neun Erwachsenen.' }
+  }
+  if (typeof roh.kabine !== 'string' || !(FLUG_KABINEN as readonly string[]).includes(roh.kabine)) {
+    return { ok: false, grund: 'Bitte wähle eine von Booking.com unterstützte Kabinenklasse.' }
+  }
+  if (typeof roh.direkt !== 'boolean') return { ok: false, grund: 'Der Booking.com-Direktflugfilter muss erhalten bleiben.' }
+  if (typeof roh.waehrung !== 'string' || !/^[A-Z]{3}$/.test(roh.waehrung)) {
+    return { ok: false, grund: 'Die Booking.com-Währung muss erhalten bleiben.' }
+  }
+  const eintrag: BookingFlugsuche = {
+    familie: 'suche',
+    art: 'flugsuche',
+    suchweg: 'booking',
+    flugArt: grund.flugArt,
+    von: grund.von,
+    nach: grund.nach,
+    rueckflugAb: grund.rueckflugAb,
+    hin: grund.hin,
+    rueck: grund.rueck,
+    gaeste,
+    kabine: roh.kabine as FlugKabine,
+    direkt: roh.direkt,
+    waehrung: roh.waehrung,
   }
   return fertig(eintrag)
+}
+
+function omioKatalogOrt(orte: unknown, id: string, name: string): OmioOrt | null {
+  if (!Array.isArray(orte)) return null
+  const treffer = orte.filter((ort): ort is OmioOrt => {
+    if (!istObjekt(ort) || typeof ort.id !== 'string' || typeof ort.name !== 'string') return false
+    return ort.id === id
+  })
+  if (treffer.length !== 1) return null
+  if (normal(treffer[0]!.name) !== normal(name)) return null
+  return treffer[0]!
 }
 
 function omioLesen(roh: Record<string, unknown>): MerkPruefung {
@@ -512,6 +640,11 @@ function omioLesen(roh: Record<string, unknown>): MerkPruefung {
   }
   if (!von || !nach) return { ok: false, grund: 'Bitte wähle Abfahrts- und Ankunftsort.' }
   if (vonId === nachId) return { ok: false, grund: 'Abfahrt und Ankunft müssen verschieden sein.' }
+  const vonOrt = omioKatalogOrt(roh.katalogOrte, vonId, von)
+  const nachOrt = omioKatalogOrt(roh.katalogOrte, nachId, nach)
+  if (!vonOrt || !nachOrt) {
+    return { ok: false, grund: 'Omio-Ort und Katalog-ID müssen eindeutig zusammengehören.' }
+  }
   if (!datumGueltig(roh.datum)) return { ok: false, grund: 'Bitte wähle ein gültiges Reisedatum.' }
   if (typeof roh.modus !== 'string' || !(OMIO_MODI as readonly string[]).includes(roh.modus)) {
     return { ok: false, grund: 'Bitte wähle Zug, Bus, Flug oder Fähre.' }
@@ -519,10 +652,10 @@ function omioLesen(roh: Record<string, unknown>): MerkPruefung {
   const eintrag: OmioHinweis = {
     familie: 'verbindungshinweis',
     art: 'omio',
-    vonId,
-    nachId,
-    von,
-    nach,
+    vonId: vonOrt.id,
+    nachId: nachOrt.id,
+    von: vonOrt.name,
+    nach: nachOrt.name,
     datum: roh.datum,
     modus: roh.modus as OmioModus,
   }
