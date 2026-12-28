@@ -1,0 +1,49 @@
+{
+  "generatedAt": "2026-12-27T09:06:52.952Z",
+  "hashes": {
+    "scripts/stay22-browser.mjs": {
+      "sha256": "a50d6dc417b50602748c720c8b5a095b9d7e6cc418a0260ae96098693365ac19",
+      "bytes": 26470
+    },
+    "components/trips/organisieren/Hotelsuche.tsx": {
+      "sha256": "d4aeec9eb375e4f0879c7de9ad0ecd23b67d44c577038dd36b8a4d48a3e26c61",
+      "bytes": 20083
+    },
+    "components/trips/organisieren/Stay22Ergebnisse.tsx": {
+      "sha256": "faf216a8b60d65a67d8f61c3734e34306a090fb5a6a571120ffb603dc8a2db17",
+      "bytes": 6852
+    },
+    "components/trips/organisieren/auswahl/Suchkalender.tsx": {
+      "sha256": "b96717b807470fd2ce7268c07031fcb9ccc96e0b60a8d1bc7efe4c7925aae2f7",
+      "bytes": 14451
+    },
+    "components/trips/organisieren/suchleiste/Suchpopover.tsx": {
+      "sha256": "0da766a8aa20f77b8ef57d5b7ec1aa03de99961cc62d6af9e09ee45671570a90",
+      "bytes": 6290
+    },
+    "components/trips/reiseplan/Aufenthalt.tsx": {
+      "sha256": "11accdc9d93c3070a501ceb39a61be35e2cb0580fad1ebddff5462c7c53c287b",
+      "bytes": 8718
+    },
+    "lib/providers/stay22/suche.ts": {
+      "sha256": "29f84d5ace149df3640a253a47c4b645487f61aacaed3aed6f7c9a2f798cee21",
+      "bytes": 6242
+    },
+    "docs/ACTIVE_WORK_STATUS.md": {
+      "sha256": "26f970e08b17e622a66fca8d06409374f5050922ad0635016a79c472cad31000",
+      "bytes": 499994
+    },
+    "ROADMAP.md": {
+      "sha256": "f3eb34c36692a54802bf59c3383db3885c4529dd38cbd8090012f5e4a855a93b",
+      "bytes": 86656
+    },
+    "DESIGN_SYSTEM.md": {
+      "sha256": "82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40",
+      "bytes": 99698
+    },
+    "DECISIONS.md": {
+      "sha256": "07b911a3e7dd02e2fe26e1ac789d870be25dbe64cef6ea8eb25f7014b083da56",
+      "bytes": 866010
+    }
+  }
+}

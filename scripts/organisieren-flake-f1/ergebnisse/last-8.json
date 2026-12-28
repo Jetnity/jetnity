@@ -1,0 +1,185 @@
+{
+  "modus": "last",
+  "anzahl": 8,
+  "fehlgeschlagen": 0,
+  "bestanden": 8,
+  "quote": "8/8",
+  "laeufe": [
+    {
+      "n": 1,
+      "status": 0,
+      "ms": 28613,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 28563,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 2,
+      "status": 0,
+      "ms": 30565,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 30478,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 3,
+      "status": 0,
+      "ms": 33031,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 32967,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 4,
+      "status": 0,
+      "ms": 28514,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 28447,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 5,
+      "status": 0,
+      "ms": 31187,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 31119,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 6,
+      "status": 0,
+      "ms": 28436,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 28360,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 7,
+      "status": 0,
+      "ms": 29599,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 29523,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    },
+    {
+      "n": 8,
+      "status": 0,
+      "ms": 30469,
+      "fehlgeschlagen": false,
+      "original": {
+        "muster": "chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+        "status": 0,
+        "signal": null,
+        "ms": 30406,
+        "fehlgeschlagen": false,
+        "ausschnitt": [
+          "    # Subtest: chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "    ok 1 - chromium: Unterkunft trennt offen, null und Anzahl bis zur Stay22-Adresse",
+          "ok 1 - Organisieren: Bedienung der fünf Suchen",
+          "# tests 1",
+          "# pass 1",
+          "# fail 0"
+        ]
+      },
+      "stderr": ""
+    }
+  ]
+}

@@ -1,10 +1,13 @@
-/* Startseite: nur der Hero. Alles andere auf der Seite steht auf den Theme-Klassen.
-   Text und Verlauf liegen auf dem Bild und sind deshalb in Hell und Dunkel gleich, wie im
-   Reisekopf (components/workspace/workspace-surfaces.css). Suchfeld und Knopf folgen dem Thema. */
+/* Startseite: Hero bleibt kompakt in der Bannergrösse aus #1387. Sichtbarer Hero-Inhalt
+   und Suchkartenoptik folgen cfab7861. Die wiederhergestellten Abschnitte nutzen
+   startseitenspezifische Flächen. Farben kommen aus den Theme-Tokens, damit Hell und Dunkel
+   dieselbe Zuordnung behalten. Text und Verlauf im Hero liegen auf dem Bild. */
 
 .hs-hero {
-  /* Auf schmalen Bildschirmen bleibt über dem Text ein Streifen nur mit Bild. */
-  --hs-hero-streifen: clamp(6.5rem, 30vw, 10rem);
+  /* Auf schmalen Bildschirmen bleibt über dem Text ein Streifen nur mit Bild.
+     R5 hält den Streifen kürzer, damit der wiederhergestellte Inhalt die kompakte Bannerhöhe trifft. */
+  --hs-hero-streifen: clamp(3.25rem, 14vw, 5rem);
+  container: hs-hero / inline-size;
   position: relative;
   z-index: 10;
   isolation: isolate;
@@ -39,18 +42,104 @@
 .hs-hero-inhalt {
   min-width: 0;
   max-width: 52rem;
-  padding: var(--hs-hero-streifen) 1.25rem 1.25rem;
+  padding: var(--hs-hero-streifen) 0.75rem 0.375rem;
 }
 
-.hs-hero-inhalt > :is(h1, p) {
+.hs-hero-inhalt > :is(h1, p),
+.hs-hero-inhalt > .hs-chips .hs-chip {
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
+.hs-hero-eyebrow {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--jet-citrus-400));
+}
+
 .hs-hero-satz {
-  max-width: 34rem;
-  margin-top: 0.75rem;
+  max-width: 40rem;
+  margin-top: 0.5rem;
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.45;
+}
+
+.hs-hero-hinweis {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* Alte Suchkartenoptik aus cfab7861. StartzielForm bleibt die aktuelle Planungstechnik. */
+.hs-suchkarte {
+  position: relative;
+  z-index: 20;
+  margin-top: 0.625rem;
+  max-width: 40rem;
+  padding: 4px;
+  border-radius: 30px;
+  border: var(--hs-glas-kante);
+  background-color: rgb(255 255 255 / 0.14);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: 0 34px 60px -30px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.32);
+}
+
+.hs-suchkarte > form {
+  margin-top: 0;
+  max-width: none;
+}
+
+/* Zitrus-Planungsbutton nur im Startseiten-Hero. Originalfarbwert #DFF47A. */
+.hs-hero form button[type="submit"] {
+  background-color: #DFF47A;
+  color: rgb(var(--jet-brand-800));
+}
+
+.hs-hero form button[type="submit"]:hover {
+  background-color: #e8fa91;
+  color: rgb(var(--jet-brand-800));
+}
+
+.hs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.375rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hs-chip {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.25rem;
+  border: var(--hs-glas-kante);
+  border-radius: 999px;
+  background-color: rgb(var(--jet-brand-900) / 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: #fff;
+}
+
+.hs-chip-haken {
+  display: inline-flex;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background-color: #DFF47A;
+  color: rgb(var(--jet-brand-800));
 }
 
 .hs-hero-neben {
@@ -58,9 +147,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 0.75rem;
-  margin-top: 0.75rem;
+  margin-top: 0.25rem;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .hs-hero-link {
@@ -86,35 +175,86 @@
   box-shadow: none;
 }
 
+@media (max-width: 639px) {
+  .hs-hero-satz {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .hs-chip {
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 639px) {
+  .hs-hero-inhalt {
+    padding-bottom: 0.25rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .hs-hero {
+    --hs-hero-streifen: 2.75rem;
+  }
+
+  .hs-hero-inhalt {
+    padding-bottom: 0.25rem;
+  }
+
+  .hs-hero-satz {
+    line-height: 1.35;
+  }
+
+  .hs-chips {
+    gap: 0.1875rem;
+    margin-top: 0.375rem;
+  }
+}
+
 @media (min-width: 640px) {
   .hs-hero-inhalt {
-    padding-inline: 2.5rem;
-    padding-bottom: 2rem;
+    padding-inline: 1.75rem;
+    padding-bottom: 1rem;
   }
 }
 
 @media (min-width: 1024px) {
   .hs-hero-inhalt {
     display: flex;
+    max-width: none;
     min-height: 34rem;
     flex-direction: column;
     justify-content: center;
-    padding: 3.5rem 4rem;
+    padding: 1.25rem 2.5rem;
   }
 
   .hs-hero-satz {
-    margin-top: 1rem;
+    margin-top: 0.5rem;
     font-size: 1.0625rem;
+    line-height: 1.45;
   }
 
-  /* Der Text ist in rem breit und endet bei 46 rem. Der Verlauf reicht bis dahin und gibt danach das Bild frei. */
+  .hs-suchkarte {
+    margin-top: 0.75rem;
+  }
+
+  .hs-chips {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+  }
+
+  /* Der wiederhergestellte Headline-Satz ist in rem breit. Mit schmaler Systemschrift endet er um 43 rem,
+     mit breiterer Fallback-Schrift um 49 rem. Bis 50 rem bleibt der Verlauf dunkel genug für 4,5 : 1
+     und gibt danach das Bild frei. Der letzte Stopp bleibt 63 rem. */
   .hs-hero-verlauf {
     background-image: linear-gradient(
       90deg,
       rgb(var(--jet-brand-900) / 0.9) 0,
       rgb(var(--jet-brand-900) / 0.84) 36rem,
-      rgb(var(--jet-brand-900) / 0.66) 47rem,
-      rgb(var(--jet-brand-900) / 0.12) 57rem,
+      rgb(var(--jet-brand-900) / 0.72) 47rem,
+      rgb(var(--jet-brand-900) / 0.66) 50rem,
+      rgb(var(--jet-brand-900) / 0.12) 58rem,
       rgb(var(--jet-brand-900) / 0) 63rem
     );
   }
@@ -122,5 +262,574 @@
   /* Die Sonne des Motivs steht im freien Teil des Bildes. */
   .hs-hero .jet-motiv {
     --motiv-sonne-x: 82%;
+  }
+}
+
+/* 200 % Schrift: Inhalt behält Platz. Die kompakte Hero-Proportion bei 100 % bleibt unberührt,
+   weil diese Regeln erst greifen, wenn die verfügbare Breite in rem klein wird. */
+.hs-hero form {
+  container: hs-hero-form / inline-size;
+  max-width: 100%;
+}
+
+.hs-hero form button[type="submit"] {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow-wrap: break-word;
+}
+
+@container hs-hero-form (max-width: 12rem) {
+  .hs-hero form > div:has(button[type="submit"]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hs-hero form button[type="submit"] {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .hs-hero form .pl-4 > svg {
+    display: none;
+  }
+
+  .hs-hero form .pl-4 {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+
+  /* Bei 200 % Schrift ist das Feld sonst schmaler als der Platzhalter. */
+  .hs-hero form {
+    padding: 0.25rem;
+  }
+
+  .hs-hero form input {
+    font-size: min(1rem, 8.6cqi);
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+  }
+}
+
+@container hs-hero (max-width: 17.5rem) {
+  .hs-hero-inhalt {
+    padding-inline: 0.7rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .hs-chips {
+    flex-wrap: wrap;
+  }
+
+  .hs-hero-inhalt h1 {
+    font-size: clamp(1.15rem, 11cqi, 1.45rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    hyphens: manual;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .hs-hero-satz,
+  .hs-hero-hinweis {
+    font-size: 0.9rem;
+  }
+
+  .hs-chip {
+    font-size: 0.75rem;
+  }
+
+  .hs-hero form {
+    padding: 0.4rem;
+  }
+
+  .hs-hero form svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .hs-hero form .pl-4 {
+    padding-left: 0.5rem;
+  }
+}
+
+/* Wiederhergestellte Startseitenflächen aus cfab7861. Hero-Regeln oben bleiben der kompakte Stand aus #1387. */
+
+/* Startseite: Lichtkanten, Tiefe, Glas und Mini-Oberflächen.
+   Nur Darstellung. Farben kommen aus den bestehenden Marken- und Weiss-Mint-Tokens
+   (styles/globals.css, styles/white-mint.css). Klassennamen enthalten bewusst kein
+   «shadow-»: white-mint.css setzt jede Klasse mit diesem Bestandteil auf die flachste
+   Schattenstufe zurück.
+   Bewegung: nur transform und opacity, höchstens 250 ms, nur ohne reduzierte Bewegung. */
+
+[data-white-mint="home"] {
+  --hs-kante: 1px solid rgb(var(--jet-line-200) / 0.9);
+  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --hs-tiefe-1: 0 1px 2px rgb(var(--jet-brand-900) / 0.04), 0 14px 30px -18px rgb(var(--jet-brand-900) / 0.2);
+  --hs-tiefe-2: 0 2px 6px rgb(var(--jet-brand-900) / 0.06), 0 28px 48px -26px rgb(var(--jet-brand-900) / 0.32);
+  --hs-glas-kante: 1px solid rgb(255 255 255 / 0.22);
+}
+
+/* ---------- Karten und Bento ---------- */
+
+.hs-karte {
+  position: relative;
+  min-width: 0;
+  border: var(--hs-kante);
+  border-radius: 28px;
+  background-color: var(--white-mint-card);
+  box-shadow: var(--hs-licht), var(--hs-tiefe-1);
+}
+
+.hs-karte-dunkel {
+  border-color: rgb(255 255 255 / 0.12);
+  background-color: rgb(var(--jet-brand-800));
+  background-image: radial-gradient(80% 60% at 100% 0%, rgb(var(--jet-brand-600) / 0.55), transparent 70%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), var(--hs-tiefe-2);
+}
+
+.hs-karte-mint {
+  background-color: var(--white-mint-selected);
+  border-color: rgb(var(--jet-brand-600) / 0.22);
+}
+
+.hs-flaeche {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  margin-bottom: 1.5rem;
+  padding: 16px;
+  border: var(--hs-kante);
+  border-radius: 20px;
+  background-color: rgb(255 255 255 / 0.72);
+  box-shadow: var(--hs-licht);
+}
+
+.hs-karte-dunkel .hs-flaeche {
+  border-color: rgb(255 255 255 / 0.14);
+  background-color: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.hs-karte-mint .hs-flaeche {
+  background-color: rgb(255 255 255 / 0.66);
+}
+
+@media (min-width: 768px) {
+  .hs-karte > .hs-flaeche-karte:last-child .hs-knoten {
+    width: 48px;
+    height: 48px;
+  }
+
+  .hs-karte > .hs-flaeche-karte:last-child .hs-strecke {
+    height: 48px;
+  }
+
+  .hs-karte > .hs-flaeche-karte:last-child .hs-etikett,
+  .hs-karte > .hs-flaeche-karte:last-child .hs-legende {
+    font-size: 13px;
+  }
+
+  .hs-karte > .hs-flaeche:last-child {
+    align-content: center;
+    align-self: stretch;
+    margin-bottom: 0;
+    min-height: 15rem;
+  }
+}
+
+/* Tiefe beim Darüberfahren: die stärkere Stufe liegt als eigene Ebene bereit und wird nur eingeblendet. */
+.hs-karte::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--hs-tiefe-2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Routen-Linie */
+
+.hs-zeile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.hs-zeile-route {
+  align-items: start;
+}
+
+.hs-station {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.hs-etikett {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: rgb(var(--jet-brand-800) / 0.8);
+}
+
+.hs-flaeche-karte {
+  background-image: radial-gradient(rgb(var(--jet-brand-600) / 0.14) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.hs-knoten {
+  display: inline-flex;
+  flex: none;
+  width: clamp(28px, 9vw, 36px);
+  height: clamp(28px, 9vw, 36px);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(var(--jet-brand-600) / 0.3);
+  border-radius: 999px;
+  background-color: #fff;
+  color: rgb(var(--jet-brand-800));
+}
+
+.hs-karte-dunkel .hs-knoten {
+  border-color: rgb(255 255 255 / 0.24);
+  background-color: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.hs-strecke {
+  position: relative;
+  display: flex;
+  height: clamp(28px, 9vw, 36px);
+  align-items: center;
+  justify-content: center;
+}
+
+.hs-strecke::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 0;
+  border-top: 2px solid rgb(var(--jet-brand-600));
+  border-radius: 2px;
+}
+
+.hs-strecke-luecke::before {
+  border-top: 2px dashed rgb(var(--jet-status-achtung));
+}
+
+.hs-marke {
+  position: relative;
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(var(--jet-brand-600) / 0.4);
+  border-radius: 999px;
+  background-color: rgb(var(--jet-status-ok-soft));
+  color: rgb(var(--jet-status-ok));
+}
+
+.hs-marke-achtung {
+  border-color: rgb(var(--jet-status-achtung-line));
+  background-color: rgb(var(--jet-status-achtung-soft));
+  color: rgb(var(--jet-status-achtung));
+}
+
+/* Pass-Prüfung */
+
+.hs-pass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 16px;
+  background-color: rgb(255 255 255 / 0.08);
+}
+
+.hs-pass-foto {
+  width: 36px;
+  height: 44px;
+  border-radius: 8px;
+  background-image: linear-gradient(160deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.08));
+}
+
+.hs-pass-zeilen {
+  flex: 1 1 56px;
+  min-width: 56px;
+  display: grid;
+  gap: 6px;
+}
+
+.hs-pass-zeilen > i {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 0.28);
+}
+
+.hs-pass-zeilen > i:nth-child(1) {
+  width: 62%;
+  background-color: rgb(255 255 255 / 0.5);
+}
+
+.hs-pass-zeilen > i:nth-child(2) {
+  width: 86%;
+}
+
+.hs-pass-zeilen > i:nth-child(3) {
+  width: 44%;
+}
+
+.hs-pass-abzeichen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background-color: rgb(var(--jet-citrus-400));
+  color: rgb(var(--jet-brand-800));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.hs-pass-abzeichen > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 999px;
+  background-color: rgb(var(--jet-brand-800));
+  color: rgb(var(--jet-citrus-400));
+}
+
+/* Preis-Vergleich */
+
+.hs-balken-zeile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.hs-balken {
+  display: flex;
+  height: 22px;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.hs-balken > i {
+  display: block;
+  height: 100%;
+}
+
+.hs-balken > i:nth-child(1) {
+  background-color: rgb(var(--jet-brand-600));
+}
+
+.hs-balken > i:nth-child(2) {
+  background-color: rgb(var(--jet-citrus-500));
+}
+
+.hs-balken > i:nth-child(3) {
+  background-color: rgb(var(--jet-brand-600) / 0.45);
+}
+
+.hs-balken > i:nth-child(4) {
+  background-color: rgb(var(--jet-citrus-400));
+}
+
+.hs-balken-beste .hs-balken {
+  box-shadow: 0 0 0 2px rgb(var(--jet-brand-800));
+}
+
+.hs-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  line-height: 1.3;
+  color: rgb(var(--jet-brand-800) / 0.78);
+}
+
+.hs-legende > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hs-legende > li::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--hs-punkt);
+}
+
+/* Werkzeug-Kette */
+
+.hs-kette {
+  position: relative;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hs-kette > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  min-width: 0;
+  padding: 0.75rem 0;
+}
+
+.hs-kette > li > .hs-knoten {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+}
+
+.hs-kette > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: calc(0.75rem + 36px);
+  bottom: -0.75rem;
+  width: 2px;
+  border-radius: 2px;
+  background-image: linear-gradient(180deg, rgb(var(--jet-citrus-400) / 0.7), rgb(var(--jet-citrus-400) / 0.15));
+}
+
+/* ---------- Weitere Flächen ---------- */
+
+.hs-schalen {
+  border: var(--hs-kante);
+  box-shadow: var(--hs-licht), var(--hs-tiefe-1);
+}
+
+.hs-schalen-dunkel {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background-image: radial-gradient(70% 90% at 100% 0%, rgb(var(--jet-brand-600) / 0.5), transparent 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), var(--hs-tiefe-2);
+}
+
+.hs-kopf {
+  background-image: radial-gradient(60% 140% at 100% 0%, rgb(var(--jet-brand-600) / 0.5), transparent 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.hs-schritt {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background-color: rgb(var(--jet-brand-800));
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 0 0 4px var(--white-mint-canvas), 0 0 0 5px rgb(var(--jet-citrus-400));
+}
+
+.hs-bild-rand::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  pointer-events: none;
+}
+
+/* ---------- Bewegung: leicht, nur transform und opacity, höchstens 250 ms ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .hs-karte,
+  .hs-knoten,
+  .hs-marke {
+    transition: transform 200ms ease-out;
+  }
+
+  .hs-karte::after {
+    transition: opacity 200ms ease-out;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hs-karte:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .hs-karte:hover::after {
+    opacity: 1;
+  }
+
+  .hs-karte:hover .hs-knoten {
+    transform: translate3d(0, -2px, 0);
+  }
+
+  .hs-karte:hover .hs-marke {
+    transform: scale(1.08);
+  }
+}
+
+/* PO-HOME-R3 Abweichungen vom alten Quellstand, nur Startseite:
+   1. Dunkle Darstellung: die alten Mini-Flächen und Knoten nutzen feste helle Flächen.
+      white-mint.css bildet Tailwind-Weiss ab, nicht diese eigenen Regeln.
+   2. 200 % Schrift: der alte Abschlussknopf bricht mit overflow-wrap:anywhere zeichenweise. */
+html[data-workspace-theme="dark"] [data-white-mint="home"] .hs-flaeche,
+html[data-workspace-theme="dark"] [data-white-mint="home"] .hs-karte-mint .hs-flaeche {
+  background-color: rgb(var(--jet-brand-900) / 0.35);
+  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+html[data-workspace-theme="dark"] [data-white-mint="home"] .hs-knoten {
+  background-color: var(--white-mint-card);
+  color: var(--white-mint-ink);
+}
+
+html[data-workspace-theme="dark"] [data-white-mint="home"] {
+  --hs-licht: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+section[aria-labelledby="abschluss-titel"] {
+  container: hs-abschluss / inline-size;
+}
+
+section[aria-labelledby="abschluss-titel"] a {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: manual;
+}
+
+section[aria-labelledby="abschluss-titel"] a > span {
+  min-width: min-content;
+}
+
+@container hs-abschluss (max-width: 28rem) {
+  section[aria-labelledby="abschluss-titel"] a {
+    width: 100%;
   }
 }

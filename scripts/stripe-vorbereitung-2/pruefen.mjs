@@ -10,11 +10,15 @@ const evidence = join(wurzel, 'scripts/stripe-vorbereitung-2/evidence')
 const vorherAlt = join(evidence, 'vorher-64e1de1b4')
 const vorherMitte = join(evidence, 'vorher-144b65a0b')
 const vorher = join(evidence, 'vorher-ee8d3afa')
+const vorherR2 = join(evidence, 'vorher-fce8c1be')
+const vorherR3 = join(evidence, 'vorher-09c16bc3')
 mkdirSync(evidence, { recursive: true })
 mkdirSync(join(evidence, 'native-30'), { recursive: true })
 mkdirSync(vorherAlt, { recursive: true })
 mkdirSync(vorherMitte, { recursive: true })
 mkdirSync(vorher, { recursive: true })
+mkdirSync(vorherR2, { recursive: true })
+mkdirSync(vorherR3, { recursive: true })
 
 const geschuetzt = [
   'lib/abo/abo-stand.ts',
@@ -128,11 +132,12 @@ const funktionsHashes = {
   hashQuelle: 'sha256(pg_get_functiondef)',
   postgresql: ['16.16', '17.12'],
   funktionen: {
-    'public.stripe_identitaet_binden(uuid,text,text)': 'bbca8f4ac2c7598a8889dfdf3f1af71ba5cdf7d75d4679439b2396fee46c482e',
-    'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,timestamptz,timestamptz,timestamptz)': 'aefd982043fd52643b9b1af0eac1b77a8c5f9801333c190608847c19a86968a8',
+    'public.stripe_identitaet_binden(uuid,text,text)': 'bdec52a1dae5f14e316585aa72437a2c53be1fe3e4537076cd65fe17b12f6189',
+    'public.stripe_ereignis_verarbeiten(text,text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text,text,text,timestamptz,timestamptz,timestamptz)': '363582c8c384c81d416368e3c0e573cbf5440f6526333026ad2da6c5f29fa0c6',
     'stripe_ereignis_private.konto_aktiv(uuid)': 'bca7635df270d67c967bbd610b7f8504ee7f68f9470241614ed117b9f5b95262',
     'stripe_ereignis_private.abo_aktuell_gueltig(uuid,text)': 'be9a756e682b294674704e026b56cf4906e3b5b25dfc6799f71171816a3c9338',
     'stripe_ereignis_private.fingerabdruck_bilden(text,text,text,text,text,timestamptz,timestamptz,timestamptz)': '81dce27f5975aeaed9edd32e8897e7cdce8d5ceb82f2e3271d2501a8d3ec6a60',
+    'stripe_ereignis_private.ereignis_identitaet_bilden(text,text,text,text,text,text,text,text,timestamptz,text,text,timestamptz,text,timestamptz,text,boolean,text,text,text,text,timestamptz,text)': '0e3da17b2d52527660d1e0ed573237a0568968a4c5b35fd4377bd54f8a239fe9',
   },
 }
 writeFileSync(join(evidence, 'funktionsrumpf-hashes.json'), `${JSON.stringify(funktionsHashes, null, 2)}\n`)
@@ -160,7 +165,7 @@ const nachweis = {
   envAktivierung: false,
   echteAnbieteranfragen: false,
   gehosteteDatenbank: false,
-  vorherigerHead: 'ee8d3afafe42cf731db439fd9d071c58d2e74d00',
+  vorherigerHead: '09c16bc38ecef55be2317eb70a967e29269e2807',
   geschuetzteHashes: hashes,
   codeHashes,
 }
@@ -171,7 +176,7 @@ const sammle = (ordner) => {
   for (const name of readdirSync(ordner).sort()) {
     const pfad = join(ordner, name)
     if (statSync(pfad).isDirectory()) {
-      if (name === 'vorher-64e1de1b4' || name === 'vorher-144b65a0b' || name === 'vorher-ee8d3afa') continue
+      if (name === 'vorher-64e1de1b4' || name === 'vorher-144b65a0b' || name === 'vorher-ee8d3afa' || name === 'vorher-fce8c1be' || name === 'vorher-09c16bc3') continue
       gefunden.push(...sammle(pfad))
     } else if (name !== 'SHA256SUMS') {
       gefunden.push(relative(evidence, pfad))
