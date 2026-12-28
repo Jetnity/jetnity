@@ -129,7 +129,7 @@ describe('RP-02-P2 Tagesnavigation', { timeout: 240_000 }, () => {
       assert.match(await page.locator('[data-in-deiner-reise]').innerText(), /In deiner Reise/)
       assert.equal(await page.locator('[data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]').innerText(), 'Noch frei')
       assert.equal(await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-stopp]').count(), 3)
-      assert.match(await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere]').innerText(), /2 weitere/)
+      assert.equal(await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere]').innerText(), '2 weitere')
       assert.equal(await page.locator('[data-timeline-tag="rp02-day-1"]').getAttribute('data-plan-tag-leer'), null)
       assert.match(await page.locator('[data-timeline-tag="rp02-day-1"]').innerText(), /ZRH–MXP/)
       assert.equal(await overflowFrei(page), true)
@@ -172,7 +172,8 @@ describe('RP-02-P2 Tagesnavigation', { timeout: 240_000 }, () => {
       assert.equal(await streifen.evaluate((el) => el.scrollWidth > el.clientWidth), true)
       assert.equal(await overflowFrei(page), true)
       const sichtbar = await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-stopp]').evaluateAll((knoten) => knoten.filter((el) => (el as HTMLElement).offsetParent !== null).length)
-      assert.equal(sichtbar <= 1, true)
+      assert.equal(sichtbar, 1)
+      assert.equal(await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere-schmal]').innerText(), '4 weitere')
     } finally {
       await page.close()
     }
@@ -189,18 +190,43 @@ describe('RP-02-P2 Tagesnavigation', { timeout: 240_000 }, () => {
     }
   })
 
-  test('WebKit zeigt dieselbe Routevorschau bei 390 px und dunklem Thema', async (t) => {
-    let motor: Browser
+  test('Restanzahl folgt der sichtbaren Vorschau bei 0, 1, 2, 3 und 5 Einträgen', async () => {
+    const breit = await oeffnen(browser, 1440, 900, '?rest=1')
     try {
-      motor = await webkit.launch({ headless: true })
-    } catch (fehler) {
-      const meldung = fehler instanceof Error ? fehler.message : String(fehler)
-      if (meldung.includes("Executable doesn't exist")) {
-        t.skip('WebKit ist auf diesem Runner nicht installiert. Die Abnahme läuft über scripts/workspace-rp02-p2/abnahme.mjs.')
-        return
-      }
-      throw fehler
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-7"] [data-plan-tag-frei]').innerText(), 'Noch frei')
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-1"] [data-plan-tag-stopp]').count(), 1)
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-1"] [data-plan-tag-weitere]').count(), 0)
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-2"] [data-plan-tag-stopp]').count(), 2)
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-2"] [data-plan-tag-weitere]').count(), 0)
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-4"] [data-plan-tag-stopp]').count(), 3)
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-4"] [data-plan-tag-weitere]').count(), 0)
+      assert.equal(await breit.page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere]').innerText(), '2 weitere')
+    } finally {
+      await breit.page.close()
     }
+    const schmal = await oeffnen(browser, 320, 568, '?rest=1')
+    try {
+      assert.equal(await schmal.page.locator('[data-timeline-tag="rp02-day-7"] [data-plan-tag-frei]').innerText(), 'Noch frei')
+      const sichtbar = async (id: string) => schmal.page.locator(`[data-timeline-tag="${id}"] [data-plan-tag-stopp]`).evaluateAll((knoten) => knoten.filter((el) => (el as HTMLElement).offsetParent !== null).length)
+      assert.equal(await sichtbar('rp02-day-1'), 1)
+      assert.equal(await schmal.page.locator('[data-timeline-tag="rp02-day-1"] [data-plan-tag-weitere-schmal]').count(), 0)
+      assert.equal(await sichtbar('rp02-day-2'), 1)
+      assert.equal(await schmal.page.locator('[data-timeline-tag="rp02-day-2"] [data-plan-tag-weitere-schmal]').innerText(), '1 weiterer')
+      assert.equal(await sichtbar('rp02-day-4'), 1)
+      assert.equal(await schmal.page.locator('[data-timeline-tag="rp02-day-4"] [data-plan-tag-weitere-schmal]').innerText(), '2 weitere')
+      assert.equal(await sichtbar('rp02-day-5'), 1)
+      assert.equal(await schmal.page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere-schmal]').innerText(), '4 weitere')
+    } finally {
+      await schmal.page.close()
+    }
+  })
+
+  test('WebKit zeigt dieselbe Routevorschau bei 390 px und dunklem Thema', async (t) => {
+    if (process.env.RP02_P2_WEBKIT !== '1') {
+      t.skip('NOT_RUN_IN_CI: WebKit nur mit RP02_P2_WEBKIT=1. Pflicht-CI bleibt Chromium. Vollmatrix: scripts/workspace-rp02-p2/abnahme.mjs.')
+      return
+    }
+    const motor = await webkit.launch({ headless: true })
     try {
       const { page } = await oeffnen(motor, 390, 844, '?thema=dark')
       try {

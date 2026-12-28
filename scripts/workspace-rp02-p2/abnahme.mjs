@@ -115,11 +115,53 @@ for (const motor of MOTOREN) {
           try {
             await page.goto(`${origin}/?thema=${thema}&schrift=${schrift}`, { waitUntil: 'networkidle' })
             await page.waitForSelector('[data-rp02-route-tage] [data-timeline-tag]')
-            const tage = await page.locator('[data-rp02-route-tage] [data-timeline-tag]').count()
-            const leer = await page.locator('[data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]').innerText()
-            const rest = await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere]').innerText()
-            const overflow = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)
-            const rp01 = await page.locator('[data-in-deiner-reise]').count()
+            const messung = await page.evaluate(() => {
+              const sichtbar = (el) => el instanceof HTMLElement && el.offsetParent !== null
+              const kontrast = (vorne, hinten) => {
+                const kanal = (wert) => {
+                  const anteil = wert / 255
+                  return anteil <= 0.04045 ? anteil / 12.92 : ((anteil + 0.055) / 1.055) ** 2.4
+                }
+                const hell = (farbe) => 0.2126 * kanal(farbe[0]) + 0.7152 * kanal(farbe[1]) + 0.0722 * kanal(farbe[2])
+                const a = hell(vorne), b = hell(hinten)
+                return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+              }
+              const rgb = (wert) => {
+                const treffer = wert.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+                return treffer ? [Number(treffer[1]), Number(treffer[2]), Number(treffer[3])] : null
+              }
+              const tage = [...document.querySelectorAll('[data-rp02-route-tage] [data-timeline-tag]')]
+              const leer = document.querySelector('[data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]')
+              const fuenf = document.querySelector('[data-timeline-tag="rp02-day-5"]')
+              const stopps = [...(fuenf?.querySelectorAll('[data-plan-tag-stopp]') ?? [])].filter(sichtbar).map((el) => el.textContent?.trim() ?? '')
+              const restBreit = fuenf?.querySelector('[data-plan-tag-weitere]')
+              const restSchmal = fuenf?.querySelector('[data-plan-tag-weitere-schmal]')
+              const restEl = [restBreit, restSchmal].find((el) => el && sichtbar(el))
+              const probe = document.querySelector('[data-timeline-tag="rp02-day-1"] [data-plan-tag-stopp], [data-timeline-tag="rp02-day-2"] [data-plan-tag-frei]')
+              const chip = document.querySelector('[data-timeline-tag="rp02-day-1"]')
+              const schrift = probe ? parseFloat(getComputedStyle(probe).fontSize) : 0
+              const textFarbe = probe ? rgb(getComputedStyle(probe).color) : null
+              const chipStil = chip ? getComputedStyle(chip) : null
+              const rahmen = chipStil ? rgb(chipStil.borderTopColor) : null
+              const flaeche = chipStil ? rgb(chipStil.backgroundColor) : null
+              const textKontrast = textFarbe && flaeche ? kontrast(textFarbe, flaeche) : 0
+              const rahmenKontrast = rahmen && flaeche ? kontrast(rahmen, flaeche) : 0
+              const box = chip?.getBoundingClientRect()
+              return {
+                tage: tage.length,
+                leer: leer?.textContent?.trim() ?? '',
+                stopps,
+                rest: restEl?.textContent?.trim() ?? '',
+                schrift,
+                textKontrast,
+                rahmenKontrast,
+                ziel: Boolean(box && box.width >= 44 && box.height >= 44),
+                overflow: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+                rp01: document.querySelectorAll('[data-in-deiner-reise]').length,
+              }
+            })
+            const stoppSoll = messung.stopps.length
+            const restSoll = stoppSoll === 1 ? '4 weitere' : '2 weitere'
             const chip = page.locator('[data-timeline-tag="rp02-day-3"]')
             await chip.focus()
             const fokus = await chip.evaluate((el) => el === document.activeElement)
@@ -127,12 +169,15 @@ for (const motor of MOTOREN) {
             await page.waitForSelector('[data-timeline-tag="rp02-day-3"][aria-current="date"]')
             const aktuell = await page.locator('[aria-current="date"]').count()
             const aufenthalt = await page.locator('[data-plan-tag-streifen] [data-timeline-tag]').count()
-            const ok = tage === 8 && leer === 'Noch frei' && /2 weitere/.test(rest) && overflow && rp01 === 1 && fokus && aktuell === 1 && aufenthalt === 3
+            const ok = messung.tage === 8 && messung.leer === 'Noch frei' && (stoppSoll === 1 || stoppSoll === 3)
+              && messung.stopps.every(Boolean) && messung.rest === restSoll && messung.schrift >= 12
+              && messung.textKontrast >= 4.5 && messung.rahmenKontrast >= 3 && messung.ziel
+              && messung.overflow && messung.rp01 === 1 && fokus && aktuell === 1 && aufenthalt === 3
             if (!ok) fehl += 1
             if (breite.name === '390' && schrift === '16') {
               await page.screenshot({ path: join(AUSGABE, `${name}.png`), fullPage: false })
             }
-            zeilen.push({ name, ok, tage, leer, rest, overflow, rp01, fokus, aktuell, aufenthalt })
+            zeilen.push({ name, ok, ...messung, fokus, aktuell, aufenthalt, restSoll, stoppSoll })
             console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`)
           } catch (fehler) {
             fehl += 1

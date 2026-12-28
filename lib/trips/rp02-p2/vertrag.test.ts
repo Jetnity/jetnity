@@ -96,3 +96,21 @@ test('Streifen behält Fokusvertrag, aria-current und den bestehenden Scrollhelf
   assert.equal(leiste.includes('window.scroll'), false)
   assert.match(lesen('components/trips/reiseplan/etappen.css'), /@container reiseplan \(max-width: 30rem\)/)
 })
+
+test('mobile Restanzahl folgt der sichtbaren Ein-Stopp-Vorschau', () => {
+  const leiste = lesen('components/trips/reiseplan/Tagesleiste.tsx')
+  const css = lesen('components/trips/reiseplan/etappen.css')
+  assert.match(leiste, /restSchmal = Math\.max\(0, anzahl - sichtbarSchmal\)/)
+  assert.match(leiste, /data-plan-tag-weitere-schmal/)
+  assert.match(css, /font-size: \.75rem/)
+  assert.match(css, /\.et-day-vorschau-extra \{ display: none; \}/)
+  assert.match(css, /\.et-day-rest-schmal \{ display: block; \}/)
+})
+
+test('P2-WebKit läuft in der Pflicht-CI nur mit ausdrücklichem Schalter', () => {
+  const test = lesen('lib/trips/rp02-p2/browser.test.ts')
+  assert.match(test, /RP02_P2_WEBKIT !== '1'/)
+  assert.match(test, /NOT_RUN_IN_CI/)
+  assert.match(test, /webkit\.launch\(\{ headless: true \}\)/)
+  assert.equal(test.includes('WebKit ist auf diesem Runner nicht installiert'), false)
+})

@@ -1,7 +1,7 @@
 # RP-02-P2 – Tages-Schnellnavigation mit Stopp-Vorschau
 
 Stand: 28. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag A  
+Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag A, Nacharbeit `RP-02-P2-R1`  
 Zustand: `UI_INTEGRATION_CANDIDATE`  
 Branch: `feat/workspace-rp02-p2-20261228`  
 Basis: `main` `960802ba005a1e7b957bbd01e6f50e7bd6970540` (Merge von PR #1414)  
@@ -85,24 +85,32 @@ Volle Browser-Matrix:
 node scripts/workspace-rp02-p2/abnahme.mjs
 ```
 
-## Lokale Verifikation vor dem Draft
+## RP-02-P2-R1
 
-| Prüfung | Ergebnis |
+Ausgangs-Head `070b057680634f728de0f89327f9fce3a07706eb`. Architektur unverändert.
+
+- R1.1: Vorschautext mindestens 12 px, Rahmenkontrast mindestens 3:1, Textkontrast mindestens 4,5:1, Ziele mindestens 44 px.
+- R1.2: schmale Restanzahl folgt der sichtbaren Ein-Stopp-Vorschau.
+- R1.3: WebKit in `browser.test.ts` nur mit `RP02_P2_WEBKIT=1`. Ohne Schalter `NOT_RUN_IN_CI`. Mit Schalter ist ein fehlendes Binary FAIL. Die Vollmatrix bleibt `abnahme.mjs`. Playwright-WebKit ist kein natives Safari.
+- R1.4: U1-B und U1-C prüfen die Routen-Tagesleiste positiv.
+
+Historischer Korridor: genau 15 Dateien. Die 12 Hash-Pins bleiben unverändert.
+
+## Lokale R1-Verifikation
+
+| Nachweis | Ergebnis |
 | --- | --- |
-| `modell.test.ts` + `vertrag.test.ts` | 17/17 bzw. danach zusammen mit Browser 23/23 PASS |
-| `lib/trips/rp02-p2/browser.test.ts` | 6/6 PASS, Chromium und WebKit |
-| Browser-Matrix `abnahme.mjs` | 32/32 PASS: Chromium/WebKit, Hell/Dunkel, 320/390/1024/1440, 16/32 px Schrift |
-| `pruefen.mjs` dauerhaft / historisch | PASS / PASS |
-| `gegenprobe.mjs` | 3/3 PASS, nur isolierte Klone |
-| Typecheck | PASS |
-| Lint | 0 Fehler, bestehende Warnungen unverändert |
-| `check:dead` / `check:exports` / `check:deps` | PASS |
-| n12-, U1-A2-, U1-C-Workspace-, Agenda- und Reiseplan-Tests | PASS |
-| Workspace-Niveau Browser | PASS nach Korrektur: Vorschautext mindestens 13 px, Chip-Rahmen mindestens 3:1 |
-| U1-B- und U1-C-Route-Browser | FAIL, siehe offene Punkte ausserhalb des Korridors |
-| Android/TalkBack | NOT_RUN, kein Blocker |
-| Production-Build | NOT_RUN in diesem lokalen Lauf; massgebend bleibt die Pflicht-CI |
-| natives Safari / echtes Gerät | NOT_RUN |
+| R101 P1-Modell und Vertrag | PASS |
+| R102 U1-B und U1-C Browser | PASS |
+| R103 unverändertes Workspace-Niveau | PASS |
+| R104 Restanzahl 0/1/2/3/5 breit und schmal | PASS |
+| R105 Schrift >= 12 px, Text >= 4,5:1, Rahmen >= 3:1 | PASS, Matrix mass 12 px bzw. 24 px bei 200 %, Kontrast 12,10:1 |
+| R106 Chromium/WebKit-Matrix | 32/32 PASS, sichtbare Stopps, Rest, Schrift und Kontrast gemessen |
+| R107 Tastatur, Touch, Fokus, Scroll, Tageswechsel | PASS |
+| R108 historischer 15-Dateien-Korridor, 12 Hashes, Gegenproben | nach Commit auszuführen |
+| R109 Graph und Buchungen unverändert durch Navigation | PASS |
+| Android/TalkBack | NOT_RUN |
+| Playwright-WebKit | kein natives Safari |
 
 ## Nicht-Ziele
 
@@ -111,19 +119,6 @@ node scripts/workspace-rp02-p2/abnahme.mjs
 - keine Koordinaten, kein neuer Editor, keine Datenmodelländerung
 - keine DB-, Auth-, RLS- oder Provider-Änderung
 - kein Ready, kein Merge, kein Deploy
-
-## Offene Punkte ausserhalb des Schreibkorridors
-
-Drei bestehende Regressionen erwarten auf der Route noch keine Tageschips. Die Route-Schnellnavigation ist Auftragsziel, deshalb schlagen sie fehl. Die Dateien wurden nicht geändert:
-
-| Datei | Stelle | Bisherige Annahme |
-| --- | --- | --- |
-| `lib/trips/ux-u1c-route-design-alignment-1/browser.test.ts` | Zeile 130 | `[data-timeline-tag]` auf der Route = 0 |
-| `lib/trips/ux-u1b-route-detail-1/browser.test.ts` | Zeilen 169 und 238 | `.et-days` auf der Route = 0 |
-
-Nötige Folgeänderung nach Korridor-Freigabe: diese drei Annahmen an die neue Route-Leiste anpassen. RP-02-D0 hatte das bereits angekündigt.
-
-CI auf Head `070b05768` (Run `52196779836`) war rot: dieselben drei Route-Annahmen, dazu 11-px-Vorschautext, zu schwacher Chip-Rahmen und ein P2-WebKit-Test, der ohne installiertes WebKit hart fehlschlug. Die drei Korridorpunkte sind danach behoben. Die U1-B-/U1-C-Dateien bleiben unverändert.
 
 `docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md` und `DECISIONS.md` liegen ausserhalb des Korridors und bleiben unverändert.
 

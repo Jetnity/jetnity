@@ -29,16 +29,24 @@ function argWert(name) {
 const ROOT = resolve(argWert('--root') ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..'))
 const BASIS = '960802ba005a1e7b957bbd01e6f50e7bd6970540'
 const HISTORISCH = process.argv.includes('--historisch')
-const ERLAUBT = [
-  /^components\/trips\/TripWorkspacePlan\.tsx$/,
-  /^components\/trips\/reiseplan\/Tagesleiste\.tsx$/,
-  /^components\/trips\/reiseplan\/etappen\.css$/,
-  /^lib\/trips\/rp02-tagesnavigation-1\/zustand\.ts$/,
-  /^lib\/trips\/rp02-tagesnavigation-1\/modell\.test\.ts$/,
-  /^lib\/trips\/rp02-p2\//,
-  /^scripts\/workspace-rp02-p2\//,
-  /^docs\/WORKSPACE_RP02_P2_2026-12-27\.md$/,
+const PR_DATEIEN = [
+  'components/trips/TripWorkspacePlan.tsx',
+  'components/trips/reiseplan/Tagesleiste.tsx',
+  'components/trips/reiseplan/etappen.css',
+  'lib/trips/rp02-tagesnavigation-1/zustand.ts',
+  'lib/trips/rp02-tagesnavigation-1/modell.test.ts',
+  'lib/trips/rp02-p2/browser.test.ts',
+  'lib/trips/rp02-p2/harness.tsx',
+  'lib/trips/rp02-p2/vertrag.test.ts',
+  'lib/trips/ux-u1b-route-detail-1/browser.test.ts',
+  'lib/trips/ux-u1c-route-design-alignment-1/browser.test.ts',
+  'scripts/workspace-rp02-p2/abnahme.mjs',
+  'scripts/workspace-rp02-p2/gegenprobe.mjs',
+  'scripts/workspace-rp02-p2/geschuetzte-hashes.json',
+  'scripts/workspace-rp02-p2/pruefen.mjs',
+  'docs/WORKSPACE_RP02_P2_2026-12-27.md',
 ]
+const ERLAUBT = PR_DATEIEN.map((pfad) => new RegExp(`^${pfad.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))
 const ERLAUBTE_VERBRAUCHER = new Set([
   'components/trips/TripWorkspacePlan.tsx',
   'components/trips/reiseplan/Tagesleiste.tsx',
@@ -121,8 +129,12 @@ if (HISTORISCH) {
   }
   const geaendert = git(['diff', '--name-only', BASIS]).split('\n').filter(Boolean)
   const untracked = git(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean)
-  for (const pfad of [...geaendert, ...untracked]) {
+  const gesehen = [...new Set([...geaendert, ...untracked])].sort()
+  for (const pfad of gesehen) {
     if (!erlaubt(pfad)) fehler.push(`Unerlaubter Pfad gegenüber der Basis: ${pfad}`)
+  }
+  if (gesehen.length !== PR_DATEIEN.length || PR_DATEIEN.some((pfad) => !gesehen.includes(pfad))) {
+    fehler.push(`Historischer Korridor erwartet genau 15 Dateien, gefunden: ${gesehen.join(', ') || 'keine'}`)
   }
 }
 

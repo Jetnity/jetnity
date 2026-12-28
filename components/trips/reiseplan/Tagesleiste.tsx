@@ -20,7 +20,7 @@ function stoppTitel(punkt: { title: string; kind: keyof typeof ART_BEZEICHNUNG }
 }
 
 function restText(rest: number) {
-  return rest === 1 ? 'und ein weiterer Eintrag' : `und ${rest} weitere Einträge`
+  return rest === 1 ? '1 weiterer' : `${rest} weitere`
 }
 
 /**
@@ -76,8 +76,11 @@ export default function Tagesleiste({ reise, tage, gewaehlt, onTag, onUeberblick
         const vorschau: TagesvorschauTag | undefined = vorschauNachId?.get(tag.id)
         const leer = vorschau ? vorschau.leer : tag.items.length === 0
         const anzahl = vorschau?.anzahl ?? tag.items.length
-        const rest = vorschau?.restAnzahl ?? 0
         const stopps = vorschau?.vorschau ?? []
+        const sichtbarBreit = Math.min(3, stopps.length)
+        const sichtbarSchmal = Math.min(1, stopps.length)
+        const restBreit = Math.max(0, anzahl - sichtbarBreit)
+        const restSchmal = Math.max(0, anzahl - sichtbarSchmal)
         return (
           <button
             type="button"
@@ -85,14 +88,15 @@ export default function Tagesleiste({ reise, tage, gewaehlt, onTag, onUeberblick
             data-timeline-tag={tag.id}
             data-plan-tag-leer={leer ? 'ja' : undefined}
             data-plan-tag-anzahl={anzahl}
-            data-plan-tag-rest={rest > 0 ? rest : undefined}
+            data-plan-tag-rest={restBreit > 0 ? restBreit : undefined}
+            data-plan-tag-rest-schmal={restSchmal > 0 ? restSchmal : undefined}
             aria-current={aktiv ? 'date' : undefined}
             aria-label={[
               `Tag ${tag.dayIndex}`,
               tagKurz(tag.dayDate),
               leer ? 'Noch frei' : eintraegeText(anzahl),
               ...stopps.map((eintrag) => stoppTitel(eintrag.punkt)),
-              rest > 0 ? restText(rest) : null,
+              restBreit > 0 ? restText(restBreit) : null,
             ].filter(Boolean).join(', ')}
             onClick={() => onTag(tag.id)}
             className={cn(KNOPF, 'et-day-chip min-w-[3.5rem]', aktiv ? GEWAEHLT : RUHIG)}
@@ -106,12 +110,13 @@ export default function Tagesleiste({ reise, tage, gewaehlt, onTag, onUeberblick
             {sicht.chronologieGueltig ? (
               <span className="et-day-vorschau" aria-hidden="true">
                 {leer ? <span className="et-day-leer" data-plan-tag-frei>Noch frei</span> : null}
-                {stopps.map((eintrag) => (
-                  <span key={eintrag.punkt.id} className="et-day-vorschau-zeile" data-plan-tag-stopp={eintrag.punkt.id}>
+                {stopps.map((eintrag, index) => (
+                  <span key={eintrag.punkt.id} className={index > 0 ? 'et-day-vorschau-zeile et-day-vorschau-extra' : 'et-day-vorschau-zeile'} data-plan-tag-stopp={eintrag.punkt.id}>
                     {stoppTitel(eintrag.punkt)}
                   </span>
                 ))}
-                {rest > 0 ? <span className="et-day-rest" data-plan-tag-weitere>{restText(rest)}</span> : null}
+                {restBreit > 0 ? <span className="et-day-rest et-day-rest-breit" data-plan-tag-weitere>{restText(restBreit)}</span> : null}
+                {restSchmal > 0 ? <span className="et-day-rest et-day-rest-schmal" data-plan-tag-weitere-schmal>{restText(restSchmal)}</span> : null}
               </span>
             ) : (
               <span aria-hidden="true" className={cn('mt-0.5 h-1 w-1 rounded-full', tag.items.length > 0 ? 'bg-current' : 'bg-transparent')} />

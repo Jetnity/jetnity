@@ -5,6 +5,22 @@ import { createRoot } from 'react-dom/client'
 
 import TripWorkspacePlan from '@/components/trips/TripWorkspacePlan'
 import { rp02Rundreise, rp02UngueltigeTageskennung } from '@/lib/trips/rp02-tagesnavigation-1/fixture'
+import type { Trip, TripItem } from '@/types/trips'
+
+function restPunkt(id: string, title: string, dayId: string, position: number): TripItem {
+  const vorlage = rp02Rundreise().days[0]?.items[0]
+  if (!vorlage) throw new Error('RP-02-P1-Fixture fehlt')
+  return { ...vorlage, id, title, dayId, position, kind: 'activity', bookingStatus: 'unconfirmed', priceAmount: null, startsAt: null }
+}
+
+function restReise(): Trip {
+  const reise = rp02Rundreise()
+  const zwei = reise.days.find((tag) => tag.id === 'rp02-day-2')
+  const drei = reise.days.find((tag) => tag.id === 'rp02-day-4')
+  if (zwei) zwei.items = [restPunkt('rp02-rest-2a', 'Stopp Zwei A', zwei.id, 1), restPunkt('rp02-rest-2b', 'Stopp Zwei B', zwei.id, 2)]
+  if (drei) drei.items = [restPunkt('rp02-rest-3a', 'Stopp Drei A', drei.id, 1), restPunkt('rp02-rest-3b', 'Stopp Drei B', drei.id, 2), restPunkt('rp02-rest-3c', 'Stopp Drei C', drei.id, 3)]
+  return reise
+}
 
 function Flaeche() {
   const suche = window.location.search
@@ -12,7 +28,8 @@ function Flaeche() {
   const ungueltig = parameter.get('chronologie') === 'ungueltig'
   const startTag = parameter.get('tag')
   const thema = parameter.get('thema') === 'dark' ? 'dark' : 'light'
-  const reise = React.useMemo(() => (ungueltig ? rp02UngueltigeTageskennung() : rp02Rundreise()), [ungueltig])
+  const restFaelle = parameter.get('rest') === '1'
+  const reise = React.useMemo(() => (ungueltig ? rp02UngueltigeTageskennung() : restFaelle ? restReise() : rp02Rundreise()), [ungueltig, restFaelle])
   const [tag, setTag] = React.useState(startTag ?? '')
   const [breite, setBreite] = React.useState(() => window.innerWidth)
 
