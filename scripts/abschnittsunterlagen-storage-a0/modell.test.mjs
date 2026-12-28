@@ -407,3 +407,32 @@ test('A28 Sechs Produktzustände bleiben unverändert', () => {
     'planpunkt_geloescht_entscheid_offen',
   ])
 })
+
+test('A29 Planpunktlöschung weist fremden Eigentümer ohne Bestandsänderung ab', () => {
+  const speicher = speicherMitReise()
+  const dokument = speichern(speicher)
+  const vorher = JSON.stringify(speicher.bestand())
+  assert.throws(() => speicher.planpunktGeloescht(TRIP, ITEM, FREMD, FREMD), /Fremde Eigentümeridentität/)
+  assert.equal(JSON.stringify(speicher.bestand()), vorher)
+  assert.equal(speicher.bestand()[0].documentId, dokument.documentId)
+  assert.equal(speicher.bestand()[0].planpunktGeloescht, false)
+  assert.equal(speicher.bestand()[0].zustand, 'gespeichert')
+  assert.equal(speicher.reisen.get(TRIP).itemIds.has(ITEM), true)
+  assert.equal(speicher.objekte.size, 1)
+})
+
+test('A30 Retry bei fehlendem Objekt meldet keinen Speichererfolg und legt keine neue Identität an', () => {
+  const speicher = speicherMitReise()
+  const dokument = speichern(speicher)
+  speicher.objekte.delete(dokument.objektPfad)
+  assert.throws(() => speichern(speicher), /bestätigter Bestand ungeklärt/)
+  const rest = speicher.bestand()
+  assert.equal(rest.length, 1)
+  assert.equal(rest[0].documentId, dokument.documentId)
+  assert.equal(rest[0].clientRef, 'c-1')
+  assert.equal(rest[0].bestandUngeklaert, true)
+  assert.equal(rest[0].phase, 'bestaetigt')
+  assert.equal(speicher.objekte.size, 0)
+  assert.equal(speicher.anzeige(OWNER, OWNER).vollstaendig, false)
+  assert.throws(() => speicher.exportieren(OWNER, OWNER), /Export unvollständig/)
+})

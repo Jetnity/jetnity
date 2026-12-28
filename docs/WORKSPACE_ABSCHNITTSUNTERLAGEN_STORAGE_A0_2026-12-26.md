@@ -40,6 +40,16 @@ Reguläre Merge-Synchronisation, kein Rebase, kein Force-Push.
 
 Vorgelagerte Main-Deltas zwischen `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` und `d26f40edd14abfd99707fed3926c7b1e76eb94be` umfassen 606 Dateien, darunter Workspace-, Official-Truth- und Stripe-Pakete. Keine dieser Deltas ändert `lib/trips/abschnittsunterlagen.ts`, den Vertrag vom 23.12.2026, `docs/DATENBANK.md`, `lib/trips/abbildung.ts`, `lib/account/datenexport.ts`, `types/trips.ts` oder die aktuelle `reise_anlegen()`-Migration `20260829140000`. Storage bleibt leer. A0-R1.1 und A0-R1.2 bleiben erhalten.
 
+## 1b. STORAGE-A0-R2
+
+Begrenzte Pflichtnacharbeit auf demselben Draft. Kein `STORAGE-A0-SYNC-2`, kein Merge von `main`.
+
+A0-R2.1: Planpunktlöschung prüft die Eigentümerbindung der Reise vor jeder Zustandsänderung. Ein Fremdzugriff ändert weder Planpunktbestand noch Dokumentzustand.
+
+A0-R2.2: Eine Wiederholung bei bestätigter Referenz ohne Speicherobjekt bleibt ein ungeklärter Bestandsfall. Es gibt keine Erfolgsmeldung `gespeichert` und keine neue `documentId`.
+
+Historische Evidence von `c77e27d31` bleibt unverändert. Die Evidence von `988014ed9` liegt unverändert unter `scripts/abschnittsunterlagen-storage-a0/evidence/vorher-988014ed9/`.
+
 ## 2. Kanonischer Vertrag, an den A0 anknüpft
 
 Eine Unterlage bleibt ein vom Nutzer bereitgestelltes Dokument. Sie ist keine Buchungsbestätigung, keine Preiswahrheit und keine Official-Truth-Aussage. Keine OCR, keine KI-Auswertung, keine Extraktion personenbezogener Informationen.
@@ -244,11 +254,15 @@ Diese Kriterien gelten erst für eine spätere Installation. In A0 sind sie Prü
 
 Prüfung: `node scripts/abschnittsunterlagen-storage-a0/pruefen.mjs`
 
-Das Paket liest den bestehenden Vertrag, prüft Pin-Hashes, führt synthetische Fälle A01–A28 aus und schreibt Evidence nach `scripts/abschnittsunterlagen-storage-a0/evidence/` mit `SHA256SUMS`.
+Das Paket liest den bestehenden Vertrag, prüft Pin-Hashes, führt synthetische Fälle A01–A30 aus und schreibt Evidence nach `scripts/abschnittsunterlagen-storage-a0/evidence/` mit `SHA256SUMS`.
 
 A0-R1.1: A23 und A24. Bestätigte Referenzen ohne Objekt bleiben ungeklärte Bestandsfälle. Die Bereinigung entfernt nur unbestätigte Uploads.
 
 A0-R1.2: A25 bis A28. Planpunktlöschung und fehlgeschlagene Löschung verändern keinen unbestätigten Speicherzustand zu einem bestätigten Dokument. Die sechs Produktzustände aus #1370 bleiben unverändert.
+
+A0-R2.1: A29. Fremde Planpunktlöschung ändert keinen Bestand.
+
+A0-R2.2: A30. Retry bei fehlendem Objekt meldet keinen Speichererfolg und legt keine neue Dokumentidentität an.
 
 Produktive Storage-, RLS-, Bucket-, Export- und Kontolöschungsnachweise: **NOT_RUN**. Live-Kontingent: **BLOCKED**. Native Safari: **NOT_RUN**.
 

@@ -166,7 +166,15 @@ export class SynthetischerSpeicher {
         && bestehend.category === category
         && bestehend.contentSha256 === inhaltsHash(input.bytes)
       if (!gleicherAuftrag) throw new Error('Retry-Konflikt.')
-      if (bestehend.phase === 'bestaetigt') return this.#sicht(bestehend)
+      if (bestehend.phase === 'bestaetigt') {
+        const objekt = this.objekte.get(bestehend.objektPfad)
+        if (!objekt || bestehend.bestandUngeklaert) {
+          bestehend.bestandUngeklaert = true
+          this.#protokoll(bestehend, 'bestaetigter_bestand_ungeklaert')
+          throw new Error('Speichern fehlgeschlagen: bestätigter Bestand ungeklärt.')
+        }
+        return this.#sicht(bestehend)
+      }
       return this.#schreibenAbschliessen(bestehend, input.bytes)
     }
 
@@ -283,6 +291,7 @@ export class SynthetischerSpeicher {
   planpunktGeloescht(tripId, originalItemId, ownerId, erwartetOwnerId) {
     this.#eigentuemer(ownerId, erwartetOwnerId)
     const reise = this.#reise(tripId)
+    if (reise.ownerId !== ownerId) throw new Error('Fremde Eigentümeridentität.')
     reise.itemIds.delete(originalItemId)
     const betroffen = []
     for (const eintrag of this.metadaten.values()) {

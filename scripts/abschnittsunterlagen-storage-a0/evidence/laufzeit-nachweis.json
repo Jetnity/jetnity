@@ -11,6 +11,7 @@
   "corridorGeprueft": true,
   "tests": "PASS",
   "a0r1": "PASS",
+  "a0r2": "PASS",
   "vertragskonsistenz": "PASS",
   "liveStorage": "NOT_RUN",
   "liveKontingent": "BLOCKED",
