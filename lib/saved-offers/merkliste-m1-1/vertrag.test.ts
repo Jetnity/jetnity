@@ -525,7 +525,11 @@ test('R205 Travelpayouts-Suchvertrag bleibt getrennt von Booking.com', () => {
   if (tp.eintrag.familie !== 'suche' || tp.eintrag.art !== 'flugsuche' || tp.eintrag.suchweg !== 'travelpayouts') return
   assert.equal(tp.eintrag.kabine, 'economy')
   assert.equal(istDuplikat(tp.eintrag, booking.eintrag), false)
-  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, kabine: 'first' }).ok, false)
+  const first = geprueft({ ...flugsucheZrhBkk, kabine: 'first' })
+  assert.equal(first.eintrag.familie, 'suche')
+  if (first.eintrag.familie !== 'suche' || first.eintrag.art !== 'flugsuche' || first.eintrag.suchweg !== 'travelpayouts') return
+  assert.equal(first.eintrag.kabine, 'first')
+  assert.equal(istDuplikat(tp.eintrag, first.eintrag), false)
   assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, direkt: true }).ok, false)
   assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, suchweg: undefined }).ok, false)
 })
@@ -617,6 +621,171 @@ test('R209 alle bisherigen 23 Prüfziele bleiben erhalten', () => {
     'M1A-1', 'M1A-2', 'M1A-3', 'M1A-4', 'M1A-5', 'M1A-6', 'M1A-7', 'M1A-8', 'M1A-9', 'M1A-10',
     'M1A-11', 'M1A-12', 'M1A-13', 'M1A-14', 'M1A-15',
     'R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08',
+  ]
+  const quelle = readFileSync('lib/saved-offers/merkliste-m1-1/vertrag.test.ts', 'utf8')
+  for (const name of namen) assert.equal(quelle.includes(`test('${name} `), true)
+})
+
+const TRAVELPAYOUTS_KABINEN = ['economy', 'premium_economy', 'business', 'first'] as const
+const ECONOMY_IDENTITAET = '2dd52165adfc790f747bdbf8aca6b0c5dd4ec669528ec7763afe9c18a8b6390c'
+const BUSINESS_IDENTITAET = '668369f33866563f800b6a3843cbc99bf89b5152636c9dfdd739bba2688e6b58'
+const BOOKING_IDENTITAET = 'a40054bf7cdc96e6e6c007b406f8b7d6c3d9396b4ad911b4d09ac221b1f08d75'
+
+function travelpayoutsKabine(eintrag: ReturnType<typeof geprueft>['eintrag']) {
+  assert.equal(eintrag.familie, 'suche')
+  if (eintrag.familie !== 'suche' || eintrag.art !== 'flugsuche' || eintrag.suchweg !== 'travelpayouts') {
+    assert.fail('Travelpayouts-Flugsuche erwartet')
+  }
+  return eintrag
+}
+
+test('K401 alle vier kanonischen Travelpayouts-Kabinen bleiben unverändert erhalten', () => {
+  for (const kabine of TRAVELPAYOUTS_KABINEN) {
+    const gepruefteSuche = travelpayoutsKabine(geprueft({ ...flugsucheZrhBkk, kabine }).eintrag)
+    assert.equal(gepruefteSuche.kabine, kabine)
+  }
+})
+
+test('K402 unbekannte, leere, fehlende und rohe Provider-Kabinen werden abgelehnt', () => {
+  const ohneKabine: Record<string, unknown> = { ...flugsucheZrhBkk }
+  delete ohneKabine.kabine
+  for (const kabine of ['', 'w', 'c', 'f', 'W', 'C', 'F', 'ECONOMY', 'Economy', 'premium', 'first_class', 'business ', ' economy', null, undefined, 1]) {
+    const ergebnis = merkEintragPruefen({ ...flugsucheZrhBkk, kabine })
+    assert.equal(ergebnis.ok, false)
+    if (ergebnis.ok) return
+    assert.notEqual(ergebnis.grund.includes('Economy oder Business'), true)
+  }
+  const fehlend = merkEintragPruefen(ohneKabine)
+  assert.equal(fehlend.ok, false)
+  if (!fehlend.ok) assert.notEqual(fehlend.grund, '')
+})
+
+test('K403 identische Kabinen bleiben Duplikate; unterschiedliche Kabinen bleiben getrennt', () => {
+  const economy = geprueft(flugsucheZrhBkk)
+  const economyNochmal = geprueft({ ...flugsucheZrhBkk, kabine: 'economy' })
+  const premium = geprueft({ ...flugsucheZrhBkk, kabine: 'premium_economy' })
+  const business = geprueft({ ...flugsucheZrhBkk, kabine: 'business' })
+  const first = geprueft({ ...flugsucheZrhBkk, kabine: 'first' })
+  assert.equal(istDuplikat(economy.eintrag, economyNochmal.eintrag), true)
+  assert.equal(economy.identitaet, economyNochmal.identitaet)
+  const identitaeten = [economy.identitaet, premium.identitaet, business.identitaet, first.identitaet]
+  assert.equal(new Set(identitaeten).size, 4)
+  const erste = merken([], flugsucheZrhBkk)
+  assert.equal(erste.ok, true)
+  if (!erste.ok) return
+  const zweite = merken(erste.liste, { ...flugsucheZrhBkk, kabine: 'economy' })
+  assert.equal(zweite.ok, true)
+  if (!zweite.ok) return
+  assert.equal(zweite.aufgenommen, false)
+  const andere = merken(zweite.liste, { ...flugsucheZrhBkk, kabine: 'premium_economy' })
+  assert.equal(andere.ok, true)
+  if (!andere.ok) return
+  assert.equal(andere.aufgenommen, true)
+  assert.equal(andere.liste.length, 2)
+})
+
+test('K404 bestehende Economy- und Business-Identitäten bleiben unverändert und erneut prüfbar', () => {
+  const economy = geprueft(flugsucheZrhBkk)
+  const business = geprueft({ ...flugsucheZrhBkk, kabine: 'business' })
+  assert.equal(economy.identitaet, ECONOMY_IDENTITAET)
+  assert.equal(business.identitaet, BUSINESS_IDENTITAET)
+  const economyNochmal = merkEintragPruefen(economy.eintrag)
+  const businessNochmal = merkEintragPruefen(business.eintrag)
+  assert.equal(economyNochmal.ok, true)
+  assert.equal(businessNochmal.ok, true)
+  if (!economyNochmal.ok || !businessNochmal.ok) return
+  assert.equal(economyNochmal.identitaet, ECONOMY_IDENTITAET)
+  assert.equal(businessNochmal.identitaet, BUSINESS_IDENTITAET)
+  const premium = geprueft({ ...flugsucheZrhBkk, kabine: 'premium_economy' })
+  const first = geprueft({ ...flugsucheZrhBkk, kabine: 'first' })
+  const premiumNochmal = merkEintragPruefen(premium.eintrag)
+  const firstNochmal = merkEintragPruefen(first.eintrag)
+  assert.equal(premiumNochmal.ok, true)
+  assert.equal(firstNochmal.ok, true)
+  if (!premiumNochmal.ok || !firstNochmal.ok) return
+  assert.equal(premiumNochmal.identitaet, premium.identitaet)
+  assert.equal(firstNochmal.identitaet, first.identitaet)
+})
+
+test('K405 Booking.com bleibt unverändert und vom Travelpayouts-Suchvertrag getrennt', () => {
+  const booking = geprueft(bookingFlugsucheZrhBkk)
+  assert.equal(booking.identitaet, BOOKING_IDENTITAET)
+  assert.equal(booking.eintrag.familie, 'suche')
+  if (booking.eintrag.familie !== 'suche' || booking.eintrag.art !== 'flugsuche' || booking.eintrag.suchweg !== 'booking') return
+  assert.equal(booking.eintrag.kabine, 'economy')
+  assert.equal(booking.eintrag.gaeste, 2)
+  assert.equal(booking.eintrag.direkt, false)
+  assert.equal(booking.eintrag.waehrung, 'CHF')
+  const bookingFirst = geprueft({ ...bookingFlugsucheZrhBkk, kabine: 'first' })
+  const travelFirst = geprueft({ ...flugsucheZrhBkk, kabine: 'first' })
+  assert.equal(istDuplikat(bookingFirst.eintrag, travelFirst.eintrag), false)
+  assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, kabine: 'w' }).ok, false)
+  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, kabine: 'first', gaeste: 2 }).ok, false)
+})
+
+test('K406 Flugart, Flughäfen, Termine und Reisende bleiben mit jeder Kabine erhalten', () => {
+  const gabel = geprueft({
+    ...flugsucheZrhBkk,
+    flugArt: 'gabel',
+    rueckflugAb: 'HKT',
+    kabine: 'premium_economy',
+    kinder: 1,
+    babys: 1,
+  })
+  const gabelEintrag = travelpayoutsKabine(gabel.eintrag)
+  assert.equal(gabelEintrag.flugArt, 'gabel')
+  assert.equal(gabelEintrag.von, 'ZRH')
+  assert.equal(gabelEintrag.nach, 'BKK')
+  assert.equal(gabelEintrag.rueckflugAb, 'HKT')
+  assert.equal(gabelEintrag.hin, '2027-05-20')
+  assert.equal(gabelEintrag.rueck, '2027-06-03')
+  assert.equal(gabelEintrag.erwachsene, 2)
+  assert.equal(gabelEintrag.kinder, 1)
+  assert.equal(gabelEintrag.babys, 1)
+  assert.equal(gabelEintrag.kabine, 'premium_economy')
+  const einfach = travelpayoutsKabine(geprueft({ ...flugsucheEinfach, kabine: 'first' }).eintrag)
+  assert.equal(einfach.flugArt, 'einfach')
+  assert.equal(einfach.rueck, null)
+  assert.equal(einfach.kabine, 'first')
+  const retour = travelpayoutsKabine(geprueft({ ...flugsucheZrhBkk, kabine: 'business' }).eintrag)
+  assert.equal(retour.flugArt, 'retour')
+  assert.equal(retour.rueck, '2027-06-03')
+})
+
+test('K407 Widget-Anzeige merkt auch Premium Economy und First Class nicht', () => {
+  assert.equal(merkenVorbereiten({ eintrag: { ...flugsucheZrhBkk, kabine: 'premium_economy' } }).ok, false)
+  assert.equal(merkenVorbereiten({ ausdruecklich: true, quelle: 'widget_ansicht', eintrag: { ...flugsucheZrhBkk, kabine: 'first' } }).ok, false)
+  assert.equal(listeAufnehmen([], { ausdruecklich: true, quelle: 'iframe', eintrag: { ...flugsucheZrhBkk, kabine: 'first' } }).ok, false)
+  const gespeichert = merkenVorbereiten({ ausdruecklich: true, eintrag: { ...flugsucheZrhBkk, kabine: 'first' } })
+  assert.equal(gespeichert.ok, true)
+})
+
+test('K408 Datenschutz, Buchungswahrheit und bestehende Merkarten bleiben erhalten', () => {
+  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, kabine: 'first', access_token: 'secret' }).ok, false)
+  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, kabine: 'premium_economy', preis: 199 }).ok, false)
+  const first = geprueft({ ...flugsucheZrhBkk, kabine: 'first' })
+  assert.equal(first.wahrheit.preisGeprueft, false)
+  assert.equal(first.wahrheit.buchungBestaetigt, false)
+  assert.equal(geprueft(unterkunftssucheZuerich).eintrag.familie, 'suche')
+  assert.equal(geprueft(omioZug).eintrag.familie, 'verbindungshinweis')
+  assert.equal(geprueft(twelveGoZug).eintrag.familie, 'verbindungshinweis')
+  assert.equal(geprueft(konkretesHotel).eintrag.familie, 'konkretes_angebot')
+})
+
+test('K409 PREPARED_DISABLED und keine Kontoschreibung bleiben bestehen', () => {
+  assert.equal(merklisteM1aZustand(), 'PREPARED_DISABLED')
+  const persistenz = kontoPersistenz()
+  assert.equal(persistenz.geschrieben, false)
+  assert.equal(persistenz.zustand, 'PREPARED_DISABLED')
+})
+
+test('K410 bisherige 36 Vertragstests bleiben benannt', () => {
+  const namen = [
+    'M1A-1', 'M1A-2', 'M1A-3', 'M1A-4', 'M1A-5', 'M1A-6', 'M1A-7', 'M1A-8', 'M1A-9', 'M1A-10',
+    'M1A-11', 'M1A-12', 'M1A-13', 'M1A-14', 'M1A-15',
+    'R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08',
+    'R201', 'R202', 'R203', 'R204', 'R205', 'R206', 'R207', 'R208',
+    'R301', 'R302', 'R303', 'R304', 'R209',
   ]
   const quelle = readFileSync('lib/saved-offers/merkliste-m1-1/vertrag.test.ts', 'utf8')
   for (const name of namen) assert.equal(quelle.includes(`test('${name} `), true)
