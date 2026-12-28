@@ -1,5 +1,6 @@
 Abschnittsunterlagen Storage A0
-Basis c9016ecb13e7fce73e254a50da6b67cff2f63bb1
+A0-Ausgangsbasis c9016ecb13e7fce73e254a50da6b67cff2f63bb1
+Sync-Zielbasis d26f40edd14abfd99707fed3926c7b1e76eb94be
 Head wird nach dem Commit im Draft-PR berichtet
 Vertragskonsistenz PASS
 Synthetische Modelle A01-A28 PASS

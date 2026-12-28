@@ -24,6 +24,22 @@ Live geprüft vor der Arbeit:
 
 Dieser Slice ändert keinen bestehenden Produktcode, keine SQL-Datei, keinen Bucket und keine zentrale Statusdatei. Er legt nur neue Architektur- und Prüfunterlagen an.
 
+## 1a. STORAGE-A0-SYNC-1
+
+Reguläre Merge-Synchronisation, kein Rebase, kein Force-Push.
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Ausgangs-Head | `c77e27d31fe26243488c14ef6c4ae01a66568169` |
+| Zielbasis `main` | `d26f40edd14abfd99707fed3926c7b1e76eb94be` |
+| Main-Tree | `cf1648367b8d56fa257ce67397c93568c387f4e0` |
+| Post-Merge Main-CI | [#5467](https://github.com/Jetnity/jetnity/actions/runs/52258665779), 12/12 SUCCESS |
+| Merge-Konflikte | keine |
+| Geschützte A0-Pins | unverändert gegenüber Ausgangs-Head und neuer Main-Basis |
+| Historische Evidence | unverändert unter `scripts/abschnittsunterlagen-storage-a0/evidence/vorher-c77e27d31/` |
+
+Vorgelagerte Main-Deltas zwischen `c9016ecb13e7fce73e254a50da6b67cff2f63bb1` und `d26f40edd14abfd99707fed3926c7b1e76eb94be` umfassen 606 Dateien, darunter Workspace-, Official-Truth- und Stripe-Pakete. Keine dieser Deltas ändert `lib/trips/abschnittsunterlagen.ts`, den Vertrag vom 23.12.2026, `docs/DATENBANK.md`, `lib/trips/abbildung.ts`, `lib/account/datenexport.ts`, `types/trips.ts` oder die aktuelle `reise_anlegen()`-Migration `20260829140000`. Storage bleibt leer. A0-R1.1 und A0-R1.2 bleiben erhalten.
+
 ## 2. Kanonischer Vertrag, an den A0 anknüpft
 
 Eine Unterlage bleibt ein vom Nutzer bereitgestelltes Dokument. Sie ist keine Buchungsbestätigung, keine Preiswahrheit und keine Official-Truth-Aussage. Keine OCR, keine KI-Auswertung, keine Extraktion personenbezogener Informationen.

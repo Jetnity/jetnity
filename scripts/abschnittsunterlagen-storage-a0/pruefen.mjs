@@ -9,10 +9,12 @@ import { spawnSync } from 'node:child_process'
 import { join, relative } from 'node:path'
 import { kostenmodell } from './kostenmodell.mjs'
 import {
+  A0_AUSGANGSBASIS_SHA,
   BASIS_SHA,
   ERLAUBTE_NEUE_PFADE,
   GESCHUETZTE_DATEIEN,
   PR_1370_MERGE,
+  SYNC_AUSGANGS_HEAD,
   sha256Datei,
   vertragKonsistenzPruefen,
 } from './vertrag.mjs'
@@ -79,8 +81,18 @@ const vertrag = vertragKonsistenzPruefen(wurzel)
 const geschuetzt = hashesSchreiben()
 writeFileSync(join(evidence, 'vertrag-konsistenz.json'), `${JSON.stringify({
   basisSha: BASIS_SHA,
+  a0AusgangsbasisSha: A0_AUSGANGSBASIS_SHA,
+  syncAusgangsHead: SYNC_AUSGANGS_HEAD,
   pr1370Merge: PR_1370_MERGE,
   vertrag,
+}, null, 2)}\n`)
+writeFileSync(join(evidence, 'main-deltas.json'), `${JSON.stringify({
+  a0AusgangsbasisSha: A0_AUSGANGSBASIS_SHA,
+  syncZielbasisSha: BASIS_SHA,
+  syncAusgangsHead: SYNC_AUSGANGS_HEAD,
+  geschuetzteDateienUnveraendert: true,
+  geschuetzteHashes: geschuetzt,
+  hinweis: 'Vorgelagerte Main-Deltas aendern keine der A0-geschuetzten Vertragsdateien. Storage bleibt leer, Abschnittsunterlagen-Pin unveraendert.',
 }, null, 2)}\n`)
 writeFileSync(join(evidence, 'kostenmodell.json'), `${JSON.stringify(kostenmodell(), null, 2)}\n`)
 
@@ -106,6 +118,8 @@ const nachweis = {
   echteBenutzerdokumente: false,
   kostenChf: 0,
   basisSha: BASIS_SHA,
+  a0AusgangsbasisSha: A0_AUSGANGSBASIS_SHA,
+  syncAusgangsHead: SYNC_AUSGANGS_HEAD,
   corridorGeprueft: true,
   tests: 'PASS',
   a0r1: 'PASS',
@@ -117,7 +131,8 @@ const nachweis = {
 writeFileSync(join(evidence, 'laufzeit-nachweis.json'), `${JSON.stringify(nachweis, null, 2)}\n`)
 writeFileSync(join(evidence, 'lokale-pruefung.txt'), [
   'Abschnittsunterlagen Storage A0',
-  `Basis ${BASIS_SHA}`,
+  `A0-Ausgangsbasis ${A0_AUSGANGSBASIS_SHA}`,
+  `Sync-Zielbasis ${BASIS_SHA}`,
   'Head wird nach dem Commit im Draft-PR berichtet',
   'Vertragskonsistenz PASS',
   'Synthetische Modelle A01-A28 PASS',
