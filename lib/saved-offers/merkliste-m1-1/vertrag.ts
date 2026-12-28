@@ -33,7 +33,7 @@ export type StayWaehrung = (typeof STAY_WAEHRUNGEN)[number]
 export type FlugArt = (typeof FLUG_ARTEN)[number]
 export type FlugSuchweg = 'booking' | 'travelpayouts'
 export type FlugKabine = BookingKabine
-export type TravelpayoutsKabine = 'economy' | 'business'
+export type TravelpayoutsKabine = FlugKabine
 export type OmioModus = (typeof OMIO_MODI)[number]
 export type TwelveGoModus = 'train' | 'bus' | 'avia' | 'van' | 'ferry' | 'charter'
 export type TwelveGoLand = 'TH' | 'MY' | 'KH' | 'VN' | 'SG'
@@ -569,8 +569,8 @@ function flugsucheLesen(roh: Record<string, unknown>): MerkPruefung {
     ) {
       return { ok: false, grund: 'Wähle bis zu 9 Reisende und höchstens ein Baby pro Erwachsenen.' }
     }
-    if (roh.kabine !== 'economy' && roh.kabine !== 'business') {
-      return { ok: false, grund: 'Travelpayouts unterstützt nur Economy oder Business.' }
+    if (typeof roh.kabine !== 'string' || !(FLUG_KABINEN as readonly string[]).includes(roh.kabine)) {
+      return { ok: false, grund: 'Bitte wähle eine gültige Reiseklasse.' }
     }
     const eintrag: TravelpayoutsFlugsuche = {
       familie: 'suche',
@@ -585,7 +585,7 @@ function flugsucheLesen(roh: Record<string, unknown>): MerkPruefung {
       erwachsene,
       kinder,
       babys,
-      kabine: roh.kabine,
+      kabine: roh.kabine as TravelpayoutsKabine,
     }
     return fertig(eintrag)
   }
