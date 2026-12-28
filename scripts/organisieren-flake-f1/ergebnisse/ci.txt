@@ -1,0 +1,15 @@
+exact_head=3f0c52f8c62788bae076261c874672517b6eab64
+tree=577704bc40b5257d196b53ff66f6ec568e076d3a
+run=52020893424
+run_url=https://github.com/Jetnity/jetnity/actions/runs/52020893424
+checks=14/14 success
+repository_verification=success
+core_tests=12332 tests, 12330 pass, 0 fail, 2 skipped
+bedienung.browser.test.ts=7/7 pass
+unterkunft_stay22=ok
+1387_native=ok
+flug_grenzen=ok
+verbindung_grenzen=ok
+typecheck_lint_build=success
+vercel=success
+tw9_flake_not_triggered=yes

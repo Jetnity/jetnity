@@ -263,6 +263,12 @@ async function planOeffnen(page: Page) {
   await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
 }
 
+/** Ab 64 rem ist die Leiste eingeklappt. Beschriftungen und Kontrast brauchen die geöffnete Breite. */
+async function seitenleisteZeigen(page: Page) {
+  await page.locator('.workspace-sidebar').hover({ position: { x: 16, y: 40 } })
+  await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
+}
+
 describe('rendered white/mint homepage and light workspace', () => {
   before(async () => {
     ausgabe = evidenceVerzeichnis()
@@ -315,7 +321,7 @@ describe('rendered white/mint homepage and light workspace', () => {
   test('the unscoped homepage still exposes the old beige canvas', async () => {
     const { context, page, fehler, fremd } = await oeffnen({ schicht: 'basis', pfad: '/', breite: 1440 })
     await page.waitForSelector('#start-titel')
-    const hintergrund = rgbAus(await page.locator(HUELLE).evaluate((el) => getComputedStyle(el).backgroundColor))
+    const hintergrund = rgbAus(await page.locator('div[data-white-mint="home"]').evaluate((el) => getComputedStyle(el).backgroundColor))
     assert.equal(fehler.length, 0, fehler.join('\n'))
     assert.deepEqual(fremd, [])
     assert.equal(aehnlich(hintergrund, WHITE_MINT.beige, 2), true)
@@ -341,7 +347,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           html: getComputedStyle(document.documentElement).backgroundColor,
           grund: lesen('[data-white-mint="home"]'),
           header: lesen('[data-white-mint="home"] > header'),
-          karte: lesen('[data-white-mint="home"] article.bg-card'),
+          karte: lesen('[data-white-mint="home"] #reisebeispiel'),
           fuss: lesen('[data-white-mint="home"] footer'),
           ueberschrift: lesen('#start-titel'),
           korn,
@@ -363,7 +369,7 @@ describe('rendered white/mint homepage and light workspace', () => {
           'Intelligent an einem Ort.',
           'Reise planen',
           'info@jetnity.ch',
-          'So sieht deine Reise in Jetnity aus',
+          'Dein Flug ändert sich. Jetnity denkt die Reise weiter.',
           'Meine Reise planen',
         ])
         assert.equal(ergebnis.urteil.ok, true, ergebnis.urteil.fehler.slice(0, 15).join('\n'))
@@ -402,11 +408,11 @@ describe('rendered white/mint homepage and light workspace', () => {
       assert.ok(fokus.breite >= 2 && fokus.art === 'solid', `visible input focus at ${breite}: ${JSON.stringify(fokus)}`)
       await bild(page, `final-homepage-${breite}`)
       await bild(page, `final-homepage-${breite}-full`)
-      const faq = page.locator('summary').filter({ hasText: 'Was passiert, wenn sich mein Flug ändert?' })
+      const faq = page.locator('summary').filter({ hasText: 'Was passiert bei einer Flugänderung oder einem Ausfall?' })
       await faq.focus()
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), true)
-      assert.equal(await page.getByText(/Jetnity überwacht keine Flüge/).isVisible(), true)
+      assert.equal(await page.getByText(/aktualisiert deinen Reiseplan automatisch/).isVisible(), true)
       await page.keyboard.press('Enter')
       assert.equal(await faq.evaluate((el) => el.closest('details')?.open), false)
       // Measure the closed control after its actual finite chevron transition.
@@ -538,6 +544,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
     const konto = await oeffnen({ schicht: 'mint', pfad: '/account/welt', breite: 1440 })
     await konto.page.waitForSelector('.workspace-shell[data-workspace-theme="light"]')
+    await seitenleisteZeigen(konto.page)
     const gewaehlt = konto.page.locator('.workspace-nav-link[aria-current="page"]')
     assert.equal(await gewaehlt.innerText(), 'Meine Welt')
     const kontoFarbe = rgbAus(await gewaehlt.evaluate((el) => getComputedStyle(el).backgroundColor))
@@ -547,6 +554,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     assert.equal(aehnlich(panel, WHITE_MINT.card), true)
     const platzhalter = konto.page.locator('[data-white-mint-probe="account-placeholder"]')
     assert.equal(await platzhalter.innerText(), 'Kontoeintrag, keine Einstellungsseite')
+    await seitenleisteZeigen(konto.page)
     const kontoAudit = await audit(konto.page, '.workspace-shell', ['Einstellungen', 'Meine Reisen', 'Kontakt', 'Merkliste'])
     assert.equal(kontoAudit.urteil.ok, true, kontoAudit.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.kontoPaare = { paare: kontoAudit.urteil.paare, unsupported: kontoAudit.urteil.unsupported }
@@ -554,6 +562,7 @@ describe('rendered white/mint homepage and light workspace', () => {
 
     const dunkel = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite: 1440, thema: 'dark' })
     await dunkel.page.waitForFunction(() => document.querySelector('.workspace-shell[data-workspace-theme="dark"] [data-workspace-ansicht]'))
+    await seitenleisteZeigen(dunkel.page)
     const grund = async () => dunkel.page.locator('.workspace-shell').evaluate((el) => ({ hintergrund: getComputedStyle(el).backgroundColor, farbe: getComputedStyle(el).color }))
     assert.equal(aehnlich(rgbAus((await grund()).hintergrund), DUNKEL.canvas), true)
     assert.equal(aehnlich(rgbAus((await grund()).farbe), DUNKEL.ink), true)
@@ -617,23 +626,49 @@ describe('rendered white/mint homepage and light workspace', () => {
     }
   })
 
-  test('wide desktop: the labelled sidebar stays open beside the content', async () => {
-    for (const breite of [1280, 1440]) {
-      const { context, page } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite })
+  test('wide desktop: the rail stays collapsed, opens on hover and leaves the content in place', async () => {
+    for (const breite of [1280, 1440, 1920]) {
+      const { context, page, fehler, fremd } = await oeffnen({ schicht: 'mint', pfad: '/reisen/trip-white-mint', breite })
       const sidebar = page.locator('.workspace-sidebar')
+      const shell = page.locator('.workspace-shell')
       await page.waitForSelector('[data-workspace-mode-nav="sidebar"]')
       const messen = async () => ({ leiste: (await sidebar.boundingBox())!.width, inhalt: (await page.locator('.workspace-page').boundingBox())!.x })
-      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 })
+      assert.equal(await shell.getAttribute('data-collapsed'), 'true')
+      assert.deepEqual(await messen(), { leiste: 72, inhalt: 72 })
+      for (const name of ['Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum']) {
+        assert.equal(await sidebar.getByRole('button', { name, exact: true }).isVisible(), true, name)
+        const beschriftung = await sidebar.getByText(name, { exact: true }).boundingBox()
+        assert.ok(beschriftung && beschriftung.width <= 1 && beschriftung.height <= 1, `${name} bleibt ohne Zeigen nur ein Symbol`)
+      }
+      await page.mouse.move(35, (await sidebar.boundingBox())!.y + 45)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
+      assert.equal(await shell.getAttribute('data-collapsed'), 'false')
       for (const name of ['Übersicht', 'Reiseplan', 'Organisieren', 'Vorbereitung', 'Einreise & Visum']) {
         assert.equal(await sidebar.getByText(name, { exact: true }).isVisible(), true, name)
       }
-      await sidebar.hover()
+      assert.deepEqual(await messen(), { leiste: 240, inhalt: 72 }, 'Zeigen verschiebt den Inhalt nicht')
       await page.mouse.move(700, 400)
-      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 }, 'Zeigen und Verlassen bewegt nichts')
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
+      assert.equal(await shell.getAttribute('data-collapsed'), 'true')
+      assert.deepEqual(await messen(), { leiste: 72, inhalt: 72 }, 'Verlassen verschiebt den Inhalt nicht')
+      await page.mouse.move(35, (await sidebar.boundingBox())!.y + 45)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
       await sidebar.getByRole('button', { name: 'Reiseplan', exact: true }).click()
       await page.waitForFunction(() => document.querySelector('[data-workspace-ansicht]')?.getAttribute('data-workspace-ansicht') === 'plan')
       assert.equal(await sidebar.locator('[aria-current="page"]').innerText(), 'Reiseplan')
-      assert.deepEqual(await messen(), { leiste: 240, inhalt: 240 })
+      await page.mouse.move(700, 400)
+      await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
+      assert.deepEqual(await messen(), { leiste: 72, inhalt: 72 })
+      if (breite === 1440) {
+        await page.locator('summary[aria-label="Kontomenü"]').focus()
+        await page.keyboard.press('Tab')
+        await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 240)
+        assert.equal(await sidebar.evaluate((el) => el.contains(document.activeElement)), true)
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 72)
+      }
+      assert.deepEqual(fehler, [])
+      assert.deepEqual(fremd, [])
       await schliessen(context)
     }
   })
@@ -645,16 +680,18 @@ describe('rendered white/mint homepage and light workspace', () => {
     try {
       await page.getByRole('button', { name: 'Reise prüfen', exact: true }).click()
       const rail = page.locator('.workspace-sidebar')
+      await rail.getByRole('button', { name: 'Übersicht', exact: true }).click()
+      assert.ok(await rail.evaluate(el => el.matches(':hover')))
+      // Nach dem Klick bleibt die Leiste zu, bis der Zeiger sich bewegt. Danach gilt wieder die offene Breite.
       const [parked] = await Promise.all([
         rail.evaluate(el => new Promise<{ screenX: number; screenY: number }>(resolve => {
-          el.addEventListener('pointerdown', event => {
+          el.addEventListener('pointermove', event => {
             const { screenX, screenY } = event as PointerEvent
             resolve({ screenX, screenY })
           }, { once: true })
         })),
-        rail.getByRole('button', { name: 'Übersicht', exact: true }).click(),
+        rail.hover({ position: { x: 16, y: 40 } }),
       ])
-      assert.ok(await rail.evaluate(el => el.matches(':hover')))
       await page.waitForFunction(() => document.querySelector('.workspace-sidebar')?.getBoundingClientRect().width === 480)
       const close = page.getByRole('button', { name: 'Prüfung schliessen', exact: true })
       // Keep the mouse parked. Reach the real control in the normal tab order.
@@ -674,7 +711,7 @@ describe('rendered white/mint homepage and light workspace', () => {
       await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
       assert.equal(await page.locator('.workspace-shell').getAttribute('data-collapsed'), 'true')
       assert.ok(await close.evaluate(el => el === document.activeElement))
-      await rail.hover({ position: { x: 16, y: 40 } })
+      await rail.hover({ position: { x: 20, y: 44 } })
       await page.waitForFunction(() => document.querySelector('.workspace-shell')?.getAttribute('data-collapsed') === 'false')
     } finally {
       await schliessen(context)
@@ -703,6 +740,7 @@ describe('rendered white/mint homepage and light workspace', () => {
         const rect = await knopf.boundingBox()
         assert.ok(rect && rect.width >= 44 && rect.height >= 44)
       }
+      await seitenleisteZeigen(page)
       const kontrast = await audit(page, '.workspace-sidebar', ['Übersicht', 'Reiseplan', 'Organisieren', 'Meine Reisen', 'Merkliste', 'Meine Welt', 'Reisende'])
       assert.equal(kontrast.urteil.ok, true, kontrast.urteil.fehler.join('\n'))
       await page.locator('summary[aria-label="Kontomenü"]').click()
