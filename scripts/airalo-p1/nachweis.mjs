@@ -16,7 +16,7 @@ const ERLAUBT = [
   /^docs\/WORKSPACE_AIRALO_P1_2026-12-29\.md$/,
 ]
 
-const diff = execFileSync('git', ['diff', '--name-only', BASIS], { encoding: 'utf8' })
+const diff = execFileSync('git', ['diff', '--name-only', BASIS, 'HEAD'], { encoding: 'utf8' })
   .split('\n')
   .map((zeile) => zeile.trim())
   .filter(Boolean)
