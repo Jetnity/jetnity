@@ -1,10 +1,10 @@
-# PLACES-P1 / P1-R1 / P1-R2 – isolierte Ortssuche-Diagnose
+# PLACES-P1 / P1-R1 / P1-R2 / P1-R3 – isolierte Ortssuche-Diagnose
 
 Reine lokale Nachstellung der `places`-Suche. Keine hosted Datenbank, keine Production-Daten, keine Produktänderung.
 
 ## Sicherheit
 
-Der Runner verwendet nur neu angelegte, absolute Arbeits- und Artefaktverzeichnisse. Relative Pfade werden abgelehnt. Existiert ein Ziel bereits, bricht er ab und löscht nichts. Verbindungen gehen nur über den eigenen privaten Unix-Socket des Wegwerf-Clusters. Geerbte `PG*`- / `DATABASE_URL`-Variablen und persönliche `.pgpass` werden isoliert. Gestoppt wird nur der selbst gestartete Cluster.
+Der Runner verwendet nur neu angelegte, absolute Arbeits- und Artefaktverzeichnisse mit Modus `0700`. Relative Pfade sowie Kommas, Semikolons, Doppelpunkte, Whitespace, Steuerzeichen und Nullbytes werden vor jeder Seitenwirkung abgelehnt. Existiert ein Ziel bereits, bricht er ab und löscht nichts. Verbindungen gehen nur über genau einen eigenen privaten Unix-Socket des Wegwerf-Clusters. Der Cluster setzt `unix_socket_permissions = 0700`. Geerbte `PG*`- / `DATABASE_URL`-Variablen und persönliche `.pgpass` werden isoliert; libpq-Pfadvariablen zeigen in das eigene Arbeitsverzeichnis. Gestoppt wird nur der selbst gestartete Cluster.
 
 ## Voraussetzungen
 
@@ -13,25 +13,27 @@ Der Runner verwendet nur neu angelegte, absolute Arbeits- und Artefaktverzeichni
 
 ## Lauf
 
-Zuerst die Negativtests inklusive lokalem PostgreSQL-16-Cluster, erst danach der Benchmark:
+Zuerst die Negativtests inklusive lokalem PostgreSQL-16-Cluster. R3 ist Safety-only und startet keinen Benchmark:
 
 ```bash
 python3 -m py_compile scripts/places-suche-p1/*.py
 python3 scripts/places-suche-p1/query_forms.py
 python3 scripts/places-suche-p1/test_runner_safety.py
 python3 scripts/places-suche-p1/run_diagnosis.py \
-  --r2-parallel \
-  --workdir /tmp/places-suche-p1-r2-<neu> \
-  --artifacts /opt/cursor/artifacts/places-suche-p1-r2-<neu>
+  --r3-safety-proof \
+  --workdir /tmp/places-suche-p1-r3-<neu> \
+  --artifacts /tmp/places-suche-p1-r3-arts-<neu>
 ```
 
-`--workdir` und `--artifacts` müssen absolut sein und dürfen nicht existieren. Nach Cluster-Stopp schreibt der Runner `SHA256SUMS`.
+`--workdir` und `--artifacts` müssen absolut sein, dürfen nicht existieren und müssen `chmod 0700` zulassen. Nach Cluster-Stopp schreibt der Runner `SHA256SUMS`.
+
+Historische R1-/R2-Benchmark-Läufe bleiben dokumentiert, sind für R3 aber nicht erneut auszuführen.
 
 ## Dateien
 
 - `schema.sql` – Tabellen-, Index- und `pg_trgm`-Nachbau
 - `generate_catalog.py` – deterministischer synthetischer Katalog
 - `query_forms.py` – Rekonstruktion der App-/PostgREST-Filter
-- `safety.py` – absolute Pfade, Unix-Socket, Umgebungs- und Cluster-Identität
-- `run_diagnosis.py` – Wegwerf-Cluster, R1-A/B und R2-Parallel-A/B
+- `safety.py` – absolute Pfade, `0700`, Unix-Socket, Umgebungs- und Cluster-Identität
+- `run_diagnosis.py` – Wegwerf-Cluster, R1-A/B, R2-Parallel-A/B, R3-Safety-Nachweis
 - `test_runner_safety.py` – Negativtests der Schutzmechanismen

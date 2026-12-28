@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PLACES-P1-R2: gehärtete lokale Diagnose und alternierender Parallel-A/B-Nachweis.
+"""PLACES-P1: gehärtete lokale Diagnose. R3 ist Safety-only.
 
 Startet ausschliesslich einen neuen Wegwerf-Cluster. Keine hosted DB.
 """
@@ -35,11 +35,13 @@ from query_forms import (  # noqa: E402
 from safety import (  # noqa: E402
     SafetyError,
     arbeits_und_artefaktverzeichnisse_pruefen,
+    cluster_berechtigungen_pruefen,
     cluster_identitaet_pruefen,
     cluster_stoppen_nur_eigen,
     freier_lokaler_port,
     isolierte_pg_umgebung,
     kanonischer_absoluter_pfad,
+    modus_0700_setzen_und_pruefen,
     neues_verzeichnis,
     owner_marker_schreiben,
     postmaster_pid_lesen,
@@ -220,6 +222,7 @@ def cluster_starten(pgdata: Path, sock: Path, log: Path, port: int, run_id: str,
     log = kanonischer_absoluter_pfad(log, "Postgres-Log")
     if pgdata.exists():
         raise SafetyError(f"pgdata existiert bereits und wird nicht angefasst: {pgdata}")
+    modus_0700_setzen_und_pruefen(sock, "Socketverzeichnis")
     lauf([
         str(PG_BIN / "initdb"),
         "-D", str(pgdata),
@@ -228,12 +231,14 @@ def cluster_starten(pgdata: Path, sock: Path, log: Path, port: int, run_id: str,
         "--auth=trust",
         "--username", user,
     ])
+    modus_0700_setzen_und_pruefen(pgdata, "PGDATA")
     with (pgdata / "postgresql.conf").open("a", encoding="utf-8") as fh:
         fh.write(
-            "\n# PLACES-P1-R1 isolierte Diagnose\n"
+            "\n# PLACES-P1-R3 isolierte Diagnose\n"
             f"port = {port}\n"
             "listen_addresses = ''\n"
             f"unix_socket_directories = '{sock}'\n"
+            "unix_socket_permissions = 0700\n"
             "shared_buffers = 256MB\n"
             "work_mem = 16MB\n"
             "maintenance_work_mem = 256MB\n"
@@ -260,6 +265,7 @@ def cluster_starten(pgdata: Path, sock: Path, log: Path, port: int, run_id: str,
         },
     )
     cluster_identitaet_pruefen(pgdata, run_id, erwartete_pid=pid, port=port)
+    cluster_berechtigungen_pruefen(pgdata.parent, sock, pgdata, port)
     return pid
 
 
@@ -294,6 +300,12 @@ def safety_env_nachweis(env: dict[str, str], sock: Path, port: int) -> dict:
         "PGDATABASE": env.get("PGDATABASE"),
         "PGPASSFILE": env.get("PGPASSFILE"),
         "PGSERVICEFILE": env.get("PGSERVICEFILE"),
+        "PGSYSCONFDIR": env.get("PGSYSCONFDIR"),
+        "PGSSLROOTCERT": env.get("PGSSLROOTCERT"),
+        "PGSSLCERT": env.get("PGSSLCERT"),
+        "PGSSLKEY": env.get("PGSSLKEY"),
+        "PGSSLCRL": env.get("PGSSLCRL"),
+        "PGSSLCRLDIR": env.get("PGSSLCRLDIR"),
         "inherited_cleared": True,
         "socket_dir": str(sock),
         "port": port,
@@ -571,6 +583,8 @@ def safety_check_only(args: argparse.Namespace) -> int:
     work, artifacts = arbeits_und_artefaktverzeichnisse_pruefen(Path(args.workdir), Path(args.artifacts))
     neues_verzeichnis(work)
     neues_verzeichnis(artifacts)
+    modus_0700_setzen_und_pruefen(work, "Arbeitsverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts, "Artefaktverzeichnis")
     sock = work / "sock"
     neues_verzeichnis(sock)
     unix_socket_pfad_pruefen(sock, work)
@@ -579,6 +593,11 @@ def safety_check_only(args: argparse.Namespace) -> int:
     verbindungskontext_setzen(work, sock, port)
     verbindung_vor_nutzung_pruefen(env, sock, port, work)
     nachweis = safety_env_nachweis(env, sock, port)
+    nachweis["permissions"] = {
+        "workdir": modus_0700_setzen_und_pruefen(work, "Arbeitsverzeichnis"),
+        "artifacts": modus_0700_setzen_und_pruefen(artifacts, "Artefaktverzeichnis"),
+        "socket_dir": modus_0700_setzen_und_pruefen(sock, "Socketverzeichnis"),
+    }
     (artifacts / "safety-env.json").write_text(json.dumps(nachweis, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"ok": True, "mode": "safety-check-only", "workdir": str(work), "artifacts": str(artifacts)}))
     return 0
@@ -668,7 +687,10 @@ def r2_parallel_lauf(args: argparse.Namespace) -> int:
     work, artifacts = arbeits_und_artefaktverzeichnisse_pruefen(Path(args.workdir), Path(args.artifacts))
     neues_verzeichnis(work)
     neues_verzeichnis(artifacts)
-    (artifacts / "logs").mkdir()
+    (artifacts / "logs").mkdir(mode=0o700)
+    modus_0700_setzen_und_pruefen(work, "Arbeitsverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts, "Artefaktverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts / "logs", "Logverzeichnis")
 
     run_id = f"p1r2-{uuid.uuid4().hex}"
     user = os.environ.get("USER", "ubuntu")
@@ -750,6 +772,77 @@ def r2_parallel_lauf(args: argparse.Namespace) -> int:
             )
 
 
+def r3_safety_proof(args: argparse.Namespace) -> int:
+    work, artifacts = arbeits_und_artefaktverzeichnisse_pruefen(Path(args.workdir), Path(args.artifacts))
+    neues_verzeichnis(work)
+    neues_verzeichnis(artifacts)
+    (artifacts / "logs").mkdir(mode=0o700)
+    modus_0700_setzen_und_pruefen(work, "Arbeitsverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts, "Artefaktverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts / "logs", "Logverzeichnis")
+    run_id = f"p1r3-{uuid.uuid4().hex}"
+    user = os.environ.get("USER", "ubuntu")
+    pgdata = work / "pgdata"
+    sock = work / "sock"
+    neues_verzeichnis(sock)
+    port = freier_lokaler_port()
+    log = artifacts / "logs" / "postgres.log"
+    env = isolierte_pg_umgebung(sock, port, user, "postgres", workdir=work)
+    verbindungskontext_setzen(work, sock, port)
+    nachweis = safety_env_nachweis(env, sock, port)
+    pid = None
+    try:
+        pid = cluster_starten(pgdata, sock, log, port, run_id, user)
+        rechte = cluster_berechtigungen_pruefen(work, sock, pgdata, port)
+        gezeigt = psql(env, "SHOW unix_socket_permissions", db="postgres", tuples=True).strip()
+        if gezeigt != "0700":
+            raise SafetyError(f"unix_socket_permissions ist {gezeigt}, erwartet 0700")
+        version = psql(env, "SHOW server_version", db="postgres", tuples=True).strip()
+        nachweis.update({
+            "run_id": run_id,
+            "pid": pid,
+            "unix_socket_permissions": gezeigt,
+            "server_version": version,
+            "permissions": rechte,
+            "script_sha256": skript_hashes(),
+        })
+        (artifacts / "safety-proof.json").write_text(json.dumps(nachweis, indent=2) + "\n", encoding="utf-8")
+        stat_zeilen = []
+        for eintrag in rechte.values():
+            stat_zeilen.append(str(eintrag["stat"]))
+        for extra in (work, sock, pgdata, artifacts, artifacts / "logs"):
+            st = os.stat(extra)
+            stat_zeilen.append(f"{extra}: mode={oct(st.st_mode & 0o777)} uid={st.st_uid} gid={st.st_gid}")
+        sock_datei = sock / f".s.PGSQL.{port}"
+        stat_cmd = subprocess.run(
+            ["stat", "-c", "%a %A %U %G %n", str(work), str(sock), str(pgdata), str(artifacts), str(sock_datei)],
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        if stat_cmd.returncode != 0:
+            raise SafetyError(f"stat der Cluster-Pfade fehlgeschlagen:\n{stat_cmd.stderr}")
+        (artifacts / "permissions-stat.txt").write_text(
+            "\n".join(stat_zeilen) + "\n\n" + stat_cmd.stdout,
+            encoding="utf-8",
+        )
+        print(json.dumps({"ok": True, "mode": "r3-safety-proof", "permissions": rechte}, indent=2))
+        return 0
+    finally:
+        if pid is not None:
+            cluster_stoppen_nur_eigen(pgdata, run_id, pid, port)
+            (artifacts / "cluster-stop.json").write_text(
+                json.dumps({
+                    "run_id": run_id,
+                    "pid": pid,
+                    "stopped": True,
+                    "postmaster_pid_present": (pgdata / "postmaster.pid").exists(),
+                }, indent=2)
+                + "\n",
+                encoding="utf-8",
+            )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--workdir", required=True)
@@ -759,12 +852,18 @@ def main() -> int:
     parser.add_argument("--parallel-rounds", type=int, default=4)
     parser.add_argument("--safety-check-only", action="store_true")
     parser.add_argument("--r2-parallel", action="store_true")
+    parser.add_argument("--r3-safety-proof", action="store_true")
     args = parser.parse_args()
 
     try:
         if args.safety_check_only:
             return safety_check_only(args)
-        code = r2_parallel_lauf(args) if args.r2_parallel else voller_lauf(args)
+        if args.r3_safety_proof:
+            code = r3_safety_proof(args)
+        elif args.r2_parallel:
+            code = r2_parallel_lauf(args)
+        else:
+            code = voller_lauf(args)
         artifacts = Path(args.artifacts)
         # Prüfsummen erst nach Cluster-Stopp und geschlossenen Logs.
         if artifacts.is_dir() and (artifacts / "cluster-stop.json").is_file():
@@ -782,9 +881,14 @@ def voller_lauf(args: argparse.Namespace) -> int:
     work, artifacts = arbeits_und_artefaktverzeichnisse_pruefen(Path(args.workdir), Path(args.artifacts))
     neues_verzeichnis(work)
     neues_verzeichnis(artifacts)
-    (artifacts / "explain").mkdir()
-    (artifacts / "results").mkdir()
-    (artifacts / "logs").mkdir()
+    (artifacts / "explain").mkdir(mode=0o700)
+    (artifacts / "results").mkdir(mode=0o700)
+    (artifacts / "logs").mkdir(mode=0o700)
+    modus_0700_setzen_und_pruefen(work, "Arbeitsverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts, "Artefaktverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts / "explain", "Explain-Verzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts / "results", "Ergebnisverzeichnis")
+    modus_0700_setzen_und_pruefen(artifacts / "logs", "Logverzeichnis")
 
     run_id = f"p1r2-{uuid.uuid4().hex}"
     user = os.environ.get("USER", "ubuntu")

@@ -3,18 +3,21 @@
 Stand Erstlauf: 26. Dezember 2026  
 Stand R1: 28. Dezember 2026  
 Stand R2: 28. Dezember 2026  
+Stand R3: 28. Dezember 2026  
 Auftrag Erstlauf: «Jetnity Arbeitsplan Update 14», PLACES-P1  
 Auftrag R1: «Jetnity Arbeitsplan Update 15», PLACES-P1-R1  
 Auftrag R2: «Jetnity Arbeitsplan Update 15», PLACES-P1-R2  
+Auftrag R3: «Jetnity Arbeitsplan Update 15», PLACES-P1-R3  
 Basis Erstlauf: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
 Historischer Diagnose-Head: `a9ac2177263dc8b920449de904af12809153f952`  
 R1-Head: `f075a36cb6efca8be6b276daf3c69b1c59f0f23f`  
+R2-Head: `0e79b3ea66504173b43c25374563fe56c4314ce2`  
 Art: rein isolierte lokale Diagnose. Keine Produkt-, Index-, Migrations- oder Production-Änderung.  
 CHF 0. Keine hosted Dev-/Prod-Datenbank. Keine Production-Daten.
 
 Dieser Bericht stoppt vor jeder Produkt- oder Indexkorrektur. PLACES-P2 bleibt HOLD.
 
-Die Abschnitte 3–9 beschreiben den historischen Lauf `a9ac2177`. Die R1-Nacharbeit steht in den Abschnitten 13–17. Die R2-Nacharbeit steht in den Abschnitten 18–21. Die Läufe haben unterschiedliche Reihenfolge- und Sicherheitsbedingungen und dürfen nicht zu einer Zahl vermischt werden.
+Die Abschnitte 3–9 beschreiben den historischen Lauf `a9ac2177`. Die R1-Nacharbeit steht in den Abschnitten 13–17. Die R2-Nacharbeit steht in den Abschnitten 18–21. Die R3-Safety-Nacharbeit steht in den Abschnitten 22–24. Die Läufe haben unterschiedliche Reihenfolge- und Sicherheitsbedingungen und dürfen nicht zu einer Zahl vermischt werden. R3 enthält keine neue Messkampagne.
 
 ## 1. Kernergebnis
 
@@ -322,3 +325,45 @@ Arbeitslauf: `/opt/cursor/artifacts/places-suche-p1-r2-20261228/`
 - `catalog.sha256`, `places_synth.csv`
 - `logs/test-runner-safety.log`, `logs/run-diagnosis.txt`, `logs/postgres.log`
 - `SHA256SUMS`
+
+## 22. P1-R3 Safety-only
+
+R3 ändert nur die Runner-Sicherheit. Die serielle Messmatrix und die 1'728 Parallelmessungen wurden nicht wiederholt. Historische P1-, R1- und R2-Evidence bleibt unverändert.
+
+### 22.1 P1-R3.1A Private Berechtigungen und Zugangsdatenpfade
+
+Arbeits-, Socket-, Artefakt- und PGDATA-Verzeichnisse werden mit `0700` angelegt, per `chmod 0700` nachgezogen und per `stat`/`os.stat` geprüft. Die Prüfung ist umask-unabhängig.
+
+Der lokale PostgreSQL-16-Cluster setzt `unix_socket_permissions = 0700`. Im laufenden Cluster wurde die Socket-Datei `.s.PGSQL.<port>` nur gelesen, nicht nachträglich umchmodet: `700 srwx------`.
+
+`PGPASSFILE`, `PGSERVICEFILE`, `PGSYSCONFDIR`, `PGSSLROOTCERT`, `PGSSLCERT`, `PGSSLKEY`, `PGSSLCRL` und `PGSSLCRLDIR` zeigen verbindlich in das eigene Arbeitsverzeichnis.
+
+### 22.2 P1-R3.1B Eindeutiger Socketpfad
+
+Vor jeder Verzeichnisanlage und vor jedem Prozessstart werden alle Pfadparameter auf absolute Form geprüft. Kommas, Semikolons, Doppelpunkte, Whitespace, Zeilenumbrüche, Steuerzeichen und Nullbytes werden abgelehnt. `PGHOST` ist genau ein lokaler Unix-Socketpfad.
+
+## 23. R3-Safety-Nachweis
+
+Safety-Suite: 10/10 PASS, inklusive laufendem PostgreSQL 16.16.
+
+Verifizierte Modi im R3-Lauf:
+
+- Arbeitsverzeichnis `0700`
+- Socketverzeichnis `0700`
+- PGDATA `0700`
+- Artefaktverzeichnis `0700`
+- Socket-Datei `.s.PGSQL.56183` `0700` / `srwx------`
+- `SHOW unix_socket_permissions` = `0700`
+
+Nach Stop keine `postmaster.pid`. `PGPASSFILE` zeigte auf `/tmp/places-suche-p1-r3-work-20261228/no-pgpass`.
+
+Der Cloud-Artefakt-Mount unter `/opt/cursor/artifacts` erlaubt kein `chmod 0700`. Der Nachweis lief deshalb in privaten `/tmp`-Verzeichnissen; das Paket liegt unter `/opt/cursor/artifacts/pr1394_places_p1_r3_safety_evidence.zip`.
+
+## 24. R3-Artefakte
+
+- `test-runner-safety.log`
+- `safety-proof.json`, `permissions-stat.txt`, `cluster-stop.json`
+- `script-sha256.json`, `logs/postgres.log`
+- `SHA256SUMS`
+
+Keine neue Benchmark-Datei. PLACES-P2 bleibt HOLD.

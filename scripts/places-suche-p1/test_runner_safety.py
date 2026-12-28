@@ -27,11 +27,15 @@ from safety import (  # noqa: E402
     geerbte_verbindungsvariablen_entfernen,
     isolierte_pg_umgebung,
     kanonischer_absoluter_pfad,
+    modus_lesen,
     neues_verzeichnis,
     owner_marker_schreiben,
+    pfad_zeichen_pruefen,
     postmaster_pid_lesen,
+    socket_datei,
     unix_socket_pfad_pruefen,
     verbindung_vor_nutzung_pruefen,
+    zugangsdatenpfade_pruefen,
 )
 
 PG_BIN = Path("/usr/lib/postgresql/16/bin")
@@ -108,8 +112,10 @@ class RunnerSafetyTests(unittest.TestCase):
         for name in GEERBTE_VERBINDUNGSVARIABLEN:
             self.assertNotIn(name, bereinigt)
         self.assertNotIn("DATABASE_URL", bereinigt)
-        isoliert = isolierte_pg_umgebung(Path("/tmp/p1r1-sock"), 55499, "ubuntu", "places_p1", verseucht)
-        self.assertEqual(isoliert["PGHOST"], "/tmp/p1r1-sock")
+        isoliert = isolierte_pg_umgebung(
+            Path("/tmp/p1r1-work/sock"), 55499, "ubuntu", "places_p1", verseucht, workdir=Path("/tmp/p1r1-work")
+        )
+        self.assertEqual(isoliert["PGHOST"], "/tmp/p1r1-work/sock")
         self.assertEqual(isoliert["PGPORT"], "55499")
         self.assertNotEqual(isoliert["PGHOST"], "db.production.example")
         self.assertNotIn("PGPASSWORD", isoliert)
@@ -207,6 +213,7 @@ class RunnerSafetyTests(unittest.TestCase):
                 arbeits_und_artefaktverzeichnisse_pruefen(vorhanden, wurzel / "arts")
             neu = neues_verzeichnis(wurzel / "frisch")
             self.assertTrue(neu.is_dir())
+            self.assertEqual(modus_lesen(neu), 0o700)
             with self.assertRaises(SafetyError):
                 neues_verzeichnis(neu)
 
@@ -222,7 +229,7 @@ class RunnerSafetyTests(unittest.TestCase):
         with self.assertRaises(SafetyError):
             unix_socket_pfad_pruefen("/tmp/other-sock", workdir="/tmp/p1r2-work-abs")
         with self.assertRaises(SafetyError):
-            isolierte_pg_umgebung(Path("relative-sock"), 55499, "ubuntu", "places_p1")
+            isolierte_pg_umgebung(Path("relative-sock"), 55499, "ubuntu", "places_p1", workdir=Path("/tmp/p1r2-work-abs"))
         env = {
             "PGHOST": "relative-sock",
             "PGPORT": "55499",
@@ -256,7 +263,9 @@ class RunnerSafetyTests(unittest.TestCase):
             pgdata = wurzel / "pgdata"
             sock = wurzel / "sock"
             log = wurzel / "postgres.log"
-            sock.mkdir()
+            sock.mkdir(mode=0o700)
+            os.chmod(wurzel, 0o700)
+            os.chmod(sock, 0o700)
             subprocess.run(
                 [
                     str(PG_BIN / "initdb"),
@@ -272,12 +281,14 @@ class RunnerSafetyTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
+            os.chmod(pgdata, 0o700)
             port = freier_lokaler_port()
             with (pgdata / "postgresql.conf").open("a", encoding="utf-8") as fh:
                 fh.write(
                     f"\nport = {port}\n"
                     "listen_addresses = ''\n"
                     f"unix_socket_directories = '{sock}'\n"
+                    "unix_socket_permissions = 0700\n"
                 )
             start = subprocess.run(
                 [str(PG_BIN / "pg_ctl"), "-D", str(pgdata), "-l", str(log), "-w", "start"],
@@ -324,8 +335,97 @@ class RunnerSafetyTests(unittest.TestCase):
                     check=True,
                 )
                 self.assertTrue(version.stdout.strip().startswith("16."))
+                rechte = subprocess.run(
+                    [str(PG_BIN / "psql"), "-v", "ON_ERROR_STOP=1", "-X", "-A", "-t", "-c", "SHOW unix_socket_permissions"],
+                    env=env,
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                )
+                self.assertEqual(rechte.stdout.strip(), "0700")
+                sock_datei = socket_datei(sock, port)
+                self.assertTrue(sock_datei.exists())
+                self.assertEqual(modus_lesen(sock_datei), 0o700)
+                self.assertEqual(modus_lesen(sock), 0o700)
+                self.assertEqual(modus_lesen(wurzel), 0o700)
+                self.assertEqual(modus_lesen(pgdata), 0o700)
+                zugangsdatenpfade_pruefen(env, wurzel)
+                self.assertTrue(str(env["PGPASSFILE"]).startswith(str(wurzel)))
+                self.assertNotEqual(env["PGPASSFILE"], str(Path.home() / ".pgpass"))
             finally:
                 cluster_stoppen_nur_eigen(pgdata, "r2-sock", pid, port)
+
+    def test_komma_und_unzulässige_pfadzeichen_ohne_seiteneffekt(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="p1r3-safe-") as tmp:
+            wurzel = Path(tmp).resolve()
+            schlecht = [
+                str(wurzel / "work,evil"),
+                str(wurzel / "work evil"),
+                str(wurzel / "work;evil"),
+                str(wurzel / "work:evil"),
+                str(wurzel / "work\nevil"),
+                str(wurzel / "work\tevil"),
+            ]
+            for pfad in schlecht:
+                with self.assertRaises(SafetyError):
+                    pfad_zeichen_pruefen(pfad, "Arbeitsverzeichnis")
+                with self.assertRaises(SafetyError):
+                    arbeits_und_artefaktverzeichnisse_pruefen(Path(pfad), wurzel / "arts-ok")
+                self.assertFalse(Path(pfad).exists())
+            kommando = subprocess.run(
+                [
+                    sys.executable,
+                    str(RUNNER),
+                    "--workdir",
+                    str(wurzel / "work,evil"),
+                    "--artifacts",
+                    str(wurzel / "arts-comma"),
+                    "--safety-check-only",
+                ],
+                text=True,
+                capture_output=True,
+            )
+            self.assertNotEqual(kommando.returncode, 0)
+            self.assertFalse((wurzel / "work,evil").exists())
+            self.assertFalse((wurzel / "arts-comma").exists())
+            with self.assertRaises(SafetyError):
+                unix_socket_pfad_pruefen(str(wurzel / "sock,other"), workdir=wurzel)
+
+    def test_zugangsdatenpfade_muessen_im_arbeitsverzeichnis_liegen(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="p1r3-safe-") as tmp:
+            wurzel = Path(tmp).resolve()
+            env = isolierte_pg_umgebung(
+                wurzel / "sock",
+                55499,
+                "ubuntu",
+                "places_p1",
+                quelle={
+                    "PATH": os.environ.get("PATH", ""),
+                    "PGPASSFILE": str(Path.home() / ".pgpass"),
+                    "PGSERVICEFILE": "/etc/pg_service.conf",
+                    "PGSYSCONFDIR": "/etc/postgresql-common",
+                },
+                workdir=wurzel,
+            )
+            zugangsdatenpfade_pruefen(env, wurzel)
+            self.assertEqual(env["PGPASSFILE"], str(wurzel / "no-pgpass"))
+            self.assertEqual(env["PGSERVICEFILE"], str(wurzel / "no-pgservice.conf"))
+            self.assertEqual(env["PGSYSCONFDIR"], str(wurzel / "no-pgsysconf"))
+            fremd = dict(env)
+            fremd["PGPASSFILE"] = str(Path.home() / ".pgpass")
+            with self.assertRaises(SafetyError):
+                zugangsdatenpfade_pruefen(fremd, wurzel)
+
+    def test_verzeichnis_0700_ist_umask_unabhaengig(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="p1r3-safe-") as tmp:
+            wurzel = Path(tmp).resolve()
+            alte = os.umask(0)
+            try:
+                neu = neues_verzeichnis(wurzel / "privat")
+            finally:
+                os.umask(alte)
+            self.assertEqual(modus_lesen(neu), 0o700)
+            self.assertNotEqual(modus_lesen(neu), 0o755)
 
 
 if __name__ == "__main__":
