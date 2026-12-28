@@ -26,9 +26,12 @@ from safety import (  # noqa: E402
     freier_lokaler_port,
     geerbte_verbindungsvariablen_entfernen,
     isolierte_pg_umgebung,
+    kanonischer_absoluter_pfad,
     neues_verzeichnis,
     owner_marker_schreiben,
     postmaster_pid_lesen,
+    unix_socket_pfad_pruefen,
+    verbindung_vor_nutzung_pruefen,
 )
 
 PG_BIN = Path("/usr/lib/postgresql/16/bin")
@@ -111,6 +114,9 @@ class RunnerSafetyTests(unittest.TestCase):
         self.assertNotEqual(isoliert["PGHOST"], "db.production.example")
         self.assertNotIn("PGPASSWORD", isoliert)
         self.assertNotIn("DATABASE_URL", isoliert)
+        self.assertTrue(Path(isoliert["PGPASSFILE"]).is_absolute())
+        self.assertNotEqual(isoliert["PGPASSFILE"], str(Path.home() / ".pgpass"))
+        self.assertIn("PGSERVICEFILE", isoliert)
 
         with tempfile.TemporaryDirectory(prefix="p1r1-safe-") as tmp:
             wurzel = Path(tmp)
@@ -136,6 +142,9 @@ class RunnerSafetyTests(unittest.TestCase):
             self.assertNotIn("PGPASSWORD", nachweis)
             self.assertNotIn("DATABASE_URL", nachweis)
             self.assertTrue(nachweis["inherited_cleared"])
+            self.assertTrue(nachweis["pghost_absolute"])
+            self.assertTrue(Path(nachweis["PGPASSFILE"]).is_absolute())
+            self.assertNotEqual(nachweis["PGPASSFILE"], str(Path.home() / ".pgpass"))
 
     def test_fremder_cluster_wird_nicht_gestoppt(self) -> None:
         with tempfile.TemporaryDirectory(prefix="p1r1-safe-") as tmp:
@@ -200,6 +209,123 @@ class RunnerSafetyTests(unittest.TestCase):
             self.assertTrue(neu.is_dir())
             with self.assertRaises(SafetyError):
                 neues_verzeichnis(neu)
+
+    def test_relative_verzeichnis_und_socketpfade_werden_abgelehnt(self) -> None:
+        with self.assertRaises(SafetyError):
+            kanonischer_absoluter_pfad("relative-work", "Arbeitsverzeichnis")
+        with self.assertRaises(SafetyError):
+            arbeits_und_artefaktverzeichnisse_pruefen(Path("rel-work"), Path("/tmp/p1r2-arts-abs"))
+        with self.assertRaises(SafetyError):
+            arbeits_und_artefaktverzeichnisse_pruefen(Path("/tmp/p1r2-work-abs"), Path("rel-arts"))
+        with self.assertRaises(SafetyError):
+            unix_socket_pfad_pruefen("relative-sock")
+        with self.assertRaises(SafetyError):
+            unix_socket_pfad_pruefen("/tmp/other-sock", workdir="/tmp/p1r2-work-abs")
+        with self.assertRaises(SafetyError):
+            isolierte_pg_umgebung(Path("relative-sock"), 55499, "ubuntu", "places_p1")
+        env = {
+            "PGHOST": "relative-sock",
+            "PGPORT": "55499",
+            "PGUSER": "ubuntu",
+            "PGDATABASE": "places_p1",
+            "PGPASSFILE": "/tmp/p1r2-work-abs/no-pgpass",
+        }
+        with self.assertRaises(SafetyError):
+            verbindung_vor_nutzung_pruefen(env, Path("/tmp/p1r2-work-abs/sock"), 55499, Path("/tmp/p1r2-work-abs"))
+
+        ergebnis = subprocess.run(
+            [
+                sys.executable,
+                str(RUNNER),
+                "--workdir",
+                "relative-work",
+                "--artifacts",
+                "/tmp/p1r2-arts-should-not-exist",
+                "--safety-check-only",
+            ],
+            text=True,
+            capture_output=True,
+        )
+        self.assertNotEqual(ergebnis.returncode, 0)
+        self.assertIn("absoluter Pfad", ergebnis.stderr + ergebnis.stdout)
+        self.assertFalse(Path("/tmp/p1r2-arts-should-not-exist").exists())
+
+    def test_pg16_cluster_nur_ueber_eigenen_unix_socket(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="p1r2-safe-") as tmp:
+            wurzel = Path(tmp).resolve()
+            pgdata = wurzel / "pgdata"
+            sock = wurzel / "sock"
+            log = wurzel / "postgres.log"
+            sock.mkdir()
+            subprocess.run(
+                [
+                    str(PG_BIN / "initdb"),
+                    "-D",
+                    str(pgdata),
+                    "--locale=C.UTF-8",
+                    "--encoding=UTF8",
+                    "--auth=trust",
+                    "--username",
+                    os.environ.get("USER", "ubuntu"),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            port = freier_lokaler_port()
+            with (pgdata / "postgresql.conf").open("a", encoding="utf-8") as fh:
+                fh.write(
+                    f"\nport = {port}\n"
+                    "listen_addresses = ''\n"
+                    f"unix_socket_directories = '{sock}'\n"
+                )
+            start = subprocess.run(
+                [str(PG_BIN / "pg_ctl"), "-D", str(pgdata), "-l", str(log), "-w", "start"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(start.returncode, 0, start.stderr + (log.read_text(encoding="utf-8") if log.exists() else ""))
+            pid = postmaster_pid_lesen(pgdata)
+            owner_marker_schreiben(
+                pgdata,
+                {"run_id": "r2-sock", "pid": pid, "port": port, "socket_dir": str(sock)},
+            )
+            try:
+                env = isolierte_pg_umgebung(
+                    sock,
+                    port,
+                    os.environ.get("USER", "ubuntu"),
+                    "postgres",
+                    quelle={
+                        "PATH": os.environ.get("PATH", ""),
+                        "PGHOST": "db.production.example",
+                        "PGPASSWORD": "secret",
+                        "PGPASSFILE": str(Path.home() / ".pgpass"),
+                        "DATABASE_URL": "postgres://prod.example/jetnity",
+                    },
+                    workdir=wurzel,
+                )
+                verbindung_vor_nutzung_pruefen(env, sock, port, wurzel)
+                gezeigt = subprocess.run(
+                    [str(PG_BIN / "psql"), "-v", "ON_ERROR_STOP=1", "-X", "-A", "-t", "-c", "SHOW unix_socket_directories"],
+                    env=env,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(gezeigt.returncode, 0, gezeigt.stderr)
+                self.assertEqual(gezeigt.stdout.strip(), str(sock))
+                version = subprocess.run(
+                    [str(PG_BIN / "psql"), "-v", "ON_ERROR_STOP=1", "-X", "-A", "-t", "-c", "SHOW server_version"],
+                    env=env,
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                )
+                self.assertTrue(version.stdout.strip().startswith("16."))
+            finally:
+                cluster_stoppen_nur_eigen(pgdata, "r2-sock", pid, port)
 
 
 if __name__ == "__main__":

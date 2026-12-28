@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PLACES-P1-R1: gehärtete lokale Diagnose und kontrollierter A/B-Nachweis.
+"""PLACES-P1-R2: gehärtete lokale Diagnose und alternierender Parallel-A/B-Nachweis.
 
 Startet ausschliesslich einen neuen Wegwerf-Cluster. Keine hosted DB.
 """
@@ -39,10 +39,15 @@ from safety import (  # noqa: E402
     cluster_stoppen_nur_eigen,
     freier_lokaler_port,
     isolierte_pg_umgebung,
+    kanonischer_absoluter_pfad,
     neues_verzeichnis,
     owner_marker_schreiben,
     postmaster_pid_lesen,
+    unix_socket_pfad_pruefen,
+    verbindung_vor_nutzung_pruefen,
 )
+
+_VERBINDUNG: dict[str, Path | int] = {}
 
 PLANNER_SHOWS = (
     "server_version",
@@ -67,7 +72,21 @@ def lauf(cmd: list[str], env: dict[str, str] | None = None, check: bool = True) 
     return subprocess.run(cmd, env=env, check=check, text=True, capture_output=True)
 
 
+def verbindungskontext_setzen(workdir: Path, sock: Path, port: int) -> None:
+    _VERBINDUNG["workdir"] = kanonischer_absoluter_pfad(workdir, "Arbeitsverzeichnis")
+    _VERBINDUNG["sock"] = unix_socket_pfad_pruefen(sock, workdir)
+    _VERBINDUNG["port"] = port
+
+
 def psql(env: dict[str, str], sql: str, db: str | None = None, tuples: bool = False) -> str:
+    if not _VERBINDUNG:
+        raise SafetyError("Keine geprüfte Verbindungsumgebung gesetzt")
+    verbindung_vor_nutzung_pruefen(
+        env,
+        Path(_VERBINDUNG["sock"]),
+        int(_VERBINDUNG["port"]),
+        Path(_VERBINDUNG["workdir"]),
+    )
     cmd = [str(PG_BIN / "psql"), "-v", "ON_ERROR_STOP=1", "-X", "-q"]
     if tuples:
         cmd.extend(["-A", "-t"])
@@ -78,6 +97,14 @@ def psql(env: dict[str, str], sql: str, db: str | None = None, tuples: bool = Fa
 
 
 def psql_file(env: dict[str, str], pfad: Path) -> None:
+    if not _VERBINDUNG:
+        raise SafetyError("Keine geprüfte Verbindungsumgebung gesetzt")
+    verbindung_vor_nutzung_pruefen(
+        env,
+        Path(_VERBINDUNG["sock"]),
+        int(_VERBINDUNG["port"]),
+        Path(_VERBINDUNG["workdir"]),
+    )
     lauf([str(PG_BIN / "psql"), "-v", "ON_ERROR_STOP=1", "-X", "-q", "-d", DB, "-f", str(pfad)], env=env)
 
 
@@ -188,6 +215,9 @@ def statistik_lesen(env: dict[str, str]) -> list[dict]:
 
 
 def cluster_starten(pgdata: Path, sock: Path, log: Path, port: int, run_id: str, user: str) -> int:
+    pgdata = kanonischer_absoluter_pfad(pgdata, "pgdata")
+    sock = unix_socket_pfad_pruefen(sock, pgdata.parent)
+    log = kanonischer_absoluter_pfad(log, "Postgres-Log")
     if pgdata.exists():
         raise SafetyError(f"pgdata existiert bereits und wird nicht angefasst: {pgdata}")
     lauf([
@@ -262,15 +292,20 @@ def safety_env_nachweis(env: dict[str, str], sock: Path, port: int) -> dict:
         "PGPORT": env.get("PGPORT"),
         "PGUSER": env.get("PGUSER"),
         "PGDATABASE": env.get("PGDATABASE"),
+        "PGPASSFILE": env.get("PGPASSFILE"),
+        "PGSERVICEFILE": env.get("PGSERVICEFILE"),
         "inherited_cleared": True,
         "socket_dir": str(sock),
         "port": port,
         "host_art": HOST_ART,
+        "pghost_absolute": Path(env.get("PGHOST", "")).is_absolute(),
     }
-    for name in ("PGPASSWORD", "PGPASSFILE", "PGSERVICE", "DATABASE_URL", "PGDATA"):
+    for name in ("PGPASSWORD", "PGSERVICE", "DATABASE_URL", "PGDATA", "PGHOSTADDR"):
         if name in env:
             nachweis["inherited_cleared"] = False
             nachweis[name] = env[name]
+    if env.get("PGPASSFILE") == str(Path.home() / ".pgpass"):
+        nachweis["inherited_cleared"] = False
     return nachweis
 
 
@@ -388,9 +423,11 @@ def messen_ab_phase(
                     )
                 if fall["klasse"] in {"sehr_kurz", "kurz", "nicht_treffend", "selten"} and art in {"name", "schluessel", "exakt"}:
                     for clients in (4, 8):
-                        for form in ("baseline", "materialized"):
-                            werte = []
-                            for runde in range(parallel_rounds):
+                        serien_parallel = {"baseline": [], "materialized": []}
+                        for runde in range(parallel_rounds):
+                            reihenfolge = ("baseline", "materialized") if runde % 2 == 0 else ("materialized", "baseline")
+                            order_label = "A/B" if reihenfolge[0] == "baseline" else "B/A"
+                            for form in reihenfolge:
                                 def einmal(client_id: int, form=form, sql=sqls[form]) -> tuple[int, float, int]:
                                     ms, n_rows = zeit_und_zeilen(env, sql)
                                     return client_id, ms, n_rows
@@ -399,7 +436,7 @@ def messen_ab_phase(
                                     futs = [pool.submit(einmal, cid) for cid in range(clients)]
                                     for fut in as_completed(futs):
                                         cid, ms, n_rows = fut.result()
-                                        werte.append(ms)
+                                        serien_parallel[form].append(ms)
                                         raw_schreiben(raw_pfad, {
                                             "run_id": run_id,
                                             "phase": phase,
@@ -411,11 +448,15 @@ def messen_ab_phase(
                                             "clients": clients,
                                             "client_id": cid,
                                             "seq": runde,
+                                            "round_id": f"{phase}:{art}:{fall['q']}:c{clients}:r{runde}",
+                                            "order": order_label,
+                                            "order_forms": list(reihenfolge),
                                             "latency_ms": round(ms, 3),
                                             "row_count": n_rows,
                                             "recorded": True,
                                         })
-                            pk = kennzahlen(werte)
+                        for form in ("baseline", "materialized"):
+                            pk = kennzahlen(serien_parallel[form])
                             writer.writerow([
                                 phase, fall["klasse"], fall["q"], art, form, "parallel", clients,
                                 pk["p50_ms"], pk["p95_ms"], pk["max_ms"], pk["n"],
@@ -527,19 +568,186 @@ def schreibe_sha256(artifacts: Path) -> None:
 
 
 def safety_check_only(args: argparse.Namespace) -> int:
-    work = Path(args.workdir)
-    artifacts = Path(args.artifacts)
-    arbeits_und_artefaktverzeichnisse_pruefen(work, artifacts)
+    work, artifacts = arbeits_und_artefaktverzeichnisse_pruefen(Path(args.workdir), Path(args.artifacts))
     neues_verzeichnis(work)
     neues_verzeichnis(artifacts)
     sock = work / "sock"
     neues_verzeichnis(sock)
+    unix_socket_pfad_pruefen(sock, work)
     port = freier_lokaler_port()
-    env = isolierte_pg_umgebung(sock, port, os.environ.get("USER", "ubuntu"), DB)
+    env = isolierte_pg_umgebung(sock, port, os.environ.get("USER", "ubuntu"), DB, workdir=work)
+    verbindungskontext_setzen(work, sock, port)
+    verbindung_vor_nutzung_pruefen(env, sock, port, work)
     nachweis = safety_env_nachweis(env, sock, port)
     (artifacts / "safety-env.json").write_text(json.dumps(nachweis, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"ok": True, "mode": "safety-check-only", "workdir": str(work), "artifacts": str(artifacts)}))
     return 0
+
+
+def r2_parallel_messen(
+    env: dict[str, str],
+    artifacts: Path,
+    run_id: str,
+    warmup: int,
+    parallel_rounds: int,
+    pgdata: Path,
+    pid: int,
+    port: int,
+) -> dict:
+    cluster_identitaet_pruefen(pgdata, run_id, erwartete_pid=pid, port=port)
+    raw_pfad = artifacts / "raw-measurements.jsonl"
+    phase = "r2_parallel_analyze_default"
+    aggregat = []
+    csv_pfad = artifacts / "latency-r2-parallel.csv"
+    problemklassen = {"sehr_kurz", "kurz"}
+    with csv_pfad.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow([
+            "phase", "klasse", "q", "art", "form", "modus", "clients",
+            "p50_ms", "p95_ms", "max_ms", "n",
+        ])
+        for fall in suchklassen():
+            if fall["klasse"] not in problemklassen:
+                continue
+            for art in ("name", "exakt", "schluessel"):
+                sqls = {form: sql_form(form, art, fall["q"]) for form in ("baseline", "materialized")}
+                for form, sql in sqls.items():
+                    for _ in range(warmup):
+                        zeit_und_zeilen(env, sql)
+                eintrag = {"klasse": fall["klasse"], "q": fall["q"], "art": art, "forms": {"baseline": {"parallel": {}}, "materialized": {"parallel": {}}}}
+                for clients in (4, 8):
+                    serien = {"baseline": [], "materialized": []}
+                    for runde in range(parallel_rounds):
+                        reihenfolge = ("baseline", "materialized") if runde % 2 == 0 else ("materialized", "baseline")
+                        order_label = "A/B" if reihenfolge[0] == "baseline" else "B/A"
+                        for form in reihenfolge:
+                            def einmal(client_id: int, sql=sqls[form]) -> tuple[int, float, int]:
+                                ms, n_rows = zeit_und_zeilen(env, sql)
+                                return client_id, ms, n_rows
+
+                            with ThreadPoolExecutor(max_workers=clients) as pool:
+                                futs = [pool.submit(einmal, cid) for cid in range(clients)]
+                                for fut in as_completed(futs):
+                                    cid, ms, n_rows = fut.result()
+                                    serien[form].append(ms)
+                                    raw_schreiben(raw_pfad, {
+                                        "run_id": run_id,
+                                        "phase": phase,
+                                        "klasse": fall["klasse"],
+                                        "q": fall["q"],
+                                        "art": art,
+                                        "form": form,
+                                        "modus": "parallel",
+                                        "clients": clients,
+                                        "client_id": cid,
+                                        "seq": runde,
+                                        "round_id": f"{phase}:{art}:{fall['q']}:c{clients}:r{runde}",
+                                        "order": order_label,
+                                        "order_forms": list(reihenfolge),
+                                        "latency_ms": round(ms, 3),
+                                        "row_count": n_rows,
+                                        "recorded": True,
+                                    })
+                    for form in ("baseline", "materialized"):
+                        pk = kennzahlen(serien[form])
+                        writer.writerow([
+                            phase, fall["klasse"], fall["q"], art, form, "parallel", clients,
+                            pk["p50_ms"], pk["p95_ms"], pk["max_ms"], pk["n"],
+                        ])
+                        eintrag["forms"][form]["parallel"][str(clients)] = pk
+                        print(
+                            f"{phase} {form} {art} {fall['q']} c{clients}: p50={pk['p50_ms']} p95={pk['p95_ms']} max={pk['max_ms']}",
+                            flush=True,
+                        )
+                aggregat.append(eintrag)
+    return {"rows": aggregat}
+
+
+def r2_parallel_lauf(args: argparse.Namespace) -> int:
+    selbstcheck()
+    work, artifacts = arbeits_und_artefaktverzeichnisse_pruefen(Path(args.workdir), Path(args.artifacts))
+    neues_verzeichnis(work)
+    neues_verzeichnis(artifacts)
+    (artifacts / "logs").mkdir()
+
+    run_id = f"p1r2-{uuid.uuid4().hex}"
+    user = os.environ.get("USER", "ubuntu")
+    pgdata = work / "pgdata"
+    sock = work / "sock"
+    neues_verzeichnis(sock)
+    unix_socket_pfad_pruefen(sock, work)
+    port = freier_lokaler_port()
+    log = artifacts / "logs" / "postgres.log"
+    csv_pfad = work / "places_synth.csv"
+    env = isolierte_pg_umgebung(sock, port, user, DB, workdir=work)
+    verbindungskontext_setzen(work, sock, port)
+    nachweis = safety_env_nachweis(env, sock, port)
+    (artifacts / "safety-env.json").write_text(json.dumps(nachweis, indent=2) + "\n", encoding="utf-8")
+
+    meta = {
+        "auftrag": "PLACES-P1-R2",
+        "run_id": run_id,
+        "postgres_bin": lauf([str(PG_BIN / "postgres"), "--version"]).stdout.strip(),
+        "seed": 20261226,
+        "warmup": args.warmup,
+        "parallel_rounds": args.parallel_rounds,
+        "port": port,
+        "socket_dir": str(sock),
+        "pgdata": str(pgdata),
+        "workdir": str(work),
+        "artifacts": str(artifacts),
+        "script_sha256": skript_hashes(),
+        "scope": "gezielter Parallelbenchmark der Problemklassen sehr_kurz und kurz",
+        "parallel_order": "je Runde A/B bei gerader seq, B/A bei ungerader seq; nicht alle Baseline-Runden zuerst",
+        "serial_matrix_repeated": False,
+        "rounding_note": "Aggregat-Nachrechnung darf um höchstens 0.001 ms von gespeicherten P50/P95/Max abweichen.",
+        "hinweis": "Nur lokaler Wegwerf-Cluster. Keine hosted DB. R1-Parallelwerte bleiben historisch.",
+    }
+    (artifacts / "run-meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+
+    pid = None
+    try:
+        pid = cluster_starten(pgdata, sock, log, port, run_id, user)
+        cluster_identitaet_pruefen(pgdata, run_id, erwartete_pid=pid, port=port)
+        admin_env = isolierte_pg_umgebung(sock, port, user, "postgres", workdir=work)
+        psql(admin_env, f"CREATE DATABASE {DB}", db="postgres")
+        psql_file(env, HIER / "schema.sql")
+        lauf([sys.executable, str(HIER / "generate_catalog.py"), "--out", str(csv_pfad)])
+        katalog_hash = sha256_datei(csv_pfad)
+        (artifacts / "catalog.sha256").write_text(f"{katalog_hash}  places_synth.csv\n", encoding="utf-8")
+        (artifacts / "places_synth.csv").write_bytes(csv_pfad.read_bytes())
+        psql(
+            env,
+            "\\copy public.places (id, source, source_id, name, typ, country, country_code, region, lat, lon, iata, keywords, updated_at, population, feature_code) "
+            f"FROM '{csv_pfad}' WITH (FORMAT csv, HEADER true, NULL '')",
+        )
+        psql(env, "ANALYZE public.places")
+        (artifacts / "planner-analyze-default.json").write_text(
+            json.dumps({"planner": planner_lesen(env), "column_statistics": statistik_lesen(env)}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        katalog = katalog_lesen(env)
+        (artifacts / "catalog-after-analyze.json").write_text(json.dumps(katalog, indent=2) + "\n", encoding="utf-8")
+        phase = r2_parallel_messen(
+            env, artifacts, run_id, args.warmup, args.parallel_rounds, pgdata, pid, port
+        )
+        zusammenfassung = {
+            "meta": meta,
+            "catalog_sha256": katalog_hash,
+            "catalog": katalog,
+            "r2_parallel_analyze_default": phase,
+        }
+        (artifacts / "summary.json").write_text(json.dumps(zusammenfassung, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({"ok": True, "run_id": run_id, "rows": katalog["rows"], "artifacts": str(artifacts)}, indent=2))
+        return 0
+    finally:
+        if pid is not None:
+            cluster_stoppen_nur_eigen(pgdata, run_id, pid, port)
+            (artifacts / "cluster-stop.json").write_text(
+                json.dumps({"run_id": run_id, "pid": pid, "stopped": True, "postmaster_pid_present": (pgdata / "postmaster.pid").exists()}, indent=2)
+                + "\n",
+                encoding="utf-8",
+            )
 
 
 def main() -> int:
@@ -550,12 +758,13 @@ def main() -> int:
     parser.add_argument("--warmup", type=int, default=3)
     parser.add_argument("--parallel-rounds", type=int, default=4)
     parser.add_argument("--safety-check-only", action="store_true")
+    parser.add_argument("--r2-parallel", action="store_true")
     args = parser.parse_args()
 
     try:
         if args.safety_check_only:
             return safety_check_only(args)
-        code = voller_lauf(args)
+        code = r2_parallel_lauf(args) if args.r2_parallel else voller_lauf(args)
         artifacts = Path(args.artifacts)
         # Prüfsummen erst nach Cluster-Stopp und geschlossenen Logs.
         if artifacts.is_dir() and (artifacts / "cluster-stop.json").is_file():
@@ -570,29 +779,29 @@ def voller_lauf(args: argparse.Namespace) -> int:
     selbstcheck()
     assert ort_namensfilter("Thailand") and 'name.ilike."Thailand%"' in ort_namensfilter("Thailand")
 
-    work = Path(args.workdir)
-    artifacts = Path(args.artifacts)
-    arbeits_und_artefaktverzeichnisse_pruefen(work, artifacts)
+    work, artifacts = arbeits_und_artefaktverzeichnisse_pruefen(Path(args.workdir), Path(args.artifacts))
     neues_verzeichnis(work)
     neues_verzeichnis(artifacts)
     (artifacts / "explain").mkdir()
     (artifacts / "results").mkdir()
     (artifacts / "logs").mkdir()
 
-    run_id = f"p1r1-{uuid.uuid4().hex}"
+    run_id = f"p1r2-{uuid.uuid4().hex}"
     user = os.environ.get("USER", "ubuntu")
     pgdata = work / "pgdata"
     sock = work / "sock"
     neues_verzeichnis(sock)
+    unix_socket_pfad_pruefen(sock, work)
     port = freier_lokaler_port()
     log = artifacts / "logs" / "postgres.log"
     csv_pfad = work / "places_synth.csv"
-    env = isolierte_pg_umgebung(sock, port, user, DB)
+    env = isolierte_pg_umgebung(sock, port, user, DB, workdir=work)
+    verbindungskontext_setzen(work, sock, port)
     nachweis = safety_env_nachweis(env, sock, port)
     (artifacts / "safety-env.json").write_text(json.dumps(nachweis, indent=2) + "\n", encoding="utf-8")
 
     meta = {
-        "auftrag": "PLACES-P1-R1",
+        "auftrag": "PLACES-P1-R2" if getattr(args, "r2_parallel", False) else "PLACES-P1-R1",
         "run_id": run_id,
         "postgres_bin": lauf([str(PG_BIN / "postgres"), "--version"]).stdout.strip(),
         "seed": 20261226,
@@ -621,7 +830,7 @@ def voller_lauf(args: argparse.Namespace) -> int:
     try:
         pid = cluster_starten(pgdata, sock, log, port, run_id, user)
         cluster_identitaet_pruefen(pgdata, run_id, erwartete_pid=pid, port=port)
-        admin_env = isolierte_pg_umgebung(sock, port, user, "postgres")
+        admin_env = isolierte_pg_umgebung(sock, port, user, "postgres", workdir=work)
         psql(admin_env, f"CREATE DATABASE {DB}", db="postgres")
         psql_file(env, HIER / "schema.sql")
         lauf([sys.executable, str(HIER / "generate_catalog.py"), "--out", str(csv_pfad)])

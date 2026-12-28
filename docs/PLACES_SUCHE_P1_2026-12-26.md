@@ -2,16 +2,19 @@
 
 Stand Erstlauf: 26. Dezember 2026  
 Stand R1: 28. Dezember 2026  
+Stand R2: 28. Dezember 2026  
 Auftrag Erstlauf: «Jetnity Arbeitsplan Update 14», PLACES-P1  
 Auftrag R1: «Jetnity Arbeitsplan Update 15», PLACES-P1-R1  
+Auftrag R2: «Jetnity Arbeitsplan Update 15», PLACES-P1-R2  
 Basis Erstlauf: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
 Historischer Diagnose-Head: `a9ac2177263dc8b920449de904af12809153f952`  
+R1-Head: `f075a36cb6efca8be6b276daf3c69b1c59f0f23f`  
 Art: rein isolierte lokale Diagnose. Keine Produkt-, Index-, Migrations- oder Production-Änderung.  
 CHF 0. Keine hosted Dev-/Prod-Datenbank. Keine Production-Daten.
 
 Dieser Bericht stoppt vor jeder Produkt- oder Indexkorrektur. PLACES-P2 bleibt HOLD.
 
-Die Abschnitte 3–9 beschreiben den historischen Lauf `a9ac2177`. Die R1-Nacharbeit steht in den Abschnitten 13–17. Die beiden Läufe haben unterschiedliche Statistik- und Reihenfolgebedingungen und dürfen nicht zu einer Zahl vermischt werden.
+Die Abschnitte 3–9 beschreiben den historischen Lauf `a9ac2177`. Die R1-Nacharbeit steht in den Abschnitten 13–17. Die R2-Nacharbeit steht in den Abschnitten 18–21. Die Läufe haben unterschiedliche Reihenfolge- und Sicherheitsbedingungen und dürfen nicht zu einer Zahl vermischt werden.
 
 ## 1. Kernergebnis
 
@@ -191,7 +194,9 @@ Statistikziel 1000 senkt die Baseline-`Zürich`-P95 gegenüber Default-`ANALYZE`
 
 Das Rücksetzen stellt `attstattarget = -1` wieder her. Die teure Baseline für `Zürich` kehrt zurück.
 
-### 14.4 Parallel 8 Clients, Namenssuche, Default-ANALYZE
+### 14.4 Parallel 8 Clients, Namenssuche, Default-ANALYZE – historisch R1
+
+Diese R1-Parallelwerte bleiben unverändert erhalten. Sie sind **nicht** vollständig reihenfolgekontrolliert: R1 mass zuerst alle Baseline-Runden und danach alle `MATERIALIZED`-Runden. Die kontrollierten R2-Werte stehen in Abschnitt 19.
 
 | Begriff | Baseline P50/P95/Max | MATERIALIZED P50/P95/Max |
 | --- | --- | --- |
@@ -233,6 +238,7 @@ R1-Lauf `p1r1-ae6d3264aa764245b22174c4ee089276`:
 - Katalog-SHA-256 `464f762fb495d6444a3d7b21d2dc40f1140a8c40addd21c2ecf2e9206f7eb5ea`.
 - Planner-`SHOW` in `planner-*.json`.
 - `SHA256SUMS` erst nach Cluster-Stopp und nach Schliessen der Logs geschrieben. `sha256sum -c SHA256SUMS`: 695/695.
+- Rundung: gespeicherte Aggregate sind auf 0.001 ms gerundet. Eine unabhängige Nachrechnung aus Rohwerten darf deshalb um höchstens 0.001 ms abweichen.
 
 Paket: `/opt/cursor/artifacts/pr1394_places_p1_r1_evidence.zip`.
 
@@ -249,4 +255,70 @@ Arbeitslauf: `/opt/cursor/artifacts/places-suche-p1-r1-20261228/`
 - `run-meta.json`, `safety-env.json`, `cluster-stop.json`
 - `catalog.sha256`, `places_synth.csv`
 - `logs/test-runner-safety.log`, `logs/run-diagnosis.txt`
+- `SHA256SUMS`
+
+## 18. P1-R2.2 Unix-Socket und absolute Pfade
+
+R2 erzwingt:
+
+- absolute, kanonische Arbeits-, Artefakt- und Socketpfade; relative Pfade werden vor Clusterstart und vor jeder Verbindung abgelehnt;
+- ausschliesslich den eigenen privaten Unix-Socket des Wegwerf-Clusters;
+- Bereinigung von `PGHOST`, `PGHOSTADDR`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGPASSFILE`, `PGSERVICE`, `PGSERVICEFILE` und `DATABASE_URL`;
+- isolierte `PGPASSFILE`/`PGSERVICEFILE` im eigenen Arbeitsverzeichnis, nicht `~/.pgpass`.
+
+Safety-Lauf vor dem R2-Benchmark: 7/7 PASS, inklusive lokalem PostgreSQL-16-Cluster und Negativtests für relative bzw. unzulässige Pfade. Protokoll: `logs/test-runner-safety.log` im R2-Archiv.
+
+R2-Lauf `p1r2-ff44c74a025242728fbdbfce3e7c1bd8`, Socket `/tmp/places-suche-p1-r2-20261228/sock`, Port `38505`, PID `80604`. `PGPASSFILE` zeigte auf `/tmp/places-suche-p1-r2-20261228/no-pgpass`. Nach Stop keine `postmaster.pid`.
+
+## 19. P1-R2.1 Alternierender Parallelbenchmark
+
+Die serielle R1-Messmatrix wurde nicht wiederholt. R2 misst nur die Problemklassen `sehr_kurz` und `kurz`, Arten `name`/`exakt`/`schluessel`, 4 und 8 Clients, 4 Runden, Default-`ANALYZE`.
+
+Je Runde wechselt die Reihenfolge: gerade Runde A/B (`baseline` dann `materialized`), ungerade Runde B/A. Rohdaten enthalten `order`, `order_forms`, `seq` und `round_id`. 1728 Messungen, davon 864 A/B und 864 B/A.
+
+### 19.1 Namenssuche, 8 Clients, P50/P95/Max
+
+| Begriff | Baseline | MATERIALIZED |
+| --- | --- | --- |
+| `ja` | 30.818 / 38.018 / 39.472 | 31.268 / 47.550 / 220.508 |
+| `zü` | 1265.089 / 1420.158 / 1441.835 | 1084.576 / 1210.211 / 1221.124 |
+| `zür` | 1280.877 / 1502.324 / 1770.344 | 1099.171 / 1278.697 / 1365.540 |
+| `züri` | 1313.077 / 1544.159 / 1661.588 | 1125.173 / 1236.224 / 1262.828 |
+| `japa` | 33.007 / 42.235 / 43.499 | 28.837 / 37.967 / 38.840 |
+| `züt` | 1315.980 / 1465.552 / 1501.047 | 1132.964 / 1315.094 / 1346.529 |
+
+### 19.2 Namenssuche, 4 Clients
+
+| Begriff | Baseline | MATERIALIZED |
+| --- | --- | --- |
+| `zü` | 802.945 / 960.242 / 967.737 | 727.491 / 759.684 / 759.849 |
+| `zür` | 774.651 / 1026.630 / 1049.365 | 787.821 / 954.235 / 954.411 |
+
+Unter alternierender Parallelordnung bleiben die kurzen umlautgefalteten Namenssuchen bei 8 Clients über 1.2 s. `MATERIALIZED` ist dort schneller als die Baseline, aber kein pauschaler Ersatz: `ja` Name c8 P95 ist bei `MATERIALIZED` höher, mit einem Max von 220.508 ms.
+
+Unabhängige P95-Nachrechnung der 72 Aggregate: 5 Abweichungen von genau 0.001 ms durch Rundung, keine grössere Abweichung.
+
+## 20. R2-Evidence
+
+- `raw-measurements.jsonl` mit Lauf-, Phasen-, Parallel-, Runden- und Reihenfolgeidentität
+- Skript-SHA-256 in `run-meta.json`
+- Katalog-SHA-256 `464f762fb495d6444a3d7b21d2dc40f1140a8c40addd21c2ecf2e9206f7eb5ea`
+- PostgreSQL 16.16, Planner nach Default-`ANALYZE`
+- vollständiges Safety-Protokoll
+- `SHA256SUMS` nach Cluster-Stopp, 14/14 Dateien, keine Datei ausserhalb des Manifests
+
+Paket: `/opt/cursor/artifacts/pr1394_places_p1_r2_evidence.zip`.
+
+Historische P1- und R1-Evidence bleibt unverändert.
+
+## 21. R2-Artefakte
+
+Arbeitslauf: `/opt/cursor/artifacts/places-suche-p1-r2-20261228/`
+
+- `raw-measurements.jsonl`
+- `latency-r2-parallel.csv`
+- `summary.json`, `run-meta.json`, `safety-env.json`, `cluster-stop.json`
+- `planner-analyze-default.json`
+- `catalog.sha256`, `places_synth.csv`
+- `logs/test-runner-safety.log`, `logs/run-diagnosis.txt`, `logs/postgres.log`
 - `SHA256SUMS`
