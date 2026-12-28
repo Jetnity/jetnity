@@ -82,15 +82,16 @@
 .et-days { scrollbar-width: none; }
 .et-days::-webkit-scrollbar { display: none; }
 /* Stopp-Vorschau bleibt im Chip. Lange Titel kürzen, statt die Seite aufzuziehen. */
-.et-day-chip { min-width: 7.25rem; max-width: 11.5rem; padding-block: .4rem; }
+.et-day-chip { min-width: 7.25rem; max-width: 11.5rem; padding-block: .4rem; border-color: rgb(var(--foreground) / 0.55); }
+.et-day-chip[aria-current='date'] { border-color: transparent; }
 .et-day-vorschau { display: grid; gap: .1rem; margin-top: .3rem; min-width: 0; width: 100%; }
 .et-day-vorschau-zeile,
 .et-day-leer,
-.et-day-rest { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; line-height: 1.25; }
+.et-day-rest { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; line-height: 1.25; }
 .et-day-leer,
-.et-day-rest { opacity: .82; }
+.et-day-rest { color: rgb(var(--muted-foreground)); }
 .et-day-chip[aria-current='date'] .et-day-leer,
-.et-day-chip[aria-current='date'] .et-day-rest { opacity: .92; }
+.et-day-chip[aria-current='date'] .et-day-rest { color: inherit; }
 @container reiseplan (max-width: 30rem) {
   .et-day-chip { min-width: 6.5rem; max-width: 9.25rem; }
   .et-day-vorschau-zeile:nth-child(n+2) { display: none; }

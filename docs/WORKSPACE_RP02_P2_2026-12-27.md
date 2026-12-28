@@ -98,6 +98,7 @@ node scripts/workspace-rp02-p2/abnahme.mjs
 | Lint | 0 Fehler, bestehende Warnungen unverändert |
 | `check:dead` / `check:exports` / `check:deps` | PASS |
 | n12-, U1-A2-, U1-C-Workspace-, Agenda- und Reiseplan-Tests | PASS |
+| Workspace-Niveau Browser | PASS nach Korrektur: Vorschautext mindestens 13 px, Chip-Rahmen mindestens 3:1 |
 | U1-B- und U1-C-Route-Browser | FAIL, siehe offene Punkte ausserhalb des Korridors |
 | Android/TalkBack | NOT_RUN, kein Blocker |
 | Production-Build | NOT_RUN in diesem lokalen Lauf; massgebend bleibt die Pflicht-CI |
@@ -121,6 +122,8 @@ Drei bestehende Regressionen erwarten auf der Route noch keine Tageschips. Die R
 | `lib/trips/ux-u1b-route-detail-1/browser.test.ts` | Zeilen 169 und 238 | `.et-days` auf der Route = 0 |
 
 Nötige Folgeänderung nach Korridor-Freigabe: diese drei Annahmen an die neue Route-Leiste anpassen. RP-02-D0 hatte das bereits angekündigt.
+
+CI auf Head `070b05768` (Run `52196779836`) war rot: dieselben drei Route-Annahmen, dazu 11-px-Vorschautext, zu schwacher Chip-Rahmen und ein P2-WebKit-Test, der ohne installiertes WebKit hart fehlschlug. Die drei Korridorpunkte sind danach behoben. Die U1-B-/U1-C-Dateien bleiben unverändert.
 
 `docs/ACTIVE_WORK_STATUS.md`, `ROADMAP.md` und `DECISIONS.md` liegen ausserhalb des Korridors und bleiben unverändert.
 
