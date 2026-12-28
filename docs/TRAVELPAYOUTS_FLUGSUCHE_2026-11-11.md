@@ -95,3 +95,19 @@ Gesamt-CI 43024295820 auf `87cf42e` scheiterte an zwei Ursachen: neue CSS-Import
 Die neuen Kalender-/Auswahl- und Flugstile werden jetzt wie die übrigen Reisebereich-Stile im vorhandenen `app/(public)/reisen/[tripId]/layout.tsx` geladen. Keine Testausnahmen oder CSS-Mocks hinzugefügt. Alle 97 Tests der fünf zuvor betroffenen Workspace-Testdateien bestehen. Die unabhängige M04-Recovery bleibt unverändert; erforderliche Prüfungen werden weder umgangen noch abgeschwächt.
 
 Nach der Korrektur bestehen Production-Build, Typecheck, gezielter ESLint, Diff-Check und alle fünf Hygieneprüfungen. Der neu gebaute Kalender wurde in sichtbarem Chrome erneut geöffnet: Gestaltung wird über das Layout geladen, weisser Dialog mit 760 px Desktopbreite und fester Bildschirmposition. Keine Abhängigkeiten oder Testbedingungen geändert.
+
+## Nachtrag 29.12.2026 — aktueller Organisieren-Stand auf main
+
+Dieser Abschnitt führt den historischen Bericht vom 11.11.2026 nach. Die damaligen Nachweise, die Dialog-Vergrösserung und die damalige Kabinenmenge Economy/Business bleiben als Historie stehen und werden nicht überschrieben.
+
+Auf `main` `b57665063c86276e96be688cab128971c78c5417` gilt für die Organisieren-Flugsuche:
+
+- Die Suche steht unmittelbar nach der Kategorienavigation, immer offen.
+- Anbieterinhalt lädt erst nach einer ausdrücklichen Suchaktion. Das Öffnen des Reiters startet keine Suche.
+- Die Travelpayouts-Ergebnisse erscheinen im Seitenfluss unter dem Formular (`components/trips/organisieren/fluege/Flugergebnisse.tsx`). Es gibt keinen separaten Ergebnisdialog, keine native Vergrösserung in einem Dialog und kein Overlay.
+- Wählbar sind Economy, Premium Economy, Business und First Class. Der Adapter kodiert sie als leer, `w`, `c` und `f`. Unbekannte Kabinen werden abgelehnt; es gibt keine stille Rückstufung auf Economy.
+- Unter der Suchkarte steht derselbe kompakte Hinweis wie in den übrigen vier Organisieren-Reitern: «Preise und Verfügbarkeit beim Anbieter. Buchung erst mit Anbieterbestätigung. Jetnity kann eine Provision erhalten.»
+- Die Drittanbieter-Grenze bleibt: Das offizielle Widget läuft im getrennten Rahmen, Jetnity kopiert keine Angebote in eigene Karten und setzt kein Herz in den fremden Rahmen. Booking.com bleibt der Fallback, wenn kein Widget-Ursprung gesetzt ist.
+- MERKLISTE-M1A bleibt `PREPARED_DISABLED`. Der isolierte Merkliste-Vertrag speichert dieselben kanonischen Kabinen `economy`, `premium_economy`, `business` und `first`, ohne Kontopersistenz und ohne UI-Aktivierung.
+
+Keine Provider-Aktivierung, keine neue Einbettung und keine Änderung der Widget-Herkunft durch diesen Nachtrag.

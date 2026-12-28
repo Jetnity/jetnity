@@ -454,18 +454,33 @@ Was sich mit einem Tippen zurücknehmen lässt, bekommt keinen Zwischenschritt, 
 
 Filter und Statuswahl sind Knöpfe mit `aria-pressed` und dem Attribut `data-wahl`: Chips (`rounded-full`, 44 px hoch) für Filter, ein Segment aus drei gleich breiten Teilen für den eigenen Stand eines Vorbereitungspunkts. Seit 27.11.2026 tragen Chips, Segmente und Tabs die Klasse `.jet-wahl` (`styles/globals.css`): ein Farbpaar je Zustand aus den semantischen Tokens, das mit dem Thema der Shell wechselt (gewählt: `--primary-foreground` auf `--primary`, hell Weiss auf `brand-800`, dunkel Nachtgrün auf Mint; ungewählt: `--muted-foreground` auf der Fläche, beim Zeigen auf `--muted`) und ein Häkchen aus CSS-Linien zeigt die Wahl zusätzlich zur Farbe. Details und Regeln: §6.28. Suche und Filter erscheinen erst, wenn es etwas zu durchsuchen gibt.
 
-### 6.15 Suchleiste in Organisieren (23.12.2026, ADR-0277)
+### 6.15 Suchleiste in Organisieren (23.12.2026, ADR-0277; nachgeführt 29.12.2026)
 
-Alle fünf Suchen in Organisieren benutzen `Suchleiste` (`components/trips/organisieren/suchleiste/`). Die Suche steht zuoberst und immer offen, nie hinter einem Schalter.
+Alle fünf Suchen in Organisieren benutzen `Suchleiste` (`components/trips/organisieren/suchleiste/`). Die Suche steht zuoberst und immer offen, nie hinter einem Schalter. Nach der Kategorienavigation folgt unmittelbar der Suchbereich der gewählten Kategorie (`data-organisieren-suche`). Der gespeicherte Bestand steht nicht mehr in Organisieren.
 
 - **Reihenfolge:** Orte, Daten, ein Popover, Suchen-Knopf (Pille). Auf dem Desktop steht alles in einer Zeile. Mit drei Orten oder einer langen Aktion sind es zwei (`zweizeilig`).
 - **Breite statt Gerät:** Die Anordnung folgt der Containerbreite in rem, also auch grosser Schrift. Schmal steht der Knopf über die volle Breite am Ende; bei sehr wenig Platz entfällt das Kalendersymbol im Datumsfeld, nie der Text.
 - **Ein Popover:** Personen, Zimmer, Reiseklasse und Fahrerangaben liegen je Suche zusammen in einem `Suchpopover`. Das Feld nennt die Auswahl als Text. Anzahlen haben `Zaehler` mit `+/-` und 44-px-Tasten; an der Grenze `aria-disabled`, damit der Fokus bleibt. Ein nicht festgelegter Wert erscheint als Strich, nie als angenommene Zahl. Ist 0 erlaubt, setzt Minus auf dem Strich eine ausdrückliche 0; die Beschriftung sagt es («Kinder auf 0 setzen»). Minus, Zahl und Plus bleiben bei jeder Schriftgrösse in einer Zeile. Werte gelten sofort. Escape, ein Klick daneben und «Übernehmen» schliessen; Escape und «Übernehmen» geben den Fokus zurück.
-- **Bestand:** «Das hast du schon» folgt nach der Suche; ein Sprunglink über der Suche nennt die Anzahl, sobald es etwas gibt.
+- **Reiseklasse:** Die Flugsuche bietet Economy, Premium Economy, Business und First Class. Economy bleibt die Vorgabe. Unbekannte Werte werden abgelehnt.
+- **Kompakter Anbieterhinweis:** Unter jeder der fünf Suchkarten steht genau ein Satz (`ORGANISIEREN_HINWEIS` in `components/trips/LeistungsStatus.tsx`, eingebunden über `Suchabschnitt`): «Preise und Verfügbarkeit beim Anbieter. Buchung erst mit Anbieterbestätigung. Jetnity kann eine Provision erhalten.» Derselbe Hinweis steht in keiner Angebotskarte noch einmal.
+- **Flugergebnisse:** Nach einer ausdrücklichen Suchaktion erscheinen die Travelpayouts-Angebote im Seitenfluss unter dem Formular (`Flugergebnisse`). Es gibt keinen separaten Ergebnisdialog, keine Vollbildfläche und kein Overlay. Beim Öffnen der Kategorie und beim Reiterwechsel lädt kein Anbieterinhalt von selbst.
+- **Drittanbieter-Grenzen:** Travelpayouts, Stay22, Viator, GetYourGuide und DiscoverCars bleiben eingebettete oder weiterleitende Anbieterflächen. Jetnity kopiert deren Angebote nicht in eigene Karten und setzt kein Herz in den fremden Rahmen. Stay22 darf die Hotelkarte weiter in einem Dialog vergrössern; das gilt nicht für die Flugergebnisse.
+- **Bestand im Reiseplan:** Der gruppierte Bestand heisst «In deiner Reise» (`components/trips/reiseplan/InDeinerReise.tsx`). Er steht zugeklappt im Reiseplan, gruppiert Flüge, Unterkünfte, Aktivitäten, Mietwagen und Verbindungen über `organisierenBestand` und öffnet den vorhandenen Eintrag. Eine leere Reise zeigt den Block nicht. Siehe 6.15a.
 - **Merken:** `Merkherz` sitzt oben rechts auf der Karte oder am Kartenbild, 44 px, `aria-pressed` und Füllung für den Zustand. Ist der Stand nicht bekannt, fehlt `aria-pressed`; ein Lesefehler sieht nie wie «nicht gemerkt» aus. Aktivitäten und Mietwagen liegen im Konto, Verbindungen auf dem Gerät; der Hinweistext am Herz sagt es. Auf fremden, eingebetteten Listen gibt es kein Herz.
 - **Kein Löschen am Aktivitätsherz:** Das Herz einer Aktivität merkt nur. Gemerkt heisst die Beschriftung «In deiner Merkliste», nie «Entfernen»; ein weiterer Klick ändert nichts und führt zur Merkliste. Das Herz überdeckt keinen Text: Ohne Kartenbild hält die Karte seinen Platz in rem frei.
 - **Reiter bei sehr grosser Schrift:** Reicht die Breite nicht für zwei Kategorien nebeneinander (unter 13rem), steht jeder Reiter in einer eigenen Zeile. Kein Wort bricht in der Mitte.
-- **Prüfung:** `lib/trips/organisieren/bedienung.browser.test.ts` und `lib/saved-offers/herzen.browser.test.ts` prüfen alle fünf Kategorien in Hell und Dunkel, bei 320 bis 1280 px und mit 200 % Schrift. `ORGANISIEREN_WEBKIT=1` nimmt Playwright-WebKit dazu; das ersetzt keine Abnahme in Safari.
+- **Prüfung:** `lib/trips/organisieren/bedienung.browser.test.ts` und `lib/saved-offers/herzen.browser.test.ts` prüfen alle fünf Kategorien in Hell und Dunkel, bei 320 bis 1280 px und mit 200 % Schrift. `ORGANISIEREN_WEBKIT=1` nimmt Playwright-WebKit dazu; das ersetzt keine Abnahme in Safari. Die eingebetteten Flugergebnisse und der kompakte Hinweis sind zusätzlich in `lib/trips/flug-inline-p1.browser.test.ts` gebunden.
+
+### 6.15a Reiseplan: Bestand, Tagesnavigation und Hinzufügen (nachgeführt 29.12.2026)
+
+Der Reiseplan bleibt eine Fläche. «In deiner Reise» und die Tagesnavigation sind getrennte Blöcke.
+
+- **«In deiner Reise»:** zugeklappter Bestandsblock über dem Planinhalt. Gruppen nur, wenn die Kategorie Einträge hat. Eine Zeile öffnet den vorhandenen Planpunkt und legt nichts neu an.
+- **Tagesnavigation:** `Tagesleiste` bleibt die einzige Tagesleiste. Auf der Route zeigt sie alle Reisetage; im Aufenthalt die Tage dieses Laufs plus «Überblick». Die kanonische Auswahl bleibt der gewählte Tag in `TripWorkspace`. Das lesende Modell ist `tagesvorschauLesen` (`lib/trips/rp02-tagesnavigation-1/`).
+- **Stopp-Vorschau:** Bei gültiger Chronologie zeigt der Tageschip vorhandene Stopps aus den gespeicherten Tageseinträgen, eine ehrliche Restanzahl und bei leerem Tag «Noch frei». Ungültige Chronologie behält den bisherigen Fallback ohne erfundene Vorschau. Die Navigation schreibt nichts.
+- **Plus-Aktionen:** Die bestehenden Knöpfe «Eintrag hinzufügen» auf Route, Aufenthalt und Tag sowie «Verbindung eintragen» auf der Strecke öffnen weiter den vorhandenen Editor. Es gibt kein neues kontextuelles Wahlmenü.
+
+Stand und Grenzen des Masterplans RP-01 bis RP-08: [docs/WORKSPACE_RP_DOC_SYNC_1_2026-12-29.md](docs/WORKSPACE_RP_DOC_SYNC_1_2026-12-29.md).
 
 ### 6.16 Übergänge
 
