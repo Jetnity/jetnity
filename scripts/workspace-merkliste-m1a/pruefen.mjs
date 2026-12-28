@@ -63,7 +63,10 @@ const CODE = /\.(?:[cm]?[jt]sx?)$/
 const IMPORT_ERLAUBT = {
   'lib/saved-offers/merkliste-m1-1/vertrag.ts': [
     'node:crypto',
+    '@/lib/saved-offers/contract',
     '@/lib/saved-offers/merkliste-m1-1/zustand',
+    '@/lib/saved-offers/reference',
+    '@/lib/providers/twelve-go/timetable/schema',
   ],
   'lib/saved-offers/merkliste-m1-1/vertrag.test.ts': [
     'node:assert/strict',
@@ -75,6 +78,7 @@ const IMPORT_ERLAUBT = {
     '@/lib/saved-offers/merkliste-m1-1/fixture',
     '@/lib/saved-offers/merkliste-m1-1/vertrag',
     '@/lib/saved-offers/merkliste-m1-1/zustand',
+    '@/lib/saved-offers/reference',
   ],
   'lib/saved-offers/merkliste-m1-1/fixture.ts': [],
   'lib/saved-offers/merkliste-m1-1/zustand.ts': [],
@@ -213,8 +217,20 @@ const vertrag = readFileSync(join(ROOT, 'lib/saved-offers/merkliste-m1-1/vertrag
 for (const name of ['konkretes_angebot', 'unterkunftssuche', 'flugsuche', 'verbindungshinweis', 'twelve_go']) {
   if (!vertrag.includes(name)) fehler.push(`Vertrag nennt ${name} nicht.`)
 }
-if (/from ['"]@\/lib\/saved-offers\/(actions|contract|reference)/.test(vertrag)) {
-  fehler.push('Vertrag ändert oder koppelt den bestehenden saved_offers-Schreibweg.')
+if (vertrag.includes('@/lib/saved-offers/actions')) {
+  fehler.push('Vertrag koppelt den bestehenden saved_offers-Schreibweg.')
+}
+if (!vertrag.includes('@/lib/saved-offers/reference')) {
+  fehler.push('Vertrag verwendet die kanonische Angebotsreferenz nicht.')
+}
+if (!vertrag.includes('offerReference(')) {
+  fehler.push('Vertrag ruft offerReference nicht auf.')
+}
+if (!vertrag.includes('timetableAnfrageSchema')) {
+  fehler.push('Vertrag verwendet den geprüften 12Go-Ortszuordnungsvertrag nicht.')
+}
+if (!vertrag.includes('merkenVorbereiten(eingabe)')) {
+  fehler.push('Listenaufnahme ist nicht an den ausdrücklichen Merkentscheid gebunden.')
 }
 if (/supabase|saved_offers/.test(vertrag) && /insert|upsert|from\('saved_offers'\)/.test(vertrag)) {
   fehler.push('Vertrag enthält eine Kontoschreibfunktion.')

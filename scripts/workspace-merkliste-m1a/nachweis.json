@@ -1,7 +1,8 @@
 {
-  "auftrag": "MERKLISTE-M1A",
+  "auftrag": "MERKLISTE-M1A-R1",
   "stand": "2026-12-28",
   "basis": "960802ba005a1e7b957bbd01e6f50e7bd6970540",
+  "vorherigerHead": "53080bfe733dbbf24c9423ff091b99644bb16a83",
   "zustand": "PREPARED_DISABLED",
   "quelle": "lib/saved-offers/merkliste-m1-1/vertrag.test.ts",
   "szenarien": [
@@ -19,6 +20,14 @@
     { "id": "M1A-12", "name": "Kein produktiver Verbraucher", "bestanden": true },
     { "id": "M1A-13", "name": "Dauerprüfung ohne historische Exact-Head-Pflicht", "bestanden": true },
     { "id": "M1A-14", "name": "Unabhängige Extra-Datei in isoliertem Klon", "bestanden": true },
-    { "id": "M1A-15", "name": "Unabhängige Bestandsänderung in isoliertem Klon", "bestanden": true }
+    { "id": "M1A-15", "name": "Unabhängige Bestandsänderung in isoliertem Klon", "bestanden": true },
+    { "id": "R01", "name": "Keine Listenaufnahme ohne ausdrücklichen Merkentscheid", "bestanden": true },
+    { "id": "R02", "name": "Widget-Ansicht erzeugt keinen Merkeintrag", "bestanden": true },
+    { "id": "R03", "name": "Unterkunftssuche behält Zielidentität und Suchparameter", "bestanden": true },
+    { "id": "R04", "name": "Gleichnamige Omio-Orte bleiben unterscheidbar", "bestanden": true },
+    { "id": "R05", "name": "12Go folgt dem geprüften Ortszuordnungsvertrag", "bestanden": true },
+    { "id": "R06", "name": "Angebote behalten kanonische offerReference", "bestanden": true },
+    { "id": "R07", "name": "Alle 15 bisherigen M1A-Prüfziele bleiben erhalten", "bestanden": true },
+    { "id": "R08", "name": "Isolation, Prüfmodi und 25/25 Pins", "bestanden": true }
   ]
 }

@@ -4,28 +4,35 @@
 // Verbindungshinweise. Speichert keine Provider-Tokens, keine unnötigen
 // personenbezogenen Daten und erfindet keine Abfahrt, Verfügbarkeit oder
 // Buchungsbestätigung. Es gibt keine Schreibfunktion für das Konto.
+//
+// Konkrete Angebote behalten die kanonische Referenz aus
+// `offerReference()`. Such- und Hinweisidentitäten bleiben davon getrennt.
+// Aufnahme in die In-Memory-Liste verlangt einen ausdrücklichen Merkentscheid.
 
 import { createHash } from 'node:crypto'
 
+import { offerInput, safeOfferUrl } from '@/lib/saved-offers/contract'
 import { MERKLISTE_M1A_ZUSTAND } from '@/lib/saved-offers/merkliste-m1-1/zustand'
+import { offerReference } from '@/lib/saved-offers/reference'
+import { timetableAnfrageSchema } from '@/lib/providers/twelve-go/timetable/schema'
 
 const STAY_WAEHRUNGEN = ['CHF', 'EUR', 'USD', 'GBP', 'CAD', 'AUD'] as const
 const FLUG_ARTEN = ['einfach', 'retour', 'gabel'] as const
 const OMIO_MODI = ['train', 'bus', 'flight', 'ferry'] as const
-const TWELVE_GO_MODI = ['train', 'bus', 'avia', 'van', 'ferry', 'charter'] as const
-const TWELVE_GO_LAENDER = ['TH', 'MY', 'KH', 'VN', 'SG'] as const
 const ANGEBOTS_KATEGORIEN = ['stay', 'flight', 'activity', 'rental_car', 'transfer'] as const
+const ANGEBOTS_QUELLEN = ['manual', 'discovercars'] as const
 
 export type MerkFamilie = 'konkretes_angebot' | 'suche' | 'verbindungshinweis'
 export type SuchArt = 'unterkunftssuche' | 'flugsuche'
 export type HinweisArt = 'omio' | 'twelve_go'
 export type AngebotsKategorie = (typeof ANGEBOTS_KATEGORIEN)[number]
+export type AngebotsQuelle = (typeof ANGEBOTS_QUELLEN)[number]
 export type StayWaehrung = (typeof STAY_WAEHRUNGEN)[number]
 export type FlugArt = (typeof FLUG_ARTEN)[number]
 export type FlugKabine = 'economy' | 'business'
 export type OmioModus = (typeof OMIO_MODI)[number]
-export type TwelveGoModus = (typeof TWELVE_GO_MODI)[number]
-export type TwelveGoLand = (typeof TWELVE_GO_LAENDER)[number]
+export type TwelveGoModus = 'train' | 'bus' | 'avia' | 'van' | 'ferry' | 'charter'
+export type TwelveGoLand = 'TH' | 'MY' | 'KH' | 'VN' | 'SG'
 export type StayPreisfilter = 'total' | 'nightly'
 
 export type MerkWahrheit = {
@@ -42,14 +49,19 @@ export type KonkretesAngebot = {
   kategorie: AngebotsKategorie
   titel: string
   url: string
+  source: AngebotsQuelle
+  offerId: string | null
   startsOn: string | null
   endsOn: string | null
+  startsAt: string | null
+  endsAt: string | null
 }
 
 export type Unterkunftssuche = {
   familie: 'suche'
   art: 'unterkunftssuche'
   ort: string
+  adresse: string
   anreise: string
   abreise: string
   erwachsene: number
@@ -81,6 +93,8 @@ export type Flugsuche = {
 export type OmioHinweis = {
   familie: 'verbindungshinweis'
   art: 'omio'
+  vonId: string
+  nachId: string
   von: string
   nach: string
   datum: string
@@ -94,8 +108,8 @@ export type TwelveGoHinweis = {
   von: string
   nach: string
   modus: TwelveGoModus
-  vonPlaceId: string | null
-  nachPlaceId: string | null
+  vonPlaceId: string
+  nachPlaceId: string
 }
 
 export type MerkEintrag =
@@ -120,8 +134,9 @@ const ERFUNDENE_WAHRHEIT =
   /^(abfahrt|abfahrtszeit|departures?|verfuegbar|verfuegbarkeit|availability|buchung|buchungsbestaetigung|booking_status|bookingStatus|reservierung|bestaetigt|confirmed|preis|price|aktuellerPreis)$/i
 
 const DATUM = /^\d{4}-\d{2}-\d{2}$/
+const ZEIT = /^([01]\d|2[0-3]):[0-5]\d$/
 const IATA = /^[A-Z]{3}$/
-const PLACE_ID = /^geonames:\d+$/
+const OMIO_ORT_ID = /^[A-Za-z0-9:_-]{1,80}$/
 
 function istObjekt(wert: unknown): wert is Record<string, unknown> {
   return !!wert && typeof wert === 'object' && !Array.isArray(wert)
@@ -144,6 +159,16 @@ function datumGueltig(wert: unknown): wert is string {
   return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === wert
 }
 
+function zeitOderNull(wert: unknown): string | null | undefined {
+  if (wert === undefined || wert === null) return null
+  return typeof wert === 'string' && ZEIT.test(wert) ? wert : undefined
+}
+
+function datumOderNull(wert: unknown): string | null | undefined {
+  if (wert === undefined || wert === null) return null
+  return datumGueltig(wert) ? wert : undefined
+}
+
 function ortSchluessel(name: string): string {
   return name.normalize('NFC').toLocaleLowerCase('de-CH').replace(/[ -]+/g, ' ').trim()
 }
@@ -154,18 +179,16 @@ function optionaleKoordinate(wert: unknown, max: number): number | null | undefi
   return wert
 }
 
-function sichereAngebotsUrl(wert: unknown): string | null {
-  if (typeof wert !== 'string' || wert.length > 2048 || /[\s\\]/.test(wert)) return null
+function konkreteAngebotsUrl(wert: unknown): string | null {
+  if (typeof wert !== 'string') return null
+  const url = safeOfferUrl(wert)
+  if (!url) return null
   try {
-    const u = new URL(wert)
-    if (u.protocol !== 'https:' || u.username || u.password || u.port || !u.hostname.includes('.') || u.hostname.endsWith('.local') || /^[\d.]+$/.test(u.hostname) || u.hostname.startsWith('[')) return null
-    if ([...u.searchParams.keys()].some((k) => /^(access_?token|refresh_?token|api_?key|authorization|password|secret|code)$/i.test(k))) return null
-    if (u.pathname === '/' || /\/(search|searchresults|embed)(\.|\/|$)/i.test(u.pathname)) return null
-    u.hash = ''
-    return u.href
+    if (/\/embed(\.|\/|$)/i.test(new URL(url).pathname)) return null
   } catch {
     return null
   }
+  return url
 }
 
 function verboteneFelder(wert: unknown, pfad = ''): string | null {
@@ -240,15 +263,23 @@ export function merkBeschriftung(eintrag: MerkEintrag): string {
   return `Konkretes Angebot: ${eintrag.titel}`
 }
 
-function identitaetsTeile(eintrag: MerkEintrag): unknown[] {
-  if (eintrag.familie === 'konkretes_angebot') {
-    return ['konkretes_angebot', eintrag.kategorie, eintrag.url, eintrag.startsOn, eintrag.endsOn]
+function angebotTiming(eintrag: KonkretesAngebot) {
+  return {
+    starts_on: eintrag.startsOn,
+    ends_on: eintrag.endsOn,
+    starts_at: eintrag.startsAt,
+    ends_at: eintrag.endsAt,
   }
+}
+
+function identitaetsTeile(eintrag: MerkEintrag): unknown[] {
   if (eintrag.familie === 'suche' && eintrag.art === 'unterkunftssuche') {
     return [
       'suche',
       'unterkunftssuche',
-      ortSchluessel(eintrag.ort),
+      ortSchluessel(eintrag.adresse),
+      eintrag.latitude,
+      eintrag.longitude,
       eintrag.anreise,
       eintrag.abreise,
       eintrag.erwachsene,
@@ -258,8 +289,6 @@ function identitaetsTeile(eintrag: MerkEintrag): unknown[] {
       eintrag.sterne,
       eintrag.bewertung,
       eintrag.preisdarstellung,
-      eintrag.latitude,
-      eintrag.longitude,
     ]
   }
   if (eintrag.familie === 'suche' && eintrag.art === 'flugsuche') {
@@ -279,21 +308,27 @@ function identitaetsTeile(eintrag: MerkEintrag): unknown[] {
     ]
   }
   if (eintrag.familie === 'verbindungshinweis' && eintrag.art === 'omio') {
-    return ['verbindungshinweis', 'omio', ortSchluessel(eintrag.von), ortSchluessel(eintrag.nach), eintrag.datum, eintrag.modus]
+    return ['verbindungshinweis', 'omio', eintrag.vonId, eintrag.nachId, eintrag.datum, eintrag.modus]
   }
-  return [
-    'verbindungshinweis',
-    'twelve_go',
-    eintrag.land,
-    ortSchluessel(eintrag.von),
-    ortSchluessel(eintrag.nach),
-    eintrag.modus,
-    eintrag.vonPlaceId,
-    eintrag.nachPlaceId,
-  ]
+  if (eintrag.familie === 'verbindungshinweis' && eintrag.art === 'twelve_go') {
+    return [
+      'verbindungshinweis',
+      'twelve_go',
+      eintrag.land,
+      eintrag.vonPlaceId,
+      eintrag.nachPlaceId,
+      eintrag.modus,
+    ]
+  }
+  return ['unbekannt']
 }
 
 export function merkIdentitaet(eintrag: MerkEintrag): string {
+  if (eintrag.familie === 'konkretes_angebot') {
+    const ref = eintrag.source === 'discovercars' ? eintrag.offerId : eintrag.url
+    if (!ref) return ''
+    return offerReference(eintrag.source, ref, angebotTiming(eintrag))
+  }
   return createHash('sha256').update(JSON.stringify(identitaetsTeile(eintrag))).digest('hex')
 }
 
@@ -306,28 +341,57 @@ function konkreteAngebotLesen(roh: Record<string, unknown>): MerkPruefung {
   if (typeof kategorie !== 'string' || !(ANGEBOTS_KATEGORIEN as readonly string[]).includes(kategorie)) {
     return { ok: false, grund: 'Unbekannte Angebotskategorie.' }
   }
+  const source = roh.source === undefined ? 'manual' : roh.source
+  if (typeof source !== 'string' || !(ANGEBOTS_QUELLEN as readonly string[]).includes(source)) {
+    return { ok: false, grund: 'Unbekannte Angebotsquelle.' }
+  }
   const titel = text(roh.titel, 200)
   if (!titel) return { ok: false, grund: 'Bitte benenne das konkrete Angebot.' }
-  const url = sichereAngebotsUrl(roh.url)
+  const url = konkreteAngebotsUrl(roh.url)
   if (!url) return { ok: false, grund: 'Bitte verwende den HTTPS-Link zum konkreten Angebot, ohne Zugangsdaten oder Suchseite.' }
-  const startsOn = roh.startsOn === undefined || roh.startsOn === null ? null : roh.startsOn
-  const endsOn = roh.endsOn === undefined || roh.endsOn === null ? null : roh.endsOn
-  if (startsOn !== null && !datumGueltig(startsOn)) return { ok: false, grund: 'Ungültiges Anfangsdatum.' }
-  if (endsOn !== null && !datumGueltig(endsOn)) return { ok: false, grund: 'Ungültiges Enddatum.' }
+  const startsOn = datumOderNull(roh.startsOn)
+  const endsOn = datumOderNull(roh.endsOn)
+  const startsAt = zeitOderNull(roh.startsAt)
+  const endsAt = zeitOderNull(roh.endsAt)
+  if (startsOn === undefined || endsOn === undefined) return { ok: false, grund: 'Ungültiges Angebotsdatum.' }
+  if (startsAt === undefined || endsAt === undefined) return { ok: false, grund: 'Ungültige Angebotszeit.' }
+  const parsed = offerInput.safeParse({
+    category: kategorie,
+    title: titel,
+    url,
+    destination: null,
+    starts_on: startsOn,
+    ends_on: endsOn,
+    starts_at: startsAt,
+    ends_at: endsAt,
+    start_timezone: null,
+    end_timezone: null,
+  })
+  if (!parsed.success) return { ok: false, grund: parsed.error.issues[0]?.message ?? 'Das konkrete Angebot ist ungültig.' }
+  const offerId = source === 'discovercars' ? text(roh.offerId, 300) : null
+  if (source === 'discovercars' && !offerId) return { ok: false, grund: 'DiscoverCars-Angebote brauchen die bestehende Angebotskennung.' }
+  if (source === 'manual' && roh.offerId !== undefined && roh.offerId !== null) {
+    return { ok: false, grund: 'Manuelle Angebote verwenden die bestehende URL-Referenz.' }
+  }
   const eintrag: KonkretesAngebot = {
     familie: 'konkretes_angebot',
-    kategorie: kategorie as AngebotsKategorie,
-    titel,
-    url,
-    startsOn,
-    endsOn,
+    kategorie: parsed.data.category,
+    titel: parsed.data.title,
+    url: parsed.data.url,
+    source: source as AngebotsQuelle,
+    offerId,
+    startsOn: parsed.data.starts_on,
+    endsOn: parsed.data.ends_on,
+    startsAt: parsed.data.starts_at,
+    endsAt: parsed.data.ends_at,
   }
   return fertig(eintrag)
 }
 
 function unterkunftssucheLesen(roh: Record<string, unknown>): MerkPruefung {
   const ort = text(roh.ort, 200)
-  if (!ort) return { ok: false, grund: 'Bitte wähle ein Reiseziel aus.' }
+  const adresse = text(roh.adresse, 300)
+  if (!ort || !adresse) return { ok: false, grund: 'Bitte wähle ein Reiseziel mit der bestehenden Stay22-Adresse.' }
   if (!datumGueltig(roh.anreise) || !datumGueltig(roh.abreise) || roh.abreise <= roh.anreise) {
     return { ok: false, grund: 'Bitte wähle eine gültige An- und Abreise. Die Abreise muss nach der Anreise liegen.' }
   }
@@ -364,6 +428,7 @@ function unterkunftssucheLesen(roh: Record<string, unknown>): MerkPruefung {
     familie: 'suche',
     art: 'unterkunftssuche',
     ort,
+    adresse,
     anreise: roh.anreise,
     abreise: roh.abreise,
     erwachsene,
@@ -438,10 +503,15 @@ function flugsucheLesen(roh: Record<string, unknown>): MerkPruefung {
 }
 
 function omioLesen(roh: Record<string, unknown>): MerkPruefung {
+  const vonId = text(roh.vonId, 80)
+  const nachId = text(roh.nachId, 80)
   const von = text(roh.von, 80)
   const nach = text(roh.nach, 80)
+  if (!vonId || !nachId || !OMIO_ORT_ID.test(vonId) || !OMIO_ORT_ID.test(nachId)) {
+    return { ok: false, grund: 'Omio-Hinweise brauchen die bestehenden Katalog-Ortsidentitäten.' }
+  }
   if (!von || !nach) return { ok: false, grund: 'Bitte wähle Abfahrts- und Ankunftsort.' }
-  if (ortSchluessel(von) === ortSchluessel(nach)) return { ok: false, grund: 'Abfahrt und Ankunft müssen verschieden sein.' }
+  if (vonId === nachId) return { ok: false, grund: 'Abfahrt und Ankunft müssen verschieden sein.' }
   if (!datumGueltig(roh.datum)) return { ok: false, grund: 'Bitte wähle ein gültiges Reisedatum.' }
   if (typeof roh.modus !== 'string' || !(OMIO_MODI as readonly string[]).includes(roh.modus)) {
     return { ok: false, grund: 'Bitte wähle Zug, Bus, Flug oder Fähre.' }
@@ -449,6 +519,8 @@ function omioLesen(roh: Record<string, unknown>): MerkPruefung {
   const eintrag: OmioHinweis = {
     familie: 'verbindungshinweis',
     art: 'omio',
+    vonId,
+    nachId,
     von,
     nach,
     datum: roh.datum,
@@ -461,36 +533,30 @@ function twelveGoLesen(roh: Record<string, unknown>): MerkPruefung {
   if (roh.datum !== undefined && roh.datum !== null) {
     return { ok: false, grund: 'Ein 12Go-Fahrplanhinweis gilt nicht für einen bestimmten Reisetag.' }
   }
-  const von = text(roh.von, 80)
-  const nach = text(roh.nach, 80)
-  if (!von || !nach) return { ok: false, grund: 'Bitte wähle Abfahrts- und Ankunftsort.' }
-  if (ortSchluessel(von) === ortSchluessel(nach)) return { ok: false, grund: 'Abfahrt und Ankunft müssen verschieden sein.' }
-  if (typeof roh.land !== 'string' || !(TWELVE_GO_LAENDER as readonly string[]).includes(roh.land)) {
-    return { ok: false, grund: 'Bitte wähle ein geprüftes 12Go-Land.' }
+  if (typeof roh.modus !== 'string') return { ok: false, grund: 'Bitte wähle ein 12Go-Verkehrsmittel.' }
+  const anfrage = timetableAnfrageSchema.safeParse({
+    country: roh.land,
+    from: roh.von,
+    to: roh.nach,
+    fromPlaceId: roh.vonPlaceId,
+    toPlaceId: roh.nachPlaceId,
+  })
+  if (!anfrage.success) {
+    return { ok: false, grund: '12Go-Hinweise brauchen die geprüfte Zuordnung von Ortsidentität, Name und Land.' }
   }
-  if (typeof roh.modus !== 'string' || !(TWELVE_GO_MODI as readonly string[]).includes(roh.modus)) {
+  const modus = roh.modus
+  if (!['train', 'bus', 'avia', 'van', 'ferry', 'charter'].includes(modus)) {
     return { ok: false, grund: 'Bitte wähle ein 12Go-Verkehrsmittel.' }
-  }
-  const vonPlaceId = roh.vonPlaceId === undefined || roh.vonPlaceId === null ? null : roh.vonPlaceId
-  const nachPlaceId = roh.nachPlaceId === undefined || roh.nachPlaceId === null ? null : roh.nachPlaceId
-  if (vonPlaceId !== null && (typeof vonPlaceId !== 'string' || !PLACE_ID.test(vonPlaceId))) {
-    return { ok: false, grund: 'Unbekannte Ortskennung.' }
-  }
-  if (nachPlaceId !== null && (typeof nachPlaceId !== 'string' || !PLACE_ID.test(nachPlaceId))) {
-    return { ok: false, grund: 'Unbekannte Ortskennung.' }
-  }
-  if (vonPlaceId && nachPlaceId && vonPlaceId === nachPlaceId) {
-    return { ok: false, grund: 'Abfahrt und Ankunft müssen verschieden sein.' }
   }
   const eintrag: TwelveGoHinweis = {
     familie: 'verbindungshinweis',
     art: 'twelve_go',
-    land: roh.land as TwelveGoLand,
-    von,
-    nach,
-    modus: roh.modus as TwelveGoModus,
-    vonPlaceId,
-    nachPlaceId,
+    land: anfrage.data.country,
+    von: anfrage.data.from,
+    nach: anfrage.data.to,
+    modus: modus as TwelveGoModus,
+    vonPlaceId: anfrage.data.fromPlaceId,
+    nachPlaceId: anfrage.data.toPlaceId,
   }
   return fertig(eintrag)
 }
@@ -530,8 +596,8 @@ export function merkenVorbereiten(eingabe: unknown): MerkPruefung {
   return merkEintragPruefen(eingabe.eintrag)
 }
 
-export function listeAufnehmen(liste: readonly MerkEintrag[], roh: unknown): MerkAufnahme {
-  const geprueft = merkEintragPruefen(roh)
+export function listeAufnehmen(liste: readonly MerkEintrag[], eingabe: unknown): MerkAufnahme {
+  const geprueft = merkenVorbereiten(eingabe)
   if (!geprueft.ok) return geprueft
   const bestehend = liste.find((eintrag) => istDuplikat(eintrag, geprueft.eintrag)) ?? null
   if (bestehend) {

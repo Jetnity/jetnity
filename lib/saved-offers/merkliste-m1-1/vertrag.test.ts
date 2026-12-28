@@ -6,17 +6,23 @@ import { join, relative } from 'node:path'
 import test from 'node:test'
 
 import {
+  ausdruecklich,
   bookingSuchseiteAlsAngebot,
   flugsucheEinfach,
   flugsucheZrhBkk,
+  konkreteAktivitaet,
   konkreterFlug,
+  konkreterMietwagen,
   konkretesHotel,
   omioBus,
   omioZug,
+  omioZuerichUs,
   staySuchseiteAlsAngebot,
   twelveGoBus,
+  twelveGoKohChang,
   twelveGoZug,
   unterkunftssucheZuerich,
+  unterkunftssucheZuerichAndereAdresse,
   unterkunftssucheZuerichOhneKoordinaten,
 } from '@/lib/saved-offers/merkliste-m1-1/fixture'
 import {
@@ -31,6 +37,7 @@ import {
   merkWahrheit,
 } from '@/lib/saved-offers/merkliste-m1-1/vertrag'
 import { MERKLISTE_M1A_ZUSTAND } from '@/lib/saved-offers/merkliste-m1-1/zustand'
+import { offerReference } from '@/lib/saved-offers/reference'
 
 const PRODUKTIVE_WURZELN = ['app', 'components', 'hooks', 'lib', 'types', 'config', 'utils', 'styles', 'apps', 'widgets', 'supabase']
 const EIGENES_MODUL = 'lib/saved-offers/merkliste-m1-1/'
@@ -68,6 +75,10 @@ function geprueft(roh: unknown) {
     assert.fail(ergebnis.grund)
   }
   return ergebnis
+}
+
+function merken(liste: readonly ReturnType<typeof geprueft>['eintrag'][], eintrag: unknown) {
+  return listeAufnehmen(liste, ausdruecklich(eintrag))
 }
 
 function isolierterCheckout(mitNodeModules = false): string {
@@ -146,7 +157,7 @@ test('M1A-3 gespeicherte Suchen sind von einzelnen Angeboten unterscheidbar', ()
 
 test('M1A-4 Identität ist reproduzierbar und unabhängig von der Schreibweise des Orts', () => {
   const a = geprueft(unterkunftssucheZuerich)
-  const b = geprueft({ ...unterkunftssucheZuerich, ort: '  Zürich  ' })
+  const b = geprueft({ ...unterkunftssucheZuerich, ort: '  Zürich  ', adresse: '  Zürich, Schweiz  ' })
   const c = geprueft({ ...omioZug, von: 'zürich', nach: 'mailand' })
   const d = geprueft(omioZug)
   assert.equal(a.identitaet, b.identitaet)
@@ -156,16 +167,16 @@ test('M1A-4 Identität ist reproduzierbar und unabhängig von der Schreibweise d
 })
 
 test('M1A-5 Duplikate derselben Merkart erzeugen keinen zweiten Eintrag', () => {
-  const erste = listeAufnehmen([], unterkunftssucheZuerich)
+  const erste = merken([], unterkunftssucheZuerich)
   assert.equal(erste.ok, true)
   if (!erste.ok) return
   assert.equal(erste.aufgenommen, true)
-  const zweite = listeAufnehmen(erste.liste, { ...unterkunftssucheZuerich, ort: 'Zürich' })
+  const zweite = merken(erste.liste, { ...unterkunftssucheZuerich, ort: 'Zürich' })
   assert.equal(zweite.ok, true)
   if (!zweite.ok) return
   assert.equal(zweite.aufgenommen, false)
   assert.equal(zweite.liste.length, 1)
-  const andereSuche = listeAufnehmen(zweite.liste, unterkunftssucheZuerichOhneKoordinaten)
+  const andereSuche = merken(zweite.liste, unterkunftssucheZuerichOhneKoordinaten)
   assert.equal(andereSuche.ok, true)
   if (!andereSuche.ok) return
   assert.equal(andereSuche.aufgenommen, true)
@@ -173,15 +184,15 @@ test('M1A-5 Duplikate derselben Merkart erzeugen keinen zweiten Eintrag', () => 
 })
 
 test('M1A-6 Omio-Modi derselben Strecke bleiben getrennte Hinweise', () => {
-  const zug = listeAufnehmen([], omioZug)
+  const zug = merken([], omioZug)
   assert.equal(zug.ok, true)
   if (!zug.ok) return
-  const bus = listeAufnehmen(zug.liste, omioBus)
+  const bus = merken(zug.liste, omioBus)
   assert.equal(bus.ok, true)
   if (!bus.ok) return
   assert.equal(bus.aufgenommen, true)
   assert.equal(bus.liste.length, 2)
-  const nochmal = listeAufnehmen(bus.liste, omioZug)
+  const nochmal = merken(bus.liste, omioZug)
   assert.equal(nochmal.ok, true)
   if (!nochmal.ok) return
   assert.equal(nochmal.aufgenommen, false)
@@ -246,7 +257,7 @@ test('M1A-11 ungültige Suchen und Hinweise bleiben abgelehnt', () => {
   assert.equal(merkEintragPruefen({ ...unterkunftssucheZuerich, abreise: unterkunftssucheZuerich.anreise }).ok, false)
   assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, nach: 'ZRH' }).ok, false)
   assert.equal(merkEintragPruefen({ ...flugsucheEinfach, rueck: '2027-06-03' }).ok, false)
-  assert.equal(merkEintragPruefen({ ...omioZug, nach: 'Zürich' }).ok, false)
+  assert.equal(merkEintragPruefen({ ...omioZug, nachId: omioZug.vonId }).ok, false)
   assert.equal(merkEintragPruefen({ ...twelveGoZug, land: 'DE' }).ok, false)
   assert.equal(merkEintragPruefen({ familie: 'suche', art: 'mietwagensuche' }).ok, false)
 })
@@ -304,5 +315,144 @@ test('M1A-15 unabhängige Bestandsänderung blockiert die dauerhafte Regression 
     assert.match(dauerhaft.ausgabe, /MERKLISTE-M1A Dauerprüfung bestanden/)
   } finally {
     rmSync(wurzel, { recursive: true, force: true })
+  }
+})
+
+test('R01 keine Listenaufnahme ohne ausdrücklichen Merkentscheid', () => {
+  assert.equal(merkEintragPruefen(unterkunftssucheZuerich).ok, true)
+  assert.equal(listeAufnehmen([], unterkunftssucheZuerich).ok, false)
+  assert.equal(listeAufnehmen([], { ausdruecklich: false, eintrag: omioZug }).ok, false)
+  assert.equal(listeAufnehmen([], { eintrag: twelveGoZug }).ok, false)
+  const aufgenommen = merken([], unterkunftssucheZuerich)
+  assert.equal(aufgenommen.ok, true)
+  if (!aufgenommen.ok) return
+  assert.equal(aufgenommen.aufgenommen, true)
+})
+
+test('R02 Widget-Ansicht erzeugt keinen Merkeintrag', () => {
+  assert.equal(merkenVorbereiten({ ausdruecklich: true, quelle: 'widget_ansicht', eintrag: unterkunftssucheZuerich }).ok, false)
+  assert.equal(listeAufnehmen([], { ausdruecklich: true, quelle: 'widget_ansicht', eintrag: unterkunftssucheZuerich }).ok, false)
+  assert.equal(listeAufnehmen([], { ausdruecklich: true, quelle: 'iframe', eintrag: flugsucheZrhBkk }).ok, false)
+})
+
+test('R03 dieselbe Unterkunftssuche behält Zielidentität und Suchparameter', () => {
+  const suche = geprueft(unterkunftssucheZuerich)
+  assert.equal(suche.eintrag.familie, 'suche')
+  if (suche.eintrag.familie !== 'suche' || suche.eintrag.art !== 'unterkunftssuche') return
+  assert.equal(suche.eintrag.adresse, 'Zürich, Schweiz')
+  assert.equal(suche.eintrag.latitude, 47.3769)
+  assert.equal(suche.eintrag.longitude, 8.5417)
+  assert.equal(suche.eintrag.anreise, '2027-05-20')
+  assert.equal(suche.eintrag.abreise, '2027-05-25')
+  assert.equal(merkEintragPruefen({ ...unterkunftssucheZuerich, adresse: undefined }).ok, false)
+  const ohneName = geprueft({ ...unterkunftssucheZuerich, ort: 'Zuerich' })
+  assert.equal(ohneName.identitaet, suche.identitaet)
+  const andereAdresse = geprueft(unterkunftssucheZuerichAndereAdresse)
+  assert.equal(istDuplikat(suche.eintrag, andereAdresse.eintrag), false)
+})
+
+test('R04 gleichnamige unterschiedliche Omio-Orte bleiben unterscheidbar', () => {
+  const ch = geprueft(omioZug)
+  const us = geprueft(omioZuerichUs)
+  assert.equal(ch.eintrag.familie, 'verbindungshinweis')
+  assert.equal(us.eintrag.familie, 'verbindungshinweis')
+  if (ch.eintrag.familie !== 'verbindungshinweis' || ch.eintrag.art !== 'omio') return
+  if (us.eintrag.familie !== 'verbindungshinweis' || us.eintrag.art !== 'omio') return
+  assert.equal(ch.eintrag.von, us.eintrag.von)
+  assert.notEqual(ch.eintrag.vonId, us.eintrag.vonId)
+  assert.equal(istDuplikat(ch.eintrag, us.eintrag), false)
+  assert.equal(merkEintragPruefen({ ...omioZug, vonId: undefined }).ok, false)
+})
+
+test('R05 12Go-Hinweise entsprechen dem bestehenden geprüften Ortszuordnungsvertrag', () => {
+  const hinweis = geprueft(twelveGoZug)
+  assert.equal(hinweis.eintrag.familie, 'verbindungshinweis')
+  if (hinweis.eintrag.familie !== 'verbindungshinweis' || hinweis.eintrag.art !== 'twelve_go') return
+  assert.equal(hinweis.eintrag.vonPlaceId, 'geonames:1609350')
+  assert.equal(hinweis.eintrag.nachPlaceId, 'geonames:1151254')
+  assert.equal(geprueft(twelveGoKohChang).eintrag.familie, 'verbindungshinweis')
+  assert.equal(merkEintragPruefen({ ...twelveGoZug, vonPlaceId: null, nachPlaceId: null }).ok, false)
+  assert.equal(merkEintragPruefen({ ...twelveGoZug, von: 'Phuket', vonPlaceId: 'geonames:1609350' }).ok, false)
+  assert.equal(merkEintragPruefen({ ...twelveGoZug, nachPlaceId: 'geonames:9999999' }).ok, false)
+})
+
+test('R06 bestehende Angebotsreferenzen behalten ihre kanonische Identität und Duplikatregel', () => {
+  const hotel = geprueft(konkretesHotel)
+  const aktivitaet = geprueft(konkreteAktivitaet)
+  const mietwagen = geprueft(konkreterMietwagen)
+  assert.equal(
+    hotel.identitaet,
+    offerReference('manual', hotel.eintrag.familie === 'konkretes_angebot' ? hotel.eintrag.url : '', {
+      starts_on: konkretesHotel.startsOn,
+      ends_on: konkretesHotel.endsOn,
+      starts_at: null,
+      ends_at: null,
+    }),
+  )
+  assert.equal(
+    aktivitaet.identitaet,
+    offerReference('manual', konkreteAktivitaet.url, {
+      starts_on: null,
+      ends_on: null,
+      starts_at: null,
+      ends_at: null,
+    }),
+  )
+  assert.equal(
+    mietwagen.identitaet,
+    offerReference('discovercars', konkreterMietwagen.offerId, {
+      starts_on: konkreterMietwagen.startsOn,
+      ends_on: konkreterMietwagen.endsOn,
+      starts_at: konkreterMietwagen.startsAt,
+      ends_at: konkreterMietwagen.endsAt,
+    }),
+  )
+  const erste = merken([], konkretesHotel)
+  assert.equal(erste.ok, true)
+  if (!erste.ok) return
+  const zweite = merken(erste.liste, { ...konkretesHotel, titel: 'Anderer Titel' })
+  assert.equal(zweite.ok, true)
+  if (!zweite.ok) return
+  assert.equal(zweite.aufgenommen, false)
+  const suche = geprueft(unterkunftssucheZuerich)
+  assert.notEqual(hotel.identitaet, suche.identitaet)
+})
+
+test('R07 alle 15 bisherigen M1A-Prüfziele bleiben erhalten', () => {
+  const namen = [
+    'M1A-1',
+    'M1A-2',
+    'M1A-3',
+    'M1A-4',
+    'M1A-5',
+    'M1A-6',
+    'M1A-7',
+    'M1A-8',
+    'M1A-9',
+    'M1A-10',
+    'M1A-11',
+    'M1A-12',
+    'M1A-13',
+    'M1A-14',
+    'M1A-15',
+  ]
+  const quelle = readFileSync('lib/saved-offers/merkliste-m1-1/vertrag.test.ts', 'utf8')
+  for (const name of namen) assert.equal(quelle.includes(`test('${name} `), true)
+})
+
+test('R08 Isolation, getrennte Prüfmodi und 25 geschützte Pins bleiben PASS', () => {
+  const pruefung = readFileSync('scripts/workspace-merkliste-m1a/pruefen.mjs', 'utf8')
+  assert.equal(pruefung.includes('--historisch'), true)
+  assert.equal(pruefung.includes('--root'), true)
+  const dauerhaft = execFileSync('node', ['scripts/workspace-merkliste-m1a/pruefen.mjs'], { encoding: 'utf8' })
+  assert.match(dauerhaft, /MERKLISTE-M1A Dauerprüfung bestanden/)
+  assert.match(dauerhaft, /Modus: dauerhaft/)
+  const hashes = JSON.parse(readFileSync('scripts/workspace-merkliste-m1a/geschuetzte-hashes.json', 'utf8')) as {
+    dateien: Record<string, { blob: string }>
+  }
+  assert.equal(Object.keys(hashes.dateien).length, 25)
+  for (const [pfad, erwartet] of Object.entries(hashes.dateien)) {
+    const blob = execFileSync('git', ['hash-object', pfad], { encoding: 'utf8' }).trim()
+    assert.equal(blob, erwartet.blob, pfad)
   }
 })

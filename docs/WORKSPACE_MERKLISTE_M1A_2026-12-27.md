@@ -1,10 +1,12 @@
 # MERKLISTE-M1A – Isolierter Such- und Verbindungshinweis-Vertrag
 
 Stand: 28. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 14», MERKLISTE-M1A  
+Auftrag: «Jetnity Arbeitsplan Update 14», MERKLISTE-M1A und Nacharbeit MERKLISTE-M1A-R1  
 Zustand: `PREPARED_DISABLED`  
 Branch: `cursor/workspace-merkliste-m1a-4507`  
+PR: #1416  
 Basis: `960802ba005a1e7b957bbd01e6f50e7bd6970540` (Merge von PR #1414)  
+Vorheriger Head: `53080bfe733dbbf24c9423ff091b99644bb16a83`  
 Post-Merge Main-CI laut Auftrag: #5449 / Run `52190255420`, 12/12 SUCCESS  
 Kosten: CHF 0  
 Ready/Merge/Deploy: nein
@@ -34,7 +36,7 @@ Kein produktiver Verbraucher. Keine Datenbankmigration. Keine Schreibfunktion f�
 | `suche` | `unterkunftssuche`, `flugsuche` | ausdrücklich gespeicherte Suche, kein einzelnes Hotel und keine einzelne Verbindung |
 | `verbindungshinweis` | `omio`, `twelve_go` | Richtwert oder Fahrplanhinweis, keine Abfahrt und keine Reservierung |
 
-Nur `merkenVorbereiten()` mit `ausdruecklich: true` nimmt eine Suche oder einen Hinweis an. Das blosse Anzeigen eines Stay22- oder Flugrahmens merkt nichts.
+`merkEintragPruefen()` validiert nur. `merkenVorbereiten()` und `listeAufnehmen()` verlangen `ausdruecklich: true`. Das blosse Anzeigen eines Stay22- oder Flugrahmens merkt nichts. Die In-Memory-Aufnahme ist an den erfolgreich geprüften Merkentscheid gebunden.
 
 Beschriftungen machen die Trennung sichtbar:
 
@@ -45,12 +47,12 @@ Beschriftungen machen die Trennung sichtbar:
 
 ## Identität und Duplikate
 
-Die Identität ist ein SHA-256 über kanonische Felder. Familie und Art stehen immer am Anfang, damit eine Unterkunftssuche nie mit einem Hotelangebot und ein Omio-Hinweis nie mit einem 12Go-Hinweis zusammenfällt.
+Konkrete Angebote verwenden unverändert `offerReference()` aus `lib/saved-offers/reference.ts`. M1A führt keine zweite Angebotsidentität ein. Such- und Hinweisidentitäten bleiben SHA-256 über eigene kanonische Felder und fallen nie mit einer Angebotsreferenz zusammen.
 
-- Unterkunftssuche: Ort, Anreise, Abreise, Gäste, Zimmer, Währung, Filter, optionale Koordinaten
+- Unterkunftssuche: Stay22-Adresse, optionale Koordinaten, Anreise, Abreise, Gäste, Zimmer, Währung, Filter. Der Ortsname allein reicht nicht.
 - Flugsuche: Flugart, Flughäfen, Daten, Reisende, Kabine
-- Omio: Orte, Datum, Modus. Zug und Bus derselben Strecke bleiben zwei Hinweise
-- 12Go: Land, Orte, Modus, optionale GeoNames-IDs. Kein Reisetag
+- Omio: bestehende Katalog-Orts-IDs, Datum, Modus. Gleichnamige Orte mit verschiedener Katalog-ID bleiben getrennt
+- 12Go: geprüfte Zuordnung aus `timetableAnfrageSchema` (Land, Name, GeoNames-ID). Kein Reisetag. Das verifizierte Gebiet wird nicht erweitert
 
 `listeAufnehmen()` legt denselben Eintrag kein zweites Mal an und gibt den bestehenden zurück. Das ist ein In-Memory-Vertrag, keine Kontoschreibfunktion.
 
@@ -107,6 +109,12 @@ Gegenproben mit zusätzlichen Dateien oder geänderten Bestandsdateien laufen nu
 - kein Eingriff in Stay22, Travelpayouts, Viator, GetYourGuide, Omio-`localStorage` oder 12Go-Karten
 - kein Ready, kein Merge, kein Deploy
 
+## R1
+
+- R1.1: `listeAufnehmen()` nimmt nur nach erfolgreichem `merkenVorbereiten()` auf.
+- R1.2: Stay22-Adresse, Omio-Katalog-IDs und 12Go-Zuordnungen bleiben erhalten. Keine zweite Ortsauflösung, keine Provider-Aufrufe.
+- R1.3: Konkrete Angebote behalten `offerReference()`. `zustand.ts` und `geschuetzte-hashes.json` bleiben byte-identisch zur Basis.
+
 ## Offene Punkte
 
 - Kontopersistenz der vier Merkarten bleibt ein späterer Slice und kann ein Schema-/RLS-Gate berühren.
@@ -115,4 +123,4 @@ Gegenproben mit zusätzlichen Dateien oder geänderten Bestandsdateien laufen nu
 
 ## Nächster Schritt
 
-STOP zur unabhängigen Exact-Head-Abnahme durch «Jetnity Arbeitsplan Update 14».
+STOP zur erneuten unabhängigen Exact-Head-Abnahme durch «Jetnity Arbeitsplan Update 14».
