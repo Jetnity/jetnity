@@ -7,7 +7,7 @@ import type { GruppenErgebnis, Laufbericht, Pruefstatus, SzenarioErgebnis } from
 
 const ROOT = process.cwd()
 const EVIDENCE = join(ROOT, 'scripts/workspace-intelligence-audit-1/evidence')
-const BASIS = 'c9016ecb13e7fce73e254a50da6b67cff2f63bb1'
+const BASIS = '02f5b569d7862dc5b6cdfce925b30e2be36a220e'
 
 const KANONISCH = [
   'lib/trips/trip-audit-v1/audit.ts',

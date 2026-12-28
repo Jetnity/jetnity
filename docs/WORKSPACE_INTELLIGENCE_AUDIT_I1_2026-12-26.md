@@ -1,10 +1,12 @@
 # TW9-I1 Workspace-Intelligence-Audit
 
-Stand: 26.12.2026  
+Stand: 28.12.2026  
 Auftrag: verbindlicher TL-Auftrag A aus «Jetnity Arbeitsplan Update 14» – TW9-I1 Workspace-Intelligence-Audit  
 Nacharbeit: CHANGES REQUIRED I1-R1 auf PR #1392  
+Synchronisation: TW9-I1-SYNC-1 auf PR #1392  
 Art: Offline-Prüfung der bestehenden intelligenten Reiseplanung. Keine Produktkorrektur. Kein Ready, kein Merge, kein Deploy.  
-Ausgangsbasis: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
+Ursprüngliche Ausgangsbasis: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
+Aktuelle Zielbasis: `main` `02f5b569d7862dc5b6cdfce925b30e2be36a220e`  
 Branch: `feat/workspace-intelligence-audit-i1-20261226`  
 Vorgänger: TW9-Evidence-Paket [PR #1373](https://github.com/Jetnity/jetnity/pull/1373), zwölf Prüfgruppen aus [WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md](WORKSPACE_TW9_GESAMTPRUEFUNG_2026-12-23.md)
 
@@ -33,7 +35,7 @@ Der Runner unterscheidet drei Gesamtergebnisse:
 
 ## 3. Ergebnisübersicht
 
-Zahlen stammen aus dem erneuten Offline-Lauf nach I1-R1.
+Zahlen stammen aus dem erneuten Offline-Lauf nach TW9-I1-SYNC-1 auf der Zielbasis `main` `02f5b569d7862dc5b6cdfce925b30e2be36a220e`.
 
 | Aussage | Status |
 | --- | --- |
@@ -78,6 +80,24 @@ Zahlen stammen aus dem erneuten Offline-Lauf nach I1-R1.
 ### I1-R1.3 Gesamtlaufstatus
 
 `run.ts` schreibt `gesamtlauf` und setzt den Exit-Code aus PASS / FAIL / BLOCKED. Fachliche `FAIL`-Ergebnisse gehen nicht mehr als Erfolg durch.
+
+## 4a. TW9-I1-SYNC-1
+
+Vorbedingung: PR #1390 (Stripe Slice 3) ist auf `main` gemergt. Post-Merge-Main-CI [#5464](https://github.com/Jetnity/jetnity/actions/runs/52242671465) auf `02f5b569d7862dc5b6cdfce925b30e2be36a220e` war 12/12 SUCCESS.
+
+Ausgangs-Head vor der Synchronisation: `83758affd921c25f7d230b89fbefeb4dc14eff72`.  
+Regulärer Merge von `origin/main` `02f5b569d7862dc5b6cdfce925b30e2be36a220e` in den bestehenden Branch. Kein Rebase. Kein Force-Push. Keine Merge-Konflikte.
+
+Die 17 kanonischen Quellenhashes in `pins.json` sind gegenüber dem I1-R1-Lauf unverändert. Der Offline-Lauf auf dem Merge-Stand liefert erneut 45 Intelligence-PASS, 0 FAIL und dieselben sechs BLOCKED-Fälle:
+
+- S01-B1 Browser-/Geräte-Create-Sicht
+- S02-B1 Safari-Speicherbeleg
+- S03-B1 Gehostete Workspace-Navigation
+- S06-B1 TW8 Commercial Surfaces
+- S11-B1 Physisches Gerät Rücknahme
+- S12-B1 Angemeldeter Konto-Schreibweg bis DB-Readback
+
+TW8 bleibt **BLOCKED**. Die sieben Vorbereitungspakete bleiben **PREPARED_DISABLED**. Keine Produktbefunde.
 
 ## 5. Fachlicher Prüfumfang
 
@@ -169,4 +189,4 @@ Nur:
 
 ## 10. STOP
 
-Draft only. Kein Ready. Kein Merge. Kein Deploy. Keine TW9-Gesamtfreigabe. Nächster Schritt: unabhängige Exact-Head-Abnahme durch den Technical Lead.
+Draft only. Kein Ready. Kein Merge. Kein Deploy. Keine TW9-Gesamtfreigabe. Nächster Schritt: unabhängige SHA-gebundene Exact-Head-Nachabnahme durch den Technical Lead nach TW9-I1-SYNC-1.
