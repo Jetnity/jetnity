@@ -1,0 +1,112 @@
+{
+  "nachweis": "workspace-rp02-d0-sync-1",
+  "diagnose": true,
+  "produktimplementierung": false,
+  "rp02P2": false,
+  "providerAufrufe": false,
+  "datenmigration": false,
+  "chf": 0,
+  "zielbasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "hashes": true,
+  "inventarLuecken": {
+    "symbole": [],
+    "ui": [],
+    "tests": []
+  },
+  "rp01Main": {
+    "zielbasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+    "inDeinerReiseAufMain": true,
+    "blob": "a9f75c2b7faababe9b7389cc8382bf80f75a98b6",
+    "rp01Test": true,
+    "rp01Stand": "# RP-01 Planrahmen und Bestandsintegration"
+  },
+  "rp01Historisch": {
+    "pr": 1407,
+    "branch": "integration/workspace-a-d-20261227",
+    "erwartet": "1829e74eddb8b9528f9539aec567a73205223869",
+    "kopf": "1829e74eddb8b9528f9539aec567a73205223869",
+    "erreichbar": true,
+    "damalsNurLesend": true,
+    "inDeinerReiseDamalsAufAlterMain": false
+  },
+  "hashDeltas": {
+    "components/trips/TripWorkspacePlan.tsx": {
+      "historisch": "3adcab45eed3c6ffba406c20bfb077232289c647",
+      "basis": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
+      "arbeitsbaum": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
+      "gleichBasis": true,
+      "deltaGegenHistorisch": "geaendert-auf-main"
+    },
+    "components/trips/reiseplan/PlanRahmen.tsx": {
+      "historisch": "1b1dced38de7bfa21caea6507dc09cce24397e3a",
+      "basis": "6b6903f8436bfb51d58e8c28fbd8403c9a5c941b",
+      "arbeitsbaum": "6b6903f8436bfb51d58e8c28fbd8403c9a5c941b",
+      "gleichBasis": true,
+      "deltaGegenHistorisch": "geaendert-auf-main"
+    },
+    "components/trips/reiseplan/etappen.css": {
+      "historisch": "929fedb267e363a0083038410c82caa16f323d34",
+      "basis": "d6b65dbfb59360402012205a5f0c9d8a787bfe05",
+      "arbeitsbaum": "d6b65dbfb59360402012205a5f0c9d8a787bfe05",
+      "gleichBasis": true,
+      "deltaGegenHistorisch": "geaendert-auf-main"
+    },
+    "components/trips/reiseplan/InDeinerReise.tsx": {
+      "historisch": null,
+      "basis": "a9f75c2b7faababe9b7389cc8382bf80f75a98b6",
+      "arbeitsbaum": "a9f75c2b7faababe9b7389cc8382bf80f75a98b6",
+      "gleichBasis": true,
+      "deltaGegenHistorisch": "neu-auf-main"
+    },
+    "components/trips/organisieren/Organisieren.tsx": {
+      "historisch": "84f875a4d85c345694d8630d8157d5f3544d08b7",
+      "basis": "2d9d31600477f2809292aff18291666ef5336d2e",
+      "arbeitsbaum": "2d9d31600477f2809292aff18291666ef5336d2e",
+      "gleichBasis": true,
+      "deltaGegenHistorisch": "geaendert-auf-main"
+    },
+    "components/workspace/WorkspaceShell.tsx": {
+      "historisch": "54641f08843744361a8fd3417dac6d83b444e7e9",
+      "basis": "e2f4c30b273ae816e600402c922197077bc6ca32",
+      "arbeitsbaum": "e2f4c30b273ae816e600402c922197077bc6ca32",
+      "gleichBasis": true,
+      "deltaGegenHistorisch": "geaendert-auf-main"
+    },
+    "components/workspace/workspace.css": {
+      "historisch": "798ec74d7a5e9ffe71146a93d0d6ddedafb0a27a",
+      "basis": "34b1e02215c360596da34b7173d4f0612904b580",
+      "arbeitsbaum": "34b1e02215c360596da34b7173d4f0612904b580",
+      "gleichBasis": true,
+      "deltaGegenHistorisch": "geaendert-auf-main"
+    }
+  },
+  "historischeEvidence": {
+    "scripts/workspace-rp02-d0/README.md": {
+      "erwartet": "8441f0abf8b73d7a59c66083580793a3e513eb04",
+      "aktuell": "8441f0abf8b73d7a59c66083580793a3e513eb04",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/beispiel-rundreise.json": {
+      "erwartet": "8e31068121e2e3bbd791d4507cef9a0cfd48ff38",
+      "aktuell": "8e31068121e2e3bbd791d4507cef9a0cfd48ff38",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/bericht.json": {
+      "erwartet": "7fa0de8f3034cd9648d529429b73c21930f43b54",
+      "aktuell": "7fa0de8f3034cd9648d529429b73c21930f43b54",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/hashes.json": {
+      "erwartet": "d046e412fc186815c1bd16e5b00972e59c4262bc",
+      "aktuell": "d046e412fc186815c1bd16e5b00972e59c4262bc",
+      "gleich": true
+    },
+    "scripts/workspace-rp02-d0/inventar.json": {
+      "erwartet": "35c0f54695ef287dc4600f8901096faab1aa2399",
+      "aktuell": "35c0f54695ef287dc4600f8901096faab1aa2399",
+      "gleich": true
+    }
+  },
+  "beispielTage": 7,
+  "beispielFachlichUnveraendert": true
+}

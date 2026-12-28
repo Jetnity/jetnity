@@ -1,0 +1,13 @@
+{
+  "label": "iPhone WebKit",
+  "base": "https://127.0.0.1:3971",
+  "status": "PASS",
+  "ms": 22255,
+  "stdout": "iPhone WebKit: validation, stage drafts and card return, POIs, views, modal preservation/focus, itinerary handoff/back, consent and unchanged graph passed\n",
+  "stderr": "",
+  "bindung": {
+    "head": "5c60db0efef5d8f2297bfba9a6ea0d83b02b8a79",
+    "buildId": "CfSLlfBVMx18o4xC2h5ZV",
+    "scriptSha256": "3fb9d4cf9f0ef4191071ae6fd09cf934f322fabada61f058dc45b8b4eedc0073"
+  }
+}

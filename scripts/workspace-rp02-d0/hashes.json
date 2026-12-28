@@ -1,0 +1,156 @@
+{
+  "nachweis": "workspace-rp02-d0-hashes",
+  "basis": "e14cdfabc550455be0147c3cf0ac73938a8a38d3",
+  "kopf": "e14cdfabc550455be0147c3cf0ac73938a8a38d3",
+  "geschuetzt": {
+    "types/trips.ts": {
+      "basis": "15b8506a5c005bb7a5afcc466bc26881e3083d6d",
+      "arbeitsbaum": "15b8506a5c005bb7a5afcc466bc26881e3083d6d",
+      "gleich": true
+    },
+    "lib/trips/reiseplan.ts": {
+      "basis": "b9dde92d3a06f297f39c19431f5d1295afe147a6",
+      "arbeitsbaum": "b9dde92d3a06f297f39c19431f5d1295afe147a6",
+      "gleich": true
+    },
+    "lib/trips/aufenthalt.ts": {
+      "basis": "2c522c9faae663d2b4268a7119d9910315e07d8e",
+      "arbeitsbaum": "2c522c9faae663d2b4268a7119d9910315e07d8e",
+      "gleich": true
+    },
+    "lib/trips/etappen-tagesagenda.ts": {
+      "basis": "bc0de4050cea0fcb54de1995f0f8afdbbee1e834",
+      "arbeitsbaum": "bc0de4050cea0fcb54de1995f0f8afdbbee1e834",
+      "gleich": true
+    },
+    "lib/trips/trip-plan-premium-experience-4.ts": {
+      "basis": "612b69c55392869ec6db13f7c2bb1ed782cc11db",
+      "arbeitsbaum": "612b69c55392869ec6db13f7c2bb1ed782cc11db",
+      "gleich": true
+    },
+    "lib/trips/trip-timeline-core-1.ts": {
+      "basis": "bbab86fb06074eda35a81b75b402621367879f31",
+      "arbeitsbaum": "bbab86fb06074eda35a81b75b402621367879f31",
+      "gleich": true
+    },
+    "lib/trips/n12-chronology-1/laeufe.ts": {
+      "basis": "789c61cfff345c7c351c50248b64032ce2414dbd",
+      "arbeitsbaum": "789c61cfff345c7c351c50248b64032ce2414dbd",
+      "gleich": true
+    },
+    "lib/trips/manuelle-reisedaten.ts": {
+      "basis": "f4d8ece3f46db4f2965d8acae06f9e67d817bc40",
+      "arbeitsbaum": "f4d8ece3f46db4f2965d8acae06f9e67d817bc40",
+      "gleich": true
+    },
+    "lib/trips/buchung.ts": {
+      "basis": "26182e64c961614f3797027fe17e29ecbda5eac2",
+      "arbeitsbaum": "26182e64c961614f3797027fe17e29ecbda5eac2",
+      "gleich": true
+    },
+    "lib/trips/trip-plan-integrated/manual.ts": {
+      "basis": "64e772bbf8bcc4b0add68fc78c27ad759a0dfe29",
+      "arbeitsbaum": "64e772bbf8bcc4b0add68fc78c27ad759a0dfe29",
+      "gleich": true
+    },
+    "lib/maps/trip-map.ts": {
+      "basis": "cbabbda99b8b54efdc059df0cc39d19999cf483c",
+      "arbeitsbaum": "cbabbda99b8b54efdc059df0cc39d19999cf483c",
+      "gleich": true
+    },
+    "lib/mobility/kanten.ts": {
+      "basis": "7d34a1d0b90932129b5b8f693a45d796c15a99d4",
+      "arbeitsbaum": "7d34a1d0b90932129b5b8f693a45d796c15a99d4",
+      "gleich": true
+    },
+    "components/trips/TripWorkspacePlan.tsx": {
+      "basis": "3adcab45eed3c6ffba406c20bfb077232289c647",
+      "arbeitsbaum": "3adcab45eed3c6ffba406c20bfb077232289c647",
+      "gleich": true
+    },
+    "components/trips/TripWorkspace.tsx": {
+      "basis": "a86418edd4de55780a8c2e4ddc28a40878c2488c",
+      "arbeitsbaum": "a86418edd4de55780a8c2e4ddc28a40878c2488c",
+      "gleich": true
+    },
+    "components/trips/reiseplan/Tagesleiste.tsx": {
+      "basis": "1b407aa75d193b55540d4a28d87b7e2c310583e4",
+      "arbeitsbaum": "1b407aa75d193b55540d4a28d87b7e2c310583e4",
+      "gleich": true
+    },
+    "components/trips/reiseplan/Tagesansicht.tsx": {
+      "basis": "c081ae6483d3bc7a4a4e3ae6cf60c2f5f62288bf",
+      "arbeitsbaum": "c081ae6483d3bc7a4a4e3ae6cf60c2f5f62288bf",
+      "gleich": true
+    },
+    "components/trips/reiseplan/Aufenthalt.tsx": {
+      "basis": "57429e436ed296f8732af5e92a137d53131754b7",
+      "arbeitsbaum": "57429e436ed296f8732af5e92a137d53131754b7",
+      "gleich": true
+    },
+    "components/trips/reiseplan/EtappenTage.tsx": {
+      "basis": "2cee9512eb669111ee7826522424baabdc3295bd",
+      "arbeitsbaum": "2cee9512eb669111ee7826522424baabdc3295bd",
+      "gleich": true
+    },
+    "components/trips/reiseplan/Route.tsx": {
+      "basis": "1bdd2a8ce1b71094be2779e48b5f2810ff395e08",
+      "arbeitsbaum": "1bdd2a8ce1b71094be2779e48b5f2810ff395e08",
+      "gleich": true
+    },
+    "components/trips/reiseplan/Strecke.tsx": {
+      "basis": "135d2950cbdfbba297025168704822b8ea885545",
+      "arbeitsbaum": "135d2950cbdfbba297025168704822b8ea885545",
+      "gleich": true
+    },
+    "components/trips/reiseplan/PlanEintrag.tsx": {
+      "basis": "7bdf1454a4a15b3025f3554415851e66791197e8",
+      "arbeitsbaum": "7bdf1454a4a15b3025f3554415851e66791197e8",
+      "gleich": true
+    },
+    "components/trips/reiseplan/PlanRahmen.tsx": {
+      "basis": "1b1dced38de7bfa21caea6507dc09cce24397e3a",
+      "arbeitsbaum": "1b1dced38de7bfa21caea6507dc09cce24397e3a",
+      "gleich": true
+    },
+    "components/trips/reiseplan/etappen.css": {
+      "basis": "929fedb267e363a0083038410c82caa16f323d34",
+      "arbeitsbaum": "929fedb267e363a0083038410c82caa16f323d34",
+      "gleich": true
+    },
+    "components/workspace/WorkspaceShell.tsx": {
+      "basis": "54641f08843744361a8fd3417dac6d83b444e7e9",
+      "arbeitsbaum": "54641f08843744361a8fd3417dac6d83b444e7e9",
+      "gleich": true
+    },
+    "components/workspace/workspace.css": {
+      "basis": "798ec74d7a5e9ffe71146a93d0d6ddedafb0a27a",
+      "arbeitsbaum": "798ec74d7a5e9ffe71146a93d0d6ddedafb0a27a",
+      "gleich": true
+    },
+    "docs/ACTIVE_WORK_STATUS.md": {
+      "basis": "90bb112f8006faf5285d51b9fcfeb2183556beb8",
+      "arbeitsbaum": "90bb112f8006faf5285d51b9fcfeb2183556beb8",
+      "gleich": true
+    },
+    "package.json": {
+      "basis": "e90bafaf7f7e99ba241527bde40584973c0467c9",
+      "arbeitsbaum": "e90bafaf7f7e99ba241527bde40584973c0467c9",
+      "gleich": true
+    },
+    "AGENTS.md": {
+      "basis": "5547fd16b1b7f7a23b016ba3b88fb9aa43355722",
+      "arbeitsbaum": "5547fd16b1b7f7a23b016ba3b88fb9aa43355722",
+      "gleich": true
+    },
+    "next-env.d.ts": {
+      "basis": "ce4e94a6b10f160ee021fe18939af160d2927dcf",
+      "arbeitsbaum": "ce4e94a6b10f160ee021fe18939af160d2927dcf",
+      "gleich": true
+    }
+  },
+  "geaenderteBestandsdateien": [],
+  "ausserhalbKorridor": [],
+  "abweichendeGeschuetzteHashes": [],
+  "nullBestandsdateienGeaendert": true
+}

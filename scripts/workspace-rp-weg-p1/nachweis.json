@@ -1,0 +1,107 @@
+{
+  "auftrag": "RP-WEG-P1-MERGE-R2",
+  "stand": "2026-12-27",
+  "basis": "03a3e2041fad0e10acfab0e9f4fcb818c382394d",
+  "vorherigeBasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+  "ausgangsHead": "72f4967340771b195e2175e00c3d287f535c9cab",
+  "zustand": "PREPARED_DISABLED",
+  "quelle": "lib/trips/rp-weg-1/modell.test.ts",
+  "szenarien": [
+    { "id": "D0-1", "name": "Zwei Stopps mit bekannten Orten", "bestanden": true },
+    { "id": "D0-2", "name": "Fehlender Ort eines Planpunkts", "bestanden": true },
+    { "id": "D0-3", "name": "Leerer Reisetag", "bestanden": true },
+    { "id": "D0-4", "name": "Zwei gleichnamige Orte", "bestanden": true },
+    { "id": "D0-5", "name": "Nachtzug oder Nachtflug ohne Duplikat", "bestanden": true },
+    { "id": "D0-6", "name": "Bestätigte Buchung unverändert", "bestanden": true },
+    { "id": "D0-7", "name": "Offene oder mehrdeutige Strecke", "bestanden": true },
+    { "id": "D0-8", "name": "Fehlende Wegezeit ohne Dauer oder Distanz", "bestanden": true },
+    { "id": "R1-1", "name": "Fehlender Ankunftsort bei bekanntem Abfahrtsort", "bestanden": true },
+    { "id": "R1-2", "name": "Fehlender Abfahrtsort bei bekanntem Ankunftsort", "bestanden": true },
+    { "id": "R1-3", "name": "Strukturierter Flug mit eigener Abflugzeit", "bestanden": true },
+    { "id": "R1-4", "name": "Eintrag mit ausschliesslicher Endzeit", "bestanden": true },
+    { "id": "R1-5", "name": "Ungültige Zeit- oder Datumsangabe", "bestanden": true },
+    { "id": "R1-6", "name": "Tagesfolge mit mehr als drei Einträgen", "bestanden": true },
+    { "id": "R1-7", "name": "Wiederholter Aufenthalt mit derselben Place-ID", "bestanden": true },
+    { "id": "R1-8", "name": "Springfield ohne kanonische Kante", "bestanden": true },
+    { "id": "R1-9", "name": "structuredClone-Unverändertheit des Reisegraphen", "bestanden": true }
+  ],
+  "p1Auflagen": [
+    { "id": "P1-1", "name": "Mehr als drei Agenda-Einträge lassen den Wegverlauf offen", "bestanden": true },
+    { "id": "P1-2", "name": "Ungültige Chronologie oder Zeit erzeugt keine zeitlich gesicherte Verbindung", "bestanden": true },
+    { "id": "P1-3", "name": "Kantenreferenzen gegen kanonische Etappen validiert", "bestanden": true },
+    { "id": "P1-4", "name": "Buchungsstatus getrennt von der Ortsdiagnose", "bestanden": true },
+    { "id": "P1-5", "name": "Gleiche Place-ID führt Aufenthalte nicht zusammen", "bestanden": true }
+  ],
+  "p1r1": [
+    { "id": "G01", "name": "Nur Endzeit beim nachfolgenden Eintrag", "bestanden": true },
+    { "id": "G02", "name": "Fehlendes Tagesdatum", "bestanden": true },
+    { "id": "G03", "name": "Fehlende Endzeit des vorhergehenden Eintrags", "bestanden": true },
+    { "id": "G04", "name": "Überlappende oder nicht vergleichbare Zeiten", "bestanden": true },
+    { "id": "G05", "name": "Mehrdeutige Kantenidentität", "bestanden": true },
+    { "id": "G06", "name": "Nur datumsbezogen zugeordneter Flug bleibt unbelegt", "bestanden": true },
+    { "id": "G07", "name": "Kanonische Tagesfolge aus chronologischeLaeufe", "bestanden": true },
+    { "id": "G08", "name": "Schreibkorridor und Isolation auf genau acht Dateien", "bestanden": true }
+  ],
+  "p1r2": [
+    { "id": "R2-1", "name": "Vergleichbare lokale Uhrzeiten bleiben ohne Clock-Kontext ungesichert", "bestanden": true },
+    { "id": "R2-2", "name": "Fehlendes Endpunktdatum wird nicht durch das Tagesdatum ersetzt", "bestanden": true },
+    { "id": "R2-3", "name": "Strukturierter Flug ohne gemeinsamen Zeitbezug bleibt offen", "bestanden": true },
+    { "id": "R2-4", "name": "Widersprüchliche Kantenreferenz ohne abgeleitete Etappen-IDs", "bestanden": true }
+  ],
+  "sync1": {
+    "art": "merge",
+    "zielbasis": "5fac559aa4b5518e31669dc6235618b06bfac33a",
+    "hashDeltas": [
+      {
+        "datei": "components/trips/TripWorkspacePlan.tsx",
+        "grund": "RP-01 / WORKSPACE-A-D: Bestand «In deiner Reise» im Reiseplan. Keine Weg-Verbinder-Lesung, kein Import von rp-weg-1.",
+        "altBlob": "3adcab45eed3c6ffba406c20bfb077232289c647",
+        "neuBlob": "86eec155716d64c3b94d38ba6b19e721f2a8e6b8",
+        "altSha256": "7b414269b95e6c8e3c027b6ca3030c63639bce55ccdb2e53713774d3218de4c5",
+        "neuSha256": "4bbe8b85da49098e8edbdbbf35a13ea2603c8698079d3716eda9ac80c14d0053"
+      },
+      {
+        "datei": "DESIGN_SYSTEM.md",
+        "grund": "PO-CANVAS-R1: heller Seitengrund auf #F2F7F4. Keine Auswirkung auf das Weg-Lesemodell.",
+        "altBlob": "0b22a046dd175b6567c5497ad58844f0ce4b6fea",
+        "neuBlob": "7b15d0c40f0adce086300b9f5fb1eaba49ba5190",
+        "altSha256": "82ee7b07ee010e7db551c0e0cc1b787961d17ef8c63f545acaca93b3545f9e40",
+        "neuSha256": "82055a9e87f1762b6eb1dd071a0aa622debd25dab8dd89cc11c3df5a739d96e2"
+      }
+    ],
+    "unveraendertePins": 23,
+    "modellDateienByteIdentisch": true
+  },
+  "mergeSync": {
+    "art": "merge",
+    "zielbasis": "03a3e2041fad0e10acfab0e9f4fcb818c382394d",
+    "hashDeltas": [],
+    "unveraendertePins": 25,
+    "grund": "Main 03a3e204 nach Merge von #1412 ändert keine der 25 geschützten Dateien. Nur die Hash-Basis wird nachgeführt."
+  },
+  "mergeR1": [
+    { "id": "MERGE-R1-1", "name": "Reguläre Tests verlangen keine historische Exact-Head-Prüfung des Arbeitsbaums", "bestanden": true },
+    { "id": "MERGE-R1-2", "name": "Unabhängige spätere Änderung blockiert die dauerhafte Modellregression nicht", "bestanden": true },
+    { "id": "MERGE-R1-3", "name": "Historische Prüfung erkennt unzulässige Änderungen weiterhin", "bestanden": true }
+  ],
+  "mergeR2": [
+    { "id": "M01", "name": "Reguläre Modelltests auf korrigiertem Head", "bestanden": true },
+    { "id": "M02", "name": "Reguläre Modelltests mit zusätzlicher unabhängiger Datei in isoliertem Checkout", "bestanden": true },
+    { "id": "M03", "name": "Reguläre Modelltests mit Änderung einer unabhängigen Bestandsdatei in isoliertem Checkout", "bestanden": true },
+    { "id": "M04", "name": "Separate historische Prüfung des sauberen Exact-Heads", "bestanden": true },
+    { "id": "M05", "name": "Historische Prüfung mit zusätzlicher unerlaubter Datei in isoliertem Checkout", "bestanden": true },
+    { "id": "M06", "name": "Geschützte Hashes und unveränderte vier Dateien", "bestanden": true },
+    { "id": "MERGE-R2-1", "name": "Unabhängige Bestandsänderung blockiert die dauerhafte Modellregression nicht", "bestanden": true }
+  ],
+  "zusammenfassung": {
+    "d0r1": "17/17",
+    "p1": "5/5",
+    "p1r1": "8/8",
+    "p1r2": "4/4",
+    "mergeR1": "3/3",
+    "mergeR2": "7/7",
+    "bisherigeTests": "36/36 PASS",
+    "tests": "37/37 PASS",
+    "hashes": "25/25"
+  }
+}
