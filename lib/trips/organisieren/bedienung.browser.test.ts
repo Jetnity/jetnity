@@ -415,7 +415,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
           await suche.locator('button.org-go').click()
           const rahmen = suche.locator('.flug-frame-host iframe')
           await rahmen.waitFor()
-          const wert = /[A-Z]{3}\d{4}(c?)(\d+)$/.exec(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!)
+          const wert = /[A-Z]{3}\d{4}([wcf]?)(\d+)$/.exec(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!)
           await ausloeser.click()
           return wert ? wert[1]! + wert[2]! : null
         }
@@ -439,6 +439,56 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         assert.ok(vergleich.abgefangen.every(url => url.origin === ANBIETER_RAHMEN), String(vergleich.abgefangen))
         assert.deepEqual(vergleich.fehler, [])
       } finally { await vergleich.context.close() }
+    })
+
+    test(`${name}: vier Kabinenklassen bleiben wählbar, sichtbar und ohne Suche vor «Suchen»`, async () => {
+      const { context, page, abgefangen, fehler } = await oeffnen(name, { rahmen: true, breite: 390, hoehe: 844, thema: 'dark' })
+      try {
+        const suche = suchbereich(page, 'fluege'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
+        const klassen = ['Economy', 'Premium Economy', 'Business', 'First Class'] as const
+        const codes = { Economy: '2', 'Premium Economy': 'w2', Business: 'c2', 'First Class': 'f2' } as const
+        await ausloeser.click()
+        await fenster.waitFor()
+        assert.deepEqual(await fenster.getByRole('group', { name: 'Reiseklasse' }).getByRole('button').allInnerTexts(), [...klassen])
+        assert.equal(await fenster.getByRole('button', { name: 'Economy', exact: true }).getAttribute('aria-pressed'), 'true')
+        assert.match(await ausloeser.innerText(), /Economy/)
+        for (const klasse of klassen) {
+          await fenster.getByRole('button', { name: klasse, exact: true }).click()
+          assert.equal(await page.locator('iframe.flug-frame').count(), 0, `${klasse}: Klasse allein sucht nicht`)
+          assert.match(await ausloeser.innerText(), new RegExp(klasse.replace(' ', '\\s')))
+        }
+        await fenster.getByRole('button', { name: 'Premium Economy', exact: true }).focus()
+        await page.keyboard.press('Enter')
+        await taste(fenster, 'Übernehmen').click()
+        assert.equal(await page.locator('iframe.flug-frame').count(), 0, 'Übernehmen sucht nicht')
+        await suche.locator('button.org-go').click()
+        const rahmen = suche.locator('.flug-frame-host iframe')
+        await rahmen.waitFor()
+        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /w2$/)
+        assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), /Premium Economy/)
+        await ausloeser.click()
+        await fenster.waitFor()
+        await fenster.getByRole('button', { name: 'First Class', exact: true }).click()
+        await taste(fenster, 'Übernehmen').click()
+        assert.match(await suche.getByRole('status').filter({ hasText: 'Suche geändert' }).innerText(), /Suche geändert/)
+        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /w2$/, 'ohne Aktualisieren bleibt die letzte Suche')
+        await suche.locator('button.org-go').click()
+        await rahmen.waitFor()
+        assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, /f2$/)
+        assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), /First Class/)
+        for (const klasse of ['Economy', 'Business'] as const) {
+          await ausloeser.click()
+          await fenster.waitFor()
+          await fenster.getByRole('button', { name: klasse, exact: true }).click()
+          await taste(fenster, 'Übernehmen').click()
+          await suche.locator('button.org-go').click()
+          await rahmen.waitFor()
+          assert.match(new URL((await rahmen.getAttribute('src'))!).searchParams.get('flightSearch')!, new RegExp(codes[klasse] + '$'))
+          assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), new RegExp(klasse))
+        }
+        assert.ok(abgefangen.every(url => url.origin === ANBIETER_RAHMEN), String(abgefangen))
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
     })
 
     test(`${name}: Verbindungen und Mietwagen übergeben Personenzahl und Alter unverändert`, async () => {

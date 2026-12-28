@@ -18,6 +18,17 @@ import { useFlugfelder, type Flughafenwahl } from './useFlugfelder'
 
 export type VergleichAngaben = { personen: FluggaesteWert; kabine: FlugVergleichEingabe['kabine'] }
 
+const KABINEN = [
+  { wert: 'economy', text: 'Economy' },
+  { wert: 'premium_economy', text: 'Premium Economy' },
+  { wert: 'business', text: 'Business' },
+  { wert: 'first', text: 'First Class' },
+] as const satisfies readonly { wert: FlugVergleichEingabe['kabine']; text: string }[]
+
+function kabineText(kabine: FlugVergleichEingabe['kabine']) {
+  return KABINEN.find((eintrag) => eintrag.wert === kabine)?.text ?? ''
+}
+
 /** Flugsuche mit eigenem Anbieterrahmen: Die Angebote erscheinen unter dem Formular. */
 export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, setAngaben, onSuche, aktuelleUrl }: {
   reise: Trip
@@ -64,7 +75,7 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
           rueck: felder.art === 'einfach' ? null : `${felder.art === 'gabel' ? felder.rueckflugAb?.iata : felder.nach?.iata} → ${felder.von?.iata}`,
           zeitraum: [datumMitJahr(felder.hin), felder.art === 'einfach' ? null : datumMitJahr(felder.rueck)].filter(Boolean).join(' – '),
           gaeste: `${summe} ${summe === 1 ? 'Person' : 'Personen'}`,
-          kabine: kabine === 'business' ? 'Business' : 'Economy',
+          kabine: kabineText(kabine),
         })
       }}
     >
@@ -78,7 +89,7 @@ export default function Flugvergleich({ reise, origin, strecke, wahl, angaben, s
           setzen={felder.termineSetzen} />
         <Fluggaeste wert={personen} setzen={(v) => { setAngaben({ ...angaben, personen: v }); zuruecksetzen() }}
           kabine={kabine} setKabine={(v) => { setAngaben({ ...angaben, kabine: v }); zuruecksetzen() }}
-          kabinen={[{ wert: 'economy', text: 'Economy' }, { wert: 'business', text: 'Business' }]} />
+          kabinen={KABINEN} />
         <button className="org-go" type="submit"><Search aria-hidden="true" /> {aktuelleUrl ? 'Aktualisieren' : 'Suchen'}</button>
       </Suchleiste>
       {felder.andererRueckort !== null ? <div className="org-sub"><AndererRueckort felder={felder} /></div> : null}

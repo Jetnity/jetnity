@@ -58,7 +58,7 @@ function Flugstreckensuche({ reise, offen, satz, origin = process.env.NEXT_PUBLI
       )}
     </Suchabschnitt>
     {suche ? (
-      <div ref={ergebnis} className="min-w-0 scroll-mt-24 outline-none" tabIndex={-1}>
+      <div ref={ergebnis} className="min-w-0 max-w-full scroll-mt-24 overflow-x-clip outline-none" tabIndex={-1}>
         <Flugergebnisse key={`${suche.auftrag.url}:${suche.lauf}`} suche={suche.auftrag} />
       </div>
     ) : null}

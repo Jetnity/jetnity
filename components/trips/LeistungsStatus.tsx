@@ -43,8 +43,17 @@ export function GespeicherterPreisstand({ punkt, provenance }: { punkt: Paramete
   </span>
 }
 
-/** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. `provision`: Die Links sind Partnerlinks. */
-export function ExterneAngeboteHinweis({ provision = false }: { provision?: boolean }) {
+/** Kompakter Organisieren-Hinweis unter der Suchkarte. Wortlaut bleibt über alle fünf Reiter gleich. */
+export const ORGANISIEREN_HINWEIS =
+  'Preise und Verfügbarkeit beim Anbieter. Buchung erst mit Anbieterbestätigung. Jetnity kann eine Provision erhalten.'
+
+/** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. `provision`: Die Links sind Partnerlinks. `kompakt`: Organisieren, ausserhalb der Suchkarte. */
+export function ExterneAngeboteHinweis({ provision = false, kompakt = false }: { provision?: boolean; kompakt?: boolean }) {
+  if (kompakt) {
+    return <p data-externe-angebote="" className="mt-3 max-w-none text-meta leading-5 text-muted-foreground">
+      {ORGANISIEREN_HINWEIS}
+    </p>
+  }
   return <p data-externe-angebote="" className="max-w-prose text-meta text-muted-foreground">
     Preise und Verfügbarkeit kommen vom jeweiligen Anbieter. Gebucht ist erst, was dir der Anbieter bestätigt.
     {provision ? ' Bei einer Buchung kann Jetnity eine Provision erhalten.' : null}

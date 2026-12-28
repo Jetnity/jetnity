@@ -1,6 +1,15 @@
 import { heutigesDatum } from '@/lib/account/naechste-reise'
 import { tageDifferenz, tageUtc } from '@/lib/activities/zeit'
+import { FLUG_KABINEN, type FlugKabine } from '@/lib/flights/domain'
 import type { Trip } from '@/types/trips'
+
+/** Travelpayouts-Kabinenkürzel. Economy bleibt ohne Präfix. */
+const FLUG_KABINE_CODE: Record<FlugKabine, '' | 'w' | 'c' | 'f'> = {
+  economy: '',
+  premium_economy: 'w',
+  business: 'c',
+  first: 'f',
+}
 
 export interface FlugVergleichEingabe {
   art: 'einfach' | 'retour' | 'gabel'
@@ -12,7 +21,7 @@ export interface FlugVergleichEingabe {
   erwachsene: number
   kinder: number
   babys: number
-  kabine: 'economy' | 'business'
+  kabine: FlugKabine
 }
 
 /** Dedicated host required: never execute provider code on the account origin. */
@@ -94,13 +103,13 @@ export function flugVergleichUrl(
     return {
       fehler: 'Wähle bis zu 9 Reisende und höchstens ein Baby pro Erwachsenen.',
     }
-  if (e.kabine !== 'economy' && e.kabine !== 'business')
-    return { fehler: 'Bitte wähle Economy oder Business.' }
+  if (!(FLUG_KABINEN as readonly string[]).includes(e.kabine))
+    return { fehler: 'Bitte wähle eine gültige Reiseklasse.' }
   const ddmm = (d: string) => d.slice(8, 10) + d.slice(5, 7)
   let search = e.von + ddmm(e.hin) + e.nach
   if (e.art === 'retour') search += ddmm(e.rueck)
   if (e.art === 'gabel') search += '-' + e.rueckflugAb + ddmm(e.rueck)
-  search += (e.kabine === 'business' ? 'c' : '') + e.erwachsene
+  search += FLUG_KABINE_CODE[e.kabine] + e.erwachsene
   if (e.kinder || e.babys) search += e.kinder
   if (e.babys) search += e.babys
   const url = new URL('/', host)
