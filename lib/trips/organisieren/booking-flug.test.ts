@@ -34,6 +34,19 @@ test('Booking übernimmt Termine, Strecke, Klasse und Direktflugwahl für jede R
   }
 })
 
+test('Booking behält alle vier Kabinenklassen unverändert', () => {
+  for (const [kabine, erwartet] of [
+    ['economy', 'ECONOMY'],
+    ['premium_economy', 'PREMIUM_ECONOMY'],
+    ['business', 'BUSINESS'],
+    ['first', 'FIRST'],
+  ] as const) {
+    const suche = bookingFlugSuche({ ...basis, art: 'retour', kabine }, heute)
+    assert.ok('ziel' in suche)
+    assert.equal(new URL(suche.ziel).searchParams.get('cabinClass'), erwartet)
+  }
+})
+
 test('Eine ungültige Strecke oder unvollständige Daten erzeugen keinen Partnerlink', () => {
   for (const felder of [
     { hin: '2027-02-31' },

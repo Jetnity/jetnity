@@ -36,6 +36,45 @@ test('real verified open-jaw route and passenger count, with exact airports', ()
   assert.equal(q.get('destination_airports'), '0,1')
   assert.equal([...q].length, 3)
 })
+test('all four cabin classes encode exactly for adults and infants', () => {
+  const faelle = [
+    ['economy', '2', '101'],
+    ['premium_economy', 'w2', 'w101'],
+    ['business', 'c2', 'c101'],
+    ['first', 'f2', 'f101'],
+  ] as const
+  for (const [kabine, zwei, baby] of faelle) {
+    assert.equal(
+      query({ ...basis, art: 'einfach', kabine, erwachsene: 2, kinder: 0, babys: 0 }).get('flightSearch'),
+      'ZRH1511BKK' + zwei,
+    )
+    assert.equal(
+      query({ ...basis, art: 'einfach', kabine, erwachsene: 1, kinder: 0, babys: 1 }).get('flightSearch'),
+      'ZRH1511BKK' + baby,
+    )
+  }
+})
+test('roundtrip, one-way, return-only shape, open-jaw and child encoding keep the cabin prefix', () => {
+  for (const kabine of ['economy', 'premium_economy', 'business', 'first'] as const) {
+    const prefix = { economy: '', premium_economy: 'w', business: 'c', first: 'f' }[kabine]
+    assert.equal(
+      query({ ...basis, art: 'retour', kabine }).get('flightSearch'),
+      'ZRH1511BKK0612' + prefix + '2',
+    )
+    assert.equal(
+      query({ ...basis, art: 'einfach', kabine }).get('flightSearch'),
+      'ZRH1511BKK' + prefix + '2',
+    )
+    assert.equal(
+      query({ ...basis, art: 'gabel', kabine }).get('flightSearch'),
+      'ZRH1511BKK-HKT0612' + prefix + '2',
+    )
+    assert.equal(
+      query({ ...basis, art: 'einfach', kabine, kinder: 1, babys: 1 }).get('flightSearch'),
+      'ZRH1511BKK' + prefix + '211',
+    )
+  }
+})
 test('roundtrip, one-way, cabin and child/infant encoding', () => {
   assert.equal(
     query({ ...basis, art: 'retour' }).get('flightSearch'),
@@ -88,7 +127,9 @@ test('unconfirmed airports, unsupported cabins and impossible occupancy are reje
     { kinder: -1 },
     { babys: 3 },
     { kinder: 8 },
-    { kabine: 'first' },
+    { kabine: 'premium' },
+    { kabine: 'ECONOMY' },
+    { kabine: '' },
   ]) {
     assert.ok(
       'fehler' in
