@@ -391,6 +391,59 @@ class RunnerSafetyTests(unittest.TestCase):
             with self.assertRaises(SafetyError):
                 unix_socket_pfad_pruefen(str(wurzel / "sock,other"), workdir=wurzel)
 
+    def test_anfuehrungszeichen_backslash_und_syntaxzeichen_ohne_seiteneffekt(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="p1r3f1-safe-") as tmp:
+            wurzel = Path(tmp).resolve()
+            schlecht = [
+                str(wurzel / "work'quote"),
+                str(wurzel / 'work"quote'),
+                str(wurzel / "work\\slash"),
+                str(wurzel / "work$var"),
+                str(wurzel / "work=eq"),
+                str(wurzel / "work#hash"),
+                str(wurzel / "work`tick"),
+                str(wurzel / "work|pipe"),
+                str(wurzel / "work&amp"),
+            ]
+            for pfad in schlecht:
+                with self.assertRaises(SafetyError):
+                    pfad_zeichen_pruefen(pfad, "Arbeitsverzeichnis")
+                with self.assertRaises(SafetyError):
+                    kanonischer_absoluter_pfad(pfad, "Arbeitsverzeichnis")
+                with self.assertRaises(SafetyError):
+                    arbeits_und_artefaktverzeichnisse_pruefen(Path(pfad), wurzel / "arts-ok")
+                self.assertFalse(Path(pfad).exists())
+            for label, work, arts in (
+                ("quote", str(wurzel / "work'quote"), str(wurzel / "arts-quote")),
+                ("dquote", str(wurzel / 'work"quote'), str(wurzel / "arts-dquote")),
+                ("slash", str(wurzel / "work\\slash"), str(wurzel / "arts-slash")),
+            ):
+                kommando = subprocess.run(
+                    [
+                        sys.executable,
+                        str(RUNNER),
+                        "--workdir",
+                        work,
+                        "--artifacts",
+                        arts,
+                        "--r3-safety-proof",
+                    ],
+                    text=True,
+                    capture_output=True,
+                )
+                self.assertNotEqual(kommando.returncode, 0, label)
+                self.assertFalse(Path(work).exists(), label)
+                self.assertFalse(Path(arts).exists(), label)
+                self.assertNotIn("pg_ctl", kommando.stdout + kommando.stderr)
+            ziel = wurzel / "ziel'quote"
+            ziel.mkdir()
+            alias = wurzel / "alias-ok"
+            alias.symlink_to(ziel)
+            with self.assertRaises(SafetyError):
+                kanonischer_absoluter_pfad(alias, "Arbeitsverzeichnis")
+            self.assertTrue(ziel.is_dir())
+            self.assertTrue(alias.is_symlink())
+
     def test_zugangsdatenpfade_muessen_im_arbeitsverzeichnis_liegen(self) -> None:
         with tempfile.TemporaryDirectory(prefix="p1r3-safe-") as tmp:
             wurzel = Path(tmp).resolve()

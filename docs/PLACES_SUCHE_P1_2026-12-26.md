@@ -4,20 +4,23 @@ Stand Erstlauf: 26. Dezember 2026
 Stand R1: 28. Dezember 2026  
 Stand R2: 28. Dezember 2026  
 Stand R3: 28. Dezember 2026  
+Stand R3-F1: 28. Dezember 2026  
 Auftrag Erstlauf: «Jetnity Arbeitsplan Update 14», PLACES-P1  
 Auftrag R1: «Jetnity Arbeitsplan Update 15», PLACES-P1-R1  
 Auftrag R2: «Jetnity Arbeitsplan Update 15», PLACES-P1-R2  
 Auftrag R3: «Jetnity Arbeitsplan Update 15», PLACES-P1-R3  
+Auftrag R3-F1: «Jetnity Arbeitsplan Update 15», PLACES-P1-R3-F1  
 Basis Erstlauf: `main` `c9016ecb13e7fce73e254a50da6b67cff2f63bb1`  
 Historischer Diagnose-Head: `a9ac2177263dc8b920449de904af12809153f952`  
 R1-Head: `f075a36cb6efca8be6b276daf3c69b1c59f0f23f`  
 R2-Head: `0e79b3ea66504173b43c25374563fe56c4314ce2`  
+R3-Head: `2698aa5696acac401e290a1d9b491e725d9df04d`  
 Art: rein isolierte lokale Diagnose. Keine Produkt-, Index-, Migrations- oder Production-Änderung.  
 CHF 0. Keine hosted Dev-/Prod-Datenbank. Keine Production-Daten.
 
 Dieser Bericht stoppt vor jeder Produkt- oder Indexkorrektur. PLACES-P2 bleibt HOLD.
 
-Die Abschnitte 3–9 beschreiben den historischen Lauf `a9ac2177`. Die R1-Nacharbeit steht in den Abschnitten 13–17. Die R2-Nacharbeit steht in den Abschnitten 18–21. Die R3-Safety-Nacharbeit steht in den Abschnitten 22–24. Die Läufe haben unterschiedliche Reihenfolge- und Sicherheitsbedingungen und dürfen nicht zu einer Zahl vermischt werden. R3 enthält keine neue Messkampagne.
+Die Abschnitte 3–9 beschreiben den historischen Lauf `a9ac2177`. Die R1-Nacharbeit steht in den Abschnitten 13–17. Die R2-Nacharbeit steht in den Abschnitten 18–21. Die R3-Safety-Nacharbeit steht in den Abschnitten 22–24. Die R3-F1-Allowlist steht in den Abschnitten 25–26. Die Läufe haben unterschiedliche Reihenfolge- und Sicherheitsbedingungen und dürfen nicht zu einer Zahl vermischt werden. R3 und R3-F1 enthalten keine neue Messkampagne.
 
 ## 1. Kernergebnis
 
@@ -369,3 +372,28 @@ Der Cloud-Artefakt-Mount unter `/opt/cursor/artifacts` erlaubt kein `chmod 0700`
 Keine neue Benchmark-Datei. PLACES-P2 bleibt HOLD.
 
 `docs/ACTIVE_WORK_STATUS.md` bleibt auf diesem isolierten Branch unverändert, weil Official-Truth-Schutzpins den Blob `90bb112f8006faf5285d51b9fcfeb2183556beb8` verlangen. Der R3-Stand steht in diesem Bericht.
+
+## 25. P1-R3-F1 Pfad-Allowlist
+
+`P1-R3.1B` blieb offen, weil `'` , `"` und `\\` noch akzeptiert wurden. `run_diagnosis.py` schreibt den Socketpfad als `unix_socket_directories = '<sock>'` in `postgresql.conf`. Anführungszeichen und Backslash können dort als Syntax statt als Dateiname wirken.
+
+R3-F1 ersetzt die Denylist durch eine Allowlist: nur ASCII-Alphanumerik sowie `/`, `_`, `-` und `.`. Die Prüfung läuft vor und nach der kanonischen Auflösung, also auch wenn ein erlaubter Symlink auf einen unerlaubten Zielpfad zeigt. Ungültige Pfade werden abgelehnt, bevor ein Verzeichnis entsteht oder ein Cluster startet.
+
+Keine neue Messkampagne. `docs/ACTIVE_WORK_STATUS.md` bleibt unverändert.
+
+## 26. R3-F1-Safety-Nachweis
+
+Safety-Suite: 11/11 PASS, inklusive laufendem PostgreSQL 16.16.
+
+Verifizierte Modi im R3-F1-Lauf:
+
+- Arbeitsverzeichnis `0700`
+- Socketverzeichnis `0700`
+- PGDATA `0700`
+- Artefaktverzeichnis `0700`
+- Socket-Datei `.s.PGSQL.50431` `0700` / `srwx------`
+- `SHOW unix_socket_permissions` = `0700`
+
+Nach Stop keine `postmaster.pid`. Anführungszeichen, Backslash und weitere Syntaxzeichen wurden abgelehnt, ohne Verzeichnisanlage und ohne Clusterstart.
+
+Paket: `/opt/cursor/artifacts/pr1394_places_p1_r3_f1_safety_evidence.zip`. `safety-proof.json` und `script-sha256.json` tragen dieselben finalen Skript- und README-Hashes.

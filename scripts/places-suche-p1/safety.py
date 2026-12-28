@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import stat
 import subprocess
@@ -17,6 +18,9 @@ from pathlib import Path
 PG_BIN = Path("/usr/lib/postgresql/16/bin")
 OWNER_MARKER = "places_p1_r1.owner.json"
 PRIVAT_MODUS = 0o700
+# Nur ASCII-Alphanumerik plus /, _, -, . ; alles andere kann in postgresql.conf
+# oder libpq-Hostlisten als Syntax statt als Dateiname wirken.
+PFAD_ERLAUBT = re.compile(r"^[A-Za-z0-9/_.-]+$")
 
 GEERBTE_VERBINDUNGSVARIABLEN = (
     "PGHOST",
@@ -68,12 +72,8 @@ def pfad_zeichen_pruefen(pfad: Path | str, zweck: str) -> str:
         raise SafetyError(f"{zweck} ist leer")
     if "\0" in text:
         raise SafetyError(f"{zweck} enthält ein Nullbyte")
-    for zeichen in text:
-        code = ord(zeichen)
-        if zeichen in ",;:" or zeichen.isspace() or code < 32 or code == 127:
-            raise SafetyError(f"{zweck} enthält unzulässiges oder mehrdeutiges Zeichen: {text!r}")
-    if "," in text:
-        raise SafetyError(f"{zweck} darf kein Komma enthalten: {text!r}")
+    if not PFAD_ERLAUBT.fullmatch(text):
+        raise SafetyError(f"{zweck} enthält unzulässiges oder mehrdeutiges Zeichen: {text!r}")
     return text
 
 
