@@ -1,7 +1,7 @@
 # RP-02-P2 – Tages-Schnellnavigation mit Stopp-Vorschau
 
 Stand: 28. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag A, Nacharbeit `RP-02-P2-R1`  
+Auftrag: «Jetnity Arbeitsplan Update 14», Auftrag A, Nacharbeit `RP-02-P2-R2`  
 Zustand: `UI_INTEGRATION_CANDIDATE`  
 Branch: `feat/workspace-rp02-p2-20261228`  
 Basis: `main` `960802ba005a1e7b957bbd01e6f50e7bd6970540` (Merge von PR #1414)  
@@ -111,6 +111,18 @@ Historischer Korridor: genau 15 Dateien. Die 12 Hash-Pins bleiben unverändert.
 | R109 Graph und Buchungen unverändert durch Navigation | PASS |
 | Android/TalkBack | NOT_RUN |
 | Playwright-WebKit | kein natives Safari |
+
+## RP-02-P2-R2
+
+Ausgangs-Head `2dbb3deee51cd67d7552d5f826bc5cfa3efeaca9`. Produktcode, CSS, P1-Modell und die übrigen 12 PR-Dateien bleiben unverändert. Geändert sind nur `scripts/workspace-rp02-p2/abnahme.mjs`, `lib/trips/rp02-p2/browser.test.ts` und dieser Bericht.
+
+- R201: Sollwerte kommen aus der gemessenen Breite von `.et-atlas` und dem Breakpoint `30rem`. Schmal gilt bei `containerBreite <= 30 * remPx`.
+- R202: Sichtbare Stopps und Restanzahl werden gegen diese unabhängigen Sollwerte geprüft. Tag 5 hat fünf Einträge: schmal 1 Stopp und `4 weitere`, breit 3 Stopps und `2 weitere`.
+- R203: Schrift, Textkontrast, Rahmenkontrast und Bedienfläche werden an leeren, befüllten und ausgewählten Chips gemessen. Mindestschrift ist 12 px bzw. 24 px bei 200 %. Ausgewählte Chips haben `border-color: transparent`; dort gilt der Kontrast der gefüllten Chipfläche gegen die angrenzende Fläche als Rahmen.
+- R204: Die Matrix und der Browsertest öffnen einen Touch-Kontext mit `hasTouch: true` und aktivieren den Tag per `tap`. Playwright-WebKit meldet `navigator.maxTouchPoints === 0`; der Nachweis ist der erfolgreiche Tap bis `aria-current="date"`. Tastatur bleibt geprüft.
+- R205: Die 32/32-Matrix läuft auf dem gepushten R2-Head. `matrix.json` trägt Head- und Tree-SHA und liegt ausserhalb des Repositories unter `/opt/cursor/artifacts/rp02-p2-r2-matrix.json`.
+
+Lokaler Trockenlauf vor dem Commit, noch ohne R2-Head-SHA: 32/32 PASS. Containerbreiten 296/366/928/1344 px bei 100 % und 272/342/832/1248 px bei 200 %. Bei 1024 px und 200 % ist der Container 832 px und damit schmal gegen 960 px. Mindestwerte über leere, befüllte und ausgewählte Chips: Schrift 12 px bzw. 24 px, Textkontrast 6,64:1, Rahmenkontrast 3,24:1, Ziel mindestens 104×89 px. Touch-Tap setzte `aria-current="date"`.
 
 ## Nicht-Ziele
 

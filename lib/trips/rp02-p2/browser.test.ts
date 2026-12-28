@@ -174,8 +174,29 @@ describe('RP-02-P2 Tagesnavigation', { timeout: 240_000 }, () => {
       const sichtbar = await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-stopp]').evaluateAll((knoten) => knoten.filter((el) => (el as HTMLElement).offsetParent !== null).length)
       assert.equal(sichtbar, 1)
       assert.equal(await page.locator('[data-timeline-tag="rp02-day-5"] [data-plan-tag-weitere-schmal]').innerText(), '4 weitere')
+      await page.locator('[data-timeline-tag="rp02-day-2"]').focus()
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('[data-timeline-tag="rp02-day-2"][aria-current="date"]')
+      assert.equal(await page.locator('[data-timeline-tag="rp02-day-2"][aria-current="date"]').count(), 1)
     } finally {
       await page.close()
+    }
+  })
+
+  test('Touch-Tap in einem Touch-Kontext öffnet den kanonischen Tag', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })
+    const page = await context.newPage()
+    try {
+      await page.goto(`${origin}/`, { waitUntil: 'networkidle' })
+      await page.waitForSelector('[data-rp02-route-tage] [data-timeline-tag]')
+      assert.equal(await page.evaluate(() => navigator.maxTouchPoints > 0), true)
+      await page.locator('[data-rp02-route-tage] [data-timeline-tag="rp02-day-5"]').tap()
+      await page.waitForSelector('[data-timeline-tag="rp02-day-5"][aria-current="date"]')
+      assert.equal(await page.locator('[data-timeline-tag="rp02-day-5"][aria-current="date"]').count(), 1)
+      assert.equal(await page.locator('[data-plan-tag-streifen] [data-timeline-tag]').count(), 3)
+      assert.equal(await overflowFrei(page), true)
+    } finally {
+      await context.close()
     }
   })
 
