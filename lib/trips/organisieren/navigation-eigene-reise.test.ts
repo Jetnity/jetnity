@@ -188,7 +188,8 @@ test('each category says once where prices and bookings come from, and never bla
     const html = renderToStaticMarkup(createElement(Organisieren, { reise, tab: kategorie, kategorieWaehlen: () => {}, onItem: () => {} }))
     const erwartet = kategorie === 'verbindungen' ? 0 : 1
     assert.equal(html.split('data-externe-angebote').length - 1, erwartet, kategorie)
-    assert.equal(/Preise und Verfügbarkeit beim Anbieter\. Buchung erst mit Anbieterbestätigung\. Jetnity kann eine Provision erhalten\./.test(html), erwartet === 1, kategorie)
+    assert.equal(/Partnerangebote · Jetnity kann Provision erhalten\./.test(html), erwartet === 1, kategorie)
+    assert.doesNotMatch(html, /Preise und Verfügbarkeit beim Anbieter\. Buchung erst mit Anbieterbestätigung\./, kategorie)
     assert.doesNotMatch(html, /Bei einer Buchung kann Jetnity eine Provision erhalten/, kategorie)
     assert.doesNotMatch(html, /Herz/, kategorie)
   }
