@@ -11,7 +11,7 @@ function Flaeche() {
   const parameter = React.useMemo(() => new URLSearchParams(window.location.search), [])
   const thema = parameter.get('thema') === 'dark' ? 'dark' : 'light'
   const geschlossen = parameter.get('geschlossen') === '1'
-  const lesung = React.useMemo(() => airaloP2FeedLesen(AIRALO_P2_SYNTHETISCHES_XML), [])
+  const lesung = React.useMemo(() => airaloP2FeedLesen(AIRALO_P2_SYNTHETISCHES_XML, '2026-12-29'), [])
 
   React.useEffect(() => {
     document.documentElement.setAttribute('data-workspace-theme', thema)

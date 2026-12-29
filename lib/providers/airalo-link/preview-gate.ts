@@ -25,7 +25,7 @@ function eingeschaltet(wert: string | undefined): boolean {
 }
 
 export function airaloP2PreviewProduction(umgebung: AiraloP2PreviewUmgebung): boolean {
-  return umgebung.VERCEL_ENV === 'production'
+  return umgebung.VERCEL_ENV === 'production' || umgebung.NODE_ENV === 'production'
 }
 
 export function airaloP2PreviewEntscheiden(umgebung: AiraloP2PreviewUmgebung): AiraloP2PreviewEntscheid {
@@ -33,7 +33,7 @@ export function airaloP2PreviewEntscheiden(umgebung: AiraloP2PreviewUmgebung): A
     return { offen: false, grund: 'PRODUCTION', production: true }
   }
   const previewUmgebung = umgebung.VERCEL_ENV === 'preview'
-    || (umgebung.VERCEL_ENV == null && umgebung.NODE_ENV !== 'production')
+    || (umgebung.VERCEL_ENV == null && ['development', 'test'].includes(umgebung.NODE_ENV ?? ''))
   if (!previewUmgebung) {
     return { offen: false, grund: 'UMGEBUNG', production: false }
   }

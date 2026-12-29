@@ -205,3 +205,47 @@ describe('AIRALO-P2 Vertrag', () => {
     }).weiter, false)
   })
 })
+
+const jetzt = '2026-12-29T12:00:00Z'
+const artikel = AIRALO_P2_SYNTHETISCHES_XML.match(/<item>[\s\S]*?<\/item>/)![0]
+function lesen(datum: string, dauer = '') {
+  const meta = datum ? '<updated>' + datum + '</updated>' : ''
+  const aktion = '<g:sale_price_effective_date>' + dauer + '</g:sale_price_effective_date>'
+  return airaloP2FeedLesen('<rss>' + meta + artikel.replace('</item>', aktion + '</item>') + '</rss>', jetzt)
+}
+
+test('R202 Alter Feed 05.09.2025, fehlend, ungültig und Zukunft bestätigen keine Aktualität', () => {
+  for (const datum of ['2025-09-05', '', '2026-12-30', '2026-12-29T12:01:00Z', '2026-12-29x', '2026-02-30']) {
+    const feed = lesen(datum, '2026-12-01/2027-01-01')
+    assert.equal(feed.aktualitaet, 'Aktualität nicht bestätigt')
+    assert.equal(feed.angebote[0]!.aktionAlsKaufpreis, false)
+  }
+  assert.equal(airaloP2FeedLesen('<rss>' + artikel.replace('<item>', '<item><updated>2026-12-29</updated>') + '</rss>', jetzt).quelldatum, null)
+})
+
+test('R202 Aktionsgrenzen inklusive Zeitzone, ungültige und fehlende Intervalle', () => {
+  for (const dauer of ['', '2026-12-31', '2026-12-31/2026-12-01', '2026-02-30/2026-12-30',
+    '2026-12-01/2026-12-28', '2026-12-30/2026-12-31', '2026-12-29T13:01:00+01:00/2026-12-31',
+    '2026-12-01/2026-12-29T11:59:59Z', '2026-12-01/2026-12-31/extra']) {
+    assert.equal(lesen('2026-12-29', dauer).angebote[0]!.aktionAlsKaufpreis, false, dauer)
+  }
+  assert.equal(lesen('2026-12-29', '2026-12-29/2026-12-29').angebote[0]!.aktionAlsKaufpreis, true)
+})
+
+test('R202 Widersprüche mit ungültiger oder abweichender Kopie sperren alle Vorkommen', () => {
+  for (const preis of ['12.50', 'defekt']) {
+    const feed = airaloP2FeedLesen('<rss>' + artikel + artikel.replace('11.50', preis) + artikel + '</rss>', jetzt)
+    assert.equal(feed.angebote.length, 0)
+    assert.equal(feed.verworfen, 3)
+  }
+})
+
+test('R204 Keine Zielparameter, Normalisierung, freien Pfade oder variablen Partnerkennungen', () => {
+  const ziel = 'https://www.airalo.com/japan-esim'
+  for (const wert of [ziel + '?u=https%3A%2F%2Fexample.org', ziel + '?trip=123', ziel + '#x',
+    ziel + '/private', ziel.replace('japan', 'x/../japan'), ziel.replace('japan', 'private')]) {
+    assert.equal(airaloP2AffiliateHref(wert).ok, false)
+    assert.equal(airaloP2DirektHref(wert).ok, false)
+  }
+  assert.equal(airaloP2AffiliateHref(ziel, { ...AIRALO_P2_TRAVELPAYOUTS_VORLAGE, marker: 'private' }).ok, false)
+})

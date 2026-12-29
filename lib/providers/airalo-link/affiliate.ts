@@ -30,51 +30,19 @@ export type AiraloP2AffiliateVorlage = {
   campaignId: string
 }
 
-const PERSOENLICH = [
-  'email',
-  'name',
-  'trip',
-  'user',
-  'userid',
-  'reise',
-  'subid',
-  'sub_id',
-  'uid',
-]
-
-function vorlageGueltig(vorlage: AiraloP2AffiliateVorlage): boolean {
-  return vorlage.host === 'tp.media'
-    && vorlage.pfad === '/r'
-    && vorlage.marker.trim() === vorlage.marker
-    && vorlage.projectId.trim() === vorlage.projectId
-    && vorlage.programm.trim() === vorlage.programm
-    && vorlage.campaignId.trim() === vorlage.campaignId
-    && vorlage.marker !== ''
-    && vorlage.projectId !== ''
-    && vorlage.programm !== ''
-    && vorlage.campaignId !== ''
-}
-
 export function airaloP2AffiliateHref(
   ziel: unknown,
   vorlage: AiraloP2AffiliateVorlage = AIRALO_P2_TRAVELPAYOUTS_VORLAGE,
 ): { ok: true; href: string } | { ok: false; href: null } {
-  if (!vorlageGueltig(vorlage)) return { ok: false, href: null }
+  if (vorlage !== AIRALO_P2_TRAVELPAYOUTS_VORLAGE && vorlage !== AIRALO_P2_SYNTHETISCHE_VORLAGE) return { ok: false, href: null }
   if (typeof ziel !== 'string') return { ok: false, href: null }
-  const zielOk = vorlage === AIRALO_P2_SYNTHETISCHE_VORLAGE || vorlage.marker.startsWith('synth-')
+  const zielOk = vorlage === AIRALO_P2_SYNTHETISCHE_VORLAGE
     ? airaloP2SynthetischesZielZulaessig(ziel)
     : airaloP2ZielZulaessig(ziel)
   if (!zielOk) return { ok: false, href: null }
   const kodiert = airaloP2EinmalKodieren(ziel)
   if (!kodiert) return { ok: false, href: null }
   const href = `https://${vorlage.host}${vorlage.pfad}?marker=${encodeURIComponent(vorlage.marker)}&trs=${encodeURIComponent(vorlage.projectId)}&p=${encodeURIComponent(vorlage.programm)}&u=${kodiert}&campaign_id=${encodeURIComponent(vorlage.campaignId)}`
-  const url = new URL(href)
-  for (const schluessel of url.searchParams.keys()) {
-    if (PERSOENLICH.includes(schluessel.toLowerCase())) return { ok: false, href: null }
-  }
-  if ([...url.searchParams.keys()].sort().join(',') !== 'campaign_id,marker,p,trs,u') {
-    return { ok: false, href: null }
-  }
   return { ok: true, href }
 }
 

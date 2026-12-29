@@ -7,7 +7,7 @@ export function FeedPreviewGeschlossen({ grund }: { grund: string }) {
       className="airalo-p2 grid min-w-0 gap-3"
       data-airalo-p2-preview="geschlossen"
       data-airalo-p2-grund={grund}
-      style={{ minHeight: '100vh', background: '#F2F7F4', padding: '1rem' }}
+      style={{ minHeight: '100vh', background: 'rgb(var(--background))', overflowWrap: 'anywhere', padding: '1rem' }}
     >
       <h1 className="text-xl font-semibold">Airalo-Feed-Preview geschlossen</h1>
       <p className="airalo-p2-meta">Dieser Zugang ist nicht öffentlich. Ohne Preview-Umgebung, Freigabeschalter und Zugriffsschutz bleibt die Ansicht geschlossen.</p>
@@ -19,9 +19,11 @@ export function FeedPreviewAnsicht({
   lesung,
   status,
   abrufzeit,
+  synthetisch = false,
 }: {
-  lesung: AiraloP2FeedLesung
-  status: 'FIXTURE' | 'SNAPSHOT' | 'LIVE'
+  synthetisch?: boolean
+  lesung: AiraloP2FeedLesung | Awaited<ReturnType<typeof import('@/lib/providers/airalo-link/snapshot').snapshotLesen>>['lesung']
+  status: 'FIXTURE' | 'SNAPSHOT'
   abrufzeit: string | null
 }) {
   return (
@@ -29,10 +31,10 @@ export function FeedPreviewAnsicht({
       className="airalo-p2 grid min-w-0 gap-4"
       data-airalo-p2-preview={status}
       data-airalo-p2-aktualitaet={lesung.aktualitaet}
-      style={{ minHeight: '100vh', background: '#F2F7F4', padding: '1rem' }}
+      style={{ minHeight: '100vh', background: 'rgb(var(--background))', overflowWrap: 'anywhere', padding: '1rem' }}
     >
       <h1 className="text-xl font-semibold">Airalo-Feed-Preview</h1>
-      <p className="airalo-p2-meta" data-airalo-p2-status="">Datenstatus: {status}. Keine Affiliate-Weiterleitung und keine Buchung in diesem Harness.</p>
+      <p className="airalo-p2-meta" data-airalo-p2-status="">Datenstatus: {status}{synthetisch ? ' (synthetisch)' : ''}. Keine Affiliate-Weiterleitung und keine Buchung in diesem Harness.</p>
       <p className="airalo-p2-meta">Quelle: {AIRALO_P2_FEED_HILFE}</p>
       <p className="airalo-p2-meta" data-airalo-p2-quelldatum="">Quelldatum: {lesung.quelldatum ?? 'nicht bestätigt'}</p>
       <p className="airalo-p2-meta" data-airalo-p2-abrufzeit="">Abrufzeitpunkt: {abrufzeit ?? 'kein Abruf'}</p>
@@ -61,8 +63,11 @@ export function FeedPreviewAnsicht({
               {aktion ? (
                 <p data-airalo-p2-aktion="" data-airalo-p2-aktionsstatus={angebot.aktionsendeStatus}>
                   Aktion: {aktion}
+                  {angebot.aktionsbeginn ? ' · Beginn ' + angebot.aktionsbeginn : ''}
+                  {angebot.aktionsende ? ' · Ende ' + angebot.aktionsende : ''}
+                  {angebot.aktionsendeStatus === 'geplant' ? ' · noch nicht begonnen' : ''}
                   {angebot.aktionsendeStatus === 'unbekannt' ? ' · Aktionsende unbekannt' : ''}
-                  {angebot.aktionsendeStatus === 'abgelaufen' ? ' · abgelaufen, kein aktueller Kaufpreis' : ''}
+                  {angebot.aktionsendeStatus === 'abgelaufen' ? ' · abgelaufen' : ''}
                   {angebot.aktionsendeStatus === 'ungueltig' ? ' · Aktionsdatum ungültig' : ''}
                   {angebot.aktionAlsKaufpreis ? ' · derzeit als Aktionspreis belegt' : ' · nicht als aktueller Kaufpreis dargestellt'}
                 </p>

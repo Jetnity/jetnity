@@ -2,7 +2,8 @@
 // Keine erfundenen Länder, Kurse oder ergänzten Daten. P1-Währungs- und Datumsregeln bleiben.
 
 import { BETRAG_NICHT_LESBAR, betragLesbar } from '@/lib/trips/bezeichnungen'
-import { airaloP1KalenderdatumZulaessig, airaloP1WaehrungZulaessig } from '@/lib/trips/airalo-p1/vertrag'
+import { airaloP1WaehrungZulaessig } from '@/lib/trips/airalo-p1/vertrag'
+import { aktionszeit, aktualitaet, zeitpunkt } from './zeit'
 import { airaloP2ZielZulaessig } from '@/lib/trips/airalo-p2-link/ziel'
 
 export type AiraloP2Preis = {
@@ -23,8 +24,9 @@ export type AiraloP2FeedAngebot = {
   ziel: string
   regulaer: AiraloP2Preis
   aktion: AiraloP2Preis | null
+  aktionsbeginn: string | null
   aktionsende: string | null
-  aktionsendeStatus: 'unbekannt' | 'gueltig' | 'abgelaufen' | 'ungueltig'
+  aktionsendeStatus: 'unbekannt' | 'geplant' | 'gueltig' | 'abgelaufen' | 'ungueltig'
   aktionAlsKaufpreis: boolean
   verfuegbarkeit: 'verfuegbar' | 'nicht_verfuegbar' | 'unbekannt'
   daten: AiraloP2Datenmenge
@@ -119,11 +121,7 @@ function verfuegbarkeitLesen(wert: string | null): AiraloP2FeedAngebot['verfuegb
   return 'unbekannt'
 }
 
-function angebotSchluessel(angebot: AiraloP2FeedAngebot): string {
-  return JSON.stringify(angebot)
-}
-
-function satzLesen(block: string, heute: string): AiraloP2FeedAngebot | null {
+function satzLesen(block: string, heute: string, frisch: boolean): AiraloP2FeedAngebot | null {
   const id = textInhalt(block, ['g:id', 'id'])
   const titel = textInhalt(block, ['g:title', 'title'])
   const marke = textInhalt(block, ['g:brand', 'brand'])
@@ -139,20 +137,6 @@ function satzLesen(block: string, heute: string): AiraloP2FeedAngebot | null {
   if (aktion && aktion.waehrung !== regulaer.waehrung) return null
 
   const endeRoh = textInhalt(block, ['g:sale_price_effective_date', 'sale_price_effective_date'])
-  let aktionsende: string | null = null
-  let aktionsendeStatus: AiraloP2FeedAngebot['aktionsendeStatus'] = aktion ? 'unbekannt' : 'unbekannt'
-  if (aktion && endeRoh) {
-    const ende = endeRoh.includes('/') ? endeRoh.split('/')[1]?.slice(0, 10) ?? endeRoh : endeRoh.slice(0, 10)
-    if (!airaloP1KalenderdatumZulaessig(ende)) {
-      aktionsendeStatus = 'ungueltig'
-    } else {
-      aktionsende = ende
-      aktionsendeStatus = ende < heute ? 'abgelaufen' : 'gueltig'
-    }
-  } else if (aktion) {
-    aktionsendeStatus = 'unbekannt'
-  }
-
   return {
     id,
     titel,
@@ -160,9 +144,7 @@ function satzLesen(block: string, heute: string): AiraloP2FeedAngebot | null {
     ziel,
     regulaer,
     aktion,
-    aktionsende,
-    aktionsendeStatus: aktion ? aktionsendeStatus : 'unbekannt',
-    aktionAlsKaufpreis: Boolean(aktion && aktionsendeStatus === 'gueltig'),
+    ...aktionszeit(aktion ? endeRoh : null, heute, frisch),
     verfuegbarkeit: verfuegbarkeitLesen(textInhalt(block, ['g:availability', 'availability'])),
     daten: datenAusTitel(titel),
     gueltigkeitTage: tageAusTitel(titel),
@@ -173,7 +155,7 @@ function satzLesen(block: string, heute: string): AiraloP2FeedAngebot | null {
   }
 }
 
-export function airaloP2FeedLesen(xml: unknown, heute = '2026-12-29'): AiraloP2FeedLesung {
+export function airaloP2FeedLesen(xml: unknown, heute = new Date().toISOString()): AiraloP2FeedLesung {
   if (typeof xml !== 'string' || xml.trim() === '') {
     return { diagnose: 'LEER', angebote: [], verworfen: 0, quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
   }
@@ -184,35 +166,35 @@ export function airaloP2FeedLesen(xml: unknown, heute = '2026-12-29'): AiraloP2F
     return { diagnose: 'FORMAT', angebote: [], verworfen: 0, quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
   }
 
-  const quellRoh = textInhalt(xml, ['lastBuildDate', 'updated', 'pubDate'])
-  let quelldatum: string | null = null
-  if (quellRoh) {
-    const iso = quellRoh.slice(0, 10)
-    quelldatum = airaloP1KalenderdatumZulaessig(iso) ? iso : null
-  }
+  const muster = /<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi
+  const kopf = xml.replace(muster, '')
+  const quellRoh = textInhalt(kopf, ['lastBuildDate', 'updated', 'pubDate'])
+  const quelldatum = Number.isFinite(zeitpunkt(quellRoh)) ? quellRoh : null
+  const frische = aktualitaet(quelldatum, heute)
 
-  const bloecke = [...xml.matchAll(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)].map((treffer) => treffer[0]!)
-  const gruppen = new Map<string, AiraloP2FeedAngebot[]>()
+  // Vor der Feldvalidierung gruppieren. Auch ein defekter zweiter Satz
+  // oder ein abweichendes, später nicht angezeigtes Feld sperrt die ID.
+  const gruppen = new Map<string, { block: string; anzahl: number; konflikt: boolean }>()
   let verworfen = 0
-  for (const block of bloecke) {
-    const satz = satzLesen(block, heute)
-    if (!satz) {
-      verworfen += 1
+  for (const [block] of xml.matchAll(muster)) {
+    const id = textInhalt(block, ['g:id', 'id'])
+    if (!id) {
+      verworfen++
       continue
     }
-    const liste = gruppen.get(satz.id) ?? []
-    liste.push(satz)
-    gruppen.set(satz.id, liste)
+    const gruppe = gruppen.get(id)
+    if (gruppe) {
+      gruppe.anzahl++
+      gruppe.konflikt ||= gruppe.block !== block
+    } else {
+      gruppen.set(id, { block, anzahl: 1, konflikt: false })
+    }
   }
-
   const angebote: AiraloP2FeedAngebot[] = []
-  for (const liste of gruppen.values()) {
-    const schluessel = new Set(liste.map(angebotSchluessel))
-    if (schluessel.size !== 1) {
-      verworfen += liste.length
-      continue
-    }
-    angebote.push(liste[0]!)
+  for (const { block, anzahl, konflikt } of gruppen.values()) {
+    const satz = konflikt ? null : satzLesen(block, heute, frische === 'bestaetigt')
+    if (satz) angebote.push(satz)
+    else verworfen += anzahl
   }
 
   return {
@@ -220,11 +202,11 @@ export function airaloP2FeedLesen(xml: unknown, heute = '2026-12-29'): AiraloP2F
     angebote,
     verworfen,
     quelldatum,
-    aktualitaet: quelldatum ? 'bestaetigt' : 'Aktualität nicht bestätigt',
+    aktualitaet: frische,
   }
 }
 
-export function airaloP2PreisText(preis: AiraloP2Preis): string | null {
+export function airaloP2PreisText(preis: Pick<AiraloP2Preis, 'betrag' | 'waehrung'>): string | null {
   if (!airaloP1WaehrungZulaessig(preis.waehrung)) return null
   const text = betragLesbar(preis.betrag, preis.waehrung)
   if (text.includes(BETRAG_NICHT_LESBAR)) return null

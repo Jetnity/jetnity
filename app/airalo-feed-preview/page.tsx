@@ -9,8 +9,14 @@ export default async function AiraloFeedPreviewSeite() {
     return <FeedPreviewGeschlossen grund={entscheid.grund} />
   }
 
-  // Standard bleibt Fixture. Ein echter Abruf erfolgt nur über den geschützten POST-Endpunkt
-  // nach TL-/Release-Bestätigung. Kein stiller Fixture-Fallback als Echtdaten.
+  const pfad = process.env.AIRALO_P2_SNAPSHOT
+  if (pfad !== undefined) {
+    const { snapshotLesen } = await import('@/lib/providers/airalo-link/snapshot')
+    const snapshot = await snapshotLesen(pfad).catch(() => null)
+    if (!snapshot) return <FeedPreviewGeschlossen grund="SNAPSHOT" />
+    return <FeedPreviewAnsicht {...snapshot} status="SNAPSHOT" />
+  }
+
   const [{ airaloP2FeedLesen }, { AIRALO_P2_SYNTHETISCHES_XML }] = await Promise.all([
     import('@/lib/providers/airalo-link/parser'),
     import('@/lib/trips/airalo-p2-link/fixture'),

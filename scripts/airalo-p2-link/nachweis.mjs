@@ -6,9 +6,8 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const BASIS = '547e5bcccf0eeef9b2f36496e43e1ac8d03a73ce'
+const BASIS = '1e193a8da22d53aaa10467ec034401739a19caaf'
 const ERLAUBT = [
-  /^components\/trips\/organisieren\/Organisieren\.tsx$/,
   /^components\/trips\/organisieren\/esim-link\//,
   /^lib\/trips\/airalo-p2-link\//,
   /^lib\/providers\/airalo-link\//,

@@ -29,7 +29,7 @@ export type AiraloP2AbrufErgebnis = {
     | 'ANTWORT'
     | AiraloP2FeedLesung['diagnose']
   abrufzeit: string | null
-  quelle: 'live' | 'snapshot' | null
+  quelle: 'live' | 'fixture' | null
   feed: AiraloP2FeedLesung | null
   abrufe: number
 }
@@ -48,35 +48,37 @@ export function airaloP2AbrufeZuruecksetzen(): void {
 
 async function antwortLesen(antwort: Response): Promise<{ ok: true; text: string } | { ok: false; diagnose: 'GROESSE' | 'ANTWORT' }> {
   const laenge = antwort.headers.get('content-length')
-  if (laenge && Number(laenge) > AIRALO_P2_FEED_MAX_BYTES) return { ok: false, diagnose: 'GROESSE' }
-  const puffer = new Uint8Array(await antwort.arrayBuffer())
-  if (puffer.byteLength > AIRALO_P2_FEED_MAX_BYTES) return { ok: false, diagnose: 'GROESSE' }
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(puffer)
-  return { ok: true, text }
+  const reader = antwort.body?.getReader()
+  if (!reader) return { ok: false, diagnose: 'ANTWORT' }
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let bytes = 0
+  let text = ''
+  try {
+    if (!laenge || Number(laenge) <= AIRALO_P2_FEED_MAX_BYTES) {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) return { ok: true, text: text + decoder.decode() }
+        bytes += value.byteLength
+        if (bytes > AIRALO_P2_FEED_MAX_BYTES) break
+        text += decoder.decode(value, { stream: true })
+      }
+    }
+    return { ok: false, diagnose: 'GROESSE' }
+  } finally {
+    void reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
 }
 
 export async function airaloP2FeedAbrufen(optionen: {
   umgebung?: AiraloP2PreviewUmgebung
   fetchImpl?: FetchArt
   jetzt?: () => Date
-  snapshotXml?: string
 } = {}): Promise<AiraloP2AbrufErgebnis> {
   const umgebung = optionen.umgebung ?? airaloP2PreviewUmgebungLesen()
   const entscheid = airaloP2PreviewEntscheiden(umgebung)
   if (!entscheid.offen) {
     return { ok: false, diagnose: 'GESCHLOSSEN', abrufzeit: null, quelle: null, feed: null, abrufe: 0 }
-  }
-
-  if (typeof optionen.snapshotXml === 'string') {
-    const feed = airaloP2FeedLesen(optionen.snapshotXml)
-    return {
-      ok: feed.diagnose === 'OK',
-      diagnose: feed.diagnose,
-      abrufzeit: (optionen.jetzt ?? (() => new Date()))().toISOString(),
-      quelle: 'snapshot',
-      feed,
-      abrufe: 0,
-    }
   }
 
   const start = umgebung.AIRALO_P2_FEED_URL
@@ -101,6 +103,7 @@ export async function airaloP2FeedAbrufen(optionen: {
         headers: { accept: 'application/xml,text/xml;q=0.9,*/*;q=0.1' },
       })
       if (antwort.status >= 300 && antwort.status < 400) {
+        void antwort.body?.cancel()
         const ziel = antwort.headers.get('location')
         if (!ziel) return { ok: false, diagnose: 'WEITERLEITUNG', abrufzeit: null, quelle: null, feed: null, abrufe: letzteAbrufe }
         const absolut = new URL(ziel, aktuell).toString()
@@ -117,12 +120,13 @@ export async function airaloP2FeedAbrufen(optionen: {
       if (!gelesen.ok) {
         return { ok: false, diagnose: gelesen.diagnose, abrufzeit: null, quelle: null, feed: null, abrufe: letzteAbrufe }
       }
-      const feed = airaloP2FeedLesen(gelesen.text)
+      const abrufzeit = (optionen.jetzt ?? (() => new Date()))().toISOString()
+      const feed = airaloP2FeedLesen(gelesen.text, abrufzeit)
       return {
         ok: feed.diagnose === 'OK',
         diagnose: feed.diagnose,
-        abrufzeit: (optionen.jetzt ?? (() => new Date()))().toISOString(),
-        quelle: 'live',
+        abrufzeit,
+        quelle: optionen.fetchImpl ? 'fixture' : 'live',
         feed,
         abrufe: letzteAbrufe,
       }
@@ -132,6 +136,7 @@ export async function airaloP2FeedAbrufen(optionen: {
     const zeit = fehler instanceof Error && fehler.name === 'AbortError'
     return { ok: false, diagnose: zeit ? 'ZEIT' : 'ANTWORT', abrufzeit: null, quelle: null, feed: null, abrufe: letzteAbrufe }
   } finally {
+    controller.abort()
     clearTimeout(timer)
   }
 }

@@ -19,7 +19,7 @@ Ready/Merge/Deploy: nein
 
 Keine gemeinsame Provider-Aktivierung. FLUG-INLINE-P2 bleibt separat gesperrt.
 
-## Schreibkorridor
+## Schreibkorridor des ursprünglichen PR
 
 - `components/trips/organisieren/Organisieren.tsx` – nur der geschlossene P2-Einbindungspunkt
 - `components/trips/organisieren/esim-link/**`
@@ -51,13 +51,21 @@ Bestehende kostenfreie Vercel Deployment Protection ist auf Preview-Hosts aktiv:
 
 Der Server öffnet die Preview nur wenn:
 
-1. `VERCEL_ENV` nicht `production` ist und die Umgebung Preview oder lokale Nicht-Production ist,
+1. weder `VERCEL_ENV` noch `NODE_ENV` auf `production` steht und die Umgebung Preview oder lokal Development/Test ist,
 2. `AIRALO_P2_PREVIEW=1`,
 3. `AIRALO_P2_PREVIEW_SCHUTZ=vercel-sso`.
 
 Production bleibt auch bei gesetztem Flag geschlossen: 0 Feedabrufe, geschlossene Ansicht, Feed-Endpunkt 404.
 
-Standard aller Schalter: aus. Kein Cron, kein Polling, kein Lasttest. Ein späterer echter Abruf ist ein einzelner manueller POST.
+Standard aller Schalter aus. GET und POST liefern immer 404. Kein Cron, Polling, Retry oder Abruf beim Öffnen. Auch ein Preview-Build mit NODE_ENV=production bleibt geschlossen.
+
+### R2 – Operator und Snapshot
+
+Nur nach separater TL-Freigabe in einer geschützten Nicht-Production-Umgebung. Der Operator erhält allein die geschützte Quellkonfiguration. `AIRALO_P2_SNAPSHOT` bezeichnet einen neuen absoluten Dateipfad in einem privaten Verzeichnis ausserhalb des Repositorys und des Webroots, den Operator und Preview gemeinsam lesen können. Der manuelle Einstieg ist `node --import ./scripts/server-only-test-register.mjs --import tsx scripts/airalo-p2-link/einzelabruf.ts --tl-freigegeben`. Die Registrierung löst den Next-Import server-only für Node auf. Die Datei wird vor dem Abruf exklusiv mit Modus 0600 reserviert. Auch nach Fehlern bleibt der Pfad gesperrt. Maximal 2 000 000 Bytes beim Lesen, 8 Sekunden, höchstens drei geprüfte Weiterleitungen.
+
+LIVE bezeichnet nur den Operatorabruf. Die Seite zeigt ausschliesslich SNAPSHOT (bei Testursprung ausdrücklich synthetisch) oder ohne konfigurierten Pfad FIXTURE. Eine fehlende oder ungültige konfigurierte Datei schliesst die Seite. Nur Beträge und Währungen, Datenmenge, Laufzeit, Verfügbarkeit, validierte Zeitfelder, Herkunft und Zähler bleiben erhalten. Nummerierung und Überschrift werden lokal erzeugt. Keine Original-IDs, freien Texte, Links oder XML im Snapshot.
+
+Quelldatum und Abrufzeit bleiben getrennt. Konservative Bestätigung nur am selben UTC-Kalendertag mit Quelle ≤ Abruf ≤ jetzt. Nur ISO-Kalenderdaten und ISO-Zeitstempel mit Zone werden bewertet. Kalendertage schliessen den Endtag ein. Gültige Aktionen erfordern beide Grenzen und bestätigte Aktualität. Die Seite prüft das beim Lesen erneut. Unterschiedliche XML-Blöcke je ID sperren die gesamte Gruppe einschliesslich ungültiger Kopien.
 
 ## Link-only
 
@@ -77,6 +85,24 @@ Vor einer späteren öffentlichen Aktivierung fehlen unter anderem:
 
 FLUG-INLINE-P2 bleibt separat gesperrt, weil die eingebettete Travelpayouts-Flugsuche ein eigener Widget-, Consent- und Aktivierungspfad ist und nicht durch Airalo-Link oder Feed-Preview mitfreigeschaltet werden darf.
 
-## Abnahme auf diesem Head
+## R2 – Nachprüfung
+
+Ausgangs-Head `1e193a8da22d53aaa10467ec034401739a19caaf`. Organisieren und Seitenliste gehören nur zum vorbestehenden Diff. R2 prüft den engeren Korridor gegen diesen Head.
+
+Der Bestand nennt F01 und L18 einzeln. Für die übrigen Nummern dient folgende Zuordnung der technischen Nachprüfung, ohne eine externe TL-Prüfliste vorwegzunehmen.
+
+| Bereich | Prüfpunkte | Nachweis |
+| --- | --- | --- |
+| F01–F05 | F01 dokumentierte Quelle, F02 Feedfelder, F03 Startquelle, F04 Weiterleitungen, F05 Einzelabruf | Vertrag, Abruf, Produktion. Reale Quelle ungeprüft |
+| F06–F10 | F06 Streamlimit, F07 XML/XXE, F08 Pflichtfelder, F09 Dubletten, F10 Originalwährung | Abruf und Vertrag |
+| F11–F15 | F11 Quelldatum, F12 Abrufzeit, F13 Aktionen, F14 Snapshot bis Seite, F15 Produktionssperre | Vertrag, Produktion und Browser |
+| L01–L05 | L01 Produkt aus, L02 fünf Tabs, L03 Titel, L04 CTA, L05 Anbieter | Isolation und Browser |
+| L06–L10 | L06 Länder lokal, L07 Mehrfachwahl, L08 fehlende Ziele, L09 Zielvergleich, L10 einfache Kodierung | Vertrag und Browser |
+| L11–L15 | L11 feste Vorlage, L12 keine Reiseparameter, L13 Einwilligung, L14 Widerruf, L15 Hinweis | Vertrag und Browser |
+| L16–L18 | L16 Nutzeraktion und Referrer, L17 Direktlink im Harness, L18 Release-Voraussetzungen | Vertrag und dokumentierte offene Freigaben |
+
+Nur die exakten öffentlichen Webziele für Japan und Thailand aus den beiden P2-Fixtures sind zugelassen. Weitere Feed-Ziele bleiben bis zum Einzelnachweis ausgeschlossen. Die historische Matrix bleibt bestehen. Zusätzliche Snapshot-Bilder bei 1440 und 390 px in beiden Modi. WebKit lokal `NOT_RUN` (Download HTTP 403). Laufdetails im SHA-gebundenen Evidence-Paket.
+
+## Ursprünglicher Stand
 
 F01–F15 und L01–L18 sind mit Fixtures technisch geprüft, soweit lokal möglich. Android/TalkBack: `NOT_RUN`, kein Blocker. Echter Feedabruf: `NOT_RUN`. Live-Aktivierung: nein.

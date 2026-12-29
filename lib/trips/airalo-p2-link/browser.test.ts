@@ -7,6 +7,10 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import type { AddressInfo } from 'node:net'
 
+import { renderToStaticMarkup } from 'react-dom/server'
+import Seite from '@/app/airalo-feed-preview/page'
+import { einmalig } from '@/scripts/airalo-p2-link/operator'
+import { AIRALO_P2_SYNTHETISCHES_XML } from './fixture'
 import * as esbuild from 'esbuild'
 import { chromium, webkit, type Browser } from 'playwright'
 
@@ -146,6 +150,7 @@ describe('AIRALO-P2 isolierter Harness', { timeout: 480_000, concurrency: 1 }, (
   let origin: string
   let linkDokument = ''
   let previewDokument = ''
+  let snapshotDokument = ''
   let organisierenDokument = ''
 
   before(async () => {
@@ -154,9 +159,23 @@ describe('AIRALO-P2 isolierter Harness', { timeout: 480_000, concurrency: 1 }, (
     linkDokument = html(css, await bundeln('lib/trips/airalo-p2-link/harness.tsx'))
     previewDokument = html(css, await bundeln('lib/trips/airalo-p2-link/preview-harness.tsx'))
     organisierenDokument = html(css, await bundeln('lib/trips/airalo-p2-link/organisieren-harness.tsx'))
+    const pfad = join(mkdtempSync(join(tmpdir(), 'airalo-p2-')), 'snapshot.json')
+    const umgebung = { VERCEL_ENV: 'preview', AIRALO_P2_PREVIEW: '1', AIRALO_P2_PREVIEW_SCHUTZ: 'vercel-sso' }
+    await einmalig(pfad, {
+      umgebung: { ...umgebung, AIRALO_P2_FEED_URL: 'https://www.airalo.com/synthetic' },
+      jetzt: () => new Date('2026-12-29T12:00:00Z'),
+      fetchImpl: async () => new Response(AIRALO_P2_SYNTHETISCHES_XML.replace('11.50', '72.45')),
+    })
+    const env = process.env
+    try {
+      process.env = { ...env, ...umgebung, NODE_ENV: 'test', AIRALO_P2_SNAPSHOT: pfad }
+      snapshotDokument = html(css, '').replace('<div id="root"></div>', renderToStaticMarkup(await Seite()))
+    } finally {
+      process.env = env
+    }
     server = createServer((req, res) => {
       const url = req.url ?? '/'
-      const dokument = url.startsWith('/preview') ? previewDokument : url.startsWith('/organisieren') ? organisierenDokument : linkDokument
+      const dokument = url === '/snapshot' ? snapshotDokument : url.startsWith('/preview') ? previewDokument : url.startsWith('/organisieren') ? organisierenDokument : linkDokument
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
       res.end(dokument)
     })
@@ -239,6 +258,20 @@ describe('AIRALO-P2 isolierter Harness', { timeout: 480_000, concurrency: 1 }, (
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true)
             assert.deepEqual(netz, [])
             await page.screenshot({ path: `${ARTIFACTS}/preview-${name}-${breite.width}-${thema}.png`, fullPage: true })
+            if (breite.width === 1440 || breite.width === 390) {
+              await page.goto(origin + '/snapshot')
+              await page.evaluate(wert => {
+                document.documentElement.classList.toggle('dark', wert === 'dark')
+                document.documentElement.setAttribute('data-workspace-theme', wert)
+              }, thema)
+              const inhalt = await page.locator('[data-airalo-p2-preview="SNAPSHOT"]').innerText()
+              assert.match(inhalt, /USD 72.45/)
+              assert.match(inhalt, /Ende 2026-01-31/)
+              assert.doesNotMatch(inhalt, /Synthetic Mobile|11\.50/)
+              assert.deepEqual(netz, [])
+              assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+              await page.screenshot({ path: `${ARTIFACTS}/snapshot-${name}-${breite.width}-${thema}.png`, fullPage: true })
+            }
           } finally {
             await page.close()
           }
@@ -292,7 +325,9 @@ describe('AIRALO-P2 isolierter Harness', { timeout: 480_000, concurrency: 1 }, (
     const { page } = await oeffnen(chromiumBrowser, 768, 1024, '/?einwilligung=erteilt&widerruf=1')
     try {
       await page.waitForSelector('[data-airalo-p2]')
+      assert.equal(await page.locator('[data-airalo-p2-hinweis]').count(), 0)
       await page.locator('[data-airalo-p2-cta]').click()
+      assert.equal(await page.locator('[data-airalo-p2]').getAttribute('data-airalo-p2-navigation'), '')
       assert.equal(await page.locator('[data-airalo-p2-blockiert]').getAttribute('data-airalo-p2-blockiert'), 'EINWILLIGUNG')
     } finally {
       await page.close()

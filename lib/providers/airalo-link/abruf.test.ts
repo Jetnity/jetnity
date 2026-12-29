@@ -34,7 +34,7 @@ describe('AIRALO-P2 Feedabruf', () => {
     assert.equal(production.feed, null)
   })
 
-  test('ungültige Quelle, Redirect und Snapshot bleiben kontrolliert', async () => {
+  test('ungültige Quelle, Redirect und Fixture bleiben kontrolliert', async () => {
     airaloP2AbrufeZuruecksetzen()
     const ungueltig = await airaloP2FeedAbrufen({
       umgebung: { ...OFFEN, AIRALO_P2_FEED_URL: 'https://evil.example/feed.xml' },
@@ -48,20 +48,30 @@ describe('AIRALO-P2 Feedabruf', () => {
     })
     assert.equal(redirect.diagnose, 'WEITERLEITUNG')
 
-    const snapshot = await airaloP2FeedAbrufen({
-      umgebung: OFFEN,
-      snapshotXml: AIRALO_P2_SYNTHETISCHES_XML,
-    })
-    assert.equal(snapshot.quelle, 'snapshot')
-    assert.equal(snapshot.abrufe, 0)
-    assert.equal(snapshot.feed?.diagnose, 'OK')
-
-    const live = await airaloP2FeedAbrufen({
+    const fixture = await airaloP2FeedAbrufen({
       umgebung: OFFEN,
       fetchImpl: (async () => new Response(AIRALO_P2_SYNTHETISCHES_XML, { status: 200, headers: { 'content-type': 'application/xml' } })) as typeof fetch,
     })
-    assert.equal(live.ok, true)
-    assert.equal(live.quelle, 'live')
-    assert.equal(live.feed?.angebote.some((angebot) => angebot.regulaer.waehrung === 'USD'), true)
+    assert.equal(fixture.ok, true)
+    assert.equal(fixture.quelle, 'fixture')
+    assert.equal(fixture.feed?.angebote.some((angebot) => angebot.regulaer.waehrung === 'USD'), true)
   })
+})
+
+test('R203 Grössenlimit ohne Content-Length beendet den Stream sofort', async () => {
+  let abgebrochen = false
+  let teile = 0
+  const ergebnis = await airaloP2FeedAbrufen({
+    umgebung: OFFEN,
+    fetchImpl: async () => new Response(new ReadableStream({
+      pull(controller) {
+        if (++teile > 3) throw new Error('Zu weit gelesen')
+        controller.enqueue(new Uint8Array(1_000_000))
+      },
+      cancel() { abgebrochen = true },
+    }, { highWaterMark: 0 })),
+  })
+  assert.equal(ergebnis.diagnose, 'GROESSE')
+  assert.equal(abgebrochen, true)
+  assert.equal(teile, 3)
 })

@@ -11,7 +11,15 @@ import { airaloP2WeiterleitungEntscheiden } from '@/lib/trips/airalo-p2-link/wei
 export const AIRALO_P2_HINWEIS = 'Partnerangebot · Jetnity kann eine Provision erhalten.'
 export const AIRALO_P2_CTA = 'eSIM-Angebote ansehen'
 
-export function InternetUnterwegsLink({
+export function InternetUnterwegsLink(props: Parameters<typeof LinkAnsicht>[0]) {
+  const { einwilligung, aktuelleEinwilligung, harness, art } = props
+  const aktuell = aktuelleEinwilligung === undefined ? einwilligung : aktuelleEinwilligung
+  // Bei Zustandswechsel auch die letzte synthetische Navigation verwerfen.
+  const key = [art, harness, airaloP2EinwilligungLesen(einwilligung), airaloP2EinwilligungLesen(aktuell)].join('/')
+  return <LinkAnsicht key={key} {...props} />
+}
+
+function LinkAnsicht({
   aufenthalte,
   einwilligung,
   aktuelleEinwilligung,
@@ -29,9 +37,9 @@ export function InternetUnterwegsLink({
   const [letzteNavigation, setLetzteNavigation] = useState<string | null>(null)
   const [blockiert, setBlockiert] = useState<string | null>(null)
   const zustand = airaloP2EinwilligungLesen(einwilligung)
-  const aktuell = airaloP2EinwilligungLesen(aktuelleEinwilligung ?? einwilligung)
+  const aktuell = airaloP2EinwilligungLesen(aktuelleEinwilligung === undefined ? einwilligung : aktuelleEinwilligung)
   const land = wahl && lage.laender.includes(wahl as (typeof lage.laender)[number]) ? wahl : null
-  const affiliateSichtbar = art === 'affiliate' && zustand === 'erteilt' && aktuell === 'erteilt'
+  const affiliateSichtbar = harness && art === 'affiliate' && zustand === 'erteilt' && aktuell === 'erteilt'
 
   const sperreText = blockiert === 'EINWILLIGUNG'
     ? 'Weiterleitung nicht möglich. Die Einwilligung fehlt, ist verweigert, unbekannt oder widerrufen.'
@@ -127,7 +135,7 @@ export function InternetUnterwegsLink({
             {AIRALO_P2_CTA}
           </button>
         )}
-        {art === 'affiliate' && zustand === 'erteilt' ? (
+        {affiliateSichtbar ? (
           <p className="airalo-p2-meta" data-airalo-p2-hinweis="">{AIRALO_P2_HINWEIS}</p>
         ) : null}
         {art === 'direkt' ? (
