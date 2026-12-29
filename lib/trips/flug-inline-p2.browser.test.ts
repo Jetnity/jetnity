@@ -29,7 +29,7 @@ let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
   const [css, vergleich] = await Promise.all([
-    projektCss(), bundeln(true, undefined, [kontoAttrappe]),
+    projektCss(), bundeln(true, undefined, [kontoAttrappe], true),
   ])
   server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : vergleich))
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
@@ -79,6 +79,7 @@ function anbieterDokument(modus: Modus) {
     return Math.max(80, Math.ceil(max + extra))
   }
   const senden = () => {
+    ${modus === 'ohne-hoehe' ? 'return' : ''}
     melden(messen())
     requestAnimationFrame(() => melden(messen()))
   }
@@ -92,7 +93,7 @@ function anbieterDokument(modus: Modus) {
     document.querySelector('main').append(artikel)
     senden()
   })
-  window.addEventListener('resize', senden)
+  ${modus === 'ohne-hoehe' ? '' : "window.addEventListener('resize', senden)"}
   ${modus === 'ohne-hoehe' ? '' : 'senden()'}
   ${modus === 'ungueltig' ? `
   parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 12, seq: 90 }, '*')
@@ -125,13 +126,37 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   })
   await context.addInitScript(({ trip, thema, key }) => {
     if (window !== window.top) return
+    ;(window as unknown as { __name?: (ziel: unknown) => unknown }).__name ||= ziel => ziel
     localStorage.setItem('jetnity:workspace-theme:v1', thema)
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(trip))
+    const consents = {
+      SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true,
+      ANALYTICS_STORAGE: true, AD_STORAGE: true, AD_USER_DATA: true,
+      AD_PERSONALIZATION: true, PERSONALIZATION_STORAGE: true,
+    }
+    window.PrivacyBee = {
+      getConsent: (category: string) => consents[category as keyof typeof consents],
+      getAllConsents: () => consents,
+      hasExplicitConsent: () => true,
+    }
   }, { trip: kuenftigeReise(), thema: opt.thema ?? 'light', key: SPEICHER })
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
   await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=1`)
   await suchbereich(page).locator('.sl').waitFor()
+  await page.evaluate(() => {
+    ;(window as unknown as { __name?: (ziel: unknown) => unknown }).__name ||= ziel => ziel
+    const consents = {
+      SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true,
+      ANALYTICS_STORAGE: true, AD_STORAGE: true, AD_USER_DATA: true,
+      AD_PERSONALIZATION: true, PERSONALIZATION_STORAGE: true,
+    }
+    window.PrivacyBee = {
+      getConsent: (category: string) => consents[category as keyof typeof consents],
+      getAllConsents: () => consents,
+      hasExplicitConsent: () => true,
+    }
+  })
   return { context, page, fehler }
 }
 
