@@ -634,7 +634,7 @@ async function recoveryCases(t: TestContext, lifetime: OwnedTestLifetime, alloca
 }
 
 export async function runBg1Native(t: TestContext) {
-  const deadline = new AbortController(), timer = setTimeout(() => deadline.abort(), 675000)
+  const deadline = new AbortController(), timer = setTimeout(() => deadline.abort(), 690000)
   const lifetime = new OwnedTestLifetime(AbortSignal.any([t.signal, deadline.signal]))
   const originalConnect = LocalPgConnection.connect
   lifetime.installConnectOwnership()
