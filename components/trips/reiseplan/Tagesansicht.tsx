@@ -17,7 +17,7 @@ const langesDatum = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'nu
 const PFEIL = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-input bg-card text-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-40'
 
 /** Ein Reisetag als Zeitachse. Was keine Uhrzeit hat, steht darunter unter «Ohne feste Zeit». */
-export default function Tagesansicht({ tag, navigator, gruppen, ankuenfte, kosten, gesperrt, onTag, onHinzufuegen, onItem, onEntdecken, wetter, eintrag, zusatz }: {
+export default function Tagesansicht({ tag, navigator, gruppen, ankuenfte, kosten, gesperrt, schnellwahlOffen = false, schnellwahl, onTag, onHinzufuegen, onItem, onEntdecken, wetter, eintrag, zusatz }: {
   tag: TripDay
   navigator: PlanTagNavigator | null
   gruppen: readonly TagesTimelineGruppe[]
@@ -25,6 +25,8 @@ export default function Tagesansicht({ tag, navigator, gruppen, ankuenfte, koste
   ankuenfte: readonly QuerMitternachtHinweis[]
   kosten: Pick<ReturnType<typeof gespeicherteKosten>, 'totals'>
   gesperrt: boolean
+  schnellwahlOffen?: boolean
+  schnellwahl?: ReactNode
   onTag: (id: string) => void
   onHinzufuegen: (ausloeser: HTMLElement) => void
   onItem?: (id: string) => void
@@ -55,10 +57,12 @@ export default function Tagesansicht({ tag, navigator, gruppen, ankuenfte, koste
             </div>
           ) : null}
         </div>
-        <button type="button" data-plan-hinzufuegen disabled={gesperrt} onClick={(ereignis) => onHinzufuegen(ereignis.currentTarget)} className={`${HAUPTKNOPF} w-full sm:w-auto`}>
+        <button type="button" data-plan-hinzufuegen disabled={gesperrt} aria-expanded={schnellwahlOffen} aria-controls={schnellwahlOffen ? 'rp02-p3-schnellwahl' : undefined} onClick={(ereignis) => onHinzufuegen(ereignis.currentTarget)} className={`${HAUPTKNOPF} w-full sm:w-auto`}>
           <Plus className="h-4 w-4" aria-hidden="true" />Eintrag hinzufügen
         </button>
       </div>
+
+      {schnellwahl}
 
       {wetter}
 
