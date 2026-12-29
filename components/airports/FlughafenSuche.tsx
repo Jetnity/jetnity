@@ -33,6 +33,7 @@ export default function FlughafenSuche({
   ungueltig = false,
   describedBy,
   inputRef,
+  kompakt = false,
 }: {
   value: FlughafenAuswahl | null
   onChange: (wert: FlughafenAuswahl | null, text: string) => void
@@ -42,6 +43,7 @@ export default function FlughafenSuche({
   disabled?: boolean
   ungueltig?: boolean
   describedBy?: string
+  kompakt?: boolean
   inputRef?: React.Ref<HTMLInputElement>
 }) {
   const [text, setText] = React.useState(value?.name ?? '')
@@ -176,7 +178,8 @@ export default function FlughafenSuche({
   const waehlen = (option: FlughafenOption) => {
     const iata = iataLesen(option.value)
     if (!iata) return
-    const name = option.label
+    const ort = option.description === 'Stadt' ? option.label.split(',')[0] : option.description?.split(',')[0]
+    const name = kompakt ? `${ort || option.label.split(' · ')[0]} (${iata})` : option.label
     onChange({ iata, name }, name)
     setText(name)
     setOffen(false)

@@ -74,3 +74,36 @@
     font-size: 0.75rem;
   }
 }
+
+/* Aktive Reise. Die helle Fläche bleibt auch zwischen den Karten sichtbar. */
+.workspace-shell:not([data-workspace-theme="dark"]):has([data-unified-workspace]) {
+  --white-mint-canvas: #f8f8f4;
+  --white-mint-edge: rgb(0 0 0 / .06);
+}
+[data-unified-workspace] { font-variant-numeric: tabular-nums; }
+[data-unified-workspace] :is(button, summary, [role="button"]) {
+  min-height: 40px;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+[data-unified-workspace] :is(h2, h3, h4):not(.sr-only) {
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  letter-spacing: -.015em;
+  font-weight: 600;
+}
+.workspace-content .reisekopf h1,
+[data-unified-workspace] .trip-page-title {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  font-weight: 600;
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.trip-chips button[aria-pressed="true"] {
+  background: rgb(var(--jet-brand-800));
+  color: white;
+}
+[data-workspace-theme="dark"] .trip-segments { background: var(--white-mint-selected); }
+.trip-segments button[aria-pressed="true"] { box-shadow: 0 1px 4px rgb(0 0 0 / .1); }

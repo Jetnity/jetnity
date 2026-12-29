@@ -29,7 +29,10 @@ export default function OmioImReiseplan({ reise, offen, satz, kanteId }: { reise
   }, [versuch])
   const abschnitte = useMemo(() => {
     const offeneIds = new Set(offen.strecken.map((kante) => kante.id))
-    return reiseAbschnitte(reise).map((abschnitt) => ({ ...abschnitt, offen: offeneIds.has(abschnitt.kanteId) }))
+    return reiseAbschnitte(reise)
+      .sort((a, b) => (a.datum || '9999-12-31').localeCompare(b.datum || '9999-12-31')
+        || Number(b.kanteId.startsWith('outbound:')) - Number(a.kanteId.startsWith('outbound:')))
+      .map((abschnitt) => ({ ...abschnitt, offen: offeneIds.has(abschnitt.kanteId) }))
   }, [reise, offen])
   const gewaehlt = kanteId ? abschnitte.findIndex((s) => s.kanteId === kanteId) : abschnitte.findIndex((s) => s.offen)
   const abschnittFehlt = Boolean(kanteId && gewaehlt < 0)

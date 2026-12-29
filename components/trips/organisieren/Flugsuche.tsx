@@ -57,11 +57,11 @@ function Flugstreckensuche({ reise, offen, satz, origin = process.env.NEXT_PUBLI
         <BookingFlugsuche key={strecke.id} reise={reise} strecke={strecke} wahl={wahl} angaben={booking} setAngaben={setBooking} />
       )}
     </Suchabschnitt>
+    <SelbstEintragen kategorie="fluege" vorgabe={eintragVorgabe(reise, 'fluege', { datum: strecke.hin, von: strecke.von, nach: strecke.nach })} />
     {suche ? (
       <div ref={ergebnis} className="min-w-0 max-w-full scroll-mt-24 overflow-x-clip outline-none" tabIndex={-1}>
         <Flugergebnisse key={`${suche.auftrag.url}:${suche.lauf}`} suche={suche.auftrag} />
       </div>
     ) : null}
-    <SelbstEintragen kategorie="fluege" vorgabe={eintragVorgabe(reise, 'fluege', { datum: strecke.hin, von: strecke.von, nach: strecke.nach })} />
   </>
 }

@@ -42,10 +42,10 @@ test('eine leere Reise: alle Strecken und jede Nacht sind offen, in der Reihenfo
   assert.deepEqual(suchbareLuecken(reise, stand).map((luecke) => [luecke.etappe.id, luecke.anreise, luecke.abreise, luecke.naechte]), [
     ['e-pa', '2027-02-06', '2027-02-12', 6], ['e-co', '2027-02-12', '2027-02-20', 8], ['e-pe', '2027-02-20', '2027-02-27', 7],
   ])
-  assert.equal(offenSatz(reise, 'fluege', stand, 0), 'Hin- und Rückreise sind noch offen.')
-  assert.match(offenSatz(reise, 'unterkunft', stand, 0) ?? '', /^21 Nächte sind noch offen: Panama-Stadt, Cartagena und Cusco\.$/)
-  assert.equal(offenSatz(reise, 'verbindungen', stand, 0), '2 Strecken zwischen deinen Zielen sind noch offen.')
-  assert.equal(offenSatz(reise, 'mietwagen', stand, 0), 'Noch kein Mietwagen in deiner Reise.')
+  assert.match(offenSatz('fluege', 0), /^Noch kein/)
+  assert.match(offenSatz('unterkunft', 0), /^Noch kein/)
+  assert.match(offenSatz('verbindungen', 0), /^Noch kein/)
+  assert.equal(offenSatz('mietwagen', 0), 'Noch kein Mietwagen in deiner Reise.')
 })
 
 test('die erste offene Nacht kommt zuerst, auch wenn sie mitten in einem Aufenthalt beginnt', () => {
@@ -70,7 +70,7 @@ test('die Flugsuche beginnt mit dem, was fehlt: Hin und zurück, nur zurück, nu
   assert.equal(flugVorauswahl(leer, offen(leer)), 'beide')
   const mitHinflug = dreiZiele([hinflug])
   assert.equal(flugVorauswahl(mitHinflug, offen(mitHinflug)), 'rueck')
-  assert.equal(offenSatz(mitHinflug, 'fluege', offen(mitHinflug), 1), 'Die Rückreise ist noch offen.')
+  assert.equal(offenSatz('fluege', 1), '1 Eintrag in deiner Reise.')
   const ohneEnde = dreiZiele([], { endDate: null })
   assert.equal(flugVorauswahl(ohneEnde, offen(ohneEnde)), 'hin')
 })

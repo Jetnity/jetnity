@@ -365,3 +365,17 @@ html:has(.sl-ausloeser:focus) {
   background: var(--org-white);
   color: var(--org-ink);
 }
+
+.sl-orte:has(> .flug-ort) { align-items: start; }
+.sl-orte:has(> .sl-tausch) > .flug-ort { padding: 0; }
+.sl-orte:has(> .sl-tausch) > .flug-ort > .org-field { padding-right: 52px; }
+.sl .sl-orte:has(> .flug-ort) .sl-tausch { top: calc(var(--org-feld-h) + 4px); }
+.sl .org-check { font-size: .875rem; }
+.ov-datum .reise-datum-trigger { width: 100%; }
+@container suchleiste (min-width: 38rem) {
+  .sl .sl-orte:has(> .flug-ort) .sl-tausch { top: calc(var(--org-feld-h) / 2); }
+  .sl-orte:has(> .sl-tausch) > .flug-ort:first-child > .org-field { padding-right: 28px; }
+  .sl-orte:has(> .sl-tausch) > .flug-ort:nth-child(2) > .org-field { padding: 8px var(--org-feld-px) 8px 32px; }
+  .ov-datum { flex: 1 1 10rem; }
+  .sl-rest:has(.ov-datum) { align-items: start; }
+}

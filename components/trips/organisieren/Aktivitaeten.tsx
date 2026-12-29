@@ -10,6 +10,7 @@ import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import type { Trip } from '@/types/trips'
 import SelbstEintragen from './SelbstEintragen'
 import Suchabschnitt from './Suchabschnitt'
+import { DestinationChipBar } from '../TripControls'
 import { Feld } from './Suchfelder'
 import Suchleiste from './suchleiste/Suchleiste'
 
@@ -34,12 +35,9 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
     <AktivitaetHerzen ziel={stage.name}>
       <Suchabschnitt titel="Aktivitäten entdecken" satz={satz}>
         <form className="org-form" onSubmit={(e) => { e.preventDefault(); setGesucht(true) }}>
-          <Suchleiste anzahlOrte={1} orte={
-            <Feld label="Reiseziel">
-              <select value={id} onChange={(e) => { setId(e.target.value); setGesucht(false) }}>
-                {etappen.map((s) => <option key={s.id} value={s.id}>{etappenAuswahlName(reise, s)}</option>)}
-              </select>
-            </Feld>
+          <Suchleiste zweizeilig anzahlOrte={1} orte={
+            <DestinationChipBar label="Reiseziel" value={id} options={etappen.map(s => ({ id: s.id, label: etappenAuswahlName(reise, s) }))}
+              onChange={value => { setId(value); setGesucht(false) }} />
           }>
             <Feld label="Interesse">
               <select value={thema} onChange={(e) => setThema(e.target.value)}>
@@ -53,6 +51,7 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
           </Suchleiste>
         </form>
       </Suchabschnitt>
+      <SelbstEintragen kategorie="aktivitaeten" vorgabe={eintragVorgabe(reise, 'aktivitaeten', { etappeId: stage.id })} />
       {ideen.length > 0 ? (
         <section aria-label={`Ideen für ${ort}`} className="min-w-0">
           <h3 className="text-title text-foreground">Ideen für {ort}</h3>
@@ -75,7 +74,6 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
       {gesucht && isValidElement<{ organisierenEtappe?: string }>(partner)
         ? cloneElement(partner, { key: id, organisierenEtappe: id })
         : null}
-      <SelbstEintragen kategorie="aktivitaeten" vorgabe={eintragVorgabe(reise, 'aktivitaeten', { etappeId: stage.id })} />
     </AktivitaetHerzen>
   )
 }

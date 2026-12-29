@@ -3,6 +3,8 @@
 import type { ComponentType, ReactNode } from 'react'
 import { CalendarDays, MapPin, ShieldCheck, Users, WalletCards } from 'lucide-react'
 
+import { reisezeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
+import { reiseTitelAnzeigen } from '@/lib/trips/reisetitel'
 import Reisekopf from '@/components/trips/Reisekopf'
 import { useKopfDichte } from '@/lib/trips/ux-u1a3-header-density-1-client'
 import { betragLesbar } from '@/lib/trips/bezeichnungen'
@@ -36,6 +38,31 @@ function Fakt({
   )
 }
 
+function CompactTripBar({ reise, ansicht, gast, aktion, kopfzeile }: {
+  reise: Trip
+  ansicht: WorkspaceAnsicht
+  gast: boolean
+  aktion?: ReactNode
+  kopfzeile?: ReactNode
+}) {
+  const name = reiseTitelAnzeigen(reise)
+  const titel = name === reise.title ? name : name.replace(' und ', ' & ')
+  const datum = reisezeitraumAnzeigen(reise.startDate, reise.endDate)?.replace(' – ', '–')
+  return (
+    <section data-workspace-identity data-workspace-kopf={ansicht} data-kopf-dichte="kompakt"
+      data-save-truth={gast ? 'device' : 'account'} className="trip-bar min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
+        <h1 className="flex min-w-0 flex-1 items-baseline gap-1 whitespace-nowrap text-meta font-semibold text-foreground">
+          <span className="truncate" title={titel}>{titel}</span>
+          {datum && <span className="shrink-0 font-normal text-muted-foreground">· {datum}</span>}
+        </h1>
+        {aktion}
+      </div>
+      {kopfzeile ?? <p className="sr-only" data-reisekopf-speicher>{gast ? 'Nur auf diesem Gerät gespeichert' : 'Im Konto gespeichert'}</p>}
+    </section>
+  )
+}
+
 export default function TripWorkspaceKopf({
   reise,
   quelle,
@@ -61,6 +88,10 @@ export default function TripWorkspaceKopf({
 }) {
   const gast = quelle === 'guest'
   const dichte = useKopfDichte()
+
+  if (workspace && ansicht !== 'uebersicht' && ansicht !== 'plan') {
+    return <CompactTripBar reise={reise} ansicht={ansicht} gast={gast} aktion={aktion} kopfzeile={kopfzeile} />
+  }
 
   if (workspace) {
     return (
