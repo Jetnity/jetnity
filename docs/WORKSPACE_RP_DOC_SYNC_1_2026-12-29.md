@@ -172,3 +172,27 @@ Kundennahe UI-Texte bleiben unverändert. Dieser Slice ändert keine Oberfläche
 ## Nächster Schritt
 
 STOP zur unabhängigen Exact-Head-Nachabnahme durch «Jetnity Arbeitsplan Update 15». Der PR bleibt Draft.
+
+## Nachtrag RP-02-P3 – 29.12.2026
+
+Auftrag: WORKSPACE-RP02-P3-DOC-SYNC-1, «Jetnity Arbeitsplan Update 15».
+Basis-SHA vor Arbeitsbeginn: `9e9ce0c9ad739a48f247932a9fe2f98958351394`.
+Schreibkorridor dieses Nachtrags: nur diese Datei. Die historischen Abschnitte und Nachweise oben bleiben unverändert.
+
+PR #1423 ist auf `a68ce5861bfe97fd9ed80af4d633bc5c2c68cdf3` gemergt. Die Post-Merge-Main-CI #5507 / Run `52488709331` auf diesem Merge-SHA ist completed / success, 12/12 Jobs.
+
+Aktuelle Lesart auf dem geprüften Main-Stand, anhand des Codes:
+
+- «Eintrag hinzufügen» auf Route, Aufenthalt und Tag öffnet zuerst `EintragSchnellwahl`. Die Wahl nennt Aktivität, Unterkunft, Flug, Verbindung, Mietwagen und Notiz.
+- Die Schnellwahl ist ein nichtmodaler Inline-Bereich: `role="region"` ohne `aria-modal` und ohne Dialog. Plus-Knöpfe setzen `aria-expanded` und `aria-controls="rp02-p3-schnellwahl"`.
+- Tastatur: Pfeiltasten, Home und End wechseln die Typen. Escape und «Abbrechen» schliessen die Wahl. Der Fokus geht an den tatsächlich verwendeten Plus-Knopf zurück.
+- Eine Typwahl öffnet den bestehenden Editor mit diesem Typ und dem zugeordneten Reisetag. Erst ausdrückliches Speichern schreibt. Die Wahl selbst speichert nichts.
+- Die direkten Wege bleiben: Unterkunft «Eintragen» im Aufenthalt und «Verbindung eintragen» auf der Strecke öffnen den Editor ohne Schnellwahl. Anreise- und Weiterreise-«Eintragen» bleiben ebenfalls direkte Editorwege.
+
+RP-02-P3 bleibt `UI_INTEGRATION_CANDIDATE`. Dieser Nachtrag ist keine Production-Abnahme. Android/TalkBack bleibt `NOT_RUN`. Playwright-WebKit ist kein natives Safari.
+
+Die übrigen Roadmap-Entscheide und HOLDs bleiben unverändert: RP-WEG-P2, Merkliste-Kontopersistenz, Drag-and-drop, RP-07 und RP-08. MERKLISTE-M1A bleibt `PREPARED_DISABLED`. Dieser Nachtrag startet keinen Folgeslice.
+
+`docs/ACTIVE_WORK_STATUS.md`, `DESIGN_SYSTEM.md`, Produktcode, Tests, CI, Provider und alle übrigen Dateien bleiben unverändert. `DESIGN_SYSTEM.md` 6.15a beschreibt den Plus-Weg noch ohne Schnellwahl; dieser Korridor ändert das nicht. Kein Ready, kein Merge, kein Deploy. CHF 0.
+
+Nächster Schritt: STOP zur unabhängigen TL-Abnahme. Der PR bleibt Draft.
