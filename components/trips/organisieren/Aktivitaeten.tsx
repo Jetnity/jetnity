@@ -22,15 +22,23 @@ function Suchergebnis({ suche, id, partner }: {
 }) {
   const status = useSyncExternalStore(suche.subscribe, suche.read, serverActivityWidgetFreigabe)
   if (!isValidElement<{ organisierenEtappe?: string; sichtbar?: boolean }>(partner)) return null
-  // Auch die automatische Jetnity-Suche beim Neuaufbau gehört zur alten Absicht.
+  // Der automatische Wiedereinstieg bleibt gesperrt. Ein ausdrücklicher
+  // Suchauftrag ohne optionale Freigabe darf die native Suche neu starten.
+  const sperre = status === 'retired' && !suche.nativeOnly
   return (
     <AktivitaetenSuchkontext.Provider value={suche}>
-      {cloneElement(partner, { key: id, organisierenEtappe: id, ...(status === 'retired' && { sichtbar: false }) })}
+      {cloneElement(partner, { key: JSON.stringify([id, suche.nativeOnly]), organisierenEtappe: id, ...(sperre && { sichtbar: false }) })}
     </AktivitaetenSuchkontext.Provider>
   )
 }
 
-export default function Aktivitaeten({ reise, satz, partner, startId }: { reise: Trip; satz?: string | null; partner?: ReactNode; startId?: string }) {
+type Props = { reise: Trip; satz?: string | null; partner?: ReactNode; startId?: string }
+
+export default function Aktivitaeten(props: Props) {
+  return <AktivitaetenFormular key={JSON.stringify([props.reise.id, props.startId])} {...props} />
+}
+
+function AktivitaetenFormular({ reise, satz, partner, startId }: Props) {
   const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
   const [id, setId] = useState(startId ?? etappen[0]?.id ?? '')
   const [thema, setThema] = useState('')

@@ -1,10 +1,11 @@
 // Only bundled by release.browser.test.ts. All documents and scripts are fulfilled locally.
+import { useContext } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import Footer from '@/components/layout/Footer'
 import { PrivacyBeeCmpClient } from '@/components/privacy/PrivacyBeeCmpClient'
 import AktivitaetenBereich from '@/components/trips/AktivitaetenBereich'
 import Aktivitaeten from '@/components/trips/organisieren/Aktivitaeten'
-import AktivitaetenWidgetFreigabe from '@/components/trips/AktivitaetenWidgetFreigabe'
+import AktivitaetenWidgetFreigabe, { AktivitaetenSuchkontext } from '@/components/trips/AktivitaetenWidgetFreigabe'
 import Flugsuche from '@/components/trips/organisieren/Flugsuche'
 import { airaloP1Provider } from '@/lib/providers/airalo/port'
 import { discoverCarsWidgetFreigegeben } from '@/lib/providers/discovercars/widget/renderer'
@@ -17,7 +18,8 @@ export type Probe = {
   reise: Trip
   remount: () => void
   realActivities: boolean
-  renderActivity: (mode: 'render' | 'partner' | 'remount') => void
+  unmountActivity: () => void
+  renderActivity: (mode: 'render' | 'partner' | 'remount' | 'standalone' | 'other-trip' | 'other-stage') => void
   stay: () => void
   permissions: () => boolean[]
 }
@@ -63,7 +65,8 @@ const bangkok = {
 } as const
 const orte = new Map([[bangkok.id, bangkok]])
 const trip = { ...reise, stages: [{ ...reise.stages[0]!, placeId: bangkok.id }] }
-const activityRoot = createRoot(document.getElementById('activities')!)
+const activities = document.getElementById('activities')!
+let activityRoot = createRoot(activities)
 let revision = 0
 let formKey = 0
 let partnerKey = 0
@@ -73,14 +76,34 @@ function Partner({ version, organisierenEtappe, sichtbar }: {
   organisierenEtappe?: string
   sichtbar?: boolean
 }) {
+  const suche = useContext(AktivitaetenSuchkontext)
+  if (!suche) throw new Error('Fehlende Suchabsicht')
   return window.cmpProbe.realActivities
     ? <AktivitaetenBereich key={version} sichtbar={sichtbar} reise={trip} organisierenEtappe={organisierenEtappe} bestaetigteOrte={orte} />
-    : <AktivitaetenWidgetFreigabe gesperrt={null}>
+    : <AktivitaetenWidgetFreigabe suche={suche} gesperrt={null}>
         <iframe title="Synthetische Aktivität" src="https://activity.example/" />
       </AktivitaetenWidgetFreigabe>
 }
 
+window.cmpProbe.unmountActivity = () => {
+  activityRoot.unmount()
+  activityRoot = createRoot(activities)
+}
+
 window.cmpProbe.renderActivity = mode => {
+  if (mode === 'standalone' || mode === 'other-trip' || mode === 'other-stage') {
+    const stage = trip.stages[0]!
+    const independent = {
+      ...trip, days: [], id: mode === 'other-trip' ? 'second-trip' : trip.id,
+      stages: [mode === 'other-stage' ? { ...stage, id: 'second-stage' } : stage],
+    }
+    activityRoot.render(
+      <div data-view={mode} data-revision={++revision}>
+        <AktivitaetenBereich reise={independent} bestaetigteOrte={orte} />
+      </div>,
+    )
+    return
+  }
   if (mode === 'remount') formKey++
   if (mode === 'partner') partnerKey++
   activityRoot.render(

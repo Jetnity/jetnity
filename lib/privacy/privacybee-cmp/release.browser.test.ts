@@ -56,7 +56,7 @@ const fixture = `(() => {
 
 type Choice = 'missing' | 'error' | 'partial' | 'deny' | 'all'
 declare global {
-  interface Window { mockChoice: (choice: Choice) => void }
+  interface Window { mockChoice: (choice: Choice) => void; consentListeners: () => number }
 }
 
 function html(css: string, js: string, source: string, theme: string, realActivities: boolean) {
@@ -111,6 +111,20 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme,
       reducedMotion: 'reduce', serviceWorkers: realActivities ? 'allow' : 'block' })
     const headers = { 'Content-Security-Policy': "worker-src 'none'" }
+    if (realActivities) await context.addInitScript(() => {
+      const listeners = new Set<EventListenerOrEventListenerObject>()
+      const add = document.addEventListener.bind(document)
+      const remove = document.removeEventListener.bind(document)
+      document.addEventListener = (type: string, fn: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+        if (type === 'privacybee:consent-changed') listeners.add(fn)
+        add(type, fn, options)
+      }
+      document.removeEventListener = (type: string, fn: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+        if (type === 'privacybee:consent-changed') listeners.delete(fn)
+        remove(type, fn, options)
+      }
+      window.consentListeners = () => listeners.size
+    })
     const page = await context.newPage()
     const requests: { url: string; type: string; method: string }[] = []
     const errors: string[] = []
@@ -358,9 +372,156 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
         await page.locator('#activities [data-revision="3"]').waitFor({ state: 'attached' })
         await blocked('remount of submitted search', twice, searches)
         await page.evaluate(() => window.mockChoice('deny'))
+        await blocked('denial alone cannot repeat the native search', twice, searches)
         await page.locator(activitySubmit).click()
+        await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+        await blocked('F206 deliberate native search while denied', twice, searches + 1)
         await page.evaluate(() => window.mockChoice('all'))
-        await blocked('submission while denied cannot revive a retired entry', twice, searches)
+        await blocked('submission while denied cannot revive a retired entry', twice, searches + 1)
+      }, { providerRelease: true, realActivities: true })
+    })
+  }
+
+  async function activityState(page: Page) {
+    return page.locator('#activities').evaluate(async el => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      return {
+        children: el.childElementCount, listeners: window.consentListeners(),
+        stage: el.querySelector('[data-aktivitaet-ziel]')?.getAttribute('data-aktivitaet-ziel'),
+        native: el.querySelector('[data-aktivitaet-suche]')?.getAttribute('data-aktivitaet-suche'),
+        frames: el.querySelectorAll('iframe').length, blocked: !!el.querySelector('[data-activity-widget-blocked]'),
+      }
+    })
+  }
+
+  async function loadedActivities(page: Page) {
+    for (const title of ['Viator', 'GetYourGuide']) {
+      await page.frameLocator(`iframe[title="${title}"]`).getByText('Testinhalt geladen').waitFor()
+    }
+  }
+
+  for (const deniedOnReturn of [false, true]) {
+    const name = deniedOnReturn ? 'F203' : 'F202'
+    test('CMP-R105-F2 ' + name + ' withdrawal without a mounted activity tree', async () => {
+      await scenario(name, async (page, checkpoint) => {
+        await page.evaluate(() => window.mockChoice('all'))
+        await loadedActivities(page)
+        await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+        const active = await activityState(page)
+        assert.equal(checkpoint('active', embeds, active), 1)
+        await page.evaluate(() => window.cmpProbe.unmountActivity())
+        const gone = await activityState(page)
+        assert.equal(checkpoint('root.unmount completed', embeds, gone), 1)
+        assert.equal(gone.children, 0)
+        assert.equal(gone.frames, 0)
+        assert.equal(active.listeners - gone.listeners, 3, 'form, area and widget gate unsubscribed')
+        await page.evaluate(() => window.mockChoice('deny'))
+        const absent = await activityState(page)
+        assert.equal(checkpoint('withdrawal during absence', embeds, absent), 1)
+        assert.equal(absent.children, 0)
+        if (!deniedOnReturn) await page.evaluate(() => window.mockChoice('all'))
+        await page.evaluate(() => window.cmpProbe.renderActivity('render'))
+        await page.locator('[data-aktivitaet-ziel="stage-bkk"]').waitFor()
+        const blocked = async (label: string, expected: string[], searches: number) => {
+          const state = await activityState(page)
+          assert.equal(checkpoint(label, expected, state), searches, label)
+          assert.equal(state.frames, 0)
+          assert.ok(state.blocked)
+          assert.equal(state.stage, 'stage-bkk')
+          assert.equal(state.native, 'verdeckt')
+        }
+        await blocked('automatic return', embeds, 1)
+        await page.evaluate(() => {
+          window.mockChoice('all')
+          window.dispatchEvent(new Event('focus'))
+          window.dispatchEvent(new Event('pageshow'))
+          document.dispatchEvent(new Event('privacybee:ready'))
+        })
+        await blocked('regrant and late signals', embeds, 1)
+        assert.equal(gone.listeners - absent.listeners, 1, 'document observer released on withdrawal')
+        await page.locator(activitySubmit).click()
+        await loadedActivities(page)
+        await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+        const twice = [...embeds, ...embeds]
+        assert.equal(checkpoint('F205 trusted same stage', twice, await activityState(page)), 2)
+        await page.evaluate(() => window.cmpProbe.renderActivity('render'))
+        await page.locator('[data-revision="3"]').waitFor()
+        assert.equal(checkpoint('fresh rerender', twice, await activityState(page)), 2)
+        await page.evaluate(() => window.cmpProbe.renderActivity('partner'))
+        await page.locator('[data-revision="4"]').waitFor()
+        await loadedActivities(page)
+        await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+        const three = [...twice, ...embeds]
+        assert.equal(checkpoint('fresh partner remount', three, await activityState(page)), 3)
+        await page.evaluate(() => window.cmpProbe.renderActivity('remount'))
+        await page.locator('[data-revision="5"]').waitFor()
+        await blocked('old entry still retired after fresh search', three, 3)
+      }, { providerRelease: true, realActivities: true })
+    })
+  }
+
+  test('CMP-R105-F2 F206 a native form submission survives a prior widget withdrawal', async () => {
+    await scenario('F206', async (page, checkpoint) => {
+      await page.evaluate(() => window.mockChoice('all'))
+      await loadedActivities(page)
+      await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+      await page.evaluate(() => window.mockChoice('deny'))
+      await page.locator('iframe').waitFor({ state: 'detached' })
+      assert.equal(checkpoint('withdrawal without remount', embeds, await activityState(page)), 1)
+      await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/activities/search')), page.locator(activitySubmit).click()])
+      await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+      assert.equal(checkpoint('new native search', embeds, await activityState(page)), 2)
+      await page.evaluate(() => window.mockChoice('all'))
+      const state = await activityState(page)
+      assert.equal(checkpoint('no implicit widget grant', embeds, state), 2)
+      assert.equal(state.frames, 0)
+      assert.ok(state.blocked)
+      assert.equal(state.native, 'fertig')
+    }, { providerRelease: true, realActivities: true })
+  })
+
+  for (const mode of ['standalone', 'other-trip', 'other-stage'] as const) {
+    test('CMP-R105-F2 F204 independent standalone ' + mode, async () => {
+      await scenario('F204-' + mode, async (page, checkpoint) => {
+        await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+        await page.evaluate(() => window.cmpProbe.renderActivity('standalone'))
+        await page.locator('#activity-destination-select').waitFor()
+        await page.evaluate(() => window.mockChoice('all'))
+        await loadedActivities(page)
+        assert.equal(checkpoint('first grant standalone', embeds, await activityState(page)), 1)
+        await page.evaluate(() => window.mockChoice('deny'))
+        await page.locator('iframe').waitFor({ state: 'detached' })
+        const search = page.locator('#activities').getByRole('button', { name: /Für dieses Ziel suchen|Erneut suchen/ })
+        await search.click()
+        await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+        assert.equal(checkpoint('F206 native only while denied', embeds, await activityState(page)), 2)
+        await page.evaluate(() => window.mockChoice('all'))
+        const old = await activityState(page)
+        assert.equal(checkpoint('old standalone entry', embeds, old), 2)
+        assert.ok(old.blocked)
+        assert.equal(old.frames, 0)
+        if (mode === 'standalone') {
+          await Promise.all([page.waitForResponse(r => r.url().endsWith('/api/activities/search')), search.click()])
+          await page.locator('[data-aktivitaet-suche="fertig"]').waitFor()
+        } else {
+          await page.evaluate(m => window.cmpProbe.renderActivity(m), mode)
+          await page.locator(`[data-view="${mode}"]`).waitFor()
+        }
+        const current = await activityState(page)
+        if (current.blocked) assert.fail(JSON.stringify({ mode, current, searches: checkpoint('blocked independent ' + mode, embeds, current) }))
+        await loadedActivities(page)
+        const twice = [...embeds, ...embeds]
+        const count = mode === 'standalone' ? 3 : 2
+        assert.equal(checkpoint('new authorized frames', twice, await activityState(page)), count)
+        await page.evaluate(() => {
+          window.cmpProbe.unmountActivity()
+          window.cmpProbe.renderActivity('standalone')
+        })
+        await page.locator('#activity-destination-select').waitFor()
+        const restored = await activityState(page)
+        assert.equal(checkpoint('old standalone remount', twice, restored), count)
+        assert.ok(restored.blocked)
+        assert.equal(restored.frames, 0)
       }, { providerRelease: true, realActivities: true })
     })
   }

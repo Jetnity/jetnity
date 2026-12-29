@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events'
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
@@ -138,6 +139,48 @@ describe('cmp bootstrap ausfuehrung', () => {
     banner.win.PrivacyBee = api
     assert.equal(fresh.read(), 'retired')
     assert.equal(activityWidgetSearch(entry, true).read(), 'active')
+  })
+
+  test('CMP-R105-F2: ein Dokumentbeobachter überlebt die letzte Abmeldung und endet mit dem Widerruf', t => {
+    for (const key of ['window', 'document', 'location', '__jetnityCmp']) {
+      const previous = Object.getOwnPropertyDescriptor(globalThis, key)
+      t.after(() => {
+        if (previous) Object.defineProperty(globalThis, key, previous)
+        else Reflect.deleteProperty(globalThis, key)
+      })
+    }
+    const values = Object.fromEntries(CMP_CATEGORIES.map(key => [key, true]))
+    const banner = runTestBootstrap(buildBootstrapSource({ release: true, killDenied: false }), {
+      getAllConsents: () => values, getConsent: (key: string) => values[key], hasExplicitConsent: () => true,
+    })
+    banner.scripts[0]!.onload()
+    banner.ready()
+    const listeners = () => getEventListeners(document, 'privacybee:consent-changed').length
+    const baseline = listeners()
+    const entry = 'restored-trip/stage'
+    const old = activityWidgetSearch(entry)
+    for (let i = 0; i < 20; i++) {
+      const search = i === 0 ? old : activityWidgetSearch(entry, true)
+      const other = activityWidgetSearch('independent/' + i)
+      assert.equal(search.read(), 'active')
+      assert.equal(other.read(), 'active')
+      let notified = 0
+      const stop = search.subscribe(() => notified++)
+      assert.equal(listeners(), baseline + 2)
+      stop()
+      assert.equal(listeners(), baseline + 1)
+      values.ANALYTICS_STORAGE = false
+      banner.changed()
+      assert.equal(listeners(), baseline)
+      values.ANALYTICS_STORAGE = true
+      banner.changed()
+      assert.equal(notified, 0)
+      assert.equal(activityWidgetSearch(entry).read(), 'retired')
+      assert.equal(old.read(), 'retired')
+      assert.equal(search.read(), 'retired')
+      assert.equal(other.read(), 'retired')
+      assert.equal(listeners(), baseline)
+    }
   })
 
   test('Banner und Anbieterausführung sind unabhängig, der Produktstand erlaubt keines von beiden', () => {

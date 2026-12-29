@@ -14,35 +14,65 @@ function liveConsent(): boolean {
   }
 }
 
-// A route can restore the same trip and stage even after the form unmounts.
-// Remember only withdrawn entries in this document. A trusted new submission
-// owns a separate lifetime, even when its destination is identical.
-const retiredEntries = new Set<string>()
 type Status = 'waiting' | 'active' | 'retired'
+type Searches = {
+  generation: number
+  entries: Map<string, number>
+  stop?: () => void
+}
 
-export function activityWidgetSearch(entry?: string, submitted = false) {
-  const fresh = submitted && liveConsent()
-  let status: Status = fresh ? 'active' : 'waiting'
+const documents = new WeakMap<Document, Searches>()
+
+// One observer for all active searches, independent of React subscriptions.
+// A loss ends the entire generation, including entries currently off screen.
+function withdraw(searches: Searches) {
+  if (!searches.stop) return
+  searches.generation++
+  searches.stop()
+  searches.stop = undefined
+}
+
+function watch(searches: Searches) {
+  searches.stop ??= subscribeBannerSignals(() => {
+    if (!liveConsent()) withdraw(searches)
+  })
+}
+
+export function activityWidgetSearch(entry: string, submitted = false) {
+  let generation: number | undefined
 
   function read(): Status {
-    if (status === 'retired' || (!fresh && entry && retiredEntries.has(entry))) return 'retired'
-    if (liveConsent()) status = 'active'
-    else if (status === 'active') {
-      status = 'retired'
-      if (entry) retiredEntries.add(entry)
+    if (typeof document === 'undefined') return 'waiting'
+    let searches = documents.get(document)
+    if (!searches) {
+      searches = { generation: 0, entries: new Map() }
+      documents.set(document, searches)
     }
-    return status
+
+    const allowed = liveConsent()
+    if (!allowed) withdraw(searches)
+    // Only a trusted submission with current consent may start a new lifetime.
+    // Never replace the generation of the original, automatically restored entry.
+    generation ??= submitted && allowed ? searches.generation : searches.entries.get(entry)
+    if (generation !== undefined && generation !== searches.generation) return 'retired'
+    if (!allowed) return 'waiting'
+    generation = searches.generation
+    if (!searches.entries.has(entry)) searches.entries.set(entry, generation)
+    watch(searches)
+    return 'active'
   }
+
+  // Bind the submission now, before React can batch a withdrawal and regrant.
+  const nativeOnly = submitted && read() === 'retired'
 
   function subscribe(notify: () => void) {
     return subscribeBannerSignals(() => {
-      // Record loss synchronously, even if React batches withdrawal and regrant.
       read()
       notify()
     })
   }
 
-  return { read, subscribe }
+  return { read, subscribe, nativeOnly }
 }
 
 export const serverActivityWidgetFreigabe = (): Status => 'waiting'
