@@ -493,6 +493,11 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           await page.getByRole('tab', { name: 'Verbindungen', exact: true }).click()
           const retry = page.getByRole('button', { name: 'Erneut laden', exact: true })
           await retry.waitFor()
+          const ausfall = page.locator('[data-verbindungen-ohne-suche]')
+          const chip = ausfall.getByRole('group', { name: 'Strecken deiner Reise' }).getByRole('button').last()
+          await chip.click()
+          assert.equal(await chip.getAttribute('aria-pressed'), 'true')
+          assert.equal(await ausfall.locator('[data-organisieren-stand]').count(), 1)
           await reflow(page, `${name}-${breite}-${thema}-katalog-wiederholen`)
           const anfragen = katalogAnfragen
           await retry.click()

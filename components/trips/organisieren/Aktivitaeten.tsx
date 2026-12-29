@@ -24,7 +24,8 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
   if (!stage) {
     return (
       <section className="min-w-0">
-        <h3 className="text-title text-foreground">Aktivitäten entdecken</h3>
+        <h2 className="trip-page-title text-foreground">Aktivitäten entdecken</h2>
+        {satz && <p className="mt-1 text-meta text-muted-foreground" data-organisieren-stand="">{satz}</p>}
         <p className="mt-1 max-w-prose text-body text-muted-foreground">Sobald deine Reise ein Ziel hat, findest du hier Aktivitäten dafür.</p>
       </section>
     )

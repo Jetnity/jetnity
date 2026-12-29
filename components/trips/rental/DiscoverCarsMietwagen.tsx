@@ -3,6 +3,7 @@
 import { suchzeitText } from '@/lib/trips/angebot-buchung-anzeige'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, X } from 'lucide-react'
+import { ExterneAngeboteHinweis } from '../LeistungsStatus'
 import SelbstEintragen from '@/components/trips/organisieren/SelbstEintragen'
 import Suchabschnitt from '@/components/trips/organisieren/Suchabschnitt'
 import { SucheKnopf } from '@/components/trips/organisieren/Suchfelder'
@@ -174,9 +175,11 @@ export default function DiscoverCarsMietwagen({ reise, satz }: { reise: Trip; sa
   if (unavailable) {
     return <div data-discovercars-native="1" className="org-workspace grid min-w-0 gap-3">
       <section aria-labelledby={`${id}-titel`} className="min-w-0">
-        <h3 id={`${id}-titel`} className="text-title text-foreground">Mietwagen suchen</h3>
+        <h2 id={`${id}-titel`} className="trip-page-title text-foreground">Mietwagen suchen</h2>
+        {satz && <p className="mt-1 text-meta text-muted-foreground" data-organisieren-stand="">{satz}</p>}
         <p ref={ausfallHinweis} tabIndex={-1} role="status" className="mt-1 max-w-prose text-body text-muted-foreground outline-none">Die Mietwagensuche ist hier gerade nicht verfügbar. Du kannst direkt beim Anbieter suchen und deinen Mietwagen danach selbst eintragen.</p>
-        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-4">{direkt}<p className="text-meta text-muted-foreground">Bei einer Buchung kann Jetnity eine Provision erhalten.</p></div>
+        {direkt}
+        <ExterneAngeboteHinweis kompakt />
         {discoverCarsWidgetFreigegeben() ? <div className="mt-4"><DiscoverCarsSuche /></div> : null}
       </section>
       {eintragen}

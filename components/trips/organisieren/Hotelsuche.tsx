@@ -178,7 +178,8 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
   const belegungHinweis = hotelBelegungHinweis(vorlage.reisende, d)
   const belegungAngefasst = d.erwachsene !== null || d.kinder !== null || d.zimmer !== null
   const eigenerZeitraum = Boolean(stage && vorlage.anreise && vorlage.abreise && (d.anreise !== vorlage.anreise || d.abreise !== vorlage.abreise))
-  const terminHinweis = d.anreise && d.abreise ? null : 'Bitte ergänze An- und Abreise.'
+  const terminHinweis = d.anreise && d.abreise ? null
+    : d.anreise ? 'Bitte ergänze die Abreise.' : d.abreise ? 'Bitte ergänze die Anreise.' : 'Bitte ergänze An- und Abreise.'
   return (
     <form className="org-form stay22-search" onSubmit={e => {
       e.preventDefault()

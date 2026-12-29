@@ -48,10 +48,10 @@ export default function EinreiseUndZiele({ essentials, zeilen, onEinreise, onVor
                 ? 'Gemäss den bestätigten Angaben für deine Reisenden. Prüfe sie vor der Abreise nochmals.'
                 : 'Für einen Teil deiner Ziele liegt eine bestätigte Einreiseangabe vor.'}
           </p>
-          <ul className="mt-4 grid min-w-0 gap-2">
+          <ul className="mt-4 min-w-0 divide-y divide-black/[0.06]">
             {laender.map((land) => (
                 <li key={land.code} data-destination-country={land.code}>
-                  <button type="button" onClick={onVorbereitung} className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control bg-muted px-4 py-2.5 text-left hover:bg-secondary">
+                  <button type="button" onClick={onVorbereitung} className="flex min-h-14 w-full min-w-0 items-center gap-3 py-2.5 text-left hover:bg-muted">
                     {land.flagge ? <span aria-hidden="true" className="text-xl leading-none">{land.flagge}</span> : null}
                     <span className="min-w-0 flex-1">
                       <strong className="block text-body font-semibold text-foreground [overflow-wrap:anywhere]">{land.name}</strong>
