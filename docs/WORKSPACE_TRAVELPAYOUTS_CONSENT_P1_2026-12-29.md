@@ -33,6 +33,7 @@ Gegenüber `main` `a68ce5861bfe97fd9ed80af4d633bc5c2c68cdf3` wurden nur freigege
 - `lib/legal/travelpayouts-datenschutz-p1/seite.test.ts`
 - `app/(public)/privacy/page.tsx`
 - `docs/WORKSPACE_TRAVELPAYOUTS_CONSENT_P1_2026-12-29.md`
+- `lib/trips/organisieren/bedienung.browser.test.ts` – bestehender Rahmentest, nach Exact-Head-CI von `7dbe61e8` an die strengere Einwilligungsanforderung angepasst. Fachassertions, Timeouts und Skips unverändert. Der TL-Auftrag erlaubt diese Anpassung bestehender Tests ausdrücklich.
 
 `components/trips/organisieren/Flugsuche.tsx` blieb unverändert. Die erneute bewusste Suche läuft weiter über «Suchen», «Aktualisieren» und «Erneut laden».
 
@@ -75,9 +76,9 @@ Solange die globale CMP-Freigabe falsch ist, existiert in Production keine CMP-A
 | C09 | Verspätete Status- und Höhenmeldungen bleiben wirkungslos | PASS lokal |
 | C10 | Nach Widerruf keine automatische Wiederöffnung; Formularbestand bleibt | PASS lokal |
 | C11 | Offizielle Einstellungen nur bei verfügbarer CMP-Funktion; keine vorgetäuschte Oberfläche | PASS lokal, Button in Werkbank unsichtbar |
-| C12 | FLUG-INLINE-P1/P2, vier Kabinen, Höhenprotokoll, Booking-Fallback | PASS lokal Chromium; P1/P2 WebKit bis auf einen Last-Flake, isolierte Wiederholung PASS |
+| C12 | FLUG-INLINE-P1/P2, vier Kabinen, Höhenprotokoll, Booking-Fallback | PASS lokal. Exact-Head `7dbe61e8` scheiterte in CI an `bedienung.browser.test.ts`, weil der Rahmen ohne CMP-Mock gesperrt blieb. Nach isoliertem Allow-Mock: Bedienungs-Suite 8/8 PASS lokal. |
 | C13 | Chromium und Playwright-WebKit, 1440/1280/768/390/375, Hell/Dunkel, Netzwerkprotokoll | PASS lokal |
-| C14 | Exact-Head-CI, SHA-gebundenes Evidence-ZIP, unveränderte Schutzschalter | CI folgt auf dem Draft-PR; ZIP nach Exact-Head |
+| C14 | Exact-Head-CI, SHA-gebundenes Evidence-ZIP, unveränderte Schutzschalter | `7dbe61e8`: Repository verification FAIL (2 Tests), Typecheck/Lint/Build-Sammeljob FAIL als Folge. Neuer Head folgt. ZIP nach grüner Exact-Head-CI. |
 
 Android/TalkBack: `NOT_RUN`, kein Blocker.
 
@@ -93,6 +94,7 @@ Lokal ausgeführt:
 - `lib/legal/privacybee-integration.test.ts`
 - `lib/trips/flug-inline-p1.browser.test.ts`
 - `lib/trips/flug-inline-p2.browser.test.ts`
+- `lib/trips/organisieren/bedienung.browser.test.ts` (nach CI-Fix: 8/8 Chromium PASS)
 - `npm run typecheck`
 - `npm run lint` (0 Fehler)
 - `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`
@@ -101,6 +103,8 @@ Lokal ausgeführt:
 Ergebnis der fokussierten Unit-/Vertragsgruppe: 40/40 PASS. Consent-Browser: 12/12 PASS in Chromium und Playwright-WebKit. P2: 6/6 PASS mit WebKit. P1 Chromium allein: 6/6 PASS. Im gemeinsamen P1/P2-WebKit-Lauf schlug `chromium: Fehler, langsames Laden und erfolgreiches erneutes Laden` einmal an `ladenBeginn` fehl; die isolierte Wiederholung war PASS. Keine Timeout-Erhöhung, kein Skip, keine abgeschwächte Fachassertion.
 
 Positive Rahmentests setzen einen isolierten CMP-Testmock. Ohne diesen Mock bleibt der Rahmen gesperrt.
+
+Exact-Head-CI von `7dbe61e8b9117bda701a2e3d7bf79f9f09723c2b` (Run `52499744980`): 12 631 PASS, 2 FAIL, 12 skipped. Die beiden Fehler warteten 30 s auf `.flug-frame-host iframe` in `chromium: Flüge übergeben Erwachsene, Kinder, Babys und Klasse unverändert` und `chromium: vier Kabinenklassen bleiben wählbar, sichtbar und ohne Suche vor «Suchen»`. Ursache: fehlende CMP-API sperrt jetzt fail-closed. Keine Timeout-Erhöhung, kein Skip, keine abgeschwächte Assertion. Der Test erhält denselben isolierten Allow-Mock wie FLUG-INLINE-P1/P2.
 
 ## Offene Punkte
 
