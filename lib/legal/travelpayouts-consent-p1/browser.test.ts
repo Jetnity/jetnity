@@ -22,12 +22,18 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich] = await Promise.all([
-    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe]),
+  const [css, booking, vergleich, gesperrt] = await Promise.all([
+    projektCss(),
+    bundeln(false, undefined, [kontoAttrappe]),
+    bundeln(true, undefined, [kontoAttrappe], true),
+    bundeln(true, undefined, [kontoAttrappe], false),
   ])
-  server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking))
+  server = await werkbankServer(url => {
+    if (url.searchParams.get('test-release') === '0') return dokument(css, gesperrt)
+    return dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking)
+  })
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
-}, { timeout: 120_000 })
+}, { timeout: 180_000 })
 after(async () => {
   for (const b of Object.values(browser)) await b?.close()
   await server?.schliessen()
@@ -57,7 +63,7 @@ function anbieterDokument() {
 
 type CmpStand = 'missing' | 'deny' | 'allow' | 'malformed'
 
-async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; cmp?: CmpStand; suche?: string } = {}) {
+async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; cmp?: CmpStand; suche?: string; release?: '0' } = {}) {
   const context = await browser[name]!.newContext({
     viewport: { width: opt.breite ?? 1280, height: opt.hoehe ?? 800 },
     locale: 'de-CH',
@@ -102,7 +108,8 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
   const extra = opt.suche ?? 'consent=1&cmp=allow'
-  await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=1&${extra}`)
+  const release = opt.release === '0' ? '&test-release=0' : ''
+  await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=1${release}&${extra}`)
   await suchbereich(page).locator('.sl').waitFor()
   if ((opt.cmp ?? 'missing') !== 'missing') await cmpSetzen(page, opt.cmp ?? 'missing')
   return { context, page, abgefangen, fehler }
@@ -179,6 +186,18 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
         await suchen(page)
         await gesperrt(page)
         assert.deepEqual(abgefangen.map(String), [])
+        assert.deepEqual(fehler, [])
+      } finally { await context.close() }
+    })
+
+    test(`${name}: R106 normale Flugfreigabe bleibt bei gültiger CMP geschlossen`, async () => {
+      const { context, page, abgefangen, fehler } = await oeffnen(name, { cmp: 'allow', release: '0' })
+      try {
+        await suchen(page)
+        await gesperrt(page)
+        assert.equal(await page.locator('iframe.flug-frame').count(), 0)
+        assert.deepEqual(abgefangen.map(String), [])
+        await beleg(page, `${name}-r106-release-geschlossen`)
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
     })

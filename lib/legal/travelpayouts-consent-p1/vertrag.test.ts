@@ -3,16 +3,24 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { describe, test } from 'node:test'
+import { before, describe, mock, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import {
-  flugDatenschutzErlaubt,
-  flugRahmen,
-  type FlugRahmenPhase,
-} from '@/lib/providers/travelpayouts/rahmen'
 import { CMP_CATEGORIES, CMP_RELEASE_AUTHORIZED } from '@/lib/privacy/privacybee-cmp/vertrag'
 import { killSwitchDeniesCmp, serverReleaseAllowsCmp } from '@/lib/privacy/privacybee-cmp/freigabe'
+import type { FlugRahmenPhase } from '@/lib/providers/travelpayouts/rahmen'
+
+let flugDatenschutzErlaubt: typeof import('@/lib/providers/travelpayouts/rahmen').flugDatenschutzErlaubt
+let flugRahmen: typeof import('@/lib/providers/travelpayouts/rahmen').flugRahmen
+
+before(async () => {
+  mock.module(new URL('../../providers/travelpayouts/freigabe.ts', import.meta.url).href, {
+    namedExports: { FLUG_INLINE_P2_RELEASE_AUTHORIZED: true },
+  })
+  const rahmen = await import('@/lib/providers/travelpayouts/rahmen')
+  flugDatenschutzErlaubt = rahmen.flugDatenschutzErlaubt
+  flugRahmen = rahmen.flugRahmen
+})
 
 const wurzel = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const origin = 'https://jetnity-flights.example'
@@ -155,7 +163,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Vertrag', () => {
     assert.equal(rahmen.includes('missing_api'), false)
   })
 
-  test('C06: positiver Fall nur mit isoliertem CMP-Testmock', t => {
+  test('C06: positiver Fall nur mit isoliertem CMP-Testmock und isolierter Flugfreigabe', t => {
     const stand = rahmenStand(t, cmp(true))
     assert.equal(stand.vorhanden(), true)
     assert.match(stand.src(), /^https:\/\/jetnity-flights\.example\//)

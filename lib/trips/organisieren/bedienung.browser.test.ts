@@ -30,7 +30,7 @@ let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
   const [css, booking, vergleich] = await Promise.all([
-    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe]),
+    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
   ])
   const seite = (js: string, schrift: number) => dokument(`${css}\nhtml{font-size:${schrift}% !important}`, js)
   server = await werkbankServer(url => seite(url.searchParams.get('test-rahmen') === '1' ? vergleich : booking, url.searchParams.get('test-schrift') === '200' ? 200 : 100))

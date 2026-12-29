@@ -32,7 +32,7 @@ let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
   const [css, booking, vergleich] = await Promise.all([
-    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe]),
+    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
   ])
   server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking))
   for (const name of MOTOREN) browser[name] = await motorStarten(name)

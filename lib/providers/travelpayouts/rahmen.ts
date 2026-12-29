@@ -1,4 +1,5 @@
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
+import { FLUG_INLINE_P2_RELEASE_AUTHORIZED } from './freigabe'
 import { flugWidgetOrigin } from './suche'
 
 export type FlugRahmenPhase =
@@ -14,19 +15,25 @@ export const FLUG_HOEHE_MAX = 20000
 const HOEHE_WARTE_MS = 8000
 
 /**
- * Travelpayouts embedding is fail-closed. Only a currently valid explicit CMP
- * read may allow the frame. Missing, malformed, inconsistent or revoked CMP
- * state blocks. Purpose mapping stays open for TRAVELPAYOUTS-RELEASE-D0; until
- * then every optional refusal is honored. Query, storage and client flags are
- * not read.
+ * Travelpayouts embedding is fail-closed. The independent flight release
+ * `FLUG_INLINE_P2_RELEASE_AUTHORIZED` must be true, and only a currently valid
+ * explicit CMP read may allow the frame. Missing, malformed, inconsistent or
+ * revoked CMP state blocks. Purpose mapping stays open for
+ * TRAVELPAYOUTS-RELEASE-D0; until then every optional refusal is honored.
+ * Query, storage, window flags, hostname and public runtime switches are not
+ * read for either gate.
  */
 export function flugDatenschutzErlaubt(api: unknown): boolean {
   const read = readCmpApi(api)
   return read.status === 'explicit' && read.optionalSatisfied === true
 }
 
+function flugReleaseErlaubt(): boolean {
+  return Boolean(FLUG_INLINE_P2_RELEASE_AUTHORIZED)
+}
+
 function erlaubt(): boolean {
-  return flugDatenschutzErlaubt(window.PrivacyBee)
+  return flugReleaseErlaubt() && flugDatenschutzErlaubt(window.PrivacyBee)
 }
 
 function objektDaten(data: unknown): data is Record<string, unknown> {
@@ -256,6 +263,11 @@ export function flugRahmen(
   document.addEventListener('privacybee:consent-changed', pruefen)
   frame.addEventListener('error', fehler)
   status('laedt')
+  if (!erlaubt()) {
+    stop()
+    status('datenschutz')
+    return () => {}
+  }
   frame.src = target.href
   host.replaceChildren(frame)
   return stop
