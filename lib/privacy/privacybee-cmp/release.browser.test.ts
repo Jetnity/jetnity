@@ -126,7 +126,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
         return route.fulfill({ contentType: 'text/javascript', body: silent ? '' : fixture })
       }
       if ([stay, activities, flights].includes(url.origin)) {
-        return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Synthetischer Rahmen</title>' })
+        return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Synthetischer Rahmen</title><p>Testinhalt geladen</p>' })
       }
       return route.abort()
     })
@@ -283,7 +283,11 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       await page.evaluate(() => window.cmpProbe.stay())
       await page.locator('#stay[data-phase=rahmen]').waitFor({ state: 'attached' })
       await page.locator('iframe.flug-frame').waitFor()
-      await page.waitForLoadState('networkidle')
+      // Wait for actual content in each intercepted document. Global network
+      // idleness can be reported late or missed when frames are replaced.
+      for (const selector of ['iframe.flug-frame', 'iframe.stay22-frame', 'iframe[title="Synthetische Aktivität"]']) {
+        await page.frameLocator(selector).getByText('Testinhalt geladen').waitFor()
+      }
       const expected = [activities, stay, flights]
       checkpoint('explicit submission', expected)
       await page.evaluate(() => {
