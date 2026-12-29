@@ -123,7 +123,7 @@ describe('compact route evidence', { timeout: 180_000 }, () => {
       'Phuket',
       'Noch keinem Ziel zugeordnet',
     ])
-    const titel = await desktop.locator('[data-u1c-kante]').allInnerTexts()
+    const titel = (await desktop.locator('[data-u1c-kante]').allInnerTexts()).map(text => text.replaceAll('\u00a0', ' '))
     assert.equal(titel.some((text) => text.includes('Bangkok → Ko Chang')), true)
     assert.equal(titel.some((text) => text.includes('Ko Chang → Phuket')), true)
     assert.equal(titel.some((text) => text.includes('Hinreise') || text.includes('Rückreise')), false)

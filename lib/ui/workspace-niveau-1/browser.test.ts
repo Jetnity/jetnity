@@ -40,7 +40,7 @@ const ANSICHTEN = [
   { name: 'aktivitaeten', suche: '?ansicht=organisieren&kategorie=aktivitaeten', ueberschrift: 'Aktivitäten entdecken' },
   { name: 'mietwagen', suche: '?ansicht=organisieren&kategorie=mietwagen', ueberschrift: 'Mietwagen suchen' },
   { name: 'verbindungen', suche: '?ansicht=organisieren&kategorie=verbindungen', ueberschrift: 'Verbindung suchen' },
-  { name: 'vorbereitung', suche: '?ansicht=vorbereitung', ueberschrift: 'Was diese Reise offiziell und persönlich braucht' },
+  { name: 'vorbereitung', suche: '?ansicht=vorbereitung', ueberschrift: 'Vorbereitung' },
   { name: 'einreise', suche: '?ansicht=einreise', ueberschrift: 'Einreise und Visum prüfen' },
 ] as const
 

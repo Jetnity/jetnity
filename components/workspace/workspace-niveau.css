@@ -66,6 +66,10 @@
 
 /* Untere Navigation: Spalten nach Länge der Beschriftung, ab 375 px mit 12 px. Darunter bleiben 11 px,
    weil «Organisieren» und «Vorbereitung» sonst nicht in die Spalte passen. */
+.workspace-bottom-nav:not([data-flow="true"]) .workspace-nav-link {
+  white-space: nowrap;
+  padding-inline: 0;
+}
 @media (min-width: 375px) {
   .workspace-bottom-nav:not([data-flow="true"]) {
     grid-template-columns: minmax(0, 9fr) minmax(0, 9fr) minmax(0, 12fr) minmax(0, 12fr) minmax(0, 8fr);

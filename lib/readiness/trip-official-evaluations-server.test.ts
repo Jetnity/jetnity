@@ -422,21 +422,24 @@ describe('B01 authenticated page and account handoff', () => {
     const account = laden<{ default: typeof KontoArbeitsbereich }>(ACCOUNT, dependencies)
     const snapshot = einfrieren(reise())
     const rows = einfrieren(await tripOfficialEvaluationsAuswerten(snapshot))
-    const render = (evaluations: OfficialEvaluation[], officialPilotAvailable?: boolean) => {
-      const wrapper = account.default({ reise: snapshot, ohneTag: snapshot.ohneTag ?? [], officialEvaluations: evaluations, officialPilotAvailable, registry: { problem: null, travellers: [] } })
+    const render = (evaluations: OfficialEvaluation[], officialPilotAvailable = false, trip = snapshot) => {
+      const wrapper = account.default({ reise: trip, ohneTag: trip.ohneTag ?? [], officialEvaluations: evaluations, officialPilotAvailable, registry: { problem: null, travellers: [] } })
       assert.equal(wrapper.type, 'div')
       assert.equal(typeof wrapper.props.onChangeCapture, 'function')
       const result = wrapper.props.children
       assert.ok(React.isValidElement<React.ComponentProps<typeof TripWorkspace>>(result))
       assert.equal(result.type, Workspace)
       assert.equal(result.props.officialEvaluations, evaluations)
-      assert.equal(result.props.reise, snapshot)
+      assert.equal(result.props.reise, trip)
       return result.props
     }
     const props = render(rows)
-    assert.ok(React.isValidElement<{children: string}>(props.officialPilot))
-    assert.equal(props.officialPilot.type, 'p')
-    assert.equal(props.officialPilot.props.children, 'Die CH–DE-Prüfung ist derzeit nicht verfügbar.')
+    assert.equal(props.officialPilot, null, 'Für Thailand und Japan ist der CH–DE-Hinweis irrelevant')
+    const deutschland = einfrieren({ ...snapshot, stages: snapshot.stages.map(stage => ({ ...stage, countryCode: 'DE' })) })
+    const hinweis = render([], false, deutschland).officialPilot
+    assert.ok(React.isValidElement<{children: string}>(hinweis))
+    assert.equal(hinweis.type, 'p')
+    assert.equal(hinweis.props.children, 'Die CH–DE-Prüfung ist derzeit nicht verfügbar.')
     const available = render(rows,true).officialPilot
     assert.ok(React.isValidElement(available))
     assert.equal(available.type, (dependencies['./OfficialTruthPilotForm'] as {default: unknown}).default)

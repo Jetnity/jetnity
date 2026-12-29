@@ -40,7 +40,7 @@
 }
 .workspace-content .reisekopf h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .workspace-content .trip-bar .reise-aendern-knopf {
-  flex: none; width: 40px; min-height: 40px; padding: 0; border: 0;
+  flex: none; width: 44px; padding: 0; border: 0;
   background: transparent; color: var(--wn-text);
 }
 .trip-bar .reise-aendern-knopf svg { width: 17px; height: 17px; }

@@ -54,7 +54,7 @@ describe('Etappen-Miniatur (Liste, Detail): Foto mit eigenem ⓘ oder neutrales 
     const zeile = /<div className="et-stage-zeile"[\s\S]*?<\/div>/.exec(quelle)?.[0] ?? ''
     assert.ok(zeile, 'Zeile der Etappe gefunden')
     const knopf = /<button[\s\S]*?<\/button>/.exec(zeile)?.[0] ?? ''
-    assert.ok(knopf.includes('<StadtbildMiniatur className="et-thumb" ziel={etappe} />'), 'die Miniatur ist Teil des Knopfes')
+    assert.match(knopf, /<StadtbildMiniatur className="et-thumb(?: [^"]+)?" ziel=\{etappe\} \/>/, 'die Miniatur ist Teil des Knopfes')
     assert.doesNotMatch(knopf, /StadtbildNachweis|BildnachweisKnopf|<a\s|<button[\s\S]*<button/, 'im Knopf kein weiteres bedienbares Element')
     const nachKnopf = zeile.slice(zeile.indexOf(knopf) + knopf.length)
     assert.match(nachKnopf, /<StadtbildNachweis ziel=\{etappe\} ecke="miniatur" richtung="unten" \/>/, 'das ⓘ folgt als Geschwister')

@@ -240,7 +240,7 @@ describe('FLUG-INLINE-P2', { timeout: 600_000 }, () => {
       try {
         const hinweis = suchbereich(page).locator('[data-externe-angebote]')
         assert.equal((await hinweis.innerText()).trim(), HINWEIS)
-        assert.equal(await suchbereich(page).locator('h2 + [data-externe-angebote]').count(), 1)
+        assert.equal(await suchbereich(page).locator('.org-karte + [data-externe-angebote]').count(), 1)
         await suchen(page)
         const aussen = await lage(page)
         const inhalt = await innen(page)
