@@ -149,6 +149,14 @@ Exact-Head-CI von `f5d1f0b93e7d91b32ca27a8698d2e6a0b3acbad2` (Run `52518974324`)
 - Bedingtes kombiniertes R1-/SYNC-GO: nach lokal grüner R1-Korrektur `main` erneut prüfen. Nur bei unveränderter Main-SHA `547e5bcccf0eeef9b2f36496e43e1ac8d03a73ce` regulärer Merge-Sync mit `git merge --no-ff`. Kein Rebase, Squash oder Force-Push.
 - Playwright-WebKit und Android/TalkBack sind in diesem R1-Lauf `NOT_RUN`. CI startet Chromium.
 
+## R202-F1 · Höhenmeldungen der synthetischen Fixture
+
+Auf Basis von `1eddb6794389da335efd5940898185a6a42a97e6` beendet `senden()` im Modus `ohne-hoehe` die Ausführung vor der ersten Messung und vor dem Einplanen des nächsten Frames. Die Bereitmeldung bleibt separat. Die übrigen Modi, Fachassertionen, Timeouts und Skips bleiben unverändert.
+
+Das Chromium-Nachrichtenprotokoll zeigt eine Bereitmeldung und jeweils null Höhenmeldungen beim Start, beim Resize von 800 auf 430 px, beim Filtern, Sortieren, Öffnen der Details und Laden weiterer Angebote. Die positive Kontrolle mit `bereit` meldete bei allen Aktionen Höhen. Playwright-WebKit 2203 ist lokal nicht vorhanden und der Download scheiterte mit HTTP 403. Die WebKit-Nachweise einschliesslich R106, Widerruf und C13 bleiben daher `NOT_RUN`. Die ergänzende Evidence enthält die Einzelläufe und den CI-Stand zum Folgecommit.
+
+Beide Freigabesperren bleiben `false`. Für R202-F1 erfolgt kein Main-Sync.
+
 ## Nächster Schritt
 
-STOP zur gemeinsamen R1-/SYNC-Schlussabnahme durch den Technical Lead. Kein Ready, kein Merge, kein Deploy, keine Aktivierung.
+STOP zur TL-Schlussabnahme. Kein Ready, kein Merge, kein Deploy, keine Aktivierung.

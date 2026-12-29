@@ -79,6 +79,7 @@ function anbieterDokument(modus: Modus) {
     return Math.max(80, Math.ceil(max + extra))
   }
   const senden = () => {
+    ${modus === 'ohne-hoehe' ? 'return' : ''}
     melden(messen())
     requestAnimationFrame(() => melden(messen()))
   }
