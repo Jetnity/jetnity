@@ -1,5 +1,6 @@
 // Offline probe of the public facade. Esbuild aliases the policy module to the test mock.
 
+import { runTestBootstrap } from './banner-fixture'
 import { resetSharedCmpController, readCmpController } from '@/lib/privacy/privacybee-cmp/abo'
 import { buildBootstrapSource, readBakedProductionGate } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import {
@@ -31,39 +32,18 @@ function werte() {
 }
 
 function install(release: boolean, killDenied: boolean) {
-  const host = globalThis as typeof globalThis & {
-    window: typeof globalThis
-    location: { hostname: string }
-    document: {
-      addEventListener: () => void
-      querySelector: () => null
-      createElement: () => { src: string; async: boolean; setAttribute: () => void }
-      head: { appendChild: () => void }
-      documentElement: { appendChild: () => void }
-    }
-    PrivacyBee: unknown
-    __jetnityCmp?: unknown
-    __jetnityUseFixturePolicy?: boolean
-    __jetnityPolicyOverride?: unknown
-  }
-  host.window = host
-  host.location = { hostname: 'jetnity.com' }
-  host.document = {
-    addEventListener() {},
-    querySelector() { return null },
-    createElement() { return { src: '', async: false, setAttribute() {} } },
-    head: { appendChild() {} },
-    documentElement: { appendChild() {} },
-  }
-  host.PrivacyBee = {
+  const host = globalThis as { __jetnityUseFixturePolicy?: boolean; __jetnityPolicyOverride?: unknown }
+  const banner = runTestBootstrap(buildBootstrapSource({ release, killDenied }), {
     getAllConsents: () => werte(),
     getConsent: (name: string) => werte()[name as keyof ReturnType<typeof werte>],
     hasExplicitConsent: () => true,
-  }
+  })
   host.__jetnityUseFixturePolicy = true
   delete host.__jetnityPolicyOverride
-  delete host.__jetnityCmp
-  eval(buildBootstrapSource({ release, killDenied }))
+  if (release && !killDenied) {
+    banner.scripts[0]!.onload()
+    banner.ready()
+  }
 }
 
 resetSharedCmpController()

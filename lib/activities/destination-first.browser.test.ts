@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net'
 import * as esbuild from 'esbuild'
 import { chromium, type Browser, type Page } from 'playwright'
 
+import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { ruhigKlicken } from '@/scripts/activities-destination-first-1/browser-interaction'
 
 import { mountActivitiesDestinationHarness } from '@/scripts/activities-destination-first-1/browser-harness'
@@ -209,7 +210,8 @@ describe('Activities destination-first browser harness', { timeout: 120_000 }, (
 
   async function seite(hash: string, breite: number, hoehe = 900): Promise<Page> {
     const page = await browser.newPage({ viewport: { width: breite, height: hoehe } })
-    await page.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+    await prepareTestBanner(page, origin)
+    await page.route('**/*', route => new URL(route.request().url()).origin === testOrigin ? route.fallback() : route.abort())
     await page.addInitScript({ content: `(() => {
       if (location.hash.includes('cmp=absent')) return;
       if (location.hash.includes('cmp=malformed')) { window.PrivacyBee = {}; return; }
@@ -222,7 +224,7 @@ describe('Activities destination-first browser harness', { timeout: 120_000 }, (
         getConsent: (name) => consents[name], getAllConsents: () => ({ ...consents }), hasExplicitConsent: () => true,
       };
     })()` })
-    await page.goto(`${origin}/${hash}`)
+    await page.goto(`${testOrigin}/${hash}`)
     return page
   }
 
@@ -363,6 +365,16 @@ describe('Activities destination-first browser harness', { timeout: 120_000 }, (
     await page.getByLabel('Ziel').selectOption('stage-phu')
     assert.equal(await page.locator('iframe').count(), 0)
     assert.deepEqual([viator.length, rahmen.length], start)
+    await page.evaluate(`(async () => {
+      const consents = { ...window.PrivacyBee.getAllConsents(), ANALYTICS_STORAGE: true };
+      window.PrivacyBee = { getAllConsents: () => consents, getConsent: name => consents[name], hasExplicitConsent: () => true };
+      document.dispatchEvent(new Event('privacybee:consent-changed'));
+      window.dispatchEvent(new Event('pageshow'));
+      window.dispatchEvent(new Event('focus'));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    })()`)
+    assert.equal(await page.locator('iframe').count(), 0)
+    assert.deepEqual([viator.length, rahmen.length], start)
     await page.evaluate(`(() => {
       delete window.PrivacyBee;
       document.dispatchEvent(new CustomEvent('privacybee:consent-changed'));
@@ -370,7 +382,7 @@ describe('Activities destination-first browser harness', { timeout: 120_000 }, (
     await page.locator('[data-activity-widget-blocked="viator"]').waitFor()
     assert.equal(await page.locator('iframe').count(), 0)
     // A reload without the previously observed API cannot restore display.
-    await page.goto(`${origin}/#fall=thailand&cmp=absent`)
+    await page.goto(`${testOrigin}/#fall=thailand&cmp=absent`)
     await page.reload()
     await page.locator('[data-activity-widget-blocked="viator"]').waitFor()
     assert.equal(await page.locator('iframe').count(), 0)
@@ -378,8 +390,20 @@ describe('Activities destination-first browser harness', { timeout: 120_000 }, (
     await page.close()
   })
 
-  test('owner-authorized first rollout shows both widgets without an extra load button', async () => {
+  test('first visit blocks both widgets until explicit consent, then needs no extra load button', async () => {
+    const start = [viator.length, rahmen.length]
     const page = await seite('#fall=thailand&cmp=absent', 390)
+    await page.locator('[data-activity-widget-blocked="viator"]').waitFor()
+    assert.equal(await page.locator('iframe').count(), 0)
+    assert.deepEqual([viator.length, rahmen.length], start)
+    await page.evaluate(`(() => {
+      const consents = {
+        SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true, ANALYTICS_STORAGE: true, AD_STORAGE: true,
+        AD_USER_DATA: true, AD_PERSONALIZATION: true, PERSONALIZATION_STORAGE: true,
+      };
+      window.PrivacyBee = { getAllConsents: () => consents, getConsent: name => consents[name], hasExplicitConsent: () => true };
+      document.dispatchEvent(new Event('privacybee:ready'));
+    })()`)
     await widgetLadevorgangAbwarten(page, 'Bangkok')
     assert.equal(await page.getByRole('region', { name: 'Viator' }).locator('iframe').count(), 1)
     assert.equal(await page.getByRole('region', { name: 'GetYourGuide' }).locator('iframe').count(), 1)

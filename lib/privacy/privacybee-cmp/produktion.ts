@@ -1,10 +1,8 @@
-// Productive capability seam. The shipped table is null and the release is false.
+// The selected 12Go policy is behind closed releases. DiscoverCars has no policy.
 // Handles are object identities. A copied field bag is not a grant.
 
-import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
-
 import { applyController, readCmpController } from '@/lib/privacy/privacybee-cmp/abo'
-import { bakedProductionGateAllows, readBakedProductionGate } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { providerCmpApi, subscribeBannerSignals } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import {
   readShippedProductionPolicy,
   validateProductionPolicy,
@@ -46,6 +44,7 @@ type Reservation = {
   epoch: number
   released: boolean
   consumed: boolean
+  unsubscribe: () => void
 }
 
 export function nextParentGeneration(current: number): number | null {
@@ -72,15 +71,6 @@ function browserHostname(): string | null {
   return location.hostname
 }
 
-function browserApi(): unknown {
-  if (typeof window === 'undefined') return undefined
-  return window.PrivacyBee
-}
-
-function gateAllows(): boolean {
-  return bakedProductionGateAllows(readBakedProductionGate())
-}
-
 function policyForRequest(providerId: WidgetConsentProviderId): ProductionPolicyRecord | null {
   const policy = validateProductionPolicy(readShippedProductionPolicy(providerId))
   if (!policy || policy.providerId !== providerId) return null
@@ -100,6 +90,7 @@ function reservationMatches(reservation: Reservation): boolean {
 function retireIfCurrent(reservation: Reservation): void {
   if (reservation.released) return
   reservation.released = true
+  reservation.unsubscribe()
   const state = readCmpController()
   const live = state.live
   const slot = state.slots[reservation.providerId]
@@ -126,23 +117,25 @@ let issuedGeneration = 0
 function stillValid(capability: ProductionCapability): boolean {
   const reservation = reservations.get(capability)
   if (!reservation || reservation.released) return false
-  if (!gateAllows() || !browserHostIstLizenziert(browserHostname())) {
+  if (!reservationMatches(reservation)) {
     retireIfCurrent(reservation)
     return false
   }
-  applyController((current) => ingestApi(current, browserApi()))
+  applyController((current) => ingestApi(current, providerCmpApi()))
   const policy = policyForRequest(reservation.providerId)
-  if (!policy || policy.policyId !== reservation.policyId || tupleOf(policy) !== reservation.tuple) {
+  if (!policy || policy.policyId !== reservation.policyId || tupleOf(policy) !== reservation.tuple
+    || !reservationMatches(reservation)) {
     retireIfCurrent(reservation)
     return false
   }
-  return reservationMatches(reservation)
+  return true
 }
 
 export function requestProductionExecution(providerId: WidgetConsentProviderId, scopeKey: string): ProductionCapability | null {
     if (providerId !== 'discovercars' && providerId !== 'twelvego') return null
     if (typeof scopeKey !== 'string' || scopeKey.trim() === '') return null
-    if (!gateAllows() || !browserHostIstLizenziert(browserHostname())) return null
+    const api = providerCmpApi()
+    if (!api) return null
     const policy = policyForRequest(providerId)
     if (!policy) return null
     const state = readCmpController()
@@ -168,7 +161,7 @@ export function requestProductionExecution(providerId: WidgetConsentProviderId, 
       applyController(() => releaseMountedContext(next, providerId))
       return null
     }
-    const started = startLocalContext(next, providerId, { id: policy.policyId, requiredOptional: policy.requiredOptional }, browserApi(), browserHostname(), token)
+    const started = startLocalContext(next, providerId, { id: policy.policyId, requiredOptional: policy.requiredOptional }, api, browserHostname(), token)
     if (!started.created || started.state.live?.policyId !== policy.policyId) {
       applyController(() => releaseMountedContext(started.state, providerId))
       return null
@@ -190,6 +183,7 @@ export function requestProductionExecution(providerId: WidgetConsentProviderId, 
       epoch: token.epoch,
       released: false,
       consumed: false,
+      unsubscribe: subscribeBannerSignals(() => stillValid(capability)),
     })
     return capability
 }

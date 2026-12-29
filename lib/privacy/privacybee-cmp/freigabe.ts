@@ -5,7 +5,7 @@ import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
 import {
   CMP_BANNER_SRC,
   CMP_KILL_SWITCH_AUS,
-  CMP_RELEASE_AUTHORIZED,
+  CMP_BANNER_RELEASE_AUTHORIZED,
 } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 export type BannerPlan =
@@ -18,7 +18,7 @@ export function killSwitchDeniesCmp(value: string | null | undefined): boolean {
 
 /**
  * Pure host/release matrix for tests and the bootstrap builder.
- * Production code must pass CMP_RELEASE_AUTHORIZED, which is false.
+ * Production code must pass CMP_BANNER_RELEASE_AUTHORIZED, which is false.
  */
 export function planBannerInsert(input: {
   release: boolean
@@ -32,7 +32,7 @@ export function planBannerInsert(input: {
 }
 
 /** Server release and kill switch only. Hostname is a browser check, not a header. */
-export function serverReleaseAllowsCmp(killSwitch: string | null | undefined, release: boolean = CMP_RELEASE_AUTHORIZED): boolean {
+export function serverReleaseAllowsCmp(killSwitch: string | null | undefined, release: boolean = CMP_BANNER_RELEASE_AUTHORIZED): boolean {
   if (release !== true) return false
   if (killSwitchDeniesCmp(killSwitch)) return false
   return true

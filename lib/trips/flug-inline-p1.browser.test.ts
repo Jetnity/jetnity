@@ -5,6 +5,7 @@ import { after, before, describe, test } from 'node:test'
 
 import type { Browser, FrameLocator, Page } from 'playwright'
 
+import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { ORGANISIEREN_HINWEIS } from '@/components/trips/LeistungsStatus'
 import { kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SPEICHER, werkbankServer, type Motor } from '@/lib/trips/organisieren/browser-werkbank'
 import { ANBIETER_RAHMEN, bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
@@ -134,7 +135,8 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   context.setDefaultTimeout(30_000)
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
-  await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=${opt.rahmen === false ? 0 : 1}`)
+  await prepareTestBanner(page, server.origin)
+  await page.goto(`${testOrigin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=${opt.rahmen === false ? 0 : 1}`)
   await suchbereich(page, 'fluege').locator('.sl').waitFor()
   if (opt.cmp !== 'missing') await cmpSetzen(page, opt.cmp !== 'deny')
   return { context, page, abgefangen, fehler, steuerung }
