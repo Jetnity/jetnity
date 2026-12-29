@@ -4,10 +4,9 @@ Stand: 29.12.2026
 Branch: `fix/flug-inline-p2-20261229`  
 PR: #1422, Draft  
 Ausgangsbasis: `b57665063c86276e96be688cab128971c78c5417`  
-Aktueller `main` im Branch: `ee7178548b9050a7a081b6b765362a6af8ee3309` (AIRALO-P1 #1420, regulärer Merge)  
-Neuer `main` `a654eccc7c0de0d5d498e8be42dba3d7546909a3` ist bekannt und wird nicht synchronisiert, solange Main-CI #5495 und der Post-Merge-TL-Abschluss ausstehen.  
+Aktueller `main` im Branch: `a654eccc7c0de0d5d498e8be42dba3d7546909a3` (SYNC-1, regulärer Merge nach R1)  
 Priorität: P1 · Budget: CHF 0  
-Status: FLUG-INLINE-P2-R1 zur unabhängigen TL-Nachabnahme. Kein Ready, kein Merge, kein Deploy.
+Status: FLUG-INLINE-P2-R2 zur unabhängigen TL-Nachabnahme. Kein Ready, kein Merge, kein Deploy.
 
 ## Auftrag
 
@@ -136,6 +135,21 @@ Jetzt sendet der Host keine nach unten geklemmte Höhe. Liegt die Messung über 
 
 Nachweise: `/opt/cursor/artifacts/flug-inline-p2/r1/hoehe-kappe/vorher-kappe.json` und `nachher-kappe.json`.
 
+## FLUG-INLINE-P2-SYNC-1
+
+Nach R1 Exact-Head-CI #5496 / 52447295098 auf `85f5bee404e08c36bf62975d4ca11185b2a6cf40` wurde `main` `a654eccc7c0de0d5d498e8be42dba3d7546909a3` per regulärem Merge-Commit übernommen. Head danach: `b5767d1215179fcbe325033fb395a99f2462c083`, Tree `ec7f9b3d4fc736cf3d7c42676819e40897c0132d`. Exact-Head-CI #5497 / 52451259903 war 14/14 grün. TL: SYNC-1 PASS. Die Gesamtabnahme blieb CHANGES REQUIRED wegen P1-R2.1.
+
+## FLUG-INLINE-P2-R2
+
+Ausgangs-Head: `b5767d1215179fcbe325033fb395a99f2462c083`.  
+Befund P1-R2.1: `flugRahmenHoeheUeberlauf` wurde vor der Sequenzprüfung ausgewertet. Eine veraltete oder doppelte Höhenmeldung über 20000 px konnte einen geladenen Ergebnisrahmen entfernen. Das widerspricht dem Vertrag «Ungültige oder veraltete Nachrichten bleiben wirkungslos.»
+
+Korrektur: Jede Höhenmeldung, unabhängig von der Höhe, prüft dieselbe steigende Sequenz. `seq <= letzteSeq` bleibt wirkungslos. Ein aktueller gültiger Überlauf führt weiter zu `hoehe-fehler` und entfernt den Rahmen. Origin-, Source-, Datenschutz- und Höhenprüfungen bleiben unverändert. Layout und Widget-Host bleiben unverändert.
+
+Vorher: der neue Unit-Fall «stale or duplicate overflow heights leave a loaded result frame unchanged» schlug fehl, weil der Rahmen entfernt wurde. Der P2-Browserfall mit veraltetem Überlauf `seq: 1` entfernte den geladenen Rahmen ebenfalls. Nachher: dieselben Fälle bleiben grün. Ein aktueller Überlauf mit steigender Sequenz entfernt den Rahmen weiter.
+
+Nachweise: `/opt/cursor/artifacts/flug-inline-p2/r2/`.
+
 ## Nachweise
 
 Echte Anbieterprüfung, getrennt von der Simulation, mit synthetischer Suche ZRH→BKK, 15.01.2027, 2 Personen, Economy, CHF. Keine Buchung, kein Production-Konto.
@@ -154,11 +168,24 @@ Filter «Direkt» in Chromium 1280: Höhe 2434 → 1137. Mobile Filter öffnen �
 Nachher-Nachweise: `/opt/cursor/artifacts/flug-inline-p2/f33-nachher/`.  
 Responsive Simulationsmatrix Chromium und WebKit, 1440/1280/768/390/375, hell und dunkel: `/opt/cursor/artifacts/flug-inline-p2/f32/`.  
 QA-Stabilität: `/opt/cursor/artifacts/flug-inline-p2/qa-stabilitaet/` und `/opt/cursor/artifacts/flug-inline-p2/p1-race/`.  
-R1: `/opt/cursor/artifacts/flug-inline-p2/r1/`.
+R1: `/opt/cursor/artifacts/flug-inline-p2/r1/`.  
+R2: `/opt/cursor/artifacts/flug-inline-p2/r2/`. Die visuelle Messkampagne wurde nicht wiederholt, weil Layout und Widget-Host unverändert sind.
 
 Simulation und echte Anbieterprüfung sind getrennt. Die Werkbank fängt den Anbieterrahmen ab. Die echte Prüfung nutzt den lokalen Widget-Host und die freigegebene Travelpayouts-Widget-Nutzung.
 
 ## Tests
+
+R2 lokal, ohne Retry, ohne weiteren Main-Sync:
+
+- `rahmen.test.ts` vorher: 4/5, neuer Stale-Überlauf-Fall FAIL, weil der geladene Rahmen entfernt wurde
+- `rahmen.test.ts` nachher: 5/5 PASS
+- Travelpayouts `suche.test.ts`, `rahmen.test.ts`, `bootstrap.test.ts`: 19/19 PASS
+- P2-Browserfall «ungültige Höhen» vorher Chromium: FAIL, veralteter Überlauf entfernte den Rahmen
+- P1+P2 Chromium: 9/9 PASS
+- P1+P2 Chromium und Playwright-WebKit: 18/18 PASS
+- `typecheck`: PASS
+- ESLint der geänderten Code-Dateien: PASS
+- `docs/ACTIVE_WORK_STATUS.md` Blob unverändert `90bb112f8006faf5285d51b9fcfeb2183556beb8`
 
 R1 lokal, ohne Retry, ohne Main-Sync auf `a654eccc`:
 
@@ -183,9 +210,9 @@ Drei bestehende Tests ausserhalb des genannten Schreibkorridors prüften den ers
 - `lib/trips/organisieren/navigation-eigene-reise.test.ts`
 - `lib/providers/discovercars/affiliate/links.test.ts`
 
-`docs/ACTIVE_WORK_STATUS.md` ist in R1 nicht fortgeschrieben.
+`docs/ACTIVE_WORK_STATUS.md` ist in R1 nicht fortgeschrieben. R2 schreibt den Statuspin ebenfalls nicht fort.
 
-Main-CI #5492 auf `ee717854` war SUCCESS. Main-CI #5495 auf `a654eccc` und der Post-Merge-TL-Abschluss stehen aus. Die Exact-Head-CI dieses Drafts steht im PR, sobald der Head gepusht ist. Historischer roter Lauf #5493 bleibt erhalten.
+Main-CI #5495 auf `a654eccc` war SUCCESS. SYNC-1 Exact-Head-CI #5497 auf `b5767d12` war SUCCESS. Die Exact-Head-CI des R2-Heads steht im PR, sobald der Head gepusht ist. Historischer roter Lauf #5493 bleibt erhalten.
 
 ## Grenzen
 
@@ -194,8 +221,9 @@ Main-CI #5492 auf `ee717854` war SUCCESS. Main-CI #5495 auf `a654eccc` und der P
 - Physisches iPhone/Safari ist nicht Teil dieses Nachweises. Playwright-WebKit ist kein natives Safari.
 - Keine ENV-, DNS-, Vercel-, Production-, Datenbank- oder Auth-Änderung.
 - `ARCHITECTURE.md` und `DECISIONS.md` sind im genannten Schreibkorridor nicht enthalten. Der Höhenvertrag steht in diesem Bericht und in `widgets/travelpayouts/README.md`.
-- Kein Main-Sync auf `a654eccc`, bis Main-CI #5495 und der Post-Merge-TL-Abschluss vorliegen.
+- Kein weiterer Main-Sync ohne neue Freigabe.
+- R2 ändert nur Sequenzprüfung, zugehörige Tests und diesen Bericht.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen TL-Exact-Head-Nachabnahme. Kein Ready, kein Merge, kein Deploy.
+STOP zur unabhängigen TL-Exact-Head-Nachabnahme von R2. Kein Ready, kein Merge, kein Deploy.

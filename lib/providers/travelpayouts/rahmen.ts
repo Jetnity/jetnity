@@ -218,6 +218,9 @@ export function flugRahmen(
     if (beendet) return
     const ueberlauf = flugRahmenHoeheUeberlauf(e, frame.contentWindow, target.origin)
     if (ueberlauf) {
+      // Same sequence contract as a normal height: stale or duplicate overflow stays inert.
+      if (ueberlauf.seq <= letzteSeq) return
+      letzteSeq = ueberlauf.seq
       hoeheFehler()
       return
     }

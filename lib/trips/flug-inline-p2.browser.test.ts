@@ -300,8 +300,18 @@ describe('FLUG-INLINE-P2', { timeout: 600_000 }, () => {
       const ueberlauf = await oeffnen(name, { modus: 'bereit' })
       try {
         await suchen(ueberlauf.page)
+        const vorher = await lage(ueberlauf.page)
         const rahmen = ueberlauf.page.frames().find(f => f.url().startsWith(ANBIETER_RAHMEN))
         assert.ok(rahmen, 'Anbieterrahmen fehlt')
+        await rahmen!.evaluate(() => {
+          parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 20001, seq: 1 }, '*')
+        })
+        await ueberlauf.page.waitForTimeout(250)
+        const nachAlt = await lage(ueberlauf.page)
+        assert.equal(await ueberlauf.page.locator('iframe.flug-frame').count(), 1, 'veralteter Überlauf lässt den geladenen Rahmen stehen')
+        assert.equal(nachAlt.gemeldet, vorher.gemeldet)
+        assert.equal(nachAlt.iframeHoehe, vorher.iframeHoehe)
+        assert.equal(await suchbereich(ueberlauf.page).getByText('Die Höhe der Flugangebote konnte nicht angepasst werden').count(), 0)
         await rahmen!.evaluate(() => {
           parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 20001, seq: 9999 }, '*')
         })
