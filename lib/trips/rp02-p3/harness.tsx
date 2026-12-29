@@ -41,10 +41,7 @@ function Flaeche() {
       className="workspace-shell workspace-content"
       data-workspace-theme={thema}
       data-rp02-p3-harness=""
-      style={{
-        minHeight: '1400px',
-        background: thema === 'dark' ? '#111514' : '#F2F7F4',
-      }}
+      style={{ minHeight: '1400px' }}
     >
       <main className="min-w-0 p-3">
         <h1 className="text-xl font-semibold">{reise.title}</h1>

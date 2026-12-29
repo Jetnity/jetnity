@@ -37,7 +37,7 @@ function streckenZeile({ stand, eintrag, belegt, datum, von, nach }: PlanStrecke
  * Die Route: Start, Strecke, Aufenthalt, Strecke, Aufenthalt, Rückkehr. Jede Zeile öffnet
  * genau das, was sie nennt.
  */
-export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdge, onEintrag, onZiel, onVerteilen, children }: {
+export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdge, onEintrag, schnellwahlOffen = false, schnellwahl, onZiel, onVerteilen, children }: {
   reise: Trip
   route: readonly RouteZeile[]
   strecken: readonly PlanStrecke[]
@@ -46,7 +46,9 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
   /** An- und Rückreise: öffnet den Eintrag oder trägt einen neuen ein. */
   onStrecke: (strecke: PlanStrecke) => void
   onEdge?: (kanteId: string, tagId: string) => void
-  onEintrag?: () => void
+  onEintrag?: (ausloeser: HTMLElement) => void
+  schnellwahlOffen?: boolean
+  schnellwahl?: ReactNode
   onZiel?: () => void
   onVerteilen?: () => void
   children?: ReactNode
@@ -115,9 +117,11 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {onZiel ? <button type="button" className={etappen.length > 0 ? NEBENKNOPF : HAUPTKNOPF} onClick={onZiel}>Ziel hinzufügen</button> : null}
-          {onEintrag && reise.days.length > 0 ? <button type="button" data-plan-hinzufuegen className={HAUPTKNOPF} onClick={onEintrag}><Plus className="h-4 w-4" aria-hidden="true" />Eintrag hinzufügen</button> : null}
+          {onEintrag && reise.days.length > 0 ? <button type="button" data-plan-hinzufuegen aria-expanded={schnellwahlOffen} aria-controls={schnellwahlOffen ? 'rp02-p3-schnellwahl' : undefined} className={HAUPTKNOPF} onClick={(ereignis) => onEintrag(ereignis.currentTarget)}><Plus className="h-4 w-4" aria-hidden="true" />Eintrag hinzufügen</button> : null}
         </div>
       </header>
+
+      {schnellwahl}
 
       {route.length === 0 && etappen.length === 0 ? (
         <p className="mt-6 rounded-card border border-dashed border-input p-6 text-body text-muted-foreground">Noch kein Ziel. Füge deinen ersten Stopp hinzu.</p>

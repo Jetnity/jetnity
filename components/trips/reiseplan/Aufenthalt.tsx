@@ -26,7 +26,7 @@ function wegText({ zeit, verbindung }: AufenthaltEintrag, wort: string): string 
  * Der Überblick eines Aufenthalts: wie du ankommst, wo du schläfst, was an welchem Tag
  * ansteht und wie es weitergeht.
  */
-export default function Aufenthalt({ reise, etappe, tagId, tage, hin, weiter, ohneTag, aktion, konflikte, onTag, onItem, onStrecke, onUnterkunft, onSuche, onVerteilen }: {
+export default function Aufenthalt({ reise, etappe, tagId, tage, hin, weiter, ohneTag, aktion, schnellwahl, konflikte, onTag, onItem, onStrecke, onUnterkunft, onSuche, onVerteilen }: {
   reise: Trip
   etappe: TripStage
   tagId: string | null
@@ -36,6 +36,7 @@ export default function Aufenthalt({ reise, etappe, tagId, tage, hin, weiter, oh
   /** Einträge dieses Aufenthalts ohne festen Tag. */
   ohneTag: ReactNode
   aktion?: ReactNode
+  schnellwahl?: ReactNode
   konflikte: ReadonlyMap<string, readonly Ueberschneidung[]>
   onTag: (id: string) => void
   onItem?: (id: string) => void
@@ -72,6 +73,8 @@ export default function Aufenthalt({ reise, etappe, tagId, tage, hin, weiter, oh
       </div>
 
       <EtappenTage days={tage} konflikte={konflikte} aktion={aktion} onDay={onTag} onVerteilen={onVerteilen} />
+
+      {schnellwahl}
 
       {ohneTag}
 

@@ -6,6 +6,8 @@ import { ArrowRightLeft, BedDouble, Car, Plane, StickyNote, Ticket } from 'lucid
 import type { TripItemKind } from '@/types/trips'
 import { NEBENKNOPF } from './knoepfe'
 
+export const SCHNELLWAHL_ID = 'rp02-p3-schnellwahl'
+
 const ARTEN = [
   { kind: 'activity', name: 'Aktivität', Symbol: Ticket },
   { kind: 'stay', name: 'Unterkunft', Symbol: BedDouble },
@@ -17,18 +19,21 @@ const ARTEN = [
 
 const ART_KNOPF = 'relative flex min-h-[4.25rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-control border border-input bg-card px-2 py-3 text-center text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring'
 
-/** Sechs Eintragstypen vor dem bestehenden Editor. Die Wahl speichert nichts. */
+/** Sechs Eintragstypen vor dem bestehenden Editor. Die Wahl speichert nichts. Nichtmodaler Inline-Bereich. */
 export default function EintragSchnellwahl({ tagLabel, onWaehlen, onAbbrechen }: {
   tagLabel: string
   onWaehlen: (kind: TripItemKind) => void
   onAbbrechen: () => void
 }) {
-  const root = React.useRef<HTMLDivElement>(null)
+  const root = React.useRef<HTMLElement>(null)
   React.useEffect(() => {
-    root.current?.querySelector<HTMLElement>('[data-rp02-p3-art]')?.focus({ preventScroll: true })
+    const erste = root.current?.querySelector<HTMLElement>('[data-rp02-p3-art]')
+    erste?.focus()
+    erste?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    root.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [])
 
-  const tasten = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const tasten = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
@@ -54,10 +59,10 @@ export default function EintragSchnellwahl({ tagLabel, onWaehlen, onAbbrechen }:
   }
 
   return (
-    <div
+    <section
       ref={root}
-      role="dialog"
-      aria-modal="true"
+      id={SCHNELLWAHL_ID}
+      role="region"
       aria-labelledby="rp02-p3-schnellwahl-titel"
       data-rp02-p3-schnellwahl=""
       className="mt-4 min-w-0 rounded-card border border-border bg-card p-4 sm:p-5"
@@ -76,6 +81,6 @@ export default function EintragSchnellwahl({ tagLabel, onWaehlen, onAbbrechen }:
       <div className="mt-4">
         <button type="button" data-rp02-p3-abbrechen="" onClick={onAbbrechen} className={NEBENKNOPF}>Abbrechen</button>
       </div>
-    </div>
+    </section>
   )
 }

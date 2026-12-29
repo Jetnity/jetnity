@@ -183,6 +183,7 @@ export default function TripWorkspacePlan({
   const [bekannt, setBekannt] = React.useState<{ ids: ReadonlySet<string>; vorgabe: EintragVorgabe | null } | null>(null)
   const [neuerFlug, setNeuerFlug] = React.useState<{ id: string; flugroute: PunktOeffnen['flugroute'] } | null>(null)
   const [schnellwahl, setSchnellwahl] = React.useState<{ tagId: string; ort: string } | null>(null)
+  const schnellwahlOrt = `${ort}:${ueberblickTag ?? ''}:${zielOhneTage ?? ''}`
 
   const oeffnen = (neu: { art: 'neu'; vorgabe: EintragVorgabe } | { art: 'bearbeiten'; punkt: TripItem }, anOrt: string) => {
     setNummer(nummer + 1)
@@ -217,7 +218,7 @@ export default function TripWorkspacePlan({
     if (erfolg && erfolg.ort !== ort) setErfolg(null)
     if (zielForm && zielForm.ort !== ort) setZielForm(null)
     if (zielOhneTage && (tagId || kante)) setZielOhneTage(null)
-    if (schnellwahl && schnellwahl.ort !== ort) setSchnellwahl(null)
+    if (schnellwahl && schnellwahl.ort !== schnellwahlOrt) setSchnellwahl(null)
   }
 
   const editorSichtbar = auftrag !== null && auftrag.ort === ort
@@ -311,13 +312,16 @@ export default function TripWorkspacePlan({
     editorTrigger.current = ausloeser ?? (document.activeElement as HTMLElement | null)
     setErfolg(null)
     setMeldung('')
-    setSchnellwahl({ tagId: ziel.id, ort })
+    setSchnellwahl({ tagId: ziel.id, ort: schnellwahlOrt })
   }
   const schnellwahlSchliessen = () => {
     const trigger = editorTrigger.current
     setSchnellwahl(null)
     requestAnimationFrame(() => {
-      if (trigger?.isConnected && trigger.getClientRects().length > 0) trigger.focus({ preventScroll: true })
+      if (trigger?.isConnected && trigger.getClientRects().length > 0) {
+        trigger.focus()
+        trigger.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
     })
   }
   const schnellwahlWaehlen = (kind: TripItemKind) => {
@@ -326,6 +330,18 @@ export default function TripWorkspacePlan({
     setSchnellwahl(null)
     eintragen({ kind, tagId: zielTag }, editorTrigger.current)
   }
+  const schnellwahlLabel = (() => {
+    if (!schnellwahl) return ''
+    const ziel = reise.days.find((eintrag) => eintrag.id === schnellwahl.tagId)
+    return ziel ? `Für ${tagKurz(ziel.dayDate) ?? `Tag ${ziel.dayIndex}`}` : 'Für diesen Reisetag'
+  })()
+  const schnellwahlFlaeche = schnellwahl && !editorSichtbar ? (
+    <EintragSchnellwahl
+      tagLabel={schnellwahlLabel}
+      onWaehlen={schnellwahlWaehlen}
+      onAbbrechen={schnellwahlSchliessen}
+    />
+  ) : null
   const streckeOeffnen = (ziel: PlanStrecke) => {
     if (ziel.eintrag) return onPunktOeffnen?.(ziel.eintrag.id)
     const vorgabe = streckeVorgabe(reise, ziel, (ziel.art === 'return' ? reise.days.at(-1) : tage[0] ?? reise.days[0])?.id)
@@ -558,10 +574,11 @@ export default function TripWorkspacePlan({
                 else onPunktOeffnen?.(id)
               }} onStrecke={streckeOeffnen} onUnterkunft={eintragen}
               onSuche={onEtappensuche} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}
-              aktion={tage.length > 0 ? <button type="button" data-plan-hinzufuegen aria-haspopup="dialog" aria-expanded={Boolean(schnellwahl)} onClick={(ereignis) => hinzufuegen(ereignis.currentTarget)} className={HAUPTKNOPF}><Plus className="h-4 w-4" aria-hidden="true" />Eintrag hinzufügen</button> : null} />
+              aktion={tage.length > 0 ? <button type="button" data-plan-hinzufuegen aria-expanded={Boolean(schnellwahl)} aria-controls={schnellwahl ? 'rp02-p3-schnellwahl' : undefined} onClick={(ereignis) => hinzufuegen(ereignis.currentTarget)} className={HAUPTKNOPF}><Plus className="h-4 w-4" aria-hidden="true" />Eintrag hinzufügen</button> : null}
+              schnellwahl={schnellwahlFlaeche} />
         ) : tag ? (
           <div className="mt-6">
-            <Tagesansicht tag={tag} navigator={navigator} gruppen={tagesTimelineAbleiten(tag.items)} gesperrt={leben.loescht} schnellwahlOffen={Boolean(schnellwahl)}
+            <Tagesansicht tag={tag} navigator={navigator} gruppen={tagesTimelineAbleiten(tag.items)} gesperrt={leben.loescht} schnellwahlOffen={Boolean(schnellwahl)} schnellwahl={schnellwahlFlaeche}
               ankuenfte={chronologie.hinweise.filter((ankunft) => ankunft.sichtbarAufTagId === tag.id && ankunft.rolle === 'fortsetzung')}
               kosten={gespeicherteKosten({ ...reise, ohneTag }, tag.id)}
               onTag={(id) => { setUeberblickTag(null); onTagWechseln(id) }} onHinzufuegen={hinzufuegen} onItem={onPunktOeffnen}
@@ -580,7 +597,7 @@ export default function TripWorkspacePlan({
         </div>
       ) : null}
       <Route reise={reise} route={route.zeilen} strecken={strecken} onHalt={aufenthaltOeffnen} onStrecke={streckeOeffnen} onEdge={onKanteWaehlen}
-        onEintrag={() => hinzufuegen()} onZiel={zielHinzufuegen} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}>
+        onEintrag={hinzufuegen} schnellwahlOffen={Boolean(schnellwahl)} schnellwahl={schnellwahlFlaeche} onZiel={zielHinzufuegen} onVerteilen={onAendern ? () => onAendern('etappen') : undefined}>
         {reise.days.length === 0 ? (
           <div tabIndex={-1} data-plan-keine-tage className="mt-8 flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-card border border-dashed border-input p-5 sm:p-6">
             <p className="min-w-0 text-body text-muted-foreground">Leg deinen Reisezeitraum fest. Danach planst du hier jeden Tag.</p>
@@ -632,16 +649,6 @@ export default function TripWorkspacePlan({
           <div hidden={planVerborgen} inert={planVerborgen}>
             <InDeinerReise reise={reise} ohneTag={ohneTag} onItem={onPunktOeffnen} />
             {inhalt}
-            {schnellwahl && !editorSichtbar ? (
-              <EintragSchnellwahl
-                tagLabel={(() => {
-                  const ziel = reise.days.find((eintrag) => eintrag.id === schnellwahl.tagId)
-                  return ziel ? `Für ${tagKurz(ziel.dayDate) ?? `Tag ${ziel.dayIndex}`}` : 'Für diesen Reisetag'
-                })()}
-                onWaehlen={schnellwahlWaehlen}
-                onAbbrechen={schnellwahlSchliessen}
-              />
-            ) : null}
           </div>
           <div hidden={!detailOffen || formularOffen} inert={!detailOffen || formularOffen}>
             {onDetailSchliessen ? (

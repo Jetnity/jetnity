@@ -30,12 +30,21 @@ test('die Plus-Aktion öffnet die Schnellwahl und nicht mehr still die Aktivitä
   const plan = lesen('components/trips/TripWorkspacePlan.tsx')
   const tag = lesen('components/trips/reiseplan/Tagesansicht.tsx')
   assert.match(plan, /EintragSchnellwahl/)
-  assert.match(plan, /setSchnellwahl\(\{ tagId: ziel\.id, ort \}\)/)
+  assert.match(plan, /setSchnellwahl\(\{ tagId: ziel\.id, ort: schnellwahlOrt \}\)/)
   assert.equal(plan.includes("eintragen({ kind: 'activity', tagId: ziel.id }"), false)
   assert.match(plan, /eintragen\(\{ kind, tagId: zielTag \}/)
-  assert.match(tag, /aria-haspopup="dialog"/)
   assert.match(tag, /aria-expanded=\{schnellwahlOffen\}/)
+  assert.match(tag, /aria-controls=\{schnellwahlOffen \? 'rp02-p3-schnellwahl' : undefined\}/)
+  assert.equal(tag.includes('aria-haspopup="dialog"'), false)
   assert.equal(tag.split('data-plan-hinzufuegen').length - 1, 1)
+  const wahl = lesen('components/trips/reiseplan/EintragSchnellwahl.tsx')
+  assert.equal(wahl.includes('role="dialog"'), false)
+  assert.equal(wahl.includes('aria-modal'), false)
+  assert.match(wahl, /role="region"/)
+  assert.match(wahl, /id=\{SCHNELLWAHL_ID\}/)
+  const route = lesen('components/trips/reiseplan/Route.tsx')
+  assert.match(route, /aria-expanded=\{schnellwahlOffen\}/)
+  assert.match(route, /onEintrag\(ereignis.currentTarget\)/)
 })
 
 test('Auswahl und Abbruch speichern nichts und lassen den Editorvertrag', () => {
@@ -72,6 +81,7 @@ test('kundennahe Texte verwenden nie die Bezeichnung KI', () => {
   for (const datei of [
     'components/trips/reiseplan/EintragSchnellwahl.tsx',
     'components/trips/reiseplan/Tagesansicht.tsx',
+    'components/trips/reiseplan/Route.tsx',
     'components/trips/TripWorkspacePlan.tsx',
   ]) {
     assert.equal(/\bKI\b/.test(lesen(datei)), false, datei)

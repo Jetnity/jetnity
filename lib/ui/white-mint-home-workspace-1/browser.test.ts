@@ -834,6 +834,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.locator('.et-stage').first().click()
     await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    await page.locator('[data-rp02-p3-art="activity"]').click()
     const anlegen = await audit(page, 'form[aria-label="Neuer Eintrag"]', ANLEGEN)
     assert.equal(anlegen.urteil.ok, true, anlegen.urteil.fehler.slice(0, 15).join('\n'))
     protokoll.anlegenPaare = { paare: anlegen.urteil.paare, unsupported: anlegen.urteil.unsupported }
@@ -894,6 +895,7 @@ describe('rendered white/mint homepage and light workspace', () => {
     await page.locator('.et-days [data-timeline-tag]').first().click()
     await page.getByText('Nach dem Neuladen').waitFor()
     await page.getByRole('button', { name: 'Eintrag hinzufügen' }).first().click()
+    await page.locator('[data-rp02-p3-art="activity"]').click()
     const formular = page.getByRole('form', { name: 'Neuer Eintrag' })
     await formular.locator('input').first().evaluate((el) => el.removeAttribute('required'))
     await formular.getByRole('button', { name: 'Speichern' }).click()

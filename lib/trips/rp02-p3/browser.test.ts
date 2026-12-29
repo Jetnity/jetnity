@@ -2,7 +2,7 @@ import { atlasServerActions } from '@/scripts/trip-plan-browser/server-actions'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { createServer, type Server } from 'node:http'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
@@ -38,7 +38,7 @@ async function projektCss(): Promise<string> {
   const from = join(process.cwd(), 'styles/globals.css')
   const config = verlangen(join(process.cwd(), 'tailwind.config.js')) as unknown
   const ergebnis = await postcss([nesting(), tailwindcss(config), autoprefixer()]).process(readFileSync(from, 'utf8'), { from })
-  return `${ergebnis.css.replaceAll('</style', '<\\/style')}\n${readFileSync('components/trips/reiseplan/etappen.css', 'utf8')}`
+  return `${ergebnis.css.replaceAll('</style', '<\\/style')}\n${readFileSync('components/trips/reiseplan/etappen.css', 'utf8')}\n${readFileSync('styles/white-mint.css', 'utf8')}`
 }
 
 async function bundeln(): Promise<string> {
@@ -94,6 +94,57 @@ async function overflowFrei(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)
 }
 
+function rgb(wert: string) {
+  const treffer = wert.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  return treffer ? [Number(treffer[1]), Number(treffer[2]), Number(treffer[3])] as const : null
+}
+
+function nah(ist: readonly [number, number, number] | null, soll: readonly [number, number, number], toleranz = 12) {
+  return Boolean(ist && ist.every((kanal, index) => Math.abs(kanal - soll[index]!) <= toleranz))
+}
+
+async function themaFarben(page: Page, thema: 'light' | 'dark') {
+  const messung = await page.evaluate(() => {
+    const schale = document.querySelector('.workspace-shell')
+    const karte = document.querySelector('[data-rp02-p3-schnellwahl]')
+    const titel = document.querySelector('#rp02-p3-schnellwahl-titel')
+    const art = document.querySelector('[data-rp02-p3-art="activity"]')
+    return {
+      html: document.documentElement.getAttribute('data-workspace-theme'),
+      schale: schale ? getComputedStyle(schale).backgroundColor : '',
+      karte: karte ? getComputedStyle(karte).backgroundColor : '',
+      titel: titel ? getComputedStyle(titel).color : '',
+      art: art ? getComputedStyle(art).color : '',
+      artGrund: art ? getComputedStyle(art).backgroundColor : '',
+    }
+  })
+  const canvas = thema === 'dark' ? [17, 21, 20] as const : [242, 247, 244] as const
+  const card = thema === 'dark' ? [26, 31, 29] as const : [255, 255, 255] as const
+  const ink = thema === 'dark' ? [241, 244, 242] as const : [26, 36, 33] as const
+  assert.equal(messung.html, thema)
+  assert.equal(nah(rgb(messung.schale), canvas), true, JSON.stringify(messung))
+  assert.equal(nah(rgb(messung.karte), card), true, JSON.stringify(messung))
+  assert.equal(nah(rgb(messung.titel), ink), true, JSON.stringify(messung))
+  assert.equal(nah(rgb(messung.art), ink), true, JSON.stringify(messung))
+  assert.equal(nah(rgb(messung.artGrund), card), true, JSON.stringify(messung))
+}
+
+async function sichtbarImViewport(page: Page, selector: string) {
+  const lage = await page.locator(selector).evaluate((el) => {
+    const kasten = el.getBoundingClientRect()
+    return { top: kasten.top, bottom: kasten.bottom, height: kasten.height, view: window.innerHeight }
+  })
+  assert.ok(lage.height > 0, selector)
+  assert.ok(lage.bottom > 0 && lage.top < lage.view, `${selector} ${JSON.stringify(lage)}`)
+}
+
+async function viewportBild(page: Page, name: string) {
+  const ziel = process.env.RP02_P3_EVIDENCE_DIR?.trim()
+  if (!ziel) return
+  mkdirSync(ziel, { recursive: true })
+  await page.screenshot({ path: `${ziel}/${name}.png`, fullPage: false })
+}
+
 async function stand(page: Page) {
   return page.evaluate(() => ({
     writes: window.__rp02p3?.writes ?? [],
@@ -141,6 +192,10 @@ describe('RP-02-P3 Schnelleinträge', { timeout: 240_000 }, () => {
     try {
       await page.locator('[data-plan-hinzufuegen]').click()
       await page.locator('[data-rp02-p3-schnellwahl]').waitFor()
+      assert.equal(await page.locator('[data-rp02-p3-schnellwahl]').getAttribute('role'), 'region')
+      assert.equal(await page.locator('[data-rp02-p3-schnellwahl]').getAttribute('aria-modal'), null)
+      assert.equal(await page.locator('[data-plan-hinzufuegen]').getAttribute('aria-expanded'), 'true')
+      assert.equal(await page.locator('[data-plan-hinzufuegen]').getAttribute('aria-controls'), 'rp02-p3-schnellwahl')
       assert.equal(await page.locator('[data-rp02-p3-art]').count(), 6)
       for (const [kind, name] of ARTEN) {
         assert.equal(await page.locator(`[data-rp02-p3-art="${kind}"]`).innerText(), name)
@@ -232,6 +287,7 @@ describe('RP-02-P3 Schnelleinträge', { timeout: 240_000 }, () => {
       await page.keyboard.press('Enter')
       await page.locator('[data-rp02-p3-schnellwahl]').waitFor()
       assert.equal(await page.locator('[data-rp02-p3-art="activity"]').evaluate((el) => el === document.activeElement), true)
+      await sichtbarImViewport(page, '[data-rp02-p3-art="activity"]')
       const fokus = await page.locator('[data-rp02-p3-art="activity"]').evaluate((el) => {
         const stil = getComputedStyle(el)
         return { outline: stil.outlineStyle, width: stil.outlineWidth }
@@ -252,6 +308,39 @@ describe('RP-02-P3 Schnelleinträge', { timeout: 240_000 }, () => {
       await editor.locator('[data-erstes-feld]').waitFor()
       await page.keyboard.press('Escape')
       await editor.waitFor({ state: 'detached' })
+      await page.waitForFunction(() => document.activeElement?.matches('[data-plan-hinzufuegen]'))
+    } finally {
+      await page.close()
+    }
+  })
+
+  test('P3R104 Schnellwahl bleibt bei belegtem langem Tag im Viewport', async () => {
+    const { page } = await oeffnen(browser, 390, 700, '?tag=rp02-p3-day-1')
+    try {
+      assert.equal(await page.locator('[data-plan-punkt], [data-plan-timeline] li').count() > 3, true)
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      await page.locator('[data-plan-hinzufuegen]').click()
+      await page.locator('[data-rp02-p3-schnellwahl]').waitFor()
+      await sichtbarImViewport(page, '[data-rp02-p3-schnellwahl]')
+      await sichtbarImViewport(page, '[data-rp02-p3-art="activity"]')
+      assert.equal(await page.locator('[data-rp02-p3-art="activity"]').evaluate((el) => el === document.activeElement), true)
+    } finally {
+      await page.close()
+    }
+  })
+
+  test('P3R103 Tageswechsel schliesst eine offene Schnellwahl', async () => {
+    const { page } = await oeffnen(browser, 768, 900, '?tag=rp02-p3-day-1')
+    try {
+      await page.locator('[data-plan-hinzufuegen]').click()
+      await page.locator('[data-rp02-p3-schnellwahl]').waitFor()
+      await page.locator('[data-plan-tag-naechster]').click()
+      await page.waitForSelector('[data-timeline-tag="rp02-p3-day-2"][aria-current="date"]')
+      assert.equal(await page.locator('[data-rp02-p3-schnellwahl]').count(), 0)
+      await page.getByRole('button', { name: 'Ganze Route', exact: true }).click()
+      await page.locator('[data-plan-hinzufuegen]').click()
+      await page.locator('[data-rp02-p3-schnellwahl]').waitFor()
+      await page.locator('[data-rp02-p3-abbrechen]').click()
       await page.waitForFunction(() => document.activeElement?.matches('[data-plan-hinzufuegen]'))
     } finally {
       await page.close()
@@ -281,9 +370,12 @@ describe('RP-02-P3 Schnelleinträge', { timeout: 240_000 }, () => {
       for (const breite of [1280, 768, 390, 375] as const) {
         const { page } = await oeffnen(browser, breite, 844, `?tag=rp02-p3-day-2&thema=${thema}`)
         try {
-          assert.equal(await page.locator(`[data-workspace-theme="${thema}"]`).count() > 0, true)
           await page.locator('[data-plan-hinzufuegen]').click()
           await page.locator('[data-rp02-p3-schnellwahl]').waitFor()
+          await themaFarben(page, thema)
+          await sichtbarImViewport(page, '[data-rp02-p3-schnellwahl]')
+          await sichtbarImViewport(page, '[data-rp02-p3-art="activity"]')
+          await viewportBild(page, `chromium_${breite}_${thema}`)
           assert.equal(await page.locator('[data-rp02-p3-art]').count(), 6)
           const ziel = await page.locator('[data-rp02-p3-art="activity"]').boundingBox()
           assert.ok(ziel && ziel.height >= 44 && ziel.width >= 44)
@@ -309,6 +401,10 @@ describe('RP-02-P3 Schnelleinträge', { timeout: 240_000 }, () => {
             await page.goto(`${origin}/?tag=rp02-p3-day-2&thema=${thema}`, { waitUntil: 'networkidle' })
             await page.locator('[data-plan-hinzufuegen]').click()
             await page.locator('[data-rp02-p3-schnellwahl]').waitFor()
+            await themaFarben(page, thema)
+            await sichtbarImViewport(page, '[data-rp02-p3-schnellwahl]')
+            await sichtbarImViewport(page, '[data-rp02-p3-art="activity"]')
+            await viewportBild(page, `webkit_${breite}_${thema}`)
             assert.equal(await page.locator('[data-rp02-p3-art]').count(), 6)
             assert.equal(await overflowFrei(page), true)
           } finally {

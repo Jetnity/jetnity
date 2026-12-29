@@ -1,118 +1,88 @@
 # RP-02-P3 – Kontextbezogene Schnell-Einträge im Reiseplan
 
 Stand: 29. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 15», RP-02-P3  
+Auftrag: «Jetnity Arbeitsplan Update 15», RP-02-P3 und RP-02-P3-R1  
 Zustand: `UI_INTEGRATION_CANDIDATE`  
 Branch: `feat/rp-02-p3-schnelleintraege-20261229`  
+Ausgangs-Head R1: `64947fcd2a8382a6655acdd8d62c0660e3c017a6`  
 Basis: `main` `a654eccc7c0de0d5d498e8be42dba3d7546909a3`  
-Basis-CI laut Auftrag: #5495, 12/12 SUCCESS  
 Kosten: CHF 0  
-Ready/Merge/Deploy: nein
+Ready/Merge/Deploy: nein  
+Main-Sync: nicht jetzt. Erst nach Merge und Schlussabnahme von #1422 und separater Freigabe.
 
 `docs/ACTIVE_WORK_STATUS.md` bleibt bytegleich, Blob `90bb112f8006faf5285d51b9fcfeb2183556beb8`. Dieser Bericht ist der Live-Handoff dieses Slices.
 
-Live vor dem Commit erneut geprüft: `main` steht weiter auf `a654eccc7c0de0d5d498e8be42dba3d7546909a3`. PR #1422 ist offen und Draft, Head `b5767d1215179fcbe325033fb395a99f2462c083`. Ein Main-Sync ist deshalb nicht fällig.
-
 ## Ziel
 
-Die generische Plus-Aktion eines Reisetages öffnet zuerst die Wahl des Eintragstyps. Danach öffnet sich der bestehende Editor mit diesem Typ und dem zugeordneten Tag.
+Die Plus-Aktion eines Reisetages öffnet zuerst die Wahl des Eintragstyps. Danach öffnet sich der bestehende Editor mit diesem Typ und dem zugeordneten Tag. Erst ausdrückliches Speichern schreibt.
 
-Erreichbar:
+Erreichbar: Aktivität, Unterkunft, Flug, Verbindung, Mietwagen, Notiz.
 
-- Aktivität
-- Unterkunft
-- Flug
-- Verbindung
-- Mietwagen
-- Notiz
+Die Schnellwahl bleibt. Sie ist ein nichtmodaler Inline-Bereich, kein Dialog.
 
-Kein neues Datenmodell, kein neuer Provider, keine Persistenzänderung. Die Wahl speichert nichts.
+## R1
 
-## Architektur
+### RP-P3-R1.1
 
-```
-Plus am Reisetag / Überblick / Route
-  → EintragSchnellwahl          sechs bestehende TripItemKind-Werte
-  → PlanpunktEditor             bestehender Editor, initialKind + tagId
-  → onPunktAnlegen              unveränderter Speichervertrag
-```
+Die sechs Plus-Klick-Prüfungen wählen nach «Eintrag hinzufügen» zuerst «Aktivität» in der Schnellwahl. Danach bleiben alle bisherigen fachlichen Prüfungen unverändert.
 
-Wiederverwendet, nicht kopiert:
+- `lib/trips/ux-u1b-route-detail-1/browser.test.ts`
+- `lib/trips/ux-u1c-route-design-alignment-1/workspace-browser.test.ts`
+- `lib/ui/white-mint-home-workspace-1/browser.test.ts`
+- `lib/ui/workspace-premium-b/browser.test.ts`
 
-- `PlanpunktEditor` mit `initialKind` und `tagId`
-- `EintragVorgabe` und `onPunktAnlegen`
-- bestehende Verbindungswege über `streckeVorgabe` und `onUnterkunft`
+Keine Testlöschung, keine Timeouterhöhung, kein Skip, keine abgeschwächte Assertion.
 
-`components/trips/reiseplan/Aufenthalt.tsx` bleibt unverändert. Die Verbindungs- und Unterkunftsknöpfe dort rufen weiter `onStrecke` bzw. `onUnterkunft` auf und öffnen nicht die Schnellwahl.
+### RP-P3-R1.2
 
-Unter 640 px zeigt die Schnellwahl zwei Spalten, darüber drei. So bleiben die sechs Beschriftungen bei 375 px und 390 px ungebrochen.
+- `EintragSchnellwahl` ist `role="region"` ohne `aria-modal`
+- Plus-Knöpfe setzen `aria-expanded` und `aria-controls="rp02-p3-schnellwahl"`
+- Die Schnellwahl steht unmittelbar nach dem Plus, auch am belegten Tag
+- Erstfokus scrollt den gewählten Typ in den Viewport
+- Escape und Abbrechen geben den Fokus an den tatsächlich verwendeten Plus-Knopf zurück
+- Tages-, Ansichts- und Reisewechsel schliessen eine offene Schnellwahl
+- `Route.tsx` übergibt den Plus-Auslöser und zeigt dieselbe Schnellwahl. Die Routenlogik bleibt unverändert.
 
-## Nutzerwirkung
+Explizite Unterkunfts- und Verbindungsaktionen bleiben direkte Wege in den Editor.
 
-- Plus öffnet «Was möchtest du eintragen?»
-- Die Wahl öffnet den Editor, schreibt aber noch nichts
-- Abbrechen der Wahl oder des Editors lässt den Graphen unverändert
-- Escape und Abbrechen geben den Fokus an «Eintrag hinzufügen» zurück
-- Kundennahe Texte verwenden Schweizer Schreibweise und niemals die Bezeichnung «KI»
+### RP-P3-R1.3
 
-## Schreibkorridor
+Der Harness lädt `styles/white-mint.css`. Die Matrix prüft wirksame Hintergrund-, Karten- und Textfarben in Hell und Dunkel, nicht nur das Theme-Attribut. Viewport-Screenshots entstehen unmittelbar nach dem Plus-Klick.
 
-- `components/trips/TripWorkspacePlan.tsx`
-- `components/trips/reiseplan/Tagesansicht.tsx`
-- `components/trips/reiseplan/Aufenthalt.tsx` (unverändert, im Korridor belassen)
-- `components/trips/reiseplan/EintragSchnellwahl.tsx`
-- `lib/trips/rp02-p3/**`
-- `docs/WORKSPACE_RP02_P3_2026-12-29.md`
+## Schreibkorridor R1
 
-Die 18 Dateien von FLUG-INLINE-P2 (#1422) sind nicht berührt.
+Bisheriger Korridor plus:
+
+- `components/trips/reiseplan/Route.tsx`
+- `lib/trips/ux-u1b-route-detail-1/browser.test.ts`
+- `lib/trips/ux-u1c-route-design-alignment-1/workspace-browser.test.ts`
+- `lib/ui/white-mint-home-workspace-1/browser.test.ts`
+- `lib/ui/workspace-premium-b/browser.test.ts`
+
+`lib/trips/flug-inline-p1.browser.test.ts` bleibt unverändert.
 
 ## Prüfregeln
 
 ```bash
 node --import ./scripts/server-only-test-register.mjs --import tsx --test lib/trips/rp02-p3/vertrag.test.ts lib/trips/rp02-p3/browser.test.ts
-node --import ./scripts/server-only-test-register.mjs --import tsx --test lib/trips/rp02-tagesnavigation-1/modell.test.ts lib/trips/rp02-p2/vertrag.test.ts lib/trips/rp02-p2/browser.test.ts
-RP02_P3_WEBKIT=1 node --import ./scripts/server-only-test-register.mjs --import tsx --test lib/trips/rp02-p3/browser.test.ts
+RP02_P3_WEBKIT=1 RP02_P3_EVIDENCE_DIR=/opt/cursor/artifacts/rp02-p3-r1-viewport node --import ./scripts/server-only-test-register.mjs --import tsx --test lib/trips/rp02-p3/browser.test.ts
 ```
 
-Playwright-WebKit ist kein natives Safari.
+Playwright-WebKit ist kein natives Safari. Pflicht-CI bleibt Chromium; WebKit läuft mit `RP02_P3_WEBKIT=1`.
 
-## Lokale Verifikation vor dem Commit
+## Historischer CI-Lauf
 
-| Nachweis | Ergebnis |
-| --- | --- |
-| Typecheck | PASS |
-| Lint (`eslint . --quiet`) | PASS, 0 errors |
-| Production-Build | PASS mit `NODE_OPTIONS=--max-old-space-size=6144`. Ohne erhöhten Heap brach der TypeScript-Schritt lokal mit Heap-OOM ab. CI-Build bleibt der Exact-Head-Nachweis. |
-| `check:dead` / `check:exports` / `check:deps` | PASS |
-| P3-Vertrag | PASS |
-| P3 Chromium P301–P308 inkl. Matrix 1280/768/390/375 hell und dunkel | PASS |
-| P3 WebKit-Matrix mit `RP02_P3_WEBKIT=1` | PASS |
-| P1-Modell inkl. Verbraucher-Isolation | PASS |
-| P2-Vertrag und P2-Chromium | PASS |
-| `docs/ACTIVE_WORK_STATUS.md` Blob | `90bb112f8006faf5285d51b9fcfeb2183556beb8` |
-
-## Bestehende Plus-Tests ausserhalb des Korridors
-
-`npm run test:core` nimmt `lib/**/*.test.ts`. Mehrere bestehende Browserprüfungen klicken «Eintrag hinzufügen» und erwarten sofort `form[aria-label="Neuer Eintrag"]` bzw. das Feld «Titel». Diese Dateien liegen ausserhalb des Schreibkorridors und bleiben unverändert.
-
-Lokal rot, weil nach dem Plus zuerst die Schnellwahl erscheint:
-
-- `lib/trips/ux-u1b-route-detail-1/browser.test.ts` – `locator.fill: Timeout 30000ms exceeded`, wartend auf `getByLabel('Titel')`
-- `lib/trips/ux-u1c-route-design-alignment-1/workspace-browser.test.ts` – Datei-Timeout nach Klick auf «Eintrag hinzufügen»
-- `lib/ui/white-mint-home-workspace-1/browser.test.ts` – Datei-Timeout nach Klick auf «Eintrag hinzufügen»
-- `lib/ui/workspace-premium-b/browser.test.ts` – Datei-Timeout nach Klick auf «Eintrag hinzufügen»
-
-`lib/trips/n12-chronology-1/browser.test.ts` bleibt grün; dort wird «Eintrag hinzufügen» nur fokussiert.
-
-P310 verlangt 14/14 grüne Exact-Head-Prüfungen. Solange der Korridor diese vier Testdateien nicht enthält, kann `Repository verification` rot werden. Die Anpassung braucht eine eigene TL-Freigabe. Der Agent ändert den Korridor nicht eigenmächtig und startet bei roter CI keinen Rerun.
+Exact-Head #5498 auf `64947fcd` bleibt rot und wird nicht erneut gestartet. Der Flugtest `lib/trips/flug-inline-p1.browser.test.ts` ist bytegleich zu `main`. Die Behebung gehört zu #1422. P310 mit 14/14 gilt erst nach RP-02-P3-SYNC-1.
 
 ## Nicht-Ziele
 
 - keine DB-, Auth-, RLS-, Provider- oder Persistenzänderung
 - kein neuer Editor
 - keine Änderung der Verbindungsaktionen
+- kein Main-Sync in R1
 - kein Ready, kein Merge, kein Deploy
+- kein Rerun von #5498
 
 ## Nächster Schritt
 
-STOP zur unabhängigen Exact-Head-Abnahme durch «Jetnity Arbeitsplan Update 15». Der PR bleibt Draft.
+STOP zur unabhängigen Exact-Head-Abnahme von RP-02-P3-R1. Der PR bleibt Draft.
