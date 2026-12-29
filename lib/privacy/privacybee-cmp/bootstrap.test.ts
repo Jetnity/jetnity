@@ -36,6 +36,8 @@ function ausfuehren(source: string, hostname: string) {
   sandbox.window = sandbox
   runInNewContext(source, sandbox)
   const root = sandbox.__jetnityCmp as {
+    bannerAllowed?: boolean
+    releaseAllowed?: boolean
     phase?: string
     scripts?: number
     booted?: number
@@ -54,6 +56,21 @@ function ausfuehren(source: string, hostname: string) {
 }
 
 describe('cmp bootstrap ausfuehrung', () => {
+  test('Banner und Anbieterausführung sind unabhängig, der Produktstand erlaubt keines von beiden', () => {
+    for (const bannerRelease of [true, false]) for (const providerRelease of [true, false]) {
+      const source = buildBootstrapSource({ bannerRelease, providerRelease, killDenied: false })
+      const { root, scripts } = ausfuehren(source, 'jetnity.com')
+      assert.equal(root.bannerAllowed, bannerRelease)
+      assert.equal(root.releaseAllowed, providerRelease)
+      assert.equal(scripts.length, Number(bannerRelease))
+      assert.equal(Reflect.set(root, 'releaseAllowed', !providerRelease), false)
+    }
+    const product = ausfuehren(productionBootstrapSource(''), 'jetnity.com')
+    assert.equal(product.root.bannerAllowed, false)
+    assert.equal(product.root.releaseAllowed, false)
+    assert.equal(product.scripts.length, 0)
+  })
+
   test('Freigabe wahr und Kill-Switch aus setzt auf jetnity.com kein Skript', () => {
     const text = buildBootstrapSource({ release: true, killDenied: true })
     const lauf = ausfuehren(text, 'jetnity.com')

@@ -35,6 +35,15 @@ test('Stay22 behält Popup-Rechte und Suchadresse; Widerruf entfernt den Rahmen 
   const phases: Stay22Phase[] = []
   const host = { replaceChildren: (frame: Frame) => { current = frame } } as unknown as HTMLElement
   const url = 'https://www.stay22.com/embed/gm?aid=jetnity&campaign=jetnity-unterkunft&checkin=2027-03-01&checkout=2027-03-04&currency=CHF'
+  const api = win.PrivacyBee
+  Reflect.deleteProperty(win, 'PrivacyBee')
+  stay22Rahmen(host, url, phase => phases.push(phase))
+  assert.deepEqual(phases, ['datenschutz'])
+  assert.equal(frames.length, 0)
+  phases.length = 0
+  win.PrivacyBee = api
+  doc.dispatchEvent(new Event('privacybee:ready'))
+  assert.equal(frames.length, 0, 'API-Bereitschaft startet keine alte Suche')
   const stop = stay22Rahmen(host, url, phase => phases.push(phase))
   const frame = frames[0]!
   assert.equal(current, frame)

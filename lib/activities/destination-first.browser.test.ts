@@ -378,8 +378,20 @@ describe('Activities destination-first browser harness', { timeout: 120_000 }, (
     await page.close()
   })
 
-  test('owner-authorized first rollout shows both widgets without an extra load button', async () => {
+  test('first visit blocks both widgets until explicit consent, then needs no extra load button', async () => {
+    const start = [viator.length, rahmen.length]
     const page = await seite('#fall=thailand&cmp=absent', 390)
+    await page.locator('[data-activity-widget-blocked="viator"]').waitFor()
+    assert.equal(await page.locator('iframe').count(), 0)
+    assert.deepEqual([viator.length, rahmen.length], start)
+    await page.evaluate(`(() => {
+      const consents = {
+        SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true, ANALYTICS_STORAGE: true, AD_STORAGE: true,
+        AD_USER_DATA: true, AD_PERSONALIZATION: true, PERSONALIZATION_STORAGE: true,
+      };
+      window.PrivacyBee = { getAllConsents: () => consents, getConsent: name => consents[name], hasExplicitConsent: () => true };
+      document.dispatchEvent(new Event('privacybee:ready'));
+    })()`)
     await widgetLadevorgangAbwarten(page, 'Bangkok')
     assert.equal(await page.getByRole('region', { name: 'Viator' }).locator('iframe').count(), 1)
     assert.equal(await page.getByRole('region', { name: 'GetYourGuide' }).locator('iframe').count(), 1)

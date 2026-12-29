@@ -167,7 +167,13 @@ describe('produktive capability naht', () => {
     assert.equal(requestProductionExecution('twelvego', 'scope-alpha'), null)
     assert.equal(readCmpController().live, null)
     delete host.__jetnityCmp
-    eval(buildBootstrapSource({ release: true, killDenied: false }))
+    eval(buildBootstrapSource({ bannerRelease: true, providerRelease: false, killDenied: false }))
+    assert.deepEqual(readBakedProductionGate(), { releaseAllowed: false, killDenied: false })
+    assert.equal(requestProductionExecution('twelvego', 'scope-alpha'), null)
+    assert.equal(requestProductionExecution('discovercars', 'scope-alpha'), null)
+    assert.equal(readCmpController().live, null)
+    delete host.__jetnityCmp
+    eval(buildBootstrapSource({ bannerRelease: false, providerRelease: true, killDenied: false }))
     const capability = requestProductionExecution('twelvego', 'scope-alpha')
     assert.ok(capability)
     assert.equal(capability.src, `${CMP_CHILD_ORIGIN}${TWELVEGO_EMBED_PATH}`)

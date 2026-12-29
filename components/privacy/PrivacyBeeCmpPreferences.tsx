@@ -2,32 +2,36 @@
 
 import { useSyncExternalStore } from 'react'
 
-import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
-import { readCmpController, serverCmpSnapshot, subscribeCmpController } from '@/lib/privacy/privacybee-cmp/abo'
-import { bakedProductionGateAllows, readBakedProductionGate } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { bannerReady, subscribeBannerSignals } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import { CMP_PREFERENCES_CLASS } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 const SURFACE =
-  'inline-flex min-h-11 w-full min-w-0 items-center justify-center whitespace-normal break-words rounded-lg border border-line-300 bg-surface-0 px-4 py-3 text-center text-base font-semibold text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
+  'inline-flex min-h-11 w-full min-w-0 items-center justify-center whitespace-normal break-words rounded-lg border border-border bg-card px-4 py-3 text-center text-base font-semibold text-foreground'
 
 const FOOTER =
   'inline-flex min-h-11 min-w-0 max-w-full items-center whitespace-normal break-words rounded-control text-left text-sm text-muted-foreground hover:text-foreground'
 
-function preferencesVisible(phase: string): boolean {
-  if (phase !== 'ready' && phase !== 'denied') return false
-  if (!bakedProductionGateAllows(readBakedProductionGate())) return false
-  const hostname = typeof location === 'undefined' ? null : location.hostname
-  return browserHostIstLizenziert(hostname)
+function preferencesVisible(): boolean {
+  if (!bannerReady()) return false
+  try {
+    const read = readCmpApi(window.PrivacyBee)
+    return read.status === 'explicit' || read.reason === 'no_explicit_consent'
+  } catch {
+    return false
+  }
 }
+
+const serverHidden = () => false
 
 /** Official preferences control. Readiness is not permission to execute a provider. */
 export function PrivacyBeeCmpPreferences({ appearance = 'surface' }: { appearance?: 'footer' | 'surface' }) {
-  const stand = useSyncExternalStore(subscribeCmpController, readCmpController, serverCmpSnapshot)
-  if (!preferencesVisible(stand.phase)) return null
+  const visible = useSyncExternalStore(subscribeBannerSignals, preferencesVisible, serverHidden)
+  if (!visible) return null
   const button = (
     <button
       type="button"
-      className={`${appearance === 'footer' ? FOOTER : SURFACE} ${CMP_PREFERENCES_CLASS}`}
+      className={`${appearance === 'footer' ? FOOTER : SURFACE} ${CMP_PREFERENCES_CLASS} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground`}
       data-cmp-preferences={appearance}
     >
       Datenschutz-Einstellungen

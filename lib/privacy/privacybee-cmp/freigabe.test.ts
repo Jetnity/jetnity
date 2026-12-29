@@ -1,11 +1,12 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { CMP_BANNER_SRC, CMP_RELEASE_AUTHORIZED } from '@/lib/privacy/privacybee-cmp/vertrag'
+import { CMP_BANNER_RELEASE_AUTHORIZED, CMP_BANNER_SRC, CMP_RELEASE_AUTHORIZED } from '@/lib/privacy/privacybee-cmp/vertrag'
 import { cmpProductionBannerAllowed, killSwitchDeniesCmp, planBannerInsert, serverReleaseAllowsCmp } from '@/lib/privacy/privacybee-cmp/freigabe'
 
 describe('cmp freigabe', () => {
   test('die Produktionsfreigabe bleibt falsch, auch auf jetnity.com ohne Kill-Switch', () => {
+    assert.equal(CMP_BANNER_RELEASE_AUTHORIZED, false)
     assert.equal(CMP_RELEASE_AUTHORIZED, false)
     assert.equal(cmpProductionBannerAllowed({ hostname: 'jetnity.com', killSwitch: null }), false)
     assert.equal(cmpProductionBannerAllowed({ hostname: 'jetnity.com', killSwitch: undefined }), false)
