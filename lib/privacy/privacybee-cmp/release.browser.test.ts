@@ -1,0 +1,310 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { after, before, describe, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import type { Browser, Locator, Page } from 'playwright'
+
+import { PrivacyBeeCmpBoundary } from '@/components/privacy/PrivacyBeeCmpBoundary'
+import { BOOKING_FLUG_PARTNERLINK } from '@/lib/trips/organisieren/booking-flug'
+import { kuenftigeReise, MOTOREN, motorStarten } from '@/lib/trips/organisieren/browser-werkbank'
+import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
+import { buildBootstrapSource, productionBootstrapSource } from './bootstrap'
+import type { Probe } from './release-harness'
+import { CMP_BANNER_SRC, CMP_LICENSE_HOST, CMP_OPTIONAL_CATEGORIES, CMP_WEBSITE_ID } from './vertrag'
+
+const out = process.env.CMP_RELEASE_EVIDENCE_DIR
+const sizes = [[1440, 900], [1280, 800], [768, 1024], [390, 844], [375, 812]] as const
+const entry = 'lib/privacy/privacybee-cmp/release-harness.tsx'
+const client = renderToString(createElement(PrivacyBeeCmpBoundary, { harnessRelease: { purpose: 's2-test-release' } }))
+const stay = 'https://www.stay22.com'
+const activities = 'https://activity.example'
+const flights = 'https://flight.example'
+const footer = 'footer [data-cmp-preferences="footer"]'
+const surface = '[data-cmp-preferences="surface"]'
+const status = '[data-flug-phase="datenschutz"]'
+
+// Simulates the documented reads, signals and delegated preference control only.
+// This fixture cannot attest to the real account settings or actual banner UI.
+const fixture = `(() => {
+  const optional = ${JSON.stringify(CMP_OPTIONAL_CATEGORIES)};
+  const panel = document.querySelector('#mock');
+  const set = choice => {
+    const values = { SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true };
+    for (const key of optional) values[key] = choice === 'all' || (choice === 'partial' && key === 'ANALYTICS_STORAGE');
+    window.PrivacyBee = {
+      hasExplicitConsent: () => choice !== 'pending',
+      getAllConsents: () => { if (choice === 'error') throw Error('mock'); return values },
+      getConsent: key => values[key]
+    };
+    if (choice === 'missing') delete window.PrivacyBee;
+    document.dispatchEvent(new CustomEvent('privacybee:consent-changed', { detail: { granted: true } }));
+  };
+  window.mockChoice = set;
+  set('pending');
+  panel.hidden = false;
+  document.addEventListener('click', event => {
+    if (event.target.closest('.privacybee-display-preferences')) panel.hidden = false;
+    if (event.target.id === 'deny') set('deny');
+    if (event.target.closest('#mock button')) panel.hidden = true;
+  });
+  document.dispatchEvent(new Event('privacybee:ready'));
+})() `
+
+type Choice = 'missing' | 'error' | 'partial' | 'deny' | 'all'
+declare global {
+  interface Window { mockChoice: (choice: Choice) => void }
+}
+
+function html(css: string, js: string, source: string, theme: string) {
+  const reise: Probe['reise'] = kuenftigeReise()
+  return dokument(css, js).replace('<html lang="de">', `<html lang="de" data-workspace-theme="${theme}">`)
+    .replace('<body>', `<body class="bg-background text-foreground">
+      <section id="mock" hidden aria-label="CMP-Test">
+        <button id="deny">Alle ablehnen</button><button id="close">Schliessen</button>
+      </section>
+      <script id="jetnity-cmp-bootstrap">${source}</script>
+      <div id="client">${client}</div><div id="stay"></div>
+      <script>window.cmpProbe={reise:${JSON.stringify(reise)}};</script>`)
+}
+
+async function focusProof(target: Locator) {
+  await target.scrollIntoViewIfNeeded()
+  const proof = await target.evaluate(el => {
+    const r = el.getBoundingClientRect()
+    const style = getComputedStyle(el)
+    return {
+      keyboard: el === document.activeElement && el.matches(':focus-visible'),
+      outline: style.outline, offset: style.outlineOffset, width: parseFloat(style.outlineWidth),
+      contained: r.left >= 0 && r.right <= innerWidth && r.height >= 44 && document.documentElement.scrollWidth <= innerWidth,
+      reachable: el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
+    }
+  })
+  assert.ok(proof.keyboard && proof.contained && proof.reachable && proof.width >= 2, JSON.stringify(proof))
+  return proof
+}
+
+async function shot(page: Page, name: string) {
+  if (out) await page.screenshot({ path: join(out, name + '.png'), animations: 'disabled' })
+}
+
+let css: string, normal: string, positive: string
+before(async () => {
+  if (out) mkdirSync(out, { recursive: true })
+  ;[css, normal, positive] = await Promise.all([projektCss(), bundeln(true, entry), bundeln(true, entry, [], true)])
+})
+
+for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
+  let browser: Browser
+  before(async () => { browser = await motorStarten(motor) })
+  after(async () => { await browser?.close() })
+
+  async function scenario(name: string, exercise: (page: Page, checkpoint: (step: string, expected: string[], extra?: unknown) => void) => Promise<void>,
+    { host = CMP_LICENSE_HOST as string, width = 1280, height = 800, theme = 'light' as 'light' | 'dark',
+      kill = false, failure = false, shipped = false, allowFlight = false, silent = false } = {}) {
+    const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })
+    const page = await context.newPage()
+    const requests: { url: string; type: string; method: string }[] = []
+    const errors: string[] = []
+    const steps: unknown[] = []
+    const source = shipped ? productionBootstrapSource() : buildBootstrapSource({ bannerRelease: true, providerRelease: false, killDenied: kill })
+    const body = html(css, allowFlight ? positive : normal, source, theme)
+    const origin = 'https://' + host
+    const banner = !kill && !shipped && host === CMP_LICENSE_HOST
+    page.on('pageerror', e => errors.push(e.message))
+    await context.route('**/*', route => {
+      const req = route.request()
+      const url = new URL(req.url())
+      requests.push({ url: url.href, type: req.resourceType(), method: req.method() })
+      if (url.origin === origin && ['/', '/navigation'].includes(url.pathname)) return route.fulfill({ contentType: 'text/html', body })
+      if (url.origin === origin && url.pathname === '/brand/jetnity-logo.png') {
+        return route.fulfill({ contentType: 'image/png', body: readFileSync('public/brand/jetnity-logo.png') })
+      }
+      if (url.href === CMP_BANNER_SRC) {
+        if (failure) return route.abort()
+        return route.fulfill({ contentType: 'text/javascript', body: silent ? '' : fixture })
+      }
+      if ([stay, activities, flights].includes(url.origin)) {
+        return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Synthetischer Rahmen</title>' })
+      }
+      return route.abort()
+    })
+    const checkpoint = (step: string, expected: string[], extra?: unknown) => {
+      const external = requests.filter(r => new URL(r.url).origin !== origin && r.url !== CMP_BANNER_SRC)
+      steps.push({ step, requestCount: requests.length, external, extra })
+      assert.deepEqual(external.map(r => new URL(r.url).origin).sort(), [...expected].sort(), step)
+      assert.deepEqual(errors, [])
+    }
+    try {
+      await page.goto(origin + '/')
+      await page.locator('button.org-go').waitFor()
+      assert.equal(requests.filter(r => r.url === CMP_BANNER_SRC).length, Number(banner))
+      if (banner) assert.equal(await page.locator('script[data-jetnity-cmp]').getAttribute('website-id'), CMP_WEBSITE_ID)
+      const background = await page.locator('.workspace-shell').evaluate(el => getComputedStyle(el).backgroundColor)
+      assert.equal(background, theme === 'dark' ? 'rgb(17, 21, 20)' : 'rgb(242, 247, 244)')
+      checkpoint('first visit', [], { background })
+      await exercise(page, checkpoint)
+      assert.deepEqual(errors, [])
+      const documents = requests.filter(r => r.type === 'document' && new URL(r.url).origin === origin)
+      assert.equal(requests.filter(r => r.url === CMP_BANNER_SRC).length, banner ? documents.length : 0)
+      assert.ok(requests.filter(r => new URL(r.url).origin === origin).every(r => ['/', '/navigation', '/brand/jetnity-logo.png'].includes(new URL(r.url).pathname)))
+    } finally {
+      await context.close()
+      if (out) writeFileSync(join(out, motor + '-' + name + '.json'), JSON.stringify({ motor, version: browser.version(), host, width, height, theme, kill, failure, shipped, allowFlight, silent, steps, requests, errors }, null, 2))
+    }
+  }
+
+  for (const [width, height] of sizes) for (const theme of ['light', 'dark'] as const) {
+    const name = width + '-' + theme
+    test(name + ' refusal, keyboard, preferences, Booking', async () => {
+      await scenario(name, async (page, checkpoint) => {
+        await page.keyboard.press('Tab')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'deny')
+        await page.keyboard.press('Enter')
+        await page.locator('#mock').waitFor({ state: 'hidden' })
+        await page.locator('button.org-go').focus()
+        await page.keyboard.press('Enter')
+        await page.locator(status).waitFor()
+        assert.match(await page.locator(status).innerText(), /nicht verfügbar/)
+        assert.equal(await page.locator('iframe,dialog[open],[role=dialog],.flug-frame-rahmen:visible').count(), 0)
+        await page.waitForFunction(() => document.activeElement?.firstElementChild?.hasAttribute('data-flug-ergebnisse') === true)
+        await page.keyboard.press('Tab')
+        checkpoint('refused flight', [], await focusProof(page.locator(surface)))
+        await page.locator(surface).evaluate(el => el.scrollIntoView({ block: 'center' }))
+        await shot(page, motor + '-' + name + '-flight')
+        await page.keyboard.press('Space')
+        await page.locator('#mock').waitFor()
+        await page.locator('#close').click()
+        await page.locator(surface).focus()
+        await page.keyboard.press('Tab')
+        checkpoint('alternative', [], await focusProof(page.locator('[data-flug-ergebnisse] summary')))
+        await page.keyboard.press('Enter')
+        const booking = page.getByRole('button', { name: 'Auf Booking.com suchen, neuer Tab' })
+        await booking.waitFor()
+        const form = booking.locator('xpath=ancestor::form')
+        assert.equal(await form.getAttribute('action'), BOOKING_FLUG_PARTNERLINK)
+        assert.equal(await form.getAttribute('method'), 'get')
+        assert.equal(await form.getAttribute('target'), '_blank')
+        assert.equal(await form.getAttribute('rel'), 'sponsored noopener noreferrer')
+        assert.equal(await form.locator('[name=sid]').inputValue(), 'jetnity-flug')
+        assert.equal(new URL(await form.locator('[name=url]').inputValue()).hostname, 'flights.booking.com')
+        assert.equal(await page.locator('link[rel=prefetch],link[rel=preconnect]').count(), 0)
+        await booking.scrollIntoViewIfNeeded()
+        await shot(page, motor + '-' + name + '-booking')
+        await page.locator('footer a[href="/datenquellen"]').focus()
+        await page.keyboard.press('Tab')
+        checkpoint('footer', [], await focusProof(page.locator(footer)))
+        await shot(page, motor + '-' + name + '-footer')
+        await page.keyboard.press('Enter')
+        await page.locator('#mock').waitFor()
+        await page.locator('#deny').click()
+        await page.evaluate(() => { window.cmpProbe.stay(); window.cmpProbe.remount() })
+        await page.addScriptTag({ content: buildBootstrapSource({ bannerRelease: true, providerRelease: false, killDenied: false }) })
+        await page.locator('[data-cmp-phase=ready]').waitFor({ state: 'attached' })
+        assert.equal(await page.locator('script[data-jetnity-cmp]').count(), 1)
+        assert.equal(await page.locator('iframe').count(), 0)
+        checkpoint('navigation and remount', [])
+      }, { width, height, theme })
+    })
+  }
+
+  test('unlicensed hosts, shipped build, kill, script failure and missing ready block even a stale API', async () => {
+    for (const [name, options] of Object.entries({
+      shipped: { shipped: true }, kill: { kill: true, allowFlight: true }, failed: { failure: true, allowFlight: true }, silent: { silent: true, allowFlight: true },
+      local: { host: 'localhost' }, preview: { host: 'jetnity-preview.vercel.app' }, foreign: { host: 'jetnity.com.example' },
+    })) {
+      await scenario(name, async (page, checkpoint) => {
+        await page.evaluate(keys => {
+          const values = Object.fromEntries(['SECURITY_STORAGE', 'FUNCTIONALITY_STORAGE', ...keys].map(k => [k, true]))
+          window.PrivacyBee = { getAllConsents: () => values, hasExplicitConsent: () => true, getConsent: (k: string) => values[k] }
+          document.dispatchEvent(new Event('privacybee:consent-changed'))
+          window.cmpProbe.stay()
+        }, CMP_OPTIONAL_CATEGORIES)
+        await page.locator('button.org-go').click()
+        await page.locator(status).waitFor()
+        assert.equal(await page.locator('[data-cmp-preferences],iframe').count(), 0)
+        assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
+        checkpoint(name, [])
+      }, options)
+    }
+  })
+
+  test('pending, API loss and error, selective consent, refusal, reload and banner-only', async () => {
+    await scenario('states', async (page, checkpoint) => {
+      await page.locator('#close').click()
+      await page.evaluate(() => { window.cmpProbe.remount(); window.cmpProbe.stay() })
+      await page.locator('button.org-go').click()
+      await page.locator(status).waitFor()
+      checkpoint('close, navigation and search', [])
+      for (const choice of ['missing', 'error', 'partial', 'deny'] as const) {
+        await page.evaluate(c => { window.mockChoice(c); window.cmpProbe.stay() }, choice)
+        await page.locator(footer).waitFor({ state: choice === 'missing' || choice === 'error' ? 'detached' : 'visible' })
+        assert.equal(await page.locator('iframe').count(), 0)
+        assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
+        checkpoint(choice, [])
+      }
+      await page.reload()
+      await page.locator('button.org-go').waitFor()
+      assert.equal(await page.locator('iframe').count(), 0)
+      assert.equal(await page.locator('script[data-jetnity-cmp]').count(), 1)
+      assert.equal(await page.locator('[data-flug-ergebnisse]').count(), 0)
+      await page.locator(footer).waitFor()
+      checkpoint('reload without consent', [])
+      await page.evaluate(() => window.mockChoice('all'))
+      await page.locator('iframe[title="Synthetische Aktivität"]').waitFor()
+      await page.locator('button.org-go').click()
+      await page.locator(status).waitFor()
+      assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
+      checkpoint('banner only, all categories granted', [activities])
+    })
+  })
+
+  test('isolated flight grant requires fresh action, withdrawal retires every frame', async () => {
+    await scenario('withdrawal', async (page, checkpoint) => {
+      await page.locator('#deny').click()
+      await page.locator('button.org-go').click()
+      await page.locator(status).waitFor()
+      for (const choice of ['missing', 'error', 'partial', 'deny'] as const) {
+        await page.evaluate(c => window.mockChoice(c), choice)
+        await page.locator('button.org-go').click()
+        await page.locator(status).waitFor()
+        assert.equal(await page.locator('iframe').count(), 0)
+        checkpoint('isolated positive release, blocked: ' + choice, [])
+      }
+      await page.locator(surface).click()
+      await page.locator('#mock').waitFor()
+      await page.locator('#close').click()
+      await page.evaluate(() => window.mockChoice('all'))
+      await page.locator('iframe[title="Synthetische Aktivität"]').waitFor()
+      assert.equal(await page.locator('iframe.flug-frame').count(), 0)
+      checkpoint('consent without resubmission', [activities])
+      await page.locator('button.org-go').click()
+      await page.evaluate(() => window.cmpProbe.stay())
+      await page.locator('#stay[data-phase=rahmen]').waitFor({ state: 'attached' })
+      await page.locator('iframe.flug-frame').waitFor()
+      await page.waitForLoadState('networkidle')
+      const expected = [activities, stay, flights]
+      checkpoint('explicit submission', expected)
+      await page.evaluate(() => {
+        const source = document.querySelector<HTMLIFrameElement>('iframe.flug-frame')!.contentWindow
+        window.mockChoice('deny')
+        for (const status of ['bereit', 'hoehe', 'fehler']) {
+          window.dispatchEvent(new MessageEvent('message', { source, origin: 'https://flight.example',
+            data: { type: 'jetnity-flight-widget', status, ...(status === 'hoehe' && { seq: 9, hoehe: 999 }) } }))
+        }
+      })
+      await page.locator(status).waitFor()
+      await page.locator('iframe').waitFor({ state: 'detached' })
+      await page.locator(footer).click()
+      await page.locator('#mock').waitFor()
+      checkpoint('withdrawal and late messages', expected)
+      await page.evaluate(() => window.mockChoice('all'))
+      await page.locator('iframe[title="Synthetische Aktivität"]').waitFor()
+      await page.evaluate(() => window.mockChoice('error'))
+      await page.locator('iframe').waitFor({ state: 'detached' })
+      assert.equal(await page.locator('[data-cmp-preferences]').count(), 0)
+      checkpoint('regrant without submission, then API failure', [...expected, activities])
+    }, { allowFlight: true })
+  })
+})
