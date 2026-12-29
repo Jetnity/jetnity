@@ -37,6 +37,9 @@ function Flugstreckensuche({ reise, offen, satz, origin = process.env.NEXT_PUBLI
   const [suche, setSuche] = useState<{ auftrag: FlugSuchauftrag; lauf: number } | null>(null)
   const ergebnis = useRef<HTMLDivElement>(null)
   const rahmen = flugWidgetOrigin(origin)
+  const bookingSuche = (
+    <BookingFlugsuche key={strecke.id} reise={reise} strecke={strecke} wahl={wahl} angaben={booking} setAngaben={setBooking} />
+  )
   return <>
     <Suchabschnitt titel="Flug suchen" satz={satz}>
       <Streckenwahl strecken={strecken} gewaehlt={strecke.id} waehlen={setGewaehlt} />
@@ -53,13 +56,11 @@ function Flugstreckensuche({ reise, offen, satz, origin = process.env.NEXT_PUBLI
               ergebnis.current?.focus({ preventScroll: true })
             })
           }} />
-      ) : (
-        <BookingFlugsuche key={strecke.id} reise={reise} strecke={strecke} wahl={wahl} angaben={booking} setAngaben={setBooking} />
-      )}
+      ) : bookingSuche}
     </Suchabschnitt>
     {suche ? (
       <div ref={ergebnis} className="min-w-0 max-w-full scroll-mt-24 overflow-x-clip outline-none" tabIndex={-1}>
-        <Flugergebnisse key={`${suche.auftrag.url}:${suche.lauf}`} suche={suche.auftrag} />
+        <Flugergebnisse key={`${suche.auftrag.url}:${suche.lauf}`} suche={suche.auftrag} alternative={bookingSuche} />
       </div>
     ) : null}
     <SelbstEintragen kategorie="fluege" vorgabe={eintragVorgabe(reise, 'fluege', { datum: strecke.hin, von: strecke.von, nach: strecke.nach })} />

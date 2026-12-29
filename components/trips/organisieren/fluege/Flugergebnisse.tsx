@@ -1,8 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw } from 'lucide-react'
+import { widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { FLUG_INLINE_P2_RELEASE_AUTHORIZED } from '@/lib/providers/travelpayouts/freigabe'
 import {
+  flugDatenschutzErlaubt,
   flugRahmen,
   type FlugRahmenPhase,
 } from '@/lib/providers/travelpayouts/rahmen'
@@ -21,12 +24,31 @@ export interface FlugSuchauftrag {
   kabine: string
 }
 
-export default function Flugergebnisse({ suche }: { suche: FlugSuchauftrag }) {
+// Capture permission at the search action. A later CMP notification cannot
+// turn an already refused attempt into a new submission.
+function startErlaubt(): boolean {
+  if (!FLUG_INLINE_P2_RELEASE_AUTHORIZED) return false
+  try {
+    return flugDatenschutzErlaubt(widgetCmpApi())
+  } catch {
+    return false
+  }
+}
+
+export default function Flugergebnisse({ suche, alternative }: { suche: FlugSuchauftrag; alternative: ReactNode }) {
   const host = useRef<HTMLDivElement>(null)
-  const [phase, setPhase] = useState<FlugRahmenPhase>('laedt')
-  const [versuch, setVersuch] = useState(0)
+  const [versuch, setVersuch] = useState(() => startErlaubt() ? 1 : 0)
+  const [phase, setPhase] = useState<FlugRahmenPhase>(versuch ? 'laedt' : 'datenschutz')
+  const [zeigen, setZeigen] = useState(false)
+
+  function erneutLaden() {
+    const erlaubt = startErlaubt()
+    setPhase(erlaubt ? 'laedt' : 'datenschutz')
+    setVersuch(v => erlaubt ? v + 1 : 0)
+  }
+
   useEffect(() => {
-    if (host.current) return flugRahmen(host.current, suche.url, setPhase)
+    if (versuch && host.current) return flugRahmen(host.current, suche.url, setPhase)
   }, [suche.url, versuch])
   return (
     <section
@@ -41,15 +63,17 @@ export default function Flugergebnisse({ suche }: { suche: FlugSuchauftrag }) {
             {' · '}{suche.zeitraum} · {suche.gaeste} · {suche.kabine} · CHF
           </span>
         </p>
-        <button
-          type="button"
-          className={ERNEUT}
-          aria-label="Flugangebote erneut laden"
-          onClick={() => setVersuch((v) => v + 1)}
-        >
-          <RotateCcw size={16} aria-hidden="true" />
-          Erneut laden
-        </button>
+        {FLUG_INLINE_P2_RELEASE_AUTHORIZED && (
+          <button
+            type="button"
+            className={ERNEUT}
+            aria-label="Flugangebote erneut laden"
+            onClick={erneutLaden}
+          >
+            <RotateCcw size={16} aria-hidden="true" />
+            Erneut laden
+          </button>
+        )}
       </div>
       {phase !== 'bereit' && (
         <div className="mt-3 text-body text-foreground" role="status" data-flug-phase={phase}>
@@ -57,15 +81,30 @@ export default function Flugergebnisse({ suche }: { suche: FlugSuchauftrag }) {
           {phase === 'langsam' && 'Das Laden dauert länger. Du kannst die Suche erneut laden.'}
           {phase === 'fehler' && 'Die Flugsuche konnte nicht geöffnet werden. Bitte versuche es erneut.'}
           {phase === 'hoehe-fehler' && 'Die Höhe der Flugangebote konnte nicht angepasst werden. Bitte lade die Suche erneut.'}
-          {phase === 'datenschutz' && (
-            <>
-              Die Flugsuche bleibt gesperrt, solange keine gültige Einwilligung vorliegt. Nach einer Einwilligung ist eine erneute bewusste Suchaktion nötig.
-              <PrivacyBeeCmpPreferences />
-            </>
-          )}
+          {phase === 'datenschutz' && (FLUG_INLINE_P2_RELEASE_AUTHORIZED
+            ? 'Für den Flugvergleich ist eine gültige Einwilligung nötig. Starte die Suche danach erneut.'
+            : 'Der Flugvergleich ist zurzeit nicht verfügbar. Auch eine gültige Einwilligung schaltet ihn nicht frei.')}
         </div>
       )}
-      <div className="flug-frame-rahmen mt-3">
+      {phase === 'datenschutz' && (
+        <div className="mt-3 grid min-w-0 gap-2 px-1">
+          <div className="max-w-fit empty:hidden"><PrivacyBeeCmpPreferences /></div>
+          <details onToggle={event => setZeigen(event.currentTarget.open)}>
+            <summary className="min-h-11 w-fit cursor-pointer rounded-control px-2 py-3 text-body font-semibold text-foreground underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground">
+              Alternative auf Booking.com
+            </summary>
+            {zeigen && (
+              <div className="org-karte min-w-0 rounded-card border border-border bg-card p-4 sm:p-6">
+                <p className="mb-3 text-body text-foreground">
+                  Prüfe die Flughäfen und Reisedaten für diese separate Suche. Sie gilt nur für Erwachsene und öffnet Booking.com in einem neuen Tab.
+                </p>
+                {alternative}
+              </div>
+            )}
+          </details>
+        </div>
+      )}
+      <div className="flug-frame-rahmen mt-3" hidden={phase === 'datenschutz'}>
         {phase === 'laedt' ? <Ladeflaeche className="absolute inset-0 z-[1]" /> : null}
         <div ref={host} className="flug-frame-host min-w-0" />
       </div>

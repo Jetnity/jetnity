@@ -164,7 +164,10 @@ describe('Travelpayouts-Datenschutz P1', () => {
     assert.equal(rahmen.includes('cmpGesehen'), false)
     assert.match(vertrag, /CMP_RELEASE_AUTHORIZED = false/)
     assert.match(prefs, /Datenschutz-Einstellungen/)
-    assert.match(prefs, /bakedProductionGateAllows/)
+    assert.match(prefs, /bannerReady/)
+    assert.doesNotMatch(prefs, /bakedProductionGateAllows/)
+    assert.match(abschnitt, /auch mit Einwilligung gesperrt/)
+    assert.match(abschnitt, /Bereits erfolgte Übertragungen werden durch das Entfernen des Rahmens nicht rückgängig gemacht/)
 
     assert.match(bericht, /\[wcf\]\?/)
     assert.match(bericht, /Premium Economy/)
