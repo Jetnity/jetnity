@@ -1,5 +1,4 @@
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
-import { CMP_RELEASE_AUTHORIZED } from '@/lib/privacy/privacybee-cmp/vertrag'
 import { flugWidgetOrigin } from './suche'
 
 export type FlugRahmenPhase =
@@ -9,35 +8,25 @@ export type FlugRahmenPhase =
   | 'fehler'
   | 'hoehe-fehler'
   | 'datenschutz'
-let cmpGesehen = false
-const CMP_GESEHEN = 'jetnity:flugsuche-cmp-observed'
 
 export const FLUG_HOEHE_MIN = 80
 export const FLUG_HOEHE_MAX = 20000
 const HOEHE_WARTE_MS = 8000
 
-export function flugDatenschutzErlaubt(
-  api: unknown,
-  erforderlich: boolean,
-): boolean {
+/**
+ * Travelpayouts embedding is fail-closed. Only a currently valid explicit CMP
+ * read may allow the frame. Missing, malformed, inconsistent or revoked CMP
+ * state blocks. Purpose mapping stays open for TRAVELPAYOUTS-RELEASE-D0; until
+ * then every optional refusal is honored. Query, storage and client flags are
+ * not read.
+ */
+export function flugDatenschutzErlaubt(api: unknown): boolean {
   const read = readCmpApi(api)
-  return read.status === 'explicit'
-    ? read.optionalSatisfied
-    : !erforderlich && api === undefined && read.reason === 'missing_api'
+  return read.status === 'explicit' && read.optionalSatisfied === true
 }
 
 function erlaubt(): boolean {
-  cmpGesehen ||= window.PrivacyBee !== undefined
-  try {
-    cmpGesehen ||= sessionStorage.getItem(CMP_GESEHEN) === '1'
-    if (cmpGesehen) sessionStorage.setItem(CMP_GESEHEN, '1')
-  } catch {
-    /* The in-memory latch still honors a previously observed CMP. */
-  }
-  return flugDatenschutzErlaubt(
-    window.PrivacyBee,
-    Boolean(CMP_RELEASE_AUTHORIZED) || cmpGesehen,
-  )
+  return flugDatenschutzErlaubt(window.PrivacyBee)
 }
 
 function objektDaten(data: unknown): data is Record<string, unknown> {

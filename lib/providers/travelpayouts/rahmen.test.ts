@@ -90,9 +90,18 @@ function rahmenStand(t: { after: (fn: () => void) => void }) {
   let current: Frame | null = null
   const listeners = new Map<string, Set<(event: MessageEvent) => void>>()
   const storage = new Map<string, string>()
+  const consents = {
+    SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true,
+    ANALYTICS_STORAGE: true, AD_STORAGE: true, AD_USER_DATA: true,
+    AD_PERSONALIZATION: true, PERSONALIZATION_STORAGE: true,
+  }
   const win = Object.assign(new EventTarget(), {
     location: { origin: 'https://jetnity.example' },
-    PrivacyBee: undefined,
+    PrivacyBee: {
+      getConsent: (category: string) => consents[category as keyof typeof consents],
+      getAllConsents: () => consents,
+      hasExplicitConsent: () => true,
+    },
     sessionStorage: {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => { storage.set(key, value) },
