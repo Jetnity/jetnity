@@ -308,6 +308,32 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
     },
   }
 
+  async function mitWidgetEinwilligung(page: Page, hash = '') {
+    const anfragen: string[] = []
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url())
+      if (url.origin !== origin) return route.abort()
+      if (url.pathname !== '/embed/viator' && url.pathname !== '/embed/getyourguide') return route.fallback()
+      anfragen.push(url.pathname)
+      return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>widget-fixture</title>' })
+    })
+    await page.goto(origin + hash)
+    await page.locator('[data-activity-widget-blocked="viator"]').waitFor()
+    assert.equal(await page.locator('iframe').count(), 0)
+    assert.deepEqual(anfragen, [])
+    await page.evaluate(`(() => {
+      const consents = {
+        SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true, ANALYTICS_STORAGE: true, AD_STORAGE: true,
+        AD_USER_DATA: true, AD_PERSONALIZATION: true, PERSONALIZATION_STORAGE: true,
+      };
+      window.PrivacyBee = { getAllConsents: () => consents, getConsent: name => consents[name], hasExplicitConsent: () => true };
+      document.dispatchEvent(new Event('privacybee:ready'));
+    })()`)
+    await page.waitForFunction(() =>
+      document.querySelector('[data-viator-zustand="anzeige"] iframe') &&
+      document.querySelector('[data-gyg-phase="anzeige"] iframe'))
+  }
+
   async function seite(breite: number, variante: { unbenannt?: boolean } = {}): Promise<Page> {
     const page = await browser.newPage({ viewport: { width: breite, height: 900 } })
     // The fixture offers November dates; keep them in the future for the real calendar.
@@ -330,9 +356,6 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
           contentType: 'image/png',
           body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'),
         })
-      }
-      if (url.pathname === '/embed/viator' || url.pathname === '/embed/getyourguide') {
-        return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>widget-fixture</title>' })
       }
       if (url.pathname === '/api/activities/search') {
         const roh = route.request().postData()
@@ -398,10 +421,7 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
       }
       return route.continue()
     })
-    await page.goto(origin)
-    await page.waitForFunction(() =>
-      document.querySelector('[data-viator-zustand="anzeige"] iframe') &&
-      document.querySelector('[data-gyg-phase="anzeige"] iframe'))
+    await mitWidgetEinwilligung(page)
     const stil = alsMesswert(await page.evaluate(STIL))
     assert.equal(stil.ok, true, JSON.stringify(stil))
     page.once('close', () => {
@@ -542,7 +562,7 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
     })()`
     for (const breite of [390, 1440]) {
       const page = await browser.newPage({ viewport: { width: breite, height: 900 } })
-      await page.goto(`${origin}#tage=22`)
+      await mitWidgetEinwilligung(page, '#tage=22')
       const mass = alsMesswert(await page.evaluate(TAGE))
       assert.equal(mass.ok, true, `${breite} ${JSON.stringify(mass)}`)
       assert.ok((mass.gruppeHoehe ?? 9999) < 280, `${breite} gruppe ${mass.gruppeHoehe}`)
@@ -564,7 +584,7 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
       await page.close()
     }
     const schmal = await browser.newPage({ viewport: { width: 320, height: 900 } })
-    await schmal.goto(`${origin}#tage=22`)
+    await mitWidgetEinwilligung(schmal, '#tage=22')
     await schmal.evaluate(() => { document.documentElement.style.fontSize = '32px' })
     const gross = alsMesswert(await schmal.evaluate(TAGE))
     assert.equal(gross.ok, true, JSON.stringify(gross))

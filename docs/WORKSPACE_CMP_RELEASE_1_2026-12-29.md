@@ -39,7 +39,7 @@ Auch nach D0 erfordert eine Production-Auslieferung eine separate Freigabe für 
 | CMP02 | Host- und Snippet-Abgleich im Code. Localhost, Preview und fremder Host erzeugen keinen Bannerrequest. Unabhängiger Kontoabgleich **OFFEN**. |
 | CMP03 | Ein abgefangenes Skript je freigegebenem Dokument, auch nach Client-Hydration, History-Wechsel, Remount und erneutem Bootstrap. Ein Reload erstellt ein neues Dokument. |
 | CMP04 | Kill-Switch, abgebrochener Skriptrequest, fehlendes Ready, fehlende und werfende API. Eine alte positive API allein genügt nicht. |
-| CMP05 | Kein optionaler Rahmen beim Erstbesuch. Zusätzlicher Stay22-Test vor dem Erzeugen des Rahmens. Aktivitätstest prüft erst die Sperre und dann weiter beide Positivfälle. |
+| CMP05 | Kein optionaler Rahmen beim Erstbesuch. Zusätzlicher Stay22-Test vor dem Erzeugen des Rahmens. Die bestehenden Aktivitätstests in `lib/activities/destination-first.browser.test.ts` und `lib/providers/viator/activities/browser.test.ts` prüfen die Sperre vor der expliziten Mock-Zustimmung und danach die beiden bisherigen Positivfälle für Viator und GetYourGuide. |
 | CMP06 | Im Mock erteilt weder Schliessen noch Navigation oder Suchen eine Zustimmung. Echte erste Ebene und Voreinstellungen **OFFEN** bis D0. |
 | CMP07 | Echte Footer-Komponente öffnet nach Ablehnung per Tastatur die delegierte Mock-Oberfläche. Verhalten im echten Konto bleibt D0. |
 | CMP08–09 | Technischer Hinweis und getrennte Einwilligungssperre im Seitenfluss. Kein Dialog. Einstellungen bei intakter API erreichbar, bei fehlender oder fehlerhafter API verborgen. |
@@ -60,5 +60,11 @@ node --experimental-test-module-mocks --import ./scripts/server-only-test-regist
 ```
 
 Der erste parallele lokale Flight-P1-Lauf verpasste beim synthetischen Fehlerfall den kurz sichtbaren Ladezustand. Dieser unveränderte Test bestand im Nachlauf. Dort überschritt ein anderer P1-Fall beim Laden der lokalen Seite vor der Widerrufsprüfung das 30-Sekunden-Limit. Beide Läufe bleiben im Protokoll. Keine Anpassung an Flight-P1/P2, Zeitlimits oder Skips. Im ersten eigenen Testaufbau fehlten die CSS-Klassen des App-Layouts und die lokale Antwort für den Reload der navigierten Route. Beide wurden im Harness ergänzt. In einem weiteren Lauf waren alle drei simulierten Anbieterrequests belegt, doch die globale Netzwerkruhe wurde nicht innerhalb von 30 Sekunden gemeldet. Der Test wartet jetzt auf sichtbaren Testinhalt in jedem der drei Dokumente und prüft weiterhin die vollständige Requestliste. Nur der abschliessende Lauf zählt für die Bild- und Netzwerkbelege.
+
+### Nachprüfung der bisherigen Testannahmen
+
+[CI #5522](https://github.com/Jetnity/jetnity/actions/runs/52556965279) am Zwischenstand `e811a6d38` bestand Flight-P1/P2, Consent-P1 und die neue CMP-Suite. Vier Aktivitätsfälle erwarteten jedoch beide Widget-Rahmen schon bei fehlender API. Der Nachtrag beschränkt sich auf die Einwilligungsvoraussetzung im betroffenen Browsertest und diesen Bericht. Bei fehlender API werden null Rahmen und null Embed-Anfragen geprüft, danach werden die bisherigen Angebote, Suchfunktionen und Layouts mit expliziter synthetischer Zustimmung geprüft. Beide Embed-Ziele werden lokal beantwortet.
+
+Der lokale P1-Timeout in `ladenBeginn` liess sich auch mit einem isolierten Archiv der unveränderten Main-Basis und derselben Chromium-Laufzeit reproduzieren. Im Diagnoseprotokoll des Zwischenstands wurde der Rahmen bereits vor dem Senden der Ladeprüfung entfernt. Die lokalen Fehlversuche, der Basisvergleich und die CI-Ergebnisse sind im Prüfpaket getrennt ausgewiesen.
 
 **STOP zur unabhängigen TL-Prüfung.** Kein Ready, Merge, Rebase, Force-Push, Ruleset-Bypass oder Deploy durch diesen Auftrag.
