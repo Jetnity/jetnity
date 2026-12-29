@@ -36,6 +36,16 @@ export function InternetUnterwegs({
   const land = wahl && lage.laender.includes(wahl as (typeof lage.laender)[number]) ? wahl : null
   const sichtbar = land ? airaloP1AngeboteFuerLand(gelesen, land as (typeof lage.laender)[number]) : []
 
+  const sperreText = blockiert === 'EINWILLIGUNG'
+    ? 'Kauf nicht möglich. Die Einwilligung fehlt, ist verweigert, unbekannt oder widerrufen.'
+    : blockiert === 'ZIEL'
+      ? 'Kauf nicht möglich. Das hinterlegte Ziel ist ungültig.'
+      : blockiert === 'AKTION'
+        ? 'Kauf nicht möglich. Es fehlt die ausdrückliche Nutzeraktion.'
+        : blockiert
+          ? 'Kauf nicht möglich.'
+          : null
+
   function kaufen(angebot: AiraloP1Angebot) {
     const entscheid = airaloP1KaufEntscheiden({
       ziel: angebot.affiliateZielReferenz,
@@ -88,6 +98,9 @@ export function InternetUnterwegs({
       ) : null}
       {land && sichtbar.length === 0 ? (
         <p className="airalo-p1-meta">Für dieses Land liegt kein gültiger synthetischer Tarif vor.</p>
+      ) : null}
+      {sperreText ? (
+        <p className="airalo-p1-meta" role="status" data-airalo-p1-sperre="">{sperreText}</p>
       ) : null}
       <div className="airalo-p1-liste">
         {sichtbar.map((angebot) => {

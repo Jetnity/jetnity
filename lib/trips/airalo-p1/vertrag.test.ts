@@ -10,10 +10,13 @@ import { airaloP1LandZulaessig, airaloP1ReiseLaender } from '@/lib/trips/airalo-
 import { airaloP1PreisText } from '@/lib/trips/airalo-p1/preis'
 import {
   AIRALO_P1_ANBIETER,
+  AIRALO_P1_WAEHRUNGEN,
   airaloP1AbdeckungTrifft,
   airaloP1AngebotLesen,
   airaloP1AngeboteFuerLand,
   airaloP1AngeboteLesen,
+  airaloP1KalenderdatumZulaessig,
+  airaloP1WaehrungZulaessig,
 } from '@/lib/trips/airalo-p1/vertrag'
 import {
   AIRALO_P1_SPAETERE_ZIEL_HOSTS,
@@ -75,6 +78,22 @@ describe('AIRALO-P1 Vertrag', () => {
     }
     assert.equal(airaloP1AngeboteLesen([...airaloP1SynthetischeAngebote(), ...airaloP1UngueltigeAngebote()]).length, 5)
     assert.equal(airaloP1AngeboteFuerLand(airaloP1SynthetischeAngebote(), 'JP').some((angebot) => angebot.id === 'synth-th-5gb-30'), false)
+  })
+
+  test('Währung, Kalenderdatum und widersprüchliche Duplikate sind fail-closed', () => {
+    const gut = { ...airaloP1SynthetischeAngebote()[0]! }
+    assert.equal(AIRALO_P1_WAEHRUNGEN.includes('CHF'), true)
+    assert.equal(airaloP1WaehrungZulaessig('USD'), true)
+    assert.equal(airaloP1WaehrungZulaessig('ZZZ'), false)
+    assert.equal(airaloP1AngebotLesen({ ...gut, waehrung: 'ZZZ' }).ok, false)
+    assert.equal(airaloP1PreisText({ betrag: 11.5, waehrung: 'ZZZ' }), null)
+    assert.equal(airaloP1KalenderdatumZulaessig('2026-12-29'), true)
+    assert.equal(airaloP1KalenderdatumZulaessig('2026-02-31'), false)
+    assert.equal(airaloP1AngebotLesen({ ...gut, preisstand: '2026-02-31' }).ok, false)
+    const konfliktA = { ...gut, id: 'synth-konflikt', betrag: 11.5 }
+    const konfliktB = { ...gut, id: 'synth-konflikt', betrag: 19 }
+    assert.equal(airaloP1AngeboteLesen([konfliktA, konfliktB]).length, 0)
+    assert.equal(airaloP1AngeboteLesen([konfliktA, { ...konfliktA }]).length, 1)
   })
 
   test('Preis bleibt in der Originalwährung und wird nicht zu CHF', () => {

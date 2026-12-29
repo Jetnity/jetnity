@@ -1,7 +1,7 @@
 # AIRALO-P1 – Native eSIM-Anzeige, PREPARED_DISABLED
 
 Stand: 29. Dezember 2026  
-Auftrag: «Jetnity Arbeitsplan Update 15», AIRALO-P1  
+Auftrag: «Jetnity Arbeitsplan Update 15», AIRALO-P1 und AIRALO-P1-R1  
 Zustand: `PREPARED_DISABLED`  
 Branch: `feat/airalo-p1-prepared-disabled-20261229`  
 Basis: `b57665063c86276e96be688cab128971c78c5417` (Merge von PR #1419)  
@@ -40,7 +40,7 @@ Gegenüber der Basis dürfen nur diese Pfade geändert oder angelegt werden:
 
 Kanonische Aufenthaltscodes aus `trip.stages.countryCode`. Ungültige, mehrdeutige oder fehlende Codes werden nicht geraten. Wiederholte Länder erscheinen einmal. Mehrländerreisen brauchen eine lokale Länderwahl.
 
-Der interne Tarifvertrag prüft Identität, Anbieter, belegte Abdeckung, Datenmenge oder belegtes Unlimited, Gültigkeit, Betrag, ISO-Währung, Verfügbarkeit, optional Netzbetreiber, Preisstand und spätere Zielreferenz. Ungültige Sätze fallen fail-closed aus. Preise bleiben in der Originalwährung. Es gibt keine CHF-Umrechnung.
+Der interne Tarifvertrag prüft Identität, Anbieter, belegte Abdeckung, Datenmenge oder belegtes Unlimited, Gültigkeit, Betrag, ISO-4217-Währung, Verfügbarkeit, optional Netzbetreiber, Preisstand und spätere Zielreferenz. `ZZZ` und unmögliche Daten wie `2026-02-31` werden abgelehnt. Widersprüchliche Duplikate derselben Angebots-ID werden beide verworfen. Ungültige Sätze fallen fail-closed aus. Preise bleiben in der Originalwährung. Es gibt keine CHF-Umrechnung.
 
 Die spätere Travelpayouts-Umwandlung ist als serverseitiger Vertrag vorbereitet, ohne Marker, Project-ID, Token oder echten Link. Zielprüfung erlaubt später nur HTTPS auf `airalo.com`, `www.airalo.com` und `tp.media`. Der Harness nutzt ausschliesslich `https://airalo-p1.invalid/synthetisch/…`.
 
@@ -53,4 +53,4 @@ Keine Änderung an Datenschutzseite, Consent-Policy, CI, ENV, Datenbank, Auth od
 Android/TalkBack und echte Providerintegration: `NOT_RUN`.  
 A01–A18 stehen im Draft-PR und in den Evidence-Dateien unter `/opt/cursor/artifacts/`.
 
-Die lokale Exact-Head-Browsermatrix läuft in Chromium und Playwright-WebKit. Fehlt das WebKit-Binary auf einem CI-Runner, überspringt der Dauerlauf nur die WebKit-Fälle und hält Chromium verbindlich. Der Produkteinbindungspunkt liest keine Query-Parameter und kein `localStorage`.
+Die lokale Exact-Head-Browsermatrix läuft in Chromium und Playwright-WebKit, 16/16 ohne SKIP. Fehlt Chromium oder WebKit lokal, schlägt der Vollabnahmelauf fehl. Nur im ausdrücklich erkannten CI-Kontext und nur bei tatsächlich fehlendem WebKit-Binary dürfen die WebKit-Fälle übersprungen werden. Timeouts und andere Browserfehler bleiben Fehler. Der Produkteinbindungspunkt liest keine Query-Parameter und kein `localStorage`. Die eingebundene Organisieren-Komponente bleibt ohne eSIM-Fläche. Ein gesperrter Kaufversuch zeigt den Sperrzustand nur im isolierten Harness.

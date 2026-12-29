@@ -35,8 +35,40 @@ export type AiraloP1Pruefung =
   | { ok: false; grund: string }
 
 const ISO_DATUM = /^\d{4}-\d{2}-\d{2}$/
-const ISO_WAEHRUNG = /^[A-Z]{3}$/
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/
+
+/** Aktive ISO-4217-Codes. Erfundene Kürzel wie ZZZ sind unzulässig. Keine Wechselkurse. */
+export const AIRALO_P1_WAEHRUNGEN = [
+  'AED', 'AFN', 'ALL', 'AMD', 'ANG', 'AOA', 'ARS', 'AUD', 'AWG', 'AZN',
+  'BAM', 'BBD', 'BDT', 'BGN', 'BHD', 'BIF', 'BMD', 'BND', 'BOB', 'BRL',
+  'BSD', 'BTN', 'BWP', 'BYN', 'BZD', 'CAD', 'CDF', 'CHF', 'CLP', 'CNY',
+  'COP', 'CRC', 'CUP', 'CVE', 'CZK', 'DJF', 'DKK', 'DOP', 'DZD', 'EGP',
+  'ERN', 'ETB', 'EUR', 'FJD', 'FKP', 'GBP', 'GEL', 'GHS', 'GIP', 'GMD',
+  'GNF', 'GTQ', 'GYD', 'HKD', 'HNL', 'HTG', 'HUF', 'IDR', 'ILS', 'INR',
+  'IQD', 'IRR', 'ISK', 'JMD', 'JOD', 'JPY', 'KES', 'KGS', 'KHR', 'KMF',
+  'KPW', 'KRW', 'KWD', 'KYD', 'KZT', 'LAK', 'LBP', 'LKR', 'LRD', 'LSL',
+  'LYD', 'MAD', 'MDL', 'MGA', 'MKD', 'MMK', 'MNT', 'MOP', 'MRU', 'MUR',
+  'MVR', 'MWK', 'MXN', 'MYR', 'MZN', 'NAD', 'NGN', 'NIO', 'NOK', 'NPR',
+  'NZD', 'OMR', 'PAB', 'PEN', 'PGK', 'PHP', 'PKR', 'PLN', 'PYG', 'QAR',
+  'RON', 'RSD', 'RUB', 'RWF', 'SAR', 'SBD', 'SCR', 'SDG', 'SEK', 'SGD',
+  'SHP', 'SLE', 'SOS', 'SRD', 'SSP', 'STN', 'SYP', 'SZL', 'THB', 'TJS',
+  'TMT', 'TND', 'TOP', 'TRY', 'TTD', 'TWD', 'TZS', 'UAH', 'UGX', 'USD',
+  'UYU', 'UZS', 'VES', 'VND', 'VUV', 'WST', 'XAF', 'XCD', 'XOF', 'XPF',
+  'YER', 'ZAR', 'ZMW', 'ZWG',
+] as const
+
+const WAEHRUNG = new Set<string>(AIRALO_P1_WAEHRUNGEN)
+
+export function airaloP1WaehrungZulaessig(wert: unknown): wert is (typeof AIRALO_P1_WAEHRUNGEN)[number] {
+  return typeof wert === 'string' && WAEHRUNG.has(wert)
+}
+
+export function airaloP1KalenderdatumZulaessig(wert: unknown): wert is string {
+  if (typeof wert !== 'string' || !ISO_DATUM.test(wert)) return false
+  const [jahr, monat, tag] = wert.split('-').map(Number)
+  const geprueft = new Date(Date.UTC(jahr!, monat! - 1, tag!))
+  return geprueft.getUTCFullYear() === jahr && geprueft.getUTCMonth() === monat! - 1 && geprueft.getUTCDate() === tag
+}
 
 function alsSatz(wert: unknown): Record<string, unknown> | null {
   if (wert === null || typeof wert !== 'object' || Array.isArray(wert)) return null
@@ -108,7 +140,7 @@ export function airaloP1AngebotLesen(wert: unknown): AiraloP1Pruefung {
   if (typeof satz.betrag !== 'number' || !Number.isFinite(satz.betrag) || satz.betrag < 0) {
     return { ok: false, grund: 'BETRAG' }
   }
-  if (typeof satz.waehrung !== 'string' || !ISO_WAEHRUNG.test(satz.waehrung)) {
+  if (!airaloP1WaehrungZulaessig(satz.waehrung)) {
     return { ok: false, grund: 'WAEHRUNG' }
   }
   if (betragLesbar(satz.betrag, satz.waehrung).includes(BETRAG_NICHT_LESBAR)) {
@@ -116,7 +148,7 @@ export function airaloP1AngebotLesen(wert: unknown): AiraloP1Pruefung {
   }
   let preisstand: string | null = null
   if (satz.preisstand != null) {
-    if (typeof satz.preisstand !== 'string' || !ISO_DATUM.test(satz.preisstand)) {
+    if (!airaloP1KalenderdatumZulaessig(satz.preisstand)) {
       return { ok: false, grund: 'PREISSTAND' }
     }
     preisstand = satz.preisstand
@@ -153,15 +185,25 @@ export function airaloP1AngebotLesen(wert: unknown): AiraloP1Pruefung {
   }
 }
 
+function angebotSchluessel(angebot: AiraloP1Angebot): string {
+  return JSON.stringify(angebot)
+}
+
 export function airaloP1AngeboteLesen(werte: unknown): AiraloP1Angebot[] {
   if (!Array.isArray(werte)) return []
-  const gelesen: AiraloP1Angebot[] = []
-  const ids = new Set<string>()
+  const gruppen = new Map<string, AiraloP1Angebot[]>()
   for (const wert of werte) {
     const pruefung = airaloP1AngebotLesen(wert)
-    if (!pruefung.ok || ids.has(pruefung.angebot.id)) continue
-    ids.add(pruefung.angebot.id)
-    gelesen.push(pruefung.angebot)
+    if (!pruefung.ok) continue
+    const liste = gruppen.get(pruefung.angebot.id) ?? []
+    liste.push(pruefung.angebot)
+    gruppen.set(pruefung.angebot.id, liste)
+  }
+  const gelesen: AiraloP1Angebot[] = []
+  for (const liste of gruppen.values()) {
+    const schluessel = new Set(liste.map(angebotSchluessel))
+    if (schluessel.size !== 1) continue
+    gelesen.push(liste[0]!)
   }
   return gelesen
 }
