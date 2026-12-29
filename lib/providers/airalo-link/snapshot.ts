@@ -4,7 +4,8 @@ import { z } from 'zod'
 
 import { airaloP1WaehrungZulaessig } from '@/lib/trips/airalo-p1/vertrag'
 import type { AiraloP2FeedLesung } from './parser'
-import { aktionszeit, aktualitaet, zeitpunkt } from './zeit'
+import { AIRALO_P2_SNAPSHOT_PFAD } from './quelle'
+import { aktionszeit, aktionszeitraum, aktualitaet, zeitpunkt } from './zeit'
 
 const datum = z.string().refine(wert => Number.isFinite(zeitpunkt(wert)))
 const preis = z.object({
@@ -16,6 +17,10 @@ const schema = z.object({
   abrufzeit: z.string().datetime(),
   quelldatum: datum.nullable(),
   verworfen: z.number().int().nonnegative(),
+  verworfenDetails: z.array(z.object({
+    grund: z.enum(['ID', 'KONFLIKT', 'FELDER', 'ZIEL', 'PREIS']),
+    anzahl: z.number().int().positive(),
+  })).optional(),
   angebote: z.array(z.object({
     regulaer: preis,
     aktion: preis.nullable(),
@@ -36,11 +41,13 @@ const schema = z.object({
 export function snapshotErstellen(feed: AiraloP2FeedLesung, abrufzeit: string, ursprung: 'live' | 'fixture') {
   return schema.parse({
     ursprung, abrufzeit, quelldatum: feed.quelldatum, verworfen: feed.verworfen,
+    verworfenDetails: feed.verworfenDetails,
     angebote: feed.angebote.map(a => ({ ...a, ungueltig: a.aktionsendeStatus === 'ungueltig' })),
   })
 }
 
 export async function snapshotLesen(pfad: string, jetzt = new Date().toISOString()) {
+  if (pfad !== AIRALO_P2_SNAPSHOT_PFAD) throw new Error('PFAD')
   const daten = schema.parse(JSON.parse(await readFile(pfad, 'utf8')))
   const frische = aktualitaet(daten.quelldatum, jetzt, daten.abrufzeit)
   const lesung = {
@@ -48,9 +55,9 @@ export async function snapshotLesen(pfad: string, jetzt = new Date().toISOString
     quelldatum: daten.quelldatum,
     aktualitaet: frische,
     verworfen: daten.verworfen,
+    verworfenDetails: daten.verworfenDetails ?? [],
     angebote: daten.angebote.map((a, index) => {
-      const zeitraum = a.aktionsbeginn && a.aktionsende ? a.aktionsbeginn + '/' + a.aktionsende : null
-      const zeit = aktionszeit(zeitraum, jetzt, frische === 'bestaetigt')
+      const zeit = aktionszeit(aktionszeitraum(a.aktionsbeginn, a.aktionsende), jetzt, frische === 'bestaetigt')
       return {
         ...a, ...zeit,
         aktionsbeginn: a.aktionsbeginn,

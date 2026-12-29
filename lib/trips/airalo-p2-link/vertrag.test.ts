@@ -19,7 +19,11 @@ import {
   AIRALO_P2_NEUE_FEED_FELDER,
   airaloP2FeedRedirectZulaessig,
   airaloP2FeedStartZulaessig,
+  airaloP2FeedZielDiagnoseZulaessig,
+  AIRALO_P2_SNAPSHOT_PFAD,
 } from '@/lib/providers/airalo-link/quelle'
+import { aktionszeit } from '@/lib/providers/airalo-link/zeit'
+import { snapshotErstellen } from '@/lib/providers/airalo-link/snapshot'
 import { AIRALO_P2_CTA, AIRALO_P2_HINWEIS } from '@/components/trips/organisieren/esim-link/InternetUnterwegsLink'
 import { AIRALO_P2_EINWILLIGUNGEN, airaloP2EinwilligungErlaubt } from '@/lib/trips/airalo-p2-link/einwilligung'
 import { AIRALO_P2_SYNTHETISCHES_XML, AIRALO_P2_SYNTHETISCHES_ZIEL, AIRALO_P2_XXE_XML } from '@/lib/trips/airalo-p2-link/fixture'
@@ -248,4 +252,41 @@ test('R204 Keine Zielparameter, Normalisierung, freien Pfade oder variablen Part
     assert.equal(airaloP2DirektHref(wert).ok, false)
   }
   assert.equal(airaloP2AffiliateHref(ziel, { ...AIRALO_P2_TRAVELPAYOUTS_VORLAGE, marker: 'private' }).ok, false)
+})
+
+test('F102 belegtes vergangenes Enddatum ohne Start ist abgelaufen und kein Kaufpreis', () => {
+  const zeit = aktionszeit('2026-01-31', '2026-12-29T12:00:00Z', true)
+  assert.equal(zeit.aktionsendeStatus, 'abgelaufen')
+  assert.equal(zeit.aktionsbeginn, null)
+  assert.equal(zeit.aktionsende, '2026-01-31')
+  assert.equal(zeit.aktionAlsKaufpreis, false)
+  const zukunft = aktionszeit('2026-12-31', '2026-12-29T12:00:00Z', true)
+  assert.equal(zukunft.aktionsendeStatus, 'unbekannt')
+  assert.equal(zukunft.aktionAlsKaufpreis, false)
+  const xml = AIRALO_P2_SYNTHETISCHES_XML.replace(
+    '<g:sale_price>9.50 USD</g:sale_price>',
+    '<g:sale_price>9.50 USD</g:sale_price><g:sale_price_effective_date>2026-01-31</g:sale_price_effective_date>',
+  )
+  const feed = airaloP2FeedLesen(xml, '2026-12-29T12:00:00Z')
+  const satz = feed.angebote.find((angebot) => angebot.id === 'synth-jp-3gb-7')
+  assert.equal(satz?.aktionsendeStatus, 'abgelaufen')
+  assert.equal(satz?.aktionAlsKaufpreis, false)
+  const snapshot = snapshotErstellen(feed, '2026-12-29T12:00:00.000Z', 'fixture')
+  const gespeichert = snapshot.angebote.find((angebot) => angebot.aktionsende === '2026-01-31' && angebot.aktion?.betrag === 9.5)
+  assert.ok(gespeichert)
+  assert.equal(gespeichert.aktionsbeginn, null)
+})
+
+test('F103 Feed-Diagnose bleibt von der Affiliate-Allowlist getrennt', () => {
+  assert.equal(airaloP2FeedZielDiagnoseZulaessig('https://www.airalo.com/other-esim'), true)
+  assert.equal(airaloP2ZielZulaessig('https://www.airalo.com/other-esim'), false)
+  assert.equal(airaloP2AffiliateHref('https://www.airalo.com/other-esim').ok, false)
+  const xml = AIRALO_P2_SYNTHETISCHES_XML.replace('https://www.airalo.com/thailand-esim', 'https://www.airalo.com/other-esim')
+  const feed = airaloP2FeedLesen(xml, '2026-12-29T12:00:00Z')
+  assert.equal(feed.angebote.some((angebot) => angebot.id === 'synth-th-5gb-30'), true)
+  const fremd = airaloP2FeedLesen(xml.replace('https://www.airalo.com/japan-esim', 'https://evil.example/x'), '2026-12-29T12:00:00Z')
+  assert.equal(fremd.verworfenDetails.some((eintrag) => eintrag.grund === 'ZIEL'), true)
+  assert.equal(AIRALO_P2_SNAPSHOT_PFAD.startsWith('/var/tmp/'), true)
+  assert.equal(airaloP2FeedRedirectZulaessig('https://www.airalo.com:443/products.xml'), false)
+  assert.equal(airaloP2FeedRedirectZulaessig('https://drive.google.com/uc#x'), false)
 })

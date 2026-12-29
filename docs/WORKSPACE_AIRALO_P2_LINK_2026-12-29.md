@@ -85,6 +85,15 @@ Vor einer späteren öffentlichen Aktivierung fehlen unter anderem:
 
 FLUG-INLINE-P2 bleibt separat gesperrt, weil die eingebettete Travelpayouts-Flugsuche ein eigener Widget-, Consent- und Aktivierungspfad ist und nicht durch Airalo-Link oder Feed-Preview mitfreigeschaltet werden darf.
 
+## R2-F1 – TL-Pflichtkorrekturen
+
+Ausgangs-Head `6b38a8f0b80763ae54926bad34e7f1de2f23a0a8`. Nur die vier Pflichtbefunde.
+
+- F102: Ein belegtes vergangenes Aktionsende ohne Startdatum gilt als abgelaufen. Unbekannter Beginn gibt keinen aktuellen Aktionspreis frei. Parser und Snapshot verwenden dieselbe Zeitprüfung.
+- F103: Die Feed-Diagnose akzeptiert HTTPS-Airalo-Webziele unabhängig von der Affiliate-Allowlist. Verworfene Sätze werden nach Grund gezählt. Affiliate-Ziele und Consent bleiben unverändert.
+- F104: Der manuelle Einzelabruf schreibt nur den festen privaten Pfad `/var/tmp/jetnity-airalo-p2/snapshot.json`. Weiterleitungen brauchen HTTPS ohne Port und ohne Hash. Die Abrufroute bleibt 404. Kein automatischer Zweitversuch.
+- Echter Feedabruf bleibt `NOT_RUN`. Production-Sperre unverändert.
+
 ## R2 – Nachprüfung
 
 Ausgangs-Head `1e193a8da22d53aaa10467ec034401739a19caaf`. Organisieren und Seitenliste gehören nur zum vorbestehenden Diff. R2 prüft den engeren Korridor gegen diesen Head.

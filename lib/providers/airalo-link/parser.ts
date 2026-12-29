@@ -4,7 +4,7 @@
 import { BETRAG_NICHT_LESBAR, betragLesbar } from '@/lib/trips/bezeichnungen'
 import { airaloP1WaehrungZulaessig } from '@/lib/trips/airalo-p1/vertrag'
 import { aktionszeit, aktualitaet, zeitpunkt } from './zeit'
-import { airaloP2ZielZulaessig } from '@/lib/trips/airalo-p2-link/ziel'
+import { airaloP2FeedZielDiagnoseZulaessig } from './quelle'
 
 export type AiraloP2Preis = {
   betrag: number
@@ -44,10 +44,16 @@ export type AiraloP2FeedDiagnose =
   | 'XXE'
   | 'KEINE_GUELTIGEN_SAETZE'
 
+export type AiraloP2Verwurf = {
+  grund: 'ID' | 'KONFLIKT' | 'FELDER' | 'ZIEL' | 'PREIS'
+  anzahl: number
+}
+
 export type AiraloP2FeedLesung = {
   diagnose: AiraloP2FeedDiagnose
   angebote: AiraloP2FeedAngebot[]
   verworfen: number
+  verworfenDetails: AiraloP2Verwurf[]
   quelldatum: string | null
   aktualitaet: 'bestaetigt' | 'Aktualität nicht bestätigt'
 }
@@ -129,7 +135,7 @@ function satzLesen(block: string, heute: string, frisch: boolean): AiraloP2FeedA
   const regulaer = preisLesen(textInhalt(block, ['g:price', 'price']))
   if (!id || !titel || !marke || !ziel || !regulaer) return null
   if (marke !== 'Airalo') return null
-  if (!airaloP2ZielZulaessig(ziel)) return null
+  if (!airaloP2FeedZielDiagnoseZulaessig(ziel)) return null
 
   const aktionRoh = textInhalt(block, ['g:sale_price', 'sale_price'])
   const aktion = aktionRoh ? preisLesen(aktionRoh) : null
@@ -157,13 +163,13 @@ function satzLesen(block: string, heute: string, frisch: boolean): AiraloP2FeedA
 
 export function airaloP2FeedLesen(xml: unknown, heute = new Date().toISOString()): AiraloP2FeedLesung {
   if (typeof xml !== 'string' || xml.trim() === '') {
-    return { diagnose: 'LEER', angebote: [], verworfen: 0, quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
+    return { diagnose: 'LEER', angebote: [], verworfen: 0, verworfenDetails: [], quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
   }
   if (/<!DOCTYPE/i.test(xml) || /<!ENTITY/i.test(xml)) {
-    return { diagnose: 'XXE', angebote: [], verworfen: 0, quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
+    return { diagnose: 'XXE', angebote: [], verworfen: 0, verworfenDetails: [], quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
   }
   if (!/<rss[\s>]|<feed[\s>]/i.test(xml) || !/<item[\s>]|<entry[\s>]/i.test(xml)) {
-    return { diagnose: 'FORMAT', angebote: [], verworfen: 0, quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
+    return { diagnose: 'FORMAT', angebote: [], verworfen: 0, verworfenDetails: [], quelldatum: null, aktualitaet: 'Aktualität nicht bestätigt' }
   }
 
   const muster = /<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi
@@ -175,11 +181,16 @@ export function airaloP2FeedLesen(xml: unknown, heute = new Date().toISOString()
   // Vor der Feldvalidierung gruppieren. Auch ein defekter zweiter Satz
   // oder ein abweichendes, später nicht angezeigtes Feld sperrt die ID.
   const gruppen = new Map<string, { block: string; anzahl: number; konflikt: boolean }>()
+  const gruende = new Map<AiraloP2Verwurf['grund'], number>()
+  const merken = (grund: AiraloP2Verwurf['grund'], anzahl: number) => {
+    gruende.set(grund, (gruende.get(grund) ?? 0) + anzahl)
+  }
   let verworfen = 0
   for (const [block] of xml.matchAll(muster)) {
     const id = textInhalt(block, ['g:id', 'id'])
     if (!id) {
       verworfen++
+      merken('ID', 1)
       continue
     }
     const gruppe = gruppen.get(id)
@@ -192,15 +203,26 @@ export function airaloP2FeedLesen(xml: unknown, heute = new Date().toISOString()
   }
   const angebote: AiraloP2FeedAngebot[] = []
   for (const { block, anzahl, konflikt } of gruppen.values()) {
-    const satz = konflikt ? null : satzLesen(block, heute, frische === 'bestaetigt')
-    if (satz) angebote.push(satz)
-    else verworfen += anzahl
+    if (konflikt) {
+      verworfen += anzahl
+      merken('KONFLIKT', anzahl)
+      continue
+    }
+    const ziel = textInhalt(block, ['g:link', 'link'])
+    const satz = satzLesen(block, heute, frische === 'bestaetigt')
+    if (satz) {
+      angebote.push(satz)
+      continue
+    }
+    verworfen += anzahl
+    merken(ziel && !airaloP2FeedZielDiagnoseZulaessig(ziel) ? 'ZIEL' : 'FELDER', anzahl)
   }
 
   return {
     diagnose: angebote.length === 0 ? 'KEINE_GUELTIGEN_SAETZE' : 'OK',
     angebote,
     verworfen,
+    verworfenDetails: [...gruende.entries()].map(([grund, anzahl]) => ({ grund, anzahl })),
     quelldatum,
     aktualitaet: frische,
   }

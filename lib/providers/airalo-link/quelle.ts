@@ -62,6 +62,35 @@ export function airaloP2FeedRedirectZulaessig(wert: unknown): boolean {
   } catch {
     return false
   }
-  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return false
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || url.port !== '' || url.hash !== '') {
+    return false
+  }
+  const authority = wert.slice('https://'.length).split('/')[0] ?? ''
+  if (authority.includes(':')) return false
   return (AIRALO_P2_FEED_REDIRECT_HOSTS as readonly string[]).includes(url.hostname)
+}
+
+/** Fester privater Snapshot-Pfad ausserhalb von Repository und Webroot. */
+export const AIRALO_P2_SNAPSHOT_PFAD = '/var/tmp/jetnity-airalo-p2/snapshot.json'
+export const AIRALO_P2_SNAPSHOT_ORDNER = '/var/tmp/jetnity-airalo-p2'
+
+const FEED_ZIEL_HOSTS = ['airalo.com', 'www.airalo.com'] as const
+
+/** Feed-Diagnose: HTTPS-Airalo-Webziel. Unabhängig von der Affiliate-Allowlist. */
+export function airaloP2FeedZielDiagnoseZulaessig(wert: unknown): boolean {
+  if (typeof wert !== 'string' || wert.trim() !== wert || wert === '') return false
+  let url: URL
+  try {
+    url = new URL(wert)
+  } catch {
+    return false
+  }
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || url.port !== '' || url.hash !== '') {
+    return false
+  }
+  const authority = wert.slice('https://'.length).split('/')[0] ?? ''
+  if (authority.includes(':')) return false
+  if (!(FEED_ZIEL_HOSTS as readonly string[]).includes(url.hostname)) return false
+  if (url.pathname.includes('..') || url.pathname === '' || url.pathname === '/') return false
+  return true
 }

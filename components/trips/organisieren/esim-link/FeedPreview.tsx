@@ -40,6 +40,11 @@ export function FeedPreviewAnsicht({
       <p className="airalo-p2-meta" data-airalo-p2-abrufzeit="">Abrufzeitpunkt: {abrufzeit ?? 'kein Abruf'}</p>
       <p className="airalo-p2-meta" data-airalo-p2-frische="">{lesung.aktualitaet === 'bestaetigt' ? 'Aktualität bestätigt' : 'Aktualität nicht bestätigt'}</p>
       <p className="airalo-p2-meta">Diagnose: {lesung.diagnose}. Verworfen: {lesung.verworfen}.</p>
+      {'verworfenDetails' in lesung && lesung.verworfenDetails.length > 0 ? (
+        <p className="airalo-p2-meta" data-airalo-p2-verworfen="">
+          Verworfene Sätze: {lesung.verworfenDetails.map((eintrag) => `${eintrag.grund} ${eintrag.anzahl}`).join(', ')}
+        </p>
+      ) : null}
       <p className="airalo-p2-meta">Länder und Regionen stehen in den dokumentierten Feedfeldern nicht. Es wird kein Land geraten.</p>
       <div className="airalo-p2-liste">
         {lesung.angebote.map((angebot) => {

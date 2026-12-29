@@ -16,16 +16,31 @@ export function aktualitaet(quelle: string | null, jetzt: string, abruf = jetzt)
     ? 'bestaetigt' as const : 'Aktualität nicht bestätigt' as const
 }
 
+export function aktionszeitraum(beginn: string | null, ende: string | null): string | null {
+  if (beginn && ende) return beginn + '/' + ende
+  if (ende) return ende
+  if (beginn) return beginn
+  return null
+}
+
 export function aktionszeit(zeitraum: string | null, jetzt: string, frisch: boolean) {
   const teile = zeitraum?.split('/') ?? []
   const start = teile.length === 2 ? teile[0]! : null
-  const ende = teile.length === 2 ? teile[1]! : teile[0] ?? null
+  const ende = teile.length === 2 ? teile[1]! : teile.length === 1 ? teile[0]! : null
   const von = zeitpunkt(start)
   const bis = zeitpunkt(ende, true)
   const nun = zeitpunkt(jetzt)
-  const status: 'unbekannt' | 'ungueltig' | 'geplant' | 'abgelaufen' | 'gueltig' = !zeitraum ? 'unbekannt'
-    : !(von <= bis) || !Number.isFinite(nun) ? 'ungueltig'
-    : nun < von ? 'geplant' : nun > bis ? 'abgelaufen' : 'gueltig'
+  let status: 'unbekannt' | 'ungueltig' | 'geplant' | 'abgelaufen' | 'gueltig' = 'unbekannt'
+  if (!zeitraum) status = 'unbekannt'
+  else if (teile.length > 2 || !Number.isFinite(nun)) status = 'ungueltig'
+  else if (ende && !Number.isFinite(bis)) status = 'ungueltig'
+  else if (start && !Number.isFinite(von)) status = 'ungueltig'
+  else if (start && ende && !(von <= bis)) status = 'ungueltig'
+  else if (ende && nun > bis) status = 'abgelaufen'
+  else if (!start) status = 'unbekannt'
+  else if (!ende) status = 'unbekannt'
+  else if (nun < von) status = 'geplant'
+  else status = 'gueltig'
   return {
     aktionsbeginn: Number.isFinite(von) ? start : null,
     aktionsende: Number.isFinite(bis) ? ende : null,
