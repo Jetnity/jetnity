@@ -148,6 +148,7 @@ describe('mounted route and detail', { timeout: 300_000 }, () => {
       await page.goBack()
       await page.waitForFunction(() => new URL(location.href).searchParams.get('tag') === 'day-11')
             await atlas.getByRole('button',{name:'Eintrag hinzufügen',exact:true}).click()
+      await page.locator('[data-rp02-p3-art="activity"]').click()
       const input = page.getByLabel('Titel')
       await input.fill('Mein Entwurf für Tag elf')
       await page.locator('[data-u1b-anlegen-halten]').click()
@@ -218,6 +219,7 @@ describe('mounted route and detail', { timeout: 300_000 }, () => {
     try {
       const add = page.getByRole('button',{name:'Eintrag hinzufügen',exact:true})
       await add.click()
+      await page.locator('[data-rp02-p3-art="activity"]').click()
       const form=page.locator('form[aria-label="Neuer Eintrag"]')
       await form.getByLabel('Titel').fill('Lokaler Tagesentwurf')
       await page.locator('[data-u1b-anlegen-halten]').click()
@@ -254,6 +256,7 @@ describe('mounted route and detail', { timeout: 300_000 }, () => {
       await page.waitForSelector('[data-timeline-tag="day-1"][aria-current="date"]')
       assert.equal(new URL(page.url()).searchParams.get('tag'), 'day-1')
       await page.getByRole('button',{name:'Eintrag hinzufügen',exact:true}).click()
+      await page.locator('[data-rp02-p3-art="activity"]').click()
       const form=page.locator('form[aria-label="Neuer Eintrag"]')
       await form.getByLabel('Titel').fill('Erster Reisetag')
       await form.getByRole('button',{name:'Speichern',exact:true}).click()

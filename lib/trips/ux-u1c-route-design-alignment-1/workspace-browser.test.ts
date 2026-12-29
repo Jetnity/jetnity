@@ -679,6 +679,7 @@ describe('mounted workspace route contract', { timeout: 240_000 }, () => {
     await page.locator('[data-u1c-lauf][data-u1c-tage~="day-11"]').click()
         await page.locator('.et-days [data-timeline-tag="day-11"]').click()
     await page.getByRole('button', { name: 'Eintrag hinzufügen' }).click()
+    await page.locator('[data-rp02-p3-art="activity"]').click()
     const formular = page.locator('form[aria-label="Neuer Eintrag"]')
     await formular.waitFor()
     await formular.locator('fieldset label').filter({ hasText: /^Notiz$/ }).click()
