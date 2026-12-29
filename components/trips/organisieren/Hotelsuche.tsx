@@ -40,7 +40,7 @@ const FELD = 'min-h-12 w-full min-w-0 rounded-control border border-input bg-car
 const TEXTKNOPF = 'inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-border decoration-2 underline-offset-4 hover:decoration-foreground'
 
 /** Gilt für die ganze Suche: Wer für Panama zwei Erwachsene wählt, reist auch zu zweit weiter. */
-type Gruppe = HotelBelegungsfelder & { waehrung: string; filter: Stay22Filter }
+type Gruppe = HotelBelegungsfelder & { vorschlag: boolean; waehrung: string; filter: Stay22Filter }
 type Aufenthalt = {
   anreise: string; abreise: string
   umgebung: string; ortstext: string; karteMitPlan: boolean
@@ -69,9 +69,9 @@ export default function Hotelsuche({ reise, offen, satz, startId, startOrt }: {
   const [entwuerfe, setEntwuerfe] = useState<Record<string, Aufenthalt>>({})
   const [gruppe, setGruppe] = useState<Gruppe>(() => ({
     // Änderbarer Suchvorschlag, keine Altersangabe für die gespeicherte Reise.
-    ...(reise.travellers <= HOTEL_ERWACHSENE_MAX
-      ? { erwachsene: reise.travellers, kinder: 0, zimmer: 1 }
-      : hotelBelegungZurueck()),
+    ...(reise.travellers >= 1 && reise.travellers <= HOTEL_ERWACHSENE_MAX
+      ? { erwachsene: reise.travellers, kinder: 0, zimmer: 1, vorschlag: true }
+      : { ...hotelBelegungZurueck(), vorschlag: false }),
     waehrung: (STAY22_WAEHRUNGEN as readonly string[]).includes(reise.currency) ? reise.currency : 'CHF',
     filter: { ...STAY22_FILTER },
   }))
@@ -139,7 +139,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
   const belegungAendern = (wert: Partial<HotelBelegungsfelder>) => {
     const next = hotelBelegungSetzen(belegung.current, wert)
     belegung.current = { ...belegung.current, ...next }
-    gruppeAendern(next)
+    gruppeAendern({ ...next, vorschlag: false })
   }
   const ortWaehlen = async (auswahl: OrtAuswahl | null) => {
     setAndererOrt(auswahl)
@@ -243,9 +243,10 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
           startName="anreise" endeName="abreise" fehler={fehlerfeld} fehlerId={`${id}-fehler`}
           min={heutigesDatum()} max={datumVerschieben(heutigesDatum(), 730)} minTage={1} maxTage={90} naechte
           setzen={(anreise, abreise) => ortAendern({ anreise, abreise })} />
-        <Suchpopover name="gaeste" label="Gäste und Zimmer" wert={hotelBelegungText(d)}
+        <Suchpopover name="gaeste" label={d.vorschlag ? 'Gäste und Zimmer · Vorschlag' : 'Gäste und Zimmer'} titel="Gäste und Zimmer" wert={hotelBelegungText(d)}
           offen={gaesteOffen} setOffen={setGaesteOffen} ungueltig={fehlerfeld === 'gaeste'}
           beschrieben={[belegungHinweis ? `${id}-belegung` : '', fehlerfeld === 'gaeste' ? `${id}-fehler` : ''].filter(Boolean).join(' ') || undefined}>
+          {d.vorschlag && <p className="text-meta text-muted-foreground">Suchvorschlag für die Personenzahl deiner Reise. Passe Gäste und Zimmer für diese Suche an.</p>}
           {/* Sind Zimmer zuerst gewählt, beginnt Plus bei deren Anzahl; sonst würde die Zimmerwahl gekürzt. */}
           <Zaehler label="Erwachsene" wert={d.erwachsene} min={d.erwachsene === null ? d.zimmer ?? 1 : 1} max={HOTEL_ERWACHSENE_MAX} setzen={erwachsene => belegungAendern({ erwachsene })} />
           <Zaehler label="Kinder" hinweis="Alter beim Anbieter angeben" wert={d.kinder} min={0} max={HOTEL_KINDER_MAX} setzen={kinder => belegungAendern({ kinder })} />
@@ -254,7 +255,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
           {belegungHinweis || belegungAngefasst ? (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 text-meta text-muted-foreground">
               {belegungHinweis ? <span id={`${id}-belegung`}>{belegungHinweis}</span> : null}
-              {belegungAngefasst ? <button type="button" className={TEXTKNOPF} onClick={() => { setGaesteOffen(false); gruppeAendern(hotelBelegungZurueck()) }}>Belegung zurücksetzen</button> : null}
+              {belegungAngefasst ? <button type="button" className={TEXTKNOPF} onClick={() => { setGaesteOffen(false); gruppeAendern({ ...hotelBelegungZurueck(), vorschlag: false }) }}>Belegung zurücksetzen</button> : null}
             </p>
           ) : null}
         </Suchpopover>

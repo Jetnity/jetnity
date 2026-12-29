@@ -22,9 +22,10 @@ export function useFlughafenwahl(): Flughafenwahl {
 }
 
 function useFlugende(ende: Flugende, wahl: Flughafenwahl) {
+  const land = landDesFlugendes(ende)
   const [wert, setzen, hinweis, optionen] = useFlughafenVorschlag(
-    wahl.lesen(ende) ?? vorgeschlagenerFlughafen(ende.placeId, ende.name, ende.etappe),
-    { placeId: ende.placeId, name: ende.anzeige, land: landDesFlugendes(ende) },
+    wahl.lesen(ende) ?? (land ? null : vorgeschlagenerFlughafen(ende.placeId, ende.name, ende.etappe)),
+    { placeId: ende.placeId, name: ende.anzeige, land },
   )
   return { wert, hinweis, setzen, optionen }
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { flughafenMitCode, hauptflughaefen, katalogFlughaefen } from '@/components/trips/organisieren/fluege/landesflughaefen'
 import { n12Punkt, n12Reise } from '@/lib/trips/n12-chronology-1/fixture'
 import { eintragVorgabe, flugstrecken, flugVorauswahl, offenInReise, offenSatz, suchbareLuecken } from '@/lib/trips/organisieren/offen'
 import type { Trip, TripItem, TripStage } from '@/types/trips'
@@ -42,10 +43,10 @@ test('eine leere Reise: alle Strecken und jede Nacht sind offen, in der Reihenfo
   assert.deepEqual(suchbareLuecken(reise, stand).map((luecke) => [luecke.etappe.id, luecke.anreise, luecke.abreise, luecke.naechte]), [
     ['e-pa', '2027-02-06', '2027-02-12', 6], ['e-co', '2027-02-12', '2027-02-20', 8], ['e-pe', '2027-02-20', '2027-02-27', 7],
   ])
-  assert.match(offenSatz('fluege', 0), /^Noch kein/)
-  assert.match(offenSatz('unterkunft', 0), /^Noch kein/)
-  assert.match(offenSatz('verbindungen', 0), /^Noch kein/)
-  assert.equal(offenSatz('mietwagen', 0), 'Noch kein Mietwagen in deiner Reise.')
+  assert.match(offenSatz(reise, 'fluege', stand, 0), /^Noch kein.*Hin- und Rückreise sind noch offen/)
+  assert.match(offenSatz(reise, 'unterkunft', stand, 0), /^Noch kein.*21 Nächte sind noch offen/)
+  assert.match(offenSatz(reise, 'verbindungen', stand, 0), /^Noch kein.*2 Strecken zwischen deinen Zielen sind noch offen/)
+  assert.equal(offenSatz(reise, 'mietwagen', stand, 0), 'Noch kein Mietwagen in deiner Reise.')
 })
 
 test('die erste offene Nacht kommt zuerst, auch wenn sie mitten in einem Aufenthalt beginnt', () => {
@@ -70,7 +71,7 @@ test('die Flugsuche beginnt mit dem, was fehlt: Hin und zurück, nur zurück, nu
   assert.equal(flugVorauswahl(leer, offen(leer)), 'beide')
   const mitHinflug = dreiZiele([hinflug])
   assert.equal(flugVorauswahl(mitHinflug, offen(mitHinflug)), 'rueck')
-  assert.equal(offenSatz('fluege', 1), '1 Eintrag in deiner Reise.')
+  assert.equal(offenSatz(mitHinflug, 'fluege', offen(mitHinflug), 1), '1 Eintrag in deiner Reise. Die Rückreise ist noch offen.')
   const ohneEnde = dreiZiele([], { endDate: null })
   assert.equal(flugVorauswahl(ohneEnde, offen(ohneEnde)), 'hin')
 })
@@ -103,4 +104,23 @@ test('«Selbst eintragen» übernimmt den Tag der Suche und nur bekannte Strecke
   assert.match(flug?.titel ?? '', / → Panama-Stadt$/)
   assert.equal(eintragVorgabe(reise, 'fluege', { von: { name: null, anzeige: null, placeId: null }, nach: hin!.nach })?.titel, undefined)
   assert.equal(eintragVorgabe(dreiZiele([], { days: [] }), 'fluege'), null, 'ohne Reisetage kein Eintrag')
+})
+
+test('Flughäfen behalten Ort und Code, Ländervorschläge sind eindeutig und belegt', () => {
+  for (const [land, codes] of Object.entries({ PA: ['PTY', 'DAV', 'BOC'], CO: ['BOG', 'MDE', 'CTG'], PE: ['LIM', 'CUZ', 'AQP'], CH: ['ZRH', 'GVA', 'BSL'] })) {
+    assert.deepEqual(hauptflughaefen(land).map(o => o.iata), codes)
+  }
+  const treffer = [
+    { label: 'Tokyo Haneda · HND', value: 'HND', description: 'Tokyo, Japan' },
+    { label: 'Tokyo Haneda', value: 'hnd', description: 'Tokyo, Japan' },
+    { label: 'Charles de Gaulle · CDG', value: 'CDG', description: 'Paris, Île-de-France, France' },
+    { label: 'Orly · ORY', value: 'ORY', description: 'Paris, Frankreich' },
+    { label: 'Paris', value: 'PAR', description: 'Stadt' },
+  ]
+  assert.deepEqual(katalogFlughaefen('JP', treffer), [{ iata: 'HND', name: 'Tokyo (HND)' }])
+  assert.deepEqual(katalogFlughaefen('FR', treffer), [{ iata: 'CDG', name: 'Paris (CDG)' }, { iata: 'ORY', name: 'Paris (ORY)' }])
+  assert.deepEqual(katalogFlughaefen('LI', treffer), [])
+  assert.deepEqual(hauptflughaefen('LI'), [])
+  assert.equal(flughafenMitCode('Genève Aéroport · GVA', 'GVA'), 'Genève Aéroport (GVA)')
+  assert.equal(flughafenMitCode('Genf (GVA)', 'GVA'), 'Genf (GVA)')
 })

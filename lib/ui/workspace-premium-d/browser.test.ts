@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { leistenPruefen } from '@/lib/ui/reise-leisten.browser'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -10,6 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright'
 import { build } from 'esbuild'
 
+import Reisevorbereitung from '@/components/trips/Reisevorbereitung'
 import EinreiseLaenderpruefer from '@/components/readiness/EinreiseLaenderpruefer'
 import EinreiseKundenanzeige from '@/components/readiness/EinreiseKundenanzeige'
 import { einreiseKundenanzeige } from '@/lib/readiness/einreise-kundenanzeige'
@@ -96,6 +98,21 @@ async function cssLesen() {
   assert.ok(css.includes('data-workspace-premium-d'), 'D-Styles im echten Build')
   return css
 }
+
+test('D Reisefakten und fehlende Personendaten erhalten getrennte Hinweise', () => {
+  const trip = reise()
+  const render = () => renderToStaticMarkup(createElement(Reisevorbereitung, {
+    reise: trip, offeneBereiche: new Set(['reisende-dokumente'] as const), onBereichOffen() {}, onZiel() {},
+    onTravellerSetzen: async () => null, officialEvaluations: [],
+  }))
+  assert.match(render(), /data-preparation-angaben-fehlen[^>]*>[^<]*Staatsangehörigkeit/)
+  assert.match(render(), /Angaben ergänzen/)
+  trip.travellers = 2
+  trip.startDate = trip.endDate = null
+  const html = render()
+  assert.match(html, /data-preparation-reise-fehlt[^>]*>[^<]*Reisedaten/)
+  assert.doesNotMatch(html, /data-preparation-angaben-fehlen|Angaben ergänzen/)
+})
 
 let server: Server
 let origin: string
@@ -224,6 +241,7 @@ async function doppelteSchrift(page: Page, scope = ROOT) {
 }
 
 async function geometrie(page: Page, name: string) {
+  await leistenPruefen(page.locator(ROOT))
   const messung = await page.locator(ROOT).evaluate(root => {
     const fehler: string[] = []
     for (const el of root.querySelectorAll<HTMLElement>('*')) {
@@ -233,7 +251,7 @@ async function geometrie(page: Page, name: string) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       if (verborgen || !r.width || !r.height || s.visibility === 'hidden') continue
       const text = `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 55)}`
-      // Die Leiste selbst muss in den Viewport passen, ihre Elemente bleiben horizontal erreichbar.
+      // Die Leiste selbst muss in den Viewport passen. leistenPruefen misst die einzelnen Ziele nach dem Scrollen.
       const leiste = el.parentElement?.closest('.trip-chips,.trip-segments')
       const scrollt = leiste && getComputedStyle(leiste).overflowX === 'auto' && leiste.scrollWidth > leiste.clientWidth
       if (!scrollt && (r.left < -.5 || r.right > innerWidth + .5)) fehler.push(`Ausserhalb: ${text}`)

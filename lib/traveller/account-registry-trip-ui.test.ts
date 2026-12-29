@@ -15,9 +15,15 @@ import { REGISTRY_TRIP_COPY } from '@/lib/traveller/account-registry-trip-copy'
 
 test('Nur bei voller Reise sind die Vorlagen zunächst eingeklappt', () => {
   const ansicht = (voll: boolean) => renderToStaticMarkup(createElement(RegistryReiseUebernahme, {
-    voll, problem: null, travellers: [], onUebernehmen: async () => null,
+    voll, problem: null, travellers: [
+      { id: 'vorlage', label: 'Testperson', residenceCountryCode: 'CH', citizenshipCountryCodes: ['CH'], documents: [] },
+    ], onUebernehmen: async () => null,
   }))
   assert.match(ansicht(true), /<details><summary[^>]*>.*Person tauschen<\/summary><section/)
+  assert.ok(ansicht(true).includes(REGISTRY_TRIP_COPY.limit))
+  assert.match(ansicht(true), /Testperson/)
+  assert.doesNotMatch(ansicht(true), /<button/)
+  assert.ok(ansicht(false).includes(REGISTRY_TRIP_COPY.aktion))
   assert.doesNotMatch(ansicht(false), /Person tauschen/)
   assert.ok(ansicht(false).includes(REGISTRY_TRIP_COPY.titel))
 })

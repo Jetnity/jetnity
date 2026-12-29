@@ -1,3 +1,5 @@
+import type { FlughafenOption } from '@/lib/airports/suche'
+import { iataLesen } from '@/lib/route/referenz'
 import type { FlughafenAuswahl } from '@/lib/airports/auswahl'
 import { ISO_3166_1_ALPHA2 } from '@/lib/country/katalog'
 import { landName } from '@/lib/country/darstellung'
@@ -23,4 +25,25 @@ const HAUPTFLUGHAEFEN: Record<string, [string, string][]> = {
 
 export function hauptflughaefen(land: string): FlughafenAuswahl[] {
   return (HAUPTFLUGHAEFEN[land] ?? []).map(([iata, ort]) => ({ iata, name: `${ort} (${iata})` }))
+}
+
+/** Die API nennt bei einem Umkreis-Treffer den Flughafen, nicht zwingend den gesuchten Ort. */
+export function flughafenMitCode(name: string, iata: string): string {
+  const ort = name.trim().replace(/ · [A-Z]{3}$/, '').trim()
+  return !ort || ort === iata || ort.endsWith('(' + iata + ')') ? ort || iata : ort + ' (' + iata + ')'
+}
+
+export function katalogFlughaefen(land: string, treffer: readonly FlughafenOption[]): FlughafenAuswahl[] {
+  const namen = [landName(land, 'en'), landName(land, 'de')]
+  const auswahl = new Map<string, FlughafenAuswahl>()
+  for (const option of treffer) {
+    const teile = option.description?.split(',').map(teil => teil.trim())
+    const iata = iataLesen(option.value)
+    const staat = teile?.pop()
+    if (!iata || !staat || !namen.includes(staat) || auswahl.has(iata)) continue
+    const name = flughafenMitCode(teile?.[0] || option.label, iata)
+    auswahl.set(iata, { iata, name })
+    if (auswahl.size === 3) break
+  }
+  return [...auswahl.values()]
 }

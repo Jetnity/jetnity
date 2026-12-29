@@ -165,7 +165,7 @@ export default function Organisieren({
           </div>
         </div>
         {TABS.filter((t) => sitzung.besucht.includes(t.key) || t.key === tab).map((t) => {
-          const satz = offenSatz(t.key, bestand[t.key].length)
+          const satz = offenSatz(reise, t.key, offen, bestand[t.key].length)
           return (
             <SuchbereichKontext.Provider key={t.key} value={tab === t.key}>
               <div id={uid + '-panel-' + t.key} role="tabpanel" aria-labelledby={uid + '-' + t.key}

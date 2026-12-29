@@ -2,14 +2,15 @@
 
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Plus, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { DestinationChipBar } from '@/components/trips/TripControls'
 import { landName } from '@/lib/country/darstellung'
 import { landFeldOptionen } from '@/lib/country/land-feld'
 import { EINREISE_PRUEFER_MAX_PAESSE, type EinreisePrueferVorbelegung } from '@/lib/readiness/einreise-pruefer-vorbelegung'
 
 /** Radix übernimmt Positionierung, Escape und Fokusrückgabe. Der Fokus bleibt beim Tippen im Suchfeld. */
-function LandHinzufuegen({ label, suche, belegt, waehlen }: {
+function LandHinzufuegen({ label, suche, belegt, waehlen, trigger }: {
+  trigger?: Ref<HTMLButtonElement>
   label: string
   suche: string
   belegt: readonly string[]
@@ -29,7 +30,7 @@ function LandHinzufuegen({ label, suche, belegt, waehlen }: {
   }
   return (
     <DropdownMenu.Root modal={false} open={offen} onOpenChange={next => { setOffen(next); setText(''); setIndex(0) }}>
-      <DropdownMenu.Trigger type="button" aria-haspopup="dialog"
+      <DropdownMenu.Trigger ref={trigger} type="button" aria-haspopup="dialog"
         className="inline-flex min-h-11 w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-sm font-semibold text-foreground hover:bg-muted focus-visible:-outline-offset-2">
         <Plus size={16} aria-hidden="true" /> {label}
       </DropdownMenu.Trigger>
@@ -81,6 +82,15 @@ export default function ReiseLaenderwahl({ vorbelegung, ziel, paesse, zielSetzen
   onAngabenErgaenzen?: () => void
 }) {
   const [weitere, setWeitere] = useState<string[]>([])
+  const zielTrigger = useRef<HTMLButtonElement>(null)
+  const passTrigger = useRef<HTMLButtonElement>(null)
+  const letztesEntfernen = useRef<HTMLButtonElement>(null)
+  const rueckgabe = useRef<'ziel' | 'pass' | null>(null)
+  useLayoutEffect(() => {
+    if (rueckgabe.current === 'ziel') zielTrigger.current?.focus()
+    if (rueckgabe.current === 'pass') (passTrigger.current ?? letztesEntfernen.current)?.focus()
+    rueckgabe.current = null
+  }, [ziel, paesse])
   const reiseziele = vorbelegung?.ziele ?? []
   const ziele = [...reiseziele, ...weitere]
   const personen = vorbelegung?.personen ?? []
@@ -92,12 +102,13 @@ export default function ReiseLaenderwahl({ vorbelegung, ziel, paesse, zielSetzen
       <h3 className="text-subtitle">Zielland</h3>
       <DestinationChipBar label="Länder dieser Reise" value={ziel} onChange={zielSetzen}
         options={ziele.map(code => ({ id: code, label: name(code) }))}>
-        <LandHinzufuegen label="Anderes Land" suche="Zielland suchen" belegt={ziele}
+        <LandHinzufuegen trigger={zielTrigger} label="Anderes Land" suche="Zielland suchen" belegt={ziele}
           waehlen={code => { setWeitere([...weitere, code]); zielSetzen(code) }} />
       </DestinationChipBar>
       {weitere.includes(ziel) && (
         <button type="button" className="inline-flex min-h-11 w-fit items-center gap-1 text-meta text-muted-foreground"
           onClick={() => {
+            rueckgabe.current = 'ziel'
             const rest = weitere.filter(code => code !== ziel)
             setWeitere(rest)
             zielSetzen(reiseziele[0] ?? rest[0] ?? '')
@@ -112,17 +123,23 @@ export default function ReiseLaenderwahl({ vorbelegung, ziel, paesse, zielSetzen
           return (
             <li key={pass} className="flex min-w-0 items-center justify-between gap-3 text-sm" data-pass={pass}>
               <span><strong className="font-semibold">{name(pass)}</strong>
-                {namen.length > 0 && <span className="text-muted-foreground"> · {namen.join(', ')}</span>}
+                <span className="text-muted-foreground"> · {namen.length ? namen.join(', ') : 'Nur für diese Prüfung · keiner Person zugeordnet'}</span>
               </span>
-              <button type="button" aria-label={`Pass ${name(pass)} entfernen`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-muted"
-                onClick={() => paesseSetzen(paesse.filter(code => code !== pass))}><X size={16} aria-hidden="true" /></button>
+              <button type="button" ref={pass === paesse.at(-1) ? letztesEntfernen : undefined} aria-label={`Pass ${name(pass)} entfernen`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-muted"
+                onClick={() => {
+                  rueckgabe.current = 'pass'
+                  paesseSetzen(paesse.filter(code => code !== pass))
+                }}><X size={16} aria-hidden="true" /></button>
             </li>
           )
         })}
       </ul>
       {paesse.length < EINREISE_PRUEFER_MAX_PAESSE && (
-        <LandHinzufuegen label={paesse.length ? 'Weiteren Pass hinzufügen' : 'Pass hinzufügen'} suche="Passland suchen"
-          belegt={paesse} waehlen={code => paesseSetzen([...paesse, code])} />
+        <LandHinzufuegen trigger={passTrigger} label={paesse.length ? 'Weiteren Pass hinzufügen' : 'Pass hinzufügen'} suche="Passland suchen"
+          belegt={paesse} waehlen={code => {
+            if (paesse.length + 1 === EINREISE_PRUEFER_MAX_PAESSE) rueckgabe.current = 'pass'
+            paesseSetzen([...paesse, code])
+          }} />
       )}
       {ausgelassen.length > 0 && <p className="text-meta text-muted-foreground">
         Höchstens {EINREISE_PRUEFER_MAX_PAESSE} Pässe pro Prüfung. Nicht übernommen wurden {ausgelassen.map(name).join(', ')}.

@@ -104,7 +104,7 @@ export default function EinreiseLaenderpruefer({
         )}
         <p className="wde-einleitung max-w-prose text-body text-muted-foreground">
           {vorausgefuellt
-            ? 'Zielland und Pässe sind aus deiner Reise vorausgefüllt. Prüfe sie und tippe auf «Einreise anzeigen». Die Auskunft erscheint für jeden Pass getrennt.'
+            ? 'Verfügbare Angaben sind aus deiner Reise vorausgefüllt. Änderungen gelten nur für diese Prüfung. «Einreise anzeigen» zeigt die Auskunft für jeden Pass getrennt.'
             : 'Wähle das Zielland und den Pass. Die Auskunft erscheint hier, für jeden Pass getrennt.'}
         </p>
       </header>

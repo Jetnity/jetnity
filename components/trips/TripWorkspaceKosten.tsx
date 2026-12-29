@@ -81,12 +81,13 @@ export default function TripWorkspaceKosten({ bild, onItem, onBudget }: {
         </>
       )}
 
-      {bild.posten.length > 0 ? <Liste titel={anzahlText(bild.posten.length, 'Betrag ansehen', 'Beträge ansehen')} preisstand posten={bild.posten} onItem={onItem} /> : null}
-      <div className="mt-auto text-meta text-muted-foreground" data-kosten-notiz="">
-        {bild.ohnePreis.length > 0 ? (
-          <Liste titel={luecke + ' · Jetnity schätzt keine Preise'} posten={bild.ohnePreis} onItem={onItem} />
-        ) : luecke || leer ? <p className="pt-3">{luecke && luecke + ' · '}Jetnity schätzt keine Preise.</p> : null}
-      </div>
+      <p className="pt-3 text-meta text-muted-foreground" data-kosten-notiz="">
+        {leer ? 'Preise aus deinem Plan · keine Live-Preise' : 'Gespeicherte Beträge je Währung · Preisstand unbekannt · keine Live-Preise'}
+        {luecke && ' · ' + luecke}
+        {(luecke || leer) && ' · Jetnity schätzt keine Preise'}
+      </p>
+      {bild.posten.length > 0 && <Liste titel={anzahlText(bild.posten.length, 'Betrag ansehen', 'Beträge ansehen')} posten={bild.posten} onItem={onItem} />}
+      {bild.ohnePreis.length > 0 && <Liste titel="Fehlende Preise ansehen" posten={bild.ohnePreis} onItem={onItem} />}
     </section>
   )
 }
@@ -147,8 +148,7 @@ function Summe({ summe, budget, vollstaendig }: { summe: KostenSumme; budget: Ko
   )
 }
 
-function Liste({ titel, posten, preisstand, onItem }: {
-  preisstand?: boolean
+function Liste({ titel, posten, onItem }: {
   titel: string
   posten: readonly (Omit<KostenPosten, 'betrag' | 'waehrung'> & Partial<Pick<KostenPosten, 'betrag' | 'waehrung'>>)[]
   onItem?: (itemId: string) => void
@@ -159,7 +159,6 @@ function Liste({ titel, posten, preisstand, onItem }: {
         {titel}
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
       </summary>
-      {preisstand && <p className="py-2 text-meta text-muted-foreground">Gespeicherte Beträge je Währung · Preisstand unbekannt · keine Live-Preise</p>}
       <ul className="divide-y divide-black/[0.06]">
         {posten.map((eintrag) => {
           const inhalt = (

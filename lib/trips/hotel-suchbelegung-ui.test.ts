@@ -46,11 +46,21 @@ test('die Hotelsuche schlägt die Reisegrösse vor und trennt zwei Bangkok-Etapp
   assert.doesNotMatch(html, /Alter der Kinder/, 'ohne gewählte Kinder keine Aussage zu ihrem Alter')
 })
 
-test('auch bei einer Person ist die Belegung als Suchvorgabe sichtbar', () => {
+test('Editierbarer Suchvorschlag bis neun Personen, darüber offen. Die Reise bleibt unverändert.', () => {
   const basis = beispielreise()
   const nur = etappe({ id: 'solo', position: 1, name: 'Phuket', placeId: 'geonames:1151254' })
-  const html = suche({ ...basis, travellers: 1, stages: [nur], days: [], ohneTag: [], party: undefined })
-  assert.match(html, /1 Erwachsener, 1 Zimmer/)
-  assert.doesNotMatch(html, /Bitte ergänze An- und Abreise/)
-  assert.match(suche({ ...basis, travellers: 10, stages: [nur], days: [], ohneTag: [] }), /Belegung offen/)
+  for (const travellers of [1, 2, 4, 9, 10, 14]) {
+    const reise = { ...basis, travellers, stages: [nur], days: [], ohneTag: [], party: undefined }
+    const vorher = structuredClone(reise)
+    const html = suche(reise)
+    assert.deepEqual(reise, vorher)
+    assert.doesNotMatch(html, /Bitte ergänze An- und Abreise|Alter der Kinder/)
+    if (travellers <= 9) {
+      assert.match(html, /Gäste und Zimmer · Vorschlag/)
+      assert.ok(html.includes(travellers === 1 ? '1 Erwachsener, 1 Zimmer' : travellers + ' Erwachsene, 1 Zimmer'))
+    } else {
+      assert.match(html, /Belegung offen/)
+      assert.doesNotMatch(html, /Gäste und Zimmer · Vorschlag/)
+    }
+  }
 })

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { leistenPruefen } from '@/lib/ui/reise-leisten.browser'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -187,6 +188,7 @@ async function schriftSnapshotVorNeuladen(page: Page) {
 }
 
 async function reflow(page: Page, kontext: string) {
+  await leistenPruefen(page.locator(ROOT))
   const messung = await page.locator(ROOT).evaluate(root => {
     const fehler: string[] = []
     const kurz = (el: Element) => `${el.tagName} ${(el.textContent ?? '').trim().slice(0, 65)}`
@@ -200,7 +202,7 @@ async function reflow(page: Page, kontext: string) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       // Höchstens 2 px: visuell versteckt, nur für Screenreader.
       if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden') continue
-      // Die Leiste selbst muss in den Viewport passen, ihre Elemente bleiben horizontal erreichbar.
+      // Die Leiste selbst muss in den Viewport passen. leistenPruefen misst die einzelnen Ziele nach dem Scrollen.
       const leiste = el.parentElement?.closest('.trip-chips,.trip-segments')
       const scrollt = leiste && getComputedStyle(leiste).overflowX === 'auto' && leiste.scrollWidth > leiste.clientWidth
       if (!scrollt && (r.left < -.5 || r.right > innerWidth + .5)) fehler.push(`ausserhalb: ${kurz(el)}`)
@@ -294,6 +296,20 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
             const kontext = `${name}-${breite}-${thema}-${prozent}-${key}`
             assert.equal(await page.locator('[data-suchbereich][hidden]').evaluateAll(els => els.every(el => (el as HTMLElement).inert && getComputedStyle(el).display === 'none')), true)
             await reflow(page, `${kontext}-suche`)
+            if (breite === 1280 && prozent === 100) {
+              const masse = await page.locator('[data-organisieren-suche="' + key + '"] .sl').evaluate(el => {
+                const felder = el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')
+                const mitten = [...felder].map(feld => {
+                  const ziel = feld.querySelector(':scope > .org-field, :scope > .org-station') ?? feld
+                  const r = ziel.getBoundingClientRect()
+                  return Math.round((r.top + r.height / 2) / 12)
+                })
+                return { hoehe: el.getBoundingClientRect().height, zeilen: new Set(mitten).size }
+              })
+              const einzeilig = key === 'verbindungen'
+              assert.equal(masse.zeilen, einzeilig ? 1 : 2, kontext)
+              assert.ok(masse.hoehe <= (einzeilig ? 76 : 150), kontext + ' Gesamthöhe ' + masse.hoehe)
+            }
             await kontrastPruefen(page)
             const out = process.env.WORKSPACE_PREMIUM_C_EVIDENCE_DIR
             if (out && prozent === 100 && breite !== 320) {
@@ -389,8 +405,17 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
         const ausloeser = form.locator('[name="gaeste"]'), fenster = form.getByRole('dialog', { name: 'Gäste und Zimmer' })
         assert.equal(await submit.count(), 1)
         assert.match(await ausloeser.innerText(), /3 Erwachsene, 1 Zimmer/)
-        await ausloeser.click()
-        await fenster.getByRole('button', { name: 'Belegung zurücksetzen' }).click()
+        assert.match(await ausloeser.innerText(), /Vorschlag/)
+        await ausloeser.press('Enter')
+        assert.match(await fenster.innerText(), /Suchvorschlag/)
+        const reset = fenster.getByRole('button', { name: 'Belegung zurücksetzen' })
+        await reset.focus()
+        await page.keyboard.press('Tab')
+        assert.equal(await fenster.getByRole('button', { name: 'Übernehmen', exact: true }).evaluate(el => el === document.activeElement), true)
+        await page.keyboard.press('Shift+Tab')
+        assert.equal(await reset.evaluate(el => el === document.activeElement), true)
+        await page.keyboard.press('Enter')
+        assert.doesNotMatch(await ausloeser.innerText(), /Vorschlag/)
         assert.match(await ausloeser.innerText(), /Belegung offen/)
         await ausloeser.focus(); await page.keyboard.press('Space')
         await fenster.waitFor()
@@ -458,6 +483,8 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
           await reflow(page, `${name}-${breite}-${thema}-work-schrift200`)
           // Erst das Zurücksetzen macht die Vorbelegung unvollständig.
           await form.getByRole('button', { name: 'Belegung zurücksetzen' }).click()
+          await form.locator('[name="gaeste"]').click()
+          await form.getByRole('button', { name: 'Übernehmen', exact: true }).click()
           await form.locator('button[type="submit"]').click()
           const alert = form.getByRole('alert')
           await alert.waitFor()

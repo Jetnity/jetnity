@@ -12,7 +12,7 @@ import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { naechteHalboffen, unterkunftAbdeckung, type UnterkunftLuecke } from '@/lib/trips/naechte-abdeckung'
 import type { Flugart } from '@/lib/trips/organisieren/booking-flug'
 import type { EintragVorgabe } from '@/lib/trips/reiseschritte'
-import { ortKurz, streckenName } from '@/lib/trips/reisetitel'
+import { orteAufzaehlen, ortKurz, streckenName } from '@/lib/trips/reisetitel'
 import { offeneStrecken, uebersprungeneStrecken } from '@/lib/trips/reiseschritte'
 import { tripAuditV1, type TripAuditReport } from '@/lib/trips/trip-audit-v1/audit'
 import type { Suchkategorie } from '@/lib/trips/workspace-mode'
@@ -165,9 +165,33 @@ const NOCH_NICHTS: Record<Suchkategorie, string> = {
 }
 
 /** Bestand ist keine Aussage über die Vollständigkeit der Reise. */
-export function offenSatz(kategorie: Suchkategorie, eingetragen: number): string {
-  if (!eingetragen) return NOCH_NICHTS[kategorie]
-  return eingetragen === 1 ? '1 Eintrag in deiner Reise.' : `${eingetragen} Einträge in deiner Reise.`
+function lueckenSatz(reise: Trip, kategorie: Suchkategorie, offen: OffenInReise): string | null {
+  if (kategorie === 'fluege') {
+    const hin = offen.strecken.some((kante) => kante.art === 'outbound')
+    const rueck = offen.strecken.some((kante) => kante.art === 'return')
+    if (hin && rueck) return 'Hin- und Rückreise sind noch offen.'
+    if (hin) return 'Die Hinreise ist noch offen.'
+    if (rueck) return 'Die Rückreise ist noch offen.'
+  }
+  if (kategorie === 'unterkunft' && offen.naechte.length > 0) {
+    const naechte = offen.naechte.reduce((summe, luecke) => summe + luecke.naechte, 0)
+    const orte = [...new Set(offen.naechte.flatMap((luecke) => {
+      const etappe = reise.stages.find((kandidat) => kandidat.id === luecke.stageId)
+      return etappe ? [gespeicherteEtappeAnzeigen(etappe)] : []
+    }))]
+    return `${naechte === 1 ? '1 Nacht ist' : naechte + ' Nächte sind'} noch offen${orte.length ? `: ${orteAufzaehlen(orte, 4)}` : ''}.`
+  }
+  if (kategorie === 'verbindungen') {
+    const weiter = offen.strecken.filter((kante) => kante.art === 'connection').length
+    if (weiter > 0) return `${weiter === 1 ? 'Eine Strecke' : weiter + ' Strecken'} zwischen deinen Zielen ${weiter === 1 ? 'ist' : 'sind'} noch offen.`
+  }
+  return null
+}
+
+export function offenSatz(reise: Trip, kategorie: Suchkategorie, offen: OffenInReise, eingetragen: number): string {
+  const bestand = !eingetragen ? NOCH_NICHTS[kategorie]
+    : eingetragen === 1 ? '1 Eintrag in deiner Reise.' : `${eingetragen} Einträge in deiner Reise.`
+  return [bestand, lueckenSatz(reise, kategorie, offen)].filter(Boolean).join(' ')
 }
 
 const EINTRAG_ART: Record<Suchkategorie, TripItemKind> = {

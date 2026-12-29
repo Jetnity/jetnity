@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, Plus } from 'lucide-react'
-import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 
 type Option<T extends string> = { id: T; label: string; accessibleLabel?: string }
 type Choice<T extends string> = {
@@ -26,6 +26,17 @@ function useVisibleChoice(value: string) {
   return ref
 }
 
+function navigieren(event: KeyboardEvent<HTMLButtonElement>, index: number, count: number) {
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? count - 1
+    : event.key === 'ArrowRight' ? (index + 1) % count
+      : event.key === 'ArrowLeft' ? (index + count - 1) % count : null
+  if (next === null) return
+  event.preventDefault()
+  const target = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(':scope > button[aria-pressed]')[next]
+  target?.focus()
+  target?.click()
+}
+
 export function DestinationChipBar<T extends string>({ label, options, value, onChange, disabled, children, selectedRef }: Choice<T> & {
   children?: ReactNode
   selectedRef?: Ref<HTMLButtonElement>
@@ -33,8 +44,9 @@ export function DestinationChipBar<T extends string>({ label, options, value, on
   const row = useVisibleChoice(value)
   return (
     <div role="group" aria-label={label} ref={row} className="trip-chips no-scrollbar flex w-fit max-w-full gap-2 overflow-x-auto">
-      {options.map(({ id, label, accessibleLabel }) => (
+      {options.map(({ id, label, accessibleLabel }, index) => (
         <button key={id} value={id} ref={id === value ? selectedRef : undefined} type="button" disabled={disabled}
+          onKeyDown={event => navigieren(event, index, options.length)}
           aria-pressed={id === value} aria-label={accessibleLabel} onClick={() => onChange(id)}
           className="jet-wahl min-h-11 shrink-0 whitespace-nowrap px-3.5 text-sm font-medium focus-visible:-outline-offset-2">
           {id === value && <Check size={14} aria-hidden="true" />}
@@ -55,18 +67,8 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
         <button type="button" key={id} aria-pressed={id === value} disabled={disabled} aria-label={accessibleLabel}
           tabIndex={id === value || (index === 0 && !options.some(o => o.id === value)) ? 0 : -1}
           onClick={() => onChange(id)}
-          onKeyDown={event => {
-            const count = options.length
-            const next = event.key === 'Home' ? 0 : event.key === 'End' ? count - 1
-              : event.key === 'ArrowRight' ? (index + 1) % count
-                : event.key === 'ArrowLeft' ? (index + count - 1) % count : null
-            if (next === null) return
-            event.preventDefault()
-            const target = row.current?.querySelectorAll('button')[next]
-            target?.focus()
-            target?.click()
-          }}
-          className="min-h-11 shrink-0 whitespace-nowrap rounded-[9px] px-3 text-meta font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm sm:px-4">
+          onKeyDown={event => navigieren(event, index, options.length)}
+          className="min-h-11 shrink-0 whitespace-nowrap rounded-[9px] focus-visible:-outline-offset-2 px-3 text-meta font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm sm:px-4">
           {label}
         </button>
       ))}

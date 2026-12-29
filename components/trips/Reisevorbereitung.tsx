@@ -28,7 +28,7 @@ import type { OfficialEvaluation } from '@/lib/readiness/official'
 import EinreiseKundenanzeige from '@/components/readiness/EinreiseKundenanzeige'
 import { einreiseKundenanzeige } from '@/lib/readiness/einreise-kundenanzeige'
 import { officialChecklist } from '@/lib/readiness/official-presentation'
-import { gruppenUnterschiede, slotMissingFactsErgaenzen, travellerSlots } from '@/lib/readiness/party'
+import { fehlendeFaktenFuerReise, gruppenUnterschiede, slotMissingFactsErgaenzen, travellerSlots } from '@/lib/readiness/party'
 import {
   PREPARATION_BEREICHE,
   PREPARATION_DISCLAIMER,
@@ -152,6 +152,12 @@ export default function Reisevorbereitung({
   const pruefung = officialPruefungEinStatus(evaluations)
   const uebersichtStatus = preparationUebersichtStatus(pruefung.status, officialStatusText(summary.officialStatus))
   const angabenAufgabe = fehlendeFakten.length > 0 ? officialFehlendeAngabenText(fehlendeFakten) : ''
+  const reiseFakten = [...new Set([
+    ...fehlendeFaktenFuerReise(reise),
+    ...evaluations.flatMap(eintrag => eintrag.missingFacts),
+  ].filter(fakt => ['destination_country', 'origin_country', 'travel_dates', 'transit_itinerary'].includes(fakt)))]
+  const reiseAufgabe = reiseFakten.length ? officialFehlendeAngabenText(reiseFakten)
+    : pruefung.angabenFehlen && !fehlendeFakten.length ? 'Weitere Voraussetzungen für die Prüfung fehlen' : ''
   const reisendeLage = mehrereReisendeLage(reise)
 
   const setzen = async (
@@ -218,6 +224,7 @@ export default function Reisevorbereitung({
           ) : null
         }
       >
+        {reiseAufgabe && <p data-preparation-reise-fehlt>{reiseAufgabe}.</p>}
         {angabenAufgabe ? <p data-preparation-angaben-fehlen>{angabenAufgabe}.</p> : null}
         <details className="group/info text-meta">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">

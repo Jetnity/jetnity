@@ -29,6 +29,7 @@ import { personenText, ReisendePopover } from '../suchleiste/Suchpopover'
 import Fahrplan from './Fahrplan'
 import Ortswahl from './Ortswahl'
 import Streckenkarte from './Streckenkarte'
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import { useStreckenwerte } from './Streckenwerte'
 
 const icons = { train: TrainFront, bus: BusFront, flight: Plane, ferry: Ship }
@@ -148,14 +149,18 @@ export default function OmioVergleich({
   const link = treffer ? partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum) : null
   const geaendert = !!treffer && (!von || !nach || von.id !== treffer.von.id || nach.id !== treffer.nach.id || datum !== treffer.datum || personen !== vergleichPersonen)
   const passend = strecken.filter(s => s.von.id === von?.id && s.nach.id === nach?.id)
-  const gewaehlt = passend.find(s => s.datum === datum) ?? passend[0]
+  const gewaehlt = passend.find(s => s.datum === datum)
   const ende = (o: Ort | null) => (o ? { name: o.name, anzeige: ortName(o), placeId: o.placeId ?? null } : undefined)
   return <>
     <Suchabschnitt titel="Verbindung suchen" satz={abschnittFehlt ? 'Diese Strecke gibt es in deiner Reise nicht mehr. Wähle Start und Ziel neu.' : satz}>
       {strecken.length > 0 ? (
         <div className="mb-3">
           <DestinationChipBar label="Strecken deiner Reise" value={gewaehlt?.kanteId ?? ''} disabled={laedt}
-            options={strecken.map(s => ({ id: s.kanteId, label: s.text + (s.offen ? '' : ' · geplant') }))}
+            options={strecken.map(s => {
+              const mehrfach = strecken.some(teil => teil.kanteId !== s.kanteId && teil.text === s.text)
+              const tag = mehrfach ? ' · ' + (datumSchweiz(s.datum) ?? 'Datum offen') : ''
+              return { id: s.kanteId, label: s.text + tag + (s.offen ? '' : ' · geplant') }
+            })}
             onChange={id => auswahl(strecken.find(s => s.kanteId === id)!)} />
         </div>
       ) : null}

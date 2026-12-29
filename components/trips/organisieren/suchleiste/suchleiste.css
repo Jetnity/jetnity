@@ -383,3 +383,18 @@ html:has(.sl-ausloeser:focus) {
   .ov-datum { flex: 1 1 10rem; }
   .sl-rest:has(.ov-datum) { align-items: start; }
 }
+
+/* Die zusätzliche Option unter dem Ort passt auf breiten Leisten mit zwei
+   Feldreihen in 150 px. Labels und Eingaben dürfen bei grosser Schrift wachsen. */
+@container suchleiste (min-width: 58rem) {
+  .sl[data-zweizeilig]:has(.sl-orte .org-check) {
+    --org-feld-h: 3rem;
+  }
+  .sl[data-zweizeilig]:has(.sl-orte .org-check) :is(.org-field, .org-station) {
+    padding-block: 3px;
+  }
+  .sl[data-zweizeilig]:has(.sl-orte .org-check) :is(.org-field, .org-station) input {
+    margin-block: -15px -5px;
+    padding-block: 15px 5px;
+  }
+}

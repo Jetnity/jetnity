@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { leistenPruefen } from '@/lib/ui/reise-leisten.browser'
 import { mkdirSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import type { Browser, Page } from 'playwright'
 
 import { n12Punkt } from '@/lib/trips/n12-chronology-1/fixture'
 import { kontoAttrappe, kuenftigeReise, motorStarten, SPEICHER, werkbankServer } from '@/lib/trips/organisieren/browser-werkbank'
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import { reiseLesen } from '@/lib/trips/schema'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 import type { TripTraveller } from '@/types/trips'
@@ -61,9 +63,14 @@ after(async () => {
 })
 
 async function layout(page: Page, ansicht: string) {
+  await leistenPruefen(page.locator('body'))
   const probleme = await page.evaluate(() => {
     const fehler: string[] = []
     if (document.documentElement.scrollWidth > innerWidth) fehler.push('Horizontaler Überlauf')
+    for (const row of document.querySelectorAll('.trip-chips, .trip-segments')) {
+      if (row.getAttribute('role') !== 'group' || row.querySelector('[role=radio], [aria-checked], [aria-selected]')) fehler.push('Widersprüchliche Einzelwahl')
+      if (row.querySelectorAll('[aria-pressed=true]').length > 1) fehler.push('Mehrfachauswahl')
+    }
     const selector = 'button, summary, .workspace-nav-link, .wdp-nav-link, .trip-chips > *, .trip-segments > *'
     for (const el of document.querySelectorAll<HTMLElement>(selector)) {
       if (!el.getClientRects().length || el.closest('[inert], [hidden], .leaflet-container')) continue
@@ -201,14 +208,34 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await layout(page, 'einreise')
       assert.equal(await page.locator('.trip-bar').isVisible(), true)
       assert.equal(await page.getByRole('combobox').count(), 0)
-      await button('Anderes Land').click()
+      const aktiv = (name: string) => button(name).evaluate(el => el === document.activeElement)
+      await button('Panama').press('End')
+      assert.equal(await aktiv('Peru'), true)
+      assert.equal(await button('Peru').getAttribute('aria-pressed'), 'true')
+      assert.equal(await button('Peru').evaluate(el => {
+        const stil = getComputedStyle(el)
+        return el.matches(':focus-visible') && (parseFloat(stil.outlineWidth) > 0 || stil.boxShadow !== 'none')
+      }), true)
+      await page.keyboard.press('Tab')
+      assert.equal(await aktiv('Anderes Land'), true)
+      await page.keyboard.press('Enter')
       const ziel = page.getByRole('combobox', { name: 'Zielland suchen' })
       await ziel.waitFor()
       assert.equal(await ziel.evaluate(el => el === document.activeElement), true)
-      await page.keyboard.type('Portugal')
+      const aktivId = await ziel.getAttribute('aria-activedescendant')
+      await ziel.press('ArrowDown')
+      assert.notEqual(await ziel.getAttribute('aria-activedescendant'), aktivId)
+      await ziel.press('ArrowUp')
+      assert.equal(await ziel.getAttribute('aria-activedescendant'), aktivId)
+      await ziel.press('Escape')
+      await ziel.waitFor({ state: 'hidden' })
+      assert.equal(await aktiv('Anderes Land'), true)
+      await button('Anderes Land').press('Enter')
+      await ziel.fill('Portugal')
       await ziel.press('Enter')
       assert.equal(await button('Portugal').getAttribute('aria-pressed'), 'true')
-      await button('Portugal entfernen').click()
+      await button('Portugal entfernen').press('Enter')
+      assert.equal(await aktiv('Anderes Land'), true)
       assert.equal(await button('Portugal').count(), 0)
       assert.equal(await button('Panama').getAttribute('aria-pressed'), 'true')
       await button('Pass Kroatien entfernen').click()
@@ -218,6 +245,13 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await page.getByRole('option', { name: /Kroatien/ }).click()
       assert.match(await page.locator('[data-pass="HR"]').innerText(), /Sasa/)
       assert.match(await page.locator('[data-pass="CH"]').innerText(), /Sasa, Admira/)
+      await button('Weiteren Pass hinzufügen').press('Enter')
+      const pass = page.getByRole('combobox', { name: 'Passland suchen' })
+      await pass.fill('Japan')
+      await pass.press('Enter')
+      assert.match(await page.locator('[data-pass="JP"]').innerText(), /Nur für diese Prüfung · keiner Person zugeordnet/)
+      await button('Pass Japan entfernen').press('Enter')
+      assert.equal(await aktiv('Weiteren Pass hinzufügen'), true)
       await layout(page, 'einreise-ergänzt')
       assert.deepEqual(fehler, [])
     } catch (error) {
@@ -226,3 +260,56 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     } finally { await page.close() }
   })
 }
+
+test('Flughafen ohne Katalogtreffer bleibt manuell wählbar, gleiche Strecken behalten ihren Tag', async () => {
+  const trip = kuenftigeReise()
+  const [bangkok, chang] = trip.stages
+  const tage = [0, 2, 4, 6].map(i => trip.days[i].dayDate)
+  trip.stages = [bangkok, chang, bangkok, chang].map((ort, i) => ({
+    ...ort, id: i < 2 ? ort.id : ort.id + '-neu', position: i + 1, arrivalDate: tage[i], departureDate: null,
+  }))
+  trip.days = trip.days.map((tag, i) => ({ ...tag, stageId: trip.stages[Math.min(3, Math.floor(i / 2))].id, items: [] }))
+  trip.ohneTag = []
+  trip.origin = 'Liechtenstein'
+  trip.originPlaceId = null
+  assert.ok(reiseLesen(trip))
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, reducedMotion: 'reduce' })
+  try {
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url())
+      if (url.origin !== server.origin) return route.abort()
+      if (url.pathname === '/api/search/airports') {
+        const json = url.searchParams.get('q')?.toUpperCase() === 'ZRH'
+          ? [{ label: 'Zürich Airport · ZRH', value: 'ZRH', description: 'Zürich, Switzerland' }] : []
+        return route.fulfill({ json })
+      }
+      return route.continue()
+    })
+    await page.addInitScript(({ key, trip }) => localStorage.setItem(key, JSON.stringify(trip)), { key: SPEICHER, trip })
+    await page.goto(server.origin + '/reisen/trip-white-mint')
+    const katalog = page.waitForResponse(r => r.url().endsWith('/api/search/airports?q=Liechtenstein'))
+    await page.locator('[data-workspace-mode-nav="mobile"]').getByRole('button', { name: 'Organisieren' }).click()
+    await page.getByRole('tab', { name: 'Flüge', exact: true }).click()
+    await katalog
+    const flug = page.locator('[data-organisieren-suche="fluege"]')
+    assert.doesNotMatch(await flug.innerText(), /km von Liechtenstein|Für Liechtenstein kennt/)
+    const von = flug.getByRole('combobox', { name: 'Von', exact: true })
+    assert.equal(await von.inputValue(), '')
+    await von.fill('ZRH')
+    await flug.getByRole('option', { name: /Zürich Airport/ }).click()
+    assert.equal(await von.inputValue(), 'Zürich (ZRH)')
+    await page.getByRole('tab', { name: 'Verbindungen', exact: true }).click()
+    const liste = page.getByRole('group', { name: 'Strecken deiner Reise' })
+    const gleiche = liste.getByRole('button', { name: /Bangkok → Ko Chang/ })
+    await liste.locator('button:enabled').first().waitFor()
+    assert.deepEqual((await liste.locator('button').allInnerTexts()).map(text => text.split(' · ')[0]),
+      ['Liechtenstein → Bangkok', 'Bangkok → Ko Chang', 'Ko Chang → Bangkok', 'Bangkok → Ko Chang'])
+    for (const i of [1, 0]) {
+      assert.ok((await gleiche.nth(i).innerText()).includes(datumSchweiz(tage[1 + 2 * i])!))
+      await gleiche.nth(i).click()
+      assert.equal(await gleiche.nth(i).getAttribute('aria-pressed'), 'true')
+      assert.equal(await gleiche.nth(1 - i).getAttribute('aria-pressed'), 'false')
+    }
+    await layout(page, 'wiederholte-strecken')
+  } finally { await page.close() }
+})

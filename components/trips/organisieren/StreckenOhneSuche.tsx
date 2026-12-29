@@ -40,7 +40,7 @@ export default function StreckenOhneSuche({ reise, abschnitte, satz, kanteId, er
         </p>
         {strecke && <>
           <DestinationChipBar label="Strecken deiner Reise" value={strecke.kanteId} onChange={setWahl}
-            options={abschnitte.map(s => ({ id: s.kanteId, label: `${abschnittOrt(s.von)} → ${abschnittOrt(s.nach)}` }))} />
+            options={abschnitte.map(s => ({ id: s.kanteId, label: `${abschnittOrt(s.von)} → ${abschnittOrt(s.nach)}` + (s.datum ? ' · ' + datumKurz(s.datum) : '') }))} />
           <p className="text-meta text-muted-foreground">{strecke.datum ? datumKurz(strecke.datum) : 'Datum noch offen'}</p>
           <Fahrplan key={strecke.kanteId} von={strecke.von} nach={strecke.nach} />
         </>}
