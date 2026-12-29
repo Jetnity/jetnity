@@ -76,9 +76,9 @@ Solange die globale CMP-Freigabe falsch ist, existiert in Production keine CMP-A
 | C09 | Verspätete Status- und Höhenmeldungen bleiben wirkungslos | PASS lokal |
 | C10 | Nach Widerruf keine automatische Wiederöffnung; Formularbestand bleibt | PASS lokal |
 | C11 | Offizielle Einstellungen nur bei verfügbarer CMP-Funktion; keine vorgetäuschte Oberfläche | PASS lokal, Button in Werkbank unsichtbar |
-| C12 | FLUG-INLINE-P1/P2, vier Kabinen, Höhenprotokoll, Booking-Fallback | PASS lokal. Exact-Head `7dbe61e8` scheiterte in CI an `bedienung.browser.test.ts`, weil der Rahmen ohne CMP-Mock gesperrt blieb. Nach isoliertem Allow-Mock: Bedienungs-Suite 8/8 PASS lokal. |
-| C13 | Chromium und Playwright-WebKit, 1440/1280/768/390/375, Hell/Dunkel, Netzwerkprotokoll | PASS lokal |
-| C14 | Exact-Head-CI, SHA-gebundenes Evidence-ZIP, unveränderte Schutzschalter | `7dbe61e8`: Repository verification FAIL (2 Tests), Typecheck/Lint/Build-Sammeljob FAIL als Folge. Neuer Head folgt. ZIP nach grüner Exact-Head-CI. |
+| C12 | FLUG-INLINE-P1/P2, vier Kabinen, Höhenprotokoll, Booking-Fallback | PASS. Exact-Head `7dbe61e8` scheiterte in CI an `bedienung.browser.test.ts`, weil der Rahmen ohne CMP-Mock gesperrt blieb. Nach isoliertem Allow-Mock: Bedienungs-Suite 8/8 PASS lokal; P1/P2 18/18 mit WebKit; Exact-Head-CI `393d3ac58` grün. |
+| C13 | Chromium und Playwright-WebKit, 1440/1280/768/390/375, Hell/Dunkel, Netzwerkprotokoll | PASS lokal, Consent-Browser 12/12 mit `ORGANISIEREN_WEBKIT=1` |
+| C14 | Exact-Head-CI, SHA-gebundenes Evidence-ZIP, unveränderte Schutzschalter | Implementierungs-Head `393d3ac58aed8778260aa070678feb5e73e0d28e`: CI-Run `52504893222` 14/14 PASS, Core 12645/12633 PASS, 0 FAIL, 12 skipped. `CMP_RELEASE_AUTHORIZED = false`, Kill-Switch `aus`. Dieser Berichtseintrag ist ein Docs-Commit; das SHA-gebundene ZIP gilt für den danach CI-grünen PR-Head. |
 
 Android/TalkBack: `NOT_RUN`, kein Blocker.
 
@@ -100,11 +100,13 @@ Lokal ausgeführt:
 - `check:dead`, `check:exports`, `check:deps`, `check:api-schutz`, `check:schema-bezug`, `check:operating-mode`
 - `npm run build`
 
-Ergebnis der fokussierten Unit-/Vertragsgruppe: 40/40 PASS. Consent-Browser: 12/12 PASS in Chromium und Playwright-WebKit. P2: 6/6 PASS mit WebKit. P1 Chromium allein: 6/6 PASS. Im gemeinsamen P1/P2-WebKit-Lauf schlug `chromium: Fehler, langsames Laden und erfolgreiches erneutes Laden` einmal an `ladenBeginn` fehl; die isolierte Wiederholung war PASS. Keine Timeout-Erhöhung, kein Skip, keine abgeschwächte Fachassertion.
+Ergebnis der fokussierten Unit-/Vertragsgruppe: 40/40 PASS. Consent-Browser: 12/12 PASS in Chromium und Playwright-WebKit. P1/P2 gemeinsam mit WebKit: 18/18 PASS. Bedienungs-Suite: 8/8 PASS. Keine Timeout-Erhöhung, kein Skip, keine abgeschwächte Fachassertion.
 
 Positive Rahmentests setzen einen isolierten CMP-Testmock. Ohne diesen Mock bleibt der Rahmen gesperrt.
 
 Exact-Head-CI von `7dbe61e8b9117bda701a2e3d7bf79f9f09723c2b` (Run `52499744980`): 12 631 PASS, 2 FAIL, 12 skipped. Die beiden Fehler warteten 30 s auf `.flug-frame-host iframe` in `chromium: Flüge übergeben Erwachsene, Kinder, Babys und Klasse unverändert` und `chromium: vier Kabinenklassen bleiben wählbar, sichtbar und ohne Suche vor «Suchen»`. Ursache: fehlende CMP-API sperrt jetzt fail-closed. Keine Timeout-Erhöhung, kein Skip, keine abgeschwächte Assertion. Der Test erhält denselben isolierten Allow-Mock wie FLUG-INLINE-P1/P2.
+
+Exact-Head-CI von `393d3ac58aed8778260aa070678feb5e73e0d28e` (Run `52504893222`): alle 14 Checks PASS. Repository verification: 12645 Tests, 12633 PASS, 0 FAIL, 12 skipped. Typecheck, Lint & Build PASS. Vercel Preview PASS.
 
 ## Offene Punkte
 
@@ -114,7 +116,8 @@ Exact-Head-CI von `7dbe61e8b9117bda701a2e3d7bf79f9f09723c2b` (Run `52499744980`)
 - Ein erfolgreicher synthetischer Consent-Test hebt DP-R1.1 nicht auf.
 - Bereits übermittelte Anbieterdaten holt das Entfernen eines iframes nicht zurück.
 - Production, Widget-Host-Deploy, echte Anbieteraufrufe und juristische Abschlussprüfung sind nicht Teil dieses Slices.
-- Exact-Head-CI des Draft-PR ist der massgebende C14-Nachweis.
+- Live-`main` ist nach Slice-Start auf `547e5bcccf0eeef9b2f36496e43e1ac8d03a73ce` vorgerückt (`HOSTED-PG17-STABILITY-S1`, PR #1425). Die verbindliche Slice-Basis bleibt `a68ce5861bfe97fd9ed80af4d633bc5c2c68cdf3`. Kein Rebase ohne neue TL-SHA-Freigabe.
+- Exact-Head-CI von `393d3ac58` ist grün. Nach diesem Docs-Commit muss der neue PR-Head erneut CI-grün sein. Das SHA-gebundene Evidence-ZIP liegt danach ausserhalb von Git unter `/opt/cursor/artifacts/` und im Agent-Store.
 
 ## Nächster Schritt
 
