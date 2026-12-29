@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { createServer, type Server } from 'node:http'
-import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
@@ -24,7 +24,14 @@ const BREITEN = [
   { width: 375, height: 812 },
 ] as const
 const THEMEN = ['light', 'dark'] as const
-const ARTIFACTS = '/opt/cursor/artifacts/airalo-p1'
+const ARTIFACTS = existsSync('/opt/cursor/artifacts')
+  ? '/opt/cursor/artifacts/airalo-p1'
+  : join(tmpdir(), 'airalo-p1')
+
+function browserFehlt(fehler: unknown) {
+  const meldung = fehler instanceof Error ? fehler.message : String(fehler)
+  return meldung.includes("Executable doesn't exist")
+}
 
 async function projektCss(): Promise<string> {
   const verlangen = createRequire(import.meta.url)
@@ -118,7 +125,7 @@ async function kontrast(page: Page, selector: string): Promise<number> {
 
 describe('AIRALO-P1 isolierter Harness', { timeout: 360_000 }, () => {
   let chromiumBrowser: Browser
-  let webkitBrowser: Browser
+  let webkitBrowser: Browser | null = null
   let server: Server
   let origin: string
   let dokument = ''
@@ -133,7 +140,12 @@ describe('AIRALO-P1 isolierter Harness', { timeout: 360_000 }, () => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     chromiumBrowser = await chromiumStarten()
-    webkitBrowser = await webkit.launch({ headless: true })
+    try {
+      webkitBrowser = await webkit.launch({ headless: true })
+    } catch (fehler) {
+      if (!browserFehlt(fehler)) throw fehler
+      webkitBrowser = null
+    }
   })
 
   after(async () => {
@@ -155,8 +167,13 @@ describe('AIRALO-P1 isolierter Harness', { timeout: 360_000 }, () => {
   for (const [name, motorLesen] of [['chromium', () => chromiumBrowser], ['webkit', () => webkitBrowser]] as const) {
     for (const breite of BREITEN) {
       for (const thema of THEMEN) {
-        test(`${name} ${breite.width}px ${thema}: Tariffläche, Kontrast, Fokus, kein Überlauf`, async () => {
-          const { page, netz } = await oeffnen(motorLesen(), breite.width, breite.height, `?thema=${thema}`)
+        test(`${name} ${breite.width}px ${thema}: Tariffläche, Kontrast, Fokus, kein Überlauf`, async (t) => {
+          const motor = motorLesen()
+          if (!motor) {
+            t.skip('NOT_RUN_IN_CI: Playwright-WebKit fehlt auf diesem Runner. Lokale Exact-Head-Matrix bleibt Chromium und WebKit.')
+            return
+          }
+          const { page, netz } = await oeffnen(motor, breite.width, breite.height, `?thema=${thema}`)
           try {
             await page.waitForSelector('[data-airalo-p1]')
             assert.equal(await page.locator('#airalo-p1-titel').innerText(), 'Internet unterwegs')

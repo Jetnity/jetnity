@@ -52,3 +52,5 @@ Keine Änderung an Datenschutzseite, Consent-Policy, CI, ENV, Datenbank, Auth od
 
 Android/TalkBack und echte Providerintegration: `NOT_RUN`.  
 A01–A18 stehen im Draft-PR und in den Evidence-Dateien unter `/opt/cursor/artifacts/`.
+
+Die lokale Exact-Head-Browsermatrix läuft in Chromium und Playwright-WebKit. Fehlt das WebKit-Binary auf einem CI-Runner, überspringt der Dauerlauf nur die WebKit-Fälle und hält Chromium verbindlich. Der Produkteinbindungspunkt liest keine Query-Parameter und kein `localStorage`.
