@@ -35,7 +35,7 @@ export function Flugorte({ felder }: { felder: Felder }) {
           <div role="group" aria-label={`Flughäfen für ${feld.label}`} className="flex flex-wrap gap-x-3">
             {feld.optionen.map(option => (
               <button key={option.iata} type="button" aria-pressed={feld.wert?.iata === option.iata}
-                className="min-h-10 text-meta font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground aria-pressed:text-foreground"
+                className="min-h-11 text-meta font-medium text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground aria-pressed:text-foreground"
                 onClick={() => feld.setzen(option)}>{option.name}</button>
             ))}
           </div>

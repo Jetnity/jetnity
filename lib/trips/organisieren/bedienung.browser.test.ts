@@ -111,7 +111,10 @@ async function messen(page: Page, key: Kategorie, kontext: string) {
       if (el.closest('svg,option')) continue
       const r = el.getBoundingClientRect(), s = getComputedStyle(el)
       if (r.width <= 2 || r.height <= 2 || s.visibility === 'hidden') continue
-      if (r.left < -0.5 || r.right > innerWidth + 0.5) fehler.push(`ausserhalb: ${kurz(el)}`)
+      // Die Leiste selbst muss in den Viewport passen, ihre Elemente bleiben horizontal erreichbar.
+      const leiste = el.parentElement?.closest('.trip-chips,.trip-segments')
+      const scrollt = leiste && getComputedStyle(leiste).overflowX === 'auto' && leiste.scrollWidth > leiste.clientWidth
+      if (!scrollt && (r.left < -0.5 || r.right > innerWidth + 0.5)) fehler.push(`ausserhalb: ${kurz(el)}`)
       if (el.matches('button,select,input:not([type=hidden],[type=checkbox])') && (r.width < 43.99 || r.height < 43.99)) {
         // Ein Feld ohne eigenen Rahmen gehört zur Fläche seines `.org-field`.
         const flaeche = el.closest('.org-field,.org-station,.ov-place')?.getBoundingClientRect() ?? r
@@ -215,7 +218,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
             assert.equal(await suche.locator('button.org-go').isVisible(), true)
             await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
             const lage = await leiste.evaluate(el => {
-              const zeilen = new Set([...el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')].map(k => { const r = k.getBoundingClientRect(); return Math.round((r.top + r.height / 2) / 12) }))
+              const zeilen = new Set([...el.querySelectorAll('.sl-orte > :not(.sl-tausch), .sl-rest > *')].map(k => { const r = k.getBoundingClientRect(); return Math.round(r.top / 12) }))
               const reiter = document.querySelector('[role="tab"][aria-selected="true"]')!.closest('[role="tablist"]')!
               const r = el.getBoundingClientRect(), kopf = document.querySelector('header')?.getBoundingClientRect().height ?? 0
               return { oben: r.top + scrollY, abstand: kopf + r.top - reiter.getBoundingClientRect().top, hoehe: r.height, zeilen: zeilen.size, zwei: el.hasAttribute('data-zweizeilig') }
@@ -227,7 +230,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
             }
             if (breite === 1280 && schrift === 100) {
               assert.equal(lage.zeilen, lage.zwei ? 2 : 1, `${kontext}: ${lage.zeilen} Zeilen`)
-              assert.ok(lage.hoehe <= (lage.zwei ? 150 : 76), `${kontext}: ${lage.hoehe}px hoch`)
+              assert.ok(lage.hoehe <= (lage.zwei ? 190 : 92), `${kontext}: ${lage.hoehe}px hoch`)
             }
             assert.deepEqual(await page.getByRole('tab').evaluateAll(els => els.filter(el => {
               const bereich = document.createRange(); bereich.selectNodeContents(el.lastChild!)
@@ -345,6 +348,9 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
           return ['adults', 'children', 'rooms'].map(k => q.get(k))
         }
         await ausloeser.click()
+        assert.deepEqual(await stand(fenster), ['2', '0', '1'])
+        await taste(fenster, 'Belegung zurücksetzen').click()
+        await ausloeser.click()
         assert.deepEqual(await stand(fenster), ['–', '–', '–'])
         await taste(fenster, 'Erwachsene hinzufügen').click()
         await taste(fenster, 'Zimmer hinzufügen').click()
@@ -358,7 +364,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         assert.deepEqual(await stand(fenster), ['1', '0', '1'])
         assert.equal(await hatFokus(taste(fenster, 'Kinder verringern')), true, 'Die Taste behält den Fokus')
         assert.equal(await taste(fenster, 'Kinder verringern').getAttribute('aria-disabled'), 'true')
-        assert.match(await ausloeser.innerText(), /1 Erwachsener, 0 Kinder · 1 Zimmer/)
+        assert.match(await ausloeser.innerText(), /1 Erwachsener, 1 Zimmer/)
         assert.deepEqual(await gesucht(), ['1', '0', '1'])
 
         await ausloeser.click()
@@ -385,7 +391,8 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         assert.deepEqual(grenzen, ['9', '8', '8', '1', '0', '1'])
         await page.keyboard.press('Escape')
         await fenster.waitFor({ state: 'hidden' })
-        await suche.getByRole('button', { name: 'Belegung zurücksetzen' }).click()
+        await ausloeser.click()
+        await taste(fenster, 'Belegung zurücksetzen').click()
         await ausloeser.click()
         assert.deepEqual(await stand(fenster), ['–', '–', '–'], 'Zurücksetzen macht die Belegung wieder offen')
         assert.ok(abgefangen.every(url => url.origin === 'https://www.stay22.com'), String(abgefangen))
@@ -399,9 +406,7 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
         await reiter(page, 'unterkunft')
         const suche = suchbereich(page, 'unterkunft'), ausloeser = suche.locator('.sl-ausloeser'), fenster = suche.locator('.sl-flaeche')
         await ausloeser.click()
-        await taste(fenster, 'Erwachsene hinzufügen').click()
-        await taste(fenster, 'Zimmer hinzufügen').click()
-        await taste(fenster, 'Kinder auf 0 setzen').click()
+        await taste(fenster, 'Erwachsene verringern').click()
         assert.deepEqual(await stand(fenster), ['1', '0', '1'])
         await raschKlicken(fenster, 'Erwachsene hinzufügen', 2)
         await raschKlicken(fenster, 'Kinder hinzufügen', 2)

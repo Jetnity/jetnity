@@ -54,7 +54,7 @@ function CompactTripBar({ reise, ansicht, gast, aktion, kopfzeile }: {
       <div className="flex min-w-0 items-center gap-2">
         <h1 className="flex min-w-0 flex-1 items-baseline gap-1 whitespace-nowrap text-meta font-semibold text-foreground">
           <span className="truncate" title={titel}>{titel}</span>
-          {datum && <span className="shrink-0 font-normal text-muted-foreground">· {datum}</span>}
+          {datum && <span className="max-w-[70%] shrink-0 truncate font-normal text-muted-foreground" title={datum}>· {datum}</span>}
         </h1>
         {aktion}
       </div>

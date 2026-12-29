@@ -61,12 +61,12 @@ test('W3: existing workspace surfaces use shared display and never claim refresh
  assert.match(readFileSync('components/trips/ReiseAenderungBuchungshinweise.tsx','utf8'),/Preisstand unbekannt/)
 })
 
-test('ORGANISIEREN-HINWEISE-5: compact notice sits by the search heading; default notice stays unchanged', () => {
+test('ORGANISIEREN-HINWEISE-5: compact notice follows the form; default notice stays unchanged', () => {
  const abschnitt = readFileSync('components/trips/organisieren/Suchabschnitt.tsx','utf8')
  assert.match(abschnitt, /<ExterneAngeboteHinweis kompakt \/>/)
  assert.doesNotMatch(abschnitt, /border-t border-border/)
- assert.match(abschnitt, /<\/h2>\s*<ExterneAngeboteHinweis kompakt \/>/)
- assert.doesNotMatch(abschnitt, /<\/div>\s*<ExterneAngeboteHinweis kompakt \/>/)
+ assert.doesNotMatch(abschnitt, /<\/h2>\s*<ExterneAngeboteHinweis kompakt \/>/)
+ assert.match(abschnitt, /<\/div>\s*<ExterneAngeboteHinweis kompakt \/>/)
  const standard = renderToStaticMarkup(createElement(ExterneAngeboteHinweis, { provision: true }))
  assert.match(standard, /Preise und Verfügbarkeit kommen vom jeweiligen Anbieter/)
  assert.match(standard, /Bei einer Buchung kann Jetnity eine Provision erhalten/)
@@ -74,7 +74,7 @@ test('ORGANISIEREN-HINWEISE-5: compact notice sits by the search heading; defaul
  const kompakt = renderToStaticMarkup(createElement(ExterneAngeboteHinweis, { kompakt: true }))
  assert.match(kompakt, new RegExp(ORGANISIEREN_HINWEIS.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
  assert.doesNotMatch(kompakt, /border-t|border |bg-card|rounded-/)
- assert.equal(ORGANISIEREN_HINWEIS, 'Partnerangebote · Jetnity kann Provision erhalten.')
+ assert.match(ORGANISIEREN_HINWEIS, /Preise und Verfügbarkeit beim Anbieter.*Gebucht ist erst, was der Anbieter bestätigt.*Jetnity kann eine Provision erhalten/)
 })
 
 test('FLUG-INLINE-P1: flight results stay in document flow without dialog, fullscreen or overlay', () => {

@@ -147,7 +147,8 @@ export default function OmioVergleich({
   }
   const link = treffer ? partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum) : null
   const geaendert = !!treffer && (!von || !nach || von.id !== treffer.von.id || nach.id !== treffer.nach.id || datum !== treffer.datum || personen !== vergleichPersonen)
-  const gewaehlt = strecken.find((s) => s.von.id === von?.id && s.nach.id === nach?.id)
+  const passend = strecken.filter(s => s.von.id === von?.id && s.nach.id === nach?.id)
+  const gewaehlt = passend.find(s => s.datum === datum) ?? passend[0]
   const ende = (o: Ort | null) => (o ? { name: o.name, anzeige: ortName(o), placeId: o.placeId ?? null } : undefined)
   return <>
     <Suchabschnitt titel="Verbindung suchen" satz={abschnittFehlt ? 'Diese Strecke gibt es in deiner Reise nicht mehr. Wähle Start und Ziel neu.' : satz}>
@@ -202,8 +203,8 @@ export default function OmioVergleich({
           >
             <div className="ov-datum col-span-full min-w-0">
               <Suchkalender start={datum} ende="" startLabel="Reisedatum" endeLabel=""
-              einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
-              setzen={wert => { setDatum(wert); bearbeiten() }} />
+                einzeln optional min={heute()} max="9999-12-31" minTage={0} kontext="Deine Verbindung"
+                setzen={wert => { setDatum(wert); bearbeiten() }} />
               {gewaehlt?.ausTagesplan && gewaehlt.datum === datum ? <p className="mt-1 text-meta text-muted-foreground">Das Datum kommt aus deinem Reiseplan.</p> : null}
             </div>
             <ReisendePopover wert={personen} offen={reisendeOffen} setOffen={setReisendeOffen}

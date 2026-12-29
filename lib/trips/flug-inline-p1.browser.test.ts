@@ -270,19 +270,19 @@ async function hinweisPruefen(page: Page, key: Kategorie, kontext: string) {
     return { border: s.borderTopWidth, bg: s.backgroundColor, vorher: el.previousElementSibling?.tagName ?? '' }
   })
   assert.equal(stil.border, '0px', `${kontext}: kein Rahmen`)
-  assert.equal(stil.vorher, 'H2', `${kontext}: Hinweis steht bei der Suchüberschrift`)
+  assert.equal(stil.vorher, 'DIV', `${kontext}: Hinweis steht unter der Suchkarte`)
   const lage = await suche.evaluate(root => {
     const hinweisEl = root.querySelector('[data-externe-angebote]')
     const titel = root.querySelector('h2')
     const karteEl = root.querySelector('.org-karte')
-    if (!hinweisEl || !titel || !karteEl) return { beiTitel: false, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    if (!hinweisEl || !titel || !karteEl) return { unterKarte: false, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
     return {
-      beiTitel: hinweisEl.getBoundingClientRect().top >= titel.getBoundingClientRect().bottom - 1
-        && hinweisEl.getBoundingClientRect().bottom <= karteEl.getBoundingClientRect().top + 1,
+      unterKarte: karteEl.getBoundingClientRect().top >= titel.getBoundingClientRect().bottom - 1
+        && hinweisEl.getBoundingClientRect().top >= karteEl.getBoundingClientRect().bottom - 1,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }
   })
-  assert.equal(lage.beiTitel, true, `${kontext}: Hinweis bei der Suchüberschrift`)
+  assert.equal(lage.unterKarte, true, `${kontext}: Hinweis unter der Suchkarte`)
   assert.ok(lage.overflow <= 0, `${kontext}: horizontaler Überlauf ${lage.overflow}px`)
 }
 
@@ -344,7 +344,7 @@ async function ergebnisSichtbar(page: Page, kontext: string) {
 
 describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () => {
   for (const name of MOTOREN) {
-    test(`${name}: fünf Reiter zeigen denselben kompakten Hinweis vor der Suche, ohne Anbieterabruf`, async () => {
+    test(`${name}: fünf Reiter zeigen denselben kompakten Hinweis unter der Suche, ohne Anbieterabruf`, async () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { rahmen: true })
       try {
         for (const [key] of REITER) {
@@ -373,7 +373,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         const erste = await suche.locator('iframe.flug-frame').getAttribute('src')
         assert.ok(erste && erste.startsWith(ANBIETER_RAHMEN), String(erste))
         assert.equal(await page.evaluate(() => {
-          const wrap = document.querySelector('[data-organisieren-suche="fluege"] [tabindex="-1"]')
+          const wrap = document.querySelector('[data-flug-ergebnisse]')?.closest('[tabindex="-1"]')
           return Boolean(wrap && (wrap === document.activeElement || wrap.contains(document.activeElement)))
         }), true, 'Fokus liegt im Ergebnisbereich')
 
@@ -392,7 +392,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         assert.notEqual(zweite, erste, 'Aktualisieren lädt die geänderte Suche')
         assert.equal(await suche.locator('iframe.flug-frame').count(), 1)
         assert.equal(await page.evaluate(() => {
-          const wrap = document.querySelector('[data-organisieren-suche="fluege"] [tabindex="-1"]')
+          const wrap = document.querySelector('[data-flug-ergebnisse]')?.closest('[tabindex="-1"]')
           return Boolean(wrap && (wrap === document.activeElement || wrap.contains(document.activeElement)))
         }), true, 'Fokus nach Aktualisieren')
 

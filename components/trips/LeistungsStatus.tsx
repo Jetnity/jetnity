@@ -43,11 +43,11 @@ export function GespeicherterPreisstand({ punkt, provenance }: { punkt: Paramete
   </span>
 }
 
-/** Dezente Organisieren-Offenlegung bei der Suchüberschrift. Wortlaut bleibt über alle fünf Reiter gleich. */
+/** Dezente Organisieren-Offenlegung unter der Suchkarte. Wortlaut bleibt über alle fünf Reiter gleich. */
 export const ORGANISIEREN_HINWEIS =
-  'Partnerangebote · Jetnity kann Provision erhalten.'
+  'Preise und Verfügbarkeit beim Anbieter. Gebucht ist erst, was der Anbieter bestätigt. Jetnity kann eine Provision erhalten.'
 
-/** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. `provision`: Die Links sind Partnerlinks. `kompakt`: Organisieren, bei der Suchüberschrift. */
+/** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. `provision`: Die Links sind Partnerlinks. `kompakt`: Organisieren, unter der Suchkarte. */
 export function ExterneAngeboteHinweis({ provision = false, kompakt = false }: { provision?: boolean; kompakt?: boolean }) {
   if (kompakt) {
     return <p data-externe-angebote="" className="max-w-none text-meta leading-5 text-muted-foreground">

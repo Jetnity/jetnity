@@ -34,9 +34,9 @@ export function DestinationChipBar<T extends string>({ label, options, value, on
   return (
     <div role="group" aria-label={label} ref={row} className="trip-chips no-scrollbar flex w-fit max-w-full gap-2 overflow-x-auto">
       {options.map(({ id, label, accessibleLabel }) => (
-        <button key={id} ref={id === value ? selectedRef : undefined} type="button" disabled={disabled}
+        <button key={id} value={id} ref={id === value ? selectedRef : undefined} type="button" disabled={disabled}
           aria-pressed={id === value} aria-label={accessibleLabel} onClick={() => onChange(id)}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-3.5 text-sm font-medium text-foreground hover:bg-black/[0.08] focus-visible:-outline-offset-2">
+          className="jet-wahl min-h-11 shrink-0 whitespace-nowrap px-3.5 text-sm font-medium focus-visible:-outline-offset-2">
           {id === value && <Check size={14} aria-hidden="true" />}
           {label}
         </button>
@@ -66,7 +66,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             target?.focus()
             target?.click()
           }}
-          className="min-h-10 shrink-0 whitespace-nowrap rounded-[9px] px-3 text-meta font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm sm:px-4">
+          className="min-h-11 shrink-0 whitespace-nowrap rounded-[9px] px-3 text-meta font-semibold text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm sm:px-4">
           {label}
         </button>
       ))}
@@ -81,7 +81,7 @@ export function InlineSecondaryAction({ children, onClick, expanded }: {
 }) {
   return (
     <button type="button" onClick={onClick} aria-expanded={expanded}
-      className="inline-flex min-h-10 w-fit max-w-full items-center gap-2 rounded-lg text-left text-sm font-semibold text-foreground hover:underline">
+      className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-lg text-left text-sm font-semibold text-foreground hover:underline">
       <Plus size={16} className="shrink-0" aria-hidden="true" />{children}
     </button>
   )

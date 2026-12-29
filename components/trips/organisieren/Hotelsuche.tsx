@@ -225,8 +225,8 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
       <Suchleiste zweizeilig anzahlOrte={1} orte={
         <div className="min-w-0">
           <DestinationChipBar label="Reiseziel" value={stageId} selectedRef={ortsfeld} onChange={waehlen}
-          options={[...etappen.map(s => ({ id: s.id, label: etappenAuswahlName(reise, s) })),
-            { id: ANDERER_ORT, label: 'Anderen Ort suchen' }]} />
+            options={[...etappen.map(s => ({ id: s.id, label: etappenAuswahlName(reise, s) })),
+              { id: ANDERER_ORT, label: 'Anderen Ort suchen' }]} />
           {!stage ? (
             <div className="relative z-[2] mt-4 max-w-xl text-meta text-muted-foreground">
               <label htmlFor={`${id}-ort`} className="mb-1.5 block text-sm font-semibold text-foreground">Stadt, Insel oder Region</label>
@@ -242,7 +242,7 @@ function HotelSuchformular({ reise, stage, etappen, vorlage, d, gesucht, ortFoku
           startName="anreise" endeName="abreise" fehler={fehlerfeld} fehlerId={`${id}-fehler`}
           min={heutigesDatum()} max={datumVerschieben(heutigesDatum(), 730)} minTage={1} maxTage={90} naechte
           setzen={(anreise, abreise) => ortAendern({ anreise, abreise })} />
-        <Suchpopover name="gaeste" label="Gäste und Zimmer" wert={hotelBelegungText(d).replace(', 0 Kinder ·', ',')}
+        <Suchpopover name="gaeste" label="Gäste und Zimmer" wert={hotelBelegungText(d)}
           offen={gaesteOffen} setOffen={setGaesteOffen} ungueltig={fehlerfeld === 'gaeste'}
           beschrieben={[belegungHinweis ? `${id}-belegung` : '', fehlerfeld === 'gaeste' ? `${id}-fehler` : ''].filter(Boolean).join(' ') || undefined}>
           {/* Sind Zimmer zuerst gewählt, beginnt Plus bei deren Anzahl; sonst würde die Zimmerwahl gekürzt. */}
