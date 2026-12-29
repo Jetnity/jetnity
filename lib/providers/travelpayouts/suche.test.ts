@@ -216,6 +216,14 @@ test('frame messages require exact source, origin and known type/status', () => 
     ),
     null,
   )
+  assert.equal(
+    flugRahmenNachricht(
+      { ...event, data: { type: 'jetnity-flight-widget', status: 'hoehe' } },
+      source,
+      origin,
+    ),
+    null,
+  )
 })
 test('explicit privacy denial, malformed or disappearing CMP must block provider', () => {
   const cmp = (allow: boolean) => ({
