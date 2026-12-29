@@ -40,7 +40,7 @@ writeFileSync(join(out, 'laufidentitaet.json'), JSON.stringify({
 }, null, 2))
 
 const tap = `${lauf.stdout ?? ''}`
-const matrix = [...tap.matchAll(/^(ok|not ok) \d+ - (chromium|webkit) \d+px (light|dark):/gm)]
+const matrix = [...tap.matchAll(/^\s*(ok|not ok) \d+ - (chromium|webkit) \d+px (light|dark):/gm)]
 const skip = [...tap.matchAll(/# SKIP/g)]
 if (lauf.status !== 0 || matrix.length !== 16 || matrix.some((eintrag) => eintrag[1] !== 'ok') || skip.length !== 0) {
   console.error('Vollmatrix nicht 16/16 PASS ohne SKIP')
