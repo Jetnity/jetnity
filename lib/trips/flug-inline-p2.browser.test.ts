@@ -92,7 +92,7 @@ function anbieterDokument(modus: Modus) {
     document.querySelector('main').append(artikel)
     senden()
   })
-  window.addEventListener('resize', senden)
+  ${modus === 'ohne-hoehe' ? '' : "window.addEventListener('resize', senden)"}
   ${modus === 'ohne-hoehe' ? '' : 'senden()'}
   ${modus === 'ungueltig' ? `
   parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 12, seq: 90 }, '*')

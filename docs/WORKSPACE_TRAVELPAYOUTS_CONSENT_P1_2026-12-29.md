@@ -31,7 +31,7 @@ Gegenüber `main` `a68ce5861bfe97fd9ed80af4d633bc5c2c68cdf3` wurden nur freigege
 - `lib/providers/travelpayouts/suche.test.ts`
 - `components/trips/organisieren/fluege/Flugergebnisse.tsx`
 - `lib/trips/flug-inline-p1.browser.test.ts`
-- `lib/trips/flug-inline-p2.browser.test.ts`
+- `lib/trips/flug-inline-p2.browser.test.ts` – isolierter Test-Build plus Ohne-Höhe-Fixture ohne Resize-Sender, damit der bestehende Höhenfehlertest keine gültige Höhe mehr erhält
 - `lib/legal/travelpayouts-consent-p1/**`
 - `lib/legal/travelpayouts-datenschutz-p1/seite.test.ts`
 - `app/(public)/privacy/page.tsx`
@@ -133,6 +133,8 @@ Exact-Head-CI von `7dbe61e8b9117bda701a2e3d7bf79f9f09723c2b` (Run `52499744980`)
 Exact-Head-CI von `393d3ac58aed8778260aa070678feb5e73e0d28e` (Run `52504893222`): alle 14 Checks PASS. Repository verification: 12645 Tests, 12633 PASS, 0 FAIL, 12 skipped. Typecheck, Lint & Build PASS. Vercel Preview PASS.
 
 Exact-Head-CI von `2f982ff3d00f36a298bbd31a5c18e42be83bfd2a` (Run `52510398579`): 14/14 PASS. TL-Abnahme: CHANGES_REQUIRED ausschliesslich C04-R1.
+
+Exact-Head-CI von `f5d1f0b93e7d91b32ca27a8698d2e6a0b3acbad2` (Run `52518974324`): Repository verification FAIL, 12648 Tests, 12635 PASS, 1 FAIL, 12 skipped. Typecheck, Lint & Build FAIL nur als Folgefehler. Der eine Fehler war `chromium: ungültige Höhen bleiben wirkungslos und fehlende Höhe ist kein stiller Erfolg` in `lib/trips/flug-inline-p2.browser.test.ts`: Timeout 15 s auf den Höhenfehlertext. Diagnose: der Ohne-Höhe-Rahmen sendete über den Resize-Listener trotzdem eine gültige Höhe (`data-flug-hoehe=530`) und wurde bereit. Der Fixture-Pfad ohne Höhe registriert den Resize-Sender nicht mehr. Fachassertion, Timeout und Skip unverändert.
 
 ## Offene Punkte
 
