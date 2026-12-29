@@ -225,16 +225,16 @@ test('frame messages require exact source, origin and known type/status', () => 
     null,
   )
 })
-test('explicit privacy denial, malformed or disappearing CMP must block provider', () => {
+test('explicit privacy denial, missing, malformed or disappearing CMP must block provider', () => {
   const cmp = (allow: boolean) => ({
     hasExplicitConsent: () => true,
     getConsent: () => allow,
     getAllConsents: () =>
       Object.fromEntries(CMP_CATEGORIES.map((c) => [c, allow])),
   })
-  assert.equal(flugDatenschutzErlaubt(cmp(true), true), true)
-  assert.equal(flugDatenschutzErlaubt(cmp(false), false), false)
-  assert.equal(flugDatenschutzErlaubt(undefined, true), false)
-  assert.equal(flugDatenschutzErlaubt({}, false), false)
-  assert.equal(flugDatenschutzErlaubt(undefined, false), true)
+  assert.equal(flugDatenschutzErlaubt(cmp(true)), true)
+  assert.equal(flugDatenschutzErlaubt(cmp(false)), false)
+  assert.equal(flugDatenschutzErlaubt(undefined), false)
+  assert.equal(flugDatenschutzErlaubt({}), false)
+  assert.equal(flugDatenschutzErlaubt(undefined), false)
 })

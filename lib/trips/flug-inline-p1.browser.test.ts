@@ -32,7 +32,7 @@ let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
   const [css, booking, vergleich] = await Promise.all([
-    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe]),
+    projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
   ])
   server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking))
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
@@ -96,7 +96,7 @@ function anbieterDokument(url: URL, modus: RahmenModus) {
 </body></html>`
 }
 
-async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; rahmen?: boolean; cmp?: 'deny' | 'allow'; modus?: RahmenModus } = {}) {
+async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; thema?: 'light' | 'dark'; rahmen?: boolean; cmp?: 'deny' | 'allow' | 'missing'; modus?: RahmenModus } = {}) {
   const context = await browser[name]!.newContext({
     viewport: { width: opt.breite ?? 1280, height: opt.hoehe ?? 800 },
     locale: 'de-CH',
@@ -113,22 +113,36 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
       ? route.fulfill({ contentType: 'text/html', body: anbieterDokument(url, steuerung.modus) })
       : route.abort()
   })
-  await context.addInitScript(({ trip, thema, key }) => {
+  await context.addInitScript(({ trip, thema, key, cmp }) => {
     if (window !== window.top) return
+    ;(window as unknown as { __name?: (ziel: unknown) => unknown }).__name ||= ziel => ziel
     localStorage.setItem('jetnity:workspace-theme:v1', thema)
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(trip))
-  }, { trip: kuenftigeReise(), thema: opt.thema ?? 'light', key: SPEICHER })
+    if (cmp === 'missing') return
+    const erlaubt = cmp !== 'deny'
+    const consents = {
+      SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true,
+      ANALYTICS_STORAGE: erlaubt, AD_STORAGE: erlaubt, AD_USER_DATA: erlaubt,
+      AD_PERSONALIZATION: erlaubt, PERSONALIZATION_STORAGE: erlaubt,
+    }
+    window.PrivacyBee = {
+      getConsent: (category: string) => consents[category as keyof typeof consents],
+      getAllConsents: () => consents,
+      hasExplicitConsent: () => true,
+    }
+  }, { trip: kuenftigeReise(), thema: opt.thema ?? 'light', key: SPEICHER, cmp: opt.cmp ?? 'allow' })
   context.setDefaultTimeout(30_000)
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
   await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=${opt.rahmen === false ? 0 : 1}`)
   await suchbereich(page, 'fluege').locator('.sl').waitFor()
-  if (opt.cmp) await cmpSetzen(page, opt.cmp === 'allow')
+  if (opt.cmp !== 'missing') await cmpSetzen(page, opt.cmp !== 'deny')
   return { context, page, abgefangen, fehler, steuerung }
 }
 
 async function cmpSetzen(page: Page, optional: boolean) {
   await page.evaluate(erlaubt => {
+    ;(window as unknown as { __name?: (ziel: unknown) => unknown }).__name ||= ziel => ziel
     const consents = {
       SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true,
       ANALYTICS_STORAGE: erlaubt, AD_STORAGE: erlaubt, AD_USER_DATA: erlaubt,
@@ -457,8 +471,9 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       try {
         const suche = suchbereich(gesperrt.page, 'fluege')
         await suche.locator('button.org-go').click()
-        await suche.getByRole('status').filter({ hasText: 'Datenschutzeinstellungen' }).waitFor()
+        await suche.getByRole('status').filter({ hasText: 'gültige Einwilligung' }).waitFor()
         assert.equal(await suche.locator('iframe.flug-frame').count(), 0, 'ohne Einwilligung kein Rahmen')
+        assert.deepEqual(gesperrt.abgefangen.map(String), [], 'ohne Einwilligung keine Anbieteranfrage')
         assert.deepEqual(gesperrt.fehler, [])
       } finally { await gesperrt.context.close() }
 
@@ -469,7 +484,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         await bereitWarten(widerruf.page)
         await cmpSetzen(widerruf.page, false)
         await widerruf.page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
-        await suche.getByRole('status').filter({ hasText: 'Datenschutzeinstellungen' }).waitFor()
+        await suche.getByRole('status').filter({ hasText: 'gültige Einwilligung' }).waitFor()
         assert.equal(await suche.locator('iframe.flug-frame').count(), 0, 'Widerruf entfernt den Rahmen')
         assert.deepEqual(widerruf.fehler, [])
       } finally { await widerruf.context.close() }

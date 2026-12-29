@@ -6,6 +6,7 @@ import {
   flugRahmen,
   type FlugRahmenPhase,
 } from '@/lib/providers/travelpayouts/rahmen'
+import { PrivacyBeeCmpPreferences } from '@/components/privacy/PrivacyBeeCmpPreferences'
 import { Ladeflaeche } from '@/components/ui/ladeplatzhalter'
 
 const ERNEUT =
@@ -56,7 +57,12 @@ export default function Flugergebnisse({ suche }: { suche: FlugSuchauftrag }) {
           {phase === 'langsam' && 'Das Laden dauert länger. Du kannst die Suche erneut laden.'}
           {phase === 'fehler' && 'Die Flugsuche konnte nicht geöffnet werden. Bitte versuche es erneut.'}
           {phase === 'hoehe-fehler' && 'Die Höhe der Flugangebote konnte nicht angepasst werden. Bitte lade die Suche erneut.'}
-          {phase === 'datenschutz' && 'Die Flugsuche ist durch deine Datenschutzeinstellungen deaktiviert. Passe sie an und lade die Suche erneut.'}
+          {phase === 'datenschutz' && (
+            <>
+              Die Flugsuche bleibt gesperrt, solange keine gültige Einwilligung vorliegt. Nach einer Einwilligung ist eine erneute bewusste Suchaktion nötig.
+              <PrivacyBeeCmpPreferences />
+            </>
+          )}
         </div>
       )}
       <div className="flug-frame-rahmen mt-3">

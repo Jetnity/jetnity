@@ -1,15 +1,27 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { before, mock, test } from 'node:test'
 
-import {
-  FLUG_HOEHE_MAX,
-  FLUG_HOEHE_MIN,
-  flugRahmen,
-  flugRahmenHoehe,
-  flugRahmenHoeheUeberlauf,
-  flugRahmenNachricht,
-  type FlugRahmenPhase,
-} from './rahmen'
+import type { FlugRahmenPhase } from './rahmen'
+
+let FLUG_HOEHE_MAX: number
+let FLUG_HOEHE_MIN: number
+let flugRahmen: typeof import('./rahmen').flugRahmen
+let flugRahmenHoehe: typeof import('./rahmen').flugRahmenHoehe
+let flugRahmenHoeheUeberlauf: typeof import('./rahmen').flugRahmenHoeheUeberlauf
+let flugRahmenNachricht: typeof import('./rahmen').flugRahmenNachricht
+
+before(async () => {
+  mock.module(new URL('./freigabe.ts', import.meta.url).href, {
+    namedExports: { FLUG_INLINE_P2_RELEASE_AUTHORIZED: true },
+  })
+  const rahmen = await import('./rahmen')
+  FLUG_HOEHE_MAX = rahmen.FLUG_HOEHE_MAX
+  FLUG_HOEHE_MIN = rahmen.FLUG_HOEHE_MIN
+  flugRahmen = rahmen.flugRahmen
+  flugRahmenHoehe = rahmen.flugRahmenHoehe
+  flugRahmenHoeheUeberlauf = rahmen.flugRahmenHoeheUeberlauf
+  flugRahmenNachricht = rahmen.flugRahmenNachricht
+})
 
 const origin = 'https://jetnity-flights.example'
 const source = {} as Window
@@ -90,9 +102,18 @@ function rahmenStand(t: { after: (fn: () => void) => void }) {
   let current: Frame | null = null
   const listeners = new Map<string, Set<(event: MessageEvent) => void>>()
   const storage = new Map<string, string>()
+  const consents = {
+    SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true,
+    ANALYTICS_STORAGE: true, AD_STORAGE: true, AD_USER_DATA: true,
+    AD_PERSONALIZATION: true, PERSONALIZATION_STORAGE: true,
+  }
   const win = Object.assign(new EventTarget(), {
     location: { origin: 'https://jetnity.example' },
-    PrivacyBee: undefined,
+    PrivacyBee: {
+      getConsent: (category: string) => consents[category as keyof typeof consents],
+      getAllConsents: () => consents,
+      hasExplicitConsent: () => true,
+    },
     sessionStorage: {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => { storage.set(key, value) },
