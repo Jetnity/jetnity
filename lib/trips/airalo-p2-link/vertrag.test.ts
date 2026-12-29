@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { describe, test } from 'node:test'
 
 import {
@@ -20,10 +22,11 @@ import {
   airaloP2FeedRedirectZulaessig,
   airaloP2FeedStartZulaessig,
   airaloP2FeedZielDiagnoseZulaessig,
+  AIRALO_P2_SNAPSHOT_ORDNER,
   AIRALO_P2_SNAPSHOT_PFAD,
 } from '@/lib/providers/airalo-link/quelle'
 import { aktionszeit } from '@/lib/providers/airalo-link/zeit'
-import { snapshotErstellen } from '@/lib/providers/airalo-link/snapshot'
+import { mitTestSnapshot, snapshotErstellen, snapshotLesen } from '@/lib/providers/airalo-link/snapshot'
 import { AIRALO_P2_CTA, AIRALO_P2_HINWEIS } from '@/components/trips/organisieren/esim-link/InternetUnterwegsLink'
 import { AIRALO_P2_EINWILLIGUNGEN, airaloP2EinwilligungErlaubt } from '@/lib/trips/airalo-p2-link/einwilligung'
 import { AIRALO_P2_SYNTHETISCHES_XML, AIRALO_P2_SYNTHETISCHES_ZIEL, AIRALO_P2_XXE_XML } from '@/lib/trips/airalo-p2-link/fixture'
@@ -286,7 +289,51 @@ test('F103 Feed-Diagnose bleibt von der Affiliate-Allowlist getrennt', () => {
   assert.equal(feed.angebote.some((angebot) => angebot.id === 'synth-th-5gb-30'), true)
   const fremd = airaloP2FeedLesen(xml.replace('https://www.airalo.com/japan-esim', 'https://evil.example/x'), '2026-12-29T12:00:00Z')
   assert.equal(fremd.verworfenDetails.some((eintrag) => eintrag.grund === 'ZIEL'), true)
-  assert.equal(AIRALO_P2_SNAPSHOT_PFAD.startsWith('/var/tmp/'), true)
+  assert.equal(AIRALO_P2_SNAPSHOT_ORDNER, '/var/tmp/jetnity-airalo-p2')
+  assert.equal(AIRALO_P2_SNAPSHOT_PFAD, AIRALO_P2_SNAPSHOT_ORDNER + '/snapshot.json')
   assert.equal(airaloP2FeedRedirectZulaessig('https://www.airalo.com:443/products.xml'), false)
   assert.equal(airaloP2FeedRedirectZulaessig('https://drive.google.com/uc#x'), false)
+})
+
+test('F203 Parser und gespeicherter Snapshot bewerten dieselben Aktionsgrenzen gleich', async () => {
+  const heute = '2026-12-29'
+  const faelle = [
+    ['', 'unbekannt'],
+    ['/', 'unbekannt'],
+    ['2026-01-01/', 'unbekannt'],
+    ['2026-12-31/', 'unbekannt'],
+    ['2026-01-31', 'abgelaufen'],
+    ['/2026-01-31', 'abgelaufen'],
+    ['/2026-12-29', 'unbekannt'],
+    ['2026-12-31', 'unbekannt'],
+    ['2026-12-29/2026-12-29', 'gueltig'],
+    ['2026-12-30/2027-01-01', 'geplant'],
+    ['2026-01-01/2026-01-31', 'abgelaufen'],
+    ['2026-12-29T13:00:00+01:00/2026-12-29T12:00:00Z', 'gueltig'],
+    ['2026-12-01/2026-12-29T12:59:59+0100', 'abgelaufen'],
+    ['2026-12-31/2026-01-01', 'ungueltig'],
+    ['2026-02-30/2026-01-01', 'ungueltig'],
+    ['2026-01-01/defekt', 'ungueltig'],
+    ['2026-01-01/2026-12-31/extra', 'ungueltig'],
+  ] as const
+  for (const [dauer, status] of faelle) {
+    await mitTestSnapshot(async pfad => {
+      const feed = lesen(heute, dauer)
+      const original = feed.angebote[0]!
+      assert.equal(original.aktionsendeStatus, status, dauer)
+      assert.equal(original.aktionAlsKaufpreis, status === 'gueltig', dauer)
+      const snapshot = snapshotErstellen(feed, jetzt, 'fixture')
+      await mkdir(dirname(pfad), { mode: 0o700 })
+      await writeFile(pfad, JSON.stringify(snapshot), { flag: 'wx', mode: 0o600 })
+      const geladen = (await snapshotLesen(pfad, jetzt)).lesung.angebote[0]!
+      for (const feld of ['aktionsbeginn', 'aktionsende', 'aktionsendeStatus', 'aktionAlsKaufpreis'] as const) {
+        assert.equal(geladen[feld], original[feld], dauer + ' ' + feld)
+      }
+      if (dauer === '2026-12-29/2026-12-29') {
+        const spaeter = (await snapshotLesen(pfad, '2026-12-30T00:00:00Z')).lesung.angebote[0]!
+        assert.equal(spaeter.aktionsendeStatus, 'abgelaufen')
+        assert.equal(spaeter.aktionAlsKaufpreis, false)
+      }
+    })
+  }
 })

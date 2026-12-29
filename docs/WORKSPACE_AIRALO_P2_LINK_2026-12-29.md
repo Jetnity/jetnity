@@ -61,7 +61,7 @@ Standard aller Schalter aus. GET und POST liefern immer 404. Kein Cron, Polling,
 
 ### R2 – Operator und Snapshot
 
-Nur nach separater TL-Freigabe in einer geschützten Nicht-Production-Umgebung. Der Operator erhält allein die geschützte Quellkonfiguration. `AIRALO_P2_SNAPSHOT` bezeichnet einen neuen absoluten Dateipfad in einem privaten Verzeichnis ausserhalb des Repositorys und des Webroots, den Operator und Preview gemeinsam lesen können. Der manuelle Einstieg ist `node --import ./scripts/server-only-test-register.mjs --import tsx scripts/airalo-p2-link/einzelabruf.ts --tl-freigegeben`. Die Registrierung löst den Next-Import server-only für Node auf. Die Datei wird vor dem Abruf exklusiv mit Modus 0600 reserviert. Auch nach Fehlern bleibt der Pfad gesperrt. Maximal 2 000 000 Bytes beim Lesen, 8 Sekunden, höchstens drei geprüfte Weiterleitungen.
+Nur nach separater TL-Freigabe in einer geschützten Nicht-Production-Umgebung. Nur der Operator erhält die geschützte Quellkonfiguration. `AIRALO_P2_SNAPSHOT` muss auf `/var/tmp/jetnity-airalo-p2/snapshot.json` zeigen. Operator und Preview benötigen dieselbe effektive Benutzer-ID. Der manuelle Einstieg ist `node --import ./scripts/server-only-test-register.mjs --import tsx scripts/airalo-p2-link/einzelabruf.ts --tl-freigegeben`. Die Registrierung löst den Next-Import server-only für Node auf. Die Datei wird vor dem Abruf exklusiv mit Modus 0600 reserviert. Auch nach Fehlern bleibt der Pfad gesperrt. Maximal 2 000 000 Bytes beim Lesen, 8 Sekunden, höchstens drei geprüfte Weiterleitungen.
 
 LIVE bezeichnet nur den Operatorabruf. Die Seite zeigt ausschliesslich SNAPSHOT (bei Testursprung ausdrücklich synthetisch) oder ohne konfigurierten Pfad FIXTURE. Eine fehlende oder ungültige konfigurierte Datei schliesst die Seite. Nur Beträge und Währungen, Datenmenge, Laufzeit, Verfügbarkeit, validierte Zeitfelder, Herkunft und Zähler bleiben erhalten. Nummerierung und Überschrift werden lokal erzeugt. Keine Original-IDs, freien Texte, Links oder XML im Snapshot.
 
@@ -93,6 +93,16 @@ Ausgangs-Head `6b38a8f0b80763ae54926bad34e7f1de2f23a0a8`. Nur die vier Pflichtbe
 - F103: Die Feed-Diagnose akzeptiert HTTPS-Airalo-Webziele unabhängig von der Affiliate-Allowlist. Verworfene Sätze werden nach Grund gezählt. Affiliate-Ziele und Consent bleiben unverändert.
 - F104: Der manuelle Einzelabruf schreibt nur den festen privaten Pfad `/var/tmp/jetnity-airalo-p2/snapshot.json`. Weiterleitungen brauchen HTTPS ohne Port und ohne Hash. Die Abrufroute bleibt 404. Kein automatischer Zweitversuch.
 - Echter Feedabruf bleibt `NOT_RUN`. Production-Sperre unverändert.
+
+## R2-F2 – Testisolation und Aktionszeiträume
+
+Ausgangs-Head `8848591a364dd6da8759ac2e688803d4935cbbf3`, Tree `6ec125068998e2f0792fee1b2a851de0fb467472`.
+
+- **F201** · Jeder synthetische Durchlauf erhält ein eigenes privates Verzeichnis über `mkdtemp`. Der Testkontext bindet Operator und Seitenaufruf an genau diesen Pfad und verlangt beim Abruf einen simulierten Transport. Die Bereinigung betrifft nur das eigene temporäre Verzeichnis. Screenshots bleiben separat in einem privaten Verzeichnis, dessen Name im Testprotokoll steht.
+- **F202** · Ein fehlender Snapshot-Ordner wird ohne rekursive Verzeichnisanlage erstellt. Vor der Reservierung und beim Lesen werden Verzeichnistyp, effektive Eigentümer-ID, Modus 0700 und der aufgelöste Pfad geprüft. Eine vorhandene Reservierung blockiert jeden weiteren Schreibversuch. Nur reguläre Dateien mit derselben Eigentümer-ID, Modus 0600 und genau einem Link sind zulässig. Der Operator entfernt auch nach Abbruch keine Reservierung.
+- **F203** · `Beginn/` bleibt unbekannt. Ein einzelnes Enddatum und `/Ende` werden nach Ende als abgelaufen bewertet, sonst als unbekannt. Beide unvollständigen Varianten sperren den Kaufpreis. Der Vertrag vergleicht Beginn, Ende, Status und Preisfreigabe vor und nach dem Speichern in 17 Fällen.
+- **F204** · Beide Production-Varianten müssen vor und nach einer Reservierung ausdrücklich `GESCHLOSSEN` melden. Die Seite muss den Grund `PRODUCTION` liefern. Der Abruf prüft den unveränderten Location-Wert vor der URL-Normalisierung, damit auch ein explizites `:443` gesperrt bleibt.
+- **F205/F206** · Die Rohprotokolle, Browserergebnisse, SHA-Prüfungen und der CI-Stand gehören ins Evidence-ZIP zum Folgecommit. WebKit lokal `NOT_RUN`, da die Playwright-Binärdatei fehlt. Keine echte Feed-Anfrage oder Produktfreigabe. AIRALO-P1, Affiliate-Ziele, Consent und Freigabeschalter bleiben unverändert.
 
 ## R2 – Nachprüfung
 

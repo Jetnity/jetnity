@@ -17,10 +17,8 @@ export function aktualitaet(quelle: string | null, jetzt: string, abruf = jetzt)
 }
 
 export function aktionszeitraum(beginn: string | null, ende: string | null): string | null {
-  if (beginn && ende) return beginn + '/' + ende
-  if (ende) return ende
-  if (beginn) return beginn
-  return null
+  // Ein einzelnes Datum ist im Feed ein Ende. Leere Grenzen explizit erhalten.
+  return beginn || ende ? (beginn ?? '') + '/' + (ende ?? '') : null
 }
 
 export function aktionszeit(zeitraum: string | null, jetzt: string, frisch: boolean) {

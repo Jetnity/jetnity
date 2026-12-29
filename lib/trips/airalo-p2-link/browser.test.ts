@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { createServer, type Server } from 'node:http'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
@@ -10,7 +10,7 @@ import type { AddressInfo } from 'node:net'
 import { renderToStaticMarkup } from 'react-dom/server'
 import Seite from '@/app/airalo-feed-preview/page'
 import { einmalig } from '@/scripts/airalo-p2-link/operator'
-import { AIRALO_P2_SNAPSHOT_ORDNER, AIRALO_P2_SNAPSHOT_PFAD } from '@/lib/providers/airalo-link/quelle'
+import { mitTestSnapshot } from '@/lib/providers/airalo-link/snapshot'
 import { AIRALO_P2_SYNTHETISCHES_XML } from './fixture'
 import * as esbuild from 'esbuild'
 import { chromium, webkit, type Browser } from 'playwright'
@@ -34,9 +34,7 @@ const BREITEN = [
   { width: 375, height: 812 },
 ] as const
 const THEMEN = ['light', 'dark'] as const
-const ARTIFACTS = existsSync('/opt/cursor/artifacts')
-  ? '/opt/cursor/artifacts/airalo-p2-link'
-  : join(tmpdir(), 'airalo-p2-link')
+const ARTIFACTS = mkdtempSync(join(tmpdir(), 'airalo-p2-bilder-'))
 
 function browserFehlt(fehler: unknown) {
   const meldung = fehler instanceof Error ? fehler.message : String(fehler)
@@ -79,7 +77,7 @@ async function bundeln(einstieg: string): Promise<string> {
     format: 'iife',
     platform: 'browser',
     jsx: 'automatic',
-    outfile: join(mkdtempSync(join(tmpdir(), 'airalo-p2-')), 'harness.js'),
+    outfile: join(ARTIFACTS, 'harness.js'),
     define: { 'process.env.NODE_ENV': '"production"' },
     banner: { js: 'var __name=(target)=>target;globalThis.process=globalThis.process||{env:{NODE_ENV:"production"}};globalThis.global=globalThis;' },
     plugins: [{
@@ -155,27 +153,26 @@ describe('AIRALO-P2 isolierter Harness', { timeout: 480_000, concurrency: 1 }, (
   let organisierenDokument = ''
 
   before(async () => {
-    mkdirSync(ARTIFACTS, { recursive: true })
+    console.log('AIRALO-P2 Screenshots', ARTIFACTS)
     const css = await projektCss()
     linkDokument = html(css, await bundeln('lib/trips/airalo-p2-link/harness.tsx'))
     previewDokument = html(css, await bundeln('lib/trips/airalo-p2-link/preview-harness.tsx'))
     organisierenDokument = html(css, await bundeln('lib/trips/airalo-p2-link/organisieren-harness.tsx'))
-    const pfad = AIRALO_P2_SNAPSHOT_PFAD
-    mkdirSync(AIRALO_P2_SNAPSHOT_ORDNER, { recursive: true, mode: 0o700 })
-    try { unlinkSync(pfad) } catch { /* erster Lauf ohne bestehende Datei */ }
-    const umgebung = { VERCEL_ENV: 'preview', AIRALO_P2_PREVIEW: '1', AIRALO_P2_PREVIEW_SCHUTZ: 'vercel-sso' }
-    await einmalig(pfad, {
-      umgebung: { ...umgebung, AIRALO_P2_FEED_URL: 'https://www.airalo.com/synthetic' },
-      jetzt: () => new Date('2026-12-29T12:00:00Z'),
-      fetchImpl: async () => new Response(AIRALO_P2_SYNTHETISCHES_XML.replace('11.50', '72.45')),
+    await mitTestSnapshot(async pfad => {
+      const umgebung = { VERCEL_ENV: 'preview', AIRALO_P2_PREVIEW: '1', AIRALO_P2_PREVIEW_SCHUTZ: 'vercel-sso' }
+      await einmalig(pfad, {
+        umgebung: { ...umgebung, AIRALO_P2_FEED_URL: 'https://www.airalo.com/synthetic' },
+        jetzt: () => new Date('2026-12-29T12:00:00Z'),
+        fetchImpl: async () => new Response(AIRALO_P2_SYNTHETISCHES_XML.replace('11.50', '72.45')),
+      })
+      const env = process.env
+      try {
+        process.env = { ...env, ...umgebung, NODE_ENV: 'test', AIRALO_P2_SNAPSHOT: pfad }
+        snapshotDokument = html(css, '').replace('<div id="root"></div>', renderToStaticMarkup(await Seite()))
+      } finally {
+        process.env = env
+      }
     })
-    const env = process.env
-    try {
-      process.env = { ...env, ...umgebung, NODE_ENV: 'test', AIRALO_P2_SNAPSHOT: pfad }
-      snapshotDokument = html(css, '').replace('<div id="root"></div>', renderToStaticMarkup(await Seite()))
-    } finally {
-      process.env = env
-    }
     server = createServer((req, res) => {
       const url = req.url ?? '/'
       const dokument = url === '/snapshot' ? snapshotDokument : url.startsWith('/preview') ? previewDokument : url.startsWith('/organisieren') ? organisierenDokument : linkDokument

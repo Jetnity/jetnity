@@ -54,25 +54,27 @@ export function airaloP2FeedStartZulaessig(wert: unknown): boolean {
   return (AIRALO_P2_FEED_START_HOSTS as readonly string[]).includes(url.hostname)
 }
 
-export function airaloP2FeedRedirectZulaessig(wert: unknown): boolean {
-  if (typeof wert !== 'string' || wert.trim() !== wert || wert === '') return false
-  let url: URL
+export function airaloP2FeedRedirectZiel(wert: unknown, basis?: string): string | null {
+  if (typeof wert !== 'string' || !wert || /[\\\s#]/.test(wert)) return null
+  // Vor der URL-Normalisierung prüfen, da sie explizites :443 entfernt.
+  const absolut = wert.startsWith('//') ? 'https:' + wert : wert
+  if (/^[a-z][a-z0-9+.-]*:/i.test(absolut) && !/^https:\/\/[a-z0-9.-]+(?:[/?]|$)/i.test(absolut)) return null
   try {
-    url = new URL(wert)
+    const url = new URL(wert, basis)
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash) return null
+    return (AIRALO_P2_FEED_REDIRECT_HOSTS as readonly string[]).includes(url.hostname) ? url.href : null
   } catch {
-    return false
+    return null
   }
-  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || url.port !== '' || url.hash !== '') {
-    return false
-  }
-  const authority = wert.slice('https://'.length).split('/')[0] ?? ''
-  if (authority.includes(':')) return false
-  return (AIRALO_P2_FEED_REDIRECT_HOSTS as readonly string[]).includes(url.hostname)
+}
+
+export function airaloP2FeedRedirectZulaessig(wert: unknown): boolean {
+  return airaloP2FeedRedirectZiel(wert) !== null
 }
 
 /** Fester privater Snapshot-Pfad ausserhalb von Repository und Webroot. */
-export const AIRALO_P2_SNAPSHOT_PFAD = '/var/tmp/jetnity-airalo-p2/snapshot.json'
 export const AIRALO_P2_SNAPSHOT_ORDNER = '/var/tmp/jetnity-airalo-p2'
+export const AIRALO_P2_SNAPSHOT_PFAD = AIRALO_P2_SNAPSHOT_ORDNER + '/snapshot.json'
 
 const FEED_ZIEL_HOSTS = ['airalo.com', 'www.airalo.com'] as const
 

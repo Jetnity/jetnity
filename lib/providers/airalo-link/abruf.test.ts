@@ -75,3 +75,59 @@ test('R203 Grössenlimit ohne Content-Length beendet den Stream sofort', async (
   assert.equal(abgebrochen, true)
   assert.equal(teile, 3)
 })
+
+test('F204 Abruf verwirft unzulässige Location vor dem zweiten Request, auch explizites :443', async () => {
+  for (const location of [
+    'https://www.airalo.com:443/next',
+    '//drive.google.com:443/next',
+    'https://drive.google.com:8443/next',
+    'https://drive.google.com/next#x',
+    '/next#',
+    'https://user@drive.google.com/next',
+    'http://www.airalo.com/next',
+    '//example.invalid/next',
+    'https://[invalid',
+  ]) {
+    const anfragen: string[] = []
+    const ergebnis = await airaloP2FeedAbrufen({
+      umgebung: OFFEN,
+      fetchImpl: async input => {
+        anfragen.push(String(input))
+        return new Response(null, { status: 302, headers: { location } })
+      },
+    })
+    assert.equal(ergebnis.diagnose, 'WEITERLEITUNG', location)
+    assert.deepEqual(anfragen, [OFFEN.AIRALO_P2_FEED_URL], location)
+    assert.equal(ergebnis.feed, null)
+  }
+})
+
+test('F204 Abruf folgt erlaubten relativen und absoluten Zielen manuell und begrenzt', async () => {
+  const ziele = ['/next', 'https://drive.google.com/uc', '//drive.usercontent.google.com/download']
+  const anfragen: string[] = []
+  const ergebnis = await airaloP2FeedAbrufen({
+    umgebung: OFFEN,
+    jetzt: () => new Date('2026-12-29T12:00:00Z'),
+    fetchImpl: async (input, init) => {
+      assert.equal(init?.redirect, 'manual')
+      anfragen.push(String(input))
+      const location = ziele.shift()
+      return location ? new Response(null, { status: 307, headers: { location } }) : new Response(AIRALO_P2_SYNTHETISCHES_XML)
+    },
+  })
+  assert.equal(ergebnis.diagnose, 'OK')
+  assert.deepEqual(anfragen, [
+    OFFEN.AIRALO_P2_FEED_URL, 'https://www.airalo.com/next',
+    'https://drive.google.com/uc', 'https://drive.usercontent.google.com/download',
+  ])
+  let anzahl = 0
+  const schleife = await airaloP2FeedAbrufen({
+    umgebung: OFFEN,
+    fetchImpl: async () => {
+      anzahl++
+      return new Response(null, { status: 302, headers: { location: '/next' } })
+    },
+  })
+  assert.equal(schleife.diagnose, 'WEITERLEITUNG')
+  assert.equal(anzahl, 4)
+})

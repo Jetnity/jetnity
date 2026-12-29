@@ -6,7 +6,7 @@ import {
   AIRALO_P2_FEED_MAX_BYTES,
   AIRALO_P2_FEED_MAX_REDIRECTS,
   AIRALO_P2_FEED_TIMEOUT_MS,
-  airaloP2FeedRedirectZulaessig,
+  airaloP2FeedRedirectZiel,
   airaloP2FeedStartZulaessig,
 } from '@/lib/providers/airalo-link/quelle'
 import { airaloP2FeedLesen, type AiraloP2FeedLesung } from '@/lib/providers/airalo-link/parser'
@@ -104,10 +104,8 @@ export async function airaloP2FeedAbrufen(optionen: {
       })
       if (antwort.status >= 300 && antwort.status < 400) {
         void antwort.body?.cancel()
-        const ziel = antwort.headers.get('location')
-        if (!ziel) return { ok: false, diagnose: 'WEITERLEITUNG', abrufzeit: null, quelle: null, feed: null, abrufe: letzteAbrufe }
-        const absolut = new URL(ziel, aktuell).toString()
-        if (!airaloP2FeedRedirectZulaessig(absolut)) {
+        const absolut = airaloP2FeedRedirectZiel(antwort.headers.get('location'), aktuell)
+        if (!absolut) {
           return { ok: false, diagnose: 'WEITERLEITUNG', abrufzeit: null, quelle: null, feed: null, abrufe: letzteAbrufe }
         }
         aktuell = absolut
