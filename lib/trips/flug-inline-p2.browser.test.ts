@@ -97,7 +97,6 @@ function anbieterDokument(modus: Modus) {
   ${modus === 'ungueltig' ? `
   parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 12, seq: 90 }, '*')
   parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 900.5, seq: 91 }, '*')
-  parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 50000, seq: 92 }, '*')
   parent.postMessage({ type: 'anderes', status: 'hoehe', hoehe: 1800, seq: 93 }, '*')
   ` : ''}
   setTimeout(() => {
@@ -136,10 +135,32 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   return { context, page, fehler }
 }
 
+async function ladenMarke(page: Page) {
+  return page.evaluate(() => {
+    const iframe = document.querySelector('[data-organisieren-suche="fluege"] iframe.flug-frame') as HTMLIFrameElement | null
+    if (!iframe) return ''
+    const marke = `vorher-${crypto.randomUUID()}`
+    iframe.dataset.flugLadenMarke = marke
+    return marke
+  })
+}
+
+async function ladenBeginn(page: Page, vorher: string) {
+  await page.waitForFunction((marke) => {
+    const suche = document.querySelector('[data-organisieren-suche="fluege"]')
+    if (!suche) return false
+    if (suche.querySelector('[data-ladeflaeche]')) return true
+    const iframe = suche.querySelector('iframe.flug-frame') as HTMLIFrameElement | null
+    if (!iframe) return false
+    return !marke || iframe.dataset.flugLadenMarke !== marke
+  }, vorher)
+}
+
 async function suchen(page: Page) {
   assert.equal(await page.locator('iframe.flug-frame').count(), 0, 'kein Rahmen vor Suchen')
+  const vorher = await ladenMarke(page)
   await suchbereich(page).locator('button.org-go').click()
-  await suchbereich(page).locator('[data-ladeflaeche]').waitFor()
+  await ladenBeginn(page, vorher)
   const iframe = page.locator('iframe.flug-frame')
   await iframe.waitFor()
   const src = await iframe.getAttribute('src')
@@ -276,10 +297,24 @@ describe('FLUG-INLINE-P2', { timeout: 600_000 }, () => {
         assert.deepEqual(ungueltig.fehler, [])
       } finally { await ungueltig.context.close() }
 
+      const ueberlauf = await oeffnen(name, { modus: 'bereit' })
+      try {
+        await suchen(ueberlauf.page)
+        const rahmen = ueberlauf.page.frames().find(f => f.url().startsWith(ANBIETER_RAHMEN))
+        assert.ok(rahmen, 'Anbieterrahmen fehlt')
+        await rahmen!.evaluate(() => {
+          parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 20001, seq: 9999 }, '*')
+        })
+        await suchbereich(ueberlauf.page).getByText('Die Höhe der Flugangebote konnte nicht angepasst werden').waitFor()
+        assert.equal(await ueberlauf.page.locator('iframe.flug-frame').count(), 0, 'Überlauf entfernt den abgeschnittenen Rahmen')
+        assert.deepEqual(ueberlauf.fehler, [])
+      } finally { await ueberlauf.context.close() }
+
       const ohne = await oeffnen(name, { modus: 'ohne-hoehe' })
       try {
+        const vorher = await ladenMarke(ohne.page)
         await suchbereich(ohne.page).locator('button.org-go').click()
-        await suchbereich(ohne.page).locator('[data-ladeflaeche]').waitFor()
+        await ladenBeginn(ohne.page, vorher)
         await ohne.page.locator('iframe.flug-frame').waitFor()
         await suchbereich(ohne.page).getByText('Die Höhe der Flugangebote konnte nicht angepasst werden').waitFor({ timeout: 15_000 })
         assert.equal(await ohne.page.locator('iframe.flug-frame').count(), 0, 'Resize-Ausfall entfernt den abgeschnittenen Rahmen')

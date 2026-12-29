@@ -50,7 +50,7 @@ export const ORGANISIEREN_HINWEIS =
 /** Ein Satz über einer Liste externer Angebote, statt desselben Hinweises auf jeder Karte. `provision`: Die Links sind Partnerlinks. `kompakt`: Organisieren, bei der Suchüberschrift. */
 export function ExterneAngeboteHinweis({ provision = false, kompakt = false }: { provision?: boolean; kompakt?: boolean }) {
   if (kompakt) {
-    return <p data-externe-angebote="" className="mt-1 max-w-none text-meta leading-5 text-muted-foreground">
+    return <p data-externe-angebote="" className="max-w-none text-meta leading-5 text-muted-foreground">
       {ORGANISIEREN_HINWEIS}
     </p>
   }

@@ -2,10 +2,12 @@
 
 Stand: 29.12.2026  
 Branch: `fix/flug-inline-p2-20261229`  
+PR: #1422, Draft  
 Ausgangsbasis: `b57665063c86276e96be688cab128971c78c5417`  
 Aktueller `main` im Branch: `ee7178548b9050a7a081b6b765362a6af8ee3309` (AIRALO-P1 #1420, regulärer Merge)  
+Neuer `main` `a654eccc7c0de0d5d498e8be42dba3d7546909a3` ist bekannt und wird nicht synchronisiert, solange Main-CI #5495 und der Post-Merge-TL-Abschluss ausstehen.  
 Priorität: P1 · Budget: CHF 0  
-Status: Umsetzung zur unabhängigen TL-Abnahme. Kein Ready, kein Merge, kein Deploy.
+Status: FLUG-INLINE-P2-R1 zur unabhängigen TL-Nachabnahme. Kein Ready, kein Merge, kein Deploy.
 
 ## Auftrag
 
@@ -14,6 +16,8 @@ Nach ausdrücklicher Suche müssen die eingebetteten Flugangebote im normalen Se
 Sasa verzichtet auf eine eigene Sichtabnahme vor Production. Die TL-Abnahme mit echten Ergebnisnachweisen (F33) bleibt verbindlich.
 
 Zusatz FLUG-P2-QA-STABILITÄT-1: Ursache klären, warum `lib/trips/flug-inline-p1.browser.test.ts` im Fall «chromium: Premium Economy und First Class im geladenen Ergebnis» in der GitHub-CI `#angebot-stand` nach «Angebot öffnen» teils hidden lässt. Premium Economy und First Class bleiben vollständig geprüft. Keine entfernten Assertions, keine Skip-Logik, keine pauschale Timeout-Erhöhung.
+
+FLUG-INLINE-P2-R1: die drei TL-Pflichtbefunde aus CI #5493 vollständig beheben. Keine Erweiterung des Funktionsumfangs. Ausgangs-Head `ceb4ab01fda7a9b9f0ec158634c4f6793df9cbe2`, Tree `d1a35308f19f1fd5827db15230b5ba267aa637db`.
 
 ## F21 Ursachenbeweis
 
@@ -41,7 +45,7 @@ Die feste CSS-Höhe `clamp(650px, 78svh, 950px)` und die mobile `75svh`/`min-hei
 
 Die bisherige Organisieren-Hinweiszeile ist aus den fünf Suchabschnitten entfernt. Bei der Suchüberschrift steht genau: `Partnerangebote · Jetnity kann Provision erhalten.` Keine Hinweiskarte, keine Trennlinie. AGB, Datenschutz und Buchungsstatus-Hinweise sind unverändert.
 
-App und Widget-Host müssen gemeinsam freigegeben werden. Ein älterer Host ohne Höhenmeldung erfüllt den Vertrag nicht. Diese Freigabe ist nicht Teil dieses Drafts.
+App und Widget-Host müssen gemeinsam freigegeben werden. Ein älterer Host ohne Höhenmeldung erfüllt den Vertrag nicht. Ein isolierter App-Deploy mit dem alten Widget-Host ist nicht freigegeben. Diese Freigabe ist nicht Teil dieses Drafts.
 
 ## CI-Stabilität der Browsertests
 
@@ -87,13 +91,50 @@ Wenn der Playwright-Klick auf «Aktualisieren» lokal erst nach Remount-Beginn z
 
 Die CI-Spur beweist den Timeout auf dem hidden Stand nach zurückgekehrtem Klick. Die genaue Verschachtelung auf dem Runner ist lokal nicht als einzelner Lauf nachgestellt. Belegt ist das stale Bereitschaftsfenster nach dem Kabinenwechsel und dass die Originalprüfung dieses Fenster nicht an den aktuellen Suchlauf band.
 
-### Korrektur ohne Abschwächung
+## CI #5493 auf ceb4ab01f
 
-Nach «Suchen», «Aktualisieren» und «Erneut laden» wartet der Test zuerst auf die Ladefläche dieses Laufs. Danach auf die aktuelle iframe-src und Kabinenkennung, Frame-Load und Frame-URL, Überschrift und Kabine, `data-flug-hoehe`, Ende von `data-flug-phase`, Laden und Overlay weg. Erst dann folgt der sichtbare Knopf «Angebot öffnen», der Klick und das sichtbare `#angebot-stand`.
+Lauf 52436949232, historisch rot, bleibt erhalten.
 
-Die Kabinenfälle Premium Economy und First Class bleiben vollständig. Alle bisherigen Assertions bleiben. Der Standard-Timeout bleibt 30000 ms. Es gibt keine Skip-Logik und keinen Retry. `context.setDefaultTimeout(30_000)` entspricht dem bisherigen Playwright-Standard.
+- Official-Truth S1–S4: `docs/ACTIVE_WORK_STATUS.md` hatte Blob `2dbf8fd7…` statt Pin `90bb112f8006faf5285d51b9fcfeb2183556beb8`.
+- P1-Fall «Flugsuche lädt den Rahmen erst nach «Suchen» und bleibt im Seitenfluss»: Timeout, weil `ladenBeginn()` nur auf sichtbares Overlay wartete. Ein schneller Lauf kann das Overlay schon wieder entfernt haben.
+- Bedienung `chromium-390x844-light-100-fluege`: Suche beginnt erst bei `798.46875px`. Grenze ist `oben + 60 <= 844`, also 784 px. Dieselbe CI-Schriftmetrik ist lokal mit DejaVu Sans reproduziert.
 
-Die P2-Sichtmatrix bleibt hinter `FLUG_INLINE_P2_VISUAL=1`.
+## FLUG-INLINE-P2-R1
+
+### R1.1 Schutzkorridor
+
+`docs/ACTIVE_WORK_STATUS.md` ist bytegleich auf Main-Blob `90bb112f8006faf5285d51b9fcfeb2183556beb8` zurückgesetzt. Fortschritt steht nur in diesem Bericht. Die vier Official-Truth-Schutztests und ihre Hash-Pins sind unverändert.
+
+### R1.2 Browserstabilität
+
+`ladenBeginn()` in P1 und P2 markiert den vorherigen iframe und akzeptiert danach die Ladefläche dieses Laufs oder einen ersetzten Rahmen. Das gilt auch bei gleicher URL, weil «Aktualisieren» über `key={url:lauf}` und «Erneut laden» über `versuch` den iframe ersetzen. Ein fertiger Schnelllauf verpasst die Warte nicht mehr.
+
+`bereitWarten` verlangt weiter aktuelle src/Kabine, Frame-Load und Frame-URL, Überschrift, `data-flug-hoehe`, Ende von Ladephase, Laden und Overlay. Angebotsschaltflächen werden erst danach bedient. Economy, Premium Economy, Business und First Class, Fehler, Aktualisierung, Wiederholung, Datenschutz und Tastatur bleiben geprüft. Timeout bleibt 30000 ms. Kein Skip, kein Retry, keine abgeschwächte Assertion.
+
+Schneller Standardlauf 40 ms und kontrolliert langsamer Lauf 26 s sind getrennt nachgewiesen.
+
+### R1.3 Mobile Darstellung
+
+Der kompakte Hinweis bleibt unmittelbar nach der Suchüberschrift. Die Karte hat keinen zusätzlichen oberen Abstand mehr. Wortlaut unverändert: `Partnerangebote · Jetnity kann Provision erhalten.`
+
+390 × 844 px, erstes Suchfeld `.sl`:
+
+| Schrift | vorher | nachher | Grenze |
+| --- | --- | --- | --- |
+| Standard lokal | 678.140625 | 658.140625 | 784 |
+| DejaVu Sans, CI-nah | 798.46875 | 778.46875 | 784 |
+
+Die Bedienungsmatrix einschliesslich 200 % Schrift ist unverändert. Messbedingungen des Bedienungstests sind unverändert.
+
+Vorher/Nachher: `/opt/cursor/artifacts/flug-inline-p2/r1/vorher/` und `/opt/cursor/artifacts/flug-inline-p2/r1/nachher-final/`.
+
+### Höhenkappe 20000 px
+
+Vorher klemmte `bootstrap.js` eine gemessene Inhaltshöhe über 20000 still auf 20000. Probe mit 21000 px Inhalt: Host meldete `hoehe: 20000`, kein Fehler. Der Parent akzeptierte 20000 als gültig. `.flug-frame { overflow: hidden }` hätte den Rest abgeschnitten. Eine gültige Höhenmeldung allein war deshalb kein Nachweis für vollständig sichtbare Angebote.
+
+Jetzt sendet der Host keine nach unten geklemmte Höhe. Liegt die Messung über 20000, meldet er `fehler` und stoppt. Eine sonst gültige Höhenmeldung über 20000 lässt Jetnity den Resize-Ausfall zeigen und den Rahmen entfernen. Echte F33-Höhen lagen bei etwa 2396–2614 px, weit unter der Kappe.
+
+Nachweise: `/opt/cursor/artifacts/flug-inline-p2/r1/hoehe-kappe/vorher-kappe.json` und `nachher-kappe.json`.
 
 ## Nachweise
 
@@ -112,36 +153,39 @@ Filter «Direkt» in Chromium 1280: Höhe 2434 → 1137. Mobile Filter öffnen �
 
 Nachher-Nachweise: `/opt/cursor/artifacts/flug-inline-p2/f33-nachher/`.  
 Responsive Simulationsmatrix Chromium und WebKit, 1440/1280/768/390/375, hell und dunkel: `/opt/cursor/artifacts/flug-inline-p2/f32/`.  
-QA-Stabilität: `/opt/cursor/artifacts/flug-inline-p2/qa-stabilitaet/` und `/opt/cursor/artifacts/flug-inline-p2/p1-race/`.
+QA-Stabilität: `/opt/cursor/artifacts/flug-inline-p2/qa-stabilitaet/` und `/opt/cursor/artifacts/flug-inline-p2/p1-race/`.  
+R1: `/opt/cursor/artifacts/flug-inline-p2/r1/`.
 
 Simulation und echte Anbieterprüfung sind getrennt. Die Werkbank fängt den Anbieterrahmen ab. Die echte Prüfung nutzt den lokalen Widget-Host und die freigegebene Travelpayouts-Widget-Nutzung.
 
 ## Tests
 
-Nach dem regulären Merge von `main` `ee7178548b9050a7a081b6b765362a6af8ee3309`, ohne Retry:
+R1 lokal, ohne Retry, ohne Main-Sync auf `a654eccc`:
 
-- Fall «Premium Economy und First Class»: 5/5 PASS
-- Derselbe Fall unter vier CPU-Lastprozessen: 5/5 PASS
-- Volle P1-Suite Chromium unter derselben Last: 6/6 PASS
+- Official-Truth S1 10/10, S2 16/16, S3 12/12, S4 18/18 PASS. `docs/ACTIVE_WORK_STATUS.md` Blob `90bb112f8006faf5285d51b9fcfeb2183556beb8`.
+- Fall «Flugsuche lädt den Rahmen erst nach «Suchen»»: 5/5 PASS normal, 5/5 PASS unter vier CPU-Lastprozessen
+- Fall «Premium Economy und First Class»: 5/5 PASS normal, 5/5 PASS unter derselben Last
+- Volle P1-Suite Chromium unter Last: 6/6 PASS
+- Schneller Lauf PASS, kontrolliert langsamer Lauf PASS
 - P1+P2 Chromium: 9/9 PASS
 - P1+P2 Chromium und Playwright-WebKit: 18/18 PASS
 - Organisieren-Bedienung Chromium: 8/8 PASS
-- AIRALO-P1 Browser Chromium: 26/26 PASS
-- Travelpayouts `suche.test.ts`, `rahmen.test.ts`, `bootstrap.test.ts` plus die drei Hinweis-Assertions: 34/34 PASS
+- AIRALO-P1 Browser Chromium: 26/26 PASS, Zustand `PREPARED_DISABLED`
+- Travelpayouts `suche.test.ts`, `rahmen.test.ts`, `bootstrap.test.ts` plus Hinweis- und AIRALO-Vertragstests: PASS
 - `typecheck`: PASS
-- `lint`: 0 Fehler, 228 bestehende Warnungen
+- `lint`: 0 Fehler, 228 bestehende Warnungen nach Entfernen der temporären Messskripte
 - `check:exports`, `check:dead`, `check:deps`, `check:api-schutz`, `check:schema-bezug`: PASS
 - Production-Build: PASS (`NODE_OPTIONS=--max-old-space-size=6144 npm run build`, Exit 0)
 
-Drei bestehende Tests ausserhalb des genannten Schreibkorridors prüften den ersetzten Hinweiswortlaut bzw. die alte Lage unter der Suchkarte. Ohne diese Anpassung wäre F35 nicht grün. Geändert sind nur die betroffenen Assertions:
+Drei bestehende Tests ausserhalb des genannten Schreibkorridors prüften den ersetzten Hinweiswortlaut bzw. die alte Lage unter der Suchkarte. Ohne diese Anpassung wäre F35 nicht grün. Geändert sind nur die betroffenen Assertions, in R1 unverändert:
 
 - `lib/trips/angebot-buchung-anzeige.test.ts`
 - `lib/trips/organisieren/navigation-eigene-reise.test.ts`
 - `lib/providers/discovercars/affiliate/links.test.ts`
 
-`docs/ACTIVE_WORK_STATUS.md` ist wegen der Fortschreibungspflicht ergänzt.
+`docs/ACTIVE_WORK_STATUS.md` ist in R1 nicht fortgeschrieben.
 
-Main-CI #5492 auf `ee717854` ist SUCCESS. Die Exact-Head-CI dieses Drafts steht im PR, sobald der Head gepusht ist.
+Main-CI #5492 auf `ee717854` war SUCCESS. Main-CI #5495 auf `a654eccc` und der Post-Merge-TL-Abschluss stehen aus. Die Exact-Head-CI dieses Drafts steht im PR, sobald der Head gepusht ist. Historischer roter Lauf #5493 bleibt erhalten.
 
 ## Grenzen
 
@@ -150,7 +194,8 @@ Main-CI #5492 auf `ee717854` ist SUCCESS. Die Exact-Head-CI dieses Drafts steht 
 - Physisches iPhone/Safari ist nicht Teil dieses Nachweises. Playwright-WebKit ist kein natives Safari.
 - Keine ENV-, DNS-, Vercel-, Production-, Datenbank- oder Auth-Änderung.
 - `ARCHITECTURE.md` und `DECISIONS.md` sind im genannten Schreibkorridor nicht enthalten. Der Höhenvertrag steht in diesem Bericht und in `widgets/travelpayouts/README.md`.
+- Kein Main-Sync auf `a654eccc`, bis Main-CI #5495 und der Post-Merge-TL-Abschluss vorliegen.
 
 ## Nächster Schritt
 
-STOP zur unabhängigen TL-Exact-Head-Abnahme. Kein Ready, kein Merge.
+STOP zur unabhängigen TL-Exact-Head-Nachabnahme. Kein Ready, kein Merge, kein Deploy.

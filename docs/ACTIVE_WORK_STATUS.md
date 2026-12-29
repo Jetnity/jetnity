@@ -1,17 +1,5 @@
 # Jetnity – Active Work Status
 
-## 29.12.2026 — FLUG-INLINE-P2, Draft
-
-TL-Auftrag «Jetnity Arbeitsplan Update 15» plus FLUG-P2-QA-STABILITÄT-1. Branch `fix/flug-inline-p2-20261229`. Ausgangsbasis `b57665063`. `main` `ee7178548b9050a7a081b6b765362a6af8ee3309` (AIRALO-P1 #1420) per regulärem Merge enthalten. P1, CHF 0. Kein Ready, kein Merge, kein Deploy.
-
-Nach ausdrücklicher Suche folgen die Flugangebote der gemeldeten Inhaltshöhe. Ein Seiten-Scroll, kein inneres Scrollfenster. Isolierter Widget-Host, Höhenvertrag, vier Kabinen, kompakter Partnerhinweis bei der Suchüberschrift. STOP-Bedingung innerer Anbieterscroll ist nicht eingetreten.
-
-QA-Stabilität: CI-Lauf 52411203171 liess `#angebot-stand` nach «Angebot öffnen» 30 s hidden. Die Originalprüfung band Bereitschaft nicht an den aktuellen Suchlauf. Der Test wartet jetzt auf Ladefläche, aktuelle src/Kabine, Frame-Load, Höhe und Overlay-Ende. Assertions unverändert, Timeout 30000 ms, kein Skip, kein Retry.
-
-Lokal nach dem Main-Sync PASS: Kabinenfall 5/5, unter Last 5/5 plus volle P1, Chromium P1+P2 9/9, Chromium+WebKit 18/18, Bedienung 8/8, AIRALO 26/26, typecheck, lint 0 Fehler, `check:*`, Production-Build. Exact-Head-CI steht im PR. [Bericht](WORKSPACE_FLUG_INLINE_P2_2026-12-29.md).
-
-Nächster Schritt: STOP zur unabhängigen TL-Exact-Head-Abnahme.
-
 ## 25.12.2026 — Gesamt-Überarbeitung auf ruhige Hell/Dunkel-Oberfläche, Draft
 
 PO-Direktauftrag vom 25.12.2026. Branch `cursor/jetnity-airbnb-overhaul-20261225-7fdb`, `main` `5d2f89c8` enthalten. ADR-0281. Startseite, öffentliche Seiten, Planen, Reisen, Konto, Übersicht, Reiseplan, Organisieren, Vorbereitung, Einreise und Reise ändern folgen zwei neutrale Darstellungen. Die vier Live-Mängel der Übersicht sind behoben: keine leeren Spalten, ein kurzer Pflichthinweis, offene Punkte nur unter «Als Nächstes», Länder einmal. Kunden-UI ohne «KI», Schweizer `ss`. Keine Änderung an CI-Workflow, Datenbank, RLS, Auth, 2FA oder Admin. CHF 0. Kein Ready, kein Merge, kein Deploy.

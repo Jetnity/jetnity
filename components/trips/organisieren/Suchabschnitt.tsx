@@ -13,7 +13,7 @@ export default function Suchabschnitt({ titel, satz, children }: { titel: string
       <h2 id={id} className="text-title text-foreground">{titel}</h2>
       <ExterneAngeboteHinweis kompakt />
       {satz ? <p className="mt-1 max-w-prose text-body text-muted-foreground" data-organisieren-stand="">{satz}</p> : null}
-      <div className="org-karte mt-4 min-w-0 rounded-card border border-border bg-card p-4 sm:p-6">
+      <div className="org-karte min-w-0 rounded-card border border-border bg-card p-4 sm:p-6">
         {children}
       </div>
     </section>

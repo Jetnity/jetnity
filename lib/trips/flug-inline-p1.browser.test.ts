@@ -163,8 +163,32 @@ function kabinenCode(klasse: string) {
   return klasse === 'Premium Economy' ? 'w' : klasse === 'Business' ? 'c' : klasse === 'First Class' ? 'f' : ''
 }
 
-async function ladenBeginn(page: Page) {
-  await suchbereich(page, 'fluege').locator('[data-ladeflaeche]').waitFor()
+async function ladenMarke(page: Page) {
+  return page.evaluate(() => {
+    const iframe = document.querySelector('[data-organisieren-suche="fluege"] iframe.flug-frame') as HTMLIFrameElement | null
+    if (!iframe) return ''
+    const marke = `vorher-${crypto.randomUUID()}`
+    iframe.dataset.flugLadenMarke = marke
+    return marke
+  })
+}
+
+/** Overlay dieses Laufs oder bereits ersetzter Rahmen. Ein fertiger Schnelllauf darf die Warte nicht verpassen. */
+async function ladenBeginn(page: Page, vorher: string) {
+  await page.waitForFunction((marke) => {
+    const suche = document.querySelector('[data-organisieren-suche="fluege"]')
+    if (!suche) return false
+    if (suche.querySelector('[data-ladeflaeche]')) return true
+    const iframe = suche.querySelector('iframe.flug-frame') as HTMLIFrameElement | null
+    if (!iframe) return false
+    return !marke || iframe.dataset.flugLadenMarke !== marke
+  }, vorher)
+}
+
+async function ladenAusloesen(page: Page, aktion: () => Promise<unknown>) {
+  const vorher = await ladenMarke(page)
+  await aktion()
+  await ladenBeginn(page, vorher)
 }
 
 async function rahmenBereit(page: Page, klasse?: string) {
@@ -326,8 +350,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         const suche = suchbereich(page, 'fluege')
         assert.equal(await suche.locator('button.org-go').innerText(), 'Suchen')
         assert.equal(await page.locator('iframe.flug-frame').count(), 0)
-        await suche.locator('button.org-go').click()
-        await ladenBeginn(page)
+        await ladenAusloesen(page, () => suche.locator('button.org-go').click())
         await bereitWarten(page, 'Economy')
         await ergebnissePruefen(page, `${name}-nach-suche`)
         await angebotBedienen(page, 'Economy')
@@ -340,8 +363,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
           return Boolean(wrap && (wrap === document.activeElement || wrap.contains(document.activeElement)))
         }), true, 'Fokus liegt im Ergebnisbereich')
 
-        await suche.getByRole('button', { name: 'Flugangebote erneut laden' }).click()
-        await ladenBeginn(page)
+        await ladenAusloesen(page, () => suche.getByRole('button', { name: 'Flugangebote erneut laden' }).click())
         await bereitWarten(page, 'Economy')
         assert.equal(await suche.locator('iframe.flug-frame').count(), 1, 'Erneut laden hält genau einen Rahmen')
         await angebotBedienen(page, 'Economy')
@@ -350,8 +372,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         await suche.getByRole('button', { name: 'Erwachsene hinzufügen' }).click()
         await suche.getByRole('button', { name: 'Übernehmen' }).click()
         await suche.getByRole('status').filter({ hasText: 'Du hast die Suche geändert' }).waitFor()
-        await suche.locator('button.org-go').click()
-        await ladenBeginn(page)
+        await ladenAusloesen(page, () => suche.locator('button.org-go').click())
         await bereitWarten(page)
         const zweite = await suche.locator('iframe.flug-frame').getAttribute('src')
         assert.notEqual(zweite, erste, 'Aktualisieren lädt die geänderte Suche')
@@ -376,13 +397,11 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       const fehlerfall = await oeffnen(name, { rahmen: true, modus: 'fehler' })
       try {
         const suche = suchbereich(fehlerfall.page, 'fluege')
-        await suche.locator('button.org-go').click()
-        await ladenBeginn(fehlerfall.page)
+        await ladenAusloesen(fehlerfall.page, () => suche.locator('button.org-go').click())
         await suche.getByRole('status').filter({ hasText: 'konnte nicht geöffnet werden' }).waitFor()
         assert.equal(await suche.locator('iframe.flug-frame').count(), 0, 'Fehler entfernt den Rahmen')
         fehlerfall.steuerung.modus = 'bereit'
-        await suche.getByRole('button', { name: 'Flugangebote erneut laden' }).click()
-        await ladenBeginn(fehlerfall.page)
+        await ladenAusloesen(fehlerfall.page, () => suche.getByRole('button', { name: 'Flugangebote erneut laden' }).click())
         await bereitWarten(fehlerfall.page, 'Economy')
         await angebotBedienen(fehlerfall.page, 'Economy')
         assert.deepEqual(fehlerfall.fehler, [])
@@ -391,8 +410,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       const langsam = await oeffnen(name, { rahmen: true, modus: 'langsam' })
       try {
         const suche = suchbereich(langsam.page, 'fluege')
-        await suche.locator('button.org-go').click()
-        await ladenBeginn(langsam.page)
+        await ladenAusloesen(langsam.page, () => suche.locator('button.org-go').click())
         await suche.locator('iframe.flug-frame').waitFor()
         await suche.getByRole('status').filter({ hasText: 'Das Laden dauert länger' }).waitFor({ timeout: 30_000 })
         await bereitWarten(langsam.page, 'Economy')
@@ -411,8 +429,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
           await fenster.getByRole('button', { name: klasse, exact: true }).click()
           await fenster.getByRole('button', { name: 'Übernehmen', exact: true }).click()
           assert.equal(await page.locator('iframe.flug-frame').count(), klasse === 'Premium Economy' ? 0 : 1)
-          await suche.locator('button.org-go').click()
-          await ladenBeginn(page)
+          await ladenAusloesen(page, () => suche.locator('button.org-go').click())
           await bereitWarten(page, klasse)
           const src = await suche.locator('iframe.flug-frame').getAttribute('src')
           assert.match(new URL(src!).searchParams.get('flightSearch')!, new RegExp(code + '\\d+$'))
@@ -448,8 +465,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       const widerruf = await oeffnen(name, { rahmen: true, cmp: 'allow' })
       try {
         const suche = suchbereich(widerruf.page, 'fluege')
-        await suche.locator('button.org-go').click()
-        await ladenBeginn(widerruf.page)
+        await ladenAusloesen(widerruf.page, () => suche.locator('button.org-go').click())
         await bereitWarten(widerruf.page)
         await cmpSetzen(widerruf.page, false)
         await widerruf.page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
@@ -463,8 +479,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       const { context, page, fehler } = await oeffnen(name, { rahmen: true })
       try {
         const suche = suchbereich(page, 'fluege')
-        await suche.locator('button.org-go').click()
-        await ladenBeginn(page)
+        await ladenAusloesen(page, () => suche.locator('button.org-go').click())
         await bereitWarten(page)
         const erneut = suche.getByRole('button', { name: 'Flugangebote erneut laden' })
         await erneut.waitFor()
@@ -478,8 +493,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         })
         assert.equal(ring.visible, true, 'Tastaturfokus')
         assert.ok(ring.outline !== 'none' || ring.shadow !== 'none', `sichtbarer Fokus ${JSON.stringify(ring)}`)
-        await page.keyboard.press('Enter')
-        await ladenBeginn(page)
+        await ladenAusloesen(page, () => page.keyboard.press('Enter'))
         await bereitWarten(page)
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
@@ -490,8 +504,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         for (const [breite, hoehe] of FENSTER) for (const thema of ['light', 'dark'] as const) {
           const { context, page, fehler } = await oeffnen(name, { rahmen: true, breite, hoehe, thema })
           try {
-            await suchbereich(page, 'fluege').locator('button.org-go').click()
-            await ladenBeginn(page)
+            await ladenAusloesen(page, () => suchbereich(page, 'fluege').locator('button.org-go').click())
             await bereitWarten(page, 'Economy')
             await ergebnissePruefen(page, `${name}-${breite}-${thema}-geladen`)
             await ergebnisSichtbar(page, `${name}-${breite}-${thema}-viewport`)
@@ -508,8 +521,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
             await suche.locator('.sl-flaeche').waitFor()
             await suche.locator('.sl-flaeche').getByRole('button', { name: klasse, exact: true }).click()
             await suche.locator('.sl-flaeche').getByRole('button', { name: 'Übernehmen', exact: true }).click()
-            await suche.locator('button.org-go').click()
-            await ladenBeginn(page)
+            await ladenAusloesen(page, () => suche.locator('button.org-go').click())
             await bereitWarten(page, klasse)
             await ergebnisSichtbar(page, `${name}-${klasse}-geladen`)
             await beleg(page, `${name}-${breite}-${thema}-${klasse.replace(' ', '-').toLowerCase()}-geladen`, true)

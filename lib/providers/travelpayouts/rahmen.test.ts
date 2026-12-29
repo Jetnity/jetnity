@@ -5,6 +5,7 @@ import {
   FLUG_HOEHE_MAX,
   FLUG_HOEHE_MIN,
   flugRahmenHoehe,
+  flugRahmenHoeheUeberlauf,
   flugRahmenNachricht,
 } from './rahmen'
 
@@ -58,4 +59,14 @@ test('implausible, stale-shaped or extra height payloads are rejected', () => {
     flugRahmenHoehe(ereignis({ ...basis, hoehe: FLUG_HOEHE_MAX, seq: 9 }), source, origin),
     { hoehe: FLUG_HOEHE_MAX, seq: 9 },
   )
+})
+
+test('a height above the contract cap is overflow, not a usable clipped height', () => {
+  const basis = { type: 'jetnity-flight-widget', status: 'hoehe', hoehe: FLUG_HOEHE_MAX + 1, seq: 3 }
+  assert.deepEqual(flugRahmenHoeheUeberlauf(ereignis(basis), source, origin), { hoehe: FLUG_HOEHE_MAX + 1, seq: 3 })
+  assert.equal(flugRahmenHoehe(ereignis(basis), source, origin), null)
+  assert.equal(flugRahmenHoeheUeberlauf(ereignis({ ...basis, hoehe: FLUG_HOEHE_MAX }), source, origin), null)
+  assert.equal(flugRahmenHoeheUeberlauf(ereignis({ ...basis, hoehe: 900.5 }), source, origin), null)
+  assert.equal(flugRahmenHoeheUeberlauf(ereignis(basis, { origin: 'https://attacker.example' }), source, origin), null)
+  assert.equal(flugRahmenHoeheUeberlauf(ereignis({ ...basis, extra: true }), source, origin), null)
 })

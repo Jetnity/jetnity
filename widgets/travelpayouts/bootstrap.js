@@ -62,13 +62,17 @@ function inhaltHoehe() {
   laufen(document)
   const hoehe = Math.ceil(max)
   if (hoehe < HOEHE_MIN) return HOEHE_MIN
-  if (hoehe > HOEHE_MAX) return HOEHE_MAX
   return hoehe
 }
 
 function hoeheMelden() {
   if (beendet || !parentOrigin || window.parent === window) return
   const hoehe = inhaltHoehe()
+  if (hoehe > HOEHE_MAX) {
+    report('fehler')
+    stoppen()
+    return
+  }
   if (hoehe === letzteHoehe) return
   letzteHoehe = hoehe
   seq += 1

@@ -101,6 +101,36 @@ export function flugRahmenHoehe(
   return { hoehe: daten.hoehe, seq: daten.seq }
 }
 
+/** Otherwise valid height above the contract cap. Must fail closed, never clip. */
+export function flugRahmenHoeheUeberlauf(
+  event: Pick<MessageEvent, 'origin' | 'source' | 'data'>,
+  quelle: Window | null,
+  origin: string,
+): { hoehe: number; seq: number } | null {
+  if (!gleicheQuelle(event, quelle, origin) || !objektDaten(event.data))
+    return null
+  const daten = event.data
+  if (daten.status !== 'hoehe') return null
+  const schluessel = Object.keys(daten)
+  if (
+    schluessel.length !== 4 ||
+    !schluessel.every((key) =>
+      key === 'type' || key === 'status' || key === 'hoehe' || key === 'seq',
+    )
+  )
+    return null
+  if (
+    typeof daten.hoehe !== 'number' ||
+    typeof daten.seq !== 'number' ||
+    !Number.isInteger(daten.hoehe) ||
+    !Number.isInteger(daten.seq) ||
+    daten.seq < 1 ||
+    daten.hoehe <= FLUG_HOEHE_MAX
+  )
+    return null
+  return { hoehe: daten.hoehe, seq: daten.seq }
+}
+
 export function flugRahmen(
   host: HTMLElement,
   url: string,
@@ -186,6 +216,11 @@ export function flugRahmen(
   }
   const nachricht = (e: MessageEvent) => {
     if (beendet) return
+    const ueberlauf = flugRahmenHoeheUeberlauf(e, frame.contentWindow, target.origin)
+    if (ueberlauf) {
+      hoeheFehler()
+      return
+    }
     const hoehe = flugRahmenHoehe(e, frame.contentWindow, target.origin)
     if (hoehe) {
       pruefen()

@@ -42,3 +42,9 @@ test('widget host reports only height, readiness or error and cleans observers',
   assert.match(quelle, /shadowRoot/)
   assert.doesNotMatch(quelle, /c\?\[1-9\]/)
 })
+
+test('widget host does not clamp a taller document down to the height cap', () => {
+  assert.doesNotMatch(quelle, /if \(hoehe > HOEHE_MAX\) return HOEHE_MAX/)
+  assert.match(quelle, /if \(hoehe > HOEHE_MAX\)/)
+  assert.match(quelle, /report\('fehler'\)/)
+})
