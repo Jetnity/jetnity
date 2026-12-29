@@ -51,10 +51,11 @@ export default function Flugergebnisse({ suche }: { suche: FlugSuchauftrag }) {
         </button>
       </div>
       {phase !== 'bereit' && (
-        <div className="mt-3 text-body text-foreground" role="status">
+        <div className="mt-3 text-body text-foreground" role="status" data-flug-phase={phase}>
           {phase === 'laedt' && 'Flugsuche wird geöffnet …'}
           {phase === 'langsam' && 'Das Laden dauert länger. Du kannst die Suche erneut laden.'}
           {phase === 'fehler' && 'Die Flugsuche konnte nicht geöffnet werden. Bitte versuche es erneut.'}
+          {phase === 'hoehe-fehler' && 'Die Höhe der Flugangebote konnte nicht angepasst werden. Bitte lade die Suche erneut.'}
           {phase === 'datenschutz' && 'Die Flugsuche ist durch deine Datenschutzeinstellungen deaktiviert. Passe sie an und lade die Suche erneut.'}
         </div>
       )}

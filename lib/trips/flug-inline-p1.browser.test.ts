@@ -11,8 +11,9 @@ import { ANBIETER_RAHMEN, bundeln, dokument, projektCss } from '@/lib/ui/workspa
 
 /**
  * FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5: Flugangebote im Seitenfluss, ein kompakter Hinweis
- * unter jeder Organisieren-Suchkarte. Anbieterrahmen werden abgefangen; keine echte Anbieterabfrage.
- * Der simulierte Rahmen meldet `bereit` und zeigt synthetische, bedienbare Angebote.
+ * bei der Suchüberschrift. Anbieterrahmen werden abgefangen; keine echte Anbieterabfrage.
+ * Der simulierte Rahmen meldet `bereit` und die Inhaltshöhe und zeigt synthetische, bedienbare Angebote.
+ * CI startet nur Chromium; Playwright-WebKit bleibt über ORGANISIEREN_WEBKIT=1 lokal.
  */
 const REITER = [
   ['fluege', 'Flüge'], ['unterkunft', 'Unterkunft'], ['aktivitaeten', 'Aktivitäten'], ['mietwagen', 'Mietwagen'], ['verbindungen', 'Verbindungen'],
@@ -70,12 +71,26 @@ function anbieterDokument(url: URL, modus: RahmenModus) {
     <p id="angebot-stand" hidden>Angebot gewählt</p>
   </article>
   <script>
+    let seq = 0
+    const melden = () => {
+      seq += 1
+      let max = 0
+      for (const el of document.querySelectorAll('body, body *')) {
+        const rect = el.getBoundingClientRect()
+        max = Math.max(max, rect.bottom + (window.scrollY || 0))
+      }
+      const hoehe = Math.max(80, Math.ceil(max))
+      parent.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe, seq }, '*')
+    }
     document.getElementById('angebot').addEventListener('click', () => {
       document.getElementById('angebot-stand').hidden = false
       document.body.dataset.geoeffnet = '1'
+      melden()
     })
+    melden()
     setTimeout(() => {
       parent.postMessage({ type: 'jetnity-flight-widget', status: ${JSON.stringify(status)} }, '*')
+      melden()
     }, ${delay})
   </script>
 </body></html>`
@@ -103,6 +118,7 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
     localStorage.setItem('jetnity:workspace-theme:v1', thema)
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(trip))
   }, { trip: kuenftigeReise(), thema: opt.thema ?? 'light', key: SPEICHER })
+  context.setDefaultTimeout(30_000)
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
   await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=${opt.rahmen === false ? 0 : 1}`)
@@ -143,20 +159,64 @@ async function beleg(page: Page, name: string, voll = true) {
   await page.screenshot({ path: join(EVIDENCE, `${name}.png`), fullPage: voll })
 }
 
+function kabinenCode(klasse: string) {
+  return klasse === 'Premium Economy' ? 'w' : klasse === 'Business' ? 'c' : klasse === 'First Class' ? 'f' : ''
+}
+
+async function ladenBeginn(page: Page) {
+  await suchbereich(page, 'fluege').locator('[data-ladeflaeche]').waitFor()
+}
+
+async function rahmenBereit(page: Page, klasse?: string) {
+  const suche = suchbereich(page, 'fluege')
+  const iframe = suche.locator('iframe.flug-frame')
+  await iframe.waitFor()
+  if (klasse) {
+    const code = kabinenCode(klasse)
+    await page.waitForFunction(({ erwartet, origin }) => {
+      const el = document.querySelector('[data-organisieren-suche="fluege"] iframe.flug-frame') as HTMLIFrameElement | null
+      if (!el) return false
+      try {
+        const url = new URL(el.src)
+        if (url.origin !== origin) return false
+        const treffer = /([wcf]?)(\d+)$/.exec(url.searchParams.get('flightSearch') ?? '')
+        return Boolean(treffer && (treffer[1] ?? '') === erwartet)
+      } catch {
+        return false
+      }
+    }, { erwartet: code, origin: ANBIETER_RAHMEN })
+  }
+  const src = await iframe.getAttribute('src')
+  assert.ok(src && src.startsWith(ANBIETER_RAHMEN), String(src))
+  const frame = page.frames().find(f => f.url() === src) ?? await (await iframe.elementHandle())?.contentFrame()
+  assert.ok(frame, 'aktueller Ergebnisrahmen fehlt')
+  await frame.waitForLoadState('load')
+  await frame.waitForURL(src)
+}
+
 async function bereitWarten(page: Page, klasse?: string) {
   const suche = suchbereich(page, 'fluege')
-  await suche.locator('iframe.flug-frame').waitFor()
+  await rahmenBereit(page, klasse)
   await rahmenInhalt(page).getByRole('heading', { name: 'Synthetische Flugangebote' }).waitFor()
+  if (klasse) assert.equal(await rahmenInhalt(page).locator('[data-synth-kabine]').innerText(), `Klasse: ${klasse}`)
+  await suche.locator('iframe.flug-frame[data-flug-hoehe]').waitFor()
+  await suche.locator('[data-flug-phase]').waitFor({ state: 'hidden' })
   await suche.getByText('Flugsuche wird geöffnet …').waitFor({ state: 'hidden' })
   assert.equal(await suche.getByText('Flugsuche wird geöffnet …').count(), 0, 'Ladeplatzhalter ist weg')
   assert.equal(await suche.locator('[data-ladeflaeche]').count(), 0, 'Ladefläche ist weg')
-  if (klasse) assert.equal(await rahmenInhalt(page).locator('[data-synth-kabine]').innerText(), `Klasse: ${klasse}`)
+  assert.equal(await suche.locator('[data-flug-phase]').count(), 0, 'Ergebnisrahmen ist bereit')
+  assert.equal(await suche.getByText('Die Höhe der Flugangebote konnte nicht angepasst werden').count(), 0, 'Höhe wurde angepasst')
+  const src = await suche.locator('iframe.flug-frame').getAttribute('src')
+  assert.ok(src && page.frames().some(f => f.url() === src), 'Interaktion gilt dem aktuellen Rahmen')
 }
 
-async function angebotBedienen(page: Page) {
+async function angebotBedienen(page: Page, klasse?: string) {
+  await bereitWarten(page, klasse)
   const rahmen = rahmenInhalt(page)
-  await rahmen.getByRole('button', { name: 'Angebot öffnen' }).click()
-  await rahmen.getByText('Angebot gewählt').waitFor()
+  const knopf = rahmen.getByRole('button', { name: 'Angebot öffnen' })
+  await knopf.waitFor({ state: 'visible' })
+  await knopf.click()
+  await rahmen.locator('#angebot-stand').waitFor({ state: 'visible' })
 }
 
 async function hinweisPruefen(page: Page, key: Kategorie, kontext: string) {
@@ -166,23 +226,25 @@ async function hinweisPruefen(page: Page, key: Kategorie, kontext: string) {
   assert.equal(await hinweis.count(), 1, `${kontext}: genau ein allgemeiner Hinweis`)
   assert.equal((await hinweis.innerText()).trim(), HINWEIS, `${kontext}: Wortlaut`)
   assert.equal(await karte.locator('[data-externe-angebote]').count(), 0, `${kontext}: Hinweis nicht in der Karte`)
-  assert.doesNotMatch(await karte.innerText(), /Preise und Verfügbarkeit|Buchung erst mit Anbieterbestätigung|Provision erhalten/)
+  assert.doesNotMatch(await karte.innerText(), /Partnerangebote|Provision erhalten|Preise und Verfügbarkeit|Buchung erst mit Anbieterbestätigung/)
   const stil = await hinweis.evaluate(el => {
     const s = getComputedStyle(el)
-    return { border: s.borderTopWidth, bg: s.backgroundColor, vorher: el.previousElementSibling?.className ?? '' }
+    return { border: s.borderTopWidth, bg: s.backgroundColor, vorher: el.previousElementSibling?.tagName ?? '' }
   })
   assert.equal(stil.border, '0px', `${kontext}: kein Rahmen`)
-  assert.match(stil.vorher, /org-karte/, `${kontext}: Hinweis steht direkt unter der Karte`)
+  assert.equal(stil.vorher, 'H2', `${kontext}: Hinweis steht bei der Suchüberschrift`)
   const lage = await suche.evaluate(root => {
     const hinweisEl = root.querySelector('[data-externe-angebote]')
+    const titel = root.querySelector('h2')
     const karteEl = root.querySelector('.org-karte')
-    if (!hinweisEl || !karteEl) return { unter: false, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+    if (!hinweisEl || !titel || !karteEl) return { beiTitel: false, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
     return {
-      unter: hinweisEl.getBoundingClientRect().top >= karteEl.getBoundingClientRect().bottom - 1,
+      beiTitel: hinweisEl.getBoundingClientRect().top >= titel.getBoundingClientRect().bottom - 1
+        && hinweisEl.getBoundingClientRect().bottom <= karteEl.getBoundingClientRect().top + 1,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }
   })
-  assert.equal(lage.unter, true, `${kontext}: Hinweis unterhalb der Karte`)
+  assert.equal(lage.beiTitel, true, `${kontext}: Hinweis bei der Suchüberschrift`)
   assert.ok(lage.overflow <= 0, `${kontext}: horizontaler Überlauf ${lage.overflow}px`)
 }
 
@@ -265,9 +327,10 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         assert.equal(await suche.locator('button.org-go').innerText(), 'Suchen')
         assert.equal(await page.locator('iframe.flug-frame').count(), 0)
         await suche.locator('button.org-go').click()
+        await ladenBeginn(page)
         await bereitWarten(page, 'Economy')
         await ergebnissePruefen(page, `${name}-nach-suche`)
-        await angebotBedienen(page)
+        await angebotBedienen(page, 'Economy')
         await hinweisPruefen(page, 'fluege', `${name}-nach-suche`)
         assert.equal(await suche.locator('button.org-go').innerText(), 'Aktualisieren')
         const erste = await suche.locator('iframe.flug-frame').getAttribute('src')
@@ -278,15 +341,17 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         }), true, 'Fokus liegt im Ergebnisbereich')
 
         await suche.getByRole('button', { name: 'Flugangebote erneut laden' }).click()
+        await ladenBeginn(page)
         await bereitWarten(page, 'Economy')
         assert.equal(await suche.locator('iframe.flug-frame').count(), 1, 'Erneut laden hält genau einen Rahmen')
-        await angebotBedienen(page)
+        await angebotBedienen(page, 'Economy')
 
         await suche.locator('.sl-ausloeser').click()
         await suche.getByRole('button', { name: 'Erwachsene hinzufügen' }).click()
         await suche.getByRole('button', { name: 'Übernehmen' }).click()
         await suche.getByRole('status').filter({ hasText: 'Du hast die Suche geändert' }).waitFor()
         await suche.locator('button.org-go').click()
+        await ladenBeginn(page)
         await bereitWarten(page)
         const zweite = await suche.locator('iframe.flug-frame').getAttribute('src')
         assert.notEqual(zweite, erste, 'Aktualisieren lädt die geänderte Suche')
@@ -312,12 +377,14 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       try {
         const suche = suchbereich(fehlerfall.page, 'fluege')
         await suche.locator('button.org-go').click()
+        await ladenBeginn(fehlerfall.page)
         await suche.getByRole('status').filter({ hasText: 'konnte nicht geöffnet werden' }).waitFor()
         assert.equal(await suche.locator('iframe.flug-frame').count(), 0, 'Fehler entfernt den Rahmen')
         fehlerfall.steuerung.modus = 'bereit'
         await suche.getByRole('button', { name: 'Flugangebote erneut laden' }).click()
+        await ladenBeginn(fehlerfall.page)
         await bereitWarten(fehlerfall.page, 'Economy')
-        await angebotBedienen(fehlerfall.page)
+        await angebotBedienen(fehlerfall.page, 'Economy')
         assert.deepEqual(fehlerfall.fehler, [])
       } finally { await fehlerfall.context.close() }
 
@@ -325,10 +392,11 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       try {
         const suche = suchbereich(langsam.page, 'fluege')
         await suche.locator('button.org-go').click()
+        await ladenBeginn(langsam.page)
         await suche.locator('iframe.flug-frame').waitFor()
         await suche.getByRole('status').filter({ hasText: 'Das Laden dauert länger' }).waitFor({ timeout: 30_000 })
         await bereitWarten(langsam.page, 'Economy')
-        await angebotBedienen(langsam.page)
+        await angebotBedienen(langsam.page, 'Economy')
         assert.deepEqual(langsam.fehler, [])
       } finally { await langsam.context.close() }
     })
@@ -344,11 +412,12 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
           await fenster.getByRole('button', { name: 'Übernehmen', exact: true }).click()
           assert.equal(await page.locator('iframe.flug-frame').count(), klasse === 'Premium Economy' ? 0 : 1)
           await suche.locator('button.org-go').click()
+          await ladenBeginn(page)
           await bereitWarten(page, klasse)
           const src = await suche.locator('iframe.flug-frame').getAttribute('src')
           assert.match(new URL(src!).searchParams.get('flightSearch')!, new RegExp(code + '\\d+$'))
           assert.match(await suche.getByRole('region', { name: 'Deine Flugangebote' }).innerText(), new RegExp(klasse))
-          await angebotBedienen(page)
+          await angebotBedienen(page, klasse)
           await ergebnissePruefen(page, `${name}-${klasse}-geladen`)
         }
         assert.ok(abgefangen.every(url => url.origin === ANBIETER_RAHMEN), String(abgefangen))
@@ -380,6 +449,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       try {
         const suche = suchbereich(widerruf.page, 'fluege')
         await suche.locator('button.org-go').click()
+        await ladenBeginn(widerruf.page)
         await bereitWarten(widerruf.page)
         await cmpSetzen(widerruf.page, false)
         await widerruf.page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
@@ -394,6 +464,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       try {
         const suche = suchbereich(page, 'fluege')
         await suche.locator('button.org-go').click()
+        await ladenBeginn(page)
         await bereitWarten(page)
         const erneut = suche.getByRole('button', { name: 'Flugangebote erneut laden' })
         await erneut.waitFor()
@@ -408,6 +479,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
         assert.equal(ring.visible, true, 'Tastaturfokus')
         assert.ok(ring.outline !== 'none' || ring.shadow !== 'none', `sichtbarer Fokus ${JSON.stringify(ring)}`)
         await page.keyboard.press('Enter')
+        await ladenBeginn(page)
         await bereitWarten(page)
         assert.deepEqual(fehler, [])
       } finally { await context.close() }
@@ -419,6 +491,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
           const { context, page, fehler } = await oeffnen(name, { rahmen: true, breite, hoehe, thema })
           try {
             await suchbereich(page, 'fluege').locator('button.org-go').click()
+            await ladenBeginn(page)
             await bereitWarten(page, 'Economy')
             await ergebnissePruefen(page, `${name}-${breite}-${thema}-geladen`)
             await ergebnisSichtbar(page, `${name}-${breite}-${thema}-viewport`)
@@ -436,6 +509,7 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
             await suche.locator('.sl-flaeche').getByRole('button', { name: klasse, exact: true }).click()
             await suche.locator('.sl-flaeche').getByRole('button', { name: 'Übernehmen', exact: true }).click()
             await suche.locator('button.org-go').click()
+            await ladenBeginn(page)
             await bereitWarten(page, klasse)
             await ergebnisSichtbar(page, `${name}-${klasse}-geladen`)
             await beleg(page, `${name}-${breite}-${thema}-${klasse.replace(' ', '-').toLowerCase()}-geladen`, true)
