@@ -23,6 +23,7 @@ export const metadata: Metadata = {
 const DIENSTE = {
   stay22: 'Unterkunftssuche mit Stay22',
   booking: 'Unterkünfte und Flüge bei Booking.com',
+  travelpayouts: 'Flugsuche mit Travelpayouts',
   omio: 'Verbindungen mit Omio',
   discovercars: 'Mietwagensuche mit DiscoverCars',
   aktivitaeten: 'Externe Aktivitätenangebote',
@@ -55,6 +56,15 @@ export default async function PrivacyPage() {
       <Dienst id="booking">
         <p>Wenn du «Auf Booking.com suchen» wählst, öffnet sich die Partnersuche über CJ. Bei der Unterkunftssuche übergeben wir Reiseziel, gewählte Daten, Erwachsene, Zimmer und Währung. Bei Flügen übergeben wir Flughäfen, Flugtermine, Erwachsene, Reiseklasse, Währung und deine Auswahl zu Direktflügen.</p>
         <p>CJ und Booking.com erhalten eine Partnerkennung, über die eine Buchung Jetnity zugeordnet werden kann. Jetnity kann dafür eine Provision erhalten.</p>
+      </Dienst>
+      <Dienst id="travelpayouts">
+        <p>Wenn du in der Flugsuche «Suchen» oder «Aktualisieren» wählst, lädt Jetnity die offizielle Travelpayouts-Flugsuche in einem getrennten Rahmen auf einem eigenen Widget-Host. Das Öffnen einer Reise oder des Flugbereichs lädt diese Suche nicht. «Erneut laden» öffnet denselben Suchauftrag nochmals.</p>
+        <p>Dabei übergibt Jetnity die gewählten Flughäfen, die Flugtermine, die Anzahl der Reisenden und die Reiseklasse. Zusätzlich gehen technische Suchangaben zu Abflug- und Zielflughäfen an den Widget-Host. Private Reise-IDs, Namen der Reisenden, Budgets, Notizen, gespeicherte Buchungen und Kontodaten werden dafür nicht übergeben.</p>
+        <p>Beim Laden des Rahmens und des Anbieter-Widgets fallen technische Verbindungsdaten wie die IP-Adresse an. Der Widget-Host erhält die öffentliche Herkunftsadresse von Jetnity, nicht den vollständigen Seitenpfad. Nach den Datenschutzhinweisen von Travelpayouts zu Widgets und Tools ist die verantwortliche Stelle Go Travel Un Limited, eine Gesellschaft nach dem Recht von Hongkong mit Sitz in Causeway Bay, Hongkong, die unter dem Namen Travelpayouts auftritt. Dieselben Hinweise beschreiben beim Laden eines Widgets die Verarbeitung von IP-Adresse, Browserangaben, Seitenadresse, Widget-Einstellungen und der Partnerkennung, über die eine vermittelte Buchung dem Website-Betreiber zugeordnet werden kann. Travelpayouts und die angezeigten Reiseanbieter können Cookies oder ähnliche Technologien verwenden. Buchung und Bezahlung erfolgen beim angezeigten Anbieter. Eine vermittelte Buchung kann Jetnity eine Provision einbringen.</p>
+        <p>Dieselben Anbieterhinweise nennen Speicherkriterien für technische Daten sowie für Klick- und Buchungsdaten und mögliche Speicherorte in der Europäischen Union und in anderen Ländern ausserhalb des Europäischen Wirtschaftsraums. Diese Angaben sind Anbieteraussagen. Jetnity hat die tatsächlichen Verarbeitungsorte, die tatsächliche Aufbewahrungsdauer und die in dieser Einbettung gesetzten Cookies nicht unabhängig gemessen.</p>
+        <p>Eine Änderung der Suchangaben lädt den Rahmen erst nach «Aktualisieren» neu. Ein Wechsel in einen anderen Suchbereich blendet die Flugsuche aus; ein bereits geladener Rahmen kann dabei bestehen bleiben. Das Verlassen der Reise entfernt die Einbindung. Bereits übermittelte Angaben werden dadurch nicht zurückgenommen.</p>
+        <p>Das Öffnen der Flugsuche gilt nicht als Datenschutzeinwilligung und bedeutet nicht, dass eine Einwilligung bereits erteilt wurde. Jetnity stellt auf dem aktuellen Stand keine freigeschaltete Oberfläche bereit, über die du eine Einwilligung für diese Flugsuche erteilen oder widerrufen kannst. Liegt bereits eine Ablehnung oder ein Widerruf vor, verhindert das Laden oder entfernt den Rahmen. Bereits erfolgte Übertragungen werden dadurch nicht rückgängig gemacht.</p>
+        <p><a href="https://support.travelpayouts.com/hc/en-us/articles/42058019787794-Travelpayouts-Tools-Privacy-Policy" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 max-w-full items-center ${RECHTSLINK}`}>Datenschutzhinweise von Travelpayouts zu Widgets und Tools</a></p>
       </Dienst>
       <Dienst id="omio">
         <p>Jetnity vergleicht Streckenwerte aus dem Schweizer Omio-Katalog. Vormerkungen liegen im jeweiligen Browser. Beim Öffnen eines Partnerlinks erhalten Impact und Omio Start, Ziel, Reisedatum, gegebenenfalls das Verkehrsmittel sowie Sprache, Währung und Partnerkennung. Eine vermittelte Buchung kann Jetnity eine Provision einbringen.</p>
