@@ -70,7 +70,6 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
     const land = etappe.countryCode ? landName(etappe.countryCode, 'de') : ''
     const punkte = [...tage.flatMap((tag) => tag.items), ...reise.ohneTag.filter((punkt) => punkt.stageId === etappe.id)]
     const unterkunft = punkte.find((punkt) => punkt.kind === 'stay')
-    const weitere = punkte.filter((punkt) => punkt.kind !== 'stay').length
     // Dieselbe Nummer wie der Punkt auf der Karte, auch wenn ein Ort zweimal vorkommt.
     const nummer = etappen.indexOf(etappe)
     return (
@@ -83,9 +82,9 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
             data-u1c-tage={tagIds.join(' ')}
             data-u1c-tag-ids={JSON.stringify(tagIds)}
             onClick={() => onHalt(etappe.id, tagIds[0])}
-            className="et-stage group flex w-full min-w-0 overflow-hidden rounded-card border border-input bg-card text-left hover:border-foreground"
+            className="et-stage group flex w-full min-w-0 overflow-hidden rounded-xl text-left hover:bg-muted"
           >
-            <StadtbildMiniatur className="et-thumb" ziel={etappe} />
+            <StadtbildMiniatur className="et-thumb rounded-xl" ziel={etappe} />
             <span className="flex min-w-0 flex-1 items-center gap-3 p-4">
               <span className="grid min-w-0 flex-1 gap-0.5">
                 <strong data-plan-lauf-name className="text-subtitle text-foreground [overflow-wrap:anywhere]">{name}</strong>
@@ -97,7 +96,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
                     <span className="min-w-0 [overflow-wrap:anywhere]">{unterkunft.title}</span>
                   </span>
                 ) : null}
-                {weitere > 0 ? <span className={cn('text-meta text-muted-foreground', !unterkunft && 'mt-1')}>{unterkunft ? `und ${eintraegeText(weitere)}` : eintraegeText(weitere)}</span> : null}
+                <span className={cn('text-meta text-muted-foreground', !unterkunft && 'mt-1')}>{eintraegeText(punkte.length)}</span>
               </span>
               <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             </span>
@@ -124,7 +123,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
       {schnellwahl}
 
       {route.length === 0 && etappen.length === 0 ? (
-        <p className="mt-6 rounded-card border border-dashed border-input p-6 text-body text-muted-foreground">Noch kein Ziel. Füge deinen ersten Stopp hinzu.</p>
+        <p className="mt-6 rounded-xl bg-muted p-6 text-body text-muted-foreground">Noch kein Ziel. Füge deinen ersten Stopp hinzu.</p>
       ) : (
         <ol className="mt-6 min-w-0" data-u1c-route>
           {start && hin ? (
@@ -143,7 +142,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
                   strecke={strecke}
                   mehrdeutig={zeile.mehrdeutig}
                   onOeffnen={zeile.waehlbar && onEdge ? () => onEdge(zeile.kanteId, zeile.rueckTagId) : undefined}
-                  titel={`${streckenTitel({ ...strecke, belegt: strecke.belegt && !zeile.mehrdeutig })} · ${zeile.titel}`}
+                  verbindung={zeile.titel}
                   attribute={{ 'data-u1c-kante': zeile.occurrenceKey, 'data-u1c-kante-id': zeile.kanteId, 'data-u1c-rueck-tag': zeile.rueckTagId, 'data-u1c-kante-gesperrt': zeile.mehrdeutig ? 'mehrdeutig' : !zeile.waehlbar ? 'nein' : undefined }}
                 />
               )
@@ -155,7 +154,7 @@ export default function Route({ reise, route, strecken, onHalt, onStrecke, onEdg
             const verteilen = zeile.lesart === 'zuordnung-offen' && ohneTage.length > 0 ? onVerteilen : undefined
             return (
               <Zeile key={zeile.schluessel} marke={<Punkt><CalendarRange className="h-4 w-4" aria-hidden="true" /></Punkt>}>
-                <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-card border border-dashed border-input bg-card p-2">
+                <div className="et-ohne-ziel flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-muted p-2">
                   <button
                     type="button"
                     data-u1c-route-lauf
@@ -203,12 +202,12 @@ function Zeile({ marke, children }: { marke: ReactNode; children: ReactNode }) {
   )
 }
 
-function StreckenZeile({ strecke, mehrdeutig = false, onOeffnen, attribute, titel }: {
+function StreckenZeile({ strecke, mehrdeutig = false, onOeffnen, attribute, verbindung }: {
   strecke: PlanStrecke
   mehrdeutig?: boolean
   onOeffnen?: () => void
   attribute?: Record<`data-${string}`, string | undefined>
-  titel?: string
+  verbindung?: string
 }) {
   const gebucht = !mehrdeutig && strecke.eintrag && leistungsstand(strecke.eintrag) === 'vom_nutzer_markiert'
   const belegt = strecke.belegt && !mehrdeutig
@@ -223,8 +222,8 @@ function StreckenZeile({ strecke, mehrdeutig = false, onOeffnen, attribute, tite
         className="et-leg -mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-control px-2 py-2 text-left hover:bg-muted disabled:hover:bg-transparent"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-body font-medium text-foreground [overflow-wrap:anywhere]">{titel ?? streckenTitel({ ...strecke, belegt })}</span>
-          <span className="block text-meta text-muted-foreground [overflow-wrap:anywhere]">{mehrdeutig ? 'Diese Strecke kommt mehrfach vor' : streckenZeile(strecke)}</span>
+          <span className="block text-body font-medium text-foreground [overflow-wrap:anywhere]">{streckenTitel({ ...strecke, belegt })}</span>
+          <span className="block text-meta text-muted-foreground [overflow-wrap:anywhere]">{verbindung && <>{verbindung.replace(' → ', '\u00a0→\u00a0')} · </>}{mehrdeutig ? 'Diese Strecke kommt mehrfach vor' : streckenZeile(strecke)}</span>
         </span>
         {gebucht ? <Check className="h-4 w-4 shrink-0 text-status-ok" strokeWidth={2.5} aria-hidden="true" /> : null}
         {onOeffnen ? <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}

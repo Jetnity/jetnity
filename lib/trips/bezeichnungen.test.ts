@@ -19,18 +19,18 @@ import assert from 'node:assert/strict'
 import { BETRAG_NICHT_LESBAR, betragLesbar, interesseLesen, tempoLesen } from '@/lib/trips/bezeichnungen'
 
 describe('Ein Betrag wird lesbar', () => {
-  test('Tausender bekommen den Schweizer Trenner U+2019 und behalten die Hundertstel', () => {
-    assert.equal(betragLesbar(3000, 'CHF'), 'CHF 3\u2019000.00')
+  test('Tausender bekommen den Schweizer Trenner U+0027 und behalten die Hundertstel', () => {
+    assert.equal(betragLesbar(3000, 'CHF'), 'CHF 3\u0027000.00')
   })
 
-  test('Gruppierung ist U+2019, Dezimaltrennung ist der Punkt', () => {
+  test('Gruppierung ist U+0027, Dezimaltrennung ist der Punkt', () => {
     const wert = betragLesbar(3000.5, 'CHF')
 
-    assert.equal(wert, 'CHF 3\u2019000.50')
-    assert.ok(!wert.includes("'"), 'U+0027 wäre die andere ICU-Fassung')
+    assert.equal(wert, 'CHF 3\u0027000.50')
+    assert.ok(!wert.includes('’'), 'U+2019 wäre die andere ICU-Fassung')
     assert.ok(!wert.includes(','), 'ein Komma wäre die deutsche Dezimaltrennung')
     assert.ok(!wert.includes('\u00a0'), 'ein geschütztes Leerzeichen käme aus Intl')
-    assert.ok(wert.includes('\u2019'))
+    assert.ok(wert.includes('\u0027'))
     assert.ok(wert.includes('.'))
   })
 
@@ -41,14 +41,14 @@ describe('Ein Betrag wird lesbar', () => {
   })
 
   test('mehrere Gruppen werden alle getrennt', () => {
-    assert.equal(betragLesbar(1234567, 'CHF'), 'CHF 1\u2019234\u2019567.00')
+    assert.equal(betragLesbar(1234567, 'CHF'), 'CHF 1\u0027234\u0027567.00')
   })
 
   test('Hundertstel bleiben stehen und werden nicht auf Franken gerundet', () => {
     assert.equal(betragLesbar(420.5, 'CHF'), 'CHF 420.50')
     assert.equal(betragLesbar(79.9, 'CHF'), 'CHF 79.90')
-    assert.equal(betragLesbar(2999.5, 'CHF'), 'CHF 2\u2019999.50')
-    assert.equal(betragLesbar(2999.4, 'CHF'), 'CHF 2\u2019999.40')
+    assert.equal(betragLesbar(2999.5, 'CHF'), 'CHF 2\u0027999.50')
+    assert.equal(betragLesbar(2999.4, 'CHF'), 'CHF 2\u0027999.40')
     assert.equal(betragLesbar(-389.6, 'CHF'), 'CHF -389.60')
     assert.notEqual(betragLesbar(420.5, 'CHF'), 'CHF 421')
   })
@@ -61,9 +61,9 @@ describe('Ein Betrag wird lesbar', () => {
 
   test('jede Währung erscheint als ISO-Code, nicht als Symbol', () => {
     // Ein Symbol käme aus ICU und wäre damit dieselbe Wette wie der Trenner.
-    assert.equal(betragLesbar(3000, 'EUR'), 'EUR 3\u2019000.00')
-    assert.equal(betragLesbar(3000, 'USD'), 'USD 3\u2019000.00')
-    assert.equal(betragLesbar(3000, 'THB'), 'THB 3\u2019000.00')
+    assert.equal(betragLesbar(3000, 'EUR'), 'EUR 3\u0027000.00')
+    assert.equal(betragLesbar(3000, 'USD'), 'USD 3\u0027000.00')
+    assert.equal(betragLesbar(3000, 'THB'), 'THB 3\u0027000.00')
   })
 
   test('die Ausgabe hängt nicht von der Umgebung ab', () => {

@@ -34,6 +34,16 @@
 .et-zeile:first-child::before { top: 50%; }
 .et-zeile:last-child::before { bottom: 50%; }
 .et-zeile:only-child::before { display: none; }
+@container reiseplan (max-width: 20rem) {
+  .et-panel [data-aufenthalt-tag] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; padding-inline: .5rem; }
+  .et-panel [data-aufenthalt-tag] > span:not(.sr-only) { grid-column: 1; width: auto; }
+  .et-panel [data-aufenthalt-tag] > svg { grid-area: 1 / 2; }
+}
+@container reiseplan (max-width: 14rem) {
+  .et-zeile .et-ohne-ziel { padding-inline: 0; }
+  .et-ohne-ziel [data-u1c-route-lauf] { padding-inline: 4px; }
+  .et-ohne-ziel [data-u1c-route-lauf] > svg { display: none; }
+}
 .et-marke { position: relative; display: flex; align-self: center; border-radius: 50%; box-shadow: 0 0 0 4px rgb(var(--card)); }
 .et-stage-zeile { position: relative; container: etappenzeile / inline-size; --et-thumb-b: 7rem; }
 

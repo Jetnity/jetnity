@@ -194,7 +194,7 @@ describe('PR B: Übersicht und Reiseplan', { timeout: 300_000 }, () => {
           await reflowPruefen(page, UEBERSICHT, `${kontext} Übersicht`)
           await page.locator('[data-workspace-kosten] details').evaluateAll(els => els.forEach(el => { (el as HTMLDetailsElement).open = true }))
           const betraege = await page.locator('[data-workspace-kosten] [data-preis]:visible').allTextContents()
-          assert.deepEqual(betraege, ['CHF 1’358’024.67', 'CHF 123’456.78', 'JPY 11’234’566.99', 'CHF 1’000’000.00', 'CHF 1’358’024.67', 'JPY 11’234’566.99', 'CHF 123’456.78', 'JPY 11’234’566.99', 'CHF 1’234’567.89'])
+          assert.deepEqual(betraege, ['CHF 1\u0027358\u0027024.67', 'CHF 123\u0027456.78', 'JPY 11\u0027234\u0027566.99', 'CHF 1\u0027000\u0027000.00', 'CHF 1\u0027358\u0027024.67', 'JPY 11\u0027234\u0027566.99', 'CHF 123\u0027456.78', 'JPY 11\u0027234\u0027566.99', 'CHF 1\u0027234\u0027567.89'])
           await reflowPruefen(page, UEBERSICHT, `${kontext} Kosten offen`)
           await page.getByRole('button', { name: 'Zum Reiseplan' }).click()
           await page.locator('[data-u1c-route-lauf]').first().waitFor()
