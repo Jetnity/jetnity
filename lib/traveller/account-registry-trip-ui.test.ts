@@ -8,7 +8,19 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import RegistryReiseUebernahme from '@/components/trips/RegistryReiseUebernahme'
 import { REGISTRY_TRIP_COPY } from '@/lib/traveller/account-registry-trip-copy'
+
+test('Nur bei voller Reise sind die Vorlagen zunächst eingeklappt', () => {
+  const ansicht = (voll: boolean) => renderToStaticMarkup(createElement(RegistryReiseUebernahme, {
+    voll, problem: null, travellers: [], onUebernehmen: async () => null,
+  }))
+  assert.match(ansicht(true), /<details><summary[^>]*>.*Person tauschen<\/summary><section/)
+  assert.doesNotMatch(ansicht(false), /Person tauschen/)
+  assert.ok(ansicht(false).includes(REGISTRY_TRIP_COPY.titel))
+})
 
 const hier = dirname(fileURLToPath(import.meta.url))
 const wurzel = join(hier, '../..')

@@ -57,6 +57,12 @@ export function mitSatzpunkt(text: string): string {
   return /[.!?…]$/.test(text) ? text : `${text}.`
 }
 
+/** Schweizer Anzeige eines gespeicherten Kalendertags, ohne lokale Zeitverschiebung. */
+export function datumSchweiz(wert: string | null | undefined): string | null {
+  const tag = tagLesen(wert)
+  return tag ? tag.iso.split('-').reverse().join('.') : null
+}
+
 export function datumKurz(wert: string | null | undefined): string {
   if (!wert) return ''
   const zeit = Date.parse(`${wert}T00:00:00Z`)

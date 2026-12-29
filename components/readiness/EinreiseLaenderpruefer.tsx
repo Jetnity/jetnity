@@ -8,21 +8,15 @@ import AtVisitorPreview from '@/components/readiness/AtVisitorPreview'
 import type { AtApprovedVisitorCopy } from '@/lib/readiness/official-truth-at-method-v1/at-visitor-release'
 import FollowupOfficialGuidance from '@/components/readiness/FollowupOfficialGuidance'
 import NextEightOfficialGuidance from '@/components/readiness/NextEightOfficialGuidance'
-import { landAnzeigeText } from '@/lib/country/darstellung'
+import ReiseLaenderwahl from './ReiseLaenderwahl'
 import { istKatalogLand, type Iso3166Alpha2 } from '@/lib/country/katalog'
 import { einreisePrueferLaden, einreisePrueferSicht } from '@/lib/readiness/einreise-laenderpruefer'
-import { EINREISE_PRUEFER_MAX_PAESSE, reisendeJeLand, reisendeMitPass, type EinreisePrueferVorbelegung } from '@/lib/readiness/einreise-pruefer-vorbelegung'
+import { EINREISE_PRUEFER_MAX_PAESSE, reisendeJeLand, type EinreisePrueferVorbelegung } from '@/lib/readiness/einreise-pruefer-vorbelegung'
 import { loadChDeVisa } from '@/lib/readiness/official-truth-product-v3/visitor/ch-de-http'
 import { loadAtVisa } from '@/lib/readiness/official-truth-at-method-v1/at-visa-http'
 import { createV3VisitorController, type V3VisitorUiState } from '@/lib/readiness/official-truth-product-v3/visitor/controller'
 import { ThroughputErgebnis } from '@/components/readiness/OfficialTruthThroughputB'
 import { closedVisitorView } from '@/lib/readiness/official-truth-throughput-b-ui/view'
-
-function passHinweis(pass: string, personen: EinreisePrueferVorbelegung['personen']): string | undefined {
-  if (personen.length === 0 || !istKatalogLand(pass)) return undefined
-  const namen = reisendeMitPass(personen, pass)
-  return namen ? `Gehört zu: ${namen}` : 'Bei keiner reisenden Person dieser Reise hinterlegt.'
-}
 
 const sekundär = 'wde-aktion-sekundaer inline-flex min-h-11 items-center justify-center rounded-full border border-input px-4 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15'
 
@@ -48,9 +42,8 @@ export default function EinreiseLaenderpruefer({
 } = {}) {
   const id = useId()
   const [ziel, setZiel] = useState<string>(vorbelegung?.ziele[0] ?? '')
-  const [paesse, setPaesse] = useState<string[]>(vorbelegung?.paesse.length ? [...vorbelegung.paesse] : [''])
+  const [paesse, setPaesse] = useState<string[]>(vorbelegung?.paesse.length ? [...vorbelegung.paesse] : eingebettet ? [] : [''])
   const vorausgefuellt = Boolean(vorbelegung && (vorbelegung.ziele.length > 0 || vorbelegung.paesse.length > 0))
-  const personenOhnePass = vorbelegung?.personen.filter((person) => person.paesse.length === 0).length ?? 0
   const [stand, setStand] = useState<V3VisitorUiState>({ phase: 'idle', view: null, message: null })
   const ergebnisTitel = useRef<HTMLHeadingElement>(null)
   const controller = useMemo(
@@ -116,88 +109,46 @@ export default function EinreiseLaenderpruefer({
         </p>
       </header>
       <form onSubmit={senden} noValidate className="wde-form grid gap-5 rounded-card border border-border bg-card px-4 py-5 sm:px-6">
-        <div className="wde-ziel grid gap-3">
-          <LandFeld id={`${id}-ziel`} label="Zielland" value={ziel} optional={false} searchable onChange={(land) => zuruecksetzen(() => setZiel(land))} />
-          {vorbelegung && vorbelegung.ziele.length > 1 ? (
-            <div role="group" aria-label="Länder dieser Reise" className="wde-reiseziele flex flex-wrap items-center gap-2" data-einreise-reiseziele>
-              <span className="text-xs leading-5 text-muted-foreground">Länder dieser Reise:</span>
-              {vorbelegung.ziele.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={ziel === code}
-                  onClick={() => zuruecksetzen(() => setZiel(code))}
-                  className="jet-wahl jet-wahl-kante wde-landwahl min-h-11 px-4 text-sm font-semibold"
-                >
-                  {landAnzeigeText(code)}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <fieldset className="wde-paesse grid gap-3">
-          <legend className="wde-legende mb-2 text-base font-semibold">Pass / Staatsangehörigkeit</legend>
-          {vorbelegung && vorbelegung.personen.length > 1 ? (
-            <p className="text-xs leading-5 text-muted-foreground">
-              Ein Eintrag je Pass. Unter jedem Pass steht, wem er gehört. Wer zwei Pässe hat, steht bei beiden.
-            </p>
-          ) : null}
-          {paesse.map((pass, index) => (
-            <div key={index} className={paesse.length > 1 ? 'wde-passzeile grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end' : 'wde-passzeile grid gap-2'}>
-              <LandFeld
-                id={`${id}-pass-${index}`}
-                label={`Pass ${index + 1}`}
-                hinweis={passHinweis(pass, personen)}
-                value={pass}
-                optional={false}
-                searchable
-                onChange={(wert) => zuruecksetzen(() => setPaesse((liste) => liste.map((eintrag, stelle) => stelle === index ? wert : eintrag)))}
-              />
-              {paesse.length > 1 ? (
-                <button
-                  type="button"
-                  className={sekundär}
-                  aria-label={`Pass ${index + 1} entfernen`}
-                  onClick={() => zuruecksetzen(() => setPaesse((liste) => liste.filter((_, stelle) => stelle !== index)))}
-                >
-                  Entfernen
-                </button>
-              ) : null}
-            </div>
-          ))}
-          {paesse.length < EINREISE_PRUEFER_MAX_PAESSE ? (
-            <button type="button" className={`${sekundär} justify-self-start`} onClick={() => zuruecksetzen(() => setPaesse((liste) => [...liste, '']))}>
-              Weiteren Pass hinzufügen
-            </button>
-          ) : null}
-          {vorbelegung && vorbelegung.personen.length > 0 ? (
-            <div className="wde-vorbelegung grid gap-2 rounded-card bg-muted px-3 py-3 text-xs leading-5 text-muted-foreground" data-einreise-vorbelegung>
-              <p className="text-sm font-semibold text-foreground">Pässe der Reisenden aus dieser Reise</p>
-              <ul className="wde-personen grid gap-1">
-                {vorbelegung.personen.map((person) => (
-                  <li key={person.clientRef} className="break-words" data-einreise-vorbelegung-person={person.paesse.length > 0 ? 'angegeben' : 'offen'}>
-                    <span className="font-semibold text-foreground">{person.label}:</span> {person.text}
-                  </li>
-                ))}
-              </ul>
-              {vorbelegung.nichtUebernommen.length > 0 ? (
-                <p>
-                  Hier lassen sich höchstens {EINREISE_PRUEFER_MAX_PAESSE} Pässe auf einmal prüfen. Nicht übernommen:{' '}
-                  {vorbelegung.nichtUebernommen.map((code) => landAnzeigeText(code)).join(', ')}. Tausche dafür einen Pass oben aus.
-                </p>
-              ) : null}
-              {personenOhnePass > 0 ? (
-                onAngabenErgaenzen ? (
-                  <button type="button" onClick={onAngabenErgaenzen} className={`${sekundär} justify-self-start`}>
-                    Staatsangehörigkeit ergänzen
+        {eingebettet ? (
+          <ReiseLaenderwahl vorbelegung={vorbelegung} ziel={ziel} paesse={paesse}
+            zielSetzen={code => zuruecksetzen(() => setZiel(code))}
+            paesseSetzen={codes => zuruecksetzen(() => setPaesse(codes))}
+            onAngabenErgaenzen={onAngabenErgaenzen} />
+        ) : <>
+          <div className="wde-ziel grid gap-3">
+            <LandFeld id={`${id}-ziel`} label="Zielland" value={ziel} optional={false} searchable onChange={(land) => zuruecksetzen(() => setZiel(land))} />
+          </div>
+          <fieldset className="wde-paesse grid gap-3">
+            <legend className="wde-legende mb-2 text-base font-semibold">Pass / Staatsangehörigkeit</legend>
+            {paesse.map((pass, index) => (
+              <div key={index} className={paesse.length > 1 ? 'wde-passzeile grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end' : 'wde-passzeile grid gap-2'}>
+                <LandFeld
+                  id={`${id}-pass-${index}`}
+                  label={`Pass ${index + 1}`}
+                  value={pass}
+                  optional={false}
+                  searchable
+                  onChange={(wert) => zuruecksetzen(() => setPaesse((liste) => liste.map((eintrag, stelle) => stelle === index ? wert : eintrag)))}
+                />
+                {paesse.length > 1 ? (
+                  <button
+                    type="button"
+                    className={sekundär}
+                    aria-label={`Pass ${index + 1} entfernen`}
+                    onClick={() => zuruecksetzen(() => setPaesse((liste) => liste.filter((_, stelle) => stelle !== index)))}
+                  >
+                    Entfernen
                   </button>
-                ) : (
-                  <p>Fehlende Staatsangehörigkeiten ergänzt du in der Vorbereitung unter «Reisende & Dokumente».</p>
-                )
-              ) : null}
-            </div>
-          ) : null}
-        </fieldset>
+                ) : null}
+              </div>
+            ))}
+            {paesse.length < EINREISE_PRUEFER_MAX_PAESSE ? (
+              <button type="button" className={`${sekundär} justify-self-start`} onClick={() => zuruecksetzen(() => setPaesse((liste) => [...liste, '']))}>
+                Weiteren Pass hinzufügen
+              </button>
+            ) : null}
+          </fieldset>
+        </>}
         <button
           type="submit"
           disabled={!bereit || stand.phase === 'loading'}

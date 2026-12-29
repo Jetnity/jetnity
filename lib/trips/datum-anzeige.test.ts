@@ -7,12 +7,20 @@ import assert from 'node:assert/strict'
 
 import {
   datumKurz,
+  datumSchweiz,
   datumMitJahr,
   datumMitWochentag,
   etappenZeitraumAnzeigen,
   mitSatzpunkt,
   zeitraumKurz,
 } from '@/lib/trips/datum-anzeige'
+
+test('Ablaufdatum eines Passes mit führenden Nullen und ohne Zeitzonenverschiebung', () => {
+  assert.equal(datumSchweiz('2034-01-02'), '02.01.2034')
+  assert.equal(datumSchweiz('2032-02-29'), '29.02.2032')
+  assert.equal(datumSchweiz('2034-02-29'), null)
+  assert.equal(datumSchweiz(null), null)
+})
 
 describe('etappenZeitraumAnzeigen', () => {
   test('localizes a same-year range without inventing a year', () => {

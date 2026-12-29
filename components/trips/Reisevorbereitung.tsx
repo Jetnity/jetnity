@@ -1,8 +1,10 @@
 'use client'
 
 import * as React from 'react'
-import { AlertCircle, Check, ChevronDown, RotateCcw } from 'lucide-react'
+import { AlertCircle, Check, CircleCheck, FileQuestion, ChevronDown, RotateCcw } from 'lucide-react'
 
+import { SegmentedControl } from './TripControls'
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import LandFeld from '@/components/country/LandFeld'
 import AuswahlMitUmbruch from '@/components/ui/AuswahlMitUmbruch'
 import { landAnzeigeText, landPraefixText } from '@/lib/country/darstellung'
@@ -149,7 +151,7 @@ export default function Reisevorbereitung({
   const fehlendeFakten = [...new Set(anwendbareSlots.flatMap((slot) => slot.missingFacts))]
   const pruefung = officialPruefungEinStatus(evaluations)
   const uebersichtStatus = preparationUebersichtStatus(pruefung.status, officialStatusText(summary.officialStatus))
-  const angabenAufgabe = fehlendeFakten.length > 0 ? officialFehlendeAngabenText(fehlendeFakten) : pruefung.angabenFehlen ? 'Für die Prüfung fehlen noch Angaben zu den Reisenden' : ''
+  const angabenAufgabe = fehlendeFakten.length > 0 ? officialFehlendeAngabenText(fehlendeFakten) : ''
   const reisendeLage = mehrereReisendeLage(reise)
 
   const setzen = async (
@@ -191,7 +193,7 @@ export default function Reisevorbereitung({
       className="wdp-root w-full min-w-0 max-w-full"
     >
       <h3 id="reisevorbereitung-titel" className="wdp-title text-title text-foreground">
-        Was diese Reise offiziell und persönlich braucht
+        Vorbereitung
       </h3>
       <p className="wdp-stand mt-1 text-body text-muted-foreground" data-preparation-stand>
         {preparationStandSatz(sichtbareZusammenfassung)}
@@ -217,7 +219,16 @@ export default function Reisevorbereitung({
         }
       >
         {angabenAufgabe ? <p data-preparation-angaben-fehlen>{angabenAufgabe}.</p> : null}
-        <p>{PREPARATION_DISCLAIMER}</p>
+        <details className="group/info text-meta">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+            Hinweise zur Prüfung <ChevronDown size={16} aria-hidden="true" className="group-open/info:rotate-180" />
+          </summary>
+          <div className="grid gap-2 text-muted-foreground">
+            <p>{PREPARATION_DISCLAIMER} Verbindliche Auskunft geben die zuständigen Behörden.</p>
+            <p>{DOKUMENT_LEBENSZYKLUS_COPY.reiseHinweis} Ein gültiges Ablaufdatum allein genügt nicht als Einreisenachweis.</p>
+            <p>Mehrere Staatsbürgerschaften und Reisedokumente sind möglich. Jetnity fragt nur notwendige Angaben. Keine Passnummern, keine Gesundheitsdaten.</p>
+          </div>
+        </details>
         {reisendeLage === 'hinweis' ? <p data-mehrere-reisende="hinweis">{MEHRERE_REISENDE_HINWEIS}</p> : null}
         {reisendeLage === 'widerspruch' ? <p data-mehrere-reisende="unklar">{KOPFZAHL_WIDERSPRUCH}</p> : null}
         {summary.unknownCountryContext ? (
@@ -264,11 +275,6 @@ export default function Reisevorbereitung({
               : `${anwendbareSlots.length} ${anwendbareSlots.length === 1 ? 'Person' : 'Personen'}`
           }
         >
-          <p className="max-w-prose text-xs leading-5 text-muted-foreground">
-            Mehrere Staatsbürgerschaften und Reisedokumente sind möglich. Jetnity fragt nur notwendige Angaben.
-            Keine Passnummern, keine Gesundheitsdaten.
-          </p>
-          <p className="text-xs leading-5 text-muted-foreground">{DOKUMENT_LEBENSZYKLUS_COPY.reiseHinweis}</p>
           {registryUebernahme}
           {officialPilot}
           {unterschiede.mehrereTraveller &&
@@ -441,7 +447,7 @@ function Vorbereitungspunkt({
 }) {
   return (
     <li
-      className="wdp-point grid w-full min-w-0 grid-cols-1 gap-2 rounded-card border border-border bg-card px-3 py-3"
+      className="wdp-point grid w-full min-w-0 grid-cols-1 gap-2"
       data-readiness-kind={item.kind}
       data-readiness-status={item.userStatus}
       data-readiness-currentness={item.currentness}
@@ -465,24 +471,16 @@ function Vorbereitungspunkt({
       </div>
       {onSetzen && item.currentness !== 'not_applicable' && (
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Dein Stand"
-            className="wdp-status-group grid w-full min-w-0 grid-cols-3 gap-1 rounded-full border border-border bg-muted p-1 sm:w-auto sm:min-w-[20rem]"
-          >
-            <StatusKnopf aktiv={item.userStatus === 'open' && item.currentness === 'current'} onClick={() => setzen(item, 'open')}>
-              Offen
-            </StatusKnopf>
-            <StatusKnopf aktiv={item.userStatus === 'done' && item.currentness === 'current'} onClick={() => setzen(item, 'done')}>
-              Erledigt
-            </StatusKnopf>
-            <StatusKnopf
-              aktiv={item.userStatus === 'skipped' && item.currentness === 'current'}
-              onClick={() => setzen(item, 'skipped')}
-            >
-              Nicht relevant
-            </StatusKnopf>
-          </div>
+          <SegmentedControl<ReadinessUserStatus | ''>
+            label="Dein Stand"
+            value={item.currentness === 'current' ? item.userStatus : ''}
+            options={[
+              { id: 'open', label: 'Offen' },
+              { id: 'done', label: 'Erledigt' },
+              { id: 'skipped', label: 'N/A', accessibleLabel: 'Nicht relevant' },
+            ]}
+            onChange={status => { if (status) void setzen(item, status) }}
+          />
           {item.kind === 'preparation' && onEntfernen && (
             <button
               type="button"
@@ -571,20 +569,26 @@ function ReisendenZusammenfassung({
       {nochNichts ? null : dokumente.length === 0 ? (
         <p className="text-xs leading-5 text-muted-foreground">Keine Reisedokument-Metadaten hinterlegt.</p>
       ) : (
-        <ul className="grid gap-2">
-          {dokumente.map((document) => {
-            const gebunden = citizenships.find((eintrag) => eintrag.clientRef === document.citizenshipClientRef)
+        <ul className="divide-y divide-black/[0.06]">
+          {dokumente.map(document => {
+            const gebunden = citizenships.find(eintrag => eintrag.clientRef === document.citizenshipClientRef)
+            const ablauf = dokumentAblaufGegenReise(document.expiresOn, tripStart, tripEnd)
+            const datum = datumSchweiz(document.expiresOn)
+            const warnung = dokumentReiseAblaufWarnung(ablauf)
+            const Symbol = warnung ? AlertCircle : ablauf.art === 'unknown' ? FileQuestion : CircleCheck
             return (
-              <li key={document.clientRef || document.id} className="min-w-0">
-                <p className="break-words text-xs leading-5 text-muted-foreground">
-                  {DOKUMENT_TYP_LABEL[document.documentType]}
-                  {document.issuingCountryCode ? ` · ${landAnzeigeText(document.issuingCountryCode)}` : ' · Ausstellungsland nicht hinterlegt'}
-                  {gebunden
-                    ? ` · Staatsbürgerschaft ${landAnzeigeText(gebunden.countryCode)}`
-                    : ' · Staatsbürgerschaft nicht zugeordnet'}
-                  {document.expiresOn ? ` · Ablaufdatum ${document.expiresOn}` : ''}
-                </p>
-                <DokumentReiseAblaufHinweis expiresOn={document.expiresOn} tripStart={tripStart} tripEnd={tripEnd} />
+              <li key={document.clientRef || document.id} className="flex min-w-0 items-start gap-2 py-2 text-meta">
+                <Symbol size={16} aria-hidden="true" className={cn('mt-0.5 shrink-0', warnung ? 'text-destructive' : 'text-muted-foreground')} />
+                <div>
+                  {document.issuingCountryCode && `${document.issuingCountryCode}-`}{DOKUMENT_TYP_LABEL[document.documentType]}
+                  {datum && <> · gültig bis <time dateTime={document.expiresOn!}>{datum}</time></>}
+                  {!document.issuingCountryCode && ' · Ausstellungsland nicht hinterlegt'}
+                  {!gebunden ? ' · Staatsbürgerschaft nicht zugeordnet' : gebunden.countryCode !== document.issuingCountryCode
+                    ? ` · Staatsbürgerschaft ${landAnzeigeText(gebunden.countryCode)}` : null}
+                  {ablauf.art !== 'expires_on_or_after_trip_end' && (
+                    <p className={warnung ? 'text-destructive' : 'text-muted-foreground'}>{dokumentReiseAblaufText(ablauf)}</p>
+                  )}
+                </div>
               </li>
             )
           })}
@@ -639,7 +643,7 @@ function ReisendenKarte({
     <article
       data-preparation-traveller={slot.clientRef}
       data-traveller-phase={intent?.phase ?? 'leer'}
-      className="wdp-traveller grid w-full min-w-0 max-w-full grid-cols-1 gap-2 rounded-card border border-border bg-card px-3 py-3"
+      className="wdp-traveller grid w-full min-w-0 max-w-full grid-cols-1 gap-2"
       onFocusCapture={(event) => {
         if (!steuerung || programmFokus.current) return
         if (!event.nativeEvent.isTrusted) return
@@ -901,30 +905,5 @@ function DokumentReiseAblaufHinweis({
     >
       {dokumentReiseAblaufText(ablauf)}
     </p>
-  )
-}
-
-function StatusKnopf({
-  aktiv,
-  onClick,
-  children,
-}: {
-  aktiv: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={aktiv}
-      onClick={onClick}
-      data-wahl=""
-      className={cn(
-        'wdp-control wdp-choice flex min-h-11 min-w-0 items-center justify-center break-words rounded-full px-[6px] text-center text-xs font-semibold leading-tight focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/15',
-        aktiv ? 'bg-primary text-primary-foreground shadow-card' : 'text-foreground hover:bg-card',
-      )}
-    >
-      {children}
-    </button>
   )
 }

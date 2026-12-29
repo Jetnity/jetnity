@@ -1,5 +1,6 @@
 'use client'
 import * as React from 'react'
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import type { Trip } from '@/types/trips'
 import { declarationReferencesValid, pilotContextCurrent, type PilotDeclaration } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/context'
 import { pilotMessages, type PilotStatus } from '@/lib/readiness/official-truth-ch-de-application-pilot-1/result'
@@ -16,8 +17,9 @@ export default function OfficialTruthPilotForm({ trip, status, busy, error, onCh
   const options = (trip.party ?? []).flatMap((t,index) => t.documents.flatMap(d => {
     const citizenship=t.citizenships.find(c => c.clientRef===d.citizenshipClientRef)
     if (!citizenship) return []
+    const ablauf = datumSchweiz(d.expiresOn)
     return [{ ref: `${t.clientRef}:${d.clientRef}`, traveller: t.clientRef, document: d.clientRef,
-      citizenship: citizenship.clientRef, label: `${t.label || `Reisende ${index+1}`} · ${d.documentType==='passport' ? 'Reisepass' : 'Dokument'} ${d.issuingCountryCode ?? 'Land unbekannt'} · Staatsbürgerschaft ${citizenship.countryCode} · ${d.expiresOn ? `gültig bis ${d.expiresOn}` : 'Ablauf unbekannt'}` }]
+      citizenship: citizenship.clientRef, label: `${t.label || `Reisende ${index+1}`} · ${d.documentType==='passport' ? 'Reisepass' : 'Dokument'} ${d.issuingCountryCode ?? 'Land unbekannt'} · Staatsbürgerschaft ${citizenship.countryCode} · ${ablauf ? `gültig bis ${ablauf}` : 'Ablauf unbekannt'}` }]
   }))
   const change = (next: PilotDeclaration) => { setDeclaration(next);setDirty(true);onChange() }
   const current=pilotContextCurrent(trip) && declarationReferencesValid(trip,declaration)

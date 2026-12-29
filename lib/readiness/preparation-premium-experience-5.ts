@@ -13,7 +13,7 @@ export const PREPARATION_DISCLAIMER =
 export const PREPARATION_BEREICHE = [
   { id: 'offizielle-anforderungen', titel: 'Einreise & Visum' },
   { id: 'reisende-dokumente', titel: 'Reisende & Dokumente' },
-  { id: 'tickets-buchungen', titel: 'Tickets & Buchungsbestätigungen' },
+  { id: 'tickets-buchungen', titel: 'Tickets & Belege' },
   { id: 'eigene-vorbereitung', titel: 'Eigene Vorbereitung' },
 ] as const
 
