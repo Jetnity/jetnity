@@ -103,7 +103,7 @@ Dieser Abschnitt führt den historischen Bericht vom 11.11.2026 nach. Die damali
 Auf `main` `b57665063c86276e96be688cab128971c78c5417` gilt für die Organisieren-Flugsuche:
 
 - Die Suche steht unmittelbar nach der Kategorienavigation, immer offen.
-- Anbieterinhalt lädt erst nach einer ausdrücklichen Suchaktion. Das Öffnen des Reiters startet keine Suche.
+- Das Öffnen des Flugreiters startet keine Travelpayouts-Suche. Der Rahmen entsteht erst, nachdem `Flugsuche` einen Suchauftrag gesetzt hat. Ein bereits besuchter Reiter bleibt gemountet; die zuvor geladene Suche erscheint beim Zurückwechseln wieder.
 - Die Travelpayouts-Ergebnisse erscheinen im Seitenfluss unter dem Formular (`components/trips/organisieren/fluege/Flugergebnisse.tsx`). Es gibt keinen separaten Ergebnisdialog, keine native Vergrösserung in einem Dialog und kein Overlay.
 - Wählbar sind Economy, Premium Economy, Business und First Class. Der Adapter kodiert sie als leer, `w`, `c` und `f`. Unbekannte Kabinen werden abgelehnt; es gibt keine stille Rückstufung auf Economy.
 - Unter der Suchkarte steht derselbe kompakte Hinweis wie in den übrigen vier Organisieren-Reitern: «Preise und Verfügbarkeit beim Anbieter. Buchung erst mit Anbieterbestätigung. Jetnity kann eine Provision erhalten.»
@@ -111,3 +111,17 @@ Auf `main` `b57665063c86276e96be688cab128971c78c5417` gilt für die Organisieren
 - MERKLISTE-M1A bleibt `PREPARED_DISABLED`. Der isolierte Merkliste-Vertrag speichert dieselben kanonischen Kabinen `economy`, `premium_economy`, `business` und `first`, ohne Kontopersistenz und ohne UI-Aktivierung.
 
 Keine Provider-Aktivierung, keine neue Einbettung und keine Änderung der Widget-Herkunft durch diesen Nachtrag.
+
+## Nachtrag 29.12.2026 R1 — technische Umsetzung und offene Produktabnahme
+
+Der Bericht vom 11.11.2026 und der erste Nachtrag vom 29.12.2026 bleiben stehen. Dieser Abschnitt trennt die technische Umsetzung von FLUG-INLINE-P1 von der offenen Produktabnahme.
+
+- FLUG-INLINE-P1 ist technisch umgesetzt: Der äussere Ergebnisdialog ist entfernt. Die Ergebnisse stehen im Seitenfluss.
+- Der feste iFrame-Höhenbereich und der innere Scroll im Anbieterrahmen bestehen weiter (`components/trips/organisieren/fluege/flugsuche.css`: `height: clamp(650px, 78svh, 950px)`, mobil `75svh` und mindestens `580px`).
+- Der Product Owner hat diesen Stand am 29.12.2026 um 01:02 CET abgelehnt. FLUG-INLINE-P2 ist in Bearbeitung.
+- Die kompakte Hinweiszeile ist noch vorhanden.
+- Jetnity bietet alle vier Kabinen an und kodiert sie. Die URL-Prüfung in `widgets/travelpayouts/bootstrap.js` verwendet auf dem geprüften Stand `^[A-Z]{3}\d{4}[A-Z]{3}(?:\d{4}|-[A-Z]{3}\d{4})?c?[1-9][0-9]{0,2}$`. Damit sind Economy ohne Präfix und Business mit `c` vom Muster gedeckt. Premium Economy (`w`) und First Class (`f`) sind von dieser Prüfung nicht gedeckt. Die durchgängige Unterstützung über den tatsächlichen Anbieterrahmen ist nicht belegt und bleibt offener Prüfpunkt von FLUG-INLINE-P2.
+- Die tatsächlich installierte Wrapper-Version wurde nicht unabhängig verifiziert.
+- `lib/trips/flug-inline-p1.browser.test.ts` prüft die Jetnity-Kodierung von `w` und `f` gegen einen kontrollierten Rahmen. Das ersetzt die Prüfung des installierten Wrappers nicht.
+
+Keine Codeänderung, keine Provider-Aktivierung und keine Änderung der Widget-Herkunft durch diesen Nachtrag.
