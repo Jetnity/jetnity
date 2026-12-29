@@ -17,6 +17,7 @@ import type { Suchkategorie } from '@/lib/trips/workspace-mode'
 import type { Trip, TripItem } from '@/types/trips'
 import Aktivitaeten from './Aktivitaeten'
 import { AiraloP1Einbindung } from './esim/AiraloP1Einbindung'
+import { AiraloP2Einbindung } from './esim-link/AiraloP2Einbindung'
 import Flugsuche from './Flugsuche'
 import Hotelsuche from './Hotelsuche'
 import { EintragenKontext } from './OrganisierenKontext'
@@ -192,6 +193,7 @@ export default function Organisieren({
           )
         })}
         <AiraloP1Einbindung />
+        <AiraloP2Einbindung />
       </section>
     </EintragenKontext.Provider>
   )
