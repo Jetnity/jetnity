@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { installTestBanner } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { CMP_CATEGORIES } from '@/lib/privacy/privacybee-cmp/vertrag'
 import { STAY22_SANDBOX } from './suche'
 import { stay22Rahmen, type Stay22Phase } from './rahmen'
@@ -32,6 +33,7 @@ test('Stay22 behält Popup-Rechte und Suchadresse; Widerruf entfernt den Rahmen 
     if (oldDocument) Object.defineProperty(globalThis, 'document', oldDocument); else Reflect.deleteProperty(globalThis, 'document')
     t.mock.timers.reset()
   })
+  installTestBanner(t)
   const phases: Stay22Phase[] = []
   const host = { replaceChildren: (frame: Frame) => { current = frame } } as unknown as HTMLElement
   const url = 'https://www.stay22.com/embed/gm?aid=jetnity&campaign=jetnity-unterkunft&checkin=2027-03-01&checkout=2027-03-04&currency=CHF'

@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net'
 import * as esbuild from 'esbuild'
 import { chromium, type Browser, type Page } from 'playwright'
 
+import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { ruhigKlicken } from '@/scripts/activities-destination-first-1/browser-interaction'
 
 import { mountViatorHarness } from '@/scripts/viator-s2-native-integration/browser-harness'
@@ -309,15 +310,16 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
   }
 
   async function mitWidgetEinwilligung(page: Page, hash = '') {
+    await prepareTestBanner(page, origin)
     const anfragen: string[] = []
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url())
-      if (url.origin !== origin) return route.abort()
+      if (url.origin !== testOrigin) return route.abort()
       if (url.pathname !== '/embed/viator' && url.pathname !== '/embed/getyourguide') return route.fallback()
       anfragen.push(url.pathname)
       return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>widget-fixture</title>' })
     })
-    await page.goto(origin + hash)
+    await page.goto(testOrigin + hash)
     await page.locator('[data-activity-widget-blocked="viator"]').waitFor()
     assert.equal(await page.locator('iframe').count(), 0)
     assert.deepEqual(anfragen, [])
@@ -349,7 +351,7 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
     let suchLaeufe = 0
     await page.route('**/*', async (route) => {
       const url = new URL(route.request().url())
-      if (url.origin !== origin) return route.abort()
+      if (url.origin !== testOrigin) return route.abort()
       if (url.pathname === '/viator-local.png') {
         return route.fulfill({
           status: 200,
@@ -419,7 +421,7 @@ describe('Viator activities browser harness', { timeout: 180_000 }, () => {
         }
         return
       }
-      return route.continue()
+      return route.fallback()
     })
     await mitWidgetEinwilligung(page)
     const stil = alsMesswert(await page.evaluate(STIL))

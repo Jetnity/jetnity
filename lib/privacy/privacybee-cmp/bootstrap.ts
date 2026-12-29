@@ -3,6 +3,7 @@
 
 import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
 import { killSwitchDeniesCmp } from '@/lib/privacy/privacybee-cmp/freigabe'
+import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import {
   CMP_BANNER_RELEASE_AUTHORIZED,
   CMP_BANNER_SRC,
@@ -83,6 +84,8 @@ export function bakedProductionGateAllows(gate: BakedProductionGate | null): boo
 }
 
 type BannerState = {
+  booted?: unknown
+  scripts?: unknown
   bannerAllowed?: unknown
   killDenied?: unknown
   loaded?: unknown
@@ -92,32 +95,73 @@ type BannerState = {
 
 /** Loading the script alone is insufficient. Only the official ready signal enables API reads. */
 export function bannerReady(): boolean {
-  const root = (globalThis as { __jetnityCmp?: BannerState }).__jetnityCmp
-  return root?.bannerAllowed === true && root.killDenied === false
-    && root.loaded === 1 && root.ready === 1 && root.failed === undefined
-    && typeof location !== 'undefined' && browserHostIstLizenziert(location.hostname)
+  try {
+    const root = (globalThis as { __jetnityCmp?: BannerState }).__jetnityCmp
+    return root?.booted === 1 && root.scripts === 1
+      && root.bannerAllowed === true && root.killDenied === false
+      && root.loaded === 1 && root.ready === 1 && root.failed === undefined
+      && typeof location !== 'undefined' && browserHostIstLizenziert(location.hostname)
+  } catch {
+    return false
+  }
 }
 
-/** A standalone consumer still needs an explicit, consistent read. In the app
- * the root bootstrap additionally enforces host, kill switch and script health. */
-export function widgetCmpApi(): unknown {
-  if (typeof window === 'undefined') return undefined
-  if (CMP_BANNER_RELEASE_AUTHORIZED || '__jetnityCmp' in window || document.getElementById?.('jetnity-cmp-bootstrap')) {
-    if (!bannerReady()) return undefined
-  }
+/** Both releases and a healthy banner are prerequisites. Each consumer still
+ * validates the current explicit consent against its own purpose policy. */
+export function providerCmpApi(): unknown {
   try {
+    if (typeof window === 'undefined' || !bannerReady()) return undefined
+    if (!bakedProductionGateAllows(readBakedProductionGate())) return undefined
     return window.PrivacyBee
   } catch {
     return undefined
   }
 }
 
-export function subscribeBannerSignals(check: () => void): () => void {
+// Manual frames unsubscribe on withdrawal. A reactive widget can stay mounted
+// in its blocked state. Keep that subscription from replaying the old search on
+// a later CMP signal. A new activity submission must pass the live gate again.
+let retiredNotification = false
+
+export function widgetCmpApi(): unknown {
+  return retiredNotification ? undefined : providerCmpApi()
+}
+
+function fullConsent(): boolean {
+  try {
+    const read = readCmpApi(providerCmpApi())
+    return read.status === 'explicit' && read.optionalSatisfied
+  } catch {
+    return false
+  }
+}
+
+export function subscribeBannerSignals(notify: () => void): () => void {
+  let allowed = fullConsent()
+  let retired = false
+  const check = () => {
+    const now = fullConsent()
+    if (allowed && !now) retired = true
+    allowed = now
+    // Only suppress automatic widget reads during this synchronous notification.
+    // Preferences, explicit searches and the policy-specific facade stay independent.
+    const previous = retiredNotification
+    retiredNotification = previous || retired
+    try { notify() } finally { retiredNotification = previous }
+  }
+  const restart = (event: Event) => {
+    if (!retired || !event.isTrusted || !(event.target instanceof HTMLFormElement)) return
+    if (!event.target.closest('[data-organisieren-suche="aktivitaeten"]') || !fullConsent()) return
+    retired = false
+    check()
+  }
+  document.addEventListener('submit', restart, true)
   const signals = ['privacybee:ready', 'privacybee:consent-changed', 'jetnity:cmp-script']
   for (const signal of signals) document.addEventListener(signal, check)
   window.addEventListener('focus', check)
   window.addEventListener('pageshow', check)
   return () => {
+    document.removeEventListener('submit', restart, true)
     for (const signal of signals) document.removeEventListener(signal, check)
     window.removeEventListener('focus', check)
     window.removeEventListener('pageshow', check)

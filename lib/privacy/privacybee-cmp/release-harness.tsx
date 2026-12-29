@@ -50,8 +50,11 @@ createRoot(document.getElementById('root')!).render(
       <Flugsuche reise={reise} offen={offenInReise(reise, [])} origin="https://flight.example" />
     </main>
     <div data-white-mint="home"><Footer /></div>
-    <AktivitaetenWidgetFreigabe gesperrt={null}>
-      <iframe title="Synthetische Aktivität" src="https://activity.example/" />
-    </AktivitaetenWidgetFreigabe>
+    <div data-organisieren-suche="aktivitaeten">
+      <form onSubmit={e => e.preventDefault()}><button type="submit">Aktivitäten suchen</button></form>
+      <AktivitaetenWidgetFreigabe gesperrt={null}>
+        <iframe title="Synthetische Aktivität" src="https://activity.example/" />
+      </AktivitaetenWidgetFreigabe>
+    </div>
   </div>,
 )

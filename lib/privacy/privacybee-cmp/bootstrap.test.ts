@@ -2,7 +2,8 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
 
-import { buildBootstrapSource, productionBootstrapSource } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { installTestBanner } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
+import { bannerReady, buildBootstrapSource, productionBootstrapSource, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { CMP_BANNER_SRC } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 function ausfuehren(source: string, hostname: string) {
@@ -56,6 +57,44 @@ function ausfuehren(source: string, hostname: string) {
 }
 
 describe('cmp bootstrap ausfuehrung', () => {
+  test('R101/R102: ohne vollständigen Bootstrap wird selbst eine vorhandene API nicht gelesen', t => {
+    const old = Object.getOwnPropertyDescriptor(globalThis, 'window')
+    const api = {}
+    let reads = 0
+    const win = { get PrivacyBee() { reads++; return api } }
+    Object.defineProperty(globalThis, 'window', { value: win, configurable: true })
+    t.after(() => {
+      if (old) Object.defineProperty(globalThis, 'window', old)
+      else Reflect.deleteProperty(globalThis, 'window')
+    })
+    assert.equal(widgetCmpApi(), undefined)
+    const banner = installTestBanner(t)
+    const original = { ...banner }
+    for (const key of Object.keys(original)) {
+      Reflect.deleteProperty(banner, key)
+      assert.equal(widgetCmpApi(), undefined, key)
+      Object.assign(banner, original)
+    }
+    for (const patch of [{ loaded: true }, { ready: '1' }, { killDenied: true }, { scripts: 2 }, { failed: 1 }]) {
+      Object.assign(banner, patch)
+      assert.equal(widgetCmpApi(), undefined)
+      Object.assign(banner, original)
+      Reflect.deleteProperty(banner, 'failed')
+    }
+    location.hostname = 'www.jetnity.com'
+    assert.equal(widgetCmpApi(), undefined)
+    location.hostname = 'jetnity.com'
+    banner.releaseAllowed = false
+    assert.equal(bannerReady(), true)
+    assert.equal(widgetCmpApi(), undefined)
+    assert.equal(reads, 0)
+    banner.releaseAllowed = true
+    assert.equal(widgetCmpApi(), api)
+    assert.equal(reads, 1)
+    Object.defineProperty(win, 'PrivacyBee', { get() { throw new Error('API nicht lesbar') } })
+    assert.equal(widgetCmpApi(), undefined)
+  })
+
   test('Banner und Anbieterausführung sind unabhängig, der Produktstand erlaubt keines von beiden', () => {
     for (const bannerRelease of [true, false]) for (const providerRelease of [true, false]) {
       const source = buildBootstrapSource({ bannerRelease, providerRelease, killDenied: false })

@@ -64,7 +64,7 @@ function html(css: string, js: string, source: string, theme: string) {
       <section id="mock" hidden aria-label="CMP-Test">
         <button id="deny">Alle ablehnen</button><button id="close">Schliessen</button>
       </section>
-      <script id="jetnity-cmp-bootstrap">${source}</script>
+      ${source ? `<script id="jetnity-cmp-bootstrap">${source}</script>` : ''}
       <div id="client">${client}</div><div id="stay"></div>
       <script>window.cmpProbe={reise:${JSON.stringify(reise)}};</script>`)
 }
@@ -102,16 +102,17 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
 
   async function scenario(name: string, exercise: (page: Page, checkpoint: (step: string, expected: string[], extra?: unknown) => void) => Promise<void>,
     { host = CMP_LICENSE_HOST as string, width = 1280, height = 800, theme = 'light' as 'light' | 'dark',
-      kill = false, failure = false, shipped = false, allowFlight = false, silent = false } = {}) {
+      kill = false, failure = false, shipped = false, allowFlight = false, silent = false,
+      bannerRelease = true, providerRelease = false, noBootstrap = false } = {}) {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: 'reduce', serviceWorkers: 'block' })
     const page = await context.newPage()
     const requests: { url: string; type: string; method: string }[] = []
     const errors: string[] = []
     const steps: unknown[] = []
-    const source = shipped ? productionBootstrapSource() : buildBootstrapSource({ bannerRelease: true, providerRelease: false, killDenied: kill })
+    const source = noBootstrap ? '' : shipped ? productionBootstrapSource() : buildBootstrapSource({ bannerRelease, providerRelease, killDenied: kill })
     const body = html(css, allowFlight ? positive : normal, source, theme)
     const origin = 'https://' + host
-    const banner = !kill && !shipped && host === CMP_LICENSE_HOST
+    const banner = !noBootstrap && bannerRelease && !kill && !shipped && host === CMP_LICENSE_HOST
     page.on('pageerror', e => errors.push(e.message))
     await context.route('**/*', route => {
       const req = route.request()
@@ -151,7 +152,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       assert.ok(requests.filter(r => new URL(r.url).origin === origin).every(r => ['/', '/navigation', '/brand/jetnity-logo.png'].includes(new URL(r.url).pathname)))
     } finally {
       await context.close()
-      if (out) writeFileSync(join(out, motor + '-' + name + '.json'), JSON.stringify({ motor, version: browser.version(), host, width, height, theme, kill, failure, shipped, allowFlight, silent, steps, requests, errors }, null, 2))
+      if (out) writeFileSync(join(out, motor + '-' + name + '.json'), JSON.stringify({ motor, version: browser.version(), host, width, height, theme, kill, failure, shipped, allowFlight, silent, bannerRelease, providerRelease, noBootstrap, steps, requests, errors }, null, 2))
     }
   }
 
@@ -211,6 +212,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
 
   test('unlicensed hosts, shipped build, kill, script failure and missing ready block even a stale API', async () => {
     for (const [name, options] of Object.entries({
+      absent: { noBootstrap: true }, providerOnly: { bannerRelease: false },
       shipped: { shipped: true }, kill: { kill: true, allowFlight: true }, failed: { failure: true, allowFlight: true }, silent: { silent: true, allowFlight: true },
       local: { host: 'localhost' }, preview: { host: 'jetnity-preview.vercel.app' }, foreign: { host: 'jetnity.com.example' },
     })) {
@@ -226,7 +228,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
         assert.equal(await page.locator('[data-cmp-preferences],iframe').count(), 0)
         assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
         checkpoint(name, [])
-      }, options)
+      }, { providerRelease: true, allowFlight: true, ...options })
     }
   })
 
@@ -252,12 +254,46 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       await page.locator(footer).waitFor()
       checkpoint('reload without consent', [])
       await page.evaluate(() => window.mockChoice('all'))
-      await page.locator('iframe[title="Synthetische Aktivität"]').waitFor()
+      await page.evaluate(() => window.cmpProbe.stay())
       await page.locator('button.org-go').click()
       await page.locator(status).waitFor()
+      assert.equal(await page.locator('iframe').count(), 0)
       assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
-      checkpoint('banner only, all categories granted', [activities])
+      checkpoint('banner only, all categories granted', [])
     })
+  })
+
+  test('banner alone cannot activate a widget even with a separate flight release', async () => {
+    await scenario('banner-only', async (page, checkpoint) => {
+      await page.evaluate(() => { window.mockChoice('all'); window.cmpProbe.stay() })
+      await page.locator(footer).waitFor()
+      await page.locator('button.org-go').click()
+      await page.locator(status).waitFor()
+      assert.equal(await page.locator('iframe').count(), 0)
+      assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
+      checkpoint('no provider release', [])
+    }, { allowFlight: true })
+  })
+
+  test('a late banner error retires live frames despite an affirmative API', async () => {
+    await scenario('script-error', async (page, checkpoint) => {
+      await page.evaluate(() => { window.mockChoice('all'); window.cmpProbe.stay() })
+      await page.locator('button.org-go').click()
+      for (const selector of ['iframe.flug-frame', 'iframe.stay22-frame', 'iframe[title="Synthetische Aktivität"]']) {
+        await page.frameLocator(selector).getByText('Testinhalt geladen').waitFor()
+      }
+      const expected = [activities, stay, flights]
+      checkpoint('three active frames', expected)
+      await page.locator('script[data-jetnity-cmp]').dispatchEvent('error')
+      await page.locator('iframe').waitFor({ state: 'detached' })
+      await page.locator(status).waitFor()
+      await page.evaluate(() => { window.mockChoice('all'); window.cmpProbe.stay() })
+      await page.locator('button.org-go').click()
+      await page.locator(status).waitFor()
+      assert.equal(await page.locator('[data-cmp-preferences],iframe').count(), 0)
+      assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
+      checkpoint('no restart after script failure', expected)
+    }, { providerRelease: true, allowFlight: true })
   })
 
   test('isolated flight grant requires fresh action, withdrawal retires every frame', async () => {
@@ -303,12 +339,28 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       await page.locator(footer).click()
       await page.locator('#mock').waitFor()
       checkpoint('withdrawal and late messages', expected)
-      await page.evaluate(() => window.mockChoice('all'))
-      await page.locator('iframe[title="Synthetische Aktivität"]').waitFor()
+      await page.evaluate(() => {
+        window.mockChoice('all')
+        document.dispatchEvent(new Event('privacybee:ready'))
+        window.dispatchEvent(new Event('focus'))
+        window.dispatchEvent(new Event('pageshow'))
+      })
+      await page.locator('#close').click()
+      assert.equal(await page.locator('iframe').count(), 0)
+      checkpoint('regrant and late signals without submission', expected)
+      await page.locator('button.org-go').click()
+      await page.frameLocator('iframe.flug-frame').getByText('Testinhalt geladen').waitFor()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      assert.equal(await page.locator('iframe').count(), 1)
+      checkpoint('new flight search only', [...expected, flights])
+      await page.getByRole('button', { name: 'Aktivitäten suchen' }).click()
+      await page.frameLocator('iframe[title="Synthetische Aktivität"]').getByText('Testinhalt geladen').waitFor()
+      const restarted = [...expected, flights, activities]
+      checkpoint('fresh search after regrant', restarted)
       await page.evaluate(() => window.mockChoice('error'))
       await page.locator('iframe').waitFor({ state: 'detached' })
       assert.equal(await page.locator('[data-cmp-preferences]').count(), 0)
-      checkpoint('regrant without submission, then API failure', [...expected, activities])
-    }, { allowFlight: true })
+      checkpoint('API failure after new submission', restarted)
+    }, { allowFlight: true, providerRelease: true })
   })
 })

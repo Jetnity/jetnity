@@ -5,6 +5,7 @@ import { after, before, describe, test } from 'node:test'
 
 import type { Browser, Page } from 'playwright'
 
+import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SPEICHER, werkbankServer, type Motor } from '@/lib/trips/organisieren/browser-werkbank'
 import { ANBIETER_RAHMEN, bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 
@@ -109,7 +110,8 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   page.on('pageerror', e => fehler.push(e.message))
   const extra = opt.suche ?? 'consent=1&cmp=allow'
   const release = opt.release === '0' ? '&test-release=0' : ''
-  await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=1${release}&${extra}`)
+  await prepareTestBanner(page, server.origin)
+  await page.goto(`${testOrigin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-rahmen=1${release}&${extra}`)
   await suchbereich(page).locator('.sl').waitFor()
   if ((opt.cmp ?? 'missing') !== 'missing') await cmpSetzen(page, opt.cmp ?? 'missing')
   return { context, page, abgefangen, fehler }
@@ -144,11 +146,19 @@ async function suchen(page: Page) {
   await suchbereich(page).locator('button.org-go').click()
 }
 
-async function gesperrt(page: Page) {
+async function gesperrt(page: Page, einstellungen = false) {
   const suche = suchbereich(page)
   await suche.getByRole('status').filter({ hasText: 'gültige Einwilligung' }).waitFor()
   assert.equal(await suche.locator('iframe.flug-frame').count(), 0)
-  assert.equal(await page.getByRole('button', { name: 'Datenschutz-Einstellungen' }).count(), 0, 'keine vorgetäuschte Widerrufsoberfläche')
+  const buttons = page.getByRole('button', { name: 'Datenschutz-Einstellungen' })
+  if (einstellungen) {
+    const offiziell = suche.locator('button.privacybee-display-preferences[data-cmp-preferences="surface"]')
+    await offiziell.waitFor()
+    assert.equal(await buttons.count(), 1)
+    assert.equal(await offiziell.getAttribute('type'), 'button')
+  } else {
+    assert.equal(await buttons.count(), 0, 'keine vorgetäuschte Widerrufsoberfläche')
+  }
 }
 
 async function bereit(page: Page) {
@@ -194,7 +204,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { cmp: 'allow', release: '0' })
       try {
         await suchen(page)
-        await gesperrt(page)
+        await gesperrt(page, true)
         assert.equal(await page.locator('iframe.flug-frame').count(), 0)
         assert.deepEqual(abgefangen.map(String), [])
         await beleg(page, `${name}-r106-release-geschlossen`)
@@ -232,7 +242,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
         await bereit(page)
         await cmpSetzen(page, 'deny')
         await page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
-        await gesperrt(page)
+        await gesperrt(page, true)
         await page.evaluate(() => {
           window.postMessage({ type: 'jetnity-flight-widget', status: 'bereit' }, '*')
           window.postMessage({ type: 'jetnity-flight-widget', status: 'hoehe', hoehe: 1800, seq: 99 }, '*')
@@ -297,7 +307,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
           await bereit(erlaubtLauf.page)
           await cmpSetzen(erlaubtLauf.page, 'deny')
           await erlaubtLauf.page.evaluate(() => document.dispatchEvent(new Event('privacybee:consent-changed')))
-          await gesperrt(erlaubtLauf.page)
+          await gesperrt(erlaubtLauf.page, true)
           await beleg(erlaubtLauf.page, `${name}-${breite}-${thema}-widerruf`)
           assert.deepEqual(erlaubtLauf.fehler, [])
         } finally { await erlaubtLauf.context.close() }

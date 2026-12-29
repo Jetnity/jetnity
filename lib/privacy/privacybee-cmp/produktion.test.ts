@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 
+import { runTestBootstrap } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { readCmpController, resetSharedCmpController } from '@/lib/privacy/privacybee-cmp/abo'
 import { buildBootstrapSource, productionBootstrapSource, readBakedProductionGate } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { productionPolicy } from '@/lib/privacy/privacybee-cmp/bundle'
@@ -90,55 +91,21 @@ describe('produktive capability naht', () => {
   })
 
   test('ein gebackener Kill bleibt auch bei freigegebenem Bootstrap-Literal geschlossen', () => {
-    const host = globalThis as unknown as {
-      window: unknown
-      location: { hostname: string }
-      document: {
-        addEventListener: () => void
-        querySelector: () => null
-        createElement: () => { setAttribute: () => void }
-        head: { appendChild: () => void }
-      }
-      __jetnityCmp?: { scripts?: number; releaseAllowed?: boolean; killDenied?: boolean }
-    }
-    host.window = host
-    host.location = { hostname: 'jetnity.com' }
-    host.document = {
-      addEventListener() {},
-      querySelector() { return null },
-      createElement() { return { setAttribute() {} } },
-      head: { appendChild() {} },
-    }
-    delete host.__jetnityCmp
-    eval(buildBootstrapSource({ release: true, killDenied: true }))
-    const gate = readBakedProductionGate()
-    assert.deepEqual(gate, { releaseAllowed: true, killDenied: true })
-    const gebacken = globalThis as { __jetnityCmp?: { scripts?: number } }
-    assert.equal(gebacken.__jetnityCmp?.scripts ?? 0, 0)
+    const kill = runTestBootstrap(buildBootstrapSource({ release: true, killDenied: true }), undefined)
+    assert.deepEqual(readBakedProductionGate(), { releaseAllowed: true, killDenied: true })
+    assert.equal(kill.scripts.length, 0)
+    assert.equal((globalThis as { __jetnityCmp?: { scripts?: number } }).__jetnityCmp?.scripts ?? 0, 0)
     assert.equal(requestProductionExecution('discovercars', 'scope-alpha'), null)
     assert.equal(requestProductionExecution('twelvego', 'scope-alpha'), null)
     assert.equal(readCmpController().live, null)
-    delete host.__jetnityCmp
-    eval(buildBootstrapSource({ release: true, killDenied: false }))
+    runTestBootstrap(buildBootstrapSource({ release: true, killDenied: false }), undefined)
     assert.deepEqual(readBakedProductionGate(), { releaseAllowed: true, killDenied: false })
     assert.equal(requestProductionExecution('discovercars', 'scope-alpha'), null)
     assert.equal(readCmpController().live, null)
   })
 
-  test('die ausgewählte 12Go-Zeile bleibt ohne Produktions-Bootstrap geschlossen und lässt sich nur mit Testfreigabe einmal verbrauchen', () => {
+  test('12Go benötigt beide Freigaben, Skript, Ready und explizite Analytics-Einwilligung', () => {
     resetSharedCmpController()
-    const host = globalThis as unknown as {
-      window: unknown
-      location: { hostname: string }
-      document: {
-        addEventListener: () => void
-        querySelector: () => null
-        createElement: () => { setAttribute: () => void; src: string; async: boolean }
-        head: { appendChild: () => void }
-      }
-      PrivacyBee?: unknown
-      __jetnityCmp?: unknown
-    }
     const werte = {
       SECURITY_STORAGE: true,
       FUNCTIONALITY_STORAGE: true,
@@ -148,34 +115,52 @@ describe('produktive capability naht', () => {
       AD_PERSONALIZATION: false,
       PERSONALIZATION_STORAGE: false,
     }
-    host.window = host
-    host.location = { hostname: 'jetnity.com' }
-    host.document = {
-      addEventListener() {},
-      querySelector() { return null },
-      createElement() { return { src: '', async: false, setAttribute() {} } },
-      head: { appendChild() {} },
-    }
-    host.PrivacyBee = {
+    const api = {
       getAllConsents: () => werte,
       getConsent: (name: string) => werte[name as keyof typeof werte],
       hasExplicitConsent: () => true,
     }
-    delete host.__jetnityCmp
-    eval(productionBootstrapSource())
+    const gesperrt = () => {
+      assert.equal(requestProductionExecution('twelvego', 'scope-alpha'), null)
+      assert.equal(requestProductionExecution('discovercars', 'scope-alpha'), null)
+      assert.equal(readCmpController().live, null)
+    }
+    runTestBootstrap(productionBootstrapSource(), api)
     assert.equal(readBakedProductionGate()?.releaseAllowed, false)
-    assert.equal(requestProductionExecution('twelvego', 'scope-alpha'), null)
-    assert.equal(readCmpController().live, null)
-    delete host.__jetnityCmp
-    eval(buildBootstrapSource({ bannerRelease: true, providerRelease: false, killDenied: false }))
+    gesperrt()
+    const nurBanner = runTestBootstrap(buildBootstrapSource({ bannerRelease: true, providerRelease: false, killDenied: false }), api)
+    nurBanner.scripts[0]!.onload()
+    nurBanner.ready()
     assert.deepEqual(readBakedProductionGate(), { releaseAllowed: false, killDenied: false })
-    assert.equal(requestProductionExecution('twelvego', 'scope-alpha'), null)
-    assert.equal(requestProductionExecution('discovercars', 'scope-alpha'), null)
-    assert.equal(readCmpController().live, null)
-    delete host.__jetnityCmp
-    eval(buildBootstrapSource({ bannerRelease: false, providerRelease: true, killDenied: false }))
+    gesperrt()
+    runTestBootstrap(buildBootstrapSource({ bannerRelease: false, providerRelease: true, killDenied: false }), api)
+    gesperrt()
+    runTestBootstrap(buildBootstrapSource({ bannerRelease: true, providerRelease: true, killDenied: true }), api)
+    gesperrt()
+    const source = buildBootstrapSource({ bannerRelease: true, providerRelease: true, killDenied: false })
+    const defekt = runTestBootstrap(source, api)
+    defekt.ready()
+    gesperrt()
+    defekt.scripts[0]!.onerror()
+    defekt.scripts[0]!.onload()
+    gesperrt()
+
+    const banner = runTestBootstrap(source, api)
+    banner.scripts[0]!.onload()
+    gesperrt()
+    banner.ready()
+    for (const ungueltig of [undefined, {}, { ...api, hasExplicitConsent: () => false }, { ...api, getConsent: () => true }]) {
+      banner.win.PrivacyBee = ungueltig
+      gesperrt()
+    }
+    banner.win.PrivacyBee = api
+    werte.ANALYTICS_STORAGE = false
+    gesperrt()
+    werte.ANALYTICS_STORAGE = true
     const capability = requestProductionExecution('twelvego', 'scope-alpha')
     assert.ok(capability)
+    assert.equal(checkProductionExecution({ ...capability }), false)
+    assert.equal(consumeProductionGrant({ ...capability }), null)
     assert.equal(capability.src, `${CMP_CHILD_ORIGIN}${TWELVEGO_EMBED_PATH}`)
     assert.equal(checkProductionExecution(capability), true)
     const grant = consumeProductionGrant(capability)
@@ -188,6 +173,31 @@ describe('produktive capability naht', () => {
     releaseProductionExecution(capability)
     assert.equal(readCmpController().live, null)
     assert.equal(requestProductionExecution('discovercars', 'scope-alpha'), null)
+
+    const entzogen = requestProductionExecution('twelvego', 'scope-alpha')
+    assert.ok(entzogen)
+    werte.ANALYTICS_STORAGE = false
+    banner.changed()
+    assert.equal(readCmpController().live, null)
+    werte.ANALYTICS_STORAGE = true
+    banner.changed()
+    assert.equal(readCmpController().live, null)
+    assert.equal(checkProductionExecution(entzogen), false)
+    assert.equal(consumeProductionGrant(entzogen), null)
+
+    const verloren = requestProductionExecution('twelvego', 'scope-alpha')
+    assert.ok(verloren)
+    banner.win.PrivacyBee = undefined
+    assert.equal(consumeProductionGrant(verloren), null)
+    banner.win.PrivacyBee = api
+    assert.equal(checkProductionExecution(verloren), false)
+    const aktiv = requestProductionExecution('twelvego', 'scope-alpha')
+    assert.ok(aktiv)
+    banner.scripts[0]!.onerror()
+    assert.equal(readCmpController().live, null)
+    assert.equal(checkProductionExecution(aktiv), false)
+    assert.equal(consumeProductionGrant(aktiv), null)
+    gesperrt()
   })
 
   test('die öffentliche Fassade mit dem Testmodul beachtet Kill, Grant und Provider-Pin', () => {
