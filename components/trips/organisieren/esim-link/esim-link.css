@@ -1,0 +1,55 @@
+/* AIRALO-P2 Link- und Preview-Fläche. Semantische Tokens, Light-Grund #F2F7F4 über den Harness. */
+.airalo-p2 {
+  min-width: 0;
+  color: rgb(var(--foreground));
+}
+.airalo-p2-karte {
+  min-width: 0;
+  border: 1px solid rgb(var(--border));
+  border-radius: 1.25rem;
+  background: rgb(var(--card));
+  padding: 1rem;
+}
+.airalo-p2-wahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.airalo-p2-wahl button,
+.airalo-p2-cta,
+.airalo-p2-aktion {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  border-radius: 0.875rem;
+  border: 1px solid rgb(var(--input));
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+  padding: 0.5rem 0.875rem;
+  font-weight: 600;
+}
+.airalo-p2-wahl button[aria-pressed='true'],
+.airalo-p2-cta {
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+  border-color: rgb(var(--primary));
+}
+.airalo-p2-wahl button:focus-visible,
+.airalo-p2-cta:focus-visible,
+.airalo-p2-aktion:focus-visible,
+.airalo-p2 a:focus-visible {
+  outline: 2px solid rgb(var(--ring));
+  outline-offset: 2px;
+}
+.airalo-p2-meta {
+  color: rgb(var(--muted-foreground));
+  font-size: 0.9375rem;
+}
+.airalo-p2-liste {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (min-width: 48rem) {
+  .airalo-p2-liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
