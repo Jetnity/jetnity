@@ -1,10 +1,14 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
-import { readActivityWidgetFreigabe, serverActivityWidgetFreigabe, subscribeActivityWidgetFreigabe } from '@/lib/activities/widget-konfiguration'
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react'
+import { activityWidgetSearch, serverActivityWidgetFreigabe } from '@/lib/activities/widget-konfiguration'
+
+// Standalone views have one implicit entry for the current document.
+export const AktivitaetenSuchkontext = createContext(activityWidgetSearch())
 
 export function useAktivitaetenWidgetFreigabe(): boolean {
-  return useSyncExternalStore(subscribeActivityWidgetFreigabe, readActivityWidgetFreigabe, serverActivityWidgetFreigabe)
+  const suche = useContext(AktivitaetenSuchkontext)
+  return useSyncExternalStore(suche.subscribe, suche.read, serverActivityWidgetFreigabe) === 'active'
 }
 
 /** Freigabe der eingebetteten Anbieter. Gesperrt steht für alle zusammen genau ein Satz, keine leere Karte je Anbieter. */

@@ -2,6 +2,8 @@
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import Footer from '@/components/layout/Footer'
 import { PrivacyBeeCmpClient } from '@/components/privacy/PrivacyBeeCmpClient'
+import AktivitaetenBereich from '@/components/trips/AktivitaetenBereich'
+import Aktivitaeten from '@/components/trips/organisieren/Aktivitaeten'
 import AktivitaetenWidgetFreigabe from '@/components/trips/AktivitaetenWidgetFreigabe'
 import Flugsuche from '@/components/trips/organisieren/Flugsuche'
 import { airaloP1Provider } from '@/lib/providers/airalo/port'
@@ -14,6 +16,8 @@ import { requestProductionExecution } from './produktion'
 export type Probe = {
   reise: Trip
   remount: () => void
+  realActivities: boolean
+  renderActivity: (mode: 'render' | 'partner' | 'remount') => void
   stay: () => void
   permissions: () => boolean[]
 }
@@ -50,11 +54,39 @@ createRoot(document.getElementById('root')!).render(
       <Flugsuche reise={reise} offen={offenInReise(reise, [])} origin="https://flight.example" />
     </main>
     <div data-white-mint="home"><Footer /></div>
-    <div data-organisieren-suche="aktivitaeten">
-      <form onSubmit={e => e.preventDefault()}><button type="submit">Aktivitäten suchen</button></form>
-      <AktivitaetenWidgetFreigabe gesperrt={null}>
-        <iframe title="Synthetische Aktivität" src="https://activity.example/" />
-      </AktivitaetenWidgetFreigabe>
-    </div>
   </div>,
 )
+
+const bangkok = {
+  id: 'geonames:1609350', name: 'Bangkok', typ: 'city', countryCode: 'TH', country: 'Thailand',
+  source: 'geonames', sourceId: '1609350', region: null, lat: null, lon: null, iata: null, keywords: null,
+} as const
+const orte = new Map([[bangkok.id, bangkok]])
+const trip = { ...reise, stages: [{ ...reise.stages[0]!, placeId: bangkok.id }] }
+const activityRoot = createRoot(document.getElementById('activities')!)
+let revision = 0
+let formKey = 0
+let partnerKey = 0
+
+function Partner({ version, organisierenEtappe, sichtbar }: {
+  version: number
+  organisierenEtappe?: string
+  sichtbar?: boolean
+}) {
+  return window.cmpProbe.realActivities
+    ? <AktivitaetenBereich key={version} sichtbar={sichtbar} reise={trip} organisierenEtappe={organisierenEtappe} bestaetigteOrte={orte} />
+    : <AktivitaetenWidgetFreigabe gesperrt={null}>
+        <iframe title="Synthetische Aktivität" src="https://activity.example/" />
+      </AktivitaetenWidgetFreigabe>
+}
+
+window.cmpProbe.renderActivity = mode => {
+  if (mode === 'remount') formKey++
+  if (mode === 'partner') partnerKey++
+  activityRoot.render(
+    <div data-organisieren-suche="aktivitaeten" data-revision={++revision}>
+      <Aktivitaeten key={formKey} reise={trip} startId={trip.stages[0]!.id} partner={<Partner version={partnerKey} />} />
+    </div>,
+  )
+}
+window.cmpProbe.renderActivity('render')

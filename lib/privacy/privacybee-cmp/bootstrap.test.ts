@@ -2,9 +2,10 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
 
-import { installTestBanner } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
+import { activityWidgetSearch } from '@/lib/activities/widget-konfiguration'
+import { installTestBanner, runTestBootstrap } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { bannerReady, buildBootstrapSource, productionBootstrapSource, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
-import { CMP_BANNER_SRC } from '@/lib/privacy/privacybee-cmp/vertrag'
+import { CMP_BANNER_SRC, CMP_CATEGORIES } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 function ausfuehren(source: string, hostname: string) {
   const scripts: { src: string }[] = []
@@ -93,6 +94,50 @@ describe('cmp bootstrap ausfuehrung', () => {
     assert.equal(reads, 1)
     Object.defineProperty(win, 'PrivacyBee', { get() { throw new Error('API nicht lesbar') } })
     assert.equal(widgetCmpApi(), undefined)
+  })
+
+  test('CMP-R105-F1: Widerruf überlebt Snapshot, Abmeldung und erneuten Einstieg nur für die beendete Suche', t => {
+    for (const key of ['window', 'document', 'location', '__jetnityCmp']) {
+      const previous = Object.getOwnPropertyDescriptor(globalThis, key)
+      t.after(() => {
+        if (previous) Object.defineProperty(globalThis, key, previous)
+        else Reflect.deleteProperty(globalThis, key)
+      })
+    }
+    const values = Object.fromEntries(CMP_CATEGORIES.map(key => [key, true]))
+    const api = {
+      getAllConsents: () => values, getConsent: (key: string) => values[key], hasExplicitConsent: () => true,
+    }
+    const banner = runTestBootstrap(buildBootstrapSource({ release: true, killDenied: false }), api)
+    const entry = 'synthetic-trip/one'
+    const old = activityWidgetSearch(entry)
+    const observations: string[] = []
+    const stop = old.subscribe(() => observations.push(old.read()))
+    assert.equal(old.read(), 'waiting')
+    banner.scripts[0]!.onload()
+    banner.ready()
+    assert.equal(old.read(), 'active')
+    values.ANALYTICS_STORAGE = false
+    banner.changed()
+    stop()
+    const denied = activityWidgetSearch(entry, true)
+    values.ANALYTICS_STORAGE = true
+    banner.changed()
+    assert.deepEqual(observations, ['waiting', 'active', 'retired'])
+    assert.equal(widgetCmpApi(), api)
+    assert.equal(old.read(), 'retired')
+    assert.equal(denied.read(), 'retired')
+    assert.equal(activityWidgetSearch(entry).read(), 'retired')
+    assert.equal(activityWidgetSearch('synthetic-trip/two').read(), 'active')
+    const fresh = activityWidgetSearch(entry, true)
+    assert.equal(fresh.read(), 'active')
+    assert.equal(old.read(), 'retired')
+    // Even a plain read observing API loss ends only that search.
+    banner.win.PrivacyBee = undefined
+    assert.equal(fresh.read(), 'retired')
+    banner.win.PrivacyBee = api
+    assert.equal(fresh.read(), 'retired')
+    assert.equal(activityWidgetSearch(entry, true).read(), 'active')
   })
 
   test('Banner und Anbieterausführung sind unabhängig, der Produktstand erlaubt keines von beiden', () => {

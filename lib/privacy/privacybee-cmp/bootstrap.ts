@@ -3,7 +3,6 @@
 
 import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
 import { killSwitchDeniesCmp } from '@/lib/privacy/privacybee-cmp/freigabe'
-import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import {
   CMP_BANNER_RELEASE_AUTHORIZED,
   CMP_BANNER_SRC,
@@ -118,50 +117,14 @@ export function providerCmpApi(): unknown {
   }
 }
 
-// Manual frames unsubscribe on withdrawal. A reactive widget can stay mounted
-// in its blocked state. Keep that subscription from replaying the old search on
-// a later CMP signal. A new activity submission must pass the live gate again.
-let retiredNotification = false
+export const widgetCmpApi = providerCmpApi
 
-export function widgetCmpApi(): unknown {
-  return retiredNotification ? undefined : providerCmpApi()
-}
-
-function fullConsent(): boolean {
-  try {
-    const read = readCmpApi(providerCmpApi())
-    return read.status === 'explicit' && read.optionalSatisfied
-  } catch {
-    return false
-  }
-}
-
-export function subscribeBannerSignals(notify: () => void): () => void {
-  let allowed = fullConsent()
-  let retired = false
-  const check = () => {
-    const now = fullConsent()
-    if (allowed && !now) retired = true
-    allowed = now
-    // Only suppress automatic widget reads during this synchronous notification.
-    // Preferences, explicit searches and the policy-specific facade stay independent.
-    const previous = retiredNotification
-    retiredNotification = previous || retired
-    try { notify() } finally { retiredNotification = previous }
-  }
-  const restart = (event: Event) => {
-    if (!retired || !event.isTrusted || !(event.target instanceof HTMLFormElement)) return
-    if (!event.target.closest('[data-organisieren-suche="aktivitaeten"]') || !fullConsent()) return
-    retired = false
-    check()
-  }
-  document.addEventListener('submit', restart, true)
+export function subscribeBannerSignals(check: () => void): () => void {
   const signals = ['privacybee:ready', 'privacybee:consent-changed', 'jetnity:cmp-script']
   for (const signal of signals) document.addEventListener(signal, check)
   window.addEventListener('focus', check)
   window.addEventListener('pageshow', check)
   return () => {
-    document.removeEventListener('submit', restart, true)
     for (const signal of signals) document.removeEventListener(signal, check)
     window.removeEventListener('focus', check)
     window.removeEventListener('pageshow', check)
