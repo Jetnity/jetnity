@@ -1,0 +1,52 @@
+/* AIRALO-P1 Tariffläche. Nur semantische Tokens, keine eigenen Theme-Farben. */
+.airalo-p1 {
+  min-width: 0;
+  color: rgb(var(--foreground));
+}
+.airalo-p1-karte {
+  min-width: 0;
+  border: 1px solid rgb(var(--border));
+  border-radius: 1.25rem;
+  background: rgb(var(--card));
+  padding: 1rem;
+}
+.airalo-p1-wahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.airalo-p1-wahl button,
+.airalo-p1-kauf {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  border-radius: 0.875rem;
+  border: 1px solid rgb(var(--input));
+  background: rgb(var(--card));
+  color: rgb(var(--foreground));
+  padding: 0.5rem 0.875rem;
+  font-weight: 600;
+}
+.airalo-p1-wahl button[aria-pressed='true'],
+.airalo-p1-kauf {
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+  border-color: rgb(var(--primary));
+}
+.airalo-p1-wahl button:focus-visible,
+.airalo-p1-kauf:focus-visible {
+  outline: 2px solid rgb(var(--ring));
+  outline-offset: 2px;
+}
+.airalo-p1-liste {
+  display: grid;
+  gap: 0.75rem;
+}
+.airalo-p1-meta {
+  color: rgb(var(--muted-foreground));
+  font-size: 0.9375rem;
+}
+@media (min-width: 48rem) {
+  .airalo-p1-liste {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
