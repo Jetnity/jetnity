@@ -108,7 +108,7 @@ function Haltkarte({ halt, nummer, ungeplant, onOeffnen }: {
       <button
         type="button"
         onClick={onOeffnen}
-        className="group flex h-full w-full min-w-0 items-center gap-3 rounded-card border border-black/[0.06] bg-card p-3 text-left hover:bg-muted"
+        className="group flex h-full w-full min-w-0 items-center gap-3 rounded-card bg-card p-3 text-left hover:bg-muted"
       >
         <span className="relative block h-[84px] w-[84px] shrink-0 overflow-hidden rounded-xl bg-muted [&_img]:h-full [&_img]:w-full [&_img]:object-cover">
           <Reisefoto ziel={etappe} breite={84} hoehe={84} />
