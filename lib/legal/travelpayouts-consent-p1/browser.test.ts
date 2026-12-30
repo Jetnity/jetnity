@@ -150,15 +150,16 @@ async function gesperrt(page: Page, einstellungen = false) {
   const suche = suchbereich(page)
   await suche.getByRole('status').filter({ hasText: 'gültige Einwilligung' }).waitFor()
   assert.equal(await suche.locator('iframe.flug-frame').count(), 0)
-  const buttons = page.getByRole('button', { name: 'Datenschutz-Einstellungen' })
+  const links = page.getByRole('link', { name: 'Datenschutz-Einstellungen', exact: true })
   if (einstellungen) {
-    const offiziell = suche.locator('button.privacybee-display-preferences[data-cmp-preferences="surface"]')
-    await offiziell.waitFor()
-    assert.equal(await buttons.count(), 1)
-    assert.equal(await offiziell.getAttribute('type'), 'button')
+    const offiziell = suche.locator('a.privacybee-display-preferences[data-cmp-preferences="surface"]').and(links)
+    await offiziell.waitFor({ state: 'visible' })
+    assert.equal(await links.count(), 1)
+    assert.equal(await offiziell.getAttribute('href'), '#')
   } else {
-    assert.equal(await buttons.count(), 0, 'keine vorgetäuschte Widerrufsoberfläche')
+    assert.equal(await links.count(), 0, 'keine vorgetäuschte Widerrufsoberfläche')
   }
+  assert.equal(await page.locator('[data-cmp-preferences], .privacybee-display-preferences').count(), Number(einstellungen))
 }
 
 async function bereit(page: Page) {
