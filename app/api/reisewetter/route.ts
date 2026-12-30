@@ -54,6 +54,8 @@ export async function GET(request: Request) {
   const lon = koordinate(url.searchParams, 'lon', 180)
   if (lat === null || lon === null || url.searchParams.size !== 2) return fehler(400)
 
+  if (request.signal.aborted) return fehler(503)
+
   // All requests, including cache hits, share one database budget across every
   // instance and region. No in-memory or unsigned-header fallback on failure.
   const admission = await reserveGlobalWeatherRequest()

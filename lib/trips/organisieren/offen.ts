@@ -10,7 +10,6 @@ import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { ungeplantePunkteLesen } from '@/lib/trips/arbeitsbereich'
 import { etappenZeitraumAnzeigen } from '@/lib/trips/datum-anzeige'
 import { naechteHalboffen, unterkunftAbdeckung, type UnterkunftLuecke } from '@/lib/trips/naechte-abdeckung'
-import type { Flugart } from '@/lib/trips/organisieren/booking-flug'
 import type { EintragVorgabe } from '@/lib/trips/reiseschritte'
 import { orteAufzaehlen, ortKurz, streckenName } from '@/lib/trips/reisetitel'
 import { offeneStrecken, uebersprungeneStrecken } from '@/lib/trips/reiseschritte'
@@ -74,7 +73,7 @@ export type Flugstrecke = {
   /** `beide`, `hin`, `rueck` oder die Kennung einer Weiterreise. */
   id: string
   text: string
-  art: Flugart
+  art: 'einfach' | 'retour' | 'gabel'
   von: Flugende
   nach: Flugende
   rueckflugAb: Flugende

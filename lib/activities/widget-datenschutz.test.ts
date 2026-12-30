@@ -10,16 +10,13 @@ function snapshot(analytics: boolean, explicit = true) {
   }
   return readCmpApi({ getConsent: (name: string) => consents[name], getAllConsents: () => consents, hasExplicitConsent: () => explicit })
 }
-test('activity rollout displays without a CMP only until one is required or observed', () => {
-  const read = readCmpApi(undefined)
-  assert.equal(activityWidgetErlaubt({ read, cmpErforderlich: false }), true)
-  assert.equal(activityWidgetErlaubt({ read, cmpErforderlich: true }), false)
+test('activity widgets always require explicit PrivacyBee consent', () => {
+  assert.equal(activityWidgetErlaubt(readCmpApi(undefined)), false)
+  assert.equal(activityWidgetErlaubt(readCmpApi({})), false)
 })
 test('refusal, withdrawal, pending and broken reads cannot be turned into agreement', () => {
-  for (const cmpErforderlich of [false, true]) {
-    assert.equal(activityWidgetErlaubt({ read: snapshot(true), cmpErforderlich }), true)
-    assert.equal(activityWidgetErlaubt({ read: snapshot(false), cmpErforderlich }), false)
-    assert.equal(activityWidgetErlaubt({ read: snapshot(true, false), cmpErforderlich }), false)
-    assert.equal(activityWidgetErlaubt({ read: { status: 'unusable', reason: 'inconsistent_read' }, cmpErforderlich }), false)
-  }
+  assert.equal(activityWidgetErlaubt(snapshot(true)), true)
+  assert.equal(activityWidgetErlaubt(snapshot(false)), false)
+  assert.equal(activityWidgetErlaubt(snapshot(true, false)), false)
+  assert.equal(activityWidgetErlaubt({ status: 'unusable', reason: 'inconsistent_read' }), false)
 })

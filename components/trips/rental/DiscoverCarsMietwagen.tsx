@@ -19,7 +19,6 @@ import { hotelDaten } from '@/lib/trips/organisieren/katalog'
 import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import LandFeld from '@/components/country/LandFeld'
 import DiscoverCarsSuche from '@/components/trips/DiscoverCarsSuche'
-import { DISCOVERCARS_GENERISCH_HREF } from '@/lib/providers/discovercars/affiliate/ziel'
 import { offersForView, SEARCH_CURRENCIES, searchInput, type RentalResults, type RentalStation, type RentalOffer } from '@/lib/providers/discovercars/search/contract'
 import { discoverCarsWidgetFreigegeben } from '@/lib/providers/discovercars/widget/renderer'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
@@ -170,7 +169,7 @@ export default function DiscoverCarsMietwagen({ reise, satz }: { reise: Trip; sa
     setPickupDate(daten.anreise)
     setDropoffDate(daten.abreise)
   }
-  const direkt = <a href={DISCOVERCARS_GENERISCH_HREF} target="_blank" rel="noopener noreferrer sponsored" referrerPolicy="no-referrer" className={DIREKTLINK}>Direkt bei DiscoverCars suchen<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span></a>
+  const direkt = <a href="https://www.discovercars.com/" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={DIREKTLINK}>Direkt bei DiscoverCars suchen<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span></a>
   const eintragen = <SelbstEintragen kategorie="mietwagen" vorgabe={eintragVorgabe(reise, 'mietwagen', { datum: pickupDate, etappeId })} />
   if (unavailable) {
     return <div data-discovercars-native="1" className="org-workspace grid min-w-0 gap-3">

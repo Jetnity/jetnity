@@ -1,3 +1,4 @@
+import { isolierteAnbieter } from '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-browser'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { createServer, type Server } from 'node:http'
@@ -103,6 +104,7 @@ async function bundle(): Promise<string> {
     define: { 'process.env.NODE_ENV': '"production"' },
     banner: { js: 'globalThis.process=globalThis.process||{env:{NODE_ENV:"production"}};' },
     plugins: [
+      isolierteAnbieter,
       {
         name: 'activities-shims',
         setup(build) {

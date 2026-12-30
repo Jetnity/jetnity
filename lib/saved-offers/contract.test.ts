@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { offerInput, safeOfferUrl, suggestedDay, type SavedOffer } from './contract'
 import { savedOfferPlanValues } from './plan'
 
-const input = { category: 'stay' as const, title: 'Hotel Paris', url: 'https://www.booking.com/hotel/fr/example.html', destination: 'Paris', starts_on: '2026-11-20', ends_on: '2026-11-25', starts_at: null, ends_at: null, start_timezone: null, end_timezone: null }
-const saved: SavedOffer = { ...input, id: '00000000-0000-4000-a000-000000000001', user_id: '00000000-0000-4000-a000-000000000002', provider: 'booking.com', offer_ref: 'test', source: 'manual', expires_at: null, created_at: '2026-11-13T00:00:00Z' }
+const input = { category: 'stay' as const, title: 'Hotel Paris', url: 'https://www.example.test/hotel/fr/example.html', destination: 'Paris', starts_on: '2026-11-20', ends_on: '2026-11-25', starts_at: null, ends_at: null, start_timezone: null, end_timezone: null }
+const saved: SavedOffer = { ...input, id: '00000000-0000-4000-a000-000000000001', user_id: '00000000-0000-4000-a000-000000000002', provider: 'example.test', offer_ref: 'test', source: 'manual', expires_at: null, created_at: '2026-11-13T00:00:00Z' }
 
 test('personal references reject executable URLs, credentials, tokens and general searches', () => {
-  for (const url of ['javascript:alert(1)', 'http://booking.com/hotel/fr/x.html', 'https://me:password@booking.com/hotel/x', 'https://booking.com/', 'https://booking.com/searchresults.html?ss=Paris', 'https://booking.com/hotel/x?access_token=secret', 'https://127.0.0.1/offer/x', 'https://booking.com\\@evil.com/offer/x']) assert.equal(safeOfferUrl(url), null, url)
+  for (const url of ['javascript:alert(1)', 'http://example.test/hotel/fr/x.html', 'https://me:password@example.test/hotel/x', 'https://example.test/', 'https://example.test/searchresults.html?ss=Paris', 'https://example.test/hotel/x?access_token=secret', 'https://127.0.0.1/offer/x', 'https://example.test\\@evil.com/offer/x']) assert.equal(safeOfferUrl(url), null, url)
   assert.equal(safeOfferUrl(input.url + '#map'), input.url)
 })
 
@@ -52,4 +52,24 @@ test('day suggestion never guesses among repeated destinations or missing dates'
   assert.equal(suggestedDay({ ...saved, destination: null }, days, stages), '')
   assert.equal(suggestedDay(saved, [...days, { ...days[0], id: 'c' }], stages), '')
   assert.equal(suggestedDay({ ...saved, starts_on: null }, days, stages), '')
+})
+
+test('Retired offers remain readable and plannable without reviving a redirect or rewriting the record', () => {
+  for (const url of [
+    ...['booking.com', 'Flights.Booking.com.', 'www.dpbolvw.net', 'www.anrdoezrs.net', 'cj.com'].map(host => 'https://' + host + '/hotel/x'),
+    'https://www.discovercars.com/offer/x?a_aid=test', 'https://12go.asia/train/x?z=test',
+    'https://www.viator.com/tours/x?pid=test', 'https://www.getyourguide.com/tours/x?partner_id=test',
+  ]) {
+    const host = new URL(url).hostname
+    const old = Object.freeze({ ...saved, provider: host, url })
+    assert.equal(safeOfferUrl(url), null)
+    assert.equal(offerInput.safeParse({ ...input, url }).success, false)
+    const plan = savedOfferPlanValues(old, {}, old.starts_on)
+    assert.deepEqual([plan.title, plan.starts_on, plan.ends_on], [old.title, old.starts_on, old.ends_on])
+    assert.equal(plan.booking_url, null)
+    assert.equal(plan.note.includes(url), false)
+    assert.equal(plan.booking_status, 'unconfirmed')
+    assert.equal(old.url, url)
+    assert.throws(() => savedOfferPlanValues(old, { url: input.url }, old.starts_on))
+  }
 })

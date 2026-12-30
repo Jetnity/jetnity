@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import { flugKontext, flugWidgetOrigin } from '@/lib/providers/travelpayouts/suche'
 import { eintragVorgabe, flugstrecken, flugVorauswahl, type OffenInReise } from '@/lib/trips/organisieren/offen'
 import type { Trip } from '@/types/trips'
-import BookingFlugsuche, { type BookingAngaben } from './fluege/BookingFlugsuche'
 import Flugergebnisse, { type FlugSuchauftrag } from './fluege/Flugergebnisse'
 import { Streckenwahl } from './fluege/Flugfelder'
 import Flugvergleich, { type VergleichAngaben } from './fluege/Flugvergleich'
@@ -32,36 +31,30 @@ function Flugstreckensuche({ reise, offen, satz, origin = process.env.NEXT_PUBLI
   const [gewaehlt, setGewaehlt] = useState(() => flugVorauswahl(reise, offen))
   const strecke = strecken.find((s) => s.id === gewaehlt) ?? strecken[0]!
   const wahl = useFlughafenwahl()
-  const [booking, setBooking] = useState<BookingAngaben>({ erwachsene: Math.max(1, Math.min(9, reise.travellers)), kabine: 'economy', direkt: false })
   const [vergleich, setVergleich] = useState<VergleichAngaben>({ personen: { erwachsene: Math.max(1, reise.travellers), kinder: 0, babys: 0 }, kabine: 'economy' })
   const [suche, setSuche] = useState<{ auftrag: FlugSuchauftrag; lauf: number } | null>(null)
   const ergebnis = useRef<HTMLDivElement>(null)
   const rahmen = flugWidgetOrigin(origin)
-  const bookingSuche = (
-    <BookingFlugsuche key={strecke.id} reise={reise} strecke={strecke} wahl={wahl} angaben={booking} setAngaben={setBooking} />
-  )
   return <>
     <Suchabschnitt titel="Flug suchen" satz={satz}>
       <Streckenwahl strecken={strecken} gewaehlt={strecke.id} waehlen={setGewaehlt} />
-      {rahmen ? (
-        <Flugvergleich key={strecke.id} reise={reise} origin={rahmen} strecke={strecke} wahl={wahl} angaben={vergleich} setAngaben={setVergleich}
-          aktuelleUrl={suche?.auftrag.url ?? null}
-          onSuche={(auftrag) => {
-            setSuche((alt) => ({ auftrag, lauf: (alt?.lauf ?? 0) + 1 }))
-            requestAnimationFrame(() => {
-              ergebnis.current?.scrollIntoView({
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-                block: 'start',
-              })
-              ergebnis.current?.focus({ preventScroll: true })
+      <Flugvergleich key={strecke.id} reise={reise} origin={rahmen ?? ''} strecke={strecke} wahl={wahl} angaben={vergleich} setAngaben={setVergleich}
+        aktuelleUrl={suche?.auftrag.url ?? null}
+        onSuche={(auftrag) => {
+          setSuche((alt) => ({ auftrag, lauf: (alt?.lauf ?? 0) + 1 }))
+          requestAnimationFrame(() => {
+            ergebnis.current?.scrollIntoView({
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+              block: 'start',
             })
-          }} />
-      ) : bookingSuche}
+            ergebnis.current?.focus({ preventScroll: true })
+          })
+        }} />
     </Suchabschnitt>
     <SelbstEintragen kategorie="fluege" vorgabe={eintragVorgabe(reise, 'fluege', { datum: strecke.hin, von: strecke.von, nach: strecke.nach })} />
-    {suche ? (
+    {rahmen && suche ? (
       <div ref={ergebnis} className="min-w-0 max-w-full scroll-mt-24 overflow-x-clip outline-none" tabIndex={-1}>
-        <Flugergebnisse key={`${suche.auftrag.url}:${suche.lauf}`} suche={suche.auftrag} alternative={bookingSuche} />
+        <Flugergebnisse key={`${suche.auftrag.url}:${suche.lauf}`} suche={suche.auftrag} />
       </div>
     ) : null}
   </>
