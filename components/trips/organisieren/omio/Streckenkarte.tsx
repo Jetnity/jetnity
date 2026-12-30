@@ -1,17 +1,19 @@
 'use client'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { attachCmpBridge } from '@/lib/privacy/privacybee-cmp/bruecke'
+import { providerCmpApi, subscribeBannerSignals } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { CMP_BANNER_RELEASE_AUTHORIZED, CMP_RELEASE_AUTHORIZED } from '@/lib/privacy/privacybee-cmp/vertrag'
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import type { Ort } from '@/lib/providers/omio/katalog'
 
 function erlaubt() {
-  if (window.PrivacyBee === undefined) return true
-  const s = readCmpApi(window.PrivacyBee)
-  return s.status === 'explicit' && s.optionalSatisfied
-}
-function folgen(notify: () => void) {
-  return attachCmpBridge(document, () => window.PrivacyBee, notify).stop
+  try {
+    if (!CMP_BANNER_RELEASE_AUTHORIZED || !CMP_RELEASE_AUTHORIZED) return false
+    const s = readCmpApi(providerCmpApi())
+    return s.status === 'explicit' && s.optionalSatisfied
+  } catch {
+    return false
+  }
 }
 function punkt(o: Ort): o is Ort & { lat: number; lng: number } {
   return (
@@ -34,7 +36,7 @@ function Kartenausschnitt({ a, b, namen }: { a: Ort; b: Ort; namen: readonly [st
       abbau: (() => void) | undefined
     void import('leaflet')
       .then((L) => {
-        if (beendet) return
+        if (beendet || !erlaubt()) return
         const map = L.map(el, {
           scrollWheelZoom: false,
           attributionControl: true,
@@ -107,7 +109,7 @@ function Kartenausschnitt({ a, b, namen }: { a: Ort; b: Ort; namen: readonly [st
 
 /** Übersichtskarte einer Strecke. Lädt erst, wenn jemand sie öffnet. */
 export default function Streckenkarte({ von, nach, anzeige }: { von: Ort; nach: Ort; anzeige: (o: Ort) => string }) {
-  const anzeigen = useSyncExternalStore(folgen, erlaubt, () => false)
+  const anzeigen = useSyncExternalStore(subscribeBannerSignals, erlaubt, () => false)
   const route = new URL('https://www.google.com/maps/dir/')
   route.search = new URLSearchParams({
     api: '1',

@@ -39,10 +39,6 @@ export function timetableAnfrageFuerKante(kante: TwelveGoKante): TimetableAnfrag
 }
 
 const verkehrsmittel = ['train', 'bus', 'avia', 'van', 'ferry', 'charter'] as const
-export const timetableVerkehrsmittel: Record<(typeof verkehrsmittel)[number], string> = {
-  train: 'Zug', bus: 'Bus', avia: 'Flug', van: 'Minivan', ferry: 'Fähre', charter: 'Privater Transfer',
-}
-
 export function timetableLink(wert: string, anfrage?: TimetableAnfrage): URL | null {
   try {
     const url = new URL(wert)

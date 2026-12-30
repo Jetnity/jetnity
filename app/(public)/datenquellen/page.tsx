@@ -7,7 +7,7 @@ import { UNSPLASH_LIZENZ_URL } from '@/lib/travel-images/foto'
 
 export const metadata: Metadata = {
   title: 'Datenquellen & Lizenzen',
-  description: 'Quellen und Lizenzhinweise zu den Ortsdaten, den Fotos von Unsplash und dem Vorschaubild beim Teilen von Links.',
+  description: 'Quellen und Lizenzhinweise zu den Ortsdaten, Verbindungen, den Fotos von Unsplash und dem Vorschaubild beim Teilen von Links.',
   alternates: { canonical: `${KANONISCHE_PUBLIC_ORIGIN}/datenquellen` },
 }
 
@@ -36,6 +36,10 @@ export default function DatenquellenPage() {
           {' '}und im{' '}
           <a href="https://creativecommons.org/licenses/by/4.0/legalcode.de" className={RECHTSLINK}>Lizenztext</a>.
         </p>
+      </Rechtsabschnitt>
+      <Rechtsabschnitt id="verbindungen" titel="Verbindungen mit Omio und 12Go">
+        <p>Orte, Verkehrsmittel, Richtpreise in CHF und Fahrtdauern stammen aus dem Schweizer Omio-Katalog. Jetnity vergleicht die Werte je Fahrtrichtung. Der tiefste Preis und die kürzeste Dauer können zu unterschiedlichen Fahrten gehören. Die Preisbasis ist nicht bestätigt. Nur wenn der Datenstand höchstens sieben Kalendertage zurückliegt, zeigen wir Richtpreise an.</p>
+        <p>Der Vergleich enthält keine Live-Auskunft zu Abfahrten oder freien Plätzen. Der Link zu Omio öffnet die allgemeine Suche. Für ausgewählte Orte in Thailand verwendet Jetnity geprüfte GeoNames-Zuordnungen und verlinkt auf die Suche von 12Go. Jetnity ruft dabei keine Fahrplandaten von 12Go ab. Verfügbarkeit, Preise und Buchungsbedingungen prüfst du beim jeweiligen Anbieter.</p>
       </Rechtsabschnitt>
       <Rechtsabschnitt id="unsplash" titel="Fotos von Unsplash">
         <p>

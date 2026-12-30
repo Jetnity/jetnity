@@ -126,7 +126,6 @@ function kanteAus(
   nach: TwelveGoEndpunkt,
   transfers: readonly TwelveGoTransferFakt[],
   register: readonly TwelveGoGepruefteRoute[],
-  generisch: string,
   gleicheRichtung: number,
 ): TwelveGoKante {
   const route = routeHref(von, nach, register)
@@ -145,7 +144,8 @@ function kanteAus(
     vonLand: von.countryCode,
     nachLand: nach.countryCode,
     art,
-    href: route ?? generisch,
+    // Der UI-Pfad liest nur die Streckendaten. Kein vorab gebauter Tracking-Link.
+    get href() { return route ?? twelveGoGenerischeSuche() },
     aktion:
       art === 'route'
         ? `Verbindungen ${vonName}–${nachName} bei 12Go ansehen`
@@ -196,14 +196,12 @@ export function twelveGoKantenAusVorkommen(
     richtung.set(schluessel, (richtung.get(schluessel) ?? 0) + 1)
   }
 
-  const generisch = twelveGoGenerischeSuche()
   return paare.map((paar) =>
     kanteAus(
       paar.von,
       paar.nach,
       transfers,
       register,
-      generisch,
       richtung.get(paarIdentitaet(paar.von, paar.nach) ?? '') ?? 0,
     ),
   )

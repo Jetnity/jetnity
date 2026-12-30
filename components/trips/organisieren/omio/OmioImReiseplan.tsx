@@ -7,7 +7,7 @@ import type { Register } from '@/lib/providers/omio/katalog'
 import StreckenOhneSuche from '../StreckenOhneSuche'
 import OmioVergleich from './OmioVergleich'
 
-const LEERES_REGISTER: Register = { date: '', publisher: '', places: [] }
+const LEERES_REGISTER: Register = { date: '', places: [] }
 
 /** Verbindungen zwischen den Zielen. Ohne Ortskatalog gibt es keine Suchmaske, sondern die offenen Strecken zum Eintragen. */
 export default function OmioImReiseplan({ reise, offen, satz, kanteId }: { reise: Trip; offen: OffenInReise; satz?: string | null; kanteId?: string }) {
@@ -46,7 +46,7 @@ export default function OmioImReiseplan({ reise, offen, satz, kanteId }: { reise
   }
   return (
     <OmioVergleich
-      key={reise.id + (register ? '' : ':laedt')}
+      key={JSON.stringify([reise.id, kanteId, reise.travellers, !!register])}
       laedt={!register}
       sofort={Boolean(register && kanteId)}
       startIndex={abschnittFehlt ? -1 : Math.max(0, gewaehlt)}

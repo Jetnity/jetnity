@@ -25,6 +25,8 @@ const DIENSTE = {
   booking: 'Unterkünfte und Flüge bei Booking.com',
   travelpayouts: 'Flugsuche mit Travelpayouts',
   omio: 'Verbindungen mit Omio',
+  twelvego: 'Verbindungen mit 12Go',
+  streckenkarte: 'Streckenkarte und Routen unter «Verbindungen»',
   discovercars: 'Mietwagensuche mit DiscoverCars',
   aktivitaeten: 'Externe Aktivitätenangebote',
   viator: 'Viator',
@@ -67,8 +69,26 @@ export default async function PrivacyPage() {
         <p><a href="https://support.travelpayouts.com/hc/en-us/articles/42058019787794-Travelpayouts-Tools-Privacy-Policy" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 max-w-full items-center ${RECHTSLINK}`}>Datenschutzhinweise von Travelpayouts zu Widgets und Tools</a></p>
       </Dienst>
       <Dienst id="omio">
-        <p>Jetnity vergleicht Streckenwerte aus dem Schweizer Omio-Katalog. Vormerkungen liegen im jeweiligen Browser. Beim Öffnen eines Partnerlinks erhalten Impact und Omio Start, Ziel, Reisedatum, gegebenenfalls das Verkehrsmittel sowie Sprache, Währung und Partnerkennung. Eine vermittelte Buchung kann Jetnity eine Provision einbringen.</p>
-        <p>Die Kartenübersicht nutzt OpenStreetMap. Google Maps lädt beim Auswählen der Google-Ansicht den gewählten Standort. Beim Laden von Karten fallen beim Kartendienst Verbindungsdaten wie die IP-Adresse an. Über «Route öffnen» übergibst du Start und Ziel an Google Maps.</p>
+        <p>Beim Öffnen der Verbindungssuche lädt dein Browser das Ortsverzeichnis von Jetnity. Für den Vergleich fragt er bei Jetnity die Kennungen von Start und Ziel ab. Die Werte stammen aus dem Schweizer Omio-Katalog. Dafür nehmen wir keinen Kontakt mit Omio auf.</p>
+        <p>Merkst du dir ein Verkehrsmittel, speichert Jetnity die Auswahl mit Strecke und Datum unter der betreffenden Reise in diesem Browser. Du kannst sie über das Herz wieder entfernen. Die Auswahl wird nicht mit anderen Geräten synchronisiert.</p>
+        <p>Der Link öffnet die Omio-Startseite ohne Partnerkennung oder Weiterleitung über Impact. Du gibst die Suchdaten dort selbst ein. Beim Öffnen erhält Omio technische Daten wie deine IP-Adresse und kann eigene Cookies setzen.</p>
+      </Dienst>
+      <Dienst id="twelvego">
+        <p>Jetnity ordnet ausgewählte Orte der Reise lokal zu. Wir rufen keinen Fahrplan von 12Go ab. Erst wenn du den Link öffnest, erhält 12Go technische Daten wie deine IP-Adresse. Bei einer verknüpften Strecke enthält der Link die beiden Zielregionen und die Währung CHF. Reisedatum, Personenzahl, Namen und interne Reise-IDs werden nicht übermittelt.</p>
+        <p>Die allgemeine Suche ist ohne Marketing-Einwilligung erreichbar. Nur bei freigeschalteter Vermittlung und ausdrücklicher Marketing-Einwilligung kann der Link beim Öffnen eine öffentliche Partnerkennung und eine feste Kennung für den Bereich Verbindungen enthalten. So kann 12Go eine Buchung Jetnity zuordnen und Jetnity eine Provision erhalten. Ein Widerruf gilt für weitere Aufrufe. Auf der Seite von 12Go können eigene Cookies eingesetzt werden.</p>
+      </Dienst>
+      <Dienst id="streckenkarte">
+        <p>
+          Die Streckenkarte von OpenStreetMap ist derzeit nicht freigeschaltet. Nach der Freischaltung lädt dein Browser
+          Kartenkacheln nur, wenn du «Karte anzeigen» wählst und Jetnity deine ausdrückliche Einwilligung in alle optionalen Kategorien
+          bestätigen kann. Dazu müssen die Koordinaten beider Orte vorliegen. OpenStreetMap erhält dabei deine IP-Adresse
+          und erfährt, welchen Kartenausschnitt du in welcher Zoomstufe ansiehst. Bei einem Widerruf entfernt Jetnity die Karte.
+        </p>
+        <p>
+          Den Link «Route in Google Maps» kannst du auch ohne Marketing-Einwilligung nutzen.
+          Erst wenn du den Link öffnest, erhält Google deine IP-Adresse sowie Start und Ziel.
+          Für jeden Ort übergibt Jetnity die Koordinaten, sofern sie vorliegen, sonst den Ortsnamen.
+        </p>
       </Dienst>
       <Dienst id="discovercars">
         <p>

@@ -1,3 +1,5 @@
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
+
 export type Modus = 'train' | 'bus' | 'flight' | 'ferry'
 export const namen: Record<Modus, string> = { train: 'Zug', bus: 'Bus', flight: 'Flug', ferry: 'Fähre' }
 export type Ort = {
@@ -16,7 +18,7 @@ export type Katalog = {
   places: Ort[]
   routes: Record<string, Partial<Record<Modus, Paar>>>
 }
-export type Register = Pick<Katalog, 'date' | 'publisher' | 'places'>
+export type Register = Pick<Katalog, 'date' | 'places'> & { publisher?: string }
 export type Abschnitt = { von: Ort; nach: Ort; datum: string }
 export type Wahl = { mode: Modus; preis: number | null; minuten: number | null }
 export const normal = (s: string) =>
@@ -24,7 +26,7 @@ export const normal = (s: string) =>
 const laender = new Intl.DisplayNames(['de-CH'], { type: 'region' })
 export const land = (o: Ort) => (/^[A-Z]{2}$/.test(o.country) ? laender.of(o.country) || o.country : '')
 export const geld = (cent: number) =>
-  new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(cent / 100)
+  'CHF ' + new Intl.NumberFormat('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cent / 100)
 export const dauer = (min: number) =>
   [min >= 60 ? Math.floor(min / 60) + ' Std.' : '', min % 60 || min === 0 ? (min % 60) + ' Min.' : '']
     .filter(Boolean)
@@ -41,15 +43,7 @@ export function tag(s: string) {
   const date = new Date(s + 'T12:00:00Z')
   return Number.isFinite(date.getTime()) && date.toISOString().startsWith(s + 'T')
 }
-export const datumText = (s: string) =>
-  tag(s)
-    ? new Intl.DateTimeFormat('de-CH', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(new Date(s + 'T12:00:00Z'))
-    : 'Datum offen'
+export const datumText = (s: string) => datumSchweiz(s) ?? 'Datum offen'
 export function gleich(a: Ort, b: Ort) {
   return a.id === b.id || (a.name === b.name && a.country === b.country && a.lat === b.lat && a.lng === b.lng)
 }
@@ -78,18 +72,13 @@ export function angebote(katalog: Katalog, von: string, nach: string): Wahl[] {
     return pair ? [{ mode, preis: pair[0], minuten: pair[1] }] : []
   })
 }
-export function partnerlink(id: string, von: Ort, nach: Ort, datum: string, mode?: Modus) {
-  if (!/^\d+$/.test(id) || !tag(datum) || datum < heute() || gleich(von, nach)) return null
-  const destination = new URL('https://www.omio.com/links/626fa8a9-f982-43d0-ace9-9a13f6b14612')
-  destination.search = new URLSearchParams({
-    departurePosTerm: von.name,
-    arrivalPosTerm: nach.name,
-    departureDate: datum,
-    locale: 'de',
-    currency: 'CHF',
-  }).toString()
-  if (mode) destination.searchParams.set('travelMode', mode.toUpperCase())
-  const url = new URL('https://omio.sjv.io/c/' + id + '/4057579/7385')
-  url.searchParams.set('u', destination.href)
-  return url.href
+// Der bisherige /links/-Pfad ist nur als Ziel der Impact-Weiterleitung belegt.
+// Suchangaben dienen der lokalen Eingabehilfe und gelangen nicht in die Adresse.
+export function partnerlink(von: Ort, nach: Ort, datum: string, personen: number, mode?: Modus) {
+  if (gleich(von, nach) || (datum !== '' && (!tag(datum) || datum < heute()))) return null
+  if (!Number.isInteger(personen) || personen < 1 || personen > 9) return null
+  return {
+    href: 'https://www.omio.com/',
+    von: von.name, nach: nach.name, datum, personen, mode, waehrung: 'CHF',
+  }
 }

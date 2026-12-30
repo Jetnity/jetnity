@@ -2,15 +2,15 @@
 
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Plus, X } from 'lucide-react'
-import { useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { DestinationChipBar } from '@/components/trips/TripControls'
 import { landName } from '@/lib/country/darstellung'
 import { landFeldOptionen } from '@/lib/country/land-feld'
 import { EINREISE_PRUEFER_MAX_PAESSE, type EinreisePrueferVorbelegung } from '@/lib/readiness/einreise-pruefer-vorbelegung'
 
-/** Radix übernimmt Positionierung, Escape und Fokusrückgabe. Der Fokus bleibt beim Tippen im Suchfeld. */
+/** Der Fokus bleibt beim Tippen im Suchfeld. */
 function LandHinzufuegen({ label, suche, belegt, waehlen, trigger }: {
-  trigger?: Ref<HTMLButtonElement>
+  trigger: RefObject<HTMLButtonElement | null>
   label: string
   suche: string
   belegt: readonly string[]
@@ -35,9 +35,15 @@ function LandHinzufuegen({ label, suche, belegt, waehlen, trigger }: {
         <Plus size={16} aria-hidden="true" /> {label}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content onFocus={event => {
-          if (event.target === event.currentTarget) eingabe.current?.focus({ preventScroll: true })
-        }} role="dialog" aria-label={label} align="start" sideOffset={6} collisionPadding={12}
+        <DropdownMenu.Content
+          onEscapeKeyDown={event => {
+            // Vor dem Abbau fokussieren. Radix erkennt den Fokus ausserhalb des nichtmodalen
+            // Menüs und zieht ihn beim späteren Schliessen nicht erneut zum Auslöser.
+            if (!event.defaultPrevented) trigger.current?.focus({ preventScroll: true })
+          }}
+          onFocus={event => {
+            if (event.target === event.currentTarget) eingabe.current?.focus({ preventScroll: true })
+          }} role="dialog" aria-label={label} align="start" sideOffset={6} collisionPadding={12}
           className="z-[100] flex max-h-[var(--radix-dropdown-menu-content-available-height)] w-80 max-w-[calc(100vw-24px)] flex-col rounded-2xl border border-border bg-card p-2 text-foreground shadow-raised">
           <input ref={eingabe} role="combobox" aria-label={suche} aria-expanded="true" aria-controls={id} aria-autocomplete="list"
             aria-activedescendant={optionen[index] ? id + '-' + index : undefined}
