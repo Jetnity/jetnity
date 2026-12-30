@@ -3,7 +3,7 @@ import { archivLesen } from './archiv'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { tag, type Katalog } from './katalog'
+import type { Katalog } from './katalog'
 
 const id = z.string().regex(/^\d{1,14}$/)
 const kosten = z.number().int().nonnegative().nullable()
@@ -12,7 +12,8 @@ const strecke = z
   .object({ train: wert.optional(), bus: wert.optional(), flight: wert.optional(), ferry: wert.optional() })
   .strict()
 const schema = z.object({
-  date: z.string().refine(tag),
+  // Unbelegte Preise sperren, das Ortsregister bleibt verwendbar.
+  date: z.string().catch(''),
   publisher: id,
   places: z
     .array(
@@ -36,11 +37,7 @@ async function einlesen(): Promise<Katalog> {
   const archiv = await readFile(join(process.cwd(), 'data/omio/ch.katalog'))
   const json = archivLesen(archiv, process.env.OMIO_KATALOG_SCHLUESSEL)
   const parsed = schema.parse(json)
-  if (
-    !Object.keys(parsed.routes).length ||
-    parsed.date > new Date(Date.now() + 86400000).toISOString().slice(0, 10)
-  )
-    throw Error('Omio-Katalog unvollständig')
+  if (!Object.keys(parsed.routes).length) throw Error('Omio-Katalog unvollständig')
   return parsed
 }
 export function streckenkatalog(): Promise<Katalog> {

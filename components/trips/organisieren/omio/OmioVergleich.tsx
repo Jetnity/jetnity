@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { ArrowUpRight, BusFront, ChevronRight, Plane, Search, Ship, TrainFront } from 'lucide-react'
+import { BusFront, ChevronRight, Plane, Search, Ship, TrainFront } from 'lucide-react'
 import Merkherz from '@/components/saved-offers/Merkherz'
 import { DestinationChipBar } from '../../TripControls'
 import {
@@ -11,13 +11,13 @@ import {
   gleich,
   heute,
   namen,
-  partnerlink,
   tag,
   type Abschnitt,
   type Register,
   type Modus,
   type Ort,
 } from '@/lib/providers/omio/katalog'
+import { manuelleOrte } from '@/lib/providers/omio/zielregionen'
 import { abschnittOrt, type ReiseAbschnitt } from '@/lib/providers/omio/reise'
 import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import type { Trip } from '@/types/trips'
@@ -27,6 +27,7 @@ import Suchabschnitt from '../Suchabschnitt'
 import Suchleiste from '../suchleiste/Suchleiste'
 import { personenText, ReisendePopover } from '../suchleiste/Suchpopover'
 import Fahrplan from './Fahrplan'
+import OmioSuche from './OmioSuche'
 import Ortswahl from './Ortswahl'
 import Streckenkarte from './Streckenkarte'
 import { datumSchweiz } from '@/lib/trips/datum-anzeige'
@@ -35,7 +36,6 @@ import { useStreckenwerte } from './Streckenwerte'
 const icons = { train: TrainFront, bus: BusFront, flight: Plane, ferry: Ship }
 const merkenKey = 'jetnity:verbindungen:v1:'
 const none: Record<string, Modus> = {}
-const PARTNERKNOPF = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-input bg-card px-5 py-2 text-center text-sm font-semibold text-foreground transition-colors hover:bg-muted'
 function leseMerkliste(id: string): Record<string, Modus> {
   try {
     const saved = JSON.parse(localStorage.getItem(merkenKey + id) ?? '{}')
@@ -82,7 +82,7 @@ export default function OmioVergleich({
   )
   const ortName = useCallback((o: Ort) => reiseNamen.get(o.id) ?? o.name, [reiseNamen])
   const orte = useMemo(
-    () => [...new Map([...katalog.places, ...strecken.flatMap((s) => [s.von, s.nach])].map((o) => [o.id, o] as const)).values()],
+    () => manuelleOrte(katalog.places, strecken.flatMap((s) => [s.von, s.nach])),
     [katalog, strecken],
   )
   const bevorzugt = useMemo(() => new Set(strecken.flatMap((s) => [s.von.id, s.nach.id])), [strecken])
@@ -108,12 +108,11 @@ export default function OmioVergleich({
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [reise.id])
-  const werte = useStreckenwerte(treffer, katalog.date)
+  const werte = useStreckenwerte(treffer)
   const ergebnisse = [...werte.options]
   if (sort === 'preis') ergebnisse.sort((a, b) => (a.preis ?? Infinity) - (b.preis ?? Infinity))
   if (sort === 'dauer') ergebnisse.sort((a, b) => (a.minuten ?? Infinity) - (b.minuten ?? Infinity))
-  const preise = ergebnisse.flatMap((e) => (e.preis === null ? [] : [e.preis]))
-  const mindestpreis = preise.length > 1 ? Math.min(...preise) : null
+  const hatPreise = ergebnisse.some(e => e.preis !== null)
   const routekey = treffer ? treffer.von.id + '/' + treffer.nach.id + '/' + treffer.datum : ''
   function merken(mode: Modus) {
     const zuletzt = leseMerkliste(reise.id)
@@ -146,7 +145,6 @@ export default function OmioVergleich({
     setFehler('')
     setMeldung('Verbindungen aktualisiert.')
   }
-  const link = treffer ? partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum) : null
   const geaendert = !!treffer && (!von || !nach || von.id !== treffer.von.id || nach.id !== treffer.nach.id || datum !== treffer.datum || personen !== vergleichPersonen)
   const passend = strecken.filter(s => s.von.id === von?.id && s.nach.id === nach?.id)
   const gewaehlt = passend.find(s => s.datum === datum)
@@ -223,7 +221,7 @@ export default function OmioVergleich({
     </Suchabschnitt>
     <SelbstEintragen kategorie="verbindungen" vorgabe={eintragVorgabe(reise, 'verbindungen', { datum, von: ende(von), nach: ende(nach) })} />
     {treffer ? (
-      <section aria-labelledby={uid + '-titel'} className="ov min-w-0">
+      <section aria-labelledby={uid + '-titel'} className="ov min-w-0 [overflow-wrap:anywhere]">
         <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <h3 id={uid + '-titel'} className="text-title text-foreground">{ortName(treffer.von)} → {ortName(treffer.nach)}</h3>
@@ -231,11 +229,11 @@ export default function OmioVergleich({
             <p className="mt-1 text-body text-muted-foreground" data-vergleich-personen={vergleichPersonen}>Vergleich für {personenText(vergleichPersonen)}</p>
           </div>
           {ergebnisse.length > 1 ? (
-            <label className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+            <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
               Sortieren
-              <select value={sort} onChange={(e) => setSort(e.target.value)} className="min-h-11 min-w-0 rounded-control border border-input bg-card px-3 text-base font-normal text-foreground">
+              <select value={sort === 'preis' && !hatPreise ? 'auswahl' : sort} onChange={(e) => setSort(e.target.value)} className="min-h-11 min-w-0 max-w-full rounded-control border border-input bg-card px-3 text-base font-normal text-foreground">
                 <option value="auswahl">Übersicht</option>
-                <option value="preis">Niedrigster Preis</option>
+                {hatPreise && <option value="preis">Tiefster Richtpreis</option>}
                 <option value="dauer">Kürzeste Dauer</option>
               </select>
             </label>
@@ -246,7 +244,7 @@ export default function OmioVergleich({
           {werte.laedt ? <p className="p-4 text-body text-muted-foreground sm:px-6" role="status">Verbindungen werden geladen …</p> : null}
           {werte.fehler ? (
             <p className="p-4 text-body text-foreground sm:px-6" role="alert">
-              Omio ist gerade nicht erreichbar.{' '}
+              Der Omio-Katalog ist gerade nicht erreichbar.{' '}
               <button type="button" className="min-h-11 font-semibold underline decoration-border decoration-2 underline-offset-4" onClick={werte.wiederholen}>Erneut versuchen</button>
             </p>
           ) : null}
@@ -254,7 +252,6 @@ export default function OmioVergleich({
             <ul className="divide-y divide-border">
               {ergebnisse.map((row) => {
                 const Symbol = icons[row.mode],
-                  url = partnerlink(katalog.publisher, treffer.von, treffer.nach, treffer.datum, row.mode),
                   gemerkt = merkliste[routekey] === row.mode
                 return (
                   <li key={row.mode}>
@@ -262,11 +259,15 @@ export default function OmioVergleich({
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-foreground"><Symbol className="h-5 w-5" aria-hidden="true" /></span>
                     <div className="min-w-0 flex-1 basis-40">
                       <h4 className="text-subtitle text-foreground">
-                        {namen[row.mode]}<span className="font-normal text-muted-foreground"> · {row.preis === null ? 'Preis bei Omio' : `ab ${geld(row.preis)}`}</span>
+                        {namen[row.mode]}
                       </h4>
-                      <p className="mt-0.5 text-body text-muted-foreground">
-                        {row.minuten === null ? 'Dauer bei Omio' : `Schnellste Verbindung ${dauer(row.minuten)}`}
-                        {row.preis !== null && row.preis === mindestpreis ? ' · niedrigster Richtwert' : ''}
+                      {row.preis !== null && (
+                        <p className="mt-1 text-body text-foreground">
+                          Tiefster Richtpreis <span className="inline-block">{geld(row.preis)}</span>
+                        </p>
+                      )}
+                      <p className="mt-1 text-body text-muted-foreground">
+                        {row.minuten === null ? 'Dauer bei Omio prüfen' : `Kürzeste Dauer ${dauer(row.minuten)}`}
                       </p>
                     </div>
                     <Merkherz
@@ -276,11 +277,6 @@ export default function OmioVergleich({
                       hinweis={gemerkt ? 'Auf diesem Gerät gemerkt' : 'Auf diesem Gerät merken'}
                       onClick={() => merken(row.mode)}
                     />
-                    {url && !geaendert ? (
-                      <a className={`${PARTNERKNOPF} ov-offerlink col-span-full md:col-span-1`} href={url} rel="sponsored noopener noreferrer" target="_blank">
-                        Bei Omio prüfen <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">: {namen[row.mode]}, neuer Tab</span>
-                      </a>
-                    ) : null}
                   </article>
                   </li>
                 )
@@ -288,18 +284,20 @@ export default function OmioVergleich({
             </ul>
           ) : null}
           {!werte.laedt && !werte.fehler && !ergebnisse.length ? (
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4 p-4 sm:p-5 md:px-6">
-              <p className="max-w-prose min-w-0 flex-1 basis-72 text-body text-foreground">Für diese Strecke hat Omio keine Richtwerte. Verbindungen für deinen Reisetag siehst du direkt dort.</p>
-              {link && !geaendert ? (
-                <a className={`${PARTNERKNOPF} ov-offerlink w-full sm:w-auto`} href={link} rel="sponsored noopener noreferrer" target="_blank">
-                  Bei Omio suchen <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="sr-only">, neuer Tab</span>
-                </a>
-              ) : null}
-            </div>
+            <p className="p-4 text-body text-foreground sm:px-6">Für diese Strecke enthält der Omio-Katalog keine Richtwerte.</p>
           ) : null}
         </div>
-        {!link && !geaendert ? <p className="mt-3 text-body text-foreground">Wähle einen Reisetag und danach «Suchen», um die Abfahrten bei Omio zu sehen.</p> : null}
-        {ergebnisse.length > 0 ? <p className="mt-3 text-meta text-muted-foreground">Richtwerte aus dem Omio-Katalog vom {datumText(werte.stand)}. Preis und Dauer können von verschiedenen Verbindungen stammen. Abfahrten, Plätze und den Preis für alle Reisenden zeigt Omio.</p> : null}
+        {ergebnisse.length > 0 && (
+          <p className="mt-3 text-meta text-muted-foreground">
+            {werte.stand ? <>Omio-Katalog vom {datumText(werte.stand)}. </> : 'Omio-Katalog ohne bestätigten Stand. '}
+            {hatPreise
+              ? 'Preis und Dauer können von verschiedenen Verbindungen stammen. Ob der Preis pro Person, Gruppe oder Fahrzeug gilt, ist offen.'
+              : 'Keine aktuellen Richtpreise.'}{' '}
+            Abfahrten und freie Plätze für deinen Reisetag prüfst du bei Omio.
+          </p>
+        )}
+        {!geaendert && <OmioSuche abschnitt={treffer} personen={vergleichPersonen} />}
+        {!geaendert && <Fahrplan von={treffer.von} nach={treffer.nach} datum={treffer.datum} personen={vergleichPersonen} />}
         <div className="mt-2 grid min-w-0 gap-1">
           <button type="button" aria-expanded={karte} aria-controls={uid + '-map'} onClick={() => setKarte(!karte)}
             className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-foreground">
@@ -309,7 +307,6 @@ export default function OmioVergleich({
           <div id={uid + '-map'}>
             {karte ? <Streckenkarte key={treffer.von.id + '/' + treffer.nach.id} von={treffer.von} nach={treffer.nach} anzeige={ortName} /> : null}
           </div>
-          {!geaendert ? <Fahrplan key={routekey} von={treffer.von} nach={treffer.nach} /> : null}
         </div>
       </section>
     ) : null}

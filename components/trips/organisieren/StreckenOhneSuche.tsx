@@ -2,10 +2,11 @@
 
 import { useId, useState } from 'react'
 import { DestinationChipBar } from '../TripControls'
-import { datumKurz } from '@/lib/trips/datum-anzeige'
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import { eintragVorgabe } from '@/lib/trips/organisieren/offen'
 import { abschnittOrt, type ReiseAbschnitt } from '@/lib/providers/omio/reise'
 import type { Trip } from '@/types/trips'
+import OmioSuche from './omio/OmioSuche'
 import Fahrplan from './omio/Fahrplan'
 import SelbstEintragen from './SelbstEintragen'
 
@@ -40,9 +41,10 @@ export default function StreckenOhneSuche({ reise, abschnitte, satz, kanteId, er
         </p>
         {strecke && <>
           <DestinationChipBar label="Strecken deiner Reise" value={strecke.kanteId} onChange={setWahl}
-            options={abschnitte.map(s => ({ id: s.kanteId, label: `${abschnittOrt(s.von)} → ${abschnittOrt(s.nach)}` + (s.datum ? ' · ' + datumKurz(s.datum) : '') }))} />
-          <p className="text-meta text-muted-foreground">{strecke.datum ? datumKurz(strecke.datum) : 'Datum noch offen'}</p>
-          <Fahrplan key={strecke.kanteId} von={strecke.von} nach={strecke.nach} />
+            options={abschnitte.map(s => ({ id: s.kanteId, label: `${abschnittOrt(s.von)} → ${abschnittOrt(s.nach)}` + (s.datum ? ' · ' + datumSchweiz(s.datum) : '') }))} />
+          <p className="text-meta text-muted-foreground">{strecke.datum ? datumSchweiz(strecke.datum) : 'Datum noch offen'}</p>
+          <OmioSuche abschnitt={strecke} personen={reise.travellers} />
+          <Fahrplan key={strecke.kanteId} von={strecke.von} nach={strecke.nach} datum={strecke.datum} personen={reise.travellers} />
         </>}
       </div>
       <SelbstEintragen kategorie="verbindungen" vorgabe={eintragVorgabe(reise, 'verbindungen', vorgabe)} />

@@ -130,7 +130,7 @@ export default function Ortswahl({
                 onClick={() => auswahl(o)}
               >
                 <span>{anzeige(o)}</span>
-                <small>{o.id.startsWith('frei:') ? 'Freie Ortseingabe' : land(o)}</small>
+                <small>{o.id.startsWith('frei:') ? 'Freie Ortseingabe' : o.id.startsWith('geonames:') ? land(o) + ' · Zielregion' : land(o)}</small>
               </li>
             ))}
           </ul>

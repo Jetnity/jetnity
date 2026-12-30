@@ -1,3 +1,4 @@
+import { aktuelleWerte, belegterStand, katalogtag } from '@/lib/providers/omio/preisstand'
 import { streckenkatalog } from '@/lib/providers/omio/daten-server'
 import { angebote } from '@/lib/providers/omio/katalog'
 
@@ -20,14 +21,16 @@ export async function GET(request: Request) {
   }
   try {
     const katalog = await streckenkatalog()
+    const heute = katalogtag()
+    const date = belegterStand(katalog.date, heute)
     const data = register
-      ? { date: katalog.date, publisher: katalog.publisher, places: katalog.places }
+      ? { date, places: katalog.places }
       : {
-          date: katalog.date,
-          options: angebote(katalog, von!, nach!),
+          date,
+          options: aktuelleWerte(angebote(katalog, von!, nach!), date, heute),
         }
     return Response.json(data, {
-      headers: { 'Cache-Control': 'public, max-age=300, s-maxage=900', 'X-Content-Type-Options': 'nosniff' },
+      headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
     })
   } catch {
     return Response.json(

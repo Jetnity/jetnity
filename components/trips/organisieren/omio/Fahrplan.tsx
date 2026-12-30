@@ -1,13 +1,31 @@
-'use client'
-import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
-import { TimetableDetails } from '@/components/trips/TwelveGoTimetable'
+import { datumSchweiz } from '@/lib/trips/datum-anzeige'
 import type { Ort } from '@/lib/providers/omio/katalog'
-import { timetableAnfrageSchema } from '@/lib/providers/twelve-go/timetable/schema'
+import { timetableAnfrageSchema, type TimetableAnfrage } from '@/lib/providers/twelve-go/timetable/schema'
+import { personenText } from '../suchleiste/Suchpopover'
+import TwelveGoLink from './TwelveGoLink'
 
-/** Allgemeiner 12Go-Fahrplan einer Strecke. Lädt erst beim Aufklappen und erscheint nur, wo 12Go die Strecke führt. */
-export default function Fahrplan({ von, nach }: { von: Ort; nach: Ort }) {
-  const [offen, setOffen] = useState(false)
+type Angaben = { datum: string; personen: number }
+
+export function TwelveGoSuche({ anfrage, datum, personen }: Angaben & { anfrage: TimetableAnfrage | null }) {
+  const direkt = anfrage?.toPlaceId === 'geonames:1611309' &&
+    (anfrage.fromPlaceId === 'geonames:1609350' || anfrage.fromPlaceId === 'geonames:1609348')
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="text-body text-foreground">
+          {direkt ? 'Der Link übergibt die Strecke und CHF.' : 'Strecke bei 12Go neu eingeben und CHF wählen.'}{' '}
+          Bitte dort {datumSchweiz(datum) ?? 'das Datum'} und {personenText(personen)} auswählen.
+        </p>
+        <p className="mt-1 text-meta text-muted-foreground">
+          {direkt ? 'Preise und Plätze prüfst du bei 12Go.' : 'Mit deiner Marketing-Einwilligung kann Jetnity eine Provision erhalten.'}
+        </p>
+      </div>
+      <TwelveGoLink bangkokKohChang={direkt} />
+    </div>
+  )
+}
+
+export default function Fahrplan({ von, nach, datum, personen }: Angaben & { von: Ort; nach: Ort }) {
   const anfrage = timetableAnfrageSchema.safeParse({
     country: von.country === nach.country ? von.country : null,
     from: von.name,
@@ -17,17 +35,9 @@ export default function Fahrplan({ von, nach }: { von: Ort; nach: Ort }) {
   })
   if (!anfrage.success) return null
   return (
-    <details className="ov-bestehend group min-w-0" onToggle={(event) => setOffen(event.currentTarget.open)}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-        Fahrplan bei 12Go ansehen
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
-      </summary>
-      {offen ? (
-        <div className="grid min-w-0 gap-3 pb-2 pt-1">
-          <p className="max-w-prose text-meta text-muted-foreground">Allgemeine Angaben zur Strecke. Datum, Plätze und Preis prüfst du bei 12Go.</p>
-          <TimetableDetails request={anfrage.data} />
-        </div>
-      ) : null}
-    </details>
+    <section aria-label="Verbindungen bei 12Go" className="mt-3 min-w-0 rounded-card border border-border bg-card p-4 sm:p-5">
+      <h4 className="mb-1 text-subtitle text-foreground">Alternativen bei 12Go</h4>
+      <TwelveGoSuche anfrage={anfrage.data} datum={datum} personen={personen} />
+    </section>
   )
 }

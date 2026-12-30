@@ -22,7 +22,7 @@ export function timetableAktiv(env: NodeJS.ProcessEnv): boolean {
 }
 
 /** Public, non-personal route cache. Bounded and process-local, not a global production quota. */
-export function createTimetableService(fetcher: typeof fetch = fetch, now: () => number = Date.now) {
+export function createTimetableService(fetcher: typeof fetch, now: () => number = Date.now) {
   const cache = new Map<string, { expires: number; data: TimetableAntwort }>()
   const running = new Map<string, Promise<TimetableAntwort>>()
   let windowStart = 0, started = 0
@@ -68,4 +68,9 @@ export function createTimetableService(fetcher: typeof fetch = fetch, now: () =>
   }
 }
 
-export const loadTimetable = createTimetableService()
+// Die einzige belegte Quelle enthält z. Weder ein Aktivierungsflag noch
+// eine Einwilligungsbehauptung des Browsers erlaubt diesen Serverabruf.
+// HTTP-Validierung und Ratenbegrenzung bleiben vor dieser Sperre aktiv.
+export async function loadTimetable(): Promise<never> {
+  throw new Error('Kein freigegebener 12Go-Abruf ohne Tracking')
+}
