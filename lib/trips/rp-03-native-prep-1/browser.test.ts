@@ -3,8 +3,9 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { build } from 'esbuild'
-import { chromium, type Browser, type Page } from 'playwright'
+import type { Browser, Page } from 'playwright'
 
+import { motorStarten } from '@/lib/trips/organisieren/browser-werkbank'
 import { projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 import type { reisen } from '@/scripts/workspace-rp-03-native-prep-1/reisen'
 import type { vorschau } from '@/scripts/workspace-rp-03-native-prep-1/harness'
@@ -32,7 +33,7 @@ before(async () => {
   assert.deepEqual(dateien.filter(p => /^(app\/|lib\/(auth|supabase|privacy|providers)\/|widgets\/)/.test(p)), [])
   js = result.outputFiles[0].text
   css = await projektCss() + '\n' + readFileSync(join(ordner, 'verbindungen.css'), 'utf8')
-  browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] })
+  browser = await motorStarten('chromium')
   console.log('Chromium', browser.version(), 'Originaleditor, gesperrter Netzwerkzugriff')
 }, { timeout: 120_000 })
 after(async () => { await browser?.close() })
