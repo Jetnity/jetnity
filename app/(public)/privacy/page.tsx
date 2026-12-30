@@ -26,6 +26,7 @@ const DIENSTE = {
   travelpayouts: 'Flugsuche mit Travelpayouts',
   omio: 'Verbindungen mit Omio',
   twelvego: 'Verbindungen mit 12Go',
+  streckenkarte: 'Streckenkarte und Routen unter «Verbindungen»',
   discovercars: 'Mietwagensuche mit DiscoverCars',
   aktivitaeten: 'Externe Aktivitätenangebote',
   viator: 'Viator',
@@ -75,6 +76,19 @@ export default async function PrivacyPage() {
       <Dienst id="twelvego">
         <p>Jetnity ordnet ausgewählte Orte der Reise lokal zu. Wir rufen keinen Fahrplan von 12Go ab. Erst wenn du den Link öffnest, erhält 12Go technische Daten wie deine IP-Adresse. Bei einer verknüpften Strecke enthält der Link die beiden Zielregionen und die Währung CHF. Reisedatum, Personenzahl, Namen und interne Reise-IDs werden nicht übermittelt.</p>
         <p>Die allgemeine Suche ist ohne Marketing-Einwilligung erreichbar. Nur bei freigeschalteter Vermittlung und ausdrücklicher Marketing-Einwilligung kann der Link beim Öffnen eine öffentliche Partnerkennung und eine feste Kennung für den Bereich Verbindungen enthalten. So kann 12Go eine Buchung Jetnity zuordnen und Jetnity eine Provision erhalten. Ein Widerruf gilt für weitere Aufrufe. Auf der Seite von 12Go können eigene Cookies eingesetzt werden.</p>
+      </Dienst>
+      <Dienst id="streckenkarte">
+        <p>
+          Die Streckenkarte von OpenStreetMap ist derzeit nicht freigeschaltet. Nach der Freischaltung lädt dein Browser
+          Kartenkacheln nur, wenn du «Karte anzeigen» wählst und Jetnity deine ausdrückliche Einwilligung in alle optionalen Kategorien
+          bestätigen kann. Dazu müssen die Koordinaten beider Orte vorliegen. OpenStreetMap erhält dabei deine IP-Adresse
+          und erfährt, welchen Kartenausschnitt du in welcher Zoomstufe ansiehst. Bei einem Widerruf entfernt Jetnity die Karte.
+        </p>
+        <p>
+          Den Link «Route in Google Maps» kannst du auch ohne Marketing-Einwilligung nutzen.
+          Erst wenn du den Link öffnest, erhält Google deine IP-Adresse sowie Start und Ziel.
+          Für jeden Ort übergibt Jetnity die Koordinaten, sofern sie vorliegen, sonst den Ortsnamen.
+        </p>
       </Dienst>
       <Dienst id="discovercars">
         <p>
