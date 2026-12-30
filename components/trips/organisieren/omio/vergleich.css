@@ -36,11 +36,3 @@
 .ov-map .leaflet-control-zoom a {
   color: rgb(var(--jet-brand-800));
 }
-
-/* Auch bei grosser Schrift passt eine ganze Etappe in die scrollbare Leiste. */
-[data-organisieren-suche="verbindungen"] .trip-chips > .jet-wahl {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  padding-block: .375rem;
-}
