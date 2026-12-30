@@ -12,12 +12,22 @@ const lokal = createRequire(import.meta.url)
 const { motorStarten } = lokal('../../lib/trips/organisieren/browser-werkbank.ts')
 const { pruefeTag, testseite } = lokal('./werkbank.ts')
 
-assert.equal(process.env.PGHOST, '/tmp/rp06')
-assert.equal(process.env.PGUSER, 'rp06_owner')
-const db = new pg.Client({ host: '/tmp/rp06', user: 'rp06_owner', database: 'postgres', port: 5432, ssl: false })
-await db.connect()
-assert.equal((await db.query('show data_directory')).rows[0].data_directory, '/tmp/rp06-db')
-assert.equal((await db.query('show listen_addresses')).rows[0].listen_addresses, '')
+async function lokaleSitzung() {
+  assert.equal(process.env.PGHOST, '/tmp/rp06')
+  assert.equal(process.env.PGUSER, 'rp06_owner')
+  const db = new pg.Client({ host: '/tmp/rp06', user: 'rp06_owner', database: 'postgres', port: 5432, ssl: false })
+  await db.connect()
+  try {
+    assert.equal((await db.query('show data_directory')).rows[0].data_directory, '/tmp/rp06-db')
+    assert.equal((await db.query('show listen_addresses')).rows[0].listen_addresses, '')
+    return db
+  } catch (error) {
+    await db.end()
+    throw error
+  }
+}
+
+const db = await lokaleSitzung()
 const uuid = i => '00000000-0000-4000-8000-00000000000' + i
 const [owner, fremd, id, tag] = [1, 2, 3, 4].map(uuid)
 let identitaet = null
@@ -273,7 +283,7 @@ try {
   assert.equal(rpc, vorherigeAufrufe + 1)
   assert.deepEqual(await abbild(db), vorFehler)
   console.log('PASS fehlende RPC (simuliertes PGRST202), kein zweiter Schreibweg')
-  await pruefeKonkurrenz(db, owner, letztesPaket)
+  await pruefeKonkurrenz(db, owner, letztesPaket, lokaleSitzung)
 } finally {
   await db.end()
 }

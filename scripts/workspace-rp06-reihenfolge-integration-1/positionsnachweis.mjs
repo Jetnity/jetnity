@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { setTimeout as warten } from 'node:timers/promises'
-import pg from 'pg'
 
 const aufruf = 'select public.reise_tagespositionen_v1($1::jsonb) as ergebnis'
 
@@ -112,9 +111,8 @@ export async function pruefeDirekt(db, original) {
   console.log('PASS', negativ.length, 'ungültige Aufträge, anon und service_role ohne Ausführungsrecht')
 }
 
-export async function pruefeKonkurrenz(db, owner, original) {
-  const zweite = new pg.Client({ host: '/tmp/rp06', port: 5432, database: 'postgres', user: 'rp06_owner', ssl: false })
-  await zweite.connect()
+export async function pruefeKonkurrenz(db, owner, original, lokaleSitzung) {
+  const zweite = await lokaleSitzung()
   try {
     await zweite.query('set role authenticated')
     await zweite.query("select set_config('request.jwt.claim.sub', $1, false)", [owner])
