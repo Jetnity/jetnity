@@ -5,7 +5,7 @@ Der R1-Diff beginnt bei `e18ee7874b3ab19bb149d87cd6fee81d8345b81e`
 Die bisherige Basis ist `3f61e676cea776c3f7212681cc20917f8edd28b0`.
 Der ausgecheckte Branch ist `feat/ui-ux-refactor-1-20261229`.
 
-## Fachliche Prüfung
+## Fachliche Prüfung vor dem Sync
 
 | Befund | Änderung und Nachweis |
 | --- | --- |
@@ -34,7 +34,7 @@ oder Widerruf bleibt der Reiseplan bedienbar. Ein erneuter Suchversuch bei
 verweigerter Einwilligung darf keinen weiteren Anbieterrahmen anfordern.
 Das belegt das Verhalten des R1-Zweigs vor dem gesondert freizugebenden CMP-Sync.
 
-## Gesperrte Integration
+## Ursprüngliche Integrationssperre vor der TL-Freigabe
 
 #1428 wurde auf `main` als `74e9d046fc2c745cd471e2fa32522d50519e353c`
 integriert. GitHub meldete daraufhin einen Konflikt für #1430. Die überlappenden
@@ -48,3 +48,39 @@ hinzugekommene Schalter `CMP_BANNER_RELEASE_AUTHORIZED` ist am oben genannten
 Main-Commit false und auf der bisherigen Basis noch nicht vorhanden. Es gab
 keine Änderungen an Anbietern, Tracking, API, Auth, RLS, Datenbank, Paketen,
 CI oder globalen HOLDs. Der PR bleibt im Entwurf zur unabhängigen TL-Abnahme.
+
+## UI-UX-REFACTOR-1-R1-SYNC
+
+Der TL hat den regulären Merge für genau diese Eltern freigegeben.
+
+| Reihenfolge | Stand | Commit |
+| --- | --- | --- |
+| 1 | R1 auf dem Draft-Branch | `e09f65fe9dce7a4971e15faa179e1dc373dbf749` |
+| 2 | Main mit CMP #1428, CI #5535, Versuch 2 | `74e9d046fc2c745cd471e2fa32522d50519e353c` |
+
+### Auflösung der Überschneidungen
+
+Nur `Aktivitaeten.tsx` enthielt Konfliktmarker. Im Formular bleibt die
+Länderwahl von R1 erhalten. Beim Wechsel der Etappe wird die Suche geleert.
+Der von CMP geprüfte Submit-Handler startet eine ausdrückliche Suche nur bei
+einem vertrauenswürdigen Ereignis. Die Ergebnisansicht verwendet den
+Suchkontext aus #1428 mit Widerrufsstatus und separater nativer Suche. Die
+manuelle Aktion steht einmal direkt unter dem Suchbereich.
+
+Git hat `Flugsuche.tsx` und die drei gemeinsamen Browsertests automatisch
+zusammengeführt. Die Buchungsalternative aus #1428 steht bei gesperrtem
+Flugrahmen zur Verfügung. Die Tests verwenden den lokal simulierten Banner
+und die Test-Origin aus #1428 zusammen mit den R1-Prüfungen für die Reise-UI.
+
+### Abnahme des kombinierten Stands
+
+Der Vergleich gegen beide Eltern, die Ausführung der unveränderten
+CMP-R105-F1/F2-Tests sowie die R1-Prüfungen sind im separaten, an den
+Merge-Commit gebundenen Nachweis unter SYNC01–SYNC12 dokumentiert.
+Die Messungen zu den vier Kabinenklassen verwenden lokale Testangebote.
+Die PR-Beschreibung ordnet die externen Checks dem geprüften Head zu.
+
+`CMP_BANNER_RELEASE_AUTHORIZED`, `CMP_RELEASE_AUTHORIZED`,
+`VENDOR_SCRIPT_EXECUTION_AUTHORIZED` und `FLUG_INLINE_P2_RELEASE_AUTHORIZED`
+bleiben im kombinierten Produktcode false. Die bisherigen HOLDs, AIRALO-P2
+und No-Gap bleiben unverändert. #1430 bleibt im Entwurf zur TL-Abnahme.

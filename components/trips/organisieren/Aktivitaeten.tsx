@@ -1,8 +1,10 @@
 'use client'
 
-import { cloneElement, isValidElement, useState, type ReactNode } from 'react'
+import { cloneElement, isValidElement, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ArrowUpRight, Search } from 'lucide-react'
 import AktivitaetHerzen, { AktivitaetHerz } from '@/components/saved-offers/AktivitaetHerzen'
+import { AktivitaetenSuchkontext } from '@/components/trips/AktivitaetenWidgetFreigabe'
+import { activityWidgetSearch, serverActivityWidgetFreigabe } from '@/lib/activities/widget-konfiguration'
 import { gespeicherteEtappeAnzeigen } from '@/lib/places/titel-name'
 import { etappenAuswahlName } from '@/lib/trips/hotel-suchbelegung'
 import { etappenZiel } from '@/lib/trips/organisieren/katalog'
@@ -14,12 +16,36 @@ import { DestinationChipBar } from '../TripControls'
 import { Feld } from './Suchfelder'
 import Suchleiste from './suchleiste/Suchleiste'
 
-export default function Aktivitaeten({ reise, satz, partner, startId }: { reise: Trip; satz?: string | null; partner?: ReactNode; startId?: string }) {
+function Suchergebnis({ suche, id, partner }: {
+  suche: ReturnType<typeof activityWidgetSearch>
+  id: string
+  partner: ReactNode
+}) {
+  const status = useSyncExternalStore(suche.subscribe, suche.read, serverActivityWidgetFreigabe)
+  if (!isValidElement<{ organisierenEtappe?: string; sichtbar?: boolean }>(partner)) return null
+  // Der automatische Wiedereinstieg bleibt gesperrt. Ein ausdrücklicher
+  // Suchauftrag ohne optionale Freigabe darf die native Suche neu starten.
+  const sperre = status === 'retired' && !suche.nativeOnly
+  return (
+    <AktivitaetenSuchkontext.Provider value={suche}>
+      {cloneElement(partner, { key: JSON.stringify([id, suche.nativeOnly]), organisierenEtappe: id, ...(sperre && { sichtbar: false }) })}
+    </AktivitaetenSuchkontext.Provider>
+  )
+}
+
+type Props = { reise: Trip; satz?: string | null; partner?: ReactNode; startId?: string }
+
+export default function Aktivitaeten(props: Props) {
+  return <AktivitaetenFormular key={JSON.stringify([props.reise.id, props.startId])} {...props} />
+}
+
+function AktivitaetenFormular({ reise, satz, partner, startId }: Props) {
   const etappen = [...reise.stages].sort((a, b) => a.position - b.position)
   const [id, setId] = useState(startId ?? etappen[0]?.id ?? '')
   const [thema, setThema] = useState('')
   // Anbieterflächen laden erst nach einer Suche. Ein ausdrücklicher Einstieg (`startId`) ist eine.
-  const [gesucht, setGesucht] = useState(Boolean(startId))
+  const einstieg = JSON.stringify([reise.id, id])
+  const [suche, setSuche] = useState(() => startId ? activityWidgetSearch(einstieg) : null)
   const stage = etappen.find((s) => s.id === id)
   if (!stage) {
     return (
@@ -35,10 +61,13 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
   return (
     <AktivitaetHerzen ziel={stage.name}>
       <Suchabschnitt titel="Aktivitäten entdecken" satz={satz}>
-        <form className="org-form" onSubmit={(e) => { e.preventDefault(); setGesucht(true) }}>
+        <form className="org-form" onSubmit={(e) => {
+          e.preventDefault()
+          if (e.isTrusted) setSuche(activityWidgetSearch(einstieg, true))
+        }}>
           <Suchleiste zweizeilig anzahlOrte={1} orte={
             <DestinationChipBar label="Reiseziel" value={id} options={etappen.map(s => ({ id: s.id, label: etappenAuswahlName(reise, s) }))}
-              onChange={value => { setId(value); setGesucht(false) }} />
+              onChange={value => { setId(value); setSuche(null) }} />
           }>
             <Feld label="Interesse">
               <select value={thema} onChange={(e) => setThema(e.target.value)}>
@@ -72,9 +101,7 @@ export default function Aktivitaeten({ reise, satz, partner, startId }: { reise:
           </div>
         </section>
       ) : null}
-      {gesucht && isValidElement<{ organisierenEtappe?: string }>(partner)
-        ? cloneElement(partner, { key: id, organisierenEtappe: id })
-        : null}
+      {suche && <Suchergebnis suche={suche} id={id} partner={partner} />}
     </AktivitaetHerzen>
   )
 }

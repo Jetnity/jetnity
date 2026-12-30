@@ -1,10 +1,8 @@
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
-import { CMP_RELEASE_AUTHORIZED } from '@/lib/privacy/privacybee-cmp/vertrag'
+import { subscribeBannerSignals, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { STAY22_SANDBOX } from './suche'
 
 export type Stay22Phase = 'laedt' | 'rahmen' | 'langsam' | 'fehler' | 'datenschutz'
-let cmpGesehen = false
-const CMP_GESEHEN = 'jetnity:stay22-cmp-observed'
 
 export function stay22DatenschutzErlaubt(api: unknown, erforderlich: boolean): boolean {
   const read = readCmpApi(api)
@@ -12,12 +10,11 @@ export function stay22DatenschutzErlaubt(api: unknown, erforderlich: boolean): b
 }
 
 function erlaubt(): boolean {
-  cmpGesehen ||= window.PrivacyBee !== undefined
   try {
-    cmpGesehen ||= window.sessionStorage.getItem(CMP_GESEHEN) === '1'
-    if (cmpGesehen) window.sessionStorage.setItem(CMP_GESEHEN, '1')
-  } catch { /* The in-memory latch still honors a previously observed CMP. */ }
-  return stay22DatenschutzErlaubt(window.PrivacyBee, Boolean(CMP_RELEASE_AUTHORIZED) || cmpGesehen)
+    return stay22DatenschutzErlaubt(widgetCmpApi(), true)
+  } catch {
+    return false
+  }
 }
 
 /** The provider owns results and errors. load only confirms the frame document. */
@@ -45,10 +42,7 @@ export function stay22Rahmen(host: HTMLElement, url: string, status: (phase: Sta
     clearTimeout(timer)
     frame.removeEventListener('load', geladen)
     frame.removeEventListener('error', fehler)
-    window.removeEventListener('focus', pruefen)
-    window.removeEventListener('pageshow', pruefen)
-    document.removeEventListener('privacybee:ready', pruefen)
-    document.removeEventListener('privacybee:consent-changed', pruefen)
+    abmelden()
     frame.remove()
   }
   const pruefen = () => { if (!beendet && !erlaubt()) { stop(); status('datenschutz') } }
@@ -61,11 +55,10 @@ export function stay22Rahmen(host: HTMLElement, url: string, status: (phase: Sta
   const timer = setTimeout(() => { if (!beendet) status('langsam') }, 20000)
   frame.addEventListener('load', geladen)
   frame.addEventListener('error', fehler)
-  window.addEventListener('focus', pruefen)
-  window.addEventListener('pageshow', pruefen)
-  document.addEventListener('privacybee:ready', pruefen)
-  document.addEventListener('privacybee:consent-changed', pruefen)
+  const abmelden = subscribeBannerSignals(pruefen)
   status('laedt')
+  pruefen()
+  if (beendet) return stop
   frame.src = url
   host.replaceChildren(frame)
   return stop

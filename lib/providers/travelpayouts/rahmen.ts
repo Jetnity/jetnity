@@ -1,3 +1,4 @@
+import { subscribeBannerSignals, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { readCmpApi } from '@/lib/privacy/privacybee-cmp/schnappschuss'
 import { FLUG_INLINE_P2_RELEASE_AUTHORIZED } from './freigabe'
 import { flugWidgetOrigin } from './suche'
@@ -20,12 +21,16 @@ const HOEHE_WARTE_MS = 8000
  * explicit CMP read may allow the frame. Missing, malformed, inconsistent or
  * revoked CMP state blocks. Purpose mapping stays open for
  * TRAVELPAYOUTS-RELEASE-D0; until then every optional refusal is honored.
- * Query, storage, window flags, hostname and public runtime switches are not
- * read for either gate.
+ * The shared CMP gate owns the licensed host and script lifecycle. The
+ * independent flight release has no client-side override.
  */
 export function flugDatenschutzErlaubt(api: unknown): boolean {
-  const read = readCmpApi(api)
-  return read.status === 'explicit' && read.optionalSatisfied === true
+  try {
+    const read = readCmpApi(api)
+    return read.status === 'explicit' && read.optionalSatisfied === true
+  } catch {
+    return false
+  }
 }
 
 function flugReleaseErlaubt(): boolean {
@@ -33,7 +38,7 @@ function flugReleaseErlaubt(): boolean {
 }
 
 function erlaubt(): boolean {
-  return flugReleaseErlaubt() && flugDatenschutzErlaubt(window.PrivacyBee)
+  return flugReleaseErlaubt() && flugDatenschutzErlaubt(widgetCmpApi())
 }
 
 function objektDaten(data: unknown): data is Record<string, unknown> {
@@ -177,10 +182,7 @@ export function flugRahmen(
     clearTimeout(timer)
     if (hoeheTimer) clearTimeout(hoeheTimer)
     window.removeEventListener('message', nachricht)
-    window.removeEventListener('focus', pruefen)
-    window.removeEventListener('pageshow', pruefen)
-    document.removeEventListener('privacybee:ready', pruefen)
-    document.removeEventListener('privacybee:consent-changed', pruefen)
+    abmelden()
     frame.removeEventListener('error', fehler)
     frame.remove()
   }
@@ -257,17 +259,11 @@ export function flugRahmen(
       }, HOEHE_WARTE_MS)
   }
   window.addEventListener('message', nachricht)
-  window.addEventListener('focus', pruefen)
-  window.addEventListener('pageshow', pruefen)
-  document.addEventListener('privacybee:ready', pruefen)
-  document.addEventListener('privacybee:consent-changed', pruefen)
+  const abmelden = subscribeBannerSignals(pruefen)
   frame.addEventListener('error', fehler)
   status('laedt')
-  if (!erlaubt()) {
-    stop()
-    status('datenschutz')
-    return () => {}
-  }
+  pruefen()
+  if (beendet) return stop
   frame.src = target.href
   host.replaceChildren(frame)
   return stop

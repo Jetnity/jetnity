@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
+import { installTestBanner } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import type { FlugRahmenPhase } from './rahmen'
 
 let FLUG_HOEHE_MAX: number
@@ -144,6 +145,7 @@ function rahmenStand(t: { after: (fn: () => void) => void }) {
     if (oldDocument) Object.defineProperty(globalThis, 'document', oldDocument)
     else Reflect.deleteProperty(globalThis, 'document')
   })
+  installTestBanner(t)
   const phases: FlugRahmenPhase[] = []
   const host = { replaceChildren: (frame: Frame) => { current = frame } } as unknown as HTMLElement
   const stop = flugRahmen(host, `${origin}/`, phase => phases.push(phase))

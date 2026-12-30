@@ -5,6 +5,7 @@ import { after, before, describe, test } from 'node:test'
 
 import type { Browser, Locator, Page } from 'playwright'
 
+import { prepareTestBanner, testOrigin } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { kontoAttrappe, kuenftigeReise, MOTOREN, motorStarten, SPEICHER, werkbankServer, type Motor } from '@/lib/trips/organisieren/browser-werkbank'
 import { kontrast } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
 import { ANBIETER_RAHMEN, bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
@@ -73,7 +74,8 @@ async function oeffnen(name: Motor, opt: { breite?: number; hoehe?: number; them
   }, { trip: { ...kuenftigeReise(), travellers: opt.reisende ?? 2 }, thema: opt.thema ?? 'light', key: SPEICHER })
   const page = await context.newPage()
   page.on('pageerror', e => fehler.push(e.message))
-  await page.goto(`${server.origin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-schrift=${opt.schrift ?? 100}&test-rahmen=${opt.rahmen ? 1 : 0}`)
+  await prepareTestBanner(page, server.origin)
+  await page.goto(`${testOrigin}/reisen/trip-white-mint?ansicht=organisieren&kategorie=fluege&test-schrift=${opt.schrift ?? 100}&test-rahmen=${opt.rahmen ? 1 : 0}`)
   await suchbereich(page, 'fluege').locator('.sl').waitFor()
   await page.evaluate(() => {
     ;(window as unknown as { __name?: (ziel: unknown) => unknown }).__name ||= ziel => ziel

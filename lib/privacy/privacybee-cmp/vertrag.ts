@@ -17,6 +17,9 @@ export const CMP_KILL_SWITCH_AUS = PRIVACYBEE_KILL_SWITCH_AUS
 
 export const CMP_PREFERENCES_CLASS = 'privacybee-display-preferences'
 
+/** Banner only. Requires independent D0 account evidence and a separate release decision. */
+export const CMP_BANNER_RELEASE_AUTHORIZED = false as const
+
 /** Dedicated S2 release. False until a later reviewed package changes this source constant. */
 export const CMP_RELEASE_AUTHORIZED = false as const
 

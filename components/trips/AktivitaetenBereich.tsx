@@ -43,7 +43,7 @@ import Tageswetter from '@/components/trips/wetter/Tageswetter'
 import ViatorPruefung from '@/components/trips/ViatorPruefung'
 import GetYourGuideAktivitaeten from '@/components/trips/GetYourGuideAktivitaeten'
 import { ExterneAngeboteHinweis } from '@/components/trips/LeistungsStatus'
-import AktivitaetenWidgetFreigabe, { useAktivitaetenWidgetFreigabe } from '@/components/trips/AktivitaetenWidgetFreigabe'
+import AktivitaetenWidgetFreigabe, { useAktivitaetenSuche } from '@/components/trips/AktivitaetenWidgetFreigabe'
 import ViatorWidgetAktivitaeten from '@/components/trips/ViatorWidgetAktivitaeten'
 import { istOrtId, type Ort } from '@/lib/places/domain'
 import { ortBestaetigen } from '@/lib/places/aktionen'
@@ -400,7 +400,7 @@ export default function AktivitaetenBereich({
   }
 
   const organisieren = organisierenEtappe !== undefined
-  const widgetsErlaubt = useAktivitaetenWidgetFreigabe()
+  const { suche, erlaubt: widgetsErlaubt, neu } = useAktivitaetenSuche(reise.id, gewaehlt?.stageId)
   const antwort = angezeigt.phase === 'fertig' ? angezeigt.antwort : null
   const suchLaeuft = angezeigt.phase === 'loading'
   const zustand = antwort?.status
@@ -497,7 +497,7 @@ export default function AktivitaetenBereich({
       {sichtbar && etappe && gewaehlt?.status === 'bereit' && <Tageswetter ort={etappe} datum={adoptTag?.dayDate ?? null} />}
 
       {gewaehlt?.status === 'bereit' || gewaehlt?.status === 'land' ? (
-        <AktivitaetenWidgetFreigabe gesperrt={organisieren ? null : (
+        <AktivitaetenWidgetFreigabe suche={suche} gesperrt={organisieren ? null : (
           <p className="mt-5 max-w-prose text-body text-muted-foreground">Die Angebote von GetYourGuide und Viator sind hier gerade nicht verfügbar.</p>
         )}>
           <div className={cn('mt-4 min-w-0 divide-y divide-border', organisieren && 'rounded-card border border-border bg-card px-4 sm:px-6')}>
@@ -526,7 +526,10 @@ export default function AktivitaetenBereich({
           {!antwort && !suchLaeuft ? <p className="mt-1 max-w-prose text-body text-muted-foreground">Diese Aktivitäten kannst du mit einem Klick einplanen.</p> : null}
           {organisieren && kartenSichtbar && tageDerEtappe.length > 0 ? <div className="mt-4 max-w-xs">{tagesfeld('activity-plan-day', tageDerEtappe)}</div> : null}
           {kannSuchen && (!organisieren || (antwort && !kartenSichtbar)) ? (
-            <button type="button" onClick={starten} disabled={suchLaeuft} className={`${organisieren ? ORGANISIEREN_SEKUNDAER_KLASSE : ORGANISIEREN_PRIMAR_KLASSE} mt-4`}>
+            <button type="button" onClick={event => {
+              if (!organisieren && event.isTrusted) neu()
+              starten()
+            }} disabled={suchLaeuft} className={`${organisieren ? ORGANISIEREN_SEKUNDAER_KLASSE : ORGANISIEREN_PRIMAR_KLASSE} mt-4`}>
               {anzeige.label}
             </button>
           ) : null}

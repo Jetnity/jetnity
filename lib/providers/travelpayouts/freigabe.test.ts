@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { installTestBanner } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { FLUG_INLINE_P2_RELEASE_AUTHORIZED } from './freigabe'
 import { flugDatenschutzErlaubt, flugRahmen, type FlugRahmenPhase } from './rahmen'
 import { CMP_CATEGORIES, CMP_RELEASE_AUTHORIZED } from '@/lib/privacy/privacybee-cmp/vertrag'
@@ -92,6 +93,7 @@ function rahmenStand(t: { after: (fn: () => void) => void }, api: unknown) {
     if (oldDocument) Object.defineProperty(globalThis, 'document', oldDocument)
     else Reflect.deleteProperty(globalThis, 'document')
   })
+  installTestBanner(t)
   const phases: FlugRahmenPhase[] = []
   const host = { replaceChildren: (frame: Frame) => { current = frame } } as unknown as HTMLElement
   const stop = flugRahmen(host, `${origin}/?flightSearch=ZRH1511BKK2`, phase => phases.push(phase))
