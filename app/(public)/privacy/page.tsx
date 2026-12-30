@@ -59,12 +59,12 @@ export default async function PrivacyPage() {
         <p><a href="https://www.stay22.com/privacy" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 max-w-full items-center ${RECHTSLINK}`}>Datenschutzhinweise von Stay22</a></p>
       </Dienst>
       <Dienst id="reisekarte">
-        <p>Die interaktive Google-Karte ist derzeit gesperrt. Nach einer Freigabe lädt dein Browser Google Maps im geöffneten Kartenbereich automatisch, wenn du externen Karten ausdrücklich zugestimmt hast. Google erhält dabei deine IP-Adresse, Browserdaten und den Kartenausschnitt. Die Karte zeigt die Positionen deiner Reiseorte.</p>
+        <p>Die interaktive Google-Karte ist derzeit gesperrt. Die Zustimmung zu personalisierter Werbung gibt die Karte nicht frei. Nach einer Freigabe lädt dein Browser Google Maps im geöffneten Kartenbereich automatisch, wenn du externen Karten ausdrücklich zugestimmt hast. Google erhält dabei deine IP-Adresse, Browserdaten und den Kartenausschnitt. Die Karte zeigt die Positionen deiner Reiseorte. Beim Widerruf entfernt Jetnity die Karte und beendet den Datenaustausch mit ihr.</p>
         <p>Auch die Routenabfrage ist derzeit gesperrt. Nach einer gesonderten Freigabe würde Jetnity erst mit «Weg anzeigen» über den eigenen Server eine Route bei Google abfragen. Dabei werden die Koordinaten von Start und Ziel und die gewählte Fortbewegungsart übermittelt. Ohne Einwilligung kannst du deine Reiseorte weiter im Plan bearbeiten.</p>
         <p><a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener noreferrer" className={RECHTSLINK}>Datenschutz bei Google</a></p>
       </Dienst>
       <Dienst id="reisewetter">
-        <p>Das Reisewetter ist derzeit gesperrt. Eine Freigabe setzt voraus, dass du im Banner der Personalisierung für das Reisewetter ausdrücklich zustimmen kannst. Erst mit dieser Einwilligung (PERSONALIZATION_STORAGE) fragt Jetnity im geöffneten Bereich automatisch verfügbare Vorhersagen ab. Der Abruf erfordert eine Anmeldung und ist begrenzt.</p>
+        <p>Das Reisewetter ist derzeit gesperrt. Eine Zustimmung zu personalisierter Werbung reicht dafür nicht aus. Eine Freigabe setzt voraus, dass du im Banner der Personalisierung für das Reisewetter ausdrücklich zustimmen kannst. Erst mit dieser Einwilligung (PERSONALIZATION_STORAGE) fragt Jetnity im geöffneten Bereich automatisch verfügbare Vorhersagen ab. Der Abruf erfordert eine Anmeldung und ist begrenzt.</p>
         <p>Dabei fragt dein Browser ausschliesslich Jetnity. Unser Server übermittelt bei Bedarf die auf zwei Dezimalstellen gerundeten Ortskoordinaten an OpenWeather. Beim Widerruf enden die Wetteranzeige und die automatischen Aktualisierungen.</p>
         <p><a href="https://openweather.co.uk/privacy-policy" target="_blank" rel="noopener noreferrer" className={RECHTSLINK}>Datenschutz bei OpenWeather</a></p>
       </Dienst>

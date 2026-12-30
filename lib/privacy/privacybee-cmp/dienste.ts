@@ -1,8 +1,9 @@
+import { BANNERZWECK_BELEGT } from './bannerbeleg'
 import type { CmpRead } from './schnappschuss'
 import { CMP_OPTIONAL_CATEGORIES, type CmpOptionalCategory } from './vertrag'
 
 // Technical minima only. A purpose never replaces an independent release.
-// Work CMP-DIENSTVERZEICHNIS-FINAL-1-R1/R2. Directory labels are never
+// Work CMP-DIENSTVERZEICHNIS-FINAL-1-R1/R2/R3. Directory labels are never
 // sufficient permission. Existing, stricter widget contracts still apply.
 export const VERZEICHNIS = Object.freeze({
   vercel: 'notwendig',
@@ -29,8 +30,8 @@ const marketing = required('AD_STORAGE', 'AD_USER_DATA', 'AD_PERSONALIZATION')
 
 export const DIENSTE = Object.freeze({
   travelpayouts: all,
-  googleMaps: marketing, // TL candidate only, subject to BANNERZWECK_BELEGT
-  openWeather: required('PERSONALIZATION_STORAGE'),
+  googleMaps: BANNERZWECK_BELEGT.googleMaps,
+  openWeather: BANNERZWECK_BELEGT.openWeather,
   openStreetMap: all,
   unsplash: null,
   stay22: all,

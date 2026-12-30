@@ -1,7 +1,7 @@
 'use client'
 
 import { BANNERZWECK_BELEGT } from '@/lib/privacy/privacybee-cmp/bannerbeleg'
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import DatenschutzHinweis from '@/components/privacy/DatenschutzHinweis'
 import { reiseDienstErlaubt, useReiseDienst } from '@/lib/privacy/privacybee-cmp/reise'
 import { createPortal } from 'react-dom'
@@ -63,8 +63,18 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   const [tag, setTag] = useState('')
   const [auswahl, setAuswahl] = useState('')
   const [bereitFuer, setBereitFuer] = useState(0)
-  const [offen, setOffen] = useState(false)
-  const [status, setStatus] = useState('')
+  // close() clears the native open flag before the queued close event.
+  // Read it on every render so a simultaneous CMP signal cannot start a
+  // background map. Observe only this dialog, including Escape and reopen.
+  const beobachteDialog = useCallback((notify: () => void) => {
+    const node = dialog.current
+    if (!node) return () => {}
+    const observer = new MutationObserver(notify)
+    observer.observe(node, { attributeFilter: ['open'] })
+    return () => observer.disconnect()
+  }, [])
+  const offen = useSyncExternalStore(beobachteDialog, () => dialog.current?.open === true, () => false)
+  const [fehler, setFehler] = useState<{ generation: number; grund: string } | null>(null)
   const [abgelaufen, setAbgelaufen] = useState(false)
   const [positionen, setPositionen] = useState<Record<string, Position>>({})
   const [platz, setPlatz] = useState<PlanPlatz | null>(null)
@@ -123,6 +133,10 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   const aktiv = !!plan || offen
   const aktivierbar = Boolean(enabled && !abgelaufen && (pins.length || plan?.setzen))
   const consent = useReiseDienst('googleMaps', aktiv && aktivierbar, expiresAt)
+  // Frame errors belong to the current grant only. Revocation must restore
+  // the preferences link, even when the last frame has already failed.
+  if (fehler && fehler.generation !== consent) setFehler(null)
+  const status = abgelaufen ? 'Das Vorschaufenster ist beendet.' : fehler?.grund
   const granted = consent > 0 && !status
   const bereit = granted && bereitFuer === consent
   if (!granted && bereitFuer) setBereitFuer(0)
@@ -141,21 +155,23 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     setTag(a.ort ? '' : a.tag ?? '')
     setAuswahl(a.ort?.id ?? '')
     setAufruf(a)
-    setOffen(true)
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
-  const stop = useCallback((grund: string) => { setBereitFuer(0); setStatus(grund) }, [])
+  const stop = useCallback((grund: string) => {
+    setBereitFuer(0)
+    setFehler({ generation: consent, grund })
+  }, [consent])
   useEffect(() => {
     if (expiresAt === null) return
-    const timer = window.setTimeout(() => { setAbgelaufen(true); stop('Das Vorschaufenster ist beendet.') }, Math.max(0, expiresAt - Date.now()))
+    const timer = window.setTimeout(() => setAbgelaufen(true), Math.max(0, expiresAt - Date.now()))
     return () => window.clearTimeout(timer)
-  }, [expiresAt, stop])
+  }, [expiresAt])
   useEffect(() => {
     const receive = (e: MessageEvent) => {
       if (!frame.current || !reiseDienstErlaubt('googleMaps') || e.source !== frame.current.contentWindow || e.origin !== 'null' || e.data?.source !== 'jetnity-trip-map') return
       switch (e.data.type) {
         case 'frame-ready': setBereitFuer(0); post('init', { stops: pins, setzen: plan?.setzen === true }); break
-        case 'ready': setBereitFuer(consent); setStatus(''); break
+        case 'ready': setBereitFuer(consent); setFehler(null); break
         case 'select': {
           const ort = Number.isInteger(e.data.index) ? orte[e.data.index] : undefined
           if (ort && plan?.setzen && ort.position) plan.onPosition(ort.position)
@@ -172,7 +188,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
           break
         }
         case 'position': if (plan?.setzen && istPosition(e.data.position)) plan.onPosition(e.data.position); break
-        case 'expired': setAbgelaufen(true); stop('Das Vorschaufenster ist beendet.'); break
+        case 'expired': setAbgelaufen(true); break
         case 'error': case 'blocked': stop('Google Maps ist gerade nicht verfügbar.'); break
       }
     }
@@ -228,7 +244,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   return <KartenKontext.Provider value={context}>
     <PlanKartenKontext.Provider value={enabled ? anmeldung : null}>{children}</PlanKartenKontext.Provider>
     <div hidden ref={parkplatzAnmelden} />
-    <dialog ref={dialog} className="rk-dialog" aria-labelledby="rk-titel" onClose={() => setOffen(false)}>
+    <dialog ref={dialog} className="rk-dialog" aria-labelledby="rk-titel">
       <div className="rk-dialog-slot" ref={suchplatz} />
     </dialog>
     {flaeche && createPortal(<div className={plan ? 'rk-inline' : 'rk-layout'}>
@@ -260,7 +276,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
               : aktiv && <DatenschutzHinweis>{BANNERZWECK_BELEGT.googleMaps
                   ? 'Für Google Maps ist die Einwilligung für externe Karten nötig. Google erhält IP-Adresse, Browserdaten und Kartenausschnitt.'
                   : 'Die interaktive Google-Karte ist zurzeit gesperrt. Deine Orte bleiben im Reiseplan verfügbar.'}</DatenschutzHinweis>}
-            {status && aktivierbar && consent > 0 && <button className="rk-primary" type="button" onClick={() => setStatus('')}>Erneut laden</button>}
+            {status && aktivierbar && consent > 0 && <button className="rk-primary" type="button" onClick={() => setFehler(null)}>Erneut laden</button>}
           </div>}
         </div>
         {granted && !bereit && <p role="status">Die Karte wird geladen …</p>}

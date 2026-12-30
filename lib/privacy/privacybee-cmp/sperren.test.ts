@@ -42,6 +42,22 @@ test('The map frame stays inert without banner evidence even with valid pilot co
   assert.doesNotMatch(html, /test-production-browser-key|12345678abcdef00|https:\/\//)
 })
 
+test('Map and weather disclosures distinguish the held functions from advertising', () => {
+  const page = readFileSync('app/(public)/privacy/page.tsx', 'utf8')
+  const section = (id: string) => page.split('<Dienst id="' + id + '">')[1]?.split('</Dienst>')[0] ?? ''
+  const map = section('reisekarte')
+  const weather = section('reisewetter')
+  for (const text of [map, weather]) {
+    assert.match(text, /derzeit gesperrt/)
+    assert.match(text, /personalisierter Werbung [^.]*nicht/)
+    assert.match(text, /Widerruf/)
+  }
+  assert.match(map, /Browser Google Maps/)
+  assert.match(map, /IP-Adresse, Browserdaten und den Kartenausschnitt/)
+  assert.match(weather, /Anmeldung/)
+  assert.match(weather, /Server [^.]*zwei Dezimalstellen [^.]*an OpenWeather/)
+})
+
 test('Image and rental entry points cannot bypass the server holds', () => {
   for (const file of ['app/(public)/page.tsx', 'app/(public)/entdecken/page.tsx',
     'components/trips/organisieren/Stadtbild.tsx', 'app/api/travel-images/route.ts', 'app/api/travel-images/verwendet/route.ts']) {

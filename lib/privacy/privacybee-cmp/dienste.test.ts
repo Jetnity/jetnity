@@ -21,7 +21,8 @@ test('PrivacyBee — every optional subset, with and without an explicit decisio
   assert.deepEqual(Object.keys(VERZEICHNIS).filter(k => VERZEICHNIS[k as keyof typeof VERZEICHNIS] === 'notwendig'),
     ['vercel', 'supabase', 'privacyBee'])
   assert.deepEqual(DIENSTE.integrationAnalyzer, ['ANALYTICS_STORAGE'])
-  assert.deepEqual(DIENSTE.openWeather, ['PERSONALIZATION_STORAGE'])
+  assert.equal(DIENSTE.googleMaps, null)
+  assert.equal(DIENSTE.openWeather, null)
   let explicit = true
   const api = {
     getAllConsents: () => values,
@@ -46,10 +47,10 @@ test('PrivacyBee — every optional subset, with and without an explicit decisio
       const read = readCmpApi(api)
       const all = explicit && mask === 31
       assert.deepEqual(allowed(), [false, false], 'No verified visible map or weather control')
-      assert.deepEqual([zweckErfuellt('googleMaps', read), zweckErfuellt('openWeather', read)], [
-        explicit && values.AD_STORAGE && values.AD_USER_DATA && values.AD_PERSONALIZATION,
-        explicit && values.PERSONALIZATION_STORAGE,
-      ])
+      // R3: no caller, including direct policy consumers, can derive a
+      // functional choice from ad bits or their coupled personalization bit.
+      assert.equal(zweckErfuellt('googleMaps', read), false)
+      assert.equal(zweckErfuellt('openWeather', read), false)
       assert.equal(flugDatenschutzErlaubt(flightCmpApi()), all)
       for (const service of ['travelpayouts', 'openStreetMap', 'stay22', 'viator', 'getYourGuide', 'integrationAnalyzer'] as const) {
         assert.equal(zweckErfuellt(service, read), all, service)

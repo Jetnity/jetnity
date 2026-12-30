@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useSyncExternalStore } from 'react'
-import { BANNERZWECK_BELEGT } from './bannerbeleg'
 import { consentApi, subscribeBannerSignals } from './bootstrap'
 import { zweckErfuellt } from './dienste'
 import { readCmpApi } from './schnappschuss'
@@ -13,7 +12,7 @@ export function reiseDienstErlaubt(dienst: ReiseDienst): boolean {
   try {
     if (dienst !== 'googleMaps' && dienst !== 'openWeather') return false
     const read = readCmpApi(consentApi())
-    return BANNERZWECK_BELEGT[dienst] && zweckErfuellt(dienst, read)
+    return zweckErfuellt(dienst, read)
   } catch {
     return false
   }

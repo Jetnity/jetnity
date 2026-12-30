@@ -2,7 +2,7 @@
 
 ## 30.12.2026 – Einheitliche Einwilligung und Flugvergleich
 
-Der [lokale Kandidat zu #1435](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) führt Banner und Flugvergleich koordiniert weiter. Die zusätzliche Buchungsalternative ist entfernt. Die Reiseplanung bleibt ohne optionale Einwilligung nutzbar. Für die interaktive Google-Karte und das Reisewetter fehlen jeweils der sichtbare Bannerzweck und dessen Prüfung anhand der API. Beide Dienste bleiben gesperrt. Die lokale Abnahme und die Push-Freigabe erfolgen getrennt.
+Der [lokale Kandidat zu #1435](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) führt Banner und Flugvergleich koordiniert weiter. Die zusätzliche Buchungsalternative ist entfernt. Die Reiseplanung bleibt ohne optionale Einwilligung nutzbar. Laut Work R3 fehlt im bestehenden Konto die von Werbung unabhängige Wahl für die interaktive Google-Karte und das Reisewetter. Beide Dienste und der koordinierte Live-Test bleiben gesperrt. Die lokale Abnahme und die Push-Freigabe erfolgen getrennt.
 
 ## 29.12.2026 – Aktive Reise, Entwurf zur Prüfung durch den Technical Lead
 
