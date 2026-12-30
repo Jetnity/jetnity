@@ -1,0 +1,114 @@
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+body { font: 1rem/1.5 system-ui, sans-serif }
+main {
+  --grund: #f2f7f4; --karte: #fff; --text: #132d28; --leise: #49625c; --rand: #cfdfd7;
+  --aktiv: #114f42; --kontrast: #fff; --betont: #09614b; --mint: #def6ec; --fokus: #1260cb;
+  --schatten: 0 3px 8px #17372a06; --rot: #a02938;
+  min-height: 100vh; color: var(--text); background: var(--grund); overflow-wrap: anywhere;
+}
+main[data-thema="dunkel"] {
+  color-scheme: dark; --grund: #111514; --karte: #1c2321; --text: #eff9f4; --leise: #b6c8c1; --rand: #3a4b46;
+  --aktiv: #a2e5cd; --kontrast: #11261f; --betont: #a2e5cd; --mint: #233e35; --fokus: #91c7ff;
+  --schatten: none; --rot: #ffacb1;
+}
+.rahmen { width: min(92%, 72rem); margin: auto; padding: 1.25rem 0 4rem }
+header, .marke, .intro, .filter, .arten, .feld, .zeile, .aktionen, .typ, .datum, .fuss, .kopf, .meldung {
+  display: flex; align-items: center; gap: .6rem;
+}
+header, .intro, .zeile, .fuss, .kopf, .meldung { justify-content: space-between }
+header { border-bottom: 1px solid var(--rand); padding-bottom: 1rem }
+.marke { font-weight: 800; font-size: 1.35rem; letter-spacing: -.055em }
+.marke svg { color: var(--betont); width: 1.25em; height: 1.25em; transform: rotate(-12deg) }
+svg { width: 1.2em; height: 1.2em; flex: none }
+button, input, select, .feld {
+  min-width: 0; max-width: 100%; min-height: 44px; font: inherit; color: inherit;
+  background: transparent; border: 0; border-radius: .85rem;
+}
+button {
+  display: inline-flex; justify-content: center; align-items: center; gap: .48rem;
+  min-width: 44px; cursor: pointer; font-weight: 650; font-size: .91rem; padding: .55rem .8rem;
+}
+button:hover:enabled { background: var(--mint); color: var(--betont) }
+button:disabled { color: var(--leise); cursor: default }
+button:focus-visible, select:focus-visible, .feld:focus-within, h2:focus {
+  outline: 3px solid var(--fokus); outline-offset: 3px;
+}
+.thema, .kopf button { border: 1px solid var(--rand); background: var(--karte); border-radius: 50%; padding: .6rem }
+.intro { margin: 2rem 0 1.7rem; flex-wrap: wrap; align-items: end }
+.intro > p { max-width: 27rem; color: var(--leise); padding-bottom: .18rem }
+.vorschau { color: var(--betont); font-size: .88rem; font-weight: 650; margin-bottom: .28rem }
+h1 { font-size: clamp(2rem, 4vw, 3.1rem); letter-spacing: -.05em; line-height: 1.12 }
+.filter { flex-wrap: wrap; gap: .75rem }
+.arten {
+  display: grid; grid-template-columns: repeat(4, auto); gap: .22rem; border-radius: 1.15rem;
+  padding: .25rem; background: var(--karte); box-shadow: var(--schatten); border: 1px solid var(--rand);
+}
+.arten button { flex-wrap: wrap; padding: .45rem .7rem }
+.arten button span { font-size: .83em; font-variant-numeric: tabular-nums }
+.arten button[aria-pressed="true"], .primaer:enabled { background: var(--aktiv); color: var(--kontrast) }
+.arten button[aria-pressed="true"]:hover, .primaer:hover:enabled { background: var(--betont); color: var(--kontrast) }
+.feld, select {
+  background: var(--karte); border: 1px solid var(--rand); min-height: max(48px, 3.375rem);
+  padding: 0 .9rem; font-size: .95rem; box-shadow: var(--schatten);
+}
+.feld { flex: 1 1 14rem; color: var(--leise) }
+input { width: 100%; outline: none; color: var(--text); padding: .4rem 0 }
+input::placeholder { color: var(--leise); opacity: 1 }
+select { flex: 1 1 11rem; cursor: pointer; color: var(--text) }
+.zeile { margin: 1rem 0; flex-wrap: wrap }
+.zeile h2 { font-weight: 550; font-size: .93rem; color: var(--leise) }
+.aktionen { margin-left: auto; flex-wrap: wrap }
+.primaer { border: 1px solid var(--rand); background: var(--karte); padding-inline: 1rem; flex-wrap: wrap }
+.link { color: var(--betont); text-decoration: underline; text-underline-offset: .2em }
+.meldungen > * { margin: 0 0 1rem; color: var(--leise); font-size: .95rem }
+.meldung { background: var(--mint); padding: .25rem .75rem; border-radius: .85rem; flex-wrap: wrap; color: var(--text) }
+.raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem }
+article, .leer {
+  display: flex; flex-direction: column; background: var(--karte); border: 1px solid var(--rand);
+  border-radius: 1.3rem; min-width: 0; padding: 1.15rem 1.2rem .65rem; gap: .4rem; box-shadow: var(--schatten);
+}
+.leer { padding: 2rem 1rem; align-items: center; text-align: center }
+article.aktiv { border-color: var(--betont); box-shadow: inset 0 0 0 1px var(--betont) }
+.typ { flex-wrap: wrap; color: var(--leise); font-size: .86rem; font-weight: 650 }
+.symbol { background: #dcf6ed; color: #115b46; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .85rem }
+.symbol svg { width: 1.35rem; height: 1.35rem }
+.flight { background: #e4efff; color: #26569b }
+.verbindungen { background: #fff0d9; color: #8d4c13 }
+.activity, .rental_car { background: #eee8ff; color: #604995 }
+.art { margin-left: auto; padding: .2rem .58rem; background: var(--grund); border-radius: 1rem; font-size: .78rem }
+h3 { font-size: 1.35rem; line-height: 1.3; letter-spacing: -.032em; margin-top: .45rem }
+article p, .leer p, dialog > p { font-size: .94rem; color: var(--leise) }
+.datum { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 530 }
+article p:last-of-type { padding-bottom: .75rem }
+.fuss { margin-top: auto; border-top: 1px solid var(--rand); padding-top: .42rem; flex-wrap: wrap }
+.wahl { color: var(--betont); padding-inline: .55rem }
+.wahl[aria-pressed="true"] { background: var(--mint) }
+.loeschen { color: var(--leise); padding: .4rem; margin-left: auto }
+.loeschen:hover:enabled { background: var(--grund); color: var(--rot) }
+dialog { max-width: 96vw; width: min(94vw, 70rem); background: var(--grund); color: var(--text); border: 1px solid var(--rand);
+  border-radius: 1.5rem; padding: 0 1.2rem 1.3rem; max-height: 90dvh; overscroll-behavior: contain; overflow-wrap: anywhere }
+dialog::backdrop { background: #051916a0 }
+body:has(dialog[open]) { overflow: hidden }
+.kopf h2 { font-size: 1.3rem; letter-spacing: -.03em }
+.kopf { position: sticky; top: 0; background: var(--grund); padding: .9rem 0 }
+dialog > p { margin: 0 0 1.1rem }
+.wahrheit { border-top: 1px solid var(--rand); margin-top: auto; padding-top: .8rem }
+@media (max-width: 50rem) {
+  .arten { width: 100% }
+  .intro { margin: 1.3rem 0 }
+  .intro > p { max-width: none }
+}
+@media (max-width: 36rem) {
+  .arten { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)) }
+  .feld, select { flex-basis: 100%; min-height: 46px }
+  .rahmen { padding-top: .8rem }
+  .zeile, .aktionen { gap: .45rem }
+  article { padding-inline: min(4vw, 1rem) }
+  dialog { padding-inline: min(3vw, .75rem) }
+  .kopf { padding-block: min(3vw, .7rem) }
+  .kopf button { padding: .35rem }
+  .arten button { padding-inline: .3rem }
+  .feld, select { padding-inline: min(3vw, .9rem) }
+  .aktionen, .fuss { max-width: 100% }
+}
