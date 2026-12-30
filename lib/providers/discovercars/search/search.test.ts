@@ -117,6 +117,9 @@ test('route is fail-closed, same-origin, bounded, no-store and rejects malformed
     delete process.env.JETNITY_DISCOVERCARS_SEARCH_ENABLED
     assert.equal((await discoverCarsRequest(req({ action: 'locations', term: 'Bangkok' }))).status, 503)
     process.env.DISCOVERCARS_API_KEY = KEY; process.env.JETNITY_DISCOVERCARS_SEARCH_ENABLED = '1'
+    const held = await discoverCarsRequest(req({ action: 'locations', term: 'Bangkok' }, { 'x-consent': 'true' }))
+    assert.equal(held.status, 503)
+    assert.equal((await held.json()).status, 'unavailable')
     const cross = await discoverCarsRequest(req({ action: 'locations', term: 'Bangkok' }, { origin: 'https://evil.test' }))
     assert.equal(cross.status, 403); assert.match(cross.headers.get('cache-control') ?? '', /no-store/)
     assert.equal((await discoverCarsRequest(req({ action: 'search', search: {} }))).status, 400)

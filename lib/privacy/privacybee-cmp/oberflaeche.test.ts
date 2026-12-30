@@ -14,7 +14,9 @@ import { CMP_PREFERENCES_CLASS } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 describe('cmp oberflaeche', () => {
   test('Grenze und Präferenzen bleiben ohne Bereitschaft unsichtbar', () => {
-    assert.equal(renderToStaticMarkup(createElement(PrivacyBeeCmpBoundary)), '')
+    const boundary = renderToStaticMarkup(createElement(PrivacyBeeCmpBoundary))
+    assert.match(boundary, /data-cmp-phase="missing"/)
+    assert.doesNotMatch(boundary, /data-cmp-preferences|<iframe|<button/)
     const state = createWidgetConsentState('discovercars', 'scope-alpha')
     const html = renderToStaticMarkup(createElement(WidgetConsentChoice, { state, onCommand: () => undefined }))
     assert.equal(html.includes(CMP_PREFERENCES_CLASS), false)

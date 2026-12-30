@@ -61,7 +61,9 @@ describe('cmp bruecke und bootstrap', () => {
   test('Produktions-Bootstrap verweigert zuerst und ruft keine Schreib-API', () => {
     const text = productionBootstrapSource(undefined)
     assert.equal(text.includes('root.booted'), true)
-    assert.equal(text.includes('false!==true'), true)
+    assert.match(text, /root\.phase="denied"/)
+    assert.equal(text.includes('true!==true'), true)
+    assert.match(productionBootstrapSource('aus'), /if\(true===true\)return/)
     assert.equal(text.indexOf('addEventListener') < text.indexOf('createElement'), true)
     assert.equal(text.includes('acceptAll'), false)
     assert.equal(text.includes('setAllConsents'), false)

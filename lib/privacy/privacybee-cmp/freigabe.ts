@@ -1,4 +1,4 @@
-// Production banner gate. The release constant is false, so production never requests.
+// Production banner gate.
 
 import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
 
@@ -18,7 +18,7 @@ export function killSwitchDeniesCmp(value: string | null | undefined): boolean {
 
 /**
  * Pure host/release matrix for tests and the bootstrap builder.
- * Production code must pass CMP_BANNER_RELEASE_AUTHORIZED, which is false.
+ * Production code must pass CMP_BANNER_RELEASE_AUTHORIZED.
  */
 export function planBannerInsert(input: {
   release: boolean

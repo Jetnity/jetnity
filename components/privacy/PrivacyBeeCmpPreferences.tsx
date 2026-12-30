@@ -41,7 +41,7 @@ export function PrivacyBeeCmpPreferences({ appearance = 'surface' }: { appearanc
         if (event.key === ' ') event.currentTarget.click()
       }}
     >
-      Datenschutz-Einstellungen
+      {appearance === 'footer' ? 'Datenschutz-Einstellungen' : 'Datenschutzeinstellungen öffnen'}
     </a>
   )
   if (appearance === 'footer') return <li>{link}</li>

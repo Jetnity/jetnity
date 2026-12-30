@@ -1,3 +1,4 @@
+import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import 'server-only'
 import { createHmac } from 'node:crypto'
 import { NextResponse } from 'next/server'
@@ -5,7 +6,7 @@ import { providerOpsInMemoryCostGuard } from '@/lib/provider-ops'
 import { rentalCarRateKennungAus } from '@/lib/rental-cars/rate-limit'
 import { rentalCarSucheBegrenztLesen, rentalCarSucheContentLengthUeberschritten, rentalCarSucheHttpHeader, rentalCarSucheInhaltstypOk } from '@/lib/rental-cars/anfrage'
 import { requestInput, type RentalResponse } from './contract'
-import { createRentalSearch, rentalAccess, RentalSearchError } from './server'
+import { createRentalSearch, readOfferToken, rentalAccess, RentalSearchError } from './server'
 
 // Per-instance burst/abuse limits; the provider enforces its separate account-wide quota.
 const guards = {
@@ -45,6 +46,12 @@ export async function discoverCarsRequest(req: Request) {
     identifiers.add(identifier)
     const allowed = await guards[input.action].erlaubt(identifier)
     if (!allowed.ok) return NextResponse.json({ status: 'rate_limited', message: 'Bitte warte einen Moment, bevor du erneut suchst.' }, { status: 429, headers: { ...rentalCarSucheHttpHeader(429, allowed.retryAfterSec), 'X-Robots-Tag': 'noindex, nofollow' } })
+    if (ohneServerfreigabe('discoverCars')) {
+      if (input.action === 'detail' && !readOfferToken(input.token, key, Date.now())) {
+        return json(410, { status: 'expired', message: 'Dieses Suchergebnis ist abgelaufen.' })
+      }
+      return json(503, { status: 'unavailable', message: 'Die direkte Mietwagensuche ist gerade nicht verfügbar.' })
+    }
     const api = createRentalSearch(key)
     if (input.action === 'locations') return json(200, { status: 'ok', kind: 'locations', locations: await api.locations(input.term, req.signal) })
     if (input.action === 'search') return json(200, { status: 'ok', kind: 'search', result: await api.search(input.search, req.signal) })

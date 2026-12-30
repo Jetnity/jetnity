@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 
-import { chromium, webkit, type Browser, type Page } from 'playwright'
+import { chromium, webkit, type Browser, type Locator, type Page } from 'playwright'
 
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 import { kontrast, paarePruefen, type Paar } from '@/lib/ui/white-mint-home-workspace-1/kontrast-audit'
@@ -276,6 +276,14 @@ async function sucheSteht(page: Page, key: string) {
   await ruhig(page)
 }
 
+async function amOberenRandKlicken(page: Page, ziel: Locator) {
+  await ziel.scrollIntoViewIfNeeded()
+  const box = await ziel.boundingBox()
+  assert.ok(box && box.width >= 44 && box.height >= 44, `${ziel} mindestens 44 × 44 px`)
+  await page.mouse.click(box.x + box.width / 2, box.y + 3)
+  return `${box.width} × ${box.height} px`
+}
+
 /** Alle Personen- und Zusatzangaben liegen in genau einem Fenster; Aktivitäten brauchen keine. */
 function angabenFenster(page: Page, key: string) {
   return page.locator(`[data-organisieren-suche="${key}"] .sl-ausloeser`)
@@ -497,21 +505,34 @@ describe('PR C: Organisieren', { timeout: 300_000 }, () => {
       }
     })
 
-    test(`${name}: Work-F4/F5 Trefferflächen auch mit präzisem Pointer`, async () => {
+    test(`${name}: Work-F4/F5 Trefferflächen auch mit präzisem Pointer`, async t => {
       for (const thema of ['light', 'dark']) for (const breite of [375, 1280]) {
         const { context, page, fremd, fehler } = await oeffnen(name, breite, thema, 100, reise(), 'fluege', false)
         try {
           assert.equal(await page.evaluate(() => matchMedia('(pointer: fine)').matches), true)
           await sucheSteht(page, 'fluege')
-          const direkt = page.getByRole('checkbox', { name: /Nur Direktflüge/ })
-          const label = direkt.locator('..')
-          await reflow(page, `${name}-${breite}-${thema}-direktflug-label`)
-          await label.scrollIntoViewIfNeeded()
-          const box = await label.boundingBox()
-          assert.ok(box && box.width >= 44 && box.height >= 44, 'Checkbox samt effektivem Label mindestens 44 × 44 px')
-          const vorher = await direkt.isChecked()
-          await page.mouse.click(box.x + box.width / 2, box.y + 3)
-          assert.equal(await direkt.isChecked(), !vorher, 'Auch der Rand der vergrösserten Label-Fläche schaltet die Checkbox')
+          const fluege = page.locator('[data-organisieren-suche="fluege"]')
+          assert.equal(await fluege.getByRole('checkbox', { name: /Nur Direktflüge/ }).count(), 0)
+          assert.doesNotMatch(await fluege.innerHTML(), /Booking\.com|Nur Direktflüge|anrdoezrs|dpbolvw|101919996/i)
+          const art = fluege.getByRole('group', { name: 'Flugart' })
+          await art.getByRole('button', { name: 'Hin & Zurück', exact: true }).click()
+          for (const typ of ['Hinflug', 'Rückflug', 'Hin & Zurück']) {
+            const knopf = art.getByRole('button', { name: typ, exact: true })
+            assert.equal(await knopf.getAttribute('aria-pressed'), 'false')
+            const groesse = await amOberenRandKlicken(page, knopf)
+            assert.equal(await knopf.getAttribute('aria-pressed'), 'true', `Randklick wählt ${typ}`)
+            assert.equal(await art.getByRole('button', { pressed: true }).count(), 1)
+            t.diagnostic(`${breite} ${thema} · ${typ} · ${groesse}`)
+          }
+          const anders = fluege.getByRole('checkbox', { name: 'Rückflug ab einem anderen Ort', exact: true })
+          const rueckort = fluege.getByRole('combobox', { name: 'Rückflug ab', exact: true })
+          await reflow(page, `${name}-${breite}-${thema}-rueckflug-label`)
+          const vorher = await anders.isChecked()
+          assert.equal(await rueckort.isVisible(), vorher)
+          const labelGroesse = await amOberenRandKlicken(page, anders.locator('..'))
+          assert.equal(await anders.isChecked(), !vorher, 'Auch der Rand des Labels schaltet die Checkbox')
+          assert.equal(await rueckort.isVisible(), !vorher, 'Der zusätzliche Rückflugort folgt der Auswahl')
+          t.diagnostic(`${breite} ${thema} · Rückflug ab einem anderen Ort · ${labelGroesse}`)
           let katalogAnfragen = 0
           await context.route('**/api/mobility/omio', route => {
             katalogAnfragen++

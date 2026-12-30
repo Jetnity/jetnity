@@ -1,4 +1,6 @@
 // Public, independent widget document. No Jetnity session, storage or trip graph.
+import { jetnityParentOrigin } from './einbettung.js'
+
 const hint = document.getElementById('widget-status')
 const query = new URLSearchParams(location.search)
 const search = query.get('flightSearch') || ''
@@ -11,16 +13,12 @@ const valid =
   /^[A-Z]{3}\d{4}[A-Z]{3}(?:\d{4}|-[A-Z]{3}\d{4})?[wcf]?[1-9][0-9]{0,2}$/.test(
     search,
   ) &&
+  query.size === allowed.size &&
   [...query.keys()].every((key) => allowed.has(key)) &&
   ['origin_airports', 'destination_airports'].every((key) =>
     /^(0|0,1)$/.test(query.get(key) || ''),
   )
-let parentOrigin = null
-try {
-  parentOrigin = new URL(document.referrer).origin
-} catch {
-  /* Direct document visit. */
-}
+const parentOrigin = jetnityParentOrigin()
 function report(status) {
   if (parentOrigin && window.parent !== window)
     window.parent.postMessage(
@@ -145,7 +143,7 @@ function stoppen() {
   window.removeEventListener('pagehide', stoppen)
 }
 
-if (!valid) {
+if (!parentOrigin || !valid) {
   hint.textContent = 'Bitte starte eine neue Flugsuche in Jetnity.'
   report('fehler')
 } else {

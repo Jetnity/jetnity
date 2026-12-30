@@ -8,7 +8,7 @@ import { activityWidgetErlaubt } from './widget-datenschutz'
 // substitutes for a current affirmative API read, including on first visit.
 function liveConsent(): boolean {
   try {
-    return activityWidgetErlaubt({ read: readCmpApi(widgetCmpApi()), cmpErforderlich: true })
+    return activityWidgetErlaubt(readCmpApi(widgetCmpApi()))
   } catch {
     return false
   }

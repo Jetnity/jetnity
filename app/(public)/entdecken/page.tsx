@@ -1,3 +1,4 @@
+import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import type { Metadata } from 'next'
 import InspirationExplorer from '@/components/inspiration/explorer-1/InspirationExplorer'
 import { SEITENBREITE } from '@/lib/ui/seitenbreite'
@@ -23,7 +24,7 @@ export default async function EntdeckenSeite({ searchParams }: {
 }) {
   const [query, inspiration] = await Promise.all([leseOptionalRequestParam(searchParams), publicInspiration()])
   const initial = entdeckerParams(query ?? {})
-  const fotos = Object.fromEntries(await seitenfotos(inspiration.ziele.map((ziel) => ({ schluessel: ziel.zielId, place: ziel.zielId }))))
+  const fotos = ohneServerfreigabe('unsplash') ? {} : Object.fromEntries(await seitenfotos(inspiration.ziele.map((ziel) => ({ schluessel: ziel.zielId, place: ziel.zielId }))))
   return (
     <main className={`${SEITENBREITE} pb-16 pt-8 text-foreground sm:pb-24 sm:pt-12`}>
       <h1 className="text-display text-foreground">Wohin soll es gehen?</h1>

@@ -234,8 +234,8 @@ if (!vertrag.includes('timetableAnfrageSchema')) {
 if (!vertrag.includes('merkenVorbereiten(eingabe, kontext)')) {
   fehler.push('Listenaufnahme ist nicht an den ausdrücklichen Merkentscheid gebunden.')
 }
-if (!vertrag.includes("suchweg !== 'booking'") && !vertrag.includes("suchweg: 'booking'")) {
-  fehler.push('Vertrag trennt Booking.com und Travelpayouts nicht.')
+if (!vertrag.includes("roh.suchweg !== 'travelpayouts'") || /BookingFlugsuche|suchweg: 'booking'/.test(vertrag)) {
+  fehler.push('Der Flugsuchvertrag muss auf Travelpayouts beschränkt bleiben.')
 }
 if (!vertrag.includes('omioRegister')) {
   fehler.push('Vertrag bindet Omio-Orte nicht an den getrennten Katalog-Referenzkontext.')

@@ -2,15 +2,18 @@
 
 This directory is a separate static website, **not a route on the Jetnity account origin**. The official widget needs storage and therefore cannot operate in an opaque sandbox. Third-party JavaScript must not be granted Jetnity's account origin to work around that restriction.
 
-## Deployment after preview approval
+## Delivery for #1435 (approval pending)
 
-1. Deploy this directory as the root of a separate static project. No framework, dependencies, build command or credentials are required. Use an unrelated HTTPS hostname without Jetnity account cookies. The included `vercel.json` sets a restrictive CSP and permits only `https://jetnity.com` and `https://www.jetnity.com` to embed it. An isolated preview hostname must be explicitly added for a hosted preview.
-2. Set `NEXT_PUBLIC_TRAVELPAYOUTS_FRAME_ORIGIN` on the intended Jetnity environment to that bare HTTPS origin, then rebuild. It must not contain a path, query or fragment. Leave unset to retain the existing Booking flight handoff.
-3. Verify the real document, supplier requests, completed results, filters, booking popup, separate origins, consent revocation, and mobile expansion on the deployed environment. A successful build or widget bootstrap message does not prove successful results.
+Use only the existing static project and origin below. The release package contains the two HTML documents, both stylesheets, all three modules including `einbettung.js`, and the unchanged `vercel.json`. Check the manifest against the approved Git commit and extract only the static payload into the project root. No build, environment changes or new project are needed. Do not upload this guide, test fixtures or evidence.
+
+Deliver the whole widget directory payload atomically before the coordinated app release. Confirm both entry points block direct visits. Verify all four cabin marks with the old app, then confirm dynamic height, search, refusal, withdrawal and the booking popup with the new app. A bootstrap message alone proves neither results nor a booking. Stop the app release if the static version, checks or permissions differ. Live checks require separate approval.
 
 Public widget ID: `24468`; partner marker: `804084`. Managed in the owner's Travelpayouts account. German, CHF, green Jetnity controls, no hotel popunder, no referral banner. Never add Search API credentials here. Live supplier prices and booking links remain in the official widget; Jetnity does not extract its internal data.
 
 ## Contract
+
+- `einbettung.js` accepts a direct child of a top-level HTTPS page on a separate origin. The browser-supplied origin referrer must match one of the three exact `frame-ancestors` in the existing CSP (apex, www and the one named preview). Where available, the actual ancestor list must agree. Both entry points reject missing context, nested frames, direct visits including links from Jetnity and duplicate parameters before adding any third-party script.
+- Embedding is not a consent signal. The parent application owns the consent decision. Both app versions set an origin-only referrer. The previous app at `21b3c8406ab2b9062063d4e6a90218d9454ee7e8` consumes readiness/error and ignores height. Its existing fallback before first observing a CMP is unchanged. The coordinated release requires an explicit, current grant of all five optional values and a search action. No query parameter can grant permission.
 
 - Only `flightSearch`, `origin_airports`, and `destination_airports` are accepted. Jetnity validates real calendar dates and the next 330 days before encoding the documented yearless search format. One-way, return and open-jaw searches are supported. Economy, Premium Economy, Business and First Class use the cabin marks empty, `w`, `c` and `f`. Unknown cabin marks stay rejected.
 - There is deliberately no second provider search form. The native Jetnity form submits a search snapshot to the tickets container. The provider also offers flexible-date suggestions inside its results; those do not update the native form or the trip. Supplier selection is not a confirmed booking.
@@ -38,6 +41,4 @@ select only the airport, retaining the user's flight dates/passengers. Provider
 price links open Aviasales.com with the widget's indicative dates; these are not
 trip-specific live fares. No price extraction or new API credentials.
 
-Release this directory's new files/CSP together before releasing the app change.
-The existing deployed widget host does not yet have this page. Local preview is
-verified; hosted HTTPS and physical mobile verification remain for release.
+This entry point remains separate from the flight results document. Its presence in the package does not activate a new app feature.
