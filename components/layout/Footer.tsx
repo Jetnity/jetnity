@@ -39,6 +39,7 @@ export default function Footer() {
               <li><Link href="/reisen" className={linkKlasse}>Meine Reisen</Link></li>
               <li><Link href="/entdecken" className={linkKlasse}>Entdecken</Link></li>
               <li><Link href="/einreise" className={linkKlasse}>Einreise prüfen</Link></li>
+              <li><Link href="/preise" className={linkKlasse}>Preise</Link></li>
             </Spalte>
             <Spalte titel="Rechtliches">
               <li><Link href="/impressum" className={linkKlasse}>Impressum</Link></li>
