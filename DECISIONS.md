@@ -1,5 +1,7 @@
 # Jetnity – Entscheidungsprotokoll
 
+> 30.12.2026 · Der [Flug-Widget-Host](widgets/travelpayouts/README.md) behält für die Umstellung den originbasierten Rahmenvertrag beider App-Versionen. Eine direkt geöffnete Widget-URL darf keine Anbieteranfrage auslösen. Die explizite Einwilligung prüft die koordinierte App vor dem Einbetten.
+
 > 18.11.2026: Flugziele entdecken uses official provider cards without extracting prices. Airport selection changes only the transient destination, preserving dates/passengers; country names find airports, not country-wide live fares. [Decision and evidence](docs/FLIGHT_DISCOVERY_2026-11-18.md).
 
 Alle wichtigen technischen und produktnahen Entscheidungen. Neueste Einträge unten anfügen. Format je Entscheidung: Datum, Entscheidung, Kontext, Alternativen, Begründung, Konsequenzen ([AGENTS.md](AGENTS.md) Regel 6).
