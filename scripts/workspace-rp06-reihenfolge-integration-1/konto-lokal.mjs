@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { writeFileSync } from 'node:fs'
 import { build } from 'esbuild'
 import pg from 'pg'
+import { abbild, pruefeDelta, pruefeDirekt, pruefeKonkurrenz } from './positionsnachweis.mjs'
 
 const lokal = createRequire(import.meta.url)
 const { motorStarten } = lokal('../../lib/trips/organisieren/browser-werkbank.ts')
@@ -24,6 +25,7 @@ let rpc = 0
 let antwortVerlieren = false
 let ausfall = false
 let konkurrierend = false
+let nichtInstalliert = false
 let letztesPaket
 async function anmelden(uid) {
   identitaet = uid
@@ -55,15 +57,16 @@ const client = {
       } }
     } }
   },
-  async rpc(name, { _aenderung }) {
-    assert.equal(name, 'reise_aendern')
+  async rpc(name, { _auftrag }) {
+    assert.equal(name, 'reise_tagespositionen_v1')
     rpc++
-    letztesPaket = _aenderung
+    if (nichtInstalliert) return { error: { code: 'PGRST202' } }
+    letztesPaket = _auftrag
     if (konkurrierend) {
       konkurrierend = false
       await db.query("update trip_items set title='Änderung in anderem Tab' where id=$1", [uuid(8)])
     }
-    const result = await db.query('select public.reise_aendern($1::jsonb)', [_aenderung])
+    const result = await db.query('select public.reise_tagespositionen_v1($1::jsonb)', [_auftrag])
       .catch(error => ({ error: { code: error.code, message: error.message } }))
     if (result.error) {
       assert.equal(result.error.code, 'P0001', result.error.message)
@@ -91,7 +94,7 @@ const { outputFiles } = await build({
 const datei = '/tmp/rp06/adapter.cjs'
 writeFileSync(datei, outputFiles[0].contents, { flag: 'wx' })
 const { kontoFolgeLesen: lesen, kontoFolgeSpeichern: schreiben, ordnungsauftrag } = createRequire(import.meta.url)(datei)
-const zugriff = { lesen, schreiben }
+const zugriff = { konto: true, lesen, schreiben }
 const alt = [5,6,7,8].map(uuid)
 const neu = [5,8,6,7].map(uuid)
 const ids = r => r.days[0].items.map(p => p.id)
@@ -105,6 +108,8 @@ try {
   assert.deepEqual(ids(basis), alt)
   assert.equal(basis.days[0].items[0].bookingStatus, 'booked')
   assert.equal(basis.days[0].items[0].startsAt, '09:05')
+  assert.equal(basis.days[0].items[0].routeItinerary.legs[0].segments[0].origin.countryCode, 'CH')
+  const davor = await abbild(db)
   assert.equal(original.items[0].starts_at, '09:05:41')
   assert.equal(Number(original.items[0].price_amount), 425)
   assert.equal(original.items[0].price_currency, 'CHF')
@@ -126,18 +131,27 @@ try {
   assert.equal(rpc, 0)
   console.log('PASS keine Sitzung, fremde RLS-Sicht, fremde Felder und geschützter Platz')
   const save = ordnungsauftrag(basis, tag, neu)
-  const ok = await save.ausfuehren(zugriff)
+  const [ok, doppelt] = await Promise.all([save.ausfuehren(zugriff), save.ausfuehren(zugriff)])
+  assert.equal(ok, doppelt)
+  assert.equal(rpc, 1)
   assert.ok(ok.ok && ok.ruecknahme, JSON.stringify(ok))
   assert.deepEqual(ids(await lesen(id)), neu)
   assert.equal(ok.reise.revision, basis.revision + 1)
   assert.deepEqual(await zustand(), original)
-  await db.query('select public.reise_aendern($1::jsonb)', [letztesPaket])
+  const danach = await abbild(db)
+  pruefeDelta(davor, danach, letztesPaket, 'gueltig-Tag1')
+  assert.equal((await db.query('select public.reise_tagespositionen_v1($1::jsonb) as ergebnis', [letztesPaket])).rows[0].ergebnis.replay, true)
+  assert.deepEqual(await abbild(db), danach)
   assert.equal((await lesen(id)).revision, ok.reise.revision)
+  await anmelden(null)
+  await assert.rejects(db.query('select public.reise_tagespositionen_v1($1::jsonb)', [letztesPaket]), { code: '42501' })
   await anmelden(fremd)
-  await assert.rejects(db.query('select public.reise_aendern($1::jsonb)', [letztesPaket]), { code: 'P0001' })
+  await assert.rejects(db.query('select public.reise_tagespositionen_v1($1::jsonb)', [letztesPaket]), { code: '42501' })
   await anmelden(owner)
   console.log('PASS RPC, Fremdzugriff, Reload, idempotente Mutation, sekundengenaue Flugzeiten, Preis und Buchung')
+  await pruefeDirekt(db, letztesPaket)
   const undo = await ok.ruecknahme.ausfuehren(zugriff)
+  pruefeDelta(danach, await abbild(db), letztesPaket, 'gueltig-Tag1-Inverse')
   assert.ok(undo.ok)
   assert.deepEqual(ids(await lesen(id)), alt)
   assert.deepEqual(await zustand(), original)
@@ -162,6 +176,7 @@ try {
   // Echte Tagesansicht bis zur lokalen Transaktion. Die Brücke ersetzt nur
   // den Next-Transport der beiden Aktionen im isolierten Chromium-Prozess.
   const stand = await zustand()
+  const historisch = n => uuid(n).replace(/^0/, '1')
   const seite = await testseite(true)
   const browser = await motorStarten('chromium')
   try {
@@ -196,36 +211,69 @@ try {
       assert.equal(rpc, 6)
       console.log('PASS Chromium ↔ Konto ↔ PostgreSQL, Antwortverlust, Schliessen, Nachlesen, Rückgängig, Reload')
     })
+    await anmelden(fremd)
+    const vorBrowser = await abbild(db)
+    await pruefeTag(browser, seite, { id: historisch(3), lesen, schreiben }, 1100, 'light', async page => {
+      const start = page.locator('[data-plan-folge]')
+      const taste = name => page.getByRole('dialog').getByRole('button', { name, exact: true })
+      await start.press('Enter')
+      await page.locator('[data-platz="1"] [data-griff]').press('End')
+      await taste('Übernehmen').press('Enter')
+      await taste('Rückgängig').waitFor()
+      const nachBrowser = await abbild(db)
+      pruefeDelta(vorBrowser, nachBrowser, letztesPaket, 'historisch-Browser')
+      if (process.env.RP06_I_BILDER) await page.screenshot({ path: process.env.RP06_I_BILDER + '/historisch-konto.png' })
+      await taste('Rückgängig').press('Enter')
+      await page.getByRole('dialog').getByRole('status').filter({ hasText: 'wiederhergestellt' }).waitFor()
+      await page.reload()
+      await start.waitFor()
+      pruefeDelta(nachBrowser, await abbild(db), letztesPaket, 'historisch-Browser-Inverse')
+      console.log('PASS historische Flugroute im Tagesplan, Tastatur, Rücknahme und Neuladen')
+    })
   } finally {
     await browser.close()
   }
 
-  // Zweite synthetische Reise aus der Zeit vor dem Routentrigger.
+  // Auch eine historische, für die Anzeige nicht mehr lesbare Flugroute
+  // ist Bestandteil der roh verglichenen Datenbankzeile.
   await anmelden(fremd)
-  const historisch = n => uuid(n).replace(/^0/, '1')
   const altbestand = await lesen(historisch(3))
-  const roh = await zustand()
+  const roh = await abbild(db)
   assert.deepEqual(roh.items[0].metadata, { routeItinerary: { v: 0 } })
+  assert.equal(altbestand.days[0].items[0].routeItinerary, null)
   const sortierung = ordnungsauftrag(altbestand, historisch(4), [5,8,6,7].map(historisch))
-  const gesperrt = await sortierung.ausfuehren(zugriff)
-  assert.ok(!gesperrt.ok && gesperrt.art === 'konflikt')
-  assert.match(gesperrt.meldung, /nicht sicher erhalten/)
-  assert.equal(rpc, 6)
-  assert.deepEqual(await zustand(), roh)
-  console.log('PASS Altbestand mit routeItinerary vor RPC gesperrt, keine Änderung')
-  // Negativkontrolle im flüchtigen Cluster. Der unveränderte RPC würde die
-  // alte Hülle durch UPDATE OF kind verwerfen. Kein Commit dieser Probe.
-  const { aenderungAlsNutzlast } = lokal('../../lib/reiseaenderung/nutzlast.ts')
-  await db.query('begin')
-  try {
-    const paket = aenderungAlsNutzlast(altbestand, crypto.randomUUID(), altbestand.revision)
-    await db.query('select public.reise_aendern($1::jsonb)', [paket])
-    assert.deepEqual((await zustand()).items[0].metadata, {})
-  } finally {
-    await db.query('rollback')
+  const verschoben = await sortierung.ausfuehren(zugriff)
+  assert.ok(verschoben.ok && verschoben.ruecknahme)
+  const getauscht = await abbild(db)
+  pruefeDelta(roh, getauscht, letztesPaket, 'historisch-Tag1')
+  assert.deepEqual(ids(await lesen(altbestand.id)), [5,8,6,7].map(historisch))
+  assert.ok((await verschoben.ruecknahme.ausfuehren(zugriff)).ok)
+  pruefeDelta(getauscht, await abbild(db), letztesPaket, 'historisch-Tag1-Inverse')
+
+  for (const [user, trip, art] of [[fremd, altbestand.id, 'historisch'], [owner, id, 'gueltig']]) {
+    await anmelden(user)
+    const reise = await lesen(trip)
+    const anderer = reise.days[1]
+    const [fest, a, b, c] = anderer.items.map(p => p.id)
+    const start = await abbild(db)
+    const platz = ordnungsauftrag(reise, anderer.id, [fest, c, a, b])
+    const erfolg = await platz.ausfuehren(zugriff)
+    assert.ok(erfolg.ok && erfolg.ruecknahme)
+    const ende = await abbild(db)
+    pruefeDelta(start, ende, letztesPaket, art + '-Tag2')
+    assert.deepEqual((await lesen(trip)).days[1].items.map(p => p.id), [fest, c, a, b])
+    assert.ok((await erfolg.ruecknahme.ausfuehren(zugriff)).ok)
+    pruefeDelta(ende, await abbild(db), letztesPaket, art + '-Tag2-Inverse')
   }
-  assert.deepEqual(await zustand(), roh)
-  console.log('BELEGT reise_aendern plus UPDATE OF kind entfernt historische Flugroute sogar ohne Positionsdelta. ROLLBACK bestätigt.')
+  const vorFehler = await abbild(db)
+  const vorherigeAufrufe = rpc
+  nichtInstalliert = true
+  const fehlt = await ordnungsauftrag(await lesen(id), tag, alt).ausfuehren(zugriff)
+  assert.ok(!fehlt.ok && fehlt.art === 'konflikt')
+  assert.equal(rpc, vorherigeAufrufe + 1)
+  assert.deepEqual(await abbild(db), vorFehler)
+  console.log('PASS fehlende RPC (simuliertes PGRST202), kein zweiter Schreibweg')
+  await pruefeKonkurrenz(db, owner, letztesPaket)
 } finally {
   await db.end()
 }

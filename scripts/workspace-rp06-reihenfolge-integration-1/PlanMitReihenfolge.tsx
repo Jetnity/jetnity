@@ -12,17 +12,13 @@ import '@/scripts/workspace-rp06-reihenfolge-prep-1/reihenfolge.css'
 import './dialog.css'
 
 type Plan = ComponentProps<typeof TripWorkspacePlan>
-const kontoReihenfolge = { lesen: kontoFolgeLesen, schreiben: kontoFolgeSpeichern }
+const kontoReihenfolge = { konto: true, lesen: kontoFolgeLesen, schreiben: kontoFolgeSpeichern }
 
 type Tag = ComponentProps<NonNullable<Plan['Reihenfolge']>>
 
 function Reihenfolge(props: Tag) {
   const plan = tagesordnung(props.reise, props.tagId)
   if (!plan?.reihen.some(p => !p.grund)) return null
-  if (props.quelle === 'account' && (props.reise.days.some(tag => tag.items.some(p => p.routeItinerary))
-    || props.reise.ohneTag.some(p => p.routeItinerary))) {
-    return <p>Zum Schutz der gespeicherten Flugroute lässt sich die Reihenfolge dieser Reise derzeit nicht ändern.</p>
-  }
   return <TagDialog {...props} />
 }
 
