@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 30.12.2026 – Jetnity Pro vor TB02
+
+[Stripe Slice 4](docs/STRIPE_SLICE_4_2026-12-30.md) ist lokal für die gebündelte TL-Abnahme vorbereitet. Preisvergleich, Konto, Admin-Übersicht und synthetische Abläufe bleiben PREPARED_DISABLED. Gehostete SQL-Installation, echte Preise und Aktivierung sind gesperrt. Keine Änderung an der kostenlosen manuellen Planung.
+
 ## 29.12.2026 – Aktive Reise, Entwurf zur Prüfung durch den Technical Lead
 
 Übersicht und Plan bündeln Hinweise, Preise und Weiterreisen. Gemeinsame Steuerelemente und ein kompakter Reisekopf schaffen Platz für die fünf Suchen, Vorbereitung und Einreise. Der mobile Drawer beginnt mit «Mein Bereich». ADR-0282 dokumentiert die Abgrenzung zu gespeicherten Reisedaten und Anbieterfreigaben. Die Prüfung in Playwright umfasst 390 × 844 und 1440 × 900. Freigabe und Veröffentlichung bleiben offen.

@@ -7261,3 +7261,13 @@ Der vorhandene manuelle Änderungsvertrag erzeugt aus der geladenen Reise eine t
 **Umsetzung** Die Oberfläche verwendet gemeinsame Auswahlleisten. Eine Landangabe in der Flugsuche führt zu wählbaren Flughäfen. Der Belegungsvorschlag für die Unterkunft lässt sich ändern und zurücksetzen. Die Personenzahl allein ist kein Altersnachweis. Ein zusätzliches Zielland oder ein entfernter Pass gilt nur für den eingebetteten Prüfer. Die Auskunft startet weiterhin erst auf ausdrückliche Aktion. Für die Länderwahl steht das vorhandene Radix-Menü mit einer durchsuchbaren Liste bereit. Das separate Radix-Paket für Collapsible ist im Projekt nicht installiert. Die Hinweise nutzen deshalb das native Element `details` mit `summary`.
 
 **Folgen** Die Darstellung von Daten und Beträgen ändert keine gespeicherten Werte. Buchungen benötigen die Bestätigung des Anbieters. Hinweise zur Provision, zur behördlichen Verbindlichkeit und der EDA-Verweis bleiben erhalten. Die Änderung erteilt keine Anbieter-, CMP- oder Produktionsfreigabe.
+
+## ADR-0283 – Jetnity Pro mit getrennter Anzeige und lokaler Verarbeitung (30.12.2026)
+
+**Kontext** Der TL-Auftrag verlangt ein gemeinsam prüfbares Angebot bei unveränderten Sperren aus #1381, #1385, #1389 und #1390. Die privaten SQL-Pakete sind auf keinem Ziel installiert.
+
+**Entscheidung** Das Produkt erhält Anzeigekomponenten ohne angeschlossene Quelle und ohne Kaufaktion. Die lokale Prüfstrecke verbindet dieselben Komponenten mit dem synthetischen Anbieter, den vorhandenen Bindungs- und Ereignisfunktionen und der kanonischen Kontingententscheidung. Sie verwendet keine echten Anbieterzugänge.
+
+**Alternativen** Ein deaktivierbarer HTTP-Endpunkt würde einen zusätzlichen Schreibpfad schaffen. Eigene Abo- oder Verbrauchstabellen könnten vom geltenden Entscheid abweichen.
+
+**Folgen** Die manuelle Planung bleibt unabhängig. Ohne Lesefreigabe behauptet die Anzeige keine Zahlen. Rückkehrparameter und Portalaufrufe erteilen keine Berechtigung. [Nachweise und offene Aktivierungsschritte](docs/STRIPE_SLICE_4_2026-12-30.md).

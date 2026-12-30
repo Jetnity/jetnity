@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 30.12.2026 – Jetnity Pro und die isolierte Abrechnung
+
+Die Preis-, Konto- und Admin-Ansichten nutzen reine Anzeigedaten aus `lib/jetnity-pro/`. In der Auslieferung fehlen Datenquelle und Kaufaktionen. Nur die [lokale Prüfung von Slice 4](docs/STRIPE_SLICE_4_2026-12-30.md) verbindet die Komponenten mit einem synthetischen Anbieter und den bestehenden SQL-Verträgen. Sie liest den kanonischen Abo-Stand, trennt Rückkehr und Bindung von der Übernahme und verwendet für Webhooks die Integration aus #1390. Keine neue Datenbankstruktur, Route zum Schreiben oder Aktivierung.
+
 ## 24.12.2026 – BG1 V11 für eine geprüfte Provider-Änderung, nicht installiert
 
 Vorbereitet ist eine append-only Nachfolgerzeile `official_v3_guard_private.bg1_prod_provider_change_inc109_v11` auf der Production-Baseline V8. `assert_catalog_v1()` würde den V8-Katalog mit genau einem ersetzten Element gegen den Live-Katalog vergleichen; alles andere sperrt weiter. `catalog_status_v1()`, Incident-Latch, Prüflauf und Owner-Resume bleiben unverändert. ADR-0279, [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).
