@@ -24,7 +24,7 @@ test('Even same-origin frame requests cannot load the held activity widgets or a
   }
 })
 
-test('The map frame stays inert without banner evidence even with valid pilot configuration', async t => {
+test('Only a valid same-origin map frame gets the pilot configuration, never a top-level request', async t => {
   const config = {
     VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main', JETNITY_MAPS_ENABLED: 'true',
     JETNITY_MAPS_ALLOWED_ORIGIN: origin, GOOGLE_MAPS_MAP_ID: '12345678abcdef00', GOOGLE_MAPS_BROWSER_KEY: 'test-production-browser-key',
@@ -35,23 +35,28 @@ test('The map frame stays inert without banner evidence even with valid pilot co
     process.env[key] = val
   }
   assert.ok(mapPilotConfig(config, origin))
-  const res = karte(rahmen('/embed/trip-map'))
+  const frame = karte(rahmen('/embed/trip-map'))
+  assert.match(frame.headers.get('content-security-policy') ?? '', /frame-ancestors 'self'/)
+  assert.match(await frame.text(), /test-production-browser-key/)
+  const res = karte(new Request(origin + '/embed/trip-map'))
   assert.match(res.headers.get('cache-control') ?? '', /no-store/)
   const html = await res.text()
   assert.match(html, /id="map-config" type="application\/json">null</)
   assert.doesNotMatch(html, /test-production-browser-key|12345678abcdef00|https:\/\//)
 })
 
-test('Map and weather disclosures distinguish the held functions from advertising', () => {
+test('Map and weather disclosures separate the two local opt-ins from advertising', () => {
   const page = readFileSync('app/(public)/privacy/page.tsx', 'utf8')
   const section = (id: string) => page.split('<Dienst id="' + id + '">')[1]?.split('</Dienst>')[0] ?? ''
   const map = section('reisekarte')
   const weather = section('reisewetter')
   for (const text of [map, weather]) {
-    assert.match(text, /derzeit gesperrt/)
-    assert.match(text, /personalisierter Werbung [^.]*nicht/)
+    assert.match(text, /Zustimmung/)
+    assert.match(text, /unabhängig von deiner Bannerwahl/)
     assert.match(text, /Widerruf/)
   }
+  assert.match(map, /«Karte laden»/)
+  assert.match(weather, /«Wetter laden»/)
   assert.match(map, /Browser Google Maps/)
   assert.match(map, /IP-Adresse, Browserdaten und den Kartenausschnitt/)
   assert.match(weather, /Anmeldung/)

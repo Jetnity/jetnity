@@ -2,10 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { runTestBootstrap } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { flugDatenschutzErlaubt } from '@/lib/providers/travelpayouts/rahmen'
-import { flightCmpApi, productionBootstrapSource, providerCmpApi, widgetCmpApi } from './bootstrap'
+import { consentApi, flightCmpApi, productionBootstrapSource, providerCmpApi, widgetCmpApi } from './bootstrap'
 import { VERZEICHNIS, DIENSTE, ohneServerfreigabe, zweckErfuellt } from './dienste'
 import { PRODUCTION_POLICY_TABLE } from './produktionspolitik'
-import { reiseDienstErlaubt } from './reise'
 import { readCmpApi } from './schnappschuss'
 import { CMP_CATEGORIES, CMP_OPTIONAL_CATEGORIES } from './vertrag'
 
@@ -30,7 +29,10 @@ test('PrivacyBee — every optional subset, with and without an explicit decisio
     hasExplicitConsent: () => explicit,
   }
   const banner = runTestBootstrap(productionBootstrapSource(''), api)
-  const allowed = () => [reiseDienstErlaubt('googleMaps'), reiseDienstErlaubt('openWeather')]
+  const allowed = () => {
+    const current = readCmpApi(consentApi())
+    return [zweckErfuellt('googleMaps', current), zweckErfuellt('openWeather', current)]
+  }
   assert.deepEqual(allowed(), [false, false])
   banner.scripts[0]!.onload()
   assert.deepEqual(allowed(), [false, false])
@@ -46,7 +48,7 @@ test('PrivacyBee — every optional subset, with and without an explicit decisio
       CMP_OPTIONAL_CATEGORIES.forEach((key, i) => { values[key] = Boolean(mask & (1 << i)) })
       const read = readCmpApi(api)
       const all = explicit && mask === 31
-      assert.deepEqual(allowed(), [false, false], 'No verified visible map or weather control')
+      assert.deepEqual(allowed(), [false, false], 'Banner cannot grant map or weather')
       // R3: no caller, including direct policy consumers, can derive a
       // functional choice from ad bits or their coupled personalization bit.
       assert.equal(zweckErfuellt('googleMaps', read), false)

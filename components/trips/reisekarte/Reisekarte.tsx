@@ -1,9 +1,7 @@
 'use client'
 
-import { BANNERZWECK_BELEGT } from '@/lib/privacy/privacybee-cmp/bannerbeleg'
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import DatenschutzHinweis from '@/components/privacy/DatenschutzHinweis'
-import { reiseDienstErlaubt, useReiseDienst } from '@/lib/privacy/privacybee-cmp/reise'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useFunktionszustimmung } from '@/lib/privacy/funktionszustimmung'
 import { createPortal } from 'react-dom'
 import { ortBestaetigen } from '@/lib/places/aktionen'
 import { abreiseId, planstrecken } from '@/lib/maps/planstrecken'
@@ -62,10 +60,12 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   const [aufruf, setAufruf] = useState<Aufruf | null>(null)
   const [tag, setTag] = useState('')
   const [auswahl, setAuswahl] = useState('')
-  const [bereitFuer, setBereitFuer] = useState(0)
+  const [bereit, setBereit] = useState(false)
+  const hinweis = useId()
+  const aktion = useRef<HTMLButtonElement>(null)
+  const fokusAnfordern = useRef(false)
   // close() clears the native open flag before the queued close event.
-  // Read it on every render so a simultaneous CMP signal cannot start a
-  // background map. Observe only this dialog, including Escape and reopen.
+  // Follow only this dialog, including Escape and reopen.
   const beobachteDialog = useCallback((notify: () => void) => {
     const node = dialog.current
     if (!node) return () => {}
@@ -74,7 +74,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     return () => observer.disconnect()
   }, [])
   const offen = useSyncExternalStore(beobachteDialog, () => dialog.current?.open === true, () => false)
-  const [fehler, setFehler] = useState<{ generation: number; grund: string } | null>(null)
+  const [fehler, setFehler] = useState('')
   const [abgelaufen, setAbgelaufen] = useState(false)
   const [positionen, setPositionen] = useState<Record<string, Position>>({})
   const [platz, setPlatz] = useState<PlanPlatz | null>(null)
@@ -132,14 +132,16 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   const abschnitte = useMemo(() => plan ? planstrecken(orte, plan.route, plan.verbindung, plan.hinreise, plan.rueckreise) : [], [orte, plan])
   const aktiv = !!plan || offen
   const aktivierbar = Boolean(enabled && !abgelaufen && (pins.length || plan?.setzen))
-  const consent = useReiseDienst('googleMaps', aktiv && aktivierbar, expiresAt)
-  // Frame errors belong to the current grant only. Revocation must restore
-  // the preferences link, even when the last frame has already failed.
-  if (fehler && fehler.generation !== consent) setFehler(null)
-  const status = abgelaufen ? 'Das Vorschaufenster ist beendet.' : fehler?.grund
-  const granted = consent > 0 && !status
-  const bereit = granted && bereitFuer === consent
-  if (!granted && bereitFuer) setBereitFuer(0)
+  const bereich = aktiv && aktivierbar && reise ? JSON.stringify([reise.id, plan ? 'plan' : 'dialog']) : null
+  const { signal, zustimmen, widerrufen } = useFunktionszustimmung(bereich)
+  const status = abgelaufen ? 'Das Vorschaufenster ist beendet.' : fehler
+  const granted = !!signal && !status
+  if (!signal && fehler) setFehler('')
+  if (!granted && bereit) setBereit(false)
+  useLayoutEffect(() => {
+    if (fokusAnfordern.current) aktion.current?.focus({ preventScroll: true })
+    fokusAnfordern.current = false
+  }, [signal])
   const planKontext = JSON.stringify([plan?.reise.id, plan?.tag, plan?.etappe, plan?.verbindung])
   const [planOrt, setPlanOrt] = useState<{ kontext: string; id: string } | null>(null)
   const ortId = plan ? (planOrt?.kontext === planKontext ? planOrt.id : '') : auswahl
@@ -148,9 +150,9 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     else setAuswahl(id)
   }, [plan, planKontext])
   const post = useCallback((type: string, fields: Record<string, unknown> = {}) => {
-    if (!reiseDienstErlaubt('googleMaps')) return
+    if (!signal || signal.aborted) return
     frame.current?.contentWindow?.postMessage({ source: 'jetnity-trip-map-parent', type, ...fields }, '*')
-  }, [])
+  }, [signal])
   const context = useCallback((a: Aufruf) => {
     setTag(a.ort ? '' : a.tag ?? '')
     setAuswahl(a.ort?.id ?? '')
@@ -158,9 +160,9 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
   const stop = useCallback((grund: string) => {
-    setBereitFuer(0)
-    setFehler({ generation: consent, grund })
-  }, [consent])
+    setBereit(false)
+    setFehler(grund)
+  }, [])
   useEffect(() => {
     if (expiresAt === null) return
     const timer = window.setTimeout(() => setAbgelaufen(true), Math.max(0, expiresAt - Date.now()))
@@ -168,10 +170,10 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
   }, [expiresAt])
   useEffect(() => {
     const receive = (e: MessageEvent) => {
-      if (!frame.current || !reiseDienstErlaubt('googleMaps') || e.source !== frame.current.contentWindow || e.origin !== 'null' || e.data?.source !== 'jetnity-trip-map') return
+      if (!frame.current || !signal || signal.aborted || e.source !== frame.current.contentWindow || e.origin !== 'null' || e.data?.source !== 'jetnity-trip-map') return
       switch (e.data.type) {
-        case 'frame-ready': setBereitFuer(0); post('init', { stops: pins, setzen: plan?.setzen === true }); break
-        case 'ready': setBereitFuer(consent); setFehler(null); break
+        case 'frame-ready': setBereit(false); post('init', { stops: pins, setzen: plan?.setzen === true }); break
+        case 'ready': setBereit(true); setFehler(''); break
         case 'select': {
           const ort = Number.isInteger(e.data.index) ? orte[e.data.index] : undefined
           if (ort && plan?.setzen && ort.position) plan.onPosition(ort.position)
@@ -194,7 +196,7 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
     }
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
-  }, [consent, pins, orte, plan, post, stop, ortWaehlen])
+  }, [signal, pins, orte, plan, post, stop, ortWaehlen])
   useEffect(() => {
     if (!bereit || !aktiv) return
     post('stops', { stops: pins })
@@ -255,28 +257,34 @@ export default function ReisekartenRahmen({ children, enabled, expiresAt }: { ch
           <h3>Orte</h3>{!orte.length && <p>Für diese Ansicht sind noch keine Orte geplant.</p>}
           {ortsliste}
         </aside>}
-        {/* Release the modal before PrivacyBee opens its own settings outside the portal. */}
-        <div className="rk-main" key="karte" onClickCapture={event => {
-          if (event.target instanceof Element && event.target.closest('[data-cmp-preferences]')) dialog.current?.close()
-        }}>
+        <div className="rk-main" key="karte">
           {plan && <header className="rk-plan-head"><div><h2>{titel}</h2><p>{plan.setzen ? 'Position für deinen Stopp auf der Karte wählen' : 'Geplanter Reiseverlauf · Luftlinien'}</p></div>
             <div className="rk-plan-tools">
               {originId && <button type="button" aria-pressed={mitAnreise} onClick={() => setMitAnreise(a => !a)}>Mit Anreise</button>}
               {bereit && <button type="button" onClick={() => post('fit')}>Zentrieren</button>}
             </div></header>}
           {plan && mitAnreise && originId && !(abreise?.id === originId && abreise.position) && <p role="status">{abreise?.id === originId ? 'Für den Abreiseort fehlt die Kartenposition.' : 'Abreiseort wird geladen …'}</p>}
+          {signal && <button ref={aktion} type="button" className="rk-link rk-revoke" onClick={() => {
+            fokusAnfordern.current = true
+            widerrufen()
+          }}>Kartenzustimmung widerrufen</button>}
           <div className="rk-canvas">
-          {granted && <iframe key={consent} title="Interaktive Google-Reisekarte" ref={frame} src="/embed/trip-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin" />}
+          {granted && <iframe title="Interaktive Google-Reisekarte" ref={frame} src="/embed/trip-map" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin" />}
           {!granted && <div className="rk-consent"><MapIcon aria-hidden size={32} />
             {plan && abschnitte.length > 0 && <ul className="rk-vorschau" aria-label="Geplante Abschnitte">
               {abschnitte.filter(s => !aktiveKante || s.aktiv).map((s,i) => <li key={i}>{orte[s.von].name} → {orte[s.nach].name}</li>)}
             </ul>}<h3>{pins.length || plan?.setzen ? 'Deine Orte auf einer Karte' : 'Die Orte deiner Reise'}</h3>
             {status ? <p role="status">{status}</p> : !aktivierbar
               ? <p>{!pins.length && !plan?.setzen ? (plan ? 'Für diese Reise fehlen noch Kartenpositionen.' : 'Wähle einen Ort und ergänze seinen Standort.') : 'Die interaktive Karte ist ausserhalb des Testfensters ausgeschaltet.'}</p>
-              : aktiv && <DatenschutzHinweis>{BANNERZWECK_BELEGT.googleMaps
-                  ? 'Für Google Maps ist die Einwilligung für externe Karten nötig. Google erhält IP-Adresse, Browserdaten und Kartenausschnitt.'
-                  : 'Die interaktive Google-Karte ist zurzeit gesperrt. Deine Orte bleiben im Reiseplan verfügbar.'}</DatenschutzHinweis>}
-            {status && aktivierbar && consent > 0 && <button className="rk-primary" type="button" onClick={() => setFehler(null)}>Erneut laden</button>}
+              : bereich && <p id={hinweis}>Mit «Karte laden» stimmst du zu, dass Google Maps deine IP-Adresse, Browserdaten und den Kartenausschnitt erhält. Du kannst hier jederzeit widerrufen.</p>}
+            {bereich && !signal && <button ref={aktion} aria-describedby={hinweis} className="rk-primary" type="button" onClick={() => {
+              if (expiresAt !== null && expiresAt <= Date.now()) return
+              if (!plan && !dialog.current?.open) return
+              fokusAnfordern.current = true
+              zustimmen()
+            }}>Karte laden</button>}
+            {bereich && !signal && <a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener noreferrer">Datenschutz bei Google</a>}
+            {status && signal && <button className="rk-primary" type="button" onClick={() => setFehler('')}>Erneut laden</button>}
           </div>}
         </div>
         {granted && !bereit && <p role="status">Die Karte wird geladen …</p>}

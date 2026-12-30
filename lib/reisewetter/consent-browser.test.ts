@@ -10,9 +10,7 @@ import { projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 const out = process.env.REISE_CMP_EVIDENCE_DIR
 const origin = 'https://jetnity.com'
 const marketing = ['AD_STORAGE', 'AD_USER_DATA', 'AD_PERSONALIZATION']
-// Hypothetical separate functional switch in test bundles only. The live
-// banner couples this value to marketing and has no such switch (Work R3).
-const functional = ['PERSONALIZATION_STORAGE']
+const personal = ['PERSONALIZATION_STORAGE']
 
 // The official script URL is intercepted, including on the synthetic license host.
 const banner = `window.choose = (keys, mode) => {
@@ -27,31 +25,29 @@ const banner = `window.choose = (keys, mode) => {
   document.dispatchEvent(new CustomEvent('privacybee:consent-changed', { detail: { granted: true } }))
 }
 window.choose([], 'pending')
-document.addEventListener('click', event => {
-  if (event.target.closest('a.privacybee-display-preferences[href="#"]')) {
-    event.preventDefault()
-    document.querySelector('#preferences').hidden = false
-  }
-})
 document.dispatchEvent(new Event('privacybee:ready'))`
 
-for (const policy of ['candidate', 'map-only', 'weather-only', 'shared'] as const) test(
-  policy === 'candidate' ? 'Release policy — no map or weather without a verified banner purpose'
-    : 'Synthetic functional purpose — ' + policy + ', activation and withdrawal', { timeout: 90000 }, async () => {
-  const folder = out && (out + '/' + policy)
+for (const theme of ['light', 'dark']) test(
+  'Independent opt-ins in the real trip surfaces, including revocation and provider errors — ' + theme,
+  { timeout: 90000 }, async () => {
+  const folder = out && (out + '/' + theme)
   const css = await projektCss() + readFileSync('components/trips/reisekarte/reisekarte.css', 'utf8')
   const result = await build({
     stdin: { contents: `
       import {createRoot} from 'react-dom/client'
       import Tageswetter, {WetterRahmen} from './components/trips/wetter/Tageswetter'
       import ReisekartenRahmen,{Kartenknopf} from './components/trips/reisekarte/Reisekarte'
+      import PlanKartenplatz from './components/trips/reisekarte/PlanKartenplatz'
       import {referenzReise} from './lib/trips/ux-u1c-route-design-alignment-1/fixture'
       const trip={...referenzReise(),id:'paris-beispiel'}
       const root = createRoot(document.getElementById('root'))
-      window.renderTrip = (active, expiresAt = null) => root.render(<>
-        <WetterRahmen aktiv={active}><Tageswetter ort={{name:'Paris',latitude:48.8567,longitude:2.3456}} datum={null}/></WetterRahmen>
+      window.renderTrip = (active, expiresAt = null, delayed = false, inline = false) => root.render(<>
+        <WetterRahmen aktiv={active}><Tageswetter ort={delayed ? {name:'Paris',placeId:'local-test'} :
+          {name:'Paris',latitude:48.8567,longitude:2.3456}} datum={null}/></WetterRahmen>
         <ReisekartenRahmen enabled={active} expiresAt={expiresAt}>
           <Kartenknopf reise={trip}>Karte öffnen</Kartenknopf>
+          {inline && <PlanKartenplatz reise={trip} route={[]} setzen={false}
+            onAuswahl={()=>{}} onPosition={()=>{}}>{null}</PlanKartenplatz>}
         </ReisekartenRahmen>
         <input aria-label="Eigene Notiz"/>
       </>)
@@ -59,20 +55,19 @@ for (const policy of ['candidate', 'map-only', 'weather-only', 'shared'] as cons
     bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"test"' }, logLevel: 'silent',
     plugins: [{ name: 'owned-place-fixture', setup(builder) {
-      // Only replace static evidence for the positive test build. The real
-      // API adapter, purpose checks, subscriptions and components run unchanged.
-      if (policy !== 'candidate') builder.onLoad({ filter: /privacybee-cmp\/bannerbeleg\.ts$/ }, () => ({
-        contents: 'export const BANNERZWECK_BELEGT = Object.freeze(' + JSON.stringify({
-          googleMaps: policy === 'weather-only' ? null : functional,
-          openWeather: policy === 'map-only' ? null : functional,
-        }) + ')',
-      }))
+      // Local place resolution only. No replacement of the consent code.
       builder.onResolve({ filter: /^@\/lib\/places\/aktionen$/ }, () => ({ path: 'places', namespace: 'fixture' }))
-      builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: 'export async function ortBestaetigen(){return {ok:false}}' }))
+      builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ contents: `
+        export function ortBestaetigen(id) {
+          return new Promise(resolve => {
+            document.body.dataset.resolving = 'true'
+            window.finishPlace = () => resolve({ok:true,wert:{id,typ:'city',lat:48.8567,lon:2.3456}})
+          })
+        }` }))
     } }],
   })
-  const html = '<!doctype html><html lang="de"><head><style>' + css + '</style><script>' + productionBootstrapSource('') +
-    '</script></head><body><button id="preferences" hidden>PrivacyBee Test</button><main id="root"></main><script>' +
+  const html = '<!doctype html><html lang="de" data-workspace-theme="' + theme + '"><head><style>' + css + '</style><script>' + productionBootstrapSource('') +
+    '</script></head><body><main class="workspace-shell" id="root"></main><script>' +
     result.outputFiles[0]!.text.replaceAll('</script', '<\\/script') + '</script></body></html>'
   const browser = await motorStarten('chromium')
   try {
@@ -84,7 +79,7 @@ for (const policy of ['candidate', 'map-only', 'weather-only', 'shared'] as cons
         (window as unknown as { choose(keys: readonly string[], mode: string): void }).choose(keys, mode)
       }, { keys, mode })
       page.on('pageerror', e => errors.push(e.message))
-      let maps = 0, forecasts = 0, hold = false
+      let maps = 0, forecasts = 0, response: number = 401
       await page.addInitScript(() => {
         const fetch = window.fetch.bind(window)
         window.fetch = (input, init) => {
@@ -110,13 +105,13 @@ for (const policy of ['candidate', 'map-only', 'weather-only', 'shared'] as cons
         }
         if (url === origin + '/api/reisewetter?lat=48.86&lon=2.35' && request.headers()['x-jetnity-weather-consent'] === 'v1') {
           forecasts++
-          if (hold) return // Leave this fixture pending until the consumer aborts.
-          if (policy === 'weather-only') {
+          if (response === 0) return // Leave this fixture pending until the consumer aborts.
+          if (response === 200) {
             return route.fulfill({ json: { sonnenuntergang: null, zeiten: [{
               zeit: '2026-12-30T12:00', temperatur: 8, regen: 5, wind: 12, sicht: null, beschreibung: 'Test',
             }] } })
           }
-          return route.fulfill({ status: 401, json: {} })
+          return route.fulfill({ status: response, json: {} })
         }
         unexpected.push(url)
         return route.abort()
@@ -125,161 +120,175 @@ for (const policy of ['candidate', 'map-only', 'weather-only', 'shared'] as cons
         await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
         steps.push({ label, maps, forecasts })
         assert.deepEqual([maps, forecasts, errors, unexpected], [m, w, [], []], label)
-        assert.equal(await page.locator('button').filter({ hasText: /Zustimmen|zustimmung widerrufen/i }).count(), 0)
+        assert.equal(await page.locator('[data-cmp-preferences]').count(), 0)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       }
       try {
         await page.goto(origin)
-        const link = page.getByRole('link', { name: 'Datenschutzeinstellungen öffnen' })
-        const open = page.getByRole('button', { name: 'Karte öffnen', exact: true })
+        const button = (name: string) => page.getByRole('button', { name, exact: true })
+        const open = button('Karte öffnen')
+        const load = button('Karte laden')
+        const revoke = button('Kartenzustimmung widerrufen')
+        const weather = button('Wetter laden')
+        const stop = button('Wetterzustimmung widerrufen')
         const frame = page.locator('iframe[title="Interaktive Google-Reisekarte"]')
-        const login = page.locator('[role=status]').filter({ hasText: 'Bitte melde dich für den Wetterabruf an.' })
         const note = page.getByLabel('Eigene Notiz')
-        await note.fill('Manuelle Planung')
-        await link.waitFor()
-        await check('first visit', 0, 0)
-        await choose([])
-        await open.click()
-        const settings = page.locator('dialog[open] a.privacybee-display-preferences')
-        await settings.waitFor()
-        await check('denied inside map', 0, 0)
-        if (folder) {
+        const shot = async (name: string) => {
+          if (!folder) return
           mkdirSync(folder, { recursive: true })
-          await page.screenshot({ path: folder + '/' + width + '-map.png' })
+          await page.screenshot({ path: folder + '/' + width + '-' + name + '.png' })
         }
-        await settings.press('Enter')
-        await page.locator('#preferences:visible').waitFor()
-        await page.locator('dialog[open]').waitFor({ state: 'detached' })
-        await page.locator('#preferences').evaluate(el => { el.setAttribute('hidden', '') })
-        await link.press('Space')
-        await page.locator('#preferences:visible').waitFor()
-        if (folder) await page.screenshot({ path: folder + '/' + width + '-weather.png' })
-        if (policy === 'candidate') {
-          await open.click()
-          // Work R2 account preview: statistics alone, marketing (including
-          // personalization), all, deny. Also test independent API subsets.
-          for (const keys of [['ANALYTICS_STORAGE'], [...marketing, ...functional], CMP_OPTIONAL_CATEGORIES, marketing, functional, []]) {
-            await choose(keys)
-            await check('unverified purposes ' + keys.join(','), 0, 0)
-            assert.equal(await frame.count(), 0)
-          }
+        const render = (active: boolean, expiry: number | null = null, delayed = false, inline = false) =>
+          page.evaluate(args => (window as unknown as {
+            renderTrip(active: boolean, expiry: number | null, delayed: boolean, inline: boolean): void
+          }).renderTrip(args.active, args.expiry, args.delayed, args.inline), { active, expiry, delayed, inline })
+        const close = async () => {
           await page.keyboard.press('Escape')
-          assert.equal(await note.inputValue(), 'Manuelle Planung')
-          continue
-        }
-        await open.click()
-        await settings.waitFor()
-        await choose(marketing)
-        await check('ad bits only', 0, 0)
-        await choose(['ANALYTICS_STORAGE'])
-        await check('analytics alone', 0, 0)
-        await choose(functional, 'pending')
-        await check('no explicit choice despite positive bit and event', 0, 0)
-        if (policy !== 'shared') {
-          const mapOnly = policy === 'map-only'
-          const forecast = page.getByText('8 °C', { exact: false }).first()
-          await choose(functional)
-          await (mapOnly ? frame : forecast).waitFor()
-          await check('only the documented service loads', Number(mapOnly), Number(!mapOnly))
-          assert.equal(await frame.count(), Number(mapOnly))
-          assert.equal(await forecast.isVisible(), !mapOnly)
-          assert.equal(await settings.isVisible(), !mapOnly)
-          if (folder) await page.screenshot({ path: folder + '/' + width + '-granted.png' })
-          await choose([])
+          await page.locator('dialog[open]').waitFor({ state: 'detached' })
           await frame.waitFor({ state: 'detached' })
-          await forecast.waitFor({ state: 'detached' })
-          assert.equal(await settings.isVisible(), true)
-          await check('independent revocation', Number(mapOnly), Number(!mapOnly))
-          await page.keyboard.press('Escape')
-          assert.equal(await note.inputValue(), 'Manuelle Planung')
-          continue
         }
-        // The native dialog loses "open" synchronously. Its close event is
-        // queued. A banner change in this gap must not start a hidden map.
+        const messages = async (type: string) => frame.contentFrame().locator('p').evaluate((_, type) => {
+          parent.postMessage({ source: 'jetnity-trip-map', type }, '*')
+        }, type)
+        const modes = ['pending', 'error', 'inconsistent', 'missing', 'explicit']
+        await note.fill('Manuelle Planung')
+        await weather.waitFor()
+        await check('first visit', 0, 0)
+        await shot('wetter')
+        await open.click()
+        await load.waitFor()
+        assert.ok((await load.boundingBox())!.height >= 44)
+        assert.match(await page.locator('dialog').innerText(), /IP-Adresse, Browserdaten und den Kartenausschnitt/)
+        await shot('karte')
+        for (const keys of [[], ['ANALYTICS_STORAGE'], [...marketing, ...personal], CMP_OPTIONAL_CATEGORIES, marketing, personal]) {
+          await choose(keys)
+          await check('banner only ' + keys.join(','), 0, 0)
+        }
+        for (const mode of modes) {
+          await choose(CMP_OPTIONAL_CATEGORIES, mode)
+          await check('no opt-in, ' + mode, 0, 0)
+        }
+        await choose([])
+        await load.press('Enter')
+        await frame.waitFor()
+        await messages('ready')
+        await page.getByText('Die Karte wird geladen …').waitFor({ state: 'detached' })
+        assert.ok(await revoke.evaluate(el => document.activeElement === el))
+        assert.equal(await button('Weg anzeigen').isDisabled(), true)
+        await check('map only after denial', 1, 0)
+        await shot('karte-aktiv')
+        await choose(CMP_OPTIONAL_CATEGORIES)
+        await choose([])
+        await check('banner does not revoke map', 1, 0)
+        assert.equal(await frame.count(), 1)
+        await revoke.press('Space')
+        await frame.waitFor({ state: 'detached' })
+        assert.ok(await load.evaluate(el => document.activeElement === el))
+        await choose(CMP_OPTIONAL_CATEGORIES)
+        await check('withdraw map, banner cannot restore', 1, 0)
+        await close()
+        assert.ok((await weather.boundingBox())!.height >= 44)
+        await choose([])
+        await weather.press('Space')
+        const status = page.locator('[role=status]')
+        await status.filter({ hasText: 'Bitte melde dich' }).waitFor()
+        await check('weather only, authentication retained', 1, 1)
+        response = 429
+        await button('Erneut laden').click()
+        await status.filter({ hasText: 'ausgeschöpft' }).waitFor()
+        await check('quota error', 1, 2)
+        response = 200
+        await button('Erneut laden').click()
+        const forecast = page.getByText('8 °C', { exact: false }).first()
+        await forecast.waitFor()
+        await shot('wetter-aktiv')
+        await open.click()
+        await check('weather cannot grant map', 1, 3)
+        await load.click()
+        await frame.waitFor()
+        for (const mode of modes) {
+          await choose(CMP_OPTIONAL_CATEGORIES, mode)
+          await check('both opt-ins survive ' + mode, 2, 3)
+          assert.equal(await frame.count(), 1)
+          assert.equal(await forecast.count(), 1)
+        }
+        await choose([])
+        await check('both opt-ins survive denial', 2, 3)
+        await messages('error')
+        await frame.waitFor({ state: 'detached' })
+        await page.locator('dialog[open]').getByRole('button', { name: 'Erneut laden' }).waitFor()
+        await revoke.click()
+        await load.waitFor()
+        await check('revoke after map error', 2, 3)
+        await shot('karte-widerrufen')
+        await load.click()
+        await frame.waitFor()
+        await check('fresh map opt-in after error', 3, 3)
+        await close()
+        assert.ok(await forecast.isVisible())
+        await stop.click()
+        await forecast.waitFor({ state: 'detached' })
+        await open.click()
+        await load.waitFor()
         await page.evaluate(keys => {
           const dialog = document.querySelector('dialog[open]') as HTMLDialogElement
           dialog.close()
           if (dialog.open) throw Error('Dialog still open')
           const { choose } = window as unknown as { choose(keys: readonly string[]): void }
           choose(keys)
-        }, functional)
-        await login.waitFor({ state: 'attached' })
-        await check('weather authentication retained, no background map', 0, 1)
-        assert.equal(await frame.count(), 0)
-        await open.click()
-        await frame.waitFor()
-        await check('shared functional choice, no ad bits', 1, 1)
-        await choose(CMP_OPTIONAL_CATEGORIES)
-        await check('no duplicate map or weather on additional consents', 1, 1)
-        await choose(marketing)
-        await frame.waitFor({ state: 'detached' })
-        await login.waitFor({ state: 'detached' })
-        await settings.waitFor()
-        await check('withdraw function while keeping advertising', 1, 1)
-        await choose(functional)
-        await frame.waitFor()
-        await login.waitFor({ state: 'attached' })
-        await check('restore shared functional choice', 2, 2)
-        let m = 2, w = 2
-        for (const mode of ['inconsistent', 'error', 'missing', 'pending']) {
-          await choose(CMP_OPTIONAL_CATEGORIES, mode)
-          await frame.waitFor({ state: 'detached' })
-          await login.waitFor({ state: 'detached' })
-          await check(mode, m, w)
-          await choose(CMP_OPTIONAL_CATEGORIES)
-          await frame.waitFor()
-          await login.waitFor({ state: 'attached' })
-          await check('restored after ' + mode, ++m, ++w)
-        }
-        await page.keyboard.press('Escape')
-        await frame.waitFor({ state: 'detached' })
-        await check('area closed', m, w)
-        await open.click()
-        await frame.waitFor()
-        await check('reopened', ++m, w)
-        // A failed map must not mask the settings link after revocation.
-        await frame.contentFrame().locator('p').evaluate(() => {
-          parent.postMessage({ source: 'jetnity-trip-map', type: 'error' }, '*')
-        })
-        await frame.waitFor({ state: 'detached' })
-        const retry = page.locator('dialog[open]').getByRole('button', { name: 'Erneut laden', exact: true })
-        await retry.waitFor()
-        await choose([])
-        await check('revoke after map error', m, w)
-        if (folder) await page.screenshot({ path: folder + '/' + width + '-revoked.png' })
-        assert.equal(await settings.isVisible(), true, 'Revocation must restore map settings after a frame error')
-        assert.equal(await retry.count(), 0)
-        await choose(CMP_OPTIONAL_CATEGORIES)
-        await frame.waitFor()
-        await login.waitFor({ state: 'attached' })
-        await check('fresh consent after error', ++m, ++w)
-        hold = true
-        const pending = page.waitForRequest('**/api/reisewetter?*')
-        await page.evaluate(keys => {
-          const { choose } = window as unknown as { choose(keys: readonly string[]): void }
-          choose([])
-          choose(keys)
         }, CMP_OPTIONAL_CATEGORIES)
+        await check('no background map or weather on close', 3, 3)
+        response = 0
+        await choose([], 'missing')
+        const pending = page.waitForRequest('**/api/reisewetter?*')
+        await weather.click()
         const request = await pending
-        await frame.waitFor()
-        await check('same task revoke and regrant', ++m, ++w)
         const failed = page.waitForEvent('requestfailed', r => r === request)
-        await choose([])
+        await stop.click()
         await failed
-        await frame.waitFor({ state: 'detached' })
-        await page.keyboard.press('Escape')
-        assert.equal(await note.inputValue(), 'Manuelle Planung')
-        assert.equal(await page.locator('html').getAttribute('data-aborted'), String(w))
-        await check('revoked, pending weather request aborted', m, w)
-        assert.equal(await link.isVisible(), true)
+        assert.equal(await page.locator('html').getAttribute('data-aborted'), '4')
+        await check('pending weather request aborted', 3, 4)
+        await render(true, null, true)
+        await weather.waitFor()
+        assert.equal(await page.locator('body').getAttribute('data-resolving'), null)
+        await weather.click()
+        await page.locator('body[data-resolving]').waitFor({ state: 'attached' })
+        await stop.click()
+        await page.evaluate(() => (window as unknown as { finishPlace(): void }).finishPlace())
+        await check('no weather after revoked place lookup', 3, 4)
+        await render(true)
         await open.click()
-        await settings.waitFor()
-        await check('reopen after revocation', m, w)
-        await page.keyboard.press('Escape')
-        await page.evaluate(() => (window as unknown as { renderTrip(active: boolean): void }).renderTrip(false))
-        await link.waitFor({ state: 'detached' })
+        await load.click()
+        await frame.waitFor()
+        await render(true, 1)
+        await frame.waitFor({ state: 'detached' })
+        await page.getByText('Das Vorschaufenster ist beendet.').waitFor()
+        await check('pilot expired', 4, 4)
+        await close()
+        await render(false)
+        await weather.waitFor({ state: 'detached' })
         await choose(CMP_OPTIONAL_CATEGORIES)
-        await check('technical controls off', m, w)
+        await open.click()
+        await check('technical controls off', 4, 4)
+        assert.equal(await load.count(), 0)
+        await close()
+        assert.equal(await note.inputValue(), 'Manuelle Planung')
+        await page.reload()
+        await weather.waitFor()
+        await open.click()
+        await load.waitFor()
+        await check('reload has no stored decisions', 4, 4)
+        await close()
+        await render(true, null, false, true)
+        await page.locator('.rk-inline').waitFor()
+        await load.waitFor()
+        await check('inline map also needs a local opt-in', 4, 4)
+        await load.click()
+        await frame.waitFor()
+        await check('inline map only', 5, 4)
+        await revoke.click()
+        await frame.waitFor({ state: 'detached' })
+        await check('inline withdrawal', 5, 4)
       } finally {
         if (folder) writeFileSync(folder + '/' + width + '.json', JSON.stringify({ requests, steps, errors, unexpected }, null, 2))
         await page.close()

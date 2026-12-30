@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CloudSun, Sunset } from 'lucide-react'
 import { ortBestaetigen } from '@/lib/places/aktionen'
-import { reiseDienstErlaubt } from '@/lib/privacy/privacybee-cmp/reise'
 import { istPosition } from '@/lib/maps/reisekarte'
 import { wetterAmTag, wetterZurUhrzeit, type Vorhersage } from '@/lib/reisewetter/vorhersage'
 import { WetterSchutz, WetterZustimmung } from './WetterZustimmung'
@@ -20,7 +19,7 @@ type Ort = Pick<TripStage, 'name' | 'placeId' | 'latitude' | 'longitude'>
 
 type Props = { ort: Ort; datum: string | null; aktivitaeten?: TripItem[] }
 
-function WetterFuerOrt({ ort, datum, aktivitaeten }: Props) {
+function WetterFuerOrt({ ort, datum, aktivitaeten, signal }: Props & { signal: AbortSignal }) {
   const { latitude, longitude, placeId } = ort
   const [stand, setStand] = useState<Zustand>({ status: 'laedt' })
   const [versuch, setVersuch] = useState(0)
@@ -34,8 +33,10 @@ function WetterFuerOrt({ ort, datum, aktivitaeten }: Props) {
   const zuFrueh = abstand > 6
   const vorbei = abstand < -2
   useEffect(() => {
-    if (zuFrueh || vorbei || !reiseDienstErlaubt('openWeather')) return
+    if (zuFrueh || vorbei || signal.aborted) return
     const ctrl = new AbortController()
+    const abbrechen = () => ctrl.abort()
+    signal.addEventListener('abort', abbrechen, { once: true })
     async function lesen() {
       let position = { lat: latitude, lng: longitude }
       if (!istPosition(position) && placeId) {
@@ -44,7 +45,7 @@ function WetterFuerOrt({ ort, datum, aktivitaeten }: Props) {
           position = { lat: antwort.wert.lat, lng: antwort.wert.lon }
         }
       }
-      if (ctrl.signal.aborted || !reiseDienstErlaubt('openWeather')) return
+      if (ctrl.signal.aborted || signal.aborted) return
       if (!istPosition(position)) { setStand({ status: 'ohne-ort' }); return }
       const params = new URLSearchParams({ lat: position.lat.toFixed(2), lon: position.lng.toFixed(2) })
       const res = await fetch('/api/reisewetter?' + params, { signal: ctrl.signal, referrerPolicy: 'no-referrer',
@@ -61,15 +62,18 @@ function WetterFuerOrt({ ort, datum, aktivitaeten }: Props) {
       if (!ctrl.signal.aborted) setStand({ status: 'bereit', daten })
     }
     void lesen().catch(() => { if (!ctrl.signal.aborted) setStand({ status: 'fehler', meldung: 'Wetterdaten sind gerade nicht erreichbar.' }) })
-    return () => ctrl.abort()
-  }, [latitude, longitude, placeId, zuFrueh, vorbei, versuch, jetzt])
+    return () => {
+      signal.removeEventListener('abort', abbrechen)
+      ctrl.abort()
+    }
+  }, [signal, latitude, longitude, placeId, zuFrueh, vorbei, versuch, jetzt])
 
   if (vorbei || stand.status === 'ohne-ort') return null
   const tag = stand.status === 'bereit' ? wetterAmTag(stand.daten, datum) : null
   const temperaturen = tag?.zeiten.map(z => z.temperatur) ?? []
   const minimum = Math.min(...temperaturen)
   const maximum = Math.max(...temperaturen)
-  return <section aria-label={'Wetter in ' + ort.name} className="my-3 min-w-0 rounded-2xl border border-line-200 bg-white p-4 text-sm text-ink-900">
+  return <section aria-label={'Wetter in ' + ort.name} className="min-w-0 border-t border-border pt-2 text-sm text-foreground">
     <h3 className="flex items-center gap-2 font-semibold"><CloudSun size={19} aria-hidden />Wetter in {ort.name}</h3>
     {zuFrueh ? <p className="mt-1 text-ink-700">Die Vorhersage erscheint rund fünf Tage vor diesem Reisetag.</p>
       : stand.status === 'fehler' ? <div role="status">{stand.meldung}{' '}
@@ -106,5 +110,7 @@ function WetterFuerOrt({ ort, datum, aktivitaeten }: Props) {
 
 export default function Tageswetter({ ort, datum, aktivitaeten }: Props) {
   if (!ort.placeId && (ort.latitude === null || ort.longitude === null)) return null
-  return <WetterSchutz><WetterFuerOrt key={JSON.stringify([ort.placeId, ort.latitude, ort.longitude])} ort={ort} datum={datum} aktivitaeten={aktivitaeten} /></WetterSchutz>
+  return <WetterSchutz key={JSON.stringify([ort.placeId, ort.latitude, ort.longitude])}>
+    {signal => <WetterFuerOrt signal={signal} ort={ort} datum={datum} aktivitaeten={aktivitaeten} />}
+  </WetterSchutz>
 }

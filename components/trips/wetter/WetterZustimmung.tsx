@@ -1,26 +1,33 @@
 'use client'
 
-import { BANNERZWECK_BELEGT } from '@/lib/privacy/privacybee-cmp/bannerbeleg'
-import { Fragment, createContext, useContext, type ReactNode } from 'react'
-import DatenschutzHinweis from '@/components/privacy/DatenschutzHinweis'
-import { useReiseDienst } from '@/lib/privacy/privacybee-cmp/reise'
+import { createContext, useContext, useId, type ReactNode } from 'react'
+import { useFunktionszustimmung } from '@/lib/privacy/funktionszustimmung'
 
 const WetterAktiv = createContext(false)
 
-/** Service configuration only. No local consent state. */
+/** Configuration only. Individual weather panels never share a grant. */
 export function WetterZustimmung({ aktiv, children }: { aktiv: boolean; children: ReactNode }) {
   return <WetterAktiv.Provider value={aktiv}>{children}</WetterAktiv.Provider>
 }
 
-/** No location resolution, timer or request until both checks pass. */
-export function WetterSchutz({ children }: { children: ReactNode }) {
+export function WetterSchutz({ children }: { children: (signal: AbortSignal) => ReactNode }) {
   const aktiv = useContext(WetterAktiv)
-  const erlaubt = useReiseDienst('openWeather', aktiv)
+  const hinweis = useId()
+  const { signal, zustimmen, widerrufen } = useFunktionszustimmung(aktiv ? 'reisewetter' : null)
   if (!aktiv) return null
-  if (!erlaubt) return <section aria-label="Reisewetter" className="my-3 rounded-card border border-border bg-card p-3">
-    <DatenschutzHinweis>{BANNERZWECK_BELEGT.openWeather
-      ? 'Das Reisewetter benötigt Personalisierung sowie eine Anmeldung. Jetnity fragt OpenWeather mit gerundeten Ortskoordinaten ab.'
-      : 'Das Reisewetter ist zurzeit gesperrt. Du kannst deinen Tag weiter planen.'}</DatenschutzHinweis>
+  return <section aria-label="Reisewetter" className="my-3 min-w-0 rounded-card border border-border bg-card p-3 text-sm text-foreground">
+    {!signal && <p id={hinweis}>
+      Mit «Wetter laden» erlaubst du Jetnity, für diesen Ort die auf zwei Dezimalstellen gerundeten
+      Koordinaten an OpenWeather zu senden. Anmeldung erforderlich. Du kannst hier jederzeit widerrufen.
+    </p>}
+    <button type="button" aria-describedby={signal ? undefined : hinweis}
+      className={'inline-flex min-h-11 items-center rounded-control font-semibold focus-visible:outline focus-visible:outline-2 ' +
+        (signal ? 'underline underline-offset-4' : 'mt-2 bg-primary px-4 text-primary-foreground')}
+      onClick={signal ? widerrufen : zustimmen}>
+      {signal ? 'Wetterzustimmung widerrufen' : 'Wetter laden'}
+    </button>
+    {!signal && <a href="https://openweather.co.uk/privacy-policy" target="_blank" rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center px-2 underline">Datenschutz bei OpenWeather</a>}
+    {signal && children(signal)}
   </section>
-  return <Fragment key={erlaubt}>{children}</Fragment>
 }

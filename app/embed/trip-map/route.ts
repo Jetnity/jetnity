@@ -1,10 +1,8 @@
-import { BANNERZWECK_BELEGT } from '@/lib/privacy/privacybee-cmp/bannerbeleg'
 import { tripMapFrameResponse } from '@/lib/maps/frame'
 
 export const dynamic = 'force-dynamic'
 
 export function GET(request: Request) {
-  if (!BANNERZWECK_BELEGT.googleMaps) return tripMapFrameResponse(request, {})
   return tripMapFrameResponse(request, {
     VERCEL_ENV: process.env.VERCEL_ENV,
     VERCEL_GIT_COMMIT_REF: process.env.VERCEL_GIT_COMMIT_REF,

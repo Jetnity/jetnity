@@ -1,4 +1,3 @@
-import { BANNERZWECK_BELEGT } from './bannerbeleg'
 import type { CmpRead } from './schnappschuss'
 import { CMP_OPTIONAL_CATEGORIES, type CmpOptionalCategory } from './vertrag'
 
@@ -11,7 +10,7 @@ export const VERZEICHNIS = Object.freeze({
   privacyBee: 'notwendig',
   travelpayouts: 'Marketing',
   googleMaps: 'Marketing / Media',
-  openWeather: 'Personalisierung (vorbereitet)',
+  openWeather: 'Serverseitiges Reisewetter',
   openStreetMap: 'Externe Inhalte',
   unsplash: 'Externe Inhalte',
   stay22: 'Marketing',
@@ -30,8 +29,11 @@ const marketing = required('AD_STORAGE', 'AD_USER_DATA', 'AD_PERSONALIZATION')
 
 export const DIENSTE = Object.freeze({
   travelpayouts: all,
-  googleMaps: BANNERZWECK_BELEGT.googleMaps,
-  openWeather: BANNERZWECK_BELEGT.openWeather,
+  // PO exception (19:36 CET). No CMP permission, even for all categories.
+  // Both surfaces require their own in-memory grant until a distinct
+  // functional choice is documented. PERSONALIZATION_STORAGE tracks ads.
+  googleMaps: null,
+  openWeather: null,
   openStreetMap: all,
   unsplash: null,
   stay22: all,

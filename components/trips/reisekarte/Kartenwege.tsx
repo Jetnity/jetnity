@@ -1,6 +1,6 @@
 'use client'
 
-import { reiseDienstErlaubt } from '@/lib/privacy/privacybee-cmp/reise'
+import { ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN } from '@/lib/maps/routes-kostenvertrag'
 import { useEffect, useRef, useState } from 'react'
 import { wegauswahl, type Reiseort } from '@/lib/maps/reisekarte'
 
@@ -28,7 +28,7 @@ export default function Kartenwege({ orte, fokus, aktiv, vorgabe, post }: {
   if (wahl !== letzteWahl) { setLetzteWahl(wahl); setErgebnis(null); setInfo('') }
   if (!von || pins.length < 2) return null
   const rechnen = async () => {
-    if (!aktiv || !reiseDienstErlaubt('googleMaps') || !nach || von.id === nach.id) return
+    if (!aktiv || !ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN || !nach || von.id === nach.id) return
     lauf.current?.abort()
     const ctrl = new AbortController()
     lauf.current = ctrl
@@ -45,7 +45,7 @@ export default function Kartenwege({ orte, fokus, aktiv, vorgabe, post }: {
     <div className="rk-fields"><label>Von<select value={von.id} onChange={e => setVon(e.target.value)}>{pins.map(o => <option value={o.id} key={o.id}>{o.name}</option>)}</select></label>
     <label>Nach<select value={nach?.id ?? ''} onChange={e => setNach(e.target.value)}>{!nach && <option value="">Ziel wählen</option>}{pins.map(o => <option value={o.id} key={o.id}>{o.name}</option>)}</select></label>
     <label>Unterwegs<select value={mode} onChange={e => setModus(e.target.value)}><option value="WALK">Zu Fuss</option><option value="TRANSIT">ÖV · Abfahrt jetzt</option></select></label></div>
-    <button type="button" disabled={!aktiv || !nach || von.id === nach.id || !!ergebnis || info === 'Weg wird berechnet …'} className="rk-link" onClick={rechnen}>Weg anzeigen</button>
+    <button type="button" disabled={!aktiv || !ROUTES_WEG_KOSTENVERTRAG_FREIGEGEBEN || !nach || von.id === nach.id || !!ergebnis || info === 'Weg wird berechnet …'} className="rk-link" onClick={rechnen}>Weg anzeigen</button>
     <div aria-live="polite">{info && <p>{info}</p>}{ergebnis && <><strong>{(ergebnis.meters / 1000).toLocaleString('de-CH', { maximumFractionDigits: 1 })} km · ca. {Math.max(1,Math.round(ergebnis.seconds / 60))} Min.</strong>
     {ergebnis.agencies.map(a => <p key={a.url}>Verkehrsunternehmen · <a target="_blank" rel="noreferrer" href={a.url}>{a.name}</a></p>)}
     {ergebnis.warnings.map(w => <p key={w}>{w}</p>)}{mode === 'WALK' && <p>Google-Fusswege sind in der Beta-Phase. Gehwege können fehlen.</p>}</>}</div>
