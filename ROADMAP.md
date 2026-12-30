@@ -4,6 +4,10 @@
 
 Übersicht und Plan bündeln Hinweise, Preise und Weiterreisen. Gemeinsame Steuerelemente und ein kompakter Reisekopf schaffen Platz für die fünf Suchen, Vorbereitung und Einreise. Der mobile Drawer beginnt mit «Mein Bereich». ADR-0282 dokumentiert die Abgrenzung zu gespeicherten Reisedaten und Anbieterfreigaben. Die Prüfung in Playwright umfasst 390 × 844 und 1440 × 900. Freigabe und Veröffentlichung bleiben offen.
 
+### Nachtrag vom 30.12.2026 – Kartenmarkierungen in der aktiven Reise
+
+[RP-07](docs/WORKSPACE_RP07_KARTENPINS_PREP_1_2026-12-30.md) ist lokal zur TL-Prüfung vor TB02 vorbereitet. Die isolierte Ansicht zeigt bestätigte, fehlende, veraltete und widersprüchliche Ortsangaben. Das Datenmodell bleibt auf HOLD. Vor einer dauerhaften Speicherung sind die Zuordnung bei der Gastübernahme, Versionen, Löschregeln und Zugriffsrechte zu klären.
+
 ## 25.12.2026 – Gesamt-Überarbeitung, Draft zur Abnahme
 
 PO-Direktauftrag vom 25.12.2026. Startseite, Workspace und öffentliche Seiten folgen zwei neutrale Darstellungen und genau einen Platz je Information (ADR-0281). Die vier Live-Mängel der Reiseübersicht sind behoben. `main` `5d2f89c8` ist per Merge enthalten. Keine Datenbank-, Auth- oder Admin-Änderung, CHF 0. Unabhängige Nachabnahme steht aus. [Bericht](docs/JETNITY_AIRBNB_OVERHAUL_2026-12-25.md) · [Parität](docs/JETNITY_AIRBNB_REGRESSIONSPARITAET_2026-12-25.md).
