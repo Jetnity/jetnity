@@ -4,9 +4,10 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { build } from 'esbuild'
-import { chromium, type Page } from 'playwright'
+import type { Page } from 'playwright'
 import { preisAnzeige } from '@/lib/jetnity-pro/angebot-server'
 import { TEST_KONTO, TEST_KONTO_FREMD } from '@/lib/abo/stripe/fixtures'
+import { motorStarten } from '@/lib/trips/organisieren/browser-werkbank'
 import { WORKSPACE_THEME_KEY } from '@/lib/ui/workspace-theme-boot'
 import { TESTPREISE, meldung, pruefstand } from './fixture'
 import { ACTORS, createSyntheticSupabase } from '../admin-professional-slice-1/synthetic-supabase.mjs'
@@ -27,7 +28,7 @@ test('S4 · lokaler Production-Build und isolierter Ablauf in Chromium', async t
   auth.server.listen(54321, '127.0.0.1')
   await once(auth.server, 'listening')
   t.after(() => { auth.server.closeAllConnections(); auth.server.close() })
-  const browser = await chromium.launch()
+  const browser = await motorStarten('chromium')
   t.after(() => browser.close())
   const kontext = await browser.newContext({ serviceWorkers: 'block' })
   const stripe: string[] = []

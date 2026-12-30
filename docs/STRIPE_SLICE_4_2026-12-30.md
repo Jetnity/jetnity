@@ -33,7 +33,7 @@ Die ausführbare Verbindung liegt ausschliesslich in `scripts/stripe-vorbereitun
 
 ## Nachprüfung
 
-Aus der Repository-Wurzel mit Node 22, dem vorhandenen lokalen PostgreSQL-Werkzeug und Chromium für Playwright. Die Tests erwarten eine Umgebung ohne externe Datenbank- oder Providerkonfiguration. Die SQL-Kandidaten einschliesslich der Kontingent-Fixture laufen nur im Wegwerfcluster. Die vorhandene synthetische Admin-Auth-Fixture liefert zusätzlich das explizite Merkmal eines nicht anonymen Kontos.
+Aus der Repository-Wurzel mit Node 22, dem vorhandenen lokalen PostgreSQL-Werkzeug und einem für Playwright verfügbaren Chromium oder Google Chrome. Die Tests erwarten eine Umgebung ohne externe Datenbank- oder Providerkonfiguration. Die SQL-Kandidaten einschliesslich der Kontingent-Fixture laufen nur im Wegwerfcluster. Die vorhandene synthetische Admin-Auth-Fixture liefert zusätzlich das explizite Merkmal eines nicht anonymen Kontos.
 
 ```bash
 npm run typecheck
@@ -59,6 +59,14 @@ In einem zweiten Terminal ohne Verbindungsvariablen ausführen. Optional schreib
 node --import ./scripts/server-only-test-register.mjs --import tsx \
   --test scripts/stripe-vorbereitung-4/e2e.ts
 ```
+
+## R1 · Browserstart und Pflicht-CI
+
+Die [Browser-Werkbank](../lib/trips/organisieren/browser-werkbank.ts) startet mit `motorStarten('chromium')` zuerst Playwright-Chromium. Nur bei `Executable doesn't exist` versucht sie den Kanal `chrome`. Andere Startfehler und ein fehlender Ersatzbrowser lassen den Test fehlschlagen.
+
+Die [Pflicht-CI](../.github/workflows/ci.yml) verlangt über `required_verify` den Job `verify` mit `npm run test:core`. Der [Selektor](../scripts/official-truth-v3-test-selection.mjs) erfasst `lib/abo/vorbereitung-4.test.ts` über `lib/**/*.test.ts`. Das separate `scripts/stripe-vorbereitung-4/e2e.ts` fehlt in der Auswahl und wird auch von keinem anderen CI-Schritt aufgerufen. Es bleibt eine eigene lokale Prüfung mit dem oben angegebenen Befehl. Die Workflows bleiben unverändert.
+
+Alle drei Szenarien liefen ohne Skips mit dem vorhandenen System-Chromium über den lokalen Playwright-Pfad. Ein separater Startversuch mit leerem `PLAYWRIGHT_BROWSERS_PATH` erreichte nachweislich den Kanal `chrome`. Da Google Chrome lokal fehlt, gab die Werkbank dessen Startfehler weiter. Die vollständige Core-Suite wurde für R1 nicht wiederholt.
 
 ## Lokale Ergebnisse am 30.12.2026
 
