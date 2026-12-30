@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { runTestBootstrap } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
+import { flugDatenschutzErlaubt } from '@/lib/providers/travelpayouts/rahmen'
+import { flightCmpApi, productionBootstrapSource, providerCmpApi, widgetCmpApi } from './bootstrap'
+import { VERZEICHNIS, DIENSTE, ohneServerfreigabe, zweckErfuellt } from './dienste'
+import { PRODUCTION_POLICY_TABLE } from './produktionspolitik'
+import { reiseDienstErlaubt } from './reise'
+import { readCmpApi } from './schnappschuss'
+import { CMP_CATEGORIES, CMP_OPTIONAL_CATEGORIES } from './vertrag'
+
+test('PrivacyBee — every optional subset, with and without an explicit decision, preserves independent releases', t => {
+  for (const key of ['window', 'document', 'location', '__jetnityCmp']) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, key)
+    t.after(() => {
+      if (old) Object.defineProperty(globalThis, key, old)
+      else Reflect.deleteProperty(globalThis, key)
+    })
+  }
+  const values = Object.fromEntries(CMP_CATEGORIES.map(key => [key, true]))
+  assert.deepEqual(Object.keys(VERZEICHNIS).filter(k => VERZEICHNIS[k as keyof typeof VERZEICHNIS] === 'notwendig'),
+    ['vercel', 'supabase', 'privacyBee'])
+  assert.deepEqual(DIENSTE.integrationAnalyzer, ['ANALYTICS_STORAGE'])
+  assert.deepEqual(DIENSTE.openWeather, ['PERSONALIZATION_STORAGE'])
+  let explicit = true
+  const api = {
+    getAllConsents: () => values,
+    getConsent: (key: string) => values[key],
+    hasExplicitConsent: () => explicit,
+  }
+  const banner = runTestBootstrap(productionBootstrapSource(''), api)
+  const allowed = () => [reiseDienstErlaubt('googleMaps'), reiseDienstErlaubt('openWeather')]
+  assert.deepEqual(allowed(), [false, false])
+  banner.scripts[0]!.onload()
+  assert.deepEqual(allowed(), [false, false])
+  banner.ready()
+  assert.deepEqual(allowed(), [false, false])
+  assert.deepEqual(DIENSTE.twelveGoWidget, PRODUCTION_POLICY_TABLE.twelvego.requiredOptional)
+  assert.equal(PRODUCTION_POLICY_TABLE.discovercars, null)
+  assert.equal(ohneServerfreigabe('unsplash'), true)
+  assert.equal(ohneServerfreigabe('discoverCars'), true)
+  for (const decision of [false, true]) {
+    explicit = decision
+    for (let mask = 0; mask < 32; mask++) {
+      CMP_OPTIONAL_CATEGORIES.forEach((key, i) => { values[key] = Boolean(mask & (1 << i)) })
+      const read = readCmpApi(api)
+      const all = explicit && mask === 31
+      assert.deepEqual(allowed(), [false, false], 'No verified visible map or weather control')
+      assert.deepEqual([zweckErfuellt('googleMaps', read), zweckErfuellt('openWeather', read)], [
+        explicit && values.AD_STORAGE && values.AD_USER_DATA && values.AD_PERSONALIZATION,
+        explicit && values.PERSONALIZATION_STORAGE,
+      ])
+      assert.equal(flugDatenschutzErlaubt(flightCmpApi()), all)
+      for (const service of ['travelpayouts', 'openStreetMap', 'stay22', 'viator', 'getYourGuide', 'integrationAnalyzer'] as const) {
+        assert.equal(zweckErfuellt(service, read), all, service)
+      }
+      assert.equal(zweckErfuellt('twelveGoWidget', read), decision && values.ANALYTICS_STORAGE)
+      assert.equal(zweckErfuellt('twelveGoAffiliate', read), decision && values.AD_STORAGE && values.AD_USER_DATA)
+      assert.equal(zweckErfuellt('discoverCars', read), decision && values.AD_STORAGE && values.AD_USER_DATA && values.AD_PERSONALIZATION)
+      assert.equal(zweckErfuellt('unsplash', read), false)
+      assert.equal(providerCmpApi(), undefined)
+      assert.equal(widgetCmpApi(), undefined)
+    }
+  }
+  values.FUNCTIONALITY_STORAGE = false
+  assert.deepEqual(allowed(), [false, false])
+  values.FUNCTIONALITY_STORAGE = true
+  banner.win.PrivacyBee = new Proxy({}, { get() { throw Error('accessor') } })
+  assert.deepEqual(allowed(), [false, false])
+  assert.equal(readCmpApi(banner.win.PrivacyBee).status, 'unusable')
+  banner.win.PrivacyBee = api
+  assert.deepEqual(allowed(), [false, false])
+  banner.scripts[0]!.onerror()
+  assert.deepEqual(allowed(), [false, false])
+  const killed = runTestBootstrap(productionBootstrapSource('aus'), api)
+  killed.ready()
+  assert.equal(killed.scripts.length, 0)
+  assert.deepEqual(allowed(), [false, false])
+})

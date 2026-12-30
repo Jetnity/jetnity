@@ -1,5 +1,9 @@
 # Jetnity – Roadmap
 
+## 30.12.2026 – Einheitliche Einwilligung und Flugvergleich
+
+Der [lokale Kandidat zu #1435](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) führt Banner und Flugvergleich koordiniert weiter. Die zusätzliche Buchungsalternative ist entfernt. Die Reiseplanung bleibt ohne optionale Einwilligung nutzbar. Für die interaktive Google-Karte und das Reisewetter fehlen jeweils der sichtbare Bannerzweck und dessen Prüfung anhand der API. Beide Dienste bleiben gesperrt. Die lokale Abnahme und die Push-Freigabe erfolgen getrennt.
+
 ## 29.12.2026 – Aktive Reise, Entwurf zur Prüfung durch den Technical Lead
 
 Übersicht und Plan bündeln Hinweise, Preise und Weiterreisen. Gemeinsame Steuerelemente und ein kompakter Reisekopf schaffen Platz für die fünf Suchen, Vorbereitung und Einreise. Der mobile Drawer beginnt mit «Mein Bereich». ADR-0282 dokumentiert die Abgrenzung zu gespeicherten Reisedaten und Anbieterfreigaben. Die Prüfung in Playwright umfasst 390 × 844 und 1440 × 900. Freigabe und Veröffentlichung bleiben offen.

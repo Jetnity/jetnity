@@ -1,5 +1,9 @@
 # Jetnity – Architektur
 
+## 30.12.2026 – PrivacyBee und die optionalen Reiseanbieter
+
+Jetnity prüft die aktuelle PrivacyBee-Entscheidung im geöffneten Bereich. Der [Dienstvertrag](lib/privacy/privacybee-cmp/dienste.ts) trennt fachliche Zwecke von technischen Voraussetzungen. Anbieterfreigaben bleiben eigenständig. Karte und Reisewetter benötigen zusätzlich den belegten Zusammenhang zwischen sichtbarer Wahl und API-Werten. Die Sperren greifen auch bei der Auslieferung des Kartenrahmens und vor der Wetterquote. Die [Anbieter-Matrix](docs/WORKSPACE_CMP_FLUG_COORDINATED_LIVE_RELEASE_1_R1_FINAL_2026-12-30.md) beschreibt die Datenflüsse und die Stilllegung der bisherigen Vermittlung.
+
 ## 24.12.2026 – BG1 V11 für eine geprüfte Provider-Änderung, nicht installiert
 
 Vorbereitet ist eine append-only Nachfolgerzeile `official_v3_guard_private.bg1_prod_provider_change_inc109_v11` auf der Production-Baseline V8. `assert_catalog_v1()` würde den V8-Katalog mit genau einem ersetzten Element gegen den Live-Katalog vergleichen; alles andere sperrt weiter. `catalog_status_v1()`, Incident-Latch, Prüflauf und Owner-Resume bleiben unverändert. ADR-0279, [Handoff](docs/OFFICIAL_TRUTH_BG1_PROVIDER_CHANGE_INC109_2026-12-24.md).

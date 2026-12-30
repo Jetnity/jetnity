@@ -4,6 +4,7 @@
 
 import type { WidgetConsentProviderId } from '@/lib/privacy/widget-consent/vertrag'
 
+import { DIENSTE } from './dienste'
 import { CMP_OPTIONAL_CATEGORIES } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 export const CMP_PARENT_ORIGIN = 'https://jetnity.com'
@@ -42,7 +43,7 @@ export type ProductionPolicyRecord = {
   readonly sandbox: string
 }
 
-const TWELVEGO_REQUIRED = Object.freeze(['ANALYTICS_STORAGE'])
+const TWELVEGO_REQUIRED = DIENSTE.twelveGoWidget
 
 /** Selected 12Go record. DiscoverCars stays null. The vendor gate stays closed. */
 const TWELVEGO_PRODUCTION_POLICY: ProductionPolicyRecord = Object.freeze({

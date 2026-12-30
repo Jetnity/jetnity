@@ -108,7 +108,7 @@ export function bannerReady(): boolean {
 
 /** Both releases and a healthy banner are prerequisites. Each consumer still
  * validates the current explicit consent against its own purpose policy. */
-function consentApi(): unknown {
+export function consentApi(): unknown {
   try {
     if (!CMP_BANNER_RELEASE_AUTHORIZED || !CMP_RELEASE_AUTHORIZED) return undefined
     if (typeof window === 'undefined' || !bannerReady()) return undefined
@@ -119,8 +119,7 @@ function consentApi(): unknown {
   }
 }
 
-// Only the flight frame has an independent release. Keep every existing
-// non-flight consumer closed even with a ready banner and full consent.
+// The independent flight, map and weather checks never grant widget execution.
 export function providerCmpApi(): unknown {
   return VENDOR_SCRIPT_EXECUTION_AUTHORIZED ? consentApi() : undefined
 }

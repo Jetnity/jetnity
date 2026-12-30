@@ -32,14 +32,14 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich, unterkunft] = await Promise.all([
+  const [css, ohneRahmen, vergleich, unterkunft] = await Promise.all([
     projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe]),
     // Nur die positive Adressprobe braucht die isolierte Stay22-Freigabe.
     bundeln(false, undefined, [kontoAttrappe, isolierteAnbieter]),
   ])
   const seite = (js: string, schrift: number) => dokument(`${css}\nhtml{font-size:${schrift}% !important}`, js)
   server = await werkbankServer(({ searchParams }) => {
-    const js = searchParams.has('test-unterkunft') ? unterkunft : searchParams.get('test-rahmen') === '1' ? vergleich : booking
+    const js = searchParams.has('test-unterkunft') ? unterkunft : searchParams.get('test-rahmen') === '1' ? vergleich : ohneRahmen
     return seite(js, searchParams.get('test-schrift') === '200' ? 200 : 100)
   })
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
@@ -434,22 +434,21 @@ describe('Organisieren: Bedienung der fünf Suchen', { timeout: 1_200_000 }, () 
     })
 
     test(`${name}: Flüge übergeben Erwachsene, Kinder, Babys und Klasse unverändert`, async () => {
-      const booking = await oeffnen(name)
+      const ohneRahmen = await oeffnen(name)
       try {
-        const { page } = booking, suche = suchbereich(page, 'fluege'), fenster = suche.locator('.sl-flaeche')
-        const ziel = async () => new URL(await suche.locator('input[name="url"]').inputValue()).searchParams
-        await suche.locator('input[name="url"]').waitFor({ state: 'attached' })
+        const { page } = ohneRahmen, suche = suchbereich(page, 'fluege'), fenster = suche.locator('.sl-flaeche')
         await suche.locator('.sl-ausloeser').click()
-        assert.deepEqual(await stand(fenster), ['2'], 'Vorschlag aus der Personenzahl der Reise; keine erfundene Aufteilung')
-        assert.equal((await ziel()).get('adults'), '2')
+        assert.deepEqual(await stand(fenster), ['2', '0', '0'])
         await druecken(fenster, 'Erwachsene hinzufügen', 10)
-        assert.deepEqual([await stand(fenster), (await ziel()).get('adults')], [['9'], '9'])
+        assert.deepEqual(await stand(fenster), ['9', '0', '0'])
         await druecken(fenster, 'Erwachsene verringern', 12)
         await taste(fenster, 'Business').click()
-        const q = await ziel()
-        assert.deepEqual([await stand(fenster), q.get('adults'), q.get('cabinClass')], [['1'], '1', 'BUSINESS'])
-        assert.deepEqual([booking.fehler, booking.abgefangen], [[], []])
-      } finally { await booking.context.close() }
+        assert.deepEqual(await stand(fenster), ['1', '0', '0'])
+        await taste(fenster, 'Übernehmen').click()
+        assert.match(await suche.locator('.sl-ausloeser').innerText(), /Business/)
+        assert.equal(await suche.locator('input[name="url"], form[action], iframe').count(), 0)
+        assert.deepEqual([ohneRahmen.fehler, ohneRahmen.abgefangen], [[], []])
+      } finally { await ohneRahmen.context.close() }
 
       const vergleich = await oeffnen(name, { rahmen: true })
       try {

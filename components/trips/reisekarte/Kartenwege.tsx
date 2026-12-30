@@ -1,5 +1,6 @@
 'use client'
 
+import { reiseDienstErlaubt } from '@/lib/privacy/privacybee-cmp/reise'
 import { useEffect, useRef, useState } from 'react'
 import { wegauswahl, type Reiseort } from '@/lib/maps/reisekarte'
 
@@ -27,7 +28,7 @@ export default function Kartenwege({ orte, fokus, aktiv, vorgabe, post }: {
   if (wahl !== letzteWahl) { setLetzteWahl(wahl); setErgebnis(null); setInfo('') }
   if (!von || pins.length < 2) return null
   const rechnen = async () => {
-    if (!nach || von.id === nach.id) return
+    if (!aktiv || !reiseDienstErlaubt('googleMaps') || !nach || von.id === nach.id) return
     lauf.current?.abort()
     const ctrl = new AbortController()
     lauf.current = ctrl

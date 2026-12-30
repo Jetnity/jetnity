@@ -22,7 +22,8 @@ export const metadata: Metadata = {
 
 const DIENSTE = {
   stay22: 'Unterkunftssuche mit Stay22',
-  booking: 'Unterkünfte und Flüge bei Booking.com',
+  reisekarte: 'Reisekarte mit Google Maps',
+  reisewetter: 'Reisewetter mit OpenWeather',
   travelpayouts: 'Flugsuche mit Travelpayouts',
   omio: 'Verbindungen mit Omio',
   twelvego: 'Verbindungen mit 12Go',
@@ -48,16 +49,24 @@ export default async function PrivacyPage() {
   return (
     <Rechtsseite>
       <PrivacyBeeEinbettung flaeche="datenschutz" einbetten={einbetten} />
-      <Inhaltsverzeichnis titel="Eingebundene Dienste" eintraege={Object.entries(DIENSTE).map(([id, titel]) => ({ id, titel }))} />
+      <Inhaltsverzeichnis titel="Dienste und externe Links" eintraege={Object.entries(DIENSTE).map(([id, titel]) => ({ id, titel }))} />
+      <p>Vercel stellt die Website bereit. Supabase unterstützt die Anmeldung und die Speicherung deiner Reise. PrivacyBee stellt die Datenschutzhinweise bereit und verwaltet die Einwilligung. Diese Grundfunktionen geben keine optionalen Dienste frei.</p>
+      <p>Du kannst deine Reise ohne optionale Cookies planen und Einträge selbst erfassen. PrivacyBee verwaltet deine Auswahl auf jetnity.com. Für freigegebene Dienste prüfen wir sie im jeweiligen Bereich. Ein Widerruf entfernt die Einbindung und stoppt weitere Anfragen. Schon übermittelte Daten und externe Seiten, die du selbst geöffnet hast, bleiben davon unberührt.</p>
       <Dienst id="stay22">
-        <p>Die Stay22-Karte ist derzeit gesperrt. Erst nach einer eigenen Freigabe, mit gültiger Einwilligung und nach deiner Auswahl von «Suchen» lädt Jetnity die offizielle Stay22-Karte mit Unterkunftsangeboten in einem getrennten Rahmen. Stay22 erhält das öffentliche Reiseziel, gegebenenfalls dessen Koordinaten, An- und Abreise, Anzahl der Erwachsenen, Kinder und Zimmer sowie Sprache, Währung und Partnerkennung. Dabei fallen Verbindungsdaten wie die IP-Adresse an. Stay22 und seine Dienstleister können Cookies oder ähnliche Technologien verwenden. Private Reise-IDs, Namen der Reisenden und Buchungsunterlagen werden dafür nicht übergeben.</p>
+        <p>Die Stay22-Karte ist derzeit gesperrt. Erst nach einer eigenen Freigabe, mit ausdrücklicher Einwilligung in Marketing und alle weiteren optionalen Kategorien sowie nach deiner Auswahl von «Suchen» lädt Jetnity die offizielle Stay22-Karte mit Unterkunftsangeboten in einem getrennten Rahmen. Stay22 erhält das öffentliche Reiseziel, gegebenenfalls dessen Koordinaten, An- und Abreise, Anzahl der Erwachsenen, Kinder und Zimmer sowie Sprache, Währung und Partnerkennung. Dabei fallen Verbindungsdaten wie die IP-Adresse an. Stay22 und seine Dienstleister können Cookies oder ähnliche Technologien verwenden. Private Reise-IDs, Namen der Reisenden und Buchungsunterlagen werden dafür nicht übergeben.</p>
         <p>Für die Suche in einer bestimmten Umgebung erhält Stay22 auch den von dir gewählten Ort oder eingegebenen Suchtext sowie die gewählten Suchfilter. Wenn du Reiseorte auf der Karte einblendest, werden deren bekannte Koordinaten und öffentliche oder allgemeine Ortsbezeichnungen übermittelt. Private Notizen und Buchungsreferenzen gehören nicht dazu.</p>
         <p>Bei Änderung der Suchangaben, Ausblenden oder Verlassen der Unterkunftssuche entfernt Jetnity die Einbindung. Bereits übermittelte Angaben werden dadurch nicht zurückgenommen. Fehlt die Einwilligung oder widerrufst du sie, bleibt die Karte gesperrt und ein bereits geladener Rahmen wird entfernt. Die Anzeigeentscheidung wird nicht für spätere Besuche gespeichert. Buchung und Bezahlung erfolgen beim angezeigten Anbieter; eine vermittelte Buchung kann Jetnity eine Provision einbringen.</p>
         <p><a href="https://www.stay22.com/privacy" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 max-w-full items-center ${RECHTSLINK}`}>Datenschutzhinweise von Stay22</a></p>
       </Dienst>
-      <Dienst id="booking">
-        <p>Wenn du «Auf Booking.com suchen» wählst, öffnet sich die Partnersuche über CJ. Bei der Unterkunftssuche übergeben wir Reiseziel, gewählte Daten, Erwachsene, Zimmer und Währung. Bei Flügen übergeben wir Flughäfen, Flugtermine, Erwachsene, Reiseklasse, Währung und deine Auswahl zu Direktflügen.</p>
-        <p>CJ und Booking.com erhalten eine Partnerkennung, über die eine Buchung Jetnity zugeordnet werden kann. Jetnity kann dafür eine Provision erhalten.</p>
+      <Dienst id="reisekarte">
+        <p>Die interaktive Google-Karte ist derzeit gesperrt. Nach einer Freigabe lädt dein Browser Google Maps im geöffneten Kartenbereich automatisch, wenn du externen Karten ausdrücklich zugestimmt hast. Google erhält dabei deine IP-Adresse, Browserdaten und den Kartenausschnitt. Die Karte zeigt die Positionen deiner Reiseorte.</p>
+        <p>Auch die Routenabfrage ist derzeit gesperrt. Nach einer gesonderten Freigabe würde Jetnity erst mit «Weg anzeigen» über den eigenen Server eine Route bei Google abfragen. Dabei werden die Koordinaten von Start und Ziel und die gewählte Fortbewegungsart übermittelt. Ohne Einwilligung kannst du deine Reiseorte weiter im Plan bearbeiten.</p>
+        <p><a href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener noreferrer" className={RECHTSLINK}>Datenschutz bei Google</a></p>
+      </Dienst>
+      <Dienst id="reisewetter">
+        <p>Das Reisewetter ist derzeit gesperrt. Eine Freigabe setzt voraus, dass du im Banner der Personalisierung für das Reisewetter ausdrücklich zustimmen kannst. Erst mit dieser Einwilligung (PERSONALIZATION_STORAGE) fragt Jetnity im geöffneten Bereich automatisch verfügbare Vorhersagen ab. Der Abruf erfordert eine Anmeldung und ist begrenzt.</p>
+        <p>Dabei fragt dein Browser ausschliesslich Jetnity. Unser Server übermittelt bei Bedarf die auf zwei Dezimalstellen gerundeten Ortskoordinaten an OpenWeather. Beim Widerruf enden die Wetteranzeige und die automatischen Aktualisierungen.</p>
+        <p><a href="https://openweather.co.uk/privacy-policy" target="_blank" rel="noopener noreferrer" className={RECHTSLINK}>Datenschutz bei OpenWeather</a></p>
       </Dienst>
       <Dienst id="travelpayouts">
         <p>Auf jetnity.com lädt Jetnity die Travelpayouts-Flugsuche mit gültiger Einwilligung über «Suchen» oder «Aktualisieren» in einem getrennten Rahmen auf einem eigenen Widget-Host. Das Öffnen einer Reise oder des Flugbereichs lädt diese Suche nicht. «Erneut laden» öffnet denselben Suchauftrag nochmals.</p>
@@ -66,8 +75,8 @@ export default async function PrivacyPage() {
         <p>Dieselben Anbieterhinweise nennen Speicherkriterien für technische Daten sowie für Klick- und Buchungsdaten und mögliche Speicherorte in der Europäischen Union und in anderen Ländern ausserhalb des Europäischen Wirtschaftsraums. Diese Angaben sind Anbieteraussagen. Jetnity hat die tatsächlichen Verarbeitungsorte, die tatsächliche Aufbewahrungsdauer und die in dieser Einbettung gesetzten Cookies nicht unabhängig gemessen.</p>
         <p>Eine Änderung der Suchangaben lädt den Rahmen erst nach «Aktualisieren» neu. Ein Wechsel in einen anderen Suchbereich blendet die Flugsuche aus; ein bereits geladener Rahmen kann dabei bestehen bleiben. Das Verlassen der Reise entfernt die Einbindung. Bereits übermittelte Angaben werden dadurch nicht zurückgenommen.</p>
         <p>Das Öffnen der Flugsuche gilt nicht als Datenschutzeinwilligung und bedeutet nicht, dass eine Einwilligung bereits erteilt wurde. Ohne eine aktuell gültige Einwilligung lädt Jetnity den Travelpayouts-Rahmen nicht und stellt keine Anfrage an den Anbieter. Fehlt die Einwilligungsprüfung, ist sie ungültig oder wurde die Einwilligung widerrufen, bleibt die Einbettung gesperrt. Ein Widerruf entfernt einen bereits geladenen Rahmen unverzüglich. Erneutes Laden erfolgt nur nach gültiger Einwilligung und einer bewussten Suchaktion wie «Suchen», «Aktualisieren» oder «Erneut laden». Die offiziellen Datenschutz-Einstellungen erscheinen nur, wenn diese Funktion tatsächlich verfügbar ist.</p>
-        <p>Auf jetnity.com verwaltet das Cookie-Banner von PrivacyBee deine Auswahl. Über «Datenschutz-Einstellungen» in der Fusszeile oder bei der Flugsuche lässt sich die Einwilligung ändern oder widerrufen. Bereits erfolgte Übertragungen werden durch das Entfernen des Rahmens nicht rückgängig gemacht.</p>
-        <p>Für den eingebetteten Vergleich verlangt Jetnity die ausdrückliche Zustimmung zu allen fünf optionalen Kategorien von PrivacyBee. Dazu gehören Analyse (ANALYTICS_STORAGE), Werbespeicherung (AD_STORAGE), Nutzerdaten für Werbung (AD_USER_DATA), personalisierte Werbung (AD_PERSONALIZATION) und Personalisierung (PERSONALIZATION_STORAGE). Bei Ablehnung bleiben die Eingabemaske und die separate Suche über Booking.com verfügbar.</p>
+        <p>Auf jetnity.com verwaltet das Cookie-Banner von PrivacyBee deine Auswahl. Über «Datenschutzeinstellungen öffnen» bei der Flugsuche oder «Datenschutz-Einstellungen» in der Fusszeile lässt sich die Einwilligung ändern oder widerrufen. Bereits erfolgte Übertragungen werden durch das Entfernen des Rahmens nicht rückgängig gemacht.</p>
+        <p>Travelpayouts gehört im Dienstverzeichnis zu Marketing. Für den eingebetteten Vergleich verlangt Jetnity die ausdrückliche Zustimmung zu allen fünf optionalen Kategorien von PrivacyBee. Dazu gehören Analyse (ANALYTICS_STORAGE), Werbespeicherung (AD_STORAGE), Nutzerdaten für Werbung (AD_USER_DATA), personalisierte Werbung (AD_PERSONALIZATION) und Personalisierung (PERSONALIZATION_STORAGE). Bei Ablehnung kannst du die Eingabemaske nutzen und Flüge selbst in den Reiseplan eintragen.</p>
         <p><a href="https://support.travelpayouts.com/hc/en-us/articles/42058019787794-Travelpayouts-Tools-Privacy-Policy" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 max-w-full items-center ${RECHTSLINK}`}>Datenschutzhinweise von Travelpayouts zu Widgets und Tools</a></p>
       </Dienst>
       <Dienst id="omio">
@@ -94,17 +103,10 @@ export default async function PrivacyPage() {
       </Dienst>
       <Dienst id="discovercars">
         <p>
-          Das offizielle Suchformular von DiscoverCars ist derzeit gesperrt. Nach einer separaten Freigabe wird es erst geladen, wenn du «Suchformular laden» wählst und die erforderliche Einwilligung vorliegt.
-          Es läuft auf der Anbieter-Domain in einem getrennten Rahmen. Dabei erhält DiscoverCars Verbindungsdaten wie die IP-Adresse,
-          die öffentliche Herkunftsadresse von Jetnity, die Partnerkennung sowie Deutsch und CHF als Anzeigeeinstellungen.
-          DiscoverCars kann Cookies oder ähnliche Technologien einsetzen. Gespeicherte Reiseinhalte, Reise-IDs und Teilnehmerangaben
-          übermittelt Jetnity dafür nicht. Angaben im Formular gibst du direkt bei DiscoverCars ein.
-          Fahrzeugangebote, Mietbedingungen, Buchung und Bezahlung öffnen bei DiscoverCars.
+          Über den allgemeinen Link kannst du DiscoverCars selbst öffnen. Der Link enthält keine Partnerkennung und keine Reisedaten. Beim Öffnen erhält DiscoverCars technische Daten wie deine IP-Adresse und kann eigene Cookies setzen. Du kannst Mietwagen auch selbst eintragen.
         </p>
         <p>
-          Ausblenden, Reisewechsel oder Verlassen des Mietwagenbereichs beendet die Einbindung. Bereits erfolgte Übertragungen werden
-          dadurch nicht rückgängig gemacht. Vorhandene Ablehnungen oder Widerrufe in den Datenschutzeinstellungen werden respektiert.
-          Die Anzeigeentscheidung wird nicht für andere Reisen oder spätere Besuche gespeichert. Bei einer vermittelten Buchung kann Jetnity eine Provision erhalten.
+          Das externe Suchformular und die direkte Anbietersuche über unsere Server sind derzeit gesperrt. Eine spätere Freigabe erfordert auch eine Marketing-Einwilligung. Für eine spätere Suche wären Stationen, Mietzeit, Alter, Wohnsitzland und Währung vorgesehen. Ein externes Formular würde im Browser eine Verbindung zu DiscoverCars herstellen.
         </p>
         <p>
           <a href="https://www.discovercars.com/de/privacy" target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 max-w-full items-center ${RECHTSLINK}`}>Datenschutzhinweise von DiscoverCars</a>
@@ -112,8 +114,8 @@ export default async function PrivacyPage() {
       </Dienst>
       <Dienst id="aktivitaeten">
         <p>
-          Jetnity kann offizielle Widgets von Viator und GetYourGuide für das bestätigte Reiseziel anzeigen.
-          Diese Widgets sind derzeit gesperrt. Nach einer eigenen Freigabe laden sie beim Öffnen des Aktivitätenbereichs nur mit gültiger Einwilligung und nur, wenn du sie nicht ausgeblendet hast.
+          Bei ausgewählten Ausflugsideen kannst du einen externen Link öffnen. Erst dann erhält die Zielseite Verbindungsdaten wie deine IP-Adresse. Sie kann eigene Cookies setzen. Für das bestätigte Reiseziel sind ausserdem offizielle Widgets von Viator und GetYourGuide vorgesehen.
+          Diese Widgets sind derzeit gesperrt. Nach einer eigenen Freigabe laden sie bei einer Aktivitätensuche nur mit gültiger Einwilligung in Marketing und alle weiteren optionalen Kategorien und nur, wenn du sie nicht ausgeblendet hast.
           Das Öffnen einer Reise oder der Aktivitäten gilt nicht als Datenschutzeinwilligung. Eine Ablehnung verhindert das Laden. Ein Widerruf entfernt bereits geladene Widgets.
           Beim Laden erhalten die Anbieter technisch notwendige Verbindungsdaten, beispielsweise die IP-Adresse.
           Ausblenden beendet die weitere Einbindung, macht bereits erfolgte Übertragungen aber nicht rückgängig.
@@ -122,7 +124,7 @@ export default async function PrivacyPage() {
       </Dienst>
       <Dienst id="viator">
         <p>
-          Das Viator-Widget wird in einem getrennten Rahmen geladen. Jetnity übergibt den bestätigten öffentlichen Zielnamen sowie Deutsch und CHF als Anzeigeeinstellungen.
+          Das Viator-Widget und die direkte Angebotssuche über unsere Server sind auf jetnity.com gesperrt. Bei einer künftigen Freigabe würde das Widget in einem getrennten Rahmen laden. Jetnity übergibt den bestätigten öffentlichen Zielnamen sowie Deutsch und CHF als Anzeigeeinstellungen.
           Private Reisebezeichnungen, Reisedaten und Teilnehmerangaben werden dafür nicht übergeben. Buchung und Bezahlung erfolgen bei Viator.
         </p>
         <p>
@@ -132,7 +134,7 @@ export default async function PrivacyPage() {
       </Dienst>
       <Dienst id="getyourguide">
         <p>
-          Jetnity lädt das offizielle Aktivitäten-Widget und den Integration Analyzer von GetYourGuide in einem getrennten Rahmen. Der Analyzer dient GetYourGuide zur Auswertung der Einbindung und ihrer Nutzung. Dabei entsteht eine Verbindung zu GetYourGuide. Jetnity übergibt dafür den bestätigten öffentlichen Ortsnamen und das Land, keine privaten Reisedaten. Buchung und Bezahlung erfolgen bei GetYourGuide.
+          Das Aktivitäten-Widget und der Integration Analyzer von GetYourGuide sind derzeit gesperrt. Nach einer Freigabe würden beide im selben getrennten Rahmen laden. Der Analyzer benötigt zusätzlich deine Einwilligung in Statistik. Er dient GetYourGuide zur Auswertung der Einbindung und ihrer Nutzung. Dabei entsteht eine Verbindung zu GetYourGuide. Jetnity übergibt dafür den bestätigten öffentlichen Ortsnamen und das Land, keine privaten Reisedaten. Buchung und Bezahlung erfolgen bei GetYourGuide.
         </p>
         <p>
           <a
@@ -147,32 +149,13 @@ export default async function PrivacyPage() {
       </Dienst>
       <Dienst id="unsplash">
         <p>
-          Damit du einen Eindruck von deinem Reiseziel erhältst, setzen wir nach Freischaltung der Funktion auf Jetnity Ortsfotos des Bilderdienstes Unsplash Inc. ein.
-        </p>
-        <h3 lang="de" className="pt-2 text-subtitle text-foreground [hyphens:auto]">Einbindung der Bilder</h3>
-        <p>
-          Die Fotos werden direkt von images.unsplash.com geladen. Dabei erhält der Anbieter technisch bedingt deine IP-Adresse, Informationen zu deinem Browser, den Zeitpunkt des Abrufs und Angaben zum aufgerufenen Foto.
+          Die Ortsfotos von Unsplash sind derzeit deaktiviert. Auf der Datenquellenseite kannst du die Quelle und die Lizenz selbst öffnen. Die Links übermitteln dabei eine Herkunftsangabe für Jetnity an Unsplash. Stattdessen siehst du ein neutrales Motiv. Jetnity ruft dafür keine Fotos ab und meldet keine Bildverwendung.
         </p>
         <p>
-          Die Adresse der Jetnity-Seite wird beim Bildabruf nicht als Referrer weitergegeben.
-        </p>
-        <h3 lang="de" className="pt-2 text-subtitle text-foreground [hyphens:auto]">Fotosuche und Bildverwendung</h3>
-        <p>
-          Die Suche nach passenden Ortsfotos erfolgt über unsere Server anhand öffentlicher Ortsnamen und Länder. Dabei übermitteln wir keine Namen, E-Mail-Adressen, Kontokennungen oder vollständigen Reisepläne.
+          Nach einer Freigabe würde Jetnity über den eigenen Server mit öffentlichen Ortsnamen und Ländern nach Fotos suchen. Der Browser würde das ausgewählte Foto direkt von images.unsplash.com laden. Unsplash erhielte Angaben zum Foto, deine IP-Adresse, Browserdaten und den Zeitpunkt des Abrufs. Die Adresse der Jetnity-Seite würde dabei nicht als Referrer übertragen.
         </p>
         <p>
-          Bei einer meldepflichtigen Bildverwendung übermitteln unsere Server die Fotokennung und die erforderlichen technischen Angaben an Unsplash.
-        </p>
-        <p>
-          Um mehrfache Meldungen zu vermeiden, speichert Jetnity die Kennungen bereits gemeldeter Fotos vorübergehend im Sitzungsspeicher deines Browsers.
-        </p>
-        <h3 lang="de" className="pt-2 text-subtitle text-foreground [hyphens:auto]">Bildinteraktionen</h3>
-        <p>
-          Unsplash kann Bildaufrufe und weitere Bildinteraktionen erfassen. Diese Informationen können zur Verbesserung des Angebots, für Forschungszwecke und zur Überprüfung der Einhaltung der Nutzungsbedingungen verwendet werden. Dabei können technische Kennungen mit IP-Adressen verknüpft werden.
-        </p>
-        <h3 lang="de" className="pt-2 text-subtitle text-foreground [hyphens:auto]">Zweck der Datenbearbeitung</h3>
-        <p>
-          Unser Interesse an der Einbindung von Ortsfotos liegt in einer anschaulichen, verständlichen und nutzerfreundlichen Reiseplanung. Die unmittelbare Darstellung der Bilder ist ohne vorgängige Einwilligung vorgesehen.
+          Für die Meldung einer Bildverwendung würde unser Server eine Fotokennung übermitteln. Der Sitzungsspeicher des Browsers würde helfen, doppelte Meldungen zu vermeiden.
         </p>
         <h3 lang="de" className="pt-2 text-subtitle text-foreground [hyphens:auto]">Datenbearbeitung im Ausland</h3>
         <p>

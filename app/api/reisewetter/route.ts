@@ -1,3 +1,4 @@
+import { BANNERZWECK_BELEGT } from '@/lib/privacy/privacybee-cmp/bannerbeleg'
 import { weatherRequestOrigin } from '@/lib/reisewetter/request-origin'
 import { weatherProviderConfigured } from '@/lib/reisewetter/provider-config'
 import { reserveGlobalWeatherRequest } from '@/lib/reisewetter/global-quota-server'
@@ -53,6 +54,9 @@ export async function GET(request: Request) {
   const lat = koordinate(url.searchParams, 'lat', 90)
   const lon = koordinate(url.searchParams, 'lon', 180)
   if (lat === null || lon === null || url.searchParams.size !== 2) return fehler(400)
+
+  // The request marker alone cannot lift the server-side rollout hold.
+  if (!BANNERZWECK_BELEGT.openWeather) return fehler(503)
 
   // All requests, including cache hits, share one database budget across every
   // instance and region. No in-memory or unsigned-header fallback on failure.

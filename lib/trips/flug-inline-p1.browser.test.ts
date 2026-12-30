@@ -32,10 +32,10 @@ const browser: Partial<Record<Motor, Browser>> = {}
 let server: Awaited<ReturnType<typeof werkbankServer>>
 
 before(async () => {
-  const [css, booking, vergleich] = await Promise.all([
+  const [css, ohneRahmen, vergleich] = await Promise.all([
     projektCss(), bundeln(false, undefined, [kontoAttrappe]), bundeln(true, undefined, [kontoAttrappe], true),
   ])
-  server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : booking))
+  server = await werkbankServer(url => dokument(css, url.searchParams.get('test-rahmen') === '1' ? vergleich : ohneRahmen))
   for (const name of MOTOREN) browser[name] = await motorStarten(name)
 }, { timeout: 120_000 })
 after(async () => {
@@ -458,16 +458,17 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       } finally { await context.close() }
     })
 
-    test(`${name}: Booking-Fallback ohne Anbieterrahmen, Datenschutzsperre und Widerruf`, async () => {
-      const booking = await oeffnen(name, { rahmen: false })
+    test(`${name}: Native Eingabe ohne Anbieterrahmen, Datenschutzsperre und Widerruf`, async () => {
+      const ohneRahmen = await oeffnen(name, { rahmen: false })
       try {
-        const suche = suchbereich(booking.page, 'fluege')
-        await hinweisPruefen(booking.page, 'fluege', `${name}-booking`)
-        assert.equal(await suche.getByRole('button', { name: 'Auf Booking.com suchen, neuer Tab' }).isVisible(), true)
-        assert.equal(await booking.page.locator('iframe.flug-frame').count(), 0)
-        assert.deepEqual(booking.abgefangen.map(String), [])
-        assert.deepEqual(booking.fehler, [])
-      } finally { await booking.context.close() }
+        const suche = suchbereich(ohneRahmen.page, 'fluege')
+        await hinweisPruefen(ohneRahmen.page, 'fluege', `${name}-ohneRahmen`)
+        assert.equal(await suche.getByRole('button', { name: 'Suchen', exact: true }).isVisible(), true)
+        assert.equal(await suche.locator('form[action], input[name="url"], a[target="_blank"][rel~="sponsored"]').count(), 0)
+        assert.equal(await ohneRahmen.page.locator('iframe.flug-frame').count(), 0)
+        assert.deepEqual(ohneRahmen.abgefangen.map(String), [])
+        assert.deepEqual(ohneRahmen.fehler, [])
+      } finally { await ohneRahmen.context.close() }
 
       const gesperrt = await oeffnen(name, { rahmen: true, cmp: 'deny' })
       try {

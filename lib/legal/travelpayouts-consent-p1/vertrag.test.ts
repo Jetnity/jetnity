@@ -234,7 +234,10 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Vertrag', () => {
   test('C11: offizielle Einstellungen nur über die bestehende CMP-Oberfläche', () => {
     const ergebnisse = quelle('components/trips/organisieren/fluege/Flugergebnisse.tsx')
     const prefs = quelle('components/privacy/PrivacyBeeCmpPreferences.tsx')
-    assert.match(ergebnisse, /PrivacyBeeCmpPreferences/)
+    assert.match(ergebnisse, /<DatenschutzHinweis>/)
+    const hinweis = quelle('components/privacy/DatenschutzHinweis.tsx')
+    assert.match(hinweis, /<PrivacyBeeCmpPreferences \/>/)
+    assert.doesNotMatch(hinweis, /<button|<input|setConsent|acceptAll/)
     assert.match(ergebnisse, /gültige Einwilligung/)
     assert.equal(ergebnisse.includes('eigene Einwilligung'), false)
     assert.match(prefs, /if \(!visible\) return null/)

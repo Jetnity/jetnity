@@ -18,7 +18,7 @@ test('Stay22 sucht den expliziten Aufenthalt mit Gesamtpreisen und der Jetnity-Z
   assert.equal(u.searchParams.has('roam'), false)
   assert.equal(u.searchParams.has('min'), false, 'kein unbewiesener Währungs-/Budgetfilter')
   assert.equal(u.searchParams.has('max'), false)
-  assert.deepEqual([...u.searchParams.keys()].sort(), ['aid','campaign','hotelsapi','address','checkin','checkout','adults','children','rooms','currency','ljs','unitsystem','priceper','maincolor','fontcolor','hotelscolor','hotelsfontcolor','mapstyle','viewmode','listviewexpand','limit','zoom','hidesearchbar','hidecheckinout','hideguestpicker','hidecurrency','hidemodeswitcher','hidebrandlogo','hideenlargemap','lat','lng'].sort())
+  assert.deepEqual([...u.searchParams.keys()].sort(), ['aid','campaign','address','checkin','checkout','adults','children','rooms','currency','ljs','unitsystem','priceper','maincolor','fontcolor','hotelscolor','hotelsfontcolor','mapstyle','viewmode','listviewexpand','limit','zoom','hidesearchbar','hidecheckinout','hideguestpicker','hidecurrency','hidemodeswitcher','hidebrandlogo','hideenlargemap','lat','lng'].sort())
 })
 
 test('Ungültige, fehlende, alte und verkehrte Reisedaten erzeugen niemals Ersatzangebote', () => {
@@ -54,16 +54,15 @@ test('Öffentlicher Ort bleibt ohne Koordinaten verwendbar; private Graphdaten v
 })
 
 test('CMP-Ablehnung und fehlerhafte API blockieren die explizite Suche', () => {
-  assert.equal(stay22DatenschutzErlaubt(undefined, false), true)
-  assert.equal(stay22DatenschutzErlaubt(undefined, true), false)
-  assert.equal(stay22DatenschutzErlaubt({}, false), false)
+  assert.equal(stay22DatenschutzErlaubt(undefined), false)
+  assert.equal(stay22DatenschutzErlaubt({}), false)
   const consents = Object.fromEntries(CMP_CATEGORIES.map(c => [c, true]))
   const api = { getAllConsents: () => consents, getConsent: (c: string) => consents[c], hasExplicitConsent: () => true }
-  assert.equal(stay22DatenschutzErlaubt(api, true), true)
+  assert.equal(stay22DatenschutzErlaubt(api), true)
   consents.AD_STORAGE = false
-  assert.equal(stay22DatenschutzErlaubt(api, false), false)
+  assert.equal(stay22DatenschutzErlaubt(api), false)
   consents.AD_STORAGE = true
-  assert.equal(stay22DatenschutzErlaubt({ ...api, hasExplicitConsent: () => false }, false), false)
+  assert.equal(stay22DatenschutzErlaubt({ ...api, hasExplicitConsent: () => false }), false)
 })
 
 test('Maps-Bewertung wird auf die Anbieterskala umgerechnet; Kartenorte enthalten keine privaten Zusatzfelder', () => {
@@ -110,7 +109,7 @@ test('Filterkombinationen und Währungswechsel bewahren Reisedaten und Partnerzu
       assert.equal(p.get('minguestrating'), mapsBewertungen[bewertung])
       assert.equal(p.get('currency'), waehrung)
       assert.equal(p.get('priceper'), preis)
-      assert.equal(p.get('hotelsapi'), 'booking', 'Hotelquelle mit live geprüfter Sterneskala bleibt stabil')
+      assert.equal(p.has('hotelsapi'), false, 'Keine vorgegebene Partnerquelle')
       assert.equal(p.get('min'), null, 'Währung darf keinen USD-Budgetfilter erzeugen')
       assert.equal(p.get('max'), null)
       for (const [name, value] of Object.entries({ aid: 'jetnity', campaign: 'jetnity-unterkunft',

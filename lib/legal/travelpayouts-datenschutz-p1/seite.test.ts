@@ -54,7 +54,9 @@ describe('Travelpayouts-Datenschutz P1', () => {
     const seite = quelle('app/(public)/privacy/page.tsx')
     for (const name of [
       'Stay22',
-      'Booking.com',
+      'Google Maps',
+      'OpenWeather',
+      'OpenStreetMap',
       'Omio',
       'DiscoverCars',
       'Viator',
@@ -159,7 +161,8 @@ describe('Travelpayouts-Datenschutz P1', () => {
     assert.match(abschnitt, /nur, wenn diese Funktion tatsächlich verfügbar ist/)
     assert.match(abschnitt, /Cookie-Banner von PrivacyBee/)
     assert.match(abschnitt, /ausdrückliche Zustimmung zu allen fünf optionalen Kategorien/)
-    assert.equal(/Datenschutzeinstellungen/.test(abschnitt), false)
+    assert.match(abschnitt, /Datenschutzeinstellungen öffnen/)
+    assert.doesNotMatch(quelle('app/(public)/privacy/page.tsx'), /Booking\.com|\bCJ\b/i)
     assert.equal(/Einwilligung (wurde|ist) erteilt/.test(abschnitt), false)
     assert.equal(/kannst du .*widerrufen/.test(abschnitt), false)
 
@@ -171,7 +174,7 @@ describe('Travelpayouts-Datenschutz P1', () => {
     assert.match(prefs, /Datenschutz-Einstellungen/)
     assert.match(prefs, /bannerReady/)
     assert.doesNotMatch(prefs, /bakedProductionGateAllows/)
-    assert.match(abschnitt, /Fusszeile oder bei der Flugsuche lässt sich die Einwilligung ändern oder widerrufen/)
+    assert.match(abschnitt, /bei der Flugsuche oder «Datenschutz-Einstellungen» in der Fusszeile lässt sich die Einwilligung ändern oder widerrufen/)
     for (const category of ['ANALYTICS_STORAGE', 'AD_STORAGE', 'AD_USER_DATA', 'AD_PERSONALIZATION', 'PERSONALIZATION_STORAGE']) {
       assert.ok(abschnitt.includes(category), category)
     }

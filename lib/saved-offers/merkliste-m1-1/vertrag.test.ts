@@ -7,8 +7,6 @@ import test from 'node:test'
 
 import {
   ausdruecklich,
-  bookingFlugsucheZrhBkk,
-  bookingSuchseiteAlsAngebot,
   discovercarsAlsFlug,
   flugsucheEinfach,
   flugsucheZrhBkk,
@@ -130,6 +128,27 @@ function pruefenIn(wurzel: string, historisch = false): { status: number; ausgab
     }
   }
 }
+
+const bookingFlugsucheZrhBkk = {
+  familie: 'suche',
+  art: 'flugsuche',
+  suchweg: 'booking',
+  flugArt: 'retour',
+  von: 'ZRH',
+  nach: 'BKK',
+  rueckflugAb: null,
+  hin: '2027-05-20',
+  rueck: '2027-06-03',
+  gaeste: 2,
+  kabine: 'economy',
+  direkt: false,
+  waehrung: 'CHF',
+} as const
+
+const bookingSuchseiteAlsAngebot = {
+  ...konkretesHotel,
+  url: 'https://www.booking.com/searchresults.html?ss=Paris',
+} as const
 
 test('M1A-1 Zustand bleibt PREPARED_DISABLED und schreibt kein Konto', () => {
   assert.equal(MERKLISTE_M1A_ZUSTAND, 'PREPARED_DISABLED')
@@ -498,33 +517,23 @@ test('R203 historische Prüfung erkennt die Pin-Änderung im isolierten Checkout
   }
 })
 
-test('R204 Booking.com-Suchparameter bleiben vollständig und identitätswirksam', () => {
-  const basis = geprueft(bookingFlugsucheZrhBkk)
-  assert.equal(basis.eintrag.familie, 'suche')
-  if (basis.eintrag.familie !== 'suche' || basis.eintrag.art !== 'flugsuche' || basis.eintrag.suchweg !== 'booking') return
-  assert.equal(basis.eintrag.direkt, false)
-  assert.equal(basis.eintrag.waehrung, 'CHF')
-  assert.equal(basis.eintrag.kabine, 'economy')
-  const direkt = geprueft({ ...bookingFlugsucheZrhBkk, direkt: true })
-  const first = geprueft({ ...bookingFlugsucheZrhBkk, kabine: 'first' })
-  const premium = geprueft({ ...bookingFlugsucheZrhBkk, kabine: 'premium_economy' })
-  assert.equal(istDuplikat(basis.eintrag, direkt.eintrag), false)
-  assert.equal(istDuplikat(basis.eintrag, first.eintrag), false)
-  assert.equal(istDuplikat(first.eintrag, premium.eintrag), false)
-  assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, direkt: undefined }).ok, false)
-  assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, kabine: 'economy', kinder: 1 }).ok, false)
-  const abgelaufen = geprueft({ ...bookingFlugsucheZrhBkk, hin: '2020-01-01', rueck: '2020-01-10' })
-  if (abgelaufen.eintrag.familie !== 'suche' || abgelaufen.eintrag.art !== 'flugsuche') return
-  assert.equal(abgelaufen.eintrag.hin, '2020-01-01')
+test('R204 Ehemalige Suchwege und Angebote erzeugen keine neuen Einträge', () => {
+  for (const kabine of ['economy', 'premium_economy', 'business', 'first']) {
+    for (const direkt of [true, false]) {
+      assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, kabine, direkt }).ok, false)
+    }
+  }
+  for (const url of ['https://www.booking.com/hotel/x', 'https://www.dpbolvw.net/click-x']) {
+    assert.equal(merkEintragPruefen({ ...konkretesHotel, url }).ok, false)
+  }
 })
 
 test('R205 Travelpayouts-Suchvertrag bleibt getrennt von Booking.com', () => {
   const tp = geprueft(flugsucheZrhBkk)
-  const booking = geprueft(bookingFlugsucheZrhBkk)
   assert.equal(tp.eintrag.familie, 'suche')
   if (tp.eintrag.familie !== 'suche' || tp.eintrag.art !== 'flugsuche' || tp.eintrag.suchweg !== 'travelpayouts') return
   assert.equal(tp.eintrag.kabine, 'economy')
-  assert.equal(istDuplikat(tp.eintrag, booking.eintrag), false)
+  assert.equal(merkEintragPruefen(bookingFlugsucheZrhBkk).ok, false)
   const first = geprueft({ ...flugsucheZrhBkk, kabine: 'first' })
   assert.equal(first.eintrag.familie, 'suche')
   if (first.eintrag.familie !== 'suche' || first.eintrag.art !== 'flugsuche' || first.eintrag.suchweg !== 'travelpayouts') return
@@ -629,7 +638,7 @@ test('R209 alle bisherigen 23 Prüfziele bleiben erhalten', () => {
 const TRAVELPAYOUTS_KABINEN = ['economy', 'premium_economy', 'business', 'first'] as const
 const ECONOMY_IDENTITAET = '2dd52165adfc790f747bdbf8aca6b0c5dd4ec669528ec7763afe9c18a8b6390c'
 const BUSINESS_IDENTITAET = '668369f33866563f800b6a3843cbc99bf89b5152636c9dfdd739bba2688e6b58'
-const BOOKING_IDENTITAET = 'a40054bf7cdc96e6e6c007b406f8b7d6c3d9396b4ad911b4d09ac221b1f08d75'
+
 
 function travelpayoutsKabine(eintrag: ReturnType<typeof geprueft>['eintrag']) {
   assert.equal(eintrag.familie, 'suche')
@@ -707,19 +716,9 @@ test('K404 bestehende Economy- und Business-Identitäten bleiben unverändert un
   assert.equal(firstNochmal.identitaet, first.identitaet)
 })
 
-test('K405 Booking.com bleibt unverändert und vom Travelpayouts-Suchvertrag getrennt', () => {
-  const booking = geprueft(bookingFlugsucheZrhBkk)
-  assert.equal(booking.identitaet, BOOKING_IDENTITAET)
-  assert.equal(booking.eintrag.familie, 'suche')
-  if (booking.eintrag.familie !== 'suche' || booking.eintrag.art !== 'flugsuche' || booking.eintrag.suchweg !== 'booking') return
-  assert.equal(booking.eintrag.kabine, 'economy')
-  assert.equal(booking.eintrag.gaeste, 2)
-  assert.equal(booking.eintrag.direkt, false)
-  assert.equal(booking.eintrag.waehrung, 'CHF')
-  const bookingFirst = geprueft({ ...bookingFlugsucheZrhBkk, kabine: 'first' })
-  const travelFirst = geprueft({ ...flugsucheZrhBkk, kabine: 'first' })
-  assert.equal(istDuplikat(bookingFirst.eintrag, travelFirst.eintrag), false)
-  assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, kabine: 'w' }).ok, false)
+test('K405 Alte Flugangaben lassen sich nicht durch Umbenennen des Suchwegs einschleusen', () => {
+  assert.equal(merkEintragPruefen({ ...bookingFlugsucheZrhBkk, suchweg: 'travelpayouts' }).ok, false)
+  assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, suchweg: 'booking' }).ok, false)
   assert.equal(merkEintragPruefen({ ...flugsucheZrhBkk, kabine: 'first', gaeste: 2 }).ok, false)
 })
 

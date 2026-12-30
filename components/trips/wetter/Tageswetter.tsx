@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { CloudSun, Sunset } from 'lucide-react'
 import { ortBestaetigen } from '@/lib/places/aktionen'
+import { reiseDienstErlaubt } from '@/lib/privacy/privacybee-cmp/reise'
 import { istPosition } from '@/lib/maps/reisekarte'
 import { wetterAmTag, wetterZurUhrzeit, type Vorhersage } from '@/lib/reisewetter/vorhersage'
 import { WetterSchutz, WetterZustimmung } from './WetterZustimmung'
@@ -33,7 +34,7 @@ function WetterFuerOrt({ ort, datum, aktivitaeten }: Props) {
   const zuFrueh = abstand > 6
   const vorbei = abstand < -2
   useEffect(() => {
-    if (zuFrueh || vorbei) return
+    if (zuFrueh || vorbei || !reiseDienstErlaubt('openWeather')) return
     const ctrl = new AbortController()
     async function lesen() {
       let position = { lat: latitude, lng: longitude }
@@ -43,7 +44,7 @@ function WetterFuerOrt({ ort, datum, aktivitaeten }: Props) {
           position = { lat: antwort.wert.lat, lng: antwort.wert.lon }
         }
       }
-      if (ctrl.signal.aborted) return
+      if (ctrl.signal.aborted || !reiseDienstErlaubt('openWeather')) return
       if (!istPosition(position)) { setStand({ status: 'ohne-ort' }); return }
       const params = new URLSearchParams({ lat: position.lat.toFixed(2), lon: position.lng.toFixed(2) })
       const res = await fetch('/api/reisewetter?' + params, { signal: ctrl.signal, referrerPolicy: 'no-referrer',

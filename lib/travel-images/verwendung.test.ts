@@ -285,7 +285,7 @@ test('Weg: Eingabe streng geprüft (nur JSON, höchstens 2 KB, genau ein Feld «
     ['anderes Feld', post({ url: 'https://api.unsplash.com/photos/x/download' }), 400, 'ungueltig'],
     ['zusätzliches Feld', post({ meldung: 'x', url: 'https://evil.example' }), 400, 'ungueltig'],
     ['Zahl statt Text', post({ meldung: 5 }), 400, 'ungueltig'],
-    ['Text, aber keine gültige Kennung', post({ meldung: 'abc' }), 400, 'ungueltig'],
+    ['keine Prüfung einer Kennung bei deaktiviertem Dienst', post({ meldung: 'abc' }), 200, 'aus'],
   ]
   for (const [name, anfrage, status, inhalt] of faelle) {
     const antwort = await POST(anfrage)
@@ -296,7 +296,7 @@ test('Weg: Eingabe streng geprüft (nur JSON, höchstens 2 KB, genau ein Feld «
   assert.equal(aufrufe.length, 0)
 })
 
-test('Weg: eine gültige Kennung meldet einmal; die Antwort nennt nur den Zustand, nie Adresse oder Schlüssel', async (t) => {
+test('Weg: selbst eine gültige Kennung bleibt ohne Zweckfreigabe gesperrt', async (t) => {
   process.env.UNSPLASH_ACCESS_KEY = SCHLUESSEL
   process.env.VERCEL_ENV = 'preview'
   const kennung = signieren(SCHLUESSEL, ['Dwu85P9SOIk', '?ixid=abc', Date.now() + 48 * STUNDE])
@@ -304,9 +304,13 @@ test('Weg: eine gültige Kennung meldet einmal; die Antwort nennt nur den Zustan
   const erste = await POST(post({ meldung: kennung }))
   assert.equal(erste.status, 200)
   const text = await erste.text()
-  assert.deepEqual(JSON.parse(text), { status: 'gemeldet' })
+  assert.deepEqual(JSON.parse(text), { status: 'aus' })
   assert.ok(!text.includes(SCHLUESSEL) && !/unsplash|download/i.test(text))
-  assert.deepEqual(await (await POST(post({ meldung: kennung }))).json(), { status: 'bereits' })
+  assert.deepEqual(await (await POST(post({ meldung: kennung }))).json(), { status: 'aus' })
+  assert.equal(aufrufe.length, 0)
+  // Retain the underlying adapter's positive and duplicate checks with a synthetic transport.
+  assert.equal(await unsplashVerwendungMelden(kennung), 'gemeldet')
+  assert.equal(await unsplashVerwendungMelden(kennung), 'bereits')
   assert.equal(aufrufe.length, 1)
 })
 

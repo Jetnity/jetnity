@@ -8,7 +8,6 @@ import { renderToString } from 'react-dom/server'
 import type { Browser, Locator, Page } from 'playwright'
 
 import { PrivacyBeeCmpBoundary } from '@/components/privacy/PrivacyBeeCmpBoundary'
-import { BOOKING_FLUG_PARTNERLINK } from '@/lib/trips/organisieren/booking-flug'
 import { kuenftigeReise, MOTOREN, motorStarten } from '@/lib/trips/organisieren/browser-werkbank'
 import { bundeln, dokument, projektCss } from '@/lib/ui/workspace-niveau-1/bundle'
 import { buildBootstrapSource, productionBootstrapSource } from './bootstrap'
@@ -213,7 +212,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
 
   for (const [width, height] of sizes) for (const theme of ['light', 'dark'] as const) {
     const name = width + '-' + theme
-    test(name + ' refusal, keyboard, preferences, Booking', async () => {
+    test(name + ' refusal, keyboard, preferences, native flight controls', async () => {
       await scenario(name, async (page, checkpoint) => {
         await page.keyboard.press('Tab')
         assert.equal(await page.evaluate(() => document.activeElement?.id), 'deny')
@@ -234,22 +233,13 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
         await page.keyboard.press('Space')
         await page.locator('#mock').waitFor()
         await page.locator('#close').click()
-        await page.locator(surface).focus()
-        await page.keyboard.press('Tab')
-        checkpoint('alternative', [], await focusProof(page.locator('[data-flug-ergebnisse] summary')))
-        await page.keyboard.press('Enter')
-        const booking = page.getByRole('button', { name: 'Auf Booking.com suchen, neuer Tab' })
-        await booking.waitFor()
-        const form = booking.locator('xpath=ancestor::form')
-        assert.equal(await form.getAttribute('action'), BOOKING_FLUG_PARTNERLINK)
-        assert.equal(await form.getAttribute('method'), 'get')
-        assert.equal(await form.getAttribute('target'), '_blank')
-        assert.equal(await form.getAttribute('rel'), 'sponsored noopener noreferrer')
-        assert.equal(await form.locator('[name=sid]').inputValue(), 'jetnity-flug')
-        assert.equal(new URL(await form.locator('[name=url]').inputValue()).hostname, 'flights.booking.com')
+        assert.equal(await page.locator('[data-flug-ergebnisse] summary, form[action], [name=sid], [name=url]').count(), 0)
+        assert.doesNotMatch(await page.locator('main, [href], [src], [action], [formaction]').evaluateAll(nodes =>
+          nodes.map(node => node.outerHTML).join('\n')), /booking\.com|anrdoezrs|dpbolvw|101919996/i)
         assert.equal(await page.locator('link[rel=prefetch],link[rel=preconnect]').count(), 0)
-        await booking.scrollIntoViewIfNeeded()
-        await shot(page, motor + '-' + name + '-booking')
+        await page.locator(surface).focus()
+        await page.keyboard.press('Shift+Tab')
+        checkpoint('native retry', [], await focusProof(page.getByRole('button', { name: 'Flugangebote erneut laden' })))
         await page.locator('footer a[href="/datenquellen"]').focus()
         await page.keyboard.press('Tab')
         checkpoint('footer', [], await focusProof(page.locator(footer)))
@@ -276,7 +266,7 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       const url = page.url()
       let opens = 0
       for (const selector of [surface, footer]) {
-        const link = page.locator(selector).and(page.getByRole('link', { name: 'Datenschutz-Einstellungen', exact: true }))
+        const link = page.locator(selector).and(page.getByRole('link', { name: selector === footer ? 'Datenschutz-Einstellungen' : 'Datenschutzeinstellungen öffnen', exact: true }))
         await link.waitFor()
         assert.equal(await link.evaluate(el => el.matches('a.privacybee-display-preferences[href="#"]')), true)
         for (const input of ['click', 'Enter', 'Space'] as const) {

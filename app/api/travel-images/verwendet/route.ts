@@ -1,3 +1,4 @@
+import { ohneServerfreigabe } from '@/lib/privacy/privacybee-cmp/dienste'
 import { providerOpsRateKennungAus } from '@/lib/provider-ops'
 import { unsplashVerwendungMelden } from '@/lib/travel-images/unsplash'
 
@@ -41,6 +42,7 @@ export async function POST(request: Request) {
   const meldung = felder.length === 1 && felder[0] === 'meldung' ? (inhalt as { meldung: unknown }).meldung : undefined
   if (typeof meldung !== 'string') return antwort({ status: 'ungueltig' }, 400)
 
+  if (ohneServerfreigabe('unsplash')) return antwort({ status: 'aus' }, 200)
   const ergebnis = await unsplashVerwendungMelden(meldung, { client: providerOpsRateKennungAus(request.headers) })
   return antwort({ status: ergebnis }, ergebnis === 'ungueltig' ? 400 : 200)
 }
