@@ -43,9 +43,9 @@ test('eine leere Reise: alle Strecken und jede Nacht sind offen, in der Reihenfo
   assert.deepEqual(suchbareLuecken(reise, stand).map((luecke) => [luecke.etappe.id, luecke.anreise, luecke.abreise, luecke.naechte]), [
     ['e-pa', '2027-02-06', '2027-02-12', 6], ['e-co', '2027-02-12', '2027-02-20', 8], ['e-pe', '2027-02-20', '2027-02-27', 7],
   ])
-  assert.match(offenSatz(reise, 'fluege', stand, 0), /^Noch kein.*Hin- und Rückreise sind noch offen/)
-  assert.match(offenSatz(reise, 'unterkunft', stand, 0), /^Noch kein.*21 Nächte sind noch offen/)
-  assert.match(offenSatz(reise, 'verbindungen', stand, 0), /^Noch kein.*2 Strecken zwischen deinen Zielen sind noch offen/)
+  assert.equal(offenSatz(reise, 'fluege', stand, 0), 'Noch kein Flug in deiner Reise. Hin- und Rückreise sind noch offen.')
+  assert.equal(offenSatz(reise, 'unterkunft', stand, 0), 'Noch keine Unterkunft in deiner Reise. 21 Nächte sind noch offen: Panama-Stadt, Cartagena und Cusco.')
+  assert.equal(offenSatz(reise, 'verbindungen', stand, 0), 'Noch keine Verbindung in deiner Reise. 2 Strecken zwischen deinen Zielen sind noch offen.')
   assert.equal(offenSatz(reise, 'mietwagen', stand, 0), 'Noch kein Mietwagen in deiner Reise.')
 })
 

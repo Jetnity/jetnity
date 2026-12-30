@@ -7,6 +7,10 @@ export async function leistenPruefen(root: Locator) {
     const probleme: string[] = []
     for (const row of rows) {
       if (!row.clientWidth || row.closest('[inert], [hidden]')) continue
+      // scrollLeft funktioniert auch bei overflow: hidden, horizontale Bedienung hingegen nicht.
+      if (row.scrollWidth > row.clientWidth && !['auto', 'scroll'].includes(getComputedStyle(row).overflowX)) {
+        probleme.push((row.getAttribute('aria-label') ?? row.className) + ' nicht horizontal scrollbar')
+      }
       const vorher = row.scrollLeft
       const links = row.getBoundingClientRect().left + row.clientLeft
       const rechts = links + row.clientWidth

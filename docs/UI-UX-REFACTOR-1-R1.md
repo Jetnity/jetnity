@@ -84,3 +84,26 @@ Die PR-Beschreibung ordnet die externen Checks dem geprüften Head zu.
 `VENDOR_SCRIPT_EXECUTION_AUTHORIZED` und `FLUG_INLINE_P2_RELEASE_AUTHORIZED`
 bleiben im kombinierten Produktcode false. Die bisherigen HOLDs, AIRALO-P2
 und No-Gap bleiben unverändert. #1430 bleibt im Entwurf zur TL-Abnahme.
+
+## R1-SYNC-F1 · Nachprüfung der drei TL-Befunde
+
+Ausgangs-Head und einziger Parent des Folgecommits ist
+`2f9f6737912bd7f34b297b36afdb673d600a09cf`. Die Main-Basis bleibt
+`74e9d046fc2c745cd471e2fa32522d50519e353c`. Die frühere grüne CI #5536
+hat die folgenden Lücken in den Assertions nicht erkannt.
+
+| Befund | Korrektur und Messung |
+| --- | --- |
+| SF101–SF102 | Die ursprüngliche Bedienungsmatrix prüft bei 1280 × 960 und 1280 × 680 mit 100 % Schrift wieder 76 px für eine und 150 px für zwei Zeilen. Sie prüft den Leistentyp je Kategorie. In 24 Messungen mit der Originalreise lagen Verbindungen bei 57,98 px, Aktivitäten bei 109,59 px, Unterkunft bei 109,98 px und Flüge sowie Mietwagen bei 148 px. Deshalb bleibt das Produkt-CSS unverändert. Die gesonderte Prüfung in Workspace Premium C bleibt bestehen. |
+| SF103 | Bisher genügte bei überstehenden Elementen ein scrollbarer Vorfahr. Jetzt prüft die Matrix im gesamten aktiven Suchbereich beide Ränder und die Mitte jeder Taste durch Scrollen. Der Test stellt die Scrollposition wieder her. Er beanstandet auch Leisten, die nur per Skript verschiebbar sind. |
+| SF104 | Der Vergleich umfasst den vollständigen Bestandssatz und die vollständige Lücke. Erwartet werden die offene Hin- und Rückreise, 21 Nächte in Panama-Stadt, Cartagena und Cusco in dieser Reihenfolge sowie zwei offene Strecken zwischen den Zielen. |
+
+Die Testdaten, alle bisherigen Fälle, Trefferflächen, Fokus-, Tastatur-,
+Vergrösserungs- und Überlaufprüfungen sowie Zeitgrenzen bleiben erhalten.
+Der separate Bericht SF101–SF109 und die PR-Beschreibung ordnen die
+Protokolle und die CI dem tatsächlichen Folgecommit zu.
+
+Zum historischen Stand gehören der lokale P1-Timeout im Sammellauf auf
+`2f9f67379` (isoliert und in CI bestanden), die korrigierte Fokus-Fixture
+der Zusatzmessung und WebKit `NOT_RUN` wegen fehlender Laufzeit und
+blockiertem Download. Der Draft bleibt bis zur unabhängigen TL-Nachabnahme offen.
