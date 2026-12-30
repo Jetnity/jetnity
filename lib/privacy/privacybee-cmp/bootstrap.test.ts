@@ -1,3 +1,4 @@
+import '@/scripts/privacybee-cmp-widget-consent-s2/anbieter-node'
 import { getEventListeners } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { describe, test } from 'node:test'
@@ -60,7 +61,7 @@ function ausfuehren(source: string, hostname: string) {
 }
 
 describe('cmp bootstrap ausfuehrung', () => {
-  test('D0R102: der gesperrte Inline-Bootstrap steht einmal am Anfang des Layout-Heads', () => {
+  test('D0R102: der gesicherte Inline-Bootstrap steht einmal am Anfang des Layout-Heads', () => {
     const layout = readFileSync('app/layout.tsx', 'utf8')
     assert.match(layout, /<head>\s*<script id="jetnity-cmp-bootstrap" dangerouslySetInnerHTML=\{\{ __html: CMP_BOOTSTRAP \}\} \/>/)
     assert.equal(layout.match(/id="jetnity-cmp-bootstrap"/g)?.length, 1)
@@ -191,7 +192,7 @@ describe('cmp bootstrap ausfuehrung', () => {
     }
   })
 
-  test('Banner und Anbieterausführung sind unabhängig, der Produktstand erlaubt keines von beiden', () => {
+  test('Banner und Anbieterausführung sind unabhängig, der Produktstand gibt Banner und CMP frei', () => {
     for (const bannerRelease of [true, false]) for (const providerRelease of [true, false]) {
       const source = buildBootstrapSource({ bannerRelease, providerRelease, killDenied: false })
       const { root, scripts } = ausfuehren(source, 'jetnity.com')
@@ -201,9 +202,9 @@ describe('cmp bootstrap ausfuehrung', () => {
       assert.equal(Reflect.set(root, 'releaseAllowed', !providerRelease), false)
     }
     const product = ausfuehren(productionBootstrapSource(''), 'jetnity.com')
-    assert.equal(product.root.bannerAllowed, false)
-    assert.equal(product.root.releaseAllowed, false)
-    assert.equal(product.scripts.length, 0)
+    assert.equal(product.root.bannerAllowed, true)
+    assert.equal(product.root.releaseAllowed, true)
+    assert.equal(product.scripts.length, 1)
   })
 
   test('Freigabe wahr und Kill-Switch aus setzt auf jetnity.com kein Skript', () => {

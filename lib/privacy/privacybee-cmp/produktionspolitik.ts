@@ -1,5 +1,5 @@
 // Source-owned production policy table. DiscoverCars stays null. The 12Go row is
-// the selected record behind the false release. Known origin and artifact
+// the selected record behind the closed vendor gate. Known origin and artifact
 // literals are not a second policy.
 
 import type { WidgetConsentProviderId } from '@/lib/privacy/widget-consent/vertrag'
@@ -44,7 +44,7 @@ export type ProductionPolicyRecord = {
 
 const TWELVEGO_REQUIRED = Object.freeze(['ANALYTICS_STORAGE'])
 
-/** Selected 12Go record. DiscoverCars stays null. The release constant stays false. */
+/** Selected 12Go record. DiscoverCars stays null. The vendor gate stays closed. */
 const TWELVEGO_PRODUCTION_POLICY: ProductionPolicyRecord = Object.freeze({
   providerId: 'twelvego',
   policyId: 'twelvego-general-chf-20261031-r1',

@@ -1,6 +1,7 @@
 // The string the root layout emits. Kill denial is baked from the server env.
 // It is a boolean, not the raw environment value.
 
+import { VENDOR_SCRIPT_EXECUTION_AUTHORIZED } from '@/lib/privacy/widget-consent/vertrag'
 import { browserHostIstLizenziert } from '@/lib/legal/privacybee-vertrag'
 import { killSwitchDeniesCmp } from '@/lib/privacy/privacybee-cmp/freigabe'
 import {
@@ -107,8 +108,9 @@ export function bannerReady(): boolean {
 
 /** Both releases and a healthy banner are prerequisites. Each consumer still
  * validates the current explicit consent against its own purpose policy. */
-export function providerCmpApi(): unknown {
+function consentApi(): unknown {
   try {
+    if (!CMP_BANNER_RELEASE_AUTHORIZED || !CMP_RELEASE_AUTHORIZED) return undefined
     if (typeof window === 'undefined' || !bannerReady()) return undefined
     if (!bakedProductionGateAllows(readBakedProductionGate())) return undefined
     return window.PrivacyBee
@@ -117,15 +119,24 @@ export function providerCmpApi(): unknown {
   }
 }
 
+// Only the flight frame has an independent release. Keep every existing
+// non-flight consumer closed even with a ready banner and full consent.
+export function providerCmpApi(): unknown {
+  return VENDOR_SCRIPT_EXECUTION_AUTHORIZED ? consentApi() : undefined
+}
+
 export const widgetCmpApi = providerCmpApi
+export const flightCmpApi = consentApi
 
 export function subscribeBannerSignals(check: () => void): () => void {
   const signals = ['privacybee:ready', 'privacybee:consent-changed', 'jetnity:cmp-script']
   for (const signal of signals) document.addEventListener(signal, check)
+  document.addEventListener('visibilitychange', check)
   window.addEventListener('focus', check)
   window.addEventListener('pageshow', check)
   return () => {
     for (const signal of signals) document.removeEventListener(signal, check)
+    document.removeEventListener('visibilitychange', check)
     window.removeEventListener('focus', check)
     window.removeEventListener('pageshow', check)
   }

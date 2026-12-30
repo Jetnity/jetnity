@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw } from 'lucide-react'
-import { widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
+import { flightCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
 import { FLUG_INLINE_P2_RELEASE_AUTHORIZED } from '@/lib/providers/travelpayouts/freigabe'
 import {
   flugDatenschutzErlaubt,
@@ -29,7 +29,7 @@ export interface FlugSuchauftrag {
 function startErlaubt(): boolean {
   if (!FLUG_INLINE_P2_RELEASE_AUTHORIZED) return false
   try {
-    return flugDatenschutzErlaubt(widgetCmpApi())
+    return flugDatenschutzErlaubt(flightCmpApi())
   } catch {
     return false
   }

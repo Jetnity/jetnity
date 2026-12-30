@@ -201,7 +201,7 @@ describe('TRAVELPAYOUTS-CONSENT-P1 Browser', { timeout: 600_000 }, () => {
       } finally { await context.close() }
     })
 
-    test(`${name}: R106 normale Flugfreigabe bleibt bei gültiger CMP geschlossen`, async () => {
+    test(`${name}: R106 zurückgenommene Flugfreigabe bleibt bei gültiger CMP geschlossen`, async () => {
       const { context, page, abgefangen, fehler } = await oeffnen(name, { cmp: 'allow', release: '0' })
       try {
         await suchen(page)
