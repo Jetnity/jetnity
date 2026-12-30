@@ -15,7 +15,14 @@ before(async () => {
   assert.equal(typeof pruefen, 'function')
   const js = await bundeln(false, 'lib/trips/rp06-verschiebe-vorschau-1/harness.tsx')
   seite = dokument(await projektCss(), js)
-  browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] })
+  const args = ['--no-sandbox', '--disable-dev-shm-usage']
+  try {
+    browser = await chromium.launch({ args })
+  } catch (fehler) {
+    // Wie RP-02 kann der Runner nur das vorinstallierte Chrome mitbringen.
+    if (!(fehler instanceof Error) || !fehler.message.includes("Executable doesn't exist")) throw fehler
+    browser = await chromium.launch({ args, channel: 'chrome' })
+  }
   console.log('Chromium', browser.version(), '· synthetische Ablehnung optionaler Zwecke')
 }, { timeout: 120_000 })
 after(async () => { await browser?.close() })
