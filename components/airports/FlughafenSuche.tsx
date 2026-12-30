@@ -62,11 +62,9 @@ export default function FlughafenSuche({
   if (wertSchluessel !== gesehenerWert) {
     setGesehenerWert(wertSchluessel)
     setAktiv(-1)
-  }
-
-  React.useEffect(() => {
+    // Bestätigte Auswahl sofort anzeigen. Bei null bleibt der manuell eingegebene Text erhalten.
     if (value?.name) setText(value.name)
-  }, [value?.iata, value?.name])
+  }
 
   React.useEffect(() => {
     const suche = text.trim()
