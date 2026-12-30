@@ -2,15 +2,15 @@ import type { CmpRead } from './schnappschuss'
 import { CMP_OPTIONAL_CATEGORIES, type CmpOptionalCategory } from './vertrag'
 
 // Technical minima only. A purpose never replaces an independent release.
-// Work CMP-DIENSTVERZEICHNIS-FINAL-1-R1. Directory labels are never
+// Work CMP-DIENSTVERZEICHNIS-FINAL-1-R1/R2. Directory labels are never
 // sufficient permission. Existing, stricter widget contracts still apply.
 export const VERZEICHNIS = Object.freeze({
   vercel: 'notwendig',
   supabase: 'notwendig',
   privacyBee: 'notwendig',
   travelpayouts: 'Marketing',
-  googleMaps: 'Externe Karten',
-  openWeather: 'Personalisierung',
+  googleMaps: 'Marketing / Media',
+  openWeather: 'Personalisierung (vorbereitet)',
   openStreetMap: 'Externe Inhalte',
   unsplash: 'Externe Inhalte',
   stay22: 'Marketing',

@@ -62,6 +62,22 @@ test('PrivacyBee — every optional subset, with and without an explicit decisio
       assert.equal(widgetCmpApi(), undefined)
     }
   }
+  // Work R2 reported getAllConsents() only, before and after the directory
+  // update. Consistent individual reads and explicitness are simulated here.
+  assert.equal(VERZEICHNIS.googleMaps, 'Marketing / Media')
+  for (const bits of ['1100000', '1110000', '1101111', '1111111']) {
+    CMP_CATEGORIES.forEach((key, i) => { values[key] = bits[i] === '1' })
+    explicit = true
+    const read = readCmpApi(api)
+    assert.equal(read.status, 'explicit')
+    assert.equal(read.consents.PERSONALIZATION_STORAGE, read.consents.AD_STORAGE)
+    assert.deepEqual(allowed(), [false, false], 'No map or weather purpose is explained: ' + bits)
+    assert.equal(flugDatenschutzErlaubt(flightCmpApi()), bits === '1111111')
+    explicit = false
+    assert.equal(readCmpApi(api).status, 'unusable')
+    assert.equal(flugDatenschutzErlaubt(flightCmpApi()), false)
+  }
+  explicit = true
   values.FUNCTIONALITY_STORAGE = false
   assert.deepEqual(allowed(), [false, false])
   values.FUNCTIONALITY_STORAGE = true

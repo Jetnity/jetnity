@@ -413,7 +413,21 @@ describe('FLUG-INLINE-P1 und ORGANISIEREN-HINWEISE-5', { timeout: 600_000 }, () 
       const fehlerfall = await oeffnen(name, { rahmen: true, modus: 'fehler' })
       try {
         const suche = suchbereich(fehlerfall.page, 'fluege')
-        await ladenAusloesen(fehlerfall.page, () => suche.locator('button.org-go').click())
+        // The failure fixture removes the frame again after 40 ms. Observe
+        // the actual child navigation before clicking, even if React has
+        // already removed both the loader and frame when click() resolves.
+        await Promise.all([
+          fehlerfall.page.waitForEvent('framenavigated', {
+            timeout: 30_000,
+            predicate: frame => {
+              if (frame.parentFrame() !== fehlerfall.page.mainFrame()) return false
+              const url = new URL(frame.url())
+              return url.origin === ANBIETER_RAHMEN && !!url.searchParams.get('flightSearch')
+            },
+          }),
+          suche.locator('button.org-go').click(),
+        ])
+        assert.equal(fehlerfall.abgefangen.length, 1)
         await suche.getByRole('status').filter({ hasText: 'konnte nicht geöffnet werden' }).waitFor()
         assert.equal(await suche.locator('iframe.flug-frame').count(), 0, 'Fehler entfernt den Rahmen')
         fehlerfall.steuerung.modus = 'bereit'

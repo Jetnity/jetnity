@@ -145,7 +145,9 @@ for (const verified of [false, true]) test(verified
         if (folder) await page.screenshot({ path: folder + '/' + width + '-weather.png' })
         if (!verified) {
           await open.click()
-          for (const keys of [marketing, weather, CMP_OPTIONAL_CATEGORIES, []]) {
+          // Work R2 account preview: statistics alone, marketing (including
+          // personalization), all, deny. Also test independent API subsets.
+          for (const keys of [['ANALYTICS_STORAGE'], [...marketing, ...weather], CMP_OPTIONAL_CATEGORIES, marketing, weather, []]) {
             await choose(keys)
             await check('unverified purposes ' + keys.join(','), 0, 0)
             assert.equal(await frame.count(), 0)
