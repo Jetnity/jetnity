@@ -31,7 +31,7 @@ const status = '[data-flug-phase="datenschutz"]'
 // This fixture cannot attest to the real account settings or actual banner UI.
 const fixture = `(() => {
   const optional = ${JSON.stringify(CMP_OPTIONAL_CATEGORIES)};
-  const panel = document.querySelector('#mock');
+  const panel = () => document.querySelector('#mock');
   const set = choice => {
     const values = { SECURITY_STORAGE: true, FUNCTIONALITY_STORAGE: true };
     for (const key of optional) values[key] = choice === 'all' || (choice === 'partial' && key === 'ANALYTICS_STORAGE');
@@ -45,11 +45,17 @@ const fixture = `(() => {
   };
   window.mockChoice = set;
   set('pending');
-  panel.hidden = false;
+  const show = () => { panel().hidden = false };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, { once: true });
+  else show();
   document.addEventListener('click', event => {
-    if (event.target.closest('.privacybee-display-preferences')) panel.hidden = false;
+    if (event.target.closest('a.privacybee-display-preferences[href="#"]')) {
+      event.preventDefault();
+      panel().dataset.opens = String(Number(panel().dataset.opens) + 1);
+      show();
+    }
     if (event.target.id === 'deny') set('deny');
-    if (event.target.closest('#mock button')) panel.hidden = true;
+    if (event.target.closest('#mock button')) panel().hidden = true;
   });
   document.dispatchEvent(new Event('privacybee:ready'));
 })() `
@@ -62,13 +68,27 @@ declare global {
 function html(css: string, js: string, source: string, theme: string, realActivities: boolean) {
   const reise: Probe['reise'] = kuenftigeReise()
   return dokument(css, js).replace('<html lang="de">', `<html lang="de" data-workspace-theme="${theme}">`)
+    .replace('<head>', source ? `<head><script id="jetnity-cmp-bootstrap">${source}</script>` : '<head>')
     .replace('<body>', `<body class="bg-background text-foreground">
-      <section id="mock" hidden aria-label="CMP-Test">
+      <section id="mock" hidden aria-label="CMP-Test" data-opens="0">
         <button id="deny">Alle ablehnen</button><button id="close">Schliessen</button>
       </section>
-      ${source ? `<script id="jetnity-cmp-bootstrap">${source}</script>` : ''}
       <div id="client">${client}</div><div id="stay"></div><div id="activities"></div>
       <script>window.cmpProbe={realActivities:${realActivities},reise:${JSON.stringify(reise)}};</script>`)
+}
+
+async function bannerScripts(page: Page, expected: boolean) {
+  const scripts = await page.locator(`script[data-jetnity-cmp],script[src="${CMP_BANNER_SRC}"]`).evaluateAll(nodes =>
+    nodes.map(el => ({
+      inHead: el.parentElement === document.head,
+      async: (el as HTMLScriptElement).async,
+      attributes: Object.fromEntries(Array.from(el.attributes, attr => [attr.name, attr.value])),
+    })))
+  assert.deepEqual(scripts, expected ? [{
+    inHead: true, async: false,
+    attributes: { src: CMP_BANNER_SRC, 'data-website-id': CMP_WEBSITE_ID, 'data-jetnity-cmp': 'banner' },
+  }] : [])
+  return scripts
 }
 
 async function focusProof(target: Locator) {
@@ -172,11 +192,12 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       await page.goto(origin + '/')
       await page.locator('main button.org-go').waitFor()
       assert.equal(requests.filter(r => r.url === CMP_BANNER_SRC).length, Number(banner))
-      if (banner) assert.equal(await page.locator('script[data-jetnity-cmp]').getAttribute('website-id'), CMP_WEBSITE_ID)
+      const scripts = await bannerScripts(page, banner)
       const background = await page.locator('.workspace-shell').evaluate(el => getComputedStyle(el).backgroundColor)
       assert.equal(background, theme === 'dark' ? 'rgb(17, 21, 20)' : 'rgb(242, 247, 244)')
-      checkpoint('first visit', [], { background })
+      checkpoint('first visit', [], { background, scripts })
       await exercise(page, checkpoint)
+      await bannerScripts(page, banner)
       assert.deepEqual(errors, [])
       const documents = requests.filter(r => r.type === 'document' && new URL(r.url).origin === origin && !embeds.includes(new URL(r.url).pathname))
       assert.equal(requests.filter(r => r.url === CMP_BANNER_SRC).length, banner ? documents.length : 0)
@@ -243,6 +264,38 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
     })
   }
 
+  test('D0R103/107: one delegated click per mouse, Enter or Space activation on both links', async () => {
+    await scenario('reopen', async (page, checkpoint) => {
+      const panel = page.locator('#mock')
+      await page.locator('#deny').click()
+      await page.locator('main button.org-go').click()
+      await page.locator(status).waitFor()
+      const url = page.url()
+      let opens = 0
+      for (const selector of [surface, footer]) {
+        const link = page.locator(selector).and(page.getByRole('link', { name: 'Datenschutz-Einstellungen', exact: true }))
+        await link.waitFor()
+        assert.equal(await link.evaluate(el => el.matches('a.privacybee-display-preferences[href="#"]')), true)
+        for (const input of ['click', 'Enter', 'Space'] as const) {
+          await panel.waitFor({ state: 'hidden' })
+          if (input === 'click') await link.click()
+          else {
+            await link.focus()
+            await page.keyboard.down(input)
+            await page.keyboard.down(input) // auto-repeat must not reopen the panel
+            await page.keyboard.up(input)
+          }
+          await panel.waitFor()
+          assert.equal(await panel.getAttribute('data-opens'), String(++opens))
+          assert.equal(page.url(), url)
+          assert.equal(await page.locator('iframe').count(), 0)
+          checkpoint(selector + ' ' + input, [], { opens })
+          await page.locator('#close').click()
+        }
+      }
+    })
+  })
+
   test('unlicensed hosts, shipped build, kill, script failure and missing ready block even a stale API', async () => {
     for (const [name, options] of Object.entries({
       absent: { noBootstrap: true }, providerOnly: { bannerRelease: false },
@@ -274,7 +327,9 @@ for (const motor of MOTOREN) describe('CMP-RELEASE-1 ' + motor, () => {
       checkpoint('close, navigation and search', [])
       for (const choice of ['missing', 'error', 'partial', 'deny'] as const) {
         await page.evaluate(c => { window.mockChoice(c); window.cmpProbe.stay() }, choice)
-        await page.locator(footer).waitFor({ state: choice === 'missing' || choice === 'error' ? 'detached' : 'visible' })
+        for (const selector of [footer, surface]) {
+          await page.locator(selector).waitFor({ state: choice === 'missing' || choice === 'error' ? 'detached' : 'visible' })
+        }
         assert.equal(await page.locator('iframe').count(), 0)
         assert.deepEqual(await page.evaluate(() => window.cmpProbe.permissions()), [false, false, false, false])
         checkpoint(choice, [])

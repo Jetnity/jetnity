@@ -53,7 +53,7 @@ if(document.querySelector('script[data-jetnity-cmp="banner"],script[src="'+url+'
 var script=document.createElement("script");
 script.src=url;
 script.async=false;
-script.setAttribute("website-id",${JSON.stringify(CMP_WEBSITE_ID)});
+script.setAttribute("data-website-id",${JSON.stringify(CMP_WEBSITE_ID)});
 script.setAttribute("data-jetnity-cmp","banner");
 function notify(){document.dispatchEvent(new Event("jetnity:cmp-script"))}
 script.onload=function(){root.loaded=1;notify()};

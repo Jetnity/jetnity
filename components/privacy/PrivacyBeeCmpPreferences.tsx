@@ -28,15 +28,22 @@ const serverHidden = () => false
 export function PrivacyBeeCmpPreferences({ appearance = 'surface' }: { appearance?: 'footer' | 'surface' }) {
   const visible = useSyncExternalStore(subscribeBannerSignals, preferencesVisible, serverHidden)
   if (!visible) return null
-  const button = (
-    <button
-      type="button"
+  const link = (
+    <a
+      href="#"
       className={`${appearance === 'footer' ? FOOTER : SURFACE} ${CMP_PREFERENCES_CLASS} focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground`}
       data-cmp-preferences={appearance}
+      onKeyDown={event => {
+        // Enter activates links natively. Forward Space once to the same delegated click.
+        if (event.key === ' ' || (event.key === 'Enter' && event.repeat)) event.preventDefault()
+      }}
+      onKeyUp={event => {
+        if (event.key === ' ') event.currentTarget.click()
+      }}
     >
       Datenschutz-Einstellungen
-    </button>
+    </a>
   )
-  if (appearance === 'footer') return <li>{button}</li>
-  return button
+  if (appearance === 'footer') return <li>{link}</li>
+  return link
 }

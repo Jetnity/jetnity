@@ -1,4 +1,5 @@
 import { getEventListeners } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
@@ -6,7 +7,7 @@ import { runInNewContext } from 'node:vm'
 import { activityWidgetSearch } from '@/lib/activities/widget-konfiguration'
 import { installTestBanner, runTestBootstrap } from '@/scripts/privacybee-cmp-widget-consent-s2/banner-fixture'
 import { bannerReady, buildBootstrapSource, productionBootstrapSource, widgetCmpApi } from '@/lib/privacy/privacybee-cmp/bootstrap'
-import { CMP_BANNER_SRC, CMP_CATEGORIES } from '@/lib/privacy/privacybee-cmp/vertrag'
+import { CMP_BANNER_SRC, CMP_CATEGORIES, CMP_WEBSITE_ID } from '@/lib/privacy/privacybee-cmp/vertrag'
 
 function ausfuehren(source: string, hostname: string) {
   const scripts: { src: string }[] = []
@@ -59,6 +60,13 @@ function ausfuehren(source: string, hostname: string) {
 }
 
 describe('cmp bootstrap ausfuehrung', () => {
+  test('D0R102: der gesperrte Inline-Bootstrap steht einmal am Anfang des Layout-Heads', () => {
+    const layout = readFileSync('app/layout.tsx', 'utf8')
+    assert.match(layout, /<head>\s*<script id="jetnity-cmp-bootstrap" dangerouslySetInnerHTML=\{\{ __html: CMP_BOOTSTRAP \}\} \/>/)
+    assert.equal(layout.match(/id="jetnity-cmp-bootstrap"/g)?.length, 1)
+    assert.match(layout, /const CMP_BOOTSTRAP = productionBootstrapSource\(\)/)
+  })
+
   test('R101/R102: ohne vollständigen Bootstrap wird selbst eine vorhandene API nicht gelesen', t => {
     const old = Object.getOwnPropertyDescriptor(globalThis, 'window')
     const api = {}
@@ -228,26 +236,37 @@ describe('cmp bootstrap ausfuehrung', () => {
     assert.equal(prod.includes('true===true'), true)
   })
 
-  test('nur Freigabe wahr, Kill an, und jetnity.com setzen genau ein Skript; der zweite Lauf nicht noch eins', () => {
+  test('D0R101/102/106: beide Listener vor dem einzigen korrekt konfigurierten Banner im Head', () => {
     const text = buildBootstrapSource({ release: true, killDenied: false })
+    const listeners: string[] = []
+    const attributes = new Map<string, string>()
+    const scripts: string[] = []
     const sandbox: Record<string, unknown> = {
       location: { hostname: 'jetnity.com' },
       document: {
-        addEventListener() {},
+        addEventListener(type: string) { listeners.push(type) },
         querySelector() { return null },
-        createElement() {
-          return { src: '', async: true, setAttribute() {} }
+        createElement(tag: string) {
+          assert.equal(tag, 'script')
+          return { src: '', async: true, setAttribute: (key: string, value: string) => attributes.set(key, value) }
         },
-        head: { appendChild(el: { src: string }) { (sandbox.scripts as { src: string }[]).push(el) } },
-        documentElement: { appendChild() {} },
+        head: {
+          appendChild(el: { src: string; async: boolean }) {
+            assert.deepEqual(listeners, ['privacybee:ready', 'privacybee:consent-changed'])
+            assert.equal(el.async, false)
+            assert.deepEqual(Object.fromEntries(attributes), {
+              'data-website-id': CMP_WEBSITE_ID,
+              'data-jetnity-cmp': 'banner',
+            })
+            scripts.push(el.src)
+          },
+        },
       },
-      scripts: [] as { src: string }[],
     }
     sandbox.window = sandbox
     runInNewContext(text, sandbox)
     runInNewContext(text, sandbox)
-    const scripts = sandbox.scripts as { src: string }[]
-    assert.equal(scripts.length, 1)
-    assert.equal(scripts[0]?.src, CMP_BANNER_SRC)
+    assert.deepEqual(scripts, [CMP_BANNER_SRC])
+    assert.equal(listeners.length, 2)
   })
 })
