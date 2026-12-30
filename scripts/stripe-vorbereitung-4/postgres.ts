@@ -1,11 +1,13 @@
 // Ausschliesslich ein eigener Wegwerfcluster über Unix-Socket. Keine URL, kein Pool.
 import 'server-only'
 import { execFileSync } from 'node:child_process'
-import { Client } from 'pg'
 import { z } from 'zod'
 import {
   assertOwnedLocalProofCluster, findLocalPgBins, startLocalProofCluster,
 } from '@/scripts/db/official-truth-integrated-pilot-1/local-cluster'
+import {
+  LocalPgConnection, LocalPgError, pgText, type PgParameter,
+} from '@/scripts/db/official-truth-integrated-pilot-1/pg-wire'
 import { identitaetSqlWerte } from '@/lib/abo/stripe/integration/identitaet'
 import type { EreignisZeile, VerarbeitungsEingabe } from '@/lib/abo/stripe/integration/speicher'
 import type { IntegrationsPorts, Schreibadapter } from '@/lib/abo/stripe/integration/verarbeitung'
@@ -29,23 +31,52 @@ const ausgang = z.object({
   uebernahme: z.enum(['UEBERNOMMEN', 'UNVERAENDERT', 'VERALTET', 'WIDERSPRUCH']).nullable(),
 })
 
-function parameter(e: VerarbeitungsEingabe) {
+// Der lokale Transport bindet Bytes. Nur SQL-NULL und nummerierte Platzhalter
+// bilden die Argumentliste. OID 0 überlässt den Typ der festen SQL-Signatur.
+function argumente(werte: readonly (string | boolean | null)[]) {
+  const parameter: PgParameter[] = []
+  const liste = werte.map(wert => {
+    if (wert === null) return 'NULL'
+    parameter.push(pgText(String(wert), 0))
+    return '$' + parameter.length
+  })
+  return { liste: liste.join(','), parameter }
+}
+
+function ereignisArgumente(e: VerarbeitungsEingabe) {
   const i = identitaetSqlWerte(e.identitaet)
-  return [
+  return argumente([
     e.ereignisId, e.ereignisTyp, e.ereignisIdentitaet, i.objektArt, i.objektArtLage,
     i.kunde, i.kundeLage, i.abo, i.aboLage, i.ereignisErstellt, i.statusRoh, i.statusRohLage,
     i.periodeAb, i.periodeAbLage, i.periodeBis, i.periodeBisLage, i.cancelAtPeriodEnd,
     i.cancelAtPeriodEndLage, i.pauseCollectionLage, i.pauseVerhalten, i.pauseVerhaltenLage,
     i.pauseWiederaufnahme, i.pauseWiederaufnahmeLage, e.fingerabdruck, e.status,
     e.gueltigAb, e.gueltigBis, e.anbieterStand,
-  ]
+  ])
 }
 
 const dienstrolle = `SET LOCAL ROLE service_role; SET LOCAL request.jwt.claims = '{"role":"service_role"}'`
 
+async function commit(db: LocalPgConnection) {
+  await db.query('COMMIT')
+  const antwort = db.operationDiagnostics.at(-1)
+  if (antwort?.phase !== 'commit' || antwort.outcome !== 'complete' || !antwort.commitDispatched ||
+      !antwort.commitAcknowledged || antwort.protectionFailure) throw new Error('Commit nicht sicher bestätigt')
+}
+
+async function rollback(db: LocalPgConnection) {
+  try {
+    await db.query('ROLLBACK')
+    const antwort = db.operationDiagnostics.at(-1)
+    return antwort?.phase === 'rollback' && antwort.outcome === 'complete'
+  } catch {
+    return false
+  }
+}
+
 // S3/R7: Ein und derselbe Adapter führt die Transaktion und bewertet den Fehler.
 // Nur ein bestätigter Rollback auf diesem Kanal stellt einen einmaligen Nachweis aus.
-function schreibadapter(verbinden: () => Promise<Client>): Schreibadapter {
+function schreibadapter(verbinden: () => Promise<LocalPgConnection>): Schreibadapter {
   const nachweise = new WeakMap<PersistenzFehler, SchreibvorgangKontext>()
   const begonnen = new WeakSet<SchreibvorgangKontext>()
   const codes = { JT001: 'WIDERSPRUCH', JT002: 'ZUORDNUNG', JT003: 'EVIDENZ' } as const
@@ -59,19 +90,18 @@ function schreibadapter(verbinden: () => Promise<Client>): Schreibadapter {
         await db.query('BEGIN')
         phase = 'VOR_COMMIT'
         await db.query(dienstrolle)
-        const werte = parameter(e)
-        const platzhalter = werte.map((_, n) => '$' + (n + 1)).join(',')
-        const { rows } = await db.query(`SELECT public.stripe_ereignis_verarbeiten(${platzhalter}) AS resultat`, werte)
-        const r = ausgang.parse(rows[0].resultat)
+        const { liste, parameter } = ereignisArgumente(e)
+        const [zeile] = await db.query(`SELECT public.stripe_ereignis_verarbeiten(${liste}) AS resultat`, parameter)
+        const r = ausgang.parse(JSON.parse(zeile.resultat!))
         phase = 'COMMIT_GESENDET'
-        if ((await db.query('COMMIT')).command !== 'COMMIT') throw new Error()
+        await commit(db)
         return {
           ok: true, ausgang: r.ausgang, aboGueltig: r.abo_gueltig, aboGeaendert: r.abo_geaendert,
           ereignisGeschrieben: r.ereignis_geschrieben, uebernahme: r.uebernahme,
         }
       } catch (fehler) {
-        if (phase === 'VOR_COMMIT' && (await db.query('ROLLBACK')).command === 'ROLLBACK') {
-          const sqlstate = fehler instanceof Error && 'code' in fehler && typeof fehler.code === 'string' ? fehler.code : null
+        if (phase === 'VOR_COMMIT' && await rollback(db)) {
+          const sqlstate = fehler instanceof LocalPgError && /^[A-Z0-9]{5}$/.test(fehler.code) ? fehler.code : null
           const code = sqlstate === 'JT001' || sqlstate === 'JT002' || sqlstate === 'JT003' ? codes[sqlstate] : null
           const nachweis = persistenzFehlerErzeugen({ phase, sqlstate, code: code ?? 'UNVERAENDERT' })
           nachweise.set(nachweis, kontext)
@@ -79,7 +109,7 @@ function schreibadapter(verbinden: () => Promise<Client>): Schreibadapter {
         }
         throw persistenzFehlerNachSchreibport(fehler, kontext)
       } finally {
-        await db.end()
+        db.close()
       }
     },
     schreibfehlerPruefen(wert, kontext) {
@@ -98,33 +128,34 @@ export function lokaleDatenbank() {
     execFileSync(psql, ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-h', cluster.socket,
       '-p', String(cluster.port), '-U', cluster.user, '-d', cluster.database, '-f', pfad], { stdio: 'pipe' })
   }
-  async function verbinden() {
-    assertOwnedLocalProofCluster(cluster)
-    const db = new Client({ host: cluster.socket, database: cluster.database, port: cluster.port,
-      user: cluster.user, ssl: false, connectionTimeoutMillis: 5000 })
-    await db.connect()
-    return db
-  }
-  async function sql<T>(text: string, werte: unknown[] = []) {
+  const verbinden = () => LocalPgConnection.connect(cluster)
+
+  async function sql(text: string, parameter: readonly PgParameter[] = []) {
     const db = await verbinden()
     try {
-      const antwort = await db.query(text, werte)
-      return antwort.rows as T[]
+      return await db.query(text, parameter)
     } finally {
-      await db.end()
+      db.close()
     }
+  }
+
+  // Der Transport liefert Text. row_to_json bewahrt die Typen von
+  // Wahrheitswerten, Zählern, verschachtelten Objekten und NULL.
+  async function lesen<T>(text: string, parameter: readonly PgParameter[] = []): Promise<T[]> {
+    const zeilen = await sql(`SELECT row_to_json(daten) AS wert FROM (${text}) AS daten`, parameter)
+    return zeilen.map(zeile => JSON.parse(zeile.wert!))
   }
 
   const zuordnung: Zuordnung = {
     async lesen(konto) {
-      const [stand] = await sql<{
+      const [stand] = await lesen<{
         konto: string; kunde: string | null; belegt: boolean
       }>(`SELECT u.id AS konto, k.kunde_ref AS kunde,
         EXISTS (SELECT FROM stripe_ereignis_private.abos b
           LEFT JOIN abo_private.abos a ON a.anbieter_ref=b.abo_ref AND a.anbieter='stripe' AND a.konto=b.konto
           WHERE b.konto=u.id AND (a.status IS NULL OR a.status <> 'beendet')) AS belegt
         FROM auth.users u LEFT JOIN stripe_ereignis_private.kunden k ON k.konto=u.id
-        WHERE u.id=$1 AND stripe_ereignis_private.konto_aktiv(u.id)`, [konto])
+        WHERE u.id=$1::uuid AND stripe_ereignis_private.konto_aktiv(u.id)`, [pgText(konto)])
       return stand ?? null
     },
     async binden(konto, kunde, abo) {
@@ -132,10 +163,10 @@ export function lokaleDatenbank() {
       try {
         await db.query('BEGIN')
         await db.query(dienstrolle)
-        await db.query('SELECT public.stripe_identitaet_binden($1,$2,$3)', [konto, kunde, abo])
-        await db.query('COMMIT')
+        await db.query('SELECT public.stripe_identitaet_binden($1::uuid,$2,$3)', [pgText(konto), pgText(kunde), pgText(abo)])
+        await commit(db)
       } finally {
-        await db.end()
+        db.close()
       }
     },
   }
@@ -145,19 +176,21 @@ export function lokaleDatenbank() {
       anbieterStandLesen,
       schreibadapter: schreibadapter(verbinden),
       async identitaetLesen({ kunde, abo }) {
-        const [zeile] = await sql<{ konto: string }>(`SELECT konto FROM stripe_ereignis_private.abos
+        const [zeile] = await lesen<{ konto: string }>(`SELECT konto FROM stripe_ereignis_private.abos
           JOIN stripe_ereignis_private.kunden USING (kunde_ref,konto)
-          WHERE kunde_ref=$1 AND abo_ref=$2 AND stripe_ereignis_private.konto_aktiv(konto)`, [kunde, abo])
+          WHERE kunde_ref=$1 AND abo_ref=$2 AND stripe_ereignis_private.konto_aktiv(konto)`, [pgText(kunde), pgText(abo)])
         return zeile ?? null
       },
       async ereignisLesen(id) {
-        const [zeile] = await sql<{ eintrag: EreignisZeile }>(EREIGNIS, [id])
+        const [zeile] = await lesen<{ eintrag: EreignisZeile }>(EREIGNIS, [pgText(id)])
         return zeile?.eintrag ?? null
       },
       async fingerabdruckBilden(e) {
-        const [zeile] = await sql<{ hash: string }>(
-          'SELECT stripe_ereignis_private.fingerabdruck_bilden($1,$2,$3,$4,$5,$6,$7,$8) AS hash',
-          [e.ereignisId, e.ereignisTyp, e.kunde, e.abo, e.status, e.gueltigAb, e.gueltigBis, e.anbieterStand],
+        const { liste, parameter } = argumente([
+          e.ereignisId, e.ereignisTyp, e.kunde, e.abo, e.status, e.gueltigAb, e.gueltigBis, e.anbieterStand,
+        ])
+        const [zeile] = await lesen<{ hash: string }>(
+          `SELECT stripe_ereignis_private.fingerabdruck_bilden(${liste}) AS hash`, parameter,
         )
         return zeile.hash
       },
@@ -166,22 +199,23 @@ export function lokaleDatenbank() {
 
   function quelle(details: (abo: string, kunde: string) => unknown, fehler: () => unknown): Lesequelle {
     async function abos(konto: string | null) {
-      const zeilen = await sql<{ stand: { anbieterRef: string }; kunde: string | null }>(`
+      const zeilen = await lesen<{ stand: { anbieterRef: string }; kunde: string | null }>(`
         SELECT json_build_object('anbieter',a.anbieter,'anbieterRef',a.anbieter_ref,'konto',a.konto,
           'status',a.status,'gueltigAb',a.gueltig_ab,'gueltigBis',a.gueltig_bis,'anbieterStand',a.anbieter_stand) AS stand,
           b.kunde_ref AS kunde
         FROM abo_private.abos a LEFT JOIN stripe_ereignis_private.abos b
           ON a.anbieter='stripe' AND b.konto=a.konto AND b.abo_ref=a.anbieter_ref
-        WHERE ($1::uuid IS NULL OR a.konto=$1) ORDER BY a.gueltig_bis DESC, a.anbieter_ref`, [konto])
+        ${konto === null ? '' : 'WHERE a.konto=$1::uuid'}
+        ORDER BY a.gueltig_bis DESC, a.anbieter_ref`, konto === null ? [] : [pgText(konto)])
       return zeilen.map(({ stand, kunde }) => ({ stand, details: kunde ? details(stand.anbieterRef, kunde) : null }))
     }
     return {
       async kontoLesen(konto) {
         const stand = await zuordnung.lesen(konto)
         if (!stand) throw new Error()
-        const [regel] = await sql<{ gesamt: number; verbraucht: number }>(`
+        const [regel] = await lesen<{ gesamt: number; verbraucht: number }>(`
           SELECT gratis_anfragen AS gesamt, (SELECT count(*)::int FROM abo_private.ki_verbrauch
-            WHERE konto=$1 AND basis='gratis') AS verbraucht FROM abo_private.ki_regel`, [konto])
+            WHERE konto=$1::uuid AND basis='gratis') AS verbraucht FROM abo_private.ki_regel`, [pgText(konto)])
         return kontoDaten({ konto, ...regel, portal: Boolean(stand.kunde), abos: await abos(konto) }, konto)
       },
       async adminLesen() { return adminDaten({ abos: await abos(null), fehler: fehler() }) },
@@ -204,7 +238,8 @@ export function lokaleDatenbank() {
         datei(ort + '/install.sql')
         datei(ort + '/nachpruefung.sql')
       }
-      await sql('INSERT INTO auth.users(id) SELECT unnest($1::uuid[])', [konten])
+      await sql('INSERT INTO auth.users(id) SELECT value::uuid FROM json_array_elements_text($1::json)',
+        [pgText(JSON.stringify(konten))])
     },
     // Lokaler Nachweis des kanonischen Produktentscheids. Keine Modellanfrage.
     async entscheidung(konto: string, finger: string) {
@@ -212,11 +247,14 @@ export function lokaleDatenbank() {
       try {
         await db.query('BEGIN')
         await db.query(dienstrolle)
-        const { rows } = await db.query(`SELECT public.ki_anfrage_beanspruchen('reisevorschlag','gpt-5.6-terra',$1,$2) AS wert`, [konto, finger])
-        await db.query('COMMIT')
-        return rows[0].wert as { entscheidung: string; basis?: string }
+        const [zeile] = await db.query(
+          `SELECT public.ki_anfrage_beanspruchen('reisevorschlag','gpt-5.6-terra',$1::uuid,$2) AS wert`,
+          [pgText(konto), pgText(finger)],
+        )
+        await commit(db)
+        return JSON.parse(zeile.wert!) as { entscheidung: string; basis?: string }
       } finally {
-        await db.end()
+        db.close()
       }
     },
     kontingentFixture() { datei(basis + '/freigabe.sql') },

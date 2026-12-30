@@ -2,9 +2,9 @@
 
 30.12.2026 · LOCAL_ONLY · PREPARED_DISABLED · SQL UNAPPLIED · CHF 0
 
-## Stand für die TL-Abnahme vor TB02
+## Stand für die TL-Abnahme vor dem R2-Push
 
-Branch `feat/stripe-slice-4-complete-20261230`. Verifizierte Basis vor Arbeitsbeginn war Main `81f80c9de5efaace17088344490628f30c9067b9`, Tree `69aea37fb2ab54d7f2da82f58a986d1a55be5623` nach #1432. [Main-CI #5547](https://github.com/Jetnity/jetnity/actions/runs/52778982119) war erfolgreich. Der lokale Branch hat keine eigene GitHub-CI.
+Branch `feat/stripe-slice-4-complete-20261230`. Verifizierte Basis vor Arbeitsbeginn war Main `81f80c9de5efaace17088344490628f30c9067b9`, Tree `69aea37fb2ab54d7f2da82f58a986d1a55be5623` nach #1432. [Main-CI #5547](https://github.com/Jetnity/jetnity/actions/runs/52778982119) war erfolgreich. Der freigegebene R1-Head `f644db8f8043bddefad38a9612e2963e7ec9fb0c` liegt im [Draft #1437](https://github.com/Jetnity/jetnity/pull/1437). R2 bleibt bis zur erneuten Abnahme lokal.
 
 | Vertrag | Merge auf Main | Verwendung |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Branch `feat/stripe-slice-4-complete-20261230`. Verifizierte Basis vor Arbeitsbe
 ## Auslieferung
 
 * `/preise` ist im öffentlichen Fuss verlinkt. Beide Intervalle sind wählbar. Ohne freigegebene Preisliste fehlen Zahlen und Kaufaktion. «Reise planen» nutzt den bestehenden Gasteinstieg. Weder Abo noch optionale Cookies sind dafür erforderlich.
-* `/account/abo` ist im Konto verlinkt und prüft `auth.getUser()`. Rückkehrparameter werden nicht ausgewertet. Fehlende Freigabe, fehlendes Abo, Lesefehler und ein tatsächlich aufgebrauchtes Kontingent sind verschiedene Zustände.
+* `/account/abo` ist im Konto verlinkt und prüft `auth.getUser()` und danach `zweiterFaktorFehlt` am selben Client. Rückkehrparameter werden nicht ausgewertet. Fehlende Freigabe, fehlendes Abo, Lesefehler und ein tatsächlich aufgebrauchtes Kontingent sind verschiedene Zustände.
 * `/admin/payments` verwendet den bestehenden Seiten-Guard mit `betrieb-lesen`, AAL2 und der Kontostatusprüfung. Der Notzugang erhält keine Abo-Daten. Die Ansicht filtert nach Konto-ID, Status, Intervall und Zahlung. Sie enthält keine Aktion zum Ändern von Rechten.
 * Die Seiten übergeben weder eine Datenquelle noch eine Aktion. Keine öffentliche Checkout-, Portal- oder Webhook-Route, kein Anbieter-SDK und kein aktivierender ENV-Wert. Die bestehenden Stripe-Sperren, Hash-Pins, Auth-Regeln, Modellwege und SQL-Pakete bleiben unverändert.
 
@@ -68,11 +68,29 @@ Die [Pflicht-CI](../.github/workflows/ci.yml) verlangt über `required_verify` d
 
 Alle drei Szenarien liefen ohne Skips mit dem vorhandenen System-Chromium über den lokalen Playwright-Pfad. Ein separater Startversuch mit leerem `PLAYWRIGHT_BROWSERS_PATH` erreichte nachweislich den Kanal `chrome`. Da Google Chrome lokal fehlt, gab die Werkbank dessen Startfehler weiter. Die vollständige Core-Suite wurde für R1 nicht wiederholt.
 
-## Lokale Ergebnisse am 30.12.2026
+## Frühere lokale Ergebnisse vor R2 am 30.12.2026
 
 * 454 gezielte Tests in 85 Gruppen erfolgreich, ohne übersprungene Tests. Ein früher Gesamtlauf von `test:core` wurde nach einem Fund am Importschutz aus #1381 abgebrochen. Nach Trennung der Anzeige von der kanonischen Projektion lief dieser Schutztest im gezielten Lauf erfolgreich. Für die gesamte Core-Suite liegt kein Endergebnis vor.
 * 20 ergänzende Tests zu Admin-Sitzungen, AAL und Datenbank-Lesefehlern erfolgreich. Die drei Chromium-Szenarien bestanden einschliesslich der Prüfung im lokalen Production-Build. Der Preisvergleich wurde bei 320, 390 und 1440 Pixeln in beiden Farbschemata geprüft.
 * Beide TypeScript-Prüfungen, Production-Build und die Prüfungen für Setup, Betriebsmodus, API-Schutz, Schemabezug, Erreichbarkeit, Exporte und Abhängigkeiten waren erfolgreich. ESLint meldete keine Fehler, 227 Warnungen im übrigen Repository und keine Warnung in den geänderten Dateien. Der Build meldete die fehlende lokale Umgebungsdatei, veraltete Browserdaten und einen Hinweis zu Tailwind-Bildschirmgrössen.
+
+## R2 · Befunde aus [CI #5553](https://github.com/Jetnity/jetnity/actions/runs/52806002008)
+
+Der Core-Lauf am R1-Draft meldete drei Fehler. Damit scheiterte auch der Sammeljob. Der GitHub-Build wurde übersprungen. Das alte CI-Ergebnis gilt für den R1-Stand.
+
+* Vor der Abo-Lesung greift die zweite Schranke des bestehenden MFA-Rollouts. Bei ausstehender Bestätigung führt sie über `zweiFaktorSeite` zurück zu genau `/account/abo`. Der [Seitentest](../lib/abo/konto-abo-aal.test.ts) prüft fehlende, anonyme und fehlerhafte Sitzungen, AAL1 mit verifiziertem Faktor, AAL-Fehler und erfolgreiches AAL2 am selben Konto.
+* Die [Seiteninventur](UI_UX_FEINSCHLIFF_SEITENLISTE_2026-11-20.md) führt beide Routen mit Zugang und Sperrzustand. Die vollständige geräteübergreifende Designabnahme bleibt offen.
+* Der [lokale Adapter](../scripts/stripe-vorbereitung-4/postgres.ts) nutzt die vorhandene [LocalPgConnection](../scripts/db/official-truth-integrated-pilot-1/pg-wire.ts) am eigenen Wegwerfcluster. Alle Werte werden gebunden. Für fehlende Werte steht SQL-NULL an der jeweiligen Argumentposition. Die Abschlussprüfung verlangt den bestätigten COMMIT. Nur ein erfolgreich abgeschlossener ROLLBACK auf derselben Verbindung vor COMMIT liefert den einmaligen Nachweis. Bei unklarem Ergebnis bleibt die Wiederaufnahme erforderlich. Importgrenzen und SQL-Pakete bleiben unverändert.
+
+Gezielte Regression und vollständiger Core-Lauf mit derselben lokalen Testumgebung wie oben.
+
+```bash
+node --experimental-test-module-mocks --import ./scripts/server-only-test-register.mjs --import tsx \
+  --test lib/auth/aal2-abdeckung.test.ts lib/ui/seitenliste.test.ts \
+  scripts/db/official-truth-v3-node-postgres-transport-1/boundary.test.ts \
+  lib/abo/konto-abo-aal.test.ts lib/auth/sitzung-aal.test.ts lib/abo/vorbereitung-4.test.ts
+npm run test:core
+```
 
 ## Grenzen und Freigabe
 
