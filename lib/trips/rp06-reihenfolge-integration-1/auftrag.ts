@@ -17,13 +17,14 @@ const anfrage = z.object({
 }).strict()
 type Anfrage = z.infer<typeof anfrage>
 type Leser = Pick<Parameters<typeof manuellSpeichern>[1], 'lesen'>
+type Schreibantwort = { konflikt: boolean; bestandGesperrt?: boolean }
 type Speicher = Leser & {
-  schreiben: (graph: Trip, mutation: string, revision: number) => Promise<{ konflikt: boolean }>
+  schreiben: (graph: Trip, mutation: string, revision: number) => Promise<Schreibantwort>
   jetzt?: () => number
 }
 
 export type Reisezugriff = Leser & {
-  schreiben: (wunsch: Anfrage) => Promise<{ konflikt: boolean }>
+  schreiben: (wunsch: Anfrage) => Promise<Schreibantwort>
   jetzt?: () => number
 }
 
@@ -51,8 +52,7 @@ function fristGueltig(bis: number, jetzt: number) {
   return Number.isFinite(jetzt) && jetzt <= bis && jetzt >= bis - RUECKNAHME_FRIST_MS - 5000
 }
 
-/** Im Eigentümerkontext auszuführen. Nie einen Graphen vom Aufrufer übernehmen.
- * Der isolierte Verbraucher bindet hier nur einen flüchtigen Testspeicher an. */
+/** Im Eigentümerkontext auszuführen. Nie einen Graphen vom Aufrufer übernehmen. */
 export async function positionenSpeichern(roh: unknown, speicher: Speicher) {
   const abgelehnt = { konflikt: true }
   const parsed = anfrage.safeParse(roh)
@@ -63,11 +63,12 @@ export async function positionenSpeichern(roh: unknown, speicher: Speicher) {
     || await fingerprint(kanonisch(basis)) !== a.standHash || await fingerprint(bedeutung(basis)) !== a.vorher) return abgelehnt
   const geplant = neuOrdnen(basis, a.tagId, a.ids)
   if (!geplant || await fingerprint(bedeutung(geplant)) !== a.nachher) return abgelehnt
+  const mutationId = await kennung(a)
   if (a.zurueck) {
     const bis = Date.parse(basis.updatedAt) + RUECKNAHME_FRIST_MS
     if (await kennung(a, true) !== basis.lastMutationId || !fristGueltig(bis, speicher.jetzt?.() ?? Date.now())) return abgelehnt
   }
-  return speicher.schreiben(geplant, await kennung(a), a.basisRevision)
+  return speicher.schreiben(geplant, mutationId, a.basisRevision)
 }
 
 /** Die Inverse entsteht ausschliesslich nach bestätigtem Readback. */
@@ -86,7 +87,15 @@ function vorbereiten(basis: Trip, tagId: string, folge: readonly string[], seed:
   const ziel = bedeutung(vorschau)
   let versucht = false
 
-  async function ausfuehren(zugriff: Reisezugriff): Promise<Ergebnis> {
+  let laufend: Promise<Ergebnis> | null = null
+  function ausfuehren(zugriff: Reisezugriff): Promise<Ergebnis> {
+    // Vor dem ersten asynchronen Hash binden. Zwei Klicks erhalten dasselbe
+    // bestätigte Resultat, auch wenn die Hashes in anderer Reihenfolge enden.
+    laufend ??= pruefenUndSchreiben(zugriff).finally(() => { laufend = null })
+    return laufend
+  }
+
+  async function pruefenUndSchreiben(zugriff: Reisezugriff): Promise<Ergebnis> {
     const [standHash, vorher, nachher] = await Promise.all([stand, ursprung, ziel].map(fingerprint))
     const wunsch = { tripId, tagId, ids: [...ids], basisRevision, seed, zurueck, standHash, vorher, nachher }
     const mutationId = await kennung(wunsch)
@@ -111,12 +120,15 @@ function vorbereiten(basis: Trip, tagId: string, folge: readonly string[], seed:
       }
 
       versucht = true
-      let abgelehnt = false
+      let antwort: Schreibantwort | undefined
       try {
-        abgelehnt = (await zugriff.schreiben(wunsch)).konflikt
+        antwort = await zugriff.schreiben(wunsch)
       } catch { /* Nur die unabhängige Lesung entscheidet über eine verlorene Bestätigung. */ }
       const resultat = await bestaetigen(await zugriff.lesen(tripId))
-      return abgelehnt && !resultat.ok ? konflikt : resultat
+      if (!resultat.ok && antwort?.bestandGesperrt && resultat.art === 'ungewiss') {
+        return { ok: false, art: 'konflikt', meldung: 'Die gespeicherten Reisedaten lassen sich beim Sortieren nicht sicher erhalten. Die Reihenfolge bleibt unverändert.' }
+      }
+      return antwort?.konflikt && !resultat.ok ? konflikt : resultat
     } catch {
       return versucht ? ungewiss : { ok: false, art: 'unverfuegbar', meldung: 'Die Reise lässt sich gerade nicht prüfen. Versuche es erneut.' }
     }

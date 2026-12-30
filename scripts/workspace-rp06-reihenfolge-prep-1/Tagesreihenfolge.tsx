@@ -5,14 +5,15 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { kanonisch } from '@/lib/reiseaenderung/direct/bestaetigung'
 import { datumMitJahr } from '@/lib/trips/datum-anzeige'
 import type { Trip } from '@/types/trips'
-import { ordnungsauftrag, type Auftrag, type Reisezugriff } from './auftrag'
-import { einordnen, tagesordnung, type Tagesordnung } from './modell'
+import { ordnungsauftrag, type Auftrag, type Reisezugriff } from '@/lib/trips/rp06-reihenfolge-integration-1/auftrag'
+import { einordnen, tagesordnung, type Tagesordnung } from '@/lib/trips/rp06-reihenfolge-integration-1/modell'
 
 type Props = {
   reise: Trip
   tagId: string
   zugriff: Reisezugriff
   onBestaetigt: (reise: Trip) => void
+  onGebunden?: (gebunden: boolean) => void
 }
 
 type Griff = { zeiger: number; von: number; x: number; y: number; bewegt: boolean; lauf?: number }
@@ -24,7 +25,7 @@ export function Tagesreihenfolge(props: Props) {
   return <Editor key={JSON.stringify([reise.id, tagId])} {...props} plan={plan} />
 }
 
-function Editor({ reise, tagId, zugriff, onBestaetigt, plan }: Props & { plan: Tagesordnung }) {
+function Editor({ reise, tagId, zugriff, onBestaetigt, onGebunden, plan }: Props & { plan: Tagesordnung }) {
   const titel = useId()
   const hilfe = useId()
   const bereich = useRef<HTMLElement>(null)
@@ -42,6 +43,9 @@ function Editor({ reise, tagId, zugriff, onBestaetigt, plan }: Props & { plan: T
   const stand = useMemo(() => kanonisch(reise), [reise])
   const [ansicht, setAnsicht] = useState(stand)
   const aktuell = useRef(stand)
+  useEffect(() => {
+    onGebunden?.(wartet || (!!entwurf && !offen))
+  }, [entwurf, wartet, offen, onGebunden])
   useEffect(() => {
     aktuell.current = stand
     griff.current = null
@@ -113,13 +117,16 @@ function Editor({ reise, tagId, zugriff, onBestaetigt, plan }: Props & { plan: T
     // Bei langen Tagen am Fensterrand auch bislang unsichtbare Ziele erreichen.
     const { left, right, top, bottom } = bereich.current.getBoundingClientRect()
     if (x < left || x > right) return
-    const delta = y < 48 && top < 0 ? -9 : y > window.innerHeight - 48 && bottom > window.innerHeight ? 9 : 0
+    const dialog = bereich.current.closest('dialog')
+    const rand = dialog?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight }
+    const delta = y < rand.top + 48 && top < rand.top ? -9 : y > rand.bottom - 48 && bottom > rand.bottom ? 9 : 0
     if (!delta) return
     g.lauf = requestAnimationFrame(() => {
       if (griff.current !== g || !bereich.current) return
-      const vorher = window.scrollY
-      window.scrollBy({ top: delta, behavior: 'instant' })
-      if (vorher !== window.scrollY) ziehen(g, x, y)
+      const vorher = dialog?.scrollTop ?? window.scrollY
+      const flaeche = dialog ?? window
+      flaeche.scrollBy({ top: delta, behavior: 'instant' })
+      if (vorher !== (dialog?.scrollTop ?? window.scrollY)) ziehen(g, x, y)
     })
   }
 
@@ -169,8 +176,9 @@ function Editor({ reise, tagId, zugriff, onBestaetigt, plan }: Props & { plan: T
         if (event.key !== 'Escape') return
         if (griff.current) loslassen()
         else if (wahl !== null) { setWahl(null); fokus(wahl) }
-        else if (entwurf) abbrechen()
+        else if (entwurf && !offen) abbrechen()
         else return
+        event.preventDefault()
         event.stopPropagation()
       }}>
       <header>

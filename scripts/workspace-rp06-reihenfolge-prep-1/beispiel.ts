@@ -1,7 +1,7 @@
 import { aufenthaltFixture } from '@/lib/trips/aufenthalt-fixture'
 import { n12Punkt } from '@/lib/trips/n12-chronology-1/fixture'
 import type { Trip } from '@/types/trips'
-import { positionenSpeichern, type Reisezugriff } from './auftrag'
+import { positionenSpeichern, type Reisezugriff } from '@/lib/trips/rp06-reihenfolge-integration-1/auftrag'
 
 export function beispiel() {
   const reise = aufenthaltFixture()
