@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { chromium, type Browser, type Page } from 'playwright'
+import type { Browser, Page } from 'playwright'
 
+import { motorStarten } from '@/lib/trips/organisieren/browser-werkbank'
 import { vorschau } from './vorschau'
 
 const ziel = process.env.RP04_EVIDENCE
@@ -17,7 +18,7 @@ before(async () => {
     mkdirSync(ziel, { recursive: true })
     writeFileSync(join(ziel, 'Merkliste.html'), html)
   }
-  browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] })
+  browser = await motorStarten('chromium')
 })
 after(async () => {
   if (ziel) writeFileSync(join(ziel, 'chromium.json'), JSON.stringify({ version: browser?.version(), protokoll }, null, 2))
